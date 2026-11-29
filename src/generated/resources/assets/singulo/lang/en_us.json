@@ -1293,6 +1293,7 @@
   "gui.singulo.android_station.status.1": "No android kit",
   "gui.singulo.android_station.status.10": "Out of charge",
   "gui.singulo.android_station.status.11": "An android without a station is nearby",
+  "gui.singulo.android_station.status.12": "Jammed (resumes when the boss is defeated)",
   "gui.singulo.android_station.status.2": "Not enough power (%s FE needed to print)",
   "gui.singulo.android_station.status.3": "Printing",
   "gui.singulo.android_station.status.4": "Active",

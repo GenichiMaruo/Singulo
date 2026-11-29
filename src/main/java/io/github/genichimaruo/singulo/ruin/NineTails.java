@@ -70,6 +70,11 @@ public class NineTails extends RuinBoss {
     private static final EntityDataAccessor<Integer> UNMASK = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> PURGE_TAILS = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> LODGED = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.BOOLEAN);
+    /** 力場: 張ってからの tick（0 なら張っていない）・床の中心のブロック・壁に触れた光の残り tick と向き。 */
+    private static final EntityDataAccessor<Integer> FIELD = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<BlockPos> FIELD_BASE = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.BLOCK_POS);
+    private static final EntityDataAccessor<Integer> FIELD_HIT = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> FIELD_HIT_YAW = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.FLOAT);
 
     public static final int TOOL_NONE = 0, TOOL_BLADE = 1, TOOL_LANCE = 2, TOOL_CANNON = 3;
     public static final int EMERGE_TICKS = 60, DEATH_TICKS = 60, UNMASK_TICKS = 40, STAGGER_TICKS = 36;
@@ -80,6 +85,9 @@ public class NineTails extends RuinBoss {
     public static final double HOVER = 1.0;
     /** 部屋の広さ（核から水平。円筒形のボス部屋の内側）。核がないとき（スポーンエッグ）は、現れた場所から。 */
     public static final double ROOM_RADIUS = 14;
+    /** 力場（円筒）の半径と高さ（床から）、張り終えるまでの tick、妨害が届く広さ（力場の外へ）。 */
+    public static final double FIELD_RADIUS = ROOM_RADIUS + 1, FIELD_HEIGHT = 22, JAM_REACH = 8;
+    public static final int FIELD_RISE = 20;
     public static final float WIDTH = 0.9F, HEIGHT = 2.2F, UNMASKED_WIDTH = 0.6F, UNMASKED_HEIGHT = 1.8F;
     /** 壁に刺さった尾の槍が抜けるまでと、その間に受けるダメージの倍率。 */
     public static final int STUCK_TICKS = 70;
@@ -154,6 +162,9 @@ public class NineTails extends RuinBoss {
     private boolean lanceBlocked;
     @Nullable
     private Vec3 anchor;
+    private final ArenaHold arena = new ArenaHold(this);
+    /** 力場の中に挑戦者がいないのを確かめた回数（核のない九尾は、5回で力場を解く）。 */
+    private int arenaEmpty;
 
     public NineTails(EntityType<? extends NineTails> type, Level level) {
         super(type, level, BossEvent.BossBarColor.BLUE);
@@ -197,6 +208,10 @@ public class NineTails extends RuinBoss {
         builder.define(UNMASK, 0);
         builder.define(PURGE_TAILS, 0);
         builder.define(LODGED, false);
+        builder.define(FIELD, 0);
+        builder.define(FIELD_BASE, BlockPos.ZERO);
+        builder.define(FIELD_HIT, 0);
+        builder.define(FIELD_HIT_YAW, 0F);
     }
 
     @Override
@@ -252,6 +267,10 @@ public class NineTails extends RuinBoss {
     @Override
     public AABB getBoundingBoxForCulling() {
         AABB bounds = getBoundingBox().inflate(BEAM_LENGTH);
+        if (fieldTicks() > 0) {
+            Vec3 b = fieldBase();
+            bounds = bounds.minmax(new AABB(b.x - FIELD_RADIUS, b.y - 1, b.z - FIELD_RADIUS, b.x + FIELD_RADIUS, b.y + FIELD_HEIGHT, b.z + FIELD_RADIUS));
+        }
         if (move() == Move.GRAVITY_WELL || move() == Move.BELL_SUSPEND) {
             Vec3 mark = aim();
             return bounds.minmax(new AABB(mark, mark).inflate(WELL_RADIUS, 3, WELL_RADIUS));
@@ -314,6 +333,25 @@ public class NineTails extends RuinBoss {
         return entityData.get(LODGED);
     }
 
+    /** 力場を張ってからの tick（0 なら張っていない。描画で立ち上がりに使う）。 */
+    public int fieldTicks() {
+        return entityData.get(FIELD);
+    }
+
+    /** 力場の床の中心。 */
+    public Vec3 fieldBase() {
+        return Vec3.atBottomCenterOf(entityData.get(FIELD_BASE));
+    }
+
+    /** 壁に触れた光の残り tick（10 から減る）と、その向き（{@link #direction} の度）。 */
+    public int fieldHit() {
+        return entityData.get(FIELD_HIT);
+    }
+
+    public float fieldHitYaw() {
+        return entityData.get(FIELD_HIT_YAW);
+    }
+
     /** 部屋の中心（核の上。核がなければ現れた場所）。 */
     public Vec3 center() {
         if (home != null) {
@@ -355,6 +393,7 @@ public class NineTails extends RuinBoss {
             return;
         }
         ServerLevel level = (ServerLevel) level();
+        tickArena(level);
         if (unmaskTicks() > 0) {
             tickUnmask(level);
             return;
@@ -543,6 +582,103 @@ public class NineTails extends RuinBoss {
             case BELL_PEAL -> tickBellPeal(t);
             case BELL_SUSPEND -> tickBellSuspend(t);
         }
+    }
+
+    // ------------------------------------------------------------------ 力場と妨害
+
+    /**
+     * 戦いの間の力場と妨害。出現の演出のあと、部屋に挑戦者が入ったら張る（中の人は倒すまで出られず、外からは入れない）。
+     * 張っている間は、力場とそのまわりの護衛のアンドロイドを止める。
+     */
+    private void tickArena(ServerLevel level) {
+        if (!arena.up()) {
+            Vec3 c = center();
+            Vec3 base = new Vec3(c.x, groundBelow(c), c.z);
+            boolean someone = !level.getEntitiesOfClass(Player.class, new AABB(base, base).inflate(FIELD_RADIUS, FIELD_HEIGHT, FIELD_RADIUS),
+                    p -> challenger(p) && p.position().subtract(base).horizontalDistance() < FIELD_RADIUS - 1.5
+                            && p.getY() >= base.y - 1 && p.getY() < base.y + FIELD_HEIGHT).isEmpty();
+            if (!someone) {
+                return;
+            }
+            raiseArena(level, base);
+        }
+        arena.hold(level);
+        if (fieldTicks() < FIELD_RISE + 2) {
+            entityData.set(FIELD, fieldTicks() + 1);
+        }
+        if (arena.bumpTicks() != fieldHit()) {
+            entityData.set(FIELD_HIT, arena.bumpTicks());
+            entityData.set(FIELD_HIT_YAW, arena.bumpYaw());
+        }
+        if (tickCount % 20 == 0) {
+            AndroidJam.jamAll(level, this, jamBox());
+            if (home == null) {
+                // 核のない九尾（スポーンエッグ）: 中の挑戦者が全員いなくなったら、力場を解く（核のある九尾は核へ戻る）
+                arenaEmpty = arena.insiders(level).isEmpty() ? arenaEmpty + 1 : 0;
+                if (arenaEmpty >= 5) {
+                    lowerArena(true);
+                }
+            }
+        }
+    }
+
+    private void raiseArena(ServerLevel level, Vec3 base) {
+        arena.raise(level, base, FIELD_RADIUS, FIELD_HEIGHT);
+        arenaEmpty = 0;
+        entityData.set(FIELD_BASE, BlockPos.containing(base));
+        entityData.set(FIELD, 1);
+        level.playSound(null, BlockPos.containing(base), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 3.0F, 0.6F);
+        level.playSound(null, BlockPos.containing(base), SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.HOSTILE, 2.0F, 0.7F);
+        AndroidJam.jamAll(level, this, jamBox());
+    }
+
+    /** 力場を解き、止めたアンドロイドを動かす（倒されたとき・戻るとき・挑戦者がいなくなったとき）。 */
+    private void lowerArena(boolean announce) {
+        if (!arena.up() && fieldTicks() == 0) {
+            return;
+        }
+        AABB box = jamBox();
+        Vec3 at = arena.base();
+        arena.lower();
+        arenaEmpty = 0;
+        entityData.set(FIELD, 0);
+        entityData.set(FIELD_HIT, 0);
+        if (level() instanceof ServerLevel level) {
+            AndroidJam.release(level, getUUID(), box);
+            if (announce) {
+                level.playSound(null, BlockPos.containing(at), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 3.0F, 0.7F);
+            }
+        }
+    }
+
+    /** 妨害が届く広さ（力場とそのまわり）。 */
+    private AABB jamBox() {
+        Vec3 b = arena.up() ? arena.base() : center();
+        double r = FIELD_RADIUS + JAM_REACH;
+        return new AABB(b.x - r, b.y - JAM_REACH, b.z - r, b.x + r, b.y + FIELD_HEIGHT + JAM_REACH, b.z + r);
+    }
+
+    /** 力場を張っている間、戦いを続けるかに数えるのは、中に閉じ込めた挑戦者だけ。 */
+    @Override
+    protected int countChallengers(ServerLevel level) {
+        return arena.up() ? arena.insiders(level).size() : super.countChallengers(level);
+    }
+
+    /** 力場の中の全員が倒れたら、すぐ（5秒で）核へ戻る。 */
+    @Override
+    protected int resetChecks() {
+        return 5;
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        // どんな形でいなくなっても、力場と妨害は残さない（チャンクの読み込み直しなら、戻ったときに張り直す）
+        if (reason.shouldDestroy()) {
+            lowerArena(false);
+        } else {
+            ArenaShield.lower(getUUID());
+        }
+        super.remove(reason);
     }
 
     // ------------------------------------------------------------------ 尾がちぎれる・面が割れる
@@ -1073,6 +1209,7 @@ public class NineTails extends RuinBoss {
             return;
         }
         entityData.set(MOVE, -1);
+        lowerArena(true);                                // 倒されたら力場が解け、止めたアンドロイドが動き出す
         super.die(source);
     }
 
@@ -1226,6 +1363,7 @@ public class NineTails extends RuinBoss {
         tag.putInt("tails", tails());
         tag.putInt("unmask_ticks", unmaskTicks());
         tag.putInt("purge_tails", purgeTails());
+        arena.save(tag);
         if (anchor != null) {
             tag.putDouble("anchor_x", anchor.x);
             tag.putDouble("anchor_y", anchor.y);
@@ -1240,6 +1378,11 @@ public class NineTails extends RuinBoss {
         entityData.set(TAILS, tag.contains("tails") ? Mth.clamp(tag.getInt("tails"), 0, 9) : 9);
         entityData.set(UNMASK, Mth.clamp(tag.getInt("unmask_ticks"), 0, UNMASK_TICKS));
         entityData.set(PURGE_TAILS, Mth.clamp(tag.getInt("purge_tails"), 0, 9));
+        arena.load(tag);
+        if (arena.up()) {
+            entityData.set(FIELD_BASE, BlockPos.containing(arena.base()));
+            entityData.set(FIELD, FIELD_RISE + 2);
+        }
         if (tag.contains("anchor_x")) {
             anchor = new Vec3(tag.getDouble("anchor_x"), tag.getDouble("anchor_y"), tag.getDouble("anchor_z"));
         }

@@ -4023,6 +4023,10 @@
     "source": "An android without a station is nearby",
     "translation": "附近有失去组装站的仿生人"
   },
+  "gui.singulo.android_station.status.12": {
+    "source": "Jammed (resumes when the boss is defeated)",
+    "translation": "受到干扰而停止（击败首领后恢复）"
+  },
   "gui.singulo.android_station.status.2": {
     "source": "Not enough power (%s FE needed to print)",
     "translation": "电力不足（打印需要 %s FE）"

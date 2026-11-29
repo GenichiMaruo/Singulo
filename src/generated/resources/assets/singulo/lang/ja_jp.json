@@ -1293,6 +1293,7 @@
   "gui.singulo.android_station.status.1": "アンドロイドキットがありません",
   "gui.singulo.android_station.status.10": "充電切れ",
   "gui.singulo.android_station.status.11": "近くに身寄りのないアンドロイドがいます",
+  "gui.singulo.android_station.status.12": "妨害で停止中（ボスを倒すと動き出します）",
   "gui.singulo.android_station.status.2": "電力が足りません（印刷に %s FE 必要）",
   "gui.singulo.android_station.status.3": "印刷中",
   "gui.singulo.android_station.status.4": "稼働中",

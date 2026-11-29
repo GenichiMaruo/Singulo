@@ -27,6 +27,9 @@ final class NineTailsFx {
 
     /** pose はボスの描く位置（体の向きを回す前）。 */
     static void draw(NineTails e, float pt, PoseStack pose, VertexConsumer vc) {
+        if (e.fieldTicks() > 0) {
+            field(new Fx(vc, pose.last().pose(), e.getPosition(pt)), e, pt);
+        }
         NineTails.Move m = e.move();
         boolean unmasking = e.unmaskTicks() > 0;
         if (m == null && !unmasking) {
@@ -70,6 +73,40 @@ final class NineTailsFx {
             }
             default -> {
             }
+        }
+    }
+
+    // ------------------------------------------------------------------ 力場（円筒の壁）
+
+    /**
+     * 戦いの間の力場: 床から立ち上がる淡い水色の円筒。床と天井の縁は明るく、縦の筋が等間隔に並び、横の走査線が下から上へ流れる。
+     * 張ったときは床から上へ伸び、触れた所は白く光る。
+     */
+    private static void field(Fx fx, NineTails e, float pt) {
+        Vec3 c = e.fieldBase();
+        double r = NineTails.FIELD_RADIUS;
+        float age = e.tickCount + pt;
+        float rise = NineTailsRig.ramp(e.fieldTicks() + pt, 0, NineTails.FIELD_RISE);
+        double y0 = c.y, top = c.y + NineTails.FIELD_HEIGHT * rise;
+        float flash = 1 - rise;                                         // 張った瞬間は明るい
+        fx.wallRing(c, r, y0, top, CYAN, 0.045F + 0.12F * flash);
+        fx.wallRing(c, r, y0, y0 + 0.35, CYAN, 0.55F);                 // 床の縁
+        fx.wallRing(c, r, y0, y0 + 0.08, WHITE, 0.8F);
+        fx.wallRing(c, r, top - 0.25, top, CYAN, 0.45F + 0.4F * flash); // 上の縁（立ち上がる間は、伸びていく先）
+        for (int i = 0; i < 48; i++) {
+            float yaw = i * 7.5F + age * 0.15F;
+            fx.wallArcRange(c, yaw, 0, 0.35, r, y0, top, CYAN, i % 4 == 0 ? 0.28F : 0.12F);
+        }
+        for (int k = 0; k < 3 && rise >= 1; k++) {
+            double h = (age * 0.09 + k * NineTails.FIELD_HEIGHT / 3) % NineTails.FIELD_HEIGHT;
+            fx.wallRing(c, r, y0 + h, y0 + h + 0.12, CYAN, 0.3F * (float) Math.sin(Math.PI * h / NineTails.FIELD_HEIGHT));
+        }
+        int hit = e.fieldHit();
+        if (hit > 0) {
+            float k = (hit - pt) / 10F;
+            float yaw = e.fieldHitYaw();
+            fx.wallArcRange(c, yaw, 14, -14, r - 0.02, y0, y0 + 3.2, WHITE, 0.55F * k);
+            fx.wallArcRange(c, yaw, 7, -7, r - 0.03, y0, y0 + 2.4, CYAN, 0.6F * k);
         }
     }
 

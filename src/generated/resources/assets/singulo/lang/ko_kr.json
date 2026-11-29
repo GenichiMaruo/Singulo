@@ -1293,6 +1293,7 @@
   "gui.singulo.android_station.status.1": "안드로이드 키트가 없습니다",
   "gui.singulo.android_station.status.10": "전력 소진",
   "gui.singulo.android_station.status.11": "근처에 스테이션을 잃은 안드로이드가 있습니다",
+  "gui.singulo.android_station.status.12": "방해로 정지됨 (보스를 쓰러뜨리면 다시 움직입니다)",
   "gui.singulo.android_station.status.2": "전력 부족 (출력에 %s FE 필요)",
   "gui.singulo.android_station.status.3": "출력 중",
   "gui.singulo.android_station.status.4": "가동 중",

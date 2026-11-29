@@ -76,7 +76,7 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
     public static final int MODE_FOLLOW_ONLY = 9;
     /** 状態（GUI の表示）。 */
     public static final int S_NO_MEMORY = 0, S_NO_KIT = 1, S_NO_ENERGY = 2, S_PRINTING = 3, S_ACTIVE = 4, S_RETURNING = 5,
-            S_CHARGING = 6, S_WAITING = 7, S_BLOCKED = 8, S_AWAY = 9, S_LOW_POWER = 10, S_ORPHAN = 11;
+            S_CHARGING = 6, S_WAITING = 7, S_BLOCKED = 8, S_AWAY = 9, S_LOW_POWER = 10, S_ORPHAN = 11, S_JAMMED = 12;
     /** 身寄りのないアンドロイドを探す範囲。 */
     public static final double ORPHAN_RANGE = 24;
 
@@ -729,7 +729,7 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
                     hps[i] = Math.round(100 * a.getHealth() / a.getMaxHealth());
                     charges[i] = Math.round(100 * a.chargeFraction());
                     int s = a.state();
-                    statuses[i] = !a.printed() ? S_PRINTING : s == RuinAndroid.STATE_RETREAT ? S_RETURNING
+                    statuses[i] = !a.printed() ? S_PRINTING : a.jammed() ? S_JAMMED : s == RuinAndroid.STATE_RETREAT ? S_RETURNING
                             : s == RuinAndroid.STATE_LOW_POWER ? S_LOW_POWER : RuinAndroid.charging(s) ? S_CHARGING : S_ACTIVE;
                     if (level.getGameTime() % 20 == 0) {
                         sync(a);

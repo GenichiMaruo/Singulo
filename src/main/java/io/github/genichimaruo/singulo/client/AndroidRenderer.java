@@ -1017,8 +1017,8 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         public void render(PoseStack pose, MultiBufferSource buffers, int light, RuinAndroid android, float limbSwing, float limbSwingAmount,
                            float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
             int state = android.state();
-            if (state == RuinAndroid.STATE_LOW_POWER || android.printProgress(partialTick) < 0.95F) {
-                return;
+            if (state == RuinAndroid.STATE_LOW_POWER || android.jammed() || android.printProgress(partialTick) < 0.95F) {
+                return;                                  // 充電切れ・妨害で止まっている間は、目の光が消える
             }
             int alpha = 255;
             if (state == RuinAndroid.STATE_CHARGING || state == RuinAndroid.STATE_RESTING || state == RuinAndroid.STATE_FLOAT_REST

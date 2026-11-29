@@ -972,6 +972,7 @@ UI_LANG = {
     'gui.singulo.android.dismantle.confirm': ('もう一度押すと解体します', 'Press again to dismantle'),
     'gui.singulo.android_station.link': ('リンク', 'Link'),
     'gui.singulo.android_station.status.11': ('近くに身寄りのないアンドロイドがいます', 'An android without a station is nearby'),
+    'gui.singulo.android_station.status.12': ('妨害で停止中（ボスを倒すと動き出します）', 'Jammed (resumes when the boss is defeated)'),
     'gui.singulo.android.say.alert.0': ('敵発見！', 'Enemy spotted!'),
     'gui.singulo.android.say.alert.1': ('見つけた！', 'Found one!'),
     'gui.singulo.android.say.alert.2': ('そこっ！', 'There!'),

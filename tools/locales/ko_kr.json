@@ -4023,6 +4023,10 @@
     "source": "An android without a station is nearby",
     "translation": "근처에 스테이션을 잃은 안드로이드가 있습니다"
   },
+  "gui.singulo.android_station.status.12": {
+    "source": "Jammed (resumes when the boss is defeated)",
+    "translation": "방해로 정지됨 (보스를 쓰러뜨리면 다시 움직입니다)"
+  },
   "gui.singulo.android_station.status.2": {
     "source": "Not enough power (%s FE needed to print)",
     "translation": "전력 부족 (출력에 %s FE 필요)"

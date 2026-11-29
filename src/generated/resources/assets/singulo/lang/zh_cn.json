@@ -1293,6 +1293,7 @@
   "gui.singulo.android_station.status.1": "没有仿生人套件",
   "gui.singulo.android_station.status.10": "电量耗尽",
   "gui.singulo.android_station.status.11": "附近有失去组装站的仿生人",
+  "gui.singulo.android_station.status.12": "受到干扰而停止（击败首领后恢复）",
   "gui.singulo.android_station.status.2": "电力不足（打印需要 %s FE）",
   "gui.singulo.android_station.status.3": "打印中",
   "gui.singulo.android_station.status.4": "运行中",
