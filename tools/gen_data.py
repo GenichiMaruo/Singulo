@@ -1556,6 +1556,12 @@ UI_LANG = {
     'entity.singulo.foundry_overseer': ('統括AI「ファウンドリ」', 'Foundry Overseer'),
     'entity.singulo.foundry_overseer.awakened': ('覚醒したファウンドリ', 'Awakened Foundry Overseer'),
     'item.singulo.foundry_overseer_spawn_egg': ('ファウンドリのスポーンエッグ', 'Foundry Overseer Spawn Egg'),
+    'entity.singulo.nine_tails': ('九尾', 'Nine Tails'),
+    'entity.singulo.nine_tails.awakened': ('覚醒した九尾', 'Awakened Nine Tails'),
+    'entity.singulo.nine_tails.unmasked': ('素顔の九尾', 'Unmasked Nine Tails'),
+    'entity.singulo.nine_tails_orb': ('狐火', 'Foxfire'),
+    'entity.singulo.nine_tails.intruder': ('排除モードの九尾', 'Nine Tails (Purge Mode)'),
+    'item.singulo.nine_tails_spawn_egg': ('九尾のスポーンエッグ', 'Nine Tails Spawn Egg'),
     'gui.singulo.guardian.awakened.foundry_overseer': ('製造ラインが動き出した。製造統括AI「ファウンドリ」が目を覚ました',
                                                        'The production lines start up. The Foundry Overseer wakes'),
     'gui.singulo.guardian.defeated.foundry_overseer': ('ファウンドリの単眼が消えた。製造ラインが止まり、保管庫の力場が消えた',
@@ -2251,7 +2257,10 @@ def textures():
             save(im, tb / 'ruin_cache_sealed.png')
 
     warden_textures(te, save)
-    for egg in ('horizon_warden', 'echo_sentinel', 'gravity_remnant', 'ergosphere_leviathan', 'last_archivist', 'foundry_overseer'):
+    import hangar_assets
+    hangar_assets.nine_tails_textures(te, save)
+    for egg in ('horizon_warden', 'echo_sentinel', 'gravity_remnant', 'ergosphere_leviathan', 'last_archivist', 'foundry_overseer',
+                'nine_tails'):
         write_json(ASSETS / 'models' / 'item' / f'{egg}_spawn_egg.json', {'parent': 'minecraft:item/template_spawn_egg'})
 
     # マルチブロックの部品

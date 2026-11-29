@@ -17358,5 +17358,29 @@
   "gui.singulo.program.snippet.alarm.desc": {
     "source": "Turns the lever at p2 on while hostile mobs are within 10 blocks of p1, and off when they are gone",
     "translation": "p1 周围 10 格内有敌对生物时打开 p2 的拉杆，消失后关闭"
+  },
+  "entity.singulo.nine_tails": {
+    "source": "Nine Tails",
+    "translation": "九尾"
+  },
+  "entity.singulo.nine_tails.awakened": {
+    "source": "Awakened Nine Tails",
+    "translation": "觉醒的九尾"
+  },
+  "entity.singulo.nine_tails.unmasked": {
+    "source": "Unmasked Nine Tails",
+    "translation": "露出真容的九尾"
+  },
+  "entity.singulo.nine_tails.intruder": {
+    "source": "Nine Tails (Purge Mode)",
+    "translation": "排除模式的九尾"
+  },
+  "item.singulo.nine_tails_spawn_egg": {
+    "source": "Nine Tails Spawn Egg",
+    "translation": "九尾刷怪蛋"
+  },
+  "entity.singulo.nine_tails_orb": {
+    "source": "Foxfire",
+    "translation": "狐火"
   }
 }

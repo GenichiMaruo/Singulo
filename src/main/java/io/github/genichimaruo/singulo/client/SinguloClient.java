@@ -43,6 +43,7 @@ public final class SinguloClient {
         modBus.addListener(JetForgeRenderTypes::registerShaders);
         modBus.addListener(GlowDepth::registerShaders);
         modBus.addListener(WeaponTransparency::registerShaders);
+        modBus.addListener(NineTailsLight::registerShader);
         modBus.addListener(JetForgeRenderer::registerModels);
         modBus.addListener(FluidCapsuleRenderer::registerModels);
         modBus.addListener(StaffTipTracker::wrapModel);
@@ -62,6 +63,9 @@ public final class SinguloClient {
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, GravitationalLensing::beforeTranslucent);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, AndroidWeaponLight::onRenderStage);
         NeoForge.EVENT_BUS.addListener(WeaponTerrainHook::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(NineTailsLight::join);
+        NeoForge.EVENT_BUS.addListener(NineTailsLight::leave);
+        NeoForge.EVENT_BUS.addListener(NineTailsLight::renderWorld);
         NeoForge.EVENT_BUS.addListener(GravitationalLensing::onRenderGui);
         NeoForge.EVENT_BUS.addListener(HologramRenderer::onRenderStage);
         NeoForge.EVENT_BUS.addListener(SurveyRenderer::onRenderStage);
@@ -98,6 +102,7 @@ public final class SinguloClient {
     }
 
     static void clearWorldState() {
+        NineTailsLight.clear();
         WeaponTransparency.clear();
         ShapeCache.clear();
         HologramRenderer.clear();
@@ -192,6 +197,8 @@ public final class SinguloClient {
         event.registerEntityRenderer(SinguloEntities.ERGOSPHERE_LEVIATHAN.get(), ErgosphereLeviathanRenderer::new);
         event.registerEntityRenderer(SinguloEntities.LAST_ARCHIVIST.get(), LastArchivistRenderer::new);
         event.registerEntityRenderer(SinguloEntities.FOUNDRY_OVERSEER.get(), FoundryOverseerRenderer::new);
+        event.registerEntityRenderer(SinguloEntities.NINE_TAILS.get(), NineTailsRenderer::new);
+        event.registerEntityRenderer(SinguloEntities.NINE_TAILS_ORB.get(), NineTailsOrbRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.FACTORY_LINE.get(),
                 FactoryLineRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.ECHO_PROJECTOR.get(),
@@ -256,6 +263,7 @@ public final class SinguloClient {
 
     private static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(SecurityDroneRenderer.LAYER, SecurityDroneRenderer::createLayer);
+        event.registerLayerDefinition(NineTailsRenderer.LAYER, NineTailsRenderer::createLayer);
         event.registerLayerDefinition(ContainmentHaulerRenderer.LAYER, ContainmentHaulerRenderer::createLayer);
         event.registerLayerDefinition(CargoDroneRenderer.LAYER, CargoDroneRenderer::createLayer);
         event.registerLayerDefinition(PortablePrinterRenderer.LAYER, PortablePrinterRenderer::createLayer);

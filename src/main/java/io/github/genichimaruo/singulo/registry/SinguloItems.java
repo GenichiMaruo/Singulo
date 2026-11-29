@@ -306,6 +306,8 @@ public final class SinguloItems {
             () -> new DeferredSpawnEggItem(SinguloEntities.LAST_ARCHIVIST, 0xECE4D2, 0xFFD27A, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> FOUNDRY_OVERSEER_SPAWN_EGG = ITEMS.register("foundry_overseer_spawn_egg",
             () -> new DeferredSpawnEggItem(SinguloEntities.FOUNDRY_OVERSEER, 0x2E333D, 0xF08C3C, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> NINE_TAILS_SPAWN_EGG = ITEMS.register("nine_tails_spawn_egg",
+            () -> new DeferredSpawnEggItem(SinguloEntities.NINE_TAILS, 0xECECE6, 0x78D2FF, new Item.Properties()));
     /** 封印コンテナからしか出ない道具。 */
     public static final DeferredItem<io.github.genichimaruo.singulo.item.GravityBootsItem> GRAVITY_BOOTS = ITEMS.register(
             "gravity_boots", () -> new io.github.genichimaruo.singulo.item.GravityBootsItem(new Item.Properties().rarity(Rarity.RARE), 3));
@@ -404,7 +406,7 @@ public final class SinguloItems {
     public static final java.util.Set<String> HIDDEN = java.util.Set.of("gunner_android_spawn_egg", "android_memory_gunner", "afterglow_wings",
             "katana_android_spawn_egg", "android_memory_katana", "spark_android_spawn_egg", "android_memory_spark",
             "horizon_warden_spawn_egg", "echo_sentinel_spawn_egg", "gravity_remnant_spawn_egg", "ergosphere_leviathan_spawn_egg",
-            "last_archivist_spawn_egg", "foundry_overseer_spawn_egg");
+            "last_archivist_spawn_egg", "foundry_overseer_spawn_egg", "nine_tails_spawn_egg");
     /** 段階に関係なく、名前を紫（エピック）にするアイテム（とても珍しい物）。 */
     private static final java.util.Set<String> EPIC = java.util.Set.of("android_memory_gunner", "android_memory_katana", "android_memory_spark");
 

@@ -17358,5 +17358,29 @@
   "gui.singulo.program.snippet.alarm.desc": {
     "source": "Turns the lever at p2 on while hostile mobs are within 10 blocks of p1, and off when they are gone",
     "translation": "p1에서 10블록 안에 적대 몹이 있는 동안 p2의 레버를 켜고, 없어지면 끕니다"
+  },
+  "entity.singulo.nine_tails": {
+    "source": "Nine Tails",
+    "translation": "구미호"
+  },
+  "entity.singulo.nine_tails.awakened": {
+    "source": "Awakened Nine Tails",
+    "translation": "각성한 구미호"
+  },
+  "entity.singulo.nine_tails.unmasked": {
+    "source": "Unmasked Nine Tails",
+    "translation": "맨얼굴의 구미호"
+  },
+  "entity.singulo.nine_tails.intruder": {
+    "source": "Nine Tails (Purge Mode)",
+    "translation": "배제 모드의 구미호"
+  },
+  "item.singulo.nine_tails_spawn_egg": {
+    "source": "Nine Tails Spawn Egg",
+    "translation": "구미호 생성 알"
+  },
+  "entity.singulo.nine_tails_orb": {
+    "source": "Foxfire",
+    "translation": "여우불"
   }
 }

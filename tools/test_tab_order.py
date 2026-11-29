@@ -46,7 +46,7 @@ class CreativeTabOrderTests(unittest.TestCase):
         self.assertEqual(set(self.order), content | eggs)
         self.assertFalse([i for i in self.order if i.endswith('_spawn_egg') and i[:-len('_spawn_egg')] in
                           ('horizon_warden', 'echo_sentinel', 'gravity_remnant', 'ergosphere_leviathan',
-                           'last_archivist', 'foundry_overseer')])  # Boss eggs are command-only.
+                           'last_archivist', 'foundry_overseer', 'nine_tails')])  # Boss eggs are command-only.
         self.assertEqual(len(self.order), len(set(self.order)))
         self.assertEqual(set(self.order[-len(eggs):]), eggs)
         self.assertNotIn('strangelet', self.order)  # World hazard; no registered item.
