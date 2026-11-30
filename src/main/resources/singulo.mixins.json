@@ -33,6 +33,7 @@
     "RayleighGameRendererMixin",
     "PonderLightingMixin",
     "GuidebookLightingMixin",
+    "LuminaStructureLightingMixin",
     "RayleighRenderLightMixin",
     "RayleighEntityLightMixin",
     "RayleighAmbientLightMixin",
