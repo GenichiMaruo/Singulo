@@ -25,7 +25,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
  * 携帯ジャマー（九尾の報酬）。使うと半径 {@value #RADIUS} ブロックの中の遺構のアンドロイド（護衛ではないもの）と警備ドローンを
- * {@value #JAM_TICKS} tick 止める（{@link AndroidJam#jamFor}）。ボスには効かない。止まっている間も攻撃は通る。
+ * 出身遺構の攻略段階に応じて最大 {@value #JAM_TICKS} tick 止める（{@link AndroidJam#jamFor}）。ボスには効かない。止まっている間も攻撃は通る。
  * 1回に {@value #FE_PER_USE} FE を使い、満タンで {@value #USES} 回。止められるものがいなければ電力を使わない。
  * スニークして電力を持つブロックを右クリックするか、電力ストレージの充電の枠で充電する。
  */

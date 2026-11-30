@@ -1,8 +1,14 @@
 package io.github.genichimaruo.singulo.ruin;
 
+import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.item.ExplorerCompassItem;
 import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.AABB;
@@ -15,7 +21,44 @@ import net.minecraft.world.phys.AABB;
  * 携帯ジャマーの妨害（{@link #jamFor}）は別で、遺構の敵を決まった時間だけ止める。こちらは止まっている間も傷つき、狙われる。
  */
 public final class AndroidJam {
+    private static final String ORIGIN_STAGE = "singulo_jammer_origin_stage";
+
     private AndroidJam() {}
+
+    private static int stage(String ruin) {
+        if (ExplorerCompassItem.BRANCH.equals(ruin)) ruin = "culture_facility";
+        if (ExplorerCompassItem.HANGAR.equals(ruin)) ruin = "final_lab";
+        for (int i = 0; i < ExplorerCompassItem.TARGETS.length; i++) {
+            if (ExplorerCompassItem.TARGETS[i].equals(ruin)) return i + 1;
+        }
+        return 1;
+    }
+
+    /** Keep the facility's resistance even if the defender leaves its room or is reloaded. */
+    public static int recordOrigin(ServerLevel level, Mob defender, BlockPos origin) {
+        var registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        var manager = level.structureManager();
+        int result = 1;
+        for (var structure : manager.getAllStructuresAt(origin).keySet()) {
+            var id = registry.getKey(structure);
+            if (id == null || !Singulo.MODID.equals(id.getNamespace())) continue;
+            int candidate = stage(id.getPath());
+            if (candidate > result && manager.getStructureWithPieceAt(origin, structure).isValid()) {
+                result = candidate;
+            }
+        }
+        defender.getPersistentData().putInt(ORIGIN_STAGE, result);
+        return result;
+    }
+
+    private static int duration(ServerLevel level, Mob defender, @Nullable BlockPos origin, int baseTicks) {
+        int rank = defender.getPersistentData().getInt(ORIGIN_STAGE);
+        if (rank == 0) {
+            if (defender instanceof RuinAndroid a && a.factoryMade()) rank = stage(ExplorerCompassItem.BRANCH);
+            else if (origin != null && level.hasChunkAt(origin)) rank = recordOrigin(level, defender, origin);
+        }
+        return Math.round(baseTicks * ((6 - Mth.clamp(rank, 1, 5)) / 5F));
+    }
 
     /** box の中の護衛のアンドロイドを、すべて止める。止めた数を返す。 */
     public static int jamAll(ServerLevel level, Entity source, AABB box) {
@@ -36,7 +79,7 @@ public final class AndroidJam {
     }
 
     /**
-     * 携帯ジャマー: center から radius の中の遺構のアンドロイド（護衛ではないもの）と警備ドローンを ticks のあいだ止める
+     * 携帯ジャマー: center から radius の中の遺構のアンドロイド（護衛ではないもの）と警備ドローンを、出身遺構に応じて最大 ticks のあいだ止める
      * （{@link RuinAndroid#jamFor}・{@link SecurityDrone#jamFor}）。ボスには効かない。止めた数を返す。
      */
     public static int jamFor(ServerLevel level, net.minecraft.world.phys.Vec3 center, double radius, int ticks) {
@@ -45,11 +88,11 @@ public final class AndroidJam {
         int n = 0;
         for (RuinAndroid a : level.getEntitiesOfClass(RuinAndroid.class, box,
                 a -> a.isAlive() && !a.isGuard() && a.distanceToSqr(center) <= r2)) {
-            a.jamFor(ticks);
+            a.jamFor(duration(level, a, a.home(), ticks));
             n++;
         }
         for (SecurityDrone d : level.getEntitiesOfClass(SecurityDrone.class, box, d -> d.isAlive() && d.distanceToSqr(center) <= r2)) {
-            d.jamFor(ticks);
+            d.jamFor(duration(level, d, d.hasRestriction() ? d.getRestrictCenter() : null, ticks));
             n++;
         }
         return n;

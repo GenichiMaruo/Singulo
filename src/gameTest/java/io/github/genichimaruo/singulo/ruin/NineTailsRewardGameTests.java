@@ -5,6 +5,10 @@ import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.item.PortableJammerItem;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -15,6 +19,14 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
+import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
+import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
+import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -41,6 +53,53 @@ public final class NineTailsRewardGameTests {
         ItemStack stack = new ItemStack(SinguloItems.PORTABLE_JAMMER.get());
         PortableJammerItem.energy(stack).receiveEnergy(PortableJammerItem.CAPACITY, false);
         return stack;
+    }
+
+    @GameTest(template = EMPTY)
+    public static void portableJammerScalesWithDefendersHomeRuin(GameTestHelper h) {
+        var level = h.getLevel();
+        var registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        var at = new BlockPos(2, 1, 2);
+        var home = h.absolutePos(at).above(48);
+        var chunk = level.getChunkAt(home);
+        var starts = new HashMap<>(chunk.getAllStarts());
+        var references = new HashMap<>(chunk.getAllReferences());
+        var element = StructurePoolElement.single("singulo:empty").apply(StructureTemplatePool.Projection.RIGID);
+        var piece = new PoolElementStructurePiece(level.getStructureManager(), element, home, 0, Rotation.NONE,
+                BoundingBox.fromCorners(home, home.above()), LiquidSettings.APPLY_WATERLOGGING);
+        var seconds = Map.of("observation_post", 10, "research_building", 8, "culture_facility", 6,
+                "android_lab", 6, "final_lab", 4, "hangar", 4, "sunken_reactor", 2);
+        try {
+            for (var entry : seconds.entrySet()) {
+                var structure = registry.get(Singulo.id(entry.getKey()));
+                var start = new StructureStart(structure, chunk.getPos(), 0, new PiecesContainer(List.of(piece)));
+                chunk.setStartForStructure(structure, start);
+                chunk.setAllReferences(Map.of(structure, new LongOpenHashSet(new long[]{chunk.getPos().toLong()})));
+
+                var original = SinguloEntities.BLADE_ANDROID.get().create(level);
+                AndroidJam.recordOrigin(level, original, home);
+                var android = SinguloEntities.BLADE_ANDROID.get().create(level);
+                android.load(original.saveWithoutId(new CompoundTag()));
+                android.moveTo(Vec3.atBottomCenterOf(h.absolutePos(at)));
+                level.addFreshEntity(android);
+                var drone = h.spawn(SinguloEntities.SECURITY_DRONE.get(), at);
+                drone.restrictTo(home, 16); // Legacy defender with a saved home but no cached stage.
+                var factoryUnit = android(h, at);
+                factoryUnit.makeFactoryMade(false);
+                AndroidJam.jamFor(level, android.position(), 1.5, PortableJammerItem.JAM_TICKS);
+                int expected = 20 * entry.getValue();
+                h.assertTrue(android.saveWithoutId(new CompoundTag()).getInt("jam_ticks") == expected, entry.getKey() + " android");
+                h.assertTrue(drone.saveWithoutId(new CompoundTag()).getInt("jam_ticks") == expected, entry.getKey() + " drone");
+                h.assertTrue(factoryUnit.saveWithoutId(new CompoundTag()).getInt("jam_ticks") == 120, "factory unit");
+                android.discard();
+                drone.discard();
+                factoryUnit.discard();
+            }
+        } finally {
+            chunk.setAllReferences(references);
+            chunk.setAllStarts(starts);
+        }
+        h.succeed();
     }
 
     /**
