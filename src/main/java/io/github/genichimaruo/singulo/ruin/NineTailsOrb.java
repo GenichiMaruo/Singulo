@@ -10,7 +10,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -167,7 +166,7 @@ public class NineTailsOrb extends Entity {
             return;
         }
         if (tickCount == launch) {
-            level.playSound(null, getX(), getY(), getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.HOSTILE, 1.5F, 1.4F);
+            level.playSound(null, getX(), getY(), getZ(), io.github.genichimaruo.singulo.registry.SinguloSounds.get("nine_tails.orb"), SoundSource.HOSTILE, 1.5F, 1.0F);
         }
         LivingEntity target = boss.getTarget();
         Vec3 want = target != null && target.isAlive()
@@ -222,7 +221,7 @@ public class NineTailsOrb extends Entity {
         if (tickCount < lands) {
             return;
         }
-        level.playSound(null, land.x, land.y, land.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.5F, 1.2F);
+        level.playSound(null, land.x, land.y, land.z, io.github.genichimaruo.singulo.registry.SinguloSounds.get("nine_tails.mortar_land"), SoundSource.HOSTILE, 2.5F, 1.0F);
         level.sendParticles(ParticleTypes.EXPLOSION, land.x, land.y + 0.4, land.z, 1, 0, 0, 0, 0);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(land, land).inflate(SHELL_RADIUS + 0.4, 3, SHELL_RADIUS + 0.4),
                 boss::hittable)) {

@@ -75,6 +75,15 @@ public final class SinguloSounds {
             "foundry.online", "foundry.dying", "echo_sentinel.awake", "gravity_remnant.pulse", "last_archivist.dissolve", "last_archivist.inhale",
             "jet_forge.formed", "jet_forge.jet", "jet_forge.arc", "jet_forge.warning", "jet_forge.spool", "jet_forge.focus", "jet_forge.beam_start", "jet_forge.beam",
             "jet_forge.pulse", "jet_forge.finish", "jet_forge.cool", "jet_forge.collect",
+            "android.shift_slash", "android.shift_thrust", "android.shift_shot", "android.shift_change", "android.shift_sanpen",
+            "android.shift_tend",
+            "nine_tails.drone", "nine_tails.ambient", "nine_tails.hurt", "nine_tails.emerge", "nine_tails.awaken", "nine_tails.cry",
+            "nine_tails.tail_ready", "nine_tails.sweep", "nine_tails.slam", "nine_tails.dash", "nine_tails.lance", "nine_tails.lodged",
+            "nine_tails.cannon", "nine_tails.shot", "nine_tails.mortar", "nine_tails.mortar_land", "nine_tails.beam", "nine_tails.scorch",
+            "nine_tails.foxfire", "nine_tails.orb", "nine_tails.rays_charge", "nine_tails.rays_fire", "nine_tails.rays_hum",
+            "nine_tails.well", "nine_tails.well_crush", "nine_tails.bell", "nine_tails.bell_ready", "nine_tails.bell_wave",
+            "nine_tails.tail_break", "nine_tails.stagger", "nine_tails.purge", "nine_tails.mask_break", "nine_tails.field_up",
+            "nine_tails.field_down", "nine_tails.death",
     };
 
     static {

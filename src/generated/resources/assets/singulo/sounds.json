@@ -2306,6 +2306,412 @@
       }
     ]
   },
+  "android.shift_slash": {
+    "subtitle": "subtitles.singulo.android.shift_slash",
+    "sounds": [
+      {
+        "name": "singulo:android/shift_slash_1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "singulo:android/shift_slash_2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "singulo:android/shift_slash_3",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "android.shift_thrust": {
+    "subtitle": "subtitles.singulo.android.shift_thrust",
+    "sounds": [
+      {
+        "name": "singulo:android/shift_thrust",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "android.shift_shot": {
+    "subtitle": "subtitles.singulo.android.shift_shot",
+    "sounds": [
+      {
+        "name": "singulo:android/shift_shot",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "android.shift_change": {
+    "subtitle": "subtitles.singulo.android.shift_change",
+    "sounds": [
+      {
+        "name": "singulo:android/shift_change",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "android.shift_sanpen": {
+    "subtitle": "subtitles.singulo.android.shift_sanpen",
+    "sounds": [
+      {
+        "name": "singulo:android/shift_sanpen",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "android.shift_tend": {
+    "subtitle": "subtitles.singulo.android.shift_tend",
+    "sounds": [
+      {
+        "name": "singulo:android/shift_tend",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "nine_tails.drone": {
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_drone",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "nine_tails.ambient": {
+    "subtitle": "subtitles.singulo.nine_tails.ambient",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_ambient_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "singulo:boss/nine_tails_ambient_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "singulo:boss/nine_tails_ambient_3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "nine_tails.hurt": {
+    "subtitle": "subtitles.singulo.nine_tails.hurt",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_hurt_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "singulo:boss/nine_tails_hurt_2",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "singulo:boss/nine_tails_hurt_3",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "nine_tails.emerge": {
+    "subtitle": "subtitles.singulo.nine_tails.emerge",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_emerge",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "nine_tails.awaken": {
+    "subtitle": "subtitles.singulo.nine_tails.awaken",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_awaken",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "nine_tails.cry": {
+    "subtitle": "subtitles.singulo.nine_tails.cry",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_cry",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "nine_tails.tail_ready": {
+    "subtitle": "subtitles.singulo.nine_tails.tail_ready",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_tail_ready",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "nine_tails.sweep": {
+    "subtitle": "subtitles.singulo.nine_tails.sweep",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_sweep_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "singulo:boss/nine_tails_sweep_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "nine_tails.slam": {
+    "subtitle": "subtitles.singulo.nine_tails.slam",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_slam",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "nine_tails.dash": {
+    "subtitle": "subtitles.singulo.nine_tails.dash",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_dash",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "nine_tails.lance": {
+    "subtitle": "subtitles.singulo.nine_tails.lance",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_lance",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "nine_tails.lodged": {
+    "subtitle": "subtitles.singulo.nine_tails.lodged",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_lodged",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "nine_tails.cannon": {
+    "subtitle": "subtitles.singulo.nine_tails.cannon",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_cannon",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "nine_tails.shot": {
+    "subtitle": "subtitles.singulo.nine_tails.shot",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_shot_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "singulo:boss/nine_tails_shot_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "nine_tails.mortar": {
+    "subtitle": "subtitles.singulo.nine_tails.mortar",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_mortar",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "nine_tails.mortar_land": {
+    "subtitle": "subtitles.singulo.nine_tails.mortar_land",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_mortar_land",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "nine_tails.beam": {
+    "subtitle": "subtitles.singulo.nine_tails.beam",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_beam",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "nine_tails.scorch": {
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_scorch_1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "singulo:boss/nine_tails_scorch_2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "nine_tails.foxfire": {
+    "subtitle": "subtitles.singulo.nine_tails.foxfire",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_foxfire",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "nine_tails.orb": {
+    "subtitle": "subtitles.singulo.nine_tails.orb",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_orb_1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "singulo:boss/nine_tails_orb_2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "nine_tails.rays_charge": {
+    "subtitle": "subtitles.singulo.nine_tails.rays_charge",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_rays_charge",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "nine_tails.rays_fire": {
+    "subtitle": "subtitles.singulo.nine_tails.rays_fire",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_rays_fire",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "nine_tails.rays_hum": {
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_rays_hum",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "nine_tails.well": {
+    "subtitle": "subtitles.singulo.nine_tails.well",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_well",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "nine_tails.well_crush": {
+    "subtitle": "subtitles.singulo.nine_tails.well_crush",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_well_crush",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "nine_tails.bell": {
+    "subtitle": "subtitles.singulo.nine_tails.bell",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_bell",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "nine_tails.bell_ready": {
+    "subtitle": "subtitles.singulo.nine_tails.bell_ready",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_bell_ready",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "nine_tails.bell_wave": {
+    "subtitle": "subtitles.singulo.nine_tails.bell_wave",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_bell_wave",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "nine_tails.tail_break": {
+    "subtitle": "subtitles.singulo.nine_tails.tail_break",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_tail_break",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "nine_tails.stagger": {
+    "subtitle": "subtitles.singulo.nine_tails.stagger",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_stagger",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "nine_tails.purge": {
+    "subtitle": "subtitles.singulo.nine_tails.purge",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_purge",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "nine_tails.mask_break": {
+    "subtitle": "subtitles.singulo.nine_tails.mask_break",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_mask_break",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "nine_tails.field_up": {
+    "subtitle": "subtitles.singulo.nine_tails.field_up",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_field_up",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "nine_tails.field_down": {
+    "subtitle": "subtitles.singulo.nine_tails.field_down",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_field_down",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "nine_tails.death": {
+    "subtitle": "subtitles.singulo.nine_tails.death",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_death",
+        "attenuation_distance": 48
+      }
+    ]
+  },
   "ui.click": {
     "sounds": [
       {

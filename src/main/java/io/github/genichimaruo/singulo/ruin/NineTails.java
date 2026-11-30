@@ -23,7 +23,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -568,24 +567,29 @@ public class NineTails extends RuinBoss {
         return anchor;
     }
 
+    /** 九尾の効果音（tools/gen_data.py の SOUNDS の "nine_tails.*"）を、体の位置で鳴らす。 */
+    private void sfx(String name, float volume, float pitch) {
+        playSound(io.github.genichimaruo.singulo.registry.SinguloSounds.get("nine_tails." + name), volume, pitch);
+    }
+
     // ------------------------------------------------------------------ 出現
 
     @Override
     protected void onEmergeTick(ServerLevel level, int t) {
         if (t == 1) {
-            playSound(SoundEvents.BEACON_ACTIVATE, 3.0F, 0.8F);
+            sfx("emerge", 3.0F, 1.0F);
         }
         if (t % 4 == 0) {
             level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 0.2, getZ(), 2, 0.4, 0.1, 0.4, 0.01);
         }
         if (t == EMERGE_TICKS - 12) {
-            playSound(SoundEvents.FOX_SCREECH, 3.0F, 0.6F);
+            sfx("tail_ready", 2.5F, 0.8F);
         }
     }
 
     @Override
     protected void onEmerged(ServerLevel level) {
-        playSound(SoundEvents.EVOKER_PREPARE_SUMMON, 2.5F, 1.3F);
+        sfx("awaken", 3.0F, 1.0F);
         level.sendParticles(ParticleTypes.FLASH, getX(), getY() + 1.5, getZ(), 1, 0, 0, 0, 0);
     }
 
@@ -809,10 +813,10 @@ public class NineTails extends RuinBoss {
         }
         switch (m) {
             case STAGGER -> {
-                playSound(SoundEvents.FOX_HURT, 3.0F, 0.5F);
-                playSound(SoundEvents.ANVIL_LAND, 2.0F, 0.6F);
+                sfx("stagger", 3.0F, 1.0F);
+                sfx("hurt", 2.0F, 0.8F);
             }
-            case SWEEP_HIGH, SWEEP_LOW, TAIL_SLAM -> playSound(SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 2.0F, 0.6F);
+            case SWEEP_HIGH, SWEEP_LOW, TAIL_SLAM -> sfx("tail_ready", 2.5F, 1.0F);
             case RAYS -> {
                 rayHit.clear();
                 rayTracks.clear();
@@ -829,40 +833,38 @@ public class NineTails extends RuinBoss {
                     chooseRayPerch(fighters.isEmpty() ? at : party.scale(1.0 / fighters.size()));
                 }
                 entityData.set(RAY_FACES, 0);
-                playSound(SoundEvents.BEACON_POWER_SELECT, 3.0F, 0.5F);
-                playSound(SoundEvents.FOX_SCREECH, 3.0F, 0.5F);
+                sfx("cry", 3.0F, 0.9F);
             }
             case TAIL_WHIRL -> {
-                playSound(SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 2.2F, 0.45F);
-                playSound(SoundEvents.FOX_AGGRO, 2.0F, 0.7F);
+                sfx("tail_ready", 2.5F, 0.85F);
             }
             case TAIL_DASH -> {
                 dash(at, 13);
-                playSound(SoundEvents.FIRECHARGE_USE, 1.8F, 0.8F);
+                sfx("dash", 2.5F, 1.0F);
             }
             case THRUST -> {
                 lance(at, THRUST_REACH);
-                playSound(SoundEvents.TRIDENT_RIPTIDE_1.value(), 2.0F, 0.7F);
+                sfx("tail_ready", 2.2F, 1.2F);
             }
-            case TRIPLE_THRUST -> playSound(SoundEvents.TRIDENT_THROW.value(), 2.0F, 0.9F);
+            case TRIPLE_THRUST -> sfx("tail_ready", 2.2F, 1.2F);
             case TRIPLE_SHOT -> {
                 setAim(at.add(0, target == null ? 1 : target.getBbHeight() * 0.5, 0));
-                playSound(SoundEvents.BLAZE_AMBIENT, 1.8F, 1.6F);
+                sfx("cannon", 2.5F, 1.0F);
             }
-            case MORTAR -> playSound(SoundEvents.BLAZE_AMBIENT, 1.8F, 1.6F);
-            case BEAM -> playSound(SoundEvents.BEACON_POWER_SELECT, 2.5F, 0.7F);
-            case FOXFIRE -> playSound(SoundEvents.SOUL_ESCAPE.value(), 3.0F, 0.8F);
+            case MORTAR -> sfx("cannon", 2.5F, 0.85F);
+            case BEAM -> sfx("cannon", 2.5F, 0.75F);
+            case FOXFIRE -> sfx("foxfire", 3.0F, 1.0F);
             case GRAVITY_WELL, BELL_GATE, BELL_PEAL, BELL_SUSPEND, BELL_CASCADE, BELL_BREAKER -> {
                 lockField(m, at);
                 if (m == Move.GRAVITY_WELL) {
-                    playSound(SoundEvents.BEACON_AMBIENT, 1.6F, 0.55F);
+                    sfx("well", 2.5F, 1.0F);
                 } else if (m == Move.BELL_CASCADE) {
                     cascadeTargetId = target == null ? null : target.getUUID();
-                    playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 2.0F, 1.85F);
+                    sfx("bell_ready", 2.2F, 1.25F);
                 } else if (m == Move.BELL_BREAKER) {
-                    playSound(SoundEvents.BELL_RESONATE, 2.0F, 0.65F);
+                    sfx("bell_ready", 2.2F, 0.7F);
                 } else {
-                    playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.8F, m == Move.BELL_SUSPEND ? 1.6F : 0.8F);
+                    sfx("bell_ready", 2.0F, m == Move.BELL_SUSPEND ? 1.15F : 0.9F);
                 }
             }
         }
@@ -956,8 +958,7 @@ public class NineTails extends RuinBoss {
         arenaEmpty = 0;
         entityData.set(FIELD_BASE, BlockPos.containing(base));
         entityData.set(FIELD, 1);
-        level.playSound(null, BlockPos.containing(base), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 3.0F, 0.6F);
-        level.playSound(null, BlockPos.containing(base), SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.HOSTILE, 2.0F, 0.7F);
+        level.playSound(null, BlockPos.containing(base), io.github.genichimaruo.singulo.registry.SinguloSounds.get("nine_tails.field_up"), SoundSource.HOSTILE, 3.5F, 1.0F);
         AndroidJam.jamAll(level, this, jamBox());
     }
 
@@ -975,7 +976,7 @@ public class NineTails extends RuinBoss {
         if (level() instanceof ServerLevel level) {
             AndroidJam.release(level, getUUID(), box);
             if (announce) {
-                level.playSound(null, BlockPos.containing(at), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 3.0F, 0.7F);
+                level.playSound(null, BlockPos.containing(at), io.github.genichimaruo.singulo.registry.SinguloSounds.get("nine_tails.field_down"), SoundSource.HOSTILE, 3.5F, 1.0F);
             }
         }
     }
@@ -1026,8 +1027,8 @@ public class NineTails extends RuinBoss {
         if (want < now) {
             entityData.set(TAILS, want);
             Vec3 first = tailTip(tailSlot(want));
-            level.playSound(null, first.x, first.y, first.z, SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 1.8F, 0.7F);
-            if (move() != Move.STAGGER) playSound(SoundEvents.FOX_HURT, 1.2F, 0.75F);
+            level.playSound(null, first.x, first.y, first.z, io.github.genichimaruo.singulo.registry.SinguloSounds.get("nine_tails.tail_break"), SoundSource.HOSTILE, 2.5F, 1.0F);
+            if (move() != Move.STAGGER) sfx("hurt", 1.6F, 1.1F);
             for (int i = want; i < now; i++) {
                 tailDebris(level, tailTip(tailSlot(i)));
             }
@@ -1048,8 +1049,7 @@ public class NineTails extends RuinBoss {
         entityData.set(LODGED, false);
         entityData.set(PURGE_TAILS, tails());
         if (level() instanceof ServerLevel level) {
-            playSound(SoundEvents.CHAIN_BREAK, 2.0F, 0.60F);
-            level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.3F, 0.85F);
+            sfx("purge", 3.5F, 1.0F);
         }
         entityData.set(TAILS, 0);
         entityData.set(PHASE, 3);
@@ -1073,12 +1073,12 @@ public class NineTails extends RuinBoss {
                 tailDebris(level, tailTip(tailSlot(i)));
             }
         }
-        if (elapsed == 9) playSound(SoundEvents.GLASS_BREAK, 1.8F, 0.78F);
+        if (elapsed == 9) sfx("mask_break", 2.5F, 1.0F);
         if (left == UNMASK_TICKS / 2) {
-            playSound(SoundEvents.FOX_SCREECH, 2.5F, 1.2F);
+            sfx("cry", 3.0F, 1.15F);
         }
         if (left <= 0) {
-            playSound(SoundEvents.BELL_BLOCK, 1.5F, 1.35F);
+            sfx("bell", 2.0F, 1.35F);
             cooldown = 7;
         }
     }
@@ -1093,7 +1093,7 @@ public class NineTails extends RuinBoss {
             trackPlane(target);                           // 段差へ逃げても、その高さを薙ぐ
         }
         if (t == SWEEP_HIT) {
-            playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 2.5F, 0.6F);
+            sfx("sweep", 3.0F, 1.0F);
         }
         if (t >= SWEEP_HIT && t <= SWEEP_HIT + 2) {
             for (LivingEntity e : around(SWEEP_RADIUS + 0.5)) {
@@ -1337,11 +1337,10 @@ public class NineTails extends RuinBoss {
         }
         if (t == RAY_AIM) {
             lockRayMarks(fighters);
-            playSound(SoundEvents.BEACON_ACTIVATE, 3.0F, 1.6F);
+            sfx("rays_charge", 4.0F, 1.0F);
         }
         if (t == RAY_FIRE) {
-            playSound(SoundEvents.WARDEN_SONIC_BOOM, 3.0F, 0.6F);
-            playSound(SoundEvents.GENERIC_EXPLODE.value(), 2.0F, 0.6F);
+            sfx("rays_fire", 4.0F, 1.0F);
         }
         if (t > RAY_FIRE) {
             balanceRays(fighters);
@@ -1353,7 +1352,7 @@ public class NineTails extends RuinBoss {
             setAim(partyAim.scale(1.0 / assigned));
         }
         if (t >= RAY_FIRE && (t - RAY_FIRE) % 20 == 0) {
-            playSound(SoundEvents.BEACON_AMBIENT, 3.0F, 1.8F);
+            sfx("rays_hum", 3.0F, 1.0F);
         }
         float yaw = getYRot();
         int faces = 0;
@@ -1401,7 +1400,7 @@ public class NineTails extends RuinBoss {
             e.igniteForSeconds(4);
         }
         if (t % 4 == 0) {
-            level.playSound(null, to.x, to.y, to.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 0.8F, 0.6F);
+            level.playSound(null, to.x, to.y, to.z, io.github.genichimaruo.singulo.registry.SinguloSounds.get("nine_tails.scorch"), SoundSource.HOSTILE, 0.8F, 1.0F);
         }
     }
 
@@ -1423,7 +1422,7 @@ public class NineTails extends RuinBoss {
     private void tickWhirl(ServerLevel level, int t) {
         if (t == WHIRL_WINDUP + 1 || t == WHIRL_SECOND) {
             hit.clear();
-            playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 2.8F, 0.5F);
+            sfx("sweep", 3.0F, 0.85F);
         }
         boolean spinning = t > WHIRL_WINDUP && t <= WHIRL_WINDUP + WHIRL_SPIN || t >= WHIRL_SECOND && t < WHIRL_SECOND + WHIRL_SPIN;
         if (!spinning) {
@@ -1471,8 +1470,7 @@ public class NineTails extends RuinBoss {
         }
         Vec3 at = slamPoint();
         if (t == SLAM_HIT) {
-            playSound(SoundEvents.ANVIL_LAND, 2.5F, 0.6F);
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.6F, 1.4F);
+            level.playSound(null, at.x, at.y, at.z, io.github.genichimaruo.singulo.registry.SinguloSounds.get("nine_tails.slam"), SoundSource.HOSTILE, 3.0F, 1.0F);
             level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.3, at.z, 1, 0, 0, 0, 0);
             for (LivingEntity e : around(12)) {
                 if (e.position().subtract(at).horizontalDistance() <= SLAM_RADIUS + e.getBbWidth() / 2 && hit.add(e.getUUID())) {
@@ -1511,7 +1509,7 @@ public class NineTails extends RuinBoss {
             lance(target.position(), THRUST_REACH);
         }
         if (t == THRUST_WINDUP) {
-            playSound(SoundEvents.TRIDENT_RIPTIDE_3.value(), 2.5F, 0.8F);
+            sfx("lance", 3.0F, 1.0F);
         }
         if (t > THRUST_WINDUP && t <= THRUST_WINDUP + 4) {
             Vec3 tip = dashFrom.lerp(dashTo, (t - THRUST_WINDUP) / 4.0);
@@ -1519,7 +1517,7 @@ public class NineTails extends RuinBoss {
             if (t == THRUST_WINDUP + 4 && lanceBlocked) {
                 stuck = STUCK_TICKS;                       // 壁に刺さった: 抜けるまで動けない
                 entityData.set(LODGED, true);
-                playSound(SoundEvents.ANVIL_PLACE, 2.5F, 0.6F);
+                sfx("lodged", 3.0F, 1.0F);
                 level.sendParticles(ParticleTypes.CRIT, dashTo.x, dashTo.y, dashTo.z, 30, 0.4, 0.4, 0.4, 0.4);
             }
         }
@@ -1544,7 +1542,7 @@ public class NineTails extends RuinBoss {
             lance(target != null && target.isAlive() ? target.position() : aim(), 9);
         }
         if (c == TRIPLE_WINDUP) {
-            playSound(SoundEvents.TRIDENT_HIT, 2.0F, 0.8F + k * 0.1F);
+            sfx("lance", 2.5F, 0.95F + k * 0.1F);
             lanceHits(dashFrom, dashTo, "triple_thrust", 12);
         }
     }
@@ -1607,13 +1605,13 @@ public class NineTails extends RuinBoss {
         Vec3 dir = aim().subtract(muzzle);
         dir = dir.lengthSqr() < 1e-4 ? facing() : dir.normalize();
         level.addFreshEntity(NineTailsOrb.shot(level, this, muzzle, dir.scale(SHOT_SPEED)));
-        playSound(SoundEvents.BLAZE_SHOOT, 2.0F, 0.9F);
+        sfx("shot", 2.5F, 0.95F + random.nextFloat() * 0.1F);
     }
 
     /** 床を薙ぐ光線: 扇の予告のあと、床すれすれの光線が 120° をなぞる（跳べば越えられる）。壁で止まる。 */
     private void tickBeam(ServerLevel level, int t) {
         if (t == BEAM_WINDUP) {
-            playSound(SoundEvents.WARDEN_SONIC_BOOM, 2.0F, 1.7F);
+            sfx("beam", 3.0F, 1.0F);
         }
         if (t >= BEAM_WINDUP && t < BEAM_WINDUP + BEAM_SWEEP) {
             Vec3 base = new Vec3(origin().x, floor, origin().z);
@@ -1652,7 +1650,7 @@ public class NineTails extends RuinBoss {
     /** 曲射: 尾から上へ撃った砲弾が、床の予告の円に落ちてくる（挑戦者の足元と、その近くへ）。 */
     private void tickMortar(ServerLevel level, int t) {
         if (t == MORTAR_LAUNCH) {
-            playSound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 2.5F, 0.7F);
+            sfx("mortar", 3.0F, 1.0F);
             List<Vec3> spots = new ArrayList<>();
             for (Player p : challengers()) {
                 spots.add(p.position());
@@ -1737,8 +1735,8 @@ public class NineTails extends RuinBoss {
         }
         Vec3 mark = aim();
         if (t == WELL_HIT) {
-            level().playSound(null, mark.x, mark.y, mark.z, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(),
-                    SoundSource.HOSTILE, 1.6F, 0.8F);
+            level().playSound(null, mark.x, mark.y, mark.z, io.github.genichimaruo.singulo.registry.SinguloSounds.get("nine_tails.well_crush"),
+                    SoundSource.HOSTILE, 2.5F, 1.0F);
         }
         for (LivingEntity e : fieldTargets(mark, WELL_RADIUS)) {
             Vec3 inward = mark.subtract(e.position()).multiply(1, 0, 1);
@@ -1787,10 +1785,10 @@ public class NineTails extends RuinBoss {
 
     private void tickBellGate(int t) {
         if (t == GATE_FIRST) {
-            playSound(SoundEvents.BELL_BLOCK, 1.8F, 1.3F);
+            sfx("bell", 2.2F, 1.3F);
             gatePulse(0);
         } else if (t == GATE_SECOND) {
-            playSound(SoundEvents.BELL_BLOCK, 2.1F, 0.8F);
+            sfx("bell", 2.4F, 0.8F);
             gatePulse(-GATE_OFFSET);
             gatePulse(GATE_OFFSET);
         }
@@ -1815,7 +1813,7 @@ public class NineTails extends RuinBoss {
             return;
         }
         boolean outer = t == PEAL_FIRST;
-        playSound(SoundEvents.BELL_BLOCK, 2.0F, outer ? 0.7F : 1.45F);
+        sfx("bell", 2.4F, outer ? 0.7F : 1.45F);
         Vec3 base = origin();
         for (LivingEntity e : fieldTargets(base, PEAL_OUTER)) {
             double radius = e.position().subtract(base).horizontalDistance();
@@ -1829,7 +1827,7 @@ public class NineTails extends RuinBoss {
         if (t != SUSPEND_HIT) {
             return;
         }
-        playSound(SoundEvents.BELL_RESONATE, 1.8F, 1.5F);
+        sfx("bell", 2.2F, 1.5F);
         Vec3 mark = aim();
         for (LivingEntity e : fieldTargets(mark, SUSPEND_RADIUS)) {
             if (e.position().subtract(mark).horizontalDistance() > SUSPEND_RADIUS
@@ -1861,15 +1859,15 @@ public class NineTails extends RuinBoss {
             if (target != null && hittable(target) && inRoom(target.position())) {
                 setAim(groundMark(origin(), target.position()));
             }
-            playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.8F, beat == 1 ? 1.55F : 0.75F);
+            sfx("bell_ready", 2.0F, beat == 1 ? 1.3F : 0.8F);
         }
         if (t != impact) return;
         boolean finalBeat = beat == 2;
         Vec3 mark = aim();
         double radius = finalBeat ? CASCADE_FINISH_RADIUS : CASCADE_RADIUS;
         float pitch = finalBeat ? 0.74F : 1.15F + beat * 0.28F;
-        playSound(SoundEvents.BELL_BLOCK, 1.8F, pitch);
-        level.playSound(null, mark.x, mark.y, mark.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 1.7F, pitch);
+        sfx("bell", 2.2F, pitch);
+        level.playSound(null, mark.x, mark.y, mark.z, io.github.genichimaruo.singulo.registry.SinguloSounds.get("nine_tails.orb"), SoundSource.HOSTILE, 1.7F, pitch);
         level.sendParticles(ParticleTypes.END_ROD, mark.x, mark.y + 0.15, mark.z, finalBeat ? 14 : 8, radius * 0.45, 0.11, radius * 0.45, 0.06);
         for (LivingEntity e : fieldTargets(mark, radius)) {
             if (e.position().subtract(mark).horizontalDistanceSqr() <= radius * radius) {
@@ -1886,8 +1884,7 @@ public class NineTails extends RuinBoss {
     private void tickBellBreaker(int t) {
         if (t < BREAKER_HIT || t > BREAKER_HIT + BREAKER_TRAVEL) return;
         if (t == BREAKER_HIT) {
-            playSound(SoundEvents.BELL_BLOCK, 2.2F, 0.63F);
-            playSound(SoundEvents.IRON_GOLEM_STEP, 1.8F, 0.70F);
+            sfx("bell_wave", 3.0F, 1.0F);
         }
         Vec3 base = origin();
         Vec3 forward = gateForward();
@@ -1963,7 +1960,7 @@ public class NineTails extends RuinBoss {
         }
         if (t == DEATH_TICKS * 8 / 10) {
             level.sendParticles(ParticleTypes.FLASH, getX(), getY() + 1, getZ(), 1, 0, 0, 0, 0);
-            level.playSound(null, blockPosition(), SoundEvents.FOX_DEATH, SoundSource.HOSTILE, 2.5F, 0.7F);
+            level.playSound(null, blockPosition(), io.github.genichimaruo.singulo.registry.SinguloSounds.get("nine_tails.death"), SoundSource.HOSTILE, 3.0F, 1.0F);
         }
     }
 
@@ -2095,7 +2092,7 @@ public class NineTails extends RuinBoss {
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.FOX_HURT;
+        return io.github.genichimaruo.singulo.registry.SinguloSounds.get("nine_tails.hurt");
     }
 
     @Override

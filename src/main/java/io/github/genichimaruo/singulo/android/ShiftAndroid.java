@@ -7,7 +7,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -308,7 +307,7 @@ public class ShiftAndroid extends RuinAndroid {
 
     /** 刃: 前の広い扇を薙ぐ。当たった数を返す。 */
     public int slash(float damage) {
-        sound("katana_swing", 1.0F, 1.15F + random.nextFloat() * 0.1F);
+        sound("shift_slash", 1.0F, 0.95F + random.nextFloat() * 0.1F);
         return sweep(SLASH_REACH, SLASH_ARC, damage, 0.6);
     }
 
@@ -336,7 +335,7 @@ public class ShiftAndroid extends RuinAndroid {
             sparks(level, c, 6, 0.2);
         }
         showLine(from, to, true);
-        sound("katana_step", 1.0F, 1.3F);
+        sound("shift_thrust", 1.0F, 1.0F);
         return hits;
     }
 
@@ -356,8 +355,7 @@ public class ShiftAndroid extends RuinAndroid {
         }
         sparks(level, to, 8, 0.25);
         showLine(from, to, false);
-        sound(SoundEvents.BEACON_POWER_SELECT, 1.0F, 1.7F);
-        sound("railgun_fire", 0.5F, 1.6F);
+        sound("shift_shot", 1.0F, 0.95F + random.nextFloat() * 0.1F);
         return hit;
     }
 
@@ -376,6 +374,7 @@ public class ShiftAndroid extends RuinAndroid {
         if (lineFlash() > 0) entityData.set(LINE_FLASH, lineFlash() - 1);
         int s = state();
         if (s == STATE_PLAY) {
+            if (stateTicks == 21 || stateTicks == 42) sound("shift_tend", 0.6F, stateTicks == 21 ? 1.0F : 1.15F);
             if (!idleForPlay() || stateTicks >= PLAY) setState(STATE_IDLE);
         } else if (s == STATE_IDLE && idleForPlay()) {
             if (tickCount >= nextPlay) {
@@ -454,9 +453,9 @@ public class ShiftAndroid extends RuinAndroid {
                 case STATE_SHIFT -> {
                     getNavigation().stop();
                     if (hasTarget) face(target);
+                    if (t == 1) sound("shift_change", 0.8F, 1.0F);
                     if (t == SHIFT_SWAP) {
                         setForm(nextForm());
-                        sound("katana_sheathe", 0.7F, 1.6F);
                     }
                     if (t >= shiftTicks()) {
                         int next = afterShift;
@@ -514,9 +513,9 @@ public class ShiftAndroid extends RuinAndroid {
                 setDeltaMovement(fwd.x * 0.55, getDeltaMovement().y, fwd.z * 0.55);       // 踏み込む
             }
             if (t == SANPEN_SLASH) slash(SANPEN_SLASH_DAMAGE);
+            if (t == SANPEN_TO_LANCE - 4 || t == SANPEN_TO_CANNON - 4) sound("shift_change", 0.8F, 1.05F);
             if (t == SANPEN_TO_LANCE) {
                 setForm(FORM_LANCE);
-                sound("katana_sheathe", 0.7F, 1.6F);
             }
             if (t > SANPEN_TO_LANCE && t < SANPEN_THRUST && onGround()) {
                 setDeltaMovement(-fwd.x * 0.45, t == SANPEN_TO_LANCE + 1 ? 0.32 : getDeltaMovement().y, -fwd.z * 0.45);   // 跳び退く
@@ -524,7 +523,6 @@ public class ShiftAndroid extends RuinAndroid {
             if (t == SANPEN_THRUST && hasTarget) thrust(level, target, SANPEN_THRUST_DAMAGE);
             if (t == SANPEN_TO_CANNON) {
                 setForm(FORM_CANNON);
-                sound("katana_sheathe", 0.7F, 1.4F);
             }
             if (t == SANPEN_SHOT && hasTarget) shoot(level, target, SANPEN_SHOT_DAMAGE);
             if (t % 4 == 0) sparks(level, muzzle(), 2, 0.2);
@@ -572,7 +570,7 @@ public class ShiftAndroid extends RuinAndroid {
             if (!seen) return;
             if (nextSanpen <= 0 && dist <= 6 && target.getHealth() > SANPEN_SLASH_DAMAGE && energy >= COST_SANPEN) {
                 prepareAttack(FORM_BLADE, STATE_SANPEN);
-                sound("katana_iai_charge", 0.8F, 1.3F);
+                sound("shift_sanpen", 1.0F, 1.0F);
                 return;
             }
             int move = want == FORM_BLADE ? STATE_SLASH : want == FORM_LANCE ? STATE_THRUST : STATE_SHOT;

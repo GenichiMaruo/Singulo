@@ -17726,5 +17726,157 @@
   "guide.singulo.androids.jam.body": {
     "source": "Some of the deepest guardians seal their room with a force field during the fight and jam the escorts you bring. Jammed androids take no damage and are not targeted. They start again when the guardian is defeated or resets. The station shows them as jammed.\nA Portable Jammer stops nearby ruin androids and security drones for a while (enemies from higher-tier ruins recover sooner). Each use takes 40,000 FE, enough for three uses when full. Charge it by sneaking and right-clicking a block that holds power, or in the charging slot of an energy storage block.",
     "translation": "最深处的守卫中，有的会在战斗期间用力场封闭房间，并用干扰让你带来的护卫停止。停止期间不会受伤，也不会被敌人盯上。击败守卫或守卫复原后会重新行动。组装站的栏位会显示“因干扰停止”。\n使用便携干扰器，可以让附近的遗迹仿生人和警卫无人机停止一段时间（来自越高级遗迹的敌人恢复得越快）。每次消耗40,000 FE，充满可用3次。潜行并右键持有电力的方块，或放进电力存储的充电栏即可充电。"
+  },
+  "subtitles.singulo.android.shift_slash": {
+    "source": "Tail blade sweeps",
+    "translation": "尾刃横扫"
+  },
+  "subtitles.singulo.android.shift_thrust": {
+    "source": "Tail lance thrusts",
+    "translation": "尾枪刺出"
+  },
+  "subtitles.singulo.android.shift_shot": {
+    "source": "Tail cannon fires",
+    "translation": "尾炮发射光弹"
+  },
+  "subtitles.singulo.android.shift_change": {
+    "source": "Tail tool changes",
+    "translation": "尾部工具变换"
+  },
+  "subtitles.singulo.android.shift_sanpen": {
+    "source": "Foxfire gathers in the tail",
+    "translation": "狐火聚向尾部"
+  },
+  "subtitles.singulo.android.shift_tend": {
+    "source": "Tail is groomed",
+    "translation": "抚摸尾巴"
+  },
+  "subtitles.singulo.nine_tails.ambient": {
+    "source": "Nine Tails rustles",
+    "translation": "九尾的尾毛沙沙作响"
+  },
+  "subtitles.singulo.nine_tails.hurt": {
+    "source": "Ceramic armor cracks",
+    "translation": "陶瓷装甲碎裂"
+  },
+  "subtitles.singulo.nine_tails.emerge": {
+    "source": "Foxfire kindles and tails unfurl",
+    "translation": "狐火点燃，尾巴展开"
+  },
+  "subtitles.singulo.nine_tails.awaken": {
+    "source": "Nine Tails cries out",
+    "translation": "九尾鸣叫"
+  },
+  "subtitles.singulo.nine_tails.cry": {
+    "source": "Nine Tails shrieks",
+    "translation": "九尾尖啸"
+  },
+  "subtitles.singulo.nine_tails.tail_ready": {
+    "source": "Tails rise",
+    "translation": "尾巴举起"
+  },
+  "subtitles.singulo.nine_tails.sweep": {
+    "source": "Tails sweep",
+    "translation": "尾巴横扫"
+  },
+  "subtitles.singulo.nine_tails.slam": {
+    "source": "Tails slam",
+    "translation": "尾巴猛砸"
+  },
+  "subtitles.singulo.nine_tails.dash": {
+    "source": "Nine Tails dashes",
+    "translation": "九尾突进"
+  },
+  "subtitles.singulo.nine_tails.lance": {
+    "source": "Tail lance extends",
+    "translation": "尾枪伸出"
+  },
+  "subtitles.singulo.nine_tails.lodged": {
+    "source": "Tail lance sticks in the wall",
+    "translation": "尾枪刺进墙里"
+  },
+  "subtitles.singulo.nine_tails.cannon": {
+    "source": "Tails form cannons",
+    "translation": "尾巴变为炮"
+  },
+  "subtitles.singulo.nine_tails.shot": {
+    "source": "Tail cannon fires",
+    "translation": "尾炮发射"
+  },
+  "subtitles.singulo.nine_tails.mortar": {
+    "source": "Shell launches",
+    "translation": "炮弹升空"
+  },
+  "subtitles.singulo.nine_tails.mortar_land": {
+    "source": "Shell bursts",
+    "translation": "炮弹落下炸开"
+  },
+  "subtitles.singulo.nine_tails.beam": {
+    "source": "Beam sweeps the floor",
+    "translation": "光线扫过地面"
+  },
+  "subtitles.singulo.nine_tails.foxfire": {
+    "source": "Foxfire drifts out",
+    "translation": "狐火飘出"
+  },
+  "subtitles.singulo.nine_tails.orb": {
+    "source": "Foxfire pops",
+    "translation": "狐火爆开"
+  },
+  "subtitles.singulo.nine_tails.rays_charge": {
+    "source": "Light cannons open",
+    "translation": "光炮依次展开"
+  },
+  "subtitles.singulo.nine_tails.rays_fire": {
+    "source": "Light cannons fire",
+    "translation": "光炮齐射"
+  },
+  "subtitles.singulo.nine_tails.well": {
+    "source": "Gravity well pulls",
+    "translation": "重力井牵引"
+  },
+  "subtitles.singulo.nine_tails.well_crush": {
+    "source": "Gravity well crushes",
+    "translation": "重力井坍缩"
+  },
+  "subtitles.singulo.nine_tails.bell": {
+    "source": "Gravity bell rings",
+    "translation": "重力铃响起"
+  },
+  "subtitles.singulo.nine_tails.bell_ready": {
+    "source": "Bell trembles",
+    "translation": "铃铛颤动"
+  },
+  "subtitles.singulo.nine_tails.bell_wave": {
+    "source": "Bell shockwave spreads",
+    "translation": "铃声冲击波扩散"
+  },
+  "subtitles.singulo.nine_tails.tail_break": {
+    "source": "A tail breaks off",
+    "translation": "一条尾巴断裂"
+  },
+  "subtitles.singulo.nine_tails.stagger": {
+    "source": "Nine Tails staggers",
+    "translation": "九尾踉跄"
+  },
+  "subtitles.singulo.nine_tails.purge": {
+    "source": "Tails and armor purge",
+    "translation": "尾巴和装甲脱落"
+  },
+  "subtitles.singulo.nine_tails.mask_break": {
+    "source": "Fox mask shatters",
+    "translation": "狐面碎裂"
+  },
+  "subtitles.singulo.nine_tails.field_up": {
+    "source": "Force field rises",
+    "translation": "力场升起"
+  },
+  "subtitles.singulo.nine_tails.field_down": {
+    "source": "Force field fades",
+    "translation": "力场消失"
+  },
+  "subtitles.singulo.nine_tails.death": {
+    "source": "Nine Tails fades away",
+    "translation": "九尾的狐火消散"
   }
 }

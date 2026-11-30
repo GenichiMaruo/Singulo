@@ -2096,3 +2096,501 @@ def food_printer(d, seed):
             put(servo(0.12, 160, 210, seed + k % 8) * 0.3, stop + 0.06)                                    # 台が1層下がる
             put(tick(800, 0.035, seed + 40 + k % 8) * 0.8, stop + 0.19)
     return machine_bed(d, seed, 45, 0.06, (500, 2000), 0.05, None, 0, out, 1.0, None, 0, 900, None, 0, room=0.18)
+
+
+# =================================================================== 0.24.0 九尾と換装型（ルナール）
+# 共通の手ざわり: 白い陶磁の房が触れ合う乾いた「カチ」、青白い狐火のゆらめき、狐の機械の声、重力鈴。
+# 録音のように複雑に聞こえるよう、正弦波を直に鳴らさず、物の鳴り方をまねて作る:
+# 打撃は雑音で多くの固有振動を打つ（モード合成。打つ強さで明るさが変わり、毎回少し違う）、
+# 炎は低いごうっという音・シューという音・大小のはぜる音に分ける、声は声帯の揺らぎとかすれと口の形の動きで作る、
+# 響きは格納庫の広い金属の部屋（初期反射と、高い音ほど早く消える残響）を畳み込む。
+
+from scipy.signal import fftconvolve as _fftconvolve
+
+
+def _burst(seed, force=1.0):
+    """打った瞬間の短い雑音（強く打つほど短く明るい）。"""
+    r = rng(seed)
+    length = 0.0045 - 0.003 * force * r.uniform(0.7, 1.0)
+    n = max(8, int(length * SR))
+    x = r.standard_normal(n) * np.hanning(2 * n)[n:]
+    return lowpass(x, 2500 + 6500 * force, 2)
+
+
+def _modal(excite, freqs, decays, gains, tail):
+    """モード合成: 打撃 excite で、固有振動 freqs（decays 秒で減る）をそれぞれ鳴らして足す。"""
+    x = np.concatenate([excite, np.zeros(int(tail * SR))])
+    out = np.zeros_like(x)
+    for f, d, g in zip(freqs, decays, gains):
+        if f < SR / 2 - 200:
+            out += resonator(x, f, d) * g
+    return out / max(1e-9, np.max(np.abs(out)))
+
+
+# 陶磁の板の固有振動の比（四角い薄い板。焼き物らしい、整数倍からずれた並び）
+_PLATE = (1.0, 1.59, 2.14, 2.30, 2.65, 2.92, 3.16, 3.50, 4.15, 4.61, 5.20, 6.08)
+
+
+def _ceramic(seed, f=1800, length=0.1, force=None):
+    """陶磁の房が触れ合う「カチ」: 小さな陶磁の板を打ったときの、硬く乾いた響き（毎回、板の形と打ち方が少し違う）。"""
+    r = rng(seed)
+    force = r.uniform(0.4, 1.0) if force is None else force
+    f = f * r.uniform(0.85, 1.15)
+    ks = [k * r.uniform(0.97, 1.03) for k in _PLATE]
+    freqs = [f * k for k in ks]
+    decays = [length * r.uniform(0.7, 1.3) / k ** 0.8 for k in ks]
+    gains = [r.uniform(0.3, 1.0) * (0.4 + 0.6 * force) ** (k - 1) / k ** 0.4 for k in ks]
+    ring = _modal(_burst(seed + 1, force), freqs, decays, gains, length * 1.3)
+    tick_ = highpass(_burst(seed + 2, 1.0), 3000) * 0.35 * force
+    knock = lowpass(_burst(seed + 3, 0.3), 700) * 0.25          # 房の根元の鈍い当たり
+    return mix(ring * (0.5 + 0.5 * force), tick_, knock)
+
+
+def _rattle(dur, seed, count=10, f=1700):
+    """房がいっせいに揺れる: 房が数枚ずつ固まってぶつかり、はね返りながら静まる（間が詰まっていく）。下にこすれる音。"""
+    r = rng(seed)
+    hits = []
+    clusters = max(1, count // 4)
+    for c in range(clusters):
+        start = r.uniform(0, dur * 0.8)
+        gap, force, at = r.uniform(0.02, 0.05), r.uniform(0.6, 1.0), start
+        for k in range(int(r.integers(3, 7))):
+            hits.append((_ceramic(seed + 100 * c + k, f * r.uniform(0.75, 1.3), 0.07, force) * force, at))
+            at += gap * r.uniform(0.7, 1.3)
+            gap *= 0.7
+            force *= r.uniform(0.55, 0.85)
+    t = t_axis(dur + 0.2)
+    swell = np.zeros_like(t)
+    for _, at in hits:
+        swell += np.exp(-np.abs(t - at) / 0.05)
+    rub = bandpass(_soft_noise(dur + 0.2, seed + 7), 2600, 1.2) * np.clip(swell, 0, 1) * 0.12
+    return mix(*hits, rub)
+
+
+def _foxfire(dur, seed, f=1600, amount=1.0):
+    """青白い狐火: 炎の録音の成り立ちをまねる。低いごうっという音（ゆっくり乱れる）、シューという音（速くゆらぐ）、
+    大小さまざまにはぜる音（小さいものほど多く、高い）。"""
+    r = rng(seed)
+    t = t_axis(dur)
+    turb = sum(np.sin(2 * np.pi * r.uniform(0.3, 4) * t + r.uniform(0, 6)) * r.uniform(0.3, 1) for _ in range(5))
+    turb = 0.6 + 0.4 * turb / max(1e-9, np.max(np.abs(turb)))
+    roar_ = lowpass(brown(dur, seed), 380) * turb * 1.2
+    flick = 0.65 + 0.35 * np.abs(lowpass(r.standard_normal(len(t)), 18))
+    flick /= max(1e-9, np.max(flick))
+    hiss = bandpass(_soft_noise(dur, seed + 1), f * 1.4, 0.7) * flick * 0.5
+    pops = np.zeros_like(t)
+    for _ in range(int(14 * dur)):
+        size = r.pareto(2.2) + 0.2                               # 大きいはぜは、まれ
+        fr = np.clip(3800 / (1 + size), 500, 3800)
+        p = resonator(_burst(int(r.integers(1e6)), 1.0), fr, 0.004 + 0.01 * size) * min(size, 3)
+        i = int(r.uniform(0, dur) * SR)
+        pops[i:i + len(p)] += p[:len(pops) - i]
+    pops = pops / max(1e-9, np.max(np.abs(pops))) * 0.45
+    return (roar_ + hiss + pops) * env([(0, 0), (min(0.1, dur * 0.2), 1), (dur * 0.7, 0.85), (dur, 0)], dur) * amount
+
+
+def _fox_cry(dur, f0, seed, rise=1.35, grit=0.5):
+    """機械の狐の叫び: 声帯の振動（揺らぎ・かすれ・一つおきに弱まる振動のざらつき）を、動く口の形（フォルマント）に通し、
+    わずかに金属の響きをかける。高さは細く上ずってから落ちる（狐の鳴き声の形）。"""
+    r = rng(seed)
+    t = t_axis(dur)
+    peak = dur * 0.25
+    f = np.where(t < peak, f0 * (1 + (rise - 1) * (np.clip(t, 0, peak) / peak) ** 0.7),
+                 f0 * rise * (0.7 / rise) ** ((np.clip(t - peak, 0, None) / (dur - peak)) ** 1.4))
+    jitter = 1 + 0.025 * lowpass(r.standard_normal(len(t)), 30) / 0.3
+    phase = np.cumsum(f * jitter) / SR
+    ph = phase % 1.0
+    flow = np.where(ph < 0.55, 0.5 * (1 - np.cos(np.pi * ph / 0.55)), np.cos(0.5 * np.pi * (ph - 0.55) / 0.45))
+    pulse = np.gradient(flow)                                    # 声門の流れの変化 = 声の源
+    period = np.floor(phase).astype(int)
+    pulse *= 1 - grit * 0.6 * (period % 2)                       # 一つおきに弱まる: ざらついた叫び
+    pulse *= 1 + 0.15 * lowpass(r.standard_normal(len(t)), 40) / 0.3
+    pulse /= max(1e-9, np.max(np.abs(pulse)))
+    breath = bandpass(white(dur, seed + 1), 3000, 0.8) * (0.3 + 0.7 * np.clip(flow, 0, 1)) * (0.15 + 0.3 * grit)
+    src = pulse + breath
+    open_ = env([(0, 0.8), (peak, 1.15), (dur, 0.9)], dur)
+    voice = mix(bandpass(src, 800 * open_, 4) * 1.0, bandpass(src, 1900 * open_, 6) * 0.8,
+                bandpass(src, 3100, 8) * 0.5, bandpass(src, 4300, 9) * 0.3)
+    voice = drive(voice / max(1e-9, np.max(np.abs(voice))), 1.4 + grit)
+    metal = voice * (1 - 0.18 + 0.18 * np.sin(2 * np.pi * 93 * t))        # 機械の体に響く、わずかなうなり
+    return metal * env([(0, 0), (0.025, 1), (dur * 0.6, 0.85), (dur, 0)], dur)
+
+
+# 鐘の固有振動の比（ハム・プライム・ティアス・クイント・ノミナルと上の倍音）と、減りかたの比
+_BELL = ((0.5, 1.0, 0.55), (1.0, 0.85, 1.0), (1.19, 0.6, 0.65), (1.5, 0.45, 0.35), (2.0, 0.42, 0.55), (2.51, 0.28, 0.35),
+         (2.66, 0.25, 0.25), (3.01, 0.2, 0.22), (3.37, 0.16, 0.15), (4.1, 0.12, 0.12), (4.8, 0.09, 0.08), (5.95, 0.06, 0.06))
+
+
+def _bell(f, dur, seed, bright=1.0):
+    """鐘: 打撃で鐘の固有振動を鳴らす。どの振動もわずかにずれた2本で鳴ってうなりを生み、高い振動ほど早く消える。"""
+    r = rng(seed)
+    freqs, decays, gains = [], [], []
+    for k, d, g in _BELL:
+        for split in (1.0, 1 + r.uniform(0.0006, 0.0025)):
+            freqs.append(f * k * split * r.uniform(0.998, 1.002))
+            decays.append(dur * d / 3 * r.uniform(0.85, 1.15))
+            gains.append(g * (bright if k > 1.6 else 1.0) * (1.0 if split == 1.0 else 0.7))
+    ring = _modal(_burst(seed + 1, 0.9), freqs, decays, gains, dur)
+    clang = highpass(_burst(seed + 2, 1.0), 2000) * 0.25
+    return lowpass(mix(ring * 0.8, clang), 9000)
+
+
+def _gravity_bell(f, dur, seed, weight=1.0):
+    """九尾の重力鈴: 鐘の響きに、低い重力のうなりが沈む。"""
+    bell = _bell(f, dur, seed)
+    swell = lowpass(brown(dur, seed + 5), glide(f / 4, f / 10, dur)) * env([(0, 0), (0.08, 1), (dur, 0)], dur) * 0.5 * weight
+    return mix(bell, swell, thump(60, 0.25, 0.2, seed) * 0.3 * weight)
+
+
+# 響きは控えめに: 短い間隔で密に返る反射（お風呂のような響き）を避け、まばらな遠い反射と、薄い残響だけを足す
+HANGAR_WET, ROOM_WET = 0.4, 0.25
+
+
+def _hangar(x, size=0.8, mix_=0.3, damp=4000, tail=1.2, wet=HANGAR_WET):
+    """格納庫の響き: 広い部屋のまばらな遠い反射と、高い音ほど早く消える薄い残響を畳み込む。
+    引数は reverb と同じ並び（size 0〜1・混ぜる量・高い音の減り・後ろへのばす秒）。混ぜる量は wet 倍に抑える。"""
+    r = rng(2401)
+    T = 0.5 + 1.6 * size
+    n = int(T * SR)
+    t = np.arange(n) / SR
+    ir = np.zeros(n)
+    ir[0] = 1.0
+    for _ in range(6):                                           # 遠い壁・天井からの、まばらな反射
+        at = r.uniform(0.025, 0.14) * (0.7 + 0.5 * size)
+        ir[int(at * SR)] += r.uniform(0.08, 0.22) * r.choice((-1, 1))
+    noise = r.standard_normal(n)
+    late = (lowpass(noise, 600) * np.exp(-t / (T * 0.3))
+            + highpass(lowpass(noise, damp), 600) * np.exp(-t / (T * 0.16)) * 0.6)
+    late *= np.clip((t - 0.04) / 0.08, 0, 1)                    # 残響は少し遅れて、なだらかに立ち上がる
+    ir += late * 0.05
+    x = np.concatenate([np.asarray(x, dtype=float), np.zeros(int(tail * SR))])
+    wet_ = _fftconvolve(x, ir)[:len(x)]
+    wet_ /= max(1e-9, np.max(np.abs(wet_)))
+    k = mix_ * wet
+    return (1 - k) * x / max(1e-9, np.max(np.abs(x))) + k * wet_
+
+
+def _room(x, size=0.5, mix_=0.3, damp=4000, tail=0.8):
+    """換装型の響き: 同じ作りで、さらに薄く（ふだんの場所で鳴る音）。"""
+    return _hangar(x, size * 0.6, mix_, damp, tail, ROOM_WET)
+
+
+# ------------------------------------------------------------------- 換装型（ルナール）
+
+@recipe('android/shift_slash', level=-19, variants=3)
+def android_shift_slash(d, seed):
+    # 尾の刃で前を薙ぐ: 風切りに、房の「チリッ」と小さな狐火が尾を引く
+    r = rng(seed)
+    f = 0.9 + 0.2 * r.random()
+    return _smooth(_room(mix(_slice(seed, f) * 1.1, (_rattle(0.2, seed + 3, 4, 2800) * 0.35, 0.05),
+                              (_foxfire(0.35, seed + 5, 1800, 0.25), 0.06)), 0.4, 0.2, 5000, 0.5))
+
+
+@recipe('android/shift_thrust', level=-18)
+def android_shift_thrust(d, seed):
+    # 槍で貫く: 踏み込み → 尾がまっすぐ伸びる鋭い風 → 穂先が澄んで鳴る
+    kick = lowpass(thump(75, 0.14, 0.0, seed), 2000) * 0.6
+    rush = bandpass(_soft_noise(0.25, seed + 1), glide(500, 3200, 0.25, 0.6), 1.6) * env([(0, 0), (0.12, 1), (0.25, 0)], 0.25)
+    ring = _blade_ring(seed + 2, 3000, 0.5) * 0.12
+    return _smooth(_room(mix(kick, (rush, 0.03), (ring, 0.16), (_ceramic(seed + 4, 3200) * 0.3, 0.14)), 0.45, 0.2, 5000, 0.5))
+
+
+@recipe('android/shift_shot', level=-18)
+def android_shift_shot(d, seed):
+    # 砲の光弾: 狐火を圧して放つ、すべり落ちる澄んだ光の音と、軽い反動
+    beam = sine(glide(2600, 700, 0.22, 0.6)) * perc(0.22, 0.003, 0.12) * 0.5
+    body = bandpass(_soft_noise(0.25, seed), glide(2400, 900, 0.25), 2) * perc(0.25, 0.002, 0.1)
+    recoil = thump(110, 0.12, 0.3, seed + 1) * 0.5
+    return _smooth(_room(mix(beam, body, recoil, (_foxfire(0.3, seed + 2, 2000, 0.3), 0.04)), 0.5, 0.25, 5000, 0.6))
+
+
+@recipe('android/shift_change', level=-20)
+def android_shift_change(d, seed):
+    # 道具を変える（8 tick）: 房がたたまれて前の道具が沈み、0.2 秒（4 tick目）で新しい道具が噛み合って伸びる
+    fold = mix(*[(_ceramic(seed + i, 2200 + 250 * i, 0.12) * 0.5, 0.025 * i) for i in range(3)])
+    slide = servo(0.16, 260, 420, seed + 5) * 0.25
+    latch = mix(clank(1800, 0.08, seed + 6) * 0.15, _ceramic(seed + 7, 3400, 0.3) * 0.6)
+    return _smooth(_room(mix(fold, (slide, 0.04), (latch, 0.2)), 0.35, 0.2, 5000, 0.4))
+
+
+@recipe('android/shift_sanpen', level=-16)
+def android_shift_sanpen(d, seed):
+    # 大技「三変」の構え: 狐火が尾へ集まり、三つの道具を告げる鈴が上ずって三度鳴る
+    gather = mix(_foxfire(1.0, seed, 1400, 0.8), riser(1.0, 200, 1400, seed + 1, 0.3) * 0.25)
+    chimes = mix(*[(_bell(880 * 1.26 ** i, 0.9, seed + 2 + i, 0.6) * 0.35, 0.15 + 0.22 * i) for i in range(3)])
+    return _smooth(_room(mix(gather, chimes, (_blade_ring(seed + 6, 3300, 0.6) * 0.15, 0.82)), 0.7, 0.3, 4500, 0.9))
+
+
+@recipe('android/shift_tend', level=-26)
+def android_shift_tend(d, seed):
+    # 尾の手入れ: 手のひらで房をなでる、やわらかくこすれる音と、毛先の小さな「チリッ」
+    stroke = bandpass(_soft_noise(0.5, seed), glide(900, 1500, 0.5), 1.2) * env([(0, 0), (0.12, 1), (0.4, 0.7), (0.5, 0)], 0.5)
+    return _smooth(mix(stroke * 0.8, (_rattle(0.15, seed + 2, 3, 3000) * 0.2, 0.36)), 5000)
+
+
+# ------------------------------------------------------------------- ボス: 九尾
+
+@machine('boss/nine_tails_drone', level=-18)
+def nine_tails_drone(d, seed):
+    # 格納庫の低いうなりに、遠くで房が触れ合う音と、狐火のゆらぎ
+    bed = _dread(d, seed, 36.7, 1.5, (35, 260), swirl=0.15, pulse=0.2)
+    tails = scatter(d, [lambda s: _ceramic(s, 2000 + 300 * (s % 4), 0.3)], 6, seed + 7) * 0.08
+    return mix(bed, tails, _foxfire(d, seed + 9, 900, 0.12))
+
+
+@recipe('boss/nine_tails_ambient', level=BOSS - 4, variants=3)
+def nine_tails_ambient(d, seed):
+    # 気配: 九本の房がさざめき、狐火がささやく
+    return _hangar(mix(_rattle(1.6, seed, 12, 2200) * 0.5, _foxfire(1.8, seed + 1, 1200, 0.7)), 0.85, 0.35, 3500, 1.0)
+
+
+@recipe('boss/nine_tails_hurt', level=BOSS, variants=3)
+def nine_tails_hurt(d, seed):
+    # 陶磁の装甲にひびが入る硬い音と、短い機械の悲鳴
+    r = rng(seed)
+    crack = mix(_ceramic(seed, 1800, 0.3), highpass(crackle(0.15, 200, seed + 1, 0.004), 1500) * 0.8)
+    yelp = _fox_cry(0.32, r.uniform(700, 850), seed + 2, 1.25, 0.6) * 0.5
+    return _hangar(mix(crack, (yelp, 0.03), thump(90, 0.2, 0.5, seed + 3) * 0.5), 0.6, 0.25, 4000, 0.6)
+
+
+@recipe('boss/nine_tails_emerge', level=BIG)
+def nine_tails_emerge(d, seed):
+    # 出現: 床から狐火が灯って広がり、九本の尾が順に開いて房が鳴りそろう（約 2.5 秒）
+    glow = mix(_foxfire(2.6, seed, 900, 1.0), riser(2.4, 60, 700, seed + 1, 0.3) * 0.4)
+    unfurl = mix(*[(mix(servo(0.25, 140 + 15 * i, 260 + 20 * i, seed + 10 + i) * 0.25, _rattle(0.3, seed + 20 + i, 5, 2400) * 0.4),
+                    0.6 + 0.18 * i) for i in range(9)])
+    return _hangar(mix(glow, unfurl, (sub_drop(1.2, 90, 30) * 0.5, 0.2)), 0.9, 0.35, 3000, 1.4)
+
+
+@recipe('boss/nine_tails_awaken', level=BIG)
+def nine_tails_awaken(d, seed):
+    # 目覚め: 機械の狐が高く鳴き、重力鈴が一打
+    return _hangar(mix(_fox_cry(1.1, 620, seed, 1.4, 0.4), (_gravity_bell(880, 2.2, seed + 1), 0.5)), 0.9, 0.35, 3500, 1.4)
+
+
+@recipe('boss/nine_tails_cry', level=BIG)
+def nine_tails_cry(d, seed):
+    # 叫び: 細く長い機械の狐の声（必殺技の構え・面が割れるとき）
+    return _hangar(mix(_fox_cry(1.4, 560, seed, 1.5, 0.6), _fox_cry(1.4, 563, seed + 1, 1.48, 0.3) * 0.5), 0.9, 0.35, 3500, 1.3)
+
+
+@recipe('boss/nine_tails_tail_ready', level=BOSS)
+def nine_tails_tail_ready(d, seed):
+    # 尾を構える: 重い房が持ち上がり、刃がしゃらりと開く
+    lift = whoosh(0.45, 200, 1200, 1.5, seed, 1.2) * 0.6
+    return _hangar(mix(lift, _rattle(0.45, seed + 1, 12, 2000) * 0.7, servo(0.3, 120, 220, seed + 2) * 0.3), 0.6, 0.25, 4000, 0.6)
+
+
+@recipe('boss/nine_tails_sweep', level=BOSS, variants=2)
+def nine_tails_sweep(d, seed):
+    # 尾の薙ぎ: 太い尾が空気を押しのける重い風と、房の刃の風切り
+    heavy = whoosh(0.55, 150, 2200, 1.2, seed, 1.0)
+    blades = mix(*[(_slice(seed + i, 0.7 + 0.1 * i) * 0.6, 0.06 + 0.04 * i) for i in range(3)])
+    return _hangar(mix(heavy, blades, (_rattle(0.3, seed + 5, 8, 2200) * 0.4, 0.2)), 0.7, 0.3, 4000, 0.7)
+
+
+@recipe('boss/nine_tails_slam', level=BIG)
+def nine_tails_slam(d, seed):
+    # 尾の叩きつけ: 床を打つ重い衝撃と、床を広がる衝撃の輪
+    hit = mix(impact(0.8, 55, seed, 0.3), thump(45, 0.5, 0.4, seed + 1))
+    wave = whoosh(0.9, 1500, 200, 1.5, seed + 2, 0.6) * 0.5
+    return _hangar(mix(hit, (wave, 0.05), (_rattle(0.4, seed + 3, 10, 1800) * 0.4, 0.05)), 0.85, 0.3, 3000, 1.0)
+
+
+@recipe('boss/nine_tails_dash', level=BOSS)
+def nine_tails_dash(d, seed):
+    # 尾の突進: 推進器の噴射と、前へ抜ける風
+    jet = bandpass(white(0.8, seed), glide(600, 2400, 0.8), 1) * env([(0, 0), (0.08, 1), (0.6, 0.6), (0.8, 0)], 0.8) * 0.6
+    return _hangar(mix(jet, whoosh(0.7, 300, 3500, 1.5, seed + 1, 0.8) * 0.8, _foxfire(0.6, seed + 2, 1500, 0.4)), 0.7, 0.3)
+
+
+@recipe('boss/nine_tails_lance', level=BOSS)
+def nine_tails_lance(d, seed):
+    # 尾の槍: 穂先が尾から伸び出して噛み合い、まっすぐ空を裂く
+    extend = mix(servo(0.2, 300, 700, seed) * 0.35, (_ceramic(seed + 1, 3000, 0.3) * 0.5, 0.18))
+    pierce = bandpass(_soft_noise(0.3, seed + 2), glide(800, 4000, 0.3, 0.5), 1.8) * env([(0, 0), (0.15, 1), (0.3, 0)], 0.3)
+    return _hangar(mix(extend, (pierce, 0.2), (_blade_ring(seed + 3, 2400, 0.7) * 0.15, 0.3)), 0.7, 0.3, 4500, 0.7)
+
+
+@recipe('boss/nine_tails_lodged', level=BOSS)
+def nine_tails_lodged(d, seed):
+    # 槍が壁に刺さる: 硬い打撃と、抜こうとしてきしむ音
+    hit = mix(clank(500, 0.5, seed) * 0.6, impact(0.4, 80, seed + 1, 0.6) * 0.7)
+    grind = bandpass(pink(0.8, seed + 2), 700, 3) * env([(0, 0), (0.2, 1), (0.8, 0)], 0.8) * 0.5
+    return _hangar(mix(hit, (grind, 0.15)), 0.6, 0.25)
+
+
+@recipe('boss/nine_tails_cannon', level=BOSS)
+def nine_tails_cannon(d, seed):
+    # 砲を構える: 尾の先が砲に組み変わり、狐火が砲口に溜まる
+    shift = mix(*[(_ceramic(seed + i, 2000 + 200 * i, 0.12) * 0.5, 0.04 * i) for i in range(4)])
+    charge = riser(0.8, 300, 1800, seed + 5, 0.2) * 0.4 + _foxfire(0.8, seed + 6, 1800, 0.5)
+    return _hangar(mix(shift, (charge, 0.1)), 0.6, 0.25, 4500, 0.7)
+
+
+@recipe('boss/nine_tails_shot', level=BOSS, variants=2)
+def nine_tails_shot(d, seed):
+    # 光の矢: 砲口から狐火の弾が放たれる
+    pew = sine(glide(2000, 500, 0.3, 0.6)) * perc(0.3, 0.003, 0.15) * 0.5
+    burst = bandpass(white(0.3, seed), glide(2500, 800, 0.3), 1.5) * perc(0.3, 0.002, 0.1)
+    return _hangar(mix(pew, burst, thump(90, 0.2, 0.3, seed + 1) * 0.5, _foxfire(0.4, seed + 2, 2000, 0.3)), 0.6, 0.25)
+
+
+@recipe('boss/nine_tails_mortar', level=BOSS)
+def nine_tails_mortar(d, seed):
+    # 曲射: 重い打ち出しと、高く昇っていく弾
+    launch = mix(thump(60, 0.4, 0.5, seed), impact(0.4, 70, seed + 1) * 0.5)
+    climb = whoosh(1.0, 400, 2500, 2, seed + 2, 0.7) * 0.5
+    return _hangar(mix(launch, (climb, 0.05)), 0.75, 0.3)
+
+
+@recipe('boss/nine_tails_mortar_land', level=BOSS)
+def nine_tails_mortar_land(d, seed):
+    # 曲射の弾が落ちる: 空から落ちる光の筋と、床ではじける狐火
+    fall = whoosh(0.35, 3000, 600, 2, seed, 0.5) * 0.5
+    burst = mix(impact(0.6, 60, seed + 1, 0.2), _foxfire(0.6, seed + 2, 1400, 0.6))
+    return _hangar(mix(fall, (burst, 0.3)), 0.75, 0.3)
+
+
+@recipe('boss/nine_tails_beam', level=BIG)
+def nine_tails_beam(d, seed):
+    # 床を薙ぐ光線: 鋭く立ち上がる光の帯が、床をなめて焦がしていく
+    D = 1.4
+    beam = bandpass(white(D, seed), glide(1800, 900, D), 1.2) * env([(0, 0), (0.04, 1), (1.1, 0.7), (D, 0)], D)
+    tone = (sine(glide(1100, 700, D)) + sine(glide(1650, 1050, D)) * 0.4) * env([(0, 0), (0.04, 1), (D, 0)], D) * 0.2
+    sizzle = highpass(crackle(D, 90, seed + 1, 0.003), 2000) * 0.4
+    return _hangar(mix(beam, tone, sizzle, thump(70, 0.3, 0.4, seed + 2) * 0.5), 0.75, 0.3)
+
+
+@recipe('boss/nine_tails_foxfire', level=BOSS)
+def nine_tails_foxfire(d, seed):
+    # 狐火: 火の玉がいくつも灯って、ふわりと漂い出す
+    lights = mix(*[(_foxfire(0.7, seed + i, 1200 + 200 * i, 0.6), 0.12 * i) for i in range(5)])
+    breath = whoosh(1.0, 300, 1200, 1.5, seed + 9, 1.2) * 0.4
+    return _hangar(mix(lights, breath), 0.85, 0.35, 4000, 1.0)
+
+
+@recipe('boss/nine_tails_orb', variants=2)
+def nine_tails_orb(d, seed):
+    # 狐火が消える・当たる: 小さくはじけて、すうっと消える
+    return _hangar(mix(_foxfire(0.4, seed, 1600, 0.8), thump(150, 0.12, 0.6, seed + 1) * 0.4), 0.6, 0.25)
+
+
+@recipe('boss/nine_tails_rays_charge', level=BIG)
+def nine_tails_rays_charge(d, seed):
+    # 必殺技「光砲」の溜め（約 1.8 秒）: 尾の砲口が次々に開き、狐火が一点へ吸い込まれていく
+    D = 1.8
+    opens = mix(*[(mix(clank(1500 + 120 * i, 0.12, seed + i) * 0.15, _ceramic(seed + 20 + i, 2600, 0.2) * 0.4), 0.12 * i) for i in range(9)])
+    inhale = whoosh(D, 3000, 400, 2, seed + 30, 1.5)[::-1] * 0.5
+    swell = riser(D, 80, 1200, seed + 31, 0.2) * 0.5
+    return _hangar(mix(opens, inhale, swell, _foxfire(D, seed + 32, 1400, 0.6)), 0.85, 0.35, 3500, 1.0)
+
+
+@recipe('boss/nine_tails_rays_fire', level=BIG)
+def nine_tails_rays_fire(d, seed):
+    # 光砲を放つ: 何本もの光の柱が一度に走り、低い衝撃が部屋を満たす
+    D = 2.0
+    beams = mix(*[(bandpass(white(D, seed + i), 900 + 350 * i, 1.4) * env([(0, 0), (0.03, 1), (D, 0)], D) * 0.4, 0.02 * i) for i in range(5)])
+    tone = (sine(440, D) + sine(660, D) + sine(990, D)) * env([(0, 0), (0.05, 1), (D, 0)], D) * 0.12
+    return _hangar(mix(boom(2.0, 40, seed + 9, 0.5) * 0.9, beams, tone), 0.9, 0.35, 3000, 1.5)
+
+
+@recipe('boss/nine_tails_rays_hum', level=BOSS)
+def nine_tails_rays_hum(d, seed):
+    # 光砲を照らしている間のうなり（1 秒ごとに鳴らす）
+    D = 1.1
+    body = (sine(330 * (1 + 0.01 * lfo(9, D))) + sine(495, D) * 0.5 + sine(660, D) * 0.25) * env([(0, 0), (0.1, 1), (0.9, 1), (D, 0)], D)
+    return mix(body * 0.4, bandpass(pink(D, seed), 1500, 1.5) * env([(0, 0), (0.1, 1), (D, 0)], D) * 0.5)
+
+
+@recipe('boss/nine_tails_scorch', level=-24, variants=2)
+def nine_tails_scorch(d, seed):
+    # 光線が床を焦がす小さな音
+    return (highpass(crackle(0.3, 70, seed, 0.004), 1500) * env([(0, 1), (0.3, 0)], 0.3)
+            + bandpass(pink(0.3, seed), 3000, 2) * perc(0.3, 0.01, 0.15) * 0.4)
+
+
+@recipe('boss/nine_tails_well', level=BOSS)
+def nine_tails_well(d, seed):
+    # 重力井戸を構える: 印が固まり、重い引力がゆっくり唸りはじめる
+    D = 1.6
+    pull = sine(glide(80, 45, D)) * env([(0, 0), (0.4, 1), (D, 0.6)], D) * 0.6
+    swirl = bandpass(brown(D, seed), glide(300, 120, D), 1.5) * (0.6 + 0.4 * lfo(3, D)) * 0.8
+    return _hangar(mix(pull, swirl, _gravity_bell(440, 1.6, seed + 1, 0.4) * 0.4), 0.85, 0.35, 2500, 1.0)
+
+
+@recipe('boss/nine_tails_well_crush', level=BIG)
+def nine_tails_well_crush(d, seed):
+    # 重力井戸がつぶれる: 吸い込まれて、一点で押しつぶされる
+    suck = whoosh(0.6, 3000, 150, 2, seed, 0.5)[::-1] * 0.6
+    return _hangar(mix(suck, (impact(0.9, 40, seed + 1, 0.3), 0.55), (sub_drop(1.0, 70, 22) * 0.7, 0.55)), 0.85, 0.3)
+
+
+@recipe('boss/nine_tails_bell', level=BOSS)
+def nine_tails_bell(d, seed):
+    # 重力鈴を鳴らす（技ごとに高さを変えて鳴らす）
+    return _hangar(_gravity_bell(660, 2.0, seed), 0.85, 0.35, 4000, 1.2)
+
+
+@recipe('boss/nine_tails_bell_ready', level=BOSS)
+def nine_tails_bell_ready(d, seed):
+    # 鈴を構える: 鈴がかすかに震え、小さく鳴りはじめる
+    trem = fit(_bell(990, 1.0, seed, 0.5), 1.0) * (0.6 + 0.4 * lfo(11, 1.0)) * 0.5
+    return _hangar(mix(trem, _ceramic(seed + 1, 3000, 0.4) * 0.3), 0.8, 0.3, 4500, 0.9)
+
+
+@recipe('boss/nine_tails_bell_wave', level=BIG)
+def nine_tails_bell_wave(d, seed):
+    # 鈴の衝撃波: 両手の鈴を振り下ろす低い一打と、床を走る波
+    wave = whoosh(1.0, 1200, 200, 1.5, seed + 2, 0.6) * 0.6
+    return _hangar(mix(_gravity_bell(330, 2.0, seed, 1.5), thump(45, 0.5, 0.3, seed + 1), (wave, 0.1)), 0.85, 0.35, 3000, 1.2)
+
+
+@recipe('boss/nine_tails_tail_break', level=BOSS)
+def nine_tails_tail_break(d, seed):
+    # 尾がちぎれる: 留め具がはじけ、房が崩れて床に散らばる
+    snap = mix(clank(900, 0.3, seed) * 0.5, highpass(white(0.05, seed + 1), 1500) * perc(0.05, 0.001, 0.02))
+    spill = _rattle(0.8, seed + 2, 18, 2000) * 0.7
+    return _hangar(mix(snap, (spill, 0.05), (thump(70, 0.3, 0.4, seed + 3) * 0.6, 0.4)), 0.7, 0.3)
+
+
+@recipe('boss/nine_tails_stagger', level=BOSS)
+def nine_tails_stagger(d, seed):
+    # よろめく: 体がきしみ、装甲がぶつかり合う
+    return _hangar(mix(impact(0.5, 70, seed, 0.5) * 0.7, _rattle(0.5, seed + 1, 10, 1800) * 0.5, servo(0.4, 200, 90, seed + 2) * 0.3), 0.7, 0.3)
+
+
+@recipe('boss/nine_tails_purge', level=BIG)
+def nine_tails_purge(d, seed):
+    # パージ: 尾と裾の装甲がいっせいに外れ、火花と破片が落ちる
+    blast = mix(boom(1.6, 45, seed, 0.5), impact(0.8, 60, seed + 1, 0.6) * 0.6)
+    pieces = mix(*[(clank(500 + 200 * (i % 5), 0.3, seed + 10 + i) * 0.25, 0.12 + 0.07 * i) for i in range(10)])
+    return _hangar(mix(blast, pieces, (_rattle(1.2, seed + 30, 20, 1800) * 0.5, 0.1)), 0.85, 0.3, 3000, 1.2)
+
+
+@recipe('boss/nine_tails_mask_break', level=BOSS)
+def nine_tails_mask_break(d, seed):
+    # 狐面が割れる: 陶磁が割れる鋭い音と、破片が散る音
+    crack = mix(_ceramic(seed, 1500, 0.4), highpass(crackle(0.2, 300, seed + 1, 0.003), 2000) * 0.8)
+    return _hangar(mix(crack, (_rattle(0.6, seed + 2, 14, 1600) * 0.6, 0.03)), 0.7, 0.3, 5000, 0.8)
+
+
+@recipe('boss/nine_tails_field_up', level=BOSS)
+def nine_tails_field_up(d, seed):
+    # 力場が立ち上がる: 床から光の壁が伸びあがって閉じる
+    rise = riser(1.4, 100, 900, seed, 0.3) * 0.6
+    body = (sine(110, 1.6) + sine(165, 1.6) * 0.5) * env([(0, 0), (1.2, 1), (1.6, 0)], 1.6) * 0.3
+    return _hangar(mix(rise, body, (thump(55, 0.4, 0.3, seed + 1) * 0.6, 1.3)), 0.85, 0.35, 3000, 1.0)
+
+
+@recipe('boss/nine_tails_field_down', level=BOSS)
+def nine_tails_field_down(d, seed):
+    # 力場が消える: 光の壁がほどけて沈む
+    return _hangar(mix(riser(1.2, 900, 120, seed, 0.3) * 0.6, whoosh(1.2, 2500, 300, 1.5, seed + 1, 0.8) * 0.35), 0.85, 0.35, 3000, 1.0)
+
+
+@recipe('boss/nine_tails_death', level=BIG)
+def nine_tails_death(d, seed):
+    # 倒れる: 最後の狐の声が細く消え、鈴が一度だけ鳴って、狐火が散っていく
+    cry = _fox_cry(1.6, 520, seed, 1.2, 0.3) * env([(0, 1), (1.6, 0.3)], 1.6) * 0.7
+    return _hangar(mix(cry, (_gravity_bell(990, 3.0, seed + 1, 0.5) * 0.6, 1.0), (_foxfire(2.5, seed + 2, 1000, 0.6), 0.8)), 0.95, 0.4, 3000, 2.0)

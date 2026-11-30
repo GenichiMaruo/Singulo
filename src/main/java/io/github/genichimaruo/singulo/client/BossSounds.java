@@ -63,6 +63,7 @@ final class BossSounds {
             case ErgosphereLeviathan l -> new Voice("ergosphere_leviathan", true, 2.2F, 1.2F);
             case LastArchivist a -> new Voice("last_archivist", true, 1.8F, 1.2F);
             case FoundryOverseer f -> new Voice("foundry", false, 1.8F, 0F);
+            case io.github.genichimaruo.singulo.ruin.NineTails n -> new Voice("nine_tails", true, 2.0F, 1.2F);
             default -> null;
         };
     }
