@@ -7,11 +7,13 @@
 
 ## 全体の検証
 
-Minecraft 1.21.1 / Java 21 / NeoForge。現在は通常のGameTest 1029件、Mekanismを入れる専用GameTest 10件、検証ツールの単体テスト159件。GUIは通常22画面と5言語×50画面を同じクライアントで確認する。Sodium・Distant Horizonsの照明比較と再入場は別のクライアント検査を行う。
+Minecraft 1.21.1 / Java 21 / NeoForge。開発用PR（宛先 `feature/0.24.0`）とDraft PRは、静的検査と主要GameTestによる実起動を並列実行する。公開候補を保守ブランチへ取り込むPRをReady for reviewにすると、全GameTest・製品JAR・実クライアントのGUI/描画・Sodium/Distant Horizons/Ponder・実Mekanismの検査を実行する。軽量CIは公開証跡には使えない。
+
+テスト名と名前空間の一覧は `tools/gametest-inventory.txt` に固定する。テストを追加・統合・削除したときだけ `python3 tools/check_gametests.py --write-manifest` を実行し、一覧の差分をレビューする。件数は一覧と照合した宣言から求める。同じ件数でも名前の入れ替え・欠落は検出する。
 
 ```sh
 python3 -m unittest discover -s tools -p 'test_*.py'
-python3 tools/check_gametests.py --inventory
+python3 tools/check_gametests.py --check-manifest
 bash ./gradlew build runGameTestServer
 python3 tools/check_release_1211.py --loader neoforge --build-dir build
 ```

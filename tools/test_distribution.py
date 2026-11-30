@@ -23,8 +23,8 @@ class DistributionTests(unittest.TestCase):
         (self.root / 'gametest/logs').mkdir(parents=True)
         (self.root / 'reports/gametest').mkdir(parents=True)
         (self.root / 'libs').mkdir()
-        (self.root / 'gametest/logs/latest.log').write_text(f'All {release.COUNTS["neoforge"]} required tests passed :)\n')
         names = sorted(e['name'] for e in self.source_entries if e['namespace'] in DEFAULT_NAMESPACES)
+        (self.root / 'gametest/logs/latest.log').write_text(f'All {len(names)} required tests passed :)\n')
         self.report = {'schema': 1, 'complete': True, 'elapsedMillis': 123, 'expected': names, 'results': [
             {'name': n, 'status': 'passed', 'required': True, 'millis': 0} for n in names]}
         self.write_report()
