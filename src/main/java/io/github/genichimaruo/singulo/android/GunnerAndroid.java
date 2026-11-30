@@ -480,6 +480,11 @@ public class GunnerAndroid extends RuinAndroid {
     static final int MAGAZINE = 3;
     private int ammo = MAGAZINE;
 
+    /** カートリッジ1本で撃てる数（武器の改造1回ごとに +1）。 */
+    public int magazine() {
+        return MAGAZINE + weaponLevel();
+    }
+
     /** リロードの仕草を始める（空のカートリッジを抜く）。終わると弾が満ちる（途中で構えたら、やり直し）。 */
     private void startReload() {
         gesture(GESTURE_RELOAD, null);
@@ -545,7 +550,7 @@ public class GunnerAndroid extends RuinAndroid {
                 } else if (reloadTicks == RELOAD_DONE) {
                     playSound(SoundEvents.CROSSBOW_LOADING_END.value(), 0.5F, 2.0F);       // エネルギーが満ちた
                     reloadTicks = -1;
-                    ammo = MAGAZINE;
+                    ammo = magazine();
                 }
             }
             LivingEntity foe = getTarget();
@@ -558,7 +563,7 @@ public class GunnerAndroid extends RuinAndroid {
                     gesture(GESTURE_TWIRL, null);
                     playSound(SoundEvents.ARMOR_EQUIP_IRON.value(), 0.6F, 1.8F);
                 }
-            } else if (freeHands && ammo < MAGAZINE && reloadTicks < 0) {
+            } else if (freeHands && ammo < magazine() && reloadTicks < 0) {
                 startReload();
             }
             // 作業中だけ、歩く速さを上げる

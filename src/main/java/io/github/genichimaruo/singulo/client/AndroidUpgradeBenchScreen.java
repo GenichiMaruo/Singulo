@@ -240,6 +240,10 @@ public class AndroidUpgradeBenchScreen extends FramedScreen<AndroidUpgradeBenchM
                 lines.add(Component.translatable("gui.singulo.android_upgrade_bench.item." + i));
                 int cap = kind == null ? AndroidUpgrades.STAT_MAX : AndroidUpgrades.cap(i, kind);
                 lines.add(Component.translatable("gui.singulo.android_upgrade_bench.effect." + i, cap).withStyle(st -> st.withColor(0xFFC8C8C8)));
+                if (i == AndroidUpgrades.WEAPON && kind != null) {
+                    // 型ごとに、改造1回で変わること
+                    lines.add(Component.translatable("gui.singulo.android_upgrade_bench.weapon." + kind.id).withStyle(st -> st.withColor(0xFFC8C8C8)));
+                }
                 lines.add(Component.translatable("gui.singulo.android_upgrade_bench.level", up.level(i), cap).withStyle(st -> st.withColor(0xFFA0A0A8)));
                 g.renderComponentTooltip(font, lines, mouseX, mouseY);
                 return;

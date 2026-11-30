@@ -46,6 +46,11 @@ public class BladeAndroid extends RuinAndroid {
     static final float SWING_DAMAGE = 4;
     /** 斬りが届く距離（sweep の 2.8 より少し手前まで寄る）。 */
     static final double SWING_REACH = 2.6;
+
+    /** 光柱で、相手の足元のまわりに立てる数（武器の改造1回ごとに +1）。 */
+    public int pillarsAround() {
+        return 2 + weaponLevel();
+    }
     static final double DASH_SPEED = 1.15;
 
     /** 技ごとの充電の消費（満タンは {@link #CHARGE_MAX}）。 */
@@ -281,13 +286,14 @@ public class BladeAndroid extends RuinAndroid {
             yHeadRot = yaw;
         }
 
-        /** 相手の足元（少し先読み）と、その周りの2か所に光柱の予告を出す。 */
+        /** 相手の足元（少し先読み）と、その周りの2か所（武器の改造1回ごとに1か所ふえる）に光柱の予告を出す。 */
         private void castPillars(ServerLevel level, LivingEntity target) {
             Vec3 at = target.position().add(target.getDeltaMovement().scale(6));
             AndroidLaser.spawn(level, BladeAndroid.this, at);
             double base = random.nextDouble() * Math.PI * 2;
-            for (int i = 0; i < 2; i++) {
-                double a = base + Math.PI * i;
+            int around = pillarsAround();
+            for (int i = 0; i < around; i++) {
+                double a = base + Math.PI * 2 * i / around;
                 AndroidLaser.spawn(level, BladeAndroid.this, at.add(Math.cos(a) * 2.4, 0, Math.sin(a) * 2.4));
             }
             level.sendParticles(ParticleTypes.FLASH, getX(), getY() + 0.1, getZ(), 1, 0, 0, 0, 0);

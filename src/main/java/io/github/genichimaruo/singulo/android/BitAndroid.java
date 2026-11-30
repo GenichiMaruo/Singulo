@@ -48,6 +48,11 @@ public class BitAndroid extends RuinAndroid {
 
     /** しまっているビットの数と、展開するビットの数（ふだん / 体力が半分を切ったら）。 */
     public static final int BITS = 6, BITS_OUT = 4, BITS_OUT_ENRAGED = 6;
+
+    /** ふだん浮かべるビットの数（武器の改造1回ごとに +1。体力が半分を切ると、いつも全部）。 */
+    public int bitsOut() {
+        return Math.min(BITS, BITS_OUT + weaponLevel());
+    }
     public static final int FIRE_INTERVAL = 16, FIRE_INTERVAL_ENRAGED = 11;
     public static final double FIRE_RANGE = 18;
     public static final float BIT_DAMAGE = 3;
@@ -491,13 +496,14 @@ public class BitAndroid extends RuinAndroid {
             }
             idle = 0;
             double dist = distanceTo(target);
-            int want = getHealth() <= getMaxHealth() / 2 ? BITS_OUT_ENRAGED : BITS_OUT;
+            boolean enraged = getHealth() <= getMaxHealth() / 2;
+            int want = enraged ? BITS_OUT_ENRAGED : bitsOut();
             if (deployed() > 0 && deployed() != want) {
                 setDeployed(want);
             }
             // 浮かんだビットの射撃（ほかの動きの最中も撃つ）
             if (deployed() > 0 && --fireCooldown <= 0) {
-                fireCooldown = deployed() >= BITS_OUT_ENRAGED ? FIRE_INTERVAL_ENRAGED : FIRE_INTERVAL;
+                fireCooldown = enraged ? FIRE_INTERVAL_ENRAGED : FIRE_INTERVAL;
                 if (hasLineOfSight(target)) {
                     int i = shots++ % deployed();
                     if (shots % 3 == 0 && slashBit() < 0 && bitPosition(i, 1).distanceTo(target.getBoundingBox().getCenter()) <= SLASH_RANGE) {

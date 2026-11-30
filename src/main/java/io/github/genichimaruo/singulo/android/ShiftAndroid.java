@@ -53,6 +53,10 @@ public class ShiftAndroid extends RuinAndroid {
     public static final int SLASH = 12, SLASH_HIT = 5;
     public static final int THRUST = 14, THRUST_HIT = 6;
     public static final int SHOT = 14, SHOT_FIRE = 7;
+    /** 武器の改造で砲を続けて撃つときの間（tick）。3発目も SHOT の内に収まる。 */
+    public static final int SHOT_GAP = 3;
+    /** 武器の改造2回目からの、道具を変える時間の短縮（tick。変わる時刻 SHIFT_SWAP より後だけを縮める）。 */
+    public static final int FAST_SHIFT = 3;
     /** 三変: 刃で薙ぐ・槍へ変える・貫く・砲へ変える・撃つ tick と、全体の長さ。 */
     public static final int SANPEN_SLASH = 7, SANPEN_TO_LANCE = 11, SANPEN_THRUST = 19, SANPEN_TO_CANNON = 23, SANPEN_SHOT = 31, SANPEN = 40;
     public static final int PLAY = 80;
@@ -167,6 +171,17 @@ public class ShiftAndroid extends RuinAndroid {
 
     void setForm(int form) {
         entityData.set(FORM, Mth.clamp(form, FORM_BLADE, FORM_CANNON));
+    }
+
+    /** 砲で1回に撃つ数（武器の改造1回目と3回目で +1）。 */
+    public int shots() {
+        int w = weaponLevel();
+        return 1 + (w >= 1 ? 1 : 0) + (w >= 3 ? 1 : 0);
+    }
+
+    /** 道具を変える時間（武器の改造2回目から短い）。 */
+    public int shiftTicks() {
+        return weaponLevel() >= 2 ? SHIFT - FAST_SHIFT : SHIFT;
     }
 
     /** 相手との距離に合う道具。 */
@@ -375,6 +390,8 @@ public class ShiftAndroid extends RuinAndroid {
         private int nextShot = 14;
         private int nextSanpen = 140;
         private boolean fired;
+        /** この砲撃で撃った数（武器の改造で1回に何発も撃つ）。 */
+        private int shotsFired;
 
         CombatGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
@@ -416,7 +433,7 @@ public class ShiftAndroid extends RuinAndroid {
                         setForm(shiftTo);
                         sound("katana_sheathe", 0.7F, 1.6F);
                     }
-                    if (t >= SHIFT) {
+                    if (t >= shiftTicks()) {
                         int next = afterShift;
                         afterShift = STATE_IDLE;
                         start(hasTarget ? next : STATE_IDLE);
@@ -446,8 +463,8 @@ public class ShiftAndroid extends RuinAndroid {
                 case STATE_SHOT -> {
                     getNavigation().stop();
                     if (hasTarget) face(target);
-                    if (!fired && t >= SHOT_FIRE) {
-                        fired = true;
+                    if (shotsFired < shots() && t >= SHOT_FIRE + SHOT_GAP * shotsFired) {
+                        shotsFired++;
                         if (hasTarget) shoot(level, target, SHOT_DAMAGE);
                     }
                     if (t >= SHOT) {
@@ -547,6 +564,7 @@ public class ShiftAndroid extends RuinAndroid {
 
         private void start(int state) {
             fired = false;
+            shotsFired = 0;
             getNavigation().stop();
             if (state == STATE_SANPEN) setForm(FORM_BLADE);
             if ((state == STATE_SLASH || state == STATE_THRUST || state == STATE_SHOT) && afterShift == STATE_IDLE) {

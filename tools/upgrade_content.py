@@ -24,8 +24,8 @@ def recipes(R, shaped):
 
 
 DESC = {
-    'アンドロイドメモリ改良台': ('小型クリスタルメモリを1段ずつ改良する装置。メモリと材料を入れ、項目（体力・基礎攻撃力・走りの速さ）を選んで「改良」を押すと、電力を使って1段上げる。1〜3段目は融合回路2・精密アクチュエーター1・200,000 FE、4〜6段目は融合回路3・精密アクチュエーター1・コラプサー・インゴット1・1,000,000 FE。改良したメモリで印刷するには、段数に合うキットが要る。',
-                         'Upgrades a Compact Crystal Memory one level at a time. Put in a memory and materials, choose an item (health, base attack or running speed) and press Upgrade to spend power on one level. Levels 1 to 3 take 2 Fusion Circuits, 1 Precision Actuator and 200,000 FE; levels 4 to 6 add a Collapsar Ingot, take 3 Fusion Circuits and 1,000,000 FE. Printing from an upgraded memory needs the kit for its level.'),
+    'アンドロイドメモリ改良台': ('小型クリスタルメモリを1段ずつ改良する装置。メモリと材料を入れ、項目（体力・基礎攻撃力・走りの速さ・武器の改造）を選んで「改良」を押すと、電力を使って1段上げる。1〜3段目は融合回路2・精密アクチュエーター1・200,000 FE、4〜6段目は融合回路3・精密アクチュエーター1・コラプサー・インゴット1・1,000,000 FE。改良したメモリで印刷するには、段数に合うキットが要る。',
+                         'Upgrades a Compact Crystal Memory one level at a time. Put in a memory and materials, choose an item (health, base attack, running speed or weapon) and press Upgrade to spend power on one level. Levels 1 to 3 take 2 Fusion Circuits, 1 Precision Actuator and 200,000 FE; levels 4 to 6 add a Collapsar Ingot, take 3 Fusion Circuits and 1,000,000 FE. Printing from an upgraded memory needs the kit for its level.'),
     '改良型アンドロイドキット': ('改良が1〜3段の小型クリスタルメモリで、アンドロイドを1体印刷するたびに1つ使う。精密アクチュエーターで手足を、光格子基板で改良した回路を組む。改良していないメモリには使えない。',
                          'Used up each time an android is printed from a Compact Crystal Memory upgraded to level 1 to 3. Precision actuators drive the limbs and lattice substrates carry the upgraded circuits. Not for memories without upgrades.'),
     'コラプサー・アンドロイドキット': ('改良が4〜6段の小型クリスタルメモリで、アンドロイドを1体印刷するたびに1つ使う。改良型アンドロイドキットを、コラプサー・インゴットの骨組みで組み直したもの。',
@@ -48,6 +48,16 @@ UI = {
     'gui.singulo.android_upgrade_bench.effect.2': ('走りの速さ +10%%（1段ごと。3回まで）', 'Running speed +10%% per level (up to 3)'),
     'gui.singulo.android_upgrade_bench.effect.3': ('型ごとの武器の改造（%s回まで）', 'Weapon modification for this kind (up to %s)'),
     'gui.singulo.android_upgrade_bench.level': ('%s / %s 回', '%s / %s'),
+    # 武器の改造で変わること（型ごと。1回ごと）
+    'gui.singulo.android_upgrade_bench.weapon.blade': ('光柱: 相手のまわりに立てる柱 +1本', 'Light pillars: +1 pillar around the target'),
+    'gui.singulo.android_upgrade_bench.weapon.whip': ('鞭の届く距離 +1.2ブロック', 'Whip reach +1.2 blocks'),
+    'gui.singulo.android_upgrade_bench.weapon.saber': ('斬撃波 +1つ（扇に開く）', 'Sword waves: +1 wave, fanned out'),
+    'gui.singulo.android_upgrade_bench.weapon.axe': ('叩きつけの衝撃波 +2ブロック・跳びかかりの輪 +0.6ブロック', 'Slam shockwave +2 blocks, leap ring +0.6 blocks'),
+    'gui.singulo.android_upgrade_bench.weapon.bit': ('ふだん浮かべるビット +1つ', 'Bits deployed: +1'),
+    'gui.singulo.android_upgrade_bench.weapon.gunner': ('カートリッジ1本の弾 +1発', 'Rounds per cartridge: +1'),
+    'gui.singulo.android_upgrade_bench.weapon.katana': ('紅一閃の追い斬り +1回', 'Crimson flash: +1 follow-up cut'),
+    'gui.singulo.android_upgrade_bench.weapon.spark': ('アークの連鎖 +1体', 'Arc chain: +1 target'),
+    'gui.singulo.android_upgrade_bench.weapon.shift': ('1回目と3回目: 砲の弾 +1発。2回目: 道具を変える時間が短くなる', '1st and 3rd: +1 cannon shot. 2nd: faster tool changes'),
     'gui.singulo.android_upgrade_bench.start': ('改良', 'Upgrade'),
     'gui.singulo.android_upgrade_bench.stop': ('やめる', 'Stop'),
     'gui.singulo.android_upgrade_bench.tier': ('改良 %s / %s 段', 'Upgraded %s / %s'),

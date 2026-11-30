@@ -309,6 +309,8 @@ public abstract class RuinAndroid extends Monster {
     private static final EntityDataAccessor<Boolean> BACKPACK = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.BOOLEAN);
     /** 妨害で止まっているか（{@link io.github.genichimaruo.singulo.ruin.AndroidJam}）。目の光が消え、火花が散る。 */
     private static final EntityDataAccessor<Boolean> JAMMED = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.BOOLEAN);
+    /** 武器の改造の回数（{@link AndroidUpgrades#weapon}。鞭の長さ・ビットの数などの見た目のため、手元にも送る）。 */
+    private static final EntityDataAccessor<Integer> WEAPON_LEVEL = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
     /** 止めたボスの UUID（保存する）と、そのボスが見つからなかった回数（読み込み直した直後は、ボスがまだ現れていないことがある）。 */
     @Nullable
     private java.util.UUID jammedBy;
@@ -2160,6 +2162,7 @@ public abstract class RuinAndroid extends Monster {
         builder.define(PATROL_LOG, new CompoundTag());
         builder.define(BACKPACK, false);
         builder.define(JAMMED, false);
+        builder.define(WEAPON_LEVEL, 0);
         builder.define(FLOATING, false);
         builder.define(WORKING, false);
         builder.define(ACTIVITY, ACT_NONE);
@@ -2177,9 +2180,15 @@ public abstract class RuinAndroid extends Monster {
         return upgrades;
     }
 
+    /** 武器の改造の回数（0 は改造していない。手元でも分かる）。 */
+    public int weaponLevel() {
+        return entityData.get(WEAPON_LEVEL);
+    }
+
     /** メモリの改良を写す（印刷するとき）。体力は満タンにする。 */
     public void applyUpgrades(AndroidUpgrades upgrades) {
         this.upgrades = upgrades;
+        entityData.set(WEAPON_LEVEL, upgrades.weapon());
         upgrades.applyAttributes(this);
         setHealth(getMaxHealth());
     }
@@ -3794,6 +3803,7 @@ public abstract class RuinAndroid extends Monster {
         jamMissing = 0;
         jamTicks = Math.max(0, tag.getInt("jam_ticks"));
         upgrades = AndroidUpgrades.load(tag.getCompound("upgrades"));   // 体力と速さの補正は属性と一緒に保存されている
+        entityData.set(WEAPON_LEVEL, upgrades.weapon());
         entityData.set(JAMMED, jammedBy != null || jamTicks > 0);
 
         if (tag.contains("print")) {

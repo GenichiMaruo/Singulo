@@ -175,6 +175,72 @@ public final class AndroidUpgradeGameTests {
         h.succeed();
     }
 
+    private static <T extends RuinAndroid> T armed(GameTestHelper h, EntityType<T> type, int weapon) {
+        T a = type.create(h.getLevel());
+        a.applyUpgrades(new AndroidUpgrades(0, 0, 0, weapon));
+        return a;
+    }
+
+    /** 武器の改造: 型ごとの数が、改造の回数だけ増える。回数は手元へも送る（鞭の長さ・衝撃波の描画に使う）。 */
+    @GameTest(template = EMPTY)
+    public static void weaponModificationsScaleEachKind(GameTestHelper h) {
+        for (AndroidKind kind : AndroidKind.values()) {
+            h.assertTrue(kind.weaponLevels >= 2 && kind.weaponLevels <= 3, kind + " の武器の改造の回数が2〜3でない");
+        }
+        h.assertTrue(armed(h, SinguloEntities.BLADE_ANDROID.get(), 0).pillarsAround() == 2
+                && armed(h, SinguloEntities.BLADE_ANDROID.get(), 2).pillarsAround() == 4, "光柱の数が増えない");
+        h.assertTrue(Math.abs(armed(h, SinguloEntities.WHIP_ANDROID.get(), 2).reach() - (WhipAndroid.REACH + 2 * WhipAndroid.REACH_STEP)) < 1e-9,
+                "鞭がのびない");
+        h.assertTrue(armed(h, SinguloEntities.SABER_ANDROID.get(), 0).waves() == 1 && armed(h, SinguloEntities.SABER_ANDROID.get(), 2).waves() == 3,
+                "斬撃波が増えない");
+        AxeAndroid axe = armed(h, SinguloEntities.AXE_ANDROID.get(), 1);
+        h.assertTrue(axe.shockwaveLength() > AxeAndroid.SHOCKWAVE_LENGTH && axe.leapRadius() > AxeAndroid.LEAP_RADIUS, "斧の範囲が広がらない");
+        h.assertTrue(armed(h, SinguloEntities.BIT_ANDROID.get(), 0).bitsOut() == BitAndroid.BITS_OUT
+                && armed(h, SinguloEntities.BIT_ANDROID.get(), 2).bitsOut() == BitAndroid.BITS, "ビットが増えない");
+        h.assertTrue(armed(h, SinguloEntities.GUNNER_ANDROID.get(), 2).magazine() == GunnerAndroid.MAGAZINE + 2, "弾が増えない");
+        h.assertTrue(armed(h, SinguloEntities.SPARK_ANDROID.get(), 2).arcChain() == SparkAndroid.ARC_CHAIN + 2, "アークの連鎖が増えない");
+        ShiftAndroid shift0 = armed(h, SinguloEntities.SHIFT_ANDROID.get(), 0), shift1 = armed(h, SinguloEntities.SHIFT_ANDROID.get(), 1),
+                shift2 = armed(h, SinguloEntities.SHIFT_ANDROID.get(), 2), shift3 = armed(h, SinguloEntities.SHIFT_ANDROID.get(), 3);
+        h.assertTrue(shift0.shots() == 1 && shift1.shots() == 2 && shift2.shots() == 2 && shift3.shots() == 3, "砲の弾が増えない");
+        h.assertTrue(shift1.shiftTicks() == ShiftAndroid.SHIFT && shift2.shiftTicks() < ShiftAndroid.SHIFT
+                && shift2.shiftTicks() > ShiftAndroid.SHIFT_SWAP, "道具を変える時間が縮まない、または変わる前に終わる");
+        h.assertTrue(ShiftAndroid.SHOT_FIRE + ShiftAndroid.SHOT_GAP * 2 < ShiftAndroid.SHOT, "3発目が砲撃の時間に収まらない");
+        // 保存して読み込み直しても、回数は手元へ送る値ごと戻る
+        CompoundTag tag = new CompoundTag();
+        shift3.saveWithoutId(tag);
+        ShiftAndroid copy = SinguloEntities.SHIFT_ANDROID.get().create(h.getLevel());
+        copy.load(tag);
+        h.assertTrue(copy.weaponLevel() == 3 && copy.shots() == 3, "読み込み直すと武器の改造が消える");
+        h.succeed();
+    }
+
+    /** 刀型の武器の改造: 残心の深い斬撃に続けて、改造1回ごとに浅い追い斬りが入る。 */
+    @GameTest(template = EMPTY, timeoutTicks = 40)
+    public static void katanaFollowUpCuts(GameTestHelper h) {
+        float[] loss = new float[2];
+        for (int run = 0; run < 2; run++) {
+            KatanaAndroid k = SinguloEntities.KATANA_ANDROID.get().create(h.getLevel());
+            k.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 1, 1 + run * 3))));
+            k.setNoAi(true);
+            h.getLevel().addFreshEntity(k);
+            k.skipPrinting(RuinAndroid.PRINT_TICKS);
+            k.applyUpgrades(new AndroidUpgrades(0, 0, 0, run * 2));
+            var dummy = h.spawn(EntityType.ZOMBIE, new BlockPos(5, 1, 1 + run * 3));
+            dummy.setNoAi(true);
+            dummy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
+            dummy.setHealth(200);
+            Vec3 from = k.position(), to = dummy.position().add(1.5, 0, 0);
+            h.assertTrue(k.cutAlong(h.getLevel(), from, to) == 1, "通り道の相手を斬らない");
+            float before = dummy.getHealth();
+            k.releaseCuts(h.getLevel());
+            loss[run] = before - dummy.getHealth();
+            k.discard();
+            dummy.discard();
+        }
+        h.assertTrue(loss[1] - loss[0] > 2 * KatanaAndroid.IAI_FOLLOW_DAMAGE * 0.9F, "追い斬りが入らない: " + loss[0] + " / " + loss[1]);
+        h.succeed();
+    }
+
     /** 携帯印刷機も、メモリの改良の段数に合うキットでしか印刷しない。 */
     @GameTest(template = EMPTY)
     public static void portablePrinterNeedsTheMatchingKit(GameTestHelper h) {

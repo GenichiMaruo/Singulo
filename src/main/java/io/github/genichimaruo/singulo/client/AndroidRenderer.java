@@ -809,7 +809,8 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         if (t < 3) {
             return;
         }
-        float front = (float) Math.min(AxeAndroid.SHOCKWAVE_LENGTH, 0.8 + (t - 3) * 2.2);
+        double length = android instanceof AxeAndroid axe ? axe.shockwaveLength() : AxeAndroid.SHOCKWAVE_LENGTH;
+        float front = (float) Math.min(length, 0.8 + (t - 3) * 2.2);
         float fade = 1 - Mth.clamp((t - 7) / 5, 0, 1);
         pose.pushPose();
         bodySpace(android, partialTick, pose);
@@ -2410,8 +2411,9 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                         tension = 1;
                         wave = 0.05F;
                     } else {
-                        float reach = t < 2 ? Mth.lerp(t / 2, 0.6F, (float) WhipAndroid.REACH)
-                                : t < 4 ? (float) WhipAndroid.REACH : Mth.lerp(Mth.clamp((t - 4) / 5, 0, 1), (float) WhipAndroid.REACH, 1.2F);
+                        float full = (float) whip.reach();
+                        float reach = t < 2 ? Mth.lerp(t / 2, 0.6F, full)
+                                : t < 4 ? full : Mth.lerp(Mth.clamp((t - 4) / 5, 0, 1), full, 1.2F);
                         end = origin.add(fwd.scale(reach)).add(up.scale(1.0));
                         ctrl = hand.lerp(end, 0.4).add(up.scale(0.6 * (1 - Mth.clamp(t / 3, 0, 1))));
                         wave = 0.35F * (1 - Mth.clamp(t / 8, 0, 1));

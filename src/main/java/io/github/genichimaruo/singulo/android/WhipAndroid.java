@@ -52,6 +52,13 @@ public class WhipAndroid extends RuinAndroid {
 
     /** 鞭の届く距離。 */
     public static final double REACH = 6.2;
+    /** 武器の改造1回ごとに、鞭が届く距離がのびる分。 */
+    public static final double REACH_STEP = 1.2;
+
+    /** 鞭が届く距離（武器の改造でのびる。手元の描画も同じ長さ）。 */
+    public double reach() {
+        return REACH + REACH_STEP * weaponLevel();
+    }
     /** 衝撃波の届く距離と、1 tick に進む距離。 */
     public static final double WAVE_RANGE = 8.5;
     public static final double WAVE_SPEED = 0.85;
@@ -207,7 +214,7 @@ public class WhipAndroid extends RuinAndroid {
                 case STATE_LASH -> {
                     hold(target);
                     if (stateTicks == 2) {
-                        LivingEntity hit = lineTarget(REACH, 14);
+                        LivingEntity hit = lineTarget(reach(), 14);
                         if (hit != null && hit.hurt(damageSources().mobAttack(WhipAndroid.this), LASH_DAMAGE)) {
                             Vec3 push = hit.position().subtract(position()).multiply(1, 0, 1).normalize().scale(0.45);
                             hit.setDeltaMovement(hit.getDeltaMovement().add(push.x, 0.15, push.z));
@@ -223,7 +230,7 @@ public class WhipAndroid extends RuinAndroid {
                 case STATE_BIND -> {
                     hold(target);
                     if (stateTicks == BIND_THROW) {
-                        LivingEntity hit = lineTarget(REACH + 0.8, 16);
+                        LivingEntity hit = lineTarget(reach() + 0.8, 16);
                         if (hit != null) {
                             hit.hurt(damageSources().mobAttack(WhipAndroid.this), BIND_DAMAGE);
                             hit.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1));
@@ -343,11 +350,11 @@ public class WhipAndroid extends RuinAndroid {
             }
             if (nextMove <= 0 && seen) {
                 float r = random.nextFloat();
-                if (dist < REACH - 0.5 && r < 0.4 && spend(COST_LASH)) {
+                if (dist < reach() - 0.5 && r < 0.4 && spend(COST_LASH)) {
                     start(STATE_LASH_WINDUP, SoundEvents.BEACON_POWER_SELECT, 1.6F);
                     return;
                 }
-                if (dist >= 3.5 && dist < REACH + 0.5 && r < 0.7 && spend(COST_BIND)) {
+                if (dist >= 3.5 && dist < reach() + 0.5 && r < 0.7 && spend(COST_BIND)) {
                     start(STATE_BIND, SoundEvents.CHAIN_HIT, 1.2F);
                     return;
                 }

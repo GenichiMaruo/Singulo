@@ -17636,8 +17636,8 @@
     "translation": "每次打印消耗 1 个%s"
   },
   "desc.singulo.android_upgrade_bench": {
-    "source": "Upgrades a Compact Crystal Memory one level at a time. Put in a memory and materials, choose an item (health, base attack or running speed) and press Upgrade to spend power on one level. Levels 1 to 3 take 2 Fusion Circuits, 1 Precision Actuator and 200,000 FE; levels 4 to 6 add a Collapsar Ingot, take 3 Fusion Circuits and 1,000,000 FE. Printing from an upgraded memory needs the kit for its level.",
-    "translation": "将小型水晶存储器逐级改良的装置。放入存储器和材料，选择项目（体力、基础攻击力、奔跑速度）后按“改良”，即可消耗电力提升 1 级。第 1~3 级需要融合回路 2、精密致动器 1、200,000 FE；第 4~6 级需要融合回路 3、精密致动器 1、坍缩星锭 1、1,000,000 FE。用改良过的存储器打印时，需要与等级相符的套件。"
+    "source": "Upgrades a Compact Crystal Memory one level at a time. Put in a memory and materials, choose an item (health, base attack, running speed or weapon) and press Upgrade to spend power on one level. Levels 1 to 3 take 2 Fusion Circuits, 1 Precision Actuator and 200,000 FE; levels 4 to 6 add a Collapsar Ingot, take 3 Fusion Circuits and 1,000,000 FE. Printing from an upgraded memory needs the kit for its level.",
+    "translation": "将小型水晶存储器逐级改良的装置。放入存储器和材料，选择项目（体力、基础攻击力、奔跑速度、武器改造）后按“改良”，即可消耗电力提升 1 级。第 1~3 级需要融合回路 2、精密致动器 1、200,000 FE；第 4~6 级需要融合回路 3、精密致动器 1、坍缩星锭 1、1,000,000 FE。用改良过的存储器打印时，需要与等级相符的套件。"
   },
   "summary.singulo.android_upgrade_bench": {
     "source": "Upgrades android memories one level at a time.",
@@ -17674,5 +17674,41 @@
   "howto.singulo.collapsar_android_kit": {
     "source": "Made in: Precision Assembler (stage 5)",
     "translation": "制作：精密组装台（阶段5）"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.blade": {
+    "source": "Light pillars: +1 pillar around the target",
+    "translation": "光柱：在目标周围多立 1 根光柱"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.whip": {
+    "source": "Whip reach +1.2 blocks",
+    "translation": "鞭子的攻击距离 +1.2 格"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.saber": {
+    "source": "Sword waves: +1 wave, fanned out",
+    "translation": "斩击波 +1 道（呈扇形展开）"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.axe": {
+    "source": "Slam shockwave +2 blocks, leap ring +0.6 blocks",
+    "translation": "猛砸的冲击波 +2 格、扑击的光环 +0.6 格"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.bit": {
+    "source": "Bits deployed: +1",
+    "translation": "平时展开的浮游炮 +1 个"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.gunner": {
+    "source": "Rounds per cartridge: +1",
+    "translation": "每个弹匣的子弹 +1 发"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.katana": {
+    "source": "Crimson flash: +1 follow-up cut",
+    "translation": "红一闪的追斩 +1 次"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.spark": {
+    "source": "Arc chain: +1 target",
+    "translation": "电弧连锁 +1 个目标"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.shift": {
+    "source": "1st and 3rd: +1 cannon shot. 2nd: faster tool changes",
+    "translation": "第 1、3 次：炮弹 +1 发。第 2 次：切换工具更快"
   }
 }

@@ -17636,8 +17636,8 @@
     "translation": "인쇄할 때마다 %s를 1개 쓴다"
   },
   "desc.singulo.android_upgrade_bench": {
-    "source": "Upgrades a Compact Crystal Memory one level at a time. Put in a memory and materials, choose an item (health, base attack or running speed) and press Upgrade to spend power on one level. Levels 1 to 3 take 2 Fusion Circuits, 1 Precision Actuator and 200,000 FE; levels 4 to 6 add a Collapsar Ingot, take 3 Fusion Circuits and 1,000,000 FE. Printing from an upgraded memory needs the kit for its level.",
-    "translation": "소형 크리스털 메모리를 한 단계씩 개량하는 장치입니다. 메모리와 재료를 넣고 항목(체력, 기초 공격력, 달리기 속도)을 골라 '개량'을 누르면 전력을 써서 한 단계 올립니다. 1~3단계는 융합 회로 2, 정밀 액추에이터 1, 200,000 FE, 4~6단계는 융합 회로 3, 정밀 액추에이터 1, 콜랍사 주괴 1, 1,000,000 FE가 듭니다. 개량한 메모리로 인쇄하려면 단계에 맞는 키트가 필요합니다."
+    "source": "Upgrades a Compact Crystal Memory one level at a time. Put in a memory and materials, choose an item (health, base attack, running speed or weapon) and press Upgrade to spend power on one level. Levels 1 to 3 take 2 Fusion Circuits, 1 Precision Actuator and 200,000 FE; levels 4 to 6 add a Collapsar Ingot, take 3 Fusion Circuits and 1,000,000 FE. Printing from an upgraded memory needs the kit for its level.",
+    "translation": "소형 크리스털 메모리를 한 단계씩 개량하는 장치입니다. 메모리와 재료를 넣고 항목(체력, 기초 공격력, 달리기 속도, 무기 개조)을 골라 '개량'을 누르면 전력을 써서 한 단계 올립니다. 1~3단계는 융합 회로 2, 정밀 액추에이터 1, 200,000 FE, 4~6단계는 융합 회로 3, 정밀 액추에이터 1, 콜랍사 주괴 1, 1,000,000 FE가 듭니다. 개량한 메모리로 인쇄하려면 단계에 맞는 키트가 필요합니다."
   },
   "summary.singulo.android_upgrade_bench": {
     "source": "Upgrades android memories one level at a time.",
@@ -17674,5 +17674,41 @@
   "howto.singulo.collapsar_android_kit": {
     "source": "Made in: Precision Assembler (stage 5)",
     "translation": "제작: 정밀 조립기(5단계)"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.blade": {
+    "source": "Light pillars: +1 pillar around the target",
+    "translation": "빛기둥: 상대 주위에 세우는 기둥 +1개"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.whip": {
+    "source": "Whip reach +1.2 blocks",
+    "translation": "채찍이 닿는 거리 +1.2블록"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.saber": {
+    "source": "Sword waves: +1 wave, fanned out",
+    "translation": "참격파 +1개(부채꼴로 펼쳐짐)"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.axe": {
+    "source": "Slam shockwave +2 blocks, leap ring +0.6 blocks",
+    "translation": "내려찍기 충격파 +2블록, 덮치기의 고리 +0.6블록"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.bit": {
+    "source": "Bits deployed: +1",
+    "translation": "평소에 띄우는 비트 +1개"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.gunner": {
+    "source": "Rounds per cartridge: +1",
+    "translation": "카트리지 1개의 탄 +1발"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.katana": {
+    "source": "Crimson flash: +1 follow-up cut",
+    "translation": "홍일섬의 추격 베기 +1회"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.spark": {
+    "source": "Arc chain: +1 target",
+    "translation": "아크 연쇄 +1체"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.shift": {
+    "source": "1st and 3rd: +1 cannon shot. 2nd: faster tool changes",
+    "translation": "1회째와 3회째: 포탄 +1발. 2회째: 도구를 바꾸는 시간이 짧아진다"
   }
 }
