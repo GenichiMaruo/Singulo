@@ -2,7 +2,10 @@
 
 This advisory pilot is separate from the Singulo CI and releases. It reads a
 bounded text excerpt of the PR and completed job results from the matching
-CI attempt. It does not execute PR code, read raw logs or artifacts, post
+CI attempt. Its deterministic CI section shows the target branch, quick or
+full lane, recognized step outcomes and the first failing step number.
+An unlisted, skipped, or failed step is not a pass. A green quick lane is
+not a release check. It does not execute PR code, read raw logs or artifacts, post
 PR comments, approve, merge, publish, or set any required check. The result
 is in the Actions run summary, which is public on this repository.
 Treat the report as a prompt for human investigation, not a release gate.

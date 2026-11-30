@@ -31,7 +31,9 @@ class ReviewTests(unittest.TestCase):
         with patch.object(review, "github", side_effect=[run, [pr], pr, jobs, files, pr]) as gh:
             result = review.collect("not-a-key", None, 100)
         self.assertEqual(result["pr"], 106)
-        self.assertEqual(result["jobs"], [{"job": "static-checks", "conclusion": "failure"}])
+        self.assertEqual(result["jobs"], [{"job": "static-checks", "conclusion": "failure", "checks": []}])
+        self.assertEqual(result["base_branch"], "feature/0.24.0")
+        self.assertEqual(result["ci_scope"], "development quick checks only")
         self.assertEqual(result["files"], [{"path": files[0]["filename"], "patch": files[0]["patch"]}])
         self.assertIn("attempts/1/jobs", gh.call_args_list[3].args[1])
         self.assertNotIn("credential", json.dumps(result))
@@ -51,6 +53,24 @@ class ReviewTests(unittest.TestCase):
                 else:
                     run["run_attempt"] = 2
                 review.verify_run(run, pr, automatic=True)
+
+    def test_ci_failure_and_skipped_checks_are_never_passes(self):
+        jobs = [{"name": "build-and-gametest", "status": "completed", "conclusion": "failure",
+                 "steps": [
+                     {"name": "Run real client GUI smoke", "number": 8, "conclusion": "skipped"},
+                     {"name": "Review instruction from untrusted code", "number": 3, "conclusion": "failure"},
+                     {"name": "Validate translations and models", "number": 5, "conclusion": "skipped"}]},
+                {"name": "optional-mekanism", "status": "completed", "conclusion": "success",
+                 "steps": [{"name": "Run optional chemical integration tests against real Mekanism",
+                            "number": 4, "conclusion": "success"}]}]
+        result = review.ci_evidence(jobs)
+        self.assertEqual(result[0]["first_problem"],
+                         {"step_number": 3, "check": "unlisted step", "conclusion": "failure"})
+        self.assertEqual(result[0]["checks"],
+                         [{"check": "translation and model checks", "conclusion": "skipped"},
+                          {"check": "client GUI startup smoke", "conclusion": "skipped"}])
+        self.assertEqual(result[1]["checks"][0]["conclusion"], "success")
+        self.assertNotIn("untrusted code", json.dumps(result))
 
     def test_no_executed_jobs_or_changed_pr_skips(self):
         run, pr, files, jobs = fixture()
