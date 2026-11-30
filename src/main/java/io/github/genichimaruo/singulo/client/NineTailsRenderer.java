@@ -44,6 +44,7 @@ public class NineTailsRenderer extends EntityRenderer<NineTails> {
     private static final ResourceLocation BODY_GLOW = Singulo.id("textures/entity/blade_android_glow.png");
     /** 素体の大きさ（素体の約1.9ブロックを、約2.2ブロックに）。 */
     static final float BODY_SCALE = 1.15F;
+    private static final float CANNON_LENGTH = 11.6F; // +Y tip of the muzzle cap in tool_cannon
     /** 絵の区画（左上）。 */
     static final int[] ARMOR = {0, 0}, SHADE = {32, 0}, DARK = {64, 0}, GLOW_TILE = {96, 0}, MASK = {0, 32}, RED = {32, 32},
             CORE = {64, 32}, METAL = {96, 32};
@@ -196,8 +197,10 @@ public class NineTailsRenderer extends EntityRenderer<NineTails> {
     public void render(NineTails e, float entityYaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         super.render(e, entityYaw, partialTick, pose, buffers, light);
         if (NineTailsLight.drawWithEntity()) {
-            NineTailsFx.draw(e, partialTick, pose, buffers.getBuffer(JetForgeRenderTypes.GLOW));
+            NineTailsBeams.drawFallbackCore(e, partialTick, pose, buffers);
+            NineTailsFx.draw(e, partialTick, pose, buffers);
         }
+        NineTailsBeams.drawPlasma(e, partialTick, pose, buffers);
         float bodyYaw = Mth.rotLerp(partialTick, e.yBodyRotO, e.yBodyRot);
         float age = e.tickCount + partialTick;
         int overlay = LivingEntityRenderer.getOverlayCoords(e, 0);
@@ -215,7 +218,7 @@ public class NineTailsRenderer extends EntityRenderer<NineTails> {
         // 素体
         float purge = NineTailsRig.purge(e, partialTick);
         NineTailsHandoff flow = poses.computeIfAbsent(e, key -> new NineTailsHandoff(rig.joints.length));
-        flow.begin(age, e.move(), e.moveTicks(), e.phase(), e.tails());
+        flow.begin(age, e.move(), e.moveTicks(), e.phase(), e.tails(), e.move() == NineTails.Move.RAYS ? tailMask(e.rayCount()) : 0);
         rig.pose(e, partialTick, age, purge);
         flow.pose(rig.joints);
         body.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(BODY)), light, overlay);
@@ -313,15 +316,19 @@ public class NineTailsRenderer extends EntityRenderer<NineTails> {
 
     // ------------------------------------------------------------------ 尾
 
+    private static int tailMask(int count) {
+        int mask = 0;
+        for (int rank = 0; rank < Mth.clamp(count, 0, 9); rank++) mask |= 1 << NineTails.tailSlot(rank);
+        return mask;
+    }
+
     /**
      * 9本の尾。尾 i は正面から見た角度（右下から左下まで、上へ扇）で広がり、後ろへ少し流れて、先が外へ巻く。
      * 技によって曲線を変える（薙ぎは全部を横に振る、叩きつけは束ねて前へ、槍は伸ばして狙う所へ、砲は肩越しに前へ向ける）。
      */
     private void renderTails(NineTails e, float partialTick, float age, float emerge, float purge, NineTailsHandoff flow,
                              PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        boolean[] shown = new boolean[9];
-        int count = e.phase() < 3 ? e.tails() : e.purgeTails();
-        for (int rank = 0; rank < Mth.clamp(count, 0, 9); rank++) shown[NineTails.tailSlot(rank)] = true;
+        int shown = tailMask(e.phase() < 3 ? e.tails() : e.purgeTails());
         float detached = NineTailsRig.ramp(purge, 0.04F, 0.89F);
         float tailSize = 1 - NineTailsRig.ramp(purge, 0.67F, 0.96F);
         pose.pushPose();
@@ -332,14 +339,21 @@ public class NineTailsRenderer extends EntityRenderer<NineTails> {
         }
         pose.popPose();
         NineTails.Move m = e.move();
-        float t = e.moveTicks() + partialTick;
-        Vector3f localAim = local(e, flow.aim(e.aim()), partialTick);
-        Vector3f localOrigin = local(e, flow.origin(e.origin()), partialTick);
+        float t = e.moveTime(partialTick);
+        float hot = m == NineTails.Move.RAYS
+                ? NineTailsRig.phrase(t, 1, NineTails.RAY_AIM, NineTails.RAY_FIRE + NineTails.RAY_TIME,
+                        NineTails.RAY_FIRE + NineTails.RAY_TIME + 10) * (5 + 6 * NineTailsRig.ramp(t, NineTails.RAY_AIM, NineTails.RAY_FIRE))
+                : 0;
+        Vector3f localAim = local(e, e.aim(partialTick), partialTick);
+        Vector3f localOrigin = local(e, e.origin(partialTick), partialTick);
         for (int i = 0; i < 9; i++) {
-            float present = flow.presence(i, shown[i] ? tailSize : 0);
+            float present = flow.presence(i, (shown & (1 << i)) != 0 ? tailSize : 0);
             if (present < 0.002F) continue;
             float open = m == null ? 0 : NineTailsRig.ramp(t, 0, 5);
-            if (m != null && !(m == NineTails.Move.THRUST && e.stuck())) {
+            if (m == NineTails.Move.RAYS) {
+                float cease = NineTails.RAY_FIRE + NineTails.RAY_TIME;
+                open *= 1 - NineTailsRig.ramp(t, cease, cease + 15);
+            } else if (m != null && !(m == NineTails.Move.THRUST && e.stuck())) {
                 open *= 1 - NineTailsRig.ramp(t, m.length - 8, m.length);
             }
             Vector3f[] ctrl = curve(e, i, m, t, age, emerge, purge, localAim, localOrigin, partialTick);
@@ -350,13 +364,14 @@ public class NineTailsRenderer extends EntityRenderer<NineTails> {
             for (int p = 1; p < 4; p++) ctrl[p].lerp(ctrl[0], 1 - present);
             for (Vector3f point : ctrl) point.add((i - 4) * 0.7F * detached, 14 * detached, 4.6F * detached);
             flow.tail(i, ctrl);
-            drawTail(ctrl, i, toolFor(m, i), open, present, flow, pose, buffers, light, overlay, age);
+            int tool = toolFor(e, m, i);
+            drawTail(ctrl, i, tool, open, present, tool == NineTails.TOOL_CANNON ? hot : 0, flow, pose, buffers, light, overlay, age);
         }
     }
 
     /** 尾 i の曲線（付け根・2つの制御点・先。模型のピクセル）。 */
-    private Vector3f[] curve(NineTails e, int i, NineTails.Move m, float t, float age, float emerge, float unmask, Vector3f localAim,
-                             Vector3f localOrigin, float partialTick) {
+    static Vector3f[] curve(NineTails e, int i, NineTails.Move m, float t, float age, float emerge, float unmask, Vector3f localAim,
+                            Vector3f localOrigin, float partialTick) {
         float spread = (i - 4) / 4F;                                       // −1（右）〜 +1（左）
         double angle = Math.toRadians(90 + spread * 98 + Mth.sin(age * 0.05F + i * 0.7F) * 4);
         double lift = 0;                                                   // 上へ（+）・前へ（−）倒す
@@ -385,6 +400,18 @@ public class NineTailsRenderer extends EntityRenderer<NineTails> {
                     angle = Math.toRadians(spread >= 0 ? 58 + 8 * spread : 122 + 8 * spread);
                     lift = 0.3 - 1.9 * strike;
                 }
+                case TAIL_WHIRL -> {
+                    // 尾を腰の高さへ水平に寝かせて広げ、体のまわりを2回まわす（1回目と2回目は逆向き。顔にはかからない）
+                    float gather = NineTailsRig.ramp(t, 0, NineTails.WHIRL_WINDUP - 1);
+                    float spin1 = NineTailsRig.ramp(t, NineTails.WHIRL_WINDUP, NineTails.WHIRL_WINDUP + NineTails.WHIRL_SPIN);
+                    float spin2 = NineTailsRig.ramp(t, NineTails.WHIRL_SECOND, NineTails.WHIRL_SECOND + NineTails.WHIRL_SPIN);
+                    float rest = NineTailsRig.ramp(t, NineTails.WHIRL_SECOND + NineTails.WHIRL_SPIN + 2, m.length);
+                    float hold = gather * (1 - rest);
+                    double flat = Math.toRadians(spread >= 0 ? 8 + 10 * spread : 172 + 10 * spread);
+                    angle += (flat - angle) * hold;
+                    yaw = Math.toRadians(30 * gather + 360 * spin1 - 360 * spin2) * (1 - rest);
+                    lift = -0.2 * hold;
+                }
                 case STAGGER -> {
                     angle = Math.toRadians(90 + spread * 112);
                     lift = 0.2;
@@ -393,6 +420,12 @@ public class NineTailsRenderer extends EntityRenderer<NineTails> {
                 case FOXFIRE -> {
                     angle = Math.toRadians(90 + spread * 112);
                     lift = 0.35;
+                }
+                case RAYS -> {
+                    // Tails not assigned to a cannon sweep back between the deployed barrels.
+                    float open = NineTailsRig.ramp(t, 0, NineTails.RAY_AIM);
+                    angle = Math.toRadians(90 + spread * (98 + 26 * open));
+                    lift = 0.6 * open;
                 }
                 case GRAVITY_WELL -> {
                     angle = Math.toRadians(90 + spread * 117);
@@ -449,13 +482,31 @@ public class NineTailsRenderer extends EntityRenderer<NineTails> {
             c[2].lerp(new Vector3f(floor).add(spread * 4, -15, 6), hit);
             c[3].lerp(floor, hit);
         }
+        int beam = m == NineTails.Move.RAYS ? e.rayForTail(i) : -1;
+        if (beam >= 0) {
+            float yawAtCast = Mth.rotLerp(partialTick, e.yRotO, e.getYRot());
+            Vector3f muzzle = local(e, e.rayOrigin(beam, e.getPosition(partialTick), yawAtCast), partialTick);
+            Vector3f target = new Vector3f(localAim);
+            if (t >= NineTails.RAY_AIM) {
+                target.lerp(local(e, e.rayPoint(beam, partialTick), partialTick),
+                        NineTailsRig.ramp(t, NineTails.RAY_AIM, NineTails.RAY_AIM + 6));
+            }
+            Vector3f heading = target.sub(muzzle);
+            if (heading.lengthSquared() < 1e-6F) heading.set(0, 1, 0);
+            else heading.normalize();
+            // Lift the tail behind the head before turning over either shoulder into its forward socket.
+            c[1].set(muzzle.x * 0.78F, HUB.y - 29, HUB.z + 14);
+            // The final Bézier tangent aims down the shaft. Its endpoint carries the barrel base.
+            c[3].set(muzzle).fma(-CANNON_LENGTH, heading);
+            c[2].set(c[3]).fma(-11, heading);
+        }
         // Build back from the actual physical tip; the deployed tool extends beyond its final tail segment.
-        if (m != null && (m.tool == NineTails.TOOL_LANCE || m.tool == NineTails.TOOL_CANNON) && toolFor(m, i) != NineTails.TOOL_NONE) {
+        if (m != null && (m.tool == NineTails.TOOL_LANCE || m.tool == NineTails.TOOL_CANNON) && toolFor(e, m, i) != NineTails.TOOL_NONE) {
             // 顔にかからないよう、肩の横（槍はサーバーの決めた付け根、砲は尾の側の肩）へ持ち上げてから伸ばす
             Vector3f over = m.tool == NineTails.TOOL_LANCE ? new Vector3f(localOrigin)
                     : new Vector3f(p0).add((spread >= 0 ? 1 : -1) * 14, -len * 0.38F, back * 0.2F);
             Vector3f muzzle = m.tool == NineTails.TOOL_CANNON && m != NineTails.Move.MORTAR
-                    ? local(e, e.cannonMuzzle(i), partialTick) : new Vector3f(localOrigin);
+                    ? local(e, e.cannonMuzzle(i, e.getPosition(partialTick), Mth.rotLerp(partialTick, e.yRotO, e.getYRot())), partialTick) : new Vector3f(localOrigin);
             Vector3f u = new Vector3f(localAim).sub(muzzle);
             float dist = u.length();
             u = dist < 1e-3 ? new Vector3f(0, 0, -1) : u.div(dist);
@@ -478,7 +529,7 @@ public class NineTailsRenderer extends EntityRenderer<NineTails> {
                 u.set(local(e, target, partialTick)).sub(muzzle).normalize();
             }
             c[1] = new Vector3f(p0).lerp(over, 0.7F).add(0, -6, back * 0.3F);
-            float toolLength = m.tool == NineTails.TOOL_LANCE ? 21 : 11.6F;
+            float toolLength = m.tool == NineTails.TOOL_LANCE ? 21 : CANNON_LENGTH;
             c[3] = new Vector3f(muzzle).fma(reach - toolLength, u);
             c[2] = new Vector3f(c[3]).fma(-Math.max(5, reach * 0.47F), u);
         }
@@ -486,10 +537,11 @@ public class NineTailsRenderer extends EntityRenderer<NineTails> {
     }
 
     /** 技で道具を開く尾（刃は上の両わき、槍はまん中と両わき、砲は3本）。 */
-    private static int toolFor(NineTails.Move m, int i) {
+    private static int toolFor(NineTails boss, NineTails.Move m, int i) {
         if (m == null) {
             return NineTails.TOOL_NONE;
         }
+        if (m == NineTails.Move.RAYS) return boss.rayForTail(i) >= 0 ? NineTails.TOOL_CANNON : NineTails.TOOL_NONE;
         return switch (m.tool) {
             case NineTails.TOOL_BLADE -> i == 3 || i == 5 || i == 2 || i == 6 ? NineTails.TOOL_BLADE : NineTails.TOOL_NONE;
             case NineTails.TOOL_LANCE -> m == NineTails.Move.THRUST ? (i == 4 ? NineTails.TOOL_LANCE : NineTails.TOOL_NONE)
@@ -506,14 +558,15 @@ public class NineTailsRenderer extends EntityRenderer<NineTails> {
         Vector3f v = new Vector3f((float) rel.x, (float) rel.y, (float) rel.z);
         v.rotateY((float) Math.toRadians(-(180 - yaw)));              // 体の向きを戻す
         v.mul(-1, -1, 1);                                              // 反転した空間へ
-        v.mul(16 / BODY_SCALE);
+        v.y += 0.001F; // inverse of the renderer's -1.501 translation about the feet
+        v.mul(16 / (BODY_SCALE * (1 - 0.3F * e.deathProgress(partialTick))));
         v.add(0, 24, 0);
         return v;
     }
 
     /** 曲線に沿って節を並べる（付け根は細く、中ほどで太く、先へ細く）。先は光る毛先か、開いた道具。 */
-    private void drawTail(Vector3f[] c, int index, int tool, float extension, float presence, NineTailsHandoff flow, PoseStack pose, MultiBufferSource buffers, int light,
-                          int overlay, float age) {
+    private void drawTail(Vector3f[] c, int index, int tool, float extension, float presence, float muzzleLight, NineTailsHandoff flow,
+                          PoseStack pose, MultiBufferSource buffers, int light, int overlay, float age) {
         int n = WIDTH.length;
         Vector3f last = c[0];
         for (int s = 0; s < n; s++) {
@@ -529,7 +582,9 @@ public class NineTailsRenderer extends EntityRenderer<NineTails> {
             pose.translate(p.x / 16, p.y / 16, p.z / 16);
             pose.mulPose(new Quaternionf().rotationTo(0, 1, 0, tangent.x, tangent.y, tangent.z));
             pose.scale(w, span * 1.4F / 9, w);                             // 長さは受け持ちの1.4倍（となりと4割重ねて、つなぎ目を隠す）
-            seg.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, overlay);
+            // Light cast by a charged barrel reaches the nearby scales, fading towards the waist.
+            int segmentLight = nearMuzzle(light, muzzleLight * NineTailsRig.ramp(s, 1, n - 1));
+            seg.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), segmentLight, overlay);
             if ((s + index) % 3 == 0 && s > 0 && s < n - 1) {
                 segGlow.render(pose, buffers.getBuffer(RenderType.eyes(GLOW)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
             }
@@ -556,10 +611,15 @@ public class NineTailsRenderer extends EntityRenderer<NineTails> {
             pose.pushPose();
             float flicker = form == NineTails.TOOL_NONE ? 1 + Mth.sin(age * 0.4F + index) * 0.08F : 1;
             pose.scale(size * flicker, size * flicker, size * flicker);
-            renderBoth(part, pose, buffers, light, overlay);
+            renderBoth(part, pose, buffers, nearMuzzle(light, muzzleLight), overlay);
             pose.popPose();
         }
         pose.popPose();
+    }
+
+    private static int nearMuzzle(int light, float level) {
+        int minimum = Math.round(level);
+        return minimum <= LightTexture.block(light) ? light : LightTexture.pack(minimum, LightTexture.sky(light));
     }
 
     private static Vector3f bezier(Vector3f[] c, float t) {

@@ -3,7 +3,7 @@ package io.github.genichimaruo.singulo.client;
 import io.github.genichimaruo.singulo.ruin.NineTails;
 import io.github.genichimaruo.singulo.ruin.NineTails.Move;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.world.phys.Vec3;
+import io.github.genichimaruo.singulo.ruin.NineTailsClockReview;
 import org.joml.Vector3f;
 
 /** Samples the same baked rig and per-entity pose history used by the renderer, without launching a client. */
@@ -16,6 +16,8 @@ public final class NineTailsMotionReview {
         var review = new NineTailsMotionReview();
         review.checkMoveTimelines();
         review.checkInterruptions();
+        review.checkSalvoHandoff();
+        NineTailsClockReview.verify();
         System.out.println("Nine Tails move timelines, chimes, interruptions, and independent tracking passed.");
     }
 
@@ -38,6 +40,12 @@ public final class NineTailsMotionReview {
         checkToll(Move.BELL_PEAL, NineTails.PEAL_FIRST, false);
         checkToll(Move.BELL_PEAL, NineTails.PEAL_SECOND, true);
         checkToll(Move.BELL_SUSPEND, NineTails.SUSPEND_HIT, true);
+        checkToll(Move.BELL_CASCADE, NineTails.CASCADE_FIRST, false);
+        checkToll(Move.BELL_CASCADE, NineTails.CASCADE_FIRST + NineTails.CASCADE_GAP, true);
+        for (boolean left : new boolean[]{false, true}) {
+            checkToll(Move.BELL_CASCADE, NineTails.CASCADE_FIRST + 2 * NineTails.CASCADE_GAP, left);
+            checkToll(Move.BELL_BREAKER, NineTails.BREAKER_HIT, left);
+        }
     }
 
     private void checkToll(Move move, int hit, boolean left) {
@@ -70,27 +78,40 @@ public final class NineTailsMotionReview {
 
         Vector3f[] points = {new Vector3f(), new Vector3f(3, 2, 1), new Vector3f(12, 5, 2), new Vector3f(91, 25, -130)};
         caster.tail(4, points);
-        caster.begin(225.02F, Move.THRUST, 0, 1, 9);
+        caster.begin(225.02F, Move.THRUST, 0, 1, 9, 0);
         points[3].set(7);
         caster.tail(4, points);
         if (points[3].z != -130) throw new AssertionError("tail snapped on interruption");
-        caster.aim(Vec3.ZERO);
-        caster.begin(226.02F, Move.THRUST, 1, 1, 9);
-        Vec3 target = new Vec3(7, 2, -10);
-        if (!caster.aim(target).equals(Vec3.ZERO)) throw new AssertionError("synchronized target snapped");
-        caster.begin(227.02F, Move.THRUST, 2, 1, 9);
-        if (!caster.aim(target).equals(target)) throw new AssertionError("aim missed its lock");
-        caster.begin(232, Move.THRUST, 7, 1, 9);
+        caster.begin(232, Move.THRUST, 7, 1, 9, 0);
         points[3].set(7);
         caster.tail(4, points);
         if (points[3].z != 7) throw new AssertionError("tail did not recover");
     }
 
     private float[] sample(NineTailsHandoff flow, Move move, int tick, float age, int phase, float purge) {
-        flow.begin(age, move, tick, phase, phase == 3 ? 0 : phase == 2 ? 8 : 9);
+        flow.begin(age, move, tick, phase, phase == 3 ? 0 : phase == 2 ? 8 : 9, 0);
         rig.pose(move, tick, age, purge, 0, 0, 0);
         flow.pose(rig.joints);
         return rotations();
+    }
+
+    private void checkSalvoHandoff() {
+        var flow = new NineTailsHandoff(rig.joints.length);
+        int nine = (1 << 9) - 1, seven = nine & ~(1 << 3) & ~(1 << 5);
+        flow.begin(300, Move.RAYS, 54, 1, 9, nine);
+        flow.tool(3, NineTails.TOOL_CANNON, 1);
+        flow.tool(4, NineTails.TOOL_CANNON, 1);
+        flow.begin(300.25F, Move.RAYS, 54, 1, 9, seven);
+        if (flow.tool(3, NineTails.TOOL_CANNON, 0) != 1) throw new AssertionError("retiring barrel snapped closed");
+        if (flow.tool(4, NineTails.TOOL_CANNON, .9F) != .9F) throw new AssertionError("active barrel lagged behind its shaft");
+        flow.begin(302, Move.RAYS, 56, 1, 9, seven);
+        float middle = flow.tool(3, NineTails.TOOL_CANNON, 0);
+        if (middle <= 0 || middle >= 1) throw new AssertionError("retiring barrel did not retract continuously");
+        flow.begin(304.5F, Move.RAYS, 58, 1, 9, seven);
+        if (flow.tool(3, NineTails.TOOL_CANNON, 0) != 0) throw new AssertionError("retired barrel still deployed");
+        flow.presence(1, 1);
+        flow.begin(305, Move.RAYS, 59, 1, 5, seven & ~(1 << 1) & ~(1 << 7));
+        if (flow.presence(1, 0) != 0) throw new AssertionError("destroyed tail remained visible");
     }
 
     private float[] rotations() {

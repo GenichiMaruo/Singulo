@@ -21,6 +21,7 @@
   },
   "client": [
     "AndroidWeaponTerrainMixin",
+    "JetParticleMixin",
     "RayleighLightTextureMixin",
     "PonderLightingMixin",
     "RayleighRenderLightMixin",

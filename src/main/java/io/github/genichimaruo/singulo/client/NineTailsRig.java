@@ -61,7 +61,7 @@ final class NineTailsRig {
     void pose(NineTails e, float pt, float age, float purge) {
         float stride = Mth.cos(e.walkAnimation.position(pt) * 0.66F) * Math.min(1, e.walkAnimation.speed(pt));
         float look = Mth.wrapDegrees(Mth.rotLerp(pt, e.yHeadRotO, e.yHeadRot) - Mth.rotLerp(pt, e.yBodyRotO, e.yBodyRot));
-        pose(e.move(), e.moveTicks() + pt, age, purge, stride, look, e.getViewXRot(pt));
+        pose(e.move(), e.moveTime(pt), age, purge, stride, look, e.getViewXRot(pt));
     }
 
     void pose(Move move, float t, float age, float purge, float stride, float looking, float pitch) {
@@ -119,6 +119,23 @@ final class NineTailsRig {
                     elbowR.xRot -= 0.48F * load;
                     twist(0.18F * (load - hit));
                 }
+                case RAYS -> {
+                    float stop = NineTails.RAY_FIRE + NineTails.RAY_TIME;
+                    float charge = phrase(t, 0, NineTails.RAY_AIM + 2, NineTails.RAY_FIRE - 3, NineTails.RAY_FIRE + 3);
+                    float cast = phrase(t, NineTails.RAY_FIRE - 4, NineTails.RAY_FIRE + 2, stop, stop + 9);
+                    float recoil = kick(t, NineTails.RAY_FIRE + 1);
+                    float exhaust = phrase(t, stop, stop + 8, stop + 16, move.length - 1);
+                    upperL.zRot -= 0.64F * charge + 0.45F * cast;
+                    upperR.zRot += 0.67F * charge + 0.47F * cast;
+                    upperL.xRot -= 1.27F * charge + 0.78F * cast;
+                    upperR.xRot -= 1.34F * charge + 0.86F * cast;
+                    elbowL.xRot -= 0.43F * charge + 0.24F * recoil;
+                    elbowR.xRot -= 0.38F * charge + 0.28F * recoil;
+                    torso.xRot += 0.31F * exhaust - 0.17F * charge - 0.24F * recoil;
+                    head.xRot += 0.18F * cast + 0.18F * exhaust;
+                    shinL.xRot += 0.24F * recoil + 0.22F * exhaust;
+                    shinR.xRot += 0.16F * recoil + 0.16F * exhaust;
+                }
                 case TRIPLE_SHOT, MORTAR, BEAM, FOXFIRE, GRAVITY_WELL -> {
                     boolean well = move == Move.GRAVITY_WELL;
                     float hold = phrase(t, 0, move == Move.FOXFIRE ? NineTails.FOXFIRE_LIGHT : 6, move.length - 14, move.length - 2);
@@ -141,6 +158,19 @@ final class NineTailsRig {
                     elbowL.xRot -= 0.50F * gather + 0.28F * recoil;
                     torso.xRot -= 0.16F * hold + 0.15F * recoil;
                 }
+                case TAIL_WHIRL -> {
+                    // 腰を落として腕を広げ、尾の回転に合わせて体をひねる（2回目は逆へ）
+                    int w = NineTails.WHIRL_WINDUP, s = NineTails.WHIRL_SECOND, spin = NineTails.WHIRL_SPIN;
+                    float crouch = phrase(t, 0, w - 1, s + spin, move.length);
+                    float first = phrase(t, w - 1, w + 2, w + 3, s - 1);
+                    float second = phrase(t, s - 1, s + 2, s + 3, move.length - 2);
+                    twist(0.6F * first - 0.6F * second);
+                    torso.xRot += 0.2F * crouch;
+                    upperL.zRot -= 0.5F * crouch;
+                    upperR.zRot += 0.5F * crouch;
+                    thighL.xRot -= 0.25F * crouch;
+                    thighR.xRot -= 0.25F * crouch;
+                }
                 case STAGGER -> {
                     float shock = kick(t, 2) + 0.7F * kick(t, 14);
                     float hunch = phrase(t, 0, 4, 18, 35);
@@ -154,7 +184,7 @@ final class NineTailsRig {
                     // A single right-hand toll traces the middle rail; both bells open the outer rails.
                     reach(t, NineTails.GATE_FIRST, false);
                     float open = phrase(t, NineTails.GATE_FIRST + 4, NineTails.GATE_SECOND - 4, NineTails.GATE_SECOND + 1,
-                            NineTails.GATE_SECOND + 12);
+                            move.length);
                     upperL.zRot -= 0.86F * open;
                     upperR.zRot += 0.86F * open;
                     reach(t, NineTails.GATE_SECOND, true);
@@ -162,14 +192,14 @@ final class NineTailsRig {
                 case BELL_PEAL -> {
                     float spread = phrase(t, 1, NineTails.PEAL_FIRST - 3, NineTails.PEAL_FIRST + 3, NineTails.PEAL_SECOND - 3);
                     float close = phrase(t, NineTails.PEAL_FIRST + 6, NineTails.PEAL_SECOND - 3, NineTails.PEAL_SECOND + 2,
-                            NineTails.PEAL_SECOND + 12);
+                            move.length);
                     upperL.zRot += -1.04F * spread + 0.65F * close;
                     upperR.zRot -= -1.04F * spread + 0.65F * close;
                     reach(t, NineTails.PEAL_FIRST, true);
                     reach(t, NineTails.PEAL_SECOND, true);
                 }
                 case BELL_SUSPEND -> {
-                    float lift = phrase(t, 2, NineTails.SUSPEND_HIT - 4, NineTails.SUSPEND_HIT + 4, NineTails.SUSPEND_HIT + 16);
+                    float lift = phrase(t, 2, NineTails.SUSPEND_HIT - 4, NineTails.SUSPEND_HIT + 4, move.length);
                     upperL.zRot -= 0.66F * lift;
                     upperL.xRot -= 2.14F * lift;
                     elbowL.xRot -= 0.30F * lift;
@@ -177,6 +207,44 @@ final class NineTailsRig {
                     upperR.xRot -= 0.45F * lift;
                     twist(-0.28F * lift);
                     toll(t, NineTails.SUSPEND_HIT, true, false);
+                }
+                case BELL_CASCADE -> {
+                    // Separate each wrist, then brace the front leg for the two-bell finish.
+                    for (int beat = 0; beat < 2; beat++) {
+                        int hit = NineTails.CASCADE_FIRST + beat * NineTails.CASCADE_GAP;
+                        boolean left = beat == 1;
+                        float gather = phrase(t, hit - 12, hit - 5, hit - 3, hit + 1);
+                        float release = phrase(t, hit - 4, hit, hit + 1, hit + 8);
+                        ModelPart upper = left ? upperL : upperR, elbow = left ? elbowL : elbowR;
+                        float side = left ? -1 : 1;
+                        upper.xRot -= 0.80F * gather + 1.21F * release;
+                        upper.zRot += side * (0.45F * gather - 0.23F * release);
+                        elbow.xRot += -0.63F * gather + 0.23F * release;
+                        twist(side * (0.29F * release - 0.24F * gather));
+                        toll(t, hit, left, !left);
+                    }
+                    int finish = NineTails.CASCADE_FIRST + 2 * NineTails.CASCADE_GAP;
+                    float brace = phrase(t, finish - 12, finish - 4, finish + 2, finish + 10);
+                    thighL.xRot -= 0.27F * brace;
+                    shinL.xRot += 0.34F * brace;
+                    reach(t, finish, true);
+                }
+                case BELL_BREAKER -> {
+                    int hit = NineTails.BREAKER_HIT;
+                    float lift = phrase(t, 0, hit - 6, hit - 3, hit);
+                    float drop = phrase(t, hit - 3, hit, hit + 3, hit + 12);
+                    upperL.xRot -= 2.00F * lift + 0.62F * drop;
+                    upperR.xRot -= 2.05F * lift + 0.68F * drop;
+                    upperL.zRot -= 0.31F * lift;
+                    upperR.zRot += 0.32F * lift;
+                    elbowL.xRot += -0.54F * lift + 0.26F * drop;
+                    elbowR.xRot += -0.56F * lift + 0.26F * drop;
+                    torso.xRot += -0.18F * lift + 0.46F * drop;
+                    thighL.xRot -= 0.41F * drop;
+                    shinL.xRot += 0.58F * drop;
+                    thighR.xRot -= 0.27F * drop;
+                    shinR.xRot += 0.43F * drop;
+                    toll(t, hit, true, true);
                 }
                 default -> { }
             }
@@ -228,7 +296,8 @@ final class NineTailsRig {
 
     private void toll(float t, float hit, boolean left, boolean right) {
         float sweep = phrase(t, hit - 4, hit, hit + 1, hit + 5) - 0.28F * kick(t, hit + 5);
-        float clack = 0.36F * kick(t, hit) - 0.22F * kick(t, hit + 3.5F) + 0.09F * kick(t, hit + 7.5F);
+        float clack = 0.36F * kick(t, hit) - 0.22F * kick(t, hit + 3.5F)
+                + 0.09F * phrase(t, hit + 5.5F, hit + 7.5F, hit + 8, hit + 11);
         if (left) {
             bellL.zRot -= 0.52F * sweep;
             weightL.zRot += clack;

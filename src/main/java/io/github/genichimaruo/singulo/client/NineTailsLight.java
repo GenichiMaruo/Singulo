@@ -7,6 +7,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import io.github.genichimaruo.singulo.Singulo;
@@ -37,6 +38,25 @@ final class NineTailsLight extends RenderType {
     private static VertexBuffer mesh;
     private static final Set<Entity> visibleEffects = new HashSet<>();
     private static final ByteBufferBuilder storage = new ByteBufferBuilder(8192);
+    private static final ByteBufferBuilder coreStorage = new ByteBufferBuilder(4096);
+    static final RenderType RAY_PLASMA = plasma("plasma", false);
+    static final RenderType LAYER_PLASMA = plasma("plasma", true);
+    static final RenderType RAY_STREAM = plasma("stream", false);
+    static final RenderType LAYER_STREAM = plasma("stream", true);
+    static final RenderType PLASMA_DEPTH = create("singulo_nine_tails_plasma_depth",
+            DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, false,
+            CompositeState.builder().setShaderState(POSITION_COLOR_SHADER).setCullState(NO_CULL)
+                    .setOutputState(ITEM_ENTITY_TARGET).setWriteMaskState(DEPTH_WRITE).createCompositeState(false));
+
+    // Blend every sheath before recording its nearest surface for the terrain and filament passes.
+    private static RenderType plasma(String name, boolean layered) {
+        return create("singulo_nine_tails_" + name + (layered ? "_layered" : ""),
+                DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, true,
+                CompositeState.builder().setShaderState(RENDERTYPE_LIGHTNING_SHADER).setCullState(NO_CULL)
+                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                        .setOutputState(layered ? ITEM_ENTITY_TARGET : MAIN_TARGET)
+                        .setWriteMaskState(COLOR_WRITE).createCompositeState(false));
+    }
     private static final RenderType COVERAGE = create("singulo_nine_tails_coverage",
             DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 8192, false, false,
             CompositeState.builder().setShaderState(new ShaderStateShard(() -> shader)).setCullState(NO_CULL)
@@ -92,6 +112,7 @@ final class NineTailsLight extends RenderType {
         var camera = event.getCamera().getPosition();
         var pose = event.getPoseStack();
         var vertices = new BufferBuilder(storage, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder cores = null;
         for (Entity e : visibleEffects) {
             if (e.level() != mc.level || e.isRemoved() || !mc.getEntityRenderDispatcher()
                     .shouldRender(e, event.getFrustum(), camera.x, camera.y, camera.z)) continue;
@@ -101,11 +122,19 @@ final class NineTailsLight extends RenderType {
             pose.mulPose(event.getModelViewMatrix());
             pose.translate(offset.x, offset.y, offset.z);
             if (e instanceof NineTails boss) {
+                if (NineTailsBeams.firing(boss, pt)) {
+                    if (cores == null) cores = new BufferBuilder(coreStorage, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+                    NineTailsBeams.drawCores(boss, pt, pose, cores);
+                }
                 NineTailsFx.draw(boss, pt, pose, vertices);
             } else if (e instanceof NineTailsOrb orb) {
                 NineTailsOrbRenderer.draw(orb, pt, pose, vertices, event.getCamera().rotation());
             }
             pose.popPose();
+        }
+        if (cores != null) {
+            var solid = cores.build();
+            if (solid != null) drawCoverage(solid);
         }
         var data = vertices.build();
         if (data == null) return;
@@ -116,13 +145,17 @@ final class NineTailsLight extends RenderType {
             scene = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
             if (main.isStencilEnabled()) scene.enableStencil();
         }
-        // Keep terrain depth before either our own coverage or a translucent BlockDisplay writes it.
+        // Include solid beam cores with terrain, so even another ray's halo resolves behind them.
         copyAttachment(main, GL11.GL_DEPTH_BUFFER_BIT);
+        drawCoverage(data);
+        pending = true;
+    }
+
+    private static void drawCoverage(MeshData data) {
         if (mesh == null) mesh = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
         mesh.bind();
         mesh.upload(data);
         drawMesh(COVERAGE);
-        pending = true;
     }
 
     private static void drawMesh(RenderType material) {

@@ -16,6 +16,10 @@ int rankAt(ivec2 p) {
     return levels[q.x + 4 * q.y];
 }
 
+bool occupied(ivec2 p, float alpha) {
+    return float(rankAt(p)) + 0.5 < 16.0 * alpha;
+}
+
 float foregroundDepth(ivec2 p) {
     if (SeparateLayers == 0) return texelFetch(Sampler2, p, 0).r;
     // Fabulous' final screen quad replaces main depth. The terrain and particle targets received
@@ -25,6 +29,8 @@ float foregroundDepth(ivec2 p) {
 }
 
 void main() {
+    vec2 alphaSlope = vec2(dFdx(vertexColor.a), dFdy(vertexColor.a));
+    bool gradient = dot(alphaSlope, alphaSlope) > 1.0e-10;
     int coverage = int(floor(vertexColor.a * 16.0 + 0.5));
     if (coverage <= 0 || coverage >= 16) discard;
     ivec2 pixel = ivec2(gl_FragCoord.xy);
@@ -32,6 +38,7 @@ void main() {
     if (texelFetch(Sampler1, pixel, 0).r + 0.0000005 < gl_FragCoord.z) discard;
     ivec2 edge = textureSize(Sampler0, 0) - 1;
     vec3 lit = vec3(0), open = vec3(0);
+    float litCount = 0.0;
     vec3 low = vec3(1), high = vec3(0);
     float front = foregroundDepth(pixel);
     bool underSurface = front + 0.000002 < gl_FragCoord.z;
@@ -45,19 +52,38 @@ void main() {
             vec3 c = texelFetch(Sampler0, clamp(p, ivec2(0), edge), 0).rgb;
             low = min(low, c);
             high = max(high, c);
-            if (rankAt(p) < coverage) lit += c;
-            else open += c;
+            float localAlpha = vertexColor.a + dot(vec2(x, y), alphaSlope);
+            if (gradient ? occupied(p, localAlpha) : rankAt(p) < coverage) {
+                lit += c;
+                litCount++;
+            } else open += c;
         }
     }
     vec4 scene = texelFetch(Sampler0, pixel, 0);
+    if (litCount < 0.5 || litCount > 15.5) discard;
     vec3 mean = (lit + open) * (1.0 / 16.0);
-    vec3 difference = lit / float(coverage) - open / float(16 - coverage);
+    vec3 difference = lit / litCount - open / (16.0 - litCount);
+    if (gradient) mean = mix(open / (16.0 - litCount), lit / litCount, vertexColor.a);
     // A real coverage pattern repeats one cell away, even when several colored layers overlap.
     // A foreground edge does not. Keep its contrast and prevent unrelated texture from being softened.
     float continuity = 0.0;
-    const ivec2 directions[4] = ivec2[4](ivec2(-4,0), ivec2(4,0), ivec2(0,-4), ivec2(0,4));
-    for (int i = 0; i < 4; i++) {
-        vec3 across = texelFetch(Sampler0, clamp(pixel + directions[i], ivec2(0), edge), 0).rgb - scene.rgb;
+    const ivec2 directions[4] = ivec2[4](ivec2(4,0), ivec2(0,4), ivec2(4,4), ivec2(4,-4));
+    // On a narrow feather the adjacent cell across its width may already be solid white or open
+    // background. Follow the direction of most nearly constant coverage to check the same surface.
+    ivec2 along = directions[0];
+    if (gradient) {
+        float best = abs(alphaSlope.x);
+        for (int i = 1; i < 4; i++) {
+            float change = abs(dot(normalize(vec2(directions[i])), alphaSlope));
+            if (change < best) { best = change; along = directions[i]; }
+        }
+    }
+    int comparisons = gradient ? 2 : 4;
+    for (int i = 0; i < comparisons; i++) {
+        ivec2 offset = (gradient ? along : directions[i / 2]) * ((i % 2 == 0) ? -1 : 1);
+        float neighborAlpha = vertexColor.a + dot(vec2(offset), alphaSlope);
+        if (gradient && occupied(pixel, vertexColor.a) != occupied(pixel + offset, neighborAlpha)) continue;
+        vec3 across = texelFetch(Sampler0, clamp(pixel + offset, ivec2(0), edge), 0).rgb - scene.rgb;
         continuity = max(continuity, dot(across, across));
     }
     vec3 span = high - low;

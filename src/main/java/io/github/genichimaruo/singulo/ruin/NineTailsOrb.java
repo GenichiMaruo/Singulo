@@ -153,7 +153,7 @@ public class NineTailsOrb extends Entity {
     }
 
     private void tickShot(ServerLevel level, NineTails boss) {
-        if (tickCount > 40 || !travel(level, boss, vel, "shot", 8, 0.7)) {
+        if (tickCount > 40 || !travel(level, boss, vel, "shot", 11, 0.7)) {
             burst(level);
         }
     }
@@ -171,10 +171,10 @@ public class NineTailsOrb extends Entity {
         }
         LivingEntity target = boss.getTarget();
         Vec3 want = target != null && target.isAlive()
-                ? target.position().add(0, target.getBbHeight() * 0.5, 0).subtract(position()).normalize().scale(0.7) : vel;
-        vel = tickCount == launch ? want : vel.lerp(want, 0.09);
+                ? target.position().add(0, target.getBbHeight() * 0.5, 0).subtract(position()).normalize().scale(0.8) : vel;
+        vel = tickCount == launch ? want : vel.lerp(want, 0.12);
         setDeltaMovement(vel);
-        if (tickCount > launch + 80 || !travel(level, boss, vel, "foxfire", 7, 0.6)) {
+        if (tickCount > launch + 80 || !travel(level, boss, vel, "foxfire", 10, 0.6)) {
             burst(level);
         }
     }
@@ -227,7 +227,7 @@ public class NineTailsOrb extends Entity {
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(land, land).inflate(SHELL_RADIUS + 0.4, 3, SHELL_RADIUS + 0.4),
                 boss::hittable)) {
             if (e.position().subtract(land).horizontalDistance() <= SHELL_RADIUS + e.getBbWidth() / 2) {
-                boss.strike("mortar", e, 12);
+                boss.strike("mortar", e, 16);
             }
         }
         discard();

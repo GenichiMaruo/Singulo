@@ -541,7 +541,7 @@ public final class ServerConfig {
         b.comment("ファウンドリの基本体力。通常難易度はこの280/380倍", "範囲: 1〜2,147,483,647");
         OVERSEER_HEALTH_ = b.defineInRange("overseerHealth", 380, 1, 2147483647);
         b.comment("九尾（機体格納庫のボス）の基本体力（素顔の前と後の合計の元）。通常難易度はこの850/1000倍", "範囲: 1〜2,147,483,647");
-        NINE_TAILS_HEALTH_ = b.defineInRange("nineTailsHealth", 1000, 1, 2147483647);
+        NINE_TAILS_HEALTH_ = b.defineInRange("nineTailsHealth", 1600, 1, 2147483647);
         b.comment("遺構ボス全種の基本体力に掛ける倍率。最低1 HP", "範囲: 0.000001〜1,000,000,000.0");
         BOSS_HEALTH_MULTIPLIER_ = b.defineInRange("bossHealthMultiplier", 1.0, 1e-06, 1000000000.0);
         b.comment("遺構ボスが与える攻撃ダメージの倍率。0で攻撃ダメージなし", "範囲: 0.0〜1,000,000,000.0");

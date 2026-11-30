@@ -2,9 +2,11 @@ package io.github.genichimaruo.singulo.client;
 
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.LinkedHashMap;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -25,11 +27,14 @@ public final class AndroidWeaponLight extends RenderType {
     private static final MultiBufferSource.BufferSource BATCH = weaponBuffers();
     private static boolean queued;
     private static boolean drawingTerrain;
+    private static boolean queuedJets;
+    private static boolean jetsForParticles;
 
     private static MultiBufferSource.BufferSource weaponBuffers() {
         var layers = new LinkedHashMap<RenderType, ByteBufferBuilder>();
         // Finish the textured surface and white core before blending the wider colored glow.
-        for (RenderType type : java.util.List.of(LAYER_BLADE, LAYER_CORE, LAYER_GLOW))
+        for (RenderType type : java.util.List.of(LAYER_BLADE, LAYER_CORE, LAYER_GLOW,
+                NineTailsLight.LAYER_PLASMA, NineTailsLight.PLASMA_DEPTH, NineTailsLight.LAYER_STREAM))
             layers.put(type, new ByteBufferBuilder(1536));
         return MultiBufferSource.immediateWithBuffers(layers, new ByteBufferBuilder(256));
     }
@@ -57,10 +62,19 @@ public final class AndroidWeaponLight extends RenderType {
                 || !Minecraft.useShaderTransparency() && !(WeaponTransparency.available() && WeaponTerrainHook.active()))
             return original;
         return type -> {
+            if (type == NineTailsLight.RAY_PLASMA) {
+                queued = true;
+                queuedJets = !Minecraft.useShaderTransparency();
+                // Sorting whole quads cannot order every pixel where two long, sloped jets cross.
+                // Record the nearest depth only after all of their colors have reached the layer.
+                return VertexMultiConsumer.create(BATCH.getBuffer(NineTailsLight.LAYER_PLASMA),
+                        BATCH.getBuffer(NineTailsLight.PLASMA_DEPTH));
+            }
             RenderType layer;
             if (type == BLADE) layer = LAYER_BLADE;
             else if (type == CORE) layer = LAYER_CORE;
             else if (type == GLOW) layer = LAYER_GLOW;
+            else if (type == NineTailsLight.RAY_STREAM) layer = NineTailsLight.LAYER_STREAM;
             else return original.getBuffer(type);
             queued = true;
             return BATCH.getBuffer(layer);
@@ -86,10 +100,23 @@ public final class AndroidWeaponLight extends RenderType {
         if (drawingTerrain) {
             drawingTerrain = false;
             WeaponTransparency.finish(Minecraft.getInstance().getMainRenderTarget());
+            jetsForParticles = queuedJets;
+            queuedJets = false;
+        }
+    }
+
+    public static void drawParticleBatch(ParticleRenderType type, Runnable draw) {
+        if (jetsForParticles && (type == ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT || type == ParticleRenderType.TERRAIN_SHEET)) {
+            WeaponTransparency.drawParticles(draw);
+        } else {
+            draw.run();
         }
     }
 
     static void onRenderStage(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) finishTerrain();
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES || event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            jetsForParticles = queuedJets = false;
+        }
     }
 }

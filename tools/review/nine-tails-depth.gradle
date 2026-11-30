@@ -1,23 +1,31 @@
 // gradlew --no-configuration-cache -I tools/review/nine-tails-depth.gradle runClient (after GameTests)
 // Then run: python tools/review/check_nine_tails_depth.py
+// For Nine Tails' salvo: add -PnineTailsRays, then run tools/review/check_nine_tails_rays.py.
+// -PnineTailsRayQuick runs just Fast halo and checkerboard probes, writing screenshots-quick.
+// -PnineTailsRaySeams exercises Fast static and pursuing jet continuity, writing screenshots-seams.
 allprojects {
     afterEvaluate {
         if (!plugins.hasPlugin('net.neoforged.moddev')) return
-        def review = file('build/nine-tails-depth-review')
+        def quick = providers.gradleProperty('nineTailsRayQuick').isPresent()
+        def seams = providers.gradleProperty('nineTailsRaySeams').isPresent()
+        def rays = quick || seams || providers.gradleProperty('nineTailsRays').isPresent()
+        def suite = rays ? 'nine-tails-rays' : 'nine-tails-depth'
+        def name = rays ? 'nineTailsRays' : 'nineTailsDepth'
+        def review = file("build/${suite}-review")
         def game = new File(review, 'game')
-        def fixture = sourceSets.create('nineTailsDepthReview') {
-            java.srcDir(file('tools/review/nine-tails-depth-src'))
+        def fixture = sourceSets.create("${name}Review") {
+            java.srcDir(file("tools/review/${suite}-src"))
             compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
             runtimeClasspath += sourceSets.main.runtimeClasspath
         }
         // The dev launcher loads classes lazily. Its immutable snapshot must not be an output of
         // compileJava/processResources, which another Gradle build may clean while the client runs.
         def snapshot = new File(review, 'runtime-mod')
-        def runtime = sourceSets.create('nineTailsDepthRuntime') {
+        def runtime = sourceSets.create("${name}Runtime") {
             java.destinationDirectory.set(snapshot)
             output.resourcesDir = snapshot
         }
-        def copyRuntime = tasks.register('snapshotNineTailsDepthRuntime', Sync) {
+        def copyRuntime = tasks.register("snapshot${name.capitalize()}Runtime", Sync) {
             dependsOn('classes', fixture.classesTaskName, runtime.classesTaskName)
             from sourceSets.main.output
             from fixture.output
@@ -26,7 +34,9 @@ allprojects {
         neoForge.mods.getByName(project.mod_id).modSourceSets.set([runtime])
         neoForge.runs.client {
             gameDirectory = game
-            systemProperty 'singulo.nineTailsDepthReview', new File(review, 'screenshots').absolutePath
+            systemProperty "singulo.${name}Review", new File(review, quick ? 'screenshots-quick' : seams ? 'screenshots-seams' : 'screenshots').absolutePath
+            if (quick) systemProperty 'singulo.nineTailsRayQuick', 'true'
+            if (seams) systemProperty 'singulo.nineTailsRaySeams', 'true'
             programArgument '--quickPlaySingleplayer'
             programArgument 'Review'
             programArgument '--width'

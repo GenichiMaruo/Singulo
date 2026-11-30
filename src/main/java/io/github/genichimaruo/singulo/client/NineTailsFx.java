@@ -3,6 +3,8 @@ package io.github.genichimaruo.singulo.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.genichimaruo.singulo.ruin.NineTails;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -25,20 +27,30 @@ final class NineTailsFx {
 
     private NineTailsFx() {}
 
+    /** Packs without the coverage shader use source-over blending for the firing jets. */
+    static void draw(NineTails e, float pt, PoseStack pose, MultiBufferSource buffers) {
+        Vec3 here = e.getPosition(pt);
+        Matrix4f mat = pose.last().pose();
+        if (e.fieldTicks() > 0) field(new Fx(buffers.getBuffer(JetForgeRenderTypes.GLOW), mat, here), e, pt);
+        RenderType moveMaterial = NineTailsBeams.firing(e, pt) ? NineTailsLight.RAY_PLASMA : JetForgeRenderTypes.GLOW;
+        drawMove(new Fx(buffers.getBuffer(moveMaterial), mat, here), e, pt);
+    }
+
     /** pose はボスの描く位置（体の向きを回す前）。 */
     static void draw(NineTails e, float pt, PoseStack pose, VertexConsumer vc) {
-        if (e.fieldTicks() > 0) {
-            field(new Fx(vc, pose.last().pose(), e.getPosition(pt)), e, pt);
-        }
+        Fx fx = new Fx(vc, pose.last().pose(), e.getPosition(pt));
+        if (e.fieldTicks() > 0) field(fx, e, pt);
+        drawMove(fx, e, pt);
+    }
+
+    private static void drawMove(Fx fx, NineTails e, float pt) {
         NineTails.Move m = e.move();
         boolean unmasking = e.unmaskTicks() > 0;
         if (m == null && !unmasking) {
             return;
         }
-        Matrix4f mat = pose.last().pose();
-        Vec3 here = e.getPosition(pt);
-        Fx fx = new Fx(vc, mat, here);
-        float t = e.moveTicks() + pt;
+        Vec3 here = fx.origin();
+        float t = e.moveTime(pt);
         float yaw = Mth.rotLerp(pt, e.yBodyRotO, e.yBodyRot);
         double floor = e.floorY();
         if (unmasking) {
@@ -51,14 +63,17 @@ final class NineTailsFx {
             case BELL_GATE -> gate(fx, e, t);
             case BELL_PEAL -> peal(fx, e.origin(), t);
             case BELL_SUSPEND -> suspend(fx, e.aim(), t);
+            case BELL_CASCADE -> cascade(fx, e.aim(), NineTails.cascadeBeat(e.moveTicks()), t);
+            case BELL_BREAKER -> breaker(fx, e, t);
             case SWEEP_HIGH, SWEEP_LOW -> sweep(fx, e, t, yaw, floor, m == NineTails.Move.SWEEP_HIGH);
             case TAIL_DASH -> dash(fx, e, t, floor);
+            case TAIL_WHIRL -> whirl(fx, e, t, yaw, floor);
             case TAIL_SLAM -> slam(fx, e, t);
-            case THRUST -> lance(fx, e.origin(), e.aim(), t, NineTails.THRUST_WINDUP, NineTails.THRUST_LOCK);
+            case THRUST -> lance(fx, e.origin(pt), e.aim(pt), t, NineTails.THRUST_WINDUP, NineTails.THRUST_LOCK);
             case TRIPLE_THRUST -> {
                 float c = (t - 1) % NineTails.TRIPLE_CYCLE + 1;
                 if (t < NineTails.TRIPLE_CYCLE * 3) {
-                    lance(fx, e.origin(), e.aim(), c, NineTails.TRIPLE_WINDUP, 3);
+                    lance(fx, e.origin(pt), e.aim(pt), c, NineTails.TRIPLE_WINDUP, 3);
                 }
             }
             case BEAM -> beam(fx, e, t, floor);
@@ -66,6 +81,7 @@ final class NineTailsFx {
                 float k = Mth.clamp(t / 14, 0, 1);
                 fx.wallRing(here, 0.8 + k * 5, here.y, here.y + 2.2, WHITE, 0.6F * (1 - k));
             }
+            case RAYS -> NineTailsBeams.draw(fx, e, t, pt);
             case FOXFIRE -> {
                 // 尾の先に火を灯す間: 足もとに淡い狐火の輪
                 float k = Mth.clamp(t / 10, 0, 1);
@@ -185,6 +201,54 @@ final class NineTailsFx {
         }
     }
 
+    private static void cascade(Fx fx, Vec3 mark, int beat, float t) {
+        int impact = NineTails.CASCADE_FIRST + beat * NineTails.CASCADE_GAP;
+        float since = t - impact;
+        if (since > 7) return;
+        double y = mark.y + 0.05;
+        double radius = beat == 2 ? NineTails.CASCADE_FINISH_RADIUS : NineTails.CASCADE_RADIUS;
+        int[] color = beat == 0 ? GOLD : beat == 1 ? CYAN : VIOLET;
+        if (since < 0) {
+            float charge = Mth.clamp(1 + since / (beat == 0 ? NineTails.CASCADE_FIRST : NineTails.CASCADE_LOCK), 0, 1);
+            fx.groundRing(mark, 0, radius, y, color, 0.12F + 0.12F * charge);
+            fx.groundRing(mark, radius - 0.12, radius, y + 0.012, color, 0.88F);
+            for (int j = 0; j <= beat; j++) {
+                double r = radius * (1 - 0.72 * charge);
+                fx.crescent(mark, j * 360F / (beat + 1) + 90 * charge, -28, 28, r - 0.11, r, y + 0.025, WHITE, 0.82F);
+            }
+        } else {
+            float fade = 1 - since / 7;
+            fx.groundRing(mark, 0, radius, y, WHITE, 0.70F * fade);
+            fx.wallRing(mark, radius, y, y + 0.3 + 0.6 * (1 - fade), color, 0.85F * fade);
+        }
+    }
+
+    private static void breaker(Fx fx, NineTails e, float t) {
+        Vec3 base = e.origin();
+        Vec3 dir = e.gateForward();
+        float yaw = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
+        double y = base.y + 0.05, width = NineTails.BREAKER_HALF_WIDTH;
+        float half = NineTails.BREAKER_HALF_ARC;
+        if (t < NineTails.BREAKER_HIT) {
+            float ready = t / NineTails.BREAKER_HIT;
+            double inner = NineTails.BREAKER_START - width, outer = NineTails.BREAKER_END + width;
+            fx.groundFan(base, yaw, half, inner, outer, y, GOLD, 0.08F + 0.12F * ready);
+            fx.groundFan(base, yaw, half, inner, inner + 0.11, y + 0.008, GOLD, 0.83F);
+            fx.groundFan(base, yaw, half, outer - 0.13, outer, y + 0.008, GOLD, 0.83F);
+            for (int sign = -1; sign <= 1; sign += 2) {
+                fx.groundStrip(Fx.at(base, yaw + sign * half, inner, y), Fx.at(base, yaw + sign * half, outer, y),
+                        0.14, CYAN, 0.80F);
+            }
+            return;
+        }
+        float fade = 1 - Mth.clamp((t - NineTails.BREAKER_HIT - NineTails.BREAKER_TRAVEL) / 5, 0, 1);
+        if (fade <= 0) return;
+        double r = NineTails.breakerRadius(t);
+        fx.groundFan(base, yaw, half, r - width, r + width, y, GOLD, 0.78F * fade);
+        fx.wallArc(base, yaw, half, r + width, y, base.y + NineTails.BREAKER_HEIGHT, CYAN, 0.66F * fade);
+        fx.groundFan(base, yaw, half, r - 0.10, r + 0.10, base.y + NineTails.BREAKER_HEIGHT, WHITE, 0.74F * fade);
+    }
+
     private static void sweep(Fx fx, NineTails e, float t, float yaw, double floor, boolean high) {
         Vec3 c = new Vec3(e.getX(), floor, e.getZ());
         double r = NineTails.SWEEP_RADIUS;
@@ -214,6 +278,46 @@ final class NineTailsFx {
             fx.crescent(c, yaw, 85, 85 - 170 * sweepK, rr - 1.4, rr - 0.7, h + i * 0.05, RED, 0.5F * fade);
         }
         fx.wallArcRange(c, yaw, 85, 85 - 170 * sweepK, r, h - 0.15, h + 0.15, WHITE, 0.7F * fade);
+    }
+
+    /**
+     * 尾の旋回: 構えの間は足もとの円が満ち、縁に低い壁が立ち上がる（円の外へ出ればかわせる）→ 全方位を走る三日月が2回まわり、
+     * 白い輪が外へ広がって消える。
+     */
+    private static void whirl(Fx fx, NineTails e, float t, float yaw, double floor) {
+        Vec3 c = new Vec3(e.getX(), floor, e.getZ());
+        double r = NineTails.WHIRL_RADIUS;
+        double y = floor + 0.03;
+        if (t < NineTails.WHIRL_WINDUP) {
+            float k = t / NineTails.WHIRL_WINDUP;
+            fx.groundRing(c, 0, r * k, y, RED, 0.16F + 0.2F * k);
+            fx.groundRing(c, r - 0.22, r, y + 0.01, RED, 0.5F + 0.35F * (Mth.sin(t * 1.4F) * 0.5F + 0.5F));
+            fx.wallRing(c, r, floor, floor + 1.4 * k, RED, 0.18F + 0.3F * k);
+            return;
+        }
+        for (int spin = 0; spin < 2; spin++) {
+            float start = spin == 0 ? NineTails.WHIRL_WINDUP : NineTails.WHIRL_SECOND;
+            float since = t - start;
+            if (since < 0 || since > NineTails.WHIRL_SPIN + 6) {
+                continue;
+            }
+            float k = Mth.clamp(since / NineTails.WHIRL_SPIN, 0, 1);
+            float fade = 1 - Mth.clamp((since - NineTails.WHIRL_SPIN) / 6, 0, 1);
+            float head = 360 * k * (spin == 0 ? 1 : -1);                    // 2回目は逆向き
+            float tail = head - 140 * (spin == 0 ? 1 : -1);
+            double h = floor + 0.6 + spin * 0.5;
+            for (int i = 0; i < 3; i++) {
+                double rr = r - i * 0.8;
+                fx.crescent(c, yaw, tail, head, rr - 0.6, rr, h + i * 0.06, WHITE, 0.85F * fade);
+                fx.crescent(c, yaw, tail, head, rr - 1.3, rr - 0.6, h + i * 0.06, RED, 0.5F * fade);
+            }
+            if (k >= 1) {
+                fx.wallRing(c, r + (since - NineTails.WHIRL_SPIN) * 0.25, floor, floor + 0.6, WHITE, 0.6F * fade);
+            }
+        }
+        if (t < NineTails.WHIRL_SECOND) {
+            fx.groundRing(c, r - 0.22, r, y + 0.01, RED, 0.35F);           // 2回目の前も、届く円を残す
+        }
     }
 
     private static void dash(Fx fx, NineTails e, float t, double floor) {
@@ -306,10 +410,17 @@ final class NineTailsFx {
     // ------------------------------------------------------------------ 光る面
 
     /** 世界座標の点をボスの描画原点に合わせる。 */
-    private record Fx(VertexConsumer vc, Matrix4f mat, Vec3 origin) {
-        private void v(Vec3 p, int[] c, float a) {
+    record Fx(VertexConsumer vc, Matrix4f mat, Vec3 origin) {
+        void v(Vec3 p, int[] c, float a) {
             vc.addVertex(mat, (float) (p.x - origin.x), (float) (p.y - origin.y), (float) (p.z - origin.z))
                     .setColor(c[0], c[1], c[2], Mth.clamp((int) (a * 255), 0, 255));
+        }
+
+        /** 3枚を直交させた光の点（どの向きから見ても光って見える）。 */
+        void star(Vec3 c, double r, int[] col, float alpha) {
+            quad(c.add(-r, 0, 0), c.add(0, r, 0), c.add(r, 0, 0), c.add(0, -r, 0), col, alpha);
+            quad(c.add(0, 0, -r), c.add(0, r, 0), c.add(0, 0, r), c.add(0, -r, 0), col, alpha);
+            quad(c.add(-r, 0, 0), c.add(0, 0, r), c.add(r, 0, 0), c.add(0, 0, -r), col, alpha);
         }
 
         /** 四角（両面）。 */

@@ -3,7 +3,6 @@ package io.github.genichimaruo.singulo.client;
 import io.github.genichimaruo.singulo.ruin.NineTails.Move;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /** Stores one entity's last visible pose. An interrupted move can itself interrupt a blend. */
@@ -12,10 +11,9 @@ final class NineTailsHandoff {
     private final float[] displayed, released;
     private final int bodyChannels;
     private float lastAge = Float.NEGATIVE_INFINITY, since, duration, mix = 1;
-    private int lastTick, lastPhase, lastCount;
+    private int lastTick, lastPhase, lastCount, lastCannonMask;
+    private int blendingTails = -1; // All channels on a move change, selected tail channels on a party change.
     private Move lastMove;
-    private final TrackedPoint aim = new TrackedPoint(), origin = new TrackedPoint();
-    private boolean resetTarget;
 
     NineTailsHandoff(int jointCount) {
         bodyChannels = jointCount * 3;
@@ -23,15 +21,22 @@ final class NineTailsHandoff {
         released = new float[displayed.length];
     }
 
-    void begin(float age, Move move, int tick, int phase, int count) {
+    void begin(float age, Move move, int tick, int phase, int count, int cannonMask) {
         boolean outsideHistory = age < lastAge || age - lastAge > 3;
-        resetTarget = outsideHistory || move != lastMove || tick < lastTick;
         if (outsideHistory) {
             // The boss left view, time rewound, or tracking began. Sample the authoritative pose directly.
             duration = 0;
-        } else if (move != lastMove || tick < lastTick || phase != lastPhase || count != lastCount) {
+        } else if (move != lastMove || tick < lastTick || phase != lastPhase || count != lastCount || cannonMask != lastCannonMask) {
+            if (move == Move.RAYS && move == lastMove && tick >= lastTick && phase == lastPhase) {
+                // A departing fighter releases intact barrels. Only those tails ease back; other
+                // muzzles keep pointing exactly along their live shafts and broken tails disappear.
+                blendingTails = mix < 1 && blendingTails != -1 ? blendingTails : 0;
+                blendingTails |= lastCannonMask ^ cannonMask;
+            } else {
+                blendingTails = -1;
+            }
             System.arraycopy(displayed, 0, released, 0, displayed.length);
-            since = age;
+            since = (int) lastAge == (int) age ? age : (int) age;
             duration = phase != lastPhase || count != lastCount ? 6 : 4;
         }
         mix = duration == 0 ? 1 : NineTailsRig.ramp(age, since, since + duration);
@@ -40,42 +45,23 @@ final class NineTailsHandoff {
         lastTick = tick;
         lastPhase = phase;
         lastCount = count;
-    }
-
-    Vec3 aim(Vec3 synced) {
-        return aim.sample(synced, lastAge, resetTarget);
-    }
-
-    Vec3 origin(Vec3 synced) {
-        return origin.sample(synced, lastAge, resetTarget);
-    }
-
-    /** Moving aim is synchronized once per server tick. Reach the locked target one tick after the last update. */
-    private static final class TrackedPoint {
-        private Vec3 source, target, visible;
-        private float since;
-
-        Vec3 sample(Vec3 synced, float age, boolean reset) {
-            if (reset || target == null) {
-                source = target = visible = synced;
-                since = age;
-            } else if (!synced.equals(target)) {
-                source = visible;
-                target = synced;
-                since = age;
-            }
-            visible = source.lerp(target, NineTailsRig.ramp(age, since, since + 1));
-            return visible;
-        }
+        lastCannonMask = cannonMask;
     }
 
     void pose(ModelPart[] joints) {
         int channel = 0;
         for (ModelPart joint : joints) {
-            joint.xRot = sample(channel++, joint.xRot);
-            joint.yRot = sample(channel++, joint.yRot);
-            joint.zRot = sample(channel++, joint.zRot);
+            joint.xRot = angle(channel++, joint.xRot);
+            joint.yRot = angle(channel++, joint.yRot);
+            joint.zRot = angle(channel++, joint.zRot);
         }
+    }
+
+    private float angle(int channel, float target) {
+        if (mix >= 1 || blendingTails != -1) return displayed[channel] = target;
+        float start = released[channel];
+        float delta = Mth.wrapDegrees((target - start) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD;
+        return displayed[channel] = start + mix * delta;
     }
 
     private int tailBase(int i) {
@@ -92,10 +78,14 @@ final class NineTailsHandoff {
     }
 
     float presence(int i, float amount) {
-        return sample(tailBase(i) + 16, amount);
+        int channel = tailBase(i) + 16;
+        if (lastMove == Move.RAYS && amount == 0) return displayed[channel] = 0;
+        return sample(channel, amount);
     }
 
     float sample(int channel, float target) {
-        return displayed[channel] = mix >= 1 ? target : Mth.lerp(mix, released[channel], target);
+        int tail = (channel - bodyChannels) / TAIL_CHANNELS;
+        return displayed[channel] = mix >= 1 || (blendingTails & (1 << tail)) == 0
+                ? target : Mth.lerp(mix, released[channel], target);
     }
 }
