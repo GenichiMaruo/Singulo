@@ -17710,5 +17710,21 @@
   "gui.singulo.android_upgrade_bench.weapon.shift": {
     "source": "1st and 3rd: +1 cannon shot. 2nd: faster tool changes",
     "translation": "第 1、3 次：炮弹 +1 发。第 2 次：切换工具更快"
+  },
+  "guide.singulo.androids.upgrade.title": {
+    "source": "Upgrading memories",
+    "translation": "改良存储器"
+  },
+  "guide.singulo.androids.upgrade.body": {
+    "source": "Put a Compact Crystal Memory and materials in the Android Memory Upgrade Bench, choose an item and press Upgrade to raise the memory one level with power. Health (+20%), attack (+15%) and speed (+10%) go up to three times each, and the weapon modification two or three times depending on the kind, up to six levels in all. Hover over the weapon row to see what changes for that kind.\nLevels 1 to 3 take 2 Fusion Circuits, 1 Precision Actuator and 200,000 FE. Levels 4 to 6 take 3 Fusion Circuits, 1 Precision Actuator, 1 Collapsar Ingot and 1,000,000 FE. Fusion Circuits come from a guardian of a deep ruin.\nPrinting from an upgraded memory needs the kit for its level: an Improved Android Kit for levels 1 to 3 and a Collapsar Android Kit for levels 4 to 6. Androids already out take on the new upgrades when they are printed again. Upgraded androids have glowing gauntlet and shoulder trims, and the lights on the right shoulder show the level.",
+    "translation": "把小型水晶存储器和材料放进仿生人存储器改良台，选择要提升的项目并按下“改良”，就会消耗电力把存储器提升1级。体力（+20%）、攻击（+15%）、速度（+10%）各最多3次，武器改造按型号最多2〜3次，合计最多6级。把光标移到武器一行上，会显示该型号的变化。\n第1〜3级消耗融合回路2、精密致动器1和200,000 FE；第4〜6级消耗融合回路3、精密致动器1、坍缩星锭1和1,000,000 FE。融合回路由深层遗迹的守卫掉落。\n用改良过的存储器打印时，需要与级数相符的套件（1〜3级用改良型仿生人套件，4〜6级用坍缩星仿生人套件）。已经出动的仿生人在重新打印后才会获得新的改良。改良过的仿生人护手和肩甲的边缘会发光，右肩的光点表示级数。"
+  },
+  "guide.singulo.androids.jam.title": {
+    "source": "When androids are jammed",
+    "translation": "因干扰而停止时"
+  },
+  "guide.singulo.androids.jam.body": {
+    "source": "Some of the deepest guardians seal their room with a force field during the fight and jam the escorts you bring. Jammed androids take no damage and are not targeted. They start again when the guardian is defeated or resets. The station shows them as jammed.\nA Portable Jammer stops nearby ruin androids and security drones for a while (enemies from higher-tier ruins recover sooner). Each use takes 40,000 FE, enough for three uses when full. Charge it by sneaking and right-clicking a block that holds power, or in the charging slot of an energy storage block.",
+    "translation": "最深处的守卫中，有的会在战斗期间用力场封闭房间，并用干扰让你带来的护卫停止。停止期间不会受伤，也不会被敌人盯上。击败守卫或守卫复原后会重新行动。组装站的栏位会显示“因干扰停止”。\n使用便携干扰器，可以让附近的遗迹仿生人和警卫无人机停止一段时间（来自越高级遗迹的敌人恢复得越快）。每次消耗40,000 FE，充满可用3次。潜行并右键持有电力的方块，或放进电力存储的充电栏即可充电。"
   }
 }

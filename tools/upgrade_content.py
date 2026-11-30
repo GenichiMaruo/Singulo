@@ -77,3 +77,38 @@ UI = {
     'tooltip.singulo.android_upgrades': ('改良 %s 段（体力 %s・攻撃 %s・速さ %s・武器 %s）', 'Upgraded %s (health %s, attack %s, speed %s, weapon %s)'),
     'tooltip.singulo.android_upgrades.kit': ('印刷するたびに%sを1つ使う', 'Uses one %s per print'),
 }
+
+# ハンドブック（アンドロイドの章の最後、プログラムのページのあと）
+GUIDE_PAGE = (
+    'upgrade', 'メモリを改良する',
+    'アンドロイドメモリ改良台に小型クリスタルメモリと材料を入れ、上げる項目を選んで「改良」を押すと、電力を使ってメモリを1段改良します。'
+    '体力（+20%）・攻撃（+15%）・速さ（+10%）はそれぞれ3回まで、武器の改造は型ごとに2〜3回までで、合わせて6段まで上げられます。武器の行にカーソルを合わせると、その型で変わることが出ます。\n'
+    '1〜3段目は融合回路2・精密アクチュエーター1と200,000 FE、4〜6段目は融合回路3・精密アクチュエーター1・コラプサー・インゴット1と1,000,000 FE を使います。融合回路は、深い遺構の番人が落とします。\n'
+    '改良したメモリで印刷するには、段数に合うキットが要ります（1〜3段は改良型アンドロイドキット、4〜6段はコラプサー・アンドロイドキット）。今いるアンドロイドは、印刷し直すと新しい改良になります。'
+    '改良したアンドロイドは籠手と肩当ての縁が光り、右肩の光の粒で段数が分かります。',
+    'Upgrading memories',
+    'Put a Compact Crystal Memory and materials in the Android Memory Upgrade Bench, choose an item and press Upgrade to raise the memory one level with power. '
+    'Health (+20%), attack (+15%) and speed (+10%) go up to three times each, and the weapon modification two or three times depending on the kind, up to six levels in all. '
+    'Hover over the weapon row to see what changes for that kind.\n'
+    'Levels 1 to 3 take 2 Fusion Circuits, 1 Precision Actuator and 200,000 FE. Levels 4 to 6 take 3 Fusion Circuits, 1 Precision Actuator, 1 Collapsar Ingot and 1,000,000 FE. '
+    'Fusion Circuits come from a guardian of a deep ruin.\n'
+    'Printing from an upgraded memory needs the kit for its level: an Improved Android Kit for levels 1 to 3 and a Collapsar Android Kit for levels 4 to 6. '
+    'Androids already out take on the new upgrades when they are printed again. '
+    'Upgraded androids have glowing gauntlet and shoulder trims, and the lights on the right shoulder show the level.',
+)
+
+# ハンドブック（アンドロイドの章。ハンドブックは遺構とボスの名前を出さない）
+JAM_PAGE = (
+    'jam', '妨害で止まったとき',
+    'いちばん奥の番人の中には、戦いのあいだ部屋を力場で閉ざし、連れてきた護衛を妨害で止めるものがいます。止まっている間は傷つかず、敵にも狙われません。'
+    '番人を倒すか、番人が元に戻ると動き出します。ステーションの欄には「妨害で停止」と出ます。\n'
+    '携帯ジャマーを使うと、近くの遺構のアンドロイドと警備ドローンをしばらく止められます（上位の遺構の敵ほど早く動き出す）。'
+    '1回に40,000 FE を使い、満タンで3回使えます。スニークして電力を持つブロックを右クリックするか、電力ストレージの充電の枠で充電します。',
+    'When androids are jammed',
+    'Some of the deepest guardians seal their room with a force field during the fight and jam the escorts you bring. '
+    'Jammed androids take no damage and are not targeted. They start again when the guardian is defeated or resets. '
+    'The station shows them as jammed.\n'
+    'A Portable Jammer stops nearby ruin androids and security drones for a while (enemies from higher-tier ruins recover sooner). '
+    'Each use takes 40,000 FE, enough for three uses when full. Charge it by sneaking and right-clicking a block that holds power, '
+    'or in the charging slot of an energy storage block.',
+)

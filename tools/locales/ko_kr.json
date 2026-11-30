@@ -17710,5 +17710,21 @@
   "gui.singulo.android_upgrade_bench.weapon.shift": {
     "source": "1st and 3rd: +1 cannon shot. 2nd: faster tool changes",
     "translation": "1회째와 3회째: 포탄 +1발. 2회째: 도구를 바꾸는 시간이 짧아진다"
+  },
+  "guide.singulo.androids.upgrade.title": {
+    "source": "Upgrading memories",
+    "translation": "메모리 개량하기"
+  },
+  "guide.singulo.androids.upgrade.body": {
+    "source": "Put a Compact Crystal Memory and materials in the Android Memory Upgrade Bench, choose an item and press Upgrade to raise the memory one level with power. Health (+20%), attack (+15%) and speed (+10%) go up to three times each, and the weapon modification two or three times depending on the kind, up to six levels in all. Hover over the weapon row to see what changes for that kind.\nLevels 1 to 3 take 2 Fusion Circuits, 1 Precision Actuator and 200,000 FE. Levels 4 to 6 take 3 Fusion Circuits, 1 Precision Actuator, 1 Collapsar Ingot and 1,000,000 FE. Fusion Circuits come from a guardian of a deep ruin.\nPrinting from an upgraded memory needs the kit for its level: an Improved Android Kit for levels 1 to 3 and a Collapsar Android Kit for levels 4 to 6. Androids already out take on the new upgrades when they are printed again. Upgraded androids have glowing gauntlet and shoulder trims, and the lights on the right shoulder show the level.",
+    "translation": "안드로이드 메모리 개량대에 소형 크리스털 메모리와 재료를 넣고, 올릴 항목을 고른 뒤 \"개량\"을 누르면 전력을 써서 메모리를 1단 개량합니다. 체력(+20%)·공격(+15%)·속도(+10%)는 각각 3회까지, 무기 개조는 형마다 2〜3회까지이며, 합쳐서 6단까지 올릴 수 있습니다. 무기 줄에 커서를 올리면 그 형에서 바뀌는 점이 나옵니다.\n1〜3단은 융합 회로 2·정밀 액추에이터 1과 200,000 FE, 4〜6단은 융합 회로 3·정밀 액추에이터 1·콜랍사 주괴 1과 1,000,000 FE를 씁니다. 융합 회로는 깊은 유적의 수호자가 떨어뜨립니다.\n개량한 메모리로 출력하려면 단수에 맞는 키트가 필요합니다(1〜3단은 개량형 안드로이드 키트, 4〜6단은 콜랍사 안드로이드 키트). 이미 나와 있는 안드로이드는 다시 출력하면 새 개량이 적용됩니다. 개량한 안드로이드는 건틀릿과 어깨 보호대의 가장자리가 빛나고, 오른쪽 어깨의 빛 점으로 단수를 알 수 있습니다."
+  },
+  "guide.singulo.androids.jam.title": {
+    "source": "When androids are jammed",
+    "translation": "방해로 멈췄을 때"
+  },
+  "guide.singulo.androids.jam.body": {
+    "source": "Some of the deepest guardians seal their room with a force field during the fight and jam the escorts you bring. Jammed androids take no damage and are not targeted. They start again when the guardian is defeated or resets. The station shows them as jammed.\nA Portable Jammer stops nearby ruin androids and security drones for a while (enemies from higher-tier ruins recover sooner). Each use takes 40,000 FE, enough for three uses when full. Charge it by sneaking and right-clicking a block that holds power, or in the charging slot of an energy storage block.",
+    "translation": "가장 깊은 곳의 수호자 중에는 싸우는 동안 방을 역장으로 닫고, 데려온 호위를 방해로 멈추게 하는 것이 있습니다. 멈춘 동안에는 다치지 않고 적에게 노려지지도 않습니다. 수호자를 쓰러뜨리거나 수호자가 원래대로 돌아가면 다시 움직입니다. 스테이션의 칸에는 \"방해로 정지\"라고 나옵니다.\n휴대용 재머를 쓰면 근처의 유적 안드로이드와 경비 드론을 잠시 멈출 수 있습니다(상위 유적의 적일수록 빨리 다시 움직입니다). 1회에 40,000 FE를 쓰며, 가득 차 있으면 3회 쓸 수 있습니다. 웅크린 채 전력을 가진 블록을 우클릭하거나, 전력 저장 장치의 충전 칸에서 충전합니다."
   }
 }
