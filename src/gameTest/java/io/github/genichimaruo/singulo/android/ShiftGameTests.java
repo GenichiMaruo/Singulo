@@ -63,8 +63,8 @@ public final class ShiftGameTests {
     }
 
     /**
-     * 換装型は遺構の印刷台にも研究所にも出ない（保管庫と覚醒した九尾から）。隠し型ではないので、スポーンエッグと設計メモリは
-     * 一覧に出す。メモリの名前は紫。珍しい型の強み（バックパック内蔵・満タン1.5倍・作業1.5倍速）を持つ。
+     * 換装型は遺構の印刷台にも研究所にも出ない（保管庫と覚醒した九尾から）。隠し型なので、スポーンエッグと設計メモリは
+     * 一覧に出さない。メモリの名前は紫。珍しい型の強み（バックパック内蔵・満タン1.5倍・作業1.5倍速）を持つ。
      */
     @GameTest(template = "empty")
     public static void shiftKindAndStrengths(GameTestHelper helper) {
@@ -72,8 +72,7 @@ public final class ShiftGameTests {
         helper.assertFalse(Set.of(AndroidKind.prototypes()).contains(AndroidKind.SHIFT), "換装型が研究所の試作機の型に入っている");
         for (String id : Set.of("shift_android_spawn_egg", AndroidKind.SHIFT.memoryId())) {
             helper.assertTrue(BuiltInRegistries.ITEM.get(Singulo.id(id)) != Items.AIR, "アイテムが登録されていない: " + id);
-            helper.assertFalse(SinguloItems.HIDDEN.contains(id), "一覧から隠している: " + id);
-            helper.assertTrue(SinguloItems.TAB_ORDER.stream().anyMatch(i -> i.getId().getPath().equals(id)), "クリエイティブタブにない: " + id);
+            helper.assertTrue(SinguloItems.HIDDEN.contains(id), "一覧に出さないアイテムに入っていない: " + id);
         }
         ItemStack memory = new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id(AndroidKind.SHIFT.memoryId())));
         helper.assertTrue(memory.getRarity() == Rarity.EPIC, "設計メモリの名前が紫（エピック）でない");
