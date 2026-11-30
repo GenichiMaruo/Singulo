@@ -475,6 +475,22 @@
     "source": "Open the cache of the underground android laboratory",
     "translation": "지하 안드로이드 연구소의 보관함을 여세요"
   },
+  "advancement.singulo.nine_tails.title": {
+    "source": "Nine Tails Undone",
+    "translation": "아홉 꼬리를 풀다"
+  },
+  "advancement.singulo.nine_tails.description": {
+    "source": "Be a surviving challenger in the arena when the Nine Tails falls",
+    "translation": "구미호를 쓰러뜨릴 때 도전자로 방 안에 있기"
+  },
+  "advancement.singulo.ruin_hangar.title": {
+    "source": "The Hangar Doors",
+    "translation": "격납고의 문"
+  },
+  "advancement.singulo.ruin_hangar.description": {
+    "source": "Open the cache of an Android Hangar",
+    "translation": "기체 격납고의 보관고를 열기"
+  },
   "advancement.singulo.ruin_android_lab.title": {
     "source": "The Preserved Laboratory",
     "translation": "보존된 연구소"
@@ -4843,6 +4859,10 @@
     "source": "The containment tank shatters. The Gravity Remnant crawls out",
     "translation": "격리 수조가 깨졌다. 중력 잔재가 기어 나왔다"
   },
+  "gui.singulo.guardian.awakened.nine_tails": {
+    "source": "Foxfire lights the hangar. Nine Tails awakens",
+    "translation": "격납고에 여우불이 켜졌다. 구미호가 깨어났다"
+  },
   "gui.singulo.guardian.awakened_defeated": {
     "source": "The awakened guardian is defeated. Fine fragments spill out",
     "translation": "각성한 수호자를 물리쳤습니다. 질 좋은 파편이 쏟아집니다"
@@ -4879,6 +4899,10 @@
     "source": "The Gravity Remnant collapses. The vault field dissipates",
     "translation": "중력 잔재의 핵이 으스러졌다. 보관고의 역장이 사라졌다"
   },
+  "gui.singulo.guardian.defeated.nine_tails": {
+    "source": "The bells of Nine Tails fall silent. The vault field dissipates",
+    "translation": "구미호의 방울 소리가 멎었다. 보관고의 역장이 사라졌다"
+  },
   "gui.singulo.guardian.no_vault": {
     "source": "No guarded vault nearby",
     "translation": "근처에 수호자가 지키는 보관고가 없습니다"
@@ -4902,6 +4926,10 @@
   "gui.singulo.guardian.reset.gravity_remnant": {
     "source": "No challenger remains. The Gravity Remnant sinks back into its tank",
     "translation": "도전자가 남지 않았다. 중력 잔재는 수조 속으로 가라앉았다"
+  },
+  "gui.singulo.guardian.reset.nine_tails": {
+    "source": "No challenger remains. Nine Tails retreats into the hangar",
+    "translation": "도전자가 모두 떠나자 구미호는 격납고 안쪽으로 물러났다"
   },
   "gui.singulo.guardian.wrong_core": {
     "source": "This is not the awakening core for this ruin's guardian",
@@ -10006,6 +10034,14 @@
   "ruin.singulo.android_lab": {
     "source": "Underground Android Laboratory",
     "translation": "지하 안드로이드 연구소"
+  },
+  "ruin.singulo.hangar": {
+    "source": "Android Hangar",
+    "translation": "기체 격납고"
+  },
+  "compass.singulo.already_tuned": {
+    "source": "This compass is already tuned here",
+    "translation": "이 나침반은 이미 여기서 조정했습니다"
   },
   "ruin.singulo.culture_facility": {
     "source": "Culture Facility",

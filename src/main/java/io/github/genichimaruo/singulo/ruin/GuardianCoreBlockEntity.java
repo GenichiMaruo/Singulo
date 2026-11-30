@@ -55,7 +55,7 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
     private UUID boss;
     private boolean scanned;
     /** 中継器がそろう前に入り込まれたときの警報（前室のある沈んだ炉心区画の封印核だけ）。 */
-    private final IntrusionAlarm alarm = new IntrusionAlarm(false);
+    private final IntrusionAlarm alarm = new IntrusionAlarm();
     /** 前室のあるボス部屋の封印核か（読み込んでから最初の tick で決める）。 */
     @Nullable
     private Boolean antechamber;
@@ -90,6 +90,7 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
             case "culture_facility" -> SinguloEntities.GRAVITY_REMNANT.get();
             case "sunken_reactor" -> SinguloEntities.ERGOSPHERE_LEVIATHAN.get();
             case "android_lab" -> SinguloEntities.FOUNDRY_OVERSEER.get();
+            case "hangar" -> SinguloEntities.NINE_TAILS.get();
             default -> null;
         };
     }
@@ -196,8 +197,8 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
     private void tick(ServerLevel level) {
         if (antechamber == null) {
             RuinCacheBlockEntity vault = vault(level);
-            antechamber = PressureRoomSeal.pressureRoom(level, worldPosition, false) && vault != null
-                    && "sunken_reactor".equals(vault.ruin());
+            PressureRoomSeal.Room room = PressureRoomSeal.Room.of(level, worldPosition);
+            antechamber = PressureRoomSeal.pressureRoom(level, worldPosition, room) && vault != null && room.ruin.equals(vault.ruin());
         }
         if (antechamber) {
             alarm.tick(level, worldPosition, this);

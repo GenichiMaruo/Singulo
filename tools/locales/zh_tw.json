@@ -475,6 +475,22 @@
     "source": "Open the cache of the underground android laboratory",
     "translation": "開啟地下機器人研究所的儲藏室"
   },
+  "advancement.singulo.nine_tails.title": {
+    "source": "Nine Tails Undone",
+    "translation": "解開九尾"
+  },
+  "advancement.singulo.nine_tails.description": {
+    "source": "Be a surviving challenger in the arena when the Nine Tails falls",
+    "translation": "九尾被擊敗時，作為挑戰者身處房間內"
+  },
+  "advancement.singulo.ruin_hangar.title": {
+    "source": "The Hangar Doors",
+    "translation": "格納庫之門"
+  },
+  "advancement.singulo.ruin_hangar.description": {
+    "source": "Open the cache of an Android Hangar",
+    "translation": "打開機體格納庫的保管庫"
+  },
   "advancement.singulo.ruin_android_lab.title": {
     "source": "The Preserved Laboratory",
     "translation": "保存完好的研究所"
@@ -4843,6 +4859,10 @@
     "source": "The containment tank shatters. The Gravity Remnant crawls out",
     "translation": "收容槽碎裂了。重力殘渣爬了出來"
   },
+  "gui.singulo.guardian.awakened.nine_tails": {
+    "source": "Foxfire lights the hangar. Nine Tails awakens",
+    "translation": "格納庫裡亮起狐火。九尾甦醒了"
+  },
   "gui.singulo.guardian.awakened_defeated": {
     "source": "The awakened guardian is defeated. Fine fragments spill out",
     "translation": "擊退了覺醒的守衛。上等的碎片散落出來"
@@ -4879,6 +4899,10 @@
     "source": "The Gravity Remnant collapses. The vault field dissipates",
     "translation": "重力殘渣的核心坍縮了。保管庫的力場消失了"
   },
+  "gui.singulo.guardian.defeated.nine_tails": {
+    "source": "The bells of Nine Tails fall silent. The vault field dissipates",
+    "translation": "九尾的鈴聲止息了。保管庫的力場消失了"
+  },
   "gui.singulo.guardian.no_vault": {
     "source": "No guarded vault nearby",
     "translation": "附近沒有受守衛保護的保管庫"
@@ -4902,6 +4926,10 @@
   "gui.singulo.guardian.reset.gravity_remnant": {
     "source": "No challenger remains. The Gravity Remnant sinks back into its tank",
     "translation": "挑戰者已離開，重力殘渣沉回了槽中"
+  },
+  "gui.singulo.guardian.reset.nine_tails": {
+    "source": "No challenger remains. Nine Tails retreats into the hangar",
+    "translation": "挑戰者都已離去，九尾退回了格納庫深處"
   },
   "gui.singulo.guardian.wrong_core": {
     "source": "This is not the awakening core for this ruin's guardian",
@@ -10006,6 +10034,14 @@
   "ruin.singulo.android_lab": {
     "source": "Underground Android Laboratory",
     "translation": "地下仿生人研究所"
+  },
+  "ruin.singulo.hangar": {
+    "source": "Android Hangar",
+    "translation": "機體格納庫"
+  },
+  "compass.singulo.already_tuned": {
+    "source": "This compass is already tuned here",
+    "translation": "這個羅盤已經在這裡校準過了"
   },
   "ruin.singulo.culture_facility": {
     "source": "Culture Facility",

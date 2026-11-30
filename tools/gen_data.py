@@ -749,6 +749,8 @@ UI_LANG = {
     'ruin.singulo.final_lab': ('最終実験施設', 'Final Lab'),
     'ruin.singulo.sunken_reactor': ('沈んだ炉心区画', 'Sunken Reactor Sector'),
     'ruin.singulo.android_lab': ('地下アンドロイド研究所', 'Underground Android Laboratory'),
+    'ruin.singulo.hangar': ('機体格納庫', 'Android Hangar'),
+    'compass.singulo.already_tuned': ('このコンパスは、ここではもう調整してあります', 'This compass is already tuned here'),
     'lab.singulo.reactor.start': ('動力炉の起動を始めた……', 'Reactor startup initiated...'),
     'lab.singulo.reactor.starting': ('動力炉は起動の途中だ', 'The reactor is starting up'),
     'lab.singulo.reactor.online': ('動力炉はもう動いている', 'The reactor is already online'),
@@ -1563,6 +1565,12 @@ UI_LANG = {
     'entity.singulo.nine_tails_orb': ('狐火', 'Foxfire'),
     'entity.singulo.nine_tails.intruder': ('排除モードの九尾', 'Nine Tails (Purge Mode)'),
     'item.singulo.nine_tails_spawn_egg': ('九尾のスポーンエッグ', 'Nine Tails Spawn Egg'),
+    'gui.singulo.guardian.awakened.nine_tails': ('格納庫に狐火が灯った。九尾が目を覚ました',
+                                                 'Foxfire lights the hangar. Nine Tails awakens'),
+    'gui.singulo.guardian.defeated.nine_tails': ('九尾の鈴が鳴りやんだ。保管庫の力場が消えた',
+                                                 'The bells of Nine Tails fall silent. The vault field dissipates'),
+    'gui.singulo.guardian.reset.nine_tails': ('挑戦者がいなくなり、九尾は格納庫の奥へ戻った',
+                                              'No challenger remains. Nine Tails retreats into the hangar'),
     'gui.singulo.guardian.awakened.foundry_overseer': ('製造ラインが動き出した。製造統括AI「ファウンドリ」が目を覚ました',
                                                        'The production lines start up. The Foundry Overseer wakes'),
     'gui.singulo.guardian.defeated.foundry_overseer': ('ファウンドリの単眼が消えた。製造ラインが止まり、保管庫の力場が消えた',
@@ -3798,12 +3806,13 @@ RUIN_PLACEMENT = {
     'final_lab': (77, 30, 19370504, ['#minecraft:is_overworld']),
     'sunken_reactor': (90, 36, 19370505, ['#minecraft:is_overworld']),
     'android_lab': (51, 19, 19370506, ['#minecraft:is_overworld']),
+    'hangar': (77, 30, 19370507, ['#minecraft:is_overworld']),
 }
 # 地下の遺構を埋める高さ（構造物の床の Y の範囲）。深い遺構ほど後の段階
 # 地下の遺構が避ける構造物の組（始まりのチャンクからの距離）。遺構どうしは、この順で前の（珍しい）遺構を後の遺構が避ける。
 # 要塞と廃坑は避けない（遺構はそれらより後の段階 top_layer_modification で置くので、重なっても遺構の側は欠けない）
 RUIN_AVOID_VANILLA = [('minecraft:ancient_cities', 12), ('minecraft:trial_chambers', 12)]
-RUIN_PRIORITY = ['sunken_reactor', 'final_lab', 'android_lab', 'culture_facility', 'research_building']
+RUIN_PRIORITY = ['sunken_reactor', 'final_lab', 'hangar', 'android_lab', 'culture_facility', 'research_building']
 RUIN_AVOID_RUINS = 10
 
 
@@ -3833,6 +3842,7 @@ RUIN_DEPTH = {
     'final_lab': (-61, -51),      # 構造物の床は落とし穴の底。ドームの床はその5段上（-56〜-46）
     'sunken_reactor': (-60, -54),
     'android_lab': (-38, -26),
+    'hangar': (-46, -38),         # 型紙の高さ36。いちばん上（崩れた搬入口）は -11〜-3
 }
 
 
@@ -3865,6 +3875,9 @@ def craters_data():
 
 # 沈んだ炉心区画の保管庫の中身（1回の遠征ぶん）: (アイテム, 最小, 最大)。ほかにクリスタルメモリと、ときどきオーバークロック・チップ
 SUNKEN_REACTOR_LOOT = [('エキゾチック物質', 3, 5), ('ジェット凝縮体', 2, 3), ('H凝縮体', 1, 2)]
+
+# 機体格納庫の保管庫の中身（1回の遠征ぶん）: (アイテム, 最小, 最大)。ほかにクリスタルメモリ
+HANGAR_LOOT = [('精密アクチュエーター', 2, 4), ('高圧結晶', 2, 3), ('アンドロイドキット', 1, 2)]
 
 # 地下アンドロイド研究所の保管庫の中身（1回の遠征ぶん）: (アイテム, 最小, 最大)。ほかにクリスタルメモリ
 ANDROID_FACTORY_LOOT = [('精密アクチュエーター', 2, 3), ('アンドロイドキット', 2, 4), ('自己修理キット', 1, 3)]
@@ -3952,7 +3965,10 @@ def ruins_data():
         (first if info['kind'] == 'once' else pools).setdefault(rid, []).append(pool)
     # クリスタルメモリ（旧文明の記録）。深い遺構ほど多い
     fragments = {'observation_post': (1, 2), 'research_building': (1, 2), 'culture_facility': (2, 3), 'final_lab': (2, 3),
-                 'sunken_reactor': (2, 3), 'android_lab': (2, 3)}
+                 'sunken_reactor': (2, 3), 'android_lab': (2, 3), 'hangar': (2, 3)}
+    for name, lo, hi in HANGAR_LOOT:
+        pools.setdefault('hangar', []).append({'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': mid(name), 'functions': [
+            {'function': 'minecraft:set_count', 'count': lo if lo == hi else {'type': 'minecraft:uniform', 'min': lo, 'max': hi}}]}]})
     for name, lo, hi in ANDROID_FACTORY_LOOT:
         pools.setdefault('android_lab', []).append({'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': mid(name), 'functions': [
             {'function': 'minecraft:set_count', 'count': lo if lo == hi else {'type': 'minecraft:uniform', 'min': lo, 'max': hi}}]}]})

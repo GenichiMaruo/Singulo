@@ -785,7 +785,8 @@ public final class GeneratedContent {
             "research_building", 7,
             "culture_facility", 14,
             "final_lab", 14,
-            "sunken_reactor", 14
+            "sunken_reactor", 14,
+            "hangar", 14
     );
 
     /** 触媒 → 使い切ったときに残る失活触媒。 */

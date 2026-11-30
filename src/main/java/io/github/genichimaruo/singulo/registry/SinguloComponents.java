@@ -91,6 +91,10 @@ public final class SinguloComponents {
     public static final Supplier<DataComponentType<Integer>> COMPASS_LEVEL = REGISTER.registerComponentType("compass_level",
             b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
 
+    /** 探索コンパスを地下アンドロイド研究所の保管庫で調整したか（機体格納庫も探せる）。 */
+    public static final Supplier<DataComponentType<Boolean>> COMPASS_HANGAR = REGISTER.registerComponentType("compass_hangar",
+            b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+
     /** ニュートリノ・スキャナーの感度の段階（1〜3）。 */
     public static final Supplier<DataComponentType<Integer>> SCANNER_TIER = REGISTER.registerComponentType("scanner_tier",
             b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
