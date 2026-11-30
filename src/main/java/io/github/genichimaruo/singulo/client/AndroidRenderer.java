@@ -3293,7 +3293,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
      *     紅一閃で引き抜き、勝利時は刀礼を取ってから納める。刀身は暗い鋼に紅く光る刃文で、光が満ちるほど強く光る。</li>
      * </ul>
      */
-    /** 可変型の尾・道具・狐の耳（{@link ShiftGear}）。 */
+    /** 換装型の尾・道具・狐の耳（{@link ShiftGear}）。 */
     final class ShiftLayer extends RenderLayer<RuinAndroid, AndroidModel> {
         ShiftLayer(RenderLayerParent<RuinAndroid, AndroidModel> parent) {
             super(parent);

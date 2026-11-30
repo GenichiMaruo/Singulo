@@ -27,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** 可変型アンドロイド「ルナール」（0.24.0）: 型の扱い・強み・3つの道具の技・大技「三変」・設計メモリの入手。 */
+/** 換装型アンドロイド「ルナール」（0.24.0）: 型の扱い・強み・3つの道具の技・大技「三変」・設計メモリの入手。 */
 @GameTestHolder(Singulo.MODID)
 @PrefixGameTestTemplate(false)
 public final class ShiftGameTests {
@@ -52,7 +52,7 @@ public final class ShiftGameTests {
         return z;
     }
 
-    /** 南（+Z）を向いた、動かない可変型。 */
+    /** 南（+Z）を向いた、動かない換装型。 */
     private static ShiftAndroid shift(GameTestHelper helper, BlockPos at) {
         ShiftAndroid s = SinguloEntities.SHIFT_ANDROID.get().create(helper.getLevel());
         s.setNoAi(true);
@@ -63,13 +63,13 @@ public final class ShiftGameTests {
     }
 
     /**
-     * 可変型は遺構の印刷台にも研究所にも出ない（保管庫と覚醒した九尾から）。隠し型ではないので、スポーンエッグと設計メモリは
+     * 換装型は遺構の印刷台にも研究所にも出ない（保管庫と覚醒した九尾から）。隠し型ではないので、スポーンエッグと設計メモリは
      * 一覧に出す。メモリの名前は紫。珍しい型の強み（バックパック内蔵・満タン1.5倍・作業1.5倍速）を持つ。
      */
     @GameTest(template = "empty")
     public static void shiftKindAndStrengths(GameTestHelper helper) {
-        helper.assertFalse(Set.of(AndroidKind.ruinKinds()).contains(AndroidKind.SHIFT), "可変型が遺構の印刷台の型に入っている");
-        helper.assertFalse(Set.of(AndroidKind.prototypes()).contains(AndroidKind.SHIFT), "可変型が研究所の試作機の型に入っている");
+        helper.assertFalse(Set.of(AndroidKind.ruinKinds()).contains(AndroidKind.SHIFT), "換装型が遺構の印刷台の型に入っている");
+        helper.assertFalse(Set.of(AndroidKind.prototypes()).contains(AndroidKind.SHIFT), "換装型が研究所の試作機の型に入っている");
         for (String id : Set.of("shift_android_spawn_egg", AndroidKind.SHIFT.memoryId())) {
             helper.assertTrue(BuiltInRegistries.ITEM.get(Singulo.id(id)) != Items.AIR, "アイテムが登録されていない: " + id);
             helper.assertFalse(SinguloItems.HIDDEN.contains(id), "一覧から隠している: " + id);
@@ -77,7 +77,7 @@ public final class ShiftGameTests {
         }
         ItemStack memory = new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id(AndroidKind.SHIFT.memoryId())));
         helper.assertTrue(memory.getRarity() == Rarity.EPIC, "設計メモリの名前が紫（エピック）でない");
-        helper.assertTrue(AndroidStationBlockEntity.memoryKind(memory) == AndroidKind.SHIFT, "組立ステーションが可変型と認識しない");
+        helper.assertTrue(AndroidStationBlockEntity.memoryKind(memory) == AndroidKind.SHIFT, "組立ステーションが換装型と認識しない");
         ShiftAndroid s = shift(helper, new BlockPos(2, 1, 2));
         // The curled tail remains visible at the screen edge, including while a weapon folds back into it.
         Vec3 plume = s.position().add(0, 1, -1.2);
@@ -233,7 +233,7 @@ public final class ShiftGameTests {
                 .thenSucceed();
     }
 
-    /** 機体格納庫の保管庫を初めて開けると、可変型の設計メモリが必ず1つ入る。 */
+    /** 機体格納庫の保管庫を初めて開けると、換装型の設計メモリが必ず1つ入る。 */
     @GameTest(template = "empty")
     public static void hangarFirstCacheHoldsTheShiftMemory(GameTestHelper helper) {
         var table = helper.getLevel().getServer().reloadableRegistries().getLootTable(
@@ -243,12 +243,12 @@ public final class ShiftGameTests {
         for (int i = 0; i < 5; i++) {
             var items = table.getRandomItems(params);
             helper.assertTrue(items.stream().filter(st -> AndroidStationBlockEntity.memoryKind(st) == AndroidKind.SHIFT).mapToInt(ItemStack::getCount).sum() == 1,
-                    "初回の保管庫に可変型の設計メモリが1つ入っていない");
+                    "初回の保管庫に換装型の設計メモリが1つ入っていない");
         }
         helper.succeed();
     }
 
-    /** 覚醒した九尾は、撃破ごとに20%で可変型の設計メモリを残す（境界を含まない）。 */
+    /** 覚醒した九尾は、撃破ごとに20%で換装型の設計メモリを残す（境界を含まない）。 */
     @GameTest(template = "empty")
     public static void awakenedNineTailsSometimesLeavesTheMemory(GameTestHelper helper) {
         NineTails boss = SinguloEntities.NINE_TAILS.get().create(helper.getLevel());

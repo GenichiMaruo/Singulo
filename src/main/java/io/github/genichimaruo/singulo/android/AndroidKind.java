@@ -30,7 +30,7 @@ public enum AndroidKind {
      */
     SPARK("spark", SinguloEntities.SPARK_ANDROID, Origin.HIDDEN, 3, 2),
     /**
-     * 可変型。設計メモリは機体格納庫の保管庫（初めて開けたとき）と、覚醒した九尾の報酬。遺構の印刷台と研究所の試作機には出ない。
+     * 換装型。設計メモリは機体格納庫の保管庫（初めて開けたとき）と、覚醒した九尾の報酬。遺構の印刷台と研究所の試作機には出ない。
      * 隠し型ではないので、スポーンエッグと設計メモリは一覧に出す。バックパックを内蔵し、充電の満タンが1.5倍。印刷の電力は3倍。
      */
     SHIFT("shift", SinguloEntities.SHIFT_ANDROID, Origin.HIDDEN, 3, 3);

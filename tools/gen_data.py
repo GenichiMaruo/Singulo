@@ -94,7 +94,7 @@ def stage_of(name):
             '遺構の照明（紅）': 5, '番人の投影核': 3, '縮退核': 4, '精密アクチュエーター': 4, '融合回路': 4, '携帯ジャマー': 4, '残響の断章': 5, '重力の断章': 5, '地平線の断章': 5,
             '渦の断章': 5, '記録者の光輪': 5, '残光の翼': 5, '小型クリスタルメモリ（光刃型）': 2, '小型クリスタルメモリ（鞭型）': 2,
             '小型クリスタルメモリ（光剣型）': 2, '小型クリスタルメモリ（斧型）': 4, '小型クリスタルメモリ（ビット型）': 4,
-            '小型クリスタルメモリ（射撃型）': 4, '小型クリスタルメモリ（放電型）': 5, '小型クリスタルメモリ（可変型）': 4, 'ドローン用クリスタルメモリ': 2,
+            '小型クリスタルメモリ（射撃型）': 4, '小型クリスタルメモリ（放電型）': 5, '小型クリスタルメモリ（換装型）': 4, 'ドローン用クリスタルメモリ': 2,
             'ドローン用クリスタルメモリ（ジェット型）': 3, 'ドローン用クリスタルメモリ（反重力型）': 4}.get(name, 1)
 
 
@@ -1546,7 +1546,7 @@ UI_LANG = {
     'entity.singulo.gunner_android': ('射撃型アンドロイド「シエル」', 'Gunner Android "Ciel"'),
     'entity.singulo.katana_android': ('刀型アンドロイド「ルージュ」', 'Katana Android "Rouge"'),
     'entity.singulo.spark_android': ('放電型アンドロイド「エクレール」', 'Spark Android "Eclair"'),
-    'entity.singulo.shift_android': ('可変型アンドロイド「ルナール」', 'Shift Android "Renard"'),
+    'entity.singulo.shift_android': ('換装型アンドロイド「ルナール」', 'Shift Android "Renard"'),
     'entity.singulo.android_crescent': ('斬撃波', 'Crescent Slash'),
     'entity.singulo.android_laser': ('光柱', 'Light Pillar'),
     'entity.singulo.horizon_warden': ('ホライズン・ウォーデン', 'Horizon Warden'),
@@ -1726,7 +1726,7 @@ UI_LANG = {
     'item.singulo.gunner_android_spawn_egg': ('射撃型アンドロイドのスポーンエッグ', 'Gunner Android Spawn Egg'),
     'item.singulo.katana_android_spawn_egg': ('刀型アンドロイドのスポーンエッグ', 'Katana Android Spawn Egg'),
     'item.singulo.spark_android_spawn_egg': ('放電型アンドロイドのスポーンエッグ', 'Spark Android Spawn Egg'),
-    'item.singulo.shift_android_spawn_egg': ('可変型アンドロイドのスポーンエッグ', 'Shift Android Spawn Egg'),
+    'item.singulo.shift_android_spawn_egg': ('換装型アンドロイドのスポーンエッグ', 'Shift Android Spawn Egg'),
     'gui.singulo.detector.result': ('重力波を検出: %s、%s', 'Gravitational waves detected: %s, %s'),
     'gui.singulo.detector.none': ('重力異常は見つからなかった', 'No gravity anomaly found'),
     'gui.singulo.detector.no_power': ('観測には %s FE が必要', 'An observation needs %s FE'),
@@ -3978,8 +3978,8 @@ def ruins_data():
             {'function': 'minecraft:set_count', 'count': lo if lo == hi else
              {'type': 'minecraft:uniform', 'min': lo, 'max': hi}}]}]}
         (first if info['kind'] == 'once' else pools).setdefault(rid, []).append(pool)
-    # 機体格納庫の保管庫を初めて開けると、可変型の設計メモリが必ず1つ
-    first.setdefault('hangar', []).append({'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': mid('小型クリスタルメモリ（可変型）')}]})
+    # 機体格納庫の保管庫を初めて開けると、換装型の設計メモリが必ず1つ
+    first.setdefault('hangar', []).append({'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': mid('小型クリスタルメモリ（換装型）')}]})
     # クリスタルメモリ（旧文明の記録）。深い遺構ほど多い
     fragments = {'observation_post': (1, 2), 'research_building': (1, 2), 'culture_facility': (2, 3), 'final_lab': (2, 3),
                  'sunken_reactor': (2, 3), 'android_lab': (2, 3), 'hangar': (2, 3)}

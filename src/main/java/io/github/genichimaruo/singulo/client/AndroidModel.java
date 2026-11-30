@@ -96,7 +96,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     /** バッテリーアップグレードの数だけ、腰の後ろ（スカートの上）に付くバッテリーパック。 */
     /** 放電型の腰の機械の取り付け位置（腰の後ろ。ほかの型は null）。機械・籠手・ケーブルは描画で出す。 */
     final ModelPart sparkUnit;
-    /** 可変型の尾の付け根（腰の後ろ。ほかの型は null）。尾・道具・狐の耳は描画で出す（{@link ShiftGear}）。 */
+    /** 換装型の尾の付け根（腰の後ろ。ほかの型は null）。尾・道具・狐の耳は描画で出す（{@link ShiftGear}）。 */
     final ModelPart shiftTail;
     final ModelPart batteryL;
     final ModelPart batteryR;
@@ -401,7 +401,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         forearmR.translateAndRotate(pose);
     }
 
-    /** 可変型の尾の付け根までの変形を pose に積む（+Z が外側＝後ろ、+Y が下、-X が体の右）。 */
+    /** 換装型の尾の付け根までの変形を pose に積む（+Z が外側＝後ろ、+Y が下、-X が体の右）。 */
     void toShiftTail(PoseStack pose) {
         toHips(pose);
         shiftTail.translateAndRotate(pose);
@@ -1345,7 +1345,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         shinL.xRot = Mth.lerp(k, shinL.xRot, 0.3F);
     }
 
-    // ------------------------------------------------------------------ 可変型の動き（尾の形は ShiftGear が同じ時刻から決める）
+    // ------------------------------------------------------------------ 換装型の動き（尾の形は ShiftGear が同じ時刻から決める）
 
     /** 右手を尾のラッチへ回す。目線が先に向き、切り替わると手を離す。 */
     private void shiftChange(float t) {

@@ -297,7 +297,7 @@ public final class SinguloItems {
     /** 放電型のスポーンエッグ（隠し型。一覧には出さない。/give で取る）。 */
     public static final DeferredItem<DeferredSpawnEggItem> SPARK_ANDROID_SPAWN_EGG = ITEMS.register("spark_android_spawn_egg",
             () -> new DeferredSpawnEggItem(SinguloEntities.SPARK_ANDROID, 0x4A4E58, 0xF4F25A, new Item.Properties()));
-    /** 可変型のスポーンエッグ。 */
+    /** 換装型のスポーンエッグ。 */
     public static final DeferredItem<DeferredSpawnEggItem> SHIFT_ANDROID_SPAWN_EGG = ITEMS.register("shift_android_spawn_egg",
             () -> new DeferredSpawnEggItem(SinguloEntities.SHIFT_ANDROID, 0xC6E8C8, 0x96E6FF, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> HORIZON_WARDEN_SPAWN_EGG = ITEMS.register("horizon_warden_spawn_egg",
