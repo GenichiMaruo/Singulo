@@ -38,6 +38,16 @@ class ProvenanceTests(unittest.TestCase):
         self.assertEqual(set(m['artifacts']), {'neoforge'})
         self.assertEqual(m['tested_commit'], self.tested)
 
+    def test_quick_checks_cannot_authorize_publication(self):
+        self.data['actions/runs/1']['path'] = '.github/workflows/pr-quick-checks.yml'
+        with self.assertRaisesRegex(RuntimeError, 'Expected successful PR validation'):
+            self.inspect()
+
+    def test_successful_run_with_skipped_draft_job_cannot_authorize_publication(self):
+        self.data['actions/runs/1/jobs?per_page=100']['jobs'][0]['conclusion'] = 'skipped'
+        with self.assertRaisesRegex(RuntimeError, 'must succeed'):
+            self.inspect()
+
     def test_mekanism_failure_blocks_upload(self):
         self.data['actions/runs/1/jobs?per_page=100']['jobs'][1]['conclusion'] = 'failure'
         with self.assertRaisesRegex(RuntimeError, 'Mekanism validation'):
