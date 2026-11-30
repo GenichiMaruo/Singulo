@@ -601,6 +601,17 @@ public abstract class RuinAndroid extends Monster {
         return entityData.get(NAPPING);
     }
 
+    private float napLids, napLidsO;
+
+    /** Fraction of the eye covered by the eyelid, including the transition into and out of a nap. */
+    public float eyelidClosure(float partialTick) {
+        int period = 70 + Math.floorMod(getId() * 37, 50);
+        float phase = Math.floorMod(tickCount + getId() * 13, period) + partialTick;
+        float blink = Mth.clamp(Math.min(phase, 4 - phase), 0, 1);
+        float closed = Math.max(blink, Mth.lerp(partialTick, napLidsO, napLids));
+        return closed * closed * (3 - 2 * closed);
+    }
+
     void setNapping(boolean napping) {
         if (napping() != napping) {
             entityData.set(NAPPING, napping);
@@ -2939,6 +2950,11 @@ public abstract class RuinAndroid extends Monster {
         return level == null ? null : registeredStation(level, homeAddress.pos());
     }
 
+    /** Exact client frame time in ticks, including for long-lived companions. */
+    public double animationAge(float partialTick) {
+        return (double) tickCount + partialTick;
+    }
+
     /** クライアント: 今の動きを始めてからの時間（tick、小数）。 */
     public float stateTime(float partialTick) {
         return tickCount - clientStateStart + partialTick;
@@ -2947,6 +2963,9 @@ public abstract class RuinAndroid extends Monster {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
+        if (NAPPING.equals(key) && level().isClientSide && tickCount == 0) {
+            napLidsO = napLids = napping() ? 1 : 0;
+        }
         if (GESTURE.equals(key) && level().isClientSide) {
             clientGestureStart = tickCount;
         }
@@ -3014,6 +3033,8 @@ public abstract class RuinAndroid extends Monster {
         }
         super.tick();
         if (level().isClientSide) {
+            napLidsO = napLids;
+            napLids = Mth.approach(napLids, napping() ? 1 : 0, .5F);
             tickThrusters();
             return;
         }
@@ -3278,6 +3299,12 @@ public abstract class RuinAndroid extends Monster {
     /** スラスターの開き具合（0: たたんでいる、1: 開いて噴いている。手元だけ）。 */
     private float thrusterOpen, thrusterOpenO;
     private float restTilt, restTiltO, flightPitch, flightPitchO, flightRoll, flightRollO;
+    private Vec3 flightStep = Vec3.ZERO, flightStepO = Vec3.ZERO;
+
+    /** Client movement in blocks per tick, shared by both sets of exhaust nozzles. */
+    public Vec3 flightStep(float partialTick) {
+        return flightStepO.lerp(flightStep, partialTick);
+    }
 
     public float bodyPitch(float partialTick) {
         float rest = restTilt(partialTick);
@@ -3334,7 +3361,9 @@ public abstract class RuinAndroid extends Monster {
             }
         }
         thrusterOpenO = thrusterOpen;
-        double moved = new Vec3(getX() - xo, getY() - yo, getZ() - zo).lengthSqr();
+        flightStepO = flightStep;
+        flightStep = position().subtract(xo, yo, zo);
+        double moved = flightStep.lengthSqr();
         thrusterHold = moved > 0.015 * 0.015 ? 10 : Math.max(0, thrusterHold - 1);
         boolean thrust = entityData.get(FLOATING) && thrusterHold > 0 && !charging(state()) && state() != STATE_LOW_POWER;
         thrusterOpen = Mth.clamp(thrusterOpen + (thrust ? 1F : -1F) / 6, 0, 1);
@@ -3343,7 +3372,7 @@ public abstract class RuinAndroid extends Monster {
         flightPitchO = flightPitch;
         flightRollO = flightRoll;
         float yaw = yBodyRot * Mth.DEG_TO_RAD;
-        double dx = getX() - xo, dz = getZ() - zo;
+        double dx = flightStep.x, dz = flightStep.z;
         double forward = -dx * Mth.sin(yaw) + dz * Mth.cos(yaw);
         double strafe = dx * Mth.cos(yaw) + dz * Mth.sin(yaw);
         flightPitch = -(float) Mth.clamp(70 * forward, -10, 18) * thrusterOpen;
@@ -3351,7 +3380,7 @@ public abstract class RuinAndroid extends Monster {
         if (thrusterOpen < 1 || tickCount % 3 != 0) {
             return;
         }
-        double speed = new Vec3(getX() - xo, getY() - yo, getZ() - zo).length();
+        double speed = Math.sqrt(moved);
         if (speed < 0.02 && random.nextInt(3) != 0) {
             return;                                       // 止まって浮いている間は、たまにだけ
         }

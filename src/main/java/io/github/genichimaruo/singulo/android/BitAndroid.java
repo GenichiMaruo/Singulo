@@ -73,7 +73,8 @@ public class BitAndroid extends RuinAndroid {
     // ワールド座標を保持するので、本体の旋回や歩行に即座に貼り付かない。
     private final Vec3[] followers = new Vec3[BITS];
     private final Vec3[] oldFollowers = new Vec3[BITS];
-    private float formationYaw;
+    private float previousFormationYaw, formationYaw;
+    private float launchFormationYaw;
     private boolean formationReady;
     private final Set<Integer> slashHits = new HashSet<>();
 
@@ -192,6 +193,9 @@ public class BitAndroid extends RuinAndroid {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
+        if (key == SLASH_BIT && slashBit() >= 0) {
+            launchFormationYaw = formationReady ? formationYaw : yBodyRot;
+        }
         if (key == DEPLOYED && level().isClientSide) {
             int n = deployed();
             if (n < seenDeployed) {
@@ -213,7 +217,7 @@ public class BitAndroid extends RuinAndroid {
 
     /** 背中へ戻る進み具合（0〜1）。 */
     public float recallProgress(float partialTick) {
-        return Mth.clamp((tickCount + partialTick - recallStart) / RECALL, 0, 1);
+        return Mth.clamp((tickCount - (long) recallStart + partialTick) / RECALL, 0, 1);
     }
 
     /** ビットを浮かべる・しまう。 */
@@ -254,6 +258,7 @@ public class BitAndroid extends RuinAndroid {
             formationYaw = yBodyRot;
             formationReady = true;
         }
+        previousFormationYaw = formationYaw;
         formationYaw = Mth.rotLerp(0.14F, formationYaw, yBodyRot);
         for (int i = 0; i < BITS; i++) {
             Vec3 goal = position().add(bitOffset(i, Math.max(BITS_OUT, deployed()), formationYaw, tickCount));
@@ -265,10 +270,14 @@ public class BitAndroid extends RuinAndroid {
         }
     }
 
+    private Vec3 formationPosition(int i, float partialTick) {
+        return followers[i] == null ? position().add(bitOffset(i, Math.max(BITS_OUT, deployed()), yBodyRot, tickCount))
+                : oldFollowers[i].lerp(followers[i], partialTick);
+    }
+
     /** 本体の相対座標に戻すのは描画の直前だけ。突進は同期した発射位置と狙いへ向かう。 */
     public Vec3 bitPosition(int i, float partialTick) {
-        Vec3 follow = followers[i] == null ? position().add(bitOffset(i, Math.max(BITS_OUT, deployed()), yBodyRot, tickCount))
-                : oldFollowers[i].lerp(followers[i], partialTick);
+        Vec3 follow = formationPosition(i, partialTick);
         if (i != slashBit()) {
             return follow;
         }
@@ -287,15 +296,42 @@ public class BitAndroid extends RuinAndroid {
 
     /** 描画上の先端方向。突進中だけ狙った場所を向き、帰りは編隊へ戻る。 */
     public Vec3 bitDirection(int i, float partialTick) {
-        if (i == slashBit()) {
-            Vec3 from = slashFrom();
-            Vec3 to = slashAim();
-            if (slashTime(partialTick) < SLASH_WINDUP + SLASH_OUT) {
-                return to.subtract(from).normalize();
-            }
-            return (followers[i] == null ? position() : followers[i]).subtract(bitPosition(i, partialTick)).normalize();
+        float fleetYaw = formationReady ? Mth.rotLerp(partialTick, previousFormationYaw, formationYaw)
+                : Mth.rotLerp(partialTick, yBodyRotO, yBodyRot);
+        if (i != slashBit()) return Vec3.directionFromRotation(-25, fleetYaw);
+        float t = slashTime(partialTick);
+        Vec3 aim = slashAim(), out = aim.subtract(slashFrom());
+        // Keep the launch heading on the formation's continuous yaw scale throughout the sortie.
+        float outYaw = launchFormationYaw + Mth.wrapDegrees(yawOf(out) - launchFormationYaw), outPitch = pitchOf(out);
+        if (t < SLASH_WINDUP) {
+            float u = turnProgress(t, SLASH_WINDUP);
+            return Vec3.directionFromRotation(Mth.lerp(u, -25, outPitch), Mth.lerp(u, fleetYaw, outYaw));
         }
-        return Vec3.directionFromRotation(-25, formationYaw);
+        float back = t - SLASH_WINDUP - SLASH_OUT;
+        if (back < 0) return out.normalize();
+
+        // Aim at the returning formation, then line up with the other bits before docking.
+        // Pick a side for the half-turn so crossing 180 degrees cannot reverse the turn halfway through.
+        Vec3 home = formationPosition(i, partialTick).subtract(aim);
+        float reverseYaw = outYaw + (i % 2 == 0 ? 180 : -180);
+        float homeYaw = reverseYaw + Mth.wrapDegrees(yawOf(home) - reverseYaw);
+        float turn = turnProgress(back, 4);
+        float align = turnProgress(back - (SLASH_RETURN - 4), 4);
+        float yaw = Mth.lerp(turn, outYaw, homeYaw), pitch = Mth.lerp(turn, outPitch, pitchOf(home));
+        return Vec3.directionFromRotation(Mth.lerp(align, pitch, -25), Mth.lerp(align, yaw, fleetYaw));
+    }
+
+    private static float turnProgress(float t, int duration) {
+        float u = Mth.clamp(t / duration, 0, 1);
+        return u * u * (3 - 2 * u);
+    }
+
+    private static float yawOf(Vec3 dir) {
+        return (float) Math.atan2(-dir.x, dir.z) * Mth.RAD_TO_DEG;
+    }
+
+    private static float pitchOf(Vec3 dir) {
+        return (float) -Math.atan2(dir.y, dir.horizontalDistance()) * Mth.RAD_TO_DEG;
     }
 
     /** 狙いは発射時に固定。移動で避けられ、壁の向こうへ突き抜けない。 */

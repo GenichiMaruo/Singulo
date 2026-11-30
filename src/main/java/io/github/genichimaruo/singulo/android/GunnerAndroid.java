@@ -168,6 +168,8 @@ public class GunnerAndroid extends RuinAndroid {
     private static final EntityDataAccessor<Vector3f> AIM = SynchedEntityData.defineId(GunnerAndroid.class, EntityDataSerializers.VECTOR3);
     private int clientPistolState = STATE_IDLE;
     @Nullable private Vec3 previousAim, currentAim;
+    private record RailAim(Vec3 muzzle, Vec3 end) {}
+    @Nullable private RailAim previousRail, currentRail;
     private float clientHolsterFrom;
     private float clientPistolAimFrom;
 
@@ -311,6 +313,23 @@ public class GunnerAndroid extends RuinAndroid {
         return fxOrigin().add(new Vec3(entityData.get(RAIL_TO)));
     }
 
+    /** Once the rail locks, its telegraph, weapon and shot all point at the server's exact line. */
+    private boolean trackingRail(float partialTick) {
+        int state = state();
+        return state == STATE_RAIL_ASSEMBLE
+                || state == STATE_RAIL_CHARGE && stateTime(partialTick) < railCharge() - RAIL_LOCK;
+    }
+
+    public Vec3 railFrom(float partialTick) {
+        return previousRail != null && trackingRail(partialTick)
+                ? previousRail.muzzle.lerp(currentRail.muzzle, partialTick) : railFrom();
+    }
+
+    public Vec3 railTo(float partialTick) {
+        return previousRail != null && trackingRail(partialTick)
+                ? previousRail.end.lerp(currentRail.end, partialTick) : railTo();
+    }
+
     /** 構えている間の狙いの点。 */
     public Vec3 aim() {
         return fxOrigin().add(new Vec3(entityData.get(AIM)));
@@ -448,6 +467,9 @@ public class GunnerAndroid extends RuinAndroid {
         int s = state();
         if (s == STATE_RAIL_CHARGE || s == STATE_RAIL_FIRE) {
             box = box.minmax(new AABB(railFrom(), railTo()));
+            if (previousRail != null && trackingRail(0)) {
+                box = box.minmax(new AABB(previousRail.muzzle, previousRail.end)).minmax(new AABB(currentRail.muzzle, currentRail.end));
+            }
         }
         return box;
     }
@@ -491,6 +513,13 @@ public class GunnerAndroid extends RuinAndroid {
                 currentAim = next;
             } else {
                 previousAim = currentAim = null;
+            }
+            if (trackingRail(0)) {
+                RailAim next = new RailAim(railFrom(), railTo());
+                previousRail = currentRail == null ? next : currentRail;
+                currentRail = next;
+            } else {
+                previousRail = currentRail = null;
             }
         }
         if (level() instanceof ServerLevel) {

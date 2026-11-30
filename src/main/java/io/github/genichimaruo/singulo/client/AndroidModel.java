@@ -455,11 +455,26 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         return 1 - (1 - x) * (1 - x) * (1 - x);
     }
 
+    // LivingEntityRenderer gives prepareMobModel the exact fraction. Its subsequent setupAnim call
+    // supplies age as a single float, which can no longer carry that fraction in a long-lived world.
+    private RuinAndroid preparedEntity;
+    private float preparedPartialTick;
+
+    @Override
+    public void prepareMobModel(RuinAndroid android, float limbSwing, float limbSwingAmount, float partialTick) {
+        super.prepareMobModel(android, limbSwing, limbSwingAmount, partialTick);
+        preparedEntity = android;
+        preparedPartialTick = partialTick;
+    }
+
     @Override
     public void setupAnim(RuinAndroid android, float limbSwing, float limbSwingAmount, float age, float netHeadYaw, float headPitch) {
+        float pt = preparedEntity == android && age == android.tickCount + preparedPartialTick
+                ? preparedPartialTick : age - android.tickCount;
+        preparedEntity = null;
         if (parts == null) parts = root.getAllParts().toArray(ModelPart[]::new);
-        float t = android.stateTime(age - android.tickCount);
-        pose(android, limbSwing, limbSwingAmount, age, netHeadYaw, headPitch, t);
+        float t = android.stateTime(pt);
+        pose(android, limbSwing, limbSwingAmount, age, netHeadYaw, headPitch, t, pt);
         int contact = switch (android.state()) {
             case BitAndroid.STATE_STAB, SaberAndroid.STATE_WAVE -> 6;
             case WhipAndroid.STATE_BIND -> WhipAndroid.BIND_THROW;
@@ -469,10 +484,10 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         // Cross the authored cuts during anticipation. Both poses use this frame's walk, look and secondary motion.
         if (contact >= 0 && t > contact - 2 && t < contact) {
             anticipation = storePose(anticipation);
-            pose(android, limbSwing, limbSwingAmount, age, netHeadYaw, headPitch, contact);
+            pose(android, limbSwing, limbSwingAmount, age, netHeadYaw, headPitch, contact, pt);
             blendFrom(anticipation, ease((t - contact + 2) / 2));
         }
-        blend(android, age);
+        blend(android, pt, t);
     }
 
     // ------------------------------------------------------------------ 動きのつなぎ
@@ -482,9 +497,9 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         float[] last;
         float[] from;
         int key = Integer.MIN_VALUE;
-        float start;
+        double start;
         float duration;
-        float lastAge = Float.NEGATIVE_INFINITY;
+        double lastAge = Double.NEGATIVE_INFINITY;
     }
 
     private final java.util.Map<RuinAndroid, Blend> blends = new java.util.WeakHashMap<>();
@@ -574,7 +589,8 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     }
 
     /** 区切りが変わったら、前の絵の姿勢から新しい姿勢へ、なめらかに寄せる（どの型・どの行動の組み合わせでも）。 */
-    private void blend(RuinAndroid android, float age) {
+    private void blend(RuinAndroid android, float partialTick, float stateTime) {
+        double age = android.animationAge(partialTick);
         Blend b = (AndroidRenderer.inGui ? menuBlends : blends).computeIfAbsent(android, a -> new Blend());
         int key = poseKey(android);
         boolean stale = age < b.lastAge || age - b.lastAge > 4;
@@ -582,14 +598,14 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         if (key != b.key) {
             if (b.last != null && !stale) {
                 b.from = b.last.clone();
-                b.start = (key >> 6) == (b.key >> 6) ? android.tickCount : age - android.stateTime(age - android.tickCount);
+                b.start = (key >> 6) == (b.key >> 6) ? android.tickCount : age - stateTime;
                 b.duration = blendTicks(b.key, key);
             }
             b.key = key;
         }
         b.lastAge = age;
         if (b.from != null) {
-            float u = b.duration <= 0 ? 1 : Mth.clamp((age - b.start) / b.duration, 0, 1);
+            float u = b.duration <= 0 ? 1 : Mth.clamp((float) ((age - b.start) / b.duration), 0, 1);
             if (u >= 1) {
                 b.from = null;
             } else {
@@ -598,7 +614,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         }
         if (katanaRig != null && android instanceof KatanaAndroid katana) {
             // 鯉口は補間後の胴に付いている。手を合わせてから、次の動きの開始姿勢を記録する。
-            katanaRig.update(katana, age - android.tickCount);
+            katanaRig.update(katana, partialTick);
         }
         b.last = storePose(b.last);
     }
@@ -640,7 +656,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         return android.showsHeldDecor() || Math.floorMod(android.tickCount + android.getId() * 977, 600) < 240;
     }
 
-    private void pose(RuinAndroid android, float limbSwing, float limbSwingAmount, float age, float netHeadYaw, float headPitch, float t) {
+    private void pose(RuinAndroid android, float limbSwing, float limbSwingAmount, float age, float netHeadYaw, float headPitch, float t, float pt) {
         root.getAllParts().forEach(ModelPart::resetPose);
         boolean armored = !android.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty();
         armorChest.visible = armored;
@@ -666,8 +682,9 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
                 grip.visible = armed;
             }
         }
-        float pt = age - android.tickCount;
         int state = android.state();
+        // Keep sub-tick precision in fast windup and charge oscillations over long sessions.
+        double frameAge = android.animationAge(pt);
         boolean printing = !android.printed();
         float walk = printing ? 0 : Math.min(1, limbSwingAmount);
         float w = limbSwing * 0.6662F;
@@ -718,7 +735,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             case RuinAndroid.STATE_SIT -> sittingOnChair(t, age);
             case RuinAndroid.STATE_TEND -> tending(t, age);
             case RuinAndroid.STATE_SWEEP -> sweeping(age);
-            case BladeAndroid.STATE_DASH_WINDUP -> dashWindup(t, age);
+            case BladeAndroid.STATE_DASH_WINDUP -> dashWindup(t, frameAge);
             case BladeAndroid.STATE_DASH -> dash();
             case BladeAndroid.STATE_SLASH -> slash(t, 4, 1F);
             case BladeAndroid.STATE_SWING -> slash(t, 3, 0.6F);
@@ -729,7 +746,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             case io.github.genichimaruo.singulo.android.WhipAndroid.STATE_LASH -> lash(t, 1F);
             case io.github.genichimaruo.singulo.android.WhipAndroid.STATE_CRACK -> crack(t);
             case io.github.genichimaruo.singulo.android.WhipAndroid.STATE_BIND -> bind(t);
-            case io.github.genichimaruo.singulo.android.WhipAndroid.STATE_SLAM_WINDUP -> slamWindup(t, age);
+            case io.github.genichimaruo.singulo.android.WhipAndroid.STATE_SLAM_WINDUP -> slamWindup(t, frameAge);
             case io.github.genichimaruo.singulo.android.WhipAndroid.STATE_SLAM -> slam(t);
             case io.github.genichimaruo.singulo.android.SaberAndroid.STATE_THRUST_WINDUP -> thrustWindup(t);
             case io.github.genichimaruo.singulo.android.SaberAndroid.STATE_THRUST -> thrust(t);
@@ -741,10 +758,10 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             case io.github.genichimaruo.singulo.android.SaberAndroid.STATE_WAVE -> wave(t);
             case io.github.genichimaruo.singulo.android.AxeAndroid.STATE_CLEAVE_WINDUP -> cleaveWindup(t);
             case io.github.genichimaruo.singulo.android.AxeAndroid.STATE_CLEAVE -> cleave(t);
-            case io.github.genichimaruo.singulo.android.AxeAndroid.STATE_SLAM_WINDUP -> axeRaise(ease(t / 8), age);
+            case io.github.genichimaruo.singulo.android.AxeAndroid.STATE_SLAM_WINDUP -> axeRaise(ease(t / 8), frameAge);
             case io.github.genichimaruo.singulo.android.AxeAndroid.STATE_SLAM -> axeSlam(t);
-            case io.github.genichimaruo.singulo.android.AxeAndroid.STATE_LEAP_WINDUP -> leapWindup(t, age);
-            case io.github.genichimaruo.singulo.android.AxeAndroid.STATE_LEAP -> leap(t, age);
+            case io.github.genichimaruo.singulo.android.AxeAndroid.STATE_LEAP_WINDUP -> leapWindup(t, frameAge);
+            case io.github.genichimaruo.singulo.android.AxeAndroid.STATE_LEAP -> leap(t, frameAge);
             case io.github.genichimaruo.singulo.android.AxeAndroid.STATE_CHOP -> {
                 slash(t, 3, 0.75F);
                 grip(1 - ease((t - 3) / 4), -0.5F);
@@ -753,18 +770,18 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             case io.github.genichimaruo.singulo.android.BitAndroid.STATE_STAB -> stab(t);
             case io.github.genichimaruo.singulo.android.BitAndroid.STATE_BACKSTEP -> backstep(t);
             case io.github.genichimaruo.singulo.android.GunnerAndroid.STATE_SHOT -> pistolAim(t, android instanceof io.github.genichimaruo.singulo.android.GunnerAndroid gun ? Mth.clamp((gun.shotFlash() - pt) / io.github.genichimaruo.singulo.android.GunnerAndroid.FLASH, 0, 1) : 0);
-            case io.github.genichimaruo.singulo.android.GunnerAndroid.STATE_RAIL_ASSEMBLE -> railHold(ease(t / 8), age, 0);
-            case io.github.genichimaruo.singulo.android.GunnerAndroid.STATE_RAIL_CHARGE -> railHold(1, age, Mth.clamp(t / io.github.genichimaruo.singulo.android.GunnerAndroid.RAIL_CHARGE, 0, 1));
-            case io.github.genichimaruo.singulo.android.GunnerAndroid.STATE_RAIL_FIRE -> railFire(t, age);
-            case io.github.genichimaruo.singulo.android.GunnerAndroid.STATE_RAIL_STOW -> railHold(1 - ease((t - 7.5F) / 4.5F), age, 0);   // 部品が背中へ戻り終わってから腕を下ろす（銃が体に刺さらない）
+            case io.github.genichimaruo.singulo.android.GunnerAndroid.STATE_RAIL_ASSEMBLE -> railHold(ease(t / 8), frameAge, 0);
+            case io.github.genichimaruo.singulo.android.GunnerAndroid.STATE_RAIL_CHARGE -> railHold(1, frameAge, Mth.clamp(t / io.github.genichimaruo.singulo.android.GunnerAndroid.RAIL_CHARGE, 0, 1));
+            case io.github.genichimaruo.singulo.android.GunnerAndroid.STATE_RAIL_FIRE -> railFire(t, frameAge);
+            case io.github.genichimaruo.singulo.android.GunnerAndroid.STATE_RAIL_STOW -> railHold(1 - ease((t - 7.5F) / 4.5F), frameAge, 0);   // 部品が背中へ戻り終わってから腕を下ろす（銃が体に刺さらない）
             case io.github.genichimaruo.singulo.android.GunnerAndroid.STATE_HOP -> backstep(t);
             case io.github.genichimaruo.singulo.android.KatanaAndroid.STATE_DRAW -> katanaDraw(t);
             case io.github.genichimaruo.singulo.android.KatanaAndroid.STATE_SHEATHE -> katanaSheathe(t);
             case io.github.genichimaruo.singulo.android.KatanaAndroid.STATE_CUT -> katanaCut(t);
             case io.github.genichimaruo.singulo.android.KatanaAndroid.STATE_RETURN_CUT -> katanaReturnCut(t);
             case io.github.genichimaruo.singulo.android.KatanaAndroid.STATE_STEP -> katanaStep(t);
-            case io.github.genichimaruo.singulo.android.KatanaAndroid.STATE_IAI_STANCE -> iaiStance(t, age);
-            case KatanaAndroid.STATE_IAI_FLASH -> iaiFlash(t, age);
+            case io.github.genichimaruo.singulo.android.KatanaAndroid.STATE_IAI_STANCE -> iaiStance(t, frameAge);
+            case KatanaAndroid.STATE_IAI_FLASH -> iaiFlash(t, frameAge);
             case io.github.genichimaruo.singulo.android.KatanaAndroid.STATE_IAI_ZANSHIN -> zanshin(t, age);
             case KatanaAndroid.STATE_IAI_VICTORY -> iaiVictory(t, age);
             case KatanaAndroid.STATE_MAINTENANCE -> maintainKatana(t);
@@ -772,8 +789,8 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             case SparkAndroid.STATE_ARC -> sparkArc(t);
             case SparkAndroid.STATE_PALM -> sparkPalm(t);
             case SparkAndroid.STATE_FIELD -> sparkField(t);
-            case SparkAndroid.STATE_TENRAI_CHARGE -> tenraiCharge(t, age);
-            case SparkAndroid.STATE_TENRAI_STRIKE -> tenraiStrike(t, age);
+            case SparkAndroid.STATE_TENRAI_CHARGE -> tenraiCharge(t, frameAge);
+            case SparkAndroid.STATE_TENRAI_STRIKE -> tenraiStrike(t, frameAge);
             case SparkAndroid.STATE_PLAY -> sparkPlay(t, age);
             default -> {
                 if (axeGrip != null && axeOneHanded(android)) {
@@ -812,7 +829,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         }
         if (android instanceof GunnerAndroid gun && GunnerAndroid.railOut(state)) {
             // Move both shoulders with the barrel when tracking a target above or below the gunner.
-            var ray = gun.railTo().subtract(gun.railFrom());
+            var ray = gun.railTo(pt).subtract(gun.railFrom(pt));
             float aimWeight = switch (state) {
                 case GunnerAndroid.STATE_RAIL_ASSEMBLE -> ease((t - 8) / 8);
                 case GunnerAndroid.STATE_RAIL_STOW -> 1 - ease((t - 7) / 3);
@@ -1100,8 +1117,8 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     }
 
     /** 斧を両手で頭上へ振り上げる（k: 0〜1）。体を少し反らして伸び上がる。 */
-    private void axeRaise(float k, float age) {
-        float tremble = Mth.sin(age * 1.9F) * 0.02F * k;
+    private void axeRaise(float k, double age) {
+        float tremble = (float) Math.sin(age * 1.9) * 0.02F * k;
         armR.xRot = Mth.lerp(k, armR.xRot, -2.95F + tremble);
         armR.zRot = Mth.lerp(k, armR.zRot, 0.3F);
         forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.35F);
@@ -1138,12 +1155,12 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     }
 
     /** 踏み込み斬りの前触れ: 低くかがみ、斧を右下へ引いて構える。小さく震える。 */
-    private void leapWindup(float t, float age) {
+    private void leapWindup(float t, double age) {
         float k = ease(t / 6);
         grip(k, 0.3F);
         hips.y += 2.6F * k;
         torso.xRot += 0.45F * k;
-        torso.zRot += Mth.sin(age * 2.2F) * 0.02F * k;
+        torso.zRot += (float) Math.sin(age * 2.2) * 0.02F * k;
         head.xRot -= 0.4F * k;
         legL.xRot = -0.8F * k;
         shinL.xRot = 1.2F * k;
@@ -1158,7 +1175,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     }
 
     /** 踏み込み斬り（宙）: 斧を頭上へ振り上げ、ひざを曲げて飛び込む。 */
-    private void leap(float t, float age) {
+    private void leap(float t, double age) {
         axeRaise(ease(t / 3), age);
         legL.xRot = -0.9F;
         shinL.xRot = 1.1F;
@@ -1259,8 +1276,8 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
      * レールガンを肩に当てて両手で構える（k: 0〜1）。右手は握り、左手は銃身の下に添える（角度は手が銃身に乗るよう逆算した値）。
      * 構えると銃身が体の左へ少し傾くので、上体を右へひねって、銃身を正面へ向ける。charge: 溜めの進み（体が少し震える）。
      */
-    private void railHold(float k, float age, float charge) {
-        float tremble = Mth.sin(age * 2.3F) * 0.012F * charge;
+    private void railHold(float k, double age, float charge) {
+        float tremble = (float) Math.sin(age * 2.3) * 0.012F * charge;
         armR.xRot = Mth.lerp(k, armR.xRot, 0.051F);
         armR.yRot = Mth.lerp(k, armR.yRot, -0.372F);
         armR.zRot = Mth.lerp(k, armR.zRot, -0.397F);
@@ -1353,15 +1370,15 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     }
 
     /** 天雷の溜め: 両腕を頭上へ掲げ、上を見上げる。溜まるほど髪が逆立ち、腕が小さく震える。 */
-    private void tenraiCharge(float t, float age) {
+    private void tenraiCharge(float t, double age) {
         int charge = SparkAndroid.TENRAI_CHARGE;
         float k = ease(t / 8);
         float c = Mth.clamp(t / charge, 0, 1);
         tenraiPose(k, 0, c, age);
     }
 
-    private void tenraiPose(float k, float down, float c, float age) {
-        float tremble = Mth.sin(age * 2.7F) * 0.03F * c;
+    private void tenraiPose(float k, float down, float c, double age) {
+        float tremble = (float) Math.sin(age * 2.7) * 0.03F * c;
         armR.xRot = Mth.lerp(k, armR.xRot, Mth.lerp(down, -2.85F + tremble, -1.35F));
         armL.xRot = Mth.lerp(k, armL.xRot, Mth.lerp(down, -2.85F - tremble, -1.35F));
         // 掲げたときも両方の電極を髪の外に出す。
@@ -1379,7 +1396,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     }
 
     /** 天雷を落とす: 掲げた両腕を前へ振り下ろして相手を指し、髪が落ち着くまで構えを残す。 */
-    private void tenraiStrike(float t, float age) {
+    private void tenraiStrike(float t, double age) {
         float down = ease(t / SparkAndroid.STRIKE_HIT);
         float hold = 1 - ease((t - (SparkAndroid.TENRAI_STRIKE - 6)) / 6);
         // 振り下ろしは、頭・髪・腰と腕の震えまで溜めの最終姿勢から引き継ぐ。
@@ -1399,11 +1416,11 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     }
 
     /** レールガンを溜めている間、髪がふわっと浮いて広がる（c: 0〜1）。毛先は小さく揺れる。 */
-    private void hairFlare(float c, float age) {
+    private void hairFlare(float c, double age) {
         if (c <= 0) {
             return;
         }
-        float sway = Mth.sin(age * 0.35F) * 0.05F * c;
+        float sway = (float) Math.sin(age * 0.35) * 0.05F * c;
         backHair.xRot += 0.3F * c + sway;
         sideLockL.zRot -= (0.3F * c + sway) * hairSide;
         sideLockR.zRot += (0.3F * c - sway) * hairSide;
@@ -1415,7 +1432,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     }
 
     /** レールガンの発射: 構えたまま、反動で上体と銃が跳ね上がり、少しのけぞってから戻る。 */
-    private void railFire(float t, float age) {
+    private void railFire(float t, double age) {
         railHold(1, age, 0);
         hairFlare(1 - ease(t / 8), age);           // 溜めで広がった髪は、撃ったあと落ち着く
         float kick = (1 - ease(t / 6)) * ease(t * 2);
@@ -1502,11 +1519,11 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     }
 
     /** 叩きつけの前触れ: 右腕を頭上に掲げて鞭を回す（腕が小さく円を描く）。体は伸び上がる。 */
-    private void slamWindup(float t, float age) {
+    private void slamWindup(float t, double age) {
         float k = ease(t / 5);
-        float spin = age * 1.4F;
-        armR.xRot = Mth.lerp(k, armR.xRot, -2.9F + Mth.sin(spin) * 0.15F);
-        armR.zRot = Mth.lerp(k, armR.zRot, 0.25F + Mth.cos(spin) * 0.15F);
+        double spin = age * 1.4;
+        armR.xRot = Mth.lerp(k, armR.xRot, -2.9F + (float) Math.sin(spin) * 0.15F);
+        armR.zRot = Mth.lerp(k, armR.zRot, 0.25F + (float) Math.cos(spin) * 0.15F);
         forearmR.xRot = -0.2F * k;
         torso.xRot -= 0.12F * k;
         hips.y -= 0.6F * k;
@@ -1775,11 +1792,11 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     }
 
     /** 瞬歩斬りの前触れ: 身をかがめ、刃を後ろへ引く。小さく震える。 */
-    private void dashWindup(float t, float age) {
+    private void dashWindup(float t, double age) {
         float k = ease(t / 6);
         hips.y += 2.2F * k;
         torso.xRot += 0.45F * k;
-        torso.zRot += Mth.sin(age * 2.2F) * 0.02F * k;
+        torso.zRot += (float) Math.sin(age * 2.2) * 0.02F * k;
         head.xRot -= 0.35F * k;
         legL.xRot = -0.7F * k;
         shinL.xRot = 1.1F * k;
@@ -2035,12 +2052,12 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
      * 居合の構え（二刀）: 右手の刀を低く右後ろへ流し（脇構え）、左手は左肩の上の背中の紅い刀の柄を握って、深く腰を落として前へ身を沈める。
      * 光が満ちるにつれて、髪とスカートが下から吹き上がるように浮き、体が小さく震える。
      */
-    private void iaiStance(float t, float age) {
+    private void iaiStance(float t, double age) {
         iaiCoil(ease(t / 6), Mth.clamp((t - 3) / (KatanaAndroid.IAI_STANCE - 3F), 0, 1), age);
     }
 
-    private void iaiCoil(float k, float c, float age) {
-        float tremble = Mth.sin(age * 2.6F) * 0.018F * c;
+    private void iaiCoil(float k, float c, double age) {
+        float tremble = (float) Math.sin(age * 2.6) * 0.018F * c;
         wakigamae(k);
         head.zRot += 0.06F * k;
         hips.y += 2.6F * k;
@@ -2064,11 +2081,11 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     }
 
     /** 体に光が満ちる間、髪とスカートが下から吹き上がるように浮いて揺れる（c: 0〜1）。 */
-    private void updraft(float c, float age) {
+    private void updraft(float c, double age) {
         if (c <= 0) {
             return;
         }
-        float sway = Mth.sin(age * 0.5F) * 0.06F * c;
+        float sway = (float) Math.sin(age * 0.5) * 0.06F * c;
         backHair.xRot += 0.45F * c + sway;
         ponytail.xRot += 0.7F * c + sway;
         ponytail.zRot -= 0.2F * c * hairSide;
@@ -2088,7 +2105,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
      * 駆け抜け（二刀）: 右手の刀を右後ろから左前へ横一文字に、左手で背中の紅い刀を抜きざまに左上から右下へ斬り下ろし、
      * 二刀を体の前で交差させた姿勢のまま、深く前へ傾いて走り抜ける。髪とスカートは後ろへ流れる。
      */
-    private void iaiFlash(float t, float age) {
+    private void iaiFlash(float t, double age) {
         float sweep = KatanaMotion.handBlend(KatanaAndroid.STATE_IAI_FLASH, t, true, true);
         iaiCoil(1 - sweep, 1 - sweep, age);
         iaiCross(sweep);
