@@ -1,0 +1,41 @@
+name: Singulo AI review one-shot trial
+
+on:
+  push:
+    branches: [experiment/ai-review-one-shot]
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+
+jobs:
+  replay:
+    if: >-
+      github.repository == 'GenichiMaruo/Singulo' &&
+      github.ref == 'refs/heads/experiment/ai-review-one-shot' &&
+      github.event.created && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Collect evidence from PR 106
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ai_pr_review.py collect --pr 106 --run 46361630240 --out "$RUNNER_TEMP/review-input.json"
+      - name: Review once
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          python3 tools/ai_pr_review.py review --input "$RUNNER_TEMP/review-input.json" --out "$RUNNER_TEMP/ai-review-trial.json"
+          test -s "$RUNNER_TEMP/ai-review-trial.json"
+      - name: Save advisory evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ai-review-one-shot
+          path: ${{ runner.temp }}/ai-review-trial.json
+          retention-days: 3
+          if-no-files-found: error
