@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.client;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.LinkedHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -16,12 +17,39 @@ public final class AndroidWeaponLight extends RenderType {
         super(name, format, mode, size, crumbling, sort, setup, clear);
     }
 
-    static final RenderType BLADE = material("blade", true, false);
-    static final RenderType CORE = material("core", false, false);
-    static final RenderType GLOW = material("glow", false, false);
+    private static final RenderType BLADE = material("blade", true, false);
+    private static final RenderType CORE = material("core", false, false);
+    private static final RenderType GLOW = material("glow", false, false);
     private static final RenderType LAYER_BLADE = material("blade", true, true);
     private static final RenderType LAYER_CORE = material("core", false, true);
     private static final RenderType LAYER_GLOW = material("glow", false, true);
+    /** Draw order within the weapon batch; effects choose a role, not a render target. */
+    enum Layer {
+        SURFACE, CORE, GLOW;
+
+        private RenderType base() {
+            return switch (this) {
+                case SURFACE -> AndroidWeaponLight.BLADE;
+                case CORE -> AndroidWeaponLight.CORE;
+                case GLOW -> AndroidWeaponLight.GLOW;
+            };
+        }
+
+        private RenderType layered() {
+            return switch (this) {
+                case SURFACE -> LAYER_BLADE;
+                case CORE -> LAYER_CORE;
+                case GLOW -> LAYER_GLOW;
+            };
+        }
+    }
+
+    private static final Layer[] DRAW_ORDER = Layer.values();
+
+    static VertexConsumer buffer(MultiBufferSource buffers, Layer layer) {
+        return buffers.getBuffer(layer.base());
+    }
+
     private static final MultiBufferSource.BufferSource BATCH = weaponBuffers();
     private static boolean queued;
     private static boolean drawingTerrain;
@@ -29,8 +57,7 @@ public final class AndroidWeaponLight extends RenderType {
     private static MultiBufferSource.BufferSource weaponBuffers() {
         var layers = new LinkedHashMap<RenderType, BufferBuilder>();
         // Finish the textured surface and white core before blending the wider colored glow.
-        for (RenderType type : java.util.List.of(LAYER_BLADE, LAYER_CORE, LAYER_GLOW))
-            layers.put(type, new BufferBuilder(1536));
+        for (Layer role : DRAW_ORDER) layers.put(role.layered(), new BufferBuilder(1536));
         return MultiBufferSource.immediateWithBuffers(layers, new BufferBuilder(256));
     }
 
@@ -57,13 +84,12 @@ public final class AndroidWeaponLight extends RenderType {
                 || !Minecraft.useShaderTransparency() && !(WeaponTransparency.available() && WeaponTerrainHook.active()))
             return original;
         return type -> {
-            RenderType layer;
-            if (type == BLADE) layer = LAYER_BLADE;
-            else if (type == CORE) layer = LAYER_CORE;
-            else if (type == GLOW) layer = LAYER_GLOW;
-            else return original.getBuffer(type);
-            queued = true;
-            return BATCH.getBuffer(layer);
+            for (Layer role : DRAW_ORDER) {
+                if (type != role.base()) continue;
+                queued = true;
+                return BATCH.getBuffer(role.layered());
+            }
+            return original.getBuffer(type);
         };
     }
 

@@ -26,8 +26,8 @@ final class KatanaBlade {
             draw(pose, steel, light, Strip.HAMON, 0xF2F4F8, length, false, end, 0, -1);
         }
         if (heat > 0.01F) {
-            draw(pose, buffers.getBuffer(AndroidWeaponLight.CORE), light, Strip.CORE, 0xFFF2DF, length, crimson, end, heat, crimson ? wave : -1);
-            draw(pose, buffers.getBuffer(AndroidWeaponLight.GLOW), light, Strip.GLOW, KatanaAndroid.ACCENT, length, crimson, end, heat, crimson ? wave : -1);
+            draw(pose, AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.CORE), light, Strip.CORE, 0xFFF2DF, length, crimson, end, heat, crimson ? wave : -1);
+            draw(pose, AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW), light, Strip.GLOW, KatanaAndroid.ACCENT, length, crimson, end, heat, crimson ? wave : -1);
         }
     }
 

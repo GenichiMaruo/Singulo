@@ -329,11 +329,11 @@ final class SparkGear {
             pts[i] = a.add(axis.scale((double) i / n))
                     .add(s1.scale((rnd.nextDouble() * 2 - 1) * amp * taper)).add(s2.scale((rnd.nextDouble() * 2 - 1) * amp * taper));
         }
-        VertexConsumer glow = buffers.getBuffer(AndroidWeaponLight.GLOW);
+        VertexConsumer glow = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
         for (int i = 0; i < n; i++) {
             FxDraw.beam(pose.last(), glow, pts[i], pts[i + 1], width * 3.2F, SparkAndroid.ACCENT, (int) (alpha * 0.6F));
         }
-        VertexConsumer core = buffers.getBuffer(AndroidWeaponLight.CORE);
+        VertexConsumer core = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.CORE);
         for (int i = 0; i < n; i++) {
             FxDraw.beam(pose.last(), core, pts[i], pts[i + 1], width, 0xFFFFF0, alpha);
         }
