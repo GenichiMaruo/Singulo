@@ -30,7 +30,7 @@ public final class AndroidWeaponModules {
             AxeAndroid.STATE_SLAM, AxeAndroid.STATE_LEAP,
             GunnerAndroid.STATE_RAIL_CHARGE, GunnerAndroid.STATE_RAIL_FIRE,
             KatanaAndroid.STATE_IAI_FLASH, KatanaAndroid.STATE_IAI_ZANSHIN,
-            SparkAndroid.STATE_TENRAI_STRIKE);
+            SparkAndroid.STATE_TENRAI_STRIKE, ShiftAndroid.STATE_SANPEN);
 
     public static boolean bigMove(int state) {
         return BIG_MOVES.contains(state);

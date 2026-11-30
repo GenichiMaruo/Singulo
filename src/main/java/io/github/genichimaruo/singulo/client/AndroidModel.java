@@ -8,6 +8,7 @@ import io.github.genichimaruo.singulo.android.GunnerAndroid;
 import io.github.genichimaruo.singulo.android.KatanaAndroid;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.android.SparkAndroid;
+import io.github.genichimaruo.singulo.android.ShiftAndroid;
 import io.github.genichimaruo.singulo.android.SaberAndroid;
 import io.github.genichimaruo.singulo.android.WhipAndroid;
 import net.minecraft.client.model.HierarchicalModel;
@@ -39,6 +40,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     public static final ModelLayerLocation GUNNER_LAYER = new ModelLayerLocation(Singulo.id("gunner_android"), "main");
     public static final ModelLayerLocation KATANA_LAYER = new ModelLayerLocation(Singulo.id("katana_android"), "main");
     public static final ModelLayerLocation SPARK_LAYER = new ModelLayerLocation(Singulo.id("spark_android"), "main");
+    public static final ModelLayerLocation SHIFT_LAYER = new ModelLayerLocation(Singulo.id("shift_android"), "main");
 
     final ModelPart root;
     final ModelPart hips;
@@ -94,6 +96,8 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     /** バッテリーアップグレードの数だけ、腰の後ろ（スカートの上）に付くバッテリーパック。 */
     /** 放電型の腰の機械の取り付け位置（腰の後ろ。ほかの型は null）。機械・籠手・ケーブルは描画で出す。 */
     final ModelPart sparkUnit;
+    /** 可変型の尾の付け根（腰の後ろ。ほかの型は null）。尾・道具・狐の耳は描画で出す（{@link ShiftGear}）。 */
+    final ModelPart shiftTail;
     final ModelPart batteryL;
     final ModelPart batteryR;
 
@@ -138,6 +142,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         this.thrusterL = torso.getChild("thruster_l");
         this.thrusterR = torso.getChild("thruster_r");
         this.sparkUnit = hips.hasChild("spark_unit") ? hips.getChild("spark_unit") : null;
+        this.shiftTail = hips.hasChild("shift_tail") ? hips.getChild("shift_tail") : null;
         this.batteryL = skirtBack.getChild("battery_l");
         this.batteryR = skirtBack.getChild("battery_r");
     }
@@ -265,6 +270,10 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             // 腰の機械（背中の腰に背負う蓄電・発電の機械）の取り付け位置。+Z が外側（後ろ）
             hips.addOrReplaceChild("spark_unit", CubeListBuilder.create(), PartPose.offset(0, -2.6F, 2.15F));
         }
+        if (variant == AndroidRenderer.Variant.SHIFT) {
+            // 尾の付け根（腰の後ろ、スカートの上）。+Z が外側（後ろ）
+            hips.addOrReplaceChild("shift_tail", CubeListBuilder.create(), PartPose.offset(0, -1.6F, 2.4F));
+        }
         if (variant == AndroidRenderer.Variant.BIT) {
             // 短剣の握り（手から前へ）
             forearmR.addOrReplaceChild("dagger_grip", CubeListBuilder.create(), PartPose.offsetAndRotation(0, 4.4F, -0.2F, -Mth.HALF_PI, 0, 0));
@@ -390,6 +399,12 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         torso.translateAndRotate(pose);
         armR.translateAndRotate(pose);
         forearmR.translateAndRotate(pose);
+    }
+
+    /** 可変型の尾の付け根までの変形を pose に積む（+Z が外側＝後ろ、+Y が下、-X が体の右）。 */
+    void toShiftTail(PoseStack pose) {
+        toHips(pose);
+        shiftTail.translateAndRotate(pose);
     }
 
     /** 放電型の腰の機械までの変形を pose に積む（+Z が外側）。 */
@@ -528,6 +543,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         if (a == KatanaAndroid.STATE_MAINTENANCE && b == KatanaAndroid.STATE_DRAW) {
             return 3;               // 手入れの途中で接敵したら、腰に寄せていた上体から抜刀につなぐ
         }
+        if (ShiftAndroid.combat(b)) return 3; // Become fully committed before the first contact, even from grooming.
         if (b == KatanaAndroid.STATE_DRAW || b == KatanaAndroid.STATE_SHEATHE
                 || a == KatanaAndroid.STATE_IAI_ZANSHIN && b == KatanaAndroid.STATE_IAI_VICTORY) {
             return 0;               // 手が鯉口に届く時刻は抜納刀のキーフレームで決める
@@ -615,6 +631,9 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         if (katanaRig != null && android instanceof KatanaAndroid katana) {
             // 鯉口は補間後の胴に付いている。手を合わせてから、次の動きの開始姿勢を記録する。
             katanaRig.update(katana, partialTick);
+        }
+        if (shiftTail != null && android.state() == ShiftAndroid.STATE_PLAY && !android.showsHeldDecor()) {
+            shiftBrushHand(stateTime);
         }
         b.last = storePose(b.last);
     }
@@ -722,6 +741,17 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             armR.zRot = 0.25F;
             return;
         }
+        if (shiftTail != null && state == RuinAndroid.STATE_IDLE) {
+            // The pelvis answers the swinging tail. The shoulders turn back toward the path.
+            float step = Mth.sin(w) * walk;
+            hips.x += .32F * step;
+            hips.yRot += .12F * step + .025F * Mth.sin(age * .07F);
+            torso.yRot -= .18F * step + .03F * Mth.sin(age * .07F);
+            head.yRot += .055F * step;
+            armR.xRot += .22F * Mth.cos(w) * walk;
+            forearmR.xRot -= .14F * walk;
+            ponytail.zRot -= .08F * Mth.sin(w - .6F) * walk;
+        }
         switch (state) {
             case RuinAndroid.STATE_LOW_POWER -> lowPower();
             case RuinAndroid.STATE_CRAFTING -> crafting(age);
@@ -792,6 +822,12 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             case SparkAndroid.STATE_TENRAI_CHARGE -> tenraiCharge(t, frameAge);
             case SparkAndroid.STATE_TENRAI_STRIKE -> tenraiStrike(t, frameAge);
             case SparkAndroid.STATE_PLAY -> sparkPlay(t, age);
+            case ShiftAndroid.STATE_SHIFT -> shiftChange(t);
+            case ShiftAndroid.STATE_SLASH -> shiftSlash(t, ShiftAndroid.SLASH_HIT, ShiftAndroid.SLASH);
+            case ShiftAndroid.STATE_THRUST -> shiftThrust(t, 0, ShiftAndroid.THRUST_HIT, ShiftAndroid.THRUST);
+            case ShiftAndroid.STATE_SHOT -> shiftShot(t, 0, ShiftAndroid.SHOT_FIRE - 1, ShiftAndroid.SHOT_FIRE, ShiftAndroid.SHOT);
+            case ShiftAndroid.STATE_SANPEN -> sanpen(t);
+            case ShiftAndroid.STATE_PLAY -> shiftPlay(t, age);
             default -> {
                 if (axeGrip != null && axeOneHanded(android)) {
                     // 片手持ち: 右手だけで柄を握り、斧を前上がりに担ぐ。左手は歩きに合わせて楽に振る
@@ -842,7 +878,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         }
         if (state != KatanaAndroid.STATE_VICTORY && state != KatanaAndroid.STATE_IAI_VICTORY && state != KatanaAndroid.STATE_MAINTENANCE
                 && !(android instanceof GunnerAndroid && GunnerAndroid.combat(state))
-                && !SparkAndroid.combat(state)) {
+                && !SparkAndroid.combat(state) && !ShiftAndroid.combat(state)) {
             gestureOverlay(android, pt);
         }
         if (android.napping()) {
@@ -1298,6 +1334,133 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         legL.xRot = Mth.lerp(k, legL.xRot, -0.35F);
         legR.xRot = Mth.lerp(k, legR.xRot, 0.3F);
         shinL.xRot = Mth.lerp(k, shinL.xRot, 0.3F);
+    }
+
+    // ------------------------------------------------------------------ 可変型の動き（尾の形は ShiftGear が同じ時刻から決める）
+
+    /** 右手を尾のラッチへ回す。目線が先に向き、切り替わると手を離す。 */
+    private void shiftChange(float t) {
+        float reach = ShiftMotion.hold(t, 0, 3.5F, ShiftAndroid.SHIFT_SWAP + .5F, ShiftAndroid.SHIFT);
+        float glance = ShiftMotion.hold(t, 0, 2.2F, ShiftAndroid.SHIFT_SWAP, ShiftAndroid.SHIFT - 1);
+        armR.xRot = Mth.lerp(reach, armR.xRot, .65F);
+        armR.zRot = Mth.lerp(reach, armR.zRot, .33F);
+        forearmR.xRot = Mth.lerp(reach, forearmR.xRot, -.85F);
+        torso.yRot -= .26F * reach;
+        head.yRot += .46F * glance;
+        head.zRot += .12F * glance;
+        hips.x += .36F * reach;
+    }
+
+    /** 刃の重さを軸足で受ける。腰が切り返し、肩と髪が遅れて追い付く。 */
+    private void shiftSlash(float t, int hit, float end) {
+        float stance = ShiftMotion.hold(t, 0, hit - 2, hit + 2, end);
+        float coil = ShiftMotion.hold(t, 0, hit - 2, hit - 2, hit + 1);
+        float cut = ShiftMotion.hold(t, hit - 2, hit + 1, hit + 2, end);
+        float trail = ShiftMotion.hold(t, hit - 1, hit + 2.5F, hit + 3, end);
+        hips.x += -.65F * coil + .7F * cut;
+        hips.z += .38F * coil - .48F * cut;
+        hips.y += .62F * stance;
+        hips.yRot += .28F * coil - .34F * cut;
+        torso.yRot += .30F * coil - .33F * trail;
+        head.yRot -= .42F * coil - .45F * cut;
+        armR.zRot = Mth.lerp(stance, armR.zRot, .48F + .25F * cut);
+        armL.zRot = Mth.lerp(stance, armL.zRot, -.52F - .21F * coil);
+        armL.xRot = Mth.lerp(stance, armL.xRot, -.38F + .28F * trail);
+        forearmR.xRot = Mth.lerp(stance, forearmR.xRot, -.56F + .28F * cut);
+        legL.xRot = Mth.lerp(stance, legL.xRot, -.32F);
+        legR.xRot = Mth.lerp(stance, legR.xRot, .24F);
+        shinL.xRot += .30F * cut;
+        shinR.xRot += .30F * coil;
+        skirtLeft.zRot -= .13F * trail;
+        ponytail.zRot += .19F * (trail - coil) * hairSide;
+    }
+
+    /** 左手で射線を示して重心を前に送り、貫いた直後に少し沈む。 */
+    private void shiftThrust(float t, float start, int hit, float end) {
+        float set = ShiftMotion.hold(t, start, hit - 2, hit + 2, end);
+        float load = ShiftMotion.hold(t, start, hit - 2, hit - 2, hit);
+        float push = ShiftMotion.hold(t, hit - 2, hit, hit + 1, end);
+        armL.xRot = Mth.lerp(set, armL.xRot, -1.15F - .39F * push + .4F * head.xRot);
+        armL.yRot = Mth.lerp(set, armL.yRot, .19F);
+        forearmL.xRot = Mth.lerp(set, forearmL.xRot, -.43F + .35F * push);
+        armR.xRot = Mth.lerp(set, armR.xRot, .39F + .16F * push);
+        forearmR.xRot = Mth.lerp(set, forearmR.xRot, -.78F);
+        torso.xRot += .20F * push - .08F * load;
+        torso.yRot -= .17F * set;
+        hips.x -= .23F * load;
+        hips.y += .55F * push;
+        hips.z += .7F * load - .95F * push;
+        legL.xRot = Mth.lerp(set, legL.xRot, -.29F - .28F * push);
+        shinL.xRot += .37F * push;
+        legR.xRot = Mth.lerp(set, legR.xRot, .28F);
+        skirtBack.xRot += .17F * push;
+    }
+
+    /** 砲に右手を添え、発射してから肩・上体・膝へ順番に反動を逃がす。 */
+    private void shiftShot(float t, float start, float ready, int fire, float end) {
+        float brace = ShiftMotion.hold(t, start, ready, fire + 3, end);
+        float kick = ShiftMotion.recoil(t, fire);
+        float settle = ShiftMotion.hold(t, fire + 1, fire + 3.5F, fire + 3.5F, end);
+        armR.xRot = Mth.lerp(brace, armR.xRot, -2.17F + .22F * head.xRot - .13F * kick);
+        armR.zRot = Mth.lerp(brace, armR.zRot, .28F);
+        forearmR.xRot = Mth.lerp(brace, forearmR.xRot, -.79F - .24F * kick);
+        armL.xRot = Mth.lerp(brace, armL.xRot, -.82F);
+        armL.yRot = Mth.lerp(brace, armL.yRot, .34F);
+        torso.xRot += .07F * brace - .23F * kick + .06F * settle;
+        head.xRot -= .09F * kick;
+        hips.z += .8F * kick;
+        hips.y += .51F * settle;
+        legL.xRot = Mth.lerp(brace, legL.xRot, -.22F);
+        legR.xRot = Mth.lerp(brace, legR.xRot, .25F);
+        legL.zRot -= .12F * brace;
+        legR.zRot += .12F * brace;
+        shinR.xRot += .19F * settle;
+        ponytail.xRot -= .17F * settle;
+    }
+
+    /** 三変では前の技の足運びを残したまま次の技へ重心を移す。 */
+    private void sanpen(float t) {
+        shiftSlash(t, ShiftAndroid.SANPEN_SLASH, ShiftAndroid.SANPEN_THRUST - 3);
+        shiftThrust(t, ShiftAndroid.SANPEN_SLASH + 2, ShiftAndroid.SANPEN_THRUST, ShiftAndroid.SANPEN_SHOT - 4);
+        shiftShot(t, ShiftAndroid.SANPEN_THRUST + 2, ShiftAndroid.SANPEN_SHOT - 3, ShiftAndroid.SANPEN_SHOT, ShiftAndroid.SANPEN);
+        float airborne = ShiftMotion.hold(t, ShiftAndroid.SANPEN_TO_LANCE - 1, ShiftAndroid.SANPEN_TO_LANCE + 2.5F,
+                ShiftAndroid.SANPEN_TO_LANCE + 3, ShiftAndroid.SANPEN_THRUST);
+        legR.xRot -= .46F * airborne;
+        shinR.xRot += .88F * airborne;
+        shinL.xRot += .44F * airborne;
+        skirtFront.xRot -= .17F * airborne;
+    }
+
+    /** 尾を迎えて右の手のひらに乗せ、二度整えてから房の仕上がりを見る。 */
+    private void shiftPlay(float t, float age) {
+        float hold = ShiftMotion.cradle(t), brush = ShiftMotion.brush(t);
+        float inspect = ShiftMotion.hold(t, 58, 64, 68, 76);
+        armR.xRot = Mth.lerp(hold, armR.xRot, -.62F - .10F * inspect);
+        armR.yRot = Mth.lerp(hold, armR.yRot, -.45F);
+        armR.zRot = Mth.lerp(hold, armR.zRot, .035F);
+        forearmR.xRot = Mth.lerp(hold, forearmR.xRot, -1.03F - .13F * inspect);
+        armL.xRot = Mth.lerp(hold, armL.xRot, -.71F);
+        armL.yRot = Mth.lerp(hold, armL.yRot, .48F);
+        forearmL.xRot = Mth.lerp(hold, forearmL.xRot, -.8F);
+        torso.yRot -= .12F * hold;
+        head.xRot = Mth.lerp(hold, head.xRot, .37F + .05F * brush - .13F * inspect);
+        head.yRot += (.17F - .11F * brush) * hold;
+        head.zRot += .13F * inspect;
+        hips.x -= .31F * hold;
+        armR.xRot += .018F * Mth.sin(age * .11F) * hold;
+    }
+
+    private void shiftBrushHand(float t) {
+        float contact = ShiftMotion.hold(t, 10, 19, 60, 68);
+        if (contact <= 0) return;
+        float stroke = ShiftMotion.brush(t);
+        // Both shoulders share the torso frame. Place the brushing palm along the tuft supported by the other hand.
+        var support = new org.joml.Vector3f(0, 4.2F, 0).rotate(KatanaRig.rotation(forearmR))
+                .add(forearmR.x, forearmR.y, forearmR.z).rotate(KatanaRig.rotation(armR)).add(armR.x, armR.y, armR.z);
+        var offset = new org.joml.Vector3f(1.35F + 2.45F * stroke, -.55F - .48F * stroke, -.50F - .98F * stroke)
+                .rotate(KatanaRig.rotation(torso).conjugate());
+        var target = support.add(offset).sub(armL.x, armL.y, armL.z);
+        KatanaRig.fitLimb(armL, forearmL, 4.2F, target, new org.joml.Vector3f(1, .75F, -.1F), contact);
     }
 
     // ------------------------------------------------------------------ 放電型の動き

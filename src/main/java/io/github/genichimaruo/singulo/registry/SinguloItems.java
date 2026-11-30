@@ -297,6 +297,9 @@ public final class SinguloItems {
     /** 放電型のスポーンエッグ（隠し型。一覧には出さない。/give で取る）。 */
     public static final DeferredItem<DeferredSpawnEggItem> SPARK_ANDROID_SPAWN_EGG = ITEMS.register("spark_android_spawn_egg",
             () -> new DeferredSpawnEggItem(SinguloEntities.SPARK_ANDROID, 0x4A4E58, 0xF4F25A, new Item.Properties()));
+    /** 可変型のスポーンエッグ。 */
+    public static final DeferredItem<DeferredSpawnEggItem> SHIFT_ANDROID_SPAWN_EGG = ITEMS.register("shift_android_spawn_egg",
+            () -> new DeferredSpawnEggItem(SinguloEntities.SHIFT_ANDROID, 0xC6E8C8, 0x96E6FF, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> HORIZON_WARDEN_SPAWN_EGG = ITEMS.register("horizon_warden_spawn_egg",
             () -> new DeferredSpawnEggItem(SinguloEntities.HORIZON_WARDEN, 0xECEEF0, 0xE86060, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> ECHO_SENTINEL_SPAWN_EGG = ITEMS.register("echo_sentinel_spawn_egg",
@@ -412,7 +415,8 @@ public final class SinguloItems {
             "horizon_warden_spawn_egg", "echo_sentinel_spawn_egg", "gravity_remnant_spawn_egg", "ergosphere_leviathan_spawn_egg",
             "last_archivist_spawn_egg", "foundry_overseer_spawn_egg", "nine_tails_spawn_egg");
     /** 段階に関係なく、名前を紫（エピック）にするアイテム（とても珍しい物）。 */
-    private static final java.util.Set<String> EPIC = java.util.Set.of("android_memory_gunner", "android_memory_katana", "android_memory_spark");
+    private static final java.util.Set<String> EPIC = java.util.Set.of("android_memory_gunner", "android_memory_katana", "android_memory_spark",
+            "android_memory_shift");
 
     static {
         // 装置ブロック
@@ -692,6 +696,7 @@ public final class SinguloItems {
         TAB_ORDER.add(SABER_ANDROID_SPAWN_EGG);
         TAB_ORDER.add(AXE_ANDROID_SPAWN_EGG);
         TAB_ORDER.add(BIT_ANDROID_SPAWN_EGG);
+        TAB_ORDER.add(SHIFT_ANDROID_SPAWN_EGG);
         for (var lamp : java.util.List.of(SinguloBlocks.RUIN_LAMP_AMBER, SinguloBlocks.RUIN_LAMP_VERDANT, SinguloBlocks.RUIN_LAMP_VIOLET,
                 SinguloBlocks.RUIN_LAMP_CRIMSON)) {
             block(lamp, 1);

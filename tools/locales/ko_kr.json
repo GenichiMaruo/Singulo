@@ -17490,5 +17490,29 @@
   "uses.singulo.fusion_circuit": {
     "source": "Used in: Awakened Fusion Core",
     "translation": "사용처: 각성의 융합핵"
+  },
+  "item.singulo.android_memory_shift": {
+    "source": "Compact Crystal Memory (Shift)",
+    "translation": "소형 크리스털 메모리(가변형)"
+  },
+  "summary.singulo.android_memory_shift": {
+    "source": "The design for printing Shift Androids.",
+    "translation": "가변형 안드로이드를 출력할 수 있는 설계."
+  },
+  "desc.singulo.android_memory_shift": {
+    "source": "A compact crystal memory holding the design of the Shift Android, the Nine Tails' tail design copied into a single tail. A pale foxfire circles inside its crystal. Found the first time an Android Hangar's cache is opened. Put it in an Android Assembly Station to print that design (it is not used up).",
+    "translation": "가변형 안드로이드의 설계를 기록한 소형 크리스털 메모리. 구미호의 꼬리 구조를 꼬리 하나에 옮긴 것으로, 결정 속을 푸르스름한 여우불이 돈다. 기체 격납고의 보관고를 처음 열면 얻는다. 안드로이드 조립 스테이션에 넣으면 그 형을 출력할 수 있다(소모되지 않음)."
+  },
+  "gui.singulo.android.nickname.shift": {
+    "source": "Renard",
+    "translation": "르나르"
+  },
+  "entity.singulo.shift_android": {
+    "source": "Shift Android \"Renard\"",
+    "translation": "가변형 안드로이드 \"르나르\""
+  },
+  "item.singulo.shift_android_spawn_egg": {
+    "source": "Shift Android Spawn Egg",
+    "translation": "가변형 안드로이드 생성 알"
   }
 }

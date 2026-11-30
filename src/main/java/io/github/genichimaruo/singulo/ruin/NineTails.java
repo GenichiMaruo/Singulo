@@ -397,6 +397,23 @@ public class NineTails extends RuinBoss {
         return new String[][] {{"overclock_chip", "1"}, {"fusion_circuit", "3"}, {"precision_actuator", "2"}};
     }
 
+    /** 可変型の設計メモリが落ちる確率（覚醒した九尾を倒したとき。人数に関係なく、1回の撃破で最大1個）。 */
+    public static final float SHIFT_MEMORY_CHANCE = 0.2F;
+
+    /** 覚醒した九尾の、人数で増えない報酬: ときどき可変型の設計メモリ（保管庫の初回の1つのほかに、もう1つ手に入る道）。 */
+    @Override
+    protected void dropAwakenedBonus(ServerLevel level) {
+        dropShiftMemory(random.nextFloat());
+    }
+
+    /** roll が {@link #SHIFT_MEMORY_CHANCE} より小さければ、可変型の設計メモリを残す。残したか。 */
+    public boolean dropShiftMemory(float roll) {
+        if (roll >= SHIFT_MEMORY_CHANCE) return false;
+        spawnAtLocation(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                io.github.genichimaruo.singulo.Singulo.id(io.github.genichimaruo.singulo.android.AndroidKind.SHIFT.memoryId()))), 1.0F);
+        return true;
+    }
+
     /** 覚醒した九尾が光砲を出すまでの残り（tick。GameTest 用）。 */
     public int raysIn() {
         return raysIn;

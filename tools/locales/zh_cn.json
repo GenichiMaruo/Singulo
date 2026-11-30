@@ -17490,5 +17490,29 @@
   "uses.singulo.fusion_circuit": {
     "source": "Used in: Awakened Fusion Core",
     "translation": "用途：觉醒的融合核"
+  },
+  "item.singulo.android_memory_shift": {
+    "source": "Compact Crystal Memory (Shift)",
+    "translation": "小型水晶存储器（可变型）"
+  },
+  "summary.singulo.android_memory_shift": {
+    "source": "The design for printing Shift Androids.",
+    "translation": "可打印可变型仿生人的设计。"
+  },
+  "desc.singulo.android_memory_shift": {
+    "source": "A compact crystal memory holding the design of the Shift Android, the Nine Tails' tail design copied into a single tail. A pale foxfire circles inside its crystal. Found the first time an Android Hangar's cache is opened. Put it in an Android Assembly Station to print that design (it is not used up).",
+    "translation": "记录可变型仿生人设计的小型水晶存储器。把九尾的尾巴构造移植到一条尾巴上，晶体中有青白色的狐火环绕。第一次打开机体格纳库的保管库时获得。放入仿生人组装站即可打印该型号（不会消耗）。"
+  },
+  "gui.singulo.android.nickname.shift": {
+    "source": "Renard",
+    "translation": "露娜尔"
+  },
+  "entity.singulo.shift_android": {
+    "source": "Shift Android \"Renard\"",
+    "translation": "可变型仿生人“露娜尔”"
+  },
+  "item.singulo.shift_android_spawn_egg": {
+    "source": "Shift Android Spawn Egg",
+    "translation": "可变型仿生人刷怪蛋"
   }
 }

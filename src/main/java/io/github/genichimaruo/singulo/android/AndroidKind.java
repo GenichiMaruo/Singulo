@@ -28,7 +28,12 @@ public enum AndroidKind {
      * 放電型（隠し型）。設計メモリは覚醒したエルゴ球の大蛇の隠し報酬。スポーンエッグと設計メモリは一覧に出さない。
      * バックパックを内蔵し、充電の満タンが1.5倍。印刷の電力は3倍。
      */
-    SPARK("spark", SinguloEntities.SPARK_ANDROID, Origin.HIDDEN, 3);
+    SPARK("spark", SinguloEntities.SPARK_ANDROID, Origin.HIDDEN, 3),
+    /**
+     * 可変型。設計メモリは機体格納庫の保管庫（初めて開けたとき）と、覚醒した九尾の報酬。遺構の印刷台と研究所の試作機には出ない。
+     * 隠し型ではないので、スポーンエッグと設計メモリは一覧に出す。バックパックを内蔵し、充電の満タンが1.5倍。印刷の電力は3倍。
+     */
+    SHIFT("shift", SinguloEntities.SHIFT_ANDROID, Origin.HIDDEN, 3);
 
     /** どこで手に入る型か（遺構の印刷台・研究所の試作機・隠し）。 */
     public enum Origin { RUIN, PROTOTYPE, HIDDEN }
@@ -63,7 +68,7 @@ public enum AndroidKind {
         return type.get();
     }
 
-    /** 愛称（ルミナ・ヴェルナ・ソレイユ・アルマ・ノクス・シエル・ルージュ・エクレール）の翻訳キー。 */
+    /** 愛称（ルミナ・ヴェルナ・ソレイユ・アルマ・ノクス・シエル・ルージュ・エクレール・ルナール）の翻訳キー。 */
     public String nicknameKey() {
         return "gui.singulo.android.nickname." + id;
     }

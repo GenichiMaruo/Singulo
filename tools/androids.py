@@ -109,6 +109,15 @@ VARIANTS = {
         'seed': 61,
         'inner': True,
     },
+    # 可変型「ルナール」: 薄緑の髪に白のインナーカラーと、九尾と同じ青白い光（狐の耳のセンサーと、腰の機械の尾は描画で出す）
+    'shift_android': {
+        'hair': ((198, 234, 200), (164, 210, 170), (128, 180, 140)),
+        'streak': ((246, 250, 246), (214, 228, 218)),
+        'accent': (150, 230, 255),
+        'iris': ((40, 140, 120), (140, 236, 214)),
+        'seed': 67,
+        'inner': True,
+    },
     # ビット型「ノクス」: 紺の髪に菫のひと房
     'bit_android': {
         'hair': ((50, 58, 98), (36, 42, 76), (24, 28, 54)),
@@ -966,7 +975,39 @@ def spark_memory(accent, Image):
     return sheet
 
 
-ANIMATED_MEMORIES = {'gunner': animated_memory, 'katana': katana_memory, 'spark': spark_memory}
+def shift_memory(accent, Image):
+    """可変型のアニメーションつきの小型クリスタルメモリ（縦に並べた16コマ）。
+
+    青白い狐火の玉が、結晶の縁を1周する（1コマに1歩。尾を引くように後ろの2歩が薄く残る）。玉が結晶の上を通る間は、
+    結晶がほのかに明るむ。表示灯は玉が上にいる間だけ灯る。
+    """
+    base = memory_icon(accent, Image)
+    sheet = Image.new('RGBA', (16, 16 * MEMORY_FRAMES), (0, 0, 0, 0))
+    hot = tuple(min(255, c + 70) for c in accent)
+    # 結晶（x 5〜10、y 2〜9）の縁を時計回りに16歩
+    ring = [(5, 2), (7, 2), (9, 2), (10, 3), (10, 5), (10, 7), (10, 9), (9, 9),
+            (8, 9), (7, 9), (6, 9), (5, 9), (5, 7), (5, 6), (5, 5), (5, 3)]
+    for f in range(MEMORY_FRAMES):
+        im = base.copy()
+        px = im.load()
+        top = ring[f][1] <= 3
+        if top:
+            for y in range(2, 10):
+                for x in range(5, 11):
+                    r, g, b, a = px[x, y]
+                    px[x, y] = (int(r + (hot[0] - r) * 0.15), int(g + (hot[1] - g) * 0.15), int(b + (hot[2] - b) * 0.15), a)
+        for back, (strength, colour) in enumerate(((1.0, (250, 255, 255)), (0.7, hot), (0.4, hot))):
+            x, y = ring[(f - back) % len(ring)]
+            r, g, b, a = px[x, y]
+            px[x, y] = (int(r + (colour[0] - r) * strength), int(g + (colour[1] - g) * strength),
+                        int(b + (colour[2] - b) * strength), max(a, int(255 * strength)))
+        lamp = 1.0 if top else 0.35
+        px[11, 11] = tuple(int(c * lamp) for c in accent) + (255,)
+        sheet.paste(im, (0, 16 * f))
+    return sheet
+
+
+ANIMATED_MEMORIES = {'gunner': animated_memory, 'katana': katana_memory, 'spark': spark_memory, 'shift': shift_memory}
 
 
 def memory_icon(accent, Image):

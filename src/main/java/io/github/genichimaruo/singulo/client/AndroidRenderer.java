@@ -48,7 +48,8 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         BIT("bit_android", BitAndroid.ACCENT, AndroidModel.BIT_LAYER, true),
         GUNNER("gunner_android", GunnerAndroid.ACCENT, AndroidModel.GUNNER_LAYER, false),
         KATANA("katana_android", KatanaAndroid.ACCENT, AndroidModel.KATANA_LAYER, false),
-        SPARK("spark_android", SparkAndroid.ACCENT, AndroidModel.SPARK_LAYER, false);
+        SPARK("spark_android", SparkAndroid.ACCENT, AndroidModel.SPARK_LAYER, false),
+        SHIFT("shift_android", io.github.genichimaruo.singulo.android.ShiftAndroid.ACCENT, AndroidModel.SHIFT_LAYER, false);
 
         final ResourceLocation texture;
         final ResourceLocation glow;
@@ -100,6 +101,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         addLayer(new Gun(this));
         addLayer(new Katana(this));
         addLayer(new SparkLayer(this));
+        addLayer(new ShiftLayer(this));
         addLayer(new Solar(this));
         addLayer(new Pickaxe(this));
         addLayer(new Tanks(this));
@@ -178,6 +180,10 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         renderMoves(android, partialTick, pose, buffers);
         if (android instanceof SparkAndroid spark) {
             SparkGear.renderFx(spark, partialTick, pose, buffers, entityRenderDispatcher.cameraOrientation(), sparkAnchors);
+        }
+        if (android instanceof io.github.genichimaruo.singulo.android.ShiftAndroid shift && shift.lineFlash() > 0) {
+            Vec3 from = muzzle(android, shift.lineFrom().subtract(shift.getPosition(partialTick)));
+            ShiftGear.renderFx(shift, partialTick, pose, buffers, from);
         }
         if (android instanceof BitAndroid bit) {
             renderBits(bit, partialTick, pose, buffers, light);
@@ -1631,6 +1637,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                 case GUNNER -> 0xCCE4F6;
                 case KATANA -> 0x28222A;
                 case SPARK -> 0x4A4E58;
+                case SHIFT -> 0xC6E8C8;
                 case BIT -> 0x323A62;
             };
         }
@@ -3274,6 +3281,21 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
      *     紅一閃で引き抜き、勝利時は刀礼を取ってから納める。刀身は暗い鋼に紅く光る刃文で、光が満ちるほど強く光る。</li>
      * </ul>
      */
+    /** 可変型の尾・道具・狐の耳（{@link ShiftGear}）。 */
+    final class ShiftLayer extends RenderLayer<RuinAndroid, AndroidModel> {
+        ShiftLayer(RenderLayerParent<RuinAndroid, AndroidModel> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buffers, int light, RuinAndroid android, float limbSwing, float limbSwingAmount,
+                           float partialTick, float age, float netHeadYaw, float headPitch) {
+            if (android instanceof io.github.genichimaruo.singulo.android.ShiftAndroid shift) {
+                ShiftGear.renderGear(AndroidRenderer.this, getParentModel(), pose, buffers, light, shift, partialTick, shift.animationAge(partialTick));
+            }
+        }
+    }
+
     /** 放電型の腰の機械・両腕の放電籠手・その間のケーブル（{@link SparkGear}）。 */
     final class SparkLayer extends RenderLayer<RuinAndroid, AndroidModel> {
         SparkLayer(RenderLayerParent<RuinAndroid, AndroidModel> parent) {

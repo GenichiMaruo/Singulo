@@ -26,7 +26,11 @@ public final class AndroidAnimationReview {
         measure(mc, AndroidRenderer.Variant.GUNNER, SinguloEntities.GUNNER_ANDROID.get(), GunnerAndroid.STATE_HOP, 10);
         measure(mc, AndroidRenderer.Variant.KATANA, SinguloEntities.KATANA_ANDROID.get(), KatanaAndroid.STATE_STEP, KatanaAndroid.STEP);
         measure(mc, AndroidRenderer.Variant.SPARK, SinguloEntities.SPARK_ANDROID.get(), SparkAndroid.STATE_PALM, SparkAndroid.PALM);
+        // The two handoffs inside Three Forms do not change the entity's state.
+        measure(mc, AndroidRenderer.Variant.SHIFT, SinguloEntities.SHIFT_ANDROID.get(), ShiftAndroid.STATE_SANPEN, ShiftAndroid.SANPEN);
+        measure(mc, AndroidRenderer.Variant.SHIFT, SinguloEntities.SHIFT_ANDROID.get(), ShiftAndroid.STATE_PLAY, ShiftAndroid.PLAY);
         checkLidsAndFlight(mc);
+        renderShiftWithOneBuffer(mc);
         var gunner = SinguloEntities.GUNNER_ANDROID.get().create(mc.level);
         gunner.setState(GunnerAndroid.STATE_SHOT);
         Vec3 a = new Vec3(3, 180, 4), b = a.add(.8, .2, -.5);
@@ -138,6 +142,17 @@ public final class AndroidAnimationReview {
         Vec3 second = android.flightStep(1);
         if (second.distanceTo(first) < .1 || android.flightStep(.5F).distanceTo(first.lerp(second, .5)) > .0001)
             throw new AssertionError("Exhaust skipped the change in flight speed");
+    }
+
+    /** A shared builder is closed as soon as a new material starts. Drawing another tail plate with it used to crash. */
+    private static void renderShiftWithOneBuffer(Minecraft mc) {
+        var subject = SinguloEntities.SHIFT_ANDROID.get().create(mc.level);
+        var renderer = mc.getEntityRenderDispatcher().getRenderer(subject);
+        try (var backing = new ByteBufferBuilder(32768)) {
+            var buffers = MultiBufferSource.immediate(backing);
+            renderer.render(subject, 0, .5F, new PoseStack(), buffers, LightTexture.FULL_BRIGHT);
+            buffers.endBatch();
+        }
     }
 
     private static void measure(Minecraft mc, AndroidRenderer.Variant variant, EntityType<? extends RuinAndroid> type, int state, int length) {
