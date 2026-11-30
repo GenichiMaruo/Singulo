@@ -1,0 +1,47 @@
+name: Singulo AI review calibration
+
+on:
+  push:
+    branches: [experiment/ai-review-calibration]
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+
+jobs:
+  replay:
+    if: >-
+      github.repository == 'GenichiMaruo/Singulo' &&
+      github.ref == 'refs/heads/experiment/ai-review-calibration' &&
+      github.event.created && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Collect two fixed and verified historical CI cases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/reviews"
+          python3 tools/ai_pr_review.py collect --pr 106 --run 46361630240 --out "$RUNNER_TEMP/quick.json"
+          python3 tools/ai_pr_review.py collect --pr 49 --run 40840033837 --out "$RUNNER_TEMP/failure.json"
+          python3 -c 'import json,sys; a,b=[json.load(open(p)) for p in sys.argv[1:]]; assert a["pr"]==106 and a["run_conclusion"]=="success" and a["files"]; assert b["pr"]==49 and b["run_conclusion"]=="failure" and b["files"]' "$RUNNER_TEMP/quick.json" "$RUNNER_TEMP/failure.json"
+      - name: Review each case once
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          python3 tools/ai_pr_review.py review --input "$RUNNER_TEMP/quick.json" --out "$RUNNER_TEMP/reviews/quick.json"
+          test -s "$RUNNER_TEMP/reviews/quick.json"
+          python3 tools/ai_pr_review.py review --input "$RUNNER_TEMP/failure.json" --out "$RUNNER_TEMP/reviews/failure.json"
+          test -s "$RUNNER_TEMP/reviews/failure.json"
+      - name: Save bounded review results
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ai-review-calibration
+          path: ${{ runner.temp }}/reviews/*.json
+          retention-days: 3
+          if-no-files-found: error
