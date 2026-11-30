@@ -11792,8 +11792,8 @@
     "translation": "用於：封印容器（奇點鎖）"
   },
   "uses.singulo.exotic_matter": {
-    "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 38 more",
-    "translation": "用途：視界匯流排、重力場穩定器、微型黑洞容器、黑洞炸彈、霍金收集器 等 38 項"
+    "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 39 more",
+    "translation": "用途：視界匯流排、重力場穩定器、微型黑洞容器、黑洞炸彈、霍金收集器 等 39 項"
   },
   "uses.singulo.accelerator_focusing_magnet": {
     "source": "Used in: Particle Accelerator",
@@ -11820,8 +11820,8 @@
     "translation": "用於：彭羅斯反應爐"
   },
   "uses.singulo.hawking_condensate": {
-    "source": "Used in: Micro Black Hole Vessel, Singularity Core, Singularity Key, Awakened Record Core, Awakened Echo Core and 6 more",
-    "translation": "用於：微型黑洞容器、奇點核心、奇點鎖鑰匙、覺醒記錄核、覺醒回聲核 等 6 個"
+    "source": "Used in: Micro Black Hole Vessel, Singularity Core, Singularity Key, Awakened Record Core, Awakened Echo Core and 7 more",
+    "translation": "用於：微型黑洞容器、奇點核心、奇點鎖鑰匙、覺醒記錄核、覺醒回聲核 等 7 個"
   },
   "uses.singulo.cooling_tower_heat_exchange_core": {
     "source": "Used in: Cooling Tower Controller, Cryogenic Cooling Tower, Cooling Tower Extension, Cryogenic Turbine, Jet Forge Heat Sink and 1 more",
@@ -17422,5 +17422,73 @@
   "entity.singulo.nine_tails_orb": {
     "source": "Foxfire",
     "translation": "狐火"
+  },
+  "advancement.singulo.awakened_nine_tails.description": {
+    "source": "Defeat the Awakened Nine Tails",
+    "translation": "擊敗覺醒的九尾"
+  },
+  "advancement.singulo.awakened_nine_tails.title": {
+    "source": "Nine Foxfires",
+    "translation": "九團狐火"
+  },
+  "desc.singulo.awakening_fusion_core": {
+    "source": "Fusion circuits charged with singularity power to rekindle the Nine Tails' foxfire. Use it on the guardian core of an Android Hangar to wake the Awakened Nine Tails: 2.5× health, 1.5× damage, faster moves, and its light cannon fires sooner and more often. Victory adds an overclock chip and more to the usual drops.",
+    "translation": "向融合迴路注入奇點之力，重新點燃九尾狐火的核心。在機體格納庫的守衛封印核上使用，覺醒的九尾就會醒來。體力 2.5 倍、攻擊 1.5 倍，招式間隔更短，光砲發動得更早、更頻繁。獲勝後，除通常獎勵外還能獲得超頻晶片等。"
+  },
+  "desc.singulo.fusion_circuit": {
+    "source": "The control circuit from the roots of the Nine Tails' tails. A foxfire core sealed in white ceramic let one body switch the tools of nine tails. Used to make the Awakened Fusion Core.",
+    "translation": "九尾尾巴根部的控制迴路。白色陶瓷基板中封著狐火之芯，讓一個身體切換九條尾巴的工具。可用於製作覺醒的融合核。"
+  },
+  "desc.singulo.portable_jammer": {
+    "source": "The jamming unit the Nine Tails used on escort androids, made small enough to carry. Use it to stop ruin androids and security drones within 12 blocks for 10 seconds (bosses are immune). They can still be hit while stopped. Holds 3 uses when full; recharge it by sneak-using a powered block or in a charging slot.",
+    "translation": "把九尾用來讓護衛仿生人停機的干擾裝置做成了能拿在手裡的大小。使用後，讓半徑 12 格內的遺跡仿生人與警衛無人機停止 10 秒（對首領無效）。停止期間仍可受到攻擊。充滿時可用 3 次，用電力充電（潛行右鍵有電力的方塊，或放入充電欄）。"
+  },
+  "gui.singulo.guardian.awakened_rematch.nine_tails": {
+    "source": "The awakening core resonates. The Awakened Nine Tails lights nine foxfires",
+    "translation": "覺醒核發生共鳴。覺醒的九尾點亮了九團狐火"
+  },
+  "howto.singulo.awakening_fusion_core": {
+    "source": "Made in: Singularity Encapsulator (stage 5)",
+    "translation": "製作：奇點封裝器（階段5）"
+  },
+  "item.singulo.awakening_fusion_core": {
+    "source": "Awakened Fusion Core",
+    "translation": "覺醒的融合核"
+  },
+  "item.singulo.fusion_circuit": {
+    "source": "Fusion Circuit",
+    "translation": "融合迴路"
+  },
+  "item.singulo.portable_jammer": {
+    "source": "Portable Jammer",
+    "translation": "攜帶式干擾器"
+  },
+  "message.singulo.jammer.nothing": {
+    "source": "Nothing nearby to jam",
+    "translation": "附近沒有可以干擾的對象"
+  },
+  "message.singulo.jammer.used": {
+    "source": "Jammed %s for 10 seconds",
+    "translation": "讓 %s 個目標停止了 10 秒"
+  },
+  "summary.singulo.awakening_fusion_core": {
+    "source": "Use on an Android Hangar's guardian core to fight the Awakened Nine Tails.",
+    "translation": "在機體格納庫的守衛封印核心上使用，可與覺醒的九尾戰鬥。"
+  },
+  "summary.singulo.fusion_circuit": {
+    "source": "The Nine Tails' tail control circuit. Makes the Awakened Fusion Core.",
+    "translation": "九尾尾巴的控制迴路。覺醒的融合核的材料。"
+  },
+  "summary.singulo.portable_jammer": {
+    "source": "Stops nearby ruin androids and security drones for 10 seconds.",
+    "translation": "讓附近的遺跡仿生人與警衛無人機停止 10 秒。"
+  },
+  "tooltip.singulo.jammer_uses": {
+    "source": "%s/%s uses left",
+    "translation": "剩餘 %s/%s 次"
+  },
+  "uses.singulo.fusion_circuit": {
+    "source": "Used in: Awakened Fusion Core",
+    "translation": "用途：覺醒的融合核"
   }
 }

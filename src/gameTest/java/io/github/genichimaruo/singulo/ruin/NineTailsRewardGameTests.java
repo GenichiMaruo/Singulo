@@ -1,0 +1,147 @@
+package io.github.genichimaruo.singulo.ruin;
+
+import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.item.PortableJammerItem;
+import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import io.github.genichimaruo.singulo.registry.SinguloItems;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** 九尾の報酬（0.24.0）: 携帯ジャマー・覚醒の融合核・落とす物。 */
+@GameTestHolder(Singulo.MODID)
+@PrefixGameTestTemplate(false)
+public final class NineTailsRewardGameTests {
+    private static final String EMPTY = "empty";
+
+    private NineTailsRewardGameTests() {}
+
+    private static RuinAndroid android(GameTestHelper h, BlockPos at) {
+        RuinAndroid a = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
+        a.moveTo(Vec3.atBottomCenterOf(h.absolutePos(at)), 0, 0);
+        h.getLevel().addFreshEntity(a);
+        a.skipPrinting(RuinAndroid.PRINT_TICKS);
+        return a;
+    }
+
+    private static ItemStack chargedJammer() {
+        ItemStack stack = new ItemStack(SinguloItems.PORTABLE_JAMMER.get());
+        PortableJammerItem.energy(stack).receiveEnergy(PortableJammerItem.CAPACITY, false);
+        return stack;
+    }
+
+    /**
+     * 携帯ジャマー: 遺構のアンドロイドと警備ドローンを10秒止め（ドローンは床へ落ちる）、護衛は止めない。止まっている間も傷つき、
+     * 敵として狙える。1回で3分の1の電力を使い、止めるものがいなければ電力を使わない。
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 320)
+    public static void portableJammerStopsRuinEnemiesForTenSeconds(GameTestHelper h) {
+        RuinAndroid hostile = android(h, new BlockPos(1, 1, 1));
+        RuinAndroid guard = android(h, new BlockPos(6, 1, 6));
+        guard.makeGuard(UUID.randomUUID(), h.absolutePos(new BlockPos(7, 1, 7)), RuinAndroid.MODE_FOLLOW, 0);
+        guard.setNoAi(true);                               // 止まった敵を護衛が倒してしまわないように（止めるかどうかだけを見る）
+        SecurityDrone drone = h.spawn(SinguloEntities.SECURITY_DRONE.get(), new BlockPos(1, 3, 6));
+        var player = h.makeMockServerPlayerInLevel();
+        player.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(4, 1, 4))));
+        player.getAbilities().instabuild = false;
+        ItemStack jammer = chargedJammer();
+        player.setItemInHand(InteractionHand.MAIN_HAND, jammer);
+        double[] droneY = new double[1];
+        h.runAfterDelay(5, () -> {
+            droneY[0] = drone.getY();
+            jammer.use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+            h.assertTrue(hostile.jammed(), "遺構のアンドロイドが止まらない");
+            h.assertTrue(drone.jammed(), "警備ドローンが止まらない");
+            h.assertFalse(guard.jammed(), "護衛まで止めた");
+            h.assertTrue(PortableJammerItem.usesLeft(jammer) == PortableJammerItem.USES - 1, "1回ぶんの電力を使っていない");
+            h.assertTrue(hostile.canBeSeenAsEnemy(), "止まった敵を狙えない");
+            float before = hostile.getHealth();
+            hostile.hurt(h.getLevel().damageSources().playerAttack(player), 3);
+            h.assertTrue(hostile.getHealth() < before, "止まった敵に攻撃が通らない");
+        });
+        Vec3[] at = new Vec3[1];
+        h.runAfterDelay(10, () -> at[0] = hostile.position());
+        h.runAfterDelay(60, () -> {
+            h.assertTrue(hostile.jammed() && hostile.position().distanceTo(at[0]) < 0.05, "止まっている間に動いた");
+            h.assertTrue(hostile.getTarget() == null && drone.getTarget() == null, "止まっている間に狙いを付けた");
+            h.assertTrue(drone.getY() < droneY[0] - 0.5, "止まったドローンが落ちない");
+        });
+        h.runAfterDelay(5 + PortableJammerItem.JAM_TICKS + 5, () -> {
+            h.assertFalse(hostile.jammed(), "10秒たっても止まったまま");
+            h.assertFalse(drone.jammed(), "10秒たってもドローンが止まったまま");
+            hostile.discard();
+            drone.discard();
+            int left = PortableJammerItem.energy(jammer).getEnergyStored();
+            jammer.use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+            h.assertTrue(PortableJammerItem.energy(jammer).getEnergyStored() == left, "止めるものがいないのに電力を使った");
+            guard.discard();
+            h.succeed();
+        });
+    }
+
+    /** 届く範囲は半径の中だけ。携帯ジャマーで止まった時間は、保存して読み込み直しても残る。 */
+    @GameTest(template = EMPTY)
+    public static void portableJammerReachAndSavedTime(GameTestHelper h) {
+        RuinAndroid near = android(h, new BlockPos(1, 1, 1));
+        RuinAndroid far = android(h, new BlockPos(6, 1, 6));
+        int n = AndroidJam.jamFor(h.getLevel(), Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 1, 1))), 3, 100);
+        h.assertTrue(n == 1 && near.jammed() && !far.jammed(), "半径の外まで止めた、または中を止めない");
+        CompoundTag tag = new CompoundTag();
+        near.saveWithoutId(tag);
+        RuinAndroid copy = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
+        copy.load(tag);
+        h.assertTrue(copy.jammed() && copy.jammedBy() == null, "読み込み直すと携帯ジャマーの妨害が外れた");
+        SecurityDrone drone = SinguloEntities.SECURITY_DRONE.get().create(h.getLevel());
+        drone.jamFor(100);
+        CompoundTag droneTag = new CompoundTag();
+        drone.saveWithoutId(droneTag);
+        SecurityDrone droneCopy = SinguloEntities.SECURITY_DRONE.get().create(h.getLevel());
+        droneCopy.load(droneTag);
+        h.assertTrue(droneCopy.jammed(), "読み込み直すとドローンの妨害が外れた");
+        near.discard();
+        far.discard();
+        h.succeed();
+    }
+
+    /** 携帯ジャマーは電力ストレージの充電の枠で充電できる（アイテムの電力の能力を持つ）。 */
+    @GameTest(template = EMPTY)
+    public static void portableJammerTakesCharge(GameTestHelper h) {
+        ItemStack stack = new ItemStack(SinguloItems.PORTABLE_JAMMER.get());
+        var energy = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+        h.assertTrue(energy != null && energy.canReceive(), "電力を受け取れない");
+        h.assertTrue(energy.getMaxEnergyStored() == PortableJammerItem.USES * PortableJammerItem.FE_PER_USE, "満タンが3回ぶんでない");
+        energy.receiveEnergy(Integer.MAX_VALUE, false);
+        h.assertTrue(PortableJammerItem.usesLeft(stack) == PortableJammerItem.USES, "満タンで3回使えない");
+        h.succeed();
+    }
+
+    /** 機体格納庫の覚醒核は覚醒の融合核。覚醒した九尾は、光砲を早く出す。九尾の落とす物の表がある。 */
+    @GameTest(template = EMPTY)
+    public static void awakenedNineTailsUsesTheFusionCore(GameTestHelper h) {
+        h.assertTrue("awakening_fusion_core".equals(GuardianCoreBlockEntity.awakeningCoreId("hangar")), "格納庫の覚醒核が違う");
+        var core = GuardianCoreBlockEntity.awakeningCoreFor(SinguloEntities.NINE_TAILS.get());
+        h.assertTrue(core != null && core != Items.AIR, "九尾の覚醒核がない");
+        h.assertTrue(GuardianCoreBlockEntity.isAwakeningCore(new ItemStack(core)), "覚醒の融合核を覚醒核と認めない");
+        NineTails boss = SinguloEntities.NINE_TAILS.get().create(h.getLevel());
+        boss.makeAwakened();
+        h.assertTrue(boss.awakened() && boss.raysIn() <= Math.round(NineTails.RAY_FIRST * NineTails.RAY_AWAKENED),
+                "覚醒しても光砲が早まらない");
+        LootTable loot = h.getLevel().getServer().reloadableRegistries().getLootTable(
+                ResourceKey.create(Registries.LOOT_TABLE, Singulo.id("entities/nine_tails")));
+        h.assertTrue(loot != LootTable.EMPTY, "九尾の落とす物の表がない");
+        h.succeed();
+    }
+}

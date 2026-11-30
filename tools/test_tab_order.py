@@ -109,7 +109,7 @@ class CreativeTabOrderTests(unittest.TestCase):
     def test_awakening_cores_follow_boss_order(self):
         cores = [i for i in self.order if i.startswith('awakening_')]
         self.assertEqual(cores, ['awakening_echo_core', 'awakening_gravity_core', 'awakening_foundry_core',
-                                 'awakening_record_core', 'awakening_ergosphere_core'])
+                                 'awakening_fusion_core', 'awakening_record_core', 'awakening_ergosphere_core'])
         last = self.order.index('awakening_ergosphere_core')
         self.assertEqual(self.order[last + 1:last + 7],
                          ['echo_chapter', 'gravity_chapter', 'horizon_chapter', 'ergosphere_chapter',

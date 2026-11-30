@@ -154,6 +154,8 @@ public class NineTails extends RuinBoss {
      */
     public static final int RAY_COUNT = 5, MAX_RAYS = 9, RAY_AIM = 14, RAY_FIRE = 36, RAY_TIME = 120, RAY_EXPOSED = 40;
     public static final int RAY_FIRST = 500, RAY_INTERVAL = 700, RAY_INTERVAL_2 = 520;
+    /** 覚醒した九尾の光砲の間（最初と、その後の間に掛ける）。 */
+    public static final float RAY_AWAKENED = 0.7F;
     public static final double RAY_HEIGHT = 9, RAY_SPEED = 0.175, RAY_WIDTH = 0.60, RAY_SPREAD = 5.5;
     private static final double RAY_PERCH_RADIUS = 10.5, RAY_FRONT_CLEARANCE = 2.35;
     // Two cannons over one shoulder and three over the other. Leave the mask and upper body visible down the firing line.
@@ -375,6 +377,29 @@ public class NineTails extends RuinBoss {
     @Override
     protected BossEvent.BossBarColor awakenedColor() {
         return BossEvent.BossBarColor.PURPLE;
+    }
+
+    /** 光砲までの間（覚醒した九尾は短い）。 */
+    private int rayInterval(int ticks) {
+        return awakened() ? Math.round(ticks * RAY_AWAKENED) : ticks;
+    }
+
+    /** 覚醒すると、最初の光砲も早まる。 */
+    @Override
+    public void makeAwakened() {
+        super.makeAwakened();
+        raysIn = Math.min(raysIn, rayInterval(RAY_FIRST));
+    }
+
+    /** 覚醒した九尾を倒したときの追加の報酬。 */
+    @Override
+    protected String[][] awakenedRewards() {
+        return new String[][] {{"overclock_chip", "1"}, {"fusion_circuit", "3"}, {"precision_actuator", "2"}};
+    }
+
+    /** 覚醒した九尾が光砲を出すまでの残り（tick。GameTest 用）。 */
+    public int raysIn() {
+        return raysIn;
     }
 
     @Override
@@ -601,7 +626,7 @@ public class NineTails extends RuinBoss {
         double dist = horizontal(target.position());
         approach(target, dist);
         if (phase() < 3 && raysIn <= 0) {
-            raysIn = phase() == 2 ? RAY_INTERVAL_2 : RAY_INTERVAL;
+            raysIn = rayInterval(phase() == 2 ? RAY_INTERVAL_2 : RAY_INTERVAL);
             startMove(Move.RAYS, target);                 // 決まった間ごとの必殺技
             return;
         }

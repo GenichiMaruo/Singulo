@@ -49,7 +49,7 @@ public class SecurityDroneRenderer extends MobRenderer<SecurityDrone, SecurityDr
     public void render(SecurityDrone drone, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         super.render(drone, yaw, partialTick, pose, buffers, light);
         int state = drone.state();
-        if (state == SecurityDrone.STATE_RAM_WINDUP || state == SecurityDrone.STATE_PULSE) {
+        if (!drone.jammed() && (state == SecurityDrone.STATE_RAM_WINDUP || state == SecurityDrone.STATE_PULSE)) {
             // 前触れ: レンズ（または胴）がまぶしく光る
             float t = drone.tickCount + partialTick;
             float pulse = 0.8F + 0.3F * Mth.sin(t * 1.5F);
@@ -84,6 +84,7 @@ public class SecurityDroneRenderer extends MobRenderer<SecurityDrone, SecurityDr
         @Override
         public void render(PoseStack pose, MultiBufferSource buffers, int light, SecurityDrone drone, float limbSwing,
                            float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+            if (drone.jammed()) return;                                   // 携帯ジャマーで止まっている間は消える
             VertexConsumer vc = buffers.getBuffer(GLOW[Mth.clamp(drone.tier(), 1, 3) - 1]);
             getParentModel().renderToBuffer(pose, vc, 0xF00000, OverlayTexture.NO_OVERLAY);
         }
@@ -154,6 +155,14 @@ public class SecurityDroneRenderer extends MobRenderer<SecurityDrone, SecurityDr
             body.xRot = headPitch * Mth.DEG_TO_RAD + (state == SecurityDrone.STATE_RAM ? 0.5F : 0.15F * limbSwingAmount);
             if (alert) {
                 body.zRot = 0.06F * Mth.sin(ageInTicks * 3.0F);
+            }
+            if (drone.jammed()) {
+                // 止まっている: 浮き沈みも回転もやめ、少し傾いて床に転がる
+                body.y = 19;
+                body.xRot = 0.35F;
+                body.zRot = 0.2F + 0.03F * Mth.sin(ageInTicks * 2.1F);
+                ring.xRot = 0.12F;
+                return;
             }
             ring.yRot = ageInTicks * (alert ? 0.6F : 0.05F);
             ring.xRot = 0.1F * Mth.sin(ageInTicks * 0.07F);

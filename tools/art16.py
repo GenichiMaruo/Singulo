@@ -1569,6 +1569,44 @@ def book(cover, band):
                                d.rectangle([7, 7, 10, 9], outline=rgba(band))))
 
 
+def fusion_circuit():
+    """融合回路: 九尾の尾の白い陶磁の八角の基板に、青白い狐火の芯を封じた回路。芯のまわりの黒い封止から、光の筋が四方と斜めへ伸びる。"""
+    board, rim, seal, glow, core = (234, 238, 244), (168, 178, 194), (36, 44, 60), (110, 214, 250), (236, 252, 255)
+
+    def f(d):
+        d.polygon([(5, 2), (10, 2), (13, 5), (13, 10), (10, 13), (5, 13), (2, 10), (2, 5)], fill=rgba(board))
+        d.line([(10, 13), (13, 10)], fill=rgba(rim))
+        d.line([(5, 13), (10, 13)], fill=rgba(rim))
+        for a, b in (((7, 2), (7, 4)), ((8, 11), (8, 13)), ((2, 8), (4, 8)), ((11, 7), (13, 7))):
+            d.line([a, b], fill=rgba(glow))
+        for p in ((4, 4), (11, 4), (4, 11), (11, 11)):
+            d.point(p, fill=rgba(lighten(glow, 0.3)))
+        d.rectangle([5, 5, 10, 10], fill=rgba(seal))
+        d.rectangle([6, 6, 9, 9], outline=rgba(glow))
+        d.rectangle([7, 7, 8, 8], fill=rgba(core))
+    return outlined(f)
+
+
+def portable_jammer():
+    """携帯ジャマー: 片手で持つ黒鉄の本体。上に2本のアンテナ（先が光る）、前に妨害波を出す水色の輪、下に残りの回数の3つの灯。"""
+    body, edge, grip, glow = (70, 76, 90), (112, 120, 136), (44, 48, 58), (110, 214, 250)
+
+    def f(d):
+        d.line([(5, 1), (5, 5)], fill=rgba(edge))
+        d.line([(10, 2), (10, 5)], fill=rgba(edge))
+        d.point((5, 1), fill=rgba(lighten(glow, 0.4)))
+        d.point((10, 2), fill=rgba(lighten(glow, 0.4)))
+        d.rectangle([3, 5, 12, 14], fill=rgba(body))
+        d.line([(3, 5), (3, 14)], fill=rgba(edge))
+        d.line([(3, 5), (12, 5)], fill=rgba(edge))
+        d.ellipse([5, 6, 10, 11], outline=rgba(glow))
+        d.rectangle([7, 8, 8, 9], fill=rgba((236, 252, 255)))
+        d.rectangle([4, 12, 11, 14], fill=rgba(grip))
+        for x in (5, 7, 9):
+            d.point((x + 1, 13), fill=rgba(glow))
+    return outlined(f)
+
+
 def device(body, screen, beam=None):
     def f(d):
         d.rectangle([4, 5, 11, 13], fill=rgba(body))
@@ -2318,6 +2356,9 @@ ITEM_ART = {
     'awakening_ergosphere_core': lambda: crystal_cluster((140, 104, 250), mark=(240, 228, 255), star=True),
     'awakening_foundry_core': lambda: crystal_cluster((246, 136, 64), mark=(255, 236, 214), star=True),
     'precision_actuator': precision_actuator,
+    'fusion_circuit': fusion_circuit,
+    'awakening_fusion_core': lambda: crystal_cluster((150, 236, 246), mark=(244, 254, 255), star=True),
+    'portable_jammer': portable_jammer,
     'echo_chapter': lambda: scroll((232, 246, 255), (80, 196, 240)),
     'gravity_chapter': lambda: scroll((236, 226, 250), (140, 90, 230)),
     'horizon_chapter': lambda: scroll((242, 242, 255), (150, 190, 255)),

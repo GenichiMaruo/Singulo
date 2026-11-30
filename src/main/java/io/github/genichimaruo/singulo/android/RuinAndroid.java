@@ -313,6 +313,8 @@ public abstract class RuinAndroid extends Monster {
     @Nullable
     private java.util.UUID jammedBy;
     private int jamMissing;
+    /** 携帯ジャマーで止まっている残りの tick（保存する）。ボスの妨害と違い、止まっている間も傷つき、狙われる。 */
+    private int jamTicks;
 
     /**
      * 護衛の持ち物: 0 は自己修理キット（1スタック）、1 は装甲板（胸当てとして働く）、2 はバッテリーアップグレード（2個まで）、
@@ -3036,7 +3038,7 @@ public abstract class RuinAndroid extends Monster {
             }
             return;
         }
-        if (jammedBy != null) {
+        if (jammedBy != null || jamTicks > 0) {
             tickJammed((ServerLevel) level());
             return;
         }
@@ -3163,7 +3165,24 @@ public abstract class RuinAndroid extends Monster {
 
     /** 妨害で止まっているか（手元でも分かる）。 */
     public boolean jammed() {
-        return level().isClientSide ? entityData.get(JAMMED) : jammedBy != null;
+        return level().isClientSide ? entityData.get(JAMMED) : jammedBy != null || jamTicks > 0;
+    }
+
+    /** ボスの妨害で止まっているか（傷つかず、狙われない）。携帯ジャマーで止まっているだけなら偽。 */
+    private boolean bossJammed() {
+        return jammedBy != null;
+    }
+
+    /** 携帯ジャマー: ticks のあいだ止める（もっと長く止まっていれば、そのまま）。戦い・作業をやめ、狙いを外す。 */
+    public void jamFor(int ticks) {
+        if (!jammed()) {
+            playSound(io.github.genichimaruo.singulo.registry.SinguloSounds.get("android.power_down"), 0.8F, 0.7F);
+        }
+        jamTicks = Math.max(jamTicks, ticks);
+        entityData.set(JAMMED, true);
+        setTarget(null);
+        getNavigation().stop();
+        setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
     }
 
     @Nullable
@@ -3173,7 +3192,7 @@ public abstract class RuinAndroid extends Monster {
 
     /** 妨害で止める（source が倒されるか、いなくなるまで）。戦い・作業・プログラムをやめ、狙いを外す。 */
     public void jam(java.util.UUID source) {
-        if (jammedBy == null) {
+        if (!jammed()) {
             playSound(io.github.genichimaruo.singulo.registry.SinguloSounds.get("android.power_down"), 0.8F, 0.7F);
         }
         jammedBy = source;
@@ -3191,16 +3210,24 @@ public abstract class RuinAndroid extends Monster {
         }
         jammedBy = null;
         jamMissing = 0;
+        if (jamTicks > 0) {
+            return;                                        // 携帯ジャマーの時間が残っていれば、それが切れるまで止まったまま
+        }
         entityData.set(JAMMED, false);
         playSound(io.github.genichimaruo.singulo.registry.SinguloSounds.get("android.charged"), 0.8F, 1.2F);
     }
 
-    /** 止まっている間: 動かず、火花を散らす。止めたボスがいなくなったら動き出す。 */
+    /** 止まっている間: 動かず、火花を散らす。止めたボスがいなくなったら、携帯ジャマーの時間が切れたら動き出す。 */
     private void tickJammed(ServerLevel level) {
         getNavigation().stop();
         setTarget(null);
         setDeltaMovement(0, getDeltaMovement().y, 0);
-        if (tickCount % 20 == 0) {
+        if (jamTicks > 0 && --jamTicks == 0 && jammedBy == null) {
+            entityData.set(JAMMED, false);
+            playSound(io.github.genichimaruo.singulo.registry.SinguloSounds.get("android.charged"), 0.8F, 1.2F);
+            return;
+        }
+        if (jammedBy != null && tickCount % 20 == 0) {
             Entity source = level.getEntity(jammedBy);
             boolean present = source instanceof LivingEntity l && l.isAlive();
             jamMissing = present ? 0 : jamMissing + 1;
@@ -3224,7 +3251,7 @@ public abstract class RuinAndroid extends Monster {
     /** 止まっている間は、ほかのモブから敵として狙われない。 */
     @Override
     public boolean canBeSeenAsEnemy() {
-        return !jammed() && super.canBeSeenAsEnemy();
+        return !bossJammed() && super.canBeSeenAsEnemy();
     }
 
     @Override
@@ -3522,8 +3549,8 @@ public abstract class RuinAndroid extends Monster {
         if (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return super.hurt(source, amount);
         }
-        if (!printed() || dismantling || jammed()) {
-            return false;                                // 妨害で止まっている間も傷つかない
+        if (!printed() || dismantling || bossJammed()) {
+            return false;                                // ボスの妨害で止まっている間も傷つかない（携帯ジャマーでは傷つく）
         }
         Entity by = source.getEntity();
         if (guard ? by instanceof Player p && !intruder(p) || by instanceof RuinAndroid a && a.isGuard() || isBoss(by) && !bossHunter()
@@ -3647,6 +3674,9 @@ public abstract class RuinAndroid extends Monster {
         if (jammedBy != null) {
             tag.putUUID("jammed_by", jammedBy);
         }
+        if (jamTicks > 0) {
+            tag.putInt("jam_ticks", jamTicks);
+        }
         tag.putInt("charge", charge());
         tag.putInt("print", entityData.get(PRINT));
         if (homeAddress != null) {
@@ -3716,7 +3746,8 @@ public abstract class RuinAndroid extends Monster {
         facilitySpawned = tag.getBoolean("facility_spawned");
         jammedBy = tag.hasUUID("jammed_by") ? tag.getUUID("jammed_by") : null;
         jamMissing = 0;
-        entityData.set(JAMMED, jammedBy != null);
+        jamTicks = Math.max(0, tag.getInt("jam_ticks"));
+        entityData.set(JAMMED, jammedBy != null || jamTicks > 0);
 
         if (tag.contains("print")) {
             entityData.set(PRINT, Mth.clamp(tag.getInt("print"), 0, PRINT_TICKS));

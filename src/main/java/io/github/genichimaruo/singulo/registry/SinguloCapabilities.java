@@ -184,6 +184,8 @@ public final class SinguloCapabilities {
                 SinguloItems.INERTIAL_CONTROL_GAUNTLET.get(), SinguloItems.GRAVITON_MANIPULATOR.get());
         event.registerItem(Capabilities.EnergyStorage.ITEM,
                 (stack, ctx) -> io.github.genichimaruo.singulo.item.NeutrinoScannerItem.energy(stack), SinguloItems.NEUTRINO_SCANNER.get());
+        event.registerItem(Capabilities.EnergyStorage.ITEM,
+                (stack, ctx) -> io.github.genichimaruo.singulo.item.PortableJammerItem.energy(stack), SinguloItems.PORTABLE_JAMMER.get());
 
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.NEUTRINO_OBSERVATORY.get(),
                 (be, side) -> be.energy());

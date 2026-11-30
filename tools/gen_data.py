@@ -91,7 +91,7 @@ def stage_of(name):
     return {'クリエイティブ用液体ゴミ箱': 6, '酸素': 1, '磁気単極子': 2, 'オーバークロック・チップ': 2, '重力ブーツ': 3, '触媒安定化剤': 4,
             '次元ポケット': 5, '封印記録': 5, '隕鉄の原石': 2, '星屑': 2, '雷ガラス': 3, '高圧結晶': 3, '虚空の塵': 5,
             '隕石の溶融殻': 2, '隕鉄塊': 2, '星屑の結晶': 2, '隕石の核': 2, '雷ガラス塊': 3, '遺構の照明（琥珀）': 2, '遺構の照明（翠）': 3, '遺構の照明（菫）': 4,
-            '遺構の照明（紅）': 5, '番人の投影核': 3, '縮退核': 4, '精密アクチュエーター': 4, '残響の断章': 5, '重力の断章': 5, '地平線の断章': 5,
+            '遺構の照明（紅）': 5, '番人の投影核': 3, '縮退核': 4, '精密アクチュエーター': 4, '融合回路': 4, '携帯ジャマー': 4, '残響の断章': 5, '重力の断章': 5, '地平線の断章': 5,
             '渦の断章': 5, '記録者の光輪': 5, '残光の翼': 5, '小型クリスタルメモリ（光刃型）': 2, '小型クリスタルメモリ（鞭型）': 2,
             '小型クリスタルメモリ（光剣型）': 2, '小型クリスタルメモリ（斧型）': 4, '小型クリスタルメモリ（ビット型）': 4,
             '小型クリスタルメモリ（射撃型）': 4, '小型クリスタルメモリ（放電型）': 5, 'ドローン用クリスタルメモリ': 2,
@@ -1571,6 +1571,11 @@ UI_LANG = {
                                                  'The bells of Nine Tails fall silent. The vault field dissipates'),
     'gui.singulo.guardian.reset.nine_tails': ('挑戦者がいなくなり、九尾は格納庫の奥へ戻った',
                                               'No challenger remains. Nine Tails retreats into the hangar'),
+    'gui.singulo.guardian.awakened_rematch.nine_tails': ('覚醒核が共鳴する。覚醒した九尾が、九つの狐火を灯した',
+                                                         'The awakening core resonates. The Awakened Nine Tails lights nine foxfires'),
+    'message.singulo.jammer.used': ('%s体を止めた（10秒）', 'Jammed %s for 10 seconds'),
+    'message.singulo.jammer.nothing': ('近くに止められるものがない', 'Nothing nearby to jam'),
+    'tooltip.singulo.jammer_uses': ('残り %s/%s 回', '%s/%s uses left'),
     'gui.singulo.guardian.awakened.foundry_overseer': ('製造ラインが動き出した。製造統括AI「ファウンドリ」が目を覚ました',
                                                        'The production lines start up. The Foundry Overseer wakes'),
     'gui.singulo.guardian.defeated.foundry_overseer': ('ファウンドリの単眼が消えた。製造ラインが止まり、保管庫の力場が消えた',
@@ -3721,7 +3726,7 @@ def tags():
         'minecraft:enderman', 'minecraft:shulker', mid_entity('horizon_warden'), mid_entity('gravity_remnant')]})
     write_json(t / 'c' / 'tags' / 'entity_type' / 'bosses.json', {'values': [mid_entity(b) for b in
                                                                            ('horizon_warden', 'echo_sentinel', 'gravity_remnant',
-                                                                            'foundry_overseer')]})
+                                                                            'foundry_overseer', 'nine_tails')]})
     # 潮汐ダメージ（ウォーデンの特異点、のちにPリアクターの潮汐帯）は防具を無視する
     write_json(DATA / 'damage_type' / 'tidal.json', {'message_id': 'singulo.tidal', 'exhaustion': 0.0, 'scaling': 'never'})
     # 降着ジェット鍛造炉のジェットとビーム（防具を無視する）
@@ -3888,6 +3893,8 @@ BOSS_LOOT = {
     'gravity_remnant': [('縮退核', 3, 3), ('高圧結晶', 2, 4)],
     'ergosphere_leviathan': [('渦の断章', 1, 1), ('エキゾチック物質', 4, 6), ('H凝縮体', 2, 3)],
     'foundry_overseer': [('精密アクチュエーター', 3, 4), ('アンドロイドキット', 1, 2)],
+    # 携帯ジャマーは、ときどき（4つ目は1回の抽選で出る確率）
+    'nine_tails': [('融合回路', 2, 3), ('精密アクチュエーター', 2, 3), ('携帯ジャマー', 1, 1, 0.15)],
     # 前室の中ボス（搬送機は段階4、炉殻修理機は段階5の装備で挑む）
     'containment_hauler': [('高圧結晶', 2, 3), ('クリスタルメモリ', 1, 2)],
     'hull_repairer': [('エキゾチック物質', 1, 2), ('クリスタルメモリ', 1, 2)],
@@ -3897,12 +3904,15 @@ BOSS_LOOT = {
 def boss_loot():
     for boss, drops in BOSS_LOOT.items():
         pools = []
-        for name, lo, hi in drops:
+        for name, lo, hi, *chance in drops:
             entry = {'type': 'minecraft:item', 'name': mid(name)}
             if hi > 1:
                 entry['functions'] = [{'function': 'minecraft:set_count',
                                        'count': lo if lo == hi else {'type': 'minecraft:uniform', 'min': lo, 'max': hi}}]
-            pools.append({'rolls': 1, 'entries': [entry]})
+            pool = {'rolls': 1, 'entries': [entry]}
+            if chance:
+                pool['conditions'] = [{'condition': 'minecraft:random_chance', 'chance': chance[0]}]
+            pools.append(pool)
         write_json(DATA / 'loot_table' / 'entities' / f'{boss}.json', {'type': 'minecraft:entity', 'pools': pools})
     facility_loot()
 
@@ -4278,7 +4288,7 @@ TAB_GROUPS = [
     ('道具と装備', [
         'fluid_canister', 'neutrino_scanner', 'neutrino_scanner_module_2', 'neutrino_scanner_module_3',
         'inertial_control_gauntlet', 'magnetic_bottle', 'black_hole_bomb', 'graviton_manipulator',
-        'metric_drive', 'gravity_boots', 'dimensional_pocket', 'afterglow_wings',
+        'metric_drive', 'gravity_boots', 'dimensional_pocket', 'portable_jammer', 'afterglow_wings',
     ]),
     ('触媒', [
         'muon_catalyst', 'bose_condensate_catalyst', 'time_crystal_catalyst', 'singularity_core',
@@ -4353,9 +4363,9 @@ TAB_GROUPS = [
     ]),
     ('回収物と記録', None),
     ('ボスの戦利品', [
-        'sentinel_core', 'degenerate_nucleus', 'precision_actuator',
-        # 覚醒の核は、元のボスを倒す順（研究棟→封鎖培養施設→地下アンドロイド研究所→最終実験施設→沈んだ炉心区画）
-        'awakening_echo_core', 'awakening_gravity_core', 'awakening_foundry_core', 'awakening_record_core',
+        'sentinel_core', 'degenerate_nucleus', 'precision_actuator', 'fusion_circuit',
+        # 覚醒の核は、元のボスを倒す順（研究棟→封鎖培養施設→地下アンドロイド研究所→機体格納庫→最終実験施設→沈んだ炉心区画）
+        'awakening_echo_core', 'awakening_gravity_core', 'awakening_foundry_core', 'awakening_fusion_core', 'awakening_record_core',
         'awakening_ergosphere_core',
         # 最後の記録者: 覚醒したボスの断章 → 束ねた終焉の記録（呼び出し）→ 光輪（戦利品）
         'echo_chapter', 'gravity_chapter', 'horizon_chapter', 'ergosphere_chapter',

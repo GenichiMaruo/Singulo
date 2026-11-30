@@ -103,6 +103,7 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
             case "culture_facility" -> "awakening_gravity_core";
             case "sunken_reactor" -> "awakening_ergosphere_core";
             case "android_lab" -> "awakening_foundry_core";
+            case "hangar" -> "awakening_fusion_core";
             default -> null;
         };
     }
@@ -113,7 +114,8 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
         String id = type == SinguloEntities.ECHO_SENTINEL.get() ? "awakening_echo_core"
                 : type == SinguloEntities.GRAVITY_REMNANT.get() ? "awakening_gravity_core"
                 : type == SinguloEntities.ERGOSPHERE_LEVIATHAN.get() ? "awakening_ergosphere_core"
-                : type == SinguloEntities.FOUNDRY_OVERSEER.get() ? "awakening_foundry_core" : null;
+                : type == SinguloEntities.FOUNDRY_OVERSEER.get() ? "awakening_foundry_core"
+                : type == SinguloEntities.NINE_TAILS.get() ? "awakening_fusion_core" : null;
         return id == null ? null : net.minecraft.core.registries.BuiltInRegistries.ITEM.get(io.github.genichimaruo.singulo.Singulo.id(id));
     }
 
@@ -121,7 +123,8 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
     public static boolean isAwakeningCore(net.minecraft.world.item.ItemStack stack) {
         return stack.is(awakeningCoreFor(SinguloEntities.ECHO_SENTINEL.get())) || stack.is(awakeningCoreFor(SinguloEntities.GRAVITY_REMNANT.get()))
                 || stack.is(awakeningCoreFor(SinguloEntities.ERGOSPHERE_LEVIATHAN.get()))
-                || stack.is(awakeningCoreFor(SinguloEntities.FOUNDRY_OVERSEER.get()));
+                || stack.is(awakeningCoreFor(SinguloEntities.FOUNDRY_OVERSEER.get()))
+                || stack.is(awakeningCoreFor(SinguloEntities.NINE_TAILS.get()));
     }
 
     public List<BlockPos> projectors() {

@@ -73,6 +73,9 @@ public final class SinguloItems {
             "magnetic_bottle", () -> new io.github.genichimaruo.singulo.item.MagneticBottleItem(new Item.Properties().rarity(Rarity.RARE), 4));
     public static final DeferredItem<io.github.genichimaruo.singulo.item.NeutrinoScannerItem> NEUTRINO_SCANNER = ITEMS.register(
             "neutrino_scanner", () -> new io.github.genichimaruo.singulo.item.NeutrinoScannerItem(new Item.Properties().rarity(Rarity.RARE), 3));
+    /** 携帯ジャマー（九尾の報酬。近くの遺構のアンドロイドと警備ドローンを止める）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.item.PortableJammerItem> PORTABLE_JAMMER = ITEMS.register(
+            "portable_jammer", () -> new io.github.genichimaruo.singulo.item.PortableJammerItem(new Item.Properties().rarity(Rarity.RARE), 4));
     public static final DeferredItem<io.github.genichimaruo.singulo.item.ExplorerCompassItem> EXPLORER_COMPASS = ITEMS.register(
             "explorer_compass", () -> new io.github.genichimaruo.singulo.item.ExplorerCompassItem(new Item.Properties(), 1));
     public static final DeferredItem<io.github.genichimaruo.singulo.item.FacilityReconstructorItem> FACILITY_RECONSTRUCTOR = ITEMS.register(
@@ -331,6 +334,7 @@ public final class SinguloItems {
             Map.entry("gravity_boots", 3),
             Map.entry("catalyst_stabilizer", 4),
             Map.entry("dimensional_pocket", 5),
+            Map.entry("portable_jammer", 4),
             Map.entry("sealed_record", 5),
             Map.entry("inertial_control_gauntlet", 3),
             Map.entry("graviton_manipulator", 5),
@@ -698,6 +702,7 @@ public final class SinguloItems {
         TAB_ORDER.add(GRAVITY_BOOTS);
         TAB_ORDER.add(CATALYST_STABILIZER);
         TAB_ORDER.add(DIMENSIONAL_POCKET);
+        TAB_ORDER.add(PORTABLE_JAMMER);
         TAB_ORDER.add(SEALED_RECORD);
         // クリエイティブ専用（並びの最後）
         block(SinguloBlocks.CREATIVE_ENERGY_SOURCE, 6);

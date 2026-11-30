@@ -188,6 +188,8 @@ ADVANCEMENTS += [
      '格納庫の扉', '機体格納庫の保管庫を開ける', 'The Hangar Doors', 'Open the cache of an Android Hangar'),
     ('awakened_foundry', 'foundry', 'awakening_foundry_core', 'challenge', ('milestone', 'awakened_foundry_overseer'), 5,
      '再起動する意思', '覚醒したファウンドリを倒す', 'A Will Rebooted', 'Defeat the Awakened Foundry Overseer'),
+    ('awakened_nine_tails', 'nine_tails', 'awakening_fusion_core', 'challenge', ('milestone', 'awakened_nine_tails'), 5,
+     '九つの狐火', '覚醒した九尾を倒す', 'Nine Foxfires', 'Defeat the Awakened Nine Tails'),
     ('android_station', 'assembler', 'android_station', 'goal', ('item', 'android_station'), 2,
      '迎える準備', 'アンドロイド組立ステーションを手に入れる。メモリ・キット・電力を用意しよう',
      'Ready to Welcome', 'Obtain an Android Assembly Station; prepare a memory, a kit and power'),

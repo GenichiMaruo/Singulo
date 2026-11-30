@@ -317,6 +317,11 @@
       "stage": 5
     },
     {
+      "id": "awakened_nine_tails",
+      "parent": "nine_tails",
+      "stage": 5
+    },
+    {
       "id": "android_station",
       "parent": "assembler",
       "stage": 2
