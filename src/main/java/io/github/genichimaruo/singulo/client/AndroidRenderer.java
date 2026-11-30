@@ -128,27 +128,8 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
     @Override
     protected void setupRotations(RuinAndroid android, PoseStack pose, float bob, float yBodyRot, float partialTick, float scale) {
         super.setupRotations(android, pose, bob, yBodyRot, partialTick, scale);
-        if (android.state() == RuinAndroid.STATE_FLOAT_REST) {
-            float k = Mth.clamp(android.stateTime(partialTick) / 14, 0, 1);
-            k = k * k * (3 - 2 * k);
-            float age = android.tickCount + partialTick;
-            float mid = android.getBbHeight() * 0.5F;
-            pose.translate(0, mid, 0);
-            pose.mulPose(Axis.XP.rotationDegrees(84 * k + 2 * Mth.sin(age * 0.07F)));      // 上が後ろへ: あお向け
-            pose.mulPose(Axis.ZP.rotationDegrees(4 * Mth.sin(age * 0.05F) * k));
-            pose.translate(0, -mid, 0);
-            return;
-        }
-        float open = android.thrusterOpen(partialTick);
-        if (open <= 0) {
-            return;
-        }
-        double vx = android.getX() - android.xo, vz = android.getZ() - android.zo;
-        float yaw = yBodyRot * Mth.DEG_TO_RAD;
-        double forward = -vx * Mth.sin(yaw) + vz * Mth.cos(yaw);
-        double side = vx * Mth.cos(yaw) + vz * Mth.sin(yaw);
-        float pitch = -(float) Mth.clamp(forward * 70, -10, 18) * open;    // 上を前（-Z）へ: 前のめり
-        float roll = (float) Mth.clamp(side * 50, -10, 10) * open;
+        float pitch = android.bodyPitch(partialTick), roll = android.bodyRoll(partialTick);
+        if (pitch == 0 && roll == 0) return;
         float mid = android.getBbHeight() * 0.5F;
         pose.translate(0, mid, 0);
         pose.mulPose(Axis.XP.rotationDegrees(pitch));
@@ -287,7 +268,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
      * 光る部品の描き方: 陰をつけず、色そのままの明るさで描く（ふつうの体の描き方や entityTranslucentEmissive は、
      * 面の向きで暗くなるので、昼に光って見えない）。透けずに奥行きも書く。
      */
-    private static final class Shine extends RenderType {
+    static final class Shine extends RenderType {
         static final RenderType TYPE = create("singulo_shine", com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR,
                 com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, 1536, false, false, CompositeState.builder()
                         .setShaderState(RENDERTYPE_LIGHTNING_SHADER)
@@ -2834,7 +2815,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                 }
                 if (aiming > 0) {
                     // 発射光が見えている間は、その弾を撃った位置に向ける。
-                    aimToward(pose, (firing ? gun.shotAt() : gun.aim()).subtract(origin), -0.025F, firing ? 180 : 70, aiming);
+                    aimToward(pose, (firing ? gun.shotAt() : gun.aim(partialTick)).subtract(origin), -0.025F, firing ? 180 : 70, aiming);
                 }
                 // 銃の画素の座標へ（銃身の軸を z = -0.025、握りを手の中に）
                 float p = 1 / 18F;

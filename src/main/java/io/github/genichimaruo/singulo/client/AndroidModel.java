@@ -3,10 +3,13 @@ package io.github.genichimaruo.singulo.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.BladeAndroid;
+import io.github.genichimaruo.singulo.android.BitAndroid;
 import io.github.genichimaruo.singulo.android.GunnerAndroid;
 import io.github.genichimaruo.singulo.android.KatanaAndroid;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.android.SparkAndroid;
+import io.github.genichimaruo.singulo.android.SaberAndroid;
+import io.github.genichimaruo.singulo.android.WhipAndroid;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -454,7 +457,21 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
 
     @Override
     public void setupAnim(RuinAndroid android, float limbSwing, float limbSwingAmount, float age, float netHeadYaw, float headPitch) {
-        pose(android, limbSwing, limbSwingAmount, age, netHeadYaw, headPitch);
+        if (parts == null) parts = root.getAllParts().toArray(ModelPart[]::new);
+        float t = android.stateTime(age - android.tickCount);
+        pose(android, limbSwing, limbSwingAmount, age, netHeadYaw, headPitch, t);
+        int contact = switch (android.state()) {
+            case BitAndroid.STATE_STAB, SaberAndroid.STATE_WAVE -> 6;
+            case WhipAndroid.STATE_BIND -> WhipAndroid.BIND_THROW;
+            case KatanaAndroid.STATE_STEP -> 3;
+            default -> -1;
+        };
+        // Cross the authored cuts during anticipation. Both poses use this frame's walk, look and secondary motion.
+        if (contact >= 0 && t > contact - 2 && t < contact) {
+            anticipation = storePose(anticipation);
+            pose(android, limbSwing, limbSwingAmount, age, netHeadYaw, headPitch, contact);
+            blendFrom(anticipation, ease((t - contact + 2) / 2));
+        }
         blend(android, age);
     }
 
@@ -467,10 +484,13 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         int key = Integer.MIN_VALUE;
         float start;
         float duration;
+        float lastAge = Float.NEGATIVE_INFINITY;
     }
 
     private final java.util.Map<RuinAndroid, Blend> blends = new java.util.WeakHashMap<>();
+    private final java.util.Map<RuinAndroid, Blend> menuBlends = new java.util.WeakHashMap<>();
     private ModelPart[] parts;
+    private float[] anticipation;
 
     /** 姿勢を決める区切り（行動の状態と、状態を変えずに姿勢だけ変わる条件）。これが変わったらつなぐ。 */
     private int poseKey(RuinAndroid android) {
@@ -555,43 +575,50 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
 
     /** 区切りが変わったら、前の絵の姿勢から新しい姿勢へ、なめらかに寄せる（どの型・どの行動の組み合わせでも）。 */
     private void blend(RuinAndroid android, float age) {
-        if (parts == null) {
-            parts = root.getAllParts().toArray(ModelPart[]::new);
-        }
-        Blend b = blends.computeIfAbsent(android, a -> new Blend());
+        Blend b = (AndroidRenderer.inGui ? menuBlends : blends).computeIfAbsent(android, a -> new Blend());
         int key = poseKey(android);
+        boolean stale = age < b.lastAge || age - b.lastAge > 4;
+        if (stale) b.from = null;
         if (key != b.key) {
-            if (b.last != null) {
+            if (b.last != null && !stale) {
                 b.from = b.last.clone();
-                b.start = age;
+                b.start = (key >> 6) == (b.key >> 6) ? android.tickCount : age - android.stateTime(age - android.tickCount);
                 b.duration = blendTicks(b.key, key);
             }
             b.key = key;
         }
+        b.lastAge = age;
         if (b.from != null) {
             float u = b.duration <= 0 ? 1 : Mth.clamp((age - b.start) / b.duration, 0, 1);
             if (u >= 1) {
                 b.from = null;
             } else {
-                float r = 1 - ease(u);
-                for (int i = 0; i < parts.length; i++) {
-                    ModelPart part = parts[i];
-                    int o = i * 6;
-                    part.x += (b.from[o] - part.x) * r;
-                    part.y += (b.from[o + 1] - part.y) * r;
-                    part.z += (b.from[o + 2] - part.z) * r;
-                    // 回転は近い向きの側から回す（回転技の後に、何回転も巻き戻さないよう）
-                    part.xRot += Mth.wrapDegrees((b.from[o + 3] - part.xRot) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD * r;
-                    part.yRot += Mth.wrapDegrees((b.from[o + 4] - part.yRot) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD * r;
-                    part.zRot += Mth.wrapDegrees((b.from[o + 5] - part.zRot) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD * r;
-                }
+                blendFrom(b.from, ease(u));
             }
         }
         if (katanaRig != null && android instanceof KatanaAndroid katana) {
             // 鯉口は補間後の胴に付いている。手を合わせてから、次の動きの開始姿勢を記録する。
             katanaRig.update(katana, age - android.tickCount);
         }
-        float[] last = b.last != null ? b.last : new float[parts.length * 6];
+        b.last = storePose(b.last);
+    }
+
+    private void blendFrom(float[] from, float weight) {
+        float r = 1 - weight;
+        for (int i = 0; i < parts.length; i++) {
+            ModelPart part = parts[i];
+            int o = i * 6;
+            part.x += (from[o] - part.x) * r;
+            part.y += (from[o + 1] - part.y) * r;
+            part.z += (from[o + 2] - part.z) * r;
+            part.xRot += Mth.wrapDegrees((from[o + 3] - part.xRot) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD * r;
+            part.yRot += Mth.wrapDegrees((from[o + 4] - part.yRot) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD * r;
+            part.zRot += Mth.wrapDegrees((from[o + 5] - part.zRot) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD * r;
+        }
+    }
+
+    private float[] storePose(float[] reuse) {
+        float[] last = reuse != null ? reuse : new float[parts.length * 6];
         for (int i = 0; i < parts.length; i++) {
             ModelPart part = parts[i];
             int o = i * 6;
@@ -602,7 +629,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             last[o + 4] = part.yRot;
             last[o + 5] = part.zRot;
         }
-        b.last = last;
+        return last;
     }
 
     /**
@@ -613,7 +640,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         return android.showsHeldDecor() || Math.floorMod(android.tickCount + android.getId() * 977, 600) < 240;
     }
 
-    private void pose(RuinAndroid android, float limbSwing, float limbSwingAmount, float age, float netHeadYaw, float headPitch) {
+    private void pose(RuinAndroid android, float limbSwing, float limbSwingAmount, float age, float netHeadYaw, float headPitch, float t) {
         root.getAllParts().forEach(ModelPart::resetPose);
         boolean armored = !android.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty();
         armorChest.visible = armored;
@@ -641,7 +668,6 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         }
         float pt = age - android.tickCount;
         int state = android.state();
-        float t = android.stateTime(pt);
         boolean printing = !android.printed();
         float walk = printing ? 0 : Math.min(1, limbSwingAmount);
         float w = limbSwing * 0.6662F;
@@ -1868,7 +1894,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         forearmL.xRot = -0.25F * k;
         armR.xRot = 0.5F * k;
         armR.zRot = 0.12F + 0.35F * k;
-        float look = t < 8 ? 0.35F : -0.15F;
+        float look = Mth.lerp(ease((t - 6) / 2), 0.35F, -0.15F);
         head.xRot += look * k;
         skirtFront.xRot -= 0.5F * k;
         skirtBack.xRot += 0.2F * k;

@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.android;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -166,6 +167,7 @@ public class GunnerAndroid extends RuinAndroid {
     /** 構えている間の狙いの点（相手の体の中心）。描画で、銃身をここへぴったり向ける。 */
     private static final EntityDataAccessor<Vector3f> AIM = SynchedEntityData.defineId(GunnerAndroid.class, EntityDataSerializers.VECTOR3);
     private int clientPistolState = STATE_IDLE;
+    @Nullable private Vec3 previousAim, currentAim;
     private float clientHolsterFrom;
     private float clientPistolAimFrom;
 
@@ -312,6 +314,11 @@ public class GunnerAndroid extends RuinAndroid {
     /** 構えている間の狙いの点。 */
     public Vec3 aim() {
         return fxOrigin().add(new Vec3(entityData.get(AIM)));
+    }
+
+    /** Between shots the barrel follows the target between the two most recent client ticks. */
+    public Vec3 aim(float partialTick) {
+        return previousAim == null ? aim() : previousAim.lerp(currentAim, partialTick);
     }
 
     /** 狙いの点を at にする（構えている間、毎 tick）。 */
@@ -477,6 +484,15 @@ public class GunnerAndroid extends RuinAndroid {
     @Override
     public void tick() {
         super.tick();
+        if (level().isClientSide) {
+            if (state() == STATE_SHOT) {
+                Vec3 next = aim();
+                previousAim = currentAim == null ? next : currentAim;
+                currentAim = next;
+            } else {
+                previousAim = currentAim = null;
+            }
+        }
         if (level() instanceof ServerLevel) {
             if (state() != STATE_RAIL_ASSEMBLE && state() != STATE_RAIL_CHARGE) crossPartner = null;
             if (booster != null && (!railOut(state()) || state() == STATE_RAIL_STOW || !booster.isAlive())) {

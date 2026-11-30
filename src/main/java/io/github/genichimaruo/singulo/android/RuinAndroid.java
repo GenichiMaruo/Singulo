@@ -3250,6 +3250,21 @@ public abstract class RuinAndroid extends Monster {
     private int dryTicks;
     /** スラスターの開き具合（0: たたんでいる、1: 開いて噴いている。手元だけ）。 */
     private float thrusterOpen, thrusterOpenO;
+    private float restTilt, restTiltO, flightPitch, flightPitchO, flightRoll, flightRollO;
+
+    public float bodyPitch(float partialTick) {
+        float rest = restTilt(partialTick);
+        return Mth.lerp(rest, Mth.lerp(partialTick, flightPitchO, flightPitch), 84 + 2 * Mth.sin((tickCount + partialTick) * .07F));
+    }
+
+    public float bodyRoll(float partialTick) {
+        return Mth.lerp(restTilt(partialTick), Mth.lerp(partialTick, flightRollO, flightRoll), 4 * Mth.sin((tickCount + partialTick) * .05F));
+    }
+
+    private float restTilt(float partialTick) {
+        float t = Mth.lerp(partialTick, restTiltO, restTilt);
+        return t * t * (3 - 2 * t);
+    }
     /** 浮き輪のふくらみ具合（0〜1。水の中で充電が切れたり、水上で充電している間に出す。手元だけ）。 */
     private float ringOpen, ringOpenO;
 
@@ -3296,6 +3311,16 @@ public abstract class RuinAndroid extends Monster {
         thrusterHold = moved > 0.015 * 0.015 ? 10 : Math.max(0, thrusterHold - 1);
         boolean thrust = entityData.get(FLOATING) && thrusterHold > 0 && !charging(state()) && state() != STATE_LOW_POWER;
         thrusterOpen = Mth.clamp(thrusterOpen + (thrust ? 1F : -1F) / 6, 0, 1);
+        restTiltO = restTilt;
+        restTilt = Mth.clamp(restTilt + (st == STATE_FLOAT_REST ? 1F / 14 : -1F / 10), 0, 1);
+        flightPitchO = flightPitch;
+        flightRollO = flightRoll;
+        float yaw = yBodyRot * Mth.DEG_TO_RAD;
+        double dx = getX() - xo, dz = getZ() - zo;
+        double forward = -dx * Mth.sin(yaw) + dz * Mth.cos(yaw);
+        double strafe = dx * Mth.cos(yaw) + dz * Mth.sin(yaw);
+        flightPitch = -(float) Mth.clamp(70 * forward, -10, 18) * thrusterOpen;
+        flightRoll = (float) Mth.clamp(50 * strafe, -10, 10) * thrusterOpen;
         if (thrusterOpen < 1 || tickCount % 3 != 0) {
             return;
         }
@@ -3303,7 +3328,6 @@ public abstract class RuinAndroid extends Monster {
         if (speed < 0.02 && random.nextInt(3) != 0) {
             return;                                       // 止まって浮いている間は、たまにだけ
         }
-        float yaw = yBodyRot * Mth.DEG_TO_RAD;
         double backX = Mth.sin(yaw) * 0.22, backZ = -Mth.cos(yaw) * 0.22;   // 体の後ろ
         double sideX = Mth.cos(yaw) * 0.24, sideZ = Mth.sin(yaw) * 0.24;   // バックパックの左右の主ノズルの先
         int c = accent();
