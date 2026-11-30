@@ -144,6 +144,7 @@ public class PortablePrinterEntity extends Entity {
             return;
         }
         a.moveTo(getX(), getY() + BED, getZ(), getYRot(), 0);
+        a.applyUpgrades(PortableAndroidPrinterItem.upgrades(printer, unit));
         a.setCharge(a.maxCharge());
         PortableAndroidPrinterItem.refill(printer, a, unit);
         PortableAndroidPrinterItem.equipPlate(printer, a, unit);

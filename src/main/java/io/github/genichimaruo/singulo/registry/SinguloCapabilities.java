@@ -113,6 +113,10 @@ public final class SinguloCapabilities {
                 (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SinguloBlockEntities.ANDROID_STATION.get(),
                 (be, side) -> be.automationItems());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.ANDROID_UPGRADE_BENCH.get(),
+                (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SinguloBlockEntities.ANDROID_UPGRADE_BENCH.get(),
+                (be, side) -> be.automationItems());
         catalystDevice(event, SinguloBlockEntities.WORLDLINE_ANCHOR_ADVANCED.get());
         catalystDevice(event, SinguloBlockEntities.SHIELD_TOWER.get());
         catalystDevice(event, SinguloBlockEntities.TIPLER_CYLINDER.get());

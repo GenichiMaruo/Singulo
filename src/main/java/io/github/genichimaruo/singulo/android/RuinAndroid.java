@@ -315,6 +315,8 @@ public abstract class RuinAndroid extends Monster {
     private int jamMissing;
     /** 携帯ジャマーで止まっている残りの tick（保存する）。ボスの妨害と違い、止まっている間も傷つき、狙われる。 */
     private int jamTicks;
+    /** 印刷したメモリの改良（0.24.0。体力と走りの速さは属性の補正、基礎攻撃力は与えるダメージにかける）。 */
+    private AndroidUpgrades upgrades = AndroidUpgrades.NONE;
 
     /**
      * 護衛の持ち物: 0 は自己修理キット（1スタック）、1 は装甲板（胸当てとして働く）、2 はバッテリーアップグレード（2個まで）、
@@ -2170,6 +2172,18 @@ public abstract class RuinAndroid extends Monster {
     // ------------------------------------------------------------------ 護衛（プレイヤーのアンドロイド）
 
     /** 組立ステーションで印刷した護衛にする。 */
+    /** 印刷したメモリの改良。 */
+    public AndroidUpgrades upgrades() {
+        return upgrades;
+    }
+
+    /** メモリの改良を写す（印刷するとき）。体力は満タンにする。 */
+    public void applyUpgrades(AndroidUpgrades upgrades) {
+        this.upgrades = upgrades;
+        upgrades.applyAttributes(this);
+        setHealth(getMaxHealth());
+    }
+
     public void makeGuard(@Nullable java.util.UUID owner, BlockPos station, int mode, int retreatPercent) {
         this.guard = true;
         entityData.set(GUARD, true);
@@ -3706,6 +3720,9 @@ public abstract class RuinAndroid extends Monster {
         if (jamTicks > 0) {
             tag.putInt("jam_ticks", jamTicks);
         }
+        if (!upgrades.isNone()) {
+            tag.put("upgrades", upgrades.save());
+        }
         tag.putInt("charge", charge());
         tag.putInt("print", entityData.get(PRINT));
         if (homeAddress != null) {
@@ -3776,6 +3793,7 @@ public abstract class RuinAndroid extends Monster {
         jammedBy = tag.hasUUID("jammed_by") ? tag.getUUID("jammed_by") : null;
         jamMissing = 0;
         jamTicks = Math.max(0, tag.getInt("jam_ticks"));
+        upgrades = AndroidUpgrades.load(tag.getCompound("upgrades"));   // 体力と速さの補正は属性と一緒に保存されている
         entityData.set(JAMMED, jammedBy != null || jamTicks > 0);
 
         if (tag.contains("print")) {

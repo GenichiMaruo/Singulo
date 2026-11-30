@@ -215,6 +215,11 @@ public final class SinguloBlocks {
             "rgb_dye_station", () -> new SimpleMachineBlock<>(machineProperties(), SinguloBlockEntities.RGB_DYE_STATION,
                     io.github.genichimaruo.singulo.dye.RgbDyeStationBlockEntity::new,
                     io.github.genichimaruo.singulo.dye.RgbDyeStationBlockEntity::serverTick));
+    /** アンドロイドメモリ改良台（0.24.0）。メモリの改良を1段ずつ上げる。 */
+    public static final DeferredBlock<SimpleMachineBlock<io.github.genichimaruo.singulo.android.AndroidUpgradeBenchBlockEntity>> ANDROID_UPGRADE_BENCH = BLOCKS.register(
+            "android_upgrade_bench", () -> new SimpleMachineBlock<>(machineProperties(), SinguloBlockEntities.ANDROID_UPGRADE_BENCH,
+                    io.github.genichimaruo.singulo.android.AndroidUpgradeBenchBlockEntity::new,
+                    io.github.genichimaruo.singulo.android.AndroidUpgradeBenchBlockEntity::serverTick));
     /** フードプリンター（0.18.0）。食材から宇宙食を印刷する。 */
     public static final DeferredBlock<io.github.genichimaruo.singulo.food.FoodPrinterBlock> FOOD_PRINTER = BLOCKS.register(
             "food_printer", () -> new io.github.genichimaruo.singulo.food.FoodPrinterBlock(machineProperties().noOcclusion()));

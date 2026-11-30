@@ -42,8 +42,11 @@ public final class AndroidWeaponModules {
         return source.getEntity() instanceof RuinAndroid a && a.isGuard() && a.weaponModule() != null ? a : null;
     }
 
-    /** ダメージが決まる前: 倍率・剣のエンチャントのダメージ・防具の無視。 */
+    /** ダメージが決まる前: 改良の基礎攻撃力、モジュールの倍率・剣のエンチャントのダメージ・防具の無視。 */
     public static void onIncoming(LivingIncomingDamageEvent event) {
+        if (event.getSource().getEntity() instanceof RuinAndroid guard && guard.isGuard() && guard.upgrades().attack() > 0) {
+            event.setAmount(event.getAmount() * guard.upgrades().attackMultiplier());
+        }
         RuinAndroid a = attacker(event.getSource());
         if (a == null || !(a.level() instanceof ServerLevel level)) return;
         ItemStack stack = a.getMainHandItem();

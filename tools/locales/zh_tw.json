@@ -11476,8 +11476,8 @@
     "translation": "用於：花紋仿生人透過玻璃、仿生人透過玻璃樓梯、仿生人透過玻璃半磚"
   },
   "uses.singulo.android_kit": {
-    "source": "Used in: Production Upgrade, Factory Print Unit",
-    "translation": "用於：生產升級、工廠式列印單元"
+    "source": "Used in: Production Upgrade, Factory Print Unit, Improved Android Kit",
+    "translation": "用於：生產升級、工廠式列印單元、改良型仿生人套件"
   },
   "uses.singulo.android_reinforced_backpack_upgrade": {
     "source": "Used in: Large Backpack Upgrade",
@@ -11780,8 +11780,8 @@
     "translation": "用於：冷媒罐、液態氦冷媒罐"
   },
   "uses.singulo.entangled_element": {
-    "source": "Used in: Reinforced Backpack Upgrade, Quantum Computing Module, Optical Lattice Substrate, Neutrino Scanner, Inertial Stabilizer and 34 more",
-    "translation": "用途：強化背包升級、量子運算模組、光學晶格基板、微中子掃描器、慣性穩定器 等 34 項"
+    "source": "Used in: Reinforced Backpack Upgrade, Quantum Computing Module, Optical Lattice Substrate, Neutrino Scanner, Inertial Stabilizer and 35 more",
+    "translation": "用途：強化背包升級、量子運算模組、光學晶格基板、微中子掃描器、慣性穩定器 等 35 項"
   },
   "uses.singulo.ergosphere_chapter": {
     "source": "Used in: Awakened Ergosphere Core, Terminus Record, Primordial Seed",
@@ -11920,8 +11920,8 @@
     "translation": "用於：鉨錠"
   },
   "uses.singulo.nihonium_frame": {
-    "source": "Used in: Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Degenerate Furnace Controller, Autonomous Probe Station and 16 more",
-    "translation": "用於：簡併壓縮爐控制器、卡西米爾腔控制器、時間晶體培育槽、簡併熱爐控制器、自動探測站 等 16 個"
+    "source": "Used in: Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Degenerate Furnace Controller, Autonomous Probe Station and 17 more",
+    "translation": "用於：簡併壓縮爐控制器、卡西米爾腔控制器、時間晶體培育槽、簡併熱爐控制器、自動探測站 等 17 個"
   },
   "uses.singulo.nihonium_ingot": {
     "source": "Used in: Nihonium Plate, Piercing Module",
@@ -11936,16 +11936,16 @@
     "translation": "用於：資料卡（觀測日誌）"
   },
   "uses.singulo.optical_lattice_substrate": {
-    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 29 more",
-    "translation": "用於：大型背包升級、簡併壓縮爐控制器、卡西米爾腔控制器、時間晶體培育槽、相位同步板 等 29 個"
+    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 31 more",
+    "translation": "用於：大型背包升級、簡併壓縮爐控制器、卡西米爾腔控制器、時間晶體培育槽、相位同步板 等 31 個"
   },
   "uses.singulo.phase_sync_plate": {
     "source": "Used in: Time Crystal Catalyst, Warden Breaker Module",
     "translation": "用於：時間晶體催化劑、對守護者模組"
   },
   "uses.singulo.precision_actuator": {
-    "source": "Used in: Factory Print Unit, Awakened Foundry Core",
-    "translation": "用於：工廠式列印單元、覺醒製造核"
+    "source": "Used in: Factory Print Unit, Awakened Foundry Core, Improved Android Kit",
+    "translation": "用於：工廠式列印單元、覺醒製造核、改良型仿生人套件"
   },
   "uses.singulo.pressure_crystal": {
     "source": "Used in: Degenerate Compactor Anvil, Degenerate Precursor",
@@ -11956,8 +11956,8 @@
     "translation": "用於：無瑕廢墟磁磚、無瑕廢墟柱、無瑕廢墟導光板、無瑕廢墟面板樓梯、無瑕廢墟面板半磚 等 1 個"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 23 more",
-    "translation": "用於：量子熱機、重力波探測器、微中子觀測站、簡併壓縮爐控制器、卡西米爾腔控制器 等 23 個"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 24 more",
+    "translation": "用於：量子熱機、重力波探測器、微中子觀測站、簡併壓縮爐控制器、卡西米爾腔控制器 等 24 個"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",
@@ -12048,8 +12048,8 @@
     "translation": "用於：白色面板、黑色強化面板、白色滑動門、黑色強化玻璃、冷卻塔底座 等 102 個"
   },
   "uses.singulo.superconducting_coil": {
-    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 88 more",
-    "translation": "用途：超導線材、聚焦磁鐵、加速器控制器、催化反應器、低溫渦輪機 等 88 項"
+    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 89 more",
+    "translation": "用途：超導線材、聚焦磁鐵、加速器控制器、催化反應器、低溫渦輪機 等 89 項"
   },
   "uses.singulo.superconducting_wire": {
     "source": "Used in: Superconducting Cable, Accelerator Tube, Entangled Element, BE Condensate Catalyst, Degenerate Furnace Heat Exchange Tube and 4 more",
@@ -13612,8 +13612,8 @@
     "translation": "升級兩端的口，步行通行。"
   },
   "uses.singulo.collapsar_ingot": {
-    "source": "Used in: Tidal Spindle, Wormhole Seam Upgrade, Collapsar Parallel Cassette, Collapsar Lining, Event Horizon Vault and 6 more",
-    "translation": "用途：潮汐紡絲機、蟲洞縫合升級、塌縮星並行加工匣、塌縮星內襯、視界倉庫 等 6 項"
+    "source": "Used in: Tidal Spindle, Wormhole Seam Upgrade, Collapsar Parallel Cassette, Collapsar Lining, Event Horizon Vault and 7 more",
+    "translation": "用途：潮汐紡絲機、蟲洞縫合升級、塌縮星並行加工匣、塌縮星內襯、視界倉庫 等 7 項"
   },
   "uses.singulo.cosmic_frame": {
     "source": "Used in: Suspension Reservoir, Nuclear Pasta Laminate, Suspension Crown, Suspension Strut, Pasta Conductor and 2 more",
@@ -16332,8 +16332,8 @@
     "translation": "用於：仿生人用裝甲板（Mk3）"
   },
   "uses.singulo.collapsar_lining": {
-    "source": "Used in: Android Armor Plate Mk3",
-    "translation": "用於：仿生人用裝甲板（Mk3）"
+    "source": "Used in: Android Armor Plate Mk3, Collapsar Android Kit",
+    "translation": "用於：仿生人用裝甲板（Mk3）、塌縮星仿生人套件"
   },
   "desc.singulo.android_armor_plate_2": {
     "source": "An Android Armor Plate reinforced with nihonium. Fitted to a guard android, it works as a chestplate (+10 armor, +4 toughness, +0.1 knockback resistance). Keeps the enchantments of the plate it was made from.",
@@ -17440,8 +17440,8 @@
     "translation": "九尾尾巴根部的控制迴路。白色陶瓷基板中封著狐火之芯，讓一個身體切換九條尾巴的工具。可用於製作覺醒的融合核。"
   },
   "desc.singulo.portable_jammer": {
-    "source": "The jamming unit the Nine Tails used on escort androids, made small enough to carry. Use it to stop ruin androids and security drones within 12 blocks for 10 seconds (bosses are immune). They can still be hit while stopped. Holds 3 uses when full; recharge it by sneak-using a powered block or in a charging slot.",
-    "translation": "把九尾用來讓護衛仿生人停機的干擾裝置做成了能拿在手裡的大小。使用後，讓半徑 12 格內的遺跡仿生人與警衛無人機停止 10 秒（對首領無效）。停止期間仍可受到攻擊。充滿時可用 3 次，用電力充電（潛行右鍵有電力的方塊，或放入充電欄）。"
+    "source": "The jamming unit the Nine Tails used on escort androids, made small enough to carry. Use it to stop ruin androids and security drones within 12 blocks (bosses are immune). The duration drops from 10 to 8, 6, 4, then 2 seconds as the target’s home ruin increases in tier. They can still be hit while stopped. Holds 3 uses when full; recharge it by sneak-using a powered block or in a charging slot.",
+    "translation": "把九尾用來讓護衛仿生人停機的干擾裝置做成了能拿在手裡的大小。使用後，讓半徑 12 格內的遺跡仿生人與警衛無人機停止（對首領無效）。目標所屬遺跡的等級越高，停機時間越短，依序為 10、8、6、4、2 秒。停止期間仍可受到攻擊。充滿時可用 3 次，用電力充電（潛行右鍵有電力的方塊，或放入充電欄）。"
   },
   "gui.singulo.guardian.awakened_rematch.nine_tails": {
     "source": "The awakening core resonates. The Awakened Nine Tails lights nine foxfires",
@@ -17468,8 +17468,8 @@
     "translation": "附近沒有可以干擾的對象"
   },
   "message.singulo.jammer.used": {
-    "source": "Jammed %s for 10 seconds",
-    "translation": "讓 %s 個目標停止了 10 秒"
+    "source": "Jammed %s targets",
+    "translation": "已干擾 %s 個目標"
   },
   "summary.singulo.awakening_fusion_core": {
     "source": "Use on an Android Hangar's guardian core to fight the Awakened Nine Tails.",
@@ -17480,16 +17480,16 @@
     "translation": "九尾尾巴的控制迴路。覺醒的融合核的材料。"
   },
   "summary.singulo.portable_jammer": {
-    "source": "Stops nearby ruin androids and security drones for 10 seconds.",
-    "translation": "讓附近的遺跡仿生人與警衛無人機停止 10 秒。"
+    "source": "Stops nearby ruin androids and security drones for 2 to 10 seconds. Enemies from higher-tier ruins recover sooner.",
+    "translation": "讓附近的遺跡仿生人與警衛無人機停止 2 至 10 秒。來自較高等級遺跡的敵人恢復得較快。"
   },
   "tooltip.singulo.jammer_uses": {
     "source": "%s/%s uses left",
     "translation": "剩餘 %s/%s 次"
   },
   "uses.singulo.fusion_circuit": {
-    "source": "Used in: Awakened Fusion Core",
-    "translation": "用途：覺醒的融合核"
+    "source": "Used in: Awakened Fusion Core, Android Memory Upgrade Bench",
+    "translation": "用途：覺醒的融合核、仿生人記憶體改良台"
   },
   "item.singulo.android_memory_shift": {
     "source": "Compact Crystal Memory (Shift)",
@@ -17514,5 +17514,165 @@
   "item.singulo.shift_android_spawn_egg": {
     "source": "Shift Android Spawn Egg",
     "translation": "可變型仿生人生怪蛋"
+  },
+  "block.singulo.android_upgrade_bench": {
+    "source": "Android Memory Upgrade Bench",
+    "translation": "仿生人記憶體改良台"
+  },
+  "item.singulo.improved_android_kit": {
+    "source": "Improved Android Kit",
+    "translation": "改良型仿生人套件"
+  },
+  "item.singulo.collapsar_android_kit": {
+    "source": "Collapsar Android Kit",
+    "translation": "塌縮星仿生人套件"
+  },
+  "gui.singulo.android_upgrade_bench.item.0": {
+    "source": "Health",
+    "translation": "體力"
+  },
+  "gui.singulo.android_upgrade_bench.item.1": {
+    "source": "Attack",
+    "translation": "攻擊"
+  },
+  "gui.singulo.android_upgrade_bench.item.2": {
+    "source": "Speed",
+    "translation": "速度"
+  },
+  "gui.singulo.android_upgrade_bench.item.3": {
+    "source": "Weapon",
+    "translation": "武器"
+  },
+  "gui.singulo.android_upgrade_bench.effect.0": {
+    "source": "Max health +20%% per level (up to 3)",
+    "translation": "最大體力 +20%%（每級，最多 3 次）"
+  },
+  "gui.singulo.android_upgrade_bench.effect.1": {
+    "source": "Damage dealt +15%% per level (up to 3)",
+    "translation": "造成的傷害 +15%%（每級，最多 3 次）"
+  },
+  "gui.singulo.android_upgrade_bench.effect.2": {
+    "source": "Running speed +10%% per level (up to 3)",
+    "translation": "奔跑速度 +10%%（每級，最多 3 次）"
+  },
+  "gui.singulo.android_upgrade_bench.effect.3": {
+    "source": "Weapon modification for this kind (up to %s)",
+    "translation": "該型號專屬的武器改造（最多 %s 次）"
+  },
+  "gui.singulo.android_upgrade_bench.level": {
+    "source": "%s / %s",
+    "translation": "%s / %s 次"
+  },
+  "gui.singulo.android_upgrade_bench.start": {
+    "source": "Upgrade",
+    "translation": "改良"
+  },
+  "gui.singulo.android_upgrade_bench.stop": {
+    "source": "Stop",
+    "translation": "停止"
+  },
+  "gui.singulo.android_upgrade_bench.tier": {
+    "source": "Upgraded %s / %s",
+    "translation": "已改良 %s / %s 級"
+  },
+  "gui.singulo.android_upgrade_bench.kit": {
+    "source": "Prints with: %s",
+    "translation": "列印所用套件：%s"
+  },
+  "gui.singulo.android_upgrade_bench.cost": {
+    "source": "Needed for level %s",
+    "translation": "第 %s 級所需"
+  },
+  "gui.singulo.android_upgrade_bench.need": {
+    "source": "%s × %s (%s short)",
+    "translation": "%s × %s（還差 %s）"
+  },
+  "gui.singulo.android_upgrade_bench.have": {
+    "source": "%s × %s",
+    "translation": "%s × %s"
+  },
+  "gui.singulo.android_upgrade_bench.fe": {
+    "source": "Power %s FE",
+    "translation": "電力 %s FE"
+  },
+  "gui.singulo.android_upgrade_bench.progress": {
+    "source": "Upgrading %s%%",
+    "translation": "改良中 %s%%"
+  },
+  "gui.singulo.android_upgrade_bench.problem.no_memory": {
+    "source": "Put in a compact crystal memory",
+    "translation": "放入小型水晶記憶體"
+  },
+  "gui.singulo.android_upgrade_bench.problem.max_tier": {
+    "source": "Fully upgraded (6 levels)",
+    "translation": "已無法繼續改良（6 級）"
+  },
+  "gui.singulo.android_upgrade_bench.problem.no_item": {
+    "source": "Choose what to upgrade",
+    "translation": "選擇要提升的項目"
+  },
+  "gui.singulo.android_upgrade_bench.problem.item_max": {
+    "source": "This item is at its limit",
+    "translation": "該項目已達上限"
+  },
+  "gui.singulo.android_upgrade_bench.problem.no_material": {
+    "source": "Not enough materials",
+    "translation": "材料不足"
+  },
+  "gui.singulo.android_station.status.13": {
+    "source": "Wrong kit (needs %s)",
+    "translation": "套件不符（需要%s）"
+  },
+  "gui.singulo.portable_printer.wrong_kit": {
+    "source": "The kit does not match the memory upgrades",
+    "translation": "套件與記憶體的改良不符"
+  },
+  "tooltip.singulo.android_upgrades": {
+    "source": "Upgraded %s (health %s, attack %s, speed %s, weapon %s)",
+    "translation": "已改良 %s 級（體力 %s、攻擊 %s、速度 %s、武器 %s）"
+  },
+  "tooltip.singulo.android_upgrades.kit": {
+    "source": "Uses one %s per print",
+    "translation": "每次列印消耗 1 個%s"
+  },
+  "desc.singulo.android_upgrade_bench": {
+    "source": "Upgrades a Compact Crystal Memory one level at a time. Put in a memory and materials, choose an item (health, base attack or running speed) and press Upgrade to spend power on one level. Levels 1 to 3 take 2 Fusion Circuits, 1 Precision Actuator and 200,000 FE; levels 4 to 6 add a Collapsar Ingot, take 3 Fusion Circuits and 1,000,000 FE. Printing from an upgraded memory needs the kit for its level.",
+    "translation": "將小型水晶記憶體逐級改良的裝置。放入記憶體和材料，選擇項目（體力、基礎攻擊力、奔跑速度）後按「改良」，即可消耗電力提升 1 級。第 1~3 級需要融合迴路 2、精密致動器 1、200,000 FE；第 4~6 級需要融合迴路 3、精密致動器 1、塌縮星錠 1、1,000,000 FE。用改良過的記憶體列印時，需要與等級相符的套件。"
+  },
+  "summary.singulo.android_upgrade_bench": {
+    "source": "Upgrades android memories one level at a time.",
+    "translation": "將仿生人的記憶體逐級改良。"
+  },
+  "howto.singulo.android_upgrade_bench": {
+    "source": "Made in: Precision Assembler (stage 4)",
+    "translation": "製作：精密組裝台（階段4）"
+  },
+  "desc.singulo.improved_android_kit": {
+    "source": "Used up each time an android is printed from a Compact Crystal Memory upgraded to level 1 to 3. Precision actuators drive the limbs and lattice substrates carry the upgraded circuits. Not for memories without upgrades.",
+    "translation": "使用改良 1~3 級的小型水晶記憶體每列印 1 個仿生人就消耗 1 個。用精密致動器驅動四肢，用光學晶格基板承載改良後的迴路。不能用於未改良的記憶體。"
+  },
+  "summary.singulo.improved_android_kit": {
+    "source": "Used per print from a level 1 to 3 memory.",
+    "translation": "用改良 1~3 級的記憶體每次列印消耗 1 個。"
+  },
+  "howto.singulo.improved_android_kit": {
+    "source": "Made in: Precision Assembler (stage 4)",
+    "translation": "製作：精密組裝台（階段4）"
+  },
+  "uses.singulo.improved_android_kit": {
+    "source": "Used in: Collapsar Android Kit",
+    "translation": "用途：塌縮星仿生人套件"
+  },
+  "desc.singulo.collapsar_android_kit": {
+    "source": "Used up each time an android is printed from a Compact Crystal Memory upgraded to level 4 to 6. An Improved Android Kit rebuilt on a frame of collapsar ingots.",
+    "translation": "使用改良 4~6 級的小型水晶記憶體每列印 1 個仿生人就消耗 1 個。用塌縮星錠的骨架重新組裝的改良型仿生人套件。"
+  },
+  "summary.singulo.collapsar_android_kit": {
+    "source": "Used per print from a level 4 to 6 memory.",
+    "translation": "用改良 4~6 級的記憶體每次列印消耗 1 個。"
+  },
+  "howto.singulo.collapsar_android_kit": {
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "製作：精密組裝台（階段5）"
   }
 }

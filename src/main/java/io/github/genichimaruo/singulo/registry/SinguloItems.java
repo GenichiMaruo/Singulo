@@ -505,6 +505,7 @@ public final class SinguloItems {
         block(SinguloBlocks.DEGENERATE_FURNACE_CONTROLLER, 4);
         block(SinguloBlocks.PROBE_STATION, 4);
         block(SinguloBlocks.ANDROID_STATION, 2);
+        block(SinguloBlocks.ANDROID_UPGRADE_BENCH, 4);
         block(SinguloBlocks.DRONE_STATION, 2);
         block(SinguloBlocks.DRONE_PORT, 2);
         block(SinguloBlocks.FLUID_DRONE_PORT, 2);

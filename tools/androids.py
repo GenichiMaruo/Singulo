@@ -801,6 +801,8 @@ def item_textures(ti, save):
     save(decor_grain(Image), ti.parent / 'entity' / 'android_decor_grain.png')
     save(decor_strands(Image), ti.parent / 'entity' / 'android_decor_strands.png')
     save(kit_icon(Image), ti / 'android_kit.png')
+    save(kit_icon(Image, 2), ti / 'improved_android_kit.png')
+    save(kit_icon(Image, 3), ti / 'collapsar_android_kit.png')
     save(charger_icon(Image), ti / 'android_charger.png')
     save(charger_icon(Image, 2), ti / 'android_charger_2.png')
     save(charger_icon(Image, 3), ti / 'android_charger_3.png')
@@ -1061,13 +1063,22 @@ def memory_icon(accent, Image):
     return im
 
 
-def kit_icon(Image):
+# キットの段ごとの色（0.24.0）: (箱, 箱の陰, 取っ手, 光)。改良型はニホニウムの青い鋼と菫、コラプサーは黒い筐体と橙（装甲板と同じ）
+KIT_TIERS = {
+    1: ((238, 240, 244), (200, 206, 216), (52, 56, 70), (120, 225, 255)),
+    2: ((196, 206, 232), (160, 172, 206), (52, 50, 84), (180, 140, 255)),
+    3: ((70, 62, 74), (52, 46, 56), (26, 22, 30), (255, 154, 74)),
+}
+
+
+def kit_icon(Image, tier=1):
     """アンドロイドキット（0.21.0 で描き直した）: 黒い取っ手のついた白い箱。窓には、組み上がる前のアンドロイドの顔
     （前髪とひと房のある白い髪、上が濃い青で下が水色の目、頬の赤み、両脇の髪、水色の髪留め）。箱の下に水色の線。
-    輪郭を含めて14×14に収め、上下左右の真ん中に置く。"""
+    輪郭を含めて14×14に収め、上下左右の真ん中に置く。
+    改良型（tier 2）とコラプサー（tier 3）は箱と光の色を変え、箱の右上に段の印（光る点が1つ・2つ）を付ける。"""
     from art16 import outlined, rgba, SOFT_EDGE
-    white, shade, dark = (238, 240, 244), (200, 206, 216), (52, 56, 70)
-    window, glow = (54, 66, 92), (120, 225, 255)
+    white, shade, dark, glow = KIT_TIERS[tier]
+    window = (54, 66, 92) if tier < 3 else (34, 28, 40)
     hair, hair2 = (232, 236, 244), (196, 204, 220)
     skin, blush = (252, 226, 214), (246, 178, 184)
     eye, eye_d = (80, 180, 240), (40, 120, 200)
@@ -1096,6 +1107,8 @@ def kit_icon(Image):
         d.rectangle([11, 7, 11, 10], fill=rgba(hair2))
         px([(10, 5)], glow)
         d.line([(4, 12), (11, 12)], fill=rgba(glow))
+        for k in range(tier - 1):                                    # 段の印（取っ手の右）
+            px([(11 + 2 * k, 3)], glow)
     return _kit_finish(Image, outlined(f, **SOFT_EDGE))
 
 

@@ -880,3 +880,7 @@ MOD.update(_VARIANT_IDS)
 # 0.24.0 アンドロイドのプログラム
 from program_content import IDS as _PROGRAM_IDS
 MOD.update(_PROGRAM_IDS)
+
+# 0.24.0 アンドロイドの改良
+from upgrade_content import IDS as _UPGRADE_IDS
+MOD.update(_UPGRADE_IDS)

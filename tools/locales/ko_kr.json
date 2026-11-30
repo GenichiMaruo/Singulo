@@ -11476,8 +11476,8 @@
     "translation": "사용처: 무늬 안드로이드 투과 유리, 안드로이드 투과 유리 계단, 안드로이드 투과 유리 반 블록"
   },
   "uses.singulo.android_kit": {
-    "source": "Used in: Production Upgrade, Factory Print Unit",
-    "translation": "사용처: 생산 업그레이드, 공장식 인쇄 유닛"
+    "source": "Used in: Production Upgrade, Factory Print Unit, Improved Android Kit",
+    "translation": "사용처: 생산 업그레이드, 공장식 인쇄 유닛, 개량형 안드로이드 키트"
   },
   "uses.singulo.android_reinforced_backpack_upgrade": {
     "source": "Used in: Large Backpack Upgrade",
@@ -11780,8 +11780,8 @@
     "translation": "사용처: 냉매 카트리지, 액체 헬륨 카트리지"
   },
   "uses.singulo.entangled_element": {
-    "source": "Used in: Reinforced Backpack Upgrade, Quantum Computing Module, Optical Lattice Substrate, Neutrino Scanner, Inertial Stabilizer and 34 more",
-    "translation": "사용처: 강화 백팩 업그레이드, 양자 연산 모듈, 광학 격자 기판, 중성미자 스캐너, 관성 안정기 외 34개"
+    "source": "Used in: Reinforced Backpack Upgrade, Quantum Computing Module, Optical Lattice Substrate, Neutrino Scanner, Inertial Stabilizer and 35 more",
+    "translation": "사용처: 강화 백팩 업그레이드, 양자 연산 모듈, 광학 격자 기판, 중성미자 스캐너, 관성 안정기 외 35개"
   },
   "uses.singulo.ergosphere_chapter": {
     "source": "Used in: Awakened Ergosphere Core, Terminus Record, Primordial Seed",
@@ -11920,8 +11920,8 @@
     "translation": "사용처: 니호늄 주괴"
   },
   "uses.singulo.nihonium_frame": {
-    "source": "Used in: Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Degenerate Furnace Controller, Autonomous Probe Station and 16 more",
-    "translation": "사용처: 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 축퇴 열로 제어기, 자동 탐사기 기지 외 16개"
+    "source": "Used in: Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Degenerate Furnace Controller, Autonomous Probe Station and 17 more",
+    "translation": "사용처: 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 축퇴 열로 제어기, 자동 탐사기 기지 외 17개"
   },
   "uses.singulo.nihonium_ingot": {
     "source": "Used in: Nihonium Plate, Piercing Module",
@@ -11936,16 +11936,16 @@
     "translation": "사용처: 데이터 카드(관측 로그)"
   },
   "uses.singulo.optical_lattice_substrate": {
-    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 29 more",
-    "translation": "사용처: 대형 백팩 업그레이드, 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 위상 동기판 외 29개"
+    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 31 more",
+    "translation": "사용처: 대형 백팩 업그레이드, 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 위상 동기판 외 31개"
   },
   "uses.singulo.phase_sync_plate": {
     "source": "Used in: Time Crystal Catalyst, Warden Breaker Module",
     "translation": "사용처: 시간 결정 촉매, 수호자 파괴 모듈"
   },
   "uses.singulo.precision_actuator": {
-    "source": "Used in: Factory Print Unit, Awakened Foundry Core",
-    "translation": "사용처: 공장식 인쇄 유닛, 각성의 제조핵"
+    "source": "Used in: Factory Print Unit, Awakened Foundry Core, Improved Android Kit",
+    "translation": "사용처: 공장식 인쇄 유닛, 각성의 제조핵, 개량형 안드로이드 키트"
   },
   "uses.singulo.pressure_crystal": {
     "source": "Used in: Degenerate Compactor Anvil, Degenerate Precursor",
@@ -11956,8 +11956,8 @@
     "translation": "사용처: 온전한 폐허 타일, 온전한 폐허 기둥, 온전한 폐허 도광판, 온전한 폐허 패널 계단, 온전한 폐허 패널 반 블록 외 1개"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 23 more",
-    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 23개"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 24 more",
+    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 24개"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",
@@ -12048,8 +12048,8 @@
     "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 102개"
   },
   "uses.singulo.superconducting_coil": {
-    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 88 more",
-    "translation": "사용처: 초전도 선재, 집속 자석, 가속기 제어기, 촉매 반응기, 극저온 터빈 외 88개"
+    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 89 more",
+    "translation": "사용처: 초전도 선재, 집속 자석, 가속기 제어기, 촉매 반응기, 극저온 터빈 외 89개"
   },
   "uses.singulo.superconducting_wire": {
     "source": "Used in: Superconducting Cable, Accelerator Tube, Entangled Element, BE Condensate Catalyst, Degenerate Furnace Heat Exchange Tube and 4 more",
@@ -13612,8 +13612,8 @@
     "translation": "양쪽 입구를 업그레이드해 걸어서 통과합니다."
   },
   "uses.singulo.collapsar_ingot": {
-    "source": "Used in: Tidal Spindle, Wormhole Seam Upgrade, Collapsar Parallel Cassette, Collapsar Lining, Event Horizon Vault and 6 more",
-    "translation": "사용처: 조석 방사기, 웜홀 봉합 업그레이드, 콜랍사 병렬 카세트, 콜랍사 내장판, 사건의 지평선 창고 외 6개"
+    "source": "Used in: Tidal Spindle, Wormhole Seam Upgrade, Collapsar Parallel Cassette, Collapsar Lining, Event Horizon Vault and 7 more",
+    "translation": "사용처: 조석 방사기, 웜홀 봉합 업그레이드, 콜랍사 병렬 카세트, 콜랍사 내장판, 사건의 지평선 창고 외 7개"
   },
   "uses.singulo.cosmic_frame": {
     "source": "Used in: Suspension Reservoir, Nuclear Pasta Laminate, Suspension Crown, Suspension Strut, Pasta Conductor and 2 more",
@@ -16332,8 +16332,8 @@
     "translation": "사용처: 안드로이드용 장갑판 Mk3"
   },
   "uses.singulo.collapsar_lining": {
-    "source": "Used in: Android Armor Plate Mk3",
-    "translation": "사용처: 안드로이드용 장갑판 Mk3"
+    "source": "Used in: Android Armor Plate Mk3, Collapsar Android Kit",
+    "translation": "사용처: 안드로이드용 장갑판 Mk3, 콜랍사 안드로이드 키트"
   },
   "desc.singulo.android_armor_plate_2": {
     "source": "An Android Armor Plate reinforced with nihonium. Fitted to a guard android, it works as a chestplate (+10 armor, +4 toughness, +0.1 knockback resistance). Keeps the enchantments of the plate it was made from.",
@@ -17440,8 +17440,8 @@
     "translation": "구미호의 꼬리 뿌리에 있던 제어 회로입니다. 흰 도자기 기판에 여우불의 심을 봉해, 몸 하나로 아홉 꼬리의 도구를 바꿔 썼습니다. 각성의 융합핵의 재료가 됩니다."
   },
   "desc.singulo.portable_jammer": {
-    "source": "The jamming unit the Nine Tails used on escort androids, made small enough to carry. Use it to stop ruin androids and security drones within 12 blocks for 10 seconds (bosses are immune). They can still be hit while stopped. Holds 3 uses when full; recharge it by sneak-using a powered block or in a charging slot.",
-    "translation": "구미호가 호위 안드로이드를 멈추던 방해 장치를 손에 들 수 있는 크기로 만든 것입니다. 사용하면 반경 12블록 안의 유적 안드로이드와 경비 드론을 10초 동안 멈춥니다(보스에게는 통하지 않음). 멈춘 동안에도 공격은 통합니다. 가득 차면 3번 쓸 수 있고, 전력으로 충전합니다(웅크린 채 전력이 있는 블록을 우클릭하거나 충전 칸에 넣기)."
+    "source": "The jamming unit the Nine Tails used on escort androids, made small enough to carry. Use it to stop ruin androids and security drones within 12 blocks (bosses are immune). The duration drops from 10 to 8, 6, 4, then 2 seconds as the target’s home ruin increases in tier. They can still be hit while stopped. Holds 3 uses when full; recharge it by sneak-using a powered block or in a charging slot.",
+    "translation": "구미호가 호위 안드로이드를 멈추던 방해 장치를 손에 들 수 있는 크기로 만든 것입니다. 사용하면 반경 12블록 안의 유적 안드로이드와 경비 드론을 멈춥니다(보스에게는 통하지 않음). 적이 생성된 유적의 공략 단계에 따라 정지 시간은 10초, 8초, 6초, 4초, 2초로 줄어듭니다. 멈춘 동안에도 공격은 통합니다. 가득 차면 3번 쓸 수 있고, 전력으로 충전합니다(웅크린 채 전력이 있는 블록을 우클릭하거나 충전 칸에 넣기)."
   },
   "gui.singulo.guardian.awakened_rematch.nine_tails": {
     "source": "The awakening core resonates. The Awakened Nine Tails lights nine foxfires",
@@ -17468,8 +17468,8 @@
     "translation": "근처에 멈출 수 있는 대상이 없다"
   },
   "message.singulo.jammer.used": {
-    "source": "Jammed %s for 10 seconds",
-    "translation": "%s개 대상을 10초 동안 멈췄다"
+    "source": "Jammed %s targets",
+    "translation": "대상 %s개를 멈췄다"
   },
   "summary.singulo.awakening_fusion_core": {
     "source": "Use on an Android Hangar's guardian core to fight the Awakened Nine Tails.",
@@ -17480,16 +17480,16 @@
     "translation": "구미호의 꼬리 제어 회로. 각성의 융합핵의 재료."
   },
   "summary.singulo.portable_jammer": {
-    "source": "Stops nearby ruin androids and security drones for 10 seconds.",
-    "translation": "근처의 유적 안드로이드와 경비 드론을 10초 동안 멈춘다."
+    "source": "Stops nearby ruin androids and security drones for 2 to 10 seconds. Enemies from higher-tier ruins recover sooner.",
+    "translation": "근처의 유적 안드로이드와 경비 드론을 2~10초 동안 멈춘다. 상위 유적의 적일수록 더 빨리 회복한다."
   },
   "tooltip.singulo.jammer_uses": {
     "source": "%s/%s uses left",
     "translation": "남은 횟수 %s/%s"
   },
   "uses.singulo.fusion_circuit": {
-    "source": "Used in: Awakened Fusion Core",
-    "translation": "사용처: 각성의 융합핵"
+    "source": "Used in: Awakened Fusion Core, Android Memory Upgrade Bench",
+    "translation": "사용처: 각성의 융합핵, 안드로이드 메모리 개량대"
   },
   "item.singulo.android_memory_shift": {
     "source": "Compact Crystal Memory (Shift)",
@@ -17514,5 +17514,165 @@
   "item.singulo.shift_android_spawn_egg": {
     "source": "Shift Android Spawn Egg",
     "translation": "가변형 안드로이드 생성 알"
+  },
+  "block.singulo.android_upgrade_bench": {
+    "source": "Android Memory Upgrade Bench",
+    "translation": "안드로이드 메모리 개량대"
+  },
+  "item.singulo.improved_android_kit": {
+    "source": "Improved Android Kit",
+    "translation": "개량형 안드로이드 키트"
+  },
+  "item.singulo.collapsar_android_kit": {
+    "source": "Collapsar Android Kit",
+    "translation": "콜랍사 안드로이드 키트"
+  },
+  "gui.singulo.android_upgrade_bench.item.0": {
+    "source": "Health",
+    "translation": "체력"
+  },
+  "gui.singulo.android_upgrade_bench.item.1": {
+    "source": "Attack",
+    "translation": "공격"
+  },
+  "gui.singulo.android_upgrade_bench.item.2": {
+    "source": "Speed",
+    "translation": "속도"
+  },
+  "gui.singulo.android_upgrade_bench.item.3": {
+    "source": "Weapon",
+    "translation": "무기"
+  },
+  "gui.singulo.android_upgrade_bench.effect.0": {
+    "source": "Max health +20%% per level (up to 3)",
+    "translation": "최대 체력 +20%%(단계마다, 3회까지)"
+  },
+  "gui.singulo.android_upgrade_bench.effect.1": {
+    "source": "Damage dealt +15%% per level (up to 3)",
+    "translation": "주는 피해 +15%%(단계마다, 3회까지)"
+  },
+  "gui.singulo.android_upgrade_bench.effect.2": {
+    "source": "Running speed +10%% per level (up to 3)",
+    "translation": "달리기 속도 +10%%(단계마다, 3회까지)"
+  },
+  "gui.singulo.android_upgrade_bench.effect.3": {
+    "source": "Weapon modification for this kind (up to %s)",
+    "translation": "형마다 다른 무기 개조(%s회까지)"
+  },
+  "gui.singulo.android_upgrade_bench.level": {
+    "source": "%s / %s",
+    "translation": "%s / %s회"
+  },
+  "gui.singulo.android_upgrade_bench.start": {
+    "source": "Upgrade",
+    "translation": "개량"
+  },
+  "gui.singulo.android_upgrade_bench.stop": {
+    "source": "Stop",
+    "translation": "중지"
+  },
+  "gui.singulo.android_upgrade_bench.tier": {
+    "source": "Upgraded %s / %s",
+    "translation": "개량 %s / %s단계"
+  },
+  "gui.singulo.android_upgrade_bench.kit": {
+    "source": "Prints with: %s",
+    "translation": "인쇄에 쓰는 키트: %s"
+  },
+  "gui.singulo.android_upgrade_bench.cost": {
+    "source": "Needed for level %s",
+    "translation": "%s단계에 필요한 것"
+  },
+  "gui.singulo.android_upgrade_bench.need": {
+    "source": "%s × %s (%s short)",
+    "translation": "%s × %s(%s개 부족)"
+  },
+  "gui.singulo.android_upgrade_bench.have": {
+    "source": "%s × %s",
+    "translation": "%s × %s"
+  },
+  "gui.singulo.android_upgrade_bench.fe": {
+    "source": "Power %s FE",
+    "translation": "전력 %s FE"
+  },
+  "gui.singulo.android_upgrade_bench.progress": {
+    "source": "Upgrading %s%%",
+    "translation": "개량 중 %s%%"
+  },
+  "gui.singulo.android_upgrade_bench.problem.no_memory": {
+    "source": "Put in a compact crystal memory",
+    "translation": "소형 크리스털 메모리를 넣는다"
+  },
+  "gui.singulo.android_upgrade_bench.problem.max_tier": {
+    "source": "Fully upgraded (6 levels)",
+    "translation": "더 이상 개량할 수 없다(6단계)"
+  },
+  "gui.singulo.android_upgrade_bench.problem.no_item": {
+    "source": "Choose what to upgrade",
+    "translation": "올릴 항목을 고른다"
+  },
+  "gui.singulo.android_upgrade_bench.problem.item_max": {
+    "source": "This item is at its limit",
+    "translation": "이 항목은 더 올릴 수 없다"
+  },
+  "gui.singulo.android_upgrade_bench.problem.no_material": {
+    "source": "Not enough materials",
+    "translation": "재료가 부족하다"
+  },
+  "gui.singulo.android_station.status.13": {
+    "source": "Wrong kit (needs %s)",
+    "translation": "키트가 맞지 않습니다(%s 필요)"
+  },
+  "gui.singulo.portable_printer.wrong_kit": {
+    "source": "The kit does not match the memory upgrades",
+    "translation": "키트가 메모리의 개량에 맞지 않는다"
+  },
+  "tooltip.singulo.android_upgrades": {
+    "source": "Upgraded %s (health %s, attack %s, speed %s, weapon %s)",
+    "translation": "개량 %s단계(체력 %s, 공격 %s, 속도 %s, 무기 %s)"
+  },
+  "tooltip.singulo.android_upgrades.kit": {
+    "source": "Uses one %s per print",
+    "translation": "인쇄할 때마다 %s를 1개 쓴다"
+  },
+  "desc.singulo.android_upgrade_bench": {
+    "source": "Upgrades a Compact Crystal Memory one level at a time. Put in a memory and materials, choose an item (health, base attack or running speed) and press Upgrade to spend power on one level. Levels 1 to 3 take 2 Fusion Circuits, 1 Precision Actuator and 200,000 FE; levels 4 to 6 add a Collapsar Ingot, take 3 Fusion Circuits and 1,000,000 FE. Printing from an upgraded memory needs the kit for its level.",
+    "translation": "소형 크리스털 메모리를 한 단계씩 개량하는 장치입니다. 메모리와 재료를 넣고 항목(체력, 기초 공격력, 달리기 속도)을 골라 '개량'을 누르면 전력을 써서 한 단계 올립니다. 1~3단계는 융합 회로 2, 정밀 액추에이터 1, 200,000 FE, 4~6단계는 융합 회로 3, 정밀 액추에이터 1, 콜랍사 주괴 1, 1,000,000 FE가 듭니다. 개량한 메모리로 인쇄하려면 단계에 맞는 키트가 필요합니다."
+  },
+  "summary.singulo.android_upgrade_bench": {
+    "source": "Upgrades android memories one level at a time.",
+    "translation": "안드로이드의 메모리를 한 단계씩 개량한다."
+  },
+  "howto.singulo.android_upgrade_bench": {
+    "source": "Made in: Precision Assembler (stage 4)",
+    "translation": "제작: 정밀 조립기(4단계)"
+  },
+  "desc.singulo.improved_android_kit": {
+    "source": "Used up each time an android is printed from a Compact Crystal Memory upgraded to level 1 to 3. Precision actuators drive the limbs and lattice substrates carry the upgraded circuits. Not for memories without upgrades.",
+    "translation": "개량 1~3단계의 소형 크리스털 메모리로 안드로이드를 1기 인쇄할 때마다 1개 씁니다. 정밀 액추에이터로 팔다리를, 광학 격자 기판으로 개량한 회로를 짭니다. 개량하지 않은 메모리에는 쓸 수 없습니다."
+  },
+  "summary.singulo.improved_android_kit": {
+    "source": "Used per print from a level 1 to 3 memory.",
+    "translation": "개량 1~3단계 메모리로 인쇄할 때마다 1개 쓴다."
+  },
+  "howto.singulo.improved_android_kit": {
+    "source": "Made in: Precision Assembler (stage 4)",
+    "translation": "제작: 정밀 조립기(4단계)"
+  },
+  "uses.singulo.improved_android_kit": {
+    "source": "Used in: Collapsar Android Kit",
+    "translation": "사용처: 콜랍사 안드로이드 키트"
+  },
+  "desc.singulo.collapsar_android_kit": {
+    "source": "Used up each time an android is printed from a Compact Crystal Memory upgraded to level 4 to 6. An Improved Android Kit rebuilt on a frame of collapsar ingots.",
+    "translation": "개량 4~6단계의 소형 크리스털 메모리로 안드로이드를 1기 인쇄할 때마다 1개 씁니다. 개량형 안드로이드 키트를 콜랍사 주괴의 뼈대로 다시 짠 것입니다."
+  },
+  "summary.singulo.collapsar_android_kit": {
+    "source": "Used per print from a level 4 to 6 memory.",
+    "translation": "개량 4~6단계 메모리로 인쇄할 때마다 1개 쓴다."
+  },
+  "howto.singulo.collapsar_android_kit": {
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
   }
 }

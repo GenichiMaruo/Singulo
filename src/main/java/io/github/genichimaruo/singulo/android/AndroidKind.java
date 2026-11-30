@@ -45,6 +45,8 @@ public enum AndroidKind {
     public final boolean ruinPrinted;
     /** 組立ステーションで印刷するときの電力の倍率。 */
     public final int printCost;
+    /** 改良台で武器を改造できる回数（{@link AndroidUpgrades#WEAPON}。0 なら改造できない）。 */
+    public final int weaponLevels = 0;
 
     AndroidKind(String id, Supplier<? extends EntityType<? extends RuinAndroid>> type, Origin origin, int printCost) {
         this.id = id;

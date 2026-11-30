@@ -78,6 +78,15 @@ public class AndroidStationScreen extends FramedScreen<AndroidStationMenu> {
         };
     }
 
+    /** メモリの改良の段数に合うキットのアイテムID。 */
+    private String kitId() {
+        return switch (menu.value(AndroidStationBlockEntity.D_KIT)) {
+            case 1 -> io.github.genichimaruo.singulo.android.AndroidUpgrades.IMPROVED_KIT;
+            case 2 -> io.github.genichimaruo.singulo.android.AndroidUpgrades.COLLAPSAR_KIT;
+            default -> io.github.genichimaruo.singulo.android.AndroidUpgrades.KIT;
+        };
+    }
+
     // ------------------------------------------------------------------ ヘッダー（状態）と右レール（経路のページ）
 
     @Override
@@ -108,6 +117,7 @@ public class AndroidStationScreen extends FramedScreen<AndroidStationMenu> {
                     (menu.value(AndroidStationBlockEntity.D_DELAY) + 19) / 20);
             case AndroidStationBlockEntity.S_NO_ENERGY -> Component.translatable("gui.singulo.android_station.status.2",
                     String.format(Locale.ROOT, "%,d", menu.value(AndroidStationBlockEntity.D_PRINT_FE)));
+            case AndroidStationBlockEntity.S_WRONG_KIT -> Component.translatable("gui.singulo.android_station.status.13", item(kitId()).getHoverName());
             default -> Component.translatable("gui.singulo.android_station.status." + status);
         };
     }
@@ -500,7 +510,9 @@ public class AndroidStationScreen extends FramedScreen<AndroidStationMenu> {
         int y = topPos;
         for (int i = 0; i < SIDE_SLOTS.length; i++) {
             Slot s = menu.getSlot(SIDE_SLOTS[i]);
-            ghostSlot(g, x + s.x, y + s.y, s, item(SIDE_GHOSTS[i]));
+            // キットの枠の見本は、メモリの改良の段数に合うキット
+            String ghost = SIDE_SLOTS[i] == AndroidStationBlockEntity.SLOT_KIT ? kitId() : SIDE_GHOSTS[i];
+            ghostSlot(g, x + s.x, y + s.y, s, item(ghost));
             if (!s.hasItem()) {
                 area(s.x, s.y, 16, 16, List.of(Component.translatable(SIDE_NAMES[i])));
             }

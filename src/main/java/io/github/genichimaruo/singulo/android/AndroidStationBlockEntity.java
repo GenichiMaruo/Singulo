@@ -69,14 +69,16 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
     public static final int D_ENERGY = 0, D_CAPACITY = 1, D_MODE = 2, D_RETREAT = 3, D_STATUS = 4, D_HP = 5, D_CHARGE = 6,
             D_KIND = 7, D_DELAY = 8, D_ESCORT = 9, D_LEADER = 10,
             D_SELECTED = 11, D_UNITS = 12, D_PATROL = 13, D_DWELL = 14, D_PRINT_FE = 15,
-            D_PROGRAM = 16, D_PROGRAM_LINE = 17, COUNT = 18;
+            D_PROGRAM = 16, D_PROGRAM_LINE = 17, D_KIT = 18, COUNT = 19;
     /** D_PATROL のビット: 往復する、夜だけ巡回する、警報中。 */
     public static final int PATROL_BACK_AND_FORTH = 1, PATROL_NIGHT = 2, PATROL_ALARM = 4;
     /** 画面に出すモードの番号: 追従（ついていくだけ）。 */
     public static final int MODE_FOLLOW_ONLY = 9;
     /** 状態（GUI の表示）。 */
     public static final int S_NO_MEMORY = 0, S_NO_KIT = 1, S_NO_ENERGY = 2, S_PRINTING = 3, S_ACTIVE = 4, S_RETURNING = 5,
-            S_CHARGING = 6, S_WAITING = 7, S_BLOCKED = 8, S_AWAY = 9, S_LOW_POWER = 10, S_ORPHAN = 11, S_JAMMED = 12;
+            S_CHARGING = 6, S_WAITING = 7, S_BLOCKED = 8, S_AWAY = 9, S_LOW_POWER = 10, S_ORPHAN = 11, S_JAMMED = 12,
+            /** キットはあるが、メモリの改良の段数に合わない（{@link AndroidUpgrades#kitFor}）。 */
+            S_WRONG_KIT = 13;
     /** 身寄りのないアンドロイドを探す範囲。 */
     public static final double ORPHAN_RANGE = 24;
 
@@ -189,6 +191,7 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
         case D_PRINT_FE -> printFe();
         case D_PROGRAM -> programs[selected];
         case D_PROGRAM_LINE -> programLines[selected];
+        case D_KIT -> AndroidUpgrades.kitIndex(AndroidUpgrades.of(items.getStackInSlot(SLOT_MEMORY)).tier());
         default -> 0;
     });
 
@@ -509,8 +512,9 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
         a.setLeader(leaderIndex() > 0 ? leader : null);
     }
 
+    /** アンドロイドキット（ふつう・改良型・コラプサーのどれか）か。印刷に使えるのは、メモリの改良の段数に合う1種類だけ。 */
     public static boolean isKit(ItemStack stack) {
-        return !stack.isEmpty() && BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(io.github.genichimaruo.singulo.Singulo.id("android_kit"));
+        return AndroidUpgrades.isAnyKit(stack);
     }
 
     public SinguloEnergyStorage energy() {
@@ -758,8 +762,8 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
                 statuses[i] = S_WAITING;
             } else if (kind == null) {
                 statuses[i] = S_NO_MEMORY;
-            } else if (!isKit(items.getStackInSlot(SLOT_KIT))) {
-                statuses[i] = S_NO_KIT;
+            } else if (!AndroidUpgrades.kitFits(items.getStackInSlot(SLOT_MEMORY), items.getStackInSlot(SLOT_KIT))) {
+                statuses[i] = isKit(items.getStackInSlot(SLOT_KIT)) ? S_WRONG_KIT : S_NO_KIT;
             } else if (energy.getEnergyStored() < printFe()) {
                 statuses[i] = S_NO_ENERGY;
             } else if (printing || !topClear(level)) {
@@ -802,6 +806,7 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
             return;
         }
         items.extractItem(SLOT_KIT, 1, false);
+        a.applyUpgrades(AndroidUpgrades.of(items.getStackInSlot(SLOT_MEMORY)));
         // 預かっていた持ち物を持たせ、自己修理キットをストックから補充する
         net.minecraft.world.SimpleContainer box = kept[unit];
         for (int i = 0; i < box.getContainerSize(); i++) {

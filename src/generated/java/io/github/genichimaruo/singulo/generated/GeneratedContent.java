@@ -163,7 +163,9 @@ public final class GeneratedContent {
             new ItemDef("printed_steak", "item", 1, 0),
             new ItemDef("spiral_pasta", "item", 1, 0),
             new ItemDef("honeycomb_cake", "item", 1, 0),
-            new ItemDef("fruit_gel_cube", "item", 1, 0)
+            new ItemDef("fruit_gel_cube", "item", 1, 0),
+            new ItemDef("improved_android_kit", "item", 4, 0),
+            new ItemDef("collapsar_android_kit", "item", 5, 0)
     );
 
     public static final List<BlockDef> BLOCKS = List.of(
@@ -386,7 +388,10 @@ public final class GeneratedContent {
             "wormhole_port",
             "wormhole_seam_upgrade",
             "android_station",
+            "android_upgrade_bench",
             "android_kit",
+            "improved_android_kit",
+            "collapsar_android_kit",
             "android_repair_kit",
             "android_charger",
             "android_charger_2",
@@ -1029,6 +1034,7 @@ public final class GeneratedContent {
             Map.entry("android_gate_glass_slab", 2),
             Map.entry("android_barrier_glass_slab", 2),
             Map.entry("collapsar_reinforced_glass_stairs", 5),
-            Map.entry("collapsar_reinforced_glass_slab", 5)
+            Map.entry("collapsar_reinforced_glass_slab", 5),
+            Map.entry("android_upgrade_bench", 4)
     );
 }

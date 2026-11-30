@@ -118,6 +118,16 @@ public final class SinguloClient {
         if (Boolean.TRUE.equals(event.getItemStack().get(SinguloComponents.STABILIZED.get()))) {
             event.getToolTip().add(Component.translatable("tooltip.singulo.catalyst_stabilized").withStyle(ChatFormatting.GOLD));
         }
+        var upgrades = event.getItemStack().get(SinguloComponents.ANDROID_UPGRADES.get());
+        if (upgrades != null && !upgrades.isNone()) {
+            // 改良したメモリ: 段数と項目ごとの回数、印刷に使うキット
+            event.getToolTip().add(1, Component.translatable("tooltip.singulo.android_upgrades", upgrades.tier(), upgrades.health(),
+                    upgrades.attack(), upgrades.speed(), upgrades.weapon()).withStyle(upgrades.tier() > 3 ? ChatFormatting.GOLD : ChatFormatting.LIGHT_PURPLE));
+            var kit = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Singulo.id(
+                    io.github.genichimaruo.singulo.android.AndroidUpgrades.kitFor(upgrades.tier())));
+            event.getToolTip().add(2, Component.translatable("tooltip.singulo.android_upgrades.kit", kit.getDescription())
+                    .withStyle(ChatFormatting.GRAY));
+        }
         Integer dark = event.getItemStack().get(SinguloComponents.DARK_MATTER.get());
         if (dark != null) {
             event.getToolTip().add(Component.translatable("tooltip.singulo.dark_matter", dark).withStyle(ChatFormatting.GRAY));
@@ -300,6 +310,7 @@ public final class SinguloClient {
         event.register(SinguloMenus.ANDROID_RECIPE_RACK.get(), RecipeRackScreen::new);
         event.register(SinguloMenus.ANDROID_DELIVERY_PORT.get(), DeliveryPortScreen::new);
         event.register(SinguloMenus.RGB_DYE_STATION.get(), RgbDyeStationScreen::new);
+        event.register(SinguloMenus.ANDROID_UPGRADE_BENCH.get(), AndroidUpgradeBenchScreen::new);
         event.register(SinguloMenus.FOOD_PRINTER.get(), FoodPrinterScreen::new);
         event.register(SinguloMenus.ANDROID_SUPPLY_PORT.get(), SupplyPortScreen::new);
         event.register(SinguloMenus.DRONE_STATION.get(), DroneStationScreen::new);

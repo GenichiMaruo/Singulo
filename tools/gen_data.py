@@ -1575,7 +1575,7 @@ UI_LANG = {
                                               'No challenger remains. Nine Tails retreats into the hangar'),
     'gui.singulo.guardian.awakened_rematch.nine_tails': ('覚醒核が共鳴する。覚醒した九尾が、九つの狐火を灯した',
                                                          'The awakening core resonates. The Awakened Nine Tails lights nine foxfires'),
-    'message.singulo.jammer.used': ('%s体を止めた（10秒）', 'Jammed %s for 10 seconds'),
+    'message.singulo.jammer.used': ('%s体を止めた', 'Jammed %s targets'),
     'message.singulo.jammer.nothing': ('近くに止められるものがない', 'Nothing nearby to jam'),
     'tooltip.singulo.jammer_uses': ('残り %s/%s 回', '%s/%s uses left'),
     'gui.singulo.guardian.awakened.foundry_overseer': ('製造ラインが動き出した。製造統括AI「ファウンドリ」が目を覚ました',
@@ -1839,6 +1839,8 @@ def lang_files():
     UI_LANG.update(_FACTORY_UI)
     from program_content import UI as _PROGRAM_UI
     UI_LANG.update(_PROGRAM_UI)
+    from upgrade_content import UI as _UPGRADE_UI
+    UI_LANG.update(_UPGRADE_UI)
     ja, en = {}, {}
     for name, (iid, en_name, kind) in MOD.items():
         if kind == 'structure':
@@ -2436,8 +2438,8 @@ def art_textures():
                 sheet, frames = art16.machine_front(iid, stage_of(name), on)
                 path = tb / f'{iid}_front{"_on" if on else ""}.png'
                 art16.save(sheet, path)
-                if iid == 'rgb_dye_station':
-                    # 色の輪のドットは16pxの絵をそのまま拡大する
+                if iid in ('rgb_dye_station', 'android_upgrade_bench'):
+                    # 色の輪・メモリのドットは16pxの絵をそのまま拡大する
                     art.save(sheet.resize((32, 32), __import__('PIL').Image.NEAREST), hb / f'{iid}_front{"_on" if on else ""}.png')
                     continue
                 if iid in art16.ANDROID_FACES or iid in art16.DRONE_FACES:
@@ -4257,7 +4259,8 @@ TAB_GROUPS = [
         'wormhole_port', 'wormhole_seam_upgrade',
     ]),
     ('アンドロイド', [
-        'android_station', 'android_kit', 'android_repair_kit', 'android_charger', 'android_charger_2', 'android_charger_3',
+        'android_station', 'android_upgrade_bench', 'android_kit', 'improved_android_kit', 'collapsar_android_kit',
+        'android_repair_kit', 'android_charger', 'android_charger_2', 'android_charger_3',
         'portable_android_printer', 'portable_android_printer_2',
         'android_armor_plate', 'android_armor_plate_2', 'android_armor_plate_3', 'android_weapon_module', 'android_weapon_module_2', 'android_weapon_module_3', 'heavy_strike_module', 'rapid_strike_module', 'drain_module', 'piercing_module', 'frost_module', 'warden_breaker_module',
         'android_memory_blade', 'android_memory_whip', 'android_memory_saber',

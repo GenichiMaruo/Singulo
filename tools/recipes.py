@@ -1248,6 +1248,10 @@ R('覚醒の融合核', 5, '特異点封入台', {'H凝縮体': 1, '融合回路
   note='機体格納庫の封印核で使うと、覚醒した九尾と再戦できる。勝つと通常のドロップに加えてオーバークロック・チップ1・'
        '融合回路3・精密アクチュエーター2。挑戦をやめると覚醒核は戻る')
 
+# 0.24.0 アンドロイドの改良（一覧の番号がずれないよう、最後に足す。配置は assembly_shapes.DIAGRAMS）
+from upgrade_content import recipes as _upgrade_recipes
+_upgrade_recipes(R, {})
+
 # Apply saved boards after all content modules and optional recipes are registered.
 from assembly_shapes import load_edits
 load_edits(RECIPES)

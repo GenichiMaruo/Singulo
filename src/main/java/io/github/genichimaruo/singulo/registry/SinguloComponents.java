@@ -23,6 +23,11 @@ public final class SinguloComponents {
     public static final Supplier<DataComponentType<Integer>> PRINTER_NEXT = REGISTER.registerComponentType("printer_next",
             b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
 
+    /** 設計メモリに記録したアンドロイドの改良（0.24.0。改良台で上げる）。 */
+    public static final Supplier<DataComponentType<io.github.genichimaruo.singulo.android.AndroidUpgrades>> ANDROID_UPGRADES =
+            REGISTER.registerComponentType("android_upgrades", b -> b.persistent(io.github.genichimaruo.singulo.android.AndroidUpgrades.CODEC)
+                    .networkSynchronized(io.github.genichimaruo.singulo.android.AndroidUpgrades.STREAM_CODEC));
+
     /** 3種類以上の元ブロックから作った圧縮ブロックLv1（混成ボーナスの対象）。 */
     public static final Supplier<DataComponentType<Boolean>> MIXED_SOURCE = REGISTER.registerComponentType("mixed_source",
             b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
