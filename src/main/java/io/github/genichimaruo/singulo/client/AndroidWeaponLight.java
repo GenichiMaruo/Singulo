@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.LinkedHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.ParticleRenderType;
@@ -18,12 +19,39 @@ public final class AndroidWeaponLight extends RenderType {
         super(name, format, mode, size, crumbling, sort, setup, clear);
     }
 
-    static final RenderType BLADE = material("blade", true, false);
-    static final RenderType CORE = material("core", false, false);
-    static final RenderType GLOW = material("glow", false, false);
+    private static final RenderType BLADE = material("blade", true, false);
+    private static final RenderType CORE = material("core", false, false);
+    private static final RenderType GLOW = material("glow", false, false);
     private static final RenderType LAYER_BLADE = material("blade", true, true);
     private static final RenderType LAYER_CORE = material("core", false, true);
     private static final RenderType LAYER_GLOW = material("glow", false, true);
+    /** Draw order within the weapon batch; effects choose a role, not a render target. */
+    enum Layer {
+        SURFACE, CORE, GLOW;
+
+        private RenderType base() {
+            return switch (this) {
+                case SURFACE -> AndroidWeaponLight.BLADE;
+                case CORE -> AndroidWeaponLight.CORE;
+                case GLOW -> AndroidWeaponLight.GLOW;
+            };
+        }
+
+        private RenderType layered() {
+            return switch (this) {
+                case SURFACE -> LAYER_BLADE;
+                case CORE -> LAYER_CORE;
+                case GLOW -> LAYER_GLOW;
+            };
+        }
+    }
+
+    private static final Layer[] DRAW_ORDER = Layer.values();
+
+    static VertexConsumer buffer(MultiBufferSource buffers, Layer layer) {
+        return buffers.getBuffer(layer.base());
+    }
+
     private static final MultiBufferSource.BufferSource BATCH = weaponBuffers();
     private static boolean queued;
     private static boolean drawingTerrain;
@@ -33,8 +61,8 @@ public final class AndroidWeaponLight extends RenderType {
     private static MultiBufferSource.BufferSource weaponBuffers() {
         var layers = new LinkedHashMap<RenderType, ByteBufferBuilder>();
         // Finish the textured surface and white core before blending the wider colored glow.
-        for (RenderType type : java.util.List.of(LAYER_BLADE, LAYER_CORE, LAYER_GLOW,
-                NineTailsLight.LAYER_PLASMA, NineTailsLight.PLASMA_DEPTH, NineTailsLight.LAYER_STREAM))
+        for (Layer role : DRAW_ORDER) layers.put(role.layered(), new ByteBufferBuilder(1536));
+        for (RenderType type : java.util.List.of(NineTailsLight.LAYER_PLASMA, NineTailsLight.PLASMA_DEPTH, NineTailsLight.LAYER_STREAM))
             layers.put(type, new ByteBufferBuilder(1536));
         return MultiBufferSource.immediateWithBuffers(layers, new ByteBufferBuilder(256));
     }
@@ -70,14 +98,16 @@ public final class AndroidWeaponLight extends RenderType {
                 return VertexMultiConsumer.create(BATCH.getBuffer(NineTailsLight.LAYER_PLASMA),
                         BATCH.getBuffer(NineTailsLight.PLASMA_DEPTH));
             }
-            RenderType layer;
-            if (type == BLADE) layer = LAYER_BLADE;
-            else if (type == CORE) layer = LAYER_CORE;
-            else if (type == GLOW) layer = LAYER_GLOW;
-            else if (type == NineTailsLight.RAY_STREAM) layer = NineTailsLight.LAYER_STREAM;
-            else return original.getBuffer(type);
-            queued = true;
-            return BATCH.getBuffer(layer);
+            if (type == NineTailsLight.RAY_STREAM) {
+                queued = true;
+                return BATCH.getBuffer(NineTailsLight.LAYER_STREAM);
+            }
+            for (Layer role : DRAW_ORDER) {
+                if (type != role.base()) continue;
+                queued = true;
+                return BATCH.getBuffer(role.layered());
+            }
+            return original.getBuffer(type);
         };
     }
 

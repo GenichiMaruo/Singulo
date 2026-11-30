@@ -205,30 +205,40 @@ public final class AndroidProgramCombatGameTests {
                     wait(1)
                 """, owner, POST, POST.east(2));
         String helper = """
-                post = point("post")
                 auto_fight(False)
+                say("polling")
                 while True:
-                    go(post.up())
                     msg = receive("enemy")
                     if msg and msg.data.alive:
-                        say("help", msg.topic, msg.sender != "", attack(msg.data, msg.pos, 12))
+                        say("received", msg.topic, msg.sender != "", msg.data.type)
+                        say("attack", attack(msg.data, msg.pos, 12))
                     wait(0.25)
                 """;
         BlockPos far = new BlockPos(6, 1, 6);
         RuinAndroid friend = guard(h, helper, owner, far, far.north(2));
         RuinAndroid stranger = guard(h, helper, java.util.UUID.randomUUID(), new BlockPos(1, 1, 6), new BlockPos(1, 1, 4));
         Husk[] husk = new Husk[1];
-        h.runAtTickTime(40, () -> husk[0] = husk(h, POST.offset(3, 0, 0)));
+        h.runAtTickTime(40, () -> {
+            h.assertTrue(friend.programLog().equals("polling"), "Teammate did not start polling: " + programState(friend));
+            h.assertTrue(stranger.programLog().equals("polling"), "Stranger did not start polling: " + programState(stranger));
+            husk[0] = husk(h, POST.offset(3, 0, 0));
+        });
         h.succeedWhen(() -> {
-            h.assertTrue(husk[0] != null && !husk[0].isAlive(), "知らせを受けた仲間が倒さない: lookout " + lookout.programLog() + " / friend "
-                    + friend.programLog() + " " + friend.programMessage());
-            h.assertTrue(lookout.programLog().contains("sent 1"), "仲間の1体だけに届くはず: " + lookout.programLog());
-            h.assertTrue(friend.programLog().contains("help enemy True True"), "受けた知らせが違う: " + friend.programLog());
-            h.assertTrue(stranger.programLog().isEmpty(), "持ち主の違うアンドロイドに届いた: " + stranger.programLog());
+            h.assertTrue(lookout.programLog().contains("sent 1"), "Expected exactly one eligible recipient: " + programState(lookout));
+            h.assertTrue(friend.programLog().contains("received enemy True minecraft:husk"),
+                    "Teammate did not receive the hostile mob, topic, and sender: " + programState(friend));
+            h.assertTrue(stranger.programLog().equals("polling"), "A stranger received the teammate's message: " + programState(stranger));
+            h.assertTrue(husk[0] != null && !husk[0].isAlive() && friend.programLog().contains("attack True"),
+                    "Teammate received the message but did not defeat the mob: " + programState(friend));
             lookout.discard();
             friend.discard();
             stranger.discard();
         });
+    }
+
+    private static String programState(RuinAndroid android) {
+        return "status=" + android.programStatus() + " line=" + android.programLine() + " message=" + android.programMessage()
+                + " at=" + android.blockPosition() + " log=" + android.programLog().replace("\u0002", " | ");
     }
 
     /** lever(p, on): レバーを決めた向きにする。もうその向きなら触らない。レバーでないブロックは誤り。 */

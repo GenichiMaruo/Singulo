@@ -24,6 +24,8 @@
     "JetParticleMixin",
     "RayleighLightTextureMixin",
     "PonderLightingMixin",
+    "GuidebookLightingMixin",
+    "LuminaStructureLightingMixin",
     "RayleighRenderLightMixin",
     "RayleighEntityLightMixin",
     "RayleighAmbientLightMixin",

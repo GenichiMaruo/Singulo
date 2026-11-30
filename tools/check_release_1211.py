@@ -5,18 +5,22 @@ import re
 import struct
 import tomllib
 import zipfile
-from check_gametests import check, inventory, DEFAULT_NAMESPACES
+from check_gametests import check, inventory, require_manifest, DEFAULT_NAMESPACES
 
 # 0.9.0 以降の 1.21.1 は NeoForge 版のみ（Forge 版は 0.8.1 まで）
-COUNTS = {'neoforge': 1029}
+LOADERS = ('neoforge',)
 
 
 def validate(root, loader, name=None, source=None):
-    # Parse only the verified tag's Java declarations; never execute its Python
-    # validation code. Ordinary local/PR builds retain the current count guard.
-    expected = COUNTS[loader] if source is None else sum(
-        e['namespace'] in DEFAULT_NAMESPACES for e in inventory(source))
-    source = Path(__file__).resolve().parent.parent if source is None else source
+    if loader not in LOADERS:
+        raise RuntimeError(f"Unsupported Minecraft 1.21.1 loader: {loader}")
+    # Old tags predate the manifest. Parse their declarations, never their code.
+    local = source is None
+    source = Path(__file__).resolve().parent.parent if local else source
+    entries = inventory(source)
+    if local:
+        require_manifest(source, entries)
+    expected = sum(e['namespace'] in DEFAULT_NAMESPACES for e in entries)
     if expected <= 0:
         raise RuntimeError('Empty tagged GameTest inventory')
     log = (root / 'gametest/logs/latest.log').read_text()
@@ -51,7 +55,7 @@ def validate(root, loader, name=None, source=None):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--loader', choices=tuple(COUNTS), required=True)
+    p.add_argument('--loader', choices=LOADERS, required=True)
     p.add_argument('--build-dir', type=Path, required=True)
     p.add_argument('--source', type=Path, help='Verified source checkout used for exact test membership')
     a = p.parse_args()
