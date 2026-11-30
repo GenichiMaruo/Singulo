@@ -33,6 +33,7 @@ public class WhipAndroid extends RuinAndroid {
     public static final int ACCENT = 0xFF6AC4;
     /** 絡め取った相手（見た目のため。いなければ -1）。 */
     private static final EntityDataAccessor<Integer> LINK = SynchedEntityData.defineId(WhipAndroid.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> BIND_AIM = SynchedEntityData.defineId(WhipAndroid.class, EntityDataSerializers.INT);
 
     public static final int STATE_LASH_WINDUP = 20;
     public static final int STATE_LASH = 21;
@@ -59,6 +60,10 @@ public class WhipAndroid extends RuinAndroid {
     public double reach() {
         return REACH + REACH_STEP * weaponLevel();
     }
+
+    public double bindReach() {
+        return reach() + 0.8;
+    }
     /** 衝撃波の届く距離と、1 tick に進む距離。 */
     public static final double WAVE_RANGE = 8.5;
     public static final double WAVE_SPEED = 0.85;
@@ -77,7 +82,7 @@ public class WhipAndroid extends RuinAndroid {
     @Override
     protected double moveReach() {
         int s = state();
-        return s >= STATE_LASH_WINDUP && s <= STATE_CRACK ? WAVE_RANGE + 1 : 0;
+        return s >= STATE_LASH_WINDUP && s <= STATE_CRACK ? Math.max(WAVE_RANGE, bindReach()) + 1 : 0;
     }
 
     /** 巻きついた相手が遠くへ動いても、そこまで伸びた鞭を描く。 */
@@ -106,6 +111,7 @@ public class WhipAndroid extends RuinAndroid {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(LINK, -1);
+        builder.define(BIND_AIM, -1);
     }
 
     /** 絡め取っている相手（クライアントでも見える）。 */
@@ -119,9 +125,19 @@ public class WhipAndroid extends RuinAndroid {
         entityData.set(LINK, e == null ? -1 : e.getId());
     }
 
+    @Nullable
+    public Entity bindAim() {
+        int id = entityData.get(BIND_AIM);
+        return id < 0 ? null : level().getEntity(id);
+    }
+
     @Override
     protected void setState(int state) {
         super.setState(state);
+        if (!level().isClientSide()) {
+            LivingEntity aim = state == STATE_BIND ? getTarget() : null;
+            entityData.set(BIND_AIM, aim == null ? -1 : aim.getId());
+        }
         if (state != STATE_BIND) {
             setLinked(null);
         }
@@ -230,7 +246,7 @@ public class WhipAndroid extends RuinAndroid {
                 case STATE_BIND -> {
                     hold(target);
                     if (stateTicks == BIND_THROW) {
-                        LivingEntity hit = lineTarget(reach() + 0.8, 16);
+                        LivingEntity hit = lineTarget(bindReach(), 16);
                         if (hit != null) {
                             hit.hurt(damageSources().mobAttack(WhipAndroid.this), BIND_DAMAGE);
                             hit.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1));

@@ -52,8 +52,8 @@ public class ShiftAndroid extends RuinAndroid {
     public static final int SHIFT = 8, SHIFT_SWAP = 4;
     public static final int SLASH = 12, SLASH_HIT = 5;
     public static final int THRUST = 14, THRUST_HIT = 6;
-    public static final int SHOT = 14, SHOT_FIRE = 7;
-    /** 武器の改造で砲を続けて撃つときの間（tick）。3発目も SHOT の内に収まる。 */
+    public static final int SHOT_FIRE = 7;
+    /** 武器の改造で砲を続けて撃つときの間（tick）。 */
     public static final int SHOT_GAP = 3;
     /** 武器の改造2回目からの、道具を変える時間の短縮（tick。変わる時刻 SHIFT_SWAP より後だけを縮める）。 */
     public static final int FAST_SHIFT = 3;
@@ -62,6 +62,7 @@ public class ShiftAndroid extends RuinAndroid {
     public static final int PLAY = 80;
     /** 光の残る tick。 */
     public static final int FLASH = 6;
+    public static final int SHOT = SHOT_FIRE + FLASH + 4;
 
     public static final double BLADE_RANGE = 3.5, LANCE_RANGE = 7.5, SHOT_RANGE = 16;
     public static final double SLASH_REACH = 3.3, SLASH_ARC = 200;
@@ -77,6 +78,7 @@ public class ShiftAndroid extends RuinAndroid {
     private static final net.minecraft.resources.ResourceLocation WORK_SPEED_ID = io.github.genichimaruo.singulo.Singulo.id("shift_work_speed");
 
     private static final EntityDataAccessor<Integer> FORM = SynchedEntityData.defineId(ShiftAndroid.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> NEXT_FORM = SynchedEntityData.defineId(ShiftAndroid.class, EntityDataSerializers.INT);
     /** 槍と砲の光の線（基準点からの差）と、その光の残り。 */
     private static final EntityDataAccessor<BlockPos> FX_ORIGIN = SynchedEntityData.defineId(ShiftAndroid.class, EntityDataSerializers.BLOCK_POS);
     private static final EntityDataAccessor<Vector3f> LINE_FROM = SynchedEntityData.defineId(ShiftAndroid.class, EntityDataSerializers.VECTOR3);
@@ -86,12 +88,12 @@ public class ShiftAndroid extends RuinAndroid {
     private static final EntityDataAccessor<Boolean> LINE_LANCE = SynchedEntityData.defineId(ShiftAndroid.class, EntityDataSerializers.BOOLEAN);
 
     private int nextPlay = 20 * (10 + random.nextInt(12));
-    /** 道具を変え終えたら移る技（STATE_IDLE なら移らない）と、変えた先の道具。 */
+    /** 道具を変え終えたら移る技（STATE_IDLE なら移らない）。 */
     private int afterShift = STATE_IDLE;
-    private int shiftTo = FORM_BLADE;
     /** 手元だけ: 道具が変わった時刻（描画の変形）と、その前の道具。 */
     private int clientForm = FORM_BLADE, clientPrevForm = FORM_BLADE;
     private int clientFormAt = -100;
+    private int clientFlashEnded = -100;
 
     public ShiftAndroid(EntityType<? extends ShiftAndroid> type, Level level) {
         super(type, level);
@@ -111,6 +113,7 @@ public class ShiftAndroid extends RuinAndroid {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(FORM, FORM_BLADE);
+        builder.define(NEXT_FORM, FORM_BLADE);
         builder.define(FX_ORIGIN, BlockPos.ZERO);
         builder.define(LINE_FROM, new Vector3f());
         builder.define(LINE_TO, new Vector3f());
@@ -179,9 +182,22 @@ public class ShiftAndroid extends RuinAndroid {
         return 1 + (w >= 1 ? 1 : 0) + (w >= 3 ? 1 : 0);
     }
 
+    public int lastShotTick() {
+        return SHOT_FIRE + (shots() - 1) * SHOT_GAP;
+    }
+
+    public int shotTicks() {
+        return lastShotTick() + SHOT - SHOT_FIRE;
+    }
+
     /** 道具を変える時間（武器の改造2回目から短い）。 */
     public int shiftTicks() {
         return weaponLevel() >= 2 ? SHIFT - FAST_SHIFT : SHIFT;
+    }
+
+    /** The tail can line up with its next stance before the latch changes the actual attachment. */
+    public int nextForm() {
+        return entityData.get(NEXT_FORM);
     }
 
     /** 相手との距離に合う道具。 */
@@ -192,6 +208,7 @@ public class ShiftAndroid extends RuinAndroid {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
+        if (LINE_FLASH.equals(key) && level().isClientSide() && lineFlash() == 0) clientFlashEnded = tickCount;
         if (FORM.equals(key) && level().isClientSide()) {
             // Use the packet's tick for both the world and the menu. An off-screen swap still finishes on time.
             clientPrevForm = tickCount == 0 ? form() : clientForm;
@@ -228,6 +245,14 @@ public class ShiftAndroid extends RuinAndroid {
         return entityData.get(LINE_FLASH);
     }
 
+    /** A late flash packet must still finish at the deployed muzzle before the return stroke begins. */
+    public float cannonPoseTime(float t, float partialTick) {
+        float release = (state() == STATE_SANPEN ? SANPEN_SHOT : lastShotTick()) + FLASH;
+        if (t <= release) return t;
+        float elapsed = lineFlash() > 0 ? 0 : tickCount - clientFlashEnded + partialTick;
+        return Math.min(t, release + elapsed);
+    }
+
     public boolean lineLance() {
         return entityData.get(LINE_LANCE);
     }
@@ -262,11 +287,11 @@ public class ShiftAndroid extends RuinAndroid {
         return position().add(0, 1.55, 0).add(right.scale(0.4)).add(fwd.scale(0.2));
     }
 
-    /** 砲口（右肩の上、少し前）。 */
+    /** 右腰の脇に構えた砲口。 */
     public Vec3 muzzle() {
         Vec3 fwd = forward();
         Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
-        return position().add(0, 1.75, 0).add(right.scale(0.42)).add(fwd.scale(0.65));
+        return position().add(0, 0.99, 0).add(right.scale(0.45)).add(fwd.scale(0.39));
     }
 
     private boolean blocked(Level level, Vec3 from, Vec3 to) {
@@ -410,7 +435,7 @@ public class ShiftAndroid extends RuinAndroid {
 
         @Override
         public void stop() {
-            if (active() && combat(state())) setState(STATE_IDLE);
+            if (active() && combat(state())) finish();
             getNavigation().stop();
         }
 
@@ -430,13 +455,14 @@ public class ShiftAndroid extends RuinAndroid {
                     getNavigation().stop();
                     if (hasTarget) face(target);
                     if (t == SHIFT_SWAP) {
-                        setForm(shiftTo);
+                        setForm(nextForm());
                         sound("katana_sheathe", 0.7F, 1.6F);
                     }
                     if (t >= shiftTicks()) {
                         int next = afterShift;
                         afterShift = STATE_IDLE;
-                        start(hasTarget ? next : STATE_IDLE);
+                        if (hasTarget && next != STATE_IDLE) beginAttack(next);
+                        else finish();
                     }
                 }
                 case STATE_SLASH -> {
@@ -444,7 +470,7 @@ public class ShiftAndroid extends RuinAndroid {
                     if (hasTarget) face(target);
                     if (t == SLASH_HIT) slash(SLASH_DAMAGE);
                     if (t >= SLASH) {
-                        setState(STATE_IDLE);
+                        finish();
                         nextSlash = 14 + random.nextInt(8);
                     }
                 }
@@ -456,7 +482,7 @@ public class ShiftAndroid extends RuinAndroid {
                         if (hasTarget) thrust(level, target, THRUST_DAMAGE);
                     }
                     if (t >= THRUST) {
-                        setState(STATE_IDLE);
+                        finish();
                         nextThrust = 22 + random.nextInt(10);
                     }
                 }
@@ -467,8 +493,8 @@ public class ShiftAndroid extends RuinAndroid {
                         shotsFired++;
                         if (hasTarget) shoot(level, target, SHOT_DAMAGE);
                     }
-                    if (t >= SHOT) {
-                        setState(STATE_IDLE);
+                    if (t >= shotTicks() && lineFlash() == 0) {
+                        finish();
                         nextShot = 20 + random.nextInt(12);
                     }
                 }
@@ -503,7 +529,7 @@ public class ShiftAndroid extends RuinAndroid {
             if (t == SANPEN_SHOT && hasTarget) shoot(level, target, SANPEN_SHOT_DAMAGE);
             if (t % 4 == 0) sparks(level, muzzle(), 2, 0.2);
             if (t >= SANPEN) {
-                setState(STATE_IDLE);
+                finish();
                 nextSanpen = 240 + random.nextInt(80);
                 nextSlash = nextThrust = nextShot = 10;
             }
@@ -527,8 +553,16 @@ public class ShiftAndroid extends RuinAndroid {
             nextSanpen -= pace;
             double dist = distanceTo(target);
             boolean seen = hasLineOfSight(target);
+            int energy = charge();
+            if (energy < COST_SLASH) {
+                powerDown();
+                return;
+            }
+            int affordable = energy >= COST_SHOT ? FORM_CANNON : energy >= COST_THRUST ? FORM_LANCE : FORM_BLADE;
+            int want = Math.min(formFor(dist), affordable);
+            double range = want == FORM_BLADE ? SLASH_REACH : want == FORM_LANCE ? THRUST_REACH : SHOT_RANGE;
             // 槍の間合い（4〜6ブロック）を基本に、詰め寄られたら刃、離れたら砲で戦う
-            if (dist > SHOT_RANGE - 2 || !seen) {
+            if (dist > range || !seen) {
                 if (stateTicks % 8 == 0 || getNavigation().isDone()) getNavigation().moveTo(target, 1.0);
             } else if (dist > 6.5 && nextShot > 0) {
                 if (stateTicks % 8 == 0 || getNavigation().isDone()) getNavigation().moveTo(target, 1.0);
@@ -536,46 +570,51 @@ public class ShiftAndroid extends RuinAndroid {
                 getNavigation().stop();
             }
             if (!seen) return;
-            if (nextSanpen <= 0 && dist <= 6 && target.getHealth() > SANPEN_SLASH_DAMAGE && spend(COST_SANPEN)) {
-                afterShift = STATE_SANPEN;
-                if (form() != FORM_BLADE) {
-                    shiftTo = FORM_BLADE;
-                    start(STATE_SHIFT);
-                } else {
-                    afterShift = STATE_IDLE;
-                    start(STATE_SANPEN);
-                }
+            if (nextSanpen <= 0 && dist <= 6 && target.getHealth() > SANPEN_SLASH_DAMAGE && energy >= COST_SANPEN) {
+                prepareAttack(FORM_BLADE, STATE_SANPEN);
                 sound("katana_iai_charge", 0.8F, 1.3F);
                 return;
             }
-            int want = formFor(dist);
             int move = want == FORM_BLADE ? STATE_SLASH : want == FORM_LANCE ? STATE_THRUST : STATE_SHOT;
             int ready = want == FORM_BLADE ? nextSlash : want == FORM_LANCE ? nextThrust : nextShot;
-            int cost = want == FORM_BLADE ? COST_SLASH : want == FORM_LANCE ? COST_THRUST : COST_SHOT;
-            if (ready > 0 || dist > SHOT_RANGE || charge() < cost) return;
-            if (form() != want) {
-                shiftTo = want;
-                afterShift = move;
-                start(STATE_SHIFT);
-                return;
-            }
-            if (spend(cost)) start(move);
+            if (ready <= 0 && dist <= range) prepareAttack(want, move);
         }
 
-        private void start(int state) {
+        private void prepareAttack(int want, int move) {
+            if (form() != want) {
+                entityData.set(NEXT_FORM, want);
+                afterShift = move;
+                getNavigation().stop();
+                setState(STATE_SHIFT);
+            } else {
+                beginAttack(move);
+            }
+        }
+
+        private void beginAttack(int state) {
+            int cost = switch (state) {
+                case STATE_SANPEN -> COST_SANPEN;
+                case STATE_SHOT -> COST_SHOT;
+                case STATE_THRUST -> COST_THRUST;
+                default -> COST_SLASH;
+            };
+            if (charge() < cost) {
+                finish(); // Re-evaluate after a swap if the remaining charge changed.
+                return;
+            }
+            // The last paid attack must land before the recharge goal takes over.
+            setCharge(charge() - cost);
             fired = false;
             shotsFired = 0;
             getNavigation().stop();
             if (state == STATE_SANPEN) setForm(FORM_BLADE);
-            if ((state == STATE_SLASH || state == STATE_THRUST || state == STATE_SHOT) && afterShift == STATE_IDLE) {
-                // 道具を変えてから移るとき、まだ電力を使っていない
-                int cost = state == STATE_SLASH ? COST_SLASH : state == STATE_THRUST ? COST_THRUST : COST_SHOT;
-                if (state() == STATE_SHIFT && !spend(cost)) {
-                    setState(STATE_IDLE);
-                    return;
-                }
-            }
             setState(state);
+        }
+
+        private void finish() {
+            afterShift = STATE_IDLE;
+            if (charge() == 0) powerDown();
+            else setState(STATE_IDLE);
         }
     }
 

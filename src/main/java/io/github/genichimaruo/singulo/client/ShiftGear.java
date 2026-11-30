@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.android.ShiftAndroid;
 import net.minecraft.client.Minecraft;
@@ -18,11 +19,10 @@ import org.joml.Vector3f;
  * 可変型「ルナール」の尾・道具・狐の耳と、技の光の描画。
  *
  * <ul>
- * <li>尾: 腰の後ろの付け根から伸びる、白い陶磁の房を重ねた機械の尾（九尾の尾を1本にしたもの）。節ごとに薄緑の継ぎ目、
- *     ところどころ光の筋。ふだんは後ろへ垂れてから上へ巻き、先は青白い狐火の房。</li>
+ * <li>尾: 腰から巻き上がる薄緑の狐尾。白い毛束の先に小さな狐火が灯り、展開時は毛並みが締まる。</li>
  * <li>道具: 技を使う間だけ、尾の先に開く。刃（細い反りのない刃と光る刃先）・槍（長い穂先）・砲（短い砲身と光る砲口）。
  *     道具を変える間は、前の道具が縮んで新しい道具が伸びる。</li>
- * <li>形: 刃は腰の高さで右から前を回って左へ薙ぐ。槍は右肩越しに前へ伸びる。砲は右肩の上から前を向く。
+ * <li>形: 刃は腰の高さで右から前を回って左へ薙ぐ。槍は右肩越しに前へ伸びる。砲は腰の右側から前を向く。
  *     待機中の手入れでは、尾を体の前へ回して先を両手で持つ。</li>
  * <li>狐の耳: 頭の上の、白い外側に薄緑の内側のセンサー。先が光る。</li>
  * <li>技の光（世界の座標）: 刃の三日月の軌跡、槍の貫く光の筋、砲の光弾の筋。</li>
@@ -32,7 +32,10 @@ import org.joml.Vector3f;
  */
 final class ShiftGear {
     private static final int CERAMIC = 0xEEF1F5, CERAMIC_SH = 0xC9D0DA, SEAM = 0x9ED8AE, STEEL = 0xD6DCE4, DARK = 0x3A4050;
-    private static final int SEGMENTS = 12;
+    private static final int SIDES = 10;
+    // Radii in model pixels, sampled from the socket to the white tuft.
+    private static final float[] COAT_RADIUS = {1.35F, 2.5F, 3.9F, 5.3F, 6.35F, 6.7F, 6.1F, 4.15F, 1.35F};
+    private static final int FUR_SHADE = 0xAACCB8, FUR_MINT = 0xC9E6D2, FUR_CREAM = 0xFFF8E9;
     /** 刃で薙ぐ半径（画素）。 */
     private static final float SWEEP_R = 13;
 
@@ -86,8 +89,8 @@ final class ShiftGear {
 
     private static Shape cannon(float kick, float pitch) {
         Vector3f aim = new Vector3f(0, Mth.sin(pitch), -Mth.cos(pitch));
-        return new Shape(new Vector3f(), new Vector3f(0, -2, 6), new Vector3f(-5, -20 + kick, 8),
-                new Vector3f(-6.5F, -24, 1).fma(-2.5F * kick, aim), aim, 1, 0);
+        return new Shape(new Vector3f(), new Vector3f(-2, 2, 6), new Vector3f(-10, -2 + kick, 5),
+                new Vector3f(-8.5F, -5, -4).fma(-1.4F * kick, aim), aim, 1, 0);
     }
 
     private static Shape play(AndroidModel model, Shape rest, float t) {
@@ -150,18 +153,19 @@ final class ShiftGear {
         float deploy = history.deployed ? 1 : ShiftMotion.rise(t, 0, 3);
         Shape next = switch (state) {
             case ShiftAndroid.STATE_SHIFT -> {
+                float change = ShiftMotion.changeTime(a, t);
                 Shape curl = new Shape(new Vector3f(), new Vector3f(0, 1, 5), new Vector3f(-4, -6, 9),
                         new Vector3f(-6, -12, 5), new Vector3f(0, -1, -.3F).normalize(), 1, 0);
-                yield mix(mix(rest, curl, ShiftMotion.rise(t, 0, 3)), ready(a.form(), pitch),
-                        ShiftMotion.rise(t, ShiftAndroid.SHIFT_SWAP, ShiftAndroid.SHIFT));
+                yield mix(mix(rest, curl, ShiftMotion.rise(change, 0, 3)), ready(a.nextForm(), pitch),
+                        ShiftMotion.rise(change, ShiftAndroid.SHIFT_SWAP, ShiftAndroid.SHIFT));
             }
             case ShiftAndroid.STATE_SLASH -> mix(rest, blade(sweepAngle(t, ShiftAndroid.SLASH_HIT), 1),
                     deploy * (1 - ShiftMotion.rise(t, ShiftAndroid.SLASH_HIT + 3, ShiftAndroid.SLASH)));
             case ShiftAndroid.STATE_THRUST -> mix(rest, lance(thrust(t, ShiftAndroid.THRUST_HIT), pitch),
                     deploy * (1 - ShiftMotion.rise(t, ShiftAndroid.THRUST_HIT + 4, ShiftAndroid.THRUST)));
-            case ShiftAndroid.STATE_SHOT -> mix(rest, cannon(ShiftMotion.recoil(t, ShiftAndroid.SHOT_FIRE), pitch),
-                    deploy * (1 - ShiftMotion.rise(t, ShiftAndroid.SHOT_FIRE + 3, ShiftAndroid.SHOT)));
-            case ShiftAndroid.STATE_SANPEN -> sanpen(rest, t, deploy, pitch);
+            case ShiftAndroid.STATE_SHOT -> mix(rest, cannon(ShiftMotion.volleyRecoil(t, a.lastShotTick()), pitch),
+                    deploy * (1 - ShiftMotion.rise(a.cannonPoseTime(t, pt), a.lastShotTick() + ShiftAndroid.FLASH, a.shotTicks())));
+            case ShiftAndroid.STATE_SANPEN -> sanpen(rest, a.cannonPoseTime(t, pt), deploy, pitch);
             case ShiftAndroid.STATE_PLAY -> play(model, rest, t);
             default -> rest;
         };
@@ -188,7 +192,7 @@ final class ShiftGear {
         raised.p3.z += 9 * arc;
         float lock = ShiftMotion.rise(t, ShiftAndroid.SANPEN_THRUST + 2, ShiftAndroid.SANPEN_SHOT - 5);
         Shape shot = cannon(ShiftMotion.recoil(t, ShiftAndroid.SANPEN_SHOT), pitch);
-        return mix(mix(raised, shot, lock), rest, ShiftMotion.rise(t, ShiftAndroid.SANPEN_SHOT + 4, ShiftAndroid.SANPEN));
+        return mix(mix(raised, shot, lock), rest, ShiftMotion.rise(t, ShiftAndroid.SANPEN_SHOT + ShiftAndroid.FLASH, ShiftAndroid.SANPEN));
     }
 
     // ------------------------------------------------------------------ 装備（体の座標）
@@ -209,19 +213,9 @@ final class ShiftGear {
         pose.pushPose();
         m.toShiftTail(pose);
         pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
-        Vector3f side = new Vector3f(1, 0, 0);
-        Vector3f last = new Vector3f(sh.p0);
-        for (int i = 1; i <= SEGMENTS; i++) {
-            float s = i / (float) SEGMENTS;
-            Vector3f p = bezier(sh, s);
-            float w = Mth.lerp(s, 2.6F, 1.5F) + 0.5F * Mth.sin(s * Mth.PI);     // 中ほどで太く、先へ細く
-            segment(pose, body, last, p, side, w, i, light, age);
-            last = p;
-        }
-        Vector3f tip = last;
+        Quaternionf tuftFrame = coatMesh(pose.last(), body, sh, light);
+        Vector3f tip = sh.p3;
         float toolShow = sh.tool;
-        Vector3f tangent = bezierTangent(sh, 1);
-        Quaternionf tuftFrame = frame(tangent, side);
         if (toolShow > 0.01F) {
             boolean old = morph < 0.5F;
             float size = toolShow * ease(old ? 1 - morph * 2 : morph * 2 - 1);
@@ -260,7 +254,7 @@ final class ShiftGear {
     }
 
     private static Vector3f bezierTangent(Shape c, float t) {
-        Vector3f a = bezier(c, Math.max(0, t - 0.05F)), b = bezier(c, Math.min(1, t));
+        Vector3f a = bezier(c, Math.max(0, t - .025F)), b = bezier(c, Math.min(1, t + .025F));
         Vector3f d = b.sub(a);
         return d.lengthSquared() < 1e-6 ? new Vector3f(0, -1, 0) : d.normalize();
     }
@@ -277,26 +271,54 @@ final class ShiftGear {
         return new Quaternionf().setFromNormalized(new Matrix3f(side, axis, side.cross(axis, new Vector3f())));
     }
 
-    /** a から b への1節（白い房に、薄緑の継ぎ目。3節ごとに光の筋）。 */
-    private static void segment(PoseStack pose, VertexConsumer body, Vector3f a, Vector3f b, Vector3f side,
-                                float w, int index, int light, double age) {
-        Vector3f d = new Vector3f(b).sub(a);
-        float len = d.length();
-        if (len < 1e-4) return;
-        pose.pushPose();
-        pose.translate(a.x, a.y, a.z);
-        pose.mulPose(frame(d.div(len), side));
-        float h = w / 2, l = len * 1.25F;                                        // となりと重ねて継ぎ目を隠す
-        FxDraw.box(pose, body, -h, 0, -h, h, l, h, light, index % 2 == 0 ? CERAMIC : CERAMIC_SH);
-        float seamEnd = l * 0.15F + 0.35F;
-        FxDraw.box(pose, body, -h - 0.12F, l * 0.15F, -h - 0.12F, h + 0.12F, seamEnd, h + 0.12F, light, SEAM);
-        float lampStart = Math.max(l * 0.30F, seamEnd + 0.04F);
-        if (index % 3 == 1 && lampStart < l * 0.85F) {
-            float wave = 0.5F + 0.5F * (float) Math.sin(age * .22 - index * .8);
-            FxDraw.box(pose, body, -0.23F, lampStart, h - 0.05F, 0.23F, l * 0.85F, h + 0.10F,
-                    FxDraw.FULL_BRIGHT, FastColor.ARGB32.lerp(wave, SEAM, ShiftAndroid.ACCENT));
+    /** Sweep one closed coat along the animated spine. Adjacent faces share the same ring positions. */
+    private static Quaternionf coatMesh(PoseStack.Pose pose, VertexConsumer body, Shape shape, int light) {
+        Vector3f[] previous = new Vector3f[SIDES], ring = new Vector3f[SIDES];
+        for (int j = 0; j < SIDES; j++) {
+            previous[j] = new Vector3f();
+            ring[j] = new Vector3f();
         }
-        pose.popPose();
+        Vector3f side = new Vector3f(1, 0, 0);
+        Vector3f normal = new Vector3f(), diagonal = new Vector3f();
+        Quaternionf orientation = new Quaternionf();
+        int last = COAT_RADIUS.length - 1;
+        for (int i = 0; i <= last; i++) {
+            float t = (float) i / last;
+            Vector3f center = bezier(shape, t);
+            orientation = frame(bezierTangent(shape, t), side);
+            float radius = Mth.lerp(shape.tool, COAT_RADIUS[i], 1.35F + .65F * (COAT_RADIUS[i] - 1.35F));
+            for (int j = 0; j < SIDES; j++) {
+                float angle = (j + .5F) * Mth.TWO_PI / SIDES;
+                ring[j].set(radius * Mth.cos(angle), 0, radius * .86F * Mth.sin(angle)).rotate(orientation).add(center);
+            }
+            for (int j = 0; j < SIDES; j++) {
+                int next = (j + 1) % SIDES;
+                if (i == 0) {
+                    coatFace(pose, body, center, ring[j], ring[next], center, light, FUR_SHADE, normal, diagonal);
+                } else {
+                    // Vary the cream boundary around the coat to avoid a straight stripe around the tip.
+                    int creamStart = j % 3 == 1 ? last - 2 : last - 1;
+                    int color = i < 2 ? FUR_SHADE : i >= creamStart ? FUR_CREAM : FUR_MINT;
+                    coatFace(pose, body, previous[j], ring[j], ring[next], previous[next], light, color, normal, diagonal);
+                    if (i == last) coatFace(pose, body, center, ring[next], ring[j], center, light, FUR_CREAM, normal, diagonal);
+                }
+            }
+            Vector3f[] swap = previous;
+            previous = ring;
+            ring = swap;
+        }
+        return orientation;
+    }
+
+    private static void coatFace(PoseStack.Pose pose, VertexConsumer body, Vector3f a, Vector3f b, Vector3f c, Vector3f d,
+                                 int light, int color, Vector3f normal, Vector3f diagonal) {
+        c.sub(a, normal).cross(d.sub(b, diagonal));
+        if (normal.lengthSquared() < 1e-12F) return;
+        normal.normalize();
+        FxDraw.uvVertex(body, pose, a.x, a.y, a.z, 0, 0, light, color, 255, normal.x, normal.y, normal.z);
+        FxDraw.uvVertex(body, pose, b.x, b.y, b.z, 1, 0, light, color, 255, normal.x, normal.y, normal.z);
+        FxDraw.uvVertex(body, pose, c.x, c.y, c.z, 1, 1, light, color, 255, normal.x, normal.y, normal.z);
+        FxDraw.uvVertex(body, pose, d.x, d.y, d.z, 0, 1, light, color, 255, normal.x, normal.y, normal.z);
     }
 
     /** 尾の先の房（道具をしまっている間）: 白い毛先と、青白い狐火。 */
@@ -307,12 +329,13 @@ final class ShiftGear {
         pose.translate(tip.x, tip.y, tip.z);
         pose.mulPose(orientation);
         pose.scale(show, show, show);
-        FxDraw.box(pose, body, -1.1F, -0.5F, -1.1F, 1.1F, 1.6F, 1.1F, light, CERAMIC);
-        FxDraw.box(pose, body, -0.7F, 1.5F, -0.7F, 0.7F, 2.6F, 0.7F, light, CERAMIC);
-        FxDraw.box(pose, body, -0.35F, 2.45F, -0.35F, 0.35F, 3.4F, 0.35F, FxDraw.FULL_BRIGHT, 0xE5FFF3);
+        pose.mulPose(Axis.ZP.rotationDegrees(8 + 5 * (float) Math.sin(age * .13 - 5)));
+        FxDraw.box(pose, body, -1.65F, -1.2F, -1.35F, 1.65F, 1.25F, 1.35F, light, FUR_CREAM);
+        FxDraw.box(pose, body, -1.05F, 1.25F, -.92F, 1.2F, 2.7F, .92F, light, FUR_CREAM);
+        FxDraw.box(pose, body, -.28F, 2.7F, -.42F, .62F, 3.85F, .42F, light, 0xFFFFF6);
         float breath = 0.5F + 0.5F * (float) Math.sin(age * .19);
-        AndroidRenderer.glowBox(pose, AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW), -0.72F, 2.42F, -0.72F,
-                0.72F, 3.85F + 0.35F * breath, 0.72F, ShiftAndroid.ACCENT, (int) (85 + 30 * breath));
+        AndroidRenderer.glowBox(pose, AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW), -.34F, 2.95F, -.52F,
+                .69F, 3.95F + .18F * breath, .52F, ShiftAndroid.ACCENT, (int) (42 + 15 * breath));
         pose.popPose();
     }
 

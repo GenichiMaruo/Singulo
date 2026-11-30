@@ -192,6 +192,47 @@ public final class ShiftGameTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = HUGE, batch = "shift_low_charge", timeoutTicks = 180)
+    public static void approachesForTheLastAffordableSlash(GameTestHelper h) {
+        floor(h);
+        ShiftAndroid s = shift(h, new BlockPos(7, 1, 2));
+        Zombie target = dummy(h, new BlockPos(7, 1, 7));
+        s.setForm(ShiftAndroid.FORM_CANNON);
+        s.setCharge(ShiftAndroid.COST_SLASH);
+        s.readyAllMovesForTest();
+        s.setTarget(target);
+        s.setNoAi(false);
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(target.getHealth() < 200 && s.form() == ShiftAndroid.FORM_BLADE,
+                        "大技に足りないときも、接近して最後の一撃を当てる"))
+                .thenWaitUntil(() -> h.assertTrue(!s.active(), "最後の一撃の後に充電へ移る"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = HUGE, batch = "shift_last_volley", timeoutTicks = 150)
+    public static void holdsCannonUntilLastFlashExpires(GameTestHelper h) {
+        floor(h);
+        ShiftAndroid s = shift(h, new BlockPos(7, 1, 2));
+        Zombie target = dummy(h, new BlockPos(7, 1, 12));
+        s.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        s.applyUpgrades(new AndroidUpgrades(0, 0, 0, 3));
+        s.setCharge(ShiftAndroid.COST_SHOT);
+        s.readyAllMovesForTest();
+        s.setTarget(target);
+        s.setNoAi(false);
+        h.onEachTick(() -> {
+            if (s.lineFlash() > 0) {
+                h.assertTrue(s.state() == ShiftAndroid.STATE_SHOT && s.form() == ShiftAndroid.FORM_CANNON,
+                        "光弾が残っている間に砲を収納した");
+                h.assertTrue(Math.abs(s.lineFrom().y - s.getY() - .99) < .01, "砲撃が腰の高さから出ていない");
+            }
+        });
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(target.getHealth() <= 200 - 3 * ShiftAndroid.SHOT_DAMAGE, "最後の電力で3発撃ち切る"))
+                .thenWaitUntil(() -> h.assertTrue(s.lineFlash() == 0 && !s.active(), "光が消えてから充電へ移る"))
+                .thenSucceed();
+    }
+
     /** 機体格納庫の保管庫を初めて開けると、可変型の設計メモリが必ず1つ入る。 */
     @GameTest(template = "empty")
     public static void hangarFirstCacheHoldsTheShiftMemory(GameTestHelper helper) {

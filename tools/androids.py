@@ -983,7 +983,7 @@ def shift_memory(accent, Image):
     青白い狐火の玉が、結晶の縁を1周する（1コマに1歩。尾を引くように後ろの2歩が薄く残る）。玉が結晶の上を通る間は、
     結晶がほのかに明るむ。表示灯は玉が上にいる間だけ灯る。
     """
-    base = memory_icon(accent, Image)
+    base = memory_icon(accent, Image, crystal=(208, 246, 170), crystal_shading=0.23)
     sheet = Image.new('RGBA', (16, 16 * MEMORY_FRAMES), (0, 0, 0, 0))
     hot = tuple(min(255, c + 70) for c in accent)
     # 結晶（x 5〜10、y 2〜9）の縁を時計回りに16歩
@@ -1012,7 +1012,7 @@ def shift_memory(accent, Image):
 ANIMATED_MEMORIES = {'gunner': animated_memory, 'katana': katana_memory, 'spark': spark_memory, 'shift': shift_memory}
 
 
-def memory_icon(accent, Image):
+def memory_icon(accent, Image, *, crystal=None, crystal_shading=0.45):
     """読み取り端子つきの小型クリスタルメモリ: 銀の枠に型の色の結晶、下に金の端子、横に小さな表示灯。"""
     im = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
     px = im.load()
@@ -1042,10 +1042,12 @@ def memory_icon(accent, Image):
         r, g, b, a = px[x, y]
         px[x, y] = (min(255, r + 26), min(255, g + 26), min(255, b + 26), a)
     # 結晶（上ほど明るい、斜めの光。奥の枠が少し透けて見える）
+    if crystal is None:
+        crystal = accent
     for y in range(2, 10):
         for x in range(5, 11):
             k = (y - 2) / 7
-            c = tuple(int(a * (1 - 0.45 * k) + 255 * 0.25 * (1 - k)) for a in accent)
+            c = tuple(int(a * (1 - crystal_shading * k) + 255 * 0.25 * (1 - k)) for a in crystal)
             alpha = 150
             if (x + y) % 5 == 0:
                 c = tuple(min(255, v + 50) for v in c)

@@ -2411,10 +2411,20 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                         tension = 1;
                         wave = 0.05F;
                     } else {
-                        float full = (float) whip.reach();
-                        float reach = t < 2 ? Mth.lerp(t / 2, 0.6F, full)
-                                : t < 4 ? full : Mth.lerp(Mth.clamp((t - 4) / 5, 0, 1), full, 1.2F);
-                        end = origin.add(fwd.scale(reach)).add(up.scale(1.0));
+                        if (state == WhipAndroid.STATE_BIND) {
+                            Entity aim = whip.bindAim();
+                            Vec3 tip = origin.add(fwd.scale(whip.bindReach())).add(up);
+                            if (aim != null && whip.distanceTo(aim) <= whip.bindReach() + aim.getBbWidth() / 2) {
+                                tip = aim.getPosition(partialTick).subtract(camera).add(0, aim.getBbHeight() * .55, 0);
+                            }
+                            double extension = Mth.smoothstep(Mth.clamp(t / WhipAndroid.BIND_THROW, 0, 1));
+                            end = origin.add(fwd.scale(.6)).add(up).lerp(tip, extension);
+                        } else {
+                            float full = (float) whip.reach();
+                            float reach = t < 2 ? Mth.lerp(t / 2, 0.6F, full)
+                                    : t < 4 ? full : Mth.lerp(Mth.clamp((t - 4) / 5, 0, 1), full, 1.2F);
+                            end = origin.add(fwd.scale(reach)).add(up);
+                        }
                         ctrl = hand.lerp(end, 0.4).add(up.scale(0.6 * (1 - Mth.clamp(t / 3, 0, 1))));
                         wave = 0.35F * (1 - Mth.clamp(t / 8, 0, 1));
                     }

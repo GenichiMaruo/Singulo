@@ -822,11 +822,20 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             case SparkAndroid.STATE_TENRAI_CHARGE -> tenraiCharge(t, frameAge);
             case SparkAndroid.STATE_TENRAI_STRIKE -> tenraiStrike(t, frameAge);
             case SparkAndroid.STATE_PLAY -> sparkPlay(t, age);
-            case ShiftAndroid.STATE_SHIFT -> shiftChange(t);
+            case ShiftAndroid.STATE_SHIFT -> {
+                if (android instanceof ShiftAndroid shift) shiftChange(ShiftMotion.changeTime(shift, t));
+            }
             case ShiftAndroid.STATE_SLASH -> shiftSlash(t, ShiftAndroid.SLASH_HIT, ShiftAndroid.SLASH);
             case ShiftAndroid.STATE_THRUST -> shiftThrust(t, 0, ShiftAndroid.THRUST_HIT, ShiftAndroid.THRUST);
-            case ShiftAndroid.STATE_SHOT -> shiftShot(t, 0, ShiftAndroid.SHOT_FIRE - 1, ShiftAndroid.SHOT_FIRE, ShiftAndroid.SHOT);
-            case ShiftAndroid.STATE_SANPEN -> sanpen(t);
+            case ShiftAndroid.STATE_SHOT -> {
+                if (android instanceof ShiftAndroid shift) {
+                    int last = shift.lastShotTick();
+                    shiftShot(shift.cannonPoseTime(t, pt), 0, ShiftAndroid.SHOT_FIRE - 1, last, shift.shotTicks(), ShiftMotion.volleyRecoil(t, last));
+                }
+            }
+            case ShiftAndroid.STATE_SANPEN -> {
+                if (android instanceof ShiftAndroid shift) sanpen(shift.cannonPoseTime(t, pt));
+            }
             case ShiftAndroid.STATE_PLAY -> shiftPlay(t, age);
             default -> {
                 if (axeGrip != null && axeOneHanded(android)) {
@@ -1397,13 +1406,12 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     }
 
     /** 砲に右手を添え、発射してから肩・上体・膝へ順番に反動を逃がす。 */
-    private void shiftShot(float t, float start, float ready, int fire, float end) {
-        float brace = ShiftMotion.hold(t, start, ready, fire + 3, end);
-        float kick = ShiftMotion.recoil(t, fire);
+    private void shiftShot(float t, float start, float ready, int fire, float end, float kick) {
+        float brace = ShiftMotion.hold(t, start, ready, fire + ShiftAndroid.FLASH, end);
         float settle = ShiftMotion.hold(t, fire + 1, fire + 3.5F, fire + 3.5F, end);
-        armR.xRot = Mth.lerp(brace, armR.xRot, -2.17F + .22F * head.xRot - .13F * kick);
-        armR.zRot = Mth.lerp(brace, armR.zRot, .28F);
-        forearmR.xRot = Mth.lerp(brace, forearmR.xRot, -.79F - .24F * kick);
+        armR.xRot = Mth.lerp(brace, armR.xRot, -.20F + .10F * head.xRot - .10F * kick);
+        armR.zRot = Mth.lerp(brace, armR.zRot, .38F);
+        forearmR.xRot = Mth.lerp(brace, forearmR.xRot, -.88F - .18F * kick);
         armL.xRot = Mth.lerp(brace, armL.xRot, -.82F);
         armL.yRot = Mth.lerp(brace, armL.yRot, .34F);
         torso.xRot += .07F * brace - .23F * kick + .06F * settle;
@@ -1422,7 +1430,8 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     private void sanpen(float t) {
         shiftSlash(t, ShiftAndroid.SANPEN_SLASH, ShiftAndroid.SANPEN_THRUST - 3);
         shiftThrust(t, ShiftAndroid.SANPEN_SLASH + 2, ShiftAndroid.SANPEN_THRUST, ShiftAndroid.SANPEN_SHOT - 4);
-        shiftShot(t, ShiftAndroid.SANPEN_THRUST + 2, ShiftAndroid.SANPEN_SHOT - 3, ShiftAndroid.SANPEN_SHOT, ShiftAndroid.SANPEN);
+        shiftShot(t, ShiftAndroid.SANPEN_THRUST + 2, ShiftAndroid.SANPEN_SHOT - 3, ShiftAndroid.SANPEN_SHOT, ShiftAndroid.SANPEN,
+                ShiftMotion.recoil(t, ShiftAndroid.SANPEN_SHOT));
         float airborne = ShiftMotion.hold(t, ShiftAndroid.SANPEN_TO_LANCE - 1, ShiftAndroid.SANPEN_TO_LANCE + 2.5F,
                 ShiftAndroid.SANPEN_TO_LANCE + 3, ShiftAndroid.SANPEN_THRUST);
         legR.xRot -= .46F * airborne;

@@ -7,6 +7,10 @@ import net.minecraft.util.Mth;
 final class ShiftMotion {
     private ShiftMotion() {}
 
+    static float changeTime(ShiftAndroid android, float tick) {
+        return tick * ShiftAndroid.SHIFT / android.shiftTicks();
+    }
+
     static float rise(float t, float from, float to) {
         float k = Mth.clamp((t - from) / (to - from), 0, 1);
         return k * k * (3 - 2 * k);
@@ -18,6 +22,14 @@ final class ShiftMotion {
 
     static float recoil(float t, float fire) {
         return hold(t, fire, fire + 1.6F, fire + 1.6F, fire + 5.5F);
+    }
+
+    static float volleyRecoil(float t, int lastFire) {
+        float kick = 0;
+        for (int fire = ShiftAndroid.SHOT_FIRE; fire <= lastFire; fire += ShiftAndroid.SHOT_GAP) {
+            kick = Math.max(kick, recoil(t, fire));
+        }
+        return kick;
     }
 
     static float cradle(float t) {
