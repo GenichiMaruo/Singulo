@@ -311,6 +311,8 @@ public abstract class RuinAndroid extends Monster {
     private static final EntityDataAccessor<Boolean> JAMMED = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.BOOLEAN);
     /** 武器の改造の回数（{@link AndroidUpgrades#weapon}。鞭の長さ・ビットの数などの見た目のため、手元にも送る）。 */
     private static final EntityDataAccessor<Integer> WEAPON_LEVEL = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
+    /** 改良の段数（0〜6。手元で装甲の縁の色と肩の印を描くため）。 */
+    private static final EntityDataAccessor<Integer> UPGRADE_TIER = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
     /** 止めたボスの UUID（保存する）と、そのボスが見つからなかった回数（読み込み直した直後は、ボスがまだ現れていないことがある）。 */
     @Nullable
     private java.util.UUID jammedBy;
@@ -2163,6 +2165,7 @@ public abstract class RuinAndroid extends Monster {
         builder.define(BACKPACK, false);
         builder.define(JAMMED, false);
         builder.define(WEAPON_LEVEL, 0);
+        builder.define(UPGRADE_TIER, 0);
         builder.define(FLOATING, false);
         builder.define(WORKING, false);
         builder.define(ACTIVITY, ACT_NONE);
@@ -2185,10 +2188,16 @@ public abstract class RuinAndroid extends Monster {
         return entityData.get(WEAPON_LEVEL);
     }
 
+    /** 改良の段数（0 は改良していない。手元でも分かる）。 */
+    public int upgradeTier() {
+        return entityData.get(UPGRADE_TIER);
+    }
+
     /** メモリの改良を写す（印刷するとき）。体力は満タンにする。 */
     public void applyUpgrades(AndroidUpgrades upgrades) {
         this.upgrades = upgrades;
         entityData.set(WEAPON_LEVEL, upgrades.weapon());
+        entityData.set(UPGRADE_TIER, upgrades.tier());
         upgrades.applyAttributes(this);
         setHealth(getMaxHealth());
     }
@@ -3804,6 +3813,7 @@ public abstract class RuinAndroid extends Monster {
         jamTicks = Math.max(0, tag.getInt("jam_ticks"));
         upgrades = AndroidUpgrades.load(tag.getCompound("upgrades"));   // 体力と速さの補正は属性と一緒に保存されている
         entityData.set(WEAPON_LEVEL, upgrades.weapon());
+        entityData.set(UPGRADE_TIER, upgrades.tier());
         entityData.set(JAMMED, jammedBy != null || jamTicks > 0);
 
         if (tag.contains("print")) {

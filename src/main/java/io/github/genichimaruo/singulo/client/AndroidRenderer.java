@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.android.AndroidUpgrades;
 import io.github.genichimaruo.singulo.android.AxeAndroid;
 import io.github.genichimaruo.singulo.android.BitAndroid;
 import io.github.genichimaruo.singulo.android.BladeAndroid;
@@ -53,6 +54,9 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
 
         final ResourceLocation texture;
         final ResourceLocation glow;
+        /** 改良の段数ごとの絵（0: 改良なし、1: 1〜3段の菫、2: 4〜6段の橙。{@link AndroidUpgrades#kitIndex}）。籠手と肩当ての縁だけ色が変わる（服の光の線は型の色のまま）。 */
+        final ResourceLocation[] textures;
+        final ResourceLocation[] glows;
         final int accent;
         final ModelLayerLocation layer;
         /** 長い房とサイドテールが体の右（tools/androids.py の mirror と同じ）。 */
@@ -61,6 +65,10 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         Variant(String name, int accent, ModelLayerLocation layer, boolean mirror) {
             this.texture = Singulo.id("textures/entity/" + name + ".png");
             this.glow = Singulo.id("textures/entity/" + name + "_glow.png");
+            this.textures = new ResourceLocation[]{texture, Singulo.id("textures/entity/" + name + "_improved.png"),
+                    Singulo.id("textures/entity/" + name + "_collapsar.png")};
+            this.glows = new ResourceLocation[]{glow, Singulo.id("textures/entity/" + name + "_improved_glow.png"),
+                    Singulo.id("textures/entity/" + name + "_collapsar_glow.png")};
             this.accent = accent;
             this.layer = layer;
             this.mirror = mirror;
@@ -92,6 +100,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         super(context, new AndroidModel(context.bakeLayer(variant.layer)), 0.35F);
         this.variant = variant;
         addLayer(new Glow(this));
+        addLayer(new UpgradeMarks(this));
         addLayer(new Blade(this));
         addLayer(new Whip(this));
         addLayer(new Saber(this));
@@ -116,7 +125,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
 
     @Override
     public ResourceLocation getTextureLocation(RuinAndroid android) {
-        return variant.texture;
+        return variant.textures[AndroidUpgrades.kitIndex(android.upgradeTier())];
     }
 
     @Override
@@ -1033,7 +1042,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                     || state == RuinAndroid.STATE_SEABED_REST) {
                 alpha = (int) (70 + 60 * Mth.sin(ageInTicks * 0.15F));
             }
-            VertexConsumer vc = buffers.getBuffer(RenderType.eyes(variant.glow));
+            VertexConsumer vc = buffers.getBuffer(RenderType.eyes(variant.glows[AndroidUpgrades.kitIndex(android.upgradeTier())]));
             getParentModel().renderToBuffer(pose, vc, 0xF00000, OverlayTexture.NO_OVERLAY, argb(alpha, 0xFFFFFF));
             if (android instanceof GunnerAndroid) {
                 // レールガンを溜めている間: 普段は光らない髪の筋と毛先が、溜まるほど明るく光る（撃ったあとは消えていく）
@@ -1079,6 +1088,38 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * 改良の段数の印: 右の肩当ての外側に、小さな光の粒を段数だけ並べる。上の列が1〜3段（菫）、下の列が4〜6段（橙）。
+     * 色は改良台の段数の印と同じ。目の光と同じく、充電切れ・妨害・印刷の途中は消える。
+     */
+    final class UpgradeMarks extends RenderLayer<RuinAndroid, AndroidModel> {
+        static final int IMPROVED = 0xB48CFF, COLLAPSAR = 0xFF9A4A;
+
+        UpgradeMarks(RenderLayerParent<RuinAndroid, AndroidModel> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buffers, int light, RuinAndroid android, float limbSwing, float limbSwingAmount,
+                           float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+            int tier = android.upgradeTier();
+            if (tier <= 0 || android.state() == RuinAndroid.STATE_LOW_POWER || android.jammed() || android.printProgress(partialTick) < 0.95F) {
+                return;
+            }
+            VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(FxDraw.WHITE));
+            pose.pushPose();
+            getParentModel().toRightPad(pose);
+            for (int i = 0; i < Math.min(tier, AndroidUpgrades.MAX_TIER); i++) {
+                // 肩当て（x -2〜1、y -1.5〜0.5、z -2〜2）の外の面（-X）。前（-Z）から順に
+                float z = -1.45F + (i % 3) * 1.1F;
+                float y = i < 3 ? -1.25F : -0.45F;
+                FxDraw.box(pose, vc, -2.3F / 16, y / 16, z / 16, -2.0F / 16, (y + 0.6F) / 16, (z + 0.7F) / 16, FxDraw.FULL_BRIGHT,
+                        i < 3 ? IMPROVED : COLLAPSAR);
+            }
+            pose.popPose();
         }
     }
 

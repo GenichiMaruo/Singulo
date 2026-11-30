@@ -87,6 +87,8 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     /** 装甲板を積んだときだけ見える、胸の銀の板と左肩の小さな肩当て（さりげなく）。 */
     final ModelPart armorChest;
     final ModelPart armorPad;
+    /** 右の肩当て（改良の段数の印を描く場所）。 */
+    final ModelPart padR;
     /** バックパックアップグレードを積んだときの、背中のバックパックと肩ひも（背中のスラスターの代わりに付く）。 */
     final ModelPart backpack;
     final ModelPart strapL;
@@ -136,6 +138,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         this.hairSide = ponytail.getInitialPose().x > 0 ? 1 : -1;
         this.armorChest = torso.getChild("armor_chest");
         this.armorPad = armL.getChild("armor_pad");
+        this.padR = armR.getChild("pad_r");
         this.backpack = torso.getChild("backpack");
         this.strapL = torso.getChild("strap_l");
         this.strapR = torso.getChild("strap_r");
@@ -384,6 +387,12 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     void toArm(PoseStack pose, boolean left) {
         toTorso(pose);
         (left ? armL : armR).translateAndRotate(pose);
+    }
+
+    /** 右の肩当てまでの変形を pose に積む（改良の段数の印を描くため）。 */
+    void toRightPad(PoseStack pose) {
+        toArm(pose, false);
+        padR.translateAndRotate(pose);
     }
 
     /** 太ももまでの変形を pose に積む（装甲板のエネルギーシールドを描くため）。 */

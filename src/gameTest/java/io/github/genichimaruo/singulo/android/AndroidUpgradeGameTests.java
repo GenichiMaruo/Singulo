@@ -113,7 +113,7 @@ public final class AndroidUpgradeGameTests {
         });
     }
 
-    /** 改良したメモリのステーションは、合うキットでしか印刷しない。印刷したアンドロイドは改良の分だけ体力と速さが上がる。 */
+    /** 改良したメモリのステーションは、合うキットでしか印刷しない。印刷したアンドロイドは改良の分だけ体力と速さが上がり、段数が手元へ送られる。 */
     @GameTest(template = EMPTY, batch = "android_upgrade_station", timeoutTicks = 160)
     public static void stationPrintsWithTheMatchingKit(GameTestHelper h) {
         var level = h.getLevel();
@@ -140,12 +140,14 @@ public final class AndroidUpgradeGameTests {
             double baseSpeed = a.getAttribute(Attributes.MOVEMENT_SPEED).getBaseValue();
             h.assertTrue(Math.abs(a.getAttributeValue(Attributes.MOVEMENT_SPEED) - baseSpeed * 1.1) < 1e-4, "速さが1段上がらない");
             h.assertTrue(s.items().getStackInSlot(AndroidStationBlockEntity.SLOT_KIT).getCount() == 1, "改良型のキットを使っていない");
+            h.assertTrue(a.upgradeTier() == 3, "改良の段数が手元へ送られない（縁の色と肩の印）: " + a.upgradeTier());
             // 保存して読み込み直しても、改良は残る
             CompoundTag tag = new CompoundTag();
             a.saveWithoutId(tag);
             RuinAndroid copy = SinguloEntities.BLADE_ANDROID.get().create(level);
             copy.load(tag);
             h.assertTrue(copy.upgrades().health() == 2 && Math.abs(copy.getMaxHealth() - baseHp * 1.4) < 0.01, "読み込み直すと改良が消える");
+            h.assertTrue(copy.upgradeTier() == 3, "読み込み直すと改良の段数の印が消える");
             a.discard();
             h.succeed();
         });

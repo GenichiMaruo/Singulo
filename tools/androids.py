@@ -158,6 +158,10 @@ def textures(te, save):
         base, glow = paint(pal, Image)
         save(base, te / f'{name}.png')
         save(glow, te / f'{name}_glow.png')
+        for tag, tint in UPGRADE_TINTS.items():
+            up_base, up_glow = upgraded(base, glow, pal, tint)
+            save(up_base, te / f'{name}_{tag}.png')
+            save(up_glow, te / f'{name}_{tag}_glow.png')
     save(gunner_charge(VARIANTS['gunner_android'], Image), te / 'gunner_android_charge.png')
     for stage in range(len(KATANA_SURGE)):
         save(katana_surge(VARIANTS['katana_android'], stage, Image), te / f'katana_android_surge_{stage}.png')
@@ -165,6 +169,34 @@ def textures(te, save):
         save(katana_surge(VARIANTS['spark_android'], stage, Image, node=(255, 255, 220)), te / f'spark_android_surge_{stage}.png')
     save(shield_hex(Image), te / 'android_shield_hex.png')
     save(shield_collapsar(Image), te / 'android_shield_collapsar.png')
+
+
+# 改良したアンドロイドの光の色（改良台の段数の印と同じ。1〜3段は菫、4〜6段は橙）。Java は AndroidRenderer.Variant.textures
+UPGRADE_TINTS = {'improved': (180, 140, 255), 'collapsar': (255, 154, 74)}
+
+
+def upgraded(base, glow, pal, tint):
+    """改良したアンドロイドの絵: 籠手の上の縁と肩当ての下の縁を tint で光らせる。
+
+    服の光の線と目の光は型の色のまま（型ごとの個性を残す）。eyes の描き方は下の絵に光を足すので、下の絵も同じ色に塗る。
+    """
+    base, glow = base.copy(), glow.copy()
+
+    def lit(x, y):
+        base.putpixel((x, y), tint + (255,))
+        glow.putpixel((x, y), tint + (255,))
+
+    f = faces(*ANDROID_PARTS['gauntlet'])
+    for k in ('front', 'back', 'side_a', 'side_b'):
+        x0, y0, x1, _ = f[k]
+        for x in range(x0, x1):
+            lit(x, y0)
+    f = faces(*ANDROID_PARTS['pad'])
+    for k in ('front', 'back', 'side_b'):          # 外の面（side_a）は段数の印を描くので空ける
+        x0, _, x1, y1 = f[k]
+        for x in range(x0, x1):
+            lit(x, y1 - 1)
+    return base, glow
 
 
 def shield_hex(Image):

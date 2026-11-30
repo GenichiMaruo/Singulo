@@ -372,6 +372,10 @@ public final class SinguloClient {
         event.register(io.github.genichimaruo.singulo.registry.SinguloItems.PROCEDURE_CARD.get(), WorkCardDecorator.RECIPE);
         event.register(io.github.genichimaruo.singulo.registry.SinguloItems.FLUID_SAMPLE.get(), FluidSampleDecorator.INSTANCE);
         event.register(io.github.genichimaruo.singulo.registry.SinguloItems.CHEMICAL_SAMPLE.get(), FluidSampleDecorator.INSTANCE);
+        // 改良した設計メモリの段数の印
+        for (var kind : io.github.genichimaruo.singulo.android.AndroidKind.values()) {
+            event.register(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Singulo.id(kind.memoryId())), MemoryTierDecorator.INSTANCE);
+        }
     }
 
     /** 組み込みのリソースパック「Singulo HD」（32×32 のテクスチャ）。リソースパックの画面で選ぶと使える。 */
