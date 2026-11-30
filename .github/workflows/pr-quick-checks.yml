@@ -3,7 +3,7 @@ name: Development quick checks
 on:
   pull_request:
     branches: [feature/0.24.0, '1.21.1', main, feature/0.19.0]
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, edited]
 
 permissions:
   contents: read
