@@ -95,7 +95,8 @@ public class PenroseReactorRenderer extends SnapshotBlockRenderer<PenroseReactor
         float beaming = 0.45F * (0.4F + 0.6F * spin);
         // 画面の重力レンズ（地平線の大きさを渡す）。ワールドでレンズを掛けるフレームは、シェーダーが光の経路をたどって
         // 影と円盤を描く（奥側の円盤が重力で影の上下に回り込んで見える）
-        if (GravitationalLensing.addBlackHole(worldCenter, horizon * GravitationalLensing.EINSTEIN_PER_HORIZON, 1.0F, region,
+        float radius = horizon * GravitationalLensing.EINSTEIN_PER_HORIZON;
+        if (GravitationalLensing.addBlackHole(worldCenter, radius, radius, 1.0F, region,
                 normal, inner, outer, beaming, brightness, 0)) {
             return;
         }
@@ -118,7 +119,6 @@ public class PenroseReactorRenderer extends SnapshotBlockRenderer<PenroseReactor
         drawDisk(pose, GlowDepth.of(buffers, WHITE), inner, outer, Math.toRadians(angle),
                 toCamera, beaming);
         pose.popPose();
-        GravitationalLensing.add(worldCenter, horizon * GravitationalLensing.EINSTEIN_PER_HORIZON, 1.0F, region);
     }
 
     /** ペレットが落ちて消えたあとも、地平線と円盤の光が残る長さ（飛ぶ長さに対する割合）。 */

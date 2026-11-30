@@ -51,7 +51,11 @@ public final class GravitationalLensing {
     private enum LensType { BLACK_HOLE, DISTORTION, REMNANT }
 
     /** region は歪みが及ぶ半径。REMNANT の radius はワールドに描いた黒い核の半径。 */
-    private record Source(Vec3 pos, float radius, float strength, float region, LensType type, Disk disk) {}
+    private record Source(Vec3 pos, float radius, float strength, float region, LensType type, Disk disk, LensGroup group) {
+        Source(Vec3 pos, float radius, float strength, float region, LensType type, Disk disk) {
+            this(pos, radius, strength, region, type, disk, null);
+        }
+    }
 
     /**
      * シェーダーで光の経路をたどって描く降着円盤。normal はワールドでの面の向き、beaming はドップラーで明るさが変わる幅。
@@ -122,25 +126,28 @@ public final class GravitationalLensing {
         SOURCES.add(new Source(pos, radius, strength, Math.max(region, radius * 1.2F), LensType.BLACK_HOLE, null));
     }
 
-    /**
-     * 降着円盤つきのブラックホール。シェーダーが画素ごとに光の経路をたどり、影と円盤（重力で影の上下に回り込んで見える
-     * 奥側の像も含めて）を描く。このフレームにワールドでレンズを掛けない（設定で切っている・シェーダーパック使用時）なら
-     * 何もせず false を返すので、呼び出し側で影と円盤をワールドに描き、{@link #add} でレンズだけを足す。
-     * brightness は円盤の明るさの倍率、swirl は渦の筋の時計（{@link Disk}）。
-     */
-    static boolean addBlackHole(Vec3 pos, float radius, float strength, float region, Vec3 diskNormal, float inner, float outer,
-                                float beaming, float brightness, float swirl) {
-        if (shader == null || !enabled() || shaderPackInUse()) {
-            return false;
-        }
-        SOURCES.add(new Source(pos, radius, strength, Math.max(region, radius * 1.2F), LensType.BLACK_HOLE,
-                new Disk(diskNormal.normalize(), inner, outer, beaming, brightness, swirl)));
-        return true;
+    /** Queue one lens; false tells the caller to draw its own fallback core and disk mesh. */
+    static boolean addBlackHole(Vec3 pos, float radius, float simpleRadius, float strength, float region,
+                                Vec3 diskNormal, float inner, float outer, float beaming, float brightness, float swirl) {
+        return addBlackHole(null, pos, radius, simpleRadius, strength, region, diskNormal, inner, outer, beaming, brightness, swirl);
+    }
+
+    static boolean addBlackHole(LensGroup group, Vec3 pos, float radius, float simpleRadius, float strength, float region,
+                                Vec3 diskNormal, float inner, float outer, float beaming, float brightness, float swirl) {
+        boolean detailed = !(shader == null || !enabled() || shaderPackInUse());
+        float lensRadius = detailed ? radius : simpleRadius;
+        Disk disk = detailed ? new Disk(diskNormal.normalize(), inner, outer, beaming, brightness, swirl) : null;
+        SOURCES.add(new Source(pos, lensRadius, strength, Math.max(region, lensRadius * 1.2F), LensType.BLACK_HOLE, disk, group));
+        return detailed;
     }
 
     /** 景色を少し歪めるだけのレンズ（黒い中心・リングなし）。 */
     public static void addDistortion(Vec3 pos, float radius, float strength, float region) {
-        SOURCES.add(new Source(pos, radius, strength, Math.max(region, radius * 1.2F), LensType.DISTORTION, null));
+        addDistortion(null, pos, radius, strength, region);
+    }
+
+    static void addDistortion(LensGroup group, Vec3 pos, float radius, float strength, float region) {
+        SOURCES.add(new Source(pos, radius, strength, Math.max(region, radius * 1.2F), LensType.DISTORTION, null, group));
     }
 
     static void addRemnant(Vec3 pos, float core, float strength, float region) {
@@ -311,7 +318,7 @@ public final class GravitationalLensing {
             for (Source s : SOURCES) {
                 GlowDepth.JetGroup owner = null;
                 for (GlowDepth.JetGroup g : groups) {
-                    if (g.core.distanceToSqr(s.pos) < 1) {
+                    if (g.lensGroup.owns(s.group())) {
                         owner = g;
                         break;
                     }

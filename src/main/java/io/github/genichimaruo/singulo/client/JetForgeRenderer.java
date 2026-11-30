@@ -188,6 +188,7 @@ public class JetForgeRenderer extends SnapshotBlockRenderer<JetForgeBlockEntity>
         }
         // 炉心より奥の光は炉心のブラックホールの前に、カメラ側の半分の光はそのあとで描く（GlowDepth.JetGroup）
         GlowDepth.JetGroup group = GlowDepth.group(coreW);
+        LensGroup lensGroup = group == null ? null : group.lensGroup;
         MultiBufferSource jets = GlowDepth.additive(buffers, group, false);
         MultiBufferSource nearJets = GlowDepth.additive(buffers, group, true);
         VertexConsumer glow = new Lazy(jets, JetForgeRenderTypes.GLOW);
@@ -201,7 +202,7 @@ public class JetForgeRenderer extends SnapshotBlockRenderer<JetForgeBlockEntity>
         boolean fancy = mc.options.graphicsPreset().get() != net.minecraft.client.GraphicsPreset.FAST;
 
         if (be.shownCore()) {
-            drawCore(be, f, tl, coreW, buffers, glow);
+            drawCore(be, f, tl, coreW, buffers, glow, lensGroup);
         }
         if (!be.formed()) {
             return;
@@ -213,7 +214,7 @@ public class JetForgeRenderer extends SnapshotBlockRenderer<JetForgeBlockEntity>
         float ignitionPower = ignition > 0 ? 0.25F * wake + 0.75F * inject : 0;
         drawCoils(f, tl, placed, ignitionPower);
         if (ignition > 0) {
-            drawIgnition(f, beam, glow, coreW, ignition, be.ignitionCharged(), back, pos, corner, buffers);
+            drawIgnition(f, beam, glow, coreW, lensGroup, ignition, be.ignitionCharged(), back, pos, corner, buffers);
         }
         if (be.shownCore() && be.formedAge() >= 0 && be.formedAge() < FLASH_TICKS) {
             drawFormationFlash(f, glow, (be.formedAge() + partialTick) / FLASH_TICKS);
@@ -238,7 +239,7 @@ public class JetForgeRenderer extends SnapshotBlockRenderer<JetForgeBlockEntity>
 
     // ------------------------------------------------------------------ 炉心
 
-    private void drawCore(JetForgeBlockEntity be, Frame f, JetForgeTimeline tl, Vec3 coreW, MultiBufferSource buffers, VertexConsumer glow) {
+    private void drawCore(JetForgeBlockEntity be, Frame f, JetForgeTimeline tl, Vec3 coreW, MultiBufferSource buffers, VertexConsumer glow, @Nullable LensGroup lensGroup) {
         float horizon = SHADOW / GravitationalLensing.SHADOW_PER_HORIZON;
         float radius = horizon * GravitationalLensing.EINSTEIN_PER_HORIZON;
         // 待機中は暗い赤、運転中は白く熱く、仕上げの瞬間がいちばん明るい
@@ -247,7 +248,7 @@ public class JetForgeRenderer extends SnapshotBlockRenderer<JetForgeBlockEntity>
             bright += 1.2F * Math.max(0, 1 - tl.finish() / 10F);
         }
         float beaming = 0.45F;
-        boolean traced = GravitationalLensing.addBlackHole(coreW, radius, 1, LENS_REGION, f.axis(), SHADOW * 1.1F, DISK_OUTER, beaming, bright,
+        boolean traced = GravitationalLensing.addBlackHole(lensGroup, coreW, radius, radius, 1, LENS_REGION, f.axis(), SHADOW * 1.1F, DISK_OUTER, beaming, bright,
                 swirlClock(be, f.time(), tl.power()));
         if (!traced) {
             // 重力レンズを掛けない（設定・シェーダーパック）: 黒い球と、光る円盤をワールドに描く
@@ -259,7 +260,6 @@ public class JetForgeRenderer extends SnapshotBlockRenderer<JetForgeBlockEntity>
             FxDraw.sphere(ps.last(), solid, SHADOW * 0.75F, 0x000000, LightCoordsUtil.FULL_BRIGHT);
             float a = Mth.clamp(0.25F + 0.5F * tl.power(), 0, 1);
             disc(f, glow, f.origin(), f.axis(), SHADOW * 1.1F, DISK_OUTER, 48, WARM, (int) (220 * a), 0, 0);
-            GravitationalLensing.add(coreW, radius, 1, LENS_REGION);
         }
     }
 
@@ -847,7 +847,7 @@ public class JetForgeRenderer extends SnapshotBlockRenderer<JetForgeBlockEntity>
      * </ol>
      * 電力が満ちていないうちは、流れ込む光がちらつく。
      */
-    private void drawIgnition(Frame f, @Nullable VertexConsumer beam, VertexConsumer glow, Vec3 coreW, float p, boolean charged, Direction back,
+    private void drawIgnition(Frame f, @Nullable VertexConsumer beam, VertexConsumer glow, Vec3 coreW, @Nullable LensGroup lensGroup, float p, boolean charged, Direction back,
                               BlockPos pos, Vec3 corner, MultiBufferSource buffers) {
         float wake = Mth.clamp(p / 0.375F, 0, 1);
         float inject = Mth.clamp((p - 0.375F) / (0.85F - 0.375F), 0, 1);
@@ -920,7 +920,7 @@ public class JetForgeRenderer extends SnapshotBlockRenderer<JetForgeBlockEntity>
             FxDraw.sphere(ps.last(), buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.entitySolid(FxDraw.WHITE)), 0.1F + 0.3F * k * k, 0x000000,
                     LightCoordsUtil.FULL_BRIGHT);
         }
-        GravitationalLensing.addDistortion(coreW, 0.1F + 0.4F * power * power + 0.8F * collapse, 0.3F + 0.5F * power + 0.3F * collapse, 4.5F);
+        GravitationalLensing.addDistortion(lensGroup, coreW, 0.1F + 0.4F * power * power + 0.8F * collapse, 0.3F + 0.5F * power + 0.3F * collapse, 4.5F);
     }
 
     /** ブラックホールができた瞬間: まぶしい光が縮み、3つの面に衝撃波の輪が広がる（k は 0〜1）。 */
