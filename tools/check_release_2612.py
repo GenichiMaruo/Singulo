@@ -12,13 +12,21 @@ from check_gametests import check, inventory, DEFAULT_NAMESPACES
 
 # 26.1.2 is NeoForge-only, without Mekanism integration.
 COUNTS = {'neoforge': 1148}
+NATIVE_LIBRARIES = (
+    'linux-x86_64/libsingulo_native.so',
+    'linux-aarch64/libsingulo_native.so',
+    'windows-x86_64/singulo_native.dll',
+    'macos-aarch64/libsingulo_native.dylib',
+    'macos-x86_64/libsingulo_native.dylib',
+)
 
 
-def validate(root, loader, name=None, source=None):
+def validate(root, loader, name=None, source=None, require_native_bundle=False):
     # Parse only the verified tag's Java declarations; never execute its Python
     # validation code. Ordinary local/PR builds retain the current count guard.
     expected = COUNTS[loader] if source is None else sum(
         e['namespace'] in DEFAULT_NAMESPACES for e in inventory(source))
+    require_native_bundle = require_native_bundle or (source is not None and (source / "native/Cargo.toml").is_file())
     source = Path(__file__).resolve().parent.parent if source is None else source
     if expected <= 0:
         raise RuntimeError('Empty tagged GameTest inventory')
@@ -31,7 +39,7 @@ def validate(root, loader, name=None, source=None):
                           if '=' in line and not line.startswith('#'))
         name = f"{properties['mod_name']}-{properties['mod_version']}-26.1.2N.jar"
     path = root / 'libs' / name
-    validate_distribution(path, loader)
+    validate_distribution(path, loader, require_native_bundle=require_native_bundle)
     print(f'{loader}: {expected} tests and Java 25 distribution validated: {path}')
 
 
@@ -46,7 +54,7 @@ def validate_completion(log, expected):
         raise RuntimeError('Missing, failed or duplicate vanilla always_pass evidence')
 
 
-def validate_distribution(path, loader="neoforge"):
+def validate_distribution(path, loader="neoforge", require_native_bundle=False):
     """Inspect packaging independently; this alone never certifies release readiness."""
     name = path.name
     with zipfile.ZipFile(path) as jar:
@@ -59,6 +67,11 @@ def validate_distribution(path, loader="neoforge"):
         for n in names:
             if n.endswith('.class') and struct.unpack('>H', jar.read(n)[6:8])[0] > 69:
                 raise RuntimeError('Production class requires newer than Java 25: ' + n)
+        if require_native_bundle:
+            for library in NATIVE_LIBRARIES:
+                entry = 'META-INF/singulo/native/' + library
+                if entry not in names or not jar.getinfo(entry).file_size:
+                    raise RuntimeError('Missing native library in distribution: ' + library)
         meta = tomllib.loads(jar.read('META-INF/neoforge.mods.toml').decode())
         mod = next(m for m in meta['mods'] if m['modId'] == 'singulo')
         if name != f"Singulo-{mod['version']}-26.1.2N.jar":
@@ -78,5 +91,6 @@ if __name__ == '__main__':
     p.add_argument('--loader', choices=tuple(COUNTS), required=True)
     p.add_argument('--build-dir', type=Path, required=True)
     p.add_argument('--source', type=Path, help='Verified source checkout used for exact test membership')
+    p.add_argument('--require-native-bundle', action='store_true')
     a = p.parse_args()
-    validate(a.build_dir, a.loader, source=a.source)
+    validate(a.build_dir, a.loader, source=a.source, require_native_bundle=a.require_native_bundle)
