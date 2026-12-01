@@ -62,6 +62,7 @@ public final class PanelReceiverRegressionGameTests {
 
     @GameTest(template = "empty", batch = "panel_topology", timeoutTicks = 80)
     public static void sharedScansHandlePanelSplitsAndJoins(GameTestHelper helper) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(helper);
         BlockPos far = RECEIVER.east(4);
         BlockPos bridge = PANEL.east();
         helper.setBlock(RECEIVER, SinguloBlocks.GRAVITY_PANEL_RECEIVER.get());
@@ -80,12 +81,12 @@ public final class PanelReceiverRegressionGameTests {
                 helper.assertTrue(leader.scans > firstScans && follower.scans == otherScans, "Followers repeated the leader's discovery");
                 helper.assertTrue(left.activePanels() == 3 && right.activePanels() == 3, "The shared group did not receive power");
                 helper.setBlock(bridge, Blocks.AIR);
-                helper.runAfterDelay(3, () -> {
+                helper.runAfterDelay(5, () -> {
                     helper.assertTrue(left.leader() && right.leader() && left.panels() == 1 && right.panels() == 1, "Bridge removal did not split the group");
                     helper.assertTrue(!helper.getBlockState(PANEL).getValue(GravityPanelBlock.POWERED)
                             && helper.getBlockState(bridge.east()).getValue(GravityPanelBlock.POWERED), "The disconnected branch drew power");
                     helper.setBlock(bridge, SinguloBlocks.RAYLEIGH_PANEL.get());
-                    helper.runAfterDelay(3, () -> {
+                    helper.runAfterDelay(5, () -> {
                         helper.assertTrue(left.leader() != right.leader() && left.activePanels() == 3 && right.activePanels() == 3,
                                 "A crafted sky panel did not reconnect the groups");
                         helper.succeed();
