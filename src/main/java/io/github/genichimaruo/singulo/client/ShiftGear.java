@@ -348,7 +348,7 @@ final class ShiftGear {
                 FxDraw.box(pose, body, -0.55F, 11.6F, -0.55F, 0.55F, 13.6F, 0.55F, light, STEEL);
                 FxDraw.box(pose, body, -0.25F, 13.6F, -0.25F, 0.25F, 15.6F, 0.25F, light, STEEL);
                 FxDraw.box(pose, body, -0.18F, 1.5F, -0.6F, 0.18F, 9.45F, 0.6F, FxDraw.FULL_BRIGHT,
-                        ARGB.lerp(extend, SEAM, ShiftAndroid.ACCENT));
+                        ARGB.srgbLerp(extend, SEAM, ShiftAndroid.ACCENT));
                 FxDraw.box(pose, body, -0.18F, 15.5F, -0.18F, 0.18F, 15.9F, 0.18F, FxDraw.FULL_BRIGHT, 0xEEFFF5);
             }
             case ShiftAndroid.FORM_CANNON -> {
@@ -357,7 +357,7 @@ final class ShiftGear {
                 FxDraw.box(pose, body, -1.75F, 4.2F, -1.75F, 1.75F, 5.0F, 1.75F, light, CERAMIC);
                 float pulse = 0.5F + 0.5F * (float) Math.sin(age * .25);
                 FxDraw.box(pose, body, -1.0F, 5.3F, -1.0F, 1.0F, 5.56F, 1.0F, FxDraw.FULL_BRIGHT,
-                        ARGB.lerp(pulse, SEAM, ShiftAndroid.ACCENT));
+                        ARGB.srgbLerp(pulse, SEAM, ShiftAndroid.ACCENT));
                 FxDraw.box(pose, body, -0.45F, 5.5F, -0.45F, 0.45F, 5.7F, 0.45F, FxDraw.FULL_BRIGHT, 0xFFFFFF);
             }
             default -> {
@@ -389,7 +389,7 @@ final class ShiftGear {
             FxDraw.box(pose, body, -0.5F, -2.9F, -0.7F, 0.5F, -1.9F, -0.5F, light, SEAM);
             float pulse = 0.5F + 0.5F * (float) Math.sin(age * .12 + side);
             FxDraw.box(pose, body, -0.36F, -3.8F, -0.36F, 0.36F, -3.34F, 0.36F, FxDraw.FULL_BRIGHT,
-                    ARGB.lerp(pulse, SEAM, ShiftAndroid.ACCENT));
+                    ARGB.srgbLerp(pulse, SEAM, ShiftAndroid.ACCENT));
             pose.popPose();
         }
         pose.popPose();
@@ -451,7 +451,7 @@ final class ShiftGear {
         Vec3 path = to.subtract(muzzle);
         if (k <= 0 || path.lengthSqr() < 1e-8) return;
         Vec3 eye = AndroidRenderer.inGui ? new Vec3(pose.last().pose().positiveZ(new Vector3f()))
-                : Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(a.getPosition(partialTick)).subtract(muzzle);
+                : Minecraft.getInstance().gameRenderer.getMainCamera().position().subtract(a.getPosition(partialTick)).subtract(muzzle);
         Vec3 axis = path.normalize(), side = axis.cross(eye);
         if (side.lengthSqr() < 1e-12) side = axis.cross(Math.abs(axis.y) < .9 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0));
         side = side.normalize();
@@ -484,7 +484,7 @@ final class ShiftGear {
     private static int tracerColor(float distance, float core, float intensity) {
         float white = 1 - ease((distance - .65F * core) / (.8F * core));
         float glow = (1 - distance) * (1 - distance) * .70F;
-        int rgb = ARGB.lerp(white, ShiftAndroid.ACCENT, 0xFFFFFF) & 0xFFFFFF;
+        int rgb = ARGB.srgbLerp(white, ShiftAndroid.ACCENT, 0xFFFFFF) & 0xFFFFFF;
         return ((int) (255 * intensity * (white + (1 - white) * glow)) << 24) | rgb;
     }
 

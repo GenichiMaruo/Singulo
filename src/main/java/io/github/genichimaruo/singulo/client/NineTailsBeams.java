@@ -102,7 +102,7 @@ final class NineTailsBeams {
     private static void draw(NineTailsFx.Fx fx, NineTails boss, float t, float pt, Pass pass) {
         if (t < 5 || t >= NineTails.RAY_FIRE + NineTails.RAY_TIME) return;
         var view = Minecraft.getInstance().gameRenderer.getMainCamera();
-        Vec3 camera = view.getPosition();
+        Vec3 camera = view.position();
         float yaw = Mth.rotLerp(pt, boss.yRotO, boss.getYRot());
         Vec3 barrelRight = NineTails.direction(yaw + 90);
         float charge = Mth.clamp((t - 5) / (NineTails.RAY_FIRE - 5), 0, 1);
@@ -129,7 +129,7 @@ final class NineTailsBeams {
             side = side.lengthSqr() < 1.0e-8 ? tangent(axis) : side.normalize();
             BeamWidth width = BeamWidth.WORLD;
             Direction face = boss.rayFace(i);
-            Vec3 normal = face == null ? null : Vec3.atLowerCornerOf(face.getNormal());
+            Vec3 normal = face == null ? null : Vec3.atLowerCornerOf(face.getUnitVec3i());
 
             if (pass == Pass.SPINE) {
                 solidSpine(fx, muzzle, end, normal, axis, side, length, camera, width);

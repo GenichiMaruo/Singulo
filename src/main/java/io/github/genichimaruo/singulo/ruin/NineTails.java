@@ -499,13 +499,13 @@ public class NineTails extends RuinBoss {
 
     public Vec3 aim() {
         Vector3fc v = entityData.get(AIM);
-        return Vec3.atLowerCornerOf(entityData.get(CAST_BLOCK)).add(v.x, v.y, v.z);
+        return Vec3.atLowerCornerOf(entityData.get(CAST_BLOCK)).add(v.x(), v.y(), v.z());
     }
 
     /** 技の始まり（槍の付け根・突進の始まり）。 */
     public Vec3 origin() {
         Vector3fc v = entityData.get(ORIGIN);
-        return Vec3.atLowerCornerOf(entityData.get(CAST_BLOCK)).add(v.x, v.y, v.z);
+        return Vec3.atLowerCornerOf(entityData.get(CAST_BLOCK)).add(v.x(), v.y(), v.z());
     }
 
     @Override
@@ -1304,7 +1304,7 @@ public class NineTails extends RuinBoss {
     /** 光線 i の当たる所。 */
     public Vec3 rayPoint(int i) {
         Vector3fc v = entityData.get(RAY_POINTS[i]);
-        return Vec3.atLowerCornerOf(entityData.get(CAST_BLOCK)).add(v.x, v.y, v.z);
+        return Vec3.atLowerCornerOf(entityData.get(CAST_BLOCK)).add(v.x(), v.y(), v.z());
     }
 
     public Vec3 rayPoint(int i, float partialTick) {

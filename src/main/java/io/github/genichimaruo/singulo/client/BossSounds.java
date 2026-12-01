@@ -154,10 +154,10 @@ final class BossSounds {
         }
 
         private void follow() {
-            if (entity instanceof NineTails boss && getLocation().getPath().equals("nine_tails.rays_hum")) {
+            if (entity instanceof NineTails boss && getIdentifier().getPath().equals("nine_tails.rays_hum")) {
                 // フェード中は最後の照射位置で消す。
                 if (boss.rayCount() > 0 && NineTailsBeams.firing(boss, 1)) {
-                    Vec3 at = NineTailsBeams.soundPosition(boss, Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+                    Vec3 at = NineTailsBeams.soundPosition(boss, Minecraft.getInstance().gameRenderer.getMainCamera().position());
                     this.x = at.x;
                     this.y = at.y;
                     this.z = at.z;

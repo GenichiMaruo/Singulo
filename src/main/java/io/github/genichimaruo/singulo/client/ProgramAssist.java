@@ -232,7 +232,7 @@ final class ProgramAssist {
         }
         if (p.startsWith("#")) {
             String t = p.substring(1);
-            BuiltInRegistries.ENTITY_TYPE.getTagNames().map(k -> k.location().toString()).filter(id -> id.contains(t)).sorted()
+            BuiltInRegistries.ENTITY_TYPE.getTags().map(k -> k.key().location().toString()).filter(id -> id.contains(t)).sorted()
                     .limit(MAX_CANDIDATES).forEach(id -> out.add(new Candidate(not + "#" + id, not + "#" + id, Kind.TAG, null)));
             return;
         }
@@ -249,7 +249,7 @@ final class ProgramAssist {
             if (!(text.contains(p) || name.contains(p))) {
                 continue;
             }
-            Item egg = net.minecraft.world.item.SpawnEggItem.byId(type);
+            Item egg = net.minecraft.world.item.SpawnEggItem.byId(type).map(net.minecraft.core.Holder::value).orElse(null);
             out.add(new Candidate(not + text, not + text, Kind.ITEM, egg));
             if (out.size() >= MAX_CANDIDATES * 2) {
                 break;
@@ -262,7 +262,7 @@ final class ProgramAssist {
         String p = prefix.toLowerCase(Locale.ROOT);
         if (p.startsWith("#")) {
             String t = p.substring(1);
-            BuiltInRegistries.ITEM.getTagNames().map(k -> k.location().toString()).filter(id -> id.contains(t)).sorted()
+            BuiltInRegistries.ITEM.getTags().map(k -> k.key().location().toString()).filter(id -> id.contains(t)).sorted()
                     .limit(MAX_CANDIDATES).forEach(id -> out.add(new Candidate("#" + id, "#" + id, Kind.TAG, null)));
             return;
         }

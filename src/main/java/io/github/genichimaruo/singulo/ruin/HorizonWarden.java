@@ -1532,9 +1532,9 @@ public class HorizonWarden extends Monster {
         rewardParticipants = tag.contains("reward_participants") ? tag.getIntOr("reward_participants", 0)
                 : emergeTicks() <= 0 ? participants : 0;
         if (hasCustomName()) {
-            setBarName(getDisplayName());
+            bossBar.setName(getDisplayName());
         } else if (awakened()) {
-            setBarName(Component.translatable("entity.singulo.horizon_warden.awakened"));
+            bossBar.setName(Component.translatable("entity.singulo.horizon_warden.awakened"));
             bossBar.setColor(phase() == 1 ? BossEvent.BossBarColor.PURPLE : phase() == 2 ? BossEvent.BossBarColor.BLUE
                     : BossEvent.BossBarColor.RED);
         }

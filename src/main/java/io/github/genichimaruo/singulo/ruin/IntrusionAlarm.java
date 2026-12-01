@@ -127,9 +127,9 @@ public final class IntrusionAlarm {
      * ボス部屋の耐圧殻と耐圧ガラスを、遺構の型紙のとおりに作り直す（違っている所だけ）。型紙では隔壁が封印コンソール・
      * 封印核の南にあるので、実際の隔壁の向きから回し方を決める。作り直した数を返す。必要なチャンクが未読み込みなら何も変えず -1 を返す。
      */
-    static int restoreHull(ServerLevel level, BlockPos core, BlockPos gate, boolean dome) {
-        String ruin = dome ? "final_lab" : "sunken_reactor";
-        List<java.util.Map.Entry<BlockPos, BlockState>> hull = HULLS.computeIfAbsent(ruin, id -> hullOf(level, id, dome));
+    static int restoreHull(ServerLevel level, BlockPos core, BlockPos gate, PressureRoomSeal.Room room) {
+        String ruin = room.ruin;
+        List<java.util.Map.Entry<BlockPos, BlockState>> hull = HULLS.computeIfAbsent(ruin, id -> hullOf(level, id, room));
         net.minecraft.core.Direction toGate = net.minecraft.core.Direction.getApproximateNearest(gate.getX() - core.getX(), 0, gate.getZ() - core.getZ());
         net.minecraft.world.level.block.Rotation rotation = net.minecraft.world.level.block.Rotation.NONE;
         for (net.minecraft.world.level.block.Rotation r : net.minecraft.world.level.block.Rotation.values()) {

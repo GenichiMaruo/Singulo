@@ -230,13 +230,13 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
         foundReceivers.add(worldPosition.asLong());
         found.add(worldPosition);
         LongOpenHashSet chunks = new LongOpenHashSet();
-        chunks.add(ChunkPos.asLong(worldPosition));
+        chunks.add(ChunkPos.pack(worldPosition));
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos n = new BlockPos.MutableBlockPos();
         enqueue(level, worldPosition, seen, queue, n);
         while (!queue.isEmpty()) {
             p.set(queue.dequeueLong());
-            chunks.add(ChunkPos.asLong(p));
+            chunks.add(ChunkPos.pack(p));
             for (Direction d : DIRECTIONS) {
                 n.setWithOffset(p, d);
                 if (level.isLoaded(n) && level.getBlockEntity(n) instanceof GravityReceiverBlockEntity && foundReceivers.add(n.asLong())) {
@@ -298,7 +298,7 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
             sorted.add(packed);
             owner.add(r);
             p.set(packed);
-            chunks.add(ChunkPos.asLong(p));
+            chunks.add(ChunkPos.pack(p));
             BlockState s = level.getBlockState(p);
             if (s.getBlock() instanceof GravityPanelBlock g && g.kind() == GravityPanelBlock.Kind.ZERO) {
                 anyZero = true;
@@ -396,7 +396,7 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
         for (int i = oldOn.nextSetBit(0); i >= 0; i = oldOn.nextSetBit(i + 1)) {
             if (retained.contains(oldOrder[i])) continue;
             pos.set(oldOrder[i]);
-            if (setPowered(level, pos, false, 0) && changedChunks.add(ChunkPos.asLong(pos))) {
+            if (setPowered(level, pos, false, 0) && changedChunks.add(ChunkPos.pack(pos))) {
                 // A receiver in a newly split component might already have ticked.
                 PanelTopology.changed(level, pos);
             }

@@ -136,19 +136,19 @@ public class ExplorerCompassItem extends SinguloItem {
     private static net.minecraft.world.InteractionResult tuneHangar(Player player, Level level, BlockPos at, ItemStack stack) {
         Component labName = Component.translatable("ruin.singulo." + BRANCH);
         if (stack.getOrDefault(SinguloComponents.COMPASS_HANGAR.get(), false)) {
-            player.displayClientMessage(Component.translatable("compass.singulo.already_tuned"), true);
+            player.sendOverlayMessage(Component.translatable("compass.singulo.already_tuned"));
             return net.minecraft.world.InteractionResult.FAIL;
         }
         boolean cleared = io.github.genichimaruo.singulo.ruin.RuinDiscovery.discovered(player).stream()
                 .anyMatch(d -> d.ruin().equals(BRANCH));
         if (!cleared) {
-            player.displayClientMessage(Component.translatable("compass.singulo.not_cleared", labName), true);
+            player.sendOverlayMessage(Component.translatable("compass.singulo.not_cleared", labName));
             return net.minecraft.world.InteractionResult.FAIL;
         }
         stack.set(SinguloComponents.COMPASS_HANGAR.get(), true);
         stack.set(SinguloComponents.HOLO_SIZE.get(), targets(stack).indexOf(HANGAR));
         stack.remove(DataComponents.LODESTONE_TRACKER);
-        player.displayClientMessage(Component.translatable("compass.singulo.upgraded", Component.translatable("ruin.singulo." + HANGAR)), true);
+        player.sendOverlayMessage(Component.translatable("compass.singulo.upgraded", Component.translatable("ruin.singulo." + HANGAR)));
         level.playSound(null, at, SoundEvents.LODESTONE_COMPASS_LOCK, SoundSource.PLAYERS, 1.0F, 0.7F);
         level.playSound(null, at, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.2F);
         if (level instanceof ServerLevel server) {

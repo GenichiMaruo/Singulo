@@ -98,6 +98,7 @@ public final class AndroidWeaponLight {
         for (Layer role : DRAW_ORDER) layers.put(role.layered(false), new ByteBufferBuilder(1536));
         layers.put(NineTailsLight.LAYER_PLASMA, new ByteBufferBuilder(4096));
         layers.put(NineTailsLight.PLASMA_DEPTH, new ByteBufferBuilder(4096));
+        layers.put(JetForgeRenderTypes.LAYER_FLOW, new ByteBufferBuilder(16384));
         layers.put(NineTailsLight.LAYER_STREAM, new ByteBufferBuilder(4096));
         layers.put(FABULOUS_GLOW, new ByteBufferBuilder(1536));
         return MultiBufferSource.immediateWithBuffers(layers, new ByteBufferBuilder(256));
@@ -123,6 +124,9 @@ public final class AndroidWeaponLight {
                 queuedJets |= !fabulous;
                 return VertexMultiConsumer.create(BATCH.getBuffer(NineTailsLight.LAYER_PLASMA),
                         BATCH.getBuffer(NineTailsLight.PLASMA_DEPTH));
+            }
+            if (type == JetForgeRenderTypes.FLOW) {
+                return GlowDepth.route(original, BATCH, JetForgeRenderTypes.LAYER_FLOW);
             }
             if (type == NineTailsLight.RAY_STREAM) {
                 return GlowDepth.route(original, BATCH, NineTailsLight.LAYER_STREAM);

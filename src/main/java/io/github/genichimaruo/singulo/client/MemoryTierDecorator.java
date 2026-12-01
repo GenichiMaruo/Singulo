@@ -21,13 +21,10 @@ final class MemoryTierDecorator implements IItemDecorator {
         if (tier <= 0) {
             return false;
         }
-        g.pose().pushPose();
-        g.pose().translate(0, 0, 200);
         for (int i = 0; i < Math.min(tier, AndroidUpgrades.MAX_TIER); i++) {
             int top = y + 11 - 2 * i;
             g.fill(x + 1, top, x + 2, top + 1, 0xFF000000 | (i < 3 ? AndroidRenderer.UpgradeMarks.IMPROVED : AndroidRenderer.UpgradeMarks.COLLAPSAR));
         }
-        g.pose().popPose();
         return true;
     }
 }

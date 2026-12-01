@@ -124,14 +124,14 @@ public class MicroBlackHole extends Entity {
     }
 
     @Override
-    public void kill() {
+    public void kill(ServerLevel level) {
         if (closing) {
-            super.kill();
+            super.kill(level);
         }
     }
 
     @Override
-    public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+    public boolean isInvulnerable() {
         return true;
     }
 
@@ -141,7 +141,7 @@ public class MicroBlackHole extends Entity {
     }
 
     @Override
-    public boolean canChangeDimensions(Level from, Level to) {
+    public boolean canTeleport(Level from, Level to) {
         return false;
     }
 

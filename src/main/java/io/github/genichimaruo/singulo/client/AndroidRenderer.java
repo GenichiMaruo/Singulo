@@ -57,6 +57,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
 
         final Identifier texture;
         final Identifier glow;
+        final Identifier[] textures, glows;
         final int accent;
         final ModelLayerLocation layer;
         /** 長い房とサイドテールが体の右（tools/androids.py の mirror と同じ）。 */
@@ -126,7 +127,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
     @Override protected net.minecraft.world.phys.AABB getBoundingBoxForCulling(RuinAndroid android) { return android.getBoundingBoxForCulling(); }
     @Override
     public Identifier getTextureLocation(RuinAndroid android) {
-        return variant.texture;
+        return variant.textures[AndroidUpgrades.kitIndex(android.upgradeTier())];
     }
 
     @Override
@@ -159,7 +160,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             android.yBodyRotO = android.yBodyRot;
             android.xRotO = android.getXRot();
             try {
-                float portraitTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(!android.level().tickRateManager().isEntityFrozen(android));
+                float portraitTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(!android.level().tickRateManager().isEntityFrozen(android));
                 renderAndroid(android, yaw, portraitTick, pose, buffers, light);
             } finally {
                 android.yBodyRotO = previousBodyYaw;
@@ -292,7 +293,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
      * 光る部品の描き方: 陰をつけず、色そのままの明るさで描く（ふつうの体の描き方や entityTranslucentEmissive は、
      * 面の向きで暗くなるので、昼に光って見えない）。透けずに奥行きも書く。
      */
-    private static final class Shine {
+    static final class Shine {
         static final RenderType TYPE = EffectRenderTypes.color("singulo_shine", "opaque", true, false, false, net.minecraft.client.renderer.rendertype.OutputTarget.MAIN_TARGET);
     }
 
@@ -364,7 +365,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 bodySpace(android, partialTick, pose);
                 pose.translate(0.45, 0.95, 0.35);
                 float k = Mth.clamp(t / BladeAndroid.DASH_WINDUP, 0, 1);
-                float pulse = 0.85F + 0.15F * (float) Math.sin(frameTime * 2);
+                float pulse = 0.85F + 0.15F * (float) Math.sin(android.animationAge(partialTick) * 2);
                 FxDraw.billboard(pose, glow, camera, (0.5F + 0.9F * k) * pulse, accent, 140);
                 FxDraw.billboard(pose, glow, camera, (0.2F + 0.35F * k) * pulse, 0xFFFFFF, 230);
                 pose.popPose();
@@ -427,7 +428,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 bodySpace(android, partialTick, pose);
                 pose.translate(0.35, 0.75, -0.3);
                 float k = Mth.clamp(t / SaberAndroid.THRUST_WINDUP, 0, 1);
-                float pulse = 0.85F + 0.15F * (float) Math.sin(frameTime * 2.2);
+                float pulse = 0.85F + 0.15F * (float) Math.sin(android.animationAge(partialTick) * 2.2);
                 FxDraw.billboard(pose, glow, camera, (0.4F + 0.9F * k) * pulse, accent, 130);
                 FxDraw.billboard(pose, glow, camera, (0.15F + 0.35F * k) * pulse, 0xFFFFFF, 230);
                 pose.popPose();
@@ -499,7 +500,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 bodySpace(android, partialTick, pose);
                 pose.translate(-0.9, 1.15, 0.45);
                 float k = Mth.clamp(t / AxeAndroid.CLEAVE_WINDUP, 0, 1);
-                float pulse = 0.85F + 0.15F * (float) Math.sin(frameTime * 1.8);
+                float pulse = 0.85F + 0.15F * (float) Math.sin(android.animationAge(partialTick) * 1.8);
                 FxDraw.billboard(pose, glow, camera, (0.5F + 1.0F * k) * pulse, accent, 140);
                 FxDraw.billboard(pose, glow, camera, (0.2F + 0.4F * k) * pulse, 0xFFFFFF, 230);
                 pose.popPose();
@@ -512,7 +513,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 bodySpace(android, partialTick, pose);
                 pose.translate(0, 2.35, 0.15);
                 float k = state == AxeAndroid.STATE_LEAP ? 1 : Mth.clamp(t / AxeAndroid.SLAM_WINDUP, 0, 1);
-                float pulse = 0.85F + 0.15F * (float) Math.sin(frameTime * 2);
+                float pulse = 0.85F + 0.15F * (float) Math.sin(android.animationAge(partialTick) * 2);
                 FxDraw.billboard(pose, glow, camera, (0.5F + 1.1F * k) * pulse, accent, 150);
                 FxDraw.billboard(pose, glow, camera, (0.2F + 0.45F * k) * pulse, 0xFFFFFF, 235);
                 pose.popPose();
@@ -1019,7 +1020,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                     || state == RuinAndroid.STATE_SEABED_REST) {
                 alpha = (int) (70 + 60 * Mth.sin(ageInTicks * 0.15F));
             }
-            VertexConsumer vc = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.eyes(variant.glow));
+            VertexConsumer vc = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.eyes(variant.glows[AndroidUpgrades.kitIndex(android.upgradeTier())]));
             getParentModel().renderToBuffer(pose, vc, 0xF00000, OverlayTexture.NO_OVERLAY, argb(alpha, 0xFFFFFF));
             if (android instanceof GunnerAndroid) {
                 // レールガンを溜めている間: 普段は光らない髪の筋と毛先が、溜まるほど明るく光る（撃ったあとは消えていく）
@@ -1268,7 +1269,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             float ease = open * open * (3 - 2 * open);
             Vec3 step = android.flightStep(partialTick);
             double horizontal = step.horizontalDistance(), vy = step.y;
-            double frameTime = android.animationAge(partialTick);
+            float frameTime = (float) android.animationAge(partialTick);
             // 噴く強さ（浮いているだけでも少し噴く）。上へ上がるほどかかと、前へ進むほど主ノズルが強い。下りるときは弱める
             float main = (float) Mth.clamp(0.35 + horizontal * 5 + Math.max(vy, 0) * 4 - Math.max(-vy, 0) * 3, 0.15, 1.2) * ease;
             float heel = (float) Mth.clamp(0.3 + Math.max(vy, 0) * 8 + horizontal * 1.5 - Math.max(-vy, 0) * 4, 0.1, 1.2) * ease;

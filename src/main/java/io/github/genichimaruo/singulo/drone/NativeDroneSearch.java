@@ -39,7 +39,7 @@ final class NativeDroneSearch {
     @Nullable
     private LevelChunk loadedChunk(int x, int z) {
         int cx = x >> 4, cz = z >> 4;
-        long key = ChunkPos.asLong(cx, cz);
+        long key = ChunkPos.pack(cx, cz);
         if (key != lastChunk) {
             chunk = level.getChunkSource().getChunkNow(cx, cz);
             lastChunk = key;
@@ -49,7 +49,7 @@ final class NativeDroneSearch {
 
     /** JNI callback. Bit index is (y * 16 + z * 4 + x) within the tile. */
     private long passableTile(int x, int y, int z) {
-        int min = level.getMinBuildHeight(), top = level.getMaxBuildHeight() - 1;
+        int min = level.getMinY(), top = level.getMaxY();
         if (y >= top || y + 3 < min) return 0;
         LevelChunk loaded = loadedChunk(x, z);
         if (loaded == null) return 0;

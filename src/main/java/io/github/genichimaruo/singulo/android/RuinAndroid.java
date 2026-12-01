@@ -2149,6 +2149,8 @@ public abstract class RuinAndroid extends Monster {
     }
 
     /** メモリの改良を写す（印刷するとき）。体力は満タンにする。 */
+    public AndroidUpgrades upgrades() { return upgrades; }
+
     public void applyUpgrades(AndroidUpgrades upgrades) {
         this.upgrades = upgrades;
         entityData.set(WEAPON_LEVEL, upgrades.weapon());

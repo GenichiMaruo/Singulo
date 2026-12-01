@@ -186,14 +186,14 @@ public class AndroidStationScreen extends FramedScreen<AndroidStationMenu> {
         if (menu.programming()) {
             if (hoveredSlot != null && !hoveredSlot.hasItem() && hoveredSlot.index >= AndroidStationBlockEntity.SLOT_ROUTE
                     && hoveredSlot.index < AndroidStationBlockEntity.SLOT_ROUTE + AndroidStationBlockEntity.ROUTE_SLOTS) {
-                g.renderTooltip(font, font.split(Component.translatable("gui.singulo.android_station.program.points.hint",
+                g.setTooltipForNextFrame(font, font.split(Component.translatable("gui.singulo.android_station.program.points.hint",
                         hoveredSlot.index - AndroidStationBlockEntity.SLOT_ROUTE + 1), 180), mouseX, mouseY);
             }
             if (Panel.inside(mouseX, mouseY, leftPos + RESTART_X, topPos + LEADER_Y, RESTART_W, 16)) {
-                g.renderTooltip(font, font.split(Component.translatable("gui.singulo.android_station.program.restart.hint"), 180), mouseX, mouseY);
+                g.setTooltipForNextFrame(font, font.split(Component.translatable("gui.singulo.android_station.program.restart.hint"), 180), mouseX, mouseY);
             }
             if (Panel.inside(mouseX, mouseY, leftPos + EDIT_X, topPos + LEADER_Y, EDIT_W, 16)) {
-                g.renderTooltip(font, font.split(Component.translatable("gui.singulo.android_station.program.edit.hint"), 180), mouseX, mouseY);
+                g.setTooltipForNextFrame(font, font.split(Component.translatable("gui.singulo.android_station.program.edit.hint"), 180), mouseX, mouseY);
             }
         }
         if (menu.patrolling()) {
@@ -570,7 +570,7 @@ public class AndroidStationScreen extends FramedScreen<AndroidStationMenu> {
                 area(card.x, card.y, 16, 16, List.of(Component.translatable("item.singulo.program_card")));
             }
             if (menu.value(AndroidStationBlockEntity.D_PROGRAM) == PROGRAM_ERROR) {
-                g.renderOutline(x + card.x - 2, y + card.y - 2, 20, 20, GuiSkin.BAD);
+                g.outline(x + card.x - 2, y + card.y - 2, 20, 20, GuiSkin.BAD);
             }
             button(g, x + RESTART_X, y + LEADER_Y, RESTART_W, 16, false,
                     Panel.inside(mouseX, mouseY, x + RESTART_X, y + LEADER_Y, RESTART_W, 16));

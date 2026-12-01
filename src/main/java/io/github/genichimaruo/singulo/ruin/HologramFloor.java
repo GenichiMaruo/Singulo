@@ -118,7 +118,7 @@ final class HologramFloor {
         if (!saved.contains("Properties")) return state;
         if (!(saved.get("Properties") instanceof CompoundTag values)) return null;
         if (values.size() > state.getProperties().size()) return null;
-        for (String key : values.getAllKeys()) {
+        for (String key : values.keySet()) {
             Property<?> property = block.getStateDefinition().getProperty(key);
             if (property == null || !(values.get(key) instanceof StringTag)) return null;
             state = withSavedValue(state, property, values.getStringOr(key, ""));

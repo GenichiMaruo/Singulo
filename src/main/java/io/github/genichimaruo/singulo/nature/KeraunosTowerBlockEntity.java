@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
+import java.util.Comparator;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -95,8 +96,8 @@ public class KeraunosTowerBlockEntity extends io.github.genichimaruo.singulo.com
         BlockPos best = null;
         double bestSq = Double.MAX_VALUE;
         int x = worldPosition.getX(), y = worldPosition.getY(), z = worldPosition.getZ();
-        int minY = Math.max(y - RANGE, level.getMinBuildHeight());
-        int maxY = Math.min(y + RANGE, level.getMaxBuildHeight() - 1);
+        int minY = Math.max(y - RANGE, level.getMinY());
+        int maxY = Math.min(y + RANGE, (level.getMaxY() + 1) - 1);
         for (BlockPos sectionPos : BlockPos.betweenClosed((x - RANGE) >> 4, minY >> 4, (z - RANGE) >> 4,
                 (x + RANGE) >> 4, maxY >> 4, (z + RANGE) >> 4)) {
             LevelChunk chunk = level.getChunkSource().getChunkNow(sectionPos.getX(), sectionPos.getZ());

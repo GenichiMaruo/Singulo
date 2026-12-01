@@ -183,6 +183,6 @@ public record AndroidUpgrades(int health, int attack, int speed, int weapon) {
         if (tag == null || tag.isEmpty()) {
             return NONE;
         }
-        return new AndroidUpgrades(tag.getInt("health"), tag.getInt("attack"), tag.getInt("speed"), tag.getInt("weapon"));
+        return new AndroidUpgrades(tag.getIntOr("health", 0), tag.getIntOr("attack", 0), tag.getIntOr("speed", 0), tag.getIntOr("weapon", 0));
     }
 }

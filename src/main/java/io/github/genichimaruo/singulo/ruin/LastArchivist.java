@@ -1584,16 +1584,7 @@ public class LastArchivist extends RuinBoss {
             entityData.set(HOME, java.util.Optional.of(home));
         }
         shieldUp = tag.getBooleanOr("shield", false);
-        hologram.clear();
-        var blocks = level().holderLookup(net.minecraft.core.registries.Registries.BLOCK);
-        for (net.minecraft.nbt.Tag t : tag.getListOrEmpty("floor")) {
-            CompoundTag e = (CompoundTag) t;
-            hologram.put(BlockPos.of(e.getLongOr("pos", 0L)), net.minecraft.nbt.NbtUtils.readBlockState(blocks, e.getCompoundOrEmpty("was")));
-        }
-        for (long l : tag.getLongArray("hologram").orElse(new long[0])) {
-            // 以前の版の保存（もとのものを覚えていない）: 空気に戻す
-            hologram.putIfAbsent(BlockPos.of(l), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
-        }
+        hologram.load(level(), tag, "floor", home == null ? null : new Vec3(shieldCenter(home).x, floorY(home), shieldCenter(home).z), FLOOR_RADIUS, "hologram");
         insiders.clear();
         if (tag.contains("insiders")) {
             for (net.minecraft.nbt.Tag t : tag.getListOrEmpty("insiders")) {

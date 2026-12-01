@@ -36,7 +36,7 @@ public final class AndroidJam {
 
     /** Keep the facility's resistance even if the defender leaves its room or is reloaded. */
     public static int recordOrigin(ServerLevel level, Mob defender, BlockPos origin) {
-        var registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        var registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
         var manager = level.structureManager();
         int result = 1;
         for (var structure : manager.getAllStructuresAt(origin).keySet()) {
@@ -52,7 +52,7 @@ public final class AndroidJam {
     }
 
     private static int duration(ServerLevel level, Mob defender, @Nullable BlockPos origin, int baseTicks) {
-        int rank = defender.getPersistentData().getInt(ORIGIN_STAGE);
+        int rank = defender.getPersistentData().getIntOr(ORIGIN_STAGE, 0);
         if (rank == 0) {
             if (defender instanceof RuinAndroid a && a.factoryMade()) rank = stage(ExplorerCompassItem.BRANCH);
             else if (origin != null && level.hasChunkAt(origin)) rank = recordOrigin(level, defender, origin);
@@ -92,7 +92,7 @@ public final class AndroidJam {
             n++;
         }
         for (SecurityDrone d : level.getEntitiesOfClass(SecurityDrone.class, box, d -> d.isAlive() && d.distanceToSqr(center) <= r2)) {
-            d.jamFor(duration(level, d, d.hasRestriction() ? d.getRestrictCenter() : null, ticks));
+            d.jamFor(duration(level, d, d.hasHome() ? d.getHomePosition() : null, ticks));
             n++;
         }
         return n;

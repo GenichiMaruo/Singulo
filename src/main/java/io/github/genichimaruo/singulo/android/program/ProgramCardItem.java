@@ -1,11 +1,11 @@
 package io.github.genichimaruo.singulo.android.program;
 
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
-import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -42,29 +42,29 @@ public class ProgramCardItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (level.isClientSide()) {
             io.github.genichimaruo.singulo.client.ProgramEditorScreen.open(hand);
         }
-        return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
         String source = source(stack);
         if (source.isBlank()) {
-            tooltip.add(Component.translatable("tooltip.singulo.program_card.empty").withStyle(ChatFormatting.GRAY));
+            tooltip.accept(Component.translatable("tooltip.singulo.program_card.empty").withStyle(ChatFormatting.GRAY));
             return;
         }
         String title = title(source);
         if (!title.isEmpty()) {
-            tooltip.add(Component.literal(title).withStyle(ChatFormatting.AQUA));
+            tooltip.accept(Component.literal(title).withStyle(ChatFormatting.AQUA));
         }
         long lines = source.lines().filter(l -> !l.isBlank()).count();
-        tooltip.add(Component.translatable("tooltip.singulo.program_card.lines", lines).withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable("tooltip.singulo.program_card.lines", lines).withStyle(ChatFormatting.GRAY));
         ProgramError e = checked(source);
         if (e != null) {
-            tooltip.add(e.describe().copy().withStyle(ChatFormatting.RED));
+            tooltip.accept(e.describe().copy().withStyle(ChatFormatting.RED));
         }
     }
 
