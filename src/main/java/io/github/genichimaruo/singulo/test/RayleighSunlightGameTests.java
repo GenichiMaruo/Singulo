@@ -75,6 +75,8 @@ public final class RayleighSunlightGameTests {
                 "Water/downward diffusion differs from vanilla skylight");
         filterLayer(h, Blocks.TINTED_GLASS.defaultBlockState());
         h.assertTrue(sunlight(h, SAMPLE) == 0, "Sunlight passes through an opaque filter");
+        h.succeed();
+    }
 
     @GameTest(template = "empty")
     public static void partialBlockShapesOccludeSunlightLikeVanilla(GameTestHelper h) {

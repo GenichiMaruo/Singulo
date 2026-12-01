@@ -19,7 +19,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.NeoForge;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -40,9 +40,9 @@ public final class AndroidProgramGameTests {
         RuinAndroid a = SinguloEntities.BLADE_ANDROID.get().create(level);
         UUID owner = UUID.randomUUID();
         // Load the same guard registration the station persists after printing.
-        var saved = station.saveWithoutMetadata(level.registryAccess());
+        var saved = station.saveWithoutMetadata();
         saved.putUUID("android0", a.getUUID());
-        station.loadWithComponents(saved, level.registryAccess());
+        station.load(saved);
         station.setOwner(owner);
         ItemStack card = new ItemStack(SinguloItems.PROGRAM_CARD.get());
         ProgramCardItem.setSource(card, source);
@@ -64,7 +64,7 @@ public final class AndroidProgramGameTests {
 
     private static ChestBlockEntity chest(GameTestHelper h, BlockPos at) {
         h.setBlock(at, Blocks.CHEST);
-        return (AndroidStationBlockEntity) h.getBlockEntity(at);
+        return (ChestBlockEntity) h.getBlockEntity(at);
     }
 
     private static int count(ChestBlockEntity c, net.minecraft.world.item.Item item) {
@@ -146,8 +146,8 @@ public final class AndroidProgramGameTests {
         Consumer<BlockEvent.BreakEvent> replace = event -> {
             if (event.getLevel() == h.getLevel() && event.getPos().equals(absolute)) h.setBlock(target, Blocks.BEDROCK);
         };
-        NeoForge.EVENT_BUS.addListener(replace);
-        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(replace));
+        MinecraftForge.EVENT_BUS.addListener(replace);
+        TestScope.of(h).defer(() -> MinecraftForge.EVENT_BUS.unregister(replace));
         RuinAndroid a = android(h, new BlockPos(2, 1, 2), "say(mine(point('target')), count('cobblestone'))",
                 List.of(new AndroidProgram.Point("target", absolute)));
         a.inventory().setItem(RuinAndroid.SLOT_MINING, new ItemStack(SinguloItems.ANDROID_MINING_UPGRADE.get()));
@@ -215,16 +215,16 @@ public final class AndroidProgramGameTests {
         ChestBlockEntity locked = chest(h, lockedPos);
         locked.setItem(0, new ItemStack(Items.IRON_INGOT, 2));
         var access = h.getLevel().registryAccess();
-        var lockedData = locked.saveWithoutMetadata(access);
+        var lockedData = locked.saveWithoutMetadata();
         lockedData.putString("Lock", "station key");
-        locked.loadWithComponents(lockedData, access);
+        locked.load(lockedData);
         Consumer<PlayerInteractEvent.RightClickBlock> deny = e -> {
             if (e.getPos().equals(guarded)) {
                 e.setCanceled(true);
             }
         };
-        NeoForge.EVENT_BUS.addListener(deny);
-        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(deny));
+        MinecraftForge.EVENT_BUS.addListener(deny);
+        TestScope.of(h).defer(() -> MinecraftForge.EVENT_BUS.unregister(deny));
         RuinAndroid a = android(h, new BlockPos(2, 1, 2), "n = count_at('chest')\nsay(count_at('locked'), n, take('chest'))\n",
                 List.of(new AndroidProgram.Point("chest", guarded), new AndroidProgram.Point("locked", h.absolutePos(lockedPos))));
         h.succeedWhen(() -> {
