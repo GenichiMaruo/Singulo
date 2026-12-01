@@ -70,11 +70,6 @@ public final class AndroidProgramCombatGameTests {
 
     /** 持ち主・持ち場・ステーションの場所を決めて（仲間のアンドロイドを並べるとき）。 */
     private static RuinAndroid guard(GameTestHelper h, String program, java.util.UUID owner, BlockPos post, BlockPos home) {
-        // The all-air GameTest template is surrounded by non-gameplay barriers. Give
-        // the guard actual walkable ground so navigation around the elevated post is tested.
-        for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) {
-            h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
-        }
         h.setBlock(post, Blocks.STONE);
         h.setBlock(home, io.github.genichimaruo.singulo.registry.SinguloBlocks.ANDROID_STATION.get());
         AndroidStationBlockEntity station = h.getBlockEntity(home, AndroidStationBlockEntity.class);
@@ -125,6 +120,11 @@ public final class AndroidProgramCombatGameTests {
     /** 範囲に入ったモブを倒して、持ち場の上へ戻る。 */
     @GameTest(template = EMPTY, timeoutTicks = 400)
     public static void programGuardDefeatsMobsInsideTheZone(GameTestHelper h) {
+        // The all-air GameTest template is surrounded by non-gameplay barriers. Give
+        // the guard actual walkable ground so navigation around the elevated post is tested.
+        for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) {
+            h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        }
         RuinAndroid a = guard(h);
         Husk[] holder = new Husk[1];
         h.runAtTickTime(40, () -> holder[0] = husk(h, POST.offset(3, 0, 0)));
