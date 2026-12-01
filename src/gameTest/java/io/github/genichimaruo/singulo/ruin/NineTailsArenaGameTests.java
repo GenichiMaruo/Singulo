@@ -2,11 +2,16 @@ package io.github.genichimaruo.singulo.ruin;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.monster.Zombie;
@@ -46,6 +51,53 @@ public final class NineTailsArenaGameTests {
             h.assertFalse(ArenaShield.protectedFloor(h.getLevel(), wall), "下ろしても壁が守られたまま");
         } finally {
             ArenaShield.lower(owner);
+        }
+        h.succeed();
+    }
+
+    /**
+     * 円筒の力場の床: 張ると床の欠け（空気・水）をホログラムの床で埋め、張っている間に欠けてもすぐ埋め直す。
+     * 床の下へ降りた中の人は床の上へ戻す。解くと（読み込み直したあとでも）もとあったものに戻す。
+     */
+    @GameTest(template = EMPTY)
+    public static void cylinderFieldPatchesTheFloorAndLiftsDiggers(GameTestHelper h) {
+        var level = h.getLevel();
+        NineTails boss = SinguloEntities.NINE_TAILS.get().create(level);
+        boss.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 2, 1))), 0, 0);
+        for (int x = 2; x <= 6; x++) {
+            for (int z = 2; z <= 6; z++) {
+                h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+            }
+        }
+        BlockPos hole = new BlockPos(5, 1, 4), pool = new BlockPos(3, 1, 4), dug = new BlockPos(4, 1, 5);
+        h.setBlock(hole, Blocks.AIR);
+        h.setBlock(pool, Blocks.WATER);
+        Vec3 base = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(4, 2, 4)));
+        ServerPlayer player = NineTailsGameTests.rayPlayer(h, base.add(1, 0, 0), GameType.SURVIVAL);
+        ArenaHold hold = new ArenaHold(boss);
+        try {
+            hold.raise(level, base, 2.5, 4);
+            h.assertBlockPresent(SinguloBlocks.ARENA_HOLOGRAM.get(), hole);
+            h.assertBlockPresent(SinguloBlocks.ARENA_HOLOGRAM.get(), pool);
+            h.assertBlockPresent(Blocks.STONE, new BlockPos(4, 1, 3));
+
+            h.setBlock(dug, Blocks.AIR);                         // 床が欠けた（爆弾の穴など）
+            player.teleportTo(base.x + 1, base.y - 1.2, base.z); // 床の下へ降りた
+            hold.hold(level);
+            h.assertBlockPresent(SinguloBlocks.ARENA_HOLOGRAM.get(), dug);
+            h.assertTrue(player.getY() >= base.y - 0.01, "床の下から戻さない: " + (player.getY() - base.y));
+
+            CompoundTag tag = new CompoundTag();
+            hold.save(tag);
+            ArenaHold reloaded = new ArenaHold(boss);
+            reloaded.load(tag);
+            reloaded.lower();
+            h.assertBlockPresent(Blocks.AIR, hole);
+            h.assertBlockPresent(Blocks.AIR, dug);
+            h.assertTrue(h.getBlockState(pool).is(Blocks.WATER), "水に戻らない");
+        } finally {
+            hold.lower();
+            ArenaShield.lower(boss.getUUID());
         }
         h.succeed();
     }

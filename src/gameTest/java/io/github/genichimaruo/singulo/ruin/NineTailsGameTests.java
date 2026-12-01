@@ -569,7 +569,7 @@ public final class NineTailsGameTests {
         checkSalvo(h, 4, false);
     }
 
-    private static ServerPlayer rayPlayer(GameTestHelper h, Vec3 feet, GameType mode) {
+    static ServerPlayer rayPlayer(GameTestHelper h, Vec3 feet, GameType mode) {
         var level = h.getLevel();
         UUID id = UUID.randomUUID();
         var cookie = CommonListenerCookie.createInitial(new GameProfile(id, "ray-" + id.toString().substring(0, 8)), false);
