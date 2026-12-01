@@ -1766,7 +1766,7 @@
     "subtitle": "subtitles.singulo.android.charge_start",
     "sounds": [
       {
-        "name": "minecraft:block/copper_bulb/toggle",
+        "name": "singulo:android/charge_start",
         "attenuation_distance": 16
       }
     ]
@@ -1775,7 +1775,7 @@
     "subtitle": "subtitles.singulo.android.charged",
     "sounds": [
       {
-        "name": "minecraft:note/iron_xylophone",
+        "name": "singulo:android/charged",
         "attenuation_distance": 16
       }
     ]

@@ -3277,8 +3277,8 @@ SOUNDS = {
     'foundry.death': ('boss/foundry_death', 'ファウンドリが崩れ落ちる', 'Foundry collapses', 32),
     # アンドロイド（0.12.0。バニラの音の代わり）
     'android.power_down': ('android/power_down', 'アンドロイドの充電が切れる', 'Android powers down', 16),
-    'android.charge_start': (('block/copper_bulb/toggle',), 'アンドロイドが充電を始める', 'Android starts charging', 16),
-    'android.charged': (('note/iron_xylophone',), 'アンドロイドの充電が満ちる', 'Android is fully charged', 16),
+    'android.charge_start': ('android/charge_start', 'アンドロイドが充電を始める', 'Android starts charging', 16),
+    'android.charged': ('android/charged', 'アンドロイドの充電が満ちる', 'Android is fully charged', 16),
     'android.gunner_shot': ('android/gunner_shot', '小型銃が撃たれる', 'Pistol fires', 32),
     'android.railgun_assemble': ('android/railgun_assemble', 'レールガンが組み上がる', 'Railgun assembles', 24),
     'android.railgun_charge': ('android/railgun_charge', 'レールガンがためる', 'Railgun charges', 32),
