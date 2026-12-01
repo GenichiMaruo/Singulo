@@ -7,10 +7,12 @@ import io.github.genichimaruo.singulo.machine.SyncedInts;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import io.github.genichimaruo.singulo.compat.ItemTransferView;
+import io.github.genichimaruo.singulo.compat.TransactionalItemStackHandler;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,7 +26,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
@@ -49,7 +52,9 @@ public class AndroidUpgradeBenchBlockEntity extends BlockEntity implements Abstr
     public static final int BUTTON_SELECT = 0, BUTTON_START = 10, BUTTON_STOP = 11;
 
     private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, MAX_RECEIVE, 0, this::setChanged);
-    private final ItemStackHandler items = new ItemStackHandler(SLOTS) {
+    private final TransactionalItemStackHandler items = new TransactionalItemStackHandler(SLOTS) {
+        @Override public void setSize(int ignored) { super.setSize(SLOTS); }
+
         @Override
         protected void onContentsChanged(int slot) {
             if (slot == SLOT_MEMORY && working) {
@@ -102,7 +107,7 @@ public class AndroidUpgradeBenchBlockEntity extends BlockEntity implements Abstr
 
     /** 材料の枠のアイテム（画面の見本と、表示の名前に使う）。 */
     public static Item material(int index) {
-        return BuiltInRegistries.ITEM.get(Singulo.id(MATERIAL_IDS[index]));
+        return BuiltInRegistries.ITEM.getValue(Singulo.id(MATERIAL_IDS[index]));
     }
 
     /** next 段目の改良に使う材料の数（融合回路・精密アクチュエーター・コラプサー・インゴット）。 */
@@ -244,38 +249,15 @@ public class AndroidUpgradeBenchBlockEntity extends BlockEntity implements Abstr
     }
 
     /** 外（ホッパー・パイプ）から: 材料とメモリを入れられる。取り出せるのは、改良していない時のメモリだけ。 */
-    public IItemHandler automationItems() {
-        return new IItemHandler() {
-            @Override
-            public int getSlots() {
-                return SLOTS;
-            }
+    private final ResourceHandler<ItemResource> automation = new ItemTransferView(items,
+            (slot, resource) -> true, (slot, resource) -> slot == SLOT_MEMORY && !isWorking());
 
-            @Override
-            public ItemStack getStackInSlot(int slot) {
-                return items.getStackInSlot(slot);
-            }
+    public ResourceHandler<ItemResource> automationItems() {
+        return automation;
+    }
 
-            @Override
-            public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-                return items.insertItem(slot, stack, simulate);
-            }
-
-            @Override
-            public ItemStack extractItem(int slot, int amount, boolean simulate) {
-                return slot == SLOT_MEMORY && !working ? items.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
-            }
-
-            @Override
-            public int getSlotLimit(int slot) {
-                return items.getSlotLimit(slot);
-            }
-
-            @Override
-            public boolean isItemValid(int slot, ItemStack stack) {
-                return items.isItemValid(slot, stack);
-            }
-        };
+    private boolean isWorking() {
+        return working;
     }
 
     public int selected() {
@@ -300,24 +282,22 @@ public class AndroidUpgradeBenchBlockEntity extends BlockEntity implements Abstr
     // ------------------------------------------------------------------ 保存
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("energy", energy.getEnergyStored());
-        tag.put("items", items.serializeNBT(registries));
-        tag.putInt("selected", selected);
-        tag.putInt("progress", progress);
-        tag.putBoolean("working", working);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putInt("energy", energy.getEnergyStored());
+        items.serialize(output.child("items"));
+        output.putInt("selected", selected);
+        output.putInt("progress", progress);
+        output.putBoolean("working", working);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        energy.setEnergy(tag.getInt("energy"));
-        CompoundTag inv = tag.getCompound("items");
-        inv.putInt("Size", SLOTS);
-        items.deserializeNBT(registries, inv);
-        selected = tag.contains("selected") ? Mth.clamp(tag.getInt("selected"), -1, AndroidUpgrades.ITEMS - 1) : -1;
-        progress = Mth.clamp(tag.getInt("progress"), 0, DURATION);
-        working = tag.getBoolean("working");
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        energy.setEnergy(input.getIntOr("energy", 0));
+        items.deserialize(input.childOrEmpty("items"));
+        selected = Mth.clamp(input.getIntOr("selected", -1), -1, AndroidUpgrades.ITEMS - 1);
+        progress = Mth.clamp(input.getIntOr("progress", 0), 0, DURATION);
+        working = input.getBooleanOr("working", false);
     }
 }

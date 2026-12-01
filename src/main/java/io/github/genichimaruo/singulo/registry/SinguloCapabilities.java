@@ -75,6 +75,8 @@ public final class SinguloCapabilities {
         event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.ANDROID_DELIVERY_PORT.get(), (be, side) -> be.transferItems());
         event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.ANDROID_WORK_CONSOLE.get(), (be, side) -> be.transferItems());
         event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.COSMIC_MUON_COLLECTOR.get(), (be, side) -> be.transferItems());
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.ANDROID_UPGRADE_BENCH.get(), (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.ANDROID_UPGRADE_BENCH.get(), (be, side) -> be.automationItems());
         catalystDevice(event, SinguloBlockEntities.WORLDLINE_ANCHOR.get());
         catalystDevice(event, SinguloBlockEntities.INERTIAL_STABILIZER.get());
         catalystDevice(event, SinguloBlockEntities.QUANTUM_HEAT_ENGINE.get());

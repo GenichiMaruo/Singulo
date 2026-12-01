@@ -32,7 +32,7 @@ import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.capabilities.Capabilities;
+import io.github.genichimaruo.singulo.compat.ItemResourceView;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 
@@ -383,8 +383,8 @@ final class AndroidProgram implements Vm.Host {
                 }
                 yield new Values.PList(names);
             }
-            case "is_day" -> level.isDay();
-            case "time" -> level.getDayTime() % 24000;
+            case "is_day" -> (!level.dimensionType().hasFixedTime() && level.isBrightOutside());
+            case "time" -> Math.floorMod(level.getDefaultClockTime(), 24000L);
             case "charge" -> (long) Math.round(100 * android.chargeFraction());
             case "health" -> (long) Math.round(100 * android.getHealth() / android.getMaxHealth());
             case "mobs" -> mobs(level, target(args.get(0)), args.size() >= 2 ? radius(args.get(1)) : 5,
@@ -596,7 +596,7 @@ final class AndroidProgram implements Vm.Host {
             if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) {
                 throw new ProgramError("bad_item", s);
             }
-            Item item = BuiltInRegistries.ITEM.get(id);
+            Item item = BuiltInRegistries.ITEM.getValue(id);
             p = stack -> stack.is(item);
         }
         if (itemCache.size() < 64 && s.length() <= 256) {
@@ -709,15 +709,15 @@ final class AndroidProgram implements Vm.Host {
 
     @Nullable
     private static IItemHandler handler(ServerLevel level, BlockPos p, @Nullable Direction side) {
-        IItemHandler h = level.getCapability(Capabilities.ItemHandler.BLOCK, p, side);
+        IItemHandler h = ItemResourceView.find(level, p, side);
         if (h == null && side != null) {
             // The unsided view of a configured machine exposes its internal inventory.
             if (level.getBlockEntity(p) instanceof io.github.genichimaruo.singulo.machine.MachineBlockEntity machine
                     && machine.usesSideConfig()) return null;
             for (Direction face : Direction.values()) {
-                if (face != side && level.getCapability(Capabilities.ItemHandler.BLOCK, p, face) != null) return null;
+                if (face != side && ItemResourceView.find(level, p, face) != null) return null;
             }
-            h = level.getCapability(Capabilities.ItemHandler.BLOCK, p, null);
+            h = ItemResourceView.find(level, p, null);
         }
         if (h != null && h.getSlots() > MAX_STORAGE_SLOTS) throw new ProgramError("too_big");
         return h;
@@ -778,7 +778,7 @@ final class AndroidProgram implements Vm.Host {
                     back = ItemHandlerHelper.insertItemStacked(h, back, false);
                 }
                 if (!back.isEmpty()) {
-                    android.spawnAtLocation(back);
+                    android.spawnAtLocation(level, back);
                 }
             }
         }
@@ -818,7 +818,7 @@ final class AndroidProgram implements Vm.Host {
         var as = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(
                 id == null ? java.util.UUID.nameUUIDFromBytes("singulo:android".getBytes(java.nio.charset.StandardCharsets.UTF_8)) : id,
                 "[Singulo Android]"));
-        as.moveTo(android.getX(), android.getY(), android.getZ(), android.getYRot(), android.getXRot());
+        as.snapTo(android.getX(), android.getY(), android.getZ(), android.getYRot(), android.getXRot());
         return as;
     }
 
@@ -832,7 +832,7 @@ final class AndroidProgram implements Vm.Host {
         var event = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(
                 as, net.minecraft.world.InteractionHand.MAIN_HAND, p, hit);
         return !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled()
-                && event.getUseBlock() != net.neoforged.neoforge.common.util.TriState.FALSE;
+                && event.getUseBlock() != net.minecraft.util.TriState.FALSE;
     }
 
     private boolean mayAccessStorage(ServerLevel level, BlockPos pos) {
@@ -995,7 +995,7 @@ final class AndroidProgram implements Vm.Host {
         mineNeed = 0;
         timer = 0;
         android.setState(RuinAndroid.STATE_IDLE);
-        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, target,
+        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.block.BreakBlockEvent(level, target,
                 state, actor(level))).isCanceled()) {
             android.setStall(RuinAndroid.STALL_PROTECTED);
             return Boolean.FALSE;
@@ -1012,7 +1012,7 @@ final class AndroidProgram implements Vm.Host {
             if (!d.isEmpty()) {
                 ItemStack rest = android.addToCarry(d);
                 if (!rest.isEmpty()) {
-                    android.spawnAtLocation(rest);       // fits で確かめたので、ここには来ない
+                    android.spawnAtLocation(level, rest);       // fits で確かめたので、ここには来ない
                 }
             }
         }
@@ -1091,16 +1091,16 @@ final class AndroidProgram implements Vm.Host {
                 throw new ProgramError("bad_filter", "'" + s + "'");
             }
             TagKey<net.minecraft.world.entity.EntityType<?>> tag = TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, id);
-            if (BuiltInRegistries.ENTITY_TYPE.getTag(tag).isEmpty()) {
+            if (BuiltInRegistries.ENTITY_TYPE.get(tag).isEmpty()) {
                 throw new ProgramError("bad_filter", "'" + s + "'");
             }
-            return e -> e.getType().is(tag);
+            return e -> e.getType().builtInRegistryHolder().is(tag);
         }
         Identifier id = Identifier.tryParse(s.contains(":") ? s : "minecraft:" + s);
         if (id == null || !BuiltInRegistries.ENTITY_TYPE.containsKey(id)) {
             throw new ProgramError("bad_filter", "'" + s + "'");
         }
-        net.minecraft.world.entity.EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(id);
+        net.minecraft.world.entity.EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(id);
         return e -> e.getType() == type;
     }
 
@@ -1143,8 +1143,8 @@ final class AndroidProgram implements Vm.Host {
         if (e instanceof RuinAndroid a && a.isGuard()) {
             return false;
         }
-        if (e instanceof net.minecraft.world.entity.OwnableEntity pet && pet.getOwnerUUID() != null
-                && (pet.getOwnerUUID().equals(android.owner()) || android.programMember(pet.getOwnerUUID()))) {
+        if (e instanceof net.minecraft.world.entity.OwnableEntity pet && pet.getOwnerReference() != null
+                && (pet.getOwnerReference().getUUID().equals(android.owner()) || android.programMember(pet.getOwnerReference().getUUID()))) {
             return false;
         }
         return !RuinAndroid.isBoss(e) || android.bossHunter();
