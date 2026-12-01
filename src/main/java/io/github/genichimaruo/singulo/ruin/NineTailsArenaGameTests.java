@@ -66,7 +66,7 @@ public final class NineTailsArenaGameTests {
     public static void cylinderFieldPatchesTheFloorAndLiftsDiggers(GameTestHelper h) {
         var level = h.getLevel();
         NineTails boss = SinguloEntities.NINE_TAILS.get().create(level);
-        boss.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 2, 1))), 0, 0);
+        boss.moveTo(h.absolutePos(new BlockPos(1, 2, 1)), 0, 0);
         for (int x = 2; x <= 6; x++) {
             for (int z = 2; z <= 6; z++) {
                 h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
@@ -110,7 +110,7 @@ public final class NineTailsArenaGameTests {
     public static void arenaReloadRejectsInvalidGeometry(GameTestHelper h) {
         NineTails boss = SinguloEntities.NINE_TAILS.get().create(h.getLevel());
         BlockPos room = h.absolutePos(new BlockPos(4, 2, 4));
-        boss.moveTo(Vec3.atBottomCenterOf(room), 0, 0);
+        boss.moveTo(room, 0, 0);
         ArenaHold arena = new ArenaHold(boss);
         CompoundTag tag = new CompoundTag(), field = new CompoundTag();
         field.putDouble("x", boss.getX());
@@ -146,12 +146,12 @@ public final class NineTailsArenaGameTests {
     @GameTest(template = EMPTY, timeoutTicks = 200)
     public static void jammedGuardIsFrozenSafeAndResumesWithoutTheBoss(GameTestHelper h) {
         NineTails boss = SinguloEntities.NINE_TAILS.get().create(h.getLevel());
-        boss.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 1, 1))), 0, 0);
+        boss.moveTo(h.absolutePos(new BlockPos(1, 1, 1)), 0, 0);
         h.getLevel().addFreshEntity(boss);
         boss.skipEmerging();
         boss.setNoAi(true);
         RuinAndroid guard = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
-        guard.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(5, 1, 5))), 0, 0);
+        guard.moveTo(h.absolutePos(new BlockPos(5, 1, 5)), 0, 0);
         h.getLevel().addFreshEntity(guard);
         guard.makeGuard(UUID.randomUUID(), h.absolutePos(new BlockPos(7, 1, 7)), RuinAndroid.MODE_FOLLOW, 0);
         guard.skipPrinting(RuinAndroid.PRINT_TICKS);
@@ -186,7 +186,7 @@ public final class NineTailsArenaGameTests {
     @GameTest(template = EMPTY)
     public static void jammedGuardSavesItsJammer(GameTestHelper h) {
         RuinAndroid guard = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
-        guard.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(3, 1, 3))), 0, 0);
+        guard.moveTo(h.absolutePos(new BlockPos(3, 1, 3)), 0, 0);
         UUID source = UUID.randomUUID();
         guard.jam(source);
         net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();

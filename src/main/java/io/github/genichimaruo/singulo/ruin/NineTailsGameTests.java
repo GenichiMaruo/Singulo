@@ -74,7 +74,7 @@ public final class NineTailsGameTests {
     /** 近くにプレイヤーがいないので、自分からは狙わない（技は手で始める）。 */
     private static NineTails boss(GameTestHelper h, BlockPos at) {
         NineTails b = SinguloEntities.NINE_TAILS.get().create(h.getLevel());
-        b.moveTo(Vec3.atBottomCenterOf(h.absolutePos(at)), 0, 0);
+        b.moveTo(h.absolutePos(at), 0, 0);
         h.getLevel().addFreshEntity(b);
         b.skipEmerging();
         return b;
@@ -230,7 +230,7 @@ public final class NineTailsGameTests {
     public static void nineTailsSparesGuardAndroids(GameTestHelper h) {
         NineTails b = boss(h, new BlockPos(4, 0, 2));
         RuinAndroid guard = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
-        guard.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(4, 0, 5))), 0, 0);
+        guard.moveTo(h.absolutePos(new BlockPos(4, 0, 5)), 0, 0);
         h.getLevel().addFreshEntity(guard);
         guard.makeGuard(java.util.UUID.randomUUID(), h.absolutePos(new BlockPos(7, 0, 7)), RuinAndroid.MODE_FOLLOW, 0);
         guard.setNoAi(true);
@@ -635,7 +635,7 @@ public final class NineTailsGameTests {
                     }).thenWaitUntil(() -> atMoveTick(h, b, NineTails.RAY_FIRE + 2))
                     .thenExecute(() -> assertSalvoPorts(h, b, 5));
         } else if (party == 2) {
-            sequence.thenExecute(() -> players.getLast().setGameMode(GameType.SPECTATOR))
+            sequence.thenExecute(() -> players.get(players.size() - 1).setGameMode(GameType.SPECTATOR))
                     .thenWaitUntil(() -> atMoveTick(h, b, NineTails.RAY_FIRE + 113))
                     .thenExecute(() -> assertRayShares(h, b, players.subList(0, 1), 5));
         }
