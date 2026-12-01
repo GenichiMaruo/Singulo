@@ -872,4 +872,69 @@ public final class NineTailsGameTests {
                     b.discard();
                 }).thenSucceed();
     }
+
+    private static net.minecraft.world.entity.projectile.Arrow arrow(GameTestHelper h, Husk shooter, Vec3 at, Vec3 velocity) {
+        var a = EntityType.ARROW.create(h.getLevel());
+        a.moveTo(at.x, at.y, at.z, 0, 0);
+        a.setDeltaMovement(velocity);
+        a.setOwner(shooter);
+        h.assertTrue(h.getLevel().addFreshEntity(a), "矢を出せない");
+        return a;
+    }
+
+    /** 盾の尾: 正面から来た矢は撃った相手の方へはね返し、傷つかない。後ろから来た矢は当たる。 */
+    @GameTest(template = EMPTY, timeoutTicks = 120)
+    public static void nineTailsShieldDeflectsFrontProjectilesOnly(GameTestHelper h) {
+        NineTails b = boss(h, new BlockPos(4, 0, 3));
+        Husk front = dummy(h, new BlockPos(4, 0, 7));
+        Husk back = dummy(h, new BlockPos(4, 0, 0));
+        net.minecraft.world.entity.projectile.Arrow[] shots = new net.minecraft.world.entity.projectile.Arrow[2];
+        h.runAfterDelay(20, () -> b.startMove(NineTails.Move.TAIL_SHIELD, front));
+        h.runAfterDelay(20 + NineTails.SHIELD_UP + 2, () -> {
+            h.assertTrue(b.shieldUp(), "盾を組んでいない");
+            double y = b.getY() + 1.2;
+            shots[0] = arrow(h, front, new Vec3(b.getX(), y, b.getZ() + 2.6), new Vec3(0, 0, -1.2));
+        });
+        h.runAfterDelay(20 + NineTails.SHIELD_UP + 10, () -> {
+            h.assertTrue(b.getHealth() == b.getMaxHealth(), "正面の矢が当たった: " + b.getHealth());
+            h.assertTrue(shots[0].isRemoved() || shots[0].getDeltaMovement().z > 0.3, "正面の矢をはね返していない: " + shots[0].getDeltaMovement() + " rel " + shots[0].position().subtract(b.position()));
+            h.assertTrue(b.shieldHit() > 0 || shots[0].isRemoved(), "はね返した光が出ない");
+            double y = b.getY() + 1.2;
+            shots[1] = arrow(h, back, new Vec3(b.getX(), y, b.getZ() - 2.4), new Vec3(0, 0, 1.2));
+        });
+        h.runAfterDelay(20 + NineTails.SHIELD_UP + 18, () -> {
+            h.assertTrue(b.getHealth() < b.getMaxHealth(), "後ろから来た矢まで防いだ");
+            b.discard();
+            h.succeed();
+        });
+    }
+
+    /** 盾の尾: 正面からの近接攻撃は防いで押し返し、小さなダメージを返す。横や後ろからは通る。ほどいたあとは正面からも通る。 */
+    @GameTest(template = EMPTY, timeoutTicks = 140)
+    public static void nineTailsShieldParriesFrontMeleeOnly(GameTestHelper h) {
+        NineTails b = boss(h, new BlockPos(4, 0, 4));
+        Husk front = dummy(h, new BlockPos(4, 0, 6));
+        Husk back = dummy(h, new BlockPos(4, 0, 2));
+        h.runAfterDelay(20, () -> b.startMove(NineTails.Move.TAIL_SHIELD, front));
+        h.runAfterDelay(20 + NineTails.SHIELD_UP + 2, () -> {
+            h.assertTrue(!b.hurt(b.damageSources().mobAttack(front), 10), "正面の近接攻撃が通った");
+            h.assertTrue(b.getHealth() == b.getMaxHealth(), "正面の近接攻撃で傷ついた");
+            h.assertTrue(front.getHealth() < front.getMaxHealth(), "はね返しのダメージがない: " + front.getHealth());
+            h.assertTrue(b.shieldHit() == NineTails.SHIELD_FLASH, "はね返した光が出ない");
+        });
+        h.runAfterDelay(20 + NineTails.SHIELD_UP + 14, () -> {
+            float before = b.getHealth();
+            b.hurt(b.damageSources().mobAttack(back), 10);
+            h.assertTrue(b.getHealth() < before, "後ろからの近接攻撃まで防いだ");
+        });
+        h.runAfterDelay(20 + NineTails.Move.TAIL_SHIELD.length + 4, () -> {
+            h.assertTrue(!b.shieldUp(), "盾がほどけない");
+            float before = b.getHealth();
+            b.invulnerableTime = 0;
+            b.hurt(b.damageSources().mobAttack(front), 10);
+            h.assertTrue(b.getHealth() < before, "盾をほどいたあとも正面を防いだ");
+            b.discard();
+            h.succeed();
+        });
+    }
 }

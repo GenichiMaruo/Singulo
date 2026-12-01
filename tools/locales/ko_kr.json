@@ -17878,5 +17878,13 @@
   "subtitles.singulo.nine_tails.death": {
     "source": "Nine Tails fades away",
     "translation": "구미호의 여우불이 흩어진다"
+  },
+  "subtitles.singulo.nine_tails.shield": {
+    "source": "Tails lock into a shield",
+    "translation": "꼬리가 방패로 맞물린다"
+  },
+  "subtitles.singulo.nine_tails.shield_reflect": {
+    "source": "Tail shield deflects",
+    "translation": "꼬리 방패가 튕겨 낸다"
   }
 }

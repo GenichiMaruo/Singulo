@@ -119,6 +119,18 @@ final class NineTailsRig {
                     elbowR.xRot -= 0.48F * load;
                     twist(0.18F * (load - hit));
                 }
+                case TAIL_SHIELD -> {
+                    // 盾を支える: 両腕を前へ上げて手のひらを盾へ向け、少し身を沈める。はね返すと押し込まれる
+                    float hold = phrase(t, 0, NineTails.SHIELD_UP, NineTails.SHIELD_DOWN, move.length);
+                    upperL.xRot -= 1.05F * hold;
+                    upperR.xRot -= 1.05F * hold;
+                    upperL.zRot += 0.32F * hold;
+                    upperR.zRot -= 0.32F * hold;
+                    elbowL.xRot -= 0.55F * hold;
+                    elbowR.xRot -= 0.55F * hold;
+                    torso.xRot += 0.10F * hold;
+                    head.xRot += 0.08F * hold;
+                }
                 case RAYS -> {
                     float stop = NineTails.RAY_FIRE + NineTails.RAY_TIME;
                     float charge = phrase(t, 0, NineTails.RAY_AIM + 2, NineTails.RAY_FIRE - 3, NineTails.RAY_FIRE + 3);

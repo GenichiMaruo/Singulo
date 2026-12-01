@@ -476,6 +476,18 @@ public class NineTailsRenderer extends EntityRenderer<NineTails> {
                 c[3].lerp(new Vector3f(side * (17 + rank * 5.3F), -33 + rank * 7, 8 + rank * 1.9F), gather);
             }
         }
+        if (m == NineTails.Move.TAIL_SHIELD) {
+            // 盾の尾: 尾を肩越しに前へ回し、体の前で扇の形に組む（まん中は頭の上、両わきは膝の高さ、体を囲むように反る）。
+            // はね返した瞬間は、盾全体が少し押し込まれて震える。
+            float hold = NineTailsRig.phrase(t, 0, NineTails.SHIELD_UP, NineTails.SHIELD_DOWN, m.length);
+            float shake = e.shieldHit() > 0 ? (e.shieldHit() - partialTick) / NineTails.SHIELD_FLASH : 0;
+            float give = 2.5F * shake * shake;
+            float s2 = spread * spread;
+            float jitter = 0.6F * shake * Mth.sin(age * 2.7F + i * 1.3F);
+            c[1].lerp(new Vector3f(spread * 8, HUB.y - 18, HUB.z + 9), hold);
+            c[2].lerp(new Vector3f(spread * 21, HUB.y - 36 + 18 * s2, -5 + give), hold);
+            c[3].lerp(new Vector3f(spread * 23 + jitter, HUB.y - 31 + 40 * s2, -22 + 8 * s2 + give), hold);
+        }
         if (m == NineTails.Move.TAIL_SLAM) {
             float hit = NineTailsRig.phrase(t, NineTails.SLAM_HIT - 5, NineTails.SLAM_HIT, NineTails.SLAM_HIT + 3, NineTails.SLAM_HIT + 14);
             Vector3f floor = local(e, e.slamPoint(), partialTick).add(spread * 7, -1, 1.5F * Math.abs(spread));

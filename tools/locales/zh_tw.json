@@ -17878,5 +17878,13 @@
   "subtitles.singulo.nine_tails.death": {
     "source": "Nine Tails fades away",
     "translation": "九尾的狐火消散"
+  },
+  "subtitles.singulo.nine_tails.shield": {
+    "source": "Tails lock into a shield",
+    "translation": "尾巴組成盾牌"
+  },
+  "subtitles.singulo.nine_tails.shield_reflect": {
+    "source": "Tail shield deflects",
+    "translation": "尾盾彈回攻擊"
   }
 }

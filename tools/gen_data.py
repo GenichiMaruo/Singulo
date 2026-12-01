@@ -3396,6 +3396,8 @@ SOUNDS = {
     'nine_tails.field_up': ('boss/nine_tails_field_up', '力場が立ち上がる', 'Force field rises', 48),
     'nine_tails.field_down': ('boss/nine_tails_field_down', '力場が消える', 'Force field fades', 48),
     'nine_tails.death': ('boss/nine_tails_death', '九尾の狐火が散る', 'Nine Tails fades away', 48),
+    'nine_tails.shield': ('boss/nine_tails_shield', '尾が盾に組まれる', 'Tails lock into a shield', 32),
+    'nine_tails.shield_reflect': ('boss/nine_tails_shield_reflect', '盾の尾がはね返す', 'Tail shield deflects', 32),
     # 画面のボタンを押した音（バニラのボタンと同じく、字幕は出さない）
     'ui.click': ('ui/click', None, None, 16),
 }

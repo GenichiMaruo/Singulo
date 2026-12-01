@@ -2594,3 +2594,22 @@ def nine_tails_death(d, seed):
     # 倒れる: 最後の狐の声が細く消え、鈴が一度だけ鳴って、狐火が散っていく
     cry = _fox_cry(1.6, 520, seed, 1.2, 0.3) * env([(0, 1), (1.6, 0.3)], 1.6) * 0.7
     return _hangar(mix(cry, (_gravity_bell(990, 3.0, seed + 1, 0.5) * 0.6, 1.0), (_foxfire(2.5, seed + 2, 1000, 0.6), 0.8)), 0.95, 0.4, 3000, 2.0)
+
+
+@recipe('boss/nine_tails_shield', level=BOSS)
+def nine_tails_shield(d, seed):
+    # 盾の尾を組む: 重い房が前へ回って次々に噛み合い、内側に膜が張って低く唸る
+    swing = whoosh(0.5, 180, 1400, 1.3, seed, 1.1) * 0.6
+    locks = mix(*[(_ceramic(seed + 10 + i, 1300 + 90 * i, 0.12, 0.9) * 0.6, 0.18 + 0.05 * i) for i in range(6)])
+    D = 1.3
+    film = (lowpass(brown(D, seed + 30), 260) * 1.2 + bandpass(_soft_noise(D, seed + 31), 900, 1.0) * 0.3) \
+        * env([(0, 0), (0.45, 0), (0.6, 1), (1.0, 0.7), (D, 0)], D)
+    return _hangar(mix(swing, locks, film, (thump(70, 0.3, 0.3, seed + 2) * 0.5, 0.45)), 0.6, 0.25, 4000, 0.8)
+
+
+@recipe('boss/nine_tails_shield_reflect', level=BOSS, variants=2)
+def nine_tails_shield_reflect(d, seed):
+    # はね返す: 盾の陶磁が硬く打たれ、膜がはじけて、跳ね返った物が風を切って戻っていく
+    clash = lowpass(_ceramic(seed, 850, 0.075, 0.8), 2800)
+    back = whoosh(0.19, 1550, 460, 1.2, seed + 1, 0.6)
+    return _hangar(mix(clash, thump(110, 0.15, 0, seed + 2) * 0.45, (back * 0.75, 0.023)), 0.5, 0.18, 2400, 0.25)

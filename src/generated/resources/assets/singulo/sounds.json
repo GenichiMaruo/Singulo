@@ -2712,6 +2712,28 @@
       }
     ]
   },
+  "nine_tails.shield": {
+    "subtitle": "subtitles.singulo.nine_tails.shield",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_shield",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "nine_tails.shield_reflect": {
+    "subtitle": "subtitles.singulo.nine_tails.shield_reflect",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_shield_reflect_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "singulo:boss/nine_tails_shield_reflect_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
   "ui.click": {
     "sounds": [
       {

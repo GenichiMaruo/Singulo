@@ -77,6 +77,7 @@ final class NineTailsFx {
                 }
             }
             case BEAM -> beam(fx, e, t, floor);
+            case TAIL_SHIELD -> shield(fx, e, t, yaw);
             case STAGGER -> {
                 float k = Mth.clamp(t / 14, 0, 1);
                 fx.wallRing(here, 0.8 + k * 5, here.y, here.y + 2.2, WHITE, 0.6F * (1 - k));
@@ -317,6 +318,32 @@ final class NineTailsFx {
         }
         if (t < NineTails.WHIRL_SECOND) {
             fx.groundRing(c, r - 0.22, r, y + 0.01, RED, 0.35F);           // 2回目の前も、届く円を残す
+        }
+    }
+
+    /**
+     * 盾の尾: 組んだ尾の内側に張る淡い水色の膜（正面の弧）。縁が明るく、縦の筋がゆっくり流れる。
+     * はね返した瞬間は白く光る。
+     */
+    private static void shield(Fx fx, NineTails e, float t, float yaw) {
+        float hold = NineTailsRig.phrase(t, NineTails.SHIELD_UP - 3, NineTails.SHIELD_UP, NineTails.SHIELD_DOWN, NineTails.SHIELD_DOWN + 5);
+        if (hold <= 0) {
+            return;
+        }
+        Vec3 c = fx.origin();
+        double r = NineTails.SHIELD_RADIUS, half = NineTails.SHIELD_ARC / 2;
+        double y0 = c.y - 0.1, y1 = c.y + 2.9;
+        float flash = e.shieldHit() > 0 ? e.shieldHit() / (float) NineTails.SHIELD_FLASH : 0;
+        float pulse = 0.85F + 0.15F * Mth.sin(t * 0.5F);
+        fx.wallArc(c, yaw, half, r, y0, y1, CYAN, (0.08F + 0.05F * pulse) * hold + 0.3F * flash);
+        fx.wallArc(c, yaw, half, r + 0.02, y0, y0 + 0.12, CYAN, 0.55F * hold);
+        fx.wallArc(c, yaw, half, r + 0.02, y1 - 0.12, y1, CYAN, 0.55F * hold);
+        for (int k = -4; k <= 4; k++) {
+            double a = k * half / 4.5 + 6 * Mth.sin(t * 0.08F + k);
+            fx.wallArcRange(c, yaw, a - 1.5, a + 1.5, r + 0.01, y0, y1, CYAN, 0.18F * hold);
+        }
+        if (flash > 0) {
+            fx.wallArc(c, yaw, half, r - 0.03, y0, y1, WHITE, 0.45F * flash);
         }
     }
 

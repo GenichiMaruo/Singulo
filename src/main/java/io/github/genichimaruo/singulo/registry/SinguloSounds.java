@@ -83,7 +83,7 @@ public final class SinguloSounds {
             "nine_tails.foxfire", "nine_tails.orb", "nine_tails.rays_charge", "nine_tails.rays_fire", "nine_tails.rays_hum",
             "nine_tails.well", "nine_tails.well_crush", "nine_tails.bell", "nine_tails.bell_ready", "nine_tails.bell_wave",
             "nine_tails.tail_break", "nine_tails.stagger", "nine_tails.purge", "nine_tails.mask_break", "nine_tails.field_up",
-            "nine_tails.field_down", "nine_tails.death",
+            "nine_tails.field_down", "nine_tails.death", "nine_tails.shield", "nine_tails.shield_reflect",
     };
 
     static {

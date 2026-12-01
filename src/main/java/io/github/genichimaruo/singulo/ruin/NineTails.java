@@ -82,6 +82,8 @@ public class NineTails extends RuinBoss {
     private static final EntityDataAccessor<BlockPos> FIELD_BASE = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.BLOCK_POS);
     private static final EntityDataAccessor<Integer> FIELD_HIT = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> FIELD_HIT_YAW = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.FLOAT);
+    /** 盾の尾が攻撃をはね返した光の残り tick（{@link #SHIELD_FLASH} から減る）。 */
+    private static final EntityDataAccessor<Integer> SHIELD_HIT = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.INT);
     /** Contacts are relative to the cast block. Each surviving cannon keeps its network slot for the whole fight. */
     @SuppressWarnings("unchecked")
     private static final EntityDataAccessor<Vector3f>[] RAY_POINTS = new EntityDataAccessor[] {
@@ -143,6 +145,15 @@ public class NineTails extends RuinBoss {
      */
     public static final int WHIRL_WINDUP = 9, WHIRL_SECOND = 18, WHIRL_SPIN = 4, CLOSE_TICKS = 30;
     public static final double WHIRL_RADIUS = 4.8, CLOSE_RANGE = 2.8;
+    /**
+     * 盾の尾: 尾を前へ回して組み合わせ（{@link #SHIELD_UP} tick）、{@link #SHIELD_DOWN} tick まで正面の {@link #SHIELD_ARC} 度を守る。
+     * 正面から来た飛び道具は撃った相手へはね返し、正面からの近接攻撃は防いで、相手を押し返して {@link #SHIELD_THORNS} を返す。
+     * 守っている間は {@link #SHIELD_TURN} 度/tick でしか向き直らないので、横や後ろへ回り込めば攻撃が通る。
+     * 飛び道具で撃たれてから {@link #SHIELD_PROVOKE} tick の間は選ばれやすい。
+     */
+    public static final int SHIELD_UP = 8, SHIELD_DOWN = 52, SHIELD_TICKS = 60, SHIELD_FLASH = 6, SHIELD_PROVOKE = 100;
+    public static final double SHIELD_ARC = 150, SHIELD_RADIUS = 1.45;
+    public static final float SHIELD_TURN = 4.5F, SHIELD_THORNS = 4;
     /** 相手の足場がボスの床よりこれだけ高いと「高所」と見なし、その高さまで浮き上がる（段差・柱の上に逃げても届く）。 */
     public static final double PERCH = 1.5;
     /**
@@ -201,7 +212,9 @@ public class NineTails extends RuinBoss {
         /** 必殺技「光砲」（選ばれず、決まった間ごとに出す）。 */
         RAYS(TOOL_NONE, 1, 2, 0, 99, 0, RAY_FIRE + RAY_TIME + RAY_EXPOSED),
         BELL_CASCADE(TOOL_NONE, 3, 3, 3, 20, 3, 54),
-        BELL_BREAKER(TOOL_NONE, 3, 3, 0, BREAKER_END, 3, 48);
+        BELL_BREAKER(TOOL_NONE, 3, 3, 0, BREAKER_END, 3, 48),
+        /** 盾の尾: 尾を前で組んで正面を守り、飛び道具と近接攻撃をはね返す（遠くの相手・撃たれた直後に選ばれやすい）。 */
+        TAIL_SHIELD(TOOL_NONE, 1, 2, 2, 32, 2, SHIELD_TICKS);
 
         public final int tool, minPhase, maxPhase, weight, length;
         public final double minDist, maxDist;
@@ -218,6 +231,8 @@ public class NineTails extends RuinBoss {
     }
 
     private static final Move[] MOVES = Move.values();
+    /** 最後に飛び道具で撃たれた tick（盾の尾を選びやすくする。保存しない）。 */
+    private int lastShot = -1000;
     private int cooldown = 20;
     @Nullable private UUID cascadeTargetId;
     /** 挑戦者が懐（{@link #CLOSE_RANGE} より内）にいる tick。 */
@@ -300,6 +315,7 @@ public class NineTails extends RuinBoss {
         builder.define(FIELD_BASE, BlockPos.ZERO);
         builder.define(FIELD_HIT, 0);
         builder.define(FIELD_HIT_YAW, 0F);
+        builder.define(SHIELD_HIT, 0);
         for (EntityDataAccessor<Vector3f> ray : RAY_POINTS) {
             builder.define(ray, new Vector3f());
         }
@@ -552,6 +568,22 @@ public class NineTails extends RuinBoss {
         return entityData.get(FIELD_HIT);
     }
 
+    /** 盾の尾が攻撃をはね返した光の残り tick（0 ならはね返していない）。 */
+    public int shieldHit() {
+        return entityData.get(SHIELD_HIT);
+    }
+
+    /** 盾の尾で正面を守っている間か（組み終えてから、ほどき始めるまで）。 */
+    public boolean shieldUp() {
+        return move() == Move.TAIL_SHIELD && moveTicks() >= SHIELD_UP && moveTicks() < SHIELD_DOWN;
+    }
+
+    /** p が盾の守る正面（向きの左右 {@link #SHIELD_ARC} の半分ずつ）にあるか。 */
+    public boolean shielded(Vec3 p) {
+        Vec3 rel = p.subtract(position()).multiply(1, 0, 1);
+        return rel.lengthSqr() > 1e-6 && rel.normalize().dot(facing()) >= Math.cos(Math.toRadians(SHIELD_ARC / 2));
+    }
+
     public float fieldHitYaw() {
         return entityData.get(FIELD_HIT_YAW);
     }
@@ -712,7 +744,8 @@ public class NineTails extends RuinBoss {
             if (m.weight <= 0 || phase() < m.minPhase || phase() > m.maxPhase || dist < m.minDist || dist > m.maxDist) {
                 continue;
             }
-            for (int i = 0, n = m.weight * affinity(m, dist, perched); i < n; i++) {
+            int provoked = m == Move.TAIL_SHIELD && tickCount - lastShot < SHIELD_PROVOKE ? 3 : 1;
+            for (int i = 0, n = m.weight * affinity(m, dist, perched) * provoked; i < n; i++) {
                 pool.add(m);
             }
         }
@@ -760,6 +793,7 @@ public class NineTails extends RuinBoss {
             case BELL_CASCADE -> far ? 4 : 2;
             case BELL_PEAL -> close ? 4 : 2;
             case BELL_BREAKER -> close ? 3 : 2;
+            case TAIL_SHIELD -> far ? 3 : close ? 1 : 2;
             default -> 2;
         };
     }
@@ -854,6 +888,10 @@ public class NineTails extends RuinBoss {
             case MORTAR -> sfx("cannon", 2.5F, 0.85F);
             case BEAM -> sfx("cannon", 2.5F, 0.75F);
             case FOXFIRE -> sfx("foxfire", 3.0F, 1.0F);
+            case TAIL_SHIELD -> {
+                entityData.set(SHIELD_HIT, 0);
+                sfx("shield", 3.0F, 1.0F);
+            }
             case GRAVITY_WELL, BELL_GATE, BELL_PEAL, BELL_SUSPEND, BELL_CASCADE, BELL_BREAKER -> {
                 lockField(m, at);
                 if (m == Move.GRAVITY_WELL) {
@@ -909,7 +947,67 @@ public class NineTails extends RuinBoss {
             case BELL_SUSPEND -> tickBellSuspend(t);
             case BELL_CASCADE -> tickBellCascade(level, t);
             case BELL_BREAKER -> tickBellBreaker(t);
+            case TAIL_SHIELD -> tickShield();
         }
+    }
+
+    // ------------------------------------------------------------------ 盾の尾
+
+    /** 盾の間: 相手の方へゆっくり向き直る（回り込めば背中を取れる）。はね返した光を減らす。 */
+    private void tickShield() {
+        LivingEntity target = getTarget();
+        if (target != null && target.isAlive() && moveTicks() < SHIELD_DOWN) {
+            float yaw = Mth.approachDegrees(getYRot(), yawTo(target.position()), SHIELD_TURN);
+            setYRot(yaw);
+            setYBodyRot(yaw);
+            setYHeadRot(yaw);
+        }
+        if (shieldHit() > 0) {
+            entityData.set(SHIELD_HIT, shieldHit() - 1);
+        }
+    }
+
+    /** はね返した瞬間: 光・音・火花（サーバー）。 */
+    private void shieldStruck(Vec3 at, float pitch) {
+        entityData.set(SHIELD_HIT, SHIELD_FLASH);
+        sfx("shield_reflect", 2.6F, pitch);
+        if (level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 10, 0.2, 0.25, 0.2, 0.25);
+            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y, at.z, 4, 0.15, 0.2, 0.15, 0.03);
+        }
+    }
+
+    /**
+     * 盾の間に正面から当たる飛び道具は、当たる瞬間に撃った相手の方へはね返す（ブリーズと同じ、当たる側が向きを決める仕組み。
+     * 速い矢も取りこぼさない）。自分の狐火・砲弾には効かない。
+     */
+    @Override
+    public net.minecraft.world.entity.projectile.ProjectileDeflection deflection(net.minecraft.world.entity.projectile.Projectile projectile) {
+        if (!shieldUp() || projectile.getOwner() == this || !shielded(projectile.position())) {
+            return super.deflection(projectile);
+        }
+        return (p, by, random) -> {
+            net.minecraft.world.entity.Entity shooter = p.getOwner();
+            double speed = Math.max(1.0, p.getDeltaMovement().length());
+            Vec3 dir = shooter != null && shooter.isAlive() && shooter != this
+                    ? shooter.getEyePosition().subtract(p.position()) : p.getDeltaMovement().scale(-1);
+            dir = dir.lengthSqr() < 1e-6 ? facing() : dir.normalize();
+            p.setDeltaMovement(dir.scale(speed));
+            p.hasImpulse = true;
+            if (!level().isClientSide) {
+                shieldStruck(p.position(), 0.95F + random.nextFloat() * 0.1F);
+            }
+        };
+    }
+
+    /** 盾で近接攻撃を受け止めた: 相手を押し返し、小さなダメージを返す。 */
+    private void parry(LivingEntity attacker) {
+        attacker.hurt(damageSources().thorns(this), SHIELD_THORNS);
+        Vec3 push = attacker.position().subtract(position()).multiply(1, 0, 1);
+        push = push.lengthSqr() < 1e-6 ? facing() : push.normalize();
+        attacker.push(push.x * 1.1, 0.35, push.z * 1.1);
+        attacker.hurtMarked = true;
+        shieldStruck(position().add(push.scale(SHIELD_RADIUS)).add(0, 1.2, 0), 0.75F);
     }
 
     // ------------------------------------------------------------------ 力場と妨害
@@ -1931,6 +2029,17 @@ public class NineTails extends RuinBoss {
     public boolean hurt(DamageSource source, float amount) {
         if (unmaskTicks() > 0 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return false;                                // 面が割れる演出のあいだは傷つかない
+        }
+        if (shieldUp() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && source.getSourcePosition() != null
+                && shielded(source.getSourcePosition())) {
+            // 盾の正面: 近接攻撃ははね返し、爆発なども受け止める（飛び道具は deflection で、当たる前にはね返している）
+            if (!level().isClientSide && source.getDirectEntity() instanceof LivingEntity attacker && attacker != this) {
+                parry(attacker);
+            }
+            return false;
+        }
+        if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile) {
+            lastShot = tickCount;                        // 飛び道具で撃たれた: しばらく盾の尾を選びやすい
         }
         if (move() == Move.RAYS && moveTicks() >= RAY_FIRE + RAY_TIME && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             amount *= RAY_EXPOSED_DAMAGE;                // 光砲を撃ち終えて降りる間は、もろい
