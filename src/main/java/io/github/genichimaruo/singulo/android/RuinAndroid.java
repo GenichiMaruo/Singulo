@@ -2952,6 +2952,9 @@ public abstract class RuinAndroid extends Monster {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
+        if (NAPPING.equals(key) && level().isClientSide() && tickCount == 0) {
+            napLidsO = napLids = napping() ? 1 : 0;
+        }
         if (GESTURE.equals(key) && level().isClientSide()) {
             clientGestureStart = tickCount;
         }
@@ -3018,6 +3021,8 @@ public abstract class RuinAndroid extends Monster {
         }
         super.tick();
         if (level().isClientSide()) {
+            napLidsO = napLids;
+            napLids = Mth.approach(napLids, napping() ? 1 : 0, .5F);
             tickThrusters();
             return;
         }

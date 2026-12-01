@@ -16,6 +16,7 @@ import io.github.genichimaruo.singulo.android.SparkAndroid;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.android.SaberAndroid;
 import io.github.genichimaruo.singulo.android.WhipAndroid;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.util.LightCoordsUtil;
@@ -190,7 +191,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
         super.render(android, yaw, partialTick, pose, buffers, light);
         renderMoves(android, partialTick, pose, buffers);
         if (android instanceof SparkAndroid spark) {
-            SparkGear.renderFx(spark, partialTick, pose, buffers, entityRenderDispatcher.camera.rotation(), sparkAnchors);
+            SparkGear.renderFx(spark, partialTick, pose, buffers, renderCamera().rotation(), sparkAnchors);
         }
         if (android instanceof io.github.genichimaruo.singulo.android.ShiftAndroid shift && shift.lineFlash() > 0) {
             Vec3 from = muzzle(android, shift.lineFrom().subtract(shift.getPosition(partialTick)));
@@ -209,7 +210,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             VertexConsumer glow = GlowDepth.of(buffers, FxDraw.WHITE);
             pose.pushPose();
             pose.translate(a.x, a.y, a.z);
-            FxDraw.billboard(pose, glow, entityRenderDispatcher.camera.rotation(), 0.12F + 0.25F * k, variant.accent, (int) (220 * k));
+            FxDraw.billboard(pose, glow, renderCamera().rotation(), 0.12F + 0.25F * k, variant.accent, (int) (220 * k));
             pose.popPose();
         }
         renderWorkIcon(android, partialTick, pose, buffers, light);
@@ -231,7 +232,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             }
             pose.pushPose();
             pose.translate(0.15F + phase * 0.35F, android.getBbHeight() + 0.05F + phase * 0.7F, 0);
-            pose.mulPose(entityRenderDispatcher.camera.rotation());
+            pose.mulPose(renderCamera().rotation());
             float scale = 0.012F + phase * 0.012F;
             pose.scale(scale, -scale, scale);
             mc.font.drawInBatch("Z", -2.5F, 0, (alpha << 24) | 0xE8F0FF, false, pose.last().pose(), buffers,
@@ -351,11 +352,17 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
 
     // ------------------------------------------------------------------ 技の見た目
 
+    private Camera renderCamera() {
+        // GUI and direct extraction can run before the level dispatcher prepares its camera.
+        Camera camera = entityRenderDispatcher.camera;
+        return camera != null ? camera : Minecraft.getInstance().gameRenderer.getMainCamera();
+    }
+
     private void renderMoves(RuinAndroid android, float partialTick, PoseStack pose, MultiBufferSource buffers) {
         int state = android.state();
         float t = android.stateTime(partialTick);
         float age = android.tickCount + partialTick;
-        Quaternionf camera = entityRenderDispatcher.camera.rotation();
+        Quaternionf camera = renderCamera().rotation();
         VertexConsumer glow = GlowDepth.of(buffers, FxDraw.WHITE);
         int accent = variant.accent;
         switch (state) {
@@ -573,7 +580,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 // 持ち主の無線充電器から胸へ流れる光の線（ゆるく揺れる）と、足元の充電の目盛り
                 Entity link = android.chargerLink();
                 if (link != null) {
-                    Vec3 camera3 = entityRenderDispatcher.camera.position();
+                    Vec3 camera3 = renderCamera().position();
                     Vec3 from = link.getPosition(partialTick).add(0, link.getBbHeight() * 0.45, 0).subtract(camera3);
                     Vec3 to = android.getPosition(partialTick).add(0, android.getBbHeight() * 0.6, 0).subtract(camera3);
                     if (from.distanceToSqr(to) < 6 * 6) {
@@ -921,7 +928,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             FxDraw.beam(p, fx, bit.shotFrom().subtract(bit.getPosition(partialTick)), to, 0.05F * k + 0.015F, 0xFFFFFF, (int) (240 * k));
             pose.pushPose();
             pose.translate(at[shot].x, at[shot].y, at[shot].z);
-            Quaternionf camera = entityRenderDispatcher.camera.rotation();
+            Quaternionf camera = renderCamera().rotation();
             VertexConsumer glow = GlowDepth.of(buffers, FxDraw.WHITE);
             FxDraw.billboard(pose, glow, camera, 0.35F * k + 0.1F, BitAndroid.BEAM, (int) (200 * k));
             pose.popPose();
@@ -2398,7 +2405,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 hangInGui(pose, m, age, buffers);
                 return;
             }
-            Vec3 camera = entityRenderDispatcher.camera.position();
+            Vec3 camera = renderCamera().position();
             pose.pushPose();
             m.toWhip(pose);
             org.joml.Vector3f h = pose.last().pose().transformPosition(new org.joml.Vector3f());
