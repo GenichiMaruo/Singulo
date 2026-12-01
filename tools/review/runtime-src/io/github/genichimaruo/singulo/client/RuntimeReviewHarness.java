@@ -64,7 +64,8 @@ public final class RuntimeReviewHarness {
             SinguloClient.clearWorldState();
             require(map(ShapeCache.class, "CACHE").isEmpty(), "World change kept shape cache");
             require(((List<?>) field(NeutrinoOverlay.class, "ores")).isEmpty(), "World change kept scanner outlines");
-            require(field(HologramRenderer.class, "layout") == null, "World change kept projection");
+            require(map(HologramRenderer.class, "chunks").isEmpty() && field(HologramRenderer.class, "world") == null,
+                    "World change kept projection");
             require(ClientRecords.decoded().equals(records), "Dimension change lost server record knowledge");
             probes = seed(mc);
             phase = 1;

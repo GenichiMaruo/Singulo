@@ -34,6 +34,11 @@ DIAGRAMS = {
     'portable_android_printer_2': 'EBE/DCACD/E.E',
     # The four tool upgrades share a mount: tool above, steel around the coil, circuit below.
     'android_kit': 'E/A.A/BCB/ADA/D',
+    # Upgraded kits (0.24.0): the previous kit in the middle, actuators or collapsar ribs above, circuits or lining below.
+    'improved_android_kit': 'B.B/CAC/D',
+    'collapsar_android_kit': 'B.B/A/C',
+    # The memory bench: fusion circuits flank the compute module that reads the memory; coils beside the casing, substrates below.
+    'android_upgrade_bench': 'BCB/DAD/E.E',
     'android_armor_plate': 'ABA/ABCBA/ABA',
     # Upgraded plates: the previous plate is the core; new plating over the corners or shoulders, coils or collapsar at the sides.
     'android_armor_plate_2': 'B.B/CAC/BDB',

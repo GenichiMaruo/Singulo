@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.android;
 
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.ruin.AndroidJam;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -165,6 +166,7 @@ public class AndroidFabricatorBlockEntity extends BlockEntity {
         Vec3 top = Vec3.atBottomCenterOf(worldPosition.above());
         a.moveTo(top.x, top.y, top.z, level.random.nextFloat() * 360, 0);
         a.setHome(worldPosition);
+        AndroidJam.recordOrigin(level, a, worldPosition);
         a.markFacilitySpawned();                                   // 倒すと部品を少し落とす（印刷台の個体だけ）
         a.startPrinting();
         level.addFreshEntity(a);

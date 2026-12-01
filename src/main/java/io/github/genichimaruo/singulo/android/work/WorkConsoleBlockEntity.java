@@ -2537,30 +2537,17 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         if (restricted != null && restricted.materialSource != null && !validMaterialSource(restricted)) return false;
         // Check the complete item pickup before extraction. Addon supplies can be read-only on
         // insertion; relying on returning an overflow to them can otherwise discard resources.
-        a.compactCarry();
-        List<ItemStack> simulatedCarry = new ArrayList<>();
-        for (int slot : a.carrySlots()) simulatedCarry.add(a.inventory().getItem(slot).copy());
+        List<ItemStack> pickupStacks = new ArrayList<>();
         for (ItemCount need : pickup.items()) {
             if (io.github.genichimaruo.singulo.wormhole.UnstableMouthItem.expired(need.item, level)) {
                 if (restricted != null) cancel(restricted.id, Component.translatable("gui.singulo.wormhole.mouth_collapsed"));
                 return false;
             }
             if (FluidSamples.liquid(need.item)) continue;
-            long remaining = need.count;
-            for (int pass = 0; pass < 2 && remaining > 0; pass++) {
-                for (int i = 0; i < simulatedCarry.size() && remaining > 0; i++) {
-                    ItemStack held = simulatedCarry.get(i);
-                    if (pass == 0 && !held.isEmpty() && ItemStack.isSameItemSameComponents(held, need.item)) {
-                        int move = (int) Math.min(remaining, Math.max(0, held.getMaxStackSize() - held.getCount()));
-                        held.grow(move); remaining -= move;
-                    } else if (pass == 1 && held.isEmpty()) {
-                        int move = (int) Math.min(remaining, need.item.getMaxStackSize());
-                        simulatedCarry.set(i, need.item.copyWithCount(move)); remaining -= move;
-                    }
-                }
-            }
-            if (remaining > 0) return false;
+            if (need.count > Integer.MAX_VALUE) return false;
+            pickupStacks.add(need.item.copyWithCount((int) need.count));
         }
+        if (!a.fitsInCarry(pickupStacks)) return false;
         if (!pickupTanksFit(a, pickup.items())) return false;
         if (escrow == null) return fetchShared(a, restricted, pickup);
         var data = AndroidEscrowData.get((ServerLevel)level);
@@ -2890,7 +2877,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             int give = (int) Math.min(s.getCount(), limit - moved);
             int notIn = ItemHandlerHelper.insertItemStacked(box, s.copyWithCount(give), false).getCount();
             moved += give - notIn;
-            a.inventory().setItem(slot, s.copyWithCount(s.getCount() - give + notIn));
+            if (give > notIn) a.inventory().removeItem(slot, give - notIn);
             all &= notIn == 0;
         }
         a.compactCarry();

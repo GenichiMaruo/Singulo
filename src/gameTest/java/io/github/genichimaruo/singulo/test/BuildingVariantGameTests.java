@@ -28,7 +28,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class BuildingVariantGameTests {
     @GameTest(template = "empty")
     public static void variantsCopyTheirBaseAndAppearInNewStructures(GameTestHelper helper) {
-        helper.assertTrue(GeneratedContent.BLOCK_VARIANTS.size() == 45, "Expected 45 building variants (0.21.0: 4 glass slabs, 0.23.0: collapsar panel and glass sets)");
+        helper.assertTrue(GeneratedContent.BLOCK_VARIANTS.size() == 50,
+                "Expected 50 building variants (0.21.0: 4 glass slabs, 0.23.0: collapsar panel and glass sets, 0.24.0: 5 glass walls)");
         for (GeneratedContent.BlockVariant v : GeneratedContent.BLOCK_VARIANTS) {
             Block block = SinguloBlocks.VARIANTS.get(v.id()).get();
             Block base = BuiltInRegistries.BLOCK.get(Singulo.id(v.base()));

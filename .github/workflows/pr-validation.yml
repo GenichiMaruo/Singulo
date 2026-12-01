@@ -5,6 +5,7 @@ on:
     branches: [feature/0.19.0]
   pull_request:
     branches: [1.21.1, main, feature/0.19.0]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, edited]
 
 permissions:
   contents: read
@@ -14,15 +15,65 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-gametest:
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
-    env:
-      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+  native:
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    name: native-${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        include:
+          - { platform: windows-x86_64, runner: windows-2022, library: singulo_native.dll }
+          - { platform: linux-aarch64, runner: ubuntu-22.04-arm, library: libsingulo_native.so }
+          - { platform: macos-aarch64, runner: macos-15, library: libsingulo_native.dylib }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Test and build host library
+        shell: bash
+        run: |
+          cargo test --locked --manifest-path native/Cargo.toml
+          cargo build --locked --release --manifest-path native/Cargo.toml
+          dir="build/native-bundle/${{ matrix.platform }}"
+          mkdir -p "$dir"
+          cp "native/target/release/${{ matrix.library }}" "$dir/"
+          python -c 'import ctypes, pathlib, sys; lib = ctypes.CDLL(str(pathlib.Path(sys.argv[1]).resolve())); assert lib.Java_io_github_genichimaruo_singulo_nativeaccel_NativeAcceleration_abiVersion(None, None) == 1' "$dir/${{ matrix.library }}"
+      - name: Build Intel library with the macOS SDK
+        if: matrix.platform == 'macos-aarch64'
+        run: |
+          rustup target add x86_64-apple-darwin
+          cargo build --locked --release --manifest-path native/Cargo.toml --target x86_64-apple-darwin
+          mkdir -p build/native-bundle/macos-x86_64
+          cp native/target/x86_64-apple-darwin/release/libsingulo_native.dylib build/native-bundle/macos-x86_64/
+          lipo build/native-bundle/macos-x86_64/libsingulo_native.dylib -verify_arch x86_64
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: native-${{ github.sha }}-${{ matrix.platform }}
+          path: build/native-bundle/
+          if-no-files-found: error
+          overwrite: true
+
+  build-and-gametest:
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    needs: native
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+      ORG_GRADLE_PROJECT_singuloNative: 'true'
+      ORG_GRADLE_PROJECT_singuloNativeBundle: build/native-bundle
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: native-${{ github.sha }}-*
+          path: build/native-bundle
+          merge-multiple: true
+      - name: Test Linux x64 native kernels
+        run: cargo test --locked --manifest-path native/Cargo.toml
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
@@ -41,20 +92,20 @@ jobs:
           python3 tools/check_advancements.py
           python3 tools/check_supporters.py
           python3 -m unittest discover -s tools -p 'test_*.py'
-          python3 tools/check_gametests.py --inventory
+          python3 tools/check_gametests.py --check-manifest
       - name: Build and run required GameTests
         shell: bash
         run: |
-          bash ./gradlew --no-daemon --max-workers=2 build runGameTestServer -PtestTickRate=200
+          bash ./gradlew --daemon --max-workers=2 build runGameTestServer -PtestTickRate=200
       - name: Require all NeoForge GameTests
-        run: python3 tools/check_release_1211.py --loader neoforge --build-dir build
+        run: python3 tools/check_release_1211.py --loader neoforge --build-dir build --require-native-bundle
       - name: Prepare disposable GUI review world
         run: python3 tools/review/prepare_gui.py
       - name: Run real client GUI smoke
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
-        run: xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/gui.gradle runClient -PmachineGuiReview
+        run: xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/gui.gradle runClient -PmachineGuiReview
       - name: Require GUI captures
         run: |
           test "$(ls build/gui-review/screenshots/*.png | wc -l)" -eq 272
@@ -63,8 +114,6 @@ jobs:
           grep -q 'SINGULO_SEARCH_COMPLETE' build/gui-review/logs/latest.log
           grep -q 'SINGULO_HANDBOOK_SEARCH_COMPLETE' build/gui-review/logs/latest.log
           grep -q 'SINGULO_JEI_SYNC_COMPLETE' build/gui-review/logs/latest.log
-      - name: Install PNG validation dependency
-        run: python3 -m pip install -r tools/review/requirements.txt
       - name: Verify inventory pixels in exported PNGs
         run: python3 tools/review/check_gui_png.py
       - name: Verify cosmic screen values and independent port tooltips in five languages
@@ -73,7 +122,7 @@ jobs:
           ALSOFT_DRIVERS: 'null'
         run: |
           python3 tools/review/prepare_gui.py --cosmic
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/gui.gradle runClient -PmachineGuiReview -PcosmicGuiReview
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/gui.gradle runClient -PmachineGuiReview -PcosmicGuiReview
           grep -q 'SINGULO_MACHINE_GUI_COMPLETE 35' build/cosmic-gui-review/logs/latest.log
           test "$(grep -c 'SINGULO_COSMIC_GUI_REGIONS ' build/cosmic-gui-review/logs/latest.log)" -eq 35
           test "$(ls build/cosmic-gui-review/screenshots/machine-*.png | wc -l)" -eq 35
@@ -83,7 +132,7 @@ jobs:
           ALSOFT_DRIVERS: 'null'
         run: |
           python3 tools/review/prepare_gui.py --cosmic-world
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/cosmic.gradle runClient
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/cosmic.gradle runClient
           grep -q 'SINGULO_COSMIC_COMPLETE 18' build/cosmic-review/logs/latest.log
           grep -q 'SINGULO_COSMIC_GEOMETRY_COMPLETE 144 outward quads' build/cosmic-review/logs/latest.log
           grep -q 'SINGULO_PIPE_ARROW_GEOMETRY_COMPLETE 24 external-surface cases' build/cosmic-review/logs/latest.log
@@ -96,7 +145,7 @@ jobs:
           ALSOFT_DRIVERS: 'null'
         run: |
           python3 tools/review/prepare_occlusion.py
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/occlusion.gradle runClient
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/occlusion.gradle runClient
           grep -q 'SINGULO_OCCLUSION_COMPLETE 9' build/occlusion-review/logs/latest.log
       - name: Verify fifteen gravitational lenses on a real software-rendered client
         env:
@@ -104,7 +153,7 @@ jobs:
           ALSOFT_DRIVERS: 'null'
         run: |
           python3 tools/review/prepare_lensing.py
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/lensing.gradle runClient
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/lensing.gradle runClient
           grep -q 'SINGULO_LENSING_MANY_COMPLETE traced=15' build/lensing-review/logs/latest.log
           grep -q 'SINGULO_LENSING_FRAME_TIME holes=15' build/lensing-review/logs/latest.log
       - name: Save build outputs and validation logs
@@ -132,6 +181,7 @@ jobs:
             build/cosmic-review/logs/
 
   sodium-lighting:
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -150,7 +200,9 @@ jobs:
           python-version: '3.12'
       - name: Prepare disposable light review world
         run: |
-          bash ./gradlew --no-daemon --max-workers=2 runGameTestServer -PtestNamespace=singulo_rayleigh
+          classes=$(python3 tools/check_gametests.py --namespaces singulo_rayleigh --list-classes)
+          test -n "$classes"
+          bash ./gradlew --daemon --max-workers=2 runGameTestServer -PtestNamespace=singulo_rayleigh "-PtestClasses=$classes"
           python3 tools/check_gametests.py --namespaces singulo_rayleigh
           python3 tools/review/prepare_rayleigh.py
           python3 -m pip install -r tools/review/requirements.txt
@@ -159,7 +211,7 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
         run: |
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/rayleigh.gradle runClient -PwithSodium -PwithDistantHorizons
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/rayleigh.gradle runClient -PwithSodium -PwithDistantHorizons
           grep -q 'SINGULO_SODIUM_NOON_VERTEX_COMPLETE 241' build/rayleigh-review/logs/latest.log
           grep -q 'SINGULO_SODIUM_NOON_EMISSIVE_COMPLETE' build/rayleigh-review/logs/latest.log
           grep -q 'SINGULO_RAYLEIGH_COMPLETE 256 4' build/rayleigh-review/logs/latest.log
@@ -176,7 +228,7 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
         run: |
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/rejoin.gradle runClient -PwithSodium
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/rejoin.gradle runClient -PwithSodium
           grep -q 'SINGULO_REJOIN_COMPLETE 5' build/rayleigh-review/logs/latest.log
       - name: Verify real Create Ponder preview and lightmap state restoration
         env:
@@ -184,7 +236,7 @@ jobs:
           ALSOFT_DRIVERS: 'null'
         run: |
           python3 tools/review/prepare_ponder.py
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/ponder.gradle runClient -PwithSodium
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/ponder.gradle runClient -PwithSodium
           grep -q 'SINGULO_PONDER_LIGHTING_COMPLETE borrowed-level 256-pixels nested-scope exception-cleanup' build/ponder-review/logs/latest.log
           grep -q 'SINGULO_PONDER_CAPTURE_COMPLETE' build/ponder-review/logs/latest.log
           # The optional terrain wrap must still apply next to Sodium.
@@ -196,7 +248,7 @@ jobs:
           ALSOFT_DRIVERS: 'null'
         run: |
           python3 tools/review/prepare_gui.py --cosmic-world
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/cosmic.gradle runClient -PwithSodium -PwithDistantHorizons
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/cosmic.gradle runClient -PwithSodium -PwithDistantHorizons
           grep -q 'SINGULO_COSMIC_COMPLETE 18' build/cosmic-review/logs/latest.log
           grep -q 'SINGULO_PIPE_ARROW_GEOMETRY_COMPLETE 24 external-surface cases' build/cosmic-review/logs/latest.log
           grep -q 'SINGULO_JET_GLOW_DEPTH_COMPLETE 15 view-depth/quad cases' build/cosmic-review/logs/latest.log
@@ -215,6 +267,7 @@ jobs:
             build/cosmic-review/screenshots/
 
   optional-mekanism:
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -229,7 +282,10 @@ jobs:
           java-version: '21'
           cache: gradle
       - name: Run optional chemical integration tests against real Mekanism
-        run: bash ./gradlew --no-daemon --max-workers=2 runGameTestServer -PwithMekanism -PtestNamespace=singulo_mekanism
+        run: |
+          classes=$(python3 tools/check_gametests.py --namespaces singulo_mekanism --list-classes)
+          test -n "$classes"
+          bash ./gradlew --daemon --max-workers=2 runGameTestServer -PwithMekanism -PtestNamespace=singulo_mekanism "-PtestClasses=$classes"
       - name: Require completed nonempty integration tests
         run: |
           python3 tools/check_gametests.py --namespaces singulo_mekanism

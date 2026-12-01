@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.AndroidKind;
+import io.github.genichimaruo.singulo.android.AndroidUpgrades;
 import io.github.genichimaruo.singulo.android.AxeAndroid;
 import io.github.genichimaruo.singulo.android.BitAndroid;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
@@ -74,18 +75,25 @@ public final class PrototypeGameTests {
         helper.getLevel().addFreshEntity(axe);
         Zombie ahead = dummy(helper, new BlockPos(7, 1, 6));
         Zombie aside = dummy(helper, new BlockPos(11, 1, 6));
+        Zombie far = dummy(helper, new BlockPos(7, 1, 13));
         helper.runAtTickTime(10, () -> {
             axe.setYRot(0);
             axe.yBodyRot = 0;                       // 南（+Z）を向く
             ahead.setOnGround(true);                // AI のない的は、床の上でも接地の印が立たない
             aside.setOnGround(true);
+            far.setOnGround(true);
             int hit = axe.shockwave(helper.getLevel());
             helper.assertTrue(hit == 1, "衝撃波の当たった数が1でない: " + hit);
             helper.assertTrue(ahead.getHealth() < 200, "前の相手に衝撃波が当たらない");
             helper.assertTrue(aside.getHealth() == 200, "線から外れた相手に衝撃波が当たった");
+            helper.assertTrue(far.getHealth() == 200, "改造前の衝撃波が11ブロック先まで届いた");
+            axe.applyUpgrades(new AndroidUpgrades(0, 0, 0, 2));
+            axe.shockwave(helper.getLevel());
+            helper.assertTrue(far.getHealth() < 200 && aside.getHealth() == 200, "改造2回の衝撃波の範囲が描画と合わない");
             axe.discard();
             ahead.discard();
             aside.discard();
+            far.discard();
             helper.succeed();
         });
     }

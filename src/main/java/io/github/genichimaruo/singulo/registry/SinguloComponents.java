@@ -23,6 +23,11 @@ public final class SinguloComponents {
     public static final Supplier<DataComponentType<Integer>> PRINTER_NEXT = REGISTER.registerComponentType("printer_next",
             b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
 
+    /** 設計メモリに記録したアンドロイドの改良（0.24.0。改良台で上げる）。 */
+    public static final Supplier<DataComponentType<io.github.genichimaruo.singulo.android.AndroidUpgrades>> ANDROID_UPGRADES =
+            REGISTER.registerComponentType("android_upgrades", b -> b.persistent(io.github.genichimaruo.singulo.android.AndroidUpgrades.CODEC)
+                    .networkSynchronized(io.github.genichimaruo.singulo.android.AndroidUpgrades.STREAM_CODEC));
+
     /** 3種類以上の元ブロックから作った圧縮ブロックLv1（混成ボーナスの対象）。 */
     public static final Supplier<DataComponentType<Boolean>> MIXED_SOURCE = REGISTER.registerComponentType("mixed_source",
             b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
@@ -91,6 +96,10 @@ public final class SinguloComponents {
     public static final Supplier<DataComponentType<Integer>> COMPASS_LEVEL = REGISTER.registerComponentType("compass_level",
             b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
 
+    /** 探索コンパスを地下アンドロイド研究所の保管庫で調整したか（機体格納庫も探せる）。 */
+    public static final Supplier<DataComponentType<Boolean>> COMPASS_HANGAR = REGISTER.registerComponentType("compass_hangar",
+            b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+
     /** ニュートリノ・スキャナーの感度の段階（1〜3）。 */
     public static final Supplier<DataComponentType<Integer>> SCANNER_TIER = REGISTER.registerComponentType("scanner_tier",
             b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
@@ -107,6 +116,11 @@ public final class SinguloComponents {
     public static final Supplier<DataComponentType<io.github.genichimaruo.singulo.food.FoodPaste.Content>> FOOD_PASTE =
             REGISTER.registerComponentType("food_paste", b -> b.persistent(io.github.genichimaruo.singulo.food.FoodPaste.Content.CODEC)
                     .networkSynchronized(io.github.genichimaruo.singulo.food.FoodPaste.Content.STREAM_CODEC));
+
+    /** プログラムカードに書いたプログラムの文（0.24.0）。 */
+    public static final Supplier<DataComponentType<String>> PROGRAM = REGISTER.registerComponentType("program",
+            b -> b.persistent(Codec.string(0, io.github.genichimaruo.singulo.android.program.Program.MAX_SOURCE))
+                    .networkSynchronized(ByteBufCodecs.stringUtf8(io.github.genichimaruo.singulo.android.program.Program.MAX_SOURCE)));
 
     private SinguloComponents() {}
 }

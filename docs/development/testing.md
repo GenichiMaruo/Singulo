@@ -7,11 +7,13 @@
 
 ## 全体の検証
 
-Minecraft 1.21.1 / Java 21 / NeoForge。現在は通常のGameTest 1029件、Mekanismを入れる専用GameTest 10件、検証ツールの単体テスト159件。GUIは通常22画面と5言語×50画面を同じクライアントで確認する。Sodium・Distant Horizonsの照明比較と再入場は別のクライアント検査を行う。
+Minecraft 1.21.1 / Java 21 / NeoForge。開発用PR（宛先 `feature/0.24.0`）とDraft PRは、静的検査と主要GameTestによる実起動を並列実行する。公開候補を保守ブランチへ取り込むPRをReady for reviewにすると、全GameTest・製品JAR・実クライアントのGUI/描画・Sodium/Distant Horizons/Ponder・実Mekanismの検査を実行する。軽量CIは公開証跡には使えない。
+
+テスト名と名前空間の一覧は `tools/gametest-inventory.txt` に固定する。テストを追加・統合・削除したときだけ `python3 tools/check_gametests.py --write-manifest` を実行し、一覧の差分をレビューする。件数は一覧と照合した宣言から求める。同じ件数でも名前の入れ替え・欠落は検出する。
 
 ```sh
 python3 -m unittest discover -s tools -p 'test_*.py'
-python3 tools/check_gametests.py --inventory
+python3 tools/check_gametests.py --check-manifest
 bash ./gradlew build runGameTestServer
 python3 tools/check_release_1211.py --loader neoforge --build-dir build
 ```
@@ -21,6 +23,19 @@ python3 tools/check_release_1211.py --loader neoforge --build-dir build
 GameTestは毎回ワールドと結果JSONを消してから始める。同じ作業ツリーでGameTestを並行起動しない。別実行の結果を残す場合は、次の起動前にログとJSONを別の場所へコピーする。
 
 ## 修正中の短い再検証
+
+### Rustのネイティブライブラリ
+
+CargoがPATHにあると、Gradleは開発機向けのライブラリをビルドし、開発用クラスパスと配布JARに加える。Rustを別の場所に入れた場合は環境変数 `CARGO` に実行ファイルのパスを指定できる。WindowsではMSVCのC++ビルドツールとWindows SDKを使う。
+
+```sh
+cargo test --locked --manifest-path native/Cargo.toml
+bash ./gradlew build -PsinguloNative=true
+```
+
+`-PsinguloNative=true` はRustが使えないときにビルドを停止し、GameTestでJNIの読み込みを検査する。`-PsinguloNative=false` でJavaのみの構成を検査できる。全検証CIの配布JARにはWindowsのx64、LinuxとmacOSのx64・ARM64用のライブラリを収録する。その他の環境ではJava実装で動作する。
+
+### GameTestの選択
 
 ```sh
 bash ./gradlew runGameTestServer -PtestClasses=SupplyPortGameTests,CatalystPersistenceGameTests
@@ -47,6 +62,21 @@ bash ./gradlew runGameTestServer -PtestClasses=RecipeIndexGameTests -PtestBenchm
 
 実行時間の大小は合否条件にしない。キャッシュの再利用、読み取り回数、同じ結果、即時の無効化といった安定した条件を通常の回帰検査に残す。
 
+## ドローン経路探索とジェット鍛造炉のRust実装
+
+Java 21とCargoを用意して以下を実行すると、現在のOS・CPU向けのライブラリをビルドし、JARに同梱する。WindowsではMSVCのC++ビルドツールとWindows SDKも使用する。通常のゲーム起動には同梱のライブラリを使う。
+
+```sh
+./gradlew build -PsinguloNative=true
+./gradlew runGameTestServer -PsinguloNative=true -PtestClasses=DronePathGameTests
+```
+
+経路の検査では、密閉した部屋、開け直した戸口、溶岩、空への出口についてJava版とRust版の結果を照合する。描画の検査は既存のcosmicレビューで主ジェットの頂点と陰影を照合する。
+
+Cargoが見つからない環境での通常ビルド、または `-PsinguloNative=false` でのビルドでは、ホスト用ライブラリのコンパイルを省く。ゲーム起動時に対応するライブラリがない場合はJavaで処理する。ライブラリ同梱のJARで両者を比較するには、Javaで測定する起動にJVM引数 `-Dsingulo.disableNative=true` を追加する。
+
+配布用CIではWindows x86-64、Linux x86-64・ARM64、macOS x86-64・ARM64のライブラリを1つのJARにまとめる。
+
 ## 実クライアントの検査
 
 ```sh
@@ -59,6 +89,16 @@ python3 tools/review/check_gui_png.py
 GUIの自動操作は`tools/review/`に置く。機械の固定データによる画面は、画面切替後に実際の描画が2フレーム完了してから撮影する。単にtickが一定回数過ぎるのを待たない。全250枚について、画像の存在・寸法・黒画面でないことを検査し、文字と状態表示、インベントリ、資材口のツールチップは追加の画素検査を行う。
 
 PNGはPillowで読み取る。旧デコーダーとの全RGB値の一致を確認している。撮影数や検査範囲を変更するときは、CI、画素検証、公開用の証跡確認、その単体テストを一緒に更新する。
+
+### アンドロイドのアニメーション
+
+新しい動作は `AndroidModel` が渡す動作開始からの時間 `t` で姿勢を決める。装備の描画レイヤーには同じフレームの `partialTick` が届く。行動に付随する動きには `android.stateTime(partialTick)`、行動をまたぐ周期運動には `android.animationAge(partialTick)` を使う。座標や向きがサーバーから tick ごとに届く場合は、クライアント側で前回値と今回値を保持し、その間の姿勢を描く。
+
+`AndroidRenderer` と `AndroidModel` がワールドと装備画面の時刻、行動切り替え時の姿勢の補間を担当する。共通の描画テストは `AndroidKind.values()` から対象を列挙し、新しく登録した型も検査する。
+
+```sh
+bash ./gradlew --no-configuration-cache -I tools/review/android-weapon.gradle runClient
+```
 
 ## JEIの配置・素材転送の検査
 
@@ -88,7 +128,7 @@ bash ./gradlew --no-configuration-cache -I tools/review/jei.gradle runClient
 
 詳細な結果と所要時間は`build/reports/gametest/results.json`に出力する。チャンク待ちでは標準のテスト時間切れが始まらないことがあるため、120秒間どのテストも完了しない場合は検査サーバーを異常終了させる。これは成功条件の緩和ではなく、無期限の停止を検出するための監視である。
 
-CIは通常・GUI、描画連携、Mekanismの3ジョブを並列に走らせる。描画連携ジョブの9件は、専用ワールドの作成と独立した実行環境の検証も兼ねるため、通常ジョブとの重複を意図して残している。
+CIは描画連携とMekanismのほかに、Windows・Linux ARM64・macOSのネイティブライブラリを並列にビルドする。通常・GUIジョブは各ライブラリを受け取り、Linux x64用とともに配布JARに組み込む。描画連携ジョブの9件は、専用ワールドの作成と独立した実行環境の検証も兼ねるため、通常ジョブとの重複を意図して残している。
 
 ## Create/Ponderの照明互換性（0.14.1）
 

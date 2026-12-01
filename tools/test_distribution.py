@@ -23,8 +23,8 @@ class DistributionTests(unittest.TestCase):
         (self.root / 'gametest/logs').mkdir(parents=True)
         (self.root / 'reports/gametest').mkdir(parents=True)
         (self.root / 'libs').mkdir()
-        (self.root / 'gametest/logs/latest.log').write_text(f'All {release.COUNTS["neoforge"]} required tests passed :)\n')
         names = sorted(e['name'] for e in self.source_entries if e['namespace'] in DEFAULT_NAMESPACES)
+        (self.root / 'gametest/logs/latest.log').write_text(f'All {len(names)} required tests passed :)\n')
         self.report = {'schema': 1, 'complete': True, 'elapsedMillis': 123, 'expected': names, 'results': [
             {'name': n, 'status': 'passed', 'required': True, 'millis': 0} for n in names]}
         self.write_report()
@@ -38,13 +38,21 @@ class DistributionTests(unittest.TestCase):
     def write_report(self):
         (self.root / 'reports/gametest/results.json').write_text(json.dumps(self.report))
 
-    def check(self):
+    def check(self, require_native_bundle=False):
         with zipfile.ZipFile(self.root / 'libs' / self.name, 'w') as jar:
             for name, value in self.entries.items(): jar.writestr(name, value)
         with redirect_stdout(io.StringIO()), patch('check_gametests.inventory', return_value=self.source_entries):
-            release.validate(self.root, 'neoforge', self.name)
+            release.validate(self.root, 'neoforge', self.name, require_native_bundle=require_native_bundle)
 
     def test_valid_java21_distribution(self): self.check()
+
+    def test_cross_platform_bundle_requires_every_native_library(self):
+        for library in release.NATIVE_LIBRARIES:
+            self.entries['META-INF/singulo/native/' + library] = b'fixture'
+        self.check(require_native_bundle=True)
+        del self.entries['META-INF/singulo/native/macos-x86_64/libsingulo_native.dylib']
+        with self.assertRaisesRegex(RuntimeError, 'Missing native library'):
+            self.check(require_native_bundle=True)
 
     def test_test_or_review_code_never_ships(self):
         for name in ['example/FooGameTests.class', 'example/FooGameTests$1.class',

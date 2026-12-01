@@ -138,6 +138,7 @@ MOD = {
     '高圧結晶': ('pressure_crystal', 'Pressure Crystal', 'item'),
     '重力波検出器': ('gravitational_wave_detector', 'Gravitational Wave Detector', 'machine'),
     'ニュートリノ・スキャナー': ('neutrino_scanner', 'Neutrino Scanner', 'tool'),
+    '携帯ジャマー': ('portable_jammer', 'Portable Jammer', 'tool'),
     'アンドロイドキット': ('android_kit', 'Android Kit', 'item'),
     'アンドロイド組立ステーション': ('android_station', 'Android Assembly Station', 'machine'),
     'アンドロイド用無線充電器': ('android_charger', 'Android Wireless Charger', 'tool'),
@@ -286,6 +287,8 @@ MOD = {
     '覚醒の渦核': ('awakening_ergosphere_core', 'Awakened Ergosphere Core', 'item'),
     '精密アクチュエーター': ('precision_actuator', 'Precision Actuator', 'item'),
     '覚醒の製造核': ('awakening_foundry_core', 'Awakened Foundry Core', 'item'),
+    '融合回路': ('fusion_circuit', 'Fusion Circuit', 'item'),
+    '覚醒の融合核': ('awakening_fusion_core', 'Awakened Fusion Core', 'item'),
     '残響の断章': ('echo_chapter', 'Chapter of Echoes', 'item'),
     '重力の断章': ('gravity_chapter', 'Chapter of Weight', 'item'),
     '地平線の断章': ('horizon_chapter', 'Chapter of the Horizon', 'item'),
@@ -425,6 +428,7 @@ MOD = {
     '小型クリスタルメモリ（射撃型）': ('android_memory_gunner', 'Compact Crystal Memory (Gunner)', 'item'),
     '小型クリスタルメモリ（刀型）': ('android_memory_katana', 'Compact Crystal Memory (Katana)', 'item'),
     '小型クリスタルメモリ（放電型）': ('android_memory_spark', 'Compact Crystal Memory (Spark)', 'item'),
+    '小型クリスタルメモリ（換装型）': ('android_memory_shift', 'Compact Crystal Memory (Shift)', 'item'),
     '封印コンソール': ('seal_console', 'Seal Console', 'ruin_block'),
     '番人の封印核': ('guardian_core', 'Guardian Seal Core', 'boss_block'),
     '残響投影器': ('echo_projector', 'Echo Projector', 'boss_block'),
@@ -872,3 +876,11 @@ MOD.update(_COVER_IDS)
 # 0.20.0 建材の階段・ハーフブロック・塀
 from building_variants import IDS as _VARIANT_IDS
 MOD.update(_VARIANT_IDS)
+
+# 0.24.0 アンドロイドのプログラム
+from program_content import IDS as _PROGRAM_IDS
+MOD.update(_PROGRAM_IDS)
+
+# 0.24.0 アンドロイドの改良
+from upgrade_content import IDS as _UPGRADE_IDS
+MOD.update(_UPGRADE_IDS)

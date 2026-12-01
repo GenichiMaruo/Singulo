@@ -21,8 +21,12 @@
   },
   "client": [
     "AndroidWeaponTerrainMixin",
+    "HologramChunkMixin",
+    "JetParticleMixin",
     "RayleighLightTextureMixin",
     "PonderLightingMixin",
+    "GuidebookLightingMixin",
+    "LuminaStructureLightingMixin",
     "RayleighRenderLightMixin",
     "RayleighEntityLightMixin",
     "RayleighAmbientLightMixin",

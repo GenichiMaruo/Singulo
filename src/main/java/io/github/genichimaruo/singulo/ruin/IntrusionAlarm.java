@@ -14,7 +14,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * 前室の中継器がそろう前に、壁を越えてボス部屋へ入り込まれたときの警報（最終実験施設のドーム・沈んだ炉心区画の球）。
+ * 前室の中継器がそろう前に、壁を越えてボス部屋へ入り込まれたときの警報（最終実験施設のドーム・沈んだ炉心区画の球・
+ * 機体格納庫の円筒）。
  * <ol>
  *   <li>閉じた隔壁の内側に挑戦者がいると警報が鳴る。部屋の灯がすべて赤い警告灯に変わり、報酬を持たない体力
  *       {@value #HEALTH_MULTIPLIER} 倍の番人（排除モード）が現れ、隔壁が開いて外へ出るよう告げる</li>
@@ -44,13 +45,10 @@ public final class IntrusionAlarm {
         void alarmChanged();
     }
 
-    private final boolean dome;
     private boolean active;
     private long startedAt;
 
-    IntrusionAlarm(boolean dome) {
-        this.dome = dome;
-    }
+    IntrusionAlarm() {}
 
     public boolean active() {
         return active;
@@ -65,8 +63,9 @@ public final class IntrusionAlarm {
 
     /** 侵入を調べて、警報を始める・続ける・終える（テストからも呼ぶ）。 */
     public void check(ServerLevel level, BlockPos core, Host host) {
-        if (!PressureRoomSeal.pressureRoom(level, core, dome)) return;
-        BlockPos gate = PressureRoomSeal.gate(level, core, dome);
+        PressureRoomSeal.Room room = PressureRoomSeal.Room.of(level, core);
+        if (!PressureRoomSeal.pressureRoom(level, core, room)) return;
+        BlockPos gate = PressureRoomSeal.gate(level, core, room);
         if (gate == null) return;
         List<ServerPlayer> inside = intruders(level, core);
         if (!active) {
@@ -108,7 +107,7 @@ public final class IntrusionAlarm {
     private void finish(ServerLevel level, BlockPos core, BlockPos gate, Host host, boolean close) {
         // Completion is persisted. Leave the alarm active and retry after the room's
         // chunks load rather than marking a partial repair finished or forcing chunks in.
-        if (close && restoreHull(level, core, gate, dome) < 0) return;
+        if (close && restoreHull(level, core, gate, PressureRoomSeal.Room.of(level, core)) < 0) return;
         active = false;
         host.alarmChanged();
         setLights(level, core, false);
@@ -128,9 +127,8 @@ public final class IntrusionAlarm {
      * ボス部屋の耐圧殻と耐圧ガラスを、遺構の型紙のとおりに作り直す（違っている所だけ）。型紙では隔壁が封印コンソール・
      * 封印核の南にあるので、実際の隔壁の向きから回し方を決める。作り直した数を返す。必要なチャンクが未読み込みなら何も変えず -1 を返す。
      */
-    static int restoreHull(ServerLevel level, BlockPos core, BlockPos gate, boolean dome) {
-        String ruin = dome ? "final_lab" : "sunken_reactor";
-        List<java.util.Map.Entry<BlockPos, BlockState>> hull = HULLS.computeIfAbsent(ruin, id -> hullOf(level, id, dome));
+    static int restoreHull(ServerLevel level, BlockPos core, BlockPos gate, PressureRoomSeal.Room room) {
+        List<java.util.Map.Entry<BlockPos, BlockState>> hull = HULLS.computeIfAbsent(room.ruin, id -> hullOf(level, id, room));
         net.minecraft.core.Direction toGate = net.minecraft.core.Direction.getNearest(gate.getX() - core.getX(), 0, gate.getZ() - core.getZ());
         net.minecraft.world.level.block.Rotation rotation = net.minecraft.world.level.block.Rotation.NONE;
         for (net.minecraft.world.level.block.Rotation r : net.minecraft.world.level.block.Rotation.values()) {
@@ -156,13 +154,13 @@ public final class IntrusionAlarm {
         return restored;
     }
 
-    private static List<java.util.Map.Entry<BlockPos, BlockState>> hullOf(ServerLevel level, String ruin, boolean dome) {
+    private static List<java.util.Map.Entry<BlockPos, BlockState>> hullOf(ServerLevel level, String ruin, PressureRoomSeal.Room room) {
         var template = level.getStructureManager().get(io.github.genichimaruo.singulo.Singulo.id("ruins/" + ruin + "_antechamber"));
         if (template.isEmpty()) {
             return List.of();
         }
         var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings();
-        Block coreBlock = dome ? SinguloBlocks.SEAL_CONSOLE.get() : SinguloBlocks.GUARDIAN_CORE.get();
+        Block coreBlock = room == PressureRoomSeal.Room.DOME ? SinguloBlocks.SEAL_CONSOLE.get() : SinguloBlocks.GUARDIAN_CORE.get();
         var cores = template.get().filterBlocks(BlockPos.ZERO, settings, coreBlock);
         if (cores.isEmpty()) {
             return List.of();
@@ -179,9 +177,10 @@ public final class IntrusionAlarm {
 
     /** 閉じた隔壁の内側にいる挑戦者（生きていて、創造・観戦モードでない）。 */
     List<ServerPlayer> intruders(ServerLevel level, BlockPos core) {
-        int r = PressureRoomSeal.reach(dome) + 2;
+        PressureRoomSeal.Room room = PressureRoomSeal.Room.of(level, core);
+        int r = PressureRoomSeal.reach(room) + 2;
         return level.getEntitiesOfClass(ServerPlayer.class, new AABB(core).inflate(r, 30, r),
-                p -> p.isAlive() && !ArenaShield.exempt(p) && PressureRoomSeal.inside(core, dome, p.position()));
+                p -> p.isAlive() && !ArenaShield.exempt(p) && PressureRoomSeal.inside(core, room, p.position()));
     }
 
     /** 隔壁のマスに誰か立っているか（閉じると挟まるので待つ）。 */
@@ -192,14 +191,14 @@ public final class IntrusionAlarm {
 
     /** 部屋の灯（遺構のランプ）を赤い警告灯に替える・戻す。 */
     static void setLights(ServerLevel level, BlockPos core, boolean alarm) {
-        boolean dome = level.getBlockState(core).is(SinguloBlocks.SEAL_CONSOLE.get());
+        PressureRoomSeal.Room room = PressureRoomSeal.Room.of(level, core);
         Block from = alarm ? SinguloBlocks.RUIN_LAMP.get() : SinguloBlocks.RUIN_LAMP_CRIMSON.get();
         BlockState to = (alarm ? SinguloBlocks.RUIN_LAMP_CRIMSON.get() : SinguloBlocks.RUIN_LAMP.get()).defaultBlockState();
-        int r = dome ? 18 : 23;
-        int floor = PressureRoomSeal.floor(core, dome);
-        for (BlockPos p : BlockPos.betweenClosed(core.getX() - r, floor - 1, core.getZ() - r, core.getX() + r, floor + (dome ? 20 : 28),
+        int r = room.lightRadius;
+        int floor = PressureRoomSeal.floor(core, room);
+        for (BlockPos p : BlockPos.betweenClosed(core.getX() - r, floor - 1, core.getZ() - r, core.getX() + r, floor + room.lightTop,
                 core.getZ() + r)) {
-            if (level.getBlockState(p).is(from) && PressureRoomSeal.shell(core, dome, p)) {
+            if (level.getBlockState(p).is(from) && PressureRoomSeal.shell(core, room, p)) {
                 level.setBlock(p, to, Block.UPDATE_ALL);
             }
         }

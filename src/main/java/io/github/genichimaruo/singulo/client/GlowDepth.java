@@ -161,6 +161,7 @@ final class GlowDepth extends RenderType {
      */
     static final class JetGroup {
         final Vec3 core;
+        final LensGroup lensGroup = new LensGroup();
         private final MultiBufferSource.BufferSource far;
         private final MultiBufferSource.BufferSource near;
         private boolean farPending;

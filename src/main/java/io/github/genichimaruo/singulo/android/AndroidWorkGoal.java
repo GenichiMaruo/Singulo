@@ -228,7 +228,8 @@ final class AndroidWorkGoal extends Goal {
     @Override
     public boolean canUse() {
         // 襲われて戦っている間は止める（作業の進みは残る。片付けたら、止めた所から続ける）
-        return android.isGuard() && android.workConsole() != null && android.active() && android.printed() && android.getTarget() == null;
+        return android.isGuard() && android.workConsole() != null && android.mode() != RuinAndroid.MODE_PROGRAM && android.active() && android.printed()
+                && android.getTarget() == null;
     }
 
     @Override
@@ -1164,7 +1165,7 @@ final class AndroidWorkGoal extends Goal {
             ItemStack rest = net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(h, s.copyWithCount(give), false);
             int in = give - rest.getCount();
             moved += in;
-            android.inventory().setItem(slot, s.copyWithCount(s.getCount() - in));
+            if (in > 0) android.inventory().removeItem(slot, in);
         }
         android.compactCarry();
         return moved;
@@ -1189,7 +1190,7 @@ final class AndroidWorkGoal extends Goal {
             ItemStack rest = net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(h, s.copyWithCount(give), false);
             int in = give - rest.getCount();
             moved += in;
-            android.inventory().setItem(slot, s.copyWithCount(s.getCount() - in));
+            if (in > 0) android.inventory().removeItem(slot, in);
         }
         android.compactCarry();
         return moved;
@@ -1322,12 +1323,16 @@ final class AndroidWorkGoal extends Goal {
         }
         java.util.List<ItemStack> drops = net.minecraft.world.level.block.Block.getDrops(state, level, target, level.getBlockEntity(target),
                 android, tool);
-        if (!fitsInCarry(drops)) {
+        if (!android.fitsInCarry(drops)) {
             stopMining();
             endFull(c, job, what);                   // 壊すと持ち物からあふれる: 壊さずに、ここまでの分で置きに戻る
             return;
         }
-        level.destroyBlock(target, false, android);
+        if (level.getBlockState(target) != state || !level.destroyBlock(target, false, android)) {
+            mineSkip.add(target);
+            stopMining();
+            return;
+        }
         collect(drops, what);
         stopMining();
         android.spend(MINE_COST);
@@ -1496,7 +1501,7 @@ final class AndroidWorkGoal extends Goal {
 
     /** 注文の完成品を副産物より優先する。持ち主の私物や工程で使う材料は捨てない。 */
     private int outputCapacity(ItemStack what, boolean priority) {
-        int room = carryRoom(what);
+        int room = android.carryRoom(what);
         if (priority && room < what.getCount()) {
             for (int slot : android.carrySlots()) {
                 ItemStack held = android.inventory().getItem(slot);
@@ -1505,7 +1510,7 @@ final class AndroidWorkGoal extends Goal {
                 }
                 android.inventory().setItem(slot, ItemStack.EMPTY);
                 drop(held);
-                room = carryRoom(what);
+                room = android.carryRoom(what);
                 if (room >= what.getCount()) {
                     break;
                 }
@@ -1514,18 +1519,6 @@ final class AndroidWorkGoal extends Goal {
         return room;
     }
 
-    private int carryRoom(ItemStack what) {
-        int room = 0;
-        for (int slot : android.carrySlots()) {
-            ItemStack held = android.inventory().getItem(slot);
-            if (held.isEmpty()) {
-                room += what.getMaxStackSize();
-            } else if (ItemStack.isSameItemSameComponents(held, what)) {
-                room += Math.max(0, held.getMaxStackSize() - held.getCount());
-            }
-        }
-        return room;
-    }
 
     private boolean neededForWork(ItemStack held) {
         WorkJob job = android.workJob;
@@ -1667,7 +1660,7 @@ final class AndroidWorkGoal extends Goal {
             return;
         }
         Harvest h = harvestBlock(level, target);
-        if (!fitsInCarry(h.drops())) {
+        if (!android.fitsInCarry(h.drops())) {
             endFull(c, job, what);                   // 取ると持ち物からあふれる: 取らずに、ここまでの分で置きに戻る
             return;
         }
@@ -1932,7 +1925,7 @@ final class AndroidWorkGoal extends Goal {
                 .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.FISHING);
         java.util.List<ItemStack> drops = level.getServer().reloadableRegistries()
                 .getLootTable(net.minecraft.world.level.storage.loot.BuiltInLootTables.FISHING).getRandomItems(params);
-        if (!fitsInCarry(drops)) {
+        if (!android.fitsInCarry(drops)) {
             endFull(c, job, what);                         // 持ち物からあふれる: ここまでの分で置きに戻る
             return;
         }
@@ -2110,7 +2103,7 @@ final class AndroidWorkGoal extends Goal {
             drops.addAll(net.minecraft.world.level.block.Block.getDrops(s, level, p, level.getBlockEntity(p), android, tool));
             cut.add(p);
         }
-        if (!fitsInCarry(drops)) {
+        if (!android.fitsInCarry(drops)) {
             endFull(c, job, what);                   // 切ると持ち物からあふれる: 切らずに、ここまでの分で置きに戻る
             return;
         }
@@ -2978,41 +2971,6 @@ final class AndroidWorkGoal extends Goal {
         return true;
     }
 
-    /**
-     * drops を全部、今の持ち物（作業のスロット）に入れられるか。持ち物へ入れるときと同じ順で数える（同じ物のスタックの空きへ足してから、
-     * 空いているスロットへ）。
-     */
-    private boolean fitsInCarry(java.util.List<ItemStack> drops) {
-        android.compactCarry();
-        java.util.List<ItemStack> sim = new java.util.ArrayList<>();
-        for (int slot : android.carrySlots()) {
-            sim.add(android.inventory().getItem(slot).copy());
-        }
-        for (ItemStack d : drops) {
-            if (d.isEmpty()) {
-                continue;
-            }
-            int left = d.getCount();
-            for (ItemStack held : sim) {
-                if (left > 0 && !held.isEmpty() && ItemStack.isSameItemSameComponents(held, d)) {
-                    int move = Math.min(left, held.getMaxStackSize() - held.getCount());
-                    held.grow(move);
-                    left -= move;
-                }
-            }
-            for (int i = 0; i < sim.size() && left > 0; i++) {
-                if (sim.get(i).isEmpty()) {
-                    int move = Math.min(left, d.getMaxStackSize());
-                    sim.set(i, d.copyWithCount(move));
-                    left -= move;
-                }
-            }
-            if (left > 0) {
-                return false;
-            }
-        }
-        return true;
-    }
 
     /**
      * 掘る・切る・取ると持ち物からあふれると分かった（一緒に出る物は前もって分からない）: 足元に落とさず、ここまでの分で作業を終える。

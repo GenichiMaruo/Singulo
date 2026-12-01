@@ -73,6 +73,9 @@ public final class SinguloItems {
             "magnetic_bottle", () -> new io.github.genichimaruo.singulo.item.MagneticBottleItem(new Item.Properties().rarity(Rarity.RARE), 4));
     public static final DeferredItem<io.github.genichimaruo.singulo.item.NeutrinoScannerItem> NEUTRINO_SCANNER = ITEMS.register(
             "neutrino_scanner", () -> new io.github.genichimaruo.singulo.item.NeutrinoScannerItem(new Item.Properties().rarity(Rarity.RARE), 3));
+    /** 携帯ジャマー（九尾の報酬。近くの遺構のアンドロイドと警備ドローンを止める）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.item.PortableJammerItem> PORTABLE_JAMMER = ITEMS.register(
+            "portable_jammer", () -> new io.github.genichimaruo.singulo.item.PortableJammerItem(new Item.Properties().rarity(Rarity.RARE), 4));
     public static final DeferredItem<io.github.genichimaruo.singulo.item.ExplorerCompassItem> EXPLORER_COMPASS = ITEMS.register(
             "explorer_compass", () -> new io.github.genichimaruo.singulo.item.ExplorerCompassItem(new Item.Properties(), 1));
     public static final DeferredItem<io.github.genichimaruo.singulo.item.FacilityReconstructorItem> FACILITY_RECONSTRUCTOR = ITEMS.register(
@@ -270,6 +273,9 @@ public final class SinguloItems {
             "chemical_sample", () -> new io.github.genichimaruo.singulo.android.work.ChemicalSampleItem(new Item.Properties()));
     public static final DeferredItem<io.github.genichimaruo.singulo.android.work.ProcedureCardItem> PROCEDURE_CARD = ITEMS.register(
             "procedure_card", () -> new io.github.genichimaruo.singulo.android.work.ProcedureCardItem(new Item.Properties()));
+    /** プログラムカード（0.24.0。アンドロイドの動きを Python に似た文で書く）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.program.ProgramCardItem> PROGRAM_CARD = ITEMS.register(
+            "program_card", () -> new io.github.genichimaruo.singulo.android.program.ProgramCardItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<DeferredSpawnEggItem> SECURITY_DRONE_SPAWN_EGG = ITEMS.register("security_drone_spawn_egg",
             () -> new DeferredSpawnEggItem(SinguloEntities.SECURITY_DRONE, 0xECEEF0, 0x78D2F0, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> BLADE_ANDROID_SPAWN_EGG = ITEMS.register("blade_android_spawn_egg",
@@ -291,6 +297,9 @@ public final class SinguloItems {
     /** 放電型のスポーンエッグ（隠し型。一覧には出さない。/give で取る）。 */
     public static final DeferredItem<DeferredSpawnEggItem> SPARK_ANDROID_SPAWN_EGG = ITEMS.register("spark_android_spawn_egg",
             () -> new DeferredSpawnEggItem(SinguloEntities.SPARK_ANDROID, 0x4A4E58, 0xF4F25A, new Item.Properties()));
+    /** 換装型のスポーンエッグ（隠し型。一覧には出さない。/give で取る）。 */
+    public static final DeferredItem<DeferredSpawnEggItem> SHIFT_ANDROID_SPAWN_EGG = ITEMS.register("shift_android_spawn_egg",
+            () -> new DeferredSpawnEggItem(SinguloEntities.SHIFT_ANDROID, 0xC6E8C8, 0x96E6FF, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> HORIZON_WARDEN_SPAWN_EGG = ITEMS.register("horizon_warden_spawn_egg",
             () -> new DeferredSpawnEggItem(SinguloEntities.HORIZON_WARDEN, 0xECEEF0, 0xE86060, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> ECHO_SENTINEL_SPAWN_EGG = ITEMS.register("echo_sentinel_spawn_egg",
@@ -303,6 +312,8 @@ public final class SinguloItems {
             () -> new DeferredSpawnEggItem(SinguloEntities.LAST_ARCHIVIST, 0xECE4D2, 0xFFD27A, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> FOUNDRY_OVERSEER_SPAWN_EGG = ITEMS.register("foundry_overseer_spawn_egg",
             () -> new DeferredSpawnEggItem(SinguloEntities.FOUNDRY_OVERSEER, 0x2E333D, 0xF08C3C, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> NINE_TAILS_SPAWN_EGG = ITEMS.register("nine_tails_spawn_egg",
+            () -> new DeferredSpawnEggItem(SinguloEntities.NINE_TAILS, 0xECECE6, 0x78D2FF, new Item.Properties()));
     /** 封印コンテナからしか出ない道具。 */
     public static final DeferredItem<io.github.genichimaruo.singulo.item.GravityBootsItem> GRAVITY_BOOTS = ITEMS.register(
             "gravity_boots", () -> new io.github.genichimaruo.singulo.item.GravityBootsItem(new Item.Properties().rarity(Rarity.RARE), 3));
@@ -326,6 +337,7 @@ public final class SinguloItems {
             Map.entry("gravity_boots", 3),
             Map.entry("catalyst_stabilizer", 4),
             Map.entry("dimensional_pocket", 5),
+            Map.entry("portable_jammer", 4),
             Map.entry("sealed_record", 5),
             Map.entry("inertial_control_gauntlet", 3),
             Map.entry("graviton_manipulator", 5),
@@ -389,6 +401,7 @@ public final class SinguloItems {
             Map.entry("survey_glasses", 2),
             Map.entry("recipe_card", 2),
             Map.entry("procedure_card", 2),
+            Map.entry("program_card", 2),
             Map.entry("explorer_compass", 1),
             Map.entry("creative_catalyst", 6),
             Map.entry("builder_wand", 6),
@@ -396,13 +409,15 @@ public final class SinguloItems {
 
     /** クリエイティブタブの並び順（用途ごと、その中は段階順）。 */
     public static final List<DeferredItem<? extends Item>> TAB_ORDER = new ArrayList<>();
-    /** 射撃型・刀型とボスのスポーンエッグ、隠し型のメモリと残光の翼は、クリエイティブタブと JEI の一覧から隠す。 */
+    /** 隠し型（射撃型・刀型・放電型・換装型）とボスのスポーンエッグ、隠し型のメモリと残光の翼は、クリエイティブタブと JEI の一覧から隠す。 */
     public static final java.util.Set<String> HIDDEN = java.util.Set.of("gunner_android_spawn_egg", "android_memory_gunner", "afterglow_wings",
             "katana_android_spawn_egg", "android_memory_katana", "spark_android_spawn_egg", "android_memory_spark",
             "horizon_warden_spawn_egg", "echo_sentinel_spawn_egg", "gravity_remnant_spawn_egg", "ergosphere_leviathan_spawn_egg",
-            "last_archivist_spawn_egg", "foundry_overseer_spawn_egg");
+            "last_archivist_spawn_egg", "foundry_overseer_spawn_egg", "nine_tails_spawn_egg",
+            "shift_android_spawn_egg", "android_memory_shift");
     /** 段階に関係なく、名前を紫（エピック）にするアイテム（とても珍しい物）。 */
-    private static final java.util.Set<String> EPIC = java.util.Set.of("android_memory_gunner", "android_memory_katana", "android_memory_spark");
+    private static final java.util.Set<String> EPIC = java.util.Set.of("android_memory_gunner", "android_memory_katana", "android_memory_spark",
+            "android_memory_shift");
 
     static {
         // 装置ブロック
@@ -491,6 +506,7 @@ public final class SinguloItems {
         block(SinguloBlocks.DEGENERATE_FURNACE_CONTROLLER, 4);
         block(SinguloBlocks.PROBE_STATION, 4);
         block(SinguloBlocks.ANDROID_STATION, 2);
+        block(SinguloBlocks.ANDROID_UPGRADE_BENCH, 4);
         block(SinguloBlocks.DRONE_STATION, 2);
         block(SinguloBlocks.DRONE_PORT, 2);
         block(SinguloBlocks.FLUID_DRONE_PORT, 2);
@@ -536,6 +552,7 @@ public final class SinguloItems {
         TAB_ORDER.add(SURVEY_GLASSES);
         TAB_ORDER.add(RECIPE_CARD);
         TAB_ORDER.add(PROCEDURE_CARD);
+        TAB_ORDER.add(PROGRAM_CARD);
         TAB_ORDER.addAll(ACCESSORIES);
         block(SinguloBlocks.SMES_MODULE, 4);
         block(SinguloBlocks.TOPOLOGICAL_WIRE, 4);
@@ -691,6 +708,7 @@ public final class SinguloItems {
         TAB_ORDER.add(GRAVITY_BOOTS);
         TAB_ORDER.add(CATALYST_STABILIZER);
         TAB_ORDER.add(DIMENSIONAL_POCKET);
+        TAB_ORDER.add(PORTABLE_JAMMER);
         TAB_ORDER.add(SEALED_RECORD);
         // クリエイティブ専用（並びの最後）
         block(SinguloBlocks.CREATIVE_ENERGY_SOURCE, 6);

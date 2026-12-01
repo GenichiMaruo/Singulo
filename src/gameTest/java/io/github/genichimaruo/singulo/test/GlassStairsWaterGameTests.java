@@ -54,6 +54,67 @@ public final class GlassStairsWaterGameTests {
         h.setBlock(slabAt, SinguloBlocks.VARIANTS.get("android_gate_glass_slab").get().defaultBlockState()
                 .setValue(net.minecraft.world.level.block.SlabBlock.WATERLOGGED, true));
         h.assertTrue(h.getLevel().getFluidState(h.absolutePos(slabAt)).is(Fluids.WATER), "Waterlogged glass slab holds no water");
+        // 階段の格子（0.24.0 で区画を形の境目で切るようにした）は、2×2×2 の区画と同じ所を埋める
+        GlassJoin.Grid stairs = GlassJoin.grid(north);
+        for (int i = 0; i < 8; i++) {
+            boolean glass = stairs.filledAt((i & 1) * 0.5 + 0.25, (i >> 1 & 1) * 0.5 + 0.25, (i >> 2 & 1) * 0.5 + 0.25);
+            h.assertTrue(glass == ((GlassJoin.filledOctants(north) >> i & 1) != 0), "Stairs grid differs at " + i);
+        }
+        h.succeed();
+    }
+
+    /**
+     * ガラスの塀（0.24.0）: 模様のないガラス5種。アンドロイド用はぶつかり方を持つ形。水は入り、ガラスの中（柱と腕）は水を描かない区画、
+     * そのまわりは水を描く区画に分かれる。
+     */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void glassWallsHoldWaterAroundThePostAndArms(GameTestHelper h) {
+        for (String id : new String[] {"white_glass_panel_wall", "black_reinforced_glass_wall", "collapsar_reinforced_glass_wall",
+                "android_gate_glass_wall", "android_barrier_glass_wall"}) {
+            var wall = SinguloBlocks.VARIANTS.get(id).get();
+            h.assertTrue(wall instanceof GlassJoin.Wall, id + " is not a glass wall");
+            h.assertTrue(id.startsWith("android") == (wall instanceof io.github.genichimaruo.singulo.android.AndroidGlassWall),
+                    id + " has the wrong android behaviour");
+        }
+        var block = SinguloBlocks.VARIANTS.get("white_glass_panel_wall").get();
+        BlockState state = block.defaultBlockState().setValue(net.minecraft.world.level.block.WallBlock.UP, true)
+                .setValue(net.minecraft.world.level.block.WallBlock.NORTH_WALL, net.minecraft.world.level.block.state.properties.WallSide.LOW);
+        GlassJoin.Grid grid = GlassJoin.grid(state);
+        h.assertTrue(grid.filledAt(0.5, 0.5, 0.5), "Post is not glass");
+        h.assertTrue(grid.filledAt(0.5, 0.5, 0.1), "North arm is not glass");
+        h.assertFalse(grid.filledAt(0.5, 0.95, 0.1), "Water above the low arm is hidden");
+        h.assertFalse(grid.filledAt(0.5, 0.5, 0.9), "Water south of the post is hidden");
+        h.assertFalse(grid.filledAt(0.1, 0.5, 0.5), "Water west of the post is hidden");
+        h.assertFalse(grid.filledAt(0.28, 0.5, 0.1), "Water beside the arm is hidden");
+        BlockPos at = new BlockPos(2, 1, 2);
+        h.setBlock(at, state.setValue(net.minecraft.world.level.block.WallBlock.WATERLOGGED, true));
+        h.assertTrue(h.getLevel().getFluidState(h.absolutePos(at)).is(Fluids.WATER), "Waterlogged glass wall holds no water");
+        h.succeed();
+    }
+
+    /** ガラスの塀の腕の端（0.24.0）: 同じガラスの塀・元のガラスへ続く端には枠を描かず、ほかの種類の塀へつながる端にだけ描く。 */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void glassWallsCapOnlyTowardOtherWalls(GameTestHelper h) {
+        var wall = (GlassJoin.Wall) SinguloBlocks.VARIANTS.get("black_reinforced_glass_wall").get();
+        BlockPos west = new BlockPos(1, 1, 3), mid = new BlockPos(2, 1, 3), east = new BlockPos(3, 1, 3);
+        h.setBlock(west, wall.defaultBlockState());
+        h.setBlock(mid, wall.defaultBlockState());
+        h.setBlock(east, net.minecraft.world.level.block.Blocks.COBBLESTONE_WALL);
+        for (BlockPos p : new BlockPos[] {west, mid}) {
+            h.setBlock(p, h.getBlockState(p).updateShape(Direction.EAST, h.getBlockState(p.east()), h.getLevel(),
+                    h.absolutePos(p), h.absolutePos(p.east())));
+        }
+        BlockState m = h.getBlockState(mid);
+        h.assertTrue(m.getValue(net.minecraft.world.level.block.WallBlock.EAST_WALL) != net.minecraft.world.level.block.state.properties.WallSide.NONE,
+                "Glass wall does not connect to the stone wall");
+        // 端の枠は状態に持たせず、描くときに隣を見て決める（状態の数はバニラの塀と同じ）
+        h.assertTrue(wall.getStateDefinition().getPossibleStates().size() == 324, "Glass wall has extra block states");
+        int caps = wall.caps(m, h.getLevel(), h.absolutePos(mid));
+        h.assertTrue((caps >> Direction.EAST.get2DDataValue() & 1) != 0, "No frame toward the stone wall");
+        h.assertTrue((caps >> Direction.WEST.get2DDataValue() & 1) == 0, "Frame between two glass walls of the same glass");
+        BlockState w = h.getBlockState(west);
+        h.assertTrue((wall.caps(w, h.getLevel(), h.absolutePos(west)) >> Direction.EAST.get2DDataValue() & 1) == 0,
+                "Frame between two glass walls of the same glass");
         h.succeed();
     }
 }

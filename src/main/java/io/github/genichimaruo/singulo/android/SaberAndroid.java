@@ -64,13 +64,23 @@ public class SaberAndroid extends RuinAndroid {
     static final int COST_SWEEP = 250;
     static final int COST_GUARD = 170;
     static final int COST_WAVE = 295;
+    /** 斬撃波を扇に開く角度（隣どうし）。 */
+    static final float WAVE_SPREAD = 14;
+
+    /** 一度に放つ斬撃波の数（武器の改造1回ごとに +1）。 */
+    public int waves() {
+        return 1 + weaponLevel();
+    }
     static final int COST_CUT = 60;
+
+    static boolean combat(int s) {
+        return s >= STATE_THRUST_WINDUP && s <= STATE_CUT;
+    }
 
     /** 薙ぎ払い・突きの軌跡と、光の盾（飛ぶ斬撃は別の実体なので、それ自身で描かれる）。 */
     @Override
     protected double moveReach() {
-        int s = state();
-        return s >= STATE_THRUST_WINDUP && s <= STATE_CUT ? THRUST_REACH + 1 : 0;
+        return combat(state()) ? THRUST_REACH + 1 : 0;
     }
 
     public SaberAndroid(EntityType<? extends SaberAndroid> type, Level level) {
@@ -147,12 +157,12 @@ public class SaberAndroid extends RuinAndroid {
 
         @Override
         public boolean canContinueToUse() {
-            return canUse() || state() >= 30 && active();
+            return canUse() || combat(state()) && active();
         }
 
         @Override
         public void stop() {
-            if (active()) {
+            if (combat(state())) {
                 setState(STATE_IDLE);
             }
             getNavigation().stop();
@@ -171,7 +181,7 @@ public class SaberAndroid extends RuinAndroid {
             LivingEntity target = getTarget();
             int s = state();
             if (target == null) {
-                if (s >= 30 && stateTicks > 20) {
+                if (combat(s) && stateTicks > 20) {
                     setState(STATE_IDLE);
                 }
                 return;
@@ -238,7 +248,12 @@ public class SaberAndroid extends RuinAndroid {
                     hold(target);
                     if (stateTicks == 7) {
                         Vec3 dir = target.getEyePosition().subtract(position().add(0, 1.0, 0)).normalize();
-                        AndroidCrescent.shoot(level, SaberAndroid.this, dir);
+                        // 武器の改造: 改造1回ごとに1つ、左右へ扇に開いた斬撃波を足す
+                        int waves = waves();
+                        for (int i = 0; i < waves; i++) {
+                            float spread = (i - (waves - 1) / 2F) * WAVE_SPREAD * Mth.DEG_TO_RAD;
+                            AndroidCrescent.shoot(level, SaberAndroid.this, dir.yRot(spread));
+                        }
                         playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.6F);
                         level.sendParticles(ParticleTypes.SWEEP_ATTACK, getX() + dir.x, getY() + 1.0, getZ() + dir.z, 1, 0, 0, 0, 0);
                     }

@@ -76,6 +76,11 @@ public class SparkAndroid extends RuinAndroid {
     /** 連鎖で次の相手へ跳べる距離と、つなげる数（最初の相手を含む）。 */
     public static final double ARC_HOP = 4.5;
     public static final int ARC_CHAIN = 3;
+
+    /** アークが連鎖する数（武器の改造1回ごとに +1）。 */
+    public int arcChain() {
+        return ARC_CHAIN + weaponLevel();
+    }
     public static final double PALM_REACH = 2.4;
     public static final double FIELD_RADIUS = 4;
     public static final double TENRAI_RADIUS = 10;
@@ -197,7 +202,7 @@ public class SparkAndroid extends RuinAndroid {
         double r = fieldLeft() > 0 ? FIELD_RADIUS + 1 : 0;
         int s = state();
         if (s == STATE_TENRAI_CHARGE || s == STATE_TENRAI_STRIKE) r = Math.max(r, TENRAI_RADIUS + 1);
-        if (arcFlash() > 0 || s == STATE_ARC) r = Math.max(r, ARC_RANGE + ARC_HOP * (ARC_CHAIN - 1) + 1);
+        if (arcFlash() > 0 || s == STATE_ARC) r = Math.max(r, ARC_RANGE + ARC_HOP * (arcChain() - 1) + 1);
         if (linkKind() != LINK_NONE) r = Math.max(r, LINK_RANGE + 1);
         return r;
     }
@@ -361,7 +366,7 @@ public class SparkAndroid extends RuinAndroid {
         Set<LivingEntity> hit = new HashSet<>();
         LivingEntity current = target;
         float damage = ARC_DAMAGE;
-        while (current != null && hit.size() < ARC_CHAIN) {
+        while (current != null && hit.size() < arcChain()) {
             hit.add(current);
             Vec3 c = current.getBoundingBox().getCenter();
             path.add(c);

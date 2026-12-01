@@ -151,6 +151,8 @@ public abstract class RuinAndroid extends Monster {
     public static final int MODE_FOLLOW = 2;
     /** 巡回: ステーションで決めた巡回路を回る（{@link AndroidPatrol}）。 */
     public static final int MODE_PATROL = 3;
+    /** プログラム: ステーションのプログラムカードの通りに動く（{@link AndroidProgram}。0.24.0）。 */
+    public static final int MODE_PROGRAM = 4;
     /** 護衛が敵を探す範囲（ステーションか持ち主から）。 */
     public static final double GUARD_RANGE = 14;
     public static final int WANDER_RADIUS = 16;
@@ -305,6 +307,20 @@ public abstract class RuinAndroid extends Monster {
             "farm", "ranch", "fell", "use", "fish", "plant"};
     /** バックパックアップグレードを積んでいるか（見た目のため）。 */
     private static final EntityDataAccessor<Boolean> BACKPACK = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.BOOLEAN);
+    /** 妨害で止まっているか（{@link io.github.genichimaruo.singulo.ruin.AndroidJam}）。目の光が消え、火花が散る。 */
+    private static final EntityDataAccessor<Boolean> JAMMED = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.BOOLEAN);
+    /** 武器の改造の回数（{@link AndroidUpgrades#weapon}。鞭の長さ・ビットの数などの見た目のため、手元にも送る）。 */
+    private static final EntityDataAccessor<Integer> WEAPON_LEVEL = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
+    /** 改良の段数（0〜6。手元で装甲の縁の色と肩の印を描くため）。 */
+    private static final EntityDataAccessor<Integer> UPGRADE_TIER = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
+    /** 止めたボスの UUID（保存する）と、そのボスが見つからなかった回数（読み込み直した直後は、ボスがまだ現れていないことがある）。 */
+    @Nullable
+    private java.util.UUID jammedBy;
+    private int jamMissing;
+    /** 携帯ジャマーで止まっている残りの tick（保存する）。ボスの妨害と違い、止まっている間も傷つき、狙われる。 */
+    private int jamTicks;
+    /** 印刷したメモリの改良（0.24.0。体力と走りの速さは属性の補正、基礎攻撃力は与えるダメージにかける）。 */
+    private AndroidUpgrades upgrades = AndroidUpgrades.NONE;
 
     /**
      * 護衛の持ち物: 0 は自己修理キット（1スタック）、1 は装甲板（胸当てとして働く）、2 はバッテリーアップグレード（2個まで）、
@@ -348,7 +364,7 @@ public abstract class RuinAndroid extends Monster {
     /** アンドロイドの画面で切り替えたが、まだステーションに伝えていない（ステーションが読み込まれていない）。 */
     private boolean escortPending;
     /** ステーションの許可証に登録された人（持ち主のほかに画面を開け、持ち主がいないときはこの人たちに追従する）。 */
-    private final java.util.List<java.util.UUID> members = new java.util.ArrayList<>();
+    private final java.util.Set<java.util.UUID> members = new java.util.LinkedHashSet<>();
     /** 追従する人（許可証に登録された人から選ぶ。null は持ち主）。 */
     @Nullable
     private java.util.UUID leader;
@@ -589,6 +605,17 @@ public abstract class RuinAndroid extends Monster {
     /** 昼寝しているか（クライアントでも見える）。 */
     public boolean napping() {
         return entityData.get(NAPPING);
+    }
+
+    private float napLids, napLidsO;
+
+    /** Fraction of the eye covered by the eyelid, including the transition into and out of a nap. */
+    public float eyelidClosure(float partialTick) {
+        int period = 70 + Math.floorMod(getId() * 37, 50);
+        float phase = Math.floorMod(tickCount + getId() * 13, period) + partialTick;
+        float blink = Mth.clamp(Math.min(phase, 4 - phase), 0, 1);
+        float closed = Math.max(blink, Mth.lerp(partialTick, napLidsO, napLids));
+        return closed * closed * (3 - 2 * closed);
     }
 
     void setNapping(boolean napping) {
@@ -1432,36 +1459,12 @@ public abstract class RuinAndroid extends Monster {
 
     /** 持ち物とバックパックに、この物が少しでも入るか。 */
     private boolean canCarry(net.minecraft.world.item.ItemStack stack) {
-        for (int slot : allCarrySlots()) {
-            net.minecraft.world.item.ItemStack s = inventory.getItem(slot);
-            if (s.isEmpty() || net.minecraft.world.item.ItemStack.isSameItemSameComponents(s, stack) && s.getCount() < s.getMaxStackSize()) {
-                return true;
-            }
-        }
-        return false;
+        return inventory.room(allCarrySlots(), stack) > 0;
     }
 
     /** 持ち物とバックパックへ入れる（同じ物に重ね、残りを空いた枠へ。入りきらなかった分を返す）。 */
     private net.minecraft.world.item.ItemStack carry(net.minecraft.world.item.ItemStack stack) {
-        net.minecraft.world.item.ItemStack rest = stack.copy();
-        int[] slots = allCarrySlots();
-        for (int slot : slots) {
-            net.minecraft.world.item.ItemStack s = inventory.getItem(slot);
-            if (!rest.isEmpty() && !s.isEmpty() && net.minecraft.world.item.ItemStack.isSameItemSameComponents(s, rest)) {
-                int n = Math.min(rest.getCount(), s.getMaxStackSize() - s.getCount());
-                inventory.growCargo(slot, n, n);
-                rest.shrink(n);
-            }
-        }
-        for (int slot : slots) {
-            if (!rest.isEmpty() && inventory.getItem(slot).isEmpty()) {
-                inventory.setItem(slot, rest);
-                inventory.setPickups(slot, rest.getCount());
-                rest = net.minecraft.world.item.ItemStack.EMPTY;
-            }
-        }
-        inventory.setChanged();
-        return rest;
+        return inventory.insertCargo(allCarrySlots(), stack, true);
     }
 
     /** 護衛として手が空いているか（戦い・作業・預けに行く途中・戻る・充電でない）。 */
@@ -1821,27 +1824,20 @@ public abstract class RuinAndroid extends Monster {
     }
 
     /** 持ち物に入れる（同じ物に重ねてから、空きへ）。入りきらなかった分を返す。 */
-    public net.minecraft.world.item.ItemStack addToCarry(net.minecraft.world.item.ItemStack stack) {
-        compactCarry();                                 // 同じ物の半端なスタックをまとめてから入れる（分かれたままだと枠が足りなくなる）
-        net.minecraft.world.item.ItemStack rest = stack.copy();
-        for (int pass = 0; pass < 2 && !rest.isEmpty(); pass++) {
-            for (int slot : carrySlots()) {
-                net.minecraft.world.item.ItemStack s = inventory.getItem(slot);
-                if (pass == 0 && !s.isEmpty() && net.minecraft.world.item.ItemStack.isSameItemSameComponents(s, rest)) {
-                    int move = Math.min(rest.getCount(), s.getMaxStackSize() - s.getCount());
-                    s.grow(move);
-                    rest.shrink(move);
-                } else if (pass == 1 && s.isEmpty()) {
-                    inventory.setItem(slot, rest);
-                    rest = net.minecraft.world.item.ItemStack.EMPTY;
-                }
-                if (rest.isEmpty()) {
-                    break;
-                }
-            }
-        }
-        inventory.setChanged();
-        return rest;
+    public ItemStack addToCarry(ItemStack stack) {
+        int[] slots = carrySlots();
+        compactCarry(slots);
+        return inventory.insertCargo(slots, stack, false);
+    }
+
+    public boolean fitsInCarry(Iterable<ItemStack> items) {
+        int[] slots = carrySlots();
+        compactCarry(slots);
+        return inventory.fits(slots, items);
+    }
+
+    int carryRoom(ItemStack item) {
+        return inventory.room(carrySlots(), item);
     }
 
     /** 持ち物から、見本と同じ物を count 個取り出す（足りなければ取らずに false）。 */
@@ -2104,6 +2100,7 @@ public abstract class RuinAndroid extends Monster {
     void loseStation() {
         if (guard) {
             setHome(null);
+            if (program != null) program.configure("", java.util.List.of());
         }
     }
 
@@ -2136,6 +2133,9 @@ public abstract class RuinAndroid extends Monster {
         }
         builder.define(PATROL_LOG, new CompoundTag());
         builder.define(BACKPACK, false);
+        builder.define(JAMMED, false);
+        builder.define(WEAPON_LEVEL, 0);
+        builder.define(UPGRADE_TIER, 0);
         builder.define(FLOATING, false);
         builder.define(WORKING, false);
         builder.define(ACTIVITY, ACT_NONE);
@@ -2148,6 +2148,30 @@ public abstract class RuinAndroid extends Monster {
     // ------------------------------------------------------------------ 護衛（プレイヤーのアンドロイド）
 
     /** 組立ステーションで印刷した護衛にする。 */
+    /** 印刷したメモリの改良。 */
+    public AndroidUpgrades upgrades() {
+        return upgrades;
+    }
+
+    /** 武器の改造の回数（0 は改造していない。手元でも分かる）。 */
+    public int weaponLevel() {
+        return entityData.get(WEAPON_LEVEL);
+    }
+
+    /** 改良の段数（0 は改良していない。手元でも分かる）。 */
+    public int upgradeTier() {
+        return entityData.get(UPGRADE_TIER);
+    }
+
+    /** メモリの改良を写す（印刷するとき）。体力は満タンにする。 */
+    public void applyUpgrades(AndroidUpgrades upgrades) {
+        this.upgrades = upgrades;
+        entityData.set(WEAPON_LEVEL, upgrades.weapon());
+        entityData.set(UPGRADE_TIER, upgrades.tier());
+        upgrades.applyAttributes(this);
+        setHealth(getMaxHealth());
+    }
+
     public void makeGuard(@Nullable java.util.UUID owner, BlockPos station, int mode, int retreatPercent) {
         this.guard = true;
         entityData.set(GUARD, true);
@@ -2159,6 +2183,8 @@ public abstract class RuinAndroid extends Monster {
 
     /** 巡回（巡回路・記録）。 */
     final AndroidPatrol patrol = new AndroidPatrol(this);
+    /** 動き方「プログラム」（0.24.0）。 */
+    AndroidProgram program;
     /** 仲間に呼ばれて迎え撃つ相手（片付いたら、元の持ち場へ戻る）。 */
     @Nullable
     private LivingEntity assistTarget;
@@ -2296,6 +2322,56 @@ public abstract class RuinAndroid extends Monster {
         patrol.configure(route, backAndForth, nightOnly, dwellTicks);
     }
 
+    /** ステーションのプログラムと、名前の付いた場所を受け取る（変わったら最初から動かす）。 */
+    void setProgram(String source, java.util.List<AndroidProgram.Point> points) {
+        setProgram(source, points, false);
+    }
+
+    void setProgram(String source, java.util.List<AndroidProgram.Point> points, boolean restartRequested) {
+        if (program != null) {
+            program.configure(source, points, restartRequested);
+        }
+    }
+
+    /** プログラムを最初から動かし直す（ステーションの「もう一度」）。 */
+    void restartProgram() {
+        if (program != null) {
+            program.restart();
+        }
+    }
+
+    /** プログラムの様子（{@link AndroidProgram#P_RUNNING} など）と、今の行、画面に出す一言。 */
+    int programStatus() {
+        return mode != MODE_PROGRAM || program == null ? AndroidProgram.P_NONE : program.status(!active() || getTarget() != null);
+    }
+
+    int programLine() {
+        return program == null ? 0 : program.line();
+    }
+
+    String programMessage() {
+        return mode != MODE_PROGRAM || program == null ? "" : program.message();
+    }
+
+    String programLog() {
+        return mode != MODE_PROGRAM || program == null ? "" : program.log();
+    }
+
+    /** ステーションの許可証に登録された人（プログラムが、その人の飼っている動物を攻撃しないため）。 */
+    boolean programMember(java.util.UUID id) {
+        return members.contains(id);
+    }
+
+    /** 自分で敵を探す・打たれて仕返しするか（プログラムの auto_fight(False) なら、しない）。 */
+    private boolean fightsOnItsOwn() {
+        return mode != MODE_PROGRAM || program == null || program.autoFight();
+    }
+
+    /** 手がふさがっているか（作業指令台の作業中か、プログラムを動かしている）。暇なときの充電・修理・暮らしをしない。 */
+    boolean busy() {
+        return isWorking() || mode == MODE_PROGRAM && program != null && program.runnable();
+    }
+
     /** 仲間に呼ばれた: その相手を迎え撃つ（持ち場から離れていても）。 */
     public void assist(LivingEntity target) {
         assistTarget = target;
@@ -2323,13 +2399,13 @@ public abstract class RuinAndroid extends Monster {
 
     /** ステーションの設定を受け取る。 */
     public void configure(int mode, int retreatPercent) {
-        this.mode = Mth.clamp(mode, MODE_GUARD, MODE_PATROL);
+        this.mode = Mth.clamp(mode, MODE_GUARD, MODE_PROGRAM);
         this.retreatPercent = Mth.clamp(retreatPercent, 0, 90);
         BlockPos home = home();
         if (home != null) {
             if (this.mode == MODE_WANDER) {
                 restrictTo(home, WANDER_RADIUS);
-            } else if (this.mode == MODE_FOLLOW || this.mode == MODE_PATROL) {
+            } else if (this.mode == MODE_FOLLOW || this.mode == MODE_PATROL || this.mode == MODE_PROGRAM) {
                 clearRestriction();
             } else {
                 restrictTo(home, 4);
@@ -2545,7 +2621,11 @@ public abstract class RuinAndroid extends Monster {
             return false;
         }
         if (guardSide) {
-            return hostileToGuards(e) || owner instanceof RuinAndroid a && (a.intruder(e) || a.bossHunter() && isBoss(e));
+            if (owner instanceof RuinAndroid a && a.mode == MODE_PROGRAM && a.program != null && !a.program.autoFight()) {
+                return a.program.isAttackTarget(e);      // auto_fight(False): 技は attack の相手にだけ当てる（範囲の技で、ほかのモブを巻き込まない）
+            }
+            return hostileToGuards(e) || owner instanceof RuinAndroid a && (a.intruder(e) || a.bossHunter() && isBoss(e)
+                    || a.program != null && a.program.isAttackTarget(e));
         }
         return !RuinGuards.isGuard(e) && !(owner != null && owner.isAlliedTo(e));
     }
@@ -2562,6 +2642,14 @@ public abstract class RuinAndroid extends Monster {
 
     /** 護衛が狙う相手か（敵対モブと、許可証に載っていない人。護衛のアンドロイドと飼われた動物は除く）。 */
     boolean guardTargets(LivingEntity e) {
+        if (mode == MODE_PROGRAM && program != null) {
+            if (program.isAttackTarget(e)) {
+                return e.isAlive();                    // プログラムの attack の相手（敵でなくても、範囲は AndroidProgram が見る）
+            }
+            if (!program.autoFight()) {
+                return false;                          // auto_fight(False): 自分では戦わない
+            }
+        }
         if (e == assistTarget && e.isAlive() && e.distanceToSqr(this) < AndroidPatrol.CALL_RANGE * AndroidPatrol.CALL_RANGE) {
             return true;                           // 仲間に呼ばれた相手
         }
@@ -2868,6 +2956,11 @@ public abstract class RuinAndroid extends Monster {
         return level == null ? null : registeredStation(level, homeAddress.pos());
     }
 
+    /** Exact client frame time in ticks, including for long-lived companions. */
+    public double animationAge(float partialTick) {
+        return (double) tickCount + partialTick;
+    }
+
     /** クライアント: 今の動きを始めてからの時間（tick、小数）。 */
     public float stateTime(float partialTick) {
         return tickCount - clientStateStart + partialTick;
@@ -2876,6 +2969,9 @@ public abstract class RuinAndroid extends Monster {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
+        if (NAPPING.equals(key) && level().isClientSide && tickCount == 0) {
+            napLidsO = napLids = napping() ? 1 : 0;
+        }
         if (GESTURE.equals(key) && level().isClientSide) {
             clientGestureStart = tickCount;
         }
@@ -2902,6 +2998,8 @@ public abstract class RuinAndroid extends Monster {
         goalSelector.addGoal(1, new PowerGoal());
         workGoal = new AndroidWorkGoal(this);
         goalSelector.addGoal(2, workGoal);
+        program = new AndroidProgram(this);            // 親のコンストラクタから呼ばれるので、ここで作る（フィールドの初期化より先）
+        goalSelector.addGoal(2, program.new ProgramGoal());
         registerCombat();
         life = new AndroidLife(this);
         goalSelector.addGoal(3, new StashGoal());
@@ -2921,13 +3019,14 @@ public abstract class RuinAndroid extends Monster {
         targetSelector.addGoal(1, new HurtByTargetGoal(this) {
             @Override
             public boolean canUse() {
-                return super.canUse() && !(guard && (getLastHurtByMob() instanceof Player p && !intruder(p)
+                return super.canUse() && fightsOnItsOwn() && !(guard && (getLastHurtByMob() instanceof Player p && !intruder(p)
                         || getLastHurtByMob() instanceof RuinAndroid a && a.isGuard()));
             }
         });
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, p -> !guard || guardTargets(p)));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
+                p -> !guard || fightsOnItsOwn() && guardTargets(p)));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.Mob.class, 5, true, false,
-                e -> guard && guardTargets(e)));
+                e -> guard && fightsOnItsOwn() && guardTargets(e)));
     }
 
     /** 型ごとの戦い方（優先度 2〜5）。 */
@@ -2940,6 +3039,8 @@ public abstract class RuinAndroid extends Monster {
         }
         super.tick();
         if (level().isClientSide) {
+            napLidsO = napLids;
+            napLids = Mth.approach(napLids, napping() ? 1 : 0, .5F);
             tickThrusters();
             return;
         }
@@ -2962,6 +3063,10 @@ public abstract class RuinAndroid extends Monster {
                 }
                 discard();
             }
+            return;
+        }
+        if (jammedBy != null || jamTicks > 0) {
+            tickJammed((ServerLevel) level());
             return;
         }
         if (repairCooldown > 0) {
@@ -3008,19 +3113,22 @@ public abstract class RuinAndroid extends Monster {
             // 充電中（ステーションの上を除く。ステーションは体力も直す）でも、体力が減ったら自己修理キットを使う
             useRepairKit((ServerLevel) level());
         }
-        if (guard && printed() && active() && mode != MODE_FOLLOW && getTarget() == null && !isWorking() && home != null
+        if (guard && printed() && active() && mode != MODE_FOLLOW && getTarget() == null && !busy() && home != null
                 && retreatCooldown <= 0 && tickCount % 20 == 7 && getHealth() < getMaxHealth()
                 && tickCount - getLastHurtByMobTimestamp() > 100 && level().getBlockEntity(home) instanceof AndroidStationBlockEntity) {
             // 傷ついていて、手が空いている（戦っていない・作業していない）: ステーションへ戻って直す
             setState(STATE_RETREAT);
         }
-        if (guard && printed() && active() && mode != MODE_FOLLOW && getTarget() == null && !isWorking() && home != null
+        if (guard && printed() && active() && mode != MODE_FOLLOW && getTarget() == null && !busy() && home != null
                 && retreatCooldown <= 0 && tickCount % 20 == 13 && charge() < maxCharge()
                 && tickCount - getLastHurtByMobTimestamp() > 100
                 && Vec3.atBottomCenterOf(home.above()).distanceToSqr(position()) < TOP_UP_RANGE * TOP_UP_RANGE
                 && level().getBlockEntity(home) instanceof AndroidStationBlockEntity) {
             // 手が空いていて、ステーションの近くにいて、充電が減っている: 満タンにしに戻る（暇なときは満タンを目指す）
             setState(STATE_RETREAT);
+        }
+        if (program != null) {
+            program.watch();                           // プログラムの attack: 相手が倒れたか・範囲を出たか
         }
         if (guard && getTarget() != null && !guardTargets(getTarget())) {
             setTarget(null);
@@ -3080,6 +3188,99 @@ public abstract class RuinAndroid extends Monster {
         }
     }
 
+    // ------------------------------------------------------------------ 妨害
+
+    /** 妨害で止まっているか（手元でも分かる）。 */
+    public boolean jammed() {
+        return level().isClientSide ? entityData.get(JAMMED) : jammedBy != null || jamTicks > 0;
+    }
+
+    /** ボスの妨害で止まっているか（傷つかず、狙われない）。携帯ジャマーで止まっているだけなら偽。 */
+    private boolean bossJammed() {
+        return jammedBy != null;
+    }
+
+    /** 携帯ジャマー: ticks のあいだ止める（もっと長く止まっていれば、そのまま）。戦い・作業をやめ、狙いを外す。 */
+    public void jamFor(int ticks) {
+        if (!jammed()) {
+            playSound(io.github.genichimaruo.singulo.registry.SinguloSounds.get("android.power_down"), 0.8F, 0.7F);
+        }
+        jamTicks = Math.max(jamTicks, ticks);
+        entityData.set(JAMMED, true);
+        setTarget(null);
+        getNavigation().stop();
+        setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
+    }
+
+    @Nullable
+    public java.util.UUID jammedBy() {
+        return jammedBy;
+    }
+
+    /** 妨害で止める（source が倒されるか、いなくなるまで）。戦い・作業・プログラムをやめ、狙いを外す。 */
+    public void jam(java.util.UUID source) {
+        if (!jammed()) {
+            playSound(io.github.genichimaruo.singulo.registry.SinguloSounds.get("android.power_down"), 0.8F, 0.7F);
+        }
+        jammedBy = source;
+        jamMissing = 0;
+        entityData.set(JAMMED, true);
+        setTarget(null);
+        getNavigation().stop();
+        setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
+    }
+
+    /** 妨害を解く。 */
+    public void unjam() {
+        if (jammedBy == null) {
+            return;
+        }
+        jammedBy = null;
+        jamMissing = 0;
+        if (jamTicks > 0) {
+            return;                                        // 携帯ジャマーの時間が残っていれば、それが切れるまで止まったまま
+        }
+        entityData.set(JAMMED, false);
+        playSound(io.github.genichimaruo.singulo.registry.SinguloSounds.get("android.charged"), 0.8F, 1.2F);
+    }
+
+    /** 止まっている間: 動かず、火花を散らす。止めたボスがいなくなったら、携帯ジャマーの時間が切れたら動き出す。 */
+    private void tickJammed(ServerLevel level) {
+        getNavigation().stop();
+        setTarget(null);
+        setDeltaMovement(0, getDeltaMovement().y, 0);
+        if (jamTicks > 0 && --jamTicks == 0 && jammedBy == null) {
+            entityData.set(JAMMED, false);
+            playSound(io.github.genichimaruo.singulo.registry.SinguloSounds.get("android.charged"), 0.8F, 1.2F);
+            return;
+        }
+        if (jammedBy != null && tickCount % 20 == 0) {
+            Entity source = level.getEntity(jammedBy);
+            boolean present = source instanceof LivingEntity l && l.isAlive();
+            jamMissing = present ? 0 : jamMissing + 1;
+            if (jamMissing >= 3) {
+                unjam();
+                return;
+            }
+        }
+        if (tickCount % 9 == 0) {
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, getX(), getY() + getBbHeight() * 0.85, getZ(),
+                    2, 0.2, 0.15, 0.2, 0.08);
+        }
+    }
+
+    /** 止まっている間は、考えも動きもしない（狙い・作業・プログラムの goal を回さない）。 */
+    @Override
+    protected boolean isImmobile() {
+        return super.isImmobile() || jammed();
+    }
+
+    /** 止まっている間は、ほかのモブから敵として狙われない。 */
+    @Override
+    public boolean canBeSeenAsEnemy() {
+        return !bossJammed() && super.canBeSeenAsEnemy();
+    }
+
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
@@ -3103,6 +3304,27 @@ public abstract class RuinAndroid extends Monster {
     private int dryTicks;
     /** スラスターの開き具合（0: たたんでいる、1: 開いて噴いている。手元だけ）。 */
     private float thrusterOpen, thrusterOpenO;
+    private float restTilt, restTiltO, flightPitch, flightPitchO, flightRoll, flightRollO;
+    private Vec3 flightStep = Vec3.ZERO, flightStepO = Vec3.ZERO;
+
+    /** Client movement in blocks per tick, shared by both sets of exhaust nozzles. */
+    public Vec3 flightStep(float partialTick) {
+        return flightStepO.lerp(flightStep, partialTick);
+    }
+
+    public float bodyPitch(float partialTick) {
+        float rest = restTilt(partialTick);
+        return Mth.lerp(rest, Mth.lerp(partialTick, flightPitchO, flightPitch), 84 + 2 * Mth.sin((tickCount + partialTick) * .07F));
+    }
+
+    public float bodyRoll(float partialTick) {
+        return Mth.lerp(restTilt(partialTick), Mth.lerp(partialTick, flightRollO, flightRoll), 4 * Mth.sin((tickCount + partialTick) * .05F));
+    }
+
+    private float restTilt(float partialTick) {
+        float t = Mth.lerp(partialTick, restTiltO, restTilt);
+        return t * t * (3 - 2 * t);
+    }
     /** 浮き輪のふくらみ具合（0〜1。水の中で充電が切れたり、水上で充電している間に出す。手元だけ）。 */
     private float ringOpen, ringOpenO;
 
@@ -3145,18 +3367,29 @@ public abstract class RuinAndroid extends Monster {
             }
         }
         thrusterOpenO = thrusterOpen;
-        double moved = new Vec3(getX() - xo, getY() - yo, getZ() - zo).lengthSqr();
+        flightStepO = flightStep;
+        flightStep = position().subtract(xo, yo, zo);
+        double moved = flightStep.lengthSqr();
         thrusterHold = moved > 0.015 * 0.015 ? 10 : Math.max(0, thrusterHold - 1);
         boolean thrust = entityData.get(FLOATING) && thrusterHold > 0 && !charging(state()) && state() != STATE_LOW_POWER;
         thrusterOpen = Mth.clamp(thrusterOpen + (thrust ? 1F : -1F) / 6, 0, 1);
+        restTiltO = restTilt;
+        restTilt = Mth.clamp(restTilt + (st == STATE_FLOAT_REST ? 1F / 14 : -1F / 10), 0, 1);
+        flightPitchO = flightPitch;
+        flightRollO = flightRoll;
+        float yaw = yBodyRot * Mth.DEG_TO_RAD;
+        double dx = flightStep.x, dz = flightStep.z;
+        double forward = -dx * Mth.sin(yaw) + dz * Mth.cos(yaw);
+        double strafe = dx * Mth.cos(yaw) + dz * Mth.sin(yaw);
+        flightPitch = -(float) Mth.clamp(70 * forward, -10, 18) * thrusterOpen;
+        flightRoll = (float) Mth.clamp(50 * strafe, -10, 10) * thrusterOpen;
         if (thrusterOpen < 1 || tickCount % 3 != 0) {
             return;
         }
-        double speed = new Vec3(getX() - xo, getY() - yo, getZ() - zo).length();
+        double speed = Math.sqrt(moved);
         if (speed < 0.02 && random.nextInt(3) != 0) {
             return;                                       // 止まって浮いている間は、たまにだけ
         }
-        float yaw = yBodyRot * Mth.DEG_TO_RAD;
         double backX = Mth.sin(yaw) * 0.22, backZ = -Mth.cos(yaw) * 0.22;   // 体の後ろ
         double sideX = Mth.cos(yaw) * 0.24, sideZ = Mth.sin(yaw) * 0.24;   // バックパックの左右の主ノズルの先
         int c = accent();
@@ -3351,8 +3584,8 @@ public abstract class RuinAndroid extends Monster {
         if (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return super.hurt(source, amount);
         }
-        if (!printed() || dismantling) {
-            return false;
+        if (!printed() || dismantling || bossJammed()) {
+            return false;                                // ボスの妨害で止まっている間も傷つかない（携帯ジャマーでは傷つく）
         }
         Entity by = source.getEntity();
         if (guard ? by instanceof Player p && !intruder(p) || by instanceof RuinAndroid a && a.isGuard() || isBoss(by) && !bossHunter()
@@ -3382,6 +3615,12 @@ public abstract class RuinAndroid extends Monster {
             AndroidStationBlockEntity station = homeStation(level);
             if (station != null) station.onAndroidDied(getUUID());
         }
+    }
+
+    @Override
+    public void onRemovedFromLevel() {
+        if (program != null && level() instanceof ServerLevel) program.configure("", java.util.List.of());
+        super.onRemovedFromLevel();
     }
 
     /** 遺構のアンドロイドがいなくなったら、印刷台に知らせる（倒されたか、ただ消えたか）。読み込みが外れただけなら知らせない。 */
@@ -3473,6 +3712,15 @@ public abstract class RuinAndroid extends Monster {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("facility_spawned", facilitySpawned);
+        if (jammedBy != null) {
+            tag.putUUID("jammed_by", jammedBy);
+        }
+        if (jamTicks > 0) {
+            tag.putInt("jam_ticks", jamTicks);
+        }
+        if (!upgrades.isNone()) {
+            tag.put("upgrades", upgrades.save());
+        }
         tag.putInt("charge", charge());
         tag.putInt("print", entityData.get(PRINT));
         if (homeAddress != null) {
@@ -3540,6 +3788,13 @@ public abstract class RuinAndroid extends Monster {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         facilitySpawned = tag.getBoolean("facility_spawned");
+        jammedBy = tag.hasUUID("jammed_by") ? tag.getUUID("jammed_by") : null;
+        jamMissing = 0;
+        jamTicks = Math.max(0, tag.getInt("jam_ticks"));
+        upgrades = AndroidUpgrades.load(tag.getCompound("upgrades"));   // 体力と速さの補正は属性と一緒に保存されている
+        entityData.set(WEAPON_LEVEL, upgrades.weapon());
+        entityData.set(UPGRADE_TIER, upgrades.tier());
+        entityData.set(JAMMED, jammedBy != null || jamTicks > 0);
 
         if (tag.contains("print")) {
             entityData.set(PRINT, Mth.clamp(tag.getInt("print"), 0, PRINT_TICKS));
@@ -3592,7 +3847,7 @@ public abstract class RuinAndroid extends Monster {
             escortPending = tag.getBoolean("escort_pending");
             members.clear();
             for (net.minecraft.nbt.Tag t : tag.getList("members", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) {
-                members.add(NbtUtils.loadUUID(t));
+                if (t instanceof net.minecraft.nbt.IntArrayTag id && id.size() == 4) members.add(NbtUtils.loadUUID(id));
             }
             leader = tag.hasUUID("leader") ? tag.getUUID("leader") : null;
             patrol.load(tag.getCompound("patrol"));
