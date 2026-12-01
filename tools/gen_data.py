@@ -2439,8 +2439,15 @@ def art_textures():
                 path = tb / f'{iid}_front{"_on" if on else ""}.png'
                 art16.save(sheet, path)
                 if iid in ('rgb_dye_station', 'android_upgrade_bench'):
-                    # 色の輪・メモリのドットは16pxの絵をそのまま拡大する
-                    art.save(sheet.resize((32, 32), __import__('PIL').Image.NEAREST), hb / f'{iid}_front{"_on" if on else ""}.png')
+                    # 色の輪・メモリのドットは16pxの絵をそのまま拡大する。動く絵（改良台の動いている間）はコマを縦に並べた絵なので、
+                    # コマの数ぶんの高さで拡大し、両方に動きの設定を書く（書かないと、コマが1面に縦に詰まって見える）
+                    hd = hb / f'{iid}_front{"_on" if on else ""}.png'
+                    art.save(sheet.resize((32, 32 * frames), __import__('PIL').Image.NEAREST), hd)
+                    for meta in (Path(str(path) + '.mcmeta'), Path(str(hd) + '.mcmeta')):
+                        if frames > 1:
+                            write_json(meta, {'animation': {'frametime': 6, 'interpolate': True}})
+                        elif meta.exists():
+                            meta.unlink()
                     continue
                 if iid in art16.ANDROID_FACES or iid in art16.DRONE_FACES:
                     # 顔のバイザーは16pxの絵をそのまま拡大する（細かい表情を描き直さない）。まばたきも同じ動き
