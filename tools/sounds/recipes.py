@@ -768,6 +768,20 @@ def android_power_down(d, seed):
     return rich(mix(sigh, whir, lowpass(saw(glide(300, 60, 0.7)), 800) * env([(0, 0.3), (0.7, 0)], 0.7), (thump(100, 0.15, 0.3, seed) * 0.4, 0.66)), seed, 0.08, 0.25)
 
 
+@recipe('android/charge_start')
+def android_charge_start(d, seed):
+    rise = riser(0.6, 200, 800, seed, 0.2) * 0.3
+    return rich(mix(beep(880, 0.1) * 0.5, (beep(1175, 0.14) * 0.5, 0.1), (hum(120, 0.6, seed=seed) * env([(0, 0), (0.2, 0.3), (0.6, 0)], 0.6), 0.15),
+                    (rise, 0.1), (shimmer(0.6, 10, 2000, 2, 0.3, seed) * 0.2, 0.25)), seed, 0.08, 0.25)
+
+
+@recipe('android/charged')
+def android_charged(d, seed):
+    bells = mix((chime(1047, 0.6, 1) * 0.4, 0), (chime(1319, 0.6, 2) * 0.4, 0.09), (chime(1568, 0.9, 3) * 0.5, 0.18))
+    chord = pad(1.0, (523, 659, 784), 2500, 0.3, seed) * env([(0, 0), (0.2, 1), (1.0, 0)], 1.0) * 0.35
+    return rich(mix(bells, (chord, 0.15), (shimmer(0.8, 15, 2500, 2, 0.4, seed) * 0.25, 0.2)), seed, 0.08, 0.3)
+
+
 @recipe('android/gunner_shot')
 def android_gunner_shot(d, seed):
     pew = (sine(glide(2600, 500, 0.12, 0.6)) + 0.4 * square(glide(1300, 250, 0.12, 0.6))) * perc(0.12, 0.001, 0.06) * 0.5

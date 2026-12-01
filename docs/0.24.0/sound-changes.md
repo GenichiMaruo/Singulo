@@ -101,8 +101,6 @@
 
 | 音が鳴る場面 | 新しく使う音 |
 | --- | --- |
-| アンドロイドが充電を始める<br>`singulo:android.charge_start` | 銅の電球が点灯する音<br>`minecraft:block.copper_bulb.turn_on` |
-| アンドロイドの充電が満ちる<br>`singulo:android.charged` | 音符ブロックの鉄琴<br>`minecraft:block.note_block.iron_xylophone` |
 | 刀が納められる<br>`singulo:android.katana_sheathe` | ネザライト防具の装備<br>`minecraft:item.armor.equip_netherite` |
 | 刀型が踏み込む<br>`singulo:android.katana_step` | ウィンドチャージを投げる音<br>`minecraft:entity.wind_charge.throw` |
 | 刀が振られる<br>`singulo:android.katana_swing` | プレイヤーの剣の薙ぎ払い（音量 70%）<br>`minecraft:entity.player.attack.sweep` |
