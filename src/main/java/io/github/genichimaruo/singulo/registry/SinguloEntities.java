@@ -90,6 +90,10 @@ public final class SinguloEntities {
     public static final Supplier<EntityType<io.github.genichimaruo.singulo.ruin.ContainmentHauler>> CONTAINMENT_HAULER = REGISTER.register(
             "containment_hauler", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.ruin.ContainmentHauler::new, MobCategory.MONSTER).notInPeaceful()
                     .sized(2.2F, 1.9F).clientTrackingRange(10).fireImmune().build(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, Singulo.id("containment_hauler"))));
+    public static final Supplier<EntityType<io.github.genichimaruo.singulo.ruin.NineTails>> NINE_TAILS = REGISTER.register(
+            "nine_tails", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.ruin.NineTails::new, MobCategory.MONSTER)
+                    .sized(io.github.genichimaruo.singulo.ruin.NineTails.WIDTH, io.github.genichimaruo.singulo.ruin.NineTails.HEIGHT)
+                    .clientTrackingRange(12).updateInterval(1).fireImmune().build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, Singulo.id("nine_tails"))));
     public static final Supplier<EntityType<io.github.genichimaruo.singulo.ruin.HullRepairer>> HULL_REPAIRER = REGISTER.register(
             "hull_repairer", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.ruin.HullRepairer::new, MobCategory.MONSTER).notInPeaceful()
                     .sized(1.6F, 1.4F).clientTrackingRange(10).fireImmune().build(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, Singulo.id("hull_repairer"))));
@@ -130,6 +134,9 @@ public final class SinguloEntities {
             "saber_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.SaberAndroid::new, MobCategory.MONSTER)
                     .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, Singulo.id("saber_android"))));
     /** 光剣型の斬撃波。 */
+    public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.ShiftAndroid>> SHIFT_ANDROID = REGISTER.register(
+            "shift_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.ShiftAndroid::new, MobCategory.MONSTER)
+                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, Singulo.id("shift_android"))));
     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.AndroidCrescent>> ANDROID_CRESCENT = REGISTER.register(
             "android_crescent", () -> EntityType.Builder.<io.github.genichimaruo.singulo.android.AndroidCrescent>of(
                     io.github.genichimaruo.singulo.android.AndroidCrescent::new, MobCategory.MISC)
@@ -146,7 +153,7 @@ public final class SinguloEntities {
             "nine_tails_orb", () -> EntityType.Builder.<io.github.genichimaruo.singulo.ruin.NineTailsOrb>of(
                     io.github.genichimaruo.singulo.ruin.NineTailsOrb::new, MobCategory.MISC)
                     .sized(0.5F, 0.5F).clientTrackingRange(10).updateInterval(1).noSave().fireImmune()
-                    .build(Singulo.id("nine_tails_orb").toString()));
+                    .build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, Singulo.id("nine_tails_orb"))));
 
     public static java.util.List<EntityType<?>> hiddenFromTooltips() {
         return java.util.List.of(MICRO_BLACK_HOLE.get(), WARDEN_SINGULARITY.get(), INFALLING_BLOCK.get(),

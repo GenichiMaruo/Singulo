@@ -25,6 +25,10 @@ public final class SinguloItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Singulo.MODID);
 
     /** 手持ちの道具（生成表ではなく専用クラスで作る）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.program.ProgramCardItem> PROGRAM_CARD = ITEMS.register(
+            "program_card", registryId -> new io.github.genichimaruo.singulo.android.program.ProgramCardItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)).stacksTo(1)));
+    public static final DeferredItem<io.github.genichimaruo.singulo.item.PortableJammerItem> PORTABLE_JAMMER = ITEMS.register(
+            "portable_jammer", registryId -> new io.github.genichimaruo.singulo.item.PortableJammerItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)).rarity(Rarity.RARE), 4));
     public static final DeferredItem<GravityGauntletItem> INERTIAL_CONTROL_GAUNTLET = ITEMS.register(
             "inertial_control_gauntlet", registryId -> new GravityGauntletItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)).rarity(Rarity.UNCOMMON), 3));
     public static final DeferredItem<GravitonManipulatorItem> GRAVITON_MANIPULATOR = ITEMS.register(

@@ -317,7 +317,7 @@ public final class ShapeSpec {
         @Nullable
         public Boolean matches(ServerLevel level) {
             if (level.isOutsideBuildHeight(baseY)) return null;
-            boolean formed = minY >= level.getMinBuildHeight() && maxY < level.getMaxBuildHeight();
+            boolean formed = minY >= level.getMinY() && maxY <= level.getMaxY();
             var source = level.getChunkSource();
             for (ChunkCells group : chunks) {
                 if (!source.hasChunk(group.x, group.z)) return null;

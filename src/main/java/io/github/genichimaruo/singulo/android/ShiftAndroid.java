@@ -80,8 +80,8 @@ public class ShiftAndroid extends RuinAndroid {
     private static final EntityDataAccessor<Integer> NEXT_FORM = SynchedEntityData.defineId(ShiftAndroid.class, EntityDataSerializers.INT);
     /** 槍と砲の光の線（基準点からの差）と、その光の残り。 */
     private static final EntityDataAccessor<BlockPos> FX_ORIGIN = SynchedEntityData.defineId(ShiftAndroid.class, EntityDataSerializers.BLOCK_POS);
-    private static final EntityDataAccessor<Vector3f> LINE_FROM = SynchedEntityData.defineId(ShiftAndroid.class, EntityDataSerializers.VECTOR3);
-    private static final EntityDataAccessor<Vector3f> LINE_TO = SynchedEntityData.defineId(ShiftAndroid.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<org.joml.Vector3fc> LINE_FROM = SynchedEntityData.defineId(ShiftAndroid.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<org.joml.Vector3fc> LINE_TO = SynchedEntityData.defineId(ShiftAndroid.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Integer> LINE_FLASH = SynchedEntityData.defineId(ShiftAndroid.class, EntityDataSerializers.INT);
     /** 光の線が槍か（偽なら砲の光弾）。 */
     private static final EntityDataAccessor<Boolean> LINE_LANCE = SynchedEntityData.defineId(ShiftAndroid.class, EntityDataSerializers.BOOLEAN);
@@ -326,7 +326,7 @@ public class ShiftAndroid extends RuinAndroid {
                 continue;
             }
             e.invulnerableTime = 0;
-            if (e.hurt(damageSources().mobAttack(this), damage)) {
+            if (e.hurtServer(level, damageSources().mobAttack(this), damage)) {
                 hits++;
                 e.setDeltaMovement(e.getDeltaMovement().add(dir.x * 0.5, 0.15, dir.z * 0.5));
                 e.hurtMarked = true;
@@ -350,8 +350,8 @@ public class ShiftAndroid extends RuinAndroid {
             to = clip.getLocation();
         } else if (canHit(target)) {
             target.invulnerableTime = 0;
-            hit = target.hurt(damageSources().mobAttack(this), damage);
-            level.sendParticles(ParticleTypes.FLASH, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+            hit = target.hurtServer(level, damageSources().mobAttack(this), damage);
+            level.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFFFF), at.x, at.y, at.z, 1, 0, 0, 0, 0);
         }
         sparks(level, to, 8, 0.25);
         showLine(from, to, false);
@@ -397,15 +397,15 @@ public class ShiftAndroid extends RuinAndroid {
     }
 
     @Override
-    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+    public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("form", form());
     }
 
     @Override
-    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+    public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        setForm(tag.getInt("form"));
+        setForm(tag.getIntOr("form", 0));
     }
 
     private final class CombatGoal extends Goal {

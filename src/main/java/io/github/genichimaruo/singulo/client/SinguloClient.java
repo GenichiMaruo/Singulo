@@ -129,9 +129,9 @@ public final class SinguloClient {
             // 改良したメモリ: 段数と項目ごとの回数、印刷に使うキット
             event.getToolTip().add(1, Component.translatable("tooltip.singulo.android_upgrades", upgrades.tier(), upgrades.health(),
                     upgrades.attack(), upgrades.speed(), upgrades.weapon()).withStyle(upgrades.tier() > 3 ? ChatFormatting.GOLD : ChatFormatting.LIGHT_PURPLE));
-            var kit = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Singulo.id(
+            var kit = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Singulo.id(
                     io.github.genichimaruo.singulo.android.AndroidUpgrades.kitFor(upgrades.tier())));
-            event.getToolTip().add(2, Component.translatable("tooltip.singulo.android_upgrades.kit", kit.getDescription())
+            event.getToolTip().add(2, Component.translatable("tooltip.singulo.android_upgrades.kit", Component.translatable(kit.getDescriptionId()))
                     .withStyle(ChatFormatting.GRAY));
         }
         Integer dark = event.getItemStack().get(SinguloComponents.DARK_MATTER.get());
@@ -346,7 +346,7 @@ public final class SinguloClient {
         event.register(io.github.genichimaruo.singulo.registry.SinguloItems.CHEMICAL_SAMPLE.get(), FluidSampleDecorator.INSTANCE);
         // 改良した設計メモリの段数の印
         for (var kind : io.github.genichimaruo.singulo.android.AndroidKind.values()) {
-            event.register(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Singulo.id(kind.memoryId())), MemoryTierDecorator.INSTANCE);
+            event.register(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Singulo.id(kind.memoryId())), MemoryTierDecorator.INSTANCE);
         }
     }
 

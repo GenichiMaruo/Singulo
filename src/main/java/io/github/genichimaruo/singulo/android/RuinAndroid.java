@@ -314,8 +314,7 @@ public abstract class RuinAndroid extends Monster {
     /** 改良の段数（0〜6。手元で装甲の縁の色と肩の印を描くため）。 */
     private static final EntityDataAccessor<Integer> UPGRADE_TIER = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
     /** 止めたボスの UUID（保存する）と、そのボスが見つからなかった回数（読み込み直した直後は、ボスがまだ現れていないことがある）。 */
-    @Nullable
-    private java.util.UUID jammedBy;
+    private java.util.@Nullable UUID jammedBy;
     private int jamMissing;
     /** 携帯ジャマーで止まっている残りの tick（保存する）。ボスの妨害と違い、止まっている間も傷つき、狙われる。 */
     private int jamTicks;
@@ -2140,6 +2139,24 @@ public abstract class RuinAndroid extends Monster {
     // ------------------------------------------------------------------ 護衛（プレイヤーのアンドロイド）
 
     /** 組立ステーションで印刷した護衛にする。 */
+    public int weaponLevel() {
+        return entityData.get(WEAPON_LEVEL);
+    }
+
+    /** 改良の段数（0 は改良していない。手元でも分かる）。 */
+    public int upgradeTier() {
+        return entityData.get(UPGRADE_TIER);
+    }
+
+    /** メモリの改良を写す（印刷するとき）。体力は満タンにする。 */
+    public void applyUpgrades(AndroidUpgrades upgrades) {
+        this.upgrades = upgrades;
+        entityData.set(WEAPON_LEVEL, upgrades.weapon());
+        entityData.set(UPGRADE_TIER, upgrades.tier());
+        upgrades.applyAttributes(this);
+        setHealth(getMaxHealth());
+    }
+
     public void makeGuard(java.util.@Nullable UUID owner, BlockPos station, int mode, int retreatPercent) {
         this.guard = true;
         entityData.set(GUARD, true);
@@ -3170,8 +3187,7 @@ public abstract class RuinAndroid extends Monster {
         setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
     }
 
-    @Nullable
-    public java.util.UUID jammedBy() {
+    public java.util.@Nullable UUID jammedBy() {
         return jammedBy;
     }
 
@@ -3671,7 +3687,7 @@ public abstract class RuinAndroid extends Monster {
         super.addAdditionalSaveData(values);
         tag.putBoolean("facility_spawned", facilitySpawned);
         if (jammedBy != null) {
-            tag.putUUID("jammed_by", jammedBy);
+            tag.store("jammed_by", net.minecraft.core.UUIDUtil.CODEC, jammedBy);
         }
         if (jamTicks > 0) {
             tag.putInt("jam_ticks", jamTicks);
@@ -3749,6 +3765,14 @@ public abstract class RuinAndroid extends Monster {
         CompoundTag tag = io.github.genichimaruo.singulo.compat.ValueIoCompat.read(values);
         super.readAdditionalSaveData(values);
         facilitySpawned = tag.getBooleanOr("facility_spawned", false);
+        jammedBy = tag.read("jammed_by", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+        jamMissing = 0;
+        jamTicks = Math.max(0, tag.getIntOr("jam_ticks", 0));
+        upgrades = AndroidUpgrades.load(tag.getCompoundOrEmpty("upgrades"));
+        entityData.set(WEAPON_LEVEL, upgrades.weapon());
+        entityData.set(UPGRADE_TIER, upgrades.tier());
+        entityData.set(JAMMED, jammedBy != null || jamTicks > 0);
+
 
         if (tag.contains("print")) {
             entityData.set(PRINT, Mth.clamp(tag.getIntOr("print", 0), 0, PRINT_TICKS));
