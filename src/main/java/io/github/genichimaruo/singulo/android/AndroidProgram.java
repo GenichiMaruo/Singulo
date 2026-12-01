@@ -635,7 +635,7 @@ final class AndroidProgram implements Vm.Host {
         // 経路探しは1ブロック手前で「着いた」とみなして止まるので、最後のひと足は自分で真ん中へ寄る
         // Horizontal finish movement must not bypass the pathfinder's step/jump nodes.
         // On a one-block elevated post this could keep walking against the side of the block.
-        if (d.horizontalDistanceSqr() < 2.5 * 2.5 && Math.abs(d.y) <= android.maxUpStep() && android.getNavigation().isDone()) {
+        if (d.horizontalDistanceSqr() < 2.5 * 2.5 && Math.abs(d.y) < 0.6 && android.getNavigation().isDone()) {
             android.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, 1.0);
             return false;
         }
