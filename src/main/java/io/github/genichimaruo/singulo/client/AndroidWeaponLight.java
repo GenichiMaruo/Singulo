@@ -119,11 +119,9 @@ public final class AndroidWeaponLight {
                 || !Minecraft.useShaderTransparency() && !WeaponTerrainHook.active()) return original;
         return type -> {
             if (type == NineTailsLight.RAY_PLASMA) {
-                queued = true;
-                boolean fabulous = Minecraft.useShaderTransparency();
-                queuedJets |= !fabulous;
-                return VertexMultiConsumer.create(BATCH.getBuffer(NineTailsLight.LAYER_PLASMA),
-                        BATCH.getBuffer(NineTailsLight.PLASMA_DEPTH));
+                return VertexMultiConsumer.create(
+                        GlowDepth.route(original, BATCH, NineTailsLight.LAYER_PLASMA),
+                        GlowDepth.route(original, BATCH, NineTailsLight.PLASMA_DEPTH));
             }
             if (type == JetForgeRenderTypes.FLOW) {
                 return GlowDepth.route(original, BATCH, JetForgeRenderTypes.LAYER_FLOW);
@@ -139,8 +137,10 @@ public final class AndroidWeaponLight {
         };
     }
 
-    static void noteDeferred(MultiBufferSource.BufferSource source) {
-        if (source == BATCH) queued = true;
+    static void noteDeferred(MultiBufferSource.BufferSource source, RenderType actual) {
+        if (source != BATCH) return;
+        queued = true;
+        if (actual == NineTailsLight.LAYER_PLASMA && !Minecraft.useShaderTransparency()) queuedJets = true;
     }
 
     private static void flush(org.joml.Matrix4fc view) {
