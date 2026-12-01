@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
+import io.github.genichimaruo.singulo.test.harness.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
@@ -30,8 +30,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSetting
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
+import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 
 /** 九尾の報酬（0.24.0）: 携帯ジャマー・覚醒の融合核・落とす物。 */
 @GameTestHolder(Singulo.MODID)
@@ -42,8 +42,8 @@ public final class NineTailsRewardGameTests {
     private NineTailsRewardGameTests() {}
 
     private static RuinAndroid android(GameTestHelper h, BlockPos at) {
-        RuinAndroid a = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
-        a.moveTo(Vec3.atBottomCenterOf(h.absolutePos(at)), 0, 0);
+        RuinAndroid a = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        a.snapTo(Vec3.atBottomCenterOf(h.absolutePos(at)), 0, 0);
         h.getLevel().addFreshEntity(a);
         a.skipPrinting(RuinAndroid.PRINT_TICKS);
         return a;
@@ -58,7 +58,7 @@ public final class NineTailsRewardGameTests {
     @GameTest(template = EMPTY)
     public static void portableJammerScalesWithDefendersHomeRuin(GameTestHelper h) {
         var level = h.getLevel();
-        var registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        var registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
         var at = new BlockPos(2, 1, 2);
         var home = h.absolutePos(at).above(48);
         var chunk = level.getChunkAt(home);
@@ -71,26 +71,26 @@ public final class NineTailsRewardGameTests {
                 "android_lab", 6, "final_lab", 4, "hangar", 4, "sunken_reactor", 2);
         try {
             for (var entry : seconds.entrySet()) {
-                var structure = registry.get(Singulo.id(entry.getKey()));
+                var structure = registry.getOrThrow(ResourceKey.create(Registries.STRUCTURE, Singulo.id(entry.getKey()))).value();
                 var start = new StructureStart(structure, chunk.getPos(), 0, new PiecesContainer(List.of(piece)));
                 chunk.setStartForStructure(structure, start);
-                chunk.setAllReferences(Map.of(structure, new LongOpenHashSet(new long[]{chunk.getPos().toLong()})));
+                chunk.setAllReferences(Map.of(structure, new LongOpenHashSet(new long[]{chunk.getPos().pack()})));
 
-                var original = SinguloEntities.BLADE_ANDROID.get().create(level);
+                var original = SinguloEntities.BLADE_ANDROID.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
                 AndroidJam.recordOrigin(level, original, home);
-                var android = SinguloEntities.BLADE_ANDROID.get().create(level);
-                android.load(original.saveWithoutId(new CompoundTag()));
-                android.moveTo(Vec3.atBottomCenterOf(h.absolutePos(at)));
+                var android = SinguloEntities.BLADE_ANDROID.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                io.github.genichimaruo.singulo.test.harness.TestNbt.load(android, io.github.genichimaruo.singulo.test.harness.TestNbt.save(original));
+                android.snapTo(Vec3.atBottomCenterOf(h.absolutePos(at)));
                 level.addFreshEntity(android);
                 var drone = h.spawn(SinguloEntities.SECURITY_DRONE.get(), at);
-                drone.restrictTo(home, 16); // Legacy defender with a saved home but no cached stage.
+                drone.setHomeTo(home, 16); // Legacy defender with a saved home but no cached stage.
                 var factoryUnit = android(h, at);
                 factoryUnit.makeFactoryMade(false);
                 AndroidJam.jamFor(level, android.position(), 1.5, PortableJammerItem.JAM_TICKS);
                 int expected = 20 * entry.getValue();
-                h.assertTrue(android.saveWithoutId(new CompoundTag()).getInt("jam_ticks") == expected, entry.getKey() + " android");
-                h.assertTrue(drone.saveWithoutId(new CompoundTag()).getInt("jam_ticks") == expected, entry.getKey() + " drone");
-                h.assertTrue(factoryUnit.saveWithoutId(new CompoundTag()).getInt("jam_ticks") == 120, "factory unit");
+                h.assertTrue(io.github.genichimaruo.singulo.test.harness.TestNbt.save(android).getIntOr("jam_ticks", 0) == expected, entry.getKey() + " android");
+                h.assertTrue(io.github.genichimaruo.singulo.test.harness.TestNbt.save(drone).getIntOr("jam_ticks", 0) == expected, entry.getKey() + " drone");
+                h.assertTrue(io.github.genichimaruo.singulo.test.harness.TestNbt.save(factoryUnit).getIntOr("jam_ticks", 0) == 120, "factory unit");
                 android.discard();
                 drone.discard();
                 factoryUnit.discard();
@@ -114,7 +114,7 @@ public final class NineTailsRewardGameTests {
         guard.setNoAi(true);                               // 止まった敵を護衛が倒してしまわないように（止めるかどうかだけを見る）
         SecurityDrone drone = h.spawn(SinguloEntities.SECURITY_DRONE.get(), new BlockPos(1, 3, 6));
         var player = h.makeMockServerPlayerInLevel();
-        player.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(4, 1, 4))));
+        player.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(4, 1, 4))));
         player.getAbilities().instabuild = false;
         ItemStack jammer = chargedJammer();
         player.setItemInHand(InteractionHand.MAIN_HAND, jammer);
@@ -159,16 +159,16 @@ public final class NineTailsRewardGameTests {
         int n = AndroidJam.jamFor(h.getLevel(), Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 1, 1))), 3, 100);
         h.assertTrue(n == 1 && near.jammed() && !far.jammed(), "半径の外まで止めた、または中を止めない");
         CompoundTag tag = new CompoundTag();
-        near.saveWithoutId(tag);
-        RuinAndroid copy = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
-        copy.load(tag);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.save(near, tag);
+        RuinAndroid copy = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(copy, tag);
         h.assertTrue(copy.jammed() && copy.jammedBy() == null, "読み込み直すと携帯ジャマーの妨害が外れた");
-        SecurityDrone drone = SinguloEntities.SECURITY_DRONE.get().create(h.getLevel());
+        SecurityDrone drone = SinguloEntities.SECURITY_DRONE.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         drone.jamFor(100);
         CompoundTag droneTag = new CompoundTag();
-        drone.saveWithoutId(droneTag);
-        SecurityDrone droneCopy = SinguloEntities.SECURITY_DRONE.get().create(h.getLevel());
-        droneCopy.load(droneTag);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.save(drone, droneTag);
+        SecurityDrone droneCopy = SinguloEntities.SECURITY_DRONE.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(droneCopy, droneTag);
         h.assertTrue(droneCopy.jammed(), "読み込み直すとドローンの妨害が外れた");
         near.discard();
         far.discard();
@@ -179,7 +179,8 @@ public final class NineTailsRewardGameTests {
     @GameTest(template = EMPTY)
     public static void portableJammerTakesCharge(GameTestHelper h) {
         ItemStack stack = new ItemStack(SinguloItems.PORTABLE_JAMMER.get());
-        var energy = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+        var energy = io.github.genichimaruo.singulo.energy.EnergyResourceView.of(
+                net.neoforged.neoforge.transfer.access.ItemAccess.forStack(stack).getCapability(Capabilities.Energy.ITEM));
         h.assertTrue(energy != null && energy.canReceive(), "電力を受け取れない");
         h.assertTrue(energy.getMaxEnergyStored() == PortableJammerItem.USES * PortableJammerItem.FE_PER_USE, "満タンが3回ぶんでない");
         energy.receiveEnergy(Integer.MAX_VALUE, false);
@@ -194,7 +195,7 @@ public final class NineTailsRewardGameTests {
         var core = GuardianCoreBlockEntity.awakeningCoreFor(SinguloEntities.NINE_TAILS.get());
         h.assertTrue(core != null && core != Items.AIR, "九尾の覚醒核がない");
         h.assertTrue(GuardianCoreBlockEntity.isAwakeningCore(new ItemStack(core)), "覚醒の融合核を覚醒核と認めない");
-        NineTails boss = SinguloEntities.NINE_TAILS.get().create(h.getLevel());
+        NineTails boss = SinguloEntities.NINE_TAILS.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         boss.makeAwakened();
         h.assertTrue(boss.awakened() && boss.raysIn() <= Math.round(NineTails.RAY_FIRST * NineTails.RAY_AWAKENED),
                 "覚醒しても光砲が早まらない");

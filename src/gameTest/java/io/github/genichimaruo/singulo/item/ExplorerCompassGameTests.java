@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.Singulo;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import io.github.genichimaruo.singulo.test.harness.GameTest;
@@ -90,7 +91,7 @@ public final class ExplorerCompassGameTests {
         helper.assertFalse(ExplorerCompassItem.targets(compass).contains("hangar"), "調整する前に機体格納庫を探せる");
         BlockPos at = new BlockPos(2, 1, 2);
         helper.setBlock(at, io.github.genichimaruo.singulo.registry.SinguloBlocks.RUIN_CACHE.get());
-        var cache = (io.github.genichimaruo.singulo.ruin.RuinCacheBlockEntity) helper.getBlockEntity(at);
+        var cache = helper.getBlockEntity(at, io.github.genichimaruo.singulo.ruin.RuinCacheBlockEntity.class);
         cache.setRuin("android_lab");
         var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
         player.setShiftKeyDown(true);

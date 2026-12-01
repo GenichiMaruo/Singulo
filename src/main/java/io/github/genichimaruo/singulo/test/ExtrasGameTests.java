@@ -56,7 +56,7 @@ public final class ExtrasGameTests {
         java.util.function.Supplier<java.util.List<MicroBlackHole>> holes = () -> helper.getLevel()
                 .getEntitiesOfClass(MicroBlackHole.class, new net.minecraft.world.phys.AABB(at, at).inflate(1));
         helper.runAtTickTime(10, () -> {
-            hole.kill();
+            hole.kill(helper.getLevel());
             hole.discard();
             helper.assertFalse(hole.isRemoved(), "kill・discard で消えた");
             hole.setRemoved(net.minecraft.world.entity.Entity.RemovalReason.KILLED);

@@ -552,7 +552,7 @@ public final class AntechamberGameTests {
         level.setBlock(brokenHull, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(brokenGlass, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         var player = survivor(helper, "HangarIntruder");
-        player.teleportTo(level, core.getX() + 0.5, core.getY() + 1, core.getZ() - 6.5, 0, 0);
+        player.teleportTo(level, core.getX() + 0.5, core.getY() + 1, core.getZ() - 6.5, java.util.Set.of(), 0, 0, false);
         be.alarm().check(level, core, be);
         helper.assertTrue(be.alarm().active() && level.getBlockState(gate).getValue(BulkheadBlock.OPEN), "侵入しても警報が鳴らない・隔壁が開かない");
         var guards = level.getEntitiesOfClass(io.github.genichimaruo.singulo.ruin.NineTails.class, new AABB(core).inflate(20));
@@ -565,7 +565,7 @@ public final class AntechamberGameTests {
             }
         }
         helper.assertTrue(red > 20, "発進デッキの灯が赤い警告灯に変わらない: " + red);
-        player.teleportTo(level, gate.getX() + 0.5, gate.getY(), gate.getZ() + 5.5, 0, 0);
+        player.teleportTo(level, gate.getX() + 0.5, gate.getY(), gate.getZ() + 5.5, java.util.Set.of(), 0, 0, false);
         be.alarm().check(level, core, be);
         helper.assertTrue(!be.alarm().active() && !level.getBlockState(gate).getValue(BulkheadBlock.OPEN), "外へ出ても隔壁が閉じない");
         helper.assertTrue(level.getEntitiesOfClass(io.github.genichimaruo.singulo.ruin.NineTails.class, new AABB(core).inflate(24)).isEmpty(),

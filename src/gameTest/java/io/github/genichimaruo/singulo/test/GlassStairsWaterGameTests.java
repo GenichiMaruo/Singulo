@@ -78,7 +78,7 @@ public final class GlassStairsWaterGameTests {
         }
         var block = SinguloBlocks.VARIANTS.get("white_glass_panel_wall").get();
         BlockState state = block.defaultBlockState().setValue(net.minecraft.world.level.block.WallBlock.UP, true)
-                .setValue(net.minecraft.world.level.block.WallBlock.NORTH_WALL, net.minecraft.world.level.block.state.properties.WallSide.LOW);
+                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.NORTH_WALL, net.minecraft.world.level.block.state.properties.WallSide.LOW);
         GlassJoin.Grid grid = GlassJoin.grid(state);
         h.assertTrue(grid.filledAt(0.5, 0.5, 0.5), "Post is not glass");
         h.assertTrue(grid.filledAt(0.5, 0.5, 0.1), "North arm is not glass");
@@ -101,11 +101,11 @@ public final class GlassStairsWaterGameTests {
         h.setBlock(mid, wall.defaultBlockState());
         h.setBlock(east, net.minecraft.world.level.block.Blocks.COBBLESTONE_WALL);
         for (BlockPos p : new BlockPos[] {west, mid}) {
-            h.setBlock(p, h.getBlockState(p).updateShape(Direction.EAST, h.getBlockState(p.east()), h.getLevel(),
-                    h.absolutePos(p), h.absolutePos(p.east())));
+            h.setBlock(p, h.getBlockState(p).updateShape(h.getLevel(), h.getLevel(), h.absolutePos(p), Direction.EAST,
+                    h.absolutePos(p.east()), h.getBlockState(p.east()), h.getLevel().getRandom()));
         }
         BlockState m = h.getBlockState(mid);
-        h.assertTrue(m.getValue(net.minecraft.world.level.block.WallBlock.EAST_WALL) != net.minecraft.world.level.block.state.properties.WallSide.NONE,
+        h.assertTrue(m.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.EAST_WALL) != net.minecraft.world.level.block.state.properties.WallSide.NONE,
                 "Glass wall does not connect to the stone wall");
         // 端の枠は状態に持たせず、描くときに隣を見て決める（状態の数はバニラの塀と同じ）
         h.assertTrue(wall.getStateDefinition().getPossibleStates().size() == 324, "Glass wall has extra block states");

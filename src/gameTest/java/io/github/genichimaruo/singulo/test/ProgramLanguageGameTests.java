@@ -7,10 +7,10 @@ import io.github.genichimaruo.singulo.android.program.Values;
 import io.github.genichimaruo.singulo.android.program.Vm;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.gametest.framework.GameTest;
+import io.github.genichimaruo.singulo.test.harness.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
+import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 
 /** アンドロイドのプログラム（0.24.0）の言語: 訳す・動かす・誤りの行・手数の上限・動きを待つ。 */
 @GameTestHolder(Singulo.MODID)

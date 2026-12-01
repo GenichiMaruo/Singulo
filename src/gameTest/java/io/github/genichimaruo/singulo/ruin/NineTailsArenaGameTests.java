@@ -6,7 +6,7 @@ import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
+import io.github.genichimaruo.singulo.test.harness.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
@@ -17,10 +17,10 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
+import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 
 /** 九尾の力場（円筒）と妨害（0.24.0）。 */
 @GameTestHolder(Singulo.MODID)
@@ -65,8 +65,8 @@ public final class NineTailsArenaGameTests {
     @GameTest(template = EMPTY)
     public static void cylinderFieldPatchesTheFloorAndLiftsDiggers(GameTestHelper h) {
         var level = h.getLevel();
-        NineTails boss = SinguloEntities.NINE_TAILS.get().create(level);
-        boss.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 2, 1))), 0, 0);
+        NineTails boss = SinguloEntities.NINE_TAILS.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        boss.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 2, 1))), 0, 0);
         for (int x = 2; x <= 6; x++) {
             for (int z = 2; z <= 6; z++) {
                 h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
@@ -92,7 +92,7 @@ public final class NineTailsArenaGameTests {
 
             CompoundTag tag = new CompoundTag();
             hold.save(tag);
-            tag.getCompound("arena").getList("insiders", Tag.TAG_INT_ARRAY).add(new IntArrayTag(new int[]{1, 2}));
+            tag.getCompoundOrEmpty("arena").getListOrEmpty("insiders").add(new IntArrayTag(new int[]{1, 2}));
             ArenaHold reloaded = new ArenaHold(boss);
             reloaded.load(tag);
             reloaded.lower();
@@ -108,9 +108,9 @@ public final class NineTailsArenaGameTests {
 
     @GameTest(template = EMPTY)
     public static void arenaReloadRejectsInvalidGeometry(GameTestHelper h) {
-        NineTails boss = SinguloEntities.NINE_TAILS.get().create(h.getLevel());
+        NineTails boss = SinguloEntities.NINE_TAILS.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         BlockPos room = h.absolutePos(new BlockPos(4, 2, 4));
-        boss.moveTo(Vec3.atBottomCenterOf(room), 0, 0);
+        boss.snapTo(Vec3.atBottomCenterOf(room), 0, 0);
         ArenaHold arena = new ArenaHold(boss);
         CompoundTag tag = new CompoundTag(), field = new CompoundTag();
         field.putDouble("x", boss.getX());
@@ -130,11 +130,11 @@ public final class NineTailsArenaGameTests {
         arena.load(tag);
         h.assertFalse(arena.up(), "座標が欠けた力場を復元した");
 
-        tag.put("home", NbtUtils.writeBlockPos(room.east(80)));
+        tag.put("home", io.github.genichimaruo.singulo.compat.NbtCompat.writeBlockPos(room.east(80)));
         tag.putDouble("anchor_x", boss.getX() + 80);
         tag.putDouble("anchor_y", boss.getY());
         tag.putDouble("anchor_z", boss.getZ());
-        boss.readAdditionalSaveData(tag);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(boss, tag);
         h.assertTrue(boss.home() == null && boss.center().equals(boss.position()), "部屋の外の保存座標を使った");
         h.succeed();
     }
@@ -145,13 +145,13 @@ public final class NineTailsArenaGameTests {
      */
     @GameTest(template = EMPTY, timeoutTicks = 200)
     public static void jammedGuardIsFrozenSafeAndResumesWithoutTheBoss(GameTestHelper h) {
-        NineTails boss = SinguloEntities.NINE_TAILS.get().create(h.getLevel());
-        boss.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 1, 1))), 0, 0);
+        NineTails boss = SinguloEntities.NINE_TAILS.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        boss.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 1, 1))), 0, 0);
         h.getLevel().addFreshEntity(boss);
         boss.skipEmerging();
         boss.setNoAi(true);
-        RuinAndroid guard = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
-        guard.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(5, 1, 5))), 0, 0);
+        RuinAndroid guard = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        guard.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(5, 1, 5))), 0, 0);
         h.getLevel().addFreshEntity(guard);
         guard.makeGuard(UUID.randomUUID(), h.absolutePos(new BlockPos(7, 1, 7)), RuinAndroid.MODE_FOLLOW, 0);
         guard.skipPrinting(RuinAndroid.PRINT_TICKS);
@@ -161,7 +161,7 @@ public final class NineTailsArenaGameTests {
             AndroidJam.jam(h.getLevel(), guard, boss);
             h.assertTrue(guard.jammed(), "止まらない");
             h.assertTrue(zombie.getTarget() == null, "止めたアンドロイドを狙ったまま");
-            h.assertFalse(TargetingConditions.forCombat().test(zombie, guard), "止まったアンドロイドが敵として狙える");
+            h.assertFalse(TargetingConditions.forCombat().test(h.getLevel(), zombie, guard), "止まったアンドロイドが敵として狙える");
             float before = guard.getHealth();
             guard.hurt(h.getLevel().damageSources().mobAttack(zombie), 6);
             h.assertTrue(guard.getHealth() == before, "止まっている間に傷ついた");
@@ -175,7 +175,7 @@ public final class NineTailsArenaGameTests {
         });
         h.runAfterDelay(140, () -> {
             h.assertFalse(guard.jammed(), "ボスがいなくなっても止まったまま");
-            h.assertTrue(TargetingConditions.forCombat().test(zombie, guard), "動き出しても敵として狙えない");
+            h.assertTrue(TargetingConditions.forCombat().test(h.getLevel(), zombie, guard), "動き出しても敵として狙えない");
             guard.discard();
             zombie.discard();
             h.succeed();
@@ -185,14 +185,14 @@ public final class NineTailsArenaGameTests {
     /** 止めたまま保存しても、読み込み直したときに止めたボスの UUID ごと戻る。 */
     @GameTest(template = EMPTY)
     public static void jammedGuardSavesItsJammer(GameTestHelper h) {
-        RuinAndroid guard = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
-        guard.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(3, 1, 3))), 0, 0);
+        RuinAndroid guard = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        guard.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(3, 1, 3))), 0, 0);
         UUID source = UUID.randomUUID();
         guard.jam(source);
         net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
-        guard.saveWithoutId(tag);
-        RuinAndroid copy = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
-        copy.load(tag);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.save(guard, tag);
+        RuinAndroid copy = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(copy, tag);
         h.assertTrue(copy.jammed() && source.equals(copy.jammedBy()), "読み込み直すと妨害が外れた");
         h.succeed();
     }

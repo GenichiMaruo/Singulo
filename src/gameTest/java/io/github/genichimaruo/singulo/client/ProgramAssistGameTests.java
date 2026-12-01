@@ -2,10 +2,10 @@ package io.github.genichimaruo.singulo.client;
 
 import io.github.genichimaruo.singulo.Singulo;
 import java.util.List;
-import net.minecraft.gametest.framework.GameTest;
+import io.github.genichimaruo.singulo.test.harness.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
+import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 
 /** プログラムを書く画面の手助け（0.24.0）: カーソルの所の読み取り・候補・ステーションにない場所の名前。 */
 @GameTestHolder(Singulo.MODID)

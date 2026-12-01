@@ -201,7 +201,7 @@ public final class CosmicChamberGameTests {
         var original = be.getBlockState();
         var front = original.getValue(facing);
         var cache = net.neoforged.neoforge.capabilities.BlockCapabilityCache.create(
-                net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, h.getLevel(), be.getBlockPos(), front);
+                net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK, h.getLevel(), be.getBlockPos(), front);
         var outlet = cache.getCapability();
         h.assertTrue(outlet == be.fluidFor(front), "Reservoir front face did not expose its outlet");
         h.getLevel().setBlock(be.getBlockPos(), original.setValue(facing, front.getClockWise()), 2);

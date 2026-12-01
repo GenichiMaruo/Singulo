@@ -6,7 +6,7 @@ import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
+import io.github.genichimaruo.singulo.test.harness.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityType;
@@ -15,8 +15,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
+import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 
 /** アンドロイドの改良（0.24.0）: メモリの記録・改良台・キットの決まり・印刷したアンドロイドへの効き目。 */
 @GameTestHolder(Singulo.MODID)
@@ -28,7 +28,7 @@ public final class AndroidUpgradeGameTests {
     private AndroidUpgradeGameTests() {}
 
     private static Item item(String id) {
-        return BuiltInRegistries.ITEM.get(Singulo.id(id));
+        return BuiltInRegistries.ITEM.getValue(Singulo.id(id));
     }
 
     private static ItemStack memory(AndroidKind kind, AndroidUpgrades upgrades) {
@@ -73,7 +73,7 @@ public final class AndroidUpgradeGameTests {
     @GameTest(template = EMPTY, timeoutTicks = 400)
     public static void benchRaisesOneLevel(GameTestHelper h) {
         h.setBlock(BENCH, SinguloBlocks.ANDROID_UPGRADE_BENCH.get());
-        AndroidUpgradeBenchBlockEntity bench = h.getBlockEntity(BENCH);
+        AndroidUpgradeBenchBlockEntity bench = h.getBlockEntity(BENCH, AndroidUpgradeBenchBlockEntity.class);
         bench.energy().setEnergy(AndroidUpgradeBenchBlockEntity.CAPACITY);
         var items = bench.items();
         items.setStackInSlot(AndroidUpgradeBenchBlockEntity.SLOT_MEMORY, new ItemStack(item(AndroidKind.SABER.memoryId())));
@@ -117,7 +117,7 @@ public final class AndroidUpgradeGameTests {
     @GameTest(template = EMPTY, timeoutTicks = 100)
     public static void benchSwapResetsProgress(GameTestHelper h) {
         h.setBlock(BENCH, SinguloBlocks.ANDROID_UPGRADE_BENCH.get());
-        AndroidUpgradeBenchBlockEntity bench = h.getBlockEntity(BENCH);
+        AndroidUpgradeBenchBlockEntity bench = h.getBlockEntity(BENCH, AndroidUpgradeBenchBlockEntity.class);
         bench.energy().setEnergy(AndroidUpgradeBenchBlockEntity.CAPACITY);
         var items = bench.items();
         items.setStackInSlot(AndroidUpgradeBenchBlockEntity.SLOT_MEMORY, new ItemStack(item(AndroidKind.SABER.memoryId())));
@@ -142,7 +142,7 @@ public final class AndroidUpgradeGameTests {
         var pos = h.absolutePos(STATION);
         level.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
         h.setBlock(STATION, SinguloBlocks.ANDROID_STATION.get());
-        AndroidStationBlockEntity s = h.getBlockEntity(STATION);
+        AndroidStationBlockEntity s = h.getBlockEntity(STATION, AndroidStationBlockEntity.class);
         s.energy().setEnergy(AndroidStationBlockEntity.CAPACITY);
         s.setOwner(java.util.UUID.nameUUIDFromBytes(("android-upgrade-test" + h.absolutePos(BlockPos.ZERO))
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8)));
@@ -165,9 +165,9 @@ public final class AndroidUpgradeGameTests {
             h.assertTrue(a.upgradeTier() == 3, "改良の段数が手元へ送られない（縁の色と肩の印）: " + a.upgradeTier());
             // 保存して読み込み直しても、改良は残る
             CompoundTag tag = new CompoundTag();
-            a.saveWithoutId(tag);
-            RuinAndroid copy = SinguloEntities.BLADE_ANDROID.get().create(level);
-            copy.load(tag);
+            io.github.genichimaruo.singulo.test.harness.TestNbt.save(a, tag);
+            RuinAndroid copy = SinguloEntities.BLADE_ANDROID.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            io.github.genichimaruo.singulo.test.harness.TestNbt.load(copy, tag);
             h.assertTrue(copy.upgrades().health() == 2 && Math.abs(copy.getMaxHealth() - baseHp * 1.4) < 0.01, "読み込み直すと改良が消える");
             h.assertTrue(copy.upgradeTier() == 3, "読み込み直すと改良の段数の印が消える");
             a.discard();
@@ -183,8 +183,8 @@ public final class AndroidUpgradeGameTests {
     /** 基礎攻撃力の改良は、護衛のアンドロイドが与えるダメージに 1段 +15% でかかる。 */
     @GameTest(template = EMPTY)
     public static void attackUpgradeScalesDamage(GameTestHelper h) {
-        RuinAndroid a = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
-        a.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 1, 1))));
+        RuinAndroid a = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        a.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 1, 1))));
         a.makeGuard(java.util.UUID.randomUUID(), h.absolutePos(new BlockPos(1, 1, 1)), RuinAndroid.MODE_GUARD, 0);
         a.setNoAi(true);
         h.getLevel().addFreshEntity(a);
@@ -200,7 +200,7 @@ public final class AndroidUpgradeGameTests {
     }
 
     private static <T extends RuinAndroid> T armed(GameTestHelper h, EntityType<T> type, int weapon) {
-        T a = type.create(h.getLevel());
+        T a = type.create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         a.applyUpgrades(new AndroidUpgrades(0, 0, 0, weapon));
         return a;
     }
@@ -231,9 +231,9 @@ public final class AndroidUpgradeGameTests {
         h.assertTrue(ShiftAndroid.SHOT_FIRE + ShiftAndroid.SHOT_GAP * 2 < ShiftAndroid.SHOT, "3発目が砲撃の時間に収まらない");
         // 保存して読み込み直しても、回数は手元へ送る値ごと戻る
         CompoundTag tag = new CompoundTag();
-        shift3.saveWithoutId(tag);
-        ShiftAndroid copy = SinguloEntities.SHIFT_ANDROID.get().create(h.getLevel());
-        copy.load(tag);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.save(shift3, tag);
+        ShiftAndroid copy = SinguloEntities.SHIFT_ANDROID.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(copy, tag);
         h.assertTrue(copy.weaponLevel() == 3 && copy.shots() == 3, "読み込み直すと武器の改造が消える");
         h.succeed();
     }
@@ -243,8 +243,8 @@ public final class AndroidUpgradeGameTests {
     public static void katanaFollowUpCuts(GameTestHelper h) {
         float[] loss = new float[2];
         for (int run = 0; run < 2; run++) {
-            KatanaAndroid k = SinguloEntities.KATANA_ANDROID.get().create(h.getLevel());
-            k.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 1, 1 + run * 3))));
+            KatanaAndroid k = SinguloEntities.KATANA_ANDROID.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            k.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 1, 1 + run * 3))));
             k.setNoAi(true);
             h.getLevel().addFreshEntity(k);
             k.skipPrinting(RuinAndroid.PRINT_TICKS);

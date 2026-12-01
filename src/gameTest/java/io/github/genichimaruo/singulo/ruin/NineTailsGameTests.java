@@ -14,7 +14,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
+import io.github.genichimaruo.singulo.test.harness.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
@@ -25,7 +25,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -35,8 +35,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
+import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 
 /** 九尾（0.24.0）: 浮かぶ高さ・尾の数と段階・素顔・薙ぎの高さ・持ち込まれた護衛を巻き込まない。 */
 @GameTestHolder(Singulo.MODID)
@@ -73,8 +73,8 @@ public final class NineTailsGameTests {
 
     /** 近くにプレイヤーがいないので、自分からは狙わない（技は手で始める）。 */
     private static NineTails boss(GameTestHelper h, BlockPos at) {
-        NineTails b = SinguloEntities.NINE_TAILS.get().create(h.getLevel());
-        b.moveTo(Vec3.atBottomCenterOf(h.absolutePos(at)), 0, 0);
+        NineTails b = SinguloEntities.NINE_TAILS.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        b.snapTo(Vec3.atBottomCenterOf(h.absolutePos(at)), 0, 0);
         h.getLevel().addFreshEntity(b);
         b.skipEmerging();
         return b;
@@ -121,8 +121,8 @@ public final class NineTailsGameTests {
             b.hurt(b.damageSources().fellOutOfWorld(), 99999);
             h.assertTrue(b.isAlive() && b.phase() == 3 && b.tails() == 0 && b.unmaskTicks() > 0,
                     "尽きて素顔にならない: " + b.phase() + " " + b.tails() + " " + b.getHealth());
-            NineTails restored = SinguloEntities.NINE_TAILS.get().create(h.getLevel());
-            restored.load(b.saveWithoutId(new CompoundTag()));
+            NineTails restored = SinguloEntities.NINE_TAILS.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            io.github.genichimaruo.singulo.test.harness.TestNbt.load(restored, io.github.genichimaruo.singulo.test.harness.TestNbt.save(b));
             h.assertTrue(restored.purgeTails() == 5 && restored.unmaskTicks() == b.unmaskTicks(),
                     "再読み込みで外れた尾の本数・演出の時刻が変わった");
             h.assertTrue(Math.abs(b.getHealth() - max * NineTails.UNMASKED_HEALTH) < 1, "素顔の体力が違う: " + b.getHealth());
@@ -143,7 +143,7 @@ public final class NineTailsGameTests {
     @GameTest(template = EMPTY)
     public static void nineTailsDiesToKillCommand(GameTestHelper h) {
         NineTails b = boss(h, new BlockPos(4, 0, 4));
-        b.kill();
+        b.kill(h.getLevel());
         h.assertTrue(b.isDeadOrDying() && b.phase() == 1, "/kill で倒れない: " + b.phase());
         h.succeed();
     }
@@ -229,8 +229,8 @@ public final class NineTailsGameTests {
     @GameTest(template = EMPTY, timeoutTicks = 120)
     public static void nineTailsSparesGuardAndroids(GameTestHelper h) {
         NineTails b = boss(h, new BlockPos(4, 0, 2));
-        RuinAndroid guard = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
-        guard.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(4, 0, 5))), 0, 0);
+        RuinAndroid guard = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        guard.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(4, 0, 5))), 0, 0);
         h.getLevel().addFreshEntity(guard);
         guard.makeGuard(java.util.UUID.randomUUID(), h.absolutePos(new BlockPos(7, 0, 7)), RuinAndroid.MODE_FOLLOW, 0);
         guard.setNoAi(true);
@@ -582,7 +582,7 @@ public final class NineTailsGameTests {
         player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(250);
         player.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
         player.setHealth(250);
-        player.teleportTo(level, feet.x, feet.y, feet.z, 0, 0);
+        player.teleportTo(level, feet.x, feet.y, feet.z, java.util.Set.of(), 0, 0, false);
         return player;
     }
 
@@ -826,7 +826,7 @@ public final class NineTailsGameTests {
         h.startSequence().thenWaitUntil(() -> atMoveTick(h, b, NineTails.RAY_FIRE - 1))
                 .thenExecute(() -> {
                     Vec3 facing = NineTails.direction(b.getYRot());
-                    Vec3 forward = Vec3.atLowerCornerOf(Direction.getNearest(facing.x, 0, facing.z).getNormal());
+                    Vec3 forward = Vec3.atLowerCornerOf(Direction.getApproximateNearest(facing.x, 0, facing.z).getUnitVec3i());
                     Vec3 side = new Vec3(-forward.z, 0, forward.x);
                     Vec3 end = b.rayPoint(0);
                     for (int i = 1; i < NineTails.RAY_COUNT; i++) {
@@ -913,7 +913,7 @@ public final class NineTailsGameTests {
                     boolean eastWest = Math.abs(aim.x) > Math.abs(aim.z);
                     face[0] = eastWest ? (aim.x > 0 ? Direction.WEST : Direction.EAST)
                             : (aim.z > 0 ? Direction.NORTH : Direction.SOUTH);
-                    Vec3 towardGun = Vec3.atLowerCornerOf(face[0].getNormal());
+                    Vec3 towardGun = Vec3.atLowerCornerOf(face[0].getUnitVec3i());
                     for (int i = 1; i < NineTails.RAY_COUNT; i++) {
                         if (b.rayPoint(i).subtract(b.rayPoint(subject[0])).dot(towardGun) < 0) subject[0] = i;
                     }
@@ -932,7 +932,7 @@ public final class NineTailsGameTests {
                     h.assertTrue(previous.keySet().stream().allMatch(p -> h.getLevel().getBlockState(p).is(Blocks.STONE_BRICKS)),
                             "点火前に壁がひび割れた");
                     h.assertTrue(b.rayFace(subject[0]) == face[0]
-                                && Math.abs(b.rayPoint(subject[0]).subtract(surface[0]).dot(Vec3.atLowerCornerOf(face[0].getNormal()))) < 0.001,
+                                && Math.abs(b.rayPoint(subject[0]).subtract(surface[0]).dot(Vec3.atLowerCornerOf(face[0].getUnitVec3i()))) < 0.001,
                         "予告が壁を貫いた: " + b.rayPoint(subject[0]) + " / " + b.rayFace(subject[0]));
                 })
                 .thenWaitUntil(() -> atMoveTick(h, b, NineTails.RAY_FIRE + 6))
@@ -945,7 +945,7 @@ public final class NineTailsGameTests {
                 .thenWaitUntil(() -> atMoveTick(h, b, NineTails.RAY_FIRE + 8))
                 .thenExecute(() -> {
                     h.assertTrue(b.rayFace(subject[0]) == Direction.UP
-                                    && b.rayPoint(subject[0]).subtract(surface[0]).dot(Vec3.atLowerCornerOf(face[0].getNormal())) < -2,
+                                    && b.rayPoint(subject[0]).subtract(surface[0]).dot(Vec3.atLowerCornerOf(face[0].getUnitVec3i())) < -2,
                             "遮蔽がなくなっても光線が壁に取り残された: " + b.rayPoint(subject[0]));
                     b.discard();
                 }).thenSucceed();
@@ -975,9 +975,9 @@ public final class NineTailsGameTests {
                 }).thenSucceed();
     }
 
-    private static net.minecraft.world.entity.projectile.Arrow arrow(GameTestHelper h, Husk shooter, Vec3 at, Vec3 velocity) {
-        var a = EntityType.ARROW.create(h.getLevel());
-        a.moveTo(at.x, at.y, at.z, 0, 0);
+    private static net.minecraft.world.entity.projectile.arrow.Arrow arrow(GameTestHelper h, Husk shooter, Vec3 at, Vec3 velocity) {
+        var a = EntityType.ARROW.create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        a.snapTo(at.x, at.y, at.z, 0, 0);
         a.setDeltaMovement(velocity);
         a.setOwner(shooter);
         h.assertTrue(h.getLevel().addFreshEntity(a), "矢を出せない");
@@ -990,7 +990,7 @@ public final class NineTailsGameTests {
         NineTails b = boss(h, new BlockPos(4, 0, 3));
         Husk front = dummy(h, new BlockPos(4, 0, 7));
         Husk back = dummy(h, new BlockPos(4, 0, 0));
-        net.minecraft.world.entity.projectile.Arrow[] shots = new net.minecraft.world.entity.projectile.Arrow[2];
+        net.minecraft.world.entity.projectile.arrow.Arrow[] shots = new net.minecraft.world.entity.projectile.arrow.Arrow[2];
         h.runAfterDelay(20, () -> b.startMove(NineTails.Move.TAIL_SHIELD, front));
         h.runAfterDelay(20 + NineTails.SHIELD_UP + 2, () -> {
             h.assertTrue(b.shieldUp(), "盾を組んでいない");
@@ -1019,7 +1019,7 @@ public final class NineTailsGameTests {
         Husk back = dummy(h, new BlockPos(4, 0, 2));
         h.runAfterDelay(20, () -> b.startMove(NineTails.Move.TAIL_SHIELD, front));
         h.runAfterDelay(20 + NineTails.SHIELD_UP + 2, () -> {
-            h.assertTrue(!b.hurt(b.damageSources().mobAttack(front), 10), "正面の近接攻撃が通った");
+            h.assertTrue(!b.hurtServer(h.getLevel(), b.damageSources().mobAttack(front), 10), "正面の近接攻撃が通った");
             h.assertTrue(b.getHealth() == b.getMaxHealth(), "正面の近接攻撃で傷ついた");
             h.assertTrue(front.getHealth() < front.getMaxHealth(), "はね返しのダメージがない: " + front.getHealth());
             h.assertTrue(b.shieldHit() == NineTails.SHIELD_FLASH, "はね返した光が出ない");
@@ -1054,7 +1054,7 @@ public final class NineTailsGameTests {
             int n = k;
             throwAt[k] = () -> {
                 var bomb = new io.github.genichimaruo.singulo.reactor.BlackHoleBomb(h.getLevel(), thrower);
-                bomb.moveTo(b.getX(), b.getY() + 1, b.getZ() - 2.5, 0, 0);   // 背中側（九尾は +Z を向いている）
+                bomb.snapTo(b.getX(), b.getY() + 1, b.getZ() - 2.5, 0, 0);   // 背中側（九尾は +Z を向いている）
                 bomb.setDeltaMovement(0, 0, 0.9);
                 h.getLevel().addFreshEntity(bomb);
                 bombs[n] = bomb;

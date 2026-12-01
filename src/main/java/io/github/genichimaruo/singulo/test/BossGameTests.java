@@ -529,14 +529,14 @@ public final class BossGameTests {
         warden.skipEmerging();
         warden.setParticipants(2);
         warden.setHealth(warden.getMaxHealth() * .5F);
-        var loaded = SinguloEntities.HORIZON_WARDEN.get().create(helper.getLevel());
+        var loaded = SinguloEntities.HORIZON_WARDEN.get().create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         var field = HorizonWarden.class.getDeclaredField("bossBar");
         field.setAccessible(true);
         var bar = (ServerBossEvent) field.get(loaded);
 
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(warden.phase() == 2, "第2段階へ移らなかった"))
                 .thenExecute(() -> {
-                    loaded.load(warden.saveWithoutId(new CompoundTag()));
+                    io.github.genichimaruo.singulo.test.harness.TestNbt.load(loaded, io.github.genichimaruo.singulo.test.harness.TestNbt.save(warden));
                     helper.assertTrue(bar.getColor() == BossEvent.BossBarColor.BLUE && Math.abs(bar.getProgress() - .5F) < .001F,
                             "再ロード直後に第2段階の色か体力表示が消えた");
                     helper.assertTrue(bar.getName().equals(BossScaling.barName(loaded.getDisplayName(), 2)),

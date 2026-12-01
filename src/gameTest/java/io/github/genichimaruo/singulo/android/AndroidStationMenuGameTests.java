@@ -9,6 +9,10 @@ import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.registries.BuiltInRegistries;
 import io.github.genichimaruo.singulo.test.harness.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -28,7 +32,7 @@ public final class AndroidStationMenuGameTests {
         var player = TestScope.player(helper);
         var pos = new BlockPos(2, 1, 2);
         helper.setBlock(pos, SinguloBlocks.ANDROID_STATION.get());
-        AndroidStationBlockEntity station = helper.getBlockEntity(pos);
+        AndroidStationBlockEntity station = helper.getBlockEntity(pos, AndroidStationBlockEntity.class);
         station.setOwner(java.util.UUID.randomUUID());
         player.setPos(Vec3.atCenterOf(station.getBlockPos()));
         var menu = (AndroidStationMenu) station.createMenu(1, player.getInventory(), player);
@@ -69,7 +73,7 @@ public final class AndroidStationMenuGameTests {
         var level = helper.getLevel();
         BlockPos pos = new BlockPos(2, 1, 2);
         helper.setBlock(pos, SinguloBlocks.ANDROID_STATION.get());
-        AndroidStationBlockEntity station = helper.getBlockEntity(pos);
+        AndroidStationBlockEntity station = helper.getBlockEntity(pos, AndroidStationBlockEntity.class);
         int[] forced = {0};
         var owner = java.util.UUID.randomUUID();
         station.setOwner(owner);
@@ -84,8 +88,8 @@ public final class AndroidStationMenuGameTests {
         level.addFreshEntity(guard);
         TestScope.of(helper).defer(guard::discard);
         var saved = station.saveWithoutMetadata(level.registryAccess());
-        saved.putUUID("android0", guard.getUUID());
-        station.loadWithComponents(saved, level.registryAccess());
+        saved.store("android0", net.minecraft.core.UUIDUtil.CODEC, guard.getUUID());
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(station, saved, level.registryAccess());
         station.press(AndroidStationBlockEntity.BUTTON_MODE_PROGRAM);
         station.press(AndroidStationBlockEntity.BUTTON_PROGRAM_RESTART);
         station.press(AndroidStationBlockEntity.BUTTON_PROGRAM_RESTART);
@@ -124,7 +128,7 @@ public final class AndroidStationMenuGameTests {
     public static void programSaveStaysWithTheOpenStation(GameTestHelper helper) {
         BlockPos pos = new BlockPos(2, 1, 2);
         helper.setBlock(pos, SinguloBlocks.ANDROID_STATION.get());
-        var station = (AndroidStationBlockEntity) helper.getBlockEntity(pos);
+        var station = helper.getBlockEntity(pos, AndroidStationBlockEntity.class);
         int slot = AndroidStationBlockEntity.SLOT_PROGRAM;
         station.items().setStackInSlot(slot, item("program_card"));
         var player = TestScope.player(helper);
@@ -139,7 +143,7 @@ public final class AndroidStationMenuGameTests {
         helper.assertTrue(ProgramCardItem.source(station.items().getStackInSlot(slot)).equals("# first"), "Closed station accepted save");
         helper.setBlock(pos, Blocks.AIR);
         helper.setBlock(pos, SinguloBlocks.ANDROID_STATION.get());
-        var replacement = (AndroidStationBlockEntity) helper.getBlockEntity(pos);
+        var replacement = helper.getBlockEntity(pos, AndroidStationBlockEntity.class);
         replacement.items().setStackInSlot(slot, item("program_card"));
         player.containerMenu = menu;
         helper.assertFalse(menu.stillValid(player), "The old station's slots stayed valid after replacement");

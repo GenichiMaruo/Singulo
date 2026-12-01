@@ -10,13 +10,13 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
+import io.github.genichimaruo.singulo.test.harness.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
@@ -26,8 +26,8 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
+import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 
 /** 換装型アンドロイド「ルナール」（0.24.0）: 型の扱い・強み・3つの道具の技・大技「三変」・設計メモリの入手。 */
 @GameTestHolder(Singulo.MODID)
@@ -56,9 +56,9 @@ public final class ShiftGameTests {
 
     /** 南（+Z）を向いた、動かない換装型。 */
     private static ShiftAndroid shift(GameTestHelper helper, BlockPos at) {
-        ShiftAndroid s = SinguloEntities.SHIFT_ANDROID.get().create(helper.getLevel());
+        ShiftAndroid s = SinguloEntities.SHIFT_ANDROID.get().create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         s.setNoAi(true);
-        s.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(at)), 0, 0);
+        s.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(at)), 0, 0);
         s.yBodyRot = 0;
         helper.getLevel().addFreshEntity(s);
         return s;
@@ -73,10 +73,10 @@ public final class ShiftGameTests {
         helper.assertFalse(Set.of(AndroidKind.ruinKinds()).contains(AndroidKind.SHIFT), "換装型が遺構の印刷台の型に入っている");
         helper.assertFalse(Set.of(AndroidKind.prototypes()).contains(AndroidKind.SHIFT), "換装型が研究所の試作機の型に入っている");
         for (String id : Set.of("shift_android_spawn_egg", AndroidKind.SHIFT.memoryId())) {
-            helper.assertTrue(BuiltInRegistries.ITEM.get(Singulo.id(id)) != Items.AIR, "アイテムが登録されていない: " + id);
+            helper.assertTrue(BuiltInRegistries.ITEM.getValue(Singulo.id(id)) != Items.AIR, "アイテムが登録されていない: " + id);
             helper.assertTrue(SinguloItems.HIDDEN.contains(id), "一覧に出さないアイテムに入っていない: " + id);
         }
-        ItemStack memory = new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id(AndroidKind.SHIFT.memoryId())));
+        ItemStack memory = new ItemStack(BuiltInRegistries.ITEM.getValue(Singulo.id(AndroidKind.SHIFT.memoryId())));
         helper.assertTrue(memory.getRarity() == Rarity.EPIC, "設計メモリの名前が紫（エピック）でない");
         helper.assertTrue(AndroidStationBlockEntity.memoryKind(memory) == AndroidKind.SHIFT, "組立ステーションが換装型と認識しない");
         ShiftAndroid s = shift(helper, new BlockPos(2, 1, 2));
@@ -84,7 +84,7 @@ public final class ShiftGameTests {
         Vec3 plume = s.position().add(0, 1, -1.2);
         helper.assertTrue(s.getBoundingBoxForCulling().contains(plume) && !s.getBoundingBox().contains(plume),
                 "尾の表示範囲と機体の当たり判定が正しくない");
-        RuinAndroid blade = SinguloEntities.BLADE_ANDROID.get().create(helper.getLevel());
+        RuinAndroid blade = SinguloEntities.BLADE_ANDROID.get().create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         helper.assertTrue(s.builtInPack(), "バックパックを内蔵していない");
         helper.assertTrue(s.maxCharge() * 2 == blade.maxCharge() * 3, "充電の満タンが1.5倍でない");
         helper.assertTrue(s.workTicks(30) == 20, "作業が1.5倍速でない");
@@ -98,12 +98,12 @@ public final class ShiftGameTests {
         helper.assertTrue(ShiftAndroid.formFor(2) == ShiftAndroid.FORM_BLADE, "近くで刃を選ばない");
         helper.assertTrue(ShiftAndroid.formFor(5) == ShiftAndroid.FORM_LANCE, "中くらいで槍を選ばない");
         helper.assertTrue(ShiftAndroid.formFor(10) == ShiftAndroid.FORM_CANNON, "遠くで砲を選ばない");
-        ShiftAndroid s = SinguloEntities.SHIFT_ANDROID.get().create(helper.getLevel());
+        ShiftAndroid s = SinguloEntities.SHIFT_ANDROID.get().create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         s.setForm(ShiftAndroid.FORM_CANNON);
         var tag = new net.minecraft.nbt.CompoundTag();
-        s.saveWithoutId(tag);
-        ShiftAndroid copy = SinguloEntities.SHIFT_ANDROID.get().create(helper.getLevel());
-        copy.load(tag);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.save(s, tag);
+        ShiftAndroid copy = SinguloEntities.SHIFT_ANDROID.get().create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(copy, tag);
         helper.assertTrue(copy.form() == ShiftAndroid.FORM_CANNON, "読み込み直すと道具が戻った");
         helper.succeed();
     }
@@ -240,7 +240,7 @@ public final class ShiftGameTests {
         BlockPos cachePos = new BlockPos(1, 1, 2);
         BlockPos stationPos = new BlockPos(3, 1, 2);
         helper.setBlock(cachePos, SinguloBlocks.RUIN_CACHE.get());
-        RuinCacheBlockEntity cache = helper.getBlockEntity(cachePos);
+        RuinCacheBlockEntity cache = helper.getBlockEntity(cachePos, RuinCacheBlockEntity.class);
         cache.setRuin("hangar");
         var level = helper.getLevel();
         cache.refillIfDue(level, level.getGameTime());
@@ -261,7 +261,7 @@ public final class ShiftGameTests {
         helper.assertTrue(AndroidUpgrades.kitFits(memory, kit), "The first cache kit must work with its memory");
 
         helper.setBlock(stationPos, SinguloBlocks.ANDROID_STATION.get());
-        AndroidStationBlockEntity station = helper.getBlockEntity(stationPos);
+        AndroidStationBlockEntity station = helper.getBlockEntity(stationPos, AndroidStationBlockEntity.class);
         station.setOwner(java.util.UUID.randomUUID());
         station.energy().setEnergy(AndroidStationBlockEntity.CAPACITY);
         station.items().setStackInSlot(AndroidStationBlockEntity.SLOT_MEMORY, memory);
@@ -280,8 +280,8 @@ public final class ShiftGameTests {
     /** 覚醒した九尾は、撃破ごとに20%で換装型の設計メモリを残す（境界を含まない）。 */
     @GameTest(template = "empty")
     public static void awakenedNineTailsSometimesLeavesTheMemory(GameTestHelper helper) {
-        NineTails boss = SinguloEntities.NINE_TAILS.get().create(helper.getLevel());
-        boss.moveTo(Vec3.atCenterOf(helper.absolutePos(new BlockPos(3, 2, 3))));
+        NineTails boss = SinguloEntities.NINE_TAILS.get().create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        boss.snapTo(Vec3.atCenterOf(helper.absolutePos(new BlockPos(3, 2, 3))));
         helper.assertFalse(boss.dropShiftMemory(NineTails.SHIFT_MEMORY_CHANCE), "20%ちょうどで当たった");
         helper.assertTrue(boss.dropShiftMemory(NineTails.SHIFT_MEMORY_CHANCE - 0.0001F), "20%未満で当たらない");
         var drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(boss.blockPosition()).inflate(3),

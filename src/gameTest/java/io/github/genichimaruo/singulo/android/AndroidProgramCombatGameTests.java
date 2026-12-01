@@ -4,14 +4,14 @@ import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
+import io.github.genichimaruo.singulo.test.harness.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
+import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 
 /**
  * プログラムの戦い（0.24.0）: 持ち場のブロックの上で待ち、5ブロック以内に入ったモブとだけ、倒れるか範囲を出るまで戦う
@@ -36,9 +36,9 @@ public final class AndroidProgramCombatGameTests {
 
     @GameTest(template = EMPTY)
     public static void meleeGoalsReleaseWorkAndLifePoses(GameTestHelper h) {
-        checkGoalHandoff(h, SinguloEntities.BLADE_ANDROID.get().create(h.getLevel()), BladeAndroid.STATE_SLASH);
-        checkGoalHandoff(h, SinguloEntities.WHIP_ANDROID.get().create(h.getLevel()), WhipAndroid.STATE_LASH);
-        checkGoalHandoff(h, SinguloEntities.SABER_ANDROID.get().create(h.getLevel()), SaberAndroid.STATE_CUT);
+        checkGoalHandoff(h, SinguloEntities.BLADE_ANDROID.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND), BladeAndroid.STATE_SLASH);
+        checkGoalHandoff(h, SinguloEntities.WHIP_ANDROID.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND), WhipAndroid.STATE_LASH);
+        checkGoalHandoff(h, SinguloEntities.SABER_ANDROID.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND), SaberAndroid.STATE_CUT);
         h.succeed();
     }
 
@@ -72,7 +72,7 @@ public final class AndroidProgramCombatGameTests {
     private static RuinAndroid guard(GameTestHelper h, String program, java.util.UUID owner, BlockPos post, BlockPos home) {
         h.setBlock(post, Blocks.STONE);
         h.setBlock(home, io.github.genichimaruo.singulo.registry.SinguloBlocks.ANDROID_STATION.get());
-        AndroidStationBlockEntity station = h.getBlockEntity(home);
+        AndroidStationBlockEntity station = h.getBlockEntity(home, AndroidStationBlockEntity.class);
         station.setOwner(owner);
         station.press(AndroidStationBlockEntity.BUTTON_MODE_PROGRAM);
         net.minecraft.world.item.ItemStack card = new net.minecraft.world.item.ItemStack(io.github.genichimaruo.singulo.registry.SinguloItems.PROGRAM_CARD.get());
@@ -82,8 +82,8 @@ public final class AndroidProgramCombatGameTests {
         io.github.genichimaruo.singulo.android.work.WorkLocationCardItem.record(place, h.getLevel(), h.absolutePos(post), Blocks.STONE);
         place.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("post"));
         station.items().setStackInSlot(AndroidStationBlockEntity.SLOT_ROUTE, place);
-        RuinAndroid a = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
-        a.moveTo(Vec3.atBottomCenterOf(h.absolutePos(post.above())), 0, 0);
+        RuinAndroid a = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        a.snapTo(Vec3.atBottomCenterOf(h.absolutePos(post.above())), 0, 0);
         h.getLevel().addFreshEntity(a);
         a.makeGuard(owner, h.absolutePos(home), RuinAndroid.MODE_PROGRAM, 0);
         a.setCharge(a.maxCharge());
@@ -191,7 +191,7 @@ public final class AndroidProgramCombatGameTests {
                     wait(0.25)
                 """);
         Husk[] husk = new Husk[1];
-        net.minecraft.world.entity.animal.Cow[] cow = new net.minecraft.world.entity.animal.Cow[1];
+        net.minecraft.world.entity.animal.cow.Cow[] cow = new net.minecraft.world.entity.animal.cow.Cow[1];
         h.runAtTickTime(40, () -> {
             husk[0] = husk(h, POST.offset(0, 0, 3));
             cow[0] = h.spawn(EntityType.COW, POST.offset(3, 0, 0));
