@@ -1,9 +1,11 @@
 package io.github.genichimaruo.singulo.android;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import io.github.genichimaruo.singulo.ruin.NineTails;
+import io.github.genichimaruo.singulo.ruin.RuinCacheBlockEntity;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -233,18 +235,46 @@ public final class ShiftGameTests {
     }
 
     /** 機体格納庫の保管庫を初めて開けると、換装型の設計メモリが必ず1つ入る。 */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", timeoutTicks = 200)
     public static void hangarFirstCacheHoldsTheShiftMemory(GameTestHelper helper) {
-        var table = helper.getLevel().getServer().reloadableRegistries().getLootTable(
-                ResourceKey.create(Registries.LOOT_TABLE, Singulo.id("ruins/hangar_first")));
-        var params = new LootParams.Builder(helper.getLevel()).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(helper.absolutePos(BlockPos.ZERO)))
-                .create(LootContextParamSets.CHEST);
-        for (int i = 0; i < 5; i++) {
-            var items = table.getRandomItems(params);
-            helper.assertTrue(items.stream().filter(st -> AndroidStationBlockEntity.memoryKind(st) == AndroidKind.SHIFT).mapToInt(ItemStack::getCount).sum() == 1,
-                    "初回の保管庫に換装型の設計メモリが1つ入っていない");
+        BlockPos cachePos = new BlockPos(1, 1, 2);
+        BlockPos stationPos = new BlockPos(3, 1, 2);
+        helper.setBlock(cachePos, SinguloBlocks.RUIN_CACHE.get());
+        RuinCacheBlockEntity cache = helper.getBlockEntity(cachePos);
+        cache.setRuin("hangar");
+        var level = helper.getLevel();
+        cache.refillIfDue(level, level.getGameTime());
+
+        ItemStack memory = ItemStack.EMPTY;
+        ItemStack kit = ItemStack.EMPTY;
+        int memoryCount = 0;
+        for (int i = 0; i < cache.getContainerSize(); i++) {
+            ItemStack item = cache.getItem(i);
+            if (AndroidStationBlockEntity.memoryKind(item) == AndroidKind.SHIFT) {
+                memoryCount += item.getCount();
+                memory = item.copyWithCount(1);
+            } else if (AndroidStationBlockEntity.isKit(item)) {
+                kit = item.copyWithCount(1);
+            }
         }
-        helper.succeed();
+        helper.assertTrue(memoryCount == 1 && !kit.isEmpty(), "First hangar cache must provide one Shift memory and a kit");
+        helper.assertTrue(AndroidUpgrades.kitFits(memory, kit), "The first cache kit must work with its memory");
+
+        helper.setBlock(stationPos, SinguloBlocks.ANDROID_STATION.get());
+        AndroidStationBlockEntity station = helper.getBlockEntity(stationPos);
+        station.setOwner(java.util.UUID.randomUUID());
+        station.energy().setEnergy(AndroidStationBlockEntity.CAPACITY);
+        station.items().setStackInSlot(AndroidStationBlockEntity.SLOT_MEMORY, memory);
+        station.items().setStackInSlot(AndroidStationBlockEntity.SLOT_KIT, kit);
+        BlockPos home = helper.absolutePos(stationPos);
+        helper.succeedWhen(() -> {
+            var units = level.getEntitiesOfClass(ShiftAndroid.class, new AABB(home).inflate(8),
+                    unit -> home.equals(unit.home()) && unit.printed());
+            helper.assertTrue(units.size() == 1, "The station did not complete a Shift android using the cache reward");
+            helper.assertTrue(station.items().getStackInSlot(AndroidStationBlockEntity.SLOT_KIT).isEmpty(),
+                    "Printing must consume the survival kit");
+            units.getFirst().discard();
+        });
     }
 
     /** 覚醒した九尾は、撃破ごとに20%で換装型の設計メモリを残す（境界を含まない）。 */
