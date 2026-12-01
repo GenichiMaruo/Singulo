@@ -14,7 +14,7 @@ import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 @GameTestHolder("singulo")
 @PrefixGameTestTemplate(false)
 public final class DronePathGameTests {
-    @GameTest(template = "large")
+    @GameTest(template = "huge", skyAccess = true)
     public static void droneRouteRespectsClosedRoomsAndReopenedDoors(GameTestHelper h) {
         if (Boolean.getBoolean("singulo.testRequireNative")) {
             h.assertTrue(NativeAcceleration.available(), "Native route engine did not load");
