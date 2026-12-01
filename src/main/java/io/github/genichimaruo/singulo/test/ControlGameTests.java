@@ -148,7 +148,7 @@ public final class ControlGameTests {
     }
 
     /** ウォーデンは、飛んでくるブラックホール爆弾を届く前に打ち返し、近くでは開かせない。 */
-    @GameTest(template = EMPTY, timeoutTicks = 120)
+    @GameTest(template = EMPTY, batch = "warden_bomb", timeoutTicks = 120)
     public static void wardenDeflectsBlackHoleBomb(GameTestHelper helper) {
         HorizonWarden warden = helper.spawn(SinguloEntities.HORIZON_WARDEN.get(), new BlockPos(4, 1, 4));
         Zombie thrower = helper.spawn(EntityType.ZOMBIE, new BlockPos(4, 1, 0));
@@ -162,6 +162,24 @@ public final class ControlGameTests {
             boolean holeNear = !helper.getLevel().getEntitiesOfClass(io.github.genichimaruo.singulo.reactor.MicroBlackHole.class,
                     warden.getBoundingBox().inflate(HorizonWarden.BOMB_SAFE_DISTANCE - 1)).isEmpty();
             helper.assertFalse(holeNear, "ウォーデンの近くでブラックホールが開いた");
+        });
+    }
+
+    /** Singulo 以外のモブは爆弾に気づけない: ブリーズ（飛び道具を何でもはね返す）に当たっても、はね返らずにその場で開く。 */
+    @GameTest(template = EMPTY, batch = "breeze_bomb", timeoutTicks = 80)
+    public static void breezeCannotDeflectBlackHoleBomb(GameTestHelper helper) {
+        var breeze = helper.spawnWithNoFreeWill(EntityType.BREEZE, new BlockPos(4, 1, 5));
+        Zombie thrower = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 1, 1));
+        BlackHoleBomb bomb = new BlackHoleBomb(helper.getLevel(), thrower);
+        bomb.setPos(helper.absoluteVec(new Vec3(4.5, 2.2, 2.5)));
+        bomb.setDeltaMovement(0, 0, 0.8);
+        helper.getLevel().addFreshEntity(bomb);
+        Vec3 at = breeze.position().add(0, 1, 0);       // ブリーズは開いた穴に吸い寄せられるので、出した場所で確かめる
+        helper.succeedWhen(() -> {
+            helper.assertFalse(bomb.isAlive(), "爆弾がまだ飛んでいる");
+            // はね返されたら投げたゾンビの方へ戻って開く。ブリーズのいた所で開いていれば、はね返っていない
+            helper.assertFalse(helper.getLevel().getEntitiesOfClass(io.github.genichimaruo.singulo.reactor.MicroBlackHole.class,
+                    new net.minecraft.world.phys.AABB(at, at).inflate(1.5)).isEmpty(), "ブリーズに当たった所でブラックホールが開かない（はね返された）");
         });
     }
 }

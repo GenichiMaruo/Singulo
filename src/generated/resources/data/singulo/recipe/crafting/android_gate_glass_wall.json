@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "BBB"
+  ],
+  "key": {
+    "B": "singulo:android_gate_glass"
+  },
+  "result": {
+    "id": "singulo:android_gate_glass_wall",
+    "count": 6
+  }
+}

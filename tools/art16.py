@@ -259,6 +259,8 @@ def accent(stage):
 # ---------------------------------------------------------------- 8×8 の絵柄（# 色、+ 明るい、. 透明）
 
 ICONS = {
+    # メモリの改良（0.24.0）: 上向きの山形と、端子のついた小型クリスタルメモリ
+    'memory_up': ["...++...", "..+..+..", ".+....+.", "..####..", ".#+##+#.", ".######.", ".#.##.#.", "..#..#.."],
     'pendant': ["########", "..####..", "...##...", "..####..", ".######.", ".##++##.", "..####..", "........"],
     'lamina': ["########", "........", "+#+#+#+#", "........", "########", "........", "#+#+#+#+", "########"],
     'spool': ["#.....##", "##...###", ".+#..###", "..+#.###", "...+####", "..+#.###", ".+#..###", "##...###"],
@@ -325,6 +327,7 @@ MACHINE_ICONS = {
     'jet_forge_core': ('jet', (176, 226, 255)),
     'suspension_reservoir': ('pendant', (150, 226, 240)), 'pasta_accumulator': ('lamina', (232, 90, 192)),
     'tidal_spindle': ('spool', (255, 235, 192)),
+    'android_upgrade_bench': ('memory_up', (150, 230, 255)),
 }
 
 
@@ -1569,6 +1572,44 @@ def book(cover, band):
                                d.rectangle([7, 7, 10, 9], outline=rgba(band))))
 
 
+def fusion_circuit():
+    """融合回路: 九尾の尾の白い陶磁の八角の基板に、青白い狐火の芯を封じた回路。芯のまわりの黒い封止から、光の筋が四方と斜めへ伸びる。"""
+    board, rim, seal, glow, core = (234, 238, 244), (168, 178, 194), (36, 44, 60), (110, 214, 250), (236, 252, 255)
+
+    def f(d):
+        d.polygon([(5, 2), (10, 2), (13, 5), (13, 10), (10, 13), (5, 13), (2, 10), (2, 5)], fill=rgba(board))
+        d.line([(10, 13), (13, 10)], fill=rgba(rim))
+        d.line([(5, 13), (10, 13)], fill=rgba(rim))
+        for a, b in (((7, 2), (7, 4)), ((8, 11), (8, 13)), ((2, 8), (4, 8)), ((11, 7), (13, 7))):
+            d.line([a, b], fill=rgba(glow))
+        for p in ((4, 4), (11, 4), (4, 11), (11, 11)):
+            d.point(p, fill=rgba(lighten(glow, 0.3)))
+        d.rectangle([5, 5, 10, 10], fill=rgba(seal))
+        d.rectangle([6, 6, 9, 9], outline=rgba(glow))
+        d.rectangle([7, 7, 8, 8], fill=rgba(core))
+    return outlined(f)
+
+
+def portable_jammer():
+    """携帯ジャマー: 片手で持つ黒鉄の本体。上に2本のアンテナ（先が光る）、前に妨害波を出す水色の輪、下に残りの回数の3つの灯。"""
+    body, edge, grip, glow = (70, 76, 90), (112, 120, 136), (44, 48, 58), (110, 214, 250)
+
+    def f(d):
+        d.line([(5, 1), (5, 5)], fill=rgba(edge))
+        d.line([(10, 2), (10, 5)], fill=rgba(edge))
+        d.point((5, 1), fill=rgba(lighten(glow, 0.4)))
+        d.point((10, 2), fill=rgba(lighten(glow, 0.4)))
+        d.rectangle([3, 5, 12, 14], fill=rgba(body))
+        d.line([(3, 5), (3, 14)], fill=rgba(edge))
+        d.line([(3, 5), (12, 5)], fill=rgba(edge))
+        d.ellipse([5, 6, 10, 11], outline=rgba(glow))
+        d.rectangle([7, 8, 8, 9], fill=rgba((236, 252, 255)))
+        d.rectangle([4, 12, 11, 14], fill=rgba(grip))
+        for x in (5, 7, 9):
+            d.point((x + 1, 13), fill=rgba(glow))
+    return outlined(f)
+
+
 def device(body, screen, beam=None):
     def f(d):
         d.rectangle([4, 5, 11, 13], fill=rgba(body))
@@ -2318,6 +2359,9 @@ ITEM_ART = {
     'awakening_ergosphere_core': lambda: crystal_cluster((140, 104, 250), mark=(240, 228, 255), star=True),
     'awakening_foundry_core': lambda: crystal_cluster((246, 136, 64), mark=(255, 236, 214), star=True),
     'precision_actuator': precision_actuator,
+    'fusion_circuit': fusion_circuit,
+    'awakening_fusion_core': lambda: crystal_cluster((150, 236, 246), mark=(244, 254, 255), star=True),
+    'portable_jammer': portable_jammer,
     'echo_chapter': lambda: scroll((232, 246, 255), (80, 196, 240)),
     'gravity_chapter': lambda: scroll((236, 226, 250), (140, 90, 230)),
     'horizon_chapter': lambda: scroll((242, 242, 255), (150, 190, 255)),
@@ -2643,6 +2687,49 @@ def permit_card():
 
 # ---------------------------------------------------------------- 動くアイテムの絵（縦に並べたコマ。gen_data.py が .mcmeta を付ける）
 
+def anim_cold_atoms(t):
+    """冷却原子: 細いガラスのアンプル（外の縁と金属の栓は不透明、ガラスの壁は半透明、中の真空はほとんど透ける）。
+    格子に並んだ8つの原子が順にまたたき、冷やすレーザーの光の筋が上から下へ通る。原子は時々わずかに揺れる。"""
+    from PIL import Image
+    im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    px = im.load()
+    f = round(t * 16) % 16
+    ink, cyan, ice, white = (24, 28, 40), (90, 200, 255), (190, 236, 255), (250, 254, 255)
+
+    def put(x, y, c, a=255):
+        px[x, y] = tuple(c[:3]) + (a,)
+
+    for y in range(3, 14):
+        for x in range(4, 12):
+            if x in (4, 11) and y in (3, 13):
+                continue
+            if x in (4, 11) or y == 13:
+                put(x, y, ink)                              # 外の縁
+            elif x in (5, 10) or y == 12:
+                put(x, y, (150, 210, 240), 150)             # ガラスの壁
+            else:
+                put(x, y, (30, 60, 100), 70)                # 中の真空
+    for y in (4, 5, 6):
+        put(5, y, (230, 248, 255), 210)                     # ガラスの光の筋
+    for x in range(4, 12):
+        put(x, 2, ink if x in (4, 11) else (150, 156, 170))
+        put(x, 1, ink if x in (4, 11) else (110, 116, 130))
+    for x in range(5, 11):
+        put(x, 0, ink)
+    row = 4 + f * 9 // 16                                   # レーザーの光の筋
+    for x in range(5, 11):
+        put(x, row, (120, 230, 255), 120)
+    for i, (x, y) in enumerate(((6, 5), (8, 5), (7, 7), (9, 7), (6, 9), (8, 9), (7, 11), (9, 11))):
+        k = 0.5 + 0.5 * math.cos((f + i * 5) % 16 / 16 * 2 * math.pi)
+        dx = 1 if (f // 4 + i) % 4 == 0 else 0
+        put(x + dx - (1 if x + dx > 9 else 0), y, mix(cyan, white, k), int(170 + 85 * k))
+        if k > 0.85:
+            put(x, y - 1, ice, 90)
+    centred = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    centred.paste(im, (0, 1))                               # 栓の上端（0）から底（13）まで: 1つ下げて上下の余白をそろえる
+    return centred
+
+
 def _glow_pt(d, x, y, c, a=255):
     d.point((round(x), round(y)), fill=rgba(c, a))
 
@@ -2763,6 +2850,7 @@ def anim_pocket(t):
 # ID: (コマを描く関数（t は 0〜1）, コマ数, 1コマの tick 数)
 ANIMATED_ITEMS = {
     'micro_black_hole_vessel': (anim_micro_black_hole, 12, 2),
+    'cold_atoms': (anim_cold_atoms, 16, 2),
     'exotic_matter': (anim_exotic_matter, 12, 3),
     'jet_condensate': (lambda t: _anim_vial(t, (120, 220, 255), True), 8, 3),
     'hawking_condensate': (lambda t: _anim_vial(t, (255, 140, 80), True), 8, 3),

@@ -437,6 +437,17 @@ public final class GuiReviewHarness {
         try (var screenshot = ReviewScreenshot.take(mc.getMainRenderTarget())) {
             screenshot.writeToFile(dir.resolve(name + ".png"));
             if (name.startsWith("android-")) {
+                if (!(mc.player.containerMenu instanceof AndroidMenu)) {
+                    var server = mc.getSingleplayerServer();
+                    var details = server.submit(() -> {
+                        var player = server.getPlayerList().getPlayer(mc.player.getUUID());
+                        var android = (RuinAndroid) player.level().getEntity(androidId);
+                        return android == null ? "subject missing" : "player=" + player.position()
+                                + " subject=" + android.position() + " alive=" + android.isAlive()
+                                + " valid=" + android.mayOperate(player) + " distance2=" + android.distanceToSqr(player);
+                    }).get(2, java.util.concurrent.TimeUnit.SECONDS);
+                    throw new IllegalStateException("Android menu closed during " + name + ": " + details);
+                }
                 var slot = mc.player.containerMenu.getSlot(RuinAndroid.INVENTORY_SIZE);
                 double scale = mc.getWindow().getGuiScale();
                 int left = (mc.getWindow().getGuiScaledWidth() - AndroidMenu.WIDTH) / 2;
@@ -470,6 +481,16 @@ public final class GuiReviewHarness {
         mc.getSingleplayerServer().execute(() -> {
             ServerPlayer player = mc.getSingleplayerServer().getPlayerList().getPlayer(playerId);
             RuinAndroid android = (RuinAndroid) player.level().getEntity(androidId);
+            if (android == null || !android.isAlive() || !android.mayOperate(player)) {
+                throw new IllegalStateException("Android GUI fixture lost its eligible menu subject");
+            }
+            // This is a menu test, not a movement test: re-anchor the operands after
+            // intervening workstation modes/refreshes before each real server open.
+            if (player.distanceToSqr(2.5, 80, 2.5) > 1.0) {
+                player.teleportTo(2.5, 80, 2.5);
+            }
+            android.snapTo(1.5, 80, 1.5);
+            android.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
             player.openMenu(new SimpleMenuProvider((id, inv, p) -> new AndroidMenu(id, inv, android),
                     android.nickname()), buf -> buf.writeVarInt(android.getId()));
         });
@@ -505,6 +526,7 @@ public final class GuiReviewHarness {
         BladeAndroid android = SinguloEntities.BLADE_ANDROID.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         android.makeGuard(player.getUUID(), STATION, RuinAndroid.MODE_GUARD, 30);
         android.setNoAi(true);
+        android.setNoGravity(true);
         android.snapTo(1.5, 80, 1.5);
         android.inventory().setItem(RuinAndroid.SLOT_BATTERY, item("android_battery_upgrade").copyWithCount(2));
         android.inventory().setItem(RuinAndroid.SLOT_BACKPACK, item("android_backpack_upgrade"));

@@ -51,10 +51,15 @@ public final class KatanaGameTests {
     }
 
     @GameTest(template = HUGE, batch = "paired_inspection", timeoutTicks = 750)
-    public static void pairInspectsAndExchangesNods(GameTestHelper helper) {
+    public static void pairInspectsAndExchangesNods(GameTestHelper helper) throws ReflectiveOperationException {
         floor(helper);
         var rouge = katana(helper, new BlockPos(7, 1, 7));
         var gun = partner(helper, rouge, new BlockPos(10, 1, 7));
+        // Run the real interaction before either android's random idle routine may
+        // compete. Only the initial timer is set; the pair must start, hold and end it.
+        var nextInspection = KatanaAndroid.class.getDeclaredField("nextMaintenance");
+        nextInspection.setAccessible(true);
+        nextInspection.setInt(rouge, 60);
         int ammo = gun.ammo();
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(rouge.state() == KatanaAndroid.STATE_MAINTENANCE

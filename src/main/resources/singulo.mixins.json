@@ -21,11 +21,15 @@
     "defaultRequire": 1
   },
   "client": [
+    "HologramChunkMixin",
     "AndroidWeaponTerrainMixin",
+    "JetParticleMixin",
     "AndroidWeaponTerrainTargetMixin",
     "SodiumAndroidWeaponTerrainTargetMixin",
     "RayleighLightTextureMixin",
     "PonderLightingMixin",
+    "GuidebookLightingMixin",
+    "LuminaStructureLightingMixin",
     "RayleighRenderLightMixin",
     "RayleighEntityLightMixin",
     "RayleighAmbientLightMixin",

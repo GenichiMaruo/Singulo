@@ -191,6 +191,24 @@ public final class CosmicChamberGameTests {
         h.assertTrue(be.fluidFor(null).drain(7000,FluidAction.EXECUTE).isEmpty(),"Broken structure still drains in same tick");
         h.assertTrue(be.fluidFor(null).fill(new FluidStack(Fluids.WATER,100),FluidAction.EXECUTE)==0,"Broken structure accepts input");
         h.getLevel().setBlockAndUpdate(part,state);
+        var inside = CosmicLayouts.RESERVOIR.pos(be.getBlockPos(), be.back(), 3, 4, 3);
+        h.getLevel().setBlock(inside, Blocks.STONE.defaultBlockState(), 2);
+        h.assertFalse(be.ready(), "A same-tick change inside the chamber escaped the structure check");
+        h.getLevel().setBlock(inside, Blocks.CAVE_AIR.defaultBlockState(), 2);
+        h.assertTrue(be.ready(), "A valid air variant did not restore the chamber");
+
+        var facing = io.github.genichimaruo.singulo.machine.AbstractMachineBlock.FACING;
+        var original = be.getBlockState();
+        var front = original.getValue(facing);
+        var cache = net.neoforged.neoforge.capabilities.BlockCapabilityCache.create(
+                net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK, h.getLevel(), be.getBlockPos(), front);
+        var outlet = cache.getCapability();
+        h.assertTrue(outlet == be.fluidFor(front), "Reservoir front face did not expose its outlet");
+        h.getLevel().setBlock(be.getBlockPos(), original.setValue(facing, front.getClockWise()), 2);
+        h.assertFalse(be.ready(), "Rotated controller kept the previous blueprint orientation");
+        h.assertTrue(cache.getCapability() != outlet && cache.getCapability() == be.fluidFor(front),
+                "A rotated reservoir kept exporting from the old front face");
+        h.getLevel().setBlock(be.getBlockPos(), original, 2);
         h.assertTrue(be.fluidFor(null).drain(7000,FluidAction.EXECUTE).getAmount()==7000,"Repair lost contents");h.succeed();
     }
     @GameTest(template="forge")

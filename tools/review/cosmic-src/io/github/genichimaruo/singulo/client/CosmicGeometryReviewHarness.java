@@ -90,6 +90,7 @@ final class CosmicGeometryReviewHarness {
         Singulo.LOGGER.info("SINGULO_COSMIC_GEOMETRY_COMPLETE 144 outward quads");
         verifyPipeChevrons();
         verifyJetGlowDepth();
+        JetTubeMeshReview.verify();
     }
 
     private static void verifyPipeChevrons() throws Exception {

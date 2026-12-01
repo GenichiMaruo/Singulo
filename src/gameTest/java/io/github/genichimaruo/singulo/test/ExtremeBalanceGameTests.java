@@ -20,6 +20,7 @@ import io.github.genichimaruo.singulo.energy.EnergyText;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.machine.GeneratorSlotsMenu;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
+import io.github.genichimaruo.singulo.machine.MachineDiagnosis;
 import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.machine.MuonFusionReactorBlockEntity;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
@@ -273,6 +274,48 @@ public final class ExtremeBalanceGameTests {
             ServerConfig.OVERCLOCK_POWER_MULTIPLIER.set(power);
             ServerConfig.MACHINE_BATCH_LIMIT.set(batch);
             ServerConfig.MACHINE_BUFFER_MULTIPLIER.set(capacity);
+        }
+    }
+
+    @GameTest(template = "empty", batch = "extreme_balance")
+    public static void repeatedFluidIngredientsReserveEachMillibucketOnce(GameTestHelper h) throws IOException {
+        var level = h.getLevel();
+        var manager = level.getServer().getRecipeManager();
+        var original = List.copyOf(manager.getRecipes());
+        try {
+            var raw = RecipePatches.read(level.getServer().getResourceManager(), Singulo.id("kiln/zinc_ingot"));
+            raw.addProperty("energy", 0);
+            raw.addProperty("time", 1);
+            raw.add("fluid_ingredients", JsonParser.parseString("""
+                    [{"fluid":"minecraft:water","amount":100},{"fluid":"minecraft:water","amount":100}]
+                    """));
+            var recipe = MachineRecipe.CODEC.codec().parse(level.registryAccess().createSerializationContext(JsonOps.INSTANCE), raw).getOrThrow();
+            var holder = new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Singulo.id("duplicate_water")), recipe);
+            io.github.genichimaruo.singulo.test.harness.RecipeReload.replace(manager, List.of(holder));
+            var pos = new BlockPos(2, 1, 2);
+            h.setBlock(pos, SinguloBlocks.MACHINES.get(MachineType.KILN).get());
+            MachineBlockEntity machine = h.getBlockEntity(pos, MachineBlockEntity.class);
+            machine.items().setStackInSlot(0, item("zinc_dust", 1));
+            var water = new FluidStack(Fluids.WATER, 150);
+            var fluids = machine.automationFluids();
+            fluids.fill(water, IFluidHandler.FluidAction.EXECUTE);
+            machine.pasteSelectedRecipe(holder.id().identifier());
+            var diagnosis = MachineDiagnosis.idle(level, MachineType.KILN, List.of(item("zinc_dust", 1)),
+                    List.of(water), -1, holder);
+            var missing = net.minecraft.network.chat.Component.translatable("gui.singulo.reason.need_fluid",
+                    Fluids.WATER.getFluidType().getDescription(), 50L, 200L);
+            h.assertTrue(diagnosis.kind() == MachineDiagnosis.Kind.MISSING && diagnosis.lines().contains(missing),
+                    "Two water rows should report 50 mB missing from 200 mB: " + diagnosis.lines());
+            MachineBlockEntity.serverTick(level, machine.getBlockPos(), machine.getBlockState(), machine);
+            h.assertTrue(fluids.getFluidInTank(0).getAmount() == 150 && !machine.items().getStackInSlot(0).isEmpty(),
+                    "Incomplete payment consumed part of the inputs");
+            fluids.fill(new FluidStack(Fluids.WATER, 50), IFluidHandler.FluidAction.EXECUTE);
+            MachineBlockEntity.serverTick(level, machine.getBlockPos(), machine.getBlockState(), machine);
+            h.assertTrue(fluids.getFluidInTank(0).isEmpty() && machine.items().getStackInSlot(machine.type().outputSlot()).getCount() == 1,
+                    "Machine did not pay 200 mB for one result");
+            h.succeed();
+        } finally {
+            io.github.genichimaruo.singulo.test.harness.RecipeReload.replace(manager, original);
         }
     }
 

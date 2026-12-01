@@ -26,30 +26,104 @@ public final class GlassJoin {
         return Block.isFaceFull(stairs.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO), toward);
     }
 
-    private static final java.util.Map<BlockState, Integer> OCTANTS = new java.util.concurrent.ConcurrentHashMap<>();
-
     /**
      * 階段を 2×2×2 の区画に分けたとき、ガラスで埋まっている区画（0.21.0。水に浸かった階段の水を、空いている区画だけに描くため）。
      * 区画 (x, y, z)（それぞれ 0 か 1）が埋まっていれば、ビット x + 2y + 4z が立つ。
      */
     public static int filledOctants(BlockState stairs) {
-        return OCTANTS.computeIfAbsent(stairs, s -> {
+        Grid grid = grid(stairs);
+        int bits = 0;
+        for (int i = 0; i < 8; i++) {
+            if (grid.filledAt((i & 1) * 0.5 + 0.25, (i >> 1 & 1) * 0.5 + 0.25, (i >> 2 & 1) * 0.5 + 0.25)) {
+                bits |= 1 << i;
+            }
+        }
+        return bits;
+    }
+
+    private static final java.util.Map<BlockState, Grid> GRIDS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * 形（階段・ハーフブロック・塀）を、その箱の境目で切った格子の区画と、ガラスで埋まっている区画（0.24.0。水に浸かったガラスの水を、
+     * 空いている区画だけに描くため）。階段・ハーフブロックの境目は 0・0.5・1 なので、2×2×2 の区画（{@link #filledOctants}）と同じ。
+     * 塀の柱（4/16〜12/16）と腕（5/16〜11/16、高さ 14/16）のように、半分で切れない形も区画に分けられる。
+     */
+    public record Grid(float[] xs, float[] ys, float[] zs, boolean[] filled) {
+        public int nx() { return xs.length - 1; }
+        public int ny() { return ys.length - 1; }
+        public int nz() { return zs.length - 1; }
+
+        public boolean filled(int i, int j, int k) {
+            return filled[i + nx() * (j + ny() * k)];
+        }
+
+        public boolean any() {
+            for (boolean f : filled) if (f) return true;
+            return false;
+        }
+
+        /** 点 (x, y, z)（ブロックの中の座標）がガラスの中か。 */
+        public boolean filledAt(double x, double y, double z) {
+            int i = find(xs, x), j = find(ys, y), k = find(zs, z);
+            return i >= 0 && j >= 0 && k >= 0 && filled(i, j, k);
+        }
+
+        private static int find(float[] cuts, double at) {
+            for (int i = 0; i + 1 < cuts.length; i++) {
+                if (at >= cuts[i] && at < cuts[i + 1]) return i;
+            }
+            return at == cuts[cuts.length - 1] ? cuts.length - 2 : -1;
+        }
+    }
+
+    public static Grid grid(BlockState shape) {
+        return GRIDS.computeIfAbsent(shape, s -> {
             var boxes = s.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).toAabbs();
-            int bits = 0;
-            for (int i = 0; i < 8; i++) {
-                double x = (i & 1) * 0.5 + 0.25, y = (i >> 1 & 1) * 0.5 + 0.25, z = (i >> 2 & 1) * 0.5 + 0.25;
+            float[][] cuts = new float[3][];
+            for (int axis = 0; axis < 3; axis++) {
+                java.util.TreeSet<Float> at = new java.util.TreeSet<>(java.util.List.of(0F, 1F));
                 for (var box : boxes) {
-                    if (box.contains(x, y, z)) {
-                        bits |= 1 << i;
-                        break;
+                    Direction.Axis a = Direction.Axis.values()[axis];
+                    at.add((float) Math.max(0, Math.min(1, box.min(a))));
+                    at.add((float) Math.max(0, Math.min(1, box.max(a))));
+                }
+                cuts[axis] = new float[at.size()];
+                int n = 0;
+                for (float f : at) cuts[axis][n++] = f;
+            }
+            int nx = cuts[0].length - 1, ny = cuts[1].length - 1, nz = cuts[2].length - 1;
+            boolean[] filled = new boolean[nx * ny * nz];
+            for (int k = 0; k < nz; k++) {
+                for (int j = 0; j < ny; j++) {
+                    for (int i = 0; i < nx; i++) {
+                        double x = (cuts[0][i] + cuts[0][i + 1]) / 2, y = (cuts[1][j] + cuts[1][j + 1]) / 2, z = (cuts[2][k] + cuts[2][k + 1]) / 2;
+                        for (var box : boxes) {
+                            if (box.contains(x, y, z)) {
+                                filled[i + nx * (j + ny * k)] = true;
+                                break;
+                            }
+                        }
                     }
                 }
             }
-            return bits;
+            return new Grid(cuts[0], cuts[1], cuts[2], filled);
         });
     }
 
-    /** 元のガラスの形を変えたもの（階段・ハーフブロック）。 */
+    /**
+     * 形を変えたガラス（階段・ハーフブロック・塀）の、向き direction の面を描かないか。元のガラスに接する面と、同じガラスの形に
+     * 覆われた面は描かない。どちらでもなければ null（ブロックのふつうの決まりに任せる）。
+     */
+    @Nullable
+    static Boolean skipShaped(Block glass, BlockState state, BlockState adjacent, Direction direction) {
+        if (adjacent.is(glass)) {
+            return true;
+        }
+        BlockState part = matchingPart(adjacent, glass);
+        return part != null ? covered(state, part, direction) : null;
+    }
+
+    /** 元のガラスの形を変えたもの（階段・ハーフブロック・塀）。 */
     public interface Shaped {
         Block base();
     }
@@ -125,13 +199,8 @@ public final class GlassJoin {
 
         @Override
         protected boolean skipRendering(BlockState state, BlockState adjacent, Direction direction) {
-            Block glass = base.get();
-            if (adjacent.is(glass)) {
-                return true;
-            }
-            BlockState part = matchingPart(adjacent, glass);
-            if (part != null) return covered(state, part, direction);
-            return super.skipRendering(state, adjacent, direction);
+            Boolean skip = skipShaped(base.get(), state, adjacent, direction);
+            return skip != null ? skip : super.skipRendering(state, adjacent, direction);
         }
     }
 
@@ -151,13 +220,57 @@ public final class GlassJoin {
 
         @Override
         protected boolean skipRendering(BlockState state, BlockState adjacent, Direction direction) {
-            Block glass = base.get();
-            if (adjacent.is(glass)) {
-                return true;
+            Boolean skip = skipShaped(base.get(), state, adjacent, direction);
+            return skip != null ? skip : super.skipRendering(state, adjacent, direction);
+        }
+    }
+
+    /**
+     * ガラスの塀（0.24.0）。元のガラスとの間と、同じガラスの塀・階段・ハーフブロックに覆われた面を描かない（塀どうしの腕のつなぎ目など）。
+     * 水に浸かると、ガラスの中には水が入っていないように見せる（client/GlassStairsWater）。
+     * 腕の端の枠は、描くときに隣を見て決める（client/GlassWallModel。状態を増やさない）。
+     */
+    public static class Wall extends net.minecraft.world.level.block.WallBlock implements Shaped {
+        private final Supplier<Block> base;
+
+        public Wall(Supplier<Block> base, Properties properties) {
+            super(properties);
+            this.base = base;
+        }
+
+        @Override
+        public Block base() {
+            return base.get();
+        }
+
+        @Override
+        protected boolean skipRendering(BlockState state, BlockState adjacent, Direction direction) {
+            Boolean skip = skipShaped(base.get(), state, adjacent, direction);
+            return skip != null ? skip : super.skipRendering(state, adjacent, direction);
+        }
+
+        /** 向き d の腕の状態。 */
+        public static net.minecraft.world.level.block.state.properties.WallSide side(BlockState state, Direction d) {
+            return state.getValue(switch (d) {
+                case NORTH -> net.minecraft.world.level.block.WallBlock.NORTH;
+                case EAST -> net.minecraft.world.level.block.WallBlock.EAST;
+                case SOUTH -> net.minecraft.world.level.block.WallBlock.SOUTH;
+                default -> net.minecraft.world.level.block.WallBlock.WEST;
+            });
+        }
+
+        /**
+         * 腕の端に枠を描く向き（ビット {@code Direction#get2DDataValue}）。腕の先が、同じガラスの塀・元のガラス・同じガラスの
+         * 階段とハーフブロックへ続くときは描かず（ひと続きのガラスに見せる）、ほかの種類の塀・ブロックへつながるときだけ描く。
+         */
+        public int caps(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+            int caps = 0;
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                if (side(state, d) == net.minecraft.world.level.block.state.properties.WallSide.NONE) continue;
+                BlockState n = level.getBlockState(pos.relative(d));
+                if (!(n.is(this) || n.is(base.get()) || shapedOf(n, base.get()))) caps |= 1 << d.get2DDataValue();
             }
-            BlockState part = matchingPart(adjacent, glass);
-            if (part != null) return covered(state, part, direction);
-            return super.skipRendering(state, adjacent, direction);
+            return caps;
         }
     }
 

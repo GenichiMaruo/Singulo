@@ -41,13 +41,15 @@ final class PanelJoinModel extends DelegateBlockStateModel {
     /** 面ごと: 0 は元の形のまま。それ以外は 1 + 見える 1/4 の組（下の層は下位4ビット、上の層は次の4ビット）。 */
 
     /** 層: そのパネルの絵の名前と、その層の形（元のブロックなら full）。 */
-    private record Layer(String texture, BlockState shape, boolean full) {
-        int own(Direction face) {
-            return full ? 15 : GlassJoinModel.quarters(shape, face, true);
+    private record Layer(String texture, BlockState shape, boolean full) implements QuarterJoinModel.Layer {
+        @Override
+        public int own(Direction face) {
+            return full ? 15 : QuarterJoinModel.quarters(shape, face, true);
         }
 
         /** 隣 neighbour で一部だけ覆われるなら、覆われずに見える 1/4 の組。変わらないなら -1。 */
-        int clipped(BlockState neighbour, Direction face) {
+        @Override
+        public int clipped(BlockState neighbour, Direction face) {
             int covered = coverage(neighbour, face);
             if (covered == 0 || covered == 15) return -1;     // 覆われない・全部覆われる（全部ならバニラが面を消す）
             int own = own(face);
@@ -60,7 +62,7 @@ final class PanelJoinModel extends DelegateBlockStateModel {
     static int coverage(BlockState neighbour, Direction face) {
         Block b = neighbour.getBlock();
         if (!neighbour.canOcclude() || !(b instanceof SlabBlock || b instanceof StairBlock)) return 0;
-        return GlassJoinModel.quarters(neighbour, face, false);
+        return QuarterJoinModel.quarters(neighbour, face, false);
     }
 
     private final Layer first;
@@ -158,9 +160,9 @@ final class PanelJoinModel extends DelegateBlockStateModel {
         var sprite = GlassModelBase.sprite(Singulo.id("block/" + texture + "_join_" + bits));
         var material = new BakedQuad.MaterialInfo(sprite, base.layer(), base.itemRenderType(), base.tintIndex(),
                 base.shade(), base.lightEmission(), base.ambientOcclusion());
-        for (int[] c : GlassJoinModel.cells(side)) {
-            if ((bits & GlassJoinModel.quarter(side, c)) == 0) continue;
-            float[] uv = GlassJoinModel.uv(side, c);
+        for (int[] c : QuarterJoinModel.cells(side)) {
+            if ((bits & QuarterJoinModel.quarter(side, c)) == 0) continue;
+            float[] uv = QuarterJoinModel.uv(side, c);
             out.add(FaceBakery.bakeQuad(INTERNER, new Vector3f(c[0], c[1], c[2]),
                     new Vector3f(c[0] + 8, c[1] + 8, c[2] + 8), new CuboidFace.UVs(uv[0], uv[1], uv[2], uv[3]),
                     com.mojang.math.Quadrant.R0, material, side, new ModelState() {}, null));

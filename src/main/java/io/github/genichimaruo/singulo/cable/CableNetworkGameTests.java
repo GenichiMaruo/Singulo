@@ -98,6 +98,12 @@ public final class CableNetworkGameTests {
     public static void depletedNearbySourceDoesNotReserveUnavailablePower(GameTestHelper h) {
         Setup s=setup(h,false);
         s.near.energy().setEnergy(0);
+        h.assertTrue(s.farPort.receiveEnergy(100_000,true)==6_000,"Initial receiving face missing");
+        var sinkPos = s.sink.getBlockPos();
+        var original = s.sink.getBlockState();
+        h.getLevel().setBlockAndUpdate(sinkPos, original.setValue(AbstractMachineBlock.FACING, Direction.WEST));
+        h.assertTrue(s.farPort.receiveEnergy(100_000,true)==0,"Rotated sink still receives on its output face");
+        h.getLevel().setBlockAndUpdate(sinkPos, original);
         int paid=s.farPort.receiveEnergy(100_000,false);
         h.assertTrue(paid==6_000 && s.sink.energy().getEnergyStored()==s.sink.energy().getMaxEnergyStored(),
                 "Unavailable nearby source blocked distant backup");

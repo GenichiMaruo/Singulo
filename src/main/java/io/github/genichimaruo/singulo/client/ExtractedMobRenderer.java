@@ -47,6 +47,7 @@ abstract class ExtractedMobRenderer<T extends Mob,M extends ExtractedEntityModel
         setupRotations(entity,pose,age,body,partialTick,size);
         pose.scale(-1,-1,1);scale(entity,pose,partialTick);pose.translate(0,-1.501F,0);
         model.attackTime=entity.getAttackAnim(partialTick);
+        model.prepareMobModel(entity, walk, speed, partialTick);
         model.setupAnim(entity,walk,speed,age,headYaw,pitch);
         int overlay=OverlayTexture.pack(OverlayTexture.u(0),OverlayTexture.v(entity.hurtTime>0||entity.deathTime>0));
         if(!entity.isInvisible()) model.renderToBuffer(pose,buffers.getBuffer(RenderTypes.entityCutout(getTextureLocation(entity))),light,overlay);

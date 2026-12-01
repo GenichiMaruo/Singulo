@@ -109,6 +109,15 @@ VARIANTS = {
         'seed': 61,
         'inner': True,
     },
+    # 換装型「ルナール」: 薄緑の髪に白のインナーカラーと、九尾と同じ青白い光（狐の耳のセンサーと、腰の機械の尾は描画で出す）
+    'shift_android': {
+        'hair': ((198, 234, 200), (164, 210, 170), (128, 180, 140)),
+        'streak': ((246, 250, 246), (214, 228, 218)),
+        'accent': (150, 230, 255),
+        'iris': ((40, 140, 120), (140, 236, 214)),
+        'seed': 67,
+        'inner': True,
+    },
     # ビット型「ノクス」: 紺の髪に菫のひと房
     'bit_android': {
         'hair': ((50, 58, 98), (36, 42, 76), (24, 28, 54)),
@@ -149,6 +158,10 @@ def textures(te, save):
         base, glow = paint(pal, Image)
         save(base, te / f'{name}.png')
         save(glow, te / f'{name}_glow.png')
+        for tag, tint in UPGRADE_TINTS.items():
+            up_base, up_glow = upgraded(base, glow, pal, tint)
+            save(up_base, te / f'{name}_{tag}.png')
+            save(up_glow, te / f'{name}_{tag}_glow.png')
     save(gunner_charge(VARIANTS['gunner_android'], Image), te / 'gunner_android_charge.png')
     for stage in range(len(KATANA_SURGE)):
         save(katana_surge(VARIANTS['katana_android'], stage, Image), te / f'katana_android_surge_{stage}.png')
@@ -156,6 +169,34 @@ def textures(te, save):
         save(katana_surge(VARIANTS['spark_android'], stage, Image, node=(255, 255, 220)), te / f'spark_android_surge_{stage}.png')
     save(shield_hex(Image), te / 'android_shield_hex.png')
     save(shield_collapsar(Image), te / 'android_shield_collapsar.png')
+
+
+# 改良したアンドロイドの光の色（改良台の段数の印と同じ。1〜3段は菫、4〜6段は橙）。Java は AndroidRenderer.Variant.textures
+UPGRADE_TINTS = {'improved': (180, 140, 255), 'collapsar': (255, 154, 74)}
+
+
+def upgraded(base, glow, pal, tint):
+    """改良したアンドロイドの絵: 籠手の上の縁と肩当ての下の縁を tint で光らせる。
+
+    服の光の線と目の光は型の色のまま（型ごとの個性を残す）。eyes の描き方は下の絵に光を足すので、下の絵も同じ色に塗る。
+    """
+    base, glow = base.copy(), glow.copy()
+
+    def lit(x, y):
+        base.putpixel((x, y), tint + (255,))
+        glow.putpixel((x, y), tint + (255,))
+
+    f = faces(*ANDROID_PARTS['gauntlet'])
+    for k in ('front', 'back', 'side_a', 'side_b'):
+        x0, y0, x1, _ = f[k]
+        for x in range(x0, x1):
+            lit(x, y0)
+    f = faces(*ANDROID_PARTS['pad'])
+    for k in ('front', 'back', 'side_b'):          # 外の面（side_a）は段数の印を描くので空ける
+        x0, _, x1, y1 = f[k]
+        for x in range(x0, x1):
+            lit(x, y1 - 1)
+    return base, glow
 
 
 def shield_hex(Image):
@@ -792,6 +833,8 @@ def item_textures(ti, save):
     save(decor_grain(Image), ti.parent / 'entity' / 'android_decor_grain.png')
     save(decor_strands(Image), ti.parent / 'entity' / 'android_decor_strands.png')
     save(kit_icon(Image), ti / 'android_kit.png')
+    save(kit_icon(Image, 2), ti / 'improved_android_kit.png')
+    save(kit_icon(Image, 3), ti / 'collapsar_android_kit.png')
     save(charger_icon(Image), ti / 'android_charger.png')
     save(charger_icon(Image, 2), ti / 'android_charger_2.png')
     save(charger_icon(Image, 3), ti / 'android_charger_3.png')
@@ -831,15 +874,16 @@ def item_textures(ti, save):
     save(wear(felling_icon(Image), 29), ti / 'android_felling_upgrade.png')
     save(wear(fishing_icon(Image), 31), ti / 'android_fishing_upgrade.png')
     save(wear(farming_icon(Image), 37), ti / 'android_farming_upgrade.png')
-    save(card_icon(Image, (176, 182, 194), recorded=False), ti / 'work_location_card.png')
-    save(card_icon(Image, (90, 190, 120), recorded=True), ti / 'work_location_card_recorded.png')
+    save(card_icon(Image, (90, 190, 120), 'pin', recorded=False), ti / 'work_location_card.png')
+    save(card_icon(Image, (90, 190, 120), 'pin'), ti / 'work_location_card_recorded.png')
     save(area_card_icon(Image, 0), ti / 'area_card.png')
     save(area_card_icon(Image, 1), ti / 'area_card_first.png')
     save(area_card_icon(Image, 2), ti / 'area_card_recorded.png')
     save(glasses_icon(Image), ti / 'survey_glasses.png')         # レンズを透かすので、汚しを重ねない
     save(glasses_worn_texture(Image), ti / 'survey_glasses_worn.png')
-    save(card_icon(Image, (120, 200, 236)), ti / 'recipe_card.png')
-    save(card_icon(Image, (236, 178, 92)), ti / 'procedure_card.png')
+    save(card_icon(Image, (120, 200, 236), 'recipe'), ti / 'recipe_card.png')
+    save(card_icon(Image, (236, 178, 92), 'procedure'), ti / 'procedure_card.png')
+    save(program_card_icon(Image), ti / 'program_card.png')
 
 
 # アニメーションつきのメモリ（隠し型だけ）: 型ごとのコマの描き方。表は下の関数の定義のあと
@@ -965,10 +1009,42 @@ def spark_memory(accent, Image):
     return sheet
 
 
-ANIMATED_MEMORIES = {'gunner': animated_memory, 'katana': katana_memory, 'spark': spark_memory}
+def shift_memory(accent, Image):
+    """換装型のアニメーションつきの小型クリスタルメモリ（縦に並べた16コマ）。
+
+    青白い狐火の玉が、結晶の縁を1周する（1コマに1歩。尾を引くように後ろの2歩が薄く残る）。玉が結晶の上を通る間は、
+    結晶がほのかに明るむ。表示灯は玉が上にいる間だけ灯る。
+    """
+    base = memory_icon(accent, Image, crystal=(208, 246, 170), crystal_shading=0.23)
+    sheet = Image.new('RGBA', (16, 16 * MEMORY_FRAMES), (0, 0, 0, 0))
+    hot = tuple(min(255, c + 70) for c in accent)
+    # 結晶（x 5〜10、y 2〜9）の縁を時計回りに16歩
+    ring = [(5, 2), (7, 2), (9, 2), (10, 3), (10, 5), (10, 7), (10, 9), (9, 9),
+            (8, 9), (7, 9), (6, 9), (5, 9), (5, 7), (5, 6), (5, 5), (5, 3)]
+    for f in range(MEMORY_FRAMES):
+        im = base.copy()
+        px = im.load()
+        top = ring[f][1] <= 3
+        if top:
+            for y in range(2, 10):
+                for x in range(5, 11):
+                    r, g, b, a = px[x, y]
+                    px[x, y] = (int(r + (hot[0] - r) * 0.15), int(g + (hot[1] - g) * 0.15), int(b + (hot[2] - b) * 0.15), a)
+        for back, (strength, colour) in enumerate(((1.0, (250, 255, 255)), (0.7, hot), (0.4, hot))):
+            x, y = ring[(f - back) % len(ring)]
+            r, g, b, a = px[x, y]
+            px[x, y] = (int(r + (colour[0] - r) * strength), int(g + (colour[1] - g) * strength),
+                        int(b + (colour[2] - b) * strength), max(a, int(255 * strength)))
+        lamp = 1.0 if top else 0.35
+        px[11, 11] = tuple(int(c * lamp) for c in accent) + (255,)
+        sheet.paste(im, (0, 16 * f))
+    return sheet
 
 
-def memory_icon(accent, Image):
+ANIMATED_MEMORIES = {'gunner': animated_memory, 'katana': katana_memory, 'spark': spark_memory, 'shift': shift_memory}
+
+
+def memory_icon(accent, Image, *, crystal=None, crystal_shading=0.45):
     """読み取り端子つきの小型クリスタルメモリ: 銀の枠に型の色の結晶、下に金の端子、横に小さな表示灯。"""
     im = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
     px = im.load()
@@ -998,10 +1074,12 @@ def memory_icon(accent, Image):
         r, g, b, a = px[x, y]
         px[x, y] = (min(255, r + 26), min(255, g + 26), min(255, b + 26), a)
     # 結晶（上ほど明るい、斜めの光。奥の枠が少し透けて見える）
+    if crystal is None:
+        crystal = accent
     for y in range(2, 10):
         for x in range(5, 11):
             k = (y - 2) / 7
-            c = tuple(int(a * (1 - 0.45 * k) + 255 * 0.25 * (1 - k)) for a in accent)
+            c = tuple(int(a * (1 - crystal_shading * k) + 255 * 0.25 * (1 - k)) for a in crystal)
             alpha = 150
             if (x + y) % 5 == 0:
                 c = tuple(min(255, v + 50) for v in c)
@@ -1019,13 +1097,22 @@ def memory_icon(accent, Image):
     return im
 
 
-def kit_icon(Image):
+# キットの段ごとの色（0.24.0）: (箱, 箱の陰, 取っ手, 光)。改良型はニホニウムの青い鋼と菫、コラプサーは黒い筐体と橙（装甲板と同じ）
+KIT_TIERS = {
+    1: ((238, 240, 244), (200, 206, 216), (52, 56, 70), (120, 225, 255)),
+    2: ((196, 206, 232), (160, 172, 206), (52, 50, 84), (180, 140, 255)),
+    3: ((70, 62, 74), (52, 46, 56), (26, 22, 30), (255, 154, 74)),
+}
+
+
+def kit_icon(Image, tier=1):
     """アンドロイドキット（0.21.0 で描き直した）: 黒い取っ手のついた白い箱。窓には、組み上がる前のアンドロイドの顔
     （前髪とひと房のある白い髪、上が濃い青で下が水色の目、頬の赤み、両脇の髪、水色の髪留め）。箱の下に水色の線。
-    輪郭を含めて14×14に収め、上下左右の真ん中に置く。"""
+    輪郭を含めて14×14に収め、上下左右の真ん中に置く。
+    改良型（tier 2）とコラプサー（tier 3）は箱と光の色を変え、箱の右上に段の印（光る点が1つ・2つ）を付ける。"""
     from art16 import outlined, rgba, SOFT_EDGE
-    white, shade, dark = (238, 240, 244), (200, 206, 216), (52, 56, 70)
-    window, glow = (54, 66, 92), (120, 225, 255)
+    white, shade, dark, glow = KIT_TIERS[tier]
+    window = (54, 66, 92) if tier < 3 else (34, 28, 40)
     hair, hair2 = (232, 236, 244), (196, 204, 220)
     skin, blush = (252, 226, 214), (246, 178, 184)
     eye, eye_d = (80, 180, 240), (40, 120, 200)
@@ -1054,6 +1141,8 @@ def kit_icon(Image):
         d.rectangle([11, 7, 11, 10], fill=rgba(hair2))
         px([(10, 5)], glow)
         d.line([(4, 12), (11, 12)], fill=rgba(glow))
+        for k in range(tier - 1):                                    # 段の印（取っ手の右）
+            px([(11 + 2 * k, 3)], glow)
     return _kit_finish(Image, outlined(f, **SOFT_EDGE))
 
 
@@ -1330,53 +1419,70 @@ def wear(im, seed):
     return im
 
 
-def card_icon(Image, stripe, recorded=None):
-    """作業のカード: 白いカードに色の帯と、金の端子、小さな光る点（作業位置は緑、レシピは水色）。
-    作業位置カードは、未記録（recorded=False）なら帯が灰色で点が消え、記録済みなら帯が緑で、右上に位置の印（ピン）が付く。"""
+# 作業のカードの絵柄（5×5。X は絵柄の色、o は光）。カードの右半分に描く
+CARD_GLYPHS = {
+    'pin': ('.XXX.', 'XXoXX', 'XXXXX', '.XXX.', '..X..'),        # 作業位置: 位置のピン
+    'area': ('XX.XX', 'X...X', '.....', 'X...X', 'XX.XX'),       # 範囲: 四隅の角の印
+    'recipe': ('X.X.X', '.....', 'X.X.X', '.....', 'XXX.o'),     # レシピ: 作業台のマスと、できる物
+    'procedure': ('X.XXX', '.....', 'X.XXX', '.....', 'X.XX.'),  # 手順: 箇条書き
+    'program': ('X....', '.X...', 'X....', '.....', '..XXX'),    # プログラム: >_
+}
+CARD_INK = (30, 33, 44)            # 縁: インベントリの灰色（139）からも、カードの白からも離れる濃い紺
+CARD_BLANK = (176, 182, 194)       # 何も記録していないときの帯
+CARD_BLANK_GLYPH = (168, 174, 188)
+
+
+def card_icon(Image, stripe, glyph, recorded=True, lit=None):
+    """作業のカード（IC カード）: 白い地に濃い紺の縁、上・左の光と下・右の影、上に型の色の帯、左に金の IC チップ、
+    右に用途の絵柄。recorded=False なら帯と絵柄が灰色（未記録）。lit は絵柄のうち型の色にする所（x, y の判定。None なら全部）。"""
     im = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
     px = im.load()
-    # 外形はデータカードと同じ 14×10（x1〜14、y3〜12）。縁はカードの白を濃くした色
-    for y in range(3, 13):
-        for x in range(1, 15):
-            if (x, y) in ((1, 3), (14, 3), (1, 12), (14, 12)):
+    c = stripe if recorded else CARD_BLANK
+    x0, y0, x1, y1 = 1, 3, 14, 12                  # 外形はデータカードと同じ 14×10
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if x in (x0, x1) and y in (y0, y1):
+                continue                           # 角を丸める
+            edge = x in (x0, x1) or y in (y0, y1)
+            px[x, y] = (CARD_INK if edge else (236, 238, 243)) + (255,)
+    for x in range(x0 + 1, x1):
+        px[x, y1 - 1] = (196, 200, 212, 255)       # 下の影
+    for y in range(y0 + 1, y1):
+        px[x0 + 1, y] = (255, 255, 255, 255)       # 左の光
+        px[x1 - 1, y] = (196, 200, 212, 255)       # 右の影
+    for x in range(x0 + 1, x1):
+        px[x, 4] = tuple(min(255, v + 30) for v in c) + (255,)
+        px[x, 5] = c + (255,)
+    for y in range(7, 11):                         # IC チップ（真ん中の筋が明るく、その中に接点の切れ目）
+        for x in range(3, 6):
+            px[x, y] = (244, 212, 128, 255) if x == 4 else (220, 176, 80, 255)
+    px[4, 8] = (170, 128, 52, 255)
+    px[4, 9] = (170, 128, 52, 255)
+    ink = tuple(int(v * 0.55) for v in c)
+    shine = tuple(min(255, v + 80) for v in c)
+    for gy, row in enumerate(CARD_GLYPHS[glyph]):
+        for gx, ch in enumerate(row):
+            if ch == '.':
                 continue
-            px[x, y] = ((150, 156, 170) if x in (1, 14) or y in (3, 12) else (238, 240, 244)) + (255,)
-    for y in range(4, 7):
-        for x in range(2, 14):
-            px[x, y] = stripe + (255,)
-    for x in (4, 6, 8):
-        px[x, 10] = (226, 186, 92, 255)
-        px[x, 11] = (200, 160, 70, 255)
-    if recorded is not False:
-        px[11, 9] = tuple(min(255, c + 70) for c in stripe) + (255,)
-        px[10, 9] = stripe + (255,)
-    else:
-        px[11, 9] = (196, 200, 210, 255)
-        px[10, 9] = (196, 200, 210, 255)
-    if recorded:
-        # 位置の印（ピン）: 帯の右上に、濃い緑の頭と白い光
-        for (x, y) in ((11, 1), (12, 1), (11, 2), (12, 2)):
-            px[x, y] = (40, 120, 70, 255)
-        px[11, 1] = (200, 255, 210, 255)
-        px[12, 3] = (40, 120, 70, 255)
+            on = recorded and (lit is None or lit(gx, gy))
+            colour = (shine if ch == 'o' else ink) if on else CARD_BLANK_GLYPH
+            px[8 + gx, 6 + gy] = colour + (255,)
     return im
+
+
+def program_card_icon(Image):
+    """プログラムカード: 紫の帯と「>_」。"""
+    return card_icon(Image, (168, 122, 232), 'program')
 
 
 def area_card_icon(Image, corners):
-    """範囲カード: 作業のカードに、範囲の角の印（かぎ形）。corners: 0 未記録（灰色の帯、印なし）、1 1つ目の角だけ（左上）、2 範囲ができた（左上と右下）。"""
-    stripe = (176, 182, 194) if corners == 0 else (120, 150, 236)
-    im = card_icon(Image, stripe, recorded=False if corners == 0 else None)
-    px = im.load()
-    mark = (60, 80, 170, 255)
-    if corners >= 1:
-        for (x, y) in ((0, 0), (1, 0), (2, 0), (0, 1), (0, 2)):
-            px[x, y] = mark
-        px[1, 1] = (200, 215, 255, 255)
-    if corners >= 2:
-        for (x, y) in ((15, 15), (14, 15), (13, 15), (15, 14), (15, 13)):
-            px[x, y] = mark
-        px[14, 14] = (200, 215, 255, 255)
-    return im
+    """範囲カード: 四隅の角の印。corners: 0 未記録（灰色）、1 1つ目の角だけ（左上の印だけ青）、2 範囲ができた（全部青）。"""
+    stripe = (120, 150, 236)
+    if corners == 0:
+        return card_icon(Image, stripe, 'area', recorded=False)
+    if corners == 1:
+        return card_icon(Image, stripe, 'area', lit=lambda x, y: x <= 1 and y <= 1)
+    return card_icon(Image, stripe, 'area')
 
 
 def glasses_icon(Image):

@@ -7,28 +7,33 @@ import net.minecraft.world.entity.EntityType;
 
 /** アンドロイドの型（印刷台や設計メモリが、どの型を印刷するか）。並びの位置を保存に使うので、新しい型は最後に足す。 */
 public enum AndroidKind {
-    BLADE("blade", SinguloEntities.BLADE_ANDROID, Origin.RUIN, 1),
-    WHIP("whip", SinguloEntities.WHIP_ANDROID, Origin.RUIN, 1),
-    SABER("saber", SinguloEntities.SABER_ANDROID, Origin.RUIN, 1),
+    BLADE("blade", SinguloEntities.BLADE_ANDROID, Origin.RUIN, 1, 2),
+    WHIP("whip", SinguloEntities.WHIP_ANDROID, Origin.RUIN, 1, 2),
+    SABER("saber", SinguloEntities.SABER_ANDROID, Origin.RUIN, 1, 2),
     /** 地下アンドロイド研究所の試作機（遺構の印刷台からは出ない。設計メモリは研究所の統括AIが落とす）。 */
-    AXE("axe", SinguloEntities.AXE_ANDROID, Origin.PROTOTYPE, 1),
-    BIT("bit", SinguloEntities.BIT_ANDROID, Origin.PROTOTYPE, 1),
+    AXE("axe", SinguloEntities.AXE_ANDROID, Origin.PROTOTYPE, 1, 2),
+    BIT("bit", SinguloEntities.BIT_ANDROID, Origin.PROTOTYPE, 1, 2),
     /**
      * 射撃型（隠し型）。遺構の印刷台にも、ふつうの研究所の報酬にも出ない。設計メモリは覚醒したファウンドリの隠し報酬で、
      * スポーンエッグと設計メモリはクリエイティブタブにも JEI にも出さない。
      * 珍しい分、バックパックを内蔵し（運べる欄が最初から多い）、充電の満タンが1.5倍。その代わり、印刷の電力が3倍かかる。
      */
-    GUNNER("gunner", SinguloEntities.GUNNER_ANDROID, Origin.HIDDEN, 3),
+    GUNNER("gunner", SinguloEntities.GUNNER_ANDROID, Origin.HIDDEN, 3, 2),
     /**
      * 刀型（隠し型）。設計メモリは覚醒した残響の番人の隠し報酬。スポーンエッグと設計メモリは一覧に出さない。
      * バックパックを内蔵し、充電の満タンが1.5倍。印刷の電力は3倍。
      */
-    KATANA("katana", SinguloEntities.KATANA_ANDROID, Origin.HIDDEN, 3),
+    KATANA("katana", SinguloEntities.KATANA_ANDROID, Origin.HIDDEN, 3, 2),
     /**
      * 放電型（隠し型）。設計メモリは覚醒したエルゴ球の大蛇の隠し報酬。スポーンエッグと設計メモリは一覧に出さない。
      * バックパックを内蔵し、充電の満タンが1.5倍。印刷の電力は3倍。
      */
-    SPARK("spark", SinguloEntities.SPARK_ANDROID, Origin.HIDDEN, 3);
+    SPARK("spark", SinguloEntities.SPARK_ANDROID, Origin.HIDDEN, 3, 2),
+    /**
+     * 換装型（隠し型）。設計メモリは機体格納庫の保管庫（初めて開けたとき）と、覚醒した九尾の報酬。遺構の印刷台と研究所の試作機には出ない。
+     * スポーンエッグと設計メモリは一覧に出さない。バックパックを内蔵し、充電の満タンが1.5倍。印刷の電力は3倍。
+     */
+    SHIFT("shift", SinguloEntities.SHIFT_ANDROID, Origin.HIDDEN, 3, 3);
 
     /** どこで手に入る型か（遺構の印刷台・研究所の試作機・隠し）。 */
     public enum Origin { RUIN, PROTOTYPE, HIDDEN }
@@ -40,8 +45,11 @@ public enum AndroidKind {
     public final boolean ruinPrinted;
     /** 組立ステーションで印刷するときの電力の倍率。 */
     public final int printCost;
+    /** 改良台で武器を改造できる回数（{@link AndroidUpgrades#WEAPON}）。効き目は型ごとに、その型のクラスが受け持つ。 */
+    public final int weaponLevels;
 
-    AndroidKind(String id, Supplier<? extends EntityType<? extends RuinAndroid>> type, Origin origin, int printCost) {
+    AndroidKind(String id, Supplier<? extends EntityType<? extends RuinAndroid>> type, Origin origin, int printCost, int weaponLevels) {
+        this.weaponLevels = weaponLevels;
         this.id = id;
         this.type = type;
         this.origin = origin;
@@ -63,7 +71,7 @@ public enum AndroidKind {
         return type.get();
     }
 
-    /** 愛称（ルミナ・ヴェルナ・ソレイユ・アルマ・ノクス・シエル・ルージュ・エクレール）の翻訳キー。 */
+    /** 愛称（ルミナ・ヴェルナ・ソレイユ・アルマ・ノクス・シエル・ルージュ・エクレール・ルナール）の翻訳キー。 */
     public String nicknameKey() {
         return "gui.singulo.android.nickname." + id;
     }

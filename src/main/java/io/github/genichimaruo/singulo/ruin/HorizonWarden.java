@@ -191,9 +191,6 @@ public class HorizonWarden extends Monster {
     private int rewardParticipants;
     /** 排除モード（中継器がそろう前にドームへ入り込まれたとき現れる、報酬のない個体。{@link IntrusionAlarm}）。 */
     private boolean intruderGuard;
-    /** ボスバーのもとの名前（人数を添える前）。null なら実体の名前。 */
-    @Nullable
-    private Component barName;
     /** 叩き落とす相手と、その時刻。 */
     @Nullable
     private LivingEntity slamTarget;
@@ -532,8 +529,6 @@ public class HorizonWarden extends Monster {
         }
         if (awakened) {
             getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(getAttribute(Attributes.MOVEMENT_SPEED).getBaseValue() * AWAKENED_SPEED);
-            setBarName(Component.translatable("entity.singulo.horizon_warden.awakened"));
-            bossBar.setColor(BossEvent.BossBarColor.PURPLE);
             xpReward = 4500;
         }
         setHomeTo(home, ARENA_RADIUS);
@@ -556,12 +551,7 @@ public class HorizonWarden extends Monster {
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(max);
         setHealth((float) max);
         xpReward = 0;
-        applyIntruderLook();
-    }
-
-    private void applyIntruderLook() {
-        setBarName(Component.translatable("entity.singulo.horizon_warden.intruder"));
-        bossBar.setColor(BossEvent.BossBarColor.RED);
+        refreshBossBar();
     }
 
     @Override
@@ -579,10 +569,27 @@ public class HorizonWarden extends Monster {
         setHealth((float) max);
     }
 
-    /** ボスバーの名前を変える（2人以上で挑んでいれば人数を添える）。 */
-    private void setBarName(Component name) {
-        barName = name;
+    @Override
+    public void setCustomName(@Nullable Component name) {
+        super.setCustomName(name);
+        refreshBossBar();
+    }
+
+    private void refreshBossBar() {
+        Component name = getDisplayName();
+        if (intruderGuard) {
+            name = Component.translatable("entity.singulo.horizon_warden.intruder");
+        } else if (awakened() && !hasCustomName()) {
+            name = Component.translatable("entity.singulo.horizon_warden.awakened");
+        }
         bossBar.setName(BossScaling.barName(name, participants));
+        BossEvent.BossBarColor color = switch (phase()) {
+            case 1 -> awakened() ? BossEvent.BossBarColor.PURPLE : BossEvent.BossBarColor.WHITE;
+            case 2 -> BossEvent.BossBarColor.BLUE;
+            default -> BossEvent.BossBarColor.RED;
+        };
+        bossBar.setColor(intruderGuard ? BossEvent.BossBarColor.RED : color);
+        bossBar.setProgress(getHealth() / getMaxHealth());
     }
 
     /** 強さに数えている挑戦者の数。 */
@@ -603,7 +610,7 @@ public class HorizonWarden extends Monster {
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(max);
         setHealth((float) (max * fraction));
         participants = n;
-        setBarName(barName != null ? barName : getDisplayName());
+        refreshBossBar();
     }
 
     /** 実際の硬さ（受けるダメージを減らした分を含めた体力。設定の wardenHealth と同じ）。 */
@@ -751,8 +758,7 @@ public class HorizonWarden extends Monster {
         }
         entityData.set(PHASE, phase);
         getAttribute(Attributes.ARMOR).setBaseValue(phase == 1 ? ARMOR_PHASE_1 : 0);
-        bossBar.setColor(intruderGuard ? BossEvent.BossBarColor.RED : phase == 1 ? (awakened() ? BossEvent.BossBarColor.PURPLE : BossEvent.BossBarColor.WHITE)
-                : phase == 2 ? BossEvent.BossBarColor.BLUE : BossEvent.BossBarColor.RED);
+        refreshBossBar();
         if (phase == 2) {
             // 外装が剥がれ、破片が周りを回り始める
             level.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 1.5, getZ(), 4, 0.6, 0.8, 0.6, 0);
@@ -1526,16 +1532,16 @@ public class HorizonWarden extends Monster {
         rewardParticipants = tag.contains("reward_participants") ? tag.getIntOr("reward_participants", 0)
                 : emergeTicks() <= 0 ? participants : 0;
         if (hasCustomName()) {
-            setBarName(getDisplayName());
+            bossBar.setName(getDisplayName());
         } else if (awakened()) {
-            setBarName(Component.translatable("entity.singulo.horizon_warden.awakened"));
+            bossBar.setName(Component.translatable("entity.singulo.horizon_warden.awakened"));
             bossBar.setColor(phase() == 1 ? BossEvent.BossBarColor.PURPLE : phase() == 2 ? BossEvent.BossBarColor.BLUE
                     : BossEvent.BossBarColor.RED);
         }
         intruderGuard = tag.getBooleanOr("intruder_guard", false);
         if (intruderGuard) {
             xpReward = 0;
-            applyIntruderLook();
         }
+        refreshBossBar();
     }
 }

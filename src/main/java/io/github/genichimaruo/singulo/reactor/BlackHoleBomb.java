@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * 投げたブラックホール爆弾。当たった所で小さなブラックホールを開く。
- * ホライズン・ウォーデンに打ち返された爆弾は、そのウォーデンの近く（BOMB_SAFE_DISTANCE 以内）に落ちると開かずに消える。
+ * ホライズン・ウォーデン・九尾に打ち返された爆弾は、打ち返したボスの近く（BOMB_SAFE_DISTANCE 以内）に落ちると開かずに消える。
  */
 public class BlackHoleBomb extends ThrowableItemProjectile {
     /** 捕らえて吸い込もうとしている最後の記録者（いる間は開かない）。 */
@@ -89,6 +89,20 @@ public class BlackHoleBomb extends ThrowableItemProjectile {
         }
     }
 
+    /**
+     * 飛んでくる爆弾に気づけるのは Singulo のモブだけ。ほかのモブ（ブリーズや他の mod のモブ）の打ち返し（{@code deflection}）は
+     * 効かず、当たった所でそのまま開く。
+     */
+    @Override
+    protected net.minecraft.world.entity.projectile.ProjectileDeflection hitTargetOrDeflectSelf(HitResult result) {
+        if (result instanceof net.minecraft.world.phys.EntityHitResult hit && !io.github.genichimaruo.singulo.Singulo.MODID.equals(
+                net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(hit.getEntity().getType()).getNamespace())) {
+            onHit(result);
+            return net.minecraft.world.entity.projectile.ProjectileDeflection.NONE;
+        }
+        return super.hitTargetOrDeflectSelf(result);
+    }
+
     @Override
     protected void onHit(HitResult result) {
         if (captor != null) {
@@ -103,10 +117,11 @@ public class BlackHoleBomb extends ThrowableItemProjectile {
             // ブロックに当たったら、面から少し離れた所に開く
             at = at.add(Vec3.atLowerCornerOf(block.getDirection().getUnitVec3i()).scale(0.6));
         }
-        if (deflector != null && level() instanceof net.minecraft.server.level.ServerLevel server
-                && server.getEntity(deflector) instanceof io.github.genichimaruo.singulo.ruin.HorizonWarden warden
-                && warden.distanceToSqr(at) < io.github.genichimaruo.singulo.ruin.HorizonWarden.BOMB_SAFE_DISTANCE
-                * io.github.genichimaruo.singulo.ruin.HorizonWarden.BOMB_SAFE_DISTANCE) {
+        net.minecraft.world.entity.Entity boss = deflector != null && level() instanceof net.minecraft.server.level.ServerLevel server
+                ? server.getEntity(deflector) : null;
+        double safe = boss instanceof io.github.genichimaruo.singulo.ruin.HorizonWarden ? io.github.genichimaruo.singulo.ruin.HorizonWarden.BOMB_SAFE_DISTANCE
+                : boss instanceof io.github.genichimaruo.singulo.ruin.NineTails ? io.github.genichimaruo.singulo.ruin.NineTails.BOMB_SAFE_DISTANCE : 0;
+        if (boss != null && boss.distanceToSqr(at) < safe * safe && level() instanceof net.minecraft.server.level.ServerLevel server) {
             // ウォーデンの近くでは開かせない（打ち返しが壁に当たった場合など）。光って消える
             server.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 40, 0.4, 0.4, 0.4, 0.3);
             server.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(net.minecraft.core.particles.ParticleTypes.FLASH, 0xFFFFFFFF), at.x, at.y, at.z, 1, 0, 0, 0, 0);

@@ -17,9 +17,9 @@ import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtension
 
 /**
  * 水に浸かったガラスの階段の水（0.21.0）。水はふつうの階段と同じに描き（バニラの描き方のまま）、透けるガラスの段の中には
- * 水が入っていないように見せる。
+ * 水が入っていないように見せる。0.24.0: ハーフブロック・塀も同じ（形の境目で切った区画 {@link GlassJoin#grid}）。
  * <ul>
- * <li>バニラが描く水の面を受け取り、階段を 2×2×2 に分けた区画（{@link GlassJoin#filledOctants}）で切り分けて、
+ * <li>バニラが描く水の面を受け取り、形をその箱の境目で切った区画（階段・ハーフブロックは 2×2×2、塀は柱と腕の境目）で切り分けて、
  * ガラスで埋まっている区画にかかる部分を捨てる</li>
  * <li>水とガラスの境（バニラは描かない）に水の面を足す。ガラスの側から見える向き</li>
  * <li>隣が同じ水に浸かったガラスの階段で、こちらの空いている区画の向かいがガラスなら、その境にも面を足す
@@ -124,32 +124,38 @@ public final class GlassStairsWater {
     /** バニラが描いた面を、空いている区画の分だけ out に描き、ガラスとの境の面を足す。 */
     public static void finish(BlockAndTintGetter level, BlockPos pos, VertexConsumer out, BlockState state, FluidState fluid, Capture capture,
                               int light, FluidModel model) {
-        int filled = GlassJoin.filledOctants(state);
+        GlassJoin.Grid grid = GlassJoin.grid(state);
         float ox = pos.getX() & 15, oy = pos.getY() & 15, oz = pos.getZ() & 15;
         List<V> all = capture.done();
+        boolean any = grid.any();
+        float[][] cuts = {grid.xs(), grid.ys(), grid.zs()};
+        float[] o = {ox, oy, oz};
         for (int q = 0; q + 3 < all.size(); q += 4) {
             List<V> quad = List.of(all.get(q), all.get(q + 1), all.get(q + 2), all.get(q + 3));
-            if (filled == 0) {
+            if (!any) {
                 quad.forEach(v -> v.emit(out));
                 continue;
             }
-            for (int i = 0; i < 8; i++) {
-                if ((filled >> i & 1) != 0) {
-                    continue;
+            for (int k = 0; k < grid.nz(); k++) {
+                for (int j = 0; j < grid.ny(); j++) {
+                    for (int i = 0; i < grid.nx(); i++) {
+                        if (grid.filled(i, j, k)) {
+                            continue;
+                        }
+                        List<V> poly = quad;
+                        int[] idx = {i, j, k};
+                        for (int axis = 0; axis < 3 && poly.size() >= 3; axis++) {
+                            float lo = o[axis] + cuts[axis][idx[axis]], hi = o[axis] + cuts[axis][idx[axis] + 1];
+                            poly = clip(poly, axis, lo - EPS, true);
+                            poly = clip(poly, axis, hi + EPS, false);
+                        }
+                        emitPolygon(poly, out);
+                    }
                 }
-                List<V> poly = quad;
-                float[] o = {ox, oy, oz};
-                int[] idx = {i & 1, i >> 1 & 1, i >> 2 & 1};
-                for (int axis = 0; axis < 3 && poly.size() >= 3; axis++) {
-                    float lo = o[axis] + idx[axis] * 0.5F, hi = lo + 0.5F;
-                    poly = clip(poly, axis, lo - EPS, true);
-                    poly = clip(poly, axis, hi + EPS, false);
-                }
-                emitPolygon(poly, out);
             }
         }
-        if (filled != 0) {
-            borders(level, pos, out, state, fluid, filled, light, ox, oy, oz, model);
+        if (any) {
+            borders(level, pos, out, state, fluid, grid, light, ox, oy, oz, model);
         }
     }
 
@@ -186,45 +192,56 @@ public final class GlassStairsWater {
 
     // ------------------------------------------------------------------ 水とガラスの境
 
-    private static void borders(BlockAndTintGetter level, BlockPos pos, VertexConsumer out, BlockState state, FluidState fluid, int filled, int light,
+    private static void borders(BlockAndTintGetter level, BlockPos pos, VertexConsumer out, BlockState state, FluidState fluid, GlassJoin.Grid grid, int light,
                                 float ox, float oy, float oz, FluidModel model) {
         TextureAtlasSprite sprite = model.stillMaterial().sprite();
         int tint = model.fluidTintSource() == null ? -1 : model.fluidTintSource().colorInWorld(fluid, state, level, pos);
         float r = (tint >> 16 & 255) / 255F, g = (tint >> 8 & 255) / 255F, b = (tint & 255) / 255F;
         Quad q = new Quad(out, ox, oy, oz, sprite, r, g, b, light, level);
         float top = fluid.getHeight(level, pos);
-        for (int i = 0; i < 8; i++) {
-            if ((filled >> i & 1) != 0) {
-                outsideWater(level, pos, q, fluid, i);
-                continue;
-            }
-            int ix = i & 1, iy = i >> 1 & 1, iz = i >> 2 & 1;
-            float x0 = ix * 0.5F, y0 = iy * 0.5F, z0 = iz * 0.5F, x1 = x0 + 0.5F, z1 = z0 + 0.5F;
-            float y1 = iy == 1 ? top : 0.5F;
-            if (y1 <= y0) {
-                continue;
-            }
-            for (Direction d : Direction.values()) {
-                int nx = ix + d.getStepX(), ny = iy + d.getStepY(), nz = iz + d.getStepZ();
-                boolean inside = nx >= 0 && nx < 2 && ny >= 0 && ny < 2 && nz >= 0 && nz < 2;
-                boolean glass = inside ? (filled >> (nx + 2 * ny + 4 * nz) & 1) != 0 : glassAcross(level, pos, fluid, d, ix, iy, iz);
-                if (glass) {
-                    q.face(x0, y0, z0, x1, y1, z1, d);
+        float[] xs = grid.xs(), ys = grid.ys(), zs = grid.zs();
+        for (int k = 0; k < grid.nz(); k++) {
+            for (int j = 0; j < grid.ny(); j++) {
+                for (int i = 0; i < grid.nx(); i++) {
+                    float x0 = xs[i], x1 = xs[i + 1], y0 = ys[j], z0 = zs[k], z1 = zs[k + 1];
+                    if (grid.filled(i, j, k)) {
+                        outsideWater(level, pos, q, fluid, grid, i, j, k);
+                        continue;
+                    }
+                    float y1 = Math.min(ys[j + 1], top);
+                    if (y1 <= y0) {
+                        continue;
+                    }
+                    for (Direction d : Direction.values()) {
+                        int ni = i + d.getStepX(), nj = j + d.getStepY(), nk = k + d.getStepZ();
+                        boolean inside = ni >= 0 && ni < grid.nx() && nj >= 0 && nj < grid.ny() && nk >= 0 && nk < grid.nz();
+                        boolean glass = inside ? grid.filled(ni, nj, nk)
+                                : glassAcross(level, pos, fluid, d, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+                        if (glass) {
+                            q.face(x0, y0, z0, x1, y1, z1, d);
+                        }
+                    }
                 }
             }
         }
     }
 
     /**
-     * ガラスの区画 i の外側に同じ水（ガラスの階段でない）があれば、その境に水の面をガラスの側へ向けて描く。
-     * 隣の水は、水に浸かったこの階段との境を同じ水どうしとして描かないので、描かないとガラス越しに水が途切れて見える。
+     * ガラスの区画 (i, j, k) の外側に同じ水（ガラスの形でない）があれば、その境に水の面をガラスの側へ向けて描く。
+     * 隣の水は、水に浸かったこの形との境を同じ水どうしとして描かないので、描かないとガラス越しに水が途切れて見える。
      */
-    private static void outsideWater(BlockAndTintGetter level, BlockPos pos, Quad q, FluidState fluid, int i) {
-        int ix = i & 1, iy = i >> 1 & 1, iz = i >> 2 & 1;
-        float x0 = ix * 0.5F, y0 = iy * 0.5F, z0 = iz * 0.5F, x1 = x0 + 0.5F, y1 = y0 + 0.5F, z1 = z0 + 0.5F;
+    private static void outsideWater(BlockAndTintGetter level, BlockPos pos, Quad q, FluidState fluid, GlassJoin.Grid grid, int i, int j, int k) {
+        float x0 = grid.xs()[i], x1 = grid.xs()[i + 1], y0 = grid.ys()[j], y1 = grid.ys()[j + 1], z0 = grid.zs()[k], z1 = grid.zs()[k + 1];
         for (Direction d : Direction.values()) {
-            int nx = ix + d.getStepX(), ny = iy + d.getStepY(), nz = iz + d.getStepZ();
-            if (nx >= 0 && nx < 2 && ny >= 0 && ny < 2 && nz >= 0 && nz < 2) {
+            boolean edge = switch (d) {
+                case DOWN -> y0 == 0;
+                case UP -> y1 == 1;
+                case NORTH -> z0 == 0;
+                case SOUTH -> z1 == 1;
+                case WEST -> x0 == 0;
+                case EAST -> x1 == 1;
+            };
+            if (!edge) {
                 continue;
             }
             BlockPos npos = pos.relative(d);
@@ -252,8 +269,11 @@ public final class GlassStairsWater {
         }
     }
 
-    /** 隣が同じ水に浸かったガラスの階段で、向かいの区画がガラスか（バニラは同じ水どうしの境を描かないので、こちらが描く）。 */
-    private static boolean glassAcross(BlockAndTintGetter level, BlockPos pos, FluidState fluid, Direction d, int ix, int iy, int iz) {
+    /**
+     * 隣が同じ水に浸かったガラスの形で、こちらの区画の面の真ん中 (x, y, z) の向かいがガラスか
+     * （バニラは同じ水どうしの境を描かないので、こちらが描く）。
+     */
+    private static boolean glassAcross(BlockAndTintGetter level, BlockPos pos, FluidState fluid, Direction d, float x, float y, float z) {
         if (d == Direction.UP) {
             return false;
         }
@@ -262,10 +282,12 @@ public final class GlassStairsWater {
         if (!(ns.getBlock() instanceof GlassJoin.Shaped) || nf.isEmpty() || !nf.getType().isSame(fluid.getType())) {
             return false;
         }
-        int jx = d.getAxis() == Direction.Axis.X ? 1 - ix : ix;
-        int jy = d.getAxis() == Direction.Axis.Y ? 1 - iy : iy;
-        int jz = d.getAxis() == Direction.Axis.Z ? 1 - iz : iz;
-        return (GlassJoin.filledOctants(ns) >> (jx + 2 * jy + 4 * jz) & 1) != 0;
+        // 隣のブロックの中の座標で、境のすぐ向こう
+        float e = 1e-3F;
+        float nx = d.getAxis() == Direction.Axis.X ? (d.getStepX() > 0 ? e : 1 - e) : x;
+        float ny = d.getAxis() == Direction.Axis.Y ? 1 - e : y;
+        float nz = d.getAxis() == Direction.Axis.Z ? (d.getStepZ() > 0 ? e : 1 - e) : z;
+        return GlassJoin.grid(ns).filledAt(nx, ny, nz);
     }
 
     /** 箱の1つの面を、法線の側から見て反時計回りに4頂点で描く。 */

@@ -491,4 +491,88 @@ public final class AntechamberGameTests {
         }
         helper.succeed();
     }
+
+    /** 構造物: 機体格納庫は3つの中継器（ふつうのもの）と、発進デッキの前の閉じた隔壁、観測窓の帯（封じられた耐圧ガラス）を持つ。 */
+    @GameTest(template = EMPTY)
+    public static void hangarTemplateHoldsRelaysBulkheadAndViewports(GameTestHelper helper) {
+        var template = helper.getLevel().getStructureManager().get(Singulo.id("ruins/hangar_antechamber"));
+        helper.assertTrue(template.isPresent(), "機体格納庫の構造物がない");
+        var settings = new StructurePlaceSettings();
+        var relays = template.get().filterBlocks(BlockPos.ZERO, settings, SinguloBlocks.RUIN_RELAY.get());
+        helper.assertTrue(relays.size() == 3 && relays.stream().allMatch(i -> i.nbt() != null && "plain".equals(i.nbt().getStringOr("mode", ""))
+                && !i.state().getValue(RuinRelayBlock.ACTIVE)), "中継器（ふつうのもの3つ）が違う: " + relays.size());
+        var bulkheads = template.get().filterBlocks(BlockPos.ZERO, settings, SinguloBlocks.BULKHEAD.get());
+        helper.assertTrue(bulkheads.size() == 12 && bulkheads.stream().noneMatch(i -> i.state().getValue(BulkheadBlock.OPEN)),
+                "隔壁（3×4、閉じている）がない: " + bulkheads.size());
+        var glass = template.get().filterBlocks(BlockPos.ZERO, settings, SinguloBlocks.PRESSURE_GLASS.get());
+        helper.assertTrue(glass.size() > 250 && glass.stream().allMatch(i -> i.state().getValue(PressureHullBlock.SEALED)),
+                "観測窓の帯（封じられた耐圧ガラス）がない: " + glass.size());
+        var cores = template.get().filterBlocks(BlockPos.ZERO, settings, SinguloBlocks.GUARDIAN_CORE.get());
+        helper.assertTrue(cores.size() == 1, "封印核が1つでない: " + cores.size());
+        helper.succeed();
+    }
+
+    /**
+     * 機体格納庫（円筒の発進デッキ）でも、中継器がそろう前に入り込むと警報が鳴る: 隔壁が開き、灯が赤くなり、排除モードの九尾が
+     * 現れる（排除モードの九尾は力場を張らない）。外へ出ると隔壁が閉じ、灯が戻り、壊した耐圧殻と耐圧ガラスが作り直される。
+     */
+    @GameTest(template = EMPTY, batch = "antechamber_hangar_intrusion", timeoutTicks = 400)
+    public static void hangarIntrudersRaiseTheAlarm(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var template = level.getStructureManager().get(Singulo.id("ruins/hangar_antechamber")).orElseThrow();
+        // 最終実験施設の侵入の検査（上空90）と同時に走っても重ならないよう、もっと上に置く
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO).above(150);
+        var settings = new StructurePlaceSettings().setIgnoreEntities(true);
+        var size = template.getSize();
+        template.placeInWorld(level, origin, origin, settings, level.getRandom(), Block.UPDATE_CLIENTS);
+        TestScope.of(helper).defer(() -> {
+            AABB box = AABB.encapsulatingFullBlocks(origin, origin.offset(size.getX(), size.getY(), size.getZ()));
+            level.getEntities((Entity) null, box, e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(Entity::discard);
+            for (BlockPos p : BlockPos.betweenClosed(origin, origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1))) {
+                if (!level.getBlockState(p).isAir()) {
+                    level.removeBlockEntity(p);
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                }
+            }
+        });
+        BlockPos core = origin.offset(template.filterBlocks(BlockPos.ZERO, settings, SinguloBlocks.GUARDIAN_CORE.get()).getFirst().pos());
+        var be = (io.github.genichimaruo.singulo.ruin.GuardianCoreBlockEntity) level.getBlockEntity(core);
+        BlockPos gate = core.above().south(19);
+        helper.assertTrue(level.getBlockState(gate).is(SinguloBlocks.BULKHEAD.get()) && !level.getBlockState(gate).getValue(BulkheadBlock.OPEN),
+                "隔壁が閉じていない");
+        BlockPos brokenHull = null, brokenGlass = null;
+        for (BlockPos p : BlockPos.betweenClosed(core.offset(-18, -3, -18), core.offset(18, 18, 18))) {
+            if (brokenHull == null && level.getBlockState(p).is(SinguloBlocks.PRESSURE_HULL.get()) && !p.equals(core.below(3))) {
+                brokenHull = p.immutable();
+            } else if (brokenGlass == null && level.getBlockState(p).is(SinguloBlocks.PRESSURE_GLASS.get())) {
+                brokenGlass = p.immutable();
+            }
+        }
+        helper.assertTrue(brokenHull != null && brokenGlass != null, "耐圧殻・耐圧ガラスが見つからない");
+        level.setBlock(brokenHull, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(brokenGlass, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        var player = survivor(helper, "HangarIntruder");
+        player.teleportTo(level, core.getX() + 0.5, core.getY() + 1, core.getZ() - 6.5, java.util.Set.of(), 0, 0, false);
+        be.alarm().check(level, core, be);
+        helper.assertTrue(be.alarm().active() && level.getBlockState(gate).getValue(BulkheadBlock.OPEN), "侵入しても警報が鳴らない・隔壁が開かない");
+        var guards = level.getEntitiesOfClass(io.github.genichimaruo.singulo.ruin.NineTails.class, new AABB(core).inflate(20));
+        helper.assertTrue(guards.size() == 1 && guards.getFirst().intruderGuard(), "排除モードの九尾が現れない");
+        int red = 0;
+        for (BlockPos p : BlockPos.betweenClosed(core.offset(-18, -1, -18), core.offset(18, 26, 18))) {
+            if (level.getBlockState(p).is(SinguloBlocks.RUIN_LAMP_CRIMSON.get())) red++;
+            else if (level.getBlockState(p).is(SinguloBlocks.RUIN_LAMP.get()) && p.distSqr(core) < 14 * 14) {
+                helper.fail("発進デッキに白い灯が残った: " + p);
+            }
+        }
+        helper.assertTrue(red > 20, "発進デッキの灯が赤い警告灯に変わらない: " + red);
+        player.teleportTo(level, gate.getX() + 0.5, gate.getY(), gate.getZ() + 5.5, java.util.Set.of(), 0, 0, false);
+        be.alarm().check(level, core, be);
+        helper.assertTrue(!be.alarm().active() && !level.getBlockState(gate).getValue(BulkheadBlock.OPEN), "外へ出ても隔壁が閉じない");
+        helper.assertTrue(level.getEntitiesOfClass(io.github.genichimaruo.singulo.ruin.NineTails.class, new AABB(core).inflate(24)).isEmpty(),
+                "排除モードの九尾が封印へ戻らない");
+        helper.assertTrue(level.getBlockState(brokenHull).is(SinguloBlocks.PRESSURE_HULL.get())
+                && level.getBlockState(brokenHull).getValue(PressureHullBlock.SEALED), "壊れた耐圧殻が作り直されない");
+        helper.assertTrue(level.getBlockState(brokenGlass).is(SinguloBlocks.PRESSURE_GLASS.get()), "壊れた耐圧ガラスが作り直されない");
+        helper.succeed();
+    }
 }

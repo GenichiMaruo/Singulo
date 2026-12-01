@@ -1,0 +1,40 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 4,
+  "time": 240,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": "singulo:nihonium_frame",
+      "count": 1
+    },
+    {
+      "ingredient": "singulo:fusion_circuit",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:quantum_computing_module",
+      "count": 1
+    },
+    {
+      "ingredient": "singulo:superconducting_coil",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:optical_lattice_substrate",
+      "count": 2
+    }
+  ],
+  "shape": [
+    "     ",
+    " BCB ",
+    " DAD ",
+    " E E ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:android_upgrade_bench",
+    "count": 1
+  }
+}

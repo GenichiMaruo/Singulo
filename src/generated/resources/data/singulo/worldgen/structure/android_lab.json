@@ -39,6 +39,10 @@
     {
       "set": "singulo:final_lab",
       "chunk_count": 10
+    },
+    {
+      "set": "singulo:hangar",
+      "chunk_count": 10
     }
   ]
 }

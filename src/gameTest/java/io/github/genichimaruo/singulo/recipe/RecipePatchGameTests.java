@@ -67,6 +67,24 @@ public final class RecipePatchGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void portedRecipesAreLoadedByTheRealServer(GameTestHelper h) {
+        var recipes = h.getLevel().getServer().getRecipeManager();
+        var required = new java.util.ArrayList<>(List.of(
+                "crafting/program_card", "precision_assembler/android_upgrade_bench",
+                "precision_assembler/improved_android_kit", "precision_assembler/collapsar_android_kit",
+                "singularity_encapsulator/awakening_fusion_core"));
+        for (String wall : List.of("android_barrier_glass_wall", "android_gate_glass_wall",
+                "black_reinforced_glass_wall", "collapsar_reinforced_glass_wall", "white_glass_panel_wall")) {
+            required.add("crafting/" + wall);
+            required.add("stonecutting/" + wall);
+        }
+        var missing = required.stream().filter(path -> recipes.byKey(net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.RECIPE, Singulo.id(path))).isEmpty()).toList();
+        h.assertTrue(missing.isEmpty(), "Recipes missing from the loaded server registry: " + missing);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void examplePackUpdatesVanillaFluidAndAssemblyRecipes(GameTestHelper h) throws IOException, CommandSyntaxException {
         Path tmp = Files.createTempDirectory("singulo-recipe-pack-");
         try {
@@ -183,7 +201,7 @@ public final class RecipePatchGameTests {
             manager.load(pack(base), pack(lower), pack(upper));
             h.assertTrue(manager.machine(STEEL).time() == 80 && !manager.machine(STEEL).fluidIngredients().isEmpty(), "A lower patch overrode a full replacement");
             Files.writeString(path(upper, STEEL), """
-                    {"singulo:patch":{"neoforge:conditions":[{"type":"neoforge:false"}]}}
+                    {"singulo:patch":{"neoforge:conditions":[{"type":"neoforge:never"}]}}
                     """);
             manager.load(pack(base), pack(upper));
             h.assertTrue(manager.byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, STEEL)).isEmpty(), "A disabled recipe bypassed NeoForge conditions");

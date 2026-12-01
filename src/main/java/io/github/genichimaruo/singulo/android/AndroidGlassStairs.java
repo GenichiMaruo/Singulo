@@ -18,13 +18,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * アンドロイド用のガラスの階段（0.20.0）。元のガラスと同じく、透過ガラスの階段はアンドロイドだけが通れ、ほかには階段の形でぶつかる
  * （遮断ガラスなら逆）。元のガラスや同じガラスの階段との境目は描かない（{@link GlassJoin}）。
  */
-public class AndroidGlassStairs extends GlassJoin.Stairs {
+public class AndroidGlassStairs extends GlassJoin.Stairs implements AndroidGlassShape {
     public AndroidGlassStairs(Supplier<Block> base, Properties properties) {
         super(base, properties);
-    }
-
-    boolean gate() {
-        return gate(base());
     }
 
     /** base が透過ガラスか（遮断ガラスなら false）。 */
@@ -38,15 +34,13 @@ public class AndroidGlassStairs extends GlassJoin.Stairs {
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        boolean blocks = android(context) != gate();
-        return blocks ? super.getCollisionShape(state, level, pos, context) : Shapes.empty();
+        return blocks(context) ? super.getCollisionShape(state, level, pos, context) : Shapes.empty();
     }
 
     /** 道探し: 通れる側には空いた所。ぶつかる側は、ふつうの階段と同じ。 */
     @Nullable
     @Override
     public PathType getBlockPathType(BlockState state, BlockGetter level, BlockPos pos, @Nullable Mob mob) {
-        boolean blocks = (mob instanceof RuinAndroid) != gate();
-        return blocks ? super.getBlockPathType(state, level, pos, mob) : PathType.OPEN;
+        return blocks(mob) ? super.getBlockPathType(state, level, pos, mob) : PathType.OPEN;
     }
 }

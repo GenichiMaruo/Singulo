@@ -70,7 +70,10 @@
 
 - [装置の様子・工場モニター・銀河のやりこみ](0.21.0/README.md)・[変更履歴](curseforge/changelog-0.21.0.md)
 
+## 0.22.0（開発中）
 
-## 0.22.0
+- [刀型アンドロイド「ルージュ」](0.22.0/README.md)
 
-- [Release notes](curseforge/changelog-0.22.0.md)
+## 0.24.0（開発中）
+
+- [ブラックホール爆弾のブラックホールの消去耐性](0.24.0/README.md)・[アンドロイドのプログラム](0.24.0/programming.md)・[機体格納庫と新ボス](0.24.0/hangar-boss.md)

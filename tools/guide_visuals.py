@@ -57,6 +57,9 @@ TOPIC_ICONS = {
     'androids.process': 'android_mining_upgrade',
     'androids.farm': 'android_farming_upgrade',
     'androids.trouble': 'android_supply_port',
+    'androids.program': 'program_card',
+    'androids.upgrade': 'android_upgrade_bench',
+    'androids.jam': 'portable_jammer',
 
     'drones.start': 'drone_station',
     'drones.send': 'packing_crate',
@@ -228,6 +231,10 @@ PAGE_DISCOVERIES = {
     'androids.process': ANDROID_WORK, 'androids.farm': ANDROID_WORK, 'androids.trouble': ANDROID_WORK,
     'androids.care': ['android_printed', 'android_charger', 'android_work'],
     'androids.patrol': ['android_printed', 'android_routes', 'android_work'],
+    'androids.program': ['android_printed', 'item/program_card'],
+    # 0.24.0: 格納庫を見つけるか携帯ジャマーを手にしたら妨害、九尾を倒すか材料・改良台を手にしたら改良の手順
+    'androids.jam': ['ruin_hangar', 'nine_tails', 'item/portable_jammer'],
+    'androids.upgrade': ['nine_tails', 'item/fusion_circuit', 'item/android_upgrade_bench'],
 }
 
 

@@ -34,6 +34,10 @@ public final class SinguloJadePlugin implements IWailaPlugin {
     @Override
     public void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(Client.INSTANCE, Block.class);
+        // 小さなブラックホール・特異点・吸い込まれるブロックは現象なので、実体の名前を出さない
+        var hidden = io.github.genichimaruo.singulo.registry.SinguloEntities.hiddenFromTooltips();
+        registration.addBeforeTooltipCollectCallback((theme, accessor) -> !(accessor instanceof snownee.jade.api.EntityAccessor target)
+                || !hidden.contains(target.getEntity().getType()));
     }
 
     /** サーバー: 報告を作って送る。装置かマルチブロックの部品のときだけ頼まれる。 */

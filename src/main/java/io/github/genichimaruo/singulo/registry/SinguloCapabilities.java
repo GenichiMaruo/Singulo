@@ -75,6 +75,8 @@ public final class SinguloCapabilities {
         event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.ANDROID_DELIVERY_PORT.get(), (be, side) -> be.transferItems());
         event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.ANDROID_WORK_CONSOLE.get(), (be, side) -> be.transferItems());
         event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.COSMIC_MUON_COLLECTOR.get(), (be, side) -> be.transferItems());
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.ANDROID_UPGRADE_BENCH.get(), (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.ANDROID_UPGRADE_BENCH.get(), (be, side) -> be.automationItems());
         catalystDevice(event, SinguloBlockEntities.WORLDLINE_ANCHOR.get());
         catalystDevice(event, SinguloBlockEntities.INERTIAL_STABILIZER.get());
         catalystDevice(event, SinguloBlockEntities.QUANTUM_HEAT_ENGINE.get());
@@ -164,6 +166,7 @@ public final class SinguloCapabilities {
         event.registerItem(Capabilities.Energy.ITEM,
                 (stack, ctx) -> io.github.genichimaruo.singulo.android.PortableAndroidPrinterItem.transferEnergy(ctx),
                 SinguloItems.PORTABLE_ANDROID_PRINTER.get(), SinguloItems.PORTABLE_ANDROID_PRINTER_2.get());
+        event.registerItem(Capabilities.Energy.ITEM, (stack, ctx) -> new io.github.genichimaruo.singulo.energy.SinguloItemEnergy(ctx, io.github.genichimaruo.singulo.item.PortableJammerItem.CAPACITY), SinguloItems.PORTABLE_JAMMER.get());
         event.registerItem(Capabilities.Energy.ITEM, (stack, ctx) -> new io.github.genichimaruo.singulo.energy.SinguloItemEnergy(ctx, ((GravityGauntletItem) stack.getItem()).capacity()),
                 SinguloItems.INERTIAL_CONTROL_GAUNTLET.get(), SinguloItems.GRAVITON_MANIPULATOR.get());
         event.registerItem(Capabilities.Energy.ITEM,

@@ -55,7 +55,7 @@ public class ZeroGravityControllerBlock extends BaseEntityBlock implements io.gi
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moving) {
         super.onPlace(state, level, pos, oldState, moving);
         if (!level.isClientSide() && !oldState.is(state.getBlock())) {
-            ZeroGravityControllerBlockEntity.notifyReceivers(level, pos);
+            PanelTopology.changed(level, pos);
         }
     }
 
@@ -66,7 +66,7 @@ public class ZeroGravityControllerBlock extends BaseEntityBlock implements io.gi
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ZeroGravityControllerBlockEntity be) {
             be.adoptGroupHeight();
-            ZeroGravityControllerBlockEntity.notifyReceivers(level, pos);
+            PanelTopology.changed(level, pos);
         }
     }
 
@@ -74,7 +74,7 @@ public class ZeroGravityControllerBlock extends BaseEntityBlock implements io.gi
     public void beforeEntityRemoval(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
         boolean removed = !state.is(newState.getBlock());
         if (removed && !level.isClientSide()) {
-            ZeroGravityControllerBlockEntity.notifyReceivers(level, pos);
+            PanelTopology.changed(level, pos);
         }
     }
 }

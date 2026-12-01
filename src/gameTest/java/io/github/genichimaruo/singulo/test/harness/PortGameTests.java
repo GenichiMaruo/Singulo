@@ -21,7 +21,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 /** Development-only registry migration. Reflection preserves compiler-evaluated timeout constants exactly. */
 @EventBusSubscriber(modid = "singulo")
 public final class PortGameTests {
-    public record Definition(Identifier id, Identifier template, Identifier environment, String batch, int timeout, Method method) { }
+    public record Definition(Identifier id, Identifier template, Identifier environment, String batch, int timeout, boolean skyAccess, Method method) { }
     private static final class Definitions { static final List<Definition> ALL = read(); }
     public static List<Definition> definitions() { return Definitions.ALL; }
     private static List<Definition> read() {
@@ -51,7 +51,7 @@ public final class PortGameTests {
                     var templateId = template.contains(":") ? Identifier.parse(template) : Identifier.fromNamespaceAndPath(namespace, template);
                     // Separate environments preserve legacy batch isolation, not just names in a report.
                     var environment = Identifier.fromNamespaceAndPath(namespace, "batch/" + annotation.batch().toLowerCase(Locale.ROOT));
-                    out.add(new Definition(id, templateId, environment, annotation.batch(), annotation.timeoutTicks(), method));
+                    out.add(new Definition(id, templateId, environment, annotation.batch(), annotation.timeoutTicks(), annotation.skyAccess(), method));
                 }
             }
         } catch (Exception e) { throw new IllegalStateException("Cannot load GameTest inventory", e); }
@@ -83,7 +83,8 @@ public final class PortGameTests {
         for (var test : definitions()) {
             var environment = environments.computeIfAbsent(test.environment(), id -> event.registerEnvironment(id, new LegacyBatchEnvironment(id.toString())));
             event.registerTest(test.id(), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, test.id()),
-                new TestData<>(environment, test.template(), test.timeout(), 0, true)));
+                new TestData<>(environment, test.template(), test.timeout(), 0, true,
+                        net.minecraft.world.level.block.Rotation.NONE, false, 1, 1, test.skyAccess(), 0)));
         }
     }
 }

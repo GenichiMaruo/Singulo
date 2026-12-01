@@ -33,6 +33,7 @@ public class WhipAndroid extends RuinAndroid {
     public static final int ACCENT = 0xFF6AC4;
     /** 絡め取った相手（見た目のため。いなければ -1）。 */
     private static final EntityDataAccessor<Integer> LINK = SynchedEntityData.defineId(WhipAndroid.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> BIND_AIM = SynchedEntityData.defineId(WhipAndroid.class, EntityDataSerializers.INT);
 
     public static final int STATE_LASH_WINDUP = 20;
     public static final int STATE_LASH = 21;
@@ -52,6 +53,17 @@ public class WhipAndroid extends RuinAndroid {
 
     /** 鞭の届く距離。 */
     public static final double REACH = 6.2;
+    /** 武器の改造1回ごとに、鞭が届く距離がのびる分。 */
+    public static final double REACH_STEP = 1.2;
+
+    /** 鞭が届く距離（武器の改造でのびる。手元の描画も同じ長さ）。 */
+    public double reach() {
+        return REACH + REACH_STEP * weaponLevel();
+    }
+
+    public double bindReach() {
+        return reach() + 0.8;
+    }
     /** 衝撃波の届く距離と、1 tick に進む距離。 */
     public static final double WAVE_RANGE = 8.5;
     public static final double WAVE_SPEED = 0.85;
@@ -66,11 +78,14 @@ public class WhipAndroid extends RuinAndroid {
     static final int COST_SLAM = 310;
     static final int COST_CRACK = 60;
 
+    static boolean combat(int s) {
+        return s >= STATE_LASH_WINDUP && s <= STATE_CRACK;
+    }
+
     /** 鞭の先（届く距離）と、叩きつけの衝撃波（前へ WAVE_RANGE まで走る）。 */
     @Override
     protected double moveReach() {
-        int s = state();
-        return s >= STATE_LASH_WINDUP && s <= STATE_CRACK ? WAVE_RANGE + 1 : 0;
+        return combat(state()) ? Math.max(WAVE_RANGE, bindReach()) + 1 : 0;
     }
 
     /** 巻きついた相手が遠くへ動いても、そこまで伸びた鞭を描く。 */
@@ -99,6 +114,7 @@ public class WhipAndroid extends RuinAndroid {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(LINK, -1);
+        builder.define(BIND_AIM, -1);
     }
 
     /** 絡め取っている相手（クライアントでも見える）。 */
@@ -112,9 +128,19 @@ public class WhipAndroid extends RuinAndroid {
         entityData.set(LINK, e == null ? -1 : e.getId());
     }
 
+    @Nullable
+    public Entity bindAim() {
+        int id = entityData.get(BIND_AIM);
+        return id < 0 ? null : level().getEntity(id);
+    }
+
     @Override
     protected void setState(int state) {
         super.setState(state);
+        if (!level().isClientSide()) {
+            LivingEntity aim = state == STATE_BIND ? getTarget() : null;
+            entityData.set(BIND_AIM, aim == null ? -1 : aim.getId());
+        }
         if (state != STATE_BIND) {
             setLinked(null);
         }
@@ -166,12 +192,12 @@ public class WhipAndroid extends RuinAndroid {
 
         @Override
         public boolean canContinueToUse() {
-            return canUse() || state() >= 20 && active();
+            return canUse() || combat(state()) && active();
         }
 
         @Override
         public void stop() {
-            if (active()) {
+            if (combat(state())) {
                 setState(STATE_IDLE);
             }
             getNavigation().stop();
@@ -190,7 +216,7 @@ public class WhipAndroid extends RuinAndroid {
             LivingEntity target = getTarget();
             int s = state();
             if (target == null) {
-                if (s >= 20 && stateTicks > 20) {
+                if (combat(s) && stateTicks > 20) {
                     setState(STATE_IDLE);
                 }
                 return;
@@ -223,7 +249,7 @@ public class WhipAndroid extends RuinAndroid {
                 case STATE_BIND -> {
                     hold(target);
                     if (stateTicks == BIND_THROW) {
-                        LivingEntity hit = lineTarget(REACH + 0.8, 16);
+                        LivingEntity hit = lineTarget(bindReach(), 16);
                         if (hit != null) {
                             hit.hurtOrSimulate(damageSources().mobAttack(WhipAndroid.this), BIND_DAMAGE);
                             hit.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 1));
@@ -343,11 +369,11 @@ public class WhipAndroid extends RuinAndroid {
             }
             if (nextMove <= 0 && seen) {
                 float r = random.nextFloat();
-                if (dist < REACH - 0.5 && r < 0.4 && spend(COST_LASH)) {
+                if (dist < reach() - 0.5 && r < 0.4 && spend(COST_LASH)) {
                     start(STATE_LASH_WINDUP, SoundEvents.BEACON_POWER_SELECT, 1.6F);
                     return;
                 }
-                if (dist >= 3.5 && dist < REACH + 0.5 && r < 0.7 && spend(COST_BIND)) {
+                if (dist >= 3.5 && dist < reach() + 0.5 && r < 0.7 && spend(COST_BIND)) {
                     start(STATE_BIND, SoundEvents.CHAIN_HIT, 1.2F);
                     return;
                 }

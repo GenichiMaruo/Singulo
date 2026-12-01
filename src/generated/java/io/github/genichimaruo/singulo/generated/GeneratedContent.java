@@ -93,6 +93,8 @@ public final class GeneratedContent {
             new ItemDef("awakening_ergosphere_core", "item", 5, 0),
             new ItemDef("precision_actuator", "item", 4, 0),
             new ItemDef("awakening_foundry_core", "item", 5, 0),
+            new ItemDef("fusion_circuit", "item", 4, 0),
+            new ItemDef("awakening_fusion_core", "item", 5, 0),
             new ItemDef("echo_chapter", "item", 5, 0),
             new ItemDef("gravity_chapter", "item", 5, 0),
             new ItemDef("horizon_chapter", "item", 5, 0),
@@ -137,6 +139,7 @@ public final class GeneratedContent {
             new ItemDef("android_memory_gunner", "item", 4, 0),
             new ItemDef("android_memory_katana", "item", 1, 0),
             new ItemDef("android_memory_spark", "item", 5, 0),
+            new ItemDef("android_memory_shift", "item", 4, 0),
             new ItemDef("canned_soda", "item", 1, 0),
             new ItemDef("sports_drink", "item", 1, 0),
             new ItemDef("energy_drink", "item", 1, 0),
@@ -160,7 +163,9 @@ public final class GeneratedContent {
             new ItemDef("printed_steak", "item", 1, 0),
             new ItemDef("spiral_pasta", "item", 1, 0),
             new ItemDef("honeycomb_cake", "item", 1, 0),
-            new ItemDef("fruit_gel_cube", "item", 1, 0)
+            new ItemDef("fruit_gel_cube", "item", 1, 0),
+            new ItemDef("improved_android_kit", "item", 4, 0),
+            new ItemDef("collapsar_android_kit", "item", 5, 0)
     );
 
     public static final List<BlockDef> BLOCKS = List.of(
@@ -219,7 +224,12 @@ public final class GeneratedContent {
             new BlockVariant("android_gate_glass_slab", "android_gate_glass", "slab", 2),
             new BlockVariant("android_barrier_glass_slab", "android_barrier_glass", "slab", 2),
             new BlockVariant("collapsar_reinforced_glass_stairs", "collapsar_reinforced_glass", "stairs", 5),
-            new BlockVariant("collapsar_reinforced_glass_slab", "collapsar_reinforced_glass", "slab", 5)
+            new BlockVariant("collapsar_reinforced_glass_slab", "collapsar_reinforced_glass", "slab", 5),
+            new BlockVariant("white_glass_panel_wall", "white_glass_panel", "wall", 1),
+            new BlockVariant("black_reinforced_glass_wall", "black_reinforced_glass", "wall", 1),
+            new BlockVariant("android_gate_glass_wall", "android_gate_glass", "wall", 2),
+            new BlockVariant("android_barrier_glass_wall", "android_barrier_glass", "wall", 2),
+            new BlockVariant("collapsar_reinforced_glass_wall", "collapsar_reinforced_glass", "wall", 5)
     );
 
     /** クリエイティブタブ（と JEI）の並び。用途ごとのまとまり → 段階順。ここにないものは最後。 */
@@ -383,7 +393,10 @@ public final class GeneratedContent {
             "wormhole_port",
             "wormhole_seam_upgrade",
             "android_station",
+            "android_upgrade_bench",
             "android_kit",
+            "improved_android_kit",
+            "collapsar_android_kit",
             "android_repair_kit",
             "android_charger",
             "android_charger_2",
@@ -410,6 +423,7 @@ public final class GeneratedContent {
             "android_memory_gunner",
             "android_memory_katana",
             "android_memory_spark",
+            "android_memory_shift",
             "android_work_console",
             "android_supply_port",
             "android_delivery_port",
@@ -422,6 +436,7 @@ public final class GeneratedContent {
             "survey_glasses",
             "recipe_card",
             "procedure_card",
+            "program_card",
             "android_production_upgrade",
             "android_factory_print_unit",
             "android_transfer_upgrade",
@@ -492,6 +507,7 @@ public final class GeneratedContent {
             "metric_drive",
             "gravity_boots",
             "dimensional_pocket",
+            "portable_jammer",
             "afterglow_wings",
             "muon_catalyst",
             "bose_condensate_catalyst",
@@ -570,6 +586,7 @@ public final class GeneratedContent {
             "white_glass_panel",
             "white_glass_panel_stairs",
             "white_glass_panel_slab",
+            "white_glass_panel_wall",
             "white_star_glass_panel",
             "white_sliding_door",
             "black_reinforced_panel",
@@ -585,21 +602,25 @@ public final class GeneratedContent {
             "black_reinforced_glass",
             "black_reinforced_glass_stairs",
             "black_reinforced_glass_slab",
+            "black_reinforced_glass_wall",
             "black_star_glass",
             "collapsar_reinforced_glass",
             "collapsar_reinforced_glass_stairs",
             "collapsar_reinforced_glass_slab",
+            "collapsar_reinforced_glass_wall",
             "collapsar_star_glass",
             "bismuth_crystal_block",
             "glowing_bismuth_crystal",
             "android_barrier_glass",
             "android_barrier_glass_stairs",
             "android_barrier_glass_slab",
+            "android_barrier_glass_wall",
             "android_barrier_glass_patterned",
             "android_barrier_glass_patterned_stairs",
             "android_gate_glass",
             "android_gate_glass_stairs",
             "android_gate_glass_slab",
+            "android_gate_glass_wall",
             "android_gate_glass_patterned",
             "android_gate_glass_patterned_stairs",
             "ruin_panel",
@@ -737,9 +758,11 @@ public final class GeneratedContent {
             "sentinel_core",
             "degenerate_nucleus",
             "precision_actuator",
+            "fusion_circuit",
             "awakening_echo_core",
             "awakening_gravity_core",
             "awakening_foundry_core",
+            "awakening_fusion_core",
             "awakening_record_core",
             "awakening_ergosphere_core",
             "echo_chapter",
@@ -757,6 +780,7 @@ public final class GeneratedContent {
             "saber_android_spawn_egg",
             "axe_android_spawn_egg",
             "bit_android_spawn_egg",
+            "shift_android_spawn_egg",
             "gunner_android_spawn_egg",
             "katana_android_spawn_egg",
             "spark_android_spawn_egg",
@@ -784,7 +808,8 @@ public final class GeneratedContent {
             "research_building", 7,
             "culture_facility", 14,
             "final_lab", 14,
-            "sunken_reactor", 14
+            "sunken_reactor", 14,
+            "hangar", 14
     );
 
     /** 触媒 → 使い切ったときに残る失活触媒。 */
@@ -1019,6 +1044,12 @@ public final class GeneratedContent {
             Map.entry("android_gate_glass_slab", 2),
             Map.entry("android_barrier_glass_slab", 2),
             Map.entry("collapsar_reinforced_glass_stairs", 5),
-            Map.entry("collapsar_reinforced_glass_slab", 5)
+            Map.entry("collapsar_reinforced_glass_slab", 5),
+            Map.entry("white_glass_panel_wall", 1),
+            Map.entry("black_reinforced_glass_wall", 1),
+            Map.entry("android_gate_glass_wall", 2),
+            Map.entry("android_barrier_glass_wall", 2),
+            Map.entry("collapsar_reinforced_glass_wall", 5),
+            Map.entry("android_upgrade_bench", 4)
     );
 }

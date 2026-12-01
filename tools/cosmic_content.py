@@ -89,7 +89,6 @@ UI = {
  'gui.singulo.cosmic.port.click':('クリックで切り替え','Click to change'),
  'gui.singulo.cosmic.seed':('起動: 特異点の種 + 10 GFE','Start: Singularity Seed + 10 GFE'),
  'gui.singulo.pipe.idle':('配管: 待機（流体の供給なし）','Pipe: idle (no fluid offered)'),
- 'gui.singulo.pipe.flow':('配管: %s mB / 5 tick','Pipe: %s mB / 5 ticks'),
  'gui.singulo.pipe.blocked':('配管: 転送停止（空き・適合する入力を確認）','Pipe: blocked (check space and compatible inputs)'),
  'gui.singulo.pipe.stale':('配管: 観測データ待ち','Pipe: awaiting observation'),
  'gui.singulo.pipe.mixed':('複数の流体','Multiple fluids'),

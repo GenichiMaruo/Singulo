@@ -21,7 +21,6 @@ import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import org.joml.Vector3f;
 
@@ -72,15 +71,11 @@ final class ConnectedGlassModel extends GlassModelBase {
         if (!GlassJoin.shapedOf(s, glass)) {
             return 0;
         }
-        List<AABB> boxes = s.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).toAabbs();
+        GlassJoin.Grid grid = GlassJoin.grid(s);
         int bits = 0;
         for (int i = 0; i < 8; i++) {
-            double x = (i >> 2) * 0.5 + 0.25, y = ((i >> 1) & 1) * 0.5 + 0.25, z = (i & 1) * 0.5 + 0.25;
-            for (AABB box : boxes) {
-                if (box.contains(x, y, z)) {
-                    bits |= 1 << i;
-                    break;
-                }
+            if (grid.filledAt((i >> 2) * 0.5 + 0.25, ((i >> 1) & 1) * 0.5 + 0.25, (i & 1) * 0.5 + 0.25)) {
+                bits |= 1 << i;
             }
         }
         return bits;

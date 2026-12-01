@@ -64,8 +64,12 @@ def inspect(repo, run_id, tag, source):
     jobs = jobs_response['jobs']
     if jobs_response.get('total_count', len(jobs)) != len(jobs):
         raise RuntimeError('Incomplete validation job listing')
-    if len(jobs) != 2 or {j['name'] for j in jobs} != {'build-and-gametest', 'sodium-lighting'} or any(j['conclusion'] != 'success' for j in jobs):
-        raise RuntimeError('Exactly the build-and-gametest and sodium-lighting jobs must succeed')
+    expected_jobs = {'build-and-gametest', 'sodium-lighting'}
+    if (source / 'native/Cargo.toml').is_file():
+        expected_jobs |= {'native-windows-x86_64', 'native-linux-aarch64', 'native-macos-aarch64'}
+    if len(jobs) != len(expected_jobs) or {job['name'] for job in jobs} != expected_jobs or any(
+            job['conclusion'] != 'success' for job in jobs):
+        raise RuntimeError('Expected the complete successful 26.1.2 validation job set')
     ref = api(repo, f'git/ref/tags/{tag}')['object']
     while ref['type'] == 'tag':
         ref = api(repo, 'git/tags/' + ref['sha'])['object']

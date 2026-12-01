@@ -1,0 +1,16 @@
+// gradlew --no-configuration-cache -I tools/review/nine-tails-motion.gradle verifyNineTailsMotion
+allprojects {
+    afterEvaluate {
+        if (!plugins.hasPlugin('net.neoforged.moddev')) return
+        def fixture = sourceSets.create('nineTailsMotionReview') {
+            java.srcDir(file('tools/review/nine-tails-motion-src'))
+            compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+            runtimeClasspath += sourceSets.main.runtimeClasspath
+        }
+        tasks.register('verifyNineTailsMotion', JavaExec) {
+            dependsOn(fixture.classesTaskName)
+            classpath = fixture.runtimeClasspath
+            mainClass = 'io.github.genichimaruo.singulo.client.NineTailsMotionReview'
+        }
+    }
+}

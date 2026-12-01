@@ -12,6 +12,7 @@ import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloRecipes;
 import java.util.ArrayList;
 import io.github.genichimaruo.singulo.multiblock.MultiblockPortBlockEntity;
+import io.github.genichimaruo.singulo.multiblock.ShapeSpec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -56,6 +57,7 @@ public final class CosmicChamberBlockEntity extends io.github.genichimaruo.singu
     private int lastIn, lastOut, progress, duration, cost, status=1;
     private boolean core;
     private boolean retired;
+    private ShapeSpec.Placement structure;
     private ItemStack reserved=ItemStack.EMPTY;
     /**
      * 物の枠。潮汐紡糸機は 0 素材・1 エキゾチック物質・2 種・3 できた物。核パスタ積層蓄電庫は 0 を「充電する物を入れる枠」、
@@ -157,7 +159,18 @@ public final class CosmicChamberBlockEntity extends io.github.genichimaruo.singu
     public io.github.genichimaruo.singulo.compat.TankFluidAccess fluidFor(Direction side){return side==null?fluidBoth:kind()==RESERVOIR&&side==back().getOpposite()?fluidOutput:fluidInput;}
     public IItemHandler automation(){return automation;}
 
-    /** Every external mutation checks the loaded structure, including changes in this tick. */
+    @Override
+    public void setBlockState(BlockState state) {
+        BlockState previous = getBlockState();
+        super.setBlockState(state);
+        if (previous.getBlock() != state.getBlock()
+                || previous.getValue(AbstractMachineBlock.FACING) != state.getValue(AbstractMachineBlock.FACING)) {
+            structure = null;
+            if (level != null && !level.isClientSide()) level.invalidateCapabilities(worldPosition);
+        }
+    }
+
+    /** Every external mutation checks the live blocks. The coordinates and expected parts stay fixed until rotation. */
     public boolean ready() {
         if(level==null || level.isClientSide() || isRemoved())return false;
         var shape=CosmicLayouts.of(kind());

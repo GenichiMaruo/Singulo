@@ -1,0 +1,25 @@
+{
+  "type": "singulo:machine",
+  "station": "singularity_encapsulator",
+  "stage": 5,
+  "time": 800,
+  "energy": 100000,
+  "ingredients": [
+    {
+      "ingredient": "singulo:hawking_condensate",
+      "count": 1
+    },
+    {
+      "ingredient": "singulo:fusion_circuit",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:exotic_matter",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "singulo:awakening_fusion_core",
+    "count": 1
+  }
+}

@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.ruin.lab;
 
 import com.mojang.serialization.MapCodec;
+import io.github.genichimaruo.singulo.gravity.PanelTopology;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
@@ -74,6 +75,7 @@ public class RayleighPanelBlock extends BaseEntityBlock implements io.github.gen
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moved) {
         super.onPlace(state, level, pos, oldState, moved);
+        if (!lab && !state.is(oldState.getBlock())) PanelTopology.changed(level, pos);
         RayleighSky.register(level, pos);
         RayleighSky.changed(level, pos);
     }

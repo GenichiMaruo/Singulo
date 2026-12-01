@@ -4,7 +4,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.android.AndroidUpgrades;
 import io.github.genichimaruo.singulo.android.AxeAndroid;
+import io.github.genichimaruo.singulo.android.AndroidUpgrades;
+import io.github.genichimaruo.singulo.android.ShiftAndroid;
 import io.github.genichimaruo.singulo.android.BitAndroid;
 import io.github.genichimaruo.singulo.android.BladeAndroid;
 import io.github.genichimaruo.singulo.android.GunnerAndroid;
@@ -13,6 +16,8 @@ import io.github.genichimaruo.singulo.android.SparkAndroid;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.android.SaberAndroid;
 import io.github.genichimaruo.singulo.android.WhipAndroid;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -48,10 +53,12 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
         BIT("bit_android", BitAndroid.ACCENT, AndroidModel.BIT_LAYER, true),
         GUNNER("gunner_android", GunnerAndroid.ACCENT, AndroidModel.GUNNER_LAYER, false),
         KATANA("katana_android", KatanaAndroid.ACCENT, AndroidModel.KATANA_LAYER, false),
-        SPARK("spark_android", SparkAndroid.ACCENT, AndroidModel.SPARK_LAYER, false);
+        SPARK("spark_android", SparkAndroid.ACCENT, AndroidModel.SPARK_LAYER, false),
+        SHIFT("shift_android", io.github.genichimaruo.singulo.android.ShiftAndroid.ACCENT, AndroidModel.SHIFT_LAYER, false);
 
         final Identifier texture;
         final Identifier glow;
+        final Identifier[] textures, glows;
         final int accent;
         final ModelLayerLocation layer;
         /** 長い房とサイドテールが体の右（tools/androids.py の mirror と同じ）。 */
@@ -60,6 +67,10 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
         Variant(String name, int accent, ModelLayerLocation layer, boolean mirror) {
             this.texture = Singulo.id("textures/entity/" + name + ".png");
             this.glow = Singulo.id("textures/entity/" + name + "_glow.png");
+            this.textures = new Identifier[]{texture, Singulo.id("textures/entity/" + name + "_improved.png"),
+                    Singulo.id("textures/entity/" + name + "_collapsar.png")};
+            this.glows = new Identifier[]{glow, Singulo.id("textures/entity/" + name + "_improved_glow.png"),
+                    Singulo.id("textures/entity/" + name + "_collapsar_glow.png")};
             this.accent = accent;
             this.layer = layer;
             this.mirror = mirror;
@@ -80,7 +91,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
     }
 
     /** Store the visible muzzle in entity-relative coordinates for the light and tracer. */
-    private void rememberMuzzle(PoseStack pose, RuinAndroid android, float x, float y, float z) {
+    void rememberMuzzle(PoseStack pose, RuinAndroid android, float x, float y, float z) {
         org.joml.Matrix4f toBody = new org.joml.Matrix4f(base).invert().mul(pose.last().pose());
         org.joml.Vector3f v = toBody.transformPosition(new org.joml.Vector3f(x, y, z));
         muzzle = new Vec3(v.x, v.y, v.z);
@@ -91,6 +102,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
         super(context, new AndroidModel(context.bakeLayer(variant.layer)), 0.35F);
         this.variant = variant;
         addLayer(new Glow(this));
+        addLayer(new UpgradeMarks(this));
         addLayer(new Blade(this));
         addLayer(new Whip(this));
         addLayer(new Saber(this));
@@ -100,6 +112,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
         addLayer(new Gun(this));
         addLayer(new Katana(this));
         addLayer(new SparkLayer(this));
+        addLayer(new ShiftLayer(this));
         addLayer(new Solar(this));
         addLayer(new Pickaxe(this));
         addLayer(new Tanks(this));
@@ -115,7 +128,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
     @Override protected net.minecraft.world.phys.AABB getBoundingBoxForCulling(RuinAndroid android) { return android.getBoundingBoxForCulling(); }
     @Override
     public Identifier getTextureLocation(RuinAndroid android) {
-        return variant.texture;
+        return variant.textures[AndroidUpgrades.kitIndex(android.upgradeTier())];
     }
 
     @Override
@@ -130,27 +143,8 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
     @Override
     protected void setupRotations(RuinAndroid android, PoseStack pose, float bob, float yBodyRot, float partialTick, float scale) {
         super.setupRotations(android, pose, bob, yBodyRot, partialTick, scale);
-        if (android.state() == RuinAndroid.STATE_FLOAT_REST) {
-            float k = Mth.clamp(android.stateTime(partialTick) / 14, 0, 1);
-            k = k * k * (3 - 2 * k);
-            float age = android.tickCount + partialTick;
-            float mid = android.getBbHeight() * 0.5F;
-            pose.translate(0, mid, 0);
-            pose.mulPose(Axis.XP.rotationDegrees(84 * k + 2 * Mth.sin(age * 0.07F)));      // 上が後ろへ: あお向け
-            pose.mulPose(Axis.ZP.rotationDegrees(4 * Mth.sin(age * 0.05F) * k));
-            pose.translate(0, -mid, 0);
-            return;
-        }
-        float open = android.thrusterOpen(partialTick);
-        if (open <= 0) {
-            return;
-        }
-        double vx = android.getX() - android.xo, vz = android.getZ() - android.zo;
-        float yaw = yBodyRot * Mth.DEG_TO_RAD;
-        double forward = -vx * Mth.sin(yaw) + vz * Mth.cos(yaw);
-        double side = vx * Mth.cos(yaw) + vz * Mth.sin(yaw);
-        float pitch = -(float) Mth.clamp(forward * 70, -10, 18) * open;    // 上を前（-Z）へ: 前のめり
-        float roll = (float) Mth.clamp(side * 50, -10, 10) * open;
+        float pitch = android.bodyPitch(partialTick), roll = android.bodyRoll(partialTick);
+        if (pitch == 0 && roll == 0) return;
         float mid = android.getBbHeight() * 0.5F;
         pose.translate(0, mid, 0);
         pose.mulPose(Axis.XP.rotationDegrees(pitch));
@@ -160,6 +154,25 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
 
     @Override
     public void render(RuinAndroid android, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (inGui) {
+            // InventoryScreen supplies 1 every frame. Give the model and all of its layers the world's
+            // partial tick, keeping the mouse-directed body yaw and pitch for this portrait only.
+            float previousBodyYaw = android.yBodyRotO, previousPitch = android.xRotO;
+            android.yBodyRotO = android.yBodyRot;
+            android.xRotO = android.getXRot();
+            try {
+                float portraitTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(!android.level().tickRateManager().isEntityFrozen(android));
+                renderAndroid(android, yaw, portraitTick, pose, buffers, light);
+            } finally {
+                android.yBodyRotO = previousBodyYaw;
+                android.xRotO = previousPitch;
+            }
+        } else {
+            renderAndroid(android, yaw, partialTick, pose, buffers, light);
+        }
+    }
+
+    private void renderAndroid(RuinAndroid android, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         if (model.blade != null) {
             model.blade.visible = false;
         }
@@ -178,7 +191,11 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
         super.render(android, yaw, partialTick, pose, buffers, light);
         renderMoves(android, partialTick, pose, buffers);
         if (android instanceof SparkAndroid spark) {
-            SparkGear.renderFx(spark, partialTick, pose, buffers, entityRenderDispatcher.camera.rotation(), sparkAnchors);
+            SparkGear.renderFx(spark, partialTick, pose, buffers, renderCamera().rotation(), sparkAnchors);
+        }
+        if (android instanceof io.github.genichimaruo.singulo.android.ShiftAndroid shift && shift.lineFlash() > 0) {
+            Vec3 from = muzzle(android, shift.lineFrom().subtract(shift.getPosition(partialTick)));
+            ShiftGear.renderFx(shift, partialTick, pose, buffers, from);
         }
         if (android instanceof BitAndroid bit) {
             renderBits(bit, partialTick, pose, buffers, light);
@@ -188,12 +205,12 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             float k = Mth.clamp((gun.shotFlash() - partialTick) / GunnerAndroid.FLASH, 0, 1);
             Vec3 base = android.getPosition(partialTick);
             Vec3 a = muzzle(android, gun.shotFrom().subtract(base)), b = gun.shotAt().subtract(base);
-            FxDraw.beam(pose.last(), buffers.getBuffer(AndroidWeaponLight.CORE), a, b, 0.02F + 0.02F * k, 0xFFFFFF, (int) (230 * k));
-            FxDraw.beam(pose.last(), buffers.getBuffer(AndroidWeaponLight.GLOW), a, b, 0.05F + 0.06F * k, variant.accent, (int) (150 * k));
+            FxDraw.beam(pose.last(), AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.CORE), a, b, 0.02F + 0.02F * k, 0xFFFFFF, (int) (230 * k));
+            FxDraw.beam(pose.last(), AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW), a, b, 0.05F + 0.06F * k, variant.accent, (int) (150 * k));
             VertexConsumer glow = GlowDepth.of(buffers, FxDraw.WHITE);
             pose.pushPose();
             pose.translate(a.x, a.y, a.z);
-            FxDraw.billboard(pose, glow, entityRenderDispatcher.camera.rotation(), 0.12F + 0.25F * k, variant.accent, (int) (220 * k));
+            FxDraw.billboard(pose, glow, renderCamera().rotation(), 0.12F + 0.25F * k, variant.accent, (int) (220 * k));
             pose.popPose();
         }
         renderWorkIcon(android, partialTick, pose, buffers, light);
@@ -215,7 +232,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             }
             pose.pushPose();
             pose.translate(0.15F + phase * 0.35F, android.getBbHeight() + 0.05F + phase * 0.7F, 0);
-            pose.mulPose(entityRenderDispatcher.camera.rotation());
+            pose.mulPose(renderCamera().rotation());
             float scale = 0.012F + phase * 0.012F;
             pose.scale(scale, -scale, scale);
             mc.font.drawInBatch("Z", -2.5F, 0, (alpha << 24) | 0xE8F0FF, false, pose.last().pose(), buffers,
@@ -277,7 +294,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
      * 光る部品の描き方: 陰をつけず、色そのままの明るさで描く（ふつうの体の描き方や entityTranslucentEmissive は、
      * 面の向きで暗くなるので、昼に光って見えない）。透けずに奥行きも書く。
      */
-    private static final class Shine {
+    static final class Shine {
         static final RenderType TYPE = EffectRenderTypes.color("singulo_shine", "opaque", true, false, false, net.minecraft.client.renderer.rendertype.OutputTarget.MAIN_TARGET);
     }
 
@@ -335,11 +352,17 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
 
     // ------------------------------------------------------------------ 技の見た目
 
+    private Camera renderCamera() {
+        // GUI and direct extraction can run before the level dispatcher prepares its camera.
+        Camera camera = entityRenderDispatcher.camera;
+        return camera != null ? camera : Minecraft.getInstance().gameRenderer.getMainCamera();
+    }
+
     private void renderMoves(RuinAndroid android, float partialTick, PoseStack pose, MultiBufferSource buffers) {
         int state = android.state();
         float t = android.stateTime(partialTick);
         float age = android.tickCount + partialTick;
-        Quaternionf camera = entityRenderDispatcher.camera.rotation();
+        Quaternionf camera = renderCamera().rotation();
         VertexConsumer glow = GlowDepth.of(buffers, FxDraw.WHITE);
         int accent = variant.accent;
         switch (state) {
@@ -349,7 +372,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 bodySpace(android, partialTick, pose);
                 pose.translate(0.45, 0.95, 0.35);
                 float k = Mth.clamp(t / BladeAndroid.DASH_WINDUP, 0, 1);
-                float pulse = 0.85F + 0.15F * Mth.sin(age * 2.0F);
+                float pulse = 0.85F + 0.15F * (float) Math.sin(android.animationAge(partialTick) * 2);
                 FxDraw.billboard(pose, glow, camera, (0.5F + 0.9F * k) * pulse, accent, 140);
                 FxDraw.billboard(pose, glow, camera, (0.2F + 0.35F * k) * pulse, 0xFFFFFF, 230);
                 pose.popPose();
@@ -365,13 +388,12 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                     int color = locked && ((int) (age * 0.8F)) % 2 == 0 ? 0xFFFFFF : accent;
                     VertexConsumer fx = buffers.getBuffer(RenderTypes.lightning());
                     // The warning has the same visible endpoint as the locked server shot.
-                    Vec3 from = muzzle(android, gun.railFrom().subtract(base)), to = gun.railTo().subtract(base);
+                    Vec3 from = muzzle(android, gun.railFrom(partialTick).subtract(base)), to = gun.railTo(partialTick).subtract(base);
                     FxDraw.beam(pose.last(), fx, from, to,
                             0.025F + 0.04F * k, color, (int) (70 + 120 * k));
                     glow = GlowDepth.of(buffers, FxDraw.WHITE);
                     pose.pushPose();
-                    Vec3 at = muzzle(android, gun.railFrom().subtract(base));
-                    pose.translate(at.x, at.y, at.z);
+                    pose.translate(from.x, from.y, from.z);
                     FxDraw.billboard(pose, glow, camera, 0.15F + 0.35F * k, accent, (int) (120 + 100 * k));
                     pose.popPose();
                 }
@@ -383,8 +405,8 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                     if (gun.boosted()) accent = SparkAndroid.ACCENT;
                     Vec3 base = android.getPosition(partialTick);
                     Vec3 a = muzzle(android, gun.railFrom().subtract(base)), b = gun.railTo().subtract(base);
-                    FxDraw.beam(pose.last(), buffers.getBuffer(AndroidWeaponLight.CORE), a, b, 0.07F + 0.12F * k, 0xFFFFFF, (int) (250 * k));
-                    FxDraw.beam(pose.last(), buffers.getBuffer(AndroidWeaponLight.GLOW), a, b, 0.2F + 0.5F * k, accent, (int) (170 * k));
+                    FxDraw.beam(pose.last(), AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.CORE), a, b, 0.07F + 0.12F * k, 0xFFFFFF, (int) (250 * k));
+                    FxDraw.beam(pose.last(), AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW), a, b, 0.2F + 0.5F * k, accent, (int) (170 * k));
                     glow = GlowDepth.of(buffers, FxDraw.WHITE);
                     for (Vec3 at : new Vec3[]{a, b}) {
                         pose.pushPose();
@@ -413,7 +435,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 bodySpace(android, partialTick, pose);
                 pose.translate(0.35, 0.75, -0.3);
                 float k = Mth.clamp(t / SaberAndroid.THRUST_WINDUP, 0, 1);
-                float pulse = 0.85F + 0.15F * Mth.sin(age * 2.2F);
+                float pulse = 0.85F + 0.15F * (float) Math.sin(android.animationAge(partialTick) * 2.2);
                 FxDraw.billboard(pose, glow, camera, (0.4F + 0.9F * k) * pulse, accent, 130);
                 FxDraw.billboard(pose, glow, camera, (0.15F + 0.35F * k) * pulse, 0xFFFFFF, 230);
                 pose.popPose();
@@ -485,7 +507,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 bodySpace(android, partialTick, pose);
                 pose.translate(-0.9, 1.15, 0.45);
                 float k = Mth.clamp(t / AxeAndroid.CLEAVE_WINDUP, 0, 1);
-                float pulse = 0.85F + 0.15F * Mth.sin(age * 1.8F);
+                float pulse = 0.85F + 0.15F * (float) Math.sin(android.animationAge(partialTick) * 1.8);
                 FxDraw.billboard(pose, glow, camera, (0.5F + 1.0F * k) * pulse, accent, 140);
                 FxDraw.billboard(pose, glow, camera, (0.2F + 0.4F * k) * pulse, 0xFFFFFF, 230);
                 pose.popPose();
@@ -498,7 +520,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 bodySpace(android, partialTick, pose);
                 pose.translate(0, 2.35, 0.15);
                 float k = state == AxeAndroid.STATE_LEAP ? 1 : Mth.clamp(t / AxeAndroid.SLAM_WINDUP, 0, 1);
-                float pulse = 0.85F + 0.15F * Mth.sin(age * 2.0F);
+                float pulse = 0.85F + 0.15F * (float) Math.sin(android.animationAge(partialTick) * 2);
                 FxDraw.billboard(pose, glow, camera, (0.5F + 1.1F * k) * pulse, accent, 150);
                 FxDraw.billboard(pose, glow, camera, (0.2F + 0.45F * k) * pulse, 0xFFFFFF, 235);
                 pose.popPose();
@@ -558,7 +580,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 // 持ち主の無線充電器から胸へ流れる光の線（ゆるく揺れる）と、足元の充電の目盛り
                 Entity link = android.chargerLink();
                 if (link != null) {
-                    Vec3 camera3 = entityRenderDispatcher.camera.position();
+                    Vec3 camera3 = renderCamera().position();
                     Vec3 from = link.getPosition(partialTick).add(0, link.getBbHeight() * 0.45, 0).subtract(camera3);
                     Vec3 to = android.getPosition(partialTick).add(0, android.getBbHeight() * 0.6, 0).subtract(camera3);
                     if (from.distanceToSqr(to) < 6 * 6) {
@@ -740,10 +762,10 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             return;
         }
         Vec3 tilt = lift.scale(1 - 2 * grow);
-        VertexConsumer core = buffers.getBuffer(AndroidWeaponLight.CORE);
+        VertexConsumer core = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.CORE);
         FxDraw.beam(pose.last(), core, a.add(lift), end.add(tilt), width, 0xFFFFFF, coreAlpha);
         FxDraw.beam(pose.last(), core, a.subtract(lift), end.subtract(tilt), width, 0xFFFFFF, coreAlpha);
-        VertexConsumer outer = buffers.getBuffer(AndroidWeaponLight.GLOW);
+        VertexConsumer outer = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
         float outerWidth = 0.038F + 0.075F * hang + 0.18F * burst;
         FxDraw.beam(pose.last(), outer, a.add(lift), end.add(tilt), outerWidth, accent, outerAlpha);
         FxDraw.beam(pose.last(), outer, a.subtract(lift), end.subtract(tilt), outerWidth, accent, outerAlpha);
@@ -781,7 +803,8 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
         if (t < 3) {
             return;
         }
-        float front = (float) Math.min(AxeAndroid.SHOCKWAVE_LENGTH, 0.8 + (t - 3) * 2.2);
+        double length = android instanceof AxeAndroid axe ? axe.shockwaveLength() : AxeAndroid.SHOCKWAVE_LENGTH;
+        float front = (float) Math.min(length, 0.8 + (t - 3) * 2.2);
         float fade = 1 - Mth.clamp((t - 7) / 5, 0, 1);
         pose.pushPose();
         bodySpace(android, partialTick, pose);
@@ -861,7 +884,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
         }
         // 光の刃の白い芯を、別の描き先で先に描き終える（外側の光と同じ描き先だと、並べ替えで芯が隠れることがある）
         float blade = Mth.clamp(bit.slashTime(partialTick) / BitAndroid.SLASH_WINDUP, 0, 1);
-        VertexConsumer core = buffers.getBuffer(AndroidWeaponLight.CORE);
+        VertexConsumer core = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.CORE);
         for (int i = 0; i < n; i++) {
             if (bit.bladeOut(i, partialTick)) {
                 pose.pushPose();
@@ -872,7 +895,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 pose.popPose();
             }
         }
-        VertexConsumer fx = buffers.getBuffer(AndroidWeaponLight.GLOW);
+        VertexConsumer fx = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
         for (int i = 0; i < total; i++) {
             pose.pushPose();
             pose.translate(at[i].x, at[i].y, at[i].z);
@@ -905,7 +928,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             FxDraw.beam(p, fx, bit.shotFrom().subtract(bit.getPosition(partialTick)), to, 0.05F * k + 0.015F, 0xFFFFFF, (int) (240 * k));
             pose.pushPose();
             pose.translate(at[shot].x, at[shot].y, at[shot].z);
-            Quaternionf camera = entityRenderDispatcher.camera.rotation();
+            Quaternionf camera = renderCamera().rotation();
             VertexConsumer glow = GlowDepth.of(buffers, FxDraw.WHITE);
             FxDraw.billboard(pose, glow, camera, 0.35F * k + 0.1F, BitAndroid.BEAM, (int) (200 * k));
             pose.popPose();
@@ -996,15 +1019,15 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
         public void render(PoseStack pose, MultiBufferSource buffers, int light, RuinAndroid android, float limbSwing, float limbSwingAmount,
                            float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
             int state = android.state();
-            if (state == RuinAndroid.STATE_LOW_POWER || android.printProgress(partialTick) < 0.95F) {
-                return;
+            if (state == RuinAndroid.STATE_LOW_POWER || android.jammed() || android.printProgress(partialTick) < 0.95F) {
+                return;                                  // 充電切れ・妨害で止まっている間は、目の光が消える
             }
             int alpha = 255;
             if (state == RuinAndroid.STATE_CHARGING || state == RuinAndroid.STATE_RESTING || state == RuinAndroid.STATE_FLOAT_REST
                     || state == RuinAndroid.STATE_SEABED_REST) {
                 alpha = (int) (70 + 60 * Mth.sin(ageInTicks * 0.15F));
             }
-            VertexConsumer vc = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.eyes(variant.glow));
+            VertexConsumer vc = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.eyes(variant.glows[AndroidUpgrades.kitIndex(android.upgradeTier())]));
             getParentModel().renderToBuffer(pose, vc, 0xF00000, OverlayTexture.NO_OVERLAY, argb(alpha, 0xFFFFFF));
             if (android instanceof GunnerAndroid) {
                 // レールガンを溜めている間: 普段は光らない髪の筋と毛先が、溜まるほど明るく光る（撃ったあとは消えていく）
@@ -1050,6 +1073,38 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * 改良の段数の印: 右の肩当ての外側に、小さな光の粒を段数だけ並べる。上の列が1〜3段（菫）、下の列が4〜6段（橙）。
+     * 色は改良台の段数の印と同じ。目の光と同じく、充電切れ・妨害・印刷の途中は消える。
+     */
+    final class UpgradeMarks extends ExtractedLayer<RuinAndroid, AndroidModel> {
+        static final int IMPROVED = 0xB48CFF, COLLAPSAR = 0xFF9A4A;
+
+        UpgradeMarks(ExtractedLayerParent<RuinAndroid, AndroidModel> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buffers, int light, RuinAndroid android, float limbSwing, float limbSwingAmount,
+                           float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+            int tier = android.upgradeTier();
+            if (tier <= 0 || android.state() == RuinAndroid.STATE_LOW_POWER || android.jammed() || android.printProgress(partialTick) < 0.95F) {
+                return;
+            }
+            VertexConsumer vc = buffers.getBuffer(RenderTypes.entityCutout(FxDraw.WHITE));
+            pose.pushPose();
+            getParentModel().toRightPad(pose);
+            for (int i = 0; i < Math.min(tier, AndroidUpgrades.MAX_TIER); i++) {
+                // 肩当て（x -2〜1、y -1.5〜0.5、z -2〜2）の外の面（-X）。前（-Z）から順に
+                float z = -1.45F + (i % 3) * 1.1F;
+                float y = i < 3 ? -1.25F : -0.45F;
+                FxDraw.box(pose, vc, -2.3F / 16, y / 16, z / 16, -2.0F / 16, (y + 0.6F) / 16, (z + 0.7F) / 16, FxDraw.FULL_BRIGHT,
+                        i < 3 ? IMPROVED : COLLAPSAR);
+            }
+            pose.popPose();
         }
     }
 
@@ -1219,8 +1274,9 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 return;
             }
             float ease = open * open * (3 - 2 * open);
-            double vx = android.getX() - android.xo, vy = android.getY() - android.yo, vz = android.getZ() - android.zo;
-            double horizontal = Math.sqrt(vx * vx + vz * vz);
+            Vec3 step = android.flightStep(partialTick);
+            double horizontal = step.horizontalDistance(), vy = step.y;
+            float frameTime = (float) android.animationAge(partialTick);
             // 噴く強さ（浮いているだけでも少し噴く）。上へ上がるほどかかと、前へ進むほど主ノズルが強い。下りるときは弱める
             float main = (float) Mth.clamp(0.35 + horizontal * 5 + Math.max(vy, 0) * 4 - Math.max(-vy, 0) * 3, 0.15, 1.2) * ease;
             float heel = (float) Mth.clamp(0.3 + Math.max(vy, 0) * 8 + horizontal * 1.5 - Math.max(-vy, 0) * 4, 0.1, 1.2) * ease;
@@ -1235,14 +1291,14 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 pose.translate(side * 3.3F / 16, (gunner ? -6F : -2.5F) / 16, 1.5F / 16);
                 pose.mulPose(Axis.ZP.rotationDegrees(-side * (gunner ? 15 : 32)));
                 pose.mulPose(Axis.XP.rotationDegrees(gunner ? 55 : 16));
-                nozzle(pose, buffers, light, ease, 0.075F, android, age, side, main, plasma, 0.62F);
+                nozzle(pose, buffers, light, ease, 0.075F, android, frameTime, side, main, plasma, 0.62F);
                 pose.popPose();
                 // 補助ノズル: かかとの後ろ
                 pose.pushPose();
                 m.toShin(pose, side < 0);
                 pose.translate(0, 5.6F / 16, 1.3F / 16);
                 pose.mulPose(Axis.XP.rotationDegrees(14));
-                nozzle(pose, buffers, light, ease, 0.05F, android, age, side + 3, heel, plasma, 0.4F);
+                nozzle(pose, buffers, light, ease, 0.05F, android, frameTime, side + 3, heel, plasma, 0.4F);
                 pose.popPose();
             }
         }
@@ -1259,20 +1315,21 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             // 根元の台座と、口の広がったベル（暗い金属と明るい縁）
             FxDraw.box(pose, metal, -r * 0.8F, 0, -r * 0.8F, r * 0.8F, h * 0.45F, r * 0.8F, light, 0x3A4048);
             FxDraw.box(pose, metal, -r, h * 0.45F, -r, r, h, r, light, 0x8C949E);
-            if (open < 0.6F) {
+            float ignition = ease((open - 0.45F) / 0.3F);
+            if (ignition <= 0) {
                 return;
             }
             // 口の奥の光
             VertexConsumer fx = buffers.getBuffer(Exhaust.TYPE);
-            glowBox(pose, fx, -r * 0.7F, h - 0.004F, -r * 0.7F, r * 0.7F, h + 0.002F, r * 0.7F, 0xE8FBFF, (int) (200 * Math.min(1, power)));
+            glowBox(pose, fx, -r * 0.7F, h - 0.004F, -r * 0.7F, r * 0.7F, h + 0.002F, r * 0.7F, 0xE8FBFF, (int) (200 * Math.min(1, power) * ignition));
             // 炎: ゆらぎ（ノズルごとに位相をずらす）
-            float phase = android.getId() * 1.7F + seed * 2.3F;
-            float flicker = 0.86F + 0.09F * Mth.sin(age * 1.9F + phase) + 0.05F * Mth.sin(age * 4.7F + phase * 1.3F);
-            float length = (0.08F + reach * power) * flicker;
+            double phase = android.getId() * 1.7 + seed * 2.3;
+            float flicker = (float) (.86 + .09 * Math.sin(age * 1.9 + phase) + .05 * Math.sin(age * 4.7 + phase * 1.3));
+            float length = (0.08F + reach * power) * flicker * ignition;
             pose.pushPose();
             pose.translate(0, h, 0);
-            cone(pose, fx, r * 1.05F, length, plasma, (int) Mth.clamp(150 * power, 40, 190));
-            cone(pose, fx, r * 0.5F, length * 0.5F, 0xF2FDFF, (int) Mth.clamp(230 * power, 70, 240));
+            cone(pose, fx, r * 1.05F, length, plasma, (int) (Mth.clamp(150 * power, 40, 190) * ignition));
+            cone(pose, fx, r * 0.5F, length * 0.5F, 0xF2FDFF, (int) (Mth.clamp(230 * power, 70, 240) * ignition));
             pose.popPose();
         }
 
@@ -1432,7 +1489,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
 
     /**
      * 瞬き: 数秒ごと（アンドロイドごとに間合いを変える）に、目の上にまぶた（肌の色と、下の縁のまつげの線）を重ねる。
-     * 半分閉じる → 閉じる（2 tick）→ 半分閉じる。目は顔（頭の前の面、z -3.5）の 5〜6 段目、左右 1〜2 列・5〜6 列。
+     * 1 tick かけて閉じ、2 tick 保ってから開く。目は顔（頭の前の面、z -3.5）の 5〜6 段目、左右 1〜2 列・5〜6 列。
      */
     final class Blink extends ExtractedLayer<RuinAndroid, AndroidModel> {
         private static final int SKIN = 0xFFECE4, CREASE = 0xE6CFC8, LASH = 0x4A3A44;
@@ -1447,22 +1504,22 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             if (!android.printed()) {
                 return;
             }
-            int period = 70 + Math.floorMod(android.getId() * 37, 50);          // 3.5〜6秒ごと
-            int phase = android.napping() ? 1 : Math.floorMod(android.tickCount + android.getId() * 13, period);   // 昼寝中は閉じたまま
-            if (phase > 3) {
+            float closed = android.eyelidClosure(partialTick);
+            if (closed <= 0) {
                 return;
             }
-            boolean half = phase == 0 || phase == 3;                              // 閉じかけ・開きかけ
             float p = 1 / 16F;
+            float bottom = -3 + 2 * closed;
+            float lashTop = bottom - .25F * closed;
+            int lidColor = FxDraw.lerpRgb(CREASE, SKIN, closed);
             pose.pushPose();
             getParentModel().toHead(pose);
             VertexConsumer vc = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.entityCutout(FxDraw.WHITE));
             float z0 = -3.52F * p, z1 = -3.5F * p;
             for (float x0 : new float[] {-3, 1}) {
                 float x1 = x0 + 2;
-                float bottom = half ? -2 : -1;                                     // 半分なら上の段だけ
-                FxDraw.box(pose, vc, x0 * p, -3 * p, z0, x1 * p, (bottom - 0.25F) * p, z1, light, half ? CREASE : SKIN, 255);
-                FxDraw.box(pose, vc, x0 * p, (bottom - 0.25F) * p, z0 - 0.002F, x1 * p, bottom * p, z1, light, LASH, 255);
+                FxDraw.box(pose, vc, x0 * p, -3 * p, z0, x1 * p, lashTop * p, z1, light, lidColor, 255);
+                FxDraw.box(pose, vc, x0 * p, lashTop * p, z0 - 0.002F, x1 * p, bottom * p, z1, light, LASH, 255);
             }
             pose.popPose();
         }
@@ -1607,6 +1664,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 case GUNNER -> 0xCCE4F6;
                 case KATANA -> 0x28222A;
                 case SPARK -> 0x4A4E58;
+                case SHIFT -> 0xC6E8C8;
                 case BIT -> 0x323A62;
             };
         }
@@ -2347,7 +2405,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 hangInGui(pose, m, age, buffers);
                 return;
             }
-            Vec3 camera = entityRenderDispatcher.camera.position();
+            Vec3 camera = renderCamera().position();
             pose.pushPose();
             m.toWhip(pose);
             org.joml.Vector3f h = pose.last().pose().transformPosition(new org.joml.Vector3f());
@@ -2379,9 +2437,20 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                         tension = 1;
                         wave = 0.05F;
                     } else {
-                        float reach = t < 2 ? Mth.lerp(t / 2, 0.6F, (float) WhipAndroid.REACH)
-                                : t < 4 ? (float) WhipAndroid.REACH : Mth.lerp(Mth.clamp((t - 4) / 5, 0, 1), (float) WhipAndroid.REACH, 1.2F);
-                        end = origin.add(fwd.scale(reach)).add(up.scale(1.0));
+                        if (state == WhipAndroid.STATE_BIND) {
+                            Entity aim = whip.bindAim();
+                            Vec3 tip = origin.add(fwd.scale(whip.bindReach())).add(up);
+                            if (aim != null && whip.distanceTo(aim) <= whip.bindReach() + aim.getBbWidth() / 2) {
+                                tip = aim.getPosition(partialTick).subtract(camera).add(0, aim.getBbHeight() * .55, 0);
+                            }
+                            double extension = Mth.smoothstep(Mth.clamp(t / WhipAndroid.BIND_THROW, 0, 1));
+                            end = origin.add(fwd.scale(.6)).add(up).lerp(tip, extension);
+                        } else {
+                            float full = (float) whip.reach();
+                            float reach = t < 2 ? Mth.lerp(t / 2, 0.6F, full)
+                                    : t < 4 ? full : Mth.lerp(Mth.clamp((t - 4) / 5, 0, 1), full, 1.2F);
+                            end = origin.add(fwd.scale(reach)).add(up);
+                        }
                         ctrl = hand.lerp(end, 0.4).add(up.scale(0.6 * (1 - Mth.clamp(t / 3, 0, 1))));
                         wave = 0.35F * (1 - Mth.clamp(t / 8, 0, 1));
                     }
@@ -2419,7 +2488,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 }
             }
             // 光は足し合わせで描く（深度を書かないので、交差した板どうしが隠し合ってちらつかない）
-            drawWhip(hand, ctrl, end, side, wave, tension, age, buffers.getBuffer(AndroidWeaponLight.GLOW),
+            drawWhip(hand, ctrl, end, side, wave, tension, age, AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW),
                     android.active() || RuinAndroid.charging(state) ? 1F : 0.4F);
         }
 
@@ -2439,7 +2508,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             Vec3 end = new Vec3(hand.x, floor, hand.z).add(back.scale(1.15)).add(side.scale(0.25 + sway));
             Vec3 ctrl = new Vec3(hand.x, 1.501 - 0.15 / SCALE, hand.z).add(side.scale(sway));
             PoseStack.Pose last = pose.last();
-            VertexConsumer vc = buffers.getBuffer(AndroidWeaponLight.GLOW);
+            VertexConsumer vc = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
             int n = 20;
             Vec3 prev = hand;
             for (int i = 1; i <= n; i++) {
@@ -2477,7 +2546,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             }
             float front = (float) Math.min(WhipAndroid.WAVE_RANGE, 1.2 + (t - 1) * WhipAndroid.WAVE_SPEED);
             float fade = 1 - Mth.clamp((t - 10) / 4, 0, 1);
-            VertexConsumer vc = buffers.getBuffer(AndroidWeaponLight.GLOW);
+            VertexConsumer vc = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
             PoseStack.Pose id = new PoseStack().last();
             Vec3 a = origin.add(fwd.scale(1.0)).add(0, 0.05, 0);
             Vec3 b = origin.add(fwd.scale(front)).add(0, 0.05, 0);
@@ -2536,8 +2605,8 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             int a = (int) Math.min(255, 140 * glow);
             int c = (int) (230 * Math.min(1, glow));
             // 芯を別の描き先で先に描いてから、外側を描く（同じ描き先だと、並べ替えで芯が隠れることがある）
-            glowBox(pose, buffers.getBuffer(AndroidWeaponLight.CORE), -core, 0, -core, core, l + 0.08F / SCALE, core, 0xFFFFFF, c);
-            glowBox(pose, buffers.getBuffer(AndroidWeaponLight.GLOW), -outer, 0, -outer, outer, l, outer, variant.accent, a);
+            glowBox(pose, AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.CORE), -core, 0, -core, core, l + 0.08F / SCALE, core, 0xFFFFFF, c);
+            glowBox(pose, AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW), -outer, 0, -outer, outer, l, outer, variant.accent, a);
             pose.popPose();
         }
     }
@@ -2574,7 +2643,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             FxDraw.box(pose, body, -0.04F, -0.5F, -0.04F, 0.04F, -0.42F, 0.04F, light, 0x8C94A2, 255);    // 石突き
             FxDraw.box(pose, body, -0.045F, 0.78F, -0.07F, 0.045F, 1.06F, 0.07F, light, 0x6E7684, 255);   // 斧頭の芯
             FxDraw.box(pose, body, -0.035F, 1.06F, -0.035F, 0.035F, 1.14F, 0.035F, light, 0x8C94A2, 255); // 先の飾り
-            VertexConsumer fx = buffers.getBuffer(AndroidWeaponLight.GLOW);
+            VertexConsumer fx = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
             // 刃: 三日月の輪郭を細かく区切り、両面の板と刃先の白い帯・縁を、互いに重ならない面だけで描く
             // （光は奥行きも書くので、同じ平面に面が重なるとちらつく）
             PoseStack.Pose p = pose.last();
@@ -2644,9 +2713,9 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             FxDraw.box(pose, body, -0.07F, 0.06F, -0.018F, 0.07F, 0.09F, 0.018F, light, 0x8C94B8, 255);
             float outer = 0.03F * glow;
             // 白い芯を別の描き先で先に描き終える（外側と同じ描き先だと、並べ替えで外側が先に奥行きを書き、芯が隠れる）
-            glowBox(pose, buffers.getBuffer(AndroidWeaponLight.CORE), -0.01F, 0.095F, -0.005F, 0.01F, 0.11F + len, 0.005F, 0xFFFFFF,
+            glowBox(pose, AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.CORE), -0.01F, 0.095F, -0.005F, 0.01F, 0.11F + len, 0.005F, 0xFFFFFF,
                     (int) (230 * Math.min(1, glow)));
-            glowBox(pose, buffers.getBuffer(AndroidWeaponLight.GLOW), -outer, 0.09F, -0.008F - outer * 0.4F, outer, 0.09F + len,
+            glowBox(pose, AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW), -outer, 0.09F, -0.008F - outer * 0.4F, outer, 0.09F + len,
                     0.008F + outer * 0.4F, variant.accent, (int) Math.min(255, 150 * glow));
             pose.popPose();
         }
@@ -2813,7 +2882,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 }
                 if (aiming > 0) {
                     // 発射光が見えている間は、その弾を撃った位置に向ける。
-                    aimToward(pose, (firing ? gun.shotAt() : gun.aim()).subtract(origin), -0.025F, firing ? 180 : 70, aiming);
+                    aimToward(pose, (firing ? gun.shotAt() : gun.aim(partialTick)).subtract(origin), -0.025F, firing ? 180 : 70, aiming);
                 }
                 // 銃の画素の座標へ（銃身の軸を z = -0.025、握りを手の中に）
                 float p = 1 / 18F;
@@ -2839,7 +2908,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             if (rail) {
                 if (state != GunnerAndroid.STATE_RAIL_ASSEMBLE || t > 8) {
                     // しまう間も、部品が背中へ戻り終わるまでは狙いの向きのまま（撃った向きから急に向きが変わらない）
-                    aimToward(pose, gun.railTo().subtract(origin), -0.045F, 180, switch (state) {
+                    aimToward(pose, gun.railTo(partialTick).subtract(origin), -0.045F, 180, switch (state) {
                         case GunnerAndroid.STATE_RAIL_ASSEMBLE -> ease((t - 8) / 8);
                         case GunnerAndroid.STATE_RAIL_STOW -> 1 - ease((t - 7) / 3);
                         default -> 1;
@@ -3022,7 +3091,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 pose.popPose();
             }
             // 次にぼんやりした光
-            VertexConsumer fx = buffers.getBuffer(AndroidWeaponLight.GLOW);
+            VertexConsumer fx = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
             for (Halo h : HALOS) {
                 if (at[h.anchor] != null) {
                     push(pose, at[h.anchor]);
@@ -3062,7 +3131,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 pose.popPose();
             }
             // 最後に白い芯
-            VertexConsumer core = buffers.getBuffer(AndroidWeaponLight.CORE);
+            VertexConsumer core = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.CORE);
             if (at[CORE] != null) {
                 push(pose, at[CORE]);
                 glowBox(pose, core, 1.6F, -0.12F, -0.12F, 8.0F, 0.12F, 0.12F, 0xFFFFFF, (int) (160 * glow));
@@ -3131,7 +3200,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 // エネルギーの窓（下から満ちる）
                 glowBox(pose, shine, -0.75F, 2.4F - 1.5F * fill, -0.2F, -0.55F, 2.4F, 0.2F, mix(accent, 0xFFFFFF, 0.6F * filled), 255);
             }
-            VertexConsumer fx = buffers.getBuffer(AndroidWeaponLight.GLOW);
+            VertexConsumer fx = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
             glowBox(pose, fx, 3.65F, -1.05F, -0.65F, 4.15F, 0.2F, 0.65F, variant.accent, (int) (90 * wave * glow));
             glowBox(pose, fx, 4.55F, -0.75F - 0.3F * flash, -0.35F - 0.3F * flash, 4.95F + 0.6F * flash, -0.1F + 0.3F * flash,
                     0.35F + 0.3F * flash, variant.accent, (int) Math.min(255, 140 * glow + 110 * flash));
@@ -3218,7 +3287,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 bitBody(pose, solid, light);
                 pose.popPose();
             }
-            VertexConsumer fx = buffers.getBuffer(AndroidWeaponLight.GLOW);
+            VertexConsumer fx = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
             for (int i = out; i < BitAndroid.BITS; i++) {
                 stowed(pose, i, k);
                 glowBox(pose, fx, -0.018F, -0.018F, -0.1F, 0.018F, 0.018F, 0.1F, variant.accent,
@@ -3250,6 +3319,21 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
      *     紅一閃で引き抜き、勝利時は刀礼を取ってから納める。刀身は暗い鋼に紅く光る刃文で、光が満ちるほど強く光る。</li>
      * </ul>
      */
+    /** 換装型の尾・道具・狐の耳（{@link ShiftGear}）。 */
+    final class ShiftLayer extends ExtractedLayer<RuinAndroid, AndroidModel> {
+        ShiftLayer(ExtractedLayerParent<RuinAndroid, AndroidModel> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buffers, int light, RuinAndroid android, float limbSwing, float limbSwingAmount,
+                           float partialTick, float age, float netHeadYaw, float headPitch) {
+            if (android instanceof io.github.genichimaruo.singulo.android.ShiftAndroid shift) {
+                ShiftGear.renderGear(AndroidRenderer.this, getParentModel(), pose, buffers, light, shift, partialTick, shift.animationAge(partialTick));
+            }
+        }
+    }
+
     /** 放電型の腰の機械・両腕の放電籠手・その間のケーブル（{@link SparkGear}）。 */
     final class SparkLayer extends ExtractedLayer<RuinAndroid, AndroidModel> {
         SparkLayer(ExtractedLayerParent<RuinAndroid, AndroidModel> parent) {
@@ -3389,7 +3473,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                     // 鍔の当たった場所から一度だけ紅の輪を放つ。
                     float u = (time - seat) / 5;
                     float radius = Mth.lerp(ease(u), 0.065F, 0.34F);
-                    VertexConsumer fx = buffers.getBuffer(AndroidWeaponLight.GLOW);
+                    VertexConsumer fx = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
                     FxDraw.ring(pose.last(), fx, radius - 0.027F * (1 - u), radius, variant.accent, (int) (240 * (1 - u)), 0);
                     FxDraw.octahedron(pose.last(), fx, 0.13F * (1 - u), 0.045F * (1 - u), 0xFFF2CE, (int) (230 * (1 - u)));
                 }
@@ -3448,7 +3532,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 };
                 if (lock > 0) {
                     float pulse = lock * (0.85F + 0.15F * Mth.cos((time - KatanaAndroid.IAI_STANCE) * 1.5F));
-                    VertexConsumer fx = buffers.getBuffer(AndroidWeaponLight.GLOW);
+                    VertexConsumer fx = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
                     pose.pushPose();
                     pose.translate(0, -0.27F, 0);
                     FxDraw.octahedron(pose.last(), fx, 0.12F * pulse, 0.16F * pulse, variant.accent, (int) (160 * pulse));
@@ -3490,7 +3574,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 float gleam = Mth.sin(gleamTime * Mth.PI / 7);
                 pose.pushPose();
                 pose.translate(0, visibleLength * (raised ? 0.96F : 0.32F), raised ? -KatanaMotion.curveOffset(0.96F) : 0.034F);
-                FxDraw.octahedron(pose.last(), buffers.getBuffer(AndroidWeaponLight.GLOW), 0.045F * gleam,
+                FxDraw.octahedron(pose.last(), AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW), 0.045F * gleam,
                         0.09F * gleam, 0xFFDF9D, (int) (210 * gleam));
                 pose.popPose();
             }
@@ -3502,7 +3586,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 float tipZ = -KatanaMotion.curveOffset(1);
                 int bright = argb((int) (125 * swing), variant.accent), clear = argb(0, variant.accent);
                 PoseStack.Pose p = pose.last();
-                VertexConsumer fx = buffers.getBuffer(AndroidWeaponLight.GLOW);
+                VertexConsumer fx = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
                 fx.addVertex(p, 0, baseY, baseZ).setColor(bright);
                 fx.addVertex(p, 0, visibleLength, tipZ).setColor(bright);
                 fx.addVertex(p, 0, visibleLength - span * 0.4F, tipZ - span).setColor(clear);
@@ -3534,13 +3618,13 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             pose.pushPose();
             m.toBlade(pose);
             m.blade.visible = true;
-            m.blade.render(pose, buffers.getBuffer(AndroidWeaponLight.BLADE), FxDraw.FULL_BRIGHT,
+            m.blade.render(pose, AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.SURFACE), FxDraw.FULL_BRIGHT,
                     OverlayTexture.NO_OVERLAY, argb((int) (255 * k), 0xFFFFFF));
             m.blade.visible = false;
             // 刃のまわりの、ほのかな光（刃より少しだけ大きい、薄い光の箱を2重に。刃の明るさに合わせて息づく）
             m.blade.translateAndRotate(pose);
             float p = 1 / 16F;
-            VertexConsumer fx = buffers.getBuffer(AndroidWeaponLight.GLOW);
+            VertexConsumer fx = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
             glowBox(pose, fx, -0.9F * p, -0.4F * p, -1.4F * p, 0.9F * p, 14.9F * p, 1.4F * p, variant.accent, (int) (38 * k));
             glowBox(pose, fx, -1.5F * p, -0.8F * p, -2.0F * p, 1.5F * p, 15.3F * p, 2.0F * p, variant.accent, (int) (16 * k));
             pose.popPose();

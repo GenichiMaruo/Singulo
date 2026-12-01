@@ -1110,20 +1110,15 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
     /** Reserve the entire payment before draining anything. Input tanks precede product tanks. */
     private boolean payRecipeFluids(MachineRecipe r, IFluidHandler.FluidAction action) {
         if (r.fluidIngredients().isEmpty()) return true;
-        int[] drains = new int[tanks.length];
+        var reservation = new RecipeFluidReservation(tanks.length, i -> tanks[i].getFluid());
         for (MachineRecipe.FluidInput in : r.fluidIngredients()) {
-            int needed = in.amount();
-            for (int i = 0; i < tanks.length && needed > 0; i++) {
-                FluidStack stored = tanks[i].getFluid();
-                if (stored.isEmpty() || !stored.getFluid().isSame(in.fluid())) continue;
-                int take = Math.min(needed, stored.getAmount() - drains[i]);
-                drains[i] += take;
-                needed -= take;
-            }
-            if (needed > 0) return false;
+            if (reservation.reserve(in.fluid(), in.amount()) > 0) return false;
         }
         if (action.execute()) {
-            for (int i = 0; i < tanks.length; i++) if (drains[i] > 0) tanks[i].drain(drains[i], action);
+            for (int i = 0; i < tanks.length; i++) {
+                int amount = reservation.amountInTank(i);
+                if (amount > 0) tanks[i].drain(amount, action);
+            }
         }
         return true;
     }

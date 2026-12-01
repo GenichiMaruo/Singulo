@@ -307,6 +307,12 @@ DESC = {
     '精密アクチュエーター': ('旧文明の精密な駆動部。', 'A precision drive unit of the old civilization.'),
     '覚醒の製造核': ('精密アクチュエーターに特異点の力を流し込み、製造統括AIの命令系統を呼び起こした核。地下アンドロイド研究所の封印核で使うと、覚醒したファウンドリが目覚める。体力2.5倍・攻撃1.5倍で技の間が短く、本気になると壊れた製造ラインを1度だけ印刷し直す。',
                'Precision actuators charged with singularity power to reawaken the overseer\'s command chain. Use it on the guardian core in an Android Laboratory to wake the Awakened Foundry: 2.5× health, 1.5× damage, faster moves, and it reprints its broken production lines once when enraged.'),
+    '融合回路': ('九尾の尾の付け根にあった制御回路。白い陶磁の基板に狐火の芯を封じ、1つの体で9本の尾の道具を切り替えていた。覚醒の融合核の材料になる。',
+             "The control circuit from the roots of the Nine Tails' tails. A foxfire core sealed in white ceramic let one body switch the tools of nine tails. Used to make the Awakened Fusion Core."),
+    '覚醒の融合核': ('融合回路に特異点の力を流し込み、九尾の狐火を灯し直した核。機体格納庫の封印核で使うと、覚醒した九尾が目覚める。体力2.5倍・攻撃1.5倍で技の間が短く、光砲を早く、たびたび放つ。勝てば通常の報酬に加えてオーバークロック・チップなどが手に入る。',
+               "Fusion circuits charged with singularity power to rekindle the Nine Tails' foxfire. Use it on the guardian core of an Android Hangar to wake the Awakened Nine Tails: 2.5× health, 1.5× damage, faster moves, and its light cannon fires sooner and more often. Victory adds an overclock chip and more to the usual drops."),
+    '携帯ジャマー': ('九尾が護衛のアンドロイドを止めていた妨害装置を、手に持てる大きさにしたもの。使うと半径12ブロックの中にいる遺構のアンドロイドと警備ドローンを止める（ボスには効かない）。停止時間は敵の出身遺構の攻略段階に応じて10・8・6・4・2秒。止まっている間も攻撃は通る。満タンで3回使え、電力で充電する（スニークして電力のあるブロックを右クリックするか、充電の枠に入れる）。',
+               'The jamming unit the Nine Tails used on escort androids, made small enough to carry. Use it to stop ruin androids and security drones within 12 blocks (bosses are immune). The duration drops from 10 to 8, 6, 4, then 2 seconds as the target’s home ruin increases in tier. They can still be hit while stopped. Holds 3 uses when full; recharge it by sneak-using a powered block or in a charging slot.'),
     '番人の投影核': ('残響の番人の胸にあった記録結晶。旧文明の記録を投影し続けていた核で、残響共鳴器・時間結晶育成槽・自動探査機ステーションに組み込む。',
                'The record crystal from the Echo Sentinel\'s chest. Built into the Echo Resonator, Time Crystal Incubator and Probe Station.'),
     '縮退核': ('重力の澱の芯に残った、つぶれきらなかった重力の塊。特異点封入台・特異点の種・グラビトン・マニピュレーターに使う。',
@@ -503,6 +509,8 @@ DESC = {
         'A compact crystal memory holding the design of the Katana Android. Now and then a crimson slash cuts through its crystal. Put it in an Android Assembly Station to print that design (it is not used up).'),
     '小型クリスタルメモリ（放電型）': ('放電型アンドロイドの設計を記録した小型クリスタルメモリ。結晶の中を、枝分かれした電光がときおり走る。組立ステーションに入れると、その型を印刷できる（減らない）。',
         'A compact crystal memory holding the design of the Spark Android. Now and then forked lightning flickers through its crystal. Put it in an Android Assembly Station to print that design (it is not used up).'),
+    '小型クリスタルメモリ（換装型）': ('換装型アンドロイドの設計を記録した小型クリスタルメモリ。九尾の尾の作りを1本の尾に写したもので、結晶の中を青白い狐火がめぐる。機体格納庫の保管庫を初めて開けると手に入る。組立ステーションに入れると、その型を印刷できる（減らない）。',
+        "A compact crystal memory holding the design of the Shift Android, the Nine Tails' tail design copied into a single tail. A pale foxfire circles inside its crystal. Found the first time an Android Hangar's cache is opened. Put it in an Android Assembly Station to print that design (it is not used up)."),
     'アンドロイド遮断ガラス': ('アンドロイドだけが通れないガラス。プレイヤーやほかの生き物はすり抜けられる。同じガラスが隣り合うと縁が消えてつながる。', 'Glass that only androids cannot pass. Players and other creatures go straight through. Joins seamlessly with the same glass next to it.'),
     '模様入りアンドロイド遮断ガラス': ('アンドロイドだけが通れない、模様入りのガラス。', 'Patterned glass that only androids cannot pass.'),
     'アンドロイド透過ガラス': ('アンドロイドだけが通れるガラス。ほかにとってはふつうのガラス。同じガラスが隣り合うと縁が消えてつながる。', 'Glass that only androids can pass; solid for everything else. Joins seamlessly with the same glass next to it.'),
@@ -808,6 +816,10 @@ SUMMARY = {
     '精密アクチュエーター': ('旧文明の精密な駆動部。', 'A precision drive unit of the old civilization.'),
     '覚醒の製造核': ('地下アンドロイド研究所の封印核で使うと、覚醒したファウンドリと戦える。',
         "Use on an Android Laboratory's guardian core to fight the Awakened Foundry."),
+    '融合回路': ('九尾の尾の制御回路。覚醒の融合核の材料。', "The Nine Tails' tail control circuit. Makes the Awakened Fusion Core."),
+    '覚醒の融合核': ('機体格納庫の封印核で使うと、覚醒した九尾と戦える。',
+        "Use on an Android Hangar's guardian core to fight the Awakened Nine Tails."),
+    '携帯ジャマー': ('近くの遺構のアンドロイドと警備ドローンを2〜10秒止める。上位の遺構の敵ほど早く復帰する。', 'Stops nearby ruin androids and security drones for 2 to 10 seconds. Enemies from higher-tier ruins recover sooner.'),
     'シールド許可証': ('登録した人だけが、シールドの中で作業したり、アンドロイドを操作したりできるようにする。',
         "Lets only registered players work inside a shield or control a station's android."),
     'ワームホール・ポート': ('向こう側の口の近くにある同じ番号のポートと、電力・アイテム・液体をつなぐ。',
@@ -1005,6 +1017,8 @@ SUMMARY = {
         'The design for printing Katana Androids.'),
     '小型クリスタルメモリ（放電型）': ('放電型アンドロイドを印刷できる設計。',
         'The design for printing Spark Androids.'),
+    '小型クリスタルメモリ（換装型）': ('換装型アンドロイドを印刷できる設計。',
+        'The design for printing Shift Androids.'),
     'アンドロイド遮断ガラス': ('アンドロイドだけが通れないガラス。',
         'Glass that only androids cannot pass.'),
     'アンドロイド透過ガラス': ('アンドロイドだけが通れるガラス。',
@@ -1169,3 +1183,13 @@ SUMMARY['携帯型アンドロイド印刷機（Mk2）'] = ('型の違う3体を
 SUMMARY['コラプサー強化パネル'] = ('ウィザーにも爆発にも壊されない、最も硬いパネル。', 'The toughest panel: proof against the Wither and explosions.')
 SUMMARY['発光コラプサー強化パネル'] = ('明るく光る、ウィザーにも爆発にも壊されないパネル。', 'A glowing panel proof against the Wither and explosions.')
 SUMMARY['コラプサー強化ガラス'] = ('ウィザーにも爆発にも壊されない、透けるガラス。', 'See-through glass proof against the Wither and explosions.')
+
+# 0.24.0 アンドロイドのプログラム
+from program_content import DESC as _PROGRAM_DESC, SUMMARY as _PROGRAM_SUMMARY
+DESC.update(_PROGRAM_DESC)
+SUMMARY.update(_PROGRAM_SUMMARY)
+
+# 0.24.0 アンドロイドの改良
+from upgrade_content import DESC as _UPGRADE_DESC, SUMMARY as _UPGRADE_SUMMARY
+DESC.update(_UPGRADE_DESC)
+SUMMARY.update(_UPGRADE_SUMMARY)

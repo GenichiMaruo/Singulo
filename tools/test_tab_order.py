@@ -42,11 +42,11 @@ class CreativeTabOrderTests(unittest.TestCase):
                    and i not in data.ITEMLESS_BLOCKS and i not in data.TAB_EXCLUDED}
         eggs = {'security_drone_spawn_egg', 'blade_android_spawn_egg', 'whip_android_spawn_egg',
                 'saber_android_spawn_egg', 'axe_android_spawn_egg', 'bit_android_spawn_egg',
-                'gunner_android_spawn_egg', 'katana_android_spawn_egg', 'spark_android_spawn_egg'}
+                'gunner_android_spawn_egg', 'katana_android_spawn_egg', 'spark_android_spawn_egg', 'shift_android_spawn_egg'}
         self.assertEqual(set(self.order), content | eggs)
         self.assertFalse([i for i in self.order if i.endswith('_spawn_egg') and i[:-len('_spawn_egg')] in
                           ('horizon_warden', 'echo_sentinel', 'gravity_remnant', 'ergosphere_leviathan',
-                           'last_archivist', 'foundry_overseer')])  # Boss eggs are command-only.
+                           'last_archivist', 'foundry_overseer', 'nine_tails')])  # Boss eggs are command-only.
         self.assertEqual(len(self.order), len(set(self.order)))
         self.assertEqual(set(self.order[-len(eggs):]), eggs)
         self.assertNotIn('strangelet', self.order)  # World hazard; no registered item.
@@ -109,7 +109,7 @@ class CreativeTabOrderTests(unittest.TestCase):
     def test_awakening_cores_follow_boss_order(self):
         cores = [i for i in self.order if i.startswith('awakening_')]
         self.assertEqual(cores, ['awakening_echo_core', 'awakening_gravity_core', 'awakening_foundry_core',
-                                 'awakening_record_core', 'awakening_ergosphere_core'])
+                                 'awakening_fusion_core', 'awakening_record_core', 'awakening_ergosphere_core'])
         last = self.order.index('awakening_ergosphere_core')
         self.assertEqual(self.order[last + 1:last + 7],
                          ['echo_chapter', 'gravity_chapter', 'horizon_chapter', 'ergosphere_chapter',

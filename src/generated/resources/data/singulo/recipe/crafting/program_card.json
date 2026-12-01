@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "RPR"
+  ],
+  "key": {
+    "C": "singulo:basic_circuit",
+    "R": "#c:dusts/redstone",
+    "P": "singulo:procedure_card"
+  },
+  "result": {
+    "id": "singulo:program_card",
+    "count": 1
+  }
+}

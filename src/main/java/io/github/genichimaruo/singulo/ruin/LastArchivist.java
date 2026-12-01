@@ -189,7 +189,7 @@ public class LastArchivist extends RuinBoss {
     /** 重力潮汐で重力を変えたプレイヤー（どこへ行っても、潮汐が終われば必ず元に戻す）。 */
     private final Set<UUID> tideAffected = new HashSet<>();
     /** 床の欠けた所に置いたホログラムの床と、そこにもとあったもの（水・草など。消すときに戻す）。 */
-    private final java.util.Map<BlockPos, BlockState> hologram = new java.util.LinkedHashMap<>();
+    private final HologramFloor hologram = new HologramFloor();
 
     public LastArchivist(EntityType<? extends LastArchivist> type, Level level) {
         super(type, level, BossEvent.BossBarColor.YELLOW);
@@ -1153,7 +1153,6 @@ public class LastArchivist extends RuinBoss {
         if (home == null) {
             return;
         }
-        BlockState holo = io.github.genichimaruo.singulo.registry.SinguloBlocks.ARENA_HOLOGRAM.get().defaultBlockState();
         int r = (int) Math.ceil(FLOOR_RADIUS);
         boolean placed = false;
         for (int dx = -r; dx <= r; dx++) {
@@ -1162,10 +1161,7 @@ public class LastArchivist extends RuinBoss {
                     continue;
                 }
                 BlockPos pos = home.offset(dx, -3, dz);
-                BlockState state = level.getBlockState(pos);
-                if (!state.is(holo.getBlock()) && (state.isAir() || state.canBeReplaced())) {
-                    hologram.putIfAbsent(pos.immutable(), state);
-                    level.setBlock(pos, holo, net.minecraft.world.level.block.Block.UPDATE_ALL);
+                if (hologram.patch(level, pos)) {
                     placed = true;
                     if (random.nextInt(3) == 0) {
                         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5,
@@ -1181,18 +1177,10 @@ public class LastArchivist extends RuinBoss {
 
     /** ホログラムの床を消し、もとあったもの（水・草など）に戻す（戦いが終わったとき）。いまもホログラムの所だけ戻す。 */
     private void clearFloor(ServerLevel level) {
-        net.minecraft.world.level.block.Block holo = io.github.genichimaruo.singulo.registry.SinguloBlocks.ARENA_HOLOGRAM.get();
         if (!hologram.isEmpty() && home != null) {
             level.playSound(null, home, SinguloSounds.get("last_archivist.floor_fade"), SoundSource.HOSTILE, 3.0F, 1.0F);
         }
-        for (var e : hologram.entrySet()) {
-            BlockPos pos = e.getKey();
-            if (level.getBlockState(pos).is(holo)) {
-                level.setBlock(pos, e.getValue(), net.minecraft.world.level.block.Block.UPDATE_ALL);
-                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 2, 0.3, 0.2, 0.3, 0.05);
-            }
-        }
-        hologram.clear();
+        hologram.clear(level);
     }
 
     // ---- ブラックホール爆弾を吸い込む
@@ -1574,14 +1562,7 @@ public class LastArchivist extends RuinBoss {
         tag.putInt("phase", phase());
         tag.putInt("cycle", cycle);
         tag.putBoolean("shield", shieldUp);
-        net.minecraft.nbt.ListTag floor = new net.minecraft.nbt.ListTag();
-        hologram.forEach((pos, was) -> {
-            CompoundTag e = new CompoundTag();
-            e.putLong("pos", pos.asLong());
-            e.put("was", net.minecraft.nbt.NbtUtils.writeBlockState(was));
-            floor.add(e);
-        });
-        tag.put("floor", floor);
+        hologram.save(tag, "floor");
         net.minecraft.nbt.ListTag inside = new net.minecraft.nbt.ListTag();
         for (UUID id : insiders) {
             inside.add(io.github.genichimaruo.singulo.compat.NbtCompat.createUUID(id));
@@ -1603,16 +1584,7 @@ public class LastArchivist extends RuinBoss {
             entityData.set(HOME, java.util.Optional.of(home));
         }
         shieldUp = tag.getBooleanOr("shield", false);
-        hologram.clear();
-        var blocks = level().holderLookup(net.minecraft.core.registries.Registries.BLOCK);
-        for (net.minecraft.nbt.Tag t : tag.getListOrEmpty("floor")) {
-            CompoundTag e = (CompoundTag) t;
-            hologram.put(BlockPos.of(e.getLongOr("pos", 0L)), net.minecraft.nbt.NbtUtils.readBlockState(blocks, e.getCompoundOrEmpty("was")));
-        }
-        for (long l : tag.getLongArray("hologram").orElse(new long[0])) {
-            // 以前の版の保存（もとのものを覚えていない）: 空気に戻す
-            hologram.putIfAbsent(BlockPos.of(l), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
-        }
+        hologram.load(level(), tag, "floor", home == null ? null : new Vec3(shieldCenter(home).x, floorY(home), shieldCenter(home).z), FLOOR_RADIUS, "hologram");
         insiders.clear();
         if (tag.contains("insiders")) {
             for (net.minecraft.nbt.Tag t : tag.getListOrEmpty("insiders")) {

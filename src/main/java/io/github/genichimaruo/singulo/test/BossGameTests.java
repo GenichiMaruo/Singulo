@@ -4,6 +4,8 @@ import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.item.GravityGauntletItem;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloDamageTypes;
+import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import io.github.genichimaruo.singulo.ruin.BossScaling;
 import io.github.genichimaruo.singulo.ruin.HorizonBolt;
 import io.github.genichimaruo.singulo.ruin.HorizonWarden;
 import io.github.genichimaruo.singulo.ruin.LastArchivist;
@@ -14,7 +16,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import io.github.genichimaruo.singulo.test.harness.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -515,5 +521,35 @@ public final class BossGameTests {
         helper.assertTrue(warden.getHealth() == warden.getMaxHealth(), "満タンのはずが減っている");
         warden.discard();
         helper.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void wardenBossBarSurvivesPartyFightReload(GameTestHelper helper) throws ReflectiveOperationException {
+        HorizonWarden warden = arena(helper).activate(helper.getLevel(), null);
+        warden.skipEmerging();
+        warden.setParticipants(2);
+        warden.setHealth(warden.getMaxHealth() * .5F);
+        var loaded = SinguloEntities.HORIZON_WARDEN.get().create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        var field = HorizonWarden.class.getDeclaredField("bossBar");
+        field.setAccessible(true);
+        var bar = (ServerBossEvent) field.get(loaded);
+
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(warden.phase() == 2, "第2段階へ移らなかった"))
+                .thenExecute(() -> {
+                    io.github.genichimaruo.singulo.test.harness.TestNbt.load(loaded, io.github.genichimaruo.singulo.test.harness.TestNbt.save(warden));
+                    helper.assertTrue(bar.getColor() == BossEvent.BossBarColor.BLUE && Math.abs(bar.getProgress() - .5F) < .001F,
+                            "再ロード直後に第2段階の色か体力表示が消えた");
+                    helper.assertTrue(bar.getName().equals(BossScaling.barName(loaded.getDisplayName(), 2)),
+                            "再ロード後に挑戦者数が消えた");
+                    loaded.setCustomName(Component.literal("Watchkeeper"));
+                    helper.assertTrue(bar.getName().equals(BossScaling.barName(loaded.getDisplayName(), 2)),
+                            "改名すると人数表示と名前が一致しない");
+                    loaded.makeIntruderGuard();
+                    var warning = BossScaling.barName(Component.translatable("entity.singulo.horizon_warden.intruder"), 2);
+                    helper.assertTrue(bar.getName().equals(warning) && bar.getColor() == BossEvent.BossBarColor.RED,
+                            "排除モードの警告を改名が上書きした");
+                    warden.discard();
+                    loaded.discard();
+                }).thenSucceed();
     }
 }

@@ -60,6 +60,26 @@ def inventory(root=ROOT):
     return entries
 
 
+MANIFEST = 'tools/gametest-inventory.txt'
+
+
+def manifest_text(entries):
+    """Ignore file moves; require all namespace/name pairs to stay accounted for."""
+    return ''.join(f"{e['namespace']}:{e['name']}\n" for e in
+                   sorted(entries, key=lambda e: (e['namespace'], e['name'])))
+
+
+def require_manifest(source, entries=None):
+    path = source / MANIFEST
+    want = manifest_text(inventory(source) if entries is None else entries)
+    have = path.read_text(encoding='utf-8') if path.is_file() else ''
+    if have != want:
+        added = sorted(set(want.splitlines()) - set(have.splitlines()))
+        removed = sorted(set(have.splitlines()) - set(want.splitlines()))
+        raise RuntimeError(f'GameTest manifest differs: added={added}, removed={removed}. '
+                           'Review the delta, then run tools/check_gametests.py --write-manifest.')
+
+
 def validate_report(report, expected):
     expected = set(expected)
     if not expected:
@@ -102,10 +122,25 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build-dir', type=Path, default=Path('build'))
     parser.add_argument('--namespaces', default=','.join(DEFAULT_NAMESPACES))
-    parser.add_argument('--inventory', action='store_true')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--inventory', action='store_true')
+    modes.add_argument('--check-manifest', action='store_true')
+    modes.add_argument('--write-manifest', action='store_true')
+    modes.add_argument('--list-classes', action='store_true')
     parser.add_argument('--classes', default='')
     args = parser.parse_args()
-    if args.inventory:
+    if args.check_manifest:
+        require_manifest(ROOT)
+        print('GameTest manifest matches source declarations')
+    elif args.write_manifest:
+        (ROOT / MANIFEST).write_text(manifest_text(inventory()), encoding='utf-8', newline='\n')
+    elif args.list_classes:
+        entries = inventory()
+        namespaces = set(args.namespaces.split(','))
+        if namespaces - {e['namespace'] for e in entries}:
+            parser.error('Unknown/empty test namespace')
+        print(','.join(sorted({Path(e['source']).stem for e in entries if e['namespace'] in namespaces})))
+    elif args.inventory:
         entries = inventory()
         print(json.dumps({'total': len(entries), 'namespaces': dict(Counter(e['namespace'] for e in entries))}, indent=2))
     else:

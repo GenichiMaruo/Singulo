@@ -8,6 +8,7 @@ import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -252,29 +253,91 @@ public final class ShapeSpec {
             if (!level.isLoaded(p)) {
                 return null;
             }
-            BlockState s = level.getBlockState(p);
-            boolean ok = switch (effectiveKind(slot)) {
-                case PART -> s.is(slot.block().get());
-                case PANEL -> {
-                    if (lining && s.is(SinguloBlocks.COLLAPSAR_LINING.get())) {
-                        yield true;
-                    }
-                    if (s.is(SinguloBlocks.MULTIBLOCK_PORT.get()) || (s.is(SinguloBlocks.WORMHOLE_GENERATOR_PORT.get())
-                            && slot.block().get() == SinguloBlocks.WORMHOLE_GENERATOR_SHELL.get())) {
-                        ports.add(p.immutable());
-                        yield true;
-                    }
-                    yield s.is(slot.block().get());
-                }
-                case AIR -> s.isAir();
-                case CONTROLLER -> s.is(controllerBlock);
-                case IGNORE -> true;
-            };
-            if (!ok) {
+            if (!matchesBlock(level.getBlockState(p), effectiveKind(slot), expected(slot, controllerBlock), p, ports)) {
                 return false;
             }
         }
         return true;
+    }
+
+    private static Block expected(Slot slot, Block controllerBlock) {
+        return slot.block() == null ? controllerBlock : slot.block().get();
+    }
+
+    private boolean matchesBlock(BlockState state, Kind kind, Block expected, BlockPos pos, @Nullable List<BlockPos> ports) {
+        return switch (kind) {
+            case PART, CONTROLLER -> state.is(expected);
+            case PANEL -> {
+                if (lining && state.is(SinguloBlocks.COLLAPSAR_LINING.get())) yield true;
+                if (state.is(SinguloBlocks.MULTIBLOCK_PORT.get()) || (state.is(SinguloBlocks.WORMHOLE_GENERATOR_PORT.get())
+                        && expected == SinguloBlocks.WORMHOLE_GENERATOR_SHELL.get())) {
+                    if (ports != null) ports.add(pos.immutable());
+                    yield true;
+                }
+                yield state.is(expected);
+            }
+            case AIR -> state.isAir();
+            case IGNORE -> true;
+        };
+    }
+
+    private record PlacedCell(BlockPos pos, Kind kind, Block expected) {}
+    private record ChunkCells(int x, int z, List<PlacedCell> cells) {}
+
+    /** A fixed controller's rotated blueprint. Only geometry is retained, never chunks or block states from the world. */
+    public final class Placement {
+        private final int baseY;
+        private final ChunkCells[] chunks;
+        private int minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
+
+        private Placement(BlockPos controller, Direction back, Block controllerBlock) {
+            BlockPos a = pos(controller, back, 0, 0, 0);
+            BlockPos b = pos(controller, back, width - 1, 0, depth - 1);
+            baseY = a.getY();
+            int x0 = Math.min(a.getX(), b.getX()) >> 4, x1 = Math.max(a.getX(), b.getX()) >> 4;
+            int z0 = Math.min(a.getZ(), b.getZ()) >> 4, z1 = Math.max(a.getZ(), b.getZ()) >> 4;
+            int rows = z1 - z0 + 1;
+            chunks = new ChunkCells[(x1 - x0 + 1) * rows];
+            for (int x = x0; x <= x1; x++) {
+                for (int z = z0; z <= z1; z++) {
+                    chunks[(x - x0) * rows + (z - z0)] = new ChunkCells(x, z, new ArrayList<>());
+                }
+            }
+            for (int[] c : cells()) {
+                Slot slot = layout.at(c[0], c[1], c[2]);
+                BlockPos p = pos(controller, back, c[0], c[1], c[2]);
+                minY = Math.min(minY, p.getY());
+                maxY = Math.max(maxY, p.getY());
+                int index = ((p.getX() >> 4) - x0) * rows + ((p.getZ() >> 4) - z0);
+                chunks[index].cells.add(new PlacedCell(p, effectiveKind(slot), expected(slot, controllerBlock)));
+            }
+        }
+
+        /** Null means the footprint is not loaded. A missing chunk takes precedence over a broken cell. */
+        @Nullable
+        public Boolean matches(ServerLevel level) {
+            if (level.isOutsideBuildHeight(baseY)) return null;
+            boolean formed = minY >= level.getMinY() && maxY <= level.getMaxY();
+            var source = level.getChunkSource();
+            for (ChunkCells group : chunks) {
+                if (!source.hasChunk(group.x, group.z)) return null;
+                var chunk = source.getChunkNow(group.x, group.z);
+                if (chunk == null) return null;
+                if (!formed) continue;
+                for (int i = 0; i < group.cells.size(); i++) {
+                    PlacedCell cell = group.cells.get(i);
+                    if (!matchesBlock(chunk.getBlockState(cell.pos), cell.kind, cell.expected, cell.pos, null)) {
+                        formed = false;
+                        break;
+                    }
+                }
+            }
+            return formed;
+        }
+    }
+
+    public Placement at(BlockPos controller, Direction back, Block controllerBlock) {
+        return new Placement(controller, back, controllerBlock);
     }
 
     /** 設計図: 部品・外装板・空気の位置と、置くもの（コントローラと形の外は含めない）。 */

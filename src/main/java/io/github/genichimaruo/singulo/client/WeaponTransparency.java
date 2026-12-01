@@ -6,12 +6,14 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.genichimaruo.singulo.Singulo;
 import java.util.Optional;
 import java.util.OptionalInt;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 
 /** Fast/Fancy equivalent of Fabulous' depth-sorted weapon and translucent terrain layers. */
@@ -26,6 +28,12 @@ final class WeaponTransparency {
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
             .withDepthStencilState(Optional.empty()).withCull(false).build();
 
+    private static final RenderPipeline JET_PARTICLES = RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET)
+            .withLocation(Singulo.id("pipeline/jet_particles"))
+            .withFragmentShader(Singulo.id("core/jet_particles"))
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withSampler("JetColor").withSampler("JetDepth").build();
+
     private static TextureTarget weapons;
     private static TextureTarget terrain;
 
@@ -33,6 +41,18 @@ final class WeaponTransparency {
 
     static void registerShaders(RegisterRenderPipelinesEvent event) {
         event.registerPipeline(COMPOSITE);
+        event.registerPipeline(JET_PARTICLES);
+    }
+
+    static void setParticlePipeline(RenderPass pass, RenderPipeline vanilla, com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
+        if (weapons == null || vanilla != RenderPipelines.TRANSLUCENT_PARTICLE) {
+            original.call(pass, vanilla);
+            return;
+        }
+        original.call(pass, JET_PARTICLES);
+        var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+        pass.bindTexture("JetColor", weapons.getColorTextureView(), sampler);
+        pass.bindTexture("JetDepth", weapons.getDepthTextureView(), sampler);
     }
 
     static void clear() {

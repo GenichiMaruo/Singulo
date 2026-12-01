@@ -579,7 +579,7 @@ public final class CosmicChamberRenderer extends SnapshotBlockRenderer<CosmicCha
         Vec3 axis = Vec3.atLowerCornerOf(be.back().getUnitVec3i());
         Vec3 center = world(be, SPIN_Y, HOLE_Z);
         float appear = smooth((v.coreAge - SEED_FALL) / HOLE_OPEN);
-        if (GravitationalLensing.addBlackHole(center, radius * appear, 1, REGION, axis, SHADOW * 1.15F, DISK_OUTER, 0.45F,
+        if (GravitationalLensing.addBlackHole(center, radius * appear, radius, 1, REGION, axis, SHADOW * 1.15F, DISK_OUTER, 0.45F,
                 (0.5F + 1.1F * activity) * appear, Math.max(v.swirl, 1.0E-3F))) {
             return;
         }
@@ -591,7 +591,6 @@ public final class CosmicChamberRenderer extends SnapshotBlockRenderer<CosmicCha
         pose.mulPose(Axis.XP.rotationDegrees(90));
         FxDraw.ring(pose.last(), glow, SHADOW * 1.15F, DISK_OUTER, 0xFFC890, (int) (160 + 80 * activity), 20);
         pose.popPose();
-        GravitationalLensing.add(center, radius, 1, REGION);
     }
 
     private static void ringGlow(PoseStack pose, VertexConsumer vc, float z, float inner, float outer, int alpha, float angle) {

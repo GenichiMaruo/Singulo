@@ -78,7 +78,11 @@ class WorkflowSafetyTests(unittest.TestCase):
     def test_validation_jobs_have_bounded_runtime_and_cancel_obsolete_runs(self):
         text = (WORKFLOWS / 'pr-validation.yml').read_text()
         limits = [int(x) for x in re.findall(r'^    timeout-minutes: (\d+)\s*$', text, re.M)]
-        self.assertEqual(len(limits), 2)
+        self.assertEqual(len(limits), 3)
+        self.assertIn('needs: native', text)
+        self.assertIn('--require-native-bundle', text)
+        for platform in ('windows-x86_64', 'linux-aarch64', 'macos-aarch64', 'macos-x86_64'):
+            self.assertIn(platform, text)
         self.assertNotIn('optional-mekanism:', text)
         self.assertEqual(text.count("java-version: '25'"), 2)
         self.assertIn('tools/check_release_2612.py', text)

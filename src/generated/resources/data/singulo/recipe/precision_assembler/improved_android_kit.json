@@ -1,0 +1,36 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 4,
+  "time": 160,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": "singulo:android_kit",
+      "count": 1
+    },
+    {
+      "ingredient": "singulo:precision_actuator",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:optical_lattice_substrate",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:entangled_element",
+      "count": 1
+    }
+  ],
+  "shape": [
+    "     ",
+    " B B ",
+    " CAC ",
+    "  D  ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:improved_android_kit",
+    "count": 1
+  }
+}

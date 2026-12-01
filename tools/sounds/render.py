@@ -16,9 +16,10 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+from scipy.signal import resample_poly
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from dsp import SR, loop, normalize, fade  # noqa: E402
+from dsp import SR, loop, normalize, fade, punch  # noqa: E402
 from recipes import RECIPES, LOOP  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,7 +33,8 @@ def sound_paths():
     start = src.index('SOUNDS = {')
     end = src.index('\n}\n', start)
     table = ast.literal_eval(src[start + len('SOUNDS = '):end + 2])
-    return {v[0] for v in table.values()}
+    # バニラの音源は配布物に含めず、共有する自作音は一度だけ生成する。
+    return {source for source, *_ in table.values() if isinstance(source, str)}
 
 
 def trim(x, floor_db=-60):
@@ -51,6 +53,20 @@ def write(path, x):
             f.write(x[i:i + 4096])
 
 
+def write_mastered(path, x):
+    """Vorbis 復号後のトゥルーピークに 0.8 dB の余裕を残す。"""
+    limit = 10 ** (-0.8 / 20)
+    for _ in range(4):
+        write(path, x)
+        decoded, _rate = sf.read(path)
+        peak = np.max(np.abs(resample_poly(decoded, 4, 1)))
+        if peak <= limit:
+            return
+        # 小さくして再圧縮すると符号化誤差も変わるため、補正には約0.5 dBの余白を取る。
+        x = x * (0.94 * limit / peak)
+    raise ValueError(f'Vorbis peak exceeds -0.8 dBTP: {path}')
+
+
 def render(path, spec):
     seeds = range(1, spec['variants'] + 1) if spec['variants'] else [0]
     written = []
@@ -61,9 +77,14 @@ def render(path, spec):
             x = normalize(x, -3.0, spec['level'])
         else:
             x = trim(np.asarray(spec['fn'](None, seed), dtype=float))
-            x = normalize(x, -1.0, spec['level'])
+            x = normalize(x, spec['peak'], spec['level'])
+            if spec['punch_db']:
+                x = punch(x, spec['punch_db'], min(spec['peak'], -2.0))
         name = f'{path}_{v}.ogg' if spec['variants'] else f'{path}.ogg'
-        write(OUT / name, x)
+        if spec['punch_db']:
+            write_mastered(OUT / name, x)
+        else:
+            write(OUT / name, x)
         written.append(name)
     # 版の数が変わったときの、古いファイルを消す
     base = OUT / f'{path}.ogg'

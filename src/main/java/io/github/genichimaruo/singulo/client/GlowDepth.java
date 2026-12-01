@@ -153,6 +153,7 @@ final class GlowDepth {
      */
     static final class JetGroup {
         final Vec3 core;
+        final LensGroup lensGroup = new LensGroup();
         private final MultiBufferSource.BufferSource far;
         private final MultiBufferSource.BufferSource near;
         private boolean farPending;
@@ -298,7 +299,10 @@ final class GlowDepth {
     private record Route(MultiBufferSource.BufferSource source, RenderType actual) {}
     private static final java.util.Map<RenderType,Route> ROUTES = new java.util.IdentityHashMap<>();
     static VertexConsumer route(MultiBufferSource buffers, MultiBufferSource.BufferSource source, RenderType actual) {
-        if (extractionDepth == 0) return source.getBuffer(actual);
+        if (extractionDepth == 0) {
+            AndroidWeaponLight.noteDeferred(source, actual);
+            return source.getBuffer(actual);
+        }
         for (var e : ROUTES.entrySet()) if (e.getValue().source == source && e.getValue().actual == actual) return buffers.getBuffer(e.getKey());
         RenderType marker=RenderType.create("singulo_deferred_"+ROUTES.size(),RenderSetup.builder(actual.pipeline()).createRenderSetup());
         ROUTES.put(marker,new Route(source,actual));
@@ -307,7 +311,7 @@ final class GlowDepth {
     static boolean submitDeferred(SnapshotBlockRenderer.Batch batch, PoseStack pose) {
         Route route=ROUTES.get(batch.type());
         if(route==null)return false;
-        AndroidWeaponLight.noteDeferred(route.source);
+        AndroidWeaponLight.noteDeferred(route.source, route.actual);
         VertexConsumer output=route.source.getBuffer(route.actual);
         var transform=pose.last();
         for(var v:batch.vertices()) output.addVertex(transform,v.x(),v.y(),v.z()).setColor(v.color()).setUv(v.u(),v.v())

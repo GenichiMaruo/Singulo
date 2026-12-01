@@ -2839,16 +2839,11 @@ public final class AndroidGameTests {
     @GameTest(template = EMPTY)
     public static void miningCapacitySplitsOversizedLoot(GameTestHelper helper) throws Exception {
         BladeAndroid a = SinguloEntities.BLADE_ANDROID.get().create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
-        var goalField = RuinAndroid.class.getDeclaredField("workGoal");
-        goalField.setAccessible(true);
-        Object goal = goalField.get(a);
-        var fits = goal.getClass().getDeclaredMethod("fitsInCarry", List.class);
-        fits.setAccessible(true);
         for (int i = 0; i < 4; i++) a.inventory().setItem(RuinAndroid.CARRY_START + i, new ItemStack(Items.DIRT, 64));
-        helper.assertTrue((boolean) fits.invoke(goal, List.of(new ItemStack(Items.COBBLESTONE, 64))), "One stack should fit");
-        helper.assertFalse((boolean) fits.invoke(goal, List.of(new ItemStack(Items.COBBLESTONE, 128))), "Oversized loot was counted as one slot");
+        helper.assertTrue(a.fitsInCarry(List.of(new ItemStack(Items.COBBLESTONE, 64))), "One stack should fit");
+        helper.assertFalse(a.fitsInCarry(List.of(new ItemStack(Items.COBBLESTONE, 128))), "Oversized loot was counted as one slot");
         a.inventory().setItem(RuinAndroid.CARRY_START + 3, ItemStack.EMPTY);
-        helper.assertTrue((boolean) fits.invoke(goal, List.of(new ItemStack(Items.COBBLESTONE, 128))), "Two stacks should fit in two slots");
+        helper.assertTrue(a.fitsInCarry(List.of(new ItemStack(Items.COBBLESTONE, 128))), "Two stacks should fit in two slots");
         a.discard();
         helper.succeed();
     }

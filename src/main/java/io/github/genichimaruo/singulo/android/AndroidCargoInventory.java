@@ -13,6 +13,51 @@ final class AndroidCargoInventory extends io.github.genichimaruo.singulo.compat.
         super(RuinAndroid.INVENTORY_SIZE);
     }
 
+    int room(int[] slots, ItemStack item) {
+        int room = 0;
+        for (int slot : slots) {
+            ItemStack held = getItem(slot);
+            if (held.isEmpty() || ItemStack.isSameItemSameComponents(held, item)) {
+                room += Math.max(0, getMaxStackSize(item) - held.getCount());
+            }
+        }
+        return room;
+    }
+
+    /** Merge into like stacks first, then split across empty slots. The source stack stays with its caller. */
+    ItemStack insertCargo(int[] slots, ItemStack source, boolean pickedUp) {
+        ItemStack rest = source.copy();
+        for (int pass = 0; pass < 2 && !rest.isEmpty(); pass++) {
+            for (int slot : slots) {
+                ItemStack held = getItem(slot);
+                if (held.isEmpty() != (pass == 1)) continue;
+                if (!held.isEmpty() && !ItemStack.isSameItemSameComponents(held, rest)) continue;
+                int moved = Math.min(rest.getCount(), getMaxStackSize(rest) - held.getCount());
+                if (moved <= 0) continue;
+                int collected = pickedUp ? moved : 0;
+                if (held.isEmpty()) {
+                    setItem(slot, rest.copyWithCount(moved));
+                    setPickups(slot, collected);
+                } else {
+                    growCargo(slot, moved, collected);
+                }
+                rest.shrink(moved);
+                if (rest.isEmpty()) break;
+            }
+        }
+        if (rest.getCount() != source.getCount()) setChanged();
+        return rest;
+    }
+
+    boolean fits(int[] slots, Iterable<ItemStack> items) {
+        AndroidCargoInventory copy = new AndroidCargoInventory();
+        for (int slot : slots) copy.setItem(slot, getItem(slot).copy());
+        for (ItemStack item : items) {
+            if (!copy.insertCargo(slots, item, false).isEmpty()) return false;
+        }
+        return true;
+    }
+
     int pickups(int slot) {
         int size = getItem(slot).getCount();
         // Treat withdrawals from a mixed stack as removing pickups first. Later additions are personal.

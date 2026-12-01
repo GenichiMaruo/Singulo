@@ -167,6 +167,13 @@ public class SmesCellBlockEntity extends io.github.genichimaruo.singulo.compat.L
         return side == getBlockState().getValue(AbstractMachineBlock.FACING) ? output : input;
     }
 
+    @Override
+    public void setBlockState(BlockState state) {
+        Direction previousFront = getBlockState().getValue(AbstractMachineBlock.FACING);
+        super.setBlockState(state);
+        if (previousFront != state.getValue(AbstractMachineBlock.FACING)) invalidateCapabilities();
+    }
+
     public static void serverTick(Level level, BlockPos pos, BlockState state, SmesCellBlockEntity be) {
         Direction front = state.getValue(AbstractMachineBlock.FACING);
         be.updateTransferTick();

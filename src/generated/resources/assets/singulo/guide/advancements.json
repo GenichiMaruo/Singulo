@@ -302,8 +302,23 @@
       "stage": 4
     },
     {
+      "id": "nine_tails",
+      "parent": "ruin_android_lab",
+      "stage": 4
+    },
+    {
+      "id": "ruin_hangar",
+      "parent": "nine_tails",
+      "stage": 4
+    },
+    {
       "id": "awakened_foundry",
       "parent": "foundry",
+      "stage": 5
+    },
+    {
+      "id": "awakened_nine_tails",
+      "parent": "nine_tails",
       "stage": 5
     },
     {

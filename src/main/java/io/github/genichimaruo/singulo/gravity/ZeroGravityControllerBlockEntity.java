@@ -39,7 +39,7 @@ public class ZeroGravityControllerBlockEntity extends io.github.genichimaruo.sin
                     other.setChanged();
                 }
             }
-            notifyReceivers(level, worldPosition);
+            PanelTopology.changed(level, worldPosition);
         }
     }
 
@@ -104,33 +104,6 @@ public class ZeroGravityControllerBlockEntity extends io.github.genichimaruo.sin
         tag.putInt("height", height);
 
         components.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.TypedEntityData.of(getType(), tag));
-    }
-
-    /** 接している無重力ブロックの集まりにつながった受電器へ、調べ直しを頼む（集まりをたどる。大きくても1回だけ）。 */
-    static void notifyReceivers(Level level, BlockPos from) {
-        it.unimi.dsi.fastutil.longs.LongOpenHashSet seen = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
-        it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue queue = new it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue();
-        queue.enqueue(from.asLong());
-        seen.add(from.asLong());
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        BlockPos.MutableBlockPos n = new BlockPos.MutableBlockPos();
-        while (!queue.isEmpty() && seen.size() < GravityReceiverBlockEntity.MAX_PANELS) {
-            p.set(queue.dequeueLong());
-            for (Direction d : Direction.values()) {
-                n.setWithOffset(p, d);
-                long key = n.asLong();
-                if (seen.contains(key) || !level.isLoaded(n)) {
-                    continue;
-                }
-                if (level.getBlockEntity(n) instanceof GravityReceiverBlockEntity r) {
-                    r.requestScan();
-                    seen.add(key);
-                } else if (GravityReceiverBlockEntity.isPanel(level.getBlockState(n))) {
-                    seen.add(key);
-                    queue.enqueue(key);
-                }
-            }
-        }
     }
 
     @Override
