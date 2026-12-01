@@ -21,7 +21,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.fml.ModList;
 import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
 import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 
@@ -112,7 +111,7 @@ public final class PrecisionAssemblyGameTests {
     public static void everyInstalledAssemblyDiagramMatchesExactlyOneProduct(GameTestHelper h) {
         var all = MachineRecipeIndex.station(h.getLevel(), TYPE).stream()
                 .filter(r -> r.id().identifier().getNamespace().equals(Singulo.MODID)).toList();
-        h.assertTrue(all.size() == (ModList.get().isLoaded("mekanism") ? 154 : 152), "Unexpected number of bundled diagrams");
+        h.assertTrue(all.size() == 155, "Unexpected number of bundled diagrams: " + all.size());
         for (var holder : all) {
             var recipe = holder.value();
             h.assertTrue(recipe.hasAssemblyShape(), "Missing diagram: " + holder.id());
