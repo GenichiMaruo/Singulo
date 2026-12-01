@@ -4,7 +4,9 @@ import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -40,7 +42,7 @@ public class NineTailsOrb extends Entity {
     @Nullable
     private UUID owner;
     private Vec3 vel = Vec3.ZERO;
-    @Nullable private Vec3 packetPosition;
+    @Nullable private final InterpolationHandler interpolation = new InterpolationHandler(this, 1);
 
     public NineTailsOrb(EntityType<? extends NineTailsOrb> type, Level level) {
         super(type, level);
@@ -101,7 +103,6 @@ public class NineTailsOrb extends Entity {
         return (float) Math.sqrt(Mth.clamp(1 - altitude / SHELL_HEIGHT, 0, 1));
     }
 
-    @Override
     public AABB getBoundingBoxForCulling() {
         AABB box = getBoundingBox().inflate(kind() == SHOT ? 2.0 : 1.0);
         if (kind() == SHELL && when() > 0) {
@@ -114,28 +115,19 @@ public class NineTailsOrb extends Entity {
     @Override
     public void recreateFromPacket(ClientboundAddEntityPacket packet) {
         super.recreateFromPacket(packet);
-        setDeltaMovement(packet.getXa(), packet.getYa(), packet.getZa());
+        setDeltaMovement(packet.getMovement());
     }
 
     @Override
-    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
-        // 更新間隔は1 tick。前の地点を保存した後で進め、描画フレームの間を補間できるようにする。
-        packetPosition = new Vec3(x, y, z);
-        setRot(yaw, pitch);
+    public InterpolationHandler getInterpolation() {
+        return interpolation;
     }
-
-    @Override public double lerpTargetX() { return packetPosition == null ? getX() : packetPosition.x; }
-    @Override public double lerpTargetY() { return packetPosition == null ? getY() : packetPosition.y; }
-    @Override public double lerpTargetZ() { return packetPosition == null ? getZ() : packetPosition.z; }
 
     @Override
     public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel level)) {
-            if (packetPosition != null) {
-                setPos(packetPosition);
-                packetPosition = null;
-            }
+            interpolation.interpolate();
             return;
         }
         NineTails boss = owner != null && level.getEntity(owner) instanceof NineTails b && b.isAlive() ? b : null;
@@ -238,7 +230,7 @@ public class NineTailsOrb extends Entity {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         return false;
     }
 
@@ -253,10 +245,10 @@ public class NineTailsOrb extends Entity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(ValueInput tag) {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput tag) {
     }
 }

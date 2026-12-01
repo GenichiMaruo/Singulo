@@ -31,6 +31,11 @@ public class NineTailsOrbRenderer extends SnapshotEntityRenderer<NineTailsOrb> {
     }
 
     @Override
+    protected net.minecraft.world.phys.AABB getBoundingBoxForCulling(NineTailsOrb entity) {
+        return entity.getBoundingBoxForCulling();
+    }
+
+    @Override
     public void render(NineTailsOrb e, float yaw, float pt, PoseStack pose, MultiBufferSource buffers, int light) {
         if (NineTailsLight.drawWithEntity()) {
             draw(e, pt, pose, buffers.getBuffer(JetForgeRenderTypes.GLOW), entityRenderDispatcher.camera.rotation());

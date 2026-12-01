@@ -48,6 +48,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * 九尾（機体格納庫のボス。名前は仮）: 暴走したアンドロイドが、格納庫の機械から奪った9本の機械の尾と一体化したもの。
@@ -70,8 +73,8 @@ public class NineTails extends RuinBoss {
     private static final EntityDataAccessor<Integer> MOVE_T = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<BlockPos> CAST_BLOCK = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.BLOCK_POS);
     /** 技の狙い（槍の行き先・突進の終わり・叩きつけの落ちる所など）と、技の始まり（槍の付け根・突進の始まり）。 */
-    private static final EntityDataAccessor<Vector3f> AIM = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.VECTOR3);
-    private static final EntityDataAccessor<Vector3f> ORIGIN = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Vector3fc> AIM = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Vector3fc> ORIGIN = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.VECTOR3);
     /** 技の床の高さ（予告を床に描く高さ）。 */
     private static final EntityDataAccessor<Float> FLOOR = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.FLOAT);
     /** 面が割れて尾が落ちる演出の残り tick。 */
@@ -87,7 +90,7 @@ public class NineTails extends RuinBoss {
     private static final EntityDataAccessor<Integer> SHIELD_HIT = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.INT);
     /** Contacts are relative to the cast block. Each surviving cannon keeps its network slot for the whole fight. */
     @SuppressWarnings("unchecked")
-    private static final EntityDataAccessor<Vector3f>[] RAY_POINTS = new EntityDataAccessor[] {
+    private static final EntityDataAccessor<Vector3fc>[] RAY_POINTS = new EntityDataAccessor[] {
             SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.VECTOR3),
             SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.VECTOR3),
             SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.VECTOR3),
@@ -323,7 +326,7 @@ public class NineTails extends RuinBoss {
         builder.define(FIELD_HIT, 0);
         builder.define(FIELD_HIT_YAW, 0F);
         builder.define(SHIELD_HIT, 0);
-        for (EntityDataAccessor<Vector3f> ray : RAY_POINTS) {
+        for (EntityDataAccessor<Vector3fc> ray : RAY_POINTS) {
             builder.define(ray, new Vector3f());
         }
         builder.define(RAY_FACES, 0);
@@ -430,8 +433,8 @@ public class NineTails extends RuinBoss {
 
     /** roll が {@link #SHIFT_MEMORY_CHANCE} より小さければ、換装型の設計メモリを残す。残したか。 */
     public boolean dropShiftMemory(float roll) {
-        if (roll >= SHIFT_MEMORY_CHANCE) return false;
-        spawnAtLocation(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+        if (roll >= SHIFT_MEMORY_CHANCE || !(level() instanceof ServerLevel server)) return false;
+        spawnAtLocation(server, new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(
                 io.github.genichimaruo.singulo.Singulo.id(io.github.genichimaruo.singulo.android.AndroidKind.SHIFT.memoryId()))), 1.0F);
         return true;
     }
@@ -452,7 +455,6 @@ public class NineTails extends RuinBoss {
         return false;
     }
 
-    @Override
     public AABB getBoundingBoxForCulling() {
         AABB bounds = getBoundingBox().inflate(BEAM_LENGTH);
         if (move() == Move.RAYS && moveTicks() >= RAY_AIM) {
@@ -496,13 +498,13 @@ public class NineTails extends RuinBoss {
     }
 
     public Vec3 aim() {
-        Vector3f v = entityData.get(AIM);
+        Vector3fc v = entityData.get(AIM);
         return Vec3.atLowerCornerOf(entityData.get(CAST_BLOCK)).add(v.x, v.y, v.z);
     }
 
     /** 技の始まり（槍の付け根・突進の始まり）。 */
     public Vec3 origin() {
-        Vector3f v = entityData.get(ORIGIN);
+        Vector3fc v = entityData.get(ORIGIN);
         return Vec3.atLowerCornerOf(entityData.get(CAST_BLOCK)).add(v.x, v.y, v.z);
     }
 
@@ -633,18 +635,17 @@ public class NineTails extends RuinBoss {
     protected void onEmerged(ServerLevel level) {
         sfx("awaken", 3.0F, 1.0F);
         sfx("bell", 1.65F, 0.95F);
-        level.sendParticles(ParticleTypes.FLASH, getX(), getY() + 1.5, getZ(), 1, 0, 0, 0, 0);
+        level.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFFFF), getX(), getY() + 1.5, getZ(), 1, 0, 0, 0, 0);
     }
 
     // ------------------------------------------------------------------ 戦う
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         if (isDeadOrDying() || emergeTicks() > 0) {
             return;
         }
-        ServerLevel level = (ServerLevel) level();
         tickArena(level);
         if (unmaskTicks() > 0) {
             tickUnmask(level);
@@ -1009,7 +1010,7 @@ public class NineTails extends RuinBoss {
                     ? shooter.getEyePosition().subtract(p.position()) : p.getDeltaMovement().scale(-1);
             dir = dir.lengthSqr() < 1e-6 ? facing() : dir.normalize();
             p.setDeltaMovement(dir.scale(speed));
-            p.hasImpulse = true;
+            p.needsSync = true;
             if (!level().isClientSide()) {
                 shieldStruck(p.position(), 0.95F + random.nextFloat() * 0.1F);
             }
@@ -1051,9 +1052,9 @@ public class NineTails extends RuinBoss {
         Vec3 dir = v;
         bomb.deflect((proj, by, rnd) -> {
             proj.setDeltaMovement(dir);
-            proj.hasImpulse = true;
+            proj.needsSync = true;
             proj.hurtMarked = true;
-        }, this, this, false);
+        }, this, net.minecraft.world.entity.EntityReference.of(this), false);
         bomb.markDeflected(this);
         level.sendParticles(ParticleTypes.SONIC_BOOM, bomb.getX(), bomb.getY(), bomb.getZ(), 1, 0, 0, 0, 0);
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, bomb.getX(), bomb.getY(), bomb.getZ(), 12, 0.2, 0.2, 0.2, 0.08);
@@ -1302,7 +1303,7 @@ public class NineTails extends RuinBoss {
 
     /** 光線 i の当たる所。 */
     public Vec3 rayPoint(int i) {
-        Vector3f v = entityData.get(RAY_POINTS[i]);
+        Vector3fc v = entityData.get(RAY_POINTS[i]);
         return Vec3.atLowerCornerOf(entityData.get(CAST_BLOCK)).add(v.x, v.y, v.z);
     }
 
@@ -1908,7 +1909,7 @@ public class NineTails extends RuinBoss {
         for (LivingEntity e : fieldTargets(mark, WELL_RADIUS)) {
             Vec3 inward = mark.subtract(e.position()).multiply(1, 0, 1);
             double range = inward.length();
-            if (range > WELL_RADIUS || e.getType().is(SinguloTags.GRAVITY_IMMUNE)) {
+            if (range > WELL_RADIUS || e.getType().builtInRegistryHolder().is(SinguloTags.GRAVITY_IMMUNE)) {
                 continue;
             }
             if (t == WELL_HIT) {
@@ -1998,7 +1999,7 @@ public class NineTails extends RuinBoss {
         Vec3 mark = aim();
         for (LivingEntity e : fieldTargets(mark, SUSPEND_RADIUS)) {
             if (e.position().subtract(mark).horizontalDistance() > SUSPEND_RADIUS
-                    || e.getType().is(SinguloTags.GRAVITY_IMMUNE) || e.onGround() && e.isShiftKeyDown()) {
+                    || e.getType().builtInRegistryHolder().is(SinguloTags.GRAVITY_IMMUNE) || e.onGround() && e.isShiftKeyDown()) {
                 continue;
             }
             Vec3 v = e.getKnownMovement();
@@ -2096,7 +2097,7 @@ public class NineTails extends RuinBoss {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (unmaskTicks() > 0 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return false;                                // 面が割れる演出のあいだは傷つかない
         }
@@ -2117,7 +2118,7 @@ public class NineTails extends RuinBoss {
         if (stuck > 0 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             amount *= STUCK_DAMAGE;                      // 尾が壁に刺さって動けない間は、もろい
         }
-        return super.hurt(source, amount);
+        return super.hurtServer(level, source, amount);
     }
 
     /** 体力が尽きても倒れず、尾が落ちて素顔になる（コマンドの /kill は、そのまま倒れる）。 */
@@ -2138,7 +2139,7 @@ public class NineTails extends RuinBoss {
             level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 1, getZ(), 6, 0.4, 0.6, 0.4, 0.03);
         }
         if (t == DEATH_TICKS * 8 / 10) {
-            level.sendParticles(ParticleTypes.FLASH, getX(), getY() + 1, getZ(), 1, 0, 0, 0, 0);
+            level.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFFFF), getX(), getY() + 1, getZ(), 1, 0, 0, 0, 0);
             level.playSound(null, blockPosition(), io.github.genichimaruo.singulo.registry.SinguloSounds.get("nine_tails.death"), SoundSource.HOSTILE, 3.0F, 1.0F);
         }
         if (t == DEATH_TICKS - 1) {
@@ -2286,13 +2287,19 @@ public class NineTails extends RuinBoss {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("phase", phase());
         tag.putInt("tails", tails());
         tag.putInt("unmask_ticks", unmaskTicks());
         tag.putInt("purge_tails", purgeTails());
-        arena.save(tag);
+        CompoundTag arenaTag = new CompoundTag();
+        arena.save(arenaTag);
+        for (String key : java.util.List.of("arena", "arena_floor")) {
+            var value = arenaTag.get(key);
+            if (value != null) tag.store(key, com.mojang.serialization.Codec.PASSTHROUGH,
+                    new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, value));
+        }
         if (anchor != null) {
             tag.putDouble("anchor_x", anchor.x);
             tag.putDouble("anchor_y", anchor.y);
@@ -2301,24 +2308,31 @@ public class NineTails extends RuinBoss {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
         if (home != null && !HologramFloor.localAnchor(this, Vec3.atCenterOf(home))) {
             home = null;
-            clearRestriction();
+            clearHome();
         }
-        entityData.set(PHASE, Mth.clamp(tag.getInt("phase"), 1, 3));
-        entityData.set(TAILS, tag.contains("tails") ? Mth.clamp(tag.getInt("tails"), 0, 9) : 9);
-        entityData.set(UNMASK, Mth.clamp(tag.getInt("unmask_ticks"), 0, UNMASK_TICKS));
-        entityData.set(PURGE_TAILS, Mth.clamp(tag.getInt("purge_tails"), 0, 9));
-        arena.load(tag);
+        entityData.set(PHASE, Mth.clamp(tag.getIntOr("phase", 1), 1, 3));
+        entityData.set(TAILS, Mth.clamp(tag.getIntOr("tails", 9), 0, 9));
+        entityData.set(UNMASK, Mth.clamp(tag.getIntOr("unmask_ticks", 0), 0, UNMASK_TICKS));
+        entityData.set(PURGE_TAILS, Mth.clamp(tag.getIntOr("purge_tails", 0), 0, 9));
+        CompoundTag arenaTag = new CompoundTag();
+        for (String key : java.util.List.of("arena", "arena_floor")) {
+            tag.read(key, com.mojang.serialization.Codec.PASSTHROUGH)
+                    .ifPresent(value -> arenaTag.put(key, value.convert(net.minecraft.nbt.NbtOps.INSTANCE).getValue()));
+        }
+        arena.load(arenaTag);
         if (arena.up()) {
             entityData.set(FIELD_BASE, BlockPos.containing(arena.base()));
             entityData.set(FIELD, FIELD_RISE + 2);
         } else {
             entityData.set(FIELD, 0);
         }
-        anchor = ArenaHold.readAnchor(this, tag, "anchor_x", "anchor_y", "anchor_z");
+        Vec3 candidate = new Vec3(tag.getDoubleOr("anchor_x", Double.NaN), tag.getDoubleOr("anchor_y", Double.NaN),
+                tag.getDoubleOr("anchor_z", Double.NaN));
+        anchor = HologramFloor.localAnchor(this, candidate) ? candidate : null;
         setNoGravity(phase() < 3);
         if (phase() >= 3) {
             setBarName(Component.translatable(getType().getDescriptionId() + ".unmasked"));

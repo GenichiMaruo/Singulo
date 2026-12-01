@@ -187,6 +187,11 @@ public class NineTailsRenderer extends SnapshotEntityRenderer<NineTails> {
     }
 
     @Override
+    protected net.minecraft.world.phys.AABB getBoundingBoxForCulling(NineTails entity) {
+        return entity.getBoundingBoxForCulling();
+    }
+
+    @Override
     public void render(NineTails e, float entityYaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         if (NineTailsLight.drawWithEntity()) {
             NineTailsBeams.drawFallbackCore(e, partialTick, pose, buffers);
