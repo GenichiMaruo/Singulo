@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.client;
 
+import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.block.GlassJoin;
 import io.github.genichimaruo.singulo.block.MixedGlassSlab;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
@@ -35,11 +36,11 @@ import org.joml.Vector3f;
 final class GlassJoinModel extends GlassModelBase {
     /** 向きごとの、見える 1/4 の組（bits: 1 左上・2 右上・4 左下・8 右下、UV で見て）。0 はふつうに描く。 */
 
-    private record Layer(Block glass, BlockState shape, String texture) {
+    private record Layer(Block glass, BlockState shape, String texture) implements QuarterJoinModel.Layer {
         Layer(Block glass, BlockState shape) { this(glass, shape, BuiltInRegistries.BLOCK.getKey(glass).getPath()); }
 
         @Override
-        public int own(Direction face) { return shape.is(glass) ? 15 : quarters(shape, face, true); }
+        public int own(Direction face) { return shape.is(glass) ? 15 : QuarterJoinModel.quarters(shape, face, true); }
 
         @Override
         public int clipped(BlockState neighbour, Direction face) {
@@ -47,7 +48,7 @@ final class GlassJoinModel extends GlassModelBase {
             int own = own(face);
             int covered;
             if (part != null) {
-                covered = part.is(glass) ? 15 : quarters(part, face, false);
+                covered = part.is(glass) ? 15 : QuarterJoinModel.quarters(part, face, false);
             } else {
                 // 0.23.0: 不透明なハーフブロック・階段（パネルなど）に一部だけ覆われる面も、見える所だけを枠の絵で描く
                 covered = PanelJoinModel.coverage(neighbour, face);
@@ -57,7 +58,6 @@ final class GlassJoinModel extends GlassModelBase {
         }
     }
 
-    private static final Map<BlockState, int[]> FACE_MASKS = new ConcurrentHashMap<>();
     private final Layer first;
     @Nullable private final Layer second;
     private final Map<Integer, List<BakedQuad>> quads = new ConcurrentHashMap<>();
@@ -113,74 +113,6 @@ final class GlassJoinModel extends GlassModelBase {
      * 向き d の面の 1/4 のうち、shape（階段・ハーフブロック）の 1/8 の箱がある所（bits）。self なら自分の面の側の層、
      * そうでなければ向き d の隣にあるものとして、この面に接する層を見る。
      */
-    static int quarters(BlockState shape, Direction d, boolean self) {
-        int[] masks = FACE_MASKS.computeIfAbsent(shape, s -> {
-            int[] result = new int[12];
-            for (Direction face : Direction.values()) {
-                result[face.ordinal() * 2] = computeQuarters(s, face, false);
-                result[face.ordinal() * 2 + 1] = computeQuarters(s, face, true);
-            }
-            return result;
-        });
-        return masks[d.ordinal() * 2 + (self ? 1 : 0)];
-    }
-
-    private static int computeQuarters(BlockState shape, Direction d, boolean self) {
-        List<AABB> boxes = shape.getShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO).toAabbs();
-        int bits = 0;
-        for (int[] cell : cells(d)) {
-            // この面に接する層の 1/8 の箱の中心（そのブロックの中の座標）
-            double[] c = {cell[0] / 16.0 + 0.25, cell[1] / 16.0 + 0.25, cell[2] / 16.0 + 0.25};
-            int axis = d.getAxis().ordinal();
-            boolean positive = d.getAxisDirection() == Direction.AxisDirection.POSITIVE;
-            c[axis] = positive == self ? 0.75 : 0.25;
-            for (AABB box : boxes) {
-                if (box.contains(c[0], c[1], c[2])) {
-                    bits |= quarter(d, cell);
-                    break;
-                }
-            }
-        }
-        return bits;
-    }
-
-    /** 面 d に接する4つの 1/8 の箱の、始まりの座標（0 か 8）。 */
-    static List<int[]> cells(Direction d) {
-        List<int[]> out = new ArrayList<>(4);
-        int axis = d.getAxis().ordinal();
-        int at = d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 8 : 0;
-        for (int a = 0; a <= 8; a += 8) {
-            for (int b = 0; b <= 8; b += 8) {
-                int[] cell = new int[3];
-                int k = 0;
-                for (int i = 0; i < 3; i++) {
-                    cell[i] = i == axis ? at : k++ == 0 ? a : b;
-                }
-                out.add(cell);
-            }
-        }
-        return out;
-    }
-
-    /** 1/8 の箱の面 d の UV（面の位置どおり。tools/building_variants.py の _face_uv と同じ）。 */
-    static float[] uv(Direction d, int[] f) {
-        int[] t = {f[0] + 8, f[1] + 8, f[2] + 8};
-        return switch (d) {
-            case DOWN -> new float[] {f[0], 16 - t[2], t[0], 16 - f[2]};
-            case UP -> new float[] {f[0], f[2], t[0], t[2]};
-            case NORTH -> new float[] {16 - t[0], 16 - t[1], 16 - f[0], 16 - f[1]};
-            case SOUTH -> new float[] {f[0], 16 - t[1], t[0], 16 - f[1]};
-            case WEST -> new float[] {f[2], 16 - t[1], t[2], 16 - f[1]};
-            case EAST -> new float[] {16 - t[2], 16 - t[1], 16 - f[2], 16 - f[1]};
-        };
-    }
-
-    /** その 1/8 の箱の面が、UV のどの 1/4 か（bit）。 */
-    static int quarter(Direction d, int[] cell) {
-        float[] r = uv(d, cell);
-        return 1 << ((r[0] >= 8 ? 1 : 0) + (r[1] >= 8 ? 2 : 0));
-    }
-
     @Override
     public void collectParts(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random, List<BlockStateModelPart> parts) {
         int[] open = geometry(level, pos, state);
@@ -209,12 +141,12 @@ final class GlassJoinModel extends GlassModelBase {
     /** 見える 1/4 だけの面（その組の枠の絵）。 */
     static void bake(Direction side, int bits, String name, List<BakedQuad> out) {
         TextureAtlasSprite sprite = sprite(Singulo.id("block/" + name + "_join_" + bits));
-        for (int[] cell : cells(side)) {
-            if ((bits & quarter(side, cell)) == 0) {
+        for (int[] cell : QuarterJoinModel.cells(side)) {
+            if ((bits & QuarterJoinModel.quarter(side, cell)) == 0) {
                 continue;
             }
             out.add(bakeQuad(new Vector3f(cell[0], cell[1], cell[2]), new Vector3f(cell[0] + 8, cell[1] + 8, cell[2] + 8),
-                    uv(side, cell), sprite, side));
+                    QuarterJoinModel.uv(side, cell), sprite, side));
         }
     }
 }

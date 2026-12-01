@@ -252,10 +252,10 @@ public final class GlassJoin {
         /** 向き d の腕の状態。 */
         public static net.minecraft.world.level.block.state.properties.WallSide side(BlockState state, Direction d) {
             return state.getValue(switch (d) {
-                case NORTH -> NORTH_WALL;
-                case EAST -> EAST_WALL;
-                case SOUTH -> SOUTH_WALL;
-                default -> WEST_WALL;
+                case NORTH -> net.minecraft.world.level.block.WallBlock.NORTH;
+                case EAST -> net.minecraft.world.level.block.WallBlock.EAST;
+                case SOUTH -> net.minecraft.world.level.block.WallBlock.SOUTH;
+                default -> net.minecraft.world.level.block.WallBlock.WEST;
             });
         }
 

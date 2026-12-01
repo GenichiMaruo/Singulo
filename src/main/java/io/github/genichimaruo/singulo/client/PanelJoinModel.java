@@ -159,9 +159,9 @@ final class PanelJoinModel extends DelegateBlockStateModel {
         var sprite = GlassModelBase.sprite(Singulo.id("block/" + texture + "_join_" + bits));
         var material = new BakedQuad.MaterialInfo(sprite, base.layer(), base.itemRenderType(), base.tintIndex(),
                 base.shade(), base.lightEmission(), base.ambientOcclusion());
-        for (int[] c : GlassJoinModel.cells(side)) {
-            if ((bits & GlassJoinModel.quarter(side, c)) == 0) continue;
-            float[] uv = GlassJoinModel.uv(side, c);
+        for (int[] c : QuarterJoinModel.cells(side)) {
+            if ((bits & QuarterJoinModel.quarter(side, c)) == 0) continue;
+            float[] uv = QuarterJoinModel.uv(side, c);
             out.add(FaceBakery.bakeQuad(INTERNER, new Vector3f(c[0], c[1], c[2]),
                     new Vector3f(c[0] + 8, c[1] + 8, c[2] + 8), new CuboidFace.UVs(uv[0], uv[1], uv[2], uv[3]),
                     com.mojang.math.Quadrant.R0, material, side, new ModelState() {}, null));

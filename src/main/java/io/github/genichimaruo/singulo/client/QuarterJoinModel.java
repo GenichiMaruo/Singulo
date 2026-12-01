@@ -1,44 +1,19 @@
 package io.github.genichimaruo.singulo.client;
 
-import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.block.GlassJoin;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import javax.annotation.Nullable;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.block.model.BlockElementFace;
-import net.minecraft.client.renderer.block.model.BlockFaceUV;
-import net.minecraft.client.renderer.block.model.FaceBakery;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.BlockModelRotation;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.BakedModelWrapper;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.model.data.ModelProperty;
-import org.joml.Vector3f;
 
-/**
- * 面を 1/4 ずつに分け、となりに隠れずに見える 1/4 だけを、その組の枠の絵（<絵>_join_<bits>）で描くモデルの共通部分
- * （ガラスの {@link GlassJoinModel}・パネルの {@link PanelJoinModel}）。下の層と、重ねハーフブロックなら上の層を持ち、
- * どの 1/4 が見えるか（{@link Layer#clipped}）だけを、それぞれが決める。
- */
-abstract class QuarterJoinModel extends BakedModelWrapper<BakedModel> {
-    /** 面ごと: 0 は元の形のまま。それ以外は 1 + 見える 1/4 の組（下の層は下位4ビット、上の層は次の4ビット）。 */
-    private static final ModelProperty<int[]> OPEN = new ModelProperty<>();
-    private static final FaceBakery BAKERY = new FaceBakery();
+/** Geometry shared by the connected glass and mixed-slab renderers. */
+final class QuarterJoinModel {
     private static final Map<BlockState, int[]> FACE_MASKS = new ConcurrentHashMap<>();
 
-    /** 層: 絵の名前と、その面の 1/4 のうち自分の形がある所・隣に覆われずに見える所。 */
+    private QuarterJoinModel() {}
+
     interface Layer {
         String texture();
 
@@ -49,54 +24,6 @@ abstract class QuarterJoinModel extends BakedModelWrapper<BakedModel> {
         int clipped(BlockState neighbour, Direction face);
     }
 
-    private final Layer first;
-    @Nullable private final Layer second;
-    private final Map<Integer, List<BakedQuad>> quads = new ConcurrentHashMap<>();
-
-    QuarterJoinModel(BakedModel original, Layer first, @Nullable Layer second) {
-        super(original);
-        this.first = first;
-        this.second = second;
-    }
-
-    @Override
-    public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
-        int[] open = null;
-        for (Direction d : Direction.values()) {
-            BlockState n = level.getBlockState(pos.relative(d));
-            int a = first.clipped(n, d);
-            int b = second == null ? -1 : second.clipped(n, d);
-            if (a < 0 && b < 0) continue;
-            if (open == null) open = new int[6];
-            if (a < 0) a = first.own(d);
-            if (b < 0) b = second == null ? 0 : second.own(d);
-            open[d.ordinal()] = 1 + a + (b << 4);
-        }
-        return open == null ? data : data.derive().with(OPEN, open).build();
-    }
-
-    @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData data,
-                                    @Nullable RenderType renderType) {
-        List<BakedQuad> plain = super.getQuads(state, side, rand, data, renderType);
-        int[] open = data.get(OPEN);
-        if (side == null || open == null || open[side.ordinal()] == 0 || plain.isEmpty()) {
-            return plain;
-        }
-        int bits = open[side.ordinal()] - 1;
-        if (bits == 0) return List.of();
-        return quads.computeIfAbsent(side.ordinal() * 256 + bits, k -> {
-            List<BakedQuad> out = new ArrayList<>(4);
-            if ((bits & 15) != 0) bake(side, bits & 15, first.texture(), out);
-            if (second != null && (bits >>> 4) != 0) bake(side, bits >>> 4, second.texture(), out);
-            return List.copyOf(out);
-        });
-    }
-
-    /**
-     * 向き d の面の 1/4 のうち、shape（階段・ハーフブロック）の 1/8 の箱がある所（bits）。self なら自分の面の側の層、
-     * そうでなければ向き d の隣にあるものとして、この面に接する層を見る。
-     */
     static int quarters(BlockState shape, Direction d, boolean self) {
         int[] masks = FACE_MASKS.computeIfAbsent(shape, s -> {
             int[] result = new int[12];
@@ -162,17 +89,4 @@ abstract class QuarterJoinModel extends BakedModelWrapper<BakedModel> {
         return 1 << ((r[0] >= 8 ? 1 : 0) + (r[1] >= 8 ? 2 : 0));
     }
 
-    /** 見える 1/4 だけの面（その組の枠の絵 <name>_join_<bits>）。 */
-    static void bake(Direction side, int bits, String name, List<BakedQuad> out) {
-        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                .apply(Singulo.id("block/" + name + "_join_" + bits));
-        for (int[] cell : cells(side)) {
-            if ((bits & quarter(side, cell)) == 0) {
-                continue;
-            }
-            BlockElementFace face = new BlockElementFace(side, -1, "", new BlockFaceUV(uv(side, cell), 0));
-            out.add(BAKERY.bakeQuad(new Vector3f(cell[0], cell[1], cell[2]), new Vector3f(cell[0] + 8, cell[1] + 8, cell[2] + 8), face,
-                    sprite, side, BlockModelRotation.X0_Y0, null, true));
-        }
-    }
 }

@@ -124,7 +124,7 @@ public final class GlassStairsWater {
     /** バニラが描いた面を、空いている区画の分だけ out に描き、ガラスとの境の面を足す。 */
     public static void finish(BlockAndTintGetter level, BlockPos pos, VertexConsumer out, BlockState state, FluidState fluid, Capture capture,
                               int light, FluidModel model) {
-        int filled = GlassJoin.filledOctants(state);
+        GlassJoin.Grid grid = GlassJoin.grid(state);
         float ox = pos.getX() & 15, oy = pos.getY() & 15, oz = pos.getZ() & 15;
         List<V> all = capture.done();
         boolean any = grid.any();
@@ -154,8 +154,8 @@ public final class GlassStairsWater {
                 }
             }
         }
-        if (filled != 0) {
-            borders(level, pos, out, state, fluid, filled, light, ox, oy, oz, model);
+        if (any) {
+            borders(level, pos, out, state, fluid, grid, light, ox, oy, oz, model);
         }
     }
 
@@ -192,7 +192,7 @@ public final class GlassStairsWater {
 
     // ------------------------------------------------------------------ 水とガラスの境
 
-    private static void borders(BlockAndTintGetter level, BlockPos pos, VertexConsumer out, BlockState state, FluidState fluid, int filled, int light,
+    private static void borders(BlockAndTintGetter level, BlockPos pos, VertexConsumer out, BlockState state, FluidState fluid, GlassJoin.Grid grid, int light,
                                 float ox, float oy, float oz, FluidModel model) {
         TextureAtlasSprite sprite = model.stillMaterial().sprite();
         int tint = model.fluidTintSource() == null ? -1 : model.fluidTintSource().colorInWorld(fluid, state, level, pos);
