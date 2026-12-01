@@ -11,10 +11,11 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
+import java.util.Set;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -69,7 +70,7 @@ public final class HologramRenderer {
         panelSet = spec == null ? Set.of() : new HashSet<>(spec.panelSlots(controller, back));
         liningKind = spec != null && spec.acceptsLining();
         Blueprints.layout(k, pos, back, size).forEach((cell, want) -> {
-            long key = ChunkPos.asLong(cell.getX() >> 4, cell.getZ() >> 4);
+            long key = ChunkPos.pack(cell.getX() >> 4, cell.getZ() >> 4);
             ProjectedChunk chunk = chunks.get(key);
             if (chunk == null) {
                 chunk = new ProjectedChunk(cell);
@@ -90,14 +91,14 @@ public final class HologramRenderer {
     /** Section writes include local prediction, its correction and server block updates. */
     public static void blockChanged(Level level, BlockPos pos) {
         if (level != world) return;
-        ProjectedChunk chunk = chunks.get(ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4));
+        ProjectedChunk chunk = chunks.get(ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4));
         if (chunk != null && !chunk.refreshAll && chunk.cells.containsKey(pos)) chunk.changed.add(pos.immutable());
     }
 
     /** The client also replaces section palettes in-place when a whole chunk is resent. */
     static void chunkLoaded(ChunkEvent.Load event) {
         if (event.getLevel() != world) return;
-        ProjectedChunk chunk = chunks.get(event.getChunk().getPos().toLong());
+        ProjectedChunk chunk = chunks.get(event.getChunk().getPos().pack());
         if (chunk != null) chunk.refreshAll = true;
     }
 
@@ -115,7 +116,7 @@ public final class HologramRenderer {
         boolean visible;
 
         ProjectedChunk(BlockPos cell) {
-            pos = new ChunkPos(cell);
+            pos = ChunkPos.containing(cell);
             bounds = new AABB(cell);
         }
 
@@ -126,7 +127,7 @@ public final class HologramRenderer {
         }
 
         void refresh(Level level) {
-            LevelChunk current = level.getChunkSource().getChunk(pos.x, pos.z, false);
+            LevelChunk current = level.getChunkSource().getChunk(pos.x(), pos.z(), false);
             if (refreshAll || current != loaded) {
                 loaded = current;
                 for (var entry : cells.entrySet()) check(level, entry.getKey(), entry.getValue());
@@ -154,8 +155,8 @@ public final class HologramRenderer {
         }
     }
 
-    static void extract(ExtractLevelRenderStateEvent event, PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers) {
-        if (layout == null || controller == null) {
+    static void extract(ExtractLevelRenderStateEvent event, PoseStack pose, MultiBufferSource buffers) {
+        if (controller == null) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
@@ -166,31 +167,44 @@ public final class HologramRenderer {
             return;
         }
         Vec3 cam = event.getCamera().position();
-        int wrong = 0;
+        boolean complete = true, anyVisible = false;
+        int open = 0, lined = 0;
+        for (ProjectedChunk chunk : chunks.values()) {
+            chunk.refresh(level);
+            complete &= chunk.loaded != null && chunk.ghosts.isEmpty();
+            chunk.visible = event.getFrustum().isVisible(chunk.bounds);
+            anyVisible |= chunk.visible;
+            open += chunk.open.size();
+            lined += chunk.lined.size();
+        }
+        if (complete && panelSet.isEmpty()) {
+            mc.gui.setOverlayMessage(Component.translatable("holo.singulo.complete"), false);
+            clear();
+            return;
+        }
+        if (complete) showLiningCounts(level.getGameTime(), open, lined);
+        if (!anyVisible) return;
         float pulse = 0.55F + 0.25F * (float) Math.sin((level.getGameTime() + event.getDeltaTracker().getGameTimeDeltaPartialTick(false)) * 0.15);
-        for (Map.Entry<BlockPos, BlockState> e : layout.entrySet()) {
-            BlockPos p = e.getKey();
-            BlockState want = e.getValue();
-            BlockState have = level.getBlockState(p);
-            if (Blueprints.matches(want, have, panelSet.contains(p), liningKind)) {
-                continue;
+        if (complete) {
+            drawLinings(pose, cam, buffers, pulse);
+        } else {
+            for (ProjectedChunk chunk : chunks.values()) {
+                if (chunk.visible) drawGhosts(chunk, pose, cam, buffers, pulse);
             }
         }
-        buffers.endBatch();
     }
 
-    private static void drawGhosts(ProjectedChunk chunk, PoseStack pose, Vec3 cam, MultiBufferSource.BufferSource buffers, float pulse) {
-        var renderer = Minecraft.getInstance().getBlockRenderer();
+    private static void drawGhosts(ProjectedChunk chunk, PoseStack pose, Vec3 cam, MultiBufferSource buffers, float pulse) {
         for (var e : chunk.ghosts.entrySet()) {
             BlockPos p = e.getKey();
             BlockState want = e.getValue().want();
             pose.pushPose();
             pose.translate(p.getX() - cam.x, p.getY() - cam.y, p.getZ() - cam.z);
-            VertexConsumer lines = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.lines());
-            if (want.isAir() || !have.isAir()) {
-                ShapeLines.renderLineBox(pose, lines, new AABB(0.02, 0.02, 0.02, 0.98, 0.98, 0.98), 1.0F, 0.3F, 0.3F, 1.0F);
+            VertexConsumer lines = buffers.getBuffer(RenderTypes.lines());
+            if (e.getValue().blocked()) {
+                ShapeLines.renderLineBox(pose, lines, BLOCKED_OUTLINE, 1.0F, 0.3F, 0.3F, 1.0F);
             } else {
-                ShapeLines.renderLineBox(pose, lines, new AABB(0.05, 0.05, 0.05, 0.95, 0.95, 0.95), 0.47F, 0.82F, 0.94F, pulse);
+                ShapeLines.renderLineBox(pose, lines, MISSING_OUTLINE, 0.47F, 0.82F, 0.94F, pulse);
             }
             if (!want.isAir()) {
                 pose.translate(0.25, 0.25, 0.25);
@@ -199,45 +213,40 @@ public final class HologramRenderer {
             }
             pose.popPose();
         }
-        if (wrong == 0 && !liningSlots.isEmpty()) {
-            drawLinings(level, pose, cam, buffers, pulse);
-            return;
-        }
-        if (wrong == 0) {
-            mc.gui.setOverlayMessage(Component.translatable("holo.singulo.complete"), false);
-            clear();
-        }
     }
 
     /** 内張りの案内: 替えられる外装板は脈打つ金色の枠、内張り済みはうすい金色の枠。枚数と速さは1秒ごとに画面の下へ。 */
-    private static void drawLinings(Level level, PoseStack pose, Vec3 cam, MultiBufferSource buffers, float pulse) {
-        var lining = io.github.genichimaruo.singulo.registry.SinguloBlocks.COLLAPSAR_LINING.get();
-        var port = io.github.genichimaruo.singulo.registry.SinguloBlocks.MULTIBLOCK_PORT.get();
-        int lined = 0, open = 0;
+    private static void drawLinings(PoseStack pose, Vec3 cam, MultiBufferSource buffers, float pulse) {
         int rgb = liningKind ? 0xFFC850 : 0x70D8F0;
         // 光る箱（その場で描く半透明の発光。光をまとめて描く GlowDepth はブロックエンティティの段階で描き終わるので使わない）。
         // 替えられる外装板はブロックより一回り大きい箱が脈打ち、内張り済みはうすい金の箱。描き方ごとにまとめて描く
-        VertexConsumer fill = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucentEmissive(FxDraw.WHITE));
-        for (BlockPos p : openSlots) {
-            pose.pushPose();
-            pose.translate(p.getX() - cam.x, p.getY() - cam.y, p.getZ() - cam.z);
-            FxDraw.box(pose, fill, -0.06F, -0.06F, -0.06F, 1.06F, 1.06F, 1.06F, LightCoordsUtil.FULL_BRIGHT, rgb, (int) (70 + 90 * pulse));
-            pose.popPose();
-        }
-        for (BlockPos p : doneSlots) {
-            pose.pushPose();
-            pose.translate(p.getX() - cam.x, p.getY() - cam.y, p.getZ() - cam.z);
-            FxDraw.box(pose, fill, -0.03F, -0.03F, -0.03F, 1.03F, 1.03F, 1.03F, LightCoordsUtil.FULL_BRIGHT, 0xC8A050, 45);
-            pose.popPose();
+        VertexConsumer fill = buffers.getBuffer(RenderTypes.entityTranslucentEmissive(FxDraw.WHITE));
+        for (ProjectedChunk chunk : chunks.values()) {
+            if (!chunk.visible) continue;
+            for (BlockPos p : chunk.open) {
+                pose.pushPose();
+                pose.translate(p.getX() - cam.x, p.getY() - cam.y, p.getZ() - cam.z);
+                FxDraw.box(pose, fill, -0.06F, -0.06F, -0.06F, 1.06F, 1.06F, 1.06F, LightCoordsUtil.FULL_BRIGHT, rgb, (int) (70 + 90 * pulse));
+                pose.popPose();
+            }
+            for (BlockPos p : chunk.lined) {
+                pose.pushPose();
+                pose.translate(p.getX() - cam.x, p.getY() - cam.y, p.getZ() - cam.z);
+                FxDraw.box(pose, fill, -0.03F, -0.03F, -0.03F, 1.03F, 1.03F, 1.03F, LightCoordsUtil.FULL_BRIGHT, 0xC8A050, 45);
+                pose.popPose();
+            }
         }
         // 外側の脈打つ枠
-        VertexConsumer lines = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.lines());
+        VertexConsumer lines = buffers.getBuffer(RenderTypes.lines());
         float r = (rgb >> 16 & 255) / 255F, g = (rgb >> 8 & 255) / 255F, b = (rgb & 255) / 255F;
-        for (BlockPos p : openSlots) {
-            pose.pushPose();
-            pose.translate(p.getX() - cam.x, p.getY() - cam.y, p.getZ() - cam.z);
-            ShapeLines.renderLineBox(pose, lines, new AABB(-0.09, -0.09, -0.09, 1.09, 1.09, 1.09), r, g, b, Math.min(1F, pulse + 0.3F));
-            pose.popPose();
+        for (ProjectedChunk chunk : chunks.values()) {
+            if (!chunk.visible) continue;
+            for (BlockPos p : chunk.open) {
+                pose.pushPose();
+                pose.translate(p.getX() - cam.x, p.getY() - cam.y, p.getZ() - cam.z);
+                ShapeLines.renderLineBox(pose, lines, PANEL_OUTLINE, r, g, b, Math.min(1F, pulse + 0.3F));
+                pose.popPose();
+            }
         }
     }
 

@@ -18,7 +18,7 @@ abstract class HologramChunkMixin {
 
     @ModifyExpressionValue(method = "setBlockState", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/chunk/LevelChunkSection;setBlockState(IIILnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/block/state/BlockState;"))
-    private BlockState singulo$refreshProjectedCell(BlockState previous, BlockPos pos, BlockState state, boolean moving) {
+    private BlockState singulo$refreshProjectedCell(BlockState previous, BlockPos pos, BlockState state, int flags) {
         if (level.isClientSide() && previous != state) HologramRenderer.blockChanged(level, pos);
         return previous;
     }

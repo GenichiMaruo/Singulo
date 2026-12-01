@@ -72,6 +72,7 @@ public final class SinguloClient {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterTranslucentBlocks e) -> WeaponTerrainHook.afterTranslucentBlocks());
         NeoForge.EVENT_BUS.addListener(GravitationalLensing::onRenderGui);
         NeoForge.EVENT_BUS.addListener(WorldGeometry::extract);
+        NeoForge.EVENT_BUS.addListener(HologramRenderer::chunkLoaded);
         NeoForge.EVENT_BUS.addListener(GravitationalLensing::extract);
         NeoForge.EVENT_BUS.addListener(WorldGeometry::submit);
         NeoForge.EVENT_BUS.addListener(PipeSurveyRenderer::hud);

@@ -52,7 +52,7 @@ public final class PanelTopology {
     }
 
     private static void wake(Long2ObjectOpenHashMap<Set<GravityReceiverBlockEntity>> chunks, int x, int z) {
-        var receivers = chunks.get(ChunkPos.asLong(x, z));
+        var receivers = chunks.get(ChunkPos.pack(x, z));
         if (receivers != null) receivers.forEach(GravityReceiverBlockEntity::requestScan);
     }
 
@@ -61,11 +61,11 @@ public final class PanelTopology {
         var chunks = WATCHERS.get(level);
         if (chunks == null) return;
         ChunkPos pos = event.getChunk().getPos();
-        wake(chunks, pos.x, pos.z);
-        wake(chunks, pos.x - 1, pos.z);
-        wake(chunks, pos.x + 1, pos.z);
-        wake(chunks, pos.x, pos.z - 1);
-        wake(chunks, pos.x, pos.z + 1);
+        wake(chunks, pos.x(), pos.z());
+        wake(chunks, pos.x() - 1, pos.z());
+        wake(chunks, pos.x() + 1, pos.z());
+        wake(chunks, pos.x(), pos.z() - 1);
+        wake(chunks, pos.x(), pos.z() + 1);
     }
 
     @SubscribeEvent public static void loaded(ChunkEvent.Load event) { chunkChanged(event); }
