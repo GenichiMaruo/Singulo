@@ -17,20 +17,12 @@
       }
     ]
   },
-  "black_hole.devour": {
-    "subtitle": "subtitles.singulo.black_hole.devour",
+  "black_hole.open": {
+    "subtitle": "subtitles.singulo.black_hole.open",
     "sounds": [
       {
-        "name": "singulo:black_hole/devour_1",
-        "attenuation_distance": 24
-      },
-      {
-        "name": "singulo:black_hole/devour_2",
-        "attenuation_distance": 24
-      },
-      {
-        "name": "singulo:black_hole/devour_3",
-        "attenuation_distance": 24
+        "name": "singulo:black_hole/open",
+        "attenuation_distance": 32
       }
     ]
   },
@@ -344,6 +336,15 @@
       }
     ]
   },
+  "containment_tank_running": {
+    "subtitle": "subtitles.singulo.containment_tank_running",
+    "sounds": [
+      {
+        "name": "singulo:machine/containment_tank_running",
+        "attenuation_distance": 12
+      }
+    ]
+  },
   "suspension_reservoir_running": {
     "subtitle": "subtitles.singulo.suspension_reservoir_running",
     "sounds": [
@@ -380,15 +381,6 @@
         "name": "singulo:machine/precision_assembler_running",
         "attenuation_distance": 12,
         "pitch": 1.15
-      }
-    ]
-  },
-  "containment_tank_running": {
-    "subtitle": "subtitles.singulo.containment_tank_running",
-    "sounds": [
-      {
-        "name": "singulo:machine/containment_tank_running",
-        "attenuation_distance": 12
       }
     ]
   },
@@ -562,146 +554,6 @@
       {
         "name": "minecraft:block/enderchest/close",
         "attenuation_distance": 8
-      }
-    ]
-  },
-  "foundry.emerge": {
-    "subtitle": "subtitles.singulo.foundry.emerge",
-    "sounds": [
-      {
-        "name": "singulo:boss/foundry_emerge",
-        "attenuation_distance": 32
-      }
-    ]
-  },
-  "foundry.hurt": {
-    "subtitle": "subtitles.singulo.foundry.hurt",
-    "sounds": [
-      {
-        "name": "minecraft:mob/irongolem/hit1",
-        "attenuation_distance": 16
-      },
-      {
-        "name": "minecraft:mob/irongolem/hit2",
-        "attenuation_distance": 16
-      },
-      {
-        "name": "minecraft:mob/irongolem/hit3",
-        "attenuation_distance": 16
-      },
-      {
-        "name": "minecraft:mob/irongolem/hit4",
-        "attenuation_distance": 16
-      }
-    ]
-  },
-  "foundry.arm_aim": {
-    "subtitle": "subtitles.singulo.foundry.arm_aim",
-    "sounds": [
-      {
-        "name": "singulo:boss/foundry_arm_aim",
-        "attenuation_distance": 24
-      }
-    ]
-  },
-  "foundry.arm_grab": {
-    "subtitle": "subtitles.singulo.foundry.arm_grab",
-    "sounds": [
-      {
-        "name": "minecraft:tile/piston/in",
-        "attenuation_distance": 24
-      }
-    ]
-  },
-  "foundry.press_aim": {
-    "subtitle": "subtitles.singulo.foundry.press_aim",
-    "sounds": [
-      {
-        "name": "singulo:boss/foundry_press_aim",
-        "attenuation_distance": 24
-      }
-    ]
-  },
-  "foundry.press_slam": {
-    "subtitle": "subtitles.singulo.foundry.press_slam",
-    "sounds": [
-      {
-        "name": "minecraft:random/anvil_land",
-        "attenuation_distance": 32
-      }
-    ]
-  },
-  "foundry.conveyor_warn": {
-    "subtitle": "subtitles.singulo.foundry.conveyor_warn",
-    "sounds": [
-      {
-        "name": "singulo:boss/foundry_conveyor_warn",
-        "attenuation_distance": 24
-      }
-    ]
-  },
-  "foundry.conveyor_flip": {
-    "subtitle": "subtitles.singulo.foundry.conveyor_flip",
-    "sounds": [
-      {
-        "name": "minecraft:tile/piston/in",
-        "attenuation_distance": 24
-      }
-    ]
-  },
-  "foundry.laser_aim": {
-    "subtitle": "subtitles.singulo.foundry.laser_aim",
-    "sounds": [
-      {
-        "name": "singulo:android/railgun_charge",
-        "attenuation_distance": 24,
-        "pitch": 1.2
-      }
-    ]
-  },
-  "foundry.laser_fire": {
-    "subtitle": "subtitles.singulo.foundry.laser_fire",
-    "sounds": [
-      {
-        "name": "singulo:boss/nine_tails_beam",
-        "attenuation_distance": 24,
-        "volume": 0.65
-      }
-    ]
-  },
-  "foundry.print": {
-    "subtitle": "subtitles.singulo.foundry.print",
-    "sounds": [
-      {
-        "name": "minecraft:block/crafter/craft",
-        "attenuation_distance": 24
-      }
-    ]
-  },
-  "foundry.line_break": {
-    "subtitle": "subtitles.singulo.foundry.line_break",
-    "sounds": [
-      {
-        "name": "singulo:boss/echo_projector_power_down",
-        "attenuation_distance": 24
-      }
-    ]
-  },
-  "foundry.enrage": {
-    "subtitle": "subtitles.singulo.foundry.enrage",
-    "sounds": [
-      {
-        "name": "singulo:boss/foundry_enrage",
-        "attenuation_distance": 32
-      }
-    ]
-  },
-  "foundry.death": {
-    "subtitle": "subtitles.singulo.foundry.death",
-    "sounds": [
-      {
-        "name": "singulo:boss/foundry_death",
-        "attenuation_distance": 32
       }
     ]
   },
@@ -1509,426 +1361,6 @@
       }
     ]
   },
-  "ergosphere_leviathan.burst": {
-    "subtitle": "subtitles.singulo.ergosphere_leviathan.burst",
-    "sounds": [
-      {
-        "name": "singulo:boss/horizon_warden_shockwave",
-        "attenuation_distance": 64
-      }
-    ]
-  },
-  "ergosphere_leviathan.rise": {
-    "subtitle": "subtitles.singulo.ergosphere_leviathan.rise",
-    "sounds": [
-      {
-        "name": "singulo:boss/ergosphere_leviathan_rise",
-        "attenuation_distance": 48
-      }
-    ]
-  },
-  "foundry.online": {
-    "subtitle": "subtitles.singulo.foundry.online",
-    "sounds": [
-      {
-        "name": "singulo:boss/foundry_online",
-        "attenuation_distance": 32
-      }
-    ]
-  },
-  "foundry.dying": {
-    "subtitle": "subtitles.singulo.foundry.dying",
-    "sounds": [
-      {
-        "name": "singulo:boss/foundry_dying",
-        "attenuation_distance": 24
-      }
-    ]
-  },
-  "echo_sentinel.awake": {
-    "subtitle": "subtitles.singulo.echo_sentinel.awake",
-    "sounds": [
-      {
-        "name": "singulo:boss/echo_sentinel_awake",
-        "attenuation_distance": 32
-      }
-    ]
-  },
-  "gravity_remnant.pulse": {
-    "subtitle": "subtitles.singulo.gravity_remnant.pulse",
-    "sounds": [
-      {
-        "name": "singulo:jet_forge/pulse",
-        "attenuation_distance": 24
-      }
-    ]
-  },
-  "last_archivist.dissolve": {
-    "subtitle": "subtitles.singulo.last_archivist.dissolve",
-    "sounds": [
-      {
-        "name": "singulo:boss/echo_sentinel_death_unravel",
-        "attenuation_distance": 32
-      }
-    ]
-  },
-  "last_archivist.inhale": {
-    "subtitle": "subtitles.singulo.last_archivist.inhale",
-    "sounds": [
-      {
-        "name": "singulo:machine/wormhole_generator_charge",
-        "attenuation_distance": 48,
-        "pitch": 1.25
-      }
-    ]
-  },
-  "android.blade_cast": {
-    "subtitle": "subtitles.singulo.android.blade_cast",
-    "sounds": [
-      {
-        "name": "singulo:android/blade_cast",
-        "attenuation_distance": 24
-      }
-    ]
-  },
-  "android.tend": {
-    "subtitle": "subtitles.singulo.android.tend",
-    "sounds": [
-      {
-        "name": "minecraft:item/plant/crop1",
-        "attenuation_distance": 12
-      },
-      {
-        "name": "minecraft:item/plant/crop2",
-        "attenuation_distance": 12
-      },
-      {
-        "name": "minecraft:item/plant/crop3",
-        "attenuation_distance": 12
-      },
-      {
-        "name": "minecraft:item/plant/crop4",
-        "attenuation_distance": 12
-      },
-      {
-        "name": "minecraft:item/plant/crop5",
-        "attenuation_distance": 12
-      },
-      {
-        "name": "minecraft:item/plant/crop6",
-        "attenuation_distance": 12
-      }
-    ]
-  },
-  "android.sweep": {
-    "subtitle": "subtitles.singulo.android.sweep",
-    "sounds": [
-      {
-        "name": "minecraft:item/brush/brushing_generic1",
-        "attenuation_distance": 12
-      },
-      {
-        "name": "minecraft:item/brush/brushing_generic2",
-        "attenuation_distance": 12
-      },
-      {
-        "name": "minecraft:item/brush/brushing_generic3",
-        "attenuation_distance": 12
-      },
-      {
-        "name": "minecraft:item/brush/brushing_generic4",
-        "attenuation_distance": 12
-      }
-    ]
-  },
-  "android.chatter": {
-    "subtitle": "subtitles.singulo.android.chatter",
-    "sounds": [
-      {
-        "name": "singulo:android/chatter_1",
-        "attenuation_distance": 12
-      },
-      {
-        "name": "singulo:android/chatter_2",
-        "attenuation_distance": 12
-      },
-      {
-        "name": "singulo:android/chatter_3",
-        "attenuation_distance": 12
-      }
-    ]
-  },
-  "android.thruster": {
-    "sounds": [
-      {
-        "name": "singulo:drone/jet",
-        "attenuation_distance": 16
-      }
-    ]
-  },
-  "horizon_warden.bolt_hit": {
-    "subtitle": "subtitles.singulo.horizon_warden.bolt_hit",
-    "sounds": [
-      {
-        "name": "singulo:boss/nine_tails_orb_1",
-        "attenuation_distance": 24
-      },
-      {
-        "name": "singulo:boss/nine_tails_orb_2",
-        "attenuation_distance": 24
-      }
-    ]
-  },
-  "last_archivist.floor_fade": {
-    "subtitle": "subtitles.singulo.last_archivist.floor_fade",
-    "sounds": [
-      {
-        "name": "singulo:boss/nine_tails_field_down",
-        "attenuation_distance": 32,
-        "volume": 0.65
-      }
-    ]
-  },
-  "security_drone.sputter": {
-    "subtitle": "subtitles.singulo.security_drone.sputter",
-    "sounds": [
-      {
-        "name": "singulo:ruin/security_drone_sputter",
-        "attenuation_distance": 16
-      }
-    ]
-  },
-  "drone.rotor": {
-    "subtitle": "subtitles.singulo.drone.rotor",
-    "sounds": [
-      {
-        "name": "singulo:drone/rotor",
-        "attenuation_distance": 16
-      }
-    ]
-  },
-  "drone.jet": {
-    "subtitle": "subtitles.singulo.drone.jet",
-    "sounds": [
-      {
-        "name": "singulo:drone/jet",
-        "attenuation_distance": 24
-      }
-    ]
-  },
-  "drone.hover": {
-    "subtitle": "subtitles.singulo.drone.hover",
-    "sounds": [
-      {
-        "name": "singulo:drone/hover",
-        "attenuation_distance": 16
-      }
-    ]
-  },
-  "drone.print": {
-    "subtitle": "subtitles.singulo.drone.print",
-    "sounds": [
-      {
-        "name": "singulo:drone/print_1",
-        "attenuation_distance": 12
-      },
-      {
-        "name": "singulo:drone/print_2",
-        "attenuation_distance": 12
-      },
-      {
-        "name": "singulo:drone/print_3",
-        "attenuation_distance": 12
-      }
-    ]
-  },
-  "drone.print_start": {
-    "subtitle": "subtitles.singulo.drone.print_start",
-    "sounds": [
-      {
-        "name": "minecraft:block/crafter/craft",
-        "attenuation_distance": 16
-      }
-    ]
-  },
-  "drone.printed": {
-    "subtitle": "subtitles.singulo.drone.printed",
-    "sounds": [
-      {
-        "name": "singulo:drone_port/arrive",
-        "attenuation_distance": 16
-      }
-    ]
-  },
-  "drone.arm_retract": {
-    "subtitle": "subtitles.singulo.drone.arm_retract",
-    "sounds": [
-      {
-        "name": "minecraft:tile/piston/in",
-        "attenuation_distance": 12
-      }
-    ]
-  },
-  "drone.phase": {
-    "subtitle": "subtitles.singulo.drone.phase",
-    "sounds": [
-      {
-        "name": "minecraft:mob/endermen/portal",
-        "attenuation_distance": 16
-      },
-      {
-        "name": "minecraft:mob/endermen/portal2",
-        "attenuation_distance": 16
-      }
-    ]
-  },
-  "drone.dismantle": {
-    "subtitle": "subtitles.singulo.drone.dismantle",
-    "sounds": [
-      {
-        "name": "singulo:boss/nine_tails_tail_break",
-        "attenuation_distance": 16
-      }
-    ]
-  },
-  "drone_port.hatch_open": {
-    "subtitle": "subtitles.singulo.drone_port.hatch_open",
-    "sounds": [
-      {
-        "name": "minecraft:block/iron_trapdoor/open1",
-        "attenuation_distance": 16
-      },
-      {
-        "name": "minecraft:block/iron_trapdoor/open2",
-        "attenuation_distance": 16
-      },
-      {
-        "name": "minecraft:block/iron_trapdoor/open3",
-        "attenuation_distance": 16
-      },
-      {
-        "name": "minecraft:block/iron_trapdoor/open4",
-        "attenuation_distance": 16
-      }
-    ]
-  },
-  "drone_port.hatch_close": {
-    "subtitle": "subtitles.singulo.drone_port.hatch_close",
-    "sounds": [
-      {
-        "name": "minecraft:block/iron_trapdoor/close1",
-        "attenuation_distance": 16
-      },
-      {
-        "name": "minecraft:block/iron_trapdoor/close2",
-        "attenuation_distance": 16
-      },
-      {
-        "name": "minecraft:block/iron_trapdoor/close3",
-        "attenuation_distance": 16
-      },
-      {
-        "name": "minecraft:block/iron_trapdoor/close4",
-        "attenuation_distance": 16
-      }
-    ]
-  },
-  "drone_port.lift": {
-    "subtitle": "subtitles.singulo.drone_port.lift",
-    "sounds": [
-      {
-        "name": "minecraft:tile/piston/out",
-        "attenuation_distance": 12
-      }
-    ]
-  },
-  "drone_port.clamp": {
-    "subtitle": "subtitles.singulo.drone_port.clamp",
-    "sounds": [
-      {
-        "name": "minecraft:block/chain/break1",
-        "attenuation_distance": 12
-      },
-      {
-        "name": "minecraft:block/chain/break2",
-        "attenuation_distance": 12
-      },
-      {
-        "name": "minecraft:block/chain/break3",
-        "attenuation_distance": 12
-      },
-      {
-        "name": "minecraft:block/chain/break4",
-        "attenuation_distance": 12
-      }
-    ]
-  },
-  "drone_port.pack": {
-    "subtitle": "subtitles.singulo.drone_port.pack",
-    "sounds": [
-      {
-        "name": "minecraft:block/barrel/close",
-        "attenuation_distance": 12
-      }
-    ]
-  },
-  "drone_port.arrive": {
-    "subtitle": "subtitles.singulo.drone_port.arrive",
-    "sounds": [
-      {
-        "name": "singulo:drone_port/arrive",
-        "attenuation_distance": 16
-      }
-    ]
-  },
-  "ergosphere_leviathan.drone": {
-    "sounds": [
-      {
-        "name": "singulo:boss/ergosphere_leviathan_drone",
-        "attenuation_distance": 64
-      }
-    ]
-  },
-  "horizon_warden.drone": {
-    "sounds": [
-      {
-        "name": "singulo:boss/foundry_drone",
-        "attenuation_distance": 64
-      }
-    ]
-  },
-  "echo_sentinel.drone": {
-    "sounds": [
-      {
-        "name": "singulo:boss/last_archivist_drone",
-        "attenuation_distance": 64
-      }
-    ]
-  },
-  "gravity_remnant.drone": {
-    "sounds": [
-      {
-        "name": "singulo:boss/gravity_remnant_drone",
-        "attenuation_distance": 64
-      }
-    ]
-  },
-  "foundry.drone": {
-    "sounds": [
-      {
-        "name": "singulo:boss/foundry_drone",
-        "attenuation_distance": 64
-      }
-    ]
-  },
-  "last_archivist.drone": {
-    "sounds": [
-      {
-        "name": "singulo:boss/last_archivist_drone",
-        "attenuation_distance": 64
-      }
-    ]
-  },
   "last_archivist.emerge": {
     "subtitle": "subtitles.singulo.last_archivist.emerge",
     "sounds": [
@@ -2181,120 +1613,143 @@
       }
     ]
   },
-  "black_hole.open": {
-    "subtitle": "subtitles.singulo.black_hole.open",
+  "foundry.emerge": {
+    "subtitle": "subtitles.singulo.foundry.emerge",
     "sounds": [
       {
-        "name": "singulo:black_hole/open",
+        "name": "singulo:boss/foundry_emerge",
         "attenuation_distance": 32
       }
     ]
   },
-  "jet_forge.formed": {
-    "subtitle": "subtitles.singulo.jet_forge.formed",
+  "foundry.hurt": {
+    "subtitle": "subtitles.singulo.foundry.hurt",
     "sounds": [
       {
-        "name": "singulo:jet_forge/formed",
-        "attenuation_distance": 64
+        "name": "minecraft:mob/irongolem/hit1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:mob/irongolem/hit2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:mob/irongolem/hit3",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:mob/irongolem/hit4",
+        "attenuation_distance": 16
       }
     ]
   },
-  "jet_forge.warning": {
-    "subtitle": "subtitles.singulo.jet_forge.warning",
+  "foundry.arm_aim": {
+    "subtitle": "subtitles.singulo.foundry.arm_aim",
     "sounds": [
       {
-        "name": "singulo:jet_forge/warning",
-        "attenuation_distance": 48
-      }
-    ]
-  },
-  "jet_forge.spool": {
-    "subtitle": "subtitles.singulo.jet_forge.spool",
-    "sounds": [
-      {
-        "name": "singulo:jet_forge/spool",
-        "attenuation_distance": 96
-      }
-    ]
-  },
-  "jet_forge.focus": {
-    "subtitle": "subtitles.singulo.jet_forge.focus",
-    "sounds": [
-      {
-        "name": "singulo:jet_forge/focus",
-        "attenuation_distance": 64
-      }
-    ]
-  },
-  "jet_forge.beam_start": {
-    "subtitle": "subtitles.singulo.jet_forge.beam_start",
-    "sounds": [
-      {
-        "name": "singulo:jet_forge/beam_start",
-        "attenuation_distance": 96
-      }
-    ]
-  },
-  "jet_forge.beam": {
-    "subtitle": "subtitles.singulo.jet_forge.beam",
-    "sounds": [
-      {
-        "name": "singulo:jet_forge/beam",
-        "attenuation_distance": 48
-      }
-    ]
-  },
-  "jet_forge.jet": {
-    "subtitle": "subtitles.singulo.jet_forge.jet",
-    "sounds": [
-      {
-        "name": "singulo:jet_forge/jet",
-        "attenuation_distance": 80
-      }
-    ]
-  },
-  "jet_forge.arc": {
-    "subtitle": "subtitles.singulo.jet_forge.arc",
-    "sounds": [
-      {
-        "name": "singulo:jet_forge/arc",
-        "attenuation_distance": 32
-      }
-    ]
-  },
-  "jet_forge.pulse": {
-    "subtitle": "subtitles.singulo.jet_forge.pulse",
-    "sounds": [
-      {
-        "name": "singulo:jet_forge/pulse",
-        "attenuation_distance": 48
-      }
-    ]
-  },
-  "jet_forge.finish": {
-    "subtitle": "subtitles.singulo.jet_forge.finish",
-    "sounds": [
-      {
-        "name": "singulo:jet_forge/finish",
-        "attenuation_distance": 128
-      }
-    ]
-  },
-  "jet_forge.cool": {
-    "subtitle": "subtitles.singulo.jet_forge.cool",
-    "sounds": [
-      {
-        "name": "singulo:jet_forge/cool",
-        "attenuation_distance": 32
-      }
-    ]
-  },
-  "jet_forge.collect": {
-    "subtitle": "subtitles.singulo.jet_forge.collect",
-    "sounds": [
-      {
-        "name": "singulo:drone_port/arrive",
+        "name": "singulo:boss/foundry_arm_aim",
         "attenuation_distance": 24
+      }
+    ]
+  },
+  "foundry.arm_grab": {
+    "subtitle": "subtitles.singulo.foundry.arm_grab",
+    "sounds": [
+      {
+        "name": "minecraft:tile/piston/in",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "foundry.press_aim": {
+    "subtitle": "subtitles.singulo.foundry.press_aim",
+    "sounds": [
+      {
+        "name": "singulo:boss/foundry_press_aim",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "foundry.press_slam": {
+    "subtitle": "subtitles.singulo.foundry.press_slam",
+    "sounds": [
+      {
+        "name": "minecraft:random/anvil_land",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "foundry.conveyor_warn": {
+    "subtitle": "subtitles.singulo.foundry.conveyor_warn",
+    "sounds": [
+      {
+        "name": "singulo:boss/foundry_conveyor_warn",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "foundry.conveyor_flip": {
+    "subtitle": "subtitles.singulo.foundry.conveyor_flip",
+    "sounds": [
+      {
+        "name": "minecraft:tile/piston/in",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "foundry.laser_aim": {
+    "subtitle": "subtitles.singulo.foundry.laser_aim",
+    "sounds": [
+      {
+        "name": "singulo:android/railgun_charge",
+        "attenuation_distance": 24,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "foundry.laser_fire": {
+    "subtitle": "subtitles.singulo.foundry.laser_fire",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_beam",
+        "attenuation_distance": 24,
+        "volume": 0.65
+      }
+    ]
+  },
+  "foundry.print": {
+    "subtitle": "subtitles.singulo.foundry.print",
+    "sounds": [
+      {
+        "name": "minecraft:block/crafter/craft",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "foundry.line_break": {
+    "subtitle": "subtitles.singulo.foundry.line_break",
+    "sounds": [
+      {
+        "name": "singulo:boss/echo_projector_power_down",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "foundry.enrage": {
+    "subtitle": "subtitles.singulo.foundry.enrage",
+    "sounds": [
+      {
+        "name": "singulo:boss/foundry_enrage",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "foundry.death": {
+    "subtitle": "subtitles.singulo.foundry.death",
+    "sounds": [
+      {
+        "name": "singulo:boss/foundry_death",
+        "attenuation_distance": 32
       }
     ]
   },
@@ -2366,6 +1821,14 @@
     "sounds": [
       {
         "name": "singulo:android/ring_inflate",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "ui.click": {
+    "sounds": [
+      {
+        "name": "minecraft:random/click_stereo",
         "attenuation_distance": 16
       }
     ]
@@ -2554,6 +2017,551 @@
       {
         "name": "singulo:machine/keraunos_tower_discharge",
         "attenuation_distance": 32
+      }
+    ]
+  },
+  "ergosphere_leviathan.burst": {
+    "subtitle": "subtitles.singulo.ergosphere_leviathan.burst",
+    "sounds": [
+      {
+        "name": "singulo:boss/horizon_warden_shockwave",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "ergosphere_leviathan.rise": {
+    "subtitle": "subtitles.singulo.ergosphere_leviathan.rise",
+    "sounds": [
+      {
+        "name": "singulo:boss/ergosphere_leviathan_rise",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "ergosphere_leviathan.drone": {
+    "sounds": [
+      {
+        "name": "singulo:boss/ergosphere_leviathan_drone",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "horizon_warden.drone": {
+    "sounds": [
+      {
+        "name": "singulo:boss/foundry_drone",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "echo_sentinel.drone": {
+    "sounds": [
+      {
+        "name": "singulo:boss/last_archivist_drone",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "gravity_remnant.drone": {
+    "sounds": [
+      {
+        "name": "singulo:boss/gravity_remnant_drone",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "foundry.drone": {
+    "sounds": [
+      {
+        "name": "singulo:boss/foundry_drone",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "last_archivist.drone": {
+    "sounds": [
+      {
+        "name": "singulo:boss/last_archivist_drone",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "black_hole.devour": {
+    "subtitle": "subtitles.singulo.black_hole.devour",
+    "sounds": [
+      {
+        "name": "singulo:black_hole/devour_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "singulo:black_hole/devour_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "singulo:black_hole/devour_3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "android.blade_cast": {
+    "subtitle": "subtitles.singulo.android.blade_cast",
+    "sounds": [
+      {
+        "name": "singulo:android/blade_cast",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "android.tend": {
+    "subtitle": "subtitles.singulo.android.tend",
+    "sounds": [
+      {
+        "name": "minecraft:item/plant/crop1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:item/plant/crop2",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:item/plant/crop3",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:item/plant/crop4",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:item/plant/crop5",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:item/plant/crop6",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "android.sweep": {
+    "subtitle": "subtitles.singulo.android.sweep",
+    "sounds": [
+      {
+        "name": "minecraft:item/brush/brushing_generic1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:item/brush/brushing_generic2",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:item/brush/brushing_generic3",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:item/brush/brushing_generic4",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "android.chatter": {
+    "subtitle": "subtitles.singulo.android.chatter",
+    "sounds": [
+      {
+        "name": "singulo:android/chatter_1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "singulo:android/chatter_2",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "singulo:android/chatter_3",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "android.thruster": {
+    "sounds": [
+      {
+        "name": "singulo:drone/jet",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "horizon_warden.bolt_hit": {
+    "subtitle": "subtitles.singulo.horizon_warden.bolt_hit",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_orb_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "singulo:boss/nine_tails_orb_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "last_archivist.floor_fade": {
+    "subtitle": "subtitles.singulo.last_archivist.floor_fade",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_field_down",
+        "attenuation_distance": 32,
+        "volume": 0.65
+      }
+    ]
+  },
+  "security_drone.sputter": {
+    "subtitle": "subtitles.singulo.security_drone.sputter",
+    "sounds": [
+      {
+        "name": "singulo:ruin/security_drone_sputter",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "drone.rotor": {
+    "subtitle": "subtitles.singulo.drone.rotor",
+    "sounds": [
+      {
+        "name": "singulo:drone/rotor",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "drone.jet": {
+    "subtitle": "subtitles.singulo.drone.jet",
+    "sounds": [
+      {
+        "name": "singulo:drone/jet",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "drone.hover": {
+    "subtitle": "subtitles.singulo.drone.hover",
+    "sounds": [
+      {
+        "name": "singulo:drone/hover",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "drone.print": {
+    "subtitle": "subtitles.singulo.drone.print",
+    "sounds": [
+      {
+        "name": "singulo:drone/print_1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "singulo:drone/print_2",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "singulo:drone/print_3",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "drone.print_start": {
+    "subtitle": "subtitles.singulo.drone.print_start",
+    "sounds": [
+      {
+        "name": "minecraft:block/crafter/craft",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "drone.printed": {
+    "subtitle": "subtitles.singulo.drone.printed",
+    "sounds": [
+      {
+        "name": "singulo:drone_port/arrive",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "drone.arm_retract": {
+    "subtitle": "subtitles.singulo.drone.arm_retract",
+    "sounds": [
+      {
+        "name": "minecraft:tile/piston/in",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "drone.dismantle": {
+    "subtitle": "subtitles.singulo.drone.dismantle",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_tail_break",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "drone.phase": {
+    "subtitle": "subtitles.singulo.drone.phase",
+    "sounds": [
+      {
+        "name": "minecraft:mob/endermen/portal",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:mob/endermen/portal2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "drone_port.hatch_open": {
+    "subtitle": "subtitles.singulo.drone_port.hatch_open",
+    "sounds": [
+      {
+        "name": "minecraft:block/iron_trapdoor/open1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:block/iron_trapdoor/open2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:block/iron_trapdoor/open3",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:block/iron_trapdoor/open4",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "drone_port.hatch_close": {
+    "subtitle": "subtitles.singulo.drone_port.hatch_close",
+    "sounds": [
+      {
+        "name": "minecraft:block/iron_trapdoor/close1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:block/iron_trapdoor/close2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:block/iron_trapdoor/close3",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:block/iron_trapdoor/close4",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "drone_port.lift": {
+    "subtitle": "subtitles.singulo.drone_port.lift",
+    "sounds": [
+      {
+        "name": "minecraft:tile/piston/out",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "drone_port.clamp": {
+    "subtitle": "subtitles.singulo.drone_port.clamp",
+    "sounds": [
+      {
+        "name": "minecraft:block/chain/break1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:block/chain/break2",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:block/chain/break3",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:block/chain/break4",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "drone_port.pack": {
+    "subtitle": "subtitles.singulo.drone_port.pack",
+    "sounds": [
+      {
+        "name": "minecraft:block/barrel/close",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "drone_port.arrive": {
+    "subtitle": "subtitles.singulo.drone_port.arrive",
+    "sounds": [
+      {
+        "name": "singulo:drone_port/arrive",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "foundry.online": {
+    "subtitle": "subtitles.singulo.foundry.online",
+    "sounds": [
+      {
+        "name": "singulo:boss/foundry_online",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "foundry.dying": {
+    "subtitle": "subtitles.singulo.foundry.dying",
+    "sounds": [
+      {
+        "name": "singulo:boss/foundry_dying",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "echo_sentinel.awake": {
+    "subtitle": "subtitles.singulo.echo_sentinel.awake",
+    "sounds": [
+      {
+        "name": "singulo:boss/echo_sentinel_awake",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "gravity_remnant.pulse": {
+    "subtitle": "subtitles.singulo.gravity_remnant.pulse",
+    "sounds": [
+      {
+        "name": "singulo:jet_forge/pulse",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "last_archivist.dissolve": {
+    "subtitle": "subtitles.singulo.last_archivist.dissolve",
+    "sounds": [
+      {
+        "name": "singulo:boss/echo_sentinel_death_unravel",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "last_archivist.inhale": {
+    "subtitle": "subtitles.singulo.last_archivist.inhale",
+    "sounds": [
+      {
+        "name": "singulo:machine/wormhole_generator_charge",
+        "attenuation_distance": 48,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "jet_forge.formed": {
+    "subtitle": "subtitles.singulo.jet_forge.formed",
+    "sounds": [
+      {
+        "name": "singulo:jet_forge/formed",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "jet_forge.jet": {
+    "subtitle": "subtitles.singulo.jet_forge.jet",
+    "sounds": [
+      {
+        "name": "singulo:jet_forge/jet",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "jet_forge.arc": {
+    "subtitle": "subtitles.singulo.jet_forge.arc",
+    "sounds": [
+      {
+        "name": "singulo:jet_forge/arc",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "jet_forge.warning": {
+    "subtitle": "subtitles.singulo.jet_forge.warning",
+    "sounds": [
+      {
+        "name": "singulo:jet_forge/warning",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "jet_forge.spool": {
+    "subtitle": "subtitles.singulo.jet_forge.spool",
+    "sounds": [
+      {
+        "name": "singulo:jet_forge/spool",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "jet_forge.focus": {
+    "subtitle": "subtitles.singulo.jet_forge.focus",
+    "sounds": [
+      {
+        "name": "singulo:jet_forge/focus",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "jet_forge.beam_start": {
+    "subtitle": "subtitles.singulo.jet_forge.beam_start",
+    "sounds": [
+      {
+        "name": "singulo:jet_forge/beam_start",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "jet_forge.beam": {
+    "subtitle": "subtitles.singulo.jet_forge.beam",
+    "sounds": [
+      {
+        "name": "singulo:jet_forge/beam",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "jet_forge.pulse": {
+    "subtitle": "subtitles.singulo.jet_forge.pulse",
+    "sounds": [
+      {
+        "name": "singulo:jet_forge/pulse",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "jet_forge.finish": {
+    "subtitle": "subtitles.singulo.jet_forge.finish",
+    "sounds": [
+      {
+        "name": "singulo:jet_forge/finish",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "jet_forge.cool": {
+    "subtitle": "subtitles.singulo.jet_forge.cool",
+    "sounds": [
+      {
+        "name": "singulo:jet_forge/cool",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "jet_forge.collect": {
+    "subtitle": "subtitles.singulo.jet_forge.collect",
+    "sounds": [
+      {
+        "name": "singulo:drone_port/arrive",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -3031,14 +3039,6 @@
       {
         "name": "singulo:boss/nine_tails_shield_reflect_2",
         "attenuation_distance": 32
-      }
-    ]
-  },
-  "ui.click": {
-    "sounds": [
-      {
-        "name": "minecraft:random/click_stereo",
-        "attenuation_distance": 16
       }
     ]
   }
