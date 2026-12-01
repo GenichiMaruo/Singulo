@@ -499,7 +499,7 @@ public final class AntechamberGameTests {
         helper.assertTrue(template.isPresent(), "機体格納庫の構造物がない");
         var settings = new StructurePlaceSettings();
         var relays = template.get().filterBlocks(BlockPos.ZERO, settings, SinguloBlocks.RUIN_RELAY.get());
-        helper.assertTrue(relays.size() == 3 && relays.stream().allMatch(i -> i.nbt() != null && "plain".equals(i.nbt().getString("mode"))
+        helper.assertTrue(relays.size() == 3 && relays.stream().allMatch(i -> i.nbt() != null && "plain".equals(i.nbt().getStringOr("mode", ""))
                 && !i.state().getValue(RuinRelayBlock.ACTIVE)), "中継器（ふつうのもの3つ）が違う: " + relays.size());
         var bulkheads = template.get().filterBlocks(BlockPos.ZERO, settings, SinguloBlocks.BULKHEAD.get());
         helper.assertTrue(bulkheads.size() == 12 && bulkheads.stream().noneMatch(i -> i.state().getValue(BulkheadBlock.OPEN)),

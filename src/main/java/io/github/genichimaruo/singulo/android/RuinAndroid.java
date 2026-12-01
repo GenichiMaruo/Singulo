@@ -2391,7 +2391,7 @@ public abstract class RuinAndroid extends Monster {
         if (home != null) {
             if (this.mode == MODE_WANDER) {
                 setHomeTo(home, WANDER_RADIUS);
-            } else if (this.mode == MODE_FOLLOW || this.mode == MODE_PATROL) {
+            } else if (this.mode == MODE_FOLLOW || this.mode == MODE_PATROL || this.mode == MODE_PROGRAM) {
                 clearHome();
             } else {
                 setHomeTo(home, 4);
@@ -3003,9 +3003,9 @@ public abstract class RuinAndroid extends Monster {
                         || getLastHurtByMob() instanceof RuinAndroid a && a.isGuard()));
             }
         });
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, (p, targetLevel) -> !guard || guardTargets(p)));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, (p, targetLevel) -> !guard || fightsOnItsOwn() && guardTargets(p)));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.Mob.class, 5, true, false,
-                (e, targetLevel) -> guard && guardTargets(e)));
+                (e, targetLevel) -> guard && fightsOnItsOwn() && guardTargets(e)));
     }
 
     /** 型ごとの戦い方（優先度 2〜5）。 */
