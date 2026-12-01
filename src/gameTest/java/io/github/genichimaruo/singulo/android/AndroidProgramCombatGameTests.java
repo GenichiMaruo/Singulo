@@ -70,6 +70,11 @@ public final class AndroidProgramCombatGameTests {
 
     /** 持ち主・持ち場・ステーションの場所を決めて（仲間のアンドロイドを並べるとき）。 */
     private static RuinAndroid guard(GameTestHelper h, String program, java.util.UUID owner, BlockPos post, BlockPos home) {
+        // The all-air GameTest template is surrounded by non-gameplay barriers. Give
+        // the guard actual walkable ground so navigation around the elevated post is tested.
+        for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) {
+            h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        }
         h.setBlock(post, Blocks.STONE);
         h.setBlock(home, io.github.genichimaruo.singulo.registry.SinguloBlocks.ANDROID_STATION.get());
         AndroidStationBlockEntity station = h.getBlockEntity(home, AndroidStationBlockEntity.class);

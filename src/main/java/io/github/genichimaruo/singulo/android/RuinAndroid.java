@@ -2214,11 +2214,6 @@ public abstract class RuinAndroid extends Monster {
      * そのあいだ進入禁止ゾーンを避ける。repath なら経路を探し直す（経由地点を通ったときも探し直す）。経由地点を今通ったら true。
      */
     public boolean moveVia(Vec3 goal, double speed, java.util.List<io.github.genichimaruo.singulo.android.work.PathRule> rules, boolean repath) {
-        return moveVia(goal, speed, rules, repath, 1);
-    }
-
-    boolean moveVia(Vec3 goal, double speed, java.util.List<io.github.genichimaruo.singulo.android.work.PathRule> rules,
-                    boolean repath, int reachRange) {
         viaTick = tickCount;
         if (viaGoal == null || viaGoal.distanceToSqr(goal) > 1) {
             // 新しい移動: 対象範囲をまたぐ決まりのうち、経由地点が一番近いもの
@@ -2257,7 +2252,7 @@ public abstract class RuinAndroid extends Monster {
             }
         }
         if (repath || getNavigation().isDone()) {
-            getNavigation().moveTo(dest.x, dest.y, dest.z, dest == goal ? reachRange : 1, speed);
+            getNavigation().moveTo(dest.x, dest.y, dest.z, speed);
         }
         return passed;
     }
