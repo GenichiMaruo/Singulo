@@ -23,6 +23,7 @@
   "client": [
     "HologramChunkMixin",
     "AndroidWeaponTerrainMixin",
+    "JetParticleMixin",
     "AndroidWeaponTerrainTargetMixin",
     "SodiumAndroidWeaponTerrainTargetMixin",
     "RayleighLightTextureMixin",

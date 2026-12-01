@@ -46,6 +46,7 @@ public final class SinguloClient {
         modBus.addListener(EffectRenderTypes::register);
         modBus.addListener(GlowDepth::registerShaders);
         modBus.addListener(WeaponTransparency::registerShaders);
+        modBus.addListener(NineTailsLight::register);
         modBus.addListener(AndroidWeaponLight::register);
         modBus.addListener(JetForgeRenderer::registerModels);
         modBus.addListener(FluidCapsuleRenderer::registerModels);
@@ -71,6 +72,12 @@ public final class SinguloClient {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterTranslucentFeatures e) -> GlowDepth.onRenderStage(e));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterTranslucentBlocks e) -> WeaponTerrainHook.afterTranslucentBlocks());
         NeoForge.EVENT_BUS.addListener(GravitationalLensing::onRenderGui);
+        NeoForge.EVENT_BUS.addListener(NineTailsLight::extract);
+        NeoForge.EVENT_BUS.addListener(NineTailsLight::cover);
+        NeoForge.EVENT_BUS.addListener(NineTailsLight::resolve);
+        NeoForge.EVENT_BUS.addListener(NineTailsLight::join);
+        NeoForge.EVENT_BUS.addListener(NineTailsLight::leave);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterLevel e) -> AndroidWeaponLight.resetParticleComposition());
         NeoForge.EVENT_BUS.addListener(WorldGeometry::extract);
         NeoForge.EVENT_BUS.addListener(HologramRenderer::chunkLoaded);
         NeoForge.EVENT_BUS.addListener(GravitationalLensing::extract);

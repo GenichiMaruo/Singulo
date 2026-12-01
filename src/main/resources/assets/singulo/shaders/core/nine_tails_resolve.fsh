@@ -1,12 +1,14 @@
-#version 150
+#version 330
 
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
-uniform sampler2D Sampler2;
+#ifdef SEPARATE_LAYERS
 uniform sampler2D Sampler3;
 uniform sampler2D Sampler4;
 uniform sampler2D Sampler5;
-uniform int SeparateLayers;
+#else
+uniform sampler2D Sampler2;
+#endif
 in vec4 vertexColor;
 out vec4 fragColor;
 
@@ -21,11 +23,14 @@ bool occupied(ivec2 p, float alpha) {
 }
 
 float foregroundDepth(ivec2 p) {
-    if (SeparateLayers == 0) return texelFetch(Sampler2, p, 0).r;
+#ifndef SEPARATE_LAYERS
+    return texelFetch(Sampler2, p, 0).r;
+#else
     // Fabulous' final screen quad replaces main depth. The terrain and particle targets received
     // opaque entity depth before that composite; each layer then added its own nearer surfaces.
     return min(texelFetch(Sampler3, p, 0).r,
                min(texelFetch(Sampler4, p, 0).r, texelFetch(Sampler5, p, 0).r));
+#endif
 }
 
 void main() {

@@ -1,232 +1,230 @@
 package io.github.genichimaruo.singulo.client;
 
-import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.pipeline.*;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.vertex.*;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.ruin.NineTails;
 import io.github.genichimaruo.singulo.ruin.NineTailsOrb;
-import java.io.IOException;
 import java.util.HashSet;
+import java.util.Optional;
+import java.util.OptionalDouble;
+import java.util.OptionalInt;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.*;
+import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
+import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
+import org.lwjgl.system.MemoryUtil;
 
-/** Write the flame's sample coverage before entities, glass and particles populate their depth layers. */
-final class NineTailsLight extends RenderType {
-    private static ShaderInstance shader;
-    private static ShaderInstance resolveShader;
-    private static TextureTarget scene;
-    private static int colorFramebuffer;
-    private static boolean pending;
-    private static boolean earlyStage;
-    private static VertexBuffer mesh;
-    private static final Set<Entity> visibleEffects = new HashSet<>();
-    private static final ByteBufferBuilder storage = new ByteBufferBuilder(8192);
-    private static final ByteBufferBuilder coreStorage = new ByteBufferBuilder(4096);
+/** Depth-writing coverage before entities and a color-only resolve after the world composite. */
+final class NineTailsLight {
+    private static final OutputTarget WEAPON_LAYER = new OutputTarget("singulo_fox_rays", () -> Minecraft.useShaderTransparency()
+            ? Minecraft.getInstance().levelRenderer.getItemEntityTarget() : WeaponTransparency.weaponTarget());
     static final RenderType RAY_PLASMA = plasma("plasma", false);
     static final RenderType LAYER_PLASMA = plasma("plasma", true);
     static final RenderType RAY_STREAM = plasma("stream", false);
     static final RenderType LAYER_STREAM = plasma("stream", true);
-    static final RenderType PLASMA_DEPTH = create("singulo_nine_tails_plasma_depth",
-            DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, false,
-            CompositeState.builder().setShaderState(POSITION_COLOR_SHADER).setCullState(NO_CULL)
-                    .setOutputState(ITEM_ENTITY_TARGET).setWriteMaskState(DEPTH_WRITE).createCompositeState(false));
+    private static final RenderPipeline RAY_DEPTH = pipeline("nine_tails_plasma_depth", "position_color")
+            .withFragmentShader("core/position_color").withDepthStencilState(DepthStencilState.DEFAULT)
+            .withColorTargetState(new ColorTargetState(Optional.empty(), 0)).build();
+    static final RenderType PLASMA_DEPTH = RenderType.create("singulo_nine_tails_plasma_depth",
+            RenderSetup.builder(RAY_DEPTH).setOutputTarget(WEAPON_LAYER).bufferSize(4096).createRenderSetup());
+    private static final RenderPipeline COVERAGE = pipeline("nine_tails_coverage", "position_color")
+            .withFragmentShader(Singulo.id("core/nine_tails_coverage")).withDepthStencilState(DepthStencilState.DEFAULT).build();
+    private static final RenderPipeline RESOLVE = resolvePipeline(false);
+    private static final RenderPipeline RESOLVE_LAYERS = resolvePipeline(true);
 
-    // Blend every sheath before recording its nearest surface for the terrain and filament passes.
+    private record Vertices(byte[] data, int indexCount) {}
+    private record Frame(Vertices cores, Vertices coverage) {}
+    private static final ContextKey<Frame> KEY = new ContextKey<>(Singulo.id("nine_tails_coverage"));
+    private static final Set<Entity> visibleEffects = new HashSet<>();
+    private static TextureTarget scene;
+    private static GpuBuffer pending;
+    private static int pendingCount;
+    private static GpuBufferSlice transform;
+
+    private NineTailsLight() {}
+
     private static RenderType plasma(String name, boolean layered) {
-        return create("singulo_nine_tails_" + name + (layered ? "_layered" : ""),
-                DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, true,
-                CompositeState.builder().setShaderState(RENDERTYPE_LIGHTNING_SHADER).setCullState(NO_CULL)
-                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                        .setOutputState(layered ? ITEM_ENTITY_TARGET : MAIN_TARGET)
-                        .setWriteMaskState(COLOR_WRITE).createCompositeState(false));
-    }
-    private static final RenderType COVERAGE = create("singulo_nine_tails_coverage",
-            DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 8192, false, false,
-            CompositeState.builder().setShaderState(new ShaderStateShard(() -> shader)).setCullState(NO_CULL)
-                    .setWriteMaskState(COLOR_DEPTH_WRITE).createCompositeState(false));
-    private static final RenderType RESOLVE = create("singulo_nine_tails_resolve",
-            DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 8192, false, false,
-            CompositeState.builder().setShaderState(new ShaderStateShard(() -> resolveShader)).setCullState(NO_CULL)
-                    .setDepthTestState(NO_DEPTH_TEST).setWriteMaskState(COLOR_WRITE).createCompositeState(false));
-
-    private NineTailsLight(String name, VertexFormat format, VertexFormat.Mode mode, int size,
-                          boolean crumbling, boolean sort, Runnable setup, Runnable clear) {
-        super(name, format, mode, size, crumbling, sort, setup, clear);
+        return EffectRenderTypes.color("singulo_nine_tails_" + name + (layered ? "_layered" : ""),
+                "alpha", false, false, true, layered ? WEAPON_LAYER : OutputTarget.MAIN_TARGET);
     }
 
-    static void registerShader(RegisterShadersEvent event) {
-        shader = null;
-        resolveShader = null;
-        try {
-            event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("nine_tails_coverage"),
-                    DefaultVertexFormat.POSITION_COLOR), loaded -> shader = loaded);
-            event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("nine_tails_resolve"),
-                    DefaultVertexFormat.POSITION_COLOR), loaded -> resolveShader = loaded);
-        } catch (IOException error) {
-            Singulo.LOGGER.error("Could not load Nine Tails' effect shader", error);
-        }
+    private static RenderPipeline.Builder pipeline(String name, String vertex) {
+        return RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+                .withLocation(Singulo.id("pipeline/" + name)).withVertexShader("core/" + vertex)
+                .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS).withCull(false);
+    }
+
+    private static RenderPipeline resolvePipeline(boolean layers) {
+        var b = pipeline(layers ? "nine_tails_resolve_layers" : "nine_tails_resolve", "position_color")
+                .withFragmentShader(Singulo.id("core/nine_tails_resolve")).withDepthStencilState(Optional.empty())
+                .withSampler("Sampler0").withSampler("Sampler1");
+        if (layers) b.withShaderDefine("SEPARATE_LAYERS").withSampler("Sampler3").withSampler("Sampler4").withSampler("Sampler5");
+        else b.withSampler("Sampler2");
+        return b.build();
+    }
+
+    static void register(RegisterRenderPipelinesEvent event) {
+        event.registerPipeline(RAY_DEPTH);
+        event.registerPipeline(COVERAGE);
+        event.registerPipeline(RESOLVE);
+        event.registerPipeline(RESOLVE_LAYERS);
     }
 
     static boolean drawWithEntity() {
-        return !earlyStage;
+        return GravitationalLensing.shaderPackInUse();
     }
 
     static void join(EntityJoinLevelEvent event) {
-        Entity e = event.getEntity();
-        if (event.getLevel().isClientSide() && (e instanceof NineTails || e instanceof NineTailsOrb)) {
-            visibleEffects.add(e);
-        }
+        Entity entity = event.getEntity();
+        if (event.getLevel().isClientSide() && (entity instanceof NineTails || entity instanceof NineTailsOrb)) visibleEffects.add(entity);
     }
 
     static void leave(EntityLeaveLevelEvent event) {
         if (event.getLevel().isClientSide()) visibleEffects.remove(event.getEntity());
     }
 
-    static void renderWorld(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-            if (pending) resolve();
-            earlyStage = false;
-            return;
-        }
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS || visibleEffects.isEmpty()) return;
-        if (shader == null || resolveShader == null || GravitationalLensing.shaderPackInUse()) return;
-        earlyStage = true;
+    static void extract(ExtractLevelRenderStateEvent event) {
+        event.getRenderState().setRenderData(KEY, new Frame(null, null));
+        if (visibleEffects.isEmpty() || drawWithEntity()) return;
         var mc = Minecraft.getInstance();
-        var camera = event.getCamera().getPosition();
-        var pose = event.getPoseStack();
-        var vertices = new BufferBuilder(storage, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        BufferBuilder cores = null;
-        for (Entity e : visibleEffects) {
-            if (e.level() != mc.level || e.isRemoved() || !mc.getEntityRenderDispatcher()
-                    .shouldRender(e, event.getFrustum(), camera.x, camera.y, camera.z)) continue;
-            float pt = event.getPartialTick().getGameTimeDeltaPartialTick(!e.level().tickRateManager().isEntityFrozen(e));
-            var offset = (e.tickCount == 0 ? e.position() : e.getPosition(pt)).subtract(camera);
-            pose.pushPose();
-            pose.mulPose(event.getModelViewMatrix());
-            pose.translate(offset.x, offset.y, offset.z);
-            if (e instanceof NineTails boss) {
-                if (NineTailsBeams.firing(boss, pt)) {
-                    if (cores == null) cores = new BufferBuilder(coreStorage, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-                    NineTailsBeams.drawCores(boss, pt, pose, cores);
+        var camera = event.getCamera().position();
+        var pose = new PoseStack();
+        try (var storage = new ByteBufferBuilder(8192); var coreStorage = new ByteBufferBuilder(4096)) {
+            var vertices = new BufferBuilder(storage, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            var cores = new BufferBuilder(coreStorage, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            for (var entity : visibleEffects) {
+                if (entity.level() != event.getLevel() || entity.isRemoved() || !mc.getEntityRenderDispatcher()
+                        .shouldRender(entity, event.getFrustum(), camera.x, camera.y, camera.z)) continue;
+                float pt = event.getDeltaTracker().getGameTimeDeltaPartialTick(!entity.level().tickRateManager().isEntityFrozen(entity));
+                var offset = (entity.tickCount == 0 ? entity.position() : entity.getPosition(pt)).subtract(camera);
+                pose.pushPose();
+                pose.translate(offset.x, offset.y, offset.z);
+                if (entity instanceof NineTails boss) {
+                    if (NineTailsBeams.firing(boss, pt)) NineTailsBeams.drawCores(boss, pt, pose, cores);
+                    NineTailsFx.draw(boss, pt, pose, vertices);
+                } else if (entity instanceof NineTailsOrb orb) {
+                    NineTailsOrbRenderer.draw(orb, pt, pose, vertices, event.getCamera().rotation());
                 }
-                NineTailsFx.draw(boss, pt, pose, vertices);
-            } else if (e instanceof NineTailsOrb orb) {
-                NineTailsOrbRenderer.draw(orb, pt, pose, vertices, event.getCamera().rotation());
+                pose.popPose();
             }
-            pose.popPose();
+            event.getRenderState().setRenderData(KEY, new Frame(copy(cores.build()), copy(vertices.build())));
         }
-        if (cores != null) {
-            var solid = cores.build();
-            if (solid != null) drawCoverage(solid);
-        }
-        var data = vertices.build();
-        if (data == null) return;
-        var main = mc.getMainRenderTarget();
-        if (scene == null || scene.width != main.width || scene.height != main.height ||
-                scene.isStencilEnabled() != main.isStencilEnabled()) {
-            if (scene != null) scene.destroyBuffers();
-            scene = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
-            if (main.isStencilEnabled()) scene.enableStencil();
-        }
-        // Include solid beam cores with terrain, so even another ray's halo resolves behind them.
-        copyAttachment(main, GL11.GL_DEPTH_BUFFER_BIT);
-        drawCoverage(data);
-        pending = true;
     }
 
-    private static void drawCoverage(MeshData data) {
-        if (mesh == null) mesh = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-        mesh.bind();
-        mesh.upload(data);
-        drawMesh(COVERAGE);
+    private static Vertices copy(MeshData mesh) {
+        if (mesh == null) return null;
+        try (mesh) {
+            var buffer = mesh.vertexBuffer();
+            byte[] bytes = new byte[buffer.remaining()];
+            buffer.get(bytes);
+            return new Vertices(bytes, mesh.drawState().indexCount());
+        }
     }
 
-    private static void drawMesh(RenderType material) {
-        material.setupRenderState();
+    private static GpuBuffer upload(Vertices vertices) {
+        var memory = MemoryUtil.memAlloc(vertices.data.length);
         try {
-            mesh.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
+            memory.put(vertices.data).flip();
+            return RenderSystem.getDevice().createBuffer(() -> "Singulo Nine Tails coverage", GpuBuffer.USAGE_VERTEX, memory);
         } finally {
-            VertexBuffer.unbind();
-            material.clearRenderState();
+            MemoryUtil.memFree(memory);
         }
     }
 
-    // The final image contains both the samples occupied by the effect and their open neighbors.
-    // Reconstruct their mixed color only inside effect geometry, leaving scene depth untouched.
-    private static void resolve() {
-        pending = false;
+    static void cover(RenderLevelStageEvent.AfterOpaqueBlocks event) {
+        dropPending();
+        var frame = event.getLevelRenderState().getRenderData(KEY);
+        if (frame == null || frame.cores == null && frame.coverage == null) return;
         var main = Minecraft.getInstance().getMainRenderTarget();
-        copyAttachment(main, GL11.GL_COLOR_BUFFER_BIT);
-        int previous = RenderSystem.getShaderTexture(0);
-        int previousDepth = RenderSystem.getShaderTexture(1);
-        int previousFinalDepth = RenderSystem.getShaderTexture(2);
-        int previousItems = RenderSystem.getShaderTexture(3);
-        int previousTerrain = RenderSystem.getShaderTexture(4);
-        int previousParticles = RenderSystem.getShaderTexture(5);
+        transform = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(event.getModelViewMatrix()),
+                new Vector4f(1), new Vector3f(), new Matrix4f());
+        if (frame.cores != null) {
+            try (var solid = upload(frame.cores)) { draw(main, COVERAGE, solid, frame.cores.indexCount, null); }
+        }
+        if (frame.coverage == null) return;
+        if (scene == null || scene.width != main.width || scene.height != main.height || scene.useStencil != main.useStencil) {
+            if (scene != null) scene.destroyBuffers();
+            scene = new TextureTarget("Singulo Nine Tails resolve background", main.width, main.height, true, main.useStencil);
+        }
+        scene.copyDepthFrom(main);
+        pending = upload(frame.coverage);
+        pendingCount = frame.coverage.indexCount;
         try {
-            RenderSystem.setShaderTexture(0, scene.getColorTextureId());
-            RenderSystem.setShaderTexture(1, scene.getDepthTextureId());
-            // This framebuffer aliases only main's color. Its completed depth texture can therefore
-            // be sampled without a feedback loop, extra depth copy, or change to vanilla attachments.
-            if (colorFramebuffer == 0) colorFramebuffer = GlStateManager.glGenFramebuffers();
-            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, colorFramebuffer);
-            GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0,
-                    GL11.GL_TEXTURE_2D, main.getColorTextureId(), 0);
-            RenderSystem.setShaderTexture(2, main.getDepthTextureId());
-            var level = Minecraft.getInstance().levelRenderer;
-            boolean separate = Minecraft.useShaderTransparency();
-            resolveShader.safeGetUniform("SeparateLayers").set(separate ? 1 : 0);
-            if (separate) {
-                RenderSystem.setShaderTexture(3, level.getItemEntityTarget().getDepthTextureId());
-                RenderSystem.setShaderTexture(4, level.getTranslucentTarget().getDepthTextureId());
-                RenderSystem.setShaderTexture(5, level.getParticlesTarget().getDepthTextureId());
-            }
-            mesh.bind();
-            drawMesh(RESOLVE);
-        } finally {
-            main.bindWrite(false);
-            RenderSystem.setShaderTexture(0, previous);
-            RenderSystem.setShaderTexture(1, previousDepth);
-            RenderSystem.setShaderTexture(2, previousFinalDepth);
-            RenderSystem.setShaderTexture(3, previousItems);
-            RenderSystem.setShaderTexture(4, previousTerrain);
-            RenderSystem.setShaderTexture(5, previousParticles);
+            draw(main, COVERAGE, pending, pendingCount, null);
+        } catch (RuntimeException ex) {
+            dropPending();
+            throw ex;
         }
     }
 
-    private static void copyAttachment(RenderTarget main, int mask) {
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
-        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, scene.frameBufferId);
-        GlStateManager._glBlitFrameBuffer(0, 0, main.width, main.height, 0, 0, scene.width, scene.height,
-                mask, GL11.GL_NEAREST);
-        main.bindWrite(false);
+    static void resolve(RenderLevelStageEvent.AfterLevel event) {
+        if (pending == null) return;
+        try {
+            var main = Minecraft.getInstance().getMainRenderTarget();
+            var renderer = event.getLevelRenderer();
+            RenderTarget items = renderer.getItemEntityTarget();
+            RenderTarget terrain = renderer.getTranslucentTarget();
+            RenderTarget particles = renderer.getParticlesTarget();
+            boolean separate = Minecraft.useShaderTransparency() && items != null && terrain != null && particles != null;
+            RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(
+                    main.getColorTexture(), scene.getColorTexture(), 0, 0, 0, 0, 0, main.width, main.height);
+            draw(main, separate ? RESOLVE_LAYERS : RESOLVE, pending, pendingCount, pass -> {
+                var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+                pass.bindTexture("Sampler0", scene.getColorTextureView(), sampler);
+                pass.bindTexture("Sampler1", scene.getDepthTextureView(), sampler);
+                if (separate) {
+                    pass.bindTexture("Sampler3", items.getDepthTextureView(), sampler);
+                    pass.bindTexture("Sampler4", terrain.getDepthTextureView(), sampler);
+                    pass.bindTexture("Sampler5", particles.getDepthTextureView(), sampler);
+                } else pass.bindTexture("Sampler2", main.getDepthTextureView(), sampler);
+            });
+        } finally {
+            dropPending();
+        }
+    }
+
+    private static void draw(RenderTarget main, RenderPipeline pipeline, GpuBuffer vertices, int count,
+                             java.util.function.Consumer<com.mojang.blaze3d.systems.RenderPass> bind) {
+        var indices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+        var indexBuffer = indices.getBuffer(count);
+        try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                () -> "Singulo Nine Tails lighting", main.getColorTextureView(), OptionalInt.empty(),
+                bind == null ? main.getDepthTextureView() : null, OptionalDouble.empty())) {
+            pass.setPipeline(pipeline);
+            RenderSystem.bindDefaultUniforms(pass);
+            pass.setUniform("DynamicTransforms", transform);
+            if (bind != null) bind.accept(pass);
+            pass.setVertexBuffer(0, vertices);
+            pass.setIndexBuffer(indexBuffer, indices.type());
+            pass.drawIndexed(0, 0, count, 1);
+        }
+    }
+
+    private static void dropPending() {
+        if (pending != null) pending.close();
+        pending = null;
+        transform = null;
     }
 
     static void clear() {
         visibleEffects.clear();
-        earlyStage = pending = false;
-        if (mesh != null) mesh.close();
-        mesh = null;
+        dropPending();
         if (scene != null) scene.destroyBuffers();
         scene = null;
-        if (colorFramebuffer != 0) GlStateManager._glDeleteFramebuffers(colorFramebuffer);
-        colorFramebuffer = 0;
     }
 }
