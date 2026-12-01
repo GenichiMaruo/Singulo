@@ -308,6 +308,12 @@ public final class SinguloItems {
     public static final DeferredItem<SpawnEggItem> SPARK_ANDROID_SPAWN_EGG = ITEMS.register("spark_android_spawn_egg",
             registryId -> new SpawnEggItem(new Item.Properties().spawnEgg(SinguloEntities.SPARK_ANDROID.get()).setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId))));
     /** 封印コンテナからしか出ない道具。 */
+    public static final DeferredItem<SpawnEggItem> SHIFT_ANDROID_SPAWN_EGG = ITEMS.register("shift_android_spawn_egg",
+            registryId -> new SpawnEggItem(new Item.Properties().spawnEgg(SinguloEntities.SHIFT_ANDROID.get())
+                    .setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId))));
+    public static final DeferredItem<SpawnEggItem> NINE_TAILS_SPAWN_EGG = ITEMS.register("nine_tails_spawn_egg",
+            registryId -> new SpawnEggItem(new Item.Properties().spawnEgg(SinguloEntities.NINE_TAILS.get())
+                    .setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId))));
     public static final DeferredItem<io.github.genichimaruo.singulo.item.GravityBootsItem> GRAVITY_BOOTS = ITEMS.register(
             "gravity_boots", registryId -> new io.github.genichimaruo.singulo.item.GravityBootsItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)).rarity(Rarity.RARE), 3));
     public static final DeferredItem<io.github.genichimaruo.singulo.item.CatalystStabilizerItem> CATALYST_STABILIZER = ITEMS.register(

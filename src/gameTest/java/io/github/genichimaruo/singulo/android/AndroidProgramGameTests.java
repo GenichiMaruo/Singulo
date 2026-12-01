@@ -217,7 +217,9 @@ public final class AndroidProgramGameTests {
         locked.setItem(0, new ItemStack(Items.IRON_INGOT, 2));
         var access = h.getLevel().registryAccess();
         var lockedData = locked.saveWithoutMetadata(access);
-        lockedData.putString("Lock", "station key");
+        lockedData.store(net.minecraft.world.LockCode.TAG_LOCK, net.minecraft.world.LockCode.CODEC,
+                new net.minecraft.world.LockCode(net.minecraft.advancements.criterion.ItemPredicate.Builder.item()
+                        .of(access.lookupOrThrow(net.minecraft.core.registries.Registries.ITEM), Items.TRIPWIRE_HOOK).build()));
         io.github.genichimaruo.singulo.test.harness.TestNbt.load(locked, lockedData, access);
         Consumer<PlayerInteractEvent.RightClickBlock> deny = e -> {
             if (e.getPos().equals(guarded)) {

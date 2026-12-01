@@ -74,6 +74,7 @@ public final class SinguloClient {
         NeoForge.EVENT_BUS.addListener(GravitationalLensing::onRenderGui);
         NeoForge.EVENT_BUS.addListener(NineTailsLight::extract);
         NeoForge.EVENT_BUS.addListener(NineTailsLight::cover);
+        NeoForge.EVENT_BUS.addListener(NineTailsLight::captureLayerDepth);
         NeoForge.EVENT_BUS.addListener(NineTailsLight::resolve);
         NeoForge.EVENT_BUS.addListener(NineTailsLight::join);
         NeoForge.EVENT_BUS.addListener(NineTailsLight::leave);

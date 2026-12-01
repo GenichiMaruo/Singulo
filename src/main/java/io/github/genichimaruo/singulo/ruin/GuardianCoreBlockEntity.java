@@ -111,7 +111,8 @@ public class GuardianCoreBlockEntity extends io.github.genichimaruo.singulo.comp
         String id = type == SinguloEntities.ECHO_SENTINEL.get() ? "awakening_echo_core"
                 : type == SinguloEntities.GRAVITY_REMNANT.get() ? "awakening_gravity_core"
                 : type == SinguloEntities.ERGOSPHERE_LEVIATHAN.get() ? "awakening_ergosphere_core"
-                : type == SinguloEntities.FOUNDRY_OVERSEER.get() ? "awakening_foundry_core" : null;
+                : type == SinguloEntities.FOUNDRY_OVERSEER.get() ? "awakening_foundry_core"
+                : type == SinguloEntities.NINE_TAILS.get() ? "awakening_fusion_core" : null;
         return id == null ? null : net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(io.github.genichimaruo.singulo.Singulo.id(id));
     }
 

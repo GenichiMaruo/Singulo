@@ -5,6 +5,8 @@ import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.*;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.*;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.ruin.NineTails;
@@ -55,6 +57,33 @@ final class NineTailsLight {
     private static GpuBuffer pending;
     private static int pendingCount;
     private static GpuBufferSlice transform;
+    private static final DepthCopy[] fabulousDepth = {new DepthCopy(), new DepthCopy(), new DepthCopy()};
+    private static boolean capturedFabulousDepth;
+
+    private static final class DepthCopy {
+        private GpuTexture texture;
+        private GpuTextureView view;
+
+        void update(GpuTexture source) {
+            int width = source.getWidth(0), height = source.getHeight(0);
+            var device = RenderSystem.getDevice();
+            if (texture == null || texture.getWidth(0) != width || texture.getHeight(0) != height
+                    || texture.getFormat() != source.getFormat()) {
+                close();
+                texture = device.createTexture(() -> "Singulo Nine Tails layer depth",
+                        GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING, source.getFormat(), width, height, 1, 1);
+                view = device.createTextureView(texture);
+            }
+            device.createCommandEncoder().copyTextureToTexture(source, texture, 0, 0, 0, 0, 0, width, height);
+        }
+
+        void close() {
+            if (view != null) view.close();
+            if (texture != null) texture.close();
+            view = null;
+            texture = null;
+        }
+    }
 
     private NineTailsLight() {}
 
@@ -172,15 +201,26 @@ final class NineTailsLight {
         }
     }
 
+    /** Frame-graph targets are no longer accessible when AfterLevel runs. */
+    static void captureLayerDepth(RenderLevelStageEvent.AfterTranslucentParticles event) {
+        if (pending == null || !Minecraft.useShaderTransparency()) return;
+        var renderer = event.getLevelRenderer();
+        var items = renderer.getItemEntityTarget();
+        var terrain = renderer.getTranslucentTarget();
+        var particles = renderer.getParticlesTarget();
+        if (items == null || terrain == null || particles == null
+                || items.getDepthTexture() == null || terrain.getDepthTexture() == null || particles.getDepthTexture() == null) return;
+        fabulousDepth[0].update(items.getDepthTexture());
+        fabulousDepth[1].update(terrain.getDepthTexture());
+        fabulousDepth[2].update(particles.getDepthTexture());
+        capturedFabulousDepth = true;
+    }
+
     static void resolve(RenderLevelStageEvent.AfterLevel event) {
         if (pending == null) return;
         try {
             var main = Minecraft.getInstance().getMainRenderTarget();
-            var renderer = event.getLevelRenderer();
-            RenderTarget items = renderer.getItemEntityTarget();
-            RenderTarget terrain = renderer.getTranslucentTarget();
-            RenderTarget particles = renderer.getParticlesTarget();
-            boolean separate = Minecraft.useShaderTransparency() && items != null && terrain != null && particles != null;
+            boolean separate = capturedFabulousDepth;
             RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(
                     main.getColorTexture(), scene.getColorTexture(), 0, 0, 0, 0, 0, main.width, main.height);
             draw(main, separate ? RESOLVE_LAYERS : RESOLVE, pending, pendingCount, pass -> {
@@ -188,9 +228,9 @@ final class NineTailsLight {
                 pass.bindTexture("Sampler0", scene.getColorTextureView(), sampler);
                 pass.bindTexture("Sampler1", scene.getDepthTextureView(), sampler);
                 if (separate) {
-                    pass.bindTexture("Sampler3", items.getDepthTextureView(), sampler);
-                    pass.bindTexture("Sampler4", terrain.getDepthTextureView(), sampler);
-                    pass.bindTexture("Sampler5", particles.getDepthTextureView(), sampler);
+                    pass.bindTexture("Sampler3", fabulousDepth[0].view, sampler);
+                    pass.bindTexture("Sampler4", fabulousDepth[1].view, sampler);
+                    pass.bindTexture("Sampler5", fabulousDepth[2].view, sampler);
                 } else pass.bindTexture("Sampler2", main.getDepthTextureView(), sampler);
             });
         } finally {
@@ -219,6 +259,7 @@ final class NineTailsLight {
         if (pending != null) pending.close();
         pending = null;
         transform = null;
+        capturedFabulousDepth = false;
     }
 
     static void clear() {
@@ -226,5 +267,6 @@ final class NineTailsLight {
         dropPending();
         if (scene != null) scene.destroyBuffers();
         scene = null;
+        for (var copy : fabulousDepth) copy.close();
     }
 }

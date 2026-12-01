@@ -166,6 +166,7 @@ public final class SinguloCapabilities {
         event.registerItem(Capabilities.Energy.ITEM,
                 (stack, ctx) -> io.github.genichimaruo.singulo.android.PortableAndroidPrinterItem.transferEnergy(ctx),
                 SinguloItems.PORTABLE_ANDROID_PRINTER.get(), SinguloItems.PORTABLE_ANDROID_PRINTER_2.get());
+        event.registerItem(Capabilities.Energy.ITEM, (stack, ctx) -> new io.github.genichimaruo.singulo.energy.SinguloItemEnergy(ctx, io.github.genichimaruo.singulo.item.PortableJammerItem.CAPACITY), SinguloItems.PORTABLE_JAMMER.get());
         event.registerItem(Capabilities.Energy.ITEM, (stack, ctx) -> new io.github.genichimaruo.singulo.energy.SinguloItemEnergy(ctx, ((GravityGauntletItem) stack.getItem()).capacity()),
                 SinguloItems.INERTIAL_CONTROL_GAUNTLET.get(), SinguloItems.GRAVITON_MANIPULATOR.get());
         event.registerItem(Capabilities.Energy.ITEM,

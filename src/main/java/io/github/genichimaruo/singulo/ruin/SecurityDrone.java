@@ -357,6 +357,8 @@ public class SecurityDrone extends Monster {
         CompoundTag tag = io.github.genichimaruo.singulo.compat.ValueIoCompat.read(values);
         super.readAdditionalSaveData(values);
         facilitySpawned = tag.getBooleanOr("facility_spawned", false);
+        jamTicks = Math.max(0, tag.getIntOr("jam_ticks", 0));
+        entityData.set(JAMMED, jamTicks > 0);
         if (tag.contains("tier")) {
             entityData.set(TIER, Mth.clamp(tag.getIntOr("tier", 0), 1, 3));
         }

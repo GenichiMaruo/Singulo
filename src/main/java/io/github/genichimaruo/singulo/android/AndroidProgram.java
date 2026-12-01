@@ -756,30 +756,33 @@ final class AndroidProgram implements Vm.Host {
         long moved = 0;
         boolean foundMatch = false;
         for (int i = 0; i < h.getSlots() && moved < limit; i++) {
-            ItemStack s = h.getStackInSlot(i);
-            if (!matches(what, s)) {
-                continue;
-            }
-            foundMatch = true;
-            int want = (int) Math.min(Math.min(s.getCount(), limit - moved), android.carryRoom(s));
-            if (want <= 0) {
-                continue;
-            }
-            ItemStack got = h.extractItem(i, want, false);
-            if (got.isEmpty()) {
-                continue;
-            }
-            ItemStack rest = android.addToCarry(got);
-            moved += got.getCount() - rest.getCount();
-            if (!rest.isEmpty()) {
-                // 入りきらなかった分は入れ物へ戻す（戻せなければ、どこかへ入れる。落とさない）
-                ItemStack back = h.insertItem(i, rest, false);
-                if (!back.isEmpty()) {
-                    back = ItemHandlerHelper.insertItemStacked(h, back, false);
+            while (moved < limit) {
+                ItemStack s = h.getStackInSlot(i);
+                if (!matches(what, s)) {
+                    break;
                 }
-                if (!back.isEmpty()) {
-                    android.spawnAtLocation(level, back);
+                foundMatch = true;
+                int want = (int) Math.min(Math.min(s.getCount(), limit - moved), android.carryRoom(s));
+                if (want <= 0) {
+                    break;
                 }
+                ItemStack got = h.extractItem(i, want, false);
+                if (got.isEmpty()) {
+                    break;
+                }
+                ItemStack rest = android.addToCarry(got);
+                moved += got.getCount() - rest.getCount();
+                if (!rest.isEmpty()) {
+                    // 入りきらなかった分は入れ物へ戻す（戻せなければ、どこかへ入れる。落とさない）
+                    ItemStack back = h.insertItem(i, rest, false);
+                    if (!back.isEmpty()) {
+                        back = ItemHandlerHelper.insertItemStacked(h, back, false);
+                    }
+                    if (!back.isEmpty()) {
+                        android.spawnAtLocation(level, back);
+                    }
+                }
+                if (got.getCount() == rest.getCount()) break;
             }
         }
         if (moved == 0 && foundMatch) {
