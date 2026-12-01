@@ -3459,6 +3459,7 @@
   "program.singulo.error.too_deep": "调用嵌套太深（是否为无尽递归？）",
   "program.singulo.error.too_far": "%s 距离站点超过 %s 格",
   "program.singulo.error.too_long": "程序太长（最多 %s 个字符）",
+  "program.singulo.error.too_nested": "表达式嵌套太深（最多 %s 层）",
   "program.singulo.error.unclosed": "括号没有闭合",
   "program.singulo.error.undefined": "%s 是尚未定义的名字",
   "program.singulo.error.unexpected_indent": "这里不应缩进",

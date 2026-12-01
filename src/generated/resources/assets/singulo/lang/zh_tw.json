@@ -3459,6 +3459,7 @@
   "program.singulo.error.too_deep": "呼叫巢狀太深（是否為無盡遞迴？）",
   "program.singulo.error.too_far": "%s 距離站點超過 %s 格",
   "program.singulo.error.too_long": "程式太長（最多 %s 個字元）",
+  "program.singulo.error.too_nested": "運算式巢狀太深（最多 %s 層）",
   "program.singulo.error.unclosed": "括號沒有閉合",
   "program.singulo.error.undefined": "%s 是尚未定義的名字",
   "program.singulo.error.unexpected_indent": "這裡不應縮排",

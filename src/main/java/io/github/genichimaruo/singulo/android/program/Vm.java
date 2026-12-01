@@ -104,7 +104,11 @@ public final class Vm {
         } catch (ProgramError e) {
             error = e.at(code.line[Math.max(0, Math.min(code.size() - 1, pc - 1))]);
             state = State.ERROR;
-        } catch (StackOverflowError | ClassCastException | IndexOutOfBoundsException e) {
+        } catch (ArithmeticException e) {
+            // 組み込みの計算があふれた（ふつうは ProgramError にしているが、取りこぼしてもサーバーを止めない）
+            error = new ProgramError(code.line[Math.max(0, Math.min(code.size() - 1, pc - 1))], "overflow");
+            state = State.ERROR;
+        } catch (StackOverflowError | ClassCastException | IndexOutOfBoundsException | IllegalArgumentException e) {
             error = new ProgramError(code.line[Math.max(0, Math.min(code.size() - 1, pc - 1))], "internal");
             state = State.ERROR;
         }

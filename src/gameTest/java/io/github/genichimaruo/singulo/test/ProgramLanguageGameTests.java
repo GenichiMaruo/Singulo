@@ -178,6 +178,30 @@ public final class ProgramLanguageGameTests {
         helper.succeed();
     }
 
+    /**
+     * 意地悪な書き方でも、サーバーやクライアントを止めず、誤りとして止まる（0.24.0 のレビュー）: 大きな指数のべき乗、
+     * あふれる繰り返し、最小の整数の符号反転と絶対値、とても広い range、深い入れ子の式。
+     */
+    @GameTest(template = EMPTY)
+    public static void programHostileInputsFailSafely(GameTestHelper helper) {
+        expect(helper, """
+                print((-1) ** (10 ** 18), 1 ** (10 ** 18), 0 ** (10 ** 18), 2 ** 62, (-3) ** 3, 7 ** 0)
+                """,
+                "1 1 0 4611686018427387904 -27 1");
+        runtimeError(helper, "x = 2 ** 64\n", 1, "overflow");
+        runtimeError(helper, "x = 3 ** (10 ** 18)\n", 1, "overflow");
+        runtimeError(helper, "a = [1, 2] * (2 ** 62)\n", 1, "too_big");
+        runtimeError(helper, "s = 'abc' * (2 ** 62 + 2 ** 30)\n", 1, "too_big");
+        runtimeError(helper, "m = -9223372036854775807 - 1\ny = -m\n", 2, "overflow");
+        runtimeError(helper, "m = -9223372036854775807 - 1\ny = abs(m)\n", 2, "overflow");
+        runtimeError(helper, "n = len(range(-2 ** 62, 2 ** 62))\n", 1, "overflow");
+        expect(helper, "print(len(range(10)), len(range(10, 0, -3)), len('ab' * 3), len([0] * 1024))\n", "10 4 6 1024");
+        compileError(helper, "x = " + "(".repeat(5000) + "1" + ")".repeat(5000) + "\n", 1, "too_nested");
+        compileError(helper, "x = " + "-".repeat(5000) + "1\n", 1, "too_nested");
+        helper.assertTrue(Program.check("x = " + "(".repeat(50) + "1" + ")".repeat(50) + "\n") == null, "ふつうの深さの入れ子まで誤りになる");
+        helper.succeed();
+    }
+
     /** 動きを頼むと待ち、結果を渡すと続く。終わらないループも、手数を使い切ればそこで返る。 */
     @GameTest(template = EMPTY)
     public static void programWaitsForActionsAndYieldsEachTick(GameTestHelper helper) {

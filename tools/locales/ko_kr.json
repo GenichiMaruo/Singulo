@@ -17946,5 +17946,9 @@
   "howto.singulo.android_barrier_glass_wall": {
     "source": "Made in: Crafting Table (stage 2)",
     "translation": "제작: 제작대(2단계)"
+  },
+  "program.singulo.error.too_nested": {
+    "source": "Expression nested too deeply (up to %s levels)",
+    "translation": "식의 중첩이 너무 깊습니다 (%s단계까지)"
   }
 }

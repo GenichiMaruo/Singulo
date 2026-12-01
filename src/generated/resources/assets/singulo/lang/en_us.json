@@ -3459,6 +3459,7 @@
   "program.singulo.error.too_deep": "Calls nested too deeply (endless recursion?)",
   "program.singulo.error.too_far": "%s is more than %s blocks from the station",
   "program.singulo.error.too_long": "Program too long (up to %s characters)",
+  "program.singulo.error.too_nested": "Expression nested too deeply (up to %s levels)",
   "program.singulo.error.unclosed": "Unclosed bracket",
   "program.singulo.error.undefined": "Name %s is not defined",
   "program.singulo.error.unexpected_indent": "Unexpected indent",

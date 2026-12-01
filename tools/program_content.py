@@ -131,6 +131,7 @@ ERRORS = {
     'stray': ('%s の前に対応する if がない', '%s without a matching if'),
     'too_big': ('リスト・文字列・変数が多すぎる', 'Too many items, characters or variables'),
     'too_deep': ('呼び出しが深すぎる（終わらない再帰？）', 'Calls nested too deeply (endless recursion?)'),
+    'too_nested': ('式の入れ子が深すぎる（%s 段まで）', 'Expression nested too deeply (up to %s levels)'),
     'too_far': ('%s はステーションから %s ブロックより遠い', '%s is more than %s blocks from the station'),
     'too_long': ('プログラムが長すぎる（%s 文字まで）', 'Program too long (up to %s characters)'),
     'unclosed': ('かっこが閉じていない', 'Unclosed bracket'),

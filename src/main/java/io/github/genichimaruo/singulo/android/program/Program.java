@@ -20,14 +20,19 @@ public final class Program {
 
     /** 訳す。書き方が誤っていれば ProgramError。 */
     public static Program compile(String source) {
-        return new Program(source, Compiler.compile(source));
+        try {
+            return new Program(source, Compiler.compile(source));
+        } catch (StackOverflowError e) {
+            // 入れ子の上限で防いでいるが、取りこぼしても読み込みでサーバーやクライアントを落とさない
+            throw new ProgramError(1, "too_nested", Compiler.MAX_NESTING);
+        }
     }
 
     /** 書き方の誤り（なければ null）。 */
     @Nullable
     public static ProgramError check(String source) {
         try {
-            Compiler.compile(source);
+            compile(source);
             return null;
         } catch (ProgramError e) {
             return e;

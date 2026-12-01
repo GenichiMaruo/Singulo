@@ -222,4 +222,27 @@ public final class AndroidProgramGameTests {
         h.assertTrue(station.items().isItemValid(AndroidStationBlockEntity.SLOT_PROGRAM, card), "プログラムカードを入れられない");
         h.succeed();
     }
+
+    /**
+     * 知らせの写しは、同じリストを何重にも並べても、写す数の上限で止まる（0.24.0 のレビュー）。
+     * いっぱいのリストは送れる。
+     */
+    @GameTest(template = EMPTY)
+    public static void messageCopyStopsAtItsItemLimit(GameTestHelper h) {
+        var full = new io.github.genichimaruo.singulo.android.program.Values.PList(new java.util.ArrayList<>(java.util.Collections.nCopies(io.github.genichimaruo.singulo.android.program.Values.MAX_LIST, (Object) 0L)));
+        h.assertTrue(AndroidProgram.copy(full) instanceof io.github.genichimaruo.singulo.android.program.Values.PList, "いっぱいのリストが送れない");
+        Object nested = full;
+        for (int i = 0; i < 3; i++) {
+            nested = new io.github.genichimaruo.singulo.android.program.Values.PList(new java.util.ArrayList<>(java.util.Collections.nCopies(io.github.genichimaruo.singulo.android.program.Values.MAX_LIST, nested)));
+        }
+        long started = System.nanoTime();
+        try {
+            AndroidProgram.copy(nested);
+            h.fail("同じリストを重ねた知らせを、上限を超えて写した");
+        } catch (io.github.genichimaruo.singulo.android.program.ProgramError e) {
+            h.assertTrue("too_big".equals(e.key()), "誤りが違う: " + e.key());
+        }
+        h.assertTrue(System.nanoTime() - started < 1_000_000_000L, "写すのに時間がかかりすぎる");
+        h.succeed();
+    }
 }

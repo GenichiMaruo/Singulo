@@ -21,6 +21,8 @@ import java.util.Set;
 final class Compiler {
     /** 長さの上限（文字数・命令の数）。 */
     static final int MAX_SOURCE = 16_000, MAX_CODE = 20_000;
+    /** 式の入れ子（かっこ・符号・べき乗の重なり）の上限。読み進めるたびに呼び出しが深くなるので、これより深い式は誤りにする。 */
+    static final int MAX_NESTING = 100;
 
     private static final Set<String> KEYWORDS = Set.of("if", "elif", "else", "while", "for", "in", "def", "return", "break",
             "continue", "pass", "and", "or", "not", "True", "False", "None", "global", "is", "lambda", "class", "import", "from",
@@ -43,6 +45,8 @@ final class Compiler {
     private String function;
     private Set<String> globals = new HashSet<>();
     private int depth;
+    /** いま読んでいる式の入れ子の深さ（{@link #MAX_NESTING} まで）。 */
+    private int nesting;
     private int hidden;
     private int line = 1;
 
@@ -646,14 +650,22 @@ final class Compiler {
     }
 
     private void unary() {
-        if (accept("-")) {
-            unary();
-            emit(Code.NEG, 0, 0);
-        } else if (accept("+")) {
-            unary();
-            emit(Code.PLUS, 0, 0);
-        } else {
-            power();
+        // かっこ・リスト・呼び出しの中の式も、ここを1段ずつ通る
+        if (++nesting > MAX_NESTING) {
+            throw new ProgramError(peek().line(), "too_nested", MAX_NESTING);
+        }
+        try {
+            if (accept("-")) {
+                unary();
+                emit(Code.NEG, 0, 0);
+            } else if (accept("+")) {
+                unary();
+                emit(Code.PLUS, 0, 0);
+            } else {
+                power();
+            }
+        } finally {
+            nesting--;
         }
     }
 

@@ -79,11 +79,16 @@ public final class Values {
 
     /** range(start, stop, step)。 */
     public record Range(long start, long stop, long step) {
+        /** 並ぶ数の個数。とても広い範囲で計算があふれるなら誤り overflow。 */
         long size() {
-            if (step > 0) {
-                return stop <= start ? 0 : (stop - start + step - 1) / step;
+            try {
+                if (step > 0) {
+                    return stop <= start ? 0 : Math.addExact(Math.subtractExact(stop, start), step - 1) / step;
+                }
+                return stop >= start ? 0 : Math.subtractExact(Math.subtractExact(start, stop), step + 1) / Math.negateExact(step);
+            } catch (ArithmeticException e) {
+                throw new ProgramError("overflow");
             }
-            return stop >= start ? 0 : (start - stop - step - 1) / -step;
         }
 
         long get(long i) {
@@ -369,22 +374,38 @@ public final class Values {
         };
     }
 
+    /**
+     * base の exp 乗（exp は 0 以上）。二乗を重ねて求めるので、指数が大きくても手数は指数の桁数ぶんだけ
+     * （1回ずつ掛けると (-1) ** (10 ** 18) が終わらない）。収まらなければ ArithmeticException（誤り overflow になる）。
+     */
     private static long powExact(long base, long exp) {
-        long result = 1;
-        for (long i = 0; i < exp; i++) {
-            result = Math.multiplyExact(result, base);
-            if (result == 0 || result == 1 && base == 1) {
-                break;
-            }
+        if (base == 0) {
+            return exp == 0 ? 1 : 0;
         }
-        return result;
+        if (base == 1) {
+            return 1;
+        }
+        if (base == -1) {
+            return (exp & 1) == 0 ? 1 : -1;
+        }
+        long result = 1, square = base;
+        while (true) {
+            if ((exp & 1) != 0) {
+                result = Math.multiplyExact(result, square);
+            }
+            exp >>= 1;
+            if (exp == 0) {
+                return result;
+            }
+            square = Math.multiplyExact(square, square);
+        }
     }
 
     private static String repeat(String s, long n) {
         if (n <= 0 || s.isEmpty()) {
             return "";
         }
-        if (s.length() * n > MAX_STRING) {
+        if (n > MAX_STRING / s.length()) {                      // 掛け算であふれないよう、割って比べる
             throw new ProgramError("too_big");
         }
         return s.repeat((int) n);
@@ -394,7 +415,7 @@ public final class Values {
         if (n <= 0 || l.items.isEmpty()) {
             return new PList(List.of());
         }
-        if (l.items.size() * n > MAX_LIST) {
+        if (n > MAX_LIST / l.items.size()) {                    // 掛け算であふれないよう、割って比べる
             throw new ProgramError("too_big");
         }
         List<Object> all = new ArrayList<>();
@@ -414,7 +435,11 @@ public final class Values {
     static Object negate(Object v) {
         Long l = asLong(v);
         if (l != null) {
-            return Math.negateExact(l);
+            try {
+                return Math.negateExact(l);
+            } catch (ArithmeticException e) {
+                throw new ProgramError("overflow");
+            }
         }
         if (v instanceof Double d) {
             return -d;

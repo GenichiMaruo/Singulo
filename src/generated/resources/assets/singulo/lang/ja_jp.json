@@ -3459,6 +3459,7 @@
   "program.singulo.error.too_deep": "呼び出しが深すぎる（終わらない再帰？）",
   "program.singulo.error.too_far": "%s はステーションから %s ブロックより遠い",
   "program.singulo.error.too_long": "プログラムが長すぎる（%s 文字まで）",
+  "program.singulo.error.too_nested": "式の入れ子が深すぎる（%s 段まで）",
   "program.singulo.error.unclosed": "かっこが閉じていない",
   "program.singulo.error.undefined": "%s はまだ決めていない名前",
   "program.singulo.error.unexpected_indent": "ここで字下げしてはいけない",

@@ -1205,7 +1205,7 @@ final class AndroidProgram implements Vm.Host {
         if (topic.isEmpty() || topic.length() > 32) {
             throw new ProgramError("bad_topic", Values.repr(topic));
         }
-        Object data = args.size() >= 2 ? copy(args.get(1), 0) : null;
+        Object data = args.size() >= 2 ? copy(args.get(1)) : null;
         double r = args.size() >= 3 ? Math.min(MAX_SEND_RANGE, number(args.get(2))) : SEND_RANGE;
         if (!(r > 0)) {
             throw new ProgramError("bad_value", "send");
@@ -1240,7 +1240,21 @@ final class AndroidProgram implements Vm.Host {
     }
 
     /** 送れる値の写し（数・文字・真偽・None・場所・モブ・それらのリスト）。 */
-    private static Object copy(Object v, int depth) {
+    /** 知らせに入れられる値の数（入れ子のリストとその中身をすべて数える。いっぱいのリストを数本送れる）。 */
+    static final int MESSAGE_ITEMS = 4 * Values.MAX_LIST;
+
+    /**
+     * 知らせの中身を写す（送った後に送り手が変えても、届いた物は変わらない）。同じリストを何重にも並べると、写した数が
+     * 掛け算で増えるので、写す値の数は {@link #MESSAGE_ITEMS} まで。
+     */
+    static Object copy(Object v) {
+        return copy(v, 0, new int[1]);
+    }
+
+    private static Object copy(Object v, int depth, int[] count) {
+        if (++count[0] > MESSAGE_ITEMS) {
+            throw new ProgramError("too_big");
+        }
         if (v == null || v instanceof Boolean || v instanceof Long || v instanceof Double || v instanceof String
                 || v instanceof Values.Pos || v instanceof Values.Mob) {
             return v;
@@ -1248,7 +1262,7 @@ final class AndroidProgram implements Vm.Host {
         if (v instanceof Values.PList l && depth < MESSAGE_DEPTH) {
             List<Object> out = new ArrayList<>();
             for (Object o : l.items()) {
-                out.add(copy(o, depth + 1));
+                out.add(copy(o, depth + 1, count));
             }
             return new Values.PList(out);
         }

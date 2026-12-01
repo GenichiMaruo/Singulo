@@ -22,7 +22,10 @@ final class Builtins {
                 Object v = args.get(0);
                 Long l = Values.asLong(v);
                 if (l != null) {
-                    yield Math.absExact(l);
+                    if (l == Long.MIN_VALUE) {
+                        throw new ProgramError("overflow");
+                    }
+                    yield Math.abs(l);
                 }
                 yield Math.abs(Values.asDouble(v));
             }
