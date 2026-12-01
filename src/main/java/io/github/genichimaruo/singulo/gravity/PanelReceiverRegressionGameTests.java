@@ -84,7 +84,7 @@ public final class PanelReceiverRegressionGameTests {
                 helper.runAfterDelay(5, () -> {
                     helper.assertTrue(left.leader() && right.leader() && left.panels() == 1 && right.panels() == 1, "Bridge removal did not split the group");
                     helper.assertTrue(!helper.getBlockState(PANEL).getValue(GravityPanelBlock.POWERED)
-                            && helper.getBlockState(bridge.east()).getValue(GravityPanelBlock.POWERED), "The disconnected branch drew power");
+                            && helper.getBlockState(bridge.east()).getValue(GravityPanelBlock.POWERED), "Split power mismatch: left=" + helper.getBlockState(PANEL).getValue(GravityPanelBlock.POWERED) + ", right=" + helper.getBlockState(bridge.east()).getValue(GravityPanelBlock.POWERED) + ", active=" + left.activePanels() + "/" + right.activePanels() + ", stored=" + left.stored() + "/" + right.stored());
                     helper.setBlock(bridge, SinguloBlocks.RAYLEIGH_PANEL.get());
                     helper.runAfterDelay(5, () -> {
                         helper.assertTrue(left.leader() != right.leader() && left.activePanels() == 3 && right.activePanels() == 3,
