@@ -569,8 +569,11 @@ def _rect(uv):
 
 
 def _glass_model(tex, elements, tex_map):
+    """ガラスの塀の部品の模型。バニラのガラス板と同じく、まわりのブロックで角を暗くしない（ambientocclusion なし。
+    柱と腕はブロックの中にあるので、地面に埋めると全体が暗く見えるため）。"""
     tex_map = {'particle': tex, **tex_map}
-    return {'parent': 'minecraft:block/block', 'render_type': 'minecraft:translucent', 'textures': tex_map, 'elements': elements}
+    return {'parent': 'minecraft:block/block', 'ambientocclusion': False, 'render_type': 'minecraft:translucent',
+            'textures': tex_map, 'elements': elements}
 
 
 # 塀のすべての面を切る共通の格子（画素）。柱・腕・まっすぐ続く腕と、それを回した形の面の角がそろう（角がずれると、
@@ -616,15 +619,21 @@ _BACK = {'north': ('south', lambda f, t: [16 - f[0], 16 - t[1], 16 - t[0], 16 - 
 
 
 def _wall_part(write_json, mb, name, base, tex, textures, own, others=(), faces=tuple(_DIRS), run=False, beyond=None, joints=(),
-               cap=False):
+               cap=False, center=()):
     """塀の部品の模型。own の区画の面のうち、faces の向きで、となりに own・others の区画がない面だけを描く。
     面の絵は、同じ平面の面をまとめた形に沿った枠。
     run なら腕として、続く向き（z）の両端には枠を描かない（柱へのつなぎ目・となりの塀・向かいの腕へ続くので。ガラス板のように、
     上と下の縁だけが通る）。beyond（平面ごとの画素）にも枠を描かない（柱の面の、腕が付く所のまわり）。
     腕の端が joints（柱）の区画に接する所は、端の1画素を縁の内側の線の色で塗る（透ける地が柱の黒い角にじかに接しないように）。
     どの面にも裏の面を足し、ガラス越しに向こう側の面も見えるようにする（裏の面は表と同じ絵。外周の面なら、表と一緒に隠れる）。
-    cap なら、ブロックの外周の端（z = 0。ほかの種類の塀・ブロックへつながる所）には枠を描く。"""
+    cap なら、ブロックの外周の端（z = 0。ほかの種類の塀・ブロックへつながる所）には枠を描く。
+    center の区画の上下の面は、別の絵の四角い枠にする（柱のない十字の真ん中。z = 8 で向かいの半分へ続く）。"""
     filled = set(own) | set(others)
+    center = set(center)
+
+    def key(cell, fname, at):
+        return f'{fname}{at}' + ('c' if cell in center and fname in ('up', 'down') else '')
+
     planes, draw = {}, []
     for cell in own:
         for fname in faces:
@@ -635,17 +644,23 @@ def _wall_part(write_json, mb, name, base, tex, textures, own, others=(), faces=
     for cell, fname in draw:
         a, sign = _DIRS[fname]
         at = (cell[1] if sign > 0 else cell[0])[a]
-        planes.setdefault(f'{fname}{at}', set()).update(_rect(_face_uv(fname, list(cell[0]), list(cell[1]))))
+        planes.setdefault(key(cell, fname, at), set()).update(_rect(_face_uv(fname, list(cell[0]), list(cell[1]))))
     open_ = {k: set(v) for k, v in (beyond or {}).items()}
     run_cells = set(own) if run is True else set(run or ())
     if run_cells:
         for cell, fname in draw:
-            if fname in ('north', 'south') or cell not in run_cells:
+            if fname in ('north', 'south') or cell not in run_cells or key(cell, fname, 0).endswith('c'):
                 continue
             a, sign = _DIRS[fname]
             at = (cell[1] if sign > 0 else cell[0])[a]
             longer = [cell[0][0], cell[0][1], 0 if cap else -16], [cell[1][0], cell[1][1], 32]
             open_.setdefault(f'{fname}{at}', set()).update(_rect(_face_uv(fname, *longer)))
+    # 十字の真ん中の四角: 向かいの半分（z = 8〜16 へ映した区画）へ続くので、そこには枠を描かない
+    for cell, fname in draw:
+        k = key(cell, fname, (cell[1] if _DIRS[fname][1] > 0 else cell[0])[_DIRS[fname][0]])
+        if k.endswith('c'):
+            mirror = [cell[0][0], cell[0][1], 16 - cell[1][2]], [cell[1][0], cell[1][1], 16 - cell[0][2]]
+            open_.setdefault(k, set()).update(_rect(_face_uv(fname, *mirror)))
     # 柱へのつなぎ目: 腕の面の、柱に接する端の1画素（その向こうの柱の中の1画素が左か上なら明るい線、右か下なら暗い線）
     lines = {}
     for cell, fname in draw:
@@ -664,12 +679,12 @@ def _wall_part(write_json, mb, name, base, tex, textures, own, others=(), faces=
             u1, v1, *_ = _face_uv(fname, *theirs)
             tone = 'light' if (u1 < u0 or v1 < v0) else 'dark'
             for px_ in _rect(_face_uv(fname, *mine)):
-                lines.setdefault(f'{fname}{at}', {})[px_] = tone
+                lines.setdefault(key(cell, fname, at), {})[px_] = tone
     elements, backs = {}, []
     for cell, fname in draw:
         a, sign = _DIRS[fname]
         at = (cell[1] if sign > 0 else cell[0])[a]
-        face = {'texture': f'#{fname}{at}', 'uv': _face_uv(fname, list(cell[0]), list(cell[1]))}
+        face = {'texture': '#' + key(cell, fname, at), 'uv': _face_uv(fname, list(cell[0]), list(cell[1]))}
         if at in (0, 16):
             face['cullface'] = fname                       # ブロックの外周の面
         elements.setdefault(cell, {})[fname] = face
@@ -677,7 +692,7 @@ def _wall_part(write_json, mb, name, base, tex, textures, own, others=(), faces=
         f, t = list(cell[0]), list(cell[1])
         f[a] = t[a] = at
         back_name, back_uv = _BACK[fname]
-        back = {'texture': f'#{fname}{at}', 'uv': back_uv(list(cell[0]), list(cell[1]))}
+        back = {'texture': '#' + key(cell, fname, at), 'uv': back_uv(list(cell[0]), list(cell[1]))}
         if 'cullface' in face:
             back['cullface'] = fname
         backs.append({'from': f, 'to': t, 'faces': {back_name: back}})
@@ -713,10 +728,26 @@ def glass_wall_models(write_json, mb, mi, bs, variant, base, tex, textures):
         joint = {'north4': set().union(*[_rect(_face_uv('north', list(c[0]), list(c[1]))) for c in arms[kind]])} if kind in arms else None
         _wall_part(write_json, mb, f'{variant}_post_{kind}', base, tex, textures, post, arms.get(kind, ()), faces=('north',), beyond=joint)
     for kind, suffix in (('low', ''), ('tall', '_tall')):
-        # _cap: ほかの種類の塀・ブロックへつながる腕（Java の GlassJoin.Wall の <向き>_cap）。その端に枠を描く
+        # _cap: ほかの種類の塀・ブロックへつながる腕（Java の client/GlassWallModel が隣を見て選ぶ）。その端に枠を描く
         for cap, end in ((False, ''), (True, '_cap')):
             _wall_part(write_json, mb, f'{variant}_arm{suffix}{end}', base, tex, textures, arms[kind], post, run=True, joints=post, cap=cap)
             _wall_part(write_json, mb, f'{variant}_span{suffix}{end}', base, tex, textures, spans[kind], across[kind], run=True, cap=cap)
+    # 柱のない十字（4方向とも腕があり、柱が立たない）: まっすぐな腕を2本重ねると真ん中で面が重なってちらつくので、
+    # 南北はまっすぐ通し（_xspan）、東西は南北の腕の脇で止める（_xbranch。つなぎ目はひと続きのガラス）。
+    # 名前の高さは、自分の腕・交わる腕の順（Java の client/GlassWallModel が選ぶ）
+    tops = {'low': WALL_LOW, 'tall': 16}
+    for own_h, own_top in tops.items():
+        for other_h, other_top in tops.items():
+            branches = _cells([0, 0, 5], [ax0, other_top, 11]) + _cells([ax1, 0, 5], [16, other_top, 11])
+            through = _cells([0, 0, 5], [16, other_top, 11])
+            branch = _cells([ax0, 0, 0], [ax1, own_top, 5])
+            middle = _cells([ax0, 0, 5], [ax1, own_top, 8])
+            for cap, end in ((False, ''), (True, '_cap')):
+                _wall_part(write_json, mb, f'{variant}_xspan_{own_h}_{other_h}{end}', base, tex, textures,
+                           _cells([ax0, 0, 0], [ax1, own_top, 8]), _cells([ax0, 0, 8], [ax1, own_top, 16]) + branches, run=True, cap=cap,
+                           joints=middle, center=middle)
+                _wall_part(write_json, mb, f'{variant}_xbranch_{own_h}_{other_h}{end}', base, tex, textures,
+                           branch, through, run=True, cap=cap, joints=through)
     parts = [{'when': {'up': 'true'}, 'apply': {'model': f'{m}_post'}}]
     for side, rot in (('north', 0), ('east', 90), ('south', 180), ('west', 270)):
         for height in ('none', 'low', 'tall'):
@@ -724,13 +755,8 @@ def glass_wall_models(write_json, mb, mi, bs, variant, base, tex, textures):
             if rot:
                 apply['y'] = rot
             parts.append({'when': {'up': 'true', side: height}, 'apply': apply})
-        for height, suffix in (('low', ''), ('tall', '_tall')):
-            for up, part in (('true', 'arm'), ('false', 'span')):
-                for cap, end in (('false', ''), ('true', '_cap')):
-                    apply = {'model': f'{m}_{part}{suffix}{end}'}
-                    if rot:
-                        apply['y'] = rot
-                    parts.append({'when': {'up': up, side: height, f'{side}_cap': cap}, 'apply': apply})
+    # 腕（_arm・_span と、ほかの種類の塀へつながる端に枠を描く _cap）は状態の模型に入れず、描くときに隣を見て選んで足す
+    # （Java の client/GlassWallModel。端の枠のための状態を増やさない）
     write_json(bs / f'{variant}.json', {'multipart': parts})
     # 持ったとき: 柱と、柱を貫く低い腕（バニラの wall_inventory と同じ形。柱に隠れる腕の面は描かない）
     inventory_arm = [c for c in _cells([ax0, 0, 0], [ax1, WALL_LOW, 16]) if not (pf[2] <= c[0][2] and c[1][2] <= pt[2])]

@@ -89,9 +89,6 @@ public final class GlassStairsWaterGameTests {
         BlockPos at = new BlockPos(2, 1, 2);
         h.setBlock(at, state.setValue(net.minecraft.world.level.block.WallBlock.WATERLOGGED, true));
         h.assertTrue(h.getLevel().getFluidState(h.absolutePos(at)).is(Fluids.WATER), "Waterlogged glass wall holds no water");
-        // 端の印があっても、形はバニラの塀と同じ
-        BlockState capped = state.setValue(GlassJoin.Wall.NORTH_CAP, true);
-        h.assertTrue(GlassJoin.grid(capped).filledAt(0.5, 0.5, 0.1), "Capped wall lost its shape");
         h.succeed();
     }
 
@@ -104,16 +101,20 @@ public final class GlassStairsWaterGameTests {
         h.setBlock(mid, wall.defaultBlockState());
         h.setBlock(east, net.minecraft.world.level.block.Blocks.COBBLESTONE_WALL);
         for (BlockPos p : new BlockPos[] {west, mid}) {
-            BlockState s = wall.withCaps(h.getBlockState(p).updateShape(Direction.EAST, h.getBlockState(p.east()), h.getLevel(),
-                    h.absolutePos(p), h.absolutePos(p.east())), h.getLevel(), h.absolutePos(p));
-            h.setBlock(p, s);
+            h.setBlock(p, h.getBlockState(p).updateShape(Direction.EAST, h.getBlockState(p.east()), h.getLevel(),
+                    h.absolutePos(p), h.absolutePos(p.east())));
         }
         BlockState m = h.getBlockState(mid);
         h.assertTrue(m.getValue(net.minecraft.world.level.block.WallBlock.EAST_WALL) != net.minecraft.world.level.block.state.properties.WallSide.NONE,
                 "Glass wall does not connect to the stone wall");
-        h.assertTrue(m.getValue(GlassJoin.Wall.EAST_CAP), "No frame toward the stone wall");
-        h.assertFalse(m.getValue(GlassJoin.Wall.WEST_CAP), "Frame between two glass walls of the same glass");
-        h.assertFalse(h.getBlockState(west).getValue(GlassJoin.Wall.EAST_CAP), "Frame between two glass walls of the same glass");
+        // 端の枠は状態に持たせず、描くときに隣を見て決める（状態の数はバニラの塀と同じ）
+        h.assertTrue(wall.getStateDefinition().getPossibleStates().size() == 324, "Glass wall has extra block states");
+        int caps = wall.caps(m, h.getLevel(), h.absolutePos(mid));
+        h.assertTrue((caps >> Direction.EAST.get2DDataValue() & 1) != 0, "No frame toward the stone wall");
+        h.assertTrue((caps >> Direction.WEST.get2DDataValue() & 1) == 0, "Frame between two glass walls of the same glass");
+        BlockState w = h.getBlockState(west);
+        h.assertTrue((wall.caps(w, h.getLevel(), h.absolutePos(west)) >> Direction.EAST.get2DDataValue() & 1) == 0,
+                "Frame between two glass walls of the same glass");
         h.succeed();
     }
 }

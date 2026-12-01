@@ -1,5 +1,6 @@
 {
   "parent": "minecraft:block/block",
+  "ambientocclusion": false,
   "render_type": "minecraft:translucent",
   "textures": {
     "particle": "singulo:block/android_gate_glass",

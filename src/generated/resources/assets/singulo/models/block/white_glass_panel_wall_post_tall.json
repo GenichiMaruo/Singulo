@@ -1,5 +1,6 @@
 {
   "parent": "minecraft:block/block",
+  "ambientocclusion": false,
   "render_type": "minecraft:translucent",
   "textures": {
     "particle": "singulo:block/white_glass_panel",

@@ -233,90 +233,19 @@ public final class GlassJoin {
     /**
      * ガラスの塀（0.24.0）。元のガラスとの間と、同じガラスの塀・階段・ハーフブロックに覆われた面を描かない（塀どうしの腕のつなぎ目など）。
      * 水に浸かると、ガラスの中には水が入っていないように見せる（client/GlassStairsWater）。
+     * 腕の端の枠は、描くときに隣を見て決める（client/GlassWallModel。状態を増やさない）。
      */
     public static class Wall extends net.minecraft.world.level.block.WallBlock implements Shaped {
-        /**
-         * その向きの腕が、ほかの種類の塀・ブロックにつながっているか（端に枠を描く）。同じガラスの塀・元のガラス・同じガラスの
-         * 階段とハーフブロックへ続くときは描かない（ひと続きのガラスに見せる）。
-         */
-        public static final net.minecraft.world.level.block.state.properties.BooleanProperty NORTH_CAP =
-                net.minecraft.world.level.block.state.properties.BooleanProperty.create("north_cap");
-        public static final net.minecraft.world.level.block.state.properties.BooleanProperty EAST_CAP =
-                net.minecraft.world.level.block.state.properties.BooleanProperty.create("east_cap");
-        public static final net.minecraft.world.level.block.state.properties.BooleanProperty SOUTH_CAP =
-                net.minecraft.world.level.block.state.properties.BooleanProperty.create("south_cap");
-        public static final net.minecraft.world.level.block.state.properties.BooleanProperty WEST_CAP =
-                net.minecraft.world.level.block.state.properties.BooleanProperty.create("west_cap");
-        private static final java.util.Map<Direction, net.minecraft.world.level.block.state.properties.BooleanProperty> CAPS = java.util.Map.of(
-                Direction.NORTH, NORTH_CAP, Direction.EAST, EAST_CAP, Direction.SOUTH, SOUTH_CAP, Direction.WEST, WEST_CAP);
-        private static final java.util.Map<Direction, net.minecraft.world.level.block.state.properties.EnumProperty<
-                net.minecraft.world.level.block.state.properties.WallSide>> SIDES = java.util.Map.of(
-                Direction.NORTH, NORTH_WALL, Direction.EAST, EAST_WALL, Direction.SOUTH, SOUTH_WALL, Direction.WEST, WEST_WALL);
-
         private final Supplier<Block> base;
-        /** バニラの塀が形を作ったときの端の値（形の表はその値の状態だけを持つので、引くときはその値にそろえる）。 */
-        private final boolean shapeCaps;
 
         public Wall(Supplier<Block> base, Properties properties) {
             super(properties);
             this.base = base;
-            this.shapeCaps = defaultBlockState().getValue(NORTH_CAP);
-            BlockState d = defaultBlockState();
-            for (var cap : CAPS.values()) d = d.setValue(cap, false);
-            registerDefaultState(d);
         }
 
         @Override
         public Block base() {
             return base.get();
-        }
-
-        @Override
-        protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
-            super.createBlockStateDefinition(builder);
-            builder.add(NORTH_CAP, EAST_CAP, SOUTH_CAP, WEST_CAP);
-        }
-
-        /** 形の表を引く状態（端の値は形に関係ない）。 */
-        private BlockState shapeState(BlockState state) {
-            for (var cap : CAPS.values()) state = state.setValue(cap, shapeCaps);
-            return state;
-        }
-
-        @Override
-        protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
-                                                                      net.minecraft.world.phys.shapes.CollisionContext context) {
-            return super.getShape(shapeState(state), level, pos, context);
-        }
-
-        @Override
-        protected net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(BlockState state, net.minecraft.world.level.BlockGetter level,
-                                                                               BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
-            return super.getCollisionShape(shapeState(state), level, pos, context);
-        }
-
-        @Override
-        public BlockState getStateForPlacement(BlockPlaceContext context) {
-            BlockState state = super.getStateForPlacement(context);
-            return state == null ? null : withCaps(state, context.getLevel(), context.getClickedPos());
-        }
-
-        @Override
-        protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, net.minecraft.world.level.LevelAccessor level,
-                                         BlockPos pos, BlockPos neighborPos) {
-            BlockState updated = super.updateShape(state, direction, neighbor, level, pos, neighborPos);
-            return updated.getBlock() == this ? withCaps(updated, level, pos) : updated;
-        }
-
-        /** 腕のある向きごとに、その先がひと続きのガラス（同じガラスの塀・元のガラス・同じガラスの形）でなければ端に枠を描く。 */
-        public BlockState withCaps(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
-            for (Direction d : Direction.Plane.HORIZONTAL) {
-                boolean arm = state.getValue(SIDES.get(d)) != net.minecraft.world.level.block.state.properties.WallSide.NONE;
-                BlockState n = level.getBlockState(pos.relative(d));
-                boolean same = n.is(this) || n.is(base.get()) || shapedOf(n, base.get());
-                state = state.setValue(CAPS.get(d), arm && !same);
-            }
-            return state;
         }
 
         @Override
@@ -328,6 +257,30 @@ public final class GlassJoin {
             BlockState part = matchingPart(adjacent, glass);
             if (part != null) return covered(state, part, direction);
             return super.skipRendering(state, adjacent, direction);
+        }
+
+        /** 向き d の腕の状態。 */
+        public static net.minecraft.world.level.block.state.properties.WallSide side(BlockState state, Direction d) {
+            return state.getValue(switch (d) {
+                case NORTH -> NORTH_WALL;
+                case EAST -> EAST_WALL;
+                case SOUTH -> SOUTH_WALL;
+                default -> WEST_WALL;
+            });
+        }
+
+        /**
+         * 腕の端に枠を描く向き（ビット {@code Direction#get2DDataValue}）。腕の先が、同じガラスの塀・元のガラス・同じガラスの
+         * 階段とハーフブロックへ続くときは描かず（ひと続きのガラスに見せる）、ほかの種類の塀・ブロックへつながるときだけ描く。
+         */
+        public int caps(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+            int caps = 0;
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                if (side(state, d) == net.minecraft.world.level.block.state.properties.WallSide.NONE) continue;
+                BlockState n = level.getBlockState(pos.relative(d));
+                if (!(n.is(this) || n.is(base.get()) || shapedOf(n, base.get()))) caps |= 1 << d.get2DDataValue();
+            }
+            return caps;
         }
     }
 
