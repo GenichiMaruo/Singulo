@@ -44,7 +44,7 @@ class LocalizationSemanticsTests(unittest.TestCase):
 
     def test_handbook_hints_leave_encounters_unnamed(self):
         encounters = ('foundry_overseer', 'ergosphere_leviathan', 'horizon_warden',
-                      'echo_sentinel', 'gravity_remnant')
+                      'echo_sentinel', 'gravity_remnant', 'nine_tails')
         for path in LANG.glob('*.json'):
             catalog = json.loads(path.read_text(encoding='utf-8'))
             names = {text for key, text in catalog.items() if key.startswith('ruin.singulo.')}

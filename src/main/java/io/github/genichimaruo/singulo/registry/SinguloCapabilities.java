@@ -112,6 +112,10 @@ public final class SinguloCapabilities {
                 (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SinguloBlockEntities.ANDROID_STATION.get(),
                 (be, side) -> be.automationItems());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.ANDROID_UPGRADE_BENCH.get(),
+                (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SinguloBlockEntities.ANDROID_UPGRADE_BENCH.get(),
+                (be, side) -> be.automationItems());
         catalystDevice(event, SinguloBlockEntities.WORLDLINE_ANCHOR_ADVANCED.get());
         catalystDevice(event, SinguloBlockEntities.SHIELD_TOWER.get());
         catalystDevice(event, SinguloBlockEntities.TIPLER_CYLINDER.get());
@@ -183,6 +187,8 @@ public final class SinguloCapabilities {
                 SinguloItems.INERTIAL_CONTROL_GAUNTLET.get(), SinguloItems.GRAVITON_MANIPULATOR.get());
         event.registerItem(Capabilities.EnergyStorage.ITEM,
                 (stack, ctx) -> io.github.genichimaruo.singulo.item.NeutrinoScannerItem.energy(stack), SinguloItems.NEUTRINO_SCANNER.get());
+        event.registerItem(Capabilities.EnergyStorage.ITEM,
+                (stack, ctx) -> io.github.genichimaruo.singulo.item.PortableJammerItem.energy(stack), SinguloItems.PORTABLE_JAMMER.get());
 
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.NEUTRINO_OBSERVATORY.get(),
                 (be, side) -> be.energy());

@@ -57,6 +57,17 @@ public final class NatureGameTests {
         be.energy().setEnergy(be.energy().getMaxEnergyStored());
         helper.assertFalse(be.fire(null), "避雷針がないのに撃った");
         helper.assertTrue(be.energy().getEnergyStored() == be.energy().getMaxEnergyStored(), "撃たないのに電力を使った");
+        BlockPos east = tower.east(2);
+        BlockPos south = tower.south(2);
+        helper.setBlock(south, Blocks.LIGHTNING_ROD);
+        helper.setBlock(east, Blocks.LIGHTNING_ROD);
+        helper.assertTrue(helper.absolutePos(east).equals(be.findRod()), "等距離の避雷針の優先順が変わった");
+        helper.setBlock(east.above(), Blocks.LIGHTNING_ROD);
+        helper.assertTrue(helper.absolutePos(south).equals(be.findRod()), "積み重ねた避雷針の下段を狙った");
+        helper.setBlock(south, Blocks.AIR);
+        helper.assertTrue(helper.absolutePos(east.above()).equals(be.findRod()), "避雷針の撤去が即時反映されなかった");
+        helper.setBlock(east.above(), Blocks.AIR);
+        helper.setBlock(east, Blocks.AIR);
         helper.succeed();
     }
 

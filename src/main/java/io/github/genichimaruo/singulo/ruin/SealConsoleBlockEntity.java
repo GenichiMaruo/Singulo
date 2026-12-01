@@ -35,7 +35,7 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
     /** 重力異常点が縮み始めた・戻り始めたゲーム時刻（描画用。0 ならずっと今の状態）。 */
     private long anomalyChangedAt;
     /** 中継器がそろう前に入り込まれたときの警報。 */
-    private final IntrusionAlarm alarm = new IntrusionAlarm(true);
+    private final IntrusionAlarm alarm = new IntrusionAlarm();
 
     /** ボスが現れてから、重力異常点が縮んで消えるまでの tick。 */
     public static final int ANOMALY_SHRINK_TICKS = 40;

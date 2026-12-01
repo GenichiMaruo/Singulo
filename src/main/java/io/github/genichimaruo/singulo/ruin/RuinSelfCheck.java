@@ -20,7 +20,7 @@ import net.minecraftforge.event.server.ServerStartedEvent;
  */
 public final class RuinSelfCheck {
     static final String[] RUINS = {"observation_post", "research_building", "culture_facility", "final_lab", "sunken_reactor",
-            "android_lab"};
+            "android_lab", "hangar"};
     static final int SEARCH_RADIUS_CHUNKS = 160;
 
     private RuinSelfCheck() {}
@@ -42,7 +42,7 @@ public final class RuinSelfCheck {
                 Singulo.LOGGER.error("[ruin-check] {}: not found within {} chunks", ruin, SEARCH_RADIUS_CHUNKS);
                 continue;
             }
-            BlockPos pos = found.getFirst();
+            BlockPos pos = found.get(0);
             BlockPos cachePos = findCache(level, pos, ruin);
             if (cachePos == null) {
                 Singulo.LOGGER.error("[ruin-check] {}: located at {} but no cache was generated", ruin, pos);
@@ -142,7 +142,8 @@ public final class RuinSelfCheck {
         int cz = center.getZ() >> 4;
         // 研究所は主立坑から最大4チャンクほど離れて広がる。研究棟・培養施設は幅50ブロックほどで、向きによって保管庫が
         // 見つかった位置から4チャンク近く離れる。前室のある最終実験施設・沈んだ炉心区画は100ブロックほどの広さ
-        int r = "final_lab".equals(ruin) || "sunken_reactor".equals(ruin) ? 7 : "observation_post".equals(ruin) ? 3 : 5;
+        int r = "final_lab".equals(ruin) || "sunken_reactor".equals(ruin) || "hangar".equals(ruin) ? 7
+                : "observation_post".equals(ruin) ? 3 : 5;
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
                 LevelChunk chunk = level.getChunk(cx + dx, cz + dz);

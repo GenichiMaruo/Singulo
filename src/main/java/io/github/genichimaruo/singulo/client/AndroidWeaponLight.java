@@ -2,10 +2,12 @@ package io.github.genichimaruo.singulo.client;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.LinkedHashMap;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -53,6 +55,8 @@ public final class AndroidWeaponLight extends RenderType {
     private static final MultiBufferSource.BufferSource BATCH = weaponBuffers();
     private static boolean queued;
     private static boolean drawingTerrain;
+    private static boolean queuedJets;
+    private static boolean jetsForParticles;
 
     private static MultiBufferSource.BufferSource weaponBuffers() {
         var layers = new LinkedHashMap<RenderType, BufferBuilder>();
@@ -112,10 +116,23 @@ public final class AndroidWeaponLight extends RenderType {
         if (drawingTerrain) {
             drawingTerrain = false;
             WeaponTransparency.finish(Minecraft.getInstance().getMainRenderTarget());
+            jetsForParticles = queuedJets;
+            queuedJets = false;
+        }
+    }
+
+    public static void drawParticleBatch(ParticleRenderType type, Runnable draw) {
+        if (jetsForParticles && (type == ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT || type == ParticleRenderType.TERRAIN_SHEET)) {
+            WeaponTransparency.drawParticles(draw);
+        } else {
+            draw.run();
         }
     }
 
     static void onRenderStage(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) finishTerrain();
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES || event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            jetsForParticles = queuedJets = false;
+        }
     }
 }

@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.ruin.BossScaling;
 import io.github.genichimaruo.singulo.ruin.LastArchivist;
@@ -252,6 +253,10 @@ public final class BossFairnessGameTests {
         io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(helper);
         LastArchivist b = archivist(helper);
         BlockPos pos = b.home().offset(0, -3, 0);
+        BlockPos legacy = pos.east(), wrongLayer = pos.above();
+        var level = helper.getLevel();
+        var previousLayer = level.getBlockState(wrongLayer);
+        level.setBlock(legacy, Blocks.STONE.defaultBlockState(), 3);
         helper.getLevel().setBlock(pos, Blocks.WATER.defaultBlockState(), 3);
         call(b, LastArchivist.class, "fillFloor", helper);
         helper.assertFalse(helper.getLevel().getBlockState(pos).is(Blocks.WATER), "床で埋まらない");
@@ -259,6 +264,9 @@ public final class BossFairnessGameTests {
         reloaded.load(b.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
         call(reloaded, LastArchivist.class, "clearFloor", helper);
         helper.assertTrue(helper.getLevel().getBlockState(pos).is(Blocks.WATER), "元の水に戻らない: " + helper.getLevel().getBlockState(pos));
+        helper.assertTrue(level.getBlockState(legacy).isAir(), "旧形式の床を空気に戻さない");
+        helper.assertTrue(level.getBlockState(wrongLayer).is(holo.getBlock()), "床面にないホログラムまで消した");
+        level.setBlock(wrongLayer, previousLayer, 3);
         b.discard();
         reloaded.discard();
         helper.succeed();

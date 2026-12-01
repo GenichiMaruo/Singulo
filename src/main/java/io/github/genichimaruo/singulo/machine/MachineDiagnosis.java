@@ -7,6 +7,7 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.fluids.FluidStack;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 /**
@@ -86,10 +87,13 @@ public final class MachineDiagnosis {
                 }
             }
             boolean fluidsReady = true;
-            for (MachineRecipe.FluidInput in : r.fluidIngredients()) {
-                long have = availableFluid(tanks, in);
-                if (have > 0) matched++;
-                if (have < in.amount()) fluidsReady = false;
+            if (!r.fluidIngredients().isEmpty()) {
+                var reservation = new RecipeFluidReservation(tanks.size(), tanks::get);
+                for (MachineRecipe.FluidInput in : r.fluidIngredients()) {
+                    long missing = reservation.reserve(in.fluid(), in.amount());
+                    if (missing < in.amount()) matched++;
+                    if (missing > 0) fluidsReady = false;
+                }
             }
             boolean aligned = board && requiredParts == boardCount && r.matchesAssemblyMaterials(inputs);
             if (board && r.hasAssemblyShape() && fluidsReady && matched == total && requiredParts == boardCount
@@ -146,13 +150,7 @@ public final class MachineDiagnosis {
                 lines.add(Component.translatable("gui.singulo.reason.need_item", name, in.count() - have));
             }
         }
-        for (MachineRecipe.FluidInput in : best.fluidIngredients()) {
-            long have = availableFluid(tanks, in);
-            if (have < in.amount()) {
-                lines.add(Component.translatable("gui.singulo.reason.need_fluid", in.fluid().getFluidType().getDescription(),
-                        in.amount() - have, in.amount()));
-            }
-        }
+        addMissingFluids(lines, best.fluidIngredients(), tanks);
         if (best.minSize() > 0 && structureSize < best.minSize()) {
             lines.add(Component.translatable("gui.singulo.reason.too_small", best.minSize(), structureSize));
             if (lines.size() == 2) {
@@ -166,8 +164,15 @@ public final class MachineDiagnosis {
         return new Result(kind, lines);
     }
 
-    private static long availableFluid(List<FluidStack> tanks, MachineRecipe.FluidInput in) {
-        return tanks.stream().filter(t -> !t.isEmpty() && t.getFluid().isSame(in.fluid()))
-                .mapToLong(FluidStack::getAmount).sum();
+    private static void addMissingFluids(List<Component> lines, List<MachineRecipe.FluidInput> inputs, List<FluidStack> tanks) {
+        if (inputs.isEmpty()) return;
+        var required = new LinkedHashMap<net.minecraft.world.level.material.Fluid, Long>();
+        for (var input : inputs) required.merge(input.fluid(), (long) input.amount(), Long::sum);
+        var reservation = new RecipeFluidReservation(tanks.size(), tanks::get);
+        required.forEach((fluid, amount) -> {
+            long missing = reservation.reserve(fluid, amount);
+            if (missing > 0) lines.add(Component.translatable("gui.singulo.reason.need_fluid",
+                    fluid.getFluidType().getDescription(), missing, amount));
+        });
     }
 }

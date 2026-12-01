@@ -29,6 +29,8 @@
   "client": [
     "LegacyStockCountMixin",
     "AndroidWeaponTerrainMixin",
+    "HologramChunkMixin",
+    "JetParticleMixin",
     "RayleighLightTextureMixin",
     "RayleighGameRendererMixin",
     "PonderLightingMixin",

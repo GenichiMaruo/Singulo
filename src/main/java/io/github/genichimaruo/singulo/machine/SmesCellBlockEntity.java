@@ -162,6 +162,12 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
         return side == getBlockState().getValue(AbstractMachineBlock.FACING) ? output : input;
     }
 
+    @Override
+    public void setBlockState(BlockState state) {
+        Direction previousFront = getBlockState().getValue(AbstractMachineBlock.FACING);
+        super.setBlockState(state);
+    }
+
     public static void serverTick(Level level, BlockPos pos, BlockState state, SmesCellBlockEntity be) {
         Direction front = state.getValue(AbstractMachineBlock.FACING);
         be.updateTransferTick();

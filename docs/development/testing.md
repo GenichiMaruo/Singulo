@@ -18,6 +18,19 @@ GameTestは毎回ワールドと結果JSONを消してから始める。同じ�
 
 ## 修正中の短い再検証
 
+### Rustのネイティブライブラリ
+
+CargoがPATHにあると、Gradleは開発機向けのライブラリをビルドし、開発用クラスパスと配布JARに加える。Rustを別の場所に入れた場合は環境変数 `CARGO` に実行ファイルのパスを指定できる。WindowsではMSVCのC++ビルドツールとWindows SDKを使う。
+
+```sh
+cargo test --locked --manifest-path native/Cargo.toml
+bash ./gradlew build -PsinguloNative=true
+```
+
+`-PsinguloNative=true` はRustが使えないときにビルドを停止し、GameTestでJNIの読み込みを検査する。`-PsinguloNative=false` でJavaのみの構成を検査できる。全検証CIの配布JARにはWindowsのx64、LinuxとmacOSのx64・ARM64用のライブラリを収録する。その他の環境ではJava実装で動作する。
+
+### GameTestの選択
+
 ```sh
 bash ./gradlew -Ploader=forge runGameTestServer -PtestClasses=SupplyPortGameTests,CatalystPersistenceGameTests
 python3 tools/check_gametests.py --build-dir build/forge --classes SupplyPortGameTests,CatalystPersistenceGameTests
@@ -43,6 +56,21 @@ bash ./gradlew -Ploader=forge runGameTestServer -PtestClasses=RecipeIndexGameTes
 
 実行時間の大小は合否条件にしない。キャッシュの再利用、読み取り回数、同じ結果、即時の無効化といった安定した条件を通常の回帰検査に残す。
 
+## ドローン経路探索とジェット鍛造炉のRust実装
+
+Java 21とCargoを用意して以下を実行すると、現在のOS・CPU向けのライブラリをビルドし、JARに同梱する。WindowsではMSVCのC++ビルドツールとWindows SDKも使用する。通常のゲーム起動には同梱のライブラリを使う。
+
+```sh
+./gradlew build -PsinguloNative=true
+./gradlew runGameTestServer -PsinguloNative=true -PtestClasses=DronePathGameTests
+```
+
+経路の検査では、密閉した部屋、開け直した戸口、溶岩、空への出口についてJava版とRust版の結果を照合する。描画の検査は既存のcosmicレビューで主ジェットの頂点と陰影を照合する。
+
+Cargoが見つからない環境での通常ビルド、または `-PsinguloNative=false` でのビルドでは、ホスト用ライブラリのコンパイルを省く。ゲーム起動時に対応するライブラリがない場合はJavaで処理する。ライブラリ同梱のJARで両者を比較するには、Javaで測定する起動にJVM引数 `-Dsingulo.disableNative=true` を追加する。
+
+配布用CIではWindows x86-64、Linux x86-64・ARM64、macOS x86-64・ARM64のライブラリを1つのJARにまとめる。
+
 ## 実クライアントの検査
 
 ```sh
@@ -55,6 +83,16 @@ python3 tools/review/check_gui_png.py
 GUIの自動操作は`tools/review/`に置く。機械の固定データによる画面は、画面切替後に実際の描画が2フレーム完了してから撮影する。単にtickが一定回数過ぎるのを待たない。全250枚について、画像の存在・寸法・黒画面でないことを検査し、文字と状態表示、インベントリ、資材口のツールチップは追加の画素検査を行う。
 
 PNGはPillowで読み取る。旧デコーダーとの全RGB値の一致を確認している。撮影数や検査範囲を変更するときは、CI、画素検証、公開用の証跡確認、その単体テストを一緒に更新する。
+
+### アンドロイドのアニメーション
+
+新しい動作は `AndroidModel` が渡す動作開始からの時間 `t` で姿勢を決める。装備の描画レイヤーには同じフレームの `partialTick` が届く。行動に付随する動きには `android.stateTime(partialTick)`、行動をまたぐ周期運動には `android.animationAge(partialTick)` を使う。座標や向きがサーバーから tick ごとに届く場合は、クライアント側で前回値と今回値を保持し、その間の姿勢を描く。
+
+`AndroidRenderer` と `AndroidModel` がワールドと装備画面の時刻、行動切り替え時の姿勢の補間を担当する。共通の描画テストは `AndroidKind.values()` から対象を列挙し、新しく登録した型も検査する。
+
+```sh
+bash ./gradlew --no-configuration-cache -I tools/review/android-weapon.gradle runClient
+```
 
 ## JEIの配置・素材転送の検査
 

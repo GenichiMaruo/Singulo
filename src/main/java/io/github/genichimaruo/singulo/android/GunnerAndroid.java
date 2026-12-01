@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.android;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -166,6 +167,9 @@ public class GunnerAndroid extends RuinAndroid {
     /** 構えている間の狙いの点（相手の体の中心）。描画で、銃身をここへぴったり向ける。 */
     private static final EntityDataAccessor<Vector3f> AIM = SynchedEntityData.defineId(GunnerAndroid.class, EntityDataSerializers.VECTOR3);
     private int clientPistolState = STATE_IDLE;
+    @Nullable private Vec3 previousAim, currentAim;
+    private record RailAim(Vec3 muzzle, Vec3 end) {}
+    @Nullable private RailAim previousRail, currentRail;
     private float clientHolsterFrom;
     private float clientPistolAimFrom;
 
@@ -309,9 +313,31 @@ public class GunnerAndroid extends RuinAndroid {
         return fxOrigin().add(new Vec3(entityData.get(RAIL_TO)));
     }
 
+    /** Once the rail locks, its telegraph, weapon and shot all point at the server's exact line. */
+    private boolean trackingRail(float partialTick) {
+        int state = state();
+        return state == STATE_RAIL_ASSEMBLE
+                || state == STATE_RAIL_CHARGE && stateTime(partialTick) < railCharge() - RAIL_LOCK;
+    }
+
+    public Vec3 railFrom(float partialTick) {
+        return previousRail != null && trackingRail(partialTick)
+                ? previousRail.muzzle.lerp(currentRail.muzzle, partialTick) : railFrom();
+    }
+
+    public Vec3 railTo(float partialTick) {
+        return previousRail != null && trackingRail(partialTick)
+                ? previousRail.end.lerp(currentRail.end, partialTick) : railTo();
+    }
+
     /** 構えている間の狙いの点。 */
     public Vec3 aim() {
         return fxOrigin().add(new Vec3(entityData.get(AIM)));
+    }
+
+    /** Between shots the barrel follows the target between the two most recent client ticks. */
+    public Vec3 aim(float partialTick) {
+        return previousAim == null ? aim() : previousAim.lerp(currentAim, partialTick);
     }
 
     /** 狙いの点を at にする（構えている間、毎 tick）。 */
@@ -441,6 +467,9 @@ public class GunnerAndroid extends RuinAndroid {
         int s = state();
         if (s == STATE_RAIL_CHARGE || s == STATE_RAIL_FIRE) {
             box = box.minmax(new AABB(railFrom(), railTo()));
+            if (previousRail != null && trackingRail(0)) {
+                box = box.minmax(new AABB(previousRail.muzzle, previousRail.end)).minmax(new AABB(currentRail.muzzle, currentRail.end));
+            }
         }
         return box;
     }
@@ -450,6 +479,11 @@ public class GunnerAndroid extends RuinAndroid {
     /** カートリッジ1本で撃てる数と、今の残り（撃てた数だけ減り、リロードで満ちる。障害物で撃てなかった分は減らない）。 */
     static final int MAGAZINE = 3;
     private int ammo = MAGAZINE;
+
+    /** カートリッジ1本で撃てる数（武器の改造1回ごとに +1）。 */
+    public int magazine() {
+        return MAGAZINE + weaponLevel();
+    }
 
     /** リロードの仕草を始める（空のカートリッジを抜く）。終わると弾が満ちる（途中で構えたら、やり直し）。 */
     private void startReload() {
@@ -477,6 +511,22 @@ public class GunnerAndroid extends RuinAndroid {
     @Override
     public void tick() {
         super.tick();
+        if (level().isClientSide) {
+            if (state() == STATE_SHOT) {
+                Vec3 next = aim();
+                previousAim = currentAim == null ? next : currentAim;
+                currentAim = next;
+            } else {
+                previousAim = currentAim = null;
+            }
+            if (trackingRail(0)) {
+                RailAim next = new RailAim(railFrom(), railTo());
+                previousRail = currentRail == null ? next : currentRail;
+                currentRail = next;
+            } else {
+                previousRail = currentRail = null;
+            }
+        }
         if (level() instanceof ServerLevel) {
             if (state() != STATE_RAIL_ASSEMBLE && state() != STATE_RAIL_CHARGE) crossPartner = null;
             if (booster != null && (!railOut(state()) || state() == STATE_RAIL_STOW || !booster.isAlive())) {
@@ -500,7 +550,7 @@ public class GunnerAndroid extends RuinAndroid {
                 } else if (reloadTicks == RELOAD_DONE) {
                     playSound(SoundEvents.CROSSBOW_LOADING_END, 0.5F, 2.0F);       // エネルギーが満ちた
                     reloadTicks = -1;
-                    ammo = MAGAZINE;
+                    ammo = magazine();
                 }
             }
             LivingEntity foe = getTarget();
@@ -513,7 +563,7 @@ public class GunnerAndroid extends RuinAndroid {
                     gesture(GESTURE_TWIRL, null);
                     playSound(SoundEvents.ARMOR_EQUIP_IRON, 0.6F, 1.8F);
                 }
-            } else if (freeHands && ammo < MAGAZINE && reloadTicks < 0) {
+            } else if (freeHands && ammo < magazine() && reloadTicks < 0) {
                 startReload();
             }
             // 作業中だけ、歩く速さを上げる

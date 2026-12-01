@@ -86,6 +86,11 @@ public final class SinguloEntities {
     public static final Supplier<EntityType<io.github.genichimaruo.singulo.ruin.FoundryOverseer>> FOUNDRY_OVERSEER = REGISTER.register(
             "foundry_overseer", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.ruin.FoundryOverseer::new, MobCategory.MONSTER)
                     .sized(2.4F, 2.4F).clientTrackingRange(12).fireImmune().build(Singulo.id("foundry_overseer").toString()));
+    /** 機体格納庫のボス（0.24.0）: 9本の機械の尾と一体化した、暴走したアンドロイド。床から浮かぶ。段階3で素顔になり、少し小さくなる。 */
+    public static final Supplier<EntityType<io.github.genichimaruo.singulo.ruin.NineTails>> NINE_TAILS = REGISTER.register(
+            "nine_tails", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.ruin.NineTails::new, MobCategory.MONSTER)
+                    .sized(io.github.genichimaruo.singulo.ruin.NineTails.WIDTH, io.github.genichimaruo.singulo.ruin.NineTails.HEIGHT)
+                    .clientTrackingRange(12).updateInterval(1).fireImmune().build(Singulo.id("nine_tails").toString()));
     /** 前室の中ボス: 封じ込め搬送機（最終実験施設の格納庫）と、暴走した炉殻修理機（沈んだ炉心区画の整備場）。 */
     public static final Supplier<EntityType<io.github.genichimaruo.singulo.ruin.ContainmentHauler>> CONTAINMENT_HAULER = REGISTER.register(
             "containment_hauler", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.ruin.ContainmentHauler::new, MobCategory.MONSTER)
@@ -125,6 +130,10 @@ public final class SinguloEntities {
     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.SparkAndroid>> SPARK_ANDROID = REGISTER.register(
             "spark_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.SparkAndroid::new, MobCategory.MONSTER)
                     .sized(0.55F, 1.65F).clientTrackingRange(10).build(Singulo.id("spark_android").toString()));
+    /** 換装型アンドロイド「ルナール」（機体格納庫の九尾の報酬のメモリから印刷する）。 */
+    public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.ShiftAndroid>> SHIFT_ANDROID = REGISTER.register(
+            "shift_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.ShiftAndroid::new, MobCategory.MONSTER)
+                    .sized(0.55F, 1.65F).clientTrackingRange(10).build(Singulo.id("shift_android").toString()));
     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.SaberAndroid>> SABER_ANDROID = REGISTER.register(
             "saber_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.SaberAndroid::new, MobCategory.MONSTER)
                     .sized(0.55F, 1.65F).clientTrackingRange(10).build(Singulo.id("saber_android").toString()));
@@ -139,6 +148,19 @@ public final class SinguloEntities {
                     io.github.genichimaruo.singulo.android.AndroidLaser::new, MobCategory.MISC)
                     .sized(1.8F, 4.0F).clientTrackingRange(8).updateInterval(10).build(Singulo.id("android_laser").toString()));
 
+    /** 実体として作っているが見た目は現象なので、Jade・WTHIT で名前を出さないもの。 */
+    /** 九尾の飛び道具（尾の砲の弾・狐火・曲射の砲弾）。保存しない。 */
+    public static final Supplier<EntityType<io.github.genichimaruo.singulo.ruin.NineTailsOrb>> NINE_TAILS_ORB = REGISTER.register(
+            "nine_tails_orb", () -> EntityType.Builder.<io.github.genichimaruo.singulo.ruin.NineTailsOrb>of(
+                    io.github.genichimaruo.singulo.ruin.NineTailsOrb::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(10).updateInterval(1).noSave().fireImmune()
+                    .build(Singulo.id("nine_tails_orb").toString()));
+
+    public static java.util.List<EntityType<?>> hiddenFromTooltips() {
+        return java.util.List.of(MICRO_BLACK_HOLE.get(), WARDEN_SINGULARITY.get(), INFALLING_BLOCK.get(),
+                ANDROID_CRESCENT.get(), ANDROID_LASER.get(), NINE_TAILS_ORB.get());
+    }
+
     public static void registerAttributes(EntityAttributeCreationEvent event) {
         event.put(BLADE_ANDROID.get(), io.github.genichimaruo.singulo.android.RuinAndroid.createAttributes().build());
         event.put(WHIP_ANDROID.get(), io.github.genichimaruo.singulo.android.RuinAndroid.createAttributes().build());
@@ -148,6 +170,7 @@ public final class SinguloEntities {
         event.put(GUNNER_ANDROID.get(), io.github.genichimaruo.singulo.android.GunnerAndroid.createAttributes().build());
         event.put(KATANA_ANDROID.get(), io.github.genichimaruo.singulo.android.KatanaAndroid.createAttributes().build());
         event.put(SPARK_ANDROID.get(), io.github.genichimaruo.singulo.android.SparkAndroid.createAttributes().build());
+        event.put(SHIFT_ANDROID.get(), io.github.genichimaruo.singulo.android.ShiftAndroid.createAttributes().build());
         event.put(SECURITY_DRONE.get(), SecurityDrone.createAttributes().build());
         event.put(CARGO_DRONE.get(), io.github.genichimaruo.singulo.drone.CargoDrone.createAttributes().build());
         event.put(HORIZON_WARDEN.get(), HorizonWarden.createAttributes().build());
@@ -158,6 +181,7 @@ public final class SinguloEntities {
         event.put(ERGOSPHERE_LEVIATHAN.get(), io.github.genichimaruo.singulo.ruin.ErgosphereLeviathan.createAttributes().build());
         event.put(LAST_ARCHIVIST.get(), io.github.genichimaruo.singulo.ruin.LastArchivist.createAttributes().build());
         event.put(FOUNDRY_OVERSEER.get(), io.github.genichimaruo.singulo.ruin.FoundryOverseer.createAttributes().build());
+        event.put(NINE_TAILS.get(), io.github.genichimaruo.singulo.ruin.NineTails.createAttributes().build());
     }
 
     private SinguloEntities() {}

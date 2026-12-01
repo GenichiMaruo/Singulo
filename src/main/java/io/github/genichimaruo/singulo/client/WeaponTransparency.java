@@ -14,15 +14,18 @@ import java.io.IOException;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.system.MemoryStack;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL30;
 
 /** Fast/Fancy equivalent of Fabulous' depth-sorted weapon and translucent terrain layers. */
 final class WeaponTransparency {
     private static final float[] TRANSPARENT = {0, 0, 0, 0};
     private static ShaderInstance shader;
+    private static ShaderInstance particleShader;
     private static TextureTarget weapons;
     private static TextureTarget terrain;
 
@@ -30,9 +33,12 @@ final class WeaponTransparency {
 
     static void registerShaders(RegisterShadersEvent event) {
         shader = null;
+        particleShader = null;
         try {
             event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("weapon_transparency"),
                     DefaultVertexFormat.POSITION), loaded -> shader = loaded);
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("jet_particles"),
+                    DefaultVertexFormat.PARTICLE), loaded -> particleShader = loaded);
         } catch (IOException e) {
             Singulo.LOGGER.error("Could not load the weapon transparency shader", e);
         }
@@ -40,6 +46,36 @@ final class WeaponTransparency {
 
     static boolean available() {
         return shader != null;
+    }
+
+    /** Keep vanilla particle blend/depth state. Only its contribution behind a lit jet changes. */
+    static void drawParticles(Runnable draw) {
+        ShaderInstance previous = RenderSystem.getShader();
+        if (weapons == null || particleShader == null || previous != GameRenderer.getParticleShader()) {
+            draw.run();
+            return;
+        }
+        // ShaderInstance binds its declared samplers consecutively. Vanilla owns slots 0 and 1
+        // (particle atlas, light map); restore the two extra bindings as well as the active unit.
+        int active = GlStateManager._getActiveTexture();
+        RenderSystem.activeTexture(GL13.GL_TEXTURE2);
+        int oldColor = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        RenderSystem.activeTexture(GL13.GL_TEXTURE3);
+        int oldDepth = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        RenderSystem.activeTexture(active);
+        try {
+            particleShader.setSampler("JetColor", weapons.getColorTextureId());
+            particleShader.setSampler("JetDepth", weapons.getDepthTextureId());
+            RenderSystem.setShader(() -> particleShader);
+            draw.run();
+        } finally {
+            RenderSystem.setShader(() -> previous);
+            RenderSystem.activeTexture(GL13.GL_TEXTURE2);
+            RenderSystem.bindTexture(oldColor);
+            RenderSystem.activeTexture(GL13.GL_TEXTURE3);
+            RenderSystem.bindTexture(oldDepth);
+            RenderSystem.activeTexture(active);
+        }
     }
 
     static void clear() {

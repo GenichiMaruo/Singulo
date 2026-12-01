@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "singulo:hangar",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 77,
+    "separation": 30,
+    "salt": 19370507
+  }
+}

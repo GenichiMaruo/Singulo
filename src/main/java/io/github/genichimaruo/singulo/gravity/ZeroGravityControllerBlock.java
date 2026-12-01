@@ -49,7 +49,7 @@ public class ZeroGravityControllerBlock extends BaseEntityBlock {
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moving) {
         super.onPlace(state, level, pos, oldState, moving);
         if (!level.isClientSide && !oldState.is(state.getBlock())) {
-            ZeroGravityControllerBlockEntity.notifyReceivers(level, pos);
+            PanelTopology.changed(level, pos);
         }
     }
 
@@ -60,7 +60,7 @@ public class ZeroGravityControllerBlock extends BaseEntityBlock {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof ZeroGravityControllerBlockEntity be) {
             be.adoptGroupHeight();
-            ZeroGravityControllerBlockEntity.notifyReceivers(level, pos);
+            PanelTopology.changed(level, pos);
         }
     }
 
@@ -69,7 +69,7 @@ public class ZeroGravityControllerBlock extends BaseEntityBlock {
         boolean removed = !state.is(newState.getBlock());
         super.onRemove(state, level, pos, newState, moving);
         if (removed && !level.isClientSide) {
-            ZeroGravityControllerBlockEntity.notifyReceivers(level, pos);
+            PanelTopology.changed(level, pos);
         }
     }
     @Override

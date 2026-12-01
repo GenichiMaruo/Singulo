@@ -8,6 +8,7 @@ import io.github.genichimaruo.singulo.ruin.FoundryOverseer;
 import io.github.genichimaruo.singulo.ruin.GravityRemnant;
 import io.github.genichimaruo.singulo.ruin.HorizonWarden;
 import io.github.genichimaruo.singulo.ruin.LastArchivist;
+import io.github.genichimaruo.singulo.ruin.NineTails;
 import io.github.genichimaruo.singulo.ruin.RuinBoss;
 import io.github.genichimaruo.singulo.ruin.WardenSingularity;
 import java.util.HashMap;
@@ -142,6 +143,16 @@ final class BossSounds {
         }
 
         private void follow() {
+            if (entity instanceof NineTails boss && getLocation().getPath().equals("nine_tails.rays_hum")) {
+                // フェード中は最後の照射位置で消す。
+                if (boss.rayCount() > 0 && NineTailsBeams.firing(boss, 1)) {
+                    net.minecraft.world.phys.Vec3 at = NineTailsBeams.soundPosition(boss, Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+                    this.x = at.x;
+                    this.y = at.y;
+                    this.z = at.z;
+                }
+                return;
+            }
             this.x = entity.getX();
             this.y = entity.getY() + entity.getBbHeight() / 2;
             this.z = entity.getZ();

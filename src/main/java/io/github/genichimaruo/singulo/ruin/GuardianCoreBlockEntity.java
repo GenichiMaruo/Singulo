@@ -55,7 +55,7 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
     private UUID boss;
     private boolean scanned;
     /** 中継器がそろう前に入り込まれたときの警報（前室のある沈んだ炉心区画の封印核だけ）。 */
-    private final IntrusionAlarm alarm = new IntrusionAlarm(false);
+    private final IntrusionAlarm alarm = new IntrusionAlarm();
     /** 前室のあるボス部屋の封印核か（読み込んでから最初の tick で決める）。 */
     @Nullable
     private Boolean antechamber;
@@ -90,6 +90,7 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
             case "culture_facility" -> SinguloEntities.GRAVITY_REMNANT.get();
             case "sunken_reactor" -> SinguloEntities.ERGOSPHERE_LEVIATHAN.get();
             case "android_lab" -> SinguloEntities.FOUNDRY_OVERSEER.get();
+            case "hangar" -> SinguloEntities.NINE_TAILS.get();
             default -> null;
         };
     }
@@ -102,6 +103,7 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
             case "culture_facility" -> "awakening_gravity_core";
             case "sunken_reactor" -> "awakening_ergosphere_core";
             case "android_lab" -> "awakening_foundry_core";
+            case "hangar" -> "awakening_fusion_core";
             default -> null;
         };
     }
@@ -112,7 +114,8 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
         String id = type == SinguloEntities.ECHO_SENTINEL.get() ? "awakening_echo_core"
                 : type == SinguloEntities.GRAVITY_REMNANT.get() ? "awakening_gravity_core"
                 : type == SinguloEntities.ERGOSPHERE_LEVIATHAN.get() ? "awakening_ergosphere_core"
-                : type == SinguloEntities.FOUNDRY_OVERSEER.get() ? "awakening_foundry_core" : null;
+                : type == SinguloEntities.FOUNDRY_OVERSEER.get() ? "awakening_foundry_core"
+                : type == SinguloEntities.NINE_TAILS.get() ? "awakening_fusion_core" : null;
         return id == null ? null : net.minecraft.core.registries.BuiltInRegistries.ITEM.get(io.github.genichimaruo.singulo.Singulo.id(id));
     }
 
@@ -120,7 +123,8 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
     public static boolean isAwakeningCore(net.minecraft.world.item.ItemStack stack) {
         return stack.is(awakeningCoreFor(SinguloEntities.ECHO_SENTINEL.get())) || stack.is(awakeningCoreFor(SinguloEntities.GRAVITY_REMNANT.get()))
                 || stack.is(awakeningCoreFor(SinguloEntities.ERGOSPHERE_LEVIATHAN.get()))
-                || stack.is(awakeningCoreFor(SinguloEntities.FOUNDRY_OVERSEER.get()));
+                || stack.is(awakeningCoreFor(SinguloEntities.FOUNDRY_OVERSEER.get()))
+                || stack.is(awakeningCoreFor(SinguloEntities.NINE_TAILS.get()));
     }
 
     public List<BlockPos> projectors() {
@@ -196,8 +200,8 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
     private void tick(ServerLevel level) {
         if (antechamber == null) {
             RuinCacheBlockEntity vault = vault(level);
-            antechamber = PressureRoomSeal.pressureRoom(level, worldPosition, false) && vault != null
-                    && "sunken_reactor".equals(vault.ruin());
+            PressureRoomSeal.Room room = PressureRoomSeal.Room.of(level, worldPosition);
+            antechamber = PressureRoomSeal.pressureRoom(level, worldPosition, room) && vault != null && room.ruin.equals(vault.ruin());
         }
         if (antechamber) {
             alarm.tick(level, worldPosition, this);

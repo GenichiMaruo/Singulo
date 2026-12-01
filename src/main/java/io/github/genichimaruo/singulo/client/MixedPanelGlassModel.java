@@ -60,19 +60,19 @@ final class MixedPanelGlassModel extends BakedModelWrapper<BakedModel> {
     /** 向き d の隣 n が、こちらの面のどの 1/4 を、向こうが見えないように覆うか。 */
     private static int opaque(BlockState n, Direction d) {
         if (n.getBlock() instanceof MixedPanelGlassSlab) {
-            return GlassJoinModel.quarters(MixedPanelGlassSlab.half(n, !n.getValue(MixedPanelGlassSlab.GLASS_ON_TOP)), d, false);
+            return QuarterJoinModel.quarters(MixedPanelGlassSlab.half(n, !n.getValue(MixedPanelGlassSlab.GLASS_ON_TOP)), d, false);
         }
-        return n.canOcclude() ? GlassJoinModel.quarters(n, d, false) : 0;
+        return n.canOcclude() ? QuarterJoinModel.quarters(n, d, false) : 0;
     }
 
     /** 半分 slab の向き d の面の描き方（0 元のまま・1 描かない・2 + bits 見える 1/4 だけ）。 */
     private static int face(BlockState slab, boolean glass, BlockState n, Direction d) {
-        int own = GlassJoinModel.quarters(slab, d, true);
+        int own = QuarterJoinModel.quarters(slab, d, true);
         if (own == 0) return 0;                                       // その半分には、この向きの面がない
         int covered = opaque(n, d);
         if (glass) {
             BlockState part = GlassJoin.matchingPart(n, ((MixedPanelGlassSlab.Stackable) slab.getBlock()).base());
-            if (part != null) covered |= GlassJoinModel.quarters(part, d, false);
+            if (part != null) covered |= QuarterJoinModel.quarters(part, d, false);
         }
         int visible = own & ~covered;
         return visible == own ? 0 : visible == 0 ? 1 : 2 + visible;
@@ -112,7 +112,7 @@ final class MixedPanelGlassModel extends BakedModelWrapper<BakedModel> {
         int bits = code - 2;
         return quads.computeIfAbsent((glass ? 0 : 1) * 1024 + side.ordinal() * 16 + bits, k -> {
             List<BakedQuad> out = new ArrayList<>(4);
-            GlassJoinModel.bake(side, bits, glass ? glassTexture : panelTexture, out);
+            QuarterJoinModel.bake(side, bits, glass ? glassTexture : panelTexture, out);
             return List.copyOf(out);
         });
     }

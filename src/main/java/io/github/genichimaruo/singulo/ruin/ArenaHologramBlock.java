@@ -15,7 +15,8 @@ import net.minecraft.world.entity.player.Player;
 import org.joml.Vector3f;
 
 /**
- * ホログラムの床。最後の記録者が現れたとき、ボス部屋の床の欠けた所を埋める、赤い半透明の投影（{@link LastArchivist}）。
+ * ホログラムの床。最後の記録者が現れたとき・九尾が力場を張ったとき、ボス部屋の床の欠けた所を埋める、赤い半透明の投影
+ * （{@link LastArchivist}・{@link ArenaHold}）。
  * 上に立てるが、壊せず、何も落とさず、アイテムにもならない（拾えない・選べない）。戦いが終わると消える。
  */
 public class ArenaHologramBlock extends HalfTransparentBlock {

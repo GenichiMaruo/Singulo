@@ -32,7 +32,64 @@ public final class PanelReceiverRegressionGameTests {
         GravityReceiverBlockEntity receiver = receiver(helper);
         tick(helper, receiver);
         helper.assertFalse(helper.getBlockState(PANEL).getValue(GravityPanelBlock.POWERED), "A saved powered panel works without power after reload");
+        var normalCost = io.github.genichimaruo.singulo.generated.ServerConfig.GRAVITY_PANEL_POWER;
+        int previous = normalCost.get();
+        try {
+            normalCost.set(0);
+            helper.setBlock(PANEL.east(), SinguloBlocks.RAYLEIGH_PANEL.get().defaultBlockState().setValue(RayleighPanelBlock.LIT, true));
+            tick(helper, receiver);
+            helper.assertTrue(helper.getBlockState(PANEL).getValue(GravityPanelBlock.POWERED), "A zero-cost panel needs no supply");
+            helper.assertFalse(helper.getBlockState(PANEL.east()).getValue(RayleighPanelBlock.LIT), "A free neighbour powered a paid sky panel");
+        } finally {
+            normalCost.set(previous);
+        }
         helper.succeed();
+    }
+
+    private static final class CountingReceiver extends GravityReceiverBlockEntity {
+        int scans;
+
+        CountingReceiver(BlockPos pos, BlockState state) { super(pos, state); }
+
+        @Override void scan(Level level) {
+            scans++;
+            super.scan(level);
+        }
+    }
+
+    @GameTest(template = "empty", batch = "panel_topology", timeoutTicks = 80)
+    public static void sharedScansHandlePanelSplitsAndJoins(GameTestHelper helper) {
+        BlockPos far = RECEIVER.east(4);
+        BlockPos bridge = PANEL.east();
+        helper.setBlock(RECEIVER, SinguloBlocks.GRAVITY_PANEL_RECEIVER.get());
+        helper.setBlock(far, SinguloBlocks.GRAVITY_PANEL_RECEIVER.get());
+        for (int i = 0; i < 3; i++) helper.setBlock(PANEL.east(i), SinguloBlocks.LOW_GRAVITY_PANEL.get());
+        var left = new CountingReceiver(helper.absolutePos(RECEIVER), helper.getBlockState(RECEIVER));
+        var right = new CountingReceiver(helper.absolutePos(far), helper.getBlockState(far));
+        helper.getLevel().setBlockEntity(left);
+        helper.getLevel().setBlockEntity(right);
+        helper.onEachTick(() -> right.energy().receiveLong(3L * GravityReceiverBlockEntity.perPanel(), false));
+        helper.runAtTickTime(26, () -> {
+            var leader = left.leader() ? left : right;
+            var follower = left.leader() ? right : left;
+            int firstScans = leader.scans, otherScans = follower.scans;
+            helper.runAfterDelay(24, () -> {
+                helper.assertTrue(leader.scans > firstScans && follower.scans == otherScans, "Followers repeated the leader's discovery");
+                helper.assertTrue(left.activePanels() == 3 && right.activePanels() == 3, "The shared group did not receive power");
+                helper.setBlock(bridge, Blocks.AIR);
+                helper.runAfterDelay(3, () -> {
+                    helper.assertTrue(left.leader() && right.leader() && left.panels() == 1 && right.panels() == 1, "Bridge removal did not split the group");
+                    helper.assertTrue(!helper.getBlockState(PANEL).getValue(GravityPanelBlock.POWERED)
+                            && helper.getBlockState(bridge.east()).getValue(GravityPanelBlock.POWERED), "The disconnected branch drew power");
+                    helper.setBlock(bridge, SinguloBlocks.RAYLEIGH_PANEL.get());
+                    helper.runAfterDelay(3, () -> {
+                        helper.assertTrue(left.leader() != right.leader() && left.activePanels() == 3 && right.activePanels() == 3,
+                                "A crafted sky panel did not reconnect the groups");
+                        helper.succeed();
+                    });
+                });
+            });
+        });
     }
 
     @GameTest(template = "empty")

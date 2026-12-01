@@ -219,6 +219,11 @@ public final class SinguloBlocks {
             "rgb_dye_station", () -> new SimpleMachineBlock<>(machineProperties(), SinguloBlockEntities.RGB_DYE_STATION,
                     io.github.genichimaruo.singulo.dye.RgbDyeStationBlockEntity::new,
                     io.github.genichimaruo.singulo.dye.RgbDyeStationBlockEntity::serverTick));
+    /** アンドロイドメモリ改良台（0.24.0）。メモリの改良を1段ずつ上げる。 */
+    public static final RegistryObject<SimpleMachineBlock<io.github.genichimaruo.singulo.android.AndroidUpgradeBenchBlockEntity>> ANDROID_UPGRADE_BENCH = BLOCKS.register(
+            "android_upgrade_bench", () -> new SimpleMachineBlock<>(machineProperties(), SinguloBlockEntities.ANDROID_UPGRADE_BENCH,
+                    io.github.genichimaruo.singulo.android.AndroidUpgradeBenchBlockEntity::new,
+                    io.github.genichimaruo.singulo.android.AndroidUpgradeBenchBlockEntity::serverTick));
     /** フードプリンター（0.18.0）。食材から宇宙食を印刷する。 */
     public static final RegistryObject<io.github.genichimaruo.singulo.food.FoodPrinterBlock> FOOD_PRINTER = BLOCKS.register(
             "food_printer", () -> new io.github.genichimaruo.singulo.food.FoodPrinterBlock(machineProperties().noOcclusion()));
@@ -858,7 +863,12 @@ public final class SinguloBlocks {
                     : base == WHITE_PANEL.get() || base == BLACK_REINFORCED_PANEL.get() || base == COLLAPSAR_REINFORCED_PANEL.get()
                     ? new io.github.genichimaruo.singulo.block.MixedPanelSlab.PairSlab(() -> base, properties)
                     : new net.minecraft.world.level.block.SlabBlock(properties);
-            case "wall" -> new net.minecraft.world.level.block.WallBlock(properties.forceSolidOn());
+            // ガラスの塀（0.24.0）も、元のガラスや同じガラスの塀との境目を描かない
+            case "wall" -> base instanceof io.github.genichimaruo.singulo.android.AndroidGlassBlock
+                    ? new io.github.genichimaruo.singulo.android.AndroidGlassWall(() -> base, properties.forceSolidOn())
+                    : base instanceof io.github.genichimaruo.singulo.block.GlassJoin.Glass
+                    ? new io.github.genichimaruo.singulo.block.GlassJoin.Wall(() -> base, properties.forceSolidOn())
+                    : new net.minecraft.world.level.block.WallBlock(properties.forceSolidOn());
             default -> throw new IllegalArgumentException("Unknown building variant shape: " + v.shape());
         };
     }

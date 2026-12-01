@@ -703,6 +703,8 @@ SIGN_TEXT = {
     'reactor_control': ('UNIT 2', 'CONTROL'), 'reactor_lock': ('REACTOR', 'LOCK'), 'inspection_ring': ('INSPECTION', 'RING'),
     'cooling': ('COOLANT', 'SYSTEM'), 'diving_air': ('DIVER', 'AIR'), 'extraction': ('EXTRACTION', 'TOWER'),
     'weighbridge': ('CHARGE', 'WEIGHING'), 'elevator': ('ELEVATOR', ''), 'inspection': ('HULL', 'REPAIR'),
+    'hangar_deck': ('LAUNCH', 'DECK'), 'assembly': ('ASSEMBLY', 'LINE'), 'parts': ('PARTS', 'STORAGE'),
+    'hangar_control': ('HANGAR', 'CONTROL'), 'freight': ('FREIGHT', 'LIFT'),
 }
 
 
@@ -2182,6 +2184,12 @@ def conveyor(b, x, y, z, facing):
     b.set(x, y, z, CONVEYOR, {'facing': facing, 'running': 'false', 'warn': 'false'})
 
 
+def hangar():
+    """機体格納庫（hangar_ruin.py。ここから呼ぶのは、向こうがこのモジュールの部品を使うため）。"""
+    import hangar_ruin
+    return hangar_ruin.hangar()
+
+
 # 遺構ID → (作る関数, 置き方)。surface は地上、それ以外は地下に埋める（gen_data.RUIN_PLACEMENT の高さ）
 RUINS = {
     'observation_post': (observation_post, 'surface'),
@@ -2189,6 +2197,7 @@ RUINS = {
     'culture_facility': (culture_facility, 'underground'),
     'final_lab': (final_lab, 'underground'),
     'sunken_reactor': (sunken_reactor, 'underground'),
+    'hangar': (hangar, 'underground'),
 }
 
 # 設計書の遺構名 → 遺構ID
@@ -2198,6 +2207,7 @@ RUIN_IDS = {
     '封鎖培養施設': 'culture_facility',
     '最終実験施設': 'final_lab',
     '沈んだ炉心区画': 'sunken_reactor',
+    '機体格納庫': 'hangar',
 }
 
 
@@ -2208,10 +2218,11 @@ VARIETY = {
     'culture_facility': (0.12, 0.10),
     'final_lab': (0.08, 0.30),
     'sunken_reactor': (0.10, 0.20),
+    'hangar': (0.10, 0.18),
 }
 
 
-EXPANDED_TEMPLATES = {'final_lab', 'sunken_reactor'}
+EXPANDED_TEMPLATES = {'final_lab', 'sunken_reactor', 'hangar'}
 
 
 def template_name(rid):

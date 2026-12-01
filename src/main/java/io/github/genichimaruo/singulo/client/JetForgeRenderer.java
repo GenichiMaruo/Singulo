@@ -76,6 +76,7 @@ public class JetForgeRenderer implements BlockEntityRenderer<JetForgeBlockEntity
     /** 1回の描画で使う基準（形の向きと、カメラの位置）。 */
     /** 鍛造炉ごとの渦の筋の時計: (前に見た時刻, 時計)。 */
     private final Map<JetForgeBlockEntity, float[]> swirlClocks = new WeakHashMap<>();
+    private final JetTubeMesh mainJetMesh = new JetTubeMesh();
 
     private record Frame(PoseStack.Pose pose, Vec3 origin, Vec3 axis, Vec3 up, Vec3 cam, float time, float dist, boolean far) {}
 
@@ -393,23 +394,46 @@ public class JetForgeRenderer implements BlockEntityRenderer<JetForgeBlockEntity
      */
     private void tube(Frame f, @Nullable VertexConsumer beam, VertexConsumer glow, float[] s, float[] r, float[] a, float[] e, int dir,
                       boolean fancy) {
-        int n = s.length;
-        Vec3[] pts = new Vec3[n];
-        for (int i = 0; i < n; i++) {
-            pts[i] = f.origin().add(f.axis().scale(s[i] * dir));
-        }
         int sides = f.far() ? 8 : 12;
-        for (int layer = fancy ? 0 : 1; layer < 3; layer++) {
-            float[] w = new float[n];
-            float[] al = new float[n];
-            int[] c = new int[n];
-            for (int i = 0; i < n; i++) {
-                w[i] = layerWidth(layer, r[i], e[i]);
-                al[i] = a[i] * layerAlpha(layer, e[i]);
-                c[i] = layerColor(layer, e[i]);
+        int firstLayer = fancy ? 0 : 1;
+        mainJetMesh.build(f.origin(), f.axis().scale(dir), f.cam(), s, r, e, sides, firstLayer);
+        // All three layers use the same render type without intervening draws.
+        VertexConsumer target = beam != null ? beam : glow;
+        if (target instanceof Lazy lazy) target = lazy.buffers.getBuffer(lazy.type);
+        for (int layer = firstLayer; layer < 3; layer++) {
+            float base = layer == 0 ? 8F : layer == 1 ? 0F : 4F;
+            int color = layerColor(layer, e[0]);
+            float alpha = a[0] * layerAlpha(layer, e[0]);
+            for (int i = 0; i + 1 < s.length; i++) {
+                int nextColor = layerColor(layer, e[i + 1]);
+                float nextAlpha = a[i + 1] * layerAlpha(layer, e[i + 1]);
+                if (alpha > 0.002F || nextAlpha > 0.002F) {
+                    int p = mainJetMesh.ringOffset(layer, i), q = mainJetMesh.ringOffset(layer, i + 1);
+                    for (int j = 0; j < sides; j++) {
+                        int step = JetTubeMesh.VERTEX_BYTES;
+                        float v = mainJetMesh.shade(j), nextV = mainJetMesh.shade(j + 1);
+                        jetVertex(target, f, p, color, alpha, s[i], base, v, beam != null);
+                        jetVertex(target, f, p + step, color, alpha, s[i], base, nextV, beam != null);
+                        jetVertex(target, f, q + step, nextColor, nextAlpha, s[i + 1], base, nextV, beam != null);
+                        jetVertex(target, f, q, nextColor, nextAlpha, s[i + 1], base, v, beam != null);
+                        p += step;
+                        q += step;
+                    }
+                }
+                color = nextColor;
+                alpha = nextAlpha;
             }
-            pathTube(f, beam, glow, pts, w, al, c, s, layer == 0 ? 2 : layer == 1 ? 0 : 1, sides);
         }
+    }
+
+    private void jetVertex(VertexConsumer target, Frame frame, int offset, int color, float alpha, float u,
+                           float base, float v, boolean textured) {
+        float strength = textured ? alpha * 0.55F : alpha * 0.45F * (1 - v * v);
+        var vertex = target.vertex(frame.pose().pose(), mainJetMesh.coordinate(offset), mainJetMesh.coordinate(offset + 4),
+                        mainJetMesh.coordinate(offset + 8))
+                .color(color >> 16 & 255, color >> 8 & 255, color & 255, Mth.clamp((int) (255 * strength), 0, 255));
+        if (textured) vertex.uv(u, base + v);
+        vertex.endVertex();
     }
 
     /**
@@ -459,14 +483,6 @@ public class JetForgeRenderer implements BlockEntityRenderer<JetForgeBlockEntity
                 }
             }
         }
-    }
-
-    private static float layerWidth(int layer, float r, float e) {
-        return switch (layer) {
-            case 0 -> r * (2.4F - 0.6F * e);
-            case 1 -> r * (1.05F - 0.25F * e);
-            default -> r * (0.28F + 0.22F * e);
-        };
     }
 
     private static int layerColor(int layer, float e) {

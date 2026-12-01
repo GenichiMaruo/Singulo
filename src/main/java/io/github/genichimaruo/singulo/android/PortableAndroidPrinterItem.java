@@ -162,9 +162,16 @@ public class PortableAndroidPrinterItem extends Item {
         return kind(stack, 0);
     }
 
+    /** 組 unit の、印刷に使えるキットの数（メモリの改良の段数に合うキットだけ）。 */
     public static int kits(ItemStack stack, int unit) {
-        ItemStack kit = contents(stack).get(slot(unit, SLOT_KIT));
-        return AndroidStationBlockEntity.isKit(kit) ? kit.getCount() : 0;
+        List<ItemStack> items = contents(stack);
+        ItemStack kit = items.get(slot(unit, SLOT_KIT));
+        return AndroidUpgrades.kitFits(items.get(slot(unit, SLOT_MEMORY)), kit) ? kit.getCount() : 0;
+    }
+
+    /** 組 unit のメモリの改良。 */
+    public static AndroidUpgrades upgrades(ItemStack stack, int unit) {
+        return AndroidUpgrades.of(contents(stack).get(slot(unit, SLOT_MEMORY)));
     }
 
     public static int kits(ItemStack stack) {
@@ -188,7 +195,8 @@ public class PortableAndroidPrinterItem extends Item {
             return "gui.singulo.portable_printer.no_memory";
         }
         if (kits(stack, unit) <= 0) {
-            return "gui.singulo.portable_printer.no_kit";
+            return AndroidStationBlockEntity.isKit(contents(stack).get(slot(unit, SLOT_KIT)))
+                    ? "gui.singulo.portable_printer.wrong_kit" : "gui.singulo.portable_printer.no_kit";
         }
         if (energy(stack).getEnergyStored() < printFe(stack, unit)) {
             return "gui.singulo.portable_printer.no_energy";

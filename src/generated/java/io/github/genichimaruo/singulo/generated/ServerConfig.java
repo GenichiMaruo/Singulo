@@ -107,6 +107,7 @@ public final class ServerConfig {
     public static final ForgeConfigSpec.IntValue SENTINEL_HEALTH;
     public static final ForgeConfigSpec.IntValue REMNANT_HEALTH;
     public static final ForgeConfigSpec.IntValue OVERSEER_HEALTH;
+    public static final ForgeConfigSpec.IntValue NINE_TAILS_HEALTH;
     public static final ForgeConfigSpec.DoubleValue BOSS_HEALTH_MULTIPLIER;
     public static final ForgeConfigSpec.DoubleValue BOSS_DAMAGE_MULTIPLIER;
     public static final ForgeConfigSpec.DoubleValue REGEN_DAYS_MULTIPLIER;
@@ -261,6 +262,7 @@ public final class ServerConfig {
         ForgeConfigSpec.IntValue SENTINEL_HEALTH_;
         ForgeConfigSpec.IntValue REMNANT_HEALTH_;
         ForgeConfigSpec.IntValue OVERSEER_HEALTH_;
+        ForgeConfigSpec.IntValue NINE_TAILS_HEALTH_;
         ForgeConfigSpec.DoubleValue BOSS_HEALTH_MULTIPLIER_;
         ForgeConfigSpec.DoubleValue BOSS_DAMAGE_MULTIPLIER_;
         ForgeConfigSpec.DoubleValue REGEN_DAYS_MULTIPLIER_;
@@ -538,6 +540,8 @@ public final class ServerConfig {
         REMNANT_HEALTH_ = b.defineInRange("remnantHealth", 450, 1, 2147483647);
         b.comment("ファウンドリの基本体力。通常難易度はこの280/380倍", "範囲: 1〜2,147,483,647");
         OVERSEER_HEALTH_ = b.defineInRange("overseerHealth", 380, 1, 2147483647);
+        b.comment("九尾（機体格納庫のボス）の基本体力（素顔の前と後の合計の元）。通常難易度はこの850/1000倍", "範囲: 1〜2,147,483,647");
+        NINE_TAILS_HEALTH_ = b.defineInRange("nineTailsHealth", 1600, 1, 2147483647);
         b.comment("遺構ボス全種の基本体力に掛ける倍率。最低1 HP", "範囲: 0.000001〜1,000,000,000.0");
         BOSS_HEALTH_MULTIPLIER_ = b.defineInRange("bossHealthMultiplier", 1.0, 1e-06, 1000000000.0);
         b.comment("遺構ボスが与える攻撃ダメージの倍率。0で攻撃ダメージなし", "範囲: 0.0〜1,000,000,000.0");
@@ -753,6 +757,7 @@ public final class ServerConfig {
         SENTINEL_HEALTH = SENTINEL_HEALTH_;
         REMNANT_HEALTH = REMNANT_HEALTH_;
         OVERSEER_HEALTH = OVERSEER_HEALTH_;
+        NINE_TAILS_HEALTH = NINE_TAILS_HEALTH_;
         BOSS_HEALTH_MULTIPLIER = BOSS_HEALTH_MULTIPLIER_;
         BOSS_DAMAGE_MULTIPLIER = BOSS_DAMAGE_MULTIPLIER_;
         REGEN_DAYS_MULTIPLIER = REGEN_DAYS_MULTIPLIER_;

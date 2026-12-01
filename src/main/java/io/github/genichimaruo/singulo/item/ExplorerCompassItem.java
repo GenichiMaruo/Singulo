@@ -40,6 +40,7 @@ import net.minecraft.world.level.block.Mirror;
  * はじめは地表観測拠点しか探せない。攻略した（保管庫を自分で開けた）遺構の保管庫をスニークして右クリックすると、
  * そこに残る記録でコンパスを調整し、次の遺構（研究棟 → 封鎖培養施設 → 最終実験施設 → 沈んだ炉心区画）も探せるようになる。
  * 廃アンドロイド工場は封鎖培養施設と並ぶ分かれ道で、研究棟で調整すると（封鎖培養施設と一緒に）探せるようになる。
+ * 機体格納庫はその先の分かれ道で、地下アンドロイド研究所の保管庫で調整すると探せるようになる。
  */
 public class ExplorerCompassItem extends SinguloItem {
     public static final String[] TARGETS = {"observation_post", "research_building", "culture_facility", "final_lab", "sunken_reactor"};
@@ -47,6 +48,8 @@ public class ExplorerCompassItem extends SinguloItem {
     /** 分かれ道の遺構（封鎖培養施設と同じ段階）。TARGETS のこの段階まで探せるようになると、一緒に探せる。 */
     public static final String BRANCH = "android_lab";
     static final int BRANCH_LEVEL = 3;
+    /** 分かれ道の先の遺構（地下アンドロイド研究所の保管庫で調整すると探せる）。 */
+    public static final String HANGAR = "hangar";
 
     public ExplorerCompassItem(Properties properties, int stage) {
         super(properties.stacksTo(1), stage, false);
@@ -63,6 +66,9 @@ public class ExplorerCompassItem extends SinguloItem {
         List<String> out = new java.util.ArrayList<>(java.util.Arrays.asList(TARGETS).subList(0, lv));
         if (lv >= BRANCH_LEVEL) {
             out.add(BRANCH);
+            if (SinguloComponents.getOrDefault(stack, SinguloComponents.COMPASS_HANGAR.get(), false)) {
+                out.add(HANGAR);
+            }
         }
         return out;
     }
@@ -93,6 +99,9 @@ public class ExplorerCompassItem extends SinguloItem {
         }
         ItemStack stack = context.getItemInHand();
         int lv = level(stack);
+        if (BRANCH.equals(cache.ruin()) && lv >= BRANCH_LEVEL) {
+            return tuneHangar(player, level, context.getClickedPos(), stack);
+        }
         if (lv >= TARGETS.length) {
             player.displayClientMessage(Component.translatable("compass.singulo.max"), true);
             return net.minecraft.world.InteractionResult.FAIL;
@@ -119,6 +128,31 @@ public class ExplorerCompassItem extends SinguloItem {
         if (level instanceof ServerLevel server) {
             BlockPos p = context.getClickedPos();
             server.sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANT, p.getX() + 0.5, p.getY() + 1.2, p.getZ() + 0.5,
+                    30, 0.4, 0.4, 0.4, 0.6);
+        }
+        return net.minecraft.world.InteractionResult.SUCCESS;
+    }
+
+    /** 地下アンドロイド研究所の保管庫での調整: 機体格納庫も探せるようにして、それを選ぶ。 */
+    private static net.minecraft.world.InteractionResult tuneHangar(Player player, Level level, BlockPos at, ItemStack stack) {
+        Component labName = Component.translatable("ruin.singulo." + BRANCH);
+        if (SinguloComponents.getOrDefault(stack, SinguloComponents.COMPASS_HANGAR.get(), false)) {
+            player.displayClientMessage(Component.translatable("compass.singulo.already_tuned"), true);
+            return net.minecraft.world.InteractionResult.FAIL;
+        }
+        boolean cleared = io.github.genichimaruo.singulo.ruin.RuinDiscovery.discovered(player).stream()
+                .anyMatch(d -> d.ruin().equals(BRANCH));
+        if (!cleared) {
+            player.displayClientMessage(Component.translatable("compass.singulo.not_cleared", labName), true);
+            return net.minecraft.world.InteractionResult.FAIL;
+        }
+        SinguloComponents.set(stack, SinguloComponents.COMPASS_HANGAR.get(), true);
+        SinguloComponents.set(stack, SinguloComponents.HOLO_SIZE.get(), targets(stack).indexOf(HANGAR));
+        player.displayClientMessage(Component.translatable("compass.singulo.upgraded", Component.translatable("ruin.singulo." + HANGAR)), true);
+        level.playSound(null, at, SoundEvents.LODESTONE_COMPASS_LOCK, SoundSource.PLAYERS, 1.0F, 0.7F);
+        level.playSound(null, at, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.2F);
+        if (level instanceof ServerLevel server) {
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANT, at.getX() + 0.5, at.getY() + 1.2, at.getZ() + 0.5,
                     30, 0.4, 0.4, 0.4, 0.6);
         }
         return net.minecraft.world.InteractionResult.SUCCESS;
@@ -182,11 +216,13 @@ public class ExplorerCompassItem extends SinguloItem {
 
     /**
      * 前室のある遺構の入口（構造物の型紙の中の位置。tools/ruins.py の FL_ENTRANCE・SR_ENTRANCE と同じ）。
-     * 最終実験施設は西の連絡坑道の、岩に埋もれた端。沈んだ炉心区画は、崩れた昇降機の立坑の上の端。
+     * 最終実験施設は西の連絡坑道の、岩に埋もれた端。沈んだ炉心区画は、崩れた昇降機の立坑の上の端。機体格納庫は、崩れた
+     * 搬入昇降機の立坑の上の端（tools/hangar_ruin.py の HG_ENTRANCE）。
      */
     static final java.util.Map<String, BlockPos> ENTRANCES = java.util.Map.of(
             "final_lab", new BlockPos(0, 6, 65),
-            "sunken_reactor", new BlockPos(48, 35, 82));
+            "sunken_reactor", new BlockPos(48, 35, 82),
+            "hangar", new BlockPos(29, 35, 78));
 
     /**
      * 見つかった遺構の入口の真上（地面の高さはそのまま）。構造物の始まりの型紙の位置と向きから、型紙の中の入口の位置を

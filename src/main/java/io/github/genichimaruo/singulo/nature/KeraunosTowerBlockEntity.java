@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.nature;
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import java.util.Comparator;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -19,6 +20,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -39,6 +42,9 @@ public class KeraunosTowerBlockEntity extends BlockEntity implements AbstractMac
     public static final int CHARGE_TICKS = 40;
     public static final int BOLT_TICKS = 12;
     public static final int COOLDOWN = 60;
+    // Match BlockPos.betweenClosed's original tie order across section boundaries.
+    private static final Comparator<BlockPos> ROD_ORDER = Comparator.<BlockPos>comparingInt(BlockPos::getZ)
+            .thenComparingInt(BlockPos::getY).thenComparingInt(BlockPos::getX);
     /** 放電球の中心（ブロックの底からの高さ）。 */
     public static final double ORB_HEIGHT = 1.35;
 
@@ -89,14 +95,22 @@ public class KeraunosTowerBlockEntity extends BlockEntity implements AbstractMac
         }
         BlockPos best = null;
         double bestSq = Double.MAX_VALUE;
-        for (BlockPos p : BlockPos.betweenClosed(worldPosition.offset(-RANGE, -RANGE, -RANGE), worldPosition.offset(RANGE, RANGE, RANGE))) {
-            if (level.getBlockState(p).is(Blocks.LIGHTNING_ROD)) {
-                // 重ねた避雷針は、いちばん上を狙う
-                if (level.getBlockState(p.above()).is(Blocks.LIGHTNING_ROD)) {
-                    continue;
-                }
+        int x = worldPosition.getX(), y = worldPosition.getY(), z = worldPosition.getZ();
+        int minY = Math.max(y - RANGE, level.getMinBuildHeight());
+        int maxY = Math.min(y + RANGE, level.getMaxBuildHeight() - 1);
+        for (BlockPos sectionPos : BlockPos.betweenClosed((x - RANGE) >> 4, minY >> 4, (z - RANGE) >> 4,
+                (x + RANGE) >> 4, maxY >> 4, (z + RANGE) >> 4)) {
+            LevelChunk chunk = level.getChunkSource().getChunkNow(sectionPos.getX(), sectionPos.getZ());
+            if (chunk == null) continue;
+            LevelChunkSection section = chunk.getSection(level.getSectionIndexFromSectionY(sectionPos.getY()));
+            if (section.hasOnlyAir() || !section.maybeHas(s -> s.is(Blocks.LIGHTNING_ROD))) continue;
+            int sx = sectionPos.getX() << 4, sy = sectionPos.getY() << 4, sz = sectionPos.getZ() << 4;
+            for (BlockPos p : BlockPos.betweenClosed(Math.max(sx, x - RANGE), Math.max(sy, minY), Math.max(sz, z - RANGE),
+                    Math.min(sx + 15, x + RANGE), Math.min(sy + 15, maxY), Math.min(sz + 15, z + RANGE))) {
+                if (!section.getBlockState(p.getX() & 15, p.getY() & 15, p.getZ() & 15).is(Blocks.LIGHTNING_ROD)
+                        || chunk.getBlockState(p.above()).is(Blocks.LIGHTNING_ROD)) continue;
                 double d = p.distSqr(worldPosition);
-                if (d < bestSq) {
+                if (d < bestSq || (d == bestSq && ROD_ORDER.compare(p, best) < 0)) {
                     bestSq = d;
                     best = p.immutable();
                 }
