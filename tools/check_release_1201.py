@@ -8,7 +8,7 @@ import tomllib
 import zipfile
 from check_gametests import check, inventory, DEFAULT_NAMESPACES
 
-COUNTS = {'forge': 1051, 'neoforge': 1051}
+COUNTS = {'forge': 1154, 'neoforge': 1154}
 
 
 MIXIN_TARGETS = {
