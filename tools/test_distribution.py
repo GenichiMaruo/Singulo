@@ -58,6 +58,18 @@ class DistributionTests(unittest.TestCase):
         self.entries['example/Main.class'] = b'\xca\xfe\xba\xbe' + struct.pack('>HH', 0, 70)
         with self.assertRaisesRegex(RuntimeError, 'newer than Java 25'): self.check()
 
+    def test_release_native_bundle_requires_all_five_platforms(self):
+        fake = self.root / 'libs' / self.name
+        with zipfile.ZipFile(fake, 'w') as jar:
+            for name, value in self.entries.items():
+                jar.writestr(name, value)
+        with self.assertRaisesRegex(RuntimeError, 'Missing native library'):
+            release.validate_distribution(fake, require_native_bundle=True)
+        with zipfile.ZipFile(fake, 'a') as jar:
+            for library in release.NATIVE_LIBRARIES:
+                jar.writestr('META-INF/singulo/native/' + library, b'test library')
+        release.validate_distribution(fake, require_native_bundle=True)
+
     def test_success_count_cannot_replace_a_missing_result(self):
         self.report['results'].pop(); self.write_report()
         with self.assertRaisesRegex(RuntimeError, 'Missing'): self.check()
