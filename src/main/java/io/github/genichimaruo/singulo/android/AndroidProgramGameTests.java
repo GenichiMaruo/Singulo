@@ -80,6 +80,7 @@ public final class AndroidProgramGameTests {
     /** 名前の場所の入れ物から決めた数だけ取り、別の入れ物へ入れて終わる。 */
     @GameTest(template = EMPTY, timeoutTicks = 200)
     public static void programCarriesItemsBetweenNamedChests(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h);
         ChestBlockEntity from = chest(h, new BlockPos(3, 1, 2));
         ChestBlockEntity to = chest(h, new BlockPos(1, 1, 2));
         from.setItem(0, new ItemStack(Items.IRON_INGOT, 10));
@@ -100,6 +101,7 @@ public final class AndroidProgramGameTests {
 
     @GameTest(template = EMPTY, timeoutTicks = 200)
     public static void programSplitsBulkCargoAcrossAvailableSlots(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h);
         BlockPos stock = new BlockPos(3, 1, 2);
         ChestBlockEntity from = chest(h, stock);
         from.setItem(0, new ItemStack(Items.IRON_INGOT));

@@ -106,6 +106,7 @@ public final class NineTailsRewardGameTests {
      */
     @GameTest(template = EMPTY, timeoutTicks = 320)
     public static void portableJammerStopsRuinEnemiesForTenSeconds(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h);
         RuinAndroid hostile = android(h, new BlockPos(1, 1, 1));
         RuinAndroid guard = android(h, new BlockPos(6, 1, 6));
         guard.makeGuard(UUID.randomUUID(), h.absolutePos(new BlockPos(7, 1, 7)), RuinAndroid.MODE_FOLLOW, 0);

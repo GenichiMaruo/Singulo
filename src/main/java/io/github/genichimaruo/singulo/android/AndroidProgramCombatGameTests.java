@@ -136,6 +136,7 @@ public final class AndroidProgramCombatGameTests {
     /** 範囲の外のモブには、近くにいても手を出さない（自分から戦わない）。 */
     @GameTest(template = EMPTY, timeoutTicks = 240)
     public static void programGuardIgnoresMobsOutsideTheZone(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h);
         RuinAndroid a = guard(h);
         Husk[] holder = new Husk[1];
         // プログラムが動き出して auto_fight(False) になってから出す（ステーションが設定を渡すまでの間は、いつもどおり戦う）
@@ -181,6 +182,7 @@ public final class AndroidProgramCombatGameTests {
     /** 絞り込み: ["all", "!husk"] なら、範囲の中のハスクには手を出さず、ほかのモブ（牛）とだけ戦う。matches も同じ決まり。 */
     @GameTest(template = EMPTY, timeoutTicks = 400)
     public static void programGuardFiltersTargets(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h);
         RuinAndroid a = guard(h, """
                 post = point("post")
                 auto_fight(False)

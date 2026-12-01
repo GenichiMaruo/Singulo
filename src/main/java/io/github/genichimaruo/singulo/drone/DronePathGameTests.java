@@ -16,6 +16,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 public final class DronePathGameTests {
     @GameTest(template = "large")
     public static void droneRouteRespectsClosedRoomsAndReopenedDoors(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h, 4);
         if (Boolean.getBoolean("singulo.testRequireNative")) {
             h.assertTrue(NativeAcceleration.available(), "Native route engine did not load");
         }
@@ -50,7 +51,7 @@ public final class DronePathGameTests {
     private static void checkEngines(GameTestHelper h, BlockPos start, @Nullable BlockPos target, boolean reachable) {
         var level = h.getLevel();
         List<BlockPos> reference = DroneRoute.javaSearch(level, start, target);
-        h.assertTrue((reference != null) == reachable, "Invalid reference path for test room");
+        h.assertTrue((reference != null) == reachable, "Wrong reference reachability: " + start + " -> " + target + " (expected " + reachable + ", actual " + reference + ")");
         h.assertTrue(Objects.equals(reference, DroneRoute.search(level, start, target)), "Wrong grid path");
         if (NativeAcceleration.available()) {
             var nativePath = new NativeDroneSearch(level).search(start, target);
