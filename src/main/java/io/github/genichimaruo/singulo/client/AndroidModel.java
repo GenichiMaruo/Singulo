@@ -8,6 +8,9 @@ import io.github.genichimaruo.singulo.android.GunnerAndroid;
 import io.github.genichimaruo.singulo.android.KatanaAndroid;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.android.SparkAndroid;
+import io.github.genichimaruo.singulo.android.ShiftAndroid;
+import io.github.genichimaruo.singulo.android.SaberAndroid;
+import io.github.genichimaruo.singulo.android.WhipAndroid;
 
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -476,7 +479,7 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
         return 1 - (1 - x) * (1 - x) * (1 - x);
     }
 
-    // LivingEntityRenderer gives prepareMobModel the exact fraction. Its subsequent setupAnim call
+    // The extraction renderer gives prepareMobModel the exact fraction. Its subsequent setupAnim call
     // supplies age as a single float, which can no longer carry that fraction in a long-lived world.
     private RuinAndroid preparedEntity;
     private float preparedPartialTick;

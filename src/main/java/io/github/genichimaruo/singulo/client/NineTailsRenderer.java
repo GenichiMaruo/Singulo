@@ -13,10 +13,8 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -35,7 +33,7 @@ import java.util.WeakHashMap;
  * 段階2では尾が減る（外の尾から）。段階3では尾と裾の装甲が落ち、面が割れて素顔になり、着地して両手の重力鈴を鳴らす。
  * 模型の座標は、ふつうのモブと同じ反転した空間（ピクセル、Y が下、−Z が前、足の裏が Y=24）。
  */
-public class NineTailsRenderer extends EntityRenderer<NineTails> {
+public class NineTailsRenderer extends SnapshotEntityRenderer<NineTails> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(Singulo.id("nine_tails"), "main");
     private static final Identifier TEXTURE = Singulo.id("textures/entity/nine_tails.png");
     private static final Identifier GLOW = Singulo.id("textures/entity/nine_tails_glow.png");
@@ -189,13 +187,7 @@ public class NineTailsRenderer extends EntityRenderer<NineTails> {
     }
 
     @Override
-    public Identifier getTextureLocation(NineTails entity) {
-        return TEXTURE;
-    }
-
-    @Override
     public void render(NineTails e, float entityYaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        super.render(e, entityYaw, partialTick, pose, buffers, light);
         if (NineTailsLight.drawWithEntity()) {
             NineTailsBeams.drawFallbackCore(e, partialTick, pose, buffers);
             NineTailsFx.draw(e, partialTick, pose, buffers);
@@ -203,7 +195,7 @@ public class NineTailsRenderer extends EntityRenderer<NineTails> {
         NineTailsBeams.drawPlasma(e, partialTick, pose, buffers);
         float bodyYaw = Mth.rotLerp(partialTick, e.yBodyRotO, e.yBodyRot);
         float age = e.tickCount + partialTick;
-        int overlay = LivingEntityRenderer.getOverlayCoords(e, 0);
+        int overlay = OverlayTexture.pack(OverlayTexture.u(0), OverlayTexture.v(e.hurtTime > 0 || e.deathTime > 0));
         float emerge = e.emergeProgress(partialTick);
         float dying = e.deathProgress(partialTick);
         pose.pushPose();
@@ -221,8 +213,8 @@ public class NineTailsRenderer extends EntityRenderer<NineTails> {
         flow.begin(age, e.move(), e.moveTicks(), e.phase(), e.tails(), e.move() == NineTails.Move.RAYS ? tailMask(e.rayCount()) : 0);
         rig.pose(e, partialTick, age, purge);
         flow.pose(rig.joints);
-        body.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(BODY)), light, overlay);
-        body.render(pose, buffers.getBuffer(RenderType.eyes(BODY_GLOW)), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        body.render(pose, buffers.getBuffer(RenderTypes.entityCutout(BODY)), light, overlay);
+        body.render(pose, buffers.getBuffer(RenderTypes.eyes(BODY_GLOW)), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         ModelPart hips = body.getChild("hips");
         ModelPart torso = hips.getChild("torso");
         float thrust = 1 - NineTailsRig.ramp(purge, 0.05F, 0.48F);
@@ -295,8 +287,8 @@ public class NineTailsRenderer extends EntityRenderer<NineTails> {
     /** 本体の色の部分と、光る部分（光の絵は光る区画だけ不透明）を描く。 */
     private void renderBoth(ModelPart part, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         // 描くたびに取り直す（別の描き方の束を取ると、前の束は閉じる）
-        part.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, overlay);
-        part.render(pose, buffers.getBuffer(RenderType.eyes(GLOW)), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        part.render(pose, buffers.getBuffer(RenderTypes.entityCutout(TEXTURE)), light, overlay);
+        part.render(pose, buffers.getBuffer(RenderTypes.eyes(GLOW)), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
     }
 
     private void renderBell(String side, ModelPart bell, float size, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
@@ -596,9 +588,9 @@ public class NineTailsRenderer extends EntityRenderer<NineTails> {
             pose.scale(w, span * 1.4F / 9, w);                             // 長さは受け持ちの1.4倍（となりと4割重ねて、つなぎ目を隠す）
             // Light cast by a charged barrel reaches the nearby scales, fading towards the waist.
             int segmentLight = nearMuzzle(light, muzzleLight * NineTailsRig.ramp(s, 1, n - 1));
-            seg.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), segmentLight, overlay);
+            seg.render(pose, buffers.getBuffer(RenderTypes.entityCutout(TEXTURE)), segmentLight, overlay);
             if ((s + index) % 3 == 0 && s > 0 && s < n - 1) {
-                segGlow.render(pose, buffers.getBuffer(RenderType.eyes(GLOW)), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                segGlow.render(pose, buffers.getBuffer(RenderTypes.eyes(GLOW)), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
             }
             pose.popPose();
         }

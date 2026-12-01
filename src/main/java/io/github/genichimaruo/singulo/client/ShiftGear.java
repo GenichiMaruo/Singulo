@@ -7,7 +7,7 @@ import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.android.ShiftAndroid;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -208,7 +208,7 @@ final class ShiftGear {
 
         // Complete the entire opaque model before acquiring an effect buffer. In a portrait or
         // a shader-pack render the source can own just one active BufferBuilder at a time.
-        VertexConsumer body = buffers.getBuffer(RenderType.entityCutoutNoCull(FxDraw.WHITE));
+        VertexConsumer body = buffers.getBuffer(RenderTypes.entityCutout(FxDraw.WHITE));
         ears(m, pose, body, light, a, partialTick, age);
         pose.pushPose();
         m.toShiftTail(pose);

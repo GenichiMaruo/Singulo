@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.ruin.NineTailsOrb;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -22,7 +21,7 @@ import org.joml.Vector3f;
  *   <li>砲弾: 空から落ちる光の筋と、床の落ちる所の円（落ちるほど満ちて、縁が点滅する）</li>
  * </ul>
  */
-public class NineTailsOrbRenderer extends EntityRenderer<NineTailsOrb> {
+public class NineTailsOrbRenderer extends SnapshotEntityRenderer<NineTailsOrb> {
     private static final Identifier NONE = Singulo.id("textures/entity/nine_tails_glow.png");
     private static final int[] WHITE = {230, 248, 255}, CYAN = {100, 205, 255};
 
@@ -32,15 +31,9 @@ public class NineTailsOrbRenderer extends EntityRenderer<NineTailsOrb> {
     }
 
     @Override
-    public Identifier getTextureLocation(NineTailsOrb entity) {
-        return NONE;
-    }
-
-    @Override
     public void render(NineTailsOrb e, float yaw, float pt, PoseStack pose, MultiBufferSource buffers, int light) {
-        super.render(e, yaw, pt, pose, buffers, light);
         if (NineTailsLight.drawWithEntity()) {
-            draw(e, pt, pose, buffers.getBuffer(JetForgeRenderTypes.GLOW), entityRenderDispatcher.cameraOrientation());
+            draw(e, pt, pose, buffers.getBuffer(JetForgeRenderTypes.GLOW), entityRenderDispatcher.camera.rotation());
         }
     }
 

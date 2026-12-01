@@ -6,6 +6,8 @@ import com.mojang.math.Axis;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.AndroidUpgrades;
 import io.github.genichimaruo.singulo.android.AxeAndroid;
+import io.github.genichimaruo.singulo.android.AndroidUpgrades;
+import io.github.genichimaruo.singulo.android.ShiftAndroid;
 import io.github.genichimaruo.singulo.android.BitAndroid;
 import io.github.genichimaruo.singulo.android.BladeAndroid;
 import io.github.genichimaruo.singulo.android.GunnerAndroid;
@@ -1070,10 +1072,10 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
      * 改良の段数の印: 右の肩当ての外側に、小さな光の粒を段数だけ並べる。上の列が1〜3段（菫）、下の列が4〜6段（橙）。
      * 色は改良台の段数の印と同じ。目の光と同じく、充電切れ・妨害・印刷の途中は消える。
      */
-    final class UpgradeMarks extends RenderLayer<RuinAndroid, AndroidModel> {
+    final class UpgradeMarks extends ExtractedLayer<RuinAndroid, AndroidModel> {
         static final int IMPROVED = 0xB48CFF, COLLAPSAR = 0xFF9A4A;
 
-        UpgradeMarks(RenderLayerParent<RuinAndroid, AndroidModel> parent) {
+        UpgradeMarks(ExtractedLayerParent<RuinAndroid, AndroidModel> parent) {
             super(parent);
         }
 
@@ -1084,7 +1086,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             if (tier <= 0 || android.state() == RuinAndroid.STATE_LOW_POWER || android.jammed() || android.printProgress(partialTick) < 0.95F) {
                 return;
             }
-            VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(FxDraw.WHITE));
+            VertexConsumer vc = buffers.getBuffer(RenderTypes.entityCutout(FxDraw.WHITE));
             pose.pushPose();
             getParentModel().toRightPad(pose);
             for (int i = 0; i < Math.min(tier, AndroidUpgrades.MAX_TIER); i++) {
@@ -3310,8 +3312,8 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
      * </ul>
      */
     /** 換装型の尾・道具・狐の耳（{@link ShiftGear}）。 */
-    final class ShiftLayer extends RenderLayer<RuinAndroid, AndroidModel> {
-        ShiftLayer(RenderLayerParent<RuinAndroid, AndroidModel> parent) {
+    final class ShiftLayer extends ExtractedLayer<RuinAndroid, AndroidModel> {
+        ShiftLayer(ExtractedLayerParent<RuinAndroid, AndroidModel> parent) {
             super(parent);
         }
 
