@@ -696,19 +696,6 @@ final class AndroidProgram implements Vm.Host {
         return n;
     }
 
-    /** 持ち物に入る数（同じ物の空きと、空いたスロット）。 */
-    private int room(ItemStack like) {
-        int room = 0;
-        for (int slot : android.carrySlots()) {
-            ItemStack held = android.inventory().getItem(slot);
-            if (held.isEmpty()) {
-                room += like.getMaxStackSize();
-            } else if (ItemStack.isSameItemSameComponents(held, like)) {
-                room += Math.max(0, held.getMaxStackSize() - held.getCount());
-            }
-        }
-        return room;
-    }
 
     /** 入れ物から持ち物へ取る（下の面から。持ち物に入る分だけ）。取った数。 */
     private long take(ServerLevel level, BlockPos p, @Nullable Predicate<ItemStack> what, long limit) {
@@ -723,7 +710,7 @@ final class AndroidProgram implements Vm.Host {
             if (!matches(what, s)) {
                 continue;
             }
-            int want = (int) Math.min(Math.min(s.getCount(), limit - moved), room(s));
+            int want = (int) Math.min(Math.min(s.getCount(), limit - moved), android.carryRoom(s));
             if (want <= 0) {
                 continue;
             }
@@ -766,7 +753,7 @@ final class AndroidProgram implements Vm.Host {
             ItemStack rest = ItemHandlerHelper.insertItemStacked(h, s.copyWithCount(give), false);
             int in = give - rest.getCount();
             moved += in;
-            android.inventory().setItem(slot, s.copyWithCount(s.getCount() - in));
+            if (in > 0) android.inventory().removeItem(slot, in);
         }
         android.compactCarry();
         return moved;
@@ -948,11 +935,13 @@ final class AndroidProgram implements Vm.Host {
             return Boolean.FALSE;
         }
         List<ItemStack> drops = net.minecraft.world.level.block.Block.getDrops(state, level, target, null, android, tool);
-        if (!fits(drops)) {
+        if (!android.fitsInCarry(drops)) {
             android.setStall(RuinAndroid.STALL_FULL);   // 壊すと持ち物からあふれる: 壊さない
             return Boolean.FALSE;
         }
-        level.destroyBlock(target, false, android);
+        if (level.getBlockState(target) != state || !level.destroyBlock(target, false, android)) {
+            return Boolean.FALSE;
+        }
         for (ItemStack d : drops) {
             if (!d.isEmpty()) {
                 ItemStack rest = android.addToCarry(d);
@@ -965,35 +954,6 @@ final class AndroidProgram implements Vm.Host {
         return Boolean.TRUE;
     }
 
-    /** 落ちる物がみな持ち物に入るか。 */
-    private boolean fits(List<ItemStack> drops) {
-        android.compactCarry();
-        List<ItemStack> sim = new ArrayList<>();
-        for (int slot : android.carrySlots()) {
-            sim.add(android.inventory().getItem(slot).copy());
-        }
-        for (ItemStack d : drops) {
-            int left = d.getCount();
-            for (ItemStack held : sim) {
-                if (left > 0 && !held.isEmpty() && ItemStack.isSameItemSameComponents(held, d)) {
-                    int move = Math.min(left, held.getMaxStackSize() - held.getCount());
-                    held.grow(move);
-                    left -= move;
-                }
-            }
-            for (int i = 0; i < sim.size() && left > 0; i++) {
-                if (sim.get(i).isEmpty()) {
-                    int move = Math.min(left, d.getMaxStackSize());
-                    sim.set(i, d.copyWithCount(move));
-                    left -= move;
-                }
-            }
-            if (left > 0) {
-                return false;
-            }
-        }
-        return true;
-    }
 
     // ------------------------------------------------------------------ モブ・戦う
 

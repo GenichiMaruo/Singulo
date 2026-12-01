@@ -1459,36 +1459,12 @@ public abstract class RuinAndroid extends Monster {
 
     /** 持ち物とバックパックに、この物が少しでも入るか。 */
     private boolean canCarry(net.minecraft.world.item.ItemStack stack) {
-        for (int slot : allCarrySlots()) {
-            net.minecraft.world.item.ItemStack s = inventory.getItem(slot);
-            if (s.isEmpty() || net.minecraft.world.item.ItemStack.isSameItemSameComponents(s, stack) && s.getCount() < s.getMaxStackSize()) {
-                return true;
-            }
-        }
-        return false;
+        return inventory.room(allCarrySlots(), stack) > 0;
     }
 
     /** 持ち物とバックパックへ入れる（同じ物に重ね、残りを空いた枠へ。入りきらなかった分を返す）。 */
     private net.minecraft.world.item.ItemStack carry(net.minecraft.world.item.ItemStack stack) {
-        net.minecraft.world.item.ItemStack rest = stack.copy();
-        int[] slots = allCarrySlots();
-        for (int slot : slots) {
-            net.minecraft.world.item.ItemStack s = inventory.getItem(slot);
-            if (!rest.isEmpty() && !s.isEmpty() && net.minecraft.world.item.ItemStack.isSameItemSameComponents(s, rest)) {
-                int n = Math.min(rest.getCount(), s.getMaxStackSize() - s.getCount());
-                inventory.growCargo(slot, n, n);
-                rest.shrink(n);
-            }
-        }
-        for (int slot : slots) {
-            if (!rest.isEmpty() && inventory.getItem(slot).isEmpty()) {
-                inventory.setItem(slot, rest);
-                inventory.setPickups(slot, rest.getCount());
-                rest = net.minecraft.world.item.ItemStack.EMPTY;
-            }
-        }
-        inventory.setChanged();
-        return rest;
+        return inventory.insertCargo(allCarrySlots(), stack, true);
     }
 
     /** 護衛として手が空いているか（戦い・作業・預けに行く途中・戻る・充電でない）。 */
@@ -1848,27 +1824,20 @@ public abstract class RuinAndroid extends Monster {
     }
 
     /** 持ち物に入れる（同じ物に重ねてから、空きへ）。入りきらなかった分を返す。 */
-    public net.minecraft.world.item.ItemStack addToCarry(net.minecraft.world.item.ItemStack stack) {
-        compactCarry();                                 // 同じ物の半端なスタックをまとめてから入れる（分かれたままだと枠が足りなくなる）
-        net.minecraft.world.item.ItemStack rest = stack.copy();
-        for (int pass = 0; pass < 2 && !rest.isEmpty(); pass++) {
-            for (int slot : carrySlots()) {
-                net.minecraft.world.item.ItemStack s = inventory.getItem(slot);
-                if (pass == 0 && !s.isEmpty() && net.minecraft.world.item.ItemStack.isSameItemSameComponents(s, rest)) {
-                    int move = Math.min(rest.getCount(), s.getMaxStackSize() - s.getCount());
-                    s.grow(move);
-                    rest.shrink(move);
-                } else if (pass == 1 && s.isEmpty()) {
-                    inventory.setItem(slot, rest);
-                    rest = net.minecraft.world.item.ItemStack.EMPTY;
-                }
-                if (rest.isEmpty()) {
-                    break;
-                }
-            }
-        }
-        inventory.setChanged();
-        return rest;
+    public ItemStack addToCarry(ItemStack stack) {
+        int[] slots = carrySlots();
+        compactCarry(slots);
+        return inventory.insertCargo(slots, stack, false);
+    }
+
+    public boolean fitsInCarry(Iterable<ItemStack> items) {
+        int[] slots = carrySlots();
+        compactCarry(slots);
+        return inventory.fits(slots, items);
+    }
+
+    int carryRoom(ItemStack item) {
+        return inventory.room(carrySlots(), item);
     }
 
     /** 持ち物から、見本と同じ物を count 個取り出す（足りなければ取らずに false）。 */

@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -18,6 +19,7 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -71,6 +73,67 @@ public final class AndroidProgramGameTests {
             h.assertTrue(a.programStatus() == AndroidProgram.P_DONE, "終わらない: " + a.programStatus() + " " + a.programMessage());
             h.assertTrue(count(to, Items.IRON_INGOT) == 6 && count(from, Items.IRON_INGOT) == 4,
                     "運んだ数が違う: " + count(from, Items.IRON_INGOT) + " / " + count(to, Items.IRON_INGOT));
+            a.discard();
+        });
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 200)
+    public static void programSplitsBulkCargoAcrossAvailableSlots(GameTestHelper h) {
+        BlockPos stock = new BlockPos(3, 1, 2);
+        ChestBlockEntity from = chest(h, stock);
+        from.setItem(0, new ItemStack(Items.IRON_INGOT));
+        // Expose one large stack through the real block capability, as bulk storage can do.
+        from.getItem(0).setCount(150);
+        RuinAndroid a = android(h, new BlockPos(2, 1, 2), "say(take('source', 'iron_ingot', 128))",
+                List.of(new AndroidProgram.Point("source", h.absolutePos(stock))));
+        int[] slots = a.carrySlots();
+        for (int i = 2; i < slots.length; i++) a.inventory().setItem(slots[i], new ItemStack(Items.STONE, 64));
+        h.assertTrue(a.fitsInCarry(List.of(new ItemStack(Items.IRON_INGOT, 128)))
+                && !a.fitsInCarry(List.of(new ItemStack(Items.IRON_INGOT, 120), new ItemStack(Items.IRON_INGOT, 9))),
+                "収納の見積もりが2枠の合計と違う");
+        h.succeedWhen(() -> {
+            h.assertTrue(a.programStatus() == AndroidProgram.P_DONE, "取り出しの途中");
+            h.assertTrue(from.getItem(0).getCount() == 22 && a.programLog().contains("128"), "取り出し数が違う");
+            for (int i = 0; i < 2; i++) {
+                ItemStack stack = a.inventory().getItem(slots[i]);
+                h.assertTrue(stack.is(Items.IRON_INGOT) && stack.getCount() == 64, "取り出した鉄が荷物から消えた");
+            }
+            a.discard();
+        });
+    }
+
+    @GameTest(template = EMPTY)
+    public static void cargoMergeKeepsPickupProvenanceAndOverflow(GameTestHelper h) {
+        AndroidCargoInventory bag = new AndroidCargoInventory();
+        int[] slots = {RuinAndroid.CARRY_START, RuinAndroid.CARRY_START + 1};
+        bag.insertCargo(slots, new ItemStack(Items.ENDER_PEARL, 5), false);
+        ItemStack source = new ItemStack(Items.ENDER_PEARL, 35);
+        ItemStack rest = bag.insertCargo(slots, source, true);
+        h.assertTrue(source.getCount() == 35 && rest.getCount() == 8, "16個上限の荷物の余りが違う");
+        h.assertTrue(bag.pickups(slots[0]) == 11 && bag.pickups(slots[1]) == 16, "プレイヤーの物と拾得物が混ざった");
+        bag.removeItem(slots[0], 7);
+        bag.insertCargo(slots, new ItemStack(Items.ENDER_PEARL, 7), false);
+        h.assertTrue(bag.pickups(slots[0]) == 4, "一部の取り出し・補充で拾得数が変わった");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 200)
+    public static void programMiningCannotClaimAReplacedBlock(GameTestHelper h) {
+        BlockPos target = new BlockPos(3, 1, 2);
+        BlockPos absolute = h.absolutePos(target);
+        h.setBlock(target, Blocks.STONE);
+        Consumer<BlockEvent.BreakEvent> replace = event -> {
+            if (event.getLevel() == h.getLevel() && event.getPos().equals(absolute)) h.setBlock(target, Blocks.BEDROCK);
+        };
+        NeoForge.EVENT_BUS.addListener(replace);
+        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(replace));
+        RuinAndroid a = android(h, new BlockPos(2, 1, 2), "say(mine(point('target')), count('cobblestone'))",
+                List.of(new AndroidProgram.Point("target", absolute)));
+        a.inventory().setItem(RuinAndroid.SLOT_MINING, new ItemStack(SinguloItems.ANDROID_MINING_UPGRADE.get()));
+        h.succeedWhen(() -> {
+            h.assertTrue(a.programStatus() == AndroidProgram.P_DONE, "採掘の途中");
+            h.assertBlockPresent(Blocks.BEDROCK, target);
+            h.assertTrue(a.programLog().contains("False 0"), "壊せなかった石を取得した: " + a.programLog());
             a.discard();
         });
     }
