@@ -639,7 +639,7 @@ final class AndroidProgram implements Vm.Host {
             android.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, 1.0);
             return false;
         }
-        if (android.moveVia(goal, 1.0, android.patrolRules(), travel % 20 == 1)) {
+        if (android.moveVia(goal, 1.0, android.patrolRules(), travel % 20 == 1, near ? 1 : 0)) {
             travel = 0;
         }
         return false;
