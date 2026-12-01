@@ -1094,6 +1094,10 @@ final class AndroidProgram implements Vm.Host {
             }
             TagKey<net.minecraft.world.entity.EntityType<?>> tag = TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, id);
             if (BuiltInRegistries.ENTITY_TYPE.getTag(tag).isEmpty()) {
+                // 1.20.1 still expresses this vanilla mob category through MobType.
+                if (id.equals(new ResourceLocation("minecraft", "undead"))) {
+                    return e -> e.getMobType() == net.minecraft.world.entity.MobType.UNDEAD;
+                }
                 throw new ProgramError("bad_filter", "'" + s + "'");
             }
             return e -> e.getType().is(tag);
