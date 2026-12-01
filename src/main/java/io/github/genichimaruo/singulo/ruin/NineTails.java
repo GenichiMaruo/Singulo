@@ -1119,6 +1119,9 @@ public class NineTails extends RuinBoss {
 
     private void raiseArena(ServerLevel level, Vec3 base) {
         arena.raise(level, base, FIELD_RADIUS, FIELD_HEIGHT);
+        if (!arena.up()) {
+            return;
+        }
         arenaEmpty = 0;
         entityData.set(FIELD_BASE, BlockPos.containing(base));
         entityData.set(FIELD, 1);
@@ -2300,6 +2303,10 @@ public class NineTails extends RuinBoss {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        if (home != null && !HologramFloor.localAnchor(this, Vec3.atCenterOf(home))) {
+            home = null;
+            clearRestriction();
+        }
         entityData.set(PHASE, Mth.clamp(tag.getInt("phase"), 1, 3));
         entityData.set(TAILS, tag.contains("tails") ? Mth.clamp(tag.getInt("tails"), 0, 9) : 9);
         entityData.set(UNMASK, Mth.clamp(tag.getInt("unmask_ticks"), 0, UNMASK_TICKS));
@@ -2308,10 +2315,10 @@ public class NineTails extends RuinBoss {
         if (arena.up()) {
             entityData.set(FIELD_BASE, BlockPos.containing(arena.base()));
             entityData.set(FIELD, FIELD_RISE + 2);
+        } else {
+            entityData.set(FIELD, 0);
         }
-        if (tag.contains("anchor_x")) {
-            anchor = new Vec3(tag.getDouble("anchor_x"), tag.getDouble("anchor_y"), tag.getDouble("anchor_z"));
-        }
+        anchor = ArenaHold.readAnchor(this, tag, "anchor_x", "anchor_y", "anchor_z");
         setNoGravity(phase() < 3);
         if (phase() >= 3) {
             setBarName(Component.translatable(getType().getDescriptionId() + ".unmasked"));

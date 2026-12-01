@@ -46,4 +46,12 @@ public final class Program {
     public Vm start(long seed) {
         return new Vm(code, seed);
     }
+
+    public Vm start(long seed, ProgramMemoryPool pool) {
+        return new Vm(code, seed, Vm.MAX_MEMORY, java.util.Objects.requireNonNull(pool), imageUnits());
+    }
+
+    int imageUnits() {
+        return code.imageUnits(source.length());
+    }
 }

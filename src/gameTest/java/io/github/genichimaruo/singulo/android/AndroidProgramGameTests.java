@@ -66,7 +66,7 @@ public final class AndroidProgramGameTests {
                 # 鉄を6つ運ぶ
                 n = take("source", "iron_ingot", 6)
                 if n == 6:
-                    put("p2")
+                    put("p2", None, None)
                 """, List.of(new AndroidProgram.Point("source", h.absolutePos(new BlockPos(3, 1, 2))),
                 new AndroidProgram.Point("box", h.absolutePos(new BlockPos(1, 1, 2)))));
         h.succeedWhen(() -> {
@@ -184,18 +184,25 @@ public final class AndroidProgramGameTests {
         ChestBlockEntity from = chest(h, new BlockPos(3, 1, 2));
         from.setItem(0, new ItemStack(Items.DIAMOND, 5));
         BlockPos guarded = h.absolutePos(new BlockPos(3, 1, 2));
+        BlockPos lockedPos = new BlockPos(1, 1, 2);
+        ChestBlockEntity locked = chest(h, lockedPos);
+        locked.setItem(0, new ItemStack(Items.IRON_INGOT, 2));
+        var access = h.getLevel().registryAccess();
+        var lockedData = locked.saveWithoutMetadata(access);
+        lockedData.putString("Lock", "station key");
+        locked.loadWithComponents(lockedData, access);
         Consumer<PlayerInteractEvent.RightClickBlock> deny = e -> {
             if (e.getPos().equals(guarded)) {
                 e.setCanceled(true);
             }
         };
         NeoForge.EVENT_BUS.addListener(deny);
-        RuinAndroid a = android(h, new BlockPos(2, 1, 2), "say(take('chest'))\n",
-                List.of(new AndroidProgram.Point("chest", guarded)));
+        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(deny));
+        RuinAndroid a = android(h, new BlockPos(2, 1, 2), "n = count_at('chest')\nsay(count_at('locked'), n, take('chest'))\n",
+                List.of(new AndroidProgram.Point("chest", guarded), new AndroidProgram.Point("locked", h.absolutePos(lockedPos))));
         h.succeedWhen(() -> {
             h.assertTrue(a.programStatus() == AndroidProgram.P_DONE, "終わらない: " + a.programStatus());
-            NeoForge.EVENT_BUS.unregister(deny);
-            h.assertTrue(a.programMessage().equals("s\u00010") && count(from, Items.DIAMOND) == 5, "守られた入れ物から取った: " + a.programMessage());
+            h.assertTrue(a.programMessage().equals("s\u00010 0 0") && count(from, Items.DIAMOND) == 5, "守られた入れ物を読み書きした: " + a.programMessage());
             a.discard();
         });
     }
@@ -243,6 +250,17 @@ public final class AndroidProgramGameTests {
             h.assertTrue("too_big".equals(e.key()), "誤りが違う: " + e.key());
         }
         h.assertTrue(System.nanoTime() - started < 1_000_000_000L, "写すのに時間がかかりすぎる");
+        String text = "x".repeat(io.github.genichimaruo.singulo.android.program.Values.MAX_STRING);
+        var texts = new java.util.ArrayList<Object>(java.util.Collections.nCopies(AndroidProgram.MAX_MESSAGE_CHARS / text.length(), text));
+        var fullText = new io.github.genichimaruo.singulo.android.program.Values.PList(texts);
+        h.assertTrue(fullText.equals(AndroidProgram.copy(fullText)), "文字数上限ぴったりの知らせが届かない");
+        texts.add("x");
+        try {
+            AndroidProgram.copy(new io.github.genichimaruo.singulo.android.program.Values.PList(texts));
+            h.fail("知らせの文字数上限を超えた");
+        } catch (io.github.genichimaruo.singulo.android.program.ProgramError e) {
+            h.assertTrue("too_big".equals(e.key()), "誤りが違う: " + e.key());
+        }
         h.succeed();
     }
 }

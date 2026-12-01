@@ -10,7 +10,7 @@ import java.util.List;
 final class Builtins {
     private Builtins() {}
 
-    static Object call(String name, List<Object> args, java.util.Random random) {
+    static Object call(String name, List<Object> args, java.util.Random random, Values.Work work) {
         return switch (name) {
             case "len" -> Values.length(args.get(0));
             case "range" -> range(args);
@@ -29,27 +29,31 @@ final class Builtins {
                 }
                 yield Math.abs(Values.asDouble(v));
             }
-            case "min", "max" -> extreme(name.equals("max"), args);
+            case "min", "max" -> extreme(name.equals("max"), args, work);
             case "round" -> round(args);
             case "randint" -> {
                 long lo = Values.integer(args.get(0)), hi = Values.integer(args.get(1));
                 if (hi < lo) {
                     throw new ProgramError("bad_value", "randint");
                 }
-                yield lo + (long) (random.nextDouble() * (hi - lo + 1));
+                if (hi == Long.MAX_VALUE) {
+                    yield lo == Long.MIN_VALUE ? random.nextLong() : random.nextLong(lo - 1, hi) + 1;
+                }
+                yield random.nextLong(lo, hi + 1);
             }
             case "pos" -> new Pos(Values.clampInt(Values.integer(args.get(0))), Values.clampInt(Values.integer(args.get(1))),
                     Values.clampInt(Values.integer(args.get(2))));
             case "list" -> args.isEmpty() ? new PList(List.of()) : new PList(elements(args.get(0)));
             case "sorted" -> {
                 List<Object> items = new ArrayList<>(elements(args.get(0)));
-                items.sort((a, b) -> Values.truthy(Values.binary(Values.LT, a, b)) ? -1 : Values.truthy(Values.binary(Values.LT, b, a)) ? 1 : 0);
+                items.sort((a, b) -> Values.compare(Values.LT, a, b, work));
                 yield new PList(items);
             }
             case "sum" -> {
                 Object total = 0L;
                 for (Object o : elements(args.get(0))) {
-                    total = Values.binary(Values.ADD, total, o);
+                    work.scan(1);
+                    total = Values.binary(Values.ADD, total, o, work);
                 }
                 yield total;
             }
@@ -109,14 +113,14 @@ final class Builtins {
         return Values.asDouble(v);
     }
 
-    private static Object extreme(boolean max, List<Object> args) {
+    private static Object extreme(boolean max, List<Object> args, Values.Work work) {
         List<Object> items = args.size() == 1 ? elements(args.get(0)) : args;
         if (items.isEmpty()) {
             throw new ProgramError("bad_value", max ? "max" : "min");
         }
         Object best = items.get(0);
         for (Object o : items) {
-            boolean better = Values.truthy(Values.binary(max ? Values.GT : Values.LT, o, best));
+            boolean better = Values.truthy(Values.binary(max ? Values.GT : Values.LT, o, best, work));
             if (better) {
                 best = o;
             }
@@ -202,7 +206,7 @@ final class Builtins {
         throw new ProgramError("no_attribute", Values.typeName(v), name);
     }
 
-    static Object method(Object v, String name, List<Object> args) {
+    static Object method(Object v, String name, List<Object> args, Values.Work work) {
         if (v instanceof PList l) {
             switch (name) {
                 case "append" -> {
@@ -221,6 +225,7 @@ final class Builtins {
                     if (at < 0 || at >= n) {
                         throw new ProgramError("index_range", i, n);
                     }
+                    work.scan(n - 1 - (int) at);
                     return l.items.remove((int) at);
                 }
                 case "insert" -> {
@@ -228,33 +233,29 @@ final class Builtins {
                     int n = l.items.size();
                     long i = Values.integer(args.get(0));
                     long at = Math.max(0, Math.min(n, i < 0 ? i + n : i));
-                    if (n >= Values.MAX_LIST) {
-                        throw new ProgramError("too_big");
-                    }
-                    l.items.add((int) at, args.get(1));
+                    work.scan(n - (int) at);
+                    l.insert((int) at, args.get(1));
                     return null;
                 }
                 case "remove" -> {
                     arity(name, args, 1, 1);
-                    for (int i = 0; i < l.items.size(); i++) {
-                        if (Values.eq(l.items.get(i), args.get(0))) {
-                            l.items.remove(i);
-                            return null;
-                        }
+                    int index = Values.indexOf(l, args.get(0), work);
+                    if (index >= 0) {
+                        work.scan(l.items.size() - index);
+                        l.items.remove(index);
+                        return null;
                     }
                     throw new ProgramError("not_in_list", Values.repr(args.get(0)));
                 }
                 case "index" -> {
                     arity(name, args, 1, 1);
-                    for (int i = 0; i < l.items.size(); i++) {
-                        if (Values.eq(l.items.get(i), args.get(0))) {
-                            return (long) i;
-                        }
-                    }
+                    int index = Values.indexOf(l, args.get(0), work);
+                    if (index >= 0) return (long) index;
                     throw new ProgramError("not_in_list", Values.repr(args.get(0)));
                 }
                 case "clear" -> {
                     arity(name, args, 0, 0);
+                    work.scan(l.items.size());
                     l.items.clear();
                     return null;
                 }
@@ -263,14 +264,15 @@ final class Builtins {
             }
         }
         if (v instanceof String s) {
+            work.scan(s.length() / 8);
             switch (name) {
                 case "upper" -> {
                     arity(name, args, 0, 0);
-                    return s.toUpperCase(java.util.Locale.ROOT);
+                    return Values.checkString(s.toUpperCase(java.util.Locale.ROOT));
                 }
                 case "lower" -> {
                     arity(name, args, 0, 0);
-                    return s.toLowerCase(java.util.Locale.ROOT);
+                    return Values.checkString(s.toLowerCase(java.util.Locale.ROOT));
                 }
                 case "strip" -> {
                     arity(name, args, 0, 0);
@@ -283,7 +285,19 @@ final class Builtins {
                 }
                 case "replace" -> {
                     arity(name, args, 2, 2);
-                    return Values.checkString(s.replace(text(args.get(0)), text(args.get(1))));
+                    String old = text(args.get(0)), replacement = text(args.get(1));
+                    if (replacement.length() > old.length()) {
+                        int matches = 0;
+                        if (old.isEmpty()) {
+                            matches = s.length() + 1;
+                        } else {
+                            for (int at = s.indexOf(old); at >= 0; at = s.indexOf(old, at + old.length())) matches++;
+                        }
+                        if (s.length() + (long) matches * (replacement.length() - old.length()) > Values.MAX_STRING) {
+                            throw new ProgramError("too_big");
+                        }
+                    }
+                    return s.replace(old, replacement);
                 }
                 case "split" -> {
                     arity(name, args, 0, 1);
@@ -301,11 +315,14 @@ final class Builtins {
                     StringBuilder b = new StringBuilder();
                     List<Object> parts = elements(args.get(0));
                     for (int i = 0; i < parts.size(); i++) {
+                        String part = text(parts.get(i));
+                        if (b.length() + (i > 0 ? s.length() : 0) + part.length() > Values.MAX_STRING) {
+                            throw new ProgramError("too_big");
+                        }
                         if (i > 0) {
                             b.append(s);
                         }
-                        b.append(text(parts.get(i)));
-                        Values.checkString(b.toString());
+                        b.append(part);
                     }
                     return b.toString();
                 }

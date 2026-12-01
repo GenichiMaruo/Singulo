@@ -32,4 +32,17 @@ final class Code {
     int size() {
         return op.length;
     }
+
+    /** Storage units for the source and immutable image; conservatively charge text at each table entry. */
+    int imageUnits(int sourceLength) {
+        int units = 1 + sourceLength + op.length + a.length + b.length + line.length + consts.length + names.length;
+        for (Object value : consts) units += value instanceof String s ? 1 + s.length() : 1;
+        for (String name : names) units += 1 + name.length();
+        for (Fn fn : functions.values()) {
+            units += 6 + fn.name().length() + fn.params().length + fn.globals().size();
+            for (String param : fn.params()) units += 1 + param.length();
+            for (String global : fn.globals()) units += 1 + global.length();
+        }
+        return units;
+    }
 }

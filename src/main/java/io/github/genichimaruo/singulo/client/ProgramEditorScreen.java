@@ -89,7 +89,7 @@ public final class ProgramEditorScreen extends Screen {
     /** ステーションのプログラムの欄のカードを書く（閉じると parent へ戻る）。 */
     static void openForStation(Screen parent, AndroidStationMenu menu) {
         ItemStack card = menu.getSlot(AndroidStationBlockEntity.SLOT_PROGRAM).getItem();
-        if (ProgramCardItem.isCard(card)) {
+        if (menu.mayProgram() && ProgramCardItem.isCard(card)) {
             Minecraft.getInstance().setScreen(new ProgramEditorScreen(null, parent, menu, ProgramCardItem.source(card)));
         }
     }

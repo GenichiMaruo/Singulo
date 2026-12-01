@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.android;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -72,6 +73,7 @@ public final class AndroidProgramCombatGameTests {
         h.setBlock(post, Blocks.STONE);
         h.setBlock(home, io.github.genichimaruo.singulo.registry.SinguloBlocks.ANDROID_STATION.get());
         AndroidStationBlockEntity station = h.getBlockEntity(home);
+        station.setOwner(owner);
         station.press(AndroidStationBlockEntity.BUTTON_MODE_PROGRAM);
         net.minecraft.world.item.ItemStack card = new net.minecraft.world.item.ItemStack(io.github.genichimaruo.singulo.registry.SinguloItems.PROGRAM_CARD.get());
         io.github.genichimaruo.singulo.android.program.ProgramCardItem.setSource(card, program);
@@ -100,6 +102,19 @@ public final class AndroidProgramCombatGameTests {
         husk.setNoAi(true);
         husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
         return husk;
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 90)
+    public static void removingStationRevokesItsRunningProgram(GameTestHelper h) {
+        var a = guard(h, "say('ready')\nwait(60)");
+        h.succeedWhen(() -> {
+            h.assertTrue(a.programStatus() == AndroidProgram.P_WAITING && a.programLog().contains("ready"),
+                    "ステーションからプログラムが起動していない");
+            h.setBlock(POST.east(2), Blocks.AIR);
+            h.assertTrue(a.orphan() && a.programStatus() == AndroidProgram.P_NONE && !a.program.runnable(),
+                    "ステーションがなくなった後もコードが実行できる");
+            a.discard();
+        });
     }
 
     /** 範囲に入ったモブを倒して、持ち場の上へ戻る。 */
@@ -259,6 +274,38 @@ public final class AndroidProgramCombatGameTests {
             friend.discard();
             stranger.discard();
         });
+    }
+
+    @GameTest(template = EMPTY)
+    public static void programBroadcastHonorsReceiverMembershipAndCopiesLists(GameTestHelper h) {
+        var senderId = java.util.UUID.randomUUID();
+        var start = new BlockPos(1, 1, 1);
+        var sender = guard(h, "wait(1)", senderId, start, start.south(2));
+        var sameOwner = guard(h, "wait(1)", senderId, start.east(), start.east().south(2));
+        var invited = guard(h, "wait(1)", java.util.UUID.randomUUID(), start.east(2), start.east(2).south(2));
+        var other = guard(h, "wait(1)", java.util.UUID.randomUUID(), start.east(3), start.east(3).south(2));
+        invited.setMembers(List.of(senderId));
+        sender.setMembers(List.of(other.owner()));
+        for (var guard : List.of(sender, sameOwner, invited, other)) guard.program.configure("wait(1)", List.of());
+        var payload = new io.github.genichimaruo.singulo.android.program.Values.PList(List.of("ready"));
+        Object sent = sender.program.call("send", List.of("status", payload));
+        h.assertTrue(Long.valueOf(2).equals(sent) && other.program.call("receive", List.of()) == null,
+                "送信側だけの登録で別の持ち主に届いた");
+        var first = (io.github.genichimaruo.singulo.android.program.Values.Message) sameOwner.program.call("receive", List.of());
+        var second = (io.github.genichimaruo.singulo.android.program.Values.Message) invited.program.call("receive", List.of());
+        h.assertTrue(first != null && second != null && first.data().equals(payload) && second.data().equals(payload)
+                && first.data() != payload && first.data() != second.data(), "受信した仲間のリストが独立していない");
+        var pool = new io.github.genichimaruo.singulo.android.program.ProgramMemoryPool(20);
+        h.assertTrue(sameOwner.program.deliver(first, pool, 12) && !invited.program.deliver(second, pool, 12),
+                "複数の受信箱で予算が共有されない");
+        h.assertTrue(!sameOwner.program.deliver(second, pool, 12) && sameOwner.program.call("receive", List.of()) != null,
+                "新しい配信の失敗で以前の知らせが失われた");
+        h.assertTrue(invited.program.deliver(second, pool, 20), "受信した知らせの予約が戻らない");
+        invited.restartProgram();
+        h.assertTrue(pool.tryReserve(20), "再起動で受信箱の予約が戻らない");
+        pool.release(20);
+        for (var guard : List.of(sender, sameOwner, invited, other)) guard.discard();
+        h.succeed();
     }
 
     private static String programState(RuinAndroid android) {

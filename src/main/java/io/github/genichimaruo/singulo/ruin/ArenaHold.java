@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -14,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -38,7 +40,7 @@ public final class ArenaHold {
     private static final int FLOOR_EVERY = 2;
 
     /** 張った番人（UUID は読み込みで変わるので、使うたびに読む）。 */
-    private final net.minecraft.world.entity.Entity owner;
+    private final Entity owner;
     private final Set<UUID> insiders = new HashSet<>();
     private Vec3 base = Vec3.ZERO;
     private double radius, height;
@@ -49,7 +51,7 @@ public final class ArenaHold {
     /** 床の欠けた所に置いたホログラムの床（解いたときに、もとあったものに戻す）。 */
     private final HologramFloor hologram = new HologramFloor();
 
-    public ArenaHold(net.minecraft.world.entity.Entity owner) {
+    public ArenaHold(Entity owner) {
         this.owner = owner;
     }
 
@@ -79,6 +81,9 @@ public final class ArenaHold {
 
     /** 力場を張り、いま中にいる挑戦者を中の人にする。 */
     public void raise(ServerLevel level, Vec3 base, double radius, double height) {
+        if (!HologramFloor.localAnchor(owner, base) || !validDimensions(radius, height)) {
+            return;
+        }
         this.base = base;
         this.radius = radius;
         this.height = height;
@@ -253,17 +258,41 @@ public final class ArenaHold {
 
     public void load(CompoundTag tag) {
         insiders.clear();
-        hologram.load(owner.level(), tag, "arena_floor");
-        up = tag.contains("arena", Tag.TAG_COMPOUND);
-        if (!up) {
-            return;
-        }
         CompoundTag t = tag.getCompound("arena");
-        base = new Vec3(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"));
+        Vec3 savedBase = readAnchor(owner, t, "x", "y", "z");
         radius = t.getDouble("radius");
         height = t.getDouble("height");
-        for (Tag id : t.getList("insiders", Tag.TAG_INT_ARRAY)) {
-            insiders.add(NbtUtils.loadUUID(id));
+        up = savedBase != null && validDimensions(radius, height);
+        base = up ? savedBase : Vec3.ZERO;
+        if (!up) {
+            radius = height = 0;
+        }
+        Vec3 floor = up ? new Vec3(base.x, floorLayer(), base.z) : null;
+        hologram.load(owner.level(), tag, "arena_floor", floor, radius, null);
+        if (up) {
+            readInsiders(t, insiders);
+        }
+    }
+
+    private static boolean validDimensions(double radius, double height) {
+        return radius > 0 && radius <= NineTails.FIELD_RADIUS && height > 0 && height <= NineTails.FIELD_HEIGHT;
+    }
+
+    @Nullable
+    static Vec3 readAnchor(Entity boss, CompoundTag tag, String x, String y, String z) {
+        if (!tag.contains(x, Tag.TAG_ANY_NUMERIC) || !tag.contains(y, Tag.TAG_ANY_NUMERIC) || !tag.contains(z, Tag.TAG_ANY_NUMERIC)) {
+            return null;
+        }
+        Vec3 point = new Vec3(tag.getDouble(x), tag.getDouble(y), tag.getDouble(z));
+        return HologramFloor.localAnchor(boss, point) ? point : null;
+    }
+
+    static void readInsiders(CompoundTag tag, Set<UUID> target) {
+        ListTag list = tag.getList("insiders", Tag.TAG_INT_ARRAY);
+        for (int i = 0; i < Math.min(list.size(), 1024); i++) {
+            if (list.getIntArray(i).length == 4) {
+                target.add(NbtUtils.loadUUID(list.get(i)));
+            }
         }
     }
 }

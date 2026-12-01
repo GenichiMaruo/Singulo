@@ -9,6 +9,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -89,6 +92,7 @@ public final class NineTailsArenaGameTests {
 
             CompoundTag tag = new CompoundTag();
             hold.save(tag);
+            tag.getCompound("arena").getList("insiders", Tag.TAG_INT_ARRAY).add(new IntArrayTag(new int[]{1, 2}));
             ArenaHold reloaded = new ArenaHold(boss);
             reloaded.load(tag);
             reloaded.lower();
@@ -99,6 +103,39 @@ public final class NineTailsArenaGameTests {
             hold.lower();
             ArenaShield.lower(boss.getUUID());
         }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void arenaReloadRejectsInvalidGeometry(GameTestHelper h) {
+        NineTails boss = SinguloEntities.NINE_TAILS.get().create(h.getLevel());
+        BlockPos room = h.absolutePos(new BlockPos(4, 2, 4));
+        boss.moveTo(Vec3.atBottomCenterOf(room), 0, 0);
+        ArenaHold arena = new ArenaHold(boss);
+        CompoundTag tag = new CompoundTag(), field = new CompoundTag();
+        field.putDouble("x", boss.getX());
+        field.putDouble("y", boss.getY());
+        field.putDouble("z", boss.getZ());
+        field.putDouble("height", 4);
+        field.putDouble("radius", NineTails.FIELD_RADIUS + 1);
+        tag.put("arena", field);
+        arena.load(tag);
+        h.assertFalse(arena.up(), "部屋より広い力場を復元した");
+        field.putDouble("radius", 3);
+        field.putDouble("height", -1);
+        arena.load(tag);
+        h.assertFalse(arena.up(), "高さが負の力場を復元した");
+        field.putDouble("height", 4);
+        field.remove("z");
+        arena.load(tag);
+        h.assertFalse(arena.up(), "座標が欠けた力場を復元した");
+
+        tag.put("home", NbtUtils.writeBlockPos(room.east(80)));
+        tag.putDouble("anchor_x", boss.getX() + 80);
+        tag.putDouble("anchor_y", boss.getY());
+        tag.putDouble("anchor_z", boss.getZ());
+        boss.readAdditionalSaveData(tag);
+        h.assertTrue(boss.home() == null && boss.center().equals(boss.position()), "部屋の外の保存座標を使った");
         h.succeed();
     }
 

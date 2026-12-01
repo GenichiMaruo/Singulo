@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.network;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.android.AndroidStationMenu;
 import io.github.genichimaruo.singulo.android.program.Program;
 import io.github.genichimaruo.singulo.android.program.ProgramCardItem;
 import io.netty.buffer.ByteBuf;
@@ -31,19 +32,14 @@ public record SaveProgramPayload(int containerId, boolean offHand, String source
 
     static void handle(SaveProgramPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (payload.source().length() > Program.MAX_SOURCE) {
-                return;
-            }
             var player = context.player();
+            if (player.isSpectator() || !player.isAlive()) return;
             if (payload.containerId() >= 0) {
-                if (player.containerMenu.containerId == payload.containerId()
-                        && player.containerMenu instanceof io.github.genichimaruo.singulo.android.AndroidStationMenu menu && menu.stillValid(player)) {
+                if (player.containerMenu instanceof AndroidStationMenu menu && menu.containerId == payload.containerId()) {
                     menu.saveProgram(player, payload.source());
                 }
-                return;
-            }
-            ItemStack stack = context.player().getItemInHand(payload.offHand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
-            if (ProgramCardItem.isCard(stack) && payload.source().length() <= Program.MAX_SOURCE) {
+            } else if (payload.containerId() == -1 && player.containerMenu == player.inventoryMenu) {
+                ItemStack stack = player.getItemInHand(payload.offHand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
                 ProgramCardItem.setSource(stack, payload.source());
             }
         });

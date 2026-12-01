@@ -8,6 +8,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -94,6 +96,9 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
     public static final int RECALL_ALL_RANGE = 64;
     /** プログラム: 動き方をプログラムに、受け持つアンドロイドのプログラムを最初から動かし直す。 */
     public static final int BUTTON_MODE_PROGRAM = 18, BUTTON_PROGRAM_RESTART = 19;
+    private static final int SETTINGS_SYNC_INTERVAL = 10;
+    private boolean settingsPending, restartPending;
+    private long nextSettingsSync;
 
     private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, MAX_RECEIVE, 0, this::setChanged);
     /** 転送アップグレードで預かった持ち物（アンドロイドごと。次にその枠で印刷するアンドロイドに持たせる）。 */
@@ -102,6 +107,7 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
     private final ItemStackHandler items = new ItemStackHandler(SLOTS) {
         @Override
         protected void onContentsChanged(int slot) {
+            if (slot == SLOT_PROGRAM) settingsPending = true;
             setChanged();
         }
 
@@ -319,10 +325,20 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
         return stack.getItem() instanceof io.github.genichimaruo.singulo.item.ShieldPermitItem;
     }
 
-    /** 許可証に登録された人（許可証がなければ空）。 */
+    @Nullable
+    private CustomData lastPermitData;
+    private java.util.List<UUID> permitMembers = java.util.List.of();
+
+    /** 許可証に登録された人。同じカードの権限を調べるたびにNBT全体を読み直さない。 */
     public java.util.List<UUID> members() {
-        return io.github.genichimaruo.singulo.item.ShieldPermitItem.members(items.getStackInSlot(SLOT_PERMIT)).stream()
-                .map(io.github.genichimaruo.singulo.item.ShieldPermitItem.Member::id).toList();
+        ItemStack permit = items.getStackInSlot(SLOT_PERMIT);
+        CustomData data = isPermit(permit) ? permit.get(DataComponents.CUSTOM_DATA) : null;
+        if (data != lastPermitData) {
+            permitMembers = data == null ? java.util.List.of() : io.github.genichimaruo.singulo.item.ShieldPermitItem.members(permit)
+                    .stream().map(io.github.genichimaruo.singulo.item.ShieldPermitItem.Member::id).toList();
+            lastPermitData = data;
+        }
+        return permitMembers;
     }
 
     /**
@@ -331,8 +347,16 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
      */
     public boolean mayOperate(Player player) {
         java.util.List<UUID> members = members();
-        return members.isEmpty() || owner == null || owner.equals(player.getUUID()) || members.contains(player.getUUID())
-                || io.github.genichimaruo.singulo.item.TeamSharing.sameTeam(level, owner, player);
+        return (mode != RuinAndroid.MODE_PROGRAM && (members.isEmpty() || owner == null)) || trustedProgrammer(player, members);
+    }
+
+    public boolean mayProgram(Player player) {
+        return trustedProgrammer(player, members());
+    }
+
+    private boolean trustedProgrammer(Player player, java.util.List<UUID> members) {
+        return owner != null && (owner.equals(player.getUUID()) || members.contains(player.getUUID())
+                || io.github.genichimaruo.singulo.item.TeamSharing.sameTeam(level, owner, player));
     }
 
     /** 追従する人に選べる、持ち主のほかの登録者（許可証の順）。 */
@@ -364,7 +388,7 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
         int n = 0;
         if (level instanceof ServerLevel server) {
             for (UUID unit : androids) {
-                if (unit != null && server.getEntity(unit) instanceof RuinAndroid a && a.isAlive()) {
+                if (unit != null && server.getEntity(unit) instanceof RuinAndroid a && linkedHere(a)) {
                     a.recall();
                     n++;
                 }
@@ -429,7 +453,8 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
             BlockPos p = io.github.genichimaruo.singulo.android.work.WorkLocationCardItem.pos(card);
             if (p != null && level != null && io.github.genichimaruo.singulo.android.work.WorkLocationCardItem.sameDimension(card, level)) {
                 Component custom = card.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
-                out.add(new AndroidProgram.Point(custom != null ? custom.getString().strip() : "p" + (i + 1), p.immutable()));
+                out.add(new AndroidProgram.Point(custom != null ? custom.getString(io.github.genichimaruo.singulo.android.program.Values.MAX_STRING).strip()
+                        : "p" + (i + 1), p.immutable()));
             }
         }
         return out;
@@ -465,8 +490,8 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
         if (io.github.genichimaruo.singulo.android.program.ProgramCardItem.isCard(card)) {
             ItemStack copy = card.copy();
             io.github.genichimaruo.singulo.android.program.ProgramCardItem.setSource(copy, source);
+            if (ItemStack.matches(copy, card)) return;
             items.setStackInSlot(SLOT_PROGRAM, copy);
-            setChanged();
         }
     }
 
@@ -499,12 +524,26 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
     }
 
     /** アンドロイドに今の設定（動き方・戻る体力・追従中に戦うか・許可証・追従する人・巡回路）を渡す。 */
-    private void sync(RuinAndroid a) {
-        a.configure(mode, retreat);
+    private boolean linkedHere(RuinAndroid a) {
+        return a.isAlive() && a.isGuard() && worldPosition.equals(a.home());
+    }
+
+    private void sync(RuinAndroid a, boolean restartRequested) {
+        syncBehavior(a);
+        boolean programming = a.mode() == RuinAndroid.MODE_PROGRAM;
+        a.setProgram(programming ? io.github.genichimaruo.singulo.android.program.ProgramCardItem.source(items.getStackInSlot(SLOT_PROGRAM)) : "",
+                programming ? points() : java.util.List.of(), restartRequested && programming);
+    }
+
+    private void syncBehavior(RuinAndroid a) {
+        int unitMode = mode == RuinAndroid.MODE_PROGRAM && (owner == null || !owner.equals(a.owner()))
+                ? RuinAndroid.MODE_GUARD : mode;
+        if (a.mode() == RuinAndroid.MODE_PROGRAM && unitMode != RuinAndroid.MODE_PROGRAM) {
+            a.setProgram("", java.util.List.of());
+        }
+        a.configure(unitMode, retreat);
         a.setPatrol(route(), backAndForth, nightOnly, DWELL_SECONDS[dwell] * 20);
         a.setPatrolRules(level == null ? java.util.List.of() : io.github.genichimaruo.singulo.android.work.PathRule.read(items, SLOT_RULES, level));
-        a.setProgram(mode == RuinAndroid.MODE_PROGRAM
-                ? io.github.genichimaruo.singulo.android.program.ProgramCardItem.source(items.getStackInSlot(SLOT_PROGRAM)) : "", points());
         if (!a.escortPending()) {
             a.setEscort(escort);
         }
@@ -526,6 +565,10 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
     }
 
     /** 外（ホッパー・パイプ）から見た中身: 入れられるが、取り出せない（設計メモリなどが吸い出されないように）。 */
+    static boolean programmingSlot(int slot) {
+        return slot == SLOT_PERMIT || slot == SLOT_PROGRAM || (slot >= SLOT_ROUTE && slot < SLOT_PRINT_UNIT);
+    }
+
     public net.neoforged.neoforge.items.IItemHandler automationItems() {
         return new net.neoforged.neoforge.items.IItemHandler() {
             @Override
@@ -535,12 +578,13 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
 
             @Override
             public ItemStack getStackInSlot(int slot) {
-                return items.getStackInSlot(slot);
+                ItemStack stack = items.getStackInSlot(slot);
+                return programmingSlot(slot) ? stack.copy() : stack;
             }
 
             @Override
             public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-                return items.insertItem(slot, stack, simulate);
+                return programmingSlot(slot) ? stack : items.insertItem(slot, stack, simulate);
             }
 
             @Override
@@ -555,7 +599,7 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
 
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
-                return items.isItemValid(slot, stack);
+                return !programmingSlot(slot) && items.isItemValid(slot, stack);
             }
         };
     }
@@ -586,8 +630,14 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
         }
     }
 
-    public void setOwner(UUID owner) {
+    public void setOwner(@Nullable UUID owner) {
+        boolean authorityChanged = !java.util.Objects.equals(this.owner, owner);
         this.owner = owner;
+        if (authorityChanged && mode == RuinAndroid.MODE_PROGRAM) {
+            mode = RuinAndroid.MODE_GUARD;
+            restartPending = false;
+            syncLinkedBehavior();
+        }
         setChanged();
         if (level != null) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);   // 持ち主はクライアントにも送る
@@ -620,7 +670,7 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
     /** 名前を変える（ステーションの GUI から。見ている枠）。今いるアンドロイドにも付ける。 */
     public void rename(String name) {
         UUID id = androids[selected];
-        if (id != null && level instanceof ServerLevel server && server.getEntity(id) instanceof RuinAndroid a) {
+        if (id != null && level instanceof ServerLevel server && server.getEntity(id) instanceof RuinAndroid a && linkedHere(a)) {
             a.rename(name);
         } else {
             names[selected] = name.strip();
@@ -719,6 +769,14 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
         } else if (kind != null && level.getGameTime() % 20 == 0) {
             orphan = findOrphan(level, kind);
         }
+        long now = level.getGameTime();
+        boolean deliverSettings = now >= nextSettingsSync && (settingsPending || now % 20 == 0);
+        boolean restart = deliverSettings && restartPending && mode == RuinAndroid.MODE_PROGRAM;
+        if (deliverSettings) {
+            nextSettingsSync = now + SETTINGS_SYNC_INTERVAL;
+            settingsPending = false;
+            restartPending = false;
+        }
         boolean printing = false;
         for (int i = 0; i < MAX_UNITS; i++) {
             programs[i] = 0;
@@ -729,20 +787,20 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
             }
             if (androids[i] != null) {
                 Entity e = level.getEntity(androids[i]);
-                if (e instanceof RuinAndroid a && a.isAlive()) {
+                if (e instanceof RuinAndroid a && linkedHere(a)) {
                     hps[i] = Math.round(100 * a.getHealth() / a.getMaxHealth());
                     charges[i] = Math.round(100 * a.chargeFraction());
                     int s = a.state();
                     statuses[i] = !a.printed() ? S_PRINTING : a.jammed() ? S_JAMMED : s == RuinAndroid.STATE_RETREAT ? S_RETURNING
                             : s == RuinAndroid.STATE_LOW_POWER ? S_LOW_POWER : RuinAndroid.charging(s) ? S_CHARGING : S_ACTIVE;
-                    if (level.getGameTime() % 20 == 0) {
-                        sync(a);
+                    if (deliverSettings) {
+                        sync(a, restart);
                     }
                     programs[i] = a.programStatus();
                     programLines[i] = a.programLine();
                     setProgramMessage(i, a.programMessage());
                     setProgramLog(i, a.programLog());
-                } else if (e == null) {
+                } else if (e == null || (e instanceof RuinAndroid a && a.isAlive() && a.home() == null && !a.orphan())) {
                     statuses[i] = S_AWAY;                // 読み込まれていない所にいる（追従で遠くへ行った）
                 } else {
                     release(androids[i], reprintDelay());
@@ -779,10 +837,15 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
     @Nullable
     private UUID findOrphan(ServerLevel level, AndroidKind kind) {
         for (RuinAndroid a : level.getEntitiesOfClass(RuinAndroid.class, new AABB(worldPosition).inflate(ORPHAN_RANGE),
-                a -> a.isAlive() && a.orphan() && a.kind() == kind && (owner == null || owner.equals(a.owner())))) {
+                a -> canLink(a, kind))) {
             return a.getUUID();
         }
         return null;
+    }
+
+    private boolean canLink(RuinAndroid a, @Nullable AndroidKind kind) {
+        return a.isAlive() && a.orphan() && a.kind() == kind && (owner == null || owner.equals(a.owner()))
+                && a.getBoundingBox().intersects(new AABB(worldPosition).inflate(ORPHAN_RANGE));
     }
 
     /** 印刷したいのに、上にだれかいて待っている（上で待機しているアンドロイドは、どく）。 */
@@ -832,7 +895,7 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
             a.skipPrinting(RuinAndroid.PRINT_TICKS / 2);           // 工場式印刷ユニット: 半分の時間で印刷し終える
         }
         a.makeGuard(owner, worldPosition, mode, retreat);
-        sync(a);
+        sync(a, false);
         if (!names[unit].isEmpty()) {
             a.setCustomName(Component.literal(names[unit]));
         }
@@ -862,12 +925,10 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
             case BUTTON_MODE_PATROL -> mode = RuinAndroid.MODE_PATROL;
             case BUTTON_MODE_PROGRAM -> mode = RuinAndroid.MODE_PROGRAM;
             case BUTTON_PROGRAM_RESTART -> {
-                for (UUID unit : androids) {
-                    if (unit != null && level instanceof ServerLevel server && server.getEntity(unit) instanceof RuinAndroid a) {
-                        sync(a);
-                        a.restartProgram();
-                    }
-                }
+                if (mode != RuinAndroid.MODE_PROGRAM) return;
+                restartPending = true;
+                settingsPending = true;
+                return;
             }
             case BUTTON_ROUTE_ORDER -> backAndForth = !backAndForth;
             case BUTTON_NIGHT -> nightOnly = !nightOnly;
@@ -884,7 +945,7 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
             }
             case BUTTON_RECALL -> {
                 if (androids[selected] != null && level instanceof ServerLevel server
-                        && server.getEntity(androids[selected]) instanceof RuinAndroid a) {
+                        && server.getEntity(androids[selected]) instanceof RuinAndroid a && linkedHere(a)) {
                     a.recall();
                 }
             }
@@ -897,9 +958,9 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
                     }
                 }
                 if (unit >= 0 && orphan != null && level instanceof ServerLevel server
-                        && server.getEntity(orphan) instanceof RuinAndroid a && a.orphan()) {
+                        && server.getEntity(orphan) instanceof RuinAndroid a && canLink(a, memoryKind(items.getStackInSlot(SLOT_MEMORY)))) {
                     a.link(worldPosition, mode, retreat);
-                    sync(a);
+                    sync(a, false);
                     androids[unit] = a.getUUID();
                     orphan = null;
                     signals[unit] = Math.max(1, (int) Math.ceil(15 * a.getHealth() / a.getMaxHealth()));
@@ -920,14 +981,17 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
                 return;
             }
         }
+        settingsPending = true;
+        syncLinkedBehavior();
+        setChanged();
+    }
+
+    private void syncLinkedBehavior() {
         if (level instanceof ServerLevel server) {
-            for (UUID unit : androids) {
-                if (unit != null && server.getEntity(unit) instanceof RuinAndroid a) {
-                    sync(a);
-                }
+            for (UUID id : androids) {
+                if (id != null && server.getEntity(id) instanceof RuinAndroid a && linkedHere(a)) syncBehavior(a);
             }
         }
-        setChanged();
     }
 
     @Override
@@ -958,7 +1022,7 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
         // 読み込まれているアンドロイドには、すぐ知らせる（同じ場所に置き直しても、新しいステーションでリンクできるように）
         if (level instanceof ServerLevel server) {
             for (UUID unit : androids) {
-                if (unit != null && server.getEntity(unit) instanceof RuinAndroid a) {
+                if (unit != null && server.getEntity(unit) instanceof RuinAndroid a && linkedHere(a)) {
                     a.loseStation();
                 }
             }

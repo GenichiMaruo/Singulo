@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
  * 翻訳キー {@code program.singulo.error.<key>} とその引数を持つ。
  */
 public final class ProgramError extends RuntimeException {
+    private static final int MAX_ARG_LENGTH = 160;
     private final int line;
     private final String key;
     private final String[] args;
@@ -17,7 +18,14 @@ public final class ProgramError extends RuntimeException {
         this.key = key;
         this.args = new String[args.length];
         for (int i = 0; i < args.length; i++) {
-            this.args[i] = String.valueOf(args[i]);
+            String text = String.valueOf(args[i]);
+            if (text.length() > MAX_ARG_LENGTH) {
+                int end = MAX_ARG_LENGTH - 1;
+                if (Character.isHighSurrogate(text.charAt(end - 1))) end--;
+                text = text.substring(0, end) + "…";
+            }
+            // Station status uses these characters to separate fields and log entries.
+            this.args[i] = text.replace('\u0001', ' ').replace('\u0002', ' ');
         }
     }
 

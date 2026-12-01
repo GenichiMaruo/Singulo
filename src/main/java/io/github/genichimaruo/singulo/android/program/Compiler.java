@@ -36,6 +36,7 @@ final class Compiler {
     private int p;
     private final List<int[]> ins = new ArrayList<>();
     private final List<Object> consts = new ArrayList<>();
+    private final Map<Object, Integer> constantIndex = new HashMap<>();
     private final List<String> names = new ArrayList<>();
     private final Map<String, Integer> nameIndex = new HashMap<>();
     private final Map<String, Code.Fn> functions = new LinkedHashMap<>();
@@ -183,14 +184,10 @@ final class Compiler {
     }
 
     private int constant(Object v) {
-        for (int i = 0; i < consts.size(); i++) {
-            Object c = consts.get(i);
-            if (c == null ? v == null : v != null && c.getClass() == v.getClass() && c.equals(v)) {
-                return i;
-            }
-        }
-        consts.add(v);
-        return consts.size() - 1;
+        return constantIndex.computeIfAbsent(v, value -> {
+            consts.add(value);
+            return consts.size() - 1;
+        });
     }
 
     private int name(String n) {
@@ -251,7 +248,7 @@ final class Compiler {
     /** ブロック（{@code :} のあと。次の行から字下げした文か、同じ行の1つの文）。 */
     private void block() {
         expect(":");
-        depth++;
+        if (++depth > MAX_NESTING) throw new ProgramError(peek().line(), "too_nested", MAX_NESTING);
         if (peek().type() == Type.NEWLINE) {
             next();
             if (peek().type() != Type.INDENT) {
@@ -571,12 +568,12 @@ final class Compiler {
     }
 
     private void notExpr() {
-        if (accept("not")) {
-            notExpr();
-            emit(Code.NOT, 0, 0);
-            return;
+        int count = 0;
+        while (accept("not")) {
+            if (++count + nesting > MAX_NESTING) throw new ProgramError(peek().line(), "too_nested", MAX_NESTING);
         }
         comparison();
+        for (int i = 0; i < count; i++) emit(Code.NOT, 0, 0);
     }
 
     private int comparisonOp() {

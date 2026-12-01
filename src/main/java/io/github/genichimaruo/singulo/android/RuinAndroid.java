@@ -364,7 +364,7 @@ public abstract class RuinAndroid extends Monster {
     /** アンドロイドの画面で切り替えたが、まだステーションに伝えていない（ステーションが読み込まれていない）。 */
     private boolean escortPending;
     /** ステーションの許可証に登録された人（持ち主のほかに画面を開け、持ち主がいないときはこの人たちに追従する）。 */
-    private final java.util.List<java.util.UUID> members = new java.util.ArrayList<>();
+    private final java.util.Set<java.util.UUID> members = new java.util.LinkedHashSet<>();
     /** 追従する人（許可証に登録された人から選ぶ。null は持ち主）。 */
     @Nullable
     private java.util.UUID leader;
@@ -2100,6 +2100,7 @@ public abstract class RuinAndroid extends Monster {
     void loseStation() {
         if (guard) {
             setHome(null);
+            if (program != null) program.configure("", java.util.List.of());
         }
     }
 
@@ -2323,8 +2324,12 @@ public abstract class RuinAndroid extends Monster {
 
     /** ステーションのプログラムと、名前の付いた場所を受け取る（変わったら最初から動かす）。 */
     void setProgram(String source, java.util.List<AndroidProgram.Point> points) {
+        setProgram(source, points, false);
+    }
+
+    void setProgram(String source, java.util.List<AndroidProgram.Point> points, boolean restartRequested) {
         if (program != null) {
-            program.configure(source, points);
+            program.configure(source, points, restartRequested);
         }
     }
 
@@ -2353,8 +2358,8 @@ public abstract class RuinAndroid extends Monster {
     }
 
     /** ステーションの許可証に登録された人（プログラムが、その人の飼っている動物を攻撃しないため）。 */
-    java.util.List<java.util.UUID> memberIdsForProgram() {
-        return members;
+    boolean programMember(java.util.UUID id) {
+        return members.contains(id);
     }
 
     /** 自分で敵を探す・打たれて仕返しするか（プログラムの auto_fight(False) なら、しない）。 */
@@ -3612,6 +3617,12 @@ public abstract class RuinAndroid extends Monster {
         }
     }
 
+    @Override
+    public void onRemovedFromLevel() {
+        if (program != null && level() instanceof ServerLevel) program.configure("", java.util.List.of());
+        super.onRemovedFromLevel();
+    }
+
     /** 遺構のアンドロイドがいなくなったら、印刷台に知らせる（倒されたか、ただ消えたか）。読み込みが外れただけなら知らせない。 */
     @Override
     public void remove(RemovalReason reason) {
@@ -3836,7 +3847,7 @@ public abstract class RuinAndroid extends Monster {
             escortPending = tag.getBoolean("escort_pending");
             members.clear();
             for (net.minecraft.nbt.Tag t : tag.getList("members", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) {
-                members.add(NbtUtils.loadUUID(t));
+                if (t instanceof net.minecraft.nbt.IntArrayTag id && id.size() == 4) members.add(NbtUtils.loadUUID(id));
             }
             leader = tag.hasUUID("leader") ? tag.getUUID("leader") : null;
             patrol.load(tag.getCompound("patrol"));

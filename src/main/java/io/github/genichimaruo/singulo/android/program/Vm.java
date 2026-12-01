@@ -4,6 +4,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -17,8 +18,13 @@ public final class Vm {
     public static final Object PENDING = new Object();
     /** 呼び出しの深さ・式の途中の値の数・変数の数の上限。 */
     public static final int MAX_FRAMES = 32, MAX_STACK = 256, MAX_VARIABLES = 256;
+    // Retained strings (UTF-16 code units), list storage slots, objects and roots. Repeated aliases count once.
+    static final int MAX_MEMORY = 131_072;
+    private static final int MEMORY_CHECK_INTERVAL = 16_384;
+    private static final int MAX_IDLE_RESERVATION_SLACK = 512;
     /** アンドロイドに頼む関数1回の手数。 */
     static final int HOST_COST = 10;
+    public static final int TICK_BUDGET = 400;
 
     public enum State { RUNNING, WAITING, DONE, ERROR }
 
@@ -35,7 +41,11 @@ public final class Vm {
 
     private record Frame(Code.Fn fn, int returnPc, Map<String, Object> locals, int stackBase) {}
 
-    private final Code code;
+    private Code code;
+    private int finishedLine;
+    private int imageReservation;
+    private final int memoryLimit;
+    private final ProgramMemoryPool pool;
     private final ArrayList<Object> stack = new ArrayList<>();
     private final Deque<Frame> frames = new ArrayDeque<>();
     private final Map<String, Object> globals = new HashMap<>();
@@ -44,10 +54,30 @@ public final class Vm {
     private State state = State.RUNNING;
     private ProgramError error;
     private long steps;
+    private int memoryUntilCheck;
+    private int reserved;
+    private int tracedSize;
+    private int instructionGrowth;
+    private final Values.Work work = new Values.Work();
+    private boolean traceResult;
+    private List<Object> waitingArgs = List.of();
 
     Vm(Code code, long seed) {
+        this(code, seed, MAX_MEMORY);
+    }
+
+    Vm(Code code, long seed, int memoryLimit) {
+        this(code, seed, memoryLimit, null, 0);
+    }
+
+    Vm(Code code, long seed, int memoryLimit, ProgramMemoryPool pool, int imageUnits) {
         this.code = code;
+        this.memoryLimit = Math.clamp(memoryLimit, 1, MAX_MEMORY);
+        this.pool = pool;
+        this.memoryUntilCheck = Math.min(MEMORY_CHECK_INTERVAL, this.memoryLimit);
         this.random = new java.util.Random(seed);
+        if (pool != null && !pool.tryReserve(imageUnits)) throw new ProgramError(1, "too_big");
+        this.imageReservation = imageUnits;
     }
 
     public State state() {
@@ -61,6 +91,7 @@ public final class Vm {
 
     /** 今の（次に動かす）文の行。 */
     public int line() {
+        if (code == null) return finishedLine;
         int at = Math.max(0, Math.min(code.size() - 1, state == State.WAITING ? pc - 1 : pc));
         return code.line[at];
     }
@@ -75,14 +106,21 @@ public final class Vm {
         if (state != State.WAITING) {
             return;
         }
-        stack.add(result);
-        state = State.RUNNING;
+        waitingArgs = List.of();
+        try {
+            push(result);
+            checkMemory();
+            state = State.RUNNING;
+        } catch (ProgramError e) {
+            fail(e);
+        }
     }
 
     /** 外から止める（誤りとして）。 */
     public void fail(ProgramError e) {
         error = e.at(line());
         state = State.ERROR;
+        clearMemory();
     }
 
     public State run(Host host, int budget) {
@@ -91,28 +129,65 @@ public final class Vm {
         }
         try {
             while (budget > 0) {
-                if (step(host)) {
-                    budget -= HOST_COST;
-                } else {
-                    budget--;
-                }
+                instructionGrowth = 0;
+                traceResult = false;
+                work.reset();
+                budget -= step(host);
+                if (code == null) break; // A world callback removed the station or android during the instruction.
+                budget -= work.extraSteps();
                 steps++;
+                memoryUntilCheck -= instructionGrowth;
+                if (memoryUntilCheck <= 0 || traceResult || state == State.WAITING || state == State.DONE
+                        || !reserve(reserved + instructionGrowth)) {
+                    budget -= checkMemory() / 256;
+                }
                 if (state != State.RUNNING) {
                     break;
                 }
             }
+            if (pool != null && state == State.RUNNING && reserved - tracedSize > MAX_IDLE_RESERVATION_SLACK) checkMemory();
         } catch (ProgramError e) {
-            error = e.at(code.line[Math.max(0, Math.min(code.size() - 1, pc - 1))]);
+            if (code == null) return state;
+            error = e.at(instructionLine());
             state = State.ERROR;
         } catch (ArithmeticException e) {
             // 組み込みの計算があふれた（ふつうは ProgramError にしているが、取りこぼしてもサーバーを止めない）
-            error = new ProgramError(code.line[Math.max(0, Math.min(code.size() - 1, pc - 1))], "overflow");
+            if (code == null) return state;
+            error = new ProgramError(instructionLine(), "overflow");
             state = State.ERROR;
         } catch (StackOverflowError | ClassCastException | IndexOutOfBoundsException | IllegalArgumentException e) {
-            error = new ProgramError(code.line[Math.max(0, Math.min(code.size() - 1, pc - 1))], "internal");
+            if (code == null) return state;
+            error = new ProgramError(instructionLine(), "internal");
             state = State.ERROR;
         }
+        if (state == State.ERROR || state == State.DONE) clearMemory();
         return state;
+    }
+
+    private int instructionLine() {
+        return code.line[Math.clamp(pc - 1, 0, code.size() - 1)];
+    }
+
+    /** Abandon a running or suspended program and return its entire allowance. Safe to call twice. */
+    public void close() {
+        if (state != State.ERROR) state = State.DONE;
+        clearMemory();
+    }
+
+    private void clearMemory() {
+        if (code != null) {
+            finishedLine = line();
+            code = null;
+        }
+        stack.clear();
+        frames.clear();
+        globals.clear();
+        waitingArgs = List.of();
+        reserve(0);
+        if (imageReservation != 0) {
+            pool.release(imageReservation);
+            imageReservation = 0;
+        }
     }
 
     private Object pop() {
@@ -123,7 +198,88 @@ public final class Vm {
         if (stack.size() >= MAX_STACK) {
             throw new ProgramError("too_deep");
         }
+        if (v instanceof String text) Values.checkString(text);
         stack.add(v);
+        // One root and space for a fresh scalar, including single-character string indexing.
+        instructionGrowth += 3;
+    }
+
+    /** Amortize tracing by the size of values produced, including capacity retained after list removals. */
+    private void result(Object v) {
+        push(v);
+        instructionGrowth += weight(v);
+        if (v instanceof Values.PList list) work.scan(list.items.size());
+        if (v instanceof String text) work.scan(text.length() / 8);
+        // A host or a conversion can introduce an entire graph in a single operation.
+        traceResult = v instanceof Values.PList || v instanceof Values.Message || v instanceof Values.Mob;
+    }
+
+    private boolean reserve(int amount) {
+        if (amount > memoryLimit || pool != null && !pool.resize(reserved, amount)) return false;
+        reserved = amount;
+        return true;
+    }
+
+    private static int weight(Object v) {
+        if (v instanceof Values.PList list) return 1 + list.storageSlots;
+        if (v instanceof String text) return 1 + text.length();
+        return 1;
+    }
+
+    private int checkMemory() {
+        MemoryTrace trace = new MemoryTrace(memoryLimit);
+        trace.roots(globals.values());
+        trace.roots(stack);
+        trace.roots(waitingArgs);
+        for (Frame frame : frames) trace.roots(frame.locals.values());
+        trace.finish();
+        if (!reserve(trace.used)) throw new ProgramError("too_big");
+        tracedSize = trace.used;
+        // Don't retrace a large, mostly unchanged working set on every instruction as it approaches the limit.
+        memoryUntilCheck = Math.min(MEMORY_CHECK_INTERVAL, memoryLimit);
+        return trace.used;
+    }
+
+    private static final class MemoryTrace {
+        final IdentityHashMap<Object, Boolean> seen = new IdentityHashMap<>();
+        final ArrayDeque<Object> pending = new ArrayDeque<>();
+        final int limit;
+        int used;
+
+        MemoryTrace(int limit) {
+            this.limit = limit;
+        }
+
+        void charge(int amount) {
+            if (amount > limit - used) throw new ProgramError("too_big");
+            used += amount;
+        }
+
+        void roots(java.util.Collection<?> roots) {
+            charge(roots.size());
+            for (Object value : roots) visit(value);
+        }
+
+        void visit(Object value) {
+            if (value == null || seen.put(value, true) != null) return;
+            charge(weight(value));
+            if (value instanceof Values.PList || value instanceof Values.Message) pending.push(value);
+            if (value instanceof Values.Mob mob) visit(mob.type());
+        }
+
+        void finish() {
+            while (!pending.isEmpty()) {
+                Object next = pending.pop();
+                if (next instanceof Values.PList list) {
+                    for (Object value : list.items) visit(value);
+                } else if (next instanceof Values.Message message) {
+                    visit(message.topic());
+                    visit(message.sender());
+                    visit(message.data());
+                    visit(message.pos());
+                }
+            }
+        }
     }
 
     private List<Object> popArgs(int n) {
@@ -134,18 +290,21 @@ public final class Vm {
         return args;
     }
 
-    /** 1つの命令を動かす。アンドロイドの関数を呼んだら true。 */
-    private boolean step(Host host) {
+    /** 1つの命令を動かし、使った手数を返す。 */
+    private int step(Host host) {
         int at = pc++;
         int a = code.a[at], b = code.b[at];
         switch (code.op[at]) {
-            case Code.CONST -> push(code.consts[a]);
+            case Code.CONST -> {
+                push(code.consts[a]);
+                instructionGrowth += weight(code.consts[a]);
+            }
             case Code.LOAD -> push(load(code.names[a]));
             case Code.STORE -> store(code.names[a], pop(), b == 1);
             case Code.POP -> pop();
             case Code.BIN -> {
                 Object r = pop(), l = pop();
-                push(Values.binary(a, l, r));
+                result(Values.binary(a, l, r, work));
             }
             case Code.NEG -> push(Values.negate(pop()));
             case Code.PLUS -> {
@@ -182,13 +341,13 @@ public final class Vm {
             case Code.METHOD -> {
                 List<Object> args = popArgs(b);
                 Object self = pop();
-                push(Builtins.method(self, code.names[a], args));
+                result(Builtins.method(self, code.names[a], args, work));
             }
             case Code.ATTR -> {
                 Object v = pop();
                 if (v instanceof Values.Mob) {
-                    push(host.attribute(v, code.names[a]));
-                    return true;
+                    result(host.attribute(v, code.names[a]));
+                    return HOST_COST;
                 }
                 push(Builtins.attribute(v, code.names[a]));
             }
@@ -205,7 +364,7 @@ public final class Vm {
                 push(x);
                 push(y);
             }
-            case Code.LIST -> push(new Values.PList(popArgs(a)));
+            case Code.LIST -> result(new Values.PList(popArgs(a)));
             case Code.LEN -> push(Values.length(pop()));
             case Code.RET -> {
                 Object v = pop();
@@ -222,10 +381,10 @@ public final class Vm {
             }
             default -> throw new ProgramError("internal");
         }
-        return false;
+        return 1;
     }
 
-    private boolean call(Host host, String name, int argc) {
+    private int call(Host host, String name, int argc) {
         List<Object> args = popArgs(argc);
         Code.Fn fn = code.functions.get(name);
         if (fn != null) {
@@ -238,23 +397,29 @@ public final class Vm {
             }
             frames.push(new Frame(fn, pc, locals, stack.size()));
             pc = fn.entry();
-            return false;
+            return 1;
         }
         Library.Sig sig = Library.FUNCTIONS.get(name);
         if (sig == null) {
             throw new ProgramError("unknown_function", name);
         }
         if (!sig.host()) {
-            push(Builtins.call(name, args, random));
-            return false;
+            result(Builtins.call(name, args, random, work));
+            return 1;
         }
         Object r = host.call(name, args);
+        if (code == null) return HOST_COST;
         if (r == PENDING) {
+            waitingArgs = args;
             state = State.WAITING;
         } else {
-            push(r);
+            result(r);
         }
-        return true;
+        // A spatial or inventory query can inspect thousands of entries. Yield before the next one.
+        return switch (name) {
+            case "mobs", "send", "count_at" -> TICK_BUDGET;
+            default -> HOST_COST;
+        };
     }
 
     private Object load(String name) {

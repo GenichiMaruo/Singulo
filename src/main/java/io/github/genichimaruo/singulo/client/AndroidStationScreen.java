@@ -442,6 +442,7 @@ public class AndroidStationScreen extends FramedScreen<AndroidStationMenu> {
         if (minecraft != null && minecraft.gameMode != null) {
             int id = -1;
             for (int i = 0; i < MODES; i++) {
+                if (i == io.github.genichimaruo.singulo.android.RuinAndroid.MODE_PROGRAM && !menu.mayProgram()) continue;
                 if (Panel.inside(mouseX, mouseY, modeX(i), topPos + MODE_Y, modeW(i), 16)) {
                     id = i == io.github.genichimaruo.singulo.android.RuinAndroid.MODE_PATROL ? AndroidStationBlockEntity.BUTTON_MODE_PATROL
                             : i == io.github.genichimaruo.singulo.android.RuinAndroid.MODE_PROGRAM ? AndroidStationBlockEntity.BUTTON_MODE_PROGRAM : i;
@@ -550,7 +551,8 @@ public class AndroidStationScreen extends FramedScreen<AndroidStationMenu> {
                 List.of(Component.translatable("gui.singulo.android_station.charge").copy().append(" " + charge + "%")));
         int mode = menu.value(AndroidStationBlockEntity.D_MODE);
         for (int i = 0; i < MODES; i++) {
-            button(g, modeX(i), y + MODE_Y, modeW(i), 16, i == mode, Panel.inside(mouseX, mouseY, modeX(i), y + MODE_Y, modeW(i), 16));
+            boolean enabled = i != io.github.genichimaruo.singulo.android.RuinAndroid.MODE_PROGRAM || menu.mayProgram();
+            button(g, modeX(i), y + MODE_Y, modeW(i), 16, i == mode, enabled && Panel.inside(mouseX, mouseY, modeX(i), y + MODE_Y, modeW(i), 16));
         }
         button(g, x + MINUS_X, y + RETREAT_Y, 16, 16, false, Panel.inside(mouseX, mouseY, x + MINUS_X, y + RETREAT_Y, 16, 16));
         Panel.minusIcon(g, x + MINUS_X + 6, y + RETREAT_Y + 6, skin.text());
@@ -698,8 +700,9 @@ public class AndroidStationScreen extends FramedScreen<AndroidStationMenu> {
         }
         int mode = menu.value(AndroidStationBlockEntity.D_MODE);
         for (int i = 0; i < MODES; i++) {
+            boolean enabled = i != io.github.genichimaruo.singulo.android.RuinAndroid.MODE_PROGRAM || menu.mayProgram();
             fitCentered(g, font, Component.translatable("gui.singulo.android_station.mode." + i), INFO_X + i * (MODE_W + 3) + 2,
-                    MODE_Y + 4, modeW(i) - 4, i == mode ? skin.onAccent() : skin.text());
+                    MODE_Y + 4, modeW(i) - 4, i == mode ? skin.onAccent() : enabled ? skin.text() : skin.dim());
         }
         boolean low = menu.value(AndroidStationBlockEntity.D_KIND) >= 0 && menu.value(AndroidStationBlockEntity.D_HP) > 0
                 && menu.value(AndroidStationBlockEntity.D_HP) < menu.value(AndroidStationBlockEntity.D_RETREAT);

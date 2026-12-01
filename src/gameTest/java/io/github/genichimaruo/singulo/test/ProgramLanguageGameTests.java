@@ -185,6 +185,11 @@ public final class ProgramLanguageGameTests {
     @GameTest(template = EMPTY)
     public static void programHostileInputsFailSafely(GameTestHelper helper) {
         expect(helper, """
+                high = 9223372036854775807
+                low = -high - 1
+                print(randint(high, high) == high, randint(low, low) == low, randint(low, high) != low)
+                """, "True True True");
+        expect(helper, """
                 print((-1) ** (10 ** 18), 1 ** (10 ** 18), 0 ** (10 ** 18), 2 ** 62, (-3) ** 3, 7 ** 0)
                 """,
                 "1 1 0 4611686018427387904 -27 1");
@@ -214,6 +219,13 @@ public final class ProgramLanguageGameTests {
 
         Vm loop = Program.compile("n = 0\nwhile True:\n    n += 1\n").start(1);
         helper.assertTrue(loop.run(host, 200) == Vm.State.RUNNING && loop.steps() <= 200, "手数を使い切っても返らない");
+        int[] scans = {0};
+        Vm survey = Program.compile("mobs('p1')\nmobs('p1')\n").start(1);
+        Vm.Host scanner = (name, args) -> { scans[0]++; return null; };
+        survey.run(scanner, Vm.TICK_BUDGET);
+        helper.assertTrue(scans[0] == 1, "1体が同じ tick に繰り返し探索した");
+        survey.run(scanner, Vm.TICK_BUDGET);
+        helper.assertTrue(scans[0] == 2, "次の tick に探索を再開しなかった");
         helper.succeed();
     }
 }

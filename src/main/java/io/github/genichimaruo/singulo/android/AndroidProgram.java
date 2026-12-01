@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.android;
 import io.github.genichimaruo.singulo.android.program.Library;
 import io.github.genichimaruo.singulo.android.program.Program;
 import io.github.genichimaruo.singulo.android.program.ProgramError;
+import io.github.genichimaruo.singulo.android.program.ProgramMemoryPool;
 import io.github.genichimaruo.singulo.android.program.Values;
 import io.github.genichimaruo.singulo.android.program.Vm;
 import java.util.ArrayList;
@@ -20,11 +21,16 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.AbortableIterationConsumer.Continuation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -46,7 +52,7 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
  */
 final class AndroidProgram implements Vm.Host {
     /** 1 tick に動かす手数。 */
-    static final int BUDGET = 400;
+    static final int BUDGET = Vm.TICK_BUDGET;
     /** 動ける範囲（ステーションからの横の距離と、高さの差）。 */
     static final double RANGE = 64;
     /** たどり着けずにあきらめるまで（tick）と、手の届く距離。 */
@@ -70,7 +76,9 @@ final class AndroidProgram implements Vm.Host {
     @Nullable
     private Vm vm;
     @Nullable
-    private ProgramError compileError;
+    private ProgramError failure;
+    private boolean pendingCompile;
+    private int finishedLine;
     /** 進めている動き（なければ null）とその引数、かかっている時間。 */
     @Nullable
     private String action;
@@ -86,7 +94,13 @@ final class AndroidProgram implements Vm.Host {
     /** 知らせ: 届く距離（省くと16、64まで）・ためておける数（あふれたら古いものから捨てる）・入れ子のリストの深さ。 */
     static final double SEND_RANGE = 16, MAX_SEND_RANGE = 64;
     static final int INBOX_SIZE = 16, MESSAGE_DEPTH = 4;
-    private final java.util.ArrayDeque<Values.Message> inbox = new java.util.ArrayDeque<>();
+    static final int MAX_RECIPIENTS = 64, MAX_SCAN_ENTITIES = 2048, MAX_STORAGE_SLOTS = 4096;
+    static final int MAX_FILTER_TERMS = 32, MAX_FILTER_CHARS = 4096, MAX_MESSAGE_CHARS = 16_384;
+    private record QueuedMessage(Values.Message message, ProgramMemoryPool pool, int units) {
+        void release() { pool.release(units); }
+    }
+
+    private final java.util.ArrayDeque<QueuedMessage> inbox = new java.util.ArrayDeque<>();
     private final java.util.ArrayDeque<String> log = new java.util.ArrayDeque<>();
     private final Map<String, Predicate<ItemStack>> itemCache = new HashMap<>();
     /** 自分で敵を探して戦うか（auto_fight）。 */
@@ -109,7 +123,11 @@ final class AndroidProgram implements Vm.Host {
 
     /** ステーションのプログラムと場所を受け取る（変わったら最初から動かす）。 */
     void configure(String source, List<Point> points) {
-        if (source.equals(this.source) && points.equals(this.points) && (vm != null || compileError != null || source.isBlank())) {
+        configure(source, points, false);
+    }
+
+    void configure(String source, List<Point> points, boolean restartRequested) {
+        if (!restartRequested && source.equals(this.source) && points.equals(this.points)) {
             return;
         }
         this.source = source;
@@ -120,38 +138,37 @@ final class AndroidProgram implements Vm.Host {
     /** 最初から動かし直す。 */
     void restart() {
         cancelAction();
+        if (vm != null) vm.close();
         vm = null;
-        compileError = null;
+        failure = null;
+        finishedLine = 0;
         lastSaid = "";
         log.clear();
-        itemCache.clear();
-        filterCache.clear();
-        inbox.clear();
+        releaseHostMemory();
         autoFight = true;
-        if (source.isBlank()) {
-            return;
-        }
-        try {
-            vm = Program.compile(source).start(android.getUUID().getLeastSignificantBits() ^ android.level().getGameTime());
-        } catch (ProgramError e) {
-            compileError = e;
-        }
+        pendingCompile = !source.isBlank();
     }
 
     boolean runnable() {
-        return vm != null && (vm.state() == Vm.State.RUNNING || vm.state() == Vm.State.WAITING);
+        return pendingCompile || vm != null;
+    }
+
+    /** Keep only the short status and speech log once execution has stopped. */
+    void releaseHostMemory() {
+        itemCache.clear();
+        filterCache.clear();
+        while (!inbox.isEmpty()) inbox.removeFirst().release();
+        if (action != null) cancelAction();
     }
 
     int status(boolean paused) {
-        if (compileError != null || vm != null && vm.state() == Vm.State.ERROR) {
+        if (failure != null) {
             return P_ERROR;
         }
-        if (vm == null) {
-            return P_NONE;
-        }
-        if (vm.state() == Vm.State.DONE) {
+        if (finishedLine > 0) {
             return P_DONE;
         }
+        if (!runnable()) return P_NONE;
         if (paused) {
             return P_PAUSED;
         }
@@ -159,18 +176,13 @@ final class AndroidProgram implements Vm.Host {
     }
 
     int line() {
-        if (compileError != null) {
-            return compileError.line();
-        }
-        if (vm == null) {
-            return 0;
-        }
-        return vm.state() == Vm.State.ERROR ? vm.error().line() : vm.line();
+        if (failure != null) return failure.line();
+        return vm == null ? finishedLine : vm.line();
     }
 
     /** 画面に出す一言: 誤りなら「e」＋キーと引数、そうでなければ最後に say した言葉（区切りは \u0001）。 */
     String message() {
-        ProgramError e = compileError != null ? compileError : vm != null && vm.state() == Vm.State.ERROR ? vm.error() : null;
+        ProgramError e = failure;
         if (e != null) {
             return "e\u0001" + e.key() + (e.args().length == 0 ? "" : "\u0001" + String.join("\u0001", e.args()));
         }
@@ -198,44 +210,61 @@ final class AndroidProgram implements Vm.Host {
     // ------------------------------------------------------------------ 動かす
 
     void tick(ServerLevel level) {
-        if (vm == null) {
+        if (!runnable()) return;
+        ProgramServerBudget budget = ProgramServerBudget.get(level.getServer());
+        int tick = level.getServer().getTickCount();
+        if (pendingCompile) {
+            if (!budget.compilation.tryAcquire(tick)) return;
+            pendingCompile = false;
+            try {
+                vm = Program.compile(source).start(android.getUUID().getLeastSignificantBits() ^ level.getGameTime(), budget.memory);
+            } catch (ProgramError e) {
+                failure = e;
+                releaseHostMemory();
+                return;
+            }
+        }
+        if (!budget.execution.tryAcquire(tick)) {
             return;
         }
         if (sayTokens < SAY_BURST && ++sayRefill >= SAY_REFILL) {
             sayRefill = 0;
             sayTokens++;
         }
+        Vm active = vm;
         if (action != null) {
             Object result;
             try {
                 result = step(level);
             } catch (ProgramError e) {
+                if (vm != active) return;
                 cancelAction();
-                vm.fail(e);
-                report(level);
+                active.fail(e);
+                finish(level);
                 return;
             }
-            if (result == Vm.PENDING) {
+            if (vm != active || result == Vm.PENDING) {
                 return;
             }
             cancelAction();
-            vm.resume(result);
+            active.resume(result);
         }
-        Vm.State before = vm.state();
-        vm.run(this, BUDGET);
-        if (vm.state() == Vm.State.ERROR && before != Vm.State.ERROR) {
-            report(level);
+        Vm.State state = active.run(this, BUDGET);
+        if (vm == active && (state == Vm.State.ERROR || state == Vm.State.DONE)) {
+            finish(level);
         }
     }
 
-    /** 誤りで止まったことを持ち主に知らせる。 */
-    private void report(ServerLevel level) {
-        if (vm == null || vm.error() == null) {
-            return;
-        }
-        ServerPlayer owner = ownerPlayer(level);
+    /** 終了後にステーションで読む状態だけ残し、実行用のメモリはすぐ返す。 */
+    private void finish(ServerLevel level) {
+        failure = vm.error();
+        finishedLine = vm.line();
+        vm.close();
+        vm = null;
+        releaseHostMemory();
+        ServerPlayer owner = failure == null ? null : ownerPlayer(level);
         if (owner != null) {
-            owner.sendSystemMessage(Component.translatable("program.singulo.stopped", android.getDisplayName(), vm.error().describe())
+            owner.sendSystemMessage(Component.translatable("program.singulo.stopped", android.getDisplayName(), failure.describe())
                     .withStyle(net.minecraft.ChatFormatting.RED));
         }
     }
@@ -309,7 +338,7 @@ final class AndroidProgram implements Vm.Host {
                 }
             }
             action = name;
-            actionArgs = List.copyOf(args);
+            actionArgs = new ArrayList<>(args); // None is a valid optional item or limit.
             travel = 0;
             face = 0;
             return Vm.PENDING;
@@ -319,11 +348,12 @@ final class AndroidProgram implements Vm.Host {
                 say(level, args);
                 yield null;
             }
-            case "count" -> (long) countCarry(args.isEmpty() ? null : item(args.get(0)));
+            case "count" -> countCarry(args.isEmpty() ? null : item(args.get(0)));
             case "count_at" -> {
                 BlockPos p = target(args.get(0));
-                IItemHandler h = level.isLoaded(p) ? handler(level, p, null) : null;
-                yield (long) (h == null ? 0 : count(h, args.size() < 2 ? null : item(args.get(1))));
+                Predicate<ItemStack> what = args.size() < 2 ? null : item(args.get(1));
+                IItemHandler h = level.isLoaded(p) && mayAccessStorage(level, p) ? handler(level, p, null) : null;
+                yield h == null ? 0L : count(h, what);
             }
             case "free_slots" -> {
                 long n = 0;
@@ -340,7 +370,8 @@ final class AndroidProgram implements Vm.Host {
             }
             case "redstone" -> {
                 BlockPos p = target(args.get(0));
-                yield (long) (level.isLoaded(p) ? level.getBestNeighborSignal(p) : 0);
+                // A strong signal can inspect a conductor's neighbors as well as the target's neighbors.
+                yield (long) (level.hasChunksAt(p.offset(-2, 0, -2), p.offset(2, 0, 2)) ? level.getBestNeighborSignal(p) : 0);
             }
             case "here" -> Values.Pos.of(android.blockPosition());
             case "station" -> Values.Pos.of(home());
@@ -369,14 +400,17 @@ final class AndroidProgram implements Vm.Host {
                 String topic = args.isEmpty() || args.get(0) == null ? null : text(args.get(0));
                 Values.Message found = null;
                 for (var it = inbox.iterator(); it.hasNext(); ) {
-                    Values.Message m = it.next();
+                    QueuedMessage queued = it.next();
+                    Values.Message m = queued.message();
                     if (topic == null || m.topic().equals(topic)) {
                         found = m;
                         it.remove();
+                        queued.release();
                         break;
                     }
                 }
-                yield found;
+                // A broadcast snapshot can be shared while queued. The program receives its own mutable lists.
+                yield found == null ? null : new Values.Message(found.topic(), copy(found.data()), found.pos(), found.sender());
             }
             case "auto_fight" -> {
                 autoFight = Values.truthy(args.get(0));
@@ -402,6 +436,7 @@ final class AndroidProgram implements Vm.Host {
             }
             case "home" -> {
                 BlockPos h = home();
+                if (!level.isLoaded(h)) return Boolean.FALSE;
                 Boolean arrived = walkTo(level, h.above(), true);
                 return arrived == null ? Boolean.FALSE : arrived ? Boolean.TRUE : Vm.PENDING;
             }
@@ -427,7 +462,7 @@ final class AndroidProgram implements Vm.Host {
                 }
                 Predicate<ItemStack> what = actionArgs.size() >= 2 ? item(actionArgs.get(1)) : null;
                 long limit = actionArgs.size() >= 3 && actionArgs.get(2) != null ? Math.max(0, Values.integer(actionArgs.get(2))) : Long.MAX_VALUE;
-                if (!mayInteract(level, p)) {
+                if (!mayAccessStorage(level, p)) {
                     android.setStall(RuinAndroid.STALL_PROTECTED);
                     return 0L;
                 }
@@ -514,11 +549,15 @@ final class AndroidProgram implements Vm.Host {
         } else {
             throw new ProgramError("not_position", Values.typeName(v));
         }
-        BlockPos h = home();
-        if (Math.abs(p.getX() - h.getX()) > RANGE || Math.abs(p.getZ() - h.getZ()) > RANGE || Math.abs(p.getY() - h.getY()) > RANGE) {
+        if (!inStationRange(p, home())) {
             throw new ProgramError("too_far", Values.repr(Values.Pos.of(p)), (int) RANGE);
         }
         return p;
+    }
+
+    private static boolean inStationRange(BlockPos pos, @Nullable BlockPos station) {
+        return station != null && Math.abs((long) pos.getX() - station.getX()) <= RANGE
+                && Math.abs((long) pos.getZ() - station.getZ()) <= RANGE && Math.abs((long) pos.getY() - station.getY()) <= RANGE;
     }
 
     private static double number(Object v) {
@@ -560,7 +599,7 @@ final class AndroidProgram implements Vm.Host {
             Item item = BuiltInRegistries.ITEM.get(id);
             p = stack -> stack.is(item);
         }
-        if (itemCache.size() < 64) {
+        if (itemCache.size() < 64 && s.length() <= 256) {
             itemCache.put(s, p);
         }
         return p;
@@ -574,7 +613,7 @@ final class AndroidProgram implements Vm.Host {
 
     /** 立てる場所か（そこに空きがあり、足元がある）。 */
     private boolean standable(ServerLevel level, BlockPos p) {
-        return !AndroidPathing.blocks(level, p, android) && !AndroidPathing.blocks(level, p.above(), android)
+        return level.isLoaded(p) && !AndroidPathing.blocks(level, p, android) && !AndroidPathing.blocks(level, p.above(), android)
                 && AndroidPathing.blocks(level, p.below(), android);
     }
 
@@ -670,12 +709,22 @@ final class AndroidProgram implements Vm.Host {
 
     @Nullable
     private static IItemHandler handler(ServerLevel level, BlockPos p, @Nullable Direction side) {
-        IItemHandler h = side == null ? null : level.getCapability(Capabilities.ItemHandler.BLOCK, p, side);
-        return h != null ? h : level.getCapability(Capabilities.ItemHandler.BLOCK, p, null);
+        IItemHandler h = level.getCapability(Capabilities.ItemHandler.BLOCK, p, side);
+        if (h == null && side != null) {
+            // The unsided view of a configured machine exposes its internal inventory.
+            if (level.getBlockEntity(p) instanceof io.github.genichimaruo.singulo.machine.MachineBlockEntity machine
+                    && machine.usesSideConfig()) return null;
+            for (Direction face : Direction.values()) {
+                if (face != side && level.getCapability(Capabilities.ItemHandler.BLOCK, p, face) != null) return null;
+            }
+            h = level.getCapability(Capabilities.ItemHandler.BLOCK, p, null);
+        }
+        if (h != null && h.getSlots() > MAX_STORAGE_SLOTS) throw new ProgramError("too_big");
+        return h;
     }
 
-    private static int count(IItemHandler h, @Nullable Predicate<ItemStack> what) {
-        int n = 0;
+    private static long count(IItemHandler h, @Nullable Predicate<ItemStack> what) {
+        long n = 0;
         for (int i = 0; i < h.getSlots(); i++) {
             ItemStack s = h.getStackInSlot(i);
             if (matches(what, s)) {
@@ -685,8 +734,8 @@ final class AndroidProgram implements Vm.Host {
         return n;
     }
 
-    private int countCarry(@Nullable Predicate<ItemStack> what) {
-        int n = 0;
+    private long countCarry(@Nullable Predicate<ItemStack> what) {
+        long n = 0;
         for (int slot : android.carrySlots()) {
             ItemStack s = android.inventory().getItem(slot);
             if (matches(what, s)) {
@@ -705,11 +754,13 @@ final class AndroidProgram implements Vm.Host {
         }
         android.compactCarry();
         long moved = 0;
+        boolean foundMatch = false;
         for (int i = 0; i < h.getSlots() && moved < limit; i++) {
             ItemStack s = h.getStackInSlot(i);
             if (!matches(what, s)) {
                 continue;
             }
+            foundMatch = true;
             int want = (int) Math.min(Math.min(s.getCount(), limit - moved), android.carryRoom(s));
             if (want <= 0) {
                 continue;
@@ -731,7 +782,7 @@ final class AndroidProgram implements Vm.Host {
                 }
             }
         }
-        if (moved == 0 && count(h, what) > 0) {
+        if (moved == 0 && foundMatch) {
             android.setStall(RuinAndroid.STALL_FULL);
         }
         return moved;
@@ -774,7 +825,7 @@ final class AndroidProgram implements Vm.Host {
     /** そのブロックを開いて・使ってよいか（シールドの許可証と、ほかの mod の守り）。 */
     private boolean mayInteract(ServerLevel level, BlockPos p) {
         var as = actor(level);
-        if (io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, p, as)) {
+        if (!level.mayInteract(as, p) || io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, p, as)) {
             return false;
         }
         var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(p), Direction.UP, p, false);
@@ -782,6 +833,20 @@ final class AndroidProgram implements Vm.Host {
                 as, net.minecraft.world.InteractionHand.MAIN_HAND, p, hit);
         return !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled()
                 && event.getUseBlock() != net.neoforged.neoforge.common.util.TriState.FALSE;
+    }
+
+    private boolean mayAccessStorage(ServerLevel level, BlockPos pos) {
+        if (!mayOpenStoragePart(level, pos)) return false;
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof ChestBlock) || state.getValue(ChestBlock.TYPE) == ChestType.SINGLE) return true;
+        // The capability can expose both halves of a double chest through a single face.
+        BlockPos other = pos.relative(ChestBlock.getConnectedDirection(state));
+        return inStationRange(other, android.home()) && level.isLoaded(other) && mayOpenStoragePart(level, other);
+    }
+
+    private boolean mayOpenStoragePart(ServerLevel level, BlockPos pos) {
+        return mayInteract(level, pos) && (!(level.getBlockEntity(pos) instanceof BaseContainerBlockEntity container)
+                || container.canOpen(actor(level)));
     }
 
     private Boolean use(ServerLevel level, BlockPos p) {
@@ -874,8 +939,9 @@ final class AndroidProgram implements Vm.Host {
         if (state.requiresCorrectToolForDrops() && !tool.isCorrectToolForDrops(state)) {
             return false;
         }
-        return !io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.isActiveCrown(level, pos)
-                && !io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, pos, actor(level));
+        var as = actor(level);
+        return level.mayInteract(as, pos) && !io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.isActiveCrown(level, pos)
+                && !io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, pos, as);
     }
 
     /** 1つのブロックを掘る。掘れたら true、掘れない・たどり着けない・持ち物に入らなければ false。 */
@@ -959,14 +1025,14 @@ final class AndroidProgram implements Vm.Host {
 
     private static double radius(Object v) {
         double r = number(v);
-        if (r < 0 || r > MAX_SCAN) {
+        if (!Double.isFinite(r) || r < 0 || r > MAX_SCAN) {
             throw new ProgramError("bad_radius", Values.repr(v), (int) MAX_SCAN);
         }
         return r;
     }
 
     /** 絞り込みの覚え（同じ文字列・リストを毎回読み直さない）。 */
-    private final Map<String, Predicate<net.minecraft.world.entity.LivingEntity>> filterCache = new HashMap<>();
+    private final Map<List<String>, Predicate<net.minecraft.world.entity.LivingEntity>> filterCache = new HashMap<>();
 
     /**
      * モブの絞り込み: 文字列か、文字列のリスト。言葉は "hostile"（敵対モブ）・"animal"（動物）・"all"、モブの ID（"zombie"・
@@ -979,22 +1045,27 @@ final class AndroidProgram implements Vm.Host {
             return null;
         }
         List<Object> terms = v instanceof Values.PList l ? l.items() : List.of(v);
-        String key = Values.repr(v);
+        if (terms.size() > MAX_FILTER_TERMS) throw new ProgramError("too_big");
+        List<String> key = new ArrayList<>(terms.size());
+        int chars = 0;
+        for (Object term : terms) {
+            if (!(term instanceof String s) || s.isBlank() || s.equals("!")) throw new ProgramError("bad_filter", Values.repr(term));
+            chars += s.length();
+            if (chars > MAX_FILTER_CHARS) throw new ProgramError("too_big");
+            key.add(s);
+        }
         Predicate<net.minecraft.world.entity.LivingEntity> cached = filterCache.get(key);
         if (cached != null) {
             return cached;
         }
         List<Predicate<net.minecraft.world.entity.LivingEntity>> include = new ArrayList<>(), exclude = new ArrayList<>();
-        for (Object t : terms) {
-            if (!(t instanceof String s) || s.isBlank() || s.equals("!")) {
-                throw new ProgramError("bad_filter", Values.repr(t));
-            }
+        for (String s : key) {
             boolean not = s.startsWith("!");
             (not ? exclude : include).add(term(not ? s.substring(1).strip() : s.strip()));
         }
         Predicate<net.minecraft.world.entity.LivingEntity> f = e -> (include.isEmpty() || include.stream().anyMatch(p -> p.test(e)))
                 && exclude.stream().noneMatch(p -> p.test(e));
-        if (filterCache.size() < 32) {
+        if (filterCache.size() < 32 && chars <= 256) {
             filterCache.put(key, f);
         }
         return f;
@@ -1054,8 +1125,9 @@ final class AndroidProgram implements Vm.Host {
 
     /** モブの値が指す生き物（いなければ null）。 */
     @Nullable
-    private static net.minecraft.world.entity.LivingEntity resolve(ServerLevel level, Object v) {
-        return level.getEntity(mob(v).uuid()) instanceof net.minecraft.world.entity.LivingEntity e && e.isAlive() ? e : null;
+    private net.minecraft.world.entity.LivingEntity resolve(ServerLevel level, Object v) {
+        return level.getEntity(mob(v).uuid()) instanceof net.minecraft.world.entity.LivingEntity e && e.isAlive()
+                && inStationRange(e.blockPosition(), android.home()) ? e : null;
     }
 
     /** 範囲の中か（ブロックの中心から、足元まで r + 0.5 以内）。 */
@@ -1072,7 +1144,7 @@ final class AndroidProgram implements Vm.Host {
             return false;
         }
         if (e instanceof net.minecraft.world.entity.OwnableEntity pet && pet.getOwnerUUID() != null
-                && (pet.getOwnerUUID().equals(android.owner()) || android.memberIdsForProgram().contains(pet.getOwnerUUID()))) {
+                && (pet.getOwnerUUID().equals(android.owner()) || android.programMember(pet.getOwnerUUID()))) {
             return false;
         }
         return !RuinAndroid.isBoss(e) || android.bossHunter();
@@ -1080,13 +1152,20 @@ final class AndroidProgram implements Vm.Host {
 
     private Values.PList mobs(ServerLevel level, BlockPos center, double r, @Nullable Predicate<net.minecraft.world.entity.LivingEntity> filter) {
         var box = new net.minecraft.world.phys.AABB(center).inflate(r + 1);
-        List<net.minecraft.world.entity.LivingEntity> found = level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box,
-                e -> fair(e) && within(e, center, r) && (filter == null || filter.test(e)));
         Vec3 c = Vec3.atCenterOf(center);
-        found.sort(java.util.Comparator.comparingDouble(e -> e.position().distanceToSqr(c)));
+        var nearest = java.util.Comparator.comparingDouble((net.minecraft.world.entity.LivingEntity e) -> e.position().distanceToSqr(c))
+                .thenComparing(net.minecraft.world.entity.LivingEntity::getUUID);
+        var found = new java.util.PriorityQueue<>(64, nearest.reversed());
+        int[] examined = {0};
+        level.getEntities().get(EntityTypeTest.forClass(net.minecraft.world.entity.LivingEntity.class), box, e -> {
+            if (inStationRange(e.blockPosition(), android.home()) && fair(e) && within(e, center, r) && (filter == null || filter.test(e))) {
+                found.add(e);
+                if (found.size() > 64) found.remove();
+            }
+            return ++examined[0] >= MAX_SCAN_ENTITIES ? Continuation.ABORT : Continuation.CONTINUE;
+        });
         List<Object> out = new ArrayList<>();
-        for (int i = 0; i < Math.min(found.size(), 64); i++) {
-            var e = found.get(i);
+        for (var e : found.stream().sorted(nearest).toList()) {
             out.add(new Values.Mob(e.getUUID(), BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString()));
         }
         return new Values.PList(out);
@@ -1096,8 +1175,8 @@ final class AndroidProgram implements Vm.Host {
     public Object attribute(Object target, String name) {
         ServerLevel level = (ServerLevel) android.level();
         Values.Mob m = mob(target);
-        net.minecraft.world.entity.LivingEntity e = level.getEntity(m.uuid()) instanceof net.minecraft.world.entity.LivingEntity l ? l : null;
-        boolean alive = e != null && e.isAlive();
+        net.minecraft.world.entity.LivingEntity e = resolve(level, m);
+        boolean alive = e != null;
         if (name.equals("alive")) {
             return alive;
         }
@@ -1108,7 +1187,7 @@ final class AndroidProgram implements Vm.Host {
             throw new ProgramError("mob_gone");
         }
         return switch (name) {
-            case "name" -> e.getName().getString();
+            case "name" -> e.getName().getString(Values.MAX_STRING);
             case "health" -> (double) e.getHealth();
             case "max_health" -> (double) e.getMaxHealth();
             case "hostile" -> e instanceof net.minecraft.world.entity.monster.Enemy;
@@ -1170,7 +1249,7 @@ final class AndroidProgram implements Vm.Host {
         Boolean done = null;
         if (!t.isAlive() || t.isRemoved()) {
             done = t.isDeadOrDying() || t.getRemovalReason() == net.minecraft.world.entity.Entity.RemovalReason.KILLED;
-        } else if (zoneCenter != null && !within(t, zoneCenter, zoneRadius)) {
+        } else if (!fair(t) || !inStationRange(t.blockPosition(), android.home()) || zoneCenter != null && !within(t, zoneCenter, zoneRadius)) {
             done = false;
         } else if (++attackTicks > ATTACK_TICKS || t.level() != android.level()) {
             done = false;
@@ -1205,38 +1284,43 @@ final class AndroidProgram implements Vm.Host {
         if (topic.isEmpty() || topic.length() > 32) {
             throw new ProgramError("bad_topic", Values.repr(topic));
         }
-        Object data = args.size() >= 2 ? copy(args.get(1)) : null;
+        int[] size = new int[2];
+        Object data = copy(args.size() >= 2 ? args.get(1) : null, 0, size);
         double r = args.size() >= 3 ? Math.min(MAX_SEND_RANGE, number(args.get(2))) : SEND_RANGE;
         if (!(r > 0)) {
             throw new ProgramError("bad_value", "send");
         }
-        String sender = android.getName().getString();
+        String sender = android.getName().getString(128);
         Values.Message m = new Values.Message(topic, data, Values.Pos.of(android.blockPosition()), sender);
-        long n = 0;
-        for (RuinAndroid other : level.getEntitiesOfClass(RuinAndroid.class, android.getBoundingBox().inflate(r),
-                o -> o != android && o.isAlive() && o.distanceTo(android) <= r)) {
-            if (other.isGuard() && other.mode() == RuinAndroid.MODE_PROGRAM && other.program != null && teammate(other)) {
-                other.program.deliver(m);
-                n++;
+        // Charge every recipient even when inboxes share the same frozen snapshot.
+        int units = 8 + topic.length() + sender.length() + 4 * size[0] + size[1];
+        ProgramMemoryPool pool = ProgramServerBudget.get(level.getServer()).memory;
+        int[] sent = {0}, examined = {0};
+        level.getEntities().get(EntityTypeTest.forClass(RuinAndroid.class), android.getBoundingBox().inflate(r), other -> {
+            if (other != android && other.isAlive() && other.distanceToSqr(android) <= r * r && other.isGuard()
+                    && other.mode() == RuinAndroid.MODE_PROGRAM && other.program != null && other.program.runnable() && teammate(other)
+                    && other.program.deliver(m, pool, units)) {
+                sent[0]++;
             }
-        }
-        return n;
+            return sent[0] >= MAX_RECIPIENTS || ++examined[0] >= MAX_SCAN_ENTITIES ? Continuation.ABORT : Continuation.CONTINUE;
+        });
+        return sent[0];
     }
 
-    /** 同じ持ち主か、どちらかが相手の持ち主を登録しているか。 */
+    /** 同じ持ち主か、受信側が送信者を登録しているか。 */
     private boolean teammate(RuinAndroid other) {
         java.util.UUID mine = android.owner(), theirs = other.owner();
         if (mine == null || theirs == null) {
             return false;
         }
-        return mine.equals(theirs) || android.memberIdsForProgram().contains(theirs) || other.memberIdsForProgram().contains(mine);
+        return mine.equals(theirs) || other.programMember(mine);
     }
 
-    void deliver(Values.Message m) {
-        inbox.addLast(m);
-        while (inbox.size() > INBOX_SIZE) {
-            inbox.removeFirst();
-        }
+    boolean deliver(Values.Message m, ProgramMemoryPool pool, int units) {
+        if (!pool.tryReserve(units)) return false;
+        if (inbox.size() == INBOX_SIZE) inbox.removeFirst().release();
+        inbox.addLast(new QueuedMessage(m, pool, units));
+        return true;
     }
 
     /** 送れる値の写し（数・文字・真偽・None・場所・モブ・それらのリスト）。 */
@@ -1248,13 +1332,16 @@ final class AndroidProgram implements Vm.Host {
      * 掛け算で増えるので、写す値の数は {@link #MESSAGE_ITEMS} まで。
      */
     static Object copy(Object v) {
-        return copy(v, 0, new int[1]);
+        return copy(v, 0, new int[2]);
     }
 
     private static Object copy(Object v, int depth, int[] count) {
         if (++count[0] > MESSAGE_ITEMS) {
             throw new ProgramError("too_big");
         }
+        if (v instanceof String s) count[1] += s.length();
+        else if (v instanceof Values.Mob mob) count[1] += mob.type().length();
+        if (count[1] > MAX_MESSAGE_CHARS) throw new ProgramError("too_big");
         if (v == null || v instanceof Boolean || v instanceof Long || v instanceof Double || v instanceof String
                 || v instanceof Values.Pos || v instanceof Values.Mob) {
             return v;

@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.android.program;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
 
 /**
@@ -12,18 +13,42 @@ import java.util.List;
 public final class Values {
     /** リストの長さと文字列の長さの上限（使いすぎを防ぐ）。 */
     public static final int MAX_LIST = 1024, MAX_STRING = 4096;
+    private static final int MAX_VALUE_DEPTH = 64, MAX_COMPARISONS = MAX_LIST * 8;
 
     private Values() {}
+
+    /** Work inside one bytecode operation. Short operations keep their ordinary one-step cost. */
+    static final class Work {
+        private int visited;
+        private int comparisons;
+
+        void reset() { visited = comparisons = 0; }
+
+        void scan(int units) {
+            visited += units;
+            if (visited > MAX_LIST * 128) throw new ProgramError("too_big");
+        }
+
+        void comparison(int units) {
+            comparisons += units;
+            if (comparisons > MAX_COMPARISONS) throw new ProgramError("too_big");
+            scan(units);
+        }
+
+        int extraSteps() { return visited / 64; }
+    }
 
     /** リスト（中身を書き換えられる）。 */
     public static final class PList {
         final ArrayList<Object> items;
+        int storageSlots;
 
         public PList(List<Object> items) {
             if (items.size() > MAX_LIST) {
                 throw new ProgramError("too_big");
             }
             this.items = new ArrayList<>(items);
+            this.storageSlots = items.size();
         }
 
         public List<Object> items() {
@@ -31,23 +56,20 @@ public final class Values {
         }
 
         void add(Object v) {
+            insert(items.size(), v);
+        }
+
+        void insert(int at, Object v) {
             if (items.size() >= MAX_LIST) {
                 throw new ProgramError("too_big");
             }
-            items.add(v);
+            items.add(at, v);
+            storageSlots = Math.max(storageSlots, items.size());
         }
 
         @Override
         public boolean equals(Object o) {
-            if (!(o instanceof PList other) || other.items.size() != items.size()) {
-                return false;
-            }
-            for (int i = 0; i < items.size(); i++) {
-                if (!eq(items.get(i), other.items.get(i))) {
-                    return false;
-                }
-            }
-            return true;
+            return o instanceof PList other && eq(this, other);
         }
 
         @Override
@@ -174,6 +196,36 @@ public final class Values {
 
     /** 値の書き表し（リストの中の文字列は引用符つき）。 */
     public static String repr(Object v) {
+        if (!(v instanceof PList)) return scalarRepr(v);
+        StringBuilder out = new StringBuilder();
+        appendRepr(v, out, new IdentityHashMap<>());
+        return out.toString();
+    }
+
+    private static void appendRepr(Object value, StringBuilder out, IdentityHashMap<PList, Boolean> path) {
+        if (!(value instanceof PList list)) {
+            String text = scalarRepr(value);
+            int room = MAX_STRING - out.length();
+            if (text.length() <= room) out.append(text);
+            else out.append(text, 0, Math.max(0, room)).append("...");
+            return;
+        }
+        if (path.containsKey(list)) {
+            out.append("[...]");
+            return;
+        }
+        if (path.size() >= MAX_VALUE_DEPTH) throw new ProgramError("too_deep");
+        path.put(list, true);
+        out.append('[');
+        for (int i = 0; i < list.items.size() && out.length() <= MAX_STRING; i++) {
+            if (i > 0) out.append(", ");
+            appendRepr(list.items.get(i), out, path);
+        }
+        if (out.length() <= MAX_STRING) out.append(']');
+        path.remove(list);
+    }
+
+    private static String scalarRepr(Object v) {
         if (v == null) {
             return "None";
         }
@@ -185,20 +237,6 @@ public final class Values {
         }
         if (v instanceof String s) {
             return "'" + s.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "\\n") + "'";
-        }
-        if (v instanceof PList l) {
-            StringBuilder b = new StringBuilder("[");
-            for (int i = 0; i < l.items.size(); i++) {
-                if (i > 0) {
-                    b.append(", ");
-                }
-                b.append(repr(l.items.get(i)));
-                if (b.length() > MAX_STRING) {
-                    b.append("...");
-                    break;
-                }
-            }
-            return b.append(']').toString();
         }
         if (v instanceof Pos p) {
             return "pos(" + p.x + ", " + p.y + ", " + p.z + ")";
@@ -273,17 +311,17 @@ public final class Values {
             EQ = 7, NE = 8, LT = 9, LE = 10, GT = 11, GE = 12, IN = 13, NOT_IN = 14;
     static final String[] SYMBOLS = {"+", "-", "*", "/", "//", "%", "**", "==", "!=", "<", "<=", ">", ">=", "in", "not in"};
 
-    static Object binary(int op, Object a, Object b) {
+    static Object binary(int op, Object a, Object b, Work work) {
         try {
             return switch (op) {
-                case EQ -> eq(a, b);
-                case NE -> !eq(a, b);
-                case LT -> compare(op, a, b) < 0;
-                case LE -> compare(op, a, b) <= 0;
-                case GT -> compare(op, a, b) > 0;
-                case GE -> compare(op, a, b) >= 0;
-                case IN -> contains(b, a);
-                case NOT_IN -> !contains(b, a);
+                case EQ -> eq(a, b, 0, work);
+                case NE -> !eq(a, b, 0, work);
+                case LT -> compare(op, a, b, work) < 0;
+                case LE -> compare(op, a, b, work) <= 0;
+                case GT -> compare(op, a, b, work) > 0;
+                case GE -> compare(op, a, b, work) >= 0;
+                case IN -> contains(b, a, work);
+                case NOT_IN -> !contains(b, a, work);
                 default -> arithmetic(op, a, b);
             };
         } catch (ArithmeticException e) {
@@ -448,6 +486,31 @@ public final class Values {
     }
 
     public static boolean eq(Object a, Object b) {
+        return eq(a, b, 0, new Work());
+    }
+
+    private static boolean eq(Object a, Object b, int depth, Work work) {
+        work.comparison(1);
+        if (depth > MAX_VALUE_DEPTH) throw new ProgramError("too_deep");
+        if (a instanceof PList x) {
+            if (a == b) return true;
+            if (!(b instanceof PList y) || x.items.size() != y.items.size()) return false;
+            for (int i = 0; i < x.items.size(); i++) {
+                if (!eq(x.items.get(i), y.items.get(i), depth + 1, work)) return false;
+            }
+            return true;
+        }
+        if (a instanceof String x && b instanceof String y) {
+            if (x == y) return true;
+            if (x.length() != y.length()) return false;
+            work.comparison(x.length() / 16);
+            return x.equals(y);
+        }
+        if (a instanceof Message x && b instanceof Message y) {
+            return x == y || eq(x.topic, y.topic, depth + 1, work) && java.util.Objects.equals(x.pos, y.pos)
+                    && eq(x.sender, y.sender, depth + 1, work)
+                    && eq(x.data, y.data, depth + 1, work);
+        }
         if (a == null || b == null) {
             return a == b;
         }
@@ -461,7 +524,15 @@ public final class Values {
         return a.equals(b);
     }
 
-    private static int compare(int op, Object a, Object b) {
+    static int indexOf(PList list, Object value, Work work) {
+        for (int i = 0; i < list.items.size(); i++) {
+            if (eq(list.items.get(i), value, 0, work)) return i;
+        }
+        return -1;
+    }
+
+    static int compare(int op, Object a, Object b, Work work) {
+        work.scan(1);
         if (isNumber(a) && isNumber(b)) {
             Long x = asLong(a), y = asLong(b);
             if (x != null && y != null) {
@@ -470,25 +541,23 @@ public final class Values {
             return Double.compare(asDouble(a), asDouble(b));
         }
         if (a instanceof String x && b instanceof String y) {
+            if (x == y) return 0;
+            work.scan(Math.min(x.length(), y.length()) / 16);
             return x.compareTo(y);
         }
         throw new ProgramError("bad_operands", SYMBOLS[op], typeName(a), typeName(b));
     }
 
-    private static boolean contains(Object container, Object item) {
+    private static boolean contains(Object container, Object item, Work work) {
         if (container instanceof String s) {
             if (!(item instanceof String i)) {
                 throw new ProgramError("bad_operands", "in", typeName(item), "str");
             }
+            work.scan(s.length() / 8);
             return s.contains(i);
         }
         if (container instanceof PList l) {
-            for (Object o : l.items) {
-                if (eq(o, item)) {
-                    return true;
-                }
-            }
-            return false;
+            return indexOf(l, item, work) >= 0;
         }
         if (container instanceof Range r) {
             Long v = asLong(item);

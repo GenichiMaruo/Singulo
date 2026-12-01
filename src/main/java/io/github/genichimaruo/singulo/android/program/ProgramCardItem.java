@@ -22,15 +22,18 @@ public class ProgramCardItem extends Item {
     }
 
     public static boolean isCard(ItemStack stack) {
-        return stack.getItem() instanceof ProgramCardItem;
+        return !stack.isEmpty() && stack.getItem() instanceof ProgramCardItem;
     }
 
     /** 書いてある文（なければ空）。 */
     public static String source(ItemStack stack) {
-        return stack.getOrDefault(SinguloComponents.PROGRAM.get(), "");
+        if (!isCard(stack)) return "";
+        String text = stack.getOrDefault(SinguloComponents.PROGRAM.get(), "");
+        return text.length() <= Program.MAX_SOURCE ? text : "";
     }
 
     public static void setSource(ItemStack stack, String source) {
+        if (!isCard(stack) || source.length() > Program.MAX_SOURCE) return;
         if (source.isBlank()) {
             stack.remove(SinguloComponents.PROGRAM.get());
         } else {
