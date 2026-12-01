@@ -1,8 +1,6 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "singulo:black_reinforced_glass"
-  },
+  "ingredient": "singulo:black_reinforced_glass",
   "result": {
     "id": "singulo:black_reinforced_glass_wall",
     "count": 1

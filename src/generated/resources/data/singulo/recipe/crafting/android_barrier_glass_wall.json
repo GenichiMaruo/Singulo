@@ -6,9 +6,7 @@
     "BBB"
   ],
   "key": {
-    "B": {
-      "item": "singulo:android_barrier_glass"
-    }
+    "B": "singulo:android_barrier_glass"
   },
   "result": {
     "id": "singulo:android_barrier_glass_wall",

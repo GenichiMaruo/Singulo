@@ -11,7 +11,7 @@ import zipfile
 from check_gametests import check, inventory, DEFAULT_NAMESPACES
 
 # 26.1.2 is NeoForge-only, without Mekanism integration.
-COUNTS = {'neoforge': 1148}
+COUNTS = {'neoforge': 1149}
 NATIVE_LIBRARIES = (
     'linux-x86_64/libsingulo_native.so',
     'linux-aarch64/libsingulo_native.so',
@@ -32,6 +32,9 @@ def validate(root, loader, name=None, source=None, require_native_bundle=False):
         raise RuntimeError('Empty tagged GameTest inventory')
     log = (root / 'gametest/logs/latest.log').read_text()
     validate_completion(log, expected)
+    parse_errors = sorted(set(re.findall(r"Couldn't parse data file '(singulo:[^']+)'", log)))
+    if parse_errors:
+        raise RuntimeError('Singulo game data failed to load: ' + ', '.join(parse_errors))
     if check(root, source=source) != expected:
         raise RuntimeError('Source test inventory differs from release count')
     if name is None:

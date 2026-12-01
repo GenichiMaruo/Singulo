@@ -6,9 +6,7 @@
     "BBB"
   ],
   "key": {
-    "B": {
-      "item": "singulo:collapsar_reinforced_glass"
-    }
+    "B": "singulo:collapsar_reinforced_glass"
   },
   "result": {
     "id": "singulo:collapsar_reinforced_glass_wall",

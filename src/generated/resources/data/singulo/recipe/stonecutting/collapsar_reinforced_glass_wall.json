@@ -1,8 +1,6 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "singulo:collapsar_reinforced_glass"
-  },
+  "ingredient": "singulo:collapsar_reinforced_glass",
   "result": {
     "id": "singulo:collapsar_reinforced_glass_wall",
     "count": 1

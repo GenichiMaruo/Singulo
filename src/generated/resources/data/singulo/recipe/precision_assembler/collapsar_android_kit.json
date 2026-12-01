@@ -6,21 +6,15 @@
   "energy": 100,
   "ingredients": [
     {
-      "ingredient": {
-        "item": "singulo:improved_android_kit"
-      },
+      "ingredient": "singulo:improved_android_kit",
       "count": 1
     },
     {
-      "ingredient": {
-        "item": "singulo:collapsar_ingot"
-      },
+      "ingredient": "singulo:collapsar_ingot",
       "count": 2
     },
     {
-      "ingredient": {
-        "item": "singulo:collapsar_lining"
-      },
+      "ingredient": "singulo:collapsar_lining",
       "count": 1
     }
   ],

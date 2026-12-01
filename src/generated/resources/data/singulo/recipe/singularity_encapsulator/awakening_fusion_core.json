@@ -6,21 +6,15 @@
   "energy": 100000,
   "ingredients": [
     {
-      "ingredient": {
-        "item": "singulo:hawking_condensate"
-      },
+      "ingredient": "singulo:hawking_condensate",
       "count": 1
     },
     {
-      "ingredient": {
-        "item": "singulo:fusion_circuit"
-      },
+      "ingredient": "singulo:fusion_circuit",
       "count": 2
     },
     {
-      "ingredient": {
-        "item": "singulo:exotic_matter"
-      },
+      "ingredient": "singulo:exotic_matter",
       "count": 2
     }
   ],

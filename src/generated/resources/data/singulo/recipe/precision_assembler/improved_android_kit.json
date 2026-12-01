@@ -6,27 +6,19 @@
   "energy": 100,
   "ingredients": [
     {
-      "ingredient": {
-        "item": "singulo:android_kit"
-      },
+      "ingredient": "singulo:android_kit",
       "count": 1
     },
     {
-      "ingredient": {
-        "item": "singulo:precision_actuator"
-      },
+      "ingredient": "singulo:precision_actuator",
       "count": 2
     },
     {
-      "ingredient": {
-        "item": "singulo:optical_lattice_substrate"
-      },
+      "ingredient": "singulo:optical_lattice_substrate",
       "count": 2
     },
     {
-      "ingredient": {
-        "item": "singulo:entangled_element"
-      },
+      "ingredient": "singulo:entangled_element",
       "count": 1
     }
   ],

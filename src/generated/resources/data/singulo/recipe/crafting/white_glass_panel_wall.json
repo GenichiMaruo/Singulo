@@ -6,9 +6,7 @@
     "BBB"
   ],
   "key": {
-    "B": {
-      "item": "singulo:white_glass_panel"
-    }
+    "B": "singulo:white_glass_panel"
   },
   "result": {
     "id": "singulo:white_glass_panel_wall",

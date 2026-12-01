@@ -58,6 +58,13 @@ class DistributionTests(unittest.TestCase):
         self.entries['example/Main.class'] = b'\xca\xfe\xba\xbe' + struct.pack('>HH', 0, 70)
         with self.assertRaisesRegex(RuntimeError, 'newer than Java 25'): self.check()
 
+    def test_success_count_cannot_hide_recipe_reload_errors(self):
+        log = self.root / 'gametest/logs/latest.log'
+        with log.open('a') as out:
+            out.write("Couldn't parse data file 'singulo:crafting/program_card'\n")
+        with self.assertRaisesRegex(RuntimeError, 'Singulo game data failed to load: singulo:crafting/program_card'):
+            self.check()
+
     def test_release_native_bundle_requires_all_five_platforms(self):
         fake = self.root / 'libs' / self.name
         with zipfile.ZipFile(fake, 'w') as jar:

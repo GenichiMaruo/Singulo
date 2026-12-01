@@ -1,8 +1,6 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "singulo:white_glass_panel"
-  },
+  "ingredient": "singulo:white_glass_panel",
   "result": {
     "id": "singulo:white_glass_panel_wall",
     "count": 1

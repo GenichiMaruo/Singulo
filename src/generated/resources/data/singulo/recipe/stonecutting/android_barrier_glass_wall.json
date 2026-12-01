@@ -1,8 +1,6 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "singulo:android_barrier_glass"
-  },
+  "ingredient": "singulo:android_barrier_glass",
   "result": {
     "id": "singulo:android_barrier_glass_wall",
     "count": 1

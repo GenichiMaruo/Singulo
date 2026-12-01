@@ -80,6 +80,16 @@ def recipe_26(value):
     return out
 
 
+def check_recipe_encoding(recipe_dir=DATA / 'recipe'):
+    """Verify the checked-in output even when a port imported recipes without regenerating."""
+    problems = []
+    for path in sorted(recipe_dir.rglob('*.json')):
+        obj = json.loads(path.read_text(encoding='utf-8'))
+        if recipe_26(obj) != obj:
+            problems.append(str(path.relative_to(recipe_dir)))
+    return problems
+
+
 def write_json(path: Path, obj):
     if 'recipe' in path.parts:
         obj = recipe_26(obj)
