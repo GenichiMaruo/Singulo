@@ -73,7 +73,7 @@ public final class AndroidUpgradeGameTests {
     @GameTest(template = EMPTY, timeoutTicks = 400)
     public static void benchRaisesOneLevel(GameTestHelper h) {
         h.setBlock(BENCH, SinguloBlocks.ANDROID_UPGRADE_BENCH.get());
-        AndroidUpgradeBenchBlockEntity bench = h.getBlockEntity(BENCH);
+        AndroidUpgradeBenchBlockEntity bench = (AndroidUpgradeBenchBlockEntity) h.getBlockEntity(BENCH);
         bench.energy().setEnergy(AndroidUpgradeBenchBlockEntity.CAPACITY);
         var items = bench.items();
         items.setStackInSlot(AndroidUpgradeBenchBlockEntity.SLOT_MEMORY, new ItemStack(item(AndroidKind.SABER.memoryId())));
@@ -117,7 +117,7 @@ public final class AndroidUpgradeGameTests {
     @GameTest(template = EMPTY, timeoutTicks = 100)
     public static void benchSwapResetsProgress(GameTestHelper h) {
         h.setBlock(BENCH, SinguloBlocks.ANDROID_UPGRADE_BENCH.get());
-        AndroidUpgradeBenchBlockEntity bench = h.getBlockEntity(BENCH);
+        AndroidUpgradeBenchBlockEntity bench = (AndroidUpgradeBenchBlockEntity) h.getBlockEntity(BENCH);
         bench.energy().setEnergy(AndroidUpgradeBenchBlockEntity.CAPACITY);
         var items = bench.items();
         items.setStackInSlot(AndroidUpgradeBenchBlockEntity.SLOT_MEMORY, new ItemStack(item(AndroidKind.SABER.memoryId())));
@@ -142,7 +142,7 @@ public final class AndroidUpgradeGameTests {
         var pos = h.absolutePos(STATION);
         level.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
         h.setBlock(STATION, SinguloBlocks.ANDROID_STATION.get());
-        AndroidStationBlockEntity s = h.getBlockEntity(STATION);
+        AndroidStationBlockEntity s = (AndroidStationBlockEntity) h.getBlockEntity(STATION);
         s.energy().setEnergy(AndroidStationBlockEntity.CAPACITY);
         s.setOwner(java.util.UUID.nameUUIDFromBytes(("android-upgrade-test" + h.absolutePos(BlockPos.ZERO))
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8)));

@@ -15,7 +15,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -26,10 +25,9 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
-import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.capabilities.Capabilities;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -43,7 +41,7 @@ public final class NineTailsRewardGameTests {
 
     private static RuinAndroid android(GameTestHelper h, BlockPos at) {
         RuinAndroid a = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
-        a.moveTo(Vec3.atBottomCenterOf(h.absolutePos(at)), 0, 0);
+        a.moveTo(h.absolutePos(at), 0, 0);
         h.getLevel().addFreshEntity(a);
         a.skipPrinting(RuinAndroid.PRINT_TICKS);
         return a;
@@ -66,7 +64,7 @@ public final class NineTailsRewardGameTests {
         var references = new HashMap<>(chunk.getAllReferences());
         var element = StructurePoolElement.single("singulo:empty").apply(StructureTemplatePool.Projection.RIGID);
         var piece = new PoolElementStructurePiece(level.getStructureManager(), element, home, 0, Rotation.NONE,
-                BoundingBox.fromCorners(home, home.above()), LiquidSettings.APPLY_WATERLOGGING);
+                BoundingBox.fromCorners(home, home.above()));
         var seconds = Map.of("observation_post", 10, "research_building", 8, "culture_facility", 6,
                 "android_lab", 6, "final_lab", 4, "hangar", 4, "sunken_reactor", 2);
         try {
@@ -179,7 +177,7 @@ public final class NineTailsRewardGameTests {
     @GameTest(template = EMPTY)
     public static void portableJammerTakesCharge(GameTestHelper h) {
         ItemStack stack = new ItemStack(SinguloItems.PORTABLE_JAMMER.get());
-        var energy = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+        var energy = stack.getCapability(ForgeCapabilities.ENERGY).orElse(null);
         h.assertTrue(energy != null && energy.canReceive(), "電力を受け取れない");
         h.assertTrue(energy.getMaxEnergyStored() == PortableJammerItem.USES * PortableJammerItem.FE_PER_USE, "満タンが3回ぶんでない");
         energy.receiveEnergy(Integer.MAX_VALUE, false);
@@ -198,8 +196,8 @@ public final class NineTailsRewardGameTests {
         boss.makeAwakened();
         h.assertTrue(boss.awakened() && boss.raysIn() <= Math.round(NineTails.RAY_FIRST * NineTails.RAY_AWAKENED),
                 "覚醒しても光砲が早まらない");
-        LootTable loot = h.getLevel().getServer().reloadableRegistries().getLootTable(
-                ResourceKey.create(Registries.LOOT_TABLE, Singulo.id("entities/nine_tails")));
+        LootTable loot = h.getLevel().getServer().getLootData().getLootTable(
+                Singulo.id("entities/nine_tails"));
         h.assertTrue(loot != LootTable.EMPTY, "九尾の落とす物の表がない");
         h.succeed();
     }

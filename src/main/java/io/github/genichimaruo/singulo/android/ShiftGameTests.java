@@ -53,7 +53,7 @@ public final class ShiftGameTests {
     private static ShiftAndroid shift(GameTestHelper helper, BlockPos at) {
         ShiftAndroid s = SinguloEntities.SHIFT_ANDROID.get().create(helper.getLevel());
         s.setNoAi(true);
-        s.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(at)), 0, 0);
+        s.moveTo(helper.absolutePos(at), 0, 0);
         s.yBodyRot = 0;
         helper.getLevel().addFreshEntity(s);
         return s;
@@ -235,7 +235,7 @@ public final class ShiftGameTests {
         BlockPos cachePos = new BlockPos(1, 1, 2);
         BlockPos stationPos = new BlockPos(3, 1, 2);
         helper.setBlock(cachePos, SinguloBlocks.RUIN_CACHE.get());
-        RuinCacheBlockEntity cache = helper.getBlockEntity(cachePos);
+        RuinCacheBlockEntity cache = (RuinCacheBlockEntity) helper.getBlockEntity(cachePos);
         cache.setRuin("hangar");
         var level = helper.getLevel();
         cache.refillIfDue(level, level.getGameTime());
@@ -256,7 +256,7 @@ public final class ShiftGameTests {
         helper.assertTrue(AndroidUpgrades.kitFits(memory, kit), "The first cache kit must work with its memory");
 
         helper.setBlock(stationPos, SinguloBlocks.ANDROID_STATION.get());
-        AndroidStationBlockEntity station = helper.getBlockEntity(stationPos);
+        AndroidStationBlockEntity station = (AndroidStationBlockEntity) helper.getBlockEntity(stationPos);
         station.setOwner(java.util.UUID.randomUUID());
         station.energy().setEnergy(AndroidStationBlockEntity.CAPACITY);
         station.items().setStackInSlot(AndroidStationBlockEntity.SLOT_MEMORY, memory);
