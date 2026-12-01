@@ -177,6 +177,7 @@ legacyForge {
         gameTestServer {
             type = "gameTestServer"
             systemProperty 'singulo.testReport', layout.buildDirectory.file('reports/gametest/results.json').get().asFile.absolutePath
+            systemProperty 'singulo.testRequireNative', Boolean.toString(nativeMode == 'true')
             systemProperty 'singulo.testBenchmarks', providers.gradleProperty('testBenchmarks').getOrElse('false')
             // Keep tests separate from development worlds and local server settings.
             gameDirectory = layout.buildDirectory.dir('gametest')
