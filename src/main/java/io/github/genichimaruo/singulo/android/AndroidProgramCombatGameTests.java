@@ -235,7 +235,7 @@ public final class AndroidProgramCombatGameTests {
      * 仲間と守る: 見張りは敵を見つけたら send で知らせるだけ（自分では戦わない）。離れた持ち場の仲間は receive で受け、
      * 自分の見張りの範囲の外の敵を、知らせた見張りの所まで倒しに行く。持ち主の違うアンドロイドには届かない。
      */
-    @GameTest(template = EMPTY, timeoutTicks = 500)
+    @GameTest(template = EMPTY, timeoutTicks = 500, batch = "android_program_team_message")
     public static void programTeammatesAnswerAMessage(GameTestHelper h) {
         io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h, 2);
         java.util.UUID owner = java.util.UUID.randomUUID();

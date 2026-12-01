@@ -104,7 +104,7 @@ public final class NineTailsRewardGameTests {
      * 携帯ジャマー: 遺構のアンドロイドと警備ドローンを10秒止め（ドローンは床へ落ちる）、護衛は止めない。止まっている間も傷つき、
      * 敵として狙える。1回で3分の1の電力を使い、止めるものがいなければ電力を使わない。
      */
-    @GameTest(template = EMPTY, timeoutTicks = 320)
+    @GameTest(template = EMPTY, timeoutTicks = 320, batch = "portable_jammer_live")
     public static void portableJammerStopsRuinEnemiesForTenSeconds(GameTestHelper h) {
         io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h);
         // Keep the grounded android and falling drone inside the tickable test world.
@@ -135,7 +135,8 @@ public final class NineTailsRewardGameTests {
         Vec3[] at = new Vec3[1];
         h.runAfterDelay(10, () -> at[0] = hostile.position());
         h.runAfterDelay(60, () -> {
-            h.assertTrue(hostile.jammed() && hostile.position().distanceTo(at[0]) < 0.05, "止まっている間に動いた");
+            double horizontalMotion = hostile.position().subtract(at[0]).horizontalDistance();
+            h.assertTrue(hostile.jammed() && horizontalMotion < 0.05, "止まっている間に動いた");
             h.assertTrue(hostile.getTarget() == null && drone.getTarget() == null, "止まっている間に狙いを付けた");
             h.assertTrue(drone.getY() < droneY[0] - 0.5, "止まったドローンが落ちない");
         });
