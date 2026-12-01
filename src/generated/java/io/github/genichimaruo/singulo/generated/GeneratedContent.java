@@ -224,7 +224,12 @@ public final class GeneratedContent {
             new BlockVariant("android_gate_glass_slab", "android_gate_glass", "slab", 2),
             new BlockVariant("android_barrier_glass_slab", "android_barrier_glass", "slab", 2),
             new BlockVariant("collapsar_reinforced_glass_stairs", "collapsar_reinforced_glass", "stairs", 5),
-            new BlockVariant("collapsar_reinforced_glass_slab", "collapsar_reinforced_glass", "slab", 5)
+            new BlockVariant("collapsar_reinforced_glass_slab", "collapsar_reinforced_glass", "slab", 5),
+            new BlockVariant("white_glass_panel_wall", "white_glass_panel", "wall", 1),
+            new BlockVariant("black_reinforced_glass_wall", "black_reinforced_glass", "wall", 1),
+            new BlockVariant("android_gate_glass_wall", "android_gate_glass", "wall", 2),
+            new BlockVariant("android_barrier_glass_wall", "android_barrier_glass", "wall", 2),
+            new BlockVariant("collapsar_reinforced_glass_wall", "collapsar_reinforced_glass", "wall", 5)
     );
 
     /** クリエイティブタブ（と JEI）の並び。用途ごとのまとまり → 段階順。ここにないものは最後。 */
@@ -581,6 +586,7 @@ public final class GeneratedContent {
             "white_glass_panel",
             "white_glass_panel_stairs",
             "white_glass_panel_slab",
+            "white_glass_panel_wall",
             "white_star_glass_panel",
             "white_sliding_door",
             "black_reinforced_panel",
@@ -596,21 +602,25 @@ public final class GeneratedContent {
             "black_reinforced_glass",
             "black_reinforced_glass_stairs",
             "black_reinforced_glass_slab",
+            "black_reinforced_glass_wall",
             "black_star_glass",
             "collapsar_reinforced_glass",
             "collapsar_reinforced_glass_stairs",
             "collapsar_reinforced_glass_slab",
+            "collapsar_reinforced_glass_wall",
             "collapsar_star_glass",
             "bismuth_crystal_block",
             "glowing_bismuth_crystal",
             "android_barrier_glass",
             "android_barrier_glass_stairs",
             "android_barrier_glass_slab",
+            "android_barrier_glass_wall",
             "android_barrier_glass_patterned",
             "android_barrier_glass_patterned_stairs",
             "android_gate_glass",
             "android_gate_glass_stairs",
             "android_gate_glass_slab",
+            "android_gate_glass_wall",
             "android_gate_glass_patterned",
             "android_gate_glass_patterned_stairs",
             "ruin_panel",
@@ -1035,6 +1045,11 @@ public final class GeneratedContent {
             Map.entry("android_barrier_glass_slab", 2),
             Map.entry("collapsar_reinforced_glass_stairs", 5),
             Map.entry("collapsar_reinforced_glass_slab", 5),
+            Map.entry("white_glass_panel_wall", 1),
+            Map.entry("black_reinforced_glass_wall", 1),
+            Map.entry("android_gate_glass_wall", 2),
+            Map.entry("android_barrier_glass_wall", 2),
+            Map.entry("collapsar_reinforced_glass_wall", 5),
             Map.entry("android_upgrade_bench", 4)
     );
 }

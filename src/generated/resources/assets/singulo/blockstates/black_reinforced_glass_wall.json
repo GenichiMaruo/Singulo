@@ -1,0 +1,473 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "up": "true"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_post"
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "north": "none"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_post_none"
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "north": "low"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_post_low"
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "north": "tall"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_post_tall"
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "north": "low",
+        "north_cap": "false"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_arm"
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "north": "low",
+        "north_cap": "true"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_arm_cap"
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "north": "low",
+        "north_cap": "false"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_span"
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "north": "low",
+        "north_cap": "true"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_span_cap"
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "north": "tall",
+        "north_cap": "false"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_arm_tall"
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "north": "tall",
+        "north_cap": "true"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_arm_tall_cap"
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "north": "tall",
+        "north_cap": "false"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_span_tall"
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "north": "tall",
+        "north_cap": "true"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_span_tall_cap"
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "east": "none"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_post_none",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "east": "low"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_post_low",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "east": "tall"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_post_tall",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "east": "low",
+        "east_cap": "false"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "east": "low",
+        "east_cap": "true"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_arm_cap",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "east": "low",
+        "east_cap": "false"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_span",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "east": "low",
+        "east_cap": "true"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_span_cap",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "east": "tall",
+        "east_cap": "false"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_arm_tall",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "east": "tall",
+        "east_cap": "true"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_arm_tall_cap",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "east": "tall",
+        "east_cap": "false"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_span_tall",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "east": "tall",
+        "east_cap": "true"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_span_tall_cap",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "south": "none"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_post_none",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "south": "low"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_post_low",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "south": "tall"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_post_tall",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "south": "low",
+        "south_cap": "false"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "south": "low",
+        "south_cap": "true"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_arm_cap",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "low",
+        "south_cap": "false"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_span",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "low",
+        "south_cap": "true"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_span_cap",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "south": "tall",
+        "south_cap": "false"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_arm_tall",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "south": "tall",
+        "south_cap": "true"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_arm_tall_cap",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "tall",
+        "south_cap": "false"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_span_tall",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "tall",
+        "south_cap": "true"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_span_tall_cap",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "west": "none"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_post_none",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "west": "low"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_post_low",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "west": "tall"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_post_tall",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "west": "low",
+        "west_cap": "false"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "west": "low",
+        "west_cap": "true"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_arm_cap",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "west": "low",
+        "west_cap": "false"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_span",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "west": "low",
+        "west_cap": "true"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_span_cap",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "west": "tall",
+        "west_cap": "false"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_arm_tall",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "west": "tall",
+        "west_cap": "true"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_arm_tall_cap",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "west": "tall",
+        "west_cap": "false"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_span_tall",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "west": "tall",
+        "west_cap": "true"
+      },
+      "apply": {
+        "model": "singulo:block/black_reinforced_glass_wall_span_tall_cap",
+        "y": 270
+      }
+    }
+  ]
+}

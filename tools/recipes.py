@@ -1252,6 +1252,14 @@ R('覚醒の融合核', 5, '特異点封入台', {'H凝縮体': 1, '融合回路
 from upgrade_content import recipes as _upgrade_recipes
 _upgrade_recipes(R, {})
 
+# 0.24.0 ガラスの塀（一覧の番号がずれないよう、最後に足す）
+from building_variants import GLASS_WALL_BASES as _GLASS_WALL_BASES, GLASS_WALL_SHAPES as _GLASS_WALL_SHAPES
+_glass_walls = {}
+_variant_recipes(R, _glass_walls, lambda base: RECIPES[base]['stage'], _GLASS_WALL_BASES, _GLASS_WALL_SHAPES)
+for _name, _shape in _glass_walls.items():
+    SHAPED[_name] = _shape
+    RECIPES[_name]['shape'] = _shape
+
 # Apply saved boards after all content modules and optional recipes are registered.
 from assembly_shapes import load_edits
 load_edits(RECIPES)

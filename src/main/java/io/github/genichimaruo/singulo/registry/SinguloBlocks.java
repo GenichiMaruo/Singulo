@@ -859,7 +859,12 @@ public final class SinguloBlocks {
                     : base == WHITE_PANEL.get() || base == BLACK_REINFORCED_PANEL.get() || base == COLLAPSAR_REINFORCED_PANEL.get()
                     ? new io.github.genichimaruo.singulo.block.MixedPanelSlab.PairSlab(() -> base, properties)
                     : new net.minecraft.world.level.block.SlabBlock(properties);
-            case "wall" -> new net.minecraft.world.level.block.WallBlock(properties.forceSolidOn());
+            // ガラスの塀（0.24.0）も、元のガラスや同じガラスの塀との境目を描かない
+            case "wall" -> base instanceof io.github.genichimaruo.singulo.android.AndroidGlassBlock
+                    ? new io.github.genichimaruo.singulo.android.AndroidGlassWall(() -> base, properties.forceSolidOn())
+                    : base instanceof io.github.genichimaruo.singulo.block.GlassJoin.Glass
+                    ? new io.github.genichimaruo.singulo.block.GlassJoin.Wall(() -> base, properties.forceSolidOn())
+                    : new net.minecraft.world.level.block.WallBlock(properties.forceSolidOn());
             default -> throw new IllegalArgumentException("Unknown building variant shape: " + v.shape());
         };
     }

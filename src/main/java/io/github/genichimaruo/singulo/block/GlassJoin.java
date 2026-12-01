@@ -49,7 +49,76 @@ public final class GlassJoin {
         });
     }
 
-    /** 元のガラスの形を変えたもの（階段・ハーフブロック）。 */
+    private static final java.util.Map<BlockState, Grid> GRIDS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * 形（階段・ハーフブロック・塀）を、その箱の境目で切った格子の区画と、ガラスで埋まっている区画（0.24.0。水に浸かったガラスの水を、
+     * 空いている区画だけに描くため）。階段・ハーフブロックの境目は 0・0.5・1 なので、2×2×2 の区画（{@link #filledOctants}）と同じ。
+     * 塀の柱（4/16〜12/16）と腕（5/16〜11/16、高さ 14/16）のように、半分で切れない形も区画に分けられる。
+     */
+    public record Grid(float[] xs, float[] ys, float[] zs, boolean[] filled) {
+        public int nx() { return xs.length - 1; }
+        public int ny() { return ys.length - 1; }
+        public int nz() { return zs.length - 1; }
+
+        public boolean filled(int i, int j, int k) {
+            return filled[i + nx() * (j + ny() * k)];
+        }
+
+        public boolean any() {
+            for (boolean f : filled) if (f) return true;
+            return false;
+        }
+
+        /** 点 (x, y, z)（ブロックの中の座標）がガラスの中か。 */
+        public boolean filledAt(double x, double y, double z) {
+            int i = find(xs, x), j = find(ys, y), k = find(zs, z);
+            return i >= 0 && j >= 0 && k >= 0 && filled(i, j, k);
+        }
+
+        private static int find(float[] cuts, double at) {
+            for (int i = 0; i + 1 < cuts.length; i++) {
+                if (at >= cuts[i] && at < cuts[i + 1]) return i;
+            }
+            return at == cuts[cuts.length - 1] ? cuts.length - 2 : -1;
+        }
+    }
+
+    public static Grid grid(BlockState shape) {
+        return GRIDS.computeIfAbsent(shape, s -> {
+            var boxes = s.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).toAabbs();
+            float[][] cuts = new float[3][];
+            for (int axis = 0; axis < 3; axis++) {
+                java.util.TreeSet<Float> at = new java.util.TreeSet<>(java.util.List.of(0F, 1F));
+                for (var box : boxes) {
+                    Direction.Axis a = Direction.Axis.values()[axis];
+                    at.add((float) Math.max(0, Math.min(1, box.min(a))));
+                    at.add((float) Math.max(0, Math.min(1, box.max(a))));
+                }
+                cuts[axis] = new float[at.size()];
+                int n = 0;
+                for (float f : at) cuts[axis][n++] = f;
+            }
+            int nx = cuts[0].length - 1, ny = cuts[1].length - 1, nz = cuts[2].length - 1;
+            boolean[] filled = new boolean[nx * ny * nz];
+            for (int k = 0; k < nz; k++) {
+                for (int j = 0; j < ny; j++) {
+                    for (int i = 0; i < nx; i++) {
+                        double x = (cuts[0][i] + cuts[0][i + 1]) / 2, y = (cuts[1][j] + cuts[1][j + 1]) / 2, z = (cuts[2][k] + cuts[2][k + 1]) / 2;
+                        for (var box : boxes) {
+                            if (box.contains(x, y, z)) {
+                                filled[i + nx * (j + ny * k)] = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            return new Grid(cuts[0], cuts[1], cuts[2], filled);
+        });
+    }
+
+    /** 元のガラスの形を変えたもの（階段・ハーフブロック・塀）。 */
     public interface Shaped {
         Block base();
     }
@@ -147,6 +216,107 @@ public final class GlassJoin {
         @Override
         public Block base() {
             return base.get();
+        }
+
+        @Override
+        protected boolean skipRendering(BlockState state, BlockState adjacent, Direction direction) {
+            Block glass = base.get();
+            if (adjacent.is(glass)) {
+                return true;
+            }
+            BlockState part = matchingPart(adjacent, glass);
+            if (part != null) return covered(state, part, direction);
+            return super.skipRendering(state, adjacent, direction);
+        }
+    }
+
+    /**
+     * ガラスの塀（0.24.0）。元のガラスとの間と、同じガラスの塀・階段・ハーフブロックに覆われた面を描かない（塀どうしの腕のつなぎ目など）。
+     * 水に浸かると、ガラスの中には水が入っていないように見せる（client/GlassStairsWater）。
+     */
+    public static class Wall extends net.minecraft.world.level.block.WallBlock implements Shaped {
+        /**
+         * その向きの腕が、ほかの種類の塀・ブロックにつながっているか（端に枠を描く）。同じガラスの塀・元のガラス・同じガラスの
+         * 階段とハーフブロックへ続くときは描かない（ひと続きのガラスに見せる）。
+         */
+        public static final net.minecraft.world.level.block.state.properties.BooleanProperty NORTH_CAP =
+                net.minecraft.world.level.block.state.properties.BooleanProperty.create("north_cap");
+        public static final net.minecraft.world.level.block.state.properties.BooleanProperty EAST_CAP =
+                net.minecraft.world.level.block.state.properties.BooleanProperty.create("east_cap");
+        public static final net.minecraft.world.level.block.state.properties.BooleanProperty SOUTH_CAP =
+                net.minecraft.world.level.block.state.properties.BooleanProperty.create("south_cap");
+        public static final net.minecraft.world.level.block.state.properties.BooleanProperty WEST_CAP =
+                net.minecraft.world.level.block.state.properties.BooleanProperty.create("west_cap");
+        private static final java.util.Map<Direction, net.minecraft.world.level.block.state.properties.BooleanProperty> CAPS = java.util.Map.of(
+                Direction.NORTH, NORTH_CAP, Direction.EAST, EAST_CAP, Direction.SOUTH, SOUTH_CAP, Direction.WEST, WEST_CAP);
+        private static final java.util.Map<Direction, net.minecraft.world.level.block.state.properties.EnumProperty<
+                net.minecraft.world.level.block.state.properties.WallSide>> SIDES = java.util.Map.of(
+                Direction.NORTH, NORTH_WALL, Direction.EAST, EAST_WALL, Direction.SOUTH, SOUTH_WALL, Direction.WEST, WEST_WALL);
+
+        private final Supplier<Block> base;
+        /** バニラの塀が形を作ったときの端の値（形の表はその値の状態だけを持つので、引くときはその値にそろえる）。 */
+        private final boolean shapeCaps;
+
+        public Wall(Supplier<Block> base, Properties properties) {
+            super(properties);
+            this.base = base;
+            this.shapeCaps = defaultBlockState().getValue(NORTH_CAP);
+            BlockState d = defaultBlockState();
+            for (var cap : CAPS.values()) d = d.setValue(cap, false);
+            registerDefaultState(d);
+        }
+
+        @Override
+        public Block base() {
+            return base.get();
+        }
+
+        @Override
+        protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+            super.createBlockStateDefinition(builder);
+            builder.add(NORTH_CAP, EAST_CAP, SOUTH_CAP, WEST_CAP);
+        }
+
+        /** 形の表を引く状態（端の値は形に関係ない）。 */
+        private BlockState shapeState(BlockState state) {
+            for (var cap : CAPS.values()) state = state.setValue(cap, shapeCaps);
+            return state;
+        }
+
+        @Override
+        protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
+                                                                      net.minecraft.world.phys.shapes.CollisionContext context) {
+            return super.getShape(shapeState(state), level, pos, context);
+        }
+
+        @Override
+        protected net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(BlockState state, net.minecraft.world.level.BlockGetter level,
+                                                                               BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
+            return super.getCollisionShape(shapeState(state), level, pos, context);
+        }
+
+        @Override
+        public BlockState getStateForPlacement(BlockPlaceContext context) {
+            BlockState state = super.getStateForPlacement(context);
+            return state == null ? null : withCaps(state, context.getLevel(), context.getClickedPos());
+        }
+
+        @Override
+        protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, net.minecraft.world.level.LevelAccessor level,
+                                         BlockPos pos, BlockPos neighborPos) {
+            BlockState updated = super.updateShape(state, direction, neighbor, level, pos, neighborPos);
+            return updated.getBlock() == this ? withCaps(updated, level, pos) : updated;
+        }
+
+        /** 腕のある向きごとに、その先がひと続きのガラス（同じガラスの塀・元のガラス・同じガラスの形）でなければ端に枠を描く。 */
+        public BlockState withCaps(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                boolean arm = state.getValue(SIDES.get(d)) != net.minecraft.world.level.block.state.properties.WallSide.NONE;
+                BlockState n = level.getBlockState(pos.relative(d));
+                boolean same = n.is(this) || n.is(base.get()) || shapedOf(n, base.get());
+                state = state.setValue(CAPS.get(d), arm && !same);
+            }
+            return state;
         }
 
         @Override

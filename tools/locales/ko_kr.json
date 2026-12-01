@@ -11464,16 +11464,16 @@
     "translation": "사용처: 강화 백팩 업그레이드, 자동 탐사기 기지"
   },
   "uses.singulo.android_barrier_glass": {
-    "source": "Used in: Patterned Android Barrier Glass, Android Barrier Glass Stairs, Android Barrier Glass Slab",
-    "translation": "사용처: 무늬 안드로이드 차단 유리, 안드로이드 차단 유리 계단, 안드로이드 차단 유리 반 블록"
+    "source": "Used in: Patterned Android Barrier Glass, Android Barrier Glass Stairs, Android Barrier Glass Slab, Android Barrier Glass Wall",
+    "translation": "사용처: 무늬 안드로이드 차단 유리, 안드로이드 차단 유리 계단, 안드로이드 차단 유리 반 블록, 안드로이드 차단 유리 담장"
   },
   "uses.singulo.android_gas_tank_upgrade": {
     "source": "Used in: Gas & Liquid Upgrade",
     "translation": "사용처: 가스·액체 업그레이드"
   },
   "uses.singulo.android_gate_glass": {
-    "source": "Used in: Patterned Android Gate Glass, Android Gate Glass Stairs, Android Gate Glass Slab",
-    "translation": "사용처: 무늬 안드로이드 투과 유리, 안드로이드 투과 유리 계단, 안드로이드 투과 유리 반 블록"
+    "source": "Used in: Patterned Android Gate Glass, Android Gate Glass Stairs, Android Gate Glass Slab, Android Gate Glass Wall",
+    "translation": "사용처: 무늬 안드로이드 투과 유리, 안드로이드 투과 유리 계단, 안드로이드 투과 유리 반 블록, 안드로이드 투과 유리 담장"
   },
   "uses.singulo.android_kit": {
     "source": "Used in: Production Upgrade, Factory Print Unit, Improved Android Kit",
@@ -11520,8 +11520,8 @@
     "translation": "사용처: 니호늄, 비스무트 결정 블록"
   },
   "uses.singulo.black_reinforced_glass": {
-    "source": "Used in: Starred Black Reinforced Glass, Black Reinforced Glass Stairs, Black Reinforced Glass Slab, Collapsar Reinforced Glass",
-    "translation": "사용처: 사방별 검은 강화 유리, 검은 강화 유리 계단, 검은 강화 유리 반 블록, 콜랩서 강화 유리"
+    "source": "Used in: Starred Black Reinforced Glass, Black Reinforced Glass Stairs, Black Reinforced Glass Slab, Collapsar Reinforced Glass, Black Reinforced Glass Wall",
+    "translation": "사용처: 사방별 검은 강화 유리, 검은 강화 유리 계단, 검은 강화 유리 반 블록, 콜랩서 강화 유리, 검은 강화 유리 담장"
   },
   "uses.singulo.black_reinforced_panel": {
     "source": "Used in: High-Gravity Panel, Black Reinforced Panel Stairs, Black Reinforced Panel Slab, Black Reinforced Panel Wall, Glowing Black Reinforced Panel and 1 more",
@@ -12124,8 +12124,8 @@
     "translation": "사용처: 기본 회로, 설정 카드, 기본 프레임, 세라믹 기판, 구리 전선 외 29개"
   },
   "uses.singulo.white_glass_panel": {
-    "source": "Used in: Starred White Glass Panel, White Glass Panel Stairs, White Glass Panel Slab",
-    "translation": "사용처: 사방별 흰색 유리 패널, 흰색 유리 패널 계단, 흰색 유리 패널 반 블록"
+    "source": "Used in: Starred White Glass Panel, White Glass Panel Stairs, White Glass Panel Slab, White Glass Panel Wall",
+    "translation": "사용처: 사방별 흰색 유리 패널, 흰색 유리 패널 계단, 흰색 유리 패널 반 블록, 흰색 유리 패널 담장"
   },
   "uses.singulo.white_panel": {
     "source": "Used in: Glowing White Panel, White Sliding Door, Low-Gravity Panel, Zero-Gravity Block, White Panel Stairs and 2 more",
@@ -16684,8 +16684,8 @@
     "translation": "콜랩서 강화 유리로 만든 계단입니다."
   },
   "uses.singulo.collapsar_reinforced_glass": {
-    "source": "Used in: Collapsar Reinforced Glass Stairs, Collapsar Reinforced Glass Slab, Starred Collapsar Reinforced Glass",
-    "translation": "사용처: 콜랩서 강화 유리 계단, 콜랩서 강화 유리 반 블록, 사방별 콜랩서 강화 유리"
+    "source": "Used in: Collapsar Reinforced Glass Stairs, Collapsar Reinforced Glass Slab, Starred Collapsar Reinforced Glass, Collapsar Reinforced Glass Wall",
+    "translation": "사용처: 콜랩서 강화 유리 계단, 콜랩서 강화 유리 반 블록, 사방별 콜랩서 강화 유리, 콜랩서 강화 유리 담장"
   },
   "block.singulo.mixed_collapsar_glass_slab": {
     "source": "Stacked Collapsar Glass Slabs",
@@ -17886,5 +17886,65 @@
   "subtitles.singulo.nine_tails.shield_reflect": {
     "source": "Tail shield deflects",
     "translation": "꼬리 방패가 튕겨 낸다"
+  },
+  "block.singulo.white_glass_panel_wall": {
+    "source": "White Glass Panel Wall",
+    "translation": "흰색 유리 패널 담장"
+  },
+  "desc.singulo.white_glass_panel_wall": {
+    "source": "A White Glass Panel wall that connects like a fence.",
+    "translation": "흰색 유리 패널 재질의 담장으로, 울타리처럼 옆과 이어집니다."
+  },
+  "howto.singulo.white_glass_panel_wall": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "block.singulo.black_reinforced_glass_wall": {
+    "source": "Black Reinforced Glass Wall",
+    "translation": "검은 강화 유리 담장"
+  },
+  "desc.singulo.black_reinforced_glass_wall": {
+    "source": "A Black Reinforced Glass wall that connects like a fence.",
+    "translation": "검은 강화 유리 재질의 담장으로, 울타리처럼 옆과 이어집니다."
+  },
+  "howto.singulo.black_reinforced_glass_wall": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "block.singulo.collapsar_reinforced_glass_wall": {
+    "source": "Collapsar Reinforced Glass Wall",
+    "translation": "콜랩서 강화 유리 담장"
+  },
+  "desc.singulo.collapsar_reinforced_glass_wall": {
+    "source": "A Collapsar Reinforced Glass wall that connects like a fence.",
+    "translation": "콜랩서 강화 유리 재질의 담장으로, 울타리처럼 옆과 이어집니다."
+  },
+  "howto.singulo.collapsar_reinforced_glass_wall": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "제작: 제작대(5단계)"
+  },
+  "block.singulo.android_gate_glass_wall": {
+    "source": "Android Gate Glass Wall",
+    "translation": "안드로이드 투과 유리 담장"
+  },
+  "desc.singulo.android_gate_glass_wall": {
+    "source": "A Android Gate Glass wall that connects like a fence.",
+    "translation": "안드로이드 투과 유리 재질의 담장으로, 울타리처럼 옆과 이어집니다."
+  },
+  "howto.singulo.android_gate_glass_wall": {
+    "source": "Made in: Crafting Table (stage 2)",
+    "translation": "제작: 제작대(2단계)"
+  },
+  "block.singulo.android_barrier_glass_wall": {
+    "source": "Android Barrier Glass Wall",
+    "translation": "안드로이드 차단 유리 담장"
+  },
+  "desc.singulo.android_barrier_glass_wall": {
+    "source": "A Android Barrier Glass wall that connects like a fence.",
+    "translation": "안드로이드 차단 유리 재질의 담장으로, 울타리처럼 옆과 이어집니다."
+  },
+  "howto.singulo.android_barrier_glass_wall": {
+    "source": "Made in: Crafting Table (stage 2)",
+    "translation": "제작: 제작대(2단계)"
   }
 }

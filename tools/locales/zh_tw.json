@@ -11464,16 +11464,16 @@
     "translation": "用於：強化背包升級、自動探測站"
   },
   "uses.singulo.android_barrier_glass": {
-    "source": "Used in: Patterned Android Barrier Glass, Android Barrier Glass Stairs, Android Barrier Glass Slab",
-    "translation": "用於：花紋仿生人阻隔玻璃、仿生人阻隔玻璃樓梯、仿生人阻隔玻璃半磚"
+    "source": "Used in: Patterned Android Barrier Glass, Android Barrier Glass Stairs, Android Barrier Glass Slab, Android Barrier Glass Wall",
+    "translation": "用於：花紋仿生人阻隔玻璃、仿生人阻隔玻璃樓梯、仿生人阻隔玻璃半磚、仿生人阻隔玻璃牆"
   },
   "uses.singulo.android_gas_tank_upgrade": {
     "source": "Used in: Gas & Liquid Upgrade",
     "translation": "用於：氣體與液體升級"
   },
   "uses.singulo.android_gate_glass": {
-    "source": "Used in: Patterned Android Gate Glass, Android Gate Glass Stairs, Android Gate Glass Slab",
-    "translation": "用於：花紋仿生人透過玻璃、仿生人透過玻璃樓梯、仿生人透過玻璃半磚"
+    "source": "Used in: Patterned Android Gate Glass, Android Gate Glass Stairs, Android Gate Glass Slab, Android Gate Glass Wall",
+    "translation": "用於：花紋仿生人透過玻璃、仿生人透過玻璃樓梯、仿生人透過玻璃半磚、仿生人透過玻璃牆"
   },
   "uses.singulo.android_kit": {
     "source": "Used in: Production Upgrade, Factory Print Unit, Improved Android Kit",
@@ -11520,8 +11520,8 @@
     "translation": "用於：鉨、鉍晶體方塊"
   },
   "uses.singulo.black_reinforced_glass": {
-    "source": "Used in: Starred Black Reinforced Glass, Black Reinforced Glass Stairs, Black Reinforced Glass Slab, Collapsar Reinforced Glass",
-    "translation": "用於：四芒星黑色強化玻璃、黑色強化玻璃樓梯、黑色強化玻璃半磚、坍縮星強化玻璃"
+    "source": "Used in: Starred Black Reinforced Glass, Black Reinforced Glass Stairs, Black Reinforced Glass Slab, Collapsar Reinforced Glass, Black Reinforced Glass Wall",
+    "translation": "用於：四芒星黑色強化玻璃、黑色強化玻璃樓梯、黑色強化玻璃半磚、坍縮星強化玻璃、黑色強化玻璃牆"
   },
   "uses.singulo.black_reinforced_panel": {
     "source": "Used in: High-Gravity Panel, Black Reinforced Panel Stairs, Black Reinforced Panel Slab, Black Reinforced Panel Wall, Glowing Black Reinforced Panel and 1 more",
@@ -12124,8 +12124,8 @@
     "translation": "用於：基本電路、設定卡、基本框架、陶瓷基板、銅導線 等 29 個"
   },
   "uses.singulo.white_glass_panel": {
-    "source": "Used in: Starred White Glass Panel, White Glass Panel Stairs, White Glass Panel Slab",
-    "translation": "用於：四芒星白色玻璃面板、白色玻璃面板樓梯、白色玻璃面板半磚"
+    "source": "Used in: Starred White Glass Panel, White Glass Panel Stairs, White Glass Panel Slab, White Glass Panel Wall",
+    "translation": "用於：四芒星白色玻璃面板、白色玻璃面板樓梯、白色玻璃面板半磚、白色玻璃面板牆"
   },
   "uses.singulo.white_panel": {
     "source": "Used in: Glowing White Panel, White Sliding Door, Low-Gravity Panel, Zero-Gravity Block, White Panel Stairs and 2 more",
@@ -16684,8 +16684,8 @@
     "translation": "用坍縮星強化玻璃製成的樓梯。"
   },
   "uses.singulo.collapsar_reinforced_glass": {
-    "source": "Used in: Collapsar Reinforced Glass Stairs, Collapsar Reinforced Glass Slab, Starred Collapsar Reinforced Glass",
-    "translation": "用於：坍縮星強化玻璃樓梯、坍縮星強化玻璃半磚、四芒星坍縮星強化玻璃"
+    "source": "Used in: Collapsar Reinforced Glass Stairs, Collapsar Reinforced Glass Slab, Starred Collapsar Reinforced Glass, Collapsar Reinforced Glass Wall",
+    "translation": "用於：坍縮星強化玻璃樓梯、坍縮星強化玻璃半磚、四芒星坍縮星強化玻璃、坍縮星強化玻璃牆"
   },
   "block.singulo.mixed_collapsar_glass_slab": {
     "source": "Stacked Collapsar Glass Slabs",
@@ -17886,5 +17886,65 @@
   "subtitles.singulo.nine_tails.shield_reflect": {
     "source": "Tail shield deflects",
     "translation": "尾盾彈回攻擊"
+  },
+  "block.singulo.white_glass_panel_wall": {
+    "source": "White Glass Panel Wall",
+    "translation": "白色玻璃面板牆"
+  },
+  "desc.singulo.white_glass_panel_wall": {
+    "source": "A White Glass Panel wall that connects like a fence.",
+    "translation": "白色玻璃面板製成的牆，會像柵欄一樣與相鄰方塊相連。"
+  },
+  "howto.singulo.white_glass_panel_wall": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "製作：工作台（階段1）"
+  },
+  "block.singulo.black_reinforced_glass_wall": {
+    "source": "Black Reinforced Glass Wall",
+    "translation": "黑色強化玻璃牆"
+  },
+  "desc.singulo.black_reinforced_glass_wall": {
+    "source": "A Black Reinforced Glass wall that connects like a fence.",
+    "translation": "黑色強化玻璃製成的牆，會像柵欄一樣與相鄰方塊相連。"
+  },
+  "howto.singulo.black_reinforced_glass_wall": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "製作：工作台（階段1）"
+  },
+  "block.singulo.collapsar_reinforced_glass_wall": {
+    "source": "Collapsar Reinforced Glass Wall",
+    "translation": "坍縮星強化玻璃牆"
+  },
+  "desc.singulo.collapsar_reinforced_glass_wall": {
+    "source": "A Collapsar Reinforced Glass wall that connects like a fence.",
+    "translation": "坍縮星強化玻璃製成的牆，會像柵欄一樣與相鄰方塊相連。"
+  },
+  "howto.singulo.collapsar_reinforced_glass_wall": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "製作：工作台（階段5）"
+  },
+  "block.singulo.android_gate_glass_wall": {
+    "source": "Android Gate Glass Wall",
+    "translation": "仿生人透過玻璃牆"
+  },
+  "desc.singulo.android_gate_glass_wall": {
+    "source": "A Android Gate Glass wall that connects like a fence.",
+    "translation": "仿生人透過玻璃製成的牆，會像柵欄一樣與相鄰方塊相連。"
+  },
+  "howto.singulo.android_gate_glass_wall": {
+    "source": "Made in: Crafting Table (stage 2)",
+    "translation": "製作：工作台（階段2）"
+  },
+  "block.singulo.android_barrier_glass_wall": {
+    "source": "Android Barrier Glass Wall",
+    "translation": "仿生人阻隔玻璃牆"
+  },
+  "desc.singulo.android_barrier_glass_wall": {
+    "source": "A Android Barrier Glass wall that connects like a fence.",
+    "translation": "仿生人阻隔玻璃製成的牆，會像柵欄一樣與相鄰方塊相連。"
+  },
+  "howto.singulo.android_barrier_glass_wall": {
+    "source": "Made in: Crafting Table (stage 2)",
+    "translation": "製作：工作台（階段2）"
   }
 }

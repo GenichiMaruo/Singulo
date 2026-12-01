@@ -55,6 +55,9 @@ final class AndroidPathing {
         if (block instanceof AndroidGlassSlab slab) {
             return slab.gate() ? PathType.OPEN : PathType.BLOCKED;
         }
+        if (block instanceof AndroidGlassWall wall) {
+            return wall.gate() ? PathType.OPEN : PathType.BLOCKED;
+        }
         return null;
     }
 
