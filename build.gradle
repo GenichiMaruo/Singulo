@@ -270,6 +270,10 @@ idea {
 
 tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs', '1000'] }
 
+// Mixin generates production refmap/mappings beside javac's regular output. LegacyForge's
+// incremental compiler can discard these side outputs after compilation on subsequent builds.
+tasks.named('compileJava', JavaCompile) { options.incremental = false }
+
 // Failed fixtures must not contaminate the next test run. Development worlds are separate.
 var cleanGameTestWorld = tasks.register('cleanGameTestWorld', Delete) {
     delete layout.buildDirectory.dir('gametest/world')
