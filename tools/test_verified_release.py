@@ -44,6 +44,31 @@ class UnifiedReleaseTests(unittest.TestCase):
                 patch.object(release, 'git', side_effect=lambda source, *args: '' if args[0] == 'status' else self.tree if args[-1] == 'HEAD^{tree}' else self.sha):
             return release.inspect(self.repo, 1, tag, self.source, loader)
 
+    def test_native_release_requires_all_three_exact_build_jobs_on_both_loaders(self):
+        properties = self.source / 'gradle.properties'
+        properties.write_text(properties.read_text().replace('0.8.1', '0.24.0'))
+        for suffix in ('F', 'N'):
+            self.responses[f'git/ref/tags/v0.24.0-1.20.1{suffix}'] = self.responses[f'git/ref/tags/v0.8.1-1.20.1{suffix}']
+        jobs = self.responses['actions/runs/1/jobs?per_page=100']['jobs']
+        native = [dict(jobs[0], id=len(jobs) + i, name=name)
+                  for i, name in enumerate(('native-linux-aarch64', 'native-macos-aarch64', 'native-windows-x86_64'))]
+        for loader, suffix in (('forge', 'F'), ('neoforge', 'N')):
+            with self.subTest(loader=loader):
+                tag = f'v0.24.0-1.20.1{suffix}'
+                with self.assertRaisesRegex(RuntimeError, 'required validation jobs'):
+                    self.inspect(loader, tag)
+                jobs.extend(native)
+                self.assertEqual(self.inspect(loader, tag)['version'], '0.24.0')
+                native[-1]['conclusion'] = 'cancelled'
+                with self.assertRaisesRegex(RuntimeError, 'required validation jobs'):
+                    self.inspect(loader, tag)
+                native[-1]['conclusion'] = 'success'
+                native[-1]['name'] = native[0]['name']
+                with self.assertRaisesRegex(RuntimeError, 'required validation jobs'):
+                    self.inspect(loader, tag)
+                native[-1]['name'] = 'native-windows-x86_64'
+                del jobs[-3:]
+
     def test_wrong_loader_tag_is_rejected_before_api_requests(self):
         with self.assertRaisesRegex(RuntimeError, 'version and loader'):
             self.inspect('neoforge', 'v0.8.1-1.20.1F')

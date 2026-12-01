@@ -69,6 +69,10 @@ def inspect(repo, run_id, tag, source, loader):
     expected_jobs = {'build-and-gametest (forge)', 'build-and-gametest (neoforge)',
                      'optional-mekanism', 'renderer-lighting',
                      'android-weapon-rendering (forge)', 'android-weapon-rendering (neoforge)'}
+    # 0.24.0 introduced three separate native producers. Require their exact
+    # successful jobs for native-bundled releases without changing legacy tags.
+    if tuple(map(int, props['mod_version'].split('.'))) >= (0, 24, 0):
+        expected_jobs |= {'native-linux-aarch64', 'native-macos-aarch64', 'native-windows-x86_64'}
     if len(jobs) != len(expected_jobs) or {j["name"] for j in jobs} != expected_jobs or any(j["conclusion"] != "success" for j in jobs):
         raise RuntimeError("All required validation jobs must have succeeded")
     ref = api(repo, f"git/ref/tags/{tag}")["object"]
