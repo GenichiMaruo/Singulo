@@ -160,7 +160,10 @@ public final class AndroidProgramCombatGameTests {
         Husk[] holder = new Husk[1];
         h.runAtTickTime(40, () -> {
             holder[0] = husk(h, POST.offset(3, 0, 0));
-            holder[0].setInvulnerable(true);
+            // In this version invulnerable mobs are deliberately not valid targets.
+            // A durable but attackable mob exercises abandoning an in-progress attack.
+            holder[0].getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(512);
+            holder[0].setHealth(holder[0].getMaxHealth());
         });
         boolean[] moved = {false};
         h.onEachTick(() -> {
