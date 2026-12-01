@@ -134,9 +134,9 @@ public final class AndroidProgramCombatGameTests {
     }
 
     /** 範囲の外のモブには、近くにいても手を出さない（自分から戦わない）。 */
-    @GameTest(template = EMPTY, timeoutTicks = 240)
+    @GameTest(template = EMPTY, timeoutTicks = 240, batch = "android_program_guard_boundary")
     public static void programGuardIgnoresMobsOutsideTheZone(GameTestHelper h) {
-        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h);
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateQuietProgramFixture(h);
         RuinAndroid a = guard(h);
         Husk[] holder = new Husk[1];
         // プログラムが動き出して auto_fight(False) になってから出す（ステーションが設定を渡すまでの間は、いつもどおり戦う）
@@ -237,7 +237,7 @@ public final class AndroidProgramCombatGameTests {
      */
     @GameTest(template = EMPTY, timeoutTicks = 500, batch = "android_program_team_message")
     public static void programTeammatesAnswerAMessage(GameTestHelper h) {
-        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h, 2);
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateQuietProgramFixture(h);
         java.util.UUID owner = java.util.UUID.randomUUID();
         RuinAndroid lookout = guard(h, """
                 post = point("post")

@@ -132,6 +132,16 @@ public final class TestFixtures {
         }
     }
 
+    /** For sole-member batches: clear stray mobs from earlier fixtures before spawning the test actors. */
+    public static void isolateQuietProgramFixture(net.minecraft.gametest.framework.GameTestHelper helper) {
+        isolateFixture(helper, 2);
+        var origin = helper.absolutePos(BlockPos.ZERO);
+        var bounds = new net.minecraft.world.phys.AABB(origin).inflate(24, 8, 24);
+        for (var mob : helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, bounds)) {
+            mob.discard();
+        }
+    }
+
     private TestFixtures() {}
     /** Forge 1.20.1's vanilla GameTest mock lacks a channel before player login hooks run. */
     public static net.minecraft.server.level.ServerPlayer mockServerPlayer(net.minecraft.gametest.framework.GameTestHelper helper) {

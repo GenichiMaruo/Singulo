@@ -162,8 +162,9 @@ public final class AndroidProgramGameTests {
     }
 
     /** ステーションから遠すぎる場所・ない場所の名前は、その行の誤りで止まる。 */
-    @GameTest(template = EMPTY, timeoutTicks = 40)
+    @GameTest(template = EMPTY, timeoutTicks = 40, batch = "android_program_invalid_location")
     public static void programStopsOnFarOrUnknownPlaces(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateQuietProgramFixture(h);
         BlockPos far = h.absolutePos(new BlockPos(2, 1, 2)).offset(200, 0, 0);
         RuinAndroid a = android(h, new BlockPos(2, 1, 2),
                 "say('start')\ngo(pos(" + far.getX() + ", " + far.getY() + ", " + far.getZ() + "))\n", List.of());
