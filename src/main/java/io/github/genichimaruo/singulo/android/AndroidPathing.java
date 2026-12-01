@@ -49,14 +49,8 @@ final class AndroidPathing {
         if (block instanceof AndroidGlassBlock glass) {
             return glass.gate() ? PathType.OPEN : PathType.BLOCKED;
         }
-        if (block instanceof AndroidGlassStairs stairs) {
-            return stairs.gate() ? PathType.OPEN : PathType.BLOCKED;
-        }
-        if (block instanceof AndroidGlassSlab slab) {
-            return slab.gate() ? PathType.OPEN : PathType.BLOCKED;
-        }
-        if (block instanceof AndroidGlassWall wall) {
-            return wall.gate() ? PathType.OPEN : PathType.BLOCKED;
+        if (block instanceof AndroidGlassShape shape) {
+            return shape.gate() ? PathType.OPEN : PathType.BLOCKED;
         }
         return null;
     }

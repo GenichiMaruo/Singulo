@@ -1,13 +1,11 @@
 package io.github.genichimaruo.singulo.ruin;
 
-import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
@@ -17,8 +15,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -50,8 +46,8 @@ public final class ArenaHold {
     /** 壁に触れたときの光（張った番人が描画に送る）と、その向き（度）。 */
     private int bumpTicks;
     private float bumpYaw;
-    /** 床の欠けた所に置いたホログラムの床と、そこにもとあったもの（解いたときに戻す）。 */
-    private final java.util.Map<BlockPos, BlockState> hologram = new java.util.LinkedHashMap<>();
+    /** 床の欠けた所に置いたホログラムの床（解いたときに、もとあったものに戻す）。 */
+    private final HologramFloor hologram = new HologramFloor();
 
     public ArenaHold(net.minecraft.world.entity.Entity owner) {
         this.owner = owner;
@@ -104,7 +100,7 @@ public final class ArenaHold {
         bumpTicks = 0;
         ArenaShield.lower(owner.getUUID());
         if (owner.level() instanceof ServerLevel level) {
-            clearFloor(level);
+            hologram.clear(level);
         }
     }
 
@@ -175,7 +171,6 @@ public final class ArenaHold {
 
     /** 力場の中の床の欠けた所（空気・水・草など置き換えられるもの）を、ホログラムの床で埋める。 */
     private void fillFloor(ServerLevel level) {
-        BlockState holo = SinguloBlocks.ARENA_HOLOGRAM.get().defaultBlockState();
         int y = floorLayer(), r = (int) Math.ceil(radius);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         boolean placed = false;
@@ -185,10 +180,7 @@ public final class ArenaHold {
                 if (Vec3.atCenterOf(pos).subtract(base).horizontalDistance() > radius || !level.isLoaded(pos)) {
                     continue;
                 }
-                BlockState state = level.getBlockState(pos);
-                if (!state.is(holo.getBlock()) && (state.isAir() || state.canBeReplaced())) {
-                    hologram.putIfAbsent(pos.immutable(), state);
-                    level.setBlock(pos, holo, Block.UPDATE_ALL);
+                if (hologram.patch(level, pos)) {
                     level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5,
                             3, 0.3, 0.02, 0.3, 0.05);
                     placed = true;
@@ -198,22 +190,6 @@ public final class ArenaHold {
         if (placed) {
             level.playSound(null, BlockPos.containing(base), SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 1.0F, 0.6F);
         }
-    }
-
-    /**
-     * ホログラムの床を消し、もとあったもの（水・草など）に戻す。いまもホログラムの所だけ戻す。読み込まれていないチャンクの所も
-     * 読み込んで戻す（飛ばすと、覚えを捨てたあとにホログラムが残り続ける）。
-     */
-    private void clearFloor(ServerLevel level) {
-        Block holo = SinguloBlocks.ARENA_HOLOGRAM.get();
-        for (var e : hologram.entrySet()) {
-            BlockPos pos = e.getKey();
-            if (level.getBlockState(pos).is(holo)) {
-                level.setBlock(pos, e.getValue(), Block.UPDATE_ALL);
-                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 2, 0.3, 0.2, 0.3, 0.05);
-            }
-        }
-        hologram.clear();
     }
 
     /** 床より下へ降りた中の人を、真上の床の上へ戻す（そこが埋まっていれば、部屋の中心の床へ）。 */
@@ -256,14 +232,7 @@ public final class ArenaHold {
 
     public void save(CompoundTag tag) {
         if (!hologram.isEmpty()) {
-            ListTag floor = new ListTag();
-            hologram.forEach((pos, was) -> {
-                CompoundTag e = new CompoundTag();
-                e.putLong("pos", pos.asLong());
-                e.put("was", NbtUtils.writeBlockState(was));
-                floor.add(e);
-            });
-            tag.put("arena_floor", floor);
+            hologram.save(tag, "arena_floor");
         }
         if (!up) {
             return;
@@ -284,12 +253,7 @@ public final class ArenaHold {
 
     public void load(CompoundTag tag) {
         insiders.clear();
-        hologram.clear();
-        var blocks = owner.level().holderLookup(Registries.BLOCK);
-        for (Tag t : tag.getList("arena_floor", Tag.TAG_COMPOUND)) {
-            CompoundTag e = (CompoundTag) t;
-            hologram.put(BlockPos.of(e.getLong("pos")), NbtUtils.readBlockState(blocks, e.getCompound("was")));
-        }
+        hologram.load(owner.level(), tag, "arena_floor");
         up = tag.contains("arena", Tag.TAG_COMPOUND);
         if (!up) {
             return;

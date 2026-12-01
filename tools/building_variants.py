@@ -374,24 +374,7 @@ def mixed_slab_models(write_json, assets, block=MIXED_PANEL_SLAB, materials=PANE
                 continue
             name = f'{block}_{lower_name}_{upper_name}'
             states[key] = {'model': f'{MODID}:block/{name}'}
-            textures = {'particle': f'{MODID}:block/{upper}'}
-            elements = []
-            for top, base in ((False, lower), (True, upper)):
-                f, t = [0, 8 if top else 0, 0], [16, 16 if top else 8, 16]
-                slab = base + ('_slab_top' if top else '_slab')
-                faces = {}
-                for face in _FACES:
-                    if face == ('down' if top else 'up'):
-                        continue
-                    plane = 16 if face in ('south', 'east', 'up') else 0
-                    tkey = ('upper_' if top else 'lower_') + face
-                    textures[tkey] = f'{MODID}:block/{slab}_{face}{plane}'
-                    faces[face] = {'texture': '#' + tkey, 'uv': _face_uv(face, f, t), 'cullface': face}
-                elements.append({'from': f, 'to': t, 'faces': faces})
-            model = {'parent': 'minecraft:block/block', 'textures': textures, 'elements': elements}
-            if translucent:
-                model['render_type'] = 'minecraft:translucent'
-            write_json(assets / 'models' / 'block' / f'{name}.json', model)
+            _stack_model(write_json, assets, name, lower, upper, translucent)
     write_json(assets / 'blockstates' / f'{block}.json', {'variants': states})
 
 

@@ -1066,13 +1066,20 @@ for _name, _shape in _cover_shaped.items():
 
 # 0.20.0 建材の階段・ハーフブロック・塀（一覧の番号がずれないよう、最後に足す）
 from building_variants import recipes as _variant_recipes
-_variant_shaped = {}
-_variant_recipes(R, _variant_shaped, lambda base: RECIPES[base]['stage'])
-for _name, _shape in _variant_shaped.items():
-    _rows, _key = _shape
-    assert {mat: sum(row.count(ch) for row in _rows) for ch, mat in _key.items()} == RECIPES[_name]['inputs'], _name
-    SHAPED[_name] = _shape
-    RECIPES[_name]['shape'] = _shape
+
+
+def _variants(*args):
+    """建材の階段・ハーフブロック・塀のレシピを足し（段階は元の建材と同じ）、作業台の形を付ける。並べた数が材料の数と合うかも確かめる。"""
+    shaped = {}
+    _variant_recipes(R, shaped, lambda base: RECIPES[base]['stage'], *args)
+    for name, shape in shaped.items():
+        rows, key = shape
+        assert {mat: sum(row.count(ch) for row in rows) for ch, mat in key.items()} == RECIPES[name]['inputs'], name
+        SHAPED[name] = shape
+        RECIPES[name]['shape'] = shape
+
+
+_variants()
 
 # 0.20.0 アンドロイドの釣り・農業アップグレード（一覧の番号がずれないよう、最後に足す）
 R('釣りアップグレード', 2, '精密組立台', {'釣り竿': 1, '鋼板': 2, '超伝導コイル': 1, '基礎回路': 1}, t=8, fe=100,
@@ -1082,13 +1089,7 @@ R('農業アップグレード', 2, '精密組立台', {'ダイヤモンドの�
 
 # 0.20.0 ガラスの階段（一覧の番号がずれないよう、最後に足す）
 from building_variants import GLASS_BASES as _GLASS_BASES, GLASS_SHAPES as _GLASS_SHAPES
-_glass_shaped = {}
-_variant_recipes(R, _glass_shaped, lambda base: RECIPES[base]['stage'], _GLASS_BASES, _GLASS_SHAPES)
-for _name, _shape in _glass_shaped.items():
-    _rows, _key = _shape
-    assert {mat: sum(row.count(ch) for row in _rows) for ch, mat in _key.items()} == RECIPES[_name]['inputs'], _name
-    SHAPED[_name] = _shape
-    RECIPES[_name]['shape'] = _shape
+_variants(_GLASS_BASES, _GLASS_SHAPES)
 
 # 0.20.0 発光黒色強化パネル: パネルの輪の中心にグロウストーン（一覧の番号がずれないよう、最後に足す）
 R('発光黒色強化パネル', 1, '作業台', {'黒色強化パネル': 8, 'グロウストーンダスト': 1}, out=8, cat='part')
@@ -1104,13 +1105,7 @@ RECIPES['猫のしっぽ']['shape'] = _shape
 
 # 0.21.0 ガラスのハーフブロック（模様のないガラス4種。一覧の番号がずれないよう、最後に足す）
 from building_variants import GLASS_SLAB_BASES as _GLASS_SLAB_BASES, GLASS_SLAB_SHAPES as _GLASS_SLAB_SHAPES
-_glass_shaped = {}
-_variant_recipes(R, _glass_shaped, lambda base: RECIPES[base]['stage'], _GLASS_SLAB_BASES, _GLASS_SLAB_SHAPES)
-for _name, _shape in _glass_shaped.items():
-    _rows, _key = _shape
-    assert {mat: sum(row.count(ch) for row in _rows) for ch, mat in _key.items()} == RECIPES[_name]['inputs'], _name
-    SHAPED[_name] = _shape
-    RECIPES[_name]['shape'] = _shape
+_variants(_GLASS_SLAB_BASES, _GLASS_SLAB_SHAPES)
 
 # 0.21.0 携帯型アンドロイド印刷機（一覧の番号がずれないよう、最後に足す）
 R('携帯型アンドロイド印刷機', 2, '精密組立台', {'ホワイトセラミック複合材': 4, 'セラミック基板': 2, '超伝導コイル': 2, '基礎回路': 2, '鋼板': 2},
@@ -1204,11 +1199,7 @@ _shape = (('BBB', 'BCB', 'BBB'), {'B': '黒色強化パネル', 'C': 'コラプ�
 SHAPED['コラプサー強化パネル'] = _shape
 RECIPES['コラプサー強化パネル']['shape'] = _shape
 from building_variants import LATE_BASES as _LATE_BASES
-_late_shaped = {}
-_variant_recipes(R, _late_shaped, lambda base: RECIPES[base]['stage'], _LATE_BASES)
-for _name, _shape in _late_shaped.items():
-    SHAPED[_name] = _shape
-    RECIPES[_name]['shape'] = _shape
+_variants(_LATE_BASES)
 
 # 0.23.0 発光コラプサー強化パネルと、コラプサー強化ガラスとその階段・ハーフブロック（一覧の番号がずれないよう、最後に足す）
 R('発光コラプサー強化パネル', 5, '作業台', {'コラプサー強化パネル': 8, 'グロウストーンダスト': 1}, out=8, cat='part')
@@ -1221,11 +1212,7 @@ _shape = (('GGG', 'GCG', 'GGG'), {'G': '黒色強化ガラス', 'C': 'コラプ�
 SHAPED['コラプサー強化ガラス'] = _shape
 RECIPES['コラプサー強化ガラス']['shape'] = _shape
 from building_variants import LATE_GLASS_BASES as _LATE_GLASS_BASES, LATE_GLASS_SHAPES as _LATE_GLASS_SHAPES
-_late_glass = {}
-_variant_recipes(R, _late_glass, lambda base: RECIPES[base]['stage'], _LATE_GLASS_BASES, _LATE_GLASS_SHAPES)
-for _name, _shape in _late_glass.items():
-    SHAPED[_name] = _shape
-    RECIPES[_name]['shape'] = _shape
+_variants(_LATE_GLASS_BASES, _LATE_GLASS_SHAPES)
 
 # 0.23.0 四芒星コラプサー強化ガラス: コラプサー強化ガラスの輪の中心にネザー水晶（一覧の番号がずれないよう、最後に足す）
 R('四芒星コラプサー強化ガラス', 5, '作業台', {'コラプサー強化ガラス': 8, 'ネザー水晶': 1}, out=8, cat='part')
@@ -1254,11 +1241,7 @@ _upgrade_recipes(R, {})
 
 # 0.24.0 ガラスの塀（一覧の番号がずれないよう、最後に足す）
 from building_variants import GLASS_WALL_BASES as _GLASS_WALL_BASES, GLASS_WALL_SHAPES as _GLASS_WALL_SHAPES
-_glass_walls = {}
-_variant_recipes(R, _glass_walls, lambda base: RECIPES[base]['stage'], _GLASS_WALL_BASES, _GLASS_WALL_SHAPES)
-for _name, _shape in _glass_walls.items():
-    SHAPED[_name] = _shape
-    RECIPES[_name]['shape'] = _shape
+_variants(_GLASS_WALL_BASES, _GLASS_WALL_SHAPES)
 
 # Apply saved boards after all content modules and optional recipes are registered.
 from assembly_shapes import load_edits

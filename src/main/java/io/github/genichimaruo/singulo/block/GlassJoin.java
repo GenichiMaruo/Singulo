@@ -26,27 +26,19 @@ public final class GlassJoin {
         return Block.isFaceFull(stairs.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO), toward);
     }
 
-    private static final java.util.Map<BlockState, Integer> OCTANTS = new java.util.concurrent.ConcurrentHashMap<>();
-
     /**
      * 階段を 2×2×2 の区画に分けたとき、ガラスで埋まっている区画（0.21.0。水に浸かった階段の水を、空いている区画だけに描くため）。
      * 区画 (x, y, z)（それぞれ 0 か 1）が埋まっていれば、ビット x + 2y + 4z が立つ。
      */
     public static int filledOctants(BlockState stairs) {
-        return OCTANTS.computeIfAbsent(stairs, s -> {
-            var boxes = s.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).toAabbs();
-            int bits = 0;
-            for (int i = 0; i < 8; i++) {
-                double x = (i & 1) * 0.5 + 0.25, y = (i >> 1 & 1) * 0.5 + 0.25, z = (i >> 2 & 1) * 0.5 + 0.25;
-                for (var box : boxes) {
-                    if (box.contains(x, y, z)) {
-                        bits |= 1 << i;
-                        break;
-                    }
-                }
+        Grid grid = grid(stairs);
+        int bits = 0;
+        for (int i = 0; i < 8; i++) {
+            if (grid.filledAt((i & 1) * 0.5 + 0.25, (i >> 1 & 1) * 0.5 + 0.25, (i >> 2 & 1) * 0.5 + 0.25)) {
+                bits |= 1 << i;
             }
-            return bits;
-        });
+        }
+        return bits;
     }
 
     private static final java.util.Map<BlockState, Grid> GRIDS = new java.util.concurrent.ConcurrentHashMap<>();
@@ -116,6 +108,19 @@ public final class GlassJoin {
             }
             return new Grid(cuts[0], cuts[1], cuts[2], filled);
         });
+    }
+
+    /**
+     * 形を変えたガラス（階段・ハーフブロック・塀）の、向き direction の面を描かないか。元のガラスに接する面と、同じガラスの形に
+     * 覆われた面は描かない。どちらでもなければ null（ブロックのふつうの決まりに任せる）。
+     */
+    @Nullable
+    static Boolean skipShaped(Block glass, BlockState state, BlockState adjacent, Direction direction) {
+        if (adjacent.is(glass)) {
+            return true;
+        }
+        BlockState part = matchingPart(adjacent, glass);
+        return part != null ? covered(state, part, direction) : null;
     }
 
     /** 元のガラスの形を変えたもの（階段・ハーフブロック・塀）。 */
@@ -194,13 +199,8 @@ public final class GlassJoin {
 
         @Override
         protected boolean skipRendering(BlockState state, BlockState adjacent, Direction direction) {
-            Block glass = base.get();
-            if (adjacent.is(glass)) {
-                return true;
-            }
-            BlockState part = matchingPart(adjacent, glass);
-            if (part != null) return covered(state, part, direction);
-            return super.skipRendering(state, adjacent, direction);
+            Boolean skip = skipShaped(base.get(), state, adjacent, direction);
+            return skip != null ? skip : super.skipRendering(state, adjacent, direction);
         }
     }
 
@@ -220,13 +220,8 @@ public final class GlassJoin {
 
         @Override
         protected boolean skipRendering(BlockState state, BlockState adjacent, Direction direction) {
-            Block glass = base.get();
-            if (adjacent.is(glass)) {
-                return true;
-            }
-            BlockState part = matchingPart(adjacent, glass);
-            if (part != null) return covered(state, part, direction);
-            return super.skipRendering(state, adjacent, direction);
+            Boolean skip = skipShaped(base.get(), state, adjacent, direction);
+            return skip != null ? skip : super.skipRendering(state, adjacent, direction);
         }
     }
 
@@ -250,13 +245,8 @@ public final class GlassJoin {
 
         @Override
         protected boolean skipRendering(BlockState state, BlockState adjacent, Direction direction) {
-            Block glass = base.get();
-            if (adjacent.is(glass)) {
-                return true;
-            }
-            BlockState part = matchingPart(adjacent, glass);
-            if (part != null) return covered(state, part, direction);
-            return super.skipRendering(state, adjacent, direction);
+            Boolean skip = skipShaped(base.get(), state, adjacent, direction);
+            return skip != null ? skip : super.skipRendering(state, adjacent, direction);
         }
 
         /** 向き d の腕の状態。 */
