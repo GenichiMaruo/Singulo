@@ -5,7 +5,9 @@ import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.ruin.AndroidJam;
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,7 +21,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.capabilities.ICapabilityProvider;
+import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.energy.IEnergyStorage;
 import io.github.genichimaruo.singulo.compat.ComponentEnergyStorage;
 
@@ -40,6 +45,18 @@ public class PortableJammerItem extends SinguloItem {
 
     public PortableJammerItem(Properties properties, int stage) {
         super(properties.stacksTo(1), stage, false);
+    }
+
+    @Override
+    public ICapabilityProvider initCapabilities(ItemStack stack, CompoundTag tag) {
+        return new ICapabilityProvider() {
+            private final LazyOptional<IEnergyStorage> storedEnergy = LazyOptional.of(() -> energy(stack));
+
+            @Override
+            public <T> LazyOptional<T> getCapability(Capability<T> capability, Direction side) {
+                return ForgeCapabilities.ENERGY.orEmpty(capability, storedEnergy);
+            }
+        };
     }
 
     public static IEnergyStorage energy(ItemStack stack) {
