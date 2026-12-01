@@ -42,7 +42,7 @@ public final class RuinSelfCheck {
                 Singulo.LOGGER.error("[ruin-check] {}: not found within {} chunks", ruin, SEARCH_RADIUS_CHUNKS);
                 continue;
             }
-            BlockPos pos = found.get(0);
+            BlockPos pos = found.getFirst();
             BlockPos cachePos = findCache(level, pos, ruin);
             if (cachePos == null) {
                 Singulo.LOGGER.error("[ruin-check] {}: located at {} but no cache was generated", ruin, pos);
