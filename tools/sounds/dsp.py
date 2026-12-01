@@ -11,6 +11,7 @@
 """
 import numpy as np
 from scipy import signal
+from scipy.ndimage import maximum_filter1d, uniform_filter1d
 
 SR = 22050
 
@@ -284,6 +285,27 @@ def normalize(x, peak=-1.0, rms=None):
     else:
         g = 10 ** (peak / 20) / p
     return x * g
+
+
+def punch(x, gain_db, peak_db):
+    """打撃の低中域を補い、短いピークだけを先読みして抑える。単発音の書き出し用。"""
+    b, a = signal.iirpeak(190, Q=0.85, fs=SR)
+    body = signal.lfilter(b, a, x)
+    boosted = (x + 0.22 * body) * 10 ** (gain_db / 20)
+    ceiling = 10 ** (peak_db / 20)
+    # 瞬間的な打音の先端を丸め、後ろの胴鳴りまでリミッターで沈まないようにする。
+    # 折り返しを避けて4倍のレートで処理し、弱い部分は直線のまま通す。
+    oversampled = signal.resample_poly(boosted, 4, 1)
+    knee = ceiling * 0.72
+    span = ceiling * 0.52
+    excess = np.maximum(np.abs(oversampled) - knee, 0)
+    oversampled -= np.sign(oversampled) * (excess - span * np.tanh(excess / span))
+    boosted = signal.resample_poly(oversampled, 1, 4)
+    # 近傍の最大値を取る窓を平滑化窓より広くし、打音の直前に減衰を始める。
+    radius = round(0.007 * SR)
+    envelope = maximum_filter1d(np.abs(boosted), 4 * radius + 1, mode='nearest')
+    gain = ceiling / np.maximum(ceiling, envelope)
+    return boosted * uniform_filter1d(gain, 2 * radius + 1, mode='nearest')
 
 
 def chorus(x, voices=3, depth=0.004, rate=0.35, seed=0):

@@ -11,6 +11,11 @@
     "singulo:pristine_ruin_tile_wall",
     "singulo:lab_panel_wall",
     "singulo:lab_tile_wall",
-    "singulo:collapsar_reinforced_panel_wall"
+    "singulo:collapsar_reinforced_panel_wall",
+    "singulo:white_glass_panel_wall",
+    "singulo:black_reinforced_glass_wall",
+    "singulo:android_gate_glass_wall",
+    "singulo:android_barrier_glass_wall",
+    "singulo:collapsar_reinforced_glass_wall"
   ]
 }

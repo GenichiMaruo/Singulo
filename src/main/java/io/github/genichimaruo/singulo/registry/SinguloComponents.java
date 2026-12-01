@@ -59,5 +59,15 @@ public final class SinguloComponents {
     public static final Supplier<Key<io.github.genichimaruo.singulo.food.FoodPaste.Content>> FOOD_PASTE = key("food_paste", io.github.genichimaruo.singulo.food.FoodPaste.Content.CODEC);
     public static final Supplier<Key<Integer>> PRINTER_NEXT = key("printer_next", Codec.INT);
     public static final Supplier<Key<net.minecraftforge.fluids.FluidStack>> CANISTER_FLUID = key("canister_fluid", FLUID_CODEC);
+    public static final Supplier<Key<io.github.genichimaruo.singulo.android.AndroidUpgrades>> ANDROID_UPGRADES =
+            key("android_upgrades", io.github.genichimaruo.singulo.android.AndroidUpgrades.CODEC);
+    public static final Supplier<Key<Boolean>> COMPASS_HANGAR = key("compass_hangar", Codec.BOOL);
+    public static final Supplier<Key<String>> PROGRAM =
+            key("program", Codec.STRING.flatXmap(SinguloComponents::boundedProgram, SinguloComponents::boundedProgram));
+    private static com.mojang.serialization.DataResult<String> boundedProgram(String value) {
+        return value.length() <= io.github.genichimaruo.singulo.android.program.Program.MAX_SOURCE
+                ? com.mojang.serialization.DataResult.success(value)
+                : com.mojang.serialization.DataResult.error(() -> "Program exceeds source limit");
+    }
     private SinguloComponents() {}
 }

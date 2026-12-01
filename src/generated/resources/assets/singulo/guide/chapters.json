@@ -108,7 +108,10 @@
         "androids.work",
         "androids.process",
         "androids.farm",
-        "androids.trouble"
+        "androids.trouble",
+        "androids.program",
+        "androids.upgrade",
+        "androids.jam"
       ]
     },
     {
@@ -790,6 +793,29 @@
         "android_rack",
         "android_delivery",
         "item/android_work_console"
+      ]
+    },
+    "androids.program": {
+      "icon": "singulo:program_card",
+      "discoveries": [
+        "android_printed",
+        "item/program_card"
+      ]
+    },
+    "androids.upgrade": {
+      "icon": "singulo:android_upgrade_bench",
+      "discoveries": [
+        "nine_tails",
+        "item/fusion_circuit",
+        "item/android_upgrade_bench"
+      ]
+    },
+    "androids.jam": {
+      "icon": "singulo:portable_jammer",
+      "discoveries": [
+        "ruin_hangar",
+        "nine_tails",
+        "item/portable_jammer"
       ]
     },
     "drones.start": {

@@ -79,7 +79,14 @@ public class GravityPanelBlock extends Block {
     }
 
     @Override
+    public void onPlace(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, BlockState oldState, boolean moving) {
+        super.onPlace(state, level, pos, oldState, moving);
+        if (!state.is(oldState.getBlock())) PanelTopology.changed(level, pos);
+    }
+
+    @Override
     public void onRemove(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, BlockState newState, boolean moving) {
+        if (!state.is(newState.getBlock())) PanelTopology.changed(level, pos);
         if (kind == Kind.ZERO && !state.is(newState.getBlock())) {
             ZeroGravity.remove(level, pos);                           // 壊れた無重力ブロックの上は、すぐに重力が戻る
         }

@@ -39,6 +39,7 @@ public final class RuntimeLifecycle {
         FormationEffect.forgetLevel(level);
         ArenaShield.forgetLevel(level);
         BossCombatLog.forgetLevel(level);
+        io.github.genichimaruo.singulo.reactor.MicroBlackHole.forgetLevel(level);
     }
 
     @SubscribeEvent
@@ -65,6 +66,7 @@ public final class RuntimeLifecycle {
         MachineRecipeIndex.clear();
         RecipeSelection.clear();
         RecipeTweaks.invalidate();
+        io.github.genichimaruo.singulo.reactor.MicroBlackHole.forgetLevel(null);
     }
 
     @SubscribeEvent
@@ -75,6 +77,9 @@ public final class RuntimeLifecycle {
 
     @SubscribeEvent
     public static void tick(ServerTickEvent event) {
-        if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) BossCombatLog.onServerTick(event);
+        if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) {
+            BossCombatLog.onServerTick(event);
+            io.github.genichimaruo.singulo.reactor.MicroBlackHole.guard();
+        }
     }
 }

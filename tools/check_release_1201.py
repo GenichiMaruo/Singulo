@@ -8,7 +8,14 @@ import tomllib
 import zipfile
 from check_gametests import check, inventory, DEFAULT_NAMESPACES
 
-COUNTS = {'forge': 1051, 'neoforge': 1051}
+COUNTS = {'forge': 1154, 'neoforge': 1154}
+
+
+NATIVE_LIBRARIES = {
+    'windows-x86_64/singulo_native.dll',
+    'linux-x86_64/libsingulo_native.so', 'linux-aarch64/libsingulo_native.so',
+    'macos-x86_64/libsingulo_native.dylib', 'macos-aarch64/libsingulo_native.dylib',
+}
 
 
 MIXIN_TARGETS = {
@@ -39,7 +46,7 @@ def check_required_mixin_mappings(jar):
                     raise RuntimeError(f'Missing {namespace} refmap target: {mixin} {selector} -> {srg}')
 
 
-def validate(root, loader, name=None, source=None):
+def validate(root, loader, name=None, source=None, require_native_bundle=False):
     # Read verified tagged Java declarations as data, never execute tagged tools.
     # Local/PR builds retain the explicit release-count guard.
     expected = COUNTS[loader] if source is None else sum(
@@ -67,6 +74,11 @@ def validate(root, loader, name=None, source=None):
         for n in names:
             if n.endswith('.class') and struct.unpack('>H', jar.read(n)[6:8])[0] > 61:
                 raise RuntimeError('Production class requires newer than Java 17: ' + n)
+        if require_native_bundle:
+            for library in sorted(NATIVE_LIBRARIES):
+                entry = 'META-INF/singulo/native/' + library
+                if entry not in names or not jar.getinfo(entry).file_size:
+                    raise RuntimeError('Missing native library in distribution: ' + library)
         meta = tomllib.loads(jar.read('META-INF/mods.toml').decode())
         mod = next(m for m in meta['mods'] if m['modId'] == 'singulo')
         if name != f"Singulo-{mod['version']}-1.20.1{suffix}.jar":
@@ -82,5 +94,6 @@ if __name__ == '__main__':
     p.add_argument('--loader', choices=tuple(COUNTS), required=True)
     p.add_argument('--build-dir', type=Path, required=True)
     p.add_argument('--source', type=Path, help='Verified source checkout used for exact test membership')
+    p.add_argument('--require-native-bundle', action='store_true', help='Require libraries for all supported release platforms')
     a = p.parse_args()
-    validate(a.build_dir, a.loader, source=a.source)
+    validate(a.build_dir, a.loader, source=a.source, require_native_bundle=a.require_native_bundle)

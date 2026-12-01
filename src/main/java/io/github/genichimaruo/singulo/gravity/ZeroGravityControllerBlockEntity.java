@@ -39,7 +39,7 @@ public class ZeroGravityControllerBlockEntity extends BlockEntity {
                     other.setChanged();
                 }
             }
-            notifyReceivers(level, worldPosition);
+            PanelTopology.changed(level, worldPosition);
         }
     }
 

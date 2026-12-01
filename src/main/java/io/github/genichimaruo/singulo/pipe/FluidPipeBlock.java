@@ -5,6 +5,7 @@ import static net.minecraft.world.level.block.state.properties.BlockStatePropert
 import io.github.genichimaruo.singulo.cable.CableBlock;
 import io.github.genichimaruo.singulo.cable.CableProfile;
 import io.github.genichimaruo.singulo.cable.ConduitCover;
+import io.github.genichimaruo.singulo.cable.CoveredConduitBlock;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,7 +16,6 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -34,7 +34,7 @@ import io.github.genichimaruo.singulo.compat.Capabilities;
  * capacity は1 tick に運べる量（mB）。分かれ目のない区間は {@link FluidPipeNetwork} が1つにまとめ、
  * 経路のいちばん細いところで量が決まる（電線と同じ）。パイプ自体は tick しない。
  */
-public class FluidPipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
+public class FluidPipeBlock extends CoveredConduitBlock {
     private final java.util.function.LongSupplier capacity;
     private final PipeProfile profile;
 

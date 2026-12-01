@@ -29,7 +29,7 @@ public final class AndroidWeaponModules {
             AxeAndroid.STATE_SLAM, AxeAndroid.STATE_LEAP,
             GunnerAndroid.STATE_RAIL_CHARGE, GunnerAndroid.STATE_RAIL_FIRE,
             KatanaAndroid.STATE_IAI_FLASH, KatanaAndroid.STATE_IAI_ZANSHIN,
-            SparkAndroid.STATE_TENRAI_STRIKE);
+            SparkAndroid.STATE_TENRAI_STRIKE, ShiftAndroid.STATE_SANPEN);
 
     public static boolean bigMove(int state) {
         return BIG_MOVES.contains(state);
@@ -43,6 +43,9 @@ public final class AndroidWeaponModules {
 
     /** ダメージが決まる前: 倍率・剣のエンチャントのダメージ・防具の無視。 */
     public static void onIncoming(LivingHurtEvent event) {
+        if (event.getSource().getEntity() instanceof RuinAndroid guard && guard.isGuard() && guard.upgrades().attack() > 0) {
+            event.setAmount(event.getAmount() * guard.upgrades().attackMultiplier());
+        }
         RuinAndroid a = attacker(event.getSource());
         if (a == null || !(a.level() instanceof ServerLevel level)) return;
         ItemStack stack = a.getMainHandItem();

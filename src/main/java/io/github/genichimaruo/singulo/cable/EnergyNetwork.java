@@ -11,6 +11,7 @@ import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import io.github.genichimaruo.singulo.compat.Capabilities;
 import net.minecraftforge.energy.IEnergyStorage;
@@ -83,7 +84,11 @@ public final class EnergyNetwork {
             return a.asLong() < b.asLong() ? new Link(a,b) : new Link(b,a);
         }
     }
-    private record Endpoint(BlockPos pos, Direction side, Node node) {}
+    private record Endpoint(BlockPos pos, Direction side, Node node) {
+        static Endpoint device(Level level, BlockPos pos, Direction side, Node node) {
+            return new Endpoint(pos, side, node);
+        }
+    }
     private record Path(List<Node> nodes, List<Segment> segments, int length, double efficiency) {}
     private record Candidate(Endpoint endpoint, int distance) {}
     private record Tree(Map<Node,Segment> parent, Map<Node,Integer> distance) {}
@@ -202,7 +207,7 @@ public final class EnergyNetwork {
             }
         }
         List<Endpoint> endpoints = new ArrayList<>();
-        devices.forEach((pos, ds) -> ds.forEach(d -> endpoints.add(new Endpoint(d.getKey(),d.getValue(),nodes.get(pos)))));
+        devices.forEach((pos, ds) -> ds.forEach(d -> endpoints.add(Endpoint.device(level,d.getKey(),d.getValue(),nodes.get(pos)))));
         endpoints.sort(Comparator.comparingLong((Endpoint e) -> e.pos.asLong()).thenComparingInt(e -> e.side.ordinal()));
         EnergyNetwork network = new EnergyNetwork(level,cables,nodes,List.copyOf(endpoints),blocks);
         cables.values().forEach(be -> be.network = network);
@@ -354,11 +359,10 @@ public final class EnergyNetwork {
                     .thenComparingLong(e -> e.pos.asLong()).thenComparingInt(e -> e.side.ordinal()));
             return List.copyOf(ordered);
         });
-        Map<Endpoint,IEnergyStorage> caps = new HashMap<>();
         List<Endpoint> pumps = null;
         for (Endpoint target : targets) {
             if (target.pos.equals(caller.pos)) continue;
-            IEnergyStorage receiver = caps.computeIfAbsent(target,this::capability);
+            IEnergyStorage receiver = capability(target);
             if (receiver instanceof FluidPumpBlockEntity.PowerInput) {
                 if (pumps == null) pumps = new ArrayList<>();
                 pumps.add(target);
@@ -385,7 +389,7 @@ public final class EnergyNetwork {
                 }
                 if (receiverLeft(s,target,receiver) <= 0) break;
                 if (candidate == null || candidate.endpoint.pos.equals(caller.pos)) continue;
-                IEnergyStorage supplier = caps.computeIfAbsent(candidate.endpoint,this::capability);
+                IEnergyStorage supplier = capability(candidate.endpoint);
                 if (supplier == null || !supplier.canExtract()) continue;
                 transfer(s,candidate.endpoint,supplier,target,receiver,path(candidate.endpoint.node,target.node),
                         sourceLeft(s,candidate.endpoint,supplier,0),simulate,false);
@@ -394,7 +398,8 @@ public final class EnergyNetwork {
         // Pumps spend only what this source still offers after ordinary consumers have been served.
         if (pumps != null) for (Endpoint target : pumps) {
             if (callerLeft <= 0) break;
-            long paid = supplyPump(s, caller, target, caps.get(target), path(node, target.node), callerLeft, simulate);
+            if (!(capability(target) instanceof FluidPumpBlockEntity.PowerInput pump)) continue;
+            long paid = supplyPump(s, caller, target, pump, path(node, target.node), callerLeft, simulate);
             callerLeft -= paid;
             callerPaid += paid;
         }

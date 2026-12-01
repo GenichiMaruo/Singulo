@@ -125,6 +125,8 @@ public class KatanaAndroid extends RuinAndroid {
     /** 駆け抜けたときの浅い傷と、残心で解放する深い斬撃。 */
     static final float IAI_PASS_DAMAGE = 4;
     static final float IAI_DAMAGE = 16;
+    /** 武器の改造1回ごとに、深い斬撃に続く追い斬りのダメージ。 */
+    static final float IAI_FOLLOW_DAMAGE = 6;
 
     static final int COST_CUT = 60;
     static final int COST_STEP = 150;
@@ -465,11 +467,16 @@ public class KatanaAndroid extends RuinAndroid {
                 if (e.hurt(damageSources().mobAttack(this), sparkCharger != null ? IAI_DAMAGE + SparkAndroid.BLADE_BONUS : IAI_DAMAGE)) {
                     hits++;
                 }
+                // 武器の改造: 深い斬撃に続けて、改造1回ごとに1つ浅い追い斬り
+                for (int k = 0; k < weaponLevel() && e.isAlive(); k++) {
+                    e.invulnerableTime = 0;
+                    e.hurt(damageSources().mobAttack(this), IAI_FOLLOW_DAMAGE);
+                }
                 Vec3 c = e.getBoundingBox().getCenter();
                 if (sparkCharger != null) {
                     level.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y, c.z, 24, 0.35, 0.6, 0.35, 0.6);
                 }
-                level.sendParticles(ParticleTypes.SWEEP_ATTACK, c.x, c.y, c.z, 2, 0.3, 0.3, 0.3, 0);
+                level.sendParticles(ParticleTypes.SWEEP_ATTACK, c.x, c.y, c.z, 2 + 2 * weaponLevel(), 0.3, 0.3, 0.3, 0);
                 level.sendParticles(ParticleTypes.CRIT, c.x, c.y, c.z, 14, 0.35, 0.5, 0.35, 0.4);
                 sparks(level, c, 16, 0.45);
             }

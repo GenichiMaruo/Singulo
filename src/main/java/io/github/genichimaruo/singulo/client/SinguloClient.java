@@ -43,11 +43,14 @@ public final class SinguloClient {
         modBus.addListener(JetForgeRenderTypes::registerShaders);
         modBus.addListener(GlowDepth::registerShaders);
         modBus.addListener(WeaponTransparency::registerShaders);
+        modBus.addListener(NineTailsLight::registerShader);
         modBus.addListener(JetForgeRenderer::registerModels);
         modBus.addListener(FluidCapsuleRenderer::registerModels);
+        modBus.addListener(GlassWallModel::registerModels);
         modBus.addListener(StaffTipTracker::wrapModel);
         modBus.addListener(CoverModel::wrap);
         modBus.addListener(GlassJoinModel::wrap);     // ガラスの階段に接するガラスの面
+        modBus.addListener(GlassWallModel::wrap);     // ガラスの塀の腕（ほかの種類の塀へつながる端だけ枠）
         modBus.addListener(PanelJoinModel::wrap);     // ハーフブロック・階段に一部覆われたパネルの面
         modBus.addListener(MixedPanelGlassModel::wrap);   // ガラスとパネルの重ねハーフブロックの、半分だけ隠れる面
         modBus.addListener(ConnectedGlassModel::wrap);     // つながって見えるアンドロイド透過ガラスとその階段
@@ -62,6 +65,10 @@ public final class SinguloClient {
         MinecraftForge.EVENT_BUS.addListener(WeaponTerrainHook::onRenderStage);
         MinecraftForge.EVENT_BUS.addListener(GravitationalLensing::onRenderGui);
         MinecraftForge.EVENT_BUS.addListener(HologramRenderer::onRenderStage);
+        MinecraftForge.EVENT_BUS.addListener(HologramRenderer::chunkLoaded);
+        MinecraftForge.EVENT_BUS.addListener(NineTailsLight::join);
+        MinecraftForge.EVENT_BUS.addListener(NineTailsLight::leave);
+        MinecraftForge.EVENT_BUS.addListener(NineTailsLight::renderWorld);
         MinecraftForge.EVENT_BUS.addListener(SurveyRenderer::onRenderStage);
         MinecraftForge.EVENT_BUS.addListener(PipeSurveyRenderer::render);
         MinecraftForge.EVENT_BUS.addListener(PipeSurveyRenderer::hud);
@@ -96,6 +103,7 @@ public final class SinguloClient {
     }
 
     static void clearWorldState() {
+        NineTailsLight.clear();
         WeaponTransparency.clear();
         ShapeCache.clear();
         HologramRenderer.clear();
@@ -178,6 +186,7 @@ public final class SinguloClient {
         event.registerEntityRenderer(SinguloEntities.GUNNER_ANDROID.get(), ctx -> new AndroidRenderer(ctx, AndroidRenderer.Variant.GUNNER));
         event.registerEntityRenderer(SinguloEntities.KATANA_ANDROID.get(), ctx -> new AndroidRenderer(ctx, AndroidRenderer.Variant.KATANA));
         event.registerEntityRenderer(SinguloEntities.SPARK_ANDROID.get(), ctx -> new AndroidRenderer(ctx, AndroidRenderer.Variant.SPARK));
+        event.registerEntityRenderer(SinguloEntities.SHIFT_ANDROID.get(), ctx -> new AndroidRenderer(ctx, AndroidRenderer.Variant.SHIFT));
         event.registerEntityRenderer(SinguloEntities.ANDROID_CRESCENT.get(), AndroidCrescentRenderer::new);
         event.registerEntityRenderer(SinguloEntities.ANDROID_LASER.get(), AndroidLaserRenderer::new);
         event.registerEntityRenderer(SinguloEntities.HORIZON_WARDEN.get(), HorizonWardenRenderer::new);
@@ -190,6 +199,8 @@ public final class SinguloClient {
         event.registerEntityRenderer(SinguloEntities.ERGOSPHERE_LEVIATHAN.get(), ErgosphereLeviathanRenderer::new);
         event.registerEntityRenderer(SinguloEntities.LAST_ARCHIVIST.get(), LastArchivistRenderer::new);
         event.registerEntityRenderer(SinguloEntities.FOUNDRY_OVERSEER.get(), FoundryOverseerRenderer::new);
+        event.registerEntityRenderer(SinguloEntities.NINE_TAILS.get(), NineTailsRenderer::new);
+        event.registerEntityRenderer(SinguloEntities.NINE_TAILS_ORB.get(), NineTailsOrbRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.FACTORY_LINE.get(),
                 FactoryLineRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.ECHO_PROJECTOR.get(),
@@ -250,6 +261,7 @@ public final class SinguloClient {
 
     private static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(SecurityDroneRenderer.LAYER, SecurityDroneRenderer::createLayer);
+        event.registerLayerDefinition(NineTailsRenderer.LAYER, NineTailsRenderer::createLayer);
         event.registerLayerDefinition(ContainmentHaulerRenderer.LAYER, ContainmentHaulerRenderer::createLayer);
         event.registerLayerDefinition(CargoDroneRenderer.LAYER, CargoDroneRenderer::createLayer);
         event.registerLayerDefinition(PortablePrinterRenderer.LAYER, PortablePrinterRenderer::createLayer);
@@ -263,6 +275,7 @@ public final class SinguloClient {
         event.registerLayerDefinition(AndroidModel.GUNNER_LAYER, () -> AndroidModel.createLayer(AndroidRenderer.Variant.GUNNER));
         event.registerLayerDefinition(AndroidModel.KATANA_LAYER, () -> AndroidModel.createLayer(AndroidRenderer.Variant.KATANA));
         event.registerLayerDefinition(AndroidModel.SPARK_LAYER, () -> AndroidModel.createLayer(AndroidRenderer.Variant.SPARK));
+        event.registerLayerDefinition(AndroidModel.SHIFT_LAYER, () -> AndroidModel.createLayer(AndroidRenderer.Variant.SHIFT));
         event.registerLayerDefinition(HorizonWardenRenderer.LAYER, HorizonWardenRenderer::createLayer);
     }
 
@@ -278,6 +291,7 @@ public final class SinguloClient {
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.DEVICE.get(), DeviceScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.GENESIS_CORE.get(), GenesisCoreScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.ANDROID_STATION.get(), AndroidStationScreen::new);
+        net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.ANDROID_UPGRADE_BENCH.get(), AndroidUpgradeBenchScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.ANDROID.get(), AndroidScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.ANDROID_WORK_CONSOLE.get(), WorkConsoleScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.ANDROID_RECIPE_RACK.get(), RecipeRackScreen::new);
@@ -345,6 +359,10 @@ public final class SinguloClient {
         event.register(io.github.genichimaruo.singulo.registry.SinguloItems.PROCEDURE_CARD.get(), WorkCardDecorator.RECIPE);
         event.register(io.github.genichimaruo.singulo.registry.SinguloItems.FLUID_SAMPLE.get(), FluidSampleDecorator.INSTANCE);
         event.register(io.github.genichimaruo.singulo.registry.SinguloItems.CHEMICAL_SAMPLE.get(), FluidSampleDecorator.INSTANCE);
+        // 改良した設計メモリの段数の印
+        for (var kind : io.github.genichimaruo.singulo.android.AndroidKind.values()) {
+            event.register(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Singulo.id(kind.memoryId())), MemoryTierDecorator.INSTANCE);
+        }
     }
 
     /** 組み込みのリソースパック「Singulo HD」（32×32 のテクスチャ）。リソースパックの画面で選ぶと使える。 */

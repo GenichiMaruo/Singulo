@@ -55,16 +55,29 @@ public final class RayleighSunlightGameTests {
         });
     }
 
+    private static void filterLayer(GameTestHelper h, net.minecraft.world.level.block.state.BlockState state) {
+        for (int x = 1; x <= 3; x++) for (int z = 1; z <= 3; z++) h.setBlock(new BlockPos(x, 3, z), state);
+    }
+
     @GameTest(template = "empty")
     public static void skylightUsesVanillaGlassWaterAndOpaqueOcclusion(GameTestHelper h) {
         io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h);
         room(h, 6);
         BlockPos filter = new BlockPos(2, 3, 2);
+        h.assertTrue(sunlight(h, SAMPLE.east()) == 14, "Sideways sky diffusion does not attenuate by one");
+        h.setBlock(filter, Blocks.STONE);
+        int shadow = sunlight(h, SAMPLE);
+        h.assertTrue(shadow > 0 && shadow < 15, "Opaque block does not create a diffused shadow: " + shadow);
+        filterLayer(h, Blocks.STONE.defaultBlockState());
+        h.assertTrue(sunlight(h, SAMPLE) == 0, "A sealed floor leaks artificial sunlight");
+
+        filterLayer(h, Blocks.AIR.defaultBlockState());
         h.setBlock(filter, Blocks.GLASS);
         h.assertTrue(sunlight(h, SAMPLE) == 15, "Clear glass blocks sunlight");
         h.setBlock(filter, Blocks.WATER);
-        h.assertTrue(sunlight(h, filter) == 14 && sunlight(h, filter.below()) == 13, "Water/downward diffusion differs from vanilla skylight");
-        for (int x = 1; x <= 3; x++) for (int z = 1; z <= 3; z++) h.setBlock(new BlockPos(x, 3, z), Blocks.TINTED_GLASS);
+        h.assertTrue(sunlight(h, filter) == 14 && sunlight(h, filter.below()) == 13,
+                "Water/downward diffusion differs from vanilla skylight");
+        filterLayer(h, Blocks.TINTED_GLASS.defaultBlockState());
         h.assertTrue(sunlight(h, SAMPLE) == 0, "Sunlight passes through an opaque filter");
         h.succeed();
     }
@@ -76,7 +89,7 @@ public final class RayleighSunlightGameTests {
         for (int x = 1; x <= 3; x++) for (int z = 1; z <= 3; z++) h.setBlock(new BlockPos(x, 3, z), Blocks.STONE_SLAB.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.SLAB_TYPE, net.minecraft.world.level.block.state.properties.SlabType.TOP));
         h.assertTrue(sunlight(h, SAMPLE) == 0, "A continuous slab ceiling leaks skylight through its full face");
-        for (int x = 1; x <= 3; x++) for (int z = 1; z <= 3; z++) h.setBlock(new BlockPos(x, 3, z), Blocks.AIR);
+        filterLayer(h, Blocks.AIR.defaultBlockState());
         h.assertTrue(sunlight(h, SAMPLE) == 15, "Removing shaped obstruction does not restore direct sunlight");
         h.succeed();
     }

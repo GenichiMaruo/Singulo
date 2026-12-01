@@ -12,6 +12,7 @@ import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloRecipes;
 import java.util.ArrayList;
 import io.github.genichimaruo.singulo.multiblock.MultiblockPortBlockEntity;
+import io.github.genichimaruo.singulo.multiblock.ShapeSpec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -55,6 +56,7 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
     private int lastIn, lastOut, progress, duration, cost, status=1;
     private boolean core;
     private boolean retired;
+    private ShapeSpec.Placement structure;
     private ItemStack reserved=ItemStack.EMPTY;
     /**
      * 物の枠。潮汐紡糸機は 0 素材・1 エキゾチック物質・2 種・3 できた物。核パスタ積層蓄電庫は 0 を「充電する物を入れる枠」、
@@ -157,15 +159,23 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
     public IFluidHandler fluidFor(Direction side){return side==null?fluidBoth:kind()==RESERVOIR&&side==back().getOpposite()?fluidOutput:fluidInput;}
     public IItemHandler automation(){return automation;}
 
-    /** Every external mutation checks the loaded structure, including changes in this tick. */
+    @Override
+    public void setBlockState(BlockState state) {
+        BlockState previous = getBlockState();
+        super.setBlockState(state);
+        if (previous.getBlock() != state.getBlock()
+                || previous.getValue(AbstractMachineBlock.FACING) != state.getValue(AbstractMachineBlock.FACING)) {
+            structure = null;
+        }
+    }
+
+    /** Every external mutation checks the live blocks. The coordinates and expected parts stay fixed until rotation. */
     public boolean ready() {
-        if(level==null || level.isClientSide || isRemoved())return false;
-        var shape=CosmicLayouts.of(kind());
-        for(int x=0;x<shape.width();x++) for(int z=0;z<shape.depth();z++)
-            if(!level.isLoaded(shape.pos(worldPosition,back(),x,0,z))){status=2;return false;}
-        boolean valid=shape.matches(level,worldPosition,back(),getBlockState().getBlock(),new ArrayList<>());
-        status=valid?0:1;
-        return valid;
+        if (!(level instanceof ServerLevel server) || isRemoved()) return false;
+        if (structure == null) structure = CosmicLayouts.of(kind()).at(worldPosition, back(), getBlockState().getBlock());
+        Boolean formed = structure.matches(server);
+        status = formed == null ? 2 : formed ? 0 : 1;
+        return Boolean.TRUE.equals(formed);
     }
     /** 前の判定で完成していたか（保存しない）と、読み込み後に1回でも判定したか（読み込み直しでは演出しない）。 */
     private boolean wasFormed, checked = true;

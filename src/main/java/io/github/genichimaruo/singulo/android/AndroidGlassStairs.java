@@ -18,13 +18,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * アンドロイド用のガラスの階段（0.20.0）。元のガラスと同じく、透過ガラスの階段はアンドロイドだけが通れ、ほかには階段の形でぶつかる
  * （遮断ガラスなら逆）。元のガラスや同じガラスの階段との境目は描かない（{@link GlassJoin}）。
  */
-public class AndroidGlassStairs extends GlassJoin.Stairs {
+public class AndroidGlassStairs extends GlassJoin.Stairs implements AndroidGlassShape {
     public AndroidGlassStairs(Supplier<Block> base, Properties properties) {
         super(base, properties);
-    }
-
-    boolean gate() {
-        return gate(base());
     }
 
     /** base が透過ガラスか（遮断ガラスなら false）。 */

@@ -4,6 +4,7 @@
 // texCoord0.x は軸に沿った位置（ブロック）、texCoord0.y は横方向の位置 v（-1〜1）に 4 × 種類 を足したもの。
 // 種類: 0 プラズマ（太く荒れたジェット）・1 芯（白く細いビーム。速い波が流れる）・2 光暈（やわらかな外側の光）・
 //       3 力場（照射室の安全の膜。u・v は面の上の位置）・4 流れ込む物質（降着円盤へ落ちる流れ）
+//      -1 プラズマ（技の補間時刻に合わせて呼び出し側で u を流す）
 // 頂点の色の a は明るさ。
 uniform vec4 ColorModulator;
 uniform float GameTime;
@@ -46,6 +47,7 @@ void main() {
     vec3 tint = vec3(1.0);
     if (style < 0.5) {
         // プラズマ: 外へ流れる大きな渦と、細かくちぎれる縁
+        if (style < -0.5) t = 0.0;
         float n1 = fbm(vec2(u * 0.8 - t * 6.0, v * 1.5 + t * 0.6));
         float n2 = fbm(vec2(u * 2.2 - t * 10.0, v * 3.1 - t * 1.1));
         float edge = 1.0 - smoothstep(0.55 + 0.4 * n2, 1.0, av);

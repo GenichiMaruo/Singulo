@@ -10,8 +10,11 @@ import net.minecraftforge.network.simple.SimpleChannel;
 /** Versioned Forge 1.20.1 channel; handlers execute on the game thread. */
 public final class SinguloNetwork {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(Singulo.id("main"),
-            () -> "8", "8"::equals, "8"::equals);
+            () -> "9", "9"::equals, "9"::equals);
     public static void register() {
+        CHANNEL.messageBuilder(SaveProgramPayload.class, 15, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(SaveProgramPayload::encode).decoder(SaveProgramPayload::decode)
+                .consumerMainThread((p, c) -> SaveProgramPayload.handle(p, c.get())).add();
         CHANNEL.messageBuilder(MonitorPayload.class, 13, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(MonitorPayload::encode).decoder(MonitorPayload::decode)
                 .consumerMainThread((p,c) -> MonitorPayload.handle(p,c.get())).add();

@@ -32,7 +32,9 @@ public final class PortablePrinterGameTests {
 
     @GameTest(template = "empty", timeoutTicks = PortablePrinterEntity.DONE + 60)
     public static void portablePrinterPrintsAFollowingOrphan(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h);
         ServerPlayer player = io.github.genichimaruo.singulo.test.harness.TestScope.player(h);
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         ItemStack printer = new ItemStack(SinguloItems.PORTABLE_ANDROID_PRINTER.get());
         PortableAndroidPrinterItem.energy(printer).receiveEnergy(PortableAndroidPrinterItem.CAPACITY, false);
         // 容量は、入れたメモリの型の1体分（倍率3の型なら3倍）

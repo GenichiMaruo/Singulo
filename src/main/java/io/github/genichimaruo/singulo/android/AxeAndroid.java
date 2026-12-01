@@ -52,6 +52,18 @@ public class AxeAndroid extends RuinAndroid {
     public static final double CLEAVE_REACH = 3.2;
     public static final double SHOCKWAVE_LENGTH = 7;
     public static final double LEAP_RADIUS = 2.6;
+    /** 武器の改造1回ごとに、叩きつけの衝撃波がのびる分と、跳びかかりの輪が広がる分。 */
+    public static final double SHOCKWAVE_STEP = 2, LEAP_STEP = 0.6;
+
+    /** 叩きつけの衝撃波が走る長さ（武器の改造でのびる。手元の描画も同じ長さ）。 */
+    public double shockwaveLength() {
+        return SHOCKWAVE_LENGTH + SHOCKWAVE_STEP * weaponLevel();
+    }
+
+    /** 跳びかかりの着地の輪の半径（武器の改造で広がる）。 */
+    public double leapRadius() {
+        return LEAP_RADIUS + LEAP_STEP * weaponLevel();
+    }
 
     static final float CLEAVE_DAMAGE = 8;
     static final float SHOCKWAVE_DAMAGE = 7;
@@ -67,7 +79,7 @@ public class AxeAndroid extends RuinAndroid {
     @Override
     protected double moveReach() {
         int s = state();
-        return s >= STATE_CLEAVE_WINDUP && s <= STATE_CHOP ? SHOCKWAVE_LENGTH + 1 : 0;
+        return s >= STATE_CLEAVE_WINDUP && s <= STATE_CHOP ? shockwaveLength() + 1 : 0;
     }
 
     public AxeAndroid(EntityType<? extends AxeAndroid> type, Level level) {
@@ -108,7 +120,7 @@ public class AxeAndroid extends RuinAndroid {
         Vec3 dir = Vec3.directionFromRotation(0, yBodyRot);
         Vec3 from = position();
         Set<LivingEntity> hit = new HashSet<>();
-        for (int i = 1; i <= SHOCKWAVE_LENGTH; i++) {
+        for (int i = 1; i <= shockwaveLength(); i++) {
             Vec3 at = from.add(dir.scale(i));
             BlockState ground = level.getBlockState(net.minecraft.core.BlockPos.containing(at).below());
             if (!ground.isAir()) {
@@ -289,7 +301,7 @@ public class AxeAndroid extends RuinAndroid {
                     start(STATE_CLEAVE_WINDUP, SoundEvents.BEACON_POWER_SELECT, 0.8F);
                     return;
                 }
-                if (dist < SHOCKWAVE_LENGTH && r < 0.8 && spend(COST_SLAM)) {
+                if (dist < shockwaveLength() && r < 0.8 && spend(COST_SLAM)) {
                     start(STATE_SLAM_WINDUP, SoundEvents.BEACON_ACTIVATE, 0.7F);
                     return;
                 }

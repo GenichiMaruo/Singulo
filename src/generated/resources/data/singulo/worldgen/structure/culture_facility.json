@@ -38,6 +38,10 @@
       "chunk_count": 10
     },
     {
+      "set": "singulo:hangar",
+      "chunk_count": 10
+    },
+    {
       "set": "singulo:android_lab",
       "chunk_count": 10
     }

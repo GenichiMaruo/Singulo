@@ -300,6 +300,7 @@ public class HullRepairer extends RuinBoss {
             drone.setTier(2);
             BlockPos home = home();
             drone.restrictTo(home != null ? home : blockPosition(), ARENA);
+            AndroidJam.recordOrigin(level, drone, drone.getRestrictCenter());
             level.addFreshEntity(drone);
             drones.add(drone.getUUID());
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, drone.getX(), drone.getY(), drone.getZ(), 10, 0.3, 0.3, 0.3, 0.1);

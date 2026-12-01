@@ -17,13 +17,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * アンドロイド用のガラスのハーフブロック（0.21.0）。階段（{@link AndroidGlassStairs}）と同じく、透過ガラスはアンドロイドだけが通れ、
  * ほかにはハーフブロックの形でぶつかる（遮断ガラスなら逆）。元のガラスや同じガラスの階段・ハーフブロックとの境目は描かない（{@link GlassJoin}）。
  */
-public class AndroidGlassSlab extends GlassJoin.Slab {
+public class AndroidGlassSlab extends GlassJoin.Slab implements AndroidGlassShape {
     public AndroidGlassSlab(Supplier<Block> base, Properties properties) {
         super(base, properties);
-    }
-
-    boolean gate() {
-        return AndroidGlassStairs.gate(base());
     }
 
     @Override

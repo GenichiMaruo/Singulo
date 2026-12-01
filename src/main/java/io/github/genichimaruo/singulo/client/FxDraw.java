@@ -32,8 +32,7 @@ final class FxDraw {
 
     static void vertex(VertexConsumer vc, PoseStack.Pose last, float x, float y, float z, int rgb, int alpha,
                                int light, float nx, float ny, float nz) {
-        vc.vertex(last.pose(), x, y, z).color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, alpha).uv(0, 0)
-                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(last.normal(), nx, ny, nz).endVertex();
+        uvVertex(vc, last, x, y, z, 0, 0, light, rgb, alpha, nx, ny, nz);
     }
 
     /** 中心が原点の球（緯度・経度の帯で）。 */
@@ -469,9 +468,14 @@ final class FxDraw {
         uvVertex(vc, p, dx, dy, dz, 0, 0, light, rgb, alpha, nx, ny, nz);
     }
 
-    private static void uvVertex(VertexConsumer vc, PoseStack.Pose p, float x, float y, float z, float u, float v, int light,
+    static void uvVertex(VertexConsumer vc, PoseStack.Pose p, float x, float y, float z, float u, float v, int light,
                                int rgb, int alpha, float nx, float ny, float nz) {
-        vc.vertex(p.pose(), x, y, z).color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, alpha).uv(u, v)
+        uvVertex(vc, p, x, y, z, u, v, light, (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, alpha, nx, ny, nz);
+    }
+
+    static void uvVertex(VertexConsumer vc, PoseStack.Pose p, float x, float y, float z, float u, float v, int light,
+                         int red, int green, int blue, int alpha, float nx, float ny, float nz) {
+        vc.vertex(p.pose(), x, y, z).color(red, green, blue, alpha).uv(u, v)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(p.normal(), nx, ny, nz).endVertex();
     }
 

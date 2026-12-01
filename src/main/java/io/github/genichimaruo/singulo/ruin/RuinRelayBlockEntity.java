@@ -79,7 +79,8 @@ public class RuinRelayBlockEntity extends BlockEntity {
     static final int FALLBACK_RADIUS = 64;
     static final List<ResourceKey<Structure>> FACILITIES = List.of(
             ResourceKey.create(Registries.STRUCTURE, Singulo.id("final_lab")),
-            ResourceKey.create(Registries.STRUCTURE, Singulo.id("sunken_reactor")));
+            ResourceKey.create(Registries.STRUCTURE, Singulo.id("sunken_reactor")),
+            ResourceKey.create(Registries.STRUCTURE, Singulo.id("hangar")));
 
     private String mode = PLAIN;
     private String guardian = "";
@@ -237,10 +238,10 @@ public class RuinRelayBlockEntity extends BlockEntity {
     @Nullable
     public static int[] facilityLock(ServerLevel level, BlockPos pos) {
         BoundingBox box = structureAt(level, pos);
-        boolean dome = level.getBlockState(pos).is(SinguloBlocks.SEAL_CONSOLE.get());
-        boolean closedDoor = PressureRoomSeal.exit(level, pos, dome, Vec3.atCenterOf(pos)) != null;
+        PressureRoomSeal.Room room = PressureRoomSeal.Room.of(level, pos);
+        boolean closedDoor = PressureRoomSeal.exit(level, pos, room, Vec3.atCenterOf(pos)) != null;
         if (box == null) {
-            return closedDoor ? new int[]{0, dome ? 3 : 4} : null;
+            return closedDoor ? new int[]{0, room.relays} : null;
         }
         int on = 0, total = 0;
         for (RuinRelayBlockEntity r : relaysIn(level, box)) {
@@ -249,7 +250,7 @@ public class RuinRelayBlockEntity extends BlockEntity {
                 on++;
             }
         }
-        if (closedDoor) return new int[]{on, dome ? 3 : 4};
+        if (closedDoor) return new int[]{on, room.relays};
         return total == 0 || on >= total ? null : new int[] {on, total};
     }
 
@@ -258,8 +259,7 @@ public class RuinRelayBlockEntity extends BlockEntity {
      * 見つからなければ false。
      */
     public static boolean relaysComplete(ServerLevel level, BlockPos core) {
-        boolean dome = level.getBlockState(core).is(SinguloBlocks.SEAL_CONSOLE.get());
-        BlockPos gate = PressureRoomSeal.gate(level, core, dome);
+        BlockPos gate = PressureRoomSeal.gate(level, core, PressureRoomSeal.Room.of(level, core));
         if (gate == null) {
             return false;
         }
