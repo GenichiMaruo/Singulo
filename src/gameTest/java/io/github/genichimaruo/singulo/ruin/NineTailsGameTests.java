@@ -744,6 +744,31 @@ public final class NineTailsGameTests {
         });
     }
 
+    /** 光砲は宙にいる相手の体ではなく、足もとの地面から胴の高さを狙う（跳んだり打ち上げられたりしても光線が上下しない）。 */
+    @GameTest(template = "huge", timeoutTicks = 140, skyAccess = true, batch = "nine_tails_rays_airborne")
+    public static void nineTailsRaysAimAboveTheFootingWhileAirborne(GameTestHelper h) {
+        NineTails b = boss(h, new BlockPos(7, 0, 7));
+        Husk target = dummy(h, new BlockPos(2, 0, 7));
+        double[] floor = new double[1];
+        h.runAfterDelay(5, () -> {
+            floor[0] = target.getY();
+            target.setNoGravity(true);
+            b.startMove(NineTails.Move.RAYS, target);
+        });
+        h.onEachTick(() -> {
+            if (b.move() == NineTails.Move.RAYS && b.moveTicks() >= NineTails.RAY_FIRE) {
+                target.teleportTo(target.getX(), floor[0] + 2.5, target.getZ());   // 打ち上げられて宙にいる
+                target.setDeltaMovement(Vec3.ZERO);
+            }
+        });
+        h.startSequence().thenWaitUntil(() -> atMoveTick(h, b, NineTails.RAY_FIRE + 8))
+                .thenExecute(() -> {
+                    double torso = floor[0] + target.getDimensions(net.minecraft.world.entity.Pose.STANDING).height() * 0.60;
+                    h.assertTrue(Math.abs(b.aim().y - torso) < 0.05, "宙にいる相手の体を狙った: " + (b.aim().y - floor[0]));
+                    b.discard();
+                }).thenSucceed();
+    }
+
     @GameTest(template = "huge", timeoutTicks = 140, skyAccess = true, batch = "nine_tails_rays")
     public static void nineTailsRaysReadMovementButCommitTheFirstMarks(GameTestHelper h) {
         NineTails b = boss(h, new BlockPos(7, 0, 7));

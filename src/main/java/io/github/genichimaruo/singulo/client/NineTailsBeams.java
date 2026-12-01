@@ -103,8 +103,6 @@ final class NineTailsBeams {
         if (t < 5 || t >= NineTails.RAY_FIRE + NineTails.RAY_TIME) return;
         var view = Minecraft.getInstance().gameRenderer.getMainCamera();
         Vec3 camera = view.getPosition();
-        Vec3 forward = new Vec3(view.getLookVector());
-        double referenceDepth = Math.max(6, camera.distanceTo(fx.origin()) * .8);
         float yaw = Mth.rotLerp(pt, boss.yRotO, boss.getYRot());
         Vec3 barrelRight = NineTails.direction(yaw + 90);
         float charge = Mth.clamp((t - 5) / (NineTails.RAY_FIRE - 5), 0, 1);
@@ -129,9 +127,7 @@ final class NineTailsBeams {
             Vec3 axis = delta.scale(1 / length);
             Vec3 side = axis.cross(camera.subtract(muzzle));
             side = side.lengthSqr() < 1.0e-8 ? tangent(axis) : side.normalize();
-            double sideDepth = side.dot(forward);
-            double projection = Math.sqrt(Math.max(0, 1 - sideDepth * sideDepth)) / referenceDepth;
-            BeamWidth width = new BeamWidth(muzzle.subtract(camera).dot(forward) * projection, axis.dot(forward) * projection);
+            BeamWidth width = BeamWidth.WORLD;
             Direction face = boss.rayFace(i);
             Vec3 normal = face == null ? null : Vec3.atLowerCornerOf(face.getNormal());
 
@@ -281,7 +277,7 @@ final class NineTailsBeams {
                     double column = beamWidth.radius(d);
                     double radius = column * (.42 + .10 * Math.max(0, 1 - d / 3));
                     Vec3 point = muzzle.add(axis.scale(d)).add(radial.scale(radius));
-                    double halfWidth = (.030 + .048 * tip) * (.56 + .44 * k) * beamWidth.scale(d);
+                    double halfWidth = (.030 + .048 * tip) * (.56 + .44 * k) * beamWidth.scale();
                     Vec3 width = side.scale(halfWidth);
                     Vec3 a = atSurface(point.subtract(width), end, normal);
                     Vec3 b = atSurface(point, end, normal);
@@ -425,14 +421,16 @@ final class NineTailsBeams {
         }
     }
 
-    // Perspective divides by view depth. Use one reference distance for the entire salvo,
-    // and measure width perpendicular to each projected jet, including off-centre rays.
-    private record BeamWidth(double atMuzzle, double perBlock) {
-        double scale(double distance) {
-            return Math.max(0, atMuzzle + perBlock * distance);
-        }
+    /**
+     * 光線の太さは世界の中で一定（近いほど太く見える、ふつうの遠近）。画面の上で同じ太さにすると、狙われたプレイヤーの
+     * 目の前で細くなってしまうため。白い芯と濃いプラズマが当たりの太さ（{@link NineTails#RAY_WIDTH}）に近づくよう、
+     * 外側の淡い縁は当たりより少し外まで広げる。
+     */
+    private record BeamWidth(double scale) {
+        static final BeamWidth WORLD = new BeamWidth(1.5);
+
         double radius(double distance) {
-            return NineTails.RAY_WIDTH * Mth.lerp(Math.min(distance / .85, 1), .28, 1) * scale(distance);
+            return NineTails.RAY_WIDTH * Mth.lerp(Math.min(distance / .85, 1), .28, 1) * scale;
         }
     }
 

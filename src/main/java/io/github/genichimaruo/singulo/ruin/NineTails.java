@@ -1377,7 +1377,10 @@ public class NineTails extends RuinBoss {
     }
 
     private void trackRayTarget(LivingEntity target, int t) {
-        Vec3 now = target.position().add(0, target.getBbHeight() * 0.60, 0);
+        // Aim where the torso stands above the challenger's footing, not at the body itself:
+        // jumps and knockback must not drag the jets up and down.
+        double torso = target.getDimensions(net.minecraft.world.entity.Pose.STANDING).height() * 0.60;
+        Vec3 now = new Vec3(target.getX(), footing(target) + torso, target.getZ());
         RayTrack old = rayTracks.get(target.getUUID());
         if (old != null && old.tick == t) return;
         Vec3 velocity = target.getKnownMovement().multiply(1, 0, 1);
