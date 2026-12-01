@@ -25,7 +25,12 @@ public class AndroidUpgradeBenchScreen extends FramedScreen<AndroidUpgradeBenchM
     static final int IMPROVED = 0xFFB48CFF, COLLAPSAR = 0xFFFF9A4A;
     private static final Panel.Icon[] ICONS = {Panel.Icon.STAR, Panel.Icon.FLAME, Panel.Icon.SPEED, Panel.Icon.RANGE};
     private static final int[] ICON_COLORS = {0xFFD8506C, 0xFFF0A050, 0xFF7FD0FF, 0xFFE0E0E8};
-    private static final int PIPS_X = 7, PIPS_Y = 48, KIT_X = 12, KIT_Y = 58;
+    /**
+     * 段数の印: メモリの枠の下に3つずつ2段（上の段が改良型の1〜3段、下の段がコラプサーの4〜6段）。項目の行の回数の印と同じ、
+     * 4×5 の暗い印を2画素ずつあけて並べる（3つでメモリの枠と同じ幅）。
+     */
+    private static final int PIPS_X = 12, PIPS_Y = 46, PIPS_PER_ROW = 3, PIP_W = 4, PIP_H = 5, PIP_STEP_X = 6, PIP_STEP_Y = 7;
+    private static final int KIT_X = 12, KIT_Y = 61;
 
     public AndroidUpgradeBenchScreen(AndroidUpgradeBenchMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, AndroidUpgradeBenchMenu.WIDTH, AndroidUpgradeBenchMenu.HEIGHT);
@@ -158,11 +163,12 @@ public class AndroidUpgradeBenchScreen extends FramedScreen<AndroidUpgradeBenchM
         var memory = menu.getSlot(0);
         ghostSlot(g, x + memory.x, y + memory.y, memory, item("android_memory_blade"));
         for (int i = 0; i < AndroidUpgrades.MAX_TIER; i++) {
-            int px = x + PIPS_X + i * 5, py = y + PIPS_Y;
-            Panel.well(g, skin, px - 1, py - 1, 6, 6);
+            int px = x + PIPS_X + i % PIPS_PER_ROW * PIP_STEP_X, py = y + PIPS_Y + i / PIPS_PER_ROW * PIP_STEP_Y;
+            int color = i < 3 ? IMPROVED : COLLAPSAR;
+            g.fill(px, py, px + PIP_W, py + PIP_H, 0xFF000000 | 0x202028);
             if (i < up.tier()) {
-                g.fill(px, py, px + 4, py + 4, i < 3 ? IMPROVED : COLLAPSAR);
-                g.fill(px, py, px + 4, py + 1, GuiSkin.mix(i < 3 ? IMPROVED : COLLAPSAR, 0xFFFFFFFF, 0.45F));
+                g.fill(px, py, px + PIP_W, py + PIP_H, color);
+                g.fill(px, py, px + PIP_W, py + 1, GuiSkin.mix(color, 0xFFFFFFFF, 0.45F));
             }
         }
         if (kind != null) {
@@ -253,7 +259,8 @@ public class AndroidUpgradeBenchScreen extends FramedScreen<AndroidUpgradeBenchM
             g.renderComponentTooltip(font, startTooltip(up), mouseX, mouseY);
             return;
         }
-        if (Panel.inside(mouseX, mouseY, x + PIPS_X - 1, y + PIPS_Y - 1, 6 * AndroidUpgrades.MAX_TIER, 6)) {
+        int pipRows = (AndroidUpgrades.MAX_TIER + PIPS_PER_ROW - 1) / PIPS_PER_ROW;
+        if (Panel.inside(mouseX, mouseY, x + PIPS_X, y + PIPS_Y, PIP_STEP_X * (PIPS_PER_ROW - 1) + PIP_W, PIP_STEP_Y * (pipRows - 1) + PIP_H)) {
             g.renderTooltip(font, Component.translatable("gui.singulo.android_upgrade_bench.tier", up.tier(), AndroidUpgrades.MAX_TIER), mouseX, mouseY);
             return;
         }
