@@ -739,7 +739,7 @@ public class ErgosphereLeviathanRenderer extends SnapshotEntityRenderer<Ergosphe
             pose.pushPose();
             pose.translate(local.x, local.y, local.z);
             pose.mulPose(turn[k]);
-            FxDraw.sphere(pose.last(), solid, r * 0.7F, 0x0A0612, 0);
+            FxDraw.sphere(pose.last(), buffers.getBuffer(solid), r * 0.7F, 0x0A0612, 0);
             // 上と左右の3枚。若いので小さく、少し開き気味
             for (int s = -1; s <= 1; s++) {
                 plate(pose, buffers, blocks, plate, light, s * 70, r * 0.6F, 0, -18, r * 1.3F, r * 0.32F, r * 1.6F);
@@ -749,14 +749,14 @@ public class ErgosphereLeviathanRenderer extends SnapshotEntityRenderer<Ergosphe
         pose.pushPose();
         pose.translate(head.x, head.y, head.z);
         pose.mulPose(q);
-        FxDraw.sphere(pose.last(), solid, hr * 0.75F, 0x0A0612, 0);
+        FxDraw.sphere(pose.last(), buffers.getBuffer(solid), hr * 0.75F, 0x0A0612, 0);
         pose.pushPose();
         pose.scale(hr, hr, hr);
         headPlates(pose, buffers, blocks, plate, light, 0.55F + 0.15F * jaw, -6 - 12 * jaw, 0);       // 下顎は小さく開け閉めする
         pose.popPose();
         pose.pushPose();
         pose.translate(0, -0.05F * hr, 1.0F * hr);
-        FxDraw.sphere(pose.last(), solid, hr * (0.3F + 0.15F * jaw), 0x000000, 0);           // 口の小さな渦の黒
+        FxDraw.sphere(pose.last(), buffers.getBuffer(solid), hr * (0.3F + 0.15F * jaw), 0x000000, 0);           // 口の小さな渦の黒
         pose.popPose();
         pose.popPose();
 

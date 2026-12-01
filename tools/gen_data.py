@@ -9,7 +9,7 @@
 
 出力:
     src/generated/resources/  レシピ・タグ・翻訳・モデル・仮テクスチャ・質量値・熱源
-    src/generated/java/       アイテム登録表（GeneratedContent）、設定（SinguloConfig）
+    src/generated/java/       コンテンツと効果音の登録表、サーバー・クライアント設定
 出力先は毎回消して作り直すので、手で編集しない。
 """
 import json
@@ -124,10 +124,10 @@ def stage_of(name):
     return {'クリエイティブ用液体ゴミ箱': 6, '酸素': 1, '磁気単極子': 2, 'オーバークロック・チップ': 2, '重力ブーツ': 3, '触媒安定化剤': 4,
             '次元ポケット': 5, '封印記録': 5, '隕鉄の原石': 2, '星屑': 2, '雷ガラス': 3, '高圧結晶': 3, '虚空の塵': 5,
             '隕石の溶融殻': 2, '隕鉄塊': 2, '星屑の結晶': 2, '隕石の核': 2, '雷ガラス塊': 3, '遺構の照明（琥珀）': 2, '遺構の照明（翠）': 3, '遺構の照明（菫）': 4,
-            '遺構の照明（紅）': 5, '番人の投影核': 3, '縮退核': 4, '精密アクチュエーター': 4, '残響の断章': 5, '重力の断章': 5, '地平線の断章': 5,
+            '遺構の照明（紅）': 5, '番人の投影核': 3, '縮退核': 4, '精密アクチュエーター': 4, '融合回路': 4, '携帯ジャマー': 4, '残響の断章': 5, '重力の断章': 5, '地平線の断章': 5,
             '渦の断章': 5, '記録者の光輪': 5, '残光の翼': 5, '小型クリスタルメモリ（光刃型）': 2, '小型クリスタルメモリ（鞭型）': 2,
             '小型クリスタルメモリ（光剣型）': 2, '小型クリスタルメモリ（斧型）': 4, '小型クリスタルメモリ（ビット型）': 4,
-            '小型クリスタルメモリ（射撃型）': 4, '小型クリスタルメモリ（放電型）': 5, 'ドローン用クリスタルメモリ': 2,
+            '小型クリスタルメモリ（射撃型）': 4, '小型クリスタルメモリ（放電型）': 5, '小型クリスタルメモリ（換装型）': 4, 'ドローン用クリスタルメモリ': 2,
             'ドローン用クリスタルメモリ（ジェット型）': 3, 'ドローン用クリスタルメモリ（反重力型）': 4}.get(name, 1)
 
 
@@ -213,19 +213,17 @@ def recipe_files(*, write=True):
     out = {}  # 相対パス → json
     skipped = []
 
-    cond = {}
-
-    def add(path, obj):
+    def add(path, obj, required_mod=None):
         if path in out:
             warn(f'レシピのパスが重複: {path}')
-        if cond.get('mod'):
+        if required_mod:
             # 任意の連携の材料を使うレシピ: そのMODが入っているときだけ読む
-            obj = {'neoforge:conditions': [{'type': 'neoforge:mod_loaded', 'modid': cond['mod']}], **obj}
+            obj = {'neoforge:conditions': [{'type': 'neoforge:mod_loaded', 'modid': required_mod}], **obj}
         out[path] = obj
 
     for name in ORDER:
         r = RECIPES[name]
-        cond['mod'] = r.get('mod')
+        required_mod = r.get('mod')
         station = r['station']
         if (name in STRUCTURES and name != '圧縮ブロックLv2（混成）') or station == 'マルチブロック組み立て':
             skipped.append(f'{name}（{station}）')
@@ -253,7 +251,7 @@ def recipe_files(*, write=True):
                                                 'components': {f'{MODID}:mixed_source': True}, 'strict': False},
                                  'count': int(q)}],
                 'result': {'id': mid('圧縮ブロックLv2'), 'count': 1},
-            })
+            }, required_mod)
             continue
 
         if station == '作業台':
@@ -278,7 +276,7 @@ def recipe_files(*, write=True):
                     'pattern': [row.ljust(width) for row in rows],
                     'key': key_json,
                     'result': {'id': result_id, 'count': r['out']},
-                })
+                }, required_mod)
                 continue
             ingredients = []
             for i in items:
@@ -288,7 +286,7 @@ def recipe_files(*, write=True):
                 'category': 'misc',
                 'ingredients': ingredients,
                 'result': {'id': result_id, 'count': r['out']},
-            })
+            }, required_mod)
         elif station in ('溶鉱炉（バニラ）', 'かまど（バニラ）'):
             (src, q), = r['inputs'].items()
             kind, value = resolve(src)
@@ -299,7 +297,7 @@ def recipe_files(*, write=True):
                 'result': {'id': result_id, 'count': r['out']},
                 'experience': 0.1,
                 'cookingtime': int(r['t'] * 20),
-            })
+            }, required_mod)
         elif station in CUSTOM_STATIONS:
             skipped.append(f'{name}（{station} の専用の処理）')
             continue
@@ -334,7 +332,7 @@ def recipe_files(*, write=True):
                 obj['byproduct'] = {'id': mid(by), 'count': n}
             if name == '水素':  # 電解槽の副産物
                 obj['fluid_results'].append({'id': mid('酸素'), 'amount': r['out'] // 2})
-            add(f'{STATIONS[station]}/{rid}', obj)
+            add(f'{STATIONS[station]}/{rid}', obj, required_mod)
         else:
             warn(f'{name}: 未知の製作場所 {station}')
 
@@ -782,6 +780,8 @@ UI_LANG = {
     'ruin.singulo.final_lab': ('最終実験施設', 'Final Lab'),
     'ruin.singulo.sunken_reactor': ('沈んだ炉心区画', 'Sunken Reactor Sector'),
     'ruin.singulo.android_lab': ('地下アンドロイド研究所', 'Underground Android Laboratory'),
+    'ruin.singulo.hangar': ('機体格納庫', 'Android Hangar'),
+    'compass.singulo.already_tuned': ('このコンパスは、ここではもう調整してあります', 'This compass is already tuned here'),
     'lab.singulo.reactor.start': ('動力炉の起動を始めた……', 'Reactor startup initiated...'),
     'lab.singulo.reactor.starting': ('動力炉は起動の途中だ', 'The reactor is starting up'),
     'lab.singulo.reactor.online': ('動力炉はもう動いている', 'The reactor is already online'),
@@ -996,6 +996,7 @@ UI_LANG = {
     'gui.singulo.android.nickname.gunner': ('シエル', 'Ciel'),
     'gui.singulo.android.nickname.katana': ('ルージュ', 'Rouge'),
     'gui.singulo.android.nickname.spark': ('エクレール', 'Eclair'),
+    'gui.singulo.android.nickname.shift': ('ルナール', 'Renard'),
     'gui.singulo.android.rename': ('クリックで名前を変える', 'Click to rename'),
     'gui.singulo.android.dismantle': ('解体する（2回押す）', 'Dismantle (press twice)'),
     'gui.singulo.android.rename.reset': ('名前を元に戻す', 'Reset name'),
@@ -1006,6 +1007,7 @@ UI_LANG = {
     'gui.singulo.android.dismantle.confirm': ('もう一度押すと解体します', 'Press again to dismantle'),
     'gui.singulo.android_station.link': ('リンク', 'Link'),
     'gui.singulo.android_station.status.11': ('近くに身寄りのないアンドロイドがいます', 'An android without a station is nearby'),
+    'gui.singulo.android_station.status.12': ('妨害で停止中（ボスを倒すと動き出します）', 'Jammed (resumes when the boss is defeated)'),
     'gui.singulo.android.say.alert.0': ('敵発見！', 'Enemy spotted!'),
     'gui.singulo.android.say.alert.1': ('見つけた！', 'Found one!'),
     'gui.singulo.android.say.alert.2': ('そこっ！', 'There!'),
@@ -1576,6 +1578,7 @@ UI_LANG = {
     'entity.singulo.gunner_android': ('射撃型アンドロイド「シエル」', 'Gunner Android "Ciel"'),
     'entity.singulo.katana_android': ('刀型アンドロイド「ルージュ」', 'Katana Android "Rouge"'),
     'entity.singulo.spark_android': ('放電型アンドロイド「エクレール」', 'Spark Android "Eclair"'),
+    'entity.singulo.shift_android': ('換装型アンドロイド「ルナール」', 'Shift Android "Renard"'),
     'entity.singulo.android_crescent': ('斬撃波', 'Crescent Slash'),
     'entity.singulo.android_laser': ('光柱', 'Light Pillar'),
     'entity.singulo.horizon_warden': ('ホライズン・ウォーデン', 'Horizon Warden'),
@@ -1590,6 +1593,23 @@ UI_LANG = {
     'entity.singulo.foundry_overseer': ('統括AI「ファウンドリ」', 'Foundry Overseer'),
     'entity.singulo.foundry_overseer.awakened': ('覚醒したファウンドリ', 'Awakened Foundry Overseer'),
     'item.singulo.foundry_overseer_spawn_egg': ('ファウンドリのスポーンエッグ', 'Foundry Overseer Spawn Egg'),
+    'entity.singulo.nine_tails': ('九尾', 'Nine Tails'),
+    'entity.singulo.nine_tails.awakened': ('覚醒した九尾', 'Awakened Nine Tails'),
+    'entity.singulo.nine_tails.unmasked': ('素顔の九尾', 'Unmasked Nine Tails'),
+    'entity.singulo.nine_tails_orb': ('狐火', 'Foxfire'),
+    'entity.singulo.nine_tails.intruder': ('排除モードの九尾', 'Nine Tails (Purge Mode)'),
+    'item.singulo.nine_tails_spawn_egg': ('九尾のスポーンエッグ', 'Nine Tails Spawn Egg'),
+    'gui.singulo.guardian.awakened.nine_tails': ('格納庫に狐火が灯った。九尾が目を覚ました',
+                                                 'Foxfire lights the hangar. Nine Tails awakens'),
+    'gui.singulo.guardian.defeated.nine_tails': ('九尾の鈴が鳴りやんだ。保管庫の力場が消えた',
+                                                 'The bells of Nine Tails fall silent. The vault field dissipates'),
+    'gui.singulo.guardian.reset.nine_tails': ('挑戦者がいなくなり、九尾は格納庫の奥へ戻った',
+                                              'No challenger remains. Nine Tails retreats into the hangar'),
+    'gui.singulo.guardian.awakened_rematch.nine_tails': ('覚醒核が共鳴する。覚醒した九尾が、九つの狐火を灯した',
+                                                         'The awakening core resonates. The Awakened Nine Tails lights nine foxfires'),
+    'message.singulo.jammer.used': ('%s体を止めた', 'Jammed %s targets'),
+    'message.singulo.jammer.nothing': ('近くに止められるものがない', 'Nothing nearby to jam'),
+    'tooltip.singulo.jammer_uses': ('残り %s/%s 回', '%s/%s uses left'),
     'gui.singulo.guardian.awakened.foundry_overseer': ('製造ラインが動き出した。製造統括AI「ファウンドリ」が目を覚ました',
                                                        'The production lines start up. The Foundry Overseer wakes'),
     'gui.singulo.guardian.defeated.foundry_overseer': ('ファウンドリの単眼が消えた。製造ラインが止まり、保管庫の力場が消えた',
@@ -1738,6 +1758,7 @@ UI_LANG = {
     'item.singulo.gunner_android_spawn_egg': ('射撃型アンドロイドのスポーンエッグ', 'Gunner Android Spawn Egg'),
     'item.singulo.katana_android_spawn_egg': ('刀型アンドロイドのスポーンエッグ', 'Katana Android Spawn Egg'),
     'item.singulo.spark_android_spawn_egg': ('放電型アンドロイドのスポーンエッグ', 'Spark Android Spawn Egg'),
+    'item.singulo.shift_android_spawn_egg': ('換装型アンドロイドのスポーンエッグ', 'Shift Android Spawn Egg'),
     'gui.singulo.detector.result': ('重力波を検出: %s、%s', 'Gravitational waves detected: %s, %s'),
     'gui.singulo.detector.none': ('重力異常は見つからなかった', 'No gravity anomaly found'),
     'gui.singulo.detector.no_power': ('観測には %s FE が必要', 'An observation needs %s FE'),
@@ -1836,18 +1857,15 @@ UI_LANG = {
 
 
 def lang_files():
-    from cosmic_content import UI
-    UI_LANG.update(UI)
-    from logistics_content import UI as _LOGISTICS_UI
-    UI_LANG.update(_LOGISTICS_UI)
-    from food_content import UI as _FOOD_UI
-    UI_LANG.update(_FOOD_UI)
-    from cover_content import UI as _COVER_UI
-    UI_LANG.update(_COVER_UI)
-    from decor_content import UI as _DECOR_UI
-    UI_LANG.update(_DECOR_UI)
-    from factory_content import UI as _FACTORY_UI
-    UI_LANG.update(_FACTORY_UI)
+    import cosmic_content, logistics_content, food_content, cover_content
+    import decor_content, factory_content, program_content, upgrade_content
+    ui = UI_LANG.copy()
+    for module in (cosmic_content, logistics_content, food_content, cover_content,
+                   decor_content, factory_content, program_content, upgrade_content):
+        duplicates = ui.keys() & module.UI.keys()
+        if duplicates:
+            raise ValueError(f'{module.__name__}: 重複する翻訳キー: {sorted(duplicates)}')
+        ui.update(module.UI)
     ja, en = {}, {}
     for name, (iid, en_name, kind) in MOD.items():
         if kind == 'structure':
@@ -1859,7 +1877,7 @@ def lang_files():
         prefix = 'block' if kind in BLOCK_KINDS else 'item'
         ja[f'{prefix}.{MODID}.{iid}'] = name
         en[f'{prefix}.{MODID}.{iid}'] = en_name
-    for k, (j, e) in UI_LANG.items():
+    for k, (j, e) in ui.items():
         ja[k], en[k] = j, e
     stage_en = {1: 'Startup', 2: 'Cryogenic', 3: 'Quantum', 4: 'Temporal', 5: 'Singularity'}
     for s, n in STAGE_NAMES.items():
@@ -2228,7 +2246,7 @@ def textures():
     save(portable_printer.entity_texture(), te / 'portable_printer.png')
     save(portable_printer.entity_texture(portable_printer.MK2), te / 'portable_printer_2.png')
     for egg in ('blade_android', 'whip_android', 'saber_android', 'axe_android', 'bit_android', 'gunner_android', 'katana_android',
-                'spark_android'):
+                'spark_android', 'shift_android'):
         write_json(ASSETS / 'models' / 'item' / f'{egg}_spawn_egg.json', {'parent': 'minecraft:item/template_spawn_egg'})
 
     # 遺構の建材: 同じ白いパネルが黄ばみ、ひび割れ、苔に覆われたもの
@@ -2283,7 +2301,10 @@ def textures():
             save(im, tb / 'ruin_cache_sealed.png')
 
     warden_textures(te, save)
-    for egg in ('horizon_warden', 'echo_sentinel', 'gravity_remnant', 'ergosphere_leviathan', 'last_archivist', 'foundry_overseer'):
+    import hangar_assets
+    hangar_assets.nine_tails_textures(te, save)
+    for egg in ('horizon_warden', 'echo_sentinel', 'gravity_remnant', 'ergosphere_leviathan', 'last_archivist', 'foundry_overseer',
+                'nine_tails'):
         write_json(ASSETS / 'models' / 'item' / f'{egg}_spawn_egg.json', {'parent': 'minecraft:item/template_spawn_egg'})
 
     # マルチブロックの部品
@@ -2442,9 +2463,16 @@ def art_textures():
                 sheet, frames = art16.machine_front(iid, stage_of(name), on)
                 path = tb / f'{iid}_front{"_on" if on else ""}.png'
                 art16.save(sheet, path)
-                if iid == 'rgb_dye_station':
-                    # 色の輪のドットは16pxの絵をそのまま拡大する
-                    art.save(sheet.resize((32, 32), __import__('PIL').Image.NEAREST), hb / f'{iid}_front{"_on" if on else ""}.png')
+                if iid in ('rgb_dye_station', 'android_upgrade_bench'):
+                    # 色の輪・メモリのドットは16pxの絵をそのまま拡大する。動く絵（改良台の動いている間）はコマを縦に並べた絵なので、
+                    # コマの数ぶんの高さで拡大し、両方に動きの設定を書く（書かないと、コマが1面に縦に詰まって見える）
+                    hd = hb / f'{iid}_front{"_on" if on else ""}.png'
+                    art.save(sheet.resize((32, 32 * frames), __import__('PIL').Image.NEAREST), hd)
+                    for meta in (Path(str(path) + '.mcmeta'), Path(str(hd) + '.mcmeta')):
+                        if frames > 1:
+                            write_json(meta, {'animation': {'frametime': 6, 'interpolate': True}})
+                        elif meta.exists():
+                            meta.unlink()
                     continue
                 if iid in art16.ANDROID_FACES or iid in art16.DRONE_FACES:
                     # 顔のバイザーは16pxの絵をそのまま拡大する（細かい表情を描き直さない）。まばたきも同じ動き
@@ -3106,259 +3134,332 @@ def warden_textures(te, save):
 
 
 
-# 効果音: 名前 → (ファイル, 字幕（日本語, 英語）, 聞こえる距離)。ファイルは src/main/resources/assets/singulo/sounds/ の下。
-# 名前は SinguloSounds の登録名と同じ（"_running" で終わるものは装置が動いている間のくり返し）。
+# 効果音: 名前 → (音源, 日本語字幕, 英語字幕, 聞こえる距離)。
+# 文字列はSinguloの音源（複数イベントで共有可）、タプルはMinecraft本体から選ぶ音源の候補。
+# 宣言順は既存の効果音の登録順。新しいIDは末尾に足す（"_running" で終わるものは装置が動いている間のくり返し）。
 SOUNDS = {
     'black_hole.ambient': ('black_hole/ambient_loop', 'ブラックホールがうなる', 'Black hole hums', 32),
     'black_hole.formation': ('black_hole/formation', 'ブラックホールができる', 'Black hole forms', 48),
-    'black_hole.devour': ('black_hole/devour', 'ブロックが炉心へ吸い込まれる', 'Blocks get pulled into the core', 24),
+    # 降着ジェット鍛造炉（0.15.0）
+    'black_hole.open': ('black_hole/open', 'ブラックホールが開く', 'Black hole opens', 32),
     'kiln_running': ('machine/kiln_running', '焼成炉が燃える', 'Kiln roars', 16),
     'compressor_running': ('machine/compressor_running', '圧縮機がプレスする', 'Compressor presses', 16),
     'electrolyzer_running': ('machine/electrolyzer_running', '電解槽が泡立つ', 'Electrolyzer bubbles', 16),
     'archive_terminal_running': ('machine/archive_terminal_running', 'アーカイブ端末が読み込む', 'Archive terminal reads', 16),
     'precision_assembler_running': ('machine/precision_assembler_running', '精密組立台が組み立てる', 'Assembler works', 16),
-    'catalytic_reactor_running': ('machine/catalytic_reactor_running', '触媒反応器が反応する', 'Catalytic reactor reacts', 16),
+    'catalytic_reactor_running': ('machine/electrolyzer_running', '触媒反応器が反応する', 'Catalytic reactor reacts', 16),
     'cooling_tower_running': ('machine/cooling_tower_running', '冷却塔が冷やす', 'Cooling tower chills', 24),
     'particle_accelerator_running': ('machine/particle_accelerator_running', '粒子加速器がうなる', 'Particle accelerator hums', 32),
-    'entanglement_synthesizer_running': ('machine/entanglement_synthesizer_running', '量子もつれ合成器が共鳴する', 'Entanglement synthesizer resonates', 16),
-    'laser_cooler_running': ('machine/laser_cooler_running', 'レーザー冷却器が動く', 'Laser cooler runs', 16),
+    'entanglement_synthesizer_running': ('machine/echo_resonator_running', '量子もつれ合成器が共鳴する', 'Entanglement synthesizer resonates', 16),
+    'laser_cooler_running': ('machine/cryogenic_turbine_running', 'レーザー冷却器が動く', 'Laser cooler runs', 16),
     'echo_resonator_running': ('machine/echo_resonator_running', '残響共鳴器が響く', 'Echo resonator rings', 16),
-    'degenerate_compactor_running': ('machine/degenerate_compactor_running', '縮退圧縮炉が押しつぶす', 'Degenerate compactor crushes', 24),
-    'casimir_cavity_running': ('machine/casimir_cavity_running', 'C空洞が震える', 'C-Cavity vibrates', 24),
-    'time_crystal_incubator_running': ('machine/time_crystal_incubator_running', '時間結晶育成槽が育てる', 'Time crystal incubator grows', 16),
-    'singularity_encapsulator_running': ('machine/singularity_encapsulator_running', '特異点封入台が封じ込める', 'Singularity encapsulator works', 20),
+    'degenerate_compactor_running': ('machine/compressor_running', '縮退圧縮炉が押しつぶす', 'Degenerate compactor crushes', 24),
+    'casimir_cavity_running': ('machine/worldline_anchor_running', 'C空洞が震える', 'C-Cavity vibrates', 24),
+    'time_crystal_incubator_running': ('machine/echo_resonator_running', '時間結晶育成槽が育てる', 'Time crystal incubator grows', 16),
+    'singularity_encapsulator_running': ('machine/containment_tank_running', '特異点封入台が封じ込める', 'Singularity encapsulator works', 20),
     'thermoelectric_generator_running': ('machine/thermoelectric_generator_running', '熱電発電機が発電する', 'Thermoelectric generator hums', 12),
     'cryogenic_turbine_running': ('machine/cryogenic_turbine_running', '極低温タービンが回る', 'Cryogenic turbine spins', 20),
-    'quantum_heat_engine_running': ('machine/quantum_heat_engine_running', '量子熱機関が動く', 'Quantum heat engine runs', 16),
+    'quantum_heat_engine_running': ('machine/thermoelectric_generator_running', '量子熱機関が動く', 'Quantum heat engine runs', 16),
     'smes_cell_running': ('machine/smes_cell_running', 'SMESセルがうなる', 'SMES cell hums', 12),
     'muon_collector_running': ('machine/muon_collector_running', 'ミュオン収集器が集める', 'Muon collector gathers', 12),
     'worldline_anchor_running': ('machine/worldline_anchor_running', 'ワールドライン・アンカーが固定する', 'Worldline anchor holds', 16),
-    'advanced_worldline_anchor_running': ('machine/advanced_worldline_anchor_running', '上位アンカーが固定する', 'Advanced anchor holds', 20),
-    'advanced_worldline_anchor_embed': ('machine/advanced_worldline_anchor_embed', 'コアが埋め込まれる', 'Core embeds', 24),
-    'inertial_stabilizer_running': ('machine/inertial_stabilizer_running', '慣性スタビライザーが場を張る', 'Inertial stabilizer hums', 16),
-    'degenerate_furnace_running': ('machine/degenerate_furnace_running', '縮退熱炉が燃える', 'Degenerate furnace burns', 28),
-    'degenerate_furnace_press': ('machine/degenerate_furnace_press', 'ピストンが押しつぶす', 'Pistons crush fuel', 28),
-    'shield_tower_running': ('machine/shield_tower_running', 'シールドがうなる', 'Shield hums', 32),
-    'tipler_cylinder_running': ('machine/tipler_cylinder_running', 'Tシリンダーが回る', 'T-Cylinder spins', 28),
+    'advanced_worldline_anchor_running': ('machine/worldline_anchor_running', '上位アンカーが固定する', 'Advanced anchor holds', 20),
+    'advanced_worldline_anchor_embed': (('block/lodestone/lock1', 'block/lodestone/lock2'), 'コアが埋め込まれる', 'Core embeds', 24),
+    'inertial_stabilizer_running': ('machine/worldline_anchor_running', '慣性スタビライザーが場を張る', 'Inertial stabilizer hums', 16),
+    'degenerate_furnace_running': ('machine/kiln_running', '縮退熱炉が燃える', 'Degenerate furnace burns', 28),
+    'degenerate_furnace_press': (('tile/piston/out',), 'ピストンが押しつぶす', 'Pistons crush fuel', 28),
+    'shield_tower_running': ('machine/smes_cell_running', 'シールドがうなる', 'Shield hums', 32),
+    'tipler_cylinder_running': ('drone/rotor', 'Tシリンダーが回る', 'T-Cylinder spins', 28),
     'wormhole_generator_charge': ('machine/wormhole_generator_charge', 'ワームホール生成器がためる', 'Wormhole generator charges', 32),
     'wormhole_generator_open': ('machine/wormhole_generator_open', 'ワームホールが開く', 'Wormhole opens', 32),
     'wormhole_mouth_ambient': ('machine/wormhole_mouth_ambient', 'ワームホールがざわめく', 'Wormhole murmurs', 20),
-    'wormhole_stabilizer_running': ('machine/wormhole_stabilizer_running', 'ワームホール固定化装置が動く', 'Wormhole stabilizer runs', 16),
-    'halo_collector_running': ('machine/halo_collector_running', 'ハロー捕集器が集める', 'Halo collector gathers', 16),
-    'suspension_reservoir_running': ('machine/suspension_reservoir_running', '重力懸垂タンクが液体を吊る', 'Suspension reservoir hums', 16),
-    'pasta_accumulator_running': ('machine/pasta_accumulator_running', '核パスタが圧縮される', 'Nuclear pasta compresses', 16),
-    'tidal_spindle_running': ('machine/tidal_spindle_running', '潮汐紡糸機が糸を巻く', 'Tidal spindle winds thread', 24),
-    'food_printer_running': ('machine/food_printer_running', 'フードプリンターが印刷する', 'Food printer prints', 12),
+    'wormhole_stabilizer_running': ('machine/worldline_anchor_running', 'ワームホール固定化装置が動く', 'Wormhole stabilizer runs', 16),
+    'halo_collector_running': ('machine/muon_collector_running', 'ハロー捕集器が集める', 'Halo collector gathers', 16),
     'containment_tank_running': ('machine/containment_tank_running', '閉じ込めタンクがうなる', 'Containment tank hums', 12),
+    'suspension_reservoir_running': ('machine/containment_tank_running', '重力懸垂タンクが液体を吊る', 'Suspension reservoir hums', 16),
+    'pasta_accumulator_running': ('machine/compressor_running', '核パスタが圧縮される', 'Nuclear pasta compresses', 16),
+    'tidal_spindle_running': ('machine/precision_assembler_running', '潮汐紡糸機が糸を巻く', 'Tidal spindle winds thread', 24),
+    'food_printer_running': ('machine/precision_assembler_running', 'フードプリンターが印刷する', 'Food printer prints', 12),
     'penrose_reactor_ignition': ('machine/penrose_reactor_ignition', 'Pリアクターが点火を始める', 'P-Reactor ignition begins', 48),
     'probe_station_launch': ('machine/probe_station_launch', '探査機が飛び立つ', 'Probe launches', 24),
-    'probe_station_return': ('machine/probe_station_return', '探査機が帰ってくる', 'Probe returns', 24),
+    'probe_station_return': (('block/trial_spawner/close_shutter',), '探査機が帰ってくる', 'Probe returns', 24),
     'gravitational_wave_detector_ping': ('machine/gravitational_wave_detector_ping', '重力波検出器が反応する', 'Detector pings', 16),
     'multiblock_formed': ('machine/multiblock_formed', 'マルチブロックが完成する', 'Multiblock formed', 24),
-    'graviton_manipulator_active': ('machine/graviton_manipulator_active', '重力を操る', 'Gravity manipulated', 16),
-    'graviton_manipulator_charge': ('machine/graviton_manipulator_charge', '重力をためる', 'Gravity charges', 16),
-    'graviton_manipulator_throw': ('machine/graviton_manipulator_throw', '投げ飛ばす', 'Hurled', 24),
-    'sealed_container.denied': ('sealed/denied', '封印が鍵を拒む', 'Seal rejects', 12),
-    'sealed_container.insert': ('sealed/insert', '鍵が差し込まれる', 'Key inserted', 12),
+    'graviton_manipulator_active': ('drone/hover', '重力を操る', 'Gravity manipulated', 16),
+    'graviton_manipulator_charge': ('machine/smes_cell_running', '重力をためる', 'Gravity charges', 16),
+    'graviton_manipulator_throw': ('boss/gravity_remnant_debris_launch', '投げ飛ばす', 'Hurled', 24),
+    'sealed_container.denied': (('random/click',), '封印が鍵を拒む', 'Seal rejects', 12),
+    'sealed_container.insert': (('block/vault/insert',), '鍵が差し込まれる', 'Key inserted', 12),
     'sealed_container.scan': ('sealed/scan', '封印が鍵を読み取る', 'Seal scans', 16),
-    'sealed_container.unlock': ('sealed/unlock', '封印が解ける', 'Seal releases', 16),
-    'sealed_container.vent': ('sealed/vent', '冷気が噴き出す', 'Cold gas vents', 16),
-    'sealed_container.open': ('sealed/open', '蓋が開く', 'Lid opens', 16),
-    'sealed_container.rise': ('sealed/rise', '中の台がせり上がる', 'Pedestal rises', 16),
-    'sealed_container.lock': ('sealed/lock', '蓋が閉じて封印される', 'Container seals', 16),
-    'gravity_boots.wall_jump': ('item/gravity_boots_wall_jump', '壁を蹴って跳ぶ', 'Wall jump', 12),
-    'dimensional_pocket.open': ('item/dimensional_pocket_open', '次元ポケットが開く', 'Pocket opens', 8),
-    'dimensional_pocket.close': ('item/dimensional_pocket_close', '次元ポケットが閉じる', 'Pocket closes', 8),
-    'foundry.emerge': ('boss/foundry_emerge', 'ファウンドリが起動する', 'Foundry powers up', 32),
-    'foundry.hurt': ('boss/foundry_hurt', 'ファウンドリの装甲が軋む', 'Foundry armor groans', 16),
-    'foundry.arm_aim': ('boss/foundry_arm_aim', 'ロボットアームが動く', 'Robot arm moves', 24),
-    'foundry.arm_grab': ('boss/foundry_arm_grab', 'アームがつかんで投げる', 'Arm grabs and throws', 24),
-    'foundry.press_aim': ('boss/foundry_press_aim', 'プレス機が狙いを定める', 'Press takes aim', 24),
-    'foundry.press_slam': ('boss/foundry_press_slam', 'プレス機が叩きつける', 'Press slams', 32),
-    'foundry.conveyor_warn': ('boss/foundry_conveyor_warn', 'コンベアの警告音', 'Conveyor warning', 24),
-    'foundry.conveyor_flip': ('boss/foundry_conveyor_flip', 'コンベアが向きを変える', 'Conveyor reverses', 24),
-    'foundry.laser_aim': ('boss/foundry_laser_aim', '溶接レーザーが充填する', 'Welding laser charges', 24),
-    'foundry.laser_fire': ('boss/foundry_laser_fire', '溶接レーザーがなぞる', 'Welding laser sweeps', 24),
-    'foundry.print': ('boss/foundry_print', '製造ラインが印刷する', 'Production line prints', 24),
-    'foundry.line_break': ('boss/foundry_line_break', '製造ラインが止まる', 'Production line breaks', 24),
-    'foundry.enrage': ('boss/foundry_enrage', 'ファウンドリが試作機を呼ぶ', 'Foundry calls its prototypes', 32),
-    'foundry.death': ('boss/foundry_death', 'ファウンドリが崩れ落ちる', 'Foundry collapses', 32),
+    'sealed_container.unlock': (('block/vault/activate',), '封印が解ける', 'Seal releases', 16),
+    'sealed_container.vent': (('random/fizz',), '冷気が噴き出す', 'Cold gas vents', 16),
+    'sealed_container.open': (('block/vault/open_shutter',), '蓋が開く', 'Lid opens', 16),
+    'sealed_container.rise': (('tile/piston/out',), '中の台がせり上がる', 'Pedestal rises', 16),
+    'sealed_container.lock': (('block/trial_spawner/close_shutter',), '蓋が閉じて封印される', 'Container seals', 16),
+    'gravity_boots.wall_jump': (('mob/breeze/shoot',), '壁を蹴って跳ぶ', 'Wall jump', 12),
+    'dimensional_pocket.open': (('block/enderchest/open',), '次元ポケットが開く', 'Pocket opens', 8),
+    'dimensional_pocket.close': (('block/enderchest/close',), '次元ポケットが閉じる', 'Pocket closes', 8),
     'echo_sentinel.emerge': ('boss/echo_sentinel_emerge', '残響の番人が姿を結ぶ', 'Echo Sentinel materializes', 32),
     'echo_sentinel.ambient': ('boss/echo_sentinel_ambient', '残響の番人がざわめく', 'Echo Sentinel hums', 16),
     'echo_sentinel.hurt': ('boss/echo_sentinel_hurt', '残響の番人の像が乱れる', 'Echo Sentinel glitches', 16),
     'echo_sentinel.bolt': ('boss/echo_sentinel_bolt', '光弾が放たれる', 'Light bolts fire', 16),
-    'echo_sentinel.blink': ('boss/echo_sentinel_blink', '残響の番人が跳ぶ', 'Echo Sentinel blinks', 16),
+    'echo_sentinel.blink': (('mob/endermen/portal', 'mob/endermen/portal2'), '残響の番人が跳ぶ', 'Echo Sentinel blinks', 16),
     'echo_sentinel.strike_windup': ('boss/echo_sentinel_strike_windup', '刃に光が集まる', 'Blade gathers light', 16),
     'echo_sentinel.strike': ('boss/echo_sentinel_strike', '光の刃が斬る', 'Light blade slashes', 16),
     'echo_sentinel.lance_aim': ('boss/echo_sentinel_lance_aim', '投影器が狙いを定める', 'Projectors take aim', 24),
     'echo_sentinel.lance_fire': ('boss/echo_sentinel_lance_fire', '光の槍が放たれる', 'Light lances fire', 24),
     'echo_sentinel.circle_cast': ('boss/echo_sentinel_circle_cast', '足元に光の陣が映る', 'A circle of light appears', 20),
-    'echo_sentinel.circle_erupt': ('boss/echo_sentinel_circle_erupt', '光の柱が立ち上がる', 'Pillar of light erupts', 24),
+    'echo_sentinel.circle_erupt': ('android/blade_cast', '光の柱が立ち上がる', 'Pillar of light erupts', 24),
     'echo_sentinel.summon': ('boss/echo_sentinel_summon', '分身が現れる', 'Echoes appear', 20),
     'echo_sentinel.echo_vanish': ('boss/echo_sentinel_echo_vanish', '分身が消える', 'An echo vanishes', 16),
     'echo_sentinel.death_unravel': ('boss/echo_sentinel_death_unravel', '投影がほどける', 'Projection unravels', 32),
-    'echo_sentinel.death_shatter': ('boss/echo_sentinel_death_shatter', '記録結晶が砕ける', 'Record crystal shatters', 32),
+    'echo_sentinel.death_shatter': (('random/glass1', 'random/glass2', 'random/glass3'), '記録結晶が砕ける', 'Record crystal shatters', 32),
     'echo_projector.power_down': ('boss/echo_projector_power_down', '投影器が止まる', 'Projector powers down', 16),
     'gravity_remnant.emerge': ('boss/gravity_remnant_emerge', '槽の中で何かが脈打つ', 'Something throbs in the tank', 32),
-    'containment_tank.crack': ('boss/containment_tank_crack', '封じ込め槽にひびが走る', 'Containment tank cracks', 24),
-    'containment_tank.shatter': ('boss/containment_tank_shatter', '封じ込め槽が砕ける', 'Containment tank shatters', 32),
+    'containment_tank.crack': (('step/stone1', 'step/stone2', 'step/stone3', 'step/stone4', 'step/stone5', 'step/stone6'), '封じ込め槽にひびが走る', 'Containment tank cracks', 24),
+    'containment_tank.shatter': (('random/glass1', 'random/glass2', 'random/glass3'), '封じ込め槽が砕ける', 'Containment tank shatters', 32),
     'gravity_remnant.ambient': ('boss/gravity_remnant_ambient', '重力の澱が脈打つ', 'Gravity Remnant throbs', 16),
-    'gravity_remnant.hurt': ('boss/gravity_remnant_hurt', '殻が欠ける', 'Shell chips', 16),
+    'gravity_remnant.hurt': (('block/basalt/break1', 'block/basalt/break2', 'block/basalt/break3', 'block/basalt/break4'), '殻が欠ける', 'Shell chips', 16),
     'gravity_remnant.debris_launch': ('boss/gravity_remnant_debris_launch', '瓦礫が撃ち出される', 'Rubble hurled', 20),
-    'gravity_debris.impact': ('boss/gravity_debris_impact', '瓦礫が砕ける', 'Rubble smashes', 16),
-    'gravity_remnant.shell_regrow': ('boss/gravity_remnant_shell_regrow', '瓦礫が集まる', 'Rubble gathers', 20),
+    'gravity_debris.impact': (('dig/stone1', 'dig/stone2', 'dig/stone3', 'dig/stone4'), '瓦礫が砕ける', 'Rubble smashes', 16),
+    'gravity_remnant.shell_regrow': (('block/basalt/break1', 'block/basalt/break2', 'block/basalt/break3', 'block/basalt/break4', 'block/basalt/break5'), '瓦礫が集まる', 'Rubble gathers', 20),
     'gravity_remnant.lift': ('boss/gravity_remnant_lift', '重力が反転する', 'Gravity inverts', 24),
-    'gravity_remnant.slam': ('boss/gravity_remnant_slam', '重力が叩きつける', 'Gravity slams down', 24),
+    'gravity_remnant.slam': ('boss/nine_tails_slam', '重力が叩きつける', 'Gravity slams down', 24),
     'gravity_remnant.well_loop': ('boss/gravity_remnant_well_loop', '重力井戸が渦巻く', 'Gravity well swirls', 20),
     'gravity_remnant.death_collapse': ('boss/gravity_remnant_death_collapse', '重力の澱が崩れる', 'Gravity Remnant collapses', 32),
     'gravity_remnant.death_implode': ('boss/gravity_remnant_death_implode', '核がつぶれる', 'Core implodes', 48),
     'horizon_warden.emerge': ('boss/horizon_warden_emerge', 'ホライズン・ウォーデンが目覚める', 'Horizon Warden awakens', 48),
-    'horizon_warden.phase': ('boss/horizon_warden_phase', '外装が弾け飛ぶ', 'Armor bursts off', 32),
+    'horizon_warden.phase': ('boss/nine_tails_purge', '外装が弾け飛ぶ', 'Armor bursts off', 32),
     'horizon_warden.beam_charge': ('boss/horizon_warden_beam_charge', 'ビームをためる', 'Beam charges', 32),
-    'horizon_warden.beam_fire': ('boss/horizon_warden_beam_fire', '事象の地平線ビームが放たれる', 'Event horizon beam fires', 48),
-    'horizon_warden.laser_loop': ('boss/horizon_warden_laser_loop', 'レーザーが焼く', 'Laser burns', 24),
-    'horizon_warden.sweep': ('boss/horizon_warden_sweep', '刃が薙ぎ払う', 'Blade sweeps', 20),
+    'horizon_warden.beam_fire': ('jet_forge/beam_start', '事象の地平線ビームが放たれる', 'Event horizon beam fires', 48),
+    'horizon_warden.laser_loop': ('jet_forge/beam', 'レーザーが焼く', 'Laser burns', 24),
+    'horizon_warden.sweep': ('boss/echo_sentinel_strike', '刃が薙ぎ払う', 'Blade sweeps', 20),
     'horizon_warden.grip': ('boss/horizon_warden_grip', '重力の手がつかむ', 'Gravity grip seizes', 24),
     'horizon_warden.shockwave': ('boss/horizon_warden_shockwave', '衝撃波が走る', 'Shockwave', 32),
     'horizon_warden.death': ('boss/horizon_warden_death', 'ホライズン・ウォーデンが崩れ落ちる', 'Horizon Warden falls', 48),
     'horizon_warden.ambient': ('boss/horizon_warden_ambient', 'ホライズン・ウォーデンがうなる', 'Horizon Warden hums', 20),
-    'horizon_warden.hurt': ('boss/horizon_warden_hurt', 'ホライズン・ウォーデンが傷つく', 'Horizon Warden hurts', 24),
-    'guardian_core.awaken': ('boss/guardian_core_awaken', '封印核が目覚める', 'Guardian core awakens', 32),
-    'vault.unseal': ('boss/vault_unseal', '保管庫の力場が消える', 'Vault field dissipates', 24),
+    'horizon_warden.hurt': ('boss/nine_tails_hurt', 'ホライズン・ウォーデンが傷つく', 'Horizon Warden hurts', 24),
+    'guardian_core.awaken': ('black_hole/formation', '封印核が目覚める', 'Guardian core awakens', 32),
+    'vault.unseal': ('boss/nine_tails_field_down', '保管庫の力場が消える', 'Vault field dissipates', 24),
     'keraunos_tower.charge': ('machine/keraunos_tower_charge', '放電塔が充電する', 'Discharge tower charges', 24),
     'keraunos_tower.discharge': ('machine/keraunos_tower_discharge', '人工の雷が走る', 'Artificial lightning', 48),
-    'keraunos_tower.mode': ('machine/keraunos_tower_mode', '撃ち方が切り替わる', 'Firing mode switches', 8),
-    'impact_generator.absorb': ('machine/impact_generator_absorb', '衝撃が電気に変わる', 'Impact absorbed', 12),
-    'deep_sea_collector.collect': ('machine/deep_sea_collector_collect', '高圧結晶ができる', 'Pressure crystal forms', 12),
+    'keraunos_tower.mode': (('random/click',), '撃ち方が切り替わる', 'Firing mode switches', 8),
+    'impact_generator.absorb': ('android/spark_supply', '衝撃が電気に変わる', 'Impact absorbed', 12),
+    'deep_sea_collector.collect': (('block/amethyst/place1', 'block/amethyst/place2', 'block/amethyst/place3', 'block/amethyst/place4'), '高圧結晶ができる', 'Pressure crystal forms', 12),
     'void_collector.collect': ('machine/void_collector_collect', '虚空の塵が集まる', 'Void dust gathers', 12),
-    'fulgurite.form': ('nature/fulgurite_form', '砂が雷ガラスになる', 'Sand fuses into fulgurite', 20),
+    'fulgurite.form': (('block/amethyst/place1', 'block/amethyst/place2', 'block/amethyst/place3', 'block/amethyst/place4'), '砂が雷ガラスになる', 'Sand fuses into fulgurite', 20),
     'ergosphere_leviathan.emerge': ('boss/ergosphere_leviathan_emerge', '炉心に渦が開く', 'A vortex opens in the core', 48),
     'ergosphere_leviathan.ambient': ('boss/ergosphere_leviathan_ambient', 'エルゴ球の大蛇が歌う', 'Ergosphere Leviathan sings', 32),
     'ergosphere_leviathan.hurt': ('boss/ergosphere_leviathan_hurt', '鱗がきしむ', 'Scales grind', 20),
     'ergosphere_leviathan.roar': ('boss/ergosphere_leviathan_roar', 'エルゴ球の大蛇が吠える', 'Ergosphere Leviathan roars', 48),
-    'ergosphere_leviathan.dive': ('boss/ergosphere_leviathan_dive', 'エルゴ球の大蛇が突進する', 'Ergosphere Leviathan dives', 32),
+    'ergosphere_leviathan.dive': ('boss/nine_tails_dash', 'エルゴ球の大蛇が突進する', 'Ergosphere Leviathan dives', 32),
     'ergosphere_leviathan.breath_charge': ('boss/ergosphere_leviathan_breath_charge', '口の渦が吸い込む', 'The maw draws in', 32),
-    'ergosphere_leviathan.breath_fire': ('boss/ergosphere_leviathan_breath_fire', '渦の光線が放たれる', 'Vortex breath fires', 48),
-    'ergosphere_leviathan.shed': ('boss/ergosphere_leviathan_shed', '鱗が剥がれる', 'Scales shed', 24),
+    'ergosphere_leviathan.breath_fire': ('boss/nine_tails_beam', '渦の光線が放たれる', 'Vortex breath fires', 48),
+    'ergosphere_leviathan.shed': (('mob/turtle/armor',), '鱗が剥がれる', 'Scales shed', 24),
     'ergosphere_leviathan.death': ('boss/ergosphere_leviathan_death', 'エルゴ球の大蛇が沈んでいく', 'Ergosphere Leviathan sinks', 48),
-    'ergosphere_leviathan.implode': ('boss/ergosphere_leviathan_implode', '渦がつぶれる', 'The vortex collapses', 48),
-    'ergosphere_leviathan.hatchling': ('boss/ergosphere_leviathan_hatchling', '小さな何かが鳴く', 'Something small chirps', 16),
+    'ergosphere_leviathan.implode': ('boss/gravity_remnant_death_implode', '渦がつぶれる', 'The vortex collapses', 48),
+    'ergosphere_leviathan.hatchling': (('mob/silverfish/say1', 'mob/silverfish/say2', 'mob/silverfish/say3', 'mob/silverfish/say4'), '小さな何かが鳴く', 'Something small chirps', 16),
     'ergosphere_leviathan.rumble': ('boss/ergosphere_leviathan_rumble', '床の下で何かがうごめく', 'Something stirs beneath the floor', 48),
-    'ergosphere_leviathan.swallow': ('boss/ergosphere_leviathan_swallow', '顎が閉じる', 'Jaws snap shut', 32),
-    'ergosphere_leviathan.whip': ('boss/ergosphere_leviathan_whip', '尾が薙ぎ払う', 'The tail lashes', 24),
-    'ergosphere_leviathan.molt': ('boss/ergosphere_leviathan_molt', '鱗が弾け飛ぶ', 'Scales burst away', 48),
+    'ergosphere_leviathan.swallow': (('mob/ravager/bite1', 'mob/ravager/bite2', 'mob/ravager/bite3'), '顎が閉じる', 'Jaws snap shut', 32),
+    'ergosphere_leviathan.whip': ('boss/nine_tails_sweep', '尾が薙ぎ払う', 'The tail lashes', 24),
+    'ergosphere_leviathan.molt': ('boss/nine_tails_purge', '鱗が弾け飛ぶ', 'Scales burst away', 48),
     'ergosphere_leviathan.coil': ('boss/ergosphere_leviathan_coil', '大蛇がとぐろを巻く', 'The Leviathan coils', 32),
     'ergosphere_leviathan.ascend': ('boss/ergosphere_leviathan_ascend', '龍が噴き上がる', 'The wyrm erupts', 64),
     'ergosphere_leviathan.jet_charge': ('boss/ergosphere_leviathan_jet_charge', '角に光が集まる', 'Light gathers in the horns', 32),
     'ergosphere_leviathan.jet': ('boss/ergosphere_leviathan_jet', '相対論的ジェットが薙ぐ', 'Relativistic jets sweep', 48),
     'ergosphere_leviathan.storm': ('boss/ergosphere_leviathan_storm', '特異点が降る', 'Singularities rain', 32),
-    'ergosphere_leviathan.burst': ('boss/ergosphere_leviathan_burst', '床が裂けて何かが噴き上がる', 'Something bursts from the floor', 64),
+    'last_archivist.emerge': ('boss/last_archivist_emerge', '記録が集まる', 'Records gather', 48),
+    'last_archivist.ambient': ('boss/last_archivist_ambient', '最後の記録者がささやく', 'The Last Archivist whispers', 24),
+    'last_archivist.hurt': ('boss/echo_sentinel_hurt', '光輪が揺らぐ', 'The halo wavers', 20),
+    'last_archivist.phase': ('boss/last_archivist_phase', '記録者が姿を変える', 'The Archivist transforms', 48),
+    'last_archivist.judgment_aim': ('boss/last_archivist_judgment_aim', '光輪が狙いを定める', 'The halo takes aim', 32),
+    'last_archivist.judgment_fire': ('boss/last_archivist_judgment_fire', '裁きの光が降る', 'Judgment falls', 48),
+    'last_archivist.verdict': ('boss/last_archivist_verdict', '光の陣が描かれる', 'Circles are drawn', 32),
+    'last_archivist.collapse': ('boss/nine_tails_well_crush', '小さな特異点が落ちる', 'Singularities fall', 32),
+    'last_archivist.recall': ('boss/last_archivist_recall', '記録者が記録を読み上げる', 'The Archivist recites', 32),
+    'last_archivist.nova_charge': ('boss/last_archivist_nova_charge', '光が内へ集まる', 'Light gathers inward', 48),
+    'last_archivist.nova': ('boss/last_archivist_nova', '新星が弾ける', 'Nova bursts', 64),
+    'last_archivist.death': ('boss/last_archivist_death', '光輪が砕ける', 'The halo shatters', 48),
+    'last_archivist.death_flash': ('boss/last_archivist_death_flash', '最後の光', 'The last light', 64),
+    'genesis.form': ('machine/multiblock_formed', '創世炉が組み上がる', 'Genesis Engine assembles', 24),
+    'genesis.ambient': ('genesis/ambient', '創世炉が脈打つ', 'Genesis Engine pulses', 32),
+    'genesis.seed': ('genesis/seed', '原初の種が沈む', 'Primordial Seed sinks in', 32),
+    'genesis.ignite': ('genesis/ignite', '種火がともる', 'The seed ignites', 64),
+    'genesis.surge': ('genesis/surge', '宇宙がうねる', 'Proto-universe surges', 48),
+    'genesis.alarm': ('genesis/alarm', '暴走の兆し', 'Surge warning', 64),
+    'genesis.collapse': ('black_hole/formation', '宇宙が崩れかける', 'Proto-universe collapses', 64),
+    'genesis.lever': (('random/click',), '投入が切り替わる', 'Feed toggles', 16),
+    'genesis.birth_collapse': ('boss/gravity_remnant_death_implode', '光が一点に落ちる', 'Light falls into a point', 96),
+    'genesis.big_bang': ('genesis/big_bang', '宇宙が生まれる', 'A universe is born', 128),
+    'genesis.sky': ('genesis/sky', '銀河が空へ昇る', 'A galaxy rises into the sky', 128),
+    'genesis.synth': ('machine/void_collector_collect', '質量が生まれる', 'Mass is synthesized', 24),
+    'foundry.emerge': ('boss/foundry_emerge', 'ファウンドリが起動する', 'Foundry powers up', 32),
+    'foundry.hurt': (('mob/irongolem/hit1', 'mob/irongolem/hit2', 'mob/irongolem/hit3', 'mob/irongolem/hit4'), 'ファウンドリの装甲が軋む', 'Foundry armor groans', 16),
+    'foundry.arm_aim': ('boss/foundry_arm_aim', 'ロボットアームが動く', 'Robot arm moves', 24),
+    'foundry.arm_grab': (('tile/piston/in',), 'アームがつかんで投げる', 'Arm grabs and throws', 24),
+    'foundry.press_aim': ('boss/foundry_press_aim', 'プレス機が狙いを定める', 'Press takes aim', 24),
+    'foundry.press_slam': (('random/anvil_land',), 'プレス機が叩きつける', 'Press slams', 32),
+    'foundry.conveyor_warn': ('boss/foundry_conveyor_warn', 'コンベアの警告音', 'Conveyor warning', 24),
+    'foundry.conveyor_flip': (('tile/piston/in',), 'コンベアが向きを変える', 'Conveyor reverses', 24),
+    'foundry.laser_aim': ('android/railgun_charge', '溶接レーザーが充填する', 'Welding laser charges', 24),
+    'foundry.laser_fire': ('boss/nine_tails_beam', '溶接レーザーがなぞる', 'Welding laser sweeps', 24),
+    'foundry.print': (('block/crafter/craft',), '製造ラインが印刷する', 'Production line prints', 24),
+    'foundry.line_break': ('boss/echo_projector_power_down', '製造ラインが止まる', 'Production line breaks', 24),
+    'foundry.enrage': ('boss/foundry_enrage', 'ファウンドリが試作機を呼ぶ', 'Foundry calls its prototypes', 32),
+    'foundry.death': ('boss/foundry_death', 'ファウンドリが崩れ落ちる', 'Foundry collapses', 32),
+    # アンドロイド（0.12.0。バニラの音の代わり）
+    'android.power_down': ('android/power_down', 'アンドロイドの充電が切れる', 'Android powers down', 16),
+    'android.charge_start': (('block/copper_bulb/toggle',), 'アンドロイドが充電を始める', 'Android starts charging', 16),
+    'android.charged': (('note/iron_xylophone',), 'アンドロイドの充電が満ちる', 'Android is fully charged', 16),
+    'android.gunner_shot': ('android/gunner_shot', '小型銃が撃たれる', 'Pistol fires', 32),
+    'android.railgun_assemble': ('android/railgun_assemble', 'レールガンが組み上がる', 'Railgun assembles', 24),
+    'android.railgun_charge': ('android/railgun_charge', 'レールガンがためる', 'Railgun charges', 32),
+    'android.railgun_fire': ('android/railgun_fire', 'レールガンが放たれる', 'Railgun fires', 64),
+    'android.ring_inflate': ('android/ring_inflate', '浮き輪がふくらむ', 'Float ring inflates', 16),
+    # 画面のボタンを押した音（バニラのボタンと同じく、字幕は出さない）
+    'ui.click': (('random/click_stereo',), None, None, 16),
+    # 刀型（0.22.0）
+    'android.katana_draw': ('android/katana_draw', '刀が抜かれる', 'Katana drawn', 16),
+    'android.katana_sheathe': (('item/armor/equip_netherite1', 'item/armor/equip_netherite2', 'item/armor/equip_netherite3', 'item/armor/equip_netherite4'), '刀が納められる', 'Katana sheathed', 16),
+    'android.katana_swing': (('entity/player/attack/sweep1', 'entity/player/attack/sweep2', 'entity/player/attack/sweep3', 'entity/player/attack/sweep4', 'entity/player/attack/sweep5', 'entity/player/attack/sweep6', 'entity/player/attack/sweep7'), '刀が振られる', 'Katana swings', 16),
+    'android.katana_step': (('random/bow',), '刀型が踏み込む', 'Katana Android lunges', 24),
+    'android.katana_iai_charge': ('android/katana_iai_charge', '刀型が居合の構えを取る', 'Katana Android readies a draw', 32),
+    'android.katana_iai_flash': ('boss/echo_sentinel_strike', '二刀が閃く', 'Twin blades flash', 48),
+    'android.katana_iai_release': ('android/katana_iai_release', '紅刀が響き、斬撃が走る', 'Blade rings, slashes erupt', 48),
+    # 放電型（0.23.0）
+    'android.spark_arc': ('android/spark_arc', '放電が走る', 'Arc crackles', 24),
+    'android.spark_palm': ('boss/nine_tails_mortar_land', '掌底から放電がはじける', 'Palm discharge snaps', 16),
+    'android.spark_field': ('android/spark_field', '電場が張られる', 'Electric field hums', 16),
+    'android.spark_tenrai_charge': ('machine/keraunos_tower_charge', '放電型が電荷を溜める', 'Spark Android gathers charge', 32),
+    'android.spark_tenrai_strike': ('machine/keraunos_tower_discharge', '天雷が落ちる', 'Lightning strikes down', 80),
+    'android.spark_supply': ('android/spark_supply', '放電型が仲間へ給電する', 'Spark Android shares power', 12),
+    'android.spark_link': ('android/spark_supply', '放電型が電力を注ぎ足す', 'Spark Android lends charge', 16),
+    'android.spark_play': (('block/copper_bulb/toggle',), '指先で火花がはじける', 'Fingertip sparks snap', 8),
+    'ergosphere_leviathan.memory_discharge': ('machine/keraunos_tower_discharge', '残骸から放電が走る', 'Wreck discharges', 32),
+    'ergosphere_leviathan.burst': ('boss/horizon_warden_shockwave', '床が裂けて何かが噴き上がる', 'Something bursts from the floor', 64),
     'ergosphere_leviathan.rise': ('boss/ergosphere_leviathan_rise', '大蛇が渦を巻いて昇る', 'The Leviathan spirals upward', 48),
-    'foundry.online': ('boss/foundry_online', 'ファウンドリが動き出す', 'Foundry comes online', 32),
-    'foundry.dying': ('boss/foundry_dying', 'モーターが力尽きていく', 'Motors wind down', 24),
-    'echo_sentinel.awake': ('boss/echo_sentinel_awake', '残響の番人が目覚める', 'Echo Sentinel awakens', 32),
-    'gravity_remnant.pulse': ('boss/gravity_remnant_pulse', '核が脈打つ', 'Core throbs', 24),
-    'last_archivist.dissolve': ('boss/last_archivist_dissolve', '体が光の塵になる', 'Body dissolves into light', 32),
-    'last_archivist.inhale': ('boss/last_archivist_inhale', '特異点が吸い込む', 'The singularity draws in', 48),
+    # ボスのうなり（出現から倒されるまでくり返す。ずっと鳴るので字幕は出さない）
+    'ergosphere_leviathan.drone': ('boss/ergosphere_leviathan_drone', None, None, 64),
+    'horizon_warden.drone': ('boss/foundry_drone', None, None, 64),
+    'echo_sentinel.drone': ('boss/last_archivist_drone', None, None, 64),
+    'gravity_remnant.drone': ('boss/gravity_remnant_drone', None, None, 64),
+    'foundry.drone': ('boss/foundry_drone', None, None, 64),
+    'last_archivist.drone': ('boss/last_archivist_drone', None, None, 64),
+    'black_hole.devour': ('black_hole/devour', 'ブロックが炉心へ吸い込まれる', 'Blocks get pulled into the core', 24),
     'android.blade_cast': ('android/blade_cast', '光柱を呼ぶ', 'Light pillars summoned', 24),
-    'android.tend': ('android/tend', 'アンドロイドが植物の世話をする', 'Android tends a plant', 12),
-    'android.sweep': ('android/sweep', 'アンドロイドが床を掃く', 'Android sweeps', 12),
+    'android.tend': (('item/plant/crop1', 'item/plant/crop2', 'item/plant/crop3', 'item/plant/crop4', 'item/plant/crop5', 'item/plant/crop6'), 'アンドロイドが植物の世話をする', 'Android tends a plant', 12),
+    'android.sweep': (('item/brush/brushing_generic1', 'item/brush/brushing_generic2', 'item/brush/brushing_generic3', 'item/brush/brushing_generic4'), 'アンドロイドが床を掃く', 'Android sweeps', 12),
     'android.chatter': ('android/chatter', 'アンドロイドがおしゃべりする', 'Androids chatter', 12),
-    'android.thruster': ('android/thruster', None, None, 16),  # くり返し鳴るので字幕は出さない
-    'horizon_warden.bolt_hit': ('boss/horizon_warden_bolt_hit', '光弾がはじける', 'Light bolt bursts', 24),
-    'last_archivist.floor_fade': ('boss/last_archivist_floor_fade', 'ホログラムの床が消える', 'Hologram floor fades', 32),
+    'android.thruster': ('drone/jet', None, None, 16),  # くり返し鳴るので字幕は出さない
+    'horizon_warden.bolt_hit': ('boss/nine_tails_orb', '光弾がはじける', 'Light bolt bursts', 24),
+    'last_archivist.floor_fade': ('boss/nine_tails_field_down', 'ホログラムの床が消える', 'Hologram floor fades', 32),
     'security_drone.sputter': ('ruin/security_drone_sputter', 'ドローンが火花を散らす', 'Drone sparks', 16),
     # ドローン輸送（0.14.0）
     'drone.rotor': ('drone/rotor', '輸送ドローンが飛ぶ', 'Cargo drone hums', 16),
     'drone.jet': ('drone/jet', 'ジェットのドローンが飛ぶ', 'Jet drone roars', 24),
     'drone.hover': ('drone/hover', '反重力のドローンが浮かぶ', 'Anti-gravity drone hums', 16),
     'drone.print': ('drone/print', '印刷ヘッドが層を描く', 'Print head draws a layer', 12),
-    'drone.print_start': ('drone/print_start', 'ドローンの印刷が始まる', 'Drone printing starts', 16),
-    'drone.printed': ('drone/printed', 'ドローンが印刷し終わる', 'Drone printed', 16),
-    'drone.arm_retract': ('drone/arm_retract', '印刷の腕がしまわれる', 'Print arm retracts', 12),
-    'drone.phase': ('drone/phase', 'ドローンが壁を抜ける', 'Drone phases through a wall', 16),
-    'drone.dismantle': ('drone/dismantle', 'ドローンが解体される', 'Drone is dismantled', 16),
-    'drone_port.hatch_open': ('drone_port/hatch_open', '発着ポートの扉が開く', 'Drone port hatch opens', 16),
-    'drone_port.hatch_close': ('drone_port/hatch_close', '発着ポートの扉が閉じる', 'Drone port hatch closes', 16),
-    'drone_port.lift': ('drone_port/lift', '昇降台が動く', 'Lift moves', 12),
-    'drone_port.clamp': ('drone_port/clamp', 'ドローンの爪が箱をつかむ', 'Drone claws grip a crate', 12),
-    'drone_port.pack': ('drone_port/pack', '荷物が梱包される', 'Cargo is packed', 12),
+    'drone.print_start': (('block/crafter/craft',), 'ドローンの印刷が始まる', 'Drone printing starts', 16),
+    'drone.printed': ('drone_port/arrive', 'ドローンが印刷し終わる', 'Drone printed', 16),
+    'drone.arm_retract': (('tile/piston/in',), '印刷の腕がしまわれる', 'Print arm retracts', 12),
+    'drone.dismantle': ('boss/nine_tails_tail_break', 'ドローンが解体される', 'Drone is dismantled', 16),
+    'drone.phase': (('mob/endermen/portal', 'mob/endermen/portal2'), 'ドローンが壁を抜ける', 'Drone phases through a wall', 16),
+    'drone_port.hatch_open': (('block/iron_trapdoor/open1', 'block/iron_trapdoor/open2', 'block/iron_trapdoor/open3', 'block/iron_trapdoor/open4'), '発着ポートの扉が開く', 'Drone port hatch opens', 16),
+    'drone_port.hatch_close': (('block/iron_trapdoor/close1', 'block/iron_trapdoor/close2', 'block/iron_trapdoor/close3', 'block/iron_trapdoor/close4'), '発着ポートの扉が閉じる', 'Drone port hatch closes', 16),
+    'drone_port.lift': (('tile/piston/out',), '昇降台が動く', 'Lift moves', 12),
+    'drone_port.clamp': (('block/chain/break1', 'block/chain/break2', 'block/chain/break3', 'block/chain/break4'), 'ドローンの爪が箱をつかむ', 'Drone claws grip a crate', 12),
+    'drone_port.pack': (('block/barrel/close',), '荷物が梱包される', 'Cargo is packed', 12),
     'drone_port.arrive': ('drone_port/arrive', '荷物が届く', 'Cargo arrives', 16),
-    # ボスのうなり（出現から倒されるまでくり返す。ずっと鳴るので字幕は出さない）
-    'ergosphere_leviathan.drone': ('boss/ergosphere_leviathan_drone', None, None, 64),
-    'horizon_warden.drone': ('boss/horizon_warden_drone', None, None, 64),
-    'echo_sentinel.drone': ('boss/echo_sentinel_drone', None, None, 64),
-    'gravity_remnant.drone': ('boss/gravity_remnant_drone', None, None, 64),
-    'foundry.drone': ('boss/foundry_drone', None, None, 64),
-    'last_archivist.drone': ('boss/last_archivist_drone', None, None, 64),
-    'last_archivist.emerge': ('boss/last_archivist_emerge', '記録が集まる', 'Records gather', 48),
-    'last_archivist.ambient': ('boss/last_archivist_ambient', '最後の記録者がささやく', 'The Last Archivist whispers', 24),
-    'last_archivist.hurt': ('boss/last_archivist_hurt', '光輪が揺らぐ', 'The halo wavers', 20),
-    'last_archivist.phase': ('boss/last_archivist_phase', '記録者が姿を変える', 'The Archivist transforms', 48),
-    'last_archivist.judgment_aim': ('boss/last_archivist_judgment_aim', '光輪が狙いを定める', 'The halo takes aim', 32),
-    'last_archivist.judgment_fire': ('boss/last_archivist_judgment_fire', '裁きの光が降る', 'Judgment falls', 48),
-    'last_archivist.verdict': ('boss/last_archivist_verdict', '光の陣が描かれる', 'Circles are drawn', 32),
-    'last_archivist.collapse': ('boss/last_archivist_collapse', '小さな特異点が落ちる', 'Singularities fall', 32),
-    'last_archivist.recall': ('boss/last_archivist_recall', '記録者が記録を読み上げる', 'The Archivist recites', 32),
-    'last_archivist.nova_charge': ('boss/last_archivist_nova_charge', '光が内へ集まる', 'Light gathers inward', 48),
-    'last_archivist.nova': ('boss/last_archivist_nova', '新星が弾ける', 'Nova bursts', 64),
-    'last_archivist.death': ('boss/last_archivist_death', '光輪が砕ける', 'The halo shatters', 48),
-    'last_archivist.death_flash': ('boss/last_archivist_death_flash', '最後の光', 'The last light', 64),
-    'genesis.form': ('genesis/form', '創世炉が組み上がる', 'Genesis Engine assembles', 24),
-    'genesis.ambient': ('genesis/ambient', '創世炉が脈打つ', 'Genesis Engine pulses', 32),
-    'genesis.seed': ('genesis/seed', '原初の種が沈む', 'Primordial Seed sinks in', 32),
-    'genesis.ignite': ('genesis/ignite', '種火がともる', 'The seed ignites', 64),
-    'genesis.surge': ('genesis/surge', '宇宙がうねる', 'Proto-universe surges', 48),
-    'genesis.alarm': ('genesis/alarm', '暴走の兆し', 'Surge warning', 64),
-    'genesis.collapse': ('genesis/collapse', '宇宙が崩れかける', 'Proto-universe collapses', 64),
-    'genesis.lever': ('genesis/lever', '投入が切り替わる', 'Feed toggles', 16),
-    'genesis.birth_collapse': ('genesis/birth_collapse', '光が一点に落ちる', 'Light falls into a point', 96),
-    'genesis.big_bang': ('genesis/big_bang', '宇宙が生まれる', 'A universe is born', 128),
-    'genesis.sky': ('genesis/sky', '銀河が空へ昇る', 'A galaxy rises into the sky', 128),
-    'genesis.synth': ('genesis/synth', '質量が生まれる', 'Mass is synthesized', 24),
-    # 降着ジェット鍛造炉（0.15.0）
-    'black_hole.open': ('black_hole/open', 'ブラックホールが開く', 'Black hole opens', 32),
+    'foundry.online': ('boss/foundry_online', 'ファウンドリが動き出す', 'Foundry comes online', 32),
+    'foundry.dying': ('boss/foundry_dying', 'モーターが力尽きていく', 'Motors wind down', 24),
+    'echo_sentinel.awake': ('boss/echo_sentinel_awake', '残響の番人が目覚める', 'Echo Sentinel awakens', 32),
+    'gravity_remnant.pulse': ('jet_forge/pulse', '核が脈打つ', 'Core throbs', 24),
+    'last_archivist.dissolve': ('boss/echo_sentinel_death_unravel', '体が光の塵になる', 'Body dissolves into light', 32),
+    'last_archivist.inhale': ('machine/wormhole_generator_charge', '特異点が吸い込む', 'The singularity draws in', 48),
     'jet_forge.formed': ('jet_forge/formed', 'ジェット鍛造炉が組み上がる', 'Jet Forge assembles', 64),
+    'jet_forge.jet': ('jet_forge/jet', 'ジェットが轟く', 'Jets thunder', 80),
+    'jet_forge.arc': ('jet_forge/arc', '収束リングがうなる', 'Collimators hum', 32),
     'jet_forge.warning': ('jet_forge/warning', '鍛造炉の起動警報', 'Jet Forge warning', 48),
     'jet_forge.spool': ('jet_forge/spool', 'ジェットが噴き出す', 'Jets ignite', 96),
     'jet_forge.focus': ('jet_forge/focus', '収束リングが入る', 'Collimator engages', 64),
     'jet_forge.beam_start': ('jet_forge/beam_start', 'ビームが素材に届く', 'Beam strikes', 96),
     'jet_forge.beam': ('jet_forge/beam', 'ビームがうなる', 'Beam roars', 48),
-    'jet_forge.jet': ('jet_forge/jet', 'ジェットが轟く', 'Jets thunder', 80),
-    'jet_forge.arc': ('jet_forge/arc', '収束リングがうなる', 'Collimators hum', 32),
     'jet_forge.pulse': ('jet_forge/pulse', 'ビームが脈打つ', 'Beam pulses', 48),
     'jet_forge.finish': ('jet_forge/finish', '鍛造の仕上げの衝撃', 'Forging shockwave', 128),
     'jet_forge.cool': ('jet_forge/cool', '冷媒が吹きつける', 'Coolant vents', 32),
-    'jet_forge.collect': ('jet_forge/collect', '完成品が回収口に収まる', 'Ingot collected', 24),
-    # アンドロイド（0.12.0。バニラの音の代わり）
-    'android.power_down': ('android/power_down', 'アンドロイドの充電が切れる', 'Android powers down', 16),
-    'android.charge_start': ('android/charge_start', 'アンドロイドが充電を始める', 'Android starts charging', 16),
-    'android.charged': ('android/charged', 'アンドロイドの充電が満ちる', 'Android is fully charged', 16),
-    'android.gunner_shot': ('android/gunner_shot', '小型銃が撃たれる', 'Pistol fires', 32),
-    'android.railgun_assemble': ('android/railgun_assemble', 'レールガンが組み上がる', 'Railgun assembles', 24),
-    'android.railgun_charge': ('android/railgun_charge', 'レールガンがためる', 'Railgun charges', 32),
-    'android.railgun_fire': ('android/railgun_fire', 'レールガンが放たれる', 'Railgun fires', 64),
-    'android.ring_inflate': ('android/ring_inflate', '浮き輪がふくらむ', 'Float ring inflates', 16),
-    # 刀型（0.22.0）
-    'android.katana_draw': ('android/katana_draw', '刀が抜かれる', 'Katana drawn', 16),
-    'android.katana_sheathe': ('android/katana_sheathe', '刀が納められる', 'Katana sheathed', 16),
-    'android.katana_swing': ('android/katana_swing', '刀が振られる', 'Katana swings', 16),
-    'android.katana_step': ('android/katana_step', '刀型が踏み込む', 'Katana Android lunges', 24),
-    'android.katana_iai_charge': ('android/katana_iai_charge', '刀型が居合の構えを取る', 'Katana Android readies a draw', 32),
-    'android.katana_iai_flash': ('android/katana_iai_flash', '二刀が閃く', 'Twin blades flash', 48),
-    'android.katana_iai_release': ('android/katana_iai_release', '紅刀が響き、斬撃が走る', 'Blade rings, slashes erupt', 48),
-    # 放電型（0.23.0）
-    'android.spark_arc': ('android/spark_arc', '放電が走る', 'Arc crackles', 24),
-    'android.spark_palm': ('android/spark_palm', '掌底から放電がはじける', 'Palm discharge snaps', 16),
-    'android.spark_field': ('android/spark_field', '電場が張られる', 'Electric field hums', 16),
-    'android.spark_tenrai_charge': ('android/spark_tenrai_charge', '放電型が電荷を溜める', 'Spark Android gathers charge', 32),
-    'android.spark_tenrai_strike': ('android/spark_tenrai_strike', '天雷が落ちる', 'Lightning strikes down', 80),
-    'android.spark_supply': ('android/spark_supply', '放電型が仲間へ給電する', 'Spark Android shares power', 12),
-    'android.spark_link': ('android/spark_link', '放電型が電力を注ぎ足す', 'Spark Android lends charge', 16),
-    'android.spark_play': ('android/spark_play', '指先で火花がはじける', 'Fingertip sparks snap', 8),
-    'ergosphere_leviathan.memory_discharge': ('ergosphere_leviathan/memory_discharge', '残骸から放電が走る', 'Wreck discharges', 32),
-    # 画面のボタンを押した音（バニラのボタンと同じく、字幕は出さない）
-    'ui.click': ('ui/click', None, None, 16),
+    'jet_forge.collect': ('drone_port/arrive', '完成品が回収口に収まる', 'Ingot collected', 24),
+    # 0.24.0 換装型「ルナール」
+    'android.shift_slash': ('boss/nine_tails_sweep', '尾の刃が薙ぐ', 'Tail blade sweeps', 16),
+    'android.shift_thrust': ('boss/nine_tails_lance', '尾の槍が貫く', 'Tail lance thrusts', 16),
+    'android.shift_shot': ('boss/nine_tails_shot', '尾の砲が光弾を撃つ', 'Tail cannon fires', 24),
+    'android.shift_change': ('android/shift_change', '尾の道具が組み変わる', 'Tail tool changes', 12),
+    'android.shift_sanpen': ('android/shift_sanpen', '狐火が尾に集まる', 'Foxfire gathers in the tail', 24),
+    'android.shift_tend': ('android/shift_tend', '尾をなでる', 'Tail is groomed', 8),
+    # 0.24.0 九尾
+    'nine_tails.drone': ('boss/nine_tails_drone', None, None, 64),
+    'nine_tails.ambient': ('boss/nine_tails_ambient', '九尾の房がさざめく', 'Nine Tails rustles', 24),
+    'nine_tails.hurt': ('boss/nine_tails_hurt', '陶磁の装甲がひび割れる', 'Ceramic armor cracks', 20),
+    'nine_tails.emerge': ('boss/nine_tails_emerge', '狐火が灯り、尾が開く', 'Foxfire kindles and tails unfurl', 48),
+    'nine_tails.awaken': ('boss/nine_tails_awaken', '九尾が鳴く', 'Nine Tails cries out', 48),
+    'nine_tails.cry': ('boss/nine_tails_cry', '九尾が叫ぶ', 'Nine Tails shrieks', 48),
+    'nine_tails.tail_ready': ('boss/nine_tails_tail_ready', '尾が構えられる', 'Tails rise', 24),
+    'nine_tails.sweep': ('boss/nine_tails_sweep', '尾が薙ぎ払う', 'Tails sweep', 32),
+    'nine_tails.slam': ('boss/nine_tails_slam', '尾が叩きつける', 'Tails slam', 32),
+    'nine_tails.dash': ('boss/nine_tails_dash', '九尾が突進する', 'Nine Tails dashes', 32),
+    'nine_tails.lance': ('boss/nine_tails_lance', '尾の槍が伸びる', 'Tail lance extends', 32),
+    'nine_tails.lodged': (('item/trident/ground_impact1', 'item/trident/ground_impact2', 'item/trident/ground_impact3', 'item/trident/ground_impact4'), '尾の槍が壁に刺さる', 'Tail lance sticks in the wall', 24),
+    'nine_tails.cannon': ('boss/nine_tails_cannon', '尾が砲に組み変わる', 'Tails form cannons', 32),
+    'nine_tails.shot': ('boss/nine_tails_shot', '尾の砲が撃つ', 'Tail cannon fires', 32),
+    'nine_tails.mortar': ('boss/nine_tails_mortar', '砲弾が打ち上がる', 'Shell launches', 32),
+    'nine_tails.mortar_land': ('boss/nine_tails_mortar_land', '砲弾が落ちてはじける', 'Shell bursts', 24),
+    'nine_tails.beam': ('boss/nine_tails_beam', '光線が床を薙ぐ', 'Beam sweeps the floor', 32),
+    'nine_tails.scorch': ('boss/nine_tails_scorch', None, None, 12),
+    'nine_tails.foxfire': ('boss/nine_tails_foxfire', '狐火が漂い出す', 'Foxfire drifts out', 32),
+    'nine_tails.orb': ('boss/nine_tails_orb', '狐火がはじける', 'Foxfire pops', 16),
+    'nine_tails.rays_charge': ('jet_forge/focus', '光砲が開いていく', 'Light cannons open', 64),
+    'nine_tails.rays_fire': ('jet_forge/beam_start', '光砲が放たれる', 'Light cannons fire', 64),
+    'nine_tails.rays_hum': ('jet_forge/jet', None, None, 48),
+    'nine_tails.well': ('boss/nine_tails_well', '重力井戸が引き寄せる', 'Gravity well pulls', 32),
+    'nine_tails.well_crush': ('boss/nine_tails_well_crush', '重力井戸がつぶれる', 'Gravity well crushes', 32),
+    'nine_tails.bell': (('block/bell/bell_use01', 'block/bell/bell_use02'), '重力鈴が鳴る', 'Gravity bell rings', 32),
+    'nine_tails.bell_ready': (('note/bell',), '鈴が震える', 'Bell trembles', 24),
+    'nine_tails.bell_wave': (('block/bell/bell_use01', 'block/bell/bell_use02'), '鈴の衝撃波が走る', 'Bell shockwave spreads', 48),
+    'nine_tails.bell_impact': ('boss/nine_tails_well_crush', None, None, 48),
+    'nine_tails.tail_break': ('boss/nine_tails_tail_break', '尾がちぎれる', 'A tail breaks off', 32),
+    'nine_tails.stagger': ('boss/nine_tails_stagger', '九尾がよろめく', 'Nine Tails staggers', 32),
+    'nine_tails.purge': ('boss/nine_tails_purge', '尾と装甲が外れ落ちる', 'Tails and armor purge', 48),
+    'nine_tails.mask_break': (('block/decorated_pot/shatter1', 'block/decorated_pot/shatter2', 'block/decorated_pot/shatter3', 'block/decorated_pot/shatter4', 'block/decorated_pot/shatter5'), '狐面が割れる', 'Fox mask shatters', 32),
+    'nine_tails.field_up': ('boss/nine_tails_field_up', '力場が立ち上がる', 'Force field rises', 48),
+    'nine_tails.field_down': ('boss/nine_tails_field_down', '力場が消える', 'Force field fades', 48),
+    'nine_tails.death': ('boss/nine_tails_death', '九尾の狐火が散る', 'Nine Tails fades away', 48),
+    'nine_tails.shield': ('boss/nine_tails_shield', '尾が盾に組まれる', 'Tails lock into a shield', 32),
+    'nine_tails.shield_reflect': ('boss/nine_tails_shield_reflect', '盾の尾がはね返す', 'Tail shield deflects', 32),
+}
+# 同じ音源を使う装置にも、機構の重さに応じた回転数と音量を持たせる。
+SOUND_PLAYBACK = {
+    'advanced_worldline_anchor_running': {'pitch': 0.83},
+    'casimir_cavity_running': {'pitch': 1.12},
+    'inertial_stabilizer_running': {'pitch': 0.94},
+    'wormhole_stabilizer_running': {'pitch': 1.06},
+    'degenerate_compactor_running': {'pitch': 0.88},
+    'pasta_accumulator_running': {'pitch': 0.76},
+    'laser_cooler_running': {'pitch': 1.14},
+    'tidal_spindle_running': {'pitch': 0.84},
+    'food_printer_running': {'pitch': 1.15},
+    'halo_collector_running': {'volume': 0.75},
+    'tipler_cylinder_running': {'pitch': 0.8, 'volume': 0.7},
+    'android.katana_swing': {'volume': 0.7},
+    'android.shift_slash': {'pitch': 1.12},
+    'android.shift_thrust': {'pitch': 1.08},
+    'android.shift_shot': {'pitch': 1.15},
+    'gravity_boots.wall_jump': {'pitch': 1.12, 'volume': 0.7},
+    'ergosphere_leviathan.whip': {'volume': 0.4},
+    'foundry.laser_aim': {'pitch': 1.2},
+    'foundry.laser_fire': {'volume': 0.65},
+    'last_archivist.inhale': {'pitch': 1.25},
+    'last_archivist.hurt': {'volume': 0.8},
+    'last_archivist.floor_fade': {'volume': 0.65},
+    'vault.unseal': {'volume': 0.65},
 }
 # 音のファイルがまだないときに代わりに鳴らすバニラの音（ファイルを置けば自動でそちらに替わる）
 SOUND_FALLBACKS = {
@@ -3369,12 +3470,9 @@ SOUND_FALLBACKS = {
     'ergosphere_leviathan.dive': 'minecraft:entity.phantom.swoop',
     'ergosphere_leviathan.breath_charge': 'minecraft:entity.warden.sonic_charge',
     'ergosphere_leviathan.breath_fire': 'minecraft:entity.warden.sonic_boom',
-    'ergosphere_leviathan.shed': 'minecraft:entity.shulker.shoot',
     'ergosphere_leviathan.death': 'minecraft:entity.ender_dragon.death',
     'ergosphere_leviathan.implode': 'minecraft:entity.generic.explode',
-    'ergosphere_leviathan.hatchling': 'minecraft:entity.silverfish.ambient',
     'ergosphere_leviathan.rumble': 'minecraft:entity.warden.dig',
-    'ergosphere_leviathan.swallow': 'minecraft:entity.ravager.attack',
     'ergosphere_leviathan.whip': 'minecraft:entity.player.attack.sweep',
     'ergosphere_leviathan.molt': 'minecraft:entity.zombie.break_wooden_door',
     'ergosphere_leviathan.coil': 'minecraft:entity.ender_dragon.flap',
@@ -3402,66 +3500,53 @@ SOUND_FALLBACKS = {
     'genesis.surge': 'minecraft:block.respawn_anchor.deplete',
     'genesis.alarm': 'minecraft:block.bell.resonate',
     'genesis.collapse': 'minecraft:entity.generic.explode',
-    'genesis.lever': 'minecraft:block.lever.click',
     'genesis.birth_collapse': 'minecraft:block.portal.trigger',
     'genesis.big_bang': 'minecraft:entity.wither.spawn',
     'genesis.sky': 'minecraft:ui.toast.challenge_complete',
     'genesis.synth': 'minecraft:block.amethyst_block.resonate',
     'horizon_warden.ambient': 'minecraft:block.beacon.ambient',
-    'sealed_container.denied': 'minecraft:block.dispenser.fail',
-    'sealed_container.insert': 'minecraft:block.vault.insert_item',
     'sealed_container.scan': 'minecraft:block.beacon.activate',
-    'sealed_container.unlock': 'minecraft:block.vault.activate',
-    'sealed_container.vent': 'minecraft:block.fire.extinguish',
-    'sealed_container.open': 'minecraft:block.vault.open_shutter',
-    'sealed_container.rise': 'minecraft:block.beacon.power_select',
-    'sealed_container.lock': 'minecraft:block.vault.close_shutter',
-    'gravity_boots.wall_jump': 'minecraft:entity.breeze.jump',
     'foundry.emerge': 'minecraft:block.beacon.activate',
-    'foundry.hurt': 'minecraft:entity.iron_golem.hurt',
     'foundry.arm_aim': 'minecraft:block.piston.extend',
-    'foundry.arm_grab': 'minecraft:entity.iron_golem.attack',
     'foundry.press_aim': 'minecraft:block.vault.activate',
-    'foundry.press_slam': 'minecraft:block.anvil.land',
     'foundry.conveyor_warn': 'minecraft:block.note_block.pling',
-    'foundry.conveyor_flip': 'minecraft:block.piston.contract',
     'foundry.laser_aim': 'minecraft:block.beacon.power_select',
     'foundry.laser_fire': 'minecraft:entity.guardian.attack',
-    'foundry.print': 'minecraft:block.crafter.craft',
     'foundry.line_break': 'minecraft:block.beacon.deactivate',
     'foundry.enrage': 'minecraft:block.respawn_anchor.charge',
     'foundry.death': 'minecraft:entity.generic.explode',
-    'dimensional_pocket.open': 'minecraft:block.ender_chest.open',
-    'dimensional_pocket.close': 'minecraft:block.ender_chest.close',
 }
 
 
-def sounds_json():
-    """assets/singulo/sounds.json と字幕。音のファイルがそろっているかも確かめる。"""
+def sound_files(base, source):
+    if isinstance(source, tuple):
+        return [f'minecraft:{path}' for path in source]
+    if (base / f'{source}.ogg').is_file():
+        return [f'{MODID}:{source}']
+    path = base / source
+    variants = sorted((p for p in path.parent.glob(f'{path.name}_*.ogg')
+                       if p.stem[len(path.name) + 1:].isdigit()),
+                      key=lambda p: int(p.stem[len(path.name) + 1:]))
+    return [f'{MODID}:{p.relative_to(base).with_suffix("").as_posix()}' for p in variants]
+
+
+def sound_files_and_registry():
+    """同じ宣言から sounds.json、字幕、Java の登録順を生成する。"""
     base = Path(__file__).resolve().parent.parent / 'src' / 'main' / 'resources' / 'assets' / MODID / 'sounds'
     out = {}
     missing = []
     pending = []
     used = set()
-    for name, (path, ja, en, dist) in SOUNDS.items():
-        variants = sorted((q for q in (base / path).parent.glob(f'{Path(path).name}_*.ogg') if q.stem.rsplit('_', 1)[1].isdigit()),
-                          key=lambda q: int(q.stem.rsplit('_', 1)[1]))
-        if (base / f'{path}.ogg').exists():
-            sounds = [{'name': f'{MODID}:{path}', 'attenuation_distance': dist}]
-            used.add(path)
-        elif variants:
-            # 番号つきのファイル（<path>_1.ogg, _2.ogg …）は、ランダムに鳴らすバリエーション
-            sounds = []
-            for q in variants:
-                rel = str(q.relative_to(base)).replace('\\', '/')[:-4]
-                sounds.append({'name': f'{MODID}:{rel}', 'attenuation_distance': dist})
-                used.add(rel)
-        elif name in SOUND_FALLBACKS:
+    for name, (source, ja, en, dist) in SOUNDS.items():
+        files = sound_files(base, source)
+        playback = {'attenuation_distance': dist, **SOUND_PLAYBACK.get(name, {})}
+        sounds = [{'name': file, **playback} for file in files]
+        used.update(file.split(':', 1)[1] for file in files if file.startswith(f'{MODID}:'))
+        if not files and name in SOUND_FALLBACKS:
             sounds = [{'name': SOUND_FALLBACKS[name], 'type': 'event'}]
-            pending.append(path)
-        else:
-            missing.append(path)
-            sounds = []
+            pending.append(source)
+        elif not files:
+            missing.append(source)
         if ja is None:
             out[name] = {'sounds': sounds}
         else:
@@ -3471,19 +3556,21 @@ def sounds_json():
                     if str(p.relative_to(base)).replace('\\', '/')[:-4] not in used)
     if missing:
         raise SystemExit(f'効果音のファイルがない: {missing}')
-    # Java 側（SinguloSounds.NAMES）に登録がないと、鳴らした瞬間にゲームが落ちる
-    java = (Path(__file__).resolve().parent.parent / 'src' / 'main' / 'java' / 'io' / 'github' / 'genichimaruo' / 'singulo'
-            / 'registry' / 'SinguloSounds.java').read_text(encoding='utf-8')
-    names_block = java[java.index('NAMES = {'):java.index('};', java.index('NAMES = {'))]
-    registered = set(re.findall(r'"([a-z0-9_.]+)"', names_block))
-    if set(SOUNDS) != registered:
-        raise SystemExit(f'SinguloSounds.NAMES と SOUNDS が合わない: Java に足りない {sorted(set(SOUNDS) - registered)}、'
-                         f'余分 {sorted(registered - set(SOUNDS))}')
     if unused:
         print(f'  使っていない効果音のファイル: {unused}')
     if pending:
         print(f'  まだファイルがなく、バニラの音で代用している効果音: {len(pending)} 件')
     write_json(ASSETS / 'sounds.json', out)
+    names = ',\n'.join(f'            "{name}"' for name in SOUNDS)
+    JAVA.mkdir(parents=True, exist_ok=True)
+    (JAVA / 'GeneratedSoundEvents.java').write_text(
+        f'package {PKG}.generated;\n\n'
+        'import java.util.List;\n\n'
+        '/** Generated from tools/gen_data.py. */\n'
+        'public final class GeneratedSoundEvents {\n'
+        '    private GeneratedSoundEvents() {}\n\n'
+        f'    public static final List<String> IDS = List.of(\n{names}\n    );\n'
+        '}\n', encoding='utf-8')
 
 
 def accessory_item_models():
@@ -3735,7 +3822,7 @@ def tags():
         'minecraft:enderman', 'minecraft:shulker', mid_entity('horizon_warden'), mid_entity('gravity_remnant')]})
     write_json(t / 'c' / 'tags' / 'entity_type' / 'bosses.json', {'values': [mid_entity(b) for b in
                                                                            ('horizon_warden', 'echo_sentinel', 'gravity_remnant',
-                                                                            'foundry_overseer')]})
+                                                                            'foundry_overseer', 'nine_tails')]})
     # 潮汐ダメージ（ウォーデンの特異点、のちにPリアクターの潮汐帯）は防具を無視する
     write_json(DATA / 'damage_type' / 'tidal.json', {'message_id': 'singulo.tidal', 'exhaustion': 0.0, 'scaling': 'never'})
     # 降着ジェット鍛造炉のジェットとビーム（防具を無視する）
@@ -3820,12 +3907,13 @@ RUIN_PLACEMENT = {
     'final_lab': (77, 30, 19370504, ['#minecraft:is_overworld']),
     'sunken_reactor': (90, 36, 19370505, ['#minecraft:is_overworld']),
     'android_lab': (51, 19, 19370506, ['#minecraft:is_overworld']),
+    'hangar': (77, 30, 19370507, ['#minecraft:is_overworld']),
 }
 # 地下の遺構を埋める高さ（構造物の床の Y の範囲）。深い遺構ほど後の段階
 # 地下の遺構が避ける構造物の組（始まりのチャンクからの距離）。遺構どうしは、この順で前の（珍しい）遺構を後の遺構が避ける。
 # 要塞と廃坑は避けない（遺構はそれらより後の段階 top_layer_modification で置くので、重なっても遺構の側は欠けない）
 RUIN_AVOID_VANILLA = [('minecraft:ancient_cities', 12), ('minecraft:trial_chambers', 12)]
-RUIN_PRIORITY = ['sunken_reactor', 'final_lab', 'android_lab', 'culture_facility', 'research_building']
+RUIN_PRIORITY = ['sunken_reactor', 'final_lab', 'hangar', 'android_lab', 'culture_facility', 'research_building']
 RUIN_AVOID_RUINS = 10
 
 
@@ -3855,6 +3943,7 @@ RUIN_DEPTH = {
     'final_lab': (-61, -51),      # 構造物の床は落とし穴の底。ドームの床はその5段上（-56〜-46）
     'sunken_reactor': (-60, -54),
     'android_lab': (-38, -26),
+    'hangar': (-46, -38),         # 型紙の高さ36。いちばん上（崩れた搬入口）は -11〜-3
 }
 
 
@@ -3888,6 +3977,9 @@ def craters_data():
 # 沈んだ炉心区画の保管庫の中身（1回の遠征ぶん）: (アイテム, 最小, 最大)。ほかにクリスタルメモリと、ときどきオーバークロック・チップ
 SUNKEN_REACTOR_LOOT = [('エキゾチック物質', 3, 5), ('ジェット凝縮体', 2, 3), ('H凝縮体', 1, 2)]
 
+# 機体格納庫の保管庫の中身（1回の遠征ぶん）: (アイテム, 最小, 最大)。ほかにクリスタルメモリ
+HANGAR_LOOT = [('精密アクチュエーター', 2, 4), ('高圧結晶', 2, 3), ('アンドロイドキット', 1, 2)]
+
 # 地下アンドロイド研究所の保管庫の中身（1回の遠征ぶん）: (アイテム, 最小, 最大)。ほかにクリスタルメモリ
 ANDROID_FACTORY_LOOT = [('精密アクチュエーター', 2, 3), ('アンドロイドキット', 2, 4), ('自己修理キット', 1, 3)]
 
@@ -3897,6 +3989,8 @@ BOSS_LOOT = {
     'gravity_remnant': [('縮退核', 3, 3), ('高圧結晶', 2, 4)],
     'ergosphere_leviathan': [('渦の断章', 1, 1), ('エキゾチック物質', 4, 6), ('H凝縮体', 2, 3)],
     'foundry_overseer': [('精密アクチュエーター', 3, 4), ('アンドロイドキット', 1, 2)],
+    # 携帯ジャマーは、ときどき（4つ目は1回の抽選で出る確率）
+    'nine_tails': [('融合回路', 2, 3), ('精密アクチュエーター', 2, 3), ('携帯ジャマー', 1, 1, 0.15)],
     # 前室の中ボス（搬送機は段階4、炉殻修理機は段階5の装備で挑む）
     'containment_hauler': [('高圧結晶', 2, 3), ('クリスタルメモリ', 1, 2)],
     'hull_repairer': [('エキゾチック物質', 1, 2), ('クリスタルメモリ', 1, 2)],
@@ -3906,12 +4000,15 @@ BOSS_LOOT = {
 def boss_loot():
     for boss, drops in BOSS_LOOT.items():
         pools = []
-        for name, lo, hi in drops:
+        for name, lo, hi, *chance in drops:
             entry = {'type': 'minecraft:item', 'name': mid(name)}
             if hi > 1:
                 entry['functions'] = [{'function': 'minecraft:set_count',
                                        'count': lo if lo == hi else {'type': 'minecraft:uniform', 'min': lo, 'max': hi}}]
-            pools.append({'rolls': 1, 'entries': [entry]})
+            pool = {'rolls': 1, 'entries': [entry]}
+            if chance:
+                pool['conditions'] = [{'condition': 'minecraft:random_chance', 'chance': chance[0]}]
+            pools.append(pool)
         write_json(DATA / 'loot_table' / 'entities' / f'{boss}.json', {'type': 'minecraft:entity', 'pools': pools})
     facility_loot()
 
@@ -3972,9 +4069,14 @@ def ruins_data():
             {'function': 'minecraft:set_count', 'count': lo if lo == hi else
              {'type': 'minecraft:uniform', 'min': lo, 'max': hi}}]}]}
         (first if info['kind'] == 'once' else pools).setdefault(rid, []).append(pool)
+    # 機体格納庫の保管庫を初めて開けると、換装型の設計メモリが必ず1つ
+    first.setdefault('hangar', []).append({'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': mid('小型クリスタルメモリ（換装型）')}]})
     # クリスタルメモリ（旧文明の記録）。深い遺構ほど多い
     fragments = {'observation_post': (1, 2), 'research_building': (1, 2), 'culture_facility': (2, 3), 'final_lab': (2, 3),
-                 'sunken_reactor': (2, 3), 'android_lab': (2, 3)}
+                 'sunken_reactor': (2, 3), 'android_lab': (2, 3), 'hangar': (2, 3)}
+    for name, lo, hi in HANGAR_LOOT:
+        pools.setdefault('hangar', []).append({'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': mid(name), 'functions': [
+            {'function': 'minecraft:set_count', 'count': lo if lo == hi else {'type': 'minecraft:uniform', 'min': lo, 'max': hi}}]}]})
     for name, lo, hi in ANDROID_FACTORY_LOOT:
         pools.setdefault('android_lab', []).append({'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': mid(name), 'functions': [
             {'function': 'minecraft:set_count', 'count': lo if lo == hi else {'type': 'minecraft:uniform', 'min': lo, 'max': hi}}]}]})
@@ -4248,14 +4350,15 @@ TAB_GROUPS = [
         'wormhole_port', 'wormhole_seam_upgrade',
     ]),
     ('アンドロイド', [
-        'android_station', 'android_kit', 'android_repair_kit', 'android_charger', 'android_charger_2', 'android_charger_3',
+        'android_station', 'android_upgrade_bench', 'android_kit', 'improved_android_kit', 'collapsar_android_kit',
+        'android_repair_kit', 'android_charger', 'android_charger_2', 'android_charger_3',
         'portable_android_printer', 'portable_android_printer_2',
         'android_armor_plate', 'android_armor_plate_2', 'android_armor_plate_3', 'android_weapon_module', 'android_weapon_module_2', 'android_weapon_module_3', 'heavy_strike_module', 'rapid_strike_module', 'drain_module', 'piercing_module', 'frost_module', 'warden_breaker_module',
         'android_memory_blade', 'android_memory_whip', 'android_memory_saber',
-        'android_memory_axe', 'android_memory_bit', 'android_memory_gunner', 'android_memory_katana', 'android_memory_spark',
+        'android_memory_axe', 'android_memory_bit', 'android_memory_gunner', 'android_memory_katana', 'android_memory_spark', 'android_memory_shift',
         'android_work_console', 'android_supply_port', 'android_delivery_port', 'android_recipe_rack',
         'android_workbench', 'advanced_android_workbench', 'quantum_android_workbench',
-        'work_location_card', 'area_card', 'survey_glasses', 'recipe_card', 'procedure_card',
+        'work_location_card', 'area_card', 'survey_glasses', 'recipe_card', 'procedure_card', 'program_card',
     ]),
     ('アンドロイドのアップグレード', [
         'android_production_upgrade', 'android_factory_print_unit', 'android_transfer_upgrade',
@@ -4284,7 +4387,7 @@ TAB_GROUPS = [
     ('道具と装備', [
         'fluid_canister', 'neutrino_scanner', 'neutrino_scanner_module_2', 'neutrino_scanner_module_3',
         'inertial_control_gauntlet', 'magnetic_bottle', 'black_hole_bomb', 'graviton_manipulator',
-        'metric_drive', 'gravity_boots', 'dimensional_pocket', 'afterglow_wings',
+        'metric_drive', 'gravity_boots', 'dimensional_pocket', 'portable_jammer', 'afterglow_wings',
     ]),
     ('触媒', [
         'muon_catalyst', 'bose_condensate_catalyst', 'time_crystal_catalyst', 'singularity_core',
@@ -4359,9 +4462,9 @@ TAB_GROUPS = [
     ]),
     ('回収物と記録', None),
     ('ボスの戦利品', [
-        'sentinel_core', 'degenerate_nucleus', 'precision_actuator',
-        # 覚醒の核は、元のボスを倒す順（研究棟→封鎖培養施設→地下アンドロイド研究所→最終実験施設→沈んだ炉心区画）
-        'awakening_echo_core', 'awakening_gravity_core', 'awakening_foundry_core', 'awakening_record_core',
+        'sentinel_core', 'degenerate_nucleus', 'precision_actuator', 'fusion_circuit',
+        # 覚醒の核は、元のボスを倒す順（研究棟→封鎖培養施設→地下アンドロイド研究所→機体格納庫→最終実験施設→沈んだ炉心区画）
+        'awakening_echo_core', 'awakening_gravity_core', 'awakening_foundry_core', 'awakening_fusion_core', 'awakening_record_core',
         'awakening_ergosphere_core',
         # 最後の記録者: 覚醒したボスの断章 → 束ねた終焉の記録（呼び出し）→ 光輪（戦利品）
         'echo_chapter', 'gravity_chapter', 'horizon_chapter', 'ergosphere_chapter',
@@ -4372,7 +4475,7 @@ TAB_GROUPS = [
     ]),
     ('スポーンエッグ', [
         'blade_android_spawn_egg', 'whip_android_spawn_egg', 'saber_android_spawn_egg', 'axe_android_spawn_egg',
-        'bit_android_spawn_egg', 'gunner_android_spawn_egg', 'katana_android_spawn_egg', 'spark_android_spawn_egg',
+        'bit_android_spawn_egg', 'shift_android_spawn_egg', 'gunner_android_spawn_egg', 'katana_android_spawn_egg', 'spark_android_spawn_egg',
         'security_drone_spawn_egg',
         # ボスのスポーンエッグはタブに出さない（/give でだけ渡す。Java の SinguloItems.HIDDEN）
     ]),
@@ -4801,7 +4904,7 @@ def main():
         if d.exists():
             shutil.rmtree(d)
     recipes, skipped = recipe_files()
-    sounds_json()
+    sound_files_and_registry()
     lang_files()
     models()
     textures()

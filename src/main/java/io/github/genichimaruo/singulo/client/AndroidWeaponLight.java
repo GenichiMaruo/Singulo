@@ -2,10 +2,12 @@ package io.github.genichimaruo.singulo.client;
 
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.LinkedHashMap;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
@@ -154,6 +156,16 @@ public final class AndroidWeaponLight {
         if (drawingTerrain) {
             drawingTerrain = false;
             WeaponTransparency.finish(Minecraft.getInstance().getMainRenderTarget());
+            jetsForParticles = queuedJets;
+            queuedJets = false;
+        }
+    }
+
+    public static void drawParticleBatch(ParticleRenderType type, Runnable draw) {
+        if (jetsForParticles && (type == ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT || type == ParticleRenderType.TERRAIN_SHEET)) {
+            WeaponTransparency.drawParticles(draw);
+        } else {
+            draw.run();
         }
     }
 

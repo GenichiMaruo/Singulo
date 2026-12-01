@@ -17,7 +17,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 水に浸かったガラスの階段（0.21.0。{@link GlassStairsWater}）: バニラの水をいったん受け取り、ガラスの段にかかる部分を除いて描く。
+ * 水に浸かったガラスの階段・ハーフブロック・塀（0.21.0・0.24.0。{@link GlassStairsWater}）: バニラの水をいったん受け取り、
+ * ガラスにかかる部分を除いて描く。
  * 受け取るために同じ描き方をもう一度呼ぶので、その間はここを素通りする（チャンクは複数のスレッドで作るので、スレッドごとの印）。
  */
 @Mixin(FluidRenderer.class)

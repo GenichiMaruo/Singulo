@@ -7,11 +7,13 @@
 
 ## 全体の検証
 
-Minecraft 1.21.1 / Java 21 / NeoForge。現在は通常のGameTest 1029件、Mekanismを入れる専用GameTest 10件、検証ツールの単体テスト159件。GUIは通常22画面と5言語×50画面を同じクライアントで確認する。Sodium・Distant Horizonsの照明比較と再入場は別のクライアント検査を行う。
+Minecraft 1.21.1 / Java 21 / NeoForge。開発用PR（宛先 `feature/0.24.0`）とDraft PRは、静的検査と主要GameTestによる実起動を並列実行する。公開候補を保守ブランチへ取り込むPRをReady for reviewにすると、全GameTest・製品JAR・実クライアントのGUI/描画・Sodium/Distant Horizons/Ponder・実Mekanismの検査を実行する。軽量CIは公開証跡には使えない。
+
+テスト名と名前空間の一覧は `tools/gametest-inventory.txt` に固定する。テストを追加・統合・削除したときだけ `python3 tools/check_gametests.py --write-manifest` を実行し、一覧の差分をレビューする。件数は一覧と照合した宣言から求める。同じ件数でも名前の入れ替え・欠落は検出する。
 
 ```sh
 python3 -m unittest discover -s tools -p 'test_*.py'
-python3 tools/check_gametests.py --inventory
+python3 tools/check_gametests.py --check-manifest
 bash ./gradlew build runGameTestServer
 python3 tools/check_release_1211.py --loader neoforge --build-dir build
 ```
@@ -21,6 +23,19 @@ python3 tools/check_release_1211.py --loader neoforge --build-dir build
 GameTestは毎回ワールドと結果JSONを消してから始める。同じ作業ツリーでGameTestを並行起動しない。別実行の結果を残す場合は、次の起動前にログとJSONを別の場所へコピーする。
 
 ## 修正中の短い再検証
+
+### Rustのネイティブライブラリ
+
+CargoがPATHにあると、Gradleは開発機向けのライブラリをビルドし、開発用クラスパスと配布JARに加える。Rustを別の場所に入れた場合は環境変数 `CARGO` に実行ファイルのパスを指定できる。WindowsではMSVCのC++ビルドツールとWindows SDKを使う。
+
+```sh
+cargo test --locked --manifest-path native/Cargo.toml
+bash ./gradlew build -PsinguloNative=true
+```
+
+`-PsinguloNative=true` はRustが使えないときにビルドを停止し、GameTestでJNIの読み込みを検査する。`-PsinguloNative=false` でJavaのみの構成を検査できる。全検証CIの配布JARにはWindowsのx64、LinuxとmacOSのx64・ARM64用のライブラリを収録する。その他の環境ではJava実装で動作する。
+
+### GameTestの選択
 
 ```sh
 bash ./gradlew runGameTestServer -PtestClasses=SupplyPortGameTests,CatalystPersistenceGameTests
@@ -47,6 +62,21 @@ bash ./gradlew runGameTestServer -PtestClasses=RecipeIndexGameTests -PtestBenchm
 
 実行時間の大小は合否条件にしない。キャッシュの再利用、読み取り回数、同じ結果、即時の無効化といった安定した条件を通常の回帰検査に残す。
 
+## ドローン経路探索とジェット鍛造炉のRust実装
+
+Java 21とCargoを用意して以下を実行すると、現在のOS・CPU向けのライブラリをビルドし、JARに同梱する。WindowsではMSVCのC++ビルドツールとWindows SDKも使用する。通常のゲーム起動には同梱のライブラリを使う。
+
+```sh
+./gradlew build -PsinguloNative=true
+./gradlew runGameTestServer -PsinguloNative=true -PtestClasses=DronePathGameTests
+```
+
+経路の検査では、密閉した部屋、開け直した戸口、溶岩、空への出口についてJava版とRust版の結果を照合する。描画の検査は既存のcosmicレビューで主ジェットの頂点と陰影を照合する。
+
+Cargoが見つからない環境での通常ビルド、または `-PsinguloNative=false` でのビルドでは、ホスト用ライブラリのコンパイルを省く。ゲーム起動時に対応するライブラリがない場合はJavaで処理する。ライブラリ同梱のJARで両者を比較するには、Javaで測定する起動にJVM引数 `-Dsingulo.disableNative=true` を追加する。
+
+配布用CIではWindows x86-64、Linux x86-64・ARM64、macOS x86-64・ARM64のライブラリを1つのJARにまとめる。
+
 ## 実クライアントの検査
 
 ```sh
@@ -60,11 +90,15 @@ GUIの自動操作は`tools/review/`に置く。機械の固定データによ�
 
 PNGはPillowで読み取る。旧デコーダーとの全RGB値の一致を確認している。撮影数や検査範囲を変更するときは、CI、画素検証、公開用の証跡確認、その単体テストを一緒に更新する。
 
-### Android武器の透過
+### アンドロイドのアニメーション
 
-`bash gradlew --no-configuration-cache -I tools/review/android-weapon.gradle runClient`（Sodiumありは`-PwithSodium -PweaponReviewDirectory=android-weapon-review-sodium`）で、Fancy・Fabulousのガラス越しの武器24枚を撮影する。`latest.log`に`SINGULO_ANDROID_WEAPON_REVIEW_COMPLETE 24`と、`AndroidWeaponTerrainMixin applied: terrain draws in LevelRenderer.addMainPass are wrapped`（ワールドの最初の描画で1回出る）の両方が必要。
+新しい動作は `AndroidModel` が渡す動作開始からの時間 `t` で姿勢を決める。装備の描画レイヤーには同じフレームの `partialTick` が届く。行動に付随する動きには `android.stateTime(partialTick)`、行動をまたぐ周期運動には `android.animationAge(partialTick)` を使う。座標や向きがサーバーから tick ごとに届く場合は、クライアント側で前回値と今回値を保持し、その間の姿勢を描く。
 
-`AndroidWeaponTerrainMixin`はコンパイラが生成するラムダ`lambda$addMainPass$0`を対象にするため`require = 0`にしている。他modやゲームの更新で包めなくなっても起動は止めず、`AndroidWeaponTerrainMixin is not active`の警告を1回出し、Fast/Fancyの武器透過だけを無効にして通常のバッファで描く。適用の有無はMixinExtrasが設定プラグインの`postApply`より後に注入するため、実行時に包んだ地形描画が呼ばれたかで判定する。`AfterSky`は溶岩・粉雪の中や空のない次元で発行されないので、判定とリセットは`AfterTranslucentBlocks`で行う。武器を含むエンティティはそのフレームの描画パスより前に抽出されるため、武器の振り分けは前のフレームの結果を使う（最初の1フレームは通常のバッファで描く）。
+`AndroidRenderer` と `AndroidModel` がワールドと装備画面の時刻、行動切り替え時の姿勢の補間を担当する。共通の描画テストは `AndroidKind.values()` から対象を列挙し、新しく登録した型も検査する。
+
+```sh
+bash ./gradlew --no-configuration-cache -I tools/review/android-weapon.gradle runClient
+```
 
 ## JEIの配置・素材転送の検査
 
@@ -82,7 +116,7 @@ bash ./gradlew --no-configuration-cache -I tools/review/jei.gradle runClient
 
 容量アップグレードの検査は`CapacityUpgradeGameTests`と`AssemblerPowerGameTests`で、通常容量・受電上限、Mk1〜Mk3、旧インベントリ移行、交換・取り外し時の余剰電力、実レシピの連続製作を確認する。上記JEIクライアント検査では専用枠と速度枠の同時装着を3段階×5言語で撮影する（`SINGULO_CAPACITY_GUI_COMPLETE`、`screenshots/capacity-mk*-*.png`）。
 
-- 新しいGameTestは`src/gameTest/java/`内の`*GameTests.java`へ置く。既存の`src/main/java/**/GameTests.java`もGradleの`gameTest`ソースセットに振り分け、製品JARには含めない。
+- GameTestは`src/gameTest/java/`内の`*GameTests.java`へ置く。Gradleはテストと共通ヘルパーを`gameTest`ソースセットでコンパイルし、製品JARには含めない。
 - `@GameTestHolder`と`@PrefixGameTestTemplate(false)`を付け、メソッド名は全クラスで重複させない。新しい名前空間を作るときは、Gradleと検査ツールの既定一覧を更新する。
 - 期待する件数を変更するときは、追加・削除した検証内容をレビューする。件数だけ合わせて成功扱いにしない。
 - 試行回数を増やして失敗を隠さない。乱数は固定する。世界の時刻、設定、レシピを一時変更したら、失敗時にも復元する。
@@ -94,11 +128,13 @@ bash ./gradlew --no-configuration-cache -I tools/review/jei.gradle runClient
 
 詳細な結果と所要時間は`build/reports/gametest/results.json`に出力する。チャンク待ちでは標準のテスト時間切れが始まらないことがあるため、120秒間どのテストも完了しない場合は検査サーバーを異常終了させる。これは成功条件の緩和ではなく、無期限の停止を検出するための監視である。
 
-CIは通常・GUI、描画連携、Mekanismの3ジョブを並列に走らせる。描画連携ジョブの9件は、専用ワールドの作成と独立した実行環境の検証も兼ねるため、通常ジョブとの重複を意図して残している。
+CIは描画連携とMekanismのほかに、Windows・Linux ARM64・macOSのネイティブライブラリを並列にビルドする。通常・GUIジョブは各ライブラリを受け取り、Linux x64用とともに配布JARに組み込む。描画連携ジョブの9件は、専用ワールドの作成と独立した実行環境の検証も兼ねるため、通常ジョブとの重複を意図して残している。
 
 ## Create/Ponderの照明互換性（0.14.1）
 
 通常GameTestで保存メタデータを作成した後、`python3 tools/review/prepare_ponder.py`で専用ワールドを用意する。`bash gradlew --no-configuration-cache -I tools/review/ponder.gradle runClient -PwithSodium`で実際のCreate 6.0.10を導入し、機械プレスのPonderを開く。Sodiumなしの確認は`-PwithSodium`を外す。
+
+同じクライアントの`latest.log`に`AndroidWeaponTerrainMixin applied: terrain draws in LevelRenderer.renderLevel are wrapped`があることも確認する（ワールドの最初の描画で1回出る）。このMixinは`require = 0`で、他modが`LevelRenderer.renderLevel`を変えて包めなかった場合も起動を止めない。その場合は`AndroidWeaponTerrainMixin is not active`の警告を1回出し、Fast/Fancyの武器透過だけを無効にして通常のバッファで描く。描画の終了時にフレームの状態を初期化するため，空の描画が省略される場合も前フレームの状態を持ち越さない。適用の有無はMixinExtrasが設定プラグインの`postApply`より後に注入するため、実行時に包んだ地形描画が呼ばれたかで判定する。
 
 `SINGULO_PONDER_LIGHTING_COMPLETE borrowed-level 256-pixels nested-scope exception-cleanup`は仮想世界の分離・全256画素一致・入れ子と例外時の復元を示す。`SINGULO_PONDER_CAPTURE_COMPLETE`と`build/ponder-review/screenshots/ponder.png`は実画面の撮影完了を示す。撮影成功だけで黒化の解消を判定せず、画像も確認する。詳しい構成と再現範囲は[調査記録](../0.14.1/issue-52.md)を参照する。
 

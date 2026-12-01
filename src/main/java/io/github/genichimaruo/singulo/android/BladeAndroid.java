@@ -44,6 +44,13 @@ public class BladeAndroid extends RuinAndroid {
     static final float DASH_DAMAGE = 6;
     static final float SPIN_DAMAGE = 5;
     static final float SWING_DAMAGE = 4;
+    /** 斬りが届く距離（sweep の 2.8 より少し手前まで寄る）。 */
+    static final double SWING_REACH = 2.6;
+
+    /** 光柱で、相手の足元のまわりに立てる数（武器の改造1回ごとに +1）。 */
+    public int pillarsAround() {
+        return 2 + weaponLevel();
+    }
     static final double DASH_SPEED = 1.15;
 
     /** 技ごとの充電の消費（満タンは {@link #CHARGE_MAX}）。 */
@@ -52,11 +59,14 @@ public class BladeAndroid extends RuinAndroid {
     static final int COST_CAST = 310;
     static final int COST_SWING = 60;
 
+    static boolean combat(int s) {
+        return s >= STATE_DASH_WINDUP && s <= STATE_SWING;
+    }
+
     /** 斬撃の軌跡と、突進の残像（来た道に残る）。 */
     @Override
     protected double moveReach() {
-        int s = state();
-        return s >= STATE_DASH_WINDUP && s <= STATE_SWING ? 5 : 0;
+        return combat(state()) ? 5 : 0;
     }
 
     public BladeAndroid(EntityType<? extends BladeAndroid> type, Level level) {
@@ -95,17 +105,12 @@ public class BladeAndroid extends RuinAndroid {
 
         @Override
         public boolean canContinueToUse() {
-            return canUse() || busy();
-        }
-
-        private boolean busy() {
-            int s = state();
-            return s >= 10 && active();
+            return canUse() || combat(state()) && active();
         }
 
         @Override
         public void stop() {
-            if (active()) {
+            if (combat(state())) {
                 setState(STATE_IDLE);
             }
             getNavigation().stop();
@@ -124,7 +129,7 @@ public class BladeAndroid extends RuinAndroid {
             LivingEntity target = getTarget();
             int s = state();
             if (target == null || !target.isAlive()) {
-                if (s >= 10 && stateTicks > 20) {
+                if (combat(s) && stateTicks > 20) {
                     setState(STATE_IDLE);
                 }
                 if (target == null) {
@@ -230,7 +235,7 @@ public class BladeAndroid extends RuinAndroid {
                 swingCooldown--;
             }
             boolean seen = hasLineOfSight(target);
-            if (dist > 3.2 || !seen) {
+            if (dist > SWING_REACH || !seen) {   // 斬りの届く所まで寄る（3.2 で止まると、2.8 の斬りが届かないまま振り続けた）
                 if (stateTicks % 8 == 0 || getNavigation().isDone()) {
                     getNavigation().moveTo(target, dist > 9 ? 1.15 : 1.0);
                 }
@@ -279,13 +284,14 @@ public class BladeAndroid extends RuinAndroid {
             yHeadRot = yaw;
         }
 
-        /** 相手の足元（少し先読み）と、その周りの2か所に光柱の予告を出す。 */
+        /** 相手の足元（少し先読み）と、その周りの2か所（武器の改造1回ごとに1か所ふえる）に光柱の予告を出す。 */
         private void castPillars(ServerLevel level, LivingEntity target) {
             Vec3 at = target.position().add(target.getDeltaMovement().scale(6));
             AndroidLaser.spawn(level, BladeAndroid.this, at);
             double base = random.nextDouble() * Math.PI * 2;
-            for (int i = 0; i < 2; i++) {
-                double a = base + Math.PI * i;
+            int around = pillarsAround();
+            for (int i = 0; i < around; i++) {
+                double a = base + Math.PI * 2 * i / around;
                 AndroidLaser.spawn(level, BladeAndroid.this, at.add(Math.cos(a) * 2.4, 0, Math.sin(a) * 2.4));
             }
             level.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(net.minecraft.core.particles.ParticleTypes.FLASH, 0xFFFFFFFF), getX(), getY() + 0.1, getZ(), 1, 0, 0, 0, 0);

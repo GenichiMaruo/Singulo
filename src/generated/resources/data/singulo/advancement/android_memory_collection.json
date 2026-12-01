@@ -75,6 +75,16 @@
         ]
       }
     },
+    "android_memory_shift": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "singulo:android_memory_shift"
+          }
+        ]
+      }
+    },
     "android_memory_spark": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {

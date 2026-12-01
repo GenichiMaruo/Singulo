@@ -47,6 +47,8 @@ public final class SinguloMenus {
             "android_work_console", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.android.work.WorkConsoleMenu::client));
     public static final Supplier<MenuType<io.github.genichimaruo.singulo.dye.RgbDyeStationMenu>> RGB_DYE_STATION = REGISTER.register(
             "rgb_dye_station", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.dye.RgbDyeStationMenu::client));
+    public static final Supplier<MenuType<io.github.genichimaruo.singulo.android.AndroidUpgradeBenchMenu>> ANDROID_UPGRADE_BENCH = REGISTER.register(
+            "android_upgrade_bench", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.android.AndroidUpgradeBenchMenu::client));
     public static final Supplier<MenuType<io.github.genichimaruo.singulo.food.FoodPrinterMenu>> FOOD_PRINTER = REGISTER.register(
             "food_printer", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.food.FoodPrinterMenu::client));
     public static final Supplier<MenuType<io.github.genichimaruo.singulo.android.work.DeliveryPortMenu>> ANDROID_DELIVERY_PORT = REGISTER.register(

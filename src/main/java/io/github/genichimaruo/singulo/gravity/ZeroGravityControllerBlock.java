@@ -66,7 +66,7 @@ public class ZeroGravityControllerBlock extends BaseEntityBlock implements io.gi
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ZeroGravityControllerBlockEntity be) {
             be.adoptGroupHeight();
-            ZeroGravityControllerBlockEntity.notifyReceivers(level, pos);
+            PanelTopology.changed(level, pos);
         }
     }
 

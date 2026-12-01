@@ -6,11 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.regex.Pattern;
 import org.objectweb.asm.ClassReader;
-import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.ClassWriter;
-import org.objectweb.asm.Label;
-import org.objectweb.asm.MethodVisitor;
-import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.ClassNode;
 
 public final class DistributionFiles {
     // Match whole string tokens so spaces, escaped quotes and number literals survive verbatim.
@@ -21,7 +18,7 @@ public final class DistributionFiles {
         byte[] input = Files.readAllBytes(file);
         byte[] result;
         if (name.endsWith(".class")) {
-            result = stripLocals(input);
+            result = compactClass(input);
         } else if (name.endsWith(".png")) {
             result = LosslessPng.compact(input);
         } else {
@@ -34,24 +31,20 @@ public final class DistributionFiles {
         }
     }
 
-    private static byte[] stripLocals(byte[] input) {
-        ClassReader reader = new ClassReader(input);
-        ClassWriter writer = new ClassWriter(reader, 0);
-        // SKIP_DEBUG would also discard stack-trace line numbers, source names and parameters.
-        reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
-            @Override
-            public MethodVisitor visitMethod(int access, String name, String descriptor, String signature,
-                                             String[] exceptions) {
-                MethodVisitor method = super.visitMethod(access, name, descriptor, signature, exceptions);
-                return new MethodVisitor(Opcodes.ASM9, method) {
-                    @Override
-                    public void visitLocalVariable(String name, String descriptor, String signature,
-                                                   Label start, Label end, int index) {
-                        // Omit only the LocalVariableTable and LocalVariableTypeTable entries.
-                    }
-                };
-            }
-        }, 0);
+    private static byte[] compactClass(byte[] input) {
+        ClassNode cls = new ClassNode();
+        new ClassReader(input).accept(cls, 0);
+        // An opaque attribute may embed constant-pool indices or bytecode offsets that ASM cannot relocate.
+        if (cls.attrs != null || cls.fields.stream().anyMatch(field -> field.attrs != null)
+                || cls.methods.stream().anyMatch(method -> method.attrs != null)
+                || (cls.recordComponents != null && cls.recordComponents.stream().anyMatch(record -> record.attrs != null))) {
+            return input;
+        }
+        // Drop only the locals tables. Preserve stack frames, source/line information, annotations and parameter names.
+        cls.methods.forEach(method -> method.localVariables = null);
+        // A fresh writer interns only constants still referenced by the class.
+        ClassWriter writer = new ClassWriter(0);
+        cls.accept(writer);
         return writer.toByteArray();
     }
 }

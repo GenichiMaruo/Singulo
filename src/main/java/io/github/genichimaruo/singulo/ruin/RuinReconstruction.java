@@ -30,7 +30,7 @@ import net.minecraft.world.phys.AABB;
 
 public final class RuinReconstruction extends SavedData {
     static final List<String> FACILITIES = List.of("research_building", "culture_facility", "final_lab",
-            "sunken_reactor", "android_lab");
+            "sunken_reactor", "android_lab", "hangar");
     public static final int REVISION = 1;
     private static final long MAX_VOLUME = 4_000_000L;
     private final LongOpenHashSet used = new LongOpenHashSet();
@@ -79,7 +79,8 @@ public final class RuinReconstruction extends SavedData {
     }
 
     private static String currentTemplate(String facility) {
-        return facility.equals("final_lab") || facility.equals("sunken_reactor") ? facility + "_antechamber" : facility;
+        return facility.equals("final_lab") || facility.equals("sunken_reactor") || facility.equals("hangar")
+                ? facility + "_antechamber" : facility;
     }
 
     public static Plan plan(ServerLevel level, BlockPos anchor) {

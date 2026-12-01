@@ -39,10 +39,10 @@ public final class RuinDiscovery {
      */
     static final Map<String, Integer> RUIN_TIER = Map.of(
             "observation_post", 2, "research_building", 3, "culture_facility", 4, "final_lab", 5, "sunken_reactor", 5,
-            "android_lab", 4);
+            "android_lab", 4, "hangar", 4);
     /** 自動化できない遺構。 */
     static final java.util.Set<String> ALWAYS_MANUAL = java.util.Set.of("culture_facility", "final_lab", "sunken_reactor",
-            "android_lab");
+            "android_lab", "hangar");
 
     private RuinDiscovery() {}
 

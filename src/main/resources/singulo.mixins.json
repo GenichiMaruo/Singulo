@@ -26,6 +26,8 @@
     "SodiumAndroidWeaponTerrainTargetMixin",
     "RayleighLightTextureMixin",
     "PonderLightingMixin",
+    "GuidebookLightingMixin",
+    "LuminaStructureLightingMixin",
     "RayleighRenderLightMixin",
     "RayleighEntityLightMixin",
     "RayleighAmbientLightMixin",

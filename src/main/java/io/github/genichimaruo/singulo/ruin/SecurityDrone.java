@@ -44,6 +44,8 @@ public class SecurityDrone extends Monster {
     private static final EntityDataAccessor<Integer> TIER = SynchedEntityData.defineId(SecurityDrone.class, EntityDataSerializers.INT);
     /** 今の動き（見た目に使う）。 */
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(SecurityDrone.class, EntityDataSerializers.INT);
+    /** 携帯ジャマーで止まっているか。止まっている間はレンズが消え、回転翼が止まって床へ落ちる。 */
+    private static final EntityDataAccessor<Boolean> JAMMED = SynchedEntityData.defineId(SecurityDrone.class, EntityDataSerializers.BOOLEAN);
     public static final int STATE_ORBIT = 0;
     public static final int STATE_RAM_WINDUP = 1;
     public static final int STATE_RAM = 2;
@@ -91,6 +93,33 @@ public class SecurityDrone extends Monster {
         super.defineSynchedData(builder);
         builder.define(TIER, 1);
         builder.define(STATE, STATE_ORBIT);
+        builder.define(JAMMED, false);
+    }
+
+    /** 携帯ジャマーで止まっている残りの tick（保存する）。 */
+    private int jamTicks;
+
+    /** 携帯ジャマーで止まっているか（手元でも分かる）。 */
+    public boolean jammed() {
+        return level().isClientSide() ? entityData.get(JAMMED) : jamTicks > 0;
+    }
+
+    /** 携帯ジャマー: ticks のあいだ止める（もっと長く止まっていれば、そのまま）。狙いを外し、構えをやめる。 */
+    public void jamFor(int ticks) {
+        if (jamTicks <= 0) {
+            playSound(SoundEvents.BEACON_DEACTIVATE, 0.7F, 1.8F);
+        }
+        jamTicks = Math.max(jamTicks, ticks);
+        entityData.set(JAMMED, true);
+        setTarget(null);
+        setState(STATE_ORBIT);
+        getNavigation().stop();
+    }
+
+    /** 止まっている間は、考えも動きもしない（goal を回さない）。 */
+    @Override
+    protected boolean isImmobile() {
+        return super.isImmobile() || jammed();
     }
 
     public int tier() {
@@ -174,6 +203,20 @@ public class SecurityDrone extends Monster {
     public void aiStep() {
         super.aiStep();
         if (!(level() instanceof ServerLevel level) || !isAlive()) {
+            return;
+        }
+        if (jamTicks > 0) {
+            // 止まっている間: 回転翼が止まり、床へ落ちて火花を散らす
+            setTarget(null);
+            Vec3 v = getDeltaMovement();
+            setDeltaMovement(v.x * 0.5, onGround() ? 0 : Math.max(v.y - 0.06, -0.5), v.z * 0.5);
+            if (tickCount % 9 == 0) {
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.3, getZ(), 2, 0.2, 0.1, 0.2, 0.06);
+            }
+            if (--jamTicks == 0) {
+                entityData.set(JAMMED, false);
+                playSound(SoundEvents.BEACON_ACTIVATE, 0.6F, 1.8F);
+            }
             return;
         }
         double ceiling = flightCeiling();
@@ -297,6 +340,9 @@ public class SecurityDrone extends Monster {
         super.addAdditionalSaveData(values);
         tag.putInt("tier", tier());
         tag.putBoolean("facility_spawned", facilitySpawned);
+        if (jamTicks > 0) {
+            tag.putInt("jam_ticks", jamTicks);
+        }
         // 出撃したドックと行動範囲（バニラは保存しないので、読み込み直すとドックに撃破を知らせられなくなる）
         if (hasHome()) {
             tag.put("home", io.github.genichimaruo.singulo.compat.NbtCompat.writeBlockPos(getHomePosition()));

@@ -11,7 +11,9 @@ import java.util.*;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
@@ -86,7 +88,14 @@ public final class EnergyNetwork {
             return a.asLong() < b.asLong() ? new Link(a,b) : new Link(b,a);
         }
     }
-    private record Endpoint(BlockPos pos, Direction side, Node node) {}
+    private record Endpoint(BlockPos pos, Direction side, Node node,
+                            @Nullable BlockCapabilityCache<IEnergyStorage, Direction> cache) {
+        static Endpoint device(Level level, BlockPos pos, Direction side, Node node) {
+            var cache = level instanceof ServerLevel server
+                    ? BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, server, pos, side) : null;
+            return new Endpoint(pos, side, node, cache);
+        }
+    }
     private record Path(List<Node> nodes, List<Segment> segments, int length, double efficiency) {}
     private record Candidate(Endpoint endpoint, int distance) {}
     private record Tree(Map<Node,Segment> parent, Map<Node,Integer> distance) {}
@@ -205,7 +214,7 @@ public final class EnergyNetwork {
             }
         }
         List<Endpoint> endpoints = new ArrayList<>();
-        devices.forEach((pos, ds) -> ds.forEach(d -> endpoints.add(new Endpoint(d.getKey(),d.getValue(),nodes.get(pos)))));
+        devices.forEach((pos, ds) -> ds.forEach(d -> endpoints.add(Endpoint.device(level,d.getKey(),d.getValue(),nodes.get(pos)))));
         endpoints.sort(Comparator.comparingLong((Endpoint e) -> e.pos.asLong()).thenComparingInt(e -> e.side.ordinal()));
         EnergyNetwork network = new EnergyNetwork(level,cables,nodes,List.copyOf(endpoints),blocks);
         cables.values().forEach(be -> be.network = network);

@@ -6,6 +6,7 @@ import io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlock;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
@@ -13,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -29,8 +31,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * 同じパネルの集まりに受電器が何台つながっていてもよい（受電器どうしの電力は合わせて使う）。衝撃発電パネルは発電した電力をためておき、
  * パネルごとに、パネルを伝った最短経路でいちばん近い衝撃発電パネルが払う。どこからも払えないパネルは止まる。
  * <p>
- * 重くならないように: 集まりの形は、まとめ役（位置がいちばん小さい受電器）が {@link #scanInterval} tick ごとに1回の幅優先探索で調べ直す
- * （どの受電器がいちばん近いかも同じ探索で決まる）。どの受電器も自分の受け持ちを払えるふつうの tick は、受電器の数だけの計算で済み、
+ * 集まりの形と各パネルの最寄りの受電器は、まとめ役が {@link #scanInterval} tick ごとに調べ直す。
+ * 接続やチャンクの状態が変われば、関係する受電器が次の tick に再判定する。どの受電器も自分の受け持ちを払えるふつうの tick は、受電器の数だけの計算で済み、
  * パネルには触らない。電力が足りなくなったときや形が変わったときだけパネルを1枚ずつ見直し、状態が変わるパネルだけを書き換える。
  */
 public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.compat.LegacyBlockEntity {
@@ -73,6 +75,7 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
     private BitSet on = new BitSet();
     /** 前の tick に、すべてのパネルを働かせられたか（ふつうの tick の近道を使えるか）。 */
     private boolean allOn;
+    private boolean hasFreePanels;
     /** 集まりの無重力の高さ（コントロールボックスがなければ {@link ZeroGravity#DEFAULT_HEIGHT}）。 */
     private int zeroHeight = ZeroGravity.DEFAULT_HEIGHT;
 
@@ -91,6 +94,8 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
     private long supplyingDemand;
     protected long stored;
     private long nextScan;
+    private LongSet watchedChunks = LongSet.of();
+    private boolean completeDiscovery;
 
     private final io.github.genichimaruo.singulo.energy.LongEnergyHandler energy = new ReceiverEnergy();
     private final class ReceiverEnergy extends net.neoforged.neoforge.transfer.transaction.SnapshotJournal<Long>
@@ -221,15 +226,20 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
         LongOpenHashSet seen = new LongOpenHashSet();
         LongArrayFIFOQueue queue = new LongArrayFIFOQueue();
         List<BlockPos> found = new ArrayList<>();
+        LongOpenHashSet foundReceivers = new LongOpenHashSet();
+        foundReceivers.add(worldPosition.asLong());
         found.add(worldPosition);
+        LongOpenHashSet chunks = new LongOpenHashSet();
+        chunks.add(ChunkPos.asLong(worldPosition));
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos n = new BlockPos.MutableBlockPos();
         enqueue(level, worldPosition, seen, queue, n);
         while (!queue.isEmpty()) {
             p.set(queue.dequeueLong());
+            chunks.add(ChunkPos.asLong(p));
             for (Direction d : DIRECTIONS) {
                 n.setWithOffset(p, d);
-                if (level.isLoaded(n) && level.getBlockEntity(n) instanceof GravityReceiverBlockEntity && !found.contains(n)) {
+                if (level.isLoaded(n) && level.getBlockEntity(n) instanceof GravityReceiverBlockEntity && foundReceivers.add(n.asLong())) {
                     found.add(n.immutable());
                 }
             }
@@ -238,6 +248,7 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
             }
         }
         found.sort((a, b) -> Long.compare(a.asLong(), b.asLong()));
+        completeDiscovery = seen.size() < MAX_PANELS && found.size() <= MAX_RECEIVERS;
         if (found.size() > MAX_RECEIVERS) {
             List<BlockPos> cut = new ArrayList<>(found.subList(0, MAX_RECEIVERS));
             if (!cut.contains(worldPosition)) {
@@ -252,6 +263,8 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
         groupPanels = seen.size();
         if (!leader) {
             // まとめ役が配る。自分が働かせていたパネルの面倒はまとめ役が見る
+            if (wasLeader && !on.isEmpty()) stopDetached(level, order, on, seen);
+            watch(level, chunks);
             order = new long[0];
             nearest = new int[0];
             cost = new long[0];
@@ -285,6 +298,7 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
             sorted.add(packed);
             owner.add(r);
             p.set(packed);
+            chunks.add(ChunkPos.asLong(p));
             BlockState s = level.getBlockState(p);
             if (s.getBlock() instanceof GravityPanelBlock g && g.kind() == GravityPanelBlock.Kind.ZERO) {
                 anyZero = true;
@@ -311,13 +325,16 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
         share = new long[found.size()];
         shareCount = new int[found.size()];
         long zeroCost = ZeroGravity.costPerBlock(zeroHeight);
+        int normalCost = perPanel();
+        hasFreePanels = false;
         long demand = 0;
         for (int i = 0; i < count; i++) {
             p.set(order[i]);
             BlockState s = level.getBlockState(p);
-            long c = s.getBlock() instanceof GravityPanelBlock g ? (g.kind() == GravityPanelBlock.Kind.ZERO ? zeroCost : perPanel())
+            long c = s.getBlock() instanceof GravityPanelBlock g ? (g.kind() == GravityPanelBlock.Kind.ZERO ? zeroCost : normalCost)
                     : RAYLEIGH_COST;
             cost[i] = c;
+            if (c == 0) hasFreePanels = true;
             share[nearest[i]] = ZeroGravity.saturatedAdd(share[nearest[i]], c);
             shareCount[nearest[i]]++;
             demand = ZeroGravity.saturatedAdd(demand, c);
@@ -326,20 +343,13 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
         groupPanels = count;
         // 前の並びで働いていたパネルは、新しい並びの番号へ写す（集まりから外れたものは止める）
         BitSet moved = new BitSet(count);
-        if (wasLeader && oldOrder.length > 0) {
-            it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap index = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap(count);
-            index.defaultReturnValue(-1);
-            for (int i = 0; i < count; i++) {
-                index.put(order[i], i);
+        if (wasLeader && !oldOn.isEmpty()) {
+            // A capped wave can have queued panels outside the accepted order.
+            if (!wave.isEmpty()) {
+                seen.clear();
+                for (long panel : order) seen.add(panel);
             }
-            for (int i = oldOn.nextSetBit(0); i >= 0; i = oldOn.nextSetBit(i + 1)) {
-                int j = i < oldOrder.length ? index.get(oldOrder[i]) : -1;
-                if (j >= 0) {
-                    moved.set(j);
-                } else if (i < oldOrder.length) {
-                    setPowered(level, p.set(oldOrder[i]), false, 0);
-                }
-            }
+            stopDetached(level, oldOrder, oldOn, seen);
         }
         // Saved block states survive reload and leadership changes; transient BitSets do not.
         // Reconcile the real state so an unfunded saved panel is explicitly switched off.
@@ -358,6 +368,37 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
                 if (level.getBlockState(p).getBlock() instanceof GravityPanelBlock g && g.kind() == GravityPanelBlock.Kind.ZERO) {
                     ZeroGravity.put(level, p, zeroHeight);
                 }
+            }
+        }
+        watch(level, chunks);
+        if (completeDiscovery && count < MAX_PANELS) {
+            // One tick of grace lets the elected receiver finish its next periodic scan
+            // regardless of ticker order. An explicit topology change always wins.
+            long deadline = level.getGameTime() + scanInterval(count) + 1;
+            for (BlockPos pos : receivers) {
+                if (level.getBlockEntity(pos) instanceof GravityReceiverBlockEntity other
+                        && !other.leader && other.nextScan > 0 && other.completeDiscovery && receivers.equals(other.receivers)) {
+                    other.receivers = receivers;
+                    other.nextScan = deadline;
+                }
+            }
+        }
+    }
+
+    private void watch(Level level, LongSet chunks) {
+        PanelTopology.watch(level, this, watchedChunks, chunks);
+        watchedChunks = chunks;
+    }
+
+    private static void stopDetached(Level level, long[] oldOrder, BitSet oldOn, LongSet retained) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        LongOpenHashSet changedChunks = new LongOpenHashSet();
+        for (int i = oldOn.nextSetBit(0); i >= 0; i = oldOn.nextSetBit(i + 1)) {
+            if (retained.contains(oldOrder[i])) continue;
+            pos.set(oldOrder[i]);
+            if (setPowered(level, pos, false, 0) && changedChunks.add(ChunkPos.asLong(pos))) {
+                // A receiver in a newly split component might already have ticked.
+                PanelTopology.changed(level, pos);
             }
         }
     }
@@ -384,11 +425,13 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
         long[] budget = new long[rc];
         boolean[] pooled = new boolean[rc];
         long pool = 0;
+        boolean anyEnergy = false;
         for (int r = 0; r < rc; r++) {
             BlockPos pos = receivers.get(r);
             if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof GravityReceiverBlockEntity other && !other.isRemoved()) {
                 group[r] = other;
                 budget[r] = other.stored;
+                if (budget[r] > 0) anyEnergy = true;
                 if (!other.buffered()) {
                     pooled[r] = true;
                     pool = ZeroGravity.saturatedAdd(pool, other.stored);
@@ -403,7 +446,16 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
         for (int r = 0; easy && r < rc; r++) {
             easy = share[r] == 0 || group[r] != null && budget[r] >= share[r];
         }
-        if (easy) {
+        if (!anyEnergy && !hasFreePanels) {
+            if (!on.isEmpty()) {
+                BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+                for (int i = on.nextSetBit(0); i >= 0; i = on.nextSetBit(i + 1)) {
+                    setPowered(level, pos.set(order[i]), false, zeroHeight);
+                }
+                on.clear();
+            }
+            allOn = count == 0;
+        } else if (easy) {
             for (int r = 0; r < rc; r++) {
                 budget[r] -= share[r];
                 supplied[r] = shareCount[r];
@@ -514,6 +566,10 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
 
     /** 壊されたら、働かせていたパネルを止める（ほかの受電器があれば、次の調べ直しでまとめ役が引き継ぐ）。 */
     public void onBroken(Level level) {
+        if (!level.isClientSide()) {
+            PanelTopology.changed(level, worldPosition);
+            watch(level, LongSet.of());
+        }
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int i = on.nextSetBit(0); i >= 0; i = on.nextSetBit(i + 1)) {
             if (i < order.length) {
@@ -537,8 +593,15 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
     }
 
     @Override
+    public void setRemoved() {
+        if (level != null && !watchedChunks.isEmpty()) onBroken(level);
+        super.setRemoved();
+    }
+
+    @Override
     public void onLoad() {
         super.onLoad();
+        if (level != null) PanelTopology.changed(level, worldPosition);
         requestScan();
     }
 

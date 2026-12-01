@@ -1,6 +1,5 @@
 package io.github.genichimaruo.singulo.client;
 
-import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.block.GlassJoin;
 import io.github.genichimaruo.singulo.block.MixedGlassSlab;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
@@ -22,7 +21,6 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import org.joml.Vector3f;
 
@@ -40,9 +38,11 @@ final class GlassJoinModel extends GlassModelBase {
     private record Layer(Block glass, BlockState shape, String texture) {
         Layer(Block glass, BlockState shape) { this(glass, shape, BuiltInRegistries.BLOCK.getKey(glass).getPath()); }
 
-        int own(Direction face) { return shape.is(glass) ? 15 : quarters(shape, face, true); }
+        @Override
+        public int own(Direction face) { return shape.is(glass) ? 15 : quarters(shape, face, true); }
 
-        int clipped(BlockState neighbour, Direction face) {
+        @Override
+        public int clipped(BlockState neighbour, Direction face) {
             BlockState part = GlassJoin.matchingPart(neighbour, glass);
             int own = own(face);
             int covered;

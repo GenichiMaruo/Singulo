@@ -89,8 +89,9 @@ public final class SinguloCommands {
     }
 
     /** 建てられる遺構。 */
-    static final java.util.List<String> RUINS = java.util.List.of(
-            io.github.genichimaruo.singulo.item.ExplorerCompassItem.TARGETS);
+    static final java.util.List<String> RUINS = java.util.stream.Stream.concat(
+            java.util.Arrays.stream(io.github.genichimaruo.singulo.item.ExplorerCompassItem.TARGETS),
+            java.util.stream.Stream.of(io.github.genichimaruo.singulo.item.ExplorerCompassItem.HANGAR)).toList();
 
     /** /singulo ruin &lt;遺構&gt; [位置] */
     private static int ruin(CommandContext<CommandSourceStack> c, BlockPos pos) throws CommandSyntaxException {

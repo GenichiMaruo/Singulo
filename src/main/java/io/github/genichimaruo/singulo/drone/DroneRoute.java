@@ -1,7 +1,11 @@
 package io.github.genichimaruo.singulo.drone;
 
+import io.github.genichimaruo.singulo.nativeaccel.NativeAcceleration;
+import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -271,6 +275,48 @@ final class DroneRoute {
      */
     @Nullable
     static List<BlockPos> search(ServerLevel level, BlockPos start, @Nullable BlockPos target) {
+        if (target != null && (outsideRadius(start, target, SEARCH_RADIUS) || sealedOff(level, start, target))) {
+            return null;
+        }
+        if (NativeAcceleration.available()) {
+            return new NativeDroneSearch(level).search(start, target);
+        }
+        return javaSearch(level, start, target);
+    }
+
+    private static boolean outsideRadius(BlockPos a, BlockPos b, int radius) {
+        return Math.abs(a.getX() - b.getX()) > radius || Math.abs(a.getY() - b.getY()) > radius
+                || Math.abs(a.getZ() - b.getZ()) > radius;
+    }
+
+    /** Prove that a small enclosed goal component excludes the source. Every legal diagonal also
+     * has an open orthogonal side, so the six face neighbors suffice to test connectivity. */
+    private static boolean sealedOff(ServerLevel level, BlockPos start, BlockPos target) {
+        if (start.equals(target) || sky(level, target)) return false;
+        var pending = new LongArrayList();
+        var tested = new LongOpenHashSet();
+        pending.add(target.asLong());
+        tested.add(target.asLong());
+        var neighbor = new BlockPos.MutableBlockPos();
+        while (!pending.isEmpty()) {
+            BlockPos p = BlockPos.of(pending.removeLong(pending.size() - 1));
+            for (int i = 0; i < 6; i++) {
+                int[] d = STEPS[i];
+                neighbor.set(p.getX() + d[0], p.getY() + d[1], p.getZ() + d[2]);
+                if (neighbor.equals(start)) return false;
+                long key = neighbor.asLong();
+                if (!tested.add(key) || !free(level, neighbor)) continue;
+                // Once outside this small box the result is unknown. Run the normal A*.
+                if (outsideRadius(neighbor, target, 2)) return false;
+                pending.add(key);
+            }
+        }
+        return true;
+    }
+
+    @Nullable
+    static List<BlockPos> javaSearch(ServerLevel level, BlockPos start, @Nullable BlockPos target) {
+        var passable = new Long2ByteOpenHashMap();
         Long2DoubleOpenHashMap best = new Long2DoubleOpenHashMap();
         Long2LongOpenHashMap parent = new Long2LongOpenHashMap();
         best.defaultReturnValue(Double.MAX_VALUE);
@@ -304,15 +350,14 @@ final class DroneRoute {
             }
             for (int[] d : STEPS) {
                 n.set(p.getX() + d[0], p.getY() + d[1], p.getZ() + d[2]);
-                if (Math.abs(n.getX() - start.getX()) > SEARCH_RADIUS || Math.abs(n.getY() - start.getY()) > SEARCH_RADIUS
-                        || Math.abs(n.getZ() - start.getZ()) > SEARCH_RADIUS || !free(level, n)) {
+                if (outsideRadius(start, n, SEARCH_RADIUS) || !cachedFree(level, passable, n)) {
                     continue;
                 }
-                if (d[0] != 0 && d[2] != 0 && (!free(level, side.set(p.getX() + d[0], p.getY(), p.getZ()))
-                        || !free(level, side.set(p.getX(), p.getY(), p.getZ() + d[2])))) {
+                if (d[0] != 0 && d[2] != 0 && (!cachedFree(level, passable, side.set(p.getX() + d[0], p.getY(), p.getZ()))
+                        || !cachedFree(level, passable, side.set(p.getX(), p.getY(), p.getZ() + d[2])))) {
                     continue;
                 }
-                double ng = g + (d[0] != 0 && d[2] != 0 ? 1.4142 : 1.0) + floorCost(level, n, target);
+                double ng = g + (d[0] != 0 && d[2] != 0 ? 1.4142 : 1.0) + floorCost(level, passable, n, target);
                 long nk = n.asLong();
                 if (ng < best.get(nk)) {
                     best.put(nk, ng);
@@ -325,16 +370,26 @@ final class DroneRoute {
     }
 
     /** 下の空きが FLOOR_GAP マスより少ないマスへの1歩に足す遠回り（目的地のマスそのものには足さない）。 */
-    private static double floorCost(ServerLevel level, BlockPos p, @Nullable BlockPos target) {
+    private static double floorCost(ServerLevel level, Long2ByteOpenHashMap passable, BlockPos p, @Nullable BlockPos target) {
         if (p.equals(target)) {
             return 0;
         }
         BlockPos.MutableBlockPos below = p.mutable();
         int gap = 0;
-        while (gap < FLOOR_GAP && free(level, below.move(0, -1, 0))) {
+        while (gap < FLOOR_GAP && cachedFree(level, passable, below.move(0, -1, 0))) {
             gap++;
         }
         return (FLOOR_GAP - gap) * FLOOR_COST;
+    }
+
+    private static boolean cachedFree(ServerLevel level, Long2ByteOpenHashMap passable, BlockPos p) {
+        long key = p.asLong();
+        byte state = passable.get(key);
+        if (state == 0) {
+            state = (byte) (free(level, p) ? 1 : 2);
+            passable.put(key, state);
+        }
+        return state == 1;
     }
 
     /** 探す途中のマス（見積もりの合計・ここまでの長さ・マスの番号）。 */

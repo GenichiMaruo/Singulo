@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "item": "singulo:black_reinforced_glass"
+    }
+  },
+  "result": {
+    "id": "singulo:black_reinforced_glass_wall",
+    "count": 6
+  }
+}

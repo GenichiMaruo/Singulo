@@ -172,7 +172,13 @@ final class KatanaRig {
 
     private static void fitArm(ModelPart arm, ModelPart forearm, ModelPart grip, Vector3f target, Vector3f pole,
                                Quaternionf bladeFrame, float weight) {
-        float upper = forearm.y, lower = grip.y;
+        Quaternionf wrist = fitLimb(arm, forearm, grip.y, target, pole, weight).conjugate().mul(bladeFrame);
+        apply(grip, wrist, weight);
+    }
+
+    /** Two rigid segments reach a palm target in shoulder space. Return the hand frame for a held attachment. */
+    static Quaternionf fitLimb(ModelPart arm, ModelPart forearm, float lower, Vector3f target, Vector3f pole, float weight) {
+        float upper = forearm.y;
         Vector3f direction = new Vector3f(target).normalize();
         float distance = Mth.clamp(target.length(), Math.abs(upper - lower) + 0.001F, upper + lower - 0.001F);
         float along = (upper * upper - lower * lower + distance * distance) / (2 * distance);
@@ -181,17 +187,16 @@ final class KatanaRig {
         Vector3f lowerDir = direction.mul(distance).sub(elbow).normalize();
         Quaternionf shoulder = fromDown(elbow.normalize());
         Quaternionf fore = fromDown(lowerDir.rotate(new Quaternionf(shoulder).conjugate()));
-        Quaternionf wrist = new Quaternionf(shoulder).mul(fore).conjugate().mul(bladeFrame);
         apply(arm, shoulder, weight);
         apply(forearm, fore, weight);
-        apply(grip, wrist, weight);
+        return shoulder.mul(fore);
     }
 
     private static Quaternionf fromDown(Vector3f direction) {
         return new Quaternionf().rotationTo(0, 1, 0, direction.x, direction.y, direction.z);
     }
 
-    private static Quaternionf rotation(ModelPart part) {
+    static Quaternionf rotation(ModelPart part) {
         return new Quaternionf().rotationZYX(part.zRot, part.yRot, part.xRot);
     }
 

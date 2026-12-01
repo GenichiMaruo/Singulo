@@ -2,11 +2,13 @@ package io.github.genichimaruo.singulo.android;
 
 import io.github.genichimaruo.singulo.machine.SyncedInts;
 import io.github.genichimaruo.singulo.registry.SinguloMenus;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -32,6 +34,8 @@ public class AndroidStationMenu extends AbstractContainerMenu {
             PERMIT_Y = io.github.genichimaruo.singulo.machine.GuiFrame.railSlotY(io.github.genichimaruo.singulo.machine.GuiFrame.RAIL_UPGRADE);
     /** 巡回路の欄（動き方が巡回のとき、追従の設定の段に8つ並べる）。 */
     public static final int ROUTE_X = 61, ROUTE_Y = 104;
+    /** プログラムカードの欄（動き方がプログラムのとき、場所の欄の下の段の左に置く）。 */
+    public static final int PROGRAM_X = 53, PROGRAM_Y = 124;
     /** 経路のページ（右レールの設定の段で切り替える）: 4行（経由地点・対象範囲・進入禁止ゾーン2つ）。 */
     public static final int RULE_Y = 36, RULE_ROW = 19;
     public static final int[] RULE_COL_X = {66, 106, 146, 164};
@@ -41,6 +45,9 @@ public class AndroidStationMenu extends AbstractContainerMenu {
     public static final int HOTBAR_Y = io.github.genichimaruo.singulo.machine.GuiFrame.hotbarY(HEIGHT);
 
     private final BlockPos pos;
+    private final IItemHandler items;
+    private final Player viewer;
+    private int syncedPermissions;
     private final SyncedInts data;
     /** 経路のページを見ているか（クライアント）。 */
     private boolean ruleView;
@@ -48,6 +55,8 @@ public class AndroidStationMenu extends AbstractContainerMenu {
     public AndroidStationMenu(int containerId, Inventory inventory, BlockPos pos, IItemHandler items, SyncedInts data) {
         super(SinguloMenus.ANDROID_STATION.get(), containerId);
         this.pos = pos;
+        this.items = items;
+        this.viewer = inventory.player;
         this.data = data;
         addSlot(new SlotItemHandler(items, AndroidStationBlockEntity.SLOT_MEMORY, MEMORY_X, MEMORY_Y) {
             @Override
@@ -73,12 +82,7 @@ public class AndroidStationMenu extends AbstractContainerMenu {
                 return RuinAndroid.isRepairKit(stack);
             }
         });
-        addSlot(new SlotItemHandler(items, AndroidStationBlockEntity.SLOT_PERMIT, PERMIT_X, PERMIT_Y) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return AndroidStationBlockEntity.isPermit(stack);
-            }
-        });
+        addSlot(new SettingSlot(AndroidStationBlockEntity.SLOT_PERMIT, PERMIT_X, PERMIT_Y, AndroidStationBlockEntity::isPermit));
         addSlot(new SlotItemHandler(items, AndroidStationBlockEntity.SLOT_PRODUCTION, PRODUCTION_X, PRODUCTION_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
@@ -86,27 +90,19 @@ public class AndroidStationMenu extends AbstractContainerMenu {
             }
         });
         for (int i = 0; i < AndroidStationBlockEntity.ROUTE_SLOTS; i++) {
-            addSlot(new SlotItemHandler(items, AndroidStationBlockEntity.SLOT_ROUTE + i, ROUTE_X + i * 18, ROUTE_Y) {
-                @Override
-                public boolean mayPlace(ItemStack stack) {
-                    return io.github.genichimaruo.singulo.android.work.WorkLocationCardItem.isCard(stack);
-                }
-
+            addSlot(new SettingSlot(AndroidStationBlockEntity.SLOT_ROUTE + i, ROUTE_X + i * 18, ROUTE_Y,
+                    io.github.genichimaruo.singulo.android.work.WorkLocationCardItem::isCard) {
                 @Override
                 public boolean isActive() {
-                    return patrolling() && !ruleView;
+                    return (patrolling() || programming()) && !ruleView;
                 }
             });
         }
         for (int i = 0; i < io.github.genichimaruo.singulo.android.work.PathRule.SLOTS; i++) {
             int col = i % io.github.genichimaruo.singulo.android.work.PathRule.COLS;
-            addSlot(new SlotItemHandler(items, AndroidStationBlockEntity.SLOT_RULES + i, RULE_COL_X[col],
-                    RULE_Y + (i / io.github.genichimaruo.singulo.android.work.PathRule.COLS) * RULE_ROW) {
-                @Override
-                public boolean mayPlace(ItemStack stack) {
-                    return io.github.genichimaruo.singulo.android.work.PathRule.fits(col, stack);
-                }
-
+            addSlot(new SettingSlot(AndroidStationBlockEntity.SLOT_RULES + i, RULE_COL_X[col],
+                    RULE_Y + (i / io.github.genichimaruo.singulo.android.work.PathRule.COLS) * RULE_ROW,
+                    stack -> io.github.genichimaruo.singulo.android.work.PathRule.fits(col, stack)) {
                 @Override
                 public boolean isActive() {
                     return ruleView;
@@ -125,6 +121,13 @@ public class AndroidStationMenu extends AbstractContainerMenu {
                 return RuinAndroid.isWeaponModule(stack);
             }
         });
+        addSlot(new SettingSlot(AndroidStationBlockEntity.SLOT_PROGRAM, PROGRAM_X, PROGRAM_Y,
+                io.github.genichimaruo.singulo.android.program.ProgramCardItem::isCard) {
+            @Override
+            public boolean isActive() {
+                return programming() && !ruleView;
+            }
+        });
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 addSlot(new Slot(inventory, col + row * 9 + 9, INV_X + col * 18, INV_Y + row * 18));
@@ -134,6 +137,41 @@ public class AndroidStationMenu extends AbstractContainerMenu {
             addSlot(new Slot(inventory, col, INV_X + col * 18, HOTBAR_Y));
         }
         addDataSlots(data);
+        addDataSlot(new DataSlot() {
+            @Override public int get() { return permissions(); }
+            @Override public void set(int value) { syncedPermissions = value; }
+        });
+    }
+
+    private int permissions() {
+        if (viewer.level().isClientSide()) return syncedPermissions;
+        if (viewer.isSpectator() || !(viewer.level().getBlockEntity(pos) instanceof AndroidStationBlockEntity station)
+                || station.items() != items) return 0;
+        if (viewer.getUUID().equals(station.owner())) return 3;
+        return station.mayProgram(viewer) ? 1 : 0;
+    }
+
+    public boolean mayProgram() {
+        return (permissions() & 1) != 0;
+    }
+
+    private class SettingSlot extends SlotItemHandler {
+        private final int requiredPermission;
+        private final java.util.function.Predicate<ItemStack> accepts;
+
+        SettingSlot(int slot, int x, int y, java.util.function.Predicate<ItemStack> accepts) {
+            super(AndroidStationMenu.this.items, slot, x, y);
+            this.requiredPermission = slot == AndroidStationBlockEntity.SLOT_PERMIT ? 2 : 1;
+            this.accepts = accepts;
+        }
+
+        @Override public boolean mayPlace(ItemStack stack) {
+            return (permissions() & requiredPermission) != 0 && accepts.test(stack);
+        }
+
+        @Override public boolean mayPickup(Player player) {
+            return (permissions() & requiredPermission) != 0 && super.mayPickup(player);
+        }
     }
 
     public static AndroidStationMenu client(int containerId, Inventory inventory, RegistryFriendlyByteBuf buf) {
@@ -159,21 +197,38 @@ public class AndroidStationMenu extends AbstractContainerMenu {
         return data.getInt(AndroidStationBlockEntity.D_MODE) == RuinAndroid.MODE_PATROL;
     }
 
+    /** 動き方がプログラムか（場所の欄とプログラムカードの欄を出す）。 */
+    public boolean programming() {
+        return data.getInt(AndroidStationBlockEntity.D_MODE) == RuinAndroid.MODE_PROGRAM;
+    }
+
     /** ステーションの場所（クライアントで、名前を読むため）。 */
     public BlockPos pos() {
         return pos;
     }
 
+    /** プログラムの欄のカードに文を書く（サーバー。SaveProgramPayload から）。 */
+    public void saveProgram(Player player, String source) {
+        AndroidStationBlockEntity station = accessibleStation(player);
+        if (station != null && player.containerMenu == this && station.mayProgram(player) && !player.isSpectator()) {
+            station.saveProgram(source);
+        }
+    }
+
     /** 名前を付け直す（サーバー。RenameAndroidPayload から）。 */
     public void rename(Player player, String name) {
-        if (player.level().getBlockEntity(pos) instanceof AndroidStationBlockEntity station && station.mayOperate(player)) {
+        AndroidStationBlockEntity station = accessibleStation(player);
+        if (station != null && !player.isSpectator()) {
             station.rename(name);
         }
     }
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (player.level().getBlockEntity(pos) instanceof AndroidStationBlockEntity station && station.mayOperate(player)) {
+        AndroidStationBlockEntity station = accessibleStation(player);
+        if (station != null && !player.isSpectator()) {
+            if ((id == AndroidStationBlockEntity.BUTTON_MODE_PROGRAM || id == AndroidStationBlockEntity.BUTTON_PROGRAM_RESTART)
+                    && !station.mayProgram(player)) return false;
             if (id == AndroidStationBlockEntity.BUTTON_RECALL_ALL) {
                 // 近くのステーション（この人が操作できるもの）のアンドロイドを、みな呼び戻す
                 int n = 0;
@@ -192,7 +247,7 @@ public class AndroidStationMenu extends AbstractContainerMenu {
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
-        if (!slot.hasItem()) {
+        if (!slot.hasItem() || !slot.mayPickup(player)) {
             return ItemStack.EMPTY;
         }
         ItemStack stack = slot.getItem();
@@ -215,7 +270,16 @@ public class AndroidStationMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return io.github.genichimaruo.singulo.multiblock.Blueprints.withinMenuReach(player, pos)
-                && player.level().getBlockEntity(pos) instanceof AndroidStationBlockEntity station && station.mayOperate(player);
+        return accessibleStation(player) != null;
+    }
+
+    @Nullable
+    private AndroidStationBlockEntity accessibleStation(Player player) {
+        if (!player.level().hasChunkAt(pos)
+                || !io.github.genichimaruo.singulo.multiblock.Blueprints.withinMenuReach(player, pos)
+                || !(player.level().getBlockEntity(pos) instanceof AndroidStationBlockEntity station)
+                || !station.mayOperate(player)) return null;
+        // A replacement at the same coordinates owns different slots. Client menus use a local slot mirror.
+        return player.level().isClientSide() || station.items() == items ? station : null;
     }
 }

@@ -8,7 +8,8 @@ import ruins
 class PressureRoomTests(unittest.TestCase):
     def test_only_the_bulkhead_opens_a_path_from_the_arena(self):
         for make, core, gate in ((ruins.final_lab, (52, 9, 26), (52, 6, 45)),
-                                 (ruins.sunken_reactor, (31, 9, 30), (31, 9, 53))):
+                                 (ruins.sunken_reactor, (31, 9, 30), (31, 9, 53)),
+                                 (ruins.hangar, (29, 5, 23), (29, 5, 42))):
             with self.subTest(make=make.__name__):
                 room = make()
                 hull = {p for p, (name, props, _) in room.blocks.items()
@@ -64,3 +65,24 @@ class PressureRoomTests(unittest.TestCase):
         self.assertEqual((48, 35, 82), ruins.SR_ENTRANCE)
         self.assertEqual('minecraft:ladder', reactor.get(x + 1, y - 1, z))   # 立坑のはしごが上の端まで続く
         self.assertEqual('minecraft:ladder', reactor.get(x + 1, ruins.SR_FLOOR + 1, z))
+
+    def test_hangar_deck_and_entrance(self):
+        """機体格納庫: 発進デッキは中心の封印核の真下3段に耐圧殻（PressureRoomSeal.Room.CYLINDER の印）、観測窓が四方を巡り、
+        探索コンパスが指す入口は搬入昇降機の立坑の上の端（はしごが床まで続く）。"""
+        import hangar_ruin as h
+        room = ruins.hangar()
+        self.assertEqual('singulo:guardian_core', room.get(h.HG_CX, h.HG_FLOOR, h.HG_CZ))
+        self.assertEqual('singulo:pressure_hull', room.get(h.HG_CX, h.HG_FLOOR - 3, h.HG_CZ))
+        self.assertEqual((29, 35, 78), h.HG_ENTRANCE)
+        x, y, z = h.HG_ENTRANCE
+        self.assertEqual(ruins.AIR, room.get(x, y, z))
+        self.assertEqual('minecraft:ladder', room.get(x, y, 82))
+        self.assertEqual('minecraft:ladder', room.get(x, h.HG_FLOOR + 1, 82))
+        glass = [(gx, gz) for (gx, gy, gz), (name, _, _) in room.blocks.items()
+                 if gy == h.HG_GALLERY + 2 and name == ruins.PRESSURE_GLASS]
+        self.assertEqual(4, len({(gx > h.HG_CX, gz > h.HG_CZ) for gx, gz in glass}))
+        relays = [p for p, block in room.blocks.items() if block[0] == ruins.RELAY]
+        self.assertEqual(3, len(relays))
+        caches = [block[2]['ruin'] for p, block in room.blocks.items() if block[0] == ruins.CACHE]
+        self.assertEqual(['hangar'], caches)
+
