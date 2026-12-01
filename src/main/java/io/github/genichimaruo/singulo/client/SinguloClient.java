@@ -70,6 +70,7 @@ public final class SinguloClient {
         NeoForge.EVENT_BUS.addListener(NineTailsLight::renderWorld);
         NeoForge.EVENT_BUS.addListener(GravitationalLensing::onRenderGui);
         NeoForge.EVENT_BUS.addListener(HologramRenderer::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(HologramRenderer::chunkLoaded);
         NeoForge.EVENT_BUS.addListener(SurveyRenderer::onRenderStage);
         NeoForge.EVENT_BUS.addListener(PipeSurveyRenderer::render);
         NeoForge.EVENT_BUS.addListener(PipeSurveyRenderer::hud);
