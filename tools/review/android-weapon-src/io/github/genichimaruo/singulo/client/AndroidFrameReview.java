@@ -1,59 +1,67 @@
 package io.github.genichimaruo.singulo.client;
 
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.AndroidKind;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderLivingEvent;
+import net.minecraft.world.entity.EntitySpawnReason;
 
 /** Check the shared world/portrait contract on the renderer registered for every printable kind. */
-@EventBusSubscriber(modid = Singulo.MODID, value = Dist.CLIENT)
 public final class AndroidFrameReview {
-    private static RuinAndroid subject;
-    private static float expected;
-    private static boolean rendered;
-
     public static void verify(Minecraft mc) {
         boolean oldGui = AndroidRenderer.inGui;
-        try (var backing = new ByteBufferBuilder(32768)) {
-            var buffers = MultiBufferSource.immediate(backing);
+        try {
             for (var kind : AndroidKind.values()) {
                 verifyLongLivedGesture(mc, kind);
-                subject = kind.type().create(mc.level);
+                var subject = kind.type().create(mc.level, EntitySpawnReason.COMMAND);
                 subject.yBodyRot = 35;
                 subject.yBodyRotO = -17;
                 subject.setXRot(12);
                 subject.xRotO = -9;
-                // Vanilla supplies the frame fraction in-world and always supplies 1 from InventoryScreen.
+                var renderer = (AndroidRenderer) mc.getEntityRenderDispatcher().getRenderer(subject);
+                var model = renderer.getModel();
                 for (boolean portrait : new boolean[]{false, true, false}) {
                     AndroidRenderer.inGui = portrait;
-                    expected = portrait ? mc.getTimer().getGameTimeDeltaPartialTick(!mc.level.tickRateManager().isEntityFrozen(subject)) : .375F;
-                    rendered = false;
-                    mc.getEntityRenderDispatcher().getRenderer(subject).render(subject, 0, portrait ? 1 : expected,
-                            new PoseStack(), buffers, LightTexture.FULL_BRIGHT);
-                    buffers.endBatch();
-                    if (!rendered || subject.yBodyRotO != -17 || subject.xRotO != -9) {
-                        throw new AssertionError(kind + " missing draw or leaked portrait orientation");
+                    float expected = portrait ? mc.getDeltaTracker().getGameTimeDeltaPartialTick(
+                            !mc.level.tickRateManager().isEntityFrozen(subject)) : .375F;
+                    var state = renderer.createRenderState();
+                    renderer.extractRenderState(subject, state, portrait ? 1 : expected);
+                    if (state.geometry.stream().allMatch(batch -> batch.vertices().isEmpty())
+                            || subject.yBodyRotO != -17 || subject.xRotO != -9
+                            || Math.abs(preparedFraction(model) - expected) > .0001F) {
+                        throw new AssertionError(kind + " missing extracted draw, wrong fraction or leaked portrait orientation");
                     }
                 }
             }
         } finally {
-            subject = null;
             AndroidRenderer.inGui = oldGui;
+        }
+    }
+
+    public static void renderShiftWithOneBuffer(Minecraft mc, RuinAndroid subject) {
+        var renderer = (AndroidRenderer) mc.getEntityRenderDispatcher().getRenderer(subject);
+        try (var backing = new com.mojang.blaze3d.vertex.ByteBufferBuilder(32768)) {
+            var buffers = net.minecraft.client.renderer.MultiBufferSource.immediate(backing);
+            ModelSubmissions.capture(() -> renderer.render(subject, 0, .5F, new com.mojang.blaze3d.vertex.PoseStack(),
+                    buffers, net.minecraft.util.LightCoordsUtil.FULL_BRIGHT));
+            buffers.endBatch();
+        }
+    }
+
+    private static float preparedFraction(AndroidModel model) {
+        try {
+            var field = AndroidModel.class.getDeclaredField("preparedPartialTick");
+            field.setAccessible(true);
+            return field.getFloat(model);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("Unable to read the fraction used by model extraction", e);
         }
     }
 
     /** At this age both fractions round to the same float age passed into setupAnim. */
     private static void verifyLongLivedGesture(Minecraft mc, AndroidKind kind) {
-        var young = kind.type().create(mc.level);
-        var old = kind.type().create(mc.level);
+        var young = kind.type().create(mc.level, EntitySpawnReason.COMMAND);
+        var old = kind.type().create(mc.level, EntitySpawnReason.COMMAND);
         old.tickCount = 1 << 24;
         for (var android : new RuinAndroid[]{young, old}) {
             android.gesture(RuinAndroid.GESTURE_WAVE, null);
@@ -76,14 +84,4 @@ public final class AndroidFrameReview {
         return model.armL.zRot;
     }
 
-    @SubscribeEvent
-    public static void pose(RenderLivingEvent.Pre<?, ?> event) {
-        if (subject == null || event.getEntity() != subject) return;
-        rendered = true;
-        if (Math.abs(event.getPartialTick() - expected) > .0001F
-                || (AndroidRenderer.inGui && (subject.yBodyRotO != subject.yBodyRot || subject.xRotO != subject.getXRot()))) {
-            throw new AssertionError(subject.kind() + " expected partial tick " + expected + ", got " + event.getPartialTick()
-                    + " (portrait=" + AndroidRenderer.inGui + ")");
-        }
-    }
 }

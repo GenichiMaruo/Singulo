@@ -1,15 +1,12 @@
 package io.github.genichimaruo.singulo.android;
 
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.client.AndroidModel;
 import io.github.genichimaruo.singulo.client.AndroidRenderer;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
@@ -31,7 +28,7 @@ public final class AndroidAnimationReview {
         measure(mc, AndroidRenderer.Variant.SHIFT, SinguloEntities.SHIFT_ANDROID.get(), ShiftAndroid.STATE_PLAY, ShiftAndroid.PLAY);
         checkLidsAndFlight(mc);
         renderShiftWithOneBuffer(mc);
-        var gunner = SinguloEntities.GUNNER_ANDROID.get().create(mc.level);
+        var gunner = SinguloEntities.GUNNER_ANDROID.get().create(mc.level, EntitySpawnReason.COMMAND);
         gunner.setState(GunnerAndroid.STATE_SHOT);
         Vec3 a = new Vec3(3, 180, 4), b = a.add(.8, .2, -.5);
         gunner.aimAt(a);
@@ -88,8 +85,8 @@ public final class AndroidAnimationReview {
     }
 
     private static void verifyRailTracking(Minecraft mc) {
-        var gunner = SinguloEntities.GUNNER_ANDROID.get().create(mc.level);
-        var target = EntityType.ARMOR_STAND.create(mc.level);
+        var gunner = SinguloEntities.GUNNER_ANDROID.get().create(mc.level, EntitySpawnReason.COMMAND);
+        var target = EntityType.ARMOR_STAND.create(mc.level, EntitySpawnReason.COMMAND);
         gunner.setNoGravity(true);
         gunner.setPos(.85, 240, 0);
         gunner.setState(GunnerAndroid.STATE_RAIL_CHARGE);
@@ -119,7 +116,7 @@ public final class AndroidAnimationReview {
     }
 
     private static void checkLidsAndFlight(Minecraft mc) {
-        var android = SinguloEntities.BLADE_ANDROID.get().create(mc.level);
+        var android = SinguloEntities.BLADE_ANDROID.get().create(mc.level, EntitySpawnReason.COMMAND);
         int id = android.getId(), period = 70 + Math.floorMod(id * 37, 50);
         android.tickCount = period + Math.floorMod(-id * 13, period);
         if (android.eyelidClosure(0) != 0 || android.eyelidClosure(1) != 1
@@ -129,7 +126,7 @@ public final class AndroidAnimationReview {
         if (android.eyelidClosure(.25F) <= android.eyelidClosure(.75F) || android.eyelidClosure(1) != 0)
             throw new AssertionError("Blink did not open between frames");
         android.tickCount += 5;
-        android.moveTo(0, 240, 0, 0, 0);
+        android.snapTo(0, 240, 0, 0, 0);
         android.setNoGravity(true);
         android.setNapping(true);
         android.tick();
@@ -146,17 +143,12 @@ public final class AndroidAnimationReview {
 
     /** A shared builder is closed as soon as a new material starts. Drawing another tail plate with it used to crash. */
     private static void renderShiftWithOneBuffer(Minecraft mc) {
-        var subject = SinguloEntities.SHIFT_ANDROID.get().create(mc.level);
-        var renderer = mc.getEntityRenderDispatcher().getRenderer(subject);
-        try (var backing = new ByteBufferBuilder(32768)) {
-            var buffers = MultiBufferSource.immediate(backing);
-            renderer.render(subject, 0, .5F, new PoseStack(), buffers, LightTexture.FULL_BRIGHT);
-            buffers.endBatch();
-        }
+        var subject = SinguloEntities.SHIFT_ANDROID.get().create(mc.level, EntitySpawnReason.COMMAND);
+        io.github.genichimaruo.singulo.client.AndroidFrameReview.renderShiftWithOneBuffer(mc, subject);
     }
 
     private static void measure(Minecraft mc, AndroidRenderer.Variant variant, EntityType<? extends RuinAndroid> type, int state, int length) {
-        var subject = type.create(mc.level);
+        var subject = type.create(mc.level, EntitySpawnReason.COMMAND);
         subject.setState(state);
         var model = new AndroidModel(AndroidModel.createLayer(variant).bakeRoot());
         ModelPart[] parts = model.root().getAllParts().toArray(ModelPart[]::new);
@@ -186,6 +178,7 @@ public final class AndroidAnimationReview {
 
     private static void pose(AndroidModel model, RuinAndroid subject, float t) {
         subject.tickCount = (int) t;
+        model.prepareMobModel(subject, t * .75F, .2F, t - (int) t);
         model.setupAnim(subject, t * .75F, .2F, t, 7, -5);
     }
 
