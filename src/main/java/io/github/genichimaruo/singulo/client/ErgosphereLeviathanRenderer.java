@@ -732,14 +732,15 @@ public class ErgosphereLeviathanRenderer extends EntityRenderer<ErgosphereLeviat
         float jaw = 0.5F + 0.5F * Mth.sin(t * 0.35F);
 
         // ---- 黒い体と鱗の板
-        VertexConsumer solid = buffers.getBuffer(RenderType.entitySolid(FxDraw.WHITE));
+        // Block plates can end the shared batch. Reacquire its consumer before each sphere.
+        RenderType solid = RenderType.entitySolid(FxDraw.WHITE);
         for (int k = HATCH_SEGMENTS - 1; k >= 1; k--) {
             Vec3 local = at[k].subtract(origin);
             float r = radius[k];
             pose.pushPose();
             pose.translate(local.x, local.y, local.z);
             pose.mulPose(turn[k]);
-            FxDraw.sphere(pose.last(), solid, r * 0.7F, 0x0A0612, 0);
+            FxDraw.sphere(pose.last(), buffers.getBuffer(solid), r * 0.7F, 0x0A0612, 0);
             // 上と左右の3枚。若いので小さく、少し開き気味
             for (int s = -1; s <= 1; s++) {
                 plate(pose, buffers, blocks, plate, light, s * 70, r * 0.6F, 0, -18, r * 1.3F, r * 0.32F, r * 1.6F);
@@ -749,14 +750,14 @@ public class ErgosphereLeviathanRenderer extends EntityRenderer<ErgosphereLeviat
         pose.pushPose();
         pose.translate(head.x, head.y, head.z);
         pose.mulPose(q);
-        FxDraw.sphere(pose.last(), solid, hr * 0.75F, 0x0A0612, 0);
+        FxDraw.sphere(pose.last(), buffers.getBuffer(solid), hr * 0.75F, 0x0A0612, 0);
         pose.pushPose();
         pose.scale(hr, hr, hr);
         headPlates(pose, buffers, blocks, plate, light, 0.55F + 0.15F * jaw, -6 - 12 * jaw, 0);       // 下顎は小さく開け閉めする
         pose.popPose();
         pose.pushPose();
         pose.translate(0, -0.05F * hr, 1.0F * hr);
-        FxDraw.sphere(pose.last(), solid, hr * (0.3F + 0.15F * jaw), 0x000000, 0);           // 口の小さな渦の黒
+        FxDraw.sphere(pose.last(), buffers.getBuffer(solid), hr * (0.3F + 0.15F * jaw), 0x000000, 0);           // 口の小さな渦の黒
         pose.popPose();
         pose.popPose();
 
