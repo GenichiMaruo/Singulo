@@ -111,7 +111,7 @@ public final class NineTailsRewardGameTests {
         guard.makeGuard(UUID.randomUUID(), h.absolutePos(new BlockPos(7, 1, 7)), RuinAndroid.MODE_FOLLOW, 0);
         guard.setNoAi(true);                               // 止まった敵を護衛が倒してしまわないように（止めるかどうかだけを見る）
         SecurityDrone drone = h.spawn(SinguloEntities.SECURITY_DRONE.get(), new BlockPos(1, 3, 6));
-        var player = h.makeMockServerPlayerInLevel();
+        var player = io.github.genichimaruo.singulo.test.harness.TestFixtures.mockServerPlayer(h);
         player.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(4, 1, 4))));
         player.getAbilities().instabuild = false;
         ItemStack jammer = chargedJammer();

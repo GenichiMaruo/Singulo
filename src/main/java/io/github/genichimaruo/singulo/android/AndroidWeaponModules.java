@@ -43,6 +43,9 @@ public final class AndroidWeaponModules {
 
     /** ダメージが決まる前: 倍率・剣のエンチャントのダメージ・防具の無視。 */
     public static void onIncoming(LivingHurtEvent event) {
+        if (event.getSource().getEntity() instanceof RuinAndroid guard && guard.isGuard() && guard.upgrades().attack() > 0) {
+            event.setAmount(event.getAmount() * guard.upgrades().attackMultiplier());
+        }
         RuinAndroid a = attacker(event.getSource());
         if (a == null || !(a.level() instanceof ServerLevel level)) return;
         ItemStack stack = a.getMainHandItem();
