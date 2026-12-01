@@ -52,8 +52,8 @@ public abstract class CoveredConduitBlock extends BaseEntityBlock implements Sim
     /** カバーがあれば、壊してもケーブルは残し、カバーを1つずつ外す（{@link ConduitCover#breakCover}）。 */
     @Override
     public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
-                                       boolean willHarvest, FluidState fluid) {
-        return !ConduitCover.breakCover(state, level, pos, player) && super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+                                       ItemStack tool, boolean willHarvest, FluidState fluid) {
+        return !ConduitCover.breakCover(state, level, pos, player) && super.onDestroyedByPlayer(state, level, pos, player, tool, willHarvest, fluid);
     }
 
     @Override
@@ -67,7 +67,7 @@ public abstract class CoveredConduitBlock extends BaseEntityBlock implements Sim
     }
 
     @Override
-    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+    protected VoxelShape getOcclusionShape(BlockState state) {
         return ConduitCover.occlusion(state);
     }
 
@@ -100,13 +100,13 @@ public abstract class CoveredConduitBlock extends BaseEntityBlock implements Sim
 
     /** 枠だけ・カバーなしは光を通し、隣に陰を落とさない（ガラスのように）。ブロック入りはふつうのブロックと同じ。 */
     @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
-        return !state.getValue(WATERLOGGED) && (ConduitCover.passesLight(state) || super.propagatesSkylightDown(state, level, pos));
+    protected boolean propagatesSkylightDown(BlockState state) {
+        return !state.getValue(WATERLOGGED) && (ConduitCover.passesLight(state) || super.propagatesSkylightDown(state));
     }
 
     @Override
-    protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
-        return ConduitCover.passesLight(state) && !state.getValue(WATERLOGGED) ? 0 : super.getLightBlock(state, level, pos);
+    protected int getLightDampening(BlockState state) {
+        return ConduitCover.passesLight(state) && !state.getValue(WATERLOGGED) ? 0 : super.getLightDampening(state);
     }
 
     @Override
