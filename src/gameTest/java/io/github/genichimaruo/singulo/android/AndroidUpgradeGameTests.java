@@ -113,6 +113,28 @@ public final class AndroidUpgradeGameTests {
         });
     }
 
+    /** 改良の途中でメモリを1回の操作で入れ替えても、進みは引き継がれない（0.24.0 のレビュー。高い段の改良を安く済ませない）。 */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void benchSwapResetsProgress(GameTestHelper h) {
+        h.setBlock(BENCH, SinguloBlocks.ANDROID_UPGRADE_BENCH.get());
+        AndroidUpgradeBenchBlockEntity bench = h.getBlockEntity(BENCH);
+        bench.energy().setEnergy(AndroidUpgradeBenchBlockEntity.CAPACITY);
+        var items = bench.items();
+        items.setStackInSlot(AndroidUpgradeBenchBlockEntity.SLOT_MEMORY, new ItemStack(item(AndroidKind.SABER.memoryId())));
+        items.setStackInSlot(AndroidUpgradeBenchBlockEntity.SLOT_CIRCUIT, new ItemStack(item("fusion_circuit"), 5));
+        items.setStackInSlot(AndroidUpgradeBenchBlockEntity.SLOT_ACTUATOR, new ItemStack(item("precision_actuator"), 3));
+        bench.press(AndroidUpgradeBenchBlockEntity.BUTTON_SELECT + AndroidUpgrades.ATTACK);
+        bench.press(AndroidUpgradeBenchBlockEntity.BUTTON_START);
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(bench.progress() > 0, "進まない");
+            // 抜かずに、段の高い同じ型のメモリへ1回で入れ替える
+            items.setStackInSlot(AndroidUpgradeBenchBlockEntity.SLOT_MEMORY, memory(AndroidKind.SABER, new AndroidUpgrades(3, 0, 0, 0)));
+            h.assertFalse(bench.working(), "メモリを入れ替えても続ける");
+            h.assertTrue(bench.progress() == 0, "メモリを入れ替えても進みが残る");
+            h.succeed();
+        });
+    }
+
     /** 改良したメモリのステーションは、合うキットでしか印刷しない。印刷したアンドロイドは改良の分だけ体力と速さが上がり、段数が手元へ送られる。 */
     @GameTest(template = EMPTY, batch = "android_upgrade_station", timeoutTicks = 160)
     public static void stationPrintsWithTheMatchingKit(GameTestHelper h) {

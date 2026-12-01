@@ -137,6 +137,7 @@ singulo:axionreachescasimircavitythroughport
 singulo:backpacktierssetcapacity
 singulo:batteryupgraderaisescharge
 singulo:benchraisesonelevel
+singulo:benchswapresetsprogress
 singulo:blueprintaccelerator
 singulo:blueprintcavity
 singulo:blueprintcompactor

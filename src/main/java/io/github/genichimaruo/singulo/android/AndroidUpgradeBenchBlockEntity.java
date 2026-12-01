@@ -52,6 +52,9 @@ public class AndroidUpgradeBenchBlockEntity extends BlockEntity implements Abstr
     private final ItemStackHandler items = new ItemStackHandler(SLOTS) {
         @Override
         protected void onContentsChanged(int slot) {
+            if (slot == SLOT_MEMORY && working) {
+                stop();                                   // メモリを替えたら、進みは消える（1回の操作での入れ替えも）
+            }
             setChanged();
         }
 
