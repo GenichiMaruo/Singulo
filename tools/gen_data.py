@@ -180,19 +180,17 @@ def recipe_files(*, write=True):
     out = {}  # 相対パス → json
     skipped = []
 
-    cond = {}
-
-    def add(path, obj):
+    def add(path, obj, required_mod=None):
         if path in out:
             warn(f'レシピのパスが重複: {path}')
-        if cond.get('mod'):
+        if required_mod:
             # 任意の連携の材料を使うレシピ: そのMODが入っているときだけ読む
-            obj = {'neoforge:conditions': [{'type': 'neoforge:mod_loaded', 'modid': cond['mod']}], **obj}
+            obj = {'neoforge:conditions': [{'type': 'neoforge:mod_loaded', 'modid': required_mod}], **obj}
         out[path] = obj
 
     for name in ORDER:
         r = RECIPES[name]
-        cond['mod'] = r.get('mod')
+        required_mod = r.get('mod')
         station = r['station']
         if (name in STRUCTURES and name != '圧縮ブロックLv2（混成）') or station == 'マルチブロック組み立て':
             skipped.append(f'{name}（{station}）')
@@ -220,7 +218,7 @@ def recipe_files(*, write=True):
                                                 'components': {f'{MODID}:mixed_source': True}, 'strict': False},
                                  'count': int(q)}],
                 'result': {'id': mid('圧縮ブロックLv2'), 'count': 1},
-            })
+            }, required_mod)
             continue
 
         if station == '作業台':
@@ -245,7 +243,7 @@ def recipe_files(*, write=True):
                     'pattern': [row.ljust(width) for row in rows],
                     'key': key_json,
                     'result': {'id': result_id, 'count': r['out']},
-                })
+                }, required_mod)
                 continue
             ingredients = []
             for i in items:
@@ -255,7 +253,7 @@ def recipe_files(*, write=True):
                 'category': 'misc',
                 'ingredients': ingredients,
                 'result': {'id': result_id, 'count': r['out']},
-            })
+            }, required_mod)
         elif station in ('溶鉱炉（バニラ）', 'かまど（バニラ）'):
             (src, q), = r['inputs'].items()
             kind, value = resolve(src)
@@ -266,7 +264,7 @@ def recipe_files(*, write=True):
                 'result': {'id': result_id, 'count': r['out']},
                 'experience': 0.1,
                 'cookingtime': int(r['t'] * 20),
-            })
+            }, required_mod)
         elif station in CUSTOM_STATIONS:
             skipped.append(f'{name}（{station} の専用の処理）')
             continue
@@ -301,7 +299,7 @@ def recipe_files(*, write=True):
                 obj['byproduct'] = {'id': mid(by), 'count': n}
             if name == '水素':  # 電解槽の副産物
                 obj['fluid_results'].append({'id': mid('酸素'), 'amount': r['out'] // 2})
-            add(f'{STATIONS[station]}/{rid}', obj)
+            add(f'{STATIONS[station]}/{rid}', obj, required_mod)
         else:
             warn(f'{name}: 未知の製作場所 {station}')
 
@@ -1825,22 +1823,15 @@ UI_LANG = {
 
 
 def lang_files():
-    from cosmic_content import UI
-    UI_LANG.update(UI)
-    from logistics_content import UI as _LOGISTICS_UI
-    UI_LANG.update(_LOGISTICS_UI)
-    from food_content import UI as _FOOD_UI
-    UI_LANG.update(_FOOD_UI)
-    from cover_content import UI as _COVER_UI
-    UI_LANG.update(_COVER_UI)
-    from decor_content import UI as _DECOR_UI
-    UI_LANG.update(_DECOR_UI)
-    from factory_content import UI as _FACTORY_UI
-    UI_LANG.update(_FACTORY_UI)
-    from program_content import UI as _PROGRAM_UI
-    UI_LANG.update(_PROGRAM_UI)
-    from upgrade_content import UI as _UPGRADE_UI
-    UI_LANG.update(_UPGRADE_UI)
+    import cosmic_content, logistics_content, food_content, cover_content
+    import decor_content, factory_content, program_content, upgrade_content
+    ui = UI_LANG.copy()
+    for module in (cosmic_content, logistics_content, food_content, cover_content,
+                   decor_content, factory_content, program_content, upgrade_content):
+        duplicates = ui.keys() & module.UI.keys()
+        if duplicates:
+            raise ValueError(f'{module.__name__}: 重複する翻訳キー: {sorted(duplicates)}')
+        ui.update(module.UI)
     ja, en = {}, {}
     for name, (iid, en_name, kind) in MOD.items():
         if kind == 'structure':
@@ -1852,7 +1843,7 @@ def lang_files():
         prefix = 'block' if kind in BLOCK_KINDS else 'item'
         ja[f'{prefix}.{MODID}.{iid}'] = name
         en[f'{prefix}.{MODID}.{iid}'] = en_name
-    for k, (j, e) in UI_LANG.items():
+    for k, (j, e) in ui.items():
         ja[k], en[k] = j, e
     stage_en = {1: 'Startup', 2: 'Cryogenic', 3: 'Quantum', 4: 'Temporal', 5: 'Singularity'}
     for s, n in STAGE_NAMES.items():
