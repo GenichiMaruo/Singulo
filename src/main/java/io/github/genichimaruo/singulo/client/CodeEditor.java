@@ -41,7 +41,7 @@ final class CodeEditor {
     private java.util.Set<Integer> warningLines = java.util.Set.of();
     private final Deque<Snapshot> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
     private boolean typing;
-    private long blinkStart = net.minecraft.Util.getMillis();
+    private long blinkStart = net.minecraft.util.Util.getMillis();
 
     CodeEditor(Font font, String text, int maxLength, Runnable onChange) {
         this.font = font;
@@ -204,7 +204,7 @@ final class CodeEditor {
     }
 
     private void changed() {
-        blinkStart = net.minecraft.Util.getMillis();
+        blinkStart = net.minecraft.util.Util.getMillis();
         reveal();
         onChange.run();
     }
@@ -396,23 +396,24 @@ final class CodeEditor {
         line = Math.max(0, Math.min(lines.size() - 1, newLine));
         col = Math.max(0, Math.min(lines.get(line).length(), newCol));
         typing = false;
-        blinkStart = net.minecraft.Util.getMillis();
+        blinkStart = net.minecraft.util.Util.getMillis();
         reveal();
     }
 
-    boolean charTyped(char c) {
+    boolean charTyped(int c) {
         if (c < ' ' || c == 127) {
             return false;
         }
         remember(true);
-        insert(String.valueOf(c));
+        insert(Character.toString(c));
         changed();
         return true;
     }
 
-    boolean keyPressed(int key, int modifiers) {
-        boolean shift = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
-        boolean ctrl = Screen.hasControlDown();
+    boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        int key = event.key();
+        boolean shift = event.hasShiftDown();
+        boolean ctrl = event.hasControlDown();
         StringBuilder cur = lines.get(line);
         switch (key) {
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> newline();
@@ -530,12 +531,14 @@ final class CodeEditor {
         return new int[] {l, c};
     }
 
-    boolean mouseClicked(double mx, double my, int button) {
+    boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event) {
+        double mx = event.x(), my = event.y();
+        int button = event.button();
         if (!inside(mx, my) || button != 0) {
             return false;
         }
         int[] p = at(mx, my);
-        move(p[0], p[1], Screen.hasShiftDown());
+        move(p[0], p[1], event.hasShiftDown());
         dragging = true;
         return true;
     }
@@ -564,10 +567,10 @@ final class CodeEditor {
 
     // ------------------------------------------------------------------ 描く
 
-    void extractRenderState(GuiGraphicsExtractor g, boolean focused) {
+    void render(GuiGraphicsExtractor g, boolean focused) {
         g.fill(x, y, x + width, y + height, 0xF0141820);
         g.fill(x, y, x + GUTTER, y + height, 0xF01C212A);
-        g.renderOutline(x, y, width, height, focused ? 0xFF5A6A80 : 0xFF333A44);
+        g.outline(x, y, width, height, focused ? 0xFF5A6A80 : 0xFF333A44);
         int textX = x + GUTTER + PAD;
         int textW = width - GUTTER - 2 * PAD;
         g.enableScissor(x + 1, y + 1, x + width - 1, y + height - 1);
@@ -602,7 +605,7 @@ final class CodeEditor {
                 g.fill(sx, ly - 1, ex, ly + LINE_H - 1, 0x805080C0);
             }
             drawColored(g, s, textX - shift, ly);
-            if (l == line && focused && (net.minecraft.Util.getMillis() - blinkStart) / 500 % 2 == 0) {
+            if (l == line && focused && (net.minecraft.util.Util.getMillis() - blinkStart) / 500 % 2 == 0) {
                 int cx = textX - shift + font.width(s.substring(0, col));
                 g.fill(cx, ly - 1, cx + 1, ly + LINE_H - 1, 0xFFFFFFFF);
             }

@@ -129,7 +129,9 @@ public class AndroidUpgradeBenchScreen extends FramedScreen<AndroidUpgradeBenchM
     }
 
     @Override
-    public boolean mouseClicked(double mx, double my, int button) {
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        double mx = event.x(), my = event.y();
+        int button = event.button();
         if (button == 0) {
             for (int i = 0; i < AndroidUpgrades.ITEMS; i++) {
                 if (shown(i) && overRow(i, mx, my) && rowEnabled(i)) {
@@ -148,7 +150,7 @@ public class AndroidUpgradeBenchScreen extends FramedScreen<AndroidUpgradeBenchM
                 }
             }
         }
-        return super.mouseClicked(mx, my, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     // ------------------------------------------------------------------ 描画
@@ -227,13 +229,13 @@ public class AndroidUpgradeBenchScreen extends FramedScreen<AndroidUpgradeBenchM
     }
 
     private static ItemStack item(String id) {
-        return new ItemStack(BuiltInRegistries.ITEM.get(io.github.genichimaruo.singulo.Singulo.id(id)));
+        return new ItemStack(BuiltInRegistries.ITEM.getValue(io.github.genichimaruo.singulo.Singulo.id(id)));
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
-        renderTooltip(g, mouseX, mouseY);
+        extractTooltip(g, mouseX, mouseY);
         if (renderFrameTooltips(g, mouseX, mouseY)) {
             return;
         }
@@ -251,27 +253,27 @@ public class AndroidUpgradeBenchScreen extends FramedScreen<AndroidUpgradeBenchM
                     lines.add(Component.translatable("gui.singulo.android_upgrade_bench.weapon." + kind.id).withStyle(st -> st.withColor(0xFFC8C8C8)));
                 }
                 lines.add(Component.translatable("gui.singulo.android_upgrade_bench.level", up.level(i), cap).withStyle(st -> st.withColor(0xFFA0A0A8)));
-                g.renderComponentTooltip(font, lines, mouseX, mouseY);
+                g.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
                 return;
             }
         }
         if (overStart(mouseX, mouseY)) {
-            g.renderComponentTooltip(font, startTooltip(up), mouseX, mouseY);
+            g.setComponentTooltipForNextFrame(font, startTooltip(up), mouseX, mouseY);
             return;
         }
         int pipRows = (AndroidUpgrades.MAX_TIER + PIPS_PER_ROW - 1) / PIPS_PER_ROW;
         if (Panel.inside(mouseX, mouseY, x + PIPS_X, y + PIPS_Y, PIP_STEP_X * (PIPS_PER_ROW - 1) + PIP_W, PIP_STEP_Y * (pipRows - 1) + PIP_H)) {
-            g.renderTooltip(font, Component.translatable("gui.singulo.android_upgrade_bench.tier", up.tier(), AndroidUpgrades.MAX_TIER), mouseX, mouseY);
+            g.setTooltipForNextFrame(font, Component.translatable("gui.singulo.android_upgrade_bench.tier", up.tier(), AndroidUpgrades.MAX_TIER), mouseX, mouseY);
             return;
         }
         if (kind != null && Panel.inside(mouseX, mouseY, x + KIT_X, y + KIT_Y, 16, 16)) {
-            g.renderTooltip(font, Component.translatable("gui.singulo.android_upgrade_bench.kit",
+            g.setTooltipForNextFrame(font, Component.translatable("gui.singulo.android_upgrade_bench.kit",
                     item(AndroidUpgrades.kitFor(up.tier())).getHoverName()), mouseX, mouseY);
             return;
         }
         if (Panel.inside(mouseX, mouseY, x + AndroidUpgradeBenchMenu.ENERGY_X, y + AndroidUpgradeBenchMenu.ENERGY_Y,
                 AndroidUpgradeBenchMenu.ENERGY_W, AndroidUpgradeBenchMenu.ENERGY_H)) {
-            g.renderComponentTooltip(font, Panel.energyLines(menu.value(AndroidUpgradeBenchBlockEntity.D_ENERGY),
+            g.setComponentTooltipForNextFrame(font, Panel.energyLines(menu.value(AndroidUpgradeBenchBlockEntity.D_ENERGY),
                     menu.value(AndroidUpgradeBenchBlockEntity.D_CAPACITY)), mouseX, mouseY);
         }
     }

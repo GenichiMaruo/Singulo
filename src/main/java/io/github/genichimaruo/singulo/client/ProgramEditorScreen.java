@@ -25,7 +25,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -207,12 +207,12 @@ public final class ProgramEditorScreen extends Screen {
             return;
         }
         if (station != null) {
-            PacketDistributor.sendToServer(new SaveProgramPayload(station.containerId, false, source));
+            ClientPacketDistributor.sendToServer(new SaveProgramPayload(station.containerId, false, source));
         } else if (hand != null) {
             if (minecraft.player != null && ProgramCardItem.isCard(minecraft.player.getItemInHand(hand))) {
                 ProgramCardItem.setSource(minecraft.player.getItemInHand(hand), source);   // 手元もすぐ変える
             }
-            PacketDistributor.sendToServer(new SaveProgramPayload(-1, hand == InteractionHand.OFF_HAND, source));
+            ClientPacketDistributor.sendToServer(new SaveProgramPayload(-1, hand == InteractionHand.OFF_HAND, source));
         }
         saved = source;
     }
@@ -228,7 +228,7 @@ public final class ProgramEditorScreen extends Screen {
 
     /** 変えていれば、2回押して捨てる。 */
     private void discard() {
-        long now = net.minecraft.Util.getMillis();
+        long now = net.minecraft.util.Util.getMillis();
         if (modified() && now - discardArmed > 3000) {
             discardArmed = now;
             discardButton.setMessage(Component.literal("×").withStyle(ChatFormatting.RED));
@@ -446,7 +446,8 @@ public final class ProgramEditorScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(int key, int scan, int modifiers) {
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        int key = event.key();
         if (!candidates.isEmpty() && editorFocused()) {
             switch (key) {
                 case GLFW.GLFW_KEY_UP -> {
@@ -480,7 +481,7 @@ public final class ProgramEditorScreen extends Screen {
             return true;
         }
         if (editorFocused()) {
-            if (key == GLFW.GLFW_KEY_SPACE && Screen.hasControlDown()) {
+            if (key == GLFW.GLFW_KEY_SPACE && event.hasControlDown()) {
                 forced = true;
                 refreshAssist();
                 if (candidates.isEmpty()) {
@@ -488,11 +489,11 @@ public final class ProgramEditorScreen extends Screen {
                 }
                 return true;
             }
-            if (Screen.hasControlDown() && key == GLFW.GLFW_KEY_S) {
+            if (event.hasControlDown() && key == GLFW.GLFW_KEY_S) {
                 save();
                 return true;
             }
-            if (editor.keyPressed(key, modifiers)) {
+            if (editor.keyPressed(event)) {
                 boolean moved = key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT || key == GLFW.GLFW_KEY_HOME
                         || key == GLFW.GLFW_KEY_END || key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN;
                 if (moved && candidates.isEmpty()) {
@@ -503,11 +504,12 @@ public final class ProgramEditorScreen extends Screen {
                 return true;
             }
         }
-        return super.keyPressed(key, scan, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override
-    public boolean charTyped(char c, int modifiers) {
+    public boolean charTyped(net.minecraft.client.input.CharacterEvent event) {
+        int c = event.codepoint();
         if (editorFocused() && editor.charTyped(c)) {
             if (!Character.isLetterOrDigit(c) && c != '_' && c != '"' && c != '\'' && c != '#' && c != ':' && c != '.') {
                 forced = false;
@@ -515,18 +517,19 @@ public final class ProgramEditorScreen extends Screen {
             refreshAssist();
             return true;
         }
-        return super.charTyped(c, modifiers);
+        return super.charTyped(event);
     }
 
     @Override
-    public boolean mouseClicked(double mx, double my, int button) {
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        double mx = event.x(), my = event.y();
         int popup = popupAt(mx, my);
         if (popup >= 0) {
             pick = popup;
             accept();
             return true;
         }
-        if (editor.mouseClicked(mx, my, button)) {
+        if (editor.mouseClicked(event)) {
             setFocused(null);
             closePopup();
             context = ProgramAssist.context(editor.currentLine(), editor.column());
@@ -550,7 +553,7 @@ public final class ProgramEditorScreen extends Screen {
                 setFocused(null);
                 return true;
             }
-            if (tab == 0 && search.mouseClicked(mx, my, button)) {
+            if (tab == 0 && search.mouseClicked(event, doubleClick)) {
                 setFocused(search);
                 search.setFocused(true);
                 return true;
@@ -561,7 +564,7 @@ public final class ProgramEditorScreen extends Screen {
                 return true;
             }
         }
-        boolean r = super.mouseClicked(mx, my, button);
+        boolean r = super.mouseClicked(event, doubleClick);
         search.setFocused(false);
         setFocused(null);                       // ボタンを押したあとも、打った字は欄へ
         return r;
@@ -585,14 +588,14 @@ public final class ProgramEditorScreen extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
-        return editor.mouseDragged(mx, my) || super.mouseDragged(mx, my, button, dx, dy);
+    public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
+        return editor.mouseDragged(event.x(), event.y()) || super.mouseDragged(event, dx, dy);
     }
 
     @Override
-    public boolean mouseReleased(double mx, double my, int button) {
+    public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
         editor.mouseReleased();
-        return super.mouseReleased(mx, my, button);
+        return super.mouseReleased(event);
     }
 
     @Override
@@ -730,7 +733,7 @@ public final class ProgramEditorScreen extends Screen {
             for (Component c : tip) {
                 lines.addAll(font.split(c, 220));
             }
-            g.renderTooltip(font, lines, mouseX, mouseY);
+            g.setTooltipForNextFrame(font, lines, mouseX, mouseY);
         }
     }
 
@@ -739,7 +742,7 @@ public final class ProgramEditorScreen extends Screen {
         int w = side();
         int top = HEADER + 2;
         g.fill(sx, top, sx + w, bodyBottom(), C_PANEL);
-        g.renderOutline(sx, top, w, bodyBottom() - top, C_EDGE);
+        g.outline(sx, top, w, bodyBottom() - top, C_EDGE);
         int tw = w / TABS.length;
         for (int i = 0; i < TABS.length; i++) {
             int tx = sx + i * tw;
@@ -755,7 +758,7 @@ public final class ProgramEditorScreen extends Screen {
             fit(g, label, tx + (tW - lw) / 2, top + 3, tW - 4, on ? 0xFFFFFFFF : C_DIM);
         }
         if (tab == 0) {
-            search.render(g, mouseX, mouseY, 0);
+            search.extractRenderState(g, mouseX, mouseY, 0);
         }
         List<Row> rows = rows();
         int y = listY();
@@ -791,11 +794,11 @@ public final class ProgramEditorScreen extends Screen {
             }
             int tx = sx + 5;
             if (r.icon() != null && !r.icon().isEmpty()) {
-                g.pose().pushPose();
-                g.pose().translate(tx, ry - 1, 0);
-                g.pose().scale(0.625F, 0.625F, 1);
+                g.pose().pushMatrix();
+                g.pose().translate(tx, ry - 1);
+                g.pose().scale(0.625F, 0.625F);
                 g.item(r.icon(), 0, 0);
-                g.pose().popPose();
+                g.pose().popMatrix();
                 tx += 12;
             }
             fit(g, r.text(), tx, ry, sx + w - 4 - tx, r.color());
@@ -890,8 +893,7 @@ public final class ProgramEditorScreen extends Screen {
     }
 
     private void renderAssist(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        g.pose().pushPose();
-        g.pose().translate(0, 0, 400);
+        g.nextStratum();
         int[] box = popupBox();
         List<Component> hint = hint();
         if (hint != null && editorFocused() && editor.cursorVisible()) {
@@ -908,7 +910,7 @@ public final class ProgramEditorScreen extends Screen {
                 y = editor.cursorY() + CodeEditor.LINE_H + 1 + (box != null ? box[3] + 1 : 0);
             }
             g.fill(x, y, x + w, y + h, 0xF0202836);
-            g.renderOutline(x, y, w, h, 0xFF4A5A70);
+            g.outline(x, y, w, h, 0xFF4A5A70);
             int ty = y + 3;
             for (Component c : hint) {
                 fit(g, c, x + 4, ty, w - 8, C_TEXT);
@@ -917,7 +919,7 @@ public final class ProgramEditorScreen extends Screen {
         }
         if (box != null) {
             g.fill(box[0], box[1], box[0] + box[2], box[1] + box[3], 0xF8181E28);
-            g.renderOutline(box[0], box[1], box[2], box[3], 0xFF4A5A70);
+            g.outline(box[0], box[1], box[2], box[3], 0xFF4A5A70);
             for (int i = pickTop; i < candidates.size() && i - pickTop < POPUP_ROWS; i++) {
                 ProgramAssist.Candidate c = candidates.get(i);
                 int ry = box[1] + 2 + (i - pickTop) * POPUP_ROW;
@@ -928,11 +930,11 @@ public final class ProgramEditorScreen extends Screen {
                 }
                 int tx = box[0] + 4;
                 if (c.item() != null) {
-                    g.pose().pushPose();
-                    g.pose().translate(tx, ry + 0.5F, 0);
-                    g.pose().scale(0.625F, 0.625F, 1);
+                    g.pose().pushMatrix();
+                    g.pose().translate(tx, ry + 0.5F);
+                    g.pose().scale(0.625F, 0.625F);
                     g.item(new ItemStack(c.item()), 0, 0);
-                    g.pose().popPose();
+                    g.pose().popMatrix();
                 } else {
                     g.text(font, kindMark(c.kind()), tx + 1, ry + 2, kindColor(c.kind()), false);
                 }
@@ -945,7 +947,6 @@ public final class ProgramEditorScreen extends Screen {
                 g.fill(box[0] + box[2] - 3, barY, box[0] + box[2] - 1, barY + barH, 0x80A0A8B4);
             }
         }
-        g.pose().popPose();
     }
 
     private static String kindMark(ProgramAssist.Kind k) {
