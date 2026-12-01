@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -37,7 +36,7 @@ public final class AndroidProgramGameTests {
     private static RuinAndroid android(GameTestHelper h, BlockPos at, String source, List<AndroidProgram.Point> points) {
         var level = h.getLevel();
         h.setBlock(at.below(), SinguloBlocks.ANDROID_STATION.get());
-        AndroidStationBlockEntity station = h.getBlockEntity(at.below());
+        AndroidStationBlockEntity station = (AndroidStationBlockEntity) h.getBlockEntity(at.below());
         RuinAndroid a = SinguloEntities.BLADE_ANDROID.get().create(level);
         UUID owner = UUID.randomUUID();
         // Load the same guard registration the station persists after printing.
@@ -52,11 +51,11 @@ public final class AndroidProgramGameTests {
             AndroidProgram.Point point = points.get(i);
             ItemStack location = new ItemStack(SinguloItems.WORK_LOCATION_CARD.get());
             WorkLocationCardItem.record(location, level, point.pos(), level.getBlockState(point.pos()).getBlock());
-            location.set(DataComponents.CUSTOM_NAME, Component.literal(point.name()));
+            location.setHoverName(Component.literal(point.name()));
             station.items().setStackInSlot(AndroidStationBlockEntity.SLOT_ROUTE + i, location);
         }
         station.press(AndroidStationBlockEntity.BUTTON_MODE_PROGRAM);
-        a.moveTo(Vec3.atBottomCenterOf(h.absolutePos(at)), 0, 0);
+        a.moveTo(h.absolutePos(at), 0, 0);
         a.makeGuard(owner, station.getBlockPos(), RuinAndroid.MODE_PROGRAM, 0);
         a.setCharge(a.maxCharge());
         level.addFreshEntity(a);
@@ -65,7 +64,7 @@ public final class AndroidProgramGameTests {
 
     private static ChestBlockEntity chest(GameTestHelper h, BlockPos at) {
         h.setBlock(at, Blocks.CHEST);
-        return h.getBlockEntity(at);
+        return (AndroidStationBlockEntity) h.getBlockEntity(at);
     }
 
     private static int count(ChestBlockEntity c, net.minecraft.world.item.Item item) {
@@ -185,7 +184,7 @@ public final class AndroidProgramGameTests {
         BlockPos at = new BlockPos(2, 1, 2);
         RuinAndroid guard = android(h, at, "say(mine('stone'), count('cobblestone'))",
                 List.of(new AndroidProgram.Point("stone", h.absolutePos(stone))));
-        AndroidStationBlockEntity station = h.getBlockEntity(at.below());
+        AndroidStationBlockEntity station = (AndroidStationBlockEntity) h.getBlockEntity(at.below());
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(guard.programStatus() == AndroidProgram.P_ERROR,
                         "採掘アップグレードなしの実行が停止しない: " + guard.programMessage()))
@@ -240,10 +239,10 @@ public final class AndroidProgramGameTests {
     public static void stationNamesProgramPointsFromCards(GameTestHelper h) {
         BlockPos at = new BlockPos(2, 1, 2);
         h.setBlock(at, SinguloBlocks.ANDROID_STATION.get());
-        AndroidStationBlockEntity station = h.getBlockEntity(at);
+        AndroidStationBlockEntity station = (AndroidStationBlockEntity) h.getBlockEntity(at);
         ItemStack named = new ItemStack(SinguloItems.WORK_LOCATION_CARD.get());
         io.github.genichimaruo.singulo.android.work.WorkLocationCardItem.record(named, h.getLevel(), h.absolutePos(new BlockPos(4, 1, 2)), Blocks.CHEST);
-        named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal(" furnace "));
+        named.setHoverName(Component.literal(" furnace "));
         ItemStack plain = new ItemStack(SinguloItems.WORK_LOCATION_CARD.get());
         io.github.genichimaruo.singulo.android.work.WorkLocationCardItem.record(plain, h.getLevel(), h.absolutePos(new BlockPos(0, 1, 2)), Blocks.CHEST);
         var items = station.items();

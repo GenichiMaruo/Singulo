@@ -72,7 +72,7 @@ public final class AndroidProgramCombatGameTests {
     private static RuinAndroid guard(GameTestHelper h, String program, java.util.UUID owner, BlockPos post, BlockPos home) {
         h.setBlock(post, Blocks.STONE);
         h.setBlock(home, io.github.genichimaruo.singulo.registry.SinguloBlocks.ANDROID_STATION.get());
-        AndroidStationBlockEntity station = h.getBlockEntity(home);
+        AndroidStationBlockEntity station = (AndroidStationBlockEntity) h.getBlockEntity(home);
         station.setOwner(owner);
         station.press(AndroidStationBlockEntity.BUTTON_MODE_PROGRAM);
         net.minecraft.world.item.ItemStack card = new net.minecraft.world.item.ItemStack(io.github.genichimaruo.singulo.registry.SinguloItems.PROGRAM_CARD.get());
@@ -80,10 +80,10 @@ public final class AndroidProgramCombatGameTests {
         station.items().setStackInSlot(AndroidStationBlockEntity.SLOT_PROGRAM, card);
         net.minecraft.world.item.ItemStack place = new net.minecraft.world.item.ItemStack(io.github.genichimaruo.singulo.registry.SinguloItems.WORK_LOCATION_CARD.get());
         io.github.genichimaruo.singulo.android.work.WorkLocationCardItem.record(place, h.getLevel(), h.absolutePos(post), Blocks.STONE);
-        place.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("post"));
+        place.setHoverName(net.minecraft.network.chat.Component.literal("post"));
         station.items().setStackInSlot(AndroidStationBlockEntity.SLOT_ROUTE, place);
         RuinAndroid a = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
-        a.moveTo(Vec3.atBottomCenterOf(h.absolutePos(post.above())), 0, 0);
+        a.moveTo(h.absolutePos(post.above()), 0, 0);
         h.getLevel().addFreshEntity(a);
         a.makeGuard(owner, h.absolutePos(home), RuinAndroid.MODE_PROGRAM, 0);
         a.setCharge(a.maxCharge());
