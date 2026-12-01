@@ -1539,12 +1539,12 @@ public class NineTails extends RuinBoss {
             Vec3 end = contact ? wall.getLocation() : ground;
             if (contact) faces |= (wall.getDirection().get3DDataValue() + 1) << (i * 3);
             setRayPoint(i, end);
-            if (t >= RAY_FIRE) rayHits(level, t, from, end);
+            if (t >= RAY_FIRE) rayHits(level, t, i, from, end);
         }
         entityData.set(RAY_FACES, faces);
     }
 
-    private void rayHits(ServerLevel level, int t, Vec3 from, Vec3 to) {
+    private void rayHits(ServerLevel level, int t, int ray, Vec3 from, Vec3 to) {
         Vec3 d = to.subtract(from);
         if (d.lengthSqr() < 1e-6) return;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(RAY_WIDTH), this::hittable)) {
@@ -1563,8 +1563,10 @@ public class NineTails extends RuinBoss {
             strike("rays", e, 7);
             e.igniteForSeconds(4);
         }
-        if (t % 4 == 0) {
-            level.playSound(null, to.x, to.y, to.z, io.github.genichimaruo.singulo.registry.SinguloSounds.get("nine_tails.scorch"), SoundSource.HOSTILE, 0.8F, 1.0F);
+        // 床を焦がす音: 光線ごとにずらして鳴らす（全部の光線が同じ瞬間に鳴ると、重なってうるさい）
+        if ((t + ray * 3) % 8 == 0) {
+            level.playSound(null, to.x, to.y, to.z, io.github.genichimaruo.singulo.registry.SinguloSounds.get("nine_tails.scorch"), SoundSource.HOSTILE,
+                    0.8F, 0.9F + random.nextFloat() * 0.2F);
         }
     }
 

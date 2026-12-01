@@ -2334,14 +2334,15 @@ def android_shift_tend(d, seed):
 def nine_tails_drone(d, seed):
     # 格納庫の低いうなりに、遠くで房が触れ合う音と、狐火のゆらぎ
     bed = _dread(d, seed, 36.7, 1.5, (35, 260), swirl=0.15, pulse=0.2)
-    tails = scatter(d, [lambda s: _ceramic(s, 2000 + 300 * (s % 4), 0.3)], 6, seed + 7) * 0.08
+    tails = lowpass(scatter(d, [lambda s: _ceramic(s, 1400 + 200 * (s % 4), 0.25)], 4, seed + 7), 3000) * 0.04
     return mix(bed, tails, _foxfire(d, seed + 9, 900, 0.12))
 
 
-@recipe('boss/nine_tails_ambient', level=BOSS - 4, variants=3)
+@recipe('boss/nine_tails_ambient', level=BOSS - 10, variants=3)
 def nine_tails_ambient(d, seed):
-    # 気配: 九本の房がさざめき、狐火がささやく
-    return _hangar(mix(_rattle(1.6, seed, 12, 2200) * 0.5, _foxfire(1.8, seed + 1, 1200, 0.7)), 0.85, 0.35, 3500, 1.0)
+    # 気配: 九本の房が遠くでさざめき、狐火がささやく。ずっとそばで鳴るので、高いきらめきは削って控えめにする
+    rustle = _rattle(1.6, seed, 8, 1300) * 0.3
+    return _hangar(lowpass(mix(rustle, _foxfire(1.8, seed + 1, 900, 0.7)), 2800), 0.85, 0.3, 3000, 1.0)
 
 
 @recipe('boss/nine_tails_hurt', level=BOSS, variants=3)
@@ -2456,10 +2457,11 @@ def nine_tails_mortar_land(d, seed):
 def nine_tails_beam(d, seed):
     # 床を薙ぐ光線: 鋭く立ち上がる光の帯が、床をなめて焦がしていく
     D = 1.4
-    beam = bandpass(white(D, seed), glide(1800, 900, D), 1.2) * env([(0, 0), (0.04, 1), (1.1, 0.7), (D, 0)], D)
+    # 焦げる音は細かいパチパチを詰めるとジジジという電気のうなりに聞こえるので、炎のようにゆらぐシューという音とまばらなはぜにする
+    beam = bandpass(_soft_noise(D, seed), glide(1800, 900, D), 1.0) * env([(0, 0), (0.04, 1), (1.1, 0.7), (D, 0)], D)
     tone = (sine(glide(1100, 700, D)) + sine(glide(1650, 1050, D)) * 0.4) * env([(0, 0), (0.04, 1), (D, 0)], D) * 0.2
-    sizzle = highpass(crackle(D, 90, seed + 1, 0.003), 2000) * 0.4
-    return _hangar(mix(beam, tone, sizzle, thump(70, 0.3, 0.4, seed + 2) * 0.5), 0.75, 0.3)
+    burn = _foxfire(D, seed + 1, 1100, 0.5) * env([(0, 0), (0.12, 1), (1.1, 0.8), (D, 0)], D) * 0.5
+    return _hangar(mix(beam, tone, burn, thump(70, 0.3, 0.4, seed + 2) * 0.5), 0.75, 0.3)
 
 
 @recipe('boss/nine_tails_foxfire', level=BOSS)
@@ -2505,9 +2507,12 @@ def nine_tails_rays_hum(d, seed):
 
 @recipe('boss/nine_tails_scorch', level=-24, variants=2)
 def nine_tails_scorch(d, seed):
-    # 光線が床を焦がす小さな音
-    return (highpass(crackle(0.3, 70, seed, 0.004), 1500) * env([(0, 1), (0.3, 0)], 0.3)
-            + bandpass(pink(0.3, seed), 3000, 2) * perc(0.3, 0.01, 0.15) * 0.4)
+    # 光線が床を焦がす: ジュッと焼ける音が、なめらかにふくらんで消える。光線の数だけ重なって鳴るので、
+    # 細かいパチパチ（重なるとジジジという電気のうなりになる）は使わず、炎のようにゆらぐ音とまばらなはぜにする
+    D = 0.6
+    sear = bandpass(_soft_noise(D, seed), glide(2200, 1200, D), 0.8) * env([(0, 0), (0.06, 1), (0.25, 0.6), (D, 0)], D) * 0.5
+    burn = _foxfire(D, seed + 1, 1000, 0.7)
+    return mix(sear, burn)
 
 
 @recipe('boss/nine_tails_well', level=BOSS)
