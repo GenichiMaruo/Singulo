@@ -42,6 +42,7 @@ public final class AndroidWeaponReviewHarness {
     private static int frame, settled, elapsed;
     private static boolean requested, captured, complete;
     private static volatile boolean ready;
+    private static boolean worldRendered;
 
     private enum Scene {
         CLEAR("clear", 0), STAIRS_BACK("stairs-back", 2), STAIRS_FRONT("stairs-front", -2),
@@ -139,6 +140,8 @@ public final class AndroidWeaponReviewHarness {
             }
         }
         if (!requested) {
+            // An integrated world can be installed one tick before the entity dispatcher has a camera.
+            if (frame == 0 && !worldRendered) return;
             requested = true;
             if (frame == 0) {
                 io.github.genichimaruo.singulo.android.AndroidAnimationReview.verify(mc);
@@ -168,7 +171,9 @@ public final class AndroidWeaponReviewHarness {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void render(RenderLevelStageEvent event) throws Exception {
-        if (!ready || captured || event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+        if (OUTPUT == null || event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+        worldRendered = true;
+        if (!ready || captured) return;
         if (settled < (frame % FRAMES_PER_MODE == 0 ? 80 : 25)) return;
         var mc = Minecraft.getInstance();
         if (mc.options.graphicsMode().get() != mode()
