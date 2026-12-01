@@ -114,6 +114,7 @@ public class WhipAndroid extends RuinAndroid {
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(LINK, -1);
+        entityData.define(BIND_AIM, -1);
     }
 
     /** 絡め取っている相手（クライアントでも見える）。 */

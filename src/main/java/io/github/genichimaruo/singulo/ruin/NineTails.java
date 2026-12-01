@@ -277,6 +277,7 @@ public class NineTails extends RuinBoss {
 
     public NineTails(EntityType<? extends NineTails> type, Level level) {
         super(type, level, BossEvent.BossBarColor.BLUE);
+        setMaxUpStep(1.1F);
         this.xpReward = 800;
         setNoGravity(true);
         if (!level.isClientSide) {

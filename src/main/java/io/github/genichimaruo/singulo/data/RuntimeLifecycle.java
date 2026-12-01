@@ -77,6 +77,9 @@ public final class RuntimeLifecycle {
 
     @SubscribeEvent
     public static void tick(ServerTickEvent event) {
-        if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) BossCombatLog.onServerTick(event);
+        if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) {
+            BossCombatLog.onServerTick(event);
+            io.github.genichimaruo.singulo.reactor.MicroBlackHole.guard();
+        }
     }
 }

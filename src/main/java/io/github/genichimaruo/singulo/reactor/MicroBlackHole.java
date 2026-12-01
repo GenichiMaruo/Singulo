@@ -202,6 +202,7 @@ public class MicroBlackHole extends Entity {
 
     @Override
     protected void defineSynchedData() {
+        entityData.define(AGE_OFFSET, 0);
     }
 
     @Override

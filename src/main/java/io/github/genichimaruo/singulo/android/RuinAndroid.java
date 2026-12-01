@@ -2170,6 +2170,9 @@ public abstract class RuinAndroid extends Monster {
             entityData.define(c, "-");
         }
         entityData.define(PATROL_LOG, new CompoundTag());
+        entityData.define(JAMMED, false);
+        entityData.define(WEAPON_LEVEL, 0);
+        entityData.define(UPGRADE_TIER, 0);
         entityData.define(BACKPACK, false);
         entityData.define(FLOATING, false);
         entityData.define(WORKING, false);
