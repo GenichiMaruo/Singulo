@@ -53,4 +53,3 @@ def nine_tails_textures(te, save):
                 px[x0 + x, 48 + y] = _mix(colour, grain) + (255,)
     save(base, te / 'nine_tails.png')
     save(glow, te / 'nine_tails_glow.png')
-

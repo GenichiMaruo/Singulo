@@ -85,4 +85,3 @@ class PressureRoomTests(unittest.TestCase):
         self.assertEqual(3, len(relays))
         caches = [block[2]['ruin'] for p, block in room.blocks.items() if block[0] == ruins.CACHE]
         self.assertEqual(['hangar'], caches)
-
