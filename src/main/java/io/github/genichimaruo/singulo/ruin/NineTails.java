@@ -154,6 +154,12 @@ public class NineTails extends RuinBoss {
     public static final int SHIELD_UP = 8, SHIELD_DOWN = 52, SHIELD_TICKS = 60, SHIELD_FLASH = 6, SHIELD_PROVOKE = 100;
     public static final double SHIELD_ARC = 150, SHIELD_RADIUS = 1.45;
     public static final float SHIELD_TURN = 4.5F, SHIELD_THORNS = 4;
+    /**
+     * ブラックホール爆弾: 生きている間は、どんな状況でも（技・出現・パージの途中も、向きにも盾にも関係なく）打ち返す。
+     * {@link #BOMB_WATCH_RANGE} の中で近づいてくる爆弾は届く前に、すり抜けた爆弾は当たる瞬間に。
+     * 打ち返した爆弾が {@link #BOMB_SAFE_DISTANCE} より近くに落ちたら、開かずに消える（BlackHoleBomb）。
+     */
+    public static final double BOMB_WATCH_RANGE = 16, BOMB_SAFE_DISTANCE = 13, BOMB_RETURN_SPEED = 1.9;
     /** 相手の足場がボスの床よりこれだけ高いと「高所」と見なし、その高さまで浮き上がる（段差・柱の上に逃げても届く）。 */
     public static final double PERCH = 1.5;
     /**
@@ -502,6 +508,9 @@ public class NineTails extends RuinBoss {
     @Override
     public void tick() {
         super.tick();
+        if (level() instanceof ServerLevel server && isAlive()) {
+            deflectBombs(server);                        // AI が止まっている演出の間も見張る
+        }
         if (level().isClientSide) {
             Move current = move();
             motion.advance(current, moveTicks(), current == null ? Vec3.ZERO : aim(), current == null ? Vec3.ZERO : origin());
@@ -983,6 +992,13 @@ public class NineTails extends RuinBoss {
      */
     @Override
     public net.minecraft.world.entity.projectile.ProjectileDeflection deflection(net.minecraft.world.entity.projectile.Projectile projectile) {
+        if (projectile instanceof io.github.genichimaruo.singulo.reactor.BlackHoleBomb bomb && !bomb.deflectedBy(this) && isAlive()) {
+            if (level() instanceof ServerLevel server) {
+                deflectBomb(server, bomb);               // 見張りをすり抜けた爆弾も、当たる瞬間に打ち返す（いつでも）
+            }
+            return (proj, by, random) -> {
+            };
+        }
         if (!shieldUp() || projectile.getOwner() == this || !shielded(projectile.position())) {
             return super.deflection(projectile);
         }
@@ -998,6 +1014,56 @@ public class NineTails extends RuinBoss {
                 shieldStruck(p.position(), 0.95F + random.nextFloat() * 0.1F);
             }
         };
+    }
+
+    // ------------------------------------------------------------------ ブラックホール爆弾を打ち返す（どんな状況でも）
+
+    /** 近づいてくるブラックホール爆弾を、届く前に打ち返す（離れていく爆弾は、近くにあるときだけ）。 */
+    private void deflectBombs(ServerLevel level) {
+        for (io.github.genichimaruo.singulo.reactor.BlackHoleBomb bomb : level.getEntitiesOfClass(
+                io.github.genichimaruo.singulo.reactor.BlackHoleBomb.class, getBoundingBox().inflate(BOMB_WATCH_RANGE),
+                b -> b.isAlive() && !b.captured() && !b.deflectedBy(this))) {
+            Vec3 toMe = getBoundingBox().getCenter().subtract(bomb.position());
+            if (bomb.getDeltaMovement().dot(toMe) <= 0 && toMe.lengthSqr() > BOMB_SAFE_DISTANCE * BOMB_SAFE_DISTANCE) {
+                continue;
+            }
+            deflectBomb(level, bomb);
+        }
+    }
+
+    /**
+     * 爆弾を打ち返す: 投げた相手が十分に遠ければその相手へ、近ければ相手の向こうへ高く放る（開いても自分が引き込まれない所へ）。
+     * 尾で打ち返すので、盾を組んでいなくても、背中からでも返す。
+     */
+    private void deflectBomb(ServerLevel level, io.github.genichimaruo.singulo.reactor.BlackHoleBomb bomb) {
+        net.minecraft.world.entity.Entity shooter = bomb.getOwner();
+        Vec3 c = getBoundingBox().getCenter();
+        Vec3 v;
+        if (shooter != null && shooter.isAlive() && shooter != this && shooter.distanceTo(this) > BOMB_SAFE_DISTANCE + 2) {
+            v = shooter.getEyePosition().subtract(bomb.position()).normalize().scale(BOMB_RETURN_SPEED).add(0, 0.15, 0);
+        } else {
+            Vec3 away = new Vec3(bomb.getX() - c.x, 0, bomb.getZ() - c.z);
+            if (away.lengthSqr() < 1e-4) {
+                away = facing();
+            }
+            v = away.normalize().scale(BOMB_RETURN_SPEED).add(0, 0.6, 0);
+        }
+        Vec3 dir = v;
+        bomb.deflect((proj, by, rnd) -> {
+            proj.setDeltaMovement(dir);
+            proj.hasImpulse = true;
+            proj.hurtMarked = true;
+        }, this, this, false);
+        bomb.markDeflected(this);
+        level.sendParticles(ParticleTypes.SONIC_BOOM, bomb.getX(), bomb.getY(), bomb.getZ(), 1, 0, 0, 0, 0);
+        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, bomb.getX(), bomb.getY(), bomb.getZ(), 12, 0.2, 0.2, 0.2, 0.08);
+        sfx("shield_reflect", 3.0F, 0.7F);
+    }
+
+    /** 水の中でも息が続く（機械の体。沈められても窒息しない）。 */
+    @Override
+    public boolean canDrownInFluidType(net.neoforged.neoforge.fluids.FluidType type) {
+        return false;
     }
 
     /** 盾で近接攻撃を受け止めた: 相手を押し返し、小さなダメージを返す。 */

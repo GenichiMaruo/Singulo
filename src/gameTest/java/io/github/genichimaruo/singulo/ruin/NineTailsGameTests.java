@@ -937,4 +937,60 @@ public final class NineTailsGameTests {
             h.succeed();
         });
     }
+
+    /**
+     * ブラックホール爆弾はどんな状況でも打ち返す: 盾を組んでいなくても、背中から投げても、パージした素顔でも。
+     * 打ち返した爆弾は九尾の近くでは開かない。
+     */
+    @GameTest(template = EMPTY, batch = "nine_tails_bomb", timeoutTicks = 160)
+    public static void nineTailsAlwaysDeflectsBlackHoleBombs(GameTestHelper h) {
+        NineTails b = boss(h, new BlockPos(4, 0, 3));
+        Husk thrower = dummy(h, new BlockPos(4, 0, 0));
+        var bombs = new io.github.genichimaruo.singulo.reactor.BlackHoleBomb[2];
+        Runnable[] throwAt = new Runnable[2];
+        for (int k = 0; k < 2; k++) {
+            int n = k;
+            throwAt[k] = () -> {
+                var bomb = new io.github.genichimaruo.singulo.reactor.BlackHoleBomb(h.getLevel(), thrower);
+                bomb.moveTo(b.getX(), b.getY() + 1, b.getZ() - 2.5, 0, 0);   // 背中側（九尾は +Z を向いている）
+                bomb.setDeltaMovement(0, 0, 0.9);
+                h.getLevel().addFreshEntity(bomb);
+                bombs[n] = bomb;
+            };
+        }
+        h.runAfterDelay(10, throwAt[0]);
+        h.runAfterDelay(14, () -> h.assertTrue(bombs[0].deflectedBy(b), "盾を組んでいない九尾が、背中の爆弾を打ち返さない"));
+        h.runAfterDelay(20, () -> {
+            b.hurt(b.damageSources().fellOutOfWorld(), 99999);
+            h.assertTrue(b.unmaskTicks() > 0, "パージしない");
+        });
+        h.runAfterDelay(24, throwAt[1]);
+        h.runAfterDelay(28, () -> h.assertTrue(bombs[1].deflectedBy(b), "パージの途中の九尾が爆弾を打ち返さない"));
+        h.runAfterDelay(90, () -> {
+            h.assertTrue(h.getLevel().getEntitiesOfClass(io.github.genichimaruo.singulo.reactor.MicroBlackHole.class,
+                    b.getBoundingBox().inflate(NineTails.BOMB_SAFE_DISTANCE - 1)).isEmpty(), "打ち返した爆弾が九尾の近くで開いた");
+            b.discard();
+            h.succeed();
+        });
+    }
+
+    /** 九尾は水の中に沈められても窒息しない（息が尽きない）。 */
+    @GameTest(template = EMPTY, timeoutTicks = 120)
+    public static void nineTailsDoesNotDrown(GameTestHelper h) {
+        for (int x = 2; x <= 6; x++) {
+            for (int z = 2; z <= 6; z++) {
+                for (int y = 1; y <= 5; y++) {
+                    h.setBlock(new BlockPos(x, y, z), Blocks.WATER);
+                }
+            }
+        }
+        NineTails b = boss(h, new BlockPos(4, 1, 4));
+        h.runAfterDelay(5, () -> b.setAirSupply(0));
+        h.runAfterDelay(90, () -> {
+            h.assertTrue(b.isEyeInFluidType(net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value()), "九尾が水に沈んでいない");
+            h.assertTrue(b.getHealth() == b.getMaxHealth(), "水の中で窒息した: " + b.getHealth());
+            b.discard();
+            h.succeed();
+        });
+    }
 }
