@@ -59,11 +59,14 @@ public class BladeAndroid extends RuinAndroid {
     static final int COST_CAST = 310;
     static final int COST_SWING = 60;
 
+    static boolean combat(int s) {
+        return s >= STATE_DASH_WINDUP && s <= STATE_SWING;
+    }
+
     /** 斬撃の軌跡と、突進の残像（来た道に残る）。 */
     @Override
     protected double moveReach() {
-        int s = state();
-        return s >= STATE_DASH_WINDUP && s <= STATE_SWING ? 5 : 0;
+        return combat(state()) ? 5 : 0;
     }
 
     public BladeAndroid(EntityType<? extends BladeAndroid> type, Level level) {
@@ -102,17 +105,12 @@ public class BladeAndroid extends RuinAndroid {
 
         @Override
         public boolean canContinueToUse() {
-            return canUse() || busy();
-        }
-
-        private boolean busy() {
-            int s = state();
-            return s >= 10 && active();
+            return canUse() || combat(state()) && active();
         }
 
         @Override
         public void stop() {
-            if (active()) {
+            if (combat(state())) {
                 setState(STATE_IDLE);
             }
             getNavigation().stop();
@@ -131,7 +129,7 @@ public class BladeAndroid extends RuinAndroid {
             LivingEntity target = getTarget();
             int s = state();
             if (target == null || !target.isAlive()) {
-                if (s >= 10 && stateTicks > 20) {
+                if (combat(s) && stateTicks > 20) {
                     setState(STATE_IDLE);
                 }
                 if (target == null) {

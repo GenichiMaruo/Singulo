@@ -73,11 +73,14 @@ public class SaberAndroid extends RuinAndroid {
     }
     static final int COST_CUT = 60;
 
+    static boolean combat(int s) {
+        return s >= STATE_THRUST_WINDUP && s <= STATE_CUT;
+    }
+
     /** 薙ぎ払い・突きの軌跡と、光の盾（飛ぶ斬撃は別の実体なので、それ自身で描かれる）。 */
     @Override
     protected double moveReach() {
-        int s = state();
-        return s >= STATE_THRUST_WINDUP && s <= STATE_CUT ? THRUST_REACH + 1 : 0;
+        return combat(state()) ? THRUST_REACH + 1 : 0;
     }
 
     public SaberAndroid(EntityType<? extends SaberAndroid> type, Level level) {
@@ -154,12 +157,12 @@ public class SaberAndroid extends RuinAndroid {
 
         @Override
         public boolean canContinueToUse() {
-            return canUse() || state() >= 30 && active();
+            return canUse() || combat(state()) && active();
         }
 
         @Override
         public void stop() {
-            if (active()) {
+            if (combat(state())) {
                 setState(STATE_IDLE);
             }
             getNavigation().stop();
@@ -178,7 +181,7 @@ public class SaberAndroid extends RuinAndroid {
             LivingEntity target = getTarget();
             int s = state();
             if (target == null) {
-                if (s >= 30 && stateTicks > 20) {
+                if (combat(s) && stateTicks > 20) {
                     setState(STATE_IDLE);
                 }
                 return;

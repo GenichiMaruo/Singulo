@@ -33,6 +33,31 @@ public final class AndroidProgramCombatGameTests {
 
     private AndroidProgramCombatGameTests() {}
 
+    @GameTest(template = EMPTY)
+    public static void meleeGoalsReleaseWorkAndLifePoses(GameTestHelper h) {
+        checkGoalHandoff(h, SinguloEntities.BLADE_ANDROID.get().create(h.getLevel()), BladeAndroid.STATE_SLASH);
+        checkGoalHandoff(h, SinguloEntities.WHIP_ANDROID.get().create(h.getLevel()), WhipAndroid.STATE_LASH);
+        checkGoalHandoff(h, SinguloEntities.SABER_ANDROID.get().create(h.getLevel()), SaberAndroid.STATE_CUT);
+        h.succeed();
+    }
+
+    private static void checkGoalHandoff(GameTestHelper h, RuinAndroid android, int attack) {
+        var goal = android.goalSelector.getAvailableGoals().stream().map(wrapped -> wrapped.getGoal())
+                .filter(candidate -> candidate.getClass().getEnclosingClass() == android.getClass()).findFirst().orElseThrow();
+        android.setState(attack);
+        h.assertTrue(goal.canContinueToUse(), "敵を失った直後に攻撃が途切れた");
+        android.stateTicks = 21;
+        goal.tick();
+        h.assertTrue(android.state() == RuinAndroid.STATE_IDLE, "戦闘が終わっても攻撃状態に残った");
+        for (int pose : new int[]{RuinAndroid.STATE_MINING, RuinAndroid.STATE_SIT, RuinAndroid.STATE_SIT_GROUND,
+                RuinAndroid.STATE_TEND, RuinAndroid.STATE_SWEEP}) {
+            android.setState(pose);
+            h.assertTrue(!goal.canContinueToUse(), "戦闘終了後も生活・作業モーションを占有した: " + pose);
+            goal.stop();
+            h.assertTrue(android.state() == pose, "戦闘の後処理が生活・作業モーションを消した: " + pose);
+        }
+    }
+
     /** 持ち場の石と、組立ステーション（動き方「コード」・プログラムカード・場所「post」）と、つないだアンドロイド。 */
     private static RuinAndroid guard(GameTestHelper h) {
         return guard(h, GUARD);

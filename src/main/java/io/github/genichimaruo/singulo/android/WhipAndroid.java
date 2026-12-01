@@ -78,11 +78,14 @@ public class WhipAndroid extends RuinAndroid {
     static final int COST_SLAM = 310;
     static final int COST_CRACK = 60;
 
+    static boolean combat(int s) {
+        return s >= STATE_LASH_WINDUP && s <= STATE_CRACK;
+    }
+
     /** 鞭の先（届く距離）と、叩きつけの衝撃波（前へ WAVE_RANGE まで走る）。 */
     @Override
     protected double moveReach() {
-        int s = state();
-        return s >= STATE_LASH_WINDUP && s <= STATE_CRACK ? Math.max(WAVE_RANGE, bindReach()) + 1 : 0;
+        return combat(state()) ? Math.max(WAVE_RANGE, bindReach()) + 1 : 0;
     }
 
     /** 巻きついた相手が遠くへ動いても、そこまで伸びた鞭を描く。 */
@@ -189,12 +192,12 @@ public class WhipAndroid extends RuinAndroid {
 
         @Override
         public boolean canContinueToUse() {
-            return canUse() || state() >= 20 && active();
+            return canUse() || combat(state()) && active();
         }
 
         @Override
         public void stop() {
-            if (active()) {
+            if (combat(state())) {
                 setState(STATE_IDLE);
             }
             getNavigation().stop();
@@ -213,7 +216,7 @@ public class WhipAndroid extends RuinAndroid {
             LivingEntity target = getTarget();
             int s = state();
             if (target == null) {
-                if (s >= 20 && stateTicks > 20) {
+                if (combat(s) && stateTicks > 20) {
                     setState(STATE_IDLE);
                 }
                 return;
