@@ -62,7 +62,8 @@ public final class AndroidWeaponLight extends RenderType {
         var layers = new LinkedHashMap<RenderType, ByteBufferBuilder>();
         // Finish the textured surface and white core before blending the wider colored glow.
         for (Layer role : DRAW_ORDER) layers.put(role.layered(), new ByteBufferBuilder(1536));
-        for (RenderType type : java.util.List.of(NineTailsLight.LAYER_PLASMA, NineTailsLight.PLASMA_DEPTH, NineTailsLight.LAYER_STREAM))
+        for (RenderType type : java.util.List.of(NineTailsLight.LAYER_PLASMA, JetForgeRenderTypes.LAYER_FLOW,
+                NineTailsLight.PLASMA_DEPTH, NineTailsLight.LAYER_STREAM))
             layers.put(type, new ByteBufferBuilder(1536));
         return MultiBufferSource.immediateWithBuffers(layers, new ByteBufferBuilder(256));
     }
@@ -101,6 +102,10 @@ public final class AndroidWeaponLight extends RenderType {
             if (type == NineTailsLight.RAY_STREAM) {
                 queued = true;
                 return BATCH.getBuffer(NineTailsLight.LAYER_STREAM);
+            }
+            if (type == JetForgeRenderTypes.FLOW) {
+                queued = true;
+                return BATCH.getBuffer(JetForgeRenderTypes.LAYER_FLOW);
             }
             for (Layer role : DRAW_ORDER) {
                 if (type != role.base()) continue;

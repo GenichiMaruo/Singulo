@@ -105,6 +105,7 @@ public final class NineTailsRayReview {
     private static NineTails boss;
     private static Vec3 centralMuzzle, outerMuzzle;
     private static ShaderInstance savedResolve;
+    private static ShaderInstance savedJet;
     private static ProbeSmoke smoke;
 
     private static final class ProbeSmoke extends TextureSheetParticle {
@@ -170,18 +171,24 @@ public final class NineTailsRayReview {
         return foot(checker(scene) && ray >= 3 ? 7 - ray : ray);
     }
 
-    /** Reproduce a missing resolve shader using the production entity fallback, without a test switch in the mod. */
+    /** Exercise both the entity fallback and the plasma ribbons drawn without the jet shader. */
     private static void fallback(boolean requested) {
         try {
             var field = NineTailsLight.class.getDeclaredField("resolveShader");
             field.setAccessible(true);
+            var jet = JetForgeRenderTypes.class.getDeclaredField("beamShader");
+            jet.setAccessible(true);
             if (requested && savedResolve == null) {
                 savedResolve = (ShaderInstance) field.get(null);
-                if (savedResolve == null) throw new AssertionError("No regular shader to exercise both ray paths");
+                savedJet = (ShaderInstance) jet.get(null);
+                if (savedResolve == null || savedJet == null) throw new AssertionError("Regular ray shaders unavailable");
                 field.set(null, null);
+                jet.set(null, null);
             } else if (!requested && savedResolve != null) {
                 field.set(null, savedResolve);
+                jet.set(null, savedJet);
                 savedResolve = null;
+                savedJet = null;
             }
         } catch (ReflectiveOperationException e) {
             throw new AssertionError("Unable to run the unavailable-shader fallback", e);

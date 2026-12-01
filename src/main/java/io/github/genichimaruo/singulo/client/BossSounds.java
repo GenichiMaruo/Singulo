@@ -8,6 +8,7 @@ import io.github.genichimaruo.singulo.ruin.FoundryOverseer;
 import io.github.genichimaruo.singulo.ruin.GravityRemnant;
 import io.github.genichimaruo.singulo.ruin.HorizonWarden;
 import io.github.genichimaruo.singulo.ruin.LastArchivist;
+import io.github.genichimaruo.singulo.ruin.NineTails;
 import io.github.genichimaruo.singulo.ruin.RuinBoss;
 import io.github.genichimaruo.singulo.ruin.WardenSingularity;
 import java.util.HashMap;
@@ -21,6 +22,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
@@ -63,7 +65,7 @@ final class BossSounds {
             case ErgosphereLeviathan l -> new Voice("ergosphere_leviathan", true, 2.2F, 1.2F);
             case LastArchivist a -> new Voice("last_archivist", true, 1.8F, 1.2F);
             case FoundryOverseer f -> new Voice("foundry", false, 1.8F, 0F);
-            case io.github.genichimaruo.singulo.ruin.NineTails n -> new Voice("nine_tails", true, 2.0F, 0.8F);
+            case NineTails n -> new Voice("nine_tails", true, 2.0F, 0.8F);
             default -> null;
         };
     }
@@ -92,6 +94,9 @@ final class BossSounds {
                 }
             }
             switch (e) {
+                case NineTails n -> keep(mc, n, "nine_tails.rays_hum", 1.0F, true,
+                        x -> x instanceof NineTails boss && boss.isAlive() && !boss.isSilent()
+                                && boss.rayCount() > 0 && NineTailsBeams.firing(boss, 1));
                 case GravityRemnant g when g.wellOpen() ->
                         keep(mc, g, "gravity_remnant.well_loop", 1.6F, true, x -> x instanceof GravityRemnant r && r.wellOpen() && !r.isDeadOrDying());
                 // 特異点が引き込んでいる間の重いうなり
@@ -149,6 +154,16 @@ final class BossSounds {
         }
 
         private void follow() {
+            if (entity instanceof NineTails boss && getLocation().getPath().equals("nine_tails.rays_hum")) {
+                // フェード中は最後の照射位置で消す。
+                if (boss.rayCount() > 0 && NineTailsBeams.firing(boss, 1)) {
+                    Vec3 at = NineTailsBeams.soundPosition(boss, Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+                    this.x = at.x;
+                    this.y = at.y;
+                    this.z = at.z;
+                }
+                return;
+            }
             this.x = entity.getX();
             this.y = entity.getY() + entity.getBbHeight() / 2;
             this.z = entity.getZ();

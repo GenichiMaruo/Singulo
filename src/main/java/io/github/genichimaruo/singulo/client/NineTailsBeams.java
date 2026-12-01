@@ -26,6 +26,7 @@ final class NineTailsBeams {
     private static final int[] CYAN = {101, 216, 250};
     private static final int[] COPPER = {221, 145, 114}, PEARL = {249, 217, 183};
     private static final int[] STREAM = {207, 246, 255}, CORONA = {87, 205, 255};
+    private static final int[] FLOW_COLOR = {174, 216, 248};
     private static final int[] MOLTEN = {255, 166, 78}, SPARK = {255, 222, 160};
     private static final int[] RED = {255, 84, 67}, AMBER = {255, 172, 96};
     private static final Vec3 X = new Vec3(1, 0, 0), Y = new Vec3(0, 1, 0);
@@ -43,7 +44,7 @@ final class NineTailsBeams {
     private static final int LAST = RADIUS.length * 2 - 1;
     private static final int CAP_SIDES = 16;
     private static final float FLOW_SPEED = .5F; // blocks per tick, from muzzle to impact
-    private enum Pass { EFFECTS, SPINE, PLASMA, STREAMS }
+    private enum Pass { EFFECTS, SPINE, PLASMA, FLOW, FLOW_FALLBACK, STREAMS }
 
     private NineTailsBeams() {}
 
@@ -54,6 +55,25 @@ final class NineTailsBeams {
     static boolean firing(NineTails boss, float pt) {
         float t = boss.moveTime(pt);
         return boss.move() == NineTails.Move.RAYS && t >= NineTails.RAY_FIRE && t < NineTails.RAY_FIRE + NineTails.RAY_TIME;
+    }
+
+    /** Emit one continuous jet at the nearest point of the active beams, regardless of tail count. */
+    static Vec3 soundPosition(NineTails boss, Vec3 listener) {
+        Vec3 nearest = boss.getBoundingBox().getCenter();
+        double best = Double.POSITIVE_INFINITY;
+        for (int i = 0; i < NineTails.MAX_RAYS; i++) {
+            if (!boss.isRayActive(i)) continue;
+            Vec3 start = boss.rayOrigin(i, boss.position(), boss.getYRot());
+            Vec3 axis = boss.rayPoint(i).subtract(start);
+            double t = Mth.clamp(listener.subtract(start).dot(axis) / Math.max(1e-6, axis.lengthSqr()), 0, 1);
+            Vec3 point = start.add(axis.scale(t));
+            double distance = listener.distanceToSqr(point);
+            if (distance < best) {
+                nearest = point;
+                best = distance;
+            }
+        }
+        return nearest;
     }
 
     static void drawCores(NineTails boss, float pt, PoseStack pose, VertexConsumer vertices) {
@@ -68,6 +88,9 @@ final class NineTailsBeams {
         var here = boss.getPosition(pt);
         float t = boss.moveTime(pt);
         draw(new NineTailsFx.Fx(layers.getBuffer(NineTailsLight.RAY_PLASMA), mat, here), boss, t, pt, Pass.PLASMA);
+        boolean shaderFlow = JetForgeRenderTypes.beam() != null;
+        var flowLayer = shaderFlow ? JetForgeRenderTypes.FLOW : NineTailsLight.RAY_STREAM;
+        draw(new NineTailsFx.Fx(layers.getBuffer(flowLayer), mat, here), boss, t, pt, shaderFlow ? Pass.FLOW : Pass.FLOW_FALLBACK);
         draw(new NineTailsFx.Fx(layers.getBuffer(NineTailsLight.RAY_STREAM), mat, here), boss, t, pt, Pass.STREAMS);
     }
 
@@ -78,7 +101,10 @@ final class NineTailsBeams {
 
     private static void draw(NineTailsFx.Fx fx, NineTails boss, float t, float pt, Pass pass) {
         if (t < 5 || t >= NineTails.RAY_FIRE + NineTails.RAY_TIME) return;
-        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        var view = Minecraft.getInstance().gameRenderer.getMainCamera();
+        Vec3 camera = view.getPosition();
+        Vec3 forward = new Vec3(view.getLookVector());
+        double referenceDepth = Math.max(6, camera.distanceTo(fx.origin()) * .8);
         float yaw = Mth.rotLerp(pt, boss.yRotO, boss.getYRot());
         Vec3 barrelRight = NineTails.direction(yaw + 90);
         float charge = Mth.clamp((t - 5) / (NineTails.RAY_FIRE - 5), 0, 1);
@@ -103,15 +129,22 @@ final class NineTailsBeams {
             Vec3 axis = delta.scale(1 / length);
             Vec3 side = axis.cross(camera.subtract(muzzle));
             side = side.lengthSqr() < 1.0e-8 ? tangent(axis) : side.normalize();
+            double sideDepth = side.dot(forward);
+            double projection = Math.sqrt(Math.max(0, 1 - sideDepth * sideDepth)) / referenceDepth;
+            BeamWidth width = new BeamWidth(muzzle.subtract(camera).dot(forward) * projection, axis.dot(forward) * projection);
             Direction face = boss.rayFace(i);
             Vec3 normal = face == null ? null : Vec3.atLowerCornerOf(face.getNormal());
 
             if (pass == Pass.SPINE) {
-                solidSpine(fx, muzzle, end, normal, axis, side, length, camera);
+                solidSpine(fx, muzzle, end, normal, axis, side, length, camera, width);
                 continue;
             }
             if (pass == Pass.PLASMA) {
-                shaft(fx, muzzle, end, normal, axis, side, length, camera, flow);
+                shaft(fx, muzzle, end, normal, axis, side, length, camera, flow, width);
+                continue;
+            }
+            if (pass == Pass.FLOW || pass == Pass.FLOW_FALLBACK) {
+                flowingPlasma(fx, muzzle, end, normal, axis, side, length, width, camera, flow, pass == Pass.FLOW);
                 continue;
             }
             if (firing && length > .65) {
@@ -120,7 +153,7 @@ final class NineTailsBeams {
                 Vec3 v = cross.lengthSqr() < 1.e-8 ? tangent(axis) : cross.normalize();
                 Vec3 u = v.cross(axis);
                 if (pass == Pass.STREAMS) {
-                    exhaust(fx, muzzle, axis, side, u, v, end, normal, length, camera, age, i);
+                    exhaust(fx, muzzle, axis, side, u, v, end, normal, length, camera, age, i, width);
                 } else {
                     infall(fx, muzzle, axis, u, v, end, normal, flow, Mth.clamp(age / 4, 0, 1) * eyeFade(camera, muzzle));
                 }
@@ -128,9 +161,9 @@ final class NineTailsBeams {
             if (pass == Pass.STREAMS) continue;
             if (!firing) {
                 float lock = (t - NineTails.RAY_AIM) / (NineTails.RAY_FIRE - NineTails.RAY_AIM);
-                Vec3 width = side.scale(.021 + .025 * lock);
-                fx.quad(muzzle.subtract(width), muzzle.add(width), atSurface(end.add(width), end, normal),
-                        atSurface(end.subtract(width), end, normal), RED, .37F + .45F * lock);
+                Vec3 sight = side.scale(.021 + .025 * lock);
+                fx.quad(muzzle.subtract(sight), muzzle.add(sight), atSurface(end.add(sight), end, normal),
+                        atSurface(end.subtract(sight), end, normal), RED, .37F + .45F * lock);
             }
             if (face != null) {
                 // Several jets can strike the same tile; query its collision shape only once per draw.
@@ -139,6 +172,55 @@ final class NineTailsBeams {
                 contact(fx, surface, firing, t, firing ? plasma(flow + (float) length) : pulse, i, camera);
             }
         }
+    }
+
+    // Two narrow ribbons sample the forge's plasma shader outside the depth-writing white spine.
+    private static void flowingPlasma(NineTailsFx.Fx fx, Vec3 muzzle, Vec3 end, @Nullable Vec3 normal,
+                                      Vec3 axis, Vec3 side, double length, BeamWidth width, Vec3 camera, float flow, boolean shaderFlow) {
+        int sections = Mth.clamp((int) Math.ceil(length / 1.5), 2, 64);
+        for (int flank = -1; flank <= 1; flank += 2) {
+            Vec3 lastInner = muzzle, lastOuter = muzzle;
+            float phase = flow + 1.8F * flank;
+            float lastU = phase, lastAlpha = 0;
+            for (int s = 0; s <= sections; s++) {
+                double d = length * s / sections;
+                Vec3 center = muzzle.add(axis.scale(d));
+                double radius = width.radius(d) * flank;
+                Vec3 inner = atSurface(center.add(side.scale(radius * .24)), end, normal);
+                Vec3 outer = atSurface(center.add(side.scale(radius * .70)), end, normal);
+                float u = (float) d + phase;
+                float alpha = .62F * eyeFade(camera, center) * (float) Mth.clamp(Math.min(d, length - d), 0, 1);
+                if (s > 0 && shaderFlow) {
+                    flowVertex(fx, lastInner, lastU, -1, lastAlpha);
+                    flowVertex(fx, lastOuter, lastU, 1, lastAlpha);
+                    flowVertex(fx, outer, u, 1, alpha);
+                    flowVertex(fx, inner, u, -1, alpha);
+                } else if (s > 0) {
+                    // In the shader-pack path, interpolate the flowing ridge between transparent edges.
+                    Vec3 lastMid = lastInner.lerp(lastOuter, .5), mid = inner.lerp(outer, .5);
+                    float lastLight = lastAlpha * (.65F + .14F * plasma(lastU));
+                    float light = alpha * (.65F + .14F * plasma(u));
+                    fx.v(lastInner, FLOW_COLOR, 0);
+                    fx.v(lastMid, FLOW_COLOR, lastLight);
+                    fx.v(mid, FLOW_COLOR, light);
+                    fx.v(inner, FLOW_COLOR, 0);
+                    fx.v(lastMid, FLOW_COLOR, lastLight);
+                    fx.v(lastOuter, FLOW_COLOR, 0);
+                    fx.v(outer, FLOW_COLOR, 0);
+                    fx.v(mid, FLOW_COLOR, light);
+                }
+                lastInner = inner;
+                lastOuter = outer;
+                lastU = u;
+                lastAlpha = alpha;
+            }
+        }
+    }
+
+    private static void flowVertex(NineTailsFx.Fx fx, Vec3 p, float u, float v, float alpha) {
+        fx.vc().addVertex(fx.mat(), (float) (p.x - fx.origin().x), (float) (p.y - fx.origin().y),
+                        (float) (p.z - fx.origin().z))
+                .setColor(FLOW_COLOR[0], FLOW_COLOR[1], FLOW_COLOR[2], (int) (alpha * 255)).setUv(u, JetForgeRenderTypes.ADVECTED_PLASMA + v);
     }
 
     /** Advected plasma with the two interference scales of the forge's focused jet. */
@@ -180,7 +262,7 @@ final class NineTailsBeams {
 
     /** Short streaks of plasma leave the nozzle and travel along opposite sides of the column. */
     private static void exhaust(NineTailsFx.Fx fx, Vec3 muzzle, Vec3 axis, Vec3 side, Vec3 u, Vec3 v,
-                                Vec3 end, @Nullable Vec3 normal, double length, Vec3 camera, float age, int port) {
+                                Vec3 end, @Nullable Vec3 normal, double length, Vec3 camera, float age, int port, BeamWidth beamWidth) {
         for (int lane = 0; lane < 2; lane++) {
             double spacing = 5.4 + .7 * lane + .13 * (port % 3);
             double trail = 2.1 + .5 * lane;
@@ -196,17 +278,17 @@ final class NineTailsBeams {
                     float tip = Mth.sin(Mth.PI * k);
                     float angle = (float) (.53 * d + .16 * Math.sin(.72 * d + port)) + lane * Mth.PI + 2.4F * port;
                     Vec3 radial = u.scale(Mth.cos(angle)).add(v.scale(Mth.sin(angle)));
-                    double column = shaftRadius(d);
+                    double column = beamWidth.radius(d);
                     double radius = column * (.42 + .10 * Math.max(0, 1 - d / 3));
                     Vec3 point = muzzle.add(axis.scale(d)).add(radial.scale(radius));
-                    double halfWidth = (.030 + .048 * tip) * (.56 + .44 * k);
+                    double halfWidth = (.030 + .048 * tip) * (.56 + .44 * k) * beamWidth.scale(d);
                     Vec3 width = side.scale(halfWidth);
                     Vec3 a = atSurface(point.subtract(width), end, normal);
                     Vec3 b = atSurface(point, end, normal);
                     Vec3 c = atSurface(point.add(width), end, normal);
                     // A filament crossing the hotter white axis disappears in its glare.
                     double clearance = Math.abs(radial.dot(side)) * radius - halfWidth;
-                    float visible = Mth.clamp((float) ((clearance / column - .095) / .125), 0, 1);
+                    float visible = column > 0 ? Mth.clamp((float) ((clearance / column - .095) / .125), 0, 1) : 0;
                     float light = (.40F + .59F * k) * tip * visible * eyeFade(camera, point);
                     if (j > 0 && Math.max(oldLight, light) * 255 >= 1) {
                         fx.v(left, CORONA, 0);
@@ -272,7 +354,7 @@ final class NineTailsBeams {
 
     /** The closed core writes real depth; the color at each vertex depends on its distance from the light axis. */
     private static void solidSpine(NineTailsFx.Fx fx, Vec3 muzzle, Vec3 end, @Nullable Vec3 normal,
-                                   Vec3 axis, Vec3 side, double length, Vec3 camera) {
+                                   Vec3 axis, Vec3 side, double length, Vec3 camera, BeamWidth width) {
         Vec3 up = axis.cross(side);
         Vec3[] spokes = new Vec3[CAP_SIDES], previous = new Vec3[CAP_SIDES], current = new Vec3[CAP_SIDES];
         int[][] previousColor = new int[CAP_SIDES][], currentColor = new int[CAP_SIDES][];
@@ -283,8 +365,8 @@ final class NineTailsBeams {
         double nearest = Mth.clamp(toCamera.dot(axis), 0, length);
         // Only the very ends need longitudinal sampling for their rounded screen-space transitions.
         double lateral = Math.max(1.e-6, toCamera.cross(axis).length());
-        double startSpan = shaftRadius(0) * SPINE_RADIUS * Math.abs(toCamera.dot(axis)) / lateral;
-        double endSpan = shaftRadius(length) * SPINE_RADIUS * Math.abs(camera.subtract(end).dot(axis)) / lateral;
+        double startSpan = width.radius(0) * SPINE_RADIUS * Math.abs(toCamera.dot(axis)) / lateral;
+        double endSpan = width.radius(length) * SPINE_RADIUS * Math.abs(camera.subtract(end).dot(axis)) / lateral;
         double[] cuts = {0, .85, startSpan, length - endSpan, length};
         if (camera.distanceToSqr(muzzle.add(axis.scale(nearest))) < 1.7 * 1.7) {
             cuts = new double[]{0, .85, startSpan, length - endSpan, nearest - 1.7, nearest - .45,
@@ -296,7 +378,7 @@ final class NineTailsBeams {
             double distance = Mth.clamp(cut, 0, length);
             if (distance == last) continue;
             Vec3 center = muzzle.add(axis.scale(distance));
-            double r = shaftRadius(distance) * SPINE_RADIUS * eyeScale(camera, center);
+            double r = width.radius(distance) * SPINE_RADIUS;
             double eyeDistance = Math.max(1.e-6, camera.distanceTo(center));
             double cosView = (toCamera.dot(axis) - distance) / eyeDistance;
             double projectedScale = lateral / (eyeDistance * Math.max(r, 1.e-6));
@@ -343,28 +425,27 @@ final class NineTailsBeams {
         }
     }
 
-    private static double shaftRadius(double distance) {
-        return NineTails.RAY_WIDTH * Mth.lerp(Math.min(distance / .85, 1), .28, 1);
-    }
-
-    // Taper geometry at the near plane so a direct hit retains its solid center without filling the screen.
-    private static double eyeScale(Vec3 camera, Vec3 center) {
-        return Mth.clamp((camera.distanceTo(center) - .45) / 1.25, 0, 1);
+    // Perspective divides by view depth. Use one reference distance for the entire salvo,
+    // and measure width perpendicular to each projected jet, including off-centre rays.
+    private record BeamWidth(double atMuzzle, double perBlock) {
+        double scale(double distance) {
+            return Math.max(0, atMuzzle + perBlock * distance);
+        }
+        double radius(double distance) {
+            return NineTails.RAY_WIDTH * Mth.lerp(Math.min(distance / .85, 1), .28, 1) * scale(distance);
+        }
     }
 
     /** The flanks share a continuous backing under the depth-writing core, including at oblique angles. */
     private static void shaft(NineTailsFx.Fx fx, Vec3 muzzle, Vec3 end, @Nullable Vec3 normal, Vec3 axis,
-                              Vec3 side, double length, Vec3 camera, float flow) {
+                              Vec3 side, double length, Vec3 camera, float flow, BeamWidth width) {
         int sections = Mth.clamp((int) Math.ceil(length / .5), 2, 96);
         Section previous = new Section(), current = new Section();
         Vec3 up = axis.cross(side);
         for (int s = 0; s <= sections; s++) {
             double distance = length * s / sections;
             Vec3 center = muzzle.add(axis.scale(distance));
-            current.sample(shaftRadius(distance), distance, length, flow, eyeFade(camera, center));
-            double taper = eyeScale(camera, center);
-            current.radii[HOT_RIM] *= taper;
-            current.radii[CORE] *= taper;
+            current.sample(width.radius(distance), distance, length, flow, eyeFade(camera, center));
             for (int j = 0; j <= LAST; j++) {
                 double offset = j <= CORE ? -current.radii[j] : current.radii[LAST - j];
                 current.points[j] = atSurface(center.add(side.scale(offset)), end, normal);

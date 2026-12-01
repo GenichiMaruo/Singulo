@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.ruin;
 import com.mojang.authlib.GameProfile;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -10,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -19,15 +21,20 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -273,19 +280,21 @@ public final class NineTailsGameTests {
                 }).thenSucceed();
     }
 
-    @GameTest(template = EMPTY, timeoutTicks = 120)
+    @GameTest(template = "huge", timeoutTicks = 120)
     public static void nineTailsGravityWellLocksAndDrawsBeforeCrush(GameTestHelper h) {
         NineTails b = boss(h, new BlockPos(4, 0, 1));
         Husk aim = dummy(h, new BlockPos(4, 0, 4));
         Husk inner = dummy(h, new BlockPos(4, 0, 5));
         Husk drawn = dummy(h, new BlockPos(1, 0, 4));
+        Husk rim = dummy(h, new BlockPos(4, 0, 10));
+        Husk airborne = dummy(h, new BlockPos(4, 0, 7));
         Husk covered = dummy(h, new BlockPos(7, 0, 4));
         h.setBlock(new BlockPos(6, 0, 4), Blocks.STONE);
         h.setBlock(new BlockPos(6, 1, 4), Blocks.STONE);
         Vec3 cast = aim.position();
         h.runAfterDelay(10, () -> {
             b.startMove(NineTails.Move.GRAVITY_WELL, aim);
-            aim.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(0, 0, 0))));
+            aim.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(0, 0, 12))));
         });
         h.startSequence()
                 .thenWaitUntil(() -> atMoveTick(h, b, NineTails.GRAVITY_PULL_START - 1))
@@ -296,12 +305,16 @@ public final class NineTailsGameTests {
                     h.assertTrue(b.aim().subtract(cast).horizontalDistance() < 0.005, "井戸が走り去った相手を追った");
                     double drawDistance = drawn.position().subtract(cast).horizontalDistance();
                     h.assertTrue(drawDistance < 2.88, "縁の敵を引き寄せていない: " + drawDistance);
+                    h.assertTrue(rim.position().subtract(cast).horizontalDistance() < 5.8, "6ブロック先まで井戸の引力が届かない");
+                    airborne.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(4, 3, 7))));
+                    airborne.setDeltaMovement(0, 0, 0);
                     h.assertTrue(untouched(inner) && untouched(drawn), "井戸が収縮前にダメージを与えた");
                     h.assertTrue(Math.abs(covered.position().subtract(cast).horizontalDistance() - 3) < 0.05, "壁越しに引き寄せた");
                 })
                 .thenWaitUntil(() -> atMoveTick(h, b, NineTails.WELL_HIT))
                 .thenExecute(() -> {
                     h.assertTrue(!untouched(inner) && untouched(aim) && untouched(covered), "井戸の中心・退避・遮蔽の判定が違う");
+                    h.assertTrue(airborne.getY() > cast.y + 2.5 && !untouched(airborne), "広がった内円の上空に圧壊が届かない");
                     b.discard();
                 }).thenSucceed();
     }
@@ -311,7 +324,7 @@ public final class NineTailsGameTests {
         NineTails b = unmasked(h, new BlockPos(4, 0, 1));
         Husk center = dummy(h, new BlockPos(4, 0, 5));
         Husk flank = dummy(h, new BlockPos(1, 0, 5));
-        Husk gap = dummy(h, new BlockPos(5, 0, 5));
+        Husk gap = dummy(h, new BlockPos(6, 0, 5));
         Husk covered = dummy(h, new BlockPos(7, 0, 6));
         h.setBlock(new BlockPos(7, 0, 3), Blocks.STONE);
         h.setBlock(new BlockPos(7, 1, 3), Blocks.STONE);
@@ -338,7 +351,7 @@ public final class NineTailsGameTests {
         Husk inner = dummy(h, new BlockPos(4, 0, 5));
         Husk outer = dummy(h, new BlockPos(4, 0, 7));
         Husk evades = dummy(h, new BlockPos(5, 0, 4));
-        Husk outside = dummy(h, new BlockPos(11, 0, 4));
+        Husk outside = dummy(h, new BlockPos(14, 0, 4));
         h.runAfterDelay(NineTails.UNMASK_TICKS + 5, () -> b.startMove(NineTails.Move.BELL_PEAL, outer));
         h.startSequence()
                 .thenWaitUntil(() -> atMoveTick(h, b, NineTails.PEAL_FIRST))
@@ -363,7 +376,7 @@ public final class NineTailsGameTests {
         double floor = standing.getY();
         h.runAfterDelay(NineTails.UNMASK_TICKS + 5, () -> {
             b.startMove(NineTails.Move.BELL_SUSPEND, aim);
-            aim.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(0, 0, 5))));
+            aim.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(0, 0, 1))));
         });
         h.startSequence()
                 .thenWaitUntil(() -> atMoveTick(h, b, NineTails.SUSPEND_HIT - 1))
@@ -437,24 +450,24 @@ public final class NineTailsGameTests {
     }
 
     @GameTest(template = "huge", timeoutTicks = 150)
-    public static void nineTailsBellBreakerTravelsLowWithAnOpenBack(GameTestHelper h) {
+    public static void nineTailsBellBreakerTravelsThroughJumpsWithAnOpenBack(GameTestHelper h) {
         NineTails b = unmasked(h, new BlockPos(7, 0, 4));
         Husk front = dummy(h, new BlockPos(7, 0, 8));
-        Husk far = dummy(h, new BlockPos(7, 0, 13));
+        Husk far = dummy(h, new BlockPos(13, 0, 14));
         Husk center = dummy(h, new BlockPos(7, 0, 5));
         Husk back = dummy(h, new BlockPos(7, 0, 1));
         Husk jumper = dummy(h, new BlockPos(9, 0, 7));
         Husk covered = dummy(h, new BlockPos(11, 0, 4));
         h.setBlock(new BlockPos(9, 0, 4), Blocks.GLASS);
         h.setBlock(new BlockPos(9, 1, 4), Blocks.GLASS);
-        h.runAfterDelay(NineTails.UNMASK_TICKS + 5, () -> b.startMove(NineTails.Move.BELL_BREAKER, far));
+        h.runAfterDelay(NineTails.UNMASK_TICKS + 5, () -> b.startMove(NineTails.Move.BELL_BREAKER, front));
         h.startSequence().thenWaitUntil(() -> atMoveTick(h, b, NineTails.BREAKER_HIT))
                 .thenExecute(() -> {
                     h.assertTrue(untouched(front) && untouched(far), "波が出た瞬間に遠くまで当たった");
                     jumper.setDeltaMovement(0, 0.42, 0);
                 })
                 .thenWaitUntil(() -> atMoveTick(h, b, NineTails.BREAKER_HIT + 7))
-                .thenExecute(() -> h.assertTrue(!untouched(front) && untouched(far) && untouched(jumper), "遠方への到達時刻か跳び越しが違う"))
+                .thenExecute(() -> h.assertTrue(!untouched(front) && untouched(far) && !untouched(jumper), "波の到達前に遠方へ当たった、またはジャンプで重力波を抜けた"))
                 .thenWaitUntil(() -> atMoveTick(h, b, NineTails.BREAKER_HIT + NineTails.BREAKER_TRAVEL))
                 .thenExecute(() -> {
                     h.assertTrue(!untouched(far) && untouched(center) && untouched(back) && untouched(covered),
@@ -663,14 +676,72 @@ public final class NineTailsGameTests {
             int nearest = 0;
             double best = Double.MAX_VALUE;
             for (int j = 0; j < players.size(); j++) {
-                double squared = players.get(j).position().subtract(boss.rayPoint(i)).horizontalDistanceSqr();
+                ServerPlayer player = players.get(j);
+                Vec3 cross = rayAtHeight(boss, i, player.getY() + player.getBbHeight() * .60);
+                double squared = player.position().subtract(cross).horizontalDistanceSqr();
                 if (squared < best) { best = squared; nearest = j; }
             }
-            h.assertTrue(best < 2.25, "着弾点がどの挑戦者にも追いつかない: " + i + " / " + Math.sqrt(best));
+            h.assertTrue(best < .25, "光線がどの挑戦者の胴体にも追いつかない: " + i + " / " + Math.sqrt(best));
             near[nearest]++;
         }
         for (int share : near) h.assertTrue(share >= total / players.size() && share <= (total + players.size() - 1) / players.size(),
                 "火力が挑戦者に均等に分配されない: " + java.util.Arrays.toString(near));
+    }
+
+    private static Vec3 rayAtHeight(NineTails boss, int beam, double y) {
+        Vec3 from = boss.rayOrigin(beam, boss.position(), boss.getYRot());
+        Vec3 to = boss.rayPoint(beam);
+        return from.lerp(to, (y - from.y) / (to.y - from.y));
+    }
+
+    @GameTest(template = "huge", timeoutTicks = 180)
+    public static void nineTailsJetHeatsOnlyTheContactFace(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos pos = h.absolutePos(new BlockPos(4, 3, 4));
+        Direction face = Direction.WEST;
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos).relative(face, .5), face, pos, false);
+        int[] coolingSounds = {0};
+        Consumer<PlayLevelSoundEvent.AtPosition> listen = event -> {
+            if (event.getLevel() == level && event.getPosition().distanceToSqr(hit.getLocation()) < .1
+                    && event.getSound() != null && event.getSound().value() == SoundEvents.LAVA_EXTINGUISH) coolingSounds[0]++;
+        };
+        NeoForge.EVENT_BUS.addListener(listen);
+        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(listen));
+        Block[][] materials = {
+                {Blocks.MOSSY_STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS},
+                {SinguloBlocks.PRISTINE_RUIN_PANEL.get(), SinguloBlocks.CRACKED_RUIN_PANEL.get()},
+                {SinguloBlocks.INTACT_RUIN_GLASS.get(), SinguloBlocks.RUIN_GLASS.get()},
+                {Blocks.RED_SAND, SinguloBlocks.FULGURITE_BLOCK.get()},
+                {Blocks.GRASS_BLOCK, Blocks.DIRT}, {Blocks.MUD, Blocks.CLAY},
+                {Blocks.OBSIDIAN, Blocks.OBSIDIAN}
+        };
+        level.setBlockAndUpdate(pos.below(), Blocks.STONE_BRICKS.defaultBlockState());
+        for (Block[] pair : materials) {
+            int expected = coolingSounds[0] + (pair[0] == pair[1] ? 0 : 1);
+            level.setBlockAndUpdate(pos, pair[0].defaultBlockState());
+            NineTailsJetImpact.apply(level, hit);
+            NineTailsJetImpact.apply(level, hit);
+            h.assertTrue(level.getBlockState(pos).is(pair[1]), "着弾面の変換が違う: " + pair[0]);
+            h.assertTrue(coolingSounds[0] == expected, "変換した瞬間の消火音が欠けるか重複した: " + pair[0]);
+        }
+        level.setBlockAndUpdate(pos, Blocks.OAK_PLANKS.defaultBlockState());
+        BlockPos air = pos.relative(face);
+        int beforeFire = coolingSounds[0];
+        level.setBlockAndUpdate(air, Blocks.WATER.defaultBlockState());
+        NineTailsJetImpact.apply(level, hit);
+        h.assertTrue(level.getBlockState(air).is(Blocks.WATER), "火が水を上書きした");
+        level.setBlockAndUpdate(air, Blocks.AIR.defaultBlockState());
+        NineTailsJetImpact.apply(level, hit);
+        h.assertTrue(level.getBlockState(air).is(Blocks.FIRE), "木の着弾面に着火しない");
+        NineTailsJetImpact.apply(level, hit);
+        h.assertTrue(coolingSounds[0] == beforeFire + 1, "着火時の消火音が欠けるか重複した");
+        h.assertTrue(level.getBlockState(pos.below()).is(Blocks.STONE_BRICKS), "着弾面の隣の建材までひび割れた");
+        h.runAfterDelay(150, () -> {
+            h.assertTrue(level.getBlockState(air).is(Blocks.FIRE) && level.getBlockState(pos).is(Blocks.OAK_PLANKS),
+                    "着火した木がすぐに燃え尽きた");
+            level.removeBlock(air, false);
+            h.succeed();
+        });
     }
 
     @GameTest(template = "huge", timeoutTicks = 140, skyAccess = true, batch = "nine_tails_rays")
@@ -689,7 +760,7 @@ public final class NineTailsGameTests {
                     double meanX = 0;
                     for (int i = 0; i < locked.length; i++) {
                         locked[i] = b.rayPoint(i);
-                        meanX += locked[i].x / locked.length;
+                        meanX += rayAtHeight(b, i, b.aim().y).x / locked.length;
                     }
                     double lead = meanX - runner.getX();
                     h.assertTrue(lead > 1.6 && lead < 3.6, "五つの予告が移動先に展開していない: " + lead);
@@ -705,13 +776,13 @@ public final class NineTailsGameTests {
                 })
                 .thenWaitUntil(() -> atMoveTick(h, b, NineTails.RAY_FIRE + 4))
                 .thenExecute(() -> {
-                    for (int i = 0; i < previous.length; i++) previous[i] = b.rayPoint(i);
+                    for (int i = 0; i < previous.length; i++) previous[i] = rayAtHeight(b, i, b.aim().y);
                 })
                 .thenWaitUntil(() -> atMoveTick(h, b, NineTails.RAY_FIRE + 5))
                 .thenExecute(() -> {
                     h.assertTrue(b.aim().x < runner.getX() - 0.7, "新しい移動方向へ照射を誘導しない: " + b.aim().subtract(runner.position()));
                     for (int i = 0; i < previous.length; i++) {
-                        Vec3 chase = b.rayPoint(i).subtract(previous[i]).multiply(1, 0, 1);
+                        Vec3 chase = rayAtHeight(b, i, b.aim().y).subtract(previous[i]).multiply(1, 0, 1);
                         Vec3 goal = b.aim().subtract(previous[i]).multiply(1, 0, 1).normalize();
                         h.assertTrue(chase.length() <= NineTails.RAY_SPEED + 0.001 && chase.dot(goal) > NineTails.RAY_SPEED * 0.85,
                                 "光線が先読みの方向へ一定の速さで追わない: " + i + " / " + chase);
@@ -778,7 +849,7 @@ public final class NineTailsGameTests {
                     for (int i = 0; i < NineTails.RAY_COUNT; i++) {
                         double muzzle = b.rayOrigin(i, b.position(), b.getYRot()).subtract(b.position()).dot(across);
                         h.assertTrue(i < 2 ? muzzle <= -2 : muzzle >= 2, "barrel across the mask: " + muzzle);
-                        double mark = b.rayPoint(i).subtract(b.position()).dot(across);
+                        double mark = rayAtHeight(b, i, b.aim().y).subtract(b.position()).dot(across);
                         h.assertTrue(mark + 0.001 >= previous, "warning lines crossed before ignition");
                         previous = mark;
                     }
@@ -828,16 +899,22 @@ public final class NineTailsGameTests {
                     surface[0] = Vec3.atCenterOf(middle).add(towardGun.scale(0.5));
                     for (BlockPos p : BlockPos.betweenClosed(low, high)) {
                         previous.put(p.immutable(), h.getLevel().getBlockState(p));
-                        h.getLevel().setBlockAndUpdate(p, Blocks.GLASS.defaultBlockState());
+                        h.getLevel().setBlockAndUpdate(p, Blocks.STONE_BRICKS.defaultBlockState());
                     }
                 })
                 .thenWaitUntil(() -> atMoveTick(h, b, NineTails.RAY_FIRE - 1))
-                .thenExecute(() -> h.assertTrue(b.rayFace(subject[0]) == face[0]
+                .thenExecute(() -> {
+                    h.assertTrue(previous.keySet().stream().allMatch(p -> h.getLevel().getBlockState(p).is(Blocks.STONE_BRICKS)),
+                            "点火前に壁がひび割れた");
+                    h.assertTrue(b.rayFace(subject[0]) == face[0]
                                 && Math.abs(b.rayPoint(subject[0]).subtract(surface[0]).dot(Vec3.atLowerCornerOf(face[0].getNormal()))) < 0.001,
-                        "予告が壁を貫いた: " + b.rayPoint(subject[0]) + " / " + b.rayFace(subject[0])))
+                        "予告が壁を貫いた: " + b.rayPoint(subject[0]) + " / " + b.rayFace(subject[0]));
+                })
                 .thenWaitUntil(() -> atMoveTick(h, b, NineTails.RAY_FIRE + 6))
                 .thenExecute(() -> {
                     h.assertTrue(untouched(target), "壁の向こうで光線に当たった");
+                    BlockPos struck = BlockPos.containing(b.rayPoint(subject[0]).relative(face[0], -.01));
+                    h.assertTrue(h.getLevel().getBlockState(struck).is(Blocks.CRACKED_STONE_BRICKS), "着弾した壁にひびが入らない");
                     previous.forEach((p, state) -> h.getLevel().setBlockAndUpdate(p, state));
                 })
                 .thenWaitUntil(() -> atMoveTick(h, b, NineTails.RAY_FIRE + 8))

@@ -395,6 +395,37 @@ def check_radial_luminance(folder, mode, scene, load):
           + "/".join(f"{value:.0%}" for value in (near, mid, far, shoulder, edge)))
 
 
+def check_player_width(eye, spans):
+    # Measure across the projected axis in pixels, so a jet pointing towards the
+    # player has to pass the same check as a jet crossing the view sideways.
+    widths = {205: [], 230: []}
+    for corners in spans.values():
+        start, end = [tuple((p + q) / 2 for p, q in zip(a, b))
+                      for a, b in ((corners[0], corners[1]), (corners[2], corners[3]))]
+        dx, dy = end[0] - start[0], end[1] - start[1]
+        length = math.hypot(dx, dy)
+        nx, ny = -dy / length, dx / length
+        per_ray = {cut: [] for cut in widths}
+        for t in (.24, .34, .44, .54, .64, .74):
+            x, y = start[0] + t * dx, start[1] + t * dy
+            if not (32 <= x < eye.width - 32 and 32 <= y < eye.height - 32):
+                continue
+            profile = [min(eye.getpixel((math.floor(x + d * nx), math.floor(y + d * ny))))
+                       for d in range(-32, 33)]
+            for cut, slices in per_ray.items():
+                assert profile[32] >= cut, ("jet axis missing", t, profile[32])
+                left = next(i for i in range(32, -1, -1) if profile[i] < cut)
+                right = next(i for i in range(32, 65) if profile[i] < cut)
+                slices.append(right - left - 1)
+        for cut, slices in per_ray.items():
+            assert len(slices) >= 2, ("not enough unobstructed jet samples", slices)
+            widths[cut].extend(slices)
+    for cut, values in widths.items():
+        lo, hi = min(values), max(values)
+        print(f"Player-eye width at {cut}/255: {lo}–{hi} px")
+        assert hi - lo <= 2, ("uneven player-eye jet width", cut, lo, hi)
+
+
 def verify(folder, mode, quick=False):
     def load(scene, lit=True):
         with Image.open(folder / f"{mode}-{scene}-{'on' if lit else 'empty'}.png") as image:
@@ -477,6 +508,7 @@ def verify(folder, mode, quick=False):
         for row in csv.DictReader(f):
             spans[int(row["ray"])].append((float(row["x"]), float(row["y"])))
     footprint = Image.new("L", eye.size)
+    check_player_width(eye, spans)
     pen = ImageDraw.Draw(footprint)
     for corners in spans.values():
         pen.polygon(corners, fill=255)

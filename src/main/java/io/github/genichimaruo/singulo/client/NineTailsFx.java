@@ -144,7 +144,7 @@ final class NineTailsFx {
         } else {
             float k = Mth.clamp((t - NineTails.WELL_HIT) / 10, 0, 1);
             fx.groundRing(mark, 0, NineTails.WELL_CORE, y, WHITE, 0.8F * (1 - k));
-            fx.wallRing(mark, NineTails.WELL_CORE * (1 - 0.8F * k), y, y + 1.4 * k, VIOLET, 0.65F * (1 - k));
+            fx.wallRing(mark, NineTails.WELL_CORE * (1 - 0.8F * k), y, y + NineTails.GRAVITY_HEIGHT * k, VIOLET, 0.65F * (1 - k));
         }
     }
 
@@ -246,8 +246,8 @@ final class NineTailsFx {
         if (fade <= 0) return;
         double r = NineTails.breakerRadius(t);
         fx.groundFan(base, yaw, half, r - width, r + width, y, GOLD, 0.78F * fade);
-        fx.wallArc(base, yaw, half, r + width, y, base.y + NineTails.BREAKER_HEIGHT, CYAN, 0.66F * fade);
-        fx.groundFan(base, yaw, half, r - 0.10, r + 0.10, base.y + NineTails.BREAKER_HEIGHT, WHITE, 0.74F * fade);
+        fx.wallArc(base, yaw, half, r + width, y, base.y + NineTails.GRAVITY_HEIGHT, CYAN, 0.31F * fade);
+        fx.groundFan(base, yaw, half, r - 0.10, r + 0.10, base.y + NineTails.GRAVITY_HEIGHT, WHITE, 0.74F * fade);
     }
 
     private static void sweep(Fx fx, NineTails e, float t, float yaw, double floor, boolean high) {

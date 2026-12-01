@@ -5,6 +5,7 @@ kind:
 - 'loop': 継ぎ目なく繰り返す音（装置の動作音・持続音）。LOOP 秒で作る。
 - 'shot': 一回きりの音。
 level: 大きさの目安（平均の大きさ dBFS。ピークは -1 dBFS を超えない）。装置の音は控えめ、ボスや大きな出来事は大きめ。
+punch_db: 単発音の音圧を上げる量。0より大きいときは低中域を補い、瞬間的なピークを抑える。
 variants: 同じ音の別の版の数（<path>_1.ogg …。生き物の鳴き声などを、鳴るたびに少し変える）。
 """
 import numpy as np
@@ -22,9 +23,9 @@ RECIPES = {}
 MACHINE, SHOT, BOSS, BIG = -27, -18, -15, -13
 
 
-def recipe(path, kind='shot', level=SHOT, variants=0):
+def recipe(path, kind='shot', level=SHOT, variants=0, peak=-1.0, punch_db=0):
     def wrap(fn):
-        RECIPES[path] = dict(fn=fn, kind=kind, level=level, variants=variants)
+        RECIPES[path] = dict(fn=fn, kind=kind, level=level, variants=variants, peak=peak, punch_db=punch_db)
         return fn
     return wrap
 
@@ -104,13 +105,6 @@ def precision_assembler(d, seed):
     return machine_bed(d, seed, 80, 0.12, (300, 3000), 0.12,
                        {'servo': 'x...x...x.?.x...', 'tick': '..x...x...x...x.', 'ting': '.......x.......?', 'click': 'X.......X.......', 'zap': '?...............'},
                        1.0, None, 0, (G3, D4), 0.05, 1500, [lambda s: clank(1600, 0.2, s) * 0.4, lambda s: servo(0.5, 200, 400, s) * 0.4], 3)
-
-
-@machine('machine/catalytic_reactor_running')
-def catalytic_reactor(d, seed):
-    brew = bubbles(d, 14, seed, 200, 800) * 0.5 + highpass(pink(d, seed), 1800) * (0.2 + 0.15 * lfo(0.33, d))
-    return machine_bed(d, seed, 80, 0.2, (200, 1500), 0.2, {'pump': 'x.......x.......', 'drop': '..?...?...?...?.'}, 0.8,
-                       brew, 0.9, (F3, C4, A4), 0.07, 1000, [lambda s: chime(1800, 0.8, s) * 0.3, lambda s: bandpass(pink(0.8, s), 2500, 2) * perc(0.8, 0.05, 0.4)], 3)
 
 
 @machine('machine/cooling_tower_running', level=-25)
@@ -193,96 +187,11 @@ def worldline_anchor(d, seed):
                        time_ + throb(d, 0.5, 55, 0.7) * 0.5, 1.0, (A2, E3, C4), 0.06, 700, [lambda s: chime(660, 1.5, s) * 0.3], 2, room=0.55)
 
 
-@machine('machine/advanced_worldline_anchor_running')
-def advanced_anchor(d, seed):
-    time_ = voices(d, (A2, E3, A3), 'o', seed, 0.05) * 0.07 * (0.6 + 0.4 * lfo(1, d)) + shimmer(d, 1.2, 1100, 2, 1.2, seed) * 0.18
-    return machine_bed(d, seed, 55, 0.25, (100, 1500), 0.2, {'deep': 'X...x...X...x...', 'ting': '..?...?...?...?.', 'tick': 'x.x.x.x.x.x.x.x.'}, 0.6,
-                       time_ + throb(d, 1, 55, 0.7) * 0.5, 1.0, (A2, E3, A3, C4), 0.07, 900, [lambda s: chime(880, 1.5, s) * 0.3], 3, room=0.6)
-
-
-@machine('machine/entanglement_synthesizer_running')
-def entanglement(d, seed):
-    pairs = chorus(sine(440, d) * 0.12 + sine(441.5, d) * 0.12 + sine(660, d) * 0.06 + sine(662.2, d) * 0.06, 2, 0.003, 0.3, seed)
-    return machine_bed(d, seed, 60, 0.15, (500, 4000), 0.12, {'blip': '..x...?...x...?.', 'ting': 'x.......?.......'}, 0.6,
-                       pairs + shimmer(d, 3, 1500, 3, 0.5, seed) * 0.25, 1.0, (A3, E4), 0.06, 2000, [lambda s: chime(1320, 1.0, s) * 0.3], 3, room=0.5)
-
-
-@machine('machine/laser_cooler_running')
-def laser_cooler(d, seed):
-    beam = sine(3200, d) * 0.04 * (1 + 0.3 * lfo(11, d)) + highpass(pink(d, seed), 4500) * 0.2
-    return machine_bed(d, seed, 60, 0.2, (200, 1500), 0.3, {'puff': 'x...x...x...x...', 'click': '......x.......x.'}, 0.4,
-                       beam, 1.0, (G3, D4, A4), 0.05, 2500, [lambda s: beep(3200, 0.1) * 0.2, lambda s: highpass(white(0.5, s), 4000) * perc(0.5, 0.02, 0.3) * 0.4], 3)
-
-
 @machine('machine/echo_resonator_running')
 def echo_resonator(d, seed):
     rings = fit(echo(shimmer(d, 1.2, 600, 2, 1.0, seed), 0.375, 0.5, 3), d) * 0.4
     return machine_bed(d, seed, 90, 0.2, (300, 2500), 0.12, {'ting': 'x.....x.....x...'}, 0.5,
                        rings, 1.0, (D3, A3, F3 * 2), 0.07, 1200, [lambda s: fit(echo(chime(440, 0.6, s), 0.25, 0.5, 3), 2.0) * 0.4], 2, room=0.65)
-
-
-@machine('machine/quantum_heat_engine_running')
-def quantum_heat(d, seed):
-    bells = pulses(d, 1.0, lambda s: fm(900, 1.41, 2, 0.4) * perc(0.4, 0.003, 0.15) * 0.25)
-    return machine_bed(d, seed, 75, 0.25, (200, 2000), 0.15, {'thump': 'X.......X.......', 'hiss': '....x.......x...', 'tick': '..x...x...x...x.'}, 0.8,
-                       bells, 1.0, (E3, B3, E4), 0.06, 1000, [lambda s: fm(600, 2.0, 3, 0.6) * perc(0.6, 0.005, 0.3) * 0.4], 2)
-
-
-@machine('machine/inertial_stabilizer_running')
-def inertial(d, seed):
-    gyro = chorus(whine(900 * (1 + 0.05 * lfo(1 / 3, d)), d, 0.002, 2) * 0.12, 2, 0.002, 0.3, seed)
-    return machine_bed(d, seed, 65, 0.35, (300, 2500), 0.15, {'tick': 'x...x...x...x...', 'servo': '........?.......'}, 0.5,
-                       gyro, 1.0, (C3, G3, D4), 0.05, 900, [lambda s: whoosh(0.8, 300, 1500, 2, s) * 0.4], 2)
-
-
-@machine('machine/degenerate_compactor_running', level=-24)
-def degenerate_compactor(d, seed):
-    groan = lowpass(saw(38 + 4 * lfo(0.5, d), n=int(d * SR)), 300) * 0.4 + lowpass(brown(d, seed), 200) * 0.3
-    return machine_bed(d, seed, 40, 0.3, (100, 800), 0.2, {'deep': 'X...............', 'clank': 'x...............', 'hiss': '..x.............', 'pump': '........x...x...'}, 1.1,
-                       groan, 1.0, (D3 / 2, A2, D3), 0.06, 400, [lambda s: clank(140, 0.6, s) * 0.5, lambda s: bandpass(saw(glide(60, 45, 1.0)), 300, 3) * perc(1.0, 0.1, 0.6)], 3, room=0.5)
-
-
-@machine('machine/casimir_cavity_running')
-def casimir(d, seed):
-    plates = bandpass(white(d, seed), 5000, 8) * (0.5 + 0.5 * lfo(17, d)) * 0.25 + bandpass(white(d, seed + 1), 7000, 10) * 0.1
-    return machine_bed(d, seed, 48, 0.4, (2000, 8000), 0.08, {'ting': '?...?...?...?...'}, 0.4,
-                       plates, 1.0, (F3, C4, E4), 0.05, 1500, [lambda s: chime(2600, 0.6, s) * 0.2], 3)
-
-
-@machine('machine/time_crystal_incubator_running')
-def time_crystal(d, seed):
-    crystal = shimmer(d, 2, 1800, 2, 0.9, seed) * 0.3
-    return machine_bed(d, seed, 60, 0.12, (500, 4000), 0.1, {'tick': 'X.......x.......', 'click': '....x.......x...', 'ting': '..?.......?.....'}, 0.8,
-                       crystal, 1.0, (C4, E4, G4, B3 * 2), 0.06, 2500, [lambda s: chime(1047, 1.2, s) * 0.4, lambda s: chime(1568, 1.0, s) * 0.3], 3, room=0.55)
-
-
-@machine('machine/degenerate_furnace_running', level=-24)
-def degenerate_furnace(d, seed):
-    fire = lowpass(brown(d, seed), 350 + 100 * lfo(1, d)) * (0.8 + 0.2 * lfo(1, d)) + bandpass(crackle(d, 10, seed, 0.01), 1500, 1) * 2
-    return machine_bed(d, seed, 36, 0.3, (100, 900), 0.2, {'deep': 'X.......X.......', 'puff': '....x.......x...'}, 0.7,
-                       fire + throb(d, 1, 36, 0.5) * 0.5, 1.0, (E3 / 2, B3 / 2, E3), 0.06, 400, [lambda s: clank(200, 0.5, s) * 0.4], 2, room=0.5)
-
-
-@machine('machine/singularity_encapsulator_running', level=-24)
-def encapsulator(d, seed):
-    well = throb(d, 0.5, 30, 0.6) + bandpass(pink(d, seed), 300 + 200 * lfo(0.5, d), 3) * 0.5 + buzz(110, d, 900) * 0.1
-    return machine_bed(d, seed, 55, 0.2, (100, 1500), 0.15, {'zap': '?.......?.......', 'tick': '....x.......x...'}, 0.5,
-                       well, 1.0, (F3 / 2, C3, G3), 0.06, 600, [lambda s: whoosh(1.0, 2000, 200, 2, s) * 0.4], 2, room=0.55)
-
-
-@machine('machine/shield_tower_running')
-def shield_tower(d, seed):
-    field = buzz(110, d, 2500) * (0.6 + 0.4 * lfo(0.5, d))
-    phased = bandpass(field, 800 + 600 * lfo(1 / 3, d), 2) * 0.6 + bandpass(crackle(d, 5, seed), 3000, 1) * 1.5
-    return machine_bed(d, seed, 55, 0.2, (500, 4000), 0.1, {'zap': 'x.......?.......'}, 0.5,
-                       phased + field * 0.15, 1.0, (A2, E3, B3), 0.06, 1200, [lambda s: zap(0.3, 2500, 400, s) * 0.4], 2)
-
-
-@machine('machine/tipler_cylinder_running', level=-24)
-def tipler(d, seed):
-    spin = bandpass(pink(d, seed), 700, 2) * (0.55 + 0.45 * lfo(8, d)) * 0.8 + whine(1300, d, 0.002, 8) * 0.06
-    return machine_bed(d, seed, 40, 0.3, (80, 600), 0.3, {'tick': 'x.x.x.x.x.x.x.x.', 'deep': 'X...............'}, 0.5,
-                       spin + lowpass(brown(d, seed), 100) * 0.5, 1.0, (D3 / 2, A2, F3), 0.05, 500, [lambda s: whoosh(0.6, 300, 2000, 2, s) * 0.4], 2, room=0.5)
 
 
 @machine('machine/wormhole_mouth_ambient', level=-24)
@@ -294,20 +203,6 @@ def wormhole_mouth(d, seed):
                        [lambda s: whoosh(1.5, 200, 2500, 3, s) * 0.4, lambda s: chime(330, 2.0, s) * 0.2], 3, room=0.7)
 
 
-@machine('machine/wormhole_stabilizer_running')
-def wormhole_stabilizer(d, seed):
-    clamps = bandpass(buzz(165, d, 3000), 1000 + 700 * lfo(0.5, d), 2) * 0.4 + throb(d, 1, 82, 0.4) * 0.3
-    return machine_bed(d, seed, 55, 0.3, (200, 2500), 0.15, {'pump': 'x.......x.......', 'tick': '..x...x...x...x.', 'zap': '?...............'}, 0.6,
-                       clamps, 1.0, (E3, B3, D4), 0.06, 1000, [lambda s: clank(400, 0.3, s) * 0.3], 2)
-
-
-@machine('machine/halo_collector_running')
-def halo_collector(d, seed):
-    dark = highpass(pink(d, seed), 3000) * 0.12 * (1 + 0.3 * lfo(1 / 6, d)) + shimmer(d, 0.9, 700, 2.5, 2.0, seed) * 0.3
-    return machine_bed(d, seed, 40, 0.25, (1000, 6000), 0.15, {'ting': '?.......?.......'}, 0.4,
-                       dark, 1.0, (D3, A3, E4, F3 * 2), 0.07, 1800, [lambda s: chime(587, 2.0, s) * 0.3], 2, room=0.7)
-
-
 @machine('machine/containment_tank_running')
 def containment_tank(d, seed):
     tank = bubbles(d, 5, seed, 150, 500) * 0.4 + sine(1300, d) * 0.015 * (1 + lfo(0.5, d))
@@ -315,60 +210,7 @@ def containment_tank(d, seed):
                        tank, 1.0, (C3, G3), 0.05, 500, [lambda s: bubbles(0.8, 15, s, 120, 400) * 0.8], 2)
 
 
-@machine('machine/suspension_reservoir_running', level=-20)
-def suspension_reservoir(d, seed):
-    # 重力で液体を吊る: 低く澄んだうなりに、液体の中をゆっくり昇る泡と、遠い水の揺れ
-    field = sine(55, d) * 0.5 * (0.85 + 0.15 * lfo(0.25, d)) + sine(110, d) * 0.14 + sine(165.5, d) * 0.05
-    sway = lowpass(brown(d, seed), 260) * 0.6 * (0.7 + 0.3 * lfo(0.5, d))
-    rising = bubbles(d, 2, seed + 1, 90, 260) * 0.22
-    return field + sway + rising + shimmer(d, 0.4, 500, 1.0, 2.0, seed + 2) * 0.05
-
-
-@machine('machine/pasta_accumulator_running', level=-19)
-def pasta_accumulator(d, seed):
-    # 押し固められた核物質: 重い圧力のうなりと母線の交流、ときどき軋む
-    pressure = lowpass(brown(d, seed), 110) * 0.9 * (0.8 + 0.2 * lfo(0.25, d))
-    busbar = bandpass(saw(50, d), 300, 1.5) * 0.14 + sine(100, d) * 0.12
-    strain = bandpass(pink(d, seed + 1), 900, 3.0) * (0.04 + 0.05 * lfo(0.5, d))
-    return pressure + busbar + strain + sine(28, d) * 0.3
-
-
-@machine('machine/tidal_spindle_running', level=-18)
-def tidal_spindle(d, seed):
-    # ブラックホールの低い轟きの上で、スプールが軽やかに回り、糸がガイドを擦る
-    hole = lowpass(brown(d, seed), 90) * 0.8 * (0.85 + 0.15 * lfo(0.5, d))
-    whirl = bandpass(pink(d, seed + 1), 1400 + 200 * lfo(1.0, d), 3.0) * 0.14 * (0.7 + 0.3 * lfo(4.0, d))
-    thread = highpass(white(d, seed + 2), 5000) * 0.03 * (0.7 + 0.3 * lfo(2.0, d))
-    motor = sine(220, d) * 0.05 + sine(330, d) * 0.03
-    return hole + whirl + thread + motor
-
-
-@machine('machine/graviton_manipulator_active')
-def graviton_active(d, seed):
-    warp = fm(70, 0.5, 2 + lfo(1, d), d) * 0.5 + bandpass(pink(d, seed), 500 + 300 * lfo(2, d), 3) * 0.3
-    return machine_bed(d, seed, 70, 0.15, (200, 2000), 0.15, None, 0, warp, 1.0, (D3, A3), 0.06, 800,
-                       [lambda s: whoosh(0.6, 400, 1500, 2, s) * 0.3], 2)
-
-
-@machine('machine/graviton_manipulator_charge')
-def graviton_charge(d, seed):
-    pulse = fm(110, 1.5, 3, d) * (0.6 + 0.4 * lfo(4, d)) * 0.5 + buzz(220, d, 3000) * 0.15
-    return machine_bed(d, seed, 55, 0.3, (500, 4000), 0.12, {'zap': 'x...x...x...x...'}, 0.4, pulse, 1.0, (A2, E3, A3), 0.07, 1500,
-                       [lambda s: zap(0.15, 3000, 800, s) * 0.3], 3)
-
-
 # =================================================================== 装置（一回きり）
-
-@recipe('machine/advanced_worldline_anchor_embed')
-def anchor_embed(d, seed):
-    return reverb(mix(impact(0.8, 60, seed, 0.4), (chime(330, 2.0, seed) * 0.5, 0.05), (riser(1.2, 60, 200, seed, 0.1)[::-1] * 0.4, 0.1)), 0.6, 0.3)
-
-
-@recipe('machine/degenerate_furnace_press')
-def furnace_press(d, seed):
-    hiss = highpass(white(0.8, seed), 1200) * perc(0.8, 0.02, 0.4) * 0.4
-    return mix(thump(40, 0.9, 0.5, seed) * 1.2, (clank(160, 0.7, seed) * 0.4, 0.01), (hiss, 0.25))
-
 
 @recipe('machine/wormhole_generator_charge')
 def wormhole_charge(d, seed):
@@ -421,12 +263,6 @@ def probe_launch(d, seed):
     return mix(jet, whoosh(3.0, 200, 3000, 1.2, seed, 1.5) * 0.6, impact(0.5, 50, seed) * 0.6)
 
 
-@recipe('machine/probe_station_return')
-def probe_return(d, seed):
-    jet = lowpass(brown(2.5, seed), glide(2000, 250, 2.5)) * env([(0, 0), (0.4, 0.8), (2.3, 1), (2.5, 0)], 2.5)
-    return mix(jet, whoosh(2.5, 3000, 300, 1.2, seed, 0.7) * 0.5, (impact(0.6, 55, seed, 0.3), 2.3))
-
-
 @recipe('machine/gravitational_wave_detector_ping')
 def gw_ping(d, seed):
     return rich(_gw_ping(seed), seed, 0.1, 0.35)
@@ -451,11 +287,6 @@ def multiblock_formed(d, seed):
     return rich(mix(locks, notes, (chord, 0.2), (shimmer(1.5, 8, 1500, 2, 0.6, seed) * 0.2, 0.3)), seed, 0.1, 0.35)
 
 
-@recipe('machine/graviton_manipulator_throw')
-def graviton_throw(d, seed):
-    return mix(whoosh(0.7, 200, 2500, 1.5, seed, 0.6), thump(60, 0.3, 0.3, seed) * 0.8, fm(80, 0.5, 4, 0.5) * perc(0.5, 0.01, 0.2) * 0.5)
-
-
 @recipe('machine/keraunos_tower_charge')
 def keraunos_charge(d, seed):
     return riser(2.5, 100, 1200, seed, 0.2) * 0.6 + arc(2.5, seed, 40) * env([(0, 0), (2.5, 1)], 2.5) * 0.5
@@ -468,108 +299,18 @@ def keraunos_discharge(d, seed):
     return reverb(mix(crack, (thunder, 0.05)), 0.8, 0.3)
 
 
-@recipe('machine/keraunos_tower_mode')
-def keraunos_mode(d, seed):
-    relay = mix(clank(700, 0.2, seed) * 0.4, (thump(120, 0.12, 0.4, seed) * 0.4, 0.0))
-    tones = mix((beep(880, 0.08, 'square') * 0.3, 0.05), (beep(1320, 0.1, 'square') * 0.3, 0.13))
-    return rich(mix(relay, tones, (arc(0.4, seed, 50) * 0.25, 0.08)), seed, 0.1, 0.25)
-
-
-@recipe('machine/impact_generator_absorb')
-def impact_absorb(d, seed):
-    return mix(thump(55, 0.3, 0.2, seed), (zap(0.3, 400, 2500, seed) * 0.4, 0.05), (beep(1500, 0.15) * 0.15, 0.25))
-
-
-@recipe('machine/deep_sea_collector_collect')
-def deep_sea_collect(d, seed):
-    creak = bandpass(saw(glide(90, 60, 0.6)) * perc(0.6, 0.05, 0.4), 400, 3) * 0.6
-    return reverb(mix(creak, (bubbles(0.5, 20, seed, 200, 600) * 0.4, 0.1), (chime(1800, 1.2, seed) * 0.4, 0.4)), 0.7, 0.4, 1500)
-
-
 @recipe('machine/void_collector_collect')
 def void_collect(d, seed):
     return reverb(mix(whoosh(0.8, 4000, 300, 2, seed, 0.6)[::-1] * 0.5, (shimmer(0.8, 12, 2500, 2, 0.4, seed) * 0.4, 0.5)), 0.8, 0.4)
 
 
-@recipe('nature/fulgurite_form')
-def fulgurite(d, seed):
-    sizzle = highpass(crackle(1.0, 60, seed, 0.003), 2000) * perc(1.0, 0.01, 0.5) * 2
-    return mix(zap(0.3, 5000, 400, seed), (sizzle, 0.05), (glass(0.8, seed, 12) * 0.4, 0.3))
-
-
 # =================================================================== 封印コンテナ
-
-@recipe('sealed/denied')
-def sealed_denied(d, seed):
-    buzzer = mix(beep(220, 0.18, 'square') * 0.5, (beep(165, 0.3, 'square') * 0.5, 0.2))
-    return rich(mix(buzzer, thump(70, 0.2, 0.3, seed) * 0.5, (clank(260, 0.25, seed) * 0.25, 0.2), (buzz(110, 0.5, 1200) * perc(0.5, 0.01, 0.3) * 0.2, 0.0)), seed, 0.1, 0.25)
-
-
-@recipe('sealed/insert')
-def sealed_insert(d, seed):
-    slide = bandpass(white(0.25, seed), 2500, 2) * env([(0, 0), (0.05, 0.5), (0.25, 0.3)], 0.25)
-    return mix(slide, (tick(2200, 0.03, seed) * 0.9, 0.24), (clank(900, 0.2, seed) * 0.3, 0.25))
-
 
 @recipe('sealed/scan')
 def sealed_scan(d, seed):
     sweep = sine(glide(600, 2400, 1.0)) * 0.2 * perc(1.0, 0.05, 1.0, 1)
     laser = bandpass(white(1.0, seed), glide(1500, 4000, 1.0), 6) * 0.3 * env([(0, 0), (0.1, 1), (1, 0)], 1.0)
     return rich(mix(sweep, laser, hum(120, 1.0, seed=seed) * 0.1, *[(beep(1800 + 200 * i, 0.06) * 0.3, 0.15 * i) for i in range(6)]), seed, 0.1, 0.3)
-
-
-@recipe('sealed/unlock')
-def sealed_unlock(d, seed):
-    clunks = mix(clank(300, 0.4, seed) * 0.5, (clank(380, 0.4, seed + 1) * 0.5, 0.18), (thump(70, 0.3, 0.3, seed), 0.35))
-    return reverb(mix(clunks, (chime(880, 1.2, seed) * 0.4, 0.45), (chime(1320, 1.2, seed + 1) * 0.3, 0.55)), 0.5, 0.3)
-
-
-@recipe('sealed/vent')
-def sealed_vent(d, seed):
-    return highpass(pink(1.8, seed), 900) * env([(0, 0), (0.05, 1), (0.4, 0.7), (1.8, 0)], 1.8) + lowpass(brown(1.8, seed), 200) * 0.3 * perc(1.8, 0.02, 0.6)
-
-
-@recipe('sealed/open')
-def sealed_open(d, seed):
-    seal = highpass(white(0.5, seed), 1500) * perc(0.5, 0.005, 0.15) * 0.5
-    return mix(seal, (servo(1.4, 140, 220, seed) * 0.5, 0.1), (clank(260, 0.4, seed) * 0.4, 1.45))
-
-
-@recipe('sealed/rise')
-def sealed_rise(d, seed):
-    return mix(servo(1.6, 120, 260, seed) * 0.6, (thump(80, 0.25, 0.2, seed) * 0.5, 1.55))
-
-
-@recipe('sealed/lock')
-def sealed_lock(d, seed):
-    hiss = highpass(white(0.4, seed), 2000) * perc(0.4, 0.01, 0.2) * 0.3
-    return rich(mix(servo(0.4, 260, 150, seed) * 0.3, (clank(220, 0.5, seed) * 0.6, 0.35), (thump(60, 0.3, 0.3, seed), 0.4), (hiss, 0.45),
-                    (beep(330, 0.2) * 0.25, 0.65)), seed, 0.08, 0.25)
-
-
-# =================================================================== 道具
-
-@recipe('item/gravity_boots_wall_jump')
-def wall_jump(d, seed):
-    spring = sine(glide(300, 700, 0.15)) * perc(0.15, 0.003, 0.08) * 0.3
-    return mix(thump(110, 0.12, 0.4, seed) * 0.6, spring, whoosh(0.35, 400, 2500, 1.5, seed, 0.6) * 0.5)
-
-
-@recipe('item/dimensional_pocket_open', level=-14)
-def pocket_open(d, seed):
-    # 開く: 短く空間がめくれる音と、下から上へ澄んだ2音。最後にほんの少しのきらめき
-    fwip = bandpass(pink(0.22, seed), glide(600, 3500, 0.22), 2) * env([(0, 0), (0.12, 1), (0.22, 0)], 0.22) * 0.5
-    tone = mix(sine(660, 0.3) * perc(0.3, 0.005, 0.18) * 0.35, (sine(990, 0.45) * perc(0.45, 0.005, 0.28) * 0.35, 0.08),
-               (sine(1980, 0.3) * perc(0.3, 0.005, 0.12) * 0.08, 0.08))
-    body = mix(sine(glide(160, 240, 0.15)) * perc(0.15, 0.005, 0.08) * 0.45, lowpass(pink(0.2, seed + 1), 500) * perc(0.2, 0.01, 0.1) * 0.3)
-    sparkle = shimmer(0.3, 10, 2400, 2, 0.25, seed) * 0.12
-    return drive(reverb(mix(fwip, body, (tone, 0.06), (sparkle, 0.14)), 0.4, 0.18, 6000, 0.3) * 2.2, 1.6)
-
-
-@recipe('item/dimensional_pocket_close')
-def pocket_close(d, seed):
-    pop = sine(glide(500, 150, 0.08)) * perc(0.08, 0.002, 0.04)
-    return rich(mix(whoosh(0.4, 4000, 300, 2, seed, 0.6) * 0.5, (pop * 0.6, 0.35), (shimmer(0.4, 10, 1500, 2, 0.3, seed)[::-1] * 0.2, 0.0)), seed, 0.1, 0.3)
 
 
 # =================================================================== ボス: 浮かぶ製造ライン「ファウンドリ」（重い工場の機械）
@@ -581,26 +322,10 @@ def foundry_emerge(d, seed):
     return reverb(mix(startup, clanks, (alarm(1.2, 660, 440, 3) * 0.2, 1.8), (impact(1.0, 45, seed, 0.6), 3.0)), 0.9, 0.3)
 
 
-@recipe('boss/foundry_hurt', level=BOSS, variants=3)
-def foundry_hurt(d, seed):
-    # 装甲が殴られて鳴り、怒った機械が低くうなる（うなりは歪んで落ちていく）
-    r = rng(seed)
-    clang = _metal_hit(seed, 90 + 30 * r.random(), 1.2, 0.8)
-    snarl = (drive(lowpass(saw(glide(95 + 20 * r.random(), 55, 0.7, 0.8)) + 0.5 * square(glide(48, 30, 0.7)), 900), 3.0)
-             * env([(0, 0), (0.02, 1), (0.5, 0.6), (0.7, 0)], 0.7) * 0.6)
-    burst = bandpass(white(0.25, seed), 2500, 1.5) * perc(0.25, 0.002, 0.08) * 0.5
-    return reverb(mix(clang, snarl, burst), 0.8, 0.3, 2500, 0.6)
-
-
 @recipe('boss/foundry_arm_aim')
 def foundry_arm_aim(d, seed):
     gears = groove(0.9, {'tick': 'x.x.x.x.x.x.x.x.'}, 0.9 / 16, seed) * 0.3
     return rich(mix(servo(0.9, 140, 280, seed) * 0.6, gears, highpass(white(0.9, seed), 3000) * 0.05, (clank(600, 0.3, seed) * 0.4, 0.85)), seed, 0.05, 0.3)
-
-
-@recipe('boss/foundry_arm_grab', level=BOSS)
-def foundry_arm_grab(d, seed):
-    return mix(servo(0.4, 300, 180, seed) * 0.5, (clank(260, 0.4, seed) * 0.8, 0.35), (whoosh(0.6, 300, 2500, 1.5, seed, 0.5) * 0.6, 0.5))
 
 
 @recipe('boss/foundry_press_aim')
@@ -609,48 +334,11 @@ def foundry_press_aim(d, seed):
     return hydraulic * 0.6 + highpass(pink(1.2, seed), 2000) * env([(0, 0), (1.2, 0.3)], 1.2)
 
 
-@recipe('boss/foundry_press_slam', level=BIG)
-def foundry_press_slam(d, seed):
-    return reverb(mix(thump(35, 1.2, 0.8, seed) * 1.4, clank(140, 1.0, seed) * 0.6, boom(1.2, 40, seed, 0.3) * 0.6), 0.8, 0.25)
-
-
 @recipe('boss/foundry_conveyor_warn')
 def foundry_conveyor_warn(d, seed):
     siren = alarm(1.0, 990, 740, 4) * env([(0, 0), (0.02, 1), (0.98, 1), (1.0, 0)], 1.0) * 0.5
     beacon = bandpass(pink(1.0, seed), 1500, 2) * (0.5 + 0.5 * lfo(2, 1.0)) * 0.2
     return rich(mix(siren, beacon, groove(1.0, {'clank': 'x...x...x...x...', 'tick': '..x...x...x...x.'}, 1.0 / 16, seed) * 0.5), seed, 0.08, 0.4)
-
-
-@recipe('boss/foundry_conveyor_flip')
-def foundry_conveyor_flip(d, seed):
-    motor = lowpass(saw(glide(120, 40, 0.4)), 800) * 0.5
-    return mix(clank(200, 0.4, seed) * 0.6, motor, (lowpass(saw(glide(40, 120, 0.5)), 800) * 0.5, 0.4))
-
-
-@recipe('boss/foundry_laser_aim')
-def foundry_laser_aim(d, seed):
-    return whine(glide(600, 2400, 1.5), 1.5, 0.01, 12) * 0.25 * env([(0, 0), (1.5, 1)], 1.5) + arc(1.5, seed, 20) * 0.2
-
-
-@recipe('boss/foundry_laser_fire', level=BOSS)
-def foundry_laser_fire(d, seed):
-    beam = bandpass(white(1.8, seed), 2500, 1.5) * 0.6 + saw(180 + 10 * lfo(13, 1.8), n=int(1.8 * SR)) * 0.25
-    sizzle = crackle(1.8, 80, seed, 0.003) * 1.5
-    return (lowpass(beam, 5000) + sizzle) * env([(0, 0), (0.03, 1), (1.6, 1), (1.8, 0)], 1.8)
-
-
-@recipe('boss/foundry_print')
-def foundry_print(d, seed):
-    r = rng(seed)
-    zips = mix(*[(servo(0.12, r.uniform(500, 900), r.uniform(500, 900), seed + i) * 0.3, 0.13 * i) for i in range(9)])
-    return mix(zips, (tick(3000, 0.02, seed) * 0.6, 1.2))
-
-
-@recipe('boss/foundry_line_break', level=BOSS)
-def foundry_line_break(d, seed):
-    wind_down = lowpass(saw(glide(140, 30, 1.6)), 900) * env([(0, 1), (1.6, 0)], 1.6) * 0.6
-    sparks = bandpass(crackle(1.0, 30, seed, 0.004), 3000, 1) * 2
-    return mix(clank(240, 0.5, seed) * 0.6, wind_down, (sparks, 0.05))
 
 
 @recipe('boss/foundry_enrage', level=BOSS)
@@ -700,11 +388,6 @@ def echo_bolt(d, seed):
     return reverb(mix(zap(0.3, 3500, 700, seed) * 0.7, chime(1400, 0.4, seed) * 0.3), 0.4, 0.25)
 
 
-@recipe('boss/echo_sentinel_blink')
-def echo_blink(d, seed):
-    return _glitch(mix(whoosh(0.3, 3000, 600, 2, seed, 0.6) * 0.8, beep(2200, 0.05) * 0.3), seed)
-
-
 @recipe('boss/echo_sentinel_strike_windup')
 def echo_strike_windup(d, seed):
     rise = sum(sine(glide(500 * k, 2000 * k, 0.9)) * a for k, a in ((1, 1), (1.5, 0.4), (2.01, 0.3))) * env([(0, 0), (0.9, 0.5)], 0.9)
@@ -723,7 +406,7 @@ def echo_lance_aim(d, seed):
     return rich(mix(lowpass(tone, 3000), arc(1.2, seed, 25) * e * 0.3, shimmer(1.2, 10, 1200, 2, 0.4, seed) * e * 0.3), seed, 0.1, 0.4)
 
 
-@recipe('boss/echo_sentinel_lance_fire', level=BOSS)
+@recipe('boss/echo_sentinel_lance_fire', level=BOSS, peak=-3.5, punch_db=7.5)
 def echo_lance_fire(d, seed):
     beam = bandpass(white(0.9, seed), 3000, 2) * perc(0.9, 0.005, 0.5)
     return reverb(mix(zap(0.5, 5000, 600, seed), beam * 0.7, chime(900, 1.0, seed) * 0.4), 0.7, 0.3)
@@ -733,11 +416,6 @@ def echo_lance_fire(d, seed):
 def echo_circle_cast(d, seed):
     ring = mix(*[(chime(600 * 2 ** (k / 12), 1.2, seed + k) * 0.3, 0.07 * i) for i, k in enumerate((0, 4, 7, 12, 16))])
     return reverb(ring, 0.7, 0.4)
-
-
-@recipe('boss/echo_sentinel_circle_erupt', level=BOSS)
-def echo_circle_erupt(d, seed):
-    return reverb(mix(whoosh(0.8, 300, 5000, 2, seed, 0.5), zap(0.4, 4000, 1000, seed) * 0.5, chime(500, 1.0, seed) * 0.3), 0.7, 0.3)
 
 
 @recipe('boss/echo_sentinel_summon')
@@ -756,11 +434,6 @@ def echo_unravel(d, seed):
     return reverb(_glitch(falling + shimmer(3.0, 10, 800, 3, 0.6, seed) * 0.3, seed), 0.9, 0.4, 3000, 1.0)
 
 
-@recipe('boss/echo_sentinel_death_shatter', level=BIG)
-def echo_shatter(d, seed):
-    return reverb(mix(glass(1.8, seed, 70), impact(0.6, 70, seed) * 0.6), 0.9, 0.35, 5000, 1.5)
-
-
 @recipe('boss/echo_projector_power_down')
 def echo_projector_down(d, seed):
     fade_ = lowpass(saw(glide(400, 40, 1.2)) + 0.5 * saw(glide(600, 60, 1.2)), 1500) * env([(0, 0.6), (1.2, 0)], 1.2) * 0.5
@@ -775,32 +448,10 @@ def remnant_emerge(d, seed):
     return reverb(mix(heartbeat(3.5, 50, 42) * 1.2, lowpass(brown(3.5, seed), 150) * 0.4, bubbles(3.5, 3, seed, 100, 300) * 0.4), 0.7, 0.3, 1200)
 
 
-@recipe('boss/containment_tank_crack', level=BOSS)
-def tank_crack(d, seed):
-    cracks = mix(*[(highpass(white(0.05, seed + i), 2000) * perc(0.05, 0.001, 0.02) * 0.8, 0.09 * i) for i in range(7)])
-    return reverb(mix(cracks, chime(2600, 0.8, seed) * 0.2), 0.6, 0.3)
-
-
-@recipe('boss/containment_tank_shatter', level=BIG)
-def tank_shatter(d, seed):
-    splash = lowpass(pink(1.5, seed), 1800) * env([(0, 0), (0.05, 1), (1.5, 0)], 1.5)
-    return reverb(mix(glass(1.5, seed, 60), splash * 0.7, impact(0.8, 55, seed) * 0.6), 0.8, 0.3)
-
-
 @recipe('boss/gravity_remnant_ambient', level=BOSS - 3, variants=2)
 def remnant_ambient(d, seed):
     groan = lowpass(saw(glide(55, 40 + 10 * rng(seed).random(), 2.5)), 250) * env([(0, 0), (0.6, 1), (2.5, 0)], 2.5)
     return groan * 0.8 + throb(2.5, 1.5, 33, 0.7) * 0.6
-
-
-@recipe('boss/gravity_remnant_hurt', level=BOSS, variants=3)
-def remnant_hurt(d, seed):
-    # 殻の瓦礫が砕け、奥の核が低くうめく（重力に引かれて音程が沈む）
-    r = rng(seed)
-    rock = lowpass(white(0.4, seed), 2500) * perc(0.4, 0.002, 0.1)
-    groan = drive(roar(0.8, 48 + 10 * r.random(), seed, 0.9, (300, 650, 1800), env([(0, 1.1), (0.8, 0.6)], 0.8)), 2.0) * 0.6
-    return reverb(mix(rock, (rock * 0.5, 0.06), thump(45, 0.4, 0.2, seed) * 0.9, (groan, 0.03), sub_drop(0.8, 70, 22) * 0.7),
-                  0.85, 0.3, 1800, 0.7)
 
 
 @recipe('boss/gravity_remnant_debris_launch', level=BOSS)
@@ -808,26 +459,14 @@ def debris_launch(d, seed):
     return mix(whoosh(0.8, 150, 1500, 1.2, seed, 0.6) * 0.9, thump(50, 0.3, 0.4, seed) * 0.6)
 
 
-@recipe('boss/gravity_debris_impact', level=BOSS)
-def debris_impact(d, seed):
+def debris_impact(seed):
     shards = mix(*[(lowpass(white(0.2, seed + i), 3000) * perc(0.2, 0.002, 0.05) * 0.5, 0.04 * i) for i in range(5)])
     return mix(impact(0.6, 60, seed), shards)
-
-
-@recipe('boss/gravity_remnant_shell_regrow', level=BOSS)
-def shell_regrow(d, seed):
-    gather = mix(*[(lowpass(white(0.15, seed + i), 2000) * perc(0.15, 0.002, 0.05) * 0.4, 0.1 * i) for i in range(14)])
-    return reverb(mix(gather[::-1], whoosh(1.6, 2000, 200, 1.5, seed, 0.8)[::-1] * 0.4), 0.6, 0.3)
 
 
 @recipe('boss/gravity_remnant_lift', level=BOSS)
 def remnant_lift(d, seed):
     return reverb(mix(whoosh(1.4, 200, 2500, 1.2, seed, 1.5) * 0.7, sine(glide(40, 120, 1.4)) * env([(0, 0), (1.4, 0.8)], 1.4)), 0.7, 0.3)
-
-
-@recipe('boss/gravity_remnant_slam', level=BIG)
-def remnant_slam(d, seed):
-    return reverb(mix(boom(1.8, 30, seed, 0.5) * 1.2, thump(32, 1.0, 0.6, seed)), 0.8, 0.3)
 
 
 @machine('boss/gravity_remnant_well_loop', level=-18)
@@ -839,7 +478,7 @@ def remnant_well(d, seed):
 @recipe('boss/gravity_remnant_death_collapse', level=BIG)
 def remnant_collapse(d, seed):
     rumble = lowpass(brown(3.5, seed), glide(800, 80, 3.5)) * env([(0, 0), (0.2, 1), (3.5, 0)], 3.5)
-    return reverb(mix(rumble, *[(debris_impact(0, seed + i) * 0.4, 0.5 * i) for i in range(5)]), 0.8, 0.3)
+    return reverb(mix(rumble, *[(debris_impact(seed + i) * 0.4, 0.5 * i) for i in range(5)]), 0.8, 0.3)
 
 
 @recipe('boss/gravity_remnant_death_implode', level=BIG)
@@ -874,33 +513,9 @@ def warden_emerge(d, seed):
     return reverb(mix(suck, under, (frame, 1.8), *hits, (power, 4.4)), 0.9, 0.3, 2500, 1.2)
 
 
-@recipe('boss/horizon_warden_phase', level=BIG)
-def warden_phase(d, seed):
-    shards = mix(*[(clank(400 + 200 * i, 0.6, seed + i) * 0.3, 0.05 * i) for i in range(8)])
-    return reverb(mix(boom(2.0, 35, seed, 0.6), shards), 0.85, 0.3)
-
-
 @recipe('boss/horizon_warden_beam_charge', level=BOSS)
 def warden_beam_charge(d, seed):
     return reverb(riser(2.2, 60, 1500, seed, 0.5) + whine(glide(300, 1800, 2.2), 2.2, 0.01, 9) * env([(0, 0), (2.2, 0.3)], 2.2), 0.7, 0.25)
-
-
-@recipe('boss/horizon_warden_beam_fire', level=BIG)
-def warden_beam_fire(d, seed):
-    blast = boom(2.5, 40, seed, 0.8)
-    beam = bandpass(white(2.5, seed), 1800, 1) * env([(0, 0), (0.03, 1), (2, 0.6), (2.5, 0)], 2.5)
-    return reverb(mix(blast, beam * 0.8, sub_drop(2.0, 90, 25) * 0.8), 0.9, 0.3)
-
-
-@machine('boss/horizon_warden_laser_loop', level=-16)
-def warden_laser(d, seed):
-    sizzle = bandpass(white(d, seed), 2200, 1.2) * (0.8 + 0.2 * lfo(9, d))
-    return sizzle * 0.6 + saw(150 + 8 * lfo(13, d), n=int(d * SR)) * 0.2 + crackle(d, 50, seed, 0.004) * 1.5
-
-
-@recipe('boss/horizon_warden_sweep', level=BOSS)
-def warden_sweep(d, seed):
-    return mix(whoosh(0.9, 150, 3000, 1.5, seed, 0.7) * 1.1, fm(60, 0.5, 3, 0.9) * perc(0.9, 0.05, 0.4) * 0.4)
 
 
 @recipe('boss/horizon_warden_grip', level=BOSS)
@@ -909,7 +524,7 @@ def warden_grip(d, seed):
     return reverb(mix(fm(45, 0.5, 5, 1.2) * env([(0, 0), (0.2, 1), (1.2, 0)], 1.2) * 0.8, crunch * 0.5), 0.6, 0.25)
 
 
-@recipe('boss/horizon_warden_shockwave', level=BIG)
+@recipe('boss/horizon_warden_shockwave', level=BIG, punch_db=7.5)
 def warden_shockwave(d, seed):
     return reverb(mix(boom(2.0, 38, seed, 0.6), whoosh(1.5, 3000, 200, 1.5, seed, 0.5) * 0.6), 0.9, 0.3)
 
@@ -927,33 +542,10 @@ def warden_death(d, seed):
     return reverb(mix(fall, sparks, *pops, (suck, 2.75), (collapse, 4.5)), 0.95, 0.35, 1800, 2.0)
 
 
-@recipe('boss/horizon_warden_hurt', level=BOSS, variants=3)
-def warden_hurt(d, seed):
-    # 巨体の装甲が鈍く鳴り、胸の炉心が歪んだ低い咆哮を上げる
-    r = rng(seed)
-    clang = _metal_hit(seed, 60 + 25 * r.random(), 1.4, 1.0)
-    growl = drive(roar(0.8, 40 + 10 * r.random(), seed, 0.7, (300, 600, 1500)), 2.5) * 0.7
-    warp = sine(glide(160, 35, 0.6, 0.5)) * perc(0.6, 0.005, 0.3) * 0.5
-    return reverb(mix(clang, (growl, 0.02), warp), 0.9, 0.35, 1800, 0.9)
-
-
 @recipe('boss/horizon_warden_ambient', level=BOSS - 3, variants=3)
 def warden_ambient(d, seed):
     f = 50 + 15 * rng(seed).random()
     return lowpass(saw(glide(f, f * 0.8, 3.0)) + 0.5 * saw(glide(f * 1.5, f * 1.2, 3.0)), 400) * env([(0, 0), (0.8, 1), (3, 0)], 3.0)
-
-
-@recipe('boss/guardian_core_awaken', level=BIG)
-def core_awaken(d, seed):
-    spin = lowpass(saw(glide(20, 140, 4.5, 1.5)), glide(200, 2000, 4.5)) * env([(0, 0), (4.5, 1)], 4.5) * 0.6
-    rings = pulses(4.5, 0.5, lambda s: clank(200 + s * 60, 0.4, int(s * 10)) * 0.2 * (s / 4.5))
-    return reverb(mix(spin, rings, (impact(1.0, 50, seed, 0.5), 4.4)), 0.9, 0.3)
-
-
-@recipe('boss/vault_unseal')
-def vault_unseal(d, seed):
-    return reverb(mix(buzz(110, 1.5, 2500) * env([(0, 1), (1.5, 0)], 1.5) * 0.4, shimmer(1.8, 10, 1200, 2, 0.6, seed) * 0.4,
-                      (chime(660, 1.5, seed) * 0.4, 1.0)), 0.8, 0.35)
 
 
 # =================================================================== ボス: エルゴ球の大蛇（鯨の歌のような声・渦・ジェット）
@@ -996,14 +588,9 @@ def lev_hurt(d, seed):
     return reverb(mix(drive(growl, 2.2) * 0.9, shriek, scales, hit), 0.92, 0.35, 2000, 0.9)
 
 
-@recipe('boss/ergosphere_leviathan_roar', level=BIG)
+@recipe('boss/ergosphere_leviathan_roar', level=BIG, punch_db=6.5)
 def lev_roar(d, seed):
     return reverb(roar(2.6, 80, seed, 0.7) + roar(2.6, 120, seed + 1, 0.4, (650, 1100, 2600)) * 0.5, 0.9, 0.3, 2500, 1.2)
-
-
-@recipe('boss/ergosphere_leviathan_dive', level=BOSS)
-def lev_dive(d, seed):
-    return mix(whoosh(1.2, 300, 3000, 1.5, seed, 0.5), roar(1.0, 110, seed, 0.5) * 0.4)
 
 
 @recipe('boss/ergosphere_leviathan_breath_charge', level=BOSS)
@@ -1012,54 +599,15 @@ def lev_breath_charge(d, seed):
     return reverb(inhale + riser(1.8, 50, 400, seed, 0.2) * 0.5, 0.7, 0.25)
 
 
-@recipe('boss/ergosphere_leviathan_breath_fire', level=BIG)
-def lev_breath_fire(d, seed):
-    beam = bandpass(white(2.2, seed), 1200, 1) * env([(0, 0), (0.05, 1), (1.8, 0.7), (2.2, 0)], 2.2)
-    return reverb(mix(beam, roar(2.2, 75, seed, 0.6) * 0.7, boom(1.2, 45, seed, 0.3) * 0.5), 0.85, 0.3)
-
-
-@recipe('boss/ergosphere_leviathan_shed', level=BOSS)
-def lev_shed(d, seed):
-    return mix(*[(clank(800 + 300 * i, 0.3, seed + i) * 0.35, 0.06 * i) for i in range(6)], whoosh(0.5, 2000, 800, 2, seed) * 0.3)
-
-
 @recipe('boss/ergosphere_leviathan_death', level=BIG)
 def lev_death(d, seed):
     sinking = _song(4.5, 160, 40, seed, 'o') * 1.2
     return reverb(mix(sinking, roar(2.0, 70, seed, 0.5) * 0.6, (sub_drop(3.0, 60, 18), 1.5)), 0.95, 0.4, 1800, 2.0)
 
 
-@recipe('boss/ergosphere_leviathan_implode', level=BIG)
-def lev_implode(d, seed):
-    return mix(whoosh(1.0, 5000, 100, 2, seed, 0.4)[::-1], (boom(1.8, 26, seed, 0.4) * 1.1, 0.9))
-
-
-@recipe('boss/ergosphere_leviathan_hatchling', variants=2)
-def lev_hatchling(d, seed):
-    r = rng(seed)
-    chirps = mix(*[(_song(0.18, r.uniform(700, 1000), r.uniform(1100, 1500), seed + i, 'a') * 0.6, 0.15 * i) for i in range(3)])
-    return chirps
-
-
 @recipe('boss/ergosphere_leviathan_rumble', level=BOSS)
 def lev_rumble(d, seed):
     return lowpass(brown(2.5, seed), 180) * env([(0, 0), (0.5, 1), (2.5, 0)], 2.5) + throb(2.5, 3, 35, 0.6) * 0.5
-
-
-@recipe('boss/ergosphere_leviathan_swallow', level=BOSS)
-def lev_swallow(d, seed):
-    gulp = sine(glide(200, 60, 0.4)) * perc(0.4, 0.01, 0.2)
-    return mix(clank(160, 0.4, seed) * 0.7, thump(70, 0.3, 0.6, seed), (gulp * 0.6, 0.2))
-
-
-@recipe('boss/ergosphere_leviathan_whip', level=BOSS)
-def lev_whip(d, seed):
-    return mix(whoosh(0.5, 400, 5000, 2.5, seed, 1.8) * 0.9, (highpass(white(0.08, seed), 2500) * perc(0.08, 0.001, 0.02), 0.45))
-
-
-@recipe('boss/ergosphere_leviathan_molt', level=BOSS)
-def lev_molt(d, seed):
-    return mix(impact(0.4, 90, seed) * 0.6, *[(clank(600 + 250 * i, 0.4, seed + i) * 0.3, 0.03 * i) for i in range(10)])
 
 
 @recipe('boss/ergosphere_leviathan_coil')
@@ -1107,18 +655,6 @@ def arch_ambient(d, seed):
     return reverb(voices(2.8, (root, root * 1.5), 'u', seed, 0.25) * 0.05 * env([(0, 0), (1, 1), (2.8, 0)], 2.8), 0.95, 0.5, 2500, 1.0)
 
 
-@recipe('boss/last_archivist_hurt', level=BOSS, variants=3)
-def arch_hurt(d, seed):
-    # 不協和の合唱がひきつって叫び、光の結晶がひび割れる。最後に低い響きが残る
-    r = rng(seed)
-    f = 220 + 40 * r.random()
-    cry = (voices(0.8, (f, f * 1.06, f * 1.41, f * 2.12), 'a', seed, 0.2, 0.012) * 0.04
-           * env([(0, 0), (0.03, 1), (0.25, 0.7), (0.8, 0)], 0.8))
-    crack = mix(glass(0.5, seed, 10) * 0.5, zap(0.12, 6000, 900, seed) * 0.3)
-    swell = whoosh(0.35, 3000, 300, 2, seed, 0.6)[::-1] * 0.5
-    return reverb(mix(swell, (cry, 0.3), (crack, 0.3), (sub_drop(0.9, 70, 25) * 0.7, 0.3)), 0.95, 0.4, 4000, 1.0)
-
-
 @recipe('boss/last_archivist_phase', level=BIG)
 def arch_phase(d, seed):
     chord1 = voices(1.2, (220, 262, 330), 'a', seed) * 0.04
@@ -1133,7 +669,7 @@ def arch_judgment_aim(d, seed):
     return rich(mix(sine(glide(440, 1760, 1.5)) * e * 0.6, chime(1760, 1.5, seed) * e, choir, shimmer(1.5, 12, 1500, 2, 0.5, seed) * e * 0.3), seed, 0.1, 0.5)
 
 
-@recipe('boss/last_archivist_judgment_fire', level=BIG)
+@recipe('boss/last_archivist_judgment_fire', level=BIG, peak=-3.5, punch_db=7.5)
 def arch_judgment_fire(d, seed):
     hit = voices(1.5, (330, 415, 494, 659), 'a', seed) * 0.05 * perc(1.5, 0.01, 0.8, 2)
     return reverb(mix(zap(0.6, 6000, 800, seed) * 0.6, hit, whoosh(1.0, 6000, 800, 2, seed, 0.5) * 0.5), 0.9, 0.35)
@@ -1143,11 +679,6 @@ def arch_judgment_fire(d, seed):
 def arch_verdict(d, seed):
     circle = mix(*[(chime(523 * 2 ** (k / 12), 1.5, seed + i) * 0.25, 0.1 * i) for i, k in enumerate((0, 7, 12, 19, 24, 19, 12, 7))])
     return reverb(circle, 0.85, 0.4)
-
-
-@recipe('boss/last_archivist_collapse', level=BOSS)
-def arch_collapse(d, seed):
-    return mix(sine(glide(1500, 200, 0.7)) * perc(0.7, 0.01, 0.6, 2) * 0.4, (sub_drop(0.8, 140, 30) * 0.9, 0.6), (impact(0.5, 50, seed) * 0.5, 0.65))
 
 
 @recipe('boss/last_archivist_recall', level=BOSS)
@@ -1185,13 +716,6 @@ def arch_death_flash(d, seed):
 
 # =================================================================== 創世炉（宇宙を生む炉）
 
-@recipe('genesis/form', level=BOSS)
-def genesis_form(d, seed):
-    clunks = mix(*[(clank(160 + 50 * i, 0.5, seed + i) * 0.4, 0.35 * i) for i in range(5)])
-    chord = voices(2.5, (131, 196, 262), 'o', seed) * 0.05 * env([(0, 0), (2.5, 1)], 2.5)
-    return reverb(mix(clunks, (chord, 1.2), (chime(523, 2.0, seed) * 0.4, 3.0)), 0.9, 0.35, 2500, 1.5)
-
-
 @recipe('genesis/ambient', level=-22, variants=3)
 def genesis_ambient(d, seed):
     r = rng(seed)
@@ -1221,24 +745,6 @@ def genesis_alarm(d, seed):
     return reverb(alarm(2.0, 740, 554, 2) * env([(0, 0), (0.05, 1), (1.9, 1), (2, 0)], 2.0) * 0.6 + throb(2.0, 4, 50, 0.8) * 0.4, 0.6, 0.25)
 
 
-@recipe('genesis/collapse', level=BIG)
-def genesis_collapse(d, seed):
-    crumble = lowpass(brown(3.0, seed), glide(2000, 100, 3.0)) * env([(0, 0), (0.3, 1), (3, 0)], 3.0)
-    return reverb(mix(crumble, sub_drop(3.0, 80, 22) * 0.8, crackle(3.0, 20, seed, 0.01) * 0.8), 0.9, 0.3)
-
-
-@recipe('genesis/lever')
-def genesis_lever(d, seed):
-    surge = pad(0.8, (196, 294), 1200, 0.3, seed) * env([(0, 0), (0.1, 1), (0.8, 0)], 0.8) * 0.4
-    return rich(mix(clank(350, 0.3, seed) * 0.6, (thump(90, 0.2, 0.4, seed) * 0.6, 0.05), (beep(660, 0.1) * 0.2, 0.12), (surge, 0.1)), seed, 0.08, 0.35)
-
-
-@recipe('genesis/birth_collapse', level=BIG)
-def genesis_birth_collapse(d, seed):
-    fall = whoosh(2.5, 6000, 80, 2, seed, 0.3)[::-1] * 0.9
-    return mix(fall, voices(2.5, (523, 392, 262), 'a', seed) * 0.03 * env([(0, 0), (2.4, 1), (2.5, 0)], 2.5), (sub_drop(1.0, 200, 30), 2.3))
-
-
 @recipe('genesis/big_bang', level=BIG)
 def genesis_big_bang(d, seed):
     blast = boom(5.0, 30, seed, 1.0) * 1.2
@@ -1253,13 +759,6 @@ def genesis_sky(d, seed):
     return reverb(mix(pad, shimmer(5.0, 8, 1500, 3, 1.5, seed) * 0.35, whoosh(5.0, 200, 3000, 1.2, seed, 1.0) * 0.2), 0.95, 0.4, 3500, 1.5)
 
 
-@recipe('genesis/synth', variants=3)
-def genesis_synth(d, seed):
-    r = rng(seed)
-    f = r.choice([440, 523, 587, 659])
-    return reverb(mix(whoosh(0.5, 3000, 600, 2, seed, 0.6)[::-1] * 0.4, (chime(f, 1.2, seed) * 0.5, 0.45), (chime(f * 1.5, 1.0, seed + 1) * 0.3, 0.5)), 0.7, 0.35)
-
-
 # =================================================================== アンドロイド（バニラの音の代わり。かわいく、機械らしく）
 
 @recipe('android/power_down')
@@ -1267,20 +766,6 @@ def android_power_down(d, seed):
     sigh = (sine(glide(1200, 180, 0.7, 0.7)) + 0.3 * sine(glide(1800, 270, 0.7, 0.7))) * env([(0, 0), (0.03, 0.5), (0.7, 0)], 0.7)
     whir = servo(0.7, 400, 120, seed) * env([(0, 0.5), (0.7, 0)], 0.7) * 0.3
     return rich(mix(sigh, whir, lowpass(saw(glide(300, 60, 0.7)), 800) * env([(0, 0.3), (0.7, 0)], 0.7), (thump(100, 0.15, 0.3, seed) * 0.4, 0.66)), seed, 0.08, 0.25)
-
-
-@recipe('android/charge_start')
-def android_charge_start(d, seed):
-    rise = riser(0.6, 200, 800, seed, 0.2) * 0.3
-    return rich(mix(beep(880, 0.1) * 0.5, (beep(1175, 0.14) * 0.5, 0.1), (hum(120, 0.6, seed=seed) * env([(0, 0), (0.2, 0.3), (0.6, 0)], 0.6), 0.15),
-                    (rise, 0.1), (shimmer(0.6, 10, 2000, 2, 0.3, seed) * 0.2, 0.25)), seed, 0.08, 0.25)
-
-
-@recipe('android/charged')
-def android_charged(d, seed):
-    bells = mix((chime(1047, 0.6, 1) * 0.4, 0), (chime(1319, 0.6, 2) * 0.4, 0.09), (chime(1568, 0.9, 3) * 0.5, 0.18))
-    chord = pad(1.0, (523, 659, 784), 2500, 0.3, seed) * env([(0, 0), (0.2, 1), (1.0, 0)], 1.0) * 0.35
-    return rich(mix(bells, (chord, 0.15), (shimmer(0.8, 15, 2500, 2, 0.4, seed) * 0.25, 0.2)), seed, 0.08, 0.3)
 
 
 @recipe('android/gunner_shot')
@@ -1394,12 +879,6 @@ def _scrape(dur, f0, f1, seed):
     return (slide + hiss) * env([(0, 0), (dur * 0.2, 0.5), (dur * 0.85, 1), (dur, 0)], dur)
 
 
-def _tsuba(seed):
-    """鍔が鯉口に当たる「チン」: 小さく硬い打音（短く丸めた金属の響き）と、澄んだ響き。"""
-    knock = clank(1900, 0.12, seed) * 0.12
-    return mix(lowpass(knock, 5000), _blade_ring(seed + 1, 3100, 0.5) * 0.6)
-
-
 def _slice(seed, f=1.0):
     """刃が空気を裂く「ヒュッ」: 上がって下がる細い風切り（ピンク雑音の帯をすべらせる）。"""
     d = 0.22
@@ -1417,28 +896,6 @@ def android_katana_draw(d, seed):
     ring = _blade_ring(seed + 2, 2300, 1.0) * 0.5
     swish = _slice(seed + 3, 0.9) * 0.4
     return _smooth(reverb(mix(slide, (ring, 0.24), (swish, 0.22)), 0.4, 0.2, 5000, 0.6))
-
-
-@recipe('android/katana_sheathe', level=-19)
-def android_katana_sheathe(d, seed):
-    # 納刀（12 tick）: 刀身を鞘へゆっくりすべらせ、0.4 秒（SHEATHE_SEAT）で鍔が鳴る
-    slide = _scrape(0.38, 3800, 1400, seed) * 0.7
-    return _smooth(reverb(mix((slide, 0.02), (_tsuba(seed + 3), 0.4)), 0.35, 0.2, 5000, 0.5))
-
-
-@recipe('android/katana_swing', level=-19, variants=3)
-def android_katana_swing(d, seed):
-    r = rng(seed)
-    f = 0.9 + 0.2 * r.random()
-    return _smooth(mix(_slice(seed, f), (_blade_ring(seed + 5, 2600 * f, 0.35) * 0.06, 0.08)), 6000)
-
-
-@recipe('android/katana_step', level=-18)
-def android_katana_step(d, seed):
-    # 踏み込み斬り: 低く床を蹴って飛び込み、0.2 秒（4 tick）で横一文字に振り抜く
-    kick = lowpass(thump(70, 0.15, 0.0, seed), 2000) * 0.7
-    rush = bandpass(_soft_noise(0.22, seed + 1), glide(300, 1800, 0.22), 1.2) * env([(0, 0), (0.1, 1), (0.22, 0)], 0.22) * 0.8
-    return _smooth(mix(kick, rush, (_slice(seed + 2, 0.85) * 1.1, 0.18), (_blade_ring(seed + 3, 2500, 0.4) * 0.08, 0.25)), 6000)
 
 
 @recipe('android/katana_iai_charge', level=BOSS)
@@ -1461,16 +918,6 @@ def android_katana_iai_charge(d, seed):
     hush = np.where(t < 1.3, 1.0, np.exp(-(t - 1.3) / 0.05))
     body = mix(fit(beats, D), bow, drone, pull) * hush
     return _smooth(reverb(mix(body, (_blade_ring(seed + 9, 3300, 0.6) * 0.5, 1.3)), 0.6, 0.25, 4500, 0.6))
-
-
-@recipe('android/katana_iai_flash', level=BIG)
-def android_katana_iai_flash(d, seed):
-    # 駆け抜け: 二本の刀が交わるように二度、空気を裂き（0.035 秒ずらす）、体が風を引きちぎって抜け、刀身が長く鳴る
-    rush = bandpass(_soft_noise(0.3, seed), glide(3500, 300, 0.3), 1.5) * env([(0, 0), (0.04, 1), (0.3, 0)], 0.3) * 0.8
-    cuts = mix(_slice(seed + 1, 1.1) * 1.1, (_slice(seed + 2, 0.95) * 1.0, 0.035))
-    ring = mix(_blade_ring(seed + 4, 2600, 1.6) * 0.4, (_blade_ring(seed + 5, 2950, 1.4) * 0.3, 0.035))
-    sub = sub_drop(0.6, 90, 35) * 0.5
-    return _smooth(reverb(mix(rush, (cuts, 0.02), (ring, 0.06), sub), 0.7, 0.3, 4500, 1.0))
 
 
 @recipe('android/katana_iai_release', level=BIG)
@@ -1502,13 +949,6 @@ def android_spark_arc(d, seed):
     return _smooth(reverb(mix(_crack(seed, 7500, 0.18), (jumps, 0.06), (buzz_, 0.02)), 0.4, 0.2, 5000, 0.4), 8000)
 
 
-@recipe('android/spark_palm')
-def android_spark_palm(d, seed):
-    # 掌が当たる重い衝撃と、はじける放電
-    hit = mix(thump(90, 0.2, 0.6, seed) * 0.9, lowpass(pink(0.12, seed), 2500) * perc(0.12, 0.001, 0.04) * 0.5)
-    return _smooth(reverb(mix(hit, (_crack(seed + 1, 6500, 0.2, 1.1), 0.01)), 0.4, 0.2, 4500, 0.4), 8000)
-
-
 @recipe('android/spark_field')
 def android_spark_field(d, seed):
     # 掌を床に当てて広がる電場: 低い唸りが立ち上がり、まわりでパチパチが散らばる
@@ -1518,60 +958,11 @@ def android_spark_field(d, seed):
     return _smooth(reverb(mix(_crack(seed, 5000, 0.2, 0.8), (hum_, 0.02), (spread, 0.05)), 0.6, 0.3, 4000, 0.6), 7500)
 
 
-@recipe('android/spark_tenrai_charge', level=BOSS)
-def android_spark_tenrai_charge(d, seed):
-    # 1.8 秒（溜め 36 tick）: 唸りが上がりながら電荷が集まり、ジリジリが密になって、最後に一瞬静まる
-    D = 1.8
-    t = t_axis(D)
-    grow = np.clip(t / 1.7, 0, 1) ** 1.4
-    rise = riser(D, 70, 700, seed, 0.25) * 0.6
-    coil = chorus(sine(glide(220, 660, D, 1.3)) * 0.25 + saw(glide(110, 330, D, 1.3)) * 0.08, 3, 0.003, 5, seed) * grow
-    sizzle = arc(D, seed, 40 + 0) * grow * 0.45
-    snaps = mix(*[(_crack(seed + 20 + i, 5000 + 300 * i, 0.08, 0.3 + 0.1 * i), 0.4 + 0.25 * i) for i in range(5)])
-    body = mix(rise, coil, sizzle, snaps)
-    body *= np.concatenate([np.ones(int(1.65 * SR)), np.linspace(1, 0.35, len(body) - int(1.65 * SR))])
-    return _smooth(reverb(body, 0.6, 0.25, 4500, 0.5), 7500)
-
-
-@recipe('android/spark_tenrai_strike', level=BIG)
-def android_spark_tenrai_strike(d, seed):
-    # 天雷: 裂けるような鋭い落雷が何本も重なり、少し遅れて遠くまで転がる雷鳴
-    crack = mix(*[(_crack(seed + i, 9000 - 700 * i, 0.22, 1.0 - 0.1 * i), 0.006 * i) for i in range(5)],
-                highpass(white(0.1, seed), 2500) * perc(0.1, 0.0005, 0.02) * 1.0)
-    shock = boom(2.0, 42, seed, 0.8) * 1.0
-    thunder = lowpass(brown(3.8, seed + 2), glide(2000, 110, 3.8, 0.6)) * env([(0, 0), (0.1, 1), (0.9, 0.65), (3.8, 0)], 3.8) * 0.9
-    rumble = sub_drop(2.0, 90, 25) * 0.6
-    return reverb(mix(crack, shock, rumble, (thunder, 0.12)), 0.95, 0.3, 3000, 1.6)
-
-
 @recipe('android/spark_supply', level=-24)
 def android_spark_supply(d, seed):
     # 仲間へ給電する、細く静かなジリッ
     return _smooth(mix(arc(0.25, seed, 50) * env([(0, 0), (0.03, 1), (0.25, 0)], 0.25) * 0.5,
                        sine(glide(900, 1400, 0.2)) * perc(0.2, 0.01, 0.1) * 0.15), 7000)
-
-
-@recipe('android/spark_link')
-def android_spark_link(d, seed):
-    # 仲間に電力を注ぎ足す: つながる「バチッ」と、上がっていく唸り
-    D = 0.8
-    hum_ = sine(glide(300, 900, D, 1.2)) * env([(0, 0), (0.05, 0.6), (D, 0)], D) * 0.3
-    return _smooth(reverb(mix(_crack(seed, 6000, 0.14, 0.8), (hum_, 0.02), (arc(D, seed, 40) * perc(D, 0.02, 0.4) * 0.3, 0.03)),
-                          0.5, 0.2, 4500, 0.4), 7500)
-
-
-@recipe('android/spark_play', level=-26)
-def android_spark_play(d, seed):
-    # 指先ではじける小さな火花
-    return _smooth(mix(_crack(seed, 5500, 0.06, 0.5), (_crack(seed + 1, 6200, 0.05, 0.35), 0.11)), 8000)
-
-
-@recipe('ergosphere_leviathan/memory_discharge', level=BOSS)
-def leviathan_memory_discharge(d, seed):
-    # 大蛇の残骸から放電が走り、結晶が残る: いくつもの放電と、澄んだ鈴の音
-    jumps = mix(*[(_crack(seed + 5 * i, 7000 - 500 * i, 0.16, 0.9 - 0.1 * i), 0.09 * i) for i in range(5)])
-    bell = mix((chime(1175, 1.2, seed) * 0.35, 0.5), (chime(1568, 1.4, seed + 1) * 0.3, 0.62))
-    return _smooth(reverb(mix(jumps, bell, (arc(0.8, seed, 50) * perc(0.8, 0.02, 0.5) * 0.3, 0.05)), 0.8, 0.3, 4500, 1.0), 8000)
 
 
 @recipe('android/ring_inflate')
@@ -1582,20 +973,9 @@ def android_ring_inflate(d, seed):
     return mix(pop, (rush, 0.02), (squeak, 0.35))
 
 
-# =================================================================== 画面
-
-@recipe('ui/click', level=-20)
-def ui_click(d, seed):
-    # 軽いスイッチ: カチッという接点、小さな筐体の響き、澄んだ短い電子音
-    snap = tick(4200, 0.03, seed) * 1.0
-    body = resonator(white(0.002, seed) * 1.0, 1150, 0.035) * 3
-    blip = sine(glide(1900, 1500, 0.06)) * perc(0.06, 0.001, 0.02) * 0.25
-    return mix(snap, body, (blip, 0.004))
-
-
 # =================================================================== ボスのうなり（出現から倒されるまで鳴り続ける、炉のような低い音）
 
-def _dread(d, seed, f=34.0, interval=1.414, rumble=(30, 220), choir=None, vowel='u', metal=0, swirl=0.0, grit=0.0, pulse=0.0):
+def _dread(d, seed, f=34.0, interval=1.414, rumble=(30, 220), choir=None, vowel='u', metal=0, swirl=0.0, grit=0.0, pulse=0.0, room_mix=0.35):
     """不気味な低いうなり: 炉が回るような重い基音（わずかにずれてうねる）と不安な音程、ゴーッという空気の流れ。
     ボスごとに、遠い合唱・きしむ金属・渦の風・ざらつき・脈動を重ねる。"""
     t = t_axis(d)
@@ -1614,7 +994,7 @@ def _dread(d, seed, f=34.0, interval=1.414, rumble=(30, 220), choir=None, vowel=
         layers.append(lowpass(crackle(d, 25, seed + 7, 0.01), 900) * grit)
     if pulse:
         layers.append(throb(d, pulse, f * 2, 0.9) * 0.4)
-    return reverb(mix(*layers), 0.9, 0.35, 1500, 0.0)
+    return reverb(mix(*layers), 0.9, room_mix, 1500, 0.0)
 
 
 @machine('boss/ergosphere_leviathan_drone', level=-17)
@@ -1622,17 +1002,6 @@ def lev_drone(d, seed):
     # リアクターが回り続けるようなゴーッという低音に、遠くの鯨の歌と、渦を巻く風
     song = _song(d * 0.7, 62, 48, seed, 'o') * 0.25
     return mix(_dread(d, seed, 30.0, 1.414, (25, 200), swirl=0.35), (song, d * 0.15))
-
-
-@machine('boss/horizon_warden_drone', level=-17)
-def warden_drone(d, seed):
-    return _dread(d, seed, 36.7, 1.5, (30, 260), choir=(55, 77.8, 110), vowel='o', metal=4, pulse=0.5)
-
-
-@machine('boss/echo_sentinel_drone', level=-19)
-def echo_drone(d, seed):
-    glassy = shimmer(d, 3, 900, 2, 1.2, seed) * 0.15
-    return mix(_dread(d, seed, 41.2, 1.414, (60, 400), choir=(164.8, 233.1), vowel='i'), glassy)
 
 
 @machine('boss/gravity_remnant_drone', level=-18)
@@ -1649,16 +1018,6 @@ def foundry_drone(d, seed):
 @machine('boss/last_archivist_drone', level=-17)
 def archivist_drone(d, seed):
     return _dread(d, seed, 29.1, 1.414, (25, 240), choir=(58.3, 87.3, 116.5, 174.6), vowel='u', swirl=0.25, pulse=0.33)
-
-
-@recipe('boss/ergosphere_leviathan_burst', level=BIG)
-def lev_burst(d, seed):
-    # 前ぶれなく床が裂け、渦が一気に開いて、下から巨大なものが噴き上がる
-    tear = mix(zap(0.25, 3000, 150, seed) * 0.8, highpass(white(0.3, seed), 800) * perc(0.3, 0.002, 0.08) * 1.2,
-               _metal_hit(seed, 60, 1.2, 1.0) * 0.5)
-    rush = whoosh(1.2, 60, 2500, 1.5, seed + 1, 0.35) * 1.3
-    return reverb(mix(tear, (rush, 0.03), (boom(2.0, 30, seed + 2, 0.6), 0.12), (sub_drop(1.5, 90, 22) * 1.1, 0.12)),
-                  0.95, 0.3, 2000, 1.2)
 
 
 @recipe('boss/ergosphere_leviathan_rise', level=BOSS)
@@ -1702,32 +1061,6 @@ def echo_awake(d, seed):
     return reverb(mix(bloom, shimmer(1.6, 30, 1500, 3, 0.5, seed) * 0.3, sub_drop(1.0, 80, 30) * 0.5), 0.9, 0.35, 5000, 1.0)
 
 
-@recipe('boss/gravity_remnant_pulse', level=BOSS)
-def remnant_pulse(d, seed):
-    # 核の不安定な鼓動: 低い鼓動と、まわりを一瞬吸い込むうねり
-    return reverb(mix(thump(36, 0.45, 0.15, seed) * 1.2, (sine(glide(70, 30, 0.5), 0.5) * perc(0.5, 0.01, 0.25) * 0.6),
-                      whoosh(0.4, 900, 150, 2, seed, 0.6)[::-1] * 0.3), 0.7, 0.25, 1500, 0.4)
-
-
-@recipe('boss/last_archivist_dissolve', level=BOSS)
-def archivist_dissolve(d, seed):
-    # 体が足元から金の塵になって昇る: きらめきが高く昇り、合唱がほどけていく
-    D = 3.0
-    dust = shimmer(D, 40, 1800, 3, 0.4, seed) * env([(0, 0), (0.4, 1), (D, 0.3)], D) * 0.6
-    rise = bandpass(pink(D, seed), glide(600, 4000, D), 2) * env([(0, 0), (0.5, 1), (D, 0)], D) * 0.6
-    choir = voices(D, (233.1, 349.2, 466.2), 'a', seed, 0.1) * 0.025 * env([(0, 1), (D, 0)], D)
-    return reverb(mix(dust, rise, choir), 0.95, 0.4, 5000, 1.2)
-
-
-@recipe('boss/last_archivist_inhale', level=BIG)
-def archivist_inhale(d, seed):
-    # 頭の特異点が光と塵を吸い込み、ふくらんでいく
-    D = 2.9
-    suck = whoosh(D, 5000, 120, 2, seed, 0.6)[::-1] * 1.0
-    swell = mix(riser(D, 30, 400, seed, 0.3) * 0.7, throb(D, 3, 48, 0.8) * 0.5 * env([(0, 0), (D, 1)], D))
-    return reverb(mix(suck, swell), 0.9, 0.3, 2000, 0.6)
-
-
 # =================================================================== 見た目だけで音がなかった所
 
 @recipe('android/blade_cast', level=-18)
@@ -1735,19 +1068,6 @@ def android_blade_cast(d, seed):
     # 光刃型が光柱を呼ぶ: 澄んだ光が足元から立ち上がる
     return reverb(mix(riser(0.5, 300, 2500, seed, 0.3) * 0.5, chime(1320, 0.9, seed, 1.2) * 0.4, (chime(1980, 0.8, seed + 1) * 0.3, 0.06),
                       zap(0.15, 5000, 1500, seed) * 0.25), 0.8, 0.3, 5000, 0.6)
-
-
-@recipe('android/tend', level=-24)
-def android_tend(d, seed):
-    # 植木に手をかざす: 小さなきらめき
-    return reverb(mix(shimmer(0.7, 25, 2200, 2, 0.4, seed) * 0.6, chime(1760, 0.6, seed, 0.8) * 0.2), 0.6, 0.3, 6000, 0.4)
-
-
-@recipe('android/sweep', level=-24)
-def android_sweep(d, seed):
-    # ほうきで床を掃く: さっと擦れる音
-    swish = bandpass(pink(0.35, seed), glide(1800, 3500, 0.35), 1.5) * env([(0, 0), (0.08, 1), (0.35, 0)], 0.35)
-    return mix(swish, highpass(white(0.25, seed + 1), 4000) * perc(0.25, 0.01, 0.1) * 0.3)
 
 
 @recipe('android/chatter', level=-22, variants=3)
@@ -1763,30 +1083,6 @@ def android_chatter(d, seed):
         parts.append((sine(glide(f0, f1, dur)) * perc(dur, 0.005, dur * 0.6) * 0.5 + square(glide(f0, f1, dur)) * perc(dur, 0.005, dur * 0.4) * 0.08, at))
         at += dur + r.uniform(0.02, 0.06)
     return reverb(mix(*parts), 0.4, 0.2, 6000, 0.2)
-
-
-@machine('android/thruster', level=-24)
-def android_thruster(d, seed):
-    # スラスターの噴射: 細い炎のゴーッという音と、小刻みな揺らぎ
-    t = t_axis(d)
-    jet = bandpass(pink(d, seed), 900 + 300 * np.sin(2 * np.pi * 0.5 * t), 1.2) * (0.85 + 0.15 * lfo(13, d))
-    roar_ = lowpass(brown(d, seed + 1), 400) * 0.8
-    return mix(jet, roar_, highpass(white(d, seed + 2), 5000) * 0.08)
-
-
-@recipe('boss/horizon_warden_bolt_hit', level=BOSS)
-def warden_bolt_hit(d, seed):
-    # 光弾が当たってはじける
-    return reverb(mix(zap(0.25, 4000, 300, seed) * 0.7, impact(0.5, 70, seed, 0.3) * 0.7, ring_burst(0.5, 500, seed) * 0.4), 0.7, 0.25, 4000, 0.4)
-
-
-@recipe('boss/last_archivist_floor_fade', level=BOSS)
-def archivist_floor_fade(d, seed):
-    # 戦いが終わり、ホログラムの床がほどけて消える
-    D = 2.5
-    fade = shimmer(D, 50, 1500, 3, 0.3, seed) * env([(0, 1), (D, 0)], D) * 0.6
-    down = sine(glide(880, 220, D, 0.6)) * env([(0, 0), (0.1, 0.4), (D, 0)], D) * 0.4
-    return reverb(mix(fade, down, crackle(1.2, 40, seed, 0.004) * 0.8), 0.9, 0.4, 5000, 1.0)
 
 
 @recipe('ruin/security_drone_sputter', level=-20)
@@ -1842,92 +1138,10 @@ def drone_print(d, seed):
     return mix(hiss, (step, 0.02), (tick(3500, 0.015, seed) * 0.3, 0.0))
 
 
-@recipe('drone/print_start', level=-22)
-def drone_print_start(d, seed):
-    # 印刷の始まり: 起動の2音と、腕がせり上がるサーボ
-    beeps = mix(beep(784, 0.08) * 0.5, (beep(1175, 0.1) * 0.5, 0.09))
-    arm = servo(0.5, 220, 520, seed) * env([(0, 0), (0.1, 0.5), (0.5, 0)], 0.5) * 0.5
-    return rich(mix(beeps, (arm, 0.12), (riser(0.5, 150, 600, seed, 0.2) * 0.2, 0.12)), seed, 0.06, 0.2)
-
-
-@recipe('drone/printed', level=-20)
-def drone_printed(d, seed):
-    # 印刷し終えた: 明るい和音と、ローターが回り始める高まり
-    bells = mix((chime(1047, 0.5, 1) * 0.35, 0), (chime(1568, 0.7, 2) * 0.4, 0.08))
-    spin = (lowpass(saw(glide(60, 180, 0.8)), 1500) + bandpass(pink(0.8, seed), 700, 2) * 0.5) * env([(0, 0), (0.6, 0.6), (0.8, 0)], 0.8) * 0.6
-    return rich(mix(spin, (bells, 0.1)), seed, 0.06, 0.25)
-
-
-@recipe('drone/arm_retract', level=-24)
-def drone_arm_retract(d, seed):
-    # 印刷の腕がステーションの中へ下がる: 下がっていくサーボと、しまったときの小さな音
-    down = servo(0.5, 520, 200, seed) * env([(0, 0), (0.05, 0.5), (0.5, 0.2)], 0.5) * 0.6
-    return mix(down, (clank(900, 0.12, seed) * 0.4, 0.48))
-
-
-@recipe('drone/dismantle', level=-20)
-def drone_dismantle(d, seed):
-    # 解体: ローターが止まっていき、部品がほどけて消える
-    wind_down = (lowpass(saw(glide(180, 40, 1.0)), 1500) + bandpass(pink(1.0, seed), 600, 2) * 0.5) * env([(0, 0.6), (1.0, 0)], 1.0) * 0.6
-    sigh = sine(glide(1000, 250, 0.8, 0.7)) * env([(0, 0), (0.05, 0.4), (0.8, 0)], 0.8) * 0.4
-    return rich(mix(wind_down, (sigh, 0.1), (shimmer(0.8, 12, 1800, 2, 0.4, seed) * 0.2, 0.3)), seed, 0.06, 0.25)
-
-
-@recipe('drone_port/hatch_open', level=-20)
-def drone_port_hatch_open(d, seed):
-    # 天井の扉: ロックが外れて空気が抜け、2枚が跳ね上がって、壁ぎわへ引っ込む
-    unlock = clank(1200, 0.1, seed) * 0.5
-    vent = bandpass(white(0.35, seed + 1), 3500, 1.5) * env([(0, 0), (0.02, 0.5), (0.35, 0)], 0.35) * 0.4
-    lift = servo(0.45, 260, 480, seed + 2) * env([(0, 0), (0.05, 0.5), (0.45, 0.1)], 0.45) * 0.5
-    stow = thump(90, 0.12, 0.3, seed + 3) * 0.5
-    return reverb(mix(unlock, (vent, 0.04), (lift, 0.1), (stow, 0.62)), 0.3, 0.2, 4000, 0.3)
-
-
-@recipe('drone_port/hatch_close', level=-20)
-def drone_port_hatch_close(d, seed):
-    # 扉が壁ぎわからせり上がって倒れ、閉じてロックがかかる
-    rise = servo(0.4, 300, 520, seed) * env([(0, 0), (0.05, 0.5), (0.4, 0.1)], 0.4) * 0.5
-    shut = mix(thump(80, 0.15, 0.4, seed + 1) * 0.6, (clank(1000, 0.1, seed + 2) * 0.4, 0.05))
-    return reverb(mix(rise, (shut, 0.55)), 0.3, 0.2, 4000, 0.3)
-
-
-@recipe('drone_port/lift', level=-23)
-def drone_port_lift(d, seed):
-    # 昇降台が動く: 低いモーターのうなりと、ガイドを滑る音
-    motor = servo(0.6, 140, 220, seed) * env([(0, 0), (0.08, 0.6), (0.5, 0.6), (0.6, 0)], 0.6) * 0.6
-    slide = bandpass(pink(0.6, seed + 1), 1500, 2) * env([(0, 0), (0.1, 0.3), (0.6, 0)], 0.6) * 0.3
-    return mix(motor, slide, (thump(70, 0.1, 0.2, seed) * 0.3, 0.55))
-
-
-@recipe('drone_port/clamp', level=-19)
-def drone_port_clamp(d, seed):
-    # 爪が箱をつかむ・はなす: 金属のカチッという音と、短いサーボ
-    snap = mix(clank(1500, 0.08, seed) * 0.6, (tick(4000, 0.02, seed) * 0.4, 0.01))
-    grip = servo(0.15, 600, 900, seed + 1) * env([(0, 0), (0.02, 0.4), (0.15, 0)], 0.15) * 0.4
-    return reverb(mix(grip, (snap, 0.1)), 0.2, 0.15, 5000, 0.2)
-
-
-@recipe('drone_port/pack', level=-20)
-def drone_port_pack(d, seed):
-    # 梱包: ふたを閉めて、留め具を2つかける
-    lid = thump(110, 0.15, 0.5, seed) * 0.6
-    latches = mix((clank(1300, 0.08, seed + 1) * 0.4, 0.18), (clank(1450, 0.08, seed + 2) * 0.4, 0.3))
-    return reverb(mix(lid, latches), 0.25, 0.15, 4000, 0.25)
-
-
 @recipe('drone_port/arrive', level=-19)
 def drone_port_arrive(d, seed):
     # 荷物が届いた: やわらかい2音の知らせ
     return rich(mix(chime(880, 0.6, 1) * 0.45, (chime(1319, 0.8, 2) * 0.45, 0.14)), seed, 0.06, 0.3)
-
-
-@recipe('drone/phase', level=-19)
-def drone_phase(d, seed):
-    # 位相透過: 澄んだ音が揺らぎながら高まり、すっと抜ける（小さな鈴のきらめきと、ほどける風）
-    rise = sine(glide(400, 1600, 0.6, 0.6)) * env([(0, 0), (0.45, 0.5), (0.6, 0)], 0.6) * 0.4
-    shine = shimmer(0.8, 18, 2400, 2, 0.5, seed) * 0.35
-    air_ = bandpass(pink(0.8, seed + 1), 1800, 2) * env([(0, 0), (0.3, 0.4), (0.8, 0)], 0.8) * 0.4
-    return chorus(reverb(mix(rise, shine, air_), 0.6, 0.35, 5000, 0.6), 3, 0.006, 0.5, seed)
 
 
 # =================================================================== 降着ジェット鍛造炉（0.15.0）
@@ -1970,7 +1184,7 @@ def jet_forge_focus(d, seed):
     return reverb(mix(lock, (charge, 0.02), (squeeze, 0.05)), 0.7, 0.3, 3500, 0.7)
 
 
-@recipe('jet_forge/beam_start', level=BIG)
+@recipe('jet_forge/beam_start', level=BIG, punch_db=6)
 def jet_forge_beam_start(d, seed):
     # 照射の始まり: ビームが素材に届く瞬間の衝撃と、白い光の鋭い立ち上がり
     hit = mix(impact(0.8, 60, seed, 0.4) * 1.0, boom(2.2, 34, seed + 1, 0.6) * 0.8)
@@ -2014,13 +1228,6 @@ def jet_forge_cool(d, seed):
     return reverb(mix(hiss, creak, ticks), 0.6, 0.3, 4000, 0.8)
 
 
-@recipe('jet_forge/collect', level=-17)
-def jet_forge_collect(d, seed):
-    # 完成品が回収口に収まる: 重い金属の落ち着く音と、澄んだ知らせ
-    return reverb(mix(clank(220, 0.5, seed) * 0.7, (thump(70, 0.3, 0.4, seed) * 0.6, 0.0), (chime(659, 1.2, seed) * 0.35, 0.15),
-                      (chime(988, 1.4, seed + 1) * 0.3, 0.3)), 0.6, 0.3, 4000, 0.8)
-
-
 @recipe('black_hole/open', level=BIG)
 def black_hole_open(d, seed):
     # ブラックホールが開く瞬間（小型BH爆弾・鍛造炉の炉心）: 鳴った瞬間に空間が裂けて破裂し、
@@ -2032,7 +1239,7 @@ def black_hole_open(d, seed):
     return reverb(mix(crack, low, (suck, 0.02), (whirl, 0.15)), 0.85, 0.3, 2400, 1.2)
 
 
-@machine('jet_forge/jet', level=-17)
+@machine('jet_forge/jet', level=-13)
 def jet_forge_jet(d, seed):
     # 両極のジェット（くり返し）: 吹き出すプラズマの轟音。割れないよう歪ませず、余裕を残した大きさにする
     # 低い唸り（重い噴流）・荒れる中域の噴流・ゆっくり脈打つ吹き出し・かすかな噴気と放電
@@ -2055,47 +1262,6 @@ def jet_forge_arc(d, seed):
     air = lowpass(highpass(white(d, seed + 1), 900), 2400) * 0.06
     swells = lowpass(bandpass(pink(d, seed + 2), 1200, 1.2), 2200) * (np.clip(lfo(0.45, d) * lfo(0.17, d, phase=1.0), 0, 1) ** 2) * 0.5
     return reverb(tone + shimmer + air + swells, 0.5, 0.25, 2500, 0.0)
-
-
-def _printer_sweep(length, f, seed):
-    """印刷ヘッドの台車が端から端まで走る「ジーッ」: 加速して一定の速さで走り、減速して止まる。
-    モーターのうなり（速さにつれて高くなる、音階にしない）に、ベルトのこすれと、レールを転がる低いゴロゴロを重ねる。"""
-    ramp = min(0.08, length / 4)
-    speed = env([(0, 0), (ramp, 1), (length - ramp, 1), (length, 0)], length)
-    freq = f * (0.6 + 0.4 * speed)
-    motor = lowpass(saw(freq) * 0.5 + square(freq * 2.003, duty=0.3) * 0.12, 1600)
-    belt = bandpass(white(length, seed), 1200 + 450 * speed, 1.6) * 0.3
-    rumble = lowpass(brown(length, seed + 1), 160) * 0.6
-    return (motor * 0.45 + belt + rumble) * (0.2 + 0.8 * speed)
-
-
-@machine('machine/food_printer_running')
-def food_printer(d, seed):
-    # 食品を印刷する音（事務のプリンターのように）: 印刷ヘッドの台車が左右に「ジーッ、ジーッ」と一定の間で往復し、折り返しで「カチッ」と止まる。
-    # 4往復ごとに台が1層ぶん下がる（短いモーターの「ウィッ」と送りの「カタン」）。止まるたびにノズルがペーストを押し出す小さな音。
-    # 6 秒にちょうど 8 回（0.75 秒ごと）入れて、継ぎ目でもリズムがずれない
-    period, sweep = 0.75, 0.5
-    n = int(d * SR)
-    out = np.zeros(n)
-
-    def put(x, at):
-        i = int(at * SR)
-        if i < n:
-            k = min(n - i, len(x))
-            out[i:i + k] += x[:k]
-
-    for k in range(int(np.ceil(d / period))):
-        t = k * period
-        f = 410 if k % 2 == 0 else 395                                   # 行きと帰りで、わずかに高さが違う
-        put(_printer_sweep(sweep, f, seed + k % 8), t)
-        stop = t + sweep
-        put(tick(1500, 0.025, seed + k % 8) * 0.9, stop)                                                  # 折り返しで止まる
-        put(clank(600, 0.08, seed + k % 8) * 0.07, stop)
-        put(bandpass(pink(0.1, seed + 20 + k % 8), 420, 1.4) * perc(0.1, 0.01, 0.045) * 0.4, stop + 0.03)    # ペーストを押し出す
-        if k % 4 == 3:
-            put(servo(0.12, 160, 210, seed + k % 8) * 0.3, stop + 0.06)                                    # 台が1層下がる
-            put(tick(800, 0.035, seed + 40 + k % 8) * 0.8, stop + 0.19)
-    return machine_bed(d, seed, 45, 0.06, (500, 2000), 0.05, None, 0, out, 1.0, None, 0, 900, None, 0, room=0.18)
 
 
 # =================================================================== 0.24.0 九尾と換装型（ルナール）
@@ -2235,22 +1401,15 @@ def _bell(f, dur, seed, bright=1.0):
     return lowpass(mix(ring * 0.8, clang), 9000)
 
 
-def _gravity_bell(f, dur, seed, weight=1.0):
-    """九尾の重力鈴: 鐘の響きに、低い重力のうなりが沈む。"""
-    bell = _bell(f, dur, seed)
-    swell = lowpass(brown(dur, seed + 5), glide(f / 4, f / 10, dur)) * env([(0, 0), (0.08, 1), (dur, 0)], dur) * 0.5 * weight
-    return mix(bell, swell, thump(60, 0.25, 0.2, seed) * 0.3 * weight)
-
-
 # 響きは控えめに: 短い間隔で密に返る反射（お風呂のような響き）を避け、まばらな遠い反射と、薄い残響だけを足す
-HANGAR_WET, ROOM_WET = 0.4, 0.25
+HANGAR_WET, ROOM_WET = 0.075, 0.25
 
 
-def _hangar(x, size=0.8, mix_=0.3, damp=4000, tail=1.2, wet=HANGAR_WET):
+def _hangar(x, size=0.8, mix_=0.3, damp=4000, tail=1.2, wet=HANGAR_WET, decay_scale=0.25):
     """格納庫の響き: 広い部屋のまばらな遠い反射と、高い音ほど早く消える薄い残響を畳み込む。
     引数は reverb と同じ並び（size 0〜1・混ぜる量・高い音の減り・後ろへのばす秒）。混ぜる量は wet 倍に抑える。"""
     r = rng(2401)
-    T = 0.5 + 1.6 * size
+    T = (0.5 + 1.6 * size) * decay_scale
     n = int(T * SR)
     t = np.arange(n) / SR
     ir = np.zeros(n)
@@ -2263,7 +1422,7 @@ def _hangar(x, size=0.8, mix_=0.3, damp=4000, tail=1.2, wet=HANGAR_WET):
             + highpass(lowpass(noise, damp), 600) * np.exp(-t / (T * 0.16)) * 0.6)
     late *= np.clip((t - 0.04) / 0.08, 0, 1)                    # 残響は少し遅れて、なだらかに立ち上がる
     ir += late * 0.05
-    x = np.concatenate([np.asarray(x, dtype=float), np.zeros(int(tail * SR))])
+    x = np.concatenate([np.asarray(x, dtype=float), np.zeros(int(tail * decay_scale * SR))])
     wet_ = _fftconvolve(x, ir)[:len(x)]
     wet_ /= max(1e-9, np.max(np.abs(wet_)))
     k = mix_ * wet
@@ -2272,37 +1431,10 @@ def _hangar(x, size=0.8, mix_=0.3, damp=4000, tail=1.2, wet=HANGAR_WET):
 
 def _room(x, size=0.5, mix_=0.3, damp=4000, tail=0.8):
     """換装型の響き: 同じ作りで、さらに薄く（ふだんの場所で鳴る音）。"""
-    return _hangar(x, size * 0.6, mix_, damp, tail, ROOM_WET)
+    return _hangar(x, size * 0.6, mix_, damp, tail, ROOM_WET, decay_scale=1.0)
 
 
 # ------------------------------------------------------------------- 換装型（ルナール）
-
-@recipe('android/shift_slash', level=-19, variants=3)
-def android_shift_slash(d, seed):
-    # 尾の刃で前を薙ぐ: 風切りに、房の「チリッ」と小さな狐火が尾を引く
-    r = rng(seed)
-    f = 0.9 + 0.2 * r.random()
-    return _smooth(_room(mix(_slice(seed, f) * 1.1, (_rattle(0.2, seed + 3, 4, 2800) * 0.35, 0.05),
-                              (_foxfire(0.35, seed + 5, 1800, 0.25), 0.06)), 0.4, 0.2, 5000, 0.5))
-
-
-@recipe('android/shift_thrust', level=-18)
-def android_shift_thrust(d, seed):
-    # 槍で貫く: 踏み込み → 尾がまっすぐ伸びる鋭い風 → 穂先が澄んで鳴る
-    kick = lowpass(thump(75, 0.14, 0.0, seed), 2000) * 0.6
-    rush = bandpass(_soft_noise(0.25, seed + 1), glide(500, 3200, 0.25, 0.6), 1.6) * env([(0, 0), (0.12, 1), (0.25, 0)], 0.25)
-    ring = _blade_ring(seed + 2, 3000, 0.5) * 0.12
-    return _smooth(_room(mix(kick, (rush, 0.03), (ring, 0.16), (_ceramic(seed + 4, 3200) * 0.3, 0.14)), 0.45, 0.2, 5000, 0.5))
-
-
-@recipe('android/shift_shot', level=-18)
-def android_shift_shot(d, seed):
-    # 砲の光弾: 狐火を圧して放つ、すべり落ちる澄んだ光の音と、軽い反動
-    beam = sine(glide(2600, 700, 0.22, 0.6)) * perc(0.22, 0.003, 0.12) * 0.5
-    body = bandpass(_soft_noise(0.25, seed), glide(2400, 900, 0.25), 2) * perc(0.25, 0.002, 0.1)
-    recoil = thump(110, 0.12, 0.3, seed + 1) * 0.5
-    return _smooth(_room(mix(beam, body, recoil, (_foxfire(0.3, seed + 2, 2000, 0.3), 0.04)), 0.5, 0.25, 5000, 0.6))
-
 
 @recipe('android/shift_change', level=-20)
 def android_shift_change(d, seed):
@@ -2330,43 +1462,81 @@ def android_shift_tend(d, seed):
 
 # ------------------------------------------------------------------- ボス: 九尾
 
-@machine('boss/nine_tails_drone', level=-18)
+def _shell_knock(pitch, decay, seed):
+    """装甲に力が掛かる一打。短い接触で胴と縁を励振し、縁から先に止める。"""
+    r = rng(seed)
+    contact = np.hanning(max(5, round(SR * r.uniform(0.00032, 0.00052))))
+    # 荷重が急に変わる瞬間に縁も鳴る。広帯域ノイズを混ぜずに打点を通す。
+    contact = contact + 5 * np.diff(contact, prepend=0.0)
+    modes = pitch * np.array([1.0, 1.87, 3.12, 4.58]) * r.uniform(0.98, 1.02, 4)
+    # 胴と縁の響きを別に配合する。打点を変えても胴の強い共鳴に縁が埋もれない。
+    body = _modal(contact, modes[:2], [decay, decay * 0.72], [1, 1.1], 5 * decay)
+    rim = _modal(contact, modes[2:], [decay * 0.48, decay * 0.24], [1, 0.72], 3 * decay)
+    return mix(body * 0.8, rim * 0.58)
+
+
+def _tail_drag(dur, seed, pitch):
+    """房の荷重が軸から留め具へ移る。二つの当たりの間には短い滑りだけが残る。"""
+    r = rng(seed)
+    joint = _shell_knock(pitch * 1.22, min(0.055, dur * 0.13), seed)
+    stop = _shell_knock(pitch * 2.65, 0.018, seed + 1)
+    slide = bandpass(pink(dur, seed + 2), pitch * 2.2, 3.0) * np.sin(np.pi * t_axis(dur) / dur) ** 2
+    return mix(joint * 0.57, slide * 0.24, (stop * 0.32, dur * r.uniform(0.59, 0.78)))
+
+
+def _tail_jet(dur, seed):
+    """噴流の芯は砲口の脈動。筒内の共鳴を通った気流を重ね、縁にだけ空気音を残す。"""
+    t = t_axis(dur)
+    r = rng(seed)
+    points = np.linspace(0, dur, max(3, int(dur * 5)))
+    flow = np.interp(t, points, r.uniform(0.45, 1.0, len(points)))
+    phase = 2 * np.pi * np.cumsum(145 + 18 * flow) / SR + r.uniform(0, 2 * np.pi)
+    core = np.sin(phase) + 0.64 * np.sin(2 * phase + 0.23) + 0.27 * np.sin(4 * phase)
+    air = pink(dur, seed + 1)
+    bore = bandpass(air, 630 + 160 * flow, 4) + 0.65 * bandpass(air, 1370, 3)
+    edge = bandpass(white(dur, seed + 2), 2160, 1.35)
+    return core * (0.074 + 0.042 * flow) + bore * 1.4 + edge * flow * 0.16
+
+
+@machine('boss/nine_tails_drone', level=-26)
 def nine_tails_drone(d, seed):
     # 格納庫の低いうなりに、遠くで房が触れ合う音と、狐火のゆらぎ
-    bed = _dread(d, seed, 36.7, 1.5, (35, 260), swirl=0.15, pulse=0.2)
+    bed = _dread(d, seed, 36.7, 1.5, (35, 260), swirl=0.15, pulse=0.2, room_mix=0.025)
     tails = lowpass(scatter(d, [lambda s: _ceramic(s, 1400 + 200 * (s % 4), 0.25)], 4, seed + 7), 3000) * 0.04
     return mix(bed, tails, _foxfire(d, seed + 9, 900, 0.12))
 
 
-@recipe('boss/nine_tails_ambient', level=BOSS - 10, variants=3)
+@recipe('boss/nine_tails_ambient', level=-30, variants=3, peak=-16)
 def nine_tails_ambient(d, seed):
-    # 気配: 九本の房が遠くでさざめき、狐火がささやく。ずっとそばで鳴るので、高いきらめきは削って控えめにする
-    rustle = _rattle(1.6, seed, 8, 1300) * 0.3
-    return _hangar(lowpass(mix(rustle, _foxfire(1.8, seed + 1, 900, 0.7)), 2800), 0.85, 0.3, 3000, 1.0)
-
-
-@recipe('boss/nine_tails_hurt', level=BOSS, variants=3)
-def nine_tails_hurt(d, seed):
-    # 陶磁の装甲にひびが入る硬い音と、短い機械の悲鳴
+    # 次の気配音はすぐ再生されるので、房が揺れる前に一呼吸ぶん空ける。
     r = rng(seed)
-    crack = mix(_ceramic(seed, 1800, 0.3), highpass(crackle(0.15, 200, seed + 1, 0.004), 1500) * 0.8)
-    yelp = _fox_cry(0.32, r.uniform(700, 850), seed + 2, 1.25, 0.6) * 0.5
-    return _hangar(mix(crack, (yelp, 0.03), thump(90, 0.2, 0.5, seed + 3) * 0.5), 0.6, 0.25, 4000, 0.6)
+    plate = _shell_knock(r.uniform(410, 490), 0.042, seed)
+    return mix((plate, r.uniform(1.45, 2.1)))
 
 
-@recipe('boss/nine_tails_emerge', level=BIG)
+@recipe('boss/nine_tails_hurt', level=-21, variants=3, peak=-3)
+def nine_tails_hurt(d, seed):
+    # 一撃で装甲が鳴り、すぐ手で押さえたように止まる。
+    r = rng(seed)
+    plate = _shell_knock(r.uniform(520, 670), 0.021, seed)
+    body = thump(r.uniform(98, 122), 0.12, 0, seed + 1)
+    return mix(plate * 0.88, (body * 0.37, 0.006))
+
+
+@recipe('boss/nine_tails_emerge', level=BIG, punch_db=7)
 def nine_tails_emerge(d, seed):
     # 出現: 床から狐火が灯って広がり、九本の尾が順に開いて房が鳴りそろう（約 2.5 秒）
     glow = mix(_foxfire(2.6, seed, 900, 1.0), riser(2.4, 60, 700, seed + 1, 0.3) * 0.4)
-    unfurl = mix(*[(mix(servo(0.25, 140 + 15 * i, 260 + 20 * i, seed + 10 + i) * 0.25, _rattle(0.3, seed + 20 + i, 5, 2400) * 0.4),
-                    0.6 + 0.18 * i) for i in range(9)])
+    r = rng(seed)
+    unfurl = mix(*[(_tail_drag(r.uniform(0.16, 0.31), seed + 10 + i, r.uniform(190, 390)) * r.uniform(0.4, 0.7),
+                    0.6 + 0.18 * i + r.uniform(-0.05, 0.05)) for i in range(9)])
     return _hangar(mix(glow, unfurl, (sub_drop(1.2, 90, 30) * 0.5, 0.2)), 0.9, 0.35, 3000, 1.4)
 
 
-@recipe('boss/nine_tails_awaken', level=BIG)
+@recipe('boss/nine_tails_awaken', level=BIG, punch_db=6.5)
 def nine_tails_awaken(d, seed):
-    # 目覚め: 機械の狐が高く鳴き、重力鈴が一打
-    return _hangar(mix(_fox_cry(1.1, 620, seed, 1.4, 0.4), (_gravity_bell(880, 2.2, seed + 1), 0.5)), 0.9, 0.35, 3500, 1.4)
+    # 鐘は発光に合わせてゲーム内で鳴らす。
+    return _hangar(_fox_cry(1.1, 620, seed, 1.4, 0.4), 0.9, 0.35, 3500, 1.4)
 
 
 @recipe('boss/nine_tails_cry', level=BIG)
@@ -2375,69 +1545,70 @@ def nine_tails_cry(d, seed):
     return _hangar(mix(_fox_cry(1.4, 560, seed, 1.5, 0.6), _fox_cry(1.4, 563, seed + 1, 1.48, 0.3) * 0.5), 0.9, 0.35, 3500, 1.3)
 
 
-@recipe('boss/nine_tails_tail_ready', level=BOSS)
+@recipe('boss/nine_tails_tail_ready', level=BOSS, peak=-3)
 def nine_tails_tail_ready(d, seed):
     # 尾を構える: 重い房が持ち上がり、刃がしゃらりと開く
-    lift = whoosh(0.45, 200, 1200, 1.5, seed, 1.2) * 0.6
-    return _hangar(mix(lift, _rattle(0.45, seed + 1, 12, 2000) * 0.7, servo(0.3, 120, 220, seed + 2) * 0.3), 0.6, 0.25, 4000, 0.6)
+    lift = _tail_drag(0.22, seed, 340)
+    latch = _ceramic(seed + 1, 1050, 0.05)
+    return _hangar(mix(lift, (latch * 0.68, 0.21)), 0.55, 0.2, 2600, 0.32)
 
 
-@recipe('boss/nine_tails_sweep', level=BOSS, variants=2)
+@recipe('boss/nine_tails_sweep', level=BOSS, variants=2, peak=-2.5, punch_db=6.8)
 def nine_tails_sweep(d, seed):
     # 尾の薙ぎ: 太い尾が空気を押しのける重い風と、房の刃の風切り
-    heavy = whoosh(0.55, 150, 2200, 1.2, seed, 1.0)
-    blades = mix(*[(_slice(seed + i, 0.7 + 0.1 * i) * 0.6, 0.06 + 0.04 * i) for i in range(3)])
-    return _hangar(mix(heavy, blades, (_rattle(0.3, seed + 5, 8, 2200) * 0.4, 0.2)), 0.7, 0.3, 4000, 0.7)
+    # 刃の通過点でたわみが戻り、一瞬だけ低く唸って遠ざかる。
+    pitch = glide(430, 228, 0.23, 0.8) * rng(seed).uniform(0.94, 1.06)
+    flex = (sine(pitch) + 0.50 * sine(pitch * 2.83)) * env([(0, 0), (0.07, 1), (0.13, 0.4), (0.23, 0)], 0.23)
+    edge = sine(pitch * 5.13) * env([(0, 0), (0.055, 0.33), (0.11, 0)], 0.23)
+    air = whoosh(0.18, 2600, 740, 1.4, seed + 1, 0.7)
+    return _hangar(mix(_tail_drag(0.12, seed + 2, 275) * 0.55, ((flex + edge) * 0.36, 0.035),
+                       (air * 0.75, 0.055)), 0.65, 0.24, 3400, 0.45)
 
 
-@recipe('boss/nine_tails_slam', level=BIG)
+@recipe('boss/nine_tails_slam', level=BIG, punch_db=11)
 def nine_tails_slam(d, seed):
     # 尾の叩きつけ: 床を打つ重い衝撃と、床を広がる衝撃の輪
     hit = mix(impact(0.8, 55, seed, 0.3), thump(45, 0.5, 0.4, seed + 1))
     wave = whoosh(0.9, 1500, 200, 1.5, seed + 2, 0.6) * 0.5
-    return _hangar(mix(hit, (wave, 0.05), (_rattle(0.4, seed + 3, 10, 1800) * 0.4, 0.05)), 0.85, 0.3, 3000, 1.0)
+    return _hangar(mix(hit, (wave, 0.05), (_tail_drag(0.32, seed + 3, 235) * 0.45, 0.09)), 0.85, 0.3, 3000, 0.85)
 
 
-@recipe('boss/nine_tails_dash', level=BOSS)
+@recipe('boss/nine_tails_dash', level=BOSS, punch_db=6.5)
 def nine_tails_dash(d, seed):
     # 尾の突進: 推進器の噴射と、前へ抜ける風
     jet = bandpass(white(0.8, seed), glide(600, 2400, 0.8), 1) * env([(0, 0), (0.08, 1), (0.6, 0.6), (0.8, 0)], 0.8) * 0.6
     return _hangar(mix(jet, whoosh(0.7, 300, 3500, 1.5, seed + 1, 0.8) * 0.8, _foxfire(0.6, seed + 2, 1500, 0.4)), 0.7, 0.3)
 
 
-@recipe('boss/nine_tails_lance', level=BOSS)
+@recipe('boss/nine_tails_lance', level=BOSS, punch_db=7.5)
 def nine_tails_lance(d, seed):
     # 尾の槍: 穂先が尾から伸び出して噛み合い、まっすぐ空を裂く
-    extend = mix(servo(0.2, 300, 700, seed) * 0.35, (_ceramic(seed + 1, 3000, 0.3) * 0.5, 0.18))
-    pierce = bandpass(_soft_noise(0.3, seed + 2), glide(800, 4000, 0.3, 0.5), 1.8) * env([(0, 0), (0.15, 1), (0.3, 0)], 0.3)
-    return _hangar(mix(extend, (pierce, 0.2), (_blade_ring(seed + 3, 2400, 0.7) * 0.15, 0.3)), 0.7, 0.3, 4500, 0.7)
+    snap = _ceramic(seed, 880, 0.065, 0.85)
+    pierce = whoosh(0.18, 2150, 480, 1.2, seed + 1, 0.6)
+    return _hangar(mix(snap * 0.62, (pierce * 1.8, 0.012),
+                       (_tail_drag(0.13, seed + 2, 220) * 0.52, 0.063)), 0.55, 0.22, 3000, 0.32)
 
 
-@recipe('boss/nine_tails_lodged', level=BOSS)
-def nine_tails_lodged(d, seed):
-    # 槍が壁に刺さる: 硬い打撃と、抜こうとしてきしむ音
-    hit = mix(clank(500, 0.5, seed) * 0.6, impact(0.4, 80, seed + 1, 0.6) * 0.7)
-    grind = bandpass(pink(0.8, seed + 2), 700, 3) * env([(0, 0), (0.2, 1), (0.8, 0)], 0.8) * 0.5
-    return _hangar(mix(hit, (grind, 0.15)), 0.6, 0.25)
-
-
-@recipe('boss/nine_tails_cannon', level=BOSS)
+@recipe('boss/nine_tails_cannon', level=BOSS, peak=-2.5)
 def nine_tails_cannon(d, seed):
     # 砲を構える: 尾の先が砲に組み変わり、狐火が砲口に溜まる
-    shift = mix(*[(_ceramic(seed + i, 2000 + 200 * i, 0.12) * 0.5, 0.04 * i) for i in range(4)])
-    charge = riser(0.8, 300, 1800, seed + 5, 0.2) * 0.4 + _foxfire(0.8, seed + 6, 1800, 0.5)
-    return _hangar(mix(shift, (charge, 0.1)), 0.6, 0.25, 4500, 0.7)
+    breech = mix(_tail_drag(0.12, seed, 290), (_ceramic(seed + 1, 540, 0.06), 0.10))
+    # 最短の曲射は6 tick、構え音も0.85倍速なので、直接音を0.25秒で閉じる。
+    intake = _tail_jet(0.22, seed + 2) * env([(0, 0), (0.09, 0.42), (0.18, 1), (0.22, 0)], 0.22)
+    return _hangar(mix(breech * 0.58, (intake * 2.0, 0.03)), 0.6, 0.2, 2800, 0.25)
 
 
-@recipe('boss/nine_tails_shot', level=BOSS, variants=2)
+@recipe('boss/nine_tails_shot', level=BOSS, variants=2, punch_db=5.6)
 def nine_tails_shot(d, seed):
     # 光の矢: 砲口から狐火の弾が放たれる
-    pew = sine(glide(2000, 500, 0.3, 0.6)) * perc(0.3, 0.003, 0.15) * 0.5
-    burst = bandpass(white(0.3, seed), glide(2500, 800, 0.3), 1.5) * perc(0.3, 0.002, 0.1)
-    return _hangar(mix(pew, burst, thump(90, 0.2, 0.3, seed + 1) * 0.5, _foxfire(0.4, seed + 2, 2000, 0.3)), 0.6, 0.25)
+    r = rng(seed)
+    release = _shell_knock(r.uniform(360, 410), 0.017, seed)
+    recoil = _shell_knock(r.uniform(710, 880), 0.012, seed + 2)
+    return _hangar(mix(release * 0.85, thump(r.uniform(100, 119), 0.15, 0.05, seed + 1) * 0.56,
+                       (recoil * 0.29, r.uniform(0.029, 0.041))), 0.5, 0.19, 3000, 0.23)
 
 
-@recipe('boss/nine_tails_mortar', level=BOSS)
+@recipe('boss/nine_tails_mortar', level=BOSS, punch_db=9)
 def nine_tails_mortar(d, seed):
     # 曲射: 重い打ち出しと、高く昇っていく弾
     launch = mix(thump(60, 0.4, 0.5, seed), impact(0.4, 70, seed + 1) * 0.5)
@@ -2445,23 +1616,23 @@ def nine_tails_mortar(d, seed):
     return _hangar(mix(launch, (climb, 0.05)), 0.75, 0.3)
 
 
-@recipe('boss/nine_tails_mortar_land', level=BOSS)
+@recipe('boss/nine_tails_mortar_land', level=BOSS, punch_db=8.5)
 def nine_tails_mortar_land(d, seed):
-    # 曲射の弾が落ちる: 空から落ちる光の筋と、床ではじける狐火
-    fall = whoosh(0.35, 3000, 600, 2, seed, 0.5) * 0.5
-    burst = mix(impact(0.6, 60, seed + 1, 0.2), _foxfire(0.6, seed + 2, 1400, 0.6))
-    return _hangar(mix(fall, (burst, 0.3)), 0.75, 0.3)
+    # 着地の通知で鳴る。先頭に床の打音を置き、その後に房の破片が散る。
+    burst = mix(impact(0.55, 66, seed, 0.1), _foxfire(0.44, seed + 1, 1050, 0.55))
+    scatter = _rattle(0.28, seed + 2, 6, 740)
+    return _hangar(mix(burst, (scatter * 0.29, 0.065)), 0.75, 0.27, 3200, 0.65)
 
 
-@recipe('boss/nine_tails_beam', level=BIG)
+@recipe('boss/nine_tails_beam', level=BIG, punch_db=11)
 def nine_tails_beam(d, seed):
     # 床を薙ぐ光線: 鋭く立ち上がる光の帯が、床をなめて焦がしていく
     D = 1.4
     # 焦げる音は細かいパチパチを詰めるとジジジという電気のうなりに聞こえるので、炎のようにゆらぐシューという音とまばらなはぜにする
     beam = bandpass(_soft_noise(D, seed), glide(1800, 900, D), 1.0) * env([(0, 0), (0.04, 1), (1.1, 0.7), (D, 0)], D)
-    tone = (sine(glide(1100, 700, D)) + sine(glide(1650, 1050, D)) * 0.4) * env([(0, 0), (0.04, 1), (D, 0)], D) * 0.2
+    exhaust = _tail_jet(D, seed + 3) * env([(0, 0), (0.05, 1), (0.9, 0.8), (D, 0)], D)
     burn = _foxfire(D, seed + 1, 1100, 0.5) * env([(0, 0), (0.12, 1), (1.1, 0.8), (D, 0)], D) * 0.5
-    return _hangar(mix(beam, tone, burn, thump(70, 0.3, 0.4, seed + 2) * 0.5), 0.75, 0.3)
+    return _hangar(mix(beam * 0.32, exhaust, burn * 0.36, thump(70, 0.3, 0.16, seed + 2) * 0.5), 0.75, 0.3)
 
 
 @recipe('boss/nine_tails_foxfire', level=BOSS)
@@ -2474,81 +1645,38 @@ def nine_tails_foxfire(d, seed):
 
 @recipe('boss/nine_tails_orb', variants=2)
 def nine_tails_orb(d, seed):
-    # 狐火が消える・当たる: 小さくはじけて、すうっと消える
-    return _hangar(mix(_foxfire(0.4, seed, 1600, 0.8), thump(150, 0.12, 0.6, seed + 1) * 0.4), 0.6, 0.25)
+    # 小さな火がふっと弾ける。連続で鳴っても火花が尾を引かない。
+    puff = _tail_jet(0.16, seed) * perc(0.16, 0.008, 0.18)
+    return mix(puff, thump(142, 0.12, 0, seed + 1) * 0.28)
 
 
-@recipe('boss/nine_tails_rays_charge', level=BIG)
-def nine_tails_rays_charge(d, seed):
-    # 必殺技「光砲」の溜め（約 1.8 秒）: 尾の砲口が次々に開き、狐火が一点へ吸い込まれていく
-    D = 1.8
-    opens = mix(*[(mix(clank(1500 + 120 * i, 0.12, seed + i) * 0.15, _ceramic(seed + 20 + i, 2600, 0.2) * 0.4), 0.12 * i) for i in range(9)])
-    inhale = whoosh(D, 3000, 400, 2, seed + 30, 1.5)[::-1] * 0.5
-    swell = riser(D, 80, 1200, seed + 31, 0.2) * 0.5
-    return _hangar(mix(opens, inhale, swell, _foxfire(D, seed + 32, 1400, 0.6)), 0.85, 0.35, 3500, 1.0)
-
-
-@recipe('boss/nine_tails_rays_fire', level=BIG)
-def nine_tails_rays_fire(d, seed):
-    # 光砲を放つ: 何本もの光の柱が一度に走り、低い衝撃が部屋を満たす
-    D = 2.0
-    beams = mix(*[(bandpass(white(D, seed + i), 900 + 350 * i, 1.4) * env([(0, 0), (0.03, 1), (D, 0)], D) * 0.4, 0.02 * i) for i in range(5)])
-    tone = (sine(440, D) + sine(660, D) + sine(990, D)) * env([(0, 0), (0.05, 1), (D, 0)], D) * 0.12
-    return _hangar(mix(boom(2.0, 40, seed + 9, 0.5) * 0.9, beams, tone), 0.9, 0.35, 3000, 1.5)
-
-
-@recipe('boss/nine_tails_rays_hum', level=BOSS)
-def nine_tails_rays_hum(d, seed):
-    # 光砲を照らしている間のうなり（1 秒ごとに鳴らす）
-    D = 1.1
-    body = (sine(330 * (1 + 0.01 * lfo(9, D))) + sine(495, D) * 0.5 + sine(660, D) * 0.25) * env([(0, 0), (0.1, 1), (0.9, 1), (D, 0)], D)
-    return mix(body * 0.4, bandpass(pink(D, seed), 1500, 1.5) * env([(0, 0), (0.1, 1), (D, 0)], D) * 0.5)
-
-
-@recipe('boss/nine_tails_scorch', level=-24, variants=2)
+@recipe('boss/nine_tails_scorch', level=-27, variants=2)
 def nine_tails_scorch(d, seed):
-    # 光線が床を焦がす: ジュッと焼ける音が、なめらかにふくらんで消える。光線の数だけ重なって鳴るので、
-    # 細かいパチパチ（重なるとジジジという電気のうなりになる）は使わず、炎のようにゆらぐ音とまばらなはぜにする
-    D = 0.6
-    sear = bandpass(_soft_noise(D, seed), glide(2200, 1200, D), 0.8) * env([(0, 0), (0.06, 1), (0.25, 0.6), (D, 0)], D) * 0.5
-    burn = _foxfire(D, seed + 1, 1000, 0.7)
-    return mix(sear, burn)
+    # 床の表面が一度鳴って、短い蒸気が抜ける。複数の接地点の音が重なる。
+    D = 0.22
+    sear = bandpass(_soft_noise(D, seed), glide(2190, 1400, D), 1.6) * env([(0, 0), (0.02, 1), (0.09, 0.3), (D, 0)], D)
+    stone = _shell_knock(rng(seed).uniform(520, 640), 0.018, seed + 1)
+    return mix(sear * 0.6, stone * 0.15)
 
 
-@recipe('boss/nine_tails_well', level=BOSS)
+@recipe('boss/nine_tails_well', level=BOSS, punch_db=9)
 def nine_tails_well(d, seed):
     # 重力井戸を構える: 印が固まり、重い引力がゆっくり唸りはじめる
     D = 1.6
-    pull = sine(glide(80, 45, D)) * env([(0, 0), (0.4, 1), (D, 0.6)], D) * 0.6
+    pull = _tail_drag(D, seed, 153)
     swirl = bandpass(brown(D, seed), glide(300, 120, D), 1.5) * (0.6 + 0.4 * lfo(3, D)) * 0.8
-    return _hangar(mix(pull, swirl, _gravity_bell(440, 1.6, seed + 1, 0.4) * 0.4), 0.85, 0.35, 2500, 1.0)
+    return _hangar(mix(pull, swirl), 0.85, 0.32, 2500, 0.65)
 
 
-@recipe('boss/nine_tails_well_crush', level=BIG)
+@recipe('boss/nine_tails_well_crush', level=BIG, punch_db=11)
 def nine_tails_well_crush(d, seed):
     # 重力井戸がつぶれる: 吸い込まれて、一点で押しつぶされる
-    suck = whoosh(0.6, 3000, 150, 2, seed, 0.5)[::-1] * 0.6
-    return _hangar(mix(suck, (impact(0.9, 40, seed + 1, 0.3), 0.55), (sub_drop(1.0, 70, 22) * 0.7, 0.55)), 0.85, 0.3)
-
-
-@recipe('boss/nine_tails_bell', level=BOSS)
-def nine_tails_bell(d, seed):
-    # 重力鈴を鳴らす（技ごとに高さを変えて鳴らす）
-    return _hangar(_gravity_bell(660, 2.0, seed), 0.85, 0.35, 4000, 1.2)
-
-
-@recipe('boss/nine_tails_bell_ready', level=BOSS)
-def nine_tails_bell_ready(d, seed):
-    # 鈴を構える: 鈴がかすかに震え、小さく鳴りはじめる
-    trem = fit(_bell(990, 1.0, seed, 0.5), 1.0) * (0.6 + 0.4 * lfo(11, 1.0)) * 0.5
-    return _hangar(mix(trem, _ceramic(seed + 1, 3000, 0.4) * 0.3), 0.8, 0.3, 4500, 0.9)
-
-
-@recipe('boss/nine_tails_bell_wave', level=BIG)
-def nine_tails_bell_wave(d, seed):
-    # 鈴の衝撃波: 両手の鈴を振り下ろす低い一打と、床を走る波
-    wave = whoosh(1.0, 1200, 200, 1.5, seed + 2, 0.6) * 0.6
-    return _hangar(mix(_gravity_bell(330, 2.0, seed, 1.5), thump(45, 0.5, 0.3, seed + 1), (wave, 0.1)), 0.85, 0.35, 3000, 1.2)
+    floor = impact(0.48, 62, seed, 0.12)
+    # 床が沈む最初の打音に続いて、押し固めた塊が鳴る短い胴鳴り。
+    body = thump(128, 0.38, 0, seed + 2)
+    collapse = _tail_drag(0.42, seed + 1, 190)
+    return _hangar(mix(floor, (body * 0.72, 0.036), (collapse * 0.7, 0.025),
+                       (sub_drop(0.52, 87, 36) * 0.36, 0.05)), 0.8, 0.27, 2600, 0.65)
 
 
 @recipe('boss/nine_tails_tail_break', level=BOSS)
@@ -2561,23 +1689,17 @@ def nine_tails_tail_break(d, seed):
 
 @recipe('boss/nine_tails_stagger', level=BOSS)
 def nine_tails_stagger(d, seed):
-    # よろめく: 体がきしみ、装甲がぶつかり合う
-    return _hangar(mix(impact(0.5, 70, seed, 0.5) * 0.7, _rattle(0.5, seed + 1, 10, 1800) * 0.5, servo(0.4, 200, 90, seed + 2) * 0.3), 0.7, 0.3)
+    # 重心が落ちた後に装甲が当たる二拍。
+    return _hangar(mix(impact(0.28, 72, seed) * 0.7,
+                       (lowpass(_ceramic(seed + 1, 510, 0.09), 2000) * 0.48, 0.11)), 0.7, 0.2)
 
 
-@recipe('boss/nine_tails_purge', level=BIG)
+@recipe('boss/nine_tails_purge', level=BIG, punch_db=9.5)
 def nine_tails_purge(d, seed):
     # パージ: 尾と裾の装甲がいっせいに外れ、火花と破片が落ちる
     blast = mix(boom(1.6, 45, seed, 0.5), impact(0.8, 60, seed + 1, 0.6) * 0.6)
     pieces = mix(*[(clank(500 + 200 * (i % 5), 0.3, seed + 10 + i) * 0.25, 0.12 + 0.07 * i) for i in range(10)])
     return _hangar(mix(blast, pieces, (_rattle(1.2, seed + 30, 20, 1800) * 0.5, 0.1)), 0.85, 0.3, 3000, 1.2)
-
-
-@recipe('boss/nine_tails_mask_break', level=BOSS)
-def nine_tails_mask_break(d, seed):
-    # 狐面が割れる: 陶磁が割れる鋭い音と、破片が散る音
-    crack = mix(_ceramic(seed, 1500, 0.4), highpass(crackle(0.2, 300, seed + 1, 0.003), 2000) * 0.8)
-    return _hangar(mix(crack, (_rattle(0.6, seed + 2, 14, 1600) * 0.6, 0.03)), 0.7, 0.3, 5000, 0.8)
 
 
 @recipe('boss/nine_tails_field_up', level=BOSS)
@@ -2596,9 +1718,9 @@ def nine_tails_field_down(d, seed):
 
 @recipe('boss/nine_tails_death', level=BIG)
 def nine_tails_death(d, seed):
-    # 倒れる: 最後の狐の声が細く消え、鈴が一度だけ鳴って、狐火が散っていく
+    # 倒れる: 最後の狐の声が細く消え、狐火が散っていく。最後の鐘は別に鳴らす。
     cry = _fox_cry(1.6, 520, seed, 1.2, 0.3) * env([(0, 1), (1.6, 0.3)], 1.6) * 0.7
-    return _hangar(mix(cry, (_gravity_bell(990, 3.0, seed + 1, 0.5) * 0.6, 1.0), (_foxfire(2.5, seed + 2, 1000, 0.6), 0.8)), 0.95, 0.4, 3000, 2.0)
+    return _hangar(mix(cry, (_foxfire(2.5, seed + 2, 1000, 0.6), 0.8)), 0.95, 0.4, 3000, 2.0)
 
 
 @recipe('boss/nine_tails_shield', level=BOSS)

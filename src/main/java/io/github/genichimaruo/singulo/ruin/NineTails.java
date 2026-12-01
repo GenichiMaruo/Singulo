@@ -46,6 +46,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
 import org.joml.Vector3f;
 
 /**
@@ -128,16 +129,16 @@ public class NineTails extends RuinBoss {
     /** 高い薙ぎが当たる高さ（床から。これより頭が上なら当たる）と、低い薙ぎ（足がこれより下なら当たる）。 */
     public static final double HIGH_SWEEP = 1.6, LOW_SWEEP = 0.6;
     public static final int GRAVITY_PULL_START = 8, GRAVITY_PULL_EVERY = 3, WELL_HIT = 22;
-    public static final double WELL_RADIUS = 4.5, WELL_CORE = 1.35;
+    public static final double GRAVITY_HEIGHT = 4, WELL_RADIUS = 7, WELL_CORE = 3.5;
     public static final int GATE_FIRST = 12, GATE_SECOND = 24;
-    public static final double GATE_LENGTH = 14, GATE_HALF_WIDTH = 0.80, GATE_OFFSET = 2.85;
+    public static final double GATE_LENGTH = 18, GATE_HALF_WIDTH = 1.15, GATE_OFFSET = 3.4;
     public static final int PEAL_FIRST = 12, PEAL_SECOND = 25;
-    public static final double PEAL_INNER = 2.5, PEAL_OUTER = 6.75;
+    public static final double PEAL_INNER = 3, PEAL_OUTER = 9;
     public static final int SUSPEND_HIT = 16;
-    public static final int CASCADE_FIRST = 14, CASCADE_GAP = 14, CASCADE_LOCK = 12;
-    public static final double CASCADE_RADIUS = 2.15, CASCADE_FINISH_RADIUS = 3.10;
+    public static final int CASCADE_FIRST = 14, CASCADE_GAP = 17, CASCADE_LOCK = 15;
+    public static final double CASCADE_RADIUS = 2.8, CASCADE_FINISH_RADIUS = 3.8;
     public static final int BREAKER_HIT = 18, BREAKER_TRAVEL = 18;
-    public static final double BREAKER_START = 1.7, BREAKER_END = 10, BREAKER_HALF_WIDTH = 0.5, BREAKER_HEIGHT = 0.65;
+    public static final double BREAKER_START = 1.7, BREAKER_END = 14, BREAKER_HALF_WIDTH = 0.55;
     public static final float BREAKER_HALF_ARC = 150;
     /**
      * 尾の旋回（近づいた相手への技）: 構えの tick・2回目の回転が始まる tick・1回の回転の長さ・届く半径（全方位）。
@@ -173,14 +174,14 @@ public class NineTails extends RuinBoss {
     /** 覚醒した九尾の光砲の間（最初と、その後の間に掛ける）。 */
     public static final float RAY_AWAKENED = 0.7F;
     public static final double RAY_HEIGHT = 9, RAY_SPEED = 0.175, RAY_WIDTH = 0.60, RAY_SPREAD = 5.5;
-    private static final double RAY_PERCH_RADIUS = 10.5, RAY_FRONT_CLEARANCE = 2.35;
+    private static final double RAY_PERCH_RADIUS = 10.5, RAY_FRONT_CLEARANCE = 3.0, RAY_REACH = 40;
     // Two cannons over one shoulder and three over the other. Leave the mask and upper body visible down the firing line.
     private static final double[] RAY_SIDE = {-4.15, -2.30, 2.25, 3.65, 4.90, -3.28, 4.47, -2.10, 2.85};
     private static final double[] RAY_RISE = {2.65, 3.85, 4.20, 3.50, 2.55, 4.65, 4.35, 5.35, 5.48};
     private static final int RAY_TRACK_LEAD = 8;
     private static final double RAY_MAX_LEAD = 3.25;
     public static final float RAY_EXPOSED_DAMAGE = 1.3F;
-    public static final double SUSPEND_RADIUS = 3.65;
+    public static final double SUSPEND_RADIUS = 5;
     private static final int[] TAIL_ORDER = {4, 0, 8, 2, 6, 1, 7, 3, 5};
     // Physical tail slots run across the fan; slots 0, 2, 4, 6 and 8 carry the original five cannons.
     private static final int[] RAY_FOR_TAIL = {0, 5, 1, 7, 2, 8, 3, 6, 4};
@@ -217,7 +218,7 @@ public class NineTails extends RuinBoss {
         TAIL_WHIRL(TOOL_BLADE, 1, 2, 0, 4.5, 4, 30),
         /** 必殺技「光砲」（選ばれず、決まった間ごとに出す）。 */
         RAYS(TOOL_NONE, 1, 2, 0, 99, 0, RAY_FIRE + RAY_TIME + RAY_EXPOSED),
-        BELL_CASCADE(TOOL_NONE, 3, 3, 3, 20, 3, 54),
+        BELL_CASCADE(TOOL_NONE, 3, 3, 3, 20, 3, CASCADE_FIRST + 2 * CASCADE_GAP + 12),
         BELL_BREAKER(TOOL_NONE, 3, 3, 0, BREAKER_END, 3, 48),
         /** 盾の尾: 尾を前で組んで正面を守り、飛び道具と近接攻撃をはね返す（遠くの相手・撃たれた直後に選ばれやすい）。 */
         TAIL_SHIELD(TOOL_NONE, 1, 2, 2, 32, 2, SHIELD_TICKS);
@@ -467,7 +468,7 @@ public class NineTails extends RuinBoss {
         }
         if (move() == Move.GRAVITY_WELL || move() == Move.BELL_SUSPEND || move() == Move.BELL_CASCADE) {
             Vec3 mark = aim();
-            return bounds.minmax(new AABB(mark, mark).inflate(WELL_RADIUS, 3, WELL_RADIUS));
+            return bounds.minmax(new AABB(mark, mark).inflate(WELL_RADIUS, GRAVITY_HEIGHT, WELL_RADIUS));
         }
         return bounds;
     }
@@ -631,6 +632,7 @@ public class NineTails extends RuinBoss {
     @Override
     protected void onEmerged(ServerLevel level) {
         sfx("awaken", 3.0F, 1.0F);
+        sfx("bell", 1.65F, 0.95F);
         level.sendParticles(ParticleTypes.FLASH, getX(), getY() + 1.5, getZ(), 1, 0, 0, 0, 0);
     }
 
@@ -855,10 +857,7 @@ public class NineTails extends RuinBoss {
             faceTo(at);
         }
         switch (m) {
-            case STAGGER -> {
-                sfx("stagger", 3.0F, 1.0F);
-                sfx("hurt", 2.0F, 0.8F);
-            }
+            case STAGGER -> sfx("stagger", 3.0F, 1.0F);
             case SWEEP_HIGH, SWEEP_LOW, TAIL_SLAM -> sfx("tail_ready", 2.5F, 1.0F);
             case RAYS -> {
                 rayHit.clear();
@@ -905,6 +904,7 @@ public class NineTails extends RuinBoss {
                 lockField(m, at);
                 if (m == Move.GRAVITY_WELL) {
                     sfx("well", 2.5F, 1.0F);
+                    sfx("bell_ready", 1.6F, 0.8F);
                 } else if (m == Move.BELL_CASCADE) {
                     cascadeTargetId = target == null ? null : target.getUUID();
                     sfx("bell_ready", 2.2F, 1.25F);
@@ -1192,7 +1192,6 @@ public class NineTails extends RuinBoss {
             entityData.set(TAILS, want);
             Vec3 first = tailTip(tailSlot(want));
             level.playSound(null, first.x, first.y, first.z, io.github.genichimaruo.singulo.registry.SinguloSounds.get("nine_tails.tail_break"), SoundSource.HOSTILE, 2.5F, 1.0F);
-            if (move() != Move.STAGGER) sfx("hurt", 1.6F, 1.1F);
             for (int i = want; i < now; i++) {
                 tailDebris(level, tailTip(tailSlot(i)));
             }
@@ -1372,21 +1371,13 @@ public class NineTails extends RuinBoss {
 
     /** The tail cannons only traverse the inward-facing half of the deck. Even a challenger running behind the boss cannot turn a ray through it. */
     private Vec3 rayCursorInRange(Vec3 requested) {
-        Vec3 deck = clampToRoom(requested);
+        Vec3 deck = clampToRadius(requested, ROOM_RADIUS + 2);
         double ahead = deck.subtract(rayPerch).dot(rayForward);
         return ahead >= RAY_FRONT_CLEARANCE ? deck : deck.add(rayForward.scale(RAY_FRONT_CLEARANCE - ahead));
     }
 
-    /** 光線の当たる所の高さ（真上から下ろした床）。 */
-    private Vec3 onFloor(Vec3 p, double top) {
-        Vec3 from = new Vec3(p.x, top, p.z);
-        HitResult hitResult = level().clip(new ClipContext(from, from.add(0, -RAY_HEIGHT - 6, 0), ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, this));
-        return hitResult.getType() == HitResult.Type.MISS ? new Vec3(p.x, top - RAY_HEIGHT, p.z) : hitResult.getLocation();
-    }
-
     private void trackRayTarget(LivingEntity target, int t) {
-        Vec3 now = target.position();
+        Vec3 now = target.position().add(0, target.getBbHeight() * 0.60, 0);
         RayTrack old = rayTracks.get(target.getUUID());
         if (old != null && old.tick == t) return;
         Vec3 velocity = target.getKnownMovement().multiply(1, 0, 1);
@@ -1422,10 +1413,10 @@ public class NineTails extends RuinBoss {
         if (offset.lengthSqr() > RAY_MAX_LEAD * RAY_MAX_LEAD) {
             offset = offset.normalize().scale(RAY_MAX_LEAD);
         }
-        return clampToRoom(track.position.add(offset));
+        return clampToRadius(track.position.add(offset), ROOM_RADIUS + 2);
     }
 
-    private record RayMark(UUID owner, Vec3 ground) {}
+    private record RayMark(UUID owner, Vec3 point) {}
 
     /** Give each fighter an even share of the floor marks. Match barrels to marks from left to right before locking. */
     private void lockRayMarks(List<LivingEntity> fighters) {
@@ -1452,13 +1443,13 @@ public class NineTails extends RuinBoss {
         }
         setAim(partyAim.scale(1.0 / Math.min(count, fighters.size())));
         Vec3 across = new Vec3(-rayForward.z, 0, rayForward.x);
-        marks.sort(Comparator.comparingDouble(mark -> across.dot(mark.ground())));
+        marks.sort(Comparator.comparingDouble(mark -> across.dot(mark.point())));
         int next = 0;
         for (int beam : RAY_FOR_TAIL) {
             if (!isRayActive(beam)) continue;
             RayMark mark = marks.get(next++);
             rayOwners[beam] = mark.owner();
-            rayCursors[beam] = mark.ground();
+            rayCursors[beam] = mark.point();
         }
     }
 
@@ -1478,7 +1469,6 @@ public class NineTails extends RuinBoss {
     /** 光砲: 各挑戦者の前方へ読んだ予告を固定し、点火の次の tick から各自の行き先を追う。 */
     private void tickRays(ServerLevel level, int t) {
         Vec3 c = center();
-        double top = groundBelow(c) + RAY_HEIGHT;
         if (t < RAY_FIRE + RAY_TIME) {
             // Travel applies after AI. Settle one tick before the first clip, including marks on vertical cover.
             double u = Mth.clamp((double) t / (RAY_AIM - 1), 0, 1);
@@ -1515,16 +1505,14 @@ public class NineTails extends RuinBoss {
             }
             setAim(partyAim.scale(1.0 / assigned));
         }
-        if (t >= RAY_FIRE && (t - RAY_FIRE) % 20 == 0) {
-            sfx("rays_hum", 3.0F, 1.0F);
-        }
         float yaw = getYRot();
+        boolean scorchTerrain = t >= RAY_FIRE && EventHooks.canEntityGrief(level, this);
         int faces = 0;
         for (int i = 0; i < MAX_RAYS; i++) {
             if (!isRayActive(i)) continue;
             Vec3 cursor = rayCursors[i];
             if (t > RAY_FIRE) {
-                Vec3 step = predictedRayTarget(rayOwners[i], RAY_TRACK_LEAD).subtract(cursor).multiply(1, 0, 1);
+                Vec3 step = predictedRayTarget(rayOwners[i], RAY_TRACK_LEAD).subtract(cursor);
                 Vec3 swirl = cursor.subtract(c);
                 step = step.add(-swirl.z * 0.004, 0, swirl.x * 0.004);
                 double length = step.length();
@@ -1533,18 +1521,27 @@ public class NineTails extends RuinBoss {
                 rayCursors[i] = cursor;
             }
             Vec3 from = rayOrigin(i, position(), yaw);
-            Vec3 ground = onFloor(cursor, top);
-            BlockHitResult wall = level.clip(new ClipContext(from, ground.add(0, -0.0001, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            // The cursor steers the barrel. The visible jet and its damage both stop at the first solid face beyond or before it.
+            Vec3 far = from.add(cursor.subtract(from).normalize().scale(RAY_REACH));
+            BlockHitResult wall = level.clip(new ClipContext(from, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
             boolean contact = wall.getType() == HitResult.Type.BLOCK;
-            Vec3 end = contact ? wall.getLocation() : ground;
+            Vec3 end = wall.getLocation();
             if (contact) faces |= (wall.getDirection().get3DDataValue() + 1) << (i * 3);
             setRayPoint(i, end);
-            if (t >= RAY_FIRE) rayHits(level, t, i, from, end);
+            if (t >= RAY_FIRE) {
+                rayHits(level, t, from, end);
+                if (contact && scorchTerrain) NineTailsJetImpact.apply(level, wall);
+                // Space the contact sounds across nine tails, including when several hit the same block.
+                if (contact && (t - RAY_FIRE + i * 5) % 24 == 0) {
+                    level.playSound(null, end.x, end.y, end.z, io.github.genichimaruo.singulo.registry.SinguloSounds.get("nine_tails.scorch"),
+                            SoundSource.HOSTILE, 0.65F, 0.9F + random.nextFloat() * 0.2F);
+                }
+            }
         }
         entityData.set(RAY_FACES, faces);
     }
 
-    private void rayHits(ServerLevel level, int t, int ray, Vec3 from, Vec3 to) {
+    private void rayHits(ServerLevel level, int t, Vec3 from, Vec3 to) {
         Vec3 d = to.subtract(from);
         if (d.lengthSqr() < 1e-6) return;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(RAY_WIDTH), this::hittable)) {
@@ -1562,11 +1559,6 @@ public class NineTails extends RuinBoss {
             rayHit.put(e.getUUID(), t + 5);
             strike("rays", e, 7);
             e.igniteForSeconds(4);
-        }
-        // 床を焦がす音: 光線ごとにずらして鳴らす（全部の光線が同じ瞬間に鳴ると、重なってうるさい）
-        if ((t + ray * 3) % 8 == 0) {
-            level.playSound(null, to.x, to.y, to.z, io.github.genichimaruo.singulo.registry.SinguloSounds.get("nine_tails.scorch"), SoundSource.HOSTILE,
-                    0.8F, 0.9F + random.nextFloat() * 0.2F);
         }
     }
 
@@ -1771,7 +1763,10 @@ public class NineTails extends RuinBoss {
         Vec3 dir = aim().subtract(muzzle);
         dir = dir.lengthSqr() < 1e-4 ? facing() : dir.normalize();
         level.addFreshEntity(NineTailsOrb.shot(level, this, muzzle, dir.scale(SHOT_SPEED)));
-        sfx("shot", 2.5F, 0.95F + random.nextFloat() * 0.1F);
+        if (!isSilent()) {
+            level.playSound(null, muzzle.x, muzzle.y, muzzle.z, io.github.genichimaruo.singulo.registry.SinguloSounds.get("nine_tails.shot"),
+                    SoundSource.HOSTILE, 2.5F, 0.95F + random.nextFloat() * 0.1F);
+        }
     }
 
     /** 床を薙ぐ光線: 扇の予告のあと、床すれすれの光線が 120° をなぞる（跳べば越えられる）。壁で止まる。 */
@@ -1885,7 +1880,7 @@ public class NineTails extends RuinBoss {
     /** Feet determine which marked floor region a target occupies. Walls and floors screen pulses. */
     private List<LivingEntity> fieldTargets(Vec3 center, double radius) {
         AABB area = new AABB(center.x - radius, center.y - 0.4, center.z - radius,
-                center.x + radius, center.y + 2.5, center.z + radius);
+                center.x + radius, center.y + GRAVITY_HEIGHT, center.z + radius);
         Vec3 from = center.add(0, 0.65, 0);
         return level().getEntitiesOfClass(LivingEntity.class, area, e -> hittable(e)
                 && e.getY() >= area.minY && e.getY() < area.maxY
@@ -1912,14 +1907,14 @@ public class NineTails extends RuinBoss {
             }
             if (t == WELL_HIT) {
                 if (range <= WELL_CORE) {
-                    strike("gravity_well", e, 20);
+                    strike("gravity_well", e, 30);
                 }
             } else if (range > 0.15) {
                 Vec3 direction = inward.scale(1 / range);
                 // ServerPlayer reports actual client travel here. Velocity packets replace all three
-                // components, so preserve the target's run and jump between the five gentle pulses.
+                // components, so preserve the target's run and jump between pull pulses.
                 Vec3 velocity = e.getKnownMovement();
-                double impulse = Mth.clamp(0.17 - velocity.dot(direction), 0, 0.13);
+                double impulse = Mth.clamp(0.32 - velocity.dot(direction), 0, 0.23);
                 if (impulse > 0) {
                     e.setDeltaMovement(velocity.add(direction.scale(impulse)));
                     e.hurtMarked = true;
@@ -1969,7 +1964,7 @@ public class NineTails extends RuinBoss {
             double along = rel.dot(forward);
             double side = Math.abs(rel.x * forward.z - rel.z * forward.x);
             if (along > 0 && along <= reach && side <= GATE_HALF_WIDTH) {
-                strike("bell_gate", e, 17);
+                strike("bell_gate", e, 22);
             }
         }
     }
@@ -1984,7 +1979,7 @@ public class NineTails extends RuinBoss {
         for (LivingEntity e : fieldTargets(base, PEAL_OUTER)) {
             double radius = e.position().subtract(base).horizontalDistance();
             if (outer ? radius >= PEAL_INNER && radius <= PEAL_OUTER : radius < PEAL_INNER) {
-                strike("bell_peal", e, outer ? 17 : 21);
+                strike("bell_peal", e, outer ? 22 : 27);
             }
         }
     }
@@ -2001,8 +1996,8 @@ public class NineTails extends RuinBoss {
                 continue;
             }
             Vec3 v = e.getKnownMovement();
-            strike("bell_suspend", e, 16);
-            e.setDeltaMovement(v.x, Math.max(v.y, 0.58), v.z);
+            strike("bell_suspend", e, 22);
+            e.setDeltaMovement(v.x, Math.max(v.y, 0.72), v.z);
             e.hurtMarked = true;
         }
     }
@@ -2037,7 +2032,7 @@ public class NineTails extends RuinBoss {
         level.sendParticles(ParticleTypes.END_ROD, mark.x, mark.y + 0.15, mark.z, finalBeat ? 14 : 8, radius * 0.45, 0.11, radius * 0.45, 0.06);
         for (LivingEntity e : fieldTargets(mark, radius)) {
             if (e.position().subtract(mark).horizontalDistanceSqr() <= radius * radius) {
-                strike("bell_cascade", e, finalBeat ? 22 : 14);
+                strike("bell_cascade", e, finalBeat ? 28 : 18);
             }
         }
     }
@@ -2046,11 +2041,12 @@ public class NineTails extends RuinBoss {
         return Mth.lerp(Mth.clamp((t - BREAKER_HIT) / BREAKER_TRAVEL, 0, 1), BREAKER_START, BREAKER_END);
     }
 
-    /** A low travelling pressure front. The center and the open sector behind the two bells stay safe. */
+    /** A travelling gravity front. The center and the open sector behind the two bells stay safe. */
     private void tickBellBreaker(int t) {
         if (t < BREAKER_HIT || t > BREAKER_HIT + BREAKER_TRAVEL) return;
         if (t == BREAKER_HIT) {
-            sfx("bell_wave", 3.0F, 1.0F);
+            sfx("bell_wave", 3.0F, 0.72F);
+            sfx("bell_impact", 0.82F, 0.9F);
         }
         Vec3 base = origin();
         Vec3 forward = gateForward();
@@ -2059,9 +2055,9 @@ public class NineTails extends RuinBoss {
         for (LivingEntity e : fieldTargets(base, radius + BREAKER_HALF_WIDTH)) {
             Vec3 rel = e.position().subtract(base);
             double distance = rel.horizontalDistance();
-            if (Math.abs(distance - radius) > BREAKER_HALF_WIDTH || rel.y >= BREAKER_HEIGHT
+            if (Math.abs(distance - radius) > BREAKER_HALF_WIDTH
                     || rel.dot(forward) < distance * arc || !hit.add(e.getUUID())) continue;
-            strike("bell_breaker", e, 20);
+            strike("bell_breaker", e, 26);
         }
     }
 
@@ -2138,6 +2134,9 @@ public class NineTails extends RuinBoss {
         if (t == DEATH_TICKS * 8 / 10) {
             level.sendParticles(ParticleTypes.FLASH, getX(), getY() + 1, getZ(), 1, 0, 0, 0, 0);
             level.playSound(null, blockPosition(), io.github.genichimaruo.singulo.registry.SinguloSounds.get("nine_tails.death"), SoundSource.HOSTILE, 3.0F, 1.0F);
+        }
+        if (t == DEATH_TICKS - 1) {
+            sfx("bell", 1.8F, 0.8F);
         }
     }
 
@@ -2251,9 +2250,12 @@ public class NineTails extends RuinBoss {
     }
 
     private Vec3 clampToRoom(Vec3 p) {
+        return clampToRadius(p, ROOM_RADIUS - getBbWidth() / 2 - 0.3);
+    }
+
+    private Vec3 clampToRadius(Vec3 p, double max) {
         Vec3 c = center();
         Vec3 rel = p.subtract(c).multiply(1, 0, 1);
-        double max = ROOM_RADIUS - getBbWidth() / 2 - 0.3;
         if (rel.length() > max) {
             rel = rel.normalize().scale(max);
         }
