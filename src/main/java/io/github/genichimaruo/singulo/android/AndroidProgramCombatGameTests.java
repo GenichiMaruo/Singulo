@@ -237,6 +237,7 @@ public final class AndroidProgramCombatGameTests {
      */
     @GameTest(template = EMPTY, timeoutTicks = 500)
     public static void programTeammatesAnswerAMessage(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h, 2);
         java.util.UUID owner = java.util.UUID.randomUUID();
         RuinAndroid lookout = guard(h, """
                 post = point("post")

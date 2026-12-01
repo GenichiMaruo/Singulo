@@ -1848,27 +1848,10 @@ public abstract class RuinAndroid extends Monster {
     }
 
     /** 持ち物に入れる（同じ物に重ねてから、空きへ）。入りきらなかった分を返す。 */
-    public net.minecraft.world.item.ItemStack addToCarry(net.minecraft.world.item.ItemStack stack) {
-        compactCarry();                                 // 同じ物の半端なスタックをまとめてから入れる（分かれたままだと枠が足りなくなる）
-        net.minecraft.world.item.ItemStack rest = stack.copy();
-        for (int pass = 0; pass < 2 && !rest.isEmpty(); pass++) {
-            for (int slot : carrySlots()) {
-                net.minecraft.world.item.ItemStack s = inventory.getItem(slot);
-                if (pass == 0 && !s.isEmpty() && net.minecraft.world.item.ItemStack.isSameItemSameTags(s, rest)) {
-                    int move = Math.min(rest.getCount(), s.getMaxStackSize() - s.getCount());
-                    s.grow(move);
-                    rest.shrink(move);
-                } else if (pass == 1 && s.isEmpty()) {
-                    inventory.setItem(slot, rest);
-                    rest = net.minecraft.world.item.ItemStack.EMPTY;
-                }
-                if (rest.isEmpty()) {
-                    break;
-                }
-            }
-        }
-        inventory.setChanged();
-        return rest;
+    public ItemStack addToCarry(ItemStack stack) {
+        int[] slots = carrySlots();
+        compactCarry(slots);
+        return inventory.insertCargo(slots, stack, false);
     }
 
     /** 持ち物から、見本と同じ物を count 個取り出す（足りなければ取らずに false）。 */

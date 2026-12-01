@@ -42,7 +42,21 @@ public final class DronePathGameTests {
         h.assertTrue(DroneRoute.search(level, outside, goal) == null, "Lava opened a flight path");
         h.setBlock(door, Blocks.AIR);
         checkEngines(h, outside, goal, true);
-        checkEngines(h, goal, null, true);
+        // Legacy fixtures sit below the flat world's ground. Open one real sky column
+        // just outside the door, without changing the room or neighbouring fixtures.
+        var exit = h.absolutePos(center.east(3));
+        int ceiling = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, exit.getX(), exit.getZ());
+        var shaft = new java.util.ArrayList<net.minecraft.world.level.block.state.BlockState>();
+        try {
+            for (int y = exit.getY(); y < ceiling; y++) {
+                var cell = exit.atY(y);
+                shaft.add(level.getBlockState(cell));
+                level.setBlock(cell, Blocks.AIR.defaultBlockState(), 2);
+            }
+            checkEngines(h, goal, null, true);
+        } finally {
+            for (int i = 0; i < shaft.size(); i++) level.setBlock(exit.above(i), shaft.get(i), 2);
+        }
         h.setBlock(door, Blocks.STONE);
         h.assertTrue(DroneRoute.search(level, outside, goal) == null, "Search reused an obsolete doorway");
         h.succeed();

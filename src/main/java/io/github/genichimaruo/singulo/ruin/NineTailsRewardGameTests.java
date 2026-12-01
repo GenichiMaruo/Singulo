@@ -107,6 +107,8 @@ public final class NineTailsRewardGameTests {
     @GameTest(template = EMPTY, timeoutTicks = 320)
     public static void portableJammerStopsRuinEnemiesForTenSeconds(GameTestHelper h) {
         io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h);
+        // Keep the grounded android and falling drone inside the tickable test world.
+        for (int x = 0; x <= 7; x++) for (int z = 0; z <= 7; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
         RuinAndroid hostile = android(h, new BlockPos(1, 1, 1));
         RuinAndroid guard = android(h, new BlockPos(6, 1, 6));
         guard.makeGuard(UUID.randomUUID(), h.absolutePos(new BlockPos(7, 1, 7)), RuinAndroid.MODE_FOLLOW, 0);
