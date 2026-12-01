@@ -15,16 +15,65 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-gametest:
+  native:
     if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
-    env:
-      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+    name: native-${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        include:
+          - { platform: windows-x86_64, runner: windows-2022, library: singulo_native.dll }
+          - { platform: linux-aarch64, runner: ubuntu-22.04-arm, library: libsingulo_native.so }
+          - { platform: macos-aarch64, runner: macos-15, library: libsingulo_native.dylib }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Test and build host library
+        shell: bash
+        run: |
+          cargo test --locked --manifest-path native/Cargo.toml
+          cargo build --locked --release --manifest-path native/Cargo.toml
+          dir="build/native-bundle/${{ matrix.platform }}"
+          mkdir -p "$dir"
+          cp "native/target/release/${{ matrix.library }}" "$dir/"
+          python -c 'import ctypes, pathlib, sys; lib = ctypes.CDLL(str(pathlib.Path(sys.argv[1]).resolve())); assert lib.Java_io_github_genichimaruo_singulo_nativeaccel_NativeAcceleration_abiVersion(None, None) == 1' "$dir/${{ matrix.library }}"
+      - name: Build Intel library with the macOS SDK
+        if: matrix.platform == 'macos-aarch64'
+        run: |
+          rustup target add x86_64-apple-darwin
+          cargo build --locked --release --manifest-path native/Cargo.toml --target x86_64-apple-darwin
+          mkdir -p build/native-bundle/macos-x86_64
+          cp native/target/x86_64-apple-darwin/release/libsingulo_native.dylib build/native-bundle/macos-x86_64/
+          lipo -verify_arch x86_64 build/native-bundle/macos-x86_64/libsingulo_native.dylib
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: native-${{ github.sha }}-${{ matrix.platform }}
+          path: build/native-bundle/
+          if-no-files-found: error
+          overwrite: true
+
+  build-and-gametest:
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    needs: native
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+      ORG_GRADLE_PROJECT_singuloNative: 'true'
+      ORG_GRADLE_PROJECT_singuloNativeBundle: build/native-bundle
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: native-${{ github.sha }}-*
+          path: build/native-bundle
+          merge-multiple: true
+      - name: Test Linux x64 native kernels
+        run: cargo test --locked --manifest-path native/Cargo.toml
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
@@ -49,7 +98,7 @@ jobs:
         run: |
           bash ./gradlew --daemon --max-workers=2 build runGameTestServer -PtestTickRate=200
       - name: Require all NeoForge GameTests
-        run: python3 tools/check_release_1211.py --loader neoforge --build-dir build
+        run: python3 tools/check_release_1211.py --loader neoforge --build-dir build --require-native-bundle
       - name: Prepare disposable GUI review world
         run: python3 tools/review/prepare_gui.py
       - name: Run real client GUI smoke

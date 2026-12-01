@@ -75,6 +75,19 @@ class ProvenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'Mekanism validation'):
             self.inspect()
 
+    def test_native_release_requires_all_architecture_jobs(self):
+        (self.source / 'native').mkdir()
+        (self.source / 'native/Cargo.toml').touch()
+        jobs = self.data['actions/runs/1/jobs?per_page=100']['jobs']
+        with self.assertRaisesRegex(RuntimeError, 'native builds'):
+            self.inspect()
+        jobs.extend({'name': job, 'conclusion': 'success'} for job in
+                    ('native-windows-x86_64', 'native-linux-aarch64', 'native-macos-aarch64'))
+        self.assertEqual(self.inspect()['commit'], self.sha)
+        jobs[-1]['conclusion'] = 'failure'
+        with self.assertRaisesRegex(RuntimeError, 'native builds'):
+            self.inspect()
+
     def test_sodium_lighting_failure_blocks_upload(self):
         self.data['actions/runs/1/jobs?per_page=100']['jobs'][2]['conclusion'] = 'failure'
         with self.assertRaisesRegex(RuntimeError, 'Sodium lighting validation'):

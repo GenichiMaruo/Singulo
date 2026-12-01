@@ -9,9 +9,14 @@ from check_gametests import check, inventory, require_manifest, DEFAULT_NAMESPAC
 
 # 0.9.0 以降の 1.21.1 は NeoForge 版のみ（Forge 版は 0.8.1 まで）
 LOADERS = ('neoforge',)
+NATIVE_LIBRARIES = {
+    'windows-x86_64/singulo_native.dll',
+    'linux-x86_64/libsingulo_native.so', 'linux-aarch64/libsingulo_native.so',
+    'macos-x86_64/libsingulo_native.dylib', 'macos-aarch64/libsingulo_native.dylib',
+}
 
 
-def validate(root, loader, name=None, source=None):
+def validate(root, loader, name=None, source=None, require_native_bundle=False):
     if loader not in LOADERS:
         raise RuntimeError(f"Unsupported Minecraft 1.21.1 loader: {loader}")
     # Old tags predate the manifest. Parse their declarations, never their code.
@@ -43,6 +48,11 @@ def validate(root, loader, name=None, source=None):
         for n in names:
             if n.endswith('.class') and struct.unpack('>H', jar.read(n)[6:8])[0] > 65:
                 raise RuntimeError('Production class requires newer than Java 21: ' + n)
+        if require_native_bundle or (not local and (source / 'native/Cargo.toml').is_file()):
+            for library in NATIVE_LIBRARIES:
+                entry = 'META-INF/singulo/native/' + library
+                if entry not in names or not jar.getinfo(entry).file_size:
+                    raise RuntimeError('Missing native library in distribution: ' + library)
         meta = tomllib.loads(jar.read('META-INF/neoforge.mods.toml').decode())
         mod = next(m for m in meta['mods'] if m['modId'] == 'singulo')
         if name != f"Singulo-{mod['version']}-1.21.1N.jar":
@@ -58,5 +68,6 @@ if __name__ == '__main__':
     p.add_argument('--loader', choices=LOADERS, required=True)
     p.add_argument('--build-dir', type=Path, required=True)
     p.add_argument('--source', type=Path, help='Verified source checkout used for exact test membership')
+    p.add_argument('--require-native-bundle', action='store_true', help='Require all supported release platforms')
     a = p.parse_args()
-    validate(a.build_dir, a.loader, source=a.source)
+    validate(a.build_dir, a.loader, source=a.source, require_native_bundle=a.require_native_bundle)
