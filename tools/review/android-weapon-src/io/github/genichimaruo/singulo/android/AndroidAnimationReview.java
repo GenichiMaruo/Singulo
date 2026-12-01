@@ -1,6 +1,6 @@
 package io.github.genichimaruo.singulo.android;
 
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.client.AndroidModel;
@@ -148,10 +148,13 @@ public final class AndroidAnimationReview {
     private static void renderShiftWithOneBuffer(Minecraft mc) {
         var subject = SinguloEntities.SHIFT_ANDROID.get().create(mc.level);
         var renderer = mc.getEntityRenderDispatcher().getRenderer(subject);
-        try (var backing = new ByteBufferBuilder(32768)) {
+        var backing = new BufferBuilder(32768);
+        try {
             var buffers = MultiBufferSource.immediate(backing);
             renderer.render(subject, 0, .5F, new PoseStack(), buffers, LightTexture.FULL_BRIGHT);
             buffers.endBatch();
+        } finally {
+            backing.clear();
         }
     }
 

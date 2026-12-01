@@ -77,6 +77,7 @@ public class RayleighPanelBlock extends BaseEntityBlock {
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!(newState.getBlock() instanceof RayleighPanelBlock)) RayleighSky.unregister(level, pos);
+        if (!lab && !state.is(newState.getBlock())) io.github.genichimaruo.singulo.gravity.PanelTopology.changed(level, pos);
         super.onRemove(state, level, pos, newState, moved);
     }
 

@@ -1,6 +1,6 @@
 package io.github.genichimaruo.singulo.client;
 
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.AndroidKind;
@@ -8,13 +8,13 @@ import io.github.genichimaruo.singulo.android.RuinAndroid;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderLivingEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.client.event.RenderLivingEvent;
 
 /** Check the shared world/portrait contract on the renderer registered for every printable kind. */
-@EventBusSubscriber(modid = Singulo.MODID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = Singulo.MODID, value = Dist.CLIENT)
 public final class AndroidFrameReview {
     private static RuinAndroid subject;
     private static float expected;
@@ -22,7 +22,8 @@ public final class AndroidFrameReview {
 
     public static void verify(Minecraft mc) {
         boolean oldGui = AndroidRenderer.inGui;
-        try (var backing = new ByteBufferBuilder(32768)) {
+        var backing = new BufferBuilder(32768);
+        try {
             var buffers = MultiBufferSource.immediate(backing);
             for (var kind : AndroidKind.values()) {
                 verifyLongLivedGesture(mc, kind);
@@ -34,7 +35,7 @@ public final class AndroidFrameReview {
                 // Vanilla supplies the frame fraction in-world and always supplies 1 from InventoryScreen.
                 for (boolean portrait : new boolean[]{false, true, false}) {
                     AndroidRenderer.inGui = portrait;
-                    expected = portrait ? mc.getTimer().getGameTimeDeltaPartialTick(!mc.level.tickRateManager().isEntityFrozen(subject)) : .375F;
+                    expected = portrait ? mc.getFrameTime() : .375F;
                     rendered = false;
                     mc.getEntityRenderDispatcher().getRenderer(subject).render(subject, 0, portrait ? 1 : expected,
                             new PoseStack(), buffers, LightTexture.FULL_BRIGHT);
@@ -45,6 +46,7 @@ public final class AndroidFrameReview {
                 }
             }
         } finally {
+            backing.clear();
             subject = null;
             AndroidRenderer.inGui = oldGui;
         }
