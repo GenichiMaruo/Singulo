@@ -17,7 +17,6 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -35,7 +34,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
  * capacity は1 tick に運べる量、lossPerBlock は1ブロックごとの損失の割合。
  * 実際に電力が通っている道だけが光る（{@link CableBlockEntity} が通った面と量をクライアントへ送り、描画で光らせる）。
  */
-public class CableBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
+public class CableBlock extends CoveredConduitBlock {
     public static final Map<Direction, BooleanProperty> CONNECTIONS = new EnumMap<>(Direction.class);
     public static final net.minecraft.world.level.block.state.properties.EnumProperty<CableProfile.Straight> STRAIGHT =
             net.minecraft.world.level.block.state.properties.EnumProperty.create("straight", CableProfile.Straight.class);
@@ -144,93 +143,6 @@ public class CableBlock extends BaseEntityBlock implements SimpleWaterloggedBloc
         }
         return ConduitCover.shape(state, shape);
     }
-
-    // ------------------------------------------------------------------ カバー（{@link ConduitCover}）
-
-    @Override
-    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level,
-            BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
-            net.minecraft.world.phys.BlockHitResult hit) {
-        return ConduitCover.use(stack, state, level, pos, player, hand, hit);
-    }
-
-    /** はめ込みの次の tick に、ブロック入りの状態にする（{@link ConduitCover#settle}）。 */
-    @Override
-    protected void tick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
-        ConduitCover.settle(state, level, pos);
-    }
-
-    /** ブロック入りのカバーは、はめ込んだブロックと同じ爆発への強さ（{@link ConduitCover#explosionResistance}）。 */
-    @Override
-    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
-        return ConduitCover.explosionResistance(state, level, pos, explosion, super.getExplosionResistance(state, level, pos, explosion));
-    }
-
-    /** カバーがあれば、壊してもケーブルは残し、カバーを1つずつ外す（{@link ConduitCover#breakCover}）。 */
-    @Override
-    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
-                                       boolean willHarvest, net.minecraft.world.level.material.FluidState fluid) {
-        return !ConduitCover.breakCover(state, level, pos, player) && super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
-    }
-
-    @Override
-    protected float getDestroyProgress(BlockState state, net.minecraft.world.entity.player.Player player, BlockGetter level, BlockPos pos) {
-        return ConduitCover.destroyProgress(state, player, level, pos, super.getDestroyProgress(state, player, level, pos));
-    }
-
-    @Override
-    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return ConduitCover.collision(state, super.getCollisionShape(state, level, pos, context));
-    }
-
-    @Override
-    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
-        return ConduitCover.occlusion(state);
-    }
-
-    /** ブロック・ガラス入りのカバーは、はめ込んだブロックと同じに、ウィザーやエンダードラゴンに壊されない（コラプサー強化ブロックなど）。 */
-    @Override
-    public boolean canEntityDestroy(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
-        return ConduitCover.canEntityDestroy(state, level, pos, entity, super.canEntityDestroy(state, level, pos, entity));
-    }
-
-    /** 光るブロックをはめ込んだカバーは、そのブロックと同じに光る（明るさは場所ごとに違うので、状態だけでは決まらない）。 */
-    @Override
-    public boolean hasDynamicLightEmission(BlockState state) {
-        return ConduitCover.inlaid(state);
-    }
-
-    @Override
-    public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
-        return ConduitCover.inlaid(state) ? ConduitCover.lightEmission(state, level, pos) : super.getLightEmission(state, level, pos);
-    }
-
-    @Override
-    public net.minecraft.world.level.block.SoundType getSoundType(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos,
-            @Nullable net.minecraft.world.entity.Entity entity) {
-        if (ConduitCover.inlaid(state) && level.getBlockEntity(pos) instanceof ConduitCover.Holder holder
-                && holder.coverState() != null) {
-            return holder.coverState().getSoundType(level, pos, entity);
-        }
-        return super.getSoundType(state, level, pos, entity);
-    }
-
-    /** 枠だけ・カバーなしは光を通し、隣に陰を落とさない（ガラスのように）。ブロック入りはふつうのブロックと同じ。 */
-    @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
-        return !state.getValue(WATERLOGGED) && (ConduitCover.passesLight(state) || super.propagatesSkylightDown(state, level, pos));
-    }
-
-    @Override
-    protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
-        return ConduitCover.passesLight(state) && !state.getValue(WATERLOGGED) ? 0 : super.getLightBlock(state, level, pos);
-    }
-
-    @Override
-    protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
-        return ConduitCover.passesLight(state) ? 1.0F : super.getShadeBrightness(state, level, pos);
-    }
-
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
