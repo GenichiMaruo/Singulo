@@ -11,7 +11,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.LongTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -86,18 +87,18 @@ final class HologramFloor {
         int side = 2 * (int) Math.ceil(radius) + 1;
         int limit = side * side;
         var blocks = level.holderLookup(Registries.BLOCK);
-        ListTag list = tag.getList(key, Tag.TAG_COMPOUND);
+        ListTag list = tag.getListOrEmpty(key);
         for (int i = 0; i < Math.min(list.size(), limit); i++) {
-            CompoundTag e = list.getCompound(i);
-            if (!e.contains("pos", Tag.TAG_LONG) || !e.contains("was", Tag.TAG_COMPOUND)) continue;
-            BlockPos pos = BlockPos.of(e.getLong("pos"));
+            CompoundTag e = list.getCompoundOrEmpty(i);
+            if (!(e.get("pos") instanceof LongTag) || !(e.get("was") instanceof CompoundTag original)) continue;
+            BlockPos pos = BlockPos.of(e.getLongOr("pos", 0));
             if (!level.isInWorldBounds(pos) || !onFloor(pos, center, radius)) continue;
-            BlockState state = readOriginal(blocks, e.getCompound("was"));
+            BlockState state = readOriginal(blocks, original);
             if (state != null && (state.isAir() || state.canBeReplaced())) placed.putIfAbsent(pos, state);
         }
         if (legacyKey != null) {
             // Older Archivists recorded only positions. Restore air for those cells.
-            long[] old = tag.getLongArray(legacyKey);
+            long[] old = tag.getLongArray(legacyKey).orElseGet(() -> new long[0]);
             for (int i = 0; i < Math.min(old.length, limit); i++) {
                 BlockPos pos = BlockPos.of(old[i]);
                 if (level.isInWorldBounds(pos) && onFloor(pos, center, radius)) placed.putIfAbsent(pos, Blocks.AIR.defaultBlockState());
@@ -107,21 +108,20 @@ final class HologramFloor {
 
     @Nullable
     private static BlockState readOriginal(HolderGetter<Block> blocks, CompoundTag saved) {
-        if (!saved.contains("Name", Tag.TAG_STRING)) return null;
-        Identifier name = Identifier.tryParse(saved.getString("Name"));
+        if (!(saved.get("Name") instanceof StringTag)) return null;
+        Identifier name = Identifier.tryParse(saved.getStringOr("Name", ""));
         if (name == null) return null;
         var holder = blocks.get(ResourceKey.create(Registries.BLOCK, name));
         if (holder.isEmpty()) return null;
         Block block = holder.get().value();
         BlockState state = block.defaultBlockState();
         if (!saved.contains("Properties")) return state;
-        if (!saved.contains("Properties", Tag.TAG_COMPOUND)) return null;
-        CompoundTag values = saved.getCompound("Properties");
+        if (!(saved.get("Properties") instanceof CompoundTag values)) return null;
         if (values.size() > state.getProperties().size()) return null;
         for (String key : values.getAllKeys()) {
             Property<?> property = block.getStateDefinition().getProperty(key);
-            if (property == null || !values.contains(key, Tag.TAG_STRING)) return null;
-            state = withSavedValue(state, property, values.getString(key));
+            if (property == null || !(values.get(key) instanceof StringTag)) return null;
+            state = withSavedValue(state, property, values.getStringOr(key, ""));
             if (state == null) return null;
         }
         return state;

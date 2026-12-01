@@ -33,7 +33,7 @@ final class NineTailsJetImpact {
 
         Vec3 at = hit.getLocation().relative(face, 0.06);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 5, .09, .09, .09, .025);
-        float pitch = 2.6F + (level.random.nextFloat() - level.random.nextFloat()) * .8F;
+        float pitch = 2.6F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * .8F;
         level.playSound(null, at.x, at.y, at.z, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, .5F, pitch);
     }
 

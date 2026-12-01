@@ -9,8 +9,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.nbt.NumericTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -250,7 +251,7 @@ public final class ArenaHold {
         t.putDouble("height", height);
         ListTag ids = new ListTag();
         for (UUID id : insiders) {
-            ids.add(NbtUtils.createUUID(id));
+            ids.add(new IntArrayTag(UUIDUtil.uuidToIntArray(id)));
         }
         t.put("insiders", ids);
         tag.put("arena", t);
@@ -258,10 +259,10 @@ public final class ArenaHold {
 
     public void load(CompoundTag tag) {
         insiders.clear();
-        CompoundTag t = tag.getCompound("arena");
+        CompoundTag t = tag.getCompoundOrEmpty("arena");
         Vec3 savedBase = readAnchor(owner, t, "x", "y", "z");
-        radius = t.getDouble("radius");
-        height = t.getDouble("height");
+        radius = t.getDoubleOr("radius", 0);
+        height = t.getDoubleOr("height", 0);
         up = savedBase != null && validDimensions(radius, height);
         base = up ? savedBase : Vec3.ZERO;
         if (!up) {
@@ -280,18 +281,19 @@ public final class ArenaHold {
 
     @Nullable
     static Vec3 readAnchor(Entity boss, CompoundTag tag, String x, String y, String z) {
-        if (!tag.contains(x, Tag.TAG_ANY_NUMERIC) || !tag.contains(y, Tag.TAG_ANY_NUMERIC) || !tag.contains(z, Tag.TAG_ANY_NUMERIC)) {
+        if (!(tag.get(x) instanceof NumericTag) || !(tag.get(y) instanceof NumericTag) || !(tag.get(z) instanceof NumericTag)) {
             return null;
         }
-        Vec3 point = new Vec3(tag.getDouble(x), tag.getDouble(y), tag.getDouble(z));
+        Vec3 point = new Vec3(tag.getDoubleOr(x, Double.NaN), tag.getDoubleOr(y, Double.NaN), tag.getDoubleOr(z, Double.NaN));
         return HologramFloor.localAnchor(boss, point) ? point : null;
     }
 
     static void readInsiders(CompoundTag tag, Set<UUID> target) {
-        ListTag list = tag.getList("insiders", Tag.TAG_INT_ARRAY);
+        ListTag list = tag.getListOrEmpty("insiders");
         for (int i = 0; i < Math.min(list.size(), 1024); i++) {
-            if (list.getIntArray(i).length == 4) {
-                target.add(NbtUtils.loadUUID(list.get(i)));
+            int[] encoded = list.getIntArray(i).orElse(null);
+            if (encoded != null && encoded.length == 4) {
+                target.add(UUIDUtil.uuidFromIntArray(encoded));
             }
         }
     }

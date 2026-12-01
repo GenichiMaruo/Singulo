@@ -89,10 +89,10 @@ public final class EnergyNetwork {
         }
     }
     private record Endpoint(BlockPos pos, Direction side, Node node,
-                            @Nullable BlockCapabilityCache<IEnergyStorage, Direction> cache) {
+                            @Nullable BlockCapabilityCache<EnergyHandler, @Nullable Direction> cache) {
         static Endpoint device(Level level, BlockPos pos, Direction side, Node node) {
             var cache = level instanceof ServerLevel server
-                    ? BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, server, pos, side) : null;
+                    ? BlockCapabilityCache.create(Capabilities.Energy.BLOCK, server, pos, side) : null;
             return new Endpoint(pos, side, node, cache);
         }
     }
@@ -316,6 +316,7 @@ public final class EnergyNetwork {
         if (now != tick) { state = new State(); tick = now; }
     }
     private EnergyHandler capability(Endpoint e) {
+        if (e.cache != null) return e.cache.getCapability();
         return level.isLoaded(e.pos) ? level.getCapability(Capabilities.Energy.BLOCK,e.pos,e.side) : null;
     }
     private static long probeExtract(EnergyHandler source, long amount, TransactionContext parent) {
@@ -368,7 +369,7 @@ public final class EnergyNetwork {
         State s = state;
         Direction face = source == null ? Direction.DOWN : direction(source,entry);
         if (face == null) face = Direction.DOWN;
-        Endpoint caller = new Endpoint(source == null ? entry : source,face,node);
+        Endpoint caller = new Endpoint(source == null ? entry : source,face,node,null);
         EnergyHandler callerCap = source == null ? null : capability(caller);
         long callerLeft = Math.min(amount,sourceLeft(s,caller,callerCap,amount,transaction));
         long callerPaid = 0;
