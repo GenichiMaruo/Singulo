@@ -46,7 +46,7 @@ jobs:
           cargo build --locked --release --manifest-path native/Cargo.toml --target x86_64-apple-darwin
           mkdir -p build/native-bundle/macos-x86_64
           cp native/target/x86_64-apple-darwin/release/libsingulo_native.dylib build/native-bundle/macos-x86_64/
-          lipo -verify_arch x86_64 build/native-bundle/macos-x86_64/libsingulo_native.dylib
+          lipo build/native-bundle/macos-x86_64/libsingulo_native.dylib -verify_arch x86_64
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: native-${{ github.sha }}-${{ matrix.platform }}
