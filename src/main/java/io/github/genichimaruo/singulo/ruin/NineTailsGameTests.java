@@ -20,7 +20,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
@@ -33,7 +32,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.NeoForge;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.PlayLevelSoundEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -526,7 +525,7 @@ public final class NineTailsGameTests {
 
     /** 必殺技「光砲」: 部屋の上空へ浮き上がって溜め、照射の間に当たる所が相手へ寄っていき、届くと焼く（溜めの間は当たらない）。 */
     // 天井の囲いがあると光線が床へ届かない。光線がほかの検査の場所へ届かないよう、別の組で走らせる
-    @GameTest(template = EMPTY, timeoutTicks = 260, skyAccess = true, batch = "nine_tails_rays")
+    @GameTest(template = EMPTY, timeoutTicks = 260, batch = "nine_tails_rays")
     public static void nineTailsRaysRiseAndBurnTheTarget(GameTestHelper h) {
         NineTails b = boss(h, new BlockPos(4, 0, 4));
         Husk target = dummy(h, new BlockPos(4, 0, 7));
@@ -549,22 +548,22 @@ public final class NineTailsGameTests {
                 }).thenSucceed();
     }
 
-    @GameTest(template = "forge", timeoutTicks = 170, skyAccess = true, batch = "nine_tails_salvos")
+    @GameTest(template = "forge", timeoutTicks = 170, batch = "nine_tails_salvos")
     public static void nineTailsSoloWithSpectatorsFiresFiveRays(GameTestHelper h) {
         checkSalvo(h, 1, false);
     }
 
-    @GameTest(template = "forge", timeoutTicks = 170, skyAccess = true, batch = "nine_tails_salvos")
+    @GameTest(template = "forge", timeoutTicks = 170, batch = "nine_tails_salvos")
     public static void nineTailsDuoSplitsSevenRays(GameTestHelper h) {
         checkSalvo(h, 2, false);
     }
 
-    @GameTest(template = "forge", timeoutTicks = 170, skyAccess = true, batch = "nine_tails_salvos")
+    @GameTest(template = "forge", timeoutTicks = 170, batch = "nine_tails_salvos")
     public static void nineTailsTrioSplitsNineRaysAndLosesBrokenPorts(GameTestHelper h) {
         checkSalvo(h, 3, true);
     }
 
-    @GameTest(template = "forge", timeoutTicks = 170, skyAccess = true, batch = "nine_tails_salvos")
+    @GameTest(template = "forge", timeoutTicks = 170, batch = "nine_tails_salvos")
     public static void nineTailsLargerPartySharesNineRays(GameTestHelper h) {
         checkSalvo(h, 4, false);
     }
@@ -572,11 +571,11 @@ public final class NineTailsGameTests {
     static ServerPlayer rayPlayer(GameTestHelper h, Vec3 feet, GameType mode) {
         var level = h.getLevel();
         UUID id = UUID.randomUUID();
-        var cookie = CommonListenerCookie.createInitial(new GameProfile(id, "ray-" + id.toString().substring(0, 8)), false);
-        var player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+        var profile = new GameProfile(id, "ray-" + id.toString().substring(0, 8));
+        var player = new ServerPlayer(level.getServer(), level, profile);
         var connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
-        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+        level.getServer().getPlayerList().placeNewPlayer(connection, player);
         TestScope.ownPlayer(h, player);
         player.setGameMode(mode);
         player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(250);
@@ -705,8 +704,8 @@ public final class NineTailsGameTests {
             if (event.getLevel() == level && event.getPosition().distanceToSqr(hit.getLocation()) < .1
                     && event.getSound() != null && event.getSound().value() == SoundEvents.LAVA_EXTINGUISH) coolingSounds[0]++;
         };
-        NeoForge.EVENT_BUS.addListener(listen);
-        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(listen));
+        MinecraftForge.EVENT_BUS.addListener(listen);
+        TestScope.of(h).defer(() -> MinecraftForge.EVENT_BUS.unregister(listen));
         Block[][] materials = {
                 {Blocks.MOSSY_STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS},
                 {SinguloBlocks.PRISTINE_RUIN_PANEL.get(), SinguloBlocks.CRACKED_RUIN_PANEL.get()},
@@ -745,7 +744,7 @@ public final class NineTailsGameTests {
     }
 
     /** 光砲は宙にいる相手の体ではなく、足もとの地面から胴の高さを狙う（跳んだり打ち上げられたりしても光線が上下しない）。 */
-    @GameTest(template = "huge", timeoutTicks = 140, skyAccess = true, batch = "nine_tails_rays_airborne")
+    @GameTest(template = "huge", timeoutTicks = 140, batch = "nine_tails_rays_airborne")
     public static void nineTailsRaysAimAboveTheFootingWhileAirborne(GameTestHelper h) {
         NineTails b = boss(h, new BlockPos(7, 0, 7));
         Husk target = dummy(h, new BlockPos(2, 0, 7));
@@ -763,13 +762,13 @@ public final class NineTailsGameTests {
         });
         h.startSequence().thenWaitUntil(() -> atMoveTick(h, b, NineTails.RAY_FIRE + 8))
                 .thenExecute(() -> {
-                    double torso = floor[0] + target.getDimensions(net.minecraft.world.entity.Pose.STANDING).height() * 0.60;
+                    double torso = floor[0] + target.getDimensions(net.minecraft.world.entity.Pose.STANDING).height * 0.60;
                     h.assertTrue(Math.abs(b.aim().y - torso) < 0.05, "宙にいる相手の体を狙った: " + (b.aim().y - floor[0]));
                     b.discard();
                 }).thenSucceed();
     }
 
-    @GameTest(template = "huge", timeoutTicks = 140, skyAccess = true, batch = "nine_tails_rays")
+    @GameTest(template = "huge", timeoutTicks = 140, batch = "nine_tails_rays")
     public static void nineTailsRaysReadMovementButCommitTheFirstMarks(GameTestHelper h) {
         NineTails b = boss(h, new BlockPos(7, 0, 7));
         Husk runner = dummy(h, new BlockPos(2, 0, 7));
@@ -816,7 +815,7 @@ public final class NineTailsGameTests {
                 }).thenSucceed();
     }
 
-    @GameTest(template = "forge", timeoutTicks = 100, skyAccess = true, batch = "nine_tails_rays")
+    @GameTest(template = "forge", timeoutTicks = 100, batch = "nine_tails_rays")
     public static void nineTailsFocusedRayGrazesOnlyInsideItsMarkedRadius(GameTestHelper h) {
         NineTails b = boss(h, new BlockPos(20, 0, 9));
         Husk target = dummy(h, new BlockPos(25, 0, 9));
@@ -846,12 +845,12 @@ public final class NineTailsGameTests {
                 }).thenSucceed();
     }
 
-    @GameTest(template = "forge", timeoutTicks = 180, skyAccess = true, batch = "nine_tails_rays")
+    @GameTest(template = "forge", timeoutTicks = 180, batch = "nine_tails_rays")
     public static void nineTailsRaysClearTheMaskedBody(GameTestHelper h) {
         checkRayPerch(h, false);
     }
 
-    @GameTest(template = "forge", timeoutTicks = 180, skyAccess = true, batch = "nine_tails_rays")
+    @GameTest(template = "forge", timeoutTicks = 180, batch = "nine_tails_rays")
     public static void nineTailsRaysClearTheFiveTailBody(GameTestHelper h) {
         checkRayPerch(h, true);
     }
@@ -897,7 +896,7 @@ public final class NineTailsGameTests {
                 }).thenSucceed();
     }
 
-    @GameTest(template = "forge", timeoutTicks = 140, skyAccess = true, batch = "nine_tails_rays")
+    @GameTest(template = "forge", timeoutTicks = 140, batch = "nine_tails_rays")
     public static void nineTailsRayWarningStopsOnTheActualWall(GameTestHelper h) {
         NineTails b = boss(h, new BlockPos(20, 0, 9));
         Husk target = dummy(h, new BlockPos(25, 0, 9));
@@ -951,7 +950,7 @@ public final class NineTailsGameTests {
                 }).thenSucceed();
     }
 
-    @GameTest(template = "huge", timeoutTicks = 140, skyAccess = true, batch = "nine_tails_rays")
+    @GameTest(template = "huge", timeoutTicks = 140, batch = "nine_tails_rays")
     public static void nineTailsRayCannotBurnThroughASlab(GameTestHelper h) {
         NineTails b = boss(h, new BlockPos(7, 0, 6));
         Husk target = dummy(h, new BlockPos(7, 0, 7));
@@ -1089,7 +1088,7 @@ public final class NineTailsGameTests {
         NineTails b = boss(h, new BlockPos(4, 1, 4));
         h.runAfterDelay(5, () -> b.setAirSupply(0));
         h.runAfterDelay(90, () -> {
-            h.assertTrue(b.isEyeInFluidType(net.minecraftforge.common.NeoForgeMod.WATER_TYPE.value()), "九尾が水に沈んでいない");
+            h.assertTrue(b.isEyeInFluid(net.minecraft.tags.FluidTags.WATER), "九尾が水に沈んでいない");
             h.assertTrue(b.getHealth() == b.getMaxHealth(), "水の中で窒息した: " + b.getHealth());
             b.discard();
             h.succeed();

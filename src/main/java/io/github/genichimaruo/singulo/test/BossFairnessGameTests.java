@@ -261,7 +261,12 @@ public final class BossFairnessGameTests {
         call(b, LastArchivist.class, "fillFloor", helper);
         helper.assertFalse(helper.getLevel().getBlockState(pos).is(Blocks.WATER), "床で埋まらない");
         LastArchivist reloaded = archivist(helper);
-        reloaded.load(b.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+        var holo = SinguloBlocks.ARENA_HOLOGRAM.get().defaultBlockState();
+        level.setBlock(legacy, holo, 3);
+        level.setBlock(wrongLayer, holo, 3);
+        var saved = b.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        saved.putLongArray("hologram", new long[] {pos.asLong(), legacy.asLong(), wrongLayer.asLong()});
+        reloaded.load(saved);
         call(reloaded, LastArchivist.class, "clearFloor", helper);
         helper.assertTrue(helper.getLevel().getBlockState(pos).is(Blocks.WATER), "元の水に戻らない: " + helper.getLevel().getBlockState(pos));
         helper.assertTrue(level.getBlockState(legacy).isAir(), "旧形式の床を空気に戻さない");

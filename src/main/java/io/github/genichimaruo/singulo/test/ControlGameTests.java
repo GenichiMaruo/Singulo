@@ -215,21 +215,21 @@ public final class ControlGameTests {
         });
     }
 
-    /** Singulo 以外のモブは爆弾に気づけない: ブリーズ（飛び道具を何でもはね返す）に当たっても、はね返らずにその場で開く。 */
-    @GameTest(template = EMPTY, batch = "breeze_bomb", timeoutTicks = 80)
-    public static void breezeCannotDeflectBlackHoleBomb(GameTestHelper helper) {
-        var breeze = helper.spawnWithNoFreeWill(EntityType.BREEZE, new BlockPos(4, 1, 5));
+    /** Vanilla mobs, unlike selected Singulo bosses, cannot deflect a black-hole bomb. */
+    @GameTest(template = EMPTY, batch = "vanilla_mob_bomb", timeoutTicks = 80)
+    public static void vanillaMobCannotDeflectBlackHoleBomb(GameTestHelper helper) {
+        var target = helper.spawnWithNoFreeWill(EntityType.SKELETON, new BlockPos(4, 1, 5));
         Zombie thrower = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 1, 1));
         BlackHoleBomb bomb = new BlackHoleBomb(helper.getLevel(), thrower);
         bomb.setPos(helper.absoluteVec(new Vec3(4.5, 2.2, 2.5)));
         bomb.setDeltaMovement(0, 0, 0.8);
         helper.getLevel().addFreshEntity(bomb);
-        Vec3 at = breeze.position().add(0, 1, 0);       // ブリーズは開いた穴に吸い寄せられるので、出した場所で確かめる
+        Vec3 at = target.position().add(0, 1, 0);       // バニラのMobは開いた穴に吸い寄せられるので、出した場所で確かめる
         helper.succeedWhen(() -> {
             helper.assertFalse(bomb.isAlive(), "爆弾がまだ飛んでいる");
-            // はね返されたら投げたゾンビの方へ戻って開く。ブリーズのいた所で開いていれば、はね返っていない
+            // はね返されたら投げたゾンビの方へ戻って開く。バニラのMobのいた所で開いていれば、はね返っていない
             helper.assertFalse(helper.getLevel().getEntitiesOfClass(io.github.genichimaruo.singulo.reactor.MicroBlackHole.class,
-                    new net.minecraft.world.phys.AABB(at, at).inflate(1.5)).isEmpty(), "ブリーズに当たった所でブラックホールが開かない（はね返された）");
+                    new net.minecraft.world.phys.AABB(at, at).inflate(1.5)).isEmpty(), "バニラのMobに当たった所でブラックホールが開かない（はね返された）");
         });
     }
 }

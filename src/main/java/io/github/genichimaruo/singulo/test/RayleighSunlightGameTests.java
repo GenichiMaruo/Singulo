@@ -55,6 +55,10 @@ public final class RayleighSunlightGameTests {
         });
     }
 
+    private static void filterLayer(GameTestHelper h, net.minecraft.world.level.block.state.BlockState state) {
+        for (int x = 1; x <= 3; x++) for (int z = 1; z <= 3; z++) h.setBlock(new BlockPos(x, 3, z), state);
+    }
+
     @GameTest(template = "empty")
     public static void skylightUsesVanillaGlassWaterAndOpaqueOcclusion(GameTestHelper h) {
         io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h);
