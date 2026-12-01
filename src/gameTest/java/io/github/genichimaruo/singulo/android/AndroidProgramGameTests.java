@@ -103,9 +103,10 @@ public final class AndroidProgramGameTests {
     public static void programSplitsBulkCargoAcrossAvailableSlots(GameTestHelper h) {
         BlockPos stock = new BlockPos(3, 1, 2);
         ChestBlockEntity from = chest(h, stock);
-        from.setItem(0, new ItemStack(Items.IRON_INGOT));
-        // Expose one large stack through the real block capability, as bulk storage can do.
-        from.getItem(0).setCount(150);
+        // Vanilla limits each storage slot; the legal bulk deposit spans three slots.
+        from.setItem(0, new ItemStack(Items.IRON_INGOT, 64));
+        from.setItem(1, new ItemStack(Items.IRON_INGOT, 64));
+        from.setItem(2, new ItemStack(Items.IRON_INGOT, 22));
         RuinAndroid a = android(h, new BlockPos(2, 1, 2), "say(take('source', 'iron_ingot', 128))",
                 List.of(new AndroidProgram.Point("source", h.absolutePos(stock))));
         int[] slots = a.carrySlots();
@@ -115,7 +116,7 @@ public final class AndroidProgramGameTests {
                 "収納の見積もりが2枠の合計と違う");
         h.succeedWhen(() -> {
             h.assertTrue(a.programStatus() == AndroidProgram.P_DONE, "取り出しの途中");
-            h.assertTrue(from.getItem(0).getCount() == 22 && a.programLog().contains("128"), "取り出し数が違う");
+            h.assertTrue(count(from, Items.IRON_INGOT) == 22 && a.programLog().contains("128"), "取り出し数が違う");
             for (int i = 0; i < 2; i++) {
                 ItemStack stack = a.inventory().getItem(slots[i]);
                 h.assertTrue(stack.is(Items.IRON_INGOT) && stack.getCount() == 64, "取り出した鉄が荷物から消えた");
@@ -217,10 +218,11 @@ public final class AndroidProgramGameTests {
         locked.setItem(0, new ItemStack(Items.IRON_INGOT, 2));
         var access = h.getLevel().registryAccess();
         var lockedData = locked.saveWithoutMetadata(access);
-        lockedData.store(net.minecraft.world.LockCode.TAG_LOCK, net.minecraft.world.LockCode.CODEC,
-                new net.minecraft.world.LockCode(net.minecraft.advancements.criterion.ItemPredicate.Builder.item()
-                        .of(access.lookupOrThrow(net.minecraft.core.registries.Registries.ITEM), Items.TRIPWIRE_HOOK).build()));
+        var keyPredicate = new net.minecraft.nbt.CompoundTag();
+        keyPredicate.putString("items", "minecraft:tripwire_hook");
+        lockedData.put(net.minecraft.world.LockCode.TAG_LOCK, keyPredicate);
         io.github.genichimaruo.singulo.test.harness.TestNbt.load(locked, lockedData, access);
+        h.assertTrue(locked.isLocked(), "26.1.2 test fixture did not load the chest lock");
         Consumer<PlayerInteractEvent.RightClickBlock> deny = e -> {
             if (e.getPos().equals(guarded)) {
                 e.setCanceled(true);

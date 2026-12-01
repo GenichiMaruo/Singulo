@@ -128,7 +128,8 @@ public final class AndroidProgramCombatGameTests {
             h.assertTrue(husk != null, "まだ出していない");
             h.assertTrue(!husk.isAlive(), "範囲の中のモブを倒さない: " + husk.getHealth() + " at " + husk.position().subtract(Vec3.atCenterOf(h.absolutePos(POST))) + " log " + a.programLog() + " target " + a.getTarget() + " state " + a.state() + " android " + a.position().subtract(Vec3.atCenterOf(h.absolutePos(POST))) + " charge " + a.charge() + " hp " + a.getHealth() + " lastHurt " + husk.getLastDamageSource() + " inv " + husk.invulnerableTime + " status " + a.programStatus());
             h.assertTrue(a.programLog().contains("minecraft:husk True"), "倒した結果が違う: " + a.programLog());
-            h.assertTrue(a.blockPosition().equals(h.absolutePos(POST.above())), "持ち場の上へ戻らない: " + a.blockPosition());
+            h.assertTrue(a.blockPosition().equals(h.absolutePos(POST.above())), "持ち場の上へ戻らない: " + a.blockPosition() + " distance " + a.position().distanceTo(Vec3.atBottomCenterOf(h.absolutePos(POST.above())))
+                    + " status/log " + a.programStatus() + " " + a.programLog() + " state/target " + a.state() + "/" + a.getTarget());
             a.discard();
         });
     }
@@ -170,7 +171,9 @@ public final class AndroidProgramCombatGameTests {
             }
         });
         h.succeedWhen(() -> {
-            h.assertTrue(moved[0], "攻撃を始めない");
+            h.assertTrue(moved[0], "Program never acquired the target: state=" + a.state() + ", status=" + a.programStatus()
+                    + ", log=" + a.programLog() + ", pos=" + a.position().subtract(Vec3.atBottomCenterOf(h.absolutePos(POST.above())))
+                    + ", mob=" + (holder[0] == null ? "none" : holder[0].position().subtract(Vec3.atCenterOf(h.absolutePos(POST)))));
             h.assertTrue(a.programLog().contains("minecraft:husk False"), "範囲を出ても攻撃をやめない: " + a.programLog());
             h.assertTrue(a.getTarget() == null, "範囲を出た相手を狙い続ける");
             holder[0].discard();
