@@ -1,14 +1,17 @@
 package io.github.genichimaruo.singulo.android;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.android.program.ProgramCardItem;
+import io.github.genichimaruo.singulo.android.work.WorkLocationCardItem;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -32,12 +35,31 @@ public final class AndroidProgramGameTests {
     private AndroidProgramGameTests() {}
 
     private static RuinAndroid android(GameTestHelper h, BlockPos at, String source, List<AndroidProgram.Point> points) {
-        RuinAndroid a = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
+        var level = h.getLevel();
+        h.setBlock(at.below(), SinguloBlocks.ANDROID_STATION.get());
+        AndroidStationBlockEntity station = h.getBlockEntity(at.below());
+        RuinAndroid a = SinguloEntities.BLADE_ANDROID.get().create(level);
+        UUID owner = UUID.randomUUID();
+        // Load the same guard registration the station persists after printing.
+        var saved = station.saveWithoutMetadata(level.registryAccess());
+        saved.putUUID("android0", a.getUUID());
+        station.loadWithComponents(saved, level.registryAccess());
+        station.setOwner(owner);
+        ItemStack card = new ItemStack(SinguloItems.PROGRAM_CARD.get());
+        ProgramCardItem.setSource(card, source);
+        station.items().setStackInSlot(AndroidStationBlockEntity.SLOT_PROGRAM, card);
+        for (int i = 0; i < points.size(); i++) {
+            AndroidProgram.Point point = points.get(i);
+            ItemStack location = new ItemStack(SinguloItems.WORK_LOCATION_CARD.get());
+            WorkLocationCardItem.record(location, level, point.pos(), level.getBlockState(point.pos()).getBlock());
+            location.set(DataComponents.CUSTOM_NAME, Component.literal(point.name()));
+            station.items().setStackInSlot(AndroidStationBlockEntity.SLOT_ROUTE + i, location);
+        }
+        station.press(AndroidStationBlockEntity.BUTTON_MODE_PROGRAM);
         a.moveTo(Vec3.atBottomCenterOf(h.absolutePos(at)), 0, 0);
-        h.getLevel().addFreshEntity(a);
-        a.makeGuard(java.util.UUID.randomUUID(), h.absolutePos(at), RuinAndroid.MODE_PROGRAM, 0);
+        a.makeGuard(owner, station.getBlockPos(), RuinAndroid.MODE_PROGRAM, 0);
         a.setCharge(a.maxCharge());
-        a.setProgram(source, points);
+        level.addFreshEntity(a);
         return a;
     }
 
@@ -160,22 +182,28 @@ public final class AndroidProgramGameTests {
     public static void programMinesWithTheUpgrade(GameTestHelper h) {
         BlockPos stone = new BlockPos(3, 1, 2);
         h.setBlock(stone, Blocks.STONE);
-        String source = "ok = mine(pos(" + h.absolutePos(stone).getX() + ", " + h.absolutePos(stone).getY() + ", " + h.absolutePos(stone).getZ()
-                + "))\nsay(ok, count('cobblestone'))\n";
-        RuinAndroid without = android(h, new BlockPos(2, 1, 2), source, List.of());
-        h.runAtTickTime(10, () -> {
-            h.assertTrue(without.programStatus() == AndroidProgram.P_ERROR && without.programMessage().contains("needs_mining_upgrade"),
-                    "採掘アップグレードなしで掘ろうとした: " + without.programMessage());
-            h.assertBlockPresent(Blocks.STONE, stone);
-            without.inventory().setItem(RuinAndroid.SLOT_MINING, new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id("android_mining_upgrade"))));
-            without.restartProgram();
-        });
-        h.runAtTickTime(12, () -> h.succeedWhen(() -> {
-            h.assertBlockNotPresent(Blocks.STONE, stone);
-            h.assertTrue(without.programStatus() == AndroidProgram.P_DONE && without.programMessage().equals("s\u0001True 1"),
-                    "掘った結果が違う: " + without.programStatus() + " " + without.programMessage());
-            without.discard();
-        }));
+        BlockPos at = new BlockPos(2, 1, 2);
+        RuinAndroid guard = android(h, at, "say(mine('stone'), count('cobblestone'))",
+                List.of(new AndroidProgram.Point("stone", h.absolutePos(stone))));
+        AndroidStationBlockEntity station = h.getBlockEntity(at.below());
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(guard.programStatus() == AndroidProgram.P_ERROR,
+                        "採掘アップグレードなしの実行が停止しない: " + guard.programMessage()))
+                .thenIdle(20) // The guard must keep its station and program across the periodic registration check.
+                .thenExecute(() -> {
+                    h.assertTrue(guard.programMessage().contains("needs_mining_upgrade"), "停止理由が違う: " + guard.programMessage());
+                    h.assertBlockPresent(Blocks.STONE, stone);
+                    guard.inventory().setItem(RuinAndroid.SLOT_MINING, new ItemStack(SinguloItems.ANDROID_MINING_UPGRADE.get()));
+                    station.press(AndroidStationBlockEntity.BUTTON_PROGRAM_RESTART);
+                })
+                .thenWaitUntil(() -> h.assertTrue(guard.programStatus() == AndroidProgram.P_DONE,
+                        "採掘が完了しない: " + guard.programStatus() + " " + guard.programMessage()))
+                .thenExecute(() -> {
+                    h.assertBlockNotPresent(Blocks.STONE, stone);
+                    h.assertTrue(guard.programMessage().equals("s\u0001True 1"), "掘った結果が違う: " + guard.programMessage());
+                    guard.discard();
+                })
+                .thenSucceed();
     }
 
     /** ほかの mod の守り（右クリックの取り消し）がある入れ物からは取らない。 */
