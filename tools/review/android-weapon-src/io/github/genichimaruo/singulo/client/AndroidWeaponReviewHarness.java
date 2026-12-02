@@ -30,7 +30,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
-/** A real blade and dagger on either side of glass, photographed with a matching empty scene. */
+/** Real weapons on either side of glass and gravitational distortion, with matching reference frames. */
 @EventBusSubscriber(modid = Singulo.MODID, value = Dist.CLIENT)
 public final class AndroidWeaponReviewHarness {
     private static final String OUTPUT = System.getProperty("singulo.androidWeaponOutput");
@@ -45,7 +45,8 @@ public final class AndroidWeaponReviewHarness {
 
     private enum Scene {
         CLEAR("clear", 0), STAIRS_BACK("stairs-back", 2), STAIRS_FRONT("stairs-front", -2),
-        RED_BACK("red-back", 2), RED_FRONT("red-front", -2), OPAQUE_FRONT("opaque-front", -2);
+        RED_BACK("red-back", 2), RED_FRONT("red-front", -2), OPAQUE_FRONT("opaque-front", -2),
+        CIEL_BEHIND_LENS("ciel-behind-lens", 0), CIEL_IN_FRONT("ciel-in-front", 0);
 
         final String name;
         final int z;
@@ -55,9 +56,11 @@ public final class AndroidWeaponReviewHarness {
             this.z = z;
         }
 
+        boolean ciel() { return this == CIEL_BEHIND_LENS || this == CIEL_IN_FRONT; }
+
         BlockState block() {
             return switch (this) {
-                case CLEAR -> Blocks.AIR.defaultBlockState();
+                case CLEAR, CIEL_BEHIND_LENS, CIEL_IN_FRONT -> Blocks.AIR.defaultBlockState();
                 case OPAQUE_FRONT -> Blocks.GRAY_CONCRETE.defaultBlockState();
                 case RED_BACK, RED_FRONT -> Blocks.RED_STAINED_GLASS.defaultBlockState();
                 case STAIRS_BACK, STAIRS_FRONT -> BuiltInRegistries.BLOCK.get(Singulo.id("android_gate_glass_stairs"))
@@ -68,10 +71,10 @@ public final class AndroidWeaponReviewHarness {
 
     private static GraphicsStatus mode() { return MODES.get(frame / FRAMES_PER_MODE); }
     private static Scene scene() { return SCENES.get(frame % FRAMES_PER_MODE / 2); }
-    private static boolean withSubjects() { return frame % 2 == 0; }
+    private static boolean firstCapture() { return frame % 2 == 0; }
 
     private static void pose(RuinAndroid android) {
-        float yaw = android.getX() < 0.5 ? 148 : -146;
+        float yaw = scene().ciel() ? 25 : android.getX() < 0.5 ? 148 : -146;
         android.setYRot(yaw);
         android.setYBodyRot(yaw);
         android.setYHeadRot(yaw);
@@ -106,7 +109,9 @@ public final class AndroidWeaponReviewHarness {
             for (var p : BlockPos.betweenClosed(-5, 180, 4, 5, 185, 4)) level.setBlockAndUpdate(p, gray);
         }
         for (var old : level.getEntitiesOfClass(RuinAndroid.class, SCENE_BOUNDS)) old.discard();
-        if (withSubjects()) {
+        if (scene().ciel()) {
+            spawn(level, SinguloEntities.GUNNER_ANDROID.get(), 0.5);
+        } else if (firstCapture()) {
             spawn(level, SinguloEntities.BLADE_ANDROID.get(), -0.37);
             spawn(level, SinguloEntities.BIT_ANDROID.get(), 1.37);
         }
@@ -161,7 +166,30 @@ public final class AndroidWeaponReviewHarness {
             android.tickCount = 120;
             pose(android);
         }
-        if (visible.size() == (withSubjects() ? 2 : 0)) settled++;
+        int subjects = scene().ciel() ? 1 : firstCapture() ? 2 : 0;
+        if (visible.size() == subjects) settled++;
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void lens(RenderLevelStageEvent event) {
+        if (!ready || captured) return;
+        if (scene() == Scene.RED_FRONT || scene() == Scene.RED_BACK) {
+            // Warp the floor/wall seam off to the right while the blade and dagger still overlap ordinary glass.
+            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
+                GravitationalLensing.addDistortion(new Vec3(-0.40, 180.70, -2), 0.14F, 1, 0.32F);
+            }
+            return;
+        }
+        if (!scene().ciel()) return;
+        boolean foreground = scene() == Scene.CIEL_IN_FRONT;
+        // Without glass the reference is the completely assembled gun warped once by the real GPU shader.
+        // For the foreground control the reference is the unwarped gun.
+        if (!firstCapture() && foreground) return;
+        var stage = firstCapture() ? RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES : RenderLevelStageEvent.Stage.AFTER_LEVEL;
+        if (event.getStage() == stage) {
+            var center = new Vec3(0.28, 180.94, foreground ? 2.8 : -1.7);
+            GravitationalLensing.addDistortion(center, 0.35F, 1, 1.15F);
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -175,7 +203,8 @@ public final class AndroidWeaponReviewHarness {
         }
         Path dir = Path.of(OUTPUT);
         Files.createDirectories(dir);
-        String name = mode().name().toLowerCase(Locale.ROOT) + "-" + scene().name + (withSubjects() ? "-subjects.png" : "-empty.png");
+        String suffix = scene().ciel() ? (firstCapture() ? "-actual" : "-reference") : (firstCapture() ? "-subjects" : "-empty");
+        String name = mode().name().toLowerCase(Locale.ROOT) + "-" + scene().name + suffix + ".png";
         try (var shot = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
             shot.writeToFile(dir.resolve(name));
         }

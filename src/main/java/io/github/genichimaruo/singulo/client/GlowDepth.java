@@ -358,7 +358,9 @@ final class GlowDepth extends RenderType {
             solidDepthFresh = false;
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
             active = false;
-            boolean needsDepth = anyPending() || GravitationalLensing.needsWorldDepth();
+            boolean worldLens = GravitationalLensing.needsWorldDepth();
+            boolean needsDepth = anyPending() || worldLens;
+            boolean lensWeapons = worldLens && AndroidWeaponLight.canPrepareLensing();
             solidDepthFresh = false;
             boolean weapons = AndroidWeaponLight.hasQueuedLayer();
             if (!glowPending && !needsDepth && !weapons) return;
@@ -378,7 +380,7 @@ final class GlowDepth extends RenderType {
                 shared.endBatch(RenderType.entitySolid(FxDraw.WHITE));
                 shared.endBatch(RenderType.entityCutoutNoCull(FxDraw.WHITE));
                 for (RenderType type : opaqueBlockLayers) shared.endBatch(type);
-                if (weapons) {
+                if (weapons && !lensWeapons) {
                     AndroidWeaponLight.afterBlockEntities();
                     main.bindWrite(true);
                 }
@@ -389,6 +391,7 @@ final class GlowDepth extends RenderType {
                 SOURCE.endBatch();
                 GLAZED_SOURCE.endBatch();
                 glowPending = false;
+                if (lensWeapons) AndroidWeaponLight.prepareLensing(main);
                 if (needsDepth) {
                     solidDepth = sized(solidDepth, main);
                     copyDepth(main, solidDepth);

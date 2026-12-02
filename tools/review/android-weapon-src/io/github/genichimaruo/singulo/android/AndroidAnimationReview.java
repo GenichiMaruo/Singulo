@@ -157,6 +157,8 @@ public final class AndroidAnimationReview {
 
     private static void measure(Minecraft mc, AndroidRenderer.Variant variant, EntityType<? extends RuinAndroid> type, int state, int length) {
         var subject = type.create(mc.level);
+        // The axe changes its idle grip on an entity-ID-dependent clock. Keep the sampled cleave in one grip.
+        if (variant == AndroidRenderer.Variant.AXE) subject.setId(1);
         subject.setState(state);
         var model = new AndroidModel(AndroidModel.createLayer(variant).bakeRoot());
         ModelPart[] parts = model.root().getAllParts().toArray(ModelPart[]::new);

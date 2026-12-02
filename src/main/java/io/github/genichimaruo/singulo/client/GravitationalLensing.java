@@ -394,6 +394,7 @@ public final class GravitationalLensing {
             applyWithJets(event, true);
         } finally {
             SOURCES.clear();
+            AndroidWeaponLight.finishLensing();
         }
     }
 
@@ -564,13 +565,21 @@ public final class GravitationalLensing {
         }
         RenderSystem.disableBlend();
         RenderSystem.setShader(() -> shader);
+        drawLayer(main, depthSource, draws, passes, passCount, useDepth, writeDepth, false);
+        // The translucent weapon layer is composited with glass later. Refract its color and depth
+        // now, while the same ordered lenses and camera projection are still available.
+        RenderTarget weapons = writeDepth ? AndroidWeaponLight.lensTarget() : null;
+        if (weapons != null) drawLayer(weapons, weapons, draws, passes, passCount, true, true, true);
+    }
+
+    private static void drawLayer(RenderTarget target, RenderTarget depthSource, List<Draw> draws, int[] passes,
+                                  int passCount, boolean useDepth, boolean writeDepth, boolean weaponLayer) {
+        shader.safeGetUniform("WeaponLayer").set(weaponLayer ? 1 : 0);
         for (int pass = 0; pass < passCount; pass++) {
-            // 深度に書かないときは、深度のコピーは最初の1回でよい（書くときは毎回、前の回の影の奥行きを含めて写す）
-            copyScreen(main, depthSource, w, h, useDepth && (pass == 0 || writeDepth));
+            // With depth writes, each pass must see the previous pass's occluders.
+            copyScreen(target, depthSource, target.width, target.height, useDepth && (pass == 0 || writeDepth));
             for (int i = 0; i < passes.length; i++) {
-                if (passes[i] == pass) {
-                    drawLens(draws.get(i));
-                }
+                if (passes[i] == pass) drawLens(draws.get(i));
             }
         }
     }

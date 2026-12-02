@@ -28,6 +28,54 @@ final class AndroidWeaponReviewChecks {
     private static int green(int rgb) { return rgb >>> 8 & 255; }
     private static int blue(int rgb) { return rgb & 255; }
 
+    private static boolean cyan(int rgb) {
+        return blue(rgb) > 85 && green(rgb) - red(rgb) > 18 && blue(rgb) - red(rgb) > 20;
+    }
+
+    private static int distance(int a, int b) {
+        return Math.max(Math.abs(red(a) - red(b)), Math.max(Math.abs(green(a) - green(b)), Math.abs(blue(a) - blue(b))));
+    }
+
+    /** Count displaced luminous pixels around the gun; allow one pixel of idle animation between captures. */
+    private static int unmatchedGlow(Frames frames, BufferedImage actual, BufferedImage reference) {
+        int unmatched = 0;
+        int margin = Math.max(1, actual.getHeight() / 800);
+        for (int y = frames.y(385); y < frames.y(565); y++) {
+            for (int x = frames.x(405); x < frames.x(810); x++) {
+                int rgb = actual.getRGB(x, y);
+                if (!cyan(rgb)) continue;
+                int closest = 255;
+                for (int dy = -margin; dy <= margin; dy++) for (int dx = -margin; dx <= margin; dx++) {
+                    closest = Math.min(closest, distance(rgb, reference.getRGB(x + dx, y + dy)));
+                }
+                if (closest > 26) unmatched++;
+            }
+        }
+        return unmatched;
+    }
+
+    private static Frames ciel(Path folder, String mode, String scene) throws IOException {
+        String prefix = mode + "-ciel-" + scene;
+        return new Frames(ImageIO.read(folder.resolve(prefix + "-actual.png").toFile()),
+                ImageIO.read(folder.resolve(prefix + "-reference.png").toFile()));
+    }
+
+    private static void checkCiel(Path folder, String mode) throws IOException {
+        var behind = ciel(folder, mode, "behind-lens");
+        var front = ciel(folder, mode, "in-front");
+        int displaced = unmatchedGlow(behind, front.background, behind.background);
+        int extra = unmatchedGlow(behind, behind.subjects, behind.background);
+        int missing = unmatchedGlow(behind, behind.background, behind.subjects);
+        // Include the surrounding gray wall: pulling even a thin cyan edge into the background creates a second gun.
+        int frontExtra = unmatchedGlow(front, front.subjects, front.background);
+        int frontMissing = unmatchedGlow(front, front.background, front.subjects);
+        int tolerance = Math.max(12, displaced / 50);
+        if (displaced < 100 || extra > tolerance || missing > tolerance || frontExtra > tolerance || frontMissing > tolerance) {
+            throw new AssertionError(mode + ": Ciel weapon (displaced control, extra/missing behind, extra/missing in front) = "
+                    + List.of(displaced, extra, missing, frontExtra, frontMissing));
+        }
+    }
+
     /** Brightness of the white core in a box around the free tip of the dagger. Ignore individual hot pixels. */
     private static int daggerWhite(Frames frame, BufferedImage image) {
         int[] histogram = new int[256];
@@ -96,5 +144,6 @@ final class AndroidWeaponReviewChecks {
             }
         }
         if (leaks > 0) throw new AssertionError(mode + ": weapon visible through opaque wall at " + leaks + " pixels");
+        checkCiel(folder, mode);
     }
 }

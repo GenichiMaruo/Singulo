@@ -1,15 +1,20 @@
 package io.github.genichimaruo.singulo.client;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.LinkedHashMap;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.neoforged.neoforge.client.GlStateBackup;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /** Translucent weapon surfaces, drawn after opaque entities and block entities. */
@@ -19,6 +24,12 @@ public final class AndroidWeaponLight extends RenderType {
         super(name, format, mode, size, crumbling, sort, setup, clear);
     }
 
+    private static boolean capturingWeapons;
+    private static final OutputStateShard WEAPON_TARGET = new OutputStateShard("singulo_weapon_layer", () -> {
+        if (!capturingWeapons) ITEM_ENTITY_TARGET.setupRenderState();
+    }, () -> {
+        if (!capturingWeapons) ITEM_ENTITY_TARGET.clearRenderState();
+    });
     private static final RenderType BLADE = material("blade", true, false);
     private static final RenderType CORE = material("core", false, false);
     private static final RenderType GLOW = material("glow", false, false);
@@ -54,6 +65,9 @@ public final class AndroidWeaponLight extends RenderType {
 
     private static final MultiBufferSource.BufferSource BATCH = weaponBuffers();
     private static boolean queued;
+    private static boolean weaponsQueued;
+    private static boolean lensPending;
+    private static boolean lensedForTerrain;
     private static boolean drawingTerrain;
     private static boolean queuedJets;
     private static boolean jetsForParticles;
@@ -74,7 +88,7 @@ public final class AndroidWeaponLight extends RenderType {
         var state = CompositeState.builder()
                 .setShaderState(textured ? RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER : RENDERTYPE_LIGHTNING_SHADER)
                 .setTransparencyState(textured ? TRANSLUCENT_TRANSPARENCY : LIGHTNING_TRANSPARENCY)
-                .setOutputState(layered ? ITEM_ENTITY_TARGET : MAIN_TARGET)
+                .setOutputState(layered ? WEAPON_TARGET : MAIN_TARGET)
                 .setWriteMaskState(layered ? COLOR_DEPTH_WRITE : COLOR_WRITE);
         if (textured) {
             state.setTextureState(new TextureStateShard(AndroidRenderer.Variant.BLADE.texture, false, false))
@@ -109,7 +123,7 @@ public final class AndroidWeaponLight extends RenderType {
             }
             for (Layer role : DRAW_ORDER) {
                 if (type != role.base()) continue;
-                queued = true;
+                weaponsQueued = queued = true;
                 return BATCH.getBuffer(role.layered());
             }
             return original.getBuffer(type);
@@ -122,15 +136,58 @@ public final class AndroidWeaponLight extends RenderType {
 
     static void afterBlockEntities() {
         if (hasQueuedLayer()) {
-            queued = false;
+            weaponsQueued = queued = false;
             BATCH.endBatch();
+        }
+    }
+
+    static boolean canPrepareLensing() {
+        return weaponsQueued && WeaponTransparency.available();
+    }
+
+    /** Only android surfaces enter the lens. The forge and Nine Tails keep their own composition order. */
+    static void prepareLensing(RenderTarget main) {
+        capturingWeapons = true;
+        try {
+            WeaponTransparency.capture(main, () -> {
+                for (Layer role : DRAW_ORDER) BATCH.endBatch(role.layered());
+            });
+            weaponsQueued = false;
+            lensPending = true;
+        } finally {
+            capturingWeapons = false;
+        }
+    }
+
+    @Nullable
+    static RenderTarget lensTarget() {
+        return lensPending ? WeaponTransparency.lensedLayer() : null;
+    }
+
+    static void finishLensing() {
+        if (!lensPending) return;
+        lensPending = false;
+        if (Minecraft.useShaderTransparency()) {
+            WeaponTransparency.resolveInto(Minecraft.getInstance().levelRenderer.getItemEntityTarget());
+            // The remaining effects still draw to vanilla's layer after weapons, as in the normal batch.
+            var state = new GlStateBackup();
+            GlStateManager._backupGlState(state);
+            try (var bindings = new FramebufferBindings()) {
+                RenderSystem.disableScissor();
+                afterBlockEntities();
+            } finally {
+                GlStateManager._restoreGlState(state);
+            }
+        } else {
+            lensedForTerrain = true;
         }
     }
 
     public static boolean beginTerrain() {
         if (!queued || Minecraft.useShaderTransparency()) return false;
-        queued = false;
-        WeaponTransparency.begin(Minecraft.getInstance().getMainRenderTarget(), BATCH::endBatch);
+        weaponsQueued = queued = false;
+        WeaponTransparency.begin(Minecraft.getInstance().getMainRenderTarget(), BATCH::endBatch, lensedForTerrain);
+        lensedForTerrain = false;
         drawingTerrain = true;
         return true;
     }
@@ -156,6 +213,7 @@ public final class AndroidWeaponLight extends RenderType {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) finishTerrain();
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES || event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
             jetsForParticles = queuedJets = false;
+            lensPending = lensedForTerrain = false;
         }
     }
 }
