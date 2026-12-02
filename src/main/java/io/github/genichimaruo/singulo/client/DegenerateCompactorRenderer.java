@@ -79,14 +79,14 @@ public class DegenerateCompactorRenderer implements BlockEntityRenderer<FixedSha
         pose.translate(offset.x, offset.y, offset.z);
         // ラム（棒と頭）。絵はドット等倍で貼る。棒の絵は頭に固定して、棒ごと天井の穴を滑って見えるようにする
         float rodBottom = tip + HEAD_HEIGHT;
-        VertexConsumer rod = buffers.getBuffer(RenderType.entitySolid(ROD));
+        VertexConsumer rod = GlowDepth.opaque(buffers, RenderType.entitySolid(ROD));
         FxDraw.pixelBox(pose, rod, -ROD_HALF, rodBottom, -ROD_HALF, ROD_HALF, WALL, ROD_HALF,
                 5, 0, 5, 11, (WALL - rodBottom) * 16, 11, lit, 0xFFFFFF);
-        VertexConsumer ram = buffers.getBuffer(RenderType.entitySolid(RAM));
+        VertexConsumer ram = GlowDepth.opaque(buffers, RenderType.entitySolid(RAM));
         FxDraw.pixelBox(pose, ram, -HEAD_HALF, tip, -HEAD_HALF, HEAD_HALF, rodBottom, HEAD_HALF,
                 1, 5, 1, 15, 11, 15, lit, 0xFFFFFF);
         // アンビルの上の塊（打たれて締まっていく縮退物質）。大きさが変わっても絵は伸ばさず、中心から切り出す
-        VertexConsumer anvil = buffers.getBuffer(RenderType.entitySolid(ANVIL));
+        VertexConsumer anvil = GlowDepth.opaque(buffers, RenderType.entitySolid(ANVIL));
         float half = 0.26F + (running ? 0.02F * (1 - flash) : 0.04F);
         int lump = FxDraw.lerpRgb(0x8A80A8, 0xE8D8FF, flash);
         float lumpDots = (lumpTop + WALL) * 8;

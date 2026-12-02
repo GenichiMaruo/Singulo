@@ -116,8 +116,12 @@ public final class AndroidWeaponLight extends RenderType {
         };
     }
 
+    static boolean hasQueuedLayer() {
+        return queued && Minecraft.useShaderTransparency();
+    }
+
     static void afterBlockEntities() {
-        if (queued && Minecraft.useShaderTransparency()) {
+        if (hasQueuedLayer()) {
             queued = false;
             BATCH.endBatch();
         }

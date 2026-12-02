@@ -135,7 +135,7 @@ public class SealedContainerRenderer implements BlockEntityRenderer<SealedContai
 
     /** 蓋の4枚の板。lid が 0 で閉、1 で開（少し浮く → 外へ倒れながら回る）。 */
     private static void drawPlates(PoseStack pose, MultiBufferSource buffers, int tier, float lid, int light) {
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutout(Singulo.id("textures/block/sealed_container_lid_" + tier + ".png")));
+        VertexConsumer vc = GlowDepth.opaque(buffers, RenderType.entityCutout(Singulo.id("textures/block/sealed_container_lid_" + tier + ".png")));
         float lift = ease(lid * 3) * 1.5F / 16F;
         float out = ease((lid - 0.3F) / 0.7F);
         for (int sx = -1; sx <= 1; sx += 2) {
@@ -166,7 +166,7 @@ public class SealedContainerRenderer implements BlockEntityRenderer<SealedContai
             return;
         }
         float top = (4 + 7 * rise) / 16F;
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutout(BASE));
+        VertexConsumer vc = GlowDepth.opaque(buffers, RenderType.entityCutout(BASE));
         FxDraw.pixelBox(pose, vc, 5.5F / 16F, 4 / 16F, 5.5F / 16F, 10.5F / 16F, top, 10.5F / 16F, 5.5F, 4, 5.5F, 10.5F, top * 16, 10.5F,
                 light, 0xFFFFFF);
         VertexConsumer glow = GlowDepth.of(buffers, FxDraw.WHITE);

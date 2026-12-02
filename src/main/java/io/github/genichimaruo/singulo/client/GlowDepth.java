@@ -12,13 +12,16 @@ import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import io.github.genichimaruo.singulo.Singulo;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.GlStateBackup;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4fStack;
@@ -99,6 +102,7 @@ final class GlowDepth extends RenderType {
         if (!active || GravitationalLensing.shaderPackInUse()) {
             return FluidLook.buffer(buffers);
         }
+        glowPending = true;
         return VertexMultiConsumer.create(FLUID_SOURCE.getBuffer(FLUID_COLOR), FLUID_SOURCE.getBuffer(FLUID_DEPTH));
     }
 
@@ -294,6 +298,14 @@ final class GlowDepth extends RenderType {
 
     /** ワールドの中で光を描いている間だけ true（手に持った物や画面の絵は対象にしない）。 */
     private static boolean active;
+    private static boolean glowPending;
+    private static final Set<RenderType> opaqueBlockLayers = new LinkedHashSet<>();
+
+    /** Vanilla drains the fixed block sheets before AFTER_BLOCK_ENTITIES, but can leave a textured door or machine in the shared buffer. */
+    static VertexConsumer opaque(MultiBufferSource buffers, RenderType type) {
+        if (active) opaqueBlockLayers.add(type);
+        return buffers.getBuffer(type);
+    }
 
     static boolean inWorld() {
         return active;
@@ -316,6 +328,7 @@ final class GlowDepth extends RenderType {
         if (!active || shader == null || GravitationalLensing.shaderPackInUse()) {
             return buffers.getBuffer(type);
         }
+        glowPending = true;
         return GLAZED_SOURCE.getBuffer(type);
     }
 
@@ -324,6 +337,7 @@ final class GlowDepth extends RenderType {
         if (!active || shader == null || !FxDraw.WHITE.equals(texture) || GravitationalLensing.shaderPackInUse()) {
             return buffers.getBuffer(RenderType.entityTranslucentEmissive(texture));
         }
+        glowPending = true;
         return VertexMultiConsumer.create(SOURCE.getBuffer(TYPE), COLOR_SOURCE.getBuffer(COLOR));
     }
 
@@ -340,26 +354,48 @@ final class GlowDepth extends RenderType {
     static void onRenderStage(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
             active = true;
+            opaqueBlockLayers.clear();
             solidDepthFresh = false;
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
             active = false;
-            // 固体をすべて描いてから、光を奥から順に描き、最後に深度を書く
-            net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource().endBatch();
-            AndroidWeaponLight.afterBlockEntities();
-            // 管の中の液体: 色を遠い順に重ねてから、深度を書く
-            FLUID_SOURCE.endBatch(FLUID_COLOR);
-            FLUID_SOURCE.endBatch(FLUID_DEPTH);
-            COLOR_SOURCE.endBatch();
-            SOURCE.endBatch();
-            GLAZED_SOURCE.endBatch();
-            // 重力レンズも、この固体だけの奥行きを読む（0.23.0。あとで描くガラスなどの透ける物が手前にあっても、レンズを隠さない）
+            boolean needsDepth = anyPending() || GravitationalLensing.needsWorldDepth();
             solidDepthFresh = false;
-            if (anyPending() || GravitationalLensing.hasSources()) {
-                RenderTarget main = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
-                solidDepth = sized(solidDepth, main);
-                copyDepth(main, solidDepth);
-                main.bindWrite(false);
-                solidDepthFresh = true;
+            boolean weapons = AndroidWeaponLight.hasQueuedLayer();
+            if (!glowPending && !needsDepth && !weapons) return;
+            RenderTarget main = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
+            var state = new GlStateBackup();
+            GlStateManager._backupGlState(state);
+            try (var bindings = new FramebufferBindings()) {
+                if (!glowPending && !needsDepth && GravitationalLensing.shaderPackInUse()) {
+                    // A pack switch can leave a Fabulous weapon batch from the previous pipeline.
+                    AndroidWeaponLight.afterBlockEntities();
+                    return;
+                }
+                RenderSystem.disableScissor();
+                main.bindWrite(true);
+                // The subsequent depth snapshot is taken from main, so opaque and glow draws belong there too.
+                var shared = net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource();
+                shared.endBatch(RenderType.entitySolid(FxDraw.WHITE));
+                shared.endBatch(RenderType.entityCutoutNoCull(FxDraw.WHITE));
+                for (RenderType type : opaqueBlockLayers) shared.endBatch(type);
+                if (weapons) {
+                    AndroidWeaponLight.afterBlockEntities();
+                    main.bindWrite(true);
+                }
+                // 管の中の液体: 色を遠い順に重ねてから、深度を書く
+                FLUID_SOURCE.endBatch(FLUID_COLOR);
+                FLUID_SOURCE.endBatch(FLUID_DEPTH);
+                COLOR_SOURCE.endBatch();
+                SOURCE.endBatch();
+                GLAZED_SOURCE.endBatch();
+                glowPending = false;
+                if (needsDepth) {
+                    solidDepth = sized(solidDepth, main);
+                    copyDepth(main, solidDepth);
+                    solidDepthFresh = true;
+                }
+            } finally {
+                GlStateManager._restoreGlState(state);
             }
         }
     }
@@ -402,23 +438,32 @@ final class GlowDepth extends RenderType {
 
     private static void flush(RenderLevelStageEvent event, MultiBufferSource.BufferSource source) {
         RenderTarget main = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
-        if (solidDepth == null) {
+        if (!solidDepthFresh) {
             source.endBatch();
             return;
         }
-        laterDepth = sized(laterDepth, main);
-        copyDepth(main, laterDepth);
-        copyDepth(solidDepth, main);
-        main.bindWrite(false);
-        Matrix4fStack modelView = RenderSystem.getModelViewStack();
-        modelView.pushMatrix();
-        modelView.set(event.getModelViewMatrix());
-        RenderSystem.applyModelViewMatrix();
-        source.endBatch();
-        modelView.popMatrix();
-        RenderSystem.applyModelViewMatrix();
-        copyDepth(laterDepth, main);
-        main.bindWrite(false);
+        var state = new GlStateBackup();
+        GlStateManager._backupGlState(state);
+        try (var bindings = new FramebufferBindings()) {
+            RenderSystem.disableScissor();
+            laterDepth = sized(laterDepth, main);
+            copyDepth(main, laterDepth);
+            copyDepth(solidDepth, main);
+            main.bindWrite(true);
+            Matrix4fStack modelView = RenderSystem.getModelViewStack();
+            modelView.pushMatrix();
+            try {
+                modelView.set(event.getModelViewMatrix());
+                RenderSystem.applyModelViewMatrix();
+                source.endBatch();
+            } finally {
+                modelView.popMatrix();
+                RenderSystem.applyModelViewMatrix();
+                copyDepth(laterDepth, main);
+            }
+        } finally {
+            GlStateManager._restoreGlState(state);
+        }
     }
 
     /** main と同じ大きさ・形式の深度の置き場。 */
@@ -427,14 +472,19 @@ final class GlowDepth extends RenderType {
                 && target.isStencilEnabled() == main.isStencilEnabled()) {
             return target;
         }
-        if (target != null) {
-            target.destroyBuffers();
+        int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        try {
+            if (target != null) {
+                target.destroyBuffers();
+            }
+            TextureTarget created = new TextureTarget(main.width, main.height, true, net.minecraft.client.Minecraft.ON_OSX);
+            if (main.isStencilEnabled()) {
+                created.enableStencil();
+            }
+            return created;
+        } finally {
+            RenderSystem.bindTexture(previousTexture);
         }
-        TextureTarget created = new TextureTarget(main.width, main.height, true, net.minecraft.client.Minecraft.ON_OSX);
-        if (main.isStencilEnabled()) {
-            created.enableStencil();
-        }
-        return created;
     }
 
     private static void copyDepth(RenderTarget from, RenderTarget to) {

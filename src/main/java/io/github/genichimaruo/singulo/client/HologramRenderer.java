@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.client;
 
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
@@ -8,6 +9,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -16,6 +18,7 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -38,6 +41,17 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
  * 内張りを置けない設備は、これまでどおり消える。
  */
 public final class HologramRenderer {
+    private static final MultiBufferSource.BufferSource BUFFERS = projectionBuffers();
+
+    private static MultiBufferSource.BufferSource projectionBuffers() {
+        var layers = new LinkedHashMap<RenderType, ByteBufferBuilder>();
+        for (var type : List.of(Sheets.cutoutBlockSheet(), Sheets.translucentItemSheet(),
+                Sheets.translucentCullBlockSheet(), RenderType.lines())) {
+            layers.put(type, new ByteBufferBuilder(1 << 13));
+        }
+        return MultiBufferSource.immediateWithBuffers(layers, new ByteBufferBuilder(1 << 13));
+    }
+
     private static final AABB BLOCKED_OUTLINE = new AABB(0.02, 0.02, 0.02, 0.98, 0.98, 0.98);
     private static final AABB MISSING_OUTLINE = new AABB(0.05, 0.05, 0.05, 0.95, 0.95, 0.95);
     private static final AABB PANEL_OUTLINE = new AABB(-0.09, -0.09, -0.09, 1.09, 1.09, 1.09);
@@ -170,7 +184,6 @@ public final class HologramRenderer {
         }
         PoseStack pose = event.getPoseStack();
         Vec3 cam = event.getCamera().getPosition();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         boolean complete = true, anyVisible = false;
         int open = 0, lined = 0;
         for (ProjectedChunk chunk : chunks.values()) {
@@ -189,14 +202,17 @@ public final class HologramRenderer {
         if (complete) showLiningCounts(level.getGameTime(), open, lined);
         if (!anyVisible) return;
         float pulse = 0.55F + 0.25F * (float) Math.sin((level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(false)) * 0.15);
-        if (complete) {
-            drawLinings(pose, cam, buffers, pulse);
-        } else {
-            for (ProjectedChunk chunk : chunks.values()) {
-                if (chunk.visible) drawGhosts(chunk, pose, cam, buffers, pulse);
+        // Fabulous model and line layers may bind their own targets when submitted.
+        try (var bindings = new FramebufferBindings()) {
+            if (complete) {
+                drawLinings(pose, cam, BUFFERS, pulse);
+            } else {
+                for (ProjectedChunk chunk : chunks.values()) {
+                    if (chunk.visible) drawGhosts(chunk, pose, cam, BUFFERS, pulse);
+                }
             }
+            BUFFERS.endBatch();
         }
-        buffers.endBatch();
     }
 
     private static void drawGhosts(ProjectedChunk chunk, PoseStack pose, Vec3 cam, MultiBufferSource.BufferSource buffers, float pulse) {
