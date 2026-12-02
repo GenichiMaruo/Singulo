@@ -190,6 +190,12 @@ public final class Stage5WormholeGameTests {
         helper.runAtTickTime(5, () -> {
             IItemHandler items = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(portA), null);
             helper.assertTrue(items != null && items.getSlots() == 0, "番号がちがうのにつながった");
+            a.setChannel(43);
+            helper.assertTrue(a.active(), "点灯判定に向こう側の同番号ポートは要らない");
+            b.setChannel(43);
+            helper.assertTrue(a.connected() && items.getSlots() == 27, "点灯後の最初の搬送で現在の接続先が見えない");
+            a.setChannel(42);
+            helper.assertFalse(a.connected(), "番号変更後に以前の接続先が残っている");
             b.setChannel(42);
             helper.runAfterDelay(2, () -> {
                 IItemHandler linked = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(portA), null);

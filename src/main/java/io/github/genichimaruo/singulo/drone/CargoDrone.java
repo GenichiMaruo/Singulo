@@ -168,7 +168,7 @@ public class CargoDrone extends Mob {
             level.addFreshEntity(d);
             f.virtual = false;
             f.drone = d.getUUID();
-            net.changed();
+            net.setDirty();
             return true;
         }
         return false;
@@ -199,7 +199,7 @@ public class CargoDrone extends Mob {
         level.addFreshEntity(d);
         f.virtual = false;
         f.drone = d.getUUID();
-        net.changed();
+        net.setDirty();
         return true;
     }
 
@@ -415,7 +415,7 @@ public class CargoDrone extends Mob {
         }
         if (f != null && f.phase != phase) {
             f.phase = phase;
-            net.changed();
+            net.setDirty();
         }
         if (f != null) {
             f.blocked = legGoal != null && route == null;
@@ -425,7 +425,7 @@ public class CargoDrone extends Mob {
             if (f.drone == null && f.virtual) {
                 f.virtual = false;                        // 見えない飛行の途中で読み込み直された: そのまま引き継ぐ
                 f.drone = getUUID();
-                net.changed();
+                net.setDirty();
             } else {
                 discard();                                // 別の実体が飛んでいる
                 return;

@@ -8,13 +8,13 @@ import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.DeviceMenu;
+import io.github.genichimaruo.singulo.machine.MachineRecipeIndex;
 import io.github.genichimaruo.singulo.multiblock.FormationEffect;
 import io.github.genichimaruo.singulo.multiblock.MultiblockPortBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.PortLinks;
 import io.github.genichimaruo.singulo.multiblock.ShapeSpec;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
-import io.github.genichimaruo.singulo.registry.SinguloRecipes;
 import io.github.genichimaruo.singulo.registry.SinguloSounds;
 import java.util.ArrayList;
 import java.util.List;
@@ -462,13 +462,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
         if (level == null) {
             return List.of();
         }
-        List<RecipeHolder<MachineRecipe>> out = new ArrayList<>();
-        for (RecipeHolder<MachineRecipe> h : level.getRecipeManager().getAllRecipesFor(SinguloRecipes.MACHINE.get())) {
-            if (STATION.equals(h.value().station())) {
-                out.add(h);
-            }
-        }
-        return io.github.genichimaruo.singulo.recipe.RecipeTweaks.adjustAll(out);
+        return MachineRecipeIndex.inManagerOrder(level, STATION);
     }
 
     /** どれかの鍛造のレシピの材料か。 */

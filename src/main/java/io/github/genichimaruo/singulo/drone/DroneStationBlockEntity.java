@@ -519,7 +519,7 @@ public class DroneStationBlockEntity extends BlockEntity implements AbstractMach
                     net.remove(f);                        // 実体は、帰る先も便もないので自分で消える
                 } else {
                     f.station = null;
-                    net.changed();
+                    net.setDirty();
                 }
                 Block.popResource(level, worldPosition, new ItemStack(kit));
                 continue;
