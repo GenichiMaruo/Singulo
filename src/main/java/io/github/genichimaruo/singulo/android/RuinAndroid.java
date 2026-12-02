@@ -1288,33 +1288,41 @@ public abstract class RuinAndroid extends Monster {
         if (escrowRequest != null) t.putUUID("escrow_request",escrowRequest);
         if (escrowOwner != null) t.putUUID("escrow_owner",escrowOwner);
         if (escrowDimension != null) t.putString("escrow_dimension",escrowDimension);
+        saveTanks(t);
+        return t;
+    }
+
+    private void saveTanks(CompoundTag tag) {
         var fluids = new net.minecraft.nbt.ListTag();
         for (var tank : tanks) {
             fluids.add(tank.writeToNBT(registryAccess(), new CompoundTag()));
         }
-        t.put("tanks", fluids);
-        t.put("chem_tanks", saveChems());
-        return t;
-    }
-
-    /** 化学物質のタンクを保存する形に。 */
-    private net.minecraft.nbt.ListTag saveChems() {
-        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        tag.put("tanks", fluids);
+        var chemicals = new net.minecraft.nbt.ListTag();
         for (int i = 0; i < TANKS; i++) {
             CompoundTag c = new CompoundTag();
             c.putString("id", chemIds[i]);
             c.putLong("amount", chemAmounts[i]);
-            list.add(c);
+            chemicals.add(c);
         }
-        return list;
+        tag.put("chem_tanks", chemicals);
     }
 
-    private void loadChems(net.minecraft.nbt.ListTag list) {
+    private void loadTanks(CompoundTag tag) {
+        var fluids = tag.getList("tanks", net.minecraft.nbt.Tag.TAG_COMPOUND);
         for (int i = 0; i < TANKS; i++) {
-            CompoundTag c = i < list.size() ? list.getCompound(i) : new CompoundTag();
+            tanks[i].setFluid(net.neoforged.neoforge.fluids.FluidStack.EMPTY);
+            if (i < fluids.size()) {
+                tanks[i].readFromNBT(registryAccess(), fluids.getCompound(i));
+            }
+        }
+        var chemicals = tag.getList("chem_tanks", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        for (int i = 0; i < TANKS; i++) {
+            CompoundTag c = i < chemicals.size() ? chemicals.getCompound(i) : new CompoundTag();
             chemIds[i] = c.getString("id");
             chemAmounts[i] = chemIds[i].isEmpty() ? 0 : Math.max(0, c.getLong("amount"));
         }
+        syncTanks();
     }
 
     public void restoreWorkState(CompoundTag t) {
@@ -1328,15 +1336,7 @@ public abstract class RuinAndroid extends Monster {
             if (io.github.genichimaruo.singulo.android.work.FluidSamples.liquid(held.item) && held.count >= 0) personalLiquids.add(held);
         }
         workGoal.loadWork(t);
-        var fluids = t.getList("tanks", net.minecraft.nbt.Tag.TAG_COMPOUND);
-        for (int i = 0; i < TANKS; i++) {
-            tanks[i].setFluid(net.neoforged.neoforge.fluids.FluidStack.EMPTY);
-            if (i < fluids.size()) {
-                tanks[i].readFromNBT(registryAccess(), fluids.getCompound(i));
-            }
-        }
-        loadChems(t.getList("chem_tanks", net.minecraft.nbt.Tag.TAG_COMPOUND));
-        syncTanks();
+        loadTanks(t);
     }
 
     /** 作業をやめる（元の動き方に戻る）。 */
@@ -3738,12 +3738,7 @@ public abstract class RuinAndroid extends Monster {
         }
         tag.put("items", net.minecraft.world.ContainerHelper.saveAllItems(new CompoundTag(), items, registryAccess()));
         if (hasPickups()) tag.putIntArray("pickups", inventory.savePickups());
-        net.minecraft.nbt.ListTag tl = new net.minecraft.nbt.ListTag();
-        for (var t : tanks) {
-            tl.add(t.writeToNBT(registryAccess(), new CompoundTag()));
-        }
-        tag.put("tanks", tl);
-        tag.put("chem_tanks", saveChems());
+        saveTanks(tag);
         tag.putBoolean("work", workEnabled);
         tag.putBoolean("collect", collect);
         tag.putInt("store", store);
@@ -3812,15 +3807,7 @@ public abstract class RuinAndroid extends Monster {
         inventory.loadPickups(tag.getIntArray("pickups"));
         collected = hasPickups();
         lastCollect = tickCount;
-        net.minecraft.nbt.ListTag tl = tag.getList("tanks", net.minecraft.nbt.Tag.TAG_COMPOUND);
-        for (int i = 0; i < TANKS; i++) {
-            tanks[i].setFluid(net.neoforged.neoforge.fluids.FluidStack.EMPTY);
-            if (i < tl.size()) {
-                tanks[i].readFromNBT(registryAccess(), tl.getCompound(i));
-            }
-        }
-        loadChems(tag.getList("chem_tanks", net.minecraft.nbt.Tag.TAG_COMPOUND));
-        syncTanks();
+        loadTanks(tag);
         workEnabled = !tag.contains("work") || tag.getBoolean("work");
         collect = !tag.contains("collect") || tag.getBoolean("collect");
         store = tag.contains("store") ? Math.floorMod(tag.getInt("store"), 3) : STORE_CHEST;

@@ -185,6 +185,30 @@ public final class WorkOrder {
         public boolean finished() {
             return done >= total;
         }
+
+        void releaseCrafts(long leased) {
+            inProgress = Math.max(0, inProgress - leased);
+        }
+
+        /** 受け持ちを全部解き、実際に作った回数だけを実績にする。 */
+        void finishCrafts(long leased, long completed) {
+            releaseCrafts(leased);
+            done += Math.max(0, Math.min(leased, completed));
+        }
+
+        /** 機械に投入済みの回数と、まだ取り出す必要がある個数を別々に記録する。 */
+        void parkCrafts(long leased, long inserted, long outputsLeft) {
+            releaseCrafts(leased);
+            parked += inserted < 0 ? leased : Math.min(inserted, leased);
+            parkedOut += Math.max(0, outputsLeft);
+        }
+
+        void collectCrafts(long crafts, long outputs) {
+            long completed = Math.min(crafts, parked);
+            parked -= completed;
+            done += completed;
+            parkedOut = parked > 0 ? Math.max(0, parkedOut - outputs) : 0;
+        }
     }
 
     /** 計算した工程から注文を作る。 */

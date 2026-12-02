@@ -1403,8 +1403,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
                     continue;
                 }
                 if (s.parkedOut <= 0) {
-                    s.done += s.parked;                 // 取り出す物が残っていない
-                    s.parked = 0;
+                    s.collectCrafts(s.parked, 0);       // 取り出す物が残っていない
                     setChanged();
                     continue;
                 }
@@ -2347,14 +2346,12 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
                 if (i == batchIndex) {
                     s.parkedOut = Math.max(0, outputsLeft);   // 取り出しの途中で、また待つことにした
                 }
+            } else if (i < batchIndex) {
+                s.finishCrafts(b.crafts(), b.crafts());
+            } else if (i == batchIndex) {
+                s.parkCrafts(b.crafts(), parkedCrafts, outputsLeft);
             } else {
-                s.inProgress = Math.max(0, s.inProgress - b.crafts());
-                if (i < batchIndex) {
-                    s.done += b.crafts();
-                } else if (i == batchIndex) {
-                    s.parked += parkedCrafts < 0 ? b.crafts() : Math.min(parkedCrafts, b.crafts());
-                    s.parkedOut += Math.max(0, outputsLeft);
-                }
+                s.releaseCrafts(b.crafts());
             }
             if (i == batchIndex) {
                 s.collectReady = false;
@@ -2475,6 +2472,16 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     /** 作業の途中まで（upTo の工程まで）を終えたことにし、そのあとの工程は、まだやっていないことにする。 */
     public void completeUpTo(WorkJob job, int upTo) {
+        completeUpTo(job, upTo, 0);
+    }
+
+    /** 置き場がいっぱいになったとき、作り終えた分はやり直さずに、作る作業の受け持ちを手放す。 */
+    public void completePartialCraft(WorkJob job, int current, long crafts) {
+        completeUpTo(job, current - 1, crafts);
+    }
+
+    /** upTo までの全工程と、その次の工程で実際に作った回数を、一度の報告で精算する。 */
+    private void completeUpTo(WorkJob job, int upTo, long craftsInNextBatch) {
         WorkJob.Lease l = lease(job.jobId());
         if (l == null) {
             return;
@@ -2490,14 +2497,13 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
                 WorkOrder.StepState s = o.steps.get(b.step());
                 if (job.type() == WorkJob.Type.COLLECT) {
                     if (i <= upTo) {
-                        collected(s, b.crafts(), job.amount());
+                        s.collectCrafts(b.crafts(), job.amount());
                     }
                     continue;
                 }
-                s.inProgress = Math.max(0, s.inProgress - b.crafts());
-                if (i <= upTo) {
-                    s.done += b.crafts();
-                }
+                long completed = i <= upTo ? b.crafts() : 0;
+                if (i == upTo + 1) completed = craftsInNextBatch;
+                s.finishCrafts(b.crafts(), completed);
             }
         }
         if (o.pendingReserve.isEmpty()) {
@@ -2505,21 +2511,6 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         }
         finishIfDone(o);
         setChanged();
-    }
-
-    /** 置き場がいっぱいになったとき、作り終えた分はやり直さずに、作る作業の受け持ちを手放す。 */
-    public void completePartialCraft(WorkJob job, int current, long crafts) {
-        if (lease(job.jobId()) == null) {
-            return;
-        }
-        WorkOrder order = order(job.orderId());
-        if (order != null && current >= 0 && current < job.batch().size()) {
-            WorkJob.Batch batch = job.batch().get(current);
-            if (batch.step() >= 0 && batch.step() < order.steps.size()) {
-                order.steps.get(batch.step()).done += Math.max(0, Math.min(batch.crafts(), crafts));
-            }
-        }
-        completeUpTo(job, current - 1);
     }
 
     /** 受け渡し場所で、そこにある物を持ち物へ取り出す（全部そろわなければ取らない）。 */
@@ -2981,28 +2972,19 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             for (WorkJob.Batch b : job.batch()) {
                 if (b.step() < o.steps.size()) {
                     WorkOrder.StepState s = o.steps.get(b.step());
-                    s.inProgress = Math.max(0, s.inProgress - b.crafts());
-                    s.done += b.crafts();
+                    s.finishCrafts(b.crafts(), b.crafts());
                 }
             }
         } else if (job.type() == WorkJob.Type.COLLECT) {
             for (WorkJob.Batch b : job.batch()) {
                 if (b.step() < o.steps.size()) {
-                    collected(o.steps.get(b.step()), b.crafts(), job.amount());
+                    o.steps.get(b.step()).collectCrafts(b.crafts(), job.amount());
                 }
             }
         }
         o.status = WorkOrder.RUNNING;
         finishIfDone(o);
         setChanged();
-    }
-
-    /** 加工を待っていた crafts 回分を取り出し終えた。 */
-    private static void collected(WorkOrder.StepState s, long crafts, long outputs) {
-        long n = Math.min(crafts, s.parked);
-        s.parked -= n;
-        s.done += n;
-        s.parkedOut = s.parked > 0 ? Math.max(0, s.parkedOut - outputs) : 0;
     }
 
     /** 作業ができなかった。素材が足りなければ少し待ってやり直す。たどり着けなければ注文を取り消す。 */
@@ -3051,8 +3033,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         if (job.type() == WorkJob.Type.CRAFT) {
             for (WorkJob.Batch b : job.batch()) {
                 if (b.step() < o.steps.size()) {
-                    WorkOrder.StepState s = o.steps.get(b.step());
-                    s.inProgress = Math.max(0, s.inProgress - b.crafts());
+                    o.steps.get(b.step()).releaseCrafts(b.crafts());
                 }
             }
         } else if (job.type() == WorkJob.Type.DELIVER) {

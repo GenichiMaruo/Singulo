@@ -2656,6 +2656,35 @@ public final class AndroidGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = EMPTY)
+    public static void workTankSnapshotReplacesSavedTanks(GameTestHelper helper) {
+        BladeAndroid android = SinguloEntities.BLADE_ANDROID.get().create(helper.getLevel());
+        android.inventory().setItem(RuinAndroid.SLOT_TANK, new ItemStack(item("android_tank_upgrade")));
+        android.assignWork(helper.absolutePos(CONSOLE), 1);
+        var water = new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1000);
+        var lava = new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 500);
+        android.fillTanks(water, false);
+        android.fillTanks(lava, false);
+        CompoundTag saved = android.saveWithoutId(new CompoundTag());
+        CompoundTag chemical = saved.getList("chem_tanks", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(1);
+        chemical.putString("id", "mekanism:oxygen");
+        chemical.putLong("amount", 725);
+
+        CompoundTag work = saved.getCompound("work_state");
+        saved.remove("work_state");
+        android.load(saved);
+        helper.assertTrue(android.tankAmount(water) == 1000 && android.tankAmount(lava) == 500
+                && android.chemAmount("mekanism:oxygen") == 725, "作業スナップショットがないセーブからタンクを復元できない");
+
+        work.getList("tanks", net.minecraft.nbt.Tag.TAG_COMPOUND).remove(1);
+        work.remove("chem_tanks");
+        saved.put("work_state", work);
+        android.load(saved);
+        helper.assertTrue(android.tankAmount(water) == 1000 && android.tankAmount(lava) == 0
+                && android.chemAmount("mekanism:oxygen") == 0, "作業スナップショットにないタンクに以前の中身が残った");
+        android.discard();
+        helper.succeed();
+    }
 
     /** 1枠に2種類を投入できたと誤認せず、途中の再読込後は未投入の材料だけを入れる。 */
     @GameTest(template = EMPTY)

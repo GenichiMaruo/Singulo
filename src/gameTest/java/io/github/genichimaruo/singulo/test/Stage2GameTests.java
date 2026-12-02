@@ -28,6 +28,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.IItemHandler;
 
 /** 段階2（極低温）の装置の動作確認。 */
 @GameTestHolder(Singulo.MODID)
@@ -440,19 +441,37 @@ public final class Stage2GameTests {
         helper.succeed();
     }
 
+    private static IItemHandler loadThroughAutomation(GameTestHelper helper, BlockPos pos, ItemStack input, Item output) {
+        IItemHandler slots = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(pos), null);
+        helper.assertTrue(slots != null && slots.getSlots() == 2, "搬送口に入口と出口がない");
+        ItemStack product = new ItemStack(output);
+        helper.assertTrue(!slots.isItemValid(0, product) && slots.isItemValid(0, input), "入口の素材判定が違う");
+        helper.assertTrue(!slots.isItemValid(1, product) && !slots.insertItem(1, product, false).isEmpty()
+                && slots.getStackInSlot(1).isEmpty(), "出口から搬入できてしまう");
+        helper.assertTrue(slots.insertItem(0, input, true).isEmpty() && slots.getStackInSlot(0).isEmpty(),
+                "搬入のシミュレーションで在庫が変わった");
+        helper.assertTrue(slots.insertItem(0, input, false).isEmpty() && slots.extractItem(0, 1, false).isEmpty(),
+                "入口に搬入できないか、入口から搬出できてしまう");
+        return slots;
+    }
+
     /** 極低温タービンの入口の冷媒カートリッジは、タンクに空けて、空のカートリッジが出口に出る。 */
     @GameTest(template = EMPTY)
     public static void cryogenicTurbineEmptiesCartridges(GameTestHelper helper) {
         BlockPos pos = new BlockPos(2, 1, 2);
         helper.setBlock(pos, SinguloBlocks.CRYOGENIC_TURBINE.get());
         CryogenicTurbineBlockEntity turbine = helper.getBlockEntity(pos);
-        turbine.items().setStackInSlot(0, new ItemStack(item("coolant_cartridge"), 3));
+        IItemHandler slots = loadThroughAutomation(helper, pos, new ItemStack(item("coolant_cartridge"), 3), item("empty_coolant_cartridge"));
         helper.runAtTickTime(10, () -> {
             helper.assertTrue(turbine.tank().getFluidInTank(0).getAmount() == 300, "冷媒カートリッジ3個で、液体窒素が300 mB入らない: "
                     + turbine.tank().getFluidInTank(0).getAmount());
             helper.assertTrue(turbine.items().getStackInSlot(0).isEmpty(), "入口に冷媒カートリッジが残っている");
             ItemStack out = turbine.items().getStackInSlot(1);
             helper.assertTrue(out.is(item("empty_coolant_cartridge")) && out.getCount() == 3, "出口に空のカートリッジが3個出ない: " + out);
+            helper.assertTrue(slots.extractItem(1, 1, true).getCount() == 1 && slots.getStackInSlot(1).getCount() == 3,
+                    "搬出のシミュレーションで在庫が変わった");
+            helper.assertTrue(slots.extractItem(1, 1, false).is(item("empty_coolant_cartridge")) && slots.getStackInSlot(1).getCount() == 2,
+                    "出口からカートリッジを1個取り出せない");
             helper.succeed();
         });
     }
@@ -504,7 +523,7 @@ public final class Stage2GameTests {
         helper.setBlock(pos, SinguloBlocks.MUON_FUSION_REACTOR.get());
         io.github.genichimaruo.singulo.machine.MuonFusionReactorBlockEntity reactor = helper.getBlockEntity(pos);
         reactor.tank().fill(new FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE);
-        reactor.items().setStackInSlot(0, new ItemStack(item("muon_catalyst"), 1));
+        IItemHandler slots = loadThroughAutomation(helper, pos, new ItemStack(item("muon_catalyst")), item("spent_muon_catalyst"));
         helper.runAtTickTime(21, () -> {
             helper.assertTrue(reactor.items().getStackInSlot(0).isEmpty(), "触媒が炉へ入らない");
             int energy = reactor.energy().getEnergyStored();
@@ -516,6 +535,8 @@ public final class Stage2GameTests {
         helper.runAtTickTime(40, () -> {
             helper.assertTrue(reactor.burn() == 0, "触媒が尽きない");
             helper.assertTrue(reactor.items().getStackInSlot(1).is(item("spent_muon_catalyst")), "失活したミュオン触媒が出口に出ない");
+            helper.assertTrue(slots.extractItem(1, 1, false).is(item("spent_muon_catalyst")) && slots.getStackInSlot(1).isEmpty(),
+                    "出口から失活した触媒を取り出せない");
             helper.succeed();
         });
     }
