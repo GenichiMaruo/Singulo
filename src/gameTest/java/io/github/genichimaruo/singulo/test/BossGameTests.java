@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.item.GravityGauntletItem;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloDamageTypes;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import io.github.genichimaruo.singulo.registry.SinguloItems;
 import io.github.genichimaruo.singulo.ruin.BossScaling;
 import io.github.genichimaruo.singulo.ruin.GuardDockBlockEntity;
 import io.github.genichimaruo.singulo.ruin.HorizonBolt;
@@ -29,10 +30,12 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -417,18 +420,26 @@ public final class BossGameTests {
         });
     }
 
-    /** 倒すと演出のあと消え、記録者の光輪が残る。 */
+    /** 倒すと演出のあと消え、記録者の光輪と滑空できる残光の翼が残る。 */
     @GameTest(template = EMPTY, timeoutTicks = LastArchivist.DEATH_TICKS + 40)
-    public static void archivistDeathLeavesHalo(GameTestHelper helper) {
+    public static void archivistDeathLeavesHaloAndAfterglowWings(GameTestHelper helper) {
         LastArchivist a = arena(helper).activateArchivist(helper.getLevel(), null);
         a.skipEmerging();
         a.kill();
+        var wings = SinguloItems.AFTERGLOW_WINGS.get();
+        ItemStack stack = new ItemStack(wings);
+        helper.assertTrue(wings.getEquipmentSlot() == EquipmentSlot.CHEST, "翼を胴に着けられない");
+        helper.assertTrue(wings.canElytraFly(stack, a) && !stack.isDamageableItem(), "翼で滑空できないか、壊れてしまう");
+        AABB console = new AABB(helper.absolutePos(CONSOLE));
         helper.runAtTickTime(LastArchivist.DEATH_TICKS / 2, () -> helper.assertFalse(a.isRemoved(), "演出の途中で消えた"));
         helper.runAtTickTime(LastArchivist.DEATH_TICKS + 10, () -> {
             helper.assertTrue(a.isRemoved(), "演出が終わっても消えない");
-            helper.assertTrue(!helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-                    new net.minecraft.world.phys.AABB(helper.absolutePos(CONSOLE)).inflate(16),
+            helper.assertTrue(!helper.getLevel().getEntitiesOfClass(ItemEntity.class, console.inflate(16),
                     e -> e.getItem().is(item("archivist_halo"))).isEmpty(), "記録者の光輪が残らない");
+        });
+        helper.runAtTickTime(LastArchivist.DEATH_TICKS + 20, () -> {
+            helper.assertTrue(!helper.getLevel().getEntitiesOfClass(ItemEntity.class, console.inflate(24),
+                    e -> e.getItem().is(wings)).isEmpty(), "倒しても残光の翼が落ちない");
             helper.succeed();
         });
     }
@@ -534,24 +545,6 @@ public final class BossGameTests {
             helper.assertTrue(helper.getLevel().getEntitiesOfClass(io.github.genichimaruo.singulo.reactor.MicroBlackHole.class,
                     a.getBoundingBox().inflate(40)).isEmpty(), "爆弾が着弾してブラックホールが開いた");
             a.discard();
-            helper.succeed();
-        });
-    }
-
-    /** 最後の記録者を倒すと、残光の翼が落ちる。翼は胴に着けて滑空でき、壊れない。 */
-    @GameTest(template = EMPTY, timeoutTicks = LastArchivist.DEATH_TICKS + 40)
-    public static void archivistDropsAfterglowWings(GameTestHelper helper) {
-        LastArchivist a = arena(helper).activateArchivist(helper.getLevel(), null);
-        a.skipEmerging();
-        a.kill();
-        var wings = io.github.genichimaruo.singulo.registry.SinguloItems.AFTERGLOW_WINGS.get();
-        ItemStack stack = new ItemStack(wings);
-        helper.assertTrue(wings.getEquipmentSlot() == EquipmentSlot.CHEST, "翼を胴に着けられない");
-        helper.assertTrue(wings.canElytraFly(stack, a) && !stack.isDamageableItem(), "翼で滑空できないか、壊れてしまう");
-        helper.runAtTickTime(LastArchivist.DEATH_TICKS + 20, () -> {
-            boolean dropped = !helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-                    new net.minecraft.world.phys.AABB(helper.absolutePos(CONSOLE)).inflate(24), e -> e.getItem().is(wings)).isEmpty();
-            helper.assertTrue(dropped, "倒しても残光の翼が落ちない");
             helper.succeed();
         });
     }

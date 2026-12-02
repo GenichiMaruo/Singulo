@@ -108,7 +108,14 @@ def check(root, namespaces=DEFAULT_NAMESPACES, source=ROOT, classes=()):
     namespaces = set(namespaces)
     if namespaces - {e['namespace'] for e in entries}:
         raise RuntimeError('Unknown/empty test namespace')
-    if set(classes) - {Path(e['source']).stem for e in entries}:
+    classes = set(classes)
+    if 'AndroidGameTests' in classes:
+        android = {Path(e['source']).stem for e in entries if Path(e['source']).parent.parts[-2:] == ('test', 'android')}
+        if not android:
+            raise RuntimeError('Empty AndroidGameTests group')
+        classes.remove('AndroidGameTests')
+        classes.update(android)
+    if classes - {Path(e['source']).stem for e in entries}:
         raise RuntimeError('Unknown test class')
     expected = [e['name'] for e in entries if e['namespace'] in namespaces
                 and (not classes or Path(e['source']).stem in classes)]

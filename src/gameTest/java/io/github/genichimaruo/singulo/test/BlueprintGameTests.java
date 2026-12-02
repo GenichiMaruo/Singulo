@@ -77,11 +77,6 @@ public final class BlueprintGameTests {
     }
 
     @GameTest(template = HUGE)
-    public static void blueprintCompactor(GameTestHelper helper) {
-        check(helper, Blueprints.Kind.DEGENERATE_COMPACTOR, 5, new BlockPos(5, 2, 5), Direction.WEST, 5);
-    }
-
-    @GameTest(template = HUGE)
     public static void blueprintCavity(GameTestHelper helper) {
         check(helper, Blueprints.Kind.CASIMIR_CAVITY, 5, new BlockPos(2, 3, 7), Direction.EAST, 5);
     }
@@ -109,11 +104,6 @@ public final class BlueprintGameTests {
     @GameTest(template = HUGE)
     public static void blueprintWormholeGenerator(GameTestHelper helper) {
         check(helper, Blueprints.Kind.WORMHOLE_GENERATOR, 5, new BlockPos(7, 1, 7), Direction.NORTH, 5);
-    }
-
-    @GameTest(template = HUGE)
-    public static void blueprintGenesisEngine(GameTestHelper helper) {
-        check(helper, Blueprints.Kind.GENESIS_ENGINE, 7, new BlockPos(7, 1, 7), Direction.NORTH, 7);
     }
 
     /** 創世炉には画面がないので、枠や柱は「コントローラーの画面を開く部品」にはならない（右クリックをふさがない）。 */

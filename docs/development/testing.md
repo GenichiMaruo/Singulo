@@ -44,6 +44,8 @@ python3 tools/check_gametests.py --classes SupplyPortGameTests,CatalystPersisten
 
 `testClasses`はカンマ区切りのクラス名。存在しない名前は起動前に失敗する。指定したクラスと共通ヘルパーだけをコンパイル・登録する。最後にはフィルターなしの全体実行を行う。
 
+従来の `AndroidGameTests` は、分割した `test/android/` 配下の全クラスを一緒に選ぶ。作業台のテストだけを実行するときは、Gradle の `testClasses` と結果照合ツールの `--classes` に `AndroidWorkshopGameTests` を指定する。
+
 名前空間による従来の選択も使える。任意連携は実際のmodを入れた別実行を保つ。
 
 ```sh
