@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.mixin;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import io.github.genichimaruo.singulo.client.NaturalLightmap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightTexture;
@@ -14,11 +15,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Run the same vanilla color calculation for the additional local-noon banks. */
 @Mixin(LightTexture.class)
-public abstract class RayleighLightTextureMixin {
+public abstract class RayleighLightTextureMixin implements NaturalLightmap {
     @Shadow @Final private Minecraft minecraft;
+    @Shadow @Final private DynamicTexture lightTexture;
     @Shadow private boolean updateLightTexture;
     @Unique private boolean singulo$noonPass, singulo$wasDirty;
     @Unique private DynamicTexture singulo$preview;
+
+    @Override
+    public int singulo$naturalTexture(int requestedTexture) {
+        return singulo$preview != null && requestedTexture == lightTexture.getId() ? singulo$preview.getId() : requestedTexture;
+    }
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void singulo$createPreview(net.minecraft.client.renderer.GameRenderer renderer, Minecraft client, CallbackInfo ci) {

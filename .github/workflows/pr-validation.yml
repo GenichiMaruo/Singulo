@@ -213,6 +213,8 @@ jobs:
         run: |
           xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/rayleigh.gradle runClient -PwithSodium -PwithDistantHorizons
           grep -q 'SINGULO_SODIUM_NOON_VERTEX_COMPLETE 241' build/rayleigh-review/logs/latest.log
+          grep -q 'SINGULO_SODIUM_LIGHTMAP_BIND_COMPLETE 256' build/rayleigh-review/logs/latest.log
+          grep -q 'SINGULO_SODIUM_POWER_CYCLES_COMPLETE 4' build/rayleigh-review/logs/latest.log
           grep -q 'SINGULO_SODIUM_NOON_EMISSIVE_COMPLETE' build/rayleigh-review/logs/latest.log
           grep -q 'SINGULO_RAYLEIGH_COMPLETE 256 4' build/rayleigh-review/logs/latest.log
           test "$(grep -c 'SINGULO_DH_LIGHTMAP_COMPLETE 256' build/rayleigh-review/logs/latest.log)" -eq 4
@@ -239,6 +241,7 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/ponder.gradle runClient -PwithSodium
           grep -q 'SINGULO_PONDER_LIGHTING_COMPLETE borrowed-level 256-pixels nested-scope exception-cleanup' build/ponder-review/logs/latest.log
           grep -q 'SINGULO_PONDER_CAPTURE_COMPLETE' build/ponder-review/logs/latest.log
+          grep -q 'SINGULO_FLYWHEEL_WORLD_LIGHT_COMPLETE' build/ponder-review/logs/latest.log
           # The optional terrain wrap must still apply next to Sodium.
           grep -q 'AndroidWeaponTerrainMixin applied: terrain draws' build/ponder-review/logs/latest.log
           python3 tools/review/check_ponder_png.py

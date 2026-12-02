@@ -90,6 +90,12 @@ GUIの自動操作は`tools/review/`に置く。機械の固定データによ�
 
 PNGはPillowで読み取る。旧デコーダーとの全RGB値の一致を確認している。撮影数や検査範囲を変更するときは、CI、画素検証、公開用の証跡確認、その単体テストを一緒に更新する。
 
+### 描画Modとの互換性
+
+`rayleigh.gradle` のSodium検査では、標準シェーダーとSinguloが補正したシェーダーの両方をGPU上でリンクする。`SINGULO_SODIUM_LIGHTMAP_BIND_COMPLETE 256` は、前者に渡した16×16の全画素が自然光と一致し、後者は16×512の拡張照明を使い、外部テクスチャはどちらにもそのまま渡ったことを示す。地形の再構築を要求した直後にもパネルを4回切り替え、静止したカメラで床の画素が毎回基準の明るさに戻ることを検査する。
+
+`occlusion.gradle` は、FancyとFabulousで重力レンズの手前を壁が覆う9場面を検査する。発光とレンズの描画中に他の描画バッチを保留したまま、読み取り先と書き込み先を別々に設定し、描画後の状態を照合する。
+
 ### アンドロイドのアニメーション
 
 新しい動作は `AndroidModel` が渡す動作開始からの時間 `t` で姿勢を決める。装備の描画レイヤーには同じフレームの `partialTick` が届く。行動に付随する動きには `android.stateTime(partialTick)`、行動をまたぐ周期運動には `android.animationAge(partialTick)` を使う。座標や向きがサーバーから tick ごとに届く場合は、クライアント側で前回値と今回値を保持し、その間の姿勢を描く。
@@ -130,9 +136,11 @@ bash ./gradlew --no-configuration-cache -I tools/review/jei.gradle runClient
 
 CIは描画連携とMekanismのほかに、Windows・Linux ARM64・macOSのネイティブライブラリを並列にビルドする。通常・GUIジョブは各ライブラリを受け取り、Linux x64用とともに配布JARに組み込む。描画連携ジョブの9件は、専用ワールドの作成と独立した実行環境の検証も兼ねるため、通常ジョブとの重複を意図して残している。
 
-## Create/Ponderの照明互換性（0.14.1）
+## Create/Ponderの照明互換性
 
 通常GameTestで保存メタデータを作成した後、`python3 tools/review/prepare_ponder.py`で専用ワールドを用意する。`bash gradlew --no-configuration-cache -I tools/review/ponder.gradle runClient -PwithSodium`で実際のCreate 6.0.10を導入し、機械プレスのPonderを開く。Sodiumなしの確認は`-PwithSodium`を外す。
+
+Ponderを閉じた後は通常ワールドにCreateの歯車を置き、同じカメラで正午、真夜中、レイリーパネルの点灯・消灯・再点灯を撮影する。`SINGULO_FLYWHEEL_WORLD_LIGHT_COMPLETE` は、Flywheelの描画が有効な状態で歯車の中心が昼光とパネル光で同じ明るさに戻り、消灯時に暗くなったことを示す。各画像は `build/ponder-review/screenshots/flywheel-*.png` に保存される。
 
 同じクライアントの`latest.log`に`AndroidWeaponTerrainMixin applied: terrain draws in LevelRenderer.renderLevel are wrapped`があることも確認する（ワールドの最初の描画で1回出る）。このMixinは`require = 0`で、他modが`LevelRenderer.renderLevel`を変えて包めなかった場合も起動を止めない。その場合は`AndroidWeaponTerrainMixin is not active`の警告を1回出し、Fast/Fancyの武器透過だけを無効にして通常のバッファで描く。描画の終了時にフレームの状態を初期化するため，空の描画が省略される場合も前フレームの状態を持ち越さない。適用の有無はMixinExtrasが設定プラグインの`postApply`より後に注入するため、実行時に包んだ地形描画が呼ばれたかで判定する。
 

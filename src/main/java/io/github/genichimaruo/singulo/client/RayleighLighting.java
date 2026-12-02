@@ -6,12 +6,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /** Separate lightmap banks combine natural lighting with vanilla clear-noon sunlight without baking time/weather into meshes. */
 public final class RayleighLighting {
     /** Four additional bits carry artificial sky separately from natural sky through vertex lighting. */
     public static final int NOON = 0x0F000000;
+    private static boolean schedulingLightUpdates;
     private RayleighLighting() {}
 
     public static Level level(BlockAndTintGetter view) {
@@ -49,8 +52,23 @@ public final class RayleighLighting {
     public static void tick(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
         if (mc.level == null) return;
-        for (long packed : RayleighSky.takeChangedSections(mc.level)) {
-            mc.levelRenderer.setSectionDirtyWithNeighbors(SectionPos.x(packed), SectionPos.y(packed), SectionPos.z(packed));
+        var changed = RayleighSky.takeChangedSections(mc.level);
+        if (changed.isEmpty()) return;
+        boolean relightInstances = ModList.get().isLoaded("flywheel");
+        schedulingLightUpdates = true;
+        try {
+            for (long packed : changed) {
+                // Flywheel's cached instances listen to light changes independently of terrain rebuilds.
+                if (relightInstances) mc.level.getChunkSource().onLightUpdate(LightLayer.SKY, SectionPos.of(packed));
+                mc.levelRenderer.setSectionDirtyWithNeighbors(SectionPos.x(packed), SectionPos.y(packed), SectionPos.z(packed));
+            }
+        } finally {
+            schedulingLightUpdates = false;
         }
+    }
+
+    /** Render-thread scope for Sodium to identify sections invalidated by a panel change. */
+    public static boolean isSchedulingLightUpdates() {
+        return schedulingLightUpdates;
     }
 }
