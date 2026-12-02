@@ -80,7 +80,10 @@ class WorkflowSafetyTests(unittest.TestCase):
         limits = [int(x) for x in re.findall(r'^    timeout-minutes: (\d+)\s*$', text, re.M)]
         self.assertEqual(len(limits), 3)
         self.assertIn('needs: native', text)
-        self.assertIn('--require-native-bundle', text)
+        self.assertEqual(text.count("ORG_GRADLE_PROJECT_singuloNative: 'false'"), 2)
+        self.assertNotIn('ORG_GRADLE_PROJECT_singuloNativeBundle:', text)
+        self.assertNotIn('--require-native-bundle', text)
+        self.assertIn('singuloReleaseFlavor=java', (WORKFLOWS.parent.parent / 'gradle.properties').read_text())
         for platform in ('windows-x86_64', 'linux-aarch64', 'macos-aarch64', 'macos-x86_64'):
             self.assertIn(platform, text)
         self.assertNotIn('optional-mekanism:', text)
