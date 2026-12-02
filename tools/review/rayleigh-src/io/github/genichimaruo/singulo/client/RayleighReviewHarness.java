@@ -25,6 +25,8 @@ public final class RayleighReviewHarness {
     private static final BlockPos SAMPLE = new BlockPos(3, 241, 3);
     private static int phase, ticks, wait, settledTicks;
     private static volatile boolean ready;
+    private static boolean darkBaselineRecorded;
+    private static int darkBaselineSky;
     private static int[] reference;
     private static Path output() { return Path.of(System.getProperty("singulo.rayleighOutput")); }
     private static void require(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
@@ -69,12 +71,27 @@ public final class RayleighReviewHarness {
         for (int x = 0; x <= 6; x++) for (int z = 0; z <= 6; z++) level.setBlockAndUpdate(new BlockPos(x, 246, z),
                 SinguloBlocks.LAB_RAYLEIGH_PANEL.get().defaultBlockState().setValue(RayleighPanelBlock.LIT, on));
     }
+    private static int vanillaSky(net.minecraft.world.level.Level level) {
+        var sky = level.getLightEngine().getLayerListener(LightLayer.SKY);
+        var vanilla = sky instanceof RayleighLightListener listener ? listener.nativeLight() : sky;
+        return vanilla.getLightValue(SAMPLE);
+    }
+    private static String skyProbe(net.minecraft.world.level.Level level) {
+        return "vanilla=" + vanillaSky(level) + " artificial=" + RayleighSky.light(level, SAMPLE)
+                + " combined=" + level.getBrightness(LightLayer.SKY, SAMPLE);
+    }
+    private static void reportSky(Minecraft mc, String step) throws Exception {
+        var server = mc.getSingleplayerServer();
+        var serverProbe = server.submit(() -> skyProbe(server.overworld())).get(2, java.util.concurrent.TimeUnit.SECONDS);
+        Singulo.LOGGER.info("RAYLEIGH_FIXTURE_SKY {} client=[{}] server=[{}]", step, skyProbe(mc.level), serverProbe);
+    }
     private static boolean fixtureUpdatesSettled(Minecraft mc) throws Exception {
         if (phase < 2 || phase > 4) return true;
+        boolean expectedLit = phase != 3 && (phase != 2 || darkBaselineRecorded);
         int matching = 0;
         for (int x = 0; x <= 6; x++) for (int z = 0; z <= 6; z++) {
             var state = mc.level.getBlockState(new BlockPos(x, 246, z));
-            if (state.is(SinguloBlocks.LAB_RAYLEIGH_PANEL.get()) && state.getValue(RayleighPanelBlock.LIT) == (phase != 3)) matching++;
+            if (state.is(SinguloBlocks.LAB_RAYLEIGH_PANEL.get()) && state.getValue(RayleighPanelBlock.LIT) == expectedLit) matching++;
         }
         var field = net.minecraft.client.multiplayer.ClientLevel.class.getDeclaredField("lightUpdateQueue");
         field.setAccessible(true);
@@ -119,6 +136,22 @@ public final class RayleighReviewHarness {
         mc.options.fov().set(60);
         if (++wait < 150) return;
         if (!fixtureUpdatesSettled(mc)) return;
+        if (phase == 2 && !darkBaselineRecorded) {
+            // Separate changing the vanilla roof from powering it. The combined
+            // query would otherwise hide a stale vanilla level under artificial 15.
+            reportSky(mc, "dark-baseline");
+            darkBaselineSky = vanillaSky(mc.level);
+            require(darkBaselineSky == 0 && RayleighSky.light(mc.level, SAMPLE) == 0
+                    && mc.level.getBrightness(LightLayer.SKY, SAMPLE) == darkBaselineSky,
+                    "Unpowered fixture is not completely dark: " + skyProbe(mc.level));
+            darkBaselineRecorded = true;
+            wait = 0; settledTicks = 0; ready = false;
+            mc.getSingleplayerServer().execute(() -> {
+                roof(mc.getSingleplayerServer().overworld(), true);
+                ready = true;
+            });
+            return;
+        }
         if (!net.neoforged.fml.ModList.get().isLoaded("sodium")) {
             var vf=mc.levelRenderer.getClass().getDeclaredField("viewArea");vf.setAccessible(true);
             var area=vf.get(mc.levelRenderer);
@@ -144,7 +177,7 @@ public final class RayleighReviewHarness {
             capture(mc, "01-clear-noon-reference");
             phase = 2; wait = 0; settledTicks = 0; ready = false;
             mc.getSingleplayerServer().execute(() -> {
-                var level = mc.getSingleplayerServer().overworld(); roof(level, true);
+                var level = mc.getSingleplayerServer().overworld(); roof(level, false);
                 level.getServer().clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(), 18000); level.getServer().setWeatherParameters(0, 10000, true, true);
                 level.setRainLevel(1); level.setThunderLevel(1); level.updateSkyBrightness(); ready = true;
             });
@@ -176,6 +209,8 @@ public final class RayleighReviewHarness {
             int entityLight = mc.getEntityRenderDispatcher().getRenderer(zombie).getPackedLightCoords(zombie, 1);
             require((entityLight >>> 24 & 15) == 15, "Entity renderer does not receive full artificial sunlight");
             zombie.discard();
+            reportSky(mc, "powered");
+            require(vanillaSky(mc.level) == darkBaselineSky, "Powered panels altered vanilla sky storage: " + skyProbe(mc.level));
             capture(mc, "02-powered-rainy-night");
             phase = 3; wait = 0; settledTicks = 0; ready = false;
             mc.getSingleplayerServer().execute(() -> {
@@ -184,12 +219,17 @@ public final class RayleighReviewHarness {
                 ready = true;
             });
         } else if (phase == 3) {
-            require(RayleighSky.light(mc.level, SAMPLE) == 0 && mc.level.getBrightness(LightLayer.SKY, SAMPLE) == 0, "Switching off leaves ghost sunlight: artificial=" + RayleighSky.light(mc.level, SAMPLE) + " sky=" + mc.level.getBrightness(LightLayer.SKY, SAMPLE) + " stableTicks=" + settledTicks);
+            reportSky(mc, "switched-off");
+            require(RayleighSky.light(mc.level, SAMPLE) == 0 && vanillaSky(mc.level) == darkBaselineSky
+                    && mc.level.getBrightness(LightLayer.SKY, SAMPLE) == darkBaselineSky,
+                    "Switching off did not restore the unpowered fixture: " + skyProbe(mc.level)
+                            + " baseline=" + darkBaselineSky + " stableTicks=" + settledTicks);
             require((net.minecraft.client.renderer.LevelRenderer.getLightCoords(mc.level, SAMPLE) & RayleighLighting.NOON) == 0, "Switched-off panel retains local-noon rendering");
             capture(mc, "03-unpowered-rainy-night");
             phase = 4; wait = 0; settledTicks = 0; ready = false;
             mc.getSingleplayerServer().execute(() -> { roof(mc.getSingleplayerServer().overworld(), true); ready = true; });
         } else if (phase == 4) {
+            reportSky(mc, "repowered");
             require(mc.level.getBrightness(LightLayer.SKY, SAMPLE) == 15, "Re-enabling panel did not relight client");
             capture(mc, "04-repowered-rainy-night");
             RayleighReviewEnvironment.isolateLighting = false;
