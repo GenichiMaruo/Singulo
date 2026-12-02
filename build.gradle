@@ -20,7 +20,11 @@ def osTarget = [windows: 'pc-windows-msvc', linux: 'unknown-linux-gnu', macos: '
 def cargoName = nativeOs == 'windows' ? 'cargo.exe' : 'cargo'
 def cargo = providers.environmentVariable('CARGO').orNull ?: providers.environmentVariable('PATH').getOrElse('')
         .split(File.pathSeparator).collect { new File(it, cargoName) }.find { it.isFile() }?.absolutePath
-def nativeMode = providers.gradleProperty('singuloNative').getOrElse('auto')
+def releaseFlavor = providers.gradleProperty('singuloReleaseFlavor').getOrElse('native')
+if (!(releaseFlavor in ['java', 'native'])) {
+    throw new GradleException('singuloReleaseFlavor must be java or native')
+}
+def nativeMode = providers.gradleProperty('singuloNative').getOrElse(releaseFlavor == 'java' ? 'false' : 'auto')
 if (!(nativeMode in ['auto', 'true', 'false'])) {
     throw new GradleException('singuloNative must be auto, true or false')
 }

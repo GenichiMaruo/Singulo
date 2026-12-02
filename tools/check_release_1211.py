@@ -1,5 +1,6 @@
 """Validate a production 1.21.1 JAR and its exact nonempty GameTest completion."""
 import argparse
+import io
 from pathlib import Path
 import re
 import struct
@@ -14,6 +15,35 @@ NATIVE_LIBRARIES = {
     'linux-x86_64/libsingulo_native.so', 'linux-aarch64/libsingulo_native.so',
     'macos-x86_64/libsingulo_native.dylib', 'macos-aarch64/libsingulo_native.dylib',
 }
+
+
+def release_flavor(source):
+    properties = {}
+    for line in (source / 'gradle.properties').read_text(encoding='utf-8').splitlines():
+        if '=' in line and not line.startswith('#'):
+            key, value = line.split('=', 1)
+            if key == 'singuloReleaseFlavor':
+                if key in properties:
+                    raise RuntimeError('Duplicate Singulo distribution flavor')
+                properties[key] = value
+    flavor = properties.get('singuloReleaseFlavor', 'native')
+    if flavor not in ('java', 'native'):
+        raise RuntimeError(f'Unsupported Singulo distribution flavor: {flavor}')
+    return flavor
+
+
+def reject_native_members(jar, depth=0):
+    if depth > 5:
+        raise RuntimeError('Too many nested archives in Java-only distribution')
+    for member in jar.infolist():
+        name = member.filename
+        if name.startswith('META-INF/singulo/native/') or re.search(r'\.(?:dll|dylib|so(?:\.\d+)*|exe)$', name, re.I):
+            raise RuntimeError('Native library in Java-only distribution: ' + name)
+        if name.lower().endswith('.jar'):
+            if member.file_size > 12 * 1024 * 1024:
+                raise RuntimeError('Oversized nested JAR in Java-only distribution: ' + name)
+            with zipfile.ZipFile(io.BytesIO(jar.read(member))) as nested:
+                reject_native_members(nested, depth + 1)
 
 
 def validate(root, loader, name=None, source=None, require_native_bundle=False):
@@ -48,7 +78,12 @@ def validate(root, loader, name=None, source=None, require_native_bundle=False):
         for n in names:
             if n.endswith('.class') and struct.unpack('>H', jar.read(n)[6:8])[0] > 65:
                 raise RuntimeError('Production class requires newer than Java 21: ' + n)
-        if require_native_bundle or (not local and (source / 'native/Cargo.toml').is_file()):
+        flavor = release_flavor(source)
+        if flavor == 'java':
+            if require_native_bundle:
+                raise RuntimeError('Java-only release cannot require a native bundle')
+            reject_native_members(jar)
+        elif require_native_bundle or (not local and (source / 'native/Cargo.toml').is_file()):
             for library in NATIVE_LIBRARIES:
                 entry = 'META-INF/singulo/native/' + library
                 if entry not in names or not jar.getinfo(entry).file_size:
