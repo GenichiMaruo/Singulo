@@ -65,17 +65,11 @@ jobs:
     env:
       LOADER: ${{ matrix.loader }}
       JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
-      ORG_GRADLE_PROJECT_singuloNative: 'true'
-      ORG_GRADLE_PROJECT_singuloNativeBundle: build/native-bundle
+      ORG_GRADLE_PROJECT_singuloNative: 'false'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          pattern: native-${{ github.sha }}-*
-          path: build/native-bundle
-          merge-multiple: true
       - name: Test Linux x64 native kernels
         run: cargo test --locked --manifest-path native/Cargo.toml
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -107,7 +101,7 @@ jobs:
           bash ./gradlew -Ploader=${{ matrix.loader }} --no-daemon --max-workers=2 build runGameTestServer -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
       - name: Validate exact test evidence and Java 17 production archive
         run: |
-          python3 tools/check_release_1201.py --loader "$LOADER" --build-dir "build/$LOADER" --require-native-bundle
+          python3 tools/check_release_1201.py --loader "$LOADER" --build-dir "build/$LOADER" --require-java-only
           suffix=N; if [[ "$LOADER" == forge ]]; then suffix=F; fi
           python3 tools/check_port_1201.py --jar "build/$LOADER/libs/Singulo-$(sed -n 's/^mod_version=//p' gradle.properties)-1.20.1$suffix.jar"
       - name: Prepare disposable GUI review world

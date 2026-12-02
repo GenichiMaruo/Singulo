@@ -29,7 +29,11 @@ def osTarget = [windows: 'pc-windows-msvc', linux: 'unknown-linux-gnu', macos: '
 def cargoName = nativeOs == 'windows' ? 'cargo.exe' : 'cargo'
 def cargo = providers.environmentVariable('CARGO').orNull ?: providers.environmentVariable('PATH').getOrElse('')
         .split(File.pathSeparator).collect { new File(it, cargoName) }.find { it.isFile() }?.absolutePath
-def nativeMode = providers.gradleProperty('singuloNative').getOrElse('auto')
+def releaseFlavor = providers.gradleProperty('singuloReleaseFlavor').getOrElse('native')
+if (!(releaseFlavor in ['java', 'native'])) {
+    throw new GradleException('singuloReleaseFlavor must be java or native')
+}
+def nativeMode = providers.gradleProperty('singuloNative').getOrElse(releaseFlavor == 'java' ? 'false' : 'auto')
 if (!(nativeMode in ['auto', 'true', 'false'])) {
     throw new GradleException('singuloNative must be auto, true or false')
 }
@@ -178,6 +182,7 @@ legacyForge {
             type = "gameTestServer"
             systemProperty 'singulo.testReport', layout.buildDirectory.file('reports/gametest/results.json').get().asFile.absolutePath
             systemProperty 'singulo.testRequireNative', Boolean.toString(nativeMode == 'true')
+            systemProperty 'singulo.testRequireJavaFallback', Boolean.toString(nativeMode == 'false')
             systemProperty 'singulo.testBenchmarks', providers.gradleProperty('testBenchmarks').getOrElse('false')
             // Keep tests separate from development worlds and local server settings.
             gameDirectory = layout.buildDirectory.dir('gametest')

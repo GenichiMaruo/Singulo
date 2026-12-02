@@ -1,5 +1,6 @@
 """Validate a production 1.20.1 JAR and its exact nonempty GameTest completion."""
 import argparse
+import io
 import json
 from pathlib import Path
 import re
@@ -46,7 +47,29 @@ def check_required_mixin_mappings(jar):
                     raise RuntimeError(f'Missing {namespace} refmap target: {mixin} {selector} -> {srg}')
 
 
-def validate(root, loader, name=None, source=None, require_native_bundle=False):
+def check_java_only(jar):
+    """Reject native code even when bundled in an embedded Java dependency."""
+    for entry in jar.infolist():
+        name = entry.filename.lower()
+        if name.startswith('meta-inf/singulo/native/') or re.search(
+                r'\.(?:dll|so(?:\.[\d.]+)?|dylib|jnilib|exe|a|lib)$', name):
+            raise RuntimeError(f'Native payload in standard Java-only JAR: {entry.filename}')
+        if entry.is_dir():
+            continue
+        with jar.open(entry) as stream:
+            magic = stream.read(4)
+            if (magic.startswith((b'MZ', b'\x7fELF')) or magic in
+                    {bytes.fromhex(x) for x in ('feedface', 'cefaedfe', 'feedfacf', 'cffaedfe',
+                                                'cafebabf', 'bfbafeca', 'bebafeca')}
+                    or (magic == b'\xca\xfe\xba\xbe' and not name.endswith('.class'))):
+                raise RuntimeError(f'Native binary in standard Java-only JAR: {entry.filename}')
+            if name.endswith(('.jar', '.zip')):
+                nested = io.BytesIO(magic + stream.read())
+                with zipfile.ZipFile(nested) as archive:
+                    check_java_only(archive)
+
+
+def validate(root, loader, name=None, source=None, require_native_bundle=False, require_java_only=False):
     # Read verified tagged Java declarations as data, never execute tagged tools.
     # Local/PR builds retain the explicit release-count guard.
     expected = COUNTS[loader] if source is None else sum(
@@ -74,6 +97,8 @@ def validate(root, loader, name=None, source=None, require_native_bundle=False):
         for n in names:
             if n.endswith('.class') and struct.unpack('>H', jar.read(n)[6:8])[0] > 61:
                 raise RuntimeError('Production class requires newer than Java 17: ' + n)
+        if require_java_only:
+            check_java_only(jar)
         if require_native_bundle:
             for library in sorted(NATIVE_LIBRARIES):
                 entry = 'META-INF/singulo/native/' + library
@@ -94,6 +119,9 @@ if __name__ == '__main__':
     p.add_argument('--loader', choices=tuple(COUNTS), required=True)
     p.add_argument('--build-dir', type=Path, required=True)
     p.add_argument('--source', type=Path, help='Verified source checkout used for exact test membership')
-    p.add_argument('--require-native-bundle', action='store_true', help='Require libraries for all supported release platforms')
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument('--require-native-bundle', action='store_true', help='Require libraries for all supported release platforms')
+    mode.add_argument('--require-java-only', action='store_true', help='Reject native binaries in the production JAR')
     a = p.parse_args()
-    validate(a.build_dir, a.loader, source=a.source, require_native_bundle=a.require_native_bundle)
+    validate(a.build_dir, a.loader, source=a.source, require_native_bundle=a.require_native_bundle,
+             require_java_only=a.require_java_only)
