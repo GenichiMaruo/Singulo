@@ -13,7 +13,15 @@ Minecraft 1.21.1は0.9.0以降NeoForgeのみ。Forge版の最終版は0.8.1。1.
 | 1.20.1 / Forge | `1.20.1` | `./gradlew -Ploader=forge build` | `build/forge/libs/Singulo-<版>-1.20.1F.jar` |
 | 1.20.1 / NeoForge | `1.20.1` | `./gradlew -Ploader=neoforge build` | `build/neoforge/libs/Singulo-<版>-1.20.1N.jar` |
 
-`<版>`は対象ブランチの`gradle.properties`の`mod_version`。`N`はNeoForge、`F`はForge。表示名もJAR名から`.jar`を除いたものとし、Beta / Releaseは名前に含めない。
+`<版>`は対象ブランチの`gradle.properties`の`mod_version`。`N`はNeoForge、`F`はForge。
+
+### 今後のJAR命名と配布区分
+
+- 標準のJava版：`Singulo-<版>-<Minecraft><ローダー>.jar`。ネイティブライブラリを同梱しない。CurseForgeの通常更新向けには、同じMinecraft版・ローダーにつきこの標準版を1本だけ配布する。
+- 任意のRust高速化同梱版：`Singulo-<版>-<Minecraft><ローダー>-native.jar`。標準版と同じ通常更新の候補には並べない。ファイル名の接尾辞だけでCurseForgeの更新先は分かれない。
+- 表示名は原則としてJAR名から`.jar`を除いたものとし、Beta / Releaseは名前に含めない。送信済みの0.24.0の4本は例外とし、既存ファイルの表示名にだけ`-native`を付けた。JARの改名・再送は行わない。
+
+これは今後の配布方針であり、既存の公開ワークフローを変更したものではない。次の公開前に、対象の構成でCI成果物を作り、その同じJARを実機起動まで検証する。Java版は`-PsinguloNative=false`を用い、成果物にネイティブライブラリがないことも確認する。
 
 手元のビルドは確認用。正式な送信には、下記の成功済みCI成果物を使用し、公開直前に再ビルドしない。
 
