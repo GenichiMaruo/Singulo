@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.reactor;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.energy.NeighborEnergyOutput;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
@@ -1034,13 +1035,16 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         }
         collapseStart = tag.getLong("collapse_start");
         long[] ps = tag.getLongArray("collapse_pos");
-        List<BlockPos> list = new ArrayList<>(ps.length);
-        for (long p : ps) {
-            list.add(BlockPos.of(p));
+        int count = Math.min(ps.length, COLLAPSE_MAX_BLOCKS + 1);
+        List<BlockPos> list = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            list.add(BlockPos.of(ps[i]));
         }
         collapseBlocks = List.copyOf(list);
-        collapseStates = tag.getIntArray("collapse_state");
-        collapseDone = tag.getInt("collapse_done");
+        // A missing visual state is air. The server still has the positions needed to finish the collapse.
+        int[] states = tag.getIntArray("collapse_state");
+        collapseStates = states.length == count ? states : java.util.Arrays.copyOf(states, count);
+        collapseDone = Math.clamp(tag.getInt("collapse_done"), 0, count);
     }
 
     // ------------------------------------------------------------------ ペレットを飲み込む様子（クライアント）
@@ -1488,7 +1492,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         super.loadAdditional(tag, registries);
         firstCheck = true;
         if (tag.contains("items")) {
-            items.deserializeNBT(registries, tag.getCompound("items"));
+            FixedInventory.load(items, registries, tag.getCompound("items"));
         }
         try {
             state = State.valueOf(tag.getString("state"));
@@ -1505,7 +1509,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         mass = tag.getDouble("mass");
         spin = tag.getDouble("spin");
         buffer = tag.getLong("buffer");
-        spinTarget = tag.getInt("spin_target");
+        spinTarget = Math.clamp(tag.getInt("spin_target"), 0, SPIN_TARGETS.length - 1);
         jetTimer = tag.getInt("jet");
         hawkingTimer = tag.getInt("hawking");
         ergoTimer = tag.getInt("ergo");

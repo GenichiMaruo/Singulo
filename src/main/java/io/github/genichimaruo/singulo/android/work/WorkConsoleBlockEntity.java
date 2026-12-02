@@ -8,6 +8,7 @@ import io.github.genichimaruo.singulo.item.UsesHelper;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -3691,7 +3692,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         escrowConsoleIdentity = tag.hasUUID("escrow_console_identity") ? tag.getUUID("escrow_console_identity") : UUID.randomUUID();
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         if (tag.contains("permit")) {
-            permit.deserializeNBT(registries, tag.getCompound("permit"));
+            FixedInventory.load(permit, registries, tag.getCompound("permit"));
         }
         CompoundTag rt = tag.getCompound("routes");
         rt.putInt("Size", PathRule.SLOTS);

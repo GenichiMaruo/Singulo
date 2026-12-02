@@ -8,9 +8,11 @@ import io.github.genichimaruo.singulo.android.AndroidStationBlockEntity;
 import io.github.genichimaruo.singulo.android.BladeAndroid;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.android.work.ProcedureStep;
+import io.github.genichimaruo.singulo.android.work.RecipeData;
 import io.github.genichimaruo.singulo.android.work.RecipeRackBlockEntity;
 import io.github.genichimaruo.singulo.android.work.WorkCapacity;
 import io.github.genichimaruo.singulo.android.work.WorkConsoleView;
+import io.github.genichimaruo.singulo.android.work.WorkJob;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import java.util.List;
@@ -2728,6 +2730,32 @@ public final class AndroidGameTests {
         helper.assertTrue(b.tankAmount(water) == 1000, "転送後に流体を失った");
         a.discard();
         b.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void invalidWorkCursorReleasesSavedJob(GameTestHelper helper) {
+        var android = SinguloEntities.BLADE_ANDROID.get().create(helper.getLevel());
+        android.assignWork(helper.absolutePos(CONSOLE), 1);
+        android.inventory().setItem(RuinAndroid.CARRY_START, new ItemStack(Items.OAK_LOG, 2));
+        var grid = new java.util.ArrayList<>(java.util.Collections.nCopies(9, ItemStack.EMPTY));
+        grid.set(0, new ItemStack(Items.OAK_LOG));
+        var recipe = new RecipeData(grid, new ItemStack(Items.OAK_PLANKS, 4));
+        var batch = new WorkJob.Batch(0, 1, helper.absolutePos(CONSOLE), recipe);
+        var job = new WorkJob(WorkJob.Type.CRAFT, 1, 1, 1, List.of(), List.of(batch), true);
+        var saved = android.saveWorkState();
+        saved.put("job", job.save(helper.getLevel().registryAccess()));
+        for (String index : List.of("batch", "procedure")) {
+            var broken = saved.copy();
+            broken.putInt(index, -1);
+            android.restoreWorkState(broken);
+            helper.assertFalse(android.saveWorkState().contains("job"), "Retained job with invalid " + index);
+            helper.assertTrue(android.inventory().getItem(RuinAndroid.CARRY_START).getCount() == 2, "Lost carried inputs");
+        }
+        saved.putInt("batch", 1);
+        android.restoreWorkState(saved);
+        helper.assertTrue(android.saveWorkState().contains("job"), "Valid end-of-batch checkpoint was discarded");
+        android.discard();
         helper.succeed();
     }
 

@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.android.work;
 import io.github.genichimaruo.singulo.api.android.AndroidOrders;
+import io.github.genichimaruo.singulo.android.AndroidFabricatorBlockEntity;
 import io.github.genichimaruo.singulo.api.android.AndroidWorkEndpoint;
 import io.github.genichimaruo.singulo.api.android.AndroidWorkEndpoints;
 import io.github.genichimaruo.singulo.api.android.AndroidWorkshops;
@@ -25,6 +26,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -412,6 +415,64 @@ public final class AndroidEndpointApiGameTests {
         receiptTag.putString("material_source","invalid");
         h.assertTrue(ExternalOrderLedger.load(receiptTag,registries)==null,"Malformed receipt source became unrestricted"); h.succeed();
     }
+    @GameTest(template="empty")
+    public static void savedWorkerReferencesRespectSelection(GameTestHelper h) {
+        var registries = h.getLevel().registryAccess();
+        UUID worker = UUID.randomUUID();
+        var refs = new ListTag();
+        refs.add(new IntArrayTag(new int[]{1}));
+        refs.add(NbtUtils.createUUID(worker));
+
+        h.setBlock(CONSOLE, SinguloBlocks.RUIN_ANDROID_FABRICATOR.get());
+        AndroidFabricatorBlockEntity fabricator = h.getBlockEntity(CONSOLE);
+        var wave = fabricator.saveWithoutMetadata(registries);
+        wave.put("androids", refs);
+        fabricator.loadWithComponents(wave, registries);
+        h.assertTrue(fabricator.alive() == 1, "Fabricator lost the remaining member of the wave");
+
+        var target = new ItemStack(Items.STICK);
+        var order = new WorkOrder(1, target, 1, null).save(registries);
+        order.put("workers", refs);
+        var active = WorkOrder.load(order, registries);
+        h.assertTrue(active != null && active.workers.equals(java.util.Set.of(worker)), "Lost assigned worker");
+
+        var standing = new StandingOrder(1, target, 1, StandingOrder.KEEP, null, List.of(worker), null).save(registries);
+        h.assertTrue(StandingOrder.load(standing, registries).androids.equals(List.of(worker)), "Lost explicit selection");
+        standing.put("androids", refs);
+        h.assertTrue(StandingOrder.load(standing, registries) == null, "Unreadable selection accepted");
+        standing.remove("androids");
+        h.assertTrue(StandingOrder.load(standing, registries).androids.isEmpty(), "Legacy unrestricted order rejected");
+        var receipt = new ExternalOrderLedger(UUID.randomUUID(), worker, 1, target, 1, List.of(worker), null).save(registries);
+        receipt.putString("workers", "invalid");
+        h.assertTrue(ExternalOrderLedger.load(receipt, registries) == null, "Invalid receipt selection became unrestricted");
+        h.succeed();
+    }
+
+    @GameTest(template="empty")
+    public static void savedWorkInventoriesKeepTheirLayouts(GameTestHelper h) {
+        var registries = h.getLevel().registryAccess();
+        var block = SinguloBlocks.ADVANCED_ANDROID_WORKBENCH.get();
+        h.setBlock(TABLE, block);
+        AndroidWorkbenchBlockEntity bench = h.getBlockEntity(TABLE);
+        int last = AndroidWorkbenchBlockEntity.bufferSlots(block) - 1;
+        bench.buffer().setStackInSlot(last, new ItemStack(Items.STICK, 3));
+        var savedBench = bench.saveWithoutMetadata(registries);
+        savedBench.getCompound("buffer").putInt("Size", 1);
+        bench.loadWithComponents(savedBench, registries);
+        h.assertTrue(bench.buffer().getSlots() == last + 1 && bench.buffer().getStackInSlot(last).getCount() == 3,
+                "Workbench lost a tier-specific buffer slot");
+
+        h.setBlock(CONSOLE, SinguloBlocks.ANDROID_WORK_CONSOLE.get());
+        WorkConsoleBlockEntity console = h.getBlockEntity(CONSOLE);
+        Item permit = item("shield_permit");
+        console.permit().setStackInSlot(0, new ItemStack(permit));
+        var savedConsole = console.saveWithoutMetadata(registries);
+        savedConsole.getCompound("permit").putInt("Size", 0);
+        console.loadWithComponents(savedConsole, registries);
+        h.assertTrue(console.permit().getSlots() == 1 && console.permit().getStackInSlot(0).is(permit), "Console lost permit slot");
+        h.succeed();
+    }
+
     @GameTest(template="empty")
     public static void fullCarryDoesNotExtractFromNonReturnableEndpoint(GameTestHelper h) {
         var c=setup(h,false); var e=endpoint(h,c.owner()); e.supply.setStackInSlot(0,new ItemStack(Items.OAK_LOG,8)); e.extractOnly=true; link(h,c);

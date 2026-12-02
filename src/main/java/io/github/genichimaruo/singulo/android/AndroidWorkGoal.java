@@ -208,6 +208,13 @@ final class AndroidWorkGoal extends Goal {
         }
         batchIndex = t.getInt("batch");
         procIndex = t.getInt("procedure");
+        WorkJob job = android.workJob;
+        if (job != null && (batchIndex < 0 || batchIndex > job.batch().size() || procIndex < 0
+                || (batchIndex < job.batch().size() && procIndex > job.batch().get(batchIndex).recipe().steps().size()))) {
+            // Progress is unknown. Leave carried items intact and let the console reclaim the abandoned lease.
+            android.workJob = null;
+            batchIndex = procIndex = 0;
+        }
         progress = t.getLong("progress");
         depositFirst = t.getBoolean("deposit_first");
         leftoverOrder = t.contains("leftover_order") ? t.getInt("leftover_order") : android.workOrder();

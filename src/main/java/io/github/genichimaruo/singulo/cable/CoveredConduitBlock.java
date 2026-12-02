@@ -91,11 +91,8 @@ public abstract class CoveredConduitBlock extends BaseEntityBlock implements Sim
     @Override
     public SoundType getSoundType(BlockState state, LevelReader level, BlockPos pos,
             @Nullable Entity entity) {
-        if (ConduitCover.inlaid(state) && level.getBlockEntity(pos) instanceof ConduitCover.Holder holder
-                && holder.coverState() != null) {
-            return holder.coverState().getSoundType(level, pos, entity);
-        }
-        return super.getSoundType(state, level, pos, entity);
+        BlockState inlay = ConduitCover.materialAt(state, level, pos);
+        return inlay == null ? super.getSoundType(state, level, pos, entity) : inlay.getSoundType(level, pos, entity);
     }
 
     /** 枠だけ・カバーなしは光を通し、隣に陰を落とさない（ガラスのように）。ブロック入りはふつうのブロックと同じ。 */

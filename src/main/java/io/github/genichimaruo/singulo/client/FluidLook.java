@@ -2,7 +2,6 @@ package io.github.genichimaruo.singulo.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -35,7 +34,7 @@ final class FluidLook {
 
     static Look look(FluidStack fluid) {
         IClientFluidTypeExtensions ext = IClientFluidTypeExtensions.of(fluid.getFluid());
-        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ext.getStillTexture(fluid));
+        TextureAtlasSprite sprite = FluidDraw.stillSprite(ext.getStillTexture(fluid));
         int tint = ext.getTintColor(fluid);
         int alpha = tint >>> 24;
         if (alpha == 0) {

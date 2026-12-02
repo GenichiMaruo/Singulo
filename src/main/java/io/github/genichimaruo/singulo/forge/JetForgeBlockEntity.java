@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.forge;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.data.ConfiguredFluidTank;
 
@@ -1551,10 +1552,10 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         if (tag.contains("items")) {
-            ItemStackHandler saved = new ItemStackHandler();
-            saved.deserializeNBT(registries, tag.getCompound("items"));
+            ItemStackHandler saved = new ItemStackHandler(SLOTS);
+            FixedInventory.load(saved, registries, tag.getCompound("items"));
             for (int i = 0; i < SLOTS; i++) {
-                items.setStackInSlot(i, i < saved.getSlots() ? saved.getStackInSlot(i) : ItemStack.EMPTY);
+                items.setStackInSlot(i, saved.getStackInSlot(i));
             }
             tank.readFromNBT(registries, tag.getCompound("tank"));
             buffer = tag.getLong("buffer");

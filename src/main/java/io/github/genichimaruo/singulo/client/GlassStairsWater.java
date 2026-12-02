@@ -4,11 +4,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.genichimaruo.singulo.block.GlassJoin;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
@@ -191,7 +189,7 @@ public final class GlassStairsWater {
     private static void borders(BlockAndTintGetter level, BlockPos pos, VertexConsumer out, FluidState fluid, GlassJoin.Grid grid, int light,
                                 float ox, float oy, float oz) {
         IClientFluidTypeExtensions ext = IClientFluidTypeExtensions.of(fluid);
-        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ext.getStillTexture(fluid, level, pos));
+        TextureAtlasSprite sprite = FluidDraw.stillSprite(ext.getStillTexture(fluid, level, pos));
         int tint = ext.getTintColor(fluid, level, pos);
         float r = (tint >> 16 & 255) / 255F, g = (tint >> 8 & 255) / 255F, b = (tint & 255) / 255F;
         Quad q = new Quad(out, ox, oy, oz, sprite, r, g, b, light, level);

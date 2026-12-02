@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.android;
 
+import io.github.genichimaruo.singulo.data.SavedUuids;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.ruin.AndroidJam;
 import java.util.ArrayList;
@@ -221,7 +222,8 @@ public class AndroidFabricatorBlockEntity extends BlockEntity {
         kind = tag.contains("kind") ? AndroidKind.byId(tag.getString("kind")) : null;
         androids.clear();
         for (Tag t : tag.getList("androids", Tag.TAG_INT_ARRAY)) {
-            androids.add(NbtUtils.loadUUID(t));
+            UUID id = SavedUuids.read(t);
+            if (id != null) androids.add(id);
         }
         waveActive = tag.getBoolean("wave");
         waveSize = tag.getInt("wave_size");

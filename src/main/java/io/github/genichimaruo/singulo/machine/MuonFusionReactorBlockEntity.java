@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.data.ConfiguredFluidTank;
 
@@ -211,7 +212,7 @@ public class MuonFusionReactorBlockEntity extends BlockEntity implements MenuPro
         energy.loadGeneration(tag);
         tank.readFromNBT(registries, tag.getCompound("tank"));
         if (tag.contains("items")) {
-            items.deserializeNBT(registries, tag.getCompound("items"));
+            FixedInventory.load(items, registries, tag.getCompound("items"));
         }
         burn = tag.getInt("burn");
         burnTotal = tag.contains("burn_total") ? tag.getInt("burn_total") : Math.max(burn, 12_000);

@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import java.util.List;
 
 import net.minecraft.world.entity.player.Player;
@@ -227,7 +228,7 @@ public class ShieldTowerBlockEntity extends CatalystDeviceBlockEntity {
         super.loadAdditional(tag, registries);
         firstCheck = true;
         if (tag.contains("permit")) {
-            permit.deserializeNBT(registries, tag.getCompound("permit"));
+            FixedInventory.load(permit, registries, tag.getCompound("permit"));
         }
         if (tag.contains("protection")) {
             int p = tag.getInt("protection");

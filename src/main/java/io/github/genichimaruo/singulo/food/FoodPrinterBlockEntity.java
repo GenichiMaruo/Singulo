@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.food;
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -428,17 +429,23 @@ public class FoodPrinterBlockEntity extends BlockEntity implements AbstractMachi
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         if (tag.contains("items")) {
-            ItemStackHandler loaded = new ItemStackHandler();
-            loaded.deserializeNBT(registries, tag.getCompound("items"));
+            CompoundTag saved = tag.getCompound("items");
+            int size = saved.getInt("Size");
             loading = true;
-            if (loaded.getSlots() == SLOTS) {
-                for (int i = 0; i < SLOTS; i++) {
-                    items.setStackInSlot(i, loaded.getStackInSlot(i));
+            try {
+                if (size == 5 || size == 13) {
+                    var old = new ItemStackHandler(size);
+                    FixedInventory.load(old, registries, saved);
+                    for (int i = 0; i < SLOTS; i++) {
+                        items.setStackInSlot(i, ItemStack.EMPTY);
+                    }
+                    migrate(old, size - FoodPaste.KINDS - 1);
+                } else {
+                    FixedInventory.load(items, registries, saved);
                 }
-            } else {
-                migrate(loaded);
+            } finally {
+                loading = false;
             }
-            loading = false;
         }
         energy.setEnergy(tag.getInt("energy"));
         selected = tag.contains("selected") ? tag.getInt("selected") : AUTO;
@@ -457,12 +464,7 @@ public class FoodPrinterBlockEntity extends BlockEntity implements AbstractMachi
      * 開発中の古い並び（食材1枠・カートリッジ3・出口の5枠と、食材庫9枠・カートリッジ3・出口の13枠）の中身を、いまの枠へ移す。
      * 食材は種類の枠へ重ねる（どちらも公開前の並びなので、1枠に重ならない分は移さない）。
      */
-    private void migrate(ItemStackHandler loaded) {
-        int n = loaded.getSlots();
-        int cartridges = n == 5 ? 1 : n == 13 ? 9 : -1;
-        if (cartridges < 0) {
-            return;
-        }
+    private void migrate(ItemStackHandler loaded, int cartridges) {
         for (int k = 0; k < FoodPaste.KINDS; k++) {
             items.setStackInSlot(CARTRIDGE + k, loaded.getStackInSlot(cartridges + k));
         }

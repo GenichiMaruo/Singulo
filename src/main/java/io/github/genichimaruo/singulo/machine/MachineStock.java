@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.machine;
 
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.item.UsesHelper;
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
@@ -39,9 +40,9 @@ final class MachineStock {
         return tag;
     }
 
-    static ItemStackHandler read(CompoundTag tag, HolderLookup.Provider registries) {
-        var inventory = new ItemStackHandler(0);
-        inventory.deserializeNBT(registries, tag);
+    static ItemStackHandler read(CompoundTag tag, HolderLookup.Provider registries, int slots) {
+        var inventory = new ItemStackHandler(slots);
+        FixedInventory.load(inventory, registries, tag);
         int[] extra = tag.getIntArray("extra");
         for (int i = 0; i < Math.min(inventory.getSlots(), extra.length); i++) {
             ItemStack stack = inventory.getStackInSlot(i);

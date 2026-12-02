@@ -1638,11 +1638,14 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
         super.loadAdditional(tag, registries);
         magazine.load(tag.getCompound("magazine"), registries);
         // スロット数が変わった古いデータでも読めるよう、いったん別の入れ物に読んでから写す
-        ItemStackHandler loaded = MachineStock.read(tag.getCompound("items"), registries);
+        int[] legacy = type.legacyLayout();
         int[] layout = tag.getIntArray("slot_layout");
-        if (layout.length != 2) {
-            layout = type.legacyLayout();
+        if (layout.length != 2 || layout[0] < 0 || layout[0] > Math.max(type.inputSlots(), legacy[0])
+                || layout[1] < 0 || layout[1] > Math.max(type.outputSlots(), legacy[1])) {
+            layout = legacy;
         }
+        int tailSlots = type.itemSlots() - type.inputSlots() - type.outputSlots();
+        ItemStackHandler loaded = MachineStock.read(tag.getCompound("items"), registries, layout[0] + layout[1] + tailSlots);
         for (int i = 0; i < items.getSlots(); i++) {
             int from = savedSlot(i, layout[0], layout[1]);
             items.setStackInSlot(i, from >= 0 && from < loaded.getSlots() ? loaded.getStackInSlot(from) : ItemStack.EMPTY);

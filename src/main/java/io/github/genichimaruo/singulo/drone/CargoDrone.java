@@ -580,6 +580,10 @@ public class CargoDrone extends Mob {
         boolean last = route.last();
         Vec3 d = aim.subtract(p);
         double dist = d.length();
+        if (last && route.partial && dist < 0.8) {
+            route = null;
+            return false;
+        }
         if (last && dist < 0.04) {
             setPos(goal.x, goal.y, goal.z);
             setDeltaMovement(Vec3.ZERO);

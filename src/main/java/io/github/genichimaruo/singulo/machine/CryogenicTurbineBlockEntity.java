@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.data.ConfiguredFluidTank;
 
@@ -238,7 +239,7 @@ public class CryogenicTurbineBlockEntity extends BlockEntity implements MenuProv
         coolantCredit = Math.max(0, tag.getDouble("coolant_credit"));
         tank.readFromNBT(registries, tag.getCompound("tank"));
         if (tag.contains("items")) {
-            items.deserializeNBT(registries, tag.getCompound("items"));
+            FixedInventory.load(items, registries, tag.getCompound("items"));
         }
         // 前の版はスロットを持たなかった（タンクだけを書いていた）
         legacyNotice = tag.getBoolean("legacy_notice") || tag.contains("tank") && !tag.contains("items");

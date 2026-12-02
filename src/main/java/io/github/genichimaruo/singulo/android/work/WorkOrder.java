@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.android.work;
 
+import io.github.genichimaruo.singulo.data.SavedUuids;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -440,7 +441,8 @@ public final class WorkOrder {
             NbtUtils.readBlockPos(ht, "point").ifPresent(p -> o.hold(p, NbtUtils.readBlockPos(ht, "store").orElse(null), item, ht.getLong("count")));
         }
         for (Tag w : t.getList("workers", Tag.TAG_INT_ARRAY)) {
-            o.workers.add(NbtUtils.loadUUID(w));
+            UUID worker = SavedUuids.read(w);
+            if (worker != null) o.workers.add(worker);
         }
         o.link();
         return o;

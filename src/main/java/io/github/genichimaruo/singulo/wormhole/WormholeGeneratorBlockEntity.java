@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.wormhole;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.multiblock.Structures;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
@@ -273,7 +274,7 @@ public class WormholeGeneratorBlockEntity extends BlockEntity implements Abstrac
         super.loadAdditional(tag, registries);
         firstCheck = true;
         if (tag.contains("output")) {
-            output.deserializeNBT(registries, tag.getCompound("output"));
+            FixedInventory.load(output, registries, tag.getCompound("output"));
         }
         if (tag.contains("core")) {
             core = BlockPos.of(tag.getLong("core"));

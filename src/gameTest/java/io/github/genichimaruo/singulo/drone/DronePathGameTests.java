@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.drone;
 
 import io.github.genichimaruo.singulo.nativeaccel.NativeAcceleration;
+import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import java.util.AbstractList;
 import java.util.Collections;
 import java.util.List;
@@ -9,6 +10,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -17,6 +19,33 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("singulo")
 @PrefixGameTestTemplate(false)
 public final class DronePathGameTests {
+    @GameTest(template = "empty")
+    public static void distantCruiseWaypointContinuesTheFlight(GameTestHelper h) throws ReflectiveOperationException {
+        var level = h.getLevel();
+        var at = h.absolutePos(new BlockPos(3, 1, 3));
+        var start = new Vec3(at.getX() + 0.5, level.getMaxBuildHeight() - 12, at.getZ() + 0.5);
+        var goal = start.add(32_768, 0, 0);
+        var drone = SinguloEntities.CARGO_DRONE.get().create(level);
+        drone.setPos(start.x, start.y, start.z);
+        var fly = CargoDrone.class.getDeclaredMethod("flyTo", ServerLevel.class, Vec3.class);
+        fly.setAccessible(true);
+        var routeField = CargoDrone.class.getDeclaredField("route");
+        routeField.setAccessible(true);
+        fly.invoke(drone, level, goal);
+        var route = (DroneRoute) routeField.get(drone);
+        h.assertTrue(route != null && route.partial && route.points.size() <= DroneRoute.CRUISE_LEG / 4 + 3,
+                "Distant destination was not split into bounded cruise legs");
+        while (!route.last()) route.advance();
+        Vec3 waypoint = route.current();
+        h.assertTrue(Math.abs(waypoint.x - start.x - DroneRoute.CRUISE_LEG) < 1, "Cruise leg did not progress toward destination");
+        drone.setPos(waypoint.x, waypoint.y, waypoint.z);
+        h.assertFalse((Boolean) fly.invoke(drone, level, goal), "Intermediate waypoint reported as delivered");
+        h.assertTrue(drone.position().equals(waypoint) && routeField.get(drone) == null, "Flight skipped remaining legs");
+        h.assertFalse(level.isLoaded(BlockPos.containing(goal)), "Planning loaded the destination");
+        drone.discard();
+        h.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void droneCruiseSpeedStopsAtTheCapAndBrakesBeforeTightSegments(GameTestHelper h) {
         List<Vec3> longCruise = new AbstractList<>() {
