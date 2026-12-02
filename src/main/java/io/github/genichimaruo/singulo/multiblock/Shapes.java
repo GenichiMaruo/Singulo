@@ -309,11 +309,16 @@ public final class Shapes {
             return null;
         }
         if (kind == Blueprints.Kind.COOLING_TOWER) {
-            // 高さは天面（頂部リム）の位置で決まるので、高い方から試す
+            List<BlockPos> ports = new ArrayList<>();
             for (int h = TOWER_MAX_HEIGHT; h >= TOWER_MIN_HEIGHT; h--) {
-                Found f = find(tower(h), h, level, controller, block);
-                if (f != null) {
-                    return f;
+                ShapeSpec spec = tower(h);
+                for (Direction back : Direction.Plane.HORIZONTAL) {
+                    // The top-center grate is mandatory. Reject a wrong height before checking the shared base.
+                    BlockPos grate = spec.pos(controller, back, 2, h - 1, 2);
+                    if (level.isLoaded(grate) && level.getBlockState(grate).is(SinguloBlocks.COOLING_TOWER_GRATE.get())
+                            && spec.matches(level, controller, back, block, ports)) {
+                        return new Found(spec, back, h, List.copyOf(ports));
+                    }
                 }
             }
             return null;

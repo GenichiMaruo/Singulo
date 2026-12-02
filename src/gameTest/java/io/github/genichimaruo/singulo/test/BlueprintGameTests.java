@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.command.SinguloCommands;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
@@ -175,9 +176,15 @@ public final class BlueprintGameTests {
     public static void coolingTowerHeights(GameTestHelper helper) {
         BlockPos rel = new BlockPos(2, 1, 2);
         TestBuild.build(helper, Blueprints.Kind.COOLING_TOWER, rel, Direction.SOUTH, 7);
+        // An extra roof grate above the real one must not select the wrong height.
+        BlockPos roof = helper.absolutePos(rel).south(2).above(5);
+        helper.getLevel().setBlockAndUpdate(roof.above(8), SinguloBlocks.COOLING_TOWER_GRATE.get().defaultBlockState());
         helper.assertTrue(Blueprints.formedSize(helper.getLevel(), helper.absolutePos(rel), Blueprints.Kind.COOLING_TOWER) == 7, "高さ7で形成されない");
-        BlockPos rel2 = new BlockPos(10, 1, 2);
-        TestBuild.build(helper, Blueprints.Kind.COOLING_TOWER, rel2, Direction.SOUTH, 13);
+        helper.getLevel().setBlockAndUpdate(roof, SinguloBlocks.MULTIBLOCK_PORT.get().defaultBlockState());
+        helper.assertTrue(Blueprints.formedSize(helper.getLevel(), helper.absolutePos(rel), Blueprints.Kind.COOLING_TOWER) == 0,
+                "天面中央の格子を搬入出ポートで代用できてしまう");
+        BlockPos rel2 = new BlockPos(10, 1, 8);
+        TestBuild.build(helper, Blueprints.Kind.COOLING_TOWER, rel2, Direction.WEST, 13);
         helper.assertTrue(Blueprints.formedSize(helper.getLevel(), helper.absolutePos(rel2), Blueprints.Kind.COOLING_TOWER) == 13, "高さ13で形成されない");
         helper.succeed();
     }

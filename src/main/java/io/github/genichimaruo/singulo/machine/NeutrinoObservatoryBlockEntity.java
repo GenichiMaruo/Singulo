@@ -7,7 +7,6 @@ import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloTags;
 import java.util.ArrayList;
 import java.util.List;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -18,7 +17,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -129,7 +127,7 @@ public class NeutrinoObservatoryBlockEntity extends BlockEntity implements Abstr
                 int index = row + (z >> 4) - minChunkZ;
                 if (!checked[index]) {
                     checked[index] = true;
-                    chunks[index] = chunkForScan(level, x >> 4, z >> 4, sectionIndex);
+                    chunks[index] = NeutrinoScannerItem.chunkForScan(level, x >> 4, z >> 4, sectionIndex);
                 }
                 LevelChunk chunk = chunks[index];
                 int end = Math.min(z | 15, lastZ);
@@ -154,22 +152,6 @@ public class NeutrinoObservatoryBlockEntity extends BlockEntity implements Abstr
                 }
             }
         }
-    }
-
-    @Nullable
-    private static LevelChunk chunkForScan(ServerLevel level, int cx, int cz, int sectionIndex) {
-        if (!level.getChunkSource().hasChunk(cx, cz)) return null;
-        LevelChunk chunk = level.getChunk(cx, cz);
-        // Debug worlds generate the displayed states on read; all-air sections return ordinary air.
-        if (level.isDebug()) return chunk;
-        LevelChunkSection section = chunk.getSection(sectionIndex);
-        boolean possible = section.hasOnlyAir() ? isTarget(Blocks.AIR.defaultBlockState())
-                : section.maybeHas(NeutrinoObservatoryBlockEntity::isTarget);
-        return possible ? chunk : null;
-    }
-
-    private static boolean isTarget(BlockState state) {
-        return state.is(Tags.Blocks.ORES) || state.is(SinguloTags.RUIN_BLOCKS);
     }
 
     /** 右クリック: 表示を入れたり切ったりする。 */

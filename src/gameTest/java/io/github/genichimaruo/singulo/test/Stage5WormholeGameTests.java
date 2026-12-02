@@ -208,6 +208,35 @@ public final class Stage5WormholeGameTests {
         });
     }
 
+    @GameTest(template = "forge", timeoutTicks = 30)
+    public static void wormholePortRankCrossesChunksAndTracksReloads(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos base = helper.absolutePos(new BlockPos(8, 3, 9));
+        BlockPos center = new BlockPos((base.getX() + 15) & ~15, base.getY(), base.getZ());
+        level.setBlockAndUpdate(center, SinguloBlocks.WORMHOLE_MOUTH.get().defaultBlockState());
+        var mouth = (WormholeMouthBlockEntity) level.getBlockEntity(center);
+        mouth.setData(new WormholeData(level.random.nextLong(), 0, true));
+        for (BlockPos pos : new BlockPos[]{center.west(), center.east(8), center.east(9)}) {
+            level.setBlockAndUpdate(pos, SinguloBlocks.WORMHOLE_PORT.get().defaultBlockState());
+        }
+        helper.runAtTickTime(3, () -> {
+            var across = (WormholePortBlockEntity) level.getBlockEntity(center.west());
+            var boundary = (WormholePortBlockEntity) level.getBlockEntity(center.east(8));
+            var outside = (WormholePortBlockEntity) level.getBlockEntity(center.east(9));
+            helper.assertTrue(mouth.rankOf(across) > 0 && mouth.rankOf(boundary) > mouth.rankOf(across)
+                    && mouth.rankOf(outside) == 0, "Wrong chunk or radius boundary in port ranking");
+            across.onChunkUnloaded();
+            helper.runAfterDelay(1, () -> {
+                helper.assertTrue(mouth.rankOf(across) == 0, "Unloaded port retained its rank");
+                across.onLoad();
+                helper.runAfterDelay(1, () -> {
+                    helper.assertTrue(mouth.rankOf(across) > 0, "Reloaded port did not regain its rank");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /** 3×3 の喉で働けるポートは口に近い順に8個まで。9個目は止まり、光らない。 */
     @GameTest(template = EMPTY, timeoutTicks = 60)
     public static void wormholeMouthRunsOnlyNearestPorts(GameTestHelper helper) {
