@@ -1240,6 +1240,8 @@ UI_LANG = {
     'gui.singulo.work_console.cancel': ('取り消す', 'Cancel'),
     'gui.singulo.work_console.count.hint': ('シフトで10ずつ、コントロールで64ずつ', 'Shift: 10 at a time, Ctrl: 64'),
     'gui.singulo.work_console.choose_android': ('選べるアンドロイドがいない', 'No android can take this order'),
+    'gui.singulo.work_console.no_suitable_step': ('この装備と積載量で担当できる工程がない', 'This android lacks the equipment or carrying capacity for any step'),
+    'gui.singulo.work_console.uncovered_step': ('各工程を担当できるアンドロイドを1体以上選んでください', 'Choose at least one capable android for each step'),
     'gui.singulo.work_console.needs_miner': ('この注文には採掘の工程があるので、採掘アップグレードを積んだアンドロイドだけ選べる', 'This order includes mining, so only androids with a Mining Upgrade can be chosen'),
     'gui.singulo.work_console.auto_android': ('選んでいないので、選べる %s 体のうち、作業に必要な数だけで始める', 'None chosen: only as many of the %s available androids as the work needs will start'),
     'gui.singulo.work_console.cannot_start': ('この注文はできない', 'This order cannot be started'),

@@ -7,6 +7,10 @@ import io.github.genichimaruo.singulo.android.AndroidLaser;
 import io.github.genichimaruo.singulo.android.AndroidStationBlockEntity;
 import io.github.genichimaruo.singulo.android.BladeAndroid;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.android.work.ProcedureStep;
+import io.github.genichimaruo.singulo.android.work.RecipeRackBlockEntity;
+import io.github.genichimaruo.singulo.android.work.WorkCapacity;
+import io.github.genichimaruo.singulo.android.work.WorkConsoleView;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import java.util.List;
@@ -1667,6 +1671,77 @@ public final class AndroidGameTests {
             }
         }
         return n;
+    }
+
+    /** The console preview and recruitment agree about which procedures can be shared. */
+    @GameTest(template = EMPTY)
+    public static void workCrewCoversSeparateStepsButCannotSplitOneStep(GameTestHelper helper) {
+        var console = workshop(helper, 0);
+        var player = io.github.genichimaruo.singulo.test.harness.TestScope.player(helper);
+        var reg = helper.getLevel().registryAccess();
+        var miner = worker(helper, true);
+        var feller = worker(helper, false);
+        feller.inventory().setItem(RuinAndroid.SLOT_FELLING, new ItemStack(item("android_felling_upgrade")));
+        var ids = List.of(miner.getUUID(), feller.getUUID());
+        var cobble = new ItemStack(Items.COBBLESTONE);
+        var target = new ItemStack(Items.OAK_LOG);
+        var pos = helper.absolutePos(TABLE);
+        var mine = new ProcedureStep(ProcedureStep.MINE, pos, pos, ItemStack.EMPTY);
+        var fell = new ProcedureStep(ProcedureStep.FELL, pos, pos, ItemStack.EMPTY);
+        var insert = new ProcedureStep(ProcedureStep.INSERT, pos, null, cobble);
+        RecipeRackBlockEntity rack = helper.getBlockEntity(RACK);
+        int cardSlot = RecipeRackBlockEntity.COLS * 3 + 1;
+        procedureCard(helper, List.of(mine), cobble);
+        rack.items().setStackInSlot(cardSlot + 1, rack.items().extractItem(cardSlot, 1, false));
+        procedureCard(helper, List.of(insert, fell), target);
+
+        var plan = WorkConsoleView.plan(console, console.preview(player, target, 1, true), reg);
+        var view = WorkConsoleView.build(console, player, plan);
+        var workers = view.getList("androids", net.minecraft.nbt.Tag.TAG_COMPOUND).stream().map(t -> (CompoundTag) t)
+                .filter(t -> ids.contains(t.getUUID("id"))).map(WorkCapacity::load).toList();
+        var steps = plan.getList("requirements", net.minecraft.nbt.Tag.TAG_COMPOUND).stream()
+                .map(t -> WorkCapacity.load((CompoundTag) t)).toList();
+        helper.assertTrue(workers.size() == 2 && steps.size() == 2 && WorkCapacity.coversSteps(workers, steps)
+                && workers.stream().noneMatch(w -> WorkCapacity.coversSteps(List.of(w), steps)), "Preview lost the division of work");
+        helper.assertTrue(console.start(player, target, 1, ids, true, pos, true) == null
+                && console.orders().getFirst().workers.containsAll(ids), "Automatic recruitment dropped a required specialist");
+        console.cancel(console.orders().getFirst().id, null);
+
+        procedureCard(helper, List.of(mine, fell), target);
+        var combined = WorkConsoleView.plan(console, console.preview(player, target, 1, true), reg)
+                .getList("requirements", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        helper.assertTrue(combined.size() == 1 && !WorkCapacity.coversSteps(workers, List.of(WorkCapacity.load(combined.getCompound(0))))
+                && console.start(player, target, 1, ids, false, pos, true) != null, "Two workers split a single procedure");
+        feller.inventory().setItem(RuinAndroid.SLOT_MINING, new ItemStack(item("android_mining_upgrade")));
+        helper.assertTrue(console.start(player, target, 1, List.of(feller.getUUID()), false, pos, true) == null,
+                "One worker with both upgrades could not take the combined procedure");
+        miner.discard();
+        feller.discard();
+        helper.succeed();
+    }
+
+    /** A delivery from stock still needs a courier who can carry the item. */
+    @GameTest(template = EMPTY)
+    public static void stockOnlyDeliveryRecruitsWorkerWithAnEmptySlot(GameTestHelper helper) {
+        var console = workshop(helper, 1);
+        var player = io.github.genichimaruo.singulo.test.harness.TestScope.player(helper);
+        var full = worker(helper, false);
+        var free = worker(helper, false);
+        full.moveTo(Vec3.atCenterOf(console.getBlockPos()));
+        for (int slot : full.carrySlots()) full.inventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+        var target = new ItemStack(Items.OAK_LOG);
+        var port = helper.absolutePos(DELIVERY);
+        var view = WorkConsoleView.plan(console, console.preview(player, target, 1, false), helper.getLevel().registryAccess());
+        helper.assertTrue(full.freeCarry() == 0 && view.getInt("steps") == 0
+                && view.getList("requirements", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0).getInt("slots") == 1,
+                "A stock-only physical delivery must require one item slot");
+        helper.assertTrue(console.start(player, target, 1, List.of(full.getUUID()), false, port) != null,
+                "An android with no free slots took a stock delivery");
+        helper.assertTrue(console.start(player, target, 1, List.of(full.getUUID(), free.getUUID()), true, port) == null
+                && console.orders().getFirst().workers.equals(java.util.Set.of(free.getUUID())), "The only capable courier was not chosen");
+        full.discard();
+        free.discard();
+        helper.succeed();
     }
 
     /** 作業を始めたアンドロイド（採掘アップグレードつきにもできる）。 */

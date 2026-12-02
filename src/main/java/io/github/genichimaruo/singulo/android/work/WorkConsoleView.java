@@ -195,18 +195,11 @@ public final class WorkConsoleView {
         // 使えるアンドロイド
         ListTag as = new ListTag();
         for (RuinAndroid a : c.candidates(player)) {
-            CompoundTag at = new CompoundTag();
+            CompoundTag at = WorkCapacity.available(a).save();
             at.putUUID("id", a.getUUID());
             at.putString("name", Component.Serializer.toJson(a.nickname(), reg));
-            at.putBoolean("busy", c.busy(a));
-            at.putInt("slots", a.isWorking() ? a.carryCapacity() : a.freeCarry());
+            at.putBoolean("busy", c.busy(a) || a.escrowRequest() != null);
             at.putInt("accent", a.accent());
-            at.putBoolean("miner", a.canMine());
-            at.putBoolean("feller", a.canFell());
-            at.putBoolean("fisher", a.canFish());
-            at.putBoolean("farmer", a.canFarm());
-            at.putBoolean("tank", a.hasTank());
-            at.putBoolean("chem_tank", a.hasChemTank());
             as.add(at);
         }
         t.put("androids", as);
@@ -260,24 +253,15 @@ public final class WorkConsoleView {
         t.putBoolean("loop", plan.loop);
         t.putBoolean("limited", plan.limited);
         long crafts = 0;
-        boolean mining = false, felling = false, fishing = false, farming = false, fluids = FluidSamples.is(plan.target), chems = ChemicalSamples.is(plan.target);
+        var requirements = new java.util.LinkedHashSet<WorkCapacity>();
         for (WorkPlanner.Step s : plan.steps) {
             crafts += s.crafts();
-            mining |= s.entry().recipe().needsMining();
-            felling |= s.entry().recipe().needsFelling();
-            fishing |= s.entry().recipe().needsFishing();
-            farming |= s.entry().recipe().needsFarming();
-            fluids |= s.entry().recipe().outputs().stream().anyMatch(FluidSamples::is)
-                    || s.entry().recipe().inputs().stream().anyMatch(i -> FluidSamples.is(i.item));
-            chems |= s.entry().recipe().outputs().stream().anyMatch(ChemicalSamples::is)
-                    || s.entry().recipe().inputs().stream().anyMatch(i -> ChemicalSamples.is(i.item));
+            requirements.add(WorkCapacity.required(s.entry().recipe()));
         }
-        t.putBoolean("fluids", fluids);              // 液体を運ぶ工程がある: 液体のタンクを積んだアンドロイドだけ選べる
-        t.putBoolean("chemicals", chems);            // 化学物質（Mekanism）を運ぶ工程がある: 化学物質のタンクを積んだアンドロイドだけ
-        t.putBoolean("mining", mining);
-        t.putBoolean("fishing", fishing);             // 釣り・畑づくりの工程がある: その道具を積んだアンドロイドだけ選べる
-        t.putBoolean("farming", farming);
-        t.putBoolean("felling", felling);              // 採掘の工程がある: 採掘アップグレードを積んだアンドロイドだけ選べる
+        if (requirements.isEmpty()) requirements.add(WorkCapacity.delivery(plan.target));
+        ListTag required = new ListTag();
+        for (WorkCapacity step : requirements) required.add(step.save());
+        t.put("requirements", required);
         t.putInt("steps", plan.steps.size());
         t.putLong("crafts", crafts);
         List<ItemCount> stock = c.available();

@@ -6335,6 +6335,10 @@
     "source": "No running orders",
     "translation": "没有进行中的订单"
   },
+  "gui.singulo.work_console.no_suitable_step": {
+    "source": "This android lacks the equipment or carrying capacity for any step",
+    "translation": "这台仿生人的装备和运载能力不足以承担任何工序"
+  },
   "gui.singulo.work_console.notify": {
     "source": "[Work Console] %s",
     "translation": "[作业指令台] %s"
@@ -6546,6 +6550,10 @@
   "gui.singulo.work_console.tool_ordered": {
     "source": "Ordered %2$s × %1$s to replenish the machine",
     "translation": "已下单制作 %2$s 个%1$s，以补充机器所需的物品"
+  },
+  "gui.singulo.work_console.uncovered_step": {
+    "source": "Choose at least one capable android for each step",
+    "translation": "请确保每道工序都至少有一台选中的仿生人能够完成"
   },
   "gui.singulo.work_console.unlink": {
     "source": "Unlink",

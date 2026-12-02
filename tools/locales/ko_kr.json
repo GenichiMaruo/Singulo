@@ -6335,6 +6335,10 @@
     "source": "No running orders",
     "translation": "진행 중인 주문이 없습니다"
   },
+  "gui.singulo.work_console.no_suitable_step": {
+    "source": "This android lacks the equipment or carrying capacity for any step",
+    "translation": "이 안드로이드의 장비와 운반 용량으로는 맡을 수 있는 공정이 없습니다"
+  },
   "gui.singulo.work_console.notify": {
     "source": "[Work Console] %s",
     "translation": "[작업 지령대] %s"
@@ -6546,6 +6550,10 @@
   "gui.singulo.work_console.tool_ordered": {
     "source": "Ordered %2$s × %1$s to replenish the machine",
     "translation": "기계에 보충할 %1$s %2$s개를 주문했습니다"
+  },
+  "gui.singulo.work_console.uncovered_step": {
+    "source": "Choose at least one capable android for each step",
+    "translation": "각 공정을 맡을 수 있는 안드로이드를 한 대 이상 선택하세요"
   },
   "gui.singulo.work_console.unlink": {
     "source": "Unlink",

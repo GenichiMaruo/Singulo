@@ -861,8 +861,6 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         if ((toStock || fresh) && plan.steps.isEmpty()) {
             return Component.translatable("gui.singulo.work_console.error.missing");   // 作る工程がない（レシピがない）
         }
-        boolean mining = plan.steps.stream().anyMatch(s -> s.entry().recipe().needsMining());
-        boolean felling = plan.steps.stream().anyMatch(s -> s.entry().recipe().needsFelling());
         List<RuinAndroid> chosen = new ArrayList<>();
         for (RuinAndroid a : candidates(player)) {
             if ((tankWorker == null || a == tankWorker) && (androids.isEmpty() || androids.contains(a.getUUID())) && !busy(a) && a.escrowRequest() == null
@@ -882,13 +880,18 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         order.toStock = toStock || FluidSamples.liquid(target) && order.destination == null;
         if (order.destination != null && workEndpoint(order.destination) != null)
             order.deliveryEndpointId = workEndpoint(order.destination).endpointId();
+        var requirements = new java.util.LinkedHashSet<WorkCapacity>();
+        if (order.steps.isEmpty() && !order.toStock) {
+            var delivery = WorkCapacity.delivery(order.target);
+            if (chosen.stream().noneMatch(a -> WorkCapacity.available(a).covers(delivery))) {
+                return Component.translatable("gui.singulo.work_console.error.capacity", order.target.getHoverName());
+            }
+            requirements.add(delivery);
+        }
         // どの工程も、選んだアンドロイドのだれかが一度に運べるか
         for (WorkOrder.StepState s : order.steps) {
-            boolean fits = false;
-            for (RuinAndroid a : chosen) {
-                fits |= canExecuteStep(a, s.recipe);
-            }
-            if (!fits) {
+            var required = WorkCapacity.required(s.recipe);
+            if (requirements.add(required) && chosen.stream().noneMatch(a -> WorkCapacity.available(a).covers(required))) {
                 return Component.translatable("gui.singulo.work_console.error.capacity", s.recipe.output().getHoverName());
             }
             if (!s.recipe.processing() && !s.recipe.procedure() && !isWorkbench(s.block)) {
@@ -904,21 +907,9 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
                             refused.getHoverName(), faceName(s.recipe.inputFaceKey()));
                 }
             }
-            if (s.recipe.needsMining() && chosen.stream().noneMatch(RuinAndroid::canMine)) {
-                return Component.translatable("gui.singulo.work_console.error.no_miner", s.recipe.output().getHoverName());
-            }
-            if (s.recipe.needsFelling() && chosen.stream().noneMatch(RuinAndroid::canFell)) {
-                return Component.translatable("gui.singulo.work_console.error.no_feller", s.recipe.output().getHoverName());
-            }
-            if (s.recipe.needsFishing() && chosen.stream().noneMatch(RuinAndroid::canFish)) {
-                return Component.translatable("gui.singulo.work_console.error.no_fisher", s.recipe.output().getHoverName());
-            }
-            if (s.recipe.needsFarming() && chosen.stream().noneMatch(RuinAndroid::canFarm)) {
-                return Component.translatable("gui.singulo.work_console.error.no_farmer", s.recipe.output().getHoverName());
-            }
         }
         if (escrowRequest == null && (androids.isEmpty() || auto)) {
-            chosen = recruit(order, chosen);   // 選ばなかったとき: 作業量に見合う人数だけ招集する
+            chosen = recruit(order, chosen, requirements);   // 選ばなかったとき: 作業量に見合う人数だけ招集する
         }
         if (escrowRequest != null) {
             var data = AndroidEscrowData.get((ServerLevel) level);
@@ -951,7 +942,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
      * 同じ作業場所では同時に1体しか作業できないので、同時に進められる作業場所の数（前の工程の材料待ちを考え、同じ段の工程の場所の数の最大）と、
      * 一度に運べる量で割った往復の数の、少ないほうまで。手の空いている・近いアンドロイドから選び、採掘・伐採が要るなら、それができる個体を必ず入れる。
      */
-    private List<RuinAndroid> recruit(WorkOrder order, List<RuinAndroid> eligible) {
+    private List<RuinAndroid> recruit(WorkOrder order, List<RuinAndroid> eligible, java.util.Set<WorkCapacity> requirements) {
         int needed = workersNeeded(order, eligible.stream().mapToInt(RuinAndroid::carryCapacity).max().orElse(1));
         List<RuinAndroid> sorted = new ArrayList<>(eligible);
         sorted.sort(java.util.Comparator.comparing((RuinAndroid a) -> order(a.workOrder()) != null && worldPosition.equals(a.workConsole()))
@@ -959,30 +950,25 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         List<RuinAndroid> picked = new ArrayList<>(sorted.subList(0, Math.min(needed, sorted.size())));
         // Every step must still have a worker with all of its required skills,
         // item slots and tanks after trimming the candidate list.
-        for (WorkOrder.StepState step : order.steps) {
-            ensure(picked, sorted, true, a -> canExecuteStep(a, step.recipe));
+        var capacity = new java.util.HashMap<RuinAndroid, WorkCapacity>();
+        for (var worker : eligible) capacity.put(worker, WorkCapacity.available(worker));
+        for (var required : requirements) {
+            if (picked.stream().noneMatch(a -> capacity.get(a).covers(required))) {
+                sorted.stream().filter(a -> capacity.get(a).covers(required)).findFirst().ifPresent(picked::add);
+            }
         }
         // Replace an incapable nearby worker instead of retaining extra idle crew.
         for (int i = 0; i < picked.size() && picked.size() > needed;) {
             RuinAndroid candidate = picked.get(i);
-            boolean covered = order.steps.stream().allMatch(step -> picked.stream()
-                    .anyMatch(a -> a != candidate && canExecuteStep(a, step.recipe)));
+            boolean covered = requirements.stream().allMatch(step -> picked.stream()
+                    .anyMatch(a -> a != candidate && capacity.get(a).covers(step)));
             if (covered) picked.remove(i); else i++;
         }
         return picked;
     }
 
     private static boolean canExecuteStep(RuinAndroid a, RecipeData recipe) {
-        return canDo(a, recipe)
-                && maxCrafts(recipe, a.isWorking() ? a.carryCapacity() : a.freeCarry(), 1) >= 1;
-    }
-
-    /** need なら、picked に ability を持つ個体が1体はいるようにする（いなければ、候補のうち一番よいものを足す）。 */
-    private static void ensure(List<RuinAndroid> picked, List<RuinAndroid> sorted, boolean need,
-                               java.util.function.Predicate<RuinAndroid> ability) {
-        if (need && picked.stream().noneMatch(ability)) {
-            sorted.stream().filter(ability).findFirst().ifPresent(picked::add);
-        }
+        return WorkCapacity.available(a).covers(WorkCapacity.required(recipe));
     }
 
     /** 注文に役立つ人数（1以上）。slots は、招集できる個体のうち一番多く運べる個体の欄の数。 */
@@ -1282,25 +1268,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
      * 液体は液体のタンク、化学物質は化学物質のタンク（Mekanism）に、それぞれ2種類まで。
      */
     static long tankLimit(RuinAndroid a, RecipeData recipe) {
-        List<ItemCount> fluids = new ArrayList<>(), chems = new ArrayList<>();
-        for (ItemCount in : recipe.inputs()) {
-            if (FluidSamples.liquid(in.item)) {
-                ItemCount.add(ChemicalSamples.is(in.item) ? chems : fluids, in.item, in.count);
-            }
-        }
-        // Processing unloads its inputs before collecting products, so the same tanks can serve both trips.
-        long inputLimit = Long.MAX_VALUE;
-        if (recipe.processing()) {
-            inputLimit = tankLimit(a, fluids, chems);
-            fluids.clear();
-            chems.clear();
-        }
-        for (ItemStack out : recipe.outputs()) {
-            if (FluidSamples.liquid(out)) {
-                ItemCount.add(ChemicalSamples.is(out) ? chems : fluids, FluidSamples.key(out), FluidSamples.amount(out));
-            }
-        }
-        return Math.min(inputLimit, tankLimit(a, fluids, chems));
+        return WorkCapacity.TankLoad.forRecipe(recipe).limit(a);
     }
 
     private static boolean usesTanks(RecipeData recipe) {
@@ -1309,29 +1277,9 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
                 || recipe.steps().stream().anyMatch(step -> FluidSamples.liquid(step.item()));
     }
 
-    private static long tankLimit(RuinAndroid a, List<ItemCount> fluids, List<ItemCount> chems) {
-        if (fluids.isEmpty() && chems.isEmpty()) {
-            return Long.MAX_VALUE;
-        }
-        int fluidCap = a.fluidCapacity(), chemCap = a.chemCapacity();
-        if (!fluids.isEmpty() && (fluidCap <= 0 || fluids.size() > RuinAndroid.TANKS)
-                || !chems.isEmpty() && (chemCap <= 0 || chems.size() > RuinAndroid.TANKS)) {
-            return 0;
-        }
-        long k = Long.MAX_VALUE;
-        for (ItemCount f : fluids) {
-            k = Math.min(k, fluidCap / Math.max(1, f.count));
-        }
-        for (ItemCount c : chems) {
-            k = Math.min(k, chemCap / Math.max(1, c.count));
-        }
-        return k;
-    }
-
     /** このアンドロイドにできる工程か（採掘の手順は、採掘アップグレードが要る）。 */
     private static boolean canDo(RuinAndroid a, RecipeData recipe) {
-        return (!recipe.needsMining() || a.canMine()) && (!recipe.needsFelling() || a.canFell())
-                && (!recipe.needsFishing() || a.canFish()) && (!recipe.needsFarming() || a.canFarm()) && tankLimit(a, recipe) > 0;
+        return WorkCapacity.hasSkills(a, recipe) && tankLimit(a, recipe) > 0;
     }
 
     /** 次の作業をもらう。 */
