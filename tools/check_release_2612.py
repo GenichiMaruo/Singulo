@@ -26,8 +26,18 @@ def validate(root, loader, name=None, source=None, require_native_bundle=False):
     # validation code. Ordinary local/PR builds retain the current count guard.
     expected = COUNTS[loader] if source is None else sum(
         e['namespace'] in DEFAULT_NAMESPACES for e in inventory(source))
-    require_native_bundle = require_native_bundle or (source is not None and (source / "native/Cargo.toml").is_file())
+    tagged_source = source is not None
     source = Path(__file__).resolve().parent.parent if source is None else source
+    properties = dict(line.split('=', 1) for line in (source / 'gradle.properties').read_text().splitlines()
+                      if '=' in line and not line.startswith('#'))
+    flavor = properties.get('singuloReleaseFlavor', 'native')
+    if flavor not in {'java', 'native'}:
+        raise RuntimeError('Unknown Singulo release flavor: ' + flavor)
+    forbid_native_bundle = flavor == 'java'
+    if forbid_native_bundle and require_native_bundle:
+        raise RuntimeError('Cannot require a native bundle in the Java distribution')
+    require_native_bundle = require_native_bundle or (
+        tagged_source and not forbid_native_bundle and (source / 'native/Cargo.toml').is_file())
     if expected <= 0:
         raise RuntimeError('Empty tagged GameTest inventory')
     log = (root / 'gametest/logs/latest.log').read_text()
@@ -38,11 +48,11 @@ def validate(root, loader, name=None, source=None, require_native_bundle=False):
     if check(root, source=source) != expected:
         raise RuntimeError('Source test inventory differs from release count')
     if name is None:
-        properties = dict(line.split('=', 1) for line in (source / 'gradle.properties').read_text().splitlines()
-                          if '=' in line and not line.startswith('#'))
+
         name = f"{properties['mod_name']}-{properties['mod_version']}-26.1.2N.jar"
     path = root / 'libs' / name
-    validate_distribution(path, loader, require_native_bundle=require_native_bundle)
+    validate_distribution(path, loader, require_native_bundle=require_native_bundle,
+                          forbid_native_bundle=forbid_native_bundle)
     print(f'{loader}: {expected} tests and Java 25 distribution validated: {path}')
 
 
@@ -57,7 +67,7 @@ def validate_completion(log, expected):
         raise RuntimeError('Missing, failed or duplicate vanilla always_pass evidence')
 
 
-def validate_distribution(path, loader="neoforge", require_native_bundle=False):
+def validate_distribution(path, loader="neoforge", require_native_bundle=False, forbid_native_bundle=False):
     """Inspect packaging independently; this alone never certifies release readiness."""
     name = path.name
     with zipfile.ZipFile(path) as jar:
@@ -70,6 +80,12 @@ def validate_distribution(path, loader="neoforge", require_native_bundle=False):
         for n in names:
             if n.endswith('.class') and struct.unpack('>H', jar.read(n)[6:8])[0] > 69:
                 raise RuntimeError('Production class requires newer than Java 25: ' + n)
+        if forbid_native_bundle:
+            for n in names:
+                normalized = n.lower()
+                if (normalized.startswith('meta-inf/singulo/native/')
+                        or re.search(r'\.(?:dll|exe|dylib|jnilib|so(?:\.\d+)*|jar|zip)$', normalized)):
+                    raise RuntimeError('Native or nested payload in Java-only distribution: ' + n)
         if require_native_bundle:
             for library in NATIVE_LIBRARIES:
                 entry = 'META-INF/singulo/native/' + library

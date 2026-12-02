@@ -59,17 +59,12 @@ jobs:
     timeout-minutes: 60
     env:
       JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
-      ORG_GRADLE_PROJECT_singuloNative: 'true'
-      ORG_GRADLE_PROJECT_singuloNativeBundle: build/native-bundle
+      ORG_GRADLE_PROJECT_singuloNative: 'false'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          pattern: native-${{ github.sha }}-*
-          path: build/native-bundle
-          merge-multiple: true
+
       - name: Test Linux x64 native kernels
         run: cargo test --locked --manifest-path native/Cargo.toml
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -96,7 +91,7 @@ jobs:
         run: |
           bash ./gradlew --no-daemon --max-workers=2 build runGameTestServer -PtestTickRate=200
       - name: Require all NeoForge GameTests
-        run: python3 tools/check_release_2612.py --loader neoforge --build-dir build --require-native-bundle
+        run: python3 tools/check_release_2612.py --loader neoforge --build-dir build
       - name: Verify weapon layers through glass in Fancy and Fabulous
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
@@ -221,6 +216,7 @@ jobs:
     timeout-minutes: 40
     env:
       JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+      ORG_GRADLE_PROJECT_singuloNative: 'false'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

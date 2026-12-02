@@ -37,6 +37,8 @@ Forge support for Minecraft 1.21.1 ended with 0.8.1; from 0.9.0 on, 1.21.1 is Ne
 
 **Singulo** is a technology mod for Minecraft 1.21.1 (NeoForge) and 1.20.1 (Forge / NeoForge). Build a factory, recover lost technology from guarded ruins, and progress from thermoelectric generators to a rotating black hole reactor. Late-game tools add gravity control, shields, time fields and wormhole logistics, ruin androids can be defeated and rebuilt as your own guards, and the final goal, the Genesis Engine, uses a black hole's power to create a universe. Start with the [English manual](docs/player/en.md).
 
+The standard CurseForge release uses Java only and retains the existing JAR name, for example `Singulo-0.24.1-26.1.2N.jar`. A separate build with bundled Rust acceleration is labeled `-native` and is an alternative, not an add-on. Use only one Singulo JAR per instance. Developers can opt into a local native build with `-PsinguloNative=true` (requires Cargo).
+
 ## ドキュメント
 
 - [遊び方・開発資料の入口](docs/README.md)

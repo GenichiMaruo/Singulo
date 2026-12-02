@@ -31,6 +31,16 @@ class DistributionTests(unittest.TestCase):
         return path
     def test_java25_neoforge_distribution(self):
         release.validate_distribution(self.jar())
+    def test_java_only_distribution(self):
+        release.validate_distribution(self.jar(), forbid_native_bundle=True)
+    def test_java_only_rejects_native_and_nested_payloads(self):
+        for entry in ['META-INF/singulo/native/host/custom', 'x/SINGULO.DLL', 'x/lib.so.1',
+                      'x/lib.dylib', 'x/nested.jar']:
+            with self.subTest(entry=entry), self.assertRaisesRegex(RuntimeError, 'Java-only'):
+                release.validate_distribution(self.jar(extra=[entry]), forbid_native_bundle=True)
+    def test_native_distribution_still_requires_libraries(self):
+        with self.assertRaisesRegex(RuntimeError, 'Missing native library'):
+            release.validate_distribution(self.jar(), require_native_bundle=True)
     def test_newer_class_rejected(self):
         with self.assertRaisesRegex(RuntimeError,'Java 25'): release.validate_distribution(self.jar(major=70))
     def test_old_minecraft_rejected(self):
