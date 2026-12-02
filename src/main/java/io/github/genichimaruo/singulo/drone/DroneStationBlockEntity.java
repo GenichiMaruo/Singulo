@@ -4,7 +4,6 @@ import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -216,17 +215,15 @@ public class DroneStationBlockEntity extends BlockEntity implements AbstractMach
 
     // ------------------------------------------------------------------ 呼び出し
 
-    /** 呼べるドローン: 待機中のドローン（ステーションの枠）か、荷物を届け終えて帰りかけのドローン（その便）。 */
-    private record Candidate(@Nullable DroneStationBlockEntity station, int unit, @Nullable DroneNetwork.Flight returning, double distSqr) {}
-
-    /**
-     * port に呼べるドローン（port に近い順）。読み込まれているものだけ。調べるのは、持ち主の読み込まれたステーションと、
-     * 持ち主の帰りかけの便だけ（周りのブロックやすべての便を回さないので、拠点が大きくなっても重くならない）。
-     */
-    private static List<Candidate> candidates(ServerLevel level, BlockPos port, @Nullable UUID owner) {
-        List<Candidate> found = new ArrayList<>();
-        double range = (double) DISPATCH_RANGE * DISPATCH_RANGE;
+    /** port に最も近い待機機か帰還機に配送を任せる。同距離なら先に調べた機体（待機機、次に帰還便の順）を選ぶ。 */
+    @Nullable
+    public static DroneNetwork.Flight call(ServerLevel level, BlockPos port, @Nullable UUID owner, BlockPos to) {
         DroneNetwork net = DroneNetwork.get(level);
+        double range = (double) DISPATCH_RANGE * DISPATCH_RANGE;
+        Vec3 center = Vec3.atCenterOf(port);
+        double nearestDistance = Double.POSITIVE_INFINITY;
+        DroneStationBlockEntity nearestStation = null;
+        int nearestUnit = 0;
         for (DroneStationBlockEntity s : net.stationsOf(owner)) {
             if (s.isRemoved() || s.getBlockPos().distSqr(port) > range) {
                 continue;
@@ -234,25 +231,43 @@ public class DroneStationBlockEntity extends BlockEntity implements AbstractMach
             for (int i = 0; i < MAX_UNITS; i++) {
                 if (s.drones[i] != null && net.flightOf(s.worldPosition, i) == null && !s.stopped[i]
                         && level.getEntity(s.drones[i]) instanceof CargoDrone d && d.isAlive() && d.idle()) {
-                    found.add(new Candidate(s, i, null, d.position().distanceToSqr(Vec3.atCenterOf(port))));
+                    double distance = d.position().distanceToSqr(center);
+                    if (nearestStation == null || Double.compare(distance, nearestDistance) < 0) {
+                        nearestStation = s;
+                        nearestUnit = i;
+                        nearestDistance = distance;
+                    }
                 }
             }
         }
         // 届け終えて帰りかけのドローン（ステーションへ戻らずに、そのまま次の仕事へ）
+        DroneNetwork.Flight nearestReturn = null;
         for (DroneNetwork.Flight f : net.returning(owner, level.getGameTime())) {
             if (f.stage != DroneNetwork.RETURN || f.virtual || f.drone == null || f.station == null || !f.crate.isEmpty()
                     || !java.util.Objects.equals(f.owner, owner)) {
                 continue;
             }
             if (level.getEntity(f.drone) instanceof CargoDrone d && d.isAlive() && !d.dismantling()) {
-                double dist = d.position().distanceToSqr(Vec3.atCenterOf(port));
-                if (dist <= range) {
-                    found.add(new Candidate(null, f.unit, f, dist));
+                double distance = d.position().distanceToSqr(center);
+                if (distance <= range && Double.compare(distance, nearestDistance) < 0) {
+                    nearestReturn = f;
+                    nearestDistance = distance;
                 }
             }
         }
-        found.sort(java.util.Comparator.comparingDouble(Candidate::distSqr));
-        return found;
+        if (nearestReturn != null) {
+            net.retask(nearestReturn, port, to);
+            return nearestReturn;
+        }
+        if (nearestStation == null) {
+            return null;
+        }
+        DroneNetwork.Flight flight = net.create(nearestStation.worldPosition, nearestUnit, owner, port, to);
+        flight.drone = nearestStation.drones[nearestUnit];
+        flight.phase = nearestStation.hasPhaseUpgrade();
+        flight.kind = nearestStation.kinds[nearestUnit];
+        nearestStation.statuses[nearestUnit] = S_FLYING;
+        return flight;
     }
 
     /**
@@ -287,27 +302,6 @@ public class DroneStationBlockEntity extends BlockEntity implements AbstractMach
             }
         }
         return false;
-    }
-
-    /**
-     * port に近い、owner のドローン（待機中か、帰りかけ）を1機呼ぶ。呼べたら便の記録。
-     */
-    @Nullable
-    public static DroneNetwork.Flight call(ServerLevel level, BlockPos port, @Nullable UUID owner, BlockPos to) {
-        DroneNetwork net = DroneNetwork.get(level);
-        for (Candidate c : candidates(level, port, owner)) {
-            if (c.returning() != null) {
-                net.retask(c.returning(), port, to);
-                return c.returning();
-            }
-            DroneNetwork.Flight f = net.create(c.station().worldPosition, c.unit(), owner, port, to);
-            f.drone = c.station().drones[c.unit()];
-            f.phase = c.station().hasPhaseUpgrade();
-            f.kind = c.station().kinds[c.unit()];
-            c.station().statuses[c.unit()] = S_FLYING;
-            return f;
-        }
-        return null;
     }
 
     // ------------------------------------------------------------------ 解体

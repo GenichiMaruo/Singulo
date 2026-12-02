@@ -464,20 +464,20 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     /** 素材置き場の中身の合計（物ごとに、それがある資材口の取り出しの優先度も覚える）。 */
     public List<ItemCount> stock() {
-        List<ItemCount> out = new ArrayList<>();
+        var stock = new ItemCount.Stock();
         List<BlockPos> points = supplyPoints();
         for (var source : ItemSupplyStores.sources(this, points)) {
             IItemHandler h = source.handler();
             for (int i = 0; i < h.getSlots(); i++) {
                 ItemStack s = h.getStackInSlot(i);
                 if (s.isEmpty() || io.github.genichimaruo.singulo.wormhole.UnstableMouthItem.expired(s, level)) continue;
-                ItemCount.addRanked(out, s, s.getCount(), priority(source.point(), s, true));
+                stock.add(s, s.getCount(), priority(source.point(), s, true));
             }
         }
         for (var sources : LiquidStores.supplies(this, points).values()) {
-            for (var source : sources) ItemCount.add(out, source.material().item, source.material().count);
+            for (var source : sources) stock.add(source.material().item, source.material().count, 0);
         }
-        return out;
+        return stock.items();
     }
 
     /** ほかの注文が予約した分を引いた在庫。 */

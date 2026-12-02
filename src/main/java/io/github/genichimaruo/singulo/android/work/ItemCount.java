@@ -1,11 +1,14 @@
 package io.github.genichimaruo.singulo.android.work;
 
 import com.google.common.math.LongMath;
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenCustomHashMap;
+import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackLinkedSet;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /**
@@ -35,18 +38,50 @@ public final class ItemCount {
         return alt != null ? !stack.isEmpty() && alt.test(stack) : ItemStack.isSameItemSameComponents(item, stack);
     }
 
+    /** Exact item totals for one stock query, in first-seen order. */
+    static final class Stock {
+        private final Object2ObjectLinkedOpenCustomHashMap<ItemStack, ItemCount> totals =
+                new Object2ObjectLinkedOpenCustomHashMap<>(ItemStackLinkedSet.TYPE_AND_TAG);
+        @Nullable private ItemCount last;
+
+        void add(ItemStack stack, long count, int priority) {
+            if (stack.isEmpty() || count == 0) return;
+            if (last == null || !last.matches(stack)) {
+                last = totals.get(stack);
+                if (last == null) {
+                    last = new ItemCount(stack, 0);
+                    // A handler can change its stack. Index the owned, one-item copy instead.
+                    totals.put(last.item, last);
+                }
+            }
+            last.count = LongMath.saturatedAdd(last.count, count);
+            last.takePriority = Math.max(last.takePriority, priority);
+        }
+
+        List<ItemCount> items() {
+            return new ArrayList<>(totals.values());
+        }
+    }
+
     /** 一覧に足す（同じ物があればまとめる。同じ種類の数え方の物とは混ぜない）。 */
     public static void add(List<ItemCount> list, ItemStack stack, long count) {
+        addExact(list, stack, count);
+    }
+
+    @Nullable
+    private static ItemCount addExact(List<ItemCount> list, ItemStack stack, long count) {
         if (stack.isEmpty() || count == 0) {
-            return;
+            return null;
         }
         for (ItemCount c : list) {
             if (c.alt == null && c.matches(stack)) {
                 c.count = LongMath.saturatedAdd(c.count, count);
-                return;
+                return c;
             }
         }
-        list.add(new ItemCount(stack, count));
+        ItemCount added = new ItemCount(stack, count);
+        list.add(added);
+        return added;
     }
 
     /** 同じ種類として数える物を、一覧に足す（同じ見本・同じ数え方の物があればまとめる）。 */
@@ -66,16 +101,8 @@ public final class ItemCount {
 
     /** 在庫の一覧に足し、その物の取り出しの優先度を priority 以上にする。 */
     public static void addRanked(List<ItemCount> list, ItemStack stack, long count, int priority) {
-        if (stack.isEmpty() || count == 0) {
-            return;
-        }
-        add(list, stack, count);
-        for (ItemCount c : list) {
-            if (c.alt == null && c.matches(stack)) {
-                c.takePriority = Math.max(c.takePriority, priority);
-                return;
-            }
-        }
+        ItemCount total = addExact(list, stack, count);
+        if (total != null) total.takePriority = Math.max(total.takePriority, priority);
     }
 
     /** 寿命の短い順に並べるときの鍵: 触媒は残りの寿命、ほかの物は同じ（並びを変えない）。 */
