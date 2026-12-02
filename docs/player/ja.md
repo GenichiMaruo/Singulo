@@ -2,7 +2,7 @@
 
 [README](../../README.md) · [日本語](ja.md) · [English](en.md) · [简体中文](zh-cn.md) · [繁體中文](zh-tw.md) · [한국어](ko-kr.md) · [Recipes](../recipes/README.md)
 
-0.17.0開発版の既定設定を記載。既存の `timeCrystalGrowthTicks=14400` は自動変更されず、8分にする値は `9600`。
+既定の設定で記載。0.17.0より前から使っている `timeCrystalGrowthTicks=14400` は自動変更されず、8分にする値は `9600`。
 
 ## どんなmod？
 

@@ -2,7 +2,7 @@
 
 [README](../../README.md) · [日本語](ja.md) · [English](en.md) · [简体中文](zh-cn.md) · [繁體中文](zh-tw.md) · [한국어](ko-kr.md) · [Recipes](../recipes/README.md)
 
-Defaults for the 0.17.0 development branch. Existing `timeCrystalGrowthTicks=14400` settings are preserved; `9600` gives eight minutes.
+Values use the default settings. A `timeCrystalGrowthTicks=14400` setting kept from before 0.17.0 is preserved; `9600` gives eight minutes.
 
 ## What is Singulo?
 

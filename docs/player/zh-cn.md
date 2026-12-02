@@ -2,7 +2,7 @@
 
 [README](../../README.md) · [日本語](ja.md) · [English](en.md) · [繁體中文](zh-tw.md) · [한국어](ko-kr.md) · [配方图集](../recipes/README.md)
 
-本说明采用0.17.0开发分支的默认配置。已有的 `timeCrystalGrowthTicks=14400` 不会自动修改；设为 `9600` 即为8分钟。
+本说明采用默认配置。0.17.0之前已有的 `timeCrystalGrowthTicks=14400` 不会自动修改；设为 `9600` 即为8分钟。
 
 ## 这是什么模组？
 

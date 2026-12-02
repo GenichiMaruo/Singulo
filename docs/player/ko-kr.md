@@ -2,7 +2,7 @@
 
 [README](../../README.md) · [日本語](ja.md) · [English](en.md) · [简体中文](zh-cn.md) · [繁體中文](zh-tw.md) · [제작법 갤러리](../recipes/README.md)
 
-0.17.0 개발 브랜치의 기본 설정입니다. 기존 `timeCrystalGrowthTicks=14400`은 자동 변경하지 않습니다. `9600`으로 설정하면 8분입니다.
+기본 설정 기준입니다. 0.17.0 이전부터 쓰던 `timeCrystalGrowthTicks=14400`은 자동 변경하지 않습니다. `9600`으로 설정하면 8분입니다.
 
 ## 어떤 모드인가요?
 
