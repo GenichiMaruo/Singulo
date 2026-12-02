@@ -30,6 +30,8 @@ def source_identity(source, tag, loader):
     expected = f"v{props['mod_version']}-1.20.1{suffix}"
     if not re.fullmatch(re.escape(expected) + r'(?:-r[1-9][0-9]*)?', tag):
         raise RuntimeError('Tag does not match the checked-out version and loader')
+    if props.get('singuloReleaseFlavor', 'native') not in {'java', 'native'}:
+        raise RuntimeError('Unknown tagged distribution flavor')
     return props
 
 
@@ -70,7 +72,8 @@ def inspect(repo, run_id, tag, source, loader):
                      'optional-mekanism', 'renderer-lighting',
                      'android-weapon-rendering (forge)', 'android-weapon-rendering (neoforge)'}
     # 0.24.0 introduced three separate native producers. Require their exact
-    # successful jobs for native-bundled releases without changing legacy tags.
+    # successful jobs. In the Java-only release the native jobs still protect
+    # the optional Rust sources independently of the production artifacts.
     if tuple(map(int, props['mod_version'].split('.'))) >= (0, 24, 0):
         expected_jobs |= {'native-linux-aarch64', 'native-macos-aarch64', 'native-windows-x86_64'}
     if len(jobs) != len(expected_jobs) or {j["name"] for j in jobs} != expected_jobs or any(j["conclusion"] != "success" for j in jobs):
@@ -128,6 +131,10 @@ def promote(metadata, artifact_dir, output, jar_name, source):
         raise RuntimeError('Output filename differs from verified tagged version/loader')
     root = artifact_dir / metadata["artifacts"]["full"]["name"]
     jar = one(root.rglob(jar_name), "production JAR")
+    if props.get('singuloReleaseFlavor') == 'java':
+        from check_release_1201 import check_java_only
+        with zipfile.ZipFile(jar) as archive:
+            check_java_only(archive)
     log = one((p for p in root.rglob("latest.log") if "gametest" in p.parts), "GameTest log")
     expected = expected_tests(source)
     expected_count = len(expected)

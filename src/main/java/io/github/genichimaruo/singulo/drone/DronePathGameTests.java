@@ -19,6 +19,8 @@ public final class DronePathGameTests {
         io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h, 4);
         if (Boolean.getBoolean("singulo.testRequireNative")) {
             h.assertTrue(NativeAcceleration.available(), "Native route engine did not load");
+        } else if (Boolean.getBoolean("singulo.testRequireJavaFallback")) {
+            h.assertTrue(!NativeAcceleration.available(), "Native route engine loaded in the Java-only build");
         }
         var center = new BlockPos(4, 4, 4);
         for (int x = -2; x <= 2; x++) {
