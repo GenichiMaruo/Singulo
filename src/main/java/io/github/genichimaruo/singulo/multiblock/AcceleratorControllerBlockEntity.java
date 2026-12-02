@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
@@ -32,18 +33,9 @@ public class AcceleratorControllerBlockEntity extends MachineBlockEntity {
     protected boolean canOperate(Level level) {
         if (level.getGameTime() >= nextCheck) {
             nextCheck = level.getGameTime() + CHECK_INTERVAL;
-            // Refresh old saves too, even when no placement notification has occurred.
-            if (level instanceof net.minecraft.server.level.ServerLevel server) {
-                for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.Plane.HORIZONTAL) {
-                    BlockPos start = worldPosition.relative(direction);
-                    if (level.getBlockState(start).getBlock() instanceof AcceleratorPartBlock) {
-                        AcceleratorPartBlock.refresh(server, start);
-                    }
-                }
-            }
-            int newSide = Structures.findRing(level, worldPosition);
-            net.minecraft.core.Direction toRing = newSide > 0 ? Structures.ringDirection(level, worldPosition) : null;
-            ports.update(level, worldPosition, toRing == null ? java.util.List.of() : Structures.acceleratorPorts(level, worldPosition, toRing));
+            Structures.Ring ring = Structures.inspectRing(level, worldPosition, true);
+            int newSide = ring == null ? 0 : ring.side();
+            ports.update(level, worldPosition, ring == null ? List.of() : Structures.acceleratorPorts(level, worldPosition, ring.direction()));
             if (newSide != side) {
                 if (level instanceof net.minecraft.server.level.ServerLevel server) {
                     FormationEffect.onChange(server, worldPosition, side > 0, newSide > 0, firstCheck, 33, 0, 0);

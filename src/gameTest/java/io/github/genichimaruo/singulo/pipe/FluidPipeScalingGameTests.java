@@ -24,6 +24,34 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class FluidPipeScalingGameTests {
     @GameTest(template = "empty")
+    public static void saturatedInletSkipsUnusedPathsAndReopensNextCycle(GameTestHelper h) {
+        BlockPos start = new BlockPos(2, 2, 3);
+        var copper = SinguloBlocks.FLUID_PIPE.get();
+        h.setBlock(start, copper);
+        h.setBlock(start.east(), SinguloBlocks.VACUUM_JACKETED_PIPE.get());
+        h.setBlock(start.north(), SinguloBlocks.CREATIVE_FLUID_TRASH.get());
+        h.setBlock(start.east().north(), SinguloBlocks.CREATIVE_FLUID_TRASH.get());
+
+        FluidPipeBlockEntity pipe = h.getBlockEntity(start);
+        var inlet = pipe.inlet(null);
+        int capacity = Math.toIntExact(copper.capacity() * FluidPipeNetwork.INTERVAL);
+        var water = new FluidStack(Fluids.WATER, capacity + 1);
+        h.assertTrue(inlet.fill(water, IFluidHandler.FluidAction.SIMULATE) == capacity,
+                "Simulation exceeded the copper inlet budget");
+        h.assertTrue(pipe.network.cachedPathCount() == 1, "Simulation searched another outlet after reserving the inlet");
+        h.assertTrue(inlet.fill(water, IFluidHandler.FluidAction.EXECUTE) == capacity,
+                "Simulation consumed the inlet budget");
+        h.assertTrue(inlet.fill(water, IFluidHandler.FluidAction.SIMULATE) == 0
+                && inlet.fill(water, IFluidHandler.FluidAction.EXECUTE) == 0,
+                "A saturated inlet accepted another offer in the same cycle");
+        h.runAfterDelay(FluidPipeNetwork.INTERVAL, () -> {
+            h.assertTrue(inlet.fill(water, IFluidHandler.FluidAction.EXECUTE) == capacity,
+                    "Inlet stayed saturated in a later cycle");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
     public static void locallyReachableWaterStillFlowsAfterNitrogenSaturatesTrunk(GameTestHelper h) {
         BlockPos start = new BlockPos(1, 2, 3);
         for (int i = 0; i < 6; i++) {

@@ -597,7 +597,7 @@ public class CargoDrone extends Mob {
             double speed = Math.min(TIGHT_SPEED * kind().speed, Math.max(0.03, dist * 0.3));
             v = dist < 1e-4 ? Vec3.ZERO : d.scale(Math.min(speed, dist) / dist);
         } else {
-            double speed = Math.min(DroneNetwork.SPEED * kind().speed, Math.max(0.05, route.looseAhead(p) * 0.15));
+            double speed = route.cruiseSpeed(dist, DroneNetwork.SPEED * kind().speed);
             Vec3 want = dist < 1e-4 ? Vec3.ZERO : d.scale(Math.min(speed, dist) / dist);
             v = getDeltaMovement();
             Vec3 dv = want.subtract(v);

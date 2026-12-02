@@ -1,6 +1,8 @@
 package io.github.genichimaruo.singulo.drone;
 
 import io.github.genichimaruo.singulo.nativeaccel.NativeAcceleration;
+import java.util.AbstractList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import javax.annotation.Nullable;
@@ -8,12 +10,44 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("singulo")
 @PrefixGameTestTemplate(false)
 public final class DronePathGameTests {
+    @GameTest(template = "empty")
+    public static void droneCruiseSpeedStopsAtTheCapAndBrakesBeforeTightSegments(GameTestHelper h) {
+        List<Vec3> longCruise = new AbstractList<>() {
+            @Override public Vec3 get(int index) {
+                h.assertTrue(index <= 2, "Scanned beyond the two cruise segments needed for full speed");
+                return new Vec3(4 * index, 0, 0);
+            }
+            @Override public int size() {
+                return 65;
+            }
+        };
+        var longRoute = new DroneRoute(longCruise, Collections.nCopies(longCruise.size(), false));
+        var approach = new DroneRoute(List.of(Vec3.ZERO, new Vec3(1, 0, 0), new Vec3(100, 0, 0)),
+                List.of(false, false, true));
+        for (DroneKind kind : DroneKind.values()) {
+            double cap = DroneNetwork.SPEED * kind.speed;
+            h.assertTrue(longRoute.cruiseSpeed(0, cap) == cap, "Did not reach full cruise speed for " + kind);
+            h.assertTrue(approach.cruiseSpeed(1, cap) == 2 * 0.15, "Counted the tight segment for " + kind);
+        }
+        approach.advance();
+        for (DroneKind kind : DroneKind.values()) {
+            double cap = DroneNetwork.SPEED * kind.speed;
+            double threshold = cap / 0.15;
+            for (double remaining : new double[]{0, 0.25, Math.nextDown(threshold), threshold, Math.nextUp(threshold)}) {
+                double expected = Math.min(cap, Math.max(0.05, remaining * 0.15));
+                h.assertTrue(approach.cruiseSpeed(remaining, cap) == expected, "Wrong braking speed for " + kind);
+            }
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "large")
     public static void droneRouteRespectsClosedRoomsAndReopenedDoors(GameTestHelper h) {
         if (Boolean.getBoolean("singulo.testRequireNative")) {

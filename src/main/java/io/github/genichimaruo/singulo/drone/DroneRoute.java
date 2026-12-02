@@ -45,6 +45,7 @@ final class DroneRoute {
     /** 道を探すとき、下にこれだけ空きのあるマスを好む（少ないほど1歩ごとに FLOOR_COST ずつ遠回りに数える）。 */
     static final int FLOOR_GAP = 3;
     static final double FLOOR_COST = 0.35;
+    private static final double CRUISE_BRAKING_FACTOR = 0.15;
     /** 道の見通しを調べる箱（ドローンより少しだけ細く低い。1マスの穴を通れるように）。 */
     private static final double HALF_WIDTH = 0.34, HEIGHT = 0.94;
 
@@ -53,7 +54,7 @@ final class DroneRoute {
     final List<Boolean> tight;
     private int next;
 
-    private DroneRoute(List<Vec3> points, List<Boolean> tight) {
+    DroneRoute(List<Vec3> points, List<Boolean> tight) {
         this.points = points;
         this.tight = tight;
     }
@@ -71,15 +72,14 @@ final class DroneRoute {
     }
 
     /**
-     * p から、ゆるい点（巡航）が続く所の終わりまでの道のり。巡航の点は数ブロックおきなので、次の点までの距離で速さを絞ると
-     * 速い型も速く飛べない。続きの長さで絞り、終わり（せまい所や目的地）の手前で落とす。
+     * 巡航区間の残りの道のりに合わせた速さ。最高速で飛べるだけの距離があれば、それ以降の点は調べなくてよい。
      */
-    double looseAhead(Vec3 p) {
-        double d = p.distanceTo(points.get(next));
-        for (int i = next + 1; i < points.size() && !tight.get(i); i++) {
-            d += points.get(i - 1).distanceTo(points.get(i));
+    double cruiseSpeed(double distanceToNext, double maxSpeed) {
+        double distance = distanceToNext;
+        for (int i = next + 1; distance * CRUISE_BRAKING_FACTOR < maxSpeed && i < points.size() && !tight.get(i); i++) {
+            distance += points.get(i - 1).distanceTo(points.get(i));
         }
-        return d;
+        return Math.min(maxSpeed, Math.max(0.05, distance * CRUISE_BRAKING_FACTOR));
     }
 
     void advance() {

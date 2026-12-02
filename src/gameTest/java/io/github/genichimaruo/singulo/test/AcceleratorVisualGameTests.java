@@ -1,8 +1,11 @@
 package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
+import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.multiblock.AcceleratorPartBlock;
 import io.github.genichimaruo.singulo.multiblock.AcceleratorPartBlock.Segment;
+import io.github.genichimaruo.singulo.multiblock.MultiblockPortBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -64,6 +67,35 @@ public final class AcceleratorVisualGameTests {
         boolean corner = (x == 0 || x == 7) && (z == 0 || z == 7);
         boolean magnet = corner || (x == 3 && z == 0) || (x == 0 && z == 4) || (x == 7 && z == 3);
         return magnet ? SinguloBlocks.FOCUSING_MAGNET.get() : SinguloBlocks.ACCELERATOR_TUBE.get();
+    }
+
+    @GameTest(template = "huge")
+    public static void acceleratorControllerRepairsTracksAndLinksSidePort(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos controller = helper.absolutePos(new BlockPos(5, 1, 10));
+        for (int x = 0; x < 8; x++) {
+            for (int z = 0; z < 8; z++) {
+                if (x == 0 || x == 7 || z == 0 || z == 7) {
+                    level.setBlock(controller.offset(x - 3, 0, z - 8), part(x, z).defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+        level.setBlock(controller.south(), SinguloBlocks.ACCELERATOR_TUBE.get().defaultBlockState()
+                .setValue(AcceleratorPartBlock.SEGMENT, Segment.NORTH), Block.UPDATE_CLIENTS);
+        level.setBlock(controller.east(), SinguloBlocks.MULTIBLOCK_PORT.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(controller, SinguloBlocks.CONTROLLERS.get(MachineType.PARTICLE_ACCELERATOR).get().defaultBlockState(),
+                Block.UPDATE_CLIENTS);
+        // Run the controller before any scheduled part refresh, as on first inspection of an old save.
+        MachineBlockEntity machine = (MachineBlockEntity) level.getBlockEntity(controller);
+        MachineBlockEntity.serverTick(level, controller, machine.getBlockState(), machine);
+        helper.assertTrue(machine.structureSize() == 8, "The controller must select the valid northern ring");
+        helper.assertTrue(level.getBlockState(controller.north()).getValue(AcceleratorPartBlock.SEGMENT) == Segment.SOUTH,
+                "The selected ring must regain its track segments");
+        helper.assertTrue(level.getBlockState(controller.south()).getValue(AcceleratorPartBlock.SEGMENT) == Segment.NONE,
+                "An invalid track on another side must still be cleared");
+        var port = (MultiblockPortBlockEntity) level.getBlockEntity(controller.east());
+        helper.assertTrue(controller.equals(port.controllerPos()), "The port must be linked using the selected ring's direction");
+        helper.succeed();
     }
 
     private static void check(GameTestHelper helper, boolean formed) {
