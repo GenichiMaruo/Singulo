@@ -99,11 +99,19 @@ public final class AndroidWeaponLight extends RenderType {
                 VertexFormat.Mode.QUADS, 1536, false, true, state.createCompositeState(false));
     }
 
+    private static boolean worldLayerActive() {
+        // Fast/Fancy batches are drawn only from the terrain wrap.
+        return GlowDepth.inWorld() && !AndroidRenderer.inGui && !GravitationalLensing.shaderPackInUse()
+                && (Minecraft.useShaderTransparency() || WeaponTransparency.available() && WeaponTerrainHook.active());
+    }
+
+    /** Android equipment drawn with vanilla lightning outside the layered world pass. */
+    static VertexConsumer lightning(MultiBufferSource buffers, Layer layer) {
+        return worldLayerActive() ? buffer(buffers, layer) : buffers.getBuffer(RenderType.lightning());
+    }
+
     static MultiBufferSource worldBuffers(MultiBufferSource original) {
-        if (!GlowDepth.inWorld() || AndroidRenderer.inGui || GravitationalLensing.shaderPackInUse()
-                // Fast/Fancy batches are drawn only from the terrain wrap; without it, keep vanilla buffers.
-                || !Minecraft.useShaderTransparency() && !(WeaponTransparency.available() && WeaponTerrainHook.active()))
-            return original;
+        if (!worldLayerActive()) return original;
         return type -> {
             if (type == NineTailsLight.RAY_PLASMA) {
                 queued = true;

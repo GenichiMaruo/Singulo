@@ -46,7 +46,8 @@ public final class AndroidWeaponReviewHarness {
     private enum Scene {
         CLEAR("clear", 0), STAIRS_BACK("stairs-back", 2), STAIRS_FRONT("stairs-front", -2),
         RED_BACK("red-back", 2), RED_FRONT("red-front", -2), OPAQUE_FRONT("opaque-front", -2),
-        CIEL_BEHIND_LENS("ciel-behind-lens", 0), CIEL_IN_FRONT("ciel-in-front", 0);
+        CIEL_BEHIND_LENS("ciel-behind-lens", 0), CIEL_IN_FRONT("ciel-in-front", 0),
+        ECLAIR_BEHIND_LENS("eclair-behind-lens", 0);
 
         final String name;
         final int z;
@@ -56,11 +57,11 @@ public final class AndroidWeaponReviewHarness {
             this.z = z;
         }
 
-        boolean ciel() { return this == CIEL_BEHIND_LENS || this == CIEL_IN_FRONT; }
+        boolean lensPair() { return this == CIEL_BEHIND_LENS || this == CIEL_IN_FRONT || this == ECLAIR_BEHIND_LENS; }
 
         BlockState block() {
             return switch (this) {
-                case CLEAR, CIEL_BEHIND_LENS, CIEL_IN_FRONT -> Blocks.AIR.defaultBlockState();
+                case CLEAR, CIEL_BEHIND_LENS, CIEL_IN_FRONT, ECLAIR_BEHIND_LENS -> Blocks.AIR.defaultBlockState();
                 case OPAQUE_FRONT -> Blocks.GRAY_CONCRETE.defaultBlockState();
                 case RED_BACK, RED_FRONT -> Blocks.RED_STAINED_GLASS.defaultBlockState();
                 case STAIRS_BACK, STAIRS_FRONT -> BuiltInRegistries.BLOCK.get(Singulo.id("android_gate_glass_stairs"))
@@ -74,7 +75,7 @@ public final class AndroidWeaponReviewHarness {
     private static boolean firstCapture() { return frame % 2 == 0; }
 
     private static void pose(RuinAndroid android) {
-        float yaw = scene().ciel() ? 25 : android.getX() < 0.5 ? 148 : -146;
+        float yaw = scene().lensPair() ? 25 : android.getX() < 0.5 ? 148 : -146;
         android.setYRot(yaw);
         android.setYBodyRot(yaw);
         android.setYHeadRot(yaw);
@@ -109,7 +110,9 @@ public final class AndroidWeaponReviewHarness {
             for (var p : BlockPos.betweenClosed(-5, 180, 4, 5, 185, 4)) level.setBlockAndUpdate(p, gray);
         }
         for (var old : level.getEntitiesOfClass(RuinAndroid.class, SCENE_BOUNDS)) old.discard();
-        if (scene().ciel()) {
+        if (scene() == Scene.ECLAIR_BEHIND_LENS) {
+            spawn(level, SinguloEntities.SPARK_ANDROID.get(), 0.5);
+        } else if (scene().lensPair()) {
             spawn(level, SinguloEntities.GUNNER_ANDROID.get(), 0.5);
         } else if (firstCapture()) {
             spawn(level, SinguloEntities.BLADE_ANDROID.get(), -0.37);
@@ -130,7 +133,8 @@ public final class AndroidWeaponReviewHarness {
         if (OUTPUT == null) return;
         var mc = Minecraft.getInstance();
         if (++elapsed > 7200) throw new AssertionError("Android weapon review timed out at frame " + frame);
-        if (mc.player == null || mc.level == null || mc.getOverlay() != null || mc.getSingleplayerServer() == null) return;
+        if (mc.player == null || mc.level == null || mc.getOverlay() != null || mc.getSingleplayerServer() == null
+                || mc.getEntityRenderDispatcher().camera == null) return;
         if (captured) {
             captured = ready = requested = false;
             settled = 0;
@@ -166,7 +170,7 @@ public final class AndroidWeaponReviewHarness {
             android.tickCount = 120;
             pose(android);
         }
-        int subjects = scene().ciel() ? 1 : firstCapture() ? 2 : 0;
+        int subjects = scene().lensPair() ? 1 : firstCapture() ? 2 : 0;
         if (visible.size() == subjects) settled++;
     }
 
@@ -180,9 +184,9 @@ public final class AndroidWeaponReviewHarness {
             }
             return;
         }
-        if (!scene().ciel()) return;
+        if (!scene().lensPair()) return;
         boolean foreground = scene() == Scene.CIEL_IN_FRONT;
-        // Without glass the reference is the completely assembled gun warped once by the real GPU shader.
+        // Without glass the reference is the completely assembled weapon warped once by the real GPU shader.
         // For the foreground control the reference is the unwarped gun.
         if (!firstCapture() && foreground) return;
         var stage = firstCapture() ? RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES : RenderLevelStageEvent.Stage.AFTER_LEVEL;
@@ -203,7 +207,7 @@ public final class AndroidWeaponReviewHarness {
         }
         Path dir = Path.of(OUTPUT);
         Files.createDirectories(dir);
-        String suffix = scene().ciel() ? (firstCapture() ? "-actual" : "-reference") : (firstCapture() ? "-subjects" : "-empty");
+        String suffix = scene().lensPair() ? (firstCapture() ? "-actual" : "-reference") : (firstCapture() ? "-subjects" : "-empty");
         String name = mode().name().toLowerCase(Locale.ROOT) + "-" + scene().name + suffix + ".png";
         try (var shot = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
             shot.writeToFile(dir.resolve(name));
