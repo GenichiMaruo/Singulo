@@ -61,13 +61,29 @@ jobs:
     timeout-minutes: 35
     env:
       JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
-      ORG_GRADLE_PROJECT_singuloNative: 'true'
-      ORG_GRADLE_PROJECT_singuloNativeBundle: build/native-bundle
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Select tagged release distribution flavor
+        id: flavor
+        shell: bash
+        run: |
+          flavor=$(sed -n 's/^singuloReleaseFlavor=//p' gradle.properties | tr -d '\r')
+          case "${flavor:-native}" in
+            java)
+              echo 'ORG_GRADLE_PROJECT_singuloNative=false' >> "$GITHUB_ENV"
+              echo 'native=false' >> "$GITHUB_OUTPUT"
+              ;;
+            native)
+              echo 'ORG_GRADLE_PROJECT_singuloNative=true' >> "$GITHUB_ENV"
+              echo 'ORG_GRADLE_PROJECT_singuloNativeBundle=build/native-bundle' >> "$GITHUB_ENV"
+              echo 'native=true' >> "$GITHUB_OUTPUT"
+              ;;
+            *) echo 'Unsupported Singulo release distribution flavor'; exit 1 ;;
+          esac
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: steps.flavor.outputs.native == 'true'
         with:
           pattern: native-${{ github.sha }}-*
           path: build/native-bundle
@@ -98,7 +114,10 @@ jobs:
         run: |
           bash ./gradlew --daemon --max-workers=2 build runGameTestServer -PtestTickRate=200
       - name: Require all NeoForge GameTests
-        run: python3 tools/check_release_1211.py --loader neoforge --build-dir build --require-native-bundle
+        run: |
+          flags=()
+          if [[ "${ORG_GRADLE_PROJECT_singuloNative}" == true ]]; then flags+=(--require-native-bundle); fi
+          python3 tools/check_release_1211.py --loader neoforge --build-dir build "${flags[@]}"
       - name: Prepare disposable GUI review world
         run: python3 tools/review/prepare_gui.py
       - name: Run real client GUI smoke

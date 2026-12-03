@@ -85,6 +85,7 @@
 
 - [ブラックホール爆弾のブラックホールの消去耐性](0.24.0/README.md)・[アンドロイドのプログラム](0.24.0/programming.md)・[機体格納庫と新ボス](0.24.0/hangar-boss.md)
 - [効果音の変更一覧](0.24.0/sound-changes.md)・[変更履歴](curseforge/changelog-0.24.0.md)
+- [0.24.1の変更履歴](curseforge/changelog-0.24.1.md)
 
 ## 0.25.0（開発中）
 

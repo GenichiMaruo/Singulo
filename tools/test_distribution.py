@@ -49,10 +49,40 @@ class DistributionTests(unittest.TestCase):
     def test_cross_platform_bundle_requires_every_native_library(self):
         for library in release.NATIVE_LIBRARIES:
             self.entries['META-INF/singulo/native/' + library] = b'fixture'
-        self.check(require_native_bundle=True)
-        del self.entries['META-INF/singulo/native/macos-x86_64/libsingulo_native.dylib']
-        with self.assertRaisesRegex(RuntimeError, 'Missing native library'):
+        with patch.object(release, 'release_flavor', return_value='native'):
             self.check(require_native_bundle=True)
+            del self.entries['META-INF/singulo/native/macos-x86_64/libsingulo_native.dylib']
+            with self.assertRaisesRegex(RuntimeError, 'Missing native library'):
+                self.check(require_native_bundle=True)
+
+    @patch.object(release, 'release_flavor', return_value='java')
+    def test_java_only_excludes_bundled_native_code(self, _flavor):
+        self.check()
+        for name in ['META-INF/singulo/native/linux-aarch64/libsingulo_native.so', 'other/engine.dll']:
+            with self.subTest(name=name):
+                self.entries[name] = b'fixture'
+                with self.assertRaisesRegex(RuntimeError, 'Native library in Java-only'):
+                    self.check()
+                del self.entries[name]
+        bundled = io.BytesIO()
+        with zipfile.ZipFile(bundled, 'w') as jar:
+            jar.writestr('test/libengine.so.2', b'fixture')
+        self.entries['META-INF/jarjar/test.jar'] = bundled.getvalue()
+        with self.assertRaisesRegex(RuntimeError, 'Native library in Java-only'):
+            self.check()
+
+    def test_java_only_tagged_source_rejects_native_and_accepts_non_native(self):
+        source = self.tagged_source()
+        with (source / 'gradle.properties').open('a') as config:
+            config.write('singuloReleaseFlavor=java\n')
+        (source / 'native').mkdir()
+        (source / 'native/Cargo.toml').write_text('')
+        with redirect_stdout(io.StringIO()):
+            release.validate(self.root, 'neoforge', source=source)
+        with zipfile.ZipFile(self.root / 'libs' / self.name, 'a') as jar:
+            jar.writestr('META-INF/singulo/native/windows-x86_64/singulo_native.dll', b'fixture')
+        with self.assertRaisesRegex(RuntimeError, 'Native library in Java-only'):
+            release.validate(self.root, 'neoforge', source=source)
 
     def test_test_or_review_code_never_ships(self):
         for name in ['example/FooGameTests.class', 'example/FooGameTests$1.class',
