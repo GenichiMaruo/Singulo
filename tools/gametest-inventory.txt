@@ -48,6 +48,7 @@ singulo:androidfishesuntilcaught
 singulo:androidfreezeslavaandwaterusingsuppliednitrogen
 singulo:androidglassfiltersandroids
 singulo:androidglassfootingfollowstheandroid
+singulo:androidglasswallsstackwithoutseams
 singulo:androidharvestsamethyst
 singulo:androidharvestsandreplants
 singulo:androidinventorykeepsslots
