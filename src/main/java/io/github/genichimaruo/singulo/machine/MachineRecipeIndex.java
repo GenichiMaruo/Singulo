@@ -31,7 +31,7 @@ public final class MachineRecipeIndex {
         Snapshot known = CACHE.get(manager);
         if (known != null && known.recipes == recipes && known.revision == revision) return known;
         Map<String, List<MachineRecipe>> byStation = new HashMap<>();
-        for (var h : manager.getAllRecipesFor(SinguloRecipes.MACHINE.get()))
+        for (var h : RecipeTweaks.adjustAll(manager.getAllRecipesFor(SinguloRecipes.MACHINE.get())))
             byStation.computeIfAbsent(h.value().station(), k -> new ArrayList<>()).add(h);
         byStation.replaceAll((station, entries) -> List.copyOf(entries));
         Map<MachineType, Lists> lists = new EnumMap<>(MachineType.class);
