@@ -32,7 +32,7 @@ public final class SaveRecoveryGameTests {
         var turbineTag = turbine.saveWithoutMetadata();
         for (int size : new int[]{1, -1, 100}) {
             turbineTag.getCompound("items").putInt("Size", size);
-            turbine.loadWithComponents(turbineTag, registry);
+            turbine.load(turbineTag);
             h.assertTrue(turbine.items().getSlots() == 2 && turbine.items().getStackInSlot(1).getCount() == 3,
                     "Turbine lost its output slot or stack");
             h.assertTrue(turbineTag.getCompound("items").getInt("Size") == size, "Load modified the caller's tag");
@@ -43,7 +43,7 @@ public final class SaveRecoveryGameTests {
         kiln.items().setStackInSlot(kiln.type().outputSlot(), new ItemStack(Items.BRICK, 3));
         var kilnTag = kiln.saveWithoutMetadata();
         kilnTag.getCompound("items").putInt("Size", -1);
-        kiln.loadWithComponents(kilnTag, registry);
+        kiln.load(kilnTag);
         h.assertTrue(kiln.items().getStackInSlot(kiln.type().outputSlot()).getCount() == 3, "Machine stock lost its output");
         h.succeed();
     }
@@ -80,12 +80,12 @@ public final class SaveRecoveryGameTests {
         var saved = mouth.saveWithoutMetadata();
         saved.putInt("size", Integer.MAX_VALUE);
         saved.putInt("target", Integer.MAX_VALUE);
-        mouth.loadWithComponents(saved, registry);
+        mouth.load(saved);
         h.assertTrue(mouth.size() == WormholeMouthBlockEntity.MAX_SIZE && mouth.targetSize() == mouth.size(),
                 "Oversized throat would search for entities outside the supported area");
         saved.putInt("size", -1);
         saved.putInt("target", -1);
-        mouth.loadWithComponents(saved, registry);
+        mouth.load(saved);
         h.assertTrue(mouth.size() == 0 && mouth.targetSize() == 1, "Closed throat lost its valid target");
         h.succeed();
     }
