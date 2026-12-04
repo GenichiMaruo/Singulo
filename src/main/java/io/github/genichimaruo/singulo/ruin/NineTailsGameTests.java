@@ -378,8 +378,9 @@ public final class NineTailsGameTests {
             aim.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(0, 0, 1))));
         });
         h.startSequence()
-                .thenWaitUntil(() -> atMoveTick(h, b, NineTails.SUSPEND_HIT - 1))
-                .thenExecute(() -> {
+                .thenWaitUntil(() -> {
+                    // Observe the warning on its exact tick, rather than an action that can run on the hit tick on 1.20.1.
+                    atMoveTick(h, b, NineTails.SUSPEND_HIT - 1);
                     h.assertTrue(untouched(standing), "予告中に重力が反転した");
                     h.assertTrue(crouched.onGround(), "しゃがんだ敵が接地していない: " + crouched.position());
                 })
