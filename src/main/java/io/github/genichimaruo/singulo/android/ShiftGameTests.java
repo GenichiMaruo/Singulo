@@ -33,6 +33,7 @@ public final class ShiftGameTests {
     private ShiftGameTests() {}
 
     private static void floor(GameTestHelper helper) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(helper, 2);
         for (BlockPos p : BlockPos.betweenClosed(0, 0, 0, 14, 0, 14)) {
             helper.setBlock(p, Blocks.STONE);
         }
@@ -106,7 +107,6 @@ public final class ShiftGameTests {
     /** 刃: 前の広い扇（前と横）に当たり、真後ろには当たらない。 */
     @GameTest(template = HUGE, batch = "shift_slash_arc")
     public static void slashSweepsTheFront(GameTestHelper helper) {
-        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(helper, 2);
         floor(helper);
         ShiftAndroid s = shift(helper, new BlockPos(7, 1, 5));
         Zombie front = dummy(helper, new BlockPos(7, 1, 7));
