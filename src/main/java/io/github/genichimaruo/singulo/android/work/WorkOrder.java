@@ -441,7 +441,8 @@ public final class WorkOrder {
             io.github.genichimaruo.singulo.compat.NbtCompat.readBlockPos(ht, "point").ifPresent(p -> o.hold(p, io.github.genichimaruo.singulo.compat.NbtCompat.readBlockPos(ht, "store").orElse(null), item, ht.getLongOr("count", 0L)));
         }
         for (Tag w : t.getListOrEmpty("workers")) {
-            o.workers.add(io.github.genichimaruo.singulo.compat.NbtCompat.loadUUID(w));
+            UUID worker = io.github.genichimaruo.singulo.data.SavedUuids.read(w);
+            if (worker != null) o.workers.add(worker);
         }
         o.link();
         return o;

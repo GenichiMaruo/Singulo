@@ -466,7 +466,8 @@ public class HullRepairer extends RuinBoss {
         repairCooldown = tag.getIntOr("repair_cooldown", 0);
         drones.clear();
         for (Tag t : tag.getListOrEmpty("drones")) {
-            drones.add(net.minecraft.core.UUIDUtil.uuidFromIntArray(((net.minecraft.nbt.IntArrayTag)t).getAsIntArray()));
+            UUID id = io.github.genichimaruo.singulo.data.SavedUuids.read(t);
+            if (id != null) drones.add(id);
         }
     }
 }

@@ -1,5 +1,8 @@
 package io.github.genichimaruo.singulo.test;
 
+import io.github.genichimaruo.singulo.registry.SinguloTags;
+import java.util.ArrayList;
+import net.neoforged.neoforge.common.Tags;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.hazard.StrangeletBlockEntity;
 import io.github.genichimaruo.singulo.item.NeutrinoScannerItem;
@@ -102,4 +105,39 @@ public final class HazardGameTests {
         helper.assertBlockNotPresent(Blocks.DIRT, new BlockPos(3, 1, 4));
         helper.succeed();
     }
+
+    @GameTest(template = "forge")
+    public static void handheldScannerKeepsMarkAndHiddenOrderAtCap(GameTestHelper helper) {
+        BlockPos center = helper.absolutePos(new BlockPos(24, 8, 10));
+        var level = helper.getLevel();
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-15, -3, -3), center.offset(15, 2, 2))) {
+            var block = switch (Math.floorMod(pos.getX() + pos.getY() + pos.getZ(), 5)) {
+                case 0 -> Blocks.DIAMOND_ORE;
+                case 1 -> SinguloBlocks.RUIN_PANEL.get();
+                default -> Blocks.IRON_ORE;
+            };
+            level.setBlock(pos, block.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        }
+        int r = NeutrinoScannerItem.RADIUS;
+        List<BlockPos> ores = new ArrayList<>(), ruins = new ArrayList<>();
+        int hidden = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-r, -r, -r), center.offset(r, r, r))) {
+            if (ores.size() + ruins.size() == NeutrinoScannerItem.MAX_MARKS) break;
+            if (center.distSqr(pos) > r * r || !level.hasChunkAt(pos)) continue;
+            var state = level.getBlockState(pos);
+            if (state.is(Tags.Blocks.ORES)) {
+                if (NeutrinoScannerItem.oreTier(state) > 1) hidden++;
+                else ores.add(pos.immutable());
+            } else if (state.is(SinguloTags.RUIN_BLOCKS)) {
+                ruins.add(pos.immutable());
+            }
+        }
+        helper.assertTrue(ores.size() + ruins.size() == NeutrinoScannerItem.MAX_MARKS && hidden > 0,
+                "Fixture must reach the shared cap after hidden ores");
+        var result = NeutrinoScannerItem.scan(level, center, 1);
+        helper.assertTrue(result.equals(new NeutrinoScannerItem.Result(ores, ruins, hidden)),
+                "Marks or hidden count differed from the coordinate-order scan");
+        helper.succeed();
+    }
+
 }

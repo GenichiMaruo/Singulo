@@ -1,4 +1,7 @@
 package io.github.genichimaruo.singulo.android.work;
+import io.github.genichimaruo.singulo.android.AndroidFabricatorBlockEntity;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.NbtUtils;
 import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
 import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -427,4 +430,64 @@ public final class AndroidEndpointApiGameTests {
         for(int slot:worker.carrySlots()) h.assertTrue(worker.inventory().getItem(slot).is(Items.COBBLESTONE) && worker.inventory().getItem(slot).getCount()==64,"Failed fetch changed worker inventory");
         h.succeed();
     }
+
+    @GameTest(template="empty")
+    public static void savedWorkerReferencesRespectSelection(GameTestHelper h) {
+        var registries = h.getLevel().registryAccess();
+        UUID worker = UUID.randomUUID();
+        var refs = new ListTag();
+        refs.add(new IntArrayTag(new int[]{1}));
+        refs.add(io.github.genichimaruo.singulo.compat.NbtCompat.createUUID(worker));
+
+        h.setBlock(CONSOLE, SinguloBlocks.RUIN_ANDROID_FABRICATOR.get());
+        AndroidFabricatorBlockEntity fabricator = h.getBlockEntity(CONSOLE, AndroidFabricatorBlockEntity.class);
+        var wave = fabricator.saveWithoutMetadata(registries);
+        wave.put("androids", refs);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(fabricator, wave, registries);
+        h.assertTrue(fabricator.alive() == 1, "Fabricator lost the remaining member of the wave");
+
+        var target = new ItemStack(Items.STICK);
+        var order = new WorkOrder(1, target, 1, null).save(registries);
+        order.put("workers", refs);
+        var active = WorkOrder.load(order, registries);
+        h.assertTrue(active != null && active.workers.equals(java.util.Set.of(worker)), "Lost assigned worker");
+
+        var standing = new StandingOrder(1, target, 1, StandingOrder.KEEP, null, List.of(worker), null).save(registries);
+        h.assertTrue(StandingOrder.load(standing, registries).androids.equals(List.of(worker)), "Lost explicit selection");
+        standing.put("androids", refs);
+        h.assertTrue(StandingOrder.load(standing, registries) == null, "Unreadable selection accepted");
+        standing.remove("androids");
+        h.assertTrue(StandingOrder.load(standing, registries).androids.isEmpty(), "Legacy unrestricted order rejected");
+        var receipt = new ExternalOrderLedger(UUID.randomUUID(), worker, 1, target, 1, List.of(worker), null).save(registries);
+        receipt.putString("workers", "invalid");
+        h.assertTrue(ExternalOrderLedger.load(receipt, registries) == null, "Invalid receipt selection became unrestricted");
+        h.succeed();
+    }
+
+
+    @GameTest(template="empty")
+    public static void savedWorkInventoriesKeepTheirLayouts(GameTestHelper h) {
+        var registries = h.getLevel().registryAccess();
+        var block = SinguloBlocks.ADVANCED_ANDROID_WORKBENCH.get();
+        h.setBlock(TABLE, block);
+        AndroidWorkbenchBlockEntity bench = h.getBlockEntity(TABLE, AndroidWorkbenchBlockEntity.class);
+        int last = AndroidWorkbenchBlockEntity.bufferSlots(block) - 1;
+        bench.buffer().setStackInSlot(last, new ItemStack(Items.STICK, 3));
+        var savedBench = bench.saveWithoutMetadata(registries);
+        savedBench.getCompoundOrEmpty("buffer").putInt("Size", 1);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(bench, savedBench, registries);
+        h.assertTrue(bench.buffer().getSlots() == last + 1 && bench.buffer().getStackInSlot(last).getCount() == 3,
+                "Workbench lost a tier-specific buffer slot");
+
+        h.setBlock(CONSOLE, SinguloBlocks.ANDROID_WORK_CONSOLE.get());
+        WorkConsoleBlockEntity console = h.getBlockEntity(CONSOLE, WorkConsoleBlockEntity.class);
+        Item permit = item("shield_permit");
+        console.permit().setStackInSlot(0, new ItemStack(permit));
+        var savedConsole = console.saveWithoutMetadata(registries);
+        savedConsole.getCompoundOrEmpty("permit").putInt("Size", 0);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(console, savedConsole, registries);
+        h.assertTrue(console.permit().getSlots() == 1 && console.permit().getStackInSlot(0).is(permit), "Console lost permit slot");
+        h.succeed();
+    }
+
 }

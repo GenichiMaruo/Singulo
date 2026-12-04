@@ -1578,7 +1578,7 @@ public class LastArchivist extends RuinBoss {
     public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput values) {
         CompoundTag tag = io.github.genichimaruo.singulo.compat.ValueIoCompat.read(values);
         super.readAdditionalSaveData(values);
-        entityData.set(PHASE, Math.max(1, tag.getIntOr("phase", 0)));
+        entityData.set(PHASE, Mth.clamp(tag.getIntOr("phase", 0), 1, GAP.length));
         cycle = tag.getIntOr("cycle", 0);
         if (home != null) {
             entityData.set(HOME, java.util.Optional.of(home));

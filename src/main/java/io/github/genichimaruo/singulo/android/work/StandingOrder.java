@@ -90,10 +90,8 @@ public final class StandingOrder {
         if (target.isEmpty()) {
             return null;
         }
-        List<UUID> androids = new java.util.ArrayList<>();
-        for (net.minecraft.nbt.Tag a : t.getListOrEmpty("androids")) {
-            androids.add(io.github.genichimaruo.singulo.compat.NbtCompat.loadUUID(a));
-        }
+        List<UUID> androids = io.github.genichimaruo.singulo.data.SavedUuids.readList(t, "androids");
+        if (androids == null) return null;
         StandingOrder s = new StandingOrder(t.getIntOr("id", 0), target, Math.max(1, t.getLongOr("count", 0L)), t.getIntOr("trigger", 0),
                 t.contains("destination") ? BlockPos.of(t.getLongOr("destination", 0L)) : null, androids,
                 t.read("registrant", net.minecraft.core.UUIDUtil.CODEC).isPresent() ? t.read("registrant", net.minecraft.core.UUIDUtil.CODEC).orElseThrow() : null);

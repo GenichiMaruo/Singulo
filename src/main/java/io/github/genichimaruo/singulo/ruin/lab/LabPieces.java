@@ -386,7 +386,12 @@ public final class LabPieces {
             this.floor = tag.getIntOr("floor", 0);
             this.walls = new ArrayList<>();
             for (Tag t : tag.getListOrEmpty("walls")) {
-                walls.add(((IntArrayTag) t).getAsIntArray());
+                if (t instanceof IntArrayTag entry) {
+                    int[] wall = entry.getAsIntArray();
+                    if (wall.length >= 4 && (wall[2] == 0 || wall[2] == 1)) {
+                        walls.add(wall.length == 4 ? java.util.Arrays.copyOf(wall, 5) : wall);
+                    }
+                }
             }
         }
 

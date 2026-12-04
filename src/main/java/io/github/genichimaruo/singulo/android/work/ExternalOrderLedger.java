@@ -48,10 +48,8 @@ final class ExternalOrderLedger {
         if(!t.read("request", net.minecraft.core.UUIDUtil.CODEC).isPresent()||!t.read("actor", net.minecraft.core.UUIDUtil.CODEC).isPresent()||t.getIntOr("order", 0)<1)return null;
         var item=io.github.genichimaruo.singulo.compat.NbtCompat.parseOptional(registries,t.getCompoundOrEmpty("target")); long count=t.getLongOr("count", 0L);
         if(item.isEmpty()||count<1||count>WorkConsoleBlockEntity.MAX_COUNT)return null;
-        var workers=new java.util.ArrayList<UUID>();
-        for(net.minecraft.nbt.Tag w:t.getListOrEmpty("workers")) {
-            try { workers.add(io.github.genichimaruo.singulo.compat.NbtCompat.loadUUID(w)); } catch(IllegalArgumentException ignored) { return null; }
-        }
+        var workers=io.github.genichimaruo.singulo.data.SavedUuids.readList(t,"workers");
+        if(workers==null)return null;
         var e=new ExternalOrderLedger(t.read("request", net.minecraft.core.UUIDUtil.CODEC).orElseThrow(),t.read("actor", net.minecraft.core.UUIDUtil.CODEC).orElseThrow(),t.getIntOr("order", 0),item,count,workers,io.github.genichimaruo.singulo.compat.NbtCompat.readBlockPos(t,"destination").orElse(null));
         e.materialSource=io.github.genichimaruo.singulo.compat.NbtCompat.readBlockPos(t,"material_source").orElse(null);
         try { e.state=AndroidOrders.State.valueOf(t.getStringOr("state", "")); }

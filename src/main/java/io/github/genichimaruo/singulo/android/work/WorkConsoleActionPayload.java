@@ -163,10 +163,8 @@ public record WorkConsoleActionPayload(int containerId, CompoundTag action) impl
                     }
                 }
                 case START -> {
-                    List<UUID> ids = new ArrayList<>();
-                    for (Tag t : a.getListOrEmpty("androids")) {
-                        ids.add(io.github.genichimaruo.singulo.compat.NbtCompat.loadUUID(t));
-                    }
+                    List<UUID> ids = io.github.genichimaruo.singulo.data.SavedUuids.readList(a, "androids");
+                    if (ids == null) return;
                     BlockPos destination = a.contains("destination") ? BlockPos.of(a.getLongOr("destination", 0L)) : null;
                     Component error = item.isEmpty() ? Component.literal("?")
                             : console.start(player, item, count, ids, a.getBooleanOr("auto", false), destination, a.getBooleanOr("fresh", false));
@@ -177,10 +175,8 @@ public record WorkConsoleActionPayload(int containerId, CompoundTag action) impl
                     }
                 }
                 case REGISTER -> {
-                    List<UUID> ids = new ArrayList<>();
-                    for (Tag t : a.getListOrEmpty("androids")) {
-                        ids.add(io.github.genichimaruo.singulo.compat.NbtCompat.loadUUID(t));
-                    }
+                    List<UUID> ids = io.github.genichimaruo.singulo.data.SavedUuids.readList(a, "androids");
+                    if (ids == null) return;
                     BlockPos destination = a.contains("destination") ? BlockPos.of(a.getLongOr("destination", 0L)) : null;
                     Component error = item.isEmpty() ? Component.literal("?")
                             : console.register(player, item, count, a.getIntOr("trigger", 0), destination, ids);

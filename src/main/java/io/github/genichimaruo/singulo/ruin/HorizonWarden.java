@@ -1514,7 +1514,7 @@ public class HorizonWarden extends Monster {
     public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput values) {
         CompoundTag tag = io.github.genichimaruo.singulo.compat.ValueIoCompat.read(values);
         super.readAdditionalSaveData(values);
-        entityData.set(PHASE, Math.max(1, tag.getIntOr("phase", 0)));
+        entityData.set(PHASE, Mth.clamp(tag.getIntOr("phase", 0), 1, MIN_GAP.length));
         if (tag.contains("damage_scale")) {
             damageScale = BossScaling.validDamageScale(tag.getFloatOr("damage_scale", 0.0F));
         }
