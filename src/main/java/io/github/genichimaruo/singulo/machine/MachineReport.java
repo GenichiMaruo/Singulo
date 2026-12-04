@@ -251,9 +251,9 @@ public record MachineReport(State state, Component label, List<Component> detail
     private static Component readComponent(String json) {
         try {
             Component value = Component.Serializer.fromJson(json);
-            return value != null ? value : Component.empty();
+            return value;
         } catch (com.google.gson.JsonParseException ignored) {
-            return Component.empty();
+            return null;
         }
     }
     public static MachineReport load(CompoundTag t, HolderLookup.Provider registries) {
@@ -262,9 +262,11 @@ public record MachineReport(State state, Component label, List<Component> detail
         }
         State state = State.values()[Math.floorMod(t.getByte("state"), State.values().length)];
         Component label = readComponent(t.getString("label"));
+        if (label == null) label = Component.empty();
         List<Component> details = new ArrayList<>();
         for (Tag e : t.getList("details", Tag.TAG_COMPOUND)) {
-            details.add(readComponent(((CompoundTag) e).getString("c")));
+            Component detail = readComponent(((CompoundTag) e).getString("c"));
+            if (detail != null) details.add(detail);
         }
         ItemStack catalyst = t.contains("catalyst") ? ItemStack.of(t.getCompound("catalyst")) : ItemStack.EMPTY;
         List<ItemStack> missing = new ArrayList<>();
