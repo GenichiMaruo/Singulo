@@ -13,6 +13,7 @@ import io.github.genichimaruo.singulo.ruin.RuinGuards;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -3826,14 +3827,29 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             if (moving || peerMoving) {
                 // 止まっている仲間を優先する。互いに歩いている場合も、同じ1体だけが道を譲る。
                 RuinAndroid yielding = moving && (!peerMoving || getUUID().compareTo(peer.getUUID()) < 0) ? this : peer;
-                if (yielding.getNavigation() instanceof AndroidPathing.Ground ground) {
-                    ground.yieldTo(yielding == this ? peer : this);
+                RuinAndroid blocker = yielding == this ? peer : this;
+                if (yielding.getNavigation() instanceof AndroidPathing.Ground ground
+                        && (!moving || !peerMoving || yielding.hasPassingSpace(blocker))) {
+                    ground.yieldTo(blocker);
                 }
                 // 迂回できない幅の通路でも、互いを押し戻さずにすれ違う。
                 return;
             }
         }
         super.push(other);
+    }
+
+    /** Moving allies may share a lane when there is no clear lateral foot/shoulder cell. */
+    private boolean hasPassingSpace(RuinAndroid peer) {
+        Vec3 delta = peer.position().subtract(position());
+        Direction side = Math.abs(delta.x) >= Math.abs(delta.z) ? Direction.NORTH : Direction.WEST;
+        BlockPos feet = blockPosition();
+        for (Direction candidate : new Direction[]{side, side.getOpposite()}) {
+            BlockPos at = feet.relative(candidate);
+            if (!AndroidPathing.blocks(level(), at, this) && !AndroidPathing.blocks(level(), at.above(), this)
+                    && AndroidPathing.blocks(level(), at.below(), this)) return true;
+        }
+        return false;
     }
 
     private boolean walking() {

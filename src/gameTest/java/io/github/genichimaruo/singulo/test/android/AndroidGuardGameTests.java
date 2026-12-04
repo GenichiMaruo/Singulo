@@ -139,6 +139,13 @@ public final class AndroidGuardGameTests {
             }
             a.setDeltaMovement(Vec3.ZERO);
             b.setDeltaMovement(Vec3.ZERO);
+            if (Boolean.getBoolean("singulo.traceNarrowAisle")) {
+                for (int delay : new int[]{1, 5, 10, 15, 20, 30, 40, 80, 160, 300, 450, 600, 900, 1100}) {
+                    helper.runAfterDelay(delay, () -> Singulo.LOGGER.info("NARROW {}: homes={} / {}, a={} path={} state={} b={} path={} state={}",
+                            delay, first.above(), second.above(), a.position(), a.getNavigation().getTargetPos(), a.state(),
+                            b.position(), b.getNavigation().getTargetPos(), b.state()));
+                }
+            }
             helper.succeedWhen(() -> {
                 helper.assertTrue(a.blockPosition().equals(first.above()) && b.blockPosition().equals(second.above()),
                         "狭い通路ですれ違って各自の台に戻れない: " + a.position() + ", " + b.position());
