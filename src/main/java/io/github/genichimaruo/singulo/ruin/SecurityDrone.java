@@ -23,8 +23,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
-import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
@@ -156,7 +154,7 @@ public class SecurityDrone extends Monster implements io.github.genichimaruo.sin
         goalSelector.addGoal(0, new CarryGoal());         // 防衛戦の運び手: アンドロイドを区画の縁まで運んで降ろす
         goalSelector.addGoal(1, new CombatGoal());
         goalSelector.addGoal(2, new RaidGoal());          // 防衛戦: ビーコンへ飛んで撃つ
-        goalSelector.addGoal(5, new WaterAvoidingRandomFlyingGoal(this, 1.0) {
+        goalSelector.addGoal(5, new io.github.genichimaruo.singulo.compat.LegacyConstructors.FlyingStrollGoal(this, 1.0) {
             @Override
             public boolean canUse() {
                 return !raider() && super.canUse();
@@ -164,7 +162,7 @@ public class SecurityDrone extends Monster implements io.github.genichimaruo.sin
         });
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12));
         // 防衛戦の部隊は、すぐそばで打ってきた相手にだけ仕返しする（自分からはビーコンを狙う）
-        targetSelector.addGoal(1, new HurtByTargetGoal(this) {
+        targetSelector.addGoal(1, new io.github.genichimaruo.singulo.compat.LegacyConstructors.RetaliationGoal(this) {
             @Override
             public boolean canUse() {
                 return super.canUse() && (!raider() || getLastHurtByMob() != null && distanceToSqr(getLastHurtByMob()) <= RAID_RETALIATE * RAID_RETALIATE);
@@ -172,7 +170,7 @@ public class SecurityDrone extends Monster implements io.github.genichimaruo.sin
         });
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, p -> !raider()));
         // 防衛戦の狩り手: ビーコンのそばのプレイヤーと、守りのアンドロイドを狙う
-        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, this::huntable) {
+        targetSelector.addGoal(3, new io.github.genichimaruo.singulo.compat.LegacyConstructors.LivingTargetGoal(this, 10, this::huntable) {
             @Override
             public boolean canUse() {
                 return raidHunter && raider() && super.canUse();
