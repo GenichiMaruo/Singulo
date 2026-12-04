@@ -1,13 +1,16 @@
 # Singulo 0.25.0
 
 ## Base Defense
-- Start an endless raid from stage 2 with a Lure Beacon and a stage 2–5 catalyst. The beacon shows the enemy drop band, the block-breaking area, and the core's reach. Its 100 integrity recovers by 20 after each completed wave. Withdraw at any time; rewards already earned are kept even if the beacon falls.
+- Start an endless raid from stage 2 with a Lure Beacon and a stage 2–5 catalyst. The first wave arrives after 5 seconds; subsequent waves are scheduled 60 seconds apart. The beacon shows the enemy drop band (90 to 110 blocks away), the configurable block-breaking radius (16 to 48 blocks), and the core's reach. Its 100 integrity recovers by 20 after each completed wave. Withdraw at any time; rewards already earned are kept even if the beacon falls.
 - Face stage-scaled troops including wall breakers, scaffold and stair builders, reinforced units, diggers, chargers, and two kinds of drone. Commanders arrive every five waves, attack shield defenses or call in flank reinforcements, and offer a choice of defense materials when defeated.
-- Raiders only break blocks inside the configured area and respect player-based protections. Recover stolen blocks and their contents by defeating the carrier or collecting them from the beacon. Rebuilding markers show which blocks were lost. Server settings control breaking, other mods' containers, troop counts, and defense-device power growth; a block tag protects additional blocks.
+- Raiders only break blocks inside the configured area and respect player-based protections. Recover stolen blocks and their contents by defeating the carrier or collecting them from the beacon. Up to 512 rebuilding markers show which blocks were lost. Server settings control breaking, other mods' containers, troop counts, and defense-device power growth; a block tag protects additional blocks.
 - Waves reward ruin materials, self-repair kits, Tactical Composite, and occasionally defense materials. Craft the Particle Beam Turret, Ambush Jammer Tower, Self-Repairing Armor Wall, and Gravity Well Trap. These devices also operate outside raids. Tactical Composite is used for Mk2/Mk3 android armor, output amplifiers, and specialty modules; Mk1 still does not require raid materials.
 - Powered turrets and jammers draw more power when crowded together. The Factory Monitor shows their status, the power multiplier, beacon integrity, enemies remaining, and the next-wave timer.
 - Craft High-Threat Lure Catalysts at the Precision Assembler for stages 2–5. These raids feature stronger enemies, richer rewards, a different boss-bar color, and an animated catalyst icon.
 - Set guard androids to defend the beacon or continue their normal work. Programs can query a nearby raid with `raid_wave()`, `raid_core()`, and `raid_next()`. The handbook now includes a Base Defense chapter; player guides and five language catalogs have been updated.
+
+## Exploration
+- A new android has been added and can be found somewhere in the game.
 
 ## Building and fixes
 - Stacked Android Gate/Barrier Glass walls of the same type no longer render seams. White, Black Reinforced, and Collapsar Reinforced variants keep their framed seams.
@@ -15,7 +18,7 @@
 - Fixed guard androids jumping into glass walls, android docking, and allied pathing conflicts.
 
 ## Rendering and compatibility
-- Android weapons and their attached lights now pass through gravitational lensing together, including additional equipment and attack effects. World effects preserve other renderers' framebuffers and queued draws. Improved Flywheel/Sodium lighting compatibility with panel changes and custom shaders.
+- Android weapons and their attached lights now pass through gravitational lensing together, including additional equipment and attack effects. World effects preserve other renderers' framebuffers and queued draws. Improved lighting compatibility with Flywheel and Sodium, or Embeddium on Minecraft 1.20.1, including panel changes and custom shaders.
 - Fixed missing custom fluid texture handling and handbook fallbacks. Bounded connected-glass caches and improved pipe-cover handling.
 
 ## Automation, saves, and performance
