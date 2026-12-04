@@ -13,7 +13,7 @@ import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -48,12 +48,12 @@ public class LureBeaconRenderer implements BlockEntityRenderer<LureBeaconBlockEn
     private record Heights(long at, int[] inner, int[] outer, int zoneRadius, int[] zone) {}
 
     private static final int ROTATION_TICKS = 480;
-    private static final ModelResourceLocation[] CORES = new ModelResourceLocation[RaidWaves.MAX_STAGE + 1];
+    private static final ResourceLocation[] CORES = new ResourceLocation[RaidWaves.MAX_STAGE + 1];
 
     static void registerModels(ModelEvent.RegisterAdditional event) {
         for (int i = 0; i < CORES.length; i++) {
             if (i > 0 && i < RaidWaves.MIN_STAGE) continue;
-            CORES[i] = new ModelResourceLocation(Singulo.id("block/lure_beacon_core" + (i == 0 ? "" : "_" + i)), "inventory");
+            CORES[i] = Singulo.id("block/lure_beacon_core" + (i == 0 ? "" : "_" + i));
             event.register(CORES[i]);
         }
     }
