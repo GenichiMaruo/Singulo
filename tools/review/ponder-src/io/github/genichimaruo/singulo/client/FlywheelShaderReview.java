@@ -1,9 +1,9 @@
 package io.github.genichimaruo.singulo.client;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 final class FlywheelShaderReview {
-    private static final ResourceLocation COMMON = ResourceLocation.parse("flywheel:internal/common.frag");
+    private static final Identifier COMMON = Identifier.parse("flywheel:internal/common.frag");
     private static final String INPUT = "flw_fragLight = flw_vertexLight;";
     private static final String FULLBRIGHT = "flw_fragLight = vec2(1.0);";
     private static final String SAMPLE = "texture(flw_lightTex, clamp(flw_fragLight, 0.5 / 16.0, 15.5 / 16.0))";

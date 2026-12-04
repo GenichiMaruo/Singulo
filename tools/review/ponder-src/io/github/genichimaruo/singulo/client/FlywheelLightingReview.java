@@ -10,9 +10,9 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -24,6 +24,7 @@ final class FlywheelLightingReview {
     private static final double[] brightness = new double[CAPTURES.length];
     private static int capture, wait;
     private static volatile boolean ready;
+    private static boolean capturing;
 
     static void start(Minecraft mc) throws Exception {
         FlywheelShaderReview.verify();
@@ -35,17 +36,17 @@ final class FlywheelLightingReview {
         var playerId = mc.player.getUUID();
         server.execute(() -> {
             ServerLevel level = server.overworld();
-            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
-            level.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, server);
-            level.setDayTime(6000);
-            level.setWeatherParameters(10000, 0, false, false);
+            level.getGameRules().set(GameRules.ADVANCE_TIME, false, server);
+            level.getGameRules().set(GameRules.ADVANCE_WEATHER, false, server);
+            server.clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(), 6000);
+            server.setWeatherParameters(10000, 0, false, false);
             var player = server.getPlayerList().getPlayer(playerId);
             player.setGameMode(GameType.SPECTATOR);
-            player.teleportTo(level, 8.5, 199, 0.5, 90, 0);
+            player.teleportTo(level, 8.5, 199, 0.5, java.util.Set.of(), 90, 0, false);
             for (int y = 196; y <= 205; y++) {
                 for (int z = -8; z <= 8; z++) level.setBlockAndUpdate(new BlockPos(0, y, z), Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState());
             }
-            var cog = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:cogwheel")).defaultBlockState()
+            var cog = BuiltInRegistries.BLOCK.getValue(Identifier.parse("create:cogwheel")).defaultBlockState()
                     .setValue(BlockStateProperties.AXIS, Direction.Axis.X);
             level.setBlockAndUpdate(COG, cog);
             level.setBlockAndUpdate(COG.south(2), Blocks.OAK_PLANKS.defaultBlockState());
@@ -54,7 +55,7 @@ final class FlywheelLightingReview {
     }
 
     static void tick(Minecraft mc) throws Exception {
-        if (!ready || capture == CAPTURES.length) return;
+        if (!ready || capturing || capture == CAPTURES.length) return;
         mc.player.setYRot(90);
         mc.player.setXRot(0);
         if (++wait < 100) return;
@@ -62,17 +63,28 @@ final class FlywheelLightingReview {
         boolean powered = capture == 2 || capture == 4;
         if ((RayleighSky.light(mc.level, COG.east()) == 15) != powered)
             throw new AssertionError("Unexpected panel light at " + CAPTURES[capture]);
-        try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+        capturing = true;
+        Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
+            try (image) {
+                measure(image);
+                mc.execute(() -> { capturing = false; finishCapture(mc); });
+            } catch (java.io.IOException error) {
+                mc.execute(() -> { throw new java.io.UncheckedIOException(error); });
+            }
+        });
+    }
+    private static void measure(com.mojang.blaze3d.platform.NativeImage image) throws java.io.IOException {
             image.writeToFile(Path.of(System.getProperty("singulo.ponderOutput"), "flywheel-" + CAPTURES[capture] + ".png"));
             // The camera looks squarely at the hub. Keep terrain and sky outside the sampled region.
             int cx = image.getWidth() / 2, cy = image.getHeight() * 51 / 100;
             int sum = 0;
             for (int y = cy - 8; y < cy + 8; y++) for (int x = cx - 8; x < cx + 8; x++) {
-                int rgb = image.getPixelRGBA(x, y);
+                int rgb = image.getPixel(x, y);
                 sum += (rgb & 255) + (rgb >> 8 & 255) + (rgb >> 16 & 255);
             }
             brightness[capture] = sum / (256.0 * 3);
         }
+    private static void finishCapture(Minecraft mc) {
         Singulo.LOGGER.info("Flywheel cogwheel {} RGB mean {}", CAPTURES[capture], brightness[capture]);
         if (++capture == CAPTURES.length) {
             double day = brightness[0], night = brightness[1], on = brightness[2], off = brightness[3], again = brightness[4];
@@ -89,7 +101,7 @@ final class FlywheelLightingReview {
         int next = capture;
         server.execute(() -> {
             var level = server.overworld();
-            if (next == 1) level.setDayTime(18000);
+            if (next == 1) server.clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(), 18000);
             var panel = SinguloBlocks.LAB_RAYLEIGH_PANEL.get().defaultBlockState()
                     .setValue(RayleighPanelBlock.LIT, next == 2 || next == 4);
             for (int x = -2; x <= 4; x++) {

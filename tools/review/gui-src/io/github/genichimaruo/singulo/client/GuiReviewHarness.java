@@ -405,12 +405,12 @@ public final class GuiReviewHarness {
         var workers = new ListTag();
         for (var skill : List.of(mining, felling)) {
             var worker = skill.copy();
-            worker.putUUID("id", new UUID(0, workers.size() + 1));
+            worker.store("id", net.minecraft.core.UUIDUtil.CODEC, new UUID(0, workers.size() + 1));
             workers.add(worker);
         }
         var plan = new CompoundTag();
         plan.putBoolean("ok", true);
-        plan.put("target", new ItemStack(Items.OAK_PLANKS).save(Minecraft.getInstance().level.registryAccess()));
+        plan.put("target", io.github.genichimaruo.singulo.compat.NbtCompat.save(new ItemStack(Items.OAK_PLANKS), Minecraft.getInstance().level.registryAccess()));
         plan.putLong("count", 1);
         plan.put("requirements", requirements);
         var view = new CompoundTag();
@@ -426,16 +426,16 @@ public final class GuiReviewHarness {
         if (!(boolean) canStart.invoke(screen)) throw new IllegalStateException("Automatic crew could not split two steps");
         var popup = (Popup) field(screen, "orderPop");
         int rowX = popup.x + 140, firstY = popup.bodyY() + 44, secondY = firstY + 16;
-        screen.mouseClicked(rowX, firstY, 0);
+        screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(rowX, firstY, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
         if ((boolean) canStart.invoke(screen)) throw new IllegalStateException("Selecting only the miner covered felling");
-        screen.mouseClicked(rowX, secondY, 0);
+        screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(rowX, secondY, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
         if (!(boolean) canStart.invoke(screen)) throw new IllegalStateException("Selecting both specialists did not cover both steps");
-        screen.mouseClicked(rowX, firstY, 0);
+        screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(rowX, firstY, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
         if ((boolean) canStart.invoke(screen)) throw new IllegalStateException("Selecting only the feller covered mining");
-        screen.mouseClicked(rowX, secondY, 0);
+        screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(rowX, secondY, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
 
         var combined = new CompoundTag();
-        combined.putInt("skills", mining.getInt("skills") | felling.getInt("skills"));
+        combined.putInt("skills", mining.getIntOr("skills", 0) | felling.getIntOr("skills", 0));
         requirements.clear();
         requirements.add(combined);
         receive.invoke(screen.getMenu(), view);

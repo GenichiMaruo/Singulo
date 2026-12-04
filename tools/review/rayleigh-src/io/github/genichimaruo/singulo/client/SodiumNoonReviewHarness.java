@@ -1,22 +1,14 @@
 package io.github.genichimaruo.singulo.client;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import io.github.genichimaruo.singulo.Singulo;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import net.caffeinemc.mods.sodium.client.gl.shader.GlProgram;
-import net.caffeinemc.mods.sodium.client.gl.shader.GlShader;
 import net.caffeinemc.mods.sodium.client.gl.shader.ShaderLoader;
-import net.caffeinemc.mods.sodium.client.gl.shader.ShaderParser;
-import net.caffeinemc.mods.sodium.client.gl.shader.ShaderType;
-import net.caffeinemc.mods.sodium.client.render.chunk.shader.ChunkFogMode;
-import net.caffeinemc.mods.sodium.client.render.chunk.shader.ChunkShaderOptions;
-import net.caffeinemc.mods.sodium.client.render.chunk.shader.ChunkShaderTextureSlot;
-import net.caffeinemc.mods.sodium.client.render.chunk.shader.DefaultShaderInterface;
-import net.caffeinemc.mods.sodium.client.render.chunk.terrain.DefaultTerrainRenderPasses;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.impl.CompactChunkVertex;
 import net.caffeinemc.mods.sodium.client.render.helper.ColorHelper;
@@ -76,7 +68,7 @@ public final class SodiumNoonReviewHarness {
     private static void verifyShader() throws IOException {
         String original = originalVertexSource();
         String patched = SodiumLightmapShader.patch(original);
-        if (original.equals(patched) || !patched.equals(ShaderLoader.getShaderSource(ResourceLocation.fromNamespaceAndPath("sodium", TERRAIN_VERTEX)))) {
+        if (original.equals(patched) || !patched.equals(ShaderLoader.getShaderSource(Identifier.fromNamespaceAndPath("sodium", TERRAIN_VERTEX)))) {
             throw new AssertionError("The installed Sodium shader did not receive the lightmap adapter");
         }
 
@@ -100,104 +92,28 @@ public final class SodiumNoonReviewHarness {
         Singulo.LOGGER.info("SINGULO_SODIUM_LIGHTMAP_SHADER_COMPLETE");
     }
 
-    private static GlProgram<DefaultShaderInterface> linkTerrain(String vertexSource, GlShader fragment, ChunkShaderOptions options) {
-        var id = ResourceLocation.fromNamespaceAndPath("singulo", "review_terrain");
-        var vertex = new GlShader(ShaderType.VERTEX, id, ShaderParser.parseShader(vertexSource, options.constants()));
-        try {
-            return GlProgram.builder(id).attachShader(vertex).attachShader(fragment)
-                    .link(context -> new DefaultShaderInterface(context, options));
-        } finally {
-            vertex.delete();
+    public static void verifyLightmapSelection(NativeImage reference) {
+        var expanded = Minecraft.getInstance().gameRenderer.levelLightmap();
+        var natural = RayleighLightmapBanks.naturalView(expanded);
+        if (expanded == natural || expanded.texture().getWidth(0) != 16 || expanded.texture().getHeight(0) != 512
+                || natural.texture().getWidth(0) != 16 || natural.texture().getHeight(0) != 16) {
+            throw new AssertionError("Missing expanded and natural GPU lightmaps");
         }
-    }
-
-    private static int boundLightmap(GlProgram<DefaultShaderInterface> program, int requested) {
-        RenderSystem.setShaderTexture(2, requested);
-        program.bind();
-        program.getInterface().setupState();
-        GlStateManager._activeTexture(GL32C.GL_TEXTURE0 + ChunkShaderTextureSlot.LIGHT.ordinal());
-        return GL32C.glGetInteger(GL32C.GL_TEXTURE_BINDING_2D);
-    }
-
-    private static int[] readBoundLightmap(int height) {
-        if (GL32C.glGetTexLevelParameteri(GL32C.GL_TEXTURE_2D, 0, GL32C.GL_TEXTURE_WIDTH) != 16
-                || GL32C.glGetTexLevelParameteri(GL32C.GL_TEXTURE_2D, 0, GL32C.GL_TEXTURE_HEIGHT) != height) {
-            throw new AssertionError("Expected a 16x" + height + " Sodium lightmap");
-        }
-        int[] pixels = new int[16 * height];
-        GL32C.glGetTexImage(GL32C.GL_TEXTURE_2D, 0, GL32C.GL_RGBA, GL32C.GL_UNSIGNED_BYTE, pixels);
-        return pixels;
-    }
-
-    public static void verifyUnpoweredTexture(NativeImage source) throws ReflectiveOperationException {
-        var field = LightTexture.class.getDeclaredField("lightTexture");
-        field.setAccessible(true);
-        var texture = (DynamicTexture) field.get(Minecraft.getInstance().gameRenderer.lightTexture());
-        int previous = GL32C.glGetInteger(GL32C.GL_TEXTURE_BINDING_2D);
-        try {
-            GlStateManager._bindTexture(texture.getId());
-            int[] pixels = readBoundLightmap(512);
+        try (var original = ReviewLightmap.read(natural); var full = ReviewLightmap.read(expanded)) {
             for (int y = 0; y < 512; y++) for (int x = 0; x < 16; x++) {
-                if (pixels[y * 16 + x] != source.getPixelRGBA(x, y)) {
-                    throw new AssertionError("Power-off terrain lightmap differs on the GPU at " + x + "," + y);
+                if (full.getPixel(x, y) != reference.getPixel(x, y)
+                        || y < 16 && original.getPixel(x, y) != reference.getPixel(x, y)) {
+                    throw new AssertionError("Sodium lightmap selection did not preserve GPU texels at " + x + "," + y);
                 }
             }
-            Singulo.LOGGER.info("SINGULO_SODIUM_UNPOWERED_LIGHTMAP_COMPLETE 8192 sky0={} sky15={} noon15={}",
-                    Integer.toHexString(pixels[0]), Integer.toHexString(pixels[15 * 16]), Integer.toHexString(pixels[271 * 16]));
-        } finally {
-            GlStateManager._bindTexture(previous);
         }
-    }
-
-    public static void verifyLightmapBinding() throws IOException {
-        String original = originalVertexSource();
-        String patched = ShaderLoader.getShaderSource(ResourceLocation.fromNamespaceAndPath("sodium", TERRAIN_VERTEX));
-        int activeUnit = GL32C.glGetInteger(GL32C.GL_ACTIVE_TEXTURE);
-        int currentProgram = GL32C.glGetInteger(GL32C.GL_CURRENT_PROGRAM);
-        int shaderLight = RenderSystem.getShaderTexture(2);
-        int[] bindings = new int[3];
-        for (int unit = 0; unit < bindings.length; unit++) {
-            GlStateManager._activeTexture(GL32C.GL_TEXTURE0 + unit);
-            bindings[unit] = GL32C.glGetInteger(GL32C.GL_TEXTURE_BINDING_2D);
+        var device = RenderSystem.getDevice();
+        try (var foreign = device.createTexture("Sodium review foreign lightmap", 13,
+                    com.mojang.blaze3d.textures.TextureFormat.RGBA8, 16, 16, 1, 1);
+             var view = device.createTextureView(foreign)) {
+            if (RayleighLightmapBanks.naturalView(view) != view) throw new AssertionError("Replaced a foreign lightmap");
         }
-        var options = new ChunkShaderOptions(ChunkFogMode.SMOOTH, DefaultTerrainRenderPasses.SOLID, new CompactChunkVertex());
-        var fragmentId = ResourceLocation.fromNamespaceAndPath("sodium", "blocks/block_layer_opaque.fsh");
-        GlShader fragment = null;
-        GlProgram<DefaultShaderInterface> vanilla = null, expanded = null;
-        try (var foreign = new DynamicTexture(16, 16, false)) {
-            fragment = ShaderLoader.loadShader(ShaderType.FRAGMENT, fragmentId, options.constants());
-            vanilla = linkTerrain(original, fragment, options);
-            expanded = linkTerrain(patched, fragment, options);
-            int location = GL32C.glGetUniformLocation(expanded.handle(), SodiumLightmapShader.HEIGHT_UNIFORM);
-            if (location < 0 || GL32C.glGetUniformi(expanded.handle(), location) != 512) {
-                throw new AssertionError("The linked Sodium shader is missing its expanded-lightmap height");
-            }
-            Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
-            int world = RenderSystem.getShaderTexture(2);
-
-            if (boundLightmap(expanded, world) != world) throw new AssertionError("Patched Sodium terrain lost the expanded world lightmap");
-            int[] worldPixels = readBoundLightmap(512);
-            if (boundLightmap(vanilla, world) == world) throw new AssertionError("Unpatched Sodium terrain retained the expanded lightmap");
-            int[] natural = readBoundLightmap(16);
-            if (!Arrays.equals(worldPixels, 0, natural.length, natural, 0, natural.length)) {
-                throw new AssertionError("Unpatched Sodium terrain lightmap differs from the world's 256 natural light colors");
-            }
-            for (var program : java.util.List.of(vanilla, expanded)) {
-                if (boundLightmap(program, foreign.getId()) != foreign.getId()) throw new AssertionError("Replaced a foreign lightmap");
-            }
-        } finally {
-            GL32C.glUseProgram(currentProgram);
-            if (expanded != null) expanded.delete();
-            if (vanilla != null) vanilla.delete();
-            if (fragment != null) fragment.delete();
-            RenderSystem.setShaderTexture(2, shaderLight);
-            for (int unit = 0; unit < bindings.length; unit++) {
-                GlStateManager._activeTexture(GL32C.GL_TEXTURE0 + unit);
-                GlStateManager._bindTexture(bindings[unit]);
-            }
-            GlStateManager._activeTexture(activeUnit);
-        }
-        Singulo.LOGGER.info("SINGULO_SODIUM_LIGHTMAP_BIND_COMPLETE 256");
+        Singulo.LOGGER.info("SINGULO_SODIUM_LIGHTMAP_SELECTION_COMPLETE 8192 256");
     }
 
     public static void verify() throws IOException {

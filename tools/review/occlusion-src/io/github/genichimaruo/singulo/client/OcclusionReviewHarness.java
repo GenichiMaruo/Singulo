@@ -1,27 +1,12 @@
 package io.github.genichimaruo.singulo.client;
 
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.cosmic.CosmicChamberBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
-import io.github.genichimaruo.singulo.registry.SinguloBlocks;
-import io.github.genichimaruo.singulo.ruin.lab.SlidingDoorBlockEntity;
 import java.nio.file.*;
-import java.util.Arrays;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.GameType;
@@ -30,10 +15,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.GlStateBackup;
 import net.neoforged.neoforge.client.event.*;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 
 /** Compare the same rendered frame before/after lensing with a real spindle and opaque occluders. */
 @EventBusSubscriber(modid=Singulo.MODID,value=Dist.CLIENT)
@@ -47,26 +29,6 @@ public final class OcclusionReviewHarness {
     private static volatile boolean prepared;
     private static boolean requested,captured;
     private static NativeImage before;
-    private static VertexConsumer pendingGlint;
-    private static RenderType doorLayer;
-    private static VertexConsumer pendingDoor;
-    private static int previousRead, probeTarget;
-    private static boolean opaqueOnMain;
-    private static final RenderType OPAQUE_TARGET_PROBE = new RenderType("singulo_review_opaque_target",
-            DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS, 256, false, false, () -> {}, () -> {}) {
-        @Override public void draw(MeshData mesh) {
-            try (mesh) {
-                var main = Minecraft.getInstance().getMainRenderTarget();
-                int[] viewport = new int[4];
-                GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
-                opaqueOnMain = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING)==main.frameBufferId
-                        && Arrays.equals(viewport, new int[]{0, 0, main.viewWidth, main.viewHeight});
-            }
-        }
-    };
-    private static FramebufferBindings previousBindings;
-    private static final GlStateBackup previousState = new GlStateBackup();
-    private static ShaderInstance previousShader;
     @SubscribeEvent public static void tick(ClientTickEvent.Post e) {
         var mc=Minecraft.getInstance();
         if (++ticks>4000) throw new AssertionError("Occlusion timed out "+stage);

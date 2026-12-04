@@ -179,10 +179,10 @@ public final class AndroidWeaponReviewHarness {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void lens(RenderLevelStageEvent event) {
-        if (!ready || captured) return;
+        if (OUTPUT == null || !ready || captured) return;
         if (scene() == Scene.RED_FRONT || scene() == Scene.RED_BACK) {
             // Warp the floor/wall seam off to the right while the blade and dagger still overlap ordinary glass.
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
+            if (event instanceof RenderLevelStageEvent.AfterOpaqueFeatures) {
                 GravitationalLensing.addDistortion(new Vec3(-0.40, 180.70, -2), 0.14F, 1, 0.32F);
             }
             return;
@@ -192,8 +192,7 @@ public final class AndroidWeaponReviewHarness {
         // Without glass the reference is the completely assembled weapon warped once by the real GPU shader.
         // For the foreground control the reference is the unwarped gun.
         if (!firstCapture() && foreground) return;
-        var stage = firstCapture() ? RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES : RenderLevelStageEvent.Stage.AFTER_LEVEL;
-        if (event.getStage() == stage) {
+        if (firstCapture() ? event instanceof RenderLevelStageEvent.AfterOpaqueFeatures : event instanceof RenderLevelStageEvent.AfterLevel) {
             var center = new Vec3(0.28, 180.94, foreground ? 2.8 : -1.7);
             GravitationalLensing.addDistortion(center, 0.35F, 1, 1.15F);
         }
@@ -215,7 +214,8 @@ public final class AndroidWeaponReviewHarness {
         }
         Path dir = Path.of(OUTPUT);
         Files.createDirectories(dir);
-        String name = mode().name().toLowerCase(Locale.ROOT) + "-" + scene().name + (withSubjects() ? "-subjects.png" : "-empty.png");
+        String name = mode().name().toLowerCase(Locale.ROOT) + "-" + scene().name + (scene().lensPair() ? (firstCapture() ? "-actual.png" : "-reference.png")
+                : (firstCapture() ? "-subjects.png" : "-empty.png"));
         capturing = true;
         Screenshot.takeScreenshot(mc.getMainRenderTarget(), shot -> {
             try (shot) {

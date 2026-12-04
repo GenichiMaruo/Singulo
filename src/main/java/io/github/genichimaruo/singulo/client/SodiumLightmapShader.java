@@ -23,7 +23,7 @@ public final class SodiumLightmapShader {
                 vec4 naturalLight = texture(lightMap, uv * vec2(1.0, 16.0 / height));
                 uint sun = (a_Position.x >> 30u) | ((a_Position.y >> 30u) << 2u) | ((a_LightAndData.z >> 4u) << 4u);
                 if (sun == 0u) return naturalLight;
-                vec2 noonUV = vec2(uv.x, (256.0 + clamp(float(sun) / 16.0, 0.5, 15.5)) / height);
+                vec2 noonUV = vec2(uv.x, (256.0 + clamp(float(sun) / 16.0 + 0.5, 0.5, 15.5)) / height);
                 return max(naturalLight, texture(lightMap, noonUV));
             }
             """.formatted(HEIGHT_UNIFORM, HEIGHT_UNIFORM);

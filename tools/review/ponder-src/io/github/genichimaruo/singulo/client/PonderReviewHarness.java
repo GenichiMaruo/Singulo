@@ -55,7 +55,7 @@ public final class PonderReviewHarness {
         if (mc.screen instanceof net.minecraft.client.gui.screens.BackupConfirmScreen && mc.getOverlay() == null) {
             for (var child : mc.screen.children()) if (child instanceof net.minecraft.client.gui.components.Button button
                     && button.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
-                    && text.getKey().equals("selectWorld.backupJoinSkipButton") && button.active) { button.onPress(); break; }
+                    && text.getKey().equals("selectWorld.backupJoinSkipButton") && button.active) { button.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0)); break; }
             return;
         }
         if (mc.level == null || mc.player == null || mc.getOverlay() != null) return;

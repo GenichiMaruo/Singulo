@@ -388,7 +388,10 @@ public final class FluidPipeNetwork {
         BlockPos source = face == null ? null : inlet.relative(face);
         BlockPos owner = source == null || !level.isLoaded(source) ? source : ownerOf(level, source);
         BlockPos intake = pump == null ? null : pump.sourceOwner();
-        int remaining = amount;
+        // Every endpoint shares the inlet's capacity. Stop when it is reserved,
+        // regardless of rotation within the outlet list and transaction outcome.
+        int limit = (int) Math.min(amount, remaining(origin, origin.capacity));
+        int remaining = limit;
         FluidStack sample = fluid.toStack(1);
         routing = true;
         try {
@@ -422,7 +425,7 @@ public final class FluidPipeNetwork {
                     remaining -= sent;
                 }
             }
-            return amount - remaining;
+            return limit - remaining;
         } finally {
             routing = false;
         }
