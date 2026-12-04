@@ -18248,20 +18248,20 @@
     "translation": "製作：工作台（階段2）"
   },
   "uses.singulo.gravity_well_core": {
-    "source": "Used in: Gravity Well Trap",
-    "translation": "用於：重力井陷阱"
+    "source": "Used in: High-Threat Lure Catalyst (Stage 2), High-Threat Lure Catalyst (Stage 3), High-Threat Lure Catalyst (Stage 4), High-Threat Lure Catalyst (Stage 5), Gravity Well Trap",
+    "translation": "用於：高威脅誘引催化劑（階段2）、高威脅誘引催化劑（階段3）、高威脅誘引催化劑（階段4）、高威脅誘引催化劑（階段5）、重力井陷阱"
   },
   "uses.singulo.jamming_signal_core": {
-    "source": "Used in: Ambush Jammer Tower",
-    "translation": "用於：伏擊干擾塔"
+    "source": "Used in: High-Threat Lure Catalyst (Stage 2), High-Threat Lure Catalyst (Stage 3), High-Threat Lure Catalyst (Stage 4), High-Threat Lure Catalyst (Stage 5), Ambush Jammer Tower",
+    "translation": "用於：高威脅誘引催化劑（階段2）、高威脅誘引催化劑（階段3）、高威脅誘引催化劑（階段4）、高威脅誘引催化劑（階段5）、伏擊干擾塔"
   },
   "uses.singulo.particle_focus_lens": {
-    "source": "Used in: Particle Beam Turret",
-    "translation": "用於：粒子束砲塔"
+    "source": "Used in: High-Threat Lure Catalyst (Stage 2), High-Threat Lure Catalyst (Stage 3), High-Threat Lure Catalyst (Stage 4), High-Threat Lure Catalyst (Stage 5), Particle Beam Turret",
+    "translation": "用於：高威脅誘引催化劑（階段2）、高威脅誘引催化劑（階段3）、高威脅誘引催化劑（階段4）、高威脅誘引催化劑（階段5）、粒子束砲塔"
   },
   "uses.singulo.regenerative_plating": {
-    "source": "Used in: Self-Repairing Armor Wall",
-    "translation": "用於：自修復裝甲牆"
+    "source": "Used in: High-Threat Lure Catalyst (Stage 2), High-Threat Lure Catalyst (Stage 3), High-Threat Lure Catalyst (Stage 4), High-Threat Lure Catalyst (Stage 5), Self-Repairing Armor Wall",
+    "translation": "用於：高威脅誘引催化劑（階段2）、高威脅誘引催化劑（階段3）、高威脅誘引催化劑（階段4）、高威脅誘引催化劑（階段5）、自修復裝甲牆"
   },
   "desc.singulo.beam_turret": {
     "source": "A powered turret. Every second it fires a particle beam at the nearest visible enemy within 20 blocks (4,000 FE per shot). It never targets guard androids or tamed animals, and it works outside defenses and on other mods' enemies too.",
@@ -18428,8 +18428,8 @@
     "translation": "防衛戰的流程"
   },
   "guide.singulo.base_defense.flow.body": {
-    "source": "Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2.4-block core reach (red circle).\nEnemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. Each wave you hold puts rewards into the reward slots and restores some integrity. Rewards include Tactical Composite, used for Mk2+ android armor plates, output amplifiers and specialty modules. You can retreat from the screen at any time.",
-    "translation": "在誘引信標的槽位放入誘引催化劑並啟動後，5秒後第一波到來，之後每1分鐘來一波。部隊乘坐空降艙降落在距信標90〜110格的地方，向信標湧來。按範圍顯示按鈕，可以看到降落帶（水藍色和橙色的光幕）、可破壞區域（白色光幕），以及會削減核心的半徑2.4格（紅色圓圈）。\n敵人攻擊信標會降低耐久，耗盡即失敗。進入距中心水平2.4格以內的敵人，即使核心被牆圍住也能削減它。每守住一波，獎勵就會出現在獎勵欄中，耐久也會恢復一些。獎勵中也會混有戰術複合材，用於仿生人Mk2以上的裝甲板、輸出增幅器和特化模組。隨時可以在介面撤收。"
+    "source": "Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2.4-block core reach (red circle).\nEnemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. Each wave you hold puts rewards into the reward slots and restores some integrity. Rewards include Tactical Composite, used for Mk2+ android armor plates, output amplifiers and specialty modules. A High-Threat Lure Catalyst gives the force +25% health and +15% attack, but doubles ruin material rewards and the chance of defense materials. You can retreat from the screen at any time.",
+    "translation": "在誘引信標的槽位放入誘引催化劑並啟動後，5秒後第一波到來，之後每1分鐘來一波。部隊乘坐空降艙降落在距信標90〜110格的地方，向信標湧來。按範圍顯示按鈕，可以看到降落帶（水藍色和橙色的光幕）、可破壞區域（白色光幕），以及會削減核心的半徑2.4格（紅色圓圈）。\n敵人攻擊信標會降低耐久，耗盡即失敗。進入距中心水平2.4格以內的敵人，即使核心被牆圍住也能削減它。每守住一波，獎勵就會出現在獎勵欄中，耐久也會恢復一些。獎勵中也會混有戰術複合材，用於仿生人Mk2以上的裝甲板、輸出增幅器和特化模組。使用高威脅誘引催化劑時，部隊的生命值提高25%、攻擊提高15%，作為代價，廢墟材料的獎勵變為2倍，防禦材料出現的機率也變為2倍。隨時可以在介面撤收。"
   },
   "guide.singulo.base_defense.zone.title": {
     "source": "Breakable zone and rebuilding",
@@ -18488,11 +18488,95 @@
     "translation": "從廢墟部隊的裝甲上剝下、由碳纖維編織板層疊而成的複合材。每守住防衛戰的一波，就會作為獎勵出現。是仿生人用裝甲板（Mk2・Mk3）、輸出增幅器（Mk2・Mk3）以及特化模組的材料。"
   },
   "uses.singulo.tactical_composite": {
-    "source": "Used in: Android Armor Plate Mk2, Android Armor Plate Mk3, Output Amplifier Mk2, Output Amplifier Mk3, Heavy Strike Module and 5 more",
-    "translation": "用於：仿生人用裝甲板（Mk2）、仿生人用裝甲板（Mk3）、輸出增幅器（Mk2）、輸出增幅器（Mk3）、重擊模組 等 5 個"
+    "source": "Used in: Android Armor Plate Mk2, Android Armor Plate Mk3, Output Amplifier Mk2, Output Amplifier Mk3, Heavy Strike Module and 9 more",
+    "translation": "用於：仿生人用裝甲板（Mk2）、仿生人用裝甲板（Mk3）、輸出增幅器（Mk2）、輸出增幅器（Mk3）、重擊模組 等 9 個"
   },
   "gui.singulo.defense_device.crowded": {
     "source": "Defense overcrowded: %s/%s of this device, power use ×%s",
     "translation": "防衛戰過密：同類設施 %s/%s 台，耗電 ×%s"
+  },
+  "item.singulo.high_threat_lure_catalyst_2": {
+    "source": "High-Threat Lure Catalyst (Stage 2)",
+    "translation": "高威脅誘引催化劑（階段2）"
+  },
+  "summary.singulo.high_threat_lure_catalyst_2": {
+    "source": "Starts a tougher, richer stage 2 defense.",
+    "translation": "開始階段2的部隊更強、獎勵更多的防衛戰。"
+  },
+  "desc.singulo.high_threat_lure_catalyst_2": {
+    "source": "A Lure Catalyst boosted with Tactical Composite and the four defense materials. Load it into a Lure Beacon to call a high-threat stage 2 strike force: +25% health and +15% attack. In exchange, ruin material rewards are doubled and defense materials drop twice as often (Tactical Composite does not increase). One is used per defense.",
+    "translation": "用戰術複合材和4種防禦材料強化了信號的誘引催化劑。放入誘引信標啟動後，會來階段2的高威脅部隊。部隊的生命值提高25%，攻擊提高15%。作為代價，廢墟材料的獎勵變為2倍，防禦材料出現的機率也變為2倍（戰術複合材不會增加）。每次啟動消耗1個。"
+  },
+  "howto.singulo.high_threat_lure_catalyst_2": {
+    "source": "Made in: Precision Assembler (stage 2)",
+    "translation": "製作：精密組裝台（階段2）"
+  },
+  "item.singulo.high_threat_lure_catalyst_3": {
+    "source": "High-Threat Lure Catalyst (Stage 3)",
+    "translation": "高威脅誘引催化劑（階段3）"
+  },
+  "summary.singulo.high_threat_lure_catalyst_3": {
+    "source": "Starts a tougher, richer stage 3 defense.",
+    "translation": "開始階段3的部隊更強、獎勵更多的防衛戰。"
+  },
+  "desc.singulo.high_threat_lure_catalyst_3": {
+    "source": "A Lure Catalyst boosted with Tactical Composite and the four defense materials. Load it into a Lure Beacon to call a high-threat stage 3 strike force: +25% health and +15% attack. In exchange, ruin material rewards are doubled and defense materials drop twice as often (Tactical Composite does not increase). One is used per defense.",
+    "translation": "用戰術複合材和4種防禦材料強化了信號的誘引催化劑。放入誘引信標啟動後，會來階段3的高威脅部隊。部隊的生命值提高25%，攻擊提高15%。作為代價，廢墟材料的獎勵變為2倍，防禦材料出現的機率也變為2倍（戰術複合材不會增加）。每次啟動消耗1個。"
+  },
+  "howto.singulo.high_threat_lure_catalyst_3": {
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "製作：精密組裝台（階段3）"
+  },
+  "item.singulo.high_threat_lure_catalyst_4": {
+    "source": "High-Threat Lure Catalyst (Stage 4)",
+    "translation": "高威脅誘引催化劑（階段4）"
+  },
+  "summary.singulo.high_threat_lure_catalyst_4": {
+    "source": "Starts a tougher, richer stage 4 defense.",
+    "translation": "開始階段4的部隊更強、獎勵更多的防衛戰。"
+  },
+  "desc.singulo.high_threat_lure_catalyst_4": {
+    "source": "A Lure Catalyst boosted with Tactical Composite and the four defense materials. Load it into a Lure Beacon to call a high-threat stage 4 strike force: +25% health and +15% attack. In exchange, ruin material rewards are doubled and defense materials drop twice as often (Tactical Composite does not increase). One is used per defense.",
+    "translation": "用戰術複合材和4種防禦材料強化了信號的誘引催化劑。放入誘引信標啟動後，會來階段4的高威脅部隊。部隊的生命值提高25%，攻擊提高15%。作為代價，廢墟材料的獎勵變為2倍，防禦材料出現的機率也變為2倍（戰術複合材不會增加）。每次啟動消耗1個。"
+  },
+  "howto.singulo.high_threat_lure_catalyst_4": {
+    "source": "Made in: Precision Assembler (stage 4)",
+    "translation": "製作：精密組裝台（階段4）"
+  },
+  "item.singulo.high_threat_lure_catalyst_5": {
+    "source": "High-Threat Lure Catalyst (Stage 5)",
+    "translation": "高威脅誘引催化劑（階段5）"
+  },
+  "summary.singulo.high_threat_lure_catalyst_5": {
+    "source": "Starts a tougher, richer stage 5 defense.",
+    "translation": "開始階段5的部隊更強、獎勵更多的防衛戰。"
+  },
+  "desc.singulo.high_threat_lure_catalyst_5": {
+    "source": "A Lure Catalyst boosted with Tactical Composite and the four defense materials. Load it into a Lure Beacon to call a high-threat stage 5 strike force: +25% health and +15% attack. In exchange, ruin material rewards are doubled and defense materials drop twice as often (Tactical Composite does not increase). One is used per defense.",
+    "translation": "用戰術複合材和4種防禦材料強化了信號的誘引催化劑。放入誘引信標啟動後，會來階段5的高威脅部隊。部隊的生命值提高25%，攻擊提高15%。作為代價，廢墟材料的獎勵變為2倍，防禦材料出現的機率也變為2倍（戰術複合材不會增加）。每次啟動消耗1個。"
+  },
+  "howto.singulo.high_threat_lure_catalyst_5": {
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "製作：精密組裝台（階段5）"
+  },
+  "uses.singulo.lure_catalyst_2": {
+    "source": "Used in: High-Threat Lure Catalyst (Stage 2)",
+    "translation": "用於：高威脅誘引催化劑（階段2）"
+  },
+  "uses.singulo.lure_catalyst_3": {
+    "source": "Used in: High-Threat Lure Catalyst (Stage 3)",
+    "translation": "用於：高威脅誘引催化劑（階段3）"
+  },
+  "uses.singulo.lure_catalyst_4": {
+    "source": "Used in: High-Threat Lure Catalyst (Stage 4)",
+    "translation": "用於：高威脅誘引催化劑（階段4）"
+  },
+  "uses.singulo.lure_catalyst_5": {
+    "source": "Used in: High-Threat Lure Catalyst (Stage 5)",
+    "translation": "用於：高威脅誘引催化劑（階段5）"
+  },
+  "gui.singulo.lure_beacon.start_threat": {
+    "source": "High-threat defense started (stage %s): a tougher force for richer rewards. Wave 1 arrives in %s s",
+    "translation": "高威脅防衛戰已開始（階段%s）。部隊更強，獎勵更多。%s秒後第1波到來"
   }
 }

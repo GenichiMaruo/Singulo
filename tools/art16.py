@@ -2881,6 +2881,10 @@ ANIMATED_ITEMS = {
     'artificial_star_core': (anim_star_core, 12, 2),
     'dimensional_pocket': (anim_pocket, 12, 2),
     'collapsar_ingot': (lambda t: __import__('jet_forge_assets').collapsar_ingot_frame(t), 12, 4),
+    # 高脅威の誘引触媒: ふつうの誘引触媒に、半透明のオーラと脈打つ信号（tools/raid_art.py）
+    **{f'high_threat_lure_catalyst_{n}': (lambda t, n=n: __import__('raid_art').lure_catalyst_threat(n, t),
+                                          __import__('raid_art').THREAT_FRAMES, __import__('raid_art').THREAT_TICKS)
+       for n in range(2, 6)},
 }
 
 

@@ -123,6 +123,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
 
     private int state = IDLE;
     private int stage = RaidWaves.MIN_STAGE;
+    /** 高脅威の誘引触媒で始めた防衛戦か（部隊が強く、報酬が多い。保存する）。 */
+    private boolean threat;
     private int clientCoreStage;
     private int wave;
     private long session;
@@ -227,6 +229,11 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
 
     public int stage() {
         return stage;
+    }
+
+    /** 高脅威の誘引触媒で始めた防衛戦か。 */
+    public boolean threat() {
+        return threat;
     }
 
     public int wave() {
@@ -483,18 +490,27 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
 
     // ------------------------------------------------------------------ 誘引触媒
 
-    /** 誘引触媒の段階（誘引触媒（段階2〜5）。触媒でなければ 0）。 */
+    private static final String THREAT_PREFIX = "high_threat_";
+
+    /** 誘引触媒の段階（誘引触媒（段階2〜5）と、高脅威の誘引触媒（段階2〜5）。触媒でなければ 0）。 */
     public static int stageOf(ItemStack stack) {
         if (stack.isEmpty()) return 0;
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        if (!Singulo.MODID.equals(id.getNamespace()) || !id.getPath().startsWith("lure_catalyst_")) return 0;
-        return switch (id.getPath()) {
+        if (!Singulo.MODID.equals(id.getNamespace())) return 0;
+        String path = id.getPath().startsWith(THREAT_PREFIX) ? id.getPath().substring(THREAT_PREFIX.length()) : id.getPath();
+        if (!path.startsWith("lure_catalyst_")) return 0;
+        return switch (path) {
             case "lure_catalyst_2" -> 2;
             case "lure_catalyst_3" -> 3;
             case "lure_catalyst_4" -> 4;
             case "lure_catalyst_5" -> 5;
             default -> 0;
         };
+    }
+
+    /** 高脅威の誘引触媒か。 */
+    public static boolean threatOf(ItemStack stack) {
+        return stageOf(stack) > 0 && BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().startsWith(THREAT_PREFIX);
     }
 
     /** 起動できないわけ（起動できれば null）: 止まっていない・無効・ピースフル・触媒がない。 */
@@ -516,6 +532,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
      */
     public boolean tryStart(ServerLevel level, @Nullable Player player) {
         int s = stageOf(catalyst.getStackInSlot(0));
+        boolean hard = threatOf(catalyst.getStackInSlot(0));
         String why = problem(state, s, enabled(), level.getDifficulty() == Difficulty.PEACEFUL);
         if (why != null) {
             if (player != null && !why.equals("active")) {
@@ -525,7 +542,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         }
         catalyst.extractItem(0, 1, false);
         starter = player == null ? null : player.getUUID();
-        start(level, s);
+        start(level, s, hard);
         if (player != null) {
             int n = machinesInZone(level);
             if (n > 0) {
@@ -553,7 +570,13 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
 
     /** 段階 s の防衛戦を始める（テストからも呼ぶ）。1波目は少しあとに来る。 */
     public void start(ServerLevel level, int s) {
+        start(level, s, false);
+    }
+
+    /** 段階 s の防衛戦を始める。hard なら高脅威（部隊が強く、報酬が多い）。 */
+    public void start(ServerLevel level, int s, boolean hard) {
         stage = RaidWaves.clampStage(s);
+        threat = hard;
         wave = 0;
         session = level.random.nextLong();
         integrity = MAX_INTEGRITY;
@@ -565,7 +588,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         directions = new ArrayList<>();
         level.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.2F, 0.6F);
         level.playSound(null, worldPosition, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 4.0F, 1.2F);
-        tell(level, Component.translatable("gui.singulo.lure_beacon.start", stage, seconds(FIRST_WAVE_DELAY)), false);
+        tell(level, Component.translatable(threat ? "gui.singulo.lure_beacon.start_threat" : "gui.singulo.lure_beacon.start", stage,
+                seconds(FIRST_WAVE_DELAY)), false);
         setLit(level, true);
         setChanged();
     }
@@ -792,13 +816,14 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             if (drone == null) return;
             drone.setTier(RaidWaves.droneTier(stage));
             int players = participantCount(level);
-            double health = RaidWaves.healthFactor(stage, wave, players);
+            double health = RaidWaves.healthFactor(stage, wave, players) * (threat ? RaidWaves.THREAT_HEALTH : 1);
             var hp = drone.getAttribute(Attributes.MAX_HEALTH);
             if (hp != null && health != 1) {
                 hp.addPermanentModifier(new AttributeModifier(HEALTH_MODIFIER, health - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
             }
             drone.setHealth(drone.getMaxHealth());
-            drone.joinRaid(GlobalPos.of(level.dimension(), worldPosition), session, (float) RaidWaves.attackFactor(stage, wave));
+            drone.joinRaid(GlobalPos.of(level.dimension(), worldPosition), session,
+                    (float) (RaidWaves.attackFactor(stage, wave) * (threat ? RaidWaves.THREAT_ATTACK : 1)));
             drone.setRaidRole(d.role == RaidWaves.ROLE_CARRIER);
             drone.moveTo(d.at.x, d.at.y + DRONE_ARRIVAL, d.at.z, yaw, 0);
             if (!level.addFreshEntity(drone)) return;
@@ -832,7 +857,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         boolean commander = role == RaidWaves.ROLE_COMMANDER, breaker = role == RaidWaves.ROLE_BREAKER;
         int players = participantCount(level);
         double health = RaidWaves.healthFactor(stage, wave, players) * (commander ? RaidWaves.COMMANDER_HEALTH : 1)
-                * (breaker ? RaidWaves.BREAKER_HEALTH : 1);
+                * (breaker ? RaidWaves.BREAKER_HEALTH : 1) * (threat ? RaidWaves.THREAT_HEALTH : 1);
         if (breaker) {
             // 破砕型: 大きく、大きな歩幅で速い
             var scale = a.getAttribute(Attributes.SCALE);
@@ -867,7 +892,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         }
         a.setHealth(a.getMaxHealth());
         float attack = (float) (RaidWaves.attackFactor(stage, wave) * (commander ? RaidWaves.COMMANDER_ATTACK : 1)
-                * (breaker ? RaidWaves.BREAKER_ATTACK : 1));
+                * (breaker ? RaidWaves.BREAKER_ATTACK : 1) * (threat ? RaidWaves.THREAT_ATTACK : 1));
         a.joinRaid(GlobalPos.of(level.dimension(), worldPosition), session, attack, commander);   // 指揮官は背中に光の陣が出る
     }
 
@@ -1100,7 +1125,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     private List<ItemStack> roll(ServerLevel level, int n) {
         List<ItemStack> out = new ArrayList<>();
         if (n <= 0) return out;
-        ResourceKey<LootTable> key = ResourceKey.create(Registries.LOOT_TABLE, Singulo.id("raid/stage_" + stage));
+        // 高脅威は raid/threat_N（遺構の素材を2回引き、守りの素材が2倍出やすい。戦術複合材は同じ）
+        ResourceKey<LootTable> key = ResourceKey.create(Registries.LOOT_TABLE, Singulo.id((threat ? "raid/threat_" : "raid/stage_") + stage));
         LootTable table = level.getServer().reloadableRegistries().getLootTable(key);
         LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(worldPosition))
                 .create(LootContextParamSets.CHEST);
@@ -1211,6 +1237,11 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
 
     // ------------------------------------------------------------------ 見た目・知らせ
 
+    /** ボスバーの色: 1波目が来るまでは青、そのあとは赤（高脅威の防衛戦は紫）。 */
+    public static BossEvent.BossBarColor barColor(int wave, boolean threat) {
+        return wave == 0 ? BossEvent.BossBarColor.BLUE : threat ? BossEvent.BossBarColor.PURPLE : BossEvent.BossBarColor.RED;
+    }
+
     private void updateBar(ServerLevel level, long now) {
         if (bar == null) {
             bar = new ServerBossEvent(Component.empty(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
@@ -1218,7 +1249,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         long left = Math.max(0, nextWaveAt - now);
         bar.setName(wave == 0 ? Component.translatable("gui.singulo.lure_beacon.bar.first", seconds(left))
                 : Component.translatable("gui.singulo.lure_beacon.bar.wave", wave, seconds(left), integrity));
-        bar.setColor(wave == 0 ? BossEvent.BossBarColor.BLUE : BossEvent.BossBarColor.RED);
+        bar.setColor(barColor(wave, threat));
         bar.setProgress(Mth.clamp(integrity / (float) MAX_INTEGRITY, 0, 1));
         Set<ServerPlayer> show = new java.util.HashSet<>(level.getEntitiesOfClass(ServerPlayer.class, new AABB(worldPosition).inflate(PARTICIPATION)));
         for (ServerPlayer p : List.copyOf(bar.getPlayers())) {
@@ -1295,6 +1326,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         super.saveAdditional(tag, registries);
         tag.putInt("state", state);
         tag.putInt("stage", stage);
+        tag.putBoolean("threat", threat);
         tag.putInt("wave", wave);
         tag.putLong("session", session);
         tag.putInt("integrity", integrity);
@@ -1380,6 +1412,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         choices = Math.max(0, tag.getInt("choices"));
         state = Mth.clamp(tag.getInt("state"), IDLE, ACTIVE);
         stage = RaidWaves.clampStage(tag.getInt("stage"));
+        threat = tag.getBoolean("threat");
         wave = Math.max(0, tag.getInt("wave"));
         session = tag.getLong("session");
         integrity = tag.contains("integrity") ? Mth.clamp(tag.getInt("integrity"), 0, MAX_INTEGRITY) : MAX_INTEGRITY;

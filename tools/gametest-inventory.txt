@@ -996,6 +996,7 @@ singulo:terminalsholdrecords
 singulo:terminusrecordwakesarchivist
 singulo:thermoelectriccampfireblueice
 singulo:thermoelectriclavameltsice
+singulo:threatcatalystshardentheforce
 singulo:thrustpiercesaline
 singulo:tidaldamageignoresarmorandwardenisboss
 singulo:tidalzoneandpull

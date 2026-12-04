@@ -298,6 +298,61 @@ public final class RaidGameTests {
         helper.succeed();
     }
 
+    /**
+     * 高脅威の誘引触媒: 段階は同じで、起動すると高脅威の防衛戦になる（保存される）。報酬表は遺構の素材が約2倍、守りの素材が
+     * 多く、戦術複合材は同じくらい（使い道として減るように）。
+     */
+    @GameTest(template = EMPTY, batch = BATCH + "_threat")
+    public static void threatCatalystsHardenTheForce(GameTestHelper helper) {
+        ItemStack hard = new ItemStack(item("high_threat_lure_catalyst_4"));
+        helper.assertTrue(LureBeaconBlockEntity.stageOf(hard) == 4 && LureBeaconBlockEntity.threatOf(hard), "高脅威の触媒の段階が違う");
+        helper.assertFalse(LureBeaconBlockEntity.threatOf(new ItemStack(item("lure_catalyst_4"))), "ふつうの触媒が高脅威になる");
+        helper.assertTrue(RaidWaves.THREAT_HEALTH > 1 && RaidWaves.THREAT_ATTACK > 1, "高脅威の部隊が強くならない");
+        helper.assertTrue(LureBeaconBlockEntity.barColor(0, true) == net.minecraft.world.BossEvent.BossBarColor.BLUE
+                && LureBeaconBlockEntity.barColor(3, true) == net.minecraft.world.BossEvent.BossBarColor.PURPLE
+                && LureBeaconBlockEntity.barColor(3, false) == net.minecraft.world.BossEvent.BossBarColor.RED, "ボスバーの色が違う");
+
+        LureBeaconBlockEntity be = beacon(helper);
+        helper.assertTrue(be.catalyst().isItemValid(0, hard), "高脅威の触媒が枠に入らない");
+        be.catalyst().setStackInSlot(0, hard.copy());
+        helper.assertTrue(be.tryStart(helper.getLevel(), null), "高脅威の触媒で起動しない");
+        helper.assertTrue(be.active() && be.stage() == 4 && be.threat() && be.catalyst().getStackInSlot(0).isEmpty(), "高脅威の起動の状態が違う");
+        var registries = helper.getLevel().registryAccess();
+        helper.assertTrue(be.saveWithoutMetadata(registries).getBoolean("threat"), "高脅威が保存されない");
+        be.finish(helper.getLevel(), true);
+        be.catalyst().setStackInSlot(0, new ItemStack(item("lure_catalyst_4")));
+        helper.assertTrue(be.tryStart(helper.getLevel(), null) && !be.threat(), "ふつうの触媒でも高脅威のまま");
+        be.finish(helper.getLevel(), true);
+
+        var level = helper.getLevel();
+        var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, helper.absoluteVec(Vec3.ZERO))
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+        List<Item> defense = List.of(item("particle_focus_lens"), item("gravity_well_core"), item("regenerative_plating"), item("jamming_signal_core"));
+        int draws = 3000;
+        for (int stage = RaidWaves.MIN_STAGE; stage <= RaidWaves.MAX_STAGE; stage++) {
+            int[] normal = new int[3], threat = new int[3];   // 遺構の素材の山の数、守りの素材、戦術複合材
+            for (String name : List.of("raid/stage_", "raid/threat_")) {
+                int[] out = name.equals("raid/stage_") ? normal : threat;
+                var table = level.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(
+                        net.minecraft.core.registries.Registries.LOOT_TABLE, Singulo.id(name + stage)));
+                for (int i = 0; i < draws; i++) {
+                    for (ItemStack st : table.getRandomItems(params)) {
+                        if (defense.contains(st.getItem())) out[1]++;
+                        else if (st.is(item("tactical_composite"))) out[2]++;
+                        else out[0]++;
+                    }
+                }
+            }
+            helper.assertTrue(threat[0] > normal[0] * 17 / 10 && threat[0] < normal[0] * 23 / 10,
+                    "段階" + stage + "の高脅威で遺構の素材が約2倍にならない: " + normal[0] + " → " + threat[0]);
+            helper.assertTrue(threat[1] > normal[1] * 13 / 10, "段階" + stage + "の高脅威で守りの素材が増えない: " + normal[1] + " → " + threat[1]);
+            helper.assertTrue(threat[2] < normal[2] * 3 / 2 + 10 && threat[2] > normal[2] / 2 - 10,
+                    "段階" + stage + "の高脅威で戦術複合材の量が変わった: " + normal[2] + " → " + threat[2]);
+        }
+        helper.succeed();
+    }
+
     /** 隠し型: 段階4は10波目、段階5は6波目から少しずつ混ざる（35% まで）。段階2・3と、それより前の波には出ない。 */
     @GameTest(template = EMPTY)
     public static void hiddenAndroidsJoinDeepWaves(GameTestHelper helper) {

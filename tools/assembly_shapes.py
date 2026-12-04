@@ -40,6 +40,8 @@ DIAGRAMS = {
     # The memory bench: fusion circuits flank the compute module that reads the memory; coils beside the casing, substrates below.
     'android_upgrade_bench': 'BCB/DAD/E.E',
     'android_armor_plate': 'ABA/ABCBA/ABA',
+    # 0.25.0 high-threat lure catalysts: the catalyst in the middle, a cross of tactical composite, the four defense materials on the diagonals.
+    **{f'high_threat_lure_catalyst_{n}': 'B/CBD/BBABB/EBF/B' for n in range(2, 6)},
     # 0.25.0: the raid's tactical composite (last letter) braces the plate or amplifier core at the sides and corners.
     # Upgraded plates: the previous plate is the core; new plating over the corners or shoulders, coils or collapsar at the sides.
     'android_armor_plate_2': 'BEB/CAC/BDB',

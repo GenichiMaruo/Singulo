@@ -9,6 +9,12 @@ from PIL import Image
 from raid_content import CATALYST_COLORS
 
 
+def _saturate(c, k):
+    """c の彩度を k 倍にする（明るさの平均は保つ）。"""
+    m = sum(c) / 3
+    return tuple(max(0, min(255, round(m + (v - m) * k))) for v in c)
+
+
 def _mix(a, b, t):
     return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
@@ -39,6 +45,65 @@ def _palette(stage):
     return {'L': _mix(base, (255, 255, 255), 0.45), 'M': base, 'D': _mix(base, (0, 0, 0), 0.38),
             'E': _mix(base, (0, 0, 0), 0.6), '#': _mix((52, 58, 68), base, 0.18),
             'C': (255, 252, 240), 'G': _mix(base, (255, 255, 255), 0.7), 'W': (255, 255, 255)}
+
+
+# 高脅威の誘引触媒の動き（コマ数と1コマの tick 数。art16.ANIMATED_ITEMS に登録する）
+THREAT_FRAMES, THREAT_TICKS = 16, 2
+
+
+def lure_catalyst_threat(stage, t):
+    """高脅威の誘引触媒の1コマ（16 ドット、t は 0〜1）: ふつうの誘引触媒の絵はそのままに、まわりへ段階の色の半透明のオーラが
+    ゆらめき、明るい波が結晶のまわりを一周する。封じた信号は脈打ち、オーラの中を光の粒が2つ回る。"""
+    import math
+    size = 16
+    im = lure_catalyst(stage, size)
+    px = im.load()
+    base = CATALYST_COLORS[stage]
+    aura = _saturate(base, 1.25)                         # 本体と同じ色相で、少し鮮やかに
+    bright = _mix(aura, (255, 255, 255), 0.55)
+    solid = {(x, y) for y in range(size) for x in range(size) if px[x, y][3]}
+    phase = 2 * math.pi * t
+    pulse = 0.5 + 0.5 * math.sin(phase * 2)              # 1周で2回脈打つ
+
+    def dist(x, y):
+        best = 9.0
+        for sx, sy in solid:
+            d = math.hypot(sx - x, sy - y)
+            if d < best:
+                best = d
+        return best
+
+    # オーラ: 結晶から1〜2画素の外側。角度で回る明るい波と、全体の脈で濃さが変わる（半透明）
+    for y in range(size):
+        for x in range(size):
+            if (x, y) in solid:
+                continue
+            d = dist(x, y)
+            if d > 2.9:
+                continue
+            ang = math.atan2(y - 7.5, x - 7.5)
+            wave = max(0.0, math.cos(ang - phase)) ** 2       # 結晶のまわりを1周する明るい所
+            fall = max(0.0, (2.9 - d) / 1.9)                  # 結晶に近いほど濃い（1画素目で1、外へなめらかに薄く）
+            alpha = fall * (55 + 110 * wave + 45 * pulse)
+            if alpha < 16:
+                continue
+            c = _mix(aura, bright, wave * fall)
+            px[x, y] = c + (min(210, round(alpha)),)
+    # 封じた信号の脈打ち（芯とにじみを明るくする）
+    core, glow = (255, 252, 240), _mix(base, (255, 255, 255), 0.7)
+    for x, y in solid:
+        c = px[x, y][:3]
+        if c == glow:
+            px[x, y] = _mix(glow, (255, 255, 255), 0.55 * pulse) + (255,)
+        elif c == core and pulse < 0.35:
+            px[x, y] = _mix(core, bright, 0.5) + (255,)
+    # オーラの中を回る光の粒（2つ、向かい合わせ）
+    for k in range(2):
+        ang = phase + math.pi * k
+        x, y = round(7.5 + 6.2 * math.cos(ang)), round(7.5 + 7.2 * math.sin(ang))
+        if 0 <= x < size and 0 <= y < size and (x, y) not in solid:
+            px[x, y] = bright + (230,)
+    return im
 
 
 def lure_catalyst(stage, size=16):

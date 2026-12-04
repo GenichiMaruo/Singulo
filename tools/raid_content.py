@@ -14,6 +14,9 @@ IDS = {
     '誘引触媒（段階3）': ('lure_catalyst_3', 'Lure Catalyst (Stage 3)', 'item'),
     '誘引触媒（段階4）': ('lure_catalyst_4', 'Lure Catalyst (Stage 4)', 'item'),
     '誘引触媒（段階5）': ('lure_catalyst_5', 'Lure Catalyst (Stage 5)', 'item'),
+    # 高脅威の誘引触媒: 部隊が強くなる代わりに、遺構の素材と守りの素材の報酬が増える（戦術複合材の使い道。戦術複合材は増えない）
+    **{f'高脅威の誘引触媒（段階{n}）': (f'high_threat_lure_catalyst_{n}', f'High-Threat Lure Catalyst (Stage {n})', 'item')
+       for n in range(2, 6)},
     # 守りの設備と、その素材（防衛戦でだけ手に入る。指揮官を倒すと1つ選べる）
     '粒子ビーム砲台': ('beam_turret', 'Particle Beam Turret', 'machine'),
     '待ち伏せジャマー塔': ('jammer_tower', 'Ambush Jammer Tower', 'machine'),
@@ -55,6 +58,11 @@ def recipes(R, shaped):
         R(name, stage, '作業台', {'ガラス': 2, core: 1, side: 2}, out=2, cat='material',
           note=f'誘引ビーコンの起動に1つ使う（段階{stage}の部隊）')
         shaped[name] = ((' G ', 'SCS', ' G '), {'G': 'ガラス', 'C': core, 'S': side})
+    # 高脅威の誘引触媒: 精密組立台で、まん中の誘引触媒を戦術複合材の十字（8個）で囲み、斜めに4つの守りの素材を置く
+    for stage in CATALYSTS:
+        R(f'高脅威の誘引触媒（段階{stage}）', stage, '精密組立台',
+          {f'誘引触媒（段階{stage}）': 1, '戦術複合材': 8, '粒子収束レンズ': 1, '重力井戸の核': 1, '再生装甲材': 1, '妨害信号核': 1},
+          t=10, fe=100, cat='material', note=f'誘引ビーコンの起動に1つ使う（段階{stage}の高脅威の部隊）')
     # 守りの設備: 防衛戦の素材が要。砲台と塔は上に素材（レンズ・信号核）、胴に超伝導コイル、台に基礎回路
     R('粒子ビーム砲台', 2, '作業台', {'粒子収束レンズ': 1, '鋼板': 4, '超伝導コイル': 1, '基礎回路': 1}, cat='machine',
       note='電力で、近づいた敵を撃つ')
@@ -110,6 +118,12 @@ DESC = {
               'アンドロイドの装甲板（Mk2・Mk3）、出力増幅器（Mk2・Mk3）と、特化モジュールの材料になる。',
               'Layered carbon-weave plating stripped from strike-force armor. Holding a base-defense wave yields it as a reward. '
               'Used for android armor plates (Mk2, Mk3), output amplifiers (Mk2, Mk3) and specialty modules.'),
+    **{f'高脅威の誘引触媒（段階{n}）': (
+        f'戦術複合材と4つの守りの素材で信号を強めた誘引触媒。誘引ビーコンに入れて起動すると、段階{n}の高脅威の部隊が来る。'
+        '部隊の体力は25%、攻撃は15%上がる。代わりに、遺構の素材の報酬が2倍、守りの素材が出る割合も2倍になる（戦術複合材は増えない）。起動のたびに1つ使う。',
+        f'A Lure Catalyst boosted with Tactical Composite and the four defense materials. Load it into a Lure Beacon to call a '
+        f'high-threat stage {n} strike force: +25% health and +15% attack. In exchange, ruin material rewards are doubled and '
+        'defense materials drop twice as often (Tactical Composite does not increase). One is used per defense.') for n in range(2, 6)},
     **{f'誘引触媒（段階{n}）': (f'遺構の信号を封じたひし形の結晶。誘引ビーコンの枠に入れて起動すると、段階{n}の部隊が来る。起動のたびに1つ使う。',
                              f'A rhombic crystal holding a captured ruin signal. Load it into a Lure Beacon to call a stage {n} strike force. '
                              'One is used per defense.') for n in range(2, 6)},
@@ -127,12 +141,16 @@ SUMMARY = {
     '再生装甲材': ('自己修復の装甲壁の素材。', 'Material for Self-Repairing Armor Walls.'),
     '妨害信号核': ('待ち伏せジャマー塔の素材。', 'Material for an Ambush Jammer Tower.'),
     '戦術複合材': ('防衛戦の報酬。アンドロイドの Mk2 以上の装備とモジュールに使う。', 'A base-defense reward for Mk2+ android gear and modules.'),
+    **{f'高脅威の誘引触媒（段階{n}）': (f'段階{n}の、強い部隊と多い報酬の防衛戦を始める。',
+                                   f'Starts a tougher, richer stage {n} defense.') for n in range(2, 6)},
     **{f'誘引触媒（段階{n}）': (f'誘引ビーコンで段階{n}の防衛戦を始める。', f'Starts a stage {n} defense at a Lure Beacon.') for n in range(2, 6)},
 }
 
 UI = {
     'entity.singulo.drop_pod': ('降下ポッド', 'Drop Pod'),
     'gui.singulo.lure_beacon.start': ('防衛戦を始めた（段階%s）。%s秒後に第1波が来る', 'Defense started (stage %s). Wave 1 arrives in %s s'),
+    'gui.singulo.lure_beacon.start_threat': ('高脅威の防衛戦を始めた（段階%s）。部隊は強く、報酬は多い。%s秒後に第1波が来る',
+                                             'High-threat defense started (stage %s): a tougher force for richer rewards. Wave 1 arrives in %s s'),
     'gui.singulo.lure_beacon.problem.no_catalyst': ('誘引触媒を入れる', 'Insert a Lure Catalyst'),
     'gui.singulo.lure_beacon.problem.disabled': ('このサーバーでは防衛戦が無効', 'Base defense is disabled on this server'),
     'gui.singulo.lure_beacon.problem.peaceful': ('ピースフルでは防衛戦を始められない', 'A defense cannot start on Peaceful'),
@@ -240,6 +258,11 @@ def _rare(names, chance, mid):
     return {'rolls': 1, 'entries': [_entry(m, 1, 1, 1, mid) for m in names] + [{'type': 'minecraft:empty', 'weight': empty}]}
 
 
+# 高脅威の誘引触媒の防衛戦: 遺構の素材の引きを2回にし、守りの素材の割合を2倍にする。戦術複合材は同じ（使い道として減るように）
+THREAT_MAIN_ROLLS = 2
+THREAT_DEFENSE_FACTOR = 2
+
+
 def loot(write_json, data, mid):
     """報酬表 data/singulo/loot_table/raid/stage_N.json を書く（遺構の素材の引き、まれな戦術複合材の引き、まれな守りの素材の引き）。"""
     for stage, entries in REWARDS.items():
@@ -247,6 +270,10 @@ def loot(write_json, data, mid):
         write_json(data / 'loot_table' / 'raid' / f'stage_{stage}.json',
                    {'type': 'minecraft:chest', 'pools': [main, _rare(['戦術複合材'], COMPOSITE_CHANCE[stage], mid),
                                                          _rare(DEFENSE_MATERIALS, DEFENSE_CHANCE[stage], mid)]})
+        write_json(data / 'loot_table' / 'raid' / f'threat_{stage}.json',
+                   {'type': 'minecraft:chest', 'pools': [dict(main, rolls=THREAT_MAIN_ROLLS),
+                                                         _rare(['戦術複合材'], COMPOSITE_CHANCE[stage], mid),
+                                                         _rare(DEFENSE_MATERIALS, DEFENSE_CHANCE[stage] * THREAT_DEFENSE_FACTOR, mid)]})
 
 
 def tags(write_json, data):
@@ -262,6 +289,7 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      '範囲表示のボタンで、降下する帯（水色と橙の幕）、壊せる区画（白い幕）、コアを削られる半径2.4ブロック（赤い円）が見えます。\n'
      '敵がビーコンを叩くと耐久が減り、尽きると負けです。中心から水平2.4ブロック以内に入った敵は、コアが壁で囲われていても削ります。'
      '波を1つ守り切るごとに報酬が報酬の枠へ出て、耐久が少し戻ります。報酬には戦術複合材も混ざり、アンドロイドの Mk2 以上の装甲板・出力増幅器と特化モジュールに使います。'
+     '高脅威の誘引触媒を使うと、部隊の体力が25%・攻撃が15%上がる代わりに、遺構の素材の報酬が2倍、守りの素材が出る割合も2倍になります。'
      '撤収はいつでも画面からできます。',
      'How a defense goes',
      'Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. '
@@ -269,6 +297,7 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      'The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2.4-block core reach (red circle).\n'
      'Enemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. '
      'Each wave you hold puts rewards into the reward slots and restores some integrity. Rewards include Tactical Composite, used for Mk2+ android armor plates, output amplifiers and specialty modules. '
+     'A High-Threat Lure Catalyst gives the force +25% health and +15% attack, but doubles ruin material rewards and the chance of defense materials. '
      'You can retreat from the screen at any time.'),
     ('zone', '壊せる区画と建て直し',
      '部隊は、ビーコンの壊せる区画（半径16〜48ブロック。画面のボタンで変えられる）の中でだけブロックを壊します。'

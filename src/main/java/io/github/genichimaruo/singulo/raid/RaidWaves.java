@@ -45,6 +45,8 @@ public final class RaidWaves {
             ROLE_RUNNER = 5, ROLE_ARMORED = 6, ROLE_TUNNELER = 7, ROLE_CLIMBER = 8, ROLE_CHARGER = 9, ROLE_CARRIER = 10;
     /** 破砕型の体力と攻撃の倍率、大きさ（足す値）と速さ（掛ける割合。大きな歩幅で、ふつうの型より速く詰めてくる）。 */
     public static final double BREAKER_HEALTH = 2.5, BREAKER_ATTACK = 1.5, BREAKER_SCALE = 0.35, BREAKER_SPEED = 0.15;
+    /** 高脅威の誘引触媒の防衛戦で、部隊の体力と攻撃に掛ける倍率（報酬は loot_table raid/threat_N で増える）。 */
+    public static final double THREAT_HEALTH = 1.25, THREAT_ATTACK = 1.15;
     /** 隠し型が混ざり始める波（段階4・5。ほかの段階には出ない）。 */
     public static final int HIDDEN_FROM_STAGE4 = 10, HIDDEN_FROM_STAGE5 = 6;
     /** 指揮官の増援の数（段階に足す）。 */

@@ -1,0 +1,103 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 2,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "singulo:culture_data",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "singulo:degraded_time_crystal_seed",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "singulo:degraded_cold_atom_trap",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "singulo:android_repair_kit",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "singulo:tactical_composite",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:empty",
+          "weight": 12
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "singulo:particle_focus_lens",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "singulo:gravity_well_core",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "singulo:regenerative_plating",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "singulo:jamming_signal_core",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:empty",
+          "weight": 63
+        }
+      ]
+    }
+  ]
+}
