@@ -260,6 +260,7 @@ def accent(stage):
 
 ICONS = {
     # メモリの改良（0.24.0）: 上向きの山形と、端子のついた小型クリスタルメモリ
+    'lure': ["...++...", "..+##+..", "...##...", "+..##..+", ".+.##.+.", "...##...", "..####..", ".######."],
     'memory_up': ["...++...", "..+..+..", ".+....+.", "..####..", ".#+##+#.", ".######.", ".#.##.#.", "..#..#.."],
     'pendant': ["########", "..####..", "...##...", "..####..", ".######.", ".##++##.", "..####..", "........"],
     'lamina': ["########", "........", "+#+#+#+#", "........", "########", "........", "#+#+#+#+", "########"],
@@ -328,6 +329,7 @@ MACHINE_ICONS = {
     'suspension_reservoir': ('pendant', (150, 226, 240)), 'pasta_accumulator': ('lamina', (232, 90, 192)),
     'tidal_spindle': ('spool', (255, 235, 192)),
     'android_upgrade_bench': ('memory_up', (150, 230, 255)),
+    'lure_beacon': ('lure', (255, 154, 80)),
 }
 
 
@@ -1179,6 +1181,8 @@ def part_texture(iid):
         for p in ((2, 2), (S - 3, 2), (2, S - 3), (S - 3, S - 3)):
             d.point(p, fill=(255, 255, 255, 255))
         return im
+    if iid == 'raid_hologram':
+        return raid_hologram(S)
     if iid == 'strangelet':
         rnd = random.Random(5)
         im, d = new()
@@ -1188,6 +1192,18 @@ def part_texture(iid):
         d.ellipse([5, 5, 10, 10], fill=(255, 230, 255, 255))
         return im
     return casing(1, 'side')
+
+
+def raid_hologram(size):
+    """ホログラムの足場: うすい水色の地に、明るい縁と格子の線（半透明）。"""
+    im = Image.new('RGBA', (size, size), (90, 200, 255, 70))
+    d = ImageDraw.Draw(im)
+    step = size // 4
+    for k in range(step, size, step):
+        d.line([(k, 0), (k, size - 1)], fill=(150, 230, 255, 120))
+        d.line([(0, k), (size - 1, k)], fill=(150, 230, 255, 120))
+    d.rectangle([0, 0, size - 1, size - 1], outline=(200, 245, 255, 220))
+    return im
 
 
 def strange_matter():
@@ -2295,6 +2311,11 @@ COPPER = (206, 126, 78)
 STEEL = (172, 178, 188)
 
 ITEM_ART = {
+    # 0.25.0: 誘引触媒（ひし形の結晶。tools/raid_art.py）
+    'lure_catalyst_2': lambda: __import__('raid_art').lure_catalyst(2, 16),
+    'lure_catalyst_3': lambda: __import__('raid_art').lure_catalyst(3, 16),
+    'lure_catalyst_4': lambda: __import__('raid_art').lure_catalyst(4, 16),
+    'lure_catalyst_5': lambda: __import__('raid_art').lure_catalyst(5, 16),
     'collapsar_billet': lambda: __import__('jet_forge_assets').collapsar_billet(),
     'canned_soda': lambda: drink_can((70, 150, 255), (236, 244, 252), (70, 150, 255)),
     'sports_drink': lambda: drink_can((240, 244, 248), (60, 120, 220), (240, 244, 248)),

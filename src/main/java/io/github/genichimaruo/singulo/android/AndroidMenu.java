@@ -65,10 +65,12 @@ public class AndroidMenu extends AbstractContainerMenu {
     }
 
     public static final int D_HP = 0, D_MAX_HP = 1, D_CHARGE = 2, D_MODE = 3, D_STATE = 4, D_ARMOR = 5, D_ALERT = 6, D_WORK = 7,
-            D_STALL = 8, D_COLLECT = 9, D_STORE = 10, D_FLUID = 11, D_CHEMICAL = 13, COUNT = 15;
+            D_STALL = 8, D_COLLECT = 9, D_STORE = 10, D_FLUID = 11, D_CHEMICAL = 13, D_INTERCEPT = 15, COUNT = 16;
     public static final int BUTTON_DISMANTLE = 0, BUTTON_ESCORT = 1, BUTTON_WORK = 2, BUTTON_SORT = 3, BUTTON_STASH = 4;
     /** 落ちている物を拾う（オン／オフ）・拾った物の預け先を切り替える（0.21.0）。 */
     public static final int BUTTON_COLLECT = 5, BUTTON_STORE = 6;
+    /** 防衛戦: 迎撃に参加するか、今の作業を続けるか（0.25.0）。 */
+    public static final int BUTTON_INTERCEPT = 7;
     /** タンク i に、カーソルの入れ物を使う（BUTTON_TANK_USE + i）・中身を捨てる（BUTTON_TANK_CLEAR + i）。 */
     public static final int BUTTON_TANK_USE = 10, BUTTON_TANK_CLEAR = 20;
     /** 化学物質のタンク i に、カーソルの入れ物を使う・中身を捨てる。 */
@@ -97,6 +99,7 @@ public class AndroidMenu extends AbstractContainerMenu {
             case D_STORE -> android.storeMode();
             case D_FLUID, D_FLUID + 1 -> android.storedFluid(i - D_FLUID);
             case D_CHEMICAL, D_CHEMICAL + 1 -> android.storedChemical(i - D_CHEMICAL);
+            case D_INTERCEPT -> android.raidIntercept() ? 1 : 0;
             default -> 0;
         }));
     }
@@ -336,6 +339,10 @@ public class AndroidMenu extends AbstractContainerMenu {
         }
         if (id == BUTTON_SORT) {
             return android.sortCarry();
+        }
+        if (id == BUTTON_INTERCEPT) {
+            android.setRaidIntercept(!android.raidIntercept());
+            return true;
         }
         if (id == BUTTON_STASH) {
             net.minecraft.network.chat.Component why = android.requestStash();

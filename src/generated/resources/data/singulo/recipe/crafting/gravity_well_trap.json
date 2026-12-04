@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OGO",
+    "SSS"
+  ],
+  "key": {
+    "O": {
+      "tag": "c:obsidians"
+    },
+    "G": {
+      "item": "singulo:gravity_well_core"
+    },
+    "S": {
+      "tag": "c:plates/steel"
+    }
+  },
+  "result": {
+    "id": "singulo:gravity_well_trap",
+    "count": 2
+  }
+}

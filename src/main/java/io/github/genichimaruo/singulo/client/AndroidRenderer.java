@@ -112,6 +112,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         addLayer(new SparkLayer(this));
         addLayer(new ShiftLayer(this));
         addLayer(new Solar(this));
+        addLayer(new RaidCommanderLayer(this));          // 防衛戦の指揮官の背中の光の陣
         addLayer(new Pickaxe(this));
         addLayer(new Tanks(this));
         addLayer(new Thrusters(this));

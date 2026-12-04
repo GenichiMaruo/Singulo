@@ -115,6 +115,17 @@
       ]
     },
     {
+      "id": "base_defense",
+      "icon": "singulo:lure_beacon",
+      "pages": [
+        "base_defense.flow",
+        "base_defense.zone",
+        "base_defense.enemies",
+        "base_defense.devices",
+        "base_defense.guards"
+      ]
+    },
+    {
       "id": "drones",
       "icon": "singulo:drone_station",
       "pages": [
@@ -1000,6 +1011,61 @@
     },
     "cover.cover": {
       "icon": "singulo:cover_frame"
+    },
+    "base_defense.flow": {
+      "icon": "singulo:lure_beacon",
+      "stage": 2,
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ]
+    },
+    "base_defense.zone": {
+      "icon": "singulo:regenerating_armor_wall",
+      "stage": 2,
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ]
+    },
+    "base_defense.enemies": {
+      "icon": "singulo:jamming_signal_core",
+      "stage": 2,
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ]
+    },
+    "base_defense.devices": {
+      "icon": "singulo:beam_turret",
+      "stage": 2,
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ]
+    },
+    "base_defense.guards": {
+      "icon": "singulo:program_card",
+      "stage": 2,
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ]
     }
   }
 }

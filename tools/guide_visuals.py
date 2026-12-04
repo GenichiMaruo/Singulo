@@ -101,6 +101,12 @@ TOPIC_ICONS = {
     'food.printer': 'food_printer',
 
     'cover.cover': 'cover_frame',
+
+    'base_defense.flow': 'lure_beacon',
+    'base_defense.zone': 'regenerating_armor_wall',
+    'base_defense.enemies': 'jamming_signal_core',
+    'base_defense.devices': 'beam_turret',
+    'base_defense.guards': 'program_card',
 }
 
 # Only links whose destination is visible are offered in the book.
@@ -203,7 +209,7 @@ BLUEPRINTS = {
 # useful before the first tower forms, so that page has its own earlier condition.
 CHAPTER_STAGES = {
     'stage2': 2, 'stage3': 3, 'stage4': 4, 'stage5': 5, 'catalysts': 2, 'drones': 2,
-    'factory_expansion': 4, 'romance': 5, 'cosmic': 5, 'food': 2,
+    'factory_expansion': 4, 'romance': 5, 'cosmic': 5, 'food': 2, 'base_defense': 2,
 }
 PAGE_STAGES = {'stage2.tower': 1, 'power.wormhole': 5, 'power.capacity': 2, 'fluids.drone': 2,
                'catalysts.time': 4, 'factory_expansion.limits': 5}
@@ -217,6 +223,8 @@ CHAPTER_DISCOVERIES = {
     'genesis': ['genesis_formed', 'genesis_birth', 'item/genesis_core'],
     'jet_forge': ['jet_forge', 'collapsar', 'item/jet_forge_core'],
     'collapsar': ['collapsar', 'item/collapsar_ingot'],
+    # 遺構のアンドロイドの部隊と戦う章なので、アンドロイドを知ってから開く（ほかの章でアンドロイドの名を明かさない）
+    'base_defense': ANDROID_STATION,
 }
 PAGE_DISCOVERIES = {
     'stage2.tower': ['archive', 'ruin_observation', 'tower', 'coil', 'item/cooling_tower_controller'],

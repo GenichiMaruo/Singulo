@@ -466,6 +466,9 @@ def part_texture(iid):
             a = k * math.pi / 2 + math.pi / 4
             d.line([(16 + 6 * math.cos(a), 16 + 6 * math.sin(a)), (16 + 13 * math.cos(a), 16 + 13 * math.sin(a))],
                    fill=(255, 255, 255, 255))
+    elif iid == 'raid_hologram':
+        import art16 as _h
+        im = _h.raid_hologram(S)
     elif iid == 'strangelet':
         rnd = random.Random(5)
         d.rectangle([0, 0, S - 1, S - 1], fill=(30, 10, 40, 255))
@@ -848,6 +851,11 @@ COPPER = (214, 130, 80)
 STEEL = (170, 176, 186)
 
 ITEM_ART = {
+    # 0.25.0: 誘引触媒（ひし形の結晶。tools/raid_art.py）
+    'lure_catalyst_2': lambda: __import__('raid_art').lure_catalyst(2, 32),
+    'lure_catalyst_3': lambda: __import__('raid_art').lure_catalyst(3, 32),
+    'lure_catalyst_4': lambda: __import__('raid_art').lure_catalyst(4, 32),
+    'lure_catalyst_5': lambda: __import__('raid_art').lure_catalyst(5, 32),
     # 0.21.0: 16×16 の絵をそのまま2倍にする（質量ペレットと見分ける形）
     'steel_blend': lambda: __import__('art16').steel_blend().resize((S, S), Image.NEAREST),
     'steel_ingot': lambda: item_ingot(STEEL),

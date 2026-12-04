@@ -220,6 +220,31 @@ public final class SinguloBlocks {
             "android_upgrade_bench", () -> new SimpleMachineBlock<>(machineProperties(), SinguloBlockEntities.ANDROID_UPGRADE_BENCH,
                     io.github.genichimaruo.singulo.android.AndroidUpgradeBenchBlockEntity::new,
                     io.github.genichimaruo.singulo.android.AndroidUpgradeBenchBlockEntity::serverTick));
+    /** 誘引ビーコン（0.25.0）。遺構の部隊を呼んで防衛戦をする。防衛戦の間は壊せず、爆発にも壊されない。 */
+    public static final DeferredBlock<io.github.genichimaruo.singulo.raid.LureBeaconBlock> LURE_BEACON = BLOCKS.register(
+            "lure_beacon", () -> new io.github.genichimaruo.singulo.raid.LureBeaconBlock(
+                    machineProperties().noOcclusion().explosionResistance(3_600_000F)));
+    /** 守りの設備（0.25.0）: 粒子ビーム砲台と待ち伏せジャマー塔（電力）、自己修復の装甲壁、重力井戸の罠。 */
+    public static final DeferredBlock<SimpleMachineBlock<io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity>> BEAM_TURRET = BLOCKS.register(
+            "beam_turret", () -> new SimpleMachineBlock<>(machineProperties().noOcclusion(), SinguloBlockEntities.BEAM_TURRET,
+                    io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::turret,
+                    io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::serverTick));
+    public static final DeferredBlock<SimpleMachineBlock<io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity>> JAMMER_TOWER = BLOCKS.register(
+            "jammer_tower", () -> new SimpleMachineBlock<>(machineProperties().noOcclusion(), SinguloBlockEntities.JAMMER_TOWER,
+                    io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::jammer,
+                    io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::serverTick));
+    public static final DeferredBlock<io.github.genichimaruo.singulo.raid.RaidArmorWallBlock> REGENERATING_ARMOR_WALL = BLOCKS.register(
+            "regenerating_armor_wall", () -> new io.github.genichimaruo.singulo.raid.RaidArmorWallBlock(
+                    machineProperties().strength(8.0F, 1200F).noOcclusion()));
+    public static final DeferredBlock<io.github.genichimaruo.singulo.raid.GravityWellTrapBlock> GRAVITY_WELL_TRAP = BLOCKS.register(
+            "gravity_well_trap", () -> new io.github.genichimaruo.singulo.raid.GravityWellTrapBlock(machineProperties().noOcclusion()));
+    /** 防衛戦の架橋係が置くホログラムの足場（アイテムなし。防衛戦が終わると消える）。 */
+    public static final DeferredBlock<io.github.genichimaruo.singulo.raid.RaidHologramBlock> RAID_HOLOGRAM = BLOCKS.register(
+            "raid_hologram", () -> new io.github.genichimaruo.singulo.raid.RaidHologramBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_LIGHT_BLUE).strength(0.3F).sound(net.minecraft.world.level.block.SoundType.AMETHYST)
+                    .lightLevel(s -> 7).noOcclusion().noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)
+                    .isValidSpawn((s, l, p, t) -> false).isRedstoneConductor((s, l, p) -> false)
+                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)));
     /** フードプリンター（0.18.0）。食材から宇宙食を印刷する。 */
     public static final DeferredBlock<io.github.genichimaruo.singulo.food.FoodPrinterBlock> FOOD_PRINTER = BLOCKS.register(
             "food_printer", () -> new io.github.genichimaruo.singulo.food.FoodPrinterBlock(machineProperties().noOcclusion()));

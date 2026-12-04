@@ -174,7 +174,8 @@ public final class AndroidRecipeReachabilityGameTests {
                 id.getNamespace().equals(Singulo.MODID) && id.getPath().endsWith(".json"));
         for (var entry : resources.entrySet()) {
             String path = entry.getKey().getPath().substring("loot_table/".length()).replace(".json", "");
-            if (!(path.startsWith("ruins/") || path.startsWith("entities/") || path.startsWith("sealed/")
+            // raid/: 拠点防衛戦の波ごとの報酬（防衛素材はここでだけ手に入る）
+            if (!(path.startsWith("ruins/") || path.startsWith("entities/") || path.startsWith("sealed/") || path.startsWith("raid/")
                     || path.startsWith("chests/") && !path.endsWith("lab_test_hut")
                     || path.startsWith("blocks/") && naturalBlocks.contains(path.substring("blocks/".length())))) continue;
             try (var reader = entry.getValue().openAsReader()) {

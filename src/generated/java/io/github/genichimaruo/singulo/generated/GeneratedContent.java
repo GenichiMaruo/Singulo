@@ -165,7 +165,15 @@ public final class GeneratedContent {
             new ItemDef("honeycomb_cake", "item", 1, 0),
             new ItemDef("fruit_gel_cube", "item", 1, 0),
             new ItemDef("improved_android_kit", "item", 4, 0),
-            new ItemDef("collapsar_android_kit", "item", 5, 0)
+            new ItemDef("collapsar_android_kit", "item", 5, 0),
+            new ItemDef("lure_catalyst_2", "item", 2, 0),
+            new ItemDef("lure_catalyst_3", "item", 3, 0),
+            new ItemDef("lure_catalyst_4", "item", 4, 0),
+            new ItemDef("lure_catalyst_5", "item", 5, 0),
+            new ItemDef("particle_focus_lens", "item", 1, 0),
+            new ItemDef("gravity_well_core", "item", 1, 0),
+            new ItemDef("regenerative_plating", "item", 1, 0),
+            new ItemDef("jamming_signal_core", "item", 1, 0)
     );
 
     public static final List<BlockDef> BLOCKS = List.of(
@@ -394,6 +402,19 @@ public final class GeneratedContent {
             "wormhole_seam_upgrade",
             "android_station",
             "android_upgrade_bench",
+            "lure_beacon",
+            "lure_catalyst_2",
+            "lure_catalyst_3",
+            "lure_catalyst_4",
+            "lure_catalyst_5",
+            "beam_turret",
+            "jammer_tower",
+            "regenerating_armor_wall",
+            "gravity_well_trap",
+            "particle_focus_lens",
+            "gravity_well_core",
+            "regenerative_plating",
+            "jamming_signal_core",
             "android_kit",
             "improved_android_kit",
             "collapsar_android_kit",
@@ -1050,6 +1071,12 @@ public final class GeneratedContent {
             Map.entry("android_gate_glass_wall", 2),
             Map.entry("android_barrier_glass_wall", 2),
             Map.entry("collapsar_reinforced_glass_wall", 5),
-            Map.entry("android_upgrade_bench", 4)
+            Map.entry("android_upgrade_bench", 4),
+            Map.entry("lure_beacon", 2),
+            Map.entry("raid_hologram", 1),
+            Map.entry("beam_turret", 2),
+            Map.entry("jammer_tower", 2),
+            Map.entry("regenerating_armor_wall", 2),
+            Map.entry("gravity_well_trap", 2)
     );
 }

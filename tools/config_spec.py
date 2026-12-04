@@ -153,6 +153,12 @@ SERVER = [
     ('ruins', 'bossMaxScaledPlayers', '6', '1〜32（整数）', 'ボスの強さに数える挑戦者の上限'),
     ('ruins', 'bossLootPerPlayer', 'true', 'true / false', 'ボスの落とす物と覚醒の報酬を、挑戦者の人数ぶん出すか（経験値の合計も。経験値は部屋の挑戦者で等しく分ける）'),
     ('ruins', 'bossXpMultiplier', '1.0', '0.0〜10.0', 'ボスを倒したときの経験値の倍率'),
+    ('raids', 'raidEnabled', 'true', 'true / false', '誘引ビーコンで防衛戦を始められるか。始まっている防衛戦は最後まで続く'),
+    ('raids', 'raidStrengthMultiplier', '1.0', '0.1〜10.0', '防衛戦の部隊の体力と攻撃の倍率'),
+    ('raids', 'raidConcurrentLimit', '64', '8〜512', '防衛戦の部隊が同時に出ていてよい数（参加者が1人のとき）。超えた分は、その波では降りてこない（指揮官は必ず来る）'),
+    ('raids', 'raidConcurrentPerPlayer', '8', '0〜64', '防衛戦の参加者が1人増えるごとに、同時に出ていてよい数へ足す数'),
+    ('raids', 'raidBlockBreaking', 'true', 'true / false', '防衛戦の部隊が、ビーコンの壊せる区画のブロックを壊して持ち去れるか（切っても、架橋係のホログラムの足場は置かれる）'),
+    ('raids', 'raidBreakOtherModContents', 'true', 'true / false', '襲撃部隊が、ほかの MOD の中身を持つブロック（機械・容器）も壊して持ち去れるか'),
     ('ruins', 'bossHardMode', 'false', 'true / false', 'ボスのハードモード（0.4.1 までの体力とダメージを基準にした高難度。新しい技はそのまま使い、大蛇の光線などは通常より強い）'),
     ('ruins', 'bossCombatLog', 'false', 'true / false', 'ボス戦で受けた・与えたダメージを logs/singulo-combat.log に記録するか（調整用）'),
 

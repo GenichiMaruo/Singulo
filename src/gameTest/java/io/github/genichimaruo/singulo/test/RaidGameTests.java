@@ -1,0 +1,805 @@
+package io.github.genichimaruo.singulo.test;
+
+import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity;
+import io.github.genichimaruo.singulo.raid.RaidBreach;
+import io.github.genichimaruo.singulo.raid.RaidWaves;
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** 拠点防衛戦（0.25.0）: 波の決まり、誘引触媒での起動、部隊の攻撃、時間で来る波と報酬の枠。 */
+@GameTestHolder(Singulo.MODID)
+@PrefixGameTestTemplate(false)
+public final class RaidGameTests {
+    private static final String EMPTY = "empty";
+    /** 防衛戦の参加者は半径80ブロックで数えるので、ほかのテストのプレイヤーと混ざらないよう組を分ける。 */
+    private static final String BATCH = "lure_beacon";
+    private static final BlockPos BEACON = new BlockPos(3, 1, 3);
+
+    private RaidGameTests() {}
+
+    private static Item item(String id) {
+        return BuiltInRegistries.ITEM.get(Singulo.id(id));
+    }
+
+    /** 床を敷いてビーコンを置く。 */
+    private static LureBeaconBlockEntity beacon(GameTestHelper helper) {
+        for (int x = 0; x < 7; x++) {
+            for (int z = 0; z < 7; z++) {
+                helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+            }
+        }
+        helper.setBlock(BEACON, SinguloBlocks.LURE_BEACON.get());
+        return (LureBeaconBlockEntity) helper.getBlockEntity(BEACON);
+    }
+
+    /**
+     * 波の決まり: 1波目から群れで来て、数は波ごとに5体ずつ増え、指揮官の波で1体足す。体力の伸びは複利にしない（11波目で 2.2 倍）。
+     * 方向は 1〜3波で1つ、4〜8波で2つ、9波から3つで、互いに60度以上離れる。報酬は深い波と指揮官の波で増える。
+     */
+    @GameTest(template = EMPTY)
+    public static void raidWavesGrowLinearly(GameTestHelper helper) {
+        helper.assertTrue(RaidWaves.count(2, 1) == 8 && RaidWaves.count(2, 4) == 23, "群れの数が違う: " + RaidWaves.count(2, 1));
+        helper.assertTrue(RaidWaves.count(5, 1) > RaidWaves.count(2, 1), "段階が上でも数が増えない");
+        helper.assertTrue(RaidWaves.count(2, 5) == 8 + 20 + 1, "指揮官の波に指揮官が足されない: " + RaidWaves.count(2, 5));
+        helper.assertTrue(RaidWaves.commander(2, 5, RaidWaves.count(2, 5) - 1) && !RaidWaves.commander(2, 4, 13), "指揮官が最後の1体でない");
+        double growth = RaidWaves.healthFactor(2, 11, 1) / RaidWaves.healthFactor(2, 1, 1);
+        helper.assertTrue(Math.abs(growth - 2.2) < 1e-6, "体力の伸びが複利になっている: " + growth);
+        helper.assertTrue(RaidWaves.healthFactor(2, 1, 2) > RaidWaves.healthFactor(2, 1, 1), "参加者が増えても強くならない");
+        helper.assertTrue(RaidWaves.concurrent(1) == 64 && RaidWaves.concurrent(3) == 80, "同時に出る数の上限が違う");
+        for (int role : new int[]{RaidWaves.ROLE_RUNNER, RaidWaves.ROLE_ARMORED}) {
+            int early = 0, late = 0;
+            for (int i = 0; i < RaidWaves.count(2, 4); i++) if (RaidWaves.role(2, 4, i) == role) early++;
+            for (int i = 0; i < RaidWaves.count(2, 9); i++) if (RaidWaves.role(2, 9, i) == role) late++;
+            helper.assertTrue(early > 0 && late > early, "後の波で強化兵が増えない");
+        }
+        RandomSource random = RandomSource.create(7);
+        for (int wave = 1; wave <= 12; wave++) {
+            List<Float> dirs = RaidWaves.directions(wave, random);
+            int expect = wave <= 3 ? 1 : wave <= 8 ? 2 : 3;
+            helper.assertTrue(dirs.size() == expect, wave + "波目の方向の数が違う: " + dirs.size());
+            for (int i = 0; i < dirs.size(); i++) {
+                for (int j = i + 1; j < dirs.size(); j++) {
+                    float gap = Math.abs(Mth.wrapDegrees(dirs.get(i) - dirs.get(j)));
+                    helper.assertTrue(gap >= 59.9F, wave + "波目の方向が近すぎる: " + gap);
+                }
+            }
+        }
+        helper.assertTrue(RaidWaves.rewardRolls(5) > RaidWaves.rewardRolls(4) + 2, "指揮官の波で報酬が大きく増えない");
+        helper.assertTrue(RaidWaves.rewardRolls(31) == RaidWaves.rewardRolls(16) && RaidWaves.rewardRolls(16) > RaidWaves.rewardRolls(13),
+                "報酬の回数の伸びが15波で止まらない");
+        helper.assertTrue(RaidWaves.compass(0) == 0 && RaidWaves.compass(180) == 4 && RaidWaves.compass(-90) == 6, "方角の名前がずれている");
+        helper.succeed();
+    }
+
+    /**
+     * 枠の誘引触媒を1つ使って起動し、触媒の段階が部隊の段階になる。触媒でない物は枠に入らず、空・起動中では
+     * 起動しない（触媒も減らない）。
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void lureBeaconStartsWithCatalyst(GameTestHelper helper) {
+        LureBeaconBlockEntity be = beacon(helper);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        helper.assertFalse(be.tryStart(helper.getLevel(), player), "触媒がないのに起動した");
+        helper.assertFalse(be.catalyst().isItemValid(0, new ItemStack(item("observation_log"))), "遺構の素材がそのまま枠に入る");
+        helper.assertTrue(LureBeaconBlockEntity.stageOf(new ItemStack(item("observation_log"))) == 0, "遺構の素材で起動できる");
+        be.catalyst().setStackInSlot(0, new ItemStack(item("lure_catalyst_3"), 2));
+        helper.assertTrue(be.tryStart(helper.getLevel(), player), "誘引触媒で起動しない");
+        helper.assertTrue(be.catalyst().getStackInSlot(0).getCount() == 1 && be.active() && be.stage() == 3 && be.wave() == 0,
+                "起動の状態が違う: stage=" + be.stage());
+        helper.assertFalse(be.tryStart(helper.getLevel(), player), "防衛戦の最中にもう一度起動した");
+        be.finish(helper.getLevel(), false);
+        helper.assertFalse(be.active(), "負けても終わらない");
+        helper.assertTrue(be.tryStart(helper.getLevel(), player) && be.catalyst().getStackInSlot(0).isEmpty(),
+                "負けたあと、すぐに起動できない");
+        var registries = helper.getLevel().registryAccess();
+        helper.assertTrue(be.getUpdateTag(registries).getInt("core_stage") == 3, "消費した触媒の色が消えた");
+        be.finish(helper.getLevel(), false);
+        helper.assertTrue(be.getUpdateTag(registries).getInt("core_stage") == 0, "空のビーコンに触媒の色が残った");
+        for (int n = 2; n <= 5; n++) {
+            be.catalyst().setStackInSlot(0, new ItemStack(item("lure_catalyst_" + n)));
+            helper.assertTrue(be.getUpdateTag(registries).getInt("core_stage") == n, "投入した触媒の色が違う: " + n);
+        }
+        helper.succeed();
+    }
+
+    /** 部隊の個体はビーコンへ届くと叩き、ビーコンの耐久が減る。防衛戦が終わると、残った個体（複数）は引き上げる。 */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    public static void raidersStrikeTheBeacon(GameTestHelper helper) {
+        LureBeaconBlockEntity be = beacon(helper);
+        RuinAndroid a = SinguloEntities.BLADE_ANDROID.get().create(helper.getLevel());
+        Vec3 at = helper.absoluteVec(new Vec3(3.5, 1, 5.3));
+        a.moveTo(at.x, at.y, at.z, 180, 0);
+        helper.getLevel().addFreshEntity(a);
+        be.adoptForTest(helper.getLevel(), a);
+        // 2体目（動かない）: 終わるときに複数を引き上げても落ちないこと
+        RuinAndroid b = SinguloEntities.WHIP_ANDROID.get().create(helper.getLevel());
+        Vec3 bt = helper.absoluteVec(new Vec3(0.5, 1, 0.5));
+        b.moveTo(bt.x, bt.y, bt.z, 0, 0);
+        b.setNoAi(true);
+        helper.getLevel().addFreshEntity(b);
+        be.adoptForTest(helper.getLevel(), b);
+        helper.assertTrue(a.raider() && LureBeaconBlockEntity.stillRaiding(helper.getLevel(), a), "部隊に加わらない");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(be.integrity() < LureBeaconBlockEntity.MAX_INTEGRITY, "ビーコンを叩かない: " + be.integrity());
+            be.finish(helper.getLevel(), true);
+            helper.assertTrue(a.isRemoved() && b.isRemoved() && !be.active() && be.raiders().isEmpty(), "撤収しても部隊が残る");
+        });
+    }
+
+    /**
+     * 波は時間で来る: 前の波の敵が残っていても、近くにだれもいなくても次の波が来て、守り切った波の報酬がビーコンの報酬の枠へ出る。
+     * 残った敵は降ろし直さない。撤収しても報酬は枠に残る。
+     */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    public static void wavesComeOnTimerAndPayIntoTheBeacon(GameTestHelper helper) {
+        LureBeaconBlockEntity be = beacon(helper);
+        RuinAndroid a = SinguloEntities.WHIP_ANDROID.get().create(helper.getLevel());
+        Vec3 at = helper.absoluteVec(new Vec3(0.5, 1, 0.5));
+        a.moveTo(at.x, at.y, at.z, 0, 0);
+        a.setNoAi(true);                                   // 動かない・倒されない: 前の波の敵が残ったまま
+        helper.getLevel().addFreshEntity(a);
+        be.adoptForTest(helper.getLevel(), a);
+        be.setWavesForTest(helper.getLevel(), 20, false);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(be.wave() >= 3, "時間で次の波が来ない: " + be.wave());
+            helper.assertTrue(be.active() && !a.isRemoved() && be.raiders().contains(a.getUUID()), "残った敵が降ろし直された・防衛戦が止まった");
+            helper.assertTrue(rewardCount(be) > 0, "守り切った波の報酬が枠に出ない");
+            int paid = rewardCount(be);
+            be.finish(helper.getLevel(), true);
+            helper.assertTrue(!be.active() && a.isRemoved() && rewardCount(be) == paid, "撤収で報酬が消えた・部隊が残った");
+            be.catalyst().setStackInSlot(0, new ItemStack(item("lure_catalyst_2")));
+            helper.assertTrue(be.tryStart(helper.getLevel(), null), "撤収のあとに起動できない");
+            be.finish(helper.getLevel(), true);
+        });
+    }
+
+    /** 報酬の枠は取り出すだけで、いっぱいなら残りは中で待ち、取り出して空いた分だけ入る（捨てない）。 */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void rewardsWaitWhenSlotsAreFull(GameTestHelper helper) {
+        LureBeaconBlockEntity be = beacon(helper);
+        int slots = LureBeaconBlockEntity.REWARD_SLOTS;
+        for (int i = 0; i < slots + 2; i++) {
+            be.deposit(new ItemStack(Items.COBBLESTONE, 64));
+        }
+        helper.assertTrue(rewardCount(be) == slots * 64 && be.waitingCount() == 128, "入りきらない分が待っていない: " + be.waitingCount());
+        helper.assertTrue(be.rewards().insertItem(0, new ItemStack(Items.DIRT), true).getCount() == 1, "報酬の枠に外から入れられる");
+        be.rewards().extractItem(0, 64, false);
+        helper.assertTrue(rewardCount(be) == slots * 64 && be.waitingCount() == 64, "空いた枠に待っている報酬が入らない: " + be.waitingCount());
+        helper.succeed();
+    }
+
+    /**
+     * 役: 1波目は架橋係とふつうの部隊。2波目から破砕型と運び手のドローン、3波目から狩り手のドローン。特別な役は先頭に並ぶ
+     * （同時に出る数の上限で削られない）。指揮官は指揮官の波の最後の1体。
+     */
+    @GameTest(template = EMPTY)
+    public static void raidRolesMixBreakersAndDrones(GameTestHelper helper) {
+        helper.assertTrue(RaidWaves.role(2, 1, 0) == RaidWaves.ROLE_BUILDER, "1波目の先頭が架橋係でない");
+        for (int i = 1; i < RaidWaves.count(2, 1); i++) {
+            helper.assertTrue(RaidWaves.role(2, 1, i) == RaidWaves.ROLE_NORMAL, "1波目にふつうでない役がいる: " + i);
+        }
+        helper.assertTrue(RaidWaves.role(2, 2, 0) == RaidWaves.ROLE_BREAKER && RaidWaves.role(2, 2, 1) == RaidWaves.ROLE_BUILDER
+                && RaidWaves.role(2, 2, 2) == RaidWaves.ROLE_CARRIER && RaidWaves.role(2, 2, 3) == RaidWaves.ROLE_NORMAL,
+                "2波目の先頭が破砕型・架橋係・運び手でない");
+        helper.assertTrue(RaidWaves.role(2, 3, 2) == RaidWaves.ROLE_CARRIER && RaidWaves.role(2, 3, 3) == RaidWaves.ROLE_DRONE
+                && RaidWaves.role(2, 3, 4) == RaidWaves.ROLE_RUNNER, "3波目に運び手と狩り手が並ばない");
+        // 深い波でも、ドローンは同時に出る数の上限（1人で64）より前に並ぶ
+        int wave = 30, drones = 0;
+        for (int i = 0; i < RaidWaves.concurrent(1); i++) {
+            int role = RaidWaves.role(5, wave, i);
+            if (role == RaidWaves.ROLE_DRONE || role == RaidWaves.ROLE_CARRIER) drones++;
+        }
+        helper.assertTrue(drones == RaidWaves.drones(wave) + RaidWaves.carriers(wave), "上限で削られるドローンがいる: " + drones);
+        int last = RaidWaves.count(2, 5) - 1;
+        helper.assertTrue(RaidWaves.role(2, 5, last) == RaidWaves.ROLE_COMMANDER && RaidWaves.role(2, 5, last - 1) != RaidWaves.ROLE_COMMANDER,
+                "指揮官の波の最後が指揮官でない");
+        helper.assertTrue(RaidWaves.breakers(30) == 4 && RaidWaves.drones(40) == 4 && RaidWaves.carriers(40) == 4
+                && RaidWaves.builders(40) == 3, "破砕型・ドローン・架橋係の上限が違う");
+        helper.assertTrue(RaidWaves.BREAKER_SPEED > 0, "破砕型がふつうの型より遅い");
+        helper.succeed();
+    }
+
+    /**
+     * 報酬表: ボスの素材（融合回路・精密アクチュエーター・クリスタルメモリ）は出ない。
+     * 守りの設備の素材は、1回引くごとに数 % だけ出る。
+     */
+    @GameTest(template = EMPTY)
+    public static void rewardsLeaveOutBossParts(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, helper.absoluteVec(Vec3.ZERO))
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+        List<Item> boss = List.of(item("fusion_circuit"), item("precision_actuator"), item("crystal_memory"));
+        List<Item> defense = List.of(item("particle_focus_lens"), item("gravity_well_core"), item("regenerative_plating"), item("jamming_signal_core"));
+        int draws = 2000;
+        for (int stage = RaidWaves.MIN_STAGE; stage <= RaidWaves.MAX_STAGE; stage++) {
+            var table = level.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(
+                    net.minecraft.core.registries.Registries.LOOT_TABLE, Singulo.id("raid/stage_" + stage)));
+            int rare = 0;
+            for (int i = 0; i < draws; i++) {
+                for (ItemStack st : table.getRandomItems(params)) {
+                    helper.assertFalse(boss.contains(st.getItem()), "防衛戦の報酬にボスの素材が出る: " + st);
+                    if (defense.contains(st.getItem())) rare++;
+                }
+            }
+            helper.assertTrue(rare > 0 && rare < draws / 12, "段階" + stage + "の守りの素材の出方が違う: " + rare);
+        }
+        helper.succeed();
+    }
+
+    /** 壊せる区画: ビーコンから水平に半径まで（上下も同じ）。半径は 16〜48 で、防衛戦の間は変えられない。 */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void breakableZoneFollowsTheRadius(GameTestHelper helper) {
+        LureBeaconBlockEntity be = beacon(helper);
+        BlockPos c = helper.absolutePos(BEACON);
+        be.setZoneRadius(16);
+        helper.assertTrue(be.inZone(c.offset(16, 0, 0)) && be.inZone(c.offset(0, -16, 11)), "区画の内側が外になっている");
+        helper.assertTrue(!be.inZone(c.offset(17, 0, 0)) && !be.inZone(c.offset(12, 0, 12)) && !be.inZone(c.above(17)), "区画の外が内になっている");
+        be.setZoneRadius(4);
+        helper.assertTrue(be.zoneRadius() == LureBeaconBlockEntity.ZONE_MIN, "半径の下限が効かない: " + be.zoneRadius());
+        be.start(helper.getLevel(), 2);
+        be.setZoneRadius(40);
+        helper.assertTrue(be.zoneRadius() == LureBeaconBlockEntity.ZONE_MIN, "防衛戦の間に半径が変わった");
+        be.finish(helper.getLevel(), true);
+        helper.succeed();
+    }
+
+    /** 工場モニターの報告と、プログラムが読む近くの防衛戦: 起動前は待機で見つからず、起動すると稼働で見つかり、撤収で消える。 */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void monitorAndProgramsSeeTheDefense(GameTestHelper helper) {
+        LureBeaconBlockEntity be = beacon(helper);
+        var level = helper.getLevel();
+        var near = net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(BEACON)).add(10, 0, 0);
+        helper.assertTrue(be.report().state() == io.github.genichimaruo.singulo.machine.MachineReport.State.IDLE, "起動前が待機でない");
+        helper.assertTrue(LureBeaconBlockEntity.activeNear(level, near) != be, "起動前に防衛戦が見つかった");
+        be.start(level, 2);
+        var report = be.report();
+        helper.assertTrue(report.state() == io.github.genichimaruo.singulo.machine.MachineReport.State.RUN, "防衛戦が稼働と出ない: " + report.state());
+        helper.assertTrue(report.details().size() == 3 && report.maxProgress() == LureBeaconBlockEntity.MAX_INTEGRITY, "耐久と次の波が報告にない");
+        helper.assertTrue(LureBeaconBlockEntity.activeNear(level, near) == be, "近くの防衛戦が見つからない");
+        helper.assertTrue(LureBeaconBlockEntity.activeNear(level, near.add(LureBeaconBlockEntity.PARTICIPATION, 0, 0)) != be, "範囲の外で防衛戦が見つかった");
+        be.finish(level, true);
+        helper.assertTrue(LureBeaconBlockEntity.activeNear(level, near) != be, "撤収しても防衛戦が残っている");
+        helper.succeed();
+    }
+
+    /**
+     * 壊す物: ふつうの部隊は守りの物（ガラス・扉）だけ、破砕型はチェストも壊す。壊した物は中身ごと持ち去り、元の場所に建て直しの印が付く。
+     * 起動した人以外に倒されると、持ち去った物はビーコンの枠へ戻る（中身ごと）。
+     */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 100)
+    public static void breakersCarryOffContainersWithTheirContents(GameTestHelper helper) {
+        LureBeaconBlockEntity be = beacon(helper);
+        var level = helper.getLevel();
+        BlockPos glass = new BlockPos(1, 1, 1), chest = new BlockPos(5, 1, 5);
+        helper.setBlock(glass, Blocks.GLASS);
+        helper.setBlock(chest, Blocks.CHEST);
+        var box = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getBlockEntity(chest);
+        box.setItem(0, new ItemStack(Items.DIAMOND, 5));
+        RuinAndroid grunt = SinguloEntities.BLADE_ANDROID.get().create(level);
+        RuinAndroid breaker = SinguloEntities.AXE_ANDROID.get().create(level);
+        for (RuinAndroid a : List.of(grunt, breaker)) {
+            Vec3 at = helper.absoluteVec(new Vec3(3.5, 1, 0.5));
+            a.moveTo(at.x, at.y, at.z, 0, 0);
+            a.setNoAi(true);
+            level.addFreshEntity(a);
+            be.adoptForTest(level, a);
+        }
+        breaker.setRaidBreaker(true);
+        helper.assertTrue(RaidBreach.mayBreak(level, grunt, be, helper.absolutePos(glass)), "ふつうの部隊がガラスを壊せない");
+        helper.assertTrue(RaidBreach.mayBreak(level, grunt, be, helper.absolutePos(chest)), "ふつうの部隊がチェストを壊せない");
+        helper.assertFalse(RaidBreach.mayBreak(level, breaker, be, helper.absolutePos(BEACON)), "ビーコン自体を壊せる");
+        helper.assertTrue(RaidBreach.mayBreak(level, breaker, be, helper.absolutePos(chest)), "破砕型がチェストを壊せない");
+        RaidBreach.breakAndCarry(level, breaker, be, helper.absolutePos(chest));
+        helper.assertBlockNotPresent(Blocks.CHEST, chest);
+        helper.assertTrue(breaker.raidLoot().size() == 1 && breaker.raidLoot().get(0).is(Items.CHEST)
+                && breaker.raidLoot().get(0).has(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA), "チェストを中身ごと持ち去らない");
+        helper.assertTrue(be.marks().size() == 1 && be.marks().get(0).state().is(Blocks.CHEST), "建て直しの印が付かない");
+        breaker.kill();                                   // 起動した人以外（だれでもない）に倒された: ビーコンの枠へ
+        helper.assertTrue(breaker.raidLoot().isEmpty(), "倒しても持ち去った物が残る");
+        boolean back = false;
+        for (int i = 0; i < be.rewards().getSlots(); i++) {
+            ItemStack st = be.rewards().getStackInSlot(i);
+            back |= st.is(Items.CHEST) && st.has(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
+        }
+        helper.assertTrue(back, "取り返したチェストがビーコンの枠に入らない");
+        helper.setBlock(chest, Blocks.CHEST);              // 置き直すと印は消える
+        helper.succeedWhen(() -> helper.assertTrue(be.marks().isEmpty(), "置き直しても印が消えない"));
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void troopsRespectSurvivalMiningRules(GameTestHelper helper) {
+        var be = beacon(helper);
+        var level = helper.getLevel();
+        var grunt = SinguloEntities.BLADE_ANDROID.get().create(level);
+        var pos = new BlockPos(1, 1, 1);
+        var absolute = helper.absolutePos(pos);
+        grunt.moveTo(Vec3.atCenterOf(absolute.above()));
+        be.adoptForTest(level, grunt);
+        for (var block : List.of(Blocks.STONE, Blocks.OBSIDIAN, SinguloBlocks.GENESIS_CORE.get(), SinguloBlocks.RAID_HOLOGRAM.get())) {
+            helper.setBlock(pos, block);
+            helper.assertTrue(RaidBreach.mayBreak(level, grunt, be, absolute), "採掘できない: " + block);
+        }
+        var hull = SinguloBlocks.PRESSURE_HULL.get().defaultBlockState();
+        helper.setBlock(pos, hull.setValue(PressureHullBlock.SEALED, true));
+        helper.assertFalse(RaidBreach.mayBreak(level, grunt, be, absolute), "封印中の耐圧殻を壊せる");
+        helper.setBlock(pos, hull);
+        helper.assertTrue(RaidBreach.mayBreak(level, grunt, be, absolute), "封印解除後の耐圧殻を壊せない");
+        helper.setBlock(pos, Blocks.BEDROCK);
+        helper.assertFalse(RaidBreach.breakAndCarry(level, grunt, be, absolute), "岩盤を壊せる");
+        helper.assertBlockPresent(Blocks.BEDROCK, pos);
+        be.finish(level, true);
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 120)
+    public static void raidersShareOneGlassWall(GameTestHelper h) {
+        var beacon = beacon(h);
+        var level = h.getLevel();
+        BlockPos wall = new BlockPos(1, 1, 3);
+        h.setBlock(wall, Blocks.GLASS);
+        var miners = new java.util.ArrayList<RuinAndroid>();
+        for (int i = 0; i < 2; i++) {
+            var a = SinguloEntities.BLADE_ANDROID.get().create(level);
+            a.moveTo(h.absoluteVec(new Vec3(0.5, 1, 3.5)));
+            a.setNoAi(true);
+            level.addFreshEntity(a);
+            beacon.adoptForTest(level, a);
+            miners.add(a);
+        }
+        h.runAfterDelay(25, () -> {
+            var goals = new java.util.ArrayList<io.github.genichimaruo.singulo.raid.RaidBreachGoal>();
+            for (var a : miners) {
+                a.tickCount -= a.tickCount % 5;
+                var goal = new io.github.genichimaruo.singulo.raid.RaidBreachGoal(a);
+                goal.forceStuckForTest();
+                h.assertTrue(goal.canUse(), "ガラスを採掘対象に選ばない");
+                goal.start();
+                h.assertTrue(a.state() == RuinAndroid.STATE_MINING, "採掘モーションにならない");
+                goals.add(goal);
+            }
+            int total = RaidBreach.breakTicks(level, h.absolutePos(wall));
+            for (int tick = 0; tick < (total + 1) / 2; tick++) goals.forEach(g -> g.tick());
+            h.assertBlockNotPresent(Blocks.GLASS, wall);
+            h.assertTrue(miners.stream().mapToInt(a -> a.raidLoot().size()).sum() == 1, "壁の持ち去りが重複した");
+            goals.forEach(g -> g.stop());
+            // A single breaker keeps working while it has a combat target and finishes just as fast.
+            h.setBlock(wall, Blocks.GLASS);
+            var breaker = miners.get(0);
+            breaker.setRaidBreaker(true);
+            h.assertTrue(breaker.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE) >= 0.85,
+                    "破砕型のノックバック耐性がない");
+            breaker.setTarget(miners.get(1));
+            var breach = goals.get(0);
+            h.assertTrue(breach.canUse(), "破砕型が壁より反撃を優先した");
+            breach.start();
+            for (int tick = 0; tick < total / 2; tick++) {
+                if (!breach.canContinueToUse()) break;
+                breach.tick();
+            }
+            h.assertBlockNotPresent(Blocks.GLASS, wall);
+            breach.stop();
+            // A combat target is visible through the gate glass but unreachable through barrier glass behind it.
+            var grunt = miners.get(1);
+            breaker.moveTo(h.absoluteVec(new Vec3(3.5, 1, 3.5)));
+            grunt.setTarget(breaker);
+            var gate = SinguloBlocks.ANDROID_GATE_GLASS.get();
+            var barrier = SinguloBlocks.ANDROID_BARRIER_GLASS_PATTERNED.get();
+            h.setBlock(wall.above(), gate);
+            var goal = goals.get(1);
+            h.assertFalse(goal.canUse(), "護衛に届くのに透過ガラスを掘ろうとした");
+            var blocking = wall.offset(1, 1, 0);
+            h.setBlock(blocking, barrier);
+            h.assertTrue(goal.canUse(), "護衛との間にある遮断ガラスを無視した");
+            goal.start();
+            int ticks = RaidBreach.breakTicks(level, h.absolutePos(blocking));
+            for (int tick = 0; tick < ticks; tick++) goal.tick();
+            h.assertBlockNotPresent(barrier, blocking);
+            h.assertBlockPresent(gate, wall.above());
+            goal.stop();
+            beacon.finish(level, true);
+            h.succeed();
+        });
+    }
+
+    private static LureBeaconBlockEntity tacticArena(GameTestHelper h, BlockPos beaconPos) {
+        for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) {
+            for (int y = 0; y < beaconPos.getY(); y++) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+        }
+        h.setBlock(beaconPos, SinguloBlocks.LURE_BEACON.get());
+        return (LureBeaconBlockEntity)h.getBlockEntity(beaconPos);
+    }
+
+    private static RuinAndroid deploy(GameTestHelper h, LureBeaconBlockEntity beacon, int y, int role) {
+        var a = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
+        a.moveTo(h.absoluteVec(new Vec3(0.5, y, 3.5)));
+        a.setRaidTactic(role);
+        a.setRaidBuilder(role == RaidWaves.ROLE_CLIMBER);
+        h.getLevel().addFreshEntity(a);
+        beacon.adoptForTest(h.getLevel(), a);
+        return a;
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    public static void raiderTunnelsUnderFlatApproach(GameTestHelper h) {
+        var beacon = tacticArena(h, new BlockPos(6, 3, 3));
+        deploy(h, beacon, 3, RaidWaves.ROLE_TUNNELER);
+        h.succeedWhen(() -> {
+            h.assertTrue(beacon.marks().stream().anyMatch(m -> m.pos().getY() < beacon.getBlockPos().getY()), "地面を掘らなかった");
+            h.assertTrue(beacon.integrity() < LureBeaconBlockEntity.MAX_INTEGRITY, "掘削後にビーコンに届かない");
+            beacon.finish(h.getLevel(), true);
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 450)
+    public static void raiderClimbsOverFlatApproach(GameTestHelper h) {
+        var beacon = tacticArena(h, new BlockPos(6, 1, 3));
+        deploy(h, beacon, 1, RaidWaves.ROLE_CLIMBER);
+        h.succeedWhen(() -> {
+            h.assertTrue(beacon.holograms().stream().anyMatch(p -> p.getY() > beacon.getBlockPos().getY()), "高所に足場を架けない");
+            h.assertTrue(beacon.integrity() < LureBeaconBlockEntity.MAX_INTEGRITY, "高所からビーコンに届かない");
+            beacon.finish(h.getLevel(), true);
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 120)
+    public static void chargeBreachesOnImpact(GameTestHelper h) {
+        var beacon = tacticArena(h, new BlockPos(6, 1, 3));
+        BlockPos wall = new BlockPos(4, 1, 3);
+        h.setBlock(wall, Blocks.GLASS);
+        var charger = deploy(h, beacon, 1, RaidWaves.ROLE_CHARGER);
+        h.succeedWhen(() -> {
+            h.assertTrue(h.getLevel().getBlockState(h.absolutePos(wall)).isAir(), "突進が壁に届かない: " + charger.position().subtract(Vec3.atLowerCornerOf(h.absolutePos(BlockPos.ZERO))) + " pose=" + charger.state());
+            h.assertTrue(charger.raidLoot().size() == 1, "突進で壊した壁を持ち去らない");
+            beacon.finish(h.getLevel(), true);
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 240)
+    public static void raiderMinesBarrierGlassWithinBeaconReach(GameTestHelper helper) {
+        var beacon = beacon(helper);
+        var level = helper.getLevel();
+        var glass = SinguloBlocks.ANDROID_BARRIER_GLASS.get();
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                for (int y = 0; y < 3; y++) helper.setBlock(BEACON.offset(dx, y, dz), glass);
+            }
+        }
+        var grunt = SinguloEntities.BLADE_ANDROID.get().create(level);
+        grunt.moveTo(helper.absoluteVec(new Vec3(1.5, 1, 3.5)));
+        level.addFreshEntity(grunt);
+        beacon.adoptForTest(level, grunt);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(beacon.marks().stream().anyMatch(mark -> mark.state().is(glass)), "至近距離の遮断ガラスを壊さない");
+            beacon.finish(level, true);
+        });
+    }
+
+    /** 石の壁で囲まれたビーコン: 外に降りた部隊は、遠回りの道もないので、壁の石を壊して入る（囲いの内側には降りない）。 */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void walledInBeaconIsBreachedFromOutside(GameTestHelper helper) {
+        LureBeaconBlockEntity be = beacon(helper);
+        var level = helper.getLevel();
+        for (int x = 1; x <= 5; x++) {
+            for (int z = 1; z <= 5; z++) {
+                if (x == 1 || x == 5 || z == 1 || z == 5) {
+                    helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+                    helper.setBlock(new BlockPos(x, 2, z), Blocks.STONE);
+                }
+            }
+        }
+        RuinAndroid grunt = SinguloEntities.BLADE_ANDROID.get().create(level);
+        Vec3 at = helper.absoluteVec(new Vec3(0.5, 1, 3.5));
+        grunt.moveTo(at.x, at.y, at.z, 0, 0);
+        level.addFreshEntity(grunt);
+        be.adoptForTest(level, grunt);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(be.marks().stream().anyMatch(m -> m.state().is(Blocks.STONE)), "壁の石を壊さない");
+            be.finish(level, true);
+        });
+    }
+
+    /** 架橋係: ビーコンが崖の上にあると、足場を置いて登り、ビーコンを叩く。足場は防衛戦が終わると消える。 */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    public static void buildersClimbWithHologramsThatVanish(GameTestHelper helper) {
+        var level = helper.getLevel();
+        for (int x = 0; x < 7; x++) {
+            for (int z = 0; z < 7; z++) {
+                helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+                if (x >= 4) {
+                    for (int y = 1; y <= 3; y++) helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);   // 高さ3の崖
+                }
+            }
+        }
+        BlockPos top = new BlockPos(5, 4, 3);
+        helper.setBlock(top, SinguloBlocks.LURE_BEACON.get());
+        LureBeaconBlockEntity be = (LureBeaconBlockEntity) helper.getBlockEntity(top);
+        RuinAndroid builder = SinguloEntities.BIT_ANDROID.get().create(level);
+        Vec3 at = helper.absoluteVec(new Vec3(1.5, 1, 3.5));
+        builder.moveTo(at.x, at.y, at.z, 0, 0);
+        level.addFreshEntity(builder);
+        be.adoptForTest(level, builder);
+        builder.setRaidBuilder(true);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(be.integrity() < LureBeaconBlockEntity.MAX_INTEGRITY, "崖の上のビーコンへ届かない（足場 " + be.holograms().size() + "）");
+            helper.assertTrue(!be.holograms().isEmpty(), "足場を置かずに届いた");
+            var placed = List.copyOf(be.holograms());
+            be.finish(level, true);
+            for (BlockPos p : placed) {
+                helper.assertTrue(level.getBlockState(p).isAir(), "防衛戦が終わっても足場が残る: " + p);
+            }
+        });
+    }
+
+    /** 架橋係: 深い谷（落ちれば戻れない）の向こうのビーコンへは、足もとの高さのまま谷に橋を架けて渡る。 */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    public static void buildersBridgeARavine(GameTestHelper helper) {
+        var level = helper.getLevel();
+        for (int x = 0; x < 7; x++) {
+            for (int z = 0; z < 7; z++) {
+                helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+                if (x <= 1 || x >= 4) helper.setBlock(new BlockPos(x, 5, z), Blocks.STONE);   // 高さ5の台が2つ、間が谷
+            }
+        }
+        BlockPos top = new BlockPos(5, 6, 3);
+        helper.setBlock(top, SinguloBlocks.LURE_BEACON.get());
+        LureBeaconBlockEntity be = (LureBeaconBlockEntity) helper.getBlockEntity(top);
+        RuinAndroid builder = SinguloEntities.BIT_ANDROID.get().create(level);
+        Vec3 at = helper.absoluteVec(new Vec3(0.5, 6, 3.5));
+        builder.moveTo(at.x, at.y, at.z, 0, 0);
+        level.addFreshEntity(builder);
+        be.adoptForTest(level, builder);
+        builder.setRaidBuilder(true);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(be.integrity() < LureBeaconBlockEntity.MAX_INTEGRITY, "谷の向こうのビーコンへ届かない（足場 " + be.holograms().size() + "）");
+            helper.assertTrue(be.holograms().contains(helper.absolutePos(new BlockPos(2, 5, 3)))
+                    && be.holograms().contains(helper.absolutePos(new BlockPos(3, 5, 3))), "谷に橋を架けていない: " + be.holograms());
+            be.finish(level, true);
+        });
+    }
+
+    /** 防衛戦の部隊に持たせた装甲板（重装型）は、倒しても落ちない。 */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void raidersDropNoLentEquipment(GameTestHelper helper) {
+        LureBeaconBlockEntity be = beacon(helper);
+        var level = helper.getLevel();
+        RuinAndroid armored = SinguloEntities.BLADE_ANDROID.get().create(level);
+        Vec3 at = helper.absoluteVec(new Vec3(0.5, 1, 0.5));
+        armored.moveTo(at.x, at.y, at.z, 0, 0);
+        armored.setNoAi(true);
+        level.addFreshEntity(armored);
+        be.adoptForTest(level, armored);
+        armored.inventory().setItem(RuinAndroid.SLOT_PLATE, new ItemStack(io.github.genichimaruo.singulo.registry.SinguloItems.ANDROID_ARMOR_PLATE_3.get()));
+        armored.kill();
+        var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(4),
+                e -> e.getItem().getItem() instanceof io.github.genichimaruo.singulo.android.AndroidArmorPlateItem);
+        helper.assertTrue(drops.isEmpty(), "部隊の装甲板が落ちた");
+        be.finish(level, true);
+        helper.succeed();
+    }
+
+    /** 起動した人が倒すと、持ち去られた物はその人の持ち物へすぐ入る。 */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void starterTakesBackLootDirectly(GameTestHelper helper) {
+        LureBeaconBlockEntity be = beacon(helper);
+        var level = helper.getLevel();
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        RuinAndroid a = SinguloEntities.BLADE_ANDROID.get().create(level);
+        Vec3 at = helper.absoluteVec(new Vec3(1.5, 1, 1.5));
+        a.moveTo(at.x, at.y, at.z, 0, 0);
+        a.setNoAi(true);
+        level.addFreshEntity(a);
+        be.adoptForTest(level, a);
+        be.setStarterForTest(player.getUUID());
+        a.raidLoot().add(new ItemStack(Items.OAK_DOOR));
+        a.hurt(level.damageSources().playerAttack(player), 10_000);
+        helper.assertTrue(player.getInventory().contains(new ItemStack(Items.OAK_DOOR)), "起動した人の持ち物に戻らない");
+        helper.assertTrue(rewardCount(be) == 0, "起動した人が倒したのに、ビーコンの枠へ入った");
+        be.finish(level, true);
+        helper.succeed();
+    }
+
+    /** 指揮官を倒すと、防衛素材を1つ選べる。選ぶと、その素材が報酬の枠へ入る。 */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void commanderDefeatLetsYouPickAMaterial(GameTestHelper helper) {
+        LureBeaconBlockEntity be = beacon(helper);
+        var level = helper.getLevel();
+        RuinAndroid a = SinguloEntities.SABER_ANDROID.get().create(level);
+        Vec3 at = helper.absoluteVec(new Vec3(1.5, 1, 1.5));
+        a.moveTo(at.x, at.y, at.z, 0, 0);
+        a.setNoAi(true);
+        level.addFreshEntity(a);
+        be.adoptForTest(level, a);
+        a.joinRaid(net.minecraft.core.GlobalPos.of(level.dimension(), helper.absolutePos(BEACON)), be.session(), 1, true);
+        a.kill();
+        helper.assertTrue(be.choices() == 1, "指揮官を倒しても選べない: " + be.choices());
+        be.press(level, helper.makeMockServerPlayerInLevel(), LureBeaconBlockEntity.BUTTON_CHOOSE + 2);
+        helper.assertTrue(be.choices() == 0 && rewardCount(be) == LureBeaconBlockEntity.CHOICE_COUNT
+                && be.rewards().getStackInSlot(0).is(item("regenerative_plating")), "選んだ素材が枠に入らない");
+        be.finish(level, true);
+        helper.succeed();
+    }
+
+    /** 自己修復の装甲壁: 部隊に崩されると通り抜けられ、しばらくするとその場で直る。持ち去られない。 */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = io.github.genichimaruo.singulo.raid.RaidArmorWallBlock.REPAIR_TICKS + 60)
+    public static void armorWallRepairsItself(GameTestHelper helper) {
+        LureBeaconBlockEntity be = beacon(helper);
+        var level = helper.getLevel();
+        BlockPos wall = new BlockPos(1, 1, 3);
+        helper.setBlock(wall, SinguloBlocks.REGENERATING_ARMOR_WALL.get());
+        RuinAndroid a = SinguloEntities.BLADE_ANDROID.get().create(level);
+        Vec3 at = helper.absoluteVec(new Vec3(5.5, 1, 5.5));
+        a.moveTo(at.x, at.y, at.z, 0, 0);
+        a.setNoAi(true);
+        level.addFreshEntity(a);
+        be.adoptForTest(level, a);
+        helper.assertTrue(RaidBreach.mayBreak(level, a, be, helper.absolutePos(wall)), "ふつうの部隊が装甲壁を崩せない");
+        RaidBreach.breakAndCarry(level, a, be, helper.absolutePos(wall));
+        var down = level.getBlockState(helper.absolutePos(wall));
+        helper.assertTrue(down.is(SinguloBlocks.REGENERATING_ARMOR_WALL.get())
+                && !io.github.genichimaruo.singulo.raid.RaidArmorWallBlock.standing(down)
+                && down.getCollisionShape(level, helper.absolutePos(wall)).isEmpty(), "崩れた壁を通り抜けられない");
+        helper.assertTrue(a.raidLoot().isEmpty() && be.marks().isEmpty(), "装甲壁が持ち去られた・印が付いた");
+        be.finish(level, true);
+        helper.succeedWhen(() -> helper.assertTrue(io.github.genichimaruo.singulo.raid.RaidArmorWallBlock.standing(
+                level.getBlockState(helper.absolutePos(wall))), "装甲壁が直らない"));
+    }
+
+    /** 重力井戸の罠: まわりの敵を引き寄せて足を止め、しばらく休む。破砕型は何度か妨害を受けると振り切る。 */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void gravityTrapRootsEnemiesAndBreakersShrug(GameTestHelper helper) {
+        LureBeaconBlockEntity be = beacon(helper);
+        var level = helper.getLevel();
+        BlockPos trap = new BlockPos(3, 0, 1);
+        helper.setBlock(trap, SinguloBlocks.GRAVITY_WELL_TRAP.get());
+        var zombie = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(5, 1, 1));
+        var state = level.getBlockState(helper.absolutePos(trap));
+        int n = io.github.genichimaruo.singulo.raid.GravityWellTrapBlock.spring(level, helper.absolutePos(trap), state);
+        helper.assertTrue(n >= 1 && zombie.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "罠が敵の足を止めない");
+        helper.assertFalse(level.getBlockState(helper.absolutePos(trap)).getValue(io.github.genichimaruo.singulo.machine.AbstractMachineBlock.LIT),
+                "罠が休まない");
+        RuinAndroid breaker = SinguloEntities.AXE_ANDROID.get().create(level);
+        Vec3 at = helper.absoluteVec(new Vec3(5.5, 1, 5.5));
+        breaker.moveTo(at.x, at.y, at.z, 0, 0);
+        breaker.setNoAi(true);
+        level.addFreshEntity(breaker);
+        be.adoptForTest(level, breaker);
+        breaker.setRaidBreaker(true);
+        for (int i = 0; i < RaidBreach.SHRUG_AFTER; i++) {
+            breaker.jamFor(20);
+        }
+        helper.assertTrue(breaker.jammed() && breaker.raidShrugging(), "妨害を何度受けても振り切りの構えにならない");
+        helper.assertTrue(breaker.raidResistsDisruption(), "振り切りの構えでも妨害を受ける");
+        be.finish(level, true);
+        helper.succeed();
+    }
+
+    /** 警備ドローンの部隊は、ビーコンの上へ飛んで撃ち、耐久を削る。 */
+    @GameTest(template = EMPTY, batch = BATCH + "_drone", timeoutTicks = 300)   // 単独で: 隣の試験の砲台・ジャマーに落とされない
+    public static void raidDronesShootTheBeacon(GameTestHelper helper) {
+        LureBeaconBlockEntity be = beacon(helper);
+        var level = helper.getLevel();
+        var drone = SinguloEntities.SECURITY_DRONE.get().create(level);
+        Vec3 at = helper.absoluteVec(new Vec3(3.5, 3, 5.5));
+        drone.moveTo(at.x, at.y, at.z, 0, 0);
+        level.addFreshEntity(drone);
+        be.adoptForTest(level, drone);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(be.integrity() < LureBeaconBlockEntity.MAX_INTEGRITY, "ドローンがビーコンを撃たない");
+            be.finish(level, true);
+            helper.assertTrue(drone.isRemoved(), "撤収してもドローンが残る");
+        });
+    }
+
+    /**
+     * 運び手のドローン: ぶら下げたアンドロイドは、運ばれている間は動かず、区画の縁で下ろされると動き出す。下ろしたドローンは
+     * 狩り手になる。運び手が落とされたら、アンドロイドはその場に落ちる。
+     */
+    @GameTest(template = EMPTY, batch = BATCH + "_carrier", timeoutTicks = 200)
+    public static void carrierDronesDropTheirAndroid(GameTestHelper helper) {
+        LureBeaconBlockEntity be = beacon(helper);
+        var level = helper.getLevel();
+        var carrier = SinguloEntities.SECURITY_DRONE.get().create(level);
+        var shotDown = SinguloEntities.SECURITY_DRONE.get().create(level);
+        RuinAndroid carried = SinguloEntities.BLADE_ANDROID.get().create(level);
+        RuinAndroid falling = SinguloEntities.BLADE_ANDROID.get().create(level);
+        Vec3 at = helper.absoluteVec(new Vec3(3.5, 4.5, 5.5)), at2 = helper.absoluteVec(new Vec3(1.5, 4.5, 1.5));
+        carrier.moveTo(at.x, at.y, at.z, 0, 0);
+        shotDown.moveTo(at2.x, at2.y, at2.z, 0, 0);
+        carried.moveTo(at.x, at.y - 2, at.z, 0, 0);
+        falling.moveTo(at2.x, at2.y - 2, at2.z, 0, 0);
+        for (var e : List.of(carrier, shotDown, carried, falling)) {
+            level.addFreshEntity(e);
+            be.adoptForTest(level, (io.github.genichimaruo.singulo.raid.Raider) e);
+        }
+        carrier.setRaidRole(true);
+        shotDown.setRaidRole(true);
+        helper.assertTrue(carried.startRiding(carrier, true) && falling.startRiding(shotDown, true) && carrier.carrying(),
+                "運び手がアンドロイドをつかまない");
+        helper.assertTrue(carried.getY() < carrier.getY(), "アンドロイドがドローンの下にぶら下がらない");
+        shotDown.kill();
+        helper.assertFalse(falling.isPassenger(), "落とされた運び手が、アンドロイドを放さない");
+        helper.succeedWhen(() -> {
+            helper.assertFalse(carried.isPassenger(), "運び手がアンドロイドを下ろさない");
+            helper.assertTrue(carrier.raidHunter() && !carrier.raidCarrier(), "下ろしたあと狩り手にならない");
+            be.finish(level, true);
+        });
+    }
+
+    /** 狩り手のドローンは、ビーコンのそばの護衛のアンドロイドを狙う（運び手は運んでいる間は戦わない）。 */
+    @GameTest(template = EMPTY, batch = BATCH + "_hunter", timeoutTicks = 200)
+    public static void hunterDronesTargetGuards(GameTestHelper helper) {
+        LureBeaconBlockEntity be = beacon(helper);
+        var level = helper.getLevel();
+        var hunter = SinguloEntities.SECURITY_DRONE.get().create(level);
+        Vec3 at = helper.absoluteVec(new Vec3(3.5, 3.5, 0.5));
+        hunter.moveTo(at.x, at.y, at.z, 0, 0);
+        level.addFreshEntity(hunter);
+        be.adoptForTest(level, hunter);
+        hunter.setRaidRole(false);
+        RuinAndroid guard = SinguloEntities.SABER_ANDROID.get().create(level);
+        Vec3 gt = helper.absoluteVec(new Vec3(5.5, 1, 5.5));
+        guard.moveTo(gt.x, gt.y, gt.z, 0, 0);
+        guard.setNoAi(true);
+        level.addFreshEntity(guard);
+        guard.makeGuard(null, helper.absolutePos(new BlockPos(5, 1, 5)), RuinAndroid.MODE_GUARD, 0);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(hunter.getTarget() == guard, "狩り手が護衛を狙わない");
+            be.finish(level, true);
+            guard.discard();
+        });
+    }
+
+    /** 護衛: 迎撃に参加する護衛はビーコンの範囲の部隊を狙い、続ける護衛は打ってきた相手にだけ応じる。 */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void guardsInterceptOnlyWhenAsked(GameTestHelper helper) {
+        LureBeaconBlockEntity be = beacon(helper);
+        var level = helper.getLevel();
+        RuinAndroid raider = SinguloEntities.BLADE_ANDROID.get().create(level);
+        RuinAndroid guard = SinguloEntities.SABER_ANDROID.get().create(level);
+        Vec3 at = helper.absoluteVec(new Vec3(0.5, 1, 0.5));
+        raider.moveTo(at.x, at.y, at.z, 0, 0);
+        raider.setNoAi(true);
+        level.addFreshEntity(raider);
+        be.adoptForTest(level, raider);
+        Vec3 gt = helper.absoluteVec(new Vec3(5.5, 1, 5.5));
+        guard.moveTo(gt.x, gt.y, gt.z, 0, 0);
+        guard.setNoAi(true);
+        level.addFreshEntity(guard);
+        guard.makeGuard(null, helper.absolutePos(new BlockPos(5, 1, 5)), RuinAndroid.MODE_GUARD, 0);
+        helper.assertTrue(guard.raidIntercept() && guard.guardTargetsForTest(raider), "迎撃に参加する護衛が部隊を狙わない");
+        guard.setRaidIntercept(false);
+        helper.assertFalse(guard.guardTargetsForTest(raider), "続ける護衛が、打ってこない部隊を狙う");
+        be.finish(level, true);
+        helper.succeed();
+    }
+
+    private static int rewardCount(LureBeaconBlockEntity be) {
+        int n = 0;
+        for (int i = 0; i < be.rewards().getSlots(); i++) {
+            n += be.rewards().getStackInSlot(i).getCount();
+        }
+        return n;
+    }
+}

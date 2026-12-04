@@ -1243,6 +1243,16 @@ _upgrade_recipes(R, {})
 from building_variants import GLASS_WALL_BASES as _GLASS_WALL_BASES, GLASS_WALL_SHAPES as _GLASS_WALL_SHAPES
 _variants(_GLASS_WALL_BASES, _GLASS_WALL_SHAPES)
 
+# 0.25.0 拠点防衛戦の誘引ビーコン（一覧の番号がずれないよう、最後に足す）
+from raid_content import recipes as _raid_recipes
+_raid_shaped = {}
+_raid_recipes(R, _raid_shaped)
+for _name, _shape in _raid_shaped.items():
+    _rows, _key = _shape
+    assert {mat: sum(row.count(ch) for row in _rows) for ch, mat in _key.items()} == RECIPES[_name]['inputs'], _name
+    SHAPED[_name] = _shape
+    RECIPES[_name]['shape'] = _shape
+
 # Apply saved boards after all content modules and optional recipes are registered.
 from assembly_shapes import load_edits
 load_edits(RECIPES)
