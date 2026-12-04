@@ -47,6 +47,8 @@
     "SodiumRayleighVertexMixin",
     "SodiumRayleighColorMixin",
     "SodiumRayleighShaderMixin",
+    "SodiumLightTextureMixin",
+    "SodiumRayleighRebuildMixin",
     "DistantHorizonsLightmapMixin"
   ],
   "refmap": "singulo.refmap.json"
