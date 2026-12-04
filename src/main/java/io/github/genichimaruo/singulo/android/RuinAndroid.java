@@ -311,6 +311,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 妨害で止まっているか（{@link io.github.genichimaruo.singulo.ruin.AndroidJam}）。目の光が消え、火花が散る。 */
     private static final EntityDataAccessor<Boolean> JAMMED = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.BOOLEAN);
     /** 防衛戦の指揮官か（背中に光の陣を出すため、クライアントへ送る）。 */
+    private static final EntityDataAccessor<Boolean> RAID_BREAKER = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> RAID_COMMANDER = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.BOOLEAN);
     /** 武器の改造の回数（{@link AndroidUpgrades#weapon}。鞭の長さ・ビットの数などの見た目のため、手元にも送る）。 */
     private static final EntityDataAccessor<Integer> WEAPON_LEVEL = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
@@ -2187,6 +2188,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         entityData.define(GESTURE, GESTURE_NONE);
         entityData.define(NAPPING, false);
         entityData.define(RAID_COMMANDER, false);
+        entityData.define(RAID_BREAKER, false);
         entityData.define(TOOL, TOOL_PICKAXE);
     }
 
@@ -2487,7 +2489,6 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     static final double RAID_RETALIATE = 5, RAID_LEASH = 8;
     /** 破砕型か（保存する。大きさと遅さは属性の補正として保存される）。 */
     private static final UUID RAID_BRACING = io.github.genichimaruo.singulo.compat.Legacy.uuid(io.github.genichimaruo.singulo.Singulo.id("raid_bracing"));
-    private boolean raidBreaker;
     /** 架橋係か（足場のない所にホログラムの足場を置く。保存する）。 */
     private boolean raidBuilder;
     private int raidTactic;
@@ -2509,7 +2510,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     /** 破砕型にする（ビーコンが降ろすとき）。 */
     public void setRaidBreaker(boolean breaker) {
-        raidBreaker = breaker;
+        entityData.set(RAID_BREAKER, breaker);
         var resistance = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE);
         if (resistance == null) return;
         if (breaker && resistance.getModifier(RAID_BRACING) == null) {
@@ -2519,9 +2520,19 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         }
     }
 
+    /** 1.20.1 has no vanilla SCALE attribute. Mirror the later raid multiplier on both sides. */
+    public float raidScale() {
+        return raidBreaker() ? 1 + (float) io.github.genichimaruo.singulo.raid.RaidWaves.BREAKER_SCALE : 1;
+    }
+
+    @Override
+    public float getScale() {
+        return super.getScale() * raidScale();
+    }
+
     @Override
     public boolean raidBreaker() {
-        return raidBreaker;
+        return entityData.get(RAID_BREAKER);
     }
 
     /** 架橋係にする（ビーコンが降ろすとき）。 */
@@ -2560,7 +2571,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
      * 破砕型は {@link io.github.genichimaruo.singulo.raid.RaidBreach#SHRUG_AFTER} 回受けると、振り切りの構えになる。
      */
     public boolean raidResistsDisruption() {
-        if (!raider() || !raidBreaker) {
+        if (!raider() || !raidBreaker()) {
             return false;
         }
         if (raidShrugging) {
@@ -3176,6 +3187,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
+        if (RAID_BREAKER.equals(key)) refreshDimensions();
         if (NAPPING.equals(key) && level().isClientSide && tickCount == 0) {
             napLidsO = napLids = napping() ? 1 : 0;
         }
@@ -3983,7 +3995,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             raid.putLong("session", raidSession);
             raid.putFloat("attack", raidAttack);
             raid.putBoolean("commander", raidCommander());
-            raid.putBoolean("breaker", raidBreaker);
+            raid.putBoolean("breaker", raidBreaker());
             raid.putBoolean("builder", raidBuilder);
             raid.putInt("tactic", raidTactic);
             if (!raidLoot.isEmpty()) {

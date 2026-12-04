@@ -131,7 +131,8 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
 
     @Override
     protected void scale(RuinAndroid android, PoseStack pose, float partialTick) {
-        pose.scale(SCALE, SCALE, SCALE);
+        float scale = SCALE * android.raidScale();
+        pose.scale(scale, scale, scale);
     }
 
     /**
