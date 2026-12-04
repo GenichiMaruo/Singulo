@@ -136,6 +136,7 @@ public final class ServerConfig {
     public static final ModConfigSpec.DoubleValue RAID_STRENGTH_MULTIPLIER;
     public static final ModConfigSpec.IntValue RAID_CONCURRENT_LIMIT;
     public static final ModConfigSpec.IntValue RAID_CONCURRENT_PER_PLAYER;
+    public static final ModConfigSpec.DoubleValue RAID_DEVICE_POWER_GROWTH;
     public static final ModConfigSpec.BooleanValue RAID_BLOCK_BREAKING;
     public static final ModConfigSpec.BooleanValue RAID_BREAK_OTHER_MOD_CONTENTS;
     public static final ModConfigSpec.IntValue TEMPLATE_USES;
@@ -297,6 +298,7 @@ public final class ServerConfig {
         ModConfigSpec.DoubleValue RAID_STRENGTH_MULTIPLIER_;
         ModConfigSpec.IntValue RAID_CONCURRENT_LIMIT_;
         ModConfigSpec.IntValue RAID_CONCURRENT_PER_PLAYER_;
+        ModConfigSpec.DoubleValue RAID_DEVICE_POWER_GROWTH_;
         ModConfigSpec.BooleanValue RAID_BLOCK_BREAKING_;
         ModConfigSpec.BooleanValue RAID_BREAK_OTHER_MOD_CONTENTS_;
         ModConfigSpec.IntValue TEMPLATE_USES_;
@@ -612,6 +614,8 @@ public final class ServerConfig {
         RAID_CONCURRENT_LIMIT_ = b.defineInRange("raidConcurrentLimit", 64, 8, 512);
         b.comment("防衛戦の参加者が1人増えるごとに、同時に出ていてよい数へ足す数", "範囲: 0〜64");
         RAID_CONCURRENT_PER_PLAYER_ = b.defineInRange("raidConcurrentPerPlayer", 8, 0, 64);
+        b.comment("防衛戦の間、ビーコンのまわりの砲台・ジャマー塔が段階の数を超えたとき、1台超えるごとに消費電力に掛ける倍率（1.0 で割増なし）", "範囲: 1.0〜10.0");
+        RAID_DEVICE_POWER_GROWTH_ = b.defineInRange("raidDevicePowerGrowth", 1.2, 1.0, 10.0);
         b.comment("防衛戦の部隊が、ビーコンの壊せる区画のブロックを壊して持ち去れるか（切っても、架橋係のホログラムの足場は置かれる）", "範囲: true / false");
         RAID_BLOCK_BREAKING_ = b.define("raidBlockBreaking", true);
         b.comment("襲撃部隊が、ほかの MOD の中身を持つブロック（機械・容器）も壊して持ち去れるか", "範囲: true / false");
@@ -812,6 +816,7 @@ public final class ServerConfig {
         RAID_STRENGTH_MULTIPLIER = RAID_STRENGTH_MULTIPLIER_;
         RAID_CONCURRENT_LIMIT = RAID_CONCURRENT_LIMIT_;
         RAID_CONCURRENT_PER_PLAYER = RAID_CONCURRENT_PER_PLAYER_;
+        RAID_DEVICE_POWER_GROWTH = RAID_DEVICE_POWER_GROWTH_;
         RAID_BLOCK_BREAKING = RAID_BLOCK_BREAKING_;
         RAID_BREAK_OTHER_MOD_CONTENTS = RAID_BREAK_OTHER_MOD_CONTENTS_;
         TEMPLATE_USES = TEMPLATE_USES_;

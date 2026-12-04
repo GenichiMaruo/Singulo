@@ -849,6 +849,50 @@ public final class RaidGameTests {
         });
     }
 
+    /**
+     * 防衛戦の過密: 段階2の割増なしの砲台は2台。電力の入った砲台が3台あると、3台とも1発の電力が1.2倍になる。電力のない砲台は数えない。
+     * 防衛戦が終わると割増は消える。
+     */
+    @GameTest(template = EMPTY, batch = BATCH + "_crowd")
+    public static void crowdedTurretsUseMorePower(GameTestHelper helper) {
+        LureBeaconBlockEntity be = beacon(helper);
+        var level = helper.getLevel();
+        RuinAndroid a = SinguloEntities.BLADE_ANDROID.get().create(level);
+        Vec3 at = helper.absoluteVec(new Vec3(0.5, 1, 0.5));
+        a.moveTo(at.x, at.y, at.z, 0, 0);
+        a.setNoAi(true);
+        level.addFreshEntity(a);
+        be.adoptForTest(level, a);                  // 段階2の防衛戦を始める
+        List<io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity> turrets = new java.util.ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            BlockPos pos = new BlockPos(i * 2, 1, 6);
+            helper.setBlock(pos, SinguloBlocks.BEAM_TURRET.get());
+            var t = (io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity) helper.getBlockEntity(pos);
+            if (i < 3) t.energy().setEnergy(t.energy().getMaxEnergyStored());   // 4台目は電力なし
+            turrets.add(t);
+        }
+        int base = io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity.TURRET_FE;
+        // 置いた設備が数えられるのは、読み込み（onLoad）が済んでから（次の tick）
+        helper.runAfterDelay(2, () -> {
+            turrets.forEach(t -> t.updateCrowding(level));
+            helper.assertTrue(RaidWaves.turretAllowance(2) == 2 && RaidWaves.jammerAllowance(5) == 2, "割増なしの数が違う");
+            for (var t : turrets) {
+                helper.assertTrue(t.cost() == base * 6 / 5, "過密の砲台の電力が1.2倍にならない: " + t.cost());
+            }
+            turrets.get(2).energy().setEnergy(0);
+            turrets.forEach(t -> t.updateCrowding(level));
+            helper.assertTrue(turrets.get(0).cost() == base, "電力のない砲台まで数えている: " + turrets.get(0).cost());
+            turrets.get(2).energy().setEnergy(turrets.get(2).energy().getMaxEnergyStored());
+            be.finish(level, true);
+            turrets.forEach(t -> t.updateCrowding(level));
+            // 全部のテストを流すと、近くのほかのテストのビーコンが防衛戦をしていることがある（そのときはそちらが数える）
+            var other = LureBeaconBlockEntity.defendingNear(level, turrets.get(0).getBlockPos(), LureBeaconBlockEntity.DEVICE_RANGE);
+            helper.assertTrue(other != be, "終わった防衛戦のビーコンが設備を数えている");
+            if (other == null) helper.assertTrue(turrets.get(0).cost() == base, "防衛戦のあとも割増が残る");
+            helper.succeed();
+        });
+    }
+
     /** 護衛: 迎撃に参加する護衛はビーコンの範囲の部隊を狙い、続ける護衛は打ってきた相手にだけ応じる。 */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void guardsInterceptOnlyWhenAsked(GameTestHelper helper) {

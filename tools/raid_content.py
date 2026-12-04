@@ -194,6 +194,7 @@ UI = {
                                            'Interceptors within the beacon range drop their task to fight the strike force and return afterward. '
                                            'Others only answer attackers'),
     'gui.singulo.lure_beacon.report.integrity': ('ビーコンの耐久 %s/%s', 'Beacon integrity %s/%s'),
+    'gui.singulo.defense_device.crowded': ('防衛戦の過密: 同じ設備 %s/%s 台、消費電力 ×%s', 'Defense overcrowded: %s/%s of this device, power use ×%s'),
     'gui.singulo.lure_beacon.report.enemies': ('出ている敵 %s', 'Enemies out: %s'),
     'gui.singulo.lure_beacon.report.next': ('次の波まで %s秒', 'Next wave in %s s'),
     'gui.singulo.lure_beacon.dir_sep': ('・', ', '),
@@ -222,6 +223,7 @@ REWARDS = {
 # 段階2〜5で約3・6・7・11個。段階の装備（護衛 2N+4 体ぶん）がそろうのに、その段階を20波まで7回ほど遊ぶ量
 COMPOSITE_CHANCE = {2: 0.03, 3: 0.06, 4: 0.075, 5: 0.12}
 # 守りの設備の素材が1回引くごとに出る割合（別の引き。4つの素材のどれか1つ）。指揮官を倒したときの1つ選べる素材とは別。
+# 防衛戦の間に割増なしで動かせる台数（RaidWaves.turretAllowance など）があるので、たくさんは要らない
 DEFENSE_CHANCE = {2: 0.02, 3: 0.025, 4: 0.03, 5: 0.04}
 
 
@@ -308,6 +310,8 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      '・待ち伏せジャマー塔: 電力で、まわりの遺構のアンドロイドとドローンを止める。\n'
      '・自己修復の装甲壁: 部隊に崩されても持ち去られず、しばらくして直る。\n'
      '・重力井戸の罠: 乗った敵のまわりを引き寄せて足を止める。電力は要らない。\n'
+     '防衛戦の間は、ビーコンから134ブロック以内で電力の入った砲台とジャマー塔を数えます。段階ごとの数（砲台: 段階2〜5で2・3・4・6台、ジャマー塔: 1・1・1・2台）を超えると、'
+     'その範囲の同じ設備はすべて、1台超えるごとに消費電力が1.2倍になります。主力は護衛のアンドロイドで、設備はその助けです。\n'
      '工場モニターで、ビーコンの波・耐久・次の波までの時間と、設備の電力を確かめられます。',
      'Defense devices',
      'Built from four materials found only in base defenses. They rarely show up in wave rewards, and defeating a commander lets you pick one. All of them work outside defenses too.\n'
@@ -315,6 +319,9 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      '- Ambush Jammer Tower: uses power to stop nearby ruin androids and drones.\n'
      '- Self-Repairing Armor Wall: knocked down but never carried off, and repairs itself.\n'
      '- Gravity Well Trap: pulls in enemies around whoever steps on it and roots them. Needs no power.\n'
+     'During a defense, powered turrets and jammer towers within 134 blocks of the beacon are counted. Above the stage\'s allowance '
+     '(turrets: 2, 3, 4, 6 for stages 2–5; jammer towers: 1, 1, 1, 2), every device of that kind in range uses 1.2 times the power for each one over. '
+     'Guard androids are the main force; devices back them up.\n'
      'The Factory Monitor shows the beacon\'s wave, integrity and time to the next wave, and each device\'s power.'),
     ('guards', '護衛のアンドロイド',
      '護衛のアンドロイドは、ビーコンの参加範囲に入った部隊を迎え撃ちに出ます。'

@@ -110,6 +110,11 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     /** 架橋係が置けるホログラムの足場の数（防衛戦1回ぶん）と、置ける距離（ビーコンから、水平）。 */
     public static final int HOLOGRAM_LIMIT = 768;
     public static final double HOLOGRAM_RANGE = DROP_MAX + 24;
+    /**
+     * 守りの設備の数を数える範囲（ビーコンからの水平の距離）。降下帯の外の縁から砲台の射程まで含める
+     * （降下地点のそばに並べて割増を逃れられないように）。
+     */
+    public static final double DEVICE_RANGE = DROP_MAX + DefenseDeviceBlockEntity.TURRET_RANGE + 4;
     /** 指揮官が降りる、シールドの縁からの距離。 */
     static final double SHIELD_EDGE_DROP = 3;
 
@@ -404,6 +409,24 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         if (level == null || level.isClientSide) return;
         Set<LureBeaconBlockEntity> set = DEFENDING.computeIfAbsent(level, l -> java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>()));
         if (on) set.add(this); else set.remove(this);
+    }
+
+    /** 水平の距離 radius 以内で防衛戦をしているビーコンのうち、いちばん近いもの（なければ null）。 */
+    @Nullable
+    public static LureBeaconBlockEntity defendingNear(Level level, BlockPos pos, double radius) {
+        Set<LureBeaconBlockEntity> set = DEFENDING.get(level);
+        if (set == null) return null;
+        LureBeaconBlockEntity best = null;
+        double bestD = radius * radius;
+        for (LureBeaconBlockEntity be : set) {
+            double dx = be.worldPosition.getX() - pos.getX(), dz = be.worldPosition.getZ() - pos.getZ();
+            double d = dx * dx + dz * dz;
+            if (!be.isRemoved() && be.active() && d <= bestD) {
+                best = be;
+                bestD = d;
+            }
+        }
+        return best;
     }
 
     /** pos が参加範囲に入る、防衛戦をしているビーコン（いちばん近いもの。なければ null）。 */

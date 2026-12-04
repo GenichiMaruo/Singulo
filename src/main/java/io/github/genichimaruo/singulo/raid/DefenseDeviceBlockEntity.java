@@ -49,6 +49,18 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
     private final boolean jammer;
     private final SinguloEnergyStorage energy;
     private int cooldown;
+    /**
+     * 防衛戦の過密の割増（0.25.0）。防衛戦をしているビーコンの {@link LureBeaconBlockEntity#DEVICE_RANGE} 以内に、同じ種類で
+     * 電力の入った設備が段階の数（{@link RaidWaves#turretAllowance}・{@link RaidWaves#jammerAllowance}）より多くあると、
+     * その範囲の同じ種類の設備はすべて、1回の消費電力が {@link RaidWaves#crowding} 倍になる（どれが超えた分かは決めない）。
+     * 1回分が蓄電を超えると撃てない。{@link #CROWD_CHECK} tick ごとに数え直す（保存しない）。
+     */
+    private int crowdCount, crowdAllowance;
+    private double crowdFactor = 1;
+    private long crowdCheckedAt = Long.MIN_VALUE;
+    static final int CROWD_CHECK = 20;
+    /** 読み込まれている設備（数えるため）。 */
+    private static final java.util.Map<Level, java.util.Set<DefenseDeviceBlockEntity>> LOADED = new java.util.WeakHashMap<>();
 
     public DefenseDeviceBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, boolean jammer) {
         super(type, pos, state);
@@ -68,14 +80,80 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
         return energy;
     }
 
-    /** 工場モニター・Jade: 1回分の電力があれば稼働（待ち受け中）、なければ電力不足。 */
+    public boolean isJammer() {
+        return jammer;
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && !level.isClientSide) {
+            LOADED.computeIfAbsent(level, l -> java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>())).add(this);
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        if (level != null) {
+            var set = LOADED.get(level);
+            if (set != null) set.remove(this);
+        }
+        super.setRemoved();
+    }
+
+    private int baseCost() {
+        return jammer ? JAMMER_FE : TURRET_FE;
+    }
+
+    /** 今の1回の消費電力（防衛戦の過密の割増を含む）。 */
+    public int cost() {
+        return (int) Math.min(Integer.MAX_VALUE, Math.round(baseCost() * crowdFactor));   // 1.2 倍などの端数の誤差で 1 FE 増えないよう四捨五入
+    }
+
+    public double crowdFactor() {
+        return crowdFactor;
+    }
+
+    /** 過密を数え直す（防衛戦をしているビーコンがなければ割増なし）。 */
+    public void updateCrowding(ServerLevel level) {
+        crowdCheckedAt = level.getGameTime();
+        var beacon = LureBeaconBlockEntity.defendingNear(level, worldPosition, LureBeaconBlockEntity.DEVICE_RANGE);
+        if (beacon == null) {
+            crowdCount = 0;
+            crowdAllowance = 0;
+            crowdFactor = 1;
+            return;
+        }
+        BlockPos c = beacon.getBlockPos();
+        double r = LureBeaconBlockEntity.DEVICE_RANGE;
+        int n = 0;
+        for (DefenseDeviceBlockEntity d : LOADED.getOrDefault(level, java.util.Set.of())) {
+            if (d.isRemoved() || d.jammer != jammer || d.energy.getEnergyStored() < d.baseCost()) continue;
+            double dx = d.worldPosition.getX() - c.getX(), dz = d.worldPosition.getZ() - c.getZ();
+            if (dx * dx + dz * dz <= r * r) n++;
+        }
+        crowdCount = n;
+        crowdAllowance = jammer ? RaidWaves.jammerAllowance(beacon.stage()) : RaidWaves.turretAllowance(beacon.stage());
+        crowdFactor = RaidWaves.crowding(n - crowdAllowance);
+    }
+
+    /**
+     * 工場モニター・Jade: 1回分の電力があれば稼働（待ち受け中）、なければ電力不足。防衛戦の過密の割増がかかっている間は注意にして、
+     * 範囲の台数と倍率を出す。
+     */
     @Override
     public io.github.genichimaruo.singulo.machine.MachineReport report() {
-        var state = energy.getEnergyStored() >= (jammer ? JAMMER_FE : TURRET_FE)
-                ? io.github.genichimaruo.singulo.machine.MachineReport.State.RUN
-                : io.github.genichimaruo.singulo.machine.MachineReport.State.NO_POWER;
-        return io.github.genichimaruo.singulo.machine.MachineReport.simple(state, getBlockState().getBlock().getName(),
-                energy.getEnergyStored(), energy.getMaxEnergyStored());
+        boolean ready = energy.getEnergyStored() >= cost();
+        boolean crowded = crowdFactor > 1;
+        var state = !ready ? io.github.genichimaruo.singulo.machine.MachineReport.State.NO_POWER
+                : crowded ? io.github.genichimaruo.singulo.machine.MachineReport.State.WARN
+                : io.github.genichimaruo.singulo.machine.MachineReport.State.RUN;
+        java.util.List<net.minecraft.network.chat.Component> details = crowded ? java.util.List.of(
+                net.minecraft.network.chat.Component.translatable("gui.singulo.defense_device.crowded", crowdCount, crowdAllowance,
+                        String.format(java.util.Locale.ROOT, "%.2f", crowdFactor))) : java.util.List.of();
+        return new io.github.genichimaruo.singulo.machine.MachineReport(state, getBlockState().getBlock().getName(), details, 0, 0,
+                energy.getEnergyStored(), energy.getMaxEnergyStored(), 0, 0, net.minecraft.world.item.ItemStack.EMPTY, 0,
+                java.util.List.of(), 0);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, DefenseDeviceBlockEntity be) {
@@ -83,7 +161,11 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
     }
 
     private void tick(ServerLevel level, BlockState state) {
-        int cost = jammer ? JAMMER_FE : TURRET_FE;
+        long now = level.getGameTime();
+        if (now - crowdCheckedAt >= CROWD_CHECK || now < crowdCheckedAt) {
+            updateCrowding(level);
+        }
+        int cost = cost();
         boolean ready = energy.getEnergyStored() >= cost;
         if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != ready) {
             level.setBlock(worldPosition, state.setValue(AbstractMachineBlock.LIT, ready), 3);
@@ -128,7 +210,7 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
             cooldown = 5;
             return;
         }
-        energy.consume(TURRET_FE);
+        energy.consume(cost());
         cooldown = TURRET_INTERVAL;
         Vec3 eye = Vec3.atCenterOf(worldPosition).add(0, 0.7, 0);
         Vec3 to = target.position().add(0, target.getBbHeight() * 0.5, 0);
@@ -153,7 +235,7 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
             cooldown = 10;
             return;
         }
-        energy.consume(JAMMER_FE);
+        energy.consume(cost());
         cooldown = JAMMER_INTERVAL;
         AndroidJam.jamFor(level, c, JAMMER_RADIUS, JAMMER_TICKS);
         level.playSound(null, worldPosition, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.BLOCKS, 0.6F, 1.8F);

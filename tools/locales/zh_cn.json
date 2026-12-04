@@ -18452,8 +18452,8 @@
     "translation": "防御设施"
   },
   "guide.singulo.base_defense.devices.body": {
-    "source": "Built from four materials found only in base defenses. They rarely show up in wave rewards, and defeating a commander lets you pick one. All of them work outside defenses too.\n- Particle Beam Turret: uses power to shoot the nearest visible enemy.\n- Ambush Jammer Tower: uses power to stop nearby ruin androids and drones.\n- Self-Repairing Armor Wall: knocked down but never carried off, and repairs itself.\n- Gravity Well Trap: pulls in enemies around whoever steps on it and roots them. Needs no power.\nThe Factory Monitor shows the beacon's wave, integrity and time to the next wave, and each device's power.",
-    "translation": "用只能在防卫战中获得的4种材料制作。材料偶尔会混在每波的奖励中，击败指挥官时也可以选择一种。全部在防卫战之外也能运作。\n・粒子束炮塔：耗电射击可见的最近敌人。\n・伏击干扰塔：耗电让周围的废墟仿生人和无人机停止。\n・自修复装甲墙：被部队击垮也不会被带走，过一会儿会自行修复。\n・重力井陷阱：把踩上来的敌人周围的敌人拉过来并定住。不需要电力。\n在工厂监视器中可以查看信标的波次、耐久、距下一波的时间，以及各设施的电力。"
+    "source": "Built from four materials found only in base defenses. They rarely show up in wave rewards, and defeating a commander lets you pick one. All of them work outside defenses too.\n- Particle Beam Turret: uses power to shoot the nearest visible enemy.\n- Ambush Jammer Tower: uses power to stop nearby ruin androids and drones.\n- Self-Repairing Armor Wall: knocked down but never carried off, and repairs itself.\n- Gravity Well Trap: pulls in enemies around whoever steps on it and roots them. Needs no power.\nDuring a defense, powered turrets and jammer towers within 134 blocks of the beacon are counted. Above the stage's allowance (turrets: 2, 3, 4, 6 for stages 2–5; jammer towers: 1, 1, 1, 2), every device of that kind in range uses 1.2 times the power for each one over. Guard androids are the main force; devices back them up.\nThe Factory Monitor shows the beacon's wave, integrity and time to the next wave, and each device's power.",
+    "translation": "用只能在防卫战中获得的4种材料制作。材料偶尔会混在每波的奖励中，击败指挥官时也可以选择一种。全部在防卫战之外也能运作。\n・粒子束炮塔：耗电射击可见的最近敌人。\n・伏击干扰塔：耗电让周围的废墟仿生人和无人机停止。\n・自修复装甲墙：被部队击垮也不会被带走，过一会儿会自行修复。\n・重力井陷阱：把踩上来的敌人周围的敌人拉过来并定住。不需要电力。\n防卫战期间，会统计信标134格以内有电的炮塔和干扰塔。超过各阶段的数量（炮塔：阶段2〜5为2・3・4・6台，干扰塔：1・1・1・2台）时，范围内所有同类设施每超出1台，耗电就变为1.2倍。主力是护卫仿生人，设施只是辅助。\n在工厂监视器中可以查看信标的波次、耐久、距下一波的时间，以及各设施的电力。"
   },
   "guide.singulo.base_defense.guards.title": {
     "source": "Guard androids",
@@ -18490,5 +18490,9 @@
   "uses.singulo.tactical_composite": {
     "source": "Used in: Android Armor Plate Mk2, Android Armor Plate Mk3, Output Amplifier Mk2, Output Amplifier Mk3, Heavy Strike Module and 5 more",
     "translation": "用于：仿生人用装甲板（Mk2）、仿生人用装甲板（Mk3）、输出增幅器（Mk2）、输出增幅器（Mk3）、重击模块 等 5 个"
+  },
+  "gui.singulo.defense_device.crowded": {
+    "source": "Defense overcrowded: %s/%s of this device, power use ×%s",
+    "translation": "防卫战过密：同类设施 %s/%s 台，耗电 ×%s"
   }
 }

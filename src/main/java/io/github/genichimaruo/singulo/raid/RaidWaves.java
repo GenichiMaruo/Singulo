@@ -175,6 +175,31 @@ public final class RaidWaves {
         return ServerConfig.SPEC.isLoaded() ? ServerConfig.RAID_STRENGTH_MULTIPLIER.get() : 1.0;
     }
 
+    /**
+     * 防衛戦の間、ビーコンのまわり（{@link LureBeaconBlockEntity#DEVICE_RANGE}）で割増なしに動かせる粒子ビーム砲台の数。
+     * 護衛のアンドロイド（段階 N で 2N+4 体）が主力で、砲台はその不足を補う想定（docs/0.25.0/base-defense.md）。
+     */
+    public static int turretAllowance(int stage) {
+        return switch (clampStage(stage)) {
+            case 2 -> 2;
+            case 3 -> 3;
+            case 4 -> 4;
+            default -> 6;
+        };
+    }
+
+    /** 防衛戦の間、割増なしに動かせる待ち伏せジャマー塔の数。 */
+    public static int jammerAllowance(int stage) {
+        return clampStage(stage) >= 5 ? 2 : 1;
+    }
+
+    /** 割増なしの数を excess 台超えたときの、消費電力の倍率（1台超えるごとに設定 raidDevicePowerGrowth 倍。既定1.2倍）。 */
+    public static double crowding(int excess) {
+        if (excess <= 0) return 1;
+        double growth = ServerConfig.SPEC.isLoaded() ? ServerConfig.RAID_DEVICE_POWER_GROWTH.get() : 1.2;
+        return Math.pow(growth, excess);
+    }
+
     /** 同時に出ていてよい数（設定 raidConcurrentLimit と raidConcurrentPerPlayer。既定は {@link #CONCURRENT_BASE} と {@link #CONCURRENT_PER_PLAYER}）。 */
     public static int concurrent(int players) {
         boolean loaded = ServerConfig.SPEC.isLoaded();
