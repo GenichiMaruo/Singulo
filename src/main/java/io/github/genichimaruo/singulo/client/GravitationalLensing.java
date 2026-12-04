@@ -385,7 +385,8 @@ public final class GravitationalLensing {
      * そのとき掛ける。
      */
     static void beforeTranslucent(RenderLevelStageEvent event) {
-        if (SOURCES.isEmpty() || shader == null || !enabled() || shaderPackInUse()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) return;
+        if (!needsWorldDepth()) {
             return;
         }
         try {

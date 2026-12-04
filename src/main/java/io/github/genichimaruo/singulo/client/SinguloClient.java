@@ -62,7 +62,9 @@ public final class SinguloClient {
         MinecraftForge.EVENT_BUS.addListener(SinguloClient::onTooltip);
         MinecraftForge.EVENT_BUS.addListener(SinguloClient::sizeTooltip);
         MinecraftForge.EVENT_BUS.addListener(GravitationalLensing::onRenderStage);
-        MinecraftForge.EVENT_BUS.addListener(GlowDepth::onRenderStage);
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGH, GlowDepth::onRenderStage);
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOW, GravitationalLensing::beforeTranslucent);
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGHEST, AndroidWeaponLight::onRenderStage);
         MinecraftForge.EVENT_BUS.addListener(WeaponTerrainHook::onRenderStage);
         MinecraftForge.EVENT_BUS.addListener(GravitationalLensing::onRenderGui);
         MinecraftForge.EVENT_BUS.addListener(HologramRenderer::onRenderStage);

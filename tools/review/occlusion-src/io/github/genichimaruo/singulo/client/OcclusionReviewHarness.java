@@ -4,7 +4,8 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -46,6 +47,30 @@ public final class OcclusionReviewHarness {
     private static volatile boolean prepared;
     private static boolean requested,captured;
     private static NativeImage before;
+    private static VertexConsumer pendingGlint;
+    private static RenderType doorLayer;
+    private static VertexConsumer pendingDoor;
+    private static int previousRead, probeTarget;
+    private static boolean opaqueOnMain;
+    private static final RenderType OPAQUE_TARGET_PROBE = new RenderType("singulo_review_opaque_target",
+            DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS, 256, false, false, () -> {}, () -> {}) {
+        @Override public void end(BufferBuilder builder, VertexSorting sorting) {
+            if (!builder.building()) return;
+            var data = builder.end();
+            try {
+                var main = Minecraft.getInstance().getMainRenderTarget();
+                int[] viewport = new int[4];
+                GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
+                opaqueOnMain = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING)==main.frameBufferId
+                        && Arrays.equals(viewport, new int[]{0, 0, main.viewWidth, main.viewHeight});
+            } finally {
+                data.release();
+            }
+        }
+    };
+    private static FramebufferBindings previousBindings;
+    private static LegacyGlState previousState;
+    private static ShaderInstance previousShader;
     @SubscribeEvent public static void tick(net.minecraftforge.event.TickEvent.ClientTickEvent e) {
         if(e.phase != net.minecraftforge.event.TickEvent.Phase.END)return;
         var mc=Minecraft.getInstance();
@@ -82,7 +107,36 @@ public final class OcclusionReviewHarness {
         player.setGameMode(GameType.SPECTATOR);player.teleportTo(level,10.5,103,3.5,90,0);
         prepared=true;
     }
-    @SubscribeEvent(priority=EventPriority.HIGHEST) public static void before(RenderLevelStageEvent e)throws Exception{
+    @SubscribeEvent(priority=EventPriority.HIGHEST) public static void queueForeignBatch(RenderLevelStageEvent e){
+        if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES||!prepared||wait<100||captured)return;
+        var mc = Minecraft.getInstance();
+        var shared = mc.renderBuffers().bufferSource();
+        pendingGlint = shared.getBuffer(RenderType.glint());
+        if ((stage & 1) == 0) {
+            // Make an actual textured door the last nonfixed batch, outside the screenshot.
+            var door = new SlidingDoorBlockEntity(C, SinguloBlocks.LAB_DOOR.get().defaultBlockState());
+            var pose = new PoseStack();
+            pose.translate(0, -10000, 0);
+            mc.getBlockEntityRenderDispatcher().getRenderer(door).render(door, 0, pose, type -> {
+                doorLayer = type;
+                pendingDoor = shared.getBuffer(type);
+                return pendingDoor;
+            }, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        } else {
+            opaqueOnMain = false;
+            var vertices = GlowDepth.opaque(shared, OPAQUE_TARGET_PROBE);
+            vertices.vertex(0, 0, 0).endVertex();
+            vertices.vertex(1, 0, 0).endVertex();
+            vertices.vertex(1, 1, 0).endVertex();
+            vertices.vertex(0, 1, 0).endVertex();
+        }
+        previousRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        previousBindings = new FramebufferBindings();
+        probeTarget = GlStateManager.glGenFramebuffers();
+        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, probeTarget);
+        RenderSystem.viewport(41, 23, 47, 31);
+    }
+    @SubscribeEvent(priority=EventPriority.NORMAL) public static void before(RenderLevelStageEvent e)throws Exception{
         if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES||!prepared||wait<100||captured)return;
         int[] viewport = new int[4];
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
@@ -104,7 +158,7 @@ public final class OcclusionReviewHarness {
         }
         before=Screenshot.takeScreenshot(Minecraft.getInstance().getMainRenderTarget());
         previousBindings = new FramebufferBindings();
-        GlStateManager._backupGlState(previousState);
+        previousState = new LegacyGlState();
         previousShader = RenderSystem.getShader();
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, probeTarget);
         RenderSystem.viewport(7, 9, 11, 13);
@@ -129,7 +183,7 @@ public final class OcclusionReviewHarness {
                 throw new AssertionError("Lens pass changed the caller's blend, depth or shader state");
         } finally {
             previousBindings.close();
-            GlStateManager._restoreGlState(previousState);
+            previousState.restore();
             RenderSystem.setShader(()->previousShader);
             GlStateManager._glDeleteFramebuffers(probeTarget);
         }
