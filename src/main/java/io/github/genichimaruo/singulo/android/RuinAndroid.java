@@ -2000,6 +2000,11 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     @Override
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
+        if (raider() && !guard) {
+            // Raid equipment is loaned. Recovered blocks are handled separately by die().
+            inventory.clearContent();
+            return;
+        }
         if (!guard) releaseInventory((ServerLevel) level());
     }
 
@@ -3208,6 +3213,11 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         goalSelector.addGoal(3, new CollectGoal());
         goalSelector.addGoal(4, life);
         goalSelector.addGoal(5, new GuardGoal());
+        goalSelector.addGoal(3, new io.github.genichimaruo.singulo.raid.RaidCommanderGoal(this));
+        goalSelector.addGoal(4, new io.github.genichimaruo.singulo.raid.RaidBridgeGoal(this));
+        goalSelector.addGoal(1, new io.github.genichimaruo.singulo.raid.RaidBreachGoal(this));
+        goalSelector.addGoal(3, new io.github.genichimaruo.singulo.raid.RaidChargeGoal(this));
+        goalSelector.addGoal(5, new io.github.genichimaruo.singulo.raid.RaidAssaultGoal(this));
         goalSelector.addGoal(6, new io.github.genichimaruo.singulo.compat.LegacyConstructors.StrollGoal(this, 0.7) {
             @Override
             public boolean canUse() {

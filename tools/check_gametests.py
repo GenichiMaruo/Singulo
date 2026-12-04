@@ -35,11 +35,9 @@ def inventory(root=ROOT):
     for source_dir in ('src/main/java', 'src/gameTest/java'):
         for path in sorted((root / source_dir).rglob('*.java')):
             text = path.read_text(encoding='utf-8')
-            # Preserve strings and newlines while ignoring comments containing annotation examples.
-            text = re.sub(r'"(?:\\.|[^"\\])*"|/\*.*?\*/|//[^\n]*',
-                          lambda m: m[0] if m[0].startswith('"') else '\n' * m[0].count('\n'), text, flags=re.S)
             text = text.replace('@net.neoforged.neoforge.gametest.', '@').replace('@net.minecraftforge.gametest.', '@')
-            if '@GameTest(' not in text:
+            text = JAVA_TOKENS.sub(mark_java_token, text)
+            if TEST_MARK not in text:
                 continue
             relative = str(path.relative_to(root))
             if not path.name.endswith('GameTests.java'):
@@ -129,7 +127,7 @@ def check(root, namespaces=DEFAULT_NAMESPACES, source=ROOT, classes=(), *, entri
     if namespaces - {e['namespace'] for e in entries}:
         raise RuntimeError('Unknown/empty test namespace')
     classes = set(classes)
-    if 'AndroidGameTests' in classes:
+    if 'AndroidGameTests' in classes and not any(Path(e['source']).stem == 'AndroidGameTests' for e in entries):
         android = {Path(e['source']).stem for e in entries if Path(e['source']).parent.parts[-2:] == ('test', 'android')}
         if not android:
             raise RuntimeError('Empty AndroidGameTests group')
