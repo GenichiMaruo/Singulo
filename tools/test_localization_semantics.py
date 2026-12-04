@@ -55,7 +55,8 @@ class LocalizationSemanticsTests(unittest.TestCase):
                 with self.subTest(locale=path.stem, key=key):
                     for name in names:
                         self.assertNotIn(name.casefold(), text.casefold())
-                    if not key.startswith('guide.singulo.androids'):
+                    # 防衛戦の章は、アンドロイドを知ってから開く（tools/guide_visuals.CHAPTER_DISCOVERIES）
+                    if not key.startswith(('guide.singulo.androids', 'guide.singulo.base_defense')):
                         self.assertNotIn(catalog['guide.singulo.androids'].casefold(), text.casefold())
 
 if __name__ == '__main__':

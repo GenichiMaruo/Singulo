@@ -22,12 +22,18 @@
         "item": "singulo:exotic_matter"
       },
       "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:tactical_composite"
+      },
+      "count": 2
     }
   ],
   "shape": [
     "     ",
     " B B ",
-    "  A  ",
+    " DAD ",
     "  C  ",
     "     "
   ],

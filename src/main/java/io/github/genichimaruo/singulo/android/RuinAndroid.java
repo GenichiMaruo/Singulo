@@ -35,6 +35,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -58,7 +59,7 @@ import org.joml.Vector3f;
  * 近くの印刷台へ戻って充電する（5秒で満タン）。近くに印刷台がなければ、昼の空の下では左手からソーラーパネルを広げて
  * 充電し（10秒）、夜や屋内では地面に座ってゆっくり充電する（14秒）。死ぬことはない。
  */
-public abstract class RuinAndroid extends Monster {
+public abstract class RuinAndroid extends Monster implements io.github.genichimaruo.singulo.raid.Raider {
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
     /** 無重力の空間で、スラスターで飛んでいるか（手元でスラスターを描くため）。 */
     private static final EntityDataAccessor<Boolean> FLOATING = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.BOOLEAN);
@@ -309,6 +310,8 @@ public abstract class RuinAndroid extends Monster {
     private static final EntityDataAccessor<Boolean> BACKPACK = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.BOOLEAN);
     /** 妨害で止まっているか（{@link io.github.genichimaruo.singulo.ruin.AndroidJam}）。目の光が消え、火花が散る。 */
     private static final EntityDataAccessor<Boolean> JAMMED = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.BOOLEAN);
+    /** 防衛戦の指揮官か（背中に光の陣を出すため、クライアントへ送る）。 */
+    private static final EntityDataAccessor<Boolean> RAID_COMMANDER = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.BOOLEAN);
     /** 武器の改造の回数（{@link AndroidUpgrades#weapon}。鞭の長さ・ビットの数などの見た目のため、手元にも送る）。 */
     private static final EntityDataAccessor<Integer> WEAPON_LEVEL = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
     /** 改良の段数（0〜6。手元で装甲の縁の色と肩の印を描くため）。 */
@@ -1288,33 +1291,41 @@ public abstract class RuinAndroid extends Monster {
         if (escrowRequest != null) t.putUUID("escrow_request",escrowRequest);
         if (escrowOwner != null) t.putUUID("escrow_owner",escrowOwner);
         if (escrowDimension != null) t.putString("escrow_dimension",escrowDimension);
+        saveTanks(t);
+        return t;
+    }
+
+    private void saveTanks(CompoundTag tag) {
         var fluids = new net.minecraft.nbt.ListTag();
         for (var tank : tanks) {
             fluids.add(tank.writeToNBT(new CompoundTag()));
         }
-        t.put("tanks", fluids);
-        t.put("chem_tanks", saveChems());
-        return t;
-    }
-
-    /** 化学物質のタンクを保存する形に。 */
-    private net.minecraft.nbt.ListTag saveChems() {
-        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        tag.put("tanks", fluids);
+        var chemicals = new net.minecraft.nbt.ListTag();
         for (int i = 0; i < TANKS; i++) {
             CompoundTag c = new CompoundTag();
             c.putString("id", chemIds[i]);
             c.putLong("amount", chemAmounts[i]);
-            list.add(c);
+            chemicals.add(c);
         }
-        return list;
+        tag.put("chem_tanks", chemicals);
     }
 
-    private void loadChems(net.minecraft.nbt.ListTag list) {
+    private void loadTanks(CompoundTag tag) {
+        var fluids = tag.getList("tanks", net.minecraft.nbt.Tag.TAG_COMPOUND);
         for (int i = 0; i < TANKS; i++) {
-            CompoundTag c = i < list.size() ? list.getCompound(i) : new CompoundTag();
+            tanks[i].setFluid(net.minecraftforge.fluids.FluidStack.EMPTY);
+            if (i < fluids.size()) {
+                tanks[i].readFromNBT(registryAccess(), fluids.getCompound(i));
+            }
+        }
+        var chemicals = tag.getList("chem_tanks", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        for (int i = 0; i < TANKS; i++) {
+            CompoundTag c = i < chemicals.size() ? chemicals.getCompound(i) : new CompoundTag();
             chemIds[i] = c.getString("id");
             chemAmounts[i] = chemIds[i].isEmpty() ? 0 : Math.max(0, c.getLong("amount"));
         }
+        syncTanks();
     }
 
     public void restoreWorkState(CompoundTag t) {
@@ -2447,6 +2458,155 @@ public abstract class RuinAndroid extends Monster {
     private boolean facilitySpawned;
     public static final net.minecraft.resources.ResourceLocation FACILITY_LOOT = io.github.genichimaruo.singulo.Singulo.id("entities/facility_android");
 
+    // ------------------------------------------------------------------ 防衛戦（0.25.0）
+
+    /** 防衛戦で誘引ビーコンへ降りてきた個体なら、そのビーコン（なければ null）。保存する。 */
+    @Nullable
+    private GlobalPos raidBeacon;
+    /** どの防衛戦の個体か（ビーコンの今の防衛戦と違えば、終わった戦いの残り）。 */
+    private long raidSession;
+    /** 与えるダメージの倍率（段階と波で決まる。io.github.genichimaruo.singulo.raid.RaidEvents が掛ける）。 */
+    private float raidAttack = 1;
+    /** 最後に、受け持つ目標へ進展があったとき（ダメージを与えた・ビーコンを叩いた。保存しない）。 */
+    private long raidProgressAt;
+    /** 防衛戦の部隊が仕返しする距離と、仕返しをやめてビーコンへ戻る距離。 */
+    static final double RAID_RETALIATE = 5, RAID_LEASH = 8;
+    /** 破砕型か（保存する。大きさと遅さは属性の補正として保存される）。 */
+    private static final ResourceLocation RAID_BRACING = io.github.genichimaruo.singulo.Singulo.id("raid_bracing");
+    private boolean raidBreaker;
+    /** 架橋係か（足場のない所にホログラムの足場を置く。保存する）。 */
+    private boolean raidBuilder;
+    private int raidTactic;
+
+    public void setRaidTactic(int tactic) { raidTactic = tactic; }
+    public boolean raidTactic(int tactic) { return raidTactic == tactic; }
+
+    public void raidMining(boolean mining) {
+        if (mining) setState(STATE_MINING);
+        else if (state() == STATE_MINING) setState(STATE_IDLE);
+    }
+    /** 壊して持ち去った物（倒されると取り返される。保存する）。 */
+    private final java.util.List<ItemStack> raidLoot = new java.util.ArrayList<>();
+    /** 破砕型が受けた妨害の数と、振り切りの構え（予告のあと、次の一撃まで妨害を受けない）。保存しない。 */
+    private int raidDisruptions;
+    private boolean raidShrugging;
+    /** 護衛: 防衛戦の部隊を迎え撃つか（オフなら、今の作業・持ち場を続け、打ってきた相手にだけ応じる）。保存する。 */
+    private boolean raidIntercept = true;
+
+    /** 破砕型にする（ビーコンが降ろすとき）。 */
+    public void setRaidBreaker(boolean breaker) {
+        raidBreaker = breaker;
+        var resistance = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE);
+        if (resistance == null) return;
+        if (breaker && !resistance.hasModifier(RAID_BRACING)) {
+            resistance.addPermanentModifier(new AttributeModifier(RAID_BRACING, 0.85, AttributeModifier.Operation.ADD_VALUE));
+        } else if (!breaker) {
+            resistance.removeModifier(RAID_BRACING);
+        }
+    }
+
+    @Override
+    public boolean raidBreaker() {
+        return raidBreaker;
+    }
+
+    /** 架橋係にする（ビーコンが降ろすとき）。 */
+    public void setRaidBuilder(boolean builder) {
+        raidBuilder = builder;
+    }
+
+    @Override
+    public boolean raidBuilder() {
+        return raidBuilder;
+    }
+
+    @Override
+    public java.util.List<ItemStack> raidLoot() {
+        return raidLoot;
+    }
+
+    @Override
+    public net.minecraft.world.entity.Mob raidSelf() {
+        return this;
+    }
+
+    /** 振り切りの構えか（破砕型が妨害を何度も受けたあと。次の一撃まで妨害を受けない）。 */
+    public boolean raidShrugging() {
+        return raidShrugging;
+    }
+
+    /** 振り切りの一撃を振り終えた。 */
+    public void endRaidShrug() {
+        raidShrugging = false;
+        raidDisruptions = 0;
+    }
+
+    /**
+     * 防衛戦の部隊が妨害（ジャマー・重力井戸）を受けようとしている。受けないなら true。
+     * 破砕型は {@link io.github.genichimaruo.singulo.raid.RaidBreach#SHRUG_AFTER} 回受けると、振り切りの構えになる。
+     */
+    public boolean raidResistsDisruption() {
+        if (!raider() || !raidBreaker) {
+            return false;
+        }
+        if (raidShrugging) {
+            return true;
+        }
+        if (++raidDisruptions >= io.github.genichimaruo.singulo.raid.RaidBreach.SHRUG_AFTER) {
+            raidShrugging = true;                       // この妨害は受け、次の一撃は予告のあとで振り切る
+        }
+        return false;
+    }
+
+    public boolean raidIntercept() {
+        return raidIntercept;
+    }
+
+    public void setRaidIntercept(boolean on) {
+        raidIntercept = on;
+    }
+
+    /** 防衛戦の部隊に加える（降下ポッドから出るとき）。 */
+    public void joinRaid(GlobalPos beacon, long session, float attack, boolean commander) {
+        raidBeacon = beacon;
+        raidSession = session;
+        raidAttack = attack;
+        entityData.set(RAID_COMMANDER, commander);
+        raidProgressAt = level().getGameTime();
+    }
+
+    /** 防衛戦の部隊の個体か。 */
+    public boolean raider() {
+        return raidBeacon != null;
+    }
+
+    @Nullable
+    public GlobalPos raidBeacon() {
+        return raidBeacon;
+    }
+
+    public long raidSession() {
+        return raidSession;
+    }
+
+    public float raidAttack() {
+        return raidAttack;
+    }
+
+    /** 防衛戦の指揮官か（クライアントでも読める）。 */
+    public boolean raidCommander() {
+        return entityData.get(RAID_COMMANDER);
+    }
+
+    public long raidProgressAt() {
+        return raidProgressAt;
+    }
+
+    /** 受け持つ目標へ進展があった（進めない敵の判定を戻す）。 */
+    public void noteRaidProgress() {
+        raidProgressAt = level().getGameTime();
+    }
+
     /** 印刷台が印刷した印を付ける。 */
     public void markFacilitySpawned() {
         facilitySpawned = true;
@@ -2670,6 +2830,19 @@ public abstract class RuinAndroid extends Monster {
             if (!program.autoFight()) {
                 return false;                          // auto_fight(False): 自分では戦わない
             }
+        }
+        if (e instanceof io.github.genichimaruo.singulo.raid.Raider r && r.raider()) {
+            if (raidIntercept && mode != MODE_PROGRAM) {
+                GlobalPos b = r.raidBeacon();
+                Vec3 center = Vec3.atCenterOf(b.pos());
+                double radius = io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.PARTICIPATION;
+                return e.isAlive() && b.dimension().equals(level().dimension()) && distanceToSqr(center) <= radius * radius
+                        && e.distanceToSqr(center) <= radius * radius;
+            }
+            if (!e.isAlive() || e.distanceToSqr(this) >= WORK_DEFEND_RANGE * WORK_DEFEND_RANGE) return false;
+            if (e == getLastHurtByMob()) return true;
+            Player defended = owner == null ? null : level().getPlayerByUUID(owner);
+            return defended != null && e == defended.getLastHurtByMob();
         }
         if (e == assistTarget && e.isAlive() && e.distanceToSqr(this) < AndroidPatrol.CALL_RANGE * AndroidPatrol.CALL_RANGE) {
             return true;                           // 仲間に呼ばれた相手
@@ -3040,11 +3213,13 @@ public abstract class RuinAndroid extends Monster {
             @Override
             public boolean canUse() {
                 return super.canUse() && fightsOnItsOwn() && !(guard && (getLastHurtByMob() instanceof Player p && !intruder(p)
-                        || getLastHurtByMob() instanceof RuinAndroid a && a.isGuard()));
+                        || getLastHurtByMob() instanceof RuinAndroid a && a.isGuard()))
+                        && (!raider() || getLastHurtByMob() != null && distanceToSqr(getLastHurtByMob()) <= RAID_RETALIATE * RAID_RETALIATE);
             }
         });
+        // 防衛戦の部隊は自分からは狙わない（ビーコンが第一の目標。すぐそばで打ってきた相手にだけ仕返しする）
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
-                p -> !guard || fightsOnItsOwn() && guardTargets(p)));
+                p -> !raider() && (!guard || fightsOnItsOwn() && guardTargets(p))));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.Mob.class, 5, true, false,
                 e -> guard && fightsOnItsOwn() && guardTargets(e)));
     }
@@ -3056,6 +3231,14 @@ public abstract class RuinAndroid extends Monster {
     public void tick() {
         if (legacyHomeCheckAt >= 0 && tickCount >= legacyHomeCheckAt && level() instanceof ServerLevel current) {
             resolveLegacyHome(current, false);
+        }
+        if (raidBeacon != null && (tickCount + getId()) % 40 == 0 && level() instanceof ServerLevel current
+                && !io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.stillRaiding(current, this)) {
+            io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.withdraw(current, this);   // 終わった防衛戦の残り: 引き上げる
+            return;
+        }
+        if (raidBeacon != null && getTarget() != null && distanceToSqr(getTarget()) > RAID_LEASH * RAID_LEASH) {
+            setTarget(null);                            // 仕返しの相手が離れたら、ビーコンへ戻る
         }
         super.tick();
         if (level().isClientSide) {
@@ -3222,6 +3405,14 @@ public abstract class RuinAndroid extends Monster {
 
     /** 携帯ジャマー: ticks のあいだ止める（もっと長く止まっていれば、そのまま）。戦い・作業をやめ、狙いを外す。 */
     public void jamFor(int ticks) {
+        if (raider()) {
+            if (raidResistsDisruption()) {
+                return;
+            }
+            if (raidCommander()) {
+                ticks = Math.max(1, ticks / 3);          // 指揮官には効きにくい
+            }
+        }
         if (!jammed()) {
             playSound(io.github.genichimaruo.singulo.registry.SinguloSounds.get("android.power_down"), 0.8F, 0.7F);
         }
@@ -3289,10 +3480,13 @@ public abstract class RuinAndroid extends Monster {
         }
     }
 
-    /** 止まっている間は、考えも動きもしない（狙い・作業・プログラムの goal を回さない）。 */
+    /**
+     * 止まっている間は、考えも動きもしない（狙い・作業・プログラムの goal を回さない）。防衛戦の運び手のドローンにぶら下げられて
+     * いる間も同じ（降ろされてから動く）。
+     */
     @Override
     protected boolean isImmobile() {
-        return super.isImmobile() || jammed();
+        return super.isImmobile() || jammed() || getVehicle() instanceof io.github.genichimaruo.singulo.ruin.SecurityDrone;
     }
 
     /** 止まっている間は、ほかのモブから敵として狙われない。 */
@@ -3594,6 +3788,29 @@ public abstract class RuinAndroid extends Monster {
     }
 
     @Override
+    public void push(Entity other) {
+        if (other instanceof RuinAndroid peer && isAlliedTo(peer) && peer.isAlliedTo(this)
+                && getTarget() != peer && peer.getTarget() != this) {
+            boolean moving = walking(), peerMoving = peer.walking();
+            if (moving || peerMoving) {
+                // 止まっている仲間を優先する。互いに歩いている場合も、同じ1体だけが道を譲る。
+                RuinAndroid yielding = moving && (!peerMoving || getUUID().compareTo(peer.getUUID()) < 0) ? this : peer;
+                if (yielding.getNavigation() instanceof AndroidPathing.Ground ground) {
+                    ground.yieldTo(yielding == this ? peer : this);
+                }
+                // 迂回できない幅の通路でも、互いを押し戻さずにすれ違う。
+                return;
+            }
+        }
+        super.push(other);
+    }
+
+    private boolean walking() {
+        // 持ち場に寄る最後の数歩は、経路を終えてから MoveControl で直接歩く。
+        return !getNavigation().isDone() || getMoveControl().hasWanted() || zza != 0 || xxa != 0;
+    }
+
+    @Override
     public boolean isAlliedTo(Entity other) {
         if (guard) {
             // 護衛はプレイヤー（許可証に載っていない人は除く）とほかの護衛の味方
@@ -3636,6 +3853,9 @@ public abstract class RuinAndroid extends Monster {
     public void die(DamageSource source) {
         boolean wasDead = dead;
         super.die(source);
+        if (!wasDead && dead && raidBeacon != null && level() instanceof ServerLevel raidLevel) {
+            io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.onDeath(raidLevel, this, source);   // 取り返し・指揮官の報酬はすぐ
+        }
         if (!wasDead && dead && level() instanceof ServerLevel level) {
             // Forge skips dropCustomDeathLoot entirely when doMobLoot is disabled.
             if (guard) releaseInventory(level);
@@ -3656,6 +3876,9 @@ public abstract class RuinAndroid extends Monster {
         if (!guard && home != null && reason.shouldDestroy() && level() instanceof ServerLevel level && level.isLoaded(home)
                 && level.getBlockEntity(home) instanceof AndroidFabricatorBlockEntity fabricator) {
             fabricator.forget(getUUID(), reason == RemovalReason.KILLED);
+        }
+        if (raidBeacon != null && reason.shouldDestroy() && level() instanceof ServerLevel level) {
+            io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.forget(level, this, reason == RemovalReason.KILLED);
         }
     }
 
@@ -3734,6 +3957,26 @@ public abstract class RuinAndroid extends Monster {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("facility_spawned", facilitySpawned);
+        if (raidBeacon != null) {
+            CompoundTag raid = new CompoundTag();
+            raid.put("pos", NbtUtils.writeBlockPos(raidBeacon.pos()));
+            raid.putString("dimension", raidBeacon.dimension().location().toString());
+            raid.putLong("session", raidSession);
+            raid.putFloat("attack", raidAttack);
+            raid.putBoolean("commander", raidCommander());
+            raid.putBoolean("breaker", raidBreaker);
+            raid.putBoolean("builder", raidBuilder);
+            raid.putInt("tactic", raidTactic);
+            if (!raidLoot.isEmpty()) {
+                net.minecraft.nbt.ListTag loot = new net.minecraft.nbt.ListTag();
+                for (ItemStack st : raidLoot) {
+                    if (!st.isEmpty()) loot.add(st.save(registryAccess()));
+                }
+                raid.put("loot", loot);
+            }
+            tag.put("raid", raid);
+        }
+        tag.putBoolean("raid_intercept", raidIntercept);
         if (jammedBy != null) {
             tag.putUUID("jammed_by", jammedBy);
         }
@@ -3810,6 +4053,27 @@ public abstract class RuinAndroid extends Monster {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         facilitySpawned = tag.getBoolean("facility_spawned");
+        raidBeacon = null;
+        if (tag.contains("raid", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag raid = tag.getCompound("raid");
+            ResourceLocation dimension = ResourceLocation.tryParse(raid.getString("dimension"));
+            BlockPos pos = NbtUtils.readBlockPos(raid, "pos").orElse(null);
+            if (dimension != null && pos != null) {
+                raidBeacon = GlobalPos.of(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, dimension), pos);
+                raidSession = raid.getLong("session");
+                raidAttack = Math.max(0, raid.getFloat("attack"));
+                entityData.set(RAID_COMMANDER, raid.getBoolean("commander"));
+                setRaidBreaker(raid.getBoolean("breaker"));
+                raidBuilder = raid.getBoolean("builder");
+                raidTactic = raid.getInt("tactic");
+                raidLoot.clear();
+                net.minecraft.nbt.ListTag loot = raid.getList("loot", net.minecraft.nbt.Tag.TAG_COMPOUND);
+                for (int i = 0; i < loot.size(); i++) {
+                    ItemStack.parse(registryAccess(), loot.getCompound(i)).ifPresent(raidLoot::add);
+                }
+            }
+        }
+        raidIntercept = !tag.contains("raid_intercept") || tag.getBoolean("raid_intercept");
         jammedBy = tag.hasUUID("jammed_by") ? tag.getUUID("jammed_by") : null;
         jamMissing = 0;
         jamTicks = Math.max(0, tag.getInt("jam_ticks"));
@@ -3884,7 +4148,33 @@ public abstract class RuinAndroid extends Monster {
         }
     }
 
-    /** 護衛の立ち位置: 迎撃はステーションのそばへ戻って待ち、追従は持ち主についていく（離れすぎたらそばへ跳ぶ）。 */
+    /** Test the android's complete body with its own collision context, including glass walls and slabs. */
+    boolean safeFollowLanding(Vec3 at) {
+        var box = getBoundingBox().move(at.subtract(position()));
+        if (!level().hasChunksAt(BlockPos.containing(box.minX, box.minY - 1, box.minZ),
+                BlockPos.containing(box.maxX, box.maxY, box.maxZ)) || !level().getWorldBorder().isWithinBounds(box)
+                || !level().noCollision(this, box)) return false;
+        return level().getFluidState(BlockPos.containing(at)).is(net.minecraft.tags.FluidTags.WATER)
+                || level().getBlockCollisions(this, box.move(0, -0.125, 0)).iterator().hasNext();
+    }
+
+    private boolean followTeleport(Player player) {
+        Vec3 back = player.position().subtract(player.getLookAngle().multiply(1, 0, 1).normalize().scale(2));
+        for (int dy : new int[]{0, 1, -1}) {
+            for (int i = 0; i < 9; i++) {
+                Vec3 at = i == 0 ? back.add(0, dy, 0) : player.position().add(
+                        2 * Math.cos(i * Math.PI / 4), dy, 2 * Math.sin(i * Math.PI / 4));
+                if (safeFollowLanding(at)) {
+                    teleportTo(at.x, at.y, at.z);
+                    getNavigation().stop();
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** 護衛の追従と待機。 */
     private final class GuardGoal extends Goal {
         GuardGoal() {
             setFlags(EnumSet.of(Flag.MOVE));
@@ -3913,11 +4203,9 @@ public abstract class RuinAndroid extends Monster {
                 }
                 double d = distanceTo(p);
                 boolean swim = isInWater() || p.isInWater();
-                if (d > 24 && (p.onGround() || p.isInWater())) {
+                if (d > 24 && (p.onGround() || p.isInWater()) && tickCount % 5 == 0 && followTeleport(p)) {
                     // 離れすぎたら、持ち主のそばへ跳ぶ（ペットと同じ。泳いでいる持ち主のそばの水の中へも）
-                    Vec3 back = p.position().subtract(p.getLookAngle().multiply(1, 0, 1).normalize().scale(2));
-                    teleportTo(back.x, p.getY(), back.z);
-                    getNavigation().stop();
+                    return;
                 } else if (d > 4) {
                     // 水の中では、離れるほど速く泳いで追いつく（持ち主はすぐ動くので、道も早めに引き直す）
                     if (getNavigation().isDone() || tickCount % (swim ? 5 : 10) == 0) {
@@ -3930,7 +4218,7 @@ public abstract class RuinAndroid extends Monster {
                 // ステーションのそばで待つ。待っている仲間のうち1体（番）はステーションの上に立つ。
                 // ほかの仲間が充電・修理に戻ってくるとき、ステーションが印刷したいときは、番が横へどいて譲る
                 Vec3 dock = Vec3.atBottomCenterOf(home.above());
-                boolean onDock = position().subtract(dock).horizontalDistanceSqr() < 0.8 * 0.8 && Math.abs(getY() - dock.y) < 1;
+                boolean onDock = onDock(dock);
                 RuinAndroid needer = dockNeeder(level);
                 boolean keeper = mode == MODE_GUARD && dockKeeper(level) == RuinAndroid.this;
                 boolean yield = keeper && (needer != null || level.getBlockEntity(home) instanceof AndroidStationBlockEntity s && s.wantsTop());
@@ -3942,9 +4230,9 @@ public abstract class RuinAndroid extends Monster {
                 yielding = keeper && yield;
                 if (keeper && !yield) {
                     Vec3 dv = dock.subtract(position()).multiply(1, 0, 1);
-                    if (dv.length() > 0.6 || Math.abs(getY() - dock.y) > 1) {
-                        if (getNavigation().isDone() || tickCount % 20 == 0) {
-                            getNavigation().moveTo(dock.x, dock.y, dock.z, 0.9);
+                    if (!onDock) {
+                        if (tickCount % 10 == 0) {
+                            getNavigation().moveTo(dock.x, dock.y, dock.z, 0, 0.9);
                         }
                         setNapping(false);
                     } else {
@@ -3963,7 +4251,7 @@ public abstract class RuinAndroid extends Monster {
                     Vec3 dv = spot.subtract(position()).multiply(1, 0, 1);
                     if (dv.length() > 1.5 || onDock || Math.abs(getY() - spot.y) > 0.5) {
                         if (getNavigation().isDone() || tickCount % 20 == 0) {
-                            getNavigation().moveTo(spot.x, spot.y, spot.z, 0.9);
+                            getNavigation().moveTo(spot.x, spot.y, spot.z, 0, 0.9);
                         }
                         setNapping(false);
                     } else if (dv.length() > 0.3) {
@@ -4012,14 +4300,18 @@ public abstract class RuinAndroid extends Monster {
                         && a.getTarget() == null && !a.isWorking() && a.state() == STATE_IDLE);
     }
 
+    private boolean onDock(Vec3 dock) {
+        return Math.abs(getX() - dock.x) < 0.5 && Math.abs(getZ() - dock.z) < 0.5
+                && Math.abs(getY() - dock.y) < (floating ? 0.5 : 0.125);
+    }
+
     /** ステーションの上で待つ番: 今上にいる仲間がいればその仲間（入れ替わらないように）、いなければ UUID の一番小さい仲間。 */
     @Nullable
     private RuinAndroid dockKeeper(ServerLevel level) {
         Vec3 dock = Vec3.atBottomCenterOf(homeAddress.pos().above());
         RuinAndroid best = null;
         for (RuinAndroid a : idlePeers(level)) {
-            boolean on = a.position().subtract(dock).horizontalDistanceSqr() < 0.8 * 0.8 && Math.abs(a.getY() - dock.y) < 1;
-            if (on) {
+            if (a.onDock(dock)) {
                 return a;
             }
             if (best == null || a.getUUID().compareTo(best.getUUID()) < 0) {
@@ -4138,7 +4430,7 @@ public abstract class RuinAndroid extends Monster {
                     getLookControl().setLookAt(dock.x, dock.y + 1, dock.z);
                     return;
                 }
-                if (!taken && dock.distanceToSqr(position()) < 1.6 * 1.6) {
+                if (!taken && onDock(dock)) {
                     getNavigation().stop();
                     setState(STATE_CHARGING);
                     playSound(io.github.genichimaruo.singulo.registry.SinguloSounds.get("android.charge_start"), 0.6F, 1.4F);
@@ -4153,7 +4445,7 @@ public abstract class RuinAndroid extends Monster {
                     return;
                 }
                 if (stateTicks % 10 == 1) {
-                    getNavigation().moveTo(dock.x, dock.y, dock.z, 0.75);
+                    getNavigation().moveTo(dock.x, dock.y, dock.z, 0, 0.75);
                 }
             } else if (charging(state())) {
                 getNavigation().stop();
@@ -4161,12 +4453,16 @@ public abstract class RuinAndroid extends Monster {
                 if (s == STATE_SEABED_REST) {
                     Vec3 v = getDeltaMovement();
                     setDeltaMovement(v.x * 0.5, -0.05, v.z * 0.5);  // 水の底に座ったまま
-                } else if (isInWater() && s != STATE_CHARGING_FOLLOW) {
+                } else if (isInWater() && s != STATE_CHARGING_FOLLOW && s != STATE_CHARGING) {
                     holdAtSurface();                              // 水上で充電中: 水面に浮かんだまま
                 }
                 if (s == STATE_CHARGING && home != null) {
                     // ステーション（印刷台）の真上の中心へ寄る
                     Vec3 c = Vec3.atBottomCenterOf(home.above());
+                    if (!onDock(c)) {
+                        setState(charge() == 0 ? STATE_LOW_POWER : STATE_RETREAT);
+                        return;
+                    }
                     Vec3 dv = c.subtract(position()).multiply(1, 0, 1);
                     if (dv.length() > 0.04) {
                         setDeltaMovement(dv.x * 0.3, getDeltaMovement().y, dv.z * 0.3);
@@ -4316,7 +4612,7 @@ public abstract class RuinAndroid extends Monster {
         private boolean dockTaken(ServerLevel level, BlockPos station) {
             Vec3 dock = Vec3.atBottomCenterOf(station.above());
             return !level.getEntitiesOfClass(RuinAndroid.class, new AABB(dock, dock).inflate(0.9, 1, 0.9),
-                    a -> a != RuinAndroid.this && a.isAlive() && (charging(a.state()) || !a.printed())).isEmpty();
+                    a -> a != RuinAndroid.this && a.isAlive() && (charging(a.state()) || !a.printed()) && a.onDock(dock)).isEmpty();
         }
 
         /** 電力の残っている無線充電器を持っている持ち主（近くにいなければ null）。 */

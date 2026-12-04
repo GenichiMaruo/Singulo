@@ -1,15 +1,16 @@
 package io.github.genichimaruo.singulo.cosmic;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.data.ConfiguredFluidTank;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+import io.github.genichimaruo.singulo.machine.MachineRecipeIndex;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
-import io.github.genichimaruo.singulo.registry.SinguloRecipes;
 import java.util.ArrayList;
 import io.github.genichimaruo.singulo.multiblock.MultiblockPortBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.ShapeSpec;
@@ -262,7 +263,7 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
             MachineRecipe r=holder;
             // This chamber has one ordinary output and no catalyst, mass or fluid-output slots.
             // Refuse incompatible data-pack recipes before reserving any resources.
-            if(!r.station().equals("tidal_spindle") || r.mass().isPresent() || r.restore().isPresent()
+            if(r.mass().isPresent() || r.restore().isPresent()
                     || !r.byproduct().isEmpty() || !r.fluidResults().isEmpty() || r.energy()<0
                     || r.ingredients().stream().anyMatch(in->in.count()<=0 || in.uses()>0 || in.tier()>0)
                     || r.fluidIngredients().stream().anyMatch(in->in.amount()<=0))continue;

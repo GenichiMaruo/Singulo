@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloTags;
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -20,6 +21,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import io.github.genichimaruo.singulo.compat.Capabilities;
 import net.minecraftforge.common.Tags;
@@ -72,25 +76,77 @@ public class NeutrinoScannerItem extends SinguloItem {
         List<BlockPos> ores = new ArrayList<>();
         List<BlockPos> ruins = new ArrayList<>();
         int hidden = 0;
-        for (BlockPos p : BlockPos.betweenClosed(center.offset(-RADIUS, -RADIUS, -RADIUS), center.offset(RADIUS, RADIUS, RADIUS))) {
-            if (ores.size() + ruins.size() >= MAX_MARKS) {
-                break;
-            }
-            if (center.distSqr(p) > RADIUS * RADIUS || !level.isLoaded(p)) {
-                continue;
-            }
-            BlockState s = level.getBlockState(p);
-            if (s.is(Tags.Blocks.ORES)) {
-                if (oreTier(s) <= tier) {
-                    ores.add(p.immutable());
-                } else {
-                    hidden++;
+        int minY = Math.max(level.getMinBuildHeight(), center.getY() - RADIUS);
+        int maxY = Math.min(level.getMaxBuildHeight() - 1, center.getY() + RADIUS);
+        if (minY > maxY) return new Result(ores, ruins, hidden);
+        int minChunkX = (center.getX() - RADIUS) >> 4, minChunkZ = (center.getZ() - RADIUS) >> 4;
+        int width = ((center.getX() + RADIUS) >> 4) - minChunkX + 1;
+        int depth = ((center.getZ() + RADIUS) >> 4) - minChunkZ + 1;
+        LevelChunk[] chunks = new LevelChunk[width * depth * ((maxY >> 4) - (minY >> 4) + 1)];
+        boolean[] checked = new boolean[chunks.length];
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        // Match betweenClosed's order (x changes fastest) so the cap and hidden count have the same cutoff.
+        for (int dz = -RADIUS; dz <= RADIUS; dz++) {
+            int z = center.getZ() + dz;
+            int sliceSq = RADIUS * RADIUS - dz * dz;
+            int ySpan = (int) Math.sqrt(sliceSq);
+            int lastY = Math.min(maxY, center.getY() + ySpan);
+            for (int y = Math.max(minY, center.getY() - ySpan); y <= lastY; y++) {
+                int dy = y - center.getY();
+                int xSpan = (int) Math.sqrt(sliceSq - dy * dy);
+                int lastX = center.getX() + xSpan;
+                int sectionIndex = level.getSectionIndex(y);
+                int row = (((y >> 4) - (minY >> 4)) * depth + (z >> 4) - minChunkZ) * width;
+                for (int x = center.getX() - xSpan; x <= lastX;) {
+                    int index = row + (x >> 4) - minChunkX;
+                    if (!checked[index]) {
+                        checked[index] = true;
+                        chunks[index] = chunkForScan(level, x >> 4, z >> 4, sectionIndex);
+                    }
+                    int end = Math.min(x | 15, lastX);
+                    LevelChunk chunk = chunks[index];
+                    if (chunk == null) {
+                        x = end + 1;
+                        continue;
+                    }
+                    LevelChunkSection section = chunk.getSection(sectionIndex);
+                    boolean useChunkState = level.isDebug() || section.hasOnlyAir();
+                    for (; x <= end; x++) {
+                        BlockState state = useChunkState ? chunk.getBlockState(cursor.set(x, y, z))
+                                : section.getBlockState(x & 15, y & 15, z & 15);
+                        if (state.is(Tags.Blocks.ORES)) {
+                            if (oreTier(state) > tier) {
+                                hidden++;
+                                continue;
+                            }
+                            ores.add(new BlockPos(x, y, z));
+                        } else if (state.is(SinguloTags.RUIN_BLOCKS)) {
+                            ruins.add(new BlockPos(x, y, z));
+                        } else {
+                            continue;
+                        }
+                        if (ores.size() + ruins.size() == MAX_MARKS) return new Result(ores, ruins, hidden);
+                    }
                 }
-            } else if (s.is(SinguloTags.RUIN_BLOCKS)) {
-                ruins.add(p.immutable());
             }
         }
         return new Result(ores, ruins, hidden);
+    }
+
+    /** A loaded chunk whose section might contain a scanner target. Debug worlds generate states on read. */
+    @Nullable
+    public static LevelChunk chunkForScan(Level level, int cx, int cz, int sectionIndex) {
+        if (!level.getChunkSource().hasChunk(cx, cz)) return null;
+        LevelChunk chunk = level.getChunk(cx, cz);
+        if (level.isDebug()) return chunk;
+        LevelChunkSection section = chunk.getSection(sectionIndex);
+        boolean possible = section.hasOnlyAir() ? isTarget(Blocks.AIR.defaultBlockState())
+                : section.maybeHas(NeutrinoScannerItem::isTarget);
+        return possible ? chunk : null;
+    }
+
+    private static boolean isTarget(BlockState state) {
+        return state.is(Tags.Blocks.ORES) || state.is(SinguloTags.RUIN_BLOCKS);
     }
 
     @Override

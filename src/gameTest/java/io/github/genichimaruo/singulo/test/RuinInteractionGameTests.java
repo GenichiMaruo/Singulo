@@ -1,6 +1,5 @@
 package io.github.genichimaruo.singulo.test;
 
-import com.mojang.authlib.GameProfile;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.machine.AdvancedWorldlineAnchorBlockEntity;
@@ -11,15 +10,11 @@ import io.github.genichimaruo.singulo.ruin.RuinCacheBlockEntity;
 import io.github.genichimaruo.singulo.ruin.RuinDiscovery;
 import io.github.genichimaruo.singulo.ruin.SealConsoleBlockEntity;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
-import io.netty.channel.embedded.EmbeddedChannel;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;

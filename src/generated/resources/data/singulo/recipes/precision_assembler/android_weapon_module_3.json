@@ -28,13 +28,19 @@
         "item": "singulo:jet_condensate"
       },
       "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:tactical_composite"
+      },
+      "count": 3
     }
   ],
   "shape": [
     "     ",
-    " C C ",
+    " CEC ",
     " BAB ",
-    "  D  ",
+    " EDE ",
     "     "
   ],
   "result": {

@@ -1,6 +1,5 @@
 package io.github.genichimaruo.singulo.test;
 
-import com.mojang.authlib.GameProfile;
 import io.github.genichimaruo.singulo.android.AndroidStationBlockEntity;
 import io.github.genichimaruo.singulo.drone.DronePortBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;

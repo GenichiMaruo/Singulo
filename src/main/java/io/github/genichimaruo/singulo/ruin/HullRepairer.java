@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.ruin;
 
+import io.github.genichimaruo.singulo.data.SavedUuids;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import java.util.ArrayList;
 import java.util.List;
@@ -461,7 +462,8 @@ public class HullRepairer extends RuinBoss {
         repairCooldown = tag.getInt("repair_cooldown");
         drones.clear();
         for (Tag t : tag.getList("drones", Tag.TAG_INT_ARRAY)) {
-            drones.add(NbtUtils.loadUUID(t));
+            UUID id = SavedUuids.read(t);
+            if (id != null) drones.add(id);
         }
     }
 }

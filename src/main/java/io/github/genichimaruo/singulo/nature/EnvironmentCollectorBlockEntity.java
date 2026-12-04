@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.nature;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import net.minecraft.core.BlockPos;

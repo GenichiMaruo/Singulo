@@ -71,6 +71,7 @@ public final class RuntimeLifecycle {
 
     @SubscribeEvent
     public static void tagsUpdated(net.minecraftforge.event.TagsUpdatedEvent event) {
+        if (event.shouldUpdateStaticData()) RecipeTweaks.invalidate();
         // 材料はタグの中身をあとから解決して覚える。再読み込みのときは古い定義を捨てる
         io.github.genichimaruo.singulo.android.work.RecipeData.clearAlternatives();
     }

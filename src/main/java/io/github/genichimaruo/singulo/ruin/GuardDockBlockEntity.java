@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.ruin;
 
+import io.github.genichimaruo.singulo.data.SavedUuids;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import java.util.ArrayList;
@@ -168,11 +169,13 @@ public class GuardDockBlockEntity extends BlockEntity {
         nextWave = tag.getLong("next_wave");
         drones.clear();
         for (Tag t : tag.getList("drones", Tag.TAG_INT_ARRAY)) {
-            drones.add(NbtUtils.loadUUID(t));
+            UUID id = SavedUuids.read(t);
+            if (id != null) drones.add(id);
         }
         killed.clear();
         for (Tag t : tag.getList("killed", Tag.TAG_INT_ARRAY)) {
-            killed.add(NbtUtils.loadUUID(t));
+            UUID id = SavedUuids.read(t);
+            if (id != null) killed.add(id);
         }
         launched = tag.getInt("launched");
     }

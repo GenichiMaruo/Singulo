@@ -112,6 +112,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         addLayer(new SparkLayer(this));
         addLayer(new ShiftLayer(this));
         addLayer(new Solar(this));
+        addLayer(new RaidCommanderLayer(this));          // 防衛戦の指揮官の背中の光の陣
         addLayer(new Pickaxe(this));
         addLayer(new Tanks(this));
         addLayer(new Thrusters(this));
@@ -420,7 +421,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                     if (gun.boosted()) accent = SparkAndroid.ACCENT;
                     Vec3 base = android.getPosition(partialTick);
                     int color = locked && ((int) (age * 0.8F)) % 2 == 0 ? 0xFFFFFF : accent;
-                    VertexConsumer fx = buffers.getBuffer(RenderType.lightning());
+                    VertexConsumer fx = AndroidWeaponLight.lightning(buffers, AndroidWeaponLight.Layer.GLOW);
                     // The warning has the same visible endpoint as the locked server shot.
                     Vec3 from = muzzle(android, gun.railFrom(partialTick).subtract(base)), to = gun.railTo(partialTick).subtract(base);
                     FxDraw.beam(pose.last(), fx, from, to,
@@ -618,7 +619,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                     Vec3 from = link.getPosition(partialTick).add(0, link.getBbHeight() * 0.45, 0).subtract(camera3);
                     Vec3 to = android.getPosition(partialTick).add(0, android.getBbHeight() * 0.6, 0).subtract(camera3);
                     if (from.distanceToSqr(to) < 6 * 6) {
-                        VertexConsumer fx = buffers.getBuffer(RenderType.lightning());
+                        VertexConsumer fx = AndroidWeaponLight.lightning(buffers, AndroidWeaponLight.Layer.GLOW);
                         PoseStack.Pose id = new PoseStack().last();
                         Vec3 prev = from;
                         for (int i = 1; i <= 10; i++) {
@@ -843,7 +844,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         float fade = 1 - Mth.clamp((t - 7) / 5, 0, 1);
         pose.pushPose();
         bodySpace(android, partialTick, pose);
-        VertexConsumer vc = buffers.getBuffer(RenderType.lightning());
+        VertexConsumer vc = AndroidWeaponLight.lightning(buffers, AndroidWeaponLight.Layer.GLOW);
         PoseStack.Pose p = pose.last();
         Vec3 a = new Vec3(0, 0.05, -0.8);
         Vec3 b = new Vec3(0, 0.05, -front);
@@ -1214,7 +1215,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
             // 支柱
             FxDraw.box(pose, body, -0.03F, -0.2F, -0.03F, 0.03F, 0, 0.03F, light, 0xB8BEC8, 255);
             // パネルから腕へ流れ落ちる光
-            VertexConsumer fx = buffers.getBuffer(RenderType.lightning());
+            VertexConsumer fx = AndroidWeaponLight.lightning(buffers, AndroidWeaponLight.Layer.GLOW);
             float flow = (age * 0.05F) % 1F;
             glowBox(pose, fx, -0.02F, -0.2F - flow * 0.6F, -0.02F, 0.02F, -0.1F - flow * 0.6F, 0.02F, variant.accent, (int) (180 * open));
             glowBox(pose, fx, -0.76F * open, 0.026F, -0.19F, 0.76F * open, 0.032F, 0.19F, variant.accent,
@@ -1259,7 +1260,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
             FxDraw.box(pose, body, -0.022F * k, -0.022F * k, -0.42F * k, 0.022F * k, 0.022F * k, 0.08F * k, light, 0x4A505C, 255);
             // 頭の付け根
             FxDraw.box(pose, body, -0.032F * k, -0.04F * k, -0.45F * k, 0.032F * k, 0.04F * k, -0.39F * k, light, 0x8C94A2, 255);
-            VertexConsumer fx = buffers.getBuffer(RenderType.lightning());
+            VertexConsumer fx = AndroidWeaponLight.lightning(buffers, AndroidWeaponLight.Layer.GLOW);
             float pulse = 0.8F + 0.2F * Mth.sin(age * 0.3F);
             if (android.tool() == RuinAndroid.TOOL_AXE) {
                 // 光る斧の刃: 柄の先から片側（上）へ、先ほど幅の広い刃

@@ -133,12 +133,12 @@ public final class MachineResultGameTests {
         mk1.enchant(net.minecraft.world.item.enchantment.Enchantments.THORNS, 2);
         mk1.setHoverName(Component.literal("Guard plate"));
         ItemStack mk2 = assembleUpgrade(h, "android_armor_plate_2", mk1, stack("nihonium_plate", 4), stack("superconducting_coil", 2),
-                stack("entangled_element", 1));
+                stack("entangled_element", 1), stack("tactical_composite", 1));
         h.assertTrue(mk2.is(stack("android_armor_plate_2", 1).getItem()), "Mk2 の装甲板ができない: " + mk2);
         h.assertTrue(mk2.getEnchantmentTags().equals(mk1.getEnchantmentTags()) && mk2.getHoverName().equals(mk1.getHoverName()),
                 "Mk2 がエンチャントか名前を引き継がない");
         ItemStack mk3 = assembleUpgrade(h, "android_armor_plate_3", mk2, stack("collapsar_ingot", 2), stack("collapsar_lining", 2),
-                stack("degenerate_nucleus", 1));
+                stack("degenerate_nucleus", 1), stack("tactical_composite", 3));
         h.assertTrue(mk3.is(stack("android_armor_plate_3", 1).getItem()), "Mk3 の装甲板ができない: " + mk3);
         h.assertTrue(mk3.getEnchantmentTags().equals(mk1.getEnchantmentTags()) && mk3.getHoverName().equals(mk1.getHoverName()),
                 "Mk3 がエンチャントか名前を引き継がない");

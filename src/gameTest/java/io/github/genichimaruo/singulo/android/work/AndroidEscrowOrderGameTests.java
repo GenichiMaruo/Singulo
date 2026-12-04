@@ -1,20 +1,23 @@
 package io.github.genichimaruo.singulo.android.work;
+
+import static io.github.genichimaruo.singulo.test.harness.AndroidFixture.item;
+import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.CHEST;
+import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.CONSOLE;
+import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.RACK;
+import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.recipeCard;
+import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.staffedWorkshop;
+
 import io.github.genichimaruo.singulo.api.android.AndroidOrders;
 import io.github.genichimaruo.singulo.api.android.AndroidEscrows;
 import io.github.genichimaruo.singulo.api.android.AndroidOrders.State;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
-import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
@@ -62,13 +65,6 @@ public final class AndroidEscrowOrderGameTests {
         return (WorkConsoleBlockEntity) io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(helper, CONSOLE);
     }
 
-    private static WorkConsoleBlockEntity setup(GameTestHelper h,boolean moving) {
-        var c=workshop(h,32); c.setOwner(TestScope.player(h).getUUID());
-        var a=SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
-        a.makeGuard(c.owner(),h.absolutePos(new BlockPos(2,1,4)),RuinAndroid.MODE_GUARD,30);
-        a.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2,1,2))));
-        a.setNoAi(!moving); h.getLevel().addFreshEntity(a); return c;
-    }
     private static AndroidEscrows.Submission offer(GameTestHelper h,WorkConsoleBlockEntity c,UUID id,int logs) {
         return AndroidEscrows.submit(h.getLevel(),c.getBlockPos(),c.owner(),id,new ItemStack(Items.OAK_PLANKS),4,
                 List.of(new ItemStack(Items.OAK_LOG,logs)),null);
@@ -83,7 +79,7 @@ public final class AndroidEscrowOrderGameTests {
     }
     @GameTest(template="empty")
     public static void escrowNeverUsesSharedStockAndRejectionTransfersNothing(GameTestHelper h) {
-        var c=setup(h,false); var id=UUID.randomUUID(); var offered=new ItemStack(Items.DIRT,1);
+        var c=staffedWorkshop(h, false).console(); var id=UUID.randomUUID(); var offered=new ItemStack(Items.DIRT,1);
         var denied=AndroidEscrows.submit(h.getLevel(),c.getBlockPos(),c.owner(),id,new ItemStack(Items.OAK_PLANKS),4,List.of(offered),null);
         h.assertTrue(!denied.acceptedNow() && denied.receipt().state()==State.REJECTED,"Shared logs covered wrong offer");
         h.assertTrue(offered.getCount()==1 && c.orders().isEmpty() && AndroidEscrows.snapshot(h.getLevel(),c.owner(),id).phase()==AndroidEscrows.Phase.UNKNOWN,"Rejected offer mutated ownership");
@@ -100,7 +96,7 @@ public final class AndroidEscrowOrderGameTests {
     }
     @GameTest(template="empty")
     public static void replayIsIdempotentAndChangedOfferIsRejected(GameTestHelper h) {
-        var c=setup(h,false); var id=UUID.randomUUID(); var first=offer(h,c,id,1);
+        var c=staffedWorkshop(h, false).console(); var id=UUID.randomUUID(); var first=offer(h,c,id,1);
         h.assertTrue(first.acceptedNow(),"No acceptance"); var repeat=offer(h,c,id,1);
         h.assertTrue(!repeat.acceptedNow() && repeat.receipt().orderId()==first.receipt().orderId() && c.orders().size()==1,"Replay transferred twice");
         var changed=offer(h,c,id,2);
@@ -112,7 +108,7 @@ public final class AndroidEscrowOrderGameTests {
     }
     @GameTest(template="empty")
     public static void twoEqualOutputsHaveSeparateWorkersAndCustody(GameTestHelper h) {
-        var c=setup(h,false); var extra=SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
+        var c=staffedWorkshop(h, false).console(); var extra=SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
         extra.makeGuard(c.owner(),h.absolutePos(new BlockPos(2,1,4)),RuinAndroid.MODE_GUARD,30);
         extra.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2,1,3)))); extra.setNoAi(true); h.getLevel().addFreshEntity(extra);
         var one=UUID.randomUUID();var two=UUID.randomUUID();var a=offer(h,c,one,1);var b=offer(h,c,two,2);
@@ -137,7 +133,7 @@ public final class AndroidEscrowOrderGameTests {
     }
     @GameTest(template="empty")
     public static void consoleReplacementDoesNotOwnOldEscrow(GameTestHelper h) {
-        var c=setup(h,false);var owner=c.owner();var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
+        var c=staffedWorkshop(h, false).console();var owner=c.owner();var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
         var a=worker(h,c,accepted.receipt().orderId());var job=c.requestJob(a);var route=c.planPickup(job,a.blockPosition());
         h.assertTrue(c.fetchAt(a,job,route.get(0)),"No material fetch");
         h.setBlock(CONSOLE,net.minecraft.world.level.block.Blocks.AIR);h.setBlock(CONSOLE,SinguloBlocks.ANDROID_WORK_CONSOLE.get());
@@ -148,7 +144,7 @@ public final class AndroidEscrowOrderGameTests {
     }
     @GameTest(template="empty")
     public static void consoleAndWorkerBindingSurviveSaveRestore(GameTestHelper h) {
-        var c=setup(h,false);var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
+        var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
         var a=worker(h,c,accepted.receipt().orderId());var identity=c.escrowConsoleIdentity();
         var consoleTag=c.saveWithoutMetadata();var workTag=a.saveWorkState();
         c.load(consoleTag);a.restoreWorkState(workTag);
@@ -157,7 +153,7 @@ public final class AndroidEscrowOrderGameTests {
     }
     @GameTest(template="empty",timeoutTicks=2400)
     public static void actualWorkerCraftsPrivateProductsAndOwnerReclaimsExactlyOnce(GameTestHelper h) {
-        var c=setup(h,true);var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
+        var c=staffedWorkshop(h, true).console();var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
         h.succeedWhen(()->{
             var snap=AndroidEscrows.snapshot(h.getLevel(),c.owner(),id);
             h.assertTrue(snap.phase()==AndroidEscrows.Phase.COMPLETED && !snap.workerPending(),"Not completed with worker returned: "+snap.phase());
@@ -216,7 +212,7 @@ public final class AndroidEscrowOrderGameTests {
     }
     @GameTest(template="empty")
     public static void machineEscrowRejectsBeforeTakingPrivateInputs(GameTestHelper h) {
-        var c=setup(h,false);var id=UUID.randomUUID();var furnace=furnaceRecipe(h);
+        var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();var furnace=furnaceRecipe(h);
         ItemStack offered=new ItemStack(Items.RAW_IRON,2);
         var rejected=AndroidEscrows.submit(h.getLevel(),c.getBlockPos(),c.owner(),id,new ItemStack(Items.IRON_INGOT),2,List.of(offered),null);
         h.assertTrue(!rejected.acceptedNow() && rejected.receipt().state()==State.REJECTED
@@ -229,7 +225,7 @@ public final class AndroidEscrowOrderGameTests {
     }
     @GameTest(template="empty")
     public static void machineEscrowCannotClaimPreexistingProducts(GameTestHelper h) {
-        var c=setup(h,false);var id=UUID.randomUUID();var furnace=furnaceRecipe(h);
+        var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();var furnace=furnaceRecipe(h);
         furnace.setItem(2,new ItemStack(Items.IRON_INGOT,2));
         var exposed=AndroidOrders.recipes(h.getLevel(),c.getBlockPos(),c.owner());
         h.assertTrue(exposed.recipes().stream().anyMatch(r->RecipeData.MODE_PROCESSING.equals(r.mode())
@@ -258,7 +254,7 @@ public final class AndroidEscrowOrderGameTests {
     }
     @GameTest(template="empty")
     public static void restoredEscrowMachineJobCannotTouchMachine(GameTestHelper h) throws Exception {
-        var c=setup(h,false);var id=UUID.randomUUID();var furnace=furnaceRecipe(h);
+        var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();var furnace=furnaceRecipe(h);
         furnace.setItem(2,new ItemStack(Items.IRON_INGOT,2));
         // Other simultaneous tests also spawn unowned workers inside the console's 64-block search radius.
         var a=h.getLevel().getEntitiesOfClass(RuinAndroid.class,new net.minecraft.world.phys.AABB(h.absolutePos(new BlockPos(2,1,2))),
@@ -288,7 +284,7 @@ public final class AndroidEscrowOrderGameTests {
     /** Fluids in custody retain their mB amounts through fills, drains and partial claims. */
     @GameTest(template="empty")
     public static void privateCustodyKeepsFluidAmounts(GameTestHelper h) {
-        var c=setup(h,false);var id=UUID.randomUUID();
+        var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();
         var water=AndroidEscrows.fluidSample(new net.minecraftforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER,1500));
         h.assertTrue(AndroidEscrows.fluidOf(water).getAmount()==1500,"Sample API");
         var accepted=AndroidEscrows.submit(h.getLevel(),c.getBlockPos(),c.owner(),id,new ItemStack(Items.OAK_PLANKS),4,
@@ -317,7 +313,7 @@ public final class AndroidEscrowOrderGameTests {
     }
     @GameTest(template="empty")
     public static void workerEntitySaveRetainsRequestOwnerAndOriginalDimension(GameTestHelper h) {
-        var c=setup(h,false);var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
+        var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
         var a=worker(h,c,accepted.receipt().orderId());
         var work=a.saveWorkState(); var tag=a.saveWithoutId(new net.minecraft.nbt.CompoundTag());
         h.assertTrue(id.equals(tag.getUUID("escrow_request")) && c.owner().equals(tag.getUUID("escrow_owner")),"Independent entity binding absent");
@@ -329,7 +325,7 @@ public final class AndroidEscrowOrderGameTests {
     }
     @GameTest(template="empty")
     public static void workerDeathRecoversPrivateCargoWithoutDroppingIt(GameTestHelper h) {
-        var c=setup(h,false);var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
+        var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
         var a=worker(h,c,accepted.receipt().orderId());var job=c.requestJob(a);var route=c.planPickup(job,a.blockPosition());
         h.assertTrue(route!=null && c.fetchAt(a,job,route.get(0)),"Private fetch failed");
         a.hurt(h.getLevel().damageSources().genericKill(),Float.MAX_VALUE);
@@ -343,7 +339,7 @@ public final class AndroidEscrowOrderGameTests {
     }
     @GameTest(template="empty")
     public static void unknownOwnerDeathPreservesCargoOnlyInForensicQuarantine(GameTestHelper h) {
-        var c=setup(h,false);var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
+        var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
         var original=worker(h,c,accepted.receipt().orderId());var job=c.requestJob(original);var route=c.planPickup(job,original.blockPosition());
         h.assertTrue(route!=null && c.fetchAt(original,job,route.get(0)),"Private fetch failed");
         original.inventory().setItem(RuinAndroid.SLOT_TANK,new ItemStack(item("android_tank_upgrade")));
@@ -384,7 +380,7 @@ public final class AndroidEscrowOrderGameTests {
     }
     @GameTest(template="empty")
     public static void mismatchedOwnerRecoveryQuarantinesFluidAndClearsWorkerTanks(GameTestHelper h) {
-        var c=setup(h,false);var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
+        var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
         var a=worker(h,c,accepted.receipt().orderId());
         a.inventory().setItem(RuinAndroid.SLOT_TANK,new ItemStack(item("android_tank_upgrade")));
         var water=new net.minecraftforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER,1200);

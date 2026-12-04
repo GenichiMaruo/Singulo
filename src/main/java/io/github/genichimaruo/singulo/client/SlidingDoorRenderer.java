@@ -39,7 +39,7 @@ public class SlidingDoorRenderer implements BlockEntityRenderer<SlidingDoorBlock
         boolean lower = state.getValue(SlidingDoorBlock.HALF) == DoubleBlockHalf.LOWER;
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         ResourceLocation tex = id.withPath(p -> "textures/block/" + p + "_leaf_" + (lower ? "lower" : "upper") + ".png");
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutout(tex));
+        VertexConsumer vc = GlowDepth.opaque(buffers, RenderType.entityCutout(tex));
         float s = be.slide(partialTick) * TRAVEL;
         pose.pushPose();
         pose.rotateAround(Axis.YP.rotationDegrees(-state.getValue(SlidingDoorBlock.FACING).toYRot() + 180), 0.5F, 0, 0.5F);

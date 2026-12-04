@@ -1,5 +1,7 @@
 package io.github.genichimaruo.singulo.mixin;
 
+import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.client.SodiumLightmapShader;
 import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
@@ -8,6 +10,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "me.jellysquid.mods.sodium.client.gl.shader.ShaderLoader", remap = false)
 public abstract class SodiumRayleighShaderMixin {
+    @Unique private static boolean singulo$warnedAboutLightmap;
+
     @Inject(method = "getShaderSource", at = @At("RETURN"), cancellable = true)
     private static void singulo$sampleNoon(ResourceLocation name, CallbackInfoReturnable<String> ci) {
         if (!name.getNamespace().equals("sodium")) return;

@@ -1,9 +1,15 @@
 package io.github.genichimaruo.singulo.test.harness;
 
+import com.mojang.authlib.GameProfile;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.UUID;
 import net.minecraft.gametest.framework.*;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 
 /** Own resources until the test ends, including assertion failure and timeout. */
 public final class TestScope implements GameTestListener {
@@ -44,6 +50,23 @@ public final class TestScope implements GameTestListener {
         player.teleportTo(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
         of(helper).defer(channel::finishAndReleaseAll);
         return ownPlayer(helper, player);
+    }
+
+    public static ServerPlayer loggedInPlayer(GameTestHelper helper, String name) {
+        return loggedInPlayer(helper, UUID.randomUUID(), name);
+    }
+
+    /** Register a named player with the server's player list for the lifetime of the test. */
+    public static ServerPlayer loggedInPlayer(GameTestHelper helper, UUID id, String name) {
+        var level = helper.getLevel();
+        var server = level.getServer();
+        var cookie = CommonListenerCookie.createInitial(new GameProfile(id, name), false);
+        var player = new ServerPlayer(server, level, cookie.gameProfile(), cookie.clientInformation());
+        ownPlayer(helper, player);
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        return player;
     }
 
     public static ServerPlayer ownPlayer(GameTestHelper helper, ServerPlayer player) {

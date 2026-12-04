@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -14,6 +15,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
 /**
@@ -59,14 +61,18 @@ public class LabStructure extends Structure {
             return Optional.empty();                  // 水の上
         }
         RandomSource r = context.random();
-        int floor = floorMin + r.nextInt(Math.max(1, floorMax - floorMin + 1));
+        int low = Math.max(floorMin, context.heightAccessor().getMinBuildHeight());
+        int high = Math.min(floorMax, context.heightAccessor().getMaxBuildHeight() - 1);
+        if (low > high) return Optional.empty();
+        int floor = low + r.nextInt(high - low + 1);
         if (surface < floor + MIN_SHAFT) {
             return Optional.empty();
         }
         long seed = r.nextLong();
         StructureTemplateManager templates = context.structureTemplateManager();
-        LabLayout initial = LabLayout.create(seed, name -> templates.getOrCreate(LabPieces.Room.id(name)).getSize(), sx, sz, floor);
-        var freight = accessRoom(initial, sx, sz);
+        var initial = layout(templates, seed, sx, sz, floor);
+        if (initial.isEmpty()) return Optional.empty();
+        var freight = accessRoom(initial.get(), sx, sz);
         int fx = freight.box().getCenter().getX(), fz = freight.box().getCenter().getZ();
         int mouth = context.chunkGenerator().getFirstOccupiedHeight(fx, fz, Heightmap.Types.WORLD_SURFACE_WG,
                 context.heightAccessor(), context.randomState());
@@ -78,10 +84,15 @@ public class LabStructure extends Structure {
         if (adjustedFloor < floorMin || adjustedFloor - BOSS_DEPTH - HULL <= context.heightAccessor().getMinBuildHeight()) {
             return Optional.empty();
         }
-        return Optional.of(new GenerationStub(new BlockPos(sx, adjustedFloor, sz),
-                builder -> addPieces(builder, templates, seed, sx, sz, adjustedFloor, surface,
-                        (x, z) -> context.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG,
-                                context.heightAccessor(), context.randomState()))));
+        var adjusted = adjustedFloor == floor ? initial : layout(templates, seed, sx, sz, adjustedFloor);
+        return adjusted.filter(plan -> plan.bounds(HULL).maxY() < context.heightAccessor().getMaxBuildHeight())
+                .map(plan -> new GenerationStub(new BlockPos(sx, adjustedFloor, sz),
+                        builder -> addPieces(builder, templates, seed, plan, surface, mouth)));
+    }
+
+    private static Optional<LabLayout> layout(StructureTemplateManager templates, long seed, int sx, int sz, int floor) {
+        return LabLayout.tryCreate(seed, name -> templates.get(LabPieces.Room.id(name))
+                .map(StructureTemplate::getSize).orElse(Vec3i.ZERO), sx, sz, floor);
     }
 
     /** 地表の高さがどこも主立坑と同じとみなして並べる（テスト用）。 */
@@ -107,7 +118,19 @@ public class LabStructure extends Structure {
      */
     public static void addPieces(StructurePiecesBuilder builder, StructureTemplateManager templates, long seed, int sx, int sz, int floor,
                                  int surface, java.util.function.IntBinaryOperator surfaceAt) {
-        LabLayout layout = LabLayout.create(seed, name -> templates.getOrCreate(LabPieces.Room.id(name)).getSize(), sx, sz, floor);
+        layout(templates, seed, sx, sz, floor).ifPresent(plan -> {
+            var freight = accessRoom(plan, sx, sz).box().getCenter();
+            addPieces(builder, templates, seed, plan, surface, surfaceAt.applyAsInt(freight.getX(), freight.getZ()));
+        });
+    }
+
+    private static void addPieces(StructurePiecesBuilder builder, StructureTemplateManager templates, long seed,
+                                  LabLayout layout, int surface, int mouth) {
+        int floor = layout.floor, sx = layout.cx, sz = layout.cz;
+        LabLayout.Placed room = accessRoom(layout, sx, sz);
+        int cx = room.box().getCenter().getX(), cz = room.box().getCenter().getZ();
+        int top = room.box().maxY();
+        if (surface < floor + MIN_SHAFT || mouth < top + HULL + LabPieces.AccessShaft.MIN_DEPTH) return;
         BoundingBox facility = layout.bounds(HULL);
         List<BoundingBox> hollow = new ArrayList<>();
         for (LabLayout.Placed p : layout.rooms) {
@@ -116,12 +139,6 @@ public class LabStructure extends Structure {
         hollow.addAll(layout.corridorBoxes());
         builder.addPiece(new LabPieces.Hull(facility, hollow));
         // Every accepted facility has a main shaft and a shaft over its dedicated logistics room.
-        LabLayout.Placed room = accessRoom(layout, sx, sz);
-        int cx = room.box().getCenter().getX(), cz = room.box().getCenter().getZ();
-        int top = room.box().maxY(), mouth = surfaceAt.applyAsInt(cx, cz);
-        if (surface < floor + MIN_SHAFT || mouth < top + HULL + LabPieces.AccessShaft.MIN_DEPTH) {
-            throw new IllegalArgumentException("Lab requires sufficient terrain depth for both shafts");
-        }
         BoundingBox access = new BoundingBox(cx - 2, top, cz - 2, cx + 2, mouth, cz + 2);
         for (LabLayout.Placed p : layout.rooms) {
             builder.addPiece(new LabPieces.Room(templates, p.name(), new BlockPos(p.box().minX(), p.box().minY(), p.box().minZ()), p.rotation(),

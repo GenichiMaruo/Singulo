@@ -7,5 +7,7 @@
         { "name": "TerrainColor" },
         { "name": "TerrainDepth" }
     ],
-    "uniforms": []
+    "uniforms": [
+        { "name": "WeaponOnly", "type": "int", "count": 1, "values": [ 0 ] }
+    ]
 }

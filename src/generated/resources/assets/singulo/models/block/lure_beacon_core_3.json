@@ -1,0 +1,6 @@
+{
+  "parent": "singulo:block/lure_beacon_core",
+  "textures": {
+    "signal": "singulo:block/lure_beacon_core_3"
+  }
+}

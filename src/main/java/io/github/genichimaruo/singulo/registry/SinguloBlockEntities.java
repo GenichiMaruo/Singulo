@@ -217,6 +217,12 @@ public final class SinguloBlockEntities {
             REGISTER.register("rgb_dye_station", () -> build(io.github.genichimaruo.singulo.dye.RgbDyeStationBlockEntity::new, SinguloBlocks.RGB_DYE_STATION.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.android.AndroidUpgradeBenchBlockEntity>> ANDROID_UPGRADE_BENCH =
             REGISTER.register("android_upgrade_bench", () -> build(io.github.genichimaruo.singulo.android.AndroidUpgradeBenchBlockEntity::new, SinguloBlocks.ANDROID_UPGRADE_BENCH.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity>> LURE_BEACON =
+            REGISTER.register("lure_beacon", () -> build(io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity::new, SinguloBlocks.LURE_BEACON.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity>> BEAM_TURRET =
+            REGISTER.register("beam_turret", () -> build(io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::turret, SinguloBlocks.BEAM_TURRET.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity>> JAMMER_TOWER =
+            REGISTER.register("jammer_tower", () -> build(io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::jammer, SinguloBlocks.JAMMER_TOWER.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.food.FoodPrinterBlockEntity>> FOOD_PRINTER =
             REGISTER.register("food_printer", () -> build(io.github.genichimaruo.singulo.food.FoodPrinterBlockEntity::new, SinguloBlocks.FOOD_PRINTER.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.android.work.DeliveryPortBlockEntity>> ANDROID_DELIVERY_PORT =

@@ -67,6 +67,9 @@ final class ProgramHelp {
         fn(Category.QUERY, "time");
         fn(Category.QUERY, "charge");
         fn(Category.QUERY, "health");
+        fn(Category.QUERY, "raid_wave");
+        fn(Category.QUERY, "raid_core");
+        fn(Category.QUERY, "raid_next");
         fn(Category.QUERY, "mobs", "p", "r", "filter");
         fn(Category.QUERY, "matches", "mob", "filter");
         fn(Category.QUERY, "distance", "a", "b");

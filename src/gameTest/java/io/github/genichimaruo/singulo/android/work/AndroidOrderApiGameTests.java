@@ -1,22 +1,19 @@
 package io.github.genichimaruo.singulo.android.work;
+
+import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.CONSOLE;
+import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.DELIVERY;
+import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.staffedWorkshop;
+
 import io.github.genichimaruo.singulo.api.android.AndroidOrders;
 import io.github.genichimaruo.singulo.api.android.AndroidOrders.State;
-import io.github.genichimaruo.singulo.android.RuinAndroid;
-import io.github.genichimaruo.singulo.registry.SinguloBlocks;
-import io.github.genichimaruo.singulo.registry.SinguloEntities;
-import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("singulo")
@@ -61,13 +58,6 @@ public final class AndroidOrderApiGameTests {
         return (WorkConsoleBlockEntity) io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(helper, CONSOLE);
     }
 
-    private static WorkConsoleBlockEntity setup(GameTestHelper h,boolean moving) {
-        var c=workshop(h,32); c.setOwner(TestScope.player(h).getUUID());
-        var a=SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
-        a.makeGuard(c.owner(),h.absolutePos(new BlockPos(2,1,4)),RuinAndroid.MODE_GUARD,30);
-        a.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2,1,2))));
-        a.setNoAi(!moving); h.getLevel().addFreshEntity(a); return c;
-    }
     private static AndroidOrders.Receipt submit(GameTestHelper h, UUID id,long count) {
         return AndroidOrders.submit(h.getLevel(),h.absolutePos(CONSOLE),((WorkConsoleBlockEntity)io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, CONSOLE)).owner(),id,
                 new ItemStack(Items.STICK),count,List.of(),h.absolutePos(DELIVERY));
@@ -77,7 +67,7 @@ public final class AndroidOrderApiGameTests {
     }
     @GameTest(template="empty")
     public static void ownerCountsAndDestinationsAreChecked(GameTestHelper h) {
-        var c=setup(h,false); var id=UUID.randomUUID();
+        var c=staffedWorkshop(h, false).console(); var id=UUID.randomUUID();
         var denied=AndroidOrders.submit(h.getLevel(),c.getBlockPos(),UUID.randomUUID(),id,new ItemStack(Items.STICK),8,List.of(),null);
         h.assertTrue(denied.state()==State.REJECTED,"Non-owner submitted order");
         h.assertTrue(submit(h,id,0).state()==State.REJECTED && submit(h,id,4097).state()==State.REJECTED,"Count was silently clamped");
@@ -86,7 +76,7 @@ public final class AndroidOrderApiGameTests {
     }
     @GameTest(template="empty")
     public static void replayCreatesExactlyOneOrderAndRejectsConflicts(GameTestHelper h) {
-        var c=setup(h,false); var id=UUID.randomUUID(); var first=submit(h,id,8);
+        var c=staffedWorkshop(h, false).console(); var id=UUID.randomUUID(); var first=submit(h,id,8);
         h.assertTrue(first.state()==State.RUNNING,"Fixture rejected: "+first.reason());
         var replay=submit(h,id,8); h.assertTrue(replay.orderId()==first.orderId() && c.orders().size()==1,"Duplicate order");
         h.assertTrue(submit(h,id,4).state()==State.REJECTED && c.orders().size()==1,"Changed request ID accepted");
@@ -94,7 +84,7 @@ public final class AndroidOrderApiGameTests {
     }
     @GameTest(template="empty")
     public static void cancelIsExplicitPersistentAndAcknowledged(GameTestHelper h) {
-        var c=setup(h,false); var id=UUID.randomUUID(); h.assertTrue(submit(h,id,8).state()==State.RUNNING,"No order");
+        var c=staffedWorkshop(h, false).console(); var id=UUID.randomUUID(); h.assertTrue(submit(h,id,8).state()==State.RUNNING,"No order");
         h.assertTrue(AndroidOrders.cancel(h.getLevel(),c.getBlockPos(),UUID.randomUUID(),id).state()==State.REJECTED,"Non-owner cancelled");
         var cancelled=AndroidOrders.cancel(h.getLevel(),c.getBlockPos(),c.owner(),id);
         h.assertTrue(cancelled.state()==State.CANCELLED && c.orders().isEmpty(),"Cancellation not tracked");
@@ -105,7 +95,7 @@ public final class AndroidOrderApiGameTests {
     }
     @GameTest(template="empty")
     public static void runningReceiptSurvivesReloadWithoutDuplicatingWork(GameTestHelper h) {
-        var c=setup(h,false); var id=UUID.randomUUID(); var first=submit(h,id,8);
+        var c=staffedWorkshop(h, false).console(); var id=UUID.randomUUID(); var first=submit(h,id,8);
         h.assertTrue(first.state()==State.RUNNING,"No order");
         var tag=c.saveWithoutMetadata(); c.load(tag);
         var again=submit(h,id,8); h.assertTrue(again.state()==State.RUNNING && again.orderId()==first.orderId() && c.orders().size()==1,"Reload duplicated or lost order"); h.succeed();
@@ -134,7 +124,7 @@ public final class AndroidOrderApiGameTests {
     }
     @GameTest(template="empty")
     public static void apiRejectsOffThreadCallsBeforeWorldAccess(GameTestHelper h) {
-        var c=setup(h,false); var owner=c.owner(); var pos=c.getBlockPos();
+        var c=staffedWorkshop(h, false).console(); var owner=c.owner(); var pos=c.getBlockPos();
         boolean rejected=java.util.concurrent.CompletableFuture.supplyAsync(()->{
             try { AndroidOrders.status(h.getLevel(),pos,owner,UUID.randomUUID()); return false; }
             catch(IllegalStateException expected) { return true; }
@@ -143,7 +133,7 @@ public final class AndroidOrderApiGameTests {
     }
     @GameTest(template="empty")
     public static void snapshotIsOwnerOnlyAndDetached(GameTestHelper h) {
-        var c=setup(h,false); var id=UUID.randomUUID(); submit(h,id,8);
+        var c=staffedWorkshop(h, false).console(); var id=UUID.randomUUID(); submit(h,id,8);
         var snap=AndroidOrders.snapshot(h.getLevel(),c.getBlockPos(),c.owner());
         h.assertTrue(snap.state()==AndroidOrders.SnapshotState.AVAILABLE && snap.activeCount()==1 && snap.historyCount()==0,"Wrong active snapshot");
         h.assertTrue(snap.receiptCapacity()==256 && snap.remainingReceiptCapacity()==255 && snap.maxRequestCount()==4096,"Wrong limits");
@@ -185,7 +175,7 @@ public final class AndroidOrderApiGameTests {
     }
     @GameTest(template="empty")
     public static void snapshotUnavailableAndThreadConstraints(GameTestHelper h) {
-        var c=setup(h,false); var owner=c.owner(); var pos=c.getBlockPos();
+        var c=staffedWorkshop(h, false).console(); var owner=c.owner(); var pos=c.getBlockPos();
         var missing=AndroidOrders.snapshot(h.getLevel(),pos.above(),owner);
         h.assertTrue(missing.state()==AndroidOrders.SnapshotState.UNAVAILABLE && missing.receipts().isEmpty() && missing.remainingReceiptCapacity()==0,"Missing console not unavailable");
         var far=new BlockPos(28000000,64,28000000);
@@ -200,7 +190,7 @@ public final class AndroidOrderApiGameTests {
     }
     @GameTest(template="empty",timeoutTicks=2400)
     public static void actualCraftAndDeliveryProducesPersistentCompletion(GameTestHelper h) {
-        var c=setup(h,true); var id=UUID.randomUUID();
+        var c=staffedWorkshop(h, true).console(); var id=UUID.randomUUID();
         h.assertTrue(submit(h,id,8).state()==State.RUNNING,"Order rejected");
         h.succeedWhen(()->{
             var receipt=status(h,id); h.assertTrue(receipt.state()==State.COMPLETED,"Not completed: "+receipt.state());

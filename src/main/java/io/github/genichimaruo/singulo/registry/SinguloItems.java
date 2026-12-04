@@ -508,6 +508,11 @@ public final class SinguloItems {
         block(SinguloBlocks.PROBE_STATION, 4);
         block(SinguloBlocks.ANDROID_STATION, 2);
         block(SinguloBlocks.ANDROID_UPGRADE_BENCH, 4);
+        block(SinguloBlocks.LURE_BEACON, 2);
+        block(SinguloBlocks.BEAM_TURRET, 2);
+        block(SinguloBlocks.JAMMER_TOWER, 2);
+        block(SinguloBlocks.REGENERATING_ARMOR_WALL, 2);
+        block(SinguloBlocks.GRAVITY_WELL_TRAP, 2);
         block(SinguloBlocks.DRONE_STATION, 2);
         block(SinguloBlocks.DRONE_PORT, 2);
         block(SinguloBlocks.FLUID_DRONE_PORT, 2);

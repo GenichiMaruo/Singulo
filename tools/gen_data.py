@@ -29,6 +29,7 @@ import config_spec  # noqa: E402
 import ruins  # noqa: E402
 import androids  # noqa: E402
 import drones  # noqa: E402
+import lure_beacon_model  # noqa: E402
 from assembly_shapes import assembly_rows, board_materials, boards_overlap  # noqa: E402
 from vanilla_catalog import ITEM_NAMES as VANILLA_ITEM_NAMES  # noqa: E402
 from ids import CATALYST_TIERS  # noqa: E402
@@ -67,7 +68,7 @@ STRUCTURES = {n for n, v in MOD.items() if v[2] == 'structure'}
 BLOCK_KINDS = ('variant', 'block', 'machine', 'part_block', 'part_glass', 'ruin_block', 'ruin_glass', 'container', 'gravity', 'deco', 'deco_glass', 'nature',
                'boss_block', 'genesis', 'lab')
 # World hazards have a block registration but no obtainable BlockItem.
-ITEMLESS_BLOCKS = {'strangelet'}
+ITEMLESS_BLOCKS = {'strangelet', 'raid_hologram'}
 # アイテムはあるがクリエイティブタブに出さないもの（不安定なワームホールの口は取り出すとすぐ消え、対でないと使えない）
 TAB_EXCLUDED = {'unstable_wormhole_mouth'}
 CABLES = {'copper_wire': (200, 120, 70), 'superconducting_cable': (120, 200, 240), 'topological_wire': (190, 170, 255),
@@ -76,6 +77,8 @@ CABLES = {'copper_wire': (200, 120, 70), 'superconducting_cable': (120, 200, 240
 from logistics_content import PIPES, CAPSULES, CUSTOM  # noqa: E402
 from food_content import CUSTOM_BLOCKS as _FOOD_CUSTOM  # noqa: E402
 CUSTOM = CUSTOM | _FOOD_CUSTOM
+from raid_models import CUSTOM_BLOCKS as _RAID_CUSTOM  # noqa: E402
+CUSTOM = CUSTOM | _RAID_CUSTOM
 CATALYST_MINUTES = {'ミュオン触媒': 20, 'BE凝縮触媒': 30, '時間結晶触媒': 45, 'シンギュラリティ・コア': 60}
 
 
@@ -1242,6 +1245,8 @@ UI_LANG = {
     'gui.singulo.work_console.cancel': ('取り消す', 'Cancel'),
     'gui.singulo.work_console.count.hint': ('シフトで10ずつ、コントロールで64ずつ', 'Shift: 10 at a time, Ctrl: 64'),
     'gui.singulo.work_console.choose_android': ('選べるアンドロイドがいない', 'No android can take this order'),
+    'gui.singulo.work_console.no_suitable_step': ('この装備と積載量で担当できる工程がない', 'This android lacks the equipment or carrying capacity for any step'),
+    'gui.singulo.work_console.uncovered_step': ('各工程を担当できるアンドロイドを1体以上選んでください', 'Choose at least one capable android for each step'),
     'gui.singulo.work_console.needs_miner': ('この注文には採掘の工程があるので、採掘アップグレードを積んだアンドロイドだけ選べる', 'This order includes mining, so only androids with a Mining Upgrade can be chosen'),
     'gui.singulo.work_console.auto_android': ('選んでいないので、選べる %s 体のうち、作業に必要な数だけで始める', 'None chosen: only as many of the %s available androids as the work needs will start'),
     'gui.singulo.work_console.cannot_start': ('この注文はできない', 'This order cannot be started'),
@@ -1826,10 +1831,10 @@ UI_LANG = {
 
 def lang_files():
     import cosmic_content, logistics_content, food_content, cover_content
-    import decor_content, factory_content, program_content, upgrade_content
+    import decor_content, factory_content, program_content, upgrade_content, raid_content
     ui = UI_LANG.copy()
     for module in (cosmic_content, logistics_content, food_content, cover_content,
-                   decor_content, factory_content, program_content, upgrade_content):
+                   decor_content, factory_content, program_content, upgrade_content, raid_content):
         duplicates = ui.keys() & module.UI.keys()
         if duplicates:
             raise ValueError(f'{module.__name__}: 重複する翻訳キー: {sorted(duplicates)}')
@@ -1945,6 +1950,10 @@ def models():
             import shapes
             skin = CONTROLLER_SKINS.get(iid)
             for state in ('', '_on'):
+                if iid == 'lure_beacon':
+                    write_json(ASSETS / 'models' / 'block' / f'{iid}{state}.json',
+                               lure_beacon_model.model(lit=state == '_on'))
+                    continue
                 if iid == 'wormhole_mouth':
                     # 枠だけの筐体（喉は中に浮かぶ。描くのは WormholeMouthRenderer）
                     els, has_glass = shapes.frame_elements(), False
@@ -1990,9 +1999,18 @@ def models():
                         m['y'] = rot
                     multipart.append({'when': {'facing': facing, 'lit': lit}, 'apply': m})
             # 上位装置の恩恵を受けている間は、エネルギーの流れの模様を重ねる
-            multipart.append({'when': {'boosted': 'true'}, 'apply': {'model': f'{MODID}:block/boost_overlay'}})
+            overlay = 'boost_overlay'
+            if iid == 'lure_beacon':
+                overlay = 'lure_beacon_boost_overlay'
+                lure_beacon_model.core_models(write_json, ASSETS)
+                write_json(ASSETS / 'models' / 'block' / f'{overlay}.json', lure_beacon_model.boost_overlay())
+            import raid_content as _raid
+            if iid not in _raid.UNBOOSTED_BLOCKS:      # 装置でないブロック（boosted の状態を持たない）には重ねない
+                multipart.append({'when': {'boosted': 'true'}, 'apply': {'model': f'{MODID}:block/{overlay}'}})
             write_json(ASSETS / 'blockstates' / f'{iid}.json', {'multipart': multipart})
-            if iid == 'wormhole_mouth':
+            if iid == 'lure_beacon':
+                write_json(ASSETS / 'models' / 'item' / f'{iid}.json', lure_beacon_model.model(False, item=True))
+            elif iid == 'wormhole_mouth':
                 # 持ったときは、枠の中に黒い喉の芯を見せる
                 item = json.loads((ASSETS / 'models' / 'block' / f'{iid}.json').read_text(encoding='utf-8'))
                 item['textures']['core'] = f'{MODID}:block/bh_dark'
@@ -2416,6 +2434,8 @@ def art_textures():
     import accelerator_assets
     accelerator_assets.textures(tb, 16)
     accelerator_assets.textures(hb, 32)
+    import lure_beacon_art
+    lure_beacon_art.textures(tb, hb)
     write_json(hd / 'pack.mcmeta', {'pack': {'description': 'Singulo HD (32x32)', 'pack_format': 34}})
     for stage in range(1, 6):
         for face in ('side', 'top', 'bottom'):
@@ -3979,6 +3999,9 @@ def boss_loot():
             pools.append(pool)
         write_json(DATA / 'loot_table' / 'entities' / f'{boss}.json', {'type': 'minecraft:entity', 'pools': pools})
     facility_loot()
+    import raid_content
+    raid_content.loot(write_json, DATA, mid)
+    raid_content.tags(write_json, DATA)
 
 
 def ruins_data():
@@ -4318,7 +4341,11 @@ TAB_GROUPS = [
         'wormhole_port', 'wormhole_seam_upgrade',
     ]),
     ('アンドロイド', [
-        'android_station', 'android_upgrade_bench', 'android_kit', 'improved_android_kit', 'collapsar_android_kit',
+        'android_station', 'android_upgrade_bench', 'lure_beacon', 'lure_catalyst_2', 'lure_catalyst_3', 'lure_catalyst_4', 'lure_catalyst_5',
+        'high_threat_lure_catalyst_2', 'high_threat_lure_catalyst_3', 'high_threat_lure_catalyst_4', 'high_threat_lure_catalyst_5',
+        'beam_turret', 'jammer_tower', 'regenerating_armor_wall', 'gravity_well_trap',
+        'particle_focus_lens', 'gravity_well_core', 'regenerative_plating', 'jamming_signal_core', 'tactical_composite',
+        'android_kit', 'improved_android_kit', 'collapsar_android_kit',
         'android_repair_kit', 'android_charger', 'android_charger_2', 'android_charger_3',
         'portable_android_printer', 'portable_android_printer_2',
         'android_armor_plate', 'android_armor_plate_2', 'android_armor_plate_3', 'android_weapon_module', 'android_weapon_module_2', 'android_weapon_module_3', 'heavy_strike_module', 'rapid_strike_module', 'drain_module', 'piercing_module', 'frost_module', 'warden_breaker_module',
@@ -4889,6 +4916,8 @@ def main():
     logistics_content.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})
     import food_content
     food_content.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})
+    import raid_models
+    raid_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 守りの設備の立体・素材の絵・動くホログラム
     import cover_content
     cover_content.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})
     import building_variants

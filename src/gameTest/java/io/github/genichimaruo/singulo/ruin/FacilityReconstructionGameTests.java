@@ -96,7 +96,7 @@ public final class FacilityReconstructionGameTests {
         BlockPos newVault = current.filterBlocks(newOrigin, settings, SinguloBlocks.RUIN_CACHE.get()).get(0).pos();
         var glass = current.filterBlocks(newOrigin, settings, SinguloBlocks.PRESSURE_GLASS.get()).get(0).pos();
         level.setBlock(glass, Blocks.OBSIDIAN.defaultBlockState(), Block.UPDATE_CLIENTS);
-        var player = player(helper);
+        var player = TestScope.loggedInPlayer(helper, "rebuild-tester");
         var item = SinguloItems.FACILITY_RECONSTRUCTOR.get();
         player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         var held = new ItemStack(item);
@@ -188,7 +188,7 @@ public final class FacilityReconstructionGameTests {
                 && RuinReconstruction.plan(level, anchor) == null,
                 "Undefeated Android boss room not restricted to Creative");
 
-        var player = player(helper);
+        var player = TestScope.loggedInPlayer(helper, "rebuild-tester");
         var item = SinguloItems.FACILITY_RECONSTRUCTOR.get();
         var held = new ItemStack(item);
         player.setItemInHand(InteractionHand.MAIN_HAND, held);

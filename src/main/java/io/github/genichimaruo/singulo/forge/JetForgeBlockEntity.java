@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.forge;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.data.ConfiguredFluidTank;
 
@@ -8,13 +9,13 @@ import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.DeviceMenu;
+import io.github.genichimaruo.singulo.machine.MachineRecipeIndex;
 import io.github.genichimaruo.singulo.multiblock.FormationEffect;
 import io.github.genichimaruo.singulo.multiblock.MultiblockPortBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.PortLinks;
 import io.github.genichimaruo.singulo.multiblock.ShapeSpec;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
-import io.github.genichimaruo.singulo.registry.SinguloRecipes;
 import io.github.genichimaruo.singulo.registry.SinguloSounds;
 import java.util.ArrayList;
 import java.util.List;
@@ -1563,7 +1564,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
             ItemStackHandler saved = new ItemStackHandler();
             saved.deserializeNBT(tag.getCompound("items"));
             for (int i = 0; i < SLOTS; i++) {
-                items.setStackInSlot(i, i < saved.getSlots() ? saved.getStackInSlot(i) : ItemStack.EMPTY);
+                items.setStackInSlot(i, saved.getStackInSlot(i));
             }
             tank.readFromNBT(tag.getCompound("tank"));
             buffer = tag.getLong("buffer");

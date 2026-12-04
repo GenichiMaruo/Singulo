@@ -32,9 +32,10 @@ public final class MachineRecipeIndex {
         Map<String, List<MachineRecipe>> byStation = new HashMap<>();
         for (var h : manager.getAllRecipesFor(SinguloRecipes.MACHINE.get()))
             byStation.computeIfAbsent(h.value().station(), k -> new ArrayList<>()).add(h);
+        byStation.replaceAll((station, entries) -> List.copyOf(entries));
         Map<MachineType, Lists> lists = new EnumMap<>(MachineType.class);
         for (MachineType type : MachineType.values()) {
-            var station = RecipeTweaks.adjustAll(byStation.getOrDefault(type.id(), List.of()));
+            var station = new ArrayList<>(byStation.getOrDefault(type.id(), List.of()));
             station.sort(STATION_ORDER);
             List<MachineRecipe> mass = new ArrayList<>(), selectable = new ArrayList<>();
             for (var h : station) {
@@ -45,7 +46,7 @@ public final class MachineRecipeIndex {
             selectable.sort(ID_ORDER);
             lists.put(type, new Lists(List.copyOf(station), List.copyOf(mass), List.copyOf(selectable)));
         }
-        known = new Snapshot(recipes, revision, lists);
+        known = new Snapshot(recipes, revision, lists, byStation);
         CACHE.put(manager, known);
         return known;
     }

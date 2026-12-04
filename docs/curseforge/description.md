@@ -72,6 +72,7 @@ Bring them home, decode and restore them to reach the next stage.
 | Culture Facility | Culture data and time crystal seeds |
 | Final Lab | Anomaly samples and the dormant singularity seed |
 | Sunken Reactor Sector | Exotic matter, jet condensate and H-Condensate from a dead second reactor |
+| Android Hangar (1.21.1) | Tune the compass in the Underground Android Laboratory's vault to find it. Nine Tails guards fusion circuits for android memory upgrades and, sometimes, a Portable Jammer |
 
 The **Horizon Warden** guards the Final Lab.
 It sweeps the ground with crescents, fires a chest laser, grabs you with gravity and slams you down.
@@ -99,6 +100,8 @@ and keep it out of (or let it through) places with android barrier and gate glas
 On the 1.21.1 branch, androids can also take crafting, processing and mining orders from an **Android Work Console**.
 Record recipes and procedures, keep items in stock or trigger orders with redstone, and let them farm, tend animals and operate blocks.
 Upgrades add battery capacity, inventory space and fluid tanks; head, back/waist and hand decorations can be dyed.
+Write a guard's behaviour on a **Program Card** in a Python-like language, raise a memory's health, attack, speed or weapon on the **Android Memory Upgrade Bench**,
+and equip Mk2 and Mk3 wireless chargers and armor plates or a weapon module to make guards stronger in the field.
 
 ### The final goal: the Genesis Engine
 

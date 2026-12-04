@@ -293,6 +293,39 @@ public final class GlassJoin {
         }
 
         /**
+         * 縦に重ねた同じ塀との境目を描かないか（0.25.0）。アンドロイド用のガラス（隣とつながって1枚に見える無地のガラス）の塀だけ。
+         * ほかのガラスの塀は、ブロックごとに枠のあるガラス板に見せるので、重ねても境目を描く。
+         */
+        public boolean seamless() {
+            return false;
+        }
+
+        /** 縦の向き vertical（UP か DOWN）に重なった、境目を描かない相手（同じ塀）の状態。なければ null。 */
+        @Nullable
+        public BlockState stacked(net.minecraft.world.level.BlockGetter level, BlockPos pos, Direction vertical) {
+            if (!seamless()) return null;
+            BlockState n = level.getBlockState(pos.relative(vertical));
+            return n.is(this) ? n : null;
+        }
+
+        /**
+         * 縦の向き vertical に重なった相手 partner の中へ、自分（self）の面がガラスのまま続くか（0.25.0。続くなら、その境目に縁も面も描かない）。
+         * 面は、向き facing と、境目の上の点 (x, z)（ブロックの中の座標。縦の面なら境目の辺の真ん中、上下の面なら面の真ん中）。
+         * 縦の面: 相手にも同じ平面の、同じ側にガラスのある面がある。上下の面（境目に重なる面）: 相手のガラスが接して覆う。
+         */
+        public static boolean continuesInto(BlockState self, BlockState partner, Direction vertical, Direction facing, double x, double z) {
+            double mine = vertical == Direction.UP ? 0.99 : 0.01, theirs = vertical == Direction.UP ? 0.01 : 0.99;
+            Grid other = grid(partner);
+            if (facing.getAxis() == Direction.Axis.Y) {
+                return other.filledAt(x, theirs, z);
+            }
+            double e = 1.0 / 64, dx = facing.getStepX() * e, dz = facing.getStepZ() * e;
+            Grid own = grid(self);
+            boolean inside = own.filledAt(x - dx, mine, z - dz), outside = own.filledAt(x + dx, mine, z + dz);
+            return inside != outside && other.filledAt(x - dx, theirs, z - dz) == inside && other.filledAt(x + dx, theirs, z + dz) == outside;
+        }
+
+        /**
          * 腕の端に枠を描く向き（ビット {@code Direction#get2DDataValue}）。腕の先が、同じガラスの塀・元のガラス・同じガラスの
          * 階段とハーフブロックへ続くときは描かず（ひと続きのガラスに見せる）、ほかの種類の塀・ブロックへつながるときだけ描く。
          */

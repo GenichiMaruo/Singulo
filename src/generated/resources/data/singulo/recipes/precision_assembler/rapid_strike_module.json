@@ -22,13 +22,19 @@
         "item": "singulo:superconducting_coil"
       },
       "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "singulo:tactical_composite"
+      },
+      "count": 2
     }
   ],
   "shape": [
     "     ",
-    "     ",
     " CAC ",
-    "  B  ",
+    " DBD ",
+    "     ",
     "     "
   ],
   "result": {

@@ -84,7 +84,7 @@ public class ReactorConsoleBlockEntity extends BlockEntity {
         int t = STARTUP - be.startup;
         be.startup--;
         if (t % 20 == 0) {
-            server.playSound(null, pos, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 1.2F, 0.5F + t / (float) STARTUP);
+            server.playSound(null, pos, SoundEvents.NOTE_BLOCK_BELL, SoundSource.BLOCKS, 1.2F, 0.5F + t / (float) STARTUP);
         }
         if (t % 4 == 0) {
             server.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 4, 0.3, 0.2, 0.3, 0.1);
@@ -126,7 +126,7 @@ public class ReactorConsoleBlockEntity extends BlockEntity {
 
     private java.util.List<ServerPlayer> players(ServerLevel level) {
         BoundingBox b = area();
-        AABB box = new AABB(b.minX(), b.minY(), b.minZ(), b.maxX() + 1, b.maxY() + 1, b.maxZ() + 1).inflate(8);
+        AABB box = new AABB(b.minX(), b.minY(), b.minZ(), b.maxX() + 1.0, b.maxY() + 1.0, b.maxZ() + 1.0).inflate(8);
         return level.getEntitiesOfClass(ServerPlayer.class, box);
     }
 

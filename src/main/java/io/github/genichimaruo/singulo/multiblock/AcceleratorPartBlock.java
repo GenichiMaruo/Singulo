@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /** A completed square ring shares a continuous beam track across tubes and magnets. */
 public class AcceleratorPartBlock extends PartBlock {
@@ -64,33 +65,51 @@ public class AcceleratorPartBlock extends PartBlock {
 
     /** Bounded traversal also resets surviving pieces when the ring is broken. */
     public static void refresh(ServerLevel level, BlockPos start) {
+        refreshAndFindSide(level, start);
+    }
+
+    static int refreshAndFindSide(ServerLevel level, BlockPos start) {
         Set<BlockPos> parts = new HashSet<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         queue.add(start);
         int limit = 4 * (Structures.RING_MAX_SIDE - 1) + 1;
+        boolean loaded = true;
+        boolean sameRoles = true;
         while (!queue.isEmpty() && parts.size() < limit) {
             BlockPos p = queue.removeFirst();
-            if (!level.hasChunkAt(p) || !isPart(level.getBlockState(p)) || !parts.add(p)) {
+            if (!level.hasChunkAt(p)) {
+                loaded = false;
                 continue;
             }
+            if (parts.contains(p)) continue;
+            BlockState state = level.getBlockState(p);
+            boolean track = state.getBlock() instanceof AcceleratorPartBlock;
+            if (track != Structures.isRingBlock(state)) sameRoles = false;
+            if (!track) {
+                continue;
+            }
+            parts.add(p);
             for (Direction direction : Direction.Plane.HORIZONTAL) {
                 queue.add(p.relative(direction));
             }
         }
         if (parts.isEmpty()) {
-            return;
+            return 0;
         }
-        boolean formed = Structures.ringFrom(level, start) > 0;
-        int minX = parts.stream().mapToInt(BlockPos::getX).min().orElseThrow();
-        int maxX = parts.stream().mapToInt(BlockPos::getX).max().orElseThrow();
-        int minZ = parts.stream().mapToInt(BlockPos::getZ).min().orElseThrow();
-        int maxZ = parts.stream().mapToInt(BlockPos::getZ).max().orElseThrow();
+        BoundingBox bounds = BoundingBox.encapsulatingPositions(parts).orElseThrow();
+        int side = 0;
+        if (!sameRoles) {
+            // Addon blocks can join the functional ring without sharing its track, or vice versa.
+            side = Structures.ringFrom(level, start);
+        } else if (loaded && parts.size() < limit) {
+            side = Structures.ringSide(level, parts, bounds);
+        }
         for (BlockPos p : parts) {
             BlockState previous = level.getBlockState(p);
             Segment segment = Segment.NONE;
-            if (formed) {
-                boolean west = p.getX() == minX, east = p.getX() == maxX;
-                boolean north = p.getZ() == minZ, south = p.getZ() == maxZ;
+            if (side > 0) {
+                boolean west = p.getX() == bounds.minX(), east = p.getX() == bounds.maxX();
+                boolean north = p.getZ() == bounds.minZ(), south = p.getZ() == bounds.maxZ();
                 segment = north ? (west ? Segment.NORTH_WEST : east ? Segment.NORTH_EAST : Segment.NORTH)
                         : south ? (west ? Segment.SOUTH_WEST : east ? Segment.SOUTH_EAST : Segment.SOUTH)
                         : west ? Segment.WEST : Segment.EAST;
@@ -98,7 +117,7 @@ public class AcceleratorPartBlock extends PartBlock {
             if (previous.getValue(SEGMENT) != segment) {
                 level.setBlock(p, previous.setValue(SEGMENT, segment), Block.UPDATE_CLIENTS);
                 // Continue clearing an oversized invalid component without an unbounded flood fill.
-                if (!formed) {
+                if (side == 0) {
                     for (Direction direction : Direction.Plane.HORIZONTAL) {
                         BlockPos n = p.relative(direction);
                         if (level.hasChunkAt(n) && level.getBlockState(n).getBlock() instanceof AcceleratorPartBlock part
@@ -109,9 +128,6 @@ public class AcceleratorPartBlock extends PartBlock {
                 }
             }
         }
-    }
-
-    private static boolean isPart(BlockState state) {
-        return state.getBlock() instanceof AcceleratorPartBlock;
+        return side;
     }
 }
