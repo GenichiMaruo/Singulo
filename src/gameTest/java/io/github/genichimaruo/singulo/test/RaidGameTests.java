@@ -268,6 +268,41 @@ public final class RaidGameTests {
     }
 
     @GameTest(template = EMPTY, batch = BATCH)
+    public static void delayedRaidDropKeepsScheduledWave(GameTestHelper helper) {
+        var be = beacon(helper);
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        be.start(level, 2);
+        try {
+            var saved = be.saveWithoutMetadata(registries);
+            saved.putInt("wave", 12);
+            var drop = new CompoundTag();
+            var at = Vec3.atBottomCenterOf(be.getBlockPos().east());
+            drop.putDouble("x", at.x);
+            drop.putDouble("y", at.y);
+            drop.putDouble("z", at.z);
+            drop.putString("kind", "blade");
+            drop.putInt("role", RaidWaves.ROLE_NORMAL);
+            drop.putInt("origin_wave", 2);
+            drop.putLong("land", level.getGameTime());
+            var drops = new ListTag();
+            drops.add(drop);
+            saved.put("pending", drops);
+            be.loadWithComponents(saved, registries);
+            helper.assertTrue(be.saveWithoutMetadata(registries).getList("pending", Tag.TAG_COMPOUND).getCompound(0).getInt("origin_wave") == 2,
+                    "Persist the scheduled wave");
+            LureBeaconBlockEntity.serverTick(level, be.getBlockPos(), be.getBlockState(), be);
+            helper.assertTrue(be.raiders().size() == 1, "Track the arriving raider");
+            Entity spawned = level.getEntity(be.raiders().iterator().next());
+            helper.assertTrue(spawned instanceof Raider raider && Math.abs(raider.raidAttack() - RaidWaves.attackFactor(2, 2)) < 1.0e-5,
+                    "Use the scheduled wave's attack scaling for a late arrival");
+        } finally {
+            be.finish(level, true);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH)
     public static void retreatDuringPodLaunch(GameTestHelper helper) {
         restartDuringDrop(helper, RaidWaves.ROLE_NORMAL);
     }
