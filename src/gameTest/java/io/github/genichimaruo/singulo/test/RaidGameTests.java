@@ -328,7 +328,7 @@ public final class RaidGameTests {
         var drops = new ListTag();
         drops.add(drop);
         saved.put("pending", drops);
-        be.loadWithComponents(saved, level.registryAccess());
+        be.load(saved);
         var oldSession = be.session();
         var arrivals = new ArrayList<Entity>();
         Consumer<EntityJoinLevelEvent> restart = event -> {
