@@ -29,7 +29,7 @@ public final class SaveRecoveryGameTests {
         h.setBlock(at, SinguloBlocks.CRYOGENIC_TURBINE.get());
         CryogenicTurbineBlockEntity turbine = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, at);
         turbine.items().setStackInSlot(1, new ItemStack(Items.IRON_INGOT, 3));
-        var turbineTag = turbine.saveWithoutMetadata(registry);
+        var turbineTag = turbine.saveWithoutMetadata();
         for (int size : new int[]{1, -1, 100}) {
             turbineTag.getCompound("items").putInt("Size", size);
             turbine.loadWithComponents(turbineTag, registry);
@@ -41,7 +41,7 @@ public final class SaveRecoveryGameTests {
         h.setBlock(at, SinguloBlocks.MACHINES.get(MachineType.KILN).get());
         MachineBlockEntity kiln = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, at);
         kiln.items().setStackInSlot(kiln.type().outputSlot(), new ItemStack(Items.BRICK, 3));
-        var kilnTag = kiln.saveWithoutMetadata(registry);
+        var kilnTag = kiln.saveWithoutMetadata();
         kilnTag.getCompound("items").putInt("Size", -1);
         kiln.loadWithComponents(kilnTag, registry);
         h.assertTrue(kiln.items().getStackInSlot(kiln.type().outputSlot()).getCount() == 3, "Machine stock lost its output");
@@ -77,7 +77,7 @@ public final class SaveRecoveryGameTests {
         h.setBlock(at, SinguloBlocks.WORMHOLE_MOUTH.get());
         WormholeMouthBlockEntity mouth = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, at);
         var registry = h.getLevel().registryAccess();
-        var saved = mouth.saveWithoutMetadata(registry);
+        var saved = mouth.saveWithoutMetadata();
         saved.putInt("size", Integer.MAX_VALUE);
         saved.putInt("target", Integer.MAX_VALUE);
         mouth.loadWithComponents(saved, registry);
