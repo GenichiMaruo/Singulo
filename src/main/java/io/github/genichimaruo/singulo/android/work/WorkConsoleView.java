@@ -195,11 +195,10 @@ public final class WorkConsoleView {
         // 使えるアンドロイド
         ListTag as = new ListTag();
         for (RuinAndroid a : c.candidates(player)) {
-            CompoundTag at = new CompoundTag();
+            CompoundTag at = WorkCapacity.available(a).save();
             at.store("id", net.minecraft.core.UUIDUtil.CODEC, a.getUUID());
             at.putString("name", io.github.genichimaruo.singulo.compat.JsonComponents.toJson(a.nickname(), reg));
-            at.putBoolean("busy", c.busy(a));
-            at.putInt("slots", a.isWorking() ? a.carryCapacity() : a.freeCarry());
+            at.putBoolean("busy", c.busy(a) || a.escrowRequest() != null);
             at.putInt("accent", a.accent());
             as.add(at);
         }

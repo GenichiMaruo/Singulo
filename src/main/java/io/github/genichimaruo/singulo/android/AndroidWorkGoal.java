@@ -205,6 +205,13 @@ final class AndroidWorkGoal extends Goal {
         }
         batchIndex = t.getIntOr("batch", 0);
         procIndex = t.getIntOr("procedure", 0);
+        WorkJob job = android.workJob;
+        if (job != null && (batchIndex < 0 || batchIndex > job.batch().size() || procIndex < 0
+                || (batchIndex < job.batch().size() && procIndex > job.batch().get(batchIndex).recipe().steps().size()))) {
+            // Keep carried items, but let the console reclaim a job whose saved progress is invalid.
+            android.workJob = null;
+            batchIndex = procIndex = 0;
+        }
         progress = t.getLongOr("progress", 0L);
         depositFirst = t.getBooleanOr("deposit_first", false);
         leftoverOrder = t.contains("leftover_order") ? t.getIntOr("leftover_order", 0) : android.workOrder();

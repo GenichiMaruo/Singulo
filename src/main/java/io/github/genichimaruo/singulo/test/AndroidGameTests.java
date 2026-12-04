@@ -1,4 +1,10 @@
 package io.github.genichimaruo.singulo.test;
+import io.github.genichimaruo.singulo.android.work.WorkJob;
+import io.github.genichimaruo.singulo.android.work.WorkConsoleView;
+import io.github.genichimaruo.singulo.android.work.WorkCapacity;
+import io.github.genichimaruo.singulo.android.work.RecipeRackBlockEntity;
+import io.github.genichimaruo.singulo.android.work.RecipeData;
+import io.github.genichimaruo.singulo.android.work.ProcedureStep;
 import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
 import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -74,8 +80,12 @@ public final class AndroidGameTests {
 
     /** 電力・設計メモリ・キットのあるステーションを置く。 */
     private static AndroidStationBlockEntity station(GameTestHelper helper, int kits) {
+        return station(helper, STATION, kits);
+    }
+
+    private static AndroidStationBlockEntity station(GameTestHelper helper, BlockPos station, int kits) {
         var level = helper.getLevel();
-        var pos = helper.absolutePos(STATION);
+        var pos = helper.absolutePos(station);
         // Accelerated tests can outrun asynchronous ticket promotion. Wait for
         // the fixture's chunk to tick before starting its 40-tick print clock.
         level.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
@@ -86,8 +96,8 @@ public final class AndroidGameTests {
             return level.isPositionEntityTicking(pos) || System.nanoTime() >= deadline;
         });
         helper.assertTrue(level.isPositionEntityTicking(pos), "Station fixture chunk did not become ticking");
-        helper.setBlock(STATION, SinguloBlocks.ANDROID_STATION.get());
-        AndroidStationBlockEntity s = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(helper, STATION);
+        helper.setBlock(station, SinguloBlocks.ANDROID_STATION.get());
+        AndroidStationBlockEntity s = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(helper, station);
         s.energy().setEnergy(AndroidStationBlockEntity.CAPACITY);
         // 持ち主のいないステーションは、24ブロック以内の持ち主のいない身寄りのない護衛を見つけると、リンクを待って印刷しない。
         // となりで並んで動くテストが置いていった護衛で止まらないよう、テストの場所から決まる持ち主にする（置き直しても同じ）。
@@ -3129,6 +3139,238 @@ public final class AndroidGameTests {
                     "Android consumed outbound cargo");
             a.discard();
         });
+    }
+
+
+    @GameTest(template = EMPTY)
+    public static void externalBackpackStoresAndSuppliesWorkCargo(GameTestHelper helper) {
+        BladeAndroid android = SinguloEntities.BLADE_ANDROID.get().create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
+        for (int slot : android.carrySlots()) {
+            android.inventory().setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+        }
+        var cargo = new ItemStack(Items.OAK_FENCE, 3);
+        helper.assertTrue(android.addToCarry(cargo).getCount() == 3, "バックパックなしで空きのない持ち物に入った");
+        android.inventory().setItem(RuinAndroid.SLOT_BACKPACK, new ItemStack(item("android_backpack_upgrade")));
+        helper.assertTrue(android.addToCarry(cargo).isEmpty(), "バックパックにフェンスが入らない");
+        var stored = android.inventory().getItem(RuinAndroid.PACK_START);
+        helper.assertTrue(stored.is(Items.OAK_FENCE) && stored.getCount() == 3, "バックパックに作業物資が3個保存されない");
+        helper.assertTrue(android.takeFromCarry(cargo, 3) && android.inventory().getItem(RuinAndroid.PACK_START).isEmpty(),
+                "作業用の取り出しでバックパックの物資を使えない");
+        helper.succeed();
+    }
+
+
+    @GameTest(template = EMPTY, timeoutTicks = 240)
+    public static void interceptGuardReturnsFromAdjacentPlatform(GameTestHelper helper) {
+        floor(helper);
+        station(helper, 1);
+        Vec3 dock = Vec3.atBottomCenterOf(helper.absolutePos(STATION).above());
+        helper.runAtTickTime(RuinAndroid.PRINT_TICKS + 30, () -> {
+            RuinAndroid guard = androids(helper).getFirst();
+            helper.setBlock(STATION.east(), net.minecraft.world.level.block.Blocks.STONE);
+            guard.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(STATION.east().above())));
+            guard.setDeltaMovement(Vec3.ZERO);
+            guard.getNavigation().stop();
+            helper.runAfterDelay(90, () -> {
+                helper.assertTrue(guard.position().distanceToSqr(dock) < 0.1 && guard.onGround(),
+                        "迎撃待機中の護衛が台の上に戻らない: " + guard.position().subtract(dock));
+                guard.discard();
+                helper.succeed();
+            });
+        });
+    }
+
+
+    @GameTest(template = EMPTY, timeoutTicks = 1300)
+    public static void interceptGuardsPassInNarrowAisle(GameTestHelper helper) {
+        floor(helper);
+        BlockPos other = STATION.east(4);
+        station(helper, 1);
+        station(helper, other, 1);
+        for (int z : new int[]{STATION.getZ() - 1, STATION.getZ() + 1}) {
+            for (BlockPos p : BlockPos.betweenClosed(0, 1, z, 7, 4, z)) {
+                helper.setBlock(p, net.minecraft.world.level.block.Blocks.STONE);
+            }
+        }
+        BlockPos first = helper.absolutePos(STATION), second = helper.absolutePos(other);
+        helper.runAtTickTime(RuinAndroid.PRINT_TICKS + 30, () -> {
+            RuinAndroid a = androids(helper).getFirst();
+            RuinAndroid b = helper.getLevel().getEntitiesOfClass(RuinAndroid.class, new AABB(second).inflate(3),
+                    peer -> second.equals(peer.home())).getFirst();
+            a.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(other.west())));
+            b.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(STATION.east())));
+            // 低速では正面からの押し返しが歩く速度に勝つ。
+            for (RuinAndroid guard : List.of(a, b)) {
+                guard.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0.08);
+            }
+            a.setDeltaMovement(Vec3.ZERO);
+            b.setDeltaMovement(Vec3.ZERO);
+            helper.succeedWhen(() -> {
+                helper.assertTrue(a.blockPosition().equals(first.above()) && b.blockPosition().equals(second.above()),
+                        "狭い通路ですれ違って各自の台に戻れない: " + a.position() + ", " + b.position());
+                a.discard();
+                b.discard();
+            });
+        });
+    }
+
+
+    @GameTest(template = EMPTY, timeoutTicks = 360)
+    public static void returningGuardWalksAroundStationaryAlly(GameTestHelper helper) {
+        floor(helper);
+        station(helper, 1);
+        Vec3 dock = Vec3.atBottomCenterOf(helper.absolutePos(STATION).above());
+        Vec3 middle = Vec3.atBottomCenterOf(helper.absolutePos(STATION.east(2)));
+        Vec3 sideways = Vec3.atBottomCenterOf(helper.absolutePos(STATION.east(2).south())).subtract(middle);
+        RuinAndroid obstacle = worker(helper, false);
+        obstacle.setNoAi(true);
+        obstacle.snapTo(middle);
+        RuinAndroid[] walker = {null};
+        boolean[] detoured = {false};
+        helper.onEachTick(() -> {
+            if (walker[0] != null && Math.abs(walker[0].position().subtract(middle).dot(sideways)) > 0.5) detoured[0] = true;
+        });
+        helper.runAtTickTime(RuinAndroid.PRINT_TICKS + 30, () -> {
+            RuinAndroid guard = androids(helper).getFirst();
+            guard.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(STATION.east(4))));
+            walker[0] = guard;
+            helper.succeedWhen(() -> {
+                helper.assertTrue(detoured[0] && guard.position().distanceToSqr(dock) < 0.1,
+                        "止まった仲間の横を回って帰還しない");
+                helper.assertTrue(obstacle.position().distanceToSqr(middle) < 0.01, "止まった仲間が押し出された");
+                guard.discard();
+                obstacle.discard();
+            });
+        });
+    }
+
+
+    @GameTest(template = EMPTY)
+    public static void stockOnlyDeliveryRecruitsWorkerWithAnEmptySlot(GameTestHelper helper) {
+        var console = workshop(helper, 1);
+        var player = io.github.genichimaruo.singulo.test.harness.TestScope.player(helper);
+        var full = worker(helper, false);
+        var free = worker(helper, false);
+        full.snapTo(Vec3.atCenterOf(console.getBlockPos()));
+        for (int slot : full.carrySlots()) full.inventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+        var target = new ItemStack(Items.OAK_LOG);
+        var port = helper.absolutePos(DELIVERY);
+        var view = WorkConsoleView.plan(console, console.preview(player, target, 1, false), helper.getLevel().registryAccess());
+        helper.assertTrue(full.freeCarry() == 0 && view.getIntOr("steps", 0) == 0
+                && view.getListOrEmpty("requirements").getCompoundOrEmpty(0).getIntOr("slots", 0) == 1,
+                "A stock-only physical delivery must require one item slot");
+        helper.assertTrue(console.start(player, target, 1, List.of(full.getUUID()), false, port) != null,
+                "An android with no free slots took a stock delivery");
+        helper.assertTrue(console.start(player, target, 1, List.of(full.getUUID(), free.getUUID()), true, port) == null
+                && console.orders().getFirst().workers.equals(java.util.Set.of(free.getUUID())), "The only capable courier was not chosen");
+        full.discard();
+        free.discard();
+        helper.succeed();
+    }
+
+
+    @GameTest(template = EMPTY)
+    public static void workCrewCoversSeparateStepsButCannotSplitOneStep(GameTestHelper helper) {
+        var console = workshop(helper, 0);
+        var player = io.github.genichimaruo.singulo.test.harness.TestScope.player(helper);
+        var reg = helper.getLevel().registryAccess();
+        var miner = worker(helper, true);
+        var feller = worker(helper, false);
+        feller.inventory().setItem(RuinAndroid.SLOT_FELLING, new ItemStack(item("android_felling_upgrade")));
+        var ids = List.of(miner.getUUID(), feller.getUUID());
+        var cobble = new ItemStack(Items.COBBLESTONE);
+        var target = new ItemStack(Items.OAK_LOG);
+        var pos = helper.absolutePos(TABLE);
+        var mine = new ProcedureStep(ProcedureStep.MINE, pos, pos, ItemStack.EMPTY);
+        var fell = new ProcedureStep(ProcedureStep.FELL, pos, pos, ItemStack.EMPTY);
+        var insert = new ProcedureStep(ProcedureStep.INSERT, pos, null, cobble);
+        RecipeRackBlockEntity rack = helper.getBlockEntity(RACK, RecipeRackBlockEntity.class);
+        int cardSlot = RecipeRackBlockEntity.COLS * 3 + 1;
+        procedureCard(helper, List.of(mine), cobble);
+        rack.items().setStackInSlot(cardSlot + 1, rack.items().extractItem(cardSlot, 1, false));
+        procedureCard(helper, List.of(insert, fell), target);
+
+        var plan = WorkConsoleView.plan(console, console.preview(player, target, 1, true), reg);
+        var view = WorkConsoleView.build(console, player, plan);
+        var workers = view.getListOrEmpty("androids").stream().map(t -> (CompoundTag) t)
+                .filter(t -> ids.contains(t.read("id", net.minecraft.core.UUIDUtil.CODEC).orElse(null))).map(WorkCapacity::load).toList();
+        var steps = plan.getListOrEmpty("requirements").stream()
+                .map(t -> WorkCapacity.load((CompoundTag) t)).toList();
+        helper.assertTrue(workers.size() == 2 && steps.size() == 2 && WorkCapacity.coversSteps(workers, steps)
+                && workers.stream().noneMatch(w -> WorkCapacity.coversSteps(List.of(w), steps)), "Preview lost the division of work");
+        helper.assertTrue(console.start(player, target, 1, ids, true, pos, true) == null
+                && console.orders().getFirst().workers.containsAll(ids), "Automatic recruitment dropped a required specialist");
+        console.cancel(console.orders().getFirst().id, null);
+
+        procedureCard(helper, List.of(mine, fell), target);
+        var combined = WorkConsoleView.plan(console, console.preview(player, target, 1, true), reg)
+                .getListOrEmpty("requirements");
+        helper.assertTrue(combined.size() == 1 && !WorkCapacity.coversSteps(workers, List.of(WorkCapacity.load(combined.getCompoundOrEmpty(0))))
+                && console.start(player, target, 1, ids, false, pos, true) != null, "Two workers split a single procedure");
+        feller.inventory().setItem(RuinAndroid.SLOT_MINING, new ItemStack(item("android_mining_upgrade")));
+        helper.assertTrue(console.start(player, target, 1, List.of(feller.getUUID()), false, pos, true) == null,
+                "One worker with both upgrades could not take the combined procedure");
+        miner.discard();
+        feller.discard();
+        helper.succeed();
+    }
+
+
+    @GameTest(template = EMPTY)
+    public static void invalidWorkCursorReleasesSavedJob(GameTestHelper helper) {
+        var android = SinguloEntities.BLADE_ANDROID.get().create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
+        android.assignWork(helper.absolutePos(CONSOLE), 1);
+        android.inventory().setItem(RuinAndroid.CARRY_START, new ItemStack(Items.OAK_LOG, 2));
+        var grid = new java.util.ArrayList<>(java.util.Collections.nCopies(9, ItemStack.EMPTY));
+        grid.set(0, new ItemStack(Items.OAK_LOG));
+        var recipe = new RecipeData(grid, new ItemStack(Items.OAK_PLANKS, 4));
+        var batch = new WorkJob.Batch(0, 1, helper.absolutePos(CONSOLE), recipe);
+        var job = new WorkJob(WorkJob.Type.CRAFT, 1, 1, 1, List.of(), List.of(batch), true);
+        var saved = android.saveWorkState();
+        saved.put("job", job.save(helper.getLevel().registryAccess()));
+        for (String index : List.of("batch", "procedure")) {
+            var broken = saved.copy();
+            broken.putInt(index, -1);
+            android.restoreWorkState(broken);
+            helper.assertFalse(android.saveWorkState().contains("job"), "Retained job with invalid " + index);
+            helper.assertTrue(android.inventory().getItem(RuinAndroid.CARRY_START).getCount() == 2, "Lost carried inputs");
+        }
+        saved.putInt("batch", 1);
+        android.restoreWorkState(saved);
+        helper.assertTrue(android.saveWorkState().contains("job"), "Valid end-of-batch checkpoint was discarded");
+        android.discard();
+        helper.succeed();
+    }
+
+
+    @GameTest(template = EMPTY)
+    public static void workTankSnapshotReplacesSavedTanks(GameTestHelper helper) {
+        BladeAndroid android = SinguloEntities.BLADE_ANDROID.get().create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
+        android.inventory().setItem(RuinAndroid.SLOT_TANK, new ItemStack(item("android_tank_upgrade")));
+        android.assignWork(helper.absolutePos(CONSOLE), 1);
+        var water = new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1000);
+        var lava = new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 500);
+        android.fillTanks(water, false);
+        android.fillTanks(lava, false);
+        CompoundTag saved = io.github.genichimaruo.singulo.test.harness.TestNbt.save(android);
+        CompoundTag chemical = saved.getListOrEmpty("chem_tanks").getCompoundOrEmpty(1);
+        chemical.putString("id", "mekanism:oxygen");
+        chemical.putLong("amount", 725);
+
+        CompoundTag work = saved.getCompoundOrEmpty("work_state");
+        saved.remove("work_state");
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(android, saved);
+        helper.assertTrue(android.tankAmount(water) == 1000 && android.tankAmount(lava) == 500
+                && android.chemAmount("mekanism:oxygen") == 725, "作業スナップショットがないセーブからタンクを復元できない");
+
+        work.getListOrEmpty("tanks").remove(1);
+        work.remove("chem_tanks");
+        saved.put("work_state", work);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(android, saved);
+        helper.assertTrue(android.tankAmount(water) == 1000 && android.tankAmount(lava) == 0
+                && android.chemAmount("mekanism:oxygen") == 0, "作業スナップショットにないタンクに以前の中身が残った");
+        android.discard();
+        helper.succeed();
     }
 
 }

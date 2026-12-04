@@ -2642,6 +2642,28 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     }
 
     /** 切り替えた設定を、ステーションに伝える（読み込まれていれば）。 */
+    @Override
+    public void push(Entity other) {
+        if (other instanceof RuinAndroid peer && isAlliedTo(peer) && peer.isAlliedTo(this)
+                && getTarget() != peer && peer.getTarget() != this) {
+            boolean moving = walking(), peerMoving = peer.walking();
+            if (moving || peerMoving) {
+                // Prefer stationary peers and choose a stable winner when both are moving.
+                RuinAndroid yielding = moving && (!peerMoving || getUUID().compareTo(peer.getUUID()) < 0) ? this : peer;
+                if (yielding.getNavigation() instanceof AndroidPathing.Ground ground) {
+                    ground.yieldTo(yielding == this ? peer : this);
+                }
+                // Even in a single-width corridor, moving allies need not push one another back.
+                return;
+            }
+        }
+        super.push(other);
+    }
+
+    private boolean walking() {
+        return !getNavigation().isDone() || getMoveControl().hasWanted() || zza != 0 || xxa != 0;
+    }
+
     private void pushEscort() {
         BlockPos home = home();
         if (escortPending && home != null && level().isLoaded(home)
