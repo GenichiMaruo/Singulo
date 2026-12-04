@@ -397,12 +397,14 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
 
     /** ホログラムの足場をすべて消す（防衛戦が終わったとき）。読み込まれていない所の足場は、読み込まれたときに自分で消える。 */
     private void clearHolograms(ServerLevel level) {
-        for (BlockPos p : holograms) {
+        // 足場を消すと隣接ブロックに通知され、その場で追跡中の足場が変わることがある。
+        var placed = List.copyOf(holograms);
+        holograms.clear();
+        for (BlockPos p : placed) {
             if (level.isLoaded(p) && level.getBlockState(p).is(SinguloBlocks.RAID_HOLOGRAM.get())) {
                 RaidHologramBlock.vanish(level, p);
             }
         }
-        holograms.clear();
     }
 
     /** pos から水平に radius ブロック以内に、防衛戦をしているビーコンがあるか（ホログラムの足場が残ってよいか）。 */

@@ -35,6 +35,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -505,7 +506,7 @@ public final class RaidGameTests {
     public static void monitorAndProgramsSeeTheDefense(GameTestHelper helper) {
         LureBeaconBlockEntity be = beacon(helper);
         var level = helper.getLevel();
-        var near = net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(BEACON)).add(10, 0, 0);
+        var near = Vec3.atCenterOf(be.getBlockPos()).add(1, 0, 0);
         helper.assertTrue(be.report().state() == io.github.genichimaruo.singulo.machine.MachineReport.State.IDLE, "起動前が待機でない");
         helper.assertTrue(LureBeaconBlockEntity.activeNear(level, near) != be, "起動前に防衛戦が見つかった");
         be.start(level, 2);
@@ -822,7 +823,21 @@ public final class RaidGameTests {
             helper.assertTrue(be.integrity() < LureBeaconBlockEntity.MAX_INTEGRITY, "谷の向こうのビーコンへ届かない（足場 " + be.holograms().size() + "）");
             helper.assertTrue(be.holograms().contains(helper.absolutePos(new BlockPos(2, 5, 3)))
                     && be.holograms().contains(helper.absolutePos(new BlockPos(3, 5, 3))), "谷に橋を架けていない: " + be.holograms());
-            be.finish(level, true);
+            var bridge = java.util.Set.copyOf(be.holograms());
+            var removed = new java.util.HashSet<BlockPos>();
+            Consumer<BlockEvent.NeighborNotifyEvent> notice = event -> {
+                if (event.getLevel() == level && event.getState().isAir() && bridge.contains(event.getPos())) {
+                    removed.add(event.getPos());
+                    be.mark(event.getPos(), SinguloBlocks.RAID_HOLOGRAM.get().defaultBlockState());
+                }
+            };
+            NeoForge.EVENT_BUS.addListener(notice);
+            try {
+                be.finish(level, true);
+            } finally {
+                NeoForge.EVENT_BUS.unregister(notice);
+            }
+            helper.assertTrue(removed.equals(bridge) && be.holograms().isEmpty(), "撤収時のブロック更新で足場が残った");
         });
     }
 
