@@ -211,7 +211,7 @@ public class MuonFusionReactorBlockEntity extends BlockEntity implements MenuPro
         energy.loadGeneration(tag);
         tank.readFromNBT(tag.getCompound("tank"));
         if (tag.contains("items")) {
-            items.deserializeNBT(tag.getCompound("items"));
+            FixedInventory.load(items, tag.getCompound("items"));
         }
         burn = tag.getInt("burn");
         burnTotal = tag.contains("burn_total") ? tag.getInt("burn_total") : Math.max(burn, 12_000);

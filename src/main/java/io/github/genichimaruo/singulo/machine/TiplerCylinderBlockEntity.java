@@ -343,7 +343,7 @@ public class TiplerCylinderBlockEntity extends CatalystDeviceBlockEntity {
     public void load(CompoundTag tag) {
         super.load(tag);
         firstCheck = true;
-        fuel.deserializeNBT(tag.getCompound("fuel"));
+        FixedInventory.load(fuel, tag.getCompound("fuel"));
         burn = tag.getInt("burn");
         running = tag.getBoolean("running");
         if (tag.contains("axis")) {

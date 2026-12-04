@@ -632,7 +632,7 @@ public class WormholeMouthBlockEntity extends BlockEntity implements AbstractMac
         grace = tag.getInt("grace");
         starve = tag.getInt("starve");
         if (tag.contains("fuel")) {
-            fuel.deserializeNBT(tag.getCompound("fuel"));
+            FixedInventory.load(fuel, tag.getCompound("fuel"));
         }
     }
 

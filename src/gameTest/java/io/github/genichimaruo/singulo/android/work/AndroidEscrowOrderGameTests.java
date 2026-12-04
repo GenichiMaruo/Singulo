@@ -326,7 +326,7 @@ public final class AndroidEscrowOrderGameTests {
     }
     @GameTest(template="empty")
     public static void workerEntitySaveRetainsRequestOwnerAndOriginalDimension(GameTestHelper h) {
-        var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
+        var c=setup(h,false);var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
         var a=worker(h,c,accepted.receipt().orderId());
         var work=a.saveWorkState(); var tag=a.saveWithoutId(new net.minecraft.nbt.CompoundTag());
         h.assertTrue(id.equals(tag.getUUID("escrow_request")) && c.owner().equals(tag.getUUID("escrow_owner")),"Independent entity binding absent");

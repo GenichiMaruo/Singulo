@@ -108,7 +108,7 @@ public class CosmicMuonCollectorBlockEntity extends BlockEntity implements Abstr
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        output.deserializeNBT(tag.getCompound("output"));
+        FixedInventory.load(output, tag.getCompound("output"));
         progress = tag.getDouble("progress");
     }
 }

@@ -154,7 +154,7 @@ public final class MachineResultGameTests {
         mk1.enchant(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, 5);
         mk1.enchant(net.minecraft.world.item.enchantment.Enchantments.MOB_LOOTING, 3);
         ItemStack mk2 = assembleUpgrade(h, "android_weapon_module_2", mk1, stack("entangled_element", 2), stack("nihonium_plate", 2),
-                stack("quantum_computing_module", 1));
+                stack("quantum_computing_module", 1), stack("tactical_composite", 8));
         h.assertTrue(mk2.is(stack("android_weapon_module_2", 1).getItem()) && mk2.getEnchantmentTags().equals(mk1.getEnchantmentTags()),
                 "出力増幅器 Mk2 がエンチャントを引き継がない: " + mk2);
         h.succeed();

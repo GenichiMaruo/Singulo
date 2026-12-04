@@ -3695,7 +3695,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         escrowConsoleIdentity = tag.hasUUID("escrow_console_identity") ? tag.getUUID("escrow_console_identity") : UUID.randomUUID();
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         if (tag.contains("permit")) {
-            permit.deserializeNBT(tag.getCompound("permit"));
+            FixedInventory.load(permit, tag.getCompound("permit"));
         }
         CompoundTag rt = tag.getCompound("routes");
         rt.putInt("Size", PathRule.SLOTS);

@@ -265,7 +265,7 @@ public class ProbeStationBlockEntity extends CatalystDeviceBlockEntity {
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        output.deserializeNBT(tag.getCompound("output"));
+        FixedInventory.load(output, tag.getCompound("output"));
         progress = net.minecraft.util.Mth.clamp(tag.getDouble("progress"), 0, MISSION_TICKS - 1);
         pending.clear();
         for (Tag entry : tag.getList("pending", Tag.TAG_COMPOUND))

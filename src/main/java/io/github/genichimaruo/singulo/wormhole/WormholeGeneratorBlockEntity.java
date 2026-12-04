@@ -274,7 +274,7 @@ public class WormholeGeneratorBlockEntity extends BlockEntity implements Abstrac
         super.load(tag);
         firstCheck = true;
         if (tag.contains("output")) {
-            output.deserializeNBT(tag.getCompound("output"));
+            FixedInventory.load(output, tag.getCompound("output"));
         }
         if (tag.contains("core")) {
             core = BlockPos.of(tag.getLong("core"));

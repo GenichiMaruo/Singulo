@@ -1557,7 +1557,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
         super.load(tag);
         if (tag.contains("items")) {
             ItemStackHandler saved = new ItemStackHandler();
-            saved.deserializeNBT(tag.getCompound("items"));
+            FixedInventory.load(saved, tag.getCompound("items"));
             for (int i = 0; i < SLOTS; i++) {
                 items.setStackInSlot(i, saved.getStackInSlot(i));
             }

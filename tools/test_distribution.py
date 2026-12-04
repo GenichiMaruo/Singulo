@@ -94,14 +94,14 @@ class DistributionTests(unittest.TestCase):
         for name in ['META-INF/singulo/native/linux-aarch64/libsingulo_native.so', 'other/engine.dll']:
             with self.subTest(name=name):
                 self.entries[name] = b'fixture'
-                with self.assertRaisesRegex(RuntimeError, 'Native library in Java-only'):
+                with self.assertRaisesRegex(RuntimeError, 'Native (?:library|payload).*Java-only'):
                     self.check()
                 del self.entries[name]
         bundled = io.BytesIO()
         with zipfile.ZipFile(bundled, 'w') as jar:
             jar.writestr('test/libengine.so.2', b'fixture')
         self.entries['META-INF/jarjar/test.jar'] = bundled.getvalue()
-        with self.assertRaisesRegex(RuntimeError, 'Native library in Java-only'):
+        with self.assertRaisesRegex(RuntimeError, 'Native (?:library|payload).*Java-only'):
             self.check()
 
     def test_java_only_tagged_source_rejects_native_and_accepts_non_native(self):
@@ -114,7 +114,7 @@ class DistributionTests(unittest.TestCase):
             release.validate(self.root, 'neoforge', source=source)
         with zipfile.ZipFile(self.root / 'libs' / self.name, 'a') as jar:
             jar.writestr('META-INF/singulo/native/windows-x86_64/singulo_native.dll', b'fixture')
-        with self.assertRaisesRegex(RuntimeError, 'Native library in Java-only'):
+        with self.assertRaisesRegex(RuntimeError, 'Native (?:library|payload).*Java-only'):
             release.validate(self.root, 'neoforge', source=source)
 
     def test_test_or_review_code_never_ships(self):

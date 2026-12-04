@@ -226,7 +226,7 @@ public class WormholeStabilizerBlockEntity extends BlockEntity implements Abstra
         super.load(tag);
         // 筐体の枠がなかった頃の保存（3枠）も読めるように、一度別の入れ物に読んでから移す
         ItemStackHandler saved = new ItemStackHandler(SLOTS);
-        saved.deserializeNBT(tag.getCompound("items"));
+        FixedInventory.load(saved, tag.getCompound("items"));
         for (int i = 0; i < SLOTS; i++) {
             items.setStackInSlot(i, saved.getStackInSlot(i));
         }

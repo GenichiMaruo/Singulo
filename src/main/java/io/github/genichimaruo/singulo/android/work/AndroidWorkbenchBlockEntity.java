@@ -186,7 +186,7 @@ public class AndroidWorkbenchBlockEntity extends BlockEntity implements Abstract
     public void load(CompoundTag tag) {
         super.load(tag);
         if (tag.contains("buffer")) {
-            buffer.deserializeNBT(tag.getCompound("buffer"));
+            FixedInventory.load(buffer, tag.getCompound("buffer"));
         }
         shown = tag.contains("shown") ? ItemStack.of(tag.getCompound("shown")) : firstStored().copyWithCount(1);
     }

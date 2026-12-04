@@ -238,7 +238,7 @@ public class CryogenicTurbineBlockEntity extends BlockEntity implements MenuProv
         coolantCredit = Math.max(0, tag.getDouble("coolant_credit"));
         tank.readFromNBT(tag.getCompound("tank"));
         if (tag.contains("items")) {
-            items.deserializeNBT(tag.getCompound("items"));
+            FixedInventory.load(items, tag.getCompound("items"));
         }
         // 前の版はスロットを持たなかった（タンクだけを書いていた）
         legacyNotice = tag.getBoolean("legacy_notice") || tag.contains("tank") && !tag.contains("items");

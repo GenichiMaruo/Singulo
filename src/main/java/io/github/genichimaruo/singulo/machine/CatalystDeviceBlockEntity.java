@@ -379,9 +379,9 @@ public abstract class CatalystDeviceBlockEntity extends BlockEntity implements M
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        slot.deserializeNBT(tag.getCompound("catalyst"));
+        FixedInventory.load(slot, tag.getCompound("catalyst"));
         magazine.load(tag.getCompound("magazine"));
-        spent.deserializeNBT(tag.getCompound("spent"));
+        FixedInventory.load(spent, tag.getCompound("spent"));
         energy.loadGeneration(tag);
         wear = tag.getDouble("wear");
         enabled = !tag.contains("enabled") || tag.getBoolean("enabled");

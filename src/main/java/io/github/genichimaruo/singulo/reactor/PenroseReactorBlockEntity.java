@@ -1494,7 +1494,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         super.load(tag);
         firstCheck = true;
         if (tag.contains("items")) {
-            items.deserializeNBT(tag.getCompound("items"));
+            FixedInventory.load(items, tag.getCompound("items"));
         }
         try {
             state = State.valueOf(tag.getString("state"));

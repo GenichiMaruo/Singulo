@@ -230,7 +230,7 @@ public class ShieldTowerBlockEntity extends CatalystDeviceBlockEntity {
         super.load(tag);
         firstCheck = true;
         if (tag.contains("permit")) {
-            permit.deserializeNBT(tag.getCompound("permit"));
+            FixedInventory.load(permit, tag.getCompound("permit"));
         }
         if (tag.contains("protection")) {
             int p = tag.getInt("protection");

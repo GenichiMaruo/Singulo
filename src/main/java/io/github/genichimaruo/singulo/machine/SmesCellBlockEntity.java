@@ -232,7 +232,7 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
         super.load(tag);
         energy.setEnergy(tag.getInt("energy"));
         if (tag.contains("charge")) {
-            charge.deserializeNBT(tag.getCompound("charge"));
+            FixedInventory.load(charge, tag.getCompound("charge"));
         }
     }
 
