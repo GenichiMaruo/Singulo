@@ -19,6 +19,7 @@ import net.minecraft.util.RandomSource;
  *   <li>破砕型（大きく速い斧型。守りをほぼ何でも壊す）は2波目から混ざる</li>
  *   <li>警備ドローン: 運び手（アンドロイドを1体ぶら下げて、区画の縁まで運んで降ろす。そのあとは狩り手になる）は2波目から、
  *       狩り手（ビーコンのそばのプレイヤーと守りのアンドロイドを撃つ。いなければビーコンを撃つ）は3波目から</li>
+ *   <li>隠し型（射撃・刀・放電・換装）は段階4の {@link #HIDDEN_FROM_STAGE4} 波目、段階5の {@link #HIDDEN_FROM_STAGE5} 波目から少しずつ混ざる</li>
  * </ul>
  * 難しさは数値より、組み合わせと方向で上げる（docs/0.25.0/base-defense.md）。
  */
@@ -41,6 +42,8 @@ public final class RaidWaves {
             ROLE_RUNNER = 5, ROLE_ARMORED = 6, ROLE_TUNNELER = 7, ROLE_CLIMBER = 8, ROLE_CHARGER = 9, ROLE_CARRIER = 10;
     /** 破砕型の体力と攻撃の倍率、大きさ（足す値）と速さ（掛ける割合。大きな歩幅で、ふつうの型より速く詰めてくる）。 */
     public static final double BREAKER_HEALTH = 2.5, BREAKER_ATTACK = 1.5, BREAKER_SCALE = 0.35, BREAKER_SPEED = 0.15;
+    /** 隠し型が混ざり始める波（段階4・5。ほかの段階には出ない）。 */
+    public static final int HIDDEN_FROM_STAGE4 = 10, HIDDEN_FROM_STAGE5 = 6;
     /** 指揮官の増援の数（段階に足す）。 */
     public static final int REINFORCE_BASE = 3;
 
@@ -121,7 +124,8 @@ public final class RaidWaves {
 
     /** n 波目（1〜）に降りてくる敵の数（指揮官を含む）。 */
     public static int count(int stage, int wave) {
-        return baseCount(stage) + PER_WAVE * Math.max(0, wave - 1) + (commanderWave(wave) ? 1 : 0);
+        long total = baseCount(stage) + PER_WAVE * Math.max(0L, (long) wave - 1) + (commanderWave(wave) ? 1 : 0);
+        return (int) Math.min(Integer.MAX_VALUE, total);
     }
 
     public static boolean commanderWave(int wave) {
@@ -199,14 +203,35 @@ public final class RaidWaves {
     }
 
     /**
-     * n 波目の i 体目（0〜）の型。遺構の印刷台が印刷する型で、1波目は順に、そのあとはでたらめに選ぶ。
+     * n 波目の i 体目（0〜）の型。ふつうは遺構の印刷台が印刷する型で、1波目は順に、そのあとはでたらめに選ぶ。
+     * 段階4・5の深い波では、{@link #hiddenChance} の割合で隠し型（射撃・刀・放電・換装）が混ざる。
      */
-    public static AndroidKind kind(int wave, int index, RandomSource random) {
+    public static AndroidKind kind(int stage, int wave, int index, RandomSource random) {
         AndroidKind[] kinds = AndroidKind.ruinKinds();
         if (wave <= 1) {
             return kinds[index % kinds.length];
         }
+        double hidden = hiddenChance(stage, wave);
+        if (hidden > 0 && random.nextDouble() < hidden) {
+            AndroidKind[] rare = AndroidKind.hiddenKinds();
+            return rare[random.nextInt(rare.length)];
+        }
         return kinds[random.nextInt(kinds.length)];
+    }
+
+    /** 隠し型が混ざり始める波（段階4: {@link #HIDDEN_FROM_STAGE4}、段階5: {@link #HIDDEN_FROM_STAGE5}。ほかの段階は出ない）。 */
+    public static int hiddenFrom(int stage) {
+        return switch (clampStage(stage)) {
+            case 4 -> HIDDEN_FROM_STAGE4;
+            case 5 -> HIDDEN_FROM_STAGE5;
+            default -> Integer.MAX_VALUE;
+        };
+    }
+
+    /** 1体が隠し型になる割合: 混ざり始める波で 5%、そこから1波ごとに 3% ずつ増え、35% まで。 */
+    public static double hiddenChance(int stage, int wave) {
+        int from = hiddenFrom(stage);
+        return from == Integer.MAX_VALUE || wave < from ? 0 : Math.min(0.35, 0.05 + 0.03 * (wave - from));
     }
 
     /** n 波目の i 体目が指揮官か（指揮官の波の最後の1体）。 */

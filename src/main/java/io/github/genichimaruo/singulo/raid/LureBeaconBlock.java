@@ -19,8 +19,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 誘引ビーコン（0.25.0）。右クリックで画面を開き、誘引触媒を入れて起動する。休憩中の準備完了・撤収、回収箱の受け取りも画面で行う。
- * 防衛戦の間は壊せない。外されたときの回収箱と触媒の扱いは {@link LureBeaconBlockEntity#onBroken}。
+ * 誘引ビーコン（0.25.0）。右クリックで画面を開き、誘引触媒を入れて起動する。撤収と報酬の受け取りも画面で行う。
+ * 防衛戦の間は採掘できない。外されたときの報酬と触媒の扱いは {@link LureBeaconBlockEntity#onBroken}。
  */
 public class LureBeaconBlock extends AbstractMachineBlock {
     public static final MapCodec<LureBeaconBlock> CODEC = simpleCodec(LureBeaconBlock::new);

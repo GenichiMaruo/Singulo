@@ -77,13 +77,13 @@ public final class RaidBreach {
     /** 壊すのにかかる時間（ふつうの部隊。tick）。硬いほど長い。 */
     public static int breakTicks(ServerLevel level, BlockPos pos) {
         float hardness = Math.max(0, level.getBlockState(pos).getDestroySpeed(level, pos));
-        return Math.min(200, 30 + Math.round(hardness * 20));
+        return 30 + Math.round(Math.min(8.5F, hardness) * 20);
     }
 
     /** 破砕型が壊すのに要る槌の打撃の数。 */
     public static int breakerHits(ServerLevel level, BlockPos pos) {
         float hardness = Math.max(0, level.getBlockState(pos).getDestroySpeed(level, pos));
-        return Math.max(1, Math.min(6, 1 + (int) Math.ceil(hardness / 2.5)));
+        return 1 + (int) Math.ceil(Math.min(12.5F, hardness) / 2.5);
     }
 
     /** 壊して持ち去る（装甲壁は崩すだけ）。壊したら true。 */

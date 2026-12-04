@@ -65,6 +65,7 @@ public final class RaidGameTests {
         helper.assertTrue(Math.abs(growth - 2.2) < 1e-6, "体力の伸びが複利になっている: " + growth);
         helper.assertTrue(RaidWaves.healthFactor(2, 1, 2) > RaidWaves.healthFactor(2, 1, 1), "参加者が増えても強くならない");
         helper.assertTrue(RaidWaves.concurrent(1) == 64 && RaidWaves.concurrent(3) == 80, "同時に出る数の上限が違う");
+        helper.assertTrue(RaidWaves.count(5, Integer.MAX_VALUE) == Integer.MAX_VALUE, "深い波で部隊数が負になる");
         for (int role : new int[]{RaidWaves.ROLE_RUNNER, RaidWaves.ROLE_ARMORED}) {
             int early = 0, late = 0;
             for (int i = 0; i < RaidWaves.count(2, 4); i++) if (RaidWaves.role(2, 4, i) == role) early++;
@@ -184,6 +185,14 @@ public final class RaidGameTests {
         helper.assertTrue(be.rewards().insertItem(0, new ItemStack(Items.DIRT), true).getCount() == 1, "報酬の枠に外から入れられる");
         be.rewards().extractItem(0, 64, false);
         helper.assertTrue(rewardCount(be) == slots * 64 && be.waitingCount() == 64, "空いた枠に待っている報酬が入らない: " + be.waitingCount());
+        var registries = helper.getLevel().registryAccess();
+        var saved = be.saveWithoutMetadata(registries);
+        saved.getCompound("catalyst").putInt("Size", 0);
+        saved.getCompound("rewards").putInt("Size", -1);
+        be.loadWithComponents(saved, registries);
+        helper.assertTrue(be.catalyst().getSlots() == 1 && be.catalyst().getStackInSlot(0).isEmpty()
+                && be.rewards().getSlots() == slots && rewardCount(be) == slots * 64 && be.waitingCount() == 64,
+                "保存された枠数が壊れていると報酬を復元できない");
         helper.succeed();
     }
 
@@ -243,6 +252,24 @@ public final class RaidGameTests {
             }
             helper.assertTrue(rare > 0 && rare < draws / 12, "段階" + stage + "の守りの素材の出方が違う: " + rare);
         }
+        helper.succeed();
+    }
+
+    /** 隠し型: 段階4は10波目、段階5は6波目から少しずつ混ざる（35% まで）。段階2・3と、それより前の波には出ない。 */
+    @GameTest(template = EMPTY)
+    public static void hiddenAndroidsJoinDeepWaves(GameTestHelper helper) {
+        helper.assertTrue(RaidWaves.hiddenChance(2, 50) == 0 && RaidWaves.hiddenChance(3, 50) == 0, "段階2・3に隠し型が出る");
+        helper.assertTrue(RaidWaves.hiddenChance(4, 9) == 0 && RaidWaves.hiddenChance(4, 10) > 0, "段階4の出始めが10波目でない");
+        helper.assertTrue(RaidWaves.hiddenChance(5, 5) == 0 && RaidWaves.hiddenChance(5, 6) > 0, "段階5の出始めが6波目でない");
+        helper.assertTrue(RaidWaves.hiddenChance(5, 7) > RaidWaves.hiddenChance(5, 6) && RaidWaves.hiddenChance(5, 99) == 0.35,
+                "隠し型の割合が増えない・上限が違う");
+        var random = net.minecraft.util.RandomSource.create(7);
+        int early = 0, deep = 0;
+        for (int i = 0; i < 400; i++) {
+            if (RaidWaves.kind(4, 9, i, random).origin == io.github.genichimaruo.singulo.android.AndroidKind.Origin.HIDDEN) early++;
+            if (RaidWaves.kind(5, 20, i, random).origin == io.github.genichimaruo.singulo.android.AndroidKind.Origin.HIDDEN) deep++;
+        }
+        helper.assertTrue(early == 0 && deep > 60 && deep < 220, "隠し型の混ざり方が違う: " + early + ", " + deep);
         helper.succeed();
     }
 
@@ -705,7 +732,10 @@ public final class RaidGameTests {
         drone.moveTo(at.x, at.y, at.z, 0, 0);
         level.addFreshEntity(drone);
         be.adoptForTest(level, drone);
+        long checkAfter = level.getGameTime() + 101;
         helper.succeedWhen(() -> {
+            helper.assertTrue(level.getGameTime() >= checkAfter, "部隊一覧の定期更新を待つ");
+            helper.assertTrue(be.raiders().contains(drone.getUUID()), "生きているドローンが部隊一覧から外れた");
             helper.assertTrue(be.integrity() < LureBeaconBlockEntity.MAX_INTEGRITY, "ドローンがビーコンを撃たない");
             be.finish(level, true);
             helper.assertTrue(drone.isRemoved(), "撤収してもドローンが残る");

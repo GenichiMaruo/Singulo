@@ -188,7 +188,7 @@ public class RaidCommanderGoal extends Goal {
         if (callHealth - android.getHealth() >= android.getMaxHealth() * STAGGER) {
             level.playSound(null, android.blockPosition(), SoundEvents.SHIELD_BREAK, SoundSource.HOSTILE, 1.5F, 0.7F);
             tellNear(level, beacon, Component.translatable("gui.singulo.lure_beacon.call_stopped").withStyle(ChatFormatting.GREEN));
-            callStart = -1;                            // stop() で次の合図を遅らせる
+            stop();
             return;
         }
         if (t % 5 == 0) {
@@ -201,7 +201,7 @@ public class RaidCommanderGoal extends Goal {
         }
         if (t >= CALL_TICKS) {
             beacon.reinforce(level, callDir, RaidWaves.reinforcements(beacon.stage()));
-            callStart = -1;
+            stop();
         }
     }
 

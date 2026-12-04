@@ -65,7 +65,7 @@ public class GravityWellTrapBlock extends Block {
 
     /** 罠にかかる相手か（敵対モブ。護衛のアンドロイドは除く）。 */
     public static boolean prey(Entity e) {
-        return e instanceof Mob m && m.isAlive() && e instanceof Enemy && !(e instanceof RuinAndroid a && a.isGuard());
+        return e instanceof Mob m && DefenseDeviceBlockEntity.hostile(m);
     }
 
     @Override

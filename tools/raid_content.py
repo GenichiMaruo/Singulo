@@ -280,7 +280,8 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      'シールドがなければ、ときどき立ち止まって側面へ増援を呼びます。合図の間に大きなダメージを与えれば止められます。'
      '指揮官を倒すと、守りの設備の素材を1つ選んで受け取れます。\n'
      '・架橋係: 1波目から。谷・堀・崖のように足場のない所や、高い所にあるビーコンへは、光の足場を置いて渡ったり登ったりします。'
-     '足場は防衛戦が終わると消えます。',
+     '足場は防衛戦が終わると消えます。\n'
+     '・隠し型: 段階4は10波目、段階5は6波目から、射撃・刀・放電・換装の型が少しずつ混ざります。',
      'The strike force',
      '- Breakers: large, fast axe androids that wind up before smashing through walls. After a few disruptions they shrug them off for a while.\n'
      '- Drones: carriers come from wave 2, each hauling one android to the edge of the breakable zone, then turn hunter. '
@@ -289,7 +290,8 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      'Without a shield, they sometimes stop to call reinforcements to a flank. Deal heavy damage during the call to stop it. '
      'Defeat a commander to pick one defense material.\n'
      '- Bridgers: from wave 1. Where there is no ground, such as a ravine, moat or cliff, or when the beacon sits up high, '
-     'they place hologram scaffolds to cross or climb. The scaffolds vanish when the defense ends.'),
+     'they place hologram scaffolds to cross or climb. The scaffolds vanish when the defense ends.\n'
+     '- Hidden models: gunner, katana, spark and shift androids start to mix in from wave 10 at stage 4 and wave 6 at stage 5.'),
     ('devices', '守りの設備',
      '防衛戦でだけ手に入る4つの素材から作ります。素材は波の報酬にまれに混ざるほか、指揮官を倒すと1つ選べます。どれも防衛戦の外でも働きます。\n'
      '・粒子ビーム砲台: 電力で、見えている一番近い敵を撃つ。\n'
