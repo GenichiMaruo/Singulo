@@ -270,8 +270,12 @@ public record MachineReport(State state, Component label, List<Component> detail
         List<ItemStack> missing = new ArrayList<>();
         for (Tag e : t.getList("missing", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) e;
-            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(c.getString("id")));
-            missing.add(new ItemStack(item, c.getInt("count")));
+            var id = net.minecraft.resources.ResourceLocation.tryParse(c.getString("id"));
+            int count = c.getInt("count");
+            if (id != null && count > 0) {
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(id)
+                        .ifPresent(item -> missing.add(new ItemStack(item, count)));
+            }
         }
         return new MachineReport(state, label, details, t.getInt("progress"), t.getInt("max"), t.getLong("energy"), t.getLong("capacity"),
                 t.getInt("consume"), t.getInt("produce"), catalyst, t.getFloat("fill"), missing, t.getInt("blocking"));

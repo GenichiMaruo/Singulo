@@ -69,6 +69,14 @@ def check_java_only(jar):
                     check_java_only(archive)
 
 
+def release_flavor(source):
+    flavors = [line.split('=', 1)[1] for line in (source / 'gradle.properties').read_text(encoding='utf-8').splitlines()
+               if line.startswith('singuloReleaseFlavor=')]
+    if len(flavors) > 1 or (flavors and flavors[0] not in {'java', 'native'}):
+        raise RuntimeError('Unknown or duplicate distribution flavor')
+    return flavors[0] if flavors else 'native'
+
+
 def check_native_bundle(archive):
     for library in sorted(NATIVE_LIBRARIES):
         entry = 'META-INF/singulo/native/' + library
@@ -109,9 +117,12 @@ def validate(root, loader, name=None, source=None, require_native_bundle=False, 
         for n in names:
             if n.endswith('.class') and struct.unpack('>H', jar.read(n)[6:8])[0] > 61:
                 raise RuntimeError('Production class requires newer than Java 17: ' + n)
-        if require_java_only:
+        flavor = release_flavor(source)
+        if require_java_only or flavor == 'java':
+            if require_native_bundle:
+                raise RuntimeError('Java-only release cannot require a native bundle')
             check_java_only(jar)
-        if require_native_bundle:
+        elif require_native_bundle or (explicit_source and (source / 'native/Cargo.toml').is_file()):
             check_native_bundle(jar)
         meta = tomllib.loads(jar.read('META-INF/mods.toml').decode())
         mod = next(m for m in meta['mods'] if m['modId'] == 'singulo')
