@@ -506,7 +506,10 @@ public final class AndroidMachineProcessingGameTests {
         h.succeedWhen(() -> {
             h.assertTrue(assembled[0], "Worker did not place the materials on the recipe's board");
             h.assertTrue(console.orders().isEmpty() && chest.countItem(recipe.result().getItem())
-                    + console.outbox().countItem(recipe.result().getItem()) == 2, "Both tank upgrades were not delivered");
+                    + console.outbox().countItem(recipe.result().getItem()) == 2, "Both tank upgrades were not delivered: chest=" + chest.countItem(recipe.result().getItem())
+                    + " outbox=" + console.outbox().countItem(recipe.result().getItem()) + " orders="
+                    + console.orders().stream().map(o -> o.status + "/" + o.delivered + "/" + o.count
+                            + " held=" + o.held.size() + " missing=" + o.missing()).toList() + " worker=" + worker.position());
             for (var in : data.inputs()) h.assertTrue(chest.countItem(in.item.getItem()) + worker.inventory().countItem(in.item.getItem()) == 0,
                     "The order consumed the wrong amount of " + in.item);
         });
