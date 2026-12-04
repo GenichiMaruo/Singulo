@@ -212,8 +212,12 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         static PendingDrop load(CompoundTag t) {
             AndroidKind kind = AndroidKind.byId(t.getString("kind"));
             if (kind == null) return null;
+            if (!t.contains("x", Tag.TAG_ANY_NUMERIC) || !t.contains("y", Tag.TAG_ANY_NUMERIC) || !t.contains("z", Tag.TAG_ANY_NUMERIC)) return null;
+            Vec3 at = new Vec3(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"));
+            if (!Double.isFinite(at.x) || !Double.isFinite(at.y) || !Double.isFinite(at.z)
+                    || !Level.isInSpawnableBounds(BlockPos.containing(at))) return null;
             int role = t.contains("role") ? t.getInt("role") : t.getBoolean("commander") ? RaidWaves.ROLE_COMMANDER : RaidWaves.ROLE_NORMAL;
-            return new PendingDrop(new Vec3(t.getDouble("x"), t.getDouble("y"), t.getDouble("z")), t.getLong("land"), kind, role, new boolean[1]);
+            return new PendingDrop(at, t.getLong("land"), kind, role, new boolean[1]);
         }
     }
 
@@ -655,6 +659,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             nextWave(level, now);
         }
         tickDrops(level, now);
+        if (!active() || isRemoved()) return;
         if (now % 100 == 0) {
             prune(level);
         }
@@ -766,26 +771,40 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
 
     /** 予告の光、ポッドの発射、着地。 */
     private void tickDrops(ServerLevel level, long now) {
-        boolean changed = false;
-        for (var it = pending.iterator(); it.hasNext(); ) {
-            PendingDrop d = it.next();
+        List<PendingDrop> due = null;
+        for (PendingDrop d : pending) {
             if (!level.hasChunkAt(BlockPos.containing(d.at))) {
                 continue;                               // 読み込まれていない所: 読み込まれるまで待つ
             }
             if (now % 10 == 0 && now < d.land) {
                 marker(level, d);
             }
-            if (!d.podLaunched[0] && now >= d.land - DropPod.FALL_TICKS) {
-                d.podLaunched[0] = true;
-                if (!drone(d.role)) level.addFreshEntity(new DropPod(level, d.at));   // ドローンは自分で飛んでくる
-            }
-            if (now >= d.land) {
-                it.remove();
-                land(level, d);
-                changed = true;
+            if (now >= d.land || (!d.podLaunched[0] && now >= d.land - DropPod.FALL_TICKS)) {
+                if (due == null) due = new ArrayList<>();
+                due.add(d);
             }
         }
-        if (changed) setChanged();
+        if (due == null) return;
+        // 出現イベントで増援・撤収・再起動ができる。出現中は待機列のイテレータを保持しない。
+        long dropSession = session;
+        for (PendingDrop d : due) {
+            if (!inSession(dropSession)) return;
+            if (!d.podLaunched[0]) {
+                d.podLaunched[0] = true;
+                if (!drone(d.role)) {
+                    var pod = new DropPod(level, d.at);
+                    if (level.addFreshEntity(pod) && !inSession(dropSession)) pod.discard();
+                }
+            }
+            if (now >= d.land && inSession(dropSession) && pending.remove(d)) {
+                land(level, d);
+                setChanged();
+            }
+        }
+    }
+
+    private boolean inSession(long expected) {
+        return active() && !isRemoved() && session == expected;
     }
 
     /** 落ちる場所の光の柱（予告）。遠く（{@link #MARKER_VIEW}）からも見えるよう、近くのプレイヤーへ距離の制限なしに送る。 */
@@ -831,15 +850,13 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
                     (float) (RaidWaves.attackFactor(stage, wave) * (threat ? RaidWaves.THREAT_ATTACK : 1)));
             drone.setRaidRole(d.role == RaidWaves.ROLE_CARRIER);
             drone.moveTo(d.at.x, d.at.y + DRONE_ARRIVAL, d.at.z, yaw, 0);
-            if (!level.addFreshEntity(drone)) return;
-            raiders.add(drone.getUUID());
+            if (!spawnRaider(level, drone)) return;
             if (d.role == RaidWaves.ROLE_CARRIER) {
                 RuinAndroid a = d.kind.type().create(level);
                 if (a == null) return;
                 prepare(level, a, RaidWaves.ROLE_NORMAL);
                 a.moveTo(d.at.x, d.at.y + DRONE_ARRIVAL - a.getBbHeight(), d.at.z, yaw, 0);
-                if (level.addFreshEntity(a)) {
-                    raiders.add(a.getUUID());
+                if (spawnRaider(level, a) && drone.isAlive()) {
                     a.startRiding(drone, true);
                 }
             }
@@ -852,9 +869,19 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         prepare(level, a, d.role);
         a.moveTo(d.at.x, d.at.y, d.at.z, yaw, 0);
         a.setDeltaMovement(Vec3.ZERO);
-        if (level.addFreshEntity(a)) {
-            raiders.add(a.getUUID());
+        spawnRaider(level, a);
+    }
+
+    private boolean spawnRaider(ServerLevel level, Raider raider) {
+        var mob = raider.raidSelf();
+        long dropSession = raider.raidSession();
+        if (!level.addFreshEntity(mob) || mob.isRemoved()) return false;
+        if (!inSession(dropSession)) {
+            mob.discard();
+            return false;
         }
+        raiders.add(mob.getUUID());
+        return true;
     }
 
     /** 新しく出す個体に、防衛戦の強さと所属を付ける。 */
@@ -1374,11 +1401,15 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     private void loadMarks(CompoundTag tag, HolderLookup.Provider registries) {
         marks.clear();
         var blocks = registries.lookupOrThrow(Registries.BLOCK);
-        for (Tag t : tag.getList("marks", Tag.TAG_COMPOUND)) {
-            CompoundTag c = (CompoundTag) t;
-            BlockState st = NbtUtils.readBlockState(blocks, c.getCompound("state"));
+        var saved = tag.getList("marks", Tag.TAG_COMPOUND);
+        for (int i = saved.size() - 1; i >= 0 && marks.size() < MARK_LIMIT; i--) {
+            CompoundTag c = saved.getCompound(i);
+            var state = c.getCompound("state");
+            if (!c.contains("pos", Tag.TAG_LONG) || ResourceLocation.tryParse(state.getString("Name")) == null) continue;
+            BlockState st = NbtUtils.readBlockState(blocks, state);
             if (!st.isAir()) marks.add(new Mark(BlockPos.of(c.getLong("pos")), st));
         }
+        java.util.Collections.reverse(marks);
     }
 
     public int clientCoreStage() {

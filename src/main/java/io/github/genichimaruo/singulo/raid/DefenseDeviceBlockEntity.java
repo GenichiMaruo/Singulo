@@ -94,7 +94,7 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
 
     @Override
     public void setRemoved() {
-        if (level != null) {
+        if (level != null && !level.isClientSide) {
             var set = LOADED.get(level);
             if (set != null) set.remove(this);
         }
@@ -162,7 +162,7 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
 
     private void tick(ServerLevel level, BlockState state) {
         long now = level.getGameTime();
-        if (now - crowdCheckedAt >= CROWD_CHECK || now < crowdCheckedAt) {
+        if (crowdCheckedAt == Long.MIN_VALUE || now < crowdCheckedAt || now - crowdCheckedAt >= CROWD_CHECK) {
             updateCrowding(level);
         }
         int cost = cost();

@@ -2,22 +2,30 @@ package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.raid.DropPod;
 import io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity;
 import io.github.genichimaruo.singulo.raid.LureBeaconMenu;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import io.github.genichimaruo.singulo.raid.RaidBreach;
 import io.github.genichimaruo.singulo.raid.RaidWaves;
+import io.github.genichimaruo.singulo.raid.Raider;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -25,6 +33,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -208,6 +218,105 @@ public final class RaidGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void raidReloadSkipsDamagedEntries(GameTestHelper helper) {
+        var be = beacon(helper);
+        var registries = helper.getLevel().registryAccess();
+        be.mark(be.getBlockPos().east(), Blocks.STONE.defaultBlockState());
+        var saved = be.saveWithoutMetadata(registries);
+        var marks = saved.getList("marks", Tag.TAG_COMPOUND);
+        var broken = marks.getCompound(0).copy();
+        broken.getCompound("state").putString("Name", "broken block name");
+        marks.add(0, broken);
+        var drops = new ListTag();
+        var valid = new CompoundTag();
+        valid.putString("kind", "blade");
+        valid.putDouble("x", be.getBlockPos().getX());
+        valid.putDouble("y", be.getBlockPos().getY());
+        valid.putDouble("z", be.getBlockPos().getZ());
+        var invalid = valid.copy();
+        invalid.putDouble("x", Double.NaN);
+        drops.add(invalid);
+        var missing = valid.copy();
+        missing.remove("z");
+        drops.add(missing);
+        var outsideWorld = valid.copy();
+        outsideWorld.putDouble("y", Double.MAX_VALUE);
+        drops.add(outsideWorld);
+        drops.add(valid);
+        saved.put("pending", drops);
+        be.loadWithComponents(saved, registries);
+        helper.assertTrue(be.marks().size() == 1 && be.marks().getFirst().state().is(Blocks.STONE), "正常な建て直しの印が残らない");
+        var restored = be.saveWithoutMetadata(registries).getList("pending", Tag.TAG_COMPOUND);
+        helper.assertTrue(restored.size() == 1 && restored.getCompound(0).getDouble("x") == valid.getDouble("x"), "不正な降下座標を除外できない");
+        var update = be.getUpdateTag(registries);
+        marks = update.getList("marks", Tag.TAG_COMPOUND);
+        var template = marks.getCompound(0);
+        for (int i = 0; i < LureBeaconBlockEntity.MARK_LIMIT; i++) {
+            var mark = template.copy();
+            mark.putLong("pos", be.getBlockPos().east(i + 2).asLong());
+            marks.add(mark);
+        }
+        marks.add(broken);
+        be.loadWithComponents(update, registries);
+        helper.assertTrue(be.marks().size() == LureBeaconBlockEntity.MARK_LIMIT
+                && be.marks().getFirst().pos().equals(be.getBlockPos().east(2))
+                && be.marks().getLast().pos().equals(be.getBlockPos().east(LureBeaconBlockEntity.MARK_LIMIT + 1)),
+                "同期する印の上限を超えたとき、新しい有効な印が順番に残らない");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void retreatDuringPodLaunch(GameTestHelper helper) {
+        restartDuringDrop(helper, RaidWaves.ROLE_NORMAL);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void retreatDuringCarrierArrival(GameTestHelper helper) {
+        restartDuringDrop(helper, RaidWaves.ROLE_CARRIER);
+    }
+
+    private static void restartDuringDrop(GameTestHelper helper, int role) {
+        var be = beacon(helper);
+        var level = helper.getLevel();
+        be.start(level, 2);
+        var saved = be.saveWithoutMetadata(level.registryAccess());
+        var drop = new CompoundTag();
+        var at = Vec3.atBottomCenterOf(be.getBlockPos().east());
+        drop.putDouble("x", at.x);
+        drop.putDouble("y", at.y);
+        drop.putDouble("z", at.z);
+        drop.putString("kind", "blade");
+        drop.putInt("role", role);
+        drop.putLong("land", level.getGameTime());
+        var drops = new ListTag();
+        drops.add(drop);
+        saved.put("pending", drops);
+        be.loadWithComponents(saved, level.registryAccess());
+        var oldSession = be.session();
+        var arrivals = new ArrayList<Entity>();
+        Consumer<EntityJoinLevelEvent> restart = event -> {
+            var entity = event.getEntity();
+            if (event.getLevel() != level || entity.getX() != at.x || entity.getZ() != at.z) return;
+            if (!(entity instanceof DropPod) && !(entity instanceof Raider)) return;
+            arrivals.add(entity);
+            if (be.session() == oldSession) {
+                be.finish(level, true);
+                be.start(level, 2);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(restart);
+        try {
+            LureBeaconBlockEntity.serverTick(level, be.getBlockPos(), be.getBlockState(), be);
+            helper.assertTrue(be.active() && be.session() != oldSession && arrivals.size() == 1 && arrivals.getFirst().isRemoved(),
+                    "撤収した防衛戦の降下が、新しい防衛戦に残った");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(restart);
+            be.finish(level, true);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = EMPTY, batch = BATCH + "_limit")
     public static void raidReservesRoomForPassengerAndCommander(GameTestHelper helper) {
         var be = beacon(helper);
@@ -220,6 +329,9 @@ public final class RaidGameTests {
         var drops = saved.getList("pending", net.minecraft.nbt.Tag.TAG_COMPOUND);
         for (int i = 0; i < 59; i++) {
             var drop = new net.minecraft.nbt.CompoundTag();
+            drop.putDouble("x", be.getBlockPos().getX());
+            drop.putDouble("y", be.getBlockPos().getY());
+            drop.putDouble("z", be.getBlockPos().getZ());
             drop.putString("kind", "blade");
             drop.putInt("role", i == 0 ? RaidWaves.ROLE_CARRIER : RaidWaves.ROLE_NORMAL);
             drop.putLong("land", level.getGameTime() + 1_000);
@@ -935,7 +1047,6 @@ public final class RaidGameTests {
         int base = io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity.TURRET_FE;
         // 置いた設備が数えられるのは、読み込み（onLoad）が済んでから（次の tick）
         helper.runAfterDelay(2, () -> {
-            turrets.forEach(t -> t.updateCrowding(level));
             helper.assertTrue(RaidWaves.turretAllowance(2) == 2 && RaidWaves.jammerAllowance(5) == 2, "割増なしの数が違う");
             for (var t : turrets) {
                 helper.assertTrue(t.cost() == base * 6 / 5, "過密の砲台の電力が1.2倍にならない: " + t.cost());
