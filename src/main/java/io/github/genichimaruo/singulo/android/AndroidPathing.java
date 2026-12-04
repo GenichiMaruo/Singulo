@@ -40,8 +40,8 @@ final class AndroidPathing {
                     && y >= peerCell.getY() && y < peerCell.getY() + 2;
         }
 
-        void yieldTo(RuinAndroid peer) {
-            if (isDone() || level.getGameTime() - lastPeerRepath <= 20) return;
+        boolean yieldTo(RuinAndroid peer) {
+            if (isDone() || level.getGameTime() - lastPeerRepath <= 20) return false;
             BlockPos occupied = peer.blockPosition();
             for (int i = path.getNextNodeIndex(); i < Math.min(path.getNodeCount(), path.getNextNodeIndex() + 2); i++) {
                 if (!path.getNodePos(i).equals(occupied)) continue;
@@ -55,8 +55,9 @@ final class AndroidPathing {
                     peerCell = null;
                 }
                 if (path == null || !path.canReach()) path = original;
-                return;
+                return path != original;
             }
+            return false;
         }
     }
 
