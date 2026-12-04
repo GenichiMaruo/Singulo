@@ -507,12 +507,23 @@ public final class AndroidGuardGameTests {
     public static void idleGuardTopsUpCharge(GameTestHelper helper) {
         floor(helper);
         station(helper, 1);
-        boolean[] drained = {false}, docked = {false};
+        boolean[] drained = {false}, displaced = {false}, docked = {false};
         helper.onEachTick(() -> {
             List<RuinAndroid> list = androids(helper);
             if (list.isEmpty() || !list.get(0).printed() || drained[0] || list.get(0).state() != RuinAndroid.STATE_IDLE) {
                 if (!list.isEmpty() && drained[0]) {
-                    docked[0] |= list.get(0).state() == RuinAndroid.STATE_CHARGING;
+                    RuinAndroid a = list.get(0);
+                    if (a.state() == RuinAndroid.STATE_CHARGING) {
+                        helper.assertTrue(a.blockPosition().equals(helper.absolutePos(STATION).above()), "台に上がる前に充電を始めた");
+                        if (!displaced[0]) {
+                            // 充電中に台から押し出された場合も、登り直してから充電を再開する。
+                            displaced[0] = true;
+                            a.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(STATION.east())));
+                            a.setDeltaMovement(Vec3.ZERO);
+                        } else {
+                            docked[0] = true;
+                        }
+                    }
                 }
                 return;
             }
@@ -592,5 +603,87 @@ public final class AndroidGuardGameTests {
             a.discard();
         }
         helper.succeed();
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 240)
+    public static void interceptGuardReturnsFromAdjacentPlatform(GameTestHelper helper) {
+        floor(helper);
+        station(helper, 1);
+        Vec3 dock = Vec3.atBottomCenterOf(helper.absolutePos(STATION).above());
+        helper.runAtTickTime(RuinAndroid.PRINT_TICKS + 30, () -> {
+            RuinAndroid guard = androids(helper).getFirst();
+            helper.setBlock(STATION.east(), net.minecraft.world.level.block.Blocks.STONE);
+            guard.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(STATION.east().above())));
+            guard.setDeltaMovement(Vec3.ZERO);
+            guard.getNavigation().stop();
+            helper.runAfterDelay(90, () -> {
+                helper.assertTrue(guard.position().distanceToSqr(dock) < 0.1 && guard.onGround(),
+                        "迎撃待機中の護衛が台の上に戻らない: " + guard.position().subtract(dock));
+                guard.discard();
+                helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 1300)
+    public static void interceptGuardsPassInNarrowAisle(GameTestHelper helper) {
+        floor(helper);
+        BlockPos other = STATION.east(4);
+        station(helper, 1);
+        station(helper, other, 1);
+        for (int z : new int[]{STATION.getZ() - 1, STATION.getZ() + 1}) {
+            for (BlockPos p : BlockPos.betweenClosed(0, 1, z, 7, 4, z)) {
+                helper.setBlock(p, net.minecraft.world.level.block.Blocks.STONE);
+            }
+        }
+        BlockPos first = helper.absolutePos(STATION), second = helper.absolutePos(other);
+        helper.runAtTickTime(RuinAndroid.PRINT_TICKS + 30, () -> {
+            RuinAndroid a = androids(helper).getFirst();
+            RuinAndroid b = helper.getLevel().getEntitiesOfClass(RuinAndroid.class, new AABB(second).inflate(3),
+                    peer -> second.equals(peer.home())).getFirst();
+            a.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(other.west())));
+            b.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(STATION.east())));
+            // 低速では正面からの押し返しが歩く速度に勝つ。
+            for (RuinAndroid guard : List.of(a, b)) {
+                guard.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0.08);
+            }
+            a.setDeltaMovement(Vec3.ZERO);
+            b.setDeltaMovement(Vec3.ZERO);
+            helper.succeedWhen(() -> {
+                helper.assertTrue(a.blockPosition().equals(first.above()) && b.blockPosition().equals(second.above()),
+                        "狭い通路ですれ違って各自の台に戻れない: " + a.position() + ", " + b.position());
+                a.discard();
+                b.discard();
+            });
+        });
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 360)
+    public static void returningGuardWalksAroundStationaryAlly(GameTestHelper helper) {
+        floor(helper);
+        station(helper, 1);
+        Vec3 dock = Vec3.atBottomCenterOf(helper.absolutePos(STATION).above());
+        Vec3 middle = Vec3.atBottomCenterOf(helper.absolutePos(STATION.east(2)));
+        Vec3 sideways = Vec3.atBottomCenterOf(helper.absolutePos(STATION.east(2).south())).subtract(middle);
+        RuinAndroid obstacle = worker(helper, false);
+        obstacle.setNoAi(true);
+        obstacle.moveTo(middle);
+        RuinAndroid[] walker = {null};
+        boolean[] detoured = {false};
+        helper.onEachTick(() -> {
+            if (walker[0] != null && Math.abs(walker[0].position().subtract(middle).dot(sideways)) > 0.5) detoured[0] = true;
+        });
+        helper.runAtTickTime(RuinAndroid.PRINT_TICKS + 30, () -> {
+            RuinAndroid guard = androids(helper).getFirst();
+            guard.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(STATION.east(4))));
+            walker[0] = guard;
+            helper.succeedWhen(() -> {
+                helper.assertTrue(detoured[0] && guard.position().distanceToSqr(dock) < 0.1,
+                        "止まった仲間の横を回って帰還しない");
+                helper.assertTrue(obstacle.position().distanceToSqr(middle) < 0.01, "止まった仲間が押し出された");
+                guard.discard();
+                obstacle.discard();
+            });
+        });
     }
 }

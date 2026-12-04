@@ -8,10 +8,13 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -27,6 +30,37 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 final class AndroidPathing {
     private AndroidPathing() {
+    }
+
+    static class Ground extends GroundPathNavigation {
+        @Nullable private BlockPos peerCell;
+
+        Ground(Mob mob, Level level) {
+            super(mob, level);
+        }
+
+        boolean avoidsPeer(int x, int y, int z) {
+            return peerCell != null && peerCell.getX() == x && peerCell.getZ() == z
+                    && y >= peerCell.getY() && y < peerCell.getY() + 2;
+        }
+
+        void yieldTo(RuinAndroid peer) {
+            if (isDone() || level.getGameTime() - timeLastRecompute <= 20) return;
+            BlockPos occupied = peer.blockPosition();
+            for (int i = path.getNextNodeIndex(); i < Math.min(path.getNodeCount(), path.getNextNodeIndex() + 2); i++) {
+                if (!path.getNodePos(i).equals(occupied)) continue;
+                Path original = path;
+                peerCell = occupied;
+                try {
+                    // 同じ目的地・到達距離・速度で、相手の立つマスだけを迂回する。
+                    recomputePath();
+                } finally {
+                    peerCell = null;
+                }
+                if (path == null || !path.canReach()) path = original;
+                return;
+            }
+        }
     }
 
     /** アンドロイドの目でガラスを見る道探しの文脈（NodeEvaluator.prepare の後に差し替える）。 */

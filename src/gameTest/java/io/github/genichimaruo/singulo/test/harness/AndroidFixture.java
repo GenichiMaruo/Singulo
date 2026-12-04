@@ -28,8 +28,12 @@ public final class AndroidFixture {
 
     /** 電力・設計メモリ・キットのあるステーションを置く。 */
     public static AndroidStationBlockEntity station(GameTestHelper helper, int kits) {
+        return station(helper, STATION, kits);
+    }
+
+    public static AndroidStationBlockEntity station(GameTestHelper helper, BlockPos station, int kits) {
         var level = helper.getLevel();
-        var pos = helper.absolutePos(STATION);
+        var pos = helper.absolutePos(station);
         // Accelerated tests can outrun asynchronous ticket promotion. Wait for
         // the fixture's chunk to tick before starting its 40-tick print clock.
         level.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
@@ -40,8 +44,8 @@ public final class AndroidFixture {
             return level.isPositionEntityTicking(pos) || System.nanoTime() >= deadline;
         });
         helper.assertTrue(level.isPositionEntityTicking(pos), "Station fixture chunk did not become ticking");
-        helper.setBlock(STATION, SinguloBlocks.ANDROID_STATION.get());
-        AndroidStationBlockEntity s = helper.getBlockEntity(STATION);
+        helper.setBlock(station, SinguloBlocks.ANDROID_STATION.get());
+        AndroidStationBlockEntity s = helper.getBlockEntity(station);
         s.energy().setEnergy(AndroidStationBlockEntity.CAPACITY);
         // 持ち主のいないステーションは、24ブロック以内の持ち主のいない身寄りのない護衛を見つけると、リンクを待って印刷しない。
         // となりで並んで動くテストが置いていった護衛で止まらないよう、テストの場所から決まる持ち主にする（置き直しても同じ）。

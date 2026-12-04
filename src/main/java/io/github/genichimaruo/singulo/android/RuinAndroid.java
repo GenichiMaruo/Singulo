@@ -2297,7 +2297,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 経路探しで、進入禁止ゾーンを通れないところとして扱う。 */
     @Override
     protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) {
-        return new net.minecraft.world.entity.ai.navigation.GroundPathNavigation(this, level) {
+        return new AndroidPathing.Ground(this, level) {
             @Override
             protected net.minecraft.world.level.pathfinder.PathFinder createPathFinder(int maxVisitedNodes) {
                 this.nodeEvaluator = new net.minecraft.world.level.pathfinder.WalkNodeEvaluator() {
@@ -2316,7 +2316,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     @Override
                     public net.minecraft.world.level.pathfinder.PathType getPathTypeOfMob(
                             net.minecraft.world.level.pathfinder.PathfindingContext context, int x, int y, int z, net.minecraft.world.entity.Mob mob) {
-                        return mob instanceof RuinAndroid a && a.forbidden(x, y, z) ? net.minecraft.world.level.pathfinder.PathType.BLOCKED
+                        return avoidsPeer(x, y, z) || mob instanceof RuinAndroid a && a.forbidden(x, y, z)
+                                ? net.minecraft.world.level.pathfinder.PathType.BLOCKED
                                 : super.getPathTypeOfMob(context, x, y, z, mob);
                     }
                 };
@@ -3766,6 +3767,29 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     }
 
     @Override
+    public void push(Entity other) {
+        if (other instanceof RuinAndroid peer && isAlliedTo(peer) && peer.isAlliedTo(this)
+                && getTarget() != peer && peer.getTarget() != this) {
+            boolean moving = walking(), peerMoving = peer.walking();
+            if (moving || peerMoving) {
+                // 止まっている仲間を優先する。互いに歩いている場合も、同じ1体だけが道を譲る。
+                RuinAndroid yielding = moving && (!peerMoving || getUUID().compareTo(peer.getUUID()) < 0) ? this : peer;
+                if (yielding.getNavigation() instanceof AndroidPathing.Ground ground) {
+                    ground.yieldTo(yielding == this ? peer : this);
+                }
+                // 迂回できない幅の通路でも、互いを押し戻さずにすれ違う。
+                return;
+            }
+        }
+        super.push(other);
+    }
+
+    private boolean walking() {
+        // 持ち場に寄る最後の数歩は、経路を終えてから MoveControl で直接歩く。
+        return !getNavigation().isDone() || getMoveControl().hasWanted() || zza != 0 || xxa != 0;
+    }
+
+    @Override
     public boolean isAlliedTo(Entity other) {
         if (guard) {
             // 護衛はプレイヤー（許可証に載っていない人は除く）とほかの護衛の味方
@@ -4162,7 +4186,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                 // ステーションのそばで待つ。待っている仲間のうち1体（番）はステーションの上に立つ。
                 // ほかの仲間が充電・修理に戻ってくるとき、ステーションが印刷したいときは、番が横へどいて譲る
                 Vec3 dock = Vec3.atBottomCenterOf(home.above());
-                boolean onDock = position().subtract(dock).horizontalDistanceSqr() < 0.8 * 0.8 && Math.abs(getY() - dock.y) < 1;
+                boolean onDock = onDock(dock);
                 RuinAndroid needer = dockNeeder(level);
                 boolean keeper = mode == MODE_GUARD && dockKeeper(level) == RuinAndroid.this;
                 boolean yield = keeper && (needer != null || level.getBlockEntity(home) instanceof AndroidStationBlockEntity s && s.wantsTop());
@@ -4174,9 +4198,9 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                 yielding = keeper && yield;
                 if (keeper && !yield) {
                     Vec3 dv = dock.subtract(position()).multiply(1, 0, 1);
-                    if (dv.length() > 0.6 || Math.abs(getY() - dock.y) > 1) {
-                        if (getNavigation().isDone() || tickCount % 20 == 0) {
-                            getNavigation().moveTo(dock.x, dock.y, dock.z, 0.9);
+                    if (!onDock) {
+                        if (tickCount % 10 == 0) {
+                            getNavigation().moveTo(dock.x, dock.y, dock.z, 0, 0.9);
                         }
                         setNapping(false);
                     } else {
@@ -4195,7 +4219,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     Vec3 dv = spot.subtract(position()).multiply(1, 0, 1);
                     if (dv.length() > 1.5 || onDock || Math.abs(getY() - spot.y) > 0.5) {
                         if (getNavigation().isDone() || tickCount % 20 == 0) {
-                            getNavigation().moveTo(spot.x, spot.y, spot.z, 0.9);
+                            getNavigation().moveTo(spot.x, spot.y, spot.z, 0, 0.9);
                         }
                         setNapping(false);
                     } else if (dv.length() > 0.3) {
@@ -4244,14 +4268,18 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                         && a.getTarget() == null && !a.isWorking() && a.state() == STATE_IDLE);
     }
 
+    private boolean onDock(Vec3 dock) {
+        return Math.abs(getX() - dock.x) < 0.5 && Math.abs(getZ() - dock.z) < 0.5
+                && Math.abs(getY() - dock.y) < (floating ? 0.5 : 0.125);
+    }
+
     /** ステーションの上で待つ番: 今上にいる仲間がいればその仲間（入れ替わらないように）、いなければ UUID の一番小さい仲間。 */
     @Nullable
     private RuinAndroid dockKeeper(ServerLevel level) {
         Vec3 dock = Vec3.atBottomCenterOf(homeAddress.pos().above());
         RuinAndroid best = null;
         for (RuinAndroid a : idlePeers(level)) {
-            boolean on = a.position().subtract(dock).horizontalDistanceSqr() < 0.8 * 0.8 && Math.abs(a.getY() - dock.y) < 1;
-            if (on) {
+            if (a.onDock(dock)) {
                 return a;
             }
             if (best == null || a.getUUID().compareTo(best.getUUID()) < 0) {
@@ -4370,7 +4398,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     getLookControl().setLookAt(dock.x, dock.y + 1, dock.z);
                     return;
                 }
-                if (!taken && dock.distanceToSqr(position()) < 1.6 * 1.6) {
+                if (!taken && onDock(dock)) {
                     getNavigation().stop();
                     setState(STATE_CHARGING);
                     playSound(io.github.genichimaruo.singulo.registry.SinguloSounds.get("android.charge_start"), 0.6F, 1.4F);
@@ -4385,7 +4413,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     return;
                 }
                 if (stateTicks % 10 == 1) {
-                    getNavigation().moveTo(dock.x, dock.y, dock.z, 0.75);
+                    getNavigation().moveTo(dock.x, dock.y, dock.z, 0, 0.75);
                 }
             } else if (charging(state())) {
                 getNavigation().stop();
@@ -4393,12 +4421,16 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                 if (s == STATE_SEABED_REST) {
                     Vec3 v = getDeltaMovement();
                     setDeltaMovement(v.x * 0.5, -0.05, v.z * 0.5);  // 水の底に座ったまま
-                } else if (isInWater() && s != STATE_CHARGING_FOLLOW) {
+                } else if (isInWater() && s != STATE_CHARGING_FOLLOW && s != STATE_CHARGING) {
                     holdAtSurface();                              // 水上で充電中: 水面に浮かんだまま
                 }
                 if (s == STATE_CHARGING && home != null) {
                     // ステーション（印刷台）の真上の中心へ寄る
                     Vec3 c = Vec3.atBottomCenterOf(home.above());
+                    if (!onDock(c)) {
+                        setState(charge() == 0 ? STATE_LOW_POWER : STATE_RETREAT);
+                        return;
+                    }
                     Vec3 dv = c.subtract(position()).multiply(1, 0, 1);
                     if (dv.length() > 0.04) {
                         setDeltaMovement(dv.x * 0.3, getDeltaMovement().y, dv.z * 0.3);
@@ -4548,7 +4580,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         private boolean dockTaken(ServerLevel level, BlockPos station) {
             Vec3 dock = Vec3.atBottomCenterOf(station.above());
             return !level.getEntitiesOfClass(RuinAndroid.class, new AABB(dock, dock).inflate(0.9, 1, 0.9),
-                    a -> a != RuinAndroid.this && a.isAlive() && (charging(a.state()) || !a.printed())).isEmpty();
+                    a -> a != RuinAndroid.this && a.isAlive() && (charging(a.state()) || !a.printed()) && a.onDock(dock)).isEmpty();
         }
 
         /** 電力の残っている無線充電器を持っている持ち主（近くにいなければ null）。 */
