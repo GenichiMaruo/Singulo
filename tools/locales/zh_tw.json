@@ -18416,8 +18416,8 @@
     "translation": "防衛戰的流程"
   },
   "guide.singulo.base_defense.flow.body": {
-    "source": "Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2.4-block core reach (red circle).\nEnemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. Each wave you hold puts rewards into the reward slots and restores some integrity. You can retreat from the screen at any time.",
-    "translation": "在誘引信標的槽位放入誘引催化劑並啟動後，5秒後第一波到來，之後每1分鐘來一波。部隊乘坐空降艙降落在距信標90〜110格的地方，向信標湧來。按範圍顯示按鈕，可以看到降落帶（水藍色和橙色的光幕）、可破壞區域（白色光幕），以及會削減核心的半徑2.4格（紅色圓圈）。\n敵人攻擊信標會降低耐久，耗盡即失敗。進入距中心水平2.4格以內的敵人，即使核心被牆圍住也能削減它。每守住一波，獎勵就會出現在獎勵欄中，耐久也會恢復一些。隨時可以在介面撤收。"
+    "source": "Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2.4-block core reach (red circle).\nEnemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. Each wave you hold puts rewards into the reward slots and restores some integrity. Rewards include Tactical Composite, used for Mk2+ android armor plates, output amplifiers and specialty modules. You can retreat from the screen at any time.",
+    "translation": "在誘引信標的槽位放入誘引催化劑並啟動後，5秒後第一波到來，之後每1分鐘來一波。部隊乘坐空降艙降落在距信標90〜110格的地方，向信標湧來。按範圍顯示按鈕，可以看到降落帶（水藍色和橙色的光幕）、可破壞區域（白色光幕），以及會削減核心的半徑2.4格（紅色圓圈）。\n敵人攻擊信標會降低耐久，耗盡即失敗。進入距中心水平2.4格以內的敵人，即使核心被牆圍住也能削減它。每守住一波，獎勵就會出現在獎勵欄中，耐久也會恢復一些。獎勵中也會混有戰術複合材，用於仿生人Mk2以上的裝甲板、輸出增幅器和特化模組。隨時可以在介面撤收。"
   },
   "guide.singulo.base_defense.zone.title": {
     "source": "Breakable zone and rebuilding",
@@ -18462,5 +18462,21 @@
   "summary.singulo.raid_hologram": {
     "source": "A floor of light from bridgers that vanishes when the defense ends.",
     "translation": "架橋兵放置的光之地板。防衛戰結束時消失。"
+  },
+  "item.singulo.tactical_composite": {
+    "source": "Tactical Composite",
+    "translation": "戰術複合材"
+  },
+  "summary.singulo.tactical_composite": {
+    "source": "A base-defense reward for Mk2+ android gear and modules.",
+    "translation": "防衛戰的獎勵。用於仿生人Mk2以上的裝備和模組。"
+  },
+  "desc.singulo.tactical_composite": {
+    "source": "Layered carbon-weave plating stripped from strike-force armor. Holding a base-defense wave yields it as a reward. Used for android armor plates (Mk2, Mk3), output amplifiers (Mk2, Mk3) and specialty modules.",
+    "translation": "從廢墟部隊的裝甲上剝下、由碳纖維編織板層疊而成的複合材。每守住防衛戰的一波，就會作為獎勵出現。是仿生人用裝甲板（Mk2・Mk3）、輸出增幅器（Mk2・Mk3）以及特化模組的材料。"
+  },
+  "uses.singulo.tactical_composite": {
+    "source": "Used in: Android Armor Plate Mk2, Android Armor Plate Mk3, Output Amplifier Mk2, Output Amplifier Mk3, Heavy Strike Module and 5 more",
+    "translation": "用於：仿生人用裝甲板（Mk2）、仿生人用裝甲板（Mk3）、輸出增幅器（Mk2）、輸出增幅器（Mk3）、重擊模組 等 5 個"
   }
 }

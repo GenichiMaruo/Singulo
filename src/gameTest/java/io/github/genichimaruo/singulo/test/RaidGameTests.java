@@ -268,11 +268,11 @@ public final class RaidGameTests {
     }
 
     /**
-     * 報酬表: ボスの素材（融合回路・精密アクチュエーター・クリスタルメモリ）は出ない。
+     * 報酬表: 戦術複合材が出る（控えめに）。ボスの素材（融合回路・精密アクチュエーター・クリスタルメモリ）は出ない。
      * 守りの設備の素材は、1回引くごとに数 % だけ出る。
      */
     @GameTest(template = EMPTY)
-    public static void rewardsLeaveOutBossParts(GameTestHelper helper) {
+    public static void rewardsAreCompositeNotBossParts(GameTestHelper helper) {
         var level = helper.getLevel();
         var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
                 .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, helper.absoluteVec(Vec3.ZERO))
@@ -283,13 +283,16 @@ public final class RaidGameTests {
         for (int stage = RaidWaves.MIN_STAGE; stage <= RaidWaves.MAX_STAGE; stage++) {
             var table = level.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(
                     net.minecraft.core.registries.Registries.LOOT_TABLE, Singulo.id("raid/stage_" + stage)));
-            int rare = 0;
+            int composite = 0, rare = 0;
             for (int i = 0; i < draws; i++) {
                 for (ItemStack st : table.getRandomItems(params)) {
                     helper.assertFalse(boss.contains(st.getItem()), "防衛戦の報酬にボスの素材が出る: " + st);
+                    if (st.is(item("tactical_composite"))) composite++;
                     if (defense.contains(st.getItem())) rare++;
                 }
             }
+            // 1回あたり 3〜12% で1個（装備は消耗しないので控えめ）
+            helper.assertTrue(composite > draws / 100 && composite < draws / 5, "段階" + stage + "の戦術複合材の量が違う: " + composite);
             helper.assertTrue(rare > 0 && rare < draws / 12, "段階" + stage + "の守りの素材の出方が違う: " + rare);
         }
         helper.succeed();

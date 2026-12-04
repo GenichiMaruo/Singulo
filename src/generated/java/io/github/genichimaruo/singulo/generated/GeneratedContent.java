@@ -173,7 +173,8 @@ public final class GeneratedContent {
             new ItemDef("particle_focus_lens", "item", 1, 0),
             new ItemDef("gravity_well_core", "item", 1, 0),
             new ItemDef("regenerative_plating", "item", 1, 0),
-            new ItemDef("jamming_signal_core", "item", 1, 0)
+            new ItemDef("jamming_signal_core", "item", 1, 0),
+            new ItemDef("tactical_composite", "item", 1, 0)
     );
 
     public static final List<BlockDef> BLOCKS = List.of(
@@ -415,6 +416,7 @@ public final class GeneratedContent {
             "gravity_well_core",
             "regenerative_plating",
             "jamming_signal_core",
+            "tactical_composite",
             "android_kit",
             "improved_android_kit",
             "collapsar_android_kit",

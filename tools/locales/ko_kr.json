@@ -18416,8 +18416,8 @@
     "translation": "방어전의 흐름"
   },
   "guide.singulo.base_defense.flow.body": {
-    "source": "Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2.4-block core reach (red circle).\nEnemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. Each wave you hold puts rewards into the reward slots and restores some integrity. You can retreat from the screen at any time.",
-    "translation": "유인 비콘의 칸에 유인 촉매를 넣고 시작하면 5초 뒤 첫 웨이브가 오고, 그 뒤로 1분마다 다음 웨이브가 옵니다. 부대는 비콘에서 90〜110블록 떨어진 곳에 강하 포드로 내려와 비콘으로 몰려옵니다. 범위 표시 버튼으로 강하 지대(하늘색과 주황색 막), 부술 수 있는 구역(흰 막), 코어를 깎이는 반경 2.4블록(빨간 원)을 볼 수 있습니다.\n적이 비콘을 공격하면 내구도가 줄고, 다하면 패배합니다. 중심에서 수평으로 2.4블록 안에 들어온 적은 코어가 벽으로 둘러싸여 있어도 깎습니다. 웨이브를 하나 막을 때마다 보상이 보상 칸에 나오고 내구도가 조금 회복됩니다. 철수는 언제든 화면에서 할 수 있습니다."
+    "source": "Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2.4-block core reach (red circle).\nEnemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. Each wave you hold puts rewards into the reward slots and restores some integrity. Rewards include Tactical Composite, used for Mk2+ android armor plates, output amplifiers and specialty modules. You can retreat from the screen at any time.",
+    "translation": "유인 비콘의 칸에 유인 촉매를 넣고 시작하면 5초 뒤 첫 웨이브가 오고, 그 뒤로 1분마다 다음 웨이브가 옵니다. 부대는 비콘에서 90〜110블록 떨어진 곳에 강하 포드로 내려와 비콘으로 몰려옵니다. 범위 표시 버튼으로 강하 지대(하늘색과 주황색 막), 부술 수 있는 구역(흰 막), 코어를 깎이는 반경 2.4블록(빨간 원)을 볼 수 있습니다.\n적이 비콘을 공격하면 내구도가 줄고, 다하면 패배합니다. 중심에서 수평으로 2.4블록 안에 들어온 적은 코어가 벽으로 둘러싸여 있어도 깎습니다. 웨이브를 하나 막을 때마다 보상이 보상 칸에 나오고 내구도가 조금 회복됩니다. 보상에는 전술 복합재도 섞여 나오며, 안드로이드의 Mk2 이상 장갑판·출력 증폭기와 특화 모듈에 씁니다. 철수는 언제든 화면에서 할 수 있습니다."
   },
   "guide.singulo.base_defense.zone.title": {
     "source": "Breakable zone and rebuilding",
@@ -18462,5 +18462,21 @@
   "summary.singulo.raid_hologram": {
     "source": "A floor of light from bridgers that vanishes when the defense ends.",
     "translation": "가교병이 놓는 빛의 바닥. 방어전이 끝나면 사라집니다."
+  },
+  "item.singulo.tactical_composite": {
+    "source": "Tactical Composite",
+    "translation": "전술 복합재"
+  },
+  "summary.singulo.tactical_composite": {
+    "source": "A base-defense reward for Mk2+ android gear and modules.",
+    "translation": "방어전 보상. 안드로이드의 Mk2 이상 장비와 모듈에 씁니다."
+  },
+  "desc.singulo.tactical_composite": {
+    "source": "Layered carbon-weave plating stripped from strike-force armor. Holding a base-defense wave yields it as a reward. Used for android armor plates (Mk2, Mk3), output amplifiers (Mk2, Mk3) and specialty modules.",
+    "translation": "폐허 부대의 장갑에서 벗겨 낸, 탄소 직조 판을 겹친 복합재. 방어전의 웨이브를 막아 낼 때마다 보상으로 나옵니다. 안드로이드용 장갑판(Mk2・Mk3), 출력 증폭기(Mk2・Mk3)와 특화 모듈의 재료가 됩니다."
+  },
+  "uses.singulo.tactical_composite": {
+    "source": "Used in: Android Armor Plate Mk2, Android Armor Plate Mk3, Output Amplifier Mk2, Output Amplifier Mk3, Heavy Strike Module and 5 more",
+    "translation": "사용처: 안드로이드용 장갑판 Mk2, 안드로이드용 장갑판 Mk3, 출력 증폭기 Mk2, 출력 증폭기 Mk3, 중격 모듈 외 5개"
   }
 }

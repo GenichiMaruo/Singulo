@@ -322,11 +322,31 @@ def icon_jamming_core():
     return im
 
 
+def icon_composite():
+    """戦術複合材: 炭素の織り目の板を重ねた束に、橙の識別帯。"""
+    im = Image.new('RGBA', (16, 16))
+    d = ImageDraw.Draw(im)
+    for i, y in enumerate((9, 6, 3)):
+        d.polygon([(2, y + 2), (10, y), (14, y + 3), (6, y + 5)], fill=rgba((48 + 10 * i, 52 + 10 * i, 60 + 10 * i)),
+                  outline=rgba((20, 22, 28)))
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            r, g, b, a = px[x, y]
+            if a and (x + y) % 2 == 0 and r < 90:
+                px[x, y] = (r + 14, g + 14, b + 16, a)        # 織り目
+    d.line([(4, 6), (11, 3)], fill=rgba((240, 140, 50)))
+    d.line([(6, 9), (12, 7)], fill=rgba((200, 110, 40)))
+    d.point((12, 4), fill=rgba((255, 220, 150)))
+    return im
+
+
 ITEM_ICONS = {
     'particle_focus_lens': icon_lens,
     'gravity_well_core': icon_gravity_core,
     'regenerative_plating': icon_plating,
     'jamming_signal_core': icon_jamming_core,
+    'tactical_composite': icon_composite,
 }
 
 

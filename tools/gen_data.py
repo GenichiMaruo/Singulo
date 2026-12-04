@@ -4341,7 +4341,7 @@ TAB_GROUPS = [
     ('アンドロイド', [
         'android_station', 'android_upgrade_bench', 'lure_beacon', 'lure_catalyst_2', 'lure_catalyst_3', 'lure_catalyst_4', 'lure_catalyst_5',
         'beam_turret', 'jammer_tower', 'regenerating_armor_wall', 'gravity_well_trap',
-        'particle_focus_lens', 'gravity_well_core', 'regenerative_plating', 'jamming_signal_core',
+        'particle_focus_lens', 'gravity_well_core', 'regenerative_plating', 'jamming_signal_core', 'tactical_composite',
         'android_kit', 'improved_android_kit', 'collapsar_android_kit',
         'android_repair_kit', 'android_charger', 'android_charger_2', 'android_charger_3',
         'portable_android_printer', 'portable_android_printer_2',

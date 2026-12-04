@@ -24,6 +24,7 @@ IDS = {
     '再生装甲材': ('regenerative_plating', 'Regenerative Plating', 'item'),
     '妨害信号核': ('jamming_signal_core', 'Jamming Signal Core', 'item'),
     # 防衛戦の主な報酬。アンドロイドの Mk2 以上の装甲板・出力増幅器と、特化モジュールの材料
+    '戦術複合材': ('tactical_composite', 'Tactical Composite', 'item'),
 }
 
 # 装置の見た目（向き・灯）を借りるが、装置ではない（boosted の状態を持たない）ブロック
@@ -105,6 +106,10 @@ DESC = {
     '重力井戸の核': ('防衛戦でだけ手に入る素材。重力井戸の罠の要。', 'A material found only in base defenses. The heart of a Gravity Well Trap.'),
     '再生装甲材': ('防衛戦でだけ手に入る素材。自己修復の装甲壁の要。', 'A material found only in base defenses. The core of Self-Repairing Armor Walls.'),
     '妨害信号核': ('防衛戦でだけ手に入る素材。待ち伏せジャマー塔の要。', 'A material found only in base defenses. The heart of an Ambush Jammer Tower.'),
+    '戦術複合材': ('遺構の部隊の装甲から剥がした、炭素の織り目の板を重ねた複合材。防衛戦の波を守り切ると、報酬として出てくる。'
+              'アンドロイドの装甲板（Mk2・Mk3）、出力増幅器（Mk2・Mk3）と、特化モジュールの材料になる。',
+              'Layered carbon-weave plating stripped from strike-force armor. Holding a base-defense wave yields it as a reward. '
+              'Used for android armor plates (Mk2, Mk3), output amplifiers (Mk2, Mk3) and specialty modules.'),
     **{f'誘引触媒（段階{n}）': (f'遺構の信号を封じたひし形の結晶。誘引ビーコンの枠に入れて起動すると、段階{n}の部隊が来る。起動のたびに1つ使う。',
                              f'A rhombic crystal holding a captured ruin signal. Load it into a Lure Beacon to call a stage {n} strike force. '
                              'One is used per defense.') for n in range(2, 6)},
@@ -121,6 +126,7 @@ SUMMARY = {
     '重力井戸の核': ('重力井戸の罠の素材。', 'Material for a Gravity Well Trap.'),
     '再生装甲材': ('自己修復の装甲壁の素材。', 'Material for Self-Repairing Armor Walls.'),
     '妨害信号核': ('待ち伏せジャマー塔の素材。', 'Material for an Ambush Jammer Tower.'),
+    '戦術複合材': ('防衛戦の報酬。アンドロイドの Mk2 以上の装備とモジュールに使う。', 'A base-defense reward for Mk2+ android gear and modules.'),
     **{f'誘引触媒（段階{n}）': (f'誘引ビーコンで段階{n}の防衛戦を始める。', f'Starts a stage {n} defense at a Lure Beacon.') for n in range(2, 6)},
 }
 
@@ -202,7 +208,7 @@ UI = {
 }
 
 # 段階ごとの報酬表（1回引くと1つ出る）。その段階の遺構で手に入る素材（ボスの素材は入れない: ボスを倒さずに大量に集まると、
-# ボスの報酬の値打ちが下がる）。守りの素材は、別の引きで、まれに出る（下の割合）
+# ボスの報酬の値打ちが下がる）。戦術複合材と守りの素材は、それぞれ別の引きで、まれに出る（下の割合）
 REWARDS = {
     2: [('基礎回路', 2, 4, 4), ('超伝導コイル', 1, 2, 3), ('劣化した制御ユニット', 1, 2, 3),
         ('観測ログ', 1, 1, 1), ('自己修理キット', 1, 1, 2), ('redstone', 4, 8, 3)],
@@ -212,6 +218,9 @@ REWARDS = {
         ('自己修理キット', 2, 2, 2)],
     5: [('劣化したアノマリー・サンプル', 1, 1, 2), ('劣化した時間結晶の種', 2, 3, 2), ('自己修理キット', 2, 3, 2)],
 }
+# 戦術複合材が1回引くごとに1個出る割合。装備は消耗しない（一度作れば済む）ので控えめにする: 1人で20波まで（95回引く）遊ぶと
+# 段階2〜5で約3・6・7・11個。段階の装備（護衛 2N+4 体ぶん）がそろうのに、その段階を20波まで7回ほど遊ぶ量
+COMPOSITE_CHANCE = {2: 0.03, 3: 0.06, 4: 0.075, 5: 0.12}
 # 守りの設備の素材が1回引くごとに出る割合（別の引き。4つの素材のどれか1つ）。指揮官を倒したときの1つ選べる素材とは別。
 DEFENSE_CHANCE = {2: 0.02, 3: 0.025, 4: 0.03, 5: 0.04}
 
@@ -230,11 +239,12 @@ def _rare(names, chance, mid):
 
 
 def loot(write_json, data, mid):
-    """報酬表 data/singulo/loot_table/raid/stage_N.json を書く（遺構の素材の引きと、まれな守りの素材の引き）。"""
+    """報酬表 data/singulo/loot_table/raid/stage_N.json を書く（遺構の素材の引き、まれな戦術複合材の引き、まれな守りの素材の引き）。"""
     for stage, entries in REWARDS.items():
         main = {'rolls': 1, 'entries': [_entry(*e, mid) for e in entries]}
         write_json(data / 'loot_table' / 'raid' / f'stage_{stage}.json',
-                   {'type': 'minecraft:chest', 'pools': [main, _rare(DEFENSE_MATERIALS, DEFENSE_CHANCE[stage], mid)]})
+                   {'type': 'minecraft:chest', 'pools': [main, _rare(['戦術複合材'], COMPOSITE_CHANCE[stage], mid),
+                                                         _rare(DEFENSE_MATERIALS, DEFENSE_CHANCE[stage], mid)]})
 
 
 def tags(write_json, data):
@@ -249,14 +259,14 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      '部隊はビーコンから90〜110ブロック離れた所へ降下ポッドで降り、ビーコンへ押し寄せます。'
      '範囲表示のボタンで、降下する帯（水色と橙の幕）、壊せる区画（白い幕）、コアを削られる半径2.4ブロック（赤い円）が見えます。\n'
      '敵がビーコンを叩くと耐久が減り、尽きると負けです。中心から水平2.4ブロック以内に入った敵は、コアが壁で囲われていても削ります。'
-     '波を1つ守り切るごとに報酬が報酬の枠へ出て、耐久が少し戻ります。'
+     '波を1つ守り切るごとに報酬が報酬の枠へ出て、耐久が少し戻ります。報酬には戦術複合材も混ざり、アンドロイドの Mk2 以上の装甲板・出力増幅器と特化モジュールに使います。'
      '撤収はいつでも画面からできます。',
      'How a defense goes',
      'Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. '
      'The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. '
      'The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2.4-block core reach (red circle).\n'
      'Enemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. '
-     'Each wave you hold puts rewards into the reward slots and restores some integrity. '
+     'Each wave you hold puts rewards into the reward slots and restores some integrity. Rewards include Tactical Composite, used for Mk2+ android armor plates, output amplifiers and specialty modules. '
      'You can retreat from the screen at any time.'),
     ('zone', '壊せる区画と建て直し',
      '部隊は、ビーコンの壊せる区画（半径16〜48ブロック。画面のボタンで変えられる）の中でだけブロックを壊します。'
