@@ -180,6 +180,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pr-validation-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          compression-level: 1
           if-no-files-found: warn
           path: |
             build/libs/*.jar
@@ -280,6 +281,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: sodium-lighting-${{ github.sha }}
+          compression-level: 1
           path: |
             build/rayleigh-review/logs/
             build/rayleigh-review/screenshots/
