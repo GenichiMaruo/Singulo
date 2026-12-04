@@ -387,6 +387,19 @@ final class AndroidProgram implements Vm.Host {
             case "time" -> level.getDayTime() % 24000;
             case "charge" -> (long) Math.round(100 * android.chargeFraction());
             case "health" -> (long) Math.round(100 * android.getHealth() / android.getMaxHealth());
+            // 防衛戦（0.25.0）: 参加範囲にいるビーコンの、波・耐久（%）・次の波までの秒数。防衛戦がなければ 0・None・None
+            case "raid_wave" -> {
+                var beacon = io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.activeNear(level, android.position());
+                yield beacon == null ? 0L : (long) beacon.wave();
+            }
+            case "raid_core" -> {
+                var beacon = io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.activeNear(level, android.position());
+                yield beacon == null ? null : (long) Math.round(100.0 * beacon.integrity() / io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.MAX_INTEGRITY);
+            }
+            case "raid_next" -> {
+                var beacon = io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.activeNear(level, android.position());
+                yield beacon == null ? null : beacon.secondsToNextWave();
+            }
             case "mobs" -> mobs(level, target(args.get(0)), args.size() >= 2 ? radius(args.get(1)) : 5,
                     args.size() >= 3 ? filter(args.get(2)) : null);
             case "matches" -> {

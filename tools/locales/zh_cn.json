@@ -18407,6 +18407,18 @@
     "source": "Next wave in %s s",
     "translation": "距下一波 %s秒"
   },
+  "program.singulo.fn.raid_wave": {
+    "source": "Wave of the base defense at a nearby Lure Beacon (0 if none)",
+    "translation": "附近诱引信标防卫战的波次（没有防卫战时为 0）"
+  },
+  "program.singulo.fn.raid_core": {
+    "source": "Integrity of a nearby defending Lure Beacon (%, None if no defense)",
+    "translation": "附近正在防卫的诱引信标的耐久（%。没有防卫战时为 None）"
+  },
+  "program.singulo.fn.raid_next": {
+    "source": "Seconds to the next wave (None if no defense)",
+    "translation": "距下一波的秒数（没有防卫战时为 None）"
+  },
   "guide.singulo.base_defense": {
     "source": "Base Defense",
     "translation": "据点防卫战"
@@ -18448,8 +18460,8 @@
     "translation": "护卫仿生人"
   },
   "guide.singulo.base_defense.guards.body": {
-    "source": "Guard androids head out to meet strike forces that enter the beacon's range. Turn interception off with the crosshair button on the android screen and they only answer whoever attacks them or their owner.",
-    "translation": "护卫仿生人会出击迎战进入信标参与范围的部队。用仿生人界面的准星按钮关闭迎击后，它只会回应攻击自己或主人的对象。"
+    "source": "Guard androids head out to meet strike forces that enter the beacon's range. Turn interception off with the crosshair button on the android screen and they only answer whoever attacks them or their owner.\nPrograms can read a nearby defense with raid_wave() (current wave), raid_core() (beacon integrity in %) and raid_next() (seconds to the next wave).",
+    "translation": "护卫仿生人会出击迎战进入信标参与范围的部队。用仿生人界面的准星按钮关闭迎击后，它只会回应攻击自己或主人的对象。\n在程序中，可以用 raid_wave()（当前波次）、raid_core()（信标耐久 %）、raid_next()（距下一波的秒数）读取附近防卫战的状况。"
   },
   "block.singulo.raid_hologram": {
     "source": "Hologram Scaffold",

@@ -18407,6 +18407,18 @@
     "source": "Next wave in %s s",
     "translation": "다음 웨이브까지 %s초"
   },
+  "program.singulo.fn.raid_wave": {
+    "source": "Wave of the base defense at a nearby Lure Beacon (0 if none)",
+    "translation": "근처 유인 비콘 방어전의 웨이브(방어전이 없으면 0)"
+  },
+  "program.singulo.fn.raid_core": {
+    "source": "Integrity of a nearby defending Lure Beacon (%, None if no defense)",
+    "translation": "근처에서 방어 중인 유인 비콘의 내구도(%, 방어전이 없으면 None)"
+  },
+  "program.singulo.fn.raid_next": {
+    "source": "Seconds to the next wave (None if no defense)",
+    "translation": "다음 웨이브까지의 초(방어전이 없으면 None)"
+  },
   "guide.singulo.base_defense": {
     "source": "Base Defense",
     "translation": "거점 방어전"
@@ -18448,8 +18460,8 @@
     "translation": "호위 안드로이드"
   },
   "guide.singulo.base_defense.guards.body": {
-    "source": "Guard androids head out to meet strike forces that enter the beacon's range. Turn interception off with the crosshair button on the android screen and they only answer whoever attacks them or their owner.",
-    "translation": "호위 안드로이드는 비콘의 참가 범위에 들어온 부대를 맞아 싸우러 나갑니다. 안드로이드 화면의 조준 버튼으로 요격을 끄면, 자신이나 주인을 공격한 상대에게만 응합니다."
+    "source": "Guard androids head out to meet strike forces that enter the beacon's range. Turn interception off with the crosshair button on the android screen and they only answer whoever attacks them or their owner.\nPrograms can read a nearby defense with raid_wave() (current wave), raid_core() (beacon integrity in %) and raid_next() (seconds to the next wave).",
+    "translation": "호위 안드로이드는 비콘의 참가 범위에 들어온 부대를 맞아 싸우러 나갑니다. 안드로이드 화면의 조준 버튼으로 요격을 끄면, 자신이나 주인을 공격한 상대에게만 응합니다.\n프로그램에서는 raid_wave()(현재 웨이브), raid_core()(비콘 내구도 %), raid_next()(다음 웨이브까지의 초)로 근처 방어전의 상황을 읽을 수 있습니다."
   },
   "block.singulo.raid_hologram": {
     "source": "Hologram Scaffold",

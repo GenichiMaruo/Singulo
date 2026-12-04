@@ -318,8 +318,10 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      'The Factory Monitor shows the beacon\'s wave, integrity and time to the next wave, and each device\'s power.'),
     ('guards', '護衛のアンドロイド',
      '護衛のアンドロイドは、ビーコンの参加範囲に入った部隊を迎え撃ちに出ます。'
-     'アンドロイドの画面の照準のボタンで迎撃を切ると、自分や主人を襲った相手だけに応戦します。',
+     'アンドロイドの画面の照準のボタンで迎撃を切ると、自分や主人を襲った相手だけに応戦します。\n'
+     'プログラムでは raid_wave()（今の波）、raid_core()（ビーコンの耐久 %）、raid_next()（次の波までの秒数）で、近くの防衛戦の様子を読めます。',
      'Guard androids',
      'Guard androids head out to meet strike forces that enter the beacon\'s range. '
-     'Turn interception off with the crosshair button on the android screen and they only answer whoever attacks them or their owner.'),
+     'Turn interception off with the crosshair button on the android screen and they only answer whoever attacks them or their owner.\n'
+     'Programs can read a nearby defense with raid_wave() (current wave), raid_core() (beacon integrity in %) and raid_next() (seconds to the next wave).'),
 ])
