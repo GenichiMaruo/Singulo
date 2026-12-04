@@ -831,6 +831,7 @@ singulo:raidersdropnolentequipment
 singulo:raidersshareoneglasswall
 singulo:raidersstrikethebeacon
 singulo:raidertunnelsunderflatapproach
+singulo:raidreservesroomforpassengerandcommander
 singulo:raidrolesmixbreakersanddrones
 singulo:raidwavesgrowlinearly
 singulo:reactorconsoleturnswithitsroom

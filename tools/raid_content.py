@@ -72,13 +72,13 @@ def recipes(R, shaped):
 DESC = {
     '誘引ビーコン': ('遺構の信号をまねて、遺構の部隊を拠点へ呼ぶ。画面の枠に誘引触媒を入れて起動すると防衛戦が始まり、'
                 '一定の時間ごとに攻撃の波が来る。部隊は離れた所へ降下ポッドで群れで降りてきて、ビーコンを目指して押し寄せる。'
-                '波ごとに数が増え、触媒の段階で強さが決まる。部隊はビーコンを叩き、耐久が尽きると負け。中心から2ブロック以内に入った敵は、コアが壁で囲われていても削れる。'
+                '波ごとに数が増え、触媒の段階で強さが決まる。部隊はビーコンを叩き、耐久が尽きると負け。中心から水平2.4ブロック以内に入った敵は、コアが壁で囲われていても削れる。'
                 '波を1つ守り切るたびに、報酬が画面の報酬の枠へ出てくる。撤収はいつでも画面からできる。'
                 'プレイヤーが倒れても、離れても続く。防衛戦の間は壊せない。範囲の機械も巻き込むので、専用の防衛拠点に置くのがおすすめ。',
                 'Mimics a ruin signal to call a ruin strike force to your base. Put a Lure Catalyst in its slot and press Start: '
                 'attack waves then arrive on a timer. The force lands in drop pods some distance away and swarms toward the beacon. '
                 'Each wave is larger, and the catalyst stage sets the strength. The force strikes the beacon and you lose when it breaks. '
-                'Enemies within 2 blocks of the center wear it down even if the core is walled in. '
+                'Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. '
                 'Every wave you hold puts rewards into the reward slots on the screen. You can retreat from the screen at any time. '
                 'The defense goes on even if you fall or leave. It cannot be removed during a defense. '
                 'A dedicated outpost is recommended, since fights spill into nearby machines.'),
@@ -151,13 +151,13 @@ UI = {
                                          'Current wave. The next one comes on a timer, even if enemies remain'),
     'gui.singulo.lure_beacon.tip.integrity': ('ビーコンの耐久 %s/%s。尽きると負け。波を守り切ると少し直る',
                                               'Beacon integrity %s/%s. You lose at zero. Each held wave repairs a little'),
-    'gui.singulo.lure_beacon.tip.next_count': ('次の波の敵 %s体', '%s enemies in the next wave'),
+    'gui.singulo.lure_beacon.tip.next_count': ('次の波の敵は最大%s体', 'Up to %s enemies in the next wave'),
     'gui.singulo.lure_beacon.tip.time': ('次の波まで', 'Time to the next wave'),
     'gui.singulo.lure_beacon.tip.start': ('誘引触媒を1つ使って防衛戦を始める', 'Use one Lure Catalyst to start a defense'),
     'gui.singulo.lure_beacon.tip.retreat': ('防衛戦を終える（2回押す）。報酬は波ごとにもう出ている', 'End the defense (press twice). Rewards are already paid per wave'),
-    'gui.singulo.lure_beacon.tip.preview': ('範囲をホログラムで見せる。水色の円（%s）より内には降りてこず、橙の円（%s）までに降りる。'
+    'gui.singulo.lure_beacon.tip.preview': ('範囲をホログラムで見せる。通常の降下帯は水色の円（%s）から橙の円（%s）まで。'
                                             '赤い円（半径%s）に入った敵は、壁で囲ってもコアを削る',
-                                            'Show the ranges as a hologram. Pods never land inside the blue circle (%s) and land out to the orange one (%s). '
+                                            'Show the ranges as a hologram. Pods normally land between the blue circle (%s) and the orange circle (%s). '
                                             'Enemies inside the red circle (radius %s) wear down the core even through walls'),
     'gui.singulo.lure_beacon.tip.rewards': ('報酬の枠。波を守り切るたびに入る。敵から取り返した物もここへ入る',
                                             'Reward slots. Filled each time a wave is held, and with items recovered from enemies'),
@@ -247,15 +247,15 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
     ('flow', '防衛戦の流れ',
      '誘引ビーコンの枠に誘引触媒を入れて起動すると、5秒後に最初の波が来て、そのあと1分ごとに次の波が来ます。'
      '部隊はビーコンから90〜110ブロック離れた所へ降下ポッドで降り、ビーコンへ押し寄せます。'
-     '範囲表示のボタンで、降下する帯（水色と橙の幕）、壊せる区画（白い幕）、コアを削られる半径2ブロック（赤い円）が見えます。\n'
-     '敵がビーコンを叩くと耐久が減り、尽きると負けです。中心から2ブロック以内に入った敵は、コアが壁で囲われていても削ります。'
+     '範囲表示のボタンで、降下する帯（水色と橙の幕）、壊せる区画（白い幕）、コアを削られる半径2.4ブロック（赤い円）が見えます。\n'
+     '敵がビーコンを叩くと耐久が減り、尽きると負けです。中心から水平2.4ブロック以内に入った敵は、コアが壁で囲われていても削ります。'
      '波を1つ守り切るごとに報酬が報酬の枠へ出て、耐久が少し戻ります。'
      '撤収はいつでも画面からできます。',
      'How a defense goes',
      'Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. '
      'The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. '
-     'The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2-block core reach (red circle).\n'
-     'Enemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2 blocks of the center wear it down even if the core is walled in. '
+     'The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2.4-block core reach (red circle).\n'
+     'Enemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. '
      'Each wave you hold puts rewards into the reward slots and restores some integrity. '
      'You can retreat from the screen at any time.'),
     ('zone', '壊せる区画と建て直し',
@@ -276,7 +276,7 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      '・破砕型: 大きく足の速い斧のアンドロイド。槌を振りかぶってから壁を打ち破ります。妨害を何度か受けると、少しの間振り切ります。\n'
      '・ドローン: 運び手は2波目から。アンドロイドを1体ぶら下げて壊せる区画の縁まで運び、降ろしたあとは狩り手になります。'
      '狩り手は3波目から。ビーコンのそばのプレイヤーと護衛のアンドロイドを空から撃ち、相手がいなければビーコンを撃ちます。\n'
-     '・指揮官: 各波の最後。ビーコンがシールドに覆われていれば、縁の外で立ち止まって塔の電力を吸い、尽きるとしばらく守りが切れます。'
+     '・指揮官: 5波ごとに最後の1体として現れます。ビーコンがシールドに覆われていれば、縁の外で立ち止まって塔の電力を吸い、尽きるとしばらく守りが切れます。'
      'シールドがなければ、ときどき立ち止まって側面へ増援を呼びます。合図の間に大きなダメージを与えれば止められます。'
      '指揮官を倒すと、守りの設備の素材を1つ選んで受け取れます。\n'
      '・架橋係: 1波目から。谷・堀・崖のように足場のない所や、高い所にあるビーコンへは、光の足場を置いて渡ったり登ったりします。'
@@ -286,7 +286,7 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      '- Breakers: large, fast axe androids that wind up before smashing through walls. After a few disruptions they shrug them off for a while.\n'
      '- Drones: carriers come from wave 2, each hauling one android to the edge of the breakable zone, then turn hunter. '
      'Hunters come from wave 3 and shoot players and guard androids near the beacon from the air, or the beacon itself if no one is there.\n'
-     '- Commanders: last in each wave. If a shield covers the beacon, they stop outside its edge and drain the tower; once it is empty, the shield drops for a while. '
+     '- Commanders: arrive last every fifth wave. If a shield covers the beacon, they stop outside its edge and drain the tower; once it is empty, the shield drops for a while. '
      'Without a shield, they sometimes stop to call reinforcements to a flank. Deal heavy damage during the call to stop it. '
      'Defeat a commander to pick one defense material.\n'
      '- Bridgers: from wave 1. Where there is no ground, such as a ravine, moat or cliff, or when the beacon sits up high, '

@@ -3,6 +3,9 @@ package io.github.genichimaruo.singulo.test;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity;
+import io.github.genichimaruo.singulo.raid.LureBeaconMenu;
+import io.github.genichimaruo.singulo.machine.SyncedInts;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
 import io.github.genichimaruo.singulo.raid.RaidBreach;
 import io.github.genichimaruo.singulo.raid.RaidWaves;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
@@ -193,6 +196,43 @@ public final class RaidGameTests {
         helper.assertTrue(be.catalyst().getSlots() == 1 && be.catalyst().getStackInSlot(0).isEmpty()
                 && be.rewards().getSlots() == slots && rewardCount(be) == slots * 64 && be.waitingCount() == 64,
                 "保存された枠数が壊れていると報酬を復元できない");
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var inventory = player.getInventory();
+        for (int i = 0; i < 36; i++) inventory.setItem(i, new ItemStack(Items.COBBLESTONE, 64));
+        inventory.getItem(0).shrink(1);
+        var menu = new LureBeaconMenu(1, inventory, be.getBlockPos(), be.catalyst(), be.rewards(),
+                SyncedInts.client(LureBeaconBlockEntity.COUNT));
+        menu.quickMoveStack(player, 1);
+        helper.assertTrue(inventory.getItem(0).getCount() == 64 && be.waitingCount() == 63 && rewardCount(be) == slots * 64,
+                "部分的なShiftクリックで報酬の待機列が補充されない");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_limit")
+    public static void raidReservesRoomForPassengerAndCommander(GameTestHelper helper) {
+        var be = beacon(helper);
+        var level = helper.getLevel();
+        be.start(level, 5);
+        var registries = level.registryAccess();
+        var saved = be.saveWithoutMetadata(registries);
+        saved.putInt("wave", 19);
+        saved.putLong("next_wave_at", level.getGameTime());
+        var drops = saved.getList("pending", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        for (int i = 0; i < 59; i++) {
+            var drop = new net.minecraft.nbt.CompoundTag();
+            drop.putString("kind", "blade");
+            drop.putInt("role", i == 0 ? RaidWaves.ROLE_CARRIER : RaidWaves.ROLE_NORMAL);
+            drop.putLong("land", level.getGameTime() + 1_000);
+            drops.add(drop);
+        }
+        saved.put("pending", drops);
+        be.loadWithComponents(saved, registries);
+        LureBeaconBlockEntity.serverTick(level, be.getBlockPos(), be.getBlockState(), be);
+        be.reinforce(level, 0, 5);
+        var queued = be.saveWithoutMetadata(registries).getList("pending", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        helper.assertTrue(queued.size() == 63 && queued.getCompound(62).getInt("role") == RaidWaves.ROLE_COMMANDER,
+                "運び手・同乗兵・指揮官を含めて64体の枠を予約できない");
+        be.finish(level, true);
         helper.succeed();
     }
 
@@ -310,7 +350,7 @@ public final class RaidGameTests {
     }
 
     /**
-     * 壊す物: ふつうの部隊は守りの物（ガラス・扉）だけ、破砕型はチェストも壊す。壊した物は中身ごと持ち去り、元の場所に建て直しの印が付く。
+     * 通常兵も破砕型もガラスとチェストを壊せる。壊した物は中身ごと持ち去り、元の場所に建て直しの印が付く。
      * 起動した人以外に倒されると、持ち去った物はビーコンの枠へ戻る（中身ごと）。
      */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 100)
@@ -349,6 +389,11 @@ public final class RaidGameTests {
             back |= st.is(Items.CHEST) && st.has(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA);
         }
         helper.assertTrue(back, "取り返したチェストがビーコンの枠に入らない");
+        helper.setBlock(glass, Blocks.POTTED_DANDELION);
+        helper.assertTrue(RaidBreach.breakAndCarry(level, grunt, be, helper.absolutePos(glass))
+                && grunt.raidLoot().stream().anyMatch(s -> s.is(Items.FLOWER_POT))
+                && grunt.raidLoot().stream().anyMatch(s -> s.is(Items.DANDELION)), "植木鉢か中の花が失われた");
+        helper.setBlock(glass, Blocks.POTTED_DANDELION);
         helper.setBlock(chest, Blocks.CHEST);              // 置き直すと印は消える
         helper.succeedWhen(() -> helper.assertTrue(be.marks().isEmpty(), "置き直しても印が消えない"));
     }
@@ -630,7 +675,7 @@ public final class RaidGameTests {
     public static void starterTakesBackLootDirectly(GameTestHelper helper) {
         LureBeaconBlockEntity be = beacon(helper);
         var level = helper.getLevel();
-        var player = helper.makeMockServerPlayerInLevel();
+        var player = TestScope.player(helper);
         player.setGameMode(GameType.SURVIVAL);
         RuinAndroid a = SinguloEntities.BLADE_ANDROID.get().create(level);
         Vec3 at = helper.absoluteVec(new Vec3(1.5, 1, 1.5));
@@ -661,7 +706,7 @@ public final class RaidGameTests {
         a.joinRaid(net.minecraft.core.GlobalPos.of(level.dimension(), helper.absolutePos(BEACON)), be.session(), 1, true);
         a.kill();
         helper.assertTrue(be.choices() == 1, "指揮官を倒しても選べない: " + be.choices());
-        be.press(level, helper.makeMockServerPlayerInLevel(), LureBeaconBlockEntity.BUTTON_CHOOSE + 2);
+        be.press(level, TestScope.player(helper), LureBeaconBlockEntity.BUTTON_CHOOSE + 2);
         helper.assertTrue(be.choices() == 0 && rewardCount(be) == LureBeaconBlockEntity.CHOICE_COUNT
                 && be.rewards().getStackInSlot(0).is(item("regenerative_plating")), "選んだ素材が枠に入らない");
         be.finish(level, true);
@@ -817,10 +862,13 @@ public final class RaidGameTests {
         guard.moveTo(gt.x, gt.y, gt.z, 0, 0);
         guard.setNoAi(true);
         level.addFreshEntity(guard);
-        guard.makeGuard(null, helper.absolutePos(new BlockPos(5, 1, 5)), RuinAndroid.MODE_GUARD, 0);
+        var owner = TestScope.loggedInPlayer(helper, "raid-owner");
+        guard.makeGuard(owner.getUUID(), helper.absolutePos(new BlockPos(5, 1, 5)), RuinAndroid.MODE_GUARD, 0);
         helper.assertTrue(guard.raidIntercept() && guard.guardTargetsForTest(raider), "迎撃に参加する護衛が部隊を狙わない");
         guard.setRaidIntercept(false);
         helper.assertFalse(guard.guardTargetsForTest(raider), "続ける護衛が、打ってこない部隊を狙う");
+        owner.setLastHurtByMob(raider);
+        helper.assertTrue(guard.guardTargetsForTest(raider), "作業中の護衛が主人を襲った部隊に応戦しない");
         be.finish(level, true);
         helper.succeed();
     }

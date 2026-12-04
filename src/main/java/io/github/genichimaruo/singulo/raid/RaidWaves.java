@@ -26,6 +26,9 @@ import net.minecraft.util.RandomSource;
 public final class RaidWaves {
     private RaidWaves() {}
 
+    private static final AndroidKind[] RUIN_KINDS = AndroidKind.ruinKinds();
+    private static final AndroidKind[] HIDDEN_KINDS = AndroidKind.hiddenKinds();
+
     public static final int MIN_STAGE = 2, MAX_STAGE = 5;
     /** 体力と攻撃が1波ごとに増える割合（1波目に足していく。複利にしない）。 */
     public static final double GROWTH_PER_WAVE = 0.12;
@@ -187,7 +190,7 @@ public final class RaidWaves {
 
     /**
      * n 波目の来る方向（度。0 が南、90 が西。Minecraft の向きと同じ）。方向どうしは少なくとも 60 度離す。
-     * 休憩中に次の波のぶんを決めて見せ、その波で同じ方向を使う。
+     * 波の開始時に決め、予告と降下位置に同じ方向を使う。
      */
     public static List<Float> directions(int wave, RandomSource random) {
         int n = directionCount(wave);
@@ -207,16 +210,14 @@ public final class RaidWaves {
      * 段階4・5の深い波では、{@link #hiddenChance} の割合で隠し型（射撃・刀・放電・換装）が混ざる。
      */
     public static AndroidKind kind(int stage, int wave, int index, RandomSource random) {
-        AndroidKind[] kinds = AndroidKind.ruinKinds();
         if (wave <= 1) {
-            return kinds[index % kinds.length];
+            return RUIN_KINDS[index % RUIN_KINDS.length];
         }
         double hidden = hiddenChance(stage, wave);
-        if (hidden > 0 && random.nextDouble() < hidden) {
-            AndroidKind[] rare = AndroidKind.hiddenKinds();
-            return rare[random.nextInt(rare.length)];
+        if (hidden > 0 && !commander(stage, wave, index) && random.nextDouble() < hidden) {
+            return HIDDEN_KINDS[random.nextInt(HIDDEN_KINDS.length)];
         }
-        return kinds[random.nextInt(kinds.length)];
+        return RUIN_KINDS[random.nextInt(RUIN_KINDS.length)];
     }
 
     /** 隠し型が混ざり始める波（段階4: {@link #HIDDEN_FROM_STAGE4}、段階5: {@link #HIDDEN_FROM_STAGE5}。ほかの段階は出ない）。 */

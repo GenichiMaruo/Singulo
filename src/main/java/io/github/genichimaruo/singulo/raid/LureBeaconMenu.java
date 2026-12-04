@@ -103,8 +103,8 @@ public class LureBeaconMenu extends AbstractContainerMenu {
         if (!slot.hasItem()) {
             return ItemStack.EMPTY;
         }
-        ItemStack stack = slot.getItem();
-        ItemStack original = stack.copy();
+        ItemStack original = slot.getItem().copy();
+        ItemStack stack = original.copy();
         if (index < OWN) {
             if (!moveItemStackTo(stack, OWN, slots.size(), true)) {
                 return ItemStack.EMPTY;
@@ -112,11 +112,7 @@ public class LureBeaconMenu extends AbstractContainerMenu {
         } else if (LureBeaconBlockEntity.stageOf(stack) == 0 || !moveItemStackTo(stack, 0, 1, false)) {
             return ItemStack.EMPTY;
         }
-        if (stack.isEmpty()) {
-            slot.setByPlayer(ItemStack.EMPTY);
-        } else {
-            slot.setChanged();
-        }
+        slot.setByPlayer(stack.isEmpty() ? ItemStack.EMPTY : stack);
         return original;
     }
 

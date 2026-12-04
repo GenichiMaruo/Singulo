@@ -77,7 +77,7 @@ public class LureBeaconBlock extends AbstractMachineBlock {
     /** 防衛戦の間は壊せない（守る核なので、自分で外して逃げることもできない）。 */
     @Override
     protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
-        if (level.getBlockEntity(pos) instanceof LureBeaconBlockEntity be && be.active()) {
+        if (state.getValue(LIT)) {
             return 0;
         }
         return super.getDestroyProgress(state, player, level, pos);

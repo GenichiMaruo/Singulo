@@ -17968,8 +17968,8 @@
     "translation": "폐허 돌격 부대를 불러 거점 방어전을 합니다."
   },
   "desc.singulo.lure_beacon": {
-    "source": "Mimics a ruin signal to call a ruin strike force to your base. Put a Lure Catalyst in its slot and press Start: attack waves then arrive on a timer. The force lands in drop pods some distance away and swarms toward the beacon. Each wave is larger, and the catalyst stage sets the strength. The force strikes the beacon and you lose when it breaks. Enemies within 2 blocks of the center wear it down even if the core is walled in. Every wave you hold puts rewards into the reward slots on the screen. You can retreat from the screen at any time. The defense goes on even if you fall or leave. It cannot be removed during a defense. A dedicated outpost is recommended, since fights spill into nearby machines.",
-    "translation": "폐허 신호를 흉내 내 폐허 돌격 부대를 거점으로 불러옵니다. 화면의 칸에 유인 촉매를 넣고 시작하면 방어전이 시작되고, 일정 시간마다 공격 웨이브가 옵니다. 부대는 강하 포드로 멀리 무리 지어 내려와 비콘으로 몰려옵니다. 웨이브마다 수가 늘고, 촉매의 단계에 따라 강도가 정해집니다. 부대는 비콘을 공격하며, 내구도가 다하면 패배합니다. 중심에서 2블록 안에 들어온 적은 코어가 벽으로 둘러싸여 있어도 깎을 수 있습니다. 웨이브를 하나 막을 때마다 보상이 화면의 보상 칸에 나옵니다. 철수는 언제든 화면에서 할 수 있습니다. 플레이어가 쓰러지거나 떠나도 방어전은 계속됩니다. 방어전 중에는 철거할 수 없습니다. 전투가 주변 기계까지 번지므로 전용 방어 거점을 만드는 것을 권장합니다."
+    "source": "Mimics a ruin signal to call a ruin strike force to your base. Put a Lure Catalyst in its slot and press Start: attack waves then arrive on a timer. The force lands in drop pods some distance away and swarms toward the beacon. Each wave is larger, and the catalyst stage sets the strength. The force strikes the beacon and you lose when it breaks. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. Every wave you hold puts rewards into the reward slots on the screen. You can retreat from the screen at any time. The defense goes on even if you fall or leave. It cannot be removed during a defense. A dedicated outpost is recommended, since fights spill into nearby machines.",
+    "translation": "폐허 신호를 흉내 내 폐허 돌격 부대를 거점으로 불러옵니다. 화면의 칸에 유인 촉매를 넣고 시작하면 방어전이 시작되고, 일정 시간마다 공격 웨이브가 옵니다. 부대는 강하 포드로 멀리 무리 지어 내려와 비콘으로 몰려옵니다. 웨이브마다 수가 늘고, 촉매의 단계에 따라 강도가 정해집니다. 부대는 비콘을 공격하며, 내구도가 다하면 패배합니다. 중심에서 수평으로 2.4블록 안에 들어온 적은 코어가 벽으로 둘러싸여 있어도 깎을 수 있습니다. 웨이브를 하나 막을 때마다 보상이 화면의 보상 칸에 나옵니다. 철수는 언제든 화면에서 할 수 있습니다. 플레이어가 쓰러지거나 떠나도 방어전은 계속됩니다. 방어전 중에는 철거할 수 없습니다. 전투가 주변 기계까지 번지므로 전용 방어 거점을 만드는 것을 권장합니다."
   },
   "howto.singulo.lure_beacon": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -18164,8 +18164,8 @@
     "translation": "비콘 내구도 %s/%s. 다하면 패배합니다. 웨이브를 막을 때마다 조금 회복됩니다"
   },
   "gui.singulo.lure_beacon.tip.next_count": {
-    "source": "%s enemies in the next wave",
-    "translation": "다음 웨이브 적 %s체"
+    "source": "Up to %s enemies in the next wave",
+    "translation": "다음 웨이브의 적 최대 %s체"
   },
   "gui.singulo.lure_beacon.tip.time": {
     "source": "Time to the next wave",
@@ -18196,8 +18196,8 @@
     "translation": "범위"
   },
   "gui.singulo.lure_beacon.tip.preview": {
-    "source": "Show the ranges as a hologram. Pods never land inside the blue circle (%s) and land out to the orange one (%s). Enemies inside the red circle (radius %s) wear down the core even through walls",
-    "translation": "범위를 홀로그램으로 보여 줍니다. 하늘색 원(%s) 안쪽에는 내려오지 않고, 주황색 원(%s)까지 내려옵니다. 빨간 원(반경 %s)에 들어온 적은 벽으로 둘러싸도 코어를 깎습니다"
+    "source": "Show the ranges as a hologram. Pods normally land between the blue circle (%s) and the orange circle (%s). Enemies inside the red circle (radius %s) wear down the core even through walls",
+    "translation": "범위를 홀로그램으로 보여 줍니다. 일반적인 강하 구역은 하늘색 원(%s)과 주황색 원(%s) 사이입니다. 빨간 원(반경 %s)에 들어온 적은 벽으로 둘러싸도 코어를 깎습니다"
   },
   "block.singulo.beam_turret": {
     "source": "Particle Beam Turret",
@@ -18416,8 +18416,8 @@
     "translation": "방어전의 흐름"
   },
   "guide.singulo.base_defense.flow.body": {
-    "source": "Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2-block core reach (red circle).\nEnemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2 blocks of the center wear it down even if the core is walled in. Each wave you hold puts rewards into the reward slots and restores some integrity. You can retreat from the screen at any time.",
-    "translation": "유인 비콘의 칸에 유인 촉매를 넣고 시작하면 5초 뒤 첫 웨이브가 오고, 그 뒤로 1분마다 다음 웨이브가 옵니다. 부대는 비콘에서 90〜110블록 떨어진 곳에 강하 포드로 내려와 비콘으로 몰려옵니다. 범위 표시 버튼으로 강하 지대(하늘색과 주황색 막), 부술 수 있는 구역(흰 막), 코어를 깎이는 반경 2블록(빨간 원)을 볼 수 있습니다.\n적이 비콘을 공격하면 내구도가 줄고, 다하면 패배합니다. 중심에서 2블록 안에 들어온 적은 코어가 벽으로 둘러싸여 있어도 깎습니다. 웨이브를 하나 막을 때마다 보상이 보상 칸에 나오고 내구도가 조금 회복됩니다. 철수는 언제든 화면에서 할 수 있습니다."
+    "source": "Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2.4-block core reach (red circle).\nEnemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. Each wave you hold puts rewards into the reward slots and restores some integrity. You can retreat from the screen at any time.",
+    "translation": "유인 비콘의 칸에 유인 촉매를 넣고 시작하면 5초 뒤 첫 웨이브가 오고, 그 뒤로 1분마다 다음 웨이브가 옵니다. 부대는 비콘에서 90〜110블록 떨어진 곳에 강하 포드로 내려와 비콘으로 몰려옵니다. 범위 표시 버튼으로 강하 지대(하늘색과 주황색 막), 부술 수 있는 구역(흰 막), 코어를 깎이는 반경 2.4블록(빨간 원)을 볼 수 있습니다.\n적이 비콘을 공격하면 내구도가 줄고, 다하면 패배합니다. 중심에서 수평으로 2.4블록 안에 들어온 적은 코어가 벽으로 둘러싸여 있어도 깎습니다. 웨이브를 하나 막을 때마다 보상이 보상 칸에 나오고 내구도가 조금 회복됩니다. 철수는 언제든 화면에서 할 수 있습니다."
   },
   "guide.singulo.base_defense.zone.title": {
     "source": "Breakable zone and rebuilding",
@@ -18432,8 +18432,8 @@
     "translation": "부대의 구성"
   },
   "guide.singulo.base_defense.enemies.body": {
-    "source": "- Breakers: large, fast axe androids that wind up before smashing through walls. After a few disruptions they shrug them off for a while.\n- Drones: carriers come from wave 2, each hauling one android to the edge of the breakable zone, then turn hunter. Hunters come from wave 3 and shoot players and guard androids near the beacon from the air, or the beacon itself if no one is there.\n- Commanders: last in each wave. If a shield covers the beacon, they stop outside its edge and drain the tower; once it is empty, the shield drops for a while. Without a shield, they sometimes stop to call reinforcements to a flank. Deal heavy damage during the call to stop it. Defeat a commander to pick one defense material.\n- Bridgers: from wave 1. Where there is no ground, such as a ravine, moat or cliff, or when the beacon sits up high, they place hologram scaffolds to cross or climb. The scaffolds vanish when the defense ends.\n- Hidden models: gunner, katana, spark and shift androids start to mix in from wave 10 at stage 4 and wave 6 at stage 5.",
-    "translation": "・파쇄형: 크고 발이 빠른 도끼 안드로이드. 망치를 크게 휘둘러 벽을 깨뜨립니다. 방해를 몇 번 받으면 잠시 떨쳐 냅니다.\n・드론: 운반기는 2웨이브부터. 안드로이드를 1기 매달고 부술 수 있는 구역의 가장자리까지 옮겨 내려놓은 뒤 사냥기가 됩니다. 사냥기는 3웨이브부터. 비콘 근처의 플레이어와 호위 안드로이드를 하늘에서 쏘고, 상대가 없으면 비콘을 쏩니다.\n・지휘관: 각 웨이브의 마지막. 비콘이 실드에 덮여 있으면 가장자리 밖에서 멈춰 탑의 전력을 빨아들이고, 다 빨리면 잠시 실드가 꺼집니다. 실드가 없으면 가끔 멈춰 측면으로 증원을 부릅니다. 신호 중에 큰 피해를 주면 막을 수 있습니다. 지휘관을 쓰러뜨리면 방어 설비의 재료를 하나 골라 받을 수 있습니다.\n・가교병: 1웨이브부터. 협곡·해자·절벽처럼 발판이 없는 곳이나 높은 곳에 있는 비콘에는, 빛의 발판을 놓아 건너거나 오릅니다. 발판은 방어전이 끝나면 사라집니다.\n・숨겨진 형: 단계 4는 10웨이브, 단계 5는 6웨이브부터 사격형·카타나형·방전형·전환형이 조금씩 섞입니다."
+    "source": "- Breakers: large, fast axe androids that wind up before smashing through walls. After a few disruptions they shrug them off for a while.\n- Drones: carriers come from wave 2, each hauling one android to the edge of the breakable zone, then turn hunter. Hunters come from wave 3 and shoot players and guard androids near the beacon from the air, or the beacon itself if no one is there.\n- Commanders: arrive last every fifth wave. If a shield covers the beacon, they stop outside its edge and drain the tower; once it is empty, the shield drops for a while. Without a shield, they sometimes stop to call reinforcements to a flank. Deal heavy damage during the call to stop it. Defeat a commander to pick one defense material.\n- Bridgers: from wave 1. Where there is no ground, such as a ravine, moat or cliff, or when the beacon sits up high, they place hologram scaffolds to cross or climb. The scaffolds vanish when the defense ends.\n- Hidden models: gunner, katana, spark and shift androids start to mix in from wave 10 at stage 4 and wave 6 at stage 5.",
+    "translation": "・파쇄형: 크고 발이 빠른 도끼 안드로이드. 망치를 크게 휘둘러 벽을 깨뜨립니다. 방해를 몇 번 받으면 잠시 떨쳐 냅니다.\n・드론: 운반기는 2웨이브부터. 안드로이드를 1기 매달고 부술 수 있는 구역의 가장자리까지 옮겨 내려놓은 뒤 사냥기가 됩니다. 사냥기는 3웨이브부터. 비콘 근처의 플레이어와 호위 안드로이드를 하늘에서 쏘고, 상대가 없으면 비콘을 쏩니다.\n・지휘관: 5번째 웨이브마다 마지막에 등장합니다. 비콘이 실드에 덮여 있으면 가장자리 밖에서 멈춰 탑의 전력을 빨아들이고, 다 빨리면 잠시 실드가 꺼집니다. 실드가 없으면 가끔 멈춰 측면으로 증원을 부릅니다. 신호 중에 큰 피해를 주면 막을 수 있습니다. 지휘관을 쓰러뜨리면 방어 설비의 재료를 하나 골라 받을 수 있습니다.\n・가교병: 1웨이브부터. 협곡·해자·절벽처럼 발판이 없는 곳이나 높은 곳에 있는 비콘에는, 빛의 발판을 놓아 건너거나 오릅니다. 발판은 방어전이 끝나면 사라집니다.\n・숨겨진 형: 단계 4는 10웨이브, 단계 5는 6웨이브부터 사격형·카타나형·방전형·전환형이 조금씩 섞입니다."
   },
   "guide.singulo.base_defense.devices.title": {
     "source": "Defense devices",

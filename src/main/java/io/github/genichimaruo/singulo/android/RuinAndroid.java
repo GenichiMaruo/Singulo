@@ -2800,18 +2800,6 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     /** 護衛が狙う相手か（敵対モブと、許可証に載っていない人。護衛のアンドロイドと飼われた動物は除く）。 */
     boolean guardTargets(LivingEntity e) {
-        if (e instanceof io.github.genichimaruo.singulo.raid.Raider r && r.raider()) {
-            if (raidIntercept && mode != MODE_PROGRAM) {
-                // 迎撃に参加: ビーコンの参加範囲にいれば、作業を中断して迎え撃つ
-                GlobalPos b = r.raidBeacon();
-                return e.isAlive() && b.dimension().equals(level().dimension()) && distanceToSqr(Vec3.atCenterOf(b.pos()))
-                        <= io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.PARTICIPATION
-                        * io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.PARTICIPATION;
-            }
-            if (!raidIntercept) {
-                return e.isAlive() && e == getLastHurtByMob() && e.distanceToSqr(this) < WORK_DEFEND_RANGE * WORK_DEFEND_RANGE;
-            }
-        }
         if (mode == MODE_PROGRAM && program != null) {
             if (program.isAttackTarget(e)) {
                 return e.isAlive();                    // プログラムの attack の相手（敵でなくても、範囲は AndroidProgram が見る）
@@ -2819,6 +2807,19 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             if (!program.autoFight()) {
                 return false;                          // auto_fight(False): 自分では戦わない
             }
+        }
+        if (e instanceof io.github.genichimaruo.singulo.raid.Raider r && r.raider()) {
+            if (raidIntercept && mode != MODE_PROGRAM) {
+                GlobalPos b = r.raidBeacon();
+                Vec3 center = Vec3.atCenterOf(b.pos());
+                double radius = io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.PARTICIPATION;
+                return e.isAlive() && b.dimension().equals(level().dimension()) && distanceToSqr(center) <= radius * radius
+                        && e.distanceToSqr(center) <= radius * radius;
+            }
+            if (!e.isAlive() || e.distanceToSqr(this) >= WORK_DEFEND_RANGE * WORK_DEFEND_RANGE) return false;
+            if (e == getLastHurtByMob()) return true;
+            Player defended = owner == null ? null : level().getPlayerByUUID(owner);
+            return defended != null && e == defended.getLastHurtByMob();
         }
         if (e == assistTarget && e.isAlive() && e.distanceToSqr(this) < AndroidPatrol.CALL_RANGE * AndroidPatrol.CALL_RANGE) {
             return true;                           // 仲間に呼ばれた相手

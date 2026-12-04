@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -95,28 +96,31 @@ public final class RaidBreach {
             r.noteRaidProgress();
             return true;
         }
-        ItemStack carried = pack(level, pos, state);
-        level.levelEvent(2001, pos, Block.getId(state));   // 壊れる音と粒
-        level.setBlock(pos, state.getFluidState().createLegacyBlock(), Block.UPDATE_ALL);
-        beacon.mark(pos, state);
-        if (!carried.isEmpty()) {
-            r.raidLoot().add(carried);
+        BlockEntity contents = level.getBlockEntity(pos);
+        List<ItemStack> carried = pack(level, pos, state, contents);
+        if (contents != null) level.removeBlockEntity(pos);
+        if (!level.setBlock(pos, state.getFluidState().createLegacyBlock(), Block.UPDATE_ALL)) {
+            if (contents != null && level.getBlockState(pos) == state) {
+                contents.clearRemoved();
+                level.setBlockEntity(contents);
+            }
+            return false;
         }
+        level.levelEvent(2001, pos, Block.getId(state));
+        beacon.mark(pos, state);
+        r.raidLoot().addAll(carried);
         r.noteRaidProgress();
         return true;
     }
 
     /**
      * ブロックを1つのアイテムにする。中身のあるブロックは中身ごと（移設レンチと同じ形）。ブロックエンティティを先に外すので、
-     * 外れるときに中身がばらまかれない。アイテムのないブロックは、ふつうの落とし物にする（そのときは空を返すこともある）。
+     * 外れるときに中身がばらまかれない。アイテムのないブロックは、ふつうの落とし物をすべて持ち去る。
      */
-    static ItemStack pack(ServerLevel level, BlockPos pos, BlockState state) {
+    private static List<ItemStack> pack(ServerLevel level, BlockPos pos, BlockState state, BlockEntity be) {
         ItemStack item = new ItemStack(state.getBlock());
-        BlockEntity be = level.getBlockEntity(pos);
         if (item.isEmpty()) {
-            var drops = Block.getDrops(state, level, pos, be);
-            if (be != null) level.removeBlockEntity(pos);
-            return drops.isEmpty() ? ItemStack.EMPTY : drops.get(0);
+            return Block.getDrops(state, level, pos, be);
         }
         if (be != null) {
             var tag = be.saveCustomOnly(level.registryAccess());
@@ -124,8 +128,7 @@ public final class RaidBreach {
                 BlockItem.setBlockEntityData(item, be.getType(), tag);
                 item.set(DataComponents.MAX_STACK_SIZE, 1);
             }
-            level.removeBlockEntity(pos);
         }
-        return item;
+        return List.of(item);
     }
 }

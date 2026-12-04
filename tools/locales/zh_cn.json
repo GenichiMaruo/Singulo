@@ -17968,8 +17968,8 @@
     "translation": "召唤废墟突击部队，进行据点防卫战。"
   },
   "desc.singulo.lure_beacon": {
-    "source": "Mimics a ruin signal to call a ruin strike force to your base. Put a Lure Catalyst in its slot and press Start: attack waves then arrive on a timer. The force lands in drop pods some distance away and swarms toward the beacon. Each wave is larger, and the catalyst stage sets the strength. The force strikes the beacon and you lose when it breaks. Enemies within 2 blocks of the center wear it down even if the core is walled in. Every wave you hold puts rewards into the reward slots on the screen. You can retreat from the screen at any time. The defense goes on even if you fall or leave. It cannot be removed during a defense. A dedicated outpost is recommended, since fights spill into nearby machines.",
-    "translation": "模仿废墟信号，把废墟突击部队引到据点。在界面的槽位放入诱引催化剂并启动后防卫战开始，每隔一段时间就会来一波攻击。部队会乘坐空降舱成群降落在远处，向信标涌来。每一波数量都会增加，催化剂的阶段决定强度。部队会攻击信标，耐久耗尽即失败。进入中心2格以内的敌人，即使核心被墙围住也能削减它。每守住一波，奖励就会出现在界面的奖励栏中。随时可以在界面撤收。即使玩家倒下或离开，防卫战也会继续。防卫战期间无法拆除。战斗会波及附近的机器，建议建造专用的防卫据点。"
+    "source": "Mimics a ruin signal to call a ruin strike force to your base. Put a Lure Catalyst in its slot and press Start: attack waves then arrive on a timer. The force lands in drop pods some distance away and swarms toward the beacon. Each wave is larger, and the catalyst stage sets the strength. The force strikes the beacon and you lose when it breaks. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. Every wave you hold puts rewards into the reward slots on the screen. You can retreat from the screen at any time. The defense goes on even if you fall or leave. It cannot be removed during a defense. A dedicated outpost is recommended, since fights spill into nearby machines.",
+    "translation": "模仿废墟信号，把废墟突击部队引到据点。在界面的槽位放入诱引催化剂并启动后防卫战开始，每隔一段时间就会来一波攻击。部队会乘坐空降舱成群降落在远处，向信标涌来。每一波数量都会增加，催化剂的阶段决定强度。部队会攻击信标，耐久耗尽即失败。进入距中心水平2.4格以内的敌人，即使核心被墙围住也能削减它。每守住一波，奖励就会出现在界面的奖励栏中。随时可以在界面撤收。即使玩家倒下或离开，防卫战也会继续。防卫战期间无法拆除。战斗会波及附近的机器，建议建造专用的防卫据点。"
   },
   "howto.singulo.lure_beacon": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -18164,8 +18164,8 @@
     "translation": "信标耐久 %s/%s。耗尽即失败。每守住一波会修复一些"
   },
   "gui.singulo.lure_beacon.tip.next_count": {
-    "source": "%s enemies in the next wave",
-    "translation": "下一波敌人 %s个"
+    "source": "Up to %s enemies in the next wave",
+    "translation": "下一波最多 %s 个敌人"
   },
   "gui.singulo.lure_beacon.tip.time": {
     "source": "Time to the next wave",
@@ -18196,8 +18196,8 @@
     "translation": "范围"
   },
   "gui.singulo.lure_beacon.tip.preview": {
-    "source": "Show the ranges as a hologram. Pods never land inside the blue circle (%s) and land out to the orange one (%s). Enemies inside the red circle (radius %s) wear down the core even through walls",
-    "translation": "以全息影像显示范围。部队不会降落在水蓝色圆圈（%s）以内，最远降落到橙色圆圈（%s）。进入红色圆圈（半径%s）的敌人即使隔着墙也能削减核心"
+    "source": "Show the ranges as a hologram. Pods normally land between the blue circle (%s) and the orange circle (%s). Enemies inside the red circle (radius %s) wear down the core even through walls",
+    "translation": "以全息影像显示范围。部队通常降落在水蓝色圆圈（%s）与橙色圆圈（%s）之间。进入红色圆圈（半径%s）的敌人即使隔着墙也能削减核心"
   },
   "block.singulo.beam_turret": {
     "source": "Particle Beam Turret",
@@ -18416,8 +18416,8 @@
     "translation": "防卫战的流程"
   },
   "guide.singulo.base_defense.flow.body": {
-    "source": "Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2-block core reach (red circle).\nEnemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2 blocks of the center wear it down even if the core is walled in. Each wave you hold puts rewards into the reward slots and restores some integrity. You can retreat from the screen at any time.",
-    "translation": "在诱引信标的槽位放入诱引催化剂并启动后，5秒后第一波到来，之后每1分钟来一波。部队乘坐空降舱降落在距信标90〜110格的地方，向信标涌来。按范围显示按钮，可以看到降落带（水蓝色和橙色的光幕）、可破坏区域（白色光幕），以及会削减核心的半径2格（红色圆圈）。\n敌人攻击信标会降低耐久，耗尽即失败。进入中心2格以内的敌人，即使核心被墙围住也能削减它。每守住一波，奖励就会出现在奖励栏中，耐久也会恢复一些。随时可以在界面撤收。"
+    "source": "Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2.4-block core reach (red circle).\nEnemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. Each wave you hold puts rewards into the reward slots and restores some integrity. You can retreat from the screen at any time.",
+    "translation": "在诱引信标的槽位放入诱引催化剂并启动后，5秒后第一波到来，之后每1分钟来一波。部队乘坐空降舱降落在距信标90〜110格的地方，向信标涌来。按范围显示按钮，可以看到降落带（水蓝色和橙色的光幕）、可破坏区域（白色光幕），以及会削减核心的半径2.4格（红色圆圈）。\n敌人攻击信标会降低耐久，耗尽即失败。进入距中心水平2.4格以内的敌人，即使核心被墙围住也能削减它。每守住一波，奖励就会出现在奖励栏中，耐久也会恢复一些。随时可以在界面撤收。"
   },
   "guide.singulo.base_defense.zone.title": {
     "source": "Breakable zone and rebuilding",
@@ -18432,8 +18432,8 @@
     "translation": "部队的阵容"
   },
   "guide.singulo.base_defense.enemies.body": {
-    "source": "- Breakers: large, fast axe androids that wind up before smashing through walls. After a few disruptions they shrug them off for a while.\n- Drones: carriers come from wave 2, each hauling one android to the edge of the breakable zone, then turn hunter. Hunters come from wave 3 and shoot players and guard androids near the beacon from the air, or the beacon itself if no one is there.\n- Commanders: last in each wave. If a shield covers the beacon, they stop outside its edge and drain the tower; once it is empty, the shield drops for a while. Without a shield, they sometimes stop to call reinforcements to a flank. Deal heavy damage during the call to stop it. Defeat a commander to pick one defense material.\n- Bridgers: from wave 1. Where there is no ground, such as a ravine, moat or cliff, or when the beacon sits up high, they place hologram scaffolds to cross or climb. The scaffolds vanish when the defense ends.\n- Hidden models: gunner, katana, spark and shift androids start to mix in from wave 10 at stage 4 and wave 6 at stage 5.",
-    "translation": "・破碎型：巨大而脚步迅速的斧型仿生人。蓄力挥锤后击破墙壁。受到几次干扰后，会暂时挣脱。\n・无人机：运送机从第2波起出现，吊着1个仿生人运到可破坏区域的边缘，放下后变为猎杀机。猎杀机从第3波起出现，从空中射击信标附近的玩家和护卫仿生人，没有对手时就射击信标。\n・指挥官：每一波的最后出现。如果信标被护盾覆盖，它会停在护盾边缘外吸取塔的电力，吸干后护盾会暂时失效。没有护盾时，它会不时停下来向侧翼呼叫增援。在呼叫期间造成大量伤害即可阻止。击败指挥官后，可以选择一种防御设施的材料。\n・架桥兵：第1波起出现。遇到峡谷、护城河、悬崖这类没有落脚处的地方，或信标位于高处时，会放置光之脚手架渡过或攀登。脚手架会在防卫战结束时消失。\n・隐藏型：阶段4从第10波、阶段5从第6波起，射击型・刀型・放电型・换装型会逐渐混入。"
+    "source": "- Breakers: large, fast axe androids that wind up before smashing through walls. After a few disruptions they shrug them off for a while.\n- Drones: carriers come from wave 2, each hauling one android to the edge of the breakable zone, then turn hunter. Hunters come from wave 3 and shoot players and guard androids near the beacon from the air, or the beacon itself if no one is there.\n- Commanders: arrive last every fifth wave. If a shield covers the beacon, they stop outside its edge and drain the tower; once it is empty, the shield drops for a while. Without a shield, they sometimes stop to call reinforcements to a flank. Deal heavy damage during the call to stop it. Defeat a commander to pick one defense material.\n- Bridgers: from wave 1. Where there is no ground, such as a ravine, moat or cliff, or when the beacon sits up high, they place hologram scaffolds to cross or climb. The scaffolds vanish when the defense ends.\n- Hidden models: gunner, katana, spark and shift androids start to mix in from wave 10 at stage 4 and wave 6 at stage 5.",
+    "translation": "・破碎型：巨大而脚步迅速的斧型仿生人。蓄力挥锤后击破墙壁。受到几次干扰后，会暂时挣脱。\n・无人机：运送机从第2波起出现，吊着1个仿生人运到可破坏区域的边缘，放下后变为猎杀机。猎杀机从第3波起出现，从空中射击信标附近的玩家和护卫仿生人，没有对手时就射击信标。\n・指挥官：每五波在最后出现。如果信标被护盾覆盖，它会停在护盾边缘外吸取塔的电力，吸干后护盾会暂时失效。没有护盾时，它会不时停下来向侧翼呼叫增援。在呼叫期间造成大量伤害即可阻止。击败指挥官后，可以选择一种防御设施的材料。\n・架桥兵：第1波起出现。遇到峡谷、护城河、悬崖这类没有落脚处的地方，或信标位于高处时，会放置光之脚手架渡过或攀登。脚手架会在防卫战结束时消失。\n・隐藏型：阶段4从第10波、阶段5从第6波起，射击型・刀型・放电型・换装型会逐渐混入。"
   },
   "guide.singulo.base_defense.devices.title": {
     "source": "Defense devices",

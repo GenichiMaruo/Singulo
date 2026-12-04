@@ -152,7 +152,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         protected void onContentsChanged(int slot) {
             setChanged();
             if (!filling) {
-                refill();                                  // 取り出されたら、待っている報酬を入れる
+                refill(slot);
             }
         }
 
@@ -357,10 +357,12 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         if (!level.getEntities((Entity) null, new net.minecraft.world.phys.AABB(pos), e -> e.isAlive() && !e.isSpectator() && e.blocksBuilding).isEmpty()) {
             return false;
         }
+        var player = actor(level);
+        if (!level.mayInteract(player, pos)) return false;
         var snapshot = net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, pos);
-        level.setBlock(pos, holo, Block.UPDATE_ALL);
+        if (!level.setBlock(pos, holo, Block.UPDATE_ALL)) return false;
         if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent(
-                snapshot, level.getBlockState(pos.below()), actor(level))).isCanceled()) {
+                snapshot, level.getBlockState(pos.below()), player)).isCanceled()) {
             snapshot.restore(Block.UPDATE_ALL);
             return false;
         }
@@ -621,7 +623,9 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         directions = RaidWaves.directions(wave, level.random);
         int total = RaidWaves.count(stage, wave);
         boolean commanderWave = RaidWaves.commanderWave(wave);
-        int room = RaidWaves.concurrent(players) - committedTroops() - (commanderWave ? 1 : 0);
+        int budget = Math.min(total, Math.max(0, RaidWaves.concurrent(players) - committedTroops()));
+        int room = Math.max(0, budget - (commanderWave ? 1 : 0));
+        int incoming = commanderWave ? 1 : 0;
         int regulars = total - (commanderWave ? 1 : 0);
         int arrivals = 0;
         for (int index = 0; index < regulars && room > 0; index++) {
@@ -629,13 +633,14 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             int size = troopSize(role);
             if (size > room) continue;
             scheduleDrop(level, now, index, arrivals++, role);
+            incoming += size;
             room -= size;
         }
         if (commanderWave) {
             scheduleDrop(level, now, total - 1, arrivals, RaidWaves.ROLE_COMMANDER);
         }
         level.playSound(null, worldPosition, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 4.0F, 1.0F);
-        tell(level, waveMessage(), false);
+        tell(level, waveMessage(incoming), false);
         setChanged();
     }
 
@@ -684,13 +689,13 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     }
 
     /** 波の知らせ（数・方向・指揮官）。 */
-    private MutableComponent waveMessage() {
+    private MutableComponent waveMessage(int incoming) {
         MutableComponent dirs = Component.empty();
         for (int i = 0; i < directions.size(); i++) {
             if (i > 0) dirs.append(Component.translatable("gui.singulo.lure_beacon.dir_sep"));
             dirs.append(Component.translatable("gui.singulo.lure_beacon.dir." + RaidWaves.compass(directions.get(i))));
         }
-        MutableComponent line = Component.translatable("gui.singulo.lure_beacon.wave", wave, RaidWaves.count(stage, wave), dirs);
+        MutableComponent line = Component.translatable("gui.singulo.lure_beacon.wave", wave, incoming, dirs);
         if (RaidWaves.commanderWave(wave)) {
             line.append(" ").append(Component.translatable("gui.singulo.lure_beacon.next_commander").withStyle(ChatFormatting.RED));
         }
@@ -929,13 +934,21 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         setChanged();
     }
 
-    /** 枠が空いたら、待っている報酬を入れる。 */
-    private void refill() {
+    /** 取り出した枠に入る分だけ待機列から移す。 */
+    private void refill(int slot) {
         if (waiting.isEmpty()) return;
-        List<ItemStack> queue = new ArrayList<>(waiting);
-        waiting.clear();
-        for (ItemStack s : queue) {
-            deposit(s);
+        filling = true;
+        try {
+            for (var it = waiting.listIterator(); it.hasNext(); ) {
+                ItemStack queued = it.next();
+                ItemStack rest = rewards.insertItem(slot, queued, false);
+                if (rest.isEmpty()) it.remove();
+                else if (rest != queued) it.set(rest);
+                ItemStack stored = rewards.getStackInSlot(slot);
+                if (!stored.isEmpty() && stored.getCount() >= stored.getMaxStackSize()) break;
+            }
+        } finally {
+            filling = false;
         }
     }
 
@@ -1094,11 +1107,9 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     public static boolean stillRaiding(ServerLevel level, Raider a) {
         GlobalPos at = a.raidBeacon();
         if (at == null) return false;
-        ServerLevel beaconLevel = level.getServer().getLevel(at.dimension());
-        if (beaconLevel == null) return false;
-        if (!beaconLevel.isLoaded(at.pos())) return true;
-        if (!(beaconLevel.getBlockEntity(at.pos()) instanceof LureBeaconBlockEntity be) || !be.active() || be.session != a.raidSession()
-                || beaconLevel != level) return false;
+        if (!level.dimension().equals(at.dimension())) return false;
+        if (!level.isLoaded(at.pos())) return true;
+        if (!(level.getBlockEntity(at.pos()) instanceof LureBeaconBlockEntity be) || !be.active() || be.session != a.raidSession()) return false;
         // Rejoin the count if the raider's chunk was unloaded during the last census.
         if (a.raidSelf().isAlive() && be.raiders.add(a.raidSelf().getUUID())) be.setChanged();
         return true;
@@ -1115,7 +1126,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     @Nullable
     public static LureBeaconBlockEntity beaconOf(ServerLevel level, Raider r, boolean session) {
         GlobalPos at = r.raidBeacon();
-        if (at == null) return null;
+        if (at == null || session && !level.dimension().equals(at.dimension())) return null;
         ServerLevel beaconLevel = level.getServer().getLevel(at.dimension());
         if (beaconLevel == null || !beaconLevel.isLoaded(at.pos())) return null;
         if (beaconLevel.getBlockEntity(at.pos()) instanceof LureBeaconBlockEntity be && (!session || be.state != IDLE && be.session == r.raidSession())) {
@@ -1133,7 +1144,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         if (loot.isEmpty()) return;
         var self = r.raidSelf();
         LureBeaconBlockEntity be = beaconOf(level, r, false);
-        boolean claim = killer != null && !killer.hasInfiniteMaterials() && (be == null || be.mayClaim(level, killer));
+        boolean claim = killer != null && !killer.hasInfiniteMaterials() && be != null
+                && be.session == r.raidSession() && be.mayClaim(level, killer);
         for (ItemStack s : List.copyOf(loot)) {
             ItemStack rest = s.copy();
             if (claim) {
@@ -1167,7 +1179,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
                 : a.raidSelf().getKillCredit() instanceof ServerPlayer p ? p : null;
         recover(level, a, killer);
         LureBeaconBlockEntity be = beaconOf(level, a, false);
-        if (be != null && be.session == a.raidSession() && a.raidCommander()) {
+        if (be != null && be.active() && be.session == a.raidSession() && a.raidCommander()) {
             be.choices++;                               // 指揮官を倒した: 防衛素材を1つ選べる
             be.tell((ServerLevel) be.getLevel(), Component.translatable("gui.singulo.lure_beacon.commander_down").withStyle(ChatFormatting.GOLD), false);
             be.setChanged();
