@@ -8,7 +8,7 @@
   ],
   "key": {
     "G": {
-      "tag": "c:glass_blocks/colorless"
+      "tag": "forge:glass/colorless"
     },
     "C": {
       "item": "singulo:data_card_culture_data"
@@ -18,7 +18,7 @@
     }
   },
   "result": {
-    "id": "singulo:lure_catalyst_4",
-    "count": 2
+    "count": 2,
+    "item": "singulo:lure_catalyst_4"
   }
 }

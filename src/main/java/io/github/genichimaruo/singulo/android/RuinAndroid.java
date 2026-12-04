@@ -2181,6 +2181,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         entityData.define(STALL, STALL_NONE);
         entityData.define(GESTURE, GESTURE_NONE);
         entityData.define(NAPPING, false);
+        entityData.define(RAID_COMMANDER, false);
         entityData.define(TOOL, TOOL_PICKAXE);
     }
 

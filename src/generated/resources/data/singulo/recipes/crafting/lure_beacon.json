@@ -8,23 +8,23 @@
   ],
   "key": {
     "G": {
-      "tag": "c:glass_blocks/colorless"
+      "tag": "forge:glass/colorless"
     },
     "A": {
       "item": "singulo:superconducting_coil"
     },
     "R": {
-      "tag": "c:dusts/redstone"
+      "tag": "forge:dusts/redstone"
     },
     "S": {
-      "tag": "c:plates/steel"
+      "tag": "forge:plates/steel"
     },
     "B": {
       "item": "singulo:basic_circuit"
     }
   },
   "result": {
-    "id": "singulo:lure_beacon",
-    "count": 1
+    "count": 1,
+    "item": "singulo:lure_beacon"
   }
 }

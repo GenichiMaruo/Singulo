@@ -11,7 +11,7 @@
       "item": "singulo:particle_focus_lens"
     },
     "S": {
-      "tag": "c:plates/steel"
+      "tag": "forge:plates/steel"
     },
     "C": {
       "item": "singulo:superconducting_coil"
@@ -21,7 +21,7 @@
     }
   },
   "result": {
-    "id": "singulo:beam_turret",
-    "count": 1
+    "count": 1,
+    "item": "singulo:beam_turret"
   }
 }

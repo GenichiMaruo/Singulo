@@ -8,14 +8,14 @@
   ],
   "key": {
     "S": {
-      "tag": "c:plates/steel"
+      "tag": "forge:plates/steel"
     },
     "P": {
       "item": "singulo:regenerative_plating"
     }
   },
   "result": {
-    "id": "singulo:regenerating_armor_wall",
-    "count": 8
+    "count": 8,
+    "item": "singulo:regenerating_armor_wall"
   }
 }

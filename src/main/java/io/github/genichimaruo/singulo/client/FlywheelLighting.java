@@ -6,7 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /** Flywheel's flat-lit instances already carry the packed natural and panel light in two shorts. */
 public final class FlywheelLighting {
-    private static final ResourceLocation COMMON_FRAGMENT = ResourceLocation.fromNamespaceAndPath("flywheel", "internal/common.frag");
+    private static final ResourceLocation COMMON_FRAGMENT = new ResourceLocation("flywheel", "internal/common.frag");
     private static final Pattern COMMENTS = Pattern.compile("//[^\\n\\r]*|/\\*(?s:.*?)\\*/");
     private static final Pattern LIGHTMAP = Pattern.compile("\\bflw_lightTex\\b");
     private static final Pattern LIGHT_INPUT = Pattern.compile("\\bflw_fragLight\\s*=\\s*flw_vertexLight\\s*;");

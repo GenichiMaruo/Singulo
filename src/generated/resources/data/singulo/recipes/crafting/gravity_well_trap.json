@@ -7,17 +7,17 @@
   ],
   "key": {
     "O": {
-      "tag": "c:obsidians"
+      "tag": "forge:obsidian"
     },
     "G": {
       "item": "singulo:gravity_well_core"
     },
     "S": {
-      "tag": "c:plates/steel"
+      "tag": "forge:plates/steel"
     }
   },
   "result": {
-    "id": "singulo:gravity_well_trap",
-    "count": 2
+    "count": 2,
+    "item": "singulo:gravity_well_trap"
   }
 }
