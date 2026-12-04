@@ -151,8 +151,9 @@ public final class NineTailsGameTests {
      * 尾の高い薙ぎは立っている相手に当たる。低い薙ぎは段差に逃げた相手にも（その足場の高さで）当たり、跳んでいる相手
      * （足もとの下の地面から 0.6 より上）には当たらない。
      */
-    @GameTest(template = EMPTY, timeoutTicks = 200)
+    @GameTest(template = EMPTY, timeoutTicks = 200, batch = "boss_sweep_heights")
     public static void nineTailsSweepsHaveHeights(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h, 2);
         NineTails high = boss(h, new BlockPos(1, 0, 2));
         Husk standing = dummy(h, new BlockPos(1, 0, 5));
         h.setBlock(new BlockPos(6, 0, 5), Blocks.STONE);
@@ -173,6 +174,7 @@ public final class NineTailsGameTests {
             stepped.setHealth(stepped.getMaxHealth());
             airborne[0] = dummy(h, new BlockPos(1, 0, 5));
             airborne[0].setNoGravity(true);
+            airborne[0].setDeltaMovement(Vec3.ZERO);
             airborne[0].setPos(airborne[0].getX(), airborne[0].getY() + 1.2, airborne[0].getZ());
             airborne[0].setOnGround(false);
             high.startMove(NineTails.Move.SWEEP_LOW, airborne[0]);

@@ -104,14 +104,18 @@ public final class ShiftGameTests {
     }
 
     /** 刃: 前の広い扇（前と横）に当たり、真後ろには当たらない。 */
-    @GameTest(template = HUGE, batch = "shift_moves")
+    @GameTest(template = HUGE, batch = "shift_slash_arc")
     public static void slashSweepsTheFront(GameTestHelper helper) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(helper, 2);
         floor(helper);
         ShiftAndroid s = shift(helper, new BlockPos(7, 1, 5));
         Zombie front = dummy(helper, new BlockPos(7, 1, 7));
         Zombie side = dummy(helper, new BlockPos(9, 1, 5));
         Zombie behind = dummy(helper, new BlockPos(7, 1, 2));
         helper.runAfterDelay(2, () -> {
+            // Test the swing geometry from the fixture's declared south-facing heading.
+            s.setYRot(0);
+            s.yBodyRot = 0;
             int hits = s.slash(ShiftAndroid.SLASH_DAMAGE);
             helper.assertTrue(front.getHealth() < 200 && side.getHealth() < 200, "前と横に当たらない");
             helper.assertTrue(behind.getHealth() == 200, "真後ろに当たった");
