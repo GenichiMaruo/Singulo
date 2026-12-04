@@ -229,7 +229,7 @@ public class ShieldTowerBlockEntity extends CatalystDeviceBlockEntity {
         super.loadAdditional(tag, registries);
         firstCheck = true;
         if (tag.contains("permit")) {
-            io.github.genichimaruo.singulo.compat.NbtCompat.deserialize(permit, registries, tag.getCompoundOrEmpty("permit"));
+            io.github.genichimaruo.singulo.storage.FixedInventory.load(permit, registries, tag.getCompoundOrEmpty("permit"));
         }
         if (tag.contains("protection")) {
             int p = tag.getIntOr("protection", 0);

@@ -253,7 +253,7 @@ public class WormholeGeneratorBlockEntity extends io.github.genichimaruo.singulo
         super.loadAdditional(tag, registries);
         firstCheck = true;
         if (tag.contains("output")) {
-            io.github.genichimaruo.singulo.compat.NbtCompat.deserialize(output, registries, tag.getCompoundOrEmpty("output"));
+            io.github.genichimaruo.singulo.storage.FixedInventory.load(output, registries, tag.getCompoundOrEmpty("output"));
         }
         if (tag.contains("core")) {
             core = BlockPos.of(tag.getLongOr("core", 0L));

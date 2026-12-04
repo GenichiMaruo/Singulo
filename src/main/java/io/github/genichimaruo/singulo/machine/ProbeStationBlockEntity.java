@@ -265,7 +265,7 @@ public class ProbeStationBlockEntity extends CatalystDeviceBlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        io.github.genichimaruo.singulo.compat.NbtCompat.deserialize(output, registries, tag.getCompoundOrEmpty("output"));
+        io.github.genichimaruo.singulo.storage.FixedInventory.load(output, registries, tag.getCompoundOrEmpty("output"));
         progress = Math.clamp(tag.getDoubleOr("progress", 0.0D), 0, MISSION_TICKS - 1);
         pending.clear();
         for (Tag entry : tag.getListOrEmpty("pending"))

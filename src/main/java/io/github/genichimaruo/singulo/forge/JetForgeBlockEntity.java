@@ -1520,8 +1520,8 @@ public class JetForgeBlockEntity extends io.github.genichimaruo.singulo.compat.L
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         if (tag.contains("items")) {
-            ItemStackHandler saved = new ItemStackHandler();
-            io.github.genichimaruo.singulo.compat.NbtCompat.deserialize(saved, registries, tag.getCompoundOrEmpty("items"));
+            ItemStackHandler saved = new ItemStackHandler(SLOTS);
+            io.github.genichimaruo.singulo.storage.FixedInventory.load(saved, registries, tag.getCompoundOrEmpty("items"));
             for (int i = 0; i < SLOTS; i++) {
                 items.setStackInSlot(i, saved.getStackInSlot(i));
             }

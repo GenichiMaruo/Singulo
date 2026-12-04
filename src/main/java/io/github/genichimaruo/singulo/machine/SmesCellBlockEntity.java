@@ -237,7 +237,7 @@ public class SmesCellBlockEntity extends io.github.genichimaruo.singulo.compat.L
         super.loadAdditional(tag, registries);
         energy.setEnergy(tag.getIntOr("energy", 0));
         if (tag.contains("charge")) {
-            io.github.genichimaruo.singulo.compat.NbtCompat.deserialize(charge, registries, tag.getCompoundOrEmpty("charge"));
+            io.github.genichimaruo.singulo.storage.FixedInventory.load(charge, registries, tag.getCompoundOrEmpty("charge"));
         }
     }
 

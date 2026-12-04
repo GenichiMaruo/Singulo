@@ -239,7 +239,7 @@ public class CryogenicTurbineBlockEntity extends io.github.genichimaruo.singulo.
         coolantCredit = Math.max(0, tag.getDoubleOr("coolant_credit", 0.0D));
         io.github.genichimaruo.singulo.compat.NbtCompat.readTank(tank, registries, tag.getCompoundOrEmpty("tank"));
         if (tag.contains("items")) {
-            io.github.genichimaruo.singulo.compat.NbtCompat.deserialize(items, registries, tag.getCompoundOrEmpty("items"));
+            io.github.genichimaruo.singulo.storage.FixedInventory.load(items, registries, tag.getCompoundOrEmpty("items"));
         }
         // 前の版はスロットを持たなかった（タンクだけを書いていた）
         legacyNotice = tag.getBooleanOr("legacy_notice", false) || tag.contains("tank") && !tag.contains("items");

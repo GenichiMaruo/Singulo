@@ -212,7 +212,7 @@ public class MuonFusionReactorBlockEntity extends io.github.genichimaruo.singulo
         energy.loadGeneration(tag);
         io.github.genichimaruo.singulo.compat.NbtCompat.readTank(tank, registries, tag.getCompoundOrEmpty("tank"));
         if (tag.contains("items")) {
-            io.github.genichimaruo.singulo.compat.NbtCompat.deserialize(items, registries, tag.getCompoundOrEmpty("items"));
+            io.github.genichimaruo.singulo.storage.FixedInventory.load(items, registries, tag.getCompoundOrEmpty("items"));
         }
         burn = tag.getIntOr("burn", 0);
         burnTotal = tag.contains("burn_total") ? tag.getIntOr("burn_total", 0) : Math.max(burn, 12_000);

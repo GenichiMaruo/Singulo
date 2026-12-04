@@ -3688,7 +3688,7 @@ public class WorkConsoleBlockEntity extends io.github.genichimaruo.singulo.compa
         escrowConsoleIdentity = tag.read("escrow_console_identity", net.minecraft.core.UUIDUtil.CODEC).isPresent() ? tag.read("escrow_console_identity", net.minecraft.core.UUIDUtil.CODEC).orElseThrow() : UUID.randomUUID();
         owner = tag.read("owner", net.minecraft.core.UUIDUtil.CODEC).isPresent() ? tag.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElseThrow() : null;
         if (tag.contains("permit")) {
-            io.github.genichimaruo.singulo.compat.NbtCompat.deserialize(permit, registries, tag.getCompoundOrEmpty("permit"));
+            io.github.genichimaruo.singulo.storage.FixedInventory.load(permit, registries, tag.getCompoundOrEmpty("permit"));
         }
         CompoundTag rt = tag.getCompoundOrEmpty("routes");
         rt.putInt("Size", PathRule.SLOTS);

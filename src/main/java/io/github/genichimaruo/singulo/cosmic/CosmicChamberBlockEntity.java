@@ -388,7 +388,7 @@ public final class CosmicChamberBlockEntity extends io.github.genichimaruo.singu
     @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider registries){
         super.loadAdditional(tag,registries);
         if(tag.contains("items")){checked=false;}                 // 保存データから読み込んだ: 最初の判定では演出しない
-        if(tag.contains("items"))io.github.genichimaruo.singulo.compat.NbtCompat.deserialize(items, registries,tag.getCompoundOrEmpty("items"));
+        if(tag.contains("items"))io.github.genichimaruo.singulo.storage.FixedInventory.load(items, registries, tag.getCompoundOrEmpty("items"));
         stored=Math.max(0,Math.min(capacity(),tag.getLongOr("stored", 0L)));io.github.genichimaruo.singulo.compat.NbtCompat.readTank(tank, registries,tag.getCompoundOrEmpty("tank"));
         duration=Math.max(0,tag.getIntOr("duration", 0));progress=Math.max(0,Math.min(duration,tag.getIntOr("progress", 0)));cost=Math.max(0,tag.getIntOr("cost", 0));core=tag.getBooleanOr("core", false);
         status=tag.getIntOr("status", 0);lastIn=tag.getIntOr("in", 0);lastOut=tag.getIntOr("out", 0);
