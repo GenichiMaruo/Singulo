@@ -2342,8 +2342,6 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     @Override
                     public net.minecraft.world.level.pathfinder.BlockPathTypes getBlockPathType(
                             net.minecraft.world.level.BlockGetter level, int x, int y, int z) {
-                        if (this.mob instanceof RuinAndroid a && a.getNavigation() instanceof AndroidPathing.Ground ground
-                                && ground.avoidsPeer(x, y, z)) return net.minecraft.world.level.pathfinder.BlockPathTypes.BLOCKED;
                         return super.getBlockPathType(AndroidPathing.view(level), x, y, z);
                     }
 
@@ -4266,7 +4264,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     Vec3 dv = dock.subtract(position()).multiply(1, 0, 1);
                     if (!onDock) {
                         if (tickCount % 10 == 0) {
-                            getNavigation().moveTo(getNavigation().createPath(BlockPos.containing(dock), 0), 0.9);
+                            getNavigation().moveTo(dock.x, dock.y, dock.z, 0.9);
                         }
                         setNapping(false);
                     } else {
@@ -4285,7 +4283,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     Vec3 dv = spot.subtract(position()).multiply(1, 0, 1);
                     if (dv.length() > 1.5 || onDock || Math.abs(getY() - spot.y) > 0.5) {
                         if (getNavigation().isDone() || tickCount % 20 == 0) {
-                            getNavigation().moveTo(getNavigation().createPath(BlockPos.containing(spot), 0), 0.9);
+                            getNavigation().moveTo(spot.x, spot.y, spot.z, 0.9);
                         }
                         setNapping(false);
                     } else if (dv.length() > 0.3) {
@@ -4301,7 +4299,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                 }
                 Vec3 spot = dock.add(STAND_OFFSETS[Math.floorMod(getUUID().hashCode(), STAND_OFFSETS.length)]);
                 if ((spot.distanceToSqr(position()) > 3 * 3 || onDock) && (getNavigation().isDone() || tickCount % 20 == 0)) {
-                    getNavigation().moveTo(getNavigation().createPath(BlockPos.containing(spot), 0), 0.9);
+                    getNavigation().moveTo(spot.x, spot.y, spot.z, 0.9);
                 }
             }
         }
@@ -4479,7 +4477,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     return;
                 }
                 if (stateTicks % 10 == 1) {
-                    getNavigation().moveTo(getNavigation().createPath(BlockPos.containing(dock), 0), 0.75);
+                    getNavigation().moveTo(dock.x, dock.y, dock.z, 0.75);
                 }
             } else if (charging(state())) {
                 getNavigation().stop();
