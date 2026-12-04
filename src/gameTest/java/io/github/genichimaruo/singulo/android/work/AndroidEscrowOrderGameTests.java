@@ -324,10 +324,12 @@ public final class AndroidEscrowOrderGameTests {
         h.assertTrue(AndroidEscrows.fluidOf(rest).getAmount()==200,"Remaining fluid claim");
         h.succeed();
     }
-    @GameTest(template="empty")
+    @GameTest(template="empty", batch="escrow_worker_save")
     public static void workerEntitySaveRetainsRequestOwnerAndOriginalDimension(GameTestHelper h) {
-        var c=setup(h,false);var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
-        var a=worker(h,c,accepted.receipt().orderId());
+        var fixture=staffedWorkshop(h,false);var c=fixture.console();var id=UUID.randomUUID();
+        var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
+        var a=fixture.worker();
+        h.assertTrue(c.order(accepted.receipt().orderId()).workers.contains(a.getUUID()), "Fixture worker was not assigned escrow custody");
         var work=a.saveWorkState(); var tag=a.saveWithoutId(new net.minecraft.nbt.CompoundTag());
         h.assertTrue(id.equals(tag.getUUID("escrow_request")) && c.owner().equals(tag.getUUID("escrow_owner")),"Independent entity binding absent");
         h.assertTrue(h.getLevel().dimension().location().toString().equals(tag.getString("escrow_dimension"))
