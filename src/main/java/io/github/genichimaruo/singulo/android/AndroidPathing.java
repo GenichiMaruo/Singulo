@@ -50,7 +50,10 @@ final class AndroidPathing {
                 lastPeerRepath = level.getGameTime();
                 try {
                     // 同じ目的地・到達距離・速度で、相手の立つマスだけを迂回する。
-                    recomputePath();
+                    // Avoid PathNavigation returning its cached path to this same target.
+                    path = null;
+                    var alternate = createPath(original.getTarget(), 0);
+                    if (alternate != null && alternate.canReach()) moveTo(alternate, speedModifier);
                 } finally {
                     peerCell = null;
                 }
