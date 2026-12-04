@@ -178,7 +178,16 @@ public final class AndroidWeaponReviewHarness {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void lens(RenderLevelStageEvent event) {
+    public static void lensBeforeTransparency(RenderLevelStageEvent.AfterOpaqueFeatures event) {
+        lens(event);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void lensBeforeCapture(RenderLevelStageEvent.AfterLevel event) {
+        lens(event);
+    }
+
+    private static void lens(RenderLevelStageEvent event) {
         if (OUTPUT == null || !ready || captured) return;
         if (scene() == Scene.RED_FRONT || scene() == Scene.RED_BACK) {
             // Warp the floor/wall seam off to the right while the blade and dagger still overlap ordinary glass.
