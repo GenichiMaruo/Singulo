@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " L ",
+    "SCS",
+    "SBS"
+  ],
+  "key": {
+    "L": "singulo:particle_focus_lens",
+    "S": "#c:plates/steel",
+    "C": "singulo:superconducting_coil",
+    "B": "singulo:basic_circuit"
+  },
+  "result": {
+    "id": "singulo:beam_turret",
+    "count": 1
+  }
+}

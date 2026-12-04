@@ -33,7 +33,6 @@ import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
-import net.neoforged.neoforge.capabilities.Capabilities;
 
 /**
  * つながった液体パイプのひとまとまり。液体は溜めず、搬入時に受け手へ直接届ける。パイプ自体は tick しない。
@@ -453,7 +452,7 @@ public final class FluidPipeNetwork {
     }
 
     private boolean canReach(Node from, Node to) {
-        return remaining(from, from.capacity) > 0 && remaining(to, to.capacity) > 0
+        return remaining(to, to.capacity) > 0
                 && (openComponents == null || openComponents.get(from) == openComponents.get(to));
     }
 

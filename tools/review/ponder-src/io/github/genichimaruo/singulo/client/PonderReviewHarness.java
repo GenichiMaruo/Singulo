@@ -51,9 +51,18 @@ public final class PonderReviewHarness {
     }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) throws Exception {
         var mc = Minecraft.getInstance();
-        if (phase == 2) return;
         if (++ticks > 4800) throw new AssertionError("Ponder review timeout phase=" + phase);
+        if (mc.screen instanceof net.minecraft.client.gui.screens.BackupConfirmScreen && mc.getOverlay() == null) {
+            for (var child : mc.screen.children()) if (child instanceof net.minecraft.client.gui.components.Button button
+                    && button.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
+                    && text.getKey().equals("selectWorld.backupJoinSkipButton") && button.active) { button.onPress(); break; }
+            return;
+        }
         if (mc.level == null || mc.player == null || mc.getOverlay() != null) return;
+        if (phase == 2) {
+            FlywheelLightingReview.tick(mc);
+            return;
+        }
         if (phase == 0) {
             var type = Class.forName("net.createmod.ponder.foundation.ui.PonderUI");
             mc.setScreen((Screen) type.getMethod("of", Identifier.class).invoke(null, Identifier.parse("create:mechanical_press")));
@@ -64,6 +73,8 @@ public final class PonderReviewHarness {
         Path output = Path.of(System.getProperty("singulo.ponderOutput")); Files.createDirectories(output);
         try (var image = ReviewScreenshot.take(mc.getMainRenderTarget())) { image.writeToFile(output.resolve("ponder.png")); }
         Singulo.LOGGER.info("SINGULO_PONDER_CAPTURE_COMPLETE");
-        mc.stop(); phase = 2;
+        mc.setScreen(null);
+        FlywheelLightingReview.start(mc);
+        phase = 2;
     }
 }

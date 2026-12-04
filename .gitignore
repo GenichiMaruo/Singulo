@@ -5,6 +5,7 @@ native/target/
 out/
 run/
 run-data/
+/logs/
 repo/
 
 # ide

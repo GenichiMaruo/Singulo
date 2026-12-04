@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.android;
 
+import io.github.genichimaruo.singulo.data.SavedUuids;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.ruin.AndroidJam;
 import java.util.ArrayList;

@@ -1,6 +1,6 @@
 # ドキュメント案内
 
-現在の開発は **0.21.0 / Minecraft 1.21.1 / NeoForge**。
+現在の開発は **0.25.0 / Minecraft 1.21.1 / NeoForge**。
 
 | 目的 | 読むもの |
 |---|---|
@@ -41,10 +41,11 @@
 
 - [0.15.0資料の目次](0.15.0/README.md)・[降着ジェット鍛造炉](0.15.0/accretion-jet-forge.md)
 - [0.15.1の重力レンズ](0.15.1/lensing.md)
+- 変更履歴: [0.15.0](curseforge/changelog-0.15.0.md)・[0.15.1](curseforge/changelog-0.15.1.md)
 
 ## 0.16.0
 
-- [宇宙設備・ワームホール縫合の実装](0.16.0/implementation.md)・[液体パイプ](0.16.0/fluid-pipe.md)
+- [宇宙設備・ワームホール縫合の実装](0.16.0/implementation.md)・[液体パイプ](0.16.0/fluid-pipe.md)・[変更履歴](curseforge/changelog-0.16.0.md)
 
 ## 0.17.0
 
@@ -66,14 +67,27 @@
 
 - [変更履歴](curseforge/changelog-0.20.0.md)
 
-## 0.21.0（開発中）
+## 0.21.0 / 0.21.1
 
 - [装置の様子・工場モニター・銀河のやりこみ](0.21.0/README.md)・[変更履歴](curseforge/changelog-0.21.0.md)
+- [0.21.1の変更履歴](curseforge/changelog-0.21.1.md)
 
-## 0.22.0（開発中）
+## 0.22.0
 
-- [刀型アンドロイド「ルージュ」](0.22.0/README.md)
+- [刀型アンドロイド「ルージュ」](0.22.0/README.md)・[変更履歴](curseforge/changelog-0.22.0.md)
 
-## 0.24.0（開発中）
+## 0.23.0 / 0.23.2
+
+- [地表観測拠点の地面・旧遺構の再構築・放電型アンドロイド「エクレール」・建材](0.23.0/README.md)・[変更履歴](curseforge/changelog-0.23.0.md)
+- [0.23.2の変更履歴](curseforge/changelog-0.23.2.md)
+
+## 0.24.0
 
 - [ブラックホール爆弾のブラックホールの消去耐性](0.24.0/README.md)・[アンドロイドのプログラム](0.24.0/programming.md)・[機体格納庫と新ボス](0.24.0/hangar-boss.md)
+- [効果音の変更一覧](0.24.0/sound-changes.md)・[変更履歴](curseforge/changelog-0.24.0.md)
+- [0.24.1の変更履歴](curseforge/changelog-0.24.1.md)
+
+## 0.25.0（開発中）
+
+- [拠点防衛戦の始め方、部隊、報酬と防衛設備](0.25.0/base-defense.md)
+- [アンドロイド用のガラスの塀を重ねたときの境目](0.25.0/README.md)

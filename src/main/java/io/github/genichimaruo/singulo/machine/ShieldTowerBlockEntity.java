@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import java.util.List;
 
 import net.minecraft.world.entity.player.Player;
@@ -133,7 +134,8 @@ public class ShieldTowerBlockEntity extends CatalystDeviceBlockEntity {
 
     @Override
     protected void apply(ServerLevel world, CatalystHelper.Effect effect, boolean active) {
-        int now = active ? Math.min(5, CatalystHelper.tierOf(catalyst())) : 0;
+        // 防衛戦の指揮官に電力を吸い尽くされると、しばらく守りが切れる（0.25.0）
+        int now = active && world.getGameTime() >= overloadUntil ? Math.min(5, CatalystHelper.tierOf(catalyst())) : 0;
         if (now != protection) {
             protection = now;
             world.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
@@ -340,6 +342,35 @@ public class ShieldTowerBlockEntity extends CatalystDeviceBlockEntity {
         protection = 0;
         ports.onRemoved(getLevel());
         super.setRemoved();
+    }
+
+    /** 防衛戦の指揮官に電力を吸い尽くされ、守りが切れている間（ゲーム時刻。保存しない）。 */
+    private long overloadUntil;
+
+    /** 電力を吸い尽くされた: until まで守りを切る（0.25.0）。 */
+    public void overload(long until) {
+        overloadUntil = Math.max(overloadUntil, until);
+        setChanged();
+    }
+
+    /** ドームの中心。 */
+    public Vec3 domeCenter() {
+        return Vec3.atCenterOf(axis());
+    }
+
+    /** その位置を守っている、指定の段階以上のシールドの塔（0.25.0）。 */
+    public static java.util.List<ShieldTowerBlockEntity> covering(Level world, Vec3 pos, int minLevel) {
+        Set<ShieldTowerBlockEntity> set = ACTIVE.get(world);
+        if (set == null || set.isEmpty()) {
+            return java.util.List.of();
+        }
+        java.util.List<ShieldTowerBlockEntity> out = new java.util.ArrayList<>();
+        for (ShieldTowerBlockEntity s : set) {
+            if (s.covers(pos, minLevel)) {
+                out.add(s);
+            }
+        }
+        return out;
     }
 
     /** その位置を、指定の段階以上のシールドが守っているか。 */

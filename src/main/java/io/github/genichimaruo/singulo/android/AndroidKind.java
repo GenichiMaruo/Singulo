@@ -62,6 +62,11 @@ public enum AndroidKind {
         return java.util.Arrays.stream(values()).filter(k -> k.origin == Origin.RUIN).toArray(AndroidKind[]::new);
     }
 
+    /** 隠し型（射撃・刀・放電・換装）。 */
+    public static AndroidKind[] hiddenKinds() {
+        return java.util.Arrays.stream(values()).filter(k -> k.origin == Origin.HIDDEN).toArray(AndroidKind[]::new);
+    }
+
     /** 研究所の試作機の型。 */
     public static AndroidKind[] prototypes() {
         return java.util.Arrays.stream(values()).filter(k -> k.origin == Origin.PROTOTYPE).toArray(AndroidKind[]::new);

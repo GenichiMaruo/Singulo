@@ -4,6 +4,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.IntPredicate;
 import javax.imageio.ImageIO;
 
 /** Compare same-camera images produced by AndroidWeaponReviewHarness, using the empty scene as a colour reference. */
@@ -27,6 +28,70 @@ final class AndroidWeaponReviewChecks {
     private static int red(int rgb) { return rgb >>> 16 & 255; }
     private static int green(int rgb) { return rgb >>> 8 & 255; }
     private static int blue(int rgb) { return rgb & 255; }
+
+    private static boolean cyan(int rgb) {
+        return blue(rgb) > 85 && green(rgb) - red(rgb) > 18 && blue(rgb) - red(rgb) > 20;
+    }
+
+    private static int distance(int a, int b) {
+        return Math.max(Math.abs(red(a) - red(b)), Math.max(Math.abs(green(a) - green(b)), Math.abs(blue(a) - blue(b))));
+    }
+
+    private record GlowPixels(int visible, int unmatched) {}
+
+    /** Count displaced weapon lights, allowing one pixel of idle animation between captures. */
+    private static GlowPixels compareGlow(Frames frames, BufferedImage actual, BufferedImage reference, IntPredicate accent) {
+        int visible = 0, unmatched = 0;
+        int margin = Math.max(1, actual.getHeight() / 800);
+        for (int y = frames.y(385); y < frames.y(565); y++) {
+            for (int x = frames.x(405); x < frames.x(810); x++) {
+                int rgb = actual.getRGB(x, y);
+                if (!accent.test(rgb)) continue;
+                visible++;
+                int closest = 255;
+                for (int dy = -margin; dy <= margin; dy++) for (int dx = -margin; dx <= margin; dx++) {
+                    closest = Math.min(closest, distance(rgb, reference.getRGB(x + dx, y + dy)));
+                }
+                if (closest > 26) unmatched++;
+            }
+        }
+        return new GlowPixels(visible, unmatched);
+    }
+
+    private static Frames lensPair(Path folder, String mode, String scene) throws IOException {
+        String prefix = mode + "-" + scene;
+        return new Frames(ImageIO.read(folder.resolve(prefix + "-actual.png").toFile()),
+                ImageIO.read(folder.resolve(prefix + "-reference.png").toFile()));
+    }
+
+    private static void checkCiel(Path folder, String mode) throws IOException {
+        var behind = lensPair(folder, mode, "ciel-behind-lens");
+        var front = lensPair(folder, mode, "ciel-in-front");
+        IntPredicate accent = AndroidWeaponReviewChecks::cyan;
+        int displaced = compareGlow(behind, front.background, behind.background, accent).unmatched();
+        int extra = compareGlow(behind, behind.subjects, behind.background, accent).unmatched();
+        int missing = compareGlow(behind, behind.background, behind.subjects, accent).unmatched();
+        // Include the surrounding gray wall: pulling even a thin cyan edge into the background creates a second gun.
+        int frontExtra = compareGlow(front, front.subjects, front.background, accent).unmatched();
+        int frontMissing = compareGlow(front, front.background, front.subjects, accent).unmatched();
+        int tolerance = Math.max(12, displaced / 50);
+        if (displaced < 100 || extra > tolerance || missing > tolerance || frontExtra > tolerance || frontMissing > tolerance) {
+            throw new AssertionError(mode + ": Ciel weapon (displaced control, extra/missing behind, extra/missing in front) = "
+                    + List.of(displaced, extra, missing, frontExtra, frontMissing));
+        }
+    }
+
+    private static void checkEclair(Path folder, String mode) throws IOException {
+        var behind = lensPair(folder, mode, "eclair-behind-lens");
+        // Éclair's gauntlet bands, coil and cells emit yellow against the neutral test wall.
+        IntPredicate yellow = rgb -> Math.min(red(rgb), green(rgb)) > 80 && Math.min(red(rgb), green(rgb)) - blue(rgb) > 18;
+        var actual = compareGlow(behind, behind.subjects, behind.background, yellow);
+        var reference = compareGlow(behind, behind.background, behind.subjects, yellow);
+        int tolerance = Math.max(12, reference.visible() / 50);
+        if (reference.visible() < 100 || actual.unmatched() > tolerance || reference.unmatched() > tolerance) {
+            throw new AssertionError(mode + ": Eclair weapon (actual, reference) = " + List.of(actual, reference));
+        }
+    }
 
     /** Brightness of the white core in a box around the free tip of the dagger. Ignore individual hot pixels. */
     private static int daggerWhite(Frames frame, BufferedImage image) {
@@ -96,5 +161,7 @@ final class AndroidWeaponReviewChecks {
             }
         }
         if (leaks > 0) throw new AssertionError(mode + ": weapon visible through opaque wall at " + leaks + " pixels");
+        checkCiel(folder, mode);
+        checkEclair(folder, mode);
     }
 }

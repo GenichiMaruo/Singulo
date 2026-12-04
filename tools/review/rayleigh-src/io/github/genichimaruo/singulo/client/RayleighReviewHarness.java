@@ -18,6 +18,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /** Development-only: compare every actual lightmap pixel against the same world's clear-noon reference. */
 @EventBusSubscriber(modid = Singulo.MODID, value = Dist.CLIENT)
@@ -28,6 +29,7 @@ public final class RayleighReviewHarness {
     private static boolean darkBaselineRecorded;
     private static int darkBaselineSky;
     private static int[] reference;
+    private static int[] brightFloor, darkFloor;
     private static Path output() { return Path.of(System.getProperty("singulo.rayleighOutput")); }
     private static void require(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
     private static void prepare(ServerLevel level) {
@@ -107,9 +109,13 @@ public final class RayleighReviewHarness {
         return ++settledTicks >= 20;
     }
     @SubscribeEvent
+    public static void worldRendered(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL && ready && phase >= 1 && phase <= 8) worldFrames++;
+    }
+    @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) throws Exception {
         Minecraft mc = Minecraft.getInstance();
-        if (++ticks > 20 * 240) throw new AssertionError("Rayleigh review timed out, phase=" + phase);
+        if (++ticks > 20 * 240) throw new AssertionError("Rayleigh review timed out, phase=" + phase + ", world frames=" + worldFrames);
         if (mc.screen instanceof net.minecraft.client.gui.screens.BackupConfirmScreen) {
             for (var widget : mc.screen.children()) if (widget instanceof net.minecraft.client.gui.components.Button button
                     && button.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents label
@@ -240,5 +246,7 @@ public final class RayleighReviewHarness {
             Singulo.LOGGER.info("SINGULO_RAYLEIGH_COMPLETE 256 4"); phase = 6; mc.stop();
         }
         }
+        Files.writeString(output().resolve("done.txt"), "256/256 artificial lightmap pixels equal vanilla clear noon\n256/256 pixels remain identical during rainy midnight\noutside lightmap retains night/weather\nclient SKY=15 / raw darkened=15\npower off SKY=0, no stale noon marker\npower on SKY=15 restored\nNeoForge smooth light pipeline and entity renderer retain local noon\n4 terrain screenshots\n");
+        Singulo.LOGGER.info("SINGULO_RAYLEIGH_COMPLETE 256 4"); phase = 9; mc.stop();
     }
 }

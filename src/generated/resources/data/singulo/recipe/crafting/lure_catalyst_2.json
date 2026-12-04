@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "SCS",
+    " G "
+  ],
+  "key": {
+    "G": "#c:glass_blocks/colorless",
+    "C": "singulo:data_card_observation_log",
+    "S": "#c:dusts/redstone"
+  },
+  "result": {
+    "id": "singulo:lure_catalyst_2",
+    "count": 2
+  }
+}

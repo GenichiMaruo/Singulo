@@ -16,12 +16,16 @@
     {
       "ingredient": "singulo:optical_lattice_substrate",
       "count": 1
+    },
+    {
+      "ingredient": "singulo:tactical_composite",
+      "count": 2
     }
   ],
   "shape": [
     "     ",
     " B B ",
-    "  A  ",
+    " DAD ",
     "  C  ",
     "     "
   ],

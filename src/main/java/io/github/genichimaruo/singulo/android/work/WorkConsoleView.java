@@ -1,6 +1,8 @@
 package io.github.genichimaruo.singulo.android.work;
 
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import it.unimi.dsi.fastutil.objects.Object2LongMap;
+import it.unimi.dsi.fastutil.objects.Object2LongOpenCustomHashMap;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -12,6 +14,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackLinkedSet;
 
 /**
  * 作業指令台の画面に送る様子（NBT にまとめる）。注文できる物（在庫と、作れるか）、進行中の注文、つながり、
@@ -66,16 +69,21 @@ public final class WorkConsoleView {
             ItemCount e = entries.get(i);
             CompoundTag et = e.save(reg);
             et.putBoolean("craft", i < craftable.size());
-            long making = making(c, e.item);
-            if (making > 0) {
-                et.putLong("making", making);            // 進行中の注文で作っている（画面で枠を付ける）
-            }
             es.add(et);
+        }
+        List<WorkOrder> orders = c.orders();
+        if (!orders.isEmpty() && !es.isEmpty()) {
+            var totals = es.size() > 1 ? makingTotals(orders) : null;
+            for (int i = 0; i < es.size(); i++) {
+                ItemStack item = entries.get(i).item;
+                long making = totals == null ? making(c, item) : totals.getLong(item);
+                if (making > 0) es.getCompoundOrEmpty(i).putLong("making", making);
+            }
         }
         t.put("entries", es);
         // 進行中の注文
         ListTag os = new ListTag();
-        for (WorkOrder o : c.orders()) {
+        for (WorkOrder o : orders) {
             CompoundTag ot = new CompoundTag();
             ot.putInt("id", o.id);
             ot.put("target", io.github.genichimaruo.singulo.compat.NbtCompat.save(o.target, reg));
@@ -193,12 +201,6 @@ public final class WorkConsoleView {
             at.putBoolean("busy", c.busy(a));
             at.putInt("slots", a.isWorking() ? a.carryCapacity() : a.freeCarry());
             at.putInt("accent", a.accent());
-            at.putBoolean("miner", a.canMine());
-            at.putBoolean("feller", a.canFell());
-            at.putBoolean("fisher", a.canFish());
-            at.putBoolean("farmer", a.canFarm());
-            at.putBoolean("tank", a.hasTank());
-            at.putBoolean("chem_tank", a.hasChemTank());
             as.add(at);
         }
         t.put("androids", as);
@@ -220,11 +222,27 @@ public final class WorkConsoleView {
             }
             for (WorkOrder.StepState s : o.steps) {
                 if (!s.finished() && ItemStack.isSameItemSameComponents(s.recipe.outputKey(), item)) {
-                    n += (s.total - s.done) * Math.max(1, s.recipe.outputCount());
+                    n += (s.total - s.done) * s.recipe.outputCount();
                 }
             }
         }
         return n;
+    }
+
+    private static Object2LongMap<ItemStack> makingTotals(List<WorkOrder> orders) {
+        var totals = new Object2LongOpenCustomHashMap<ItemStack>(ItemStackLinkedSet.TYPE_AND_TAG);
+        for (WorkOrder order : orders) {
+            totals.addTo(order.target, Math.max(0, order.count - order.delivered));
+            for (WorkOrder.StepState step : order.steps) {
+                if (step.finished()) continue;
+                ItemStack output = step.recipe.outputKey();
+                // The order's undelivered total already includes its own final product.
+                if (!ItemStack.isSameItemSameComponents(order.target, output)) {
+                    totals.addTo(output, (step.total - step.done) * step.recipe.outputCount());
+                }
+            }
+        }
+        return totals;
     }
 
     /** 計算の結果（画面に出す）。 */
@@ -236,24 +254,15 @@ public final class WorkConsoleView {
         t.putBoolean("loop", plan.loop);
         t.putBoolean("limited", plan.limited);
         long crafts = 0;
-        boolean mining = false, felling = false, fishing = false, farming = false, fluids = FluidSamples.is(plan.target), chems = ChemicalSamples.is(plan.target);
+        var requirements = new java.util.LinkedHashSet<WorkCapacity>();
         for (WorkPlanner.Step s : plan.steps) {
             crafts += s.crafts();
-            mining |= s.entry().recipe().needsMining();
-            felling |= s.entry().recipe().needsFelling();
-            fishing |= s.entry().recipe().needsFishing();
-            farming |= s.entry().recipe().needsFarming();
-            fluids |= s.entry().recipe().outputs().stream().anyMatch(FluidSamples::is)
-                    || s.entry().recipe().inputs().stream().anyMatch(i -> FluidSamples.is(i.item));
-            chems |= s.entry().recipe().outputs().stream().anyMatch(ChemicalSamples::is)
-                    || s.entry().recipe().inputs().stream().anyMatch(i -> ChemicalSamples.is(i.item));
+            requirements.add(WorkCapacity.required(s.entry().recipe()));
         }
-        t.putBoolean("fluids", fluids);              // 液体を運ぶ工程がある: 液体のタンクを積んだアンドロイドだけ選べる
-        t.putBoolean("chemicals", chems);            // 化学物質（Mekanism）を運ぶ工程がある: 化学物質のタンクを積んだアンドロイドだけ
-        t.putBoolean("mining", mining);
-        t.putBoolean("fishing", fishing);             // 釣り・畑づくりの工程がある: その道具を積んだアンドロイドだけ選べる
-        t.putBoolean("farming", farming);
-        t.putBoolean("felling", felling);              // 採掘の工程がある: 採掘アップグレードを積んだアンドロイドだけ選べる
+        if (requirements.isEmpty()) requirements.add(WorkCapacity.delivery(plan.target));
+        ListTag required = new ListTag();
+        for (WorkCapacity step : requirements) required.add(step.save());
+        t.put("requirements", required);
         t.putInt("steps", plan.steps.size());
         t.putLong("crafts", crafts);
         List<ItemCount> stock = c.available();

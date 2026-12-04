@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.client;
 
+import com.google.common.collect.MapMaker;
 import io.github.genichimaruo.singulo.cable.ConduitCover;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import java.util.ArrayList;
@@ -38,8 +39,8 @@ final class CoverModel extends DelegateBlockStateModel {
 
     /** 枠の内側の大きさ（枠の棒は太さ2ドット）と、板を奥へ下げる量。 */
     private static final float PANE_SCALE = 12.0F / 16.0F, PANE_INSET = 1.0F / 16.0F;
-    /** ガラスの面 → 枠にはめた板（モデルを焼き直すと捨てる）。 */
-    private static final Map<BakedQuad, BakedQuad> PANES = new ConcurrentHashMap<>();
+    /** ガラスの面 → 枠にはめた板。描画ごとに面を作るモデルは、その面を使い終わると回収できる。 */
+    private static final Map<BakedQuad, BakedQuad> PANES = new MapMaker().weakKeys().makeMap();
 
     private static boolean glassIn(BlockState state) {
         return ConduitCover.of(state) == ConduitCover.State.GLASS;

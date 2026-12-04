@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " J ",
+    "RSR",
+    "SBS"
+  ],
+  "key": {
+    "J": "singulo:jamming_signal_core",
+    "S": "#c:plates/steel",
+    "R": "#c:dusts/redstone",
+    "B": "singulo:basic_circuit"
+  },
+  "result": {
+    "id": "singulo:jammer_tower",
+    "count": 1
+  }
+}

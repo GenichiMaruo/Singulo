@@ -30,8 +30,10 @@ public class AndroidCrescentRenderer extends SnapshotEntityRenderer<AndroidCresc
         // ここでは +Z が進む向き。弧の頂点が前（+Z）に来るよう、円の中心を後ろへずらして、+Z 側の弧を描く
         float r = 1.1F * grow;
         pose.translate(0, 0, -r * 0.8);
-        FxDraw.crescent(pose.last(), vc, 105, 255, r, 0.55F, rgb, 200);
-        FxDraw.crescent(pose.last(), vc, 110, 250, r, 0.16F, 0xFFFFFF, 240);
+        VertexConsumer glow = AndroidWeaponLight.lightning(buffers, AndroidWeaponLight.Layer.GLOW);
+        FxDraw.crescent(pose.last(), glow, 105, 255, r, 0.55F, rgb, 200);
+        VertexConsumer core = AndroidWeaponLight.lightning(buffers, AndroidWeaponLight.Layer.CORE);
+        FxDraw.crescent(pose.last(), core, 110, 250, r, 0.16F, 0xFFFFFF, 240);
         pose.popPose();
     }
 }

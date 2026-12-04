@@ -212,6 +212,7 @@ public final class DroneWormhole {
             g.from = there.getBlockPos().immutable();
             g.to = f.relayTo;
             g.stage = DroneNetwork.DELIVER;
+            far.changed(g);
             net.remove(f);
             if (f.station != null) {
                 net.markAway(f.station, f.unit, other.dimension());
@@ -238,6 +239,7 @@ public final class DroneWormhole {
         g.from = there.getBlockPos().immutable();
         g.to = f.crate.isEmpty() ? there.getBlockPos().immutable() : f.homeFrom;
         g.stage = f.crate.isEmpty() ? DroneNetwork.RETURN : DroneNetwork.DELIVER;
+        home.changed(g);
         emerge(other, home, g, there.getBlockPos(), null);
         return true;
     }
@@ -252,7 +254,7 @@ public final class DroneWormhole {
         if (f.virtual) {
             net.redirectVirtual(f, gate(f.from), now);
         }
-        net.changed();
+        net.changed(f);
     }
 
     /** こちらの口に入る: 光と音を出し、ドローンの実体を消す（便の記録はもう移したので、見えない飛行にはならない）。 */
@@ -357,6 +359,7 @@ public final class DroneWormhole {
         g.to = destination;
         g.stage = f.crate.isEmpty() ? DroneNetwork.RETURN : DroneNetwork.DELIVER;
         g.virtual = true;
+        homeNet.changed(g);
         homeNet.redirectVirtual(g, Vec3.atCenterOf(destination).add(0, 16, 0), home.getGameTime());
     }
 

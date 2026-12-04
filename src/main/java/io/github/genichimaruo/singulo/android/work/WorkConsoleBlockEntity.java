@@ -8,6 +8,7 @@ import io.github.genichimaruo.singulo.item.UsesHelper;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -464,20 +465,20 @@ public class WorkConsoleBlockEntity extends io.github.genichimaruo.singulo.compa
 
     /** 素材置き場の中身の合計（物ごとに、それがある資材口の取り出しの優先度も覚える）。 */
     public List<ItemCount> stock() {
-        List<ItemCount> out = new ArrayList<>();
+        var stock = new ItemCount.Stock();
         List<BlockPos> points = supplyPoints();
         for (var source : ItemSupplyStores.sources(this, points)) {
             IItemHandler h = source.handler();
             for (int i = 0; i < h.getSlots(); i++) {
                 ItemStack s = h.getStackInSlot(i);
                 if (s.isEmpty() || io.github.genichimaruo.singulo.wormhole.UnstableMouthItem.expired(s, level)) continue;
-                ItemCount.addRanked(out, s, s.getCount(), priority(source.point(), s, true));
+                stock.add(s, s.getCount(), priority(source.point(), s, true));
             }
         }
         for (var sources : LiquidStores.supplies(this, points).values()) {
-            for (var source : sources) ItemCount.add(out, source.material().item, source.material().count);
+            for (var source : sources) stock.add(source.material().item, source.material().count, 0);
         }
-        return out;
+        return stock.items();
     }
 
     /** ほかの注文が予約した分を引いた在庫。 */
@@ -861,8 +862,6 @@ public class WorkConsoleBlockEntity extends io.github.genichimaruo.singulo.compa
         if ((toStock || fresh) && plan.steps.isEmpty()) {
             return Component.translatable("gui.singulo.work_console.error.missing");   // 作る工程がない（レシピがない）
         }
-        boolean mining = plan.steps.stream().anyMatch(s -> s.entry().recipe().needsMining());
-        boolean felling = plan.steps.stream().anyMatch(s -> s.entry().recipe().needsFelling());
         List<RuinAndroid> chosen = new ArrayList<>();
         for (RuinAndroid a : candidates(player)) {
             if ((tankWorker == null || a == tankWorker) && (androids.isEmpty() || androids.contains(a.getUUID())) && !busy(a) && a.escrowRequest() == null
@@ -882,13 +881,18 @@ public class WorkConsoleBlockEntity extends io.github.genichimaruo.singulo.compa
         order.toStock = toStock || FluidSamples.liquid(target) && order.destination == null;
         if (order.destination != null && workEndpoint(order.destination) != null)
             order.deliveryEndpointId = workEndpoint(order.destination).endpointId();
+        var requirements = new java.util.LinkedHashSet<WorkCapacity>();
+        if (order.steps.isEmpty() && !order.toStock) {
+            var delivery = WorkCapacity.delivery(order.target);
+            if (chosen.stream().noneMatch(a -> WorkCapacity.available(a).covers(delivery))) {
+                return Component.translatable("gui.singulo.work_console.error.capacity", order.target.getHoverName());
+            }
+            requirements.add(delivery);
+        }
         // どの工程も、選んだアンドロイドのだれかが一度に運べるか
         for (WorkOrder.StepState s : order.steps) {
-            boolean fits = false;
-            for (RuinAndroid a : chosen) {
-                fits |= canExecuteStep(a, s.recipe);
-            }
-            if (!fits) {
+            var required = WorkCapacity.required(s.recipe);
+            if (requirements.add(required) && chosen.stream().noneMatch(a -> WorkCapacity.available(a).covers(required))) {
                 return Component.translatable("gui.singulo.work_console.error.capacity", s.recipe.output().getHoverName());
             }
             if (!s.recipe.processing() && !s.recipe.procedure() && !isWorkbench(s.block)) {
@@ -904,21 +908,9 @@ public class WorkConsoleBlockEntity extends io.github.genichimaruo.singulo.compa
                             refused.getHoverName(), faceName(s.recipe.inputFaceKey()));
                 }
             }
-            if (s.recipe.needsMining() && chosen.stream().noneMatch(RuinAndroid::canMine)) {
-                return Component.translatable("gui.singulo.work_console.error.no_miner", s.recipe.output().getHoverName());
-            }
-            if (s.recipe.needsFelling() && chosen.stream().noneMatch(RuinAndroid::canFell)) {
-                return Component.translatable("gui.singulo.work_console.error.no_feller", s.recipe.output().getHoverName());
-            }
-            if (s.recipe.needsFishing() && chosen.stream().noneMatch(RuinAndroid::canFish)) {
-                return Component.translatable("gui.singulo.work_console.error.no_fisher", s.recipe.output().getHoverName());
-            }
-            if (s.recipe.needsFarming() && chosen.stream().noneMatch(RuinAndroid::canFarm)) {
-                return Component.translatable("gui.singulo.work_console.error.no_farmer", s.recipe.output().getHoverName());
-            }
         }
         if (escrowRequest == null && (androids.isEmpty() || auto)) {
-            chosen = recruit(order, chosen);   // 選ばなかったとき: 作業量に見合う人数だけ招集する
+            chosen = recruit(order, chosen, requirements);   // 選ばなかったとき: 作業量に見合う人数だけ招集する
         }
         if (escrowRequest != null) {
             var data = AndroidEscrowData.get((ServerLevel) level);
@@ -951,7 +943,7 @@ public class WorkConsoleBlockEntity extends io.github.genichimaruo.singulo.compa
      * 同じ作業場所では同時に1体しか作業できないので、同時に進められる作業場所の数（前の工程の材料待ちを考え、同じ段の工程の場所の数の最大）と、
      * 一度に運べる量で割った往復の数の、少ないほうまで。手の空いている・近いアンドロイドから選び、採掘・伐採が要るなら、それができる個体を必ず入れる。
      */
-    private List<RuinAndroid> recruit(WorkOrder order, List<RuinAndroid> eligible) {
+    private List<RuinAndroid> recruit(WorkOrder order, List<RuinAndroid> eligible, java.util.Set<WorkCapacity> requirements) {
         int needed = workersNeeded(order, eligible.stream().mapToInt(RuinAndroid::carryCapacity).max().orElse(1));
         List<RuinAndroid> sorted = new ArrayList<>(eligible);
         sorted.sort(java.util.Comparator.comparing((RuinAndroid a) -> order(a.workOrder()) != null && worldPosition.equals(a.workConsole()))
@@ -959,30 +951,25 @@ public class WorkConsoleBlockEntity extends io.github.genichimaruo.singulo.compa
         List<RuinAndroid> picked = new ArrayList<>(sorted.subList(0, Math.min(needed, sorted.size())));
         // Every step must still have a worker with all of its required skills,
         // item slots and tanks after trimming the candidate list.
-        for (WorkOrder.StepState step : order.steps) {
-            ensure(picked, sorted, true, a -> canExecuteStep(a, step.recipe));
+        var capacity = new java.util.HashMap<RuinAndroid, WorkCapacity>();
+        for (var worker : eligible) capacity.put(worker, WorkCapacity.available(worker));
+        for (var required : requirements) {
+            if (picked.stream().noneMatch(a -> capacity.get(a).covers(required))) {
+                sorted.stream().filter(a -> capacity.get(a).covers(required)).findFirst().ifPresent(picked::add);
+            }
         }
         // Replace an incapable nearby worker instead of retaining extra idle crew.
         for (int i = 0; i < picked.size() && picked.size() > needed;) {
             RuinAndroid candidate = picked.get(i);
-            boolean covered = order.steps.stream().allMatch(step -> picked.stream()
-                    .anyMatch(a -> a != candidate && canExecuteStep(a, step.recipe)));
+            boolean covered = requirements.stream().allMatch(step -> picked.stream()
+                    .anyMatch(a -> a != candidate && capacity.get(a).covers(step)));
             if (covered) picked.remove(i); else i++;
         }
         return picked;
     }
 
     private static boolean canExecuteStep(RuinAndroid a, RecipeData recipe) {
-        return canDo(a, recipe)
-                && maxCrafts(recipe, a.isWorking() ? a.carryCapacity() : a.freeCarry(), 1) >= 1;
-    }
-
-    /** need なら、picked に ability を持つ個体が1体はいるようにする（いなければ、候補のうち一番よいものを足す）。 */
-    private static void ensure(List<RuinAndroid> picked, List<RuinAndroid> sorted, boolean need,
-                               java.util.function.Predicate<RuinAndroid> ability) {
-        if (need && picked.stream().noneMatch(ability)) {
-            sorted.stream().filter(ability).findFirst().ifPresent(picked::add);
-        }
+        return WorkCapacity.available(a).covers(WorkCapacity.required(recipe));
     }
 
     /** 注文に役立つ人数（1以上）。slots は、招集できる個体のうち一番多く運べる個体の欄の数。 */
@@ -1281,25 +1268,7 @@ public class WorkConsoleBlockEntity extends io.github.genichimaruo.singulo.compa
      * 液体は液体のタンク、化学物質は化学物質のタンク（Mekanism）に、それぞれ2種類まで。
      */
     static long tankLimit(RuinAndroid a, RecipeData recipe) {
-        List<ItemCount> fluids = new ArrayList<>(), chems = new ArrayList<>();
-        for (ItemCount in : recipe.inputs()) {
-            if (FluidSamples.liquid(in.item)) {
-                ItemCount.add(ChemicalSamples.is(in.item) ? chems : fluids, in.item, in.count);
-            }
-        }
-        // Processing unloads its inputs before collecting products, so the same tanks can serve both trips.
-        long inputLimit = Long.MAX_VALUE;
-        if (recipe.processing()) {
-            inputLimit = tankLimit(a, fluids, chems);
-            fluids.clear();
-            chems.clear();
-        }
-        for (ItemStack out : recipe.outputs()) {
-            if (FluidSamples.liquid(out)) {
-                ItemCount.add(ChemicalSamples.is(out) ? chems : fluids, FluidSamples.key(out), FluidSamples.amount(out));
-            }
-        }
-        return Math.min(inputLimit, tankLimit(a, fluids, chems));
+        return WorkCapacity.TankLoad.forRecipe(recipe).limit(a);
     }
 
     private static boolean usesTanks(RecipeData recipe) {
@@ -1308,29 +1277,9 @@ public class WorkConsoleBlockEntity extends io.github.genichimaruo.singulo.compa
                 || recipe.steps().stream().anyMatch(step -> FluidSamples.liquid(step.item()));
     }
 
-    private static long tankLimit(RuinAndroid a, List<ItemCount> fluids, List<ItemCount> chems) {
-        if (fluids.isEmpty() && chems.isEmpty()) {
-            return Long.MAX_VALUE;
-        }
-        int fluidCap = a.fluidCapacity(), chemCap = a.chemCapacity();
-        if (!fluids.isEmpty() && (fluidCap <= 0 || fluids.size() > RuinAndroid.TANKS)
-                || !chems.isEmpty() && (chemCap <= 0 || chems.size() > RuinAndroid.TANKS)) {
-            return 0;
-        }
-        long k = Long.MAX_VALUE;
-        for (ItemCount f : fluids) {
-            k = Math.min(k, fluidCap / Math.max(1, f.count));
-        }
-        for (ItemCount c : chems) {
-            k = Math.min(k, chemCap / Math.max(1, c.count));
-        }
-        return k;
-    }
-
     /** このアンドロイドにできる工程か（採掘の手順は、採掘アップグレードが要る）。 */
     private static boolean canDo(RuinAndroid a, RecipeData recipe) {
-        return (!recipe.needsMining() || a.canMine()) && (!recipe.needsFelling() || a.canFell())
-                && (!recipe.needsFishing() || a.canFish()) && (!recipe.needsFarming() || a.canFarm()) && tankLimit(a, recipe) > 0;
+        return WorkCapacity.hasSkills(a, recipe) && tankLimit(a, recipe) > 0;
     }
 
     /** 次の作業をもらう。 */
@@ -1402,8 +1351,7 @@ public class WorkConsoleBlockEntity extends io.github.genichimaruo.singulo.compa
                     continue;
                 }
                 if (s.parkedOut <= 0) {
-                    s.done += s.parked;                 // 取り出す物が残っていない
-                    s.parked = 0;
+                    s.collectCrafts(s.parked, 0);       // 取り出す物が残っていない
                     setChanged();
                     continue;
                 }
@@ -2345,14 +2293,12 @@ public class WorkConsoleBlockEntity extends io.github.genichimaruo.singulo.compa
                 if (i == batchIndex) {
                     s.parkedOut = Math.max(0, outputsLeft);   // 取り出しの途中で、また待つことにした
                 }
+            } else if (i < batchIndex) {
+                s.finishCrafts(b.crafts(), b.crafts());
+            } else if (i == batchIndex) {
+                s.parkCrafts(b.crafts(), parkedCrafts, outputsLeft);
             } else {
-                s.inProgress = Math.max(0, s.inProgress - b.crafts());
-                if (i < batchIndex) {
-                    s.done += b.crafts();
-                } else if (i == batchIndex) {
-                    s.parked += parkedCrafts < 0 ? b.crafts() : Math.min(parkedCrafts, b.crafts());
-                    s.parkedOut += Math.max(0, outputsLeft);
-                }
+                s.releaseCrafts(b.crafts());
             }
             if (i == batchIndex) {
                 s.collectReady = false;
@@ -2473,6 +2419,16 @@ public class WorkConsoleBlockEntity extends io.github.genichimaruo.singulo.compa
 
     /** 作業の途中まで（upTo の工程まで）を終えたことにし、そのあとの工程は、まだやっていないことにする。 */
     public void completeUpTo(WorkJob job, int upTo) {
+        completeUpTo(job, upTo, 0);
+    }
+
+    /** 置き場がいっぱいになったとき、作り終えた分はやり直さずに、作る作業の受け持ちを手放す。 */
+    public void completePartialCraft(WorkJob job, int current, long crafts) {
+        completeUpTo(job, current - 1, crafts);
+    }
+
+    /** upTo までの全工程と、その次の工程で実際に作った回数を、一度の報告で精算する。 */
+    private void completeUpTo(WorkJob job, int upTo, long craftsInNextBatch) {
         WorkJob.Lease l = lease(job.jobId());
         if (l == null) {
             return;
@@ -2488,14 +2444,13 @@ public class WorkConsoleBlockEntity extends io.github.genichimaruo.singulo.compa
                 WorkOrder.StepState s = o.steps.get(b.step());
                 if (job.type() == WorkJob.Type.COLLECT) {
                     if (i <= upTo) {
-                        collected(s, b.crafts(), job.amount());
+                        s.collectCrafts(b.crafts(), job.amount());
                     }
                     continue;
                 }
-                s.inProgress = Math.max(0, s.inProgress - b.crafts());
-                if (i <= upTo) {
-                    s.done += b.crafts();
-                }
+                long completed = i <= upTo ? b.crafts() : 0;
+                if (i == upTo + 1) completed = craftsInNextBatch;
+                s.finishCrafts(b.crafts(), completed);
             }
         }
         if (o.pendingReserve.isEmpty()) {
@@ -2503,21 +2458,6 @@ public class WorkConsoleBlockEntity extends io.github.genichimaruo.singulo.compa
         }
         finishIfDone(o);
         setChanged();
-    }
-
-    /** 置き場がいっぱいになったとき、作り終えた分はやり直さずに、作る作業の受け持ちを手放す。 */
-    public void completePartialCraft(WorkJob job, int current, long crafts) {
-        if (lease(job.jobId()) == null) {
-            return;
-        }
-        WorkOrder order = order(job.orderId());
-        if (order != null && current >= 0 && current < job.batch().size()) {
-            WorkJob.Batch batch = job.batch().get(current);
-            if (batch.step() >= 0 && batch.step() < order.steps.size()) {
-                order.steps.get(batch.step()).done += Math.max(0, Math.min(batch.crafts(), crafts));
-            }
-        }
-        completeUpTo(job, current - 1);
     }
 
     /** 受け渡し場所で、そこにある物を持ち物へ取り出す（全部そろわなければ取らない）。 */
@@ -2979,28 +2919,19 @@ public class WorkConsoleBlockEntity extends io.github.genichimaruo.singulo.compa
             for (WorkJob.Batch b : job.batch()) {
                 if (b.step() < o.steps.size()) {
                     WorkOrder.StepState s = o.steps.get(b.step());
-                    s.inProgress = Math.max(0, s.inProgress - b.crafts());
-                    s.done += b.crafts();
+                    s.finishCrafts(b.crafts(), b.crafts());
                 }
             }
         } else if (job.type() == WorkJob.Type.COLLECT) {
             for (WorkJob.Batch b : job.batch()) {
                 if (b.step() < o.steps.size()) {
-                    collected(o.steps.get(b.step()), b.crafts(), job.amount());
+                    o.steps.get(b.step()).collectCrafts(b.crafts(), job.amount());
                 }
             }
         }
         o.status = WorkOrder.RUNNING;
         finishIfDone(o);
         setChanged();
-    }
-
-    /** 加工を待っていた crafts 回分を取り出し終えた。 */
-    private static void collected(WorkOrder.StepState s, long crafts, long outputs) {
-        long n = Math.min(crafts, s.parked);
-        s.parked -= n;
-        s.done += n;
-        s.parkedOut = s.parked > 0 ? Math.max(0, s.parkedOut - outputs) : 0;
     }
 
     /** 作業ができなかった。素材が足りなければ少し待ってやり直す。たどり着けなければ注文を取り消す。 */
@@ -3049,8 +2980,7 @@ public class WorkConsoleBlockEntity extends io.github.genichimaruo.singulo.compa
         if (job.type() == WorkJob.Type.CRAFT) {
             for (WorkJob.Batch b : job.batch()) {
                 if (b.step() < o.steps.size()) {
-                    WorkOrder.StepState s = o.steps.get(b.step());
-                    s.inProgress = Math.max(0, s.inProgress - b.crafts());
+                    o.steps.get(b.step()).releaseCrafts(b.crafts());
                 }
             }
         } else if (job.type() == WorkJob.Type.DELIVER) {

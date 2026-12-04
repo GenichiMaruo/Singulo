@@ -1,6 +1,6 @@
 package io.github.genichimaruo.singulo.android.work;
 
-import java.util.ArrayList;
+import io.github.genichimaruo.singulo.data.SavedUuids;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -9,7 +9,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
@@ -91,8 +90,8 @@ public final class StandingOrder {
         if (target.isEmpty()) {
             return null;
         }
-        List<UUID> androids = new ArrayList<>();
-        for (Tag a : t.getListOrEmpty("androids")) {
+        List<UUID> androids = new java.util.ArrayList<>();
+        for (net.minecraft.nbt.Tag a : t.getListOrEmpty("androids")) {
             androids.add(io.github.genichimaruo.singulo.compat.NbtCompat.loadUUID(a));
         }
         StandingOrder s = new StandingOrder(t.getIntOr("id", 0), target, Math.max(1, t.getLongOr("count", 0L)), t.getIntOr("trigger", 0),

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "SPS",
+    "SSS"
+  ],
+  "key": {
+    "S": "#c:plates/steel",
+    "P": "singulo:regenerative_plating"
+  },
+  "result": {
+    "id": "singulo:regenerating_armor_wall",
+    "count": 8
+  }
+}

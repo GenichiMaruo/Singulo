@@ -49,6 +49,7 @@ public final class SinguloClient {
         modBus.addListener(NineTailsLight::register);
         modBus.addListener(AndroidWeaponLight::register);
         modBus.addListener(JetForgeRenderer::registerModels);
+        modBus.addListener(LureBeaconRenderer::registerModels);
         modBus.addListener(FluidCapsuleRenderer::registerModels);
         modBus.addListener(CoverModel::wrap);
         modBus.addListener(GlassJoinModel::wrap);     // ガラスの階段に接するガラスの面
@@ -224,6 +225,8 @@ public final class SinguloClient {
         event.registerEntityRenderer(SinguloEntities.FOUNDRY_OVERSEER.get(), FoundryOverseerRenderer::new);
         event.registerEntityRenderer(SinguloEntities.NINE_TAILS.get(), NineTailsRenderer::new);
         event.registerEntityRenderer(SinguloEntities.NINE_TAILS_ORB.get(), NineTailsOrbRenderer::new);
+        event.registerEntityRenderer(SinguloEntities.DROP_POD.get(), DropPodRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.LURE_BEACON.get(), LureBeaconRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.FACTORY_LINE.get(),
                 FactoryLineRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.ECHO_PROJECTOR.get(),
@@ -325,6 +328,7 @@ public final class SinguloClient {
         event.register(SinguloMenus.ANDROID_DELIVERY_PORT.get(), DeliveryPortScreen::new);
         event.register(SinguloMenus.RGB_DYE_STATION.get(), RgbDyeStationScreen::new);
         event.register(SinguloMenus.ANDROID_UPGRADE_BENCH.get(), AndroidUpgradeBenchScreen::new);
+        event.register(SinguloMenus.LURE_BEACON.get(), LureBeaconScreen::new);
         event.register(SinguloMenus.FOOD_PRINTER.get(), FoodPrinterScreen::new);
         event.register(SinguloMenus.ANDROID_SUPPLY_PORT.get(), SupplyPortScreen::new);
         event.register(SinguloMenus.DRONE_STATION.get(), DroneStationScreen::new);

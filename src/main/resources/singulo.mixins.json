@@ -41,6 +41,8 @@
     "SodiumRayleighVertexMixin",
     "SodiumRayleighColorMixin",
     "SodiumRayleighShaderMixin",
+    "SodiumRayleighRebuildMixin",
+    "SodiumLightTextureMixin",
     "DistantHorizonsLightmapMixin",
     "StaffHandProjectionMixin",
     "StaffHandItemMixin",

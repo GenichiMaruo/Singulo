@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "SCS",
+    " G "
+  ],
+  "key": {
+    "G": "#c:glass_blocks/colorless",
+    "C": "singulo:data_card_culture_data",
+    "S": "singulo:crystal_memory"
+  },
+  "result": {
+    "id": "singulo:lure_catalyst_4",
+    "count": 2
+  }
+}

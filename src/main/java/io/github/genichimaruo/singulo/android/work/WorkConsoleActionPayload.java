@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.android.work;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.data.SavedUuids;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;

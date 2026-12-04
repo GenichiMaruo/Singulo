@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -31,6 +32,16 @@ public class RayleighPanelRenderer extends SnapshotBlockRenderer<RayleighPanelBl
     private static final float FRAME = 1 / 16F, DROP = 0.0015F;
     /** 1辺の分け方（色を頂点ごとに決めるので、細かく分けるほど滑らか）。 */
     private static final int GRID = 4;
+    private static final int POINTS = GRID + 1;
+    private static final float[][] AXES = {
+            axis(FRAME, 1 - FRAME), axis(0, 1 - FRAME), axis(FRAME, 1), axis(0, 1)
+    };
+
+    private static float[] axis(float start, float end) {
+        float[] points = new float[POINTS];
+        for (int i = 0; i < POINTS; i++) points[i] = Mth.lerp(i / (float) GRID, start, end);
+        return points;
+    }
 
     public RayleighPanelRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -44,19 +55,20 @@ public class RayleighPanelRenderer extends SnapshotBlockRenderer<RayleighPanelBl
     }
 
     /**
-     * 目から見た向き dir（正規化済み）の空の色。頂点の法線は上向きにする（下向きだと、エンティティの陰影で下の面が暗く沈み、
-     * 真昼の空に見えない）。
+     * 目から見た向きの高さで空の色を決める。Vec3.normalize() と同じ長さ・しきい値を使う。
      */
-    static int skyColor(Vec3 dir, boolean lit) {
+    private static int skyColor(double dx, double dy, double dz, boolean lit) {
+        double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
         // 見上げる角度の sin（0 = 水平、1 = 真上）。下を向いた面なので、見えるときは正
-        float up = (float) Mth.clamp(dir.y, 0, 1);
+        float up = (float) Mth.clamp(length < 1.0E-4 ? 0 : dy / length, 0, 1);
         float t = (float) Math.pow(Mth.clamp((up - 0.05F) / 0.95F, 0, 1), 0.65);
         return lit ? FxDraw.lerpRgb(NOON_HORIZON, NOON_ZENITH, t) : FxDraw.lerpRgb(NIGHT_HORIZON, NIGHT_ZENITH, t);
     }
 
     @Override
     public void render(RayleighPanelBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        if (be.getLevel() == null || !(be.getBlockState().getBlock() instanceof RayleighPanelBlock panel)) {
+        Level level = be.getLevel();
+        if (level == null || !(be.getBlockState().getBlock() instanceof RayleighPanelBlock panel)) {
             return;
         }
         BlockPos pos = be.getBlockPos();
@@ -66,55 +78,63 @@ public class RayleighPanelRenderer extends SnapshotBlockRenderer<RayleighPanelBl
         }
         boolean lit = be.getBlockState().getValue(RayleighPanelBlock.LIT);
         // 隣にパネルがある辺は縁まで広げる
-        float x0 = panel.connects(be.getLevel(), pos, Direction.WEST) ? 0 : FRAME;
-        float x1 = panel.connects(be.getLevel(), pos, Direction.EAST) ? 1 : 1 - FRAME;
-        float z0 = panel.connects(be.getLevel(), pos, Direction.NORTH) ? 0 : FRAME;
-        float z1 = panel.connects(be.getLevel(), pos, Direction.SOUTH) ? 1 : 1 - FRAME;
+        boolean west = panel.connects(level, pos, Direction.WEST), east = panel.connects(level, pos, Direction.EAST);
+        boolean north = panel.connects(level, pos, Direction.NORTH), south = panel.connects(level, pos, Direction.SOUTH);
+        float[] xs = AXES[(west ? 1 : 0) + (east ? 2 : 0)];
+        float[] zs = AXES[(north ? 1 : 0) + (south ? 2 : 0)];
         VertexConsumer vc = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.entitySolid(FxDraw.WHITE));
         PoseStack.Pose last = pose.last();
         // 点いている間は自分で光る（周りの暗さに関係なく真昼の色）。消えていれば周りの明るさのまま
         int packed = lit ? FxDraw.FULL_BRIGHT : light;
-        float y = -DROP;
+        drawSky(vc, last, pos, eye, xs, zs, lit, packed);
+        // 角: 2つの隣はあるのに斜めの隣がない所（L字の内側の角）は、縁の角（1ドット）を描き足す
+        if (west && north) corner(level, panel, last, vc, pos, Direction.WEST, Direction.NORTH, 0, 0);
+        if (east && north) corner(level, panel, last, vc, pos, Direction.EAST, Direction.NORTH, 1 - FRAME, 0);
+        if (west && south) corner(level, panel, last, vc, pos, Direction.WEST, Direction.SOUTH, 0, 1 - FRAME);
+        if (east && south) corner(level, panel, last, vc, pos, Direction.EAST, Direction.SOUTH, 1 - FRAME, 1 - FRAME);
+    }
+
+    private static void drawSky(VertexConsumer vc, PoseStack.Pose last, BlockPos pos, Vec3 eye, float[] xs, float[] zs,
+                                boolean lit, int light) {
+        // 直前の列の5色だけを持つ。描画ごとに独立し、別スレッドや入れ子の描画が同じ配列を書き換えることもない。
+        int[] colors = new int[POINTS];
+        double dy = pos.getY() - DROP - eye.y;
+        double dx = pos.getX() + xs[0] - eye.x;
+        for (int k = 0; k < POINTS; k++) colors[k] = skyColor(dx, dy, pos.getZ() + zs[k] - eye.z, lit);
         for (int i = 0; i < GRID; i++) {
+            dx = pos.getX() + xs[i + 1] - eye.x;
+            int left = colors[0];
+            int right = skyColor(dx, dy, pos.getZ() + zs[0] - eye.z, lit);
+            colors[0] = right;
             for (int k = 0; k < GRID; k++) {
-                float ax = Mth.lerp(i / (float) GRID, x0, x1), bx = Mth.lerp((i + 1) / (float) GRID, x0, x1);
-                float az = Mth.lerp(k / (float) GRID, z0, z1), bz = Mth.lerp((k + 1) / (float) GRID, z0, z1);
-                // 下から見て表になる向き（法線は下）
-                vertex(vc, last, pos, eye, ax, y, az, lit, packed);
-                vertex(vc, last, pos, eye, bx, y, az, lit, packed);
-                vertex(vc, last, pos, eye, bx, y, bz, lit, packed);
-                vertex(vc, last, pos, eye, ax, y, bz, lit, packed);
+                int nextLeft = colors[k + 1];
+                int nextRight = skyColor(dx, dy, pos.getZ() + zs[k + 1] - eye.z, lit);
+                vertex(vc, last, xs[i], -DROP, zs[k], left, light, 1);
+                vertex(vc, last, xs[i + 1], -DROP, zs[k], right, light, 1);
+                vertex(vc, last, xs[i + 1], -DROP, zs[k + 1], nextRight, light, 1);
+                vertex(vc, last, xs[i], -DROP, zs[k + 1], nextLeft, light, 1);
+                colors[k + 1] = nextRight;
+                left = nextLeft;
+                right = nextRight;
             }
         }
-        // 角: 2つの隣はあるのに斜めの隣がない所（L字の内側の角）は、縁の角（1ドット）を描き足す
-        corner(be, panel, last, vc, pos, eye, lit, packed, Direction.WEST, Direction.NORTH, 0, 0);
-        corner(be, panel, last, vc, pos, eye, lit, packed, Direction.EAST, Direction.NORTH, 1 - FRAME, 0);
-        corner(be, panel, last, vc, pos, eye, lit, packed, Direction.WEST, Direction.SOUTH, 0, 1 - FRAME);
-        corner(be, panel, last, vc, pos, eye, lit, packed, Direction.EAST, Direction.SOUTH, 1 - FRAME, 1 - FRAME);
     }
 
     /** 縁の角の1ドット: 投影面は辺ごとに縁まで広げるので、2辺とも広げると角まで空になる。斜めの隣がなければ、そこに縁を戻す。 */
-    private static void corner(RayleighPanelBlockEntity be, RayleighPanelBlock panel, PoseStack.Pose last, VertexConsumer vc, BlockPos pos,
-                               Vec3 eye, boolean lit, int packed, Direction a, Direction b, float cx, float cz) {
-        var level = be.getLevel();
-        if (level == null || !panel.connects(level, pos, a) || !panel.connects(level, pos, b)
-                || level.getBlockState(pos.relative(a).relative(b)).is(panel)) {
-            return;
-        }
+    private static void corner(Level level, RayleighPanelBlock panel, PoseStack.Pose last, VertexConsumer vc, BlockPos pos,
+                               Direction a, Direction b, float cx, float cz) {
+        if (level.getBlockState(pos.relative(a).relative(b)).is(panel)) return;
         int rgb = panel.lab() ? LAB_FRAME : MADE_FRAME;
         int light = net.minecraft.client.renderer.LevelRenderer.getLightCoords(level, pos.below());
         float y = -DROP * 2;
-        for (float[] v : new float[][] {{cx, cz}, {cx + FRAME, cz}, {cx + FRAME, cz + FRAME}, {cx, cz + FRAME}}) {
-            vc.addVertex(last, v[0], y, v[1]).setColor((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, 255).setUv(0.5F, 0.5F)
-                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(last, 0, -1, 0);
-        }
+        vertex(vc, last, cx, y, cz, rgb, light, -1);
+        vertex(vc, last, cx + FRAME, y, cz, rgb, light, -1);
+        vertex(vc, last, cx + FRAME, y, cz + FRAME, rgb, light, -1);
+        vertex(vc, last, cx, y, cz + FRAME, rgb, light, -1);
     }
 
-    private static void vertex(VertexConsumer vc, PoseStack.Pose last, BlockPos pos, Vec3 eye, float x, float y, float z, boolean lit,
-                               int light) {
-        Vec3 dir = new Vec3(pos.getX() + x - eye.x, pos.getY() + y - eye.y, pos.getZ() + z - eye.z).normalize();
-        int rgb = skyColor(dir, lit);
+    private static void vertex(VertexConsumer vc, PoseStack.Pose last, float x, float y, float z, int rgb, int light, int normalY) {
         vc.addVertex(last, x, y, z).setColor((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, 255).setUv(0.5F, 0.5F)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(last, 0, 1, 0);
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(last, 0, normalY, 0);
     }
 }

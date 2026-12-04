@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.client;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexMultiConsumer;
@@ -24,8 +25,11 @@ import org.jspecify.annotations.Nullable;
 /** Translucent weapon surfaces, drawn after opaque entities and block entities. */
 public final class AndroidWeaponLight {
     private AndroidWeaponLight() {}
-    private static final OutputTarget LAYER = new OutputTarget("singulo_weapon", () -> Minecraft.useShaderTransparency()
-            ? Minecraft.getInstance().levelRenderer.getItemEntityTarget() : WeaponTransparency.weaponTarget());
+    private static final OutputTarget LAYER = new OutputTarget("singulo_weapon", () -> {
+        RenderTarget capture = WeaponTransparency.captureTarget();
+        return capture != null ? capture : Minecraft.useShaderTransparency()
+                ? Minecraft.getInstance().levelRenderer.getItemEntityTarget() : WeaponTransparency.weaponTarget();
+    });
     private static final RenderPipeline BLADE_PIPELINE = blade(false);
     private static final RenderPipeline LAYER_BLADE_PIPELINE = blade(true);
     private static final RenderPipeline FABULOUS_GLOW_PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
@@ -88,6 +92,9 @@ public final class AndroidWeaponLight {
 
     private static final MultiBufferSource.BufferSource BATCH = weaponBuffers();
     private static boolean queued;
+    private static boolean weaponsQueued;
+    private static boolean lensPending;
+    private static boolean lensedForTerrain;
     private static boolean drawingTerrain;
     private static boolean queuedJets, jetsForParticles;
     private static final org.joml.Matrix4f terrainView = new org.joml.Matrix4f();
@@ -111,6 +118,17 @@ public final class AndroidWeaponLight {
         return RenderType.create(id, RenderSetup.builder(layered ? LAYER_BLADE_PIPELINE : BLADE_PIPELINE)
                 .setOutputTarget(target).withTexture("Sampler0", AndroidRenderer.Variant.BLADE.texture)
                 .useOverlay().sortOnUpload().bufferSize(1536).createRenderSetup());
+    }
+
+    private static boolean worldLayerActive() {
+        // Fast/Fancy batches are drawn only from the terrain wrap.
+        return GlowDepth.inWorld() && !AndroidRenderer.inGui && !GravitationalLensing.shaderPackInUse()
+                && (Minecraft.useShaderTransparency() || WeaponTerrainHook.active());
+    }
+
+    /** Android equipment drawn with vanilla lightning outside the layered world pass. */
+    static VertexConsumer lightning(MultiBufferSource buffers, Layer layer) {
+        return worldLayerActive() ? buffer(buffers, layer) : buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.lightning());
     }
 
     static MultiBufferSource worldBuffers(MultiBufferSource original) {
@@ -141,6 +159,7 @@ public final class AndroidWeaponLight {
         if (source != BATCH) return;
         queued = true;
         if (actual == NineTailsLight.LAYER_PLASMA && !Minecraft.useShaderTransparency()) queuedJets = true;
+        for (Layer layer : DRAW_ORDER) if (actual == layer.layered(Minecraft.useShaderTransparency())) weaponsQueued = true;
     }
 
     private static void flush(org.joml.Matrix4fc view) {
@@ -158,14 +177,56 @@ public final class AndroidWeaponLight {
         terrainView.set(view);
         if (queued && Minecraft.useShaderTransparency()) {
             queued = false;
+            weaponsQueued = false;
             flush(view);
+        }
+    }
+
+    static boolean canPrepareLensing() {
+        return weaponsQueued && (Minecraft.useShaderTransparency() || WeaponTerrainHook.active());
+    }
+
+    /** Only android surfaces enter the lens. The forge and Nine Tails keep their own composition order. */
+    static void prepareLensing(RenderTarget main, org.joml.Matrix4fc view) {
+        boolean fabulous = Minecraft.useShaderTransparency();
+        RenderTarget itemLayer = fabulous ? Minecraft.getInstance().levelRenderer.getItemEntityTarget() : null;
+        if (fabulous && itemLayer == null) return;
+        var stack = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
+        stack.pushMatrix();
+        try {
+            stack.set(view);
+            WeaponTransparency.capture(main, itemLayer, () -> {
+                for (Layer role : DRAW_ORDER) BATCH.endBatch(role.layered(fabulous));
+            });
+            terrainView.set(view);
+            weaponsQueued = false;
+            lensPending = true;
+        } finally {
+            stack.popMatrix();
+        }
+    }
+
+    @Nullable
+    static RenderTarget lensTarget() {
+        return lensPending ? WeaponTransparency.capturedLayer() : null;
+    }
+
+    static void finishLensing() {
+        if (!lensPending) return;
+        lensPending = false;
+        if (Minecraft.useShaderTransparency()) {
+            WeaponTransparency.resolveLensed(Minecraft.getInstance().levelRenderer.getItemEntityTarget());
+        } else {
+            lensedForTerrain = true;
         }
     }
 
     public static boolean beginTerrain() {
         if (!queued || Minecraft.useShaderTransparency()) return false;
         queued = false;
-        WeaponTransparency.begin(Minecraft.getInstance().getMainRenderTarget(), () -> flush(terrainView));
+        WeaponTransparency.begin(Minecraft.getInstance().getMainRenderTarget(), () -> flush(terrainView), lensedForTerrain);
+        lensedForTerrain = false;
+        weaponsQueued = false;
         drawingTerrain = true;
         return true;
     }

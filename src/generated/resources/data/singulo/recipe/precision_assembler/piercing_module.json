@@ -16,11 +16,15 @@
     {
       "ingredient": "#c:plates/steel",
       "count": 2
+    },
+    {
+      "ingredient": "singulo:tactical_composite",
+      "count": 2
     }
   ],
   "shape": [
     "     ",
-    "  B  ",
+    " DBD ",
     " CAC ",
     "  B  ",
     "     "

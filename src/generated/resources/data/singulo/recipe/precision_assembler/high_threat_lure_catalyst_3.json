@@ -1,0 +1,44 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 3,
+  "time": 200,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": "singulo:lure_catalyst_3",
+      "count": 1
+    },
+    {
+      "ingredient": "singulo:tactical_composite",
+      "count": 8
+    },
+    {
+      "ingredient": "singulo:particle_focus_lens",
+      "count": 1
+    },
+    {
+      "ingredient": "singulo:gravity_well_core",
+      "count": 1
+    },
+    {
+      "ingredient": "singulo:regenerative_plating",
+      "count": 1
+    },
+    {
+      "ingredient": "singulo:jamming_signal_core",
+      "count": 1
+    }
+  ],
+  "shape": [
+    "  B  ",
+    " CBD ",
+    "BBABB",
+    " EBF ",
+    "  B  "
+  ],
+  "result": {
+    "id": "singulo:high_threat_lure_catalyst_3",
+    "count": 1
+  }
+}

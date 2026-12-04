@@ -135,12 +135,12 @@ public final class MachineResultGameTests {
         mk1.enchant(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.THORNS), 2);
         mk1.set(DataComponents.CUSTOM_NAME, Component.literal("Guard plate"));
         ItemStack mk2 = assembleUpgrade(h, "android_armor_plate_2", mk1, stack("nihonium_plate", 4), stack("superconducting_coil", 2),
-                stack("entangled_element", 1));
+                stack("entangled_element", 1), stack("tactical_composite", 1));
         h.assertTrue(mk2.is(stack("android_armor_plate_2", 1).getItem()), "Mk2 の装甲板ができない: " + mk2);
         h.assertTrue(mk2.getEnchantments().equals(mk1.getEnchantments()) && mk2.getHoverName().equals(mk1.getHoverName()),
                 "Mk2 がエンチャントか名前を引き継がない");
         ItemStack mk3 = assembleUpgrade(h, "android_armor_plate_3", mk2, stack("collapsar_ingot", 2), stack("collapsar_lining", 2),
-                stack("degenerate_nucleus", 1));
+                stack("degenerate_nucleus", 1), stack("tactical_composite", 3));
         h.assertTrue(mk3.is(stack("android_armor_plate_3", 1).getItem()), "Mk3 の装甲板ができない: " + mk3);
         h.assertTrue(mk3.getEnchantments().equals(mk1.getEnchantments()) && mk3.getHoverName().equals(mk1.getHoverName()),
                 "Mk3 がエンチャントか名前を引き継がない");
@@ -158,7 +158,7 @@ public final class MachineResultGameTests {
         mk1.enchant(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS), 5);
         mk1.enchant(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.LOOTING), 3);
         ItemStack mk2 = assembleUpgrade(h, "android_weapon_module_2", mk1, stack("entangled_element", 2), stack("nihonium_plate", 2),
-                stack("quantum_computing_module", 1));
+                stack("quantum_computing_module", 1), stack("tactical_composite", 1));
         h.assertTrue(mk2.is(stack("android_weapon_module_2", 1).getItem()) && mk2.getEnchantments().equals(mk1.getEnchantments()),
                 "出力増幅器 Mk2 がエンチャントを引き継がない: " + mk2);
         h.succeed();

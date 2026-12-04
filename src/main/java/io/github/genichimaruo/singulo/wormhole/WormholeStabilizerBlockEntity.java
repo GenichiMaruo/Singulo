@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.wormhole;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.item.ExoticCharge;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
@@ -227,7 +228,7 @@ public class WormholeStabilizerBlockEntity extends io.github.genichimaruo.singul
         ItemStackHandler saved = new ItemStackHandler(SLOTS);
         io.github.genichimaruo.singulo.compat.NbtCompat.deserialize(saved, registries, tag.getCompoundOrEmpty("items"));
         for (int i = 0; i < SLOTS; i++) {
-            items.setStackInSlot(i, i < saved.getSlots() ? saved.getStackInSlot(i) : ItemStack.EMPTY);
+            items.setStackInSlot(i, saved.getStackInSlot(i));
         }
         energy.setEnergy(tag.getIntOr("energy", 0));
         int[] p = tag.getIntArray("progress").orElseGet(() -> new int[0]);

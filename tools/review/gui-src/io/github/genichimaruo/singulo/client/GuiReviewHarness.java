@@ -12,6 +12,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
@@ -139,7 +141,12 @@ public final class GuiReviewHarness {
                 if ((Boolean) field(mc.screen, "fresh")) throw new IllegalStateException("New order toggle did not disable");
                 phase++;
             }
-            case 10 -> { capture(mc, "console-order-confirmation"); openBlock(mc, RACK); phase++; }
+            case 10 -> {
+                capture(mc, "console-order-confirmation");
+                verifyCrewSelection((WorkConsoleScreen) mc.screen);
+                openBlock(mc, RACK);
+                phase++;
+            }
             case 11 -> {
                 require(mc, RecipeRackScreen.class);
                 capture(mc, "recipe-rack");
@@ -384,6 +391,57 @@ public final class GuiReviewHarness {
         var field = target.getClass().getDeclaredField(name);
         field.setAccessible(true);
         field.set(target, value);
+    }
+
+    /** Feed preview snapshots to the open confirmation screen, then select workers through their real rows. */
+    private static void verifyCrewSelection(WorkConsoleScreen screen) throws Exception {
+        var mining = new CompoundTag();
+        mining.putInt("skills", 1);
+        var felling = new CompoundTag();
+        felling.putInt("skills", 2);
+        var requirements = new ListTag();
+        requirements.add(mining);
+        requirements.add(felling);
+        var workers = new ListTag();
+        for (var skill : List.of(mining, felling)) {
+            var worker = skill.copy();
+            worker.putUUID("id", new UUID(0, workers.size() + 1));
+            workers.add(worker);
+        }
+        var plan = new CompoundTag();
+        plan.putBoolean("ok", true);
+        plan.put("target", new ItemStack(Items.OAK_PLANKS).save(Minecraft.getInstance().level.registryAccess()));
+        plan.putLong("count", 1);
+        plan.put("requirements", requirements);
+        var view = new CompoundTag();
+        view.put("plan", plan);
+        view.put("androids", workers);
+        var receive = WorkConsoleMenu.class.getDeclaredMethod("receive", CompoundTag.class);
+        receive.setAccessible(true);
+        receive.invoke(screen.getMenu(), view);
+        screen.containerTick();
+
+        var canStart = WorkConsoleScreen.class.getDeclaredMethod("canStart");
+        canStart.setAccessible(true);
+        if (!(boolean) canStart.invoke(screen)) throw new IllegalStateException("Automatic crew could not split two steps");
+        var popup = (Popup) field(screen, "orderPop");
+        int rowX = popup.x + 140, firstY = popup.bodyY() + 44, secondY = firstY + 16;
+        screen.mouseClicked(rowX, firstY, 0);
+        if ((boolean) canStart.invoke(screen)) throw new IllegalStateException("Selecting only the miner covered felling");
+        screen.mouseClicked(rowX, secondY, 0);
+        if (!(boolean) canStart.invoke(screen)) throw new IllegalStateException("Selecting both specialists did not cover both steps");
+        screen.mouseClicked(rowX, firstY, 0);
+        if ((boolean) canStart.invoke(screen)) throw new IllegalStateException("Selecting only the feller covered mining");
+        screen.mouseClicked(rowX, secondY, 0);
+
+        var combined = new CompoundTag();
+        combined.putInt("skills", mining.getInt("skills") | felling.getInt("skills"));
+        requirements.clear();
+        requirements.add(combined);
+        receive.invoke(screen.getMenu(), view);
+        screen.containerTick();
+        if ((boolean) canStart.invoke(screen)) throw new IllegalStateException("Two specialists could split a single step");
+        Singulo.LOGGER.info("SINGULO_CREW_SELECTION_COMPLETE");
     }
 
     /** Controlled UI fixture: six steps and six worker rows, including unloaded workers. */

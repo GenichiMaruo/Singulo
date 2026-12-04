@@ -8,9 +8,11 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /** 粒子加速器とペンローズ・リアクターの形の判定（ほかの決まった形は Shapes）。コントローラの位置から探す。 */
 public final class Structures {
@@ -26,28 +28,41 @@ public final class Structures {
      * @return リングの一辺。形成できなければ 0
      */
     public static int findRing(Level level, BlockPos controller) {
-        for (Direction dir : Direction.Plane.HORIZONTAL) {
-            BlockPos start = controller.relative(dir);
-            if (level.isLoaded(start) && isRingBlock(level.getBlockState(start))) {
-                int side = ringFrom(level, start);
-                if (side > 0) {
-                    return side;
-                }
-            }
-        }
-        return 0;
+        Ring ring = inspectRing(level, controller, false);
+        return ring == null ? 0 : ring.side();
     }
 
     /** コントローラからリングへの向き（形成できていなければ null）。搬入出ポートはコントローラの左右に置く。 */
     @org.jspecify.annotations.Nullable
     public static Direction ringDirection(Level level, BlockPos controller) {
+        Ring ring = inspectRing(level, controller, false);
+        return ring == null ? null : ring.direction();
+    }
+
+    record Ring(Direction direction, int side) {}
+
+    @Nullable
+    static Ring inspectRing(Level level, BlockPos controller, boolean refreshTracks) {
+        Ring first = null;
         for (Direction dir : Direction.Plane.HORIZONTAL) {
             BlockPos start = controller.relative(dir);
-            if (level.isLoaded(start) && isRingBlock(level.getBlockState(start)) && ringFrom(level, start) > 0) {
-                return dir;
+            if (!level.isLoaded(start)) continue;
+            BlockState state = level.getBlockState(start);
+            int side;
+            if (refreshTracks && level instanceof ServerLevel server && state.getBlock() instanceof AcceleratorPartBlock) {
+                // Also repair disconnected tracks and old saves, even after finding the working ring.
+                side = AcceleratorPartBlock.refreshAndFindSide(server, start);
+            } else if (first == null && isRingBlock(state)) {
+                side = ringFrom(level, start);
+            } else {
+                continue;
+            }
+            if (first == null && side > 0 && isRingBlock(state)) {
+                first = new Ring(dir, side);
+                if (!refreshTracks) return first;
             }
         }
-        return null;
+        return first;
     }
 
     /** 加速器のコントローラの左右にある搬入出ポート。 */
@@ -84,21 +99,18 @@ public final class Structures {
                 }
             }
         }
-        int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
-        for (BlockPos p : ring) {
-            minX = Math.min(minX, p.getX());
-            maxX = Math.max(maxX, p.getX());
-            minZ = Math.min(minZ, p.getZ());
-            maxZ = Math.max(maxZ, p.getZ());
-        }
-        int side = maxX - minX + 1;
-        if (side != maxZ - minZ + 1 || side < RING_MIN_SIDE || side > RING_MAX_SIDE || ring.size() != 4 * (side - 1)) {
+        return ringSide(level, ring, BoundingBox.encapsulatingPositions(ring).orElseThrow());
+    }
+
+    static int ringSide(Level level, Set<BlockPos> ring, BoundingBox bounds) {
+        int side = bounds.getXSpan();
+        if (side != bounds.getZSpan() || side < RING_MIN_SIDE || side > RING_MAX_SIDE || ring.size() != 4 * (side - 1)) {
             return 0;
         }
         int magnets = 0;
         for (BlockPos p : ring) {
-            boolean edgeX = p.getX() == minX || p.getX() == maxX;
-            boolean edgeZ = p.getZ() == minZ || p.getZ() == maxZ;
+            boolean edgeX = p.getX() == bounds.minX() || p.getX() == bounds.maxX();
+            boolean edgeZ = p.getZ() == bounds.minZ() || p.getZ() == bounds.maxZ();
             if (!edgeX && !edgeZ) {
                 return 0;
             }
@@ -113,7 +125,7 @@ public final class Structures {
         return magnets >= side - 1 ? side : 0;
     }
 
-    private static boolean isRingBlock(BlockState s) {
+    static boolean isRingBlock(BlockState s) {
         MultiblockPart.Role r = role(s);
         return r == MultiblockPart.Role.ACCELERATOR_TUBE || r == MultiblockPart.Role.FOCUSING_MAGNET;
     }

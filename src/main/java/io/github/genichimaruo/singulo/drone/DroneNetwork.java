@@ -50,6 +50,7 @@ public class DroneNetwork extends SavedData {
     /** 1便の記録。 */
     public static final class Flight {
         public final long id;
+        long registrationOrder;
         /** 受け持つステーションと枠（ステーションが壊されたら null）。 */
         @Nullable
         public BlockPos station;
@@ -205,15 +206,8 @@ public class DroneNetwork extends SavedData {
     /** 便の一覧の写し。便の追加・削除まで使い回す。 */
     @Nullable
     private List<Flight> flightList;
-    /**
-     * 1 tick ごとに作り直す控え（便の行き先・段階は tick の途中でも変わるので、その tick の間だけ使う）: ポートごとの便
-     * （そこで積む・そこへ届ける）と、持ち主ごとの帰りかけの便。ポートやステーションが毎 tick すべての便を回さずに済む。
-     */
-    private long tickIndexAt = Long.MIN_VALUE;
-    @Nullable
-    private Map<Long, List<Flight>> byPort;
-    @Nullable
-    private Map<UUID, List<Flight>> returningByOwner;
+    private final DroneFlightIndex dispatchIndex = new DroneFlightIndex();
+    private long nextRegistrationOrder;
     /** 読み込まれているステーション（持ち主ごと。保存しない。ステーションが読み込まれる・外れるたびに出し入れする）。 */
     private final Map<UUID, Map<Long, DroneStationBlockEntity>> stations = new java.util.HashMap<>();
     private static final UUID NO_OWNER = new UUID(0, 0);
@@ -318,19 +312,19 @@ public class DroneNetwork extends SavedData {
         return flightList;
     }
 
-    private void forgetIndex() {
-        flightList = null;
-        byPort = null;
-        returningByOwner = null;
-    }
-
     private void register(Flight f) {
         Flight previous = flights.put(f.id, f);
-        if (previous != null) unindex(previous);
+        if (previous != null) {
+            unindex(previous);
+            dispatchIndex.removed(previous);
+        }
+        // Replacing an ID keeps its original position in the linked flight map (including on NBT load).
+        f.registrationOrder = previous == null ? nextRegistrationOrder++ : previous.registrationOrder;
         if (f.originalSlot != null) {
             flightsBySlot.computeIfAbsent(f.originalSlot, key -> new ArrayList<>(1)).add(f);
         }
-        forgetIndex();
+        flightList = null;
+        dispatchIndex.membershipChanged(f);
     }
 
     private void unindex(Flight f) {
@@ -342,40 +336,14 @@ public class DroneNetwork extends SavedData {
 
     /** port で積む・port へ届ける便（その tick の控え。使う側で段階と場所を確かめること）。 */
     public List<Flight> flightsAt(BlockPos port, long now) {
-        tickIndex(now);
-        return byPort.getOrDefault(port.asLong(), List.of());
+        dispatchIndex.refresh(now, flights);
+        return dispatchIndex.flightsAt(port);
     }
 
     /** owner の帰りかけの便（その tick の控え。使う側で段階を確かめること）。 */
     public List<Flight> returning(@Nullable UUID owner, long now) {
-        tickIndex(now);
-        return returningByOwner.getOrDefault(owner == null ? NO_OWNER : owner, List.of());
-    }
-
-    private void tickIndex(long now) {
-        if (byPort != null && returningByOwner != null && tickIndexAt == now) {
-            return;
-        }
-        Map<Long, List<Flight>> ports = new java.util.HashMap<>();
-        Map<UUID, List<Flight>> returning = new java.util.HashMap<>();
-        for (Flight f : flights.values()) {
-            if (f.from != null) {
-                ports.computeIfAbsent(f.from.asLong(), k -> new ArrayList<>()).add(f);
-            }
-            if (f.to != null && !f.to.equals(f.from)) {
-                ports.computeIfAbsent(f.to.asLong(), k -> new ArrayList<>()).add(f);
-            }
-            if (f.homeGate != null && !f.homeGate.equals(f.from) && !f.homeGate.equals(f.to)) {
-                ports.computeIfAbsent(f.homeGate.asLong(), k -> new ArrayList<>()).add(f);   // 帰りにくぐる口
-            }
-            // 別の次元から来ている便は、こちらの仕事に回さない（家のステーションへ帰す）
-            if (f.stage == RETURN && f.homeDim == null) {
-                returning.computeIfAbsent(f.owner == null ? NO_OWNER : f.owner, k -> new ArrayList<>()).add(f);
-            }
-        }
-        byPort = ports;
-        returningByOwner = returning;
-        tickIndexAt = now;
+        dispatchIndex.refresh(now, flights);
+        return dispatchIndex.returning(ownerKey(owner));
     }
 
     // ------------------------------------------------------------------ ステーション
@@ -395,20 +363,28 @@ public class DroneNetwork extends SavedData {
         return stations.getOrDefault(ownerKey(owner), Map.of()).values();
     }
 
-    private static UUID ownerKey(@Nullable UUID owner) {
+    static UUID ownerKey(@Nullable UUID owner) {
         return owner == null ? NO_OWNER : owner;
     }
 
     public void remove(Flight f) {
         if (flights.remove(f.id, f)) {
             unindex(f);
-            forgetIndex();
+            flightList = null;
+            dispatchIndex.removed(f);
             setDirty();
         }
     }
 
     /** 段階を進める（記録を保存し直す）。 */
     public void changed() {
+        dispatchIndex.unknownChange();
+        setDirty();
+    }
+
+    /** Route fields are sampled together when the current tick's view is next refreshed. */
+    public void changed(Flight f) {
+        if (flights.get(f.id) == f) dispatchIndex.routeChanged(f);
         setDirty();
     }
 
@@ -448,7 +424,7 @@ public class DroneNetwork extends SavedData {
             f.stage = stage;
             f.progress = 0;
             f.docked = false;
-            setDirty();
+            changed(f);
         }
     }
 
@@ -461,7 +437,7 @@ public class DroneNetwork extends SavedData {
         f.docked = false;
         f.relayDim = null;                                // 前の便のワームホールの行き先を持ち越さない
         f.relayTo = null;
-        setDirty();
+        changed(f);
     }
 
     /** 見えない飛行のまま次の段階へ（前の目的地から次の目的地までの時間で着く）。 */
@@ -479,7 +455,7 @@ public class DroneNetwork extends SavedData {
         BlockPos t = f.target();
         double d = t == null || was == null ? 0 : travel(Vec3.atCenterOf(was), Vec3.atCenterOf(t));
         f.arriveAt = now + (long) Math.ceil(d / (SPEED * f.kind.speed)) + 20;
-        setDirty();
+        changed(f);
     }
 
     // ------------------------------------------------------------------ 保存

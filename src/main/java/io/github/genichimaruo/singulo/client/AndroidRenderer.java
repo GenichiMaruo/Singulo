@@ -6,7 +6,6 @@ import com.mojang.math.Axis;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.AndroidUpgrades;
 import io.github.genichimaruo.singulo.android.AxeAndroid;
-import io.github.genichimaruo.singulo.android.AndroidUpgrades;
 import io.github.genichimaruo.singulo.android.ShiftAndroid;
 import io.github.genichimaruo.singulo.android.BitAndroid;
 import io.github.genichimaruo.singulo.android.BladeAndroid;
@@ -114,6 +113,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
         addLayer(new SparkLayer(this));
         addLayer(new ShiftLayer(this));
         addLayer(new Solar(this));
+        addLayer(new RaidCommanderLayer(this));          // 防衛戦の指揮官の背中の光の陣
         addLayer(new Pickaxe(this));
         addLayer(new Tanks(this));
         addLayer(new Thrusters(this));

@@ -15,6 +15,7 @@
         { "name": "DepthParams", "type": "float", "count": 2, "values": [ 1.0, 0.1 ] },
         { "name": "Aspect", "type": "float", "count": 1, "values": [ 1.0 ] },
         { "name": "Focal", "type": "float", "count": 1, "values": [ 0.7 ] },
-        { "name": "UseDepth", "type": "float", "count": 1, "values": [ 1.0 ] }
+        { "name": "UseDepth", "type": "float", "count": 1, "values": [ 1.0 ] },
+        { "name": "WeaponLayer", "type": "int", "count": 1, "values": [ 0 ] }
     ]
 }

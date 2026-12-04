@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.data.ConfiguredFluidTank;
 
@@ -66,38 +67,7 @@ public class CryogenicTurbineBlockEntity extends io.github.genichimaruo.singulo.
             setChanged();
         }
     };
-    /** ホッパーなど: 入口へ入れて、出口から取り出す。 */
-    private final IItemHandler automation = new IItemHandler() {
-        @Override
-        public int getSlots() {
-            return 2;
-        }
-
-        @Override
-        public ItemStack getStackInSlot(int slot) {
-            return items.getStackInSlot(slot);
-        }
-
-        @Override
-        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            return slot == 0 ? items.insertItem(0, stack, simulate) : stack;
-        }
-
-        @Override
-        public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            return slot == 1 ? items.extractItem(1, amount, simulate) : ItemStack.EMPTY;
-        }
-
-        @Override
-        public int getSlotLimit(int slot) {
-            return items.getSlotLimit(slot);
-        }
-
-        @Override
-        public boolean isItemValid(int slot, ItemStack stack) {
-            return slot == 0 && items.isItemValid(0, stack);
-        }
-    };
+    private final IItemHandler automation = new GeneratorAutomationSlots(items);
     private int hot;
     private double rate, coolantCredit;
     private boolean standby;

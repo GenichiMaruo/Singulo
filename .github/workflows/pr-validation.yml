@@ -59,12 +59,18 @@ jobs:
     timeout-minutes: 60
     env:
       JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
-      ORG_GRADLE_PROJECT_singuloNative: 'false'
+      ORG_GRADLE_PROJECT_singuloNative: 'true'
+      ORG_GRADLE_PROJECT_singuloNativeBundle: build/native-bundle
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: native-${{ github.sha }}-*
+          path: build/native-bundle
+          merge-multiple: true
       - name: Test Linux x64 native kernels
         run: cargo test --locked --manifest-path native/Cargo.toml
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -89,15 +95,15 @@ jobs:
       - name: Build and run required GameTests
         shell: bash
         run: |
-          bash ./gradlew --no-daemon --max-workers=2 build runGameTestServer -PtestTickRate=200
+          bash ./gradlew --daemon --max-workers=2 build runGameTestServer -PtestTickRate=200
       - name: Require all NeoForge GameTests
-        run: python3 tools/check_release_2612.py --loader neoforge --build-dir build
+        run: python3 tools/check_release_2612.py --loader neoforge --build-dir build --require-native-bundle
       - name: Verify weapon layers through glass in Fancy and Fabulous
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
         run: |
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/android-weapon.gradle runClient
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/android-weapon.gradle runClient
           grep -q 'SINGULO_ANDROID_WEAPON_REVIEW_COMPLETE 24' build/android-weapon-review/logs/latest.log
           grep -q 'AndroidWeaponTerrainMixin applied: terrain draws' build/android-weapon-review/logs/latest.log
           test "$(ls build/android-weapon-review/screenshots/*.png | wc -l)" -eq 24
@@ -107,7 +113,7 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
-        run: xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/gui.gradle runClient -PmachineGuiReview
+        run: xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/gui.gradle runClient -PmachineGuiReview
       - name: Require GUI captures
         run: |
           test "$(ls build/gui-review/screenshots/*.png | wc -l)" -eq 272
@@ -118,8 +124,6 @@ jobs:
           grep -q 'SINGULO_JEI_SYNC_COMPLETE' build/gui-review/logs/latest.log
           grep -q 'SINGULO_GLASS_MODELS_COMPLETE before-reload' build/gui-review/logs/latest.log
           grep -q 'SINGULO_GLASS_MODELS_COMPLETE after-reload' build/gui-review/logs/latest.log
-      - name: Install PNG validation dependency
-        run: python3 -m pip install -r tools/review/requirements.txt
       - name: Verify inventory pixels in exported PNGs
         run: python3 tools/review/check_gui_png.py
       - name: Verify cosmic screen values and independent port tooltips in five languages
@@ -128,7 +132,7 @@ jobs:
           ALSOFT_DRIVERS: 'null'
         run: |
           python3 tools/review/prepare_gui.py --cosmic
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/gui.gradle runClient -PmachineGuiReview -PcosmicGuiReview
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/gui.gradle runClient -PmachineGuiReview -PcosmicGuiReview
           grep -q 'SINGULO_MACHINE_GUI_COMPLETE 35' build/cosmic-gui-review/logs/latest.log
           test "$(grep -c 'SINGULO_COSMIC_GUI_REGIONS ' build/cosmic-gui-review/logs/latest.log)" -eq 35
           test "$(ls build/cosmic-gui-review/screenshots/machine-*.png | wc -l)" -eq 35
@@ -138,7 +142,7 @@ jobs:
           ALSOFT_DRIVERS: 'null'
         run: |
           python3 tools/review/prepare_gui.py --cosmic-world
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/cosmic.gradle runClient
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/cosmic.gradle runClient
           grep -q 'SINGULO_COSMIC_COMPLETE 18' build/cosmic-review/logs/latest.log
           grep -q 'SINGULO_COSMIC_GEOMETRY_COMPLETE 144 outward quads' build/cosmic-review/logs/latest.log
           grep -q 'SINGULO_PIPE_ARROW_GEOMETRY_COMPLETE 24 external-surface cases' build/cosmic-review/logs/latest.log
@@ -151,7 +155,7 @@ jobs:
           ALSOFT_DRIVERS: 'null'
         run: |
           python3 tools/review/prepare_occlusion.py
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/occlusion.gradle runClient
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/occlusion.gradle runClient
           grep -q 'SINGULO_OCCLUSION_COMPLETE 9' build/occlusion-review/logs/latest.log
       - name: Verify fifteen gravitational lenses on a real software-rendered client
         env:
@@ -159,7 +163,7 @@ jobs:
           ALSOFT_DRIVERS: 'null'
         run: |
           python3 tools/review/prepare_lensing.py
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/lensing.gradle runClient
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/lensing.gradle runClient
           grep -q 'SINGULO_LENSING_MANY_COMPLETE traced=15' build/lensing-review/logs/latest.log
           grep -q 'SINGULO_LENSING_FRAME_TIME holes=15' build/lensing-review/logs/latest.log
       - name: Verify mob outlines through opaque walls and invisibility
@@ -168,7 +172,7 @@ jobs:
           ALSOFT_DRIVERS: 'null'
         run: |
           python3 tools/review/prepare_outline.py
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/outline.gradle runClient
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/outline.gradle runClient
           grep -q 'SINGULO_OUTLINE_COMPLETE 4 5' build/outline-review/logs/latest.log
           test "$(grep -c 'SINGULO_OUTLINE_ENTITY phase=' build/outline-review/logs/latest.log)" -eq 20
           test "$(ls build/outline-review/screenshots/outline-*.png | wc -l)" -eq 5
@@ -178,7 +182,7 @@ jobs:
           ALSOFT_DRIVERS: 'null'
         run: |
           python3 tools/review/prepare_rayleigh.py
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/rayleigh.gradle runClient
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/rayleigh.gradle runClient
           grep -q 'SINGULO_RAYLEIGH_COMPLETE 256 4' build/rayleigh-review/logs/latest.log
           python3 tools/review/check_rayleigh_png.py build/rayleigh-review/screenshots
       - name: Save build outputs and validation logs
@@ -186,6 +190,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pr-validation-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          compression-level: 1
           if-no-files-found: warn
           path: |
             build/rayleigh-review/logs/
@@ -231,7 +236,7 @@ jobs:
           python-version: '3.12'
       - name: Prepare disposable light review world
         run: |
-          bash ./gradlew --no-daemon --max-workers=2 runGameTestServer -PtestNamespace=singulo_rayleigh
+          bash ./gradlew --daemon --max-workers=2 runGameTestServer -PtestNamespace=singulo_rayleigh
           python3 tools/check_gametests.py --namespaces singulo_rayleigh
           python3 tools/review/prepare_rayleigh.py
           python3 -m pip install -r tools/review/requirements.txt
@@ -240,7 +245,7 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
         run: |
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/rayleigh.gradle runClient -PwithSodium -PwithDistantHorizons
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/rayleigh.gradle runClient -PwithSodium -PwithDistantHorizons
           grep -q 'SINGULO_SODIUM_NOON_VERTEX_COMPLETE 241' build/rayleigh-review/logs/latest.log
           grep -q 'SINGULO_SODIUM_NOON_EMISSIVE_COMPLETE' build/rayleigh-review/logs/latest.log
           grep -q 'SINGULO_RAYLEIGH_COMPLETE 256 4' build/rayleigh-review/logs/latest.log
@@ -256,14 +261,14 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
         run: |
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/rejoin.gradle runClient -PwithSodium
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/rejoin.gradle runClient -PwithSodium
           grep -q 'SINGULO_REJOIN_COMPLETE 5' build/rayleigh-review/logs/latest.log
       - name: Verify weapon layers through glass with Sodium
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
         run: |
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/android-weapon.gradle runClient -PwithSodium -PweaponReviewDirectory=android-weapon-review-sodium
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/android-weapon.gradle runClient -PwithSodium -PweaponReviewDirectory=android-weapon-review-sodium
           grep -q 'SINGULO_ANDROID_WEAPON_REVIEW_COMPLETE 24' build/android-weapon-review-sodium/logs/latest.log
           # The optional terrain wrap must still apply next to Sodium.
           grep -q 'AndroidWeaponTerrainMixin applied: terrain draws' build/android-weapon-review-sodium/logs/latest.log
@@ -277,7 +282,7 @@ jobs:
           ALSOFT_DRIVERS: 'null'
         run: |
           python3 tools/review/prepare_gui.py --cosmic-world
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/cosmic.gradle runClient -PwithSodium -PwithDistantHorizons
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/cosmic.gradle runClient -PwithSodium -PwithDistantHorizons
           grep -q 'SINGULO_COSMIC_COMPLETE 18' build/cosmic-review/logs/latest.log
           grep -q 'SINGULO_PIPE_ARROW_GEOMETRY_COMPLETE 24 external-surface cases' build/cosmic-review/logs/latest.log
           grep -q 'SINGULO_JET_GLOW_DEPTH_COMPLETE 15 view-depth/quad cases' build/cosmic-review/logs/latest.log
@@ -287,6 +292,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: sodium-lighting-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          compression-level: 1
           path: |
             build/rayleigh-review/logs/
             build/rayleigh-review/screenshots/

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "singulo:block/raid_hologram"
+  },
+  "render_type": "minecraft:translucent"
+}

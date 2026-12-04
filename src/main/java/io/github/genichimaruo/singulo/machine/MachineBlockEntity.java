@@ -1647,11 +1647,12 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
         super.loadAdditional(tag, registries);
         magazine.load(tag.getCompoundOrEmpty("magazine"), registries);
         // スロット数が変わった古いデータでも読めるよう、いったん別の入れ物に読んでから写す
-        ItemStackHandler loaded = MachineStock.read(tag.getCompoundOrEmpty("items"), registries);
         int[] layout = tag.getIntArray("slot_layout").orElseGet(() -> new int[0]);
         if (layout.length != 2) {
             layout = type.legacyLayout();
         }
+        int tailSlots = type.itemSlots() - type.inputSlots() - type.outputSlots();
+        ItemStackHandler loaded = MachineStock.read(tag.getCompoundOrEmpty("items"), registries, layout[0] + layout[1] + tailSlots);
         for (int i = 0; i < items.getSlots(); i++) {
             int from = savedSlot(i, layout[0], layout[1]);
             items.setStackInSlot(i, from >= 0 && from < loaded.getSlots() ? loaded.getStackInSlot(from) : ItemStack.EMPTY);

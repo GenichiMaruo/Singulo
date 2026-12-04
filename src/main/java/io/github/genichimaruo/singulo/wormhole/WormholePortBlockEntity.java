@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.pipe.PipeFluidFilter;
 import io.github.genichimaruo.singulo.pipe.PipeInputOnly;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -18,6 +19,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -37,7 +39,11 @@ import net.neoforged.neoforge.items.IItemHandler;
  * （mod のケーブルからは 1 tick に int を超えて送れる）。番号は0〜127（画面の7つの丸のオンオフ）。
  */
 public class WormholePortBlockEntity extends io.github.genichimaruo.singulo.compat.LegacyBlockEntity implements AbstractMachineBlock.MenuOpener {
-    private static final Map<Level, Set<WormholePortBlockEntity>> LOADED = new WeakHashMap<>();
+    private static final class LoadedPorts {
+        final Set<WormholePortBlockEntity> all = Collections.newSetFromMap(new WeakHashMap<>());
+        final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<Set<WormholePortBlockEntity>> byChunk = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+    }
+    private static final Map<Level, LoadedPorts> LOADED = new WeakHashMap<>();
 
     /** Release runtime references when this level closes. */
     public static void forgetLevel(Level level) { LOADED.remove(level); }
@@ -50,7 +56,8 @@ public class WormholePortBlockEntity extends io.github.genichimaruo.singulo.comp
     private final Fluids pipeFluids = new Fluids(true);
     /** ポート番号。向こう側の同じ番号のポートとつながる。 */
     private int channel;
-    private long cacheTick = -1;
+    private long mouthTick = -1;
+    private boolean targetsReady;
     @Nullable
     private WormholeMouthBlockEntity cachedMouth;
     /** 手前の口の上限の数に入っていて、働けるか。 */
@@ -89,7 +96,7 @@ public class WormholePortBlockEntity extends io.github.genichimaruo.singulo.comp
         int c = Math.floorMod(channel, io.github.genichimaruo.singulo.machine.DeviceMenu.Port.MAX_CHANNEL + 1);
         if (c != this.channel) {
             this.channel = c;
-            cacheTick = -1;
+            mouthTick = -1;
             setChanged();
         }
     }
@@ -98,44 +105,72 @@ public class WormholePortBlockEntity extends io.github.genichimaruo.singulo.comp
     public void onLoad() {
         super.onLoad();
         if (level != null && !level.isClientSide()) {
-            LOADED.computeIfAbsent(level, l -> Collections.newSetFromMap(new WeakHashMap<>())).add(this);
+            LoadedPorts ports = LOADED.computeIfAbsent(level, l -> new LoadedPorts());
+            if (ports.all.add(this)) {
+                BlockPos p = worldPosition;
+                long chunk = ChunkPos.pack(p.getX() >> 4, p.getZ() >> 4);
+                ports.byChunk.computeIfAbsent(chunk, key -> Collections.newSetFromMap(new WeakHashMap<>())).add(this);
+            }
         }
     }
 
     @Override
+    public void onChunkUnloaded() {
+        unregister();
+        super.onChunkUnloaded();
+    }
+
+    @Override
     public void setRemoved() {
-        if (level != null) {
-            Set<WormholePortBlockEntity> set = LOADED.get(level);
-            if (set != null) {
-                set.remove(this);
+        unregister();
+        super.setRemoved();
+    }
+
+    private void unregister() {
+        if (level != null && !level.isClientSide()) {
+            LoadedPorts ports = LOADED.get(level);
+            if (ports != null && ports.all.remove(this)) {
+                long chunk = ChunkPos.pack(worldPosition.getX() >> 4, worldPosition.getZ() >> 4);
+                Set<WormholePortBlockEntity> bucket = ports.byChunk.get(chunk);
+                if (bucket != null && bucket.remove(this) && bucket.isEmpty()) ports.byChunk.remove(chunk);
             }
         }
-        super.setRemoved();
     }
 
     // ------------------------------------------------------------------ 向こう側
 
     /** 1 tick に1回、手前の口と、向こう側のポートの隣の入れ物を調べ直す。 */
-    private void refresh() {
+    private void refreshMouth() {
         if (level == null || level.isClientSide()) {
             return;
         }
         long now = level.getGameTime();
-        if (now == cacheTick) {
+        if (now == mouthTick) {
             return;
         }
-        cacheTick = now;
+        mouthTick = now;
+        targetsReady = false;
+        energyTargets = List.of();
+        itemTargets = List.of();
+        fluidTargets = List.of();
+        pipeInputOnly = Set.of();
         cachedMouth = WormholeMouthBlockEntity.near(level, worldPosition);
         active = cachedMouth != null && cachedMouth.portActive(this);
+    }
+
+    private void refreshTargets() {
+        refreshMouth();
+        if (level == null || level.isClientSide() || targetsReady) return;
+        targetsReady = true;
         List<net.neoforged.neoforge.transfer.energy.EnergyHandler> e = new ArrayList<>();
         List<net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource>> it = new ArrayList<>();
         List<net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.fluid.FluidResource>> f = new ArrayList<>();
         Set<net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.fluid.FluidResource>> inputOnly = new HashSet<>();
         WormholeMouthBlockEntity remote = active ? cachedMouth.partner() : null;
         if (remote != null && remote.getLevel() instanceof ServerLevel other) {
-            Set<WormholePortBlockEntity> ports = LOADED.get(other);
+            LoadedPorts ports = LOADED.get(other);
             if (ports != null) {
-                for (WormholePortBlockEntity port : ports) {
+                for (WormholePortBlockEntity port : ports.all) {
                     if (port == this || port.isRemoved() || port.channel != channel || !remote.portActive(port)) {
                         continue;
                     }
@@ -173,18 +208,18 @@ public class WormholePortBlockEntity extends io.github.genichimaruo.singulo.comp
     /** 働いている（上限の数に入っている）ときだけ、手前の口。 */
     @Nullable
     private WormholeMouthBlockEntity mouth() {
-        refresh();
+        refreshTargets();
         return active ? cachedMouth : null;
     }
 
     public boolean connected() {
-        refresh();
+        refreshTargets();
         return active && !(energyTargets.isEmpty() && itemTargets.isEmpty() && fluidTargets.isEmpty());
     }
 
     /** 働いているか（口に近い順で上限の数に入り、口に対がある）。 */
     public boolean active() {
-        refresh();
+        refreshMouth();
         return active && cachedMouth.partner() != null;
     }
 
@@ -212,9 +247,9 @@ public class WormholePortBlockEntity extends io.github.genichimaruo.singulo.comp
 
     @Override
     public void openMenu(ServerPlayer player) {
-        refresh();
+        refreshTargets();
         io.github.genichimaruo.singulo.machine.DeviceMenu.open(player, this, io.github.genichimaruo.singulo.machine.DeviceMenu.Kind.WORMHOLE_PORT, new net.neoforged.neoforge.items.ItemStackHandler(0), i -> {
-            refresh();
+            refreshTargets();
             return switch (i) {
                 case io.github.genichimaruo.singulo.machine.DeviceMenu.Port.STATE -> state();
                 case io.github.genichimaruo.singulo.machine.DeviceMenu.Port.SIZE -> cachedMouth == null ? 0 : cachedMouth.size();
@@ -239,10 +274,28 @@ public class WormholePortBlockEntity extends io.github.genichimaruo.singulo.comp
         return true;
     }
 
-    /** 読み込まれているポート（口が順位をつけるのに使う）。 */
-    static List<WormholePortBlockEntity> loaded(Level level) {
-        Set<WormholePortBlockEntity> set = LOADED.get(level);
-        return set == null ? List.of() : new ArrayList<>(set);
+    /** Gather the ports owned by this mouth from the loaded chunks its reach intersects. */
+    static List<WormholePortBlockEntity> portsFor(Level level, WormholeMouthBlockEntity mouth) {
+        BlockPos center = mouth.getBlockPos();
+        int range = WormholeMouthBlockEntity.PORT_RANGE;
+        List<WormholePortBlockEntity> candidates = new ArrayList<>();
+        LoadedPorts ports = LOADED.get(level);
+        if (ports != null) {
+            int lastX = (center.getX() + range) >> 4, lastZ = (center.getZ() + range) >> 4;
+            for (int x = (center.getX() - range) >> 4; x <= lastX; x++) {
+                for (int z = (center.getZ() - range) >> 4; z <= lastZ; z++) {
+                    Set<WormholePortBlockEntity> bucket = ports.byChunk.get(ChunkPos.pack(x, z));
+                    if (bucket == null) continue;
+                    for (WormholePortBlockEntity port : bucket) {
+                        if (!port.isRemoved() && port.worldPosition.distSqr(center) <= range * range
+                                && WormholeMouthBlockEntity.near(level, port.worldPosition) == mouth) {
+                            candidates.add(port);
+                        }
+                    }
+                }
+            }
+        }
+        return candidates;
     }
 
     // ------------------------------------------------------------------ エネルギー（いちばん大きい喉では上限なし）
@@ -262,8 +315,8 @@ public class WormholePortBlockEntity extends io.github.genichimaruo.singulo.comp
             try{for(var target:energyTargets){if(got>=budget)break;got+=io.github.genichimaruo.singulo.energy.LongEnergyHandler.extract(target,budget-got,tx);}}
             finally{busy=false;}m.useEnergy(got,tx);return got;
         }
-        public long getAmountAsLong(){refresh();long sum=0;for(var t:energyTargets){long n=t.getAmountAsLong();sum=Long.MAX_VALUE-sum<n?Long.MAX_VALUE:sum+n;}return sum;}
-        public long getCapacityAsLong(){refresh();long sum=0;for(var t:energyTargets){long n=t.getCapacityAsLong();sum=Long.MAX_VALUE-sum<n?Long.MAX_VALUE:sum+n;}return sum;}
+        public long getAmountAsLong(){refreshTargets();long sum=0;for(var t:energyTargets){long n=t.getAmountAsLong();sum=Long.MAX_VALUE-sum<n?Long.MAX_VALUE:sum+n;}return sum;}
+        public long getCapacityAsLong(){refreshTargets();long sum=0;for(var t:energyTargets){long n=t.getCapacityAsLong();sum=Long.MAX_VALUE-sum<n?Long.MAX_VALUE:sum+n;}return sum;}
         public boolean canReceive(){return mouth()!=null;}
         public boolean canExtract(){return mouth()!=null;}
     }
@@ -278,10 +331,10 @@ public class WormholePortBlockEntity extends io.github.genichimaruo.singulo.comp
             return null;
         }
         public int size(){if(mouth()==null)return 0;return itemTargets.stream().mapToInt(net.neoforged.neoforge.transfer.ResourceHandler::size).sum();}
-        public net.neoforged.neoforge.transfer.item.ItemResource getResource(int index){refresh();int[] local={0};var h=handler(index,local);return h==null?net.neoforged.neoforge.transfer.item.ItemResource.EMPTY:h.getResource(local[0]);}
-        public long getAmountAsLong(int index){refresh();int[] local={0};var h=handler(index,local);return h==null?0:h.getAmountAsLong(local[0]);}
-        public long getCapacityAsLong(int index,net.neoforged.neoforge.transfer.item.ItemResource resource){refresh();int[] local={0};var h=handler(index,local);return h==null?0:h.getCapacityAsLong(local[0],resource);}
-        public boolean isValid(int index,net.neoforged.neoforge.transfer.item.ItemResource resource){refresh();int[] local={0};var h=handler(index,local);return h!=null&&h.isValid(local[0],resource);}
+        public net.neoforged.neoforge.transfer.item.ItemResource getResource(int index){refreshTargets();int[] local={0};var h=handler(index,local);return h==null?net.neoforged.neoforge.transfer.item.ItemResource.EMPTY:h.getResource(local[0]);}
+        public long getAmountAsLong(int index){refreshTargets();int[] local={0};var h=handler(index,local);return h==null?0:h.getAmountAsLong(local[0]);}
+        public long getCapacityAsLong(int index,net.neoforged.neoforge.transfer.item.ItemResource resource){refreshTargets();int[] local={0};var h=handler(index,local);return h==null?0:h.getCapacityAsLong(local[0],resource);}
+        public boolean isValid(int index,net.neoforged.neoforge.transfer.item.ItemResource resource){refreshTargets();int[] local={0};var h=handler(index,local);return h!=null&&h.isValid(local[0],resource);}
         public int insert(int index,net.neoforged.neoforge.transfer.item.ItemResource resource,int amount,net.neoforged.neoforge.transfer.transaction.TransactionContext tx){
             net.neoforged.neoforge.transfer.TransferPreconditions.checkNonEmptyNonNegative(resource,amount);
             var m=mouth();int[] local={0};var h=handler(index,local);if(busy||m==null||h==null)return 0;
@@ -324,7 +377,7 @@ public class WormholePortBlockEntity extends io.github.genichimaruo.singulo.comp
         Fluids(boolean fromPipe) { this.fromPipe = fromPipe; }
         private final IFluidHandler legacy = new io.github.genichimaruo.singulo.compat.FluidResourceView(this);
         public boolean pipeAccepts(FluidStack fluid) {
-            refresh();
+            refreshTargets();
             for (var h : fluidTargets) if (PipeFluidFilter.accepts(h, fluid)) return true;
             return false;
         }

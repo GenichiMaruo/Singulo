@@ -1,10 +1,10 @@
 package io.github.genichimaruo.singulo.wormhole;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.item.ExoticCharge;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -280,13 +280,7 @@ public class WormholeMouthBlockEntity extends io.github.genichimaruo.singulo.com
         long now = level == null ? 0 : level.getGameTime();
         if (now != rankTick && level != null) {
             rankTick = now;
-            List<WormholePortBlockEntity> list = new ArrayList<>();
-            for (WormholePortBlockEntity port : WormholePortBlockEntity.loaded(level)) {
-                if (!port.isRemoved() && port.getBlockPos().distSqr(worldPosition) <= PORT_RANGE * PORT_RANGE
-                        && near(level, port.getBlockPos()) == this) {
-                    list.add(port);
-                }
-            }
+            List<WormholePortBlockEntity> list = WormholePortBlockEntity.portsFor(level, this);
             list.sort(java.util.Comparator.comparingDouble((WormholePortBlockEntity p) -> p.getBlockPos().distSqr(worldPosition))
                     .thenComparingLong(p -> p.getBlockPos().asLong()));
             ranked = list;
