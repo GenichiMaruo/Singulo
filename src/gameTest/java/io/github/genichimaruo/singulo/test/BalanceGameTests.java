@@ -116,13 +116,13 @@ public final class BalanceGameTests {
 
     // ------------------------------------------------------------------ アンカーの上限
 
-    @GameTest(template = EMPTY, timeoutTicks = 60)
+    @GameTest(template = EMPTY, batch = "balance_anchor_start", timeoutTicks = 60)
     public static void anchorsPerPlayerAreLimited(GameTestHelper helper) {
-        int limit = WorldlineAnchorBlockEntity.anchorLimit();
-        if (limit <= 0 || limit > 8) {
-            helper.succeed();                                 // 既定（8）以外の設定では確かめない
-            return;
-        }
+        int old = ServerConfig.MAX_ANCHORS_PER_PLAYER.get();
+        int limit = old > 0 && old <= 8 ? old : 8;
+        var scope = io.github.genichimaruo.singulo.test.harness.TestScope.of(helper);
+        scope.defer(() -> ServerConfig.MAX_ANCHORS_PER_PLAYER.set(old));
+        ServerConfig.MAX_ANCHORS_PER_PLAYER.set(limit);
         UUID owner = UUID.randomUUID();
         List<WorldlineAnchorBlockEntity> anchors = new ArrayList<>();
         for (int i = 0; i < limit + 1; i++) {
@@ -137,6 +137,7 @@ public final class BalanceGameTests {
         helper.runAtTickTime(10, () -> {
             long running = anchors.stream().filter(a -> a.status() == CatalystDeviceBlockEntity.Status.RUNNING).count();
             long limited = anchors.stream().filter(a -> a.status() == CatalystDeviceBlockEntity.Status.LIMITED).count();
+            anchors.forEach(a -> a.onBroken(helper.getLevel()));
             helper.assertTrue(running == limit && limited == 1, "上限 " + limit + " で動いた数 " + running + "、止められた数 " + limited);
             helper.succeed();
         });
@@ -147,14 +148,15 @@ public final class BalanceGameTests {
     /** 設定が既定値のままなら、データパックのレシピをそのまま使う（JSONと同じもの）。 */
     @GameTest(template = EMPTY)
     public static void defaultSettingsKeepDatapackRecipes(GameTestHelper helper) {
-        for (RecipeHolder<MachineRecipe> h : helper.getLevel().getRecipeManager().getAllRecipesFor(SinguloRecipes.MACHINE.get())) {
-            String path = h.id().getPath();
-            if (path.equals("degenerate_compactor/reactor_shell") || path.equals("degenerate_compactor/degenerate_matter_shell")
-                    || path.equals("casimir_cavity/exotic_matter")) {
-                helper.assertTrue(RecipeTweaks.adjust(h.id(), h.value()) == h.value(), "既定の設定なのにレシピが変わった: " + path);
-            }
+        var recipes = helper.getLevel().getRecipeManager();
+        for (String path : List.of("degenerate_compactor/reactor_shell", "degenerate_compactor/degenerate_matter_shell", "casimir_cavity/exotic_matter")) {
+            var id = Singulo.id(path);
+            var value = recipes.byKey(id).orElseThrow(() -> new IllegalStateException("レシピがない: " + id)).value();
+            helper.assertTrue(value instanceof MachineRecipe, "機械レシピではない: " + id);
+            var recipe = (MachineRecipe) value;
+            helper.assertTrue(RecipeTweaks.adjust(id, recipe) == recipe, "既定の設定なのにレシピが変わった: " + path);
             if (path.equals("degenerate_compactor/reactor_shell")) {
-                helper.assertTrue(h.value().result().getCount() == 24, "殻1個から炉殻24枚にならない");
+                helper.assertTrue(recipe.result().getCount() == 24, "殻1個から炉殻24枚にならない");
             }
         }
         helper.succeed();

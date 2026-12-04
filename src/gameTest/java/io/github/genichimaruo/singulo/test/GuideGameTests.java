@@ -43,10 +43,17 @@ public final class GuideGameTests {
 
     @GameTest(template = EMPTY)
     public static void advancementsAreLoaded(GameTestHelper helper) {
-        var advancements = helper.getLevel().getServer().getAdvancements();
+        var server = helper.getLevel().getServer();
+        var advancements = server.getAdvancements();
         for (String id : new String[]{"root", "tower", "ignite", "records"}) {
             AdvancementHolder h = advancements.get(Singulo.id(id));
             helper.assertTrue(h != null, "進捗 " + id + " が読み込まれていない");
+        }
+        var files = net.minecraft.resources.FileToIdConverter.json("advancement");
+        for (var resource : files.listMatchingResources(server.getResourceManager()).keySet()) {
+            if (!resource.getNamespace().equals(Singulo.MODID)) continue;
+            var id = files.fileToId(resource);
+            helper.assertTrue(advancements.get(id) != null, "定義を読み込めない進捗: " + id);
         }
         helper.succeed();
     }

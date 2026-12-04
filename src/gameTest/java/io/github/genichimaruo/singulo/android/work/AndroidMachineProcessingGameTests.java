@@ -144,6 +144,7 @@ public final class AndroidMachineProcessingGameTests {
         var level = h.getLevel();
         var console = console(h);
         var recipes = RecipeTweaks.adjustAll(level.getRecipeManager().getAllRecipesFor(SinguloRecipes.MACHINE.get()));
+        h.assertTrue(!recipes.isEmpty(), "No machine recipes loaded for Android routing");
         var checked = new HashSet<RecipeHolder<MachineRecipe>>();
         for (MachineType type : MachineType.values()) {
             Block block = type.isMultiblock() ? SinguloBlocks.CONTROLLERS.get(type).get() : SinguloBlocks.MACHINES.get(type).get();
