@@ -168,7 +168,7 @@ public final class AndroidGuardGameTests {
             walker[0] = guard;
             helper.succeedWhen(() -> {
                 helper.assertTrue(detoured[0] && guard.position().distanceToSqr(dock) < 0.1,
-                        "止まった仲間の横を回って帰還しない");
+                        "止まった仲間の横を回って帰還しない" + " detour=" + detoured[0] + " offset=" + guard.position().subtract(dock));
                 helper.assertTrue(obstacle.position().distanceToSqr(middle) < 0.01, "止まった仲間が押し出された");
                 guard.discard();
                 obstacle.discard();
