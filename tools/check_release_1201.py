@@ -9,7 +9,7 @@ import tomllib
 import zipfile
 from check_gametests import check, inventory, DEFAULT_NAMESPACES
 
-COUNTS = {'forge': 1154, 'neoforge': 1154}
+COUNTS = {'forge': 1215, 'neoforge': 1215}
 
 
 NATIVE_LIBRARIES = {
@@ -83,9 +83,10 @@ def check_native_bundle(archive):
 def validate(root, loader, name=None, source=None, require_native_bundle=False, require_java_only=False):
     # Read verified tagged Java declarations as data, never execute tagged tools.
     # Local/PR builds retain the explicit release-count guard.
-    expected = COUNTS[loader] if source is None else sum(
-        e['namespace'] in DEFAULT_NAMESPACES for e in inventory(source))
+    explicit_source = source is not None
     source = Path(__file__).resolve().parent.parent if source is None else source
+    entries = inventory(source)
+    expected = sum(e['namespace'] in DEFAULT_NAMESPACES for e in entries) if explicit_source else COUNTS[loader]
     if expected <= 0:
         raise RuntimeError('Empty tagged GameTest inventory')
     suffix = "F" if loader == "forge" else "N"
@@ -93,7 +94,7 @@ def validate(root, loader, name=None, source=None, require_native_bundle=False, 
     counts = re.findall(r'All ([0-9]+) required tests passed', log)
     if counts != [str(expected)]:
         raise RuntimeError(f'{loader}: expected {expected} successful tests, got {counts}')
-    if check(root, source=source) != expected:
+    if check(root, source=source, entries=entries) != expected:
         raise RuntimeError('Source test inventory differs from release count')
     if name is None:
         properties = dict(line.split('=', 1) for line in (source / 'gradle.properties').read_text().splitlines()
