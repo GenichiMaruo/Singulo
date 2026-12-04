@@ -439,6 +439,12 @@ public final class RaidGameTests {
         helper.assertTrue(breaker.raidLoot().size() == 1 && breaker.raidLoot().get(0).is(Items.CHEST)
                 && breaker.raidLoot().get(0).has(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA), "チェストを中身ごと持ち去らない");
         helper.assertTrue(be.marks().size() == 1 && be.marks().get(0).state().is(Blocks.CHEST), "建て直しの印が付かない");
+        // 部隊のホログラムの足場は、削られても印を付けない（建て直す物ではない）
+        BlockPos holo = new BlockPos(3, 1, 5);
+        helper.setBlock(holo, SinguloBlocks.RAID_HOLOGRAM.get());
+        helper.assertTrue(RaidBreach.breakAndCarry(level, grunt, be, helper.absolutePos(holo)), "ホログラムの足場を壊せない");
+        helper.assertBlockNotPresent(SinguloBlocks.RAID_HOLOGRAM.get(), holo);
+        helper.assertTrue(be.marks().size() == 1 && grunt.raidLoot().isEmpty(), "ホログラムの足場に建て直しの印が付いた・持ち去った");
         breaker.kill();                                   // 起動した人以外（だれでもない）に倒された: ビーコンの枠へ
         helper.assertTrue(breaker.raidLoot().isEmpty(), "倒しても持ち去った物が残る");
         boolean back = false;

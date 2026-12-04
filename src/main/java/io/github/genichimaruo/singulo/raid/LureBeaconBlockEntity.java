@@ -329,8 +329,13 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         return owner != null && player.isAlliedTo(owner);
     }
 
-    /** 建て直しの印を付ける（同じ場所の古い印は消す）。 */
+    /** 建て直しの印を付ける（同じ場所の古い印は消す）。部隊が置いたホログラムの足場は建て直す物ではないので、印を付けず、足場の数から外す。 */
     public void mark(BlockPos pos, BlockState state) {
+        if (state.getBlock() instanceof RaidHologramBlock) {
+            holograms.remove(pos);
+            setChanged();
+            return;
+        }
         marks.removeIf(m -> m.pos.equals(pos));
         if (marks.size() >= MARK_LIMIT) {
             marks.remove(0);
