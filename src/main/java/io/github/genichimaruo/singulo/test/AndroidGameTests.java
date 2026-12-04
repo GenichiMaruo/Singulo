@@ -1539,11 +1539,15 @@ public final class AndroidGameTests {
             CompoundTag saved = a.saveWithoutId(new CompoundTag());
             saved.putInt("charge", a.maxCharge() / 2);                     // 半分（充電切れではない）
             a.load(saved);
+            a.getNavigation().stop();
             a.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(p(6, 1, 6))));
+            a.setDeltaMovement(Vec3.ZERO);
         });
         helper.succeedWhen(() -> {
             List<RuinAndroid> list = androids(helper);
-            helper.assertTrue(drained[0] && docked[0], "充電が減っても、ステーションへ充電しに戻らない");
+            helper.assertTrue(drained[0] && docked[0], "充電が減っても、ステーションへ充電しに戻らない" + ": drained=" + drained[0] + " docked=" + docked[0]
+                    + " dock=" + helper.absolutePos(STATION).above() + " guards=" + list.stream().map(a -> a.position()
+                    + "/state=" + a.state() + "/charge=" + a.charge() + "/path=" + a.getNavigation().getTargetPos()).toList());
             RuinAndroid a = list.get(0);
             helper.assertTrue(a.charge() == a.maxCharge(), "満タンにならない: " + a.charge());
             list.forEach(RuinAndroid::discard);
