@@ -3848,7 +3848,33 @@ public abstract class RuinAndroid extends Monster {
         }
     }
 
-    /** 護衛の立ち位置: 迎撃はステーションのそばへ戻って待ち、追従は持ち主についていく（離れすぎたらそばへ跳ぶ）。 */
+    /** Test the android's complete body with its own collision context, including glass walls and slabs. */
+    boolean safeFollowLanding(Vec3 at) {
+        var box = getBoundingBox().move(at.subtract(position()));
+        if (!level().hasChunksAt(BlockPos.containing(box.minX, box.minY - 1, box.minZ),
+                BlockPos.containing(box.maxX, box.maxY, box.maxZ)) || !level().getWorldBorder().isWithinBounds(box)
+                || !level().noCollision(this, box)) return false;
+        return level().getFluidState(BlockPos.containing(at)).is(net.minecraft.tags.FluidTags.WATER)
+                || level().getBlockCollisions(this, box.move(0, -0.125, 0)).iterator().hasNext();
+    }
+
+    private boolean followTeleport(Player player) {
+        Vec3 back = player.position().subtract(player.getLookAngle().multiply(1, 0, 1).normalize().scale(2));
+        for (int dy : new int[]{0, 1, -1}) {
+            for (int i = 0; i < 9; i++) {
+                Vec3 at = i == 0 ? back.add(0, dy, 0) : player.position().add(
+                        2 * Math.cos(i * Math.PI / 4), dy, 2 * Math.sin(i * Math.PI / 4));
+                if (safeFollowLanding(at)) {
+                    teleportTo(at.x, at.y, at.z);
+                    getNavigation().stop();
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** 護衛の追従と待機。 */
     private final class GuardGoal extends Goal {
         GuardGoal() {
             setFlags(EnumSet.of(Flag.MOVE));
@@ -3877,11 +3903,9 @@ public abstract class RuinAndroid extends Monster {
                 }
                 double d = distanceTo(p);
                 boolean swim = isInWater() || p.isInWater();
-                if (d > 24 && (p.onGround() || p.isInWater())) {
+                if (d > 24 && (p.onGround() || p.isInWater()) && tickCount % 5 == 0 && followTeleport(p)) {
                     // 離れすぎたら、持ち主のそばへ跳ぶ（ペットと同じ。泳いでいる持ち主のそばの水の中へも）
-                    Vec3 back = p.position().subtract(p.getLookAngle().multiply(1, 0, 1).normalize().scale(2));
-                    teleportTo(back.x, p.getY(), back.z);
-                    getNavigation().stop();
+                    return;
                 } else if (d > 4) {
                     // 水の中では、離れるほど速く泳いで追いつく（持ち主はすぐ動くので、道も早めに引き直す）
                     if (getNavigation().isDone() || tickCount % (swim ? 5 : 10) == 0) {
