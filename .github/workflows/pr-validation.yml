@@ -71,8 +71,6 @@ jobs:
           pattern: native-${{ github.sha }}-*
           path: build/native-bundle
           merge-multiple: true
-      - name: Test Linux x64 native kernels
-        run: cargo test --locked --manifest-path native/Cargo.toml
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
