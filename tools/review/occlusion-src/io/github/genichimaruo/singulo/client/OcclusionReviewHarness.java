@@ -48,7 +48,6 @@ public final class OcclusionReviewHarness {
     private static boolean requested,captured;
     private static NativeImage before;
     private static VertexConsumer pendingGlint;
-    private static RenderType doorLayer;
     private static VertexConsumer pendingDoor;
     private static int previousRead, probeTarget;
     private static boolean opaqueOnMain;
@@ -118,7 +117,6 @@ public final class OcclusionReviewHarness {
             var pose = new PoseStack();
             pose.translate(0, -10000, 0);
             mc.getBlockEntityRenderDispatcher().getRenderer(door).render(door, 0, pose, type -> {
-                doorLayer = type;
                 pendingDoor = shared.getBuffer(type);
                 return pendingDoor;
             }, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
@@ -145,9 +143,10 @@ public final class OcclusionReviewHarness {
                 || !Arrays.equals(viewport, new int[]{41, 23, 47, 31}))
             throw new AssertionError("World depth capture lost the previous framebuffer bindings or viewport");
         previousBindings.close();
-        if(Minecraft.getInstance().renderBuffers().bufferSource().getBuffer(RenderType.glint())!=pendingGlint)
+        // Legacy BufferSource reuses BufferBuilder identities even across completed batches.
+        if(!(pendingGlint instanceof BufferBuilder glint) || !glint.building())
             throw new AssertionError("World effect submitted another renderer's pending batch");
-        if((stage & 1)==0 && Minecraft.getInstance().renderBuffers().bufferSource().getBuffer(doorLayer)==pendingDoor)
+        if((stage & 1)==0 && (!(pendingDoor instanceof BufferBuilder door) || door.building()))
             throw new AssertionError("World depth captured before the sliding door batch");
         if((stage & 1)!=0 && !opaqueOnMain)
             throw new AssertionError("Opaque effect geometry was not submitted to the main target and viewport");
