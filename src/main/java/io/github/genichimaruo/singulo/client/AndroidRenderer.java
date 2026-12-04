@@ -3091,7 +3091,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 pose.popPose();
             }
             // 次にぼんやりした光
-            VertexConsumer fx = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
+            VertexConsumer fx = AndroidWeaponLight.mountedGlow(buffers);
             for (Halo h : HALOS) {
                 if (at[h.anchor] != null) {
                     push(pose, at[h.anchor]);
@@ -3101,6 +3101,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 }
             }
             // 飛んでいる部品は光に包まれている
+            fx = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
             for (int i = 0; i < PARTS.length; i++) {
                 if (done[i] > 0 && done[i] < 1) {
                     Part p = PARTS[i];
@@ -3200,9 +3201,10 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 // エネルギーの窓（下から満ちる）
                 glowBox(pose, shine, -0.75F, 2.4F - 1.5F * fill, -0.2F, -0.55F, 2.4F, 0.2F, mix(accent, 0xFFFFFF, 0.6F * filled), 255);
             }
-            VertexConsumer fx = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
+            VertexConsumer fx = AndroidWeaponLight.mountedGlow(buffers);
             glowBox(pose, fx, 3.65F, -1.05F, -0.65F, 4.15F, 0.2F, 0.65F, variant.accent, (int) (90 * wave * glow));
-            glowBox(pose, fx, 4.55F, -0.75F - 0.3F * flash, -0.35F - 0.3F * flash, 4.95F + 0.6F * flash, -0.1F + 0.3F * flash,
+            var muzzleFx = flash > 0 ? AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW) : fx;
+            glowBox(pose, muzzleFx, 4.55F, -0.75F - 0.3F * flash, -0.35F - 0.3F * flash, 4.95F + 0.6F * flash, -0.1F + 0.3F * flash,
                     0.35F + 0.3F * flash, variant.accent, (int) Math.min(255, 140 * glow + 110 * flash));
             glowBox(pose, fx, -0.85F, 2.5F - 1.7F * fill, -0.3F, -0.6F, 2.5F, 0.3F, variant.accent, (int) (80 * glow * fill + 150 * filled));
             if (reloading && reload < GunnerAndroid.RELOAD_INSERT + 1 && cartridge(pose, reload, false, 0)) {

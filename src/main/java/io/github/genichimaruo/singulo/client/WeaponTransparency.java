@@ -95,22 +95,15 @@ final class WeaponTransparency {
         target.copyDepthFrom(opaque);
     }
 
-    static void capture(RenderTarget main, RenderTarget itemLayer, Runnable drawWeapons) {
+    static void capture(RenderTarget main, Runnable drawWeapons) {
         lensedWeapons = sized(lensedWeapons, main, "Singulo weapon lens");
         seed(lensedWeapons, main);
-        if (itemLayer == null) {
-            captureTarget = lensedWeapons;
-        } else {
-            weapons = sized(weapons, itemLayer, "Singulo translucent weapons");
-            seed(weapons, itemLayer);
-            captureTarget = weapons;
-        }
+        captureTarget = lensedWeapons;
         try {
             drawWeapons.run();
         } finally {
             captureTarget = null;
         }
-        if (itemLayer != null) resolve(weapons, lensedWeapons);
     }
 
     static void resolveLensed(RenderTarget destination) {

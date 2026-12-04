@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.systems.RenderPass;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.OutputTarget;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -94,9 +95,24 @@ public final class AndroidWeaponLight {
     // Keep Android body emissive overlays with their opaque body instead of painting their old screen positions later.
     private static final java.util.Map<RenderType, MultiBufferSource.BufferSource> BODY_LIGHTS = new LinkedHashMap<>();
 
+    private static final RenderType BODY_LIGHTNING = EffectRenderTypes.color(
+            "singulo_android_equipment_light", "add", false, false, true, OutputTarget.MAIN_TARGET);
+
+    static VertexConsumer bodyLightning(MultiBufferSource buffers) {
+        return bodyLight(buffers, RenderTypes.lightning(), BODY_LIGHTNING);
+    }
+
+    static VertexConsumer mountedGlow(MultiBufferSource buffers) {
+        return bodyLight(buffers, GLOW, BODY_LIGHTNING);
+    }
+
     static VertexConsumer bodyLight(MultiBufferSource buffers, RenderType type) {
+        return bodyLight(buffers, type, type);
+    }
+
+    private static VertexConsumer bodyLight(MultiBufferSource buffers, RenderType fallback, RenderType type) {
         if (!GlowDepth.inWorld() || AndroidRenderer.inGui || GravitationalLensing.shaderPackInUse()) {
-            return buffers.getBuffer(type);
+            return buffers.getBuffer(fallback);
         }
         var source = BODY_LIGHTS.computeIfAbsent(type, key -> MultiBufferSource.immediateWithBuffers(
                 new LinkedHashMap<>(java.util.Map.of(key, new ByteBufferBuilder(1536))), new ByteBufferBuilder(256)));
@@ -120,6 +136,7 @@ public final class AndroidWeaponLight {
     private static boolean weaponsQueued;
     private static boolean lensPending;
     private static boolean lensedForTerrain;
+    private static boolean lensedForFabulous;
     private static boolean drawingTerrain;
     private static boolean queuedJets, jetsForParticles;
     private static final org.joml.Matrix4f terrainView = new org.joml.Matrix4f();
@@ -200,6 +217,12 @@ public final class AndroidWeaponLight {
 
     static void afterBlockEntities(org.joml.Matrix4fc view) {
         terrainView.set(view);
+        if (lensedForFabulous) {
+            lensedForFabulous = false;
+            // The 26.1 framegraph seeds the item target from main depth AFTER the early lens.
+            // Resolve once that copy has completed so the stock Fabulous compositor sees weapon depth.
+            WeaponTransparency.resolveLensed(Minecraft.getInstance().levelRenderer.getItemEntityTarget());
+        }
         if (queued && Minecraft.useShaderTransparency()) {
             queued = false;
             weaponsQueued = false;
@@ -220,7 +243,7 @@ public final class AndroidWeaponLight {
         stack.pushMatrix();
         try {
             stack.set(view);
-            WeaponTransparency.capture(main, itemLayer, () -> {
+            WeaponTransparency.capture(main, () -> {
                 for (Layer role : DRAW_ORDER) BATCH.endBatch(role.layered(fabulous));
             });
             terrainView.set(view);
@@ -240,7 +263,7 @@ public final class AndroidWeaponLight {
         if (!lensPending) return;
         lensPending = false;
         if (Minecraft.useShaderTransparency()) {
-            WeaponTransparency.resolveLensed(Minecraft.getInstance().levelRenderer.getItemEntityTarget());
+            lensedForFabulous = true;
         } else {
             lensedForTerrain = true;
         }
