@@ -1159,7 +1159,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     private List<ItemStack> roll(ServerLevel level, int n) {
         List<ItemStack> out = new ArrayList<>();
         if (n <= 0) return out;
-        // 高脅威は raid/threat_N（遺構の素材を2回引き、守りの素材が2倍出やすい。戦術複合材は同じ）
+        // 高脅威は raid/threat_N（遺構の素材を2回引き、守りの素材は段階別の高脅威用の確率で出る。戦術複合材は同じ）
         ResourceKey<LootTable> key = ResourceKey.create(Registries.LOOT_TABLE, Singulo.id((threat ? "raid/threat_" : "raid/stage_") + stage));
         LootTable table = level.getServer().reloadableRegistries().getLootTable(key);
         LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(worldPosition))

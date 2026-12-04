@@ -6,6 +6,8 @@ raid.RaidAssaultGoal（部隊の動き）、raid.DropPod（降下ポッドの見
 起動には誘引触媒（段階2〜5の4種。ひし形の結晶）を使う。触媒の段階が部隊の強さになる。
 """
 
+THREAT_DEFENSE_PERCENT = {2: 5, 3: 6, 4: 7, 5: 9}
+
 IDS = {
     '誘引ビーコン': ('lure_beacon', 'Lure Beacon', 'machine'),
     # 架橋係が置く足場（アイテムなし。gen_data.ITEMLESS_BLOCKS）
@@ -120,10 +122,10 @@ DESC = {
               'Used for android armor plates (Mk2, Mk3), output amplifiers (Mk2, Mk3) and specialty modules.'),
     **{f'高脅威の誘引触媒（段階{n}）': (
         f'戦術複合材と4つの守りの素材で信号を強めた誘引触媒。誘引ビーコンに入れて起動すると、段階{n}の高脅威の部隊が来る。'
-        '部隊の体力は25%、攻撃は15%上がる。代わりに、遺構の素材の報酬が2倍、守りの素材が出る割合も2倍になる（戦術複合材は増えない）。起動のたびに1つ使う。',
+        f'部隊の体力は25%、攻撃は15%上がる。報酬抽選1回につき遺構の素材を2回引き、{THREAT_DEFENSE_PERCENT[n]}%の確率で守りの素材が1個出る。起動のたびに1つ使う。',
         f'A Lure Catalyst boosted with Tactical Composite and the four defense materials. Load it into a Lure Beacon to call a '
-        f'high-threat stage {n} strike force: +25% health and +15% attack. In exchange, ruin material rewards are doubled and '
-        'defense materials drop twice as often (Tactical Composite does not increase). One is used per defense.') for n in range(2, 6)},
+        f'high-threat stage {n} strike force: +25% health and +15% attack. Each reward draw rolls twice for ruin materials '
+        f'and has a {THREAT_DEFENSE_PERCENT[n]}% chance to grant one defense material. One is used per defense.') for n in range(2, 6)},
     **{f'誘引触媒（段階{n}）': (f'遺構の信号を封じたひし形の結晶。誘引ビーコンの枠に入れて起動すると、段階{n}の部隊が来る。起動のたびに1つ使う。',
                              f'A rhombic crystal holding a captured ruin signal. Load it into a Lure Beacon to call a stage {n} strike force. '
                              'One is used per defense.') for n in range(2, 6)},
@@ -229,13 +231,13 @@ UI = {
 # 段階ごとの報酬表（1回引くと1つ出る）。その段階の遺構で手に入る素材（ボスの素材は入れない: ボスを倒さずに大量に集まると、
 # ボスの報酬の値打ちが下がる）。戦術複合材と守りの素材は、それぞれ別の引きで、まれに出る（下の割合）
 REWARDS = {
-    2: [('基礎回路', 2, 4, 4), ('超伝導コイル', 1, 2, 3), ('劣化した制御ユニット', 1, 2, 3),
-        ('観測ログ', 1, 1, 1), ('自己修理キット', 1, 1, 2), ('redstone', 4, 8, 3)],
-    3: [('量子データ片', 1, 1, 1), ('劣化した冷却原子トラップ', 1, 1, 2), ('超伝導コイル', 2, 3, 3),
-        ('劣化した制御ユニット', 2, 3, 3), ('自己修理キット', 1, 2, 2)],
-    4: [('培養データ', 1, 1, 1), ('劣化した時間結晶の種', 1, 2, 3), ('劣化した冷却原子トラップ', 1, 2, 2),
-        ('自己修理キット', 2, 2, 2)],
-    5: [('劣化したアノマリー・サンプル', 1, 1, 2), ('劣化した時間結晶の種', 2, 3, 2), ('自己修理キット', 2, 3, 2)],
+    2: [('基礎回路', 1, 2, 4), ('超伝導コイル', 1, 2, 3), ('劣化した制御ユニット', 1, 2, 3),
+        ('観測ログ', 1, 1, 1), ('自己修理キット', 1, 1, 2), ('redstone', 2, 4, 3)],
+    3: [('量子データ片', 1, 1, 1), ('劣化した冷却原子トラップ', 1, 1, 2), ('超伝導コイル', 1, 2, 3),
+        ('劣化した制御ユニット', 1, 2, 3), ('自己修理キット', 1, 1, 2)],
+    4: [('培養データ', 1, 1, 1), ('劣化した時間結晶の種', 1, 1, 3), ('劣化した冷却原子トラップ', 1, 2, 2),
+        ('自己修理キット', 1, 1, 2)],
+    5: [('劣化したアノマリー・サンプル', 1, 1, 2), ('劣化した時間結晶の種', 1, 2, 2), ('自己修理キット', 1, 1, 2)],
 }
 # 戦術複合材が1回引くごとに1個出る割合。装備は消耗しない（一度作れば済む）ので控えめにする: 1人で20波まで（95回引く）遊ぶと
 # 段階2〜5で約3・6・7・11個。段階の装備（護衛 2N+4 体ぶん）がそろうのに、その段階を20波まで7回ほど遊ぶ量
@@ -258,9 +260,7 @@ def _rare(names, chance, mid):
     return {'rolls': 1, 'entries': [_entry(m, 1, 1, 1, mid) for m in names] + [{'type': 'minecraft:empty', 'weight': empty}]}
 
 
-# 高脅威の誘引触媒の防衛戦: 遺構の素材の引きを2回にし、守りの素材の割合を2倍にする。戦術複合材は同じ（使い道として減るように）
 THREAT_MAIN_ROLLS = 2
-THREAT_DEFENSE_FACTOR = 2
 
 
 def loot(write_json, data, mid):
@@ -270,10 +270,15 @@ def loot(write_json, data, mid):
         write_json(data / 'loot_table' / 'raid' / f'stage_{stage}.json',
                    {'type': 'minecraft:chest', 'pools': [main, _rare(['戦術複合材'], COMPOSITE_CHANCE[stage], mid),
                                                          _rare(DEFENSE_MATERIALS, DEFENSE_CHANCE[stage], mid)]})
+        threat_defense = {
+            'rolls': 1,
+            'conditions': [{'condition': 'minecraft:random_chance', 'chance': THREAT_DEFENSE_PERCENT[stage] / 100}],
+            'entries': [_entry(m, 1, 1, 1, mid) for m in DEFENSE_MATERIALS],
+        }
         write_json(data / 'loot_table' / 'raid' / f'threat_{stage}.json',
                    {'type': 'minecraft:chest', 'pools': [dict(main, rolls=THREAT_MAIN_ROLLS),
                                                          _rare(['戦術複合材'], COMPOSITE_CHANCE[stage], mid),
-                                                         _rare(DEFENSE_MATERIALS, DEFENSE_CHANCE[stage] * THREAT_DEFENSE_FACTOR, mid)]})
+                                                         threat_defense]})
 
 
 def tags(write_json, data):
@@ -289,7 +294,7 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      '範囲表示のボタンで、降下する帯（水色と橙の幕）、壊せる区画（白い幕）、コアを削られる半径2.4ブロック（赤い円）が見えます。\n'
      '敵がビーコンを叩くと耐久が減り、尽きると負けです。中心から水平2.4ブロック以内に入った敵は、コアが壁で囲われていても削ります。'
      '波を1つ守り切るごとに報酬が報酬の枠へ出て、耐久が少し戻ります。報酬には戦術複合材も混ざり、アンドロイドの Mk2 以上の装甲板・出力増幅器と特化モジュールに使います。'
-     '高脅威の誘引触媒を使うと、部隊の体力が25%・攻撃が15%上がる代わりに、遺構の素材の報酬が2倍、守りの素材が出る割合も2倍になります。'
+     '高脅威では部隊の体力が25%、攻撃が15%上がります。報酬抽選1回につき遺構の素材を2回引き、守りの素材が1個出る確率は段階2から順に5%・6%・7%・9%です。'
      '撤収はいつでも画面からできます。',
      'How a defense goes',
      'Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. '
@@ -297,7 +302,7 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      'The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2.4-block core reach (red circle).\n'
      'Enemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. '
      'Each wave you hold puts rewards into the reward slots and restores some integrity. Rewards include Tactical Composite, used for Mk2+ android armor plates, output amplifiers and specialty modules. '
-     'A High-Threat Lure Catalyst gives the force +25% health and +15% attack, but doubles ruin material rewards and the chance of defense materials. '
+     'High-threat forces gain 25% health and 15% attack. Each reward draw rolls twice for ruin materials. At stages 2 through 5, the chance of one defense material is 5%, 6%, 7% and 9%, respectively. '
      'You can retreat from the screen at any time.'),
     ('zone', '壊せる区画と建て直し',
      '部隊は、ビーコンの壊せる区画（半径16〜48ブロック。画面のボタンで変えられる）の中でだけブロックを壊します。'
