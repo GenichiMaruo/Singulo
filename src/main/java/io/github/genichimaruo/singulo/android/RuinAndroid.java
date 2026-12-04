@@ -4264,7 +4264,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     Vec3 dv = dock.subtract(position()).multiply(1, 0, 1);
                     if (!onDock) {
                         if (tickCount % 10 == 0) {
-                            getNavigation().moveTo(dock.x, dock.y, dock.z, 0.9);
+                            approachDock(dock, 0.9);
                         }
                         setNapping(false);
                     } else {
@@ -4330,6 +4330,23 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         return level.getEntitiesOfClass(RuinAndroid.class, new AABB(dock, dock).inflate(16),
                 a -> a.isAlive() && a.guard && homeAddress.equals(a.homeAddress) && a.mode == MODE_GUARD && a.printed() && a.active()
                         && a.getTarget() == null && !a.isWorking() && a.state() == STATE_IDLE);
+    }
+
+    private void approachDock(Vec3 dock, double speed) {
+        var navigation = getNavigation();
+        // In 1.20.1 moveTo(x,y,z) permits a goal one block away, including the adjacent platform.
+        var exact = navigation.createPath(BlockPos.containing(dock), 0);
+        if (exact != null && exact.canReach()) {
+            Vec3 relative = dock.subtract(position());
+            if (relative.horizontalDistanceSqr() < 0.64 && Math.abs(relative.y) < 0.125) {
+                // Path nodes complete before this station's narrower docking region on legacy navigation.
+                getMoveControl().setWantedPosition(dock.x, dock.y, dock.z, speed);
+            } else {
+                navigation.moveTo(exact, speed);
+            }
+        } else if (navigation.isDone()) {
+            navigation.moveTo(dock.x, dock.y, dock.z, speed);
+        }
     }
 
     private boolean onDock(Vec3 dock) {
@@ -4477,7 +4494,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     return;
                 }
                 if (stateTicks % 10 == 1) {
-                    getNavigation().moveTo(dock.x, dock.y, dock.z, 0.75);
+                    approachDock(dock, 0.75);
                 }
             } else if (charging(state())) {
                 getNavigation().stop();
