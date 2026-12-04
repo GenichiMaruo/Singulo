@@ -51,8 +51,14 @@ public final class OcclusionReviewHarness {
     private static VertexConsumer pendingDoor;
     private static int previousRead, probeTarget;
     private static boolean opaqueOnMain;
-    private static final RenderType OPAQUE_TARGET_PROBE = new RenderType("singulo_review_opaque_target",
-            DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS, 256, false, false, () -> {}, () -> {}) {
+    private static final RenderType OPAQUE_TARGET_PROBE = new OpaqueTargetProbe();
+    // Avoid anonymous constructor parameter metadata from legacy mapped bytecode on Linux.
+    private static final class OpaqueTargetProbe extends RenderType {
+        OpaqueTargetProbe() {
+            super("singulo_review_opaque_target", DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS,
+                    256, false, false, () -> {}, () -> {});
+        }
+
         @Override public void end(BufferBuilder builder, VertexSorting sorting) {
             if (!builder.building()) return;
             var data = builder.end();
@@ -66,7 +72,7 @@ public final class OcclusionReviewHarness {
                 data.release();
             }
         }
-    };
+    }
     private static FramebufferBindings previousBindings;
     private static LegacyGlState previousState;
     private static ShaderInstance previousShader;
