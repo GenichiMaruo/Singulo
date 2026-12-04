@@ -362,6 +362,7 @@ final class GlowDepth {
             opaqueBlockLayers.clear();
             solidDepthFresh = false;
         } else if (event instanceof RenderLevelStageEvent.AfterOpaqueFeatures) {
+            AndroidWeaponLight.flushBodyLights(event.getModelViewMatrix());
             // Capture only the opaque pass for the early world lenses. The weapon,
             // liquid and special-glass queues are submitted after translucent terrain.
             if (anyPending() || GravitationalLensing.hasSources()) captureDepth();

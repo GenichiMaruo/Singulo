@@ -90,6 +90,31 @@ public final class AndroidWeaponLight {
         return buffers.getBuffer(layer.base());
     }
 
+    // The 26.1 feature dispatcher submits vanilla eyes with translucent features, after the early lens.
+    // Keep Android body emissive overlays with their opaque body instead of painting their old screen positions later.
+    private static final java.util.Map<RenderType, MultiBufferSource.BufferSource> BODY_LIGHTS = new LinkedHashMap<>();
+
+    static VertexConsumer bodyLight(MultiBufferSource buffers, RenderType type) {
+        if (!GlowDepth.inWorld() || AndroidRenderer.inGui || GravitationalLensing.shaderPackInUse()) {
+            return buffers.getBuffer(type);
+        }
+        var source = BODY_LIGHTS.computeIfAbsent(type, key -> MultiBufferSource.immediateWithBuffers(
+                new LinkedHashMap<>(java.util.Map.of(key, new ByteBufferBuilder(1536))), new ByteBufferBuilder(256)));
+        return GlowDepth.route(buffers, source, type);
+    }
+
+    static void flushBodyLights(org.joml.Matrix4fc view) {
+        if (BODY_LIGHTS.isEmpty()) return;
+        var stack = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
+        stack.pushMatrix();
+        try {
+            stack.set(view);
+            BODY_LIGHTS.values().forEach(MultiBufferSource.BufferSource::endBatch);
+        } finally {
+            stack.popMatrix();
+        }
+    }
+
     private static final MultiBufferSource.BufferSource BATCH = weaponBuffers();
     private static boolean queued;
     private static boolean weaponsQueued;

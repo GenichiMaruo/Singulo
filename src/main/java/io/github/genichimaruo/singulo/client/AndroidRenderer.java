@@ -1027,7 +1027,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                     || state == RuinAndroid.STATE_SEABED_REST) {
                 alpha = (int) (70 + 60 * Mth.sin(ageInTicks * 0.15F));
             }
-            VertexConsumer vc = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.eyes(variant.glows[AndroidUpgrades.kitIndex(android.upgradeTier())]));
+            VertexConsumer vc = AndroidWeaponLight.bodyLight(buffers, net.minecraft.client.renderer.rendertype.RenderTypes.eyes(variant.glows[AndroidUpgrades.kitIndex(android.upgradeTier())]));
             getParentModel().renderToBuffer(pose, vc, 0xF00000, OverlayTexture.NO_OVERLAY, argb(alpha, 0xFFFFFF));
             if (android instanceof GunnerAndroid) {
                 // レールガンを溜めている間: 普段は光らない髪の筋と毛先が、溜まるほど明るく光る（撃ったあとは消えていく）
@@ -1037,7 +1037,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 if (k > 0) {
                     float pulse = 0.8F + 0.2F * Mth.sin(ageInTicks * (0.5F + 0.8F * k));
                     int level = (int) (255 * Math.min(1, (0.25F + 0.75F * k) * pulse));
-                    getParentModel().renderToBuffer(pose, buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.eyes(GUNNER_CHARGE)), 0xF00000, OverlayTexture.NO_OVERLAY,
+                    getParentModel().renderToBuffer(pose, AndroidWeaponLight.bodyLight(buffers, net.minecraft.client.renderer.rendertype.RenderTypes.eyes(GUNNER_CHARGE)), 0xF00000, OverlayTexture.NO_OVERLAY,
                             0xFF000000 | level << 16 | level << 8 | level);
                 }
             }
@@ -1050,7 +1050,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                         float stage = Mth.clamp(k * SPARK_SURGE.length - i, 0, 1);
                         if (stage <= 0) continue;
                         int level = (int) (255 * Math.min(1, stage * flicker));
-                        getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderTypes.eyes(SPARK_SURGE[i])), 0xF00000,
+                        getParentModel().renderToBuffer(pose, AndroidWeaponLight.bodyLight(buffers, RenderTypes.eyes(SPARK_SURGE[i])), 0xF00000,
                                 OverlayTexture.NO_OVERLAY, 0xFF000000 | level << 16 | level << 8 | level);
                     }
                 }
@@ -1068,7 +1068,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                             continue;
                         }
                         int level = (int) (255 * Math.min(1, stage * pulse));
-                        getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderTypes.eyes(KATANA_SURGE[i])), 0xF00000,
+                        getParentModel().renderToBuffer(pose, AndroidWeaponLight.bodyLight(buffers, RenderTypes.eyes(KATANA_SURGE[i])), 0xF00000,
                                 OverlayTexture.NO_OVERLAY, 0xFF000000 | level << 16 | level << 8 | level);
                     }
                 }
