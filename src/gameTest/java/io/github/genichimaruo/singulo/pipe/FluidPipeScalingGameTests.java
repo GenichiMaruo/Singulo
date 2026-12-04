@@ -32,7 +32,7 @@ public final class FluidPipeScalingGameTests {
         h.setBlock(start.north(), SinguloBlocks.CREATIVE_FLUID_TRASH.get());
         h.setBlock(start.east().north(), SinguloBlocks.CREATIVE_FLUID_TRASH.get());
 
-        FluidPipeBlockEntity pipe = h.getBlockEntity(start);
+        FluidPipeBlockEntity pipe = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, start);
         var inlet = pipe.inlet(null);
         int capacity = Math.toIntExact(copper.capacity() * FluidPipeNetwork.INTERVAL);
         var water = new FluidStack(Fluids.WATER, capacity + 1);

@@ -55,13 +55,13 @@ public final class AndroidWorkOrderGameTests {
         ItemStack link = new ItemStack(item("work_location_card"));
         io.github.genichimaruo.singulo.android.work.WorkLocationCardItem.record(link, level, helper.absolutePos(CONSOLE),
                 SinguloBlocks.ANDROID_WORK_CONSOLE.get());
-        io.github.genichimaruo.singulo.android.work.SupplyPortBlockEntity port = helper.getBlockEntity(SUPPLY2);
+        io.github.genichimaruo.singulo.android.work.SupplyPortBlockEntity port = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(helper, SUPPLY2);
         port.useItem(io.github.genichimaruo.singulo.test.harness.TestScope.player(helper), link, net.minecraft.world.InteractionHand.MAIN_HAND);
         return port;
     }
 
     private static int countIn(GameTestHelper helper, BlockPos chestPos, net.minecraft.world.item.Item item) {
-        net.minecraft.world.level.block.entity.ChestBlockEntity chest = helper.getBlockEntity(chestPos);
+        net.minecraft.world.level.block.entity.ChestBlockEntity chest = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(helper, chestPos);
         int n = 0;
         for (int i = 0; i < chest.getContainerSize(); i++) {
             n += chest.getItem(i).is(item) ? chest.getItem(i).getCount() : 0;
@@ -102,7 +102,7 @@ public final class AndroidWorkOrderGameTests {
         var mine = new ProcedureStep(ProcedureStep.MINE, pos, pos, ItemStack.EMPTY);
         var fell = new ProcedureStep(ProcedureStep.FELL, pos, pos, ItemStack.EMPTY);
         var insert = new ProcedureStep(ProcedureStep.INSERT, pos, null, cobble);
-        RecipeRackBlockEntity rack = helper.getBlockEntity(RACK);
+        RecipeRackBlockEntity rack = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(helper, RACK);
         int cardSlot = RecipeRackBlockEntity.COLS * 3 + 1;
         procedureCard(helper, List.of(mine), cobble);
         rack.items().setStackInSlot(cardSlot + 1, rack.items().extractItem(cardSlot, 1, false));
@@ -117,8 +117,8 @@ public final class AndroidWorkOrderGameTests {
         helper.assertTrue(workers.size() == 2 && steps.size() == 2 && WorkCapacity.coversSteps(workers, steps)
                 && workers.stream().noneMatch(w -> WorkCapacity.coversSteps(List.of(w), steps)), "Preview lost the division of work");
         helper.assertTrue(console.start(player, target, 1, ids, true, pos, true) == null
-                && console.orders().getFirst().workers.containsAll(ids), "Automatic recruitment dropped a required specialist");
-        console.cancel(console.orders().getFirst().id, null);
+                && console.orders().get(0).workers.containsAll(ids), "Automatic recruitment dropped a required specialist");
+        console.cancel(console.orders().get(0).id, null);
 
         procedureCard(helper, List.of(mine, fell), target);
         var combined = WorkConsoleView.plan(console, console.preview(player, target, 1, true), reg)
@@ -151,7 +151,7 @@ public final class AndroidWorkOrderGameTests {
         helper.assertTrue(console.start(player, target, 1, List.of(full.getUUID()), false, port) != null,
                 "An android with no free slots took a stock delivery");
         helper.assertTrue(console.start(player, target, 1, List.of(full.getUUID(), free.getUUID()), true, port) == null
-                && console.orders().getFirst().workers.equals(java.util.Set.of(free.getUUID())), "The only capable courier was not chosen");
+                && console.orders().get(0).workers.equals(java.util.Set.of(free.getUUID())), "The only capable courier was not chosen");
         full.discard();
         free.discard();
         helper.succeed();

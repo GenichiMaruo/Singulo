@@ -36,7 +36,7 @@ public final class AndroidRanchGameTests {
         var keepOne = new ProcedureStep(ProcedureStep.CULL, center, null, ItemStack.EMPTY, 1);
         h.assertTrue(goal.selectRanchTarget(level, keepTwo, pen) == null, "Only two tendable adults of the same type count");
 
-        var first = level.getEntitiesOfClass(Animal.class, pen, a -> a == cow || a == other).getFirst();
+        var first = level.getEntitiesOfClass(Animal.class, pen, a -> a == cow || a == other).get(0);
         h.assertTrue(goal.selectRanchTarget(level, keepOne, pen) == first, "Equal distances must retain the first animal");
         goal.skipRanchTarget(first);
         var next = first == cow ? other : cow;

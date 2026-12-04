@@ -1,5 +1,16 @@
 package io.github.genichimaruo.singulo.android.work;
 
+import io.github.genichimaruo.singulo.android.RuinAndroid;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Item;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
+
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+
+import io.github.genichimaruo.singulo.registry.SinguloEntities;
+
 import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.CONSOLE;
 import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.DELIVERY;
 import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.staffedWorkshop;
@@ -25,6 +36,14 @@ public final class AndroidOrderApiGameTests {
     private static ItemStack recipeCard(GameTestHelper h,List<ItemStack> grid,ItemStack output) {
         var card=new ItemStack(item("recipe_card")); new RecipeData(grid,output).write(card,h.getLevel().registryAccess()); return card;
     }
+    private static WorkConsoleBlockEntity setup(GameTestHelper h,boolean moving) {
+        var c=workshop(h,32); c.setOwner(TestScope.player(h).getUUID());
+        var a=SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
+        a.makeGuard(c.owner(),h.absolutePos(new BlockPos(2,1,4)),RuinAndroid.MODE_GUARD,30);
+        a.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2,1,2))));
+        a.setNoAi(!moving); h.getLevel().addFreshEntity(a); return c;
+    }
+
     private static WorkConsoleBlockEntity workshop(GameTestHelper helper, int logs) {
         var level = helper.getLevel();
         helper.setBlock(CONSOLE, SinguloBlocks.ANDROID_WORK_CONSOLE.get());

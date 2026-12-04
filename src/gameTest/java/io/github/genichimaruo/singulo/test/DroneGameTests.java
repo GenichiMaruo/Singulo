@@ -108,7 +108,7 @@ public final class DroneGameTests {
         scope.defer(() -> ours(h, STATION).forEach(CargoDrone::discard));
         h.runAtTickTime(100, () -> {
             var level = h.getLevel();
-            var idle = ours(h, STATION).getFirst();
+            var idle = ours(h, STATION).get(0);
             BlockPos port = h.absolutePos(FROM), to = h.absolutePos(TO);
             Vec3 center = Vec3.atCenterOf(port);
             idle.setPos(center.add(2, 0, 0));

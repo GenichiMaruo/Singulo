@@ -48,15 +48,15 @@ public final class ConduitCoverGameTests {
     public static void savedConduitInlayUsesHostMaterialAndCanBeRemoved(GameTestHelper h) {
         var level = h.getLevel();
         BlockPos pos = h.absolutePos(AT);
-        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var player = h.makeMockPlayer();
         var bare = SinguloBlocks.COPPER_WIRE.get().defaultBlockState();
         h.setBlock(AT, bare.setValue(ConduitCover.PROPERTY, ConduitCover.State.BLOCK));
         var covered = h.getBlockState(AT);
         var entity = level.getBlockEntity(pos);
-        var tag = entity.saveWithFullMetadata(level.registryAccess());
+        var tag = entity.saveWithFullMetadata();
         var pipe = SinguloBlocks.FLUID_PIPE.get().defaultBlockState().setValue(ConduitCover.PROPERTY, ConduitCover.State.BLOCK);
         ConduitCover.save(tag, pipe);
-        entity.loadWithComponents(tag, level.registryAccess());
+        entity.load(tag);
 
         var blast = new net.minecraft.world.level.Explosion(level, null, pos.getX(), pos.getY(), pos.getZ(), 1, false,
                 net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);

@@ -27,7 +27,7 @@ public final class SaveRecoveryGameTests {
         var registry = h.getLevel().registryAccess();
         BlockPos at = new BlockPos(2, 1, 2);
         h.setBlock(at, SinguloBlocks.CRYOGENIC_TURBINE.get());
-        CryogenicTurbineBlockEntity turbine = h.getBlockEntity(at);
+        CryogenicTurbineBlockEntity turbine = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, at);
         turbine.items().setStackInSlot(1, new ItemStack(Items.IRON_INGOT, 3));
         var turbineTag = turbine.saveWithoutMetadata(registry);
         for (int size : new int[]{1, -1, 100}) {
@@ -39,7 +39,7 @@ public final class SaveRecoveryGameTests {
         }
 
         h.setBlock(at, SinguloBlocks.MACHINES.get(MachineType.KILN).get());
-        MachineBlockEntity kiln = h.getBlockEntity(at);
+        MachineBlockEntity kiln = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, at);
         kiln.items().setStackInSlot(kiln.type().outputSlot(), new ItemStack(Items.BRICK, 3));
         var kilnTag = kiln.saveWithoutMetadata(registry);
         kilnTag.getCompound("items").putInt("Size", -1);
@@ -54,14 +54,14 @@ public final class SaveRecoveryGameTests {
         BlockPos at = new BlockPos(2, 1, 2), nearby = at.east();
         h.setBlock(at, SinguloBlocks.CORE_CONTROLLER.get());
         h.setBlock(nearby, Blocks.STONE);
-        PenroseReactorBlockEntity reactor = h.getBlockEntity(at);
-        var saved = reactor.saveWithoutMetadata(level.registryAccess());
+        PenroseReactorBlockEntity reactor = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, at);
+        var saved = reactor.saveWithoutMetadata();
         saved.putLong("collapse_start", level.getGameTime());
         saved.putLongArray("collapse_pos", new long[]{h.absolutePos(nearby).asLong(), reactor.getBlockPos().asLong()});
         saved.putIntArray("collapse_state", new int[]{Block.getId(Blocks.STONE.defaultBlockState())});
         saved.putInt("collapse_done", -1);
         saved.putInt("spin_target", PenroseReactorBlockEntity.SPIN_TARGETS.length);
-        reactor.loadWithComponents(saved, level.registryAccess());
+        reactor.load(saved);
         h.assertTrue(reactor.spinTargetIndex() == PenroseReactorBlockEntity.SPIN_TARGETS.length - 1,
                 "Operating reactor would index beyond the last spin setting");
         h.assertTrue(reactor.collapseState(0).is(Blocks.STONE) && reactor.collapseState(1).isAir(),
@@ -75,7 +75,7 @@ public final class SaveRecoveryGameTests {
     public static void wormholeKeepsEntitySearchWithinItsMaximumRadius(GameTestHelper h) {
         BlockPos at = new BlockPos(2, 1, 2);
         h.setBlock(at, SinguloBlocks.WORMHOLE_MOUTH.get());
-        WormholeMouthBlockEntity mouth = h.getBlockEntity(at);
+        WormholeMouthBlockEntity mouth = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, at);
         var registry = h.getLevel().registryAccess();
         var saved = mouth.saveWithoutMetadata(registry);
         saved.putInt("size", Integer.MAX_VALUE);
@@ -107,8 +107,8 @@ public final class SaveRecoveryGameTests {
         report.put("missing", missing);
         var restored = MachineReport.load(report, h.getLevel().registryAccess());
         h.assertTrue(restored != null && restored.label().getString().isEmpty() && restored.details().isEmpty()
-                && restored.missing().size() == 1 && restored.missing().getFirst().is(Items.IRON_INGOT)
-                && restored.missing().getFirst().getCount() == 4, "A missing label or removed item damaged the whole report");
+                && restored.missing().size() == 1 && restored.missing().get(0).is(Items.IRON_INGOT)
+                && restored.missing().get(0).getCount() == 4, "A missing label or removed item damaged the whole report");
         h.succeed();
     }
 }

@@ -94,7 +94,7 @@ public final class DroneFlightScalingGameTests {
         var port = BlockPos.ZERO;
         var older = source.create(port, 0, owner, port, port);
         var newer = source.create(port, 1, owner, port, port);
-        var saved = source.save(new net.minecraft.nbt.CompoundTag(), h.getLevel().registryAccess());
+        var saved = source.save(new net.minecraft.nbt.CompoundTag());
         var tags = saved.getList("flights", net.minecraft.nbt.Tag.TAG_COMPOUND);
         var a = tags.getCompound(0);
         var b = tags.getCompound(1);
@@ -104,7 +104,7 @@ public final class DroneFlightScalingGameTests {
         var replacement = b.copy();
         replacement.putInt("unit", 2);
         tags.add(replacement);
-        var net = DroneNetwork.load(saved, h.getLevel().registryAccess());
+        var net = DroneNetwork.load(saved);
         var first = net.flight(newer.id);
         var second = net.flight(older.id);
         h.assertTrue(first.unit == 2 && net.flightOf(port, 1) == null && net.flightOf(port, 2) == first

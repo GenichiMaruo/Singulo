@@ -1,5 +1,12 @@
 package io.github.genichimaruo.singulo.android.work;
 
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.BuiltInRegistries;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
+
+import io.github.genichimaruo.singulo.registry.SinguloEntities;
+
 import static io.github.genichimaruo.singulo.test.harness.AndroidFixture.item;
 import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.CHEST;
 import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.CONSOLE;
@@ -165,7 +172,6 @@ public final class AndroidEndpointApiGameTests {
         endpoint.outputTank = new FluidTank(125);
         endpoint.inputTank.fill(new FluidStack(Fluids.WATER, 250), IFluidHandler.FluidAction.EXECUTE);
         link(h, console);
-        var worker = console.candidates(level.getServer().getPlayerList().getPlayer(console.owner())).get(0);
         worker.inventory().setItem(RuinAndroid.SLOT_TANK, new ItemStack(item("android_tank_upgrade")));
         var machinePos = new BlockPos(5, 1, 3);
         var block = SinguloBlocks.MACHINES.get(io.github.genichimaruo.singulo.machine.MachineType.ELECTROLYZER).get();
@@ -433,10 +439,10 @@ public final class AndroidEndpointApiGameTests {
         refs.add(NbtUtils.createUUID(worker));
 
         h.setBlock(CONSOLE, SinguloBlocks.RUIN_ANDROID_FABRICATOR.get());
-        AndroidFabricatorBlockEntity fabricator = h.getBlockEntity(CONSOLE);
-        var wave = fabricator.saveWithoutMetadata(registries);
+        AndroidFabricatorBlockEntity fabricator = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, CONSOLE);
+        var wave = fabricator.saveWithoutMetadata();
         wave.put("androids", refs);
-        fabricator.loadWithComponents(wave, registries);
+        fabricator.load(wave);
         h.assertTrue(fabricator.alive() == 1, "Fabricator lost the remaining member of the wave");
 
         var target = new ItemStack(Items.STICK);
@@ -462,22 +468,22 @@ public final class AndroidEndpointApiGameTests {
         var registries = h.getLevel().registryAccess();
         var block = SinguloBlocks.ADVANCED_ANDROID_WORKBENCH.get();
         h.setBlock(TABLE, block);
-        AndroidWorkbenchBlockEntity bench = h.getBlockEntity(TABLE);
+        AndroidWorkbenchBlockEntity bench = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, TABLE);
         int last = AndroidWorkbenchBlockEntity.bufferSlots(block) - 1;
         bench.buffer().setStackInSlot(last, new ItemStack(Items.STICK, 3));
-        var savedBench = bench.saveWithoutMetadata(registries);
+        var savedBench = bench.saveWithoutMetadata();
         savedBench.getCompound("buffer").putInt("Size", 1);
-        bench.loadWithComponents(savedBench, registries);
+        bench.load(savedBench);
         h.assertTrue(bench.buffer().getSlots() == last + 1 && bench.buffer().getStackInSlot(last).getCount() == 3,
                 "Workbench lost a tier-specific buffer slot");
 
         h.setBlock(CONSOLE, SinguloBlocks.ANDROID_WORK_CONSOLE.get());
-        WorkConsoleBlockEntity console = h.getBlockEntity(CONSOLE);
+        WorkConsoleBlockEntity console = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, CONSOLE);
         Item permit = item("shield_permit");
         console.permit().setStackInSlot(0, new ItemStack(permit));
-        var savedConsole = console.saveWithoutMetadata(registries);
+        var savedConsole = console.saveWithoutMetadata();
         savedConsole.getCompound("permit").putInt("Size", 0);
-        console.loadWithComponents(savedConsole, registries);
+        console.load(savedConsole);
         h.assertTrue(console.permit().getSlots() == 1 && console.permit().getStackInSlot(0).is(permit), "Console lost permit slot");
         h.succeed();
     }

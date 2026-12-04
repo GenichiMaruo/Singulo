@@ -100,7 +100,7 @@ public final class AndroidGuardGameTests {
         station(helper, 1);
         Vec3 dock = Vec3.atBottomCenterOf(helper.absolutePos(STATION).above());
         helper.runAtTickTime(RuinAndroid.PRINT_TICKS + 30, () -> {
-            RuinAndroid guard = androids(helper).getFirst();
+            RuinAndroid guard = androids(helper).get(0);
             helper.setBlock(STATION.east(), net.minecraft.world.level.block.Blocks.STONE);
             guard.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(STATION.east().above())));
             guard.setDeltaMovement(Vec3.ZERO);
@@ -127,9 +127,9 @@ public final class AndroidGuardGameTests {
         }
         BlockPos first = helper.absolutePos(STATION), second = helper.absolutePos(other);
         helper.runAtTickTime(RuinAndroid.PRINT_TICKS + 30, () -> {
-            RuinAndroid a = androids(helper).getFirst();
+            RuinAndroid a = androids(helper).get(0);
             RuinAndroid b = helper.getLevel().getEntitiesOfClass(RuinAndroid.class, new AABB(second).inflate(3),
-                    peer -> second.equals(peer.home())).getFirst();
+                    peer -> second.equals(peer.home())).get(0);
             a.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(other.west())));
             b.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(STATION.east())));
             // 低速では正面からの押し返しが歩く速度に勝つ。
@@ -163,7 +163,7 @@ public final class AndroidGuardGameTests {
             if (walker[0] != null && Math.abs(walker[0].position().subtract(middle).dot(sideways)) > 0.5) detoured[0] = true;
         });
         helper.runAtTickTime(RuinAndroid.PRINT_TICKS + 30, () -> {
-            RuinAndroid guard = androids(helper).getFirst();
+            RuinAndroid guard = androids(helper).get(0);
             guard.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(STATION.east(4))));
             walker[0] = guard;
             helper.succeedWhen(() -> {

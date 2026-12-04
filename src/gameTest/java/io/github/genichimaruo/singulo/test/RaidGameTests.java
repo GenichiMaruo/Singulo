@@ -999,12 +999,12 @@ public final class RaidGameTests {
         var drone = SinguloEntities.SECURITY_DRONE.get().create(level);
         Vec3 at = helper.absoluteVec(new Vec3(3.5, 3, 5.5));
         drone.moveTo(at.x, at.y, at.z, 0, 0);
-        level.addFreshEntity(drone);
+        helper.assertTrue(level.addFreshEntity(drone), "Raid drone was not accepted by the test world");
         be.adoptForTest(level, drone);
         long checkAfter = level.getGameTime() + 101;
         helper.succeedWhen(() -> {
             helper.assertTrue(level.getGameTime() >= checkAfter, "部隊一覧の定期更新を待つ");
-            helper.assertTrue(be.raiders().contains(drone.getUUID()), "生きているドローンが部隊一覧から外れた");
+            helper.assertTrue(be.raiders().contains(drone.getUUID()), "position=" + drone.position() + " hp=" + drone.getHealth() + " removal=" + drone.getRemovalReason() + " loaded=" + (level.getEntity(drone.getUUID()) != null) + " ticking=" + level.isPositionEntityTicking(drone.blockPosition()) + " raidSession=" + drone.raidSession() + "/" + be.session() + " " + "生きているドローンが部隊一覧から外れた");
             helper.assertTrue(be.integrity() < LureBeaconBlockEntity.MAX_INTEGRITY, "ドローンがビーコンを撃たない");
             be.finish(level, true);
             helper.assertTrue(drone.isRemoved(), "撤収してもドローンが残る");

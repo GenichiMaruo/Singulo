@@ -1,5 +1,13 @@
 package io.github.genichimaruo.singulo.test;
 
+import net.minecraft.network.protocol.PacketFlow;
+
+import net.minecraft.network.Connection;
+
+import io.netty.channel.embedded.EmbeddedChannel;
+
+import com.mojang.authlib.GameProfile;
+
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;

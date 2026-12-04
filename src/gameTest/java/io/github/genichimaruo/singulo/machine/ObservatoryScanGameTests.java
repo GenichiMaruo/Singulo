@@ -86,7 +86,7 @@ public final class ObservatoryScanGameTests {
         level.setBlock(third, Blocks.IRON_ORE.defaultBlockState(), Block.UPDATE_CLIENTS);
         Marks capped = compareLayer(helper, lower, dy, 3, 749);
         helper.assertTrue(capped.ores.size() == 750 && capped.ruins.size() == 750
-                && capped.ruins.getLast().equals(first) && capped.ores.getLast().equals(second),
+                && capped.ruins.get(capped.ruins.size() - 1).equals(first) && capped.ores.get(capped.ores.size() - 1).equals(second),
                 "Last two marks did not follow the shared cap in x-then-z order");
 
         for (int y : new int[]{level.getMinBuildHeight() - 1, level.getMaxBuildHeight()}) {
