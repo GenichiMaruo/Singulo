@@ -465,8 +465,9 @@ public final class AndroidMachineProcessingGameTests {
         return AndroidProcessingFixture.at(h, c, card, h.absolutePos(at));
     }
 
-    @GameTest(template = "empty", timeoutTicks = 2000)
+    @GameTest(template = "empty", timeoutTicks = 2000, batch = "board_delivery")
     public static void androidFillsTwoPrecisionBoardsFromOneRecordedOrder(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h, 2);
         var level = h.getLevel();
         var player = new net.minecraftforge.common.util.FakePlayer(level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "WorkshopTester"));
         var console = console(h);

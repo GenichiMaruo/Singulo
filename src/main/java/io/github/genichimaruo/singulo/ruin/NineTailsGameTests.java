@@ -365,8 +365,9 @@ public final class NineTailsGameTests {
                 }).thenSucceed();
     }
 
-    @GameTest(template = EMPTY, timeoutTicks = 140)
+    @GameTest(template = EMPTY, timeoutTicks = 140, batch = "boss_bell_suspend")
     public static void nineTailsBellSuspendCanBeBracedOrLeft(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h, 2);
         NineTails b = unmasked(h, new BlockPos(4, 0, 1));
         Husk aim = dummy(h, new BlockPos(4, 0, 5));
         Husk standing = dummy(h, new BlockPos(4, 0, 6));

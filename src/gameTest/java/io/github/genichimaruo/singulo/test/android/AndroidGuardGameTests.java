@@ -114,8 +114,9 @@ public final class AndroidGuardGameTests {
         });
     }
 
-    @GameTest(template = EMPTY, timeoutTicks = 1300)
+    @GameTest(template = EMPTY, timeoutTicks = 1300, batch = "guard_narrow_aisle")
     public static void interceptGuardsPassInNarrowAisle(GameTestHelper helper) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(helper, 2);
         floor(helper);
         BlockPos other = STATION.east(4);
         station(helper, 1);
