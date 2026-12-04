@@ -89,7 +89,35 @@ final class WeaponTransparency {
         lensedWeapons = null;
     }
 
-    static void begin(RenderTarget main, Runnable drawWeapons) {
+    static RenderTarget lensedLayer() {
+        return lensedWeapons;
+    }
+
+    static void capture(RenderTarget main, Runnable drawWeapons) {
+        try (var state = new LensLayerState()) {
+            lensedWeapons = sized(lensedWeapons, main);
+            RenderSystem.disableScissor();
+            RenderSystem.colorMask(true, true, true, true);
+            prepare(lensedWeapons, main);
+            if (Minecraft.useShaderTransparency()) {
+                // Vanilla seeds its item/entity layer before drawing entities. Let the coils' overlapping
+                // faces accumulate there first, then depth-test the assembled glow against the opaque gun.
+                var itemLayer = Minecraft.getInstance().levelRenderer.getItemEntityTarget();
+                if (itemLayer != null) {
+                    weapons = sized(weapons, itemLayer);
+                prepare(weapons, itemLayer);
+                weapons.bindWrite(true);
+                drawWeapons.run();
+                drawWeaponLayer(weapons, lensedWeapons);
+                    return;
+                }
+            }
+            lensedWeapons.bindWrite(true);
+            drawWeapons.run();
+        }
+    }
+
+    static void begin(RenderTarget main, Runnable drawWeapons, boolean lensed) {
         var state = new LegacyGlState();
         try {
             weapons = sized(weapons, main);
@@ -198,6 +226,21 @@ final class WeaponTransparency {
         }
     }
 
+    private static void drawComposite() {
+        shader.apply();
+        try {
+            var triangle = Tesselator.getInstance().getBuilder();
+            triangle.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION);
+            triangle.vertex(-1, -1, 0).endVertex();
+            triangle.vertex(3, -1, 0).endVertex();
+            triangle.vertex(-1, 3, 0).endVertex();
+            BufferUploader.draw(triangle.end());
+        } finally {
+            shader.clear();
+            VertexBuffer.unbind();
+        }
+    }
+
     static void finish(RenderTarget main) {
         var state = new LegacyGlState();
         try {
@@ -216,6 +259,7 @@ final class WeaponTransparency {
             shader.setSampler("WeaponDepth", weapons.getDepthTextureId());
             shader.setSampler("TerrainColor", terrain.getColorTextureId());
             shader.setSampler("TerrainDepth", terrain.getDepthTextureId());
+            shader.safeGetUniform("WeaponOnly").set(0);
             shader.apply();
             try {
                 var triangle = Tesselator.getInstance().getBuilder();

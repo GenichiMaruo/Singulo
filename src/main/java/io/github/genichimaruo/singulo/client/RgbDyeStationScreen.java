@@ -260,7 +260,7 @@ public class RgbDyeStationScreen extends FramedScreen<RgbDyeStationMenu> {
                 WheelCell cell = WHEEL[i];
                 if (cell != null) {
                     int argb = 0xFF000000 | Mth.hsvToRgb(cell.hue(), cell.saturation(), val);
-                    pixels.setPixelRGBA(i % CELLS, i / CELLS, FastColor.ABGR32.fromArgb32(argb));
+                    pixels.setPixelRGBA(i % CELLS, i / CELLS, ((argb & 0xFF00FF00) | ((argb >> 16) & 0xFF) | ((argb & 0xFF) << 16)));
                 }
             }
             wheelTexture.upload();

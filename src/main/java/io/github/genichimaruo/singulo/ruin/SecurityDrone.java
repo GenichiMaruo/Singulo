@@ -276,8 +276,8 @@ public class SecurityDrone extends Monster implements io.github.genichimaruo.sin
 
     /** ぶら下げる位置: 機体の真下（頭が機体の底に付く）。 */
     @Override
-    protected Vec3 getPassengerAttachmentPoint(Entity passenger, net.minecraft.world.entity.EntityDimensions dimensions, float scale) {
-        return new Vec3(0, -passenger.getBbHeight() - 0.05, 0);
+    protected void positionRider(Entity passenger, Entity.MoveFunction move) {
+        if (hasPassenger(passenger)) move.accept(passenger, getX(), getY() - passenger.getBbHeight() - 0.05, getZ());
     }
 
     /** 防衛戦の部隊に加える。 */

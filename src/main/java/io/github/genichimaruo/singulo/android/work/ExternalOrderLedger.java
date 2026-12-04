@@ -4,6 +4,8 @@ import io.github.genichimaruo.singulo.data.SavedUuids;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.ArrayList;
+import net.minecraft.nbt.Tag;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;

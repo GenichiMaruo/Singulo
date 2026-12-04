@@ -2,6 +2,8 @@ package io.github.genichimaruo.singulo.client;
 
 import io.github.genichimaruo.singulo.ruin.lab.*;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.level.LightLayer;
+import net.minecraftforge.fml.ModList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.BlockAndTintGetter;

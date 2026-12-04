@@ -125,11 +125,9 @@ public class RayleighPanelRenderer implements BlockEntityRenderer<RayleighPanelB
         }
     }
 
-    private static void vertex(VertexConsumer vc, PoseStack.Pose last, BlockPos pos, Vec3 eye, float x, float y, float z, boolean lit,
-                               int light) {
-        Vec3 dir = new Vec3(pos.getX() + x - eye.x, pos.getY() + y - eye.y, pos.getZ() + z - eye.z).normalize();
-        int rgb = skyColor(dir, lit);
+    private static void vertex(VertexConsumer vc, PoseStack.Pose last, float x, float y, float z,
+                               int rgb, int light, int normalY) {
         vc.vertex(last.pose(), x, y, z).color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, 255).uv(0.5F, 0.5F)
-                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(last.normal(), 0, 1, 0).endVertex();
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(last.normal(), 0, normalY, 0).endVertex();
     }
 }

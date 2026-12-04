@@ -285,7 +285,7 @@ public final class LabPieces {
                     break;
                 }
                 BlockPos point = new BlockPos(p[0], p[1], p[2]);
-                if (!boundingBox.isInside(point) || (!points.isEmpty() && !validSegment(points.getLast(), point))) {
+                if (!boundingBox.isInside(point) || (!points.isEmpty() && !validSegment(points.get(points.size() - 1), point))) {
                     points.clear();
                     break;
                 }

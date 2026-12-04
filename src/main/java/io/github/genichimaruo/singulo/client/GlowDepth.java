@@ -360,17 +360,9 @@ final class GlowDepth extends RenderType {
             solidDepthFresh = false;
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
             active = false;
-            jetModelView.set(RenderSystem.getModelViewMatrix());
-            // 固体をすべて描いてから、光を奥から順に描き、最後に深度を書く
-            net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource().endBatch();
-            AndroidWeaponLight.afterBlockEntities();
-            // 管の中の液体: 色を遠い順に重ねてから、深度を書く
-            FLUID_SOURCE.endBatch(FLUID_COLOR);
-            FLUID_SOURCE.endBatch(FLUID_DEPTH);
-            COLOR_SOURCE.endBatch();
-            SOURCE.endBatch();
-            GLAZED_SOURCE.endBatch();
-            // 重力レンズも、この固体だけの奥行きを読む（0.23.0。あとで描くガラスなどの透ける物が手前にあっても、レンズを隠さない）
+            boolean worldLens = GravitationalLensing.needsWorldDepth();
+            boolean needsDepth = anyPending() || worldLens;
+            boolean lensWeapons = worldLens && AndroidWeaponLight.canPrepareLensing();
             solidDepthFresh = false;
             boolean weapons = AndroidWeaponLight.hasQueuedLayer();
             if (!glowPending && !needsDepth && !weapons) return;
@@ -409,8 +401,6 @@ final class GlowDepth extends RenderType {
             } finally {
                 state.restore();
             }
-            // 透ける物を描く前に、奥の景色へ重力レンズを掛ける（手前のガラスはこのあと上に描かれる）
-            GravitationalLensing.beforeTranslucent(event);
         }
     }
 

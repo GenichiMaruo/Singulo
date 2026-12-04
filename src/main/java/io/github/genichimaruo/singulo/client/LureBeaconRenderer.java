@@ -178,17 +178,4 @@ public class LureBeaconRenderer implements BlockEntityRenderer<LureBeaconBlockEn
         return 192;
     }
 
-    @Override
-    public AABB getRenderBoundingBox(LureBeaconBlockEntity be) {
-        if (be.preview()) {
-            double r = LureBeaconBlockEntity.DROP_MAX + 2;
-            return new AABB(be.getBlockPos()).inflate(r, 64, r);
-        }
-        // 印がある間は、印をすべて含む箱（視界にビーコンがなくても、印が見えていれば描く）
-        AABB box = new AABB(be.getBlockPos());
-        for (LureBeaconBlockEntity.Mark m : be.marks()) {
-            box = box.minmax(new AABB(m.pos()));
-        }
-        return box.inflate(1);
-    }
 }

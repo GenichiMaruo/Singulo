@@ -1006,7 +1006,7 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
     private boolean stockNeedsNoDelivery() {
         // The console counts an existing liquid balance in stock when no physical port is selected.
         return plan != null && plan.getInt("steps") == 0 && destination == 0 && picking != null
-                && FluidSamples.liquid(picking);
+                && io.github.genichimaruo.singulo.android.work.FluidSamples.liquid(picking);
     }
 
     private boolean crewCoversPlan() {

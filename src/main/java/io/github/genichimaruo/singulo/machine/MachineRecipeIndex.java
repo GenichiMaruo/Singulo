@@ -14,7 +14,8 @@ public final class MachineRecipeIndex {
     private record Lists(List<MachineRecipe> station, List<MachineRecipe> mass,
                          List<MachineRecipe> selectable) {}
     // Values contain recipes only: never keep the weak key (or a Level) alive through the value.
-    private record Snapshot(Object recipes, long revision, Map<MachineType, Lists> lists) {}
+    private record Snapshot(Object recipes, long revision, Map<MachineType, Lists> lists,
+                            Map<String, List<MachineRecipe>> byStation) {}
     private static final Comparator<MachineRecipe> ID_ORDER = Comparator.comparing(h -> h.id().toString());
     private static final Comparator<MachineRecipe> STATION_ORDER = Comparator
             .comparingInt((MachineRecipe h) -> -h.value().priority())
@@ -60,5 +61,9 @@ public final class MachineRecipeIndex {
     public static synchronized List<MachineRecipe> selectable(Level level, MachineType type) {
         return cached(level).lists.get(type).selectable;
     }
+    public static synchronized List<MachineRecipe> rawStation(Level level, String id) {
+        return cached(level).byStation.getOrDefault(id, List.of());
+    }
+
     public static synchronized void clear() { CACHE.clear(); }
 }

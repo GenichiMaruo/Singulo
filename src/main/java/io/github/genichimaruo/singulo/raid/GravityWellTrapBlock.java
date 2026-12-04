@@ -42,7 +42,7 @@ public class GravityWellTrapBlock extends Block {
     }
 
     @Override
-    protected boolean useShapeForLightOcclusion(BlockState state) {
+    public boolean useShapeForLightOcclusion(BlockState state) {
         return true;
     }
 
@@ -95,13 +95,13 @@ public class GravityWellTrapBlock extends Block {
         }
         level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, false), Block.UPDATE_ALL);
         level.scheduleTick(pos, state.getBlock(), COOLDOWN);
-        level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_DEPLETE, SoundSource.BLOCKS, 1.2F, 0.6F);
+        level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.BLOCKS, 1.2F, 0.6F);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, c.x, c.y, c.z, 60, RADIUS / 2, 0.5, RADIUS / 2, 0.2);
         return n;
     }
 
     @Override
-    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!state.getValue(AbstractMachineBlock.LIT)) {
             level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, true), Block.UPDATE_ALL);
             level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.6F, 1.4F);

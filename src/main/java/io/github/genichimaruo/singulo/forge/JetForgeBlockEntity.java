@@ -461,13 +461,8 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
         if (level == null) {
             return List.of();
         }
-        List<MachineRecipe> out = new ArrayList<>();
-        for (MachineRecipe h : level.getRecipeManager().getAllRecipesFor(SinguloRecipes.MACHINE.get())) {
-            if (STATION.equals(h.station())) {
-                out.add(h);
-            }
-        }
-        return io.github.genichimaruo.singulo.recipe.RecipeTweaks.adjustAll(out);
+        return io.github.genichimaruo.singulo.recipe.RecipeTweaks.adjustAll(
+                io.github.genichimaruo.singulo.machine.MachineRecipeIndex.rawStation(level, STATION));
     }
 
     /** どれかの鍛造のレシピの材料か。 */

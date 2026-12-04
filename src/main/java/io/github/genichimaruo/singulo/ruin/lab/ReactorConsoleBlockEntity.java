@@ -84,7 +84,7 @@ public class ReactorConsoleBlockEntity extends BlockEntity {
         int t = STARTUP - be.startup;
         be.startup--;
         if (t % 20 == 0) {
-            server.playSound(null, pos, SoundEvents.NOTE_BLOCK_BELL, SoundSource.BLOCKS, 1.2F, 0.5F + t / (float) STARTUP);
+            server.playSound(null, pos, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 1.2F, 0.5F + t / (float) STARTUP);
         }
         if (t % 4 == 0) {
             server.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 4, 0.3, 0.2, 0.3, 0.1);

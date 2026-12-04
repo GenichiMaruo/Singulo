@@ -1301,6 +1301,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             fluids.add(tank.writeToNBT(new CompoundTag()));
         }
         tag.put("tanks", fluids);
+        tag.put("chem_tanks", saveChems());
+    }
+
+    private net.minecraft.nbt.ListTag saveChems() {
         var chemicals = new net.minecraft.nbt.ListTag();
         for (int i = 0; i < TANKS; i++) {
             CompoundTag c = new CompoundTag();
@@ -1308,7 +1312,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             c.putLong("amount", chemAmounts[i]);
             chemicals.add(c);
         }
-        tag.put("chem_tanks", chemicals);
+        return chemicals;
     }
 
     private void loadTanks(CompoundTag tag) {
@@ -1316,16 +1320,19 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         for (int i = 0; i < TANKS; i++) {
             tanks[i].setFluid(net.minecraftforge.fluids.FluidStack.EMPTY);
             if (i < fluids.size()) {
-                tanks[i].readFromNBT(registryAccess(), fluids.getCompound(i));
+                tanks[i].readFromNBT(fluids.getCompound(i));
             }
         }
-        var chemicals = tag.getList("chem_tanks", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        loadChems(tag.getList("chem_tanks", net.minecraft.nbt.Tag.TAG_COMPOUND));
+        syncTanks();
+    }
+
+    private void loadChems(net.minecraft.nbt.ListTag chemicals) {
         for (int i = 0; i < TANKS; i++) {
             CompoundTag c = i < chemicals.size() ? chemicals.getCompound(i) : new CompoundTag();
             chemIds[i] = c.getString("id");
             chemAmounts[i] = chemIds[i].isEmpty() ? 0 : Math.max(0, c.getLong("amount"));
         }
-        syncTanks();
     }
 
     public void restoreWorkState(CompoundTag t) {
@@ -2320,7 +2327,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 経路探しで、進入禁止ゾーンを通れないところとして扱う。 */
     @Override
     protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) {
-        return new io.github.genichimaruo.singulo.compat.LegacyConstructors.GroundNavigation(this, level) {
+        return new AndroidPathing.Ground(this, level) {
             @Override
             protected net.minecraft.world.level.pathfinder.PathFinder createPathFinder(int maxVisitedNodes) {
                 this.nodeEvaluator = new net.minecraft.world.level.pathfinder.WalkNodeEvaluator() {
@@ -2339,7 +2346,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     @Override
                     public net.minecraft.world.level.pathfinder.BlockPathTypes getBlockPathType(
                             net.minecraft.world.level.BlockGetter context, int x, int y, int z, net.minecraft.world.entity.Mob mob) {
-                        return mob instanceof RuinAndroid a && a.forbidden(x, y, z) ? net.minecraft.world.level.pathfinder.BlockPathTypes.BLOCKED
+                        return mob instanceof RuinAndroid a && (a.forbidden(x, y, z)
+                                || a.getNavigation() instanceof AndroidPathing.Ground ground && ground.avoidsPeer(x, y, z)) ? net.minecraft.world.level.pathfinder.BlockPathTypes.BLOCKED
                                 : super.getBlockPathType(context, x, y, z, mob);
                     }
                 };
@@ -2472,7 +2480,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 防衛戦の部隊が仕返しする距離と、仕返しをやめてビーコンへ戻る距離。 */
     static final double RAID_RETALIATE = 5, RAID_LEASH = 8;
     /** 破砕型か（保存する。大きさと遅さは属性の補正として保存される）。 */
-    private static final ResourceLocation RAID_BRACING = io.github.genichimaruo.singulo.Singulo.id("raid_bracing");
+    private static final UUID RAID_BRACING = io.github.genichimaruo.singulo.compat.Legacy.uuid(io.github.genichimaruo.singulo.Singulo.id("raid_bracing"));
     private boolean raidBreaker;
     /** 架橋係か（足場のない所にホログラムの足場を置く。保存する）。 */
     private boolean raidBuilder;
@@ -2498,8 +2506,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         raidBreaker = breaker;
         var resistance = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE);
         if (resistance == null) return;
-        if (breaker && !resistance.hasModifier(RAID_BRACING)) {
-            resistance.addPermanentModifier(new AttributeModifier(RAID_BRACING, 0.85, AttributeModifier.Operation.ADD_VALUE));
+        if (breaker && resistance.getModifier(RAID_BRACING) == null) {
+            resistance.addPermanentModifier(new AttributeModifier(RAID_BRACING, "raid bracing", 0.85, AttributeModifier.Operation.ADDITION));
         } else if (!breaker) {
             resistance.removeModifier(RAID_BRACING);
         }
@@ -3970,7 +3978,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             if (!raidLoot.isEmpty()) {
                 net.minecraft.nbt.ListTag loot = new net.minecraft.nbt.ListTag();
                 for (ItemStack st : raidLoot) {
-                    if (!st.isEmpty()) loot.add(st.save(registryAccess()));
+                    if (!st.isEmpty()) loot.add(st.save(new CompoundTag()));
                 }
                 raid.put("loot", loot);
             }
@@ -4057,7 +4065,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (tag.contains("raid", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             CompoundTag raid = tag.getCompound("raid");
             ResourceLocation dimension = ResourceLocation.tryParse(raid.getString("dimension"));
-            BlockPos pos = NbtUtils.readBlockPos(raid, "pos").orElse(null);
+            BlockPos pos = io.github.genichimaruo.singulo.compat.Legacy.readBlockPos(raid, "pos").orElse(null);
             if (dimension != null && pos != null) {
                 raidBeacon = GlobalPos.of(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, dimension), pos);
                 raidSession = raid.getLong("session");
@@ -4069,7 +4077,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                 raidLoot.clear();
                 net.minecraft.nbt.ListTag loot = raid.getList("loot", net.minecraft.nbt.Tag.TAG_COMPOUND);
                 for (int i = 0; i < loot.size(); i++) {
-                    ItemStack.parse(registryAccess(), loot.getCompound(i)).ifPresent(raidLoot::add);
+                    ItemStack stack = ItemStack.of(loot.getCompound(i));
+                    if (!stack.isEmpty()) raidLoot.add(stack);
                 }
             }
         }
@@ -4232,7 +4241,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     Vec3 dv = dock.subtract(position()).multiply(1, 0, 1);
                     if (!onDock) {
                         if (tickCount % 10 == 0) {
-                            getNavigation().moveTo(dock.x, dock.y, dock.z, 0, 0.9);
+                            getNavigation().moveTo(dock.x, dock.y, dock.z, 0.9);
                         }
                         setNapping(false);
                     } else {
@@ -4251,7 +4260,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     Vec3 dv = spot.subtract(position()).multiply(1, 0, 1);
                     if (dv.length() > 1.5 || onDock || Math.abs(getY() - spot.y) > 0.5) {
                         if (getNavigation().isDone() || tickCount % 20 == 0) {
-                            getNavigation().moveTo(spot.x, spot.y, spot.z, 0, 0.9);
+                            getNavigation().moveTo(spot.x, spot.y, spot.z, 0.9);
                         }
                         setNapping(false);
                     } else if (dv.length() > 0.3) {
@@ -4445,7 +4454,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     return;
                 }
                 if (stateTicks % 10 == 1) {
-                    getNavigation().moveTo(dock.x, dock.y, dock.z, 0, 0.75);
+                    getNavigation().moveTo(dock.x, dock.y, dock.z, 0.75);
                 }
             } else if (charging(state())) {
                 getNavigation().stop();

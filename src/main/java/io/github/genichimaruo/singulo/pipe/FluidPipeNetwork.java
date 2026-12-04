@@ -384,7 +384,8 @@ public final class FluidPipeNetwork {
                 if (target == null) continue;
                 if (level.getBlockEntity(e.pos) instanceof WormholePortBlockEntity wormhole) target = wormhole.pipeFluids();
                 if (!PipeFluidFilter.accepts(target, fluid)) continue;
-                int want = Math.min(remaining, target.fill(io.github.genichimaruo.singulo.compat.Legacy.copyWithAmount(fluid, remaining), FluidAction.SIMULATE));
+                int allowance = (int) Math.min(Integer.MAX_VALUE, limit - transferred);
+                int want = Math.min(allowance, target.fill(io.github.genichimaruo.singulo.compat.Legacy.copyWithAmount(fluid, allowance), FluidAction.SIMULATE));
                 if (want <= 0 || !valid) continue;
                 Path path = path(origin, e.node);
                 int room = (int) Math.min(want, available(path, reserved));

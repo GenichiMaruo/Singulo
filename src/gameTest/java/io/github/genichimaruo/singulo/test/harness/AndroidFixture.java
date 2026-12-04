@@ -45,7 +45,7 @@ public final class AndroidFixture {
         });
         helper.assertTrue(level.isPositionEntityTicking(pos), "Station fixture chunk did not become ticking");
         helper.setBlock(station, SinguloBlocks.ANDROID_STATION.get());
-        AndroidStationBlockEntity s = helper.getBlockEntity(station);
+        AndroidStationBlockEntity s = (AndroidStationBlockEntity) helper.getBlockEntity(station);
         s.energy().setEnergy(AndroidStationBlockEntity.CAPACITY);
         // 持ち主のいないステーションは、24ブロック以内の持ち主のいない身寄りのない護衛を見つけると、リンクを待って印刷しない。
         // となりで並んで動くテストが置いていった護衛で止まらないよう、テストの場所から決まる持ち主にする（置き直しても同じ）。

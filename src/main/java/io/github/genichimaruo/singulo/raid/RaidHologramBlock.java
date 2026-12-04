@@ -27,7 +27,7 @@ public class RaidHologramBlock extends HalfTransparentBlock {
     }
 
     @Override
-    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
         super.onPlace(state, level, pos, old, moving);
         if (!level.isClientSide) {
             level.scheduleTick(pos, this, CHECK);
@@ -35,7 +35,7 @@ public class RaidHologramBlock extends HalfTransparentBlock {
     }
 
     @Override
-    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (LureBeaconBlockEntity.defendingWithin(level, pos, LureBeaconBlockEntity.HOLOGRAM_RANGE + 8)) {
             level.scheduleTick(pos, this, CHECK);
         } else {

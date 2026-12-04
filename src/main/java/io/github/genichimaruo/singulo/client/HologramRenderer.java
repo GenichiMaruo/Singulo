@@ -203,10 +203,10 @@ public final class HologramRenderer {
         if (!anyVisible) return;
         float pulse = 0.55F + 0.25F * (float) Math.sin((level.getGameTime() + event.getPartialTick()) * 0.15);
         if (complete) {
-            drawLinings(pose, cam, buffers, pulse);
+            drawLinings(pose, cam, BUFFERS, pulse);
         } else {
             for (ProjectedChunk chunk : chunks.values()) {
-                if (chunk.visible) drawGhosts(chunk, pose, cam, buffers, pulse);
+                if (chunk.visible) drawGhosts(chunk, pose, cam, BUFFERS, pulse);
             }
             BUFFERS.endBatch();
         }

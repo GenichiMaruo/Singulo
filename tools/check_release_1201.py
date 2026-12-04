@@ -69,6 +69,17 @@ def check_java_only(jar):
                     check_java_only(archive)
 
 
+def check_native_bundle(archive):
+    for library in sorted(NATIVE_LIBRARIES):
+        entry = 'META-INF/singulo/native/' + library
+        try:
+            size = archive.getinfo(entry).file_size
+        except KeyError as exc:
+            raise RuntimeError('Missing native library in distribution: ' + library) from exc
+        if not size:
+            raise RuntimeError('Empty native library in distribution: ' + library)
+
+
 def validate(root, loader, name=None, source=None, require_native_bundle=False, require_java_only=False):
     # Read verified tagged Java declarations as data, never execute tagged tools.
     # Local/PR builds retain the explicit release-count guard.
@@ -100,10 +111,7 @@ def validate(root, loader, name=None, source=None, require_native_bundle=False, 
         if require_java_only:
             check_java_only(jar)
         if require_native_bundle:
-            for library in sorted(NATIVE_LIBRARIES):
-                entry = 'META-INF/singulo/native/' + library
-                if entry not in names or not jar.getinfo(entry).file_size:
-                    raise RuntimeError('Missing native library in distribution: ' + library)
+            check_native_bundle(jar)
         meta = tomllib.loads(jar.read('META-INF/mods.toml').decode())
         mod = next(m for m in meta['mods'] if m['modId'] == 'singulo')
         if name != f"Singulo-{mod['version']}-1.20.1{suffix}.jar":

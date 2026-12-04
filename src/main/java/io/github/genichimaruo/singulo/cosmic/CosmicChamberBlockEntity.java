@@ -259,7 +259,7 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
             return;
         }
         if(server.getGameTime()%10!=0)return;
-        for(var holder:io.github.genichimaruo.singulo.recipe.RecipeTweaks.adjustAll(server.getRecipeManager().getAllRecipesFor(SinguloRecipes.MACHINE.get()))){
+        for(var holder:io.github.genichimaruo.singulo.recipe.RecipeTweaks.adjustAll(io.github.genichimaruo.singulo.machine.MachineRecipeIndex.rawStation(server, "tidal_spindle"))){
             MachineRecipe r=holder;
             // This chamber has one ordinary output and no catalyst, mass or fluid-output slots.
             // Refuse incompatible data-pack recipes before reserving any resources.

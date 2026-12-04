@@ -9,7 +9,6 @@ import net.minecraft.gametest.framework.*;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
 
 /** Own resources until the test ends, including assertion failure and timeout. */
 public final class TestScope implements GameTestListener {
@@ -60,13 +59,12 @@ public final class TestScope implements GameTestListener {
     public static ServerPlayer loggedInPlayer(GameTestHelper helper, UUID id, String name) {
         var level = helper.getLevel();
         var server = level.getServer();
-        var cookie = CommonListenerCookie.createInitial(new GameProfile(id, name), false);
-        var player = new ServerPlayer(server, level, cookie.gameProfile(), cookie.clientInformation());
-        ownPlayer(helper, player);
+        var player = new ServerPlayer(server, level, new GameProfile(id, name));
         var connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
-        server.getPlayerList().placeNewPlayer(connection, player, cookie);
-        return player;
+        var channel = new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player);
+        of(helper).defer(channel::finishAndReleaseAll);
+        return ownPlayer(helper, player);
     }
 
     public static ServerPlayer ownPlayer(GameTestHelper helper, ServerPlayer player) {

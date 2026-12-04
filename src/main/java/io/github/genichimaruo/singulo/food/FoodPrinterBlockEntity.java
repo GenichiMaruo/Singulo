@@ -429,19 +429,19 @@ public class FoodPrinterBlockEntity extends BlockEntity implements AbstractMachi
     public void load(CompoundTag tag) {
         super.load(tag);
         if (tag.contains("items")) {
-            ItemStackHandler loaded = new ItemStackHandler();
-            loaded.deserializeNBT(tag.getCompound("items"));
+            CompoundTag saved = tag.getCompound("items");
+            int size = saved.getInt("Size");
             loading = true;
             try {
                 if (size == 5 || size == 13) {
                     var old = new ItemStackHandler(size);
-                    FixedInventory.load(old, registries, saved);
+                    FixedInventory.load(old, saved);
                     for (int i = 0; i < SLOTS; i++) {
                         items.setStackInSlot(i, ItemStack.EMPTY);
                     }
                     migrate(old, size - FoodPaste.KINDS - 1);
                 } else {
-                    FixedInventory.load(items, registries, saved);
+                    FixedInventory.load(items, saved);
                 }
             } finally {
                 loading = false;

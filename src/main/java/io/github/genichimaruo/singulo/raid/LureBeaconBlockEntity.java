@@ -191,7 +191,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     private int waveInterval = WAVE_INTERVAL;
 
     /** 降りてくることが決まった敵。 */
-    private record PendingDrop(Vec3 at, long land, AndroidKind kind, int role, boolean[] podLaunched) {
+    private record PendingDrop(Vec3 at, long land, AndroidKind kind, int role, int originWave, boolean[] podLaunched) {
         boolean commander() {
             return role == RaidWaves.ROLE_COMMANDER;
         }
@@ -205,11 +205,12 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             t.putString("kind", kind.id);
             t.putBoolean("commander", commander());
             t.putInt("role", role);
+            t.putInt("origin_wave", originWave);
             return t;
         }
 
         @Nullable
-        static PendingDrop load(CompoundTag t) {
+        static PendingDrop load(CompoundTag t, int currentWave) {
             AndroidKind kind = AndroidKind.byId(t.getString("kind"));
             if (kind == null) return null;
             if (!t.contains("x", Tag.TAG_ANY_NUMERIC) || !t.contains("y", Tag.TAG_ANY_NUMERIC) || !t.contains("z", Tag.TAG_ANY_NUMERIC)) return null;
@@ -217,7 +218,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             if (!Double.isFinite(at.x) || !Double.isFinite(at.y) || !Double.isFinite(at.z)
                     || !Level.isInSpawnableBounds(BlockPos.containing(at))) return null;
             int role = t.contains("role") ? t.getInt("role") : t.getBoolean("commander") ? RaidWaves.ROLE_COMMANDER : RaidWaves.ROLE_NORMAL;
-            return new PendingDrop(at, t.getLong("land"), kind, role, new boolean[1]);
+            int originWave = t.contains("origin_wave", Tag.TAG_ANY_NUMERIC) ? Math.max(1, t.getInt("origin_wave")) : Math.max(1, currentWave);
+            return new PendingDrop(at, t.getLong("land"), kind, role, originWave, new boolean[1]);
         }
     }
 
@@ -711,7 +713,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         int nth = arrival / directions.size();
         AndroidKind kind = role == RaidWaves.ROLE_BREAKER ? AndroidKind.AXE
                 : role == RaidWaves.ROLE_BUILDER ? AndroidKind.BIT : RaidWaves.kind(stage, wave, index, level.random);
-        pending.add(new PendingDrop(at, now + WARN_TICKS + (long) nth * DROP_STAGGER, kind, role, new boolean[1]));
+        pending.add(new PendingDrop(at, now + WARN_TICKS + (long) nth * DROP_STAGGER, kind, role, wave, new boolean[1]));
         if (nth == 0 || commander) {
             level.playSound(null, at.x, at.y, at.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 6.0F, 0.6F);
         }
@@ -736,7 +738,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             Vec3 at = landing(level, dir, 15);
             if (dropsForTest) {
                 pending.add(new PendingDrop(at, now + WARN_TICKS + (long) i * DROP_STAGGER, RaidWaves.kind(stage, wave, i + 1, level.random),
-                        RaidWaves.ROLE_NORMAL, new boolean[1]));
+                        RaidWaves.ROLE_NORMAL, wave, new boolean[1]));
             }
             if (i == 0) {
                 level.playSound(null, at.x, at.y, at.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 6.0F, 0.5F);
@@ -842,21 +844,21 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             if (drone == null) return;
             drone.setTier(RaidWaves.droneTier(stage));
             int players = participantCount(level);
-            double health = RaidWaves.healthFactor(stage, wave, players) * (threat ? RaidWaves.THREAT_HEALTH : 1);
+            double health = RaidWaves.healthFactor(stage, d.originWave, players) * (threat ? RaidWaves.THREAT_HEALTH : 1);
             var hp = drone.getAttribute(Attributes.MAX_HEALTH);
             if (hp != null && health != 1) {
                 hp.addPermanentModifier(new AttributeModifier(HEALTH_MODIFIER, "HEALTH_MODIFIER", health - 1, AttributeModifier.Operation.MULTIPLY_TOTAL));
             }
             drone.setHealth(drone.getMaxHealth());
             drone.joinRaid(GlobalPos.of(level.dimension(), worldPosition), session,
-                    (float) (RaidWaves.attackFactor(stage, wave) * (threat ? RaidWaves.THREAT_ATTACK : 1)));
+                    (float) (RaidWaves.attackFactor(stage, d.originWave) * (threat ? RaidWaves.THREAT_ATTACK : 1)));
             drone.setRaidRole(d.role == RaidWaves.ROLE_CARRIER);
             drone.moveTo(d.at.x, d.at.y + DRONE_ARRIVAL, d.at.z, yaw, 0);
             if (!spawnRaider(level, drone)) return;
             if (d.role == RaidWaves.ROLE_CARRIER) {
                 RuinAndroid a = d.kind.type().create(level);
                 if (a == null) return;
-                prepare(level, a, RaidWaves.ROLE_NORMAL);
+                prepare(level, a, RaidWaves.ROLE_NORMAL, d.originWave);
                 a.moveTo(d.at.x, d.at.y + DRONE_ARRIVAL - a.getBbHeight(), d.at.z, yaw, 0);
                 if (spawnRaider(level, a) && drone.isAlive()) {
                     a.startRiding(drone, true);
@@ -868,7 +870,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         if (a == null) {
             return;
         }
-        prepare(level, a, d.role);
+        prepare(level, a, d.role, d.originWave);
         a.moveTo(d.at.x, d.at.y, d.at.z, yaw, 0);
         a.setDeltaMovement(Vec3.ZERO);
         spawnRaider(level, a);
@@ -887,17 +889,13 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     }
 
     /** 新しく出す個体に、防衛戦の強さと所属を付ける。 */
-    private void prepare(ServerLevel level, RuinAndroid a, int role) {
+    private void prepare(ServerLevel level, RuinAndroid a, int role, int originWave) {
         boolean commander = role == RaidWaves.ROLE_COMMANDER, breaker = role == RaidWaves.ROLE_BREAKER;
         int players = participantCount(level);
-        double health = RaidWaves.healthFactor(stage, wave, players) * (commander ? RaidWaves.COMMANDER_HEALTH : 1)
+        double health = RaidWaves.healthFactor(stage, originWave, players) * (commander ? RaidWaves.COMMANDER_HEALTH : 1)
                 * (breaker ? RaidWaves.BREAKER_HEALTH : 1) * (threat ? RaidWaves.THREAT_HEALTH : 1);
         if (breaker) {
             // 破砕型: 大きく、大きな歩幅で速い
-            var scale = a.getAttribute(Attributes.SCALE);
-            if (scale != null) {
-                scale.addPermanentModifier(new AttributeModifier(BREAKER_SCALE_MODIFIER, "BREAKER_SCALE_MODIFIER", RaidWaves.BREAKER_SCALE, AttributeModifier.Operation.ADDITION));
-            }
             var speed = a.getAttribute(Attributes.MOVEMENT_SPEED);
             if (speed != null) {
                 speed.addPermanentModifier(new AttributeModifier(BREAKER_SPEED_MODIFIER, "BREAKER_SPEED_MODIFIER", RaidWaves.BREAKER_SPEED,
@@ -909,11 +907,11 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         if (role == RaidWaves.ROLE_RUNNER) {
             var speed = a.getAttribute(Attributes.MOVEMENT_SPEED);
             if (speed != null) speed.addPermanentModifier(new AttributeModifier(io.github.genichimaruo.singulo.compat.Legacy.uuid(Singulo.id("raid_runner")), "raid_runner",
-                    Math.min(0.55, 0.20 + wave * 0.015), AttributeModifier.Operation.MULTIPLY_TOTAL));
+                    Math.min(0.55, 0.20 + originWave * 0.015), AttributeModifier.Operation.MULTIPLY_TOTAL));
         }
         if (role == RaidWaves.ROLE_ARMORED) {
-            var plate = wave >= 12 ? io.github.genichimaruo.singulo.registry.SinguloItems.ANDROID_ARMOR_PLATE_3 :
-                    wave >= 8 ? io.github.genichimaruo.singulo.registry.SinguloItems.ANDROID_ARMOR_PLATE_2 :
+            var plate = originWave >= 12 ? io.github.genichimaruo.singulo.registry.SinguloItems.ANDROID_ARMOR_PLATE_3 :
+                    originWave >= 8 ? io.github.genichimaruo.singulo.registry.SinguloItems.ANDROID_ARMOR_PLATE_2 :
                     io.github.genichimaruo.singulo.registry.SinguloItems.ANDROID_ARMOR_PLATE;
             a.inventory().setItem(RuinAndroid.SLOT_PLATE, new ItemStack(plate.get()));
         }
@@ -925,7 +923,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             hp.addPermanentModifier(new AttributeModifier(HEALTH_MODIFIER, "HEALTH_MODIFIER", health - 1, AttributeModifier.Operation.MULTIPLY_TOTAL));
         }
         a.setHealth(a.getMaxHealth());
-        float attack = (float) (RaidWaves.attackFactor(stage, wave) * (commander ? RaidWaves.COMMANDER_ATTACK : 1)
+        float attack = (float) (RaidWaves.attackFactor(stage, originWave) * (commander ? RaidWaves.COMMANDER_ATTACK : 1)
                 * (breaker ? RaidWaves.BREAKER_ATTACK : 1) * (threat ? RaidWaves.THREAT_ATTACK : 1));
         a.joinRaid(GlobalPos.of(level.dimension(), worldPosition), session, attack, commander);   // 指揮官は背中に光の陣が出る
     }
@@ -1039,8 +1037,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     @Override
     public void openMenu(ServerPlayer player) {
         SyncedInts data = SyncedInts.server(COUNT, this::value);
-        player.openMenu(new SimpleMenuProvider((id, inv, p) -> new LureBeaconMenu(id, inv, worldPosition, catalyst, rewards, data),
-                Component.translatable(getBlockState().getBlock().getDescriptionId())), buf -> buf.writeBlockPos(worldPosition));
+        net.minecraftforge.network.NetworkHooks.openScreen(player, new SimpleMenuProvider((id, inv, p) -> new LureBeaconMenu(id, inv, worldPosition, catalyst, rewards, data),
+                Component.translatable(getBlockState().getBlock().getDescriptionId())), worldPosition);
     }
 
     /** 画面に送る値。 */
@@ -1414,6 +1412,17 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         java.util.Collections.reverse(marks);
     }
 
+    @Override
+    public AABB getRenderBoundingBox() {
+        if (preview) {
+            double r = DROP_MAX + 2;
+            return new AABB(worldPosition).inflate(r, 64, r);
+        }
+        AABB box = new AABB(worldPosition);
+        for (Mark mark : marks) box = box.minmax(new AABB(mark.pos()));
+        return box.inflate(1);
+    }
+
     public int clientCoreStage() {
         return clientCoreStage;
     }
@@ -1464,7 +1473,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         }
         pending.clear();
         for (Tag t : tag.getList("pending", Tag.TAG_COMPOUND)) {
-            PendingDrop d = PendingDrop.load((CompoundTag) t);
+            PendingDrop d = PendingDrop.load((CompoundTag) t, wave);
             if (d != null) pending.add(d);
         }
         waiting.clear();

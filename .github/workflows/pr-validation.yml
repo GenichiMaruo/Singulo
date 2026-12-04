@@ -65,11 +65,30 @@ jobs:
     env:
       LOADER: ${{ matrix.loader }}
       JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
-      ORG_GRADLE_PROJECT_singuloNative: 'false'
+      ORG_GRADLE_PROJECT_singuloNativeBundle: build/native-bundle
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: native-${{ github.sha }}-*
+          path: build/native-bundle
+          merge-multiple: true
+      - name: Select the committed distribution flavor
+        run: |
+          flavor=$(sed -n 's/^singuloReleaseFlavor=//p' gradle.properties)
+          case "$flavor" in
+            ''|native)
+              echo 'ORG_GRADLE_PROJECT_singuloNative=true' >> "$GITHUB_ENV"
+              echo 'SINGULO_ARCHIVE_CHECK=--require-native-bundle' >> "$GITHUB_ENV"
+              ;;
+            java)
+              echo 'ORG_GRADLE_PROJECT_singuloNative=false' >> "$GITHUB_ENV"
+              echo 'SINGULO_ARCHIVE_CHECK=--require-java-only' >> "$GITHUB_ENV"
+              ;;
+            *) echo "Unknown distribution flavor" >&2; exit 1 ;;
+          esac
       - name: Test Linux x64 native kernels
         if: matrix.loader == 'forge'
         run: cargo test --locked --manifest-path native/Cargo.toml
@@ -102,7 +121,7 @@ jobs:
           bash ./gradlew -Ploader=${{ matrix.loader }} --daemon --max-workers=2 build runGameTestServer -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
       - name: Validate exact test evidence and Java 17 production archive
         run: |
-          python3 tools/check_release_1201.py --loader "$LOADER" --build-dir "build/$LOADER" --require-java-only
+          python3 tools/check_release_1201.py --loader "$LOADER" --build-dir "build/$LOADER" "$SINGULO_ARCHIVE_CHECK"
           suffix=N; if [[ "$LOADER" == forge ]]; then suffix=F; fi
           python3 tools/check_port_1201.py --jar "build/$LOADER/libs/Singulo-$(sed -n 's/^mod_version=//p' gradle.properties)-1.20.1$suffix.jar"
       - name: Prepare disposable GUI review world

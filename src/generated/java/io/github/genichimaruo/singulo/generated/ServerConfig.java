@@ -161,6 +161,14 @@ public final class ServerConfig {
     public static final ForgeConfigSpec.BooleanValue SHARE_WITH_TEAM;
     public static final ForgeConfigSpec SPEC;
 
+    public static final ForgeConfigSpec.BooleanValue RAID_ENABLED;
+    public static final ForgeConfigSpec.DoubleValue RAID_STRENGTH_MULTIPLIER;
+    public static final ForgeConfigSpec.IntValue RAID_CONCURRENT_LIMIT;
+    public static final ForgeConfigSpec.IntValue RAID_CONCURRENT_PER_PLAYER;
+    public static final ForgeConfigSpec.DoubleValue RAID_DEVICE_POWER_GROWTH;
+    public static final ForgeConfigSpec.BooleanValue RAID_BLOCK_BREAKING;
+    public static final ForgeConfigSpec.BooleanValue RAID_BREAK_OTHER_MOD_CONTENTS;
+
     static {
         ForgeConfigSpec.BooleanValue RECIPE_ENABLED_;
         ForgeConfigSpec.ConfigValue<String> MULTIPLAYER_ACCESS_;
@@ -314,6 +322,13 @@ public final class ServerConfig {
         ForgeConfigSpec.IntValue MAX_ANCHOR_CHUNK_RADIUS_;
         ForgeConfigSpec.IntValue MAX_ANCHORS_PER_PLAYER_;
         ForgeConfigSpec.BooleanValue SHARE_WITH_TEAM_;
+        ForgeConfigSpec.BooleanValue RAID_ENABLED_;
+        ForgeConfigSpec.DoubleValue RAID_STRENGTH_MULTIPLIER_;
+        ForgeConfigSpec.IntValue RAID_CONCURRENT_LIMIT_;
+        ForgeConfigSpec.IntValue RAID_CONCURRENT_PER_PLAYER_;
+        ForgeConfigSpec.DoubleValue RAID_DEVICE_POWER_GROWTH_;
+        ForgeConfigSpec.BooleanValue RAID_BLOCK_BREAKING_;
+        ForgeConfigSpec.BooleanValue RAID_BREAK_OTHER_MOD_CONTENTS_;
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
         b.push("facilityReconstruction");
         b.comment("施設再構築装置をクラフトできるか。既存の装置の使用可否には影響しない", "範囲: true / false");
@@ -798,13 +813,6 @@ public final class ServerConfig {
         BOSS_XP_MULTIPLIER = BOSS_XP_MULTIPLIER_;
         BOSS_HARD_MODE = BOSS_HARD_MODE_;
         BOSS_COMBAT_LOG = BOSS_COMBAT_LOG_;
-        RAID_ENABLED = RAID_ENABLED_;
-        RAID_STRENGTH_MULTIPLIER = RAID_STRENGTH_MULTIPLIER_;
-        RAID_CONCURRENT_LIMIT = RAID_CONCURRENT_LIMIT_;
-        RAID_CONCURRENT_PER_PLAYER = RAID_CONCURRENT_PER_PLAYER_;
-        RAID_DEVICE_POWER_GROWTH = RAID_DEVICE_POWER_GROWTH_;
-        RAID_BLOCK_BREAKING = RAID_BLOCK_BREAKING_;
-        RAID_BREAK_OTHER_MOD_CONTENTS = RAID_BREAK_OTHER_MOD_CONTENTS_;
         TEMPLATE_USES = TEMPLATE_USES_;
         SCULK_PER_SHARD = SCULK_PER_SHARD_;
         BLACK_HOLE_PULL_RADIUS = BLACK_HOLE_PULL_RADIUS_;
@@ -832,6 +840,13 @@ public final class ServerConfig {
         MAX_ANCHOR_CHUNK_RADIUS = MAX_ANCHOR_CHUNK_RADIUS_;
         MAX_ANCHORS_PER_PLAYER = MAX_ANCHORS_PER_PLAYER_;
         SHARE_WITH_TEAM = SHARE_WITH_TEAM_;
+        RAID_ENABLED = RAID_ENABLED_;
+        RAID_STRENGTH_MULTIPLIER = RAID_STRENGTH_MULTIPLIER_;
+        RAID_CONCURRENT_LIMIT = RAID_CONCURRENT_LIMIT_;
+        RAID_CONCURRENT_PER_PLAYER = RAID_CONCURRENT_PER_PLAYER_;
+        RAID_DEVICE_POWER_GROWTH = RAID_DEVICE_POWER_GROWTH_;
+        RAID_BLOCK_BREAKING = RAID_BLOCK_BREAKING_;
+        RAID_BREAK_OTHER_MOD_CONTENTS = RAID_BREAK_OTHER_MOD_CONTENTS_;
         SPEC = b.build();
     }
 }

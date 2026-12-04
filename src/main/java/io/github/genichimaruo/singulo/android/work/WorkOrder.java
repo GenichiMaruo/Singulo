@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import io.github.genichimaruo.singulo.data.SavedUuids;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
