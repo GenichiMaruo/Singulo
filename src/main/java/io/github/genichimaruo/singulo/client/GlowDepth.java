@@ -461,5 +461,9 @@ final class GlowDepth {
         if(target!=null)target.destroyBuffers();
         return new TextureTarget("Singulo deferred depth",main.width,main.height,true,main.useStencil);
     }
+    static void captureTranslucentTerrainDepth() {
+        captureDepth();
+    }
+
     private static void copyDepth(RenderTarget from, RenderTarget to) { to.copyDepthFrom(from); }
 }

@@ -32,6 +32,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+import org.jspecify.annotations.Nullable;
 
 /**
  * 重力レンズの画面効果。ブラックホール（リアクターの炉心）とワームホールの口の描画がフレームごとに「レンズ」を登録し、
@@ -320,6 +321,7 @@ public final class GravitationalLensing {
 
     static void onRenderStage(RenderLevelStageEvent event) {
         if (!(event instanceof RenderLevelStageEvent.AfterLevel)) return;
+        deferJetUntilTranslucent = jetTerrainCapturing = jetTerrainCaptured = false;
         try {
             SOURCES.addAll(HELD_SOURCES);
             if (!SOURCES.isEmpty() && enabled()) {
@@ -398,6 +400,68 @@ public final class GravitationalLensing {
         apply(cam, event.getLevelRenderState().cameraRenderState.projectionMatrix, event.getLevelRenderState().cameraRenderState.orientation, true, writeDepth);
     }
 
+    private static boolean deferJetUntilTranslucent;
+    private static boolean jetTerrainCapturing;
+    private static boolean jetTerrainCaptured;
+    private static float jetTerrainCutoff;
+
+    public static boolean beginJetTerrain() {
+        if (!deferJetUntilTranslucent) return false;
+        WeaponTransparency.beginJetTerrain(Minecraft.getInstance().getMainRenderTarget());
+        jetTerrainCapturing = true;
+        return true;
+    }
+
+    public static void endJetTerrain(boolean drew) {
+        jetTerrainCapturing = false;
+        jetTerrainCaptured = drew;
+    }
+
+    @Nullable
+    public static RenderTarget jetTerrainTarget() {
+        return jetTerrainCapturing ? WeaponTransparency.terrainTarget() : null;
+    }
+
+    private static float nearestJetPlane(RenderLevelStageEvent event) {
+        var camera = event.getLevelRenderState().cameraRenderState;
+        Matrix4f viewProjection = new Matrix4f(camera.projectionMatrix)
+                .rotate(camera.orientation.conjugate(new Quaternionf()));
+        float nearest = Float.POSITIVE_INFINITY;
+        for (var group : GlowDepth.jetGroups()) {
+            for (var source : SOURCES) {
+                if (!group.lensGroup.owns(source.group())) continue;
+                Vec3 offset = source.pos.subtract(camera.pos);
+                var clip = viewProjection.transform(new Vector4f((float) offset.x, (float) offset.y, (float) offset.z, 1F));
+                if (clip.w <= 0.05F) continue;
+                float depth = clip.z / clip.w * 0.5F + 0.5F;
+                if (depth > 0F && depth < 1F) nearest = Math.min(nearest, depth);
+            }
+        }
+        return nearest;
+    }
+
+    static void afterTranslucentTerrain(RenderLevelStageEvent event) {
+        if (!deferJetUntilTranslucent) return;
+        deferJetUntilTranslucent = false;
+        var main = Minecraft.getInstance().getMainRenderTarget();
+        boolean captured = jetTerrainCaptured;
+        jetTerrainCaptured = false;
+        try {
+            // The nearest depth of the vanilla blended terrain layer determines on which side
+            // of the lens each pixel belongs. Composite its color once, not as opaque geometry.
+            if (!captured) {
+                applyWithJets(event, false);
+                return;
+            }
+            WeaponTransparency.compositeJetTerrain(main, jetTerrainCutoff, false);
+            GlowDepth.captureTranslucentTerrainDepth();
+            applyWithJets(event, true);
+            WeaponTransparency.compositeJetTerrain(main, jetTerrainCutoff, true);
+        } finally {
+            SOURCES.clear();
+        }
+    }
+
     /**
      * 透ける物（ガラス・水など）を描く前に、このフレームのレンズを掛ける（0.23.0。GlowDepth が固体だけの奥行きを写した直後に呼ぶ）。
      * 奥の景色を歪めてから、手前のガラスがその上に描かれる。影と降着円盤の所はレンズが奥行きを書くので、ブラックホールより
@@ -410,6 +474,15 @@ public final class GravitationalLensing {
         if (SOURCES.isEmpty() || shader == null || !enabled() || shaderPackInUse()) {
             return;
         }
+        // Fabulous uses a separate translucent target. Keep the existing path
+        // there and when the dedicated android weapon/terrain compositor is needed.
+        deferJetUntilTranslucent = !Minecraft.useShaderTransparency()
+                && WeaponTerrainHook.active() && needsJetClouds() && !AndroidWeaponLight.hasQueuedTerrainLayer();
+        if (deferJetUntilTranslucent) {
+            jetTerrainCutoff = nearestJetPlane(event);
+            deferJetUntilTranslucent = Float.isFinite(jetTerrainCutoff);
+        }
+        if (deferJetUntilTranslucent) return;
         try {
             if (AndroidWeaponLight.canPrepareLensing()) {
                 AndroidWeaponLight.prepareLensing(Minecraft.getInstance().getMainRenderTarget(), event.getModelViewMatrix());

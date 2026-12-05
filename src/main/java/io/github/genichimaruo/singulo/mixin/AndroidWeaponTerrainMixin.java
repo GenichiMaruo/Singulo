@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.textures.GpuSampler;
 import io.github.genichimaruo.singulo.client.AndroidWeaponLight;
+import io.github.genichimaruo.singulo.client.GravitationalLensing;
 import io.github.genichimaruo.singulo.client.WeaponTerrainHook;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
@@ -23,11 +24,16 @@ abstract class AndroidWeaponTerrainMixin {
     private void singulo$weaponTerrain(ChunkSectionsToRender sections, ChunkSectionLayerGroup group,
                                        GpuSampler sampler, Operation<Void> original) {
         WeaponTerrainHook.onTerrainDraw();
-        boolean capturing = group == ChunkSectionLayerGroup.TRANSLUCENT && AndroidWeaponLight.beginTerrain();
+        boolean translucent = group == ChunkSectionLayerGroup.TRANSLUCENT;
+        boolean capturing = translucent && AndroidWeaponLight.beginTerrain();
+        boolean jetTerrain = translucent && !capturing && GravitationalLensing.beginJetTerrain();
+        boolean drew = false;
         try {
             original.call(sections, group, sampler);
+            drew = true;
         } finally {
             if (capturing) AndroidWeaponLight.finishTerrain();
+            if (jetTerrain) GravitationalLensing.endJetTerrain(drew);
         }
     }
 }
