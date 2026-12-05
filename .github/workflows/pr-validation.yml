@@ -135,6 +135,7 @@ jobs:
         run: |
           test "$(ls build/${{ matrix.loader }}/gui-review/screenshots/*.png | wc -l)" -eq 272
           grep -q 'SINGULO_MACHINE_GUI_COMPLETE 250' build/${{ matrix.loader }}/gui-review/logs/latest.log
+          grep -q 'SINGULO_CREW_SELECTION_COMPLETE' build/${{ matrix.loader }}/gui-review/logs/latest.log
           grep -q 'SINGULO_GUI_COMPLETE 22' build/${{ matrix.loader }}/gui-review/logs/latest.log
           grep -q 'SINGULO_SEARCH_COMPLETE' build/${{ matrix.loader }}/gui-review/logs/latest.log
           grep -q 'SINGULO_JEI_SYNC_COMPLETE' build/${{ matrix.loader }}/gui-review/logs/latest.log

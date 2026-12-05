@@ -995,7 +995,7 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
         }
         return plan != null && plan.getBoolean("ok") && plan.getLong("count") == count
                 && picking != null && ItemStack.isSameItemSameTags(stack(plan, "target"), picking)
-                && !startAndroids().isEmpty() && planDelay == 0;
+                && planDelay == 0 && crewCoversPlan();
     }
 
     /** Each worker may volunteer for any step it can complete on its own. */
