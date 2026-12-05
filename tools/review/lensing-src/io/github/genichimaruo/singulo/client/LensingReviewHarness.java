@@ -143,6 +143,7 @@ public final class LensingReviewHarness {
                 || org.lwjgl.opengl.GL20.glGetAttribLocation(beam.getId(), "Color") != 2) {
             throw new AssertionError("Legacy beam shader attributes do not match POSITION_TEX_COLOR");
         }
+        JetForgeActiveReview.verify(mc);
         Path output = Path.of(System.getProperty("singulo.lensingOutput"));
         Files.createDirectories(output);
         try (var png = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {

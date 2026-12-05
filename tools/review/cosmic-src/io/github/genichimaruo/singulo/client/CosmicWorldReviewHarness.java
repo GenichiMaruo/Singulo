@@ -64,7 +64,7 @@ public final class CosmicWorldReviewHarness {
         Path output=Path.of(System.getProperty("singulo.cosmicOutput"));Files.createDirectories(output);
         try(var pixels=Screenshot.takeScreenshot(mc.getMainRenderTarget())){pixels.writeToFile(output.resolve("cosmic-"+index+".png"));}
         Singulo.LOGGER.info("SINGULO_COSMIC_CAPTURE {}",index);
-        if(++index==18){CosmicGeometryReviewHarness.verify();oldShaders=CosmicGeometryReviewHarness.shaders();reload=mc.reloadResourcePacks();return;}
+        if(++index==18){JetForgeActiveReview.verify(mc);CosmicGeometryReviewHarness.verify();oldShaders=CosmicGeometryReviewHarness.shaders();reload=mc.reloadResourcePacks();return;}
         wait=0;
     }
     private static CosmicChamberBlockEntity opening;
