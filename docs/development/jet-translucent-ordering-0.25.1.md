@@ -41,3 +41,15 @@ glass and multiple nearby forges separately.
 - HUD, targeting/debug indicators and first-person held objects are not
   world data to be warped. The fairy wing's additive light is intentionally
   late so its emission remains visible.
+
+## 1.21.1 development-client check
+
+Verified stock NeoForge 21.1.256 with White Glass Panel Wall, Android Barrier
+Glass Wall and water placed in the test view. Switching the lens off made the
+rear wall pattern straight. The lens-on capture showed the pattern bending
+beside the core. In the foreground scene, pixel samples at x=501, y=282–286
+showed the bright jet through a clear slit, while the horizontal wall frames
+covered it in the neighboring rows. The lens-on late terrain hook was active
+in 398 rear/444 front frames, and inactive in both lens-off cases. The test
+saved and exited normally. This is a development client, not a packaged JAR
+or a shader/Fabulous compatibility test.
