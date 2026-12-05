@@ -363,6 +363,11 @@ final class GlowDepth {
             solidDepthFresh = false;
         } else if (event instanceof RenderLevelStageEvent.AfterOpaqueFeatures) {
             AndroidWeaponLight.flushBodyLights(event.getModelViewMatrix());
+            // Standard clouds must contribute color and depth before an active Jet Forge lens.
+            if (GravitationalLensing.needsJetClouds()
+                    && event.getLevelRenderer() instanceof JetCloudOrdering clouds) {
+                clouds.singulo$drawCloudsBeforeJet();
+            }
             // Capture only the opaque pass for the early world lenses. The weapon,
             // liquid and special-glass queues are submitted after translucent terrain.
             if (anyPending() || GravitationalLensing.hasSources()) captureDepth();

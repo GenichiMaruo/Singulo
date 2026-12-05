@@ -116,6 +116,16 @@ public final class GravitationalLensing {
         return !SOURCES.isEmpty();
     }
 
+    static boolean needsJetClouds() {
+        if (!needsWorldDepth()) return false;
+        for (var group : GlowDepth.jetGroups()) {
+            for (var source : SOURCES) {
+                if (group.lensGroup.owns(source.group())) return true;
+            }
+        }
+        return false;
+    }
+
     static boolean needsWorldDepth() {
         return hasSources() && shader != null && !shaderPackInUse() && enabled();
     }
