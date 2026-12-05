@@ -1,5 +1,10 @@
 package io.github.genichimaruo.singulo.test;
 
+import io.github.genichimaruo.singulo.registry.SinguloItems;
+import io.github.genichimaruo.singulo.ruin.GuardDockBlockEntity;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.Tag;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.item.GravityGauntletItem;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
@@ -552,4 +557,48 @@ public final class BossGameTests {
                     loaded.discard();
                 }).thenSucceed();
     }
+
+    @GameTest(template = EMPTY)
+    public static void savedBossPhasesStayWithinAttackTables(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var archivist = SinguloEntities.LAST_ARCHIVIST.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        var warden = SinguloEntities.HORIZON_WARDEN.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        var data = io.github.genichimaruo.singulo.test.harness.TestNbt.save(archivist);
+        data.putInt("phase", 4);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(archivist, data);
+        helper.assertTrue(archivist.phase() == 3, "最終段階を超えた攻撃表を参照している");
+        data = io.github.genichimaruo.singulo.test.harness.TestNbt.save(warden);
+        data.putInt("phase", 99);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(warden, data);
+        helper.assertTrue(warden.phase() == 3, "ウォーデンの段階を復元できなかった");
+        helper.succeed();
+    }
+
+
+    @GameTest(template = EMPTY)
+    public static void ruinDronesKeepReadableIdsAfterReload(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var uuid = io.github.genichimaruo.singulo.compat.NbtCompat.createUUID(java.util.UUID.randomUUID());
+        ListTag ids = new ListTag();
+        ids.add(new IntArrayTag(new int[]{42}));
+        ids.add(uuid);
+        ListTag expected = new ListTag();
+        expected.add(uuid);
+        var repairer = SinguloEntities.HULL_REPAIRER.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        var data = io.github.genichimaruo.singulo.test.harness.TestNbt.save(repairer);
+        data.put("drones", ids);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(repairer, data);
+        helper.assertTrue(expected.equals(io.github.genichimaruo.singulo.test.harness.TestNbt.save(repairer).getListOrEmpty("drones")),
+                "修理機が正常なドローンの記録を失った");
+        helper.setBlock(CONSOLE, SinguloBlocks.RUIN_GUARD_DOCK.get());
+        GuardDockBlockEntity dock = helper.getBlockEntity(CONSOLE, GuardDockBlockEntity.class);
+        var dockData = dock.saveWithoutMetadata(level.registryAccess());
+        dockData.put("drones", ids);
+        dockData.put("killed", ids.copy());
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(dock, dockData, level.registryAccess());
+        var saved = dock.saveWithoutMetadata(level.registryAccess());
+        helper.assertTrue(expected.equals(saved.get("drones")) && expected.equals(saved.get("killed")), "ドックの出撃・撃破記録が失われた");
+        helper.succeed();
+    }
+
 }

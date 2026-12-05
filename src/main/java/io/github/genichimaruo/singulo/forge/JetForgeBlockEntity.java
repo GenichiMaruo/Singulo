@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.forge;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.data.ConfiguredFluidTank;
 
@@ -8,17 +9,18 @@ import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.DeviceMenu;
+import io.github.genichimaruo.singulo.machine.MachineRecipeIndex;
 import io.github.genichimaruo.singulo.multiblock.FormationEffect;
 import io.github.genichimaruo.singulo.multiblock.MultiblockPortBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.PortLinks;
 import io.github.genichimaruo.singulo.multiblock.ShapeSpec;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
-import io.github.genichimaruo.singulo.registry.SinguloRecipes;
 import io.github.genichimaruo.singulo.registry.SinguloSounds;
 import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
+import io.github.genichimaruo.singulo.registry.SinguloRecipes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -1518,10 +1520,10 @@ public class JetForgeBlockEntity extends io.github.genichimaruo.singulo.compat.L
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         if (tag.contains("items")) {
-            ItemStackHandler saved = new ItemStackHandler();
-            io.github.genichimaruo.singulo.compat.NbtCompat.deserialize(saved, registries, tag.getCompoundOrEmpty("items"));
+            ItemStackHandler saved = new ItemStackHandler(SLOTS);
+            io.github.genichimaruo.singulo.storage.FixedInventory.load(saved, registries, tag.getCompoundOrEmpty("items"));
             for (int i = 0; i < SLOTS; i++) {
-                items.setStackInSlot(i, i < saved.getSlots() ? saved.getStackInSlot(i) : ItemStack.EMPTY);
+                items.setStackInSlot(i, saved.getStackInSlot(i));
             }
             io.github.genichimaruo.singulo.compat.NbtCompat.readTank(tank, registries, tag.getCompoundOrEmpty("tank"));
             buffer = tag.getLongOr("buffer", 0L);

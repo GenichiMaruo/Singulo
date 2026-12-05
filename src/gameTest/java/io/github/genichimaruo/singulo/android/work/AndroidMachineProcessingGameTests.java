@@ -705,4 +705,23 @@ public final class AndroidMachineProcessingGameTests {
         }
         h.fail("The Android did not collect the recorded food");
     }
+
+    @GameTest(template = "empty")
+    public static void partlyFedMachineKeepsCraftsSeparateFromOutputItems(GameTestHelper h) {
+        var recipe = RecipeData.processing(List.of(new ItemStack(Items.OAK_LOG)),
+                new ItemStack(Items.OAK_PLANKS, 4), List.of(), ItemStack.EMPTY);
+        var step = new WorkOrder.StepState(recipe, AT, Blocks.FURNACE, 6);
+        step.inProgress = 6;
+        step.parkCrafts(6, 3, 12);
+        h.assertTrue(step.inProgress == 0 && step.remaining() == 3 && step.parked == 3 && step.parkedOut == 12,
+                "The unstarted crafts should be available while the machine runs");
+        step.collectCrafts(2, 8);
+        h.assertTrue(step.done == 2 && step.parked == 1 && step.parkedOut == 4 && step.remaining() == 3,
+                "Collected outputs must count toward their own crafts only");
+        step.collectCrafts(1, 4);
+        h.assertTrue(step.done == 3 && step.parked == 0 && step.parkedOut == 0 && step.remaining() == 3,
+                "Finishing collection should leave the unstarted crafts available");
+        h.succeed();
+    }
+
 }

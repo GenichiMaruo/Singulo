@@ -6,7 +6,6 @@ import com.mojang.math.Axis;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.AndroidUpgrades;
 import io.github.genichimaruo.singulo.android.AxeAndroid;
-import io.github.genichimaruo.singulo.android.AndroidUpgrades;
 import io.github.genichimaruo.singulo.android.ShiftAndroid;
 import io.github.genichimaruo.singulo.android.BitAndroid;
 import io.github.genichimaruo.singulo.android.BladeAndroid;
@@ -114,6 +113,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
         addLayer(new SparkLayer(this));
         addLayer(new ShiftLayer(this));
         addLayer(new Solar(this));
+        addLayer(new RaidCommanderLayer(this));          // 防衛戦の指揮官の背中の光の陣
         addLayer(new Pickaxe(this));
         addLayer(new Tanks(this));
         addLayer(new Thrusters(this));
@@ -1027,7 +1027,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                     || state == RuinAndroid.STATE_SEABED_REST) {
                 alpha = (int) (70 + 60 * Mth.sin(ageInTicks * 0.15F));
             }
-            VertexConsumer vc = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.eyes(variant.glows[AndroidUpgrades.kitIndex(android.upgradeTier())]));
+            VertexConsumer vc = AndroidWeaponLight.bodyLight(buffers, net.minecraft.client.renderer.rendertype.RenderTypes.eyes(variant.glows[AndroidUpgrades.kitIndex(android.upgradeTier())]));
             getParentModel().renderToBuffer(pose, vc, 0xF00000, OverlayTexture.NO_OVERLAY, argb(alpha, 0xFFFFFF));
             if (android instanceof GunnerAndroid) {
                 // レールガンを溜めている間: 普段は光らない髪の筋と毛先が、溜まるほど明るく光る（撃ったあとは消えていく）
@@ -1037,7 +1037,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 if (k > 0) {
                     float pulse = 0.8F + 0.2F * Mth.sin(ageInTicks * (0.5F + 0.8F * k));
                     int level = (int) (255 * Math.min(1, (0.25F + 0.75F * k) * pulse));
-                    getParentModel().renderToBuffer(pose, buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.eyes(GUNNER_CHARGE)), 0xF00000, OverlayTexture.NO_OVERLAY,
+                    getParentModel().renderToBuffer(pose, AndroidWeaponLight.bodyLight(buffers, net.minecraft.client.renderer.rendertype.RenderTypes.eyes(GUNNER_CHARGE)), 0xF00000, OverlayTexture.NO_OVERLAY,
                             0xFF000000 | level << 16 | level << 8 | level);
                 }
             }
@@ -1050,7 +1050,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                         float stage = Mth.clamp(k * SPARK_SURGE.length - i, 0, 1);
                         if (stage <= 0) continue;
                         int level = (int) (255 * Math.min(1, stage * flicker));
-                        getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderTypes.eyes(SPARK_SURGE[i])), 0xF00000,
+                        getParentModel().renderToBuffer(pose, AndroidWeaponLight.bodyLight(buffers, RenderTypes.eyes(SPARK_SURGE[i])), 0xF00000,
                                 OverlayTexture.NO_OVERLAY, 0xFF000000 | level << 16 | level << 8 | level);
                     }
                 }
@@ -1068,7 +1068,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                             continue;
                         }
                         int level = (int) (255 * Math.min(1, stage * pulse));
-                        getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderTypes.eyes(KATANA_SURGE[i])), 0xF00000,
+                        getParentModel().renderToBuffer(pose, AndroidWeaponLight.bodyLight(buffers, RenderTypes.eyes(KATANA_SURGE[i])), 0xF00000,
                                 OverlayTexture.NO_OVERLAY, 0xFF000000 | level << 16 | level << 8 | level);
                     }
                 }
@@ -3091,7 +3091,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 pose.popPose();
             }
             // 次にぼんやりした光
-            VertexConsumer fx = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
+            VertexConsumer fx = AndroidWeaponLight.mountedGlow(buffers);
             for (Halo h : HALOS) {
                 if (at[h.anchor] != null) {
                     push(pose, at[h.anchor]);
@@ -3101,6 +3101,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 }
             }
             // 飛んでいる部品は光に包まれている
+            fx = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
             for (int i = 0; i < PARTS.length; i++) {
                 if (done[i] > 0 && done[i] < 1) {
                     Part p = PARTS[i];
@@ -3200,9 +3201,10 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 // エネルギーの窓（下から満ちる）
                 glowBox(pose, shine, -0.75F, 2.4F - 1.5F * fill, -0.2F, -0.55F, 2.4F, 0.2F, mix(accent, 0xFFFFFF, 0.6F * filled), 255);
             }
-            VertexConsumer fx = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
+            VertexConsumer fx = AndroidWeaponLight.mountedGlow(buffers);
             glowBox(pose, fx, 3.65F, -1.05F, -0.65F, 4.15F, 0.2F, 0.65F, variant.accent, (int) (90 * wave * glow));
-            glowBox(pose, fx, 4.55F, -0.75F - 0.3F * flash, -0.35F - 0.3F * flash, 4.95F + 0.6F * flash, -0.1F + 0.3F * flash,
+            var muzzleFx = flash > 0 ? AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW) : fx;
+            glowBox(pose, muzzleFx, 4.55F, -0.75F - 0.3F * flash, -0.35F - 0.3F * flash, 4.95F + 0.6F * flash, -0.1F + 0.3F * flash,
                     0.35F + 0.3F * flash, variant.accent, (int) Math.min(255, 140 * glow + 110 * flash));
             glowBox(pose, fx, -0.85F, 2.5F - 1.7F * fill, -0.3F, -0.6F, 2.5F, 0.3F, variant.accent, (int) (80 * glow * fill + 150 * filled));
             if (reloading && reload < GunnerAndroid.RELOAD_INSERT + 1 && cartridge(pose, reload, false, 0)) {

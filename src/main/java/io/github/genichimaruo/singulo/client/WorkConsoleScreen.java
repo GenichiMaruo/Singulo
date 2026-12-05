@@ -1,5 +1,7 @@
 package io.github.genichimaruo.singulo.client;
 
+import io.github.genichimaruo.singulo.android.work.FluidSamples;
+import io.github.genichimaruo.singulo.android.work.WorkCapacity;
 import io.github.genichimaruo.singulo.android.work.WorkConsoleActionPayload;
 import io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity;
 import io.github.genichimaruo.singulo.android.work.WorkConsoleMenu;
@@ -91,6 +93,7 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
     private int planDelay;
     @Nullable
     private CompoundTag plan;
+    private List<WorkCapacity> requiredSteps = List.of();
     @Nullable
     private Component error;
     /** 進行中のページで、詳しく見ている注文（なければ -1）。 */
@@ -530,6 +533,8 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
                     }
                 } else if (picking != null) {
                     plan = p;
+                    requiredSteps = p.getListOrEmpty("requirements").stream()
+                            .map(tag -> WorkCapacity.load((CompoundTag) tag)).toList();
                 }
             }
         }
@@ -904,7 +909,8 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
                 List<UUID> picked = new ArrayList<>(chosen);
                 send(WorkConsoleActionPayload.register(picking, count, trigger, picked, dest, reg()));
             } else {
-                send(WorkConsoleActionPayload.start(picking, count, startAndroids(), autoAndroids(), dest, freshOrder(), reg()));
+                var ids = startAndroids().stream().flatMap(a -> a.read("id", net.minecraft.core.UUIDUtil.CODEC).stream()).toList();
+                send(WorkConsoleActionPayload.start(picking, count, ids, chosen.isEmpty(), dest, freshOrder(), reg()));
             }
             return true;
         }
@@ -986,10 +992,10 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
         }
         return plan != null && plan.getBooleanOr("ok", false) && plan.getLongOr("count", 0L) == count
                 && picking != null && ItemStack.isSameItemSameComponents(stack(plan, "target"), picking)
-                && !startAndroids().isEmpty() && planDelay == 0;
+                && planDelay == 0 && crewCoversPlan();
     }
 
-    /** 選べるアンドロイドか（作業中でなく、採掘の工程があれば採掘アップグレードを積んでいる）。 */
+    /** Each worker may volunteer for any step it can complete on its own. */
     private boolean selectable(CompoundTag a) {
         return !a.getBooleanOr("busy", false) && (plan == null || !plan.getBooleanOr("mining", false) || a.getBooleanOr("miner", false))
                 && (plan == null || !plan.getBooleanOr("felling", false) || a.getBooleanOr("feller", false))
@@ -1005,17 +1011,22 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
     }
 
     /** 作業を始めるアンドロイド: 選んだうちの選べるもの。だれも選んでいなければ、選べるもの全部。 */
-    private List<UUID> startAndroids() {
-        List<UUID> picked = new ArrayList<>(), all = new ArrayList<>();
-        for (CompoundTag a : list("androids")) {
-            if (selectable(a)) {
-                all.add(a.read("id", net.minecraft.core.UUIDUtil.CODEC).orElse(new UUID(0,0)));
-                if (chosen.contains(a.read("id", net.minecraft.core.UUIDUtil.CODEC).orElse(new UUID(0,0)))) {
-                    picked.add(a.read("id", net.minecraft.core.UUIDUtil.CODEC).orElse(new UUID(0,0)));
-                }
-            }
-        }
-        return picked.isEmpty() ? all : picked;
+    private boolean stockNeedsNoDelivery() {
+        // The console counts an existing liquid balance in stock when no physical port is selected.
+        return plan != null && plan.getIntOr("steps", 0) == 0 && destination == 0 && picking != null
+                && FluidSamples.liquid(picking);
+    }
+
+    private boolean crewCoversPlan() {
+        var workers = startAndroids();
+        return stockNeedsNoDelivery() ? !workers.isEmpty()
+                : WorkCapacity.coversSteps(workers.stream().map(WorkCapacity::load).toList(), requiredSteps);
+    }
+
+    /** 作業を始めるアンドロイド: 選んだうちの選べるもの。だれも選んでいなければ、選べるもの全部。 */
+    private List<CompoundTag> startAndroids() {
+        return list("androids").stream().filter(a -> chosen.isEmpty() || chosen.contains(a.read("id", net.minecraft.core.UUIDUtil.CODEC).orElse(null)))
+                .filter(this::selectable).toList();
     }
 
     // ------------------------------------------------------------------ 描画

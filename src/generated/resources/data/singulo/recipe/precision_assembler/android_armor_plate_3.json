@@ -20,13 +20,17 @@
     {
       "ingredient": "singulo:degenerate_nucleus",
       "count": 1
+    },
+    {
+      "ingredient": "singulo:tactical_composite",
+      "count": 3
     }
   ],
   "shape": [
     "     ",
-    " C C ",
+    " CEC ",
     " BAB ",
-    "  D  ",
+    " EDE ",
     "     "
   ],
   "result": {

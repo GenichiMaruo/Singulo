@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.data.ConfiguredFluidTank;
 
@@ -67,38 +68,7 @@ public class MuonFusionReactorBlockEntity extends io.github.genichimaruo.singulo
             setChanged();
         }
     };
-    /** ホッパーなど: 入口へ入れて、出口から取り出す。 */
-    private final IItemHandler automation = new IItemHandler() {
-        @Override
-        public int getSlots() {
-            return 2;
-        }
-
-        @Override
-        public ItemStack getStackInSlot(int slot) {
-            return items.getStackInSlot(slot);
-        }
-
-        @Override
-        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            return slot == 0 ? items.insertItem(0, stack, simulate) : stack;
-        }
-
-        @Override
-        public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            return slot == 1 ? items.extractItem(1, amount, simulate) : ItemStack.EMPTY;
-        }
-
-        @Override
-        public int getSlotLimit(int slot) {
-            return items.getSlotLimit(slot);
-        }
-
-        @Override
-        public boolean isItemValid(int slot, ItemStack stack) {
-            return slot == 0 && items.isItemValid(0, stack);
-        }
-    };
+    private final IItemHandler automation = new GeneratorAutomationSlots(items);
     /** 炉の中で働いている触媒の残り（tick。0 なら入っていない）と、入れたときの長さ（残りの割合の表示用）。 */
     private int burn;
     private int burnTotal;
@@ -242,7 +212,7 @@ public class MuonFusionReactorBlockEntity extends io.github.genichimaruo.singulo
         energy.loadGeneration(tag);
         io.github.genichimaruo.singulo.compat.NbtCompat.readTank(tank, registries, tag.getCompoundOrEmpty("tank"));
         if (tag.contains("items")) {
-            io.github.genichimaruo.singulo.compat.NbtCompat.deserialize(items, registries, tag.getCompoundOrEmpty("items"));
+            io.github.genichimaruo.singulo.storage.FixedInventory.load(items, registries, tag.getCompoundOrEmpty("items"));
         }
         burn = tag.getIntOr("burn", 0);
         burnTotal = tag.contains("burn_total") ? tag.getIntOr("burn_total", 0) : Math.max(burn, 12_000);

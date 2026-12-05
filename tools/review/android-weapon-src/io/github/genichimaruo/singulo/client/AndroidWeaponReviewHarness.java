@@ -30,7 +30,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
-/** A real blade and dagger on either side of glass, photographed with a matching empty scene. */
+/** Real weapons on either side of glass and gravitational distortion, with matching reference frames. */
 @EventBusSubscriber(modid = Singulo.MODID, value = Dist.CLIENT)
 public final class AndroidWeaponReviewHarness {
     private static final String OUTPUT = System.getProperty("singulo.androidWeaponOutput");
@@ -46,7 +46,9 @@ public final class AndroidWeaponReviewHarness {
 
     private enum Scene {
         CLEAR("clear", 0), STAIRS_BACK("stairs-back", 2), STAIRS_FRONT("stairs-front", -2),
-        RED_BACK("red-back", 2), RED_FRONT("red-front", -2), OPAQUE_FRONT("opaque-front", -2);
+        RED_BACK("red-back", 2), RED_FRONT("red-front", -2), OPAQUE_FRONT("opaque-front", -2),
+        CIEL_BEHIND_LENS("ciel-behind-lens", 0), CIEL_IN_FRONT("ciel-in-front", 0),
+        ECLAIR_BEHIND_LENS("eclair-behind-lens", 0);
 
         final String name;
         final int z;
@@ -56,9 +58,11 @@ public final class AndroidWeaponReviewHarness {
             this.z = z;
         }
 
+        boolean lensPair() { return this == CIEL_BEHIND_LENS || this == CIEL_IN_FRONT || this == ECLAIR_BEHIND_LENS; }
+
         BlockState block() {
             return switch (this) {
-                case CLEAR -> Blocks.AIR.defaultBlockState();
+                case CLEAR, CIEL_BEHIND_LENS, CIEL_IN_FRONT, ECLAIR_BEHIND_LENS -> Blocks.AIR.defaultBlockState();
                 case OPAQUE_FRONT -> Blocks.GRAY_CONCRETE.defaultBlockState();
                 case RED_BACK, RED_FRONT -> Blocks.RED_STAINED_GLASS.defaultBlockState();
                 case STAIRS_BACK, STAIRS_FRONT -> BuiltInRegistries.BLOCK.getValue(Singulo.id("android_gate_glass_stairs"))
@@ -69,10 +73,10 @@ public final class AndroidWeaponReviewHarness {
 
     private static GraphicsPreset mode() { return MODES.get(frame / FRAMES_PER_MODE); }
     private static Scene scene() { return SCENES.get(frame % FRAMES_PER_MODE / 2); }
-    private static boolean withSubjects() { return frame % 2 == 0; }
+    private static boolean firstCapture() { return frame % 2 == 0; }
 
     private static void pose(RuinAndroid android) {
-        float yaw = android.getX() < 0.5 ? 148 : -146;
+        float yaw = scene().lensPair() ? 25 : android.getX() < 0.5 ? 148 : -146;
         android.setYRot(yaw);
         android.setYBodyRot(yaw);
         android.setYHeadRot(yaw);
@@ -92,10 +96,18 @@ public final class AndroidWeaponReviewHarness {
         level.addFreshEntity(android);
     }
 
+    private static int capturedLensActorId = -1;
+
     private static void prepare(Minecraft mc) {
         var server = mc.getSingleplayerServer();
         var level = server.overworld();
         var player = server.getPlayerList().getPlayer(mc.player.getUUID());
+        // A lens reference differs in render ordering only. Respawning changes entity identity,
+        // animation caches and entity phase; do not rebuild this scene between its two captures.
+        if (scene().lensPair() && !firstCapture()) {
+            ready = true;
+            return;
+        }
         if (frame == 0) {
             level.getGameRules().set(GameRules.ADVANCE_TIME, false, server);
             level.getGameRules().set(GameRules.ADVANCE_WEATHER, false, server);
@@ -106,8 +118,15 @@ public final class AndroidWeaponReviewHarness {
             for (var p : BlockPos.betweenClosed(-4, 179, -7, 4, 179, 4)) level.setBlockAndUpdate(p, gray);
             for (var p : BlockPos.betweenClosed(-5, 180, 4, 5, 185, 4)) level.setBlockAndUpdate(p, gray);
         }
+        // The client renders frozen actors with exactly 1.0 partial tick. Fix the
+        // fractional animation phase as well as tickCount (set in the client tick below).
+        server.tickRateManager().setFrozen(scene().lensPair());
         for (var old : level.getEntitiesOfClass(RuinAndroid.class, SCENE_BOUNDS)) old.discard();
-        if (withSubjects()) {
+        if (scene() == Scene.ECLAIR_BEHIND_LENS) {
+            spawn(level, SinguloEntities.SPARK_ANDROID.get(), 0.5);
+        } else if (scene().lensPair()) {
+            spawn(level, SinguloEntities.GUNNER_ANDROID.get(), 0.5);
+        } else if (firstCapture()) {
             spawn(level, SinguloEntities.BLADE_ANDROID.get(), -0.37);
             spawn(level, SinguloEntities.BIT_ANDROID.get(), 1.37);
         }
@@ -126,13 +145,19 @@ public final class AndroidWeaponReviewHarness {
         if (OUTPUT == null || finished) return;
         var mc = Minecraft.getInstance();
         if (++elapsed > 7200) throw new AssertionError("Android weapon review timed out at frame " + frame);
-        if (mc.player == null || mc.level == null || mc.getOverlay() != null || mc.getSingleplayerServer() == null) return;
+        if (mc.player == null || mc.level == null || mc.getOverlay() != null || mc.getSingleplayerServer() == null
+                || mc.getEntityRenderDispatcher().camera == null) return;
         if (captured) {
             capturing = captured = ready = requested = false;
             settled = 0;
             if (++frame == FRAMES_PER_MODE * MODES.size()) {
-                for (var mode : MODES) AndroidWeaponReviewChecks.verify(Path.of(OUTPUT), mode.name().toLowerCase(Locale.ROOT));
                 finished = true; // stop() may allow another client tick before shutdown.
+                var server = mc.getSingleplayerServer();
+                try {
+                    for (var mode : MODES) AndroidWeaponReviewChecks.verify(Path.of(OUTPUT), mode.name().toLowerCase(Locale.ROOT));
+                } finally {
+                    server.execute(() -> server.tickRateManager().setFrozen(false));
+                }
                 Singulo.LOGGER.info("SINGULO_ANDROID_WEAPON_REVIEW_COMPLETE {}", frame);
                 mc.stop();
                 return;
@@ -164,7 +189,38 @@ public final class AndroidWeaponReviewHarness {
             android.tickCount = 120;
             pose(android);
         }
-        if (visible.size() == (withSubjects() ? 2 : 0)) settled++;
+        int subjects = scene().lensPair() ? 1 : firstCapture() ? 2 : 0;
+        if (visible.size() == subjects) settled++;
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void lensBeforeTransparency(RenderLevelStageEvent.AfterOpaqueFeatures event) {
+        lens(event);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void lensBeforeCapture(RenderLevelStageEvent.AfterLevel event) {
+        lens(event);
+    }
+
+    private static void lens(RenderLevelStageEvent event) {
+        if (OUTPUT == null || !ready || captured) return;
+        if (scene() == Scene.RED_FRONT || scene() == Scene.RED_BACK) {
+            // Warp the floor/wall seam off to the right while the blade and dagger still overlap ordinary glass.
+            if (event instanceof RenderLevelStageEvent.AfterOpaqueFeatures) {
+                GravitationalLensing.addDistortion(new Vec3(-0.40, 180.70, -2), 0.14F, 1, 0.32F);
+            }
+            return;
+        }
+        if (!scene().lensPair()) return;
+        boolean foreground = scene() == Scene.CIEL_IN_FRONT;
+        // Without glass the reference is the completely assembled weapon warped once by the real GPU shader.
+        // For the foreground control the reference is the unwarped gun.
+        if (!firstCapture() && foreground) return;
+        if (firstCapture() ? event instanceof RenderLevelStageEvent.AfterOpaqueFeatures : event instanceof RenderLevelStageEvent.AfterLevel) {
+            var center = new Vec3(0.28, 180.94, foreground ? 2.8 : -1.7);
+            GravitationalLensing.addDistortion(center, 0.35F, 1, 1.15F);
+        }
     }
 
     @SubscribeEvent
@@ -181,9 +237,20 @@ public final class AndroidWeaponReviewHarness {
         if (!java.util.Objects.equals(activeTransparency, mode() == GraphicsPreset.FABULOUS)) {
             throw new AssertionError("Requested graphics pipeline is unavailable: " + mode());
         }
+        if (scene().lensPair()) {
+            if (mc.getDeltaTracker().getGameTimeDeltaPartialTick(false) != 1.0F) {
+                throw new AssertionError("Lens fixture did not freeze animation interpolation: " + scene().name);
+            }
+            var actors = mc.level.getEntitiesOfClass(RuinAndroid.class, SCENE_BOUNDS);
+            if (actors.size() != 1) return;
+            int actorId = actors.getFirst().getId();
+            if (firstCapture()) capturedLensActorId = actorId;
+            else if (actorId != capturedLensActorId) throw new AssertionError("Lens reference actor changed: " + scene().name);
+        }
         Path dir = Path.of(OUTPUT);
         Files.createDirectories(dir);
-        String name = mode().name().toLowerCase(Locale.ROOT) + "-" + scene().name + (withSubjects() ? "-subjects.png" : "-empty.png");
+        String name = mode().name().toLowerCase(Locale.ROOT) + "-" + scene().name + (scene().lensPair() ? (firstCapture() ? "-actual.png" : "-reference.png")
+                : (firstCapture() ? "-subjects.png" : "-empty.png"));
         capturing = true;
         Screenshot.takeScreenshot(mc.getMainRenderTarget(), shot -> {
             try (shot) {

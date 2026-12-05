@@ -1,11 +1,14 @@
 package io.github.genichimaruo.singulo.client;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import io.github.genichimaruo.singulo.dye.RgbDyeStationBlockEntity;
 import io.github.genichimaruo.singulo.dye.RgbDyeStationMenu;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -18,6 +21,8 @@ import net.minecraft.world.item.Items;
  */
 public class RgbDyeStationScreen extends FramedScreen<RgbDyeStationMenu> {
     private static final int CELLS = 32, CELL = RgbDyeStationMenu.WHEEL_SIZE / CELLS, STEPS = 16;
+    private record WheelCell(float hue, float saturation) {}
+    private static final WheelCell[] WHEEL = wheelCells();
     private static final int[] INK_COLORS = {0xFFD83A3A, 0xFF4CB04C, 0xFF3A62D8, 0xFFF2F2F2, 0xFF2A2A30};
     private static final net.minecraft.world.item.Item[] DYES = {Items.RED_DYE, Items.GREEN_DYE, Items.BLUE_DYE, Items.WHITE_DYE, Items.BLACK_DYE};
 
@@ -26,6 +31,9 @@ public class RgbDyeStationScreen extends FramedScreen<RgbDyeStationMenu> {
     /** 最後にサーバーへ送った色（ほかの人が変えたときだけ、画面の色を合わせ直す）。 */
     private int sent = -1;
     private boolean dragWheel, dragSlider;
+    private DynamicTexture wheelTexture;
+    private Identifier wheelTextureId;
+    private float wheelBrightness = -1;
     /** カラーコードの入力欄（#RRGGBB。6桁そろったらその色にする）。 */
     private net.minecraft.client.gui.components.EditBox hex;
 
@@ -110,18 +118,18 @@ public class RgbDyeStationScreen extends FramedScreen<RgbDyeStationMenu> {
         float cy = topPos + RgbDyeStationMenu.WHEEL_Y + RgbDyeStationMenu.WHEEL_SIZE / 2F;
         // マスの中心にそろえる（ドットの見た目どおりの色になる）
         int i = Mth.floor((mx - (cx - RgbDyeStationMenu.WHEEL_SIZE / 2F)) / CELL), j = Mth.floor((my - (cy - RgbDyeStationMenu.WHEEL_SIZE / 2F)) / CELL);
-        float[] hs = cellHueSat(Mth.clamp(i, 0, CELLS - 1), Mth.clamp(j, 0, CELLS - 1));
-        if (hs == null && !dragWheel) {
+        WheelCell cell = WHEEL[Mth.clamp(j, 0, CELLS - 1) * CELLS + Mth.clamp(i, 0, CELLS - 1)];
+        if (cell == null && !dragWheel) {
             return false;
         }
-        if (hs == null) {
+        if (cell == null) {
             // 輪の外へドラッグしたら、縁の色のまま
             float dx = (float) (mx - cx), dy = (float) (my - cy);
             hue = Mth.positiveModulo((float) (Math.atan2(dy, dx) / (2 * Math.PI)), 1);
             sat = 1;
         } else {
-            hue = hs[0];
-            sat = hs[1];
+            hue = cell.hue();
+            sat = cell.saturation();
         }
         send();
         return true;
@@ -133,14 +141,20 @@ public class RgbDyeStationScreen extends FramedScreen<RgbDyeStationMenu> {
         send();
     }
 
-    /** マス (i, j) の色みと鮮やかさ（輪の外なら null）。 */
-    private static float[] cellHueSat(int i, int j) {
-        float dx = (i + 0.5F) / CELLS * 2 - 1, dy = (j + 0.5F) / CELLS * 2 - 1;
-        float r = (float) Math.sqrt(dx * dx + dy * dy);
-        if (r > 1) {
-            return null;
+    /** 選択と描画で同じマスの色み・鮮やかさを使う。輪の外は透明。 */
+    private static WheelCell[] wheelCells() {
+        WheelCell[] cells = new WheelCell[CELLS * CELLS];
+        for (int j = 0; j < CELLS; j++) {
+            for (int i = 0; i < CELLS; i++) {
+                float dx = (i + 0.5F) / CELLS * 2 - 1, dy = (j + 0.5F) / CELLS * 2 - 1;
+                float r = (float) Math.sqrt(dx * dx + dy * dy);
+                if (r <= 1) {
+                    float hue = Mth.positiveModulo((float) (Math.atan2(dy, dx) / (2 * Math.PI)), 1);
+                    cells[j * CELLS + i] = new WheelCell(hue, Math.min(1, r * 1.04F));
+                }
+            }
         }
-        return new float[] {Mth.positiveModulo((float) (Math.atan2(dy, dx) / (2 * Math.PI)), 1), Math.min(1, r * 1.04F)};
+        return cells;
     }
 
     private boolean overWheel(double mx, double my) {
@@ -238,21 +252,45 @@ public class RgbDyeStationScreen extends FramedScreen<RgbDyeStationMenu> {
 
     // ------------------------------------------------------------------ 描画
 
+    private void drawWheel(GuiGraphicsExtractor g, int x, int y, int size) {
+        if (wheelTexture == null) {
+            wheelTexture = new DynamicTexture("Singulo RGB wheel", CELLS, CELLS, true);
+            wheelTextureId = io.github.genichimaruo.singulo.Singulo.id("rgb_wheel");
+            minecraft.getTextureManager().register(wheelTextureId, wheelTexture);
+        }
+        if (wheelBrightness != val) {
+            NativeImage pixels = wheelTexture.getPixels();
+            for (int i = 0; i < WHEEL.length; i++) {
+                WheelCell cell = WHEEL[i];
+                if (cell != null) {
+                    int argb = 0xFF000000 | Mth.hsvToRgb(cell.hue(), cell.saturation(), val);
+                    pixels.setPixel(i % CELLS, i / CELLS, argb);
+                }
+            }
+            wheelTexture.upload();
+            wheelBrightness = val;
+        }
+        g.blit(wheelTextureId, x, y, x + size, y + size, 0, 1, 0, 1);
+    }
+
+    @Override
+    public void removed() {
+        if (wheelTexture != null) {
+            minecraft.getTextureManager().release(wheelTextureId);
+            wheelTexture = null;
+            wheelTextureId = null;
+            wheelBrightness = -1;
+        }
+        super.removed();
+    }
+
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         drawFrame(g, mouseX, mouseY);
         int x = leftPos, y = topPos;
         int wx = x + RgbDyeStationMenu.WHEEL_X, wy = y + RgbDyeStationMenu.WHEEL_Y, size = RgbDyeStationMenu.WHEEL_SIZE;
         Panel.well(g, skin, wx - 2, wy - 2, size + 4, size + 4);
-        // 色の輪（ドットのマス）
-        for (int j = 0; j < CELLS; j++) {
-            for (int i = 0; i < CELLS; i++) {
-                float[] hs = cellHueSat(i, j);
-                if (hs != null) {
-                    g.fill(wx + i * CELL, wy + j * CELL, wx + (i + 1) * CELL, wy + (j + 1) * CELL, 0xFF000000 | Mth.hsvToRgb(hs[0], hs[1], val));
-                }
-            }
-        }
+        drawWheel(g, wx, wy, size);
         // 選んでいる所の印（白黒の小さな四角）
         float angle = hue * 2 * Mth.PI;
         int mx = wx + Math.round(size / 2F + (float) Math.cos(angle) * sat * size / 2F / 1.04F);

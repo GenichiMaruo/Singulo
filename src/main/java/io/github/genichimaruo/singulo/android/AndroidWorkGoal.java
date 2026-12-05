@@ -9,24 +9,36 @@ import io.github.genichimaruo.singulo.android.work.MachineWatch;
 import io.github.genichimaruo.singulo.android.work.RecipeData;
 import io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity;
 import io.github.genichimaruo.singulo.android.work.PathRetry;
+import io.github.genichimaruo.singulo.android.work.ProcedureStep;
 import io.github.genichimaruo.singulo.android.work.WorkAreaSearch;
 import io.github.genichimaruo.singulo.android.work.WorkJob;
 import io.github.genichimaruo.singulo.android.work.WormholeOrders;
 import io.github.genichimaruo.singulo.wormhole.UnstableMouthItem;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.AbortableIterationConsumer.Continuation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.entity.EntityTypeTest;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.ItemStackHandler;
@@ -193,6 +205,13 @@ final class AndroidWorkGoal extends Goal {
         }
         batchIndex = t.getIntOr("batch", 0);
         procIndex = t.getIntOr("procedure", 0);
+        WorkJob job = android.workJob;
+        if (job != null && (batchIndex < 0 || batchIndex > job.batch().size() || procIndex < 0
+                || (batchIndex < job.batch().size() && procIndex > job.batch().get(batchIndex).recipe().steps().size()))) {
+            // Keep carried items, but let the console reclaim a job whose saved progress is invalid.
+            android.workJob = null;
+            batchIndex = procIndex = 0;
+        }
         progress = t.getLongOr("progress", 0L);
         depositFirst = t.getBooleanOr("deposit_first", false);
         leftoverOrder = t.contains("leftover_order") ? t.getIntOr("leftover_order", 0) : android.workOrder();
@@ -2135,7 +2154,7 @@ final class AndroidWorkGoal extends Goal {
     }
 
     /** 世話をしてよい大人の動物か（名前付き・つながれている・飼われている動物は扱わない）。 */
-    private static boolean tendable(net.minecraft.world.entity.animal.Animal a) {
+    private static boolean tendable(Animal a) {
         return a.isAlive() && !a.isBaby() && !a.hasCustomName() && !a.isLeashed()
                 && !(a instanceof net.minecraft.world.entity.TamableAnimal t && t.isTame());
     }
@@ -2170,35 +2189,15 @@ final class AndroidWorkGoal extends Goal {
         }
         net.minecraft.world.phys.AABB area = pen(ps);
         pickUp(level, area, what);
-        net.minecraft.world.entity.animal.Animal target = ranchTarget != null
-                && level.getEntity(ranchTarget) instanceof net.minecraft.world.entity.animal.Animal a && a.isAlive() ? a : null;
-        if (target != null && !wants(level, ps, target, area)) {
-            target = null;
-        }
+        Animal target = selectRanchTarget(level, ps, area);
         if (target == null) {
-            ranchTarget = null;
-            craftTimer = 0;
-            travel = 0;
-            double best = 0;
-            for (net.minecraft.world.entity.animal.Animal a : level.getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class, area,
-                    a -> !ranchSkip.contains(a.getUUID()) && wants(level, ps, a, area))) {
-                double d = a.distanceToSqr(android);
-                if (target == null || d < best) {
-                    target = a;
-                    best = d;
-                }
-            }
-            if (target == null) {
-                idleNear(c, job, ps, RANCH_IDLE_TICKS);
-                return;
-            }
-            ranchTarget = target.getUUID();
+            idleNear(c, job, ps, RANCH_IDLE_TICKS);
+            return;
         }
         mineIdle = 0;
         Boolean at = reachEntity(target);
         if (at == null) {
-            ranchSkip.add(target.getUUID());
-            ranchTarget = null;
+            skipRanchTarget(target);
             return;
         }
         if (!at) {
@@ -2213,7 +2212,7 @@ final class AndroidWorkGoal extends Goal {
         craftTimer = 0;
         ranchTarget = null;
         if (!mayTend(level, c, target, ps.kind() == io.github.genichimaruo.singulo.android.work.ProcedureStep.CULL)) {
-            ranchSkip.add(target.getUUID());
+            skipRanchTarget(target);
             return;
         }
         switch (ps.kind()) {
@@ -2238,19 +2237,114 @@ final class AndroidWorkGoal extends Goal {
         android.spend(CRAFT_COST);
     }
 
-    /** この動物に、この手順ですることがあるか。 */
-    private boolean wants(ServerLevel level, io.github.genichimaruo.singulo.android.work.ProcedureStep ps, net.minecraft.world.entity.animal.Animal a,
-                          net.minecraft.world.phys.AABB area) {
-        if (!tendable(a)) {
-            return false;
+    void skipRanchTarget(Animal target) {
+        ranchSkip.add(target.getUUID());
+        ranchTarget = null;
+    }
+
+    @Nullable
+    Animal selectRanchTarget(ServerLevel level, ProcedureStep step, AABB area) {
+        Animal current = ranchTarget != null && level.getEntity(ranchTarget) instanceof Animal a && a.isAlive() ? a : null;
+        List<Animal> animals = null;
+        Predicate<Animal> eligible;
+        switch (step.kind()) {
+            case ProcedureStep.BREED, ProcedureStep.CULL -> {
+                if (current != null && keepHerdTarget(level, area, step, current)) return current;
+                animals = level.getEntitiesOfClass(Animal.class, area, Animal::isAlive);
+                eligible = step.kind() == ProcedureStep.BREED ? breedingCandidates(animals, step.item(), step.option())
+                        : cullingCandidates(animals, step.option());
+            }
+            case ProcedureStep.SHEAR -> eligible = a -> a instanceof Sheep sheep && tendable(sheep) && sheep.readyForShearing();
+            case ProcedureStep.MILK -> eligible = a -> a instanceof Cow && tendable(a) && carriedCount(net.minecraft.world.item.Items.BUCKET) > 0;
+            default -> throw new IllegalArgumentException("Unknown ranch procedure " + step.kind());
         }
-        return switch (ps.kind()) {
-            case io.github.genichimaruo.singulo.android.work.ProcedureStep.SHEAR -> a instanceof net.minecraft.world.entity.animal.sheep.Sheep sheep && sheep.readyForShearing();
-            case io.github.genichimaruo.singulo.android.work.ProcedureStep.MILK -> a instanceof net.minecraft.world.entity.animal.cow.Cow
-                    && carriedCount(net.minecraft.world.item.Items.BUCKET) > 0;
-            case io.github.genichimaruo.singulo.android.work.ProcedureStep.CULL -> level.getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class, area,
-                    o -> o.getType() == a.getType() && tendable(o)).size() > ps.option();
-            default -> false;
+        if (animals == null && current != null && eligible.test(current)) {
+            return current;
+        }
+        Predicate<Animal> available = a -> !ranchSkip.contains(a.getUUID()) && eligible.test(a);
+        boolean hasHerdCounts = animals != null;
+        if (!hasHerdCounts) {
+            animals = level.getEntitiesOfClass(Animal.class, area, available);
+        }
+        Animal target = null;
+        double best = 0;
+        for (Animal a : animals) {
+            if (hasHerdCounts && !available.test(a)) continue;
+            double distance = a.distanceToSqr(android);
+            if (target == null || distance < best) {
+                target = a;
+                best = distance;
+            }
+        }
+        ranchTarget = target == null ? null : target.getUUID();
+        craftTimer = 0;
+        travel = 0;
+        return target;
+    }
+
+    private static Predicate<Animal> cullingCandidates(List<Animal> animals, int limit) {
+        var adults = new Object2IntOpenHashMap<EntityType<?>>();
+        for (Animal a : animals) {
+            if (tendable(a)) adults.addTo(a.getType(), 1);
+        }
+        return a -> tendable(a) && adults.getInt(a.getType()) > limit;
+    }
+
+    private static final EntityTypeTest<Entity, Animal> ANIMALS = EntityTypeTest.forClass(Animal.class);
+
+    private static boolean keepHerdTarget(ServerLevel level, AABB area, ProcedureStep step, Animal target) {
+        var type = target.getType();
+        int limit = step.option();
+        if (step.kind() == ProcedureStep.BREED) {
+            if (!acceptsFeed(target, step.item())) return false;
+            var group = new BreedingGroup();
+            level.getEntities().get(ANIMALS, area, a -> {
+                if (a.getType() == type && a.isAlive()) {
+                    group.add(a);
+                    if (group.living >= limit) return Continuation.ABORT;
+                }
+                return Continuation.CONTINUE;
+            });
+            return group.canPair(target, limit);
+        }
+        if (!tendable(target)) return false;
+        int[] adults = {0};
+        level.getEntities().get(ANIMALS, area, a -> a.getType() == type && tendable(a) && ++adults[0] > limit
+                ? Continuation.ABORT : Continuation.CONTINUE);
+        return adults[0] > limit;
+    }
+
+    private static boolean acceptsFeed(Animal a, ItemStack feed) {
+        return tendable(a) && a.getAge() == 0 && !a.isInLove() && a.canFallInLove() && a.isFood(feed);
+    }
+
+    private static final class BreedingGroup {
+        int living;
+        @Nullable Animal firstPartner;
+        boolean hasSecondPartner;
+
+        void add(Animal a) {
+            living++;
+            if (!hasSecondPartner && !a.isBaby() && (a.isInLove() || a.getAge() == 0 && a.canFallInLove())) {
+                if (firstPartner == null) firstPartner = a;
+                else hasSecondPartner = true;
+            }
+        }
+
+        boolean canPair(Animal target, int limit) {
+            // With a single partner in the pen, its identity matters even for a remembered target outside.
+            return living < limit && firstPartner != null && (hasSecondPartner || firstPartner != target);
+        }
+    }
+
+    private static Predicate<Animal> breedingCandidates(List<Animal> animals, ItemStack feed, int limit) {
+        var groups = new HashMap<EntityType<?>, BreedingGroup>();
+        for (Animal a : animals) {
+            groups.computeIfAbsent(a.getType(), type -> new BreedingGroup()).add(a);
+        }
+        return a -> {
+            BreedingGroup group = groups.get(a.getType());
+            return group != null && group.canPair(a, limit) && acceptsFeed(a, feed);
         };
     }
 
@@ -2275,33 +2369,14 @@ final class AndroidWorkGoal extends Goal {
             progress = want;
             return;
         }
-        net.minecraft.world.phys.AABB area = pen(ps);
-        net.minecraft.world.entity.animal.Animal target = ranchTarget != null
-                && level.getEntity(ranchTarget) instanceof net.minecraft.world.entity.animal.Animal a && a.isAlive() ? a : null;
-        if (target == null || !breedable(level, target, feed, area, ps.option())) {
-            ranchTarget = null;
-            craftTimer = 0;
-            travel = 0;
-            target = null;
-            double best = 0;
-            for (net.minecraft.world.entity.animal.Animal a : level.getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class, area,
-                    a -> !ranchSkip.contains(a.getUUID()) && breedable(level, a, feed, area, ps.option()))) {
-                double d = a.distanceToSqr(android);
-                if (target == null || d < best) {
-                    target = a;
-                    best = d;
-                }
-            }
-            if (target == null) {
-                progress = want;               // もう与える相手がいない: 終わり
-                return;
-            }
-            ranchTarget = target.getUUID();
+        Animal target = selectRanchTarget(level, ps, pen(ps));
+        if (target == null) {
+            progress = want;               // もう与える相手がいない: 終わり
+            return;
         }
         Boolean at = reachEntity(target);
         if (at == null) {
-            ranchSkip.add(target.getUUID());
-            ranchTarget = null;
+            skipRanchTarget(target);
             return;
         }
         if (!at) {
@@ -2316,7 +2391,7 @@ final class AndroidWorkGoal extends Goal {
         craftTimer = 0;
         ranchTarget = null;
         if (!mayTend(level, c, target, false)) {
-            ranchSkip.add(target.getUUID());
+            skipRanchTarget(target);
             return;
         }
         if (!canPay(CRAFT_COST)) {
@@ -2343,25 +2418,6 @@ final class AndroidWorkGoal extends Goal {
         return !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
                 new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
                         as, net.minecraft.world.InteractionHand.MAIN_HAND, target)).isCanceled();
-    }
-
-    /** えさを与えてよいか: 大人で恋をしていない、えさを食べる、同じ種類の数が上限より少なく、相手（ほかに与えられる大人か、恋をしている大人）がいる。 */
-    private static boolean breedable(ServerLevel level, net.minecraft.world.entity.animal.Animal a, ItemStack feed, net.minecraft.world.phys.AABB area,
-                                     int limit) {
-        if (!tendable(a) || a.getAge() != 0 || a.isInLove() || !a.canFallInLove() || !a.isFood(feed)) {
-            return false;
-        }
-        java.util.List<net.minecraft.world.entity.animal.Animal> same = level.getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class,
-                area, o -> o.getType() == a.getType() && o.isAlive());
-        if (same.size() >= limit) {
-            return false;                      // 子どもも数える（生まれる分で上限を超えないように）
-        }
-        for (net.minecraft.world.entity.animal.Animal o : same) {
-            if (o != a && !o.isBaby() && (o.isInLove() || o.getAge() == 0 && o.canFallInLove())) {
-                return true;
-            }
-        }
-        return false;
     }
 
     // ---------------- 操作

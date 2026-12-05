@@ -728,3 +728,6 @@ next(c for c in CHAPTERS if c[0] == "androids")[4].append(_PROGRAM_PAGE)
 # 0.24.0 メモリの改良と、妨害で止まったとき（アンドロイドの章の最後）
 from upgrade_content import GUIDE_PAGE as _UPGRADE_PAGE, JAM_PAGE as _JAM_PAGE
 next(c for c in CHAPTERS if c[0] == "androids")[4].extend([_UPGRADE_PAGE, _JAM_PAGE])
+# 0.25.0 拠点防衛戦（アンドロイドの章のあと）
+from raid_content import CHAPTER as _RAID_CHAPTER
+CHAPTERS.insert([c[0] for c in CHAPTERS].index('androids') + 1, _RAID_CHAPTER)

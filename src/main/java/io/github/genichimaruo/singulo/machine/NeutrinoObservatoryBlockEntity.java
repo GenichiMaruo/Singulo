@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.machine;
 
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
+import io.github.genichimaruo.singulo.item.NeutrinoScannerItem;
 import io.github.genichimaruo.singulo.network.ScanPayload;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloTags;
@@ -18,6 +19,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -59,7 +62,7 @@ public class NeutrinoObservatoryBlockEntity extends io.github.genichimaruo.singu
         if (to <= tier) {
             return false;
         }
-        tier = Math.min(io.github.genichimaruo.singulo.item.NeutrinoScannerItem.MAX_TIER, to);
+        tier = Math.min(NeutrinoScannerItem.MAX_TIER, to);
         setChanged();
         return true;
     }
@@ -82,31 +85,7 @@ public class NeutrinoObservatoryBlockEntity extends io.github.genichimaruo.singu
 
     /** 1層ぶん調べる。最後の層まで終わったら、見つけたものを近くのプレイヤーに送り、最初からやり直す。 */
     private void scanLayer(ServerLevel level, BlockPos center) {
-        int dy = layer - RADIUS;
-        int r2 = RADIUS * RADIUS - dy * dy;
-        if (r2 >= 0) {
-            int span = (int) Math.sqrt(r2);
-            BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-            for (int dx = -span; dx <= span; dx++) {
-                for (int dz = -span; dz <= span; dz++) {
-                    if (dx * dx + dz * dz > r2 || ores.size() + ruins.size() >= MAX_MARKS) {
-                        continue;
-                    }
-                    p.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
-                    if (!level.isLoaded(p)) {
-                        continue;
-                    }
-                    BlockState s = level.getBlockState(p);
-                    if (s.is(Tags.Blocks.ORES)) {
-                        if (io.github.genichimaruo.singulo.item.NeutrinoScannerItem.oreTier(s) <= tier) {
-                            ores.add(p.immutable());
-                        }
-                    } else if (s.is(SinguloTags.RUIN_BLOCKS)) {
-                        ruins.add(p.immutable());
-                    }
-                }
-            }
-        }
+        collectLayer(level, center, layer - RADIUS, tier, ores, ruins);
         if (++layer > 2 * RADIUS) {
             layer = 0;
             lastOres = ores.size();
@@ -122,6 +101,56 @@ public class NeutrinoObservatoryBlockEntity extends io.github.genichimaruo.singu
             ores.clear();
             ruins.clear();
             setChanged();
+        }
+    }
+
+    static void collectLayer(ServerLevel level, BlockPos center, int dy, int tier, List<BlockPos> ores, List<BlockPos> ruins) {
+        int y = center.getY() + dy;
+        if (ores.size() + ruins.size() >= MAX_MARKS || level.isOutsideBuildHeight(y)) return;
+
+        int radiusSq = RADIUS * RADIUS - dy * dy;
+        int span = (int) Math.sqrt(radiusSq);
+        int minChunkX = (center.getX() - span) >> 4, maxChunkX = (center.getX() + span) >> 4;
+        int minChunkZ = (center.getZ() - span) >> 4, maxChunkZ = (center.getZ() + span) >> 4;
+        int columns = maxChunkZ - minChunkZ + 1;
+        int sectionIndex = level.getSectionIndex(y);
+        LevelChunk[] chunks = new LevelChunk[(maxChunkX - minChunkX + 1) * columns];
+        boolean[] checked = new boolean[chunks.length];
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        // Keep the original x-then-z order: the first MAX_MARKS across all layers win.
+        for (int dx = -span; dx <= span; dx++) {
+            int x = center.getX() + dx;
+            int row = ((x >> 4) - minChunkX) * columns;
+            int zSpan = (int) Math.sqrt(radiusSq - dx * dx);
+            int lastZ = center.getZ() + zSpan;
+            for (int z = center.getZ() - zSpan; z <= lastZ;) {
+                int index = row + (z >> 4) - minChunkZ;
+                if (!checked[index]) {
+                    checked[index] = true;
+                    chunks[index] = NeutrinoScannerItem.chunkForScan(level, x >> 4, z >> 4, sectionIndex);
+                }
+                LevelChunk chunk = chunks[index];
+                int end = Math.min(z | 15, lastZ);
+                if (chunk == null) {
+                    z = end + 1;
+                    continue;
+                }
+                LevelChunkSection section = chunk.getSection(sectionIndex);
+                boolean useChunkState = level.isDebug() || section.hasOnlyAir();
+                for (; z <= end; z++) {
+                    BlockState state = useChunkState ? chunk.getBlockState(cursor.set(x, y, z))
+                            : section.getBlockState(x & 15, y & 15, z & 15);
+                    if (state.is(Tags.Blocks.ORES)) {
+                        if (NeutrinoScannerItem.oreTier(state) > tier) continue;
+                        ores.add(new BlockPos(x, y, z));
+                    } else if (state.is(SinguloTags.RUIN_BLOCKS)) {
+                        ruins.add(new BlockPos(x, y, z));
+                    } else {
+                        continue;
+                    }
+                    if (ores.size() + ruins.size() == MAX_MARKS) return;
+                }
+            }
         }
     }
 

@@ -168,7 +168,7 @@ public class CargoDrone extends Mob {
             level.addFreshEntity(d);
             f.virtual = false;
             f.drone = d.getUUID();
-            net.changed();
+            net.setDirty();
             return true;
         }
         return false;
@@ -199,7 +199,7 @@ public class CargoDrone extends Mob {
         level.addFreshEntity(d);
         f.virtual = false;
         f.drone = d.getUUID();
-        net.changed();
+        net.setDirty();
         return true;
     }
 
@@ -410,7 +410,7 @@ public class CargoDrone extends Mob {
         }
         if (f != null && f.phase != phase) {
             f.phase = phase;
-            net.changed();
+            net.setDirty();
         }
         if (f != null) {
             f.blocked = legGoal != null && route == null;
@@ -420,7 +420,7 @@ public class CargoDrone extends Mob {
             if (f.drone == null && f.virtual) {
                 f.virtual = false;                        // 見えない飛行の途中で読み込み直された: そのまま引き継ぐ
                 f.drone = getUUID();
-                net.changed();
+                net.setDirty();
             } else {
                 discard();                                // 別の実体が飛んでいる
                 return;
@@ -574,6 +574,10 @@ public class CargoDrone extends Mob {
         boolean last = route.last();
         Vec3 d = aim.subtract(p);
         double dist = d.length();
+        if (last && route.partial && dist < 0.8) {
+            route = null;
+            return false;
+        }
         if (last && dist < 0.04) {
             setPos(goal.x, goal.y, goal.z);
             setDeltaMovement(Vec3.ZERO);
@@ -591,7 +595,7 @@ public class CargoDrone extends Mob {
             double speed = Math.min(TIGHT_SPEED * kind().speed, Math.max(0.03, dist * 0.3));
             v = dist < 1e-4 ? Vec3.ZERO : d.scale(Math.min(speed, dist) / dist);
         } else {
-            double speed = Math.min(DroneNetwork.SPEED * kind().speed, Math.max(0.05, route.looseAhead(p) * 0.15));
+            double speed = route.cruiseSpeed(dist, DroneNetwork.SPEED * kind().speed);
             Vec3 want = dist < 1e-4 ? Vec3.ZERO : d.scale(Math.min(speed, dist) / dist);
             v = getDeltaMovement();
             Vec3 dv = want.subtract(v);

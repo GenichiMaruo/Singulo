@@ -35,6 +35,12 @@ public final class RayleighReviewHarness {
         level.getGameRules().set(GameRules.ADVANCE_WEATHER, false, level.getServer());
         level.getServer().clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(), 6000); level.getServer().setWeatherParameters(10000, 0, false, false);
         level.setRainLevel(0); level.setThunderLevel(0); level.updateSkyBrightness();
+        // The enclosure crosses the axes into three neighboring chunks. A client
+        // can join before those chunks finish loading: setBlockAndUpdate may then
+        // leave holes in the negative-X/Z walls, even when all roof packets arrive.
+        for (int chunkX = -1; chunkX <= 0; chunkX++) {
+            for (int chunkZ = -1; chunkZ <= 0; chunkZ++) level.getChunk(chunkX, chunkZ);
+        }
         // Rejoin review intentionally saves a 16x16 roof in this same disposable Review world.
         // Remove those owned panels before rebuilding the smaller lighting fixture; otherwise
         // the emissive probe at (10,241,10) incorrectly remains inside the old sunlight field.
@@ -86,12 +92,20 @@ public final class RayleighReviewHarness {
         Singulo.LOGGER.info("RAYLEIGH_FIXTURE_SKY {} client=[{}] server=[{}]", step, skyProbe(mc.level), serverProbe);
     }
     private static boolean fixtureUpdatesSettled(Minecraft mc) throws Exception {
-        if (phase < 2 || phase > 4) return true;
+        if (phase < 1 || phase > 4) return true;
         boolean expectedLit = phase != 3 && (phase != 2 || darkBaselineRecorded);
         int matching = 0;
         for (int x = 0; x <= 6; x++) for (int z = 0; z <= 6; z++) {
             var state = mc.level.getBlockState(new BlockPos(x, 246, z));
-            if (state.is(SinguloBlocks.LAB_RAYLEIGH_PANEL.get()) && state.getValue(RayleighPanelBlock.LIT) == expectedLit) matching++;
+            if (phase == 1 ? state.isAir() : state.is(SinguloBlocks.LAB_RAYLEIGH_PANEL.get()) && state.getValue(RayleighPanelBlock.LIT) == expectedLit) matching++;
+        }
+        // Confirm the whole enclosure, not just the single-chunk roof, reached
+        // the client before testing what the light engine does with it.
+        int enclosureMissing = 0;
+        for (int x = -1; x <= 7; x++) for (int z = -1; z <= 7; z++) for (int y = 240; y < 246; y++) {
+            boolean shouldBeSolid = y == 240 || x == -1 || x == 7 || z == -1 || z == 7;
+            var state = mc.level.getBlockState(new BlockPos(x, y, z));
+            if (shouldBeSolid ? !state.is(Blocks.WHITE_CONCRETE) : !state.isAir()) enclosureMissing++;
         }
         var field = net.minecraft.client.multiplayer.ClientLevel.class.getDeclaredField("lightUpdateQueue");
         field.setAccessible(true);
@@ -99,9 +113,9 @@ public final class RayleighReviewHarness {
         boolean work = mc.level.getLightEngine().hasLightWork();
         // Observe packet/lighting completion, not the expected light result. A stable but
         // incorrect sunlight field must still fail the original assertions below.
-        if (matching != 49 || queued != 0 || work) {
+        if (matching != 49 || enclosureMissing != 0 || queued != 0 || work) {
             settledTicks = 0;
-            if (wait % 20 == 0) Singulo.LOGGER.info("RAYLEIGH_FIXTURE_PENDING phase={} roof={}/49 queued={} work={}", phase, matching, queued, work);
+            if (wait % 20 == 0) Singulo.LOGGER.info("RAYLEIGH_FIXTURE_PENDING phase={} roof={}/49 enclosureMissing={} queued={} work={}", phase, matching, enclosureMissing, queued, work);
             return false;
         }
         return ++settledTicks >= 20;
@@ -165,6 +179,10 @@ public final class RayleighReviewHarness {
         }
         try (NativeImage image = lightmap(mc)) {
         if (phase <= 4 && net.neoforged.fml.ModList.get().isLoaded("distanthorizons")) DistantHorizonsReviewHarness.verify(image);
+        if ((phase == 2 || phase == 3) && net.neoforged.fml.ModList.get().isLoaded("sodium")) {
+            Class.forName("io.github.genichimaruo.singulo.client.SodiumNoonReviewHarness")
+                    .getMethod("verifyLightmapSelection", NativeImage.class).invoke(null, image);
+        }
         require(image.getWidth() == 16 && image.getHeight() == 512, "No separate local-noon lightmap rows");
         if (phase == 1) {
             require(mc.level.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.SKY_LIGHT_FACTOR, SAMPLE) == 1, "Reference is not clear noon: " + mc.level.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.SKY_LIGHT_FACTOR, SAMPLE));

@@ -117,4 +117,44 @@ public final class GlassStairsWaterGameTests {
                 "Frame between two glass walls of the same glass");
         h.succeed();
     }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void androidGlassWallsStackWithoutSeams(GameTestHelper h) {
+        var gate = (GlassJoin.Wall) SinguloBlocks.VARIANTS.get("android_gate_glass_wall").get();
+        var barrier = (GlassJoin.Wall) SinguloBlocks.VARIANTS.get("android_barrier_glass_wall").get();
+        var white = (GlassJoin.Wall) SinguloBlocks.VARIANTS.get("white_glass_panel_wall").get();
+        h.assertTrue(gate.seamless() && barrier.seamless(), "Android glass walls draw seams between stacked walls");
+        h.assertFalse(white.seamless(), "White glass panel walls lost their frame between stacked walls");
+        BlockPos low = new BlockPos(2, 1, 2), high = low.above();
+        h.setBlock(low, gate.defaultBlockState());
+        h.setBlock(high, gate.defaultBlockState());
+        h.assertTrue(h.getBlockState(high).equals(gate.stacked(h.getLevel(), h.absolutePos(low), Direction.UP)),
+                "Stacked gate glass wall above is not joined");
+        h.assertTrue(h.getBlockState(low).equals(gate.stacked(h.getLevel(), h.absolutePos(high), Direction.DOWN)),
+                "Stacked gate glass wall below is not joined");
+        h.setBlock(high, barrier.defaultBlockState());
+        h.assertTrue(gate.stacked(h.getLevel(), h.absolutePos(low), Direction.UP) == null, "Gate glass wall joins a barrier glass wall");
+        h.setBlock(low, white.defaultBlockState());
+        h.setBlock(high, white.defaultBlockState());
+        h.assertTrue(white.stacked(h.getLevel(), h.absolutePos(low), Direction.UP) == null, "White glass panel walls join when stacked");
+
+        var up = net.minecraft.world.level.block.WallBlock.UP;
+        var low14 = net.minecraft.world.level.block.state.properties.WallSide.LOW;
+        BlockState post = gate.defaultBlockState().setValue(up, true);
+        BlockState span = gate.defaultBlockState().setValue(up, false)
+                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.EAST_WALL, low14)
+                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WEST_WALL, low14);
+        // 柱の北の側面（z = 4/16）とその裏の面: 上の柱の同じ面へ続く
+        h.assertTrue(GlassJoin.Wall.continuesInto(post, post, Direction.UP, Direction.NORTH, 0.5, 0.25), "Post side stops at the post above");
+        h.assertTrue(GlassJoin.Wall.continuesInto(post, post, Direction.UP, Direction.SOUTH, 0.5, 0.25), "Back of the post side stops at the post above");
+        h.assertTrue(GlassJoin.Wall.continuesInto(post, post, Direction.DOWN, Direction.NORTH, 0.5, 0.25), "Post side stops at the post below");
+        // 柱の上の面は、上の柱に覆われる
+        h.assertTrue(GlassJoin.Wall.continuesInto(post, post, Direction.UP, Direction.UP, 0.5, 0.5), "Face between stacked posts is drawn");
+        // 上が柱のないまっすぐな塀（腕は z = 5/16〜11/16）: 柱の側面は続かず、腕の外の柱の上の面は残る
+        h.assertFalse(GlassJoin.Wall.continuesInto(post, span, Direction.UP, Direction.NORTH, 0.5, 0.25), "Post side continues into a span");
+        h.assertFalse(GlassJoin.Wall.continuesInto(post, span, Direction.UP, Direction.UP, 0.5, 0.27), "Uncovered top of the post is hidden");
+        h.assertTrue(GlassJoin.Wall.continuesInto(post, span, Direction.UP, Direction.UP, 0.5, 0.5), "Top of the post under the span is drawn");
+        h.succeed();
+    }
+
 }

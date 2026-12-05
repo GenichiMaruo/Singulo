@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.item.CatalystHelper;
 import io.github.genichimaruo.singulo.item.UsesHelper;
@@ -374,9 +375,9 @@ public abstract class CatalystDeviceBlockEntity extends io.github.genichimaruo.s
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        io.github.genichimaruo.singulo.compat.NbtCompat.deserialize(slot, registries, tag.getCompoundOrEmpty("catalyst"));
+        io.github.genichimaruo.singulo.storage.FixedInventory.load(slot, registries, tag.getCompoundOrEmpty("catalyst"));
         magazine.load(tag.getCompoundOrEmpty("magazine"), registries);
-        io.github.genichimaruo.singulo.compat.NbtCompat.deserialize(spent, registries, tag.getCompoundOrEmpty("spent"));
+        io.github.genichimaruo.singulo.storage.FixedInventory.load(spent, registries, tag.getCompoundOrEmpty("spent"));
         energy.loadGeneration(tag);
         wear = tag.getDoubleOr("wear", 0.0D);
         enabled = !tag.contains("enabled") || tag.getBooleanOr("enabled", false);

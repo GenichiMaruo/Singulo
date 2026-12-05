@@ -73,6 +73,7 @@ Bring them home, decode and restore them to reach the next stage.
 | Underground Android Laboratory (1.21.1) | Tune the compass at the Research Building to find the main shaft. The Foundry Overseer guards precision actuators and android kits |
 | Final Lab | Anomaly samples and the dormant singularity seed |
 | Sunken Reactor Sector | Exotic matter, jet condensate and H-Condensate from a dead second reactor |
+| Android Hangar (1.21.1) | Tune the compass in the Underground Android Laboratory's vault to find it. Nine Tails guards fusion circuits for android memory upgrades and, sometimes, a Portable Jammer |
 
 The **Horizon Warden** guards the Final Lab.
 It sweeps the ground with crescents, fires a chest laser, grabs you with gravity and slams you down.
@@ -80,6 +81,8 @@ In its later phases it sends your projectiles back at you.
 Deepest of all, the **Ergosphere Leviathan** swims around the dead core of the Sunken Reactor Sector:
 a long serpent of reactor plates that dives through the chamber, drags you along its wake and breathes a vortex beam.
 When it coils around the core to reignite it, only the shadow of a containment pillar will save you.
+Below the laboratory, **Nine Tails**, a runaway android fused with nine mechanical tails, waits on the Android Hangar's launch deck.
+It strikes with its tail weapons, fires light cannons and pulls you in with gravity, and its arena barrier jams the androids you bring.
 After the endgame, the ruin guardians can be refought in an awakened form with more health, harder hits and faster moves:
 use an Awakening Record Core on the Final Lab's seal console, or an awakened core on the guardian core of the other ruins.
 Awakened guardians drop chapters of records... and someone is still waiting to be read.
@@ -100,6 +103,8 @@ and keep it out of (or let it through) places with android barrier and gate glas
 On the 1.21.1 branch, guards can patrol a route and take crafting, processing and mining orders from an **Android Work Console**.
 Record recipes and procedures, keep items in stock or trigger orders with redstone, and let them farm, tend animals and operate blocks.
 Upgrades add battery capacity, inventory space and fluid tanks; head, back/waist and hand decorations can be dyed.
+Write a guard's behaviour on a **Program Card** in a Python-like language, raise a memory's health, attack, speed or weapon on the **Android Memory Upgrade Bench**,
+and equip Mk2 and Mk3 wireless chargers and armor plates or a weapon module to make guards stronger in the field.
 
 ### The final goal: the Genesis Engine
 

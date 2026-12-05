@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.client;
 
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
@@ -8,6 +9,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.client.Minecraft;
@@ -16,6 +18,7 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,6 +40,16 @@ import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
  * 内張りを置けない設備は、これまでどおり消える。
  */
 public final class HologramRenderer {
+    private static final MultiBufferSource.BufferSource BUFFERS = projectionBuffers();
+
+    private static MultiBufferSource.BufferSource projectionBuffers() {
+        var layers = new LinkedHashMap<RenderType, ByteBufferBuilder>();
+        for (var type : List.of(RenderTypes.lines())) {
+            layers.put(type, new ByteBufferBuilder(1 << 13));
+        }
+        return MultiBufferSource.immediateWithBuffers(layers, new ByteBufferBuilder(1 << 13));
+    }
+
     private static final AABB BLOCKED_OUTLINE = new AABB(0.02, 0.02, 0.02, 0.98, 0.98, 0.98);
     private static final AABB MISSING_OUTLINE = new AABB(0.05, 0.05, 0.05, 0.95, 0.95, 0.95);
     private static final AABB PANEL_OUTLINE = new AABB(-0.09, -0.09, -0.09, 1.09, 1.09, 1.09);
@@ -191,6 +204,7 @@ public final class HologramRenderer {
             for (ProjectedChunk chunk : chunks.values()) {
                 if (chunk.visible) drawGhosts(chunk, pose, cam, buffers, pulse);
             }
+            BUFFERS.endBatch();
         }
     }
 

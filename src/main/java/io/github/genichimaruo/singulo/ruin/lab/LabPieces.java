@@ -5,7 +5,10 @@ import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloWorldgen;
 import io.github.genichimaruo.singulo.ruin.GuardianCoreBlockEntity;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
+import net.minecraft.util.FileUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -63,7 +66,8 @@ public final class LabPieces {
     private static List<BoundingBox> boxes(ListTag in) {
         List<BoundingBox> out = new ArrayList<>();
         for (Tag t : in) {
-            out.add(LabPower.read(((IntArrayTag) t).getAsIntArray()));
+            BoundingBox box = LabPower.read(((IntArrayTag) t).getAsIntArray());
+            if (box != null) out.add(box);
         }
         return out;
     }
@@ -108,7 +112,7 @@ public final class LabPieces {
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
             for (int x = Math.max(chunk.minX(), boundingBox.minX()); x <= Math.min(chunk.maxX(), boundingBox.maxX()); x++) {
                 for (int z = Math.max(chunk.minZ(), boundingBox.minZ()); z <= Math.min(chunk.maxZ(), boundingBox.maxZ()); z++) {
-                    for (int y = boundingBox.minY(); y <= boundingBox.maxY(); y++) {
+                    for (int y = Math.max(chunk.minY(), boundingBox.minY()); y <= Math.min(chunk.maxY(), boundingBox.maxY()); y++) {
                         p.set(x, y, z);
                         if (inAny(shells, p) && !inRoom(p)) {
                             level.setBlock(p, sealed, SET);
@@ -144,6 +148,7 @@ public final class LabPieces {
         private final String name;
         private final BlockPos pos;
         private final Rotation rotation;
+        @javax.annotation.Nullable
         private final BoundingBox facility;
         /** 搬入出の立坑の範囲（ボスを倒すと、ここの溶接も解く）。なければ null。 */
         @org.jspecify.annotations.Nullable
@@ -177,6 +182,11 @@ public final class LabPieces {
             return Singulo.id("lab/" + name);
         }
 
+        private Optional<StructureTemplate> template(StructureTemplateManager templates) {
+            if (FileUtil.decomposePath(name).result().isEmpty()) return Optional.empty();
+            return templates.get(id(name));
+        }
+
         /** 向きを変えた型紙の角が、区画の角に来る置き場所。 */
         private static BlockPos origin(StructureTemplateManager templates, String name, BlockPos cellMin, Rotation rotation) {
             StructureTemplate t = templates.getOrCreate(id(name));
@@ -197,7 +207,7 @@ public final class LabPieces {
         }
 
         private java.util.Optional<BlockPos> singleBossBlock(net.minecraft.server.level.ServerLevel level, Block block) {
-            return level.getStructureManager().get(id(name)).flatMap(template -> {
+            return template(level.getStructureManager()).flatMap(template -> {
                 var markers = template.filterBlocks(pos, new StructurePlaceSettings().setRotation(rotation), block);
                 return markers.size() == 1 ? java.util.Optional.of(markers.getFirst().pos()) : java.util.Optional.empty();
             });
@@ -213,7 +223,7 @@ public final class LabPieces {
             tag.putInt("py", pos.getY());
             tag.putInt("pz", pos.getZ());
             tag.putInt("rot", rotation.ordinal());
-            tag.putIntArray("facility", LabPower.write(facility));
+            if (facility != null) tag.putIntArray("facility", LabPower.write(facility));
             if (access != null) {
                 tag.putIntArray("access", LabPower.write(access));
             }
@@ -222,15 +232,16 @@ public final class LabPieces {
         @Override
         public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random,
                                 BoundingBox chunk, ChunkPos chunkPos, BlockPos pivot) {
-            StructureTemplate t = level.getLevel().getStructureManager().getOrCreate(id(name));
+            var template = template(level.getLevel().getStructureManager());
+            if (template.isEmpty() || !boundingBox.intersects(chunk)) return;
             StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(rotation).setBoundingBox(chunk)
                     .addProcessor(BlockIgnoreProcessor.STRUCTURE_BLOCK);
-            t.placeInWorld(level, pos, pos, settings, random, SET);
+            template.get().placeInWorld(level, pos, pos, settings, random, SET);
             if (!name.equals(LabLayout.REACTOR) && !name.equals(LabLayout.BOSS)) {
                 return;
             }
-            for (BlockPos p : BlockPos.betweenClosed(Math.max(chunk.minX(), boundingBox.minX()), boundingBox.minY(),
-                    Math.max(chunk.minZ(), boundingBox.minZ()), Math.min(chunk.maxX(), boundingBox.maxX()), boundingBox.maxY(),
+            for (BlockPos p : BlockPos.betweenClosed(Math.max(chunk.minX(), boundingBox.minX()), Math.max(chunk.minY(), boundingBox.minY()),
+                    Math.max(chunk.minZ(), boundingBox.minZ()), Math.min(chunk.maxX(), boundingBox.maxX()), Math.min(chunk.maxY(), boundingBox.maxY()),
                     Math.min(chunk.maxZ(), boundingBox.maxZ()))) {
                 // ボス部屋の溶岩の滝: 型紙で置いただけでは流れ出さないので、流れを始めさせる
                 if (p.getY() > boundingBox.minY() + 4 && level.getFluidState(p).isSource()
@@ -238,10 +249,10 @@ public final class LabPieces {
                     level.scheduleTick(p.immutable(), net.minecraft.world.level.material.Fluids.LAVA, 1);
                 }
                 var be = level.getBlockEntity(p);
-                if (be instanceof ReactorConsoleBlockEntity console) {
+                if (be instanceof ReactorConsoleBlockEntity console && facility != null) {
                     console.setFacility(facility);
                 } else if (be instanceof GuardianCoreBlockEntity core) {
-                    core.setFacility(facility);
+                    if (facility != null) core.setFacility(facility);
                     core.setAccess(access);
                 }
             }
@@ -270,8 +281,22 @@ public final class LabPieces {
             this.points = new ArrayList<>();
             for (Tag t : tag.getListOrEmpty("points")) {
                 int[] p = ((IntArrayTag) t).getAsIntArray();
-                points.add(new BlockPos(p[0], p[1], p[2]));
+                if (p.length != 3 || p[1] != floor) {
+                    points.clear();
+                    break;
+                }
+                BlockPos point = new BlockPos(p[0], p[1], p[2]);
+                if (!boundingBox.isInside(point) || (!points.isEmpty() && !validSegment(points.getLast(), point))) {
+                    points.clear();
+                    break;
+                }
+                points.add(point);
             }
+        }
+
+        private static boolean validSegment(BlockPos a, BlockPos b) {
+            long dx = Math.abs((long) a.getX() - b.getX()), dz = Math.abs((long) a.getZ() - b.getZ());
+            return (dx == 0) != (dz == 0) && dx + dz <= 2 * LabLayout.REACH;
         }
 
         private static BoundingBox bounds(List<BlockPos> points, int floor) {
@@ -361,7 +386,12 @@ public final class LabPieces {
             this.floor = tag.getIntOr("floor", 0);
             this.walls = new ArrayList<>();
             for (Tag t : tag.getListOrEmpty("walls")) {
-                walls.add(((IntArrayTag) t).getAsIntArray());
+                if (t instanceof IntArrayTag entry) {
+                    int[] wall = entry.getAsIntArray();
+                    if (wall.length >= 4 && (wall[2] == 0 || wall[2] == 1)) {
+                        walls.add(wall.length == 4 ? java.util.Arrays.copyOf(wall, 5) : wall);
+                    }
+                }
             }
         }
 
@@ -457,10 +487,10 @@ public final class LabPieces {
             int cx = boundingBox.getCenter().getX(), cz = boundingBox.getCenter().getZ();
             int top = boundingBox.minY(), mouth = boundingBox.maxY();
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-            for (int x = cx - 2; x <= cx + 2; x++) {
-                for (int z = cz - 2; z <= cz + 2; z++) {
+            for (int x = Math.max(cx - 2, chunk.minX()); x <= Math.min(cx + 2, chunk.maxX()); x++) {
+                for (int z = Math.max(cz - 2, chunk.minZ()); z <= Math.min(cz + 2, chunk.maxZ()); z++) {
                     int r = Math.max(Math.abs(x - cx), Math.abs(z - cz));
-                    for (int y = top; y <= mouth; y++) {
+                    for (int y = Math.max(top, chunk.minY()); y <= Math.min(mouth, chunk.maxY()); y++) {
                         p.set(x, y, z);
                         if (!chunk.isInside(p)) {
                             continue;
@@ -531,13 +561,13 @@ public final class LabPieces {
             BlockState stone = Blocks.STONE.defaultBlockState();
             int f = floorY, roof = floorY + WALL_H + 1;
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-            for (int x = sx - HALF_X; x <= sx + HALF_X; x++) {
-                for (int z = sz + NORTH; z <= sz + SOUTH; z++) {
+            for (int x = Math.max(sx - HALF_X, chunk.minX()); x <= Math.min(sx + HALF_X, chunk.maxX()); x++) {
+                for (int z = Math.max(sz + NORTH, chunk.minZ()); z <= Math.min(sz + SOUTH, chunk.maxZ()); z++) {
                     int dx = x - sx, dz = z - sz;
                     boolean outer = Math.abs(dx) == HALF_X || dz == NORTH || dz == SOUTH;
                     boolean well = Math.abs(dx) <= 3 && dz >= -3 && dz <= 3;       // 昇降路（主立坑）とその壁
                     int wr = Math.max(Math.abs(dx), Math.abs(dz));
-                    for (int y = boundingBox.minY(); y <= boundingBox.maxY(); y++) {
+                    for (int y = Math.max(chunk.minY(), boundingBox.minY()); y <= Math.min(chunk.maxY(), boundingBox.maxY()); y++) {
                         p.set(x, y, z);
                         if (!chunk.isInside(p)) {
                             continue;
@@ -676,12 +706,12 @@ public final class LabPieces {
             int ceiling = floor + LabStructure.ENTRANCE_H - 1;
             int hullTop = floor + LabStructure.HULL_TOP;
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-            for (int x = sx - 4; x <= sx + 4; x++) {
-                for (int z = sz - 4; z <= sz + 4; z++) {
+            for (int x = Math.max(sx - 4, chunk.minX()); x <= Math.min(sx + 4, chunk.maxX()); x++) {
+                for (int z = Math.max(sz - 4, chunk.minZ()); z <= Math.min(sz + 4, chunk.maxZ()); z++) {
                     int dx = x - sx, dz = z - sz;
                     int r = Math.max(Math.abs(dx), Math.abs(dz));
                     boolean ladderColumn = dx == 0 && dz == 2;
-                    for (int y = floor + 1; y <= surface + 3; y++) {
+                    for (int y = Math.max(floor + 1, chunk.minY()); y <= Math.min(surface + 3, chunk.maxY()); y++) {
                         p.set(x, y, z);
                         if (!chunk.isInside(p)) {
                             continue;

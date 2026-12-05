@@ -33,7 +33,6 @@ import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
-import net.neoforged.neoforge.capabilities.Capabilities;
 
 /**
  * つながった液体パイプのひとまとまり。液体は溜めず、搬入時に受け手へ直接届ける。パイプ自体は tick しない。
@@ -389,7 +388,10 @@ public final class FluidPipeNetwork {
         BlockPos source = face == null ? null : inlet.relative(face);
         BlockPos owner = source == null || !level.isLoaded(source) ? source : ownerOf(level, source);
         BlockPos intake = pump == null ? null : pump.sourceOwner();
-        int remaining = amount;
+        // Every endpoint shares the inlet's capacity. Stop when it is reserved,
+        // regardless of rotation within the outlet list and transaction outcome.
+        int limit = (int) Math.min(amount, remaining(origin, origin.capacity));
+        int remaining = limit;
         FluidStack sample = fluid.toStack(1);
         routing = true;
         try {
@@ -423,7 +425,7 @@ public final class FluidPipeNetwork {
                     remaining -= sent;
                 }
             }
-            return amount - remaining;
+            return limit - remaining;
         } finally {
             routing = false;
         }
@@ -453,7 +455,7 @@ public final class FluidPipeNetwork {
     }
 
     private boolean canReach(Node from, Node to) {
-        return remaining(from, from.capacity) > 0 && remaining(to, to.capacity) > 0
+        return remaining(to, to.capacity) > 0
                 && (openComponents == null || openComponents.get(from) == openComponents.get(to));
     }
 

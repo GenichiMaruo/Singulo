@@ -1193,3 +1193,8 @@ SUMMARY.update(_PROGRAM_SUMMARY)
 from upgrade_content import DESC as _UPGRADE_DESC, SUMMARY as _UPGRADE_SUMMARY
 DESC.update(_UPGRADE_DESC)
 SUMMARY.update(_UPGRADE_SUMMARY)
+
+# 0.25.0 拠点防衛戦（誘引ビーコン）
+from raid_content import DESC as _RAID_DESC, SUMMARY as _RAID_SUMMARY
+DESC.update(_RAID_DESC)
+SUMMARY.update(_RAID_SUMMARY)

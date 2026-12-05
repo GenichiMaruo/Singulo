@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.ruin;
 
+import io.github.genichimaruo.singulo.data.SavedUuids;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import java.util.ArrayList;
@@ -168,11 +169,13 @@ public class GuardDockBlockEntity extends io.github.genichimaruo.singulo.compat.
         nextWave = tag.getLongOr("next_wave", 0L);
         drones.clear();
         for (Tag t : tag.getListOrEmpty("drones")) {
-            drones.add(io.github.genichimaruo.singulo.compat.NbtCompat.loadUUID(t));
+            UUID id = io.github.genichimaruo.singulo.data.SavedUuids.read(t);
+            if (id != null) drones.add(id);
         }
         killed.clear();
         for (Tag t : tag.getListOrEmpty("killed")) {
-            killed.add(io.github.genichimaruo.singulo.compat.NbtCompat.loadUUID(t));
+            UUID id = io.github.genichimaruo.singulo.data.SavedUuids.read(t);
+            if (id != null) killed.add(id);
         }
         launched = tag.getIntOr("launched", 0);
     }

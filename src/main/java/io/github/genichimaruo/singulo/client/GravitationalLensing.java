@@ -116,6 +116,10 @@ public final class GravitationalLensing {
         return !SOURCES.isEmpty();
     }
 
+    static boolean needsWorldDepth() {
+        return hasSources() && shader != null && !shaderPackInUse() && enabled();
+    }
+
     /** このフレームのレンズを足す。radius はアインシュタイン半径（ブロック）、strength は 0〜1。 */
     public static void add(Vec3 pos, float radius, float strength) {
         add(pos, radius, strength, radius * 2.5F);
@@ -123,6 +127,7 @@ public final class GravitationalLensing {
 
     /** region: 歪みが及ぶ球の半径（ブロック）。リアクターなら内側の空洞に収める。 */
     public static void add(Vec3 pos, float radius, float strength, float region) {
+        if (shadowPass()) return;
         SOURCES.add(new Source(pos, radius, strength, Math.max(region, radius * 1.2F), LensType.BLACK_HOLE, null));
     }
 
@@ -134,6 +139,7 @@ public final class GravitationalLensing {
 
     static boolean addBlackHole(LensGroup group, Vec3 pos, float radius, float simpleRadius, float strength, float region,
                                 Vec3 diskNormal, float inner, float outer, float beaming, float brightness, float swirl) {
+        if (shadowPass()) return false;
         boolean detailed = !(shader == null || !enabled() || shaderPackInUse());
         float lensRadius = detailed ? radius : simpleRadius;
         Disk disk = detailed ? new Disk(diskNormal.normalize(), inner, outer, beaming, brightness, swirl) : null;
@@ -147,6 +153,7 @@ public final class GravitationalLensing {
     }
 
     static void addDistortion(LensGroup group, Vec3 pos, float radius, float strength, float region) {
+        if (shadowPass()) return;
         SOURCES.add(new Source(pos, radius, strength, Math.max(region, radius * 1.2F), LensType.DISTORTION, null, group));
     }
 
@@ -235,10 +242,11 @@ public final class GravitationalLensing {
 
     /** Iris 系のシェーダーパックを使っているか（Iris の公開 API をリフレクションで呼ぶ。入っていなければ false）。 */
     private static java.lang.reflect.Method shaderPackCheck;
+    private static java.lang.reflect.Method shadowPassCheck;
     private static Object irisApi;
     private static boolean irisLooked;
 
-    static boolean shaderPackInUse() {
+    private static void findIris() {
         if (!irisLooked) {
             irisLooked = true;
             if (ModList.get().isLoaded("iris") || ModList.get().isLoaded("oculus")) {
@@ -246,16 +254,34 @@ public final class GravitationalLensing {
                     Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
                     irisApi = api.getMethod("getInstance").invoke(null);
                     shaderPackCheck = api.getMethod("isShaderPackInUse");
+                    try {
+                        shadowPassCheck = api.getMethod("isRenderingShadowPass");
+                    } catch (NoSuchMethodException ignored) {
+                        // Older APIs still provide shader-pack detection.
+                    }
                 } catch (ReflectiveOperationException | LinkageError e) {
                     Singulo.LOGGER.warn("Iris の API が見つからない（重力レンズはシェーダーパックなしの扱いにする）: {}", e.toString());
                 }
             }
         }
-        if (shaderPackCheck == null) {
+    }
+
+    static boolean shaderPackInUse() {
+        findIris();
+        return irisFlag(shaderPackCheck);
+    }
+
+    private static boolean shadowPass() {
+        findIris();
+        return irisFlag(shadowPassCheck);
+    }
+
+    private static boolean irisFlag(java.lang.reflect.Method check) {
+        if (check == null) {
             return false;
         }
         try {
-            return (boolean) shaderPackCheck.invoke(irisApi);
+            return (boolean) check.invoke(irisApi);
         } catch (ReflectiveOperationException e) {
             return false;
         }
@@ -375,9 +401,13 @@ public final class GravitationalLensing {
             return;
         }
         try {
+            if (AndroidWeaponLight.canPrepareLensing()) {
+                AndroidWeaponLight.prepareLensing(Minecraft.getInstance().getMainRenderTarget(), event.getModelViewMatrix());
+            }
             applyWithJets(event, true);
         } finally {
             SOURCES.clear();
+            AndroidWeaponLight.finishLensing();
         }
     }
 
@@ -483,10 +513,17 @@ public final class GravitationalLensing {
             if (copy != null) copy.destroyBuffers();
             copy = new LensingCopyTarget(w, h, depthSource.useStencil, main.getColorTexture().getFormat());
         }
+        RenderTarget weaponLayer = writeDepth ? AndroidWeaponLight.lensTarget() : null;
         for (int pass = 0; pass < passCount; pass++) {
+            if (weaponLayer != null) {
+                copyScreen(weaponLayer, weaponLayer, w, h, true);
+                for (int i = 0; i < passes.length; i++) {
+                    if (passes[i] == pass) drawLens(draws.get(i), weaponLayer, proj, aspect, true, true, true);
+                }
+            }
             copyScreen(main, depthSource, w, h, useDepth && (pass == 0 || writeDepth));
             for (int i = 0; i < passes.length; i++) {
-                if (passes[i] == pass) drawLens(draws.get(i), main, proj, aspect, useDepth, writeDepth);
+                if (passes[i] == pass) drawLens(draws.get(i), main, proj, aspect, useDepth, writeDepth, false);
             }
         }
     }
@@ -522,12 +559,12 @@ public final class GravitationalLensing {
         copy.generateMipmaps();
     }
 
-    private static void drawLens(Draw d, RenderTarget main, Matrix4f proj, float aspect, boolean useDepth, boolean writeDepth) {
+    private static void drawLens(Draw d, RenderTarget main, Matrix4f proj, float aspect, boolean useDepth, boolean writeDepth, boolean weaponLayer) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             Std140Builder data = Std140Builder.onStack(stack, 192);
             data.putMat4f(new Matrix4f(proj).invert());
             data.putVec4(proj.m22(), proj.m32(), aspect, proj.m11() * 0.5F);
-            data.putVec4(useDepth ? 1F : 0F, 0F, 0F, 0F);
+            data.putVec4(useDepth ? 1F : 0F, weaponLayer ? 1F : 0F, 0F, 0F);
             data.putVec4(d.lens[0], d.lens[1], d.lens[2], d.lens[3]);
             data.putVec4(d.sphere[0], d.sphere[1], d.sphere[2], d.sphere[3]);
             data.putVec4(d.disk[0], d.disk[1], d.disk[2], d.disk[3]);

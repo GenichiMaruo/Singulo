@@ -250,13 +250,13 @@ final class AndroidLife extends Goal {
                 yield s != null && begin(k, s, 20 * (4 + rnd.nextInt(3)));
             }
             case TIDY -> {
-                chest = findBlock(level, s -> s.getBlock() instanceof ChestBlock || s.getBlock() instanceof BarrelBlock);
-                if (chest == null) {
-                    yield false;
-                }
                 List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, new AABB(anchor()).inflate(RANGE),
                         e -> e.isAlive() && e.getAge() > ITEM_AGE && !e.hasPickUpDelay());
                 if (items.isEmpty()) {
+                    yield false;
+                }
+                chest = findBlock(level, s -> s.getBlock() instanceof ChestBlock || s.getBlock() instanceof BarrelBlock);
+                if (chest == null) {
                     yield false;
                 }
                 item = items.get(rnd.nextInt(items.size()));

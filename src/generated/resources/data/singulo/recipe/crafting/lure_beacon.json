@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "RAR",
+    "SBS"
+  ],
+  "key": {
+    "G": "#c:glass_blocks/colorless",
+    "A": "singulo:superconducting_coil",
+    "R": "#c:dusts/redstone",
+    "S": "#c:plates/steel",
+    "B": "singulo:basic_circuit"
+  },
+  "result": {
+    "id": "singulo:lure_beacon",
+    "count": 1
+  }
+}

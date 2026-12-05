@@ -126,7 +126,7 @@ public class ReactorConsoleBlockEntity extends io.github.genichimaruo.singulo.co
 
     private java.util.List<ServerPlayer> players(ServerLevel level) {
         BoundingBox b = area();
-        AABB box = new AABB(b.minX(), b.minY(), b.minZ(), b.maxX() + 1, b.maxY() + 1, b.maxZ() + 1).inflate(8);
+        AABB box = new AABB(b.minX(), b.minY(), b.minZ(), b.maxX() + 1.0, b.maxY() + 1.0, b.maxZ() + 1.0).inflate(8);
         return level.getEntitiesOfClass(ServerPlayer.class, box);
     }
 

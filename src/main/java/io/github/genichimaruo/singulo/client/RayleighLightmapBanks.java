@@ -14,6 +14,7 @@ import org.joml.Vector3f;
 /** GPU equivalent of the old CPU natural/noon lightmap banks. */
 public final class RayleighLightmapBanks implements AutoCloseable {
     private static boolean renderingNoon;
+    private static GpuTextureView naturalWorld, expandedWorld;
     private static final RenderPipeline COMBINE = RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath("singulo", "pipeline/rayleigh_banks"))
             .withVertexShader("core/screenquad")
@@ -27,6 +28,8 @@ public final class RayleighLightmapBanks implements AutoCloseable {
     public static void registerShaders(RegisterRenderPipelinesEvent event) { event.registerPipeline(COMBINE); }
     public GpuTextureView view() { return view; }
     public void update(GpuTextureView natural, LightmapRenderState state) {
+        naturalWorld = natural;
+        expandedWorld = view;
         LightmapRenderState sun = new LightmapRenderState();
         sun.needsUpdate = true;
         sun.skyFactor = 1.0F;
@@ -53,5 +56,22 @@ public final class RayleighLightmapBanks implements AutoCloseable {
             pass.draw(0, 3);
         }
     }
-    @Override public void close() { view.close(); texture.close(); noon.close(); }
+    public static GpuTextureView naturalView(GpuTextureView requested) {
+        return requested == expandedWorld && naturalWorld != null ? naturalWorld : requested;
+    }
+
+    public static int naturalTextureId(int requested) {
+        if (expandedWorld != null && expandedWorld.texture() instanceof com.mojang.blaze3d.opengl.GlTexture expanded
+                && expanded.glId() == requested && naturalWorld != null
+                && naturalWorld.texture() instanceof com.mojang.blaze3d.opengl.GlTexture natural) return natural.glId();
+        return requested;
+    }
+
+    @Override public void close() {
+        if (expandedWorld == view) {
+            naturalWorld = null;
+            expandedWorld = null;
+        }
+        view.close(); texture.close(); noon.close();
+    }
 }

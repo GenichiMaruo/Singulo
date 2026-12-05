@@ -344,4 +344,31 @@ public final class ConduitCoverGameTests {
             h.succeed();
         });
     }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void savedConduitInlayUsesHostMaterialAndCanBeRemoved(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos pos = h.absolutePos(AT);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var bare = SinguloBlocks.COPPER_WIRE.get().defaultBlockState();
+        h.setBlock(AT, bare.setValue(ConduitCover.PROPERTY, ConduitCover.State.BLOCK));
+        var covered = h.getBlockState(AT);
+        var entity = level.getBlockEntity(pos);
+        var tag = entity.saveWithFullMetadata(level.registryAccess());
+        var pipe = SinguloBlocks.FLUID_PIPE.get().defaultBlockState().setValue(ConduitCover.PROPERTY, ConduitCover.State.BLOCK);
+        ConduitCover.save(tag, pipe);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(entity, tag, level.registryAccess());
+
+        var blast = new net.minecraft.world.level.ServerExplosion(level, null, null, null, net.minecraft.world.phys.Vec3.atLowerCornerOf(pos), 1, false,
+                net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);
+        h.assertTrue(covered.getExplosionResistance(level, pos, blast) == bare.getExplosionResistance(level, pos, blast)
+                        && covered.getDestroyProgress(player, level, pos) == bare.getDestroyProgress(player, level, pos)
+                        && covered.canEntityDestroy(level, pos, player) == bare.canEntityDestroy(level, pos, player)
+                        && covered.getSoundType(level, pos, player) == bare.getSoundType(level, pos, player),
+                "A nested conduit did not use the host cable's properties");
+        h.assertTrue(ConduitCover.takeOne(level, pos).is(pipe.getBlock().asItem()) && cover(h) == ConduitCover.State.FRAME,
+                "The saved inlay could not be recovered");
+        h.succeed();
+    }
+
 }

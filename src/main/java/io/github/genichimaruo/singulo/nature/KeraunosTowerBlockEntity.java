@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import java.util.Comparator;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -242,7 +244,13 @@ public class KeraunosTowerBlockEntity extends io.github.genichimaruo.singulo.com
         }
         chargeStart = tag.contains("charge") ? tag.getLongOr("charge", 0L) : -1;
         boltAt = tag.contains("bolt") ? tag.getLongOr("bolt", 0L) : -1000;
-        target = tag.contains("target") ? BlockPos.of(tag.getLongOr("target", 0L)) : null;
+        target = tag.getLong("target").map(BlockPos::of).orElse(null);
+        if (target == null || Math.abs((long) target.getX() - worldPosition.getX()) > RANGE
+                || Math.abs((long) target.getY() - worldPosition.getY()) > RANGE
+                || Math.abs((long) target.getZ() - worldPosition.getZ()) > RANGE) {
+            target = null;
+            chargeStart = -1;
+        }
         try {
             mode = tag.contains("mode") ? Mode.valueOf(tag.getStringOr("mode", "")) : Mode.MANUAL;
         } catch (IllegalArgumentException e) {

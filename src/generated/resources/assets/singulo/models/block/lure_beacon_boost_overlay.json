@@ -1,0 +1,66 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "flow": "singulo:block/boost_overlay",
+    "particle": "singulo:block/boost_overlay"
+  },
+  "elements": [
+    {
+      "from": [
+        0.98,
+        0,
+        0.98
+      ],
+      "to": [
+        15.02,
+        2,
+        15.02
+      ],
+      "faces": {
+        "north": {
+          "texture": "#flow",
+          "uv": [
+            0.98,
+            3,
+            15.02,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#flow",
+          "uv": [
+            0.98,
+            3,
+            15.02,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#flow",
+          "uv": [
+            0.98,
+            3,
+            15.02,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#flow",
+          "uv": [
+            0.98,
+            3,
+            15.02,
+            5
+          ]
+        }
+      },
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    }
+  ]
+}

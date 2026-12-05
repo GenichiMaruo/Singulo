@@ -2,7 +2,7 @@ package io.github.genichimaruo.singulo.ruin;
 
 import io.github.genichimaruo.singulo.registry.SinguloSounds;
 import java.util.EnumSet;
-import org.jspecify.annotations.Nullable;
+import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -40,7 +40,7 @@ import net.minecraft.world.phys.Vec3;
  * 段階3は近づかれると、ためてから電磁パルスの輪を放つ（ダメージ・鈍足）。攻撃で相手を吹き飛ばさない。
  * 体力が {@link #CRIPPLED_AT} を切ると壊れかけになり、地面から {@link #LOW_FLIGHT} ブロックより上へは飛べなくなる（煙と火花を出す）。
  */
-public class SecurityDrone extends Monster {
+public class SecurityDrone extends Monster implements io.github.genichimaruo.singulo.raid.Raider {
     private static final EntityDataAccessor<Integer> TIER = SynchedEntityData.defineId(SecurityDrone.class, EntityDataSerializers.INT);
     /** 今の動き（見た目に使う）。 */
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(SecurityDrone.class, EntityDataSerializers.INT);
@@ -154,11 +154,31 @@ public class SecurityDrone extends Monster {
 
     @Override
     protected void registerGoals() {
+        goalSelector.addGoal(0, new CarryGoal());         // 防衛戦の運び手: アンドロイドを区画の縁まで運んで降ろす
         goalSelector.addGoal(1, new CombatGoal());
-        goalSelector.addGoal(5, new WaterAvoidingRandomFlyingGoal(this, 1.0));
+        goalSelector.addGoal(2, new RaidGoal());          // 防衛戦: ビーコンへ飛んで撃つ
+        goalSelector.addGoal(5, new WaterAvoidingRandomFlyingGoal(this, 1.0) {
+            @Override
+            public boolean canUse() {
+                return !raider() && super.canUse();
+            }
+        });
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12));
-        targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        // 防衛戦の部隊は、すぐそばで打ってきた相手にだけ仕返しする（自分からはビーコンを狙う）
+        targetSelector.addGoal(1, new HurtByTargetGoal(this) {
+            @Override
+            public boolean canUse() {
+                return super.canUse() && (!raider() || getLastHurtByMob() != null && distanceToSqr(getLastHurtByMob()) <= RAID_RETALIATE * RAID_RETALIATE);
+            }
+        });
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, (p, targetLevel) -> !raider()));
+        // 防衛戦の狩り手: ビーコンのそばのプレイヤーと、守りのアンドロイドを狙う
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, (target, targetLevel) -> huntable(target)) {
+            @Override
+            public boolean canUse() {
+                return raidHunter && raider() && super.canUse();
+            }
+        });
     }
 
     @Override
@@ -172,6 +192,256 @@ public class SecurityDrone extends Monster {
             return false;
         }
         return super.hurtServer(damageLevel, source, amount);
+    }
+
+    // ------------------------------------------------------------------ 防衛戦（0.25.0）
+
+    /** 降りてきた誘引ビーコン（保存する）。 */
+    @Nullable
+    private net.minecraft.core.GlobalPos raidBeacon;
+    private long raidSession;
+    private float raidAttack = 1;
+    private final java.util.List<net.minecraft.world.item.ItemStack> raidLoot = new java.util.ArrayList<>();
+    /** 仕返しする距離と、仕返しをやめてビーコンへ戻る距離。ビーコンを撃つ距離（水平・上下）と間隔。 */
+    static final double RAID_RETALIATE = 8, RAID_LEASH = 12, RAID_REACH = 3, RAID_HOVER = 3;
+    static final int RAID_SHOT = 30;
+    /** 狩り手が狙う範囲（ビーコンからの水平の距離）と、追う距離。 */
+    static final double RAID_HUNT_RANGE = 40, RAID_HUNT_LEASH = 24;
+    /** 運び手: 区画の縁からさらに外へ離れて降ろす距離、運ぶときにぶら下げたアンドロイドの足もとの空き、降ろす高さ。 */
+    static final double CARRY_OUTSIDE = 6, CARRY_CLEARANCE = 2.5, CARRY_RELEASE = 0.8;
+    /** 運び手が壁に阻まれて、その場で下ろすまでの tick。 */
+    static final int CARRY_STUCK = 40;
+    /** 空中の加速（バニラの 0.02）。運び手と、狙う相手のいない防衛戦のドローンは速く飛ぶ（降下帯から100ブロック近く飛ぶため）。 */
+    static final float CARRY_FLYING_SPEED = 0.04F, RAID_FLYING_SPEED = 0.035F;
+
+    @Override
+    protected float getFlyingSpeed() {
+        if (carrying()) return CARRY_FLYING_SPEED;
+        if (raidBeacon != null && getTarget() == null) return RAID_FLYING_SPEED;
+        return super.getFlyingSpeed();
+    }
+    /** 運び手か（アンドロイドをぶら下げている間）と、狩り手か（保存する）。運び手は降ろしたあと狩り手になる。 */
+    private boolean raidCarrier, raidHunter;
+
+    /** 防衛戦の役: 運び手（アンドロイドを運ぶ）か、狩り手（プレイヤーと守りを撃つ）か。 */
+    public void setRaidRole(boolean carrier) {
+        raidCarrier = carrier;
+        raidHunter = !carrier;
+    }
+
+    public boolean raidCarrier() {
+        return raidCarrier;
+    }
+
+    public boolean raidHunter() {
+        return raidHunter;
+    }
+
+    /** アンドロイドを運んでいる最中か。 */
+    public boolean carrying() {
+        return raidCarrier && isVehicle();
+    }
+
+    /** 狩り手が狙う相手: ビーコンの近く（{@link #RAID_HUNT_RANGE}）にいるプレイヤーと、守りのアンドロイド。 */
+    private boolean huntable(LivingEntity e) {
+        if (!(e instanceof Player p && !p.isCreative() && !p.isSpectator())
+                && !(e instanceof io.github.genichimaruo.singulo.android.RuinAndroid a && a.isGuard())) return false;
+        if (raidBeacon == null) return false;
+        var c = raidBeacon.pos();
+        double dx = e.getX() - (c.getX() + 0.5), dz = e.getZ() - (c.getZ() + 0.5);
+        return dx * dx + dz * dz <= RAID_HUNT_RANGE * RAID_HUNT_RANGE;
+    }
+
+    /** 運び手: 降ろすときは、つかんでいたアンドロイドを放し、狩り手になる。 */
+    public void release() {
+        ejectPassengers();
+        if (raidCarrier) {
+            raidCarrier = false;
+            raidHunter = true;
+            playSound(SoundEvents.CHAIN_BREAK, 0.8F, 1.4F);
+        }
+    }
+
+    /** ぶら下げたアンドロイドが勝手に動かす（操る）ことはない。 */
+    @Override
+    @Nullable
+    public LivingEntity getControllingPassenger() {
+        return null;
+    }
+
+    /** 乗っている者は、座らずにぶら下がる。 */
+    @Override
+    public boolean shouldRiderSit() {
+        return false;
+    }
+
+    /** ぶら下げる位置: 機体の真下（頭が機体の底に付く）。 */
+    @Override
+    protected Vec3 getPassengerAttachmentPoint(Entity passenger, net.minecraft.world.entity.EntityDimensions dimensions, float scale) {
+        return new Vec3(0, -passenger.getBbHeight() - 0.05, 0);
+    }
+
+    /** 防衛戦の部隊に加える。 */
+    public void joinRaid(net.minecraft.core.GlobalPos beacon, long session, float attack) {
+        raidBeacon = beacon;
+        raidSession = session;
+        raidAttack = attack;
+    }
+
+    @Override
+    @Nullable
+    public net.minecraft.core.GlobalPos raidBeacon() {
+        return raidBeacon;
+    }
+
+    @Override
+    public long raidSession() {
+        return raidSession;
+    }
+
+    @Override
+    public float raidAttack() {
+        return raidAttack;
+    }
+
+    @Override
+    public void noteRaidProgress() {
+    }
+
+    @Override
+    public java.util.List<net.minecraft.world.item.ItemStack> raidLoot() {
+        return raidLoot;
+    }
+
+    @Override
+    public net.minecraft.world.entity.Mob raidSelf() {
+        return this;
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        super.remove(reason);
+        if (raidBeacon != null && reason.shouldDestroy() && level() instanceof ServerLevel level) {
+            io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.forget(level, this, reason == RemovalReason.KILLED);
+        }
+    }
+
+    /** 防衛戦の部隊: ビーコンの上へ飛び、届けば光弾でビーコンを撃つ。 */
+    private final class RaidGoal extends Goal {
+        private int cooldown = RAID_SHOT;
+
+        RaidGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return raider() && getTarget() == null && !jammed() && level() instanceof ServerLevel level
+                    && io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.beaconOf(level, SecurityDrone.this, true) != null;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            if (!(level() instanceof ServerLevel level)) return;
+            var beacon = io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.beaconOf(level, SecurityDrone.this, true);
+            if (beacon == null) return;
+            Vec3 c = Vec3.atCenterOf(beacon.getBlockPos());
+            getLookControl().setLookAt(c.x, c.y, c.z);
+            double dx = c.x - getX(), dz = c.z - getZ();
+            boolean near = dx * dx + dz * dz < RAID_REACH * RAID_REACH && Math.abs(getY() - c.y) < RAID_HOVER + 2;
+            if (!near) {
+                getMoveControl().setWantedPosition(c.x, c.y + RAID_HOVER, c.z, 1.0);
+                return;
+            }
+            getMoveControl().setWantedPosition(getX(), c.y + RAID_HOVER, getZ(), 0.5);
+            if (--cooldown <= 0) {
+                cooldown = RAID_SHOT;
+                // 光弾の筋（ビーコンへ）
+                Vec3 from = position().add(0, 0.3, 0);
+                Vec3 step = c.subtract(from).normalize().scale(0.4);
+                for (int i = 0; i < 10; i++) {
+                    Vec3 q = from.add(step.scale(i));
+                    level.sendParticles(ParticleTypes.ELECTRIC_SPARK, q.x, q.y, q.z, 1, 0, 0, 0, 0);
+                }
+                playSound(SoundEvents.BLAZE_SHOOT, 0.6F, 1.8F);
+                beacon.strike(level, SecurityDrone.this);
+            }
+        }
+    }
+
+    /**
+     * 防衛戦の運び手: ビーコンの区画の縁の外（{@link #CARRY_OUTSIDE}）まで、ぶら下げたアンドロイドを運ぶ。着いたら地面の近くまで
+     * 下りて放す（壁の内側へは降ろさない）。ビーコンがなくなったら、その場で放す。
+     */
+    private final class CarryGoal extends Goal {
+        private int lowering, stuck;
+
+        CarryGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return carrying() && !jammed();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            lowering = 0;
+            stuck = 0;
+        }
+
+        @Override
+        public void tick() {
+            if (!(level() instanceof ServerLevel level) || !carrying()) return;
+            var beacon = io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.beaconOf(level, SecurityDrone.this, true);
+            if (beacon == null) {
+                release();
+                return;
+            }
+            Vec3 c = Vec3.atCenterOf(beacon.getBlockPos());
+            double dx = getX() - c.x, dz = getZ() - c.z;
+            double dist = Math.sqrt(dx * dx + dz * dz);
+            double drop = beacon.zoneRadius() + CARRY_OUTSIDE;
+            Entity rider = getFirstPassenger();
+            double riderHeight = rider == null ? 0 : rider.getBbHeight();
+            double ground = groundBelow();
+            // 高い壁や建物に阻まれて進めない: その場で下ろす（アンドロイドは歩いて、壊して進む）
+            stuck = horizontalCollision ? stuck + 1 : Math.max(0, stuck - 1);
+            if (stuck > CARRY_STUCK && lowering == 0) {
+                lowering = 1;
+            }
+            if (dist > drop + 1.5 && lowering == 0) {
+                // まだ遠い: ビーコンへ向かって、地面からぶら下げた高さで飛ぶ
+                double k = (dist - drop) / Math.max(1e-3, dist);
+                getMoveControl().setWantedPosition(getX() - dx * k, ground + riderHeight + CARRY_CLEARANCE, getZ() - dz * k, 1.2);
+                getLookControl().setLookAt(c.x, getEyeY(), c.z);
+                return;
+            }
+            // 着いた: 地面の近くまで下りて放す（下りきれなくても 3 秒で放す）
+            lowering++;
+            getMoveControl().setWantedPosition(getX(), ground + riderHeight + CARRY_RELEASE, getZ(), 0.6);
+            if (getY() - ground <= riderHeight + CARRY_RELEASE + 0.5 || lowering > 60) {
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() - 0.1, getZ(), 8, 0.3, 0.1, 0.3, 0.08);
+                release();
+            }
+        }
+    }
+
+    /** 防衛戦の部隊は、プレイヤーが離れても消えない（防衛戦はだれもいなくても続く）。 */
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return raidBeacon == null && super.removeWhenFarAway(distance);
     }
 
     /** 壊れかけか（体力が最大の {@link #CRIPPLED_AT} 以下）。 */
@@ -192,6 +462,10 @@ public class SecurityDrone extends Monster {
     }
 
     private double flightCeiling() {
+        if (carrying()) {
+            Entity rider = getFirstPassenger();
+            return groundBelow() + (rider == null ? 0 : rider.getBbHeight()) + CARRY_CLEARANCE;
+        }
         double height = crippled() ? LOW_FLIGHT : MAX_FLIGHT;
         double ceiling = groundBelow() + height;
         LivingEntity target = getTarget();
@@ -204,6 +478,22 @@ public class SecurityDrone extends Monster {
         super.aiStep();
         if (!(level() instanceof ServerLevel level) || !isAlive()) {
             return;
+        }
+        if (raidBeacon != null && (tickCount + getId()) % 40 == 0
+                && !io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.stillRaiding(level, this)) {
+            io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.withdraw(level, this);   // 終わった防衛戦の残り
+            return;
+        }
+        if (raidCarrier && !isVehicle()) {
+            release();                                    // 運んでいたアンドロイドが倒された・降りた
+        }
+        if (carrying()) {
+            setTarget(null);                              // 運んでいる間は戦わない
+        }
+        double leash = raidHunter ? RAID_HUNT_LEASH : RAID_LEASH;
+        if (raidBeacon != null && getTarget() != null && (distanceToSqr(getTarget()) > leash * leash
+                || raidHunter && !huntable(getTarget()) && distanceToSqr(getTarget()) > RAID_RETALIATE * RAID_RETALIATE)) {
+            setTarget(null);
         }
         if (jamTicks > 0) {
             // 止まっている間: 回転翼が止まり、床へ落ちて火花を散らす
@@ -314,6 +604,10 @@ public class SecurityDrone extends Monster {
     /** ドックの個体がプレイヤーに倒されたら、ドックに知らせる（一波を全部倒したときだけメモリが出る）。 */
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {
+        boolean wasDead = dead;
+        if (isVehicle()) {
+            ejectPassengers();                            // 運び手が落とされたら、アンドロイドはその場に落ちる
+        }
         super.die(source);
         if (facilitySpawned && source.getEntity() instanceof net.minecraft.world.entity.player.Player && hasHome()
                 && level().getBlockEntity(getHomePosition()) instanceof GuardDockBlockEntity dock) {

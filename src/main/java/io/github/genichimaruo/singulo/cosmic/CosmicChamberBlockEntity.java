@@ -1,18 +1,20 @@
 package io.github.genichimaruo.singulo.cosmic;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.data.ConfiguredFluidTank;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+import io.github.genichimaruo.singulo.machine.MachineRecipeIndex;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
-import io.github.genichimaruo.singulo.registry.SinguloRecipes;
 import java.util.ArrayList;
 import io.github.genichimaruo.singulo.multiblock.MultiblockPortBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.ShapeSpec;
+import io.github.genichimaruo.singulo.registry.SinguloRecipes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -256,7 +258,7 @@ public final class CosmicChamberBlockEntity extends io.github.genichimaruo.singu
             MachineRecipe r=holder.value();
             // This chamber has one ordinary output and no catalyst, mass or fluid-output slots.
             // Refuse incompatible data-pack recipes before reserving any resources.
-            if(!r.station().equals("tidal_spindle") || r.mass().isPresent() || r.restore().isPresent()
+            if(r.mass().isPresent() || r.restore().isPresent()
                     || !r.byproduct().isEmpty() || !r.fluidResults().isEmpty() || r.energy()<0
                     || r.ingredients().stream().anyMatch(in->in.count()<=0 || in.uses()>0 || in.tier()>0)
                     || r.fluidIngredients().stream().anyMatch(in->in.amount()<=0))continue;
@@ -386,7 +388,7 @@ public final class CosmicChamberBlockEntity extends io.github.genichimaruo.singu
     @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider registries){
         super.loadAdditional(tag,registries);
         if(tag.contains("items")){checked=false;}                 // 保存データから読み込んだ: 最初の判定では演出しない
-        if(tag.contains("items"))io.github.genichimaruo.singulo.compat.NbtCompat.deserialize(items, registries,tag.getCompoundOrEmpty("items"));
+        if(tag.contains("items"))io.github.genichimaruo.singulo.storage.FixedInventory.load(items, registries, tag.getCompoundOrEmpty("items"));
         stored=Math.max(0,Math.min(capacity(),tag.getLongOr("stored", 0L)));io.github.genichimaruo.singulo.compat.NbtCompat.readTank(tank, registries,tag.getCompoundOrEmpty("tank"));
         duration=Math.max(0,tag.getIntOr("duration", 0));progress=Math.max(0,Math.min(duration,tag.getIntOr("progress", 0)));cost=Math.max(0,tag.getIntOr("cost", 0));core=tag.getBooleanOr("core", false);
         status=tag.getIntOr("status", 0);lastIn=tag.getIntOr("in", 0);lastOut=tag.getIntOr("out", 0);

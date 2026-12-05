@@ -959,4 +959,55 @@ public final class DroneGameTests {
         });
     }
 
+
+    @GameTest(template = "large", batch = BATCH, timeoutTicks = 150)
+    public static void dispatchChoosesNearestDroneAndPreservesTieOrder(GameTestHelper h) {
+        var station = station(h, STATION, 1);
+        station.items().setStackInSlot(DroneStationBlockEntity.SLOT_PHASE, new ItemStack(item("drone_phase_upgrade")));
+        var scope = TestScope.of(h);
+        var net = DroneNetwork.get(h.getLevel());
+        var owner = owner(h);
+        scope.defer(() -> net.flights().stream().filter(f -> owner.equals(f.owner)).forEach(net::remove));
+        scope.defer(() -> ours(h, STATION).forEach(CargoDrone::discard));
+        h.runAtTickTime(100, () -> {
+            var level = h.getLevel();
+            var idle = ours(h, STATION).getFirst();
+            BlockPos port = h.absolutePos(FROM), to = h.absolutePos(TO);
+            Vec3 center = Vec3.atCenterOf(port);
+            idle.setPos(center.add(2, 0, 0));
+            BlockPos remote = port.above(DroneStationBlockEntity.DISPATCH_RANGE + 1);
+            var far = returningAt(h, scope, remote, 0, center.add(3, 0, 0));
+            var firstTie = returningAt(h, scope, remote, 1, center.add(-2, 0, 0));
+            var secondTie = returningAt(h, scope, remote, 2, center.add(0, 2, 0));
+            var closest = returningAt(h, scope, remote.east(), 0, center.add(1, 0, 0));
+            var loaded = returningAt(h, scope, remote.east(), 1, center);
+            loaded.crate = new ItemStack(SinguloItems.PACKING_CRATE.get());
+
+            h.assertTrue(DroneStationBlockEntity.call(level, port, owner, to) == closest && closest.stage == DroneNetwork.PICKUP
+                    && port.equals(closest.from) && to.equals(closest.to), "Closer returning drone did not receive the new job");
+            var dispatchedIdle = DroneStationBlockEntity.call(level, port, owner, to);
+            h.assertTrue(dispatchedIdle != null && idle.getUUID().equals(dispatchedIdle.drone) && dispatchedIdle.phase
+                    && station.status(0) == DroneStationBlockEntity.S_FLYING, "Idle drone lost its tie or station assignment");
+            for (var expected : List.of(firstTie, secondTie, far)) {
+                h.assertTrue(DroneStationBlockEntity.call(level, port, owner, to) == expected, "Return-flight dispatch order changed");
+            }
+            h.assertTrue(DroneStationBlockEntity.call(level, port, owner, to) == null && loaded.stage == DroneNetwork.RETURN,
+                    "A drone still carrying a crate was retasked");
+            h.succeed();
+        });
+    }
+
+
+    private static DroneNetwork.Flight returningAt(GameTestHelper h, TestScope scope, BlockPos home, int unit, Vec3 position) {
+        var level = h.getLevel();
+        var drone = CargoDrone.spawn(level, home, unit, DroneKind.ROTOR, position, false);
+        h.assertTrue(drone != null, "Returning drone failed to spawn");
+        scope.defer(drone::discard);
+        var net = DroneNetwork.get(level);
+        var flight = net.create(home, unit, owner(h), home, home);
+        flight.drone = drone.getUUID();
+        net.advance(flight, DroneNetwork.RETURN, level.getGameTime());
+        return flight;
+    }
+
 }

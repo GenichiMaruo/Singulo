@@ -2,7 +2,10 @@ package io.github.genichimaruo.singulo.ruin.lab;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
@@ -77,13 +80,32 @@ public final class LabLayout {
      * うまく置けない種なら、種をずらして作り直す。
      */
     public static LabLayout create(long seed, Function<String, Vec3i> sizes, int cx, int cz, int floor) {
+        return tryCreate(seed, sizes, cx, cz, floor)
+                .orElseThrow(() -> new IllegalStateException("lab layout failed for seed " + seed));
+    }
+
+    public static Optional<LabLayout> tryCreate(long seed, Function<String, Vec3i> sizes, int cx, int cz, int floor) {
+        Map<String, Vec3i> dimensions = new HashMap<>();
+        Function<String, Vec3i> cached = name -> dimensions.computeIfAbsent(name, sizes);
+        for (String required : List.of(ENTRANCE, REACTOR, BOSS, SUBSTATION)) {
+            if (!usable(cached.apply(required))) return Optional.empty();
+        }
+        for (String required : REQUIRED) {
+            if (!usable(cached.apply(required))) return Optional.empty();
+        }
+        if (!usable(cached.apply(OUTDOOR[0])) && !usable(cached.apply(OUTDOOR[1]))) return Optional.empty();
         for (int k = 0; k < 256; k++) {
-            LabLayout l = new LabLayout(seed + k * 7919L, sizes, cx, cz, floor);
+            LabLayout l = new LabLayout(seed + k * 7919L, cached, cx, cz, floor);
             if (l.build()) {
-                return l;
+                return Optional.of(l);
             }
         }
-        throw new IllegalStateException("lab layout failed for seed " + seed);
+        return Optional.empty();
+    }
+
+    private static boolean usable(Vec3i size) {
+        return size.getX() > 0 && size.getX() <= 2 * REACH + 1 && size.getZ() > 0 && size.getZ() <= 2 * REACH + 1
+                && size.getY() > 0 && size.getY() <= net.minecraft.world.level.dimension.DimensionType.Y_SIZE;
     }
 
     public Placed entrance() {
@@ -104,6 +126,7 @@ public final class LabLayout {
         List<String> order = new ArrayList<>(List.of(REQUIRED));
         order.addAll(chosen.subList(0, CHOSEN));
         int first = r.nextInt(OUTDOOR.length);
+        if (!usable(sizes.apply(OUTDOOR[first]))) first = 1 - first;
         String outdoor = OUTDOOR[first];
         order.add(outdoor);
         if (r.nextFloat() < SECOND_OUTDOOR) {
@@ -211,6 +234,7 @@ public final class LabLayout {
      * facingEntrance なら、型紙の北を出入口（廊下の来る側）へ向ける（向きのある部屋。ほかは向きを選ぶ）。
      */
     private int viaCorridor(String name, boolean keepOpen, boolean facingEntrance) {
+        if (!usable(sizes.apply(name))) return -1;
         for (int attempt = 0; attempt < 80 && !open.isEmpty(); attempt++) {
             Object[] slot = open.get(r.nextInt(open.size()));
             int from = (int) slot[0];
@@ -315,6 +339,7 @@ public final class LabLayout {
 
     /** 大きな部屋の空いている辺に、小部屋を直接くっつける（北の辺を部屋へ向ける）。つけられたか。 */
     private boolean annex(int host, String name) {
+        if (!usable(sizes.apply(name))) return false;
         Placed hp = rooms.get(host);
         List<Direction> sides = new ArrayList<>(Direction.Plane.HORIZONTAL.stream().toList());
         Collections.shuffle(sides, new java.util.Random(r.nextLong()));

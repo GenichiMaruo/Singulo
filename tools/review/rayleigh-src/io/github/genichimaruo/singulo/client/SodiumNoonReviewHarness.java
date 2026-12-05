@@ -1,6 +1,14 @@
 package io.github.genichimaruo.singulo.client;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import io.github.genichimaruo.singulo.Singulo;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import net.caffeinemc.mods.sodium.client.gl.shader.ShaderLoader;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.impl.CompactChunkVertex;
 import net.caffeinemc.mods.sodium.client.render.helper.ColorHelper;
@@ -48,7 +56,68 @@ public final class SodiumNoonReviewHarness {
         Singulo.LOGGER.info("SINGULO_SODIUM_NOON_EMISSIVE_COMPLETE");
     }
 
-    public static void verify() {
+    private static final String TERRAIN_VERTEX = "blocks/block_layer_opaque.vsh";
+
+    private static String originalVertexSource() throws IOException {
+        try (var file = ShaderLoader.class.getResourceAsStream("/assets/sodium/shaders/" + TERRAIN_VERTEX)) {
+            if (file == null) throw new AssertionError("Missing Sodium terrain vertex shader");
+            return new String(file.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static void verifyShader() throws IOException {
+        String original = originalVertexSource();
+        String patched = SodiumLightmapShader.patch(original);
+        if (original.equals(patched) || !patched.equals(ShaderLoader.getShaderSource(Identifier.fromNamespaceAndPath("sodium", TERRAIN_VERTEX)))) {
+            throw new AssertionError("The installed Sodium shader did not receive the lightmap adapter");
+        }
+
+        String call = "texture(u_LightTex, _vert_tex_light_coord)";
+        String tinted = "tint * texture( /* coordinates */ u_LightTex,\n\t_vert_tex_light_coord )";
+        String macro = "#define GENERATED_COLOR_TABLE " + "0,".repeat(8192) + "0";
+        String reformatted = original.replace(call, tinted).replace("#import <sodium:include/chunk_vertex.glsl>",
+                "  #import   <sodium:include/chunk_vertex.glsl>  // vertex layout").replace("\n", "\r\n")
+                + "\n" + macro + "\n// " + call + "\n/* " + call + " */";
+        String adapted = SodiumLightmapShader.patch(reformatted);
+        if (!adapted.contains(tinted.replace("texture(", "singulo_sample_chunk_light(").replace("\n", "\r\n"))
+                || !adapted.endsWith(macro + "\n// " + call + "\n/* " + call + " */")) {
+            throw new AssertionError("Reformatting or external tint changed the lightmap adapter");
+        }
+        for (String custom : new String[] {original.replace(call, call + " * " + call),
+                original.replace(call, call + " + texelFetch(u_LightTex, customUV, 0)"),
+                original + "\n#define EXTRA_LIGHTMAP u_LightTex\n",
+                original.replace(call, "texture(u_LightTex, customUV)"), original.replace("chunk_vertex.glsl", "other_vertex.glsl")}) {
+            if (!SodiumLightmapShader.patch(custom).equals(custom)) throw new AssertionError("Modified an unknown shader layout");
+        }
+        Singulo.LOGGER.info("SINGULO_SODIUM_LIGHTMAP_SHADER_COMPLETE");
+    }
+
+    public static void verifyLightmapSelection(NativeImage reference) {
+        var expanded = Minecraft.getInstance().gameRenderer.levelLightmap();
+        var natural = RayleighLightmapBanks.naturalView(expanded);
+        if (expanded == natural || expanded.texture().getWidth(0) != 16 || expanded.texture().getHeight(0) != 512
+                || natural.texture().getWidth(0) != 16 || natural.texture().getHeight(0) != 16) {
+            throw new AssertionError("Missing expanded and natural GPU lightmaps");
+        }
+        try (var original = ReviewLightmap.read(natural); var full = ReviewLightmap.read(expanded)) {
+            for (int y = 0; y < 512; y++) for (int x = 0; x < 16; x++) {
+                if (full.getPixel(x, y) != reference.getPixel(x, y)
+                        || y < 16 && original.getPixel(x, y) != reference.getPixel(x, y)) {
+                    throw new AssertionError("Sodium lightmap selection did not preserve GPU texels at " + x + "," + y);
+                }
+            }
+        }
+        var device = RenderSystem.getDevice();
+        try (var foreign = device.createTexture("Sodium review foreign lightmap", 13,
+                    com.mojang.blaze3d.textures.TextureFormat.RGBA8, 16, 16, 1, 1);
+             var view = device.createTextureView(foreign)) {
+            if (RayleighLightmapBanks.naturalView(view) != view) throw new AssertionError("Replaced a foreign lightmap");
+        }
+        Singulo.LOGGER.info("SINGULO_SODIUM_LIGHTMAP_SELECTION_COMPLETE 8192 256");
+    }
+
+    public static void verify() throws IOException {
+        verifyShader();
         var vertices = ChunkVertexEncoder.Vertex.uninitializedQuad();
         var encoder = new CompactChunkVertex().getEncoder();
         long ptr = MemoryUtil.nmemAlloc(80);

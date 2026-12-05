@@ -168,9 +168,9 @@ public class FluidPipeBlock extends BaseEntityBlock implements io.github.genichi
     @Override
     public net.minecraft.world.level.block.SoundType getSoundType(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos,
             net.minecraft.world.entity.@Nullable Entity entity) {
-        if (ConduitCover.inlaid(state) && level.getBlockEntity(pos) instanceof ConduitCover.Holder holder
-                && holder.coverState() != null) {
-            return holder.coverState().getSoundType(level, pos, entity);
+        BlockState inlay = ConduitCover.materialAt(state, level, pos);
+        if (inlay != null) {
+            return inlay.getSoundType(level, pos, entity);
         }
         return super.getSoundType(state, level, pos, entity);
     }

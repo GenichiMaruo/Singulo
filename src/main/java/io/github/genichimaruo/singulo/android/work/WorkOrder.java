@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.android.work;
 
+import io.github.genichimaruo.singulo.data.SavedUuids;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -184,6 +185,30 @@ public final class WorkOrder {
 
         public boolean finished() {
             return done >= total;
+        }
+
+        void releaseCrafts(long leased) {
+            inProgress = Math.max(0, inProgress - leased);
+        }
+
+        /** 受け持ちを全部解き、実際に作った回数だけを実績にする。 */
+        void finishCrafts(long leased, long completed) {
+            releaseCrafts(leased);
+            done += Math.max(0, Math.min(leased, completed));
+        }
+
+        /** 機械に投入済みの回数と、まだ取り出す必要がある個数を別々に記録する。 */
+        void parkCrafts(long leased, long inserted, long outputsLeft) {
+            releaseCrafts(leased);
+            parked += inserted < 0 ? leased : Math.min(inserted, leased);
+            parkedOut += Math.max(0, outputsLeft);
+        }
+
+        void collectCrafts(long crafts, long outputs) {
+            long completed = Math.min(crafts, parked);
+            parked -= completed;
+            done += completed;
+            parkedOut = parked > 0 ? Math.max(0, parkedOut - outputs) : 0;
         }
     }
 
@@ -416,7 +441,8 @@ public final class WorkOrder {
             io.github.genichimaruo.singulo.compat.NbtCompat.readBlockPos(ht, "point").ifPresent(p -> o.hold(p, io.github.genichimaruo.singulo.compat.NbtCompat.readBlockPos(ht, "store").orElse(null), item, ht.getLongOr("count", 0L)));
         }
         for (Tag w : t.getListOrEmpty("workers")) {
-            o.workers.add(io.github.genichimaruo.singulo.compat.NbtCompat.loadUUID(w));
+            UUID worker = io.github.genichimaruo.singulo.data.SavedUuids.read(w);
+            if (worker != null) o.workers.add(worker);
         }
         o.link();
         return o;

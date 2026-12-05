@@ -20,11 +20,15 @@
     {
       "ingredient": "singulo:entangled_element",
       "count": 1
+    },
+    {
+      "ingredient": "singulo:tactical_composite",
+      "count": 1
     }
   ],
   "shape": [
     "     ",
-    " B B ",
+    " BEB ",
     " CAC ",
     " BDB ",
     "     "

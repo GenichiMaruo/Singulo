@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.android.work;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -186,7 +187,7 @@ public class AndroidWorkbenchBlockEntity extends io.github.genichimaruo.singulo.
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         if (tag.contains("buffer")) {
-            io.github.genichimaruo.singulo.compat.NbtCompat.deserialize(buffer, registries, tag.getCompoundOrEmpty("buffer"));
+            io.github.genichimaruo.singulo.storage.FixedInventory.load(buffer, registries, tag.getCompoundOrEmpty("buffer"));
         }
         shown = tag.contains("shown") ? io.github.genichimaruo.singulo.compat.NbtCompat.parseOptional(registries, tag.getCompoundOrEmpty("shown")) : firstStored().copyWithCount(1);
     }

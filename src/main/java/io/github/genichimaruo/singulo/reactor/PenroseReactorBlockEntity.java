@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.reactor;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.energy.NeighborEnergyOutput;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
@@ -1034,13 +1035,15 @@ public class PenroseReactorBlockEntity extends io.github.genichimaruo.singulo.co
         }
         collapseStart = tag.getLongOr("collapse_start", 0L);
         long[] ps = tag.getLongArray("collapse_pos").orElseGet(() -> new long[0]);
-        List<BlockPos> list = new ArrayList<>(ps.length);
-        for (long p : ps) {
-            list.add(BlockPos.of(p));
+        int count = Math.min(ps.length, COLLAPSE_MAX_BLOCKS + 1);
+        List<BlockPos> list = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            list.add(BlockPos.of(ps[i]));
         }
         collapseBlocks = List.copyOf(list);
-        collapseStates = tag.getIntArray("collapse_state").orElseGet(() -> new int[0]);
-        collapseDone = tag.getIntOr("collapse_done", 0);
+        int[] states = tag.getIntArray("collapse_state").orElseGet(() -> new int[0]);
+        collapseStates = states.length == count ? states : java.util.Arrays.copyOf(states, count);
+        collapseDone = Math.clamp(tag.getIntOr("collapse_done", 0), 0, count);
     }
 
     // ------------------------------------------------------------------ ペレットを飲み込む様子（クライアント）
@@ -1487,7 +1490,7 @@ public class PenroseReactorBlockEntity extends io.github.genichimaruo.singulo.co
         super.loadAdditional(tag, registries);
         firstCheck = true;
         if (tag.contains("items")) {
-            io.github.genichimaruo.singulo.compat.NbtCompat.deserialize(items, registries, tag.getCompoundOrEmpty("items"));
+            io.github.genichimaruo.singulo.storage.FixedInventory.load(items, registries, tag.getCompoundOrEmpty("items"));
         }
         try {
             state = State.valueOf(tag.getStringOr("state", ""));
@@ -1504,7 +1507,7 @@ public class PenroseReactorBlockEntity extends io.github.genichimaruo.singulo.co
         mass = tag.getDoubleOr("mass", 0.0D);
         spin = tag.getDoubleOr("spin", 0.0D);
         buffer = tag.getLongOr("buffer", 0L);
-        spinTarget = tag.getIntOr("spin_target", 0);
+        spinTarget = Math.clamp(tag.getIntOr("spin_target", 0), 0, SPIN_TARGETS.length - 1);
         jetTimer = tag.getIntOr("jet", 0);
         hawkingTimer = tag.getIntOr("hawking", 0);
         ergoTimer = tag.getIntOr("ergo", 0);

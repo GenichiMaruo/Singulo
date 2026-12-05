@@ -35,11 +35,11 @@ class ReportTests(unittest.TestCase):
         with self.assertRaises(RuntimeError): self.check()
 
     def test_incomplete_or_failed_reports_are_rejected(self):
-        for field, value in [('complete', False), ('schema', 9)]:
+        for field, value in [('complete', False), ('schema', 9), ('schema', True)]:
             with self.subTest(field=field):
                 bad = copy.deepcopy(self.report); bad[field] = value
                 with self.assertRaises(RuntimeError): validate_report(bad, ['alpha', 'beta'])
-        for field, value in [('status', 'failed'), ('required', False), ('millis', -1)]:
+        for field, value in [('status', 'failed'), ('required', False), ('millis', -1), ('millis', False)]:
             with self.subTest(field=field):
                 bad = copy.deepcopy(self.report); bad['results'][0][field] = value
                 with self.assertRaises(RuntimeError): validate_report(bad, ['alpha', 'beta'])
@@ -71,6 +71,17 @@ class InventoryTests(unittest.TestCase):
         (other / 'AGameTests.java').write_text(self.source('A'))
         with self.assertRaisesRegex(RuntimeError, 'Duplicate'): inventory(self.root)
 
+    def test_only_real_annotations_are_registered(self):
+        source = self.source()
+        source = source.replace('private static final', 'String example = "@GameTest(template=missing)"; private static final')
+        path = self.dir / 'ExampleGameTests.java'
+        for annotation in ('@GameTest', '@GameTest /* options */ (template = EMPTY)',
+                           '@net.minecraft.gametest.framework.GameTest(template = EMPTY)',
+                           '@net.neoforged.neoforge.gametest.GameTest(template = EMPTY)'):
+            with self.subTest(annotation=annotation):
+                path.write_text(source.replace('@GameTest(template = EMPTY)', annotation))
+                self.assertEqual([e['name'] for e in inventory(self.root)], ['singulo:examplegametests.example'])
+
     def test_incompatible_declarations_fail_instead_of_being_skipped(self):
         for attrs in ['template = EMPTY, required = false', 'template = EMPTY, attempts = 3']:
             with self.subTest(attrs=attrs):
@@ -89,6 +100,15 @@ class InventoryTests(unittest.TestCase):
 
     def test_absent_source_is_not_zero_test_success(self):
         with self.assertRaisesRegex(RuntimeError, 'No GameTests'): inventory(self.root)
+
+    def test_prefilter_preserves_encoding_errors_and_java_line_endings(self):
+        path = self.dir / 'ExampleGameTests.java'
+        for ending in ('\r', '\r\n', '\n'):
+            with self.subTest(ending=ending):
+                path.write_bytes(('// example @GameTest()\n' + self.source()).replace('\n', ending).encode())
+                self.assertEqual([e['name'] for e in inventory(self.root)], ['singulo:examplegametests.example'])
+        (self.dir / 'Broken.java').write_bytes(b'// \xff')
+        with self.assertRaises(UnicodeDecodeError): inventory(self.root)
 
 
 if __name__ == '__main__':

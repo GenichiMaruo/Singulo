@@ -21,6 +21,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -82,6 +83,17 @@ public final class ConduitCover {
 
     public static boolean isConduit(Block block) {
         return block instanceof CableBlock || block instanceof FluidPipeBlock;
+    }
+
+    /** 保存された中身に独自のブロックエンティティが要る場合、配管の位置でその処理は呼べない。取り外しには元の状態を使う。 */
+    @Nullable
+    public static BlockState material(@Nullable BlockState stored) {
+        return stored != null && !stored.hasBlockEntity() ? stored : null;
+    }
+
+    @Nullable
+    public static BlockState materialAt(BlockState state, BlockGetter level, BlockPos pos) {
+        return inlaid(state) && level.getBlockEntity(pos) instanceof Holder holder ? material(holder.coverState()) : null;
     }
 
     public static State of(BlockState state) {
@@ -308,20 +320,15 @@ public final class ConduitCover {
      * 壊す速さ: ブロック入りなら、はめ込んだブロックを掘る速さ（石ならツルハシで速い）。枠だけ・カバーなし・撤去モードのレンチは base のまま。
      */
     public static float destroyProgress(BlockState state, Player player, net.minecraft.world.level.BlockGetter level, BlockPos pos, float base) {
-        if (inlaid(state) && !removesWholeConduit(player) && level.getBlockEntity(pos) instanceof Holder holder
-                && holder.coverState() != null) {
-            return holder.coverState().getDestroyProgress(player, level, pos);
-        }
-        return base;
+        BlockState inlay = materialAt(state, level, pos);
+        return inlay == null || removesWholeConduit(player) ? base : inlay.getDestroyProgress(player, level, pos);
     }
 
     /** 爆発への強さ: ブロック入りなら、はめ込んだブロックと同じ（黒曜石なら黒曜石と同じに耐える）。ほかは base のまま。 */
     public static float explosionResistance(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
                                             net.minecraft.world.level.Explosion explosion, float base) {
-        if (inlaid(state) && level.getBlockEntity(pos) instanceof Holder holder && holder.coverState() != null) {
-            return holder.coverState().getExplosionResistance(level, pos, explosion);
-        }
-        return base;
+        BlockState inlay = materialAt(state, level, pos);
+        return inlay == null ? base : inlay.getExplosionResistance(level, pos, explosion);
     }
 
     /**
@@ -331,10 +338,8 @@ public final class ConduitCover {
      */
     public static boolean canEntityDestroy(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
                                            net.minecraft.world.entity.Entity entity, boolean base) {
-        if (inlaid(state) && level.getBlockEntity(pos) instanceof Holder holder && holder.coverState() != null) {
-            return base && holder.coverState().canEntityDestroy(level, pos, entity);
-        }
-        return base;
+        BlockState inlay = materialAt(state, level, pos);
+        return base && (inlay == null || inlay.canEntityDestroy(level, pos, entity));
     }
 
     /**

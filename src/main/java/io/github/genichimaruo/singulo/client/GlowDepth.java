@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import io.github.genichimaruo.singulo.Singulo;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -286,6 +287,14 @@ final class GlowDepth {
 
     /** ワールドの中で光を描いている間だけ true（手に持った物や画面の絵は対象にしない）。 */
     private static boolean active;
+    private static boolean glowPending;
+    private static final java.util.Set<RenderType> opaqueBlockLayers = new java.util.LinkedHashSet<>();
+
+    /** Vanilla drains the fixed block sheets before AFTER_BLOCK_ENTITIES, but can leave a textured door or machine in the shared buffer. */
+    static VertexConsumer opaque(MultiBufferSource buffers, RenderType type) {
+        if (active) opaqueBlockLayers.add(type);
+        return buffers.getBuffer(type);
+    }
 
     static boolean inWorld() {
         return isActive();
@@ -350,8 +359,10 @@ final class GlowDepth {
     static void onRenderStage(RenderLevelStageEvent event) {
         if (event instanceof RenderLevelStageEvent.AfterSky) {
             active = true;
+            opaqueBlockLayers.clear();
             solidDepthFresh = false;
         } else if (event instanceof RenderLevelStageEvent.AfterOpaqueFeatures) {
+            AndroidWeaponLight.flushBodyLights(event.getModelViewMatrix());
             // Capture only the opaque pass for the early world lenses. The weapon,
             // liquid and special-glass queues are submitted after translucent terrain.
             if (anyPending() || GravitationalLensing.hasSources()) captureDepth();

@@ -1,0 +1,259 @@
+package io.github.genichimaruo.singulo.raid;
+
+import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
+import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.ruin.AndroidJam;
+import java.util.Comparator;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * 電力で動く守りの設備（0.25.0）。どちらも防衛戦の外でも働く。
+ * <ul>
+ *   <li>粒子ビーム砲台（{@link #turret}）: {@link #TURRET_RANGE} ブロック以内で見えている一番近い敵（敵対モブ。護衛のアンドロイド・
+ *       飼われた動物は除く）を、{@link #TURRET_INTERVAL} tick ごとに撃つ（{@link #TURRET_DAMAGE} ダメージ、1発 {@link #TURRET_FE} FE）。
+ *       ほかの MOD の敵にも効く</li>
+ *   <li>待ち伏せジャマー塔（{@link #jammer}）: {@link #JAMMER_INTERVAL} tick ごとに、{@link #JAMMER_RADIUS} ブロック以内の遺構の
+ *       アンドロイドと警備ドローンを {@link #JAMMER_TICKS} tick 止める（1回 {@link #JAMMER_FE} FE。止める相手がいるときだけ使う）。
+ *       指揮官には効きにくく、破砕型は何度か受けると振り切る</li>
+ * </ul>
+ * 電力が1回分あるあいだ灯がつく。
+ */
+public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.compat.LegacyBlockEntity implements io.github.genichimaruo.singulo.machine.MachineReport.Source {
+    public static final int TURRET_CAPACITY = 200_000, TURRET_FE = 4_000, TURRET_INTERVAL = 20;
+    public static final double TURRET_RANGE = 20;
+    public static final float TURRET_DAMAGE = 10;
+    public static final int JAMMER_CAPACITY = 400_000, JAMMER_FE = 30_000, JAMMER_INTERVAL = 160, JAMMER_TICKS = 60;
+    public static final double JAMMER_RADIUS = 12;
+    static final int MAX_RECEIVE = 20_000;
+
+    private final boolean jammer;
+    private final SinguloEnergyStorage energy;
+    private int cooldown;
+    /**
+     * 防衛戦の過密の割増（0.25.0）。防衛戦をしているビーコンの {@link LureBeaconBlockEntity#DEVICE_RANGE} 以内に、同じ種類で
+     * 電力の入った設備が段階の数（{@link RaidWaves#turretAllowance}・{@link RaidWaves#jammerAllowance}）より多くあると、
+     * その範囲の同じ種類の設備はすべて、1回の消費電力が {@link RaidWaves#crowding} 倍になる（どれが超えた分かは決めない）。
+     * 1回分が蓄電を超えると撃てない。{@link #CROWD_CHECK} tick ごとに数え直す（保存しない）。
+     */
+    private int crowdCount, crowdAllowance;
+    private double crowdFactor = 1;
+    private long crowdCheckedAt = Long.MIN_VALUE;
+    static final int CROWD_CHECK = 20;
+    /** 読み込まれている設備（数えるため）。 */
+    private static final java.util.Map<Level, java.util.Set<DefenseDeviceBlockEntity>> LOADED = new java.util.WeakHashMap<>();
+
+    public DefenseDeviceBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, boolean jammer) {
+        super(type, pos, state);
+        this.jammer = jammer;
+        this.energy = new SinguloEnergyStorage(jammer ? JAMMER_CAPACITY : TURRET_CAPACITY, MAX_RECEIVE, 0, this::setChanged);
+    }
+
+    public static DefenseDeviceBlockEntity turret(BlockPos pos, BlockState state) {
+        return new DefenseDeviceBlockEntity(SinguloBlockEntities.BEAM_TURRET.get(), pos, state, false);
+    }
+
+    public static DefenseDeviceBlockEntity jammer(BlockPos pos, BlockState state) {
+        return new DefenseDeviceBlockEntity(SinguloBlockEntities.JAMMER_TOWER.get(), pos, state, true);
+    }
+
+    public SinguloEnergyStorage energy() {
+        return energy;
+    }
+
+    public boolean isJammer() {
+        return jammer;
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && !level.isClientSide()) {
+            LOADED.computeIfAbsent(level, l -> java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>())).add(this);
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        if (level != null && !level.isClientSide()) {
+            var set = LOADED.get(level);
+            if (set != null) set.remove(this);
+        }
+        super.setRemoved();
+    }
+
+    private int baseCost() {
+        return jammer ? JAMMER_FE : TURRET_FE;
+    }
+
+    /** 今の1回の消費電力（防衛戦の過密の割増を含む）。 */
+    public int cost() {
+        return (int) Math.min(Integer.MAX_VALUE, Math.round(baseCost() * crowdFactor));   // 1.2 倍などの端数の誤差で 1 FE 増えないよう四捨五入
+    }
+
+    public double crowdFactor() {
+        return crowdFactor;
+    }
+
+    /** 過密を数え直す（防衛戦をしているビーコンがなければ割増なし）。 */
+    public void updateCrowding(ServerLevel level) {
+        crowdCheckedAt = level.getGameTime();
+        var beacon = LureBeaconBlockEntity.defendingNear(level, worldPosition, LureBeaconBlockEntity.DEVICE_RANGE);
+        if (beacon == null) {
+            crowdCount = 0;
+            crowdAllowance = 0;
+            crowdFactor = 1;
+            return;
+        }
+        BlockPos c = beacon.getBlockPos();
+        double r = LureBeaconBlockEntity.DEVICE_RANGE;
+        int n = 0;
+        for (DefenseDeviceBlockEntity d : LOADED.getOrDefault(level, java.util.Set.of())) {
+            if (d.isRemoved() || d.jammer != jammer || d.energy.getEnergyStored() < d.baseCost()) continue;
+            double dx = d.worldPosition.getX() - c.getX(), dz = d.worldPosition.getZ() - c.getZ();
+            if (dx * dx + dz * dz <= r * r) n++;
+        }
+        crowdCount = n;
+        crowdAllowance = jammer ? RaidWaves.jammerAllowance(beacon.stage()) : RaidWaves.turretAllowance(beacon.stage());
+        crowdFactor = RaidWaves.crowding(n - crowdAllowance);
+    }
+
+    /**
+     * 工場モニター・Jade: 1回分の電力があれば稼働（待ち受け中）、なければ電力不足。防衛戦の過密の割増がかかっている間は注意にして、
+     * 範囲の台数と倍率を出す。
+     */
+    @Override
+    public io.github.genichimaruo.singulo.machine.MachineReport report() {
+        boolean ready = energy.getEnergyStored() >= cost();
+        boolean crowded = crowdFactor > 1;
+        var state = !ready ? io.github.genichimaruo.singulo.machine.MachineReport.State.NO_POWER
+                : crowded ? io.github.genichimaruo.singulo.machine.MachineReport.State.WARN
+                : io.github.genichimaruo.singulo.machine.MachineReport.State.RUN;
+        java.util.List<net.minecraft.network.chat.Component> details = crowded ? java.util.List.of(
+                net.minecraft.network.chat.Component.translatable("gui.singulo.defense_device.crowded", crowdCount, crowdAllowance,
+                        String.format(java.util.Locale.ROOT, "%.2f", crowdFactor))) : java.util.List.of();
+        return new io.github.genichimaruo.singulo.machine.MachineReport(state, getBlockState().getBlock().getName(), details, 0, 0,
+                energy.getEnergyStored(), energy.getMaxEnergyStored(), 0, 0, net.minecraft.world.item.ItemStack.EMPTY, 0,
+                java.util.List.of(), 0);
+    }
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, DefenseDeviceBlockEntity be) {
+        be.tick((ServerLevel) level, state);
+    }
+
+    private void tick(ServerLevel level, BlockState state) {
+        long now = level.getGameTime();
+        if (crowdCheckedAt == Long.MIN_VALUE || now < crowdCheckedAt || now - crowdCheckedAt >= CROWD_CHECK) {
+            updateCrowding(level);
+        }
+        int cost = cost();
+        boolean ready = energy.getEnergyStored() >= cost;
+        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != ready) {
+            level.setBlock(worldPosition, state.setValue(AbstractMachineBlock.LIT, ready), 3);
+        }
+        if (cooldown > 0) {
+            cooldown--;
+            return;
+        }
+        if (!ready) {
+            return;
+        }
+        if (jammer) {
+            pulse(level);
+        } else {
+            fire(level);
+        }
+    }
+
+    /** 敵か（敵対モブ。護衛のアンドロイド・飼われた動物は除く）。 */
+    public static boolean hostile(Mob m) {
+        return m.isAlive() && m instanceof Enemy && !(m instanceof RuinAndroid a && a.isGuard())
+                && !(m instanceof TamableAnimal t && t.isTame());
+    }
+
+    @Nullable
+    private Mob aim(ServerLevel level) {
+        Vec3 eye = Vec3.atCenterOf(worldPosition).add(0, 0.7, 0);
+        return level.getEntitiesOfClass(Mob.class, new AABB(worldPosition).inflate(TURRET_RANGE),
+                        m -> hostile(m) && m.distanceToSqr(eye) <= TURRET_RANGE * TURRET_RANGE && visible(level, eye, m))
+                .stream().min(Comparator.comparingDouble(m -> m.distanceToSqr(eye))).orElse(null);
+    }
+
+    private boolean visible(ServerLevel level, Vec3 eye, Mob m) {
+        Vec3 to = m.getEyePosition();
+        var hit = level.clip(new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, m));
+        return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(worldPosition);
+    }
+
+    private void fire(ServerLevel level) {
+        Mob target = aim(level);
+        if (target == null) {
+            cooldown = 5;
+            return;
+        }
+        energy.consume(cost());
+        cooldown = TURRET_INTERVAL;
+        Vec3 eye = Vec3.atCenterOf(worldPosition).add(0, 0.7, 0);
+        Vec3 to = target.position().add(0, target.getBbHeight() * 0.5, 0);
+        Vec3 step = to.subtract(eye);
+        double len = step.length();
+        step = step.normalize();
+        for (double t = 0.6; t < len; t += 0.4) {
+            Vec3 p = eye.add(step.scale(t));
+            level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+        }
+        level.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF), to.x, to.y, to.z, 1, 0, 0, 0, 0);
+        level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.7F, 2.0F);
+        target.hurt(level.damageSources().magic(), TURRET_DAMAGE);
+    }
+
+    private void pulse(ServerLevel level) {
+        Vec3 c = Vec3.atCenterOf(worldPosition);
+        boolean any = !level.getEntitiesOfClass(Mob.class, new AABB(worldPosition).inflate(JAMMER_RADIUS),
+                m -> (m instanceof RuinAndroid a && !a.isGuard() && !a.jammed() || m instanceof io.github.genichimaruo.singulo.ruin.SecurityDrone d && !d.jammed())
+                        && m.isAlive() && m.distanceToSqr(c) <= JAMMER_RADIUS * JAMMER_RADIUS).isEmpty();
+        if (!any) {
+            cooldown = 10;
+            return;
+        }
+        energy.consume(cost());
+        cooldown = JAMMER_INTERVAL;
+        AndroidJam.jamFor(level, c, JAMMER_RADIUS, JAMMER_TICKS);
+        level.playSound(null, worldPosition, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.BLOCKS, 0.6F, 1.8F);
+        for (int i = 0; i < 48; i++) {
+            double a = i * Math.PI * 2 / 48;
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x + Math.cos(a) * JAMMER_RADIUS, c.y, c.z + Math.sin(a) * JAMMER_RADIUS, 1, 0, 0.2, 0, 0);
+        }
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putInt("energy", energy.getEnergyStored());
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        energy.setEnergy(tag.getIntOr("energy", 0));
+    }
+}

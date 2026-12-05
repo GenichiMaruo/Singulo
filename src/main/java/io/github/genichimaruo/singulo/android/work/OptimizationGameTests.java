@@ -181,4 +181,54 @@ public final class OptimizationGameTests {
         }
         h.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void consoleShowsOutstandingTargetsAndIntermediateProducts(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 2, 2);
+        h.setBlock(at, SinguloBlocks.ANDROID_WORK_CONSOLE.get());
+        h.setBlock(at.east(), Blocks.CHEST);
+        WorkConsoleBlockEntity console = h.getBlockEntity(at, WorkConsoleBlockEntity.class);
+        ChestBlockEntity chest = h.getBlockEntity(at.east(), ChestBlockEntity.class);
+        ItemStack paper = new ItemStack(Items.PAPER);
+        ItemStack named = paper.copy();
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("Batch B"));
+        ItemStack water = FluidSamples.of(new net.neoforged.neoforge.fluids.FluidStack(
+                net.minecraft.world.level.material.Fluids.WATER, 250));
+        chest.setItem(0, paper.copy());
+        chest.setItem(1, named.copy());
+        chest.setItem(2, FluidSamples.key(water));
+        chest.setItem(3, new ItemStack(Items.STICK));
+
+        var order = new WorkOrder(1, paper, 10, null);
+        order.delivered = 3;
+        order.steps.add(makingStep(paper, 8, 0));
+        order.steps.add(makingStep(named.copyWithCount(3), 5, 2));
+        order.steps.add(makingStep(water, 4, 1));
+        order.steps.add(makingStep(new ItemStack(Items.STICK), 5, 5));
+        var second = new WorkOrder(2, named, 9, null);
+        second.delivered = 2;
+        second.steps.add(makingStep(paper.copyWithCount(2), 4, 0));
+        console.orders().addAll(List.of(order, second));
+
+        var entries = WorkConsoleView.common(console).getListOrEmpty("entries");
+        h.assertTrue(entries.size() == 4, "Expected all four stocked items in the console view");
+        for (int i = 0; i < entries.size(); i++) {
+            CompoundTag row = entries.getCompoundOrEmpty(i);
+            ItemStack item = ItemCount.load(row, h.getLevel().registryAccess()).item;
+            long expected = ItemStack.isSameItemSameComponents(item, paper) ? 15
+                    : ItemStack.isSameItemSameComponents(item, named) ? 16 : FluidSamples.is(item) ? 750 : 0;
+            h.assertTrue(row.getLongOr("making", 0L) == expected && row.contains("making") == (expected > 0),
+                    "Wrong outstanding production for " + item);
+        }
+        h.succeed();
+    }
+
+
+    private static WorkOrder.StepState makingStep(ItemStack output, int total, int done) {
+        var recipe = RecipeData.processing(List.of(new ItemStack(Items.IRON_INGOT)), output, List.of(), ItemStack.EMPTY);
+        var step = new WorkOrder.StepState(recipe, BlockPos.ZERO, Blocks.FURNACE, total);
+        step.done = done;
+        return step;
+    }
+
 }

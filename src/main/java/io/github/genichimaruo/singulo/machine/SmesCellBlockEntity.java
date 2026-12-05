@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import org.jspecify.annotations.Nullable;
@@ -236,7 +237,7 @@ public class SmesCellBlockEntity extends io.github.genichimaruo.singulo.compat.L
         super.loadAdditional(tag, registries);
         energy.setEnergy(tag.getIntOr("energy", 0));
         if (tag.contains("charge")) {
-            io.github.genichimaruo.singulo.compat.NbtCompat.deserialize(charge, registries, tag.getCompoundOrEmpty("charge"));
+            io.github.genichimaruo.singulo.storage.FixedInventory.load(charge, registries, tag.getCompoundOrEmpty("charge"));
         }
     }
 
