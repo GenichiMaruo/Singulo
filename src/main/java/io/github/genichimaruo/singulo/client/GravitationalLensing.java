@@ -303,6 +303,7 @@ public final class GravitationalLensing {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) {
             return;
         }
+        deferJetUntilTranslucent = false;
         try {
             StaffTipTracker.nextFrame();
             if (shader != null && enabled()) {
@@ -393,11 +394,77 @@ public final class GravitationalLensing {
      * シェーダーパック使用時は、これまでどおり合成のあとで掛ける。手に持った杖のレンズは、ワールドを描き終えてから足すので、
      * そのとき掛ける。
      */
+    private static boolean deferJetUntilTranslucent;
+    private static boolean jetTerrainCaptured;
+    private static float jetTerrainDepth;
+
+    public static boolean beginTranslucentTerrain() {
+        if (!deferJetUntilTranslucent) return false;
+        WeaponTransparency.beginJetTerrain(Minecraft.getInstance().getMainRenderTarget());
+        jetTerrainCaptured = true;
+        return true;
+    }
+
+    /** Fallback if a replacement renderer skips the after-terrain event. */
+    public static void finishTranslucentTerrain(boolean rendered) {
+        if (!jetTerrainCaptured) return;
+        jetTerrainCaptured = false;
+        var main = Minecraft.getInstance().getMainRenderTarget();
+        if (rendered) WeaponTransparency.resolveJetTerrain(main, jetTerrainDepth, 3);
+        else main.bindWrite(false);
+    }
+
+    static void afterTranslucentTerrain(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || !jetTerrainCaptured) return;
+        jetTerrainCaptured = false;
+        deferJetUntilTranslucent = false;
+        var main = Minecraft.getInstance().getMainRenderTarget();
+        try {
+            WeaponTransparency.resolveJetTerrain(main, jetTerrainDepth, 1);
+            // Keep nearer terrain out of the lens's scene copy and depth test.
+            // Draw it with its original alpha over the lensed scene afterward.
+            GlowDepth.captureTranslucentTerrainDepth();
+            applyWithJets(event, true);
+        } finally {
+            SOURCES.clear();
+            WeaponTransparency.resolveJetTerrain(main, jetTerrainDepth, 2);
+        }
+    }
+
+    private static float jetDepthPlane(RenderLevelStageEvent event) {
+        var camera = event.getCamera();
+        var cam = camera.getPosition();
+        var view = new Matrix4f().rotation(camera.rotation().conjugate(new Quaternionf()));
+        float nearest = 1F;
+        for (Source source : SOURCES) {
+            if (source.group() == null || !GlowDepth.jetGroups().stream().anyMatch(g -> g.lensGroup.owns(source.group()))) continue;
+            var clip = new Vector4f((float) (source.pos.x - cam.x), (float) (source.pos.y - cam.y),
+                    (float) (source.pos.z - cam.z), 1F);
+            view.transform(clip);
+            event.getProjectionMatrix().transform(clip);
+            if (clip.w > 0.05F) {
+                float depth = clip.z / clip.w * 0.5F + 0.5F;
+                if (depth > 0F && depth < nearest) nearest = depth;
+            }
+        }
+        return nearest;
+    }
+
     static void beforeTranslucent(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) return;
         if (!needsWorldDepth()) {
             return;
         }
+        // Fabulous uses a separate translucent target. Keep the existing path
+        // there and when the dedicated android weapon/terrain compositor is needed.
+        deferJetUntilTranslucent = !Minecraft.useShaderTransparency()
+                && needsJetClouds() && WeaponTerrainHook.active() && WeaponTransparency.available()
+                && !AndroidWeaponLight.hasQueuedLayer() && !AndroidWeaponLight.canPrepareLensing();
+        if (deferJetUntilTranslucent) {
+            jetTerrainDepth = jetDepthPlane(event);
+            deferJetUntilTranslucent = jetTerrainDepth < 1F;
+        }
+        if (deferJetUntilTranslucent) return;
         try {
             applyWithJets(event, true);
         } finally {
