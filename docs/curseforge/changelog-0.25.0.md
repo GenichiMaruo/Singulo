@@ -1,31 +1,27 @@
 # Singulo 0.25.0
 
+Changes since Singulo 0.24.1.
+
 ## Base Defense
-- Start an endless raid from stage 2 with a Lure Beacon and a stage 2–5 catalyst. The first wave arrives after 5 seconds; subsequent waves are scheduled 60 seconds apart. The beacon shows the enemy drop band (90 to 110 blocks away), the configurable block-breaking radius (16 to 48 blocks), and the core's reach. Its 100 integrity recovers by 20 after each completed wave. Withdraw at any time; rewards already earned are kept even if the beacon falls.
-- Face stage-scaled troops including wall breakers, scaffold and stair builders, reinforced units, diggers, chargers, and two kinds of drone. The default concurrent limit is 64 raiders plus 8 per extra participant. Commanders arrive every five waves, attack shield defenses or call in flank reinforcements, and offer a choice of defense materials when defeated.
-- Raiders only break blocks inside the configured area and respect player-based protections. Recover stolen blocks and their contents by defeating the carrier or collecting them from the beacon. Up to 512 rebuilding markers show which blocks were lost. Server settings control breaking, other mods' containers, troop counts, and defense-device power growth; a block tag protects additional blocks.
-- Waves reward ruin materials, self-repair kits, Tactical Composite, and occasionally defense materials. Craft the Particle Beam Turret, Ambush Jammer Tower, Self-Repairing Armor Wall, and Gravity Well Trap. These devices also operate outside raids. Tactical Composite is used for Mk2/Mk3 android armor, output amplifiers, and specialty modules; Mk1 still does not require raid materials.
-- Powered turrets and jammers draw more power when crowded together. The Factory Monitor shows their status, the power multiplier, beacon integrity, enemies remaining, and the next-wave timer.
-- Craft High-Threat Lure Catalysts at the Precision Assembler for stages 2–5. These raids grant enemies 25% more health and 15% more attack, offer richer rewards, and use a different boss-bar color and an animated catalyst icon.
-- Set guard androids to defend the beacon or continue their normal work. Programs can query a nearby raid with `raid_wave()`, `raid_core()`, and `raid_next()`. The handbook now includes a Base Defense chapter; player guides and five language catalogs have been updated.
+- Start endless raids from stage 2 using a Lure Beacon and a stage 2–5 catalyst. The first wave arrives after 5 seconds, with later waves scheduled 60 seconds apart. The beacon shows the drop zone, block-breaking radius and core range. It recovers 20 of its 100 integrity after a completed wave. You can withdraw at any time and keep rewards you've already earned.
+- Fight stage-scaled troops that break walls, build scaffolds and stairs, dig, charge or deploy as drones. Commanders arrive every five waves and can attack shields or call in reinforcements. Defeating one lets you choose a defense material.
+- Recover stolen blocks and their contents from a defeated carrier or from the beacon. Rebuilding markers show where blocks were lost. Raiders respect player-based protections; servers can configure block damage, container behavior, troop limits and which extra blocks to protect.
+- Earn ruin materials, self-repair kits, Tactical Composite and defense materials. Build the Particle Beam Turret, Ambush Jammer Tower, Self-Repairing Armor Wall and Gravity Well Trap. All four devices also work outside raids.
+- Use Tactical Composite in Mk2 and Mk3 android armor and upgraded weapon modules; Mk1 equipment does not require raid materials.
+- Turrets and jammers draw more power when clustered. The Factory Monitor shows their power use, beacon integrity, remaining enemies and the next-wave timer.
+- Craft High-Threat Lure Catalysts at the Precision Assembler for stages 2–5. These raids have tougher enemies and richer rewards, with a distinct boss bar and animated catalyst icons.
+- Assign guard androids to the beacon or let them continue their regular work. Android programs can read the nearby raid using `raid_wave()`, `raid_core()` and `raid_next()`. The handbook now has a Base Defense chapter.
 
-## Exploration
-- New android variants have been added and can be encountered in-game.
+## Building, rendering and compatibility
+- Stacked Android Gate Glass and Android Barrier Glass of the same type no longer show horizontal seams. The white, black reinforced and Collapsar reinforced glass variants keep their frames.
+- Android weapons and their attached lights now bend together through gravitational lensing, including more equipment and attack effects. World effects no longer interfere with some draws from other renderers.
+- Improved lighting compatibility with Flywheel and with Sodium or Embeddium, including gravity panel changes and shader reloads. Improved fallback handling for missing fluid textures and handbook assets, and corrected some pipe-cover visuals.
 
-## Building and fixes
-- Stacked Android Gate/Barrier Glass walls of the same type no longer render seams. White, Black Reinforced, and Collapsar Reinforced variants keep their framed seams.
-- Improved raid and guard persistence across saves, reward recovery across sessions, beacon data recovery, wave reservations and correct wave scaling for delayed arrivals, troop limits, commander cooldowns, and cleanup of raider scaffolding on withdrawal.
-- Fixed guard androids jumping into glass walls, android docking, and allied pathing conflicts.
+## Fixes and performance
+- Fixed cases where following guard androids jumped into glass walls, had trouble docking or blocked each other's paths.
+- Improved recovery when loading older or malformed saves involving android and drone jobs, work orders, storage and inventories, food printers, assemblers, the Penrose Furnace, wormholes, the Factory Monitor, ruins and bosses. Fixed Keraunos lightning-rod range not being retained after a reload.
+- Improved long cargo-drone routes and reduced repeated work in drone dispatch, android tidying, ranching, stock counting, panel networks, fluid routing and recipe processing. Reduced work for cooling towers, the Work Console, wormhole selection, the dye wheel, particle accelerator rings and the Observatory.
+- This standard build includes Rust acceleration for drone pathfinding and the Jet Forge's main jet mesh, with a Java fallback when native acceleration cannot be used. The Java-only 0.24.1 build did not include that acceleration.
+- Updated the player guides for android equipment, facility rebuilding and building blocks, along with translations.
 
-## Rendering and compatibility
-- Android weapons and their attached lights now pass through gravitational lensing together, including additional equipment and attack effects. World effects preserve other renderers' framebuffers and queued draws. Improved lighting compatibility with Flywheel and Sodium, or Embeddium on Minecraft 1.20.1, including panel changes and custom shaders.
-- Fixed missing custom fluid texture handling and handbook fallbacks. Bounded connected-glass caches and improved pipe-cover handling.
-
-## Automation, saves, and performance
-- Improved recovery of machines, benches, assemblers, food printers, android and drone tasks, Penrose Furnace collapse state, wormhole settings, and malformed Factory Monitor reports. Keraunos lightning rods retain their range after reload. Improved resilience of ruins and boss progression.
-- Longer cargo-drone trips use bounded route segments. Reduced repeated work in drone flight and dispatch, android tidying, ranching, stock tracking, panel power, fluid routing, and recipe processing.
-- Reduced work for cooling towers, console scans, wormhole selection, dye-wheel rendering, particle accelerator rings, observatory scans, and panel rendering. Shared worker requirements between the console and crew selection, and consolidated work settlement, android tank persistence, and generator transport slots.
-- Updated the player guides for recent android equipment, facility rebuilding, and new building blocks.
-
-## Testing
-- Strengthened GameTest assertions and consolidated overlapping pipe scenarios. Distribution JAR validation reuses the source inventory.
+The changes from 0.24.0 are also included for players upgrading directly from 0.23.2. See the [0.24.0 release notes](https://github.com/GenichiMaruo/Singulo/blob/19c82a66/docs/curseforge/changelog-0.24.0.md) for that update.
