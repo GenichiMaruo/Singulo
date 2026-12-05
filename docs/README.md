@@ -87,7 +87,12 @@
 - [効果音の変更一覧](0.24.0/sound-changes.md)・[変更履歴](curseforge/changelog-0.24.0.md)
 - [0.24.1の変更履歴](curseforge/changelog-0.24.1.md)
 
-## 0.25.0（開発中）
+## 0.25.0
 
 - [拠点防衛戦の始め方、部隊、報酬と防衛設備](0.25.0/base-defense.md)
-- [アンドロイド用のガラスの塀を重ねたときの境目](0.25.0/README.md)
+- [アンドロイド用のガラスの塀を重ねたときの境目](0.25.0/README.md)・[変更履歴](curseforge/changelog-0.25.0.md)
+- [0.25.1：降着ジェット鍛造炉のジェットと雲の描画順](development/jet-cloud-ordering-0.25.1.md)
+
+## 0.26.0（開発中）
+
+- まだ文書はありません。
