@@ -78,6 +78,49 @@ public final class AndroidProgramGameTests {
         return n;
     }
 
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void programStopsOnDirtPath(GameTestHelper h) {
+        programStopsOnFooting(h, Blocks.DIRT_PATH, 15.0 / 16.0);
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void programStopsOnFarmland(GameTestHelper h) {
+        programStopsOnFooting(h, Blocks.FARMLAND, 15.0 / 16.0);
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void programStopsOnBottomSlab(GameTestHelper h) {
+        programStopsOnFooting(h, Blocks.STONE_SLAB, 0.5);
+    }
+
+    private static void programStopsOnFooting(GameTestHelper h, net.minecraft.world.level.block.Block floor, double height) {
+        BlockPos target = new BlockPos(4, 2, 2);
+        for (int x = 1; x <= 5; x++) {
+            for (int z = 1; z <= 3; z++) {
+                h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+                h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+            }
+        }
+        // The road/farmland cases arrive from the same lowered surface. The slab case checks stepping down from full blocks.
+        h.setBlock(target.below(), floor);
+        if (height > 0.5) {
+            h.setBlock(target.west().below(), floor);
+        }
+        BlockPos p = h.absolutePos(target);
+        Vec3 center = Vec3.atBottomCenterOf(p.below()).add(0, height, 0);
+        RuinAndroid a = android(h, new BlockPos(2, 2, 2),
+                "say(go(pos(" + p.getX() + ", " + p.getY() + ", " + p.getZ() + ")))\nwait(2)", List.of());
+        h.startSequence().thenWaitUntil(() -> {
+            h.assertTrue(a.programStatus() == AndroidProgram.P_WAITING && a.programLog().contains("True"),
+                    "go() did not complete on " + floor + ": " + a.position() + ", target " + center);
+        }).thenIdle(10).thenExecute(() -> {
+            h.assertTrue(a.onGround() && a.position().distanceToSqr(center) < 0.09 && Math.abs(a.getY() - center.y) < 1e-3,
+                    "Android did not stay on the intended surface: " + a.position() + ", target " + center);
+            a.discard();
+        }).thenSucceed();
+    }
+
+
     /** 名前の場所の入れ物から決めた数だけ取り、別の入れ物へ入れて終わる。 */
     @GameTest(template = EMPTY, timeoutTicks = 200)
     public static void programCarriesItemsBetweenNamedChests(GameTestHelper h) {
