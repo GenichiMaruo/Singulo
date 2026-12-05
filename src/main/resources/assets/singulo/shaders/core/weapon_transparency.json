@@ -8,6 +8,8 @@
         { "name": "TerrainDepth" }
     ],
     "uniforms": [
-        { "name": "WeaponOnly", "type": "int", "count": 1, "values": [ 0 ] }
+        { "name": "WeaponOnly", "type": "int", "count": 1, "values": [ 0 ] },
+        { "name": "JetDepth", "type": "float", "count": 1, "values": [ 1.0 ] },
+        { "name": "TerrainPass", "type": "int", "count": 1, "values": [ 0 ] }
     ]
 }
