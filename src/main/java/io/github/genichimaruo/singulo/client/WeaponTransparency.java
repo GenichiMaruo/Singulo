@@ -110,7 +110,7 @@ final class WeaponTransparency {
             shader.safeGetUniform("JetDepth").set(depth);
             shader.safeGetUniform("TerrainPass").set(pass);
             try {
-                drawComposite();
+                drawComposite(true);
             } finally {
                 shader.safeGetUniform("TerrainPass").set(0);
             }
@@ -266,8 +266,18 @@ final class WeaponTransparency {
     }
 
     private static void drawComposite() {
+        drawComposite(false);
+    }
+
+    private static void drawComposite(boolean terrainSplit) {
         shader.apply();
         try {
+            // 1.20.1 ShaderInstance applies its JSON blend mode, which otherwise
+            // resets the premultiplied blend before the newly split terrain pass.
+            if (terrainSplit) {
+                RenderSystem.enableBlend();
+                RenderSystem.blendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            }
             var triangle = Tesselator.getInstance().getBuilder();
             triangle.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION);
             triangle.vertex(-1, -1, 0).endVertex();
