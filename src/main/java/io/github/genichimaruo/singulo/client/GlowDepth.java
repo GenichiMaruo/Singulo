@@ -105,6 +105,26 @@ final class GlowDepth extends RenderType {
         return VertexMultiConsumer.create(FLUID_SOURCE.getBuffer(FLUID_COLOR), FLUID_SOURCE.getBuffer(FLUID_DEPTH));
     }
 
+    private static final RenderType MOUNTED_ANDROID_LIGHT = create("singulo_mounted_android_light",
+            DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, false,
+            CompositeState.builder()
+                    .setShaderState(RENDERTYPE_LIGHTNING_SHADER)
+                    .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .createCompositeState(false));
+    private static final MultiBufferSource.BufferSource MOUNTED_ANDROID_SOURCE =
+            MultiBufferSource.immediate(new BufferBuilder(1536));
+
+    /** Spark casings and their inset lamps are one optical surface in the Fancy scene buffer. */
+    static VertexConsumer mountedAndroidLight(MultiBufferSource buffers) {
+        if (!active || AndroidRenderer.inGui || GravitationalLensing.shaderPackInUse()
+                || net.minecraft.client.Minecraft.useShaderTransparency()) {
+            return AndroidWeaponLight.lightning(buffers, AndroidWeaponLight.Layer.GLOW);
+        }
+        glowPending = true;
+        return MOUNTED_ANDROID_SOURCE.getBuffer(MOUNTED_ANDROID_LIGHT);
+    }
+
     private static final MultiBufferSource.BufferSource SOURCE = MultiBufferSource.immediate(new BufferBuilder(1 << 18));
     private static final MultiBufferSource.BufferSource COLOR_SOURCE = MultiBufferSource.immediate(new BufferBuilder(1 << 20));
     /** 鍛造炉のジェットとビーム（加算の光）。種類ごとに入れ物を分けて、水や雲まで描き終えてからまとめて描く。 */
@@ -388,6 +408,7 @@ final class GlowDepth extends RenderType {
                 // 管の中の液体: 色を遠い順に重ねてから、深度を書く
                 FLUID_SOURCE.endBatch(FLUID_COLOR);
                 FLUID_SOURCE.endBatch(FLUID_DEPTH);
+                MOUNTED_ANDROID_SOURCE.endBatch();
                 COLOR_SOURCE.endBatch();
                 SOURCE.endBatch();
                 GLAZED_SOURCE.endBatch();
