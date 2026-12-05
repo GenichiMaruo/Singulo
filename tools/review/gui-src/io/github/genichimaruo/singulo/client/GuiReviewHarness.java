@@ -477,7 +477,7 @@ public final class GuiReviewHarness {
         }
         var plan = new CompoundTag();
         plan.putBoolean("ok", true);
-        plan.put("target", new ItemStack(Items.OAK_PLANKS).save(Minecraft.getInstance().level.registryAccess()));
+        plan.put("target", new ItemStack(Items.OAK_PLANKS).save(new CompoundTag()));
         plan.putLong("count", 1);
         plan.put("requirements", requirements);
         var view = new CompoundTag();
