@@ -404,6 +404,15 @@ public final class GravitationalLensing {
         return true;
     }
 
+    /** Vanilla's legacy shader resets separate alpha blending on bind. */
+    public static void preserveCapturedTerrainAlpha() {
+        if (jetTerrainCaptured) {
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
+                    GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        }
+    }
+
     /** Fallback if a replacement renderer skips the after-terrain event. */
     public static void finishTranslucentTerrain(boolean rendered) {
         if (!jetTerrainCaptured) return;

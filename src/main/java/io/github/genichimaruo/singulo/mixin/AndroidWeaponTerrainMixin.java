@@ -8,6 +8,7 @@ import io.github.genichimaruo.singulo.client.GravitationalLensing;
 import io.github.genichimaruo.singulo.client.WeaponTerrainHook;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -35,5 +36,12 @@ abstract class AndroidWeaponTerrainMixin {
             if (capturing) AndroidWeaponLight.finishTerrain();
             if (jet) GravitationalLensing.finishTranslucentTerrain(rendered);
         }
+    }
+
+    @WrapOperation(method = "renderChunkLayer", require = 0, at = @At(value = "INVOKE", target =
+            "Lnet/minecraft/client/renderer/ShaderInstance;apply()V"))
+    private void singulo$preserveTerrainAlpha(ShaderInstance shader, Operation<Void> original) {
+        original.call(shader);
+        GravitationalLensing.preserveCapturedTerrainAlpha();
     }
 }
