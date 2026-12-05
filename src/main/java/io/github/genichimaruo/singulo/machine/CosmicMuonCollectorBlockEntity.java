@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -107,7 +108,7 @@ public class CosmicMuonCollectorBlockEntity extends BlockEntity implements Abstr
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        output.deserializeNBT(tag.getCompound("output"));
+        FixedInventory.load(output, tag.getCompound("output"));
         progress = tag.getDouble("progress");
     }
 }

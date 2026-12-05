@@ -65,12 +65,32 @@ jobs:
     env:
       LOADER: ${{ matrix.loader }}
       JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
-      ORG_GRADLE_PROJECT_singuloNative: 'false'
+      ORG_GRADLE_PROJECT_singuloNativeBundle: build/native-bundle
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: native-${{ github.sha }}-*
+          path: build/native-bundle
+          merge-multiple: true
+      - name: Select the committed distribution flavor
+        run: |
+          flavor=$(sed -n 's/^singuloReleaseFlavor=//p' gradle.properties)
+          case "$flavor" in
+            ''|native)
+              echo 'ORG_GRADLE_PROJECT_singuloNative=true' >> "$GITHUB_ENV"
+              echo 'SINGULO_ARCHIVE_CHECK=--require-native-bundle' >> "$GITHUB_ENV"
+              ;;
+            java)
+              echo 'ORG_GRADLE_PROJECT_singuloNative=false' >> "$GITHUB_ENV"
+              echo 'SINGULO_ARCHIVE_CHECK=--require-java-only' >> "$GITHUB_ENV"
+              ;;
+            *) echo "Unknown distribution flavor" >&2; exit 1 ;;
+          esac
       - name: Test Linux x64 native kernels
+        if: matrix.loader == 'forge'
         run: cargo test --locked --manifest-path native/Cargo.toml
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -98,10 +118,10 @@ jobs:
       - name: Build and run required GameTests
         shell: bash
         run: |
-          bash ./gradlew -Ploader=${{ matrix.loader }} --no-daemon --max-workers=2 build runGameTestServer -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
+          bash ./gradlew -Ploader=${{ matrix.loader }} --daemon --max-workers=2 build runGameTestServer -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
       - name: Validate exact test evidence and Java 17 production archive
         run: |
-          python3 tools/check_release_1201.py --loader "$LOADER" --build-dir "build/$LOADER" --require-java-only
+          python3 tools/check_release_1201.py --loader "$LOADER" --build-dir "build/$LOADER" "$SINGULO_ARCHIVE_CHECK"
           suffix=N; if [[ "$LOADER" == forge ]]; then suffix=F; fi
           python3 tools/check_port_1201.py --jar "build/$LOADER/libs/Singulo-$(sed -n 's/^mod_version=//p' gradle.properties)-1.20.1$suffix.jar"
       - name: Prepare disposable GUI review world
@@ -110,11 +130,12 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
-        run: xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew -Ploader=${{ matrix.loader }} --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/gui.gradle -PmachineGuiReview runClient
+        run: xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew -Ploader=${{ matrix.loader }} --daemon --max-workers=2 --no-configuration-cache -I tools/review/gui.gradle -PmachineGuiReview runClient
       - name: Require GUI captures
         run: |
           test "$(ls build/${{ matrix.loader }}/gui-review/screenshots/*.png | wc -l)" -eq 272
           grep -q 'SINGULO_MACHINE_GUI_COMPLETE 250' build/${{ matrix.loader }}/gui-review/logs/latest.log
+          grep -q 'SINGULO_CREW_SELECTION_COMPLETE' build/${{ matrix.loader }}/gui-review/logs/latest.log
           grep -q 'SINGULO_GUI_COMPLETE 22' build/${{ matrix.loader }}/gui-review/logs/latest.log
           grep -q 'SINGULO_SEARCH_COMPLETE' build/${{ matrix.loader }}/gui-review/logs/latest.log
           grep -q 'SINGULO_JEI_SYNC_COMPLETE' build/${{ matrix.loader }}/gui-review/logs/latest.log
@@ -127,7 +148,7 @@ jobs:
           ALSOFT_DRIVERS: 'null'
         run: |
           python3 tools/review/prepare_gui.py --loader "$LOADER" --cosmic
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew -Ploader=$LOADER --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/gui.gradle runClient -PmachineGuiReview -PcosmicGuiReview
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew -Ploader=$LOADER --daemon --max-workers=2 --no-configuration-cache -I tools/review/gui.gradle runClient -PmachineGuiReview -PcosmicGuiReview
           grep -q 'SINGULO_MACHINE_GUI_COMPLETE 35' build/$LOADER/cosmic-gui-review/logs/latest.log
           test "$(grep -c 'SINGULO_COSMIC_GUI_REGIONS ' build/$LOADER/cosmic-gui-review/logs/latest.log)" -eq 35
           test "$(find build/$LOADER/cosmic-gui-review/screenshots -name 'machine-*.png' | wc -l)" -eq 35
@@ -138,7 +159,7 @@ jobs:
           ALSOFT_DRIVERS: 'null'
         run: |
           python3 tools/review/prepare_jei.py --loader "$LOADER"
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 420s bash ./gradlew -Ploader=$LOADER --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/jei.gradle runClient
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 420s bash ./gradlew -Ploader=$LOADER --daemon --max-workers=2 --no-configuration-cache -I tools/review/jei.gradle runClient
           test "$(find build/$LOADER/jei-review/screenshots -name '*.png' | wc -l)" -eq 33
           test "$(grep -c 'SINGULO_JEI_LAYOUT_COMPLETE' build/$LOADER/jei-review/logs/latest.log)" -eq 5
           test "$(grep -c 'SINGULO_CAPACITY_GUI_COMPLETE' build/$LOADER/jei-review/logs/latest.log)" -eq 15
@@ -155,7 +176,7 @@ jobs:
           ALSOFT_DRIVERS: 'null'
         run: |
           python3 tools/review/prepare_ponder.py --loader "$LOADER"
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 600s bash ./gradlew -Ploader=$LOADER --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/ponder.gradle -PwithEmbeddium -PwithOculus -PwithAlexsCaves runClient
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 600s bash ./gradlew -Ploader=$LOADER --daemon --max-workers=2 --no-configuration-cache -I tools/review/ponder.gradle -PwithEmbeddium -PwithOculus -PwithAlexsCaves runClient
           test "$(grep -c 'SINGULO_PONDER_LIGHTING_COMPLETE borrowed-level 256-pixels nested-scope exception-cleanup' build/$LOADER/ponder-review/logs/latest.log)" -eq 2
           grep -q 'SINGULO_PONDER_CAPTURE_COMPLETE create:mechanical_press' build/$LOADER/ponder-review/logs/latest.log
           grep -q 'SINGULO_PONDER_CAPTURE_COMPLETE create:chute' build/$LOADER/ponder-review/logs/latest.log
@@ -169,14 +190,16 @@ jobs:
           ALSOFT_DRIVERS: 'null'
         run: |
           python3 tools/review/prepare_lensing.py --build-dir "build/$LOADER"
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew -Ploader=$LOADER --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/lensing.gradle runClient
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew -Ploader=$LOADER --daemon --max-workers=2 --no-configuration-cache -I tools/review/lensing.gradle runClient
           grep -q 'SINGULO_LENSING_MANY_COMPLETE traced=15' build/$LOADER/lensing-review/logs/latest.log
           grep -q 'SINGULO_LENSING_FRAME_TIME holes=15' build/$LOADER/lensing-review/logs/latest.log
+          grep -q 'SINGULO_ACTIVE_JET_FORGE_COMPLETE fancy embeddium=false beam=' build/$LOADER/lensing-review/logs/latest.log
       - name: Save build outputs and validation logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pr-validation-${{ github.sha }}-${{ matrix.loader }}-full-attempt-${{ github.run_attempt }}
+          compression-level: 1
           if-no-files-found: warn
           path: |
             build/${{ matrix.loader }}/libs/*.jar
@@ -221,19 +244,20 @@ jobs:
             21
           cache: gradle
       - name: Prepare a tested disposable client world
-        run: bash ./gradlew -Ploader="$LOADER" --no-daemon --max-workers=2 -PtestClasses=AndroidBucketCraftingGameTests runGameTestServer
+        run: bash ./gradlew -Ploader="$LOADER" --daemon --max-workers=2 -PtestClasses=AndroidBucketCraftingGameTests runGameTestServer
       - name: Check Android weapons in both Fancy and Fabulous
         run: |
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 420s bash ./gradlew -Ploader="$LOADER" --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/android-weapon.gradle -PweaponGraphics=fancy,fabulous runClient
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 420s bash ./gradlew -Ploader="$LOADER" --daemon --max-workers=2 --no-configuration-cache -I tools/review/android-weapon.gradle -PweaponGraphics=fancy,fabulous runClient
           review="build/$LOADER/android-weapon-review"
-          grep -q 'SINGULO_ANDROID_WEAPON_REVIEW_COMPLETE 24' "$review/logs/latest.log"
+          grep -q 'SINGULO_ANDROID_WEAPON_REVIEW_COMPLETE 36' "$review/logs/latest.log"
           grep -q 'AndroidWeaponTerrainMixin applied: terrain draws' "$review/logs/latest.log"
-          test "$(find "$review/screenshots" -name 'fancy-*.png' | wc -l)" -eq 12
-          test "$(find "$review/screenshots" -name 'fabulous-*.png' | wc -l)" -eq 12
+          test "$(find "$review/screenshots" -name 'fancy-*.png' | wc -l)" -eq 18
+          test "$(find "$review/screenshots" -name 'fabulous-*.png' | wc -l)" -eq 18
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: android-weapon-rendering-${{ github.sha }}-${{ matrix.loader }}-${{ github.run_attempt }}
+          compression-level: 1
           path: |
             build/${{ matrix.loader }}/android-weapon-review/screenshots/
             build/${{ matrix.loader }}/android-weapon-review/logs/
@@ -257,7 +281,7 @@ jobs:
             21
           cache: gradle
       - name: Verify all four legacy chemical families with real Mekanism
-        run: bash ./gradlew -Ploader=forge --no-daemon --max-workers=2 runGameTestServer -PwithMekanism -PtestNamespace=singulo_mekanism -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
+        run: bash ./gradlew -Ploader=forge --daemon --max-workers=2 runGameTestServer -PwithMekanism -PtestNamespace=singulo_mekanism -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
@@ -286,7 +310,7 @@ jobs:
           python-version: '3.12'
       - name: Prepare disposable lighting world
         run: |
-          bash ./gradlew -Ploader=$LOADER --no-daemon --max-workers=2 runGameTestServer -PtestNamespace=singulo_rayleigh -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
+          bash ./gradlew -Ploader=$LOADER --daemon --max-workers=2 runGameTestServer -PtestNamespace=singulo_rayleigh -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
           python3 tools/review/prepare_rayleigh.py --loader "$LOADER"
           python3 -m pip install -r tools/review/requirements.txt
       - name: Verify real Embeddium and Distant Horizons lighting
@@ -294,7 +318,7 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
         run: |
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew -Ploader=$LOADER --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/rayleigh.gradle runClient -PwithEmbeddium -PwithDistantHorizons
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew -Ploader=$LOADER --daemon --max-workers=2 --no-configuration-cache -I tools/review/rayleigh.gradle runClient -PwithEmbeddium -PwithDistantHorizons
           grep -q 'SINGULO_EMBEDDIUM_NOON_VERTEX_COMPLETE 241' build/$LOADER/rayleigh-review/logs/latest.log
           grep -q 'SINGULO_EMBEDDIUM_NOON_EMISSIVE_COMPLETE' build/$LOADER/rayleigh-review/logs/latest.log
           grep -q 'SINGULO_RAYLEIGH_COMPLETE 256 4' build/$LOADER/rayleigh-review/logs/latest.log
@@ -307,7 +331,7 @@ jobs:
           ALSOFT_DRIVERS: 'null'
         run: |
           python3 tools/review/prepare_occlusion.py --loader "$LOADER"
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew -Ploader=$LOADER --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/occlusion.gradle runClient
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew -Ploader=$LOADER --daemon --max-workers=2 --no-configuration-cache -I tools/review/occlusion.gradle runClient
           grep -q 'SINGULO_OCCLUSION_COMPLETE 9' build/$LOADER/occlusion-review/logs/latest.log
           test "$(grep -c 'SINGULO_OCCLUSION_RESULT' build/$LOADER/occlusion-review/logs/latest.log)" -eq 9
           test "$(find build/$LOADER/occlusion-review/screenshots -name '*.png' | wc -l)" -eq 18
@@ -317,8 +341,9 @@ jobs:
           ALSOFT_DRIVERS: 'null'
         run: |
           python3 tools/review/prepare_gui.py --loader "$LOADER" --cosmic-world
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew -Ploader=$LOADER --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/cosmic.gradle runClient -PwithEmbeddium -PwithDistantHorizons
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew -Ploader=$LOADER --daemon --max-workers=2 --no-configuration-cache -I tools/review/cosmic.gradle runClient -PwithEmbeddium -PwithDistantHorizons
           grep -q 'SINGULO_COSMIC_COMPLETE 18' build/$LOADER/cosmic-review/logs/latest.log
+          grep -q 'SINGULO_ACTIVE_JET_FORGE_COMPLETE fancy embeddium=true beam=' build/$LOADER/cosmic-review/logs/latest.log
           grep -q 'SINGULO_COSMIC_GEOMETRY_COMPLETE 144 outward quads' build/$LOADER/cosmic-review/logs/latest.log
           grep -q 'SINGULO_PIPE_ARROW_GEOMETRY_COMPLETE 24 external-surface cases' build/$LOADER/cosmic-review/logs/latest.log
           grep -q 'SINGULO_JET_GLOW_DEPTH_COMPLETE 15 view-depth/quad cases' build/$LOADER/cosmic-review/logs/latest.log
@@ -329,12 +354,13 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
         run: |
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 420s bash ./gradlew -Ploader=$LOADER --no-daemon --max-workers=2 --no-configuration-cache -I tools/review/rejoin.gradle runClient -PwithEmbeddium
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 420s bash ./gradlew -Ploader=$LOADER --daemon --max-workers=2 --no-configuration-cache -I tools/review/rejoin.gradle runClient -PwithEmbeddium
           grep -q 'SINGULO_REJOIN_COMPLETE 5' build/$LOADER/rayleigh-review/logs/latest.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: renderer-lighting-${{ github.sha }}-forge
+          compression-level: 1
           path: |
             build/forge/rayleigh-review/logs/
             build/forge/rayleigh-review/screenshots/

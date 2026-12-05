@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.item.CatalystHelper;
@@ -194,7 +195,7 @@ public class DegenerateFurnaceBlockEntity extends CatalystDeviceBlockEntity {
     public void load(CompoundTag tag) {
         super.load(tag);
         firstCheck = true;
-        fuel.deserializeNBT(tag.getCompound("fuel"));
+        FixedInventory.load(fuel, tag.getCompound("fuel"));
         burn = tag.getInt("burn");
     }
 }

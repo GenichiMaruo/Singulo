@@ -76,10 +76,10 @@ public class DegenerateFurnaceRenderer implements BlockEntityRenderer<Degenerate
         int block = Math.max(LightTexture.block(LevelRenderer.getLightColor(level, center)), (int) (3 + 12 * heat));
         int lit = LightTexture.pack(Math.min(15, block), LightTexture.sky(LevelRenderer.getLightColor(level, center)));
         float shake = flash > 0.6F ? (float) Math.sin(time * 9.0) * 0.015F * flash : 0F;
-        VertexConsumer rod = buffers.getBuffer(RenderType.entitySolid(ROD));
+        VertexConsumer rod = GlowDepth.opaque(buffers, RenderType.entitySolid(ROD));
         FxDraw.box(pose, rod, -0.2F, gap + 0.3F, -0.2F, 0.2F, WALL, 0.2F, lit, 0xFFFFFF);
         FxDraw.box(pose, rod, -0.2F, -WALL, -0.2F, 0.2F, -gap - 0.3F, 0.2F, lit, 0xFFFFFF);
-        VertexConsumer ram = buffers.getBuffer(RenderType.entitySolid(RAM));
+        VertexConsumer ram = GlowDepth.opaque(buffers, RenderType.entitySolid(RAM));
         int hot = FxDraw.lerpRgb(0xFFFFFF, 0xFFB070, heat * 0.7F);
         FxDraw.box(pose, ram, -0.45F + shake, gap, -0.45F, 0.45F + shake, gap + 0.32F, 0.45F, lit, hot);
         FxDraw.box(pose, ram, -0.45F - shake, -gap - 0.32F, -0.45F, 0.45F - shake, -gap, 0.45F, lit, hot);

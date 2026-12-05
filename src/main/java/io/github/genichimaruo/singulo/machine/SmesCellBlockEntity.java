@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import javax.annotation.Nullable;
@@ -231,7 +232,7 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
         super.load(tag);
         energy.setEnergy(tag.getInt("energy"));
         if (tag.contains("charge")) {
-            charge.deserializeNBT(tag.getCompound("charge"));
+            FixedInventory.load(charge, tag.getCompound("charge"));
         }
     }
 

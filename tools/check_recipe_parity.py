@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-manifest = json.loads((ROOT / 'docs/0.24.0/recipe-parity-1.20.1.json').read_text(encoding="utf8"))
+manifest = json.loads((ROOT / 'docs/0.25.0/recipe-parity-1.20.1.json').read_text(encoding="utf8"))
 root = ROOT / 'src/generated/resources/data/singulo/recipes'
 actual = {}
 for path in root.rglob('*.json'):

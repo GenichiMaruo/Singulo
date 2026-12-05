@@ -109,7 +109,7 @@ public class DronePortRenderer implements BlockEntityRenderer<DronePortBlockEnti
      * sink で立ったまま SINK ドット沈む（壁ぎわに沿って開口部の中へ）。壁の面と重ならないよう、軸を少し内側に寄せる。
      */
     private static void drawDoors(PoseStack pose, MultiBufferSource buffers, float hinge, float sink, int light) {
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutout(HATCH));
+        VertexConsumer vc = GlowDepth.opaque(buffers, RenderType.entityCutout(HATCH));
         float down = sink * SINK / 16;
         for (int side = -1; side <= 1; side += 2) {
             pose.pushPose();
@@ -126,7 +126,7 @@ public class DronePortRenderer implements BlockEntityRenderer<DronePortBlockEnti
     }
     /** 昇降台（立てた扉の内側に収まる天板）と、その下の伸びる柱。 */
     private static void drawPlatform(PoseStack pose, MultiBufferSource buffers, float top, int light) {
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutout(PLATFORM));
+        VertexConsumer vc = GlowDepth.opaque(buffers, RenderType.entityCutout(PLATFORM));
         float a = 3.2F, b = 12.8F;
         FxDraw.pixelBox(pose, vc, a / 16, (top - 1) / 16, a / 16, b / 16, top / 16, b / 16, a, 15, a, b, 16, b, light, 0xFFFFFF);
         if (top - 1 > 3) {

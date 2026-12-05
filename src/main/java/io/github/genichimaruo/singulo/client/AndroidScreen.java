@@ -43,7 +43,7 @@ public class AndroidScreen extends FramedScreen<AndroidMenu> {
     /** 装備のページ: バックパックと持ち物の間の小さなボタン（並べ替え・近くの箱へ預ける）。 */
     private static final int TOOL_X = 170, SORT_Y = 24, STASH_Y = 36, TOOL_S = 10;
     /** その下の、落ちている物を拾う（オン／オフ）と、拾った物の預け先（チェスト優先・作業優先・預けない）のボタン（0.21.0）。 */
-    private static final int COLLECT_Y = 54, STORE_Y = 66;
+    private static final int COLLECT_Y = 54, STORE_Y = 66, INTERCEPT_Y = 78;
 
     /** 装備のページのタンクの段（chem: 化学物質のタンク。液体と化学物質の両方なら、2段に細く並べる）。 */
     private record TankRow(boolean chem, int y, int h) {}
@@ -304,6 +304,10 @@ public class AndroidScreen extends FramedScreen<AndroidMenu> {
             }
             if (Panel.inside(mouseX, mouseY, leftPos + TOOL_X, topPos + STORE_Y, TOOL_S, TOOL_S)) {
                 minecraft.gameMode.handleInventoryButtonClick(menu.containerId, AndroidMenu.BUTTON_STORE);
+                return true;
+            }
+            if (Panel.inside(mouseX, mouseY, leftPos + TOOL_X, topPos + INTERCEPT_Y, TOOL_S, TOOL_S)) {
+                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, AndroidMenu.BUTTON_INTERCEPT);
                 return true;
             }
             if (Panel.inside(mouseX, mouseY, leftPos + AndroidMenu.WORK_X, topPos + AndroidMenu.WORK_Y, AndroidMenu.WORK_W, AndroidMenu.WORK_H)) {
@@ -644,6 +648,20 @@ public class AndroidScreen extends FramedScreen<AndroidMenu> {
         area(TOOL_X, STORE_Y, TOOL_S, TOOL_S, List.of(
                 Component.translatable("gui.singulo.android.store." + mode),
                 Component.translatable("gui.singulo.android.store.hint").withStyle(st -> st.withColor(0xFF8A949E))));
+        // 防衛戦の迎撃（オンなら押し込んだ見た目で、照準の印）
+        boolean intercept = menu.value(AndroidMenu.D_INTERCEPT) != 0;
+        bx = x + TOOL_X;
+        by = y + INTERCEPT_Y;
+        over = Panel.inside(mouseX, mouseY, bx, by, TOOL_S, TOOL_S);
+        d = Panel.button(g, skin, bx, by, TOOL_S, TOOL_S, intercept ? Panel.Press.ON : over ? Panel.Press.HOVER : Panel.Press.NORMAL);
+        c = intercept ? skin.onAccent() : skin.dim();
+        by += d;
+        g.fill(bx + 4, by + 1, bx + 6, by + 9, c);                 // 照準の十字
+        g.fill(bx + 1, by + 4, bx + 9, by + 6, c);
+        g.fill(bx + 4, by + 4, bx + 6, by + 6, intercept ? 0xFFFF6060 : c);
+        area(TOOL_X, INTERCEPT_Y, TOOL_S, TOOL_S, List.of(
+                Component.translatable(intercept ? "gui.singulo.android.intercept.on" : "gui.singulo.android.intercept.off"),
+                Component.translatable("gui.singulo.android.intercept.hint").withStyle(st -> st.withColor(0xFF8A949E))));
     }
 
     /** タンク: 中身そのものの絵で、入っている割合まで（流れるアニメーションも動く）。液体と化学物質（Mekanism）の段。 */

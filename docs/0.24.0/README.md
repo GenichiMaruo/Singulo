@@ -1,6 +1,6 @@
 # 0.24.0
 
-開発中のバージョン。
+[変更履歴](../curseforge/changelog-0.24.0.md)・[アンドロイドのプログラム](programming.md)・[機体格納庫と九尾](hangar-boss.md)・[効果音の変更一覧](sound-changes.md)
 
 ## ブラックホール爆弾のブラックホールを、ほかの mod の実体消去で消せないようにする
 

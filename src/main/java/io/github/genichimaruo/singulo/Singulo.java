@@ -23,7 +23,6 @@ import io.github.genichimaruo.singulo.ruin.RuinDiscovery;
 import io.github.genichimaruo.singulo.ruin.RuinSelfCheck;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.ModContainer;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.common.MinecraftForge;
@@ -89,6 +88,8 @@ public final class Singulo {
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.android.RuinAndroid::onChangeTarget);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.android.AndroidWeaponModules::onIncoming);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.android.AndroidWeaponModules::onDamaged);
+        MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.raid.RaidEvents::onIncoming);
+        MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.raid.RaidEvents::onDamaged);
         io.github.genichimaruo.singulo.machine.ShieldPermits.register();
         MinecraftForge.EVENT_BUS.addListener(MetricDriveItem::onPlayerTick);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.item.GravityBootsItem::onFall);

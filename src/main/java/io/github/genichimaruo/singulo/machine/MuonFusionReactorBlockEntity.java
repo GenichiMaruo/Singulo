@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.data.ConfiguredFluidTank;
 
@@ -66,38 +67,7 @@ public class MuonFusionReactorBlockEntity extends BlockEntity implements MenuPro
             setChanged();
         }
     };
-    /** ホッパーなど: 入口へ入れて、出口から取り出す。 */
-    private final IItemHandler automation = new IItemHandler() {
-        @Override
-        public int getSlots() {
-            return 2;
-        }
-
-        @Override
-        public ItemStack getStackInSlot(int slot) {
-            return items.getStackInSlot(slot);
-        }
-
-        @Override
-        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            return slot == 0 ? items.insertItem(0, stack, simulate) : stack;
-        }
-
-        @Override
-        public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            return slot == 1 ? items.extractItem(1, amount, simulate) : ItemStack.EMPTY;
-        }
-
-        @Override
-        public int getSlotLimit(int slot) {
-            return items.getSlotLimit(slot);
-        }
-
-        @Override
-        public boolean isItemValid(int slot, ItemStack stack) {
-            return slot == 0 && items.isItemValid(0, stack);
-        }
-    };
+    private final IItemHandler automation = new GeneratorAutomationSlots(items);
     /** 炉の中で働いている触媒の残り（tick。0 なら入っていない）と、入れたときの長さ（残りの割合の表示用）。 */
     private int burn;
     private int burnTotal;
@@ -241,7 +211,7 @@ public class MuonFusionReactorBlockEntity extends BlockEntity implements MenuPro
         energy.loadGeneration(tag);
         tank.readFromNBT(tag.getCompound("tank"));
         if (tag.contains("items")) {
-            items.deserializeNBT(tag.getCompound("items"));
+            FixedInventory.load(items, tag.getCompound("items"));
         }
         burn = tag.getInt("burn");
         burnTotal = tag.contains("burn_total") ? tag.getInt("burn_total") : Math.max(burn, 12_000);

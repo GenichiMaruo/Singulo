@@ -1574,7 +1574,7 @@ public class LastArchivist extends RuinBoss {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        entityData.set(PHASE, Math.max(1, tag.getInt("phase")));
+        entityData.set(PHASE, Mth.clamp(tag.getInt("phase"), 1, GAP.length));
         cycle = tag.getInt("cycle");
         if (home != null && !HologramFloor.localAnchor(this, Vec3.atCenterOf(home))) {
             home = null;

@@ -14,7 +14,8 @@ public final class MachineRecipeIndex {
     private record Lists(List<MachineRecipe> station, List<MachineRecipe> mass,
                          List<MachineRecipe> selectable) {}
     // Values contain recipes only: never keep the weak key (or a Level) alive through the value.
-    private record Snapshot(Object recipes, long revision, Map<MachineType, Lists> lists) {}
+    private record Snapshot(Object recipes, long revision, Map<MachineType, Lists> lists,
+                            Map<String, List<MachineRecipe>> byStation) {}
     private static final Comparator<MachineRecipe> ID_ORDER = Comparator.comparing(h -> h.id().toString());
     private static final Comparator<MachineRecipe> STATION_ORDER = Comparator
             .comparingInt((MachineRecipe h) -> -h.value().priority())
@@ -30,11 +31,12 @@ public final class MachineRecipeIndex {
         Snapshot known = CACHE.get(manager);
         if (known != null && known.recipes == recipes && known.revision == revision) return known;
         Map<String, List<MachineRecipe>> byStation = new HashMap<>();
-        for (var h : manager.getAllRecipesFor(SinguloRecipes.MACHINE.get()))
+        for (var h : RecipeTweaks.adjustAll(manager.getAllRecipesFor(SinguloRecipes.MACHINE.get())))
             byStation.computeIfAbsent(h.value().station(), k -> new ArrayList<>()).add(h);
+        byStation.replaceAll((station, entries) -> List.copyOf(entries));
         Map<MachineType, Lists> lists = new EnumMap<>(MachineType.class);
         for (MachineType type : MachineType.values()) {
-            var station = RecipeTweaks.adjustAll(byStation.getOrDefault(type.id(), List.of()));
+            var station = new ArrayList<>(byStation.getOrDefault(type.id(), List.of()));
             station.sort(STATION_ORDER);
             List<MachineRecipe> mass = new ArrayList<>(), selectable = new ArrayList<>();
             for (var h : station) {
@@ -45,7 +47,7 @@ public final class MachineRecipeIndex {
             selectable.sort(ID_ORDER);
             lists.put(type, new Lists(List.copyOf(station), List.copyOf(mass), List.copyOf(selectable)));
         }
-        known = new Snapshot(recipes, revision, lists);
+        known = new Snapshot(recipes, revision, lists, byStation);
         CACHE.put(manager, known);
         return known;
     }
@@ -59,5 +61,9 @@ public final class MachineRecipeIndex {
     public static synchronized List<MachineRecipe> selectable(Level level, MachineType type) {
         return cached(level).lists.get(type).selectable;
     }
+    public static synchronized List<MachineRecipe> rawStation(Level level, String id) {
+        return cached(level).byStation.getOrDefault(id, List.of());
+    }
+
     public static synchronized void clear() { CACHE.clear(); }
 }

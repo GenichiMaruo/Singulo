@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LightTexture.class)
 public abstract class RayleighLightTextureMixin implements io.github.genichimaruo.singulo.client.RayleighLightmapAccess {
     @Shadow @Final private Minecraft minecraft;
+    @Shadow @Final private DynamicTexture lightTexture;
     @Shadow private boolean updateLightTexture;
     @Unique private boolean singulo$noonPass, singulo$wasDirty;
     @Unique private boolean singulo$noonDirty = true;
@@ -22,6 +23,11 @@ public abstract class RayleighLightTextureMixin implements io.github.genichimaru
     @Inject(method = "tick", at = @At("RETURN"))
     private void singulo$invalidateNoon(CallbackInfo ci) { singulo$noonDirty = true; }
     @Unique private DynamicTexture singulo$preview;
+
+    @Override
+    public int singulo$naturalTexture(int requestedTexture) {
+        return singulo$preview != null && requestedTexture == lightTexture.getId() ? singulo$preview.getId() : requestedTexture;
+    }
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void singulo$createPreview(net.minecraft.client.renderer.GameRenderer renderer, Minecraft client, CallbackInfo ci) {

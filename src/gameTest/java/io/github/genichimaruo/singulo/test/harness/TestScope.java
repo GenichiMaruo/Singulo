@@ -1,8 +1,13 @@
 package io.github.genichimaruo.singulo.test.harness;
 
+import com.mojang.authlib.GameProfile;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.UUID;
 import net.minecraft.gametest.framework.*;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 
 /** Own resources until the test ends, including assertion failure and timeout. */
@@ -42,6 +47,22 @@ public final class TestScope implements GameTestListener {
         player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
         var pos = helper.absolutePos(net.minecraft.core.BlockPos.ZERO);
         player.teleportTo(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
+        of(helper).defer(channel::finishAndReleaseAll);
+        return ownPlayer(helper, player);
+    }
+
+    public static ServerPlayer loggedInPlayer(GameTestHelper helper, String name) {
+        return loggedInPlayer(helper, UUID.randomUUID(), name);
+    }
+
+    /** Register a named player with the server's player list for the lifetime of the test. */
+    public static ServerPlayer loggedInPlayer(GameTestHelper helper, UUID id, String name) {
+        var level = helper.getLevel();
+        var server = level.getServer();
+        var player = new ServerPlayer(server, level, new GameProfile(id, name));
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        var channel = new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player);
         of(helper).defer(channel::finishAndReleaseAll);
         return ownPlayer(helper, player);
     }

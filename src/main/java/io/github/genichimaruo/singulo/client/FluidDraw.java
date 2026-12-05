@@ -8,10 +8,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
@@ -28,7 +31,12 @@ public final class FluidDraw {
     /** 流体の静止した絵。 */
     public static TextureAtlasSprite sprite(Fluid fluid) {
         IClientFluidTypeExtensions ext = IClientFluidTypeExtensions.of(fluid);
-        return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ext.getStillTexture(new FluidStack(fluid, 1000)));
+        return stillSprite(ext.getStillTexture(new FluidStack(fluid, 1000)));
+    }
+
+    static TextureAtlasSprite stillSprite(@Nullable ResourceLocation texture) {
+        return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
+                .apply(texture == null ? MissingTextureAtlasSprite.getLocation() : texture);
     }
 
     /** 流体の色（ARGB）。 */

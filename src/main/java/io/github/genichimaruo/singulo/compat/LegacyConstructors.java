@@ -31,6 +31,19 @@ public final class LegacyConstructors {
         }
     }
 
+    public static class FlyingStrollGoal extends net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal {
+        public FlyingStrollGoal(net.minecraft.world.entity.PathfinderMob mob, double speed) {
+            super(mob, speed);
+        }
+    }
+
+    public static class LivingTargetGoal extends net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal<net.minecraft.world.entity.LivingEntity> {
+        public LivingTargetGoal(net.minecraft.world.entity.Mob mob, int interval,
+                java.util.function.Predicate<net.minecraft.world.entity.LivingEntity> selector) {
+            super(mob, net.minecraft.world.entity.LivingEntity.class, interval, true, false, selector);
+        }
+    }
+
     public static class RetaliationGoal extends net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal {
         public RetaliationGoal(net.minecraft.world.entity.PathfinderMob mob) {
             super(mob);

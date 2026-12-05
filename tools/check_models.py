@@ -3,6 +3,7 @@
 1. 装置・ケーブルのブロックモデルの要素が1マス（0〜16）に収まっているか（恩恵の模様の重ね絵は除く。アンドロイド用ガラスの縁は、
    厚さのない面を外へ EDGE_OFFSET までずらしてよい）
 2. 同じ向きの面が同じ平面で重なっていないか（重なるとちらつく）。回転のある要素どうしは、回転が同じものだけ比べる
+3. ケーブル・液体パイプ・誘引ビーコンの UV の長さが、面の寸法と一致するか
 
 使い方: uv run --no-project --python 3.12 tools/check_models.py
 """
@@ -92,11 +93,14 @@ def main():
                 for k in range(3):
                     if k != long and t[k] - f[k] > 8 + EPS and 'core' not in rel:
                         problems.append(f'{rel}: 幅が8ドットを超える {f} → {t}')
-        if pipe or any(rel.startswith(f'block/{c}') or rel == f'item/{c}.json' for c in CABLES):
+        beacon = rel.startswith('block/lure_beacon')
+        if beacon or pipe or any(rel.startswith(f'block/{c}') or rel == f'item/{c}.json' for c in CABLES):
             # 1ドットを1ドットのまま貼っているか（UV の大きさ＝面の大きさ。90°・270°回すときは縦横を入れ替える）
             for e in els:
                 for name, spec in e.get('faces', {}).items():
-                    axis, side_, (a, b) = FACES[name]
+                    _, _, (a, b) = FACES[name]
+                    if name in ('east', 'west'):
+                        a, b = b, a  # UV の横は z、縦は y
                     size = (abs(e['to'][a] - e['from'][a]), abs(e['to'][b] - e['from'][b]))
                     uv = spec.get('uv')
                     if uv is None:
@@ -104,9 +108,10 @@ def main():
                     uvs = (abs(uv[2] - uv[0]), abs(uv[3] - uv[1]))
                     if spec.get('rotation', 0) in (90, 270):
                         uvs = (uvs[1], uvs[0])
-                    if name in ('up', 'down'):
-                        size = (size[0], size[1])
-                    if sorted(uvs) != sorted(size) or abs(uvs[0] - size[0]) > EPS and abs(uvs[0] - size[1]) > EPS:
+                    if not beacon:
+                        # ケーブルとパイプは面の縦横のどちらに長手を割り当ててもよい。
+                        uvs, size = sorted(uvs), sorted(size)
+                    if any(abs(actual - expected) > EPS for actual, expected in zip(uvs, size)):
                         problems.append(f'{rel}: {name} 面のテクスチャが引き伸ばされている（面 {size}、UV {uvs}）')
         faces = []
         for i, e in enumerate(els):

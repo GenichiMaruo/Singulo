@@ -8,7 +8,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -25,6 +27,40 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * 透過ガラス（と階段）は空いた所で、上に立てない。遮断ガラス（と階段）はふさがった所で、上に立てる。
  */
 final class AndroidPathing {
+    static class Ground extends io.github.genichimaruo.singulo.compat.LegacyConstructors.GroundNavigation {
+        @javax.annotation.Nullable private BlockPos peerCell;
+        private long lastPeerRepath;
+
+        Ground(net.minecraft.world.entity.Mob mob, Level level) {
+            super(mob, level);
+        }
+
+        boolean avoidsPeer(int x, int y, int z) {
+            return peerCell != null && peerCell.getX() == x && peerCell.getZ() == z
+                    && y >= peerCell.getY() && y < peerCell.getY() + 2;
+        }
+
+        boolean yieldTo(RuinAndroid peer) {
+            if (isDone() || level.getGameTime() - lastPeerRepath <= 20) return false;
+            BlockPos occupied = peer.blockPosition();
+            for (int i = path.getNextNodeIndex(); i < Math.min(path.getNodeCount(), path.getNextNodeIndex() + 2); i++) {
+                if (!path.getNodePos(i).equals(occupied)) continue;
+                net.minecraft.world.level.pathfinder.Path original = path;
+                peerCell = occupied;
+                lastPeerRepath = level.getGameTime();
+                try {
+                    // 同じ目的地・到達距離・速度で、相手の立つマスだけを迂回する。
+                    recomputePath();
+                } finally {
+                    peerCell = null;
+                }
+                if (path == null || !path.canReach()) path = original;
+                return path != original;
+            }
+            return false;
+        }
+    }
+
     private AndroidPathing() {
     }
 

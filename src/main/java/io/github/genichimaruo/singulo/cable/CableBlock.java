@@ -193,16 +193,6 @@ public class CableBlock extends CoveredConduitBlock {
         return ConduitCover.inlaid(state) ? ConduitCover.lightEmission(state, level, pos) : super.getLightEmission(state, level, pos);
     }
 
-    @Override
-    public net.minecraft.world.level.block.SoundType getSoundType(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos,
-            @Nullable net.minecraft.world.entity.Entity entity) {
-        if (ConduitCover.inlaid(state) && level.getBlockEntity(pos) instanceof ConduitCover.Holder holder
-                && holder.coverState() != null) {
-            return holder.coverState().getSoundType(level, pos, entity);
-        }
-        return super.getSoundType(state, level, pos, entity);
-    }
-
     /** 枠だけ・カバーなしは光を通し、隣に陰を落とさない（ガラスのように）。ブロック入りはふつうのブロックと同じ。 */
     @Override
     public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {

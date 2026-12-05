@@ -57,8 +57,9 @@ public final class AndroidBucketCraftingGameTests {
         return worker;
     }
 
-    @GameTest(template = "empty", timeoutTicks = 2400)
+    @GameTest(template = "empty", timeoutTicks = 2400, batch = "preloaded_worker_craft")
     public static void preloadedWorkerCraftsWithNoExternalStorage(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h, 2);
         var level = h.getLevel();
         var player = TestScope.player(h);
         h.setBlock(CONSOLE, SinguloBlocks.ANDROID_WORK_CONSOLE.get());

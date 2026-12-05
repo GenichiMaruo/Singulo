@@ -1,6 +1,6 @@
 package io.github.genichimaruo.singulo.android.work;
 import io.github.genichimaruo.singulo.api.android.AndroidOrders;
-import java.util.ArrayList;
+import io.github.genichimaruo.singulo.data.SavedUuids;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -10,7 +10,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 /** Console-local persistent receipt, not an inventory or independent scheduler. */
 final class ExternalOrderLedger {
@@ -49,10 +48,8 @@ final class ExternalOrderLedger {
         if(!t.hasUUID("request")||!t.hasUUID("actor")||t.getInt("order")<1)return null;
         var item=ItemStack.of(t.getCompound("target")); long count=t.getLong("count");
         if(item.isEmpty()||count<1||count>WorkConsoleBlockEntity.MAX_COUNT)return null;
-        var workers=new ArrayList<UUID>();
-        for(Tag w:t.getList("workers",Tag.TAG_INT_ARRAY)) {
-            try { workers.add(NbtUtils.loadUUID(w)); } catch(IllegalArgumentException ignored) { return null; }
-        }
+        var workers=io.github.genichimaruo.singulo.data.SavedUuids.readList(t,"workers");
+        if(workers==null)return null;
         var e=new ExternalOrderLedger(t.getUUID("request"),t.getUUID("actor"),t.getInt("order"),item,count,workers,io.github.genichimaruo.singulo.compat.Legacy.readBlockPos(t,"destination").orElse(null));
         e.materialSource=io.github.genichimaruo.singulo.compat.Legacy.readBlockPos(t,"material_source").orElse(null);
         try { e.state=AndroidOrders.State.valueOf(t.getString("state")); }

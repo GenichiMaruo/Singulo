@@ -57,7 +57,7 @@ final class SparkGear {
             float px0 = side < 0 ? -3.35F : 2.55F, px1 = side < 0 ? -2.55F : 3.35F;
             FxDraw.box(pose, body, px0, -0.45F, 0.55F, px1, 0.65F, 1.45F, light, LIGHT);           // ケーブルの口
         }
-        VertexConsumer fx = buffers.getBuffer(RenderType.lightning());
+        VertexConsumer fx = GlowDepth.mountedAndroidLight(buffers);
         int a = (int) (200 * glow * pulse);
         AndroidRenderer.glowBox(pose, fx, -1.0F, -0.85F, 2.12F, 1.0F, 0.9F, 2.25F, SparkAndroid.ACCENT, a);
         AndroidRenderer.glowBox(pose, fx, -0.45F, -0.45F, 2.2F, 0.45F, 0.5F, 2.3F, 0xFFFFFF, (int) (a * 0.8F));
@@ -86,7 +86,7 @@ final class SparkGear {
             FxDraw.box(pose, body, -0.9F, 4.4F, -r - 0.25F, -0.4F, 5.4F, -r + 0.35F, light, DARK);       // 電極
             FxDraw.box(pose, body, 0.4F, 4.4F, -r - 0.25F, 0.9F, 5.4F, -r + 0.35F, light, DARK);
             FxDraw.box(pose, body, -0.55F, ARM_PORT_Y - 0.5F, r - 0.1F, 0.55F, ARM_PORT_Y + 0.5F, r + 0.5F, light, LIGHT);   // ケーブルの口
-            fx = buffers.getBuffer(RenderType.lightning());
+            fx = GlowDepth.mountedAndroidLight(buffers);
             for (int i = 0; i < BANDS.length; i++) {
                 float wave = 0.6F + 0.4F * Mth.sin(age * 0.5F - i * 1.2F);
                 float y = BANDS[i];
@@ -114,7 +114,7 @@ final class SparkGear {
             tube(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(FxDraw.WHITE)), from, c1, c2, to, 0.032F, CABLE, light);
             if (glow > 0.5F) {
                 // 電流の光の粒が、機械から籠手へ流れる
-                fx = buffers.getBuffer(RenderType.lightning());
+                fx = GlowDepth.mountedAndroidLight(buffers);
                 for (int k = 0; k < 3; k++) {
                     float s = ((age * 0.06F + k / 3F) % 1F);
                     Vec3 p = bezier(from, c1, c2, to, s);

@@ -9,7 +9,7 @@ import tomllib
 import zipfile
 from check_gametests import check, inventory, DEFAULT_NAMESPACES
 
-COUNTS = {'forge': 1154, 'neoforge': 1154}
+COUNTS = {'forge': 1215, 'neoforge': 1215}
 
 
 NATIVE_LIBRARIES = {
@@ -69,12 +69,32 @@ def check_java_only(jar):
                     check_java_only(archive)
 
 
+def release_flavor(source):
+    flavors = [line.split('=', 1)[1] for line in (source / 'gradle.properties').read_text(encoding='utf-8').splitlines()
+               if line.startswith('singuloReleaseFlavor=')]
+    if len(flavors) > 1 or (flavors and flavors[0] not in {'java', 'native'}):
+        raise RuntimeError('Unknown or duplicate distribution flavor')
+    return flavors[0] if flavors else 'native'
+
+
+def check_native_bundle(archive):
+    for library in sorted(NATIVE_LIBRARIES):
+        entry = 'META-INF/singulo/native/' + library
+        try:
+            size = archive.getinfo(entry).file_size
+        except KeyError as exc:
+            raise RuntimeError('Missing native library in distribution: ' + library) from exc
+        if not size:
+            raise RuntimeError('Empty native library in distribution: ' + library)
+
+
 def validate(root, loader, name=None, source=None, require_native_bundle=False, require_java_only=False):
     # Read verified tagged Java declarations as data, never execute tagged tools.
     # Local/PR builds retain the explicit release-count guard.
-    expected = COUNTS[loader] if source is None else sum(
-        e['namespace'] in DEFAULT_NAMESPACES for e in inventory(source))
+    explicit_source = source is not None
     source = Path(__file__).resolve().parent.parent if source is None else source
+    entries = inventory(source)
+    expected = sum(e['namespace'] in DEFAULT_NAMESPACES for e in entries) if explicit_source else COUNTS[loader]
     if expected <= 0:
         raise RuntimeError('Empty tagged GameTest inventory')
     suffix = "F" if loader == "forge" else "N"
@@ -82,7 +102,7 @@ def validate(root, loader, name=None, source=None, require_native_bundle=False, 
     counts = re.findall(r'All ([0-9]+) required tests passed', log)
     if counts != [str(expected)]:
         raise RuntimeError(f'{loader}: expected {expected} successful tests, got {counts}')
-    if check(root, source=source) != expected:
+    if check(root, source=source, entries=entries) != expected:
         raise RuntimeError('Source test inventory differs from release count')
     if name is None:
         properties = dict(line.split('=', 1) for line in (source / 'gradle.properties').read_text().splitlines()
@@ -97,13 +117,13 @@ def validate(root, loader, name=None, source=None, require_native_bundle=False, 
         for n in names:
             if n.endswith('.class') and struct.unpack('>H', jar.read(n)[6:8])[0] > 61:
                 raise RuntimeError('Production class requires newer than Java 17: ' + n)
-        if require_java_only:
+        flavor = release_flavor(source)
+        if require_java_only or flavor == 'java':
+            if require_native_bundle:
+                raise RuntimeError('Java-only release cannot require a native bundle')
             check_java_only(jar)
-        if require_native_bundle:
-            for library in sorted(NATIVE_LIBRARIES):
-                entry = 'META-INF/singulo/native/' + library
-                if entry not in names or not jar.getinfo(entry).file_size:
-                    raise RuntimeError('Missing native library in distribution: ' + library)
+        elif require_native_bundle or (explicit_source and (source / 'native/Cargo.toml').is_file()):
+            check_native_bundle(jar)
         meta = tomllib.loads(jar.read('META-INF/mods.toml').decode())
         mod = next(m for m in meta['mods'] if m['modId'] == 'singulo')
         if name != f"Singulo-{mod['version']}-1.20.1{suffix}.jar":

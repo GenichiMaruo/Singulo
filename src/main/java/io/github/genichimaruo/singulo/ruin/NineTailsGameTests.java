@@ -151,8 +151,9 @@ public final class NineTailsGameTests {
      * 尾の高い薙ぎは立っている相手に当たる。低い薙ぎは段差に逃げた相手にも（その足場の高さで）当たり、跳んでいる相手
      * （足もとの下の地面から 0.6 より上）には当たらない。
      */
-    @GameTest(template = EMPTY, timeoutTicks = 200)
+    @GameTest(template = EMPTY, timeoutTicks = 200, batch = "boss_sweep_heights")
     public static void nineTailsSweepsHaveHeights(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h, 2);
         NineTails high = boss(h, new BlockPos(1, 0, 2));
         Husk standing = dummy(h, new BlockPos(1, 0, 5));
         h.setBlock(new BlockPos(6, 0, 5), Blocks.STONE);
@@ -173,6 +174,7 @@ public final class NineTailsGameTests {
             stepped.setHealth(stepped.getMaxHealth());
             airborne[0] = dummy(h, new BlockPos(1, 0, 5));
             airborne[0].setNoGravity(true);
+            airborne[0].setDeltaMovement(Vec3.ZERO);
             airborne[0].setPos(airborne[0].getX(), airborne[0].getY() + 1.2, airborne[0].getZ());
             airborne[0].setOnGround(false);
             high.startMove(NineTails.Move.SWEEP_LOW, airborne[0]);
@@ -365,8 +367,9 @@ public final class NineTailsGameTests {
                 }).thenSucceed();
     }
 
-    @GameTest(template = EMPTY, timeoutTicks = 140)
+    @GameTest(template = EMPTY, timeoutTicks = 140, batch = "boss_bell_suspend")
     public static void nineTailsBellSuspendCanBeBracedOrLeft(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h, 2);
         NineTails b = unmasked(h, new BlockPos(4, 0, 1));
         Husk aim = dummy(h, new BlockPos(4, 0, 5));
         Husk standing = dummy(h, new BlockPos(4, 0, 6));
@@ -378,8 +381,9 @@ public final class NineTailsGameTests {
             aim.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(0, 0, 1))));
         });
         h.startSequence()
-                .thenWaitUntil(() -> atMoveTick(h, b, NineTails.SUSPEND_HIT - 1))
-                .thenExecute(() -> {
+                .thenWaitUntil(() -> {
+                    // Observe the warning on its exact tick, rather than an action that can run on the hit tick on 1.20.1.
+                    atMoveTick(h, b, NineTails.SUSPEND_HIT - 1);
                     h.assertTrue(untouched(standing), "予告中に重力が反転した");
                     h.assertTrue(crouched.onGround(), "しゃがんだ敵が接地していない: " + crouched.position());
                 })
@@ -856,6 +860,8 @@ public final class NineTailsGameTests {
     }
 
     private static void checkRayPerch(GameTestHelper h, boolean shed) {
+        // The projector can perch anywhere inside the arena, which extends past the short side of the template.
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h, 0, 7);
         NineTails b = boss(h, new BlockPos(20, 0, 9));
         Husk mover = dummy(h, new BlockPos(13, 0, 9));
         Vec3 center = b.center();
@@ -881,7 +887,11 @@ public final class NineTailsGameTests {
                     Vec3 behind = b.position().subtract(inward.scale(2.7));
                     mover.teleportTo(behind.x, center.y, behind.z);
                 })
-                .thenWaitUntil(() -> atMoveTick(h, b, NineTails.RAY_FIRE + 75))
+                .thenWaitUntil(() -> h.assertTrue(b.moveTicks() == NineTails.RAY_FIRE + 75,
+                        "Expected exact sustained ray tick " + (NineTails.RAY_FIRE + 75) + ", got " + b.moveTicks()
+                        + "; move=" + b.move() + "; entityTicks=" + b.tickCount + "; pos=" + b.blockPosition()
+                        + "; entityTicking=" + h.getLevel().isPositionEntityTicking(b.blockPosition())
+                        + "; alive=" + b.isAlive() + "; removed=" + b.isRemoved()))
                 .thenExecute(() -> {
                     var body = b.getBoundingBox().inflate(0.55, 0.40, 0.55).inflate(NineTails.RAY_WIDTH);
                     Vec3 forward = NineTails.direction(b.getYRot());

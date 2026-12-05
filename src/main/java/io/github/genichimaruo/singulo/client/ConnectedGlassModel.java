@@ -1,12 +1,13 @@
 package io.github.genichimaruo.singulo.client;
 
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.block.GlassJoin;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
@@ -50,24 +51,27 @@ final class ConnectedGlassModel extends BakedModelWrapper<BakedModel> {
     private final Block glass;
     /** 絵の名前（中身 block/<name>、縁 block/<name>_edge）。 */
     private final String name;
-    private final Map<Long, Map<Direction, List<BakedQuad>>> quads = new ConcurrentHashMap<>();
+    private final Cache<Long, Map<Direction, List<BakedQuad>>> quads;
     private final List<BakedQuad> none = List.of();
 
-    private ConnectedGlassModel(BakedModel original, Block glass, String name) {
+    private ConnectedGlassModel(BakedModel original, Block glass, String name, Cache<Long, Map<Direction, List<BakedQuad>>> quads) {
         super(original);
         this.glass = glass;
         this.name = name;
+        this.quads = quads;
     }
 
     static void wrap(ModelEvent.ModifyBakingResult event) {
         for (Block glass : new Block[] {SinguloBlocks.ANDROID_GATE_GLASS.get(), SinguloBlocks.ANDROID_BARRIER_GLASS.get()}) {
             String name = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(glass).getPath();
+            // 64ビットの配置に中央の形も含まれるため、同じガラスの全状態で直近の配置を共有できる。
+            Cache<Long, Map<Direction, List<BakedQuad>>> quads = CacheBuilder.newBuilder().maximumSize(256).build();
             Block stairs = SinguloBlocks.VARIANTS.get(name + "_stairs").get();
             Block slab = SinguloBlocks.VARIANTS.get(name + "_slab").get();
             for (Block block : new Block[] {glass, stairs, slab}) {
                 for (BlockState state : block.getStateDefinition().getPossibleStates()) {
                     event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(state),
-                            (k, m) -> new ConnectedGlassModel(m, glass, name));
+                            (k, m) -> new ConnectedGlassModel(m, glass, name, quads));
                 }
             }
         }
@@ -141,7 +145,7 @@ final class ConnectedGlassModel extends BakedModelWrapper<BakedModel> {
             alone[13] = cells(state);
             k = grid(alone);
         }
-        Map<Direction, List<BakedQuad>> all = quads.computeIfAbsent(k, this::bake);
+        Map<Direction, List<BakedQuad>> all = quads.asMap().computeIfAbsent(k, this::bake);
         List<BakedQuad> out = all.get(side);
         return out == null ? none : out;
     }

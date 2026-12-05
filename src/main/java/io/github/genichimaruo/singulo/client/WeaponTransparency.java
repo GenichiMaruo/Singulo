@@ -19,6 +19,7 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
 /** Fast/Fancy equivalent of Fabulous' depth-sorted weapon and translucent terrain layers. */
@@ -28,6 +29,7 @@ final class WeaponTransparency {
     private static ShaderInstance particleShader;
     private static TextureTarget weapons;
     private static TextureTarget terrain;
+    private static TextureTarget lensedWeapons;
 
     private WeaponTransparency() {}
 
@@ -81,19 +83,45 @@ final class WeaponTransparency {
     static void clear() {
         if (weapons != null) weapons.destroyBuffers();
         if (terrain != null) terrain.destroyBuffers();
+        if (lensedWeapons != null) lensedWeapons.destroyBuffers();
         weapons = null;
         terrain = null;
+        lensedWeapons = null;
     }
 
-    static void begin(RenderTarget main, Runnable drawWeapons) {
+    static RenderTarget lensedLayer() {
+        return lensedWeapons;
+    }
+
+    static void capture(RenderTarget main, Runnable drawWeapons) {
+        try (var state = new LensLayerState()) {
+            lensedWeapons = sized(lensedWeapons, main);
+            RenderSystem.disableScissor();
+            RenderSystem.colorMask(true, true, true, true);
+            prepare(lensedWeapons, main);
+            if (Minecraft.useShaderTransparency()) {
+                // Vanilla seeds its item/entity layer before drawing entities. Let the coils' overlapping
+                // faces accumulate there first, then depth-test the assembled glow against the opaque gun.
+                var itemLayer = Minecraft.getInstance().levelRenderer.getItemEntityTarget();
+                if (itemLayer != null) {
+                    weapons = sized(weapons, itemLayer);
+                prepare(weapons, itemLayer);
+                weapons.bindWrite(true);
+                drawWeapons.run();
+                drawWeaponLayer(weapons, lensedWeapons);
+                    return;
+                }
+            }
+            lensedWeapons.bindWrite(true);
+            drawWeapons.run();
+        }
+    }
+
+    static void begin(RenderTarget main, Runnable drawWeapons, boolean lensed) {
         var state = new LegacyGlState();
         try {
-            if (weapons == null || terrain == null || weapons.width != main.width || weapons.height != main.height
-                    || weapons.isStencilEnabled() != main.isStencilEnabled()) {
-                clear();
-                weapons = newTarget(main);
-                terrain = newTarget(main);
-            }
+            weapons = sized(weapons, main);
+            terrain = sized(terrain, main);
             RenderSystem.disableScissor();
             RenderSystem.colorMask(true, true, true, true);
             prepare(terrain, main);
@@ -104,6 +132,7 @@ final class WeaponTransparency {
         }
         weapons.bindWrite(false);
         try {
+            if (lensed) resolveInto(weapons);
             drawWeapons.run();
         } finally {
             main.bindWrite(false);
@@ -111,7 +140,12 @@ final class WeaponTransparency {
         terrain.bindWrite(false);
     }
 
-    private static TextureTarget newTarget(RenderTarget main) {
+    private static TextureTarget sized(TextureTarget previous, RenderTarget main) {
+        if (previous != null) {
+            if (previous.width == main.width && previous.height == main.height
+                    && previous.isStencilEnabled() == main.isStencilEnabled()) return previous;
+            previous.destroyBuffers();
+        }
         var target = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
         if (main.isStencilEnabled()) target.enableStencil();
         return target;
@@ -129,6 +163,82 @@ final class WeaponTransparency {
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, to.frameBufferId);
         int mask = GL11.GL_DEPTH_BUFFER_BIT | (from.isStencilEnabled() ? GL11.GL_STENCIL_BUFFER_BIT : 0);
         GlStateManager._glBlitFrameBuffer(0, 0, from.width, from.height, 0, 0, to.width, to.height, mask, GL11.GL_NEAREST);
+    }
+
+    /** Transfer just the warped weapon pixels. Empty pixels must leave the destination's own depth intact. */
+    static void resolveInto(RenderTarget destination) {
+        try (var state = new LensLayerState()) {
+            drawWeaponLayer(lensedWeapons, destination);
+        }
+    }
+
+    private static void drawWeaponLayer(RenderTarget source, RenderTarget destination) {
+        destination.bindWrite(true);
+        RenderSystem.disableScissor();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        RenderSystem.depthMask(true);
+        GlStateManager._stencilMask(0);
+        RenderSystem.disableCull();
+        RenderSystem.colorMask(true, true, true, true);
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        shader.setSampler("WeaponColor", source.getColorTextureId());
+        shader.setSampler("WeaponDepth", source.getDepthTextureId());
+        // Assign even the unused samplers to read-only attachments, never to the current draw target.
+        shader.setSampler("TerrainColor", source.getColorTextureId());
+        shader.setSampler("TerrainDepth", source.getDepthTextureId());
+        shader.safeGetUniform("WeaponOnly").set(1);
+        drawComposite();
+    }
+
+    /** Capture and resolve may run between independent renderers, including Fabulous' item/entity pass. */
+    private static final class LensLayerState implements AutoCloseable {
+        private final FramebufferBindings bindings = new FramebufferBindings();
+        private final LegacyGlState gl = new LegacyGlState();
+        private final ShaderInstance previousShader = RenderSystem.getShader();
+        private final int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        private final int active = GlStateManager._getActiveTexture();
+        private final int[] textures = new int[4];
+        private final int[] shaderTextures = new int[textures.length];
+
+        private LensLayerState() {
+            for (int unit = 0; unit < textures.length; unit++) {
+                RenderSystem.activeTexture(GL13.GL_TEXTURE0 + unit);
+                textures[unit] = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+                shaderTextures[unit] = RenderSystem.getShaderTexture(unit);
+            }
+            RenderSystem.activeTexture(active);
+        }
+
+        @Override
+        public void close() {
+            for (int unit = 0; unit < textures.length; unit++) {
+                RenderSystem.setShaderTexture(unit, shaderTextures[unit]);
+                RenderSystem.activeTexture(GL13.GL_TEXTURE0 + unit);
+                RenderSystem.bindTexture(textures[unit]);
+            }
+            RenderSystem.activeTexture(active);
+            RenderSystem.setShader(() -> previousShader);
+            GlStateManager._glUseProgram(program);
+            gl.restore();
+            bindings.close();
+        }
+    }
+
+    private static void drawComposite() {
+        shader.apply();
+        try {
+            var triangle = Tesselator.getInstance().getBuilder();
+            triangle.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION);
+            triangle.vertex(-1, -1, 0).endVertex();
+            triangle.vertex(3, -1, 0).endVertex();
+            triangle.vertex(-1, 3, 0).endVertex();
+            BufferUploader.draw(triangle.end());
+        } finally {
+            shader.clear();
+            VertexBuffer.unbind();
+        }
     }
 
     static void finish(RenderTarget main) {
@@ -149,6 +259,7 @@ final class WeaponTransparency {
             shader.setSampler("WeaponDepth", weapons.getDepthTextureId());
             shader.setSampler("TerrainColor", terrain.getColorTextureId());
             shader.setSampler("TerrainDepth", terrain.getDepthTextureId());
+            shader.safeGetUniform("WeaponOnly").set(0);
             shader.apply();
             try {
                 var triangle = Tesselator.getInstance().getBuilder();
@@ -166,40 +277,5 @@ final class WeaponTransparency {
             main.bindWrite(false);
         }
     }
-    /** Preserve only the legacy GL state modified by the private framebuffer/composite pass. */
-    private static final class LegacyGlState {
-        private final boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-        private final boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-        private final boolean depthWrite = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
-        private final boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-        private final boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
-        private final int stencil = GL11.glGetInteger(GL11.GL_STENCIL_WRITEMASK);
-        private final int srcRgb = GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
-        private final int dstRgb = GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
-        private final int srcAlpha = GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
-        private final int dstAlpha = GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
-        private final int[] viewport = new int[4];
-        private final boolean[] color = new boolean[4];
 
-        LegacyGlState() {
-            GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
-            try (var memory = MemoryStack.stackPush()) {
-                var mask = memory.malloc(4);
-                GL11.glGetBooleanv(GL11.GL_COLOR_WRITEMASK, mask);
-                for (int i = 0; i < color.length; i++) color[i] = mask.get(i) != 0;
-            }
-        }
-
-        void restore() {
-            RenderSystem.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
-            if (scissor) GlStateManager._enableScissorTest(); else RenderSystem.disableScissor();
-            if (depth) RenderSystem.enableDepthTest(); else RenderSystem.disableDepthTest();
-            RenderSystem.depthMask(depthWrite);
-            if (cull) RenderSystem.enableCull(); else RenderSystem.disableCull();
-            if (blend) RenderSystem.enableBlend(); else RenderSystem.disableBlend();
-            RenderSystem.blendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
-            GlStateManager._stencilMask(stencil);
-            RenderSystem.colorMask(color[0], color[1], color[2], color[3]);
-        }
-    }
 }

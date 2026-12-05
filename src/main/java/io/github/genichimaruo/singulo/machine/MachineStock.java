@@ -38,9 +38,9 @@ final class MachineStock {
         return tag;
     }
 
-    static ItemStackHandler read(CompoundTag tag) {
-        var inventory = new ItemStackHandler(0);
-        inventory.deserializeNBT(tag);
+    static ItemStackHandler read(CompoundTag tag, int slots) {
+        var inventory = new ItemStackHandler(slots);
+        io.github.genichimaruo.singulo.storage.FixedInventory.load(inventory, tag);
         int[] extra = tag.getIntArray("extra");
         for (int i = 0; i < Math.min(inventory.getSlots(), extra.length); i++) {
             ItemStack stack = inventory.getStackInSlot(i);

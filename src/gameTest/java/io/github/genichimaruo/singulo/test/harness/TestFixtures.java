@@ -59,6 +59,11 @@ public final class TestFixtures {
     }
     /** Include a test arena extending beyond its structure in chunk readiness and cleanup. */
     public static void isolateFixture(net.minecraft.gametest.framework.GameTestHelper helper, int horizontalMargin) {
+        isolateFixture(helper, horizontalMargin, horizontalMargin);
+    }
+
+    /** Expand entity-ticking separately from cleanup; a large arena can border another fixture. */
+    public static void isolateFixture(net.minecraft.gametest.framework.GameTestHelper helper, int horizontalMargin, int tickingMargin) {
         try {
             var field = java.util.Arrays.stream(net.minecraft.gametest.framework.GameTestHelper.class.getDeclaredFields())
                     .filter(f -> f.getType() == net.minecraft.gametest.framework.GameTestInfo.class).findFirst().orElseThrow();
@@ -71,10 +76,11 @@ public final class TestFixtures {
             // does not guarantee that asynchronously promoted chunks can tick entities yet.
             // Pump chunk tasks before the fixture starts, without advancing its game clock.
             var level = helper.getLevel();
-            int minX = net.minecraft.util.Mth.floor(bounds.minX) >> 4;
-            int maxX = net.minecraft.util.Mth.floor(bounds.maxX - 1) >> 4;
-            int minZ = net.minecraft.util.Mth.floor(bounds.minZ) >> 4;
-            int maxZ = net.minecraft.util.Mth.floor(bounds.maxZ - 1) >> 4;
+            var tickingBounds = bounds.inflate(Math.max(0, tickingMargin - horizontalMargin), 0, Math.max(0, tickingMargin - horizontalMargin));
+            int minX = net.minecraft.util.Mth.floor(tickingBounds.minX) >> 4;
+            int maxX = net.minecraft.util.Mth.floor(tickingBounds.maxX - 1) >> 4;
+            int minZ = net.minecraft.util.Mth.floor(tickingBounds.minZ) >> 4;
+            int maxZ = net.minecraft.util.Mth.floor(tickingBounds.maxZ - 1) >> 4;
             java.util.List<BlockPos> chunks = new java.util.ArrayList<>();
             for (int x = minX; x <= maxX; x++) for (int z = minZ; z <= maxZ; z++) {
                 level.setChunkForced(x, z, true);

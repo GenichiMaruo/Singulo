@@ -44,6 +44,9 @@ public final class Library {
         host("time", 0, 0);
         host("charge", 0, 0);
         host("health", 0, 0);
+        host("raid_wave", 0, 0);
+        host("raid_core", 0, 0);
+        host("raid_next", 0, 0);
         host("mobs", 1, 3);
         host("matches", 2, 2);
         host("distance", 2, 2);

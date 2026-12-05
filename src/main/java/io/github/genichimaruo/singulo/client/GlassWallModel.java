@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.state.properties.WallSide;
 import net.minecraftforge.client.ChunkRenderTypeSet;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.model.BakedModelWrapper;
+import net.minecraftforge.client.model.IQuadTransformer;
 import net.minecraftforge.client.model.QuadTransformers;
 import net.minecraftforge.client.model.data.ModelData;
 import net.minecraftforge.client.model.data.ModelProperty;
@@ -40,13 +41,23 @@ import net.minecraftforge.client.model.data.ModelProperty;
  */
 final class GlassWallModel extends BakedModelWrapper<BakedModel> {
     private static final ModelProperty<Integer> CAPS = new ModelProperty<>();
+    /** 縦に重なった、境目を描かない同じ塀（0.25.0。{@link GlassJoin.Wall#seamless}）。 */
+    private static final ModelProperty<Stack> STACK = new ModelProperty<>();
+    /** 1画素（ブロックの中の座標）。 */
+    private static final float PIXEL = 1F / 16;
     /** 腕の模型の名前（柱があるときの腕・柱のないまっすぐな腕 × 低い・高い、十字の通る腕・止まる腕 × 自分と交わる腕の高さ）。 */
     private static final List<String> PARTS = parts();
     private static final ChunkRenderTypeSet TRANSLUCENT = ChunkRenderTypeSet.of(RenderType.translucent());
 
     /** 腕の模型（名前。端の枠を描くものは _cap 付き）。 */
     private final Map<String, BakedModel> parts;
-    private final Map<Long, List<BakedQuad>> quads = new ConcurrentHashMap<>();
+    private final Map<Key, List<BakedQuad>> quads = new ConcurrentHashMap<>();
+
+    /** 上と下に重なった同じ塀の状態（なければ null）。 */
+    private record Stack(@Nullable BlockState above, @Nullable BlockState below) {}
+
+    /** 面の組の覚え（状態・向き・端の枠・描き方と、上と下に重なった塀の状態。重なっていなければ -1）。 */
+    private record Key(int state, int side, int caps, boolean anyType, int above, int below) {}
 
     private static List<String> parts() {
         List<String> out = new ArrayList<>(List.of("arm", "arm_tall", "span", "span_tall"));
@@ -109,8 +120,14 @@ final class GlassWallModel extends BakedModelWrapper<BakedModel> {
     @Override
     public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
         ModelData inner = super.getModelData(level, pos, state, data);
-        int caps = state.getBlock() instanceof GlassJoin.Wall wall ? wall.caps(state, level, pos) : 0;
-        return caps == 0 ? inner : inner.derive().with(CAPS, caps).build();
+        if (!(state.getBlock() instanceof GlassJoin.Wall wall)) return inner;
+        int caps = wall.caps(state, level, pos);
+        BlockState above = wall.stacked(level, pos, Direction.UP), below = wall.stacked(level, pos, Direction.DOWN);
+        if (caps == 0 && above == null && below == null) return inner;
+        ModelData.Builder out = inner.derive();
+        if (caps != 0) out.with(CAPS, caps);
+        if (above != null || below != null) out.with(STACK, new Stack(above, below));
+        return out.build();
     }
 
     /** 柱のない状態（まっすぐ続く塀）は状態の模型に面がないので、描き方は腕の半透明で決める。 */
@@ -128,8 +145,107 @@ final class GlassWallModel extends BakedModelWrapper<BakedModel> {
         }
         Integer box = data.get(CAPS);
         int caps = box == null ? 0 : box;
-        long key = ((long) Block.getId(state) << 16) | ((side == null ? 6L : side.ordinal()) << 8) | ((long) caps << 1) | (renderType == null ? 1 : 0);
-        return quads.computeIfAbsent(key, k -> build(base, state, side, rand, caps, renderType));
+        Stack stack = data.get(STACK);
+        BlockState above = stack == null ? null : stack.above(), below = stack == null ? null : stack.below();
+        Key key = new Key(Block.getId(state), side == null ? 6 : side.ordinal(), caps, renderType == null,
+                above == null ? -1 : Block.getId(above), below == null ? -1 : Block.getId(below));
+        return quads.computeIfAbsent(key, k -> {
+            List<BakedQuad> built = build(base, state, side, rand, caps, renderType);
+            return above == null && below == null ? built : unseam(built, state, above, below);
+        });
+    }
+
+    /**
+     * 縦に重なった同じ塀との境目を消す（0.25.0）。境目に重なる上下の面は、相手のガラスが覆う所を描かない。縦の面は、相手の同じ平面へ
+     * 続くなら、境目の側の1画素の帯（縁）を、その1画素内側の絵（ガラスの地）で描き直す。どの面も格子の区画ごとに分かれているので、
+     * 1枚の面の中で続く所と続かない所は混ざらない。
+     */
+    private static List<BakedQuad> unseam(List<BakedQuad> quads, BlockState state, @Nullable BlockState above, @Nullable BlockState below) {
+        List<BakedQuad> out = new ArrayList<>(quads.size() + 8);
+        for (BakedQuad quad : quads) {
+            int[] v = quad.getVertices();
+            float minY = 1, maxY = 0, cx = 0, cz = 0;
+            for (int i = 0; i < 4; i++) {
+                float y = get(v, i, IQuadTransformer.POSITION + 1);
+                minY = Math.min(minY, y);
+                maxY = Math.max(maxY, y);
+                cx += get(v, i, IQuadTransformer.POSITION) / 4;
+                cz += get(v, i, IQuadTransformer.POSITION + 2) / 4;
+            }
+            Direction facing = quad.getDirection();
+            boolean top = above != null && maxY > 1 - 1E-4F && GlassJoin.Wall.continuesInto(state, above, Direction.UP, facing, cx, cz);
+            boolean bottom = below != null && minY < 1E-4F && GlassJoin.Wall.continuesInto(state, below, Direction.DOWN, facing, cx, cz);
+            if (facing.getAxis() == Direction.Axis.Y) {
+                // 境目の面（とその裏）は、相手のガラスに覆われていれば描かない
+                if (!top && !bottom) out.add(quad);
+                continue;
+            }
+            List<BakedQuad> pieces = List.of(quad);
+            if (top) pieces = open(pieces.get(0), true, pieces);
+            if (bottom) pieces = open(pieces.get(0), false, pieces);
+            out.addAll(pieces);
+        }
+        return List.copyOf(out);
+    }
+
+    /**
+     * 縦の面 quad の上端（top）か下端の1画素の帯を切り分け、その帯に1画素内側の絵を貼る（縁を消す）。返すのは、残りの面を先頭にした、
+     * rest の残り（quad 以外）と切り分けた帯を合わせた面。面の高さが2画素に満たなければ、そのまま返す。
+     */
+    private static List<BakedQuad> open(BakedQuad quad, boolean top, List<BakedQuad> rest) {
+        int[] v = quad.getVertices();
+        float minY = 1, maxY = 0;
+        for (int i = 0; i < 4; i++) {
+            float y = get(v, i, IQuadTransformer.POSITION + 1);
+            minY = Math.min(minY, y);
+            maxY = Math.max(maxY, y);
+        }
+        float h = maxY - minY;
+        if (h < 2 * PIXEL - 1E-4F) return rest;
+        float edgeY = top ? maxY : minY, cut = top ? maxY - PIXEL : minY + PIXEL;
+        int[] main = v.clone(), strip = v.clone();
+        for (int i = 0; i < 4; i++) {
+            if (Math.abs(get(v, i, IQuadTransformer.POSITION + 1) - edgeY) > 1E-4F) continue;
+            int j = partner(v, i);
+            if (j < 0) return rest;
+            for (int k = 0; k < 2; k++) {
+                float at = get(v, i, IQuadTransformer.UV0 + k), far = get(v, j, IQuadTransformer.UV0 + k);
+                float one = at + (far - at) * PIXEL / h, two = at + (far - at) * 2 * PIXEL / h;
+                set(main, i, IQuadTransformer.UV0 + k, one);
+                set(strip, i, IQuadTransformer.UV0 + k, one);
+                set(strip, j, IQuadTransformer.UV0 + k, two);
+            }
+            set(main, i, IQuadTransformer.POSITION + 1, cut);
+            set(strip, j, IQuadTransformer.POSITION + 1, cut);
+        }
+        List<BakedQuad> out = new ArrayList<>(rest.size() + 1);
+        out.add(copy(quad, main));
+        out.addAll(rest.subList(1, rest.size()));
+        out.add(copy(quad, strip));
+        return out;
+    }
+
+    /** 頂点 i と同じ縦の辺の、もう一方の頂点（x と z が同じ）。 */
+    private static int partner(int[] v, int i) {
+        for (int j = 0; j < 4; j++) {
+            if (j != i && Math.abs(get(v, j, IQuadTransformer.POSITION) - get(v, i, IQuadTransformer.POSITION)) < 1E-4F
+                    && Math.abs(get(v, j, IQuadTransformer.POSITION + 2) - get(v, i, IQuadTransformer.POSITION + 2)) < 1E-4F) {
+                return j;
+            }
+        }
+        return -1;
+    }
+
+    private static float get(int[] v, int vertex, int offset) {
+        return Float.intBitsToFloat(v[vertex * IQuadTransformer.STRIDE + offset]);
+    }
+
+    private static void set(int[] v, int vertex, int offset, float value) {
+        v[vertex * IQuadTransformer.STRIDE + offset] = Float.floatToRawIntBits(value);
+    }
+
+    private static BakedQuad copy(BakedQuad quad, int[] vertices) {
+        return new BakedQuad(vertices, quad.getTintIndex(), quad.getDirection(), quad.getSprite(), quad.isShade(), quad.hasAmbientOcclusion());
     }
 
     private List<BakedQuad> build(List<BakedQuad> base, BlockState state, @Nullable Direction side, RandomSource rand, int caps,

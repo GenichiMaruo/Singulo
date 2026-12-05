@@ -1,11 +1,11 @@
 package io.github.genichimaruo.singulo.client;
 
+import com.google.common.collect.MapMaker;
 import io.github.genichimaruo.singulo.cable.ConduitCover;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
@@ -52,8 +52,8 @@ final class CoverModel extends BakedModelWrapper<BakedModel> {
 
     /** 枠の内側の大きさ（枠の棒は太さ2ドット）と、板を奥へ下げる量。 */
     private static final float PANE_SCALE = 12.0F / 16.0F, PANE_INSET = 1.0F / 16.0F;
-    /** ガラスの面 → 枠にはめた板（モデルを焼き直すと捨てる）。 */
-    private static final Map<BakedQuad, BakedQuad> PANES = new ConcurrentHashMap<>();
+    /** ガラスの面 → 枠にはめた板。描画ごとに面を作るモデルは、その面を使い終わると回収できる。 */
+    private static final Map<BakedQuad, BakedQuad> PANES = new MapMaker().weakKeys().makeMap();
 
     private static boolean glassIn(BlockState state) {
         return ConduitCover.of(state) == ConduitCover.State.GLASS;
@@ -89,10 +89,8 @@ final class CoverModel extends BakedModelWrapper<BakedModel> {
     /** はめ込んだブロックの色付け（草のような色の変わるブロック）を、カバーにも使う。 */
     static void registerColors(RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tint) -> {
-            if (level != null && pos != null && level.getBlockEntity(pos) instanceof ConduitCover.Holder holder && holder.coverState() != null) {
-                return Minecraft.getInstance().getBlockColors().getColor(holder.coverState(), level, pos, tint);
-            }
-            return 0xFFFFFFFF;
+            BlockState inlay = level == null || pos == null ? null : ConduitCover.materialAt(state, level, pos);
+            return inlay == null ? 0xFFFFFFFF : Minecraft.getInstance().getBlockColors().getColor(inlay, level, pos, tint);
         }, conduits());
     }
 
@@ -104,7 +102,7 @@ final class CoverModel extends BakedModelWrapper<BakedModel> {
 
     @Nullable
     private static BlockState cover(ModelData data) {
-        return data.get(ConduitCover.MODEL_STATE);
+        return ConduitCover.material(data.get(ConduitCover.MODEL_STATE));
     }
 
     private static BakedModel modelOf(BlockState cover) {
@@ -115,7 +113,7 @@ final class CoverModel extends BakedModelWrapper<BakedModel> {
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData data,
                                     @Nullable RenderType renderType) {
         BlockState cover = cover(data);
-        if (cover == null) {
+        if (state == null || cover == null) {
             return super.getQuads(state, side, rand, data, renderType);
         }
         BakedModel model = modelOf(cover);

@@ -430,10 +430,11 @@ public class JetForgeRenderer implements BlockEntityRenderer<JetForgeBlockEntity
                            float base, float v, boolean textured) {
         float strength = textured ? alpha * 0.55F : alpha * 0.45F * (1 - v * v);
         var vertex = target.vertex(frame.pose().pose(), mainJetMesh.coordinate(offset), mainJetMesh.coordinate(offset + 4),
-                        mainJetMesh.coordinate(offset + 8))
-                .color(color >> 16 & 255, color >> 8 & 255, color & 255, Mth.clamp((int) (255 * strength), 0, 255));
+                mainJetMesh.coordinate(offset + 8));
+        // Legacy BufferBuilder consumes attributes in declared format order: POSITION_TEX_COLOR for beams.
         if (textured) vertex.uv(u, base + v);
-        vertex.endVertex();
+        vertex.color(color >> 16 & 255, color >> 8 & 255, color & 255, Mth.clamp((int) (255 * strength), 0, 255))
+                .endVertex();
     }
 
     /**

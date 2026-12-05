@@ -6,20 +6,68 @@ import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.machine.SideConfig;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import io.github.genichimaruo.singulo.registry.SinguloItems;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("singulo")
 @PrefixGameTestTemplate(false)
 public final class AndroidItemSupplyGameTests {
+    @GameTest(template = "empty")
+    public static void consoleStockKeepsComponentVariantsInSourceOrder(GameTestHelper h) {
+        var pos = new BlockPos(2, 2, 2);
+        var portPos = pos.above(2);
+        h.setBlock(pos, SinguloBlocks.ANDROID_WORK_CONSOLE.get());
+        h.setBlock(portPos, SinguloBlocks.ANDROID_SUPPLY_PORT.get());
+        h.setBlock(pos.east(), Blocks.BARREL);
+        h.setBlock(portPos.east(), Blocks.BARREL);
+        WorkConsoleBlockEntity console = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, pos);
+        SupplyPortBlockEntity port = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, portPos);
+        BarrelBlockEntity first = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, pos.east());
+        BarrelBlockEntity second = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, portPos.east());
+        port.setConsole(console.getBlockPos());
+        console.addLink(port.getBlockPos());
+
+        var a = new ItemStack(Items.PAPER);
+        a.setHoverName(Component.literal("Aa"));
+        var b = new ItemStack(Items.PAPER);
+        b.setHoverName(Component.literal("BB"));
+        var water = FluidSamples.of(new FluidStack(Fluids.WATER, 1));
+        var largerSample = FluidSamples.of(new FluidStack(Fluids.WATER, 25));
+        first.setItem(0, a.copyWithCount(4));
+        first.setItem(1, new ItemStack(SinguloItems.UNSTABLE_WORMHOLE_MOUTH.get())); // No birth time, already expired.
+        first.setItem(2, b.copyWithCount(3));
+        first.setItem(3, a.copyWithCount(2));
+        first.setItem(4, largerSample.copy());
+        second.setItem(0, a.copyWithCount(5));
+        second.setItem(1, water.copy());
+        port.entries().setItem(0, a.copy());
+
+        var stock = console.stock();
+        h.assertTrue(stock.size() == 4, "Expired mouth, duplicate, or merged component variants in stock");
+        h.assertTrue(stock.get(0).matches(a) && stock.get(0).count == 11 && stock.get(0).takePriority == 9,
+                "The first paper lost its position, total or best extraction priority");
+        h.assertTrue(stock.get(1).matches(b) && stock.get(1).count == 3 && stock.get(1).takePriority == 0,
+                "Different named paper inherited another entry's count or priority");
+        h.assertTrue(stock.get(2).matches(largerSample) && stock.get(2).count == 1
+                && stock.get(3).matches(water) && stock.get(3).count == 1,
+                "Physical sample items with different amounts were combined or reordered");
+        h.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void sharedMachineSlotIsReservedAndCollectedThroughItsOutputFace(GameTestHelper h) {
         var pos = new BlockPos(2, 2, 2);

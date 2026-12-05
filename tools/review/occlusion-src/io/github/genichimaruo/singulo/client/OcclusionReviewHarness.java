@@ -1,12 +1,28 @@
 package io.github.genichimaruo.singulo.client;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.VertexSorting;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.cosmic.CosmicChamberBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.ruin.lab.SlidingDoorBlockEntity;
 import java.nio.file.*;
+import java.util.Arrays;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.GameType;
@@ -16,6 +32,8 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.client.event.*;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
 
 /** Compare the same rendered frame before/after lensing with a real spindle and opaque occluders. */
 @EventBusSubscriber(modid=Singulo.MODID,value=Dist.CLIENT)
@@ -29,6 +47,35 @@ public final class OcclusionReviewHarness {
     private static volatile boolean prepared;
     private static boolean requested,captured;
     private static NativeImage before;
+    private static VertexConsumer pendingGlint;
+    private static VertexConsumer pendingDoor;
+    private static int previousRead, probeTarget;
+    private static boolean opaqueOnMain;
+    private static final RenderType OPAQUE_TARGET_PROBE = new OpaqueTargetProbe();
+    // Avoid anonymous constructor parameter metadata from legacy mapped bytecode on Linux.
+    private static final class OpaqueTargetProbe extends RenderType {
+        OpaqueTargetProbe() {
+            super("singulo_review_opaque_target", DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS,
+                    256, false, false, () -> {}, () -> {});
+        }
+
+        @Override public void end(BufferBuilder builder, VertexSorting sorting) {
+            if (!builder.building()) return;
+            var data = builder.end();
+            try {
+                var main = Minecraft.getInstance().getMainRenderTarget();
+                int[] viewport = new int[4];
+                GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
+                opaqueOnMain = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING)==main.frameBufferId
+                        && Arrays.equals(viewport, new int[]{0, 0, main.viewWidth, main.viewHeight});
+            } finally {
+                data.release();
+            }
+        }
+    }
+    private static FramebufferBindings previousBindings;
+    private static LegacyGlState previousState;
+    private static ShaderInstance previousShader;
     @SubscribeEvent public static void tick(net.minecraftforge.event.TickEvent.ClientTickEvent e) {
         if(e.phase != net.minecraftforge.event.TickEvent.Phase.END)return;
         var mc=Minecraft.getInstance();
@@ -65,17 +112,86 @@ public final class OcclusionReviewHarness {
         player.setGameMode(GameType.SPECTATOR);player.teleportTo(level,10.5,103,3.5,90,0);
         prepared=true;
     }
-    @SubscribeEvent(priority=EventPriority.HIGHEST) public static void before(RenderLevelStageEvent e)throws Exception{
+    @SubscribeEvent(priority=EventPriority.HIGHEST) public static void queueForeignBatch(RenderLevelStageEvent e){
         if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES||!prepared||wait<100||captured)return;
+        var mc = Minecraft.getInstance();
+        var shared = mc.renderBuffers().bufferSource();
+        pendingGlint = shared.getBuffer(RenderType.glint());
+        if ((stage & 1) == 0) {
+            // Make an actual textured door the last nonfixed batch, outside the screenshot.
+            var door = new SlidingDoorBlockEntity(C, SinguloBlocks.LAB_DOOR.get().defaultBlockState());
+            var pose = new PoseStack();
+            pose.translate(0, -10000, 0);
+            mc.getBlockEntityRenderDispatcher().getRenderer(door).render(door, 0, pose, type -> {
+                pendingDoor = shared.getBuffer(type);
+                return pendingDoor;
+            }, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        } else {
+            opaqueOnMain = false;
+            var vertices = GlowDepth.opaque(shared, OPAQUE_TARGET_PROBE);
+            vertices.vertex(0, 0, 0).endVertex();
+            vertices.vertex(1, 0, 0).endVertex();
+            vertices.vertex(1, 1, 0).endVertex();
+            vertices.vertex(0, 1, 0).endVertex();
+        }
+        previousRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        previousBindings = new FramebufferBindings();
+        probeTarget = GlStateManager.glGenFramebuffers();
+        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, probeTarget);
+        RenderSystem.viewport(41, 23, 47, 31);
+    }
+    @SubscribeEvent(priority=EventPriority.NORMAL) public static void before(RenderLevelStageEvent e)throws Exception{
+        if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES||!prepared||wait<100||captured)return;
+        int[] viewport = new int[4];
+        GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
+        if(GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING)!=probeTarget
+                || GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING)!=probeTarget
+                || !Arrays.equals(viewport, new int[]{41, 23, 47, 31}))
+            throw new AssertionError("World depth capture lost the previous framebuffer bindings or viewport");
+        previousBindings.close();
+        // Legacy BufferSource reuses BufferBuilder identities even across completed batches.
+        if(!(pendingGlint instanceof BufferBuilder glint) || !glint.building())
+            throw new AssertionError("World effect submitted another renderer's pending batch");
+        if((stage & 1)==0 && (!(pendingDoor instanceof BufferBuilder door) || door.building()))
+            throw new AssertionError("World depth captured before the sliding door batch");
+        if((stage & 1)!=0 && !opaqueOnMain)
+            throw new AssertionError("Opaque effect geometry was not submitted to the main target and viewport");
         boolean hasLens=GravitationalLensing.hasSources();
         if(!hasLens)throw new AssertionError("Spindle lens source not registered");
         if ((Minecraft.getInstance().levelRenderer.getTranslucentTarget()!=null) != (MODES[stage/3]==net.minecraft.client.GraphicsStatus.FABULOUS)) {
             throw new AssertionError("Requested graphics pipeline not active");
         }
         before=Screenshot.takeScreenshot(Minecraft.getInstance().getMainRenderTarget());
+        previousBindings = new FramebufferBindings();
+        previousState = new LegacyGlState();
+        previousShader = RenderSystem.getShader();
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, probeTarget);
+        RenderSystem.viewport(7, 9, 11, 13);
+        RenderSystem.enableBlend();
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.depthFunc(GL11.GL_GREATER);
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
     }
     @SubscribeEvent(priority=EventPriority.LOWEST) public static void after(RenderLevelStageEvent e)throws Exception{
         if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES||before==null)return;
+        try {
+            int[] viewport = new int[4];
+            GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
+            if(GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING)!=previousRead
+                    || GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING)!=probeTarget
+                    || !Arrays.equals(viewport, new int[]{7, 9, 11, 13}))
+                throw new AssertionError("Lens pass changed the caller's framebuffer bindings or viewport");
+            if(!GL11.glIsEnabled(GL11.GL_BLEND) || GL11.glIsEnabled(GL11.GL_DEPTH_TEST)
+                    || GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK) || GL11.glGetInteger(GL11.GL_DEPTH_FUNC)!=GL11.GL_GREATER
+                    || RenderSystem.getShader()!=GameRenderer.getPositionColorShader())
+                throw new AssertionError("Lens pass changed the caller's blend, depth or shader state");
+        } finally {
+            previousBindings.close();
+            previousState.restore();
+            RenderSystem.setShader(()->previousShader);
+            GlStateManager._glDeleteFramebuffers(probeTarget);
+        }
         var mc=Minecraft.getInstance();var out=Path.of(System.getProperty("singulo.occlusionOutput"));Files.createDirectories(out);
         try(var after=Screenshot.takeScreenshot(mc.getMainRenderTarget())){
             before.writeToFile(out.resolve("occlusion-"+stage+"-before.png"));after.writeToFile(out.resolve("occlusion-"+stage+"-after.png"));

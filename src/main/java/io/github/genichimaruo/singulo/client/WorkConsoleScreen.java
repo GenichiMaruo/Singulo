@@ -9,6 +9,7 @@ import io.github.genichimaruo.singulo.android.work.WorkOrder;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import io.github.genichimaruo.singulo.android.work.WorkCapacity;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -93,6 +94,7 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
     private int planDelay;
     @Nullable
     private CompoundTag plan;
+    private List<WorkCapacity> requiredSteps = List.of();
     @Nullable
     private Component error;
     /** 進行中のページで、詳しく見ている注文（なければ -1）。 */
@@ -538,6 +540,8 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
                     }
                 } else if (picking != null) {
                     plan = p;
+                    requiredSteps = p.getList("requirements", Tag.TAG_COMPOUND).stream()
+                            .map(tag -> WorkCapacity.load((CompoundTag) tag)).toList();
                 }
             }
         }
@@ -869,7 +873,7 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
             if (idx < androids.size() && Panel.inside(mouseX, mouseY, x + 128, y + LIST_Y + i * LIST_H, 112, LIST_H)) {
                 CompoundTag a = androids.get(idx);
                 UUID id = a.getUUID("id");
-                if (selectable(a) && !chosen.remove(id)) {
+                if (!chosen.remove(id) && selectable(a)) {
                     chosen.add(id);
                 }
                 return true;
@@ -908,7 +912,8 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
                 List<UUID> picked = new ArrayList<>(chosen);
                 send(WorkConsoleActionPayload.register(picking, count, trigger, picked, dest, reg()));
             } else {
-                send(WorkConsoleActionPayload.start(picking, count, startAndroids(), autoAndroids(), dest, freshOrder(), reg()));
+                var ids = startAndroids().stream().map(a -> a.getUUID("id")).toList();
+                send(WorkConsoleActionPayload.start(picking, count, ids, chosen.isEmpty(), dest, freshOrder(), reg()));
             }
             return true;
         }
@@ -990,36 +995,30 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
         }
         return plan != null && plan.getBoolean("ok") && plan.getLong("count") == count
                 && picking != null && ItemStack.isSameItemSameTags(stack(plan, "target"), picking)
-                && !startAndroids().isEmpty() && planDelay == 0;
+                && planDelay == 0 && crewCoversPlan();
     }
 
-    /** 選べるアンドロイドか（作業中でなく、採掘の工程があれば採掘アップグレードを積んでいる）。 */
+    /** Each worker may volunteer for any step it can complete on its own. */
     private boolean selectable(CompoundTag a) {
-        return !a.getBoolean("busy") && (plan == null || !plan.getBoolean("mining") || a.getBoolean("miner"))
-                && (plan == null || !plan.getBoolean("felling") || a.getBoolean("feller"))
-                && (plan == null || !plan.getBoolean("fishing") || a.getBoolean("fisher"))
-                && (plan == null || !plan.getBoolean("farming") || a.getBoolean("farmer"))
-                && (plan == null || !plan.getBoolean("fluids") || a.getBoolean("tank"))
-                && (plan == null || !plan.getBoolean("chemicals") || a.getBoolean("chem_tank"));
+        return !a.getBoolean("busy") && (plan == null || stockNeedsNoDelivery() || requiredSteps.stream().anyMatch(WorkCapacity.load(a)::covers));
     }
 
-    /** だれも選んでいない（選べる候補をみな送り、指令台が作業量に見合う人数だけを招集する）。 */
-    private boolean autoAndroids() {
-        return chosen.stream().noneMatch(id -> list("androids").stream().anyMatch(a -> a.getUUID("id").equals(id) && selectable(a)));
+    private boolean stockNeedsNoDelivery() {
+        // The console counts an existing liquid balance in stock when no physical port is selected.
+        return plan != null && plan.getInt("steps") == 0 && destination == 0 && picking != null
+                && io.github.genichimaruo.singulo.android.work.FluidSamples.liquid(picking);
+    }
+
+    private boolean crewCoversPlan() {
+        var workers = startAndroids();
+        return stockNeedsNoDelivery() ? !workers.isEmpty()
+                : WorkCapacity.coversSteps(workers.stream().map(WorkCapacity::load).toList(), requiredSteps);
     }
 
     /** 作業を始めるアンドロイド: 選んだうちの選べるもの。だれも選んでいなければ、選べるもの全部。 */
-    private List<UUID> startAndroids() {
-        List<UUID> picked = new ArrayList<>(), all = new ArrayList<>();
-        for (CompoundTag a : list("androids")) {
-            if (selectable(a)) {
-                all.add(a.getUUID("id"));
-                if (chosen.contains(a.getUUID("id"))) {
-                    picked.add(a.getUUID("id"));
-                }
-            }
-        }
-        return picked.isEmpty() ? all : picked;
+    private List<CompoundTag> startAndroids() {
+        return list("androids").stream().filter(a -> chosen.isEmpty() || chosen.contains(a.getUUID("id")))
+                .filter(this::selectable).toList();
     }
 
     // ------------------------------------------------------------------ 描画
@@ -1524,21 +1523,13 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
             if (idx < androids.size() && Panel.inside(mouseX, mouseY, x + 128, y + LIST_Y + i * LIST_H, 112, LIST_H)) {
                 CompoundTag a = androids.get(idx);
                 if (!a.getBoolean("busy") && !selectable(a)) {
-                    boolean axe = plan != null && plan.getBoolean("felling") && !a.getBoolean("feller");
-                    boolean rod = plan != null && plan.getBoolean("fishing") && !a.getBoolean("fisher");
-                    boolean hoe = plan != null && plan.getBoolean("farming") && !a.getBoolean("farmer");
-                    boolean tank = plan != null && plan.getBoolean("fluids") && !a.getBoolean("tank");
-                    boolean chem = plan != null && plan.getBoolean("chemicals") && !a.getBoolean("chem_tank");
-                    g.renderTooltip(font, font.split(Component.translatable(chem ? "gui.singulo.work_console.needs_chem_tank"
-                            : tank ? "gui.singulo.work_console.needs_tank"
-                            : axe ? "gui.singulo.work_console.needs_feller" : rod ? "gui.singulo.work_console.needs_fisher"
-                            : hoe ? "gui.singulo.work_console.needs_farmer" : "gui.singulo.work_console.needs_miner"), 160), mouseX, mouseY);
+                    String hint = WorkCapacity.load(a).missingUpgradeHint(requiredSteps);
+                    g.renderTooltip(font, font.split(Component.translatable("gui.singulo.work_console." + hint), 160), mouseX, mouseY);
                     return;
                 }
             }
         }
-        if (Panel.inside(mouseX, mouseY, x + START_X, y + BUTTON_Y, START_W, BUTTON_H) && canStart() && chosen.stream().noneMatch(
-                id -> androids.stream().anyMatch(a -> a.getUUID("id").equals(id) && selectable(a)))) {
+        if (Panel.inside(mouseX, mouseY, x + START_X, y + BUTTON_Y, START_W, BUTTON_H) && canStart() && chosen.isEmpty()) {
             g.renderTooltip(font, font.split(Component.translatable("gui.singulo.work_console.auto_android", startAndroids().size()), 160),
                     mouseX, mouseY);
             return;
@@ -1565,8 +1556,11 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
             }
         }
         if (Panel.inside(mouseX, mouseY, x + START_X, y + BUTTON_Y, START_W, BUTTON_H) && !canStart()) {
-            g.renderTooltip(font, font.split(Component.translatable(startAndroids().isEmpty() ? "gui.singulo.work_console.choose_android"
-                    : "gui.singulo.work_console.cannot_start"), 160), mouseX, mouseY);
+            String key = "gui.singulo.work_console.cannot_start";
+            if (plan != null && plan.getBoolean("ok") && !crewCoversPlan()) {
+                key = startAndroids().isEmpty() ? "gui.singulo.work_console.choose_android" : "gui.singulo.work_console.uncovered_step";
+            }
+            g.renderTooltip(font, font.split(Component.translatable(key), 160), mouseX, mouseY);
         }
     }
 
@@ -2104,7 +2098,7 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
             CompoundTag a = androids.get(idx);
             int ry = y + LIST_Y + i * LIST_H;
             boolean can = selectable(a);
-            boolean on = can && chosen.contains(a.getUUID("id"));
+            boolean on = chosen.contains(a.getUUID("id"));
             int accent = 0xFF000000 | a.getInt("accent");
             Panel.inset(g, skin, x + 130, ry + 3, 10, 10, on ? accent : can ? 0xFFF4F6F8 : skin.dim());
         }

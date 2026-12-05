@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "SCS",
+    " G "
+  ],
+  "key": {
+    "G": {
+      "tag": "forge:glass/colorless"
+    },
+    "C": {
+      "item": "singulo:data_card_quantum_fragment"
+    },
+    "S": {
+      "item": "singulo:superconducting_coil"
+    }
+  },
+  "result": {
+    "count": 2,
+    "item": "singulo:lure_catalyst_3"
+  }
+}

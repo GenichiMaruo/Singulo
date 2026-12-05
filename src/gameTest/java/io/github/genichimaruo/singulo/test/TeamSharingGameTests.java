@@ -1,6 +1,5 @@
 package io.github.genichimaruo.singulo.test;
 
-import com.mojang.authlib.GameProfile;
 import io.github.genichimaruo.singulo.android.AndroidStationBlockEntity;
 import io.github.genichimaruo.singulo.drone.DronePortBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
@@ -27,7 +26,7 @@ public final class TeamSharingGameTests {
         var level = helper.getLevel();
         // 持ち主（名前の違う本物のプレイヤー。GameTest のサーバーには名前の控えがないので、つないでおく）
         var server = level.getServer();
-        var ownerPlayer = new net.minecraft.server.level.ServerPlayer(server, level, new GameProfile(UUID.randomUUID(), "share_owner"));
+        var ownerPlayer = new net.minecraft.server.level.ServerPlayer(server, level, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "share_owner"));
         var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
         new io.netty.channel.embedded.EmbeddedChannel(connection);
         server.getPlayerList().placeNewPlayer(connection, ownerPlayer);

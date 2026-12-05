@@ -8,6 +8,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 
@@ -250,9 +251,9 @@ public record MachineReport(State state, Component label, List<Component> detail
     private static Component readComponent(String json) {
         try {
             Component value = Component.Serializer.fromJson(json);
-            return value != null ? value : Component.empty();
+            return value;
         } catch (com.google.gson.JsonParseException ignored) {
-            return Component.empty();
+            return null;
         }
     }
     public static MachineReport load(CompoundTag t, HolderLookup.Provider registries) {
@@ -261,16 +262,22 @@ public record MachineReport(State state, Component label, List<Component> detail
         }
         State state = State.values()[Math.floorMod(t.getByte("state"), State.values().length)];
         Component label = readComponent(t.getString("label"));
+        if (label == null) label = Component.empty();
         List<Component> details = new ArrayList<>();
         for (Tag e : t.getList("details", Tag.TAG_COMPOUND)) {
-            details.add(readComponent(((CompoundTag) e).getString("c")));
+            Component detail = readComponent(((CompoundTag) e).getString("c"));
+            if (detail != null) details.add(detail);
         }
         ItemStack catalyst = t.contains("catalyst") ? ItemStack.of(t.getCompound("catalyst")) : ItemStack.EMPTY;
         List<ItemStack> missing = new ArrayList<>();
         for (Tag e : t.getList("missing", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) e;
-            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(c.getString("id")));
-            missing.add(new ItemStack(item, c.getInt("count")));
+            var id = net.minecraft.resources.ResourceLocation.tryParse(c.getString("id"));
+            int count = c.getInt("count");
+            if (id != null && count > 0) {
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(id)
+                        .ifPresent(item -> missing.add(new ItemStack(item, count)));
+            }
         }
         return new MachineReport(state, label, details, t.getInt("progress"), t.getInt("max"), t.getLong("energy"), t.getLong("capacity"),
                 t.getInt("consume"), t.getInt("produce"), catalyst, t.getFloat("fill"), missing, t.getInt("blocking"));

@@ -34,6 +34,16 @@ public final class AndroidGlassFootingGameTests {
         h.assertTrue(android.flyable(b.getX(), b.getY(), b.getZ()), "Barrier glass does not count as a floor for flying");
         h.assertTrue(android.flyable(s.getX(), s.getY(), s.getZ()), "Stone does not count as a floor for flying");
 
+        BlockPos landing = new BlockPos(3, 3, 1);
+        h.setBlock(landing.below(), Blocks.STONE);
+        var feet = net.minecraft.world.phys.Vec3.atBottomCenterOf(h.absolutePos(landing));
+        h.setBlock(landing.above(), barrier);
+        h.assertFalse(android.safeFollowLanding(feet), "護衛の頭が遮断ガラスに重なる");
+        h.setBlock(landing.above(), gate);
+        h.assertTrue(android.safeFollowLanding(feet), "護衛が透過ガラスへ移動できない");
+        h.setBlock(landing, Blocks.GLASS);
+        h.assertFalse(android.safeFollowLanding(feet), "護衛の足が通常ガラスに重なる");
+
         // 作業の立ち位置: 目の前の4方向の足もとがどれも透過ガラスなら立てない。1つを遮断ガラスにすると、そこに立つ
         BlockPos target = new BlockPos(4, 3, 2);
         h.setBlock(target, Blocks.STONE);

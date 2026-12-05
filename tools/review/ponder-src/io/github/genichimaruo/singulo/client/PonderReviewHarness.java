@@ -59,8 +59,13 @@ public final class PonderReviewHarness {
     @SubscribeEvent public static void tick(ClientTickEvent event) throws Exception {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         var mc = Minecraft.getInstance();
-        if (phase == 2) return;
         if (++ticks > 4800) throw new AssertionError("Ponder review timeout phase=" + phase);
+        if (mc.screen instanceof net.minecraft.client.gui.screens.BackupConfirmScreen && mc.getOverlay() == null) {
+            for (var child : mc.screen.children()) if (child instanceof net.minecraft.client.gui.components.Button button
+                    && button.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
+                    && text.getKey().equals("selectWorld.backupJoinSkipButton") && button.active) { button.onPress(); break; }
+            return;
+        }
         if (mc.level == null || mc.player == null || mc.getOverlay() != null) return;
         mc.level.setDayTime(6000); mc.level.getLevelData().setRaining(false);
         mc.level.setRainLevel(0); mc.level.setThunderLevel(0);

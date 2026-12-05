@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.android.work;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -185,7 +186,7 @@ public class AndroidWorkbenchBlockEntity extends BlockEntity implements Abstract
     public void load(CompoundTag tag) {
         super.load(tag);
         if (tag.contains("buffer")) {
-            buffer.deserializeNBT(tag.getCompound("buffer"));
+            FixedInventory.load(buffer, tag.getCompound("buffer"));
         }
         shown = tag.contains("shown") ? ItemStack.of(tag.getCompound("shown")) : firstStored().copyWithCount(1);
     }

@@ -131,10 +131,13 @@ def promote(metadata, artifact_dir, output, jar_name, source):
         raise RuntimeError('Output filename differs from verified tagged version/loader')
     root = artifact_dir / metadata["artifacts"]["full"]["name"]
     jar = one(root.rglob(jar_name), "production JAR")
-    if props.get('singuloReleaseFlavor') == 'java':
-        from check_release_1201 import check_java_only
+    if props.get('singuloReleaseFlavor') == 'java' or tuple(map(int, props['mod_version'].split('.'))) >= (0, 24, 0):
+        from check_release_1201 import check_java_only, check_native_bundle
         with zipfile.ZipFile(jar) as archive:
-            check_java_only(archive)
+            if props.get('singuloReleaseFlavor') == 'java':
+                check_java_only(archive)
+            else:
+                check_native_bundle(archive)
     log = one((p for p in root.rglob("latest.log") if "gametest" in p.parts), "GameTest log")
     expected = expected_tests(source)
     expected_count = len(expected)

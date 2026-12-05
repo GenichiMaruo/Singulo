@@ -1,5 +1,5 @@
 {
-  "singulo": 932,
+  "singulo": 992,
   "singulo_automation": 94,
   "singulo_cable": 20,
   "singulo_lab": 28,
@@ -8,5 +8,5 @@
   "singulo_prototype": 10,
   "singulo_rayleigh": 9,
   "singulo_reactor": 22,
-  "singulo_scaling": 18
+  "singulo_scaling": 19
 }

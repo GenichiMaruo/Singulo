@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.android.work;
 import net.minecraft.core.HolderLookup;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.data.SavedUuids;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -155,10 +156,8 @@ public record WorkConsoleActionPayload(int containerId, CompoundTag action) {
                     }
                 }
                 case START -> {
-                    List<UUID> ids = new ArrayList<>();
-                    for (Tag t : a.getList("androids", Tag.TAG_INT_ARRAY)) {
-                        ids.add(NbtUtils.loadUUID(t));
-                    }
+                    List<UUID> ids = SavedUuids.readList(a, "androids");
+                    if (ids == null) return;
                     BlockPos destination = a.contains("destination") ? BlockPos.of(a.getLong("destination")) : null;
                     Component error = item.isEmpty() ? Component.literal("?")
                             : console.start(player, item, count, ids, a.getBoolean("auto"), destination, a.getBoolean("fresh"));
@@ -169,10 +168,8 @@ public record WorkConsoleActionPayload(int containerId, CompoundTag action) {
                     }
                 }
                 case REGISTER -> {
-                    List<UUID> ids = new ArrayList<>();
-                    for (Tag t : a.getList("androids", Tag.TAG_INT_ARRAY)) {
-                        ids.add(NbtUtils.loadUUID(t));
-                    }
+                    List<UUID> ids = SavedUuids.readList(a, "androids");
+                    if (ids == null) return;
                     BlockPos destination = a.contains("destination") ? BlockPos.of(a.getLong("destination")) : null;
                     Component error = item.isEmpty() ? Component.literal("?")
                             : console.register(player, item, count, a.getInt("trigger"), destination, ids);
