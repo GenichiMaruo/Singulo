@@ -104,6 +104,14 @@ public final class GravitationalLensing {
         return hasSources() && shader != null && !shaderPackInUse() && enabled();
     }
 
+    static boolean needsJetClouds() {
+        if (!needsWorldDepth()) return false;
+        for (var jet : GlowDepth.jetGroups()) {
+            for (var source : SOURCES) if (jet.lensGroup.owns(source.group())) return true;
+        }
+        return false;
+    }
+
     /** このフレームのレンズを足す。radius はアインシュタイン半径（ブロック）、strength は 0〜1。 */
     public static void add(Vec3 pos, float radius, float strength) {
         add(pos, radius, strength, radius * 2.5F);
