@@ -860,6 +860,8 @@ public final class NineTailsGameTests {
     }
 
     private static void checkRayPerch(GameTestHelper h, boolean shed) {
+        // The projector can perch anywhere inside the arena, which extends past the short side of the template.
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h, 0, 7);
         NineTails b = boss(h, new BlockPos(20, 0, 9));
         Husk mover = dummy(h, new BlockPos(13, 0, 9));
         Vec3 center = b.center();
@@ -885,7 +887,11 @@ public final class NineTailsGameTests {
                     Vec3 behind = b.position().subtract(inward.scale(2.7));
                     mover.teleportTo(behind.x, center.y, behind.z);
                 })
-                .thenWaitUntil(() -> atMoveTick(h, b, NineTails.RAY_FIRE + 75))
+                .thenWaitUntil(() -> h.assertTrue(b.moveTicks() == NineTails.RAY_FIRE + 75,
+                        "Expected exact sustained ray tick " + (NineTails.RAY_FIRE + 75) + ", got " + b.moveTicks()
+                        + "; move=" + b.move() + "; entityTicks=" + b.tickCount + "; pos=" + b.blockPosition()
+                        + "; entityTicking=" + h.getLevel().isPositionEntityTicking(b.blockPosition())
+                        + "; alive=" + b.isAlive() + "; removed=" + b.isRemoved()))
                 .thenExecute(() -> {
                     var body = b.getBoundingBox().inflate(0.55, 0.40, 0.55).inflate(NineTails.RAY_WIDTH);
                     Vec3 forward = NineTails.direction(b.getYRot());
