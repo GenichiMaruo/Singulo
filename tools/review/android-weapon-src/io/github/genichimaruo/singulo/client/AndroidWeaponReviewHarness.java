@@ -96,10 +96,18 @@ public final class AndroidWeaponReviewHarness {
         level.addFreshEntity(android);
     }
 
+    private static int capturedLensActorId = -1;
+
     private static void prepare(Minecraft mc) {
         var server = mc.getSingleplayerServer();
         var level = server.overworld();
         var player = server.getPlayerList().getPlayer(mc.player.getUUID());
+        // A lens reference differs in render ordering only. Respawning changes entity identity,
+        // animation caches and entity phase; do not rebuild this scene between its two captures.
+        if (scene().lensPair() && !firstCapture()) {
+            ready = true;
+            return;
+        }
         if (frame == 0) {
             level.getGameRules().set(GameRules.ADVANCE_TIME, false, server);
             level.getGameRules().set(GameRules.ADVANCE_WEATHER, false, server);
@@ -110,6 +118,9 @@ public final class AndroidWeaponReviewHarness {
             for (var p : BlockPos.betweenClosed(-4, 179, -7, 4, 179, 4)) level.setBlockAndUpdate(p, gray);
             for (var p : BlockPos.betweenClosed(-5, 180, 4, 5, 185, 4)) level.setBlockAndUpdate(p, gray);
         }
+        // The client renders frozen actors with exactly 1.0 partial tick. Fix the
+        // fractional animation phase as well as tickCount (set in the client tick below).
+        server.tickRateManager().setFrozen(scene().lensPair());
         for (var old : level.getEntitiesOfClass(RuinAndroid.class, SCENE_BOUNDS)) old.discard();
         if (scene() == Scene.ECLAIR_BEHIND_LENS) {
             spawn(level, SinguloEntities.SPARK_ANDROID.get(), 0.5);
@@ -140,8 +151,13 @@ public final class AndroidWeaponReviewHarness {
             capturing = captured = ready = requested = false;
             settled = 0;
             if (++frame == FRAMES_PER_MODE * MODES.size()) {
-                for (var mode : MODES) AndroidWeaponReviewChecks.verify(Path.of(OUTPUT), mode.name().toLowerCase(Locale.ROOT));
                 finished = true; // stop() may allow another client tick before shutdown.
+                var server = mc.getSingleplayerServer();
+                try {
+                    for (var mode : MODES) AndroidWeaponReviewChecks.verify(Path.of(OUTPUT), mode.name().toLowerCase(Locale.ROOT));
+                } finally {
+                    server.execute(() -> server.tickRateManager().setFrozen(false));
+                }
                 Singulo.LOGGER.info("SINGULO_ANDROID_WEAPON_REVIEW_COMPLETE {}", frame);
                 mc.stop();
                 return;
@@ -220,6 +236,16 @@ public final class AndroidWeaponReviewHarness {
         var mc = Minecraft.getInstance();
         if (!java.util.Objects.equals(activeTransparency, mode() == GraphicsPreset.FABULOUS)) {
             throw new AssertionError("Requested graphics pipeline is unavailable: " + mode());
+        }
+        if (scene().lensPair()) {
+            if (mc.getDeltaTracker().getGameTimeDeltaPartialTick(false) != 1.0F) {
+                throw new AssertionError("Lens fixture did not freeze animation interpolation: " + scene().name);
+            }
+            var actors = mc.level.getEntitiesOfClass(RuinAndroid.class, SCENE_BOUNDS);
+            if (actors.size() != 1) return;
+            int actorId = actors.getFirst().getId();
+            if (firstCapture()) capturedLensActorId = actorId;
+            else if (actorId != capturedLensActorId) throw new AssertionError("Lens reference actor changed: " + scene().name);
         }
         Path dir = Path.of(OUTPUT);
         Files.createDirectories(dir);
