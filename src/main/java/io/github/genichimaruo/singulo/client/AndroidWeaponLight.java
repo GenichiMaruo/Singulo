@@ -33,7 +33,7 @@ public final class AndroidWeaponLight {
     });
     private static final RenderPipeline BLADE_PIPELINE = blade(false);
     private static final RenderPipeline LAYER_BLADE_PIPELINE = blade(true);
-    private static final RenderPipeline FABULOUS_GLOW_PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+    private static final RenderPipeline DEPTH_GLOW_PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
             .withLocation(Singulo.id("pipeline/fabulous_weapon_glow"))
             .withVertexShader("core/rendertype_lightning")
             .withFragmentShader(Singulo.id("core/fabulous_weapon_glow"))
@@ -46,7 +46,7 @@ public final class AndroidWeaponLight {
     static void register(RegisterRenderPipelinesEvent event) {
         event.registerPipeline(BLADE_PIPELINE);
         event.registerPipeline(LAYER_BLADE_PIPELINE);
-        event.registerPipeline(FABULOUS_GLOW_PIPELINE);
+        event.registerPipeline(DEPTH_GLOW_PIPELINE);
     }
 
     private static RenderPipeline blade(boolean depthWrite) {
@@ -63,7 +63,7 @@ public final class AndroidWeaponLight {
     private static final RenderType LAYER_CORE = material("core", false, true);
     private static final RenderType LAYER_GLOW = material("glow", false, true);
     private static final RenderType FABULOUS_GLOW = RenderType.create("singulo_fabulous_weapon_glow",
-            RenderSetup.builder(FABULOUS_GLOW_PIPELINE).setOutputTarget(LAYER).sortOnUpload().bufferSize(1536).createRenderSetup());
+            RenderSetup.builder(DEPTH_GLOW_PIPELINE).setOutputTarget(LAYER).sortOnUpload().bufferSize(1536).createRenderSetup());
     /** Draw order within the weapon batch; effects choose a role, not a render target. */
     enum Layer {
         SURFACE, CORE, GLOW;
@@ -102,8 +102,14 @@ public final class AndroidWeaponLight {
         return bodyLight(buffers, RenderTypes.lightning(), BODY_LIGHTNING);
     }
 
+    private static final RenderType MOUNTED_GLOW = RenderType.create("singulo_android_mounted_glow",
+            RenderSetup.builder(DEPTH_GLOW_PIPELINE).setOutputTarget(OutputTarget.MAIN_TARGET)
+                    .sortOnUpload().bufferSize(1536).createRenderSetup());
+
     static VertexConsumer mountedGlow(MultiBufferSource buffers) {
-        return bodyLight(buffers, GLOW, BODY_LIGHTNING);
+        // Unlike a skin decal, a mounted lamp can extend past the casing silhouette.
+        // Nonzero emission needs a depth value so a distortion behind the lamp cannot bend it.
+        return bodyLight(buffers, GLOW, MOUNTED_GLOW);
     }
 
     static VertexConsumer bodyLight(MultiBufferSource buffers, RenderType type) {
