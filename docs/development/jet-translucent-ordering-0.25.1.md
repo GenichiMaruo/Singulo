@@ -41,3 +41,18 @@ glass and multiple nearby forges separately.
 - HUD, targeting/debug indicators and first-person held objects are not
   world data to be warped. The fairy wing's additive light is intentionally
   late so its emission remains visible.
+
+## 1.20.1 development-client check
+
+Compared four stock Forge 47.4.26 cases and five stock NeoForge 47.1.106
+cases with White Glass Panel Wall, Android Barrier Glass Wall and a shallow
+water trough, in front of or behind the active forge. The rear wall bends
+around the lens. The foreground wall stays straight: the beam is visible
+through clear slits, while opaque horizontal trim masks it. Stock NeoForge
+also passed a cloud-on/lens-on capture with the early cloud draw active.
+Both versions saved and exited normally.
+
+The 1.20.1 shader resets blend state during binding, unlike 1.21.1. The
+split terrain capture and composite reapply their respective alpha blend
+functions after binding, only on the new terrain path. The preliminary dark
+pane regression is no longer visible in the final captures.
