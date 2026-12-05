@@ -46,7 +46,7 @@ Forge support for Minecraft 1.21.1 ended with 0.8.1. Minecraft 1.20.1 still supp
 - [画像付きレシピ](docs/recipes/README.md)
 - [Modパック向けの機械性能・電力・ボス難易度の設定](docs/development/pack-balance.md)
 - [Modパック向けのレシピ調整とサンプル](docs/development/recipe-packs.md)
-- [0.24.0の変更と検証](docs/0.24.0/README.md) · [過去の版の資料](docs/README.md) · [課題](issue.md)
+- [0.25.0の変更と検証](docs/0.25.0/README.md) · [過去の版の資料](docs/README.md) · [課題](issue.md)
 
 ## 作者を支援する
 
