@@ -1506,7 +1506,7 @@ public class HorizonWarden extends Monster {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        entityData.set(PHASE, Math.max(1, tag.getInt("phase")));
+        entityData.set(PHASE, Mth.clamp(tag.getInt("phase"), 1, MIN_GAP.length));
         if (tag.contains("damage_scale")) {
             damageScale = BossScaling.validDamageScale(tag.getFloat("damage_scale"));
         }

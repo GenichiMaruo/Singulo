@@ -10,24 +10,44 @@ OPTIONAL_NAMESPACES = {'singulo_mekanism'}
 DEFAULT_NAMESPACES = ('singulo', 'singulo_prototype', 'singulo_progression', 'singulo_gunner',
                       'singulo_cable', 'singulo_rayleigh', 'singulo_panel_review', 'singulo_scaling')
 
+# Mark annotation tokens outside Java literals and comments. Keep string values for
+# template/namespace constants. The marker cannot occur as a Java identifier.
+JAVA_TOKENS = re.compile(r'"""(?:\\.|(?!""").)*"""|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\''
+                         r'|/\*.*?\*/|//[^\n]*|@\s*'
+                         r'(?:(?:net\.minecraft\.gametest\.framework|net\.neoforged\.neoforge\.gametest)\.)?GameTest\b', re.S)
+TEST_MARK = '\0T'
+TEST_METHOD = re.compile(TEST_MARK + r'\s*(?:\(([^)]*)\))?\s*(?:@\w+(?:\([^)]*\))?\s*)*'
+                         r'public\s+static\s+void\s+(\w+)\s*\(GameTestHelper\s+\w+\)')
+
+
+def mark_java_token(match):
+    token = match[0]
+    if token.startswith('@'):
+        return TEST_MARK
+    if token.startswith('/'):
+        return ' '
+    return token
+
 
 def inventory(root=ROOT):
     """Read @GameTest methods, refusing unfamiliar declarations instead of silently skipping them."""
     entries = []
     for source_dir in ('src/main/java', 'src/gameTest/java'):
         for path in sorted((root / source_dir).rglob('*.java')):
-            text = path.read_text(encoding='utf-8')
-            # Preserve strings and newlines while ignoring comments containing annotation examples.
-            text = re.sub(r'"(?:\\.|[^"\\])*"|/\*.*?\*/|//[^\n]*',
-                          lambda m: m[0] if m[0].startswith('"') else '\n' * m[0].count('\n'), text, flags=re.S)
-            text = text.replace('@net.neoforged.neoforge.gametest.', '@')
-            if '@GameTest(' not in text:
+            text = path.read_bytes().decode('utf-8')
+            if 'GameTest' not in text or '@' not in text:
                 continue
+            text = text.replace('\r\n', '\n').replace('\r', '\n')
+            text = JAVA_TOKENS.sub(mark_java_token, text)
+            text = text.replace('@net.neoforged.neoforge.gametest.', '@')
+            if TEST_MARK not in text:
+                continue
+            relative = str(path.relative_to(root))
             if not path.name.endswith('GameTests.java'):
-                raise RuntimeError('Test file must belong to the gameTest source set: ' + str(path.relative_to(root)))
+                raise RuntimeError('Test file must belong to the gameTest source set: ' + relative)
             holder = re.search(r'@GameTestHolder\(([^)]+)\)', text)
             if not holder or '@PrefixGameTestTemplate(false)' not in text:
-                raise RuntimeError(f'Unsupported test holder/prefix: {path.relative_to(root)}')
+                raise RuntimeError(f'Unsupported test holder/prefix: {relative}')
             constants = dict(re.findall(r'(?:static\s+final\s+String)\s+(\w+)\s*=\s*"([^"]*)"', text))
             constants['Singulo.MODID'] = 'singulo'
 
@@ -37,21 +57,21 @@ def inventory(root=ROOT):
                     return value[1:-1]
                 if value in constants:
                     return constants[value]
-                raise RuntimeError(f'Unknown test constant in {path.relative_to(root)}: {value}')
+                raise RuntimeError(f'Unknown test constant in {relative}: {value}')
 
             namespace = string(holder[1])
-            methods = list(re.finditer(r'@GameTest\(([^)]*)\)\s*(?:@\w+(?:\([^)]*\))?\s*)*public\s+static\s+void\s+(\w+)\s*\(GameTestHelper\s+\w+\)', text))
-            if len(methods) != text.count('@GameTest('):
-                raise RuntimeError(f'Unparsed test declaration: {path.relative_to(root)}')
+            methods = list(TEST_METHOD.finditer(text))
+            if len(methods) != text.count(TEST_MARK):
+                raise RuntimeError(f'Unparsed test declaration: {relative}')
             for m in methods:
-                attrs = dict(re.findall(r'(\w+)\s*=\s*([^,]+)', m[1]))
+                attrs = dict(re.findall(r'(\w+)\s*=\s*([^,]+)', m[1] or ''))
                 if attrs.get('required', 'true').strip() != 'true':
                     raise RuntimeError('Optional test would hide a regression: ' + m[2])
                 if attrs.get('attempts', '1').strip() != '1' or attrs.get('requiredSuccesses', '1').strip() != '1':
                     raise RuntimeError('Retries must not hide unstable tests: ' + m[2])
                 ns = string(attrs['templateNamespace']) if 'templateNamespace' in attrs else namespace
                 entries.append({'name': m[2].lower(), 'namespace': ns,
-                                'source': str(path.relative_to(root))})
+                                'source': relative})
     if not entries:
         raise RuntimeError('No GameTests found')
     duplicates = [name for name, n in Counter(e['name'] for e in entries).items() if n != 1]
@@ -84,7 +104,7 @@ def validate_report(report, expected):
     expected = set(expected)
     if not expected:
         raise RuntimeError('Empty expected test selection')
-    if report.get('schema') != 1 or report.get('complete') is not True:
+    if type(report.get('schema')) is not int or report['schema'] != 1 or report.get('complete') is not True:
         raise RuntimeError('Missing completed GameTest report')
     registered = report.get('expected', [])
     results = report.get('results', [])
@@ -95,20 +115,28 @@ def validate_report(report, expected):
         raise RuntimeError('Missing, unexpected or duplicate GameTest results')
     if any(r.get('status') != 'passed' or r.get('required') is not True for r in results):
         raise RuntimeError('Failed or optional GameTest result')
-    if any(not isinstance(r.get('millis'), int) or r['millis'] < 0 for r in results):
+    if any(type(r.get('millis')) is not int or r['millis'] < 0 for r in results):
         raise RuntimeError('Invalid GameTest timing')
     return len(names)
 
 
-def check(root, namespaces=DEFAULT_NAMESPACES, source=ROOT, classes=()):
-    entries = inventory(source)
+def check(root, namespaces=DEFAULT_NAMESPACES, source=ROOT, classes=(), *, entries=None):
+    if entries is None:
+        entries = inventory(source)
     unknown = {e['namespace'] for e in entries} - set(DEFAULT_NAMESPACES) - OPTIONAL_NAMESPACES
     if unknown:
         raise RuntimeError('Test namespace is absent from the full suite configuration')
     namespaces = set(namespaces)
     if namespaces - {e['namespace'] for e in entries}:
         raise RuntimeError('Unknown/empty test namespace')
-    if set(classes) - {Path(e['source']).stem for e in entries}:
+    classes = set(classes)
+    if 'AndroidGameTests' in classes:
+        android = {Path(e['source']).stem for e in entries if Path(e['source']).parent.parts[-2:] == ('test', 'android')}
+        if not android:
+            raise RuntimeError('Empty AndroidGameTests group')
+        classes.remove('AndroidGameTests')
+        classes.update(android)
+    if classes - {Path(e['source']).stem for e in entries}:
         raise RuntimeError('Unknown test class')
     expected = [e['name'] for e in entries if e['namespace'] in namespaces
                 and (not classes or Path(e['source']).stem in classes)]

@@ -40,22 +40,31 @@ final class DroneRoute {
     static final int SEARCH_RADIUS = 40, MAX_NODES = 16_000;
     /** 巡航の高さ（地面から）と、高い所の手前で上がり始める距離（ブロック）。 */
     static final int CLEARANCE = 3, RISE_AHEAD = 3;
+    /** Sample at most this much open-air travel before planning the next leg. */
+    static final int CRUISE_LEG = 512;
     /** 木の上を巡航するときの、葉からの高さ（葉の上まで CLEARANCE を足すと、森の上で高く飛びすぎる）。 */
     static final int LEAF_GAP = 1;
     /** 道を探すとき、下にこれだけ空きのあるマスを好む（少ないほど1歩ごとに FLOOR_COST ずつ遠回りに数える）。 */
     static final int FLOOR_GAP = 3;
     static final double FLOOR_COST = 0.35;
+    private static final double CRUISE_BRAKING_FACTOR = 0.15;
     /** 道の見通しを調べる箱（ドローンより少しだけ細く低い。1マスの穴を通れるように）。 */
     private static final double HALF_WIDTH = 0.34, HEIGHT = 0.94;
 
-    /** 通る点（最後が目的地）と、その点までがせまい所の道か（ゆっくり正確に飛ぶ）。 */
+    /** 通る点（最後が区間の終点）と、その点までがせまい所の道か（ゆっくり正確に飛ぶ）。 */
     final List<Vec3> points;
     final List<Boolean> tight;
+    final boolean partial;
     private int next;
 
-    private DroneRoute(List<Vec3> points, List<Boolean> tight) {
+    DroneRoute(List<Vec3> points, List<Boolean> tight) {
+        this(points, tight, false);
+    }
+
+    private DroneRoute(List<Vec3> points, List<Boolean> tight, boolean partial) {
         this.points = points;
         this.tight = tight;
+        this.partial = partial;
     }
 
     Vec3 current() {
@@ -71,15 +80,14 @@ final class DroneRoute {
     }
 
     /**
-     * p から、ゆるい点（巡航）が続く所の終わりまでの道のり。巡航の点は数ブロックおきなので、次の点までの距離で速さを絞ると
-     * 速い型も速く飛べない。続きの長さで絞り、終わり（せまい所や目的地）の手前で落とす。
+     * 巡航区間の残りの道のりに合わせた速さ。最高速で飛べるだけの距離があれば、それ以降の点は調べなくてよい。
      */
-    double looseAhead(Vec3 p) {
-        double d = p.distanceTo(points.get(next));
-        for (int i = next + 1; i < points.size() && !tight.get(i); i++) {
-            d += points.get(i - 1).distanceTo(points.get(i));
+    double cruiseSpeed(double distanceToNext, double maxSpeed) {
+        double distance = distanceToNext;
+        for (int i = next + 1; distance * CRUISE_BRAKING_FACTOR < maxSpeed && i < points.size() && !tight.get(i); i++) {
+            distance += points.get(i - 1).distanceTo(points.get(i));
         }
-        return d;
+        return Math.min(maxSpeed, Math.max(0.05, distance * CRUISE_BRAKING_FACTOR));
     }
 
     void advance() {
@@ -94,21 +102,30 @@ final class DroneRoute {
     @Nullable
     static DroneRoute plan(ServerLevel level, Vec3 from, Vec3 goal) {
         BlockPos start = startCell(level, from);
+        if (start == null) return null;
         BlockPos end = BlockPos.containing(goal.x, goal.y + 0.05, goal.z);
-        if (start != null && !level.isLoaded(end)) {
+        double hx = goal.x - from.x, hz = goal.z - from.z;
+        boolean partial = hx * hx + hz * hz > (double) CRUISE_LEG * CRUISE_LEG;
+        boolean endLoaded = level.isLoaded(end);
+        if (endLoaded && !free(level, end)) return null;
+        if (partial || !endLoaded) {
+            if (partial && endLoaded && !sky(level, end) && search(level, end, null) == null) return null;
             List<BlockPos> exit = sky(level, start) ? List.of(start) : search(level, start, null);
             if (exit == null) return null;
             List<Vec3> points = new ArrayList<>();
             List<Boolean> tight = new ArrayList<>();
             addSmoothed(level, from, exit, points, tight, true);
             Vec3 top = Vec3.atBottomCenterOf(exit.get(exit.size() - 1));
-            for (Vec3 p : terrain(level, top, new Vec3(goal.x, Math.max(top.y, goal.y), goal.z))) {
+            Vec3 cruiseEnd = new Vec3(goal.x, Math.max(top.y, goal.y), goal.z);
+            if (partial) {
+                double remaining = Math.hypot(goal.x - top.x, goal.z - top.z);
+                double fraction = Math.min(1, CRUISE_LEG / remaining);
+                cruiseEnd = new Vec3(Mth.lerp(fraction, top.x, goal.x), top.y, Mth.lerp(fraction, top.z, goal.z));
+            }
+            for (Vec3 p : terrain(level, top, cruiseEnd)) {
                 points.add(p); tight.add(false);
             }
-            return new DroneRoute(points, tight);
-        }
-        if (start == null || !free(level, end)) {
-            return null;
+            return new DroneRoute(points, tight, partial);
         }
         List<Vec3> points = new ArrayList<>();
         List<Boolean> tight = new ArrayList<>();
@@ -116,7 +133,6 @@ final class DroneRoute {
         if (from.distanceToSqr(goal) <= (double) NEAR * NEAR && clearLine(level, from, goal)) {
             return new DroneRoute(List.of(goal), List.of(true));
         }
-        double hx = goal.x - from.x, hz = goal.z - from.z;
         if (hx * hx + hz * hz <= (double) NEAR * NEAR) {
             List<BlockPos> direct = search(level, start, end);
             if (direct != null) {

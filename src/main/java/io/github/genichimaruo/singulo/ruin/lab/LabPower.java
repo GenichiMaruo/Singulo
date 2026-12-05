@@ -2,8 +2,10 @@ package io.github.genichimaruo.singulo.ruin.lab;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
@@ -71,7 +73,14 @@ public final class LabPower {
         return new int[] {box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()};
     }
 
+    @javax.annotation.Nullable
     public static BoundingBox read(int[] a) {
+        int maxWidth = 2 * (LabLayout.REACH + LabStructure.HULL) + 1;
+        if (a.length != 6 || a[0] > a[3] || a[1] > a[4] || a[2] > a[5]
+                || a[0] < -Level.MAX_LEVEL_SIZE || a[3] >= Level.MAX_LEVEL_SIZE
+                || a[2] < -Level.MAX_LEVEL_SIZE || a[5] >= Level.MAX_LEVEL_SIZE
+                || (long) a[3] - a[0] >= maxWidth || (long) a[5] - a[2] >= maxWidth
+                || a[1] < DimensionType.MIN_Y || a[4] > DimensionType.MAX_Y) return null;
         return new BoundingBox(a[0], a[1], a[2], a[3], a[4], a[5]);
     }
 }

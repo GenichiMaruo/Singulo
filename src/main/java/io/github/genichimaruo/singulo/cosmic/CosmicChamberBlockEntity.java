@@ -1,15 +1,16 @@
 package io.github.genichimaruo.singulo.cosmic;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.data.ConfiguredFluidTank;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+import io.github.genichimaruo.singulo.machine.MachineRecipeIndex;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
-import io.github.genichimaruo.singulo.registry.SinguloRecipes;
 import java.util.ArrayList;
 import io.github.genichimaruo.singulo.multiblock.MultiblockPortBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.ShapeSpec;
@@ -259,11 +260,11 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
             return;
         }
         if(server.getGameTime()%10!=0)return;
-        for(var holder:io.github.genichimaruo.singulo.recipe.RecipeTweaks.adjustAll(server.getRecipeManager().getAllRecipesFor(SinguloRecipes.MACHINE.get()))){
+        for(var holder:MachineRecipeIndex.inManagerOrder(server, "tidal_spindle")){
             MachineRecipe r=holder.value();
             // This chamber has one ordinary output and no catalyst, mass or fluid-output slots.
             // Refuse incompatible data-pack recipes before reserving any resources.
-            if(!r.station().equals("tidal_spindle") || r.mass().isPresent() || r.restore().isPresent()
+            if(r.mass().isPresent() || r.restore().isPresent()
                     || !r.byproduct().isEmpty() || !r.fluidResults().isEmpty() || r.energy()<0
                     || r.ingredients().stream().anyMatch(in->in.count()<=0 || in.uses()>0 || in.tier()>0)
                     || r.fluidIngredients().stream().anyMatch(in->in.amount()<=0))continue;
@@ -384,7 +385,7 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
     @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider registries){
         super.loadAdditional(tag,registries);
         if(tag.contains("items")){checked=false;}                 // 保存データから読み込んだ: 最初の判定では演出しない
-        if(tag.contains("items"))items.deserializeNBT(registries,tag.getCompound("items"));
+        if(tag.contains("items"))FixedInventory.load(items, registries, tag.getCompound("items"));
         stored=Math.max(0,Math.min(capacity(),tag.getLong("stored")));tank.readFromNBT(registries,tag.getCompound("tank"));
         duration=Math.max(0,tag.getInt("duration"));progress=Math.max(0,Math.min(duration,tag.getInt("progress")));cost=Math.max(0,tag.getInt("cost"));core=tag.getBoolean("core");
         status=tag.getInt("status");lastIn=tag.getInt("in");lastOut=tag.getInt("out");

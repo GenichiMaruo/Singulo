@@ -157,9 +157,16 @@ public final class SinguloEntities {
                     .sized(0.5F, 0.5F).clientTrackingRange(10).updateInterval(1).noSave().fireImmune()
                     .build(Singulo.id("nine_tails_orb").toString()));
 
+    /** 防衛戦の降下ポッド（0.25.0。見た目だけ。保存しない）。 */
+    public static final Supplier<EntityType<io.github.genichimaruo.singulo.raid.DropPod>> DROP_POD = REGISTER.register(
+            "drop_pod", () -> EntityType.Builder.<io.github.genichimaruo.singulo.raid.DropPod>of(
+                    io.github.genichimaruo.singulo.raid.DropPod::new, MobCategory.MISC)
+                    .sized(1.1F, 1.8F).clientTrackingRange(10).updateInterval(1).noSave().noSummon().fireImmune()
+                    .build(Singulo.id("drop_pod").toString()));
+
     public static java.util.List<EntityType<?>> hiddenFromTooltips() {
         return java.util.List.of(MICRO_BLACK_HOLE.get(), WARDEN_SINGULARITY.get(), INFALLING_BLOCK.get(),
-                ANDROID_CRESCENT.get(), ANDROID_LASER.get(), NINE_TAILS_ORB.get());
+                ANDROID_CRESCENT.get(), ANDROID_LASER.get(), NINE_TAILS_ORB.get(), DROP_POD.get());
     }
 
     public static void registerAttributes(EntityAttributeCreationEvent event) {

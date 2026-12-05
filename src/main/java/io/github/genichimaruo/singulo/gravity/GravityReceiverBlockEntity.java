@@ -456,6 +456,8 @@ public class GravityReceiverBlockEntity extends BlockEntity {
                     pooled[r] = true;
                     pool = ZeroGravity.saturatedAdd(pool, other.stored);
                 }
+            } else {
+                budget[r] = -1; // An unloaded receiver cannot even power a zero-cost panel.
             }
         }
         int count = order.length;
@@ -483,43 +485,11 @@ public class GravityReceiverBlockEntity extends BlockEntity {
             }
         } else {
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+            PanelPowerBudget funds = new PanelPowerBudget(budget, pooled, pool);
             int lit = 0;
             for (int i = 0; i < count; i++) {
                 long c = cost[i];
-                int payer = -1;
-                int first = nearest[i];
-                if (group[first] != null && budget[first] >= c) {
-                    payer = first;
-                    budget[first] -= c;
-                    if (pooled[first]) {
-                        pool -= c;
-                    }
-                } else if (pool >= c) {
-                    // ためない受電器の電力を合わせて払う（近い受電器から、次に位置の小さい順に）
-                    long need = c, most = 0;
-                    for (int k = -1; k < rc && need > 0; k++) {
-                        int r = k < 0 ? first : k;
-                        if (k >= 0 && r == first || group[r] == null || !pooled[r] || budget[r] <= 0) {
-                            continue;
-                        }
-                        long take = Math.min(need, budget[r]);
-                        budget[r] -= take;
-                        need -= take;
-                        if (take > most) {
-                            most = take;
-                            payer = r;
-                        }
-                    }
-                    pool -= c;
-                } else {
-                    for (int r = 0; r < rc; r++) {
-                        if (r != first && group[r] != null && !pooled[r] && budget[r] >= c) {
-                            payer = r;
-                            budget[r] -= c;
-                            break;
-                        }
-                    }
-                }
+                int payer = funds.pay(nearest[i], c);
                 boolean want = payer >= 0;
                 if (want) {
                     supplied[payer]++;

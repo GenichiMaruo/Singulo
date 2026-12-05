@@ -1,5 +1,16 @@
 package io.github.genichimaruo.singulo.android.work;
+
+import static io.github.genichimaruo.singulo.test.harness.AndroidFixture.item;
+import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.CHEST;
+import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.CONSOLE;
+import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.RACK;
+import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.SUPPLY;
+import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.TABLE;
+import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.recipeCard;
+import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.staffedWorkshop;
+
 import io.github.genichimaruo.singulo.api.android.AndroidOrders;
+import io.github.genichimaruo.singulo.android.AndroidFabricatorBlockEntity;
 import io.github.genichimaruo.singulo.api.android.AndroidWorkEndpoint;
 import io.github.genichimaruo.singulo.api.android.AndroidWorkEndpoints;
 import io.github.genichimaruo.singulo.api.android.AndroidWorkshops;
@@ -14,21 +25,18 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import io.github.genichimaruo.singulo.api.android.AndroidOrders.State;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
-import io.github.genichimaruo.singulo.registry.SinguloEntities;
-import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("singulo")
@@ -40,52 +48,7 @@ public final class AndroidEndpointApiGameTests {
         event.registerBlockEntity(AndroidWorkEndpoint.CAPABILITY, net.minecraft.world.level.block.entity.BlockEntityType.CHEST,
                 (chest, face) -> face == Direction.UP && chest instanceof Endpoint endpoint ? endpoint : null);
     }
-    private static final BlockPos CONSOLE=new BlockPos(0,1,0), SUPPLY=new BlockPos(1,1,0), CHEST=new BlockPos(1,1,1),
-            DELIVERY=new BlockPos(3,1,0), RACK=new BlockPos(4,1,0), TABLE=new BlockPos(4,1,3);
-    private static Item item(String name) { return BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("singulo",name)); }
-    private static ItemStack recipeCard(GameTestHelper h,List<ItemStack> grid,ItemStack output) {
-        var card=new ItemStack(item("recipe_card")); new RecipeData(grid,output).write(card,h.getLevel().registryAccess()); return card;
-    }
-    private static WorkConsoleBlockEntity workshop(GameTestHelper helper, int logs) {
-        var level = helper.getLevel();
-        helper.setBlock(CONSOLE, SinguloBlocks.ANDROID_WORK_CONSOLE.get());
-        helper.setBlock(SUPPLY, SinguloBlocks.ANDROID_SUPPLY_PORT.get());
-        helper.setBlock(CHEST, net.minecraft.world.level.block.Blocks.CHEST);
-        helper.setBlock(DELIVERY, SinguloBlocks.ANDROID_DELIVERY_PORT.get());
-        helper.setBlock(RACK, SinguloBlocks.ANDROID_RECIPE_RACK.get());
-        helper.setBlock(TABLE, net.minecraft.world.level.block.Blocks.CRAFTING_TABLE);
-        net.minecraft.world.level.block.entity.ChestBlockEntity chest = helper.getBlockEntity(CHEST);
-        chest.setItem(0, new ItemStack(net.minecraft.world.item.Items.OAK_LOG, logs));
-        var player = io.github.genichimaruo.singulo.test.harness.TestScope.player(helper);
-        ItemStack link = new ItemStack(item("work_location_card"));
-        io.github.genichimaruo.singulo.android.work.WorkLocationCardItem.record(link, level, helper.absolutePos(CONSOLE),
-                SinguloBlocks.ANDROID_WORK_CONSOLE.get());
-        for (BlockPos p : List.of(SUPPLY, DELIVERY, RACK)) {
-            io.github.genichimaruo.singulo.android.work.WorkLinkedBlockEntity b = helper.getBlockEntity(p);
-            b.useItem(player, link, net.minecraft.world.InteractionHand.MAIN_HAND);
-        }
-        ItemStack table = new ItemStack(item("work_location_card"));
-        io.github.genichimaruo.singulo.android.work.WorkLocationCardItem.record(table, level, helper.absolutePos(TABLE),
-                net.minecraft.world.level.block.Blocks.CRAFTING_TABLE);
-        io.github.genichimaruo.singulo.android.work.RecipeRackBlockEntity rack = helper.getBlockEntity(RACK);
-        java.util.List<ItemStack> planks = new java.util.ArrayList<>(java.util.Collections.nCopies(9, ItemStack.EMPTY));
-        planks.set(0, new ItemStack(net.minecraft.world.item.Items.OAK_LOG));
-        java.util.List<ItemStack> sticks = new java.util.ArrayList<>(java.util.Collections.nCopies(9, ItemStack.EMPTY));
-        sticks.set(0, new ItemStack(net.minecraft.world.item.Items.OAK_PLANKS));
-        sticks.set(3, new ItemStack(net.minecraft.world.item.Items.OAK_PLANKS));
-        rack.items().setStackInSlot(0, table);
-        rack.items().setStackInSlot(1, recipeCard(helper, planks, new ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 4)));
-        rack.items().setStackInSlot(2, recipeCard(helper, sticks, new ItemStack(net.minecraft.world.item.Items.STICK, 4)));
-        return helper.getBlockEntity(CONSOLE);
-    }
 
-    private static WorkConsoleBlockEntity setup(GameTestHelper h,boolean moving) {
-        var c=workshop(h,32); c.setOwner(TestScope.player(h).getUUID());
-        var a=SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
-        a.makeGuard(c.owner(),h.absolutePos(new BlockPos(2,1,4)),RuinAndroid.MODE_GUARD,30);
-        a.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2,1,2))));
-        a.setNoAi(!moving); h.getLevel().addFreshEntity(a); return c;
-    }
     private static final BlockPos ENDPOINT = new BlockPos(6,1,0);
     private static final class Endpoint extends ChestBlockEntity implements AndroidWorkEndpoint {
         final UUID identity = UUID.randomUUID();
@@ -120,7 +83,7 @@ public final class AndroidEndpointApiGameTests {
 
     @GameTest(template="empty", timeoutTicks=1800)
     public static void workshopOrderRunsAProcedureWithoutPatternInputs(GameTestHelper h) {
-        var console = setup(h, true);
+        var console = staffedWorkshop(h, true).console();
         var endpoint = endpoint(h, console.owner());
         link(h, console);
         var source = new BlockPos(5, 1, 3);
@@ -146,14 +109,15 @@ public final class AndroidEndpointApiGameTests {
 
     @GameTest(template="empty",timeoutTicks=1800)
     public static void workshopOrderElectrolyzesEndpointWaterAndDeliversMeasuredGas(GameTestHelper h) {
-        var console = setup(h, true);
+        var setup = staffedWorkshop(h, true);
+        var console = setup.console();
+        var worker = setup.worker();
         var level = h.getLevel();
         var endpoint = endpoint(h, console.owner());
         endpoint.inputTank = new FluidTank(1000);
         endpoint.outputTank = new FluidTank(125);
         endpoint.inputTank.fill(new FluidStack(Fluids.WATER, 250), IFluidHandler.FluidAction.EXECUTE);
         link(h, console);
-        var worker = console.candidates(level.getServer().getPlayerList().getPlayer(console.owner())).getFirst();
         worker.inventory().setItem(RuinAndroid.SLOT_TANK, new ItemStack(item("android_tank_upgrade")));
         var machinePos = new BlockPos(5, 1, 3);
         var block = SinguloBlocks.MACHINES.get(io.github.genichimaruo.singulo.machine.MachineType.ELECTROLYZER).get();
@@ -195,7 +159,7 @@ public final class AndroidEndpointApiGameTests {
 
     @GameTest(template="empty")
     public static void addonWorkshopDiscoveryAndPreviewRespectOwnershipAndReservations(GameTestHelper h) {
-        var c = setup(h, false);
+        var c = staffedWorkshop(h, false).console();
         var level = h.getLevel();
         var pos = c.getBlockPos();
         var port = h.absolutePos(SUPPLY);
@@ -236,7 +200,7 @@ public final class AndroidEndpointApiGameTests {
 
     @GameTest(template="empty")
     public static void fluidNetworkEndpointsShareStockAndRejectReplacements(GameTestHelper h) {
-        var console = setup(h, false);
+        var console = staffedWorkshop(h, false).console();
         class NetworkTank extends FluidTank implements io.github.genichimaruo.singulo.api.android.AndroidSharedStorage {
             NetworkTank() { super(1000); setFluid(new FluidStack(Fluids.WATER, 700)); }
             public long sharedStorageKey() { return 32L; }
@@ -262,7 +226,7 @@ public final class AndroidEndpointApiGameTests {
     }
     @GameTest(template="empty")
     public static void endpointLinksRequireOwnerRangeAndLoadedConsole(GameTestHelper h) {
-        var c=setup(h,false); var e=endpoint(h,c.owner());
+        var c=staffedWorkshop(h, false).console(); var e=endpoint(h,c.owner());
         h.assertTrue(AndroidWorkEndpoints.link(h.getLevel(), c.getBlockPos(), c.owner(), e.getBlockPos(), Direction.DOWN)
                 == AndroidWorkEndpoints.Result.REJECTED, "A different multipart face granted access");
         h.assertTrue(AndroidWorkEndpoints.link(h.getLevel(), c.getBlockPos(), c.owner(), e.getBlockPos(), Direction.UP)
@@ -284,7 +248,7 @@ public final class AndroidEndpointApiGameTests {
     }
     @GameTest(template="empty")
     public static void linkPersistsAndReplacementCannotInheritSupply(GameTestHelper h) {
-        var c=setup(h,false); var e=endpoint(h,c.owner()); e.supply.setStackInSlot(0,new ItemStack(Items.DIAMOND,5));
+        var c=staffedWorkshop(h, false).console(); var e=endpoint(h,c.owner()); e.supply.setStackInSlot(0,new ItemStack(Items.DIAMOND,5));
         h.assertTrue(link(h,c)==AndroidWorkEndpoints.Result.LINKED,"Link rejected");
         var tag=c.saveWithoutMetadata(h.getLevel().registryAccess()); c.loadWithComponents(tag,h.getLevel().registryAccess());
         h.assertTrue(c.workEndpoint(e.getBlockPos())==e && c.storages().contains(e.supply),"Link did not persist");
@@ -294,7 +258,7 @@ public final class AndroidEndpointApiGameTests {
     }
     @GameTest(template="empty")
     public static void endpointOrderPinsIdentityAndReplaysWithoutDuplication(GameTestHelper h) {
-        var c=setup(h,false); var e=endpoint(h,c.owner()); link(h,c); var id=UUID.randomUUID(); var receipt=submit(h,c,id);
+        var c=staffedWorkshop(h, false).console(); var e=endpoint(h,c.owner()); link(h,c); var id=UUID.randomUUID(); var receipt=submit(h,c,id);
         h.assertTrue(receipt.state()==State.RUNNING,"Endpoint order rejected: "+receipt.reason());
         h.assertTrue(submit(h,c,id).orderId()==receipt.orderId() && c.orders().size()==1,"Replay duplicated order");
         h.assertTrue(AndroidWorkEndpoints.unlink(h.getLevel(),c.getBlockPos(),c.owner(),e.getBlockPos())==AndroidWorkEndpoints.Result.BUSY,"Active endpoint unlinked");
@@ -307,7 +271,7 @@ public final class AndroidEndpointApiGameTests {
     }
     @GameTest(template="empty")
     public static void endpointApiRejectsOffThreadCalls(GameTestHelper h) {
-        var c=setup(h,false); var e=endpoint(h,c.owner());
+        var c=staffedWorkshop(h, false).console(); var e=endpoint(h,c.owner());
         boolean rejected=java.util.concurrent.CompletableFuture.supplyAsync(()->{
             try { AndroidWorkEndpoints.link(h.getLevel(),c.getBlockPos(),c.owner(),e.getBlockPos()); return false; }
             catch(IllegalStateException expected) { return true; }
@@ -316,7 +280,7 @@ public final class AndroidEndpointApiGameTests {
     }
     @GameTest(template="empty",timeoutTicks=2400)
     public static void actualEndpointCraftWaitsForSpaceAndDeliversExactlyOnce(GameTestHelper h) {
-        var c=setup(h,true); ChestBlockEntity shared=h.getBlockEntity(CHEST); shared.clearContent();
+        var c=staffedWorkshop(h, true).console(); ChestBlockEntity shared=h.getBlockEntity(CHEST); shared.clearContent();
         var e=endpoint(h,c.owner()); e.supply.setStackInSlot(0,new ItemStack(Items.OAK_LOG,32));
         e.delivery.setStackInSlot(0,new ItemStack(Items.STICK,60)); link(h,c);
         var id=UUID.randomUUID(); var first=submit(h,c,id);
@@ -335,7 +299,7 @@ public final class AndroidEndpointApiGameTests {
     }
     @GameTest(template="empty")
     public static void restrictedSourceNeverUsesSharedStockAndRejectsMultistage(GameTestHelper h) {
-        var c=setup(h,false); var e=endpoint(h,c.owner()); link(h,c);
+        var c=staffedWorkshop(h, false).console(); var e=endpoint(h,c.owner()); link(h,c);
         var denied=AndroidOrders.submitFromEndpoint(h.getLevel(),c.getBlockPos(),c.owner(),UUID.randomUUID(),new ItemStack(Items.OAK_PLANKS),4,List.of(),null,e.getBlockPos());
         h.assertTrue(denied.state()==State.REJECTED && c.orders().isEmpty(),"Shared logs satisfied empty restricted source");
         e.supply.setStackInSlot(0,new ItemStack(Items.OAK_LOG,8));
@@ -348,7 +312,7 @@ public final class AndroidEndpointApiGameTests {
 
     @GameTest(template="empty")
     public static void itemOnlySourceDoesNotUseSharedLava(GameTestHelper h) {
-        var console = setup(h, false);
+        var console = staffedWorkshop(h, false).console();
         var endpoint = endpoint(h, console.owner());
         link(h, console);
         var grid = net.minecraft.core.NonNullList.withSize(9, ItemStack.EMPTY);
@@ -373,7 +337,7 @@ public final class AndroidEndpointApiGameTests {
     }
     @GameTest(template="empty")
     public static void restrictedSourcePersistsAndIsPartOfRequestFingerprint(GameTestHelper h) {
-        var c=setup(h,false); var e=endpoint(h,c.owner()); e.supply.setStackInSlot(0,new ItemStack(Items.OAK_LOG,8)); link(h,c);
+        var c=staffedWorkshop(h, false).console(); var e=endpoint(h,c.owner()); e.supply.setStackInSlot(0,new ItemStack(Items.OAK_LOG,8)); link(h,c);
         var id=UUID.randomUUID();
         var first=AndroidOrders.submitFromEndpoint(h.getLevel(),c.getBlockPos(),c.owner(),id,new ItemStack(Items.OAK_PLANKS),4,List.of(),null,e.getBlockPos());
         h.assertTrue(first.state()==State.RUNNING,"Restricted order rejected");
@@ -392,7 +356,7 @@ public final class AndroidEndpointApiGameTests {
     }
     @GameTest(template="empty")
     public static void malformedSourceAndDestinationNeverBecomeUnrestricted(GameTestHelper h) {
-        var c=setup(h,false); var e=endpoint(h,c.owner()); e.supply.setStackInSlot(0,new ItemStack(Items.OAK_LOG,8)); link(h,c);
+        var c=staffedWorkshop(h, false).console(); var e=endpoint(h,c.owner()); e.supply.setStackInSlot(0,new ItemStack(Items.OAK_LOG,8)); link(h,c);
         var id=UUID.randomUUID();
         var first=AndroidOrders.submitFromEndpoint(h.getLevel(),c.getBlockPos(),c.owner(),id,new ItemStack(Items.OAK_PLANKS),4,List.of(),e.getBlockPos(),e.getBlockPos());
         h.assertTrue(first.state()==State.RUNNING,"Fixture rejected");
@@ -413,8 +377,66 @@ public final class AndroidEndpointApiGameTests {
         h.assertTrue(ExternalOrderLedger.load(receiptTag,registries)==null,"Malformed receipt source became unrestricted"); h.succeed();
     }
     @GameTest(template="empty")
+    public static void savedWorkerReferencesRespectSelection(GameTestHelper h) {
+        var registries = h.getLevel().registryAccess();
+        UUID worker = UUID.randomUUID();
+        var refs = new ListTag();
+        refs.add(new IntArrayTag(new int[]{1}));
+        refs.add(NbtUtils.createUUID(worker));
+
+        h.setBlock(CONSOLE, SinguloBlocks.RUIN_ANDROID_FABRICATOR.get());
+        AndroidFabricatorBlockEntity fabricator = h.getBlockEntity(CONSOLE);
+        var wave = fabricator.saveWithoutMetadata(registries);
+        wave.put("androids", refs);
+        fabricator.loadWithComponents(wave, registries);
+        h.assertTrue(fabricator.alive() == 1, "Fabricator lost the remaining member of the wave");
+
+        var target = new ItemStack(Items.STICK);
+        var order = new WorkOrder(1, target, 1, null).save(registries);
+        order.put("workers", refs);
+        var active = WorkOrder.load(order, registries);
+        h.assertTrue(active != null && active.workers.equals(java.util.Set.of(worker)), "Lost assigned worker");
+
+        var standing = new StandingOrder(1, target, 1, StandingOrder.KEEP, null, List.of(worker), null).save(registries);
+        h.assertTrue(StandingOrder.load(standing, registries).androids.equals(List.of(worker)), "Lost explicit selection");
+        standing.put("androids", refs);
+        h.assertTrue(StandingOrder.load(standing, registries) == null, "Unreadable selection accepted");
+        standing.remove("androids");
+        h.assertTrue(StandingOrder.load(standing, registries).androids.isEmpty(), "Legacy unrestricted order rejected");
+        var receipt = new ExternalOrderLedger(UUID.randomUUID(), worker, 1, target, 1, List.of(worker), null).save(registries);
+        receipt.putString("workers", "invalid");
+        h.assertTrue(ExternalOrderLedger.load(receipt, registries) == null, "Invalid receipt selection became unrestricted");
+        h.succeed();
+    }
+
+    @GameTest(template="empty")
+    public static void savedWorkInventoriesKeepTheirLayouts(GameTestHelper h) {
+        var registries = h.getLevel().registryAccess();
+        var block = SinguloBlocks.ADVANCED_ANDROID_WORKBENCH.get();
+        h.setBlock(TABLE, block);
+        AndroidWorkbenchBlockEntity bench = h.getBlockEntity(TABLE);
+        int last = AndroidWorkbenchBlockEntity.bufferSlots(block) - 1;
+        bench.buffer().setStackInSlot(last, new ItemStack(Items.STICK, 3));
+        var savedBench = bench.saveWithoutMetadata(registries);
+        savedBench.getCompound("buffer").putInt("Size", 1);
+        bench.loadWithComponents(savedBench, registries);
+        h.assertTrue(bench.buffer().getSlots() == last + 1 && bench.buffer().getStackInSlot(last).getCount() == 3,
+                "Workbench lost a tier-specific buffer slot");
+
+        h.setBlock(CONSOLE, SinguloBlocks.ANDROID_WORK_CONSOLE.get());
+        WorkConsoleBlockEntity console = h.getBlockEntity(CONSOLE);
+        Item permit = item("shield_permit");
+        console.permit().setStackInSlot(0, new ItemStack(permit));
+        var savedConsole = console.saveWithoutMetadata(registries);
+        savedConsole.getCompound("permit").putInt("Size", 0);
+        console.loadWithComponents(savedConsole, registries);
+        h.assertTrue(console.permit().getSlots() == 1 && console.permit().getStackInSlot(0).is(permit), "Console lost permit slot");
+        h.succeed();
+    }
+
+    @GameTest(template="empty")
     public static void fullCarryDoesNotExtractFromNonReturnableEndpoint(GameTestHelper h) {
-        var c=setup(h,false); var e=endpoint(h,c.owner()); e.supply.setStackInSlot(0,new ItemStack(Items.OAK_LOG,8)); e.extractOnly=true; link(h,c);
+        var c=staffedWorkshop(h, false).console(); var e=endpoint(h,c.owner()); e.supply.setStackInSlot(0,new ItemStack(Items.OAK_LOG,8)); e.extractOnly=true; link(h,c);
         var first=AndroidOrders.submitFromEndpoint(h.getLevel(),c.getBlockPos(),c.owner(),UUID.randomUUID(),new ItemStack(Items.OAK_PLANKS),4,List.of(),null,e.getBlockPos());
         h.assertTrue(first.state()==State.RUNNING,"Fixture rejected"); var o=c.orders().getFirst();
         var worker=h.getLevel().getEntitiesOfClass(RuinAndroid.class,new net.minecraft.world.phys.AABB(c.getBlockPos()).inflate(16)).stream()

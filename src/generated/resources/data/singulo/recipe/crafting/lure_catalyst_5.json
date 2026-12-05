@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "SCS",
+    " G "
+  ],
+  "key": {
+    "G": {
+      "tag": "c:glass_blocks/colorless"
+    },
+    "C": {
+      "item": "singulo:exotic_matter"
+    },
+    "S": {
+      "item": "singulo:fusion_circuit"
+    }
+  },
+  "result": {
+    "id": "singulo:lure_catalyst_5",
+    "count": 2
+  }
+}

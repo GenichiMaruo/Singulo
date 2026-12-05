@@ -56,6 +56,24 @@ public final class AndroidMachineProcessingGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void partlyFedMachineKeepsCraftsSeparateFromOutputItems(GameTestHelper h) {
+        var recipe = RecipeData.processing(List.of(new ItemStack(Items.OAK_LOG)),
+                new ItemStack(Items.OAK_PLANKS, 4), List.of(), ItemStack.EMPTY);
+        var step = new WorkOrder.StepState(recipe, AT, Blocks.FURNACE, 6);
+        step.inProgress = 6;
+        step.parkCrafts(6, 3, 12);
+        h.assertTrue(step.inProgress == 0 && step.remaining() == 3 && step.parked == 3 && step.parkedOut == 12,
+                "The unstarted crafts should be available while the machine runs");
+        step.collectCrafts(2, 8);
+        h.assertTrue(step.done == 2 && step.parked == 1 && step.parkedOut == 4 && step.remaining() == 3,
+                "Collected outputs must count toward their own crafts only");
+        step.collectCrafts(1, 4);
+        h.assertTrue(step.done == 3 && step.parked == 0 && step.parkedOut == 0 && step.remaining() == 3,
+                "Finishing collection should leave the unstarted crafts available");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void upgradedCompactorPreservesThreeSlotSaves(GameTestHelper h) {
         var type = MachineType.DEGENERATE_COMPACTOR;
         h.setBlock(AT, SinguloBlocks.CONTROLLERS.get(type).get());
@@ -126,6 +144,7 @@ public final class AndroidMachineProcessingGameTests {
         var level = h.getLevel();
         var console = console(h);
         var recipes = RecipeTweaks.adjustAll(level.getRecipeManager().getAllRecipesFor(SinguloRecipes.MACHINE.get()));
+        h.assertTrue(!recipes.isEmpty(), "No machine recipes loaded for Android routing");
         var checked = new HashSet<RecipeHolder<MachineRecipe>>();
         for (MachineType type : MachineType.values()) {
             Block block = type.isMultiblock() ? SinguloBlocks.CONTROLLERS.get(type).get() : SinguloBlocks.MACHINES.get(type).get();

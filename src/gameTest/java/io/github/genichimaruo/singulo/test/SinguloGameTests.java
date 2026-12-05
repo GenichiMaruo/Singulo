@@ -58,6 +58,8 @@ public final class SinguloGameTests {
         kiln.items().setStackInSlot(0, new ItemStack(item("steel_blend")));
         helper.runAtTickTime(80, () -> {
             helper.assertTrue(kiln.items().getStackInSlot(kiln.type().outputSlot()).isEmpty(), "電力なしで加工した");
+            helper.assertTrue(kiln.items().getStackInSlot(0).is(item("steel_blend"))
+                    && kiln.items().getStackInSlot(0).getCount() == 1, "電力なしで原料を失った");
             helper.succeed();
         });
     }

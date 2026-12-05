@@ -1,6 +1,5 @@
 package io.github.genichimaruo.singulo.test;
 
-import com.mojang.authlib.GameProfile;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
@@ -16,7 +15,6 @@ import io.github.genichimaruo.singulo.ruin.SecurityDrone;
 import io.github.genichimaruo.singulo.ruin.lab.BulkheadBlock;
 import io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
-import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,13 +24,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -63,13 +58,7 @@ public final class AntechamberGameTests {
     private static final String EMPTY = "empty";
 
     private static ServerPlayer survivor(GameTestHelper helper, String name) {
-        var level = helper.getLevel();
-        var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
-        var player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
-        var connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
-        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
-        TestScope.ownPlayer(helper, player);
+        var player = TestScope.loggedInPlayer(helper, name);
         player.setGameMode(GameType.SURVIVAL);
         return player;
     }

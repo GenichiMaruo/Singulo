@@ -6335,6 +6335,10 @@
     "source": "No running orders",
     "translation": "没有进行中的订单"
   },
+  "gui.singulo.work_console.no_suitable_step": {
+    "source": "This android lacks the equipment or carrying capacity for any step",
+    "translation": "这台仿生人的装备和运载能力不足以承担任何工序"
+  },
   "gui.singulo.work_console.notify": {
     "source": "[Work Console] %s",
     "translation": "[作业指令台] %s"
@@ -6546,6 +6550,10 @@
   "gui.singulo.work_console.tool_ordered": {
     "source": "Ordered %2$s × %1$s to replenish the machine",
     "translation": "已下单制作 %2$s 个%1$s，以补充机器所需的物品"
+  },
+  "gui.singulo.work_console.uncovered_step": {
+    "source": "Choose at least one capable android for each step",
+    "translation": "请确保每道工序都至少有一台选中的仿生人能够完成"
   },
   "gui.singulo.work_console.unlink": {
     "source": "Unlink",
@@ -11500,8 +11508,8 @@
     "translation": "用于：创世炉核心、原初之种"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 60 more",
-    "translation": "用于：设置卡、探索罗盘、全息投影仪、热电发电机、烧制炉 等 60 个"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 63 more",
+    "translation": "用于：设置卡、探索罗盘、全息投影仪、热电发电机、烧制炉 等 63 个"
   },
   "uses.singulo.basic_frame": {
     "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 38 more",
@@ -11672,16 +11680,16 @@
     "translation": "用于：数据卡（培养数据）"
   },
   "uses.singulo.data_card_culture_data": {
-    "source": "Used in: Exotic Matter, Temporal Key",
-    "translation": "用于：奇异物质、时间锁钥匙"
+    "source": "Used in: Exotic Matter, Temporal Key, Lure Catalyst (Stage 4)",
+    "translation": "用于：奇异物质、时间锁钥匙、诱引催化剂（阶段4）"
   },
   "uses.singulo.data_card_observation_log": {
-    "source": "Used in: Muon Catalyst, Magnetic Key",
-    "translation": "用于：缪子催化剂、磁力锁钥匙"
+    "source": "Used in: Muon Catalyst, Magnetic Key, Lure Catalyst (Stage 2)",
+    "translation": "用于：缪子催化剂、磁力锁钥匙、诱引催化剂（阶段2）"
   },
   "uses.singulo.data_card_quantum_fragment": {
-    "source": "Used in: Entangled Element, Quantum Key",
-    "translation": "用于：量子纠缠元件、量子锁钥匙"
+    "source": "Used in: Entangled Element, Quantum Key, Lure Catalyst (Stage 3)",
+    "translation": "用于：量子纠缠元件、量子锁钥匙、诱引催化剂（阶段3）"
   },
   "uses.singulo.degenerate_compactor_anvil": {
     "source": "Used in: Degenerate Compactor",
@@ -11792,8 +11800,8 @@
     "translation": "用于：封印容器（奇点锁）"
   },
   "uses.singulo.exotic_matter": {
-    "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 39 more",
-    "translation": "用途：视界总线、重力场稳定器、微型黑洞容器、黑洞炸弹、霍金收集器 等 39 项"
+    "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 40 more",
+    "translation": "用途：视界总线、重力场稳定器、微型黑洞容器、黑洞炸弹、霍金收集器 等 40 项"
   },
   "uses.singulo.accelerator_focusing_magnet": {
     "source": "Used in: Particle Accelerator",
@@ -11976,8 +11984,8 @@
     "translation": "用于：彭罗斯反应堆、吸积喷流锻造炉"
   },
   "uses.singulo.crystal_memory": {
-    "source": "Used in: Decoded Record",
-    "translation": "用于：已解读的记录"
+    "source": "Used in: Decoded Record, Lure Catalyst (Stage 4)",
+    "translation": "用于：已解读的记录、诱引催化剂（阶段4）"
   },
   "uses.singulo.ruin_lamp": {
     "source": "Used in: Ruin Lamp (Amber), Ruin Lamp (Verdant), Ruin Lamp (Violet), Ruin Lamp (Crimson)",
@@ -12044,12 +12052,12 @@
     "translation": "用于：基本框架、钢板、压缩机、迁移扳手、无瑕废墟柱 等 1 个"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 102 more",
-    "translation": "用于：白色面板、黑色强化面板、白色滑动门、黑色强化玻璃、冷却塔底座 等 102 个"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 107 more",
+    "translation": "用于：白色面板、黑色强化面板、白色滑动门、黑色强化玻璃、冷却塔底座 等 107 个"
   },
   "uses.singulo.superconducting_coil": {
-    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 89 more",
-    "translation": "用途：超导线材、聚焦磁体、加速器控制器、催化反应器、低温涡轮机 等 89 项"
+    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 92 more",
+    "translation": "用途：超导线材、聚焦磁体、加速器控制器、催化反应器、低温涡轮机 等 92 项"
   },
   "uses.singulo.superconducting_wire": {
     "source": "Used in: Superconducting Cable, Accelerator Tube, Entangled Element, BE Condensate Catalyst, Degenerate Furnace Heat Exchange Tube and 4 more",
@@ -17488,8 +17496,8 @@
     "translation": "剩余 %s/%s 次"
   },
   "uses.singulo.fusion_circuit": {
-    "source": "Used in: Awakened Fusion Core, Android Memory Upgrade Bench",
-    "translation": "用途：觉醒的融合核、仿生人存储器改良台"
+    "source": "Used in: Awakened Fusion Core, Android Memory Upgrade Bench, Lure Catalyst (Stage 5)",
+    "translation": "用途：觉醒的融合核、仿生人存储器改良台、诱引催化剂（阶段5）"
   },
   "item.singulo.android_memory_shift": {
     "source": "Compact Crystal Memory (Shift)",
@@ -17950,5 +17958,625 @@
   "program.singulo.error.too_nested": {
     "source": "Expression nested too deeply (up to %s levels)",
     "translation": "表达式嵌套太深（最多 %s 层）"
+  },
+  "block.singulo.lure_beacon": {
+    "source": "Lure Beacon",
+    "translation": "诱引信标"
+  },
+  "summary.singulo.lure_beacon": {
+    "source": "Calls a ruin strike force for a base defense.",
+    "translation": "召唤废墟突击部队，进行据点防卫战。"
+  },
+  "desc.singulo.lure_beacon": {
+    "source": "Mimics a ruin signal to call a ruin strike force to your base. Put a Lure Catalyst in its slot and press Start: attack waves then arrive on a timer. The force lands in drop pods some distance away and swarms toward the beacon. Each wave is larger, and the catalyst stage sets the strength. The force strikes the beacon and you lose when it breaks. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. Every wave you hold puts rewards into the reward slots on the screen. You can retreat from the screen at any time. The defense goes on even if you fall or leave. It cannot be removed during a defense. A dedicated outpost is recommended, since fights spill into nearby machines.",
+    "translation": "模仿废墟信号，把废墟突击部队引到据点。在界面的槽位放入诱引催化剂并启动后防卫战开始，每隔一段时间就会来一波攻击。部队会乘坐空降舱成群降落在远处，向信标涌来。每一波数量都会增加，催化剂的阶段决定强度。部队会攻击信标，耐久耗尽即失败。进入距中心水平2.4格以内的敌人，即使核心被墙围住也能削减它。每守住一波，奖励就会出现在界面的奖励栏中。随时可以在界面撤收。即使玩家倒下或离开，防卫战也会继续。防卫战期间无法拆除。战斗会波及附近的机器，建议建造专用的防卫据点。"
+  },
+  "howto.singulo.lure_beacon": {
+    "source": "Made in: Crafting Table (stage 2)",
+    "translation": "制作：工作台（阶段2）"
+  },
+  "entity.singulo.drop_pod": {
+    "source": "Drop Pod",
+    "translation": "空降舱"
+  },
+  "gui.singulo.lure_beacon.start": {
+    "source": "Defense started (stage %s). Wave 1 arrives in %s s",
+    "translation": "防卫战开始（阶段%s）。第1波将在%s秒后来袭"
+  },
+  "gui.singulo.lure_beacon.wave": {
+    "source": "Wave %s incoming: %s enemies from %s",
+    "translation": "第%s波来袭：%s个敌人・%s"
+  },
+  "gui.singulo.lure_beacon.next_commander": {
+    "source": "A commander is coming",
+    "translation": "指挥官将会出现"
+  },
+  "gui.singulo.lure_beacon.retreat": {
+    "source": "Retreated after holding %s waves",
+    "translation": "已撤收（守住了%s波）"
+  },
+  "gui.singulo.lure_beacon.lost": {
+    "source": "The beacon fell after holding %s waves",
+    "translation": "信标被摧毁（守住了%s波）"
+  },
+  "gui.singulo.lure_beacon.bar.first": {
+    "source": "Defense: wave 1 in %s s",
+    "translation": "防卫战 — 距第1波还有%s秒"
+  },
+  "gui.singulo.lure_beacon.bar.wave": {
+    "source": "Defense wave %s: next in %s s, beacon %s%%",
+    "translation": "防卫战 第%s波 — 距下一波%s秒・信标 %s%%"
+  },
+  "gui.singulo.lure_beacon.dir_sep": {
+    "source": ", ",
+    "translation": "、"
+  },
+  "gui.singulo.lure_beacon.dir.0": {
+    "source": "south",
+    "translation": "南"
+  },
+  "gui.singulo.lure_beacon.dir.1": {
+    "source": "southwest",
+    "translation": "西南"
+  },
+  "gui.singulo.lure_beacon.dir.2": {
+    "source": "west",
+    "translation": "西"
+  },
+  "gui.singulo.lure_beacon.dir.3": {
+    "source": "northwest",
+    "translation": "西北"
+  },
+  "gui.singulo.lure_beacon.dir.4": {
+    "source": "north",
+    "translation": "北"
+  },
+  "gui.singulo.lure_beacon.dir.5": {
+    "source": "northeast",
+    "translation": "东北"
+  },
+  "gui.singulo.lure_beacon.dir.6": {
+    "source": "east",
+    "translation": "东"
+  },
+  "gui.singulo.lure_beacon.dir.7": {
+    "source": "southeast",
+    "translation": "东南"
+  },
+  "item.singulo.lure_catalyst_2": {
+    "source": "Lure Catalyst (Stage 2)",
+    "translation": "诱引催化剂（阶段2）"
+  },
+  "summary.singulo.lure_catalyst_2": {
+    "source": "Starts a stage 2 defense at a Lure Beacon.",
+    "translation": "在诱引信标开始阶段2的防卫战。"
+  },
+  "desc.singulo.lure_catalyst_2": {
+    "source": "A rhombic crystal holding a captured ruin signal. Load it into a Lure Beacon to call a stage 2 strike force. One is used per defense.",
+    "translation": "封存着废墟信号的菱形晶体。放入诱引信标并启动后，阶段2的部队会来袭。每次防卫战消耗1个。"
+  },
+  "howto.singulo.lure_catalyst_2": {
+    "source": "Made in: Crafting Table (stage 2)",
+    "translation": "制作：工作台（阶段2）"
+  },
+  "item.singulo.lure_catalyst_3": {
+    "source": "Lure Catalyst (Stage 3)",
+    "translation": "诱引催化剂（阶段3）"
+  },
+  "summary.singulo.lure_catalyst_3": {
+    "source": "Starts a stage 3 defense at a Lure Beacon.",
+    "translation": "在诱引信标开始阶段3的防卫战。"
+  },
+  "desc.singulo.lure_catalyst_3": {
+    "source": "A rhombic crystal holding a captured ruin signal. Load it into a Lure Beacon to call a stage 3 strike force. One is used per defense.",
+    "translation": "封存着废墟信号的菱形晶体。放入诱引信标并启动后，阶段3的部队会来袭。每次防卫战消耗1个。"
+  },
+  "howto.singulo.lure_catalyst_3": {
+    "source": "Made in: Crafting Table (stage 3)",
+    "translation": "制作：工作台（阶段3）"
+  },
+  "item.singulo.lure_catalyst_4": {
+    "source": "Lure Catalyst (Stage 4)",
+    "translation": "诱引催化剂（阶段4）"
+  },
+  "summary.singulo.lure_catalyst_4": {
+    "source": "Starts a stage 4 defense at a Lure Beacon.",
+    "translation": "在诱引信标开始阶段4的防卫战。"
+  },
+  "desc.singulo.lure_catalyst_4": {
+    "source": "A rhombic crystal holding a captured ruin signal. Load it into a Lure Beacon to call a stage 4 strike force. One is used per defense.",
+    "translation": "封存着废墟信号的菱形晶体。放入诱引信标并启动后，阶段4的部队会来袭。每次防卫战消耗1个。"
+  },
+  "howto.singulo.lure_catalyst_4": {
+    "source": "Made in: Crafting Table (stage 4)",
+    "translation": "制作：工作台（阶段4）"
+  },
+  "item.singulo.lure_catalyst_5": {
+    "source": "Lure Catalyst (Stage 5)",
+    "translation": "诱引催化剂（阶段5）"
+  },
+  "summary.singulo.lure_catalyst_5": {
+    "source": "Starts a stage 5 defense at a Lure Beacon.",
+    "translation": "在诱引信标开始阶段5的防卫战。"
+  },
+  "desc.singulo.lure_catalyst_5": {
+    "source": "A rhombic crystal holding a captured ruin signal. Load it into a Lure Beacon to call a stage 5 strike force. One is used per defense.",
+    "translation": "封存着废墟信号的菱形晶体。放入诱引信标并启动后，阶段5的部队会来袭。每次防卫战消耗1个。"
+  },
+  "howto.singulo.lure_catalyst_5": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "制作：工作台（阶段5）"
+  },
+  "gui.singulo.lure_beacon.problem.no_catalyst": {
+    "source": "Insert a Lure Catalyst",
+    "translation": "放入诱引催化剂"
+  },
+  "gui.singulo.lure_beacon.problem.disabled": {
+    "source": "Base defense is disabled on this server",
+    "translation": "此服务器已禁用据点防卫战"
+  },
+  "gui.singulo.lure_beacon.problem.peaceful": {
+    "source": "A defense cannot start on Peaceful",
+    "translation": "和平难度下无法开始防卫战"
+  },
+  "gui.singulo.lure_beacon.state.idle": {
+    "source": "Idle",
+    "translation": "待机"
+  },
+  "gui.singulo.lure_beacon.state.first": {
+    "source": "Starts in %s s",
+    "translation": "%s秒后开始"
+  },
+  "gui.singulo.lure_beacon.state.wave": {
+    "source": "Wave %s",
+    "translation": "第%s波"
+  },
+  "gui.singulo.lure_beacon.stage": {
+    "source": "Stage %s",
+    "translation": "阶段%s"
+  },
+  "gui.singulo.lure_beacon.button.start": {
+    "source": "Start",
+    "translation": "启动"
+  },
+  "gui.singulo.lure_beacon.button.retreat": {
+    "source": "Retreat",
+    "translation": "撤收"
+  },
+  "gui.singulo.lure_beacon.button.retreat_confirm": {
+    "source": "Confirm?",
+    "translation": "确定撤收？"
+  },
+  "gui.singulo.lure_beacon.tip.catalyst": {
+    "source": "Insert a Lure Catalyst",
+    "translation": "放入诱引催化剂"
+  },
+  "gui.singulo.lure_beacon.tip.catalyst_stage": {
+    "source": "Its stage sets the strength. One is used per start",
+    "translation": "催化剂的阶段决定部队强度。每次启动消耗1个"
+  },
+  "gui.singulo.lure_beacon.tip.wave": {
+    "source": "Current wave. The next one comes on a timer, even if enemies remain",
+    "translation": "当前波次。每隔一段时间就会来下一波（即使上一波的敌人还在）"
+  },
+  "gui.singulo.lure_beacon.tip.integrity": {
+    "source": "Beacon integrity %s/%s. You lose at zero. Each held wave repairs a little",
+    "translation": "信标耐久 %s/%s。耗尽即失败。每守住一波会修复一些"
+  },
+  "gui.singulo.lure_beacon.tip.next_count": {
+    "source": "Up to %s enemies in the next wave",
+    "translation": "下一波最多 %s 个敌人"
+  },
+  "gui.singulo.lure_beacon.tip.time": {
+    "source": "Time to the next wave",
+    "translation": "距下一波的时间"
+  },
+  "gui.singulo.lure_beacon.tip.start": {
+    "source": "Use one Lure Catalyst to start a defense",
+    "translation": "消耗1个诱引催化剂开始防卫战"
+  },
+  "gui.singulo.lure_beacon.tip.retreat": {
+    "source": "End the defense (press twice). Rewards are already paid per wave",
+    "translation": "结束防卫战（按两次）。奖励已在每一波发放"
+  },
+  "gui.singulo.lure_beacon.paid": {
+    "source": "Wave %s held. %s reward draws added to the beacon",
+    "translation": "守住了第%s波。已将%s次奖励放入信标"
+  },
+  "gui.singulo.lure_beacon.tip.rewards": {
+    "source": "Reward slots. Filled each time a wave is held, and with items recovered from enemies",
+    "translation": "奖励栏。每守住一波都会放入。从敌人那里取回的东西也会放进这里"
+  },
+  "gui.singulo.lure_beacon.tip.waiting": {
+    "source": "%s more items are waiting for free slots",
+    "translation": "奖励栏已满，还有%s个在等待空位"
+  },
+  "gui.singulo.lure_beacon.button.preview": {
+    "source": "Range",
+    "translation": "范围"
+  },
+  "gui.singulo.lure_beacon.tip.preview": {
+    "source": "Show the ranges as a hologram. Pods normally land between the blue circle (%s) and the orange circle (%s). Enemies inside the red circle (radius %s) wear down the core even through walls",
+    "translation": "以全息影像显示范围。部队通常降落在水蓝色圆圈（%s）与橙色圆圈（%s）之间。进入红色圆圈（半径%s）的敌人即使隔着墙也能削减核心"
+  },
+  "block.singulo.beam_turret": {
+    "source": "Particle Beam Turret",
+    "translation": "粒子束炮塔"
+  },
+  "block.singulo.jammer_tower": {
+    "source": "Ambush Jammer Tower",
+    "translation": "伏击干扰塔"
+  },
+  "block.singulo.regenerating_armor_wall": {
+    "source": "Self-Repairing Armor Wall",
+    "translation": "自修复装甲墙"
+  },
+  "block.singulo.gravity_well_trap": {
+    "source": "Gravity Well Trap",
+    "translation": "重力井陷阱"
+  },
+  "item.singulo.particle_focus_lens": {
+    "source": "Particle Focus Lens",
+    "translation": "粒子聚焦透镜"
+  },
+  "item.singulo.gravity_well_core": {
+    "source": "Gravity Well Core",
+    "translation": "重力井核心"
+  },
+  "item.singulo.regenerative_plating": {
+    "source": "Regenerative Plating",
+    "translation": "再生装甲材"
+  },
+  "item.singulo.jamming_signal_core": {
+    "source": "Jamming Signal Core",
+    "translation": "干扰信号核心"
+  },
+  "howto.singulo.beam_turret": {
+    "source": "Made in: Crafting Table (stage 2)",
+    "translation": "制作：工作台（阶段2）"
+  },
+  "howto.singulo.jammer_tower": {
+    "source": "Made in: Crafting Table (stage 2)",
+    "translation": "制作：工作台（阶段2）"
+  },
+  "howto.singulo.regenerating_armor_wall": {
+    "source": "Made in: Crafting Table (stage 2)",
+    "translation": "制作：工作台（阶段2）"
+  },
+  "howto.singulo.gravity_well_trap": {
+    "source": "Made in: Crafting Table (stage 2)",
+    "translation": "制作：工作台（阶段2）"
+  },
+  "uses.singulo.gravity_well_core": {
+    "source": "Used in: High-Threat Lure Catalyst (Stage 2), High-Threat Lure Catalyst (Stage 3), High-Threat Lure Catalyst (Stage 4), High-Threat Lure Catalyst (Stage 5), Gravity Well Trap",
+    "translation": "用于：高威胁诱引催化剂（阶段2）、高威胁诱引催化剂（阶段3）、高威胁诱引催化剂（阶段4）、高威胁诱引催化剂（阶段5）、重力井陷阱"
+  },
+  "uses.singulo.jamming_signal_core": {
+    "source": "Used in: High-Threat Lure Catalyst (Stage 2), High-Threat Lure Catalyst (Stage 3), High-Threat Lure Catalyst (Stage 4), High-Threat Lure Catalyst (Stage 5), Ambush Jammer Tower",
+    "translation": "用于：高威胁诱引催化剂（阶段2）、高威胁诱引催化剂（阶段3）、高威胁诱引催化剂（阶段4）、高威胁诱引催化剂（阶段5）、伏击干扰塔"
+  },
+  "uses.singulo.particle_focus_lens": {
+    "source": "Used in: High-Threat Lure Catalyst (Stage 2), High-Threat Lure Catalyst (Stage 3), High-Threat Lure Catalyst (Stage 4), High-Threat Lure Catalyst (Stage 5), Particle Beam Turret",
+    "translation": "用于：高威胁诱引催化剂（阶段2）、高威胁诱引催化剂（阶段3）、高威胁诱引催化剂（阶段4）、高威胁诱引催化剂（阶段5）、粒子束炮塔"
+  },
+  "uses.singulo.regenerative_plating": {
+    "source": "Used in: High-Threat Lure Catalyst (Stage 2), High-Threat Lure Catalyst (Stage 3), High-Threat Lure Catalyst (Stage 4), High-Threat Lure Catalyst (Stage 5), Self-Repairing Armor Wall",
+    "translation": "用于：高威胁诱引催化剂（阶段2）、高威胁诱引催化剂（阶段3）、高威胁诱引催化剂（阶段4）、高威胁诱引催化剂（阶段5）、自修复装甲墙"
+  },
+  "desc.singulo.beam_turret": {
+    "source": "A powered turret. Every second it fires a particle beam at the nearest visible enemy within 20 blocks (4,000 FE per shot). It never targets guard androids or tamed animals, and it works outside defenses and on other mods' enemies too.",
+    "translation": "靠电力运作的炮塔。每秒用粒子束射击20格内可见的最近敌人（每发 4,000 FE）。不会射击护卫仿生人和被驯服的动物。在防卫战之外、对其他模组的敌人也有效。"
+  },
+  "desc.singulo.jammer_tower": {
+    "source": "A powered jamming tower. Every 8 seconds it stops ruin androids and security drones within 12 blocks for 3 seconds (30,000 FE per pulse, only when there is something to stop). Commanders resist it, and breakers shrug it off after a few hits.",
+    "translation": "靠电力运作的干扰塔。每8秒让12格内的废墟仿生人和警备无人机停止3秒（每次 30,000 FE，只在有目标时消耗）。对指挥官效果较弱，破碎型被干扰几次后会挣脱。"
+  },
+  "desc.singulo.regenerating_armor_wall": {
+    "source": "A wall the strike force can knock down but never carry off. It repairs itself in place after 15 seconds (waiting while something is inside). It can be passed while down. Players can mine it normally.",
+    "translation": "防卫战的部队能把它击垮，却带不走；15秒后会在原地自行修复（里面有东西时会等待）。击垮期间可以穿过。玩家可以正常拆下回收。"
+  },
+  "desc.singulo.gravity_well_trap": {
+    "source": "When an enemy steps on it, it pulls enemies within 5 blocks to the center and roots them for 3 seconds, then rests for 10 seconds. It needs no power. Breakers shrug it off after a few hits. It works outside defenses too.",
+    "translation": "敌人踩上去时，把周围5格的敌人拉向中心并定住3秒，之后休息10秒。不需要电力。破碎型被干扰几次后会挣脱。在防卫战之外也有效。"
+  },
+  "desc.singulo.particle_focus_lens": {
+    "source": "A material found only in base defenses. The heart of a Particle Beam Turret.",
+    "translation": "只能在防卫战中获得的材料。粒子束炮塔的核心部件。"
+  },
+  "desc.singulo.gravity_well_core": {
+    "source": "A material found only in base defenses. The heart of a Gravity Well Trap.",
+    "translation": "只能在防卫战中获得的材料。重力井陷阱的核心部件。"
+  },
+  "desc.singulo.regenerative_plating": {
+    "source": "A material found only in base defenses. The core of Self-Repairing Armor Walls.",
+    "translation": "只能在防卫战中获得的材料。自修复装甲墙的核心材料。"
+  },
+  "desc.singulo.jamming_signal_core": {
+    "source": "A material found only in base defenses. The heart of an Ambush Jammer Tower.",
+    "translation": "只能在防卫战中获得的材料。伏击干扰塔的核心部件。"
+  },
+  "summary.singulo.beam_turret": {
+    "source": "Shoots nearby enemies with power.",
+    "translation": "用电力射击靠近的敌人。"
+  },
+  "summary.singulo.jammer_tower": {
+    "source": "Periodically stops nearby ruin androids and drones.",
+    "translation": "用电力定期让周围的废墟仿生人和无人机停止。"
+  },
+  "summary.singulo.regenerating_armor_wall": {
+    "source": "Repairs itself in place after being knocked down.",
+    "translation": "被击垮后过一会儿会在原地修复。"
+  },
+  "summary.singulo.gravity_well_trap": {
+    "source": "Pulls in and roots enemies that step on it.",
+    "translation": "把踩上来的敌人拉过来并定住。"
+  },
+  "summary.singulo.particle_focus_lens": {
+    "source": "Material for a Particle Beam Turret.",
+    "translation": "粒子束炮塔的材料。"
+  },
+  "summary.singulo.gravity_well_core": {
+    "source": "Material for a Gravity Well Trap.",
+    "translation": "重力井陷阱的材料。"
+  },
+  "summary.singulo.regenerative_plating": {
+    "source": "Material for Self-Repairing Armor Walls.",
+    "translation": "自修复装甲墙的材料。"
+  },
+  "summary.singulo.jamming_signal_core": {
+    "source": "Material for an Ambush Jammer Tower.",
+    "translation": "伏击干扰塔的材料。"
+  },
+  "gui.singulo.lure_beacon.button.zone": {
+    "source": "Zone %s",
+    "translation": "区域%s"
+  },
+  "gui.singulo.lure_beacon.button.clear_marks": {
+    "source": "Clear marks",
+    "translation": "清除标记"
+  },
+  "gui.singulo.lure_beacon.tip.zone": {
+    "source": "Radius of the zone where enemies may break blocks (%s blocks). Left-click widens, right-click narrows. Set it before starting. Shown as the white circle",
+    "translation": "敌人能破坏方块的区域半径（%s格）。左键扩大，右键缩小。在启动前决定。范围显示中的白色圆圈"
+  },
+  "gui.singulo.lure_beacon.tip.zone_locked": {
+    "source": "Cannot be changed during a defense",
+    "translation": "防卫战期间无法更改"
+  },
+  "gui.singulo.lure_beacon.tip.clear_marks": {
+    "source": "Clear the rebuild marks (%s; where broken blocks stood and how they faced). A mark also disappears once the original block is put back",
+    "translation": "清除重建标记（被破坏之物原本的位置和朝向，%s个）。放回原来的方块后，该标记会自动消失"
+  },
+  "gui.singulo.lure_beacon.tip.choices": {
+    "source": "Commander reward: pick one defense material (%s left, %s each)",
+    "translation": "指挥官的奖励：选择一种防御材料（剩余%s次，每次%s个）"
+  },
+  "gui.singulo.lure_beacon.zone_machines": {
+    "source": "%2$s machines and containers sit inside the breakable zone (radius %1$s). Enemies carry off what they break; defeat them to get it back",
+    "translation": "可破坏区域（半径%s）内有%s个可能被破坏的机器和容器。被破坏的东西会被敌人带走，击败敌人即可取回"
+  },
+  "gui.singulo.lure_beacon.reinforce": {
+    "source": "Reinforcements incoming: %s from %s",
+    "translation": "增援来袭：%s个・%s"
+  },
+  "gui.singulo.lure_beacon.calling": {
+    "source": "The commander is calling reinforcements (%s). Defeat or stagger it to stop them",
+    "translation": "指挥官正在呼叫增援（%s）。击败它或让它硬直即可阻止"
+  },
+  "gui.singulo.lure_beacon.call_stopped": {
+    "source": "The commander's call was interrupted",
+    "translation": "打断了指挥官的信号"
+  },
+  "gui.singulo.lure_beacon.draining": {
+    "source": "The commander is draining the shield. Go out and stop it",
+    "translation": "指挥官正在吸取护盾的电力。出去阻止它吧"
+  },
+  "gui.singulo.lure_beacon.shield_down": {
+    "source": "The shield ran dry and is down for %s s",
+    "translation": "护盾的电力耗尽了。防护中断%s秒"
+  },
+  "gui.singulo.lure_beacon.commander_down": {
+    "source": "Commander defeated. Pick a defense material on the beacon screen",
+    "translation": "击败了指挥官。可以在信标界面选择一种防御材料"
+  },
+  "gui.singulo.lure_beacon.recovered": {
+    "source": "You took back the stolen items",
+    "translation": "取回了被带走的东西"
+  },
+  "gui.singulo.android.intercept.on": {
+    "source": "Base defense: joins the interception",
+    "translation": "防卫战：参与迎击"
+  },
+  "gui.singulo.android.intercept.off": {
+    "source": "Base defense: keeps its current task",
+    "translation": "防卫战：继续当前工作"
+  },
+  "gui.singulo.android.intercept.hint": {
+    "source": "Interceptors within the beacon range drop their task to fight the strike force and return afterward. Others only answer attackers",
+    "translation": "参与迎击的护卫只要在信标范围内，就会中断工作迎击部队，结束后再回去。继续工作的护卫只回应攻击自己的对象"
+  },
+  "gui.singulo.lure_beacon.report.integrity": {
+    "source": "Beacon integrity %s/%s",
+    "translation": "信标耐久 %s/%s"
+  },
+  "gui.singulo.lure_beacon.report.enemies": {
+    "source": "Enemies out: %s",
+    "translation": "场上敌人 %s"
+  },
+  "gui.singulo.lure_beacon.report.next": {
+    "source": "Next wave in %s s",
+    "translation": "距下一波 %s秒"
+  },
+  "program.singulo.fn.raid_wave": {
+    "source": "Wave of the base defense at a nearby Lure Beacon (0 if none)",
+    "translation": "附近诱引信标防卫战的波次（没有防卫战时为 0）"
+  },
+  "program.singulo.fn.raid_core": {
+    "source": "Integrity of a nearby defending Lure Beacon (%, None if no defense)",
+    "translation": "附近正在防卫的诱引信标的耐久（%。没有防卫战时为 None）"
+  },
+  "program.singulo.fn.raid_next": {
+    "source": "Seconds to the next wave (None if no defense)",
+    "translation": "距下一波的秒数（没有防卫战时为 None）"
+  },
+  "guide.singulo.base_defense": {
+    "source": "Base Defense",
+    "translation": "据点防卫战"
+  },
+  "guide.singulo.base_defense.flow.title": {
+    "source": "How a defense goes",
+    "translation": "防卫战的流程"
+  },
+  "guide.singulo.base_defense.flow.body": {
+    "source": "Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2.4-block core reach (red circle).\nEnemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. Each wave you hold puts rewards into the reward slots and restores some integrity. Rewards include Tactical Composite, used for Mk2+ android armor plates, output amplifiers and specialty modules. High-threat forces gain 25% health and 15% attack. Each reward draw rolls twice for ruin materials. At stages 2 through 5, the chance of one defense material is 5%, 6%, 7% and 9%, respectively. You can retreat from the screen at any time.",
+    "translation": "在诱引信标的槽位放入诱引催化剂并启动后，5秒后第一波到来，之后每1分钟来一波。部队乘坐空降舱降落在距信标90〜110格的地方，向信标涌来。按范围显示按钮，可以看到降落带（水蓝色和橙色的光幕）、可破坏区域（白色光幕），以及会削减核心的半径2.4格（红色圆圈）。\n敌人攻击信标会降低耐久，耗尽即失败。进入距中心水平2.4格以内的敌人，即使核心被墙围住也能削减它。每守住一波，奖励就会出现在奖励栏中，耐久也会恢复一些。奖励中也会混有战术复合材，用于仿生人Mk2以上的装甲板、输出增幅器和特化模块。使用高威胁诱引催化剂时，部队的生命值提高25%、攻击提高15%，每次奖励抽取会抽两次废墟材料。阶段2至5获得1个防御材料的几率分别为5%、6%、7%和9%。随时可以在界面撤收。"
+  },
+  "guide.singulo.base_defense.zone.title": {
+    "source": "Breakable zone and rebuilding",
+    "translation": "可破坏区域与重建"
+  },
+  "guide.singulo.base_defense.zone.body": {
+    "source": "The strike force only breaks blocks inside the beacon's breakable zone (radius 16–48, set with the screen buttons). All troops can break obstacles the starter could mine, including android barrier glass, machines and containers. Whoever breaks a block carries it off, and you get it back by defeating them: into your inventory if you started the defense or share its team, otherwise into the reward slots. Blocks with contents come back with them.\nA blue mark shows each broken block and its facing so you can rebuild. The screen button clears the marks. Blocks the starter could not break (claims and the like) and blocks under a tier 4+ shield stay safe. All of this can be changed in the config (raidBlockBreaking, raidBreakOtherModContents).",
+    "translation": "部队只会在信标的可破坏区域（半径16〜48格，可用界面按钮调整）内破坏方块。所有部队都能破坏启动者可以开采的障碍物，包括仿生人阻挡玻璃、机器和容器。被破坏的东西由破坏它的个体带走，击败它就能当场取回（启动者或同队伙伴击败时进入物品栏，其他情况进入奖励栏）。带有内容物的方块会连同内容物一起取回。\n被破坏的位置会留下蓝色标记，显示原来的方块和朝向。可用界面按钮清除标记。启动者无法破坏的地方（领地保护等）和阶层4以上护盾内的方块不会被破坏。这些都可以在配置（raidBlockBreaking、raidBreakOtherModContents）中更改。"
+  },
+  "guide.singulo.base_defense.enemies.title": {
+    "source": "The strike force",
+    "translation": "部队的阵容"
+  },
+  "guide.singulo.base_defense.enemies.body": {
+    "source": "- Breakers: large, fast axe androids that wind up before smashing through walls. After a few disruptions they shrug them off for a while.\n- Drones: carriers come from wave 2, each hauling one android to the edge of the breakable zone, then turn hunter. Hunters come from wave 3 and shoot players and guard androids near the beacon from the air, or the beacon itself if no one is there.\n- Commanders: arrive last every fifth wave. If a shield covers the beacon, they stop outside its edge and drain the tower; once it is empty, the shield drops for a while. Without a shield, they sometimes stop to call reinforcements to a flank. Deal heavy damage during the call to stop it. Defeat a commander to pick one defense material.\n- Bridgers: from wave 1. Where there is no ground, such as a ravine, moat or cliff, or when the beacon sits up high, they place hologram scaffolds to cross or climb. The scaffolds vanish when the defense ends.\n- Hidden models: gunner, katana, spark and shift androids start to mix in from wave 10 at stage 4 and wave 6 at stage 5.",
+    "translation": "・破碎型：巨大而脚步迅速的斧型仿生人。蓄力挥锤后击破墙壁。受到几次干扰后，会暂时挣脱。\n・无人机：运送机从第2波起出现，吊着1个仿生人运到可破坏区域的边缘，放下后变为猎杀机。猎杀机从第3波起出现，从空中射击信标附近的玩家和护卫仿生人，没有对手时就射击信标。\n・指挥官：每五波在最后出现。如果信标被护盾覆盖，它会停在护盾边缘外吸取塔的电力，吸干后护盾会暂时失效。没有护盾时，它会不时停下来向侧翼呼叫增援。在呼叫期间造成大量伤害即可阻止。击败指挥官后，可以选择一种防御设施的材料。\n・架桥兵：第1波起出现。遇到峡谷、护城河、悬崖这类没有落脚处的地方，或信标位于高处时，会放置光之脚手架渡过或攀登。脚手架会在防卫战结束时消失。\n・隐藏型：阶段4从第10波、阶段5从第6波起，射击型・刀型・放电型・换装型会逐渐混入。"
+  },
+  "guide.singulo.base_defense.devices.title": {
+    "source": "Defense devices",
+    "translation": "防御设施"
+  },
+  "guide.singulo.base_defense.devices.body": {
+    "source": "Built from four materials found only in base defenses. They rarely show up in wave rewards, and defeating a commander lets you pick one. All of them work outside defenses too.\n- Particle Beam Turret: uses power to shoot the nearest visible enemy.\n- Ambush Jammer Tower: uses power to stop nearby ruin androids and drones.\n- Self-Repairing Armor Wall: knocked down but never carried off, and repairs itself.\n- Gravity Well Trap: pulls in enemies around whoever steps on it and roots them. Needs no power.\nDuring a defense, powered turrets and jammer towers within 134 blocks of the beacon are counted. Above the stage's allowance (turrets: 2, 3, 4, 6 for stages 2–5; jammer towers: 1, 1, 1, 2), every device of that kind in range uses 1.2 times the power for each one over. Guard androids are the main force; devices back them up.\nThe Factory Monitor shows the beacon's wave, integrity and time to the next wave, and each device's power.",
+    "translation": "用只能在防卫战中获得的4种材料制作。材料偶尔会混在每波的奖励中，击败指挥官时也可以选择一种。全部在防卫战之外也能运作。\n・粒子束炮塔：耗电射击可见的最近敌人。\n・伏击干扰塔：耗电让周围的废墟仿生人和无人机停止。\n・自修复装甲墙：被部队击垮也不会被带走，过一会儿会自行修复。\n・重力井陷阱：把踩上来的敌人周围的敌人拉过来并定住。不需要电力。\n防卫战期间，会统计信标134格以内有电的炮塔和干扰塔。超过各阶段的数量（炮塔：阶段2〜5为2・3・4・6台，干扰塔：1・1・1・2台）时，范围内所有同类设施每超出1台，耗电就变为1.2倍。主力是护卫仿生人，设施只是辅助。\n在工厂监视器中可以查看信标的波次、耐久、距下一波的时间，以及各设施的电力。"
+  },
+  "guide.singulo.base_defense.guards.title": {
+    "source": "Guard androids",
+    "translation": "护卫仿生人"
+  },
+  "guide.singulo.base_defense.guards.body": {
+    "source": "Guard androids head out to meet strike forces that enter the beacon's range. Turn interception off with the crosshair button on the android screen and they only answer whoever attacks them or their owner.\nPrograms can read a nearby defense with raid_wave() (current wave), raid_core() (beacon integrity in %) and raid_next() (seconds to the next wave).",
+    "translation": "护卫仿生人会出击迎战进入信标参与范围的部队。用仿生人界面的准星按钮关闭迎击后，它只会回应攻击自己或主人的对象。\n在程序中，可以用 raid_wave()（当前波次）、raid_core()（信标耐久 %）、raid_next()（距下一波的秒数）读取附近防卫战的状况。"
+  },
+  "block.singulo.raid_hologram": {
+    "source": "Hologram Scaffold",
+    "translation": "全息脚手架"
+  },
+  "desc.singulo.raid_hologram": {
+    "source": "A floor of light that strike-force bridgers place where there is no ground. It can be walked on, drops nothing when broken, and vanishes when the defense ends.",
+    "translation": "防卫战的架桥兵在没有落脚处的地方放置的光之地板。可以在上面行走。破坏后不会掉落任何东西，防卫战结束时消失。"
+  },
+  "summary.singulo.raid_hologram": {
+    "source": "A floor of light from bridgers that vanishes when the defense ends.",
+    "translation": "架桥兵放置的光之地板。防卫战结束时消失。"
+  },
+  "item.singulo.tactical_composite": {
+    "source": "Tactical Composite",
+    "translation": "战术复合材"
+  },
+  "summary.singulo.tactical_composite": {
+    "source": "A base-defense reward for Mk2+ android gear and modules.",
+    "translation": "防卫战的奖励。用于仿生人Mk2以上的装备和模块。"
+  },
+  "desc.singulo.tactical_composite": {
+    "source": "Layered carbon-weave plating stripped from strike-force armor. Holding a base-defense wave yields it as a reward. Used for android armor plates (Mk2, Mk3), output amplifiers (Mk2, Mk3) and specialty modules.",
+    "translation": "从废墟部队的装甲上剥下、由碳纤维编织板层叠而成的复合材。每守住防卫战的一波，就会作为奖励出现。是仿生人用装甲板（Mk2・Mk3）、输出增幅器（Mk2・Mk3）以及特化模块的材料。"
+  },
+  "uses.singulo.tactical_composite": {
+    "source": "Used in: Android Armor Plate Mk2, Android Armor Plate Mk3, Output Amplifier Mk2, Output Amplifier Mk3, Heavy Strike Module and 9 more",
+    "translation": "用于：仿生人用装甲板（Mk2）、仿生人用装甲板（Mk3）、输出增幅器（Mk2）、输出增幅器（Mk3）、重击模块 等 9 个"
+  },
+  "gui.singulo.defense_device.crowded": {
+    "source": "Defense overcrowded: %s/%s of this device, power use ×%s",
+    "translation": "防卫战过密：同类设施 %s/%s 台，耗电 ×%s"
+  },
+  "item.singulo.high_threat_lure_catalyst_2": {
+    "source": "High-Threat Lure Catalyst (Stage 2)",
+    "translation": "高威胁诱引催化剂（阶段2）"
+  },
+  "summary.singulo.high_threat_lure_catalyst_2": {
+    "source": "Starts a tougher, richer stage 2 defense.",
+    "translation": "开始阶段2的部队更强、奖励更多的防卫战。"
+  },
+  "desc.singulo.high_threat_lure_catalyst_2": {
+    "source": "A Lure Catalyst boosted with Tactical Composite and the four defense materials. Load it into a Lure Beacon to call a high-threat stage 2 strike force: +25% health and +15% attack. Each reward draw rolls twice for ruin materials and has a 5% chance to grant one defense material. One is used per defense.",
+    "translation": "用战术复合材和4种防御材料强化了信号的诱引催化剂。放入诱引信标启动后，会来阶段2的高威胁部队。部队的生命值提高25%，攻击提高15%。每次奖励抽取会抽两次废墟材料，并有5%的几率获得1个防御材料。每次启动消耗1个。"
+  },
+  "howto.singulo.high_threat_lure_catalyst_2": {
+    "source": "Made in: Precision Assembler (stage 2)",
+    "translation": "制作：精密组装台（阶段2）"
+  },
+  "item.singulo.high_threat_lure_catalyst_3": {
+    "source": "High-Threat Lure Catalyst (Stage 3)",
+    "translation": "高威胁诱引催化剂（阶段3）"
+  },
+  "summary.singulo.high_threat_lure_catalyst_3": {
+    "source": "Starts a tougher, richer stage 3 defense.",
+    "translation": "开始阶段3的部队更强、奖励更多的防卫战。"
+  },
+  "desc.singulo.high_threat_lure_catalyst_3": {
+    "source": "A Lure Catalyst boosted with Tactical Composite and the four defense materials. Load it into a Lure Beacon to call a high-threat stage 3 strike force: +25% health and +15% attack. Each reward draw rolls twice for ruin materials and has a 6% chance to grant one defense material. One is used per defense.",
+    "translation": "用战术复合材和4种防御材料强化了信号的诱引催化剂。放入诱引信标启动后，会来阶段3的高威胁部队。部队的生命值提高25%，攻击提高15%。每次奖励抽取会抽两次废墟材料，并有6%的几率获得1个防御材料。每次启动消耗1个。"
+  },
+  "howto.singulo.high_threat_lure_catalyst_3": {
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "制作：精密组装台（阶段3）"
+  },
+  "item.singulo.high_threat_lure_catalyst_4": {
+    "source": "High-Threat Lure Catalyst (Stage 4)",
+    "translation": "高威胁诱引催化剂（阶段4）"
+  },
+  "summary.singulo.high_threat_lure_catalyst_4": {
+    "source": "Starts a tougher, richer stage 4 defense.",
+    "translation": "开始阶段4的部队更强、奖励更多的防卫战。"
+  },
+  "desc.singulo.high_threat_lure_catalyst_4": {
+    "source": "A Lure Catalyst boosted with Tactical Composite and the four defense materials. Load it into a Lure Beacon to call a high-threat stage 4 strike force: +25% health and +15% attack. Each reward draw rolls twice for ruin materials and has a 7% chance to grant one defense material. One is used per defense.",
+    "translation": "用战术复合材和4种防御材料强化了信号的诱引催化剂。放入诱引信标启动后，会来阶段4的高威胁部队。部队的生命值提高25%，攻击提高15%。每次奖励抽取会抽两次废墟材料，并有7%的几率获得1个防御材料。每次启动消耗1个。"
+  },
+  "howto.singulo.high_threat_lure_catalyst_4": {
+    "source": "Made in: Precision Assembler (stage 4)",
+    "translation": "制作：精密组装台（阶段4）"
+  },
+  "item.singulo.high_threat_lure_catalyst_5": {
+    "source": "High-Threat Lure Catalyst (Stage 5)",
+    "translation": "高威胁诱引催化剂（阶段5）"
+  },
+  "summary.singulo.high_threat_lure_catalyst_5": {
+    "source": "Starts a tougher, richer stage 5 defense.",
+    "translation": "开始阶段5的部队更强、奖励更多的防卫战。"
+  },
+  "desc.singulo.high_threat_lure_catalyst_5": {
+    "source": "A Lure Catalyst boosted with Tactical Composite and the four defense materials. Load it into a Lure Beacon to call a high-threat stage 5 strike force: +25% health and +15% attack. Each reward draw rolls twice for ruin materials and has a 9% chance to grant one defense material. One is used per defense.",
+    "translation": "用战术复合材和4种防御材料强化了信号的诱引催化剂。放入诱引信标启动后，会来阶段5的高威胁部队。部队的生命值提高25%，攻击提高15%。每次奖励抽取会抽两次废墟材料，并有9%的几率获得1个防御材料。每次启动消耗1个。"
+  },
+  "howto.singulo.high_threat_lure_catalyst_5": {
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
+  },
+  "uses.singulo.lure_catalyst_2": {
+    "source": "Used in: High-Threat Lure Catalyst (Stage 2)",
+    "translation": "用于：高威胁诱引催化剂（阶段2）"
+  },
+  "uses.singulo.lure_catalyst_3": {
+    "source": "Used in: High-Threat Lure Catalyst (Stage 3)",
+    "translation": "用于：高威胁诱引催化剂（阶段3）"
+  },
+  "uses.singulo.lure_catalyst_4": {
+    "source": "Used in: High-Threat Lure Catalyst (Stage 4)",
+    "translation": "用于：高威胁诱引催化剂（阶段4）"
+  },
+  "uses.singulo.lure_catalyst_5": {
+    "source": "Used in: High-Threat Lure Catalyst (Stage 5)",
+    "translation": "用于：高威胁诱引催化剂（阶段5）"
+  },
+  "gui.singulo.lure_beacon.start_threat": {
+    "source": "High-threat defense started (stage %s): a tougher force for richer rewards. Wave 1 arrives in %s s",
+    "translation": "高威胁防卫战已开始（阶段%s）。部队更强，奖励更多。%s秒后第1波到来"
   }
 }

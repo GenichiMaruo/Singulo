@@ -190,6 +190,12 @@ public final class Stage5WormholeGameTests {
         helper.runAtTickTime(5, () -> {
             IItemHandler items = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(portA), null);
             helper.assertTrue(items != null && items.getSlots() == 0, "番号がちがうのにつながった");
+            a.setChannel(43);
+            helper.assertTrue(a.active(), "点灯判定に向こう側の同番号ポートは要らない");
+            b.setChannel(43);
+            helper.assertTrue(a.connected() && items.getSlots() == 27, "点灯後の最初の搬送で現在の接続先が見えない");
+            a.setChannel(42);
+            helper.assertFalse(a.connected(), "番号変更後に以前の接続先が残っている");
             b.setChannel(42);
             helper.runAfterDelay(2, () -> {
                 IItemHandler linked = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(portA), null);
@@ -198,6 +204,35 @@ public final class Stage5WormholeGameTests {
                 b.setChannel(128);
                 helper.assertTrue(b.channel() == 0, "127を超えた番号が0に戻らない");
                 helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "forge", timeoutTicks = 30)
+    public static void wormholePortRankCrossesChunksAndTracksReloads(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos base = helper.absolutePos(new BlockPos(8, 3, 9));
+        BlockPos center = new BlockPos((base.getX() + 15) & ~15, base.getY(), base.getZ());
+        level.setBlockAndUpdate(center, SinguloBlocks.WORMHOLE_MOUTH.get().defaultBlockState());
+        var mouth = (WormholeMouthBlockEntity) level.getBlockEntity(center);
+        mouth.setData(new WormholeData(level.random.nextLong(), 0, true));
+        for (BlockPos pos : new BlockPos[]{center.west(), center.east(8), center.east(9)}) {
+            level.setBlockAndUpdate(pos, SinguloBlocks.WORMHOLE_PORT.get().defaultBlockState());
+        }
+        helper.runAtTickTime(3, () -> {
+            var across = (WormholePortBlockEntity) level.getBlockEntity(center.west());
+            var boundary = (WormholePortBlockEntity) level.getBlockEntity(center.east(8));
+            var outside = (WormholePortBlockEntity) level.getBlockEntity(center.east(9));
+            helper.assertTrue(mouth.rankOf(across) > 0 && mouth.rankOf(boundary) > mouth.rankOf(across)
+                    && mouth.rankOf(outside) == 0, "Wrong chunk or radius boundary in port ranking");
+            across.onChunkUnloaded();
+            helper.runAfterDelay(1, () -> {
+                helper.assertTrue(mouth.rankOf(across) == 0, "Unloaded port retained its rank");
+                across.onLoad();
+                helper.runAfterDelay(1, () -> {
+                    helper.assertTrue(mouth.rankOf(across) > 0, "Reloaded port did not regain its rank");
+                    helper.succeed();
+                });
             });
         });
     }

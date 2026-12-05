@@ -168,7 +168,7 @@ public class HandbookScreen extends Screen {
         });
         int stage = industrialStage();
         loadChapters(stage);
-        chapters.add(1, progressChapter(stage));
+        chapters.add(Math.min(1, chapters.size()), progressChapter(stage));
         if (!ClientRecords.decoded().isEmpty()) chapters.add(recordsChapter());
         chapters.add(supportersChapter());
         // Discovery can insert or remove chapters between visits, including on a world change.
@@ -415,8 +415,12 @@ public class HandbookScreen extends Screen {
         if (conn == null) {
             return false;
         }
+        ResourceLocation name = ResourceLocation.tryBuild(Singulo.MODID, id);
+        if (name == null) {
+            return false;
+        }
         ClientAdvancements adv = conn.getAdvancements();
-        AdvancementHolder holder = adv.get(Singulo.id(id));
+        AdvancementHolder holder = adv.get(name);
         if (holder == null) {
             return false;
         }

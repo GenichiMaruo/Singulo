@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.android.AndroidKind;
 import io.github.genichimaruo.singulo.generated.GeneratedContent;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import io.github.genichimaruo.singulo.ruin.AncientRecords;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -42,23 +43,23 @@ public final class GuideGameTests {
 
     @GameTest(template = EMPTY)
     public static void advancementsAreLoaded(GameTestHelper helper) {
-        var advancements = helper.getLevel().getServer().getAdvancements();
+        var server = helper.getLevel().getServer();
+        var advancements = server.getAdvancements();
         for (String id : new String[]{"root", "tower", "ignite", "records"}) {
             AdvancementHolder h = advancements.get(Singulo.id(id));
             helper.assertTrue(h != null, "進捗 " + id + " が読み込まれていない");
+        }
+        var files = net.minecraft.resources.FileToIdConverter.json("advancement");
+        for (var resource : files.listMatchingResources(server.getResourceManager()).keySet()) {
+            if (!resource.getNamespace().equals(Singulo.MODID)) continue;
+            var id = files.fileToId(resource);
+            helper.assertTrue(advancements.get(id) != null, "定義を読み込めない進捗: " + id);
         }
         helper.succeed();
     }
     /** mock helper は isCreative() が常に true。生存者の条件には実プレイヤーを使う。 */
     private static ServerPlayer player(GameTestHelper helper, java.util.UUID id) {
-        var server = helper.getLevel().getServer();
-        var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(
-                new com.mojang.authlib.GameProfile(id, "stage6-challenger"), false);
-        var player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
-        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
-        new io.netty.channel.embedded.EmbeddedChannel(connection);
-        server.getPlayerList().placeNewPlayer(connection, player, cookie);
-        io.github.genichimaruo.singulo.test.harness.TestScope.ownPlayer(helper, player);
+        var player = TestScope.loggedInPlayer(helper, id, "stage6-challenger");
         var pos = helper.absolutePos(new net.minecraft.core.BlockPos(4, 2, 4));
         player.teleportTo(helper.getLevel(), pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
         player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);

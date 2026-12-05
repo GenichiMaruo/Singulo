@@ -87,7 +87,13 @@ public final class Stage4GameTests {
         c.items().setStackInSlot(0, new ItemStack(item("compressed_block_1"), 8));
         helper.runAtTickTime(60, () -> {
             helper.assertTrue(c.items().getStackInSlot(c.type().outputSlot()).isEmpty(), "混成でない Lv1 8個で Lv2 ができた");
-            helper.succeed();
+            helper.assertTrue(c.items().getStackInSlot(0).getCount() == 8, "不足している8個を消費した");
+            c.items().setStackInSlot(0, new ItemStack(item("compressed_block_1"), 9));
+            helper.succeedWhen(() -> {
+                ItemStack result = c.items().getStackInSlot(c.type().outputSlot());
+                helper.assertTrue(result.is(item("compressed_block_2")) && result.getCount() == 1
+                        && c.items().getStackInSlot(0).isEmpty(), "通常のLv1を9個入れてもLv2が1個できない");
+            });
         });
     }
 

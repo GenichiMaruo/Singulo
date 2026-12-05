@@ -71,16 +71,26 @@ sourceSets {
         if (selected.any { !(it ==~ /[A-Za-z][A-Za-z0-9]*GameTests/) }) {
             throw new GradleException('testClasses expects comma-separated GameTests class names')
         }
-        for (name in selected) {
-            if (fileTree('src/gameTest/java').matching { include "**/${name}.java" }.isEmpty()) {
+        if (!selected.isEmpty()) {
+            java.destinationDirectory.set(layout.buildDirectory.dir('classes/java/gameTestSelected'))
+        }
+        def patterns = selected.collect { name ->
+            // Keep the original Android suite selectable after splitting it into focused classes.
+            def pattern = name == 'AndroidGameTests' ? '**/test/android/*GameTests.java' : "**/${name}.java"
+            if (fileTree('src/gameTest/java').matching { include pattern }.isEmpty()) {
                 throw new GradleException("Unknown GameTest class: ${name}")
             }
+            return pattern
         }
-        java.include(selected.isEmpty() ? ['**/*GameTests.java'] : selected.collect { "**/${it}.java" })
+        java.include(selected.isEmpty() ? ['**/*GameTests.java'] : patterns)
         java.include('**/test/TestBuild.java', '**/test/harness/**')
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
     }
+}
+tasks.named('compileGameTestJava', JavaCompile) {
+    // A different selection must invalidate incremental compilation, including classes from the previous selection.
+    inputs.property('selectedGameTestClasses', providers.gradleProperty('testClasses').orElse(''))
 }
 sourceSets.main.java.exclude('**/*GameTests.java', '**/test/TestBuild.java')
 tasks.named('processGameTestResources') {

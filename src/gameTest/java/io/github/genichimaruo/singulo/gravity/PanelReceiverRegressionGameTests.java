@@ -23,6 +23,26 @@ public final class PanelReceiverRegressionGameTests {
         return helper.getBlockEntity(RECEIVER);
     }
 
+    @GameTest(template = "empty")
+    public static void partialPowerPreservesPayerOrderAcrossPanelCosts(GameTestHelper helper) {
+        // Pooled receivers at 0, 1 and 3; buffered receivers at 2, 4 and 5; receiver 6 has unloaded.
+        long[] balances = {10, 5, 5, 10, 22, 60, -1};
+        boolean[] pooled = {true, true, false, true, false, false, false};
+        PanelPowerBudget funds = new PanelPowerBudget(balances, pooled, 25);
+        helper.assertTrue(funds.pay(3, 20) == 3, "Equal pooled contributions must credit the nearest receiver first");
+        helper.assertTrue(funds.pay(6, 27) == 5, "High-cost panel failed to reach the last buffer");
+        helper.assertTrue(funds.pay(6, 20) == 4, "High-cost search skipped an eligible buffer for the lower cost");
+        helper.assertTrue(funds.pay(6, 27) == 5, "A buffer with enough energy left must be reused");
+        helper.assertTrue(funds.pay(6, 5) == 1, "Depleted pooled receivers hid the next contribution");
+        helper.assertTrue(funds.pay(6, 5) == 2, "A cheaper panel missed the first eligible buffer");
+        helper.assertTrue(funds.pay(6, 20) == -1, "Insufficient buffered balances cannot be combined");
+        PanelPowerBudget nextTick = new PanelPowerBudget(balances, pooled, 0);
+        helper.assertTrue(nextTick.pay(2, 0) == 2 && nextTick.pay(6, 0) == -1, "Free panels require a present nearest receiver");
+        helper.assertTrue(java.util.Arrays.equals(balances, new long[]{0, 0, 0, 0, 2, 6, -1}),
+                "Remaining balances do not match the panel charges");
+        helper.succeed();
+    }
+
     private static void tick(GameTestHelper helper, GravityReceiverBlockEntity receiver) {
         receiver.requestScan();
         GravityReceiverBlockEntity.serverTick(helper.getLevel(), helper.absolutePos(RECEIVER), helper.getBlockState(RECEIVER), receiver);

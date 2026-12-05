@@ -357,17 +357,23 @@ public final class FluidPipeNetwork {
         if (origin == null) return 0;
         long cycle = level.getGameTime() / INTERVAL;
         beginCycle(cycle);
+        offered |= action.execute();
+        // Every route shares this inlet. A pump can also have reserved it through an earlier simulated delivery.
+        long inletRoom = remaining(origin, origin.capacity);
+        if (pump != null && action.simulate()) inletRoom -= pump.pipeReservations().getOrDefault(origin, 0L);
+        int requested = fluid.getAmount();
+        long limit = Math.min(requested, inletRoom);
+        if (limit <= 0) return 0;
         BlockPos source = face == null ? null : inlet.relative(face);
         BlockPos owner = source == null || !level.isLoaded(source) ? source : ownerOf(level, source);
         BlockPos intake = pump == null ? null : pump.sourceOwner();
-        int remaining = fluid.getAmount();
+        int transferred = 0;
         Map<Object, Long> reserved = pump != null ? pump.pipeReservations() : action.simulate() ? new IdentityHashMap<>() : Map.of();
         Set<BlockPos> counted = action.simulate() ? new HashSet<>() : Set.of();
         routing = true;
         try {
-            offered |= action.execute();
             int index = Math.floorMod(cycle, endpoints.size());
-            for (int n = 0; n < endpoints.size() && valid && remaining > 0; n++) {
+            for (int n = 0; n < endpoints.size() && valid && transferred < limit; n++) {
                 Endpoint e = endpoints.get(index);
                 if (++index == endpoints.size()) index = 0;
                 if (!level.isLoaded(e.pos) || !canReach(origin, e.node) || e.pos.equals(source)) continue;
@@ -377,6 +383,7 @@ public final class FluidPipeNetwork {
                 if (target == null) continue;
                 if (level.getBlockEntity(e.pos) instanceof WormholePortBlockEntity wormhole) target = wormhole.pipeFluids();
                 if (!PipeFluidFilter.accepts(target, fluid)) continue;
+                int remaining = requested - transferred;
                 int want = Math.min(remaining, target.fill(fluid.copyWithAmount(remaining), FluidAction.SIMULATE));
                 if (want <= 0 || !valid) continue;
                 Path path = path(origin, e.node);
@@ -386,9 +393,9 @@ public final class FluidPipeNetwork {
                     // Multiple faces of a tank (including its multiblock ports) share storage.
                     if (pump != null) room = pump.sendTo(receiver, target, fluid, room);
                     if (room <= 0) continue;
-                    remaining -= room;
-                    if (pump != null || remaining > 0) reserve(reserved, path, room);
-                    if (remaining == 0) break;
+                    transferred += room;
+                    if (pump != null || transferred < limit) reserve(reserved, path, room);
+                    if (transferred >= limit) break;
                     counted.add(receiver);
                     continue;
                 }
@@ -397,10 +404,10 @@ public final class FluidPipeNetwork {
                 if (sent > 0) {
                     account(path, sent);
                     sample(path, source, e.pos, fluid, sent);
-                    remaining -= sent;
+                    transferred += sent;
                 }
             }
-            return fluid.getAmount() - remaining;
+            return transferred;
         } finally {
             routing = false;
         }
@@ -430,7 +437,7 @@ public final class FluidPipeNetwork {
     }
 
     private boolean canReach(Node from, Node to) {
-        return remaining(from, from.capacity) > 0 && remaining(to, to.capacity) > 0
+        return remaining(to, to.capacity) > 0
                 && (openComponents == null || openComponents.get(from) == openComponents.get(to));
     }
 

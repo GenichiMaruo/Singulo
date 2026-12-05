@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.data.RuntimeLifecycle;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.machine.*;
 import io.github.genichimaruo.singulo.recipe.*;
@@ -8,11 +9,19 @@ import io.github.genichimaruo.singulo.registry.SinguloRecipes;
 import java.util.*;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.gametest.*;
 
 @GameTestHolder(Singulo.MODID)
 @PrefixGameTestTemplate(false)
 public final class RecipeIndexGameTests {
+    private static final List<String> DEDICATED = List.of("tidal_spindle", "accretion_jet_forge");
+
+    private static List<RecipeHolder<MachineRecipe>> legacyStationOrder(GameTestHelper h, String station) {
+        return RecipeTweaks.adjustAll(h.getLevel().getRecipeManager().getAllRecipesFor(SinguloRecipes.MACHINE.get()))
+                .stream().filter(holder -> station.equals(holder.value().station())).toList();
+    }
+
     private static List<RecipeHolder<MachineRecipe>> legacy(GameTestHelper h, MachineType type) {
         var raw = h.getLevel().getRecipeManager().getAllRecipesFor(SinguloRecipes.MACHINE.get()).stream()
                 .filter(r -> r.value().station().equals(type.id())).toList();
@@ -32,6 +41,11 @@ public final class RecipeIndexGameTests {
             h.assertTrue(MachineBlockEntity.massRecipes(h.getLevel(), type).equals(expected.stream()
                     .filter(r -> r.value().isMassRecipe()).sorted(Comparator.comparing(r -> r.id().toString())).toList()),
                     "Mass recipe order changed for " + type);
+        }
+        for (String station : DEDICATED) {
+            var recipes = MachineRecipeIndex.inManagerOrder(h.getLevel(), station);
+            h.assertTrue(!recipes.isEmpty() && recipes.equals(legacyStationOrder(h, station)), "Dedicated recipe values or order changed for " + station);
+            h.assertTrue(recipes == MachineRecipeIndex.inManagerOrder(h.getLevel(), station), "Dedicated lookup rebuilt " + station);
         }
         // Reuse is a correctness invariant; expensive timing comparisons are opt-in.
         var stable = MachineBlockEntity.stationRecipes(h.getLevel(), MachineType.PRECISION_ASSEMBLER);
@@ -60,6 +74,14 @@ public final class RecipeIndexGameTests {
         try {
             manager.replaceRecipes(List.of());
             h.assertTrue(MachineBlockEntity.stationRecipes(h.getLevel(), MachineType.KILN).isEmpty(), "Reload kept removed recipes");
+            for (String station : DEDICATED) {
+                h.assertTrue(MachineRecipeIndex.inManagerOrder(h.getLevel(), station).isEmpty(), "Reload kept removed recipes for " + station);
+            }
+            manager.replaceRecipes(original.reversed());
+            for (String station : DEDICATED) {
+                h.assertTrue(MachineRecipeIndex.inManagerOrder(h.getLevel(), station).equals(legacyStationOrder(h, station)),
+                        "Dedicated controller lost the replacement manager's candidate order for " + station);
+            }
         } finally { manager.replaceRecipes(original); }
         h.assertTrue(MachineBlockEntity.stationRecipes(h.getLevel(), MachineType.KILN).equals(before), "Recipes not restored");
         h.succeed();
@@ -68,15 +90,27 @@ public final class RecipeIndexGameTests {
     @GameTest(template = "empty", batch = "recipe_index_config")
     public static void indexedValuesFollowConfigurationChanges(GameTestHelper h) {
         int old = ServerConfig.TIME_CRYSTAL_GROWTH_TICKS.get();
+        double oldStageTime = ServerConfig.STAGE5_TIME_MULTIPLIER.get();
         try {
             var before = MachineBlockEntity.stationRecipes(h.getLevel(), MachineType.TIME_CRYSTAL_INCUBATOR);
+            var previousSpindle = MachineRecipeIndex.inManagerOrder(h.getLevel(), "tidal_spindle");
             ServerConfig.TIME_CRYSTAL_GROWTH_TICKS.set(1234);
+            ServerConfig.STAGE5_TIME_MULTIPLIER.set(oldStageTime == 2.0 ? 3.0 : 2.0);
             RecipeTweaks.invalidate();
             var changed = MachineBlockEntity.stationRecipes(h.getLevel(), MachineType.TIME_CRYSTAL_INCUBATOR);
             h.assertTrue(changed != before && changed.equals(legacy(h, MachineType.TIME_CRYSTAL_INCUBATOR)), "Changed config kept old recipe values");
             h.assertTrue(changed.stream().anyMatch(r -> r.value().time() == 1234), "New growth time absent");
+            var spindle = MachineRecipeIndex.inManagerOrder(h.getLevel(), "tidal_spindle");
+            h.assertTrue(spindle.getFirst().value().time() != previousSpindle.getFirst().value().time(), "Cached spindle kept its previous duration");
+            for (String station : DEDICATED) {
+                h.assertTrue(MachineRecipeIndex.inManagerOrder(h.getLevel(), station).equals(legacyStationOrder(h, station)),
+                        "Dedicated controller kept stale config values for " + station);
+            }
+            RuntimeLifecycle.tagsUpdated(new TagsUpdatedEvent(h.getLevel().registryAccess(), false, false));
+            h.assertTrue(MachineRecipeIndex.inManagerOrder(h.getLevel(), "tidal_spindle") != spindle, "Tag rebinding kept the old recipe snapshot");
         } finally {
             ServerConfig.TIME_CRYSTAL_GROWTH_TICKS.set(old);
+            ServerConfig.STAGE5_TIME_MULTIPLIER.set(oldStageTime);
             RecipeTweaks.invalidate();
         }
         h.succeed();

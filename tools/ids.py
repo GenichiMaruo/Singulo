@@ -884,3 +884,7 @@ MOD.update(_PROGRAM_IDS)
 # 0.24.0 アンドロイドの改良
 from upgrade_content import IDS as _UPGRADE_IDS
 MOD.update(_UPGRADE_IDS)
+
+# 0.25.0 拠点防衛戦（誘引ビーコン）
+from raid_content import IDS as _RAID_IDS
+MOD.update(_RAID_IDS)

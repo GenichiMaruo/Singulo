@@ -18,7 +18,7 @@ NeoForge ModDevGradle プロジェクトの `libs/` に対応するSingulo JAR�
 
 ```groovy
 dependencies {
-    implementation files('libs/Singulo-0.21.0-1.21.1N.jar')
+    implementation files('libs/Singulo-0.24.0-1.21.1N.jar')
 }
 ```
 
@@ -28,7 +28,7 @@ dependencies {
 [[dependencies.example_addon]]
 modId="singulo"
 type="required"
-versionRange="[0.21.0,0.22.0)"
+versionRange="[0.24.0,0.25.0)"
 ordering="AFTER"
 side="BOTH"
 ```

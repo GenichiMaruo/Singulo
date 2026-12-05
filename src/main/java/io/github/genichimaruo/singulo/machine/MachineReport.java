@@ -8,12 +8,14 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -253,17 +255,22 @@ public record MachineReport(State state, Component label, List<Component> detail
         }
         var ops = registries.createSerializationContext(NbtOps.INSTANCE);
         State state = State.values()[Math.floorMod(t.getByte("state"), State.values().length)];
-        Component label = ComponentSerialization.CODEC.parse(ops, t.get("label")).result().orElse(Component.empty());
+        Component label = t.contains("label") ? ComponentSerialization.CODEC.parse(ops, t.get("label")).result().orElse(Component.empty())
+                : Component.empty();
         List<Component> details = new ArrayList<>();
         for (Tag e : t.getList("details", Tag.TAG_COMPOUND)) {
-            ComponentSerialization.CODEC.parse(ops, ((CompoundTag) e).get("c")).result().ifPresent(details::add);
+            Tag component = ((CompoundTag) e).get("c");
+            if (component != null) ComponentSerialization.CODEC.parse(ops, component).result().ifPresent(details::add);
         }
         ItemStack catalyst = t.contains("catalyst") ? ItemStack.parseOptional(registries, t.getCompound("catalyst")) : ItemStack.EMPTY;
         List<ItemStack> missing = new ArrayList<>();
         for (Tag e : t.getList("missing", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) e;
-            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(c.getString("id")));
-            missing.add(new ItemStack(item, c.getInt("count")));
+            ResourceLocation id = ResourceLocation.tryParse(c.getString("id"));
+            int count = c.getInt("count");
+            if (id != null && count > 0) {
+                BuiltInRegistries.ITEM.getOptional(id).ifPresent(item -> missing.add(new ItemStack(item, count)));
+            }
         }
         return new MachineReport(state, label, details, t.getInt("progress"), t.getInt("max"), t.getLong("energy"), t.getLong("capacity"),
                 t.getInt("consume"), t.getInt("produce"), catalyst, t.getFloat("fill"), missing, t.getInt("blocking"));

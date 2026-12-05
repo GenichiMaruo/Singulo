@@ -5,13 +5,6 @@ import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
-import com.mojang.authlib.GameProfile;
-import io.netty.channel.embedded.EmbeddedChannel;
-import java.util.UUID;
-import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -43,16 +36,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class FacilityReconstructionGameTests {
     private FacilityReconstructionGameTests() {}
-
-    private static ServerPlayer player(GameTestHelper helper) {
-        var level = helper.getLevel();
-        var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "rebuild-tester"), false);
-        var player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
-        var connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
-        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
-        return TestScope.ownPlayer(helper, player);
-    }
 
     @GameTest(template = "empty", batch = "facility_reconstruction", timeoutTicks = 400)
     public static void oldRotatedFacilityRequiresWarningAndRebuildsOnlyOnce(GameTestHelper helper) {
@@ -99,7 +82,7 @@ public final class FacilityReconstructionGameTests {
         BlockPos newVault = current.filterBlocks(newOrigin, settings, SinguloBlocks.RUIN_CACHE.get()).getFirst().pos();
         var glass = current.filterBlocks(newOrigin, settings, SinguloBlocks.PRESSURE_GLASS.get()).getFirst().pos();
         level.setBlock(glass, Blocks.OBSIDIAN.defaultBlockState(), Block.UPDATE_CLIENTS);
-        var player = player(helper);
+        var player = TestScope.loggedInPlayer(helper, "rebuild-tester");
         var item = SinguloItems.FACILITY_RECONSTRUCTOR.get();
         player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         var held = new ItemStack(item);
@@ -191,7 +174,7 @@ public final class FacilityReconstructionGameTests {
                 && RuinReconstruction.plan(level, anchor) == null,
                 "Undefeated Android boss room not restricted to Creative");
 
-        var player = player(helper);
+        var player = TestScope.loggedInPlayer(helper, "rebuild-tester");
         var item = SinguloItems.FACILITY_RECONSTRUCTOR.get();
         var held = new ItemStack(item);
         player.setItemInHand(InteractionHand.MAIN_HAND, held);

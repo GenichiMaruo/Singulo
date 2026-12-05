@@ -44,6 +44,32 @@ public final class ConduitCoverGameTests {
         ConduitCover.use(stack, h.getBlockState(AT), h.getLevel(), pos, player, InteractionHand.MAIN_HAND, hit);
     }
 
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void savedConduitInlayUsesHostMaterialAndCanBeRemoved(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos pos = h.absolutePos(AT);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var bare = SinguloBlocks.COPPER_WIRE.get().defaultBlockState();
+        h.setBlock(AT, bare.setValue(ConduitCover.PROPERTY, ConduitCover.State.BLOCK));
+        var covered = h.getBlockState(AT);
+        var entity = level.getBlockEntity(pos);
+        var tag = entity.saveWithFullMetadata(level.registryAccess());
+        var pipe = SinguloBlocks.FLUID_PIPE.get().defaultBlockState().setValue(ConduitCover.PROPERTY, ConduitCover.State.BLOCK);
+        ConduitCover.save(tag, pipe);
+        entity.loadWithComponents(tag, level.registryAccess());
+
+        var blast = new net.minecraft.world.level.Explosion(level, null, pos.getX(), pos.getY(), pos.getZ(), 1, false,
+                net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);
+        h.assertTrue(covered.getExplosionResistance(level, pos, blast) == bare.getExplosionResistance(level, pos, blast)
+                        && covered.getDestroyProgress(player, level, pos) == bare.getDestroyProgress(player, level, pos)
+                        && covered.canEntityDestroy(level, pos, player) == bare.canEntityDestroy(level, pos, player)
+                        && covered.getSoundType(level, pos, player) == bare.getSoundType(level, pos, player),
+                "A nested conduit did not use the host cable's properties");
+        h.assertTrue(ConduitCover.takeOne(level, pos).is(pipe.getBlock().asItem()) && cover(h) == ConduitCover.State.FRAME,
+                "The saved inlay could not be recovered");
+        h.succeed();
+    }
+
     /**
      * 0.23.0: 掘るのに道具の要るブロック（黒曜石）を入れたカバーは、それを掘れる道具でないと外れない。素手でも移設レンチでも外れず、
      * ダイヤモンドのツルハシなら外れる。道具の要らないブロック（木材）は、これまでどおり素手で外れる。

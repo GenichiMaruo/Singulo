@@ -18,14 +18,16 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /** Development-only: compare every actual lightmap pixel against the same world's clear-noon reference. */
 @EventBusSubscriber(modid = Singulo.MODID, value = Dist.CLIENT)
 public final class RayleighReviewHarness {
     private static final BlockPos SAMPLE = new BlockPos(3, 241, 3);
-    private static int phase, ticks, wait;
+    private static int phase, ticks, wait, worldFrames;
     private static volatile boolean ready;
     private static int[] reference;
+    private static int[] brightFloor, darkFloor;
     private static Path output() { return Path.of(System.getProperty("singulo.rayleighOutput")); }
     private static void require(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
     private static void prepare(ServerLevel level) {
@@ -48,17 +50,29 @@ public final class RayleighReviewHarness {
         texture.updateLightTexture(1);
         var field = LightTexture.class.getDeclaredField("lightPixels"); field.setAccessible(true); return (NativeImage) field.get(texture);
     }
-    private static void capture(Minecraft mc, String name) throws Exception {
-        try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) { image.writeToFile(output().resolve(name + ".png")); }
+    private static int[] sampleFloor(NativeImage image) {
+        int x = image.getWidth() / 2, y = image.getHeight() / 2;
+        return new int[] {image.getPixelRGBA(x, y), image.getPixelRGBA(x - 30, y), image.getPixelRGBA(x + 30, y),
+                image.getPixelRGBA(x, y - 30), image.getPixelRGBA(x, y + 30)};
+    }
+    private static int[] capture(Minecraft mc, String name) throws Exception {
+        try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+            image.writeToFile(output().resolve(name + ".png"));
+            return sampleFloor(image);
+        }
     }
     private static void roof(ServerLevel level, boolean on) {
         for (int x = 0; x <= 6; x++) for (int z = 0; z <= 6; z++) level.setBlockAndUpdate(new BlockPos(x, 246, z),
                 SinguloBlocks.LAB_RAYLEIGH_PANEL.get().defaultBlockState().setValue(RayleighPanelBlock.LIT, on));
     }
     @SubscribeEvent
+    public static void worldRendered(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL && ready && phase >= 1 && phase <= 8) worldFrames++;
+    }
+    @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) throws Exception {
         Minecraft mc = Minecraft.getInstance();
-        if (++ticks > 20 * 240) throw new AssertionError("Rayleigh review timed out, phase=" + phase);
+        if (++ticks > 20 * 240) throw new AssertionError("Rayleigh review timed out, phase=" + phase + ", world frames=" + worldFrames);
         if (mc.screen instanceof net.minecraft.client.gui.screens.BackupConfirmScreen) {
             for (var widget : mc.screen.children()) if (widget instanceof net.minecraft.client.gui.components.Button button
                     && button.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents label
@@ -73,7 +87,7 @@ public final class RayleighReviewHarness {
             Files.createDirectories(output()); phase = 1;
             mc.getSingleplayerServer().execute(() -> prepare(mc.getSingleplayerServer().overworld())); return;
         }
-        if (!ready || phase == 5) return;
+        if (!ready || phase == 9) return;
         // Directly setting server weather strengths can suppress vanilla's transition packet.
         // Apply the same prescribed review weather on the client so repeated runs start identically.
         mc.level.getLevelData().setRaining(phase != 1);
@@ -83,7 +97,23 @@ public final class RayleighReviewHarness {
         mc.player.setNoGravity(true); mc.player.setDeltaMovement(Vec3.ZERO);
         mc.player.setYRot(180); mc.player.setXRot(48);
         mc.options.fov().set(60);
-        if (++wait < 150) return;
+        if (phase > 4) {
+            if (++wait < 45 || worldFrames < 2) return;
+            boolean on = phase % 2 == 0;
+            require(RayleighSky.light(mc.level, SAMPLE) == (on ? 15 : 0), "Panel state did not reach the client in phase " + phase);
+            try (var frame = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+                require(java.util.Arrays.equals(sampleFloor(frame), on ? brightFloor : darkFloor),
+                        "Stationary Sodium terrain retained the previous lighting in phase " + phase);
+            }
+            if (phase == 8) {
+                Singulo.LOGGER.info("SINGULO_SODIUM_POWER_CYCLES_COMPLETE 4");
+                finish(mc);
+            } else nextSodiumCycle(mc);
+            return;
+        }
+        if (++wait < 150 || worldFrames < 2) return;
+        Singulo.LOGGER.info("SINGULO_RAYLEIGH_WORLD_FRAMES phase={} renders={}", phase, worldFrames);
+        worldFrames = 0;
         NativeImage image = lightmap(mc);
         if (net.neoforged.fml.ModList.get().isLoaded("distanthorizons")) DistantHorizonsReviewHarness.verify(image);
         require(image.getWidth() == 16 && image.getHeight() == 512, "No separate local-noon lightmap rows");
@@ -95,7 +125,7 @@ public final class RayleighReviewHarness {
                 require(image.getPixelRGBA(x, 256 + y) == reference[y * 16 + x], "Contiguous noon ramp differs from reference");
                 require(image.getPixelRGBA(x, y * 16) == reference[y * 16 + x], "Local-noon lightmap differs from vanilla noon at " + x + "," + y);
             }
-            capture(mc, "01-clear-noon-reference");
+            brightFloor = capture(mc, "01-clear-noon-reference");
             phase = 2; wait = 0; ready = false;
             mc.getSingleplayerServer().execute(() -> {
                 var level = mc.getSingleplayerServer().overworld(); roof(level, true);
@@ -131,14 +161,40 @@ public final class RayleighReviewHarness {
         } else if (phase == 3) {
             require(RayleighSky.light(mc.level, SAMPLE) == 0 && mc.level.getBrightness(LightLayer.SKY, SAMPLE) == 0, "Switching off leaves ghost sunlight");
             require((net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level, SAMPLE) & RayleighLighting.NOON) == 0, "Switched-off panel retains local-noon rendering");
-            capture(mc, "03-unpowered-rainy-night");
+            darkFloor = capture(mc, "03-unpowered-rainy-night");
+            if (net.neoforged.fml.ModList.get().isLoaded("sodium")) {
+                Class.forName("io.github.genichimaruo.singulo.client.SodiumNoonReviewHarness")
+                        .getMethod("verifyUnpoweredTexture", NativeImage.class).invoke(null, image);
+            }
             phase = 4; wait = 0; ready = false;
             mc.getSingleplayerServer().execute(() -> { roof(mc.getSingleplayerServer().overworld(), true); ready = true; });
         } else {
             require(mc.level.getBrightness(LightLayer.SKY, SAMPLE) == 15, "Re-enabling panel did not relight client");
             capture(mc, "04-repowered-rainy-night");
-            Files.writeString(output().resolve("done.txt"), "256/256 artificial lightmap pixels equal vanilla clear noon\n256/256 pixels remain identical during rainy midnight\noutside lightmap retains night/weather\nclient SKY=15 / raw darkened=15\npower off SKY=0, no stale noon marker\npower on SKY=15 restored\nNeoForge smooth light pipeline and entity renderer retain local noon\n4 terrain screenshots\n");
-            Singulo.LOGGER.info("SINGULO_RAYLEIGH_COMPLETE 256 4"); phase = 5; mc.stop();
+            if (net.neoforged.fml.ModList.get().isLoaded("sodium")) {
+                for (int i = 0; i < brightFloor.length; i++) for (int shift = 0; shift <= 16; shift += 8) {
+                    require(((brightFloor[i] >>> shift) & 255) - ((darkFloor[i] >>> shift) & 255) >= 100,
+                            "Sodium floor did not darken for the power-off reference");
+                }
+                nextSodiumCycle(mc);
+            } else finish(mc);
         }
+    }
+
+    private static void nextSodiumCycle(Minecraft mc) {
+        phase++; wait = 0; worldFrames = 0; ready = false;
+        boolean on = phase % 2 == 0;
+        // Exercise a panel change while Sodium also has an ordinary rebuild of the floor to process.
+        mc.levelRenderer.setSectionDirtyWithNeighbors(SAMPLE.getX() >> 4, SAMPLE.getY() >> 4, SAMPLE.getZ() >> 4);
+        mc.getSingleplayerServer().execute(() -> { roof(mc.getSingleplayerServer().overworld(), on); ready = true; });
+    }
+
+    private static void finish(Minecraft mc) throws Exception {
+        if (net.neoforged.fml.ModList.get().isLoaded("sodium")) {
+            Class.forName("io.github.genichimaruo.singulo.client.SodiumNoonReviewHarness")
+                    .getMethod("verifyLightmapBinding").invoke(null);
+        }
+        Files.writeString(output().resolve("done.txt"), "256/256 artificial lightmap pixels equal vanilla clear noon\n256/256 pixels remain identical during rainy midnight\noutside lightmap retains night/weather\nclient SKY=15 / raw darkened=15\npower off SKY=0, no stale noon marker\npower on SKY=15 restored\nNeoForge smooth light pipeline and entity renderer retain local noon\n4 terrain screenshots\n");
+        Singulo.LOGGER.info("SINGULO_RAYLEIGH_COMPLETE 256 4"); phase = 9; mc.stop();
     }
 }

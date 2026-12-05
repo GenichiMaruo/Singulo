@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import java.util.List;
 
 import net.minecraft.world.entity.player.Player;
@@ -133,7 +134,8 @@ public class ShieldTowerBlockEntity extends CatalystDeviceBlockEntity {
 
     @Override
     protected void apply(ServerLevel world, CatalystHelper.Effect effect, boolean active) {
-        int now = active ? Math.min(5, CatalystHelper.tierOf(catalyst())) : 0;
+        // 防衛戦の指揮官に電力を吸い尽くされると、しばらく守りが切れる（0.25.0）
+        int now = active && world.getGameTime() >= overloadUntil ? Math.min(5, CatalystHelper.tierOf(catalyst())) : 0;
         if (now != protection) {
             protection = now;
             world.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
@@ -154,7 +156,8 @@ public class ShieldTowerBlockEntity extends CatalystDeviceBlockEntity {
         int r = radius();
         Vec3 c = Vec3.atCenterOf(axis());
         for (Mob mob : world.getEntitiesOfClass(Mob.class, new AABB(axis()).inflate(r),
-                m -> m instanceof Enemy && !m.getType().is(Tags.EntityTypes.BOSSES) && m.position().distanceToSqr(c) <= (double) r * r)) {
+                m -> m instanceof Enemy && !m.getType().is(Tags.EntityTypes.BOSSES) && m.position().distanceToSqr(c) <= (double) r * r
+                        && !(m instanceof io.github.genichimaruo.singulo.raid.Raider raider && raider.raider()))) {   // 防衛戦の部隊は押し返さない
             Vec3 out = mob.position().subtract(c).multiply(1, 0, 1);
             out = out.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : out.normalize();
             mob.setDeltaMovement(out.scale(0.8).add(0, 0.2, 0));
@@ -227,7 +230,7 @@ public class ShieldTowerBlockEntity extends CatalystDeviceBlockEntity {
         super.loadAdditional(tag, registries);
         firstCheck = true;
         if (tag.contains("permit")) {
-            permit.deserializeNBT(registries, tag.getCompound("permit"));
+            FixedInventory.load(permit, registries, tag.getCompound("permit"));
         }
         if (tag.contains("protection")) {
             int p = tag.getInt("protection");
@@ -340,6 +343,35 @@ public class ShieldTowerBlockEntity extends CatalystDeviceBlockEntity {
         protection = 0;
         ports.onRemoved(getLevel());
         super.setRemoved();
+    }
+
+    /** 防衛戦の指揮官に電力を吸い尽くされ、守りが切れている間（ゲーム時刻。保存しない）。 */
+    private long overloadUntil;
+
+    /** 電力を吸い尽くされた: until まで守りを切る（0.25.0）。 */
+    public void overload(long until) {
+        overloadUntil = Math.max(overloadUntil, until);
+        setChanged();
+    }
+
+    /** ドームの中心。 */
+    public Vec3 domeCenter() {
+        return Vec3.atCenterOf(axis());
+    }
+
+    /** その位置を守っている、指定の段階以上のシールドの塔（0.25.0）。 */
+    public static java.util.List<ShieldTowerBlockEntity> covering(Level world, Vec3 pos, int minLevel) {
+        Set<ShieldTowerBlockEntity> set = ACTIVE.get(world);
+        if (set == null || set.isEmpty()) {
+            return java.util.List.of();
+        }
+        java.util.List<ShieldTowerBlockEntity> out = new java.util.ArrayList<>();
+        for (ShieldTowerBlockEntity s : set) {
+            if (s.covers(pos, minLevel)) {
+                out.add(s);
+            }
+        }
+        return out;
     }
 
     /** その位置を、指定の段階以上のシールドが守っているか。 */

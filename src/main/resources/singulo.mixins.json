@@ -38,7 +38,11 @@
     "SodiumRayleighVertexMixin",
     "SodiumRayleighColorMixin",
     "SodiumRayleighShaderMixin",
+    "SodiumRayleighRebuildMixin",
+    "SodiumLightTextureMixin",
     "DistantHorizonsLightmapMixin",
+    "FlywheelLightShaderMixin",
+    "FlywheelLightTextureMixin",
     "GlassStairsWaterMixin"
   ]
 }

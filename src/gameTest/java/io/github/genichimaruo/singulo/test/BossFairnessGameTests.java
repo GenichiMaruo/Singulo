@@ -7,6 +7,7 @@ import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.ruin.BossScaling;
 import io.github.genichimaruo.singulo.ruin.LastArchivist;
 import io.github.genichimaruo.singulo.ruin.RuinBoss;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.lang.reflect.Method;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -50,14 +51,7 @@ public final class BossFairnessGameTests {
 
     /** サバイバルの挑戦者を feet に立たせる（サーバーにつながった本物のプレイヤー）。 */
     private static ServerPlayer survivor(GameTestHelper helper, Vec3 feet) {
-        var server = helper.getLevel().getServer();
-        var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(
-                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "challenger"), false);
-        ServerPlayer p = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
-        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
-        new io.netty.channel.embedded.EmbeddedChannel(connection);
-        server.getPlayerList().placeNewPlayer(connection, p, cookie);
-        io.github.genichimaruo.singulo.test.harness.TestScope.ownPlayer(helper, p);
+        ServerPlayer p = TestScope.loggedInPlayer(helper, "challenger");
         p.setGameMode(GameType.SURVIVAL);
         p.teleportTo(helper.getLevel(), feet.x, feet.y, feet.z, 0, 0);
         helper.assertTrue(!p.isCreative() && p.isAlive(), "サバイバルの挑戦者を用意できない");

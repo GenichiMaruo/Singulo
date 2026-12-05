@@ -18,6 +18,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.GlStateBackup;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -26,6 +27,8 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
 /**
@@ -97,6 +100,10 @@ public final class GravitationalLensing {
         return !SOURCES.isEmpty();
     }
 
+    static boolean needsWorldDepth() {
+        return hasSources() && shader != null && !shaderPackInUse() && enabled();
+    }
+
     /** このフレームのレンズを足す。radius はアインシュタイン半径（ブロック）、strength は 0〜1。 */
     public static void add(Vec3 pos, float radius, float strength) {
         add(pos, radius, strength, radius * 2.5F);
@@ -104,6 +111,7 @@ public final class GravitationalLensing {
 
     /** region: 歪みが及ぶ球の半径（ブロック）。リアクターなら内側の空洞に収める。 */
     public static void add(Vec3 pos, float radius, float strength, float region) {
+        if (shadowPass()) return;
         SOURCES.add(new Source(pos, radius, strength, Math.max(region, radius * 1.2F), LensType.BLACK_HOLE, null));
     }
 
@@ -115,6 +123,7 @@ public final class GravitationalLensing {
 
     static boolean addBlackHole(LensGroup group, Vec3 pos, float radius, float simpleRadius, float strength, float region,
                                 Vec3 diskNormal, float inner, float outer, float beaming, float brightness, float swirl) {
+        if (shadowPass()) return false;
         boolean detailed = !(shader == null || !enabled() || shaderPackInUse());
         float lensRadius = detailed ? radius : simpleRadius;
         Disk disk = detailed ? new Disk(diskNormal.normalize(), inner, outer, beaming, brightness, swirl) : null;
@@ -128,6 +137,7 @@ public final class GravitationalLensing {
     }
 
     static void addDistortion(LensGroup group, Vec3 pos, float radius, float strength, float region) {
+        if (shadowPass()) return;
         SOURCES.add(new Source(pos, radius, strength, Math.max(region, radius * 1.2F), LensType.DISTORTION, null, group));
     }
 
@@ -215,10 +225,11 @@ public final class GravitationalLensing {
 
     /** Iris 系のシェーダーパックを使っているか（Iris の公開 API をリフレクションで呼ぶ。入っていなければ false）。 */
     private static java.lang.reflect.Method shaderPackCheck;
+    private static java.lang.reflect.Method shadowPassCheck;
     private static Object irisApi;
     private static boolean irisLooked;
 
-    static boolean shaderPackInUse() {
+    private static void findIris() {
         if (!irisLooked) {
             irisLooked = true;
             if (ModList.get().isLoaded("iris") || ModList.get().isLoaded("oculus")) {
@@ -226,16 +237,34 @@ public final class GravitationalLensing {
                     Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
                     irisApi = api.getMethod("getInstance").invoke(null);
                     shaderPackCheck = api.getMethod("isShaderPackInUse");
+                    try {
+                        shadowPassCheck = api.getMethod("isRenderingShadowPass");
+                    } catch (NoSuchMethodException ignored) {
+                        // Older APIs still provide shader-pack detection.
+                    }
                 } catch (ReflectiveOperationException | LinkageError e) {
                     Singulo.LOGGER.warn("Iris の API が見つからない（重力レンズはシェーダーパックなしの扱いにする）: {}", e.toString());
                 }
             }
         }
-        if (shaderPackCheck == null) {
+    }
+
+    static boolean shaderPackInUse() {
+        findIris();
+        return irisFlag(shaderPackCheck);
+    }
+
+    private static boolean shadowPass() {
+        findIris();
+        return irisFlag(shadowPassCheck);
+    }
+
+    private static boolean irisFlag(java.lang.reflect.Method check) {
+        if (check == null) {
             return false;
         }
         try {
-            return (boolean) shaderPackCheck.invoke(irisApi);
+            return (boolean) check.invoke(irisApi);
         } catch (ReflectiveOperationException e) {
             return false;
         }
@@ -358,13 +387,14 @@ public final class GravitationalLensing {
      */
     static void beforeTranslucent(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) return;
-        if (SOURCES.isEmpty() || shader == null || !enabled() || shaderPackInUse()) {
+        if (!needsWorldDepth()) {
             return;
         }
         try {
             applyWithJets(event, true);
         } finally {
             SOURCES.clear();
+            AndroidWeaponLight.finishLensing();
         }
     }
 
@@ -466,6 +496,36 @@ public final class GravitationalLensing {
             passes[i] = Math.min(passes[i], MAX_PASSES - 1);
             passCount = Math.max(passCount, passes[i] + 1);
         }
+        var glState = new GlStateBackup();
+        GlStateManager._backupGlState(glState);
+        var previousShader = RenderSystem.getShader();
+        int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        int activeTexture = GlStateManager._getActiveTexture();
+        int sampler0 = RenderSystem.getShaderTexture(0), sampler1 = RenderSystem.getShaderTexture(1);
+        RenderSystem.activeTexture(GL13.GL_TEXTURE1);
+        int texture1 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        int texture0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        try (var bindings = new FramebufferBindings()) {
+            RenderSystem.disableScissor();
+            drawPasses(main, depthSource, proj, draws, passes, passCount, useDepth, writeDepth);
+        } finally {
+            RenderSystem.setShaderTexture(0, sampler0);
+            RenderSystem.setShaderTexture(1, sampler1);
+            RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+            RenderSystem.bindTexture(texture0);
+            RenderSystem.activeTexture(GL13.GL_TEXTURE1);
+            RenderSystem.bindTexture(texture1);
+            RenderSystem.activeTexture(activeTexture);
+            RenderSystem.setShader(() -> previousShader);
+            GlStateManager._glUseProgram(program);
+            GlStateManager._restoreGlState(glState);
+        }
+    }
+
+    private static void drawPasses(RenderTarget main, RenderTarget depthSource, Matrix4f proj, List<Draw> draws,
+                                   int[] passes, int passCount, boolean useDepth, boolean writeDepth) {
+        int w = main.width, h = main.height;
         if (copy == null || copy.width != w || copy.height != h || copy.isStencilEnabled() != depthSource.isStencilEnabled()) {
             if (copy != null) {
                 copy.destroyBuffers();
@@ -485,13 +545,11 @@ public final class GravitationalLensing {
 
         shader.safeGetUniform("InvProj").set(new Matrix4f(proj).invert());
         shader.safeGetUniform("DepthParams").set(proj.m22(), proj.m32());
-        shader.safeGetUniform("Aspect").set(aspect);
+        shader.safeGetUniform("Aspect").set((float) w / h);
         shader.safeGetUniform("Focal").set(proj.m11() * 0.5F);
         shader.safeGetUniform("UseDepth").set(useDepth ? 1.0F : 0.0F);
         // drawWithShader は描く直前に SamplerN を RenderSystem のシェーダーテクスチャで上書きするので、
         // setSampler ではなくそちらに画面のコピーを渡す（でないと別のテクスチャを読んで画面が真っ黒になる）
-        int previous = RenderSystem.getShaderTexture(0);
-        int previousDepth = RenderSystem.getShaderTexture(1);
         RenderSystem.setShaderTexture(0, copy.getColorTextureId());
         // 深度: 球より手前のものを歪めないのに使う（コピーしたもの。シェーダーパック使用時は読まない）
         RenderSystem.setShaderTexture(1, copy.getDepthTextureId());
@@ -507,20 +565,23 @@ public final class GravitationalLensing {
         }
         RenderSystem.disableBlend();
         RenderSystem.setShader(() -> shader);
+        drawLayer(main, depthSource, draws, passes, passCount, useDepth, writeDepth, false);
+        // The translucent weapon layer is composited with glass later. Refract its color and depth
+        // now, while the same ordered lenses and camera projection are still available.
+        RenderTarget weapons = writeDepth ? AndroidWeaponLight.lensTarget() : null;
+        if (weapons != null) drawLayer(weapons, weapons, draws, passes, passCount, true, true, true);
+    }
+
+    private static void drawLayer(RenderTarget target, RenderTarget depthSource, List<Draw> draws, int[] passes,
+                                  int passCount, boolean useDepth, boolean writeDepth, boolean weaponLayer) {
+        shader.safeGetUniform("WeaponLayer").set(weaponLayer ? 1 : 0);
         for (int pass = 0; pass < passCount; pass++) {
-            // 深度に書かないときは、深度のコピーは最初の1回でよい（書くときは毎回、前の回の影の奥行きを含めて写す）
-            copyScreen(main, depthSource, w, h, useDepth && (pass == 0 || writeDepth));
+            // With depth writes, each pass must see the previous pass's occluders.
+            copyScreen(target, depthSource, target.width, target.height, useDepth && (pass == 0 || writeDepth));
             for (int i = 0; i < passes.length; i++) {
-                if (passes[i] == pass) {
-                    drawLens(draws.get(i));
-                }
+                if (passes[i] == pass) drawLens(draws.get(i));
             }
         }
-        RenderSystem.setShaderTexture(0, previous);
-        RenderSystem.setShaderTexture(1, previousDepth);
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        RenderSystem.depthMask(true);
-        RenderSystem.enableDepthTest();
     }
 
     /** 円盤の光をたどる範囲（シェーダーでは外側の半径の 1.25 倍の球）が画面に写る範囲を rect に足す。カメラがそばにあれば画面全体。 */

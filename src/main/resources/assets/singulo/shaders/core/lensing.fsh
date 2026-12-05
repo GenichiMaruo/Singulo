@@ -40,6 +40,7 @@ uniform float Focal;
 // 1 なら深度で手前のものを除く。0 なら深度を使わない（Iris 系のシェーダーパック使用時。深度バッファが読めないため、
 // 球の範囲の中をすべて奥の景色とみなす）
 uniform float UseDepth;
+uniform int WeaponLayer;
 
 in vec2 texCoord;
 
@@ -119,7 +120,8 @@ vec2 insideShadow(vec2 p, inout mat2 J, vec4 l, vec4 sph, vec2 d, float r, vec2 
 // far は「周りの景色の平均の色に置き換える割合」、farAt はその色を取るレンズ（中心x, 中心y, 球の半径）
 // clean: ワールドに黒い球や影を描いていない（シェーダーが円盤を描く）。影の真後ろの景色が画面のコピーに残っている
 vec2 lens(vec2 p, inout mat2 J, vec4 l, vec4 sph, bool clean, inout float ring, inout float dark, inout float far,
-          inout vec3 farAt) {
+          inout vec3 farAt, out bool clipped) {
+    clipped = false;
     if (l.z <= 0.0 || l.w <= 0.0) {
         return p;
     }
@@ -217,6 +219,7 @@ vec2 lens(vec2 p, inout mat2 J, vec4 l, vec4 sph, bool clean, inout float ring, 
     // 色を取るのも奥の景色からだけ。曲がった先がレンズより手前のブロックなら、
     // そこに当たらない範囲でいちばん大きく曲げる（二分探索。手前のものを写し込んで二重に見せない）
     if (dist(p + s * scale) < back) {
+        clipped = true;
         float lo = 0.0;
         float hi = scale;
         for (int i = 0; i < 7; i++) {
@@ -347,7 +350,7 @@ vec4 traceDiskAt(vec2 uv, vec4 da, vec4 dn, vec4 dp) {
 }
 
 // 1画素が写す範囲（J で決まる楕円）を、長い方向に4点、短い方向はミップマップのぼかしでならして読む
-vec3 sampleScreen(vec2 p, mat2 J) {
+vec4 sampleScreen(vec2 p, mat2 J) {
     vec2 size = vec2(textureSize(Sampler0, 0));
     // テクセル単位の楕円の軸: T Tᵀ の固有ベクトル
     vec2 cx = J[0] * size;
@@ -366,41 +369,41 @@ vec3 sampleScreen(vec2 p, mat2 J) {
     vec2 gMajor = axis * major / size;
     vec2 gMinor = vec2(-axis.y, axis.x) * minor / size;
     if (major <= 1.5) {
-        return textureGrad(Sampler0, clamp(p, LO, HI), gMajor, gMinor).rgb;
+        return textureGrad(Sampler0, clamp(p, LO, HI), gMajor, gMinor);
     }
     vec2 g = gMajor * 0.25;
-    vec3 sum = vec3(0.0);
+    vec4 sum = vec4(0.0);
     for (int i = 0; i < 4; i++) {
         float o = (float(i) - 1.5) * 0.25;
-        sum += textureGrad(Sampler0, clamp(p + gMajor * o, LO, HI), g, gMinor).rgb;
+        sum += textureGrad(Sampler0, clamp(p + gMajor * o, LO, HI), g, gMinor);
     }
     return sum * 0.25;
 }
 
-// 核に沿う帯だけを屈折させる。色は同じ側の少し外から取り、核を横切った機体を反対側へ写し込まない。
-vec3 remnantBand() {
-    vec2 delta = texCoord - Lens.xy;
-    float r = length(delta * vec2(Aspect, 1.0));
-    float u = (r - Lens.z) / (Sphere.z - Lens.z);
-    if (u <= 0.0 || u >= 1.0 || dist(texCoord) <= Sphere.x) discard;
-    // 内縁と外縁で位置も傾きも元に戻る。
-    float bell = 4.0 * u * (1.0 - u);
-    float shift = 0.30 * (Sphere.z - Lens.z) * Lens.w * bell * bell;
-    vec2 q = texCoord + delta * (shift / r);
+// Mipmaps can contain the foreground even when the centre of a sample is just behind its silhouette.
+// At an occlusion edge, reconstruct the color only from the visible background taps.
+vec4 sampleBehind(vec2 q, float front, out float depth) {
     ivec2 size = textureSize(Sampler0, 0);
     vec2 pos = q * vec2(size) - 0.5;
     ivec2 base = ivec2(floor(pos));
     vec2 f = fract(pos);
-    vec3 original = texelFetch(Sampler0, ivec2(gl_FragCoord.xy), 0).rgb;
-    vec3 col = original;
+    vec4 original = texelFetch(Sampler0, ivec2(gl_FragCoord.xy), 0);
+    vec4 col = original;
+    depth = sceneDepth();
+    float strongest = 0.0;
     // 補間する4画素それぞれで前後を判定する。細いローターや刀の縁も背景色に混ざらない。
     for (int y = 0; y <= 1; ++y) {
         for (int x = 0; x <= 1; ++x) {
             ivec2 tap = base + ivec2(x, y);
             if (any(lessThan(tap, ivec2(0))) || any(greaterThanEqual(tap, size))) continue;
-            if (dist((vec2(tap) + 0.5) / vec2(size)) <= Sphere.x) continue;
+            if (dist((vec2(tap) + 0.5) / vec2(size)) <= front) continue;
             float weight = (x == 0 ? 1.0 - f.x : f.x) * (y == 0 ? 1.0 - f.y : f.y);
-            col += weight * (texelFetch(Sampler0, tap, 0).rgb - original);
+            vec4 sampleColor = texelFetch(Sampler0, tap, 0);
+            col += weight * (sampleColor - original);
+            if (WeaponLayer != 0 && weight > strongest && any(notEqual(sampleColor, vec4(0.0)))) {
+                strongest = weight;
+                depth = texelFetch(Sampler1, tap, 0).r;
+            }
         }
     }
     return col;
@@ -408,8 +411,16 @@ vec3 remnantBand() {
 
 void main() {
     if (Sphere.w < 0.0) {
-        fragColor = vec4(remnantBand(), 1.0);
-        gl_FragDepth = sceneDepth();
+        vec2 delta = texCoord - Lens.xy;
+        float r = length(delta * vec2(Aspect, 1.0));
+        float u = (r - Lens.z) / (Sphere.z - Lens.z);
+        if (u <= 0.0 || u >= 1.0 || dist(texCoord) <= Sphere.x) discard;
+        float bell = 4.0 * u * (1.0 - u);
+        float shift = 0.30 * (Sphere.z - Lens.z) * Lens.w * bell * bell;
+        float depth;
+        vec4 color = sampleBehind(texCoord + delta * (shift / r), Sphere.x, depth);
+        fragColor = WeaponLayer != 0 ? color : vec4(color.rgb, 1.0);
+        gl_FragDepth = depth;
         return;
     }
     float ring = 0.0;
@@ -418,19 +429,29 @@ void main() {
     vec3 farAt = vec3(0.5, 0.5, 0.0);
     vec2 size = vec2(textureSize(Sampler0, 0));
     mat2 J = mat2(1.0 / size.x, 0.0, 0.0, 1.0 / size.y);
-    vec2 p = lens(texCoord, J, Lens, Sphere, Disk.w > 0.0, ring, dark, far, farAt);
+    bool clipped;
+    vec2 p = lens(texCoord, J, Lens, Sphere, Disk.w > 0.0, ring, dark, far, farAt, clipped);
     vec4 disk = traceDiskAt(texCoord, Disk, DiskN, DiskP);
     // 何も変えない所は描かない（描く範囲は長方形なので、重なるレンズの結果を四隅で上書きしないように）
     if (p == texCoord && ring <= 0.0 && dark <= 0.0 && far <= 0.0 && disk.a <= 0.0) {
         discard;
     }
-    vec3 col;
-    if (p == texCoord) {
-        // 歪みのない所は元の画素をそのまま読む（画面全体がぼやけないように）
-        col = textureLod(Sampler0, p, 0.0).rgb;
+    float sampleDepth;
+    vec4 source;
+    if (clipped) {
+        source = sampleBehind(p, Sphere.x - Sphere.y, sampleDepth);
     } else {
-        col = sampleScreen(p, J);
+        source = p == texCoord ? textureLod(Sampler0, p, 0.0) : sampleScreen(p, J);
+        if (WeaponLayer != 0) sampleDepth = texture(Sampler1, clamp(p, LO, HI)).r;
     }
+    if (WeaponLayer != 0) {
+        // Premultiplied weapon light is composited with terrain later. Move its depth with
+        // its color, and let the main scene supply the disk, ring and background light once.
+        fragColor = source * (1.0 - clamp(far, 0.0, 1.0)) * (1.0 - clamp(dark, 0.0, 1.0)) * (1.0 - disk.a);
+        gl_FragDepth = max(dark, disk.a) > 0.5 ? min(sampleDepth, depthOf(Sphere.x)) : sampleDepth;
+        return;
+    }
+    vec3 col = source.rgb;
     if (far > 0.0 || ring > 0.0) {
         // 周りの景色の平均の色: 歪みの球のすぐ外の4か所を、1テクセルが画面の 1/8 ほどを覆う段のミップマップで読む
         // （球の中は黒い影や円盤で占められているので含めない）

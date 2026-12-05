@@ -22,12 +22,18 @@
         "item": "singulo:toroidal_magnetic_coil"
       },
       "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:tactical_composite"
+      },
+      "count": 2
     }
   ],
   "shape": [
     "     ",
     " B B ",
-    "  A  ",
+    " DAD ",
     "  C  ",
     "     "
   ],

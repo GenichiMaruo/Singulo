@@ -17,12 +17,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -36,6 +40,56 @@ public final class LabGameTests {
     private static final String EMPTY = "empty";
 
     private LabGameTests() {}
+
+    @GameTest(template = EMPTY)
+    public static void labSkipsUnusableTemplatesAndShallowSites(GameTestHelper helper) {
+        var templates = helper.getLevel().getStructureManager();
+        java.util.function.Function<String, Vec3i> size = name -> templates.getOrCreate(LabPieces.Room.id(name)).getSize();
+        for (Vec3i invalid : List.of(Vec3i.ZERO, new Vec3i(2 * LabLayout.REACH + 2, 9, 7))) {
+            helper.assertTrue(LabLayout.tryCreate(17, name -> name.equals(LabLayout.BOSS) ? invalid : size.apply(name),
+                    1000, 2000, -30).isEmpty(), "必須の部屋が置けない候補を採用した");
+        }
+        var plan = LabLayout.tryCreate(17, name -> name.equals(LabLayout.OUTDOOR[0]) ? Vec3i.ZERO : size.apply(name),
+                1000, 2000, -30).orElseThrow();
+        helper.assertTrue(plan.rooms.stream().anyMatch(room -> room.name().equals(LabLayout.OUTDOOR[1])), "利用できる屋外室を置けなかった");
+        var builder = new StructurePiecesBuilder();
+        LabStructure.addPieces(builder, templates, 17, 1000, 2000, -30, 70, (x, z) -> -30);
+        helper.assertTrue(builder.build().pieces().isEmpty(), "浅い候補に耐圧殻だけが残った");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void labPiecesRecoverIncompleteGeometry(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var context = StructurePieceSerializationContext.fromLevel(level);
+        var box = new BoundingBox(1, 1, 1, 7, 7, 7);
+        var hull = new LabPieces.Hull(box, List.of(box)).createTag(context);
+        var rooms = hull.getList("rooms", Tag.TAG_INT_ARRAY);
+        rooms.add(0, new IntArrayTag(new int[]{1, 2}));
+        rooms.add(new IntArrayTag(new int[]{7, 1, 1, 1, 7, 7}));
+        rooms.add(new IntArrayTag(new int[]{Integer.MAX_VALUE, 1, 1, Integer.MAX_VALUE, 7, 7}));
+        var restored = new LabPieces.Hull(context, hull).createTag(context).getList("rooms", Tag.TAG_INT_ARRAY);
+        helper.assertTrue(restored.size() == 1 && java.util.Arrays.equals(restored.getIntArray(0), LabPower.write(box)),
+                "正常な部屋の範囲を復元できなかった");
+        var roomTag = new LabPieces.Room(level.getStructureManager(), LabLayout.REACTOR, BlockPos.ZERO,
+                net.minecraft.world.level.block.Rotation.NONE, box).createTag(context);
+        roomTag.remove("facility");
+        roomTag.putString("name", "Missing Room");
+        var room = new LabPieces.Room(context, roomTag);
+        helper.assertTrue(!room.createTag(context).contains("facility") && room.bossCache(level) == null, "不正な部屋に範囲や目印が残った");
+        var corridor = new LabPieces.Corridor(List.of(new BlockPos(1, 1, 1), new BlockPos(5, 1, 1)), 1).createTag(context);
+        corridor.getList("points", Tag.TAG_INT_ARRAY).add(1, new IntArrayTag(new int[]{2}));
+        helper.assertTrue(new LabPieces.Corridor(context, corridor).createTag(context).getList("points", Tag.TAG_INT_ARRAY).isEmpty(),
+                "不明な折れ点をまたぐ廊下が復元された");
+        var doors = new LabPieces.Doors(List.of(new int[]{3, 3, 1, 1, 1}), 1).createTag(context);
+        var walls = doors.getList("walls", Tag.TAG_INT_ARRAY);
+        walls.add(new IntArrayTag(new int[]{3, 3, 0, 1}));
+        walls.add(new IntArrayTag(new int[]{3}));
+        var saved = new LabPieces.Doors(context, doors).createTag(context).getList("walls", Tag.TAG_INT_ARRAY);
+        helper.assertTrue(saved.size() == 2 && saved.getIntArray(0)[4] == 1 && saved.getIntArray(1)[4] == 0,
+                "復元できる出入口とその隔壁設定を保持できなかった");
+        helper.succeed();
+    }
 
     // ------------------------------------------------------------------ 部屋の並び
 

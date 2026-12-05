@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.nature;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import net.minecraft.core.BlockPos;
@@ -119,7 +120,7 @@ public abstract class EnvironmentCollectorBlockEntity extends BlockEntity implem
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        output.deserializeNBT(registries, tag.getCompound("output"));
+        FixedInventory.load(output, registries, tag.getCompound("output"));
         progress = tag.getDouble("progress");
     }
 }

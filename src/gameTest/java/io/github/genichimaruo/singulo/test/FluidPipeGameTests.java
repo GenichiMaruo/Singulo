@@ -295,23 +295,20 @@ public final class FluidPipeGameTests {
         h.setBlock(water, Blocks.WATER);
         MachineBlockEntity machine = machine(h, taker, MachineType.ELECTROLYZER);
         pipes(h, water.east(), taker.west());
+        BlockPos fullSource = water.south(4), fullTaker = taker.south(4);
+        h.setBlock(fullSource, Blocks.WATER);
+        var full = machine(h, fullTaker, MachineType.ELECTROLYZER).automationFluids();
+        int capacity = full.getTankCapacity(0);
+        h.assertTrue(capacity > 0 && full.fill(new FluidStack(Fluids.WATER, capacity), IFluidHandler.FluidAction.EXECUTE) == capacity,
+                "Could not fill the receiver before connecting the pipe");
+        pipes(h, fullSource.east(), fullTaker.west());
         h.runAfterDelay(30, () -> {
-            h.assertBlockPresent(Blocks.WATER, water);
+            h.assertTrue(h.getBlockState(water).getFluidState().isSourceOfType(Fluids.WATER), "Empty receiver consumed the water source");
             h.assertTrue(amount(machine.automationFluids(), Fluids.WATER) == 0, "A passive pipe pumped water");
-            h.succeed();
         });
-    }
-
-    @GameTest(template = EMPTY, timeoutTicks = 80)
-    public static void fullReceiverLeavesSourceInPlace(GameTestHelper h) {
-        BlockPos water = new BlockPos(1, 1, 1);
-        BlockPos taker = new BlockPos(5, 1, 1);
-        h.setBlock(water, Blocks.WATER);
-        MachineBlockEntity machine = machine(h, taker, MachineType.ELECTROLYZER);
-        machine.automationFluids().fill(new FluidStack(Fluids.WATER, MachineType.TANK_CAPACITY), IFluidHandler.FluidAction.EXECUTE);
-        pipes(h, water.east(), taker.west());
         h.runAfterDelay(40, () -> {
-            h.assertBlockPresent(Blocks.WATER, water);
+            h.assertTrue(amount(full, Fluids.WATER) == capacity, "Full receiver lost water");
+            h.assertTrue(h.getBlockState(fullSource).getFluidState().isSourceOfType(Fluids.WATER), "Full receiver consumed the water source");
             h.succeed();
         });
     }

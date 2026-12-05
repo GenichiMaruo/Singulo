@@ -41,7 +41,7 @@ class DistributionTests(unittest.TestCase):
     def check(self, require_native_bundle=False):
         with zipfile.ZipFile(self.root / 'libs' / self.name, 'w') as jar:
             for name, value in self.entries.items(): jar.writestr(name, value)
-        with redirect_stdout(io.StringIO()), patch('check_gametests.inventory', return_value=self.source_entries):
+        with redirect_stdout(io.StringIO()), patch.object(release, 'inventory', return_value=self.source_entries):
             release.validate(self.root, 'neoforge', self.name, require_native_bundle=require_native_bundle)
 
     def test_valid_java21_distribution(self): self.check()
@@ -55,7 +55,8 @@ class DistributionTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'Missing native library'):
                 self.check(require_native_bundle=True)
 
-    def test_java_only_excludes_bundled_native_code(self):
+    @patch.object(release, 'release_flavor', return_value='java')
+    def test_java_only_excludes_bundled_native_code(self, _flavor):
         self.check()
         for name in ['META-INF/singulo/native/linux-aarch64/libsingulo_native.so', 'other/engine.dll']:
             with self.subTest(name=name):

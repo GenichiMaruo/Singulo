@@ -70,6 +70,8 @@ public final class SinguloMenus {
 
     public static final Supplier<MenuType<io.github.genichimaruo.singulo.genesis.GenesisCoreMenu>> GENESIS_CORE = REGISTER.register(
             "genesis_core", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.genesis.GenesisCoreMenu::client));
+    public static final Supplier<MenuType<io.github.genichimaruo.singulo.raid.LureBeaconMenu>> LURE_BEACON = REGISTER.register(
+            "lure_beacon", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.raid.LureBeaconMenu::client));
 
     private SinguloMenus() {}
 }

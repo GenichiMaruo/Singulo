@@ -308,8 +308,9 @@ public final class GenesisGameTests {
                 steps.add(new Step(inputs, counts, result, holder.id().toString()));
             }
         }
-        // いちばん安い作り方を、変わらなくなるまでたどる（加工を何段重ねても）
-        for (int pass = 0; pass < 12; pass++) {
+        helper.assertTrue(!cost.isEmpty() && !steps.isEmpty(), "質量合成または加工レシピを1件も評価できない");
+        // レシピの列挙順に依らず、長い経路も末端まで調べる。循環で収束しない結果は採用しない。
+        for (int pass = 0; ; pass++) {
             boolean changed = false;
             for (Step s : steps) {
                 double total = 0;
@@ -334,18 +335,22 @@ public final class GenesisGameTests {
             if (!changed) {
                 break;
             }
+            helper.assertTrue(pass < steps.size(), "加工を繰り返しても合成原価が収束しない");
         }
         double perPellet = io.github.genichimaruo.singulo.generated.ServerConfig.PENROSE_ENERGY_PER_PELLET.get()
                 * io.github.genichimaruo.singulo.reactor.PenroseReactorBlockEntity.efficiency(1.0);
         double yieldPerMass = perPellet / io.github.genichimaruo.singulo.reactor.PenroseReactorBlockEntity.PELLET_MASS;
         StringBuilder bad = new StringBuilder();
+        int fuels = 0;
         for (var entry : cost.entrySet()) {
             double mass = io.github.genichimaruo.singulo.data.MassValues.INSTANCE.massOf(new ItemStack(entry.getKey()));
+            if (mass > 0) fuels++;
             if (mass > 0 && entry.getValue() <= mass * yieldPerMass) {
                 bad.append(String.format("%n  %s: 生成から %.3f GFE（%s）で質量値 %.3f → 炉で最大 %.3f GFE", itemRegistry.getKey(entry.getKey()),
                         entry.getValue() / 1e9, via.get(entry.getKey()), mass, mass * yieldPerMass / 1e9));
             }
         }
+        helper.assertTrue(fuels > 0, "質量値のある燃料を1件も比較していない");
         helper.assertTrue(bad.isEmpty(), "生成した物を加工して炉に入れると電力が増える:" + bad);
         helper.succeed();
     }

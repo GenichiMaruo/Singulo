@@ -9,6 +9,7 @@ import io.github.genichimaruo.singulo.ruin.BossLoot;
 import io.github.genichimaruo.singulo.ruin.EchoSentinel;
 import io.github.genichimaruo.singulo.ruin.ErgosphereLeviathan;
 import io.github.genichimaruo.singulo.ruin.HorizonBolt;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import net.minecraft.core.BlockPos;
@@ -37,14 +38,7 @@ public final class BossRewardGameTests {
 
     /** サバイバルの挑戦者を feet に立たせる（サーバーにつながった本物のプレイヤー。終わったら leave で外す）。 */
     private static ServerPlayer survivor(GameTestHelper helper, Vec3 feet) {
-        var server = helper.getLevel().getServer();
-        var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(
-                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "challenger"), false);
-        ServerPlayer p = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
-        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
-        new io.netty.channel.embedded.EmbeddedChannel(connection);
-        server.getPlayerList().placeNewPlayer(connection, p, cookie);
-        io.github.genichimaruo.singulo.test.harness.TestScope.ownPlayer(helper, p);
+        ServerPlayer p = TestScope.loggedInPlayer(helper, "challenger");
         p.setGameMode(GameType.SURVIVAL);
         p.teleportTo(helper.getLevel(), feet.x, feet.y, feet.z, 0, 0);
         return p;

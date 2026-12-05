@@ -8,6 +8,8 @@ import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloFluids;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
+import io.github.genichimaruo.singulo.registry.SinguloTags;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -21,6 +23,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -62,6 +65,40 @@ public final class HazardGameTests {
             }
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "forge")
+    public static void handheldScannerKeepsMarkAndHiddenOrderAtCap(GameTestHelper helper) {
+        BlockPos center = helper.absolutePos(new BlockPos(24, 8, 10));
+        var level = helper.getLevel();
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-15, -3, -3), center.offset(15, 2, 2))) {
+            var block = switch (Math.floorMod(pos.getX() + pos.getY() + pos.getZ(), 5)) {
+                case 0 -> Blocks.DIAMOND_ORE;
+                case 1 -> SinguloBlocks.RUIN_PANEL.get();
+                default -> Blocks.IRON_ORE;
+            };
+            level.setBlock(pos, block.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        }
+        int r = NeutrinoScannerItem.RADIUS;
+        List<BlockPos> ores = new ArrayList<>(), ruins = new ArrayList<>();
+        int hidden = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-r, -r, -r), center.offset(r, r, r))) {
+            if (ores.size() + ruins.size() == NeutrinoScannerItem.MAX_MARKS) break;
+            if (center.distSqr(pos) > r * r || !level.isLoaded(pos)) continue;
+            var state = level.getBlockState(pos);
+            if (state.is(Tags.Blocks.ORES)) {
+                if (NeutrinoScannerItem.oreTier(state) > 1) hidden++;
+                else ores.add(pos.immutable());
+            } else if (state.is(SinguloTags.RUIN_BLOCKS)) {
+                ruins.add(pos.immutable());
+            }
+        }
+        helper.assertTrue(ores.size() + ruins.size() == NeutrinoScannerItem.MAX_MARKS && hidden > 0,
+                "Fixture must reach the shared cap after hidden ores");
+        var result = NeutrinoScannerItem.scan(level, center, 1);
+        helper.assertTrue(result.equals(new NeutrinoScannerItem.Result(ores, ruins, hidden)),
+                "Marks or hidden count differed from the coordinate-order scan");
+        helper.succeed();
     }
 
     /** スキャナーは感度の段階に応じて鉱石を映す: 段階1は鉄まで、段階2でダイヤモンド、段階3で古代の残骸。遺構はいつでも映る。 */

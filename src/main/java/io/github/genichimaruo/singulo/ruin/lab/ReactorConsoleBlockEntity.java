@@ -126,7 +126,7 @@ public class ReactorConsoleBlockEntity extends BlockEntity {
 
     private java.util.List<ServerPlayer> players(ServerLevel level) {
         BoundingBox b = area();
-        AABB box = new AABB(b.minX(), b.minY(), b.minZ(), b.maxX() + 1, b.maxY() + 1, b.maxZ() + 1).inflate(8);
+        AABB box = new AABB(b.minX(), b.minY(), b.minZ(), b.maxX() + 1.0, b.maxY() + 1.0, b.maxZ() + 1.0).inflate(8);
         return level.getEntitiesOfClass(ServerPlayer.class, box);
     }
 
@@ -150,8 +150,7 @@ public class ReactorConsoleBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        int[] a = tag.getIntArray("facility");
-        facility = a.length == 6 ? LabPower.read(a) : null;
+        facility = LabPower.read(tag.getIntArray("facility"));
         powered = tag.getBoolean("powered");
         startup = tag.getInt("startup");
     }

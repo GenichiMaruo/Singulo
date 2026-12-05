@@ -8,6 +8,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -242,7 +244,12 @@ public class KeraunosTowerBlockEntity extends BlockEntity implements AbstractMac
         }
         chargeStart = tag.contains("charge") ? tag.getLong("charge") : -1;
         boltAt = tag.contains("bolt") ? tag.getLong("bolt") : -1000;
-        target = tag.contains("target") ? BlockPos.of(tag.getLong("target")) : null;
+        target = tag.contains("target", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("target")) : null;
+        // The rod search covers a cube. Structure copies can retain a target from the tower's old position.
+        if (target == null || !new BoundingBox(worldPosition).inflatedBy(RANGE).isInside(target)) {
+            target = null;
+            chargeStart = -1;
+        }
         try {
             mode = tag.contains("mode") ? Mode.valueOf(tag.getString("mode")) : Mode.MANUAL;
         } catch (IllegalArgumentException e) {

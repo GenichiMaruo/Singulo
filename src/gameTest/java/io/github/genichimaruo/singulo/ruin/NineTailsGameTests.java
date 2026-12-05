@@ -1,12 +1,10 @@
 package io.github.genichimaruo.singulo.ruin;
 
-import com.mojang.authlib.GameProfile;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
-import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -17,10 +15,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
@@ -572,12 +567,7 @@ public final class NineTailsGameTests {
     static ServerPlayer rayPlayer(GameTestHelper h, Vec3 feet, GameType mode) {
         var level = h.getLevel();
         UUID id = UUID.randomUUID();
-        var cookie = CommonListenerCookie.createInitial(new GameProfile(id, "ray-" + id.toString().substring(0, 8)), false);
-        var player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
-        var connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
-        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
-        TestScope.ownPlayer(h, player);
+        var player = TestScope.loggedInPlayer(h, id, "ray-" + id.toString().substring(0, 8));
         player.setGameMode(mode);
         player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(250);
         player.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);

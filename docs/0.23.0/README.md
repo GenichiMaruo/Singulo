@@ -1,6 +1,6 @@
 # 0.23.0
 
-開発中のバージョン。
+[変更履歴](../curseforge/changelog-0.23.0.md)・[0.23.2の変更履歴](../curseforge/changelog-0.23.2.md)
 
 ## 地表観測拠点の周りの地面をならす（singulo:graded）
 

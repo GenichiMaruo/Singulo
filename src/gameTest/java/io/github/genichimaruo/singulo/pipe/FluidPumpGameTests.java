@@ -305,12 +305,13 @@ public final class FluidPumpGameTests {
         source.fill(lava(31_789), FluidAction.EXECUTE);
         int[] previous = {0};
         h.onEachTick(() -> {
+            int quoted = pump.energy().receiveEnergy(35_000, true);
             int charged = pump.energy().receiveEnergy(35_000, false);
             int now = target.getFluidAmount();
             int delivered = now - previous[0];
             long expected = delivered > 0 ? 100 + Math.ceilDiv((delivered - 1L) * 9_999_900L, 2_099_999_999L) : 0;
             h.assertTrue(delivered <= 10_000 && now + source.getFluidAmount() == 31_789
-                    && charged == expected, "Pipe capacity or accounting mismatch");
+                    && charged == expected && charged == quoted, "Pipe capacity or accounting mismatch");
             previous[0] = now;
         });
         h.succeedWhen(() -> h.assertTrue(target.getFluidAmount() == 31_789, "Fluid did not pass through pipe"));

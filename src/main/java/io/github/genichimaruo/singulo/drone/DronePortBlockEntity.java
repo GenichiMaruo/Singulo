@@ -1045,7 +1045,7 @@ public class DronePortBlockEntity extends BlockEntity implements AbstractMachine
                 items.setStackInSlot(slot, f.crate);   // 始めるときに空きを確かめた（外からは入れられない）
                 f.crate = ItemStack.EMPTY;
             }
-            net.changed();
+            net.setDirty();
             level.playSound(null, worldPosition, io.github.genichimaruo.singulo.registry.SinguloSounds.get("drone_port.clamp"), SoundSource.BLOCKS, 0.9F, anim == ANIM_LOAD ? 1.0F : 0.85F);
             changedVisible();
         }
@@ -1095,7 +1095,7 @@ public class DronePortBlockEntity extends BlockEntity implements AbstractMachine
                     if (f != null) {
                         f.relayDim = stagedDim;
                         f.relayTo = stagedTo;
-                        net.changed();
+                        net.setDirty();
                     }
                 } else {
                     f = DroneStationBlockEntity.call(level, worldPosition, owner, stagedTo);

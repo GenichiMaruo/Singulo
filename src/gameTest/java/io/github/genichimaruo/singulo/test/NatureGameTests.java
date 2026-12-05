@@ -25,6 +25,25 @@ public final class NatureGameTests {
 
     private NatureGameTests() {}
 
+    @GameTest(template = EMPTY)
+    public static void movedTowerDiscardsDistantBoltTarget(GameTestHelper helper) {
+        BlockPos at = new BlockPos(2, 1, 2);
+        helper.setBlock(at, SinguloBlocks.KERAUNOS_TOWER.get());
+        KeraunosTowerBlockEntity tower = helper.getBlockEntity(at);
+        var registry = helper.getLevel().registryAccess();
+        var data = tower.saveWithoutMetadata(registry);
+        BlockPos corner = tower.getBlockPos().offset(KeraunosTowerBlockEntity.RANGE, 0, KeraunosTowerBlockEntity.RANGE);
+        data.putLong("charge", 5);
+        data.putLong("target", corner.asLong());
+        tower.loadWithComponents(data, registry);
+        helper.assertTrue(corner.equals(tower.target()) && tower.chargeStart() == 5, "有効な射程の隅で充電を再開できなかった");
+        data.putLong("target", corner.east(100_000).asLong());
+        tower.loadWithComponents(data, registry);
+        helper.assertTrue(tower.target() == null && tower.chargeStart() < 0 && !tower.getUpdateTag(registry).contains("target"),
+                "移設前の避雷針が放電または描画の対象に残った");
+        helper.succeed();
+    }
+
     /** ケラウノス放電塔: 電力をためて撃つと、砂の上の避雷針へ雷が飛び、砂が雷ガラス塊になる。 */
     @GameTest(template = EMPTY, timeoutTicks = 120)
     public static void keraunosTowerTurnsSandIntoFulgurite(GameTestHelper helper) {

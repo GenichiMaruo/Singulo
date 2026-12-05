@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.item.CatalystHelper;
@@ -342,7 +343,7 @@ public class TiplerCylinderBlockEntity extends CatalystDeviceBlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         firstCheck = true;
-        fuel.deserializeNBT(registries, tag.getCompound("fuel"));
+        FixedInventory.load(fuel, registries, tag.getCompound("fuel"));
         burn = tag.getInt("burn");
         running = tag.getBoolean("running");
         if (tag.contains("axis")) {

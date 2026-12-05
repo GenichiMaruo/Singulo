@@ -62,7 +62,7 @@ def validate(root, loader, name=None, source=None, require_native_bundle=False):
     counts = re.findall(r'All ([0-9]+) required tests passed', log)
     if counts != [str(expected)]:
         raise RuntimeError(f'{loader}: expected {expected} successful tests, got {counts}')
-    if check(root, source=source) != expected:
+    if check(root, source=source, entries=entries) != expected:
         raise RuntimeError('Source test inventory differs from release count')
     if name is None:
         properties = dict(line.split('=', 1) for line in (source / 'gradle.properties').read_text().splitlines()

@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.item.CatalystHelper;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
@@ -264,7 +265,7 @@ public class ProbeStationBlockEntity extends CatalystDeviceBlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        output.deserializeNBT(registries, tag.getCompound("output"));
+        FixedInventory.load(output, registries, tag.getCompound("output"));
         progress = Math.clamp(tag.getDouble("progress"), 0, MISSION_TICKS - 1);
         pending.clear();
         for (Tag entry : tag.getList("pending", Tag.TAG_COMPOUND))

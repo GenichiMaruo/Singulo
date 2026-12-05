@@ -49,7 +49,7 @@ abstract class AssemblyGrid extends ItemStackHandler {
 
     @Override
     public void deserializeNBT(HolderLookup.Provider registries, CompoundTag tag) {
-        var saved = MachineStock.read(tag, registries);
-        for (int i = 0; i < getSlots(); i++) setStackInSlot(i, i < saved.getSlots() ? saved.getStackInSlot(i) : ItemStack.EMPTY);
+        var saved = MachineStock.read(tag, registries, getSlots());
+        for (int i = 0; i < getSlots(); i++) setStackInSlot(i, saved.getStackInSlot(i));
     }
 }
