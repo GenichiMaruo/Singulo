@@ -29,6 +29,7 @@
   "client": [
     "LegacyStockCountMixin",
     "AndroidWeaponTerrainMixin",
+    "LegacyTerrainShaderAlphaMixin",
     "JetCloudOrderingMixin",
     "HologramChunkMixin",
     "JetParticleMixin",
