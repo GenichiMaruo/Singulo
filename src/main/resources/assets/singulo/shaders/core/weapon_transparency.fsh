@@ -5,11 +5,22 @@ uniform sampler2D WeaponDepth;
 uniform sampler2D TerrainColor;
 uniform sampler2D TerrainDepth;
 uniform int WeaponOnly;
+uniform float JetDepth;
+uniform int TerrainPass;
 
 out vec4 fragColor;
 
 void main() {
     ivec2 pixel = ivec2(gl_FragCoord.xy);
+    if (TerrainPass != 0) {
+        vec4 surface = texelFetch(TerrainColor, pixel, 0);
+        float depth = texelFetch(TerrainDepth, pixel, 0).r;
+        if (surface.a <= 0.0) discard;
+        if (TerrainPass != 3 && ((depth < JetDepth) != (TerrainPass == 2))) discard;
+        fragColor = surface;
+        gl_FragDepth = depth;
+        return;
+    }
     vec4 weapon = texelFetch(WeaponColor, pixel, 0);
     if (WeaponOnly != 0) {
         if (all(equal(weapon, vec4(0.0)))) discard;
