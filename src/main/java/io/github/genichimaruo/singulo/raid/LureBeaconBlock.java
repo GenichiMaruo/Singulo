@@ -46,6 +46,11 @@ public class LureBeaconBlock extends AbstractMachineBlock {
                 Block.box(z0, y0, 16 - x1, z1, y1, 16 - x0));
     }
 
+    @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientBlockExtensions> consumer) {
+        consumer.accept(new io.github.genichimaruo.singulo.client.SingleBlockTerrainParticles());
+    }
+
     public LureBeaconBlock(Properties properties) {
         super(properties);
     }
