@@ -14,6 +14,7 @@
 | 残る課題と対応済み項目 | [issue.md](../issue.md) |
 | 支援者の登録 | [支援者名簿](development/supporters.md) |
 | 配布 | [公開手順](development/releasing.md)、[CurseForge説明](curseforge/description.md)、[登録情報](curseforge/listing.md) |
+| 紹介動画（トレーラー） | [撮影・編集の手順](trailer/README.md)、[YouTubeのタイトル・説明・サムネイル・ショート](trailer/youtube.md)、[Xの文面](trailer/x.md) |
 | 過去の経緯 | [履歴の要点](history.md)、[公開済み変更履歴](curseforge/) |
 
 ## 配置と維持
@@ -22,6 +23,7 @@
 - `development/`: ビルド・生成・検査・運用の現行手順。
 - `0.13.0/`: この版で作成した調査・修正・検証資料をすべて保存。変更前の資料と調整後の結果を区別する。
 - `recipes/`: `tools/gen_data.py`から生成する一覧と画像。手で数値を修正しない。
+- `trailer/`: 紹介動画の絵コンテ・自動撮影・編集の手順と、YouTubeに載せる文面。撮影の道具は`tools/trailer/`（通常のビルドに入らない）。
 - `curseforge/`: 公開用説明と版ごとの正式な変更履歴。公開ワークフローがファイル名を参照するため、版別ファイルは保持する。
 - `history.md`: 過去の設計・レビューから引き継ぐ要点。元の詳しい記録はGit履歴で確認できる。
 
