@@ -37,7 +37,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class FluidPumpBlock extends BaseEntityBlock {
     @Override
     public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientBlockExtensions> consumer) {
-        consumer.accept(new io.github.genichimaruo.singulo.client.FluidPumpParticles());
+        consumer.accept(new io.github.genichimaruo.singulo.client.SingleBlockTerrainParticles());
     }
 
     public static final DirectionProperty INTAKE = BlockStateProperties.FACING;

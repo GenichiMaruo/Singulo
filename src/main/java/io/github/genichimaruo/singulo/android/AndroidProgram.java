@@ -642,7 +642,10 @@ final class AndroidProgram implements Vm.Host {
         Vec3 d = goal.subtract(android.position());
         // go() はそのブロックの真ん中まで（0.7 だと隣のブロックに立ったまま縁で着いたことになった）
         double arrive = near ? 1.6 : 0.3;
-        if (d.horizontalDistanceSqr() < arrive * arrive && Math.abs(d.y) < 1.2 && (near || android.blockPosition().equals(p))) {
+        // Feet on a partial-height block are below the destination's integer Y.
+        // Require the actual supporting block rather than the cell containing the feet.
+        if (d.horizontalDistanceSqr() < arrive * arrive && Math.abs(d.y) < 1.2
+                && (near || (android.floating() ? android.blockPosition().equals(p) : android.isSupportedBy(p.below())))) {
             android.getNavigation().stop();
             return true;
         }

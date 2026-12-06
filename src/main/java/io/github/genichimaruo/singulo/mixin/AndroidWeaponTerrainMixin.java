@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.genichimaruo.singulo.client.AndroidWeaponLight;
+import io.github.genichimaruo.singulo.client.GravitationalLensing;
 import io.github.genichimaruo.singulo.client.WeaponTerrainHook;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
@@ -24,11 +25,16 @@ abstract class AndroidWeaponTerrainMixin {
                                        Matrix4f projection, Operation<Void> original) {
         WeaponTerrainHook.onTerrainDraw();
         boolean capturing = type == RenderType.translucent() && AndroidWeaponLight.beginTerrain();
+        boolean jet = type == RenderType.translucent() && !capturing && GravitationalLensing.beginTranslucentTerrain();
+        boolean rendered = false;
         try {
             original.call(renderer, type, pose, x, y, z, projection);
+            rendered = true;
         } finally {
             // Normally already composited before AFTER_TRANSLUCENT_BLOCKS listeners run.
             if (capturing) AndroidWeaponLight.finishTerrain();
+            if (jet) GravitationalLensing.finishTranslucentTerrain(rendered);
         }
     }
+
 }
