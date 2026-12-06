@@ -48,9 +48,9 @@ public final class GravitationalLensing {
     private enum LensType { BLACK_HOLE, DISTORTION, REMNANT }
 
     /** region は歪みが及ぶ半径。REMNANT の radius はワールドに描いた黒い核の半径。 */
-    private record Source(Vec3 pos, float radius, float strength, float region, LensType type, Disk disk, LensGroup group) {
+    private record Source(Vec3 pos, float radius, float strength, float region, LensType type, Disk disk, LensGroup group, boolean splitTerrain) {
         Source(Vec3 pos, float radius, float strength, float region, LensType type, Disk disk) {
-            this(pos, radius, strength, region, type, disk, null);
+            this(pos, radius, strength, region, type, disk, null, false);
         }
     }
 
@@ -130,11 +130,23 @@ public final class GravitationalLensing {
 
     static boolean addBlackHole(LensGroup group, Vec3 pos, float radius, float simpleRadius, float strength, float region,
                                 Vec3 diskNormal, float inner, float outer, float beaming, float brightness, float swirl) {
+        return addBlackHole(group, false, pos, radius, simpleRadius, strength, region, diskNormal, inner, outer, beaming, brightness, swirl);
+    }
+
+    /** Opt a world-space lens into the shared translucent-terrain compositor. */
+    static boolean addTerrainBlackHole(Vec3 pos, float radius, float simpleRadius, float strength, float region,
+                                      Vec3 diskNormal, float inner, float outer, float beaming, float brightness, float swirl) {
+        return addBlackHole(null, true, pos, radius, simpleRadius, strength, region, diskNormal, inner, outer, beaming, brightness, swirl);
+    }
+
+    private static boolean addBlackHole(LensGroup group, boolean splitTerrain, Vec3 pos, float radius, float simpleRadius,
+                                        float strength, float region, Vec3 diskNormal, float inner, float outer,
+                                        float beaming, float brightness, float swirl) {
         if (shadowPass()) return false;
         boolean detailed = !(shader == null || !enabled() || shaderPackInUse());
         float lensRadius = detailed ? radius : simpleRadius;
         Disk disk = detailed ? new Disk(diskNormal.normalize(), inner, outer, beaming, brightness, swirl) : null;
-        SOURCES.add(new Source(pos, lensRadius, strength, Math.max(region, lensRadius * 1.2F), LensType.BLACK_HOLE, disk, group));
+        SOURCES.add(new Source(pos, lensRadius, strength, Math.max(region, lensRadius * 1.2F), LensType.BLACK_HOLE, disk, group, splitTerrain));
         return detailed;
     }
 
@@ -145,7 +157,7 @@ public final class GravitationalLensing {
 
     static void addDistortion(LensGroup group, Vec3 pos, float radius, float strength, float region) {
         if (shadowPass()) return;
-        SOURCES.add(new Source(pos, radius, strength, Math.max(region, radius * 1.2F), LensType.DISTORTION, null, group));
+        SOURCES.add(new Source(pos, radius, strength, Math.max(region, radius * 1.2F), LensType.DISTORTION, null, group, false));
     }
 
     static void addRemnant(Vec3 pos, float core, float strength, float region) {
@@ -302,7 +314,7 @@ public final class GravitationalLensing {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) {
             return;
         }
-        deferJetUntilTranslucent = false;
+        deferLensUntilTranslucent = false;
         try {
             StaffTipTracker.nextFrame();
             if (shader != null && enabled()) {
@@ -393,20 +405,20 @@ public final class GravitationalLensing {
      * シェーダーパック使用時は、これまでどおり合成のあとで掛ける。手に持った杖のレンズは、ワールドを描き終えてから足すので、
      * そのとき掛ける。
      */
-    private static boolean deferJetUntilTranslucent;
-    private static boolean jetTerrainCaptured;
-    private static float jetTerrainDepth;
+    private static boolean deferLensUntilTranslucent;
+    private static boolean translucentTerrainCaptured;
+    private static float translucentTerrainDepth;
 
     public static boolean beginTranslucentTerrain() {
-        if (!deferJetUntilTranslucent) return false;
+        if (!deferLensUntilTranslucent) return false;
         WeaponTransparency.beginJetTerrain(Minecraft.getInstance().getMainRenderTarget());
-        jetTerrainCaptured = true;
+        translucentTerrainCaptured = true;
         return true;
     }
 
     /** Vanilla's legacy shader resets separate alpha blending on bind. */
     public static void preserveCapturedTerrainAlpha() {
-        if (jetTerrainCaptured) {
+        if (translucentTerrainCaptured) {
             RenderSystem.enableBlend();
             RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
                     GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
@@ -415,47 +427,55 @@ public final class GravitationalLensing {
 
     /** Fallback if a replacement renderer skips the after-terrain event. */
     public static void finishTranslucentTerrain(boolean rendered) {
-        if (!jetTerrainCaptured) return;
-        jetTerrainCaptured = false;
+        if (!translucentTerrainCaptured) return;
+        translucentTerrainCaptured = false;
         var main = Minecraft.getInstance().getMainRenderTarget();
-        if (rendered) WeaponTransparency.resolveJetTerrain(main, jetTerrainDepth, 3);
+        if (rendered) WeaponTransparency.resolveJetTerrain(main, translucentTerrainDepth, 3);
         else main.bindWrite(false);
     }
 
     static void afterTranslucentTerrain(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || !jetTerrainCaptured) return;
-        jetTerrainCaptured = false;
-        deferJetUntilTranslucent = false;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || !translucentTerrainCaptured) return;
+        translucentTerrainCaptured = false;
+        deferLensUntilTranslucent = false;
         var main = Minecraft.getInstance().getMainRenderTarget();
         try {
-            WeaponTransparency.resolveJetTerrain(main, jetTerrainDepth, 1);
+            WeaponTransparency.resolveJetTerrain(main, translucentTerrainDepth, 1);
             // Keep nearer terrain out of the lens's scene copy and depth test.
             // Draw it with its original alpha over the lensed scene afterward.
             GlowDepth.captureTranslucentTerrainDepth();
             applyWithJets(event, true);
         } finally {
             SOURCES.clear();
-            WeaponTransparency.resolveJetTerrain(main, jetTerrainDepth, 2);
+            WeaponTransparency.resolveJetTerrain(main, translucentTerrainDepth, 2);
         }
     }
 
-    private static float jetDepthPlane(RenderLevelStageEvent event) {
+    private static float translucentTerrainDepthPlane(RenderLevelStageEvent event) {
         var camera = event.getCamera();
         var cam = camera.getPosition();
         var view = new Matrix4f().rotationY((float) Math.PI).rotate(camera.rotation().conjugate(new Quaternionf()));
-        float nearest = 1F;
+        var plan = new LensTerrainDepth();
+        var jets = GlowDepth.jetGroups();
         for (Source source : SOURCES) {
-            if (source.group() == null || !GlowDepth.jetGroups().stream().anyMatch(g -> g.lensGroup.owns(source.group()))) continue;
+            boolean jetOwned = false;
+            if (source.group() != null) {
+                for (var jet : jets) {
+                    if (jet.lensGroup.owns(source.group())) {
+                        jetOwned = true;
+                        break;
+                    }
+                }
+            }
             var clip = new Vector4f((float) (source.pos.x - cam.x), (float) (source.pos.y - cam.y),
                     (float) (source.pos.z - cam.z), 1F);
             view.transform(clip);
             event.getProjectionMatrix().transform(clip);
             if (clip.w > 0.05F) {
-                float depth = clip.z / clip.w * 0.5F + 0.5F;
-                if (depth > 0F && depth < nearest) nearest = depth;
+                plan.include(clip.z / clip.w * 0.5F + 0.5F, jetOwned, source.splitTerrain());
             }
         }
-        return nearest;
+        return plan.cutoff();
     }
 
     static void beforeTranslucent(RenderLevelStageEvent event) {
@@ -465,14 +485,14 @@ public final class GravitationalLensing {
         }
         // Fabulous uses a separate translucent target. Keep the existing path
         // there and when the dedicated android weapon/terrain compositor is needed.
-        deferJetUntilTranslucent = !Minecraft.useShaderTransparency()
-                && needsJetClouds() && WeaponTerrainHook.active() && WeaponTransparency.available()
+        deferLensUntilTranslucent = !Minecraft.useShaderTransparency()
+                && WeaponTerrainHook.active() && WeaponTransparency.available()
                 && !AndroidWeaponLight.hasQueuedLayer() && !AndroidWeaponLight.canPrepareLensing();
-        if (deferJetUntilTranslucent) {
-            jetTerrainDepth = jetDepthPlane(event);
-            deferJetUntilTranslucent = jetTerrainDepth < 1F;
+        if (deferLensUntilTranslucent) {
+            translucentTerrainDepth = translucentTerrainDepthPlane(event);
+            deferLensUntilTranslucent = translucentTerrainDepth < 1F;
         }
-        if (deferJetUntilTranslucent) return;
+        if (deferLensUntilTranslucent) return;
         try {
             applyWithJets(event, true);
         } finally {

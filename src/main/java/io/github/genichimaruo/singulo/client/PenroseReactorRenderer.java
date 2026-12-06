@@ -96,7 +96,7 @@ public class PenroseReactorRenderer implements BlockEntityRenderer<PenroseReacto
         // 画面の重力レンズ（地平線の大きさを渡す）。ワールドでレンズを掛けるフレームは、シェーダーが光の経路をたどって
         // 影と円盤を描く（奥側の円盤が重力で影の上下に回り込んで見える）
         float radius = horizon * GravitationalLensing.EINSTEIN_PER_HORIZON;
-        if (GravitationalLensing.addBlackHole(worldCenter, radius, radius, 1.0F, region,
+        if (GravitationalLensing.addTerrainBlackHole(worldCenter, radius, radius, 1.0F, region,
                 normal, inner, outer, beaming, brightness, 0)) {
             return;
         }
