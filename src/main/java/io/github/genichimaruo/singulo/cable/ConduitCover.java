@@ -145,8 +145,8 @@ public final class ConduitCover {
      */
     public static VoxelShape collision(BlockState state, VoxelShape shape) {
         return switch (of(state)) {
-            case FRAME, GLASS -> HOLLOW;        // ガラス入りも中空の箱（ガラスの板とケーブルが、隣の明るさで黒く描かれないよう）
-            case BLOCK -> Shapes.block();
+            case FRAME -> HOLLOW;
+            case BLOCK, GLASS -> Shapes.block();
             case NONE -> shape;
         };
     }

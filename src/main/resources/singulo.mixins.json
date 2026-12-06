@@ -24,6 +24,7 @@
     "HologramChunkMixin",
     "AndroidWeaponTerrainMixin",
     "JetParticleMixin",
+    "JetCloudOrderingMixin",
     "AndroidWeaponTerrainTargetMixin",
     "SodiumAndroidWeaponTerrainTargetMixin",
     "RayleighLightTextureMixin",

@@ -236,6 +236,8 @@ public final class AndroidWeaponLight {
         }
     }
 
+    static boolean hasQueuedTerrainLayer() { return queued; }
+
     static boolean canPrepareLensing() {
         return weaponsQueued && (Minecraft.useShaderTransparency() || WeaponTerrainHook.active());
     }

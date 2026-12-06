@@ -155,8 +155,8 @@ public final class ConduitCoverGameTests {
         var glazed = h.getBlockState(AT);
         h.assertTrue(!glazed.isSolidRender() && glazed.getLightDampening() == 0 && glazed.propagatesSkylightDown()
                 && !glazed.isSuffocating(level, pos), "Glass cover did not let light through");
-        h.assertTrue(glazed.getCollisionShape(level, pos).bounds().equals(new AABB(0, 0, 0, 1, 1, 1)) && !glazed.isCollisionShapeFullBlock(level, pos),
-                "Glass cover collision was not the hollow full-size box");
+        h.assertTrue(glazed.getCollisionShape(level, pos).bounds().equals(new AABB(0, 0, 0, 1, 1, 1)) && glazed.isCollisionShapeFullBlock(level, pos),
+                "Glass cover collision was not a full block");
         h.assertTrue(glazed.getOcclusionShape().isEmpty(), "Glass cover hid its neighbours' faces");
         ItemStack first = ConduitCover.takeOne(level, pos);
         h.assertTrue(first.is(Items.GLASS) && cover(h) == ConduitCover.State.FRAME, "First removal did not return the glass: " + first);

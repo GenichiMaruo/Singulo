@@ -70,6 +70,7 @@ public final class SinguloClient {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterSky e) -> GlowDepth.onRenderStage(e));
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, (net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterOpaqueFeatures e) -> GlowDepth.onRenderStage(e));
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, (net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterOpaqueFeatures e) -> GravitationalLensing.beforeTranslucent(e));
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, (net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterTranslucentBlocks e) -> GravitationalLensing.afterTranslucentTerrain(e));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterTranslucentFeatures e) -> GlowDepth.onRenderStage(e));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterTranslucentBlocks e) -> WeaponTerrainHook.afterTranslucentBlocks());
         NeoForge.EVENT_BUS.addListener(GravitationalLensing::onRenderGui);
@@ -460,7 +461,9 @@ public final class SinguloClient {
     }
 
     private static void registerExtensions(RegisterClientExtensionsEvent event) {
-        event.registerBlock(new FluidPumpParticles(), io.github.genichimaruo.singulo.registry.SinguloBlocks.FLUID_PUMP.get());
+        event.registerBlock(new SingleBlockTerrainParticles(),
+                io.github.genichimaruo.singulo.registry.SinguloBlocks.FLUID_PUMP.get(),
+                io.github.genichimaruo.singulo.registry.SinguloBlocks.LURE_BEACON.get());
         // 液体カプセル: 立体の殻の中に、詰めた液体を描く
         event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
             @Override

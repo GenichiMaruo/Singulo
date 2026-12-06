@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.mixin;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import io.github.genichimaruo.singulo.client.AndroidWeaponLight;
+import io.github.genichimaruo.singulo.client.GravitationalLensing;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -14,6 +15,7 @@ abstract class AndroidWeaponTerrainTargetMixin {
     private void singulo$weaponTerrainTarget(CallbackInfoReturnable<RenderTarget> ci) {
         if ((Object) this == ChunkSectionLayerGroup.TRANSLUCENT) {
             var target = AndroidWeaponLight.terrainTarget();
+            if (target == null) target = GravitationalLensing.jetTerrainTarget();
             if (target != null) ci.setReturnValue(target);
         }
     }

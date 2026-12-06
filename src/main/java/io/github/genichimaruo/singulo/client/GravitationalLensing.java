@@ -32,6 +32,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+import org.jspecify.annotations.Nullable;
 
 /**
  * 重力レンズの画面効果。ブラックホール（リアクターの炉心）とワームホールの口の描画がフレームごとに「レンズ」を登録し、
@@ -51,9 +52,9 @@ public final class GravitationalLensing {
     private enum LensType { BLACK_HOLE, DISTORTION, REMNANT }
 
     /** region は歪みが及ぶ半径。REMNANT の radius はワールドに描いた黒い核の半径。 */
-    private record Source(Vec3 pos, float radius, float strength, float region, LensType type, Disk disk, LensGroup group) {
+    private record Source(Vec3 pos, float radius, float strength, float region, LensType type, Disk disk, LensGroup group, boolean splitTerrain) {
         Source(Vec3 pos, float radius, float strength, float region, LensType type, Disk disk) {
-            this(pos, radius, strength, region, type, disk, null);
+            this(pos, radius, strength, region, type, disk, null, false);
         }
     }
 
@@ -116,6 +117,16 @@ public final class GravitationalLensing {
         return !SOURCES.isEmpty();
     }
 
+    static boolean needsJetClouds() {
+        if (!needsWorldDepth()) return false;
+        for (var group : GlowDepth.jetGroups()) {
+            for (var source : SOURCES) {
+                if (group.lensGroup.owns(source.group())) return true;
+            }
+        }
+        return false;
+    }
+
     static boolean needsWorldDepth() {
         return hasSources() && shader != null && !shaderPackInUse() && enabled();
     }
@@ -139,11 +150,23 @@ public final class GravitationalLensing {
 
     static boolean addBlackHole(LensGroup group, Vec3 pos, float radius, float simpleRadius, float strength, float region,
                                 Vec3 diskNormal, float inner, float outer, float beaming, float brightness, float swirl) {
+        return addBlackHole(group, false, pos, radius, simpleRadius, strength, region, diskNormal, inner, outer, beaming, brightness, swirl);
+    }
+
+    /** Opt a world-space lens into the shared translucent-terrain compositor. */
+    static boolean addTerrainBlackHole(Vec3 pos, float radius, float simpleRadius, float strength, float region,
+                                      Vec3 diskNormal, float inner, float outer, float beaming, float brightness, float swirl) {
+        return addBlackHole(null, true, pos, radius, simpleRadius, strength, region, diskNormal, inner, outer, beaming, brightness, swirl);
+    }
+
+    private static boolean addBlackHole(LensGroup group, boolean splitTerrain, Vec3 pos, float radius, float simpleRadius,
+                                        float strength, float region, Vec3 diskNormal, float inner, float outer,
+                                        float beaming, float brightness, float swirl) {
         if (shadowPass()) return false;
         boolean detailed = !(shader == null || !enabled() || shaderPackInUse());
         float lensRadius = detailed ? radius : simpleRadius;
         Disk disk = detailed ? new Disk(diskNormal.normalize(), inner, outer, beaming, brightness, swirl) : null;
-        SOURCES.add(new Source(pos, lensRadius, strength, Math.max(region, lensRadius * 1.2F), LensType.BLACK_HOLE, disk, group));
+        SOURCES.add(new Source(pos, lensRadius, strength, Math.max(region, lensRadius * 1.2F), LensType.BLACK_HOLE, disk, group, splitTerrain));
         return detailed;
     }
 
@@ -154,7 +177,7 @@ public final class GravitationalLensing {
 
     static void addDistortion(LensGroup group, Vec3 pos, float radius, float strength, float region) {
         if (shadowPass()) return;
-        SOURCES.add(new Source(pos, radius, strength, Math.max(region, radius * 1.2F), LensType.DISTORTION, null, group));
+        SOURCES.add(new Source(pos, radius, strength, Math.max(region, radius * 1.2F), LensType.DISTORTION, null, group, false));
     }
 
     static void addRemnant(Vec3 pos, float core, float strength, float region) {
@@ -310,6 +333,7 @@ public final class GravitationalLensing {
 
     static void onRenderStage(RenderLevelStageEvent event) {
         if (!(event instanceof RenderLevelStageEvent.AfterLevel)) return;
+        deferLensUntilTranslucent = translucentTerrainCapturing = translucentTerrainCaptured = false;
         try {
             SOURCES.addAll(HELD_SOURCES);
             if (!SOURCES.isEmpty() && enabled()) {
@@ -388,6 +412,74 @@ public final class GravitationalLensing {
         apply(cam, event.getLevelRenderState().cameraRenderState.projectionMatrix, event.getLevelRenderState().cameraRenderState.orientation, true, writeDepth);
     }
 
+    private static boolean deferLensUntilTranslucent;
+    private static boolean translucentTerrainCapturing;
+    private static boolean translucentTerrainCaptured;
+    private static float translucentTerrainCutoff;
+
+    public static boolean beginJetTerrain() {
+        if (!deferLensUntilTranslucent) return false;
+        WeaponTransparency.beginJetTerrain(Minecraft.getInstance().getMainRenderTarget());
+        translucentTerrainCapturing = true;
+        return true;
+    }
+
+    public static void endJetTerrain(boolean drew) {
+        translucentTerrainCapturing = false;
+        translucentTerrainCaptured = drew;
+    }
+
+    @Nullable
+    public static RenderTarget jetTerrainTarget() {
+        return translucentTerrainCapturing ? WeaponTransparency.terrainTarget() : null;
+    }
+
+    private static float translucentTerrainDepthPlane(RenderLevelStageEvent event) {
+        var camera = event.getLevelRenderState().cameraRenderState;
+        Matrix4f viewProjection = new Matrix4f(camera.projectionMatrix)
+                .rotate(camera.orientation.conjugate(new Quaternionf()));
+        var plan = new LensTerrainDepth();
+        var jets = GlowDepth.jetGroups();
+        for (var source : SOURCES) {
+            boolean jetOwned = false;
+            if (source.group() != null) {
+                for (var jet : jets) {
+                    if (jet.lensGroup.owns(source.group())) {
+                        jetOwned = true;
+                        break;
+                    }
+                }
+            }
+            Vec3 offset = source.pos.subtract(camera.pos);
+            var clip = viewProjection.transform(new Vector4f((float) offset.x, (float) offset.y, (float) offset.z, 1F));
+            if (clip.w <= 0.05F) continue;
+            plan.include(clip.z / clip.w * 0.5F + 0.5F, jetOwned, source.splitTerrain());
+        }
+        return plan.cutoff();
+    }
+
+    static void afterTranslucentTerrain(RenderLevelStageEvent event) {
+        if (!deferLensUntilTranslucent) return;
+        deferLensUntilTranslucent = false;
+        var main = Minecraft.getInstance().getMainRenderTarget();
+        boolean captured = translucentTerrainCaptured;
+        translucentTerrainCaptured = false;
+        try {
+            // The nearest depth of the vanilla blended terrain layer determines on which side
+            // of the lens each pixel belongs. Composite its color once, not as opaque geometry.
+            if (!captured) {
+                applyWithJets(event, false);
+                return;
+            }
+            WeaponTransparency.compositeJetTerrain(main, translucentTerrainCutoff, false);
+            GlowDepth.captureTranslucentTerrainDepth();
+            applyWithJets(event, true);
+            WeaponTransparency.compositeJetTerrain(main, translucentTerrainCutoff, true);
+        } finally {
+            SOURCES.clear();
+        }
+    }
+
     /**
      * 透ける物（ガラス・水など）を描く前に、このフレームのレンズを掛ける（0.23.0。GlowDepth が固体だけの奥行きを写した直後に呼ぶ）。
      * 奥の景色を歪めてから、手前のガラスがその上に描かれる。影と降着円盤の所はレンズが奥行きを書くので、ブラックホールより
@@ -400,6 +492,15 @@ public final class GravitationalLensing {
         if (SOURCES.isEmpty() || shader == null || !enabled() || shaderPackInUse()) {
             return;
         }
+        // Fabulous uses a separate translucent target. Keep the existing path
+        // there and when the dedicated android weapon/terrain compositor is needed.
+        deferLensUntilTranslucent = !Minecraft.useShaderTransparency()
+                && WeaponTerrainHook.active() && !AndroidWeaponLight.hasQueuedTerrainLayer();
+        if (deferLensUntilTranslucent) {
+            translucentTerrainCutoff = translucentTerrainDepthPlane(event);
+            deferLensUntilTranslucent = translucentTerrainCutoff < 1F;
+        }
+        if (deferLensUntilTranslucent) return;
         try {
             if (AndroidWeaponLight.canPrepareLensing()) {
                 AndroidWeaponLight.prepareLensing(Minecraft.getInstance().getMainRenderTarget(), event.getModelViewMatrix());

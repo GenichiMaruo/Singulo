@@ -26,6 +26,7 @@ public final class RayleighReviewHarness {
     private static int phase, ticks, wait, settledTicks;
     private static volatile boolean ready;
     private static boolean darkBaselineRecorded;
+    private static boolean clearMeshRefreshRequested;
     private static int darkBaselineSky;
     private static int[] reference;
     private static Path output() { return Path.of(System.getProperty("singulo.rayleighOutput")); }
@@ -172,7 +173,22 @@ public final class RayleighReviewHarness {
             if(area==null)return;
             var get=net.minecraft.client.renderer.ViewArea.class.getDeclaredMethod("getRenderSectionAt",BlockPos.class);get.setAccessible(true);
             var section=(net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection)get.invoke(area,SAMPLE.below());
-            if(section==null||!mc.levelRenderer.isSectionCompiledAndVisible(SAMPLE.below()))return;
+            if (phase == 1 && !clearMeshRefreshRequested) {
+                // The initial mesh can be baked before clear-sky packets reach this
+                // newly placed floor. Rebuild once from the settled reference light.
+                if (vanillaSky(mc.level) != 15) {
+                    if (wait % 20 == 0) reportSky(mc, "waiting-for-clear-noon");
+                    return;
+                }
+                reportSky(mc, "clear-noon");
+                mc.levelRenderer.setBlocksDirty(-1, 240, -1, 7, 247, 7);
+                clearMeshRefreshRequested = true;
+                settledTicks = 0;
+                return;
+            }
+            if (section == null || section.isDirty()
+                    || !mc.levelRenderer.hasRenderedAllSections()
+                    || !mc.levelRenderer.isSectionCompiledAndVisible(SAMPLE.below())) return;
             float visibility=section.getVisibility(net.minecraft.util.Util.getMillis());
             Singulo.LOGGER.info("RAYLEIGH_CAPTURE_VISIBILITY phase={} value={}",phase,visibility);
             if(visibility<1.0F)return;

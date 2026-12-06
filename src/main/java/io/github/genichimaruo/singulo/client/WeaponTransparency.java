@@ -1,5 +1,7 @@
 package io.github.genichimaruo.singulo.client;
 
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -7,6 +9,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -15,6 +18,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
+import org.lwjgl.system.MemoryStack;
 
 /** Fast/Fancy equivalent of Fabulous' depth-sorted weapon and translucent terrain layers. */
 final class WeaponTransparency {
@@ -38,6 +42,17 @@ final class WeaponTransparency {
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
             .withCull(false).build();
 
+
+    private static final RenderPipeline JET_TERRAIN = RenderPipeline.builder()
+            .withLocation(Singulo.id("pipeline/jet_terrain_split"))
+            .withVertexShader(Singulo.id("core/weapon_transparency"))
+            .withFragmentShader(Singulo.id("core/jet_terrain_split"))
+            .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)
+            .withSampler("TerrainColor").withSampler("TerrainDepth").withUniform("JetTerrainData", UniformType.UNIFORM_BUFFER)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
+            .withDepthStencilState(new com.mojang.blaze3d.pipeline.DepthStencilState(com.mojang.blaze3d.platform.CompareOp.LESS_THAN_OR_EQUAL, true))
+            .withCull(false).build();
+
     private static final RenderPipeline JET_PARTICLES = RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET)
             .withLocation(Singulo.id("pipeline/jet_particles"))
             .withFragmentShader(Singulo.id("core/jet_particles"))
@@ -55,6 +70,7 @@ final class WeaponTransparency {
         event.registerPipeline(COMPOSITE);
         event.registerPipeline(RESOLVE_WEAPONS);
         event.registerPipeline(JET_PARTICLES);
+        event.registerPipeline(JET_TERRAIN);
     }
 
     static void setParticlePipeline(RenderPass pass, RenderPipeline vanilla, com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
@@ -129,6 +145,28 @@ final class WeaponTransparency {
         seed(terrain, main);
         if (lensed) resolveLensed(weapons);
         drawWeapons.run();
+    }
+
+    static void beginJetTerrain(RenderTarget main) {
+        terrain = sized(terrain, main, "Singulo translucent terrain");
+        seed(terrain, main);
+    }
+
+    static void compositeJetTerrain(RenderTarget destination, float cutoff, boolean foreground) {
+        var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+        var device = RenderSystem.getDevice();
+        try (var stack = MemoryStack.stackPush();
+             var uniforms = device.createBuffer(() -> "Singulo translucent depth split", GpuBuffer.USAGE_UNIFORM,
+                     Std140Builder.onStack(stack, 16).putVec4(cutoff, foreground ? 1F : 0F, 0F, 0F).get());
+             var pass = device.createCommandEncoder().createRenderPass(
+                     () -> "Singulo composite Jet Forge terrain", destination.getColorTextureView(), OptionalInt.empty(),
+                     destination.getDepthTextureView(), java.util.OptionalDouble.empty())) {
+            pass.setPipeline(JET_TERRAIN);
+            pass.setUniform("JetTerrainData", uniforms);
+            pass.bindTexture("TerrainColor", terrain.getColorTextureView(), sampler);
+            pass.bindTexture("TerrainDepth", terrain.getDepthTextureView(), sampler);
+            pass.draw(0, 3);
+        }
     }
 
     static void finish(RenderTarget main) {

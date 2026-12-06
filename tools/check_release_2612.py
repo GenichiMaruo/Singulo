@@ -11,7 +11,7 @@ import zipfile
 from check_gametests import check, inventory, DEFAULT_NAMESPACES
 
 # 26.1.2 is NeoForge-only, without Mekanism integration.
-COUNTS = {'neoforge': 1222}
+COUNTS = {'neoforge': 1226}
 NATIVE_LIBRARIES = (
     'linux-x86_64/libsingulo_native.so',
     'linux-aarch64/libsingulo_native.so',
