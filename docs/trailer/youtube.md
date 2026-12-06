@@ -1,5 +1,7 @@
 # YouTube に載せるときの入力内容
 
+公開した物: https://youtu.be/F83NHp4LqJU
+
 - 動画: `build/trailer/video/singulo-trailer.mp4`（3840×2160・60fps・95 秒）
 - サムネイル: `build/trailer/video/thumbnail.jpg`（1280×720・2 MB 未満。作り方は下の「サムネイル」）
 - 区切り（チャプター）は、[cuts.json](../../tools/trailer/cuts.json) の並びから決めた。YouTube の決まり（最初が 0:00、3 つ以上、どれも 10 秒以上）を満たす。場面を入れ替えたら直す。
