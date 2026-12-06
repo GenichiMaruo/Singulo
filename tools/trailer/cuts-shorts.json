@@ -1,0 +1,28 @@
+{
+  "out": "singulo-short.mp4",
+  "fill": true,
+  "fade": 0.35,
+  "tempo": 120,
+  "size": [1080, 1920],
+  "logo": {"image": "docs/curseforge/logo.png", "seconds": 5.5, "height": 560, "y": 0.33, "lines": [
+    {"text": "SINGULO", "font": "seguibl.ttf", "size": 150, "gap": 60},
+    {"text": "MINECRAFT TECH MOD", "font": "bahnschrift.ttf", "style": "SemiBold", "size": 52, "gap": 40, "color": [255, 205, 120]},
+    {"text": "26.1.2 / 1.21.1 / 1.20.1", "font": "bahnschrift.ttf", "size": 44, "gap": 56, "color": [200, 205, 225]},
+    {"text": "Download on CurseForge", "font": "bahnschrift.ttf", "size": 44, "gap": 22, "color": [200, 205, 225]}
+  ]},
+  "cuts": [
+    {"scene": "base_reactor", "start": 1.0, "length": 4.0, "crop": 0.48},
+    {"scene": "base_tube", "start": 4.5, "length": 3.0},
+    {"scene": "base_hall", "start": 2.0, "length": 3.0, "crop": 0.55},
+    {"scene": "base_assembly", "start": 2.0, "length": 3.0, "section": "action"},
+    {"scene": "base_heavy", "start": 2.5, "length": 3.0},
+    {"scene": "jetforge", "start": 3.0, "length": 4.0, "crop": [[0, 0.43], [4.3, 0.16]]},
+    {"scene": "base_nature", "start": 2.5, "length": 3.0, "section": "wonder"},
+    {"scene": "base_stairs", "start": 2.5, "length": 3.0, "crop": 0.18},
+    {"scene": "arena_research", "start": 2.5, "length": 1.0, "boss": true, "optional": true},
+    {"scene": "arena_culture", "start": 2.5, "length": 1.0, "boss": true, "optional": true},
+    {"scene": "arena_sunken", "start": 2.5, "length": 1.0, "boss": true, "optional": true},
+    {"scene": "arena_hangar", "start": 2.5, "length": 1.0, "boss": true, "optional": true},
+    {"scene": "genesis", "start": 3.0, "length": 20.0, "hit": 3.0, "crop": [[0, 0.47], [17.4, 0.47], [18.6, 0.3]]}
+  ]
+}

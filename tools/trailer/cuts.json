@@ -1,0 +1,25 @@
+{
+  "fade": 0.35,
+  "tempo": 120,
+  "size": [3840, 2160],
+  "logo": {"image": "docs/curseforge/logo.png", "seconds": 5.0, "height": 600},
+  "cuts": [
+    {"scene": "base_reactor", "start": 1.0, "length": 7.0},
+    {"scene": "base_tube", "start": 0.5, "length": 8.0},
+    {"scene": "base_hall", "start": 2.0, "length": 5.0},
+    {"scene": "base_row", "start": 2.0, "length": 5.0, "section": "action"},
+    {"scene": "base_assembly", "start": 2.0, "length": 5.0},
+    {"scene": "base_island", "start": 1.0, "length": 4.0},
+    {"scene": "base_overlook", "start": 2.0, "length": 5.0},
+    {"scene": "base_heavy", "start": 2.0, "length": 6.0},
+    {"scene": "jetforge", "start": 3.0, "length": 4.0},
+    {"scene": "base_nature", "start": 1.5, "length": 6.0, "section": "wonder"},
+    {"scene": "base_stairs", "start": 2.0, "length": 5.0},
+    {"scene": "base_gallery", "start": 2.0, "length": 6.0},
+    {"scene": "arena_research", "start": 2.5, "length": 1.0, "boss": true, "optional": true},
+    {"scene": "arena_culture", "start": 2.5, "length": 1.0, "boss": true, "optional": true},
+    {"scene": "arena_sunken", "start": 2.5, "length": 1.0, "boss": true, "optional": true},
+    {"scene": "arena_hangar", "start": 2.5, "length": 1.0, "boss": true, "optional": true},
+    {"scene": "genesis", "start": 3.0, "length": 20.0, "hit": 3.0}
+  ]
+}
