@@ -1,0 +1,28 @@
+// 紹介動画の撮影用。場面を建てて、決めた道筋でカメラを動かす。製品JARには入らない。
+//   自分で撮る:   ./gradlew -I tools/trailer/trailer.gradle runClient
+//   自動で撮る:   ./gradlew -I tools/trailer/trailer.gradle runClient -PtrailerRecord [-PtrailerScenes=genesis,shield] [-PtrailerSize=3840x2160] [-PtrailerFull] [-Pffmpeg=<ffmpeg.exe>]
+// 手順は docs/trailer/README.md を参照。
+allprojects {
+    afterEvaluate {
+        // Init scripts also visit buildSrc; only the mod project has these runs.
+        if (!plugins.hasPlugin('net.neoforged.moddev')) return
+        sourceSets.main.java.srcDir(file('tools/trailer/src'))
+        neoForge.runs.client {
+            gameDirectory = file('build/trailer')
+            if (providers.gradleProperty('trailerRecord').isPresent()) {
+                systemProperty 'singulo.trailerRecord', file('build/trailer/video').absolutePath
+                systemProperty 'singulo.trailerScenes', providers.gradleProperty('trailerScenes').getOrElse('')
+                // 編集で使う所だけ撮る（-PtrailerFull で道筋を全部撮る）
+                systemProperty 'singulo.trailerCuts', providers.gradleProperty('trailerFull').isPresent() ? '' : file('tools/trailer/cuts.json').absolutePath
+                systemProperty 'singulo.ffmpeg', providers.gradleProperty('ffmpeg').getOrElse('ffmpeg')
+            }
+            // 撮る大きさ（-PtrailerSize=3840x2160 で 4K）。ウィンドウもこの大きさで開き、そのまま読み出す
+            def size = providers.gradleProperty('trailerSize').getOrElse('1920x1080').split('x')
+            systemProperty 'singulo.trailerSize', size.join('x')
+            programArgument '--width'
+            programArgument size[0]
+            programArgument '--height'
+            programArgument size[1]
+        }
+    }
+}
