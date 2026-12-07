@@ -499,6 +499,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     private int retreatCooldown;
     /** 解体中（印刷を逆にたどって消えていく）。 */
     private boolean dismantling;
+
+    public boolean dismantling() {
+        return dismantling;
+    }
     /** 今の動きを始めてからの tick（サーバー）。 */
     protected int stateTicks;
     /** クライアント: 今の動きが始まった時刻（見た目のため）。 */
@@ -1947,6 +1951,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 持ち主（か、ステーションの許可証に登録された人）が右クリックすると、持ち物と様子の GUI を開く。 */
     @Override
     protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        if (dismantling) return net.minecraft.world.InteractionResult.FAIL;
         if (!entityData.get(GUARD) || player.isShiftKeyDown()) {
             return super.mobInteract(player, hand);
         }
@@ -1966,7 +1971,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             inventory.clearContent();
             return;
         }
-        if (level() instanceof ServerLevel level
+        if (!dismantling && level() instanceof ServerLevel level
                 && (guard || shouldDropLoot() && level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT))) {
             releaseInventory(level);
         }
@@ -1986,8 +1991,11 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             station = null;
         }
         boolean sent = false;
-        if (station != null && (workConsole != null || !tanksEmpty())) {
-            station.keepWork(getUUID(), workConsole, workOrder, saveWorkState());
+        if (station != null && (workConsole != null || !tanksEmpty())
+                && station.keepWork(getUUID(), workConsole, workOrder, saveWorkState())) {
+            for (var tank : tanks) tank.setFluid(net.neoforged.neoforge.fluids.FluidStack.EMPTY);
+            java.util.Arrays.fill(chemIds, "");
+            java.util.Arrays.fill(chemAmounts, 0L);
         }
         if (station == null && workConsole != null && level.isLoaded(workConsole)
                 && level.getBlockEntity(workConsole) instanceof io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity c) {
@@ -2092,6 +2100,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     public void dismantle() {
         if (dismantling || !guard || !printed()) {
             return;
+        }
+        if (escrowRequest != null) {
+            if (!recoverEscrowCargo()) return;
+            clearWork();
         }
         dismantling = true;
         if (level() instanceof ServerLevel level) {

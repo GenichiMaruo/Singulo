@@ -306,14 +306,16 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
     private final CompoundTag[] keptWork = new CompoundTag[MAX_UNITS];
 
     /** 倒れたアンドロイドの作業とタンクの中身を預かる。待機中は指令台がない。 */
-    public void keepWork(UUID id, @Nullable BlockPos console, int order, CompoundTag state) {
+    public boolean keepWork(UUID id, @Nullable BlockPos console, int order, CompoundTag state) {
         int unit = unitOf(id);
         if (unit >= 0) {
             keptConsole[unit] = console;
             keptOrder[unit] = order;
             keptWork[unit] = state.copy();
             setChanged();
+            return true;
         }
+        return false;
     }
 
     /** 預かっている持ち物（枠ごと）。 */
