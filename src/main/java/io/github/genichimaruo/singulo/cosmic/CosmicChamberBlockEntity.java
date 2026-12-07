@@ -163,6 +163,8 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
     @Override
     public void setBlockState(BlockState state) {
         BlockState previous = getBlockState();
+        if (level != null && !level.isClientSide && previous.hasProperty(AbstractMachineBlock.FACING)
+                && (!state.hasProperty(AbstractMachineBlock.FACING) || previous.getValue(AbstractMachineBlock.FACING) != state.getValue(AbstractMachineBlock.FACING))) linkPorts(false);
         super.setBlockState(state);
         if (previous.getBlock() != state.getBlock()
                 || previous.getValue(AbstractMachineBlock.FACING) != state.getValue(AbstractMachineBlock.FACING)) {
@@ -336,12 +338,14 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
     private void linkPorts(boolean formed){
         for(int i=0;i<2;i++){
             BlockPos at=portPos(i);
-            if(level.isLoaded(at)&&level.getBlockEntity(at) instanceof io.github.genichimaruo.singulo.multiblock.PortBlockEntity port)
+            if(level.isLoaded(at)&&level.getBlockEntity(at) instanceof io.github.genichimaruo.singulo.multiblock.PortBlockEntity port
+                    && (formed || worldPosition.equals(port.controllerPos())))
                 port.link(formed?worldPosition:null);
         }
     }
     @SuppressWarnings("unchecked")
     @Override public <T> T portCapability(BlockPos port,net.neoforged.neoforge.capabilities.BlockCapability<T,Direction> capability){
+        if (!port.equals(portPos(0)) && !port.equals(portPos(1))) return null;
         int mode=modeOf(port);
         if(capability==Capabilities.EnergyStorage.BLOCK){
             if(kind()==RESERVOIR)return null;

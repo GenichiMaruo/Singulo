@@ -112,6 +112,7 @@ public final class RelocationWrenchItem extends SinguloItem {
                     || menu instanceof io.github.genichimaruo.singulo.cosmic.CosmicMenu m6 && m6.pos().equals(pos);
             if (viewing) viewer.closeContainer();
         }
+        if (be instanceof io.github.genichimaruo.singulo.cosmic.CosmicChamberBlockEntity chamber) chamber.retireForRemoval();
         var tag = be.saveCustomOnly(level.registryAccess());
         if (be instanceof WorldlineAnchorBlockEntity anchor) {
             // Radius is a ticket cache for the OLD position, rather than a user setting.

@@ -1490,6 +1490,17 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
         });
     }
 
+    @Override
+    public void setBlockState(BlockState state) {
+        var previous = getBlockState();
+        super.setBlockState(state);
+        if (level != null && !level.isClientSide && previous.hasProperty(AbstractMachineBlock.FACING)
+                && state.hasProperty(AbstractMachineBlock.FACING)
+                && previous.getValue(AbstractMachineBlock.FACING) != state.getValue(AbstractMachineBlock.FACING)) {
+            level.invalidateCapabilities(worldPosition);
+        }
+    }
+
     boolean packStockOnBreak() {
         for (int i = 0; i < items.getSlots(); i++) {
             ItemStack stack = items.getStackInSlot(i);
