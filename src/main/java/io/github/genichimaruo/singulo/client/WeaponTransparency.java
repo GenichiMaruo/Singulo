@@ -79,6 +79,45 @@ final class WeaponTransparency {
         }
     }
 
+    static void beginJetTerrain(RenderTarget main) {
+        try (var state = new LensLayerState()) {
+            terrain = sized(terrain, main);
+            RenderSystem.disableScissor();
+            RenderSystem.colorMask(true, true, true, true);
+            prepare(terrain, main);
+        }
+        terrain.bindWrite(false);
+    }
+
+    /** Resolve only one side of the jet's depth plane, retaining translucent alpha. */
+    static void resolveJetTerrain(RenderTarget main, float depth, int pass) {
+        try (var state = new LensLayerState()) {
+            main.bindWrite(false);
+            RenderSystem.disableScissor();
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            RenderSystem.depthMask(true);
+            GlStateManager._stencilMask(0);
+            RenderSystem.disableCull();
+            RenderSystem.colorMask(true, true, true, true);
+            RenderSystem.enableBlend();
+            RenderSystem.blendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            shader.setSampler("WeaponColor", terrain.getColorTextureId());
+            shader.setSampler("WeaponDepth", terrain.getDepthTextureId());
+            shader.setSampler("TerrainColor", terrain.getColorTextureId());
+            shader.setSampler("TerrainDepth", terrain.getDepthTextureId());
+            shader.safeGetUniform("JetDepth").set(depth);
+            shader.safeGetUniform("TerrainPass").set(pass);
+            try {
+                drawComposite();
+            } finally {
+                shader.safeGetUniform("TerrainPass").set(0);
+            }
+        } finally {
+            main.bindWrite(false);
+        }
+    }
+
     static void clear() {
         if (weapons != null) weapons.destroyBuffers();
         if (terrain != null) terrain.destroyBuffers();

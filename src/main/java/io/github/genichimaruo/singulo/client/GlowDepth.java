@@ -490,6 +490,15 @@ final class GlowDepth extends RenderType {
         }
     }
 
+    static void captureTranslucentTerrainDepth() {
+        var main = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
+        try (var bindings = new FramebufferBindings()) {
+            solidDepth = sized(solidDepth, main);
+            copyDepth(main, solidDepth);
+            solidDepthFresh = true;
+        }
+    }
+
     private static void copyDepth(RenderTarget from, RenderTarget to) {
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, from.frameBufferId);
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, to.frameBufferId);
