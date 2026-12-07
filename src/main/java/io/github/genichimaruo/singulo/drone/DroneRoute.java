@@ -199,7 +199,7 @@ final class DroneRoute {
         double ceiling = level.getMaxBuildHeight() - 2;
         List<Vec3> out = new ArrayList<>();
         for (int i = 0; i <= n; i = i == n ? n + 1 : Math.min(n, i + 4)) {
-            double y = 0;
+            double y = level.getMinBuildHeight();
             for (int j = Math.max(0, i - RISE_AHEAD); j <= Math.min(n, i + RISE_AHEAD); j++) {
                 y = Math.max(y, want[j]);
             }
