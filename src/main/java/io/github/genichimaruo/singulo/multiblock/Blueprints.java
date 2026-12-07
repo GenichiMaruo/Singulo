@@ -298,6 +298,7 @@ public final class Blueprints {
         // 搬入出ポートは、つながっているコントローラーがわかっている（クライアントにも同期している）
         if (level.getBlockEntity(part) instanceof PortBlockEntity port && port.controllerPos() != null) {
             BlockPos c = port.controllerPos();
+            if (!level.isLoaded(c)) return null;
             Kind kind = kindOf(level.getBlockState(c).getBlock());
             return kind != null && formedSize(level, c, kind) > 0 ? c : null;
         }
@@ -341,7 +342,7 @@ public final class Blueprints {
             Map<BlockPos, BlockState> layout = layout(kind, c, back, size);
             int score = 0;
             for (Map.Entry<BlockPos, BlockState> e : layout.entrySet()) {
-                if (matches(e.getValue(), level.getBlockState(e.getKey()))) {
+                if (level.isLoaded(e.getKey()) && matches(e.getValue(), level.getBlockState(e.getKey()))) {
                     score++;
                 }
             }

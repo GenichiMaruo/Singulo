@@ -94,6 +94,7 @@ public final class Singulo {
         NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.multiblock.FormationEffect::onServerTick);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load e) -> io.github.genichimaruo.singulo.cable.ConduitChunkBoundary.changed(e));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Unload e) -> io.github.genichimaruo.singulo.cable.ConduitChunkBoundary.changed(e));
+        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.lab.LabPower::tick);
         NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.cable.EnergyNetwork::onServerTick);
         NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.cable.EnergyNetwork::onLevelUnload);
         NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.pipe.FluidPipeNetwork::onServerTick);
