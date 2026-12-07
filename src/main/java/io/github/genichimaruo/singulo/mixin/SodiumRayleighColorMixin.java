@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.render.frapi.helper.ColorHelper", remap = false)
 public abstract class SodiumRayleighColorMixin {
-    @Inject(method = "maxBrightness", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "maxBrightness", at = @At("HEAD"), cancellable = true, require = 0)
     private static void singulo$independentSky(int a, int b, CallbackInfoReturnable<Integer> ci) {
         if (((a | b) & 0xFF000000) == 0) return;
         // Comparing the signed upper 16 bits would discard coordinates >= 128 and
