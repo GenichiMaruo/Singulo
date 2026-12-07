@@ -107,6 +107,11 @@ public final class SinguloClient {
     }
 
     static void clearWorldState() {
+        io.github.genichimaruo.singulo.forge.JetForgeClientIndex.clear();
+        JetForgeEffects.clear();
+        AndroidWeaponLight.clear();
+        GlowDepth.clear();
+        GravitationalLensing.clear();
         NineTailsLight.clear();
         WeaponTransparency.clear();
         ShapeCache.clear();
