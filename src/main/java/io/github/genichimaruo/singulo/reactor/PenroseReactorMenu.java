@@ -50,6 +50,12 @@ public class PenroseReactorMenu extends BlockEntityMenu {
             final int index = i;
             addSlot(new NotifyingItemSlot(items, i, SLOT_POS[i][0], SLOT_POS[i][1]) {
                 @Override
+                public boolean mayPickup(Player player) {
+                    return (index != PenroseReactorBlockEntity.SLOT_SEED || reactor == null
+                            || reactor.state() != PenroseReactorBlockEntity.State.IGNITING) && super.mayPickup(player);
+                }
+
+                @Override
                 public boolean mayPlace(ItemStack stack) {
                     return !out && (reactor == null || reactor.items().isItemValid(index, stack));
                 }
@@ -107,7 +113,7 @@ public class PenroseReactorMenu extends BlockEntityMenu {
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
-        if (!slot.hasItem()) {
+        if (!slot.hasItem() || !slot.mayPickup(player)) {
             return ItemStack.EMPTY;
         }
         ItemStack stack = slot.getItem();

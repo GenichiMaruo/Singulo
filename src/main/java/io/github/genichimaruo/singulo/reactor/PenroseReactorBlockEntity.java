@@ -465,7 +465,10 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
             setChanged();
         }
         if (ignitionCharged && ignitionElapsed >= IGNITION_SEQUENCE_TICKS) {
-            items.extractItem(SLOT_SEED, 1, false);
+            if (!items.isItemValid(SLOT_SEED, items.getStackInSlot(SLOT_SEED)) || items.extractItem(SLOT_SEED, 1, false).isEmpty()) {
+                abortIgnition(level);
+                return;
+            }
             state = State.RUNNING;
             io.github.genichimaruo.singulo.registry.SinguloTriggers.milestoneNear(level, worldPosition, 64, "ignite");
             // ブラックホールができた音（炉心から、遠くまで）

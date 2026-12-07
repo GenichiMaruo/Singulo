@@ -602,7 +602,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
         if (bh == BH_ACTIVE) {
             gravity(level);
         }
-        if (bh == BH_IGNITING && !formed) {
+        if (bh == BH_IGNITING && !formed && !unloaded) {
             abortIgnition(level, "gui.singulo.jet_forge.ignition_broken");
         }
         if (phase != IDLE || bh == BH_IGNITING) {
@@ -781,7 +781,10 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
             markSync();
         }
         if (ignitionCharged && ignitionElapsed >= IGNITION_SEQUENCE_TICKS) {
-            items.extractItem(SLOT_CORE, 1, false);
+            if (!hasSeed() || items.extractItem(SLOT_CORE, 1, false).isEmpty()) {
+                abortIgnition(level, "gui.singulo.jet_forge.ignition_failed");
+                return;
+            }
             bh = BH_ACTIVE;
             bhMass = CORE_MASS;
             ignitionStored = 0;
