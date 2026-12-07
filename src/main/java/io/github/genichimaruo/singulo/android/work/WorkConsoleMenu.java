@@ -72,6 +72,7 @@ public class WorkConsoleMenu extends BlockEntityMenu {
     /** 経路のページ: 4行（経由地点・対象範囲・進入禁止ゾーン2つ）。 */
     public static final int ROUTE_X = 24, ROUTE_Y = 37, ROUTE_ROW = 19;
     public static final int[] ROUTE_COL_X = {ROUTE_X, ROUTE_X + 38, ROUTE_X + 90, ROUTE_X + 108};
+    public static final int BUTTON_ROUTES_OFF = 38, BUTTON_ROUTES_ON = 39;
     public static final int BUTTON_ENCODE = 0, BUTTON_CLEAR = 1, BUTTON_CLEAR_CARD = 2, BUTTON_MODE = 3, BUTTON_KIND = 4, BUTTON_ADD = 5,
             BUTTON_KIND_BACK = 6, BUTTON_REMOVE_STEP = 10, BUTTON_OPTION = 20, BUTTON_FACE = 30, BUTTON_FACE_BACK = 33, BUTTON_VARIANTS = 36,
             BUTTON_FUEL_FILL = 37, BUTTON_VARIANT_SLOT = 40, BUTTON_ADJUST = 100;
@@ -106,7 +107,14 @@ public class WorkConsoleMenu extends BlockEntityMenu {
         this.player = inventory.player;
         this.mode = mode;
         addDataSlots(mode);
-        addSlot(new SlotItemHandler(permit, 0, PERMIT_X, PERMIT_Y));      // 枠の外のタブにあるので、どのページでも触れる
+        addSlot(new SlotItemHandler(permit, 0, PERMIT_X, PERMIT_Y) {
+            private boolean owner() {
+                return player.level().isClientSide || player.level().getBlockEntity(pos) instanceof WorkConsoleBlockEntity c
+                        && (c.owner() == null || player.getUUID().equals(c.owner()));
+            }
+            @Override public boolean mayPlace(ItemStack stack) { return owner() && super.mayPlace(stack); }
+            @Override public boolean mayPickup(Player viewer) { return owner() && super.mayPickup(viewer); }
+        });      // 枠の外のタブにあるので、どのページでも触れる
         for (int i = 0; i < WorkConsoleBlockEntity.GRID; i++) {
             addSlot(new EncoderSlot(encoder, i, GRID_X + (i % 3) * 18, GRID_Y + (i / 3) * 18, false) {
                 @Override
@@ -347,6 +355,10 @@ public class WorkConsoleMenu extends BlockEntityMenu {
         if (!(player.level().getBlockEntity(pos) instanceof WorkConsoleBlockEntity c) || !c.mayOperate(player)) {
             return false;
         }
+        if (id == BUTTON_ROUTES_ON || id == BUTTON_ROUTES_OFF) {
+            showRoutes = id == BUTTON_ROUTES_ON;
+            return true;
+        }
         if (id == BUTTON_ENCODE) {
             if (!c.encode() && c.mode() == WorkConsoleBlockEntity.MODE_PROCEDURE && !c.procedureLocationsValid()) {
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable("tooltip.singulo.procedure_card.record_again"), true);
@@ -433,7 +445,7 @@ public class WorkConsoleMenu extends BlockEntityMenu {
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
-        if (!slot.hasItem()) {
+        if (!slot.hasItem() || !slot.mayPickup(player)) {
             return ItemStack.EMPTY;
         }
         ItemStack stack = slot.getItem();
@@ -458,7 +470,7 @@ public class WorkConsoleMenu extends BlockEntityMenu {
                 if (!moveItemStackTo(stack, SLOT_LOC_A, SLOT_LOC_B + 1, false)) {
                     return ItemStack.EMPTY;
                 }
-            } else if (!moveItemStackTo(stack, SLOT_PERMIT, SLOT_PERMIT + 1, false)) {
+            } else if (!slots.get(SLOT_PERMIT).mayPlace(stack) || !moveItemStackTo(stack, SLOT_PERMIT, SLOT_PERMIT + 1, false)) {
                 return ItemStack.EMPTY;
             }
         } else {

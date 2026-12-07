@@ -525,6 +525,7 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
                 if (p.contains("started")) {
                     if (p.getBoolean("started")) {
                         closePicking();
+                        if (tab == TAB_ROUTE) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, WorkConsoleMenu.BUTTON_ROUTES_OFF);
                         tab = registering ? TAB_STANDING : 1;
                     } else {
                         error = text(p, "error");
@@ -736,6 +737,8 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
                 menu.setVisibility(recordPop.open, tab == TAB_OUTBOX, tab == TAB_ROUTE);
             } else {
                 tab = TAB_ORDER[outer];
+                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, tab == TAB_ROUTE
+                        ? WorkConsoleMenu.BUTTON_ROUTES_ON : WorkConsoleMenu.BUTTON_ROUTES_OFF);
                 scroll = 0;
             }
             return true;
