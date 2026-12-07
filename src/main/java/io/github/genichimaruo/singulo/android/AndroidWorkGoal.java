@@ -661,6 +661,10 @@ final class AndroidWorkGoal extends Goal {
         craftTimer = 0;
         RecipeData r = step.recipe();
         BlockPos at = step.location();
+        if (!io.github.genichimaruo.singulo.android.work.StorageAccess.allowed(level, at, actor(level, c, job))) {
+            android.setStall(RuinAndroid.STALL_PROTECTED);
+            return;
+        }
         var table = AndroidAssembly.table(level, at);
         var assembly = table == null ? null : AndroidAssembly.find(level, r);
         // A saved partial bulk insertion predates the board. Its deposited materials are recoverable in the table.
@@ -1111,6 +1115,10 @@ final class AndroidWorkGoal extends Goal {
             return;
         }
         craftTimer = 0;
+        if (!io.github.genichimaruo.singulo.android.work.StorageAccess.allowed(level, ps.pos(), actor(level, c, job))) {
+            android.setStall(RuinAndroid.STALL_PROTECTED);
+            return;
+        }
         boolean insert = ps.kind() == io.github.genichimaruo.singulo.android.work.ProcedureStep.INSERT;
         long moved;
         if (FluidSamples.liquid(what)) {
@@ -1333,7 +1341,7 @@ final class AndroidWorkGoal extends Goal {
         // 掘り終えた: ほかの mod の守りも効くよう、注文した人として壊してよいか確かめる
         BlockState state = level.getBlockState(target);
         net.minecraft.world.entity.player.Player as = actor(level, c, job);
-        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, target,
+        if (!level.mayInteract(as, target) || net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, target,
                 state, as)).isCanceled()) {
             android.setStall(RuinAndroid.STALL_PROTECTED);   // 守られていて壊せない
             mineSkip.add(target);
@@ -1603,7 +1611,7 @@ final class AndroidWorkGoal extends Goal {
             return false;
         }
         net.minecraft.world.entity.player.Player as = actor(level, c, null);
-        return !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, p,
+        return level.mayInteract(as, p) && !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, p,
                 level.getBlockState(p), as)).isCanceled();
     }
 
@@ -2444,7 +2452,7 @@ final class AndroidWorkGoal extends Goal {
         var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(p), Direction.UP, p, false);
         var event = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(
                 as, net.minecraft.world.InteractionHand.MAIN_HAND, p, hit);
-        if (io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, p, as)
+        if (!level.mayInteract(as, p) || io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, p, as)
                 || net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled()
                 || event.getUseBlock() == net.neoforged.neoforge.common.util.TriState.FALSE) {
             fail(c, job, WorkConsoleBlockEntity.Failure.BAD_RECIPE);
@@ -2537,9 +2545,11 @@ final class AndroidWorkGoal extends Goal {
     /** 掘ってよいかを確かめるときの「だれとして」: 注文した人（いなければ指令台の持ち主）の代わりのプレイヤー。 */
     private net.minecraft.world.entity.player.Player actor(ServerLevel level, WorkConsoleBlockEntity c, @Nullable WorkJob job) {
         java.util.UUID id = c.actorFor(android.workOrder());
-        return net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(
+        var player = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(
                 id == null ? java.util.UUID.nameUUIDFromBytes("singulo:android".getBytes(java.nio.charset.StandardCharsets.UTF_8)) : id,
                 "[Singulo Android]"));
+        player.moveTo(android.getX(), android.getY(), android.getZ(), android.getYRot(), android.getXRot());
+        return player;
     }
 
     /**

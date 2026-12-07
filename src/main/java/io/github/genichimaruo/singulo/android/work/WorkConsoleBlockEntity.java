@@ -2383,8 +2383,12 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     /** 自動で注文するときの「だれとして」（登録した人・注文した人。いなければ持ち主）。 */
     private Player actorFor(Level level, @Nullable UUID who) {
-        return net.neoforged.neoforge.common.util.FakePlayerFactory.get((ServerLevel) level, new com.mojang.authlib.GameProfile(
-                who != null ? who : owner != null ? owner : UUID.nameUUIDFromBytes(new byte[0]), "[Singulo]"));
+        return storageActor((ServerLevel) level, who != null ? who : owner);
+    }
+
+    static Player storageActor(ServerLevel level, @Nullable UUID who) {
+        return net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(
+                who == null ? UUID.nameUUIDFromBytes(new byte[0]) : who, "[Singulo]"));
     }
 
     /**

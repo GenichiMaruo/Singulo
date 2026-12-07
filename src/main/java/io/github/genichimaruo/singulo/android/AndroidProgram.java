@@ -851,7 +851,7 @@ final class AndroidProgram implements Vm.Host {
                 && event.getUseBlock() != net.neoforged.neoforge.common.util.TriState.FALSE;
     }
 
-    private boolean mayAccessStorage(ServerLevel level, BlockPos pos) {
+    boolean mayAccessStorage(ServerLevel level, BlockPos pos) {
         if (!mayOpenStoragePart(level, pos)) return false;
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof ChestBlock) || state.getValue(ChestBlock.TYPE) == ChestType.SINGLE) return true;
