@@ -54,6 +54,8 @@ public final class RaidBreach {
         if (state.isAir() || state.liquid() || state.getDestroySpeed(level, pos) < 0 || state.is(UNBREAKABLE)) {
             return false;
         }
+        if (level.getBlockEntity(pos) instanceof io.github.genichimaruo.singulo.ruin.SealedContainerBlockEntity box
+                && box.phase() != io.github.genichimaruo.singulo.ruin.SealedContainerBlockEntity.Phase.OPEN) return false;
         if (state.getBlock() instanceof RaidArmorWallBlock && !RaidArmorWallBlock.standing(state)) return false;
         if (!otherModContents() && state.hasBlockEntity()) {
             ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
@@ -98,13 +100,20 @@ public final class RaidBreach {
         }
         BlockEntity contents = level.getBlockEntity(pos);
         List<ItemStack> carried = pack(level, pos, state, contents);
-        if (contents != null) level.removeBlockEntity(pos);
+        boolean packed = contents != null && carried.stream().anyMatch(stack -> stack.is(state.getBlock().asItem()));
+        if (packed) level.removeBlockEntity(pos);
         if (!level.setBlock(pos, state.getFluidState().createLegacyBlock(), Block.UPDATE_ALL)) {
-            if (contents != null && level.getBlockState(pos) == state) {
+            if (packed && level.getBlockState(pos) == state) {
                 contents.clearRemoved();
                 level.setBlockEntity(contents);
             }
             return false;
+        }
+        if (contents instanceof net.minecraft.world.Container container) container.clearContent();
+        if (contents != null) {
+            for (var player : level.players()) {
+                if (player.containerMenu != player.inventoryMenu && !player.containerMenu.stillValid(player)) player.closeContainer();
+            }
         }
         level.levelEvent(2001, pos, Block.getId(state));
         beacon.mark(pos, state);
@@ -118,16 +127,18 @@ public final class RaidBreach {
      * 外れるときに中身がばらまかれない。アイテムのないブロックは、ふつうの落とし物をすべて持ち去る。
      */
     private static List<ItemStack> pack(ServerLevel level, BlockPos pos, BlockState state, BlockEntity be) {
-        ItemStack item = new ItemStack(state.getBlock());
-        if (item.isEmpty()) {
-            return Block.getDrops(state, level, pos, be);
-        }
-        if (be != null) {
-            var tag = be.saveCustomOnly(level.registryAccess());
-            if (!tag.isEmpty()) {
-                BlockItem.setBlockEntityData(item, be.getType(), tag);
-                item.set(DataComponents.MAX_STACK_SIZE, 1);
-            }
+        ItemStack tool = new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE);
+        tool.enchant(level.registryAccess().registryOrThrow(Registries.ENCHANTMENT)
+                .getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH), 1);
+        List<ItemStack> drops = Block.getDrops(state, level, pos, be, null, tool);
+        if (be == null || be instanceof io.github.genichimaruo.singulo.storage.HorizonVaultBlockEntity) return drops;
+        ItemStack item = drops.stream().filter(stack -> stack.is(state.getBlock().asItem())).findFirst().orElse(ItemStack.EMPTY);
+        if (item.isEmpty()) return drops;
+        var tag = be.saveCustomOnly(level.registryAccess());
+        if (be instanceof io.github.genichimaruo.singulo.machine.WorldlineAnchorBlockEntity) tag.putInt("radius", -1);
+        if (!tag.isEmpty()) {
+            BlockItem.setBlockEntityData(item, be.getType(), tag);
+            item.set(DataComponents.MAX_STACK_SIZE, 1);
         }
         return List.of(item);
     }
