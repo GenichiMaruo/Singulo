@@ -3594,15 +3594,17 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
                     AndroidEscrowData.get(server).markTerminal(e, AndroidOrders.State.CANCELLED, e.delivered);
         }
         Block.popResource(level, worldPosition, permit.getStackInSlot(0));
+        permit.setStackInSlot(0, ItemStack.EMPTY);
         for (int i = 0; i < routes.getSlots(); i++) {
             Block.popResource(level, worldPosition, routes.getStackInSlot(i));
+            routes.setStackInSlot(i, ItemStack.EMPTY);
         }
-        Block.popResource(level, worldPosition, encoder.getItem(CARD));
-        Block.popResource(level, worldPosition, encoder.getItem(STOCK));
-        Block.popResource(level, worldPosition, encoder.getItem(LOC_A));
-        Block.popResource(level, worldPosition, encoder.getItem(LOC_B));
+        Block.popResource(level, worldPosition, encoder.removeItemNoUpdate(CARD));
+        Block.popResource(level, worldPosition, encoder.removeItemNoUpdate(STOCK));
+        Block.popResource(level, worldPosition, encoder.removeItemNoUpdate(LOC_A));
+        Block.popResource(level, worldPosition, encoder.removeItemNoUpdate(LOC_B));
         for (int i = 0; i < OUTBOX_SLOTS; i++) {
-            Block.popResource(level, worldPosition, outbox.getItem(i));
+            Block.popResource(level, worldPosition, outbox.removeItemNoUpdate(i));
         }
         for (BlockPos p : links) {
             if (level.isLoaded(p) && level.getBlockEntity(p) instanceof WorkLinkedBlockEntity b && worldPosition.equals(b.console())) {

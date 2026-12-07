@@ -141,6 +141,11 @@ public final class CatalystMagazine {
         return out;
     }
 
+    public void clear() {
+        loaded = ItemStack.EMPTY;
+        returns.clear();
+    }
+
     /** 壊したとき落とす物（装填中のものと、出口を待っている物）。 */
     public List<ItemStack> contents() {
         List<ItemStack> out = new ArrayList<>(returns);

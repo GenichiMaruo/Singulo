@@ -300,6 +300,7 @@ public class TiplerCylinderBlockEntity extends CatalystDeviceBlockEntity {
     public void onBroken(Level level) {
         super.onBroken(level);
         Block.popResource(level, worldPosition, fuel.getStackInSlot(0));
+        fuel.setStackInSlot(0, ItemStack.EMPTY);
     }
 
     @Override

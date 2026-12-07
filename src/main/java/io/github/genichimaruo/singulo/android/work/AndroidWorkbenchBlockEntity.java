@@ -174,6 +174,7 @@ public class AndroidWorkbenchBlockEntity extends BlockEntity implements Abstract
     public void onBroken(Level level) {
         for (int i = 0; i < buffer.getSlots(); i++) {
             Block.popResource(level, worldPosition, buffer.getStackInSlot(i));
+            buffer.setStackInSlot(i, ItemStack.EMPTY);
         }
     }
 

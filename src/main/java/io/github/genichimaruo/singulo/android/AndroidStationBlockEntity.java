@@ -1029,10 +1029,11 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
         }
         for (int i = 0; i < items.getSlots(); i++) {
             Block.popResource(level, worldPosition, items.getStackInSlot(i));
+            items.setStackInSlot(i, ItemStack.EMPTY);
         }
         for (net.minecraft.world.SimpleContainer box : kept) {
             for (int i = 0; i < box.getContainerSize(); i++) {
-                Block.popResource(level, worldPosition, box.getItem(i));
+                Block.popResource(level, worldPosition, box.removeItemNoUpdate(i));
             }
         }
     }

@@ -1511,6 +1511,7 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
                 net.minecraft.world.item.BlockItem.setBlockEntityData(packed, getType(), saveCustomOnly(level.registryAccess()));
                 packed.set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 1);
                 Block.popResource(level, pos, packed);
+                clearDroppedStock();
             }
             return;
         }
@@ -1527,7 +1528,17 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
         for (ItemStack s : magazine.contents()) {
             Block.popResource(level, pos, s);
         }
+        clearDroppedStock();
         hydrogenLeak(level, pos);
+    }
+
+    private void clearDroppedStock() {
+        for (int i = 0; i < items.getSlots(); i++) items.setStackInSlot(i, ItemStack.EMPTY);
+        if (assemblyGrid != null) {
+            for (int i = 0; i < assemblyGrid.getSlots(); i++) assemblyGrid.setStackInSlot(i, ItemStack.EMPTY);
+        }
+        legacyAssemblyInputs.clear();
+        magazine.clear();
     }
 
     /** テスト用: 最初の出力タンクの中身を決める。 */

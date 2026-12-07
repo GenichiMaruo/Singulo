@@ -1116,6 +1116,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             }
             for (int i = 0; i < REWARD_SLOTS; i++) {
                 net.minecraft.world.level.block.Block.popResource(level, worldPosition, rewards.getStackInSlot(i));
+                rewards.setStackInSlot(i, ItemStack.EMPTY);
             }
             for (ItemStack s : waiting) {
                 net.minecraft.world.level.block.Block.popResource(level, worldPosition, s);

@@ -1414,6 +1414,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
     public void dropContents(Level level) {
         for (int i = 0; i < SLOTS; i++) {
             Block.popResource(level, worldPosition, items.getStackInSlot(i));
+            items.setStackInSlot(i, ItemStack.EMPTY);
         }
     }
 
