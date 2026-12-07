@@ -2543,7 +2543,8 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
                         left -= got.getCount();
                         ItemStack rest = a.addToCarry(got);
                         if (!rest.isEmpty()) {
-                            ItemHandlerHelper.insertItemStacked(h, rest, false);      // 入りきらなければ戻す（ふつうは起きない）
+                            ItemStack unreturned = data.returnCargo(escrow, rest);
+                            if (!unreturned.isEmpty()) a.spawnAtLocation(unreturned);
                             left += rest.getCount();
                             break;
                         }
