@@ -211,6 +211,8 @@ public final class RelocationWrenchItem extends SinguloItem {
             io.github.genichimaruo.singulo.cable.ConduitCover.tellLocked(level, pos, player);
             return InteractionResult.FAIL;
         }
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer sp) || net.neoforged.neoforge.common.CommonHooks.fireBlockBreak(
+                level, sp.gameMode.getGameModeForPlayer(), sp, pos, level.getBlockState(pos)).isCanceled()) return InteractionResult.FAIL;
         ItemStack back = io.github.genichimaruo.singulo.cable.ConduitCover.takeOne(level, pos);
         if (back.isEmpty()) return InteractionResult.FAIL;
         level.playSound(null, pos, net.minecraft.sounds.SoundEvents.CHAIN_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.1F);
