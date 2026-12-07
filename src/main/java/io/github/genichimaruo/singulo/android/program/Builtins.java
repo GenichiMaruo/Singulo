@@ -286,18 +286,25 @@ final class Builtins {
                 case "replace" -> {
                     arity(name, args, 2, 2);
                     String old = text(args.get(0)), replacement = text(args.get(1));
-                    if (replacement.length() > old.length()) {
-                        int matches = 0;
-                        if (old.isEmpty()) {
-                            matches = s.length() + 1;
-                        } else {
-                            for (int at = s.indexOf(old); at >= 0; at = s.indexOf(old, at + old.length())) matches++;
-                        }
-                        if (s.length() + (long) matches * (replacement.length() - old.length()) > Values.MAX_STRING) {
-                            throw new ProgramError("too_big");
-                        }
+                    work.scan(2 * (s.length() + old.length()));
+                    if (old.isEmpty()) {
+                        long size = s.length() + (s.length() + 1L) * replacement.length();
+                        if (size > Values.MAX_STRING) throw new ProgramError("too_big");
+                        return s.replace(old, replacement);
                     }
-                    return s.replace(old, replacement);
+                    int[] prefix = Values.prefixLengths(old);
+                    int at = Values.findLiteral(s, old, prefix, 0);
+                    if (at < 0) return s;
+                    StringBuilder result = new StringBuilder();
+                    int start = 0;
+                    while (at >= 0) {
+                        if (result.length() + at - start + replacement.length() > Values.MAX_STRING) throw new ProgramError("too_big");
+                        result.append(s, start, at).append(replacement);
+                        start = at + old.length();
+                        at = Values.findLiteral(s, old, prefix, start);
+                    }
+                    if (result.length() + s.length() - start > Values.MAX_STRING) throw new ProgramError("too_big");
+                    return result.append(s, start, s.length()).toString();
                 }
                 case "split" -> {
                     arity(name, args, 0, 1);

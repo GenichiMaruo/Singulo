@@ -463,6 +463,27 @@ public final class Values {
         return new PList(all);
     }
 
+    /** Failure links for a literal UTF-16 search. Reuse them across non-overlapping replacements. */
+    static int[] prefixLengths(String pattern) {
+        int[] prefix = new int[pattern.length()];
+        for (int i = 1, matched = 0; i < pattern.length(); i++) {
+            char c = pattern.charAt(i);
+            while (matched > 0 && c != pattern.charAt(matched)) matched = prefix[matched - 1];
+            if (c == pattern.charAt(matched)) matched++;
+            prefix[i] = matched;
+        }
+        return prefix;
+    }
+
+    static int findLiteral(String text, String pattern, int[] prefix, int start) {
+        for (int i = start, matched = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            while (matched > 0 && c != pattern.charAt(matched)) matched = prefix[matched - 1];
+            if (c == pattern.charAt(matched) && ++matched == pattern.length()) return i + 1 - matched;
+        }
+        return -1;
+    }
+
     static String checkString(String s) {
         if (s.length() > MAX_STRING) {
             throw new ProgramError("too_big");
@@ -553,8 +574,9 @@ public final class Values {
             if (!(item instanceof String i)) {
                 throw new ProgramError("bad_operands", "in", typeName(item), "str");
             }
-            work.scan(s.length() / 8);
-            return s.contains(i);
+            if (i.isEmpty()) return true;
+            work.scan(2 * (s.length() + i.length()));
+            return findLiteral(s, i, prefixLengths(i), 0) >= 0;
         }
         if (container instanceof PList l) {
             return indexOf(l, item, work) >= 0;
