@@ -10,7 +10,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+import io.github.genichimaruo.singulo.machine.BlockEntityMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -27,7 +27,7 @@ import net.neoforged.neoforge.items.SlotItemHandler;
  * 3 モードの切り替え、4 手順の種類の切り替え、5 手順を足す、{@link #BUTTON_REMOVE_STEP} から 手順を消す、
  * {@link #BUTTON_ADJUST} から 数の増減（スロットごとに4つ: +1、-1、+10、-10）。
  */
-public class WorkConsoleMenu extends AbstractContainerMenu {
+public class WorkConsoleMenu extends BlockEntityMenu {
     /**
      * 幅はインベントリに合わせた 176。高さは注文の一覧の行数（設定 workOrderRows）で変わり、画面がインベントリを動かす
      * （ここの HEIGHT とインベントリの位置は既定の5行のとき）。
@@ -100,7 +100,7 @@ public class WorkConsoleMenu extends AbstractContainerMenu {
 
     public WorkConsoleMenu(int id, Inventory inventory, BlockPos pos, IItemHandler permit, Container encoder, Container outbox,
                            IItemHandler routes, net.minecraft.world.inventory.ContainerData mode) {
-        super(SinguloMenus.ANDROID_WORK_CONSOLE.get(), id);
+        super(SinguloMenus.ANDROID_WORK_CONSOLE.get(), id, inventory, pos);
         this.pos = pos;
         this.encoder = encoder;
         this.player = inventory.player;
@@ -343,6 +343,7 @@ public class WorkConsoleMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (!stillValid(player)) return false;
         if (!(player.level().getBlockEntity(pos) instanceof WorkConsoleBlockEntity c) || !c.mayOperate(player)) {
             return false;
         }
@@ -473,6 +474,7 @@ public class WorkConsoleMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (!super.stillValid(player)) return false;
         return io.github.genichimaruo.singulo.multiblock.Blueprints.withinMenuReach(player, pos)
                 && player.level().getBlockEntity(pos) instanceof WorkConsoleBlockEntity c && c.mayOperate(player);
     }

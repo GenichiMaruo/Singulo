@@ -225,6 +225,7 @@ public class AndroidStationMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (!stillValid(player)) return false;
         AndroidStationBlockEntity station = accessibleStation(player);
         if (station != null && !player.isSpectator()) {
             if ((id == AndroidStationBlockEntity.BUTTON_MODE_PROGRAM || id == AndroidStationBlockEntity.BUTTON_PROGRAM_RESTART)

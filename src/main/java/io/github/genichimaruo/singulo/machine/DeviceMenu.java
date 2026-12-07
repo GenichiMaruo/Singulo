@@ -8,7 +8,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -19,7 +19,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * スロットの少ない装置の画面をまとめたもの（ワームホール生成器・口・ポート、閉じ込めタンク、ハロー捕集器、ミュオン収集器、重力波検出器）。
  * 装置ごとの並び（Kind）で、スロットの位置・同期する数・ボタンが決まる。描くのはクライアントの DeviceScreen。
  */
-public class DeviceMenu extends AbstractContainerMenu {
+public class DeviceMenu extends BlockEntityMenu {
     /** 装置の種類。slots はスロットの数、data は同期する数の数、space は暗い宇宙の配色（ワームホール系）。 */
     public enum Kind {
         WORMHOLE_GENERATOR(2, Gen.COUNT, true),
@@ -134,7 +134,7 @@ public class DeviceMenu extends AbstractContainerMenu {
 
     public DeviceMenu(int containerId, Inventory inventory, Kind kind, BlockPos pos, IItemHandler items, SyncedInts data,
                       @Nullable Host host) {
-        super(SinguloMenus.DEVICE.get(), containerId);
+        super(SinguloMenus.DEVICE.get(), containerId, inventory, pos);
         this.kind = kind;
         this.pos = pos;
         this.data = data;
@@ -214,6 +214,7 @@ public class DeviceMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (!stillValid(player)) return false;
         return host != null && player instanceof ServerPlayer sp && host.onButton(sp, id);
     }
 
@@ -259,6 +260,7 @@ public class DeviceMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (!super.stillValid(player)) return false;
         BlockEntity be = player.level().getBlockEntity(pos);
         return be != null && io.github.genichimaruo.singulo.multiblock.Blueprints.withinMenuReach(player, pos);
     }

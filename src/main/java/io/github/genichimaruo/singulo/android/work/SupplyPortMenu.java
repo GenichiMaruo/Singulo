@@ -8,7 +8,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+import io.github.genichimaruo.singulo.machine.BlockEntityMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
@@ -19,7 +19,7 @@ import net.minecraft.world.item.ItemStack;
  * アンドロイド資材口の画面。優先の登録8件（2列×4行）: 見本の欄（持っている物でクリックすると登録、何も持たずにクリックで外す）、
  * 向き（両方・取り出し・返却）、優先順位（−/+、1がいちばん先）。
  */
-public class SupplyPortMenu extends AbstractContainerMenu {
+public class SupplyPortMenu extends BlockEntityMenu {
     public static final int WIDTH = 176, HEIGHT = 206;
     public static final int ENTRY_X = 8, ENTRY_Y = 24, COLUMN_W = 80, ROW_H = 20;
     public static final int INV_X = GuiFrame.inventoryX(WIDTH), INV_Y = GuiFrame.inventoryY(HEIGHT), HOTBAR_Y = GuiFrame.hotbarY(HEIGHT);
@@ -31,7 +31,7 @@ public class SupplyPortMenu extends AbstractContainerMenu {
     private final ContainerData data;
 
     public SupplyPortMenu(int id, Inventory inventory, BlockPos pos, Container entries, ContainerData data) {
-        super(SinguloMenus.ANDROID_SUPPLY_PORT.get(), id);
+        super(SinguloMenus.ANDROID_SUPPLY_PORT.get(), id, inventory, pos);
         this.pos = pos;
         this.entries = entries;
         this.data = data;
@@ -108,6 +108,7 @@ public class SupplyPortMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (!stillValid(player)) return false;
         if (id < 0 || id >= SupplyPortBlockEntity.ENTRIES * 3
                 || !(player.level().getBlockEntity(pos) instanceof SupplyPortBlockEntity port) || !port.mayOperate(player)) {
             return false;
@@ -152,6 +153,7 @@ public class SupplyPortMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (!super.stillValid(player)) return false;
         return io.github.genichimaruo.singulo.multiblock.Blueprints.withinMenuReach(player, pos)
                 && player.level().getBlockEntity(pos) instanceof SupplyPortBlockEntity port && port.mayOperate(player);
     }

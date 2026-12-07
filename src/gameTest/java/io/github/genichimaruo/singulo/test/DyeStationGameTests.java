@@ -46,6 +46,7 @@ public final class DyeStationGameTests {
             h.assertTrue(station.ink(RgbDyeStationBlockEntity.RED) == 16 && items.getItem(RgbDyeStationBlockEntity.RED).isEmpty(),
                     "Red dye did not become ink: " + station.ink(RgbDyeStationBlockEntity.RED));
             var player = io.github.genichimaruo.singulo.test.harness.TestScope.player(h);
+            player.setPos(station.getBlockPos().getCenter());
             var menu = new RgbDyeStationMenu(1, player.getInventory(), h.absolutePos(AT), items, station.data());
             // 黄色は緑のインクがないので染められない
             menu.clickMenuButton(player, RgbDyeStationMenu.SET_COLOR | 0xFFFF00);

@@ -10,7 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+import io.github.genichimaruo.singulo.machine.BlockEntityMenu;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -26,7 +26,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * </ul>
  * 行き先の一覧は開いたときに作り、選んでいる行き先の番号と、輸送中の便を同期する。
  */
-public class DronePortMenu extends AbstractContainerMenu {
+public class DronePortMenu extends BlockEntityMenu {
     public static final int WIDTH = 212, HEIGHT = 218;
     /** ページ: 荷物・発送・輸送中（枠の中は、ヘッダーのすぐ下からページに使う）。 */
     public static final int PAGE_CARGO = 0, PAGE_SEND = 1, PAGE_SHIPS = 2, PAGES = 3;
@@ -81,7 +81,7 @@ public class DronePortMenu extends AbstractContainerMenu {
 
     public DronePortMenu(int id, Inventory inventory, BlockPos pos, IItemHandler items, SyncedInts data, List<BlockPos> targets,
                          List<String> names, List<String> dims, List<Integer> distances, boolean fluid) {
-        super(SinguloMenus.DRONE_PORT.get(), id);
+        super(SinguloMenus.DRONE_PORT.get(), id, inventory, pos);
         this.fluid = fluid;
         this.dims = dims;
         this.distances = distances;
@@ -310,6 +310,7 @@ public class DronePortMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (!stillValid(player)) return false;
         if (!(player.level().getBlockEntity(pos) instanceof DronePortBlockEntity port) || !port.mayOperate(player)) {
             return false;
         }
@@ -370,6 +371,7 @@ public class DronePortMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (!super.stillValid(player)) return false;
         return io.github.genichimaruo.singulo.multiblock.Blueprints.withinMenuReach(player, pos)
                 && player.level().getBlockEntity(pos) instanceof DronePortBlockEntity port && port.mayOperate(player);
     }
