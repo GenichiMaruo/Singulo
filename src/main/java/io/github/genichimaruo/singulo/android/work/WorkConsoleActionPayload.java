@@ -146,12 +146,16 @@ public record WorkConsoleActionPayload(int containerId, CompoundTag action) impl
 
     public static void handle(WorkConsoleActionPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player) || !(player.containerMenu instanceof WorkConsoleMenu menu)
+            if (!(context.player() instanceof ServerPlayer player) || !player.isAlive() || player.isSpectator() || !(player.containerMenu instanceof WorkConsoleMenu menu)
                     || menu.containerId != payload.containerId() || !menu.stillValid(player)
                     || !(player.level().getBlockEntity(menu.pos()) instanceof WorkConsoleBlockEntity console) || !console.mayOperate(player)) {
                 return;
             }
             CompoundTag a = payload.action();
+            if (a.getList("androids", Tag.TAG_INT_ARRAY).size() > 256
+                    || a.getList("grid", Tag.TAG_COMPOUND).size() > WorkConsoleBlockEntity.GRID
+                    || a.getList("inputs", Tag.TAG_COMPOUND).size() > 64
+                    || a.getList("outputs", Tag.TAG_COMPOUND).size() > WorkConsoleBlockEntity.EXTRAS + 1) return;
             var reg = player.level().registryAccess();
             ItemStack item = ItemStack.parseOptional(reg, a.getCompound("item"));
             long count = Math.max(1, Math.min(WorkConsoleBlockEntity.MAX_COUNT, a.getLong("count")));

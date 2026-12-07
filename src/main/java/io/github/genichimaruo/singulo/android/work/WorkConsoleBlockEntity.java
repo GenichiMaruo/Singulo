@@ -3147,24 +3147,28 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             for (int i = 0; i < merged.size(); i++) {
                 ItemStack m = merged.get(i);
                 if (ItemStack.isSameItemSameComponents(FluidSamples.key(m), FluidSamples.key(s))) {
-                    merged.set(i, FluidSamples.withAmount(m, (int) (FluidSamples.amount(m) + FluidSamples.amount(s))));
+                    merged.set(i, FluidSamples.withAmount(m, (int) Math.min(FluidSamples.liquid(m) ? 1_000_000L : 64L, FluidSamples.amount(m) + Math.min(1_000_000L, FluidSamples.amount(s)))));
                     found = true;
                     break;
                 }
             }
             if (!found) {
-                merged.add(FluidSamples.liquid(s) ? s.copy() : s.copyWithCount(Math.min(64, s.getCount())));
+                merged.add(boundedSample(s));
             }
         }
         for (int i = 0; i < GRID; i++) {
             encoder.setItem(i, i < merged.size() ? merged.get(i) : ItemStack.EMPTY);
         }
-        List<ItemStack> outs = outputs.stream().filter(s -> !s.isEmpty()).toList();
+        List<ItemStack> outs = outputs.stream().filter(s -> !s.isEmpty()).limit(1 + EXTRAS).map(WorkConsoleBlockEntity::boundedSample).toList();
         encoder.setItem(RESULT, outs.isEmpty() ? ItemStack.EMPTY : outs.get(0).copy());
         for (int i = 0; i < EXTRAS; i++) {
             encoder.setItem(EXTRA + i, i + 1 < outs.size() ? outs.get(i + 1).copy() : ItemStack.EMPTY);
         }
         setChanged();
+    }
+
+    private static ItemStack boundedSample(ItemStack stack) {
+        return FluidSamples.withAmount(stack, (int) Math.min(FluidSamples.liquid(stack) ? 1_000_000L : 64L, FluidSamples.amount(stack)));
     }
 
     /** 加工モードの見本・出てくる物の数を変える（1〜64）。 */
