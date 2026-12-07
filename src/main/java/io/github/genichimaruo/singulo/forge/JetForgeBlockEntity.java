@@ -1472,12 +1472,13 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
     /** 炉心のブラックホールを、拘束されたまま炉心の中心に野良ブラックホールとして残す（中心のブロックは置き換える）。 */
     private void leaveRemnant(ServerLevel level) {
         BlockPos c = BlockPos.containing(JetForgeLayout.core(worldPosition, back));
+        bh = BH_NONE;
+        if (!io.github.genichimaruo.singulo.reactor.EventHorizonTargets.mayLeaveRemnant(level, c)) return;
         level.setBlock(c, io.github.genichimaruo.singulo.registry.SinguloBlocks.ROGUE_BLACK_HOLE.get().defaultBlockState(), Block.UPDATE_ALL);
         if (level.getBlockEntity(c) instanceof io.github.genichimaruo.singulo.reactor.RogueBlackHoleBlockEntity rogue) {
             rogue.setCore(bhMass, 0);
             rogue.setStable(true);
         }
-        bh = BH_NONE;
         tellNear(level, "gui.singulo.jet_forge.remnant");
     }
 
