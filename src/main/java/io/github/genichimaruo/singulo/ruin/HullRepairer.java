@@ -421,7 +421,9 @@ public class HullRepairer extends RuinBoss {
 
     @Override
     public void die(DamageSource source) {
+        boolean wasDead = dead;
         super.die(source);
+        if (wasDead || !dead) return;
         if (level() instanceof ServerLevel level) {
             recallDrones(level);
             RuinRelayBlockEntity.notifyGuard(level, home(), true);

@@ -538,7 +538,9 @@ public abstract class RuinBoss extends Monster {
 
     @Override
     public void die(DamageSource source) {
+        boolean wasDead = dead;
         super.die(source);
+        if (wasDead || !dead) return;
         if (level() instanceof ServerLevel level && !isMinion() && !intruderGuard) {
             String bossId = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(getType()).getPath();
             for (Player participant : rewardPlayers(level)) {
