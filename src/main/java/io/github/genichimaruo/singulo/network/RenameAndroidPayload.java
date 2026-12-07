@@ -19,7 +19,7 @@ public record RenameAndroidPayload(int containerId, String name) implements Cust
     public static final Type<RenameAndroidPayload> TYPE = new Type<>(Singulo.id("rename_android"));
     public static final StreamCodec<ByteBuf, RenameAndroidPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, RenameAndroidPayload::containerId,
-            ByteBufCodecs.stringUtf8(MAX_LENGTH * 4), RenameAndroidPayload::name,
+            ByteBufCodecs.stringUtf8(MAX_LENGTH), RenameAndroidPayload::name,
             RenameAndroidPayload::new);
 
     @Override
@@ -30,7 +30,7 @@ public record RenameAndroidPayload(int containerId, String name) implements Cust
     static void handle(RenameAndroidPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             Player player = context.player();
-            if (player.containerMenu.containerId != payload.containerId()) {
+            if (player.isSpectator() || !player.isAlive() || player.containerMenu.containerId != payload.containerId()) {
                 return;
             }
             if (player.containerMenu instanceof AndroidMenu menu && menu.stillValid(player)) {
