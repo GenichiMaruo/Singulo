@@ -118,7 +118,7 @@ public class CatalystDeviceMenu extends BlockEntityMenu {
             if (!moveItemStackTo(stack, device, slots.size(), true)) {
                 return ItemStack.EMPTY;
             }
-        } else if (!moveItemStackTo(stack, 0, device, false)) {
+        } else if (!moveItemStackTo(stack, 0, spentIndex(), false)) {
             return ItemStack.EMPTY;
         }
         if (stack.isEmpty()) {
