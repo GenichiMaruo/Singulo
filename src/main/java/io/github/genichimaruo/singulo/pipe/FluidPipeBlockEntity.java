@@ -247,7 +247,7 @@ public class FluidPipeBlockEntity extends BlockEntity implements io.github.genic
         }
     }
 
-    void invalidateNetwork() {
+    public void invalidateNetwork() {
         if (network != null) {
             network.invalidate();
         }
