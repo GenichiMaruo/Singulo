@@ -87,6 +87,7 @@ final class AndroidProgram implements Vm.Host {
     @Nullable
     private BlockPos goalBlock, stand;
     private int mineNeed;
+    private BlockState miningState;
     private int sayTokens = SAY_BURST, sayRefill;
     /** 最後に say した言葉（画面に出す）と、最近の言葉（書く画面の「出力」に出す。新しいものが後ろ）。 */
     private String lastSaid = "";
@@ -990,7 +991,8 @@ final class AndroidProgram implements Vm.Host {
             return Vm.PENDING;
         }
         BlockState state = level.getBlockState(target);
-        if (mineNeed <= 0) {
+        if (mineNeed <= 0 || state != miningState) {
+            miningState = state;
             mineNeed = android.workTicks(breakTicks(level, target, state, tool));
             timer = 0;
         }
