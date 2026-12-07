@@ -20,6 +20,8 @@ public record MonitorRequestPayload(BlockPos monitor) implements CustomPacketPay
     public static final StreamCodec<RegistryFriendlyByteBuf, MonitorRequestPayload> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, MonitorRequestPayload::monitor, MonitorRequestPayload::new);
 
+    private static final java.util.Map<ServerPlayer, Long> LAST_SCAN = new java.util.WeakHashMap<>();
+
     @Override
     public Type<? extends CustomPacketPayload> type() {
         return TYPE;
@@ -40,6 +42,10 @@ public record MonitorRequestPayload(BlockPos monitor) implements CustomPacketPay
                 || player.distanceToSqr(monitor.getCenter()) > FactoryMonitor.USE_DISTANCE * FactoryMonitor.USE_DISTANCE) {
             return;
         }
+        long now = level.getGameTime();
+        Long previous = LAST_SCAN.get(player);
+        if (!open && previous != null && now >= previous && now - previous < 20) return;
+        LAST_SCAN.put(player, now);
         PacketDistributor.sendToPlayer(player, new MonitorPayload(FactoryMonitor.scan(level, monitor), open));
     }
 }
