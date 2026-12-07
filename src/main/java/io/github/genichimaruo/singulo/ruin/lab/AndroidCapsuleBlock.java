@@ -83,7 +83,7 @@ public class AndroidCapsuleBlock extends HorizontalDirectionalBlock {
         if (!level.isClientSide && state.getValue(HALF) == DoubleBlockHalf.UPPER) {
             BlockPos below = pos.below();
             if (level.getBlockState(below).is(this)) {
-                level.destroyBlock(below, !player.isCreative(), player);
+                level.destroyBlock(below, !player.isCreative() && player.hasCorrectToolForDrops(level.getBlockState(below), level, below), player);
             }
         }
         return super.playerWillDestroy(level, pos, state, player);
