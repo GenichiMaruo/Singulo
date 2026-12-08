@@ -494,6 +494,30 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     public void onLoad() {
         super.onLoad();
         if (state != IDLE) track(true);
+        if (level != null && !level.isClientSide) {
+            LOADED.computeIfAbsent(level, l -> java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>())).add(this);
+        }
+    }
+
+    /** 読み込まれているビーコン（次元ごと。作業指令台の建て直しの注文が、近くのものを探す。0.26.0）。 */
+    private static final java.util.Map<Level, Set<LureBeaconBlockEntity>> LOADED = new java.util.WeakHashMap<>();
+
+    /** 水平の距離 radius 以内の、読み込まれているビーコン（近い順）。 */
+    public static List<LureBeaconBlockEntity> loadedNear(Level level, BlockPos pos, double radius) {
+        Set<LureBeaconBlockEntity> set = LOADED.get(level);
+        if (set == null) return List.of();
+        List<LureBeaconBlockEntity> out = new ArrayList<>();
+        for (LureBeaconBlockEntity be : set) {
+            double dx = be.worldPosition.getX() - pos.getX(), dz = be.worldPosition.getZ() - pos.getZ();
+            if (!be.isRemoved() && dx * dx + dz * dz <= radius * radius && level.getBlockEntity(be.worldPosition) == be) out.add(be);
+        }
+        out.sort(java.util.Comparator.comparingDouble(be -> be.worldPosition.distSqr(pos)));
+        return out;
+    }
+
+    /** 建て直しで、報酬の枠の物を使ってよい人か（起動した人と、その仲間。起動前なら誰でも）。 */
+    public boolean mayUseRewards(ServerLevel level, Player player) {
+        return mayClaim(level, player);
     }
 
     /** 枠に入りきらずに待っている報酬の数。 */
@@ -1318,6 +1342,10 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     @Override
     public void setRemoved() {
         track(false);
+        if (level != null && !level.isClientSide) {
+            var set = LOADED.get(level);
+            if (set != null) set.remove(this);
+        }
         if (bar != null) {
             bar.removeAllPlayers();
             bar = null;

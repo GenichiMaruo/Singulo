@@ -396,6 +396,7 @@ final class AndroidWorkGoal extends Goal {
             case DEPOSIT, EXIT -> deposit(c, job);
             case CRAFT, COLLECT -> craft(level, c, job);
             case DELIVER -> deliver(c, job);
+            case REBUILD -> rebuild(c, job);
         }
     }
 
@@ -405,6 +406,7 @@ final class AndroidWorkGoal extends Goal {
             case WAIT -> RuinAndroid.ACT_WAIT;
             case DEPOSIT, EXIT -> RuinAndroid.ACT_RETURN;
             case DELIVER -> phase == 0 ? RuinAndroid.ACT_FETCH : RuinAndroid.ACT_DELIVER;
+            case REBUILD -> phase == 0 ? RuinAndroid.ACT_FETCH : RuinAndroid.ACT_PLANT;
             case CRAFT, COLLECT -> {
                 if (phase == 0) {
                     yield RuinAndroid.ACT_FETCH;
@@ -2668,6 +2670,38 @@ final class AndroidWorkGoal extends Goal {
             } else {
                 wait = WAIT_TICKS;             // 納品口がいっぱい: 空くのを待つ
                 android.setStall(RuinAndroid.STALL_FULL);
+            }
+        }
+    }
+
+    /**
+     * 建て直し（0.26.0）: 置く物を取りに行き、印の場所の横へ歩いて、元の向きで置く。置けない印はとばし、持ち物は資材の受け渡し場所へ戻す。
+     */
+    private void rebuild(WorkConsoleBlockEntity c, WorkJob job) {
+        if (phase == 0) {
+            fetch(c, job);
+            return;
+        }
+        BlockPos target = c.rebuildTarget(job);
+        if (target == null) {
+            fail(c, job, WorkConsoleBlockEntity.Failure.DEFERRED);
+            return;
+        }
+        Boolean at = go(target, HANDOVER_TICKS);
+        if (at == null) {
+            fail(c, job, WorkConsoleBlockEntity.Failure.UNREACHABLE);
+        } else if (at) {
+            switch (c.rebuildAt(android, job)) {
+                case PLACED -> {
+                    android.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                    c.complete(job);
+                    afterJob(c, job);
+                }
+                case SKIP -> {
+                    c.complete(job);
+                    afterJob(c, job);
+                }
+                case WAIT -> wait = WAIT_TICKS;           // だれかが立っている: どくのを待つ
             }
         }
     }

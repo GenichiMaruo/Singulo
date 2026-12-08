@@ -309,6 +309,7 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      '通常の部隊も破砕型も、起動者が採掘できる障害物を壊します。アンドロイド遮断ガラス、機械、容器も対象です。'
      '壊した物は壊した個体が持ち去り、倒すとその場で取り返せます（起動した人や同じチームの仲間が倒すと持ち物へ、ほかは報酬の枠へ）。中身のあるブロックは中身ごと戻ります。\n'
      '壊された場所には青い印が残り、元のブロックと向きがわかります。画面のボタンで印を消せます。'
+     '作業指令台の注文中タブで「建て直し」を押すと、近くのアンドロイドが印の場所へ物を運び、元の向きで置き直します。報酬の枠に取り返した物（中身ごと）を先に使い、なければ資材の受け渡し場所から取ります。'
      '起動した人が壊せない場所（土地保護など）や、ティア4以上のシールドの中は壊されません。'
      'すべて設定（raidBlockBreaking・raidBreakOtherModContents）で変えられます。',
      'Breakable zone and rebuilding',
@@ -316,6 +317,7 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      'All troops can break obstacles the starter could mine, including android barrier glass, machines and containers. '
      'Whoever breaks a block carries it off, and you get it back by defeating them: into your inventory if you started the defense or share its team, otherwise into the reward slots. Blocks with contents come back with them.\n'
      'A blue mark shows each broken block and its facing so you can rebuild. The screen button clears the marks. '
+     "Press Rebuild on a Work Console's running-orders tab and nearby androids carry the blocks back and place them in their original facing. They use items recovered into the reward slots first (with their contents), then items from the supply points. "
      'Blocks the starter could not break (claims and the like) and blocks under a tier 4+ shield stay safe. '
      'All of this can be changed in the config (raidBlockBreaking, raidBreakOtherModContents).'),
     ('enemies', '部隊の顔ぶれ',

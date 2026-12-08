@@ -1343,6 +1343,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     /** 注文 o の中で、次の作業を決める（なければ WAIT）。 */
     private WorkJob jobIn(WorkOrder o, RuinAndroid a, boolean carrying, BusyLocations busy) {
+        if (o.rebuild != null) return rebuildJob(o, a, carrying);
         long now = level.getGameTime();
         // 加工を待っている装置で、できた物（取りに行ってよい物）があれば、先に取り出す（装置を空けて、あとの工程を進める）
         if (!carrying) {
@@ -1924,6 +1925,248 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
     }
 
     /** 1つの受け渡し場所で取る物。 */
+    // ------------------------------------------------------------------ 建て直しの注文（0.26.0）
+
+    /** 建て直しを受け持つアンドロイドの数（多すぎると、同じ印の近くで渋滞する）。 */
+    public static final int REBUILD_WORKERS = 4;
+    private long rebuildRequestedAt = Long.MIN_VALUE;
+
+    /** 建て直しの注文の受け付け（1秒に1回まで）。受け付けるなら true。 */
+    public boolean rebuildAllowed(long now) {
+        if (now - rebuildRequestedAt < 20) return false;
+        rebuildRequestedAt = now;
+        return true;
+    }
+
+    /** 物がふさいで置けないとき、待ってやり直す回数（そのあとはとばす）。 */
+    static final int REBUILD_BLOCKED_TRIES = 15;
+
+    /**
+     * 建て直しの注文を出す: 範囲（{@link #WORKER_RANGE}）の、建て直しの印のあるいちばん近い誘引ビーコンの印を、受け持つアンドロイドが
+     * 置き直す。置く物はビーコンの報酬の枠（取り返した物。起動した人と仲間の指令台だけ）を先に、なければ資材の受け渡し場所から予約する。
+     * 物がない印はとばす。出せなかった理由か、出した知らせを返す。
+     */
+    public Component orderRebuild(Player player) {
+        if (!(level instanceof ServerLevel server)) return Component.empty();
+        if (orders.stream().anyMatch(o -> o.rebuild != null)) {
+            return Component.translatable("gui.singulo.work_console.rebuild.busy");
+        }
+        Player actor = storageActor(server, owner);
+        io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity beacon = null;
+        for (var b : io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.loadedNear(server, worldPosition, WORKER_RANGE)) {
+            if (!b.marks().isEmpty()) {
+                beacon = b;
+                break;
+            }
+        }
+        if (beacon == null) return Component.translatable("gui.singulo.work_console.rebuild.no_marks");
+        List<RuinAndroid> chosen = new ArrayList<>();
+        for (RuinAndroid a : candidates(player)) {
+            if (chosen.size() < REBUILD_WORKERS && !busy(a) && a.escrowRequest() == null) chosen.add(a);
+        }
+        if (chosen.isEmpty()) return Component.translatable("gui.singulo.work_console.error.no_android");
+        RebuildPlan plan = new RebuildPlan(beacon.getBlockPos());
+        WorkOrder order = new WorkOrder(nextOrderId, new ItemStack(io.github.genichimaruo.singulo.registry.SinguloBlocks.LURE_BEACON.get()),
+                1, player.getUUID());
+        order.rebuild = plan;
+        // ビーコンの報酬の枠にある、置ける物（中身ごとの物を先に使う）
+        List<ItemStack> rewards = new ArrayList<>();
+        if (beacon.mayUseRewards(server, actor)) {
+            for (int i = 0; i < beacon.rewards().getSlots(); i++) {
+                ItemStack st = beacon.rewards().getStackInSlot(i);
+                if (!st.isEmpty() && st.getItem() instanceof net.minecraft.world.item.BlockItem) rewards.add(st.copy());
+            }
+            rewards.sort(java.util.Comparator.comparingInt(st -> st.has(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA) ? 0 : 1));
+        }
+        for (var mark : beacon.marks()) {
+            if (!rebuildable(mark.state()) || !server.isLoaded(mark.pos())) continue;
+            BlockState now = server.getBlockState(mark.pos());
+            if (now.is(mark.state().getBlock()) || !now.canBeReplaced()) continue;
+            net.minecraft.world.item.Item item = mark.state().getBlock().asItem();
+            if (item == net.minecraft.world.item.Items.AIR) continue;
+            ItemStack use = ItemStack.EMPTY;
+            for (ItemStack st : rewards) {
+                if (!st.isEmpty() && st.is(item)) {
+                    use = st.copyWithCount(1);
+                    st.shrink(1);
+                    order.hold(beacon.getBlockPos(), use, 1);
+                    break;
+                }
+            }
+            if (use.isEmpty() && reserveItems(order, List.of(new ItemCount(new ItemStack(item), 1))).isEmpty()) {
+                use = new ItemStack(item);
+            }
+            plan.entries.add(new RebuildPlan.Entry(mark.pos(), mark.state(), use, use.isEmpty() ? RebuildPlan.SKIPPED : RebuildPlan.PENDING));
+        }
+        long pending = plan.count(RebuildPlan.PENDING);
+        if (pending == 0) {
+            discardClaims(order);
+            return Component.translatable(plan.entries.isEmpty() ? "gui.singulo.work_console.rebuild.no_marks"
+                    : "gui.singulo.work_console.rebuild.no_items");
+        }
+        nextOrderId++;
+        orders.add(order);
+        for (RuinAndroid a : chosen) {
+            order.workers.add(a.getUUID());
+            if (order(a.workOrder()) == null || !worldPosition.equals(a.workConsole())) a.assignWork(worldPosition, order.id);
+        }
+        setChanged();
+        message = Component.translatable("gui.singulo.work_console.rebuild.ordered", pending, plan.count(RebuildPlan.SKIPPED));
+        return message;
+    }
+
+    /**
+     * 建て直せるブロックか。2つで1つのブロック（扉・ベッド・背の高い花）の上半分と頭は、下半分と足を置くと一緒に戻るので数えない。
+     */
+    static boolean rebuildable(BlockState state) {
+        if (state.isAir() || state.getBlock() instanceof io.github.genichimaruo.singulo.raid.RaidHologramBlock) return false;
+        if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF)
+                && state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF)
+                == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER) return false;
+        return !(state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.BED_PART)
+                && state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.BED_PART)
+                == net.minecraft.world.level.block.state.properties.BedPart.HEAD);
+    }
+
+    /** 建て直しの注文の次の作業（印を1つ。近い順）。carrying のときは渡さない（持ち物を戻してから）。 */
+    private WorkJob rebuildJob(WorkOrder o, RuinAndroid a, boolean carrying) {
+        if (carrying || o.status == WorkOrder.WAIT_ITEMS && level.getGameTime() < o.retryAt) return WorkJob.simple(WorkJob.Type.WAIT, o.id);
+        int index = o.rebuild.next(a.blockPosition());
+        if (index < 0) {
+            finishIfDone(o);
+            return WorkJob.simple(WorkJob.Type.WAIT, o.id);
+        }
+        RebuildPlan.Entry e = o.rebuild.entries.get(index);
+        e.status = RebuildPlan.LEASED;
+        return lease(new WorkJob(WorkJob.Type.REBUILD, o.id, nextJobId++, index, List.of(new ItemCount(e.item.copyWithCount(1), 1)),
+                List.of(), false), a);
+    }
+
+    /** 建て直しの作業で置く場所（なければ null）。 */
+    @Nullable
+    public BlockPos rebuildTarget(WorkJob job) {
+        WorkOrder o = order(job.orderId());
+        RebuildPlan.Entry e = o == null || o.rebuild == null ? null : o.rebuild.entry(job.amount());
+        return e == null ? null : e.pos;
+    }
+
+    /** 建て直しで置いた結果。WAIT: 物がふさいでいるので、少し待ってやり直す。SKIP: この印はとばす（持ち物は戻す）。 */
+    public enum RebuildResult { PLACED, WAIT, SKIP }
+
+    /**
+     * 持っている物を、印の場所に元の向きで置く（指令台の持ち主の名義。土地保護・シールド許可証・スポーン保護を守り、
+     * {@code BlockEvent.EntityPlaceEvent} を出す）。中身ごとの物は中身も戻す。置けたときだけ物を減らす。
+     */
+    public RebuildResult rebuildAt(RuinAndroid a, WorkJob job) {
+        WorkOrder o = order(job.orderId());
+        RebuildPlan.Entry e = o == null || o.rebuild == null || lease(job.jobId()) == null ? null : o.rebuild.entry(job.amount());
+        if (!(level instanceof ServerLevel server) || e == null || e.status != RebuildPlan.LEASED) return RebuildResult.SKIP;
+        BlockPos pos = e.pos;
+        ItemStack carried = carriedLike(a, e.item);
+        if (!server.isLoaded(pos) || carried.isEmpty()) return skipEntry(e);
+        BlockState now = server.getBlockState(pos);
+        if (now.is(e.state.getBlock()) || !now.canBeReplaced()) return skipEntry(e);
+        Player actor = storageActor(server, owner);
+        actor.moveTo(a.getX(), a.getY(), a.getZ(), a.getYRot(), a.getXRot());
+        if (!server.mayInteract(actor, pos) || !server.getWorldBorder().isWithinBounds(pos)
+                || io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(server, pos, actor)) return skipEntry(e);
+        BlockState state = e.state;
+        if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)) {
+            state = state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED,
+                    server.getFluidState(pos).getType() == net.minecraft.world.level.material.Fluids.WATER);
+        }
+        if (!state.canSurvive(server, pos)) return skipEntry(e);
+        if (!server.isUnobstructed(state, pos, net.minecraft.world.phys.shapes.CollisionContext.empty())) {
+            return ++e.tries > REBUILD_BLOCKED_TRIES ? skipEntry(e) : RebuildResult.WAIT;
+        }
+        var snapshot = net.neoforged.neoforge.common.util.BlockSnapshot.create(server.dimension(), server, pos);
+        if (!server.setBlock(pos, state, Block.UPDATE_ALL)) return skipEntry(e);
+        if (net.neoforged.neoforge.event.EventHooks.onBlockPlace(actor, snapshot, Direction.UP)) {
+            snapshot.restore(Block.UPDATE_ALL);
+            return skipEntry(e);
+        }
+        net.minecraft.world.item.BlockItem.updateCustomBlockEntityTag(server, actor, pos, carried);
+        BlockEntity placed = server.getBlockEntity(pos);
+        if (placed != null) {
+            placed.applyComponentsFromItemStack(carried);
+            placed.setChanged();
+        }
+        state.getBlock().setPlacedBy(server, pos, server.getBlockState(pos), actor, carried);
+        a.takeFromCarry(carried, 1);
+        var sound = state.getSoundType(server, pos, actor);
+        server.playSound(null, pos, sound.getPlaceSound(), net.minecraft.sounds.SoundSource.BLOCKS,
+                (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
+        e.status = RebuildPlan.DONE;
+        setChanged();
+        return RebuildResult.PLACED;
+    }
+
+    private RebuildResult skipEntry(RebuildPlan.Entry e) {
+        e.status = RebuildPlan.SKIPPED;
+        setChanged();
+        return RebuildResult.SKIP;
+    }
+
+    /** 持ち物のうち、like と同じ物（中身ごとの物は中身も同じ）。なければ空。 */
+    private static ItemStack carriedLike(RuinAndroid a, ItemStack like) {
+        for (int slot : a.carrySlots()) {
+            ItemStack s = a.inventory().getItem(slot);
+            if (!s.isEmpty() && ItemStack.isSameItemSameComponents(s, like)) return s.copyWithCount(1);
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /** ビーコンの報酬の枠から、建て直しで置く物を取る（予約した分だけ）。 */
+    private boolean fetchFromBeacon(RuinAndroid a, WorkOrder o, Pickup pickup) {
+        if (!level.isLoaded(pickup.point()) || !(level.getBlockEntity(pickup.point())
+                instanceof io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity beacon)) return false;
+        var rewards = beacon.rewards();
+        for (ItemCount need : pickup.items()) {
+            if (countItems(need.item, List.of(rewards)) < need.count) {
+                o.shortage.removeIf(c -> c.matches(need.item));
+                o.shortage.add(new ItemCount(need.item, need.count));
+                return false;
+            }
+        }
+        for (ItemCount need : pickup.items()) {
+            long left = need.count;
+            for (int i = 0; i < rewards.getSlots() && left > 0; i++) {
+                if (!need.matches(rewards.getStackInSlot(i))) continue;
+                ItemStack got = rewards.extractItem(i, (int) Math.min(left, rewards.getStackInSlot(i).getCount()), false);
+                left -= got.getCount();
+                ItemStack rest = a.addToCarry(got);
+                if (!rest.isEmpty()) a.spawnAtLocation(rest);      // 入りきるかは先に確かめている（ふつうは起きない）
+            }
+            o.release(pickup.point(), need.item, need.count - left);
+        }
+        o.shortage.clear();
+        return true;
+    }
+
+    /** 建て直しの作業ができなかった: 何度か試してだめなら、その印をとばす（物の予約も返す）。 */
+    private void failRebuild(WorkOrder o, WorkJob job) {
+        RebuildPlan.Entry e = o.rebuild.entry(job.amount());
+        if (e != null && e.status == RebuildPlan.LEASED) {
+            if (++e.tries >= RebuildPlan.MAX_TRIES) {
+                e.status = RebuildPlan.SKIPPED;
+                for (var h : new ArrayList<>(o.held)) {
+                    if (ItemStack.isSameItemSameComponents(h.item, e.item)) {
+                        if (h.store != null && level instanceof ServerLevel server)
+                            SupplyReservations.get(server).change(server, worldPosition, h.point, h.store, h.item, -1);
+                        o.consume(h.point, h.store, false, h.item, 1);
+                        break;
+                    }
+                }
+            } else {
+                e.status = RebuildPlan.PENDING;
+                o.status = WorkOrder.WAIT_ITEMS;
+                o.retryAt = level.getGameTime() + RETRY_DELAY;
+            }
+        }
+        finishIfDone(o);
+        setChanged();
+    }
+
     public record Pickup(BlockPos point, List<ItemCount> items) {}
 
     /**
@@ -2071,7 +2314,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         for (var o : orders) {
             if (o.escrowRequest != null) continue;
             for (var h : new ArrayList<>(o.held)) {
-                if (h.store != null) continue;
+                if (h.store != null || o.rebuild != null && h.point.equals(o.rebuild.beacon)) continue;
                 var wanted = new ItemCount(h.item, h.count);
                 var found = byPoint.computeIfAbsent(h.point, point -> new WorkshopSupplies(this, List.of(point), true, true));
                 long left = claimAt(o, wanted, h.count, found, h.point);
@@ -2493,6 +2736,9 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         }
         if (!a.fitsInCarry(pickupStacks)) return false;
         if (!pickupTanksFit(a, pickup.items())) return false;
+        if (restricted != null && restricted.rebuild != null && pickup.point().equals(restricted.rebuild.beacon)) {
+            return fetchFromBeacon(a, restricted, pickup);
+        }
         if (escrow == null) return fetchShared(a, restricted, pickup);
         var data = AndroidEscrowData.get((ServerLevel)level);
         List<IItemHandler> stores = List.of(data.inputHandler(escrow));
@@ -2952,6 +3198,10 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         if (o == null) {
             return;
         }
+        if (o.rebuild != null) {
+            failRebuild(o, job);
+            return;
+        }
         switch (why) {
             case MISSING -> {
                 o.status = WorkOrder.WAIT_ITEMS;
@@ -2992,6 +3242,9 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             }
         } else if (job.type() == WorkJob.Type.DELIVER) {
             o.deliverInProgress = Math.max(0, o.deliverInProgress - remainingDelivery);
+        } else if (job.type() == WorkJob.Type.REBUILD && o.rebuild != null) {
+            RebuildPlan.Entry e = o.rebuild.entry(job.amount());
+            if (e != null && e.status == RebuildPlan.LEASED) e.status = RebuildPlan.PENDING;
         }
     }
 
@@ -3758,6 +4011,10 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
                 }
             } else if (job.type() == WorkJob.Type.DELIVER) {
                 order.deliverInProgress += lease.remainingDelivery;
+            } else if (job.type() == WorkJob.Type.REBUILD && order.rebuild != null) {
+                // 保存した印は待ちに戻してある: 貸し出しが残っていれば、受け持ちに戻す
+                RebuildPlan.Entry e = order.rebuild.entry(job.amount());
+                if (e != null && e.status == RebuildPlan.PENDING) e.status = RebuildPlan.LEASED;
             }
         }
         standing.clear();

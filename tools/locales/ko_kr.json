@@ -18436,8 +18436,8 @@
     "translation": "부술 수 있는 구역과 재건"
   },
   "guide.singulo.base_defense.zone.body": {
-    "source": "The strike force only breaks blocks inside the beacon's breakable zone (radius 16–48, set with the screen buttons). All troops can break obstacles the starter could mine, including android barrier glass, machines and containers. Whoever breaks a block carries it off, and you get it back by defeating them: into your inventory if you started the defense or share its team, otherwise into the reward slots. Blocks with contents come back with them.\nA blue mark shows each broken block and its facing so you can rebuild. The screen button clears the marks. Blocks the starter could not break (claims and the like) and blocks under a tier 4+ shield stay safe. All of this can be changed in the config (raidBlockBreaking, raidBreakOtherModContents).",
-    "translation": "부대는 비콘의 부술 수 있는 구역(반경 16〜48블록, 화면 버튼으로 조정) 안에서만 블록을 부숩니다. 모든 부대는 시작한 사람이 캘 수 있는 장애물을 부숩니다. 안드로이드 차단 유리와 기계, 용기도 포함됩니다. 부서진 것은 부순 개체가 가져가며, 쓰러뜨리면 그 자리에서 되찾습니다(시작한 사람이나 같은 팀 동료가 쓰러뜨리면 소지품으로, 그 밖에는 보상 칸으로). 내용물이 있는 블록은 내용물째 돌아옵니다.\n부서진 자리에는 파란 표시가 남아 원래 블록과 방향을 알려 줍니다. 화면 버튼으로 표시를 지울 수 있습니다. 시작한 사람이 부술 수 없는 곳(땅 보호 등)과 티어 4 이상 실드 안의 블록은 부서지지 않습니다. 모두 설정(raidBlockBreaking, raidBreakOtherModContents)에서 바꿀 수 있습니다."
+    "source": "The strike force only breaks blocks inside the beacon's breakable zone (radius 16–48, set with the screen buttons). All troops can break obstacles the starter could mine, including android barrier glass, machines and containers. Whoever breaks a block carries it off, and you get it back by defeating them: into your inventory if you started the defense or share its team, otherwise into the reward slots. Blocks with contents come back with them.\nA blue mark shows each broken block and its facing so you can rebuild. The screen button clears the marks. Press Rebuild on a Work Console's running-orders tab and nearby androids carry the blocks back and place them in their original facing. They use items recovered into the reward slots first (with their contents), then items from the supply points. Blocks the starter could not break (claims and the like) and blocks under a tier 4+ shield stay safe. All of this can be changed in the config (raidBlockBreaking, raidBreakOtherModContents).",
+    "translation": "부대는 비콘의 부술 수 있는 구역(반경 16〜48블록, 화면 버튼으로 조정) 안에서만 블록을 부숩니다. 모든 부대는 시작한 사람이 캘 수 있는 장애물을 부숩니다. 안드로이드 차단 유리와 기계, 용기도 포함됩니다. 부서진 것은 부순 개체가 가져가며, 쓰러뜨리면 그 자리에서 되찾습니다(시작한 사람이나 같은 팀 동료가 쓰러뜨리면 소지품으로, 그 밖에는 보상 칸으로). 내용물이 있는 블록은 내용물째 돌아옵니다.\n부서진 자리에는 파란 표시가 남아 원래 블록과 방향을 알려 줍니다. 화면 버튼으로 표시를 지울 수 있습니다. 작업 지령대의 진행 중 주문 탭에서 \"재건\"을 누르면 근처 안드로이드가 블록을 표시 위치로 옮겨 원래 방향으로 다시 놓습니다. 보상 칸에 되찾은 물건(내용물째)을 먼저 쓰고, 없으면 자재 인계 지점에서 가져옵니다. 시작한 사람이 부술 수 없는 곳(땅 보호 등)과 티어 4 이상 실드 안의 블록은 부서지지 않습니다. 모두 설정(raidBlockBreaking, raidBreakOtherModContents)에서 바꿀 수 있습니다."
   },
   "guide.singulo.base_defense.enemies.title": {
     "source": "The strike force",
@@ -18578,5 +18578,29 @@
   "gui.singulo.lure_beacon.start_threat": {
     "source": "High-threat defense started (stage %s): a tougher force for richer rewards. Wave 1 arrives in %s s",
     "translation": "고위협 방어전 시작(%s단계). 부대는 강하고 보상은 많습니다. 첫 웨이브가 %s초 후 옵니다"
+  },
+  "gui.singulo.work_console.rebuild": {
+    "source": "Rebuild",
+    "translation": "재건"
+  },
+  "gui.singulo.work_console.rebuild.busy": {
+    "source": "A rebuild order is already running",
+    "translation": "재건 주문이 이미 진행 중이다"
+  },
+  "gui.singulo.work_console.rebuild.no_items": {
+    "source": "Neither the beacon nor the supply points have the blocks to place",
+    "translation": "놓을 블록이 비컨에도 자재 인계 지점에도 없다"
+  },
+  "gui.singulo.work_console.rebuild.no_marks": {
+    "source": "No Lure Beacon in range has rebuild marks",
+    "translation": "범위 안에 재건 표시가 있는 유인 비컨이 없다"
+  },
+  "gui.singulo.work_console.rebuild.ordered": {
+    "source": "Rebuild ordered (%s blocks; %s marks skipped for lack of items)",
+    "translation": "재건 주문을 냈다 (%s개; 물건이 없어 건너뛴 표시 %s개)"
+  },
+  "gui.singulo.work_console.rebuild.tip": {
+    "source": "Androids put the blocks marked for rebuilding by a nearby Lure Beacon back in their original place and facing. Items recovered into the beacon's reward slots are used first, then items from the supply points",
+    "translation": "범위 안 유인 비컨의 재건 표시 위치에 안드로이드가 블록을 원래 위치와 방향으로 다시 놓는다. 비컨 보상 칸에 되찾은 물건을 먼저 쓰고, 없으면 자재 인계 지점에서 가져온다"
   }
 }

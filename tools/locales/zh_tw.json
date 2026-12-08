@@ -18436,8 +18436,8 @@
     "translation": "可破壞區域與重建"
   },
   "guide.singulo.base_defense.zone.body": {
-    "source": "The strike force only breaks blocks inside the beacon's breakable zone (radius 16–48, set with the screen buttons). All troops can break obstacles the starter could mine, including android barrier glass, machines and containers. Whoever breaks a block carries it off, and you get it back by defeating them: into your inventory if you started the defense or share its team, otherwise into the reward slots. Blocks with contents come back with them.\nA blue mark shows each broken block and its facing so you can rebuild. The screen button clears the marks. Blocks the starter could not break (claims and the like) and blocks under a tier 4+ shield stay safe. All of this can be changed in the config (raidBlockBreaking, raidBreakOtherModContents).",
-    "translation": "部隊只會在信標的可破壞區域（半徑16〜48格，可用介面按鈕調整）內破壞方塊。所有部隊都能破壞啟動者可以開採的障礙物，包括仿生人阻擋玻璃、機器和容器。被破壞的東西由破壞它的個體帶走，擊敗它就能當場取回（啟動者或同隊夥伴擊敗時進入物品欄，其他情況進入獎勵欄）。帶有內容物的方塊會連同內容物一起取回。\n被破壞的位置會留下藍色標記，顯示原來的方塊和朝向。可用介面按鈕清除標記。啟動者無法破壞的地方（領地保護等）和階層4以上護盾內的方塊不會被破壞。這些都可以在設定（raidBlockBreaking、raidBreakOtherModContents）中更改。"
+    "source": "The strike force only breaks blocks inside the beacon's breakable zone (radius 16–48, set with the screen buttons). All troops can break obstacles the starter could mine, including android barrier glass, machines and containers. Whoever breaks a block carries it off, and you get it back by defeating them: into your inventory if you started the defense or share its team, otherwise into the reward slots. Blocks with contents come back with them.\nA blue mark shows each broken block and its facing so you can rebuild. The screen button clears the marks. Press Rebuild on a Work Console's running-orders tab and nearby androids carry the blocks back and place them in their original facing. They use items recovered into the reward slots first (with their contents), then items from the supply points. Blocks the starter could not break (claims and the like) and blocks under a tier 4+ shield stay safe. All of this can be changed in the config (raidBlockBreaking, raidBreakOtherModContents).",
+    "translation": "部隊只會在信標的可破壞區域（半徑16〜48格，可用介面按鈕調整）內破壞方塊。所有部隊都能破壞啟動者可以開採的障礙物，包括仿生人阻擋玻璃、機器和容器。被破壞的東西由破壞它的個體帶走，擊敗它就能當場取回（啟動者或同隊夥伴擊敗時進入物品欄，其他情況進入獎勵欄）。帶有內容物的方塊會連同內容物一起取回。\n被破壞的位置會留下藍色標記，顯示原來的方塊和朝向。可用介面按鈕清除標記。在作業指令台的進行中訂單頁按下「重建」，附近的安卓會把方塊運回標記處，按原朝向放回。優先使用獎勵欄中奪回的物品（連同內容物），沒有時從物資交接點取用。啟動者無法破壞的地方（領地保護等）和階層4以上護盾內的方塊不會被破壞。這些都可以在設定（raidBlockBreaking、raidBreakOtherModContents）中更改。"
   },
   "guide.singulo.base_defense.enemies.title": {
     "source": "The strike force",
@@ -18578,5 +18578,29 @@
   "gui.singulo.lure_beacon.start_threat": {
     "source": "High-threat defense started (stage %s): a tougher force for richer rewards. Wave 1 arrives in %s s",
     "translation": "高威脅防衛戰已開始（階段%s）。部隊更強，獎勵更多。%s秒後第1波到來"
+  },
+  "gui.singulo.work_console.rebuild": {
+    "source": "Rebuild",
+    "translation": "重建"
+  },
+  "gui.singulo.work_console.rebuild.busy": {
+    "source": "A rebuild order is already running",
+    "translation": "重建訂單已在進行中"
+  },
+  "gui.singulo.work_console.rebuild.no_items": {
+    "source": "Neither the beacon nor the supply points have the blocks to place",
+    "translation": "信標和物資交接點都沒有要放置的方塊"
+  },
+  "gui.singulo.work_console.rebuild.no_marks": {
+    "source": "No Lure Beacon in range has rebuild marks",
+    "translation": "範圍內沒有帶重建標記的誘引信標"
+  },
+  "gui.singulo.work_console.rebuild.ordered": {
+    "source": "Rebuild ordered (%s blocks; %s marks skipped for lack of items)",
+    "translation": "已下達重建訂單（%s 個；因缺少物品跳過 %s 個標記）"
+  },
+  "gui.singulo.work_console.rebuild.tip": {
+    "source": "Androids put the blocks marked for rebuilding by a nearby Lure Beacon back in their original place and facing. Items recovered into the beacon's reward slots are used first, then items from the supply points",
+    "translation": "安卓會把範圍內誘引信標的重建標記處的方塊按原位置與朝向放回。優先使用信標獎勵欄中奪回的物品，沒有時從物資交接點取用"
   }
 }

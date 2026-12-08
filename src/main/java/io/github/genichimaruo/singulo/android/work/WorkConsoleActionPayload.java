@@ -30,7 +30,14 @@ public record WorkConsoleActionPayload(int containerId, CompoundTag action) impl
             WorkConsoleActionPayload::new);
 
     public static final String PLAN = "plan", START = "start", CANCEL = "cancel", UNLINK = "unlink", GRID = "grid", PROCESS = "process",
-            REGISTER = "register", UNREGISTER = "unregister";
+            REGISTER = "register", UNREGISTER = "unregister", REBUILD = "rebuild";
+
+    /** 建て直しの注文を出す（0.26.0）。 */
+    public static CompoundTag rebuild() {
+        CompoundTag t = new CompoundTag();
+        t.putString("type", REBUILD);
+        return t;
+    }
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
@@ -196,6 +203,13 @@ public record WorkConsoleActionPayload(int containerId, CompoundTag action) impl
                     }
                 }
                 case CANCEL -> console.cancel(a.getInt("id"), null);
+                case REBUILD -> {
+                    // 印を全部見て予約するので、指令台ごとに1秒に1回まで
+                    if (!console.rebuildAllowed(player.level().getGameTime())) return;
+                    Component result = console.orderRebuild(player);
+                    plan = new CompoundTag();
+                    plan.putString("rebuild", Component.Serializer.toJson(result, reg));
+                }
                 case UNLINK -> console.unlink(BlockPos.of(a.getLong("pos")));
                 case GRID -> {
                     List<ItemStack> grid = new ArrayList<>();
