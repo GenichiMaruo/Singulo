@@ -18428,8 +18428,8 @@
     "translation": "防衛戰的流程"
   },
   "guide.singulo.base_defense.flow.body": {
-    "source": "Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2.4-block core reach (red circle).\nEnemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. Each wave you hold puts rewards into the reward slots and restores some integrity. Rewards include Tactical Composite, used for Mk2+ android armor plates, output amplifiers and specialty modules. High-threat forces gain 25% health and 15% attack. Each reward draw rolls twice for ruin materials. At stages 2 through 5, the chance of one defense material is 5%, 6%, 7% and 9%, respectively. You can retreat from the screen at any time.",
-    "translation": "在誘引信標的槽位放入誘引催化劑並啟動後，5秒後第一波到來，之後每1分鐘來一波。部隊乘坐空降艙降落在距信標90〜110格的地方，向信標湧來。按範圍顯示按鈕，可以看到降落帶（水藍色和橙色的光幕）、可破壞區域（白色光幕），以及會削減核心的半徑2.4格（紅色圓圈）。\n敵人攻擊信標會降低耐久，耗盡即失敗。進入距中心水平2.4格以內的敵人，即使核心被牆圍住也能削減它。每守住一波，獎勵就會出現在獎勵欄中，耐久也會恢復一些。獎勵中也會混有戰術複合材，用於仿生人Mk2以上的裝甲板、輸出增幅器和特化模組。使用高威脅誘引催化劑時，部隊的生命值提高25%、攻擊提高15%，每次獎勵抽取會抽兩次廢墟材料。階段2至5獲得1個防禦材料的機率分別為5%、6%、7%和9%。隨時可以在介面撤收。"
+    "source": "Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2.4-block core reach (red circle).\nEnemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. Each wave you hold puts rewards into the reward slots and restores some integrity. Rewards include Tactical Composite, used for Mk2+ android armor plates, output amplifiers and specialty modules. High-threat forces gain 25% health and 15% attack. Each reward draw rolls twice for ruin materials. At stages 2 through 5, the chance of one defense material is 5%, 6%, 7% and 9%, respectively. You can retreat from the screen at any time. The Defense Log tab on the screen's right rail shows the best wave reached, breaches and beacon hits by direction, each wave's peak defense power, kills, and the last 8 defenses.",
+    "translation": "在誘引信標的槽位放入誘引催化劑並啟動後，5秒後第一波到來，之後每1分鐘來一波。部隊乘坐空降艙降落在距信標90〜110格的地方，向信標湧來。按範圍顯示按鈕，可以看到降落帶（水藍色和橙色的光幕）、可破壞區域（白色光幕），以及會削減核心的半徑2.4格（紅色圓圈）。\n敵人攻擊信標會降低耐久，耗盡即失敗。進入距中心水平2.4格以內的敵人，即使核心被牆圍住也能削減它。每守住一波，獎勵就會出現在獎勵欄中，耐久也會恢復一些。獎勵中也會混有戰術複合材，用於仿生人Mk2以上的裝甲板、輸出增幅器和特化模組。使用高威脅誘引催化劑時，部隊的生命值提高25%、攻擊提高15%，每次獎勵抽取會抽兩次廢墟材料。階段2至5獲得1個防禦材料的機率分別為5%、6%、7%和9%。隨時可以在介面撤收。介面右側欄的「防衛記錄」可查看最高到達波次、各方向的突破與到達、每波防禦設施的峰值耗電、擊破數以及最近8次防衛戰。"
   },
   "guide.singulo.base_defense.zone.title": {
     "source": "Breakable zone and rebuilding",
@@ -18554,6 +18554,102 @@
   "desc.singulo.high_threat_lure_catalyst_5": {
     "source": "A Lure Catalyst boosted with Tactical Composite and the four defense materials. Load it into a Lure Beacon to call a high-threat stage 5 strike force: +25% health and +15% attack. Each reward draw rolls twice for ruin materials and has a 9% chance to grant one defense material. One is used per defense.",
     "translation": "用戰術複合材和4種防禦材料強化了信號的誘引催化劑。放入誘引信標啟動後，會來階段5的高威脅部隊。部隊的生命值提高25%，攻擊提高15%。每次獎勵抽取會抽兩次廢墟材料，並有9%的機率獲得1個防禦材料。每次啟動消耗1個。"
+  },
+  "gui.singulo.lure_beacon.log": {
+    "source": "Defense log",
+    "translation": "防衛記錄"
+  },
+  "gui.singulo.lure_beacon.log.best": {
+    "source": "Best: wave %s (stage %s)",
+    "translation": "最高 第%s波（階段%s）"
+  },
+  "gui.singulo.lure_beacon.log.breaches": {
+    "source": "Breaches (blocks broken): %s",
+    "translation": "突破（被破壞的方塊）: %s"
+  },
+  "gui.singulo.lure_beacon.log.chart_tip": {
+    "source": "Peak defense power per second for each wave of the latest defense",
+    "translation": "最近一次防衛戰中，每波防禦設施的峰值耗電（每秒）"
+  },
+  "gui.singulo.lure_beacon.log.dir.e": {
+    "source": "East",
+    "translation": "東"
+  },
+  "gui.singulo.lure_beacon.log.dir.n": {
+    "source": "North",
+    "translation": "北"
+  },
+  "gui.singulo.lure_beacon.log.dir.ne": {
+    "source": "Northeast",
+    "translation": "東北"
+  },
+  "gui.singulo.lure_beacon.log.dir.nw": {
+    "source": "Northwest",
+    "translation": "西北"
+  },
+  "gui.singulo.lure_beacon.log.dir.s": {
+    "source": "South",
+    "translation": "南"
+  },
+  "gui.singulo.lure_beacon.log.dir.se": {
+    "source": "Southeast",
+    "translation": "東南"
+  },
+  "gui.singulo.lure_beacon.log.dir.sw": {
+    "source": "Southwest",
+    "translation": "西南"
+  },
+  "gui.singulo.lure_beacon.log.dir.w": {
+    "source": "West",
+    "translation": "西"
+  },
+  "gui.singulo.lure_beacon.log.dir_tip": {
+    "source": "Breaches (amber) and beacon hits (red) by direction; darker means more. The beacon is in the middle",
+    "translation": "各方向的突破（琥珀色）與到達（紅色）。越深越多。中間是信標"
+  },
+  "gui.singulo.lure_beacon.log.empty": {
+    "source": "No defenses recorded yet",
+    "translation": "尚無防衛戰記錄"
+  },
+  "gui.singulo.lure_beacon.log.end.0": {
+    "source": "The beacon fell",
+    "translation": "信標被摧毀"
+  },
+  "gui.singulo.lure_beacon.log.end.1": {
+    "source": "Retreated",
+    "translation": "已撤收"
+  },
+  "gui.singulo.lure_beacon.log.end.2": {
+    "source": "The beacon was removed",
+    "translation": "信標被移除"
+  },
+  "gui.singulo.lure_beacon.log.kills": {
+    "source": "Kills: %s",
+    "translation": "擊破 %s個"
+  },
+  "gui.singulo.lure_beacon.log.no_kills": {
+    "source": "No kills yet",
+    "translation": "尚無擊破"
+  },
+  "gui.singulo.lure_beacon.log.peak": {
+    "source": "Peak defense power: %s/s",
+    "translation": "防禦設施峰值耗電: %s/秒"
+  },
+  "gui.singulo.lure_beacon.log.reaches": {
+    "source": "Reached (hits on the beacon): %s",
+    "translation": "到達（對信標的攻擊）: %s"
+  },
+  "gui.singulo.lure_beacon.log.run": {
+    "source": "Stage %s, reached wave %s",
+    "translation": "階段%s・到達第%s波"
+  },
+  "gui.singulo.lure_beacon.log.runs": {
+    "source": "%s runs",
+    "translation": "%s次"
+  },
+  "gui.singulo.lure_beacon.log.threat": {
+    "source": "High threat",
+    "translation": "高威脅"
   },
   "howto.singulo.high_threat_lure_catalyst_5": {
     "source": "Made in: Precision Assembler (stage 5)",

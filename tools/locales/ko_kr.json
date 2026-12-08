@@ -18428,8 +18428,8 @@
     "translation": "방어전의 흐름"
   },
   "guide.singulo.base_defense.flow.body": {
-    "source": "Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2.4-block core reach (red circle).\nEnemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. Each wave you hold puts rewards into the reward slots and restores some integrity. Rewards include Tactical Composite, used for Mk2+ android armor plates, output amplifiers and specialty modules. High-threat forces gain 25% health and 15% attack. Each reward draw rolls twice for ruin materials. At stages 2 through 5, the chance of one defense material is 5%, 6%, 7% and 9%, respectively. You can retreat from the screen at any time.",
-    "translation": "유인 비콘의 칸에 유인 촉매를 넣고 시작하면 5초 뒤 첫 웨이브가 오고, 그 뒤로 1분마다 다음 웨이브가 옵니다. 부대는 비콘에서 90〜110블록 떨어진 곳에 강하 포드로 내려와 비콘으로 몰려옵니다. 범위 표시 버튼으로 강하 지대(하늘색과 주황색 막), 부술 수 있는 구역(흰 막), 코어를 깎이는 반경 2.4블록(빨간 원)을 볼 수 있습니다.\n적이 비콘을 공격하면 내구도가 줄고, 다하면 패배합니다. 중심에서 수평으로 2.4블록 안에 들어온 적은 코어가 벽으로 둘러싸여 있어도 깎습니다. 웨이브를 하나 막을 때마다 보상이 보상 칸에 나오고 내구도가 조금 회복됩니다. 보상에는 전술 복합재도 섞여 나오며, 안드로이드의 Mk2 이상 장갑판·출력 증폭기와 특화 모듈에 씁니다. 고위협 유인 촉매를 쓰면 부대의 체력이 25%·공격이 15% 오르는 대신, 보상 추첨마다 폐허 재료를 두 번 뽑습니다. 방어 재료 1개가 나올 확률은 2~5단계에서 각각 5%, 6%, 7%, 9%입니다. 철수는 언제든 화면에서 할 수 있습니다."
+    "source": "Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2.4-block core reach (red circle).\nEnemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. Each wave you hold puts rewards into the reward slots and restores some integrity. Rewards include Tactical Composite, used for Mk2+ android armor plates, output amplifiers and specialty modules. High-threat forces gain 25% health and 15% attack. Each reward draw rolls twice for ruin materials. At stages 2 through 5, the chance of one defense material is 5%, 6%, 7% and 9%, respectively. You can retreat from the screen at any time. The Defense Log tab on the screen's right rail shows the best wave reached, breaches and beacon hits by direction, each wave's peak defense power, kills, and the last 8 defenses.",
+    "translation": "유인 비콘의 칸에 유인 촉매를 넣고 시작하면 5초 뒤 첫 웨이브가 오고, 그 뒤로 1분마다 다음 웨이브가 옵니다. 부대는 비콘에서 90〜110블록 떨어진 곳에 강하 포드로 내려와 비콘으로 몰려옵니다. 범위 표시 버튼으로 강하 지대(하늘색과 주황색 막), 부술 수 있는 구역(흰 막), 코어를 깎이는 반경 2.4블록(빨간 원)을 볼 수 있습니다.\n적이 비콘을 공격하면 내구도가 줄고, 다하면 패배합니다. 중심에서 수평으로 2.4블록 안에 들어온 적은 코어가 벽으로 둘러싸여 있어도 깎습니다. 웨이브를 하나 막을 때마다 보상이 보상 칸에 나오고 내구도가 조금 회복됩니다. 보상에는 전술 복합재도 섞여 나오며, 안드로이드의 Mk2 이상 장갑판·출력 증폭기와 특화 모듈에 씁니다. 고위협 유인 촉매를 쓰면 부대의 체력이 25%·공격이 15% 오르는 대신, 보상 추첨마다 폐허 재료를 두 번 뽑습니다. 방어 재료 1개가 나올 확률은 2~5단계에서 각각 5%, 6%, 7%, 9%입니다. 철수는 언제든 화면에서 할 수 있습니다. 화면 오른쪽 레일의 「방어 기록」에서 최고 도달 웨이브, 방향별 돌파와 도달, 웨이브별 방어 설비 최대 전력, 격파 수, 최근 8번의 방어전을 확인할 수 있습니다."
   },
   "guide.singulo.base_defense.zone.title": {
     "source": "Breakable zone and rebuilding",
@@ -18554,6 +18554,102 @@
   "desc.singulo.high_threat_lure_catalyst_5": {
     "source": "A Lure Catalyst boosted with Tactical Composite and the four defense materials. Load it into a Lure Beacon to call a high-threat stage 5 strike force: +25% health and +15% attack. Each reward draw rolls twice for ruin materials and has a 9% chance to grant one defense material. One is used per defense.",
     "translation": "전술 복합재와 4가지 방어 재료로 신호를 강화한 유인 촉매. 유인 비콘에 넣고 시작하면 5단계 고위협 부대가 옵니다. 부대의 체력은 25%, 공격은 15% 오릅니다. 보상 추첨마다 폐허 재료를 두 번 뽑고, 9% 확률로 방어 재료 1개를 얻습니다. 시작할 때마다 1개를 씁니다."
+  },
+  "gui.singulo.lure_beacon.log": {
+    "source": "Defense log",
+    "translation": "방어 기록"
+  },
+  "gui.singulo.lure_beacon.log.best": {
+    "source": "Best: wave %s (stage %s)",
+    "translation": "최고 %s웨이브 (%s단계)"
+  },
+  "gui.singulo.lure_beacon.log.breaches": {
+    "source": "Breaches (blocks broken): %s",
+    "translation": "돌파(부서진 블록): %s"
+  },
+  "gui.singulo.lure_beacon.log.chart_tip": {
+    "source": "Peak defense power per second for each wave of the latest defense",
+    "translation": "가장 최근 방어전의 웨이브별 방어 설비 최대 전력(초당)"
+  },
+  "gui.singulo.lure_beacon.log.dir.e": {
+    "source": "East",
+    "translation": "동"
+  },
+  "gui.singulo.lure_beacon.log.dir.n": {
+    "source": "North",
+    "translation": "북"
+  },
+  "gui.singulo.lure_beacon.log.dir.ne": {
+    "source": "Northeast",
+    "translation": "북동"
+  },
+  "gui.singulo.lure_beacon.log.dir.nw": {
+    "source": "Northwest",
+    "translation": "북서"
+  },
+  "gui.singulo.lure_beacon.log.dir.s": {
+    "source": "South",
+    "translation": "남"
+  },
+  "gui.singulo.lure_beacon.log.dir.se": {
+    "source": "Southeast",
+    "translation": "남동"
+  },
+  "gui.singulo.lure_beacon.log.dir.sw": {
+    "source": "Southwest",
+    "translation": "남서"
+  },
+  "gui.singulo.lure_beacon.log.dir.w": {
+    "source": "West",
+    "translation": "서"
+  },
+  "gui.singulo.lure_beacon.log.dir_tip": {
+    "source": "Breaches (amber) and beacon hits (red) by direction; darker means more. The beacon is in the middle",
+    "translation": "방향별 돌파(호박색)와 도달(빨강). 진할수록 많음. 가운데가 비콘"
+  },
+  "gui.singulo.lure_beacon.log.empty": {
+    "source": "No defenses recorded yet",
+    "translation": "아직 방어전 기록이 없음"
+  },
+  "gui.singulo.lure_beacon.log.end.0": {
+    "source": "The beacon fell",
+    "translation": "비콘이 파괴됨"
+  },
+  "gui.singulo.lure_beacon.log.end.1": {
+    "source": "Retreated",
+    "translation": "철수함"
+  },
+  "gui.singulo.lure_beacon.log.end.2": {
+    "source": "The beacon was removed",
+    "translation": "비콘이 제거됨"
+  },
+  "gui.singulo.lure_beacon.log.kills": {
+    "source": "Kills: %s",
+    "translation": "격파 %s"
+  },
+  "gui.singulo.lure_beacon.log.no_kills": {
+    "source": "No kills yet",
+    "translation": "아직 격파 없음"
+  },
+  "gui.singulo.lure_beacon.log.peak": {
+    "source": "Peak defense power: %s/s",
+    "translation": "방어 설비 최대 전력: %s/초"
+  },
+  "gui.singulo.lure_beacon.log.reaches": {
+    "source": "Reached (hits on the beacon): %s",
+    "translation": "도달(비콘 공격): %s"
+  },
+  "gui.singulo.lure_beacon.log.run": {
+    "source": "Stage %s, reached wave %s",
+    "translation": "%s단계 · %s웨이브 도달"
+  },
+  "gui.singulo.lure_beacon.log.runs": {
+    "source": "%s runs",
+    "translation": "%s회"
+  },
+  "gui.singulo.lure_beacon.log.threat": {
+    "source": "High threat",
+    "translation": "고위협"
   },
   "howto.singulo.high_threat_lure_catalyst_5": {
     "source": "Made in: Precision Assembler (stage 5)",

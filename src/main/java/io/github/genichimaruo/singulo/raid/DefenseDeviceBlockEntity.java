@@ -210,7 +210,9 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
             cooldown = 5;
             return;
         }
-        energy.consume(cost());
+        int spent = cost();
+        energy.consume(spent);
+        noteSpend(level, spent);
         cooldown = TURRET_INTERVAL;
         Vec3 eye = Vec3.atCenterOf(worldPosition).add(0, 0.7, 0);
         Vec3 to = target.position().add(0, target.getBbHeight() * 0.5, 0);
@@ -223,7 +225,30 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
         }
         level.sendParticles(ParticleTypes.FLASH, to.x, to.y, to.z, 1, 0, 0, 0, 0);
         level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.7F, 2.0F);
+        RECENT_HITS.put(target, new Hit(worldPosition, level.getGameTime()));
         target.hurt(level.damageSources().magic(), TURRET_DAMAGE);
+    }
+
+    /** 守りの設備が最後に撃った相手と時刻（防衛記録の撃破を、撃った設備に数えるため。0.26.0）。 */
+    private record Hit(BlockPos device, long time) {}
+    private static final java.util.Map<net.minecraft.world.entity.Entity, Hit> RECENT_HITS = new java.util.WeakHashMap<>();
+    /** 撃ってからこの tick 以内に倒れたら、その設備の撃破に数える。 */
+    static final int HIT_CREDIT_TICKS = 60;
+
+    /** 少し前に e を撃った守りの設備の位置（なければ null）。 */
+    @Nullable
+    public static BlockPos lastHitBy(net.minecraft.world.entity.Entity e, long now) {
+        Hit hit = RECENT_HITS.get(e);
+        return hit != null && now - hit.time <= HIT_CREDIT_TICKS ? hit.device : null;
+    }
+
+    public static void clearHits() {
+        RECENT_HITS.clear();
+    }
+
+    private void noteSpend(ServerLevel level, int fe) {
+        var beacon = LureBeaconBlockEntity.defendingNear(level, worldPosition, LureBeaconBlockEntity.DEVICE_RANGE);
+        if (beacon != null) beacon.noteSpend(level.getGameTime(), fe);
     }
 
     private void pulse(ServerLevel level) {
@@ -235,7 +260,9 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
             cooldown = 10;
             return;
         }
-        energy.consume(cost());
+        int spent = cost();
+        energy.consume(spent);
+        noteSpend(level, spent);
         cooldown = JAMMER_INTERVAL;
         AndroidJam.jamFor(level, c, JAMMER_RADIUS, JAMMER_TICKS);
         level.playSound(null, worldPosition, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.BLOCKS, 0.6F, 1.8F);

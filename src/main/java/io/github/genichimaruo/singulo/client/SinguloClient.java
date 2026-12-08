@@ -120,6 +120,7 @@ public final class SinguloClient {
         BlackHoleAmbience.reset();
         MachineSounds.reset();
         BossSounds.reset();
+        LureBeaconScreen.clearLog();
     }
 
     /** 型として使っている残響の欠片（バニラのアイテム）に使用回数を出す。Singulo のアイテムには説明と作り方・使い道を出す。 */

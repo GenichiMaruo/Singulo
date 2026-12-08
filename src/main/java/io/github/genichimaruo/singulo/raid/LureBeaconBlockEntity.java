@@ -181,6 +181,11 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     private boolean marksDirty;
     /** 指揮官を倒して、まだ選んでいない報酬の数。 */
     private int choices;
+    /** 防衛記録（保存し、画面を開いている人に送る。0.26.0）。 */
+    private final RaidLog log = new RaidLog();
+    private boolean logDirty;
+    /** 撤収・負けではなく、ビーコンが外されて終わるとき（記録の終わり方）。 */
+    private boolean removing;
     /** 架橋係が置いたホログラムの足場（保存する。防衛戦が終わると消す）。 */
     private final Set<BlockPos> holograms = new java.util.LinkedHashSet<>();
 
@@ -502,6 +507,10 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     /** 読み込まれているビーコン（次元ごと。作業指令台の建て直しの注文が、近くのものを探す。0.26.0）。 */
     private static final java.util.Map<Level, Set<LureBeaconBlockEntity>> LOADED = new java.util.WeakHashMap<>();
 
+    public static void clearLoaded() {
+        LOADED.clear();
+    }
+
     /** 水平の距離 radius 以内の、読み込まれているビーコン（近い順）。 */
     public static List<LureBeaconBlockEntity> loadedNear(Level level, BlockPos pos, double radius) {
         Set<LureBeaconBlockEntity> set = LOADED.get(level);
@@ -621,6 +630,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         pending.clear();
         state = ACTIVE;
         track(true);
+        log.beginRun(stage, threat);
+        logChanged();
         nextWaveAt = level.getGameTime() + FIRST_WAVE_DELAY;
         directions = new ArrayList<>();
         level.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.2F, 0.6F);
@@ -675,6 +686,12 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             marksDirty = false;
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
         }
+        if (logDirty && time % 20 == 0) {
+            logDirty = false;
+            for (ServerPlayer viewer : level.players()) {
+                if (viewer.containerMenu instanceof LureBeaconMenu m && m.pos().equals(worldPosition)) sendLog(viewer);
+            }
+        }
         if (state == IDLE) {
             if (bar != null) {
                 bar.removeAllPlayers();
@@ -704,6 +721,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             integrity = Math.min(MAX_INTEGRITY, integrity + REPAIR_PER_WAVE);
         }
         if (wave < Integer.MAX_VALUE) wave++;
+        log.beginWave(wave);
+        logChanged();
         nextWaveAt = now + waveInterval;
         directions = RaidWaves.directions(wave, level.random);
         int total = RaidWaves.count(stage, wave);
@@ -1000,6 +1019,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         a.noteRaidProgress();
         int damage = Math.max(1, Math.round(a.raidAttack() * (a.raidCommander() ? 3 : 1)));
         integrity -= damage;
+        log.reach(worldPosition, a.raidSelf().position());
+        logChanged();
         level.sendParticles(ParticleTypes.CRIT, worldPosition.getX() + 0.5, worldPosition.getY() + 1.0, worldPosition.getZ() + 0.5, 8, 0.3, 0.3, 0.3, 0.2);
         level.playSound(null, worldPosition, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.5F, 1.6F);
         if (integrity <= 0) {
@@ -1065,8 +1086,56 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     @Override
     public void openMenu(ServerPlayer player) {
         SyncedInts data = SyncedInts.server(COUNT, this::value);
+        sendLog(player);                               // 画面が開く前に届き、画面が開いたときに読む
         player.openMenu(new SimpleMenuProvider((id, inv, p) -> new LureBeaconMenu(id, inv, worldPosition, catalyst, rewards, data),
                 Component.translatable(getBlockState().getBlock().getDescriptionId())), buf -> buf.writeBlockPos(worldPosition));
+    }
+
+    // ------------------------------------------------------------------ 防衛記録（0.26.0）
+
+    public RaidLog raidLog() {
+        return log;
+    }
+
+    private void logChanged() {
+        logDirty = true;
+        setChanged();
+    }
+
+    private void sendLog(ServerPlayer player) {
+        if (level != null) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                new io.github.genichimaruo.singulo.network.RaidLogPayload(worldPosition, log.save(level.registryAccess())));
+    }
+
+    /** 守りの設備が電力を使った（防衛戦の間だけ数える）。 */
+    public void noteSpend(long gameTime, long fe) {
+        if (state == IDLE) return;
+        log.spend(gameTime, fe);
+        logChanged();
+    }
+
+    /** 部隊がブロックを壊した（突破した方角を数える）。 */
+    void noteBreach(BlockPos at) {
+        if (state == IDLE) return;
+        log.breach(worldPosition, Vec3.atCenterOf(at));
+        logChanged();
+    }
+
+    /** 部隊の1体が倒れた: 倒した側を数える（プレイヤー・護衛、どちらでもなければ少し前に撃った守りの設備）。 */
+    private void noteKill(ServerLevel level, Raider a, net.minecraft.world.damagesource.DamageSource source) {
+        Entity src = source.getEntity();
+        if (src == null) src = a.raidSelf().getKillCredit();
+        if (src instanceof net.minecraft.world.entity.player.Player p) {
+            log.kill(RaidLog.K_PLAYER, p.getStringUUID(), p.getName());
+        } else if (src instanceof RuinAndroid g && g.isGuard()) {
+            log.kill(RaidLog.K_GUARD, g.getStringUUID(), g.getDisplayName());
+        } else {
+            BlockPos device = DefenseDeviceBlockEntity.lastHitBy(a.raidSelf(), level.getGameTime());
+            if (device == null) return;
+            log.kill(RaidLog.K_DEVICE, Long.toString(device.asLong()), level.getBlockState(device).getBlock().getName()
+                    .copy().append(" (" + device.getX() + ", " + device.getY() + ", " + device.getZ() + ")"));
+        }
+        logChanged();
     }
 
     /** 画面に送る値。 */
@@ -1136,7 +1205,9 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     public void onBroken(Level level) {
         if (level instanceof ServerLevel server) {
             if (active()) {
+                removing = true;
                 finish(server, false);
+                removing = false;
             }
             for (int i = 0; i < REWARD_SLOTS; i++) {
                 net.minecraft.world.level.block.Block.popResource(level, worldPosition, rewards.getStackInSlot(i));
@@ -1171,6 +1242,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         tell(level, Component.translatable(won ? "gui.singulo.lure_beacon.retreat" : "gui.singulo.lure_beacon.lost", Math.max(0, wave - 1)), false);
         state = IDLE;
         track(false);
+        log.endRun(wave, removing ? RaidLog.END_REMOVED : won ? RaidLog.END_RETREAT : RaidLog.END_LOST);
+        logChanged();
         wave = 0;
         integrity = MAX_INTEGRITY;
         directions = new ArrayList<>();
@@ -1289,6 +1362,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
                 : a.raidSelf().getKillCredit() instanceof ServerPlayer p ? p : null;
         recover(level, a, killer);
         LureBeaconBlockEntity be = beaconOf(level, a, false);
+        if (be != null && be.active() && be.session == a.raidSession()) be.noteKill(level, a, source);
         if (be != null && be.active() && be.session == a.raidSession() && a.raidCommander()) {
             be.choices++;                               // 指揮官を倒した: 防衛素材を1つ選べる
             be.tell((ServerLevel) be.getLevel(), Component.translatable("gui.singulo.lure_beacon.commander_down").withStyle(ChatFormatting.GOLD), false);
@@ -1372,7 +1446,10 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         if (state == IDLE) {
             start(level, stage);
         }
-        wave = Math.max(1, wave);
+        if (wave < 1) {
+            wave = 1;
+            log.beginWave(1);
+        }
         nextWaveAt = level.getGameTime() + 1_000_000;
         GlobalPos at = GlobalPos.of(level.dimension(), worldPosition);
         if (r instanceof RuinAndroid a) {
@@ -1392,6 +1469,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         tag.putInt("state", state);
         tag.putInt("stage", stage);
         tag.putBoolean("threat", threat);
+        tag.put("raid_log", log.save(registries));
         tag.putInt("wave", wave);
         tag.putLong("session", session);
         tag.putInt("integrity", integrity);
@@ -1471,6 +1549,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         preview = tag.getBoolean("preview");
         zoneRadius = tag.contains("zone") ? Mth.clamp(tag.getInt("zone"), ZONE_MIN, ZONE_MAX) : ZONE_DEFAULT;
         loadMarks(tag, registries);
+        if (tag.contains("raid_log", Tag.TAG_COMPOUND)) log.load(tag.getCompound("raid_log"), registries);
         holograms.clear();
         for (long l : tag.getLongArray("holograms")) holograms.add(BlockPos.of(l));
         if (tag.contains("core_stage")) {

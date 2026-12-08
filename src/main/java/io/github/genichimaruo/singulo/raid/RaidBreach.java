@@ -117,6 +117,7 @@ public final class RaidBreach {
         }
         level.levelEvent(2001, pos, Block.getId(state));
         beacon.mark(pos, state);
+        beacon.noteBreach(pos);
         r.raidLoot().addAll(carried);
         r.noteRaidProgress();
         return true;

@@ -67,6 +67,8 @@ public final class RuntimeLifecycle {
         RecipeSelection.clear();
         RecipeTweaks.invalidate();
         io.github.genichimaruo.singulo.reactor.MicroBlackHole.forgetLevel(null);
+        io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity.clearHits();
+        io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.clearLoaded();
     }
 
     @SubscribeEvent

@@ -197,6 +197,30 @@ UI = {
     'gui.singulo.lure_beacon.tip.clear_marks': ('建て直しの印（壊された物の元の場所と向き。%s個）を消す。元の物を置き直すと、その印は自然に消える',
                                                 'Clear the rebuild marks (%s; where broken blocks stood and how they faced). '
                                                 'A mark also disappears once the original block is put back'),
+    'gui.singulo.lure_beacon.log': ('防衛記録', 'Defense log'),
+    'gui.singulo.lure_beacon.log.empty': ('まだ防衛戦の記録がない', 'No defenses recorded yet'),
+    'gui.singulo.lure_beacon.log.best': ('最高 第%s波（段階%s）', 'Best: wave %s (stage %s)'),
+    'gui.singulo.lure_beacon.log.runs': ('%s回', '%s runs'),
+    'gui.singulo.lure_beacon.log.no_kills': ('まだ撃破がない', 'No kills yet'),
+    'gui.singulo.lure_beacon.log.dir.n': ('北', 'North'),
+    'gui.singulo.lure_beacon.log.dir.ne': ('北東', 'Northeast'),
+    'gui.singulo.lure_beacon.log.dir.e': ('東', 'East'),
+    'gui.singulo.lure_beacon.log.dir.se': ('南東', 'Southeast'),
+    'gui.singulo.lure_beacon.log.dir.s': ('南', 'South'),
+    'gui.singulo.lure_beacon.log.dir.sw': ('南西', 'Southwest'),
+    'gui.singulo.lure_beacon.log.dir.w': ('西', 'West'),
+    'gui.singulo.lure_beacon.log.dir.nw': ('北西', 'Northwest'),
+    'gui.singulo.lure_beacon.log.breaches': ('突破（壊されたブロック）: %s', 'Breaches (blocks broken): %s'),
+    'gui.singulo.lure_beacon.log.reaches': ('到達（ビーコンへの攻撃）: %s', 'Reached (hits on the beacon): %s'),
+    'gui.singulo.lure_beacon.log.peak': ('守りの設備の電力の最大: %s/秒', 'Peak defense power: %s/s'),
+    'gui.singulo.lure_beacon.log.run': ('段階%s・第%s波まで', 'Stage %s, reached wave %s'),
+    'gui.singulo.lure_beacon.log.threat': ('高脅威', 'High threat'),
+    'gui.singulo.lure_beacon.log.end.0': ('ビーコンが壊された', 'The beacon fell'),
+    'gui.singulo.lure_beacon.log.end.1': ('撤収した', 'Retreated'),
+    'gui.singulo.lure_beacon.log.end.2': ('ビーコンが外された', 'The beacon was removed'),
+    'gui.singulo.lure_beacon.log.kills': ('撃破 %s体', 'Kills: %s'),
+    'gui.singulo.lure_beacon.log.dir_tip': ('方角ごとの突破（琥珀）と到達（赤）。濃いほど多い。まんなかがビーコン', 'Breaches (amber) and beacon hits (red) by direction; darker means more. The beacon is in the middle'),
+    'gui.singulo.lure_beacon.log.chart_tip': ('いちばん新しい防衛戦の、波ごとの守りの設備の電力の最大（1秒あたり）', 'Peak defense power per second for each wave of the latest defense'),
     'gui.singulo.lure_beacon.tip.choices': ('指揮官の報酬: 防衛素材を1つ選ぶ（%s回分。1回%s個）', 'Commander reward: pick one defense material (%s left, %s each)'),
     'gui.singulo.lure_beacon.zone_machines': ('壊せる区画（半径%s）に、壊されうる機械と容器が%s個ある。壊された物は敵が持ち去り、倒すと取り返せる',
                                               '%2$s machines and containers sit inside the breakable zone (radius %1$s). '
@@ -295,7 +319,8 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      '敵がビーコンを叩くと耐久が減り、尽きると負けです。中心から水平2.4ブロック以内に入った敵は、コアが壁で囲われていても削ります。'
      '波を1つ守り切るごとに報酬が報酬の枠へ出て、耐久が少し戻ります。報酬には戦術複合材も混ざり、アンドロイドの Mk2 以上の装甲板・出力増幅器と特化モジュールに使います。'
      '高脅威では部隊の体力が25%、攻撃が15%上がります。報酬抽選1回につき遺構の素材を2回引き、守りの素材が1個出る確率は段階2から順に5%・6%・7%・9%です。'
-     '撤収はいつでも画面からできます。',
+     '撤収はいつでも画面からできます。'
+     '画面右のレールの「防衛記録」で、最高到達波、方角ごとの突破と到達、波ごとの守りの設備の電力の最大、撃破数、直近8回の防衛戦を確かめられます。',
      'How a defense goes',
      'Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. '
      'The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. '
@@ -303,7 +328,8 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      'Enemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. '
      'Each wave you hold puts rewards into the reward slots and restores some integrity. Rewards include Tactical Composite, used for Mk2+ android armor plates, output amplifiers and specialty modules. '
      'High-threat forces gain 25% health and 15% attack. Each reward draw rolls twice for ruin materials. At stages 2 through 5, the chance of one defense material is 5%, 6%, 7% and 9%, respectively. '
-     'You can retreat from the screen at any time.'),
+     'You can retreat from the screen at any time. '
+     "The Defense Log tab on the screen's right rail shows the best wave reached, breaches and beacon hits by direction, each wave's peak defense power, kills, and the last 8 defenses."),
     ('zone', '壊せる区画と建て直し',
      '部隊は、ビーコンの壊せる区画（半径16〜48ブロック。画面のボタンで変えられる）の中でだけブロックを壊します。'
      '通常の部隊も破砕型も、起動者が採掘できる障害物を壊します。アンドロイド遮断ガラス、機械、容器も対象です。'
