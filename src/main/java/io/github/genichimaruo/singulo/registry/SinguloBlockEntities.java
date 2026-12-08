@@ -155,6 +155,9 @@ public final class SinguloBlockEntities {
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.gravity.GravityLiftBlockEntity>> GRAVITY_LIFT =
             REGISTER.register("gravity_lift", () -> build(io.github.genichimaruo.singulo.gravity.GravityLiftBlockEntity::new,
                     SinguloBlocks.GRAVITY_LIFT.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.monitor.HoloSignBlockEntity>> HOLO_SIGN =
+            REGISTER.register("holo_sign", () -> build(io.github.genichimaruo.singulo.monitor.HoloSignBlockEntity::new,
+                    SinguloBlocks.HOLO_SIGN.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.nature.DeepSeaCollectorBlockEntity>> DEEP_SEA_COLLECTOR =
             REGISTER.register("deep_sea_collector", () -> build(io.github.genichimaruo.singulo.nature.DeepSeaCollectorBlockEntity::new,
                     SinguloBlocks.DEEP_SEA_COLLECTOR.get()));

@@ -8,6 +8,10 @@ IDS = {
     '重力リフト': ('gravity_lift', 'Gravity Lift', 'machine'),
     # 紐づけた護衛アンドロイドが、手の空いたときに戻って充電しながら待つ台（android/StandbyDockBlock.java）
     'アンドロイド待機ドック': ('standby_dock', 'Android Standby Dock', 'machine'),
+    # 付けた先の装置の様子を色と明滅で示す壁掛け表示灯（monitor/StatusLampBlock.java）
+    '状態表示灯': ('status_lamp', 'Status Lamp', 'lab'),
+    # 短い名前と付けた先の装置の様子を空間表示するホログラム看板（monitor/HoloSignBlock.java）
+    'ホログラム看板': ('holo_sign', 'Hologram Sign', 'lab'),
 }
 
 # 重力リフトの数（gravity/GravityLiftBlockEntity.java と同じ）
@@ -21,9 +25,17 @@ def recipes(R, shaped):
     # アンドロイド待機ドック: 上にアンドロイドが立つホワイトパネルの台、まん中に充電の超伝導コイル2つと基礎回路、下は鋼板の台
     R('アンドロイド待機ドック', 2, '作業台', {'ホワイトパネル': 3, '超伝導コイル': 2, '基礎回路': 1, '鋼板': 3},
       cat='machine', note='紐づけた護衛アンドロイドが、手の空いたときに戻って充電しながら待つ')
+    # 状態表示灯: 上に光のドームのガラス、左右に信号のレッドストーン、まん中に基礎回路、下に鋼板の台
+    R('状態表示灯', 1, '作業台', {'ガラス': 1, 'レッドストーン': 2, '基礎回路': 1, '鋼板': 1}, out=2,
+      cat='part', note='付けた先の装置の様子を色と明滅で示し、コンパレーターへ状態を出す')
+    # ホログラム看板: 上に映す窓のガラス、まん中にホロ投影機、下に鋼板の枠と基礎回路
+    R('ホログラム看板', 1, '作業台', {'ガラス': 3, 'ホロ投影機': 1, '鋼板': 2, '基礎回路': 1}, out=2,
+      cat='part', note='短い名前と付けた先の装置の様子を前の空中に映す')
     shaped['アンドロイド待機ドック'] = (('WWW', 'CBC', 'SSS'), {'W': 'ホワイトパネル', 'C': '超伝導コイル', 'B': '基礎回路', 'S': '鋼板'})
     shaped['重力リフト'] = (('GZG', 'CEC', 'SBS'), {'G': 'ガラス', 'Z': '無重力ブロック', 'C': '超伝導コイル', 'E': 'エンダーパール',
                                                   'S': '鋼板', 'B': '基礎回路'})
+    shaped['状態表示灯'] = ((' G ', 'RKR', ' S '), {'G': 'ガラス', 'R': 'レッドストーン', 'K': '基礎回路', 'S': '鋼板'})
+    shaped['ホログラム看板'] = (('GGG', ' H ', 'SKS'), {'G': 'ガラス', 'H': 'ホロ投影機', 'S': '鋼板', 'K': '基礎回路'})
 
 
 DESC = {
@@ -51,9 +63,29 @@ DESC['アンドロイド待機ドック'] = (
     'once when enemies come, and ignores docks outside the guard range of its station. Use a linked dock to check on it; '
     'sneak-use to unlink. Breaking the dock also unlinks it.')
 
+DESC['状態表示灯'] = (
+    '機械・誘引ビーコン・制御ターミナル・マルチブロックのコントローラーや搬入出ポートの壁や上面に付ける表示灯。'
+    '付けた先の装置の様子を1秒ごとに読み、色と明滅で知らせる: 稼働は緑、待機は琥珀のゆっくりした明滅、電源停止は暗い赤、'
+    '警告（電力不足・満杯・未形成・ビーコンの耐久の危険など）は赤の速い点滅。装置でない場所では消える。'
+    'コンパレーターへ状態の番号（なし0・停止1・待機2・稼働3・警告4）を出す。',
+    'A wall- or face-mounted indicator lamp for machines, Lure Beacons, Factory Controllers and multiblock controllers or ports. '
+    'It polls the attached block every second and shows its state by color and blink: green when running, slow-pulsing amber '
+    'when idle, dim red when powered off, and fast-blinking red on warnings (no power, full, unformed or low beacon integrity). '
+    'Stays dark when not attached to a reporting device. Outputs its state to a comparator (0 none, 1 off, 2 idle, 3 run, 4 warn).')
+
+DESC['ホログラム看板'] = (
+    '壁や装置の側面に取り付け、短い名前と付けた先の装置の様子を前の空中に映す看板。'
+    '金床で名前を付けたアイテムを持って使うと、その名前を書く（アイテムは減らない、32文字まで）。'
+    '素手で使うと表示（名前だけ・名前と様子・名前と様子と数値）を切り替え、スニークして素手で使うと名前を消す。',
+    'Mounts on a wall or machine face and projects a short label along with the attached device status into the air in front of it. '
+    'Use it with any item renamed in an anvil to set the label (up to 32 characters; the item is not consumed). '
+    'Use it empty-handed to cycle display modes (label only, status, or status with power/progress); sneak-use empty-handed to clear the label.')
+
 SUMMARY = {
     '重力リフト': ('光の昇降路で、人・アンドロイド・アイテムを運ぶ。', 'Carries players, androids and items along a light shaft.'),
     'アンドロイド待機ドック': ('護衛アンドロイドが戻って、充電しながら待つ台。', 'A pedestal where a guard android waits and recharges.'),
+    '状態表示灯': ('付けた先の装置の状態を色と明滅で示す表示灯。', 'Shows an attached machine\'s status with color and blinking.'),
+    'ホログラム看板': ('短い名前と装置の様子を空間表示する看板。', 'Projects a short label and attached machine status in midair.'),
 }
 
 UI = {
@@ -74,6 +106,18 @@ UI = {
     'gui.singulo.standby_dock.report.free': ('紐づいていない', 'Not linked'),
     'gui.singulo.standby_dock.report.docked': ('待機中', 'Waiting on the dock'),
     'gui.singulo.standby_dock.report.away': ('不在', 'Away'),
+    # 状態表示灯・ホログラム看板（monitor/StatusLampBlock.java, HoloSignBlock.java）
+    'gui.singulo.status_lamp.none': ('未接続', 'Unlinked'),
+    'gui.singulo.status_lamp.run': ('稼働', 'Running'),
+    'gui.singulo.status_lamp.idle': ('待機', 'Idle'),
+    'gui.singulo.status_lamp.stop': ('停止', 'Stopped'),
+    'gui.singulo.status_lamp.warn': ('警告', 'Warning'),
+    'gui.singulo.holo_sign.mode.0': ('名前のみ', 'Label only'),
+    'gui.singulo.holo_sign.mode.1': ('名前と状態', 'Label & status'),
+    'gui.singulo.holo_sign.mode.2': ('名前・状態・数値', 'Label, status & values'),
+    'message.singulo.holo_sign.text': ('ホログラム看板の文字を設定: %s', 'Hologram sign label set: %s'),
+    'message.singulo.holo_sign.cleared': ('ホログラム看板の文字を消した', 'Hologram sign label cleared'),
+    'message.singulo.holo_sign.mode': ('表示モード: %s', 'Display mode: %s'),
 }
 
 # ハンドブックの「電力と輸送」の章に足すページ（tools/guide.py が読む）
@@ -111,4 +155,22 @@ DOCK_PAGE = (
     'waits. It leaves at once when enemies come and returns when the fight is over. It ignores docks outside the guard range of '
     'its station.\n'
     'Use a linked dock to check on it; sneak-use to unlink. Placed in a decorated room, it doubles as a display stand.',
+)
+
+# ハンドブックの「電力と輸送」の章に足すページ（状態表示灯・ホログラム看板）
+DISPLAY_PAGE = (
+    'status_display', '状態表示灯とホログラム看板',
+    '状態表示灯を機械・誘引ビーコン・制御ターミナル・マルチブロックのコントローラーや搬入出ポートに取り付けると、'
+    '1秒ごとに状態を読み取って色と明滅で知らせます。稼働は緑、待機は琥珀のゆっくりした明滅、電源停止は暗い赤、'
+    '電力不足・満杯・未形成・ビーコンの耐久低下などの警告は赤の速い点滅になります。コンパレーターをつなぐと状態の番号（なし0・停止1・待機2・稼働3・警告4）を出力します。\n'
+    'ホログラム看板は壁や装置の側面に付け、前の空中に名前と装置の様子を浮かべて表示します。金床で名前を付けたアイテムを持って使うと'
+    'その名前を看板へ写せます（アイテムは消費しません）。素手で使うと「名前のみ」「名前と状態」「名前・状態・数値（蓄電・進み具合）」を切り替え、'
+    'スニークして素手で使うと名前を消します。',
+    'Status Lamps & Hologram Signs',
+    'Attach a Status Lamp to a machine, Lure Beacon, Factory Controller, or multiblock controller/port to see its status at a glance: '
+    'green when running, slow-pulsing amber when idle, dim red when switched off, and fast-blinking red on warnings (no power, full, '
+    'unformed or low beacon integrity). A comparator reads the state as a signal strength (0 none, 1 off, 2 idle, 3 run, 4 warn).\n'
+    'A Hologram Sign mounts on a wall or machine side and projects a label and live status in front of it. Use any item renamed in an '
+    'anvil on the sign to copy its name (the item is kept). Use empty-handed to cycle between label only, label & status, and label with '
+    'power/progress percentages; sneak-use empty-handed to clear the label.',
 )

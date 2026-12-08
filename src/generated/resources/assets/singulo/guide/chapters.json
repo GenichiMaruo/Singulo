@@ -85,6 +85,7 @@
         "power.wormhole",
         "power.capacity",
         "power.lift",
+        "power.status_display",
         "power.diagnostics"
       ]
     },
@@ -684,6 +685,9 @@
     "power.lift": {
       "icon": "singulo:gravity_lift",
       "stage": 3
+    },
+    "power.status_display": {
+      "icon": "singulo:status_lamp"
     },
     "androids.standby_dock": {
       "icon": "singulo:standby_dock",

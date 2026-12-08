@@ -2,15 +2,23 @@ package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.gravity.GravityLiftBlock;
 import io.github.genichimaruo.singulo.gravity.GravityLiftBlockEntity;
+import io.github.genichimaruo.singulo.monitor.HoloSignBlock;
+import io.github.genichimaruo.singulo.monitor.HoloSignBlockEntity;
+import io.github.genichimaruo.singulo.monitor.StatusLampBlock;
+import io.github.genichimaruo.singulo.monitor.StatusProbe;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -171,6 +179,120 @@ public final class InfraGameTests {
         h.setBlock(side.offset(2, 2, 0), Blocks.STONE);
         tickLift(h, side);
         h.assertTrue(be.length() == 1, "The angled shaft did not stop below the stone: " + be.length());
+        h.succeed();
+    }
+
+    /**
+     * 状態表示灯は、付けた先の装置の状態（なし・停止・待機・稼働・警告）とコンパレーター出力を反映し、
+     * 未形成マルチブロックも警告として検出する。
+     */
+    @GameTest(template = "empty")
+    public static void statusLampTracksMachineStatesAndComparator(GameTestHelper h) {
+        BlockPos lampPos = new BlockPos(2, 2, 2);
+        BlockPos targetPos = lampPos.south();
+        h.setBlock(targetPos, Blocks.STONE);
+        h.setBlock(lampPos, SinguloBlocks.STATUS_LAMP.get().defaultBlockState().setValue(StatusLampBlock.FACING, Direction.NORTH));
+        BlockPos absLamp = h.absolutePos(lampPos);
+
+        StatusProbe.Status s0 = StatusLampBlock.refresh(h.getLevel(), absLamp, h.getLevel().getBlockState(absLamp));
+        h.assertTrue(s0 == StatusProbe.Status.NONE, "Stone should report NONE");
+        h.assertTrue(h.getBlockState(lampPos).getAnalogOutputSignal(h.getLevel(), absLamp) == 0, "NONE comparator should be 0");
+
+        // 未紐づけの待機ドック（停止） -> STOP (1)
+        h.setBlock(targetPos, SinguloBlocks.STANDBY_DOCK.get());
+        StatusProbe.Status sStop = StatusLampBlock.refresh(h.getLevel(), absLamp, h.getLevel().getBlockState(absLamp));
+        h.assertTrue(sStop == StatusProbe.Status.STOP, "Unlinked dock should report STOP, got " + sStop);
+        h.assertTrue(h.getBlockState(lampPos).getAnalogOutputSignal(h.getLevel(), absLamp) == 1, "STOP comparator should be 1");
+
+        // 誘引ビーコン（待機） -> IDLE (2)
+        h.setBlock(targetPos, SinguloBlocks.LURE_BEACON.get());
+        StatusProbe.Status sIdle = StatusLampBlock.refresh(h.getLevel(), absLamp, h.getLevel().getBlockState(absLamp));
+        h.assertTrue(sIdle == StatusProbe.Status.IDLE, "Idle beacon should report IDLE, got " + sIdle);
+        h.assertTrue(h.getBlockState(lampPos).getAnalogOutputSignal(h.getLevel(), absLamp) == 2, "IDLE comparator should be 2");
+
+        // 重力リフト（電力なし -> WARN (4) / 電力ありで待機 -> IDLE (2) / アイテム運搬中 -> RUN (3)）
+        GravityLiftBlockEntity liftBe = lift(h, targetPos, Direction.UP);
+        tickLift(h, targetPos);
+        StatusProbe.Status sWarn = StatusLampBlock.refresh(h.getLevel(), absLamp, h.getLevel().getBlockState(absLamp));
+        h.assertTrue(sWarn == StatusProbe.Status.WARN, "Unpowered lift should report WARN, got " + sWarn);
+        h.assertTrue(h.getBlockState(lampPos).getAnalogOutputSignal(h.getLevel(), absLamp) == 4, "WARN comparator should be 4");
+
+        for (int i = 0; i < 10; i++) liftBe.energy().receiveEnergy(GravityLiftBlockEntity.MAX_INTAKE, false);
+        BlockPos absTarget = h.absolutePos(targetPos);
+        ItemEntity item = new ItemEntity(h.getLevel(), absTarget.getX() + 0.5, absTarget.getY() + 1.5, absTarget.getZ() + 0.5,
+                new ItemStack(Items.IRON_INGOT));
+        h.getLevel().addFreshEntity(item);
+        TestScope.of(h).defer(item::discard);
+        tickLift(h, targetPos);
+        StatusProbe.Status sRun = StatusLampBlock.refresh(h.getLevel(), absLamp, h.getLevel().getBlockState(absLamp));
+        h.assertTrue(sRun == StatusProbe.Status.RUN, "Carrying lift should report RUN, got " + sRun);
+        h.assertTrue(h.getBlockState(lampPos).getAnalogOutputSignal(h.getLevel(), absLamp) == 3, "RUN comparator should be 3");
+
+        // 未形成マルチブロック（天文観測所コア単体） -> WARN (4)
+        h.setBlock(targetPos, SinguloBlocks.OBSERVATORY_CORE.get());
+        StatusProbe.Status sUnformed = StatusLampBlock.refresh(h.getLevel(), absLamp, h.getLevel().getBlockState(absLamp));
+        h.assertTrue(sUnformed == StatusProbe.Status.WARN, "Unformed multiblock should report WARN, got " + sUnformed);
+        h.succeed();
+    }
+
+    /**
+     * ホログラム看板は名前付きアイテムでラベルを設定（非消費・制御文字除去・32文字上限）、素手でモード切替、
+     * スニークで消去、観戦者拒否、保存復元・状態読み取りを正しく行う。
+     */
+    @GameTest(template = "empty")
+    public static void holoSignWritesLabelCyclesModeAndChecksPermissions(GameTestHelper h) {
+        BlockPos signPos = new BlockPos(2, 2, 2);
+        BlockPos targetPos = signPos.south();
+        h.setBlock(targetPos, SinguloBlocks.LURE_BEACON.get());
+        h.setBlock(signPos, SinguloBlocks.HOLO_SIGN.get().defaultBlockState().setValue(HoloSignBlock.FACING, Direction.NORTH));
+        HoloSignBlockEntity sign = h.getBlockEntity(signPos);
+        sign.refresh();
+        h.assertTrue(sign.status() == StatusProbe.Status.IDLE, "Sign did not read idle beacon status");
+
+        ServerPlayer player = TestScope.loggedInPlayer(h, "holo_sign_user");
+        BlockPos abs = h.absolutePos(signPos);
+        player.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() - 1.5);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(abs), Direction.NORTH, abs, false);
+
+        // 名前付きアイテムでラベル設定（アイテムは消費されず、§ や長文は整形される）
+        ItemStack named = new ItemStack(Items.PAPER);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("§aReactor-01_ABCDEFGHIJKLMNOPQRSTUVWXYZ"));
+        player.setItemInHand(InteractionHand.MAIN_HAND, named);
+        ItemInteractionResult res = h.getLevel().getBlockState(abs).useItemOn(named, h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(res == ItemInteractionResult.SUCCESS, "Named item use did not succeed");
+        h.assertTrue(named.getCount() == 1, "Named item was consumed");
+        h.assertTrue(sign.text().length() == HoloSignBlockEntity.MAX_TEXT && !sign.text().contains("§"),
+                "Label was not sanitized/truncated: " + sign.text());
+
+        // 素手でモード切替: STATUS(1) -> DETAIL(2) -> LABEL(0) -> STATUS(1)
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        use(h, player, signPos);
+        h.assertTrue(sign.mode() == HoloSignBlockEntity.MODE_DETAIL, "Mode did not advance to DETAIL");
+        use(h, player, signPos);
+        h.assertTrue(sign.mode() == HoloSignBlockEntity.MODE_LABEL && sign.status() == StatusProbe.Status.NONE,
+                "LABEL mode did not clear status");
+
+        // 保存と復元
+        CompoundTag saved = sign.saveWithFullMetadata(h.getLevel().registryAccess());
+        BlockEntity loaded = BlockEntity.loadStatic(abs, h.getBlockState(signPos), saved, h.getLevel().registryAccess());
+        h.assertTrue(loaded instanceof HoloSignBlockEntity hs && hs.text().equals(sign.text()) && hs.mode() == HoloSignBlockEntity.MODE_LABEL,
+                "Saved holo sign lost label or mode");
+
+        // 観戦者はモード変更・消去できない
+        player.setGameMode(GameType.SPECTATOR);
+        player.setShiftKeyDown(true);
+        use(h, player, signPos);
+        h.assertTrue(!sign.text().isEmpty(), "Spectator cleared the sign");
+        player.setShiftKeyDown(false);
+        use(h, player, signPos);
+        h.assertTrue(sign.mode() == HoloSignBlockEntity.MODE_LABEL, "Spectator changed the sign mode");
+
+        // サバイバルに戻してスニークで消去
+        player.setGameMode(GameType.SURVIVAL);
+        player.setShiftKeyDown(true);
+        use(h, player, signPos);
+        player.setShiftKeyDown(false);
+        h.assertTrue(sign.text().isEmpty(), "Sneak-use did not clear the label");
         h.succeed();
     }
 }

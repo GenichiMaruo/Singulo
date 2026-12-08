@@ -4460,7 +4460,7 @@ TAB_GROUPS = [
         'lab_door', 'facility_light', 'emergency_light', 'room_light',
         'lab_rayleigh_panel', 'rayleigh_panel', 'power_conduit', 'lab_reactor_core',
         'lab_reactor_console', 'server_rack', 'lab_terminal', 'android_capsule',
-        'desk_monitor', 'paper_stack', 'trash_bin',
+        'desk_monitor', 'status_lamp', 'holo_sign', 'paper_stack', 'trash_bin',
         'control_cabinet', 'coolant_cladding', 'dial_panel', 'mimic_panel', 'annunciator_panel', 'operator_desk', 'operator_chair',
     ]),
     ('設計図', [

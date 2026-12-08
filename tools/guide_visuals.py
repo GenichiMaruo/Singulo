@@ -44,6 +44,7 @@ TOPIC_ICONS = {
     'power.diagnostics': 'desk_monitor',
     'power.capacity': 'capacity_upgrade_1',
     'power.lift': 'gravity_lift',
+    'power.status_display': 'status_lamp',
     'androids.standby_dock': 'standby_dock',
 
     'ruins.list': 'explorer_compass',

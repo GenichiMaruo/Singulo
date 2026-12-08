@@ -735,6 +735,8 @@ public final class GeneratedContent {
             "lab_terminal",
             "android_capsule",
             "desk_monitor",
+            "status_lamp",
+            "holo_sign",
             "paper_stack",
             "trash_bin",
             "control_cabinet",

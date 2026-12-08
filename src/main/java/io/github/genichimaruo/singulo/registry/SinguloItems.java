@@ -706,6 +706,8 @@ public final class SinguloItems {
         block(SinguloBlocks.LAB_TERMINAL, 1);
         block(SinguloBlocks.ANDROID_CAPSULE, 1);
         block(SinguloBlocks.DESK_MONITOR, 1);
+        block(SinguloBlocks.STATUS_LAMP, 1);
+        block(SinguloBlocks.HOLO_SIGN, 1);
         block(SinguloBlocks.COFFEE_MAKER, 1);
         block(SinguloBlocks.VENDING_MACHINE, 1);
         block(SinguloBlocks.PAPER_STACK, 1);

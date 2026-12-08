@@ -699,6 +699,13 @@ public final class SinguloBlocks {
     /** 机のモニター（0.21.0 から、使うと工場モニターを開く）。 */
     public static final DeferredBlock<io.github.genichimaruo.singulo.monitor.FactoryMonitorBlock> DESK_MONITOR = BLOCKS.register("desk_monitor",
             () -> new io.github.genichimaruo.singulo.monitor.FactoryMonitorBlock(decor(SoundType.METAL).lightLevel(s -> 3), Block.box(2, 0, 2, 14, 12, 14)));
+    /** 状態表示灯（0.26.0。付けた先の装置の様子を色と明滅で示す）。 */
+    public static final DeferredBlock<io.github.genichimaruo.singulo.monitor.StatusLampBlock> STATUS_LAMP = BLOCKS.register("status_lamp",
+            () -> new io.github.genichimaruo.singulo.monitor.StatusLampBlock(decor(SoundType.METAL)
+                    .lightLevel(s -> s.getValue(io.github.genichimaruo.singulo.monitor.StatusLampBlock.STATUS).light())));
+    /** ホログラム看板（0.26.0。短い名前と、付けた先の装置の様子を空間表示する）。 */
+    public static final DeferredBlock<io.github.genichimaruo.singulo.monitor.HoloSignBlock> HOLO_SIGN = BLOCKS.register("holo_sign",
+            () -> new io.github.genichimaruo.singulo.monitor.HoloSignBlock(decor(SoundType.METAL).lightLevel(s -> 6)));
     public static final DeferredBlock<io.github.genichimaruo.singulo.ruin.lab.CoffeeMakerBlock> COFFEE_MAKER = BLOCKS.register("coffee_maker",
             () -> new io.github.genichimaruo.singulo.ruin.lab.CoffeeMakerBlock(decor(SoundType.METAL)));
     public static final DeferredBlock<io.github.genichimaruo.singulo.ruin.lab.LabDecorBlock> PAPER_STACK = BLOCKS.register("paper_stack",
