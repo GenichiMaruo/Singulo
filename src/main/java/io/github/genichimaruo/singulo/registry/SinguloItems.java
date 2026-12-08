@@ -595,6 +595,8 @@ public final class SinguloItems {
         block(SinguloBlocks.WORMHOLE_PORT, 5);
         block(SinguloBlocks.JET_FORGE_CORE, 5);
         block(SinguloBlocks.GENESIS_CORE, 5);
+        block(SinguloBlocks.GALAXY_PROJECTOR, 5);
+        block(SinguloBlocks.GRAND_GALAXY_PROJECTOR, 5);
         block(SinguloBlocks.CRYOGENIC_TURBINE, 2);
         block(SinguloBlocks.MUON_FUSION_REACTOR, 2);
         block(SinguloBlocks.HYDROGEN_FUEL_CELL, 1);

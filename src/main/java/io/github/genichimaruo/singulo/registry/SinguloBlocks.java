@@ -552,6 +552,13 @@ public final class SinguloBlocks {
     public static final DeferredBlock<io.github.genichimaruo.singulo.genesis.GenesisCoreBlock> GENESIS_CORE = BLOCKS.register("genesis_core",
             () -> new io.github.genichimaruo.singulo.genesis.GenesisCoreBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
                     .strength(8.0F, 1200.0F).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK).lightLevel(s -> 12)));
+    /** 銀河ホロ投影台（卓上型・大型。0.26.0）: 創世炉が生んだ銀河を選んで、上に立体の像を映す。 */
+    public static final DeferredBlock<io.github.genichimaruo.singulo.genesis.GalaxyProjectorBlock> GALAXY_PROJECTOR = BLOCKS.register(
+            "galaxy_projector", () -> new io.github.genichimaruo.singulo.genesis.GalaxyProjectorBlock(machineProperties().noOcclusion()
+                    .lightLevel(s -> 7), false));
+    public static final DeferredBlock<io.github.genichimaruo.singulo.genesis.GalaxyProjectorBlock> GRAND_GALAXY_PROJECTOR = BLOCKS.register(
+            "grand_galaxy_projector", () -> new io.github.genichimaruo.singulo.genesis.GalaxyProjectorBlock(machineProperties().noOcclusion()
+                    .lightLevel(s -> 10), true));
     /** 番人の封印核（研究棟・封鎖培養施設のボス部屋の床。壊せない）。 */
     public static final DeferredBlock<io.github.genichimaruo.singulo.ruin.GuardianCoreBlock> GUARDIAN_CORE = BLOCKS.register("guardian_core",
             () -> new io.github.genichimaruo.singulo.ruin.GuardianCoreBlock(unbreakable().lightLevel(s -> 9)));

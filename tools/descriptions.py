@@ -1202,3 +1202,8 @@ SUMMARY.update(_UPGRADE_SUMMARY)
 from raid_content import DESC as _RAID_DESC, SUMMARY as _RAID_SUMMARY
 DESC.update(_RAID_DESC)
 SUMMARY.update(_RAID_SUMMARY)
+
+# 0.26.0 銀河ホロ投影台・天文観測所
+from astro_content import DESC as _ASTRO_DESC, SUMMARY as _ASTRO_SUMMARY
+DESC.update(_ASTRO_DESC)
+SUMMARY.update(_ASTRO_SUMMARY)

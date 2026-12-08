@@ -156,7 +156,8 @@
         "genesis.build",
         "genesis.birth",
         "genesis.synth",
-        "genesis.galaxies"
+        "genesis.galaxies",
+        "genesis.projector"
       ]
     },
     {
@@ -910,6 +911,12 @@
     },
     "genesis.galaxies": {
       "icon": "singulo:genesis_pylon",
+      "discoveries": [
+        "genesis_birth"
+      ]
+    },
+    "genesis.projector": {
+      "icon": "singulo:galaxy_projector",
       "discoveries": [
         "genesis_birth"
       ]

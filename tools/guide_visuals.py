@@ -79,6 +79,7 @@ TOPIC_ICONS = {
     'genesis.birth': 'genesis_core',
     'genesis.synth': 'singularity_core',
     'genesis.galaxies': 'genesis_pylon',
+    'genesis.projector': 'galaxy_projector',
 
     'jet_forge.build': 'jet_forge_core',
     'jet_forge.run': 'jet_forge_confinement_coil',
@@ -236,6 +237,7 @@ PAGE_DISCOVERIES = {
     'genesis.birth': ['genesis_formed', 'genesis_birth'],
     'genesis.galaxies': ['genesis_birth'],
     'genesis.synth': ['genesis_birth'],
+    'genesis.projector': ['genesis_birth'],
     'factory_expansion.probes': ['probe', 'item/probe_station'],
     'androids.first': ANDROID_WORK, 'androids.routes': ANDROID_WORK, 'androids.work': ANDROID_WORK,
     'androids.process': ANDROID_WORK, 'androids.farm': ANDROID_WORK, 'androids.trouble': ANDROID_WORK,

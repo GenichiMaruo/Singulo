@@ -11880,8 +11880,8 @@
     "translation": "用途：奇点核心、原初之种"
   },
   "uses.singulo.artificial_star_core": {
-    "source": "Used in: Genesis Core, Primordial Seed",
-    "translation": "用于：创世炉核心、原初之种"
+    "source": "Used in: Genesis Core, Primordial Seed, Grand Galaxy Holo Projector",
+    "translation": "用于：创世炉核心、原初之种、大型银河全息投影台"
   },
   "uses.singulo.basic_circuit": {
     "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 64 more",
@@ -12324,8 +12324,8 @@
     "translation": "用于：数据卡（观测日志）"
   },
   "uses.singulo.optical_lattice_substrate": {
-    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 31 more",
-    "translation": "用于：大型背包升级、简并压缩炉控制器、卡西米尔腔控制器、时间晶体育成槽、相位同步板 等 31 个"
+    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 33 more",
+    "translation": "用于：大型背包升级、简并压缩炉控制器、卡西米尔腔控制器、时间晶体育成槽、相位同步板 等 33 个"
   },
   "uses.singulo.phase_sync_plate": {
     "source": "Used in: Time Crystal Catalyst, Warden Breaker Module",
@@ -12420,8 +12420,8 @@
     "translation": "用于：事件视界护盾塔"
   },
   "uses.singulo.stardust": {
-    "source": "Used in: Cold Atoms, Artificial Star Core",
-    "translation": "用于：冷原子、人造星核"
+    "source": "Used in: Cold Atoms, Artificial Star Core, Galaxy Holo Projector",
+    "translation": "用于：冷原子、人造星核、银河全息投影台"
   },
   "uses.singulo.steel_blend": {
     "source": "Used in: Steel Ingot",
@@ -12432,8 +12432,8 @@
     "translation": "用于：基本框架、钢板、压缩机、迁移扳手、无瑕废墟柱 等 1 个"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 109 more",
-    "translation": "用于：白色面板、黑色强化面板、白色滑动门、黑色强化玻璃、冷却塔底座 等 109 个"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 111 more",
+    "translation": "用于：白色面板、黑色强化面板、白色滑动门、黑色强化玻璃、冷却塔底座 等 111 个"
   },
   "uses.singulo.superconducting_coil": {
     "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 92 more",
@@ -16116,8 +16116,8 @@
     "translation": "检查摆放位置"
   },
   "uses.singulo.genesis_frame": {
-    "source": "Used in: Genesis Core, Genesis Pylon",
-    "translation": "用于：创世炉核心、创世炉支柱"
+    "source": "Used in: Genesis Core, Genesis Pylon, Grand Galaxy Holo Projector",
+    "translation": "用于：创世炉核心、创世炉支柱、大型银河全息投影台"
   },
   "uses.singulo.pasta_laminate": {
     "source": "Used in: Nuclear Pasta Accumulator",
@@ -18587,6 +18587,14 @@
     "source": "Particle Beam Turret",
     "translation": "粒子束炮塔"
   },
+  "block.singulo.galaxy_projector": {
+    "source": "Galaxy Holo Projector",
+    "translation": "银河全息投影台"
+  },
+  "block.singulo.grand_galaxy_projector": {
+    "source": "Grand Galaxy Holo Projector",
+    "translation": "大型银河全息投影台"
+  },
   "block.singulo.jammer_tower": {
     "source": "Ambush Jammer Tower",
     "translation": "伏击干扰塔"
@@ -18859,6 +18867,14 @@
     "source": "A powered anti-air tower. Every half second it fires a laser at a visible airborne enemy within 32 blocks (3,000 FE per shot). It targets ruin security drones (strike-force carriers and hunters) first, then flyers such as phantoms, ghasts, vexes and blazes, and enemies with at least 3 blocks of air below them. It ignores enemies on the ground, and works outside defenses and on other mods' enemies too.",
     "translation": "靠电力运作的防空塔。每0.5秒用激光射击32格内可见的空中敌人（每发 3,000 FE）。优先瞄准废墟警备无人机（防卫战的运输机和猎杀机），其次是幻翼、恶魂、恼鬼、烈焰人等飞行敌人，以及脚下有3格以上空隙的敌人。不射击地面上的敌人。在防卫战之外也能运作，对其他模组的敌人也有效。"
   },
+  "desc.singulo.galaxy_projector": {
+    "source": "Projects a small 3D image of a galaxy born in a Genesis Engine above it. Use it empty-handed to choose the next galaxy, and sneak-use it to switch the projection off or on. It keeps showing the chosen galaxy even after that galaxy leaves the night sky.",
+    "translation": "在上方以小型立体影像持续投影创世炉诞生的星系。空手使用会选择下一个星系，潜行使用可关闭或重新开启投影。即使该星系已从夜空消失，仍会继续投影所选的星系。"
+  },
+  "desc.singulo.grand_galaxy_projector": {
+    "source": "Projects a galaxy about four blocks across. It works like the Galaxy Holo Projector and can be seen from 128 blocks away.",
+    "translation": "投影直径约4格的星系影像。用法与银河全息投影台相同，128格外也能看见。"
+  },
   "desc.singulo.raid_hologram": {
     "source": "A floor of light that strike-force bridgers place where there is no ground. It can be walked on, drops nothing when broken, and vanishes when the defense ends.",
     "translation": "防卫战的架桥兵在没有落脚处的地方放置的光之地板。可以在上面行走。破坏后不会掉落任何东西，防卫战结束时消失。"
@@ -19103,9 +19119,25 @@
     "source": "Androids put the blocks marked for rebuilding by a nearby Lure Beacon back in their original place and facing. Items recovered into the beacon's reward slots are used first, then items from the supply points",
     "translation": "安卓会把范围内诱引信标的重建标记处的方块按原位置和朝向放回。优先使用信标奖励栏中夺回的物品，没有时从物资交接点取用"
   },
+  "guide.singulo.genesis.projector.body": {
+    "source": "The Galaxy Holo Projector shows a galaxy born in a Genesis Engine as a 3D image above it. Each use with an empty hand picks the next galaxy in the night sky (with the form, arm color and size set at the Genesis Engine). Sneak-use it to switch the projection off or on.\nThe projector remembers its galaxy, so it keeps showing it even after the night sky passes eight galaxies and the oldest fade. The Grand Galaxy Holo Projector shows an image about four blocks across, visible from 128 blocks away. Distant images are drawn with fewer stars to stay light.",
+    "translation": "银河全息投影台会在上方以立体影像显示创世炉诞生的星系。每次空手使用，会依次选择夜空中的星系（形态、旋臂颜色与大小与创世炉中决定的一致）。潜行使用可切换关闭或重新开启投影。\n投影台会记住所选的星系，因此即使夜空的星系超过8个、最旧的消失，也会继续投影。大型银河全息投影台投影直径约4格的影像，128格外也能看见。从远处看时会减少星点以减轻负担。"
+  },
+  "guide.singulo.genesis.projector.title": {
+    "source": "Displaying galaxies",
+    "translation": "展示星系"
+  },
   "howto.singulo.anti_air_laser_tower": {
     "source": "Made in: Crafting Table (stage 3)",
     "translation": "制作：工作台（阶段3）"
+  },
+  "howto.singulo.galaxy_projector": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "制作：工作台（阶段5）"
+  },
+  "howto.singulo.grand_galaxy_projector": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "制作：工作台（阶段5）"
   },
   "item.singulo.android_memory_medic": {
     "source": "Compact Crystal Memory (Medic)",
@@ -19114,6 +19146,26 @@
   "item.singulo.medic_android_spawn_egg": {
     "source": "Medic Android Spawn Egg",
     "translation": "支援型仿生人刷怪蛋"
+  },
+  "message.singulo.galaxy_projector.empty": {
+    "source": "No galaxy chosen yet (use it empty-handed to choose one)",
+    "translation": "尚未选择星系（空手使用来选择）"
+  },
+  "message.singulo.galaxy_projector.no_galaxies": {
+    "source": "No galaxies yet (give birth to a universe in a Genesis Engine to project its galaxy)",
+    "translation": "尚无星系（在创世炉中诞生宇宙后即可投影其星系）"
+  },
+  "message.singulo.galaxy_projector.off": {
+    "source": "Projection off",
+    "translation": "已关闭投影"
+  },
+  "message.singulo.galaxy_projector.on": {
+    "source": "Projection on",
+    "translation": "开始投影"
+  },
+  "message.singulo.galaxy_projector.shown": {
+    "source": "Projecting galaxy %s of %s: %s",
+    "translation": "投影星系 %s / %s：%s"
   },
   "subtitles.singulo.android.medic_barrier": {
     "source": "Medic Android raises a barrier",
@@ -19142,5 +19194,21 @@
   "summary.singulo.anti_air_laser_tower": {
     "source": "Shoots only airborne enemies, such as drones and flyers, with power.",
     "translation": "用电力只射击无人机、飞行生物等空中敌人。"
+  },
+  "summary.singulo.galaxy_projector": {
+    "source": "Displays a galaxy you created.",
+    "translation": "以立体影像展示你创造的星系。"
+  },
+  "summary.singulo.grand_galaxy_projector": {
+    "source": "Displays a galaxy you created, large.",
+    "translation": "以大型影像展示你创造的星系。"
+  },
+  "uses.singulo.galaxy_projector": {
+    "source": "Used in: Grand Galaxy Holo Projector",
+    "translation": "用于：大型银河全息投影台"
+  },
+  "uses.singulo.holo_projector": {
+    "source": "Used in: Galaxy Holo Projector",
+    "translation": "用于：银河全息投影台"
   }
 }

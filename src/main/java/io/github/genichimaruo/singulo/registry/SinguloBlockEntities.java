@@ -281,6 +281,9 @@ public final class SinguloBlockEntities {
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.genesis.GenesisCoreBlockEntity>> GENESIS_CORE =
             REGISTER.register("genesis_core", () -> build(io.github.genichimaruo.singulo.genesis.GenesisCoreBlockEntity::new,
                     SinguloBlocks.GENESIS_CORE.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.genesis.GalaxyProjectorBlockEntity>> GALAXY_PROJECTOR =
+            REGISTER.register("galaxy_projector", () -> build(io.github.genichimaruo.singulo.genesis.GalaxyProjectorBlockEntity::new,
+                    SinguloBlocks.GALAXY_PROJECTOR.get(), SinguloBlocks.GRAND_GALAXY_PROJECTOR.get()));
 
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.pipe.FluidPumpBlockEntity>> FLUID_PUMP =
             REGISTER.register("fluid_pump", () -> build(io.github.genichimaruo.singulo.pipe.FluidPumpBlockEntity::new, SinguloBlocks.FLUID_PUMP.get()));

@@ -365,6 +365,8 @@ public final class GeneratedContent {
             "genesis_frame",
             "genesis_pylon",
             "primordial_seed",
+            "galaxy_projector",
+            "grand_galaxy_projector",
             "jet_forge_core",
             "jet_forge_foundation",
             "jet_forge_confinement_coil",
@@ -1094,6 +1096,8 @@ public final class GeneratedContent {
             Map.entry("jammer_tower", 2),
             Map.entry("anti_air_laser_tower", 3),
             Map.entry("regenerating_armor_wall", 2),
-            Map.entry("gravity_well_trap", 2)
+            Map.entry("gravity_well_trap", 2),
+            Map.entry("galaxy_projector", 5),
+            Map.entry("grand_galaxy_projector", 5)
     );
 }

@@ -11880,8 +11880,8 @@
     "translation": "용도: 특이점 코어, 원초의 씨앗"
   },
   "uses.singulo.artificial_star_core": {
-    "source": "Used in: Genesis Core, Primordial Seed",
-    "translation": "사용처: 창세로 코어, 원초의 씨앗"
+    "source": "Used in: Genesis Core, Primordial Seed, Grand Galaxy Holo Projector",
+    "translation": "사용처: 창세로 코어, 원초의 씨앗, 대형 은하 홀로 투영대"
   },
   "uses.singulo.basic_circuit": {
     "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 64 more",
@@ -12324,8 +12324,8 @@
     "translation": "사용처: 데이터 카드(관측 로그)"
   },
   "uses.singulo.optical_lattice_substrate": {
-    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 31 more",
-    "translation": "사용처: 대형 백팩 업그레이드, 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 위상 동기판 외 31개"
+    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 33 more",
+    "translation": "사용처: 대형 백팩 업그레이드, 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 위상 동기판 외 33개"
   },
   "uses.singulo.phase_sync_plate": {
     "source": "Used in: Time Crystal Catalyst, Warden Breaker Module",
@@ -12420,8 +12420,8 @@
     "translation": "사용처: 사건의 지평선 실드 타워"
   },
   "uses.singulo.stardust": {
-    "source": "Used in: Cold Atoms, Artificial Star Core",
-    "translation": "사용처: 냉각 원자, 인공 항성 코어"
+    "source": "Used in: Cold Atoms, Artificial Star Core, Galaxy Holo Projector",
+    "translation": "사용처: 냉각 원자, 인공 항성 코어, 은하 홀로 투영대"
   },
   "uses.singulo.steel_blend": {
     "source": "Used in: Steel Ingot",
@@ -12432,8 +12432,8 @@
     "translation": "사용처: 기본 프레임, 강판, 압축기, 이전 렌치, 온전한 폐허 기둥 외 1개"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 109 more",
-    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 109개"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 111 more",
+    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 111개"
   },
   "uses.singulo.superconducting_coil": {
     "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 92 more",
@@ -16116,8 +16116,8 @@
     "translation": "배치 확인"
   },
   "uses.singulo.genesis_frame": {
-    "source": "Used in: Genesis Core, Genesis Pylon",
-    "translation": "사용처: 창세로 코어, 창세로 기둥"
+    "source": "Used in: Genesis Core, Genesis Pylon, Grand Galaxy Holo Projector",
+    "translation": "사용처: 창세로 코어, 창세로 기둥, 대형 은하 홀로 투영대"
   },
   "uses.singulo.pasta_laminate": {
     "source": "Used in: Nuclear Pasta Accumulator",
@@ -18587,6 +18587,14 @@
     "source": "Particle Beam Turret",
     "translation": "입자 빔 포탑"
   },
+  "block.singulo.galaxy_projector": {
+    "source": "Galaxy Holo Projector",
+    "translation": "은하 홀로 투영대"
+  },
+  "block.singulo.grand_galaxy_projector": {
+    "source": "Grand Galaxy Holo Projector",
+    "translation": "대형 은하 홀로 투영대"
+  },
   "block.singulo.jammer_tower": {
     "source": "Ambush Jammer Tower",
     "translation": "매복 재머 탑"
@@ -18859,6 +18867,14 @@
     "source": "A powered anti-air tower. Every half second it fires a laser at a visible airborne enemy within 32 blocks (3,000 FE per shot). It targets ruin security drones (strike-force carriers and hunters) first, then flyers such as phantoms, ghasts, vexes and blazes, and enemies with at least 3 blocks of air below them. It ignores enemies on the ground, and works outside defenses and on other mods' enemies too.",
     "translation": "전력으로 움직이는 대공 탑. 32블록 안에 보이는 공중의 적만 0.5초마다 레이저로 쏩니다(1발 3,000 FE). 폐허 경비 드론(방어전의 운반기·사냥기)을 먼저, 그다음 팬텀·가스트·벡스·블레이즈 같은 나는 적과 발밑이 3블록 이상 비어 있는 적을 노립니다. 지상의 적은 쏘지 않습니다. 방어전 밖에서도, 다른 모드의 적에게도 통합니다."
   },
+  "desc.singulo.galaxy_projector": {
+    "source": "Projects a small 3D image of a galaxy born in a Genesis Engine above it. Use it empty-handed to choose the next galaxy, and sneak-use it to switch the projection off or on. It keeps showing the chosen galaxy even after that galaxy leaves the night sky.",
+    "translation": "창세로에서 태어난 은하를 위쪽에 작은 입체 영상으로 계속 비춘다. 맨손으로 사용하면 다음 은하를 고르고, 웅크리고 사용하면 투영을 끄거나 다시 켠다. 고른 은하가 밤하늘에서 사라진 뒤에도 계속 비춘다."
+  },
+  "desc.singulo.grand_galaxy_projector": {
+    "source": "Projects a galaxy about four blocks across. It works like the Galaxy Holo Projector and can be seen from 128 blocks away.",
+    "translation": "지름 약 4블록 크기의 은하를 비춘다. 사용법은 은하 홀로 투영대와 같고, 128블록 떨어진 곳에서도 보인다."
+  },
   "desc.singulo.raid_hologram": {
     "source": "A floor of light that strike-force bridgers place where there is no ground. It can be walked on, drops nothing when broken, and vanishes when the defense ends.",
     "translation": "방어전의 가교병이 발판이 없는 곳에 놓는 빛의 바닥. 위를 걸을 수 있습니다. 부숴도 아무것도 떨어지지 않으며, 방어전이 끝나면 사라집니다."
@@ -19103,9 +19119,25 @@
     "source": "Androids put the blocks marked for rebuilding by a nearby Lure Beacon back in their original place and facing. Items recovered into the beacon's reward slots are used first, then items from the supply points",
     "translation": "범위 안 유인 비컨의 재건 표시 위치에 안드로이드가 블록을 원래 위치와 방향으로 다시 놓는다. 비컨 보상 칸에 되찾은 물건을 먼저 쓰고, 없으면 자재 인계 지점에서 가져온다"
   },
+  "guide.singulo.genesis.projector.body": {
+    "source": "The Galaxy Holo Projector shows a galaxy born in a Genesis Engine as a 3D image above it. Each use with an empty hand picks the next galaxy in the night sky (with the form, arm color and size set at the Genesis Engine). Sneak-use it to switch the projection off or on.\nThe projector remembers its galaxy, so it keeps showing it even after the night sky passes eight galaxies and the oldest fade. The Grand Galaxy Holo Projector shows an image about four blocks across, visible from 128 blocks away. Distant images are drawn with fewer stars to stay light.",
+    "translation": "은하 홀로 투영대는 창세로에서 태어난 은하를 위쪽에 입체 영상으로 보여 준다. 맨손으로 사용할 때마다 밤하늘의 은하를 차례로 고른다(형태·나선팔 색·크기는 창세로에서 정한 그대로). 웅크리고 사용하면 투영을 끄거나 다시 켠다.\n투영대는 고른 은하를 기억하므로, 밤하늘의 은하가 8개를 넘어 가장 오래된 것이 사라져도 계속 비춘다. 대형 은하 홀로 투영대는 지름 약 4블록의 영상을 비추며 128블록 떨어진 곳에서도 보인다. 멀리서 볼 때는 별을 줄여 가볍게 그린다."
+  },
+  "guide.singulo.genesis.projector.title": {
+    "source": "Displaying galaxies",
+    "translation": "은하 전시하기"
+  },
   "howto.singulo.anti_air_laser_tower": {
     "source": "Made in: Crafting Table (stage 3)",
     "translation": "제작: 작업대(3단계)"
+  },
+  "howto.singulo.galaxy_projector": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "제작: 작업대(5단계)"
+  },
+  "howto.singulo.grand_galaxy_projector": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "제작: 작업대(5단계)"
   },
   "item.singulo.android_memory_medic": {
     "source": "Compact Crystal Memory (Medic)",
@@ -19114,6 +19146,26 @@
   "item.singulo.medic_android_spawn_egg": {
     "source": "Medic Android Spawn Egg",
     "translation": "지원형 안드로이드 생성 알"
+  },
+  "message.singulo.galaxy_projector.empty": {
+    "source": "No galaxy chosen yet (use it empty-handed to choose one)",
+    "translation": "아직 은하를 고르지 않았다 (맨손으로 사용해 고른다)"
+  },
+  "message.singulo.galaxy_projector.no_galaxies": {
+    "source": "No galaxies yet (give birth to a universe in a Genesis Engine to project its galaxy)",
+    "translation": "아직 은하가 없다 (창세로에서 우주를 탄생시키면 그 은하를 비출 수 있다)"
+  },
+  "message.singulo.galaxy_projector.off": {
+    "source": "Projection off",
+    "translation": "투영을 껐다"
+  },
+  "message.singulo.galaxy_projector.on": {
+    "source": "Projection on",
+    "translation": "투영을 켰다"
+  },
+  "message.singulo.galaxy_projector.shown": {
+    "source": "Projecting galaxy %s of %s: %s",
+    "translation": "은하 %s / %s 투영: %s"
   },
   "subtitles.singulo.android.medic_barrier": {
     "source": "Medic Android raises a barrier",
@@ -19142,5 +19194,21 @@
   "summary.singulo.anti_air_laser_tower": {
     "source": "Shoots only airborne enemies, such as drones and flyers, with power.",
     "translation": "전력으로 드론이나 나는 몹 같은 공중의 적만 쏩니다."
+  },
+  "summary.singulo.galaxy_projector": {
+    "source": "Displays a galaxy you created.",
+    "translation": "만든 은하를 입체 영상으로 전시한다."
+  },
+  "summary.singulo.grand_galaxy_projector": {
+    "source": "Displays a galaxy you created, large.",
+    "translation": "만든 은하를 큰 영상으로 전시한다."
+  },
+  "uses.singulo.galaxy_projector": {
+    "source": "Used in: Grand Galaxy Holo Projector",
+    "translation": "사용처: 대형 은하 홀로 투영대"
+  },
+  "uses.singulo.holo_projector": {
+    "source": "Used in: Galaxy Holo Projector",
+    "translation": "사용처: 은하 홀로 투영대"
   }
 }

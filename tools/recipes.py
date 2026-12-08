@@ -1254,6 +1254,16 @@ for _name, _shape in _raid_shaped.items():
     SHAPED[_name] = _shape
     RECIPES[_name]['shape'] = _shape
 
+# 0.26.0 銀河ホロ投影台・天文観測所（一覧の番号がずれないよう、最後に足す）
+from astro_content import recipes as _astro_recipes
+_astro_shaped = {}
+_astro_recipes(R, _astro_shaped)
+for _name, _shape in _astro_shaped.items():
+    _rows, _key = _shape
+    assert {mat: sum(row.count(ch) for row in _rows) for ch, mat in _key.items()} == RECIPES[_name]['inputs'], _name
+    SHAPED[_name] = _shape
+    RECIPES[_name]['shape'] = _shape
+
 # Apply saved boards after all content modules and optional recipes are registered.
 from assembly_shapes import load_edits
 load_edits(RECIPES)

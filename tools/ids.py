@@ -891,3 +891,7 @@ MOD.update(_UPGRADE_IDS)
 # 0.25.0 拠点防衛戦（誘引ビーコン）
 from raid_content import IDS as _RAID_IDS
 MOD.update(_RAID_IDS)
+
+# 0.26.0 創世炉の銀河の「その後」（銀河ホロ投影台・天文観測所）
+from astro_content import IDS as _ASTRO_IDS
+MOD.update(_ASTRO_IDS)

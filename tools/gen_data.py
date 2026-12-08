@@ -77,7 +77,8 @@ from food_content import CUSTOM_BLOCKS as _FOOD_CUSTOM  # noqa: E402
 CUSTOM = CUSTOM | _FOOD_CUSTOM
 from raid_models import CUSTOM_BLOCKS as _RAID_CUSTOM  # noqa: E402
 from control_models import CUSTOM_BLOCKS as _CONTROL_CUSTOM  # noqa: E402
-CUSTOM = CUSTOM | _RAID_CUSTOM | _CONTROL_CUSTOM
+from astro_models import CUSTOM_BLOCKS as _ASTRO_CUSTOM  # noqa: E402
+CUSTOM = CUSTOM | _RAID_CUSTOM | _CONTROL_CUSTOM | _ASTRO_CUSTOM
 CATALYST_MINUTES = {'ミュオン触媒': 20, 'BE凝縮触媒': 30, '時間結晶触媒': 45, 'シンギュラリティ・コア': 60}
 
 
@@ -1841,10 +1842,10 @@ UI_LANG = {
 
 def lang_files():
     import cosmic_content, logistics_content, food_content, cover_content
-    import decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content
+    import decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content
     ui = UI_LANG.copy()
     for module in (cosmic_content, logistics_content, food_content, cover_content,
-                   decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content):
+                   decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content):
         duplicates = ui.keys() & module.UI.keys()
         if duplicates:
             raise ValueError(f'{module.__name__}: 重複する翻訳キー: {sorted(duplicates)}')
@@ -4338,7 +4339,7 @@ TAB_GROUPS = [
         'tipler_window', 'tipler_holder',
         'wormhole_generator_core', 'wormhole_generator_shell', 'wormhole_generator_coil',
         'wormhole_generator_focuser', 'wormhole_generator_window', 'wormhole_generator_port',
-        'genesis_core', 'genesis_frame', 'genesis_pylon', 'primordial_seed',
+        'genesis_core', 'genesis_frame', 'genesis_pylon', 'primordial_seed', 'galaxy_projector', 'grand_galaxy_projector',
         'jet_forge_core', 'jet_forge_foundation', 'jet_forge_confinement_coil', 'jet_forge_collimator',
         'jet_forge_heat_sink', 'jet_forge_truss', 'jet_forge_levitator', 'jet_forge_collector',
         'collapsar_parallel_cassette',
@@ -4940,6 +4941,8 @@ def main():
     raid_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 守りの設備の立体・素材の絵・動くホログラム
     import control_models
     control_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 制御ターミナル（0.26.0）
+    import astro_models
+    astro_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 銀河ホロ投影台・天文観測所（0.26.0）
     import cover_content
     cover_content.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})
     import building_variants
