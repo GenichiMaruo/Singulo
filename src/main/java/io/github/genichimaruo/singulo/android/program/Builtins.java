@@ -170,6 +170,9 @@ final class Builtins {
     // ------------------------------------------------------------------ メソッド・属性
 
     static Object attribute(Object v, String name) {
+        if (v instanceof Values.Info info && info.fields().containsKey(name)) {
+            return info.fields().get(name);
+        }
         if (v instanceof Values.Message m) {
             switch (name) {
                 case "topic" -> {

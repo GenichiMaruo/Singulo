@@ -163,7 +163,7 @@ public final class FactoryMonitor {
      * （電力の量だけ）。マルチブロックの部品（コントローラーと二重に数える）・ケーブル・パイプ・クリエイティブの電源は数えない。
      */
     @javax.annotation.Nullable
-    private static MachineReport report(ServerLevel level, BlockEntity be) {
+    public static MachineReport report(ServerLevel level, BlockEntity be) {
         var source = MachineReports.source(be);
         if (source != null) {
             return source.report();

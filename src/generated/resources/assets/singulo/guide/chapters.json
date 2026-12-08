@@ -110,6 +110,7 @@
         "androids.farm",
         "androids.trouble",
         "androids.program",
+        "androids.factory_controller",
         "androids.upgrade",
         "androids.jam"
       ]
@@ -811,6 +812,16 @@
       "discoveries": [
         "android_printed",
         "item/program_card"
+      ]
+    },
+    "androids.factory_controller": {
+      "icon": "singulo:factory_controller",
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
       ]
     },
     "androids.upgrade": {

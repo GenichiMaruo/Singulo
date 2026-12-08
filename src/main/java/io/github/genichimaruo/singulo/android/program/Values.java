@@ -99,6 +99,21 @@ public final class Values {
     /** ほかのアンドロイドからの知らせ（receive() の結果）。topic・data・pos（送ったアンドロイドがいた場所）・sender（その名前）。 */
     public record Message(String topic, Object data, Pos pos, String sender) {}
 
+    /**
+     * 世界の様子の写し（0.26.0。制御ターミナルの machine()・power()・reactor()・beacon() の結果）。読んだときの値で、あとから
+     * 変わらない。属性は fields の名前（値は None・真偽・数・文字列・場所だけ）。type は type() と表示に使う種類の名前。
+     */
+    public record Info(String type, java.util.Map<String, Object> fields) {
+        public Info {
+            fields = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(fields));
+            for (Object v : fields.values()) {
+                if (!(v == null || v instanceof Boolean || v instanceof Long || v instanceof Double || v instanceof String || v instanceof Pos)) {
+                    throw new IllegalArgumentException("Info field " + v);
+                }
+            }
+        }
+    }
+
     /** range(start, stop, step)。 */
     public record Range(long start, long stop, long step) {
         /** 並ぶ数の個数。とても広い範囲で計算があふれるなら誤り overflow。 */
@@ -157,6 +172,9 @@ public final class Values {
         }
         if (v instanceof Message) {
             return "message";
+        }
+        if (v instanceof Info i) {
+            return i.type();
         }
         return "?";
     }
@@ -249,6 +267,17 @@ public final class Values {
         }
         if (v instanceof Message m) {
             return "<message " + m.topic() + ">";
+        }
+        if (v instanceof Info i) {
+            StringBuilder b = new StringBuilder("<").append(i.type());
+            for (var e : i.fields().entrySet()) {
+                if (b.length() > 160) {
+                    b.append(" …");
+                    break;
+                }
+                b.append(' ').append(e.getKey()).append('=').append(scalarRepr(e.getValue()));
+            }
+            return b.append('>').toString();
         }
         return String.valueOf(v);
     }

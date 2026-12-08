@@ -59,6 +59,8 @@ public final class SinguloMenus {
             "android_supply_port", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.android.work.SupplyPortMenu::client));
     public static final Supplier<MenuType<io.github.genichimaruo.singulo.android.work.RecipeRackMenu>> ANDROID_RECIPE_RACK = REGISTER.register(
             "android_recipe_rack", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.android.work.RecipeRackMenu::client));
+    public static final Supplier<MenuType<io.github.genichimaruo.singulo.control.FactoryControllerMenu>> FACTORY_CONTROLLER = REGISTER.register(
+            "factory_controller", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.control.FactoryControllerMenu::client));
 
     public static final Supplier<MenuType<io.github.genichimaruo.singulo.android.AndroidStationMenu>> ANDROID_STATION = REGISTER.register(
             "android_station", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.android.AndroidStationMenu::client));

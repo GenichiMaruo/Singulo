@@ -562,6 +562,7 @@ public final class SinguloItems {
         TAB_ORDER.add(RECIPE_CARD);
         TAB_ORDER.add(PROCEDURE_CARD);
         TAB_ORDER.add(PROGRAM_CARD);
+        block(SinguloBlocks.FACTORY_CONTROLLER, 3);
         TAB_ORDER.addAll(ACCESSORIES);
         block(SinguloBlocks.SMES_MODULE, 4);
         block(SinguloBlocks.TOPOLOGICAL_WIRE, 4);

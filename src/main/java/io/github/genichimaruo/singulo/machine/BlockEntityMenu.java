@@ -17,6 +17,11 @@ public abstract class BlockEntityMenu extends AbstractContainerMenu {
         menuOwner = level.isLoaded(pos) ? level.getBlockEntity(pos) : null;
     }
 
+    /** 開いたときのブロックエンティティ（なければ null。サーバー）。 */
+    protected BlockEntity ownerEntity() {
+        return menuOwner;
+    }
+
     @Override
     public boolean stillValid(Player player) {
         var level = player.level();

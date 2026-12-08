@@ -723,8 +723,8 @@ CHAPTERS.append(_FOOD_CHAPTER)
 from cover_content import CHAPTER as _COVER_CHAPTER
 CHAPTERS.append(_COVER_CHAPTER)
 # 0.24.0 アンドロイドのプログラムのページ（アンドロイドの章の最後）
-from program_content import GUIDE_PAGE as _PROGRAM_PAGE
-next(c for c in CHAPTERS if c[0] == "androids")[4].append(_PROGRAM_PAGE)
+from program_content import GUIDE_PAGE as _PROGRAM_PAGE, CONTROLLER_PAGE as _CONTROLLER_PAGE
+next(c for c in CHAPTERS if c[0] == "androids")[4].extend([_PROGRAM_PAGE, _CONTROLLER_PAGE])
 # 0.24.0 メモリの改良と、妨害で止まったとき（アンドロイドの章の最後）
 from upgrade_content import GUIDE_PAGE as _UPGRADE_PAGE, JAM_PAGE as _JAM_PAGE
 next(c for c in CHAPTERS if c[0] == "androids")[4].extend([_UPGRADE_PAGE, _JAM_PAGE])

@@ -58,6 +58,7 @@ TOPIC_ICONS = {
     'androids.farm': 'android_farming_upgrade',
     'androids.trouble': 'android_supply_port',
     'androids.program': 'program_card',
+    'androids.factory_controller': 'factory_controller',
     'androids.upgrade': 'android_upgrade_bench',
     'androids.jam': 'portable_jammer',
 

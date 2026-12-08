@@ -106,3 +106,53 @@
 - `commandersFromWaveTenGiveOneMedicMemory`（`medic_raid`）: 9波目では出ない。10波目から1つだけ、保存して読み直しても2つ目は出ず、次の防衛戦ではまた出る。
 - `AndroidUpgradeGameTests.weaponModificationsScaleEachKind`: 武器の改造で修理の量が増える。
 - 支援型は周りの仲間を探すので、テストごとに組を分ける。
+
+## Phase 2: プログラムの工場・拠点全体への拡張
+
+### 2.1 制御ターミナル
+
+アンドロイドのプログラム（0.24.0）と同じ言語を、工場と拠点の見張りと操作に使うブロック（`FactoryControllerBlockEntity`、パッケージ `control`）。
+
+| 項目 | 仕様 |
+| --- | --- |
+| ID | `singulo:factory_controller`（ブロック・アイテム・ブロックエンティティ・メニュー）。段階3。クリエイティブタブはプログラムカードの次 |
+| 作り方 | 作業台、形あり。`' D '/'RQR'/'SKS'`: 上に表示の机のモニター（D）、まん中にプログラムを動かす量子演算モジュール（Q）、両脇に信号を出すレッドストーン（R）、下に入出力の基礎回路（K）と鋼板の台（S） |
+| 欄 | プログラムカード1枚と、場所の作業位置カード8枚（金床の名前か `p1`〜`p8`）。どれも1枚ずつ。ほかの物は入らない |
+| 範囲 | 工場モニターと同じ。16ブロック、まわり2ブロックのサーバーラック1台ごとに8（4台まで）。ラックは1秒ごとに、読み込まれた場所だけ数える |
+| 調べる | `machines()`（近い順、128台まで。`.pos`・`.id`・`.name`・`.state`・`.running`・`.stalled`・`.label`・`.on`・`.energy`・`.capacity`・`.produce`・`.consume`・`.progress`）、`machine(p)`、`power()`（`.produce`・`.consume`・`.stored`・`.capacity`・`.percent`・`.machines`・`.running`・`.stalled`・`.range`）、`reactor(p)`（炉心制御装置の場所。`.mass`・`.spin`・`.output`・`.stored`・`.running`・`.state`・`.spin_target`・`.harvest`・`.feed`）、`beacon(p?)`（`.active`・`.wave`・`.core`・`.next`・`.stage`・`.pos`）、`count_at`・`block`・`redstone`・`raid_*`。装置の一覧と電力は `getChunkNow` の読み込まれたチャンクだけを見て、1秒のうちは写しを返す |
+| 動かす | `emit(面, 強さ)`（`north`…`down`、向きから `front`・`back`・`left`・`right`、`all`。0〜15）、`set_power(p, on)`（`MachineBlockEntity` の電源）、`set_reactor(p, "spin"/"harvest"/"feed", 値)`、`order(作業指令台, 物, 数)`（`AndroidOrders.submit`。1秒に1つ、終わっていない受付は4つまで。番号か None）、`order_status(番号)`、`broadcast(話題, 値?, r?)`（`AndroidProgram.broadcast`。範囲の自分か許可証の仲間の、コードで動く護衛のアンドロイドへ） |
+| 値 | 調べた結果は新しい値の種類 `Values.Info`（属性を読むだけ。`type()` は `machine`・`power`・`reactor`・`beacon`）。リスト・知らせに入れられ、記憶の重さは属性の数で数える |
+| 使える所 | `Library.Sig` に使える所（アンドロイド・ターミナル・両方）を持たせ、反対側で呼ぶと `not_here`。書く画面は、使えない関数をくすんだ色にし、行に警告を出す |
+| 守り | 画面は持ち主と同じチームの人だけ（持ち主がいなければ開いた人が持ち主に）。世界には持ち主の代わりの FakePlayer で触れ、`level.mayInteract`（スポーン保護）・`ShieldTowerBlockEntity.locked`・右クリックの取り消し（ほかの mod の守り）を確かめる。入れ物は `canOpen` と大きいチェストのもう半分も。読み込まれていない場所は調べると None か 0、操作は False。範囲の外は `out_of_range` |
+| 負荷 | アンドロイドと同じ `ProgramServerBudget`（訳す枠・動かす枠）と記憶の預かり（`memory()`）、1 tick の手数 `Vm.TICK_BUDGET`。重い関数（`machines`・`machine`・`power`・`broadcast`・`order`・`beacon`）は呼ぶとその tick の手数を使い切る |
+| 画面 | ヘッダーの電源で動かす・止める、様子の札（行・誤り）。カードの「編集」で書く画面、↻ で最初から（信号も消す）。範囲とラックの数、面ごとの信号の強さ（N・S・E・W・U・D）。ボタンは10 tick に1回 |
+| 見た目 | 台座、胴（左右に放熱、まわりに赤い信号の口）、入力の台、上に立つ画面（動いている間だけ光る。`lit`）、背の配線の箱（`tools/control_models.py`） |
+| 保存 | 持ち主・電源・面の信号・カード・受付中の注文（受付番号・注文の番号・作業指令台の場所）。動いている途中は保存せず、読み込むと最初から動かす。読み込んだ直後は、保存した信号を消さずに動かし直す（つながった仕掛けが一瞬切れないように） |
+| 工場モニター | `MachineReport.Source`。動いていれば RUN、誤りなら WARN（誤りの文）、止めていれば OFF |
+
+### 2.2 書く画面
+
+| 項目 | 仕様 |
+| --- | --- |
+| 色分け | 定数（`True`・`None` など）、`.属性`、自分で `def` した関数、演算子、その場所で使えない関数（くすんだ色） |
+| 動いている行 | 組立ステーションと制御ターミナルから開くと、動いている行に印。下の段に実行中・待ち・誤り |
+| 誤りの行 | 開いたときに誤りの行へ飛ぶ。下の段のクリックか F8 で、訳す誤り・使えない関数・動いたときの誤りの行へ |
+| 変数 | 「変数」の欄。開いている間だけ見張りを頼み（`BUTTON_WATCH_ON`/`OFF`）、10 tick ごとに `ProgramWatchPayload` で今の関数の変数（`.` 付き）と大域変数を16行まで（長いリストは `[n items]`）。クライアントの写し `ProgramWatch` は世界を出るときに消す |
+| ひな形 | 「例」に、制御ターミナル用の防衛連携（`defense_link`）・在庫監視（`stock`）・P リアクター制御（`reactor`）・止まった装置の数（`stalled`）、アンドロイド用の巡回迎撃（`intercept`）。今の場所で使えない例は出さない（手に持って開いたときは全部を、どちら用かの札を付けて出す） |
+
+#### 直した点（実装中に見つけたもの）
+
+- 注文とボタンの間隔を `Long.MIN_VALUE` から引いていたため、桁があふれて最初の注文とボタンが必ず断られていた。`Long.MIN_VALUE / 2` から始める（GameTest で見つけた）。
+
+#### 検査（GameTest）
+
+- `FactoryControllerGameTests.controllerReadsMachinesAndPower`: 電力のまとめにドローンステーションの蓄電と台数が入り、`machine()` の属性（id・energy・pos）、`machines()` の一覧、空気は None。
+- `controllerRefusesFarAndUnloadedPlaces`: 範囲の外は `out_of_range`（読む・切る）、知らない名前は `no_point`。サーバーラック4台で範囲が48に広がり、作れる高さの外（読み込まれない場所）は None・0・False。
+- `controllerEmitsRedstonePerFace`: 知らない面は `bad_side`、16は `bad_value`。前と上の面に出し、北の隣のランプが点く。
+- `controllerSwitchesMachinesUnlessProtected`: 持ち主として装置を切って入れ直す。右クリックを取り消す守りのある装置は切らない。持ち主のいないターミナルは触れない。
+- `controllerOrdersFromWorkConsoleAsOwner`: 作業指令台の持ち主の名義で受け付け、様子は running。1秒のうちの2つ目・知らない番号・知らない物は通らない。受付が保存され、ほかの人のターミナルの注文は断られる。
+- `controllerBroadcastReachesOnlyOwnProgramAndroids`: 自分のアンドロイドにだけ届き、値が渡る。範囲より遠くは `bad_radius`。アンドロイドの `machines()` とターミナルの `go()` は `not_here`、知らない関数は `unknown_function`。
+- `controllerRunsProgramAndKeepsSignalsAcrossReload`: 本物の tick で動き、待っている間は灯が点き、変数（`x = 5`・`name = 'hi'`）が見える。保存して新しいブロックエンティティに読むと、信号・持ち主・カードが残る。
+- `controllerStopsOnErrorAndPowerOff`: 2行目の `not_here` で止まり、それより前の信号は残り、灯が消える。
+- `controllerMenuChecksOwnerAndBreakDropsCards`: 持ち主は使え、電源のボタンは続けて押せない。ほかの人は開けず、ボタンも保存も効かない。離れる・壊すと画面が閉じ、壊すとカードを落として中を空ける。
+- `controllerListsAtMostTheNearestMachines`: 一覧は128台まで、台数は全部数える。

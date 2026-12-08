@@ -2375,6 +2375,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         return mode != MODE_PROGRAM || program == null ? "" : program.message();
     }
 
+    java.util.List<String> programWatch() {
+        return program == null ? java.util.List.of() : program.variables();
+    }
+
     String programLog() {
         return mode != MODE_PROGRAM || program == null ? "" : program.log();
     }

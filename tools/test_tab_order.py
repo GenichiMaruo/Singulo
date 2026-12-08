@@ -62,6 +62,9 @@ class CreativeTabOrderTests(unittest.TestCase):
         # 防衛戦の誘引ビーコンと守りの設備は、遺構のアンドロイドの部隊と戦う物なので、アンドロイドの群にまとめる
         import raid_content
         machines -= {iid for iid, _, kind in raid_content.IDS.values() if kind == 'machine'}
+        # 制御ターミナル（0.26.0）はプログラムカードを動かす物なので、プログラムカードの隣（アンドロイドの群）に置く
+        import program_content
+        machines -= {iid for iid, _, kind in program_content.IDS.values() if kind == 'machine'}
         self.assertTrue(machines <= set(devices), machines - set(devices))
         self.assertLess(max(self.order.index(i) for i in devices), self.order.index('steel_ingot'))
 

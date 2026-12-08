@@ -233,6 +233,9 @@ public final class SinguloBlocks {
             "jammer_tower", () -> new SimpleMachineBlock<>(machineProperties().noOcclusion(), SinguloBlockEntities.JAMMER_TOWER,
                     io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::jammer,
                     io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::serverTick));
+    /** 制御ターミナル（0.26.0）: プログラムで工場と拠点を見張り、信号・装置・注文・アンドロイドへの指令を出す。 */
+    public static final DeferredBlock<io.github.genichimaruo.singulo.control.FactoryControllerBlock> FACTORY_CONTROLLER = BLOCKS.register(
+            "factory_controller", () -> new io.github.genichimaruo.singulo.control.FactoryControllerBlock(machineProperties().noOcclusion()));
     /** 対空レーザー塔（0.26.0）: 空の敵だけを撃つ。 */
     public static final DeferredBlock<SimpleMachineBlock<io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity>> ANTI_AIR_LASER_TOWER = BLOCKS.register(
             "anti_air_laser_tower", () -> new SimpleMachineBlock<>(machineProperties().noOcclusion(), SinguloBlockEntities.ANTI_AIR_LASER_TOWER,

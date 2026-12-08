@@ -1,0 +1,330 @@
+package io.github.genichimaruo.singulo.android;
+
+import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.CONSOLE;
+import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.staffedWorkshop;
+
+import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.android.program.ProgramCardItem;
+import io.github.genichimaruo.singulo.android.program.ProgramError;
+import io.github.genichimaruo.singulo.android.program.Values;
+import io.github.genichimaruo.singulo.android.work.WorkLocationCardItem;
+import io.github.genichimaruo.singulo.control.FactoryControllerBlockEntity;
+import io.github.genichimaruo.singulo.control.FactoryControllerMenu;
+import io.github.genichimaruo.singulo.drone.DroneStationBlockEntity;
+import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
+import io.github.genichimaruo.singulo.machine.MachineType;
+import io.github.genichimaruo.singulo.monitor.FactoryMonitor;
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import io.github.genichimaruo.singulo.registry.SinguloItems;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * 制御ターミナル（0.26.0）: 範囲の装置と電力を読む・面の信号・守られた装置の電源・範囲の外と読み込まれていない場所・作業指令台への注文・
+ * 自分のアンドロイドへの一斉の知らせ・アンドロイドとターミナルの関数の分け方・画面の持ち主・壊すと落とす・保存と読み込み・変数の見張り。
+ */
+@GameTestHolder(Singulo.MODID)
+@PrefixGameTestTemplate(false)
+public final class FactoryControllerGameTests {
+    private static final String EMPTY = "empty";
+
+    private FactoryControllerGameTests() {}
+
+    private record Named(String name, BlockPos pos) {}
+
+    /** ターミナルを置き、カード（source。空なら白紙）と場所の作業位置カードを入れ、設定を読ませる。 */
+    private static FactoryControllerBlockEntity controller(GameTestHelper h, BlockPos at, UUID owner, String source, List<Named> points) {
+        var level = h.getLevel();
+        h.setBlock(at, SinguloBlocks.FACTORY_CONTROLLER.get());
+        FactoryControllerBlockEntity be = h.getBlockEntity(at);
+        be.setOwner(owner);
+        ItemStack card = new ItemStack(SinguloItems.PROGRAM_CARD.get());
+        if (!source.isEmpty()) ProgramCardItem.setSource(card, source);
+        be.items().setStackInSlot(FactoryControllerBlockEntity.SLOT_PROGRAM, card);
+        for (int i = 0; i < points.size(); i++) {
+            Named p = points.get(i);
+            ItemStack location = new ItemStack(SinguloItems.WORK_LOCATION_CARD.get());
+            WorkLocationCardItem.record(location, level, p.pos(), level.getBlockState(p.pos()).getBlock());
+            location.set(DataComponents.CUSTOM_NAME, Component.literal(p.name()));
+            be.items().setStackInSlot(1 + i, location);
+        }
+        be.configureForTest();
+        return be;
+    }
+
+    private static String errorKey(Runnable r) {
+        try {
+            r.run();
+            return "";
+        } catch (ProgramError e) {
+            return e.key();
+        }
+    }
+
+    private static Object field(Object info, String name) {
+        return ((Values.Info) info).fields().get(name);
+    }
+
+    /** machines・machine・power: 範囲のドローンステーションの蓄電を数え、1台を属性で読む。 */
+    @GameTest(template = EMPTY)
+    public static void controllerReadsMachinesAndPower(GameTestHelper h) {
+        BlockPos stationPos = new BlockPos(3, 1, 1);
+        h.setBlock(stationPos, SinguloBlocks.DRONE_STATION.get());
+        DroneStationBlockEntity station = h.getBlockEntity(stationPos);
+        station.energy().setEnergy(100_000);
+        BlockPos stationAbs = h.absolutePos(stationPos);
+        var be = controller(h, new BlockPos(1, 1, 1), UUID.randomUUID(), "", List.of(new Named("station", stationAbs)));
+        Object power = be.call("power", List.of());
+        h.assertTrue(power instanceof Values.Info i && i.type().equals("power"), "power() が電力のまとめでない: " + power);
+        h.assertTrue((Long) field(power, "machines") >= 1 && (Long) field(power, "stored") >= 100_000
+                        && ((Long) field(power, "range")).intValue() == FactoryMonitor.BASE_RANGE,
+                "電力のまとめにドローンステーションの蓄電がない: " + Values.repr(power));
+        Object one = be.call("machine", List.of("station"));
+        h.assertTrue(one instanceof Values.Info && "singulo:drone_station".equals(field(one, "id"))
+                && Long.valueOf(100_000).equals(field(one, "energy")) && field(one, "pos").equals(Values.Pos.of(stationAbs)),
+                "machine() の属性が違う: " + Values.repr(one));
+        Object list = be.call("machines", List.of());
+        h.assertTrue(list instanceof Values.PList l && l.items().stream().anyMatch(o -> field(o, "pos").equals(Values.Pos.of(stationAbs))),
+                "machines() にドローンステーションがない");
+        h.assertTrue(be.call("machine", List.of(Values.Pos.of(h.absolutePos(new BlockPos(4, 1, 4))))) == null, "空気が装置として読めた");
+        h.succeed();
+    }
+
+    /** 範囲の外は out_of_range、作業位置カードのない名前は no_point。読み込まれていない（作れる高さの外の）場所は None・0・False。 */
+    @GameTest(template = EMPTY)
+    public static void controllerRefusesFarAndUnloadedPlaces(GameTestHelper h) {
+        BlockPos at = new BlockPos(1, 1, 1);
+        BlockPos abs = h.absolutePos(at);
+        BlockPos far = abs.east(FactoryMonitor.BASE_RANGE + 1);
+        var be = controller(h, at, UUID.randomUUID(), "", List.of(new Named("far", far)));
+        h.assertTrue(errorKey(() -> be.call("machine", List.of("far"))).equals("out_of_range"), "範囲の外の装置を読めた");
+        h.assertTrue(errorKey(() -> be.call("set_power", List.of("far", false))).equals("out_of_range"), "範囲の外の装置を切れた");
+        h.assertTrue(errorKey(() -> be.call("count_at", List.of("nowhere"))).equals("no_point"), "知らない場所の名前が通った");
+        // サーバーラック4台で範囲を48に広げ、作れる高さのすぐ下（読み込まれない場所）を読む
+        for (BlockPos rack : List.of(new BlockPos(0, 1, 0), new BlockPos(2, 1, 0), new BlockPos(0, 1, 2), new BlockPos(2, 1, 2))) {
+            h.setBlock(rack, SinguloBlocks.SERVER_RACK.get());
+        }
+        be.recountRacksForTest(h.getLevel());
+        h.assertTrue(be.range() == FactoryMonitor.BASE_RANGE + FactoryMonitor.MAX_RACKS * FactoryMonitor.RACK_RANGE, "サーバーラックで広がらない");
+        BlockPos below = new BlockPos(abs.getX(), h.getLevel().getMinBuildHeight() - 1, abs.getZ());
+        if (Math.abs(below.getY() - abs.getY()) <= be.range()) {
+            Values.Pos p = Values.Pos.of(below);
+            h.assertTrue(be.call("machine", List.of(p)) == null && Long.valueOf(0).equals(be.call("count_at", List.of(p)))
+                    && Boolean.FALSE.equals(be.call("set_power", List.of(p, false))) && be.call("reactor", List.of(p)) == null
+                    && be.call("block", List.of(p)) == null, "読み込まれていない場所に触れた");
+        }
+        h.succeed();
+    }
+
+    /** emit: 前の面（北向きなら北）と上の面へ信号を出し、隣のランプが点く。面の名前と強さは確かめる。 */
+    @GameTest(template = EMPTY, timeoutTicks = 40)
+    public static void controllerEmitsRedstonePerFace(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 1, 2);
+        var be = controller(h, at, UUID.randomUUID(), "", List.of());
+        BlockPos lamp = at.north();
+        h.setBlock(lamp, Blocks.REDSTONE_LAMP);
+        Direction front = h.getBlockState(at).getValue(io.github.genichimaruo.singulo.machine.AbstractMachineBlock.FACING);
+        h.assertTrue(errorKey(() -> be.call("emit", List.of("sideways", 3L))).equals("bad_side"), "知らない面が通った");
+        h.assertTrue(errorKey(() -> be.call("emit", List.of("up", 16L))).equals("bad_value"), "16の信号が通った");
+        be.call("emit", List.of("front", 15L));
+        be.call("emit", List.of("up", 7L));
+        h.assertTrue(be.output(front) == 15 && be.output(Direction.UP) == 7 && be.output(Direction.SOUTH) == 0, "面の出力が違う");
+        h.assertTrue(h.getLevel().getSignal(h.absolutePos(at), Direction.SOUTH) == 15, "北の隣へ信号が届かない");
+        h.succeedWhen(() -> h.assertBlockProperty(lamp, RedstoneLampBlock.LIT, true));
+    }
+
+    /** set_power: 持ち主として装置を切る。ほかの mod の守り（右クリックの取り消し）のある装置は切らない。 */
+    @GameTest(template = EMPTY)
+    public static void controllerSwitchesMachinesUnlessProtected(GameTestHelper h) {
+        BlockPos open = new BlockPos(3, 1, 1), guarded = new BlockPos(3, 1, 3);
+        h.setBlock(open, SinguloBlocks.MACHINES.get(MachineType.PRECISION_ASSEMBLER).get());
+        h.setBlock(guarded, SinguloBlocks.MACHINES.get(MachineType.PRECISION_ASSEMBLER).get());
+        MachineBlockEntity a = h.getBlockEntity(open), b = h.getBlockEntity(guarded);
+        BlockPos guardedAbs = h.absolutePos(guarded);
+        Consumer<PlayerInteractEvent.RightClickBlock> deny = e -> {
+            if (e.getPos().equals(guardedAbs)) e.setCanceled(true);
+        };
+        NeoForge.EVENT_BUS.addListener(deny);
+        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(deny));
+        var be = controller(h, new BlockPos(1, 1, 1), UUID.randomUUID(), "",
+                List.of(new Named("a", h.absolutePos(open)), new Named("b", guardedAbs)));
+        h.assertTrue(Boolean.TRUE.equals(be.call("set_power", List.of("a", false))) && !a.enabled(), "持ち主として装置を切れない");
+        h.assertTrue(Boolean.FALSE.equals(be.call("set_power", List.of("b", false))) && b.enabled(), "守られた装置を切った");
+        h.assertTrue(Boolean.TRUE.equals(be.call("set_power", List.of("a", true))) && a.enabled(), "装置を入れ直せない");
+        Object info = be.call("machine", List.of("a"));
+        h.assertTrue(Boolean.TRUE.equals(field(info, "on")), "装置の .on が違う");
+        // 持ち主のいないターミナルは、だれの名義でも触れない
+        be.setOwner(null);
+        h.assertTrue(Boolean.FALSE.equals(be.call("set_power", List.of("a", false))) && a.enabled(), "持ち主のいないターミナルが装置を切った");
+        h.succeed();
+    }
+
+    /** order: 作業指令台の持ち主の名義で注文し、1秒に1つまで。ほかの人のターミナルの注文は断られる。 */
+    @GameTest(template = EMPTY)
+    public static void controllerOrdersFromWorkConsoleAsOwner(GameTestHelper h) {
+        var c = staffedWorkshop(h, false).console();
+        BlockPos consoleAbs = h.absolutePos(CONSOLE);
+        var be = controller(h, new BlockPos(6, 1, 6), c.owner(), "", List.of(new Named("console", consoleAbs)));
+        Object id = be.call("order", List.of("console", "stick", 8L));
+        h.assertTrue(id instanceof Long, "注文を受け付けない: " + id);
+        h.assertTrue("running".equals(be.call("order_status", List.of(id))), "注文の様子が running でない: " + be.call("order_status", List.of(id)));
+        h.assertTrue(be.call("order", List.of("console", "stick", 8L)) == null, "1秒のうちに2つ目の注文が通った");
+        h.assertTrue(be.call("order_status", List.of(9999L)) == null, "知らない番号に様子があった");
+        h.assertTrue(errorKey(() -> be.call("order", List.of("console", "no_such_item_x", 1L))).equals("bad_item"), "知らない物が通った");
+        h.assertTrue(c.orders().size() == 1, "作業指令台の注文の数が違う: " + c.orders().size());
+        // 保存して読み込んでも、受付は残る（新しいターミナルに読む）
+        var tag = be.saveWithoutMetadata(h.getLevel().registryAccess());
+        h.assertTrue(tag.getList("orders", Tag.TAG_COMPOUND).size() == 1, "受付が保存されない");
+        var other = controller(h, new BlockPos(6, 1, 4), UUID.randomUUID(), "", List.of(new Named("console", consoleAbs)));
+        h.assertTrue(other.call("order", List.of("console", "stick", 8L)) == null && c.orders().size() == 1, "ほかの人のターミナルの注文が通った");
+        h.succeed();
+    }
+
+    /** 組立ステーションにつながった、コードで動くアンドロイド。 */
+    private static RuinAndroid programAndroid(GameTestHelper h, UUID owner, BlockPos post, BlockPos home) {
+        h.setBlock(home, SinguloBlocks.ANDROID_STATION.get());
+        AndroidStationBlockEntity station = h.getBlockEntity(home);
+        station.setOwner(owner);
+        station.press(AndroidStationBlockEntity.BUTTON_MODE_PROGRAM);
+        RuinAndroid a = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
+        a.moveTo(Vec3.atBottomCenterOf(h.absolutePos(post)), 0, 0);
+        a.setNoAi(true);
+        h.getLevel().addFreshEntity(a);
+        a.makeGuard(owner, h.absolutePos(home), RuinAndroid.MODE_PROGRAM, 0);
+        a.setCharge(a.maxCharge());
+        a.program.configure("wait(1)", List.of());
+        return a;
+    }
+
+    /** broadcast: 範囲の自分のアンドロイド（コードで動くもの）にだけ届く。アンドロイドからターミナルの関数は使えない。 */
+    @GameTest(template = EMPTY)
+    public static void controllerBroadcastReachesOnlyOwnProgramAndroids(GameTestHelper h) {
+        UUID owner = UUID.randomUUID();
+        var mine = programAndroid(h, owner, new BlockPos(1, 1, 4), new BlockPos(1, 1, 6));
+        var stranger = programAndroid(h, UUID.randomUUID(), new BlockPos(3, 1, 4), new BlockPos(3, 1, 6));
+        var be = controller(h, new BlockPos(2, 1, 1), owner, "", List.of());
+        Object sent = be.call("broadcast", List.of("defend", Values.Pos.of(h.absolutePos(new BlockPos(2, 1, 2)))));
+        h.assertTrue(Long.valueOf(1).equals(sent), "届いた数が違う: " + sent);
+        Object got = mine.program.call("receive", List.of("defend"));
+        h.assertTrue(got instanceof Values.Message m && m.data().equals(Values.Pos.of(h.absolutePos(new BlockPos(2, 1, 2)))),
+                "自分のアンドロイドに届かない: " + got);
+        h.assertTrue(stranger.program.call("receive", List.of()) == null, "ほかの人のアンドロイドに届いた");
+        h.assertTrue(errorKey(() -> be.call("broadcast", List.of("defend", 1L, (double) be.range() + 1))).equals("bad_radius"),
+                "範囲より遠くへ送れた");
+        // 関数の分け方: アンドロイドの machines()、ターミナルの go() は not_here
+        h.assertTrue(errorKey(() -> mine.program.call("machines", List.of())).equals("not_here"), "アンドロイドが machines() を使えた");
+        h.assertTrue(errorKey(() -> be.call("go", List.of("p1"))).equals("not_here"), "ターミナルが go() を使えた");
+        h.assertTrue(errorKey(() -> be.call("no_such_fn", List.of())).equals("unknown_function"), "知らない関数が not_here になった");
+        mine.discard();
+        stranger.discard();
+        h.succeed();
+    }
+
+    /** 動かす: 本物の tick で訳して動かし、変数を見張れ、言葉と面の信号が残る。保存して読み込むと、信号と持ち主は残る。 */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void controllerRunsProgramAndKeepsSignalsAcrossReload(GameTestHelper h) {
+        UUID owner = UUID.randomUUID();
+        var be = controller(h, new BlockPos(2, 1, 2), owner, "x = 5\nname = 'hi'\nemit('up', 9)\nsay('ready', x)\nwait(100)\n", List.of());
+        h.succeedWhen(() -> {
+            h.assertTrue(be.status() == FactoryControllerBlockEntity.S_WAITING, "待ちに入らない: " + be.status() + " " + be.message());
+            List<String> vars = be.watch();
+            h.assertTrue(vars.contains("x = 5") && vars.contains("name = 'hi'"), "変数が見えない: " + vars);
+            h.assertTrue(be.message().equals("s\u0001ready 5") && be.output(Direction.UP) == 9, "言葉か信号が違う: " + be.message());
+            h.assertTrue(h.getBlockState(new BlockPos(2, 1, 2)).getValue(io.github.genichimaruo.singulo.machine.AbstractMachineBlock.LIT),
+                    "動いているのに灯が点かない");
+            var tag = be.saveWithoutMetadata(h.getLevel().registryAccess());
+            var fresh = new FactoryControllerBlockEntity(be.getBlockPos(), be.getBlockState());
+            fresh.loadWithComponents(tag, h.getLevel().registryAccess());
+            h.assertTrue(fresh.output(Direction.UP) == 9 && owner.equals(fresh.owner()) && fresh.enabled()
+                    && ProgramCardItem.source(fresh.items().getStackInSlot(FactoryControllerBlockEntity.SLOT_PROGRAM)).contains("emit"),
+                    "読み込みで信号・持ち主・カードが変わった");
+        });
+    }
+
+    /** 誤り: 行と鍵を覚え、灯を消す。止める（電源）と信号も消える。 */
+    @GameTest(template = EMPTY, timeoutTicks = 60)
+    public static void controllerStopsOnErrorAndPowerOff(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 1, 2);
+        var be = controller(h, at, UUID.randomUUID(), "emit('all', 4)\nmine('p1')\n", List.of());
+        h.succeedWhen(() -> {
+            h.assertTrue(be.status() == FactoryControllerBlockEntity.S_ERROR && be.failure() != null
+                    && be.failure().key().equals("not_here") && be.line() == 2, "2行目の not_here で止まらない: " + be.message());
+            h.assertTrue(be.output(Direction.EAST) == 4, "誤りの前の信号が消えた");
+            h.assertTrue(!h.getBlockState(at).getValue(io.github.genichimaruo.singulo.machine.AbstractMachineBlock.LIT), "止まったのに灯が点いている");
+        });
+    }
+
+    /** 画面: 持ち主は開け、ほかの人は開けず（ボタンも効かない）、離れると閉じる。壊すとカードを落として中を空ける。 */
+    @GameTest(template = EMPTY)
+    public static void controllerMenuChecksOwnerAndBreakDropsCards(GameTestHelper h) {
+        var owner = TestScope.player(h);
+        var stranger = TestScope.player(h);
+        BlockPos at = new BlockPos(2, 1, 2);
+        var be = controller(h, at, owner.getUUID(), "say(1)", List.of(new Named("here", h.absolutePos(at.east()))));
+        owner.setPos(Vec3.atCenterOf(be.getBlockPos()));
+        stranger.setPos(Vec3.atCenterOf(be.getBlockPos()));
+        var menu = new FactoryControllerMenu(1, owner.getInventory(), be.getBlockPos(), be.items(), be.data());
+        owner.containerMenu = menu;
+        h.assertTrue(menu.stillValid(owner) && menu.clickMenuButton(owner, FactoryControllerBlockEntity.BUTTON_WATCH_ON), "持ち主が使えない");
+        h.assertTrue(menu.clickMenuButton(owner, FactoryControllerBlockEntity.BUTTON_TOGGLE) && !be.enabled()
+                && !menu.clickMenuButton(owner, FactoryControllerBlockEntity.BUTTON_TOGGLE) && !be.enabled(), "電源のボタンが効かないか、続けて押せた");
+        h.assertTrue(be.status() == FactoryControllerBlockEntity.S_OFF, "止めたのに止まっていない");
+        var other = new FactoryControllerMenu(2, stranger.getInventory(), be.getBlockPos(), be.items(), be.data());
+        h.assertTrue(!other.stillValid(stranger) && !other.clickMenuButton(stranger, FactoryControllerBlockEntity.BUTTON_RESTART)
+                && !be.enabled(), "ほかの人がボタンを押せた");
+        other.saveProgram(stranger, "emit('all', 15)");
+        h.assertTrue(ProgramCardItem.source(be.items().getStackInSlot(FactoryControllerBlockEntity.SLOT_PROGRAM)).equals("say(1)"),
+                "ほかの人がカードを書き換えた");
+        menu.saveProgram(owner, "say(2)");
+        h.assertTrue(ProgramCardItem.source(be.items().getStackInSlot(FactoryControllerBlockEntity.SLOT_PROGRAM)).equals("say(2)"),
+                "持ち主の保存が効かない");
+        owner.setPos(Vec3.atCenterOf(be.getBlockPos()).add(40, 0, 0));
+        h.assertTrue(!menu.stillValid(owner), "離れても画面が開いたまま");
+        owner.setPos(Vec3.atCenterOf(be.getBlockPos()));
+        h.getLevel().destroyBlock(h.absolutePos(at), false);
+        h.assertTrue(!menu.stillValid(owner), "壊したあとも画面が開いたまま");
+        boolean empty = true;
+        for (int i = 0; i < FactoryControllerBlockEntity.SLOTS; i++) empty &= be.items().getStackInSlot(i).isEmpty();
+        var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(at)).inflate(2));
+        h.assertTrue(empty && drops.stream().anyMatch(e -> e.getItem().is(SinguloItems.PROGRAM_CARD.get()))
+                && drops.stream().anyMatch(e -> e.getItem().is(SinguloItems.WORK_LOCATION_CARD.get())), "壊してもカードを落とさないか、中に残った");
+        owner.containerMenu = owner.inventoryMenu;
+        h.succeed();
+    }
+
+    /** 範囲の装置の数は 128 台まで（近い順）。 */
+    @GameTest(template = EMPTY)
+    public static void controllerListsAtMostTheNearestMachines(GameTestHelper h) {
+        List<BlockPos> sites = new ArrayList<>();
+        for (int i = 0; i < FactoryControllerBlockEntity.MAX_MACHINES + 8; i++) sites.add(new BlockPos(1 + i % 7, 1 + i / 49, 2 + i / 7 % 7));
+        for (BlockPos p : sites) h.setBlock(p, SinguloBlocks.DRONE_STATION.get());
+        var be = controller(h, new BlockPos(0, 1, 0), UUID.randomUUID(), "", List.of());
+        Object list = be.call("machines", List.of());
+        Object power = be.call("power", List.of());
+        h.assertTrue(((Values.PList) list).items().size() == FactoryControllerBlockEntity.MAX_MACHINES
+                && (Long) field(power, "machines") >= sites.size(), "一覧の上限か数が違う");
+        for (BlockPos p : sites) h.setBlock(p, Blocks.AIR);
+        h.succeed();
+    }
+}

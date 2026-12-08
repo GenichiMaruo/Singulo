@@ -675,6 +675,10 @@
     "source": "Archive Terminal",
     "translation": "기록 보관 단말기"
   },
+  "block.singulo.factory_controller": {
+    "source": "Factory Controller",
+    "translation": "공장 제어 단말"
+  },
   "block.singulo.mixed_glass_slab": {
     "source": "Stacked White and Black Glass Slabs",
     "translation": "겹친 흰색 및 검은색 유리 반 블록"
@@ -2022,6 +2026,10 @@
   "desc.singulo.copper_wire": {
     "source": "Tier 1 power cable. Loses a little energy over distance.",
     "translation": "티어 1 전선. 연결된 장치끼리 전력을 나눕니다. 거리가 멀면 약간 손실됩니다."
+  },
+  "desc.singulo.factory_controller": {
+    "source": "Runs a Program Card in the same language as androids. It reads machine states, the power grid, Penrose Reactors, Lure Beacons and container counts within the Factory Monitor range (16 blocks, plus 8 per nearby Server Rack), emits redstone per face with emit, switches machines with set_power, orders from a Work Console with order and sends commands to androids with broadcast. It acts as the player who placed it and never touches protected places.",
+    "translation": "안드로이드와 같은 문법으로 프로그램 카드를 실행합니다. 공장 모니터와 같은 범위(16블록, 근처 서버 랙 1대마다 8블록 확장) 안의 장치 상태, 전력망, 펜로즈 반응로, 유인 비콘, 보관함의 개수를 읽고, emit으로 면마다 레드스톤 신호를 내고, set_power로 장치를 켜고 끄고, order로 작업 지령대에 주문하고, broadcast로 안드로이드에게 명령을 보냅니다. 설치한 플레이어의 이름으로 세계를 다루며, 보호된 곳은 건드리지 않습니다."
   },
   "desc.singulo.fluid_pipe": {
     "source": "Carries fluids and gases pushed into it, up to 2,000 mB per tick.",
@@ -4563,6 +4571,82 @@
     "source": "%s FE/t",
     "translation": "%1$s FE/t"
   },
+  "gui.singulo.factory_controller.card": {
+    "source": "Insert a Program Card",
+    "translation": "프로그램 카드를 넣으세요"
+  },
+  "gui.singulo.factory_controller.edit.hint": {
+    "source": "Edit the card (with the place names of the controller, the running line and the variables)",
+    "translation": "카드의 프로그램 편집(단말의 장소 이름, 실행 중인 줄, 변수 표시)"
+  },
+  "gui.singulo.factory_controller.face.down": {
+    "source": "bottom",
+    "translation": "아래"
+  },
+  "gui.singulo.factory_controller.face.east": {
+    "source": "east",
+    "translation": "동"
+  },
+  "gui.singulo.factory_controller.face.north": {
+    "source": "north",
+    "translation": "북"
+  },
+  "gui.singulo.factory_controller.face.south": {
+    "source": "south",
+    "translation": "남"
+  },
+  "gui.singulo.factory_controller.face.up": {
+    "source": "top",
+    "translation": "위"
+  },
+  "gui.singulo.factory_controller.face.west": {
+    "source": "west",
+    "translation": "서"
+  },
+  "gui.singulo.factory_controller.not_yours": {
+    "source": "Only the owner of this Factory Controller and their team can use it",
+    "translation": "이 공장 제어 단말은 설치한 플레이어와 그 팀원만 사용할 수 있습니다"
+  },
+  "gui.singulo.factory_controller.output": {
+    "source": "Signal on the %s face: %s",
+    "translation": "%s 면의 신호: %s"
+  },
+  "gui.singulo.factory_controller.range": {
+    "source": "Range: %s blocks around",
+    "translation": "범위: 주변 %s블록"
+  },
+  "gui.singulo.factory_controller.restart.hint": {
+    "source": "Run the program from the start (also clears the signals)",
+    "translation": "프로그램을 처음부터 실행(신호 출력도 지움)"
+  },
+  "gui.singulo.factory_controller.status.0": {
+    "source": "Not running",
+    "translation": "실행하지 않음"
+  },
+  "gui.singulo.factory_controller.status.1": {
+    "source": "Running line %s",
+    "translation": "%s번째 줄 실행 중"
+  },
+  "gui.singulo.factory_controller.status.2": {
+    "source": "Waiting (line %s)",
+    "translation": "기다리는 중(%s번째 줄)"
+  },
+  "gui.singulo.factory_controller.status.3": {
+    "source": "Finished",
+    "translation": "끝남"
+  },
+  "gui.singulo.factory_controller.status.4": {
+    "source": "Error on line %s",
+    "translation": "%s번째 줄에 오류"
+  },
+  "gui.singulo.factory_controller.status.5": {
+    "source": "Stopped",
+    "translation": "멈춤"
+  },
+  "gui.singulo.factory_controller.status.6": {
+    "source": "No card",
+    "translation": "카드 없음"
+  },
   "gui.singulo.fluid": {
     "source": "%s: %s / %s mB",
     "translation": "%1$s: %2$s / %3$s mB"
@@ -5114,6 +5198,74 @@
   "gui.singulo.probe.targets": {
     "source": "%s ruins registered",
     "translation": "등록된 유적 %s곳"
+  },
+  "gui.singulo.program.category.control": {
+    "source": "Factory Controller",
+    "translation": "공장 제어 단말"
+  },
+  "gui.singulo.program.snippet.defense_link.desc": {
+    "source": "Emits a signal from the back during a defense; when the beacon falls below half integrity it emits a strong signal and sends defend to your androids",
+    "translation": "방어전 동안 뒷면으로 신호를 내고, 비콘 내구도가 절반 아래로 떨어지면 강한 신호와 함께 안드로이드에게 명령(defend)을 보냅니다"
+  },
+  "gui.singulo.program.snippet.defense_link.title": {
+    "source": "Defense link",
+    "translation": "방어 연동"
+  },
+  "gui.singulo.program.snippet.for_android": {
+    "source": "For androids",
+    "translation": "안드로이드용"
+  },
+  "gui.singulo.program.snippet.for_controller": {
+    "source": "For Factory Controllers",
+    "translation": "공장 제어 단말용"
+  },
+  "gui.singulo.program.snippet.intercept.desc": {
+    "source": "Patrols the places in turn fighting nearby enemies, and heads to the spot sent by a Factory Controller (defend)",
+    "translation": "장소를 차례로 돌며 근처의 적과 싸우고, 공장 제어 단말의 명령(defend)을 받으면 그 장소로 향합니다"
+  },
+  "gui.singulo.program.snippet.intercept.title": {
+    "source": "Patrol and intercept",
+    "translation": "순찰 요격"
+  },
+  "gui.singulo.program.snippet.reactor.desc": {
+    "source": "Switches the reactor at p1 to harvest mode above 90 percent stored power and back to power mode below 30 percent; signals on all faces when its mass exceeds 4000",
+    "translation": "저장 전력이 90퍼센트를 넘으면 p1의 반응로를 회수 운전으로, 30퍼센트 아래면 발전 운전으로 바꿉니다. 질량이 4000을 넘으면 모든 면에 신호를 냅니다"
+  },
+  "gui.singulo.program.snippet.reactor.title": {
+    "source": "Penrose Reactor control",
+    "translation": "펜로즈 반응로 제어"
+  },
+  "gui.singulo.program.snippet.stalled.desc": {
+    "source": "Emits the number of stalled machines in range as a signal on all faces",
+    "translation": "범위 안에서 멈춘 장치의 수를 모든 면의 신호 세기로 냅니다"
+  },
+  "gui.singulo.program.snippet.stalled.title": {
+    "source": "Stalled machine count",
+    "translation": "멈춘 장치 수"
+  },
+  "gui.singulo.program.snippet.stock.desc": {
+    "source": "Orders iron ingots from the Work Console at p2 when p1 drops below 32 and shows the amount as a signal from the front",
+    "translation": "p1의 철 주괴가 32개 아래로 떨어지면 p2의 작업 지령대에 주문하고, 개수를 앞면의 신호 세기로 냅니다"
+  },
+  "gui.singulo.program.snippet.stock.title": {
+    "source": "Stock watch",
+    "translation": "재고 감시"
+  },
+  "gui.singulo.program.tab.watch": {
+    "source": "Vars",
+    "translation": "변수"
+  },
+  "gui.singulo.program.warn.not_here": {
+    "source": "Line %s: %s() does not run here",
+    "translation": "%s번째 줄: %s()는 여기서 실행되지 않습니다"
+  },
+  "gui.singulo.program.watch.empty": {
+    "source": "Not running (no variables)",
+    "translation": "실행 중이 아님(변수 없음)"
+  },
+  "gui.singulo.program.watch.hand": {
+    "source": "Open the editor from Edit on an Android Assembly Station or Factory Controller to watch the variables of the running program",
+    "translation": "안드로이드 조립 스테이션이나 공장 제어 단말 화면의 편집에서 열면 실행 중인 프로그램의 변수를 볼 수 있습니다"
   },
   "gui.singulo.reactor.buffer": {
     "source": "Buffer %s GFE",
@@ -6627,6 +6779,14 @@
     "source": "Charging, repair and gear",
     "translation": "충전·수리·장비"
   },
+  "guide.singulo.androids.factory_controller.body": {
+    "source": "Put a Program Card in a Factory Controller to run a program in the same language as androids (only the player who placed it and their team can use it). It sees the same range as a Factory Monitor: 16 blocks, plus 8 for each nearby Server Rack (up to 4). Places are named like for androids, by the Work Location Cards in the lower row or p1 to p8.\nQueries: machines() lists the machines in range (.state, .running, .stalled, .energy...), machine(p) reads one, power() sums up the grid (.produce, .consume, .stored, .percent), reactor(p) reads a Penrose Reactor (.mass, .spin, .output), beacon() reads the Lure Beacon under attack (.wave, .core, .next) and count_at(p, item) counts a container.\nActions: emit(\"front\", 15) outputs a signal per face (\"north\", \"up\", \"front\", \"back\", \"left\", \"right\", \"all\"), set_power(p, False) switches a machine off, set_reactor(p, \"harvest\", True) changes how a reactor runs, order(p, \"iron_ingot\", 32) orders from a Work Console (read it with order_status) and broadcast(\"defend\", place) commands all your androids at once (they read it with receive(\"defend\")).\nSafety: it acts as the player who placed it and never touches protected places, places without a shield permit or unloaded places (queries give None or 0, actions False). Programs share the same step and memory budget as androids, so the server stays responsive.\nEditor: Examples has templates for defense links, patrol and intercept, stock watch and Penrose Reactor control. Vars shows the variables of the running program, and clicking the bottom bar or pressing F8 jumps to an error.",
+    "translation": "공장 제어 단말에 프로그램 카드를 넣으면 안드로이드와 같은 문법으로 프로그램을 실행합니다(설치한 플레이어와 그 팀원만 사용할 수 있습니다). 볼 수 있는 범위는 공장 모니터와 같아서 16블록이고, 근처 서버 랙 1대마다 8블록 넓어집니다(4대까지). 장소는 안드로이드처럼 아래 줄의 작업 위치 카드 이름이나 p1~p8로 부릅니다.\n조사: machines()는 범위 안의 장치 목록(.state, .running, .stalled, .energy 등), machine(p)는 한 대, power()는 전력망 요약(.produce, .consume, .stored, .percent), reactor(p)는 펜로즈 반응로(.mass, .spin, .output), beacon()은 방어 중인 유인 비콘(.wave, .core, .next), count_at(p, 아이템)은 보관함의 개수를 읽습니다.\n조작: emit(\"front\", 15)로 면마다 신호를 내고(\"north\", \"up\", \"front\", \"back\", \"left\", \"right\", \"all\"), set_power(p, False)로 장치를 끄고, set_reactor(p, \"harvest\", True)로 반응로의 운전을 바꾸고, order(p, \"iron_ingot\", 32)로 작업 지령대에 주문하고(order_status로 상태 확인), broadcast(\"defend\", 장소)로 자신의 안드로이드에게 한꺼번에 명령을 보냅니다(받는 쪽은 receive(\"defend\")).\n안전: 설치한 플레이어의 이름으로 세계를 다루며, 보호된 곳, 보호막 허가증이 없는 곳, 불러오지 않은 곳은 건드리지 않습니다(조사는 None이나 0, 조작은 False). 프로그램은 안드로이드와 같은 단계 수와 메모리 예산을 나눠 쓰므로 서버가 느려지지 않습니다.\n편집 화면: 예시에 방어 연동, 순찰 요격, 재고 감시, 펜로즈 반응로 제어의 틀이 있습니다. 변수에서 실행 중인 프로그램의 변수를 보고, 아래 막대를 클릭하거나 F8을 누르면 오류가 난 줄로 이동합니다."
+  },
+  "guide.singulo.androids.factory_controller.title": {
+    "source": "Factory Controller",
+    "translation": "공장 제어 단말"
+  },
   "guide.singulo.androids.farm.body": {
     "source": "- Farming: Harvest (picks ripe crops and replants; sugar cane and cactus keep their base), Fell (cuts whole trees and replants saplings; needs a Felling Upgrade), Farm (tills soil and plants seeds, or gives bone meal to growing crops; needs a Farming Upgrade), Fish (fishes in an area of water; needs a Fishing Upgrade), Breed (feeds animals up to a set number), Shear and Milk (empty buckets are taken along) and Cull (anything above a set number). Named, leashed and tamed animals and babies are left alone.\n- Use: flips levers (on, off or toggle), presses buttons, opens doors and so on, to drive contraptions.\n- Liquids and gases: tanks next to supply ports or the console join the stockpile. Click a pattern slot in processing or procedure mode with a bucket or other fluid container, or use JEI's + button, to place a fluid (scroll for 100 mB steps, Shift for 1000 mB). Androids with a Tank Upgrade carry fluids to machines. Orders that make a fluid fill the stockpile tanks.\n- For a crafting table recipe that returns an empty bucket, record the filled bucket. For each filled bucket missing from stock, the android can use 1,000 mB of the matching fluid from a tank. Each physical bucket used returns one empty bucket.\n- Fuel: record a fuel in the fuel slot of the processing mode, and when the machine runs out, androids fetch that fuel from the stockpile and load it (the count you set each time, or as much as fits with the Fill button below the slot; never more than the machine can take. Leave it empty to never fetch fuel). If the stockpile has none and there is a recipe for it, an order to make the fuel is placed automatically (the androids do other work meanwhile).\n- Chance outputs: if fewer come out than planned, materials for the rest are taken from the stockpile and the step repeats until enough is collected (if materials run short, it waits). Harvesting, felling and ranching wait for things that are still growing (up to 20 minutes). Amethyst: only full clusters are picked, and budding amethyst is never broken.\n- Android Workbench: crafts four times as fast as a vanilla crafting table. When crafted items do not fit in the android's inventory, they go into the workbench's holding box instead of onto the ground, and the android comes back for them (right-click to take anything left behind). While the holding box has items, one of them floats above the workbench. The upgraded Advanced (8×, 54 slots, 60% charge use) and Quantum (20×, 81 slots, 30% charge use) workbenches are made from the previous tier.",
     "translation": "・농사: 수확(다 자란 작물을 거두고 다시 심기. 사탕수수·선인장은 밑동을 남김), 벌목(나무를 통째로 베고 묘목을 다시 심기. 벌목 업그레이드 필요), 밭 일구기(흙을 갈고 씨앗·묘목 심기. 뼛가루라면 자라는 작물에 주기. 농업 업그레이드 필요), 낚시(범위의 물에서 낚시. 낚시 업그레이드 필요), 번식(먹이를 주어 정한 수까지 늘리기), 털 깎기·우유 짜기(빈 양동이를 가져감), 처리(정한 수를 넘는 만큼). 이름이 붙은·묶인·길들인 동물과 새끼는 건드리지 않습니다.\n・조작: 레버(켜기·끄기·전환), 버튼, 문 등을 사용합니다. 장치를 움직이는 신호로.\n・액체·기체: 자재구와 지령대 옆의 탱크도 재료 보관소가 됩니다. 가공 모드나 절차의 견본 칸을 양동이 등으로 클릭하거나 JEI의 \"+\"로 유체를 놓을 수 있습니다(휠로 100 mB씩, Shift로 1000 mB씩). 탱크 업그레이드를 단 안드로이드가 유체를 장치로 나릅니다. 유체를 만드는 주문은 재료 보관소의 탱크에 넣습니다.\n- 작업대에서 제작 후 빈 양동이를 돌려주는 조합법은 내용물이 든 양동이를 기록하세요. 양동이가 부족하면 안드로이드가 한 개당 탱크의 해당 유체 1,000 mB를 사용합니다. 실제로 사용한 양동이만 빈 양동이로 돌아옵니다.\n・연료: 가공 모드의 연료 칸에 연료를 놓고 기록하면, 장치의 연료가 떨어졌을 때 그 연료를 재료 보관소에서 가져와 넣습니다(놓은 수씩, 또는 칸 아래 버튼으로 \"가득\"으로 하면 장치에 들어가는 만큼. 어느 쪽이든 들어가지 않는 만큼은 가져오지 않음. 비워 두면 가지러 가지 않음). 재료 보관소에 없고 레시피로 만들 수 있으면 연료를 만드는 주문을 자동으로 냅니다(만드는 동안 안드로이드는 다른 작업을 함).\n・확률로 나오는 것: 나온 수가 부족하면 부족한 만큼의 재료를 재료 보관소에서 꺼내, 모일 때까지 다시 만듭니다(재료가 없으면 갖춰질 때까지 기다림). 수확·벌목·목장에서는 아직 자랄 것이 있으면 자라기를 기다립니다(20분까지). 자수정은 다 자란 송이만 따고, 싹트는 자수정은 부수지 않습니다.\n・안드로이드 작업대: 바닐라 제작대보다 4배 빠르게 만듭니다. 만든 물건이 안드로이드 소지품에 다 들어가지 않으면 발밑에 떨어뜨리지 않고 작업대의 보관함에 넣었다가 나중에 가지러 옵니다(가지러 올 수 없게 된 물건은 우클릭으로 받을 수 있습니다). 보관함에 물건이 있는 동안에는 작업대 위에 그 물건이 떠 있습니다. 상위의 개량형(8배속·54칸·충전 소모 60%)과 양자형(20배속·81칸·충전 소모 30%)은 이전 단계의 작업대를 재료로 만듭니다."
@@ -7494,6 +7654,10 @@
   "howto.singulo.copper_wire": {
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.factory_controller": {
+    "source": "Made in: Crafting Table (stage 3)",
+    "translation": "제작: 제작대(3단계)"
   },
   "howto.singulo.fluid_pipe": {
     "source": "Made in: Crafting Table (stage 1)",
@@ -9831,6 +9995,66 @@
     "source": "Singulo HD (32×32 textures)",
     "translation": "Singulo HD(32×32 텍스처)"
   },
+  "program.singulo.error.bad_setting": {
+    "source": "Unknown setting %s (\"spin\", \"harvest\" or \"feed\")",
+    "translation": "설정 %s를 알 수 없습니다(\"spin\", \"harvest\", \"feed\")"
+  },
+  "program.singulo.error.bad_side": {
+    "source": "Unknown face %s (\"north\", \"up\", \"front\", \"all\"...)",
+    "translation": "면 %s를 알 수 없습니다(\"north\", \"up\", \"front\", \"all\" 등)"
+  },
+  "program.singulo.error.not_here": {
+    "source": "%s() cannot be used here (androids or Factory Controllers only)",
+    "translation": "%s()는 여기서 쓸 수 없습니다(안드로이드나 공장 제어 단말 중 한쪽 전용)"
+  },
+  "program.singulo.error.out_of_range": {
+    "source": "%s is outside the Factory Controller range (%s blocks)",
+    "translation": "%s는 공장 제어 단말의 범위(%s블록) 밖에 있습니다"
+  },
+  "program.singulo.fn.beacon": {
+    "source": "State of a Lure Beacon: .active, .wave, .core (integrity, 0 to 100), .next (seconds to the next wave), .stage and .pos. Without p, the nearby beacon under attack",
+    "translation": "유인 비콘의 상태: .active, .wave, .core(내구도 0~100), .next(다음 웨이브까지의 초), .stage, .pos. p를 생략하면 근처에서 방어 중인 비콘"
+  },
+  "program.singulo.fn.broadcast": {
+    "source": "Send a message to all your androids running code within r (the controller range if omitted). Returns how many got it",
+    "translation": "범위 r(생략하면 단말의 범위) 안에서 코드로 움직이는 자신의 안드로이드에게 한꺼번에 메시지를 보냅니다. 받은 수를 돌려줍니다"
+  },
+  "program.singulo.fn.emit": {
+    "source": "Emit a redstone signal (0 to 15) from a face (\"north\", \"up\", \"front\", \"back\", \"left\", \"right\", \"all\"...)",
+    "translation": "면(\"north\", \"up\", \"front\", \"back\", \"left\", \"right\", \"all\" 등)에서 레드스톤 신호(0~15)를 냅니다"
+  },
+  "program.singulo.fn.machine": {
+    "source": "State of the machine at a place (same attributes as machines; None if not a machine)",
+    "translation": "그 장소의 장치 상태(machines와 같은 속성, 장치가 아니면 None)"
+  },
+  "program.singulo.fn.machines": {
+    "source": "Machines within range (nearest first, up to 128). Read .pos, .id, .name, .state, .running, .stalled, .on, .energy, .capacity, .produce, .consume and .progress",
+    "translation": "범위 안의 장치 목록(가까운 순, 128대까지). .pos, .id, .name, .state, .running, .stalled, .on, .energy, .capacity, .produce, .consume, .progress를 읽을 수 있습니다"
+  },
+  "program.singulo.fn.order": {
+    "source": "Order items from a Work Console (item and count). Returns the order number, or None if refused. One per second, up to 4 unfinished",
+    "translation": "작업 지령대에 주문합니다(아이템과 개수). 접수되면 주문 번호, 거절되면 None. 1초에 1개, 끝나지 않은 주문은 4개까지"
+  },
+  "program.singulo.fn.order_status": {
+    "source": "State of an order: \"running\", \"completed\", \"cancelled\" or \"failed\" (None if unknown)",
+    "translation": "주문의 상태: \"running\", \"completed\", \"cancelled\", \"failed\"(모르는 번호면 None)"
+  },
+  "program.singulo.fn.power": {
+    "source": "Summary of the power grid in range: .produce, .consume (FE/t), .stored, .capacity, .percent, .machines, .running and .stalled",
+    "translation": "범위 안 전력망의 요약: .produce, .consume(FE/t), .stored, .capacity, .percent, .machines, .running, .stalled"
+  },
+  "program.singulo.fn.reactor": {
+    "source": "State of the Penrose Reactor whose Core Controller is at p: .mass, .spin, .output, .stored, .running, .harvest, .spin_target and .feed (None if none)",
+    "translation": "노심 제어기가 p에 있는 펜로즈 반응로의 상태: .mass, .spin, .output, .stored, .running, .harvest, .spin_target, .feed(없으면 None)"
+  },
+  "program.singulo.fn.set_power": {
+    "source": "Turn a machine on (True) or off (False). True if done",
+    "translation": "장치의 전원을 켭니다(True) 또는 끕니다(False). 성공하면 True"
+  },
+  "program.singulo.fn.set_reactor": {
+    "source": "Change a Penrose Reactor setting: \"spin\" (target step 0 to 4), \"harvest\" (harvest mode True or False) or \"feed\" (pellet interval in seconds). True if done",
+    "translation": "펜로즈 반응로의 설정을 바꿉니다: \"spin\"(목표 단계 0~4), \"harvest\"(회수 운전 True / False), \"feed\"(펠릿 투입 간격 초). 성공하면 True"
+  },
   "record.singulo.h01.body": {
     "source": "Each container was locked with the key of the next stage, so that only those who reached it could open what came before. We give nothing to those in a hurry.",
     "translation": "각 컨테이너는 다음 단계의 열쇠로 잠갔다. 그 단계에 이른 자만이 앞 단계의 유산을 열 수 있도록. 서두르는 자에게는 아무것도 주지 않는다."
@@ -11039,6 +11263,10 @@
     "source": "A large generator that burns Lv2 compressed blocks.",
     "translation": "압축 블록 Lv2를 태우는 대형 발전기."
   },
+  "summary.singulo.factory_controller": {
+    "source": "Runs the base with a program.",
+    "translation": "프로그램으로 기지를 움직입니다."
+  },
   "summary.singulo.factory_line": {
     "source": "A printing bay that shields the Foundry and sends out mass-produced androids.",
     "translation": "파운드리를 지키고 양산형 안드로이드를 내보내는 인쇄 베이."
@@ -11508,12 +11736,16 @@
     "translation": "사용처: 창세로 코어, 원초의 씨앗"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 63 more",
-    "translation": "사용처: 설정 카드, 탐험가의 나침반, 홀로그램 투영기, 열전 발전기, 소성로 외 63개"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 64 more",
+    "translation": "사용처: 설정 카드, 탐험가의 나침반, 홀로그램 투영기, 열전 발전기, 소성로 외 64개"
   },
   "uses.singulo.basic_frame": {
     "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 38 more",
     "translation": "사용처: 열전 발전기, 소성로, 압축기, 전해조, 기록 보관 단말기 외 38개"
+  },
+  "uses.singulo.desk_monitor": {
+    "source": "Used in: Factory Controller",
+    "translation": "사용처: 공장 제어 단말"
   },
   "uses.singulo.empty_black_hole_vessel": {
     "source": "Used in: Micro Black Hole Vessel, Gravitational Containment Tank",
@@ -11964,8 +12196,8 @@
     "translation": "사용처: 온전한 폐허 타일, 온전한 폐허 기둥, 온전한 폐허 도광판, 온전한 폐허 패널 계단, 온전한 폐허 패널 반 블록 외 1개"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 25 more",
-    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 25개"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 26 more",
+    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 26개"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",
@@ -12052,8 +12284,8 @@
     "translation": "사용처: 기본 프레임, 강판, 압축기, 이전 렌치, 온전한 폐허 기둥 외 1개"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 108 more",
-    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 108개"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 109 more",
+    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 109개"
   },
   "uses.singulo.superconducting_coil": {
     "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 92 more",

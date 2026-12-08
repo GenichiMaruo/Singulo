@@ -14,7 +14,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * クライアント → サーバー: 書いた文をプログラムカードに保存する（0.24.0）。containerId が -1 なら手に持ったカード、
- * そうでなければ、その番号の組立ステーションの画面を開いているときの、ステーションのプログラムの欄のカード。
+ * そうでなければ、その番号の組立ステーション（か制御ターミナル。0.26.0）の画面を開いているときの、プログラムの欄のカード。
  * 書き方の誤りがあっても保存する（カードの説明とステーションに誤りが出て、アンドロイドは動かない）。
  */
 public record SaveProgramPayload(int containerId, boolean offHand, String source) implements CustomPacketPayload {
@@ -36,6 +36,9 @@ public record SaveProgramPayload(int containerId, boolean offHand, String source
             if (player.isSpectator() || !player.isAlive()) return;
             if (payload.containerId() >= 0) {
                 if (player.containerMenu instanceof AndroidStationMenu menu && menu.containerId == payload.containerId()) {
+                    menu.saveProgram(player, payload.source());
+                } else if (player.containerMenu instanceof io.github.genichimaruo.singulo.control.FactoryControllerMenu menu
+                        && menu.containerId == payload.containerId()) {
                     menu.saveProgram(player, payload.source());
                 }
             } else if (payload.containerId() == -1 && player.containerMenu == player.inventoryMenu) {

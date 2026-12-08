@@ -76,7 +76,8 @@ from logistics_content import PIPES, CAPSULES, CUSTOM  # noqa: E402
 from food_content import CUSTOM_BLOCKS as _FOOD_CUSTOM  # noqa: E402
 CUSTOM = CUSTOM | _FOOD_CUSTOM
 from raid_models import CUSTOM_BLOCKS as _RAID_CUSTOM  # noqa: E402
-CUSTOM = CUSTOM | _RAID_CUSTOM
+from control_models import CUSTOM_BLOCKS as _CONTROL_CUSTOM  # noqa: E402
+CUSTOM = CUSTOM | _RAID_CUSTOM | _CONTROL_CUSTOM
 CATALYST_MINUTES = {'ミュオン触媒': 20, 'BE凝縮触媒': 30, '時間結晶触媒': 45, 'シンギュラリティ・コア': 60}
 
 
@@ -4369,7 +4370,7 @@ TAB_GROUPS = [
         'android_memory_medic',
         'android_work_console', 'android_supply_port', 'android_delivery_port', 'android_recipe_rack',
         'android_workbench', 'advanced_android_workbench', 'quantum_android_workbench',
-        'work_location_card', 'area_card', 'survey_glasses', 'recipe_card', 'procedure_card', 'program_card',
+        'work_location_card', 'area_card', 'survey_glasses', 'recipe_card', 'procedure_card', 'program_card', 'factory_controller',
     ]),
     ('アンドロイドのアップグレード', [
         'android_production_upgrade', 'android_factory_print_unit', 'android_transfer_upgrade',
@@ -4935,6 +4936,8 @@ def main():
     food_content.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})
     import raid_models
     raid_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 守りの設備の立体・素材の絵・動くホログラム
+    import control_models
+    control_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 制御ターミナル（0.26.0）
     import cover_content
     cover_content.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})
     import building_variants

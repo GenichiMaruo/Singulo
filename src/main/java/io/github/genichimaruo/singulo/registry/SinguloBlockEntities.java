@@ -223,6 +223,9 @@ public final class SinguloBlockEntities {
             REGISTER.register("beam_turret", () -> build(io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::turret, SinguloBlocks.BEAM_TURRET.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity>> JAMMER_TOWER =
             REGISTER.register("jammer_tower", () -> build(io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::jammer, SinguloBlocks.JAMMER_TOWER.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.control.FactoryControllerBlockEntity>> FACTORY_CONTROLLER =
+            REGISTER.register("factory_controller", () -> build(io.github.genichimaruo.singulo.control.FactoryControllerBlockEntity::new,
+                    SinguloBlocks.FACTORY_CONTROLLER.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity>> ANTI_AIR_LASER_TOWER =
             REGISTER.register("anti_air_laser_tower", () -> build(io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::antiAir,
                     SinguloBlocks.ANTI_AIR_LASER_TOWER.get()));
