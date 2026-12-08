@@ -312,6 +312,7 @@
     "singulo:telescope_tube",
     "singulo:telescope_objective",
     "singulo:gravity_lift",
+    "singulo:standby_dock",
     "singulo:mixed_glass_slab",
     "singulo:mixed_panel_slab",
     "singulo:mixed_collapsar_glass_slab",

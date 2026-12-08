@@ -113,6 +113,7 @@
         "androids.trouble",
         "androids.program",
         "androids.factory_controller",
+        "androids.standby_dock",
         "androids.upgrade",
         "androids.jam"
       ]
@@ -683,6 +684,16 @@
     "power.lift": {
       "icon": "singulo:gravity_lift",
       "stage": 3
+    },
+    "androids.standby_dock": {
+      "icon": "singulo:standby_dock",
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ]
     },
     "ruins.list": {
       "icon": "singulo:explorer_compass",

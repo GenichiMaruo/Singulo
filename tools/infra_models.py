@@ -11,7 +11,7 @@ from raid_models import MODID, STEEL, STEEL_DARK, STEEL_LIGHT, bevel, box, model
 
 LIFT = (150, 210, 255)
 
-CUSTOM_BLOCKS = {'gravity_lift'}
+CUSTOM_BLOCKS = {'gravity_lift', 'standby_dock'}
 
 # 上向きのモデルを、向きごとに回す（エンドロッドと同じ）
 UPRIGHT_FACINGS = (('up', {}), ('down', {'x': 180}), ('north', {'x': 90}), ('south', {'x': 90, 'y': 180}),
@@ -63,6 +63,46 @@ def lift(lit):
     return model(tx, els, 'raid_panel')
 
 
+DOCK = (168, 232, 255)
+
+
+def tex_dock_top():
+    """待機ドックの上板: 白い板に、足もとの丸い光の輪と、前を示す小さな矢じり。"""
+    im = noise_fill(16, (222, 226, 232), 83, 3)
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            r = math.hypot(x - 7.5, y - 7.5)
+            if 5.2 < r < 6.6:
+                px[x, y] = rgba(shade(DOCK, 0.85))
+            elif 4.6 < r <= 5.2:
+                px[x, y] = rgba(shade(DOCK, 0.55))
+    d = ImageDraw.Draw(im)
+    d.polygon([(6, 1), (8, 0), (10, 1)], fill=rgba(shade(DOCK, 1.0)))
+    bevel(im, (245, 247, 250), (170, 176, 186))
+    return im
+
+
+def tex_dock_side():
+    """待機ドックの側面: 白い板に、細い光の帯と、暗い縁取り。"""
+    im = noise_fill(16, (214, 218, 226), 89, 3)
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 11, 15, 15], fill=rgba((60, 66, 78)))
+    d.line([(1, 12), (14, 12)], fill=rgba(shade(DOCK, 0.95)))
+    bevel(im, (240, 243, 248), (150, 156, 168))
+    return im
+
+
+def dock():
+    """待機ドック: 低い白い台（高さ6）。下に暗い縁、上に光の輪の板。"""
+    tx = {'top': 'standby_dock_top', 'side': 'standby_dock_side', 'dark': 'raid_dark'}
+    els = [
+        box((0, 0, 0), (16, 2, 16), 'dark'),
+        box((0.5, 2, 0.5), (15.5, 6, 15.5), 'side', per_face={'up': 'top', 'down': 'dark'}),
+    ]
+    return model(tx, els, 'standby_dock_side')
+
+
 def models(ctx):
     import art16
     write = ctx['write_json']
@@ -77,3 +117,11 @@ def models(ctx):
         {'when': {'facing': facing, 'lit': lit}, 'apply': {'model': f'{MODID}:block/gravity_lift{"_on" if lit == "true" else ""}', **rot}}
         for facing, rot in UPRIGHT_FACINGS for lit in ('false', 'true')]})
     write(assets / 'models' / 'item' / 'gravity_lift.json', {'parent': f'{MODID}:block/gravity_lift_on'})
+    # 待機ドック（上板の矢じりが前。向きで回す）
+    art16.save(tex_dock_top(), tb / 'standby_dock_top.png')
+    art16.save(tex_dock_side(), tb / 'standby_dock_side.png')
+    write(assets / 'models' / 'block' / 'standby_dock.json', dock())
+    write(assets / 'blockstates' / 'standby_dock.json', {'variants': {
+        f'facing={f}': {'model': f'{MODID}:block/standby_dock', **({'y': r} if r else {})}
+        for f, r in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}})
+    write(assets / 'models' / 'item' / 'standby_dock.json', {'parent': f'{MODID}:block/standby_dock'})

@@ -509,6 +509,7 @@ public final class SinguloItems {
         block(SinguloBlocks.DEGENERATE_FURNACE_CONTROLLER, 4);
         block(SinguloBlocks.PROBE_STATION, 4);
         block(SinguloBlocks.ANDROID_STATION, 2);
+        block(SinguloBlocks.STANDBY_DOCK, 2);
         block(SinguloBlocks.ANDROID_UPGRADE_BENCH, 4);
         block(SinguloBlocks.LURE_BEACON, 2);
         block(SinguloBlocks.BEAM_TURRET, 2);

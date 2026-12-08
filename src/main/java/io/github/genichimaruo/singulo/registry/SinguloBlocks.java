@@ -519,6 +519,9 @@ public final class SinguloBlocks {
                     io.github.genichimaruo.singulo.gravity.GravityPanelBlock.Kind.ZERO));
     public static final DeferredBlock<io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlock> ZERO_GRAVITY_CONTROLLER = BLOCKS.register(
             "zero_gravity_controller", () -> new io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlock(machineProperties()));
+    /** アンドロイド待機ドック（0.26.0。紐づけた護衛が手の空いたときに戻って、充電しながら待つ台）。 */
+    public static final DeferredBlock<io.github.genichimaruo.singulo.android.StandbyDockBlock> STANDBY_DOCK = BLOCKS.register(
+            "standby_dock", () -> new io.github.genichimaruo.singulo.android.StandbyDockBlock(machineProperties().noOcclusion()));
     /** 重力リフト（0.26.0。置いた面の向きへ光の昇降路を伸ばし、中のものを運ぶ）。 */
     public static final DeferredBlock<io.github.genichimaruo.singulo.gravity.GravityLiftBlock> GRAVITY_LIFT = BLOCKS.register(
             "gravity_lift", () -> new io.github.genichimaruo.singulo.gravity.GravityLiftBlock(machineProperties().noOcclusion()

@@ -11884,8 +11884,8 @@
     "translation": "用于：创世炉核心、原初之种、大型银河全息投影台、星界诱引催化剂"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 66 more",
-    "translation": "用于：设置卡、探索罗盘、全息投影仪、热电发电机、烧制炉 等 66 个"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 67 more",
+    "translation": "用于：设置卡、探索罗盘、全息投影仪、热电发电机、烧制炉 等 67 个"
   },
   "uses.singulo.basic_frame": {
     "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 39 more",
@@ -12432,12 +12432,12 @@
     "translation": "用于：基本框架、钢板、压缩机、迁移扳手、无瑕废墟柱 等 1 个"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 118 more",
-    "translation": "用于：白色面板、黑色强化面板、白色滑动门、黑色强化玻璃、冷却塔底座 等 118 个"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 119 more",
+    "translation": "用于：白色面板、黑色强化面板、白色滑动门、黑色强化玻璃、冷却塔底座 等 119 个"
   },
   "uses.singulo.superconducting_coil": {
-    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 95 more",
-    "translation": "用于：超导线材、聚焦磁体、加速器控制器、催化反应器、低温涡轮机 等 95 个"
+    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 96 more",
+    "translation": "用于：超导线材、聚焦磁体、加速器控制器、催化反应器、低温涡轮机 等 96 个"
   },
   "uses.singulo.superconducting_wire": {
     "source": "Used in: Superconducting Cable, Accelerator Tube, Entangled Element, BE Condensate Catalyst, Degenerate Furnace Heat Exchange Tube and 4 more",
@@ -12516,8 +12516,8 @@
     "translation": "用于：四芒星白色玻璃面板、白色玻璃面板楼梯、白色玻璃面板台阶、白色玻璃面板墙"
   },
   "uses.singulo.white_panel": {
-    "source": "Used in: Glowing White Panel, White Sliding Door, Low-Gravity Panel, Zero-Gravity Block, White Panel Stairs and 2 more",
-    "translation": "用于：发光白色面板、白色滑动门、低重力面板、无重力方块、白色面板楼梯 等 2 个"
+    "source": "Used in: Glowing White Panel, White Sliding Door, Low-Gravity Panel, Zero-Gravity Block, White Panel Stairs and 3 more",
+    "translation": "用于：发光白色面板、白色滑动门、低重力面板、无重力方块、白色面板楼梯 等 3 个"
   },
   "uses.singulo.wormhole_generator_coil": {
     "source": "Used in: Wormhole Generator",
@@ -18875,6 +18875,10 @@
     "source": "Hologram Scaffold",
     "translation": "全息脚手架"
   },
+  "block.singulo.standby_dock": {
+    "source": "Android Standby Dock",
+    "translation": "仿生人待机坞"
+  },
   "block.singulo.telescope_mount": {
     "source": "Telescope Mount",
     "translation": "望远镜支架"
@@ -19006,6 +19010,10 @@
   "desc.singulo.observatory_deck": {
     "source": "Floor and railing of the Astronomical Observatory. Can be swapped for a Multiblock Port.",
     "translation": "天文观测站的地板与栏杆。可替换为多方块输入输出端口。"
+  },
+  "desc.singulo.standby_dock": {
+    "source": "Use it empty-handed to link the nearest of your own guard androids within 16 blocks that is not linked to another dock. A guard holding its post returns to the dock whenever it is not fighting, working or going back to recharge or repair, and stands on the dock facing forward. With power, the dock charges it at half the speed of an Assembly Station. It leaves at once when enemies come, and ignores docks outside the guard range of its station. Use a linked dock to check on it; sneak-use to unlink. Breaking the dock also unlinks it.",
+    "translation": "空手使用时，会与附近（16格内）自己的护卫仿生人中尚未绑定任何待机坞的最近1个进行绑定。在岗位待命的护卫在不战斗、没有工作、也不返回充电或修理时，会回到待机坞，在台上面朝前方站立等待。待机坞有电力时，会以组装站一半的速度为其充电。敌人来袭时会立刻出战。不会返回位于岗位（组装站）守卫范围之外的待机坞。已绑定时使用可查看状态，潜行使用可解除绑定。破坏待机坞也会解除绑定。"
   },
   "desc.singulo.stellar_lure_catalyst": {
     "source": "A stage 5 high-threat lure catalyst sealed with starlight. It starts a Lure Beacon only in a world whose Astronomical Observatory has recorded all five galaxy forms and a gravitational wave. Raiders have 62% more health and 38% more attack, and every wave comes from one more direction. Each reward roll draws ruin materials 3 times, with an 18% chance of Tactical Composite, 18% of a defense material and 35% of Stardust. One is used per defense.",
@@ -19327,6 +19335,18 @@
     "source": "Gives nearby players %s I (%s blocks, %s FE/t)",
     "translation": "给予周围玩家 %s I（范围 %s 格，%s FE/t）"
   },
+  "gui.singulo.standby_dock.report.away": {
+    "source": "Away",
+    "translation": "不在"
+  },
+  "gui.singulo.standby_dock.report.docked": {
+    "source": "Waiting on the dock",
+    "translation": "待机中"
+  },
+  "gui.singulo.standby_dock.report.free": {
+    "source": "Not linked",
+    "translation": "未绑定"
+  },
   "gui.singulo.work_console.rebuild": {
     "source": "Rebuild",
     "translation": "重建"
@@ -19350,6 +19370,14 @@
   "gui.singulo.work_console.rebuild.tip": {
     "source": "Androids put the blocks marked for rebuilding by a nearby Lure Beacon back in their original place and facing. Items recovered into the beacon's reward slots are used first, then items from the supply points",
     "translation": "安卓会把范围内诱引信标的重建标记处的方块按原位置和朝向放回。优先使用信标奖励栏中夺回的物品，没有时从物资交接点取用"
+  },
+  "guide.singulo.androids.standby_dock.body": {
+    "source": "Use an Android Standby Dock empty-handed to link the nearest of your own guards within 16 blocks that is not linked to another dock.\nA guard holding its post walks back to the dock whenever it is not fighting, working or going back to recharge or repair, and stands on it facing forward. Connect power to the dock to charge the guard at half the speed of an Assembly Station while it waits. It leaves at once when enemies come and returns when the fight is over. It ignores docks outside the guard range of its station.\nUse a linked dock to check on it; sneak-use to unlink. Placed in a decorated room, it doubles as a display stand.",
+    "translation": "空手使用仿生人待机坞，会与附近（16格内）自己的护卫中尚未绑定任何待机坞的最近1个进行绑定。\n在岗位待命的护卫在不战斗、没有工作、也不返回充电或修理时，会回到待机坞，在台上面朝前方站立。为待机坞接上电力后，等待期间会以组装站一半的速度充电。敌人来袭时会立刻出战，结束后再回来。不会返回位于组装站守卫范围之外的待机坞。\n使用已绑定的待机坞可以查看状态，潜行使用可解除绑定。放在装饰好的房间中央，就像展示台一样醒目。"
+  },
+  "guide.singulo.androids.standby_dock.title": {
+    "source": "Standby dock",
+    "translation": "待机坞"
   },
   "guide.singulo.genesis.observatory.body": {
     "source": "Lay a 5×5 deck, raise a low railing of deck blocks with interferometer arms at the four corners, and build the telescope in the middle (mount, two tube sections, objective). The core sits in the middle of the front railing. A Holo Projector shows the shape. Multiblock Ports placed instead of deck blocks take in power.\nOn a clear Overworld night with open sky above the objective, it uses power (20 kFE/t) to observe for 60 seconds at a time and gathers space records: Genesis galaxies not yet catalogued (recording their form, and grand galaxies grown with a nether star), otherwise tonight's moon phase. If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.\nTuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks (48 after recording a grand galaxy) a mild effect: Haste for spiral, Speed for barred, Night Vision for elliptical, Conduit Power for ring and Luck for irregular, all level I.\nOnce all five galaxy forms and a gravitational wave are recorded, the Stellar Lure Catalyst can start a Lure Beacon: the hardest defense, with richer rewards.",
@@ -19402,6 +19430,10 @@
   "howto.singulo.observatory_deck": {
     "source": "Made in: Crafting Table (stage 5)",
     "translation": "制作：工作台（阶段5）"
+  },
+  "howto.singulo.standby_dock": {
+    "source": "Made in: Crafting Table (stage 2)",
+    "translation": "制作：工作台（阶段2）"
   },
   "howto.singulo.stellar_lure_catalyst": {
     "source": "Made in: Precision Assembler (stage 5)",
@@ -19483,6 +19515,30 @@
     "source": "New space record: %s",
     "translation": "新的宇宙记录：%s"
   },
+  "message.singulo.standby_dock.away": {
+    "source": "Linked with %s (not on the dock now)",
+    "translation": "已与 %s 绑定（现在不在待机坞上）"
+  },
+  "message.singulo.standby_dock.docked": {
+    "source": "%s is waiting on the dock",
+    "translation": "%s 正在待机坞上待命"
+  },
+  "message.singulo.standby_dock.far": {
+    "source": "the linked android (not nearby)",
+    "translation": "已绑定的仿生人（不在附近）"
+  },
+  "message.singulo.standby_dock.linked": {
+    "source": "Linked with %s",
+    "translation": "已与 %s 绑定"
+  },
+  "message.singulo.standby_dock.none": {
+    "source": "None of your guard androids within %s blocks can be linked",
+    "translation": "附近（%s 格内）没有可以绑定的自己的护卫仿生人"
+  },
+  "message.singulo.standby_dock.unlinked": {
+    "source": "Unlinked",
+    "translation": "已解除绑定"
+  },
   "multiblock.singulo.observatory": {
     "source": "Astronomical Observatory",
     "translation": "天文观测站"
@@ -19538,6 +19594,10 @@
   "summary.singulo.observatory_deck": {
     "source": "Floor of the Astronomical Observatory.",
     "translation": "天文观测站的地板。"
+  },
+  "summary.singulo.standby_dock": {
+    "source": "A pedestal where a guard android waits and recharges.",
+    "translation": "护卫仿生人回来边充电边等待的平台。"
   },
   "summary.singulo.stellar_lure_catalyst": {
     "source": "Starts the hardest defense once the space records are complete.",

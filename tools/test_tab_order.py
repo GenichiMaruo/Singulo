@@ -65,6 +65,8 @@ class CreativeTabOrderTests(unittest.TestCase):
         # 制御ターミナル（0.26.0）はプログラムカードを動かす物なので、プログラムカードの隣（アンドロイドの群）に置く
         import program_content
         machines -= {iid for iid, _, kind in program_content.IDS.values() if kind == 'machine'}
+        # アンドロイド待機ドック（0.26.0）は護衛が戻って立つ台なので、組立ステーションの隣（アンドロイドの群）に置く
+        machines -= {'standby_dock'}
         self.assertTrue(machines <= set(devices), machines - set(devices))
         self.assertLess(max(self.order.index(i) for i in devices), self.order.index('steel_ingot'))
 

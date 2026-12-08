@@ -417,6 +417,7 @@ public final class GeneratedContent {
             "wormhole_port",
             "wormhole_seam_upgrade",
             "android_station",
+            "standby_dock",
             "android_upgrade_bench",
             "lure_beacon",
             "lure_catalyst_2",
@@ -1114,6 +1115,7 @@ public final class GeneratedContent {
             Map.entry("telescope_mount", 5),
             Map.entry("telescope_tube", 5),
             Map.entry("telescope_objective", 5),
-            Map.entry("gravity_lift", 3)
+            Map.entry("gravity_lift", 3),
+            Map.entry("standby_dock", 2)
     );
 }
