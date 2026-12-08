@@ -3,13 +3,14 @@ from contextlib import redirect_stdout
 import io
 import json
 from pathlib import Path
-import struct
 import tempfile
 import unittest
 from unittest.mock import patch
 import zipfile
 import check_release_1211 as release
 from check_gametests import DEFAULT_NAMESPACES, inventory
+import distribution_safety
+from test_distribution_safety import java_class
 
 
 class DistributionTests(unittest.TestCase):
@@ -33,7 +34,10 @@ class DistributionTests(unittest.TestCase):
             'META-INF/neoforge.mods.toml': b'[[mods]]\nmodId="singulo"\nversion="0.0.0"\n'
                 b'[[dependencies.singulo]]\nmodId="neoforge"\nversionRange="[21.1,)"\n'
                 b'[[dependencies.singulo]]\nmodId="minecraft"\nversionRange="[1.21.1]"\n',
-            'example/Main.class': b'\xca\xfe\xba\xbe' + struct.pack('>HH', 0, 65)}
+            'example/Main.class': java_class()}
+        patcher = patch.object(distribution_safety, 'KEY_CLASSES', ('example/Main.class',))
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def write_report(self):
         (self.root / 'reports/gametest/results.json').write_text(json.dumps(self.report))
@@ -79,7 +83,7 @@ class DistributionTests(unittest.TestCase):
                 del self.entries[name]
 
     def test_newer_java_is_rejected(self):
-        self.entries['example/Main.class'] = b'\xca\xfe\xba\xbe' + struct.pack('>HH', 0, 66)
+        self.entries['example/Main.class'] = java_class(major=66)
         with self.assertRaisesRegex(RuntimeError, 'newer than Java 21'): self.check()
 
     def test_success_count_cannot_replace_a_missing_result(self):

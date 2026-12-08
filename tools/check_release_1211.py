@@ -1,30 +1,15 @@
 """Validate a production 1.21.1 JAR and its exact nonempty GameTest completion."""
 import argparse
-import io
 from pathlib import Path
 import re
 import struct
 import tomllib
 import zipfile
 from check_gametests import check, inventory, require_manifest, DEFAULT_NAMESPACES
+from distribution_safety import check_jar
 
 # 0.9.0 以降の 1.21.1 は NeoForge 版のみ（Forge 版は 0.8.1 まで）
 LOADERS = ('neoforge',)
-def reject_native_members(jar, depth=0):
-    # Since 0.26.0 every distribution is Java only: CurseForge's automatic review rejects native code.
-    if depth > 5:
-        raise RuntimeError('Too many nested archives in Java-only distribution')
-    for member in jar.infolist():
-        name = member.filename
-        if name.startswith('META-INF/singulo/native/') or re.search(r'\.(?:dll|dylib|so(?:\.\d+)*|exe)$', name, re.I):
-            raise RuntimeError('Native library in Java-only distribution: ' + name)
-        if name.lower().endswith('.jar'):
-            if member.file_size > 12 * 1024 * 1024:
-                raise RuntimeError('Oversized nested JAR in Java-only distribution: ' + name)
-            with zipfile.ZipFile(io.BytesIO(jar.read(member))) as nested:
-                reject_native_members(nested, depth + 1)
-
-
 def validate(root, loader, name=None, source=None):
     if loader not in LOADERS:
         raise RuntimeError(f"Unsupported Minecraft 1.21.1 loader: {loader}")
@@ -57,7 +42,8 @@ def validate(root, loader, name=None, source=None):
         for n in names:
             if n.endswith('.class') and struct.unpack('>H', jar.read(n)[6:8])[0] > 65:
                 raise RuntimeError('Production class requires newer than Java 21: ' + n)
-        reject_native_members(jar)
+        # ZIP integrity, no native code or native loading, javac's classes with their debug information.
+        check_jar(jar, name)
         meta = tomllib.loads(jar.read('META-INF/neoforge.mods.toml').decode())
         mod = next(m for m in meta['mods'] if m['modId'] == 'singulo')
         if name != f"Singulo-{mod['version']}-1.21.1N.jar":
