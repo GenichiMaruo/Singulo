@@ -11,58 +11,6 @@ group = mod_group_id
 sourceSets.main.resources.srcDir('src/generated/resources')
 sourceSets.main.java.srcDir('src/generated/java')
 
-// Put the host library on the development classpath and in the normal distribution JAR.
-// Builds without Cargo use the same Java fallback as an unsupported player platform.
-def osName = System.getProperty('os.name').toLowerCase(Locale.ROOT)
-def nativeOs = osName.startsWith('windows') ? 'windows' : osName.startsWith('mac') ? 'macos' : osName == 'linux' ? 'linux' : null
-def nativeArch = ['amd64': 'x86_64', 'x86_64': 'x86_64', 'aarch64': 'aarch64', 'arm64': 'aarch64'][System.getProperty('os.arch')]
-def osTarget = [windows: 'pc-windows-msvc', linux: 'unknown-linux-gnu', macos: 'apple-darwin'][nativeOs]
-def cargoName = nativeOs == 'windows' ? 'cargo.exe' : 'cargo'
-def cargo = providers.environmentVariable('CARGO').orNull ?: providers.environmentVariable('PATH').getOrElse('')
-        .split(File.pathSeparator).collect { new File(it, cargoName) }.find { it.isFile() }?.absolutePath
-def releaseFlavor = providers.gradleProperty('singuloReleaseFlavor').getOrElse('native')
-if (!(releaseFlavor in ['java', 'native'])) {
-    throw new GradleException('singuloReleaseFlavor must be java or native')
-}
-def nativeMode = providers.gradleProperty('singuloNative').getOrElse(releaseFlavor == 'java' ? 'false' : 'auto')
-if (!(nativeMode in ['auto', 'true', 'false'])) {
-    throw new GradleException('singuloNative must be auto, true or false')
-}
-if (nativeMode == 'true' && (!cargo || !nativeArch || !osTarget)) {
-    throw new GradleException('Native build requested. Install Cargo or set CARGO to its path on a supported platform.')
-}
-if (nativeMode != 'false' && nativeArch && osTarget && cargo) {
-    def target = "${nativeArch}-${osTarget}"
-    def library = System.mapLibraryName('singulo_native')
-    def cargoTarget = layout.buildDirectory.dir('native/cargo')
-    def compiled = cargoTarget.map { it.file("${target}/release/${library}") }
-    def buildNative = tasks.register('buildNative', Exec) {
-        inputs.files(fileTree('native/src'), file('native/Cargo.toml'), file('native/Cargo.lock'))
-        inputs.property('target', target)
-        inputs.property('cargoExecutable', cargo)
-        outputs.file(compiled)
-        // Cargo tracks rustc and linker flags as well as source changes.
-        outputs.upToDateWhen { false }
-        commandLine cargo, 'build', '--release', '--locked', '--manifest-path', file('native/Cargo.toml'),
-                '--target', target, '--target-dir', cargoTarget.get().asFile
-        if (gradle.startParameter.offline) args '--offline'
-    }
-    tasks.named('processResources') {
-        dependsOn buildNative
-        from(compiled) { into "META-INF/singulo/native/${nativeOs}-${nativeArch}" }
-    }
-}
-// CI builds the other targets on their platform and merges them before the full GameTests.
-def nativeBundleDir = providers.gradleProperty('singuloNativeBundle').orNull
-if (nativeBundleDir && nativeMode != 'false') {
-    tasks.named('processResources') {
-        from(file(nativeBundleDir)) {
-            include '*/singulo_native.dll', '*/libsingulo_native.so', '*/libsingulo_native.dylib'
-            into 'META-INF/singulo/native'
-        }
-    }
-}
-
 // Compile integration fixtures separately: never ship test classes in the mod JAR.
 sourceSets {
     gameTest {
@@ -176,7 +124,6 @@ neoForge {
             // テストは tick で数えるので、時計を速めても結果は変わらない（-PtestTickRate=20 で普通の速さ）
             systemProperty 'singulo.gameTestTickRate', providers.gradleProperty('testTickRate').getOrElse('200')
             systemProperty 'singulo.testBenchmarks', providers.gradleProperty('testBenchmarks').getOrElse('false')
-            systemProperty 'singulo.testRequireNative', Boolean.toString(nativeMode == 'true')
             systemProperty 'singulo.testReport', file('build/reports/gametest/results.json').absolutePath
         }
         configureEach {

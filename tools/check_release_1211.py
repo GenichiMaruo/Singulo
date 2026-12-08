@@ -10,29 +10,8 @@ from check_gametests import check, inventory, require_manifest, DEFAULT_NAMESPAC
 
 # 0.9.0 以降の 1.21.1 は NeoForge 版のみ（Forge 版は 0.8.1 まで）
 LOADERS = ('neoforge',)
-NATIVE_LIBRARIES = {
-    'windows-x86_64/singulo_native.dll',
-    'linux-x86_64/libsingulo_native.so', 'linux-aarch64/libsingulo_native.so',
-    'macos-x86_64/libsingulo_native.dylib', 'macos-aarch64/libsingulo_native.dylib',
-}
-
-
-def release_flavor(source):
-    properties = {}
-    for line in (source / 'gradle.properties').read_text(encoding='utf-8').splitlines():
-        if '=' in line and not line.startswith('#'):
-            key, value = line.split('=', 1)
-            if key == 'singuloReleaseFlavor':
-                if key in properties:
-                    raise RuntimeError('Duplicate Singulo distribution flavor')
-                properties[key] = value
-    flavor = properties.get('singuloReleaseFlavor', 'native')
-    if flavor not in ('java', 'native'):
-        raise RuntimeError(f'Unsupported Singulo distribution flavor: {flavor}')
-    return flavor
-
-
 def reject_native_members(jar, depth=0):
+    # Since 0.26.0 every distribution is Java only: CurseForge's automatic review rejects native code.
     if depth > 5:
         raise RuntimeError('Too many nested archives in Java-only distribution')
     for member in jar.infolist():
@@ -46,7 +25,7 @@ def reject_native_members(jar, depth=0):
                 reject_native_members(nested, depth + 1)
 
 
-def validate(root, loader, name=None, source=None, require_native_bundle=False):
+def validate(root, loader, name=None, source=None):
     if loader not in LOADERS:
         raise RuntimeError(f"Unsupported Minecraft 1.21.1 loader: {loader}")
     # Old tags predate the manifest. Parse their declarations, never their code.
@@ -78,16 +57,7 @@ def validate(root, loader, name=None, source=None, require_native_bundle=False):
         for n in names:
             if n.endswith('.class') and struct.unpack('>H', jar.read(n)[6:8])[0] > 65:
                 raise RuntimeError('Production class requires newer than Java 21: ' + n)
-        flavor = release_flavor(source)
-        if flavor == 'java':
-            if require_native_bundle:
-                raise RuntimeError('Java-only release cannot require a native bundle')
-            reject_native_members(jar)
-        elif require_native_bundle or (not local and (source / 'native/Cargo.toml').is_file()):
-            for library in NATIVE_LIBRARIES:
-                entry = 'META-INF/singulo/native/' + library
-                if entry not in names or not jar.getinfo(entry).file_size:
-                    raise RuntimeError('Missing native library in distribution: ' + library)
+        reject_native_members(jar)
         meta = tomllib.loads(jar.read('META-INF/neoforge.mods.toml').decode())
         mod = next(m for m in meta['mods'] if m['modId'] == 'singulo')
         if name != f"Singulo-{mod['version']}-1.21.1N.jar":
@@ -103,6 +73,5 @@ if __name__ == '__main__':
     p.add_argument('--loader', choices=LOADERS, required=True)
     p.add_argument('--build-dir', type=Path, required=True)
     p.add_argument('--source', type=Path, help='Verified source checkout used for exact test membership')
-    p.add_argument('--require-native-bundle', action='store_true', help='Require all supported release platforms')
     a = p.parse_args()
-    validate(a.build_dir, a.loader, source=a.source, require_native_bundle=a.require_native_bundle)
+    validate(a.build_dir, a.loader, source=a.source)

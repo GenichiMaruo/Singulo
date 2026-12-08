@@ -1,7 +1,6 @@
 # gradle
 build/
 .gradle/
-native/target/
 out/
 run/
 run-data/

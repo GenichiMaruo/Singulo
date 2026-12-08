@@ -38,25 +38,15 @@ class DistributionTests(unittest.TestCase):
     def write_report(self):
         (self.root / 'reports/gametest/results.json').write_text(json.dumps(self.report))
 
-    def check(self, require_native_bundle=False):
+    def check(self):
         with zipfile.ZipFile(self.root / 'libs' / self.name, 'w') as jar:
             for name, value in self.entries.items(): jar.writestr(name, value)
         with redirect_stdout(io.StringIO()), patch.object(release, 'inventory', return_value=self.source_entries):
-            release.validate(self.root, 'neoforge', self.name, require_native_bundle=require_native_bundle)
+            release.validate(self.root, 'neoforge', self.name)
 
     def test_valid_java21_distribution(self): self.check()
 
-    def test_cross_platform_bundle_requires_every_native_library(self):
-        for library in release.NATIVE_LIBRARIES:
-            self.entries['META-INF/singulo/native/' + library] = b'fixture'
-        with patch.object(release, 'release_flavor', return_value='native'):
-            self.check(require_native_bundle=True)
-            del self.entries['META-INF/singulo/native/macos-x86_64/libsingulo_native.dylib']
-            with self.assertRaisesRegex(RuntimeError, 'Missing native library'):
-                self.check(require_native_bundle=True)
-
-    @patch.object(release, 'release_flavor', return_value='java')
-    def test_java_only_excludes_bundled_native_code(self, _flavor):
+    def test_distribution_excludes_bundled_native_code(self):
         self.check()
         for name in ['META-INF/singulo/native/linux-aarch64/libsingulo_native.so', 'other/engine.dll']:
             with self.subTest(name=name):
@@ -71,12 +61,8 @@ class DistributionTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'Native library in Java-only'):
             self.check()
 
-    def test_java_only_tagged_source_rejects_native_and_accepts_non_native(self):
+    def test_tagged_source_rejects_native_and_accepts_non_native(self):
         source = self.tagged_source()
-        with (source / 'gradle.properties').open('a') as config:
-            config.write('singuloReleaseFlavor=java\n')
-        (source / 'native').mkdir()
-        (source / 'native/Cargo.toml').write_text('')
         with redirect_stdout(io.StringIO()):
             release.validate(self.root, 'neoforge', source=source)
         with zipfile.ZipFile(self.root / 'libs' / self.name, 'a') as jar:
