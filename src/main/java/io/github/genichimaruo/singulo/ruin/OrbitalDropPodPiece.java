@@ -75,6 +75,15 @@ public class OrbitalDropPodPiece extends StructurePiece {
         }
     }
 
+    /** すり鉢の縁: もとの地面だけを焼け跡に置き換える（低いところの上に浮いた床を作らない）。 */
+    private void reground(WorldGenLevel level, BoundingBox box, int x, int y, int z, BlockState state) {
+        if (!box.isInside(x, y, z)) return;
+        BlockState old = level.getBlockState(new BlockPos(x, y, z));
+        if (!old.isAir() && old.getFluidState().isEmpty() && old.isSolid()) {
+            level.setBlock(new BlockPos(x, y, z), state, SET);
+        }
+    }
+
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource unused,
                             BoundingBox chunkBox, ChunkPos chunkPos, BlockPos pivot) {
@@ -106,9 +115,9 @@ public class OrbitalDropPodPiece extends StructurePiece {
                         case 2 -> Blocks.BLACKSTONE.defaultBlockState();
                         default -> SinguloBlocks.SCORCHED_RUIN_PANEL.get().defaultBlockState();
                     };
-                    put(level, chunkBox, x, cy - 1, z, ground);
+                    reground(level, chunkBox, x, cy - 1, z, ground);
                 } else if (r.nextFloat() < 0.35F) {
-                    put(level, chunkBox, x, cy - 1, z, Blocks.COARSE_DIRT.defaultBlockState());
+                    reground(level, chunkBox, x, cy - 1, z, Blocks.COARSE_DIRT.defaultBlockState());
                 }
             }
         }
@@ -178,10 +187,9 @@ public class OrbitalDropPodPiece extends StructurePiece {
         BlockState brokenGlass = SinguloBlocks.RUIN_GLASS.get().defaultBlockState();
         BlockState lamp = SinguloBlocks.RUIN_LAMP_AMBER.get().defaultBlockState();
 
-        // 中央バス（片面を開けて保管庫が見えるようにする）
+        // 中央バス（翼と直角の片側だけ割れた外板でふさぎ、反対側を開けて保管庫に手が届くようにする）
         int ox = eastWest ? 0 : 1, oz = eastWest ? 1 : 0;
         put(level, box, cx - ox, cy, cz - oz, cracked);
-        put(level, box, cx + ox, cy, cz + oz, panel);
         put(level, box, cx, cy + 1, cz, panel);
         put(level, box, cx, cy + 2, cz, lamp);
 

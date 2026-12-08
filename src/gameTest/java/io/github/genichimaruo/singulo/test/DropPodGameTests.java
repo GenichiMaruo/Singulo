@@ -32,7 +32,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class DropPodGameTests {
     private DropPodGameTests() {}
 
-    @GameTest(template = "empty")
+    // 墜落跡は中心から6ブロック広がるので、8ブロックの empty ではなく 15ブロックの huge で組む（隣の試験の場所へはみ出さない）
+    @GameTest(template = "huge")
     public static void dropPodBuildsBothVariantsWithCache(GameTestHelper h) {
         var level = h.getLevel();
         for (int v = 0; v < 2; v++) {
@@ -66,6 +67,12 @@ public final class DropPodGameTests {
                     && OrbitalDropPodPiece.RUIN_ID.equals(cache.ruin())
                     && !cache.isSealed(),
                     "Drop pod cache missing ruin id or unexpectedly sealed");
+            // 保管庫は横のどこか1面が開いていて、壊さずに開ける
+            boolean open = false;
+            for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                open |= level.getBlockState(abs.relative(d)).isAir();
+            }
+            h.assertTrue(open, "Drop pod variant " + v + " walls the cache in on every side");
             // 非常灯が上部にある
             BlockPos lampPos = v == 0 ? abs.above(3) : abs.above(2);
             h.assertTrue(level.getBlockState(lampPos).is(SinguloBlocks.RUIN_LAMP_AMBER.get()),
