@@ -41,6 +41,7 @@ TOPIC_ICONS = {
     'power.sides': 'multiblock_port',
     'power.relocation': 'relocation_wrench',
     'power.wormhole': 'wormhole_port',
+    'power.diagnostics': 'desk_monitor',
     'power.capacity': 'capacity_upgrade_1',
 
     'ruins.list': 'explorer_compass',

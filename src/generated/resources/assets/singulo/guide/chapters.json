@@ -83,7 +83,8 @@
         "power.sides",
         "power.relocation",
         "power.wormhole",
-        "power.capacity"
+        "power.capacity",
+        "power.diagnostics"
       ]
     },
     {
@@ -668,6 +669,9 @@
     "power.wormhole": {
       "icon": "singulo:wormhole_port",
       "stage": 5
+    },
+    "power.diagnostics": {
+      "icon": "singulo:desk_monitor"
     },
     "power.capacity": {
       "icon": "singulo:capacity_upgrade_1",

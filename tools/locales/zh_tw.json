@@ -2180,8 +2180,8 @@
     "translation": "因長期休眠而變得不穩定的晶核。"
   },
   "desc.singulo.desk_monitor": {
-    "source": "A small monitor from a laboratory desk. Use it to open the factory monitor: power generated, used and stored by machines within 16 blocks, stalled machines and why, and how drones are doing. Each Server Rack placed beside it widens the range by 8 blocks (up to 4).",
-    "translation": "研究所桌上的小顯示器。使用後打開工廠監視器，可以查看周圍（16格）裝置的發電・消耗・儲能、停止的裝置及其原因、無人機的狀況。在旁邊放置伺服器機架，每台使範圍擴大8格（最多4台）。"
+    "source": "A small monitor from a laboratory desk. Use it to open the factory monitor: power generated, used and stored by machines within 16 blocks, stalled machines and why, and how drones are doing. Each Server Rack placed beside it widens the range by 8 blocks (up to 4). A monitor you placed or used records power and problems every 5 seconds as a graph, and while there are problems it emits a redstone signal and gives comparators the number of problems.",
+    "translation": "研究所桌上的小顯示器。使用後打開工廠監視器，可以查看周圍（16格）裝置的發電・消耗・儲能、停止的裝置及其原因、無人機的狀況。在旁邊放置伺服器機架，每台使範圍擴大8格（最多4台）。放置或使用過的監視器每5秒記錄電力和問題並繪成圖表，有問題時輸出紅石訊號，並向比較器輸出問題的數量。"
   },
   "desc.singulo.dimensional_pocket": {
     "source": "Right-click to open your own 27-slot storage from anywhere. The contents survive death.",
@@ -5163,6 +5163,42 @@
     "source": "Normal processing",
     "translation": "一般加工"
   },
+  "gui.singulo.monitor.history.ago": {
+    "source": "%s s ago",
+    "translation": "%s 秒前"
+  },
+  "gui.singulo.monitor.history.empty": {
+    "source": "Nothing recorded yet",
+    "translation": "還沒有記錄"
+  },
+  "gui.singulo.monitor.history.now": {
+    "source": "Now",
+    "translation": "現在"
+  },
+  "gui.singulo.monitor.history.problems": {
+    "source": "Stalled machines: %s, drones in trouble: %s",
+    "translation": "停止的裝置 %s・有問題的無人機 %s"
+  },
+  "gui.singulo.monitor.history.problems.label": {
+    "source": "Problems",
+    "translation": "問題"
+  },
+  "gui.singulo.monitor.history.shortage": {
+    "source": "Power shortage (using more than generated, under a tenth stored)",
+    "translation": "電力不足（消耗超過發電，儲能低於一成）"
+  },
+  "gui.singulo.monitor.tab.graph": {
+    "source": "History",
+    "translation": "記錄"
+  },
+  "gui.singulo.monitor.tab.list": {
+    "source": "List",
+    "translation": "列表"
+  },
+  "gui.singulo.monitor.tab.tip": {
+    "source": "The monitor records power and problems every %s s and keeps %s min of them (only monitors a player placed or used)",
+    "translation": "監視器每 %s 秒記錄一次電力和問題，保留 %s 分鐘（僅限玩家放置或使用過的監視器）"
+  },
   "gui.singulo.muon_collector.rate": {
     "source": "Collection %s%%",
     "translation": "收集速度 %s%%"
@@ -6990,6 +7026,14 @@
   "guide.singulo.power.cables.title": {
     "source": "Cables",
     "translation": "電纜"
+  },
+  "guide.singulo.power.diagnostics.body": {
+    "source": "- Desk Monitor: use it to open the Factory Monitor (16 blocks around, plus 8 for each Server Rack beside it, up to 4). A monitor a player placed or used records generation, use, storage and problems (stalled machines, drones in trouble, power shortage) every 5 seconds and keeps 6 minutes of them. Open History on its screen to see the graph.\n- While there are problems, the monitor emits a redstone signal (15) around it and gives comparators the number of problems (up to 15). Wire it to an alarm lamp or a Factory Controller program. Monitors left in laboratories do not record until used.",
+    "translation": "・桌面顯示器：使用後打開工廠監視器（周圍16格，旁邊每台伺服器機架擴大8格，最多4台）。玩家放置或使用過的監視器每5秒記錄發電・消耗・儲能和問題（停止的裝置・有問題的無人機・電力不足），保留6分鐘。在介面的「記錄」中可以查看圖表。\n・有問題時，監視器向周圍輸出紅石訊號（15），並向比較器輸出問題的數量（最多15）。可以接到警報燈或工廠控制終端的程式上。研究所裡留下的監視器在使用之前不會記錄。"
+  },
+  "guide.singulo.power.diagnostics.title": {
+    "source": "Monitoring and Diagnostics",
+    "translation": "工廠監視與診斷"
   },
   "guide.singulo.power.relocation.body": {
     "source": "Sneak-use a Relocation Wrench on a supported machine to pack its contents and side settings with it. Move the surrounding multiblock parts separately.\nSneak-use the wrench in the air to switch to cable and pipe removal.",

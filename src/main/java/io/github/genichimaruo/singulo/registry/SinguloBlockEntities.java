@@ -226,6 +226,10 @@ public final class SinguloBlockEntities {
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.control.FactoryControllerBlockEntity>> FACTORY_CONTROLLER =
             REGISTER.register("factory_controller", () -> build(io.github.genichimaruo.singulo.control.FactoryControllerBlockEntity::new,
                     SinguloBlocks.FACTORY_CONTROLLER.get()));
+    /** 机のモニターの記録（0.26.0）。 */
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.monitor.FactoryMonitorBlockEntity>> FACTORY_MONITOR =
+            REGISTER.register("factory_monitor", () -> build(io.github.genichimaruo.singulo.monitor.FactoryMonitorBlockEntity::new,
+                    SinguloBlocks.DESK_MONITOR.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity>> ANTI_AIR_LASER_TOWER =
             REGISTER.register("anti_air_laser_tower", () -> build(io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::antiAir,
                     SinguloBlocks.ANTI_AIR_LASER_TOWER.get()));

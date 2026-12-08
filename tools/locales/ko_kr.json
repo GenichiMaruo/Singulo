@@ -2180,8 +2180,8 @@
     "translation": "오랜 휴면으로 불안정해진 결정핵."
   },
   "desc.singulo.desk_monitor": {
-    "source": "A small monitor from a laboratory desk. Use it to open the factory monitor: power generated, used and stored by machines within 16 blocks, stalled machines and why, and how drones are doing. Each Server Rack placed beside it widens the range by 8 blocks (up to 4).",
-    "translation": "연구소 책상에 놓인 작은 모니터입니다. 사용하면 공장 모니터가 열려, 주변(16블록) 장치의 발전·소비·축전, 멈춘 장치와 그 이유, 드론의 상태를 알 수 있습니다. 옆에 서버 랙을 두면 1대마다 범위가 8블록 넓어집니다(4대까지)."
+    "source": "A small monitor from a laboratory desk. Use it to open the factory monitor: power generated, used and stored by machines within 16 blocks, stalled machines and why, and how drones are doing. Each Server Rack placed beside it widens the range by 8 blocks (up to 4). A monitor you placed or used records power and problems every 5 seconds as a graph, and while there are problems it emits a redstone signal and gives comparators the number of problems.",
+    "translation": "연구소 책상에 놓인 작은 모니터입니다. 사용하면 공장 모니터가 열려, 주변(16블록) 장치의 발전·소비·축전, 멈춘 장치와 그 이유, 드론의 상태를 알 수 있습니다. 옆에 서버 랙을 두면 1대마다 범위가 8블록 넓어집니다(4대까지). 설치하거나 사용한 모니터는 5초마다 전력과 문제를 기록해 그래프로 보여 주고, 문제가 있으면 레드스톤 신호를, 비교기에는 문제의 수를 냅니다."
   },
   "desc.singulo.dimensional_pocket": {
     "source": "Right-click to open your own 27-slot storage from anywhere. The contents survive death.",
@@ -5163,6 +5163,42 @@
     "source": "Normal processing",
     "translation": "일반 처리"
   },
+  "gui.singulo.monitor.history.ago": {
+    "source": "%s s ago",
+    "translation": "%s초 전"
+  },
+  "gui.singulo.monitor.history.empty": {
+    "source": "Nothing recorded yet",
+    "translation": "아직 기록이 없습니다"
+  },
+  "gui.singulo.monitor.history.now": {
+    "source": "Now",
+    "translation": "지금"
+  },
+  "gui.singulo.monitor.history.problems": {
+    "source": "Stalled machines: %s, drones in trouble: %s",
+    "translation": "멈춘 장치 %s・문제 있는 드론 %s"
+  },
+  "gui.singulo.monitor.history.problems.label": {
+    "source": "Problems",
+    "translation": "문제"
+  },
+  "gui.singulo.monitor.history.shortage": {
+    "source": "Power shortage (using more than generated, under a tenth stored)",
+    "translation": "전력 부족(소비가 발전보다 많고 축전이 10분의 1 미만)"
+  },
+  "gui.singulo.monitor.tab.graph": {
+    "source": "History",
+    "translation": "기록"
+  },
+  "gui.singulo.monitor.tab.list": {
+    "source": "List",
+    "translation": "목록"
+  },
+  "gui.singulo.monitor.tab.tip": {
+    "source": "The monitor records power and problems every %s s and keeps %s min of them (only monitors a player placed or used)",
+    "translation": "모니터는 %s초마다 전력과 문제를 기록하고 %s분 동안 남깁니다(플레이어가 설치하거나 사용한 모니터만)"
+  },
   "gui.singulo.muon_collector.rate": {
     "source": "Collection %s%%",
     "translation": "수집 속도 %s%%"
@@ -6990,6 +7026,14 @@
   "guide.singulo.power.cables.title": {
     "source": "Cables",
     "translation": "케이블"
+  },
+  "guide.singulo.power.diagnostics.body": {
+    "source": "- Desk Monitor: use it to open the Factory Monitor (16 blocks around, plus 8 for each Server Rack beside it, up to 4). A monitor a player placed or used records generation, use, storage and problems (stalled machines, drones in trouble, power shortage) every 5 seconds and keeps 6 minutes of them. Open History on its screen to see the graph.\n- While there are problems, the monitor emits a redstone signal (15) around it and gives comparators the number of problems (up to 15). Wire it to an alarm lamp or a Factory Controller program. Monitors left in laboratories do not record until used.",
+    "translation": "・책상 모니터: 사용하면 공장 모니터가 열립니다(주변 16블록, 옆의 서버 랙 1대마다 8블록 확장, 4대까지). 플레이어가 설치하거나 사용한 모니터는 5초마다 발전・소비・축전과 문제(멈춘 장치・문제 있는 드론・전력 부족)를 기록하고 6분 동안 남깁니다. 화면의 기록에서 그래프를 볼 수 있습니다.\n・문제가 있으면 모니터는 주변으로 레드스톤 신호(15)를 내고, 비교기에는 문제의 수(15까지)를 냅니다. 경보 램프나 공장 제어 단말의 프로그램에 연결하세요. 연구소에 남겨진 모니터는 사용하기 전까지 기록하지 않습니다."
+  },
+  "guide.singulo.power.diagnostics.title": {
+    "source": "Monitoring and Diagnostics",
+    "translation": "공장 감시와 진단"
   },
   "guide.singulo.power.relocation.body": {
     "source": "Sneak-use a Relocation Wrench on a supported machine to pack its contents and side settings with it. Move the surrounding multiblock parts separately.\nSneak-use the wrench in the air to switch to cable and pipe removal.",

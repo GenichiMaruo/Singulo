@@ -726,6 +726,8 @@ CHAPTERS.append(_COVER_CHAPTER)
 from program_content import GUIDE_PAGE as _PROGRAM_PAGE, CONTROLLER_PAGE as _CONTROLLER_PAGE
 next(c for c in CHAPTERS if c[0] == "androids")[4].extend([_PROGRAM_PAGE, _CONTROLLER_PAGE])
 # 0.24.0 メモリの改良と、妨害で止まったとき（アンドロイドの章の最後）
+from diagnostics_content import GUIDE_PAGE as _DIAGNOSTICS_PAGE
+next(c for c in CHAPTERS if c[0] == "power")[4].append(_DIAGNOSTICS_PAGE)
 from upgrade_content import GUIDE_PAGE as _UPGRADE_PAGE, JAM_PAGE as _JAM_PAGE
 next(c for c in CHAPTERS if c[0] == "androids")[4].extend([_UPGRADE_PAGE, _JAM_PAGE])
 # 0.25.0 拠点防衛戦（アンドロイドの章のあと）
