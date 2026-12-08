@@ -2732,6 +2732,8 @@
   "guide.singulo.ruins.antechamber.title": "Before the sealed bulkhead",
   "guide.singulo.ruins.compass.body": "Take the compass back to a cache you have personally opened and sneak-use it on the cache.\nAfter tuning, sneak-use the compass in the air to switch targets. Use it again to take a new bearing.",
   "guide.singulo.ruins.compass.title": "When the needle points back",
+  "guide.singulo.ruins.drop_pod.body": "While exploring dry Overworld biomes such as plains, deserts and forests, you may come across small scorched craters holding an orbital drop pod or a crashed satellite with broken solar wings.\nIts central cache contains a pre-written Program Card from the old civilization (such as power watch, beacon relay, stall alarm, or perimeter guard) that you can run directly in a Factory Controller or Assembly Station—or open and adapt to your own base.\nYou will also salvage Crystal Memory records and prototype defense materials useful for base defense turrets and traps.",
+  "guide.singulo.ruins.drop_pod.title": "Orbital Drop Pods & Crashed Satellites",
   "guide.singulo.ruins.list.body": "Hold an Explorer’s Compass and use it in the air to locate its target. When the needle brings you close, stop and look around.",
   "guide.singulo.ruins.list.title": "Following the needle",
   "guide.singulo.ruins.records.body": "If you find a record you cannot read, try it in a powered Archive Terminal. Use the decoded record in your hand to keep a copy in this book.",

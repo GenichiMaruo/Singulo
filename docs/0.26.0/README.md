@@ -324,3 +324,19 @@
 
 - `InfraGameTests.statusLampTracksMachineStatesAndComparator`: 石（なし0）・停止中の制御ターミナル（停止1）・待機中の誘引ビーコン（待機2）・電力なしの重力リフト（警告4）・アイテム運搬中の重力リフト（稼働3）・未形成の天文観測所コア（警告4）の各状態とコンパレーター出力を確認。
 - `InfraGameTests.holoSignWritesLabelCyclesModeAndChecksPermissions`: 名前付きアイテムでの設定（非消費・`§`除去・32文字上限）、素手でのモード切替（`LABEL` では状態を消す）、保存と復元、観戦者拒否、スニークでの名前消去を確認。
+
+## Phase 6: 小規模地表イベント遺構（軌道落下ポッド／墜落衛星）
+
+大型地下遺構とは別に、平原・砂漠・森林・タイガなどの乾燥した地表バイオームの探索中に見つかる小規模な環境ストーリー型遺構（`singulo:orbital_drop_pod`、`OrbitalDropPodStructure` / `OrbitalDropPodPiece`）。既存の大型遺構タグ `#singulo:ruins` や探索コンパスの進行には混ぜず、独立した `structure_set`（`spacing: 24`, `separation: 10`, `salt: 19370619`）で配置する。
+
+| 項目 | 仕様 |
+| --- | --- |
+| 地形条件 | 水上および周囲5ブロックで高低差4以上の急斜面を避けて生成（`MeteorCraterStructure` と同じ `dryGround` 方式） |
+| バリアント | シード値で2種類を出し分け。Variant 0 は焦げた外殻と吹き飛んだハッチ・非常灯を持つ「軌道落下ポッド」、Variant 1 は折れた太陽電池翼を持つ「墜落衛星」。いずれも中心に封鎖なしの遺構保管庫（`ruin_cache`, `ruin = "orbital_drop_pod"`）を配置 |
+| 保管庫の中身（`singulo:ruins/orbital_drop_pod`） | 必ず1枚の**サンプルプログラムカード**（`singulo:program` コンポーネント付き: 電力監視 `Power Watch`・ビーコン連動 `Beacon Relay`・停止警報 `Stall Alarm`・周囲迎撃 `Perimeter Guard` の4種から抽選）、クリスタルメモリ1〜2個、0.25.0 防衛設備の試作品断片（粒子収束レンズ・重力井戸の核・再生装甲材・妨害信号核・戦術複合材）1〜2個、さらに回収資材（鋼板・基礎回路・状態表示灯・白紙プログラムカード）1〜2枠 |
+| ハンドブック | 「遺構」の章に `ruins.drop_pod`（「軌道落下ポッドと墜落衛星」）を追加 |
+
+#### 検査（GameTest）
+
+- `DropPodGameTests.dropPodBuildsBothVariantsWithCache`: 両バリアントの配置、NBT 保存・復元、中心の `ruin_cache`（封鎖なし・`orbital_drop_pod` 指定）、上部の琥珀非常灯を確認。
+- `DropPodGameTests.dropPodLootContainsValidSampleProgramAndDefenseParts`: 24回の抽選すべてで、`#` タイトル付きかつ `Program.check` / `Program.compile` を通過するサンプルプログラムカード・クリスタルメモリ・防衛試作品断片が出ること、また `RuinCacheBlockEntity` の初回補充とプレイヤー設置保管庫の保護を確認。

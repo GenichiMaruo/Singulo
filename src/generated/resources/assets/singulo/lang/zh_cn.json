@@ -2732,6 +2732,8 @@
   "guide.singulo.ruins.antechamber.title": "封闭的隔离门前",
   "guide.singulo.ruins.compass.body": "带指南针回到自己打开过的储藏箱，潜行并对箱子使用指南针。\n调校后，在空中潜行使用可切换目标。选好后再次使用以确定方向。",
   "guide.singulo.ruins.compass.title": "指针总是指回原处时",
+  "guide.singulo.ruins.drop_pod.body": "在平原、沙漠、森林等干燥的主世界地表探索时，有时会发现小型焦黑撞击坑，里面残存着轨道空投舱或折断太阳能翼的坠毁卫星。\n其中央保管箱内留有旧文明预写好的示例程序卡（如电力监控、信标联动、停机警报或外围警戒），可直接放入控制终端或组装站运行，也可以打开改写以适配自己的基地。\n此外还能回收晶体存储器记录以及用于基地防御炮台与陷阱的原型防御材料。",
+  "guide.singulo.ruins.drop_pod.title": "轨道空投舱与坠毁卫星",
   "guide.singulo.ruins.list.body": "手持探索罗盘对空使用，搜寻当前目标。顺着指针走近后，停下来看看四周。",
   "guide.singulo.ruins.list.title": "循针而行",
   "guide.singulo.ruins.records.body": "遇到看不懂的记录，可以放入通电的档案终端。手持已解读的记录并使用，就能在本书中重读。",

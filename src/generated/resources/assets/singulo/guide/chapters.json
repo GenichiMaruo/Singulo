@@ -96,7 +96,8 @@
         "ruins.list",
         "ruins.compass",
         "ruins.records",
-        "ruins.antechamber"
+        "ruins.antechamber",
+        "ruins.drop_pod"
       ]
     },
     {
@@ -713,6 +714,9 @@
         "item/explorer_compass"
       ],
       "action": "guide.singulo.action.ruins.compass"
+    },
+    "ruins.drop_pod": {
+      "icon": "singulo:program_card"
     },
     "ruins.records": {
       "icon": "singulo:crystal_memory",

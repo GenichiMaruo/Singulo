@@ -732,6 +732,8 @@ next(c for c in CHAPTERS if c[0] == "genesis")[4].extend([_PROJECTOR_PAGE, _OBSE
 from infra_content import LIFT_PAGE as _LIFT_PAGE, DOCK_PAGE as _DOCK_PAGE, DISPLAY_PAGE as _DISPLAY_PAGE
 next(c for c in CHAPTERS if c[0] == "power")[4].extend([_LIFT_PAGE, _DISPLAY_PAGE])
 next(c for c in CHAPTERS if c[0] == "androids")[4].append(_DOCK_PAGE)
+from drop_pod_content import GUIDE_PAGE as _DROP_POD_PAGE
+next(c for c in CHAPTERS if c[0] == "ruins")[4].append(_DROP_POD_PAGE)
 next(c for c in CHAPTERS if c[0] == "power")[4].append(_DIAGNOSTICS_PAGE)
 from upgrade_content import GUIDE_PAGE as _UPGRADE_PAGE, JAM_PAGE as _JAM_PAGE
 next(c for c in CHAPTERS if c[0] == "androids")[4].extend([_UPGRADE_PAGE, _JAM_PAGE])

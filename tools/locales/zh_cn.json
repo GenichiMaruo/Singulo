@@ -10931,6 +10931,14 @@
     "source": "When the needle points back",
     "translation": "指针总是指回原处时"
   },
+  "guide.singulo.ruins.drop_pod.body": {
+    "source": "While exploring dry Overworld biomes such as plains, deserts and forests, you may come across small scorched craters holding an orbital drop pod or a crashed satellite with broken solar wings.\nIts central cache contains a pre-written Program Card from the old civilization (such as power watch, beacon relay, stall alarm, or perimeter guard) that you can run directly in a Factory Controller or Assembly Station—or open and adapt to your own base.\nYou will also salvage Crystal Memory records and prototype defense materials useful for base defense turrets and traps.",
+    "translation": "在平原、沙漠、森林等干燥的主世界地表探索时，有时会发现小型焦黑撞击坑，里面残存着轨道空投舱或折断太阳能翼的坠毁卫星。\n其中央保管箱内留有旧文明预写好的示例程序卡（如电力监控、信标联动、停机警报或外围警戒），可直接放入控制终端或组装站运行，也可以打开改写以适配自己的基地。\n此外还能回收晶体存储器记录以及用于基地防御炮台与陷阱的原型防御材料。"
+  },
+  "guide.singulo.ruins.drop_pod.title": {
+    "source": "Orbital Drop Pods & Crashed Satellites",
+    "translation": "轨道空投舱与坠毁卫星"
+  },
   "guide.singulo.ruins.list.body": {
     "source": "Hold an Explorer’s Compass and use it in the air to locate its target. When the needle brings you close, stop and look around.",
     "translation": "手持探索罗盘对空使用，搜寻当前目标。顺着指针走近后，停下来看看四周。"

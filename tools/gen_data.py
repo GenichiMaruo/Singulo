@@ -4964,6 +4964,8 @@ def main():
     thermal()
     ruins_data()
     craters_data()
+    import drop_pod_content
+    drop_pod_content.write_all(write_json, DATA, mid)
     java_content()
     java_config()
     # Sodium ignores the vanilla include and uses our dedicated terrain shader integration.
