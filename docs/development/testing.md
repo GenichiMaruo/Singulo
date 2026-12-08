@@ -108,6 +108,12 @@ PNGはPillowで読み取る。旧デコーダーとの全RGB値の一致を確�
 bash ./gradlew --no-configuration-cache -I tools/review/android-weapon.gradle runClient
 ```
 
+一人称の腕は、どのアンドロイドが画面にいても描かれなければならない（Fast/Fancy の武器の層は半透明の地形のまわりで別の描き先を使うため、描き先を戻し忘れると、そのあとの粒子・雲・天気・腕が見えない描き先へ描かれる）。次の検査は、全種類のアンドロイドを1体ずつ視界の左に立たせ、空の手の腕が右下に描かれた完成した画面を、アンドロイドのいない画面と比べる（Fancy と Fabulous。`-PhandGraphics=fancy` で絞れる）。成功ログは `SINGULO_HAND_REVIEW_COMPLETE`、画像は `build/hand-review/screenshots/`。
+
+```sh
+bash ./gradlew --no-configuration-cache -I tools/review/hand.gradle runClient
+```
+
 ## JEIの配置・素材転送の検査
 
 JEIの配置・素材転送だけを確認する場合は、`prepare_gui.py`と同様に`build/gametest/world`を`build/jei-review/saves/Review`へ複製し、`build/jei-review/options.txt`に`guiScale:2`を指定して、次を実行する。

@@ -291,6 +291,10 @@ final class WeaponTransparency {
             shader.safeGetUniform("WeaponOnly").set(0);
             drawComposite();
         }
+        // The state saved on entry has begin()'s private terrain target bound (translucent terrain was drawn into it).
+        // Restoring that binding sent every later draw of the frame (particles, clouds, weather and the first-person
+        // hand) into a target that is never shown again, so the rest of the frame must go to the main target.
+        main.bindWrite(false);
     }
 
     private static void drawComposite() {
