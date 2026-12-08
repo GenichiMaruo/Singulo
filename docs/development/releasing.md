@@ -15,13 +15,13 @@ Minecraft 1.21.1は0.9.0以降NeoForgeのみ。Forge版の最終版は0.8.1。1.
 
 `<版>`は対象ブランチの`gradle.properties`の`mod_version`。`N`はNeoForge、`F`はForge。
 
-### 今後のJAR命名と配布区分
+### JAR命名と配布区分
 
-- 通常配布はRust高速化を同梱したJARを、Minecraft版・ローダーごとに1本とする。標準のファイル名は `Singulo-<版>-<Minecraft><ローダー>.jar` とし、`-native` は付けない。ネイティブライブラリが利用できない場合は、実行時にJava実装へ自動で切り替わる。
-- Javaのみのビルドは検証用に残すが、通常配布では並行公開しない。0.24.1のJavaのみのJARにも手動審査の通知が届いたため、審査を早める目的だけでは別配布しない。CurseForgeからネイティブ同梱に関する具体的な指摘が届いた場合は、この方針を再検討する。
-- 表示名は原則としてJAR名から `.jar` を除いたものとし、Beta / Releaseは名前に含めない。送信済みの0.24.0（表示名のみ `-native`）と0.24.1（Javaのみ）は、この方針に合わせて改名・再送しない。
-
-この記述は今後の配布方針であり、既存の公開ワークフローを変更するものではない。次の通常配布前に、対象ブランチのCIでRust同梱の成果物を作り、対象プラットフォームのネイティブライブラリの同梱を確認する。配布するJARそのもので、通常の起動とJavaへの切り替えを検証する。Javaのみの検証用ビルドでは `-PsinguloNative=false` を使用する。
+- 0.26.0以降の配布JARはJavaのみで、Minecraft版・ローダーごとに1本とする。ファイル名は `Singulo-<版>-<Minecraft><ローダー>.jar`。ネイティブライブラリ・JNI・`System.load`は含めない。0.24.0以降のJARがCurseForgeの自動審査で「failed processing, this could be caused due to obfuscated code or corrupt files」となり手動審査に回ったため（経緯と検証は[0.26.0の安全な配布構成](../0.26.0/safe-distribution.md)）。
+- JARは`javac`のクラスファイルと元のリソースをそのまま収める。クラスの書き換え（`LocalVariableTable`の削除・ASMでの再構築）やPNGの再圧縮はしない。
+- `check_release_1211.py`は[`distribution_safety.py`](../../tools/distribution_safety.py)でZIPの整合性、ネイティブコードとその読み込みがないこと、主要クラスの`LocalVariableTable`を検査し、満たさないJARを拒否する。
+- 表示名は原則としてJAR名から `.jar` を除いたものとし、Beta / Releaseは名前に含めない。送信済みの0.24.0（表示名のみ `-native`）、0.24.1（Javaのみ）、0.25.x（Rust同梱）は改名・再送しない。
+- 1.20.1・26.1.2のブランチは、それぞれの0.26.0への移植で同じ構成にする。
 
 手元のビルドは確認用。正式な送信には、下記の成功済みCI成果物を使用し、公開直前に再ビルドしない。
 
