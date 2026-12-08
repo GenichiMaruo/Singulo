@@ -134,12 +134,24 @@ public final class RaidBreach {
         if (be == null || be instanceof io.github.genichimaruo.singulo.storage.HorizonVaultBlockEntity) return drops;
         ItemStack item = drops.stream().filter(stack -> stack.is(state.getBlock().asItem())).findFirst().orElse(ItemStack.EMPTY);
         if (item.isEmpty()) return drops;
+        return List.of(packContents(level, be, item.copyWithCount(1)));
+    }
+
+    /**
+     * 中身ごとの物にする（ブロックエンティティの保存と、そのブロックエンティティが物に移す部品）。バニラの入れ物は、置いたときに
+     * 物の「中身」の部品（{@code DataComponents.CONTAINER}）で中身を上書きするので、保存だけを入れると、置き直したときに空になる
+     * （0.25.0 の不具合。0.26.0 で直した）。保存に加えて、バニラのピックブロックと同じ部品も入れる。
+     */
+    public static ItemStack packContents(ServerLevel level, BlockEntity be, ItemStack item) {
+        // 保存はそのまま全部入れる（移設レンチと同じ。部品と同じ中身を二重に持つが、置くときは上書きなので増えない）
         var tag = be.saveCustomOnly(level.registryAccess());
         if (be instanceof io.github.genichimaruo.singulo.machine.WorldlineAnchorBlockEntity) tag.putInt("radius", -1);
-        if (!tag.isEmpty()) {
-            BlockItem.setBlockEntityData(item, be.getType(), tag);
+        var components = be.collectComponents();
+        if (!tag.isEmpty() || !components.isEmpty()) {
+            if (!tag.isEmpty()) BlockItem.setBlockEntityData(item, be.getType(), tag);
+            item.applyComponents(components);
             item.set(DataComponents.MAX_STACK_SIZE, 1);
         }
-        return List.of(item);
+        return item;
     }
 }

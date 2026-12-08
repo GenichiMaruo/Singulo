@@ -1149,4 +1149,29 @@ public final class RaidGameTests {
         }
         return n;
     }
+
+    /**
+     * 部隊が持ち去ったバニラの入れ物を、プレイヤーがふつうに置き直しても中身が戻る（0.25.0 では、置いたときに物の「中身」の部品で
+     * 空に上書きされていた。0.26.0）。
+     */
+    @GameTest(template = "empty")
+    public static void carriedVanillaChestKeepsContentsWhenPlacedByHand(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 1, 2);
+        h.setBlock(at, Blocks.CHEST);
+        net.minecraft.world.level.block.entity.ChestBlockEntity chest = h.getBlockEntity(at);
+        chest.setItem(3, new ItemStack(Items.EMERALD, 7));
+        ItemStack packed = RaidBreach.packContents(h.getLevel(), chest, new ItemStack(Items.CHEST));
+        h.setBlock(at, Blocks.AIR);
+        Player player = TestScope.player(h);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, packed);
+        // 置く場所そのもの（空気は置き換えられる）を指す。下の段は、テンプレートによっては空気で、そこに置かれてしまう
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(h.absolutePos(at)), net.minecraft.core.Direction.UP,
+                h.absolutePos(at), false);
+        var result = ((net.minecraft.world.item.BlockItem) packed.getItem()).place(new net.minecraft.world.item.context.BlockPlaceContext(
+                player, net.minecraft.world.InteractionHand.MAIN_HAND, packed, hit));
+        h.assertTrue(result.consumesAction(), "Packed chest not placed");
+        net.minecraft.world.level.block.entity.ChestBlockEntity placed = h.getBlockEntity(at);
+        h.assertTrue(placed.getItem(3).is(Items.EMERALD) && placed.getItem(3).getCount() == 7, "Contents lost: " + placed.getItem(3));
+        h.succeed();
+    }
 }
