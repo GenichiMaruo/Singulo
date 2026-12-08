@@ -1,0 +1,26 @@
+// 0.26.0 showcase world (every addition placed and running): gradlew --no-configuration-cache -I tools/review/showcase.gradle runClient
+// Run GameTests first (the world reuses the superflat build/gametest/world/level.dat). Uses the normal run/ directory and its options;
+// the world is saves/Singulo-0.26.0-Showcase and is built once on first join (delete the folder to rebuild).
+allprojects {
+    afterEvaluate {
+        if (!plugins.hasPlugin('net.neoforged.moddev')) return
+        def runDir = file('run')
+        def worldName = 'Singulo-0.26.0-Showcase'
+        sourceSets.main.java.srcDir(file('tools/review/showcase-src'))
+        neoForge.runs.client {
+            systemProperty 'singulo.showcase', 'true'
+            programArgument '--quickPlaySingleplayer'
+            programArgument worldName
+        }
+        tasks.named('runClient').configure {
+            doFirst {
+                def world = new File(runDir, 'saves/' + worldName)
+                if (!new File(world, 'level.dat').isFile()) {
+                    def metadata = file('build/gametest/world/level.dat')
+                    if (!metadata.isFile()) throw new GradleException('Run GameTests first to produce ' + metadata)
+                    project.copy { from metadata; into world }
+                }
+            }
+        }
+    }
+}
