@@ -27,7 +27,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class GalaxyProjectorBlock extends Block implements EntityBlock {
     public static final MapCodec<GalaxyProjectorBlock> CODEC = simpleCodec(p -> new GalaxyProjectorBlock(p, false));
-    private static final VoxelShape SMALL = Block.box(2, 0, 2, 14, 6, 14);
+    private static final VoxelShape SMALL = Block.box(2, 0, 2, 14, 7, 14);
     private static final VoxelShape LARGE = Block.box(0, 0, 0, 16, 9, 16);
 
     private final boolean large;

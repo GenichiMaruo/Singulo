@@ -2,12 +2,10 @@
   "parent": "minecraft:block/block",
   "ambientocclusion": false,
   "textures": {
-    "panel": "singulo:block/raid_panel",
-    "plate": "singulo:block/galaxy_star_plate",
+    "side": "singulo:block/galaxy_emitter_side_grand",
+    "top": "singulo:block/galaxy_emitter_grand",
     "dark": "singulo:block/raid_dark",
-    "side": "singulo:block/galaxy_emitter_side",
-    "emit": "singulo:block/galaxy_emitter",
-    "particle": "singulo:block/raid_panel"
+    "particle": "singulo:block/galaxy_emitter_side_grand"
   },
   "elements": [
     {
@@ -23,22 +21,22 @@
       ],
       "faces": {
         "north": {
-          "texture": "#panel"
+          "texture": "#side"
         },
         "east": {
-          "texture": "#panel"
+          "texture": "#side"
         },
         "south": {
-          "texture": "#panel"
+          "texture": "#side"
         },
         "west": {
-          "texture": "#panel"
+          "texture": "#side"
         },
         "up": {
-          "texture": "#plate"
+          "texture": "#top"
         },
         "down": {
-          "texture": "#panel"
+          "texture": "#dark"
         }
       }
     },
@@ -50,24 +48,24 @@
       ],
       "to": [
         4,
-        8,
+        6,
         4
       ],
       "faces": {
         "north": {
-          "texture": "#dark"
+          "texture": "#side"
         },
         "east": {
-          "texture": "#dark"
+          "texture": "#side"
         },
         "south": {
-          "texture": "#dark"
+          "texture": "#side"
         },
         "west": {
-          "texture": "#dark"
+          "texture": "#side"
         },
         "up": {
-          "texture": "#dark"
+          "texture": "#top"
         }
       }
     },
@@ -79,24 +77,24 @@
       ],
       "to": [
         15,
-        8,
+        6,
         4
       ],
       "faces": {
         "north": {
-          "texture": "#dark"
+          "texture": "#side"
         },
         "east": {
-          "texture": "#dark"
+          "texture": "#side"
         },
         "south": {
-          "texture": "#dark"
+          "texture": "#side"
         },
         "west": {
-          "texture": "#dark"
+          "texture": "#side"
         },
         "up": {
-          "texture": "#dark"
+          "texture": "#top"
         }
       }
     },
@@ -108,24 +106,24 @@
       ],
       "to": [
         4,
-        8,
+        6,
         15
       ],
       "faces": {
         "north": {
-          "texture": "#dark"
+          "texture": "#side"
         },
         "east": {
-          "texture": "#dark"
+          "texture": "#side"
         },
         "south": {
-          "texture": "#dark"
+          "texture": "#side"
         },
         "west": {
-          "texture": "#dark"
+          "texture": "#side"
         },
         "up": {
-          "texture": "#dark"
+          "texture": "#top"
         }
       }
     },
@@ -137,24 +135,24 @@
       ],
       "to": [
         15,
-        8,
+        6,
         15
       ],
       "faces": {
         "north": {
-          "texture": "#dark"
+          "texture": "#side"
         },
         "east": {
-          "texture": "#dark"
+          "texture": "#side"
         },
         "south": {
-          "texture": "#dark"
+          "texture": "#side"
         },
         "west": {
-          "texture": "#dark"
+          "texture": "#side"
         },
         "up": {
-          "texture": "#dark"
+          "texture": "#top"
         }
       }
     },
@@ -171,32 +169,29 @@
       ],
       "faces": {
         "north": {
-          "texture": "#panel"
+          "texture": "#side"
         },
         "east": {
-          "texture": "#panel"
+          "texture": "#side"
         },
         "south": {
-          "texture": "#panel"
+          "texture": "#side"
         },
         "west": {
-          "texture": "#panel"
-        },
-        "up": {
-          "texture": "#panel"
+          "texture": "#side"
         }
       }
     },
     {
       "from": [
-        2.5,
+        2,
         6,
-        2.5
+        2
       ],
       "to": [
-        13.5,
+        14,
         9,
-        13.5
+        14
       ],
       "faces": {
         "north": {
@@ -210,27 +205,12 @@
         },
         "west": {
           "texture": "#side"
-        }
-      },
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15
-      }
-    },
-    {
-      "from": [
-        2.5,
-        6,
-        2.5
-      ],
-      "to": [
-        13.5,
-        9,
-        13.5
-      ],
-      "faces": {
+        },
         "up": {
-          "texture": "#emit"
+          "texture": "#top"
+        },
+        "down": {
+          "texture": "#dark"
         }
       },
       "neoforge_data": {

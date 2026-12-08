@@ -18,77 +18,153 @@ WHITE = (214, 218, 226)
 NAVY = (34, 40, 58)
 
 
-def tex_emitter():
-    """光の口（上の面）: 暗い地に、水色の同心の輪と、まん中の明るい点。"""
-    im = Image.new('RGBA', (16, 16), rgba((12, 16, 26)))
+def _put(im, x, y, c):
+    if 0 <= x < im.size[0] and 0 <= y < im.size[1]:
+        im.load()[x, y] = rgba(c)
+
+
+def _row(im, y, x0, x1, c):
+    for x in range(x0, x1 + 1):
+        _put(im, x, y, c)
+
+
+def _disc(im, x0, x1, lip):
+    """光の口の上面（正方形の窓 x0..x1 にちょうど収まる）: 縁の鋼、暗い地に水色の同心の輪、まん中の明るい点。"""
     px = im.load()
-    for y in range(16):
-        for x in range(16):
-            r = math.hypot(x - 7.5, y - 7.5)
-            if r > 7.8:
-                continue
-            ring = 0.5 + 0.5 * math.cos(r * 1.9)
-            k = max(0.0, 1.05 - r / 8.5) * (0.45 + 0.55 * ring)
-            px[x, y] = rgba(shade(HOLO, 0.25 + k))
-    d = ImageDraw.Draw(im)
-    d.rectangle([7, 7, 8, 8], fill=rgba((235, 250, 255)))
+    c = (x0 + x1 + 1) / 2
+    half = (x1 - x0 + 1) / 2
+    for y in range(x0, x1 + 1):
+        for x in range(x0, x1 + 1):
+            r = math.hypot(x + 0.5 - c, y + 0.5 - c) / half       # 0（中心）〜1（辺のまん中）
+            if x in (x0, x1) or y in (x0, x1):
+                px[x, y] = rgba(lip if x == x0 or y == x0 else shade(lip, 0.6))
+            elif r > 0.92:
+                px[x, y] = rgba((18, 22, 32))
+            else:
+                ring = 0.5 + 0.5 * math.cos(r * half * 2.1)
+                k = max(0.0, 1.05 - r) * (0.45 + 0.55 * ring)
+                px[x, y] = rgba(shade(HOLO, 0.22 + k))
+    m = int(c)
+    for x, y in ((m - 1, m - 1), (m, m - 1), (m - 1, m), (m, m)):
+        px[x, y] = rgba((235, 250, 255))
+
+
+def tex_projector_top():
+    """卓上型の上から見た絵（各段の上面が同じ絵を分ける）: 台座の縁 2..13、光の口 4..11。"""
+    im = Image.new('RGBA', (16, 16), rgba(STEEL_DARK))
+    for y in range(2, 14):
+        _row(im, y, 2, 13, STEEL_DARK)
+    _row(im, 2, 2, 13, STEEL)
+    for y in range(2, 14):
+        _put(im, 2, y, STEEL)
+        _put(im, 13, y, (26, 28, 36))
+    _row(im, 13, 3, 13, (26, 28, 36))
+    for p in ((3, 3), (12, 3), (3, 12), (12, 12)):                   # 台座の四隅の星
+        _put(im, *p, shade(HOLO, 0.9))
+    for p in ((7, 3), (3, 8), (12, 7), (8, 12)):
+        _put(im, *p, shade(HOLO, 0.4))
+    _disc(im, 4, 11, STEEL_LIGHT)
     return im
 
 
-def tex_emitter_side():
-    """光の口の側面: 鋼の地に、水色の光の帯と、紫の小さな灯。"""
+def tex_projector_side():
+    """卓上型の横から見た絵（各段の側面が同じ絵の自分の高さを使う。1画素＝1/16ブロック）。
+    行 9..11 光の口（幅8）、12 首（幅4）、13 受け皿（幅8）、14..15 台座（幅12）。"""
     im = noise_fill(16, STEEL, 61, 4)
-    d = ImageDraw.Draw(im)
-    d.rectangle([0, 6, 15, 9], fill=rgba(shade(HOLO, 0.55)))
-    d.line([(0, 7), (15, 7)], fill=rgba(shade(HOLO, 1.0)))
-    for x in (2, 7, 12):
-        d.point((x, 12), fill=rgba(VIOLET))
-    bevel(im, STEEL_LIGHT, STEEL_DARK)
+    # 光の口: 上の縁が光り、中段に水色の帯と紫の灯、下は暗い縁
+    _row(im, 9, 4, 11, shade(HOLO, 1.0))
+    _row(im, 10, 4, 11, shade(HOLO, 0.5))
+    for x in (5, 10):
+        _put(im, x, 10, VIOLET)
+    _row(im, 11, 4, 11, STEEL_DARK)
+    _put(im, 4, 10, shade(HOLO, 0.35))
+    _put(im, 11, 10, shade(HOLO, 0.35))
+    # 首: 暗い鋼に、上へ光を送る2画素の光路
+    _row(im, 12, 6, 9, (22, 26, 34))
+    _row(im, 12, 7, 8, shade(HOLO, 0.7))
+    # 受け皿
+    _row(im, 13, 4, 11, STEEL_DARK)
+    _put(im, 4, 13, STEEL)
+    _row(im, 13, 7, 8, shade(HOLO, 0.35))
+    # 台座: 明るい上の縁、下に暗い帯と、両端の小さな灯
+    _row(im, 14, 2, 13, STEEL_LIGHT)
+    _row(im, 15, 2, 13, STEEL_DARK)
+    for x in (3, 12):
+        _put(im, x, 15, shade(HOLO, 0.9))
     return im
 
 
-def tex_star_plate():
-    """台の上板: 暗い鋼に、星図のような小さな点と線。"""
+def tex_grand_top():
+    """大型の上から見た絵: 星図の台 0..15、四隅の柱 1..3、光の口 2..13。"""
     im = noise_fill(16, STEEL_DARK, 67, 4)
+    stars = [(0, 6), (1, 1), (6, 0), (14, 1), (15, 9), (9, 15), (1, 14), (14, 14)]
     d = ImageDraw.Draw(im)
-    stars = [(3, 3), (12, 2), (6, 9), (13, 12), (2, 13), (9, 5)]
-    for a, b in ((0, 5), (5, 2), (2, 3), (2, 4)):
-        d.line([stars[a], stars[b]], fill=rgba(shade(HOLO, 0.32)))
+    for a, b in ((0, 1), (1, 2), (3, 4), (5, 6), (6, 0)):
+        d.line([stars[a], stars[b]], fill=rgba(shade(HOLO, 0.3)))
     for p in stars:
-        d.point(p, fill=rgba(shade(HOLO, 0.9)))
-    bevel(im, STEEL, (22, 24, 30))
+        _put(im, *p, shade(HOLO, 0.9))
+    for x0, y0 in ((1, 1), (12, 1), (1, 12), (12, 12)):              # 柱の頭
+        for y in range(y0, y0 + 3):
+            _row(im, y, x0, x0 + 2, (30, 34, 42))
+    _disc(im, 2, 13, STEEL_LIGHT)
+    return im
+
+
+def tex_grand_side():
+    """大型の横から見た絵。行 7..9 光の口（幅12）、10..12 柱（両端の幅3）と胴（幅8）、13..15 台（幅16）。"""
+    im = noise_fill(16, STEEL, 63, 4)
+    # 光の口
+    _row(im, 7, 2, 13, shade(HOLO, 1.0))
+    _row(im, 8, 2, 13, shade(HOLO, 0.5))
+    _row(im, 8, 7, 8, shade(HOLO, 0.85))
+    for x in (4, 11):
+        _put(im, x, 8, VIOLET)
+    _row(im, 9, 2, 13, STEEL_DARK)
+    # 柱: 暗い鋼に明るい左の縁と、まん中の紫の灯
+    for y in (10, 11, 12):
+        for x0 in (1, 12):
+            _row(im, y, x0, x0 + 2, (30, 34, 42))
+            _put(im, x0, y, (52, 58, 70))
+    for x in (2, 13):
+        _put(im, x, 11, shade(VIOLET, 0.85))
+    # 胴: 鋼に、上へ明るくなる光路
+    for y, k in ((10, 0.9), (11, 0.65), (12, 0.4)):
+        _row(im, y, 4, 11, STEEL)
+        _row(im, y, 7, 8, shade(HOLO, k))
+    _row(im, 12, 4, 11, STEEL_DARK)
+    _row(im, 12, 7, 8, shade(HOLO, 0.4))
+    # 台
+    _row(im, 13, 0, 15, STEEL_LIGHT)
+    _row(im, 14, 0, 15, STEEL)
+    for x in (2, 5, 10, 13):
+        _put(im, x, 14, shade(HOLO, 0.85))
+    _row(im, 15, 0, 15, STEEL_DARK)
     return im
 
 
 def projector():
-    """卓上型: 丸みのある台座、細い胴、上に光の口。"""
-    tx = {'panel': 'raid_panel', 'plate': 'galaxy_star_plate', 'dark': 'raid_dark', 'side': 'galaxy_emitter_side',
-          'emit': 'galaxy_emitter'}
+    """卓上型（高さ7）: 台座、受け皿、細い首、上に光の口。どの面も1画素＝1/16ブロックで、絵はその面の大きさに合わせて描く。"""
+    tx = {'side': 'galaxy_emitter_side', 'top': 'galaxy_emitter', 'dark': 'raid_dark'}
     els = [
-        box((2, 0, 2), (14, 1.5, 14), 'panel', per_face={'up': 'plate'}),                         # 台座
-        box((3.5, 1.5, 3.5), (12.5, 2.5, 12.5), 'dark', faces=UP_SIDES),
-        box((5.5, 2.5, 5.5), (10.5, 4.5, 10.5), 'panel', faces=UP_SIDES),                          # 胴
-        box((4, 4.5, 4), (12, 6, 12), 'side', faces=('north', 'east', 'south', 'west'), glow=True),  # 光の口の側面
-        box((4, 4.5, 4), (12, 6, 12), 'emit', faces=('up',), glow=True),                           # 光の口
+        box((2, 0, 2), (14, 2, 14), 'side', per_face={'up': 'top', 'down': 'dark'}),           # 台座
+        box((4, 2, 4), (12, 3, 12), 'side', faces=UP_SIDES, per_face={'up': 'top'}),            # 受け皿
+        box((6, 3, 6), (10, 4, 10), 'side', faces=('north', 'east', 'south', 'west')),           # 首
+        box((4, 4, 4), (12, 7, 12), 'side', per_face={'up': 'top', 'down': 'dark'}, glow=True),  # 光の口
     ]
-    return model(tx, els, 'raid_panel')
+    return model(tx, els, 'galaxy_emitter_side')
 
 
 def grand_projector():
-    """大型: 1ブロックの台、四隅の短い柱、まん中の大きな光の口。"""
-    tx = {'panel': 'raid_panel', 'plate': 'galaxy_star_plate', 'dark': 'raid_dark', 'side': 'galaxy_emitter_side',
-          'emit': 'galaxy_emitter'}
-    els = [
-        box((0, 0, 0), (16, 3, 16), 'panel', per_face={'up': 'plate'}),                           # 台
-        box((1, 3, 1), (4, 8, 4), 'dark', faces=UP_SIDES),                                         # 四隅の柱
-        box((12, 3, 1), (15, 8, 4), 'dark', faces=UP_SIDES),
-        box((1, 3, 12), (4, 8, 15), 'dark', faces=UP_SIDES),
-        box((12, 3, 12), (15, 8, 15), 'dark', faces=UP_SIDES),
-        box((4, 3, 4), (12, 6, 12), 'panel', faces=UP_SIDES),                                      # 胴
-        box((2.5, 6, 2.5), (13.5, 9, 13.5), 'side', faces=('north', 'east', 'south', 'west'), glow=True),
-        box((2.5, 6, 2.5), (13.5, 9, 13.5), 'emit', faces=('up',), glow=True),
+    """大型（高さ9）: 星図の台、四隅の短い柱、まん中の胴、上に大きな光の口。"""
+    tx = {'side': 'galaxy_emitter_side_grand', 'top': 'galaxy_emitter_grand', 'dark': 'raid_dark'}
+    els = [box((0, 0, 0), (16, 3, 16), 'side', per_face={'up': 'top', 'down': 'dark'})]          # 台
+    for x, z in ((1, 1), (12, 1), (1, 12), (12, 12)):                                            # 四隅の柱
+        els.append(box((x, 3, z), (x + 3, 6, z + 3), 'side', faces=UP_SIDES, per_face={'up': 'top'}))
+    els += [
+        box((4, 3, 4), (12, 6, 12), 'side', faces=('north', 'east', 'south', 'west')),           # 胴
+        box((2, 6, 2), (14, 9, 14), 'side', per_face={'up': 'top', 'down': 'dark'}, glow=True),  # 光の口
     ]
-    return model(tx, els, 'raid_panel')
+    return model(tx, els, 'galaxy_emitter_side_grand')
 
 
 BUILDERS = {'galaxy_projector': projector, 'grand_galaxy_projector': grand_projector}
@@ -196,8 +272,8 @@ def models(ctx):
     write = ctx['write_json']
     assets = Path(ctx['ASSETS'])
     tb = assets / 'textures' / 'block'
-    for name, im in {'galaxy_emitter': tex_emitter(), 'galaxy_emitter_side': tex_emitter_side(),
-                     'galaxy_star_plate': tex_star_plate()}.items():
+    for name, im in {'galaxy_emitter': tex_projector_top(), 'galaxy_emitter_side': tex_projector_side(),
+                     'galaxy_emitter_grand': tex_grand_top(), 'galaxy_emitter_side_grand': tex_grand_side()}.items():
         art16.save(im, tb / f'{name}.png')
     for iid, make in BUILDERS.items():
         write(assets / 'models' / 'block' / f'{iid}.json', make())

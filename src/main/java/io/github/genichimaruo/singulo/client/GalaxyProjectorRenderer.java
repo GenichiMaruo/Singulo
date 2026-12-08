@@ -52,14 +52,14 @@ public class GalaxyProjectorRenderer implements BlockEntityRenderer<GalaxyProjec
         float time = be.getLevel().getGameTime() + pt;
         Quaternionf camera = Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
         VertexConsumer vc = GlowDepth.of(buffers, FxDraw.WHITE);
-        float top = large ? 0.6F : 0.4F;
+        float top = large ? 9 / 16F : 7 / 16F;
         float flicker = 0.9F + 0.06F * Mth.sin(time * 0.31F) + 0.04F * Mth.sin(time * 1.7F);
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
         // 台の光の口（銀河を覚えていなければ、これだけがかすかに光る）
         pose.pushPose();
         pose.translate(0, top + 0.01F, 0);
-        float mouth = large ? 0.42F : 0.2F;
+        float mouth = large ? 0.34F : 0.22F;
         FxDraw.ring(pose.last(), vc, mouth * 0.4F, mouth, HOLO, be.has() ? 150 : 50, 0);
         pose.popPose();
         if (!be.has()) {
