@@ -97,7 +97,7 @@ def stage_of(name):
             '遺構の照明（紅）': 5, '番人の投影核': 3, '縮退核': 4, '精密アクチュエーター': 4, '融合回路': 4, '携帯ジャマー': 4, '残響の断章': 5, '重力の断章': 5, '地平線の断章': 5,
             '渦の断章': 5, '記録者の光輪': 5, '残光の翼': 5, '小型クリスタルメモリ（光刃型）': 2, '小型クリスタルメモリ（鞭型）': 2,
             '小型クリスタルメモリ（光剣型）': 2, '小型クリスタルメモリ（斧型）': 4, '小型クリスタルメモリ（ビット型）': 4,
-            '小型クリスタルメモリ（射撃型）': 4, '小型クリスタルメモリ（放電型）': 5, '小型クリスタルメモリ（換装型）': 4, 'ドローン用クリスタルメモリ': 2,
+            '小型クリスタルメモリ（射撃型）': 4, '小型クリスタルメモリ（放電型）': 5, '小型クリスタルメモリ（換装型）': 4, '小型クリスタルメモリ（支援型）': 3, 'ドローン用クリスタルメモリ': 2,
             'ドローン用クリスタルメモリ（ジェット型）': 3, 'ドローン用クリスタルメモリ（反重力型）': 4}.get(name, 1)
 
 
@@ -966,6 +966,7 @@ UI_LANG = {
     'gui.singulo.android.nickname.katana': ('ルージュ', 'Rouge'),
     'gui.singulo.android.nickname.spark': ('エクレール', 'Eclair'),
     'gui.singulo.android.nickname.shift': ('ルナール', 'Renard'),
+    'gui.singulo.android.nickname.medic': ('メリス', 'Melisse'),
     'gui.singulo.android.rename': ('クリックで名前を変える', 'Click to rename'),
     'gui.singulo.android.dismantle': ('解体する（2回押す）', 'Dismantle (press twice)'),
     'gui.singulo.android.rename.reset': ('名前を元に戻す', 'Reset name'),
@@ -1556,6 +1557,7 @@ UI_LANG = {
     'entity.singulo.katana_android': ('刀型アンドロイド「ルージュ」', 'Katana Android "Rouge"'),
     'entity.singulo.spark_android': ('放電型アンドロイド「エクレール」', 'Spark Android "Eclair"'),
     'entity.singulo.shift_android': ('換装型アンドロイド「ルナール」', 'Shift Android "Renard"'),
+    'entity.singulo.medic_android': ('支援型アンドロイド「メリス」', 'Medic Android "Melisse"'),
     'entity.singulo.android_crescent': ('斬撃波', 'Crescent Slash'),
     'entity.singulo.android_laser': ('光柱', 'Light Pillar'),
     'entity.singulo.horizon_warden': ('ホライズン・ウォーデン', 'Horizon Warden'),
@@ -1736,6 +1738,7 @@ UI_LANG = {
     'item.singulo.katana_android_spawn_egg': ('刀型アンドロイドのスポーンエッグ', 'Katana Android Spawn Egg'),
     'item.singulo.spark_android_spawn_egg': ('放電型アンドロイドのスポーンエッグ', 'Spark Android Spawn Egg'),
     'item.singulo.shift_android_spawn_egg': ('換装型アンドロイドのスポーンエッグ', 'Shift Android Spawn Egg'),
+    'item.singulo.medic_android_spawn_egg': ('支援型アンドロイドのスポーンエッグ', 'Medic Android Spawn Egg'),
     'gui.singulo.detector.result': ('重力波を検出: %s、%s', 'Gravitational waves detected: %s, %s'),
     'gui.singulo.detector.none': ('重力異常は見つからなかった', 'No gravity anomaly found'),
     'gui.singulo.detector.no_power': ('観測には %s FE が必要', 'An observation needs %s FE'),
@@ -2236,7 +2239,7 @@ def textures():
     save(portable_printer.entity_texture(), te / 'portable_printer.png')
     save(portable_printer.entity_texture(portable_printer.MK2), te / 'portable_printer_2.png')
     for egg in ('blade_android', 'whip_android', 'saber_android', 'axe_android', 'bit_android', 'gunner_android', 'katana_android',
-                'spark_android', 'shift_android'):
+                'spark_android', 'shift_android', 'medic_android'):
         write_json(ASSETS / 'models' / 'item' / f'{egg}_spawn_egg.json', {'parent': 'minecraft:item/template_spawn_egg'})
 
     # 遺構の建材: 同じ白いパネルが黄ばみ、ひび割れ、苔に覆われたもの
@@ -3329,6 +3332,11 @@ SOUNDS = {
     'android.spark_supply': ('android/spark_supply', '放電型が仲間へ給電する', 'Spark Android shares power', 12),
     'android.spark_link': ('android/spark_supply', '放電型が電力を注ぎ足す', 'Spark Android lends charge', 16),
     'android.spark_play': (('block/copper_bulb/toggle',), '指先で火花がはじける', 'Fingertip sparks snap', 8),
+    # 支援型（0.26.0）
+    'android.medic_repair': (('block/amethyst/resonate1', 'block/amethyst/resonate2'), '支援型が仲間を修理する', 'Medic Android repairs an ally', 16),
+    'android.medic_barrier': (('block/beacon/activate',), '支援型が障壁を張る', 'Medic Android raises a barrier', 24),
+    'android.medic_feed': ('android/spark_supply', '支援型が仲間へ給電する', 'Medic Android shares power', 12),
+    'android.medic_prod': ('boss/nine_tails_mortar_land', '照射器の電撃がはじける', 'Emitter jolt snaps', 16),
     'ergosphere_leviathan.memory_discharge': ('machine/keraunos_tower_discharge', '残骸から放電が走る', 'Wreck discharges', 32),
     'ergosphere_leviathan.burst': ('boss/horizon_warden_shockwave', '床が裂けて何かが噴き上がる', 'Something bursts from the floor', 64),
     'ergosphere_leviathan.rise': ('boss/ergosphere_leviathan_rise', '大蛇が渦を巻いて昇る', 'The Leviathan spirals upward', 48),
@@ -4358,6 +4366,7 @@ TAB_GROUPS = [
         'android_armor_plate', 'android_armor_plate_2', 'android_armor_plate_3', 'android_weapon_module', 'android_weapon_module_2', 'android_weapon_module_3', 'heavy_strike_module', 'rapid_strike_module', 'drain_module', 'piercing_module', 'frost_module', 'warden_breaker_module',
         'android_memory_blade', 'android_memory_whip', 'android_memory_saber',
         'android_memory_axe', 'android_memory_bit', 'android_memory_gunner', 'android_memory_katana', 'android_memory_spark', 'android_memory_shift',
+        'android_memory_medic',
         'android_work_console', 'android_supply_port', 'android_delivery_port', 'android_recipe_rack',
         'android_workbench', 'advanced_android_workbench', 'quantum_android_workbench',
         'work_location_card', 'area_card', 'survey_glasses', 'recipe_card', 'procedure_card', 'program_card',
@@ -4478,6 +4487,7 @@ TAB_GROUPS = [
     ('スポーンエッグ', [
         'blade_android_spawn_egg', 'whip_android_spawn_egg', 'saber_android_spawn_egg', 'axe_android_spawn_egg',
         'bit_android_spawn_egg', 'shift_android_spawn_egg', 'gunner_android_spawn_egg', 'katana_android_spawn_egg', 'spark_android_spawn_egg',
+        'medic_android_spawn_egg',
         'security_drone_spawn_egg',
         # ボスのスポーンエッグはタブに出さない（/give でだけ渡す。Java の SinguloItems.HIDDEN）
     ]),

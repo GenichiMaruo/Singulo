@@ -2022,6 +2022,46 @@
       }
     ]
   },
+  "android.medic_repair": {
+    "subtitle": "subtitles.singulo.android.medic_repair",
+    "sounds": [
+      {
+        "name": "minecraft:block/amethyst/resonate1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:block/amethyst/resonate2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "android.medic_barrier": {
+    "subtitle": "subtitles.singulo.android.medic_barrier",
+    "sounds": [
+      {
+        "name": "minecraft:block/beacon/activate",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "android.medic_feed": {
+    "subtitle": "subtitles.singulo.android.medic_feed",
+    "sounds": [
+      {
+        "name": "singulo:android/spark_supply",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "android.medic_prod": {
+    "subtitle": "subtitles.singulo.android.medic_prod",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_mortar_land",
+        "attenuation_distance": 16
+      }
+    ]
+  },
   "ergosphere_leviathan.memory_discharge": {
     "subtitle": "subtitles.singulo.ergosphere_leviathan.memory_discharge",
     "sounds": [

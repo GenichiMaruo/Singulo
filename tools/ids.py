@@ -429,6 +429,7 @@ MOD = {
     '小型クリスタルメモリ（刀型）': ('android_memory_katana', 'Compact Crystal Memory (Katana)', 'item'),
     '小型クリスタルメモリ（放電型）': ('android_memory_spark', 'Compact Crystal Memory (Spark)', 'item'),
     '小型クリスタルメモリ（換装型）': ('android_memory_shift', 'Compact Crystal Memory (Shift)', 'item'),
+    '小型クリスタルメモリ（支援型）': ('android_memory_medic', 'Compact Crystal Memory (Medic)', 'item'),
     '封印コンソール': ('seal_console', 'Seal Console', 'ruin_block'),
     '番人の封印核': ('guardian_core', 'Guardian Seal Core', 'boss_block'),
     '残響投影器': ('echo_projector', 'Echo Projector', 'boss_block'),

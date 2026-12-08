@@ -300,6 +300,9 @@ public final class SinguloItems {
     /** 換装型のスポーンエッグ（隠し型。一覧には出さない。/give で取る）。 */
     public static final DeferredItem<DeferredSpawnEggItem> SHIFT_ANDROID_SPAWN_EGG = ITEMS.register("shift_android_spawn_egg",
             () -> new DeferredSpawnEggItem(SinguloEntities.SHIFT_ANDROID, 0xC6E8C8, 0x96E6FF, new Item.Properties()));
+    /** 支援型のスポーンエッグ（0.26.0）。 */
+    public static final DeferredItem<DeferredSpawnEggItem> MEDIC_ANDROID_SPAWN_EGG = ITEMS.register("medic_android_spawn_egg",
+            () -> new DeferredSpawnEggItem(SinguloEntities.MEDIC_ANDROID, 0xF6D6DE, 0x7CFFC0, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> HORIZON_WARDEN_SPAWN_EGG = ITEMS.register("horizon_warden_spawn_egg",
             () -> new DeferredSpawnEggItem(SinguloEntities.HORIZON_WARDEN, 0xECEEF0, 0xE86060, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> ECHO_SENTINEL_SPAWN_EGG = ITEMS.register("echo_sentinel_spawn_egg",
@@ -704,6 +707,7 @@ public final class SinguloItems {
         TAB_ORDER.add(SABER_ANDROID_SPAWN_EGG);
         TAB_ORDER.add(AXE_ANDROID_SPAWN_EGG);
         TAB_ORDER.add(BIT_ANDROID_SPAWN_EGG);
+        TAB_ORDER.add(MEDIC_ANDROID_SPAWN_EGG);
         for (var lamp : java.util.List.of(SinguloBlocks.RUIN_LAMP_AMBER, SinguloBlocks.RUIN_LAMP_VERDANT, SinguloBlocks.RUIN_LAMP_VIOLET,
                 SinguloBlocks.RUIN_LAMP_CRIMSON)) {
             block(lamp, 1);

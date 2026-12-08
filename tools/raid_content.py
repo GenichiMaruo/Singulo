@@ -248,6 +248,8 @@ UI = {
     'gui.singulo.lure_beacon.shield_down': ('シールドの電力が尽きた。%s秒間守りが切れる', 'The shield ran dry and is down for %s s'),
     'gui.singulo.lure_beacon.commander_down': ('指揮官を倒した。ビーコンの画面で防衛素材を1つ選べる', 'Commander defeated. Pick a defense material on the beacon screen'),
     'gui.singulo.lure_beacon.recovered': ('持ち去られた物を取り返した', 'You took back the stolen items'),
+    'gui.singulo.lure_beacon.medic_memory': ('指揮官の残骸から、支援型アンドロイドの設計メモリが見つかった（報酬の枠）',
+                                             'A Medic Android design memory was found in the commander\'s wreck (reward slots)'),
     'gui.singulo.android.intercept.on': ('防衛戦: 迎撃に参加する', 'Base defense: joins the interception'),
     'gui.singulo.android.intercept.off': ('防衛戦: 今の作業を続ける', 'Base defense: keeps its current task'),
     'gui.singulo.android.intercept.hint': ('迎撃に参加する護衛は、ビーコンの範囲にいれば作業を中断して部隊を迎え撃ち、終われば戻る。続ける護衛は、打ってきた相手にだけ応じる',
@@ -406,9 +408,14 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
     ('guards', '護衛のアンドロイド',
      '護衛のアンドロイドは、ビーコンの参加範囲に入った部隊を迎え撃ちに出ます。'
      'アンドロイドの画面の照準のボタンで迎撃を切ると、自分や主人を襲った相手だけに応戦します。\n'
-     'プログラムでは raid_wave()（今の波）、raid_core()（ビーコンの耐久 %）、raid_next()（次の波までの秒数）で、近くの防衛戦の様子を読めます。',
+     'プログラムでは raid_wave()（今の波）、raid_core()（ビーコンの耐久 %）、raid_next()（次の波までの秒数）で、近くの防衛戦の様子を読めます。\n'
+     '10波目以降で指揮官を倒すと、その防衛戦で1つ、支援型アンドロイド「メリス」の設計メモリが報酬の枠に入ります。メリスは戦うのが苦手な代わりに、'
+     '同じ持ち主のアンドロイドを修理し、充電の少ない仲間へ給電し、危ない仲間や持ち主に障壁（衝撃吸収）を張ります。',
      'Guard androids',
      'Guard androids head out to meet strike forces that enter the beacon\'s range. '
      'Turn interception off with the crosshair button on the android screen and they only answer whoever attacks them or their owner.\n'
-     'Programs can read a nearby defense with raid_wave() (current wave), raid_core() (beacon integrity in %) and raid_next() (seconds to the next wave).'),
+     'Programs can read a nearby defense with raid_wave() (current wave), raid_core() (beacon integrity in %) and raid_next() (seconds to the next wave).\n'
+     'Defeating a commander at wave 10 or later puts one design memory for the Medic Android "Melisse" into the reward slots, once per defense. '
+     'Melisse is a poor fighter, but repairs androids with the same owner, shares power with allies running low, '
+     'and raises barriers (absorption) on allies or owners in danger.'),
 ])

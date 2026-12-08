@@ -18464,12 +18464,16 @@
     "translation": "호위 안드로이드"
   },
   "guide.singulo.base_defense.guards.body": {
-    "source": "Guard androids head out to meet strike forces that enter the beacon's range. Turn interception off with the crosshair button on the android screen and they only answer whoever attacks them or their owner.\nPrograms can read a nearby defense with raid_wave() (current wave), raid_core() (beacon integrity in %) and raid_next() (seconds to the next wave).",
-    "translation": "호위 안드로이드는 비콘의 참가 범위에 들어온 부대를 맞아 싸우러 나갑니다. 안드로이드 화면의 조준 버튼으로 요격을 끄면, 자신이나 주인을 공격한 상대에게만 응합니다.\n프로그램에서는 raid_wave()(현재 웨이브), raid_core()(비콘 내구도 %), raid_next()(다음 웨이브까지의 초)로 근처 방어전의 상황을 읽을 수 있습니다."
+    "source": "Guard androids head out to meet strike forces that enter the beacon's range. Turn interception off with the crosshair button on the android screen and they only answer whoever attacks them or their owner.\nPrograms can read a nearby defense with raid_wave() (current wave), raid_core() (beacon integrity in %) and raid_next() (seconds to the next wave).\nDefeating a commander at wave 10 or later puts one design memory for the Medic Android \"Melisse\" into the reward slots, once per defense. Melisse is a poor fighter, but repairs androids with the same owner, shares power with allies running low, and raises barriers (absorption) on allies or owners in danger.",
+    "translation": "호위 안드로이드는 비콘의 참가 범위에 들어온 부대를 맞아 싸우러 나갑니다. 안드로이드 화면의 조준 버튼으로 요격을 끄면, 자신이나 주인을 공격한 상대에게만 응합니다.\n프로그램에서는 raid_wave()(현재 웨이브), raid_core()(비콘 내구도 %), raid_next()(다음 웨이브까지의 초)로 근처 방어전의 상황을 읽을 수 있습니다.\n10웨이브 이후에 지휘관을 쓰러뜨리면, 방어전마다 1개씩 지원형 안드로이드 \"멜리스\"의 설계 메모리가 보상 칸에 들어갑니다. 멜리스는 싸움에는 서툴지만, 같은 주인의 안드로이드를 수리하고, 충전이 부족한 동료에게 급전하며, 위험한 동료나 주인에게 장벽(피해 흡수)을 펼칩니다."
   },
   "block.singulo.raid_hologram": {
     "source": "Hologram Scaffold",
     "translation": "홀로그램 발판"
+  },
+  "desc.singulo.android_memory_medic": {
+    "source": "A compact crystal memory holding the design of the Medic Android. A mint cross of light slowly pulses inside its crystal. Defeating a commander at wave 10 or later in a base defense puts one into the beacon's reward slots, once per defense. Put it in an Android Assembly Station to print that design (it is not used up).",
+    "translation": "지원형 안드로이드의 설계를 기록한 소형 크리스털 메모리. 결정 속에서 민트빛 십자가 천천히 맥동한다. 거점 방어전의 10웨이브 이후에 지휘관을 쓰러뜨리면, 방어전마다 1개가 비콘의 보상 칸에 들어간다. 안드로이드 조립 스테이션에 넣으면 그 형을 출력할 수 있다(소모되지 않음)."
   },
   "desc.singulo.anti_air_laser_tower": {
     "source": "A powered anti-air tower. Every half second it fires a laser at a visible airborne enemy within 32 blocks (3,000 FE per shot). It targets ruin security drones (strike-force carriers and hunters) first, then flyers such as phantoms, ghasts, vexes and blazes, and enemies with at least 3 blocks of air below them. It ignores enemies on the ground, and works outside defenses and on other mods' enemies too.",
@@ -18562,6 +18566,14 @@
   "desc.singulo.high_threat_lure_catalyst_5": {
     "source": "A Lure Catalyst boosted with Tactical Composite and the four defense materials. Load it into a Lure Beacon to call a high-threat stage 5 strike force: +25% health and +15% attack. Each reward draw rolls twice for ruin materials and has a 9% chance to grant one defense material. One is used per defense.",
     "translation": "전술 복합재와 4가지 방어 재료로 신호를 강화한 유인 촉매. 유인 비콘에 넣고 시작하면 5단계 고위협 부대가 옵니다. 부대의 체력은 25%, 공격은 15% 오릅니다. 보상 추첨마다 폐허 재료를 두 번 뽑고, 9% 확률로 방어 재료 1개를 얻습니다. 시작할 때마다 1개를 씁니다."
+  },
+  "entity.singulo.medic_android": {
+    "source": "Medic Android \"Melisse\"",
+    "translation": "지원형 안드로이드 \"멜리스\""
+  },
+  "gui.singulo.android.nickname.medic": {
+    "source": "Melisse",
+    "translation": "멜리스"
   },
   "gui.singulo.lure_beacon.log": {
     "source": "Defense log",
@@ -18659,6 +18671,10 @@
     "source": "High threat",
     "translation": "고위협"
   },
+  "gui.singulo.lure_beacon.medic_memory": {
+    "source": "A Medic Android design memory was found in the commander's wreck (reward slots)",
+    "translation": "지휘관의 잔해에서 지원형 안드로이드의 설계 메모리를 찾았습니다(보상 칸)"
+  },
   "howto.singulo.high_threat_lure_catalyst_5": {
     "source": "Made in: Precision Assembler (stage 5)",
     "translation": "제작: 정밀 조립기(5단계)"
@@ -18711,9 +18727,37 @@
     "source": "Made in: Crafting Table (stage 3)",
     "translation": "제작: 작업대(3단계)"
   },
+  "item.singulo.android_memory_medic": {
+    "source": "Compact Crystal Memory (Medic)",
+    "translation": "소형 크리스털 메모리(지원형)"
+  },
+  "item.singulo.medic_android_spawn_egg": {
+    "source": "Medic Android Spawn Egg",
+    "translation": "지원형 안드로이드 생성 알"
+  },
+  "subtitles.singulo.android.medic_barrier": {
+    "source": "Medic Android raises a barrier",
+    "translation": "지원형 안드로이드가 장벽을 펼친다"
+  },
+  "subtitles.singulo.android.medic_feed": {
+    "source": "Medic Android shares power",
+    "translation": "지원형 안드로이드가 동료에게 급전한다"
+  },
+  "subtitles.singulo.android.medic_prod": {
+    "source": "Emitter jolt snaps",
+    "translation": "조사기의 전격이 튄다"
+  },
+  "subtitles.singulo.android.medic_repair": {
+    "source": "Medic Android repairs an ally",
+    "translation": "지원형 안드로이드가 동료를 수리한다"
+  },
   "subtitles.singulo.anti_air.fire": {
     "source": "Anti-air laser fires",
     "translation": "대공 레이저 발사"
+  },
+  "summary.singulo.android_memory_medic": {
+    "source": "The design for printing Medic Androids.",
+    "translation": "지원형 안드로이드를 출력할 수 있는 설계."
   },
   "summary.singulo.anti_air_laser_tower": {
     "source": "Shoots only airborne enemies, such as drones and flyers, with power.",

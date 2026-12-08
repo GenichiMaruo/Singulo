@@ -50,7 +50,8 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         GUNNER("gunner_android", GunnerAndroid.ACCENT, AndroidModel.GUNNER_LAYER, false),
         KATANA("katana_android", KatanaAndroid.ACCENT, AndroidModel.KATANA_LAYER, false),
         SPARK("spark_android", SparkAndroid.ACCENT, AndroidModel.SPARK_LAYER, false),
-        SHIFT("shift_android", io.github.genichimaruo.singulo.android.ShiftAndroid.ACCENT, AndroidModel.SHIFT_LAYER, false);
+        SHIFT("shift_android", io.github.genichimaruo.singulo.android.ShiftAndroid.ACCENT, AndroidModel.SHIFT_LAYER, false),
+        MEDIC("medic_android", io.github.genichimaruo.singulo.android.MedicAndroid.ACCENT, AndroidModel.MEDIC_LAYER, false);
 
         final ResourceLocation texture;
         final ResourceLocation glow;
@@ -111,6 +112,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         addLayer(new Katana(this));
         addLayer(new SparkLayer(this));
         addLayer(new ShiftLayer(this));
+        addLayer(new MedicLayer(this));
         addLayer(new Solar(this));
         addLayer(new RaidCommanderLayer(this));          // 防衛戦の指揮官の背中の光の陣
         addLayer(new Pickaxe(this));
@@ -197,6 +199,9 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         }
         if (android instanceof BitAndroid bit) {
             renderBits(bit, partialTick, pose, buffers, light);
+        }
+        if (android instanceof io.github.genichimaruo.singulo.android.MedicAndroid medic) {
+            MedicGear.renderFx(medic, partialTick, pose, buffers, entityRenderDispatcher.cameraOrientation());
         }
         if (android instanceof GunnerAndroid gun && gun.shotFlash() > 0) {
             // 小型銃の光弾の跡（撃った直後だけ、だんだん細く薄く）と、銃口の光
@@ -1682,6 +1687,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                 case SPARK -> 0x4A4E58;
                 case SHIFT -> 0xC6E8C8;
                 case BIT -> 0x323A62;
+                case MEDIC -> 0xF6D6DE;
             };
         }
 
@@ -3362,6 +3368,21 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
             if (android instanceof SparkAndroid spark) {
                 SparkGear.renderGear(getParentModel(), pose, buffers, light, spark, partialTick, age);
                 sparkAnchors = SparkGear.anchors(getParentModel(), new org.joml.Matrix4f(base).invert().mul(pose.last().pose()));
+            }
+        }
+    }
+
+    /** 支援型の装備（救護の背嚢の印と、右腕の照射器）。 */
+    final class MedicLayer extends RenderLayer<RuinAndroid, AndroidModel> {
+        MedicLayer(RenderLayerParent<RuinAndroid, AndroidModel> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buffers, int light, RuinAndroid android, float limbSwing, float limbSwingAmount,
+                           float partialTick, float age, float netHeadYaw, float headPitch) {
+            if (android instanceof io.github.genichimaruo.singulo.android.MedicAndroid medic && android.printed()) {
+                MedicGear.renderGear(getParentModel(), pose, buffers, light, medic, partialTick, age);
             }
         }
     }

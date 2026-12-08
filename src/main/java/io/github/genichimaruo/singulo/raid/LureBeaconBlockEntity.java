@@ -181,6 +181,10 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     private boolean marksDirty;
     /** 指揮官を倒して、まだ選んでいない報酬の数。 */
     private int choices;
+    /** この防衛戦で、支援型の設計メモリを渡したか（10波目以降の指揮官で1つ。0.26.0）。 */
+    private boolean medicGiven;
+    /** 支援型の設計メモリが出る、指揮官を倒した波の下限。 */
+    public static final int MEDIC_WAVE = 10;
     /** 防衛記録（保存し、画面を開いている人に送る。0.26.0）。 */
     private final RaidLog log = new RaidLog();
     private boolean logDirty;
@@ -630,6 +634,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         pending.clear();
         state = ACTIVE;
         track(true);
+        medicGiven = false;
         log.beginRun(stage, threat);
         logChanged();
         nextWaveAt = level.getGameTime() + FIRST_WAVE_DELAY;
@@ -1366,8 +1371,17 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         if (be != null && be.active() && be.session == a.raidSession() && a.raidCommander()) {
             be.choices++;                               // 指揮官を倒した: 防衛素材を1つ選べる
             be.tell((ServerLevel) be.getLevel(), Component.translatable("gui.singulo.lure_beacon.commander_down").withStyle(ChatFormatting.GOLD), false);
+            be.giveMedicMemory(level);
             be.setChanged();
         }
+    }
+
+    /** 10波目以降で指揮官を倒した: その防衛戦で1つ、支援型の設計メモリを報酬の枠へ入れる（入りきらなければ待つ）。 */
+    public void giveMedicMemory(ServerLevel level) {
+        if (medicGiven || wave < MEDIC_WAVE) return;
+        medicGiven = true;
+        deposit(new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id(io.github.genichimaruo.singulo.android.AndroidKind.MEDIC.memoryId()))));
+        tell(level, Component.translatable("gui.singulo.lure_beacon.medic_memory").withStyle(ChatFormatting.LIGHT_PURPLE), false);
     }
 
     // ------------------------------------------------------------------ 見た目・知らせ
@@ -1436,6 +1450,11 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         nextWaveAt = Math.min(nextWaveAt, level.getGameTime() + interval);
     }
 
+    /** テスト用: 今の波を決める（波は来ないまま）。 */
+    public void setWaveForTest(int n) {
+        wave = Math.max(0, n);
+    }
+
     /** テスト用: 起動した人を決める。 */
     public void setStarterForTest(@Nullable UUID id) {
         starter = id;
@@ -1495,6 +1514,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         tag.putInt("zone", zoneRadius);
         tag.put("marks", saveMarks());
         tag.putInt("choices", choices);
+        tag.putBoolean("medic_given", medicGiven);
         tag.putLongArray("holograms", holograms.stream().mapToLong(BlockPos::asLong).toArray());
     }
 
@@ -1558,6 +1578,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         }
         starter = tag.hasUUID("starter") ? tag.getUUID("starter") : null;
         choices = Math.max(0, tag.getInt("choices"));
+        medicGiven = tag.getBoolean("medic_given");
         state = Mth.clamp(tag.getInt("state"), IDLE, ACTIVE);
         stage = RaidWaves.clampStage(tag.getInt("stage"));
         threat = tag.getBoolean("threat");

@@ -18464,12 +18464,16 @@
     "translation": "护卫仿生人"
   },
   "guide.singulo.base_defense.guards.body": {
-    "source": "Guard androids head out to meet strike forces that enter the beacon's range. Turn interception off with the crosshair button on the android screen and they only answer whoever attacks them or their owner.\nPrograms can read a nearby defense with raid_wave() (current wave), raid_core() (beacon integrity in %) and raid_next() (seconds to the next wave).",
-    "translation": "护卫仿生人会出击迎战进入信标参与范围的部队。用仿生人界面的准星按钮关闭迎击后，它只会回应攻击自己或主人的对象。\n在程序中，可以用 raid_wave()（当前波次）、raid_core()（信标耐久 %）、raid_next()（距下一波的秒数）读取附近防卫战的状况。"
+    "source": "Guard androids head out to meet strike forces that enter the beacon's range. Turn interception off with the crosshair button on the android screen and they only answer whoever attacks them or their owner.\nPrograms can read a nearby defense with raid_wave() (current wave), raid_core() (beacon integrity in %) and raid_next() (seconds to the next wave).\nDefeating a commander at wave 10 or later puts one design memory for the Medic Android \"Melisse\" into the reward slots, once per defense. Melisse is a poor fighter, but repairs androids with the same owner, shares power with allies running low, and raises barriers (absorption) on allies or owners in danger.",
+    "translation": "护卫仿生人会出击迎战进入信标参与范围的部队。用仿生人界面的准星按钮关闭迎击后，它只会回应攻击自己或主人的对象。\n在程序中，可以用 raid_wave()（当前波次）、raid_core()（信标耐久 %）、raid_next()（距下一波的秒数）读取附近防卫战的状况。\n在第10波及以后击败指挥官时，每场防卫战会有1个支援型仿生人“梅莉丝”的设计存储器放入奖励栏。梅莉丝不擅长战斗，但会修理同一主人的仿生人，为电量不足的同伴供电，并为陷入危险的同伴或主人展开屏障（伤害吸收）。"
   },
   "block.singulo.raid_hologram": {
     "source": "Hologram Scaffold",
     "translation": "全息脚手架"
+  },
+  "desc.singulo.android_memory_medic": {
+    "source": "A compact crystal memory holding the design of the Medic Android. A mint cross of light slowly pulses inside its crystal. Defeating a commander at wave 10 or later in a base defense puts one into the beacon's reward slots, once per defense. Put it in an Android Assembly Station to print that design (it is not used up).",
+    "translation": "记录支援型仿生人设计的小型水晶存储器。晶体中，薄荷色的光之十字缓缓脉动。在据点防卫战第10波及以后击败指挥官时，每场防卫战会有1个放入信标的奖励栏。放入仿生人组装站即可打印该型号（不会消耗）。"
   },
   "desc.singulo.anti_air_laser_tower": {
     "source": "A powered anti-air tower. Every half second it fires a laser at a visible airborne enemy within 32 blocks (3,000 FE per shot). It targets ruin security drones (strike-force carriers and hunters) first, then flyers such as phantoms, ghasts, vexes and blazes, and enemies with at least 3 blocks of air below them. It ignores enemies on the ground, and works outside defenses and on other mods' enemies too.",
@@ -18562,6 +18566,14 @@
   "desc.singulo.high_threat_lure_catalyst_5": {
     "source": "A Lure Catalyst boosted with Tactical Composite and the four defense materials. Load it into a Lure Beacon to call a high-threat stage 5 strike force: +25% health and +15% attack. Each reward draw rolls twice for ruin materials and has a 9% chance to grant one defense material. One is used per defense.",
     "translation": "用战术复合材和4种防御材料强化了信号的诱引催化剂。放入诱引信标启动后，会来阶段5的高威胁部队。部队的生命值提高25%，攻击提高15%。每次奖励抽取会抽两次废墟材料，并有9%的几率获得1个防御材料。每次启动消耗1个。"
+  },
+  "entity.singulo.medic_android": {
+    "source": "Medic Android \"Melisse\"",
+    "translation": "支援型仿生人“梅莉丝”"
+  },
+  "gui.singulo.android.nickname.medic": {
+    "source": "Melisse",
+    "translation": "梅莉丝"
   },
   "gui.singulo.lure_beacon.log": {
     "source": "Defense log",
@@ -18659,6 +18671,10 @@
     "source": "High threat",
     "translation": "高威胁"
   },
+  "gui.singulo.lure_beacon.medic_memory": {
+    "source": "A Medic Android design memory was found in the commander's wreck (reward slots)",
+    "translation": "从指挥官的残骸中找到了支援型仿生人的设计存储器（奖励栏）"
+  },
   "howto.singulo.high_threat_lure_catalyst_5": {
     "source": "Made in: Precision Assembler (stage 5)",
     "translation": "制作：精密组装台（阶段5）"
@@ -18711,9 +18727,37 @@
     "source": "Made in: Crafting Table (stage 3)",
     "translation": "制作：工作台（阶段3）"
   },
+  "item.singulo.android_memory_medic": {
+    "source": "Compact Crystal Memory (Medic)",
+    "translation": "小型水晶存储器（支援型）"
+  },
+  "item.singulo.medic_android_spawn_egg": {
+    "source": "Medic Android Spawn Egg",
+    "translation": "支援型仿生人刷怪蛋"
+  },
+  "subtitles.singulo.android.medic_barrier": {
+    "source": "Medic Android raises a barrier",
+    "translation": "支援型仿生人展开屏障"
+  },
+  "subtitles.singulo.android.medic_feed": {
+    "source": "Medic Android shares power",
+    "translation": "支援型仿生人为同伴供电"
+  },
+  "subtitles.singulo.android.medic_prod": {
+    "source": "Emitter jolt snaps",
+    "translation": "照射器的电击迸裂"
+  },
+  "subtitles.singulo.android.medic_repair": {
+    "source": "Medic Android repairs an ally",
+    "translation": "支援型仿生人修理同伴"
+  },
   "subtitles.singulo.anti_air.fire": {
     "source": "Anti-air laser fires",
     "translation": "防空激光射击"
+  },
+  "summary.singulo.android_memory_medic": {
+    "source": "The design for printing Medic Androids.",
+    "translation": "可打印支援型仿生人的设计。"
   },
   "summary.singulo.anti_air_laser_tower": {
     "source": "Shoots only airborne enemies, such as drones and flyers, with power.",
