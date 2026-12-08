@@ -27,8 +27,6 @@ final class MedicGear {
     private MedicGear() {}
 
     static void renderGear(AndroidModel m, PoseStack pose, MultiBufferSource buffers, int light, MedicAndroid medic, float partialTick, float age) {
-        VertexConsumer body = buffers.getBuffer(RenderType.entityCutoutNoCull(FxDraw.WHITE));
-        VertexConsumer fx = AndroidWeaponLight.lightning(buffers, AndroidWeaponLight.Layer.GLOW);
         boolean busy = medic.beamFlash() > 0 || medic.state() == MedicAndroid.STATE_REPAIR || medic.state() == MedicAndroid.STATE_BARRIER;
         float pulse = 0.7F + 0.3F * Mth.sin(age * (busy ? 0.6F : 0.15F));
         int a = (int) ((busy ? 230 : 150) * pulse);
@@ -38,7 +36,9 @@ final class MedicGear {
             pose.pushPose();
             m.toBackpack(pose);
             pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
+            VertexConsumer body = buffers.getBuffer(RenderType.entityCutoutNoCull(FxDraw.WHITE));
             FxDraw.box(pose, body, -2.2F, -6.2F, 3.0F, 2.2F, -1.8F, 3.2F, light, WHITE);
+            VertexConsumer fx = AndroidWeaponLight.lightning(buffers, AndroidWeaponLight.Layer.GLOW);
             AndroidRenderer.glowBox(pose, fx, -0.45F, -5.5F, 3.2F, 0.45F, -2.5F, 3.32F, MedicAndroid.ACCENT, a);
             AndroidRenderer.glowBox(pose, fx, -1.5F, -4.45F, 3.2F, 1.5F, -3.55F, 3.32F, MedicAndroid.ACCENT, a);
             pose.popPose();
@@ -48,9 +48,11 @@ final class MedicGear {
         pose.pushPose();
         m.toRightForearm(pose);
         pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
+        VertexConsumer body = buffers.getBuffer(RenderType.entityCutoutNoCull(FxDraw.WHITE));
         FxDraw.box(pose, body, -1.75F, 2.0F, -1.75F, 1.75F, 4.2F, 1.75F, light, WHITE);
         FxDraw.box(pose, body, -1.85F, 2.6F, -1.85F, 1.85F, 3.0F, 1.85F, light, DARK);              // 継ぎ目の帯
         FxDraw.box(pose, body, -0.7F, 2.4F, -2.35F, 0.7F, 3.8F, -1.75F, light, LIGHT);              // レンズの枠
+        VertexConsumer fx = AndroidWeaponLight.lightning(buffers, AndroidWeaponLight.Layer.GLOW);
         AndroidRenderer.glowBox(pose, fx, -0.45F, 2.65F, -2.45F, 0.45F, 3.55F, -2.3F, MedicAndroid.ACCENT, Math.min(255, a + 20));
         pose.popPose();
     }
