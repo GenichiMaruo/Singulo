@@ -19,6 +19,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
@@ -132,6 +133,15 @@ public final class DronePathGameTests {
      */
     @GameTest(template = "huge", timeoutTicks = 200)
     public static void tiledDroneSearchMatchesTheReferenceSearch(GameTestHelper h) {
+        try {
+            compareSearches(h);
+        } finally {
+            drain(h);
+        }
+        h.succeed();
+    }
+
+    private static void compareSearches(GameTestHelper h) {
         var level = h.getLevel();
         var cells = clutter(h, new Random(0x5160_2600L));
         var random = new Random(26);
@@ -151,7 +161,6 @@ public final class DronePathGameTests {
         h.assertTrue(Reference.search(level, start, sealed) == null && grid(level, start, sealed) == null,
                 "Reached an enclosed cell");
         h.assertTrue(found > compared / 4, "Clutter left too few reachable pairs to compare: " + found);
-        h.succeed();
     }
 
     /** With -PtestBenchmarks=true: time and allocation of the reference and tiled searches on the same field. */
@@ -161,6 +170,15 @@ public final class DronePathGameTests {
             h.succeed();
             return;
         }
+        try {
+            benchmarkSearches(h);
+        } finally {
+            drain(h);
+        }
+        h.succeed();
+    }
+
+    private static void benchmarkSearches(GameTestHelper h) {
         var level = h.getLevel();
         var cells = clutter(h, new Random(0x5160_2600L));
         BlockPos sealed = sealedCell(h);
@@ -183,7 +201,6 @@ public final class DronePathGameTests {
                         + "node_limit reference {} us {} KiB, tiled {} us {} KiB",
                 reference[0] / 1000, reference[1] / 1024, tiled[0] / 1000, tiled[1] / 1024,
                 referenceSealed[0] / 1000, referenceSealed[1] / 1024, tiledSealed[0] / 1000, tiledSealed[1] / 1024);
-        h.succeed();
     }
 
     private static long[] benchmark(ServerLevel level, List<BlockPos[]> cases, boolean reference) {
@@ -212,7 +229,25 @@ public final class DronePathGameTests {
                 DroneRoute.FLOOR_GAP, DroneRoute.FLOOR_COST).find();
     }
 
-    /** Fill the template with obstacles and return the free cells in it (absolute positions). */
+    /** Leaves that never decay into item drops while neighbouring tests run. */
+    private static final BlockState LEAVES = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+
+    /**
+     * Remove the water and lava before their first fluid tick, so they never flow into neighbouring tests.
+     * The searches run in the same tick as the placement.
+     */
+    private static void drain(GameTestHelper h) {
+        for (int x = 0; x < 15; x++) {
+            for (int y = 0; y < 15; y++) {
+                for (int z = 0; z < 15; z++) {
+                    BlockPos p = new BlockPos(x, y, z);
+                    if (!h.getBlockState(p).getFluidState().isEmpty()) h.setBlock(p, Blocks.AIR);
+                }
+            }
+        }
+    }
+
+    /** Fill the template with obstacles and return the free cells in it (absolute positions). Call {@link #drain} after. */
     private static List<BlockPos> clutter(GameTestHelper h, Random random) {
         BlockState bottom = Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
         BlockState upper = Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
@@ -228,7 +263,7 @@ public final class DronePathGameTests {
                     BlockState state = y == 10 && random.nextInt(5) != 0 ? Blocks.SMOOTH_STONE.defaultBlockState()
                             : roll < 18 ? Blocks.STONE.defaultBlockState() : roll < 21 ? bottom : roll < 24 ? upper
                             : roll < 26 ? Blocks.LAVA.defaultBlockState() : roll < 29 ? Blocks.WATER.defaultBlockState()
-                            : roll < 31 ? Blocks.OAK_LEAVES.defaultBlockState() : Blocks.AIR.defaultBlockState();
+                            : roll < 31 ? LEAVES : Blocks.AIR.defaultBlockState();
                     h.setBlock(new BlockPos(x, y, z), state);
                 }
             }
