@@ -67,7 +67,7 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
         }
 
         /** 防衛戦の間、割増なしに動かせる数。 */
-        int allowance(int stage) {
+        public int allowance(int stage) {
             return switch (this) {
                 case TURRET -> RaidWaves.turretAllowance(stage);
                 case JAMMER -> RaidWaves.jammerAllowance(stage);

@@ -4907,6 +4907,38 @@
     "source": "Not formed (surround the core with 8 frames and 12 pylons)",
     "translation": "未成形（用 8 個框架與 12 根支柱圍住核心）"
   },
+  "gui.singulo.glasses.defense.active": {
+    "source": "Under attack: crowding counted within %s blocks (stage %s)",
+    "translation": "防守中：在 %s 格內計算過密（階段 %s）"
+  },
+  "gui.singulo.glasses.defense.idle": {
+    "source": "Idle: during a defense, counts within %s blocks (stage %s)",
+    "translation": "待機中：防守戰期間計算 %s 格內（階段 %s）"
+  },
+  "gui.singulo.glasses.defense.kind": {
+    "source": "%s: %s powered of %s (%s without surcharge)",
+    "translation": "%s：有電 %s / %s 台（不加價 %s）"
+  },
+  "gui.singulo.glasses.defense.kind.anti_air": {
+    "source": "Anti-air",
+    "translation": "防空"
+  },
+  "gui.singulo.glasses.defense.kind.jammer": {
+    "source": "Jammers",
+    "translation": "干擾塔"
+  },
+  "gui.singulo.glasses.defense.kind.turret": {
+    "source": "Turrets",
+    "translation": "砲塔"
+  },
+  "gui.singulo.glasses.defense.none": {
+    "source": "No Lure Beacon nearby",
+    "translation": "附近沒有誘引信標"
+  },
+  "gui.singulo.glasses.drones": {
+    "source": "%s drones (%s cannot find a path)",
+    "translation": "無人機 %s 架（找不到路的 %s）"
+  },
   "gui.singulo.glasses.height": {
     "source": "%s px",
     "translation": "%s 像素"
@@ -4915,9 +4947,73 @@
     "source": "Moves one pixel at a time. The height stays with the glasses and others see it too.",
     "translation": "每次上下移動1像素。高度保存在眼鏡上，其他人看到的也一樣"
   },
+  "gui.singulo.glasses.mode": {
+    "source": "View: %s",
+    "translation": "顯示：%s"
+  },
+  "gui.singulo.glasses.mode.0": {
+    "source": "Standard",
+    "translation": "標準"
+  },
+  "gui.singulo.glasses.mode.0.hint": {
+    "source": "Places on the cards in your hands, android work icons and nearby pipe flow",
+    "translation": "手中卡片的地點、仿生人的作業標記、附近管道的流動"
+  },
+  "gui.singulo.glasses.mode.1": {
+    "source": "Drones",
+    "translation": "無人機"
+  },
+  "gui.singulo.glasses.mode.1.hint": {
+    "source": "Lines from flying drones to where they are heading (red if they cannot find a path) and faint lines to their station",
+    "translation": "從飛行中的無人機到目的地的線（找不到路的為紅色），以及到無人機站的淡線"
+  },
+  "gui.singulo.glasses.mode.2": {
+    "source": "Pipes",
+    "translation": "管道"
+  },
+  "gui.singulo.glasses.mode.2.hint": {
+    "source": "Pipe flow up to 48 blocks away, with amber pillars over clogged pipes",
+    "translation": "48格內的管道流動，以及從堵塞管道升起的琥珀色光柱"
+  },
+  "gui.singulo.glasses.mode.3": {
+    "source": "Defense",
+    "translation": "防守"
+  },
+  "gui.singulo.glasses.mode.3.hint": {
+    "source": "The ring where a Lure Beacon counts defense crowding, and the devices inside it (colored by kind, dim without power)",
+    "translation": "誘引信標計算過密的範圍之環，以及其中的防守設備（按種類著色，沒電的較暗）"
+  },
+  "gui.singulo.glasses.mode.4": {
+    "source": "Shield",
+    "translation": "護盾"
+  },
+  "gui.singulo.glasses.mode.4.hint": {
+    "source": "The edge of active shields (rings at foot and head height) and whether you are inside",
+    "translation": "運行中護盾的邊界（腳下和頭部高度的環），以及你是否在保護範圍內"
+  },
+  "gui.singulo.glasses.mode.not_worn": {
+    "source": "You are not wearing Survey Glasses",
+    "translation": "沒有戴著測量眼鏡"
+  },
+  "gui.singulo.glasses.mode.now": {
+    "source": "Survey Glasses: %s",
+    "translation": "測量眼鏡：%s"
+  },
   "gui.singulo.glasses.reset": {
     "source": "Reset",
     "translation": "重設"
+  },
+  "gui.singulo.glasses.shield.inside": {
+    "source": "Inside a shield: %s blocks to the edge (radius %s)",
+    "translation": "護盾內：距邊界 %s 格（半徑 %s）"
+  },
+  "gui.singulo.glasses.shield.none": {
+    "source": "No active shield nearby",
+    "translation": "附近沒有運行中的護盾"
+  },
+  "gui.singulo.glasses.shield.outside": {
+    "source": "Outside shields: %s blocks to the nearest edge (radius %s)",
+    "translation": "護盾外：距最近的邊界 %s 格（半徑 %s）"
   },
   "gui.singulo.glasses.title": {
     "source": "Survey Glasses Height",
@@ -7028,8 +7124,8 @@
     "translation": "電纜"
   },
   "guide.singulo.power.diagnostics.body": {
-    "source": "- Desk Monitor: use it to open the Factory Monitor (16 blocks around, plus 8 for each Server Rack beside it, up to 4). A monitor a player placed or used records generation, use, storage and problems (stalled machines, drones in trouble, power shortage) every 5 seconds and keeps 6 minutes of them. Open History on its screen to see the graph.\n- While there are problems, the monitor emits a redstone signal (15) around it and gives comparators the number of problems (up to 15). Wire it to an alarm lamp or a Factory Controller program. Monitors left in laboratories do not record until used.",
-    "translation": "・桌面顯示器：使用後打開工廠監視器（周圍16格，旁邊每台伺服器機架擴大8格，最多4台）。玩家放置或使用過的監視器每5秒記錄發電・消耗・儲能和問題（停止的裝置・有問題的無人機・電力不足），保留6分鐘。在介面的「記錄」中可以查看圖表。\n・有問題時，監視器向周圍輸出紅石訊號（15），並向比較器輸出問題的數量（最多15）。可以接到警報燈或工廠控制終端的程式上。研究所裡留下的監視器在使用之前不會記錄。"
+    "source": "- Desk Monitor: use it to open the Factory Monitor (16 blocks around, plus 8 for each Server Rack beside it, up to 4). A monitor a player placed or used records generation, use, storage and problems (stalled machines, drones in trouble, power shortage) every 5 seconds and keeps 6 minutes of them. Open History on its screen to see the graph.\n- While there are problems, the monitor emits a redstone signal (15) around it and gives comparators the number of problems (up to 15). Wire it to an alarm lamp or a Factory Controller program. Monitors left in laboratories do not record until used.\n- Survey Glasses views: switch them on the screen opened by sneak-using the glasses in hand, or with the N key while wearing them (rebind it in Controls).\n  Standard: places on the cards in your hands, work icons and nearby pipes.\n  Drones: lines from flying drones to where they are heading (red if they cannot find a path) and faint lines to their station.\n  Pipes: flow up to 48 blocks away, with amber pillars over clogged pipes.\n  Defense: the 134-block ring around a Lure Beacon where defense crowding is counted, and the devices inside it. The top left lists powered devices of each kind and how many are allowed without a surcharge.\n  Shield: rings at the edge of active shields and whether you are inside.\nViews use only what your client already knows and send nothing extra to the server.",
+    "translation": "・桌面顯示器：使用後打開工廠監視器（周圍16格，旁邊每台伺服器機架擴大8格，最多4台）。玩家放置或使用過的監視器每5秒記錄發電・消耗・儲能和問題（停止的裝置・有問題的無人機・電力不足），保留6分鐘。在介面的「記錄」中可以查看圖表。\n・有問題時，監視器向周圍輸出紅石訊號（15），並向比較器輸出問題的數量（最多15）。可以接到警報燈或工廠控制終端的程式上。研究所裡留下的監視器在使用之前不會記錄。\n・測量眼鏡的顯示：在手持潛行使用開啟的介面中，或戴著時按 N 鍵（可在控制設定中更改）切換。\n　標準：手中卡片的地點・作業標記・附近的管道。\n　無人機：從飛行中的無人機到目的地的線（找不到路的為紅色），以及到無人機站的淡線。\n　管道：48格內的流動，以及從堵塞管道升起的琥珀色光柱。\n　防守：誘引信標周圍134格內計算過密的環，以及其中的設備。左上角顯示各種類有電的台數和不加價的數量。\n　護盾：運行中護盾的邊界之環，以及你是否在保護範圍內。\n顯示只使用用戶端已經知道的資訊，不會與伺服器進行額外的通訊。"
   },
   "guide.singulo.power.diagnostics.title": {
     "source": "Monitoring and Diagnostics",
@@ -9599,6 +9695,10 @@
     "source": "Look up in Handbook",
     "translation": "在手冊中查找"
   },
+  "key.singulo.survey_mode": {
+    "source": "Cycle Survey Glasses view",
+    "translation": "切換測量眼鏡的顯示"
+  },
   "key.singulo.toggle_area": {
     "source": "Toggle gravity tool area",
     "translation": "切換重力工具區域"
@@ -11696,12 +11796,16 @@
     "translation": "戴在頭上時，可以看到手中範圍卡・作業位置卡記錄的地點，以及仿生人作業的標記"
   },
   "tooltip.singulo.survey_glasses.adjust": {
-    "source": "Sneak-use while holding it to change how high it sits.",
-    "translation": "手持時潛行使用可調整佩戴高度"
+    "source": "Sneak-use while holding it to change how high it sits and the view (N while wearing it)",
+    "translation": "手持時潛行使用可調整佩戴高度和顯示（戴著時按 N 鍵）"
   },
   "tooltip.singulo.survey_glasses.height": {
     "source": "Worn height: %s px",
     "translation": "佩戴高度：%s 像素"
+  },
+  "tooltip.singulo.survey_glasses.mode": {
+    "source": "View: %s",
+    "translation": "顯示：%s"
   },
   "tooltip.singulo.uses": {
     "source": "Uses %s / %s",

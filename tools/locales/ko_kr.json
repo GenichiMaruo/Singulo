@@ -4907,6 +4907,38 @@
     "source": "Not formed (surround the core with 8 frames and 12 pylons)",
     "translation": "형성되지 않음 (프레임 8개와 기둥 12개로 코어를 둘러쌀 것)"
   },
+  "gui.singulo.glasses.defense.active": {
+    "source": "Under attack: crowding counted within %s blocks (stage %s)",
+    "translation": "방어 중: %s블록 안에서 과밀을 셉니다(%s단계)"
+  },
+  "gui.singulo.glasses.defense.idle": {
+    "source": "Idle: during a defense, counts within %s blocks (stage %s)",
+    "translation": "대기 중: 방어전 동안 %s블록 안을 셉니다(%s단계)"
+  },
+  "gui.singulo.glasses.defense.kind": {
+    "source": "%s: %s powered of %s (%s without surcharge)",
+    "translation": "%s: 전력 있음 %s / %s대(할증 없음 %s)"
+  },
+  "gui.singulo.glasses.defense.kind.anti_air": {
+    "source": "Anti-air",
+    "translation": "대공"
+  },
+  "gui.singulo.glasses.defense.kind.jammer": {
+    "source": "Jammers",
+    "translation": "재머"
+  },
+  "gui.singulo.glasses.defense.kind.turret": {
+    "source": "Turrets",
+    "translation": "포탑"
+  },
+  "gui.singulo.glasses.defense.none": {
+    "source": "No Lure Beacon nearby",
+    "translation": "근처에 유인 비콘이 없습니다"
+  },
+  "gui.singulo.glasses.drones": {
+    "source": "%s drones (%s cannot find a path)",
+    "translation": "드론 %s대(길을 못 찾음 %s)"
+  },
   "gui.singulo.glasses.height": {
     "source": "%s px",
     "translation": "%s 픽셀"
@@ -4915,9 +4947,73 @@
     "source": "Moves one pixel at a time. The height stays with the glasses and others see it too.",
     "translation": "1픽셀씩 위아래로 움직일 수 있다. 높이는 안경에 남고, 다른 사람에게도 똑같이 보인다"
   },
+  "gui.singulo.glasses.mode": {
+    "source": "View: %s",
+    "translation": "표시: %s"
+  },
+  "gui.singulo.glasses.mode.0": {
+    "source": "Standard",
+    "translation": "표준"
+  },
+  "gui.singulo.glasses.mode.0.hint": {
+    "source": "Places on the cards in your hands, android work icons and nearby pipe flow",
+    "translation": "손에 든 카드의 장소, 안드로이드의 작업 표시, 근처 배관의 흐름"
+  },
+  "gui.singulo.glasses.mode.1": {
+    "source": "Drones",
+    "translation": "드론"
+  },
+  "gui.singulo.glasses.mode.1.hint": {
+    "source": "Lines from flying drones to where they are heading (red if they cannot find a path) and faint lines to their station",
+    "translation": "날고 있는 드론에서 목적지까지의 선(길을 못 찾으면 빨강)과 스테이션까지의 옅은 선"
+  },
+  "gui.singulo.glasses.mode.2": {
+    "source": "Pipes",
+    "translation": "배관"
+  },
+  "gui.singulo.glasses.mode.2.hint": {
+    "source": "Pipe flow up to 48 blocks away, with amber pillars over clogged pipes",
+    "translation": "48블록까지의 배관 흐름과, 막힌 배관에서 솟는 호박색 빛기둥"
+  },
+  "gui.singulo.glasses.mode.3": {
+    "source": "Defense",
+    "translation": "방어"
+  },
+  "gui.singulo.glasses.mode.3.hint": {
+    "source": "The ring where a Lure Beacon counts defense crowding, and the devices inside it (colored by kind, dim without power)",
+    "translation": "유인 비콘이 과밀을 세는 범위의 고리와 그 안의 방어 설비(종류별 색, 전력이 없으면 어둡게)"
+  },
+  "gui.singulo.glasses.mode.4": {
+    "source": "Shield",
+    "translation": "실드"
+  },
+  "gui.singulo.glasses.mode.4.hint": {
+    "source": "The edge of active shields (rings at foot and head height) and whether you are inside",
+    "translation": "작동 중인 실드의 경계(발밑과 머리 높이의 고리)와 보호 범위 안인지 여부"
+  },
+  "gui.singulo.glasses.mode.not_worn": {
+    "source": "You are not wearing Survey Glasses",
+    "translation": "측량 안경을 쓰고 있지 않습니다"
+  },
+  "gui.singulo.glasses.mode.now": {
+    "source": "Survey Glasses: %s",
+    "translation": "측량 안경: %s"
+  },
   "gui.singulo.glasses.reset": {
     "source": "Reset",
     "translation": "초기화"
+  },
+  "gui.singulo.glasses.shield.inside": {
+    "source": "Inside a shield: %s blocks to the edge (radius %s)",
+    "translation": "실드 안: 경계까지 %s블록(반경 %s)"
+  },
+  "gui.singulo.glasses.shield.none": {
+    "source": "No active shield nearby",
+    "translation": "근처에 작동 중인 실드가 없습니다"
+  },
+  "gui.singulo.glasses.shield.outside": {
+    "source": "Outside shields: %s blocks to the nearest edge (radius %s)",
+    "translation": "실드 밖: 가장 가까운 경계까지 %s블록(반경 %s)"
   },
   "gui.singulo.glasses.title": {
     "source": "Survey Glasses Height",
@@ -7028,8 +7124,8 @@
     "translation": "케이블"
   },
   "guide.singulo.power.diagnostics.body": {
-    "source": "- Desk Monitor: use it to open the Factory Monitor (16 blocks around, plus 8 for each Server Rack beside it, up to 4). A monitor a player placed or used records generation, use, storage and problems (stalled machines, drones in trouble, power shortage) every 5 seconds and keeps 6 minutes of them. Open History on its screen to see the graph.\n- While there are problems, the monitor emits a redstone signal (15) around it and gives comparators the number of problems (up to 15). Wire it to an alarm lamp or a Factory Controller program. Monitors left in laboratories do not record until used.",
-    "translation": "・책상 모니터: 사용하면 공장 모니터가 열립니다(주변 16블록, 옆의 서버 랙 1대마다 8블록 확장, 4대까지). 플레이어가 설치하거나 사용한 모니터는 5초마다 발전・소비・축전과 문제(멈춘 장치・문제 있는 드론・전력 부족)를 기록하고 6분 동안 남깁니다. 화면의 기록에서 그래프를 볼 수 있습니다.\n・문제가 있으면 모니터는 주변으로 레드스톤 신호(15)를 내고, 비교기에는 문제의 수(15까지)를 냅니다. 경보 램프나 공장 제어 단말의 프로그램에 연결하세요. 연구소에 남겨진 모니터는 사용하기 전까지 기록하지 않습니다."
+    "source": "- Desk Monitor: use it to open the Factory Monitor (16 blocks around, plus 8 for each Server Rack beside it, up to 4). A monitor a player placed or used records generation, use, storage and problems (stalled machines, drones in trouble, power shortage) every 5 seconds and keeps 6 minutes of them. Open History on its screen to see the graph.\n- While there are problems, the monitor emits a redstone signal (15) around it and gives comparators the number of problems (up to 15). Wire it to an alarm lamp or a Factory Controller program. Monitors left in laboratories do not record until used.\n- Survey Glasses views: switch them on the screen opened by sneak-using the glasses in hand, or with the N key while wearing them (rebind it in Controls).\n  Standard: places on the cards in your hands, work icons and nearby pipes.\n  Drones: lines from flying drones to where they are heading (red if they cannot find a path) and faint lines to their station.\n  Pipes: flow up to 48 blocks away, with amber pillars over clogged pipes.\n  Defense: the 134-block ring around a Lure Beacon where defense crowding is counted, and the devices inside it. The top left lists powered devices of each kind and how many are allowed without a surcharge.\n  Shield: rings at the edge of active shields and whether you are inside.\nViews use only what your client already knows and send nothing extra to the server.",
+    "translation": "・책상 모니터: 사용하면 공장 모니터가 열립니다(주변 16블록, 옆의 서버 랙 1대마다 8블록 확장, 4대까지). 플레이어가 설치하거나 사용한 모니터는 5초마다 발전・소비・축전과 문제(멈춘 장치・문제 있는 드론・전력 부족)를 기록하고 6분 동안 남깁니다. 화면의 기록에서 그래프를 볼 수 있습니다.\n・문제가 있으면 모니터는 주변으로 레드스톤 신호(15)를 내고, 비교기에는 문제의 수(15까지)를 냅니다. 경보 램프나 공장 제어 단말의 프로그램에 연결하세요. 연구소에 남겨진 모니터는 사용하기 전까지 기록하지 않습니다.\n・측량 안경의 표시: 든 채 웅크리고 사용해 여는 화면이나, 쓴 채로 N 키(조작 설정에서 바꿀 수 있음)로 바꿉니다.\n　표준: 손에 든 카드의 장소・작업 표시・근처의 배관.\n　드론: 날고 있는 드론에서 목적지까지의 선(길을 못 찾으면 빨강)과 스테이션까지의 옅은 선.\n　배관: 48블록까지의 흐름과, 막힌 배관에서 솟는 호박색 빛기둥.\n　방어: 유인 비콘 주변 134블록의 과밀을 세는 고리와 그 안의 설비. 왼쪽 위에 종류별 전력이 있는 대수와 할증 없는 수.\n　실드: 작동 중인 실드의 경계 고리와 보호 범위 안인지 여부.\n표시는 클라이언트가 이미 아는 정보만 쓰며, 서버와 추가로 통신하지 않습니다."
   },
   "guide.singulo.power.diagnostics.title": {
     "source": "Monitoring and Diagnostics",
@@ -9599,6 +9695,10 @@
     "source": "Look up in Handbook",
     "translation": "핸드북에서 찾아보기"
   },
+  "key.singulo.survey_mode": {
+    "source": "Cycle Survey Glasses view",
+    "translation": "측량 안경 표시 전환"
+  },
   "key.singulo.toggle_area": {
     "source": "Toggle gravity tool area",
     "translation": "중력 도구 영역 전환"
@@ -11696,12 +11796,16 @@
     "translation": "머리에 쓰면 손에 든 범위 카드·작업 위치 카드가 기록한 장소와 안드로이드의 작업 표시가 보입니다"
   },
   "tooltip.singulo.survey_glasses.adjust": {
-    "source": "Sneak-use while holding it to change how high it sits.",
-    "translation": "든 채 웅크리고 사용하면 착용 높이를 바꿀 수 있다"
+    "source": "Sneak-use while holding it to change how high it sits and the view (N while wearing it)",
+    "translation": "든 채 웅크리고 사용하면 착용 높이와 표시를 바꿀 수 있다(쓴 채로는 N 키)"
   },
   "tooltip.singulo.survey_glasses.height": {
     "source": "Worn height: %s px",
     "translation": "착용 높이: %s 픽셀"
+  },
+  "tooltip.singulo.survey_glasses.mode": {
+    "source": "View: %s",
+    "translation": "표시: %s"
   },
   "tooltip.singulo.uses": {
     "source": "Uses %s / %s",

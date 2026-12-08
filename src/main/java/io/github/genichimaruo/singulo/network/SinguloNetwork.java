@@ -13,6 +13,7 @@ public final class SinguloNetwork {
         r.versioned("2").playToServer(MachineRecipeTransferPayload.TYPE, MachineRecipeTransferPayload.STREAM_CODEC, MachineRecipeTransferPayload::handle);
         r.playToServer(ToggleAreaPayload.TYPE, ToggleAreaPayload.STREAM_CODEC, ToggleAreaPayload::handle);
         r.playToServer(GlassesHeightPayload.TYPE, GlassesHeightPayload.STREAM_CODEC, GlassesHeightPayload::handle);
+        r.playToServer(GlassesModePayload.TYPE, GlassesModePayload.STREAM_CODEC, GlassesModePayload::handle);
         r.playToClient(RecordsPayload.TYPE, RecordsPayload.STREAM_CODEC, RecordsPayload::handle);
         r.playToClient(GalaxyPayload.TYPE, GalaxyPayload.STREAM_CODEC, GalaxyPayload::handle);
         r.playToClient(RaidLogPayload.TYPE, RaidLogPayload.STREAM_CODEC, RaidLogPayload::handle);

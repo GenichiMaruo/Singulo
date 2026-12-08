@@ -1,9 +1,15 @@
 package io.github.genichimaruo.singulo.test;
 
+import io.github.genichimaruo.singulo.android.work.SurveyGlassesItem;
+import io.github.genichimaruo.singulo.drone.CargoDrone;
+import io.github.genichimaruo.singulo.drone.DroneKind;
 import io.github.genichimaruo.singulo.machine.MachineReport;
 import io.github.genichimaruo.singulo.monitor.FactoryMonitor;
 import io.github.genichimaruo.singulo.monitor.FactoryMonitorBlockEntity;
+import io.github.genichimaruo.singulo.network.GlassesModePayload;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.registry.SinguloItems;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -12,15 +18,18 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * 工場モニターの記録と異常の信号（0.26.0）: 眠っているモニター・輪の記録・信号とコンパレーター・保存・
- * まとめの送り方。
+ * 工場モニターの記録と異常の信号・測量メガネの診断の表示（0.26.0）: 眠っているモニター・輪の記録・信号とコンパレーター・保存・
+ * まとめの送り方・表示の保存と確かめ・ドローンの行き先の同期。
  */
 @GameTestHolder("singulo")
 @PrefixGameTestTemplate(false)
@@ -99,6 +108,77 @@ public final class DiagnosticsGameTests {
             h.assertTrue(got.history().equals(sent.history()) && got.range() == sent.range(), "送った記録が変わった");
         } finally {
             buf.release();
+        }
+        h.succeed();
+    }
+
+    /** 測量メガネの表示: 保存され、知らない値は標準。サーバーは、その欄にメガネがあり、観戦者でないときだけ変える。 */
+    @GameTest(template = "empty")
+    public static void glassesModeIsStoredAndChecked(GameTestHelper h) throws Exception {
+        ItemStack glasses = new ItemStack(SinguloItems.SURVEY_GLASSES.get());
+        h.assertTrue(SurveyGlassesItem.mode(glasses) == SurveyGlassesItem.MODE_STANDARD, "はじめが標準でない");
+        SurveyGlassesItem.setMode(glasses, SurveyGlassesItem.MODE_SHIELD);
+        h.assertTrue(SurveyGlassesItem.mode(glasses) == SurveyGlassesItem.MODE_SHIELD, "表示が残らない");
+        SurveyGlassesItem.setMode(glasses, 99);
+        h.assertTrue(SurveyGlassesItem.mode(glasses) == SurveyGlassesItem.MODE_STANDARD, "知らない表示が残った");
+        var player = TestScope.loggedInPlayer(h, "glasses_mode");
+        player.setItemSlot(EquipmentSlot.HEAD, glasses);
+        player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.STICK));
+        h.assertTrue(SurveyGlassesItem.wornMode(player) == SurveyGlassesItem.MODE_STANDARD, "掛けた表示が読めない");
+        var contextType = net.neoforged.neoforge.network.handling.IPayloadContext.class;
+        Object context = java.lang.reflect.Proxy.newProxyInstance(contextType.getClassLoader(), new Class<?>[]{contextType}, (proxy, method, args) -> {
+            if (method.getName().equals("player")) return player;
+            if (method.getName().equals("enqueueWork")) {
+                ((Runnable) args[0]).run();
+                return java.util.concurrent.CompletableFuture.completedFuture(null);
+            }
+            throw new AssertionError("Unexpected context call " + method);
+        });
+        var handle = GlassesModePayload.class.getDeclaredMethod("handle", GlassesModePayload.class, contextType);
+        handle.setAccessible(true);
+        handle.invoke(null, new GlassesModePayload(GlassesModePayload.HEAD, SurveyGlassesItem.MODE_DEFENSE), context);
+        h.assertTrue(SurveyGlassesItem.wornMode(player) == SurveyGlassesItem.MODE_DEFENSE, "頭のメガネの表示が変わらない");
+        handle.invoke(null, new GlassesModePayload(GlassesModePayload.MAIN_HAND, SurveyGlassesItem.MODE_PIPES), context);
+        handle.invoke(null, new GlassesModePayload(GlassesModePayload.HEAD, SurveyGlassesItem.MODES), context);
+        handle.invoke(null, new GlassesModePayload(7, SurveyGlassesItem.MODE_PIPES), context);
+        h.assertTrue(SurveyGlassesItem.wornMode(player) == SurveyGlassesItem.MODE_DEFENSE
+                && !player.getMainHandItem().has(net.minecraft.core.component.DataComponents.CUSTOM_DATA), "メガネでない欄か、範囲の外の値が通った");
+        player.setGameMode(GameType.SPECTATOR);
+        handle.invoke(null, new GlassesModePayload(GlassesModePayload.HEAD, SurveyGlassesItem.MODE_DRONES), context);
+        h.assertTrue(SurveyGlassesItem.wornMode(player) == SurveyGlassesItem.MODE_DEFENSE, "観戦者が表示を変えた");
+        h.succeed();
+    }
+
+    /** ドローンの行き先・ステーション・道が見つからないことを、変わったときに送る（保存しない）。 */
+    @GameTest(template = "empty")
+    public static void droneSyncsDiagnosticGoal(GameTestHelper h) throws Exception {
+        var level = h.getLevel();
+        BlockPos stationPos = new BlockPos(1, 1, 1);
+        h.setBlock(stationPos, SinguloBlocks.DRONE_STATION.get());
+        BlockPos station = h.absolutePos(stationPos);
+        var d = CargoDrone.spawn(level, station, 0, DroneKind.ROTOR, Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 3, 3))), false);
+        try {
+            d.tick();
+            h.assertTrue(d.diagnosticStation().equals(java.util.Optional.of(station)), "ステーションが送られない: " + d.diagnosticStation());
+            var fly = CargoDrone.class.getDeclaredMethod("flyTo", net.minecraft.server.level.ServerLevel.class, Vec3.class);
+            fly.setAccessible(true);
+            Vec3 open = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(4, 3, 3)));
+            fly.invoke(d, level, open);
+            h.assertTrue(d.diagnosticGoal().equals(java.util.Optional.of(BlockPos.containing(open))) && !d.diagnosticStuck(),
+                    "行き先が送られないか、道があるのに待っている");
+            // 石で囲んだ中の行き先: 道が見つからない
+            BlockPos sealed = new BlockPos(6, 3, 6);
+            for (int x = 5; x <= 7; x++) for (int y = 2; y <= 4; y++) for (int z = 5; z <= 7; z++) {
+                if (!(x == 6 && y == 3 && z == 6)) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+            }
+            Vec3 shut = Vec3.atBottomCenterOf(h.absolutePos(sealed));
+            fly.invoke(d, level, shut);
+            h.assertTrue(d.diagnosticGoal().equals(java.util.Optional.of(BlockPos.containing(shut))) && d.diagnosticStuck(),
+                    "道が見つからないのに待っていない");
+            var tag = d.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            h.assertTrue(!tag.toString().contains("diagnostic"), "診断の値を保存した");
+        } finally {
+            d.discard();
         }
         h.succeed();
     }
