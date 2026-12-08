@@ -195,6 +195,11 @@ public final class RaidWaves {
         return clampStage(stage) >= 5 ? 2 : 1;
     }
 
+    /** 防衛戦の間、割増なしに動かせる対空レーザー塔の数（0.26.0。ドローンは2波目から来て、深い段階ほど多い）。 */
+    public static int antiAirAllowance(int stage) {
+        return clampStage(stage) >= 4 ? 2 : 1;
+    }
+
     /** 割増なしの数を excess 台超えたときの、消費電力の倍率（1台超えるごとに設定 raidDevicePowerGrowth 倍。既定1.2倍）。 */
     public static double crowding(int excess) {
         if (excess <= 0) return 1;

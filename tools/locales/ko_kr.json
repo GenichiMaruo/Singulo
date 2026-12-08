@@ -11804,8 +11804,8 @@
     "translation": "사용처: 지평선 버스, 중력장 안정기, 소형 블랙홀 용기, 블랙홀 폭탄, 호킹 수집기 외 40개"
   },
   "uses.singulo.accelerator_focusing_magnet": {
-    "source": "Used in: Particle Accelerator",
-    "translation": "사용처: 입자 가속기"
+    "source": "Used in: Particle Accelerator, Anti-Air Laser Tower",
+    "translation": "사용처: 입자 가속기, 대공 레이저 탑"
   },
   "uses.singulo.fulgurite": {
     "source": "Used in: Optical Lattice Substrate",
@@ -11964,8 +11964,8 @@
     "translation": "사용처: 온전한 폐허 타일, 온전한 폐허 기둥, 온전한 폐허 도광판, 온전한 폐허 패널 계단, 온전한 폐허 패널 반 블록 외 1개"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 24 more",
-    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 24개"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 25 more",
+    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 25개"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",
@@ -12052,8 +12052,8 @@
     "translation": "사용처: 기본 프레임, 강판, 압축기, 이전 렌치, 온전한 폐허 기둥 외 1개"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 107 more",
-    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 107개"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 108 more",
+    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 108개"
   },
   "uses.singulo.superconducting_coil": {
     "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 92 more",
@@ -17947,6 +17947,10 @@
     "source": "Android Barrier Glass Wall",
     "translation": "안드로이드 차단 유리 담장"
   },
+  "block.singulo.anti_air_laser_tower": {
+    "source": "Anti-Air Laser Tower",
+    "translation": "대공 레이저 탑"
+  },
   "desc.singulo.android_barrier_glass_wall": {
     "source": "A Android Barrier Glass wall that connects like a fence.",
     "translation": "안드로이드 차단 유리 재질의 담장으로, 울타리처럼 옆과 이어집니다."
@@ -18256,8 +18260,8 @@
     "translation": "사용처: 고위협 유인 촉매(2단계), 고위협 유인 촉매(3단계), 고위협 유인 촉매(4단계), 고위협 유인 촉매(5단계), 매복 재머 탑"
   },
   "uses.singulo.particle_focus_lens": {
-    "source": "Used in: High-Threat Lure Catalyst (Stage 2), High-Threat Lure Catalyst (Stage 3), High-Threat Lure Catalyst (Stage 4), High-Threat Lure Catalyst (Stage 5), Particle Beam Turret",
-    "translation": "사용처: 고위협 유인 촉매(2단계), 고위협 유인 촉매(3단계), 고위협 유인 촉매(4단계), 고위협 유인 촉매(5단계), 입자 빔 포탑"
+    "source": "Used in: High-Threat Lure Catalyst (Stage 2), High-Threat Lure Catalyst (Stage 3), High-Threat Lure Catalyst (Stage 4), High-Threat Lure Catalyst (Stage 5), Particle Beam Turret and 1 more",
+    "translation": "사용처: 고위협 유인 촉매(2단계), 고위협 유인 촉매(3단계), 고위협 유인 촉매(4단계), 고위협 유인 촉매(5단계), 입자 빔 포탑 외 1개"
   },
   "uses.singulo.regenerative_plating": {
     "source": "Used in: High-Threat Lure Catalyst (Stage 2), High-Threat Lure Catalyst (Stage 3), High-Threat Lure Catalyst (Stage 4), High-Threat Lure Catalyst (Stage 5), Self-Repairing Armor Wall",
@@ -18280,8 +18284,8 @@
     "translation": "적이 위에 올라서면 주변 5블록의 적을 중심으로 끌어당기고 3초 동안 발을 묶습니다. 그 뒤 10초 쉽니다. 전력이 필요 없습니다. 파쇄형은 몇 번 받으면 떨쳐 냅니다. 방어전 밖에서도 작동합니다."
   },
   "desc.singulo.particle_focus_lens": {
-    "source": "A material found only in base defenses. The heart of a Particle Beam Turret.",
-    "translation": "방어전에서만 얻을 수 있는 재료. 입자 빔 포탑의 핵심입니다."
+    "source": "A material found only in base defenses. The heart of a Particle Beam Turret and an Anti-Air Laser Tower.",
+    "translation": "방어전에서만 얻을 수 있는 재료. 입자 빔 포탑과 대공 레이저 탑의 핵심입니다."
   },
   "desc.singulo.gravity_well_core": {
     "source": "A material found only in base defenses. The heart of a Gravity Well Trap.",
@@ -18312,8 +18316,8 @@
     "translation": "밟은 적을 끌어당겨 발을 묶습니다."
   },
   "summary.singulo.particle_focus_lens": {
-    "source": "Material for a Particle Beam Turret.",
-    "translation": "입자 빔 포탑의 재료."
+    "source": "Material for a Particle Beam Turret and an Anti-Air Laser Tower.",
+    "translation": "입자 빔 포탑과 대공 레이저 탑의 재료."
   },
   "summary.singulo.gravity_well_core": {
     "source": "Material for a Gravity Well Trap.",
@@ -18452,8 +18456,8 @@
     "translation": "방어 설비"
   },
   "guide.singulo.base_defense.devices.body": {
-    "source": "Built from four materials found only in base defenses. They rarely show up in wave rewards, and defeating a commander lets you pick one. All of them work outside defenses too.\n- Particle Beam Turret: uses power to shoot the nearest visible enemy.\n- Ambush Jammer Tower: uses power to stop nearby ruin androids and drones.\n- Self-Repairing Armor Wall: knocked down but never carried off, and repairs itself.\n- Gravity Well Trap: pulls in enemies around whoever steps on it and roots them. Needs no power.\nDuring a defense, powered turrets and jammer towers within 134 blocks of the beacon are counted. Above the stage's allowance (turrets: 2, 3, 4, 6 for stages 2–5; jammer towers: 1, 1, 1, 2), every device of that kind in range uses 1.2 times the power for each one over. Guard androids are the main force; devices back them up.\nThe Factory Monitor shows the beacon's wave, integrity and time to the next wave, and each device's power.",
-    "translation": "방어전에서만 얻을 수 있는 4가지 재료로 만듭니다. 재료는 웨이브 보상에 드물게 섞여 나오고, 지휘관을 쓰러뜨리면 하나를 고를 수 있습니다. 모두 방어전 밖에서도 작동합니다.\n・입자 빔 포탑: 전력으로 보이는 가장 가까운 적을 쏩니다.\n・매복 재머 탑: 전력으로 주변의 폐허 안드로이드와 드론을 멈춥니다.\n・자가 수복 장갑벽: 부대가 무너뜨려도 가져가지 못하고, 잠시 뒤 스스로 고쳐집니다.\n・중력 우물 함정: 밟은 적 주변의 적을 끌어당겨 발을 묶습니다. 전력이 필요 없습니다.\n방어전 중에는 비콘에서 134블록 안에 전력이 들어간 포탑과 재머 탑을 셉니다. 단계별 수(포탑: 단계 2〜5에서 2・3・4・6대, 재머 탑: 1・1・1・2대)를 넘으면, 범위 안의 같은 설비는 모두 1대 넘을 때마다 소비 전력이 1.2배가 됩니다. 주력은 호위 안드로이드이고, 설비는 그 보조입니다.\n공장 모니터에서 비콘의 웨이브·내구도·다음 웨이브까지의 시간과 각 설비의 전력을 확인할 수 있습니다."
+    "source": "Built from four materials found only in base defenses. They rarely show up in wave rewards, and defeating a commander lets you pick one. All of them work outside defenses too.\n- Particle Beam Turret: uses power to shoot the nearest visible enemy.\n- Ambush Jammer Tower: uses power to stop nearby ruin androids and drones.\n- Anti-Air Laser Tower: uses power to shoot only airborne enemies, carrier and hunter drones first.\n- Self-Repairing Armor Wall: knocked down but never carried off, and repairs itself.\n- Gravity Well Trap: pulls in enemies around whoever steps on it and roots them. Needs no power.\nDuring a defense, powered turrets, jammer towers and anti-air laser towers within 134 blocks of the beacon are counted. Above the stage's allowance (turrets: 2, 3, 4, 6 for stages 2–5; jammer towers: 1, 1, 1, 2; anti-air laser towers: 1, 1, 2, 2), every device of that kind in range uses 1.2 times the power for each one over. Guard androids are the main force; devices back them up.\nThe Factory Monitor shows the beacon's wave, integrity and time to the next wave, and each device's power.",
+    "translation": "방어전에서만 얻을 수 있는 4가지 재료로 만듭니다. 재료는 웨이브 보상에 드물게 섞여 나오고, 지휘관을 쓰러뜨리면 하나를 고를 수 있습니다. 모두 방어전 밖에서도 작동합니다.\n・입자 빔 포탑: 전력으로 보이는 가장 가까운 적을 쏩니다.\n・매복 재머 탑: 전력으로 주변의 폐허 안드로이드와 드론을 멈춥니다.\n・대공 레이저 탑: 전력으로 공중의 적만 쏩니다. 운반·사냥 드론을 먼저 노립니다.\n・자가 수복 장갑벽: 부대가 무너뜨려도 가져가지 못하고, 잠시 뒤 스스로 고쳐집니다.\n・중력 우물 함정: 밟은 적 주변의 적을 끌어당겨 발을 묶습니다. 전력이 필요 없습니다.\n방어전 중에는 비콘에서 134블록 안에 전력이 들어간 포탑·재머 탑·대공 레이저 탑을 셉니다. 단계별 수(포탑: 단계 2〜5에서 2・3・4・6대, 재머 탑: 1・1・1・2대, 대공 레이저 탑: 1・1・2・2대)를 넘으면, 범위 안의 같은 설비는 모두 1대 넘을 때마다 소비 전력이 1.2배가 됩니다. 주력은 호위 안드로이드이고, 설비는 그 보조입니다.\n공장 모니터에서 비콘의 웨이브·내구도·다음 웨이브까지의 시간과 각 설비의 전력을 확인할 수 있습니다."
   },
   "guide.singulo.base_defense.guards.title": {
     "source": "Guard androids",
@@ -18466,6 +18470,10 @@
   "block.singulo.raid_hologram": {
     "source": "Hologram Scaffold",
     "translation": "홀로그램 발판"
+  },
+  "desc.singulo.anti_air_laser_tower": {
+    "source": "A powered anti-air tower. Every half second it fires a laser at a visible airborne enemy within 32 blocks (3,000 FE per shot). It targets ruin security drones (strike-force carriers and hunters) first, then flyers such as phantoms, ghasts, vexes and blazes, and enemies with at least 3 blocks of air below them. It ignores enemies on the ground, and works outside defenses and on other mods' enemies too.",
+    "translation": "전력으로 움직이는 대공 탑. 32블록 안에 보이는 공중의 적만 0.5초마다 레이저로 쏩니다(1발 3,000 FE). 폐허 경비 드론(방어전의 운반기·사냥기)을 먼저, 그다음 팬텀·가스트·벡스·블레이즈 같은 나는 적과 발밑이 3블록 이상 비어 있는 적을 노립니다. 지상의 적은 쏘지 않습니다. 방어전 밖에서도, 다른 모드의 적에게도 통합니다."
   },
   "desc.singulo.raid_hologram": {
     "source": "A floor of light that strike-force bridgers place where there is no ground. It can be walked on, drops nothing when broken, and vanishes when the defense ends.",
@@ -18698,5 +18706,17 @@
   "gui.singulo.work_console.rebuild.tip": {
     "source": "Androids put the blocks marked for rebuilding by a nearby Lure Beacon back in their original place and facing. Items recovered into the beacon's reward slots are used first, then items from the supply points",
     "translation": "범위 안 유인 비컨의 재건 표시 위치에 안드로이드가 블록을 원래 위치와 방향으로 다시 놓는다. 비컨 보상 칸에 되찾은 물건을 먼저 쓰고, 없으면 자재 인계 지점에서 가져온다"
+  },
+  "howto.singulo.anti_air_laser_tower": {
+    "source": "Made in: Crafting Table (stage 3)",
+    "translation": "제작: 작업대(3단계)"
+  },
+  "subtitles.singulo.anti_air.fire": {
+    "source": "Anti-air laser fires",
+    "translation": "대공 레이저 발사"
+  },
+  "summary.singulo.anti_air_laser_tower": {
+    "source": "Shoots only airborne enemies, such as drones and flyers, with power.",
+    "translation": "전력으로 드론이나 나는 몹 같은 공중의 적만 쏩니다."
   }
 }

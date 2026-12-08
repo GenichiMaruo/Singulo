@@ -22,6 +22,8 @@ IDS = {
     # 守りの設備と、その素材（防衛戦でだけ手に入る。指揮官を倒すと1つ選べる）
     '粒子ビーム砲台': ('beam_turret', 'Particle Beam Turret', 'machine'),
     '待ち伏せジャマー塔': ('jammer_tower', 'Ambush Jammer Tower', 'machine'),
+    # 0.26.0: 空の敵だけを撃つ塔（粒子ビーム砲台と役目を分ける）
+    '対空レーザー塔': ('anti_air_laser_tower', 'Anti-Air Laser Tower', 'machine'),
     '自己修復の装甲壁': ('regenerating_armor_wall', 'Self-Repairing Armor Wall', 'machine'),
     '重力井戸の罠': ('gravity_well_trap', 'Gravity Well Trap', 'machine'),
     '粒子収束レンズ': ('particle_focus_lens', 'Particle Focus Lens', 'item'),
@@ -72,6 +74,11 @@ def recipes(R, shaped):
     R('待ち伏せジャマー塔', 2, '作業台', {'妨害信号核': 1, '鋼板': 3, 'レッドストーン': 2, '基礎回路': 1}, cat='machine',
       note='電力で、まわりの遺構のアンドロイドとドローンを時々止める')
     shaped['待ち伏せジャマー塔'] = ((' J ', 'RSR', 'SBS'), {'J': '妨害信号核', 'S': '鋼板', 'R': 'レッドストーン', 'B': '基礎回路'})
+    # 対空レーザー塔（0.26.0）: 空を向く粒子収束レンズ、その両脇でビームを曲げる収束磁石、
+    # 速い的を追う量子演算モジュールの射撃管制を鋼板の台に収める
+    R('対空レーザー塔', 3, '作業台', {'粒子収束レンズ': 1, '収束磁石': 2, '鋼板': 3, '量子演算モジュール': 1}, cat='machine',
+      note='電力で、空の敵（ドローン・飛ぶモブ）だけを撃つ')
+    shaped['対空レーザー塔'] = ((' L ', 'MSM', 'SBS'), {'L': '粒子収束レンズ', 'M': '収束磁石', 'S': '鋼板', 'B': '量子演算モジュール'})
     # 装甲壁: 鋼板の壁のまん中に再生装甲材を埋める（8枚）
     R('自己修復の装甲壁', 2, '作業台', {'再生装甲材': 1, '鋼板': 8}, out=8, cat='machine', note='崩されても、少したつとその場で直る')
     shaped['自己修復の装甲壁'] = (('SSS', 'SPS', 'SSS'), {'S': '鋼板', 'P': '再生装甲材'})
@@ -101,6 +108,13 @@ DESC = {
                   '指揮官には効きにくく、破砕型は何度か受けると振り切る。',
                   'A powered jamming tower. Every 8 seconds it stops ruin androids and security drones within 12 blocks for 3 seconds '
                   '(30,000 FE per pulse, only when there is something to stop). Commanders resist it, and breakers shrug it off after a few hits.'),
+    '対空レーザー塔': ('電力で動く対空の塔。32ブロック以内で見えている空の敵だけを、0.5秒ごとにレーザーで撃つ（1発 3,000 FE）。'
+                '遺構の警備ドローン（防衛戦の運び手・狩り手）を先に、次にファントム・ガスト・ヴェックス・ブレイズなど飛ぶ敵や、'
+                '足元が3ブロック以上空いている敵を狙う。地上の敵は撃たない。防衛戦の外でも、ほかの MOD の敵にも効く。',
+                'A powered anti-air tower. Every half second it fires a laser at a visible airborne enemy within 32 blocks (3,000 FE per shot). '
+                'It targets ruin security drones (strike-force carriers and hunters) first, then flyers such as phantoms, ghasts, vexes and blazes, '
+                'and enemies with at least 3 blocks of air below them. It ignores enemies on the ground, '
+                "and works outside defenses and on other mods' enemies too."),
     '自己修復の装甲壁': ('防衛戦の部隊が崩しても持ち去れず、15秒たつとその場で直る壁（中に何かいれば待つ）。崩れている間は通り抜けられる。'
                  'プレイヤーはふつうに壊して回収できる。',
                  'A wall the strike force can knock down but never carry off. It repairs itself in place after 15 seconds '
@@ -112,7 +126,8 @@ DESC = {
     'ホログラムの足場': ('防衛戦の架橋係が、足場のない所に置く光の床。上を歩ける。壊しても何も落ちず、防衛戦が終わると消える。',
                  'A floor of light that strike-force bridgers place where there is no ground. It can be walked on, drops nothing '
                  'when broken, and vanishes when the defense ends.'),
-    '粒子収束レンズ': ('防衛戦でだけ手に入る素材。粒子ビーム砲台の要。', 'A material found only in base defenses. The heart of a Particle Beam Turret.'),
+    '粒子収束レンズ': ('防衛戦でだけ手に入る素材。粒子ビーム砲台と対空レーザー塔の要。',
+                'A material found only in base defenses. The heart of a Particle Beam Turret and an Anti-Air Laser Tower.'),
     '重力井戸の核': ('防衛戦でだけ手に入る素材。重力井戸の罠の要。', 'A material found only in base defenses. The heart of a Gravity Well Trap.'),
     '再生装甲材': ('防衛戦でだけ手に入る素材。自己修復の装甲壁の要。', 'A material found only in base defenses. The core of Self-Repairing Armor Walls.'),
     '妨害信号核': ('防衛戦でだけ手に入る素材。待ち伏せジャマー塔の要。', 'A material found only in base defenses. The heart of an Ambush Jammer Tower.'),
@@ -136,9 +151,10 @@ SUMMARY = {
     'ホログラムの足場': ('架橋係が置く光の床。防衛戦が終わると消える。', 'A floor of light from bridgers that vanishes when the defense ends.'),
     '粒子ビーム砲台': ('電力で、近づいた敵を撃つ。', 'Shoots nearby enemies with power.'),
     '待ち伏せジャマー塔': ('電力で、まわりの遺構のアンドロイドとドローンを時々止める。', 'Periodically stops nearby ruin androids and drones.'),
+    '対空レーザー塔': ('電力で、ドローンや飛ぶモブなど空の敵だけを撃つ。', 'Shoots only airborne enemies, such as drones and flyers, with power.'),
     '自己修復の装甲壁': ('崩されても、少したつとその場で直る。', 'Repairs itself in place after being knocked down.'),
     '重力井戸の罠': ('踏んだ敵を引き寄せて足を止める。', 'Pulls in and roots enemies that step on it.'),
-    '粒子収束レンズ': ('粒子ビーム砲台の素材。', 'Material for a Particle Beam Turret.'),
+    '粒子収束レンズ': ('粒子ビーム砲台と対空レーザー塔の素材。', 'Material for a Particle Beam Turret and an Anti-Air Laser Tower.'),
     '重力井戸の核': ('重力井戸の罠の素材。', 'Material for a Gravity Well Trap.'),
     '再生装甲材': ('自己修復の装甲壁の素材。', 'Material for Self-Repairing Armor Walls.'),
     '妨害信号核': ('待ち伏せジャマー塔の素材。', 'Material for an Ambush Jammer Tower.'),
@@ -370,19 +386,21 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      '防衛戦でだけ手に入る4つの素材から作ります。素材は波の報酬にまれに混ざるほか、指揮官を倒すと1つ選べます。どれも防衛戦の外でも働きます。\n'
      '・粒子ビーム砲台: 電力で、見えている一番近い敵を撃つ。\n'
      '・待ち伏せジャマー塔: 電力で、まわりの遺構のアンドロイドとドローンを止める。\n'
+     '・対空レーザー塔: 電力で、空の敵だけを撃つ。運び手と狩り手のドローンを先に狙う。\n'
      '・自己修復の装甲壁: 部隊に崩されても持ち去られず、しばらくして直る。\n'
      '・重力井戸の罠: 乗った敵のまわりを引き寄せて足を止める。電力は要らない。\n'
-     '防衛戦の間は、ビーコンから134ブロック以内で電力の入った砲台とジャマー塔を数えます。段階ごとの数（砲台: 段階2〜5で2・3・4・6台、ジャマー塔: 1・1・1・2台）を超えると、'
+     '防衛戦の間は、ビーコンから134ブロック以内で電力の入った砲台・ジャマー塔・対空レーザー塔を数えます。段階ごとの数（砲台: 段階2〜5で2・3・4・6台、ジャマー塔: 1・1・1・2台、対空レーザー塔: 1・1・2・2台）を超えると、'
      'その範囲の同じ設備はすべて、1台超えるごとに消費電力が1.2倍になります。主力は護衛のアンドロイドで、設備はその助けです。\n'
      '工場モニターで、ビーコンの波・耐久・次の波までの時間と、設備の電力を確かめられます。',
      'Defense devices',
      'Built from four materials found only in base defenses. They rarely show up in wave rewards, and defeating a commander lets you pick one. All of them work outside defenses too.\n'
      '- Particle Beam Turret: uses power to shoot the nearest visible enemy.\n'
      '- Ambush Jammer Tower: uses power to stop nearby ruin androids and drones.\n'
+     '- Anti-Air Laser Tower: uses power to shoot only airborne enemies, carrier and hunter drones first.\n'
      '- Self-Repairing Armor Wall: knocked down but never carried off, and repairs itself.\n'
      '- Gravity Well Trap: pulls in enemies around whoever steps on it and roots them. Needs no power.\n'
-     'During a defense, powered turrets and jammer towers within 134 blocks of the beacon are counted. Above the stage\'s allowance '
-     '(turrets: 2, 3, 4, 6 for stages 2–5; jammer towers: 1, 1, 1, 2), every device of that kind in range uses 1.2 times the power for each one over. '
+     'During a defense, powered turrets, jammer towers and anti-air laser towers within 134 blocks of the beacon are counted. Above the stage\'s allowance '
+     '(turrets: 2, 3, 4, 6 for stages 2–5; jammer towers: 1, 1, 1, 2; anti-air laser towers: 1, 1, 2, 2), every device of that kind in range uses 1.2 times the power for each one over. '
      'Guard androids are the main force; devices back them up.\n'
      'The Factory Monitor shows the beacon\'s wave, integrity and time to the next wave, and each device\'s power.'),
     ('guards', '護衛のアンドロイド',

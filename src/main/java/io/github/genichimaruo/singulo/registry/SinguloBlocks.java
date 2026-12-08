@@ -233,6 +233,11 @@ public final class SinguloBlocks {
             "jammer_tower", () -> new SimpleMachineBlock<>(machineProperties().noOcclusion(), SinguloBlockEntities.JAMMER_TOWER,
                     io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::jammer,
                     io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::serverTick));
+    /** 対空レーザー塔（0.26.0）: 空の敵だけを撃つ。 */
+    public static final DeferredBlock<SimpleMachineBlock<io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity>> ANTI_AIR_LASER_TOWER = BLOCKS.register(
+            "anti_air_laser_tower", () -> new SimpleMachineBlock<>(machineProperties().noOcclusion(), SinguloBlockEntities.ANTI_AIR_LASER_TOWER,
+                    io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::antiAir,
+                    io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::serverTick));
     public static final DeferredBlock<io.github.genichimaruo.singulo.raid.RaidArmorWallBlock> REGENERATING_ARMOR_WALL = BLOCKS.register(
             "regenerating_armor_wall", () -> new io.github.genichimaruo.singulo.raid.RaidArmorWallBlock(
                     machineProperties().strength(8.0F, 1200F).noOcclusion()));

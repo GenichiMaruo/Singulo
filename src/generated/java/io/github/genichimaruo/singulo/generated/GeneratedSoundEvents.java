@@ -173,6 +173,7 @@ public final class GeneratedSoundEvents {
             "foundry.laser_fire",
             "foundry.print",
             "foundry.line_break",
+            "anti_air.fire",
             "foundry.enrage",
             "foundry.death",
             "android.power_down",

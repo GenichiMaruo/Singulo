@@ -11804,8 +11804,8 @@
     "translation": "用途：視界匯流排、重力場穩定器、微型黑洞容器、黑洞炸彈、霍金收集器 等 40 項"
   },
   "uses.singulo.accelerator_focusing_magnet": {
-    "source": "Used in: Particle Accelerator",
-    "translation": "用於：粒子加速器"
+    "source": "Used in: Particle Accelerator, Anti-Air Laser Tower",
+    "translation": "用於：粒子加速器、防空雷射塔"
   },
   "uses.singulo.fulgurite": {
     "source": "Used in: Optical Lattice Substrate",
@@ -11964,8 +11964,8 @@
     "translation": "用於：無瑕廢墟磁磚、無瑕廢墟柱、無瑕廢墟導光板、無瑕廢墟面板樓梯、無瑕廢墟面板半磚 等 1 個"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 24 more",
-    "translation": "用於：量子熱機、重力波探測器、微中子觀測站、簡併壓縮爐控制器、卡西米爾腔控制器 等 24 個"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 25 more",
+    "translation": "用於：量子熱機、重力波探測器、微中子觀測站、簡併壓縮爐控制器、卡西米爾腔控制器 等 25 個"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",
@@ -12052,8 +12052,8 @@
     "translation": "用於：基本框架、鋼板、壓縮機、移設扳手、無瑕廢墟柱 等 1 個"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 107 more",
-    "translation": "用於：白色面板、黑色強化面板、白色滑動門、黑色強化玻璃、冷卻塔底座 等 107 個"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 108 more",
+    "translation": "用於：白色面板、黑色強化面板、白色滑動門、黑色強化玻璃、冷卻塔底座 等 108 個"
   },
   "uses.singulo.superconducting_coil": {
     "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 92 more",
@@ -17947,6 +17947,10 @@
     "source": "Android Barrier Glass Wall",
     "translation": "仿生人阻隔玻璃牆"
   },
+  "block.singulo.anti_air_laser_tower": {
+    "source": "Anti-Air Laser Tower",
+    "translation": "防空雷射塔"
+  },
   "desc.singulo.android_barrier_glass_wall": {
     "source": "A Android Barrier Glass wall that connects like a fence.",
     "translation": "仿生人阻隔玻璃製成的牆，會像柵欄一樣與相鄰方塊相連。"
@@ -18256,8 +18260,8 @@
     "translation": "用於：高威脅誘引催化劑（階段2）、高威脅誘引催化劑（階段3）、高威脅誘引催化劑（階段4）、高威脅誘引催化劑（階段5）、伏擊干擾塔"
   },
   "uses.singulo.particle_focus_lens": {
-    "source": "Used in: High-Threat Lure Catalyst (Stage 2), High-Threat Lure Catalyst (Stage 3), High-Threat Lure Catalyst (Stage 4), High-Threat Lure Catalyst (Stage 5), Particle Beam Turret",
-    "translation": "用於：高威脅誘引催化劑（階段2）、高威脅誘引催化劑（階段3）、高威脅誘引催化劑（階段4）、高威脅誘引催化劑（階段5）、粒子束砲塔"
+    "source": "Used in: High-Threat Lure Catalyst (Stage 2), High-Threat Lure Catalyst (Stage 3), High-Threat Lure Catalyst (Stage 4), High-Threat Lure Catalyst (Stage 5), Particle Beam Turret and 1 more",
+    "translation": "用於：高威脅誘引催化劑（階段2）、高威脅誘引催化劑（階段3）、高威脅誘引催化劑（階段4）、高威脅誘引催化劑（階段5）、粒子束砲塔 等 1 個"
   },
   "uses.singulo.regenerative_plating": {
     "source": "Used in: High-Threat Lure Catalyst (Stage 2), High-Threat Lure Catalyst (Stage 3), High-Threat Lure Catalyst (Stage 4), High-Threat Lure Catalyst (Stage 5), Self-Repairing Armor Wall",
@@ -18280,8 +18284,8 @@
     "translation": "敵人踩上去時，把周圍5格的敵人拉向中心並定住3秒，之後休息10秒。不需要電力。破碎型被干擾幾次後會掙脫。在防衛戰之外也有效。"
   },
   "desc.singulo.particle_focus_lens": {
-    "source": "A material found only in base defenses. The heart of a Particle Beam Turret.",
-    "translation": "只能在防衛戰中獲得的材料。粒子束砲塔的核心部件。"
+    "source": "A material found only in base defenses. The heart of a Particle Beam Turret and an Anti-Air Laser Tower.",
+    "translation": "只能在防衛戰中獲得的材料。粒子束砲塔和防空雷射塔的核心部件。"
   },
   "desc.singulo.gravity_well_core": {
     "source": "A material found only in base defenses. The heart of a Gravity Well Trap.",
@@ -18312,8 +18316,8 @@
     "translation": "把踩上來的敵人拉過來並定住。"
   },
   "summary.singulo.particle_focus_lens": {
-    "source": "Material for a Particle Beam Turret.",
-    "translation": "粒子束砲塔的材料。"
+    "source": "Material for a Particle Beam Turret and an Anti-Air Laser Tower.",
+    "translation": "粒子束砲塔和防空雷射塔的材料。"
   },
   "summary.singulo.gravity_well_core": {
     "source": "Material for a Gravity Well Trap.",
@@ -18452,8 +18456,8 @@
     "translation": "防禦設施"
   },
   "guide.singulo.base_defense.devices.body": {
-    "source": "Built from four materials found only in base defenses. They rarely show up in wave rewards, and defeating a commander lets you pick one. All of them work outside defenses too.\n- Particle Beam Turret: uses power to shoot the nearest visible enemy.\n- Ambush Jammer Tower: uses power to stop nearby ruin androids and drones.\n- Self-Repairing Armor Wall: knocked down but never carried off, and repairs itself.\n- Gravity Well Trap: pulls in enemies around whoever steps on it and roots them. Needs no power.\nDuring a defense, powered turrets and jammer towers within 134 blocks of the beacon are counted. Above the stage's allowance (turrets: 2, 3, 4, 6 for stages 2–5; jammer towers: 1, 1, 1, 2), every device of that kind in range uses 1.2 times the power for each one over. Guard androids are the main force; devices back them up.\nThe Factory Monitor shows the beacon's wave, integrity and time to the next wave, and each device's power.",
-    "translation": "用只能在防衛戰中獲得的4種材料製作。材料偶爾會混在每波的獎勵中，擊敗指揮官時也可以選擇一種。全部在防衛戰之外也能運作。\n・粒子束砲塔：耗電射擊可見的最近敵人。\n・伏擊干擾塔：耗電讓周圍的廢墟仿生人和無人機停止。\n・自修復裝甲牆：被部隊擊垮也不會被帶走，過一會兒會自行修復。\n・重力井陷阱：把踩上來的敵人周圍的敵人拉過來並定住。不需要電力。\n防衛戰期間，會統計信標134格以內有電的砲塔和干擾塔。超過各階段的數量（砲塔：階段2〜5為2・3・4・6台，干擾塔：1・1・1・2台）時，範圍內所有同類設施每超出1台，耗電就變為1.2倍。主力是護衛仿生人，設施只是輔助。\n在工廠監視器中可以查看信標的波次、耐久、距下一波的時間，以及各設施的電力。"
+    "source": "Built from four materials found only in base defenses. They rarely show up in wave rewards, and defeating a commander lets you pick one. All of them work outside defenses too.\n- Particle Beam Turret: uses power to shoot the nearest visible enemy.\n- Ambush Jammer Tower: uses power to stop nearby ruin androids and drones.\n- Anti-Air Laser Tower: uses power to shoot only airborne enemies, carrier and hunter drones first.\n- Self-Repairing Armor Wall: knocked down but never carried off, and repairs itself.\n- Gravity Well Trap: pulls in enemies around whoever steps on it and roots them. Needs no power.\nDuring a defense, powered turrets, jammer towers and anti-air laser towers within 134 blocks of the beacon are counted. Above the stage's allowance (turrets: 2, 3, 4, 6 for stages 2–5; jammer towers: 1, 1, 1, 2; anti-air laser towers: 1, 1, 2, 2), every device of that kind in range uses 1.2 times the power for each one over. Guard androids are the main force; devices back them up.\nThe Factory Monitor shows the beacon's wave, integrity and time to the next wave, and each device's power.",
+    "translation": "用只能在防衛戰中獲得的4種材料製作。材料偶爾會混在每波的獎勵中，擊敗指揮官時也可以選擇一種。全部在防衛戰之外也能運作。\n・粒子束砲塔：耗電射擊可見的最近敵人。\n・伏擊干擾塔：耗電讓周圍的廢墟仿生人和無人機停止。\n・防空雷射塔：耗電只射擊空中的敵人，優先瞄準運輸和獵殺無人機。\n・自修復裝甲牆：被部隊擊垮也不會被帶走，過一會兒會自行修復。\n・重力井陷阱：把踩上來的敵人周圍的敵人拉過來並定住。不需要電力。\n防衛戰期間，會統計信標134格以內有電的砲塔、干擾塔和防空雷射塔。超過各階段的數量（砲塔：階段2〜5為2・3・4・6台，干擾塔：1・1・1・2台，防空雷射塔：1・1・2・2台）時，範圍內所有同類設施每超出1台，耗電就變為1.2倍。主力是護衛仿生人，設施只是輔助。\n在工廠監視器中可以查看信標的波次、耐久、距下一波的時間，以及各設施的電力。"
   },
   "guide.singulo.base_defense.guards.title": {
     "source": "Guard androids",
@@ -18466,6 +18470,10 @@
   "block.singulo.raid_hologram": {
     "source": "Hologram Scaffold",
     "translation": "全像鷹架"
+  },
+  "desc.singulo.anti_air_laser_tower": {
+    "source": "A powered anti-air tower. Every half second it fires a laser at a visible airborne enemy within 32 blocks (3,000 FE per shot). It targets ruin security drones (strike-force carriers and hunters) first, then flyers such as phantoms, ghasts, vexes and blazes, and enemies with at least 3 blocks of air below them. It ignores enemies on the ground, and works outside defenses and on other mods' enemies too.",
+    "translation": "靠電力運作的防空塔。每0.5秒用雷射射擊32格內可見的空中敵人（每發 3,000 FE）。優先瞄準廢墟警備無人機（防衛戰的運輸機和獵殺機），其次是夜魅、地獄幽靈、惱鬼、烈焰使者等飛行敵人，以及腳下有3格以上空隙的敵人。不射擊地面上的敵人。在防衛戰之外也能運作，對其他模組的敵人也有效。"
   },
   "desc.singulo.raid_hologram": {
     "source": "A floor of light that strike-force bridgers place where there is no ground. It can be walked on, drops nothing when broken, and vanishes when the defense ends.",
@@ -18698,5 +18706,17 @@
   "gui.singulo.work_console.rebuild.tip": {
     "source": "Androids put the blocks marked for rebuilding by a nearby Lure Beacon back in their original place and facing. Items recovered into the beacon's reward slots are used first, then items from the supply points",
     "translation": "安卓會把範圍內誘引信標的重建標記處的方塊按原位置與朝向放回。優先使用信標獎勵欄中奪回的物品，沒有時從物資交接點取用"
+  },
+  "howto.singulo.anti_air_laser_tower": {
+    "source": "Made in: Crafting Table (stage 3)",
+    "translation": "製作：工作台（階段3）"
+  },
+  "subtitles.singulo.anti_air.fire": {
+    "source": "Anti-air laser fires",
+    "translation": "防空雷射射擊"
+  },
+  "summary.singulo.anti_air_laser_tower": {
+    "source": "Shoots only airborne enemies, such as drones and flyers, with power.",
+    "translation": "用電力只射擊無人機、飛行生物等空中敵人。"
   }
 }

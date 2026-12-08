@@ -1735,6 +1735,17 @@
       }
     ]
   },
+  "anti_air.fire": {
+    "subtitle": "subtitles.singulo.anti_air.fire",
+    "sounds": [
+      {
+        "name": "singulo:boss/nine_tails_beam",
+        "attenuation_distance": 32,
+        "pitch": 1.7,
+        "volume": 0.45
+      }
+    ]
+  },
   "foundry.enrage": {
     "subtitle": "subtitles.singulo.foundry.enrage",
     "sounds": [

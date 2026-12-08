@@ -418,6 +418,7 @@ public final class GeneratedContent {
             "high_threat_lure_catalyst_5",
             "beam_turret",
             "jammer_tower",
+            "anti_air_laser_tower",
             "regenerating_armor_wall",
             "gravity_well_trap",
             "particle_focus_lens",
@@ -1086,6 +1087,7 @@ public final class GeneratedContent {
             Map.entry("raid_hologram", 1),
             Map.entry("beam_turret", 2),
             Map.entry("jammer_tower", 2),
+            Map.entry("anti_air_laser_tower", 3),
             Map.entry("regenerating_armor_wall", 2),
             Map.entry("gravity_well_trap", 2)
     );

@@ -223,6 +223,9 @@ public final class SinguloBlockEntities {
             REGISTER.register("beam_turret", () -> build(io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::turret, SinguloBlocks.BEAM_TURRET.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity>> JAMMER_TOWER =
             REGISTER.register("jammer_tower", () -> build(io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::jammer, SinguloBlocks.JAMMER_TOWER.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity>> ANTI_AIR_LASER_TOWER =
+            REGISTER.register("anti_air_laser_tower", () -> build(io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::antiAir,
+                    SinguloBlocks.ANTI_AIR_LASER_TOWER.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.food.FoodPrinterBlockEntity>> FOOD_PRINTER =
             REGISTER.register("food_printer", () -> build(io.github.genichimaruo.singulo.food.FoodPrinterBlockEntity::new, SinguloBlocks.FOOD_PRINTER.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.android.work.DeliveryPortBlockEntity>> ANDROID_DELIVERY_PORT =

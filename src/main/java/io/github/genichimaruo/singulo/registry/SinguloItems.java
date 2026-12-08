@@ -510,6 +510,7 @@ public final class SinguloItems {
         block(SinguloBlocks.LURE_BEACON, 2);
         block(SinguloBlocks.BEAM_TURRET, 2);
         block(SinguloBlocks.JAMMER_TOWER, 2);
+        block(SinguloBlocks.ANTI_AIR_LASER_TOWER, 3);
         block(SinguloBlocks.REGENERATING_ARMOR_WALL, 2);
         block(SinguloBlocks.GRAVITY_WELL_TRAP, 2);
         block(SinguloBlocks.DRONE_STATION, 2);

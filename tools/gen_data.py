@@ -3297,6 +3297,8 @@ SOUNDS = {
     'foundry.laser_fire': ('boss/nine_tails_beam', '溶接レーザーがなぞる', 'Welding laser sweeps', 24),
     'foundry.print': (('block/crafter/craft',), '製造ラインが印刷する', 'Production line prints', 24),
     'foundry.line_break': ('boss/echo_projector_power_down', '製造ラインが止まる', 'Production line breaks', 24),
+    # 対空レーザー塔（0.26.0）: 九尾の光線を高く短く
+    'anti_air.fire': ('boss/nine_tails_beam', '対空レーザーが撃つ', 'Anti-air laser fires', 32),
     'foundry.enrage': ('boss/foundry_enrage', 'ファウンドリが試作機を呼ぶ', 'Foundry calls its prototypes', 32),
     'foundry.death': ('boss/foundry_death', 'ファウンドリが崩れ落ちる', 'Foundry collapses', 32),
     # アンドロイド（0.12.0。バニラの音の代わり）
@@ -3448,6 +3450,7 @@ SOUND_PLAYBACK = {
     'ergosphere_leviathan.whip': {'volume': 0.4},
     'foundry.laser_aim': {'pitch': 1.2},
     'foundry.laser_fire': {'volume': 0.65},
+    'anti_air.fire': {'pitch': 1.7, 'volume': 0.45},
     'last_archivist.inhale': {'pitch': 1.25},
     'last_archivist.hurt': {'volume': 0.8},
     'last_archivist.floor_fade': {'volume': 0.65},
@@ -4347,7 +4350,7 @@ TAB_GROUPS = [
     ('アンドロイド', [
         'android_station', 'android_upgrade_bench', 'lure_beacon', 'lure_catalyst_2', 'lure_catalyst_3', 'lure_catalyst_4', 'lure_catalyst_5',
         'high_threat_lure_catalyst_2', 'high_threat_lure_catalyst_3', 'high_threat_lure_catalyst_4', 'high_threat_lure_catalyst_5',
-        'beam_turret', 'jammer_tower', 'regenerating_armor_wall', 'gravity_well_trap',
+        'beam_turret', 'jammer_tower', 'anti_air_laser_tower', 'regenerating_armor_wall', 'gravity_well_trap',
         'particle_focus_lens', 'gravity_well_core', 'regenerative_plating', 'jamming_signal_core', 'tactical_composite',
         'android_kit', 'improved_android_kit', 'collapsar_android_kit',
         'android_repair_kit', 'android_charger', 'android_charger_2', 'android_charger_3',
