@@ -11884,8 +11884,8 @@
     "translation": "用于：创世炉核心、原初之种、大型银河全息投影台、星界诱引催化剂"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 65 more",
-    "translation": "用于：设置卡、探索罗盘、全息投影仪、热电发电机、烧制炉 等 65 个"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 66 more",
+    "translation": "用于：设置卡、探索罗盘、全息投影仪、热电发电机、烧制炉 等 66 个"
   },
   "uses.singulo.basic_frame": {
     "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 39 more",
@@ -12432,12 +12432,12 @@
     "translation": "用于：基本框架、钢板、压缩机、迁移扳手、无瑕废墟柱 等 1 个"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 117 more",
-    "translation": "用于：白色面板、黑色强化面板、白色滑动门、黑色强化玻璃、冷却塔底座 等 117 个"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 118 more",
+    "translation": "用于：白色面板、黑色强化面板、白色滑动门、黑色强化玻璃、冷却塔底座 等 118 个"
   },
   "uses.singulo.superconducting_coil": {
-    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 94 more",
-    "translation": "用于：超导线材、聚焦磁体、加速器控制器、催化反应器、低温涡轮机 等 94 个"
+    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 95 more",
+    "translation": "用于：超导线材、聚焦磁体、加速器控制器、催化反应器、低温涡轮机 等 95 个"
   },
   "uses.singulo.superconducting_wire": {
     "source": "Used in: Superconducting Cable, Accelerator Tube, Entangled Element, BE Condensate Catalyst, Degenerate Furnace Heat Exchange Tube and 4 more",
@@ -14020,8 +14020,8 @@
     "translation": "用途：虫洞缝合升级"
   },
   "uses.singulo.zero_gravity_block": {
-    "source": "Used in: Suspension Reservoir, Suspension Crown",
-    "translation": "用途：重力悬吊储罐、悬吊冠"
+    "source": "Used in: Suspension Reservoir, Suspension Crown, Gravity Lift",
+    "translation": "用于：重力悬吊储罐、悬吊冠、重力升降机"
   },
   "block.singulo.suspension_crown": {
     "source": "Suspension Crown",
@@ -18595,6 +18595,10 @@
     "source": "Grand Galaxy Holo Projector",
     "translation": "大型银河全息投影台"
   },
+  "block.singulo.gravity_lift": {
+    "source": "Gravity Lift",
+    "translation": "重力升降机"
+  },
   "block.singulo.jammer_tower": {
     "source": "Ambush Jammer Tower",
     "translation": "伏击干扰塔"
@@ -18899,6 +18903,10 @@
     "source": "Projects a galaxy about four blocks across. It works like the Galaxy Holo Projector and can be seen from 128 blocks away.",
     "translation": "投影直径约4格的星系影像。用法与银河全息投影台相同，128格外也能看见。"
   },
+  "desc.singulo.gravity_lift": {
+    "source": "Projects a light shaft from the face it is placed on, up to 32 blocks or the first obstruction, and carries players, androids and items inside. Use it empty-handed to switch the flow (away from or toward the lift); sneak-use a wall-mounted lift to angle it 45 degrees upward. Sideways and angled shafts need two blocks of headroom. Riders take no fall damage and slow down before the exit. Sneak to hold still inside the shaft. Uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
+    "translation": "向放置面的方向延伸光之升降通道，直到被阻挡处（最多32格），运送其中的玩家、仿生人和物品。空手使用可切换流向（远离或靠近升降机）；潜行使用装在墙上的横向升降机可将其向斜上方倾斜45度。横向和斜向通道需要2格高的空间。运送期间不会受到摔落伤害，并会在出口前减速。潜行可停在通道中。通道开启时耗电20 FE/t，每运送1个对象另加80 FE/t。红石信号可使其停止。"
+  },
   "desc.singulo.raid_hologram": {
     "source": "A floor of light that strike-force bridgers place where there is no ground. It can be walked on, drops nothing when broken, and vanishes when the defense ends.",
     "translation": "防卫战的架桥兵在没有落脚处的地方放置的光之地板。可以在上面行走。破坏后不会掉落任何东西，防卫战结束时消失。"
@@ -19022,6 +19030,10 @@
   "gui.singulo.android.nickname.medic": {
     "source": "Melisse",
     "translation": "梅莉丝"
+  },
+  "gui.singulo.gravity_lift.report": {
+    "source": "Shaft %s blocks, carrying %s",
+    "translation": "升降通道 %s 格・运送中 %s"
   },
   "gui.singulo.lure_beacon.log": {
     "source": "Defense log",
@@ -19355,6 +19367,14 @@
     "source": "Displaying galaxies",
     "translation": "展示星系"
   },
+  "guide.singulo.power.lift.body": {
+    "source": "The Gravity Lift projects a light shaft from the face it is placed on: up from a floor, down from a ceiling or sideways from a wall, up to 32 blocks or the first obstruction. It carries players and items inside along the flow and slows them before the exit.\nUse it empty-handed to switch the flow (away from or toward the lift). Sneak-use a wall lift to angle it 45 degrees upward like a ramp. Sideways and angled shafts need two blocks of headroom.\nRiders take no fall damage. Sneak to hold still inside the shaft. It uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
+    "translation": "重力升降机会向放置面的方向延伸光之升降通道：放在地面上就向上，装在天花板上就向下，装在墙上就向横向延伸，直到被阻挡处（最多32格）。它会把进入通道的玩家和物品沿流向运送，并在出口前减速。\n空手使用可切换流向（远离或靠近升降机）。潜行使用墙上的升降机可将其向斜上方倾斜45度，像坡道一样运送。横向和斜向通道需要2格高的空间。\n运送期间不会受到摔落伤害。潜行可停在通道中。通道开启时耗电20 FE/t，每运送1个对象另加80 FE/t。可用红石信号使其停止。"
+  },
+  "guide.singulo.power.lift.title": {
+    "source": "Gravity Lift",
+    "translation": "重力升降机"
+  },
   "howto.singulo.anti_air_laser_tower": {
     "source": "Made in: Crafting Table (stage 3)",
     "translation": "制作：工作台（阶段3）"
@@ -19366,6 +19386,10 @@
   "howto.singulo.grand_galaxy_projector": {
     "source": "Made in: Crafting Table (stage 5)",
     "translation": "制作：工作台（阶段5）"
+  },
+  "howto.singulo.gravity_lift": {
+    "source": "Made in: Crafting Table (stage 3)",
+    "translation": "制作：工作台（阶段3）"
   },
   "howto.singulo.interferometer_arm": {
     "source": "Made in: Crafting Table (stage 5)",
@@ -19431,6 +19455,26 @@
     "source": "Projecting galaxy %s of %s: %s",
     "translation": "投影星系 %s / %s：%s"
   },
+  "message.singulo.gravity_lift.angled": {
+    "source": "Angled 45 degrees upward",
+    "translation": "已向斜上方倾斜45度"
+  },
+  "message.singulo.gravity_lift.away": {
+    "source": "Flow: away from the lift",
+    "translation": "流向：远离升降机"
+  },
+  "message.singulo.gravity_lift.straight": {
+    "source": "Straightened",
+    "translation": "已恢复为笔直"
+  },
+  "message.singulo.gravity_lift.toward": {
+    "source": "Flow: toward the lift",
+    "translation": "流向：靠近升降机"
+  },
+  "message.singulo.gravity_lift.vertical": {
+    "source": "Upright lifts cannot be angled",
+    "translation": "上下朝向的升降机无法倾斜"
+  },
   "message.singulo.observatory.catalogued": {
     "source": "Galaxy catalogued: %s (no. %s)",
     "translation": "已将星系编入目录：%s（第 %s 个）"
@@ -19478,6 +19522,10 @@
   "summary.singulo.grand_galaxy_projector": {
     "source": "Displays a galaxy you created, large.",
     "translation": "以大型影像展示你创造的星系。"
+  },
+  "summary.singulo.gravity_lift": {
+    "source": "Carries players, androids and items along a light shaft.",
+    "translation": "用光之升降通道运送玩家、仿生人和物品。"
   },
   "summary.singulo.interferometer_arm": {
     "source": "Corner arm of the Astronomical Observatory.",

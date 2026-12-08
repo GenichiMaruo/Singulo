@@ -78,7 +78,8 @@ CUSTOM = CUSTOM | _FOOD_CUSTOM
 from raid_models import CUSTOM_BLOCKS as _RAID_CUSTOM  # noqa: E402
 from control_models import CUSTOM_BLOCKS as _CONTROL_CUSTOM  # noqa: E402
 from astro_models import CUSTOM_BLOCKS as _ASTRO_CUSTOM  # noqa: E402
-CUSTOM = CUSTOM | _RAID_CUSTOM | _CONTROL_CUSTOM | _ASTRO_CUSTOM
+from infra_models import CUSTOM_BLOCKS as _INFRA_CUSTOM  # noqa: E402
+CUSTOM = CUSTOM | _RAID_CUSTOM | _CONTROL_CUSTOM | _ASTRO_CUSTOM | _INFRA_CUSTOM
 CATALYST_MINUTES = {'ミュオン触媒': 20, 'BE凝縮触媒': 30, '時間結晶触媒': 45, 'シンギュラリティ・コア': 60}
 
 
@@ -1843,9 +1844,11 @@ UI_LANG = {
 def lang_files():
     import cosmic_content, logistics_content, food_content, cover_content
     import decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content
+    import infra_content
     ui = UI_LANG.copy()
     for module in (cosmic_content, logistics_content, food_content, cover_content,
-                   decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content):
+                   decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content,
+                   infra_content):
         duplicates = ui.keys() & module.UI.keys()
         if duplicates:
             raise ValueError(f'{module.__name__}: 重複する翻訳キー: {sorted(duplicates)}')
@@ -4352,7 +4355,7 @@ TAB_GROUPS = [
     ('重力と宇宙の設備', [
         'worldline_anchor', 'inertial_stabilizer', 'gravity_panel_receiver', 'impact_generator_panel',
         'keraunos_tower', 'deep_sea_collector', 'void_collector', 'low_gravity_panel',
-        'high_gravity_panel', 'zero_gravity_block', 'zero_gravity_controller', 'gravitational_wave_detector',
+        'high_gravity_panel', 'zero_gravity_block', 'zero_gravity_controller', 'gravity_lift', 'gravitational_wave_detector',
         'neutrino_observatory', 'probe_station', 'advanced_worldline_anchor', 'halo_collector',
         'gravitational_containment_tank',
     ]),
@@ -4945,6 +4948,8 @@ def main():
     control_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 制御ターミナル（0.26.0）
     import astro_models
     astro_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 銀河ホロ投影台・天文観測所（0.26.0）
+    import infra_models
+    infra_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 重力リフトほか（0.26.0）
     import cover_content
     cover_content.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})
     import building_variants

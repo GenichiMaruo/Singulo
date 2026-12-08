@@ -519,6 +519,10 @@ public final class SinguloBlocks {
                     io.github.genichimaruo.singulo.gravity.GravityPanelBlock.Kind.ZERO));
     public static final DeferredBlock<io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlock> ZERO_GRAVITY_CONTROLLER = BLOCKS.register(
             "zero_gravity_controller", () -> new io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlock(machineProperties()));
+    /** 重力リフト（0.26.0。置いた面の向きへ光の昇降路を伸ばし、中のものを運ぶ）。 */
+    public static final DeferredBlock<io.github.genichimaruo.singulo.gravity.GravityLiftBlock> GRAVITY_LIFT = BLOCKS.register(
+            "gravity_lift", () -> new io.github.genichimaruo.singulo.gravity.GravityLiftBlock(machineProperties().noOcclusion()
+                    .lightLevel(s -> s.getValue(io.github.genichimaruo.singulo.gravity.GravityLiftBlock.LIT) ? 9 : 0)));
     public static final DeferredBlock<io.github.genichimaruo.singulo.gravity.GravityReceiverBlock> GRAVITY_PANEL_RECEIVER = BLOCKS.register(
             "gravity_panel_receiver", () -> new io.github.genichimaruo.singulo.gravity.GravityReceiverBlock(machineProperties()));
     /** 衝撃発電パネル（上に落ちても落下ダメージを受けず、落ちた高さに応じてわずかに発電し、重力パネルへ配る）。 */

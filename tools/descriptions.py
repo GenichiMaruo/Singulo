@@ -1207,3 +1207,8 @@ SUMMARY.update(_RAID_SUMMARY)
 from astro_content import DESC as _ASTRO_DESC, SUMMARY as _ASTRO_SUMMARY
 DESC.update(_ASTRO_DESC)
 SUMMARY.update(_ASTRO_SUMMARY)
+
+# 0.26.0 重力リフトほか
+from infra_content import DESC as _INFRA_DESC, SUMMARY as _INFRA_SUMMARY
+DESC.update(_INFRA_DESC)
+SUMMARY.update(_INFRA_SUMMARY)

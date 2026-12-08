@@ -895,3 +895,7 @@ MOD.update(_RAID_IDS)
 # 0.26.0 創世炉の銀河の「その後」（銀河ホロ投影台・天文観測所）
 from astro_content import IDS as _ASTRO_IDS
 MOD.update(_ASTRO_IDS)
+
+# 0.26.0 拠点の物理インフラ・待機ドック・連動装飾（重力リフトほか）
+from infra_content import IDS as _INFRA_IDS
+MOD.update(_INFRA_IDS)

@@ -404,6 +404,7 @@ public final class GeneratedContent {
             "high_gravity_panel",
             "zero_gravity_block",
             "zero_gravity_controller",
+            "gravity_lift",
             "gravitational_wave_detector",
             "neutrino_observatory",
             "probe_station",
@@ -1112,6 +1113,7 @@ public final class GeneratedContent {
             Map.entry("interferometer_arm", 5),
             Map.entry("telescope_mount", 5),
             Map.entry("telescope_tube", 5),
-            Map.entry("telescope_objective", 5)
+            Map.entry("telescope_objective", 5),
+            Map.entry("gravity_lift", 3)
     );
 }

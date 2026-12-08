@@ -1265,6 +1265,16 @@ for _name, _shape in _astro_shaped.items():
     SHAPED[_name] = _shape
     RECIPES[_name]['shape'] = _shape
 
+# 0.26.0 重力リフトほか（一覧の番号がずれないよう、最後に足す）
+from infra_content import recipes as _infra_recipes
+_infra_shaped = {}
+_infra_recipes(R, _infra_shaped)
+for _name, _shape in _infra_shaped.items():
+    _rows, _key = _shape
+    assert {mat: sum(row.count(ch) for row in _rows) for ch, mat in _key.items()} == RECIPES[_name]['inputs'], _name
+    SHAPED[_name] = _shape
+    RECIPES[_name]['shape'] = _shape
+
 # Apply saved boards after all content modules and optional recipes are registered.
 from assembly_shapes import load_edits
 load_edits(RECIPES)

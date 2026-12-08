@@ -11884,8 +11884,8 @@
     "translation": "사용처: 창세로 코어, 원초의 씨앗, 대형 은하 홀로 투영대, 성계 유인 촉매"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 65 more",
-    "translation": "사용처: 설정 카드, 탐험가의 나침반, 홀로그램 투영기, 열전 발전기, 소성로 외 65개"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 66 more",
+    "translation": "사용처: 설정 카드, 탐험가의 나침반, 홀로그램 투영기, 열전 발전기, 소성로 외 66개"
   },
   "uses.singulo.basic_frame": {
     "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 39 more",
@@ -12432,12 +12432,12 @@
     "translation": "사용처: 기본 프레임, 강판, 압축기, 이전 렌치, 온전한 폐허 기둥 외 1개"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 117 more",
-    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 117개"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 118 more",
+    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 118개"
   },
   "uses.singulo.superconducting_coil": {
-    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 94 more",
-    "translation": "사용처: 초전도 선재, 집속 자석, 가속기 제어기, 촉매 반응기, 극저온 터빈 외 94개"
+    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 95 more",
+    "translation": "사용처: 초전도 선재, 집속 자석, 가속기 제어기, 촉매 반응기, 극저온 터빈 외 95개"
   },
   "uses.singulo.superconducting_wire": {
     "source": "Used in: Superconducting Cable, Accelerator Tube, Entangled Element, BE Condensate Catalyst, Degenerate Furnace Heat Exchange Tube and 4 more",
@@ -14020,8 +14020,8 @@
     "translation": "사용처: 웜홀 봉합 업그레이드"
   },
   "uses.singulo.zero_gravity_block": {
-    "source": "Used in: Suspension Reservoir, Suspension Crown",
-    "translation": "사용처: 중력 현수 저장 탱크, 현수 관"
+    "source": "Used in: Suspension Reservoir, Suspension Crown, Gravity Lift",
+    "translation": "사용처: 중력 현수 저장 탱크, 현수 관, 중력 리프트"
   },
   "block.singulo.suspension_crown": {
     "source": "Suspension Crown",
@@ -18595,6 +18595,10 @@
     "source": "Grand Galaxy Holo Projector",
     "translation": "대형 은하 홀로 투영대"
   },
+  "block.singulo.gravity_lift": {
+    "source": "Gravity Lift",
+    "translation": "중력 리프트"
+  },
   "block.singulo.jammer_tower": {
     "source": "Ambush Jammer Tower",
     "translation": "매복 재머 탑"
@@ -18899,6 +18903,10 @@
     "source": "Projects a galaxy about four blocks across. It works like the Galaxy Holo Projector and can be seen from 128 blocks away.",
     "translation": "지름 약 4블록 크기의 은하를 비춘다. 사용법은 은하 홀로 투영대와 같고, 128블록 떨어진 곳에서도 보인다."
   },
+  "desc.singulo.gravity_lift": {
+    "source": "Projects a light shaft from the face it is placed on, up to 32 blocks or the first obstruction, and carries players, androids and items inside. Use it empty-handed to switch the flow (away from or toward the lift); sneak-use a wall-mounted lift to angle it 45 degrees upward. Sideways and angled shafts need two blocks of headroom. Riders take no fall damage and slow down before the exit. Sneak to hold still inside the shaft. Uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
+    "translation": "설치한 면 방향으로 막히지 않은 곳까지(최대 32블록) 빛의 승강로를 뻗어, 안에 들어온 플레이어·안드로이드·아이템을 나른다. 빈손으로 사용하면 흐름 방향(리프트에서 멀어짐·가까워짐)을 바꾸고, 벽에 붙인 가로 리프트는 웅크리고 사용하면 비스듬히 위로 45도 기운다. 가로·비스듬한 승강로는 높이 2블록의 빈 공간이 필요하다. 나르는 동안에는 낙하 피해를 받지 않고, 출구 앞에서 느려진다. 웅크리면 승강로 안에서 멈춘다. 승강로를 켜 두는 동안 20 FE/t, 나르는 대상 하나마다 80 FE/t. 레드스톤 신호로 멈춘다."
+  },
   "desc.singulo.raid_hologram": {
     "source": "A floor of light that strike-force bridgers place where there is no ground. It can be walked on, drops nothing when broken, and vanishes when the defense ends.",
     "translation": "방어전의 가교병이 발판이 없는 곳에 놓는 빛의 바닥. 위를 걸을 수 있습니다. 부숴도 아무것도 떨어지지 않으며, 방어전이 끝나면 사라집니다."
@@ -19022,6 +19030,10 @@
   "gui.singulo.android.nickname.medic": {
     "source": "Melisse",
     "translation": "멜리스"
+  },
+  "gui.singulo.gravity_lift.report": {
+    "source": "Shaft %s blocks, carrying %s",
+    "translation": "승강로 %s블록 · 나르는 중 %s"
   },
   "gui.singulo.lure_beacon.log": {
     "source": "Defense log",
@@ -19355,6 +19367,14 @@
     "source": "Displaying galaxies",
     "translation": "은하 전시하기"
   },
+  "guide.singulo.power.lift.body": {
+    "source": "The Gravity Lift projects a light shaft from the face it is placed on: up from a floor, down from a ceiling or sideways from a wall, up to 32 blocks or the first obstruction. It carries players and items inside along the flow and slows them before the exit.\nUse it empty-handed to switch the flow (away from or toward the lift). Sneak-use a wall lift to angle it 45 degrees upward like a ramp. Sideways and angled shafts need two blocks of headroom.\nRiders take no fall damage. Sneak to hold still inside the shaft. It uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
+    "translation": "중력 리프트는 설치한 면 방향으로 빛의 승강로를 뻗는다. 바닥에 두면 위로, 천장에 붙이면 아래로, 벽에 붙이면 옆으로, 막히지 않은 곳까지(최대 32블록) 닿는다. 안에 들어온 플레이어와 아이템을 흐름 방향으로 나르고, 출구 앞에서 느려진다.\n빈손으로 사용하면 흐름 방향(리프트에서 멀어짐·가까워짐)을 바꾼다. 벽의 리프트는 웅크리고 사용하면 비스듬히 위로(45도) 기울어 경사로처럼 나른다. 가로·비스듬한 승강로는 높이 2블록의 빈 공간이 필요하다.\n나르는 동안에는 낙하 피해를 받지 않는다. 웅크리면 승강로 안에서 멈춘다. 승강로를 켜 두는 동안 20 FE/t, 나르는 대상 하나마다 80 FE/t. 레드스톤 신호로 멈출 수 있다."
+  },
+  "guide.singulo.power.lift.title": {
+    "source": "Gravity Lift",
+    "translation": "중력 리프트"
+  },
   "howto.singulo.anti_air_laser_tower": {
     "source": "Made in: Crafting Table (stage 3)",
     "translation": "제작: 작업대(3단계)"
@@ -19366,6 +19386,10 @@
   "howto.singulo.grand_galaxy_projector": {
     "source": "Made in: Crafting Table (stage 5)",
     "translation": "제작: 작업대(5단계)"
+  },
+  "howto.singulo.gravity_lift": {
+    "source": "Made in: Crafting Table (stage 3)",
+    "translation": "제작: 작업대(3단계)"
   },
   "howto.singulo.interferometer_arm": {
     "source": "Made in: Crafting Table (stage 5)",
@@ -19431,6 +19455,26 @@
     "source": "Projecting galaxy %s of %s: %s",
     "translation": "은하 %s / %s 투영: %s"
   },
+  "message.singulo.gravity_lift.angled": {
+    "source": "Angled 45 degrees upward",
+    "translation": "비스듬히 위로 45도 기울였다"
+  },
+  "message.singulo.gravity_lift.away": {
+    "source": "Flow: away from the lift",
+    "translation": "흐름: 리프트에서 멀어지는 방향"
+  },
+  "message.singulo.gravity_lift.straight": {
+    "source": "Straightened",
+    "translation": "똑바로 되돌렸다"
+  },
+  "message.singulo.gravity_lift.toward": {
+    "source": "Flow: toward the lift",
+    "translation": "흐름: 리프트로 가까워지는 방향"
+  },
+  "message.singulo.gravity_lift.vertical": {
+    "source": "Upright lifts cannot be angled",
+    "translation": "위아래를 향한 리프트는 기울일 수 없다"
+  },
   "message.singulo.observatory.catalogued": {
     "source": "Galaxy catalogued: %s (no. %s)",
     "translation": "은하를 목록에 추가했다: %s (%s번째)"
@@ -19478,6 +19522,10 @@
   "summary.singulo.grand_galaxy_projector": {
     "source": "Displays a galaxy you created, large.",
     "translation": "만든 은하를 큰 영상으로 전시한다."
+  },
+  "summary.singulo.gravity_lift": {
+    "source": "Carries players, androids and items along a light shaft.",
+    "translation": "빛의 승강로로 플레이어·안드로이드·아이템을 나른다."
   },
   "summary.singulo.interferometer_arm": {
     "source": "Corner arm of the Astronomical Observatory.",

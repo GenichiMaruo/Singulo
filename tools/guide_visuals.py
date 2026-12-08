@@ -43,6 +43,7 @@ TOPIC_ICONS = {
     'power.wormhole': 'wormhole_port',
     'power.diagnostics': 'desk_monitor',
     'power.capacity': 'capacity_upgrade_1',
+    'power.lift': 'gravity_lift',
 
     'ruins.list': 'explorer_compass',
     'ruins.compass': 'explorer_compass',
@@ -216,7 +217,7 @@ CHAPTER_STAGES = {
     'stage2': 2, 'stage3': 3, 'stage4': 4, 'stage5': 5, 'catalysts': 2, 'drones': 2,
     'factory_expansion': 4, 'romance': 5, 'cosmic': 5, 'food': 2, 'base_defense': 2,
 }
-PAGE_STAGES = {'stage2.tower': 1, 'power.wormhole': 5, 'power.capacity': 2, 'fluids.drone': 2,
+PAGE_STAGES = {'stage2.tower': 1, 'power.wormhole': 5, 'power.capacity': 2, 'power.lift': 3, 'fluids.drone': 2,
                'catalysts.time': 4, 'factory_expansion.limits': 5}
 
 # Advancement IDs record personal discoveries. An item/ entry also accepts equipment

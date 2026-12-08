@@ -610,6 +610,9 @@ singulo:leviathandefeatunsealsvaultandsinks
 singulo:leviathanleavessparkmemory
 singulo:leviathanmoltsattwothirds
 singulo:leviathantailisweakpoint
+singulo:liftcarriesupandusespower
+singulo:liftslowsbeforetheexit
+singulo:liftswitchesflowandangle
 singulo:linesprintmassandprototypes
 singulo:linesshieldthefoundry
 singulo:liningkeepsthetowerformedandiscounted

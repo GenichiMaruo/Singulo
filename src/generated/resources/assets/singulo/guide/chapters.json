@@ -84,6 +84,7 @@
         "power.relocation",
         "power.wormhole",
         "power.capacity",
+        "power.lift",
         "power.diagnostics"
       ]
     },
@@ -678,6 +679,10 @@
     "power.capacity": {
       "icon": "singulo:capacity_upgrade_1",
       "stage": 2
+    },
+    "power.lift": {
+      "icon": "singulo:gravity_lift",
+      "stage": 3
     },
     "ruins.list": {
       "icon": "singulo:explorer_compass",
