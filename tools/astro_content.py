@@ -10,11 +10,11 @@ IDS = {
     # 晴れた夜に空と創世炉の銀河を観測して宇宙の記録を集めるマルチブロック
     '天文観測所': ('observatory', 'Astronomical Observatory', 'structure'),
     '天文観測所コア': ('observatory_core', 'Observatory Core', 'machine'),
-    '観測所の床板': ('observatory_deck', 'Observatory Deck', 'part_block'),
+    '反射鏡のパネル': ('observatory_deck', 'Reflector Panel', 'part_block'),
     '干渉計の腕': ('interferometer_arm', 'Interferometer Arm', 'part_block'),
-    '望遠鏡の架台': ('telescope_mount', 'Telescope Mount', 'part_block'),
-    '望遠鏡の鏡筒': ('telescope_tube', 'Telescope Tube', 'part_block'),
-    '望遠鏡の対物鏡': ('telescope_objective', 'Telescope Objective', 'part_block'),
+    'アンテナの架台': ('telescope_mount', 'Antenna Mount', 'part_block'),
+    'アンテナの支柱': ('telescope_tube', 'Antenna Mast', 'part_block'),
+    '電波受信機': ('telescope_objective', 'Radio Receiver', 'part_block'),
     # 天文観測所で銀河の5つの形と重力波を記録すると使える、段階5のさらに強い防衛戦の触媒
     '星界の誘引触媒': ('stellar_lure_catalyst', 'Stellar Lure Catalyst', 'item'),
 }
@@ -22,8 +22,8 @@ IDS = {
 # 星界の防衛戦（raid/LureBeaconBlockEntity.java・RaidWaves.STELLAR_*、報酬表は raid_content.loot）
 STELLAR_HEALTH_PERCENT, STELLAR_ATTACK_PERCENT = 30, 20
 
-# 天文観測所の部品の数（ObservatoryLayout と同じ。床の25 + 手すりの11）
-OBSERVATORY_PARTS = {'観測所の床板': 36, '干渉計の腕': 4, '望遠鏡の架台': 1, '望遠鏡の鏡筒': 2, '望遠鏡の対物鏡': 1}
+# 天文観測所（電波望遠鏡）の部品の数（ObservatoryLayout と同じ。皿の内側8 + 縁12）
+OBSERVATORY_PARTS = {'反射鏡のパネル': 20, '干渉計の腕': 4, 'アンテナの架台': 1, 'アンテナの支柱': 2, '電波受信機': 1}
 
 
 def recipes(R, shaped):
@@ -36,27 +36,27 @@ def recipes(R, shaped):
       cat='machine', note='銀河の像を大きく（直径4ブロックほど）映す。遠くからも見える')
     shaped['大型銀河ホロ投影台'] = (('LAL', 'TFT', 'PPP'), {'L': '光格子基板', 'A': '人工星核', 'T': '銀河ホロ投影台',
                                                         'F': '創世炉の枠', 'P': '鋼板'})
-    # 天文観測所コア: 上に表示の机のモニター、まん中に重力波検出器と両脇の量子演算モジュール、上の角に光格子基板、
-    # 下に鋼板と基礎フレームの台
-    R('天文観測所コア', 5, '作業台', {'机のモニター': 1, '重力波検出器': 1, '量子演算モジュール': 2, '光格子基板': 2, '鋼板': 2,
-                                     '観測所の床板': 1}, cat='machine', note='天文観測所の中心。晴れた夜に空と創世炉の銀河を観測する')
-    shaped['天文観測所コア'] = (('LDL', 'QWQ', 'SFS'), {'L': '光格子基板', 'D': '机のモニター', 'Q': '量子演算モジュール',
-                                                    'W': '重力波検出器', 'S': '鋼板', 'F': '観測所の床板'})
-    # 床板: 基礎フレームを鋼板で囲む（8枚）
-    R('観測所の床板', 5, '作業台', {'鋼板': 8, '基礎フレーム': 1}, out=8, cat='part')
-    shaped['観測所の床板'] = (('SSS', 'SFS', 'SSS'), {'S': '鋼板', 'F': '基礎フレーム'})
+    # 天文観測所コア（パラボラアンテナの形）: 上の段の両端と2段目のまん中に反射鏡のパネル（椀の形の皿）、皿の焦点に重力波検出器
+    # （受信機）、皿の両脇に量子演算モジュール、下の段に机のモニターの操作盤と鋼板の台
+    R('天文観測所コア', 5, '作業台', {'反射鏡のパネル': 3, '重力波検出器': 1, '量子演算モジュール': 2, '机のモニター': 1, '鋼板': 2},
+      cat='machine', note='天文観測所（電波望遠鏡）の中心。いちばん下のまん中に置き、ここへ電力を入れる。晴れた夜に空と創世炉の銀河を観測する')
+    shaped['天文観測所コア'] = (('PWP', 'QPQ', 'SDS'), {'P': '反射鏡のパネル', 'W': '重力波検出器', 'Q': '量子演算モジュール',
+                                                    'D': '机のモニター', 'S': '鋼板'})
+    # 反射鏡のパネル: 鋼板を椀の形（パラボラアンテナの皿）に並べ、まん中に基礎フレームの骨組み（4枚）
+    R('反射鏡のパネル', 5, '作業台', {'鋼板': 5, '基礎フレーム': 1}, out=4, cat='part')
+    shaped['反射鏡のパネル'] = (('S S', 'SFS', ' S '), {'S': '鋼板', 'F': '基礎フレーム'})
     # 干渉計の腕: ガラスの光路の両脇に超伝導コイル、まん中に光格子基板の鏡、四隅を鋼板で押さえる
     R('干渉計の腕', 5, '作業台', {'鋼板': 4, 'ガラス': 2, '超伝導コイル': 2, '光格子基板': 1}, cat='part')
     shaped['干渉計の腕'] = (('SGS', 'CLC', 'SGS'), {'S': '鋼板', 'G': 'ガラス', 'C': '超伝導コイル', 'L': '光格子基板'})
-    # 望遠鏡の架台: 鋼板の台の上に、向きを保つ超伝導コイルと基礎回路の駆動
-    R('望遠鏡の架台', 5, '作業台', {'鋼板': 5, '基礎回路': 1, '超伝導コイル': 1}, cat='part')
-    shaped['望遠鏡の架台'] = (('SKS', ' C ', 'SSS'), {'S': '鋼板', 'K': '基礎回路', 'C': '超伝導コイル'})
-    # 望遠鏡の鏡筒: 鋼板を筒に巻く（2本）
-    R('望遠鏡の鏡筒', 5, '作業台', {'鋼板': 6}, out=2, cat='part')
-    shaped['望遠鏡の鏡筒'] = (('S S', 'S S', 'S S'), {'S': '鋼板'})
-    # 望遠鏡の対物鏡: 上にガラスとダイヤモンドのレンズ、まん中に光格子基板、下は鋼板の筒
-    R('望遠鏡の対物鏡', 5, '作業台', {'ガラス': 2, 'ダイヤモンド': 1, '光格子基板': 1, '鋼板': 4}, cat='part')
-    shaped['望遠鏡の対物鏡'] = (('GDG', 'SLS', 'S S'), {'G': 'ガラス', 'D': 'ダイヤモンド', 'L': '光格子基板', 'S': '鋼板'})
+    # アンテナの架台: 鋼板の台の上に、向きを保つ超伝導コイルと基礎回路の駆動
+    R('アンテナの架台', 5, '作業台', {'鋼板': 5, '基礎回路': 1, '超伝導コイル': 1}, cat='part')
+    shaped['アンテナの架台'] = (('SKS', ' C ', 'SSS'), {'S': '鋼板', 'K': '基礎回路', 'C': '超伝導コイル'})
+    # アンテナの支柱: 鋼板を筒に巻く（2本）
+    R('アンテナの支柱', 5, '作業台', {'鋼板': 6}, out=2, cat='part')
+    shaped['アンテナの支柱'] = (('S S', 'S S', 'S S'), {'S': '鋼板'})
+    # 電波受信機: 上に受ける口（ガラスとダイヤモンド）、まん中に光格子基板の検波器、下は鋼板の筒
+    R('電波受信機', 5, '作業台', {'ガラス': 2, 'ダイヤモンド': 1, '光格子基板': 1, '鋼板': 4}, cat='part')
+    shaped['電波受信機'] = (('GDG', 'SLS', 'S S'), {'G': 'ガラス', 'D': 'ダイヤモンド', 'L': '光格子基板', 'S': '鋼板'})
     # 星界の誘引触媒: 精密組立台で、段階5の高脅威の誘引触媒の上に人工星核、両脇に光格子基板、四隅に星屑（assembly_shapes の図）
     R('星界の誘引触媒', 5, '精密組立台', {'高脅威の誘引触媒（段階5）': 1, '星屑': 4, '人工星核': 1, '光格子基板': 2},
       t=10, fe=100, cat='material', note='誘引ビーコンの起動に1つ使う（星界の部隊。天文観測所の記録がそろうと使える）')
@@ -64,8 +64,8 @@ def recipes(R, shaped):
 
 def structures(multiblock):
     multiblock('天文観測所', 5, '天文観測所コア', OBSERVATORY_PARTS, cat='multiblock',
-               note='5×5×5。晴れた夜に空と創世炉の銀河を観測して宇宙の記録を集め、記録した銀河の形にちなんだ効果をまわりに与える。'
-                    '床板の代わりにマルチブロック搬入出ポートを置くと、電力を入れられる')
+               note='5×5×5 の電波望遠鏡。晴れた夜に空と創世炉の銀河を観測して宇宙の記録を集め、記録した銀河の形にちなんだ効果をまわりに与える。'
+                    '電力はいちばん下のまん中のコアへ入れる')
 
 
 DESC = {
@@ -81,20 +81,23 @@ DESC = {
 
 DESC.update({
     '天文観測所コア': (
-        '天文観測所の中心。形ができていて、オーバーワールドの晴れた夜に対物鏡の上に空が見えると、電力（20 kFE/t）を使って空を観測し、'
+        '天文観測所（空を向いた電波望遠鏡）の中心。いちばん下のまん中に置き、電力はここへ下や横から入れる。形ができると、部品はひと続きのパラボラアンテナの姿になる。'
+        'オーバーワールドの晴れた夜に電波受信機の上に空が見えると、電力（20 kFE/t）を使って空を観測し、'
         '1つ60秒で宇宙の記録を集める。観測するのは、まだ目録にない創世炉の銀河（形と大きさを記録）、なければ今夜の月の満ち欠け。'
         '記録した形に合わせると（4 kFE/t）、まわり32ブロックの人に、渦巻は採掘の速さ・棒渦巻は足の速さ・楕円は暗視・環はコンジットパワー・'
         '不規則は幸運を与え続ける（いずれも I。大きな銀河を記録すると48ブロック）。どこかの創世炉で銀河が生まれたとき動いていれば、重力波も記録する。',
-        'The heart of the Astronomical Observatory. Once formed, on a clear Overworld night with open sky above the objective, it uses '
+        'The heart of the Astronomical Observatory, a radio telescope facing the sky. It sits at the bottom center and takes power '
+        'from below or the sides. Once formed, the parts take on the look of a single parabolic antenna. On a clear Overworld night '
+        'with open sky above the radio receiver, it uses '
         'power (20 kFE/t) to observe the sky and gathers space records, 60 seconds each: Genesis galaxies not yet catalogued (recording '
         'their form and size), otherwise tonight\'s moon phase. Tuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks '
         'Haste (spiral), Speed (barred), Night Vision (elliptical), Conduit Power (ring) or Luck (irregular), all level I (48 blocks after '
         'recording a grand galaxy). If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.'),
-    '観測所の床板': ('天文観測所の床と手すり。マルチブロック搬入出ポートと入れ替えられる。', 'Floor and railing of the Astronomical Observatory. Can be swapped for a Multiblock Port.'),
-    '干渉計の腕': ('天文観測所の四隅に立つ、重力波を聞く干渉計の腕。', 'Interferometer arms at the corners of the Astronomical Observatory that listen for gravitational waves.'),
-    '望遠鏡の架台': ('天文観測所の望遠鏡を支える台。', 'Holds up the telescope of the Astronomical Observatory.'),
-    '望遠鏡の鏡筒': ('天文観測所の望遠鏡の筒（2段）。', 'Tube of the Astronomical Observatory telescope (two sections).'),
-    '望遠鏡の対物鏡': ('天文観測所の望遠鏡の先のレンズ。この上に空が見えないと観測できない。', 'Lens at the top of the Astronomical Observatory telescope. It must see open sky to observe.'),
+    '反射鏡のパネル': ('天文観測所の電波望遠鏡の皿を作るパネル。皿の底のまわりと縁に並べる。', 'Panel of the Astronomical Observatory radio dish, laid around the bottom of the dish and along its rim.'),
+    '干渉計の腕': ('天文観測所の皿の四隅に立ち、受信機を支える脚の根もと。重力波を聞く干渉計にもなる。', 'Stands at the four corners of the Astronomical Observatory dish and anchors the legs that hold the receiver. It also listens for gravitational waves.'),
+    'アンテナの架台': ('天文観測所のコアの上に置き、電波望遠鏡の皿を支える台。', 'Sits on the Astronomical Observatory core and holds up the radio dish.'),
+    'アンテナの支柱': ('天文観測所の皿の底と、受信機へ伸びる柱（2段）。', 'Hub of the Astronomical Observatory dish and the mast up to the receiver (two sections).'),
+    '電波受信機': ('天文観測所の皿の焦点にある受信機。この上に空が見えないと観測できない。', 'Receiver at the focus of the Astronomical Observatory dish. It must see open sky to observe.'),
 })
 
 def _stellar_desc():
@@ -119,11 +122,11 @@ SUMMARY = {
     '銀河ホロ投影台': ('生んだ銀河を、立体の像で飾る。', 'Displays a galaxy you created.'),
     '大型銀河ホロ投影台': ('生んだ銀河を、大きな像で飾る。', 'Displays a galaxy you created, large.'),
     '天文観測所コア': ('夜空と銀河を観測して、宇宙の記録を集める。', 'Observes the night sky and galaxies to gather space records.'),
-    '観測所の床板': ('天文観測所の床。', 'Floor of the Astronomical Observatory.'),
-    '干渉計の腕': ('天文観測所の四隅の腕。', 'Corner arm of the Astronomical Observatory.'),
-    '望遠鏡の架台': ('天文観測所の望遠鏡の台。', 'Mount of the observatory telescope.'),
-    '望遠鏡の鏡筒': ('天文観測所の望遠鏡の筒。', 'Tube of the observatory telescope.'),
-    '望遠鏡の対物鏡': ('天文観測所の望遠鏡のレンズ。', 'Lens of the observatory telescope.'),
+    '反射鏡のパネル': ('電波望遠鏡の皿のパネル。', 'Panel of the radio dish.'),
+    '干渉計の腕': ('電波望遠鏡の四隅の脚の根もと。', 'Corner anchor of the radio telescope.'),
+    'アンテナの架台': ('電波望遠鏡の皿を支える台。', 'Mount of the radio dish.'),
+    'アンテナの支柱': ('電波望遠鏡の皿の底と柱。', 'Hub and mast of the radio dish.'),
+    '電波受信機': ('電波望遠鏡の焦点の受信機。', 'Receiver of the radio telescope.'),
     '星界の誘引触媒': ('宇宙の記録がそろうと、いちばん強い防衛戦を始められる。', 'Starts the hardest defense once the space records are complete.'),
 }
 
@@ -136,14 +139,14 @@ UI = {
     'message.singulo.galaxy_projector.off': ('映すのを止めた', 'Projection off'),
     # 天文観測所（astro/ObservatoryBlockEntity.java・client/ObservatoryScreen.java）
     'multiblock.singulo.observatory': ('天文観測所', 'Astronomical Observatory'),
-    'jei.singulo.mb.observatory': ('5×5×5。晴れた夜に観測する（20 kFE/t、1つ60秒）。形に合わせると 4 kFE/t。',
-                                   '5×5×5. Observes on clear nights (20 kFE/t, 60 s each). Tuning uses 4 kFE/t.'),
+    'jei.singulo.mb.observatory': ('5×5×5 の電波望遠鏡。電力は下のまん中のコアへ。晴れた夜に観測する（20 kFE/t、1つ60秒）。形に合わせると 4 kFE/t。',
+                                   '5×5×5 radio telescope; power goes into the core at the bottom center. Observes on clear nights (20 kFE/t, 60 s each). Tuning uses 4 kFE/t.'),
     'gui.singulo.observatory.status.0': ('形ができていない', 'Structure incomplete'),
     'gui.singulo.observatory.status.1': ('止めている', 'Stopped'),
     'gui.singulo.observatory.status.2': ('オーバーワールドの空でしか観測できない', 'Only the Overworld sky can be observed'),
     'gui.singulo.observatory.status.3': ('昼は観測できない', 'Cannot observe in daylight'),
     'gui.singulo.observatory.status.4': ('雨や雪の夜は観測できない', 'Cannot observe in rain or snow'),
-    'gui.singulo.observatory.status.5': ('対物鏡の上に空が見えない', 'The objective cannot see the sky'),
+    'gui.singulo.observatory.status.5': ('電波受信機の上に空が見えない', 'The radio receiver cannot see the sky'),
     'gui.singulo.observatory.status.6': ('電力が足りない', 'Not enough power'),
     'gui.singulo.observatory.status.7': ('観測中（%s / 100）', 'Observing (%s/100)'),
     'gui.singulo.observatory.status.8': ('今夜、新しく観測するものはない', 'Nothing new to observe tonight'),
@@ -208,19 +211,22 @@ PROJECTOR_PAGE = (
 # ハンドブックの「創世炉」の章に足すページ（建造の図は guide_visuals.BLUEPRINTS）
 OBSERVATORY_PAGE = (
     'observatory', '天文観測所',
-    '5×5の床板の上に、低い手すり（床板）と四隅の干渉計の腕を立て、まん中に望遠鏡（架台・鏡筒2段・対物鏡）を組みます。コアは手すりの手前の中央です。'
-    'ホロ投影機で形を映せます。床板の代わりにマルチブロック搬入出ポートを置くと、電力を入れられます。\n'
-    'オーバーワールドの晴れた夜、対物鏡の上に空が見えると、電力（20 kFE/t）を使って1つ60秒で観測し、宇宙の記録を集めます。'
+    '空を向いた電波望遠鏡（5×5×5）です。いちばん下のまん中にコアを置き、その上にアンテナの架台、3段目のまん中にアンテナの支柱とまわり8つに反射鏡のパネル、'
+    '4段目の外周に反射鏡のパネル（四隅は干渉計の腕）とまん中にアンテナの支柱、てっぺんに電波受信機を置きます。4段目の支柱のまわりは空けておきます（皿のくぼみ）。'
+    'ホロ投影機で形を映せます。電力はコアへ下や横から入れます。形ができると、部品はひと続きのパラボラアンテナの姿になります。\n'
+    'オーバーワールドの晴れた夜、電波受信機の上に空が見えると、電力（20 kFE/t）を使って1つ60秒で観測し、宇宙の記録を集めます。'
     'まだ目録にない創世炉の銀河があればそれを（形と、ネザースターの大きな銀河を記録）、なければ今夜の月の満ち欠けを観測します。'
     '観測所が動いているあいだに、どこかの創世炉で銀河が生まれると、重力波も記録します。\n'
     '記録した形に合わせると（4 kFE/t）、まわり32ブロック（大きな銀河を記録すると48）の人に弱い効果を与え続けます: '
     '渦巻は採掘の速さ、棒渦巻は足の速さ、楕円は暗視、環はコンジットパワー、不規則は幸運（いずれも I）。\n'
     '銀河の5つの形と重力波を記録すると、星界の誘引触媒で誘引ビーコンを起動できるようになります。いちばん強い防衛戦で、報酬も多くなります。',
     'Astronomical Observatory',
-    'Lay a 5×5 deck, raise a low railing of deck blocks with interferometer arms at the four corners, and build the telescope in the '
-    'middle (mount, two tube sections, objective). The core sits in the middle of the front railing. A Holo Projector shows the '
-    'shape. Multiblock Ports placed instead of deck blocks take in power.\n'
-    'On a clear Overworld night with open sky above the objective, it uses power (20 kFE/t) to observe for 60 seconds at a time and '
+    'A radio telescope facing the sky (5×5×5). Put the core at the bottom center with an Antenna Mount on top. The third layer has '
+    'an Antenna Mast in the middle ringed by eight Reflector Panels. The fourth layer has Reflector Panels around the edge '
+    '(Interferometer Arms at the corners) and another mast in the middle, with the eight spaces around it left empty for the '
+    'hollow of the dish. A Radio Receiver goes on top. A Holo Projector shows the shape. Power goes into the core from below or '
+    'the sides. Once formed, the parts take on the look of a single parabolic antenna.\n'
+    'On a clear Overworld night with open sky above the radio receiver, it uses power (20 kFE/t) to observe for 60 seconds at a time and '
     'gathers space records: Genesis galaxies not yet catalogued (recording their form, and grand galaxies grown with a nether star), '
     'otherwise tonight\'s moon phase. If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.\n'
     'Tuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks (48 after recording a grand galaxy) a mild effect: '

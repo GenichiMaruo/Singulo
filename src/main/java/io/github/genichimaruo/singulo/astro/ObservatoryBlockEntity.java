@@ -7,6 +7,7 @@ import io.github.genichimaruo.singulo.machine.MachineReport;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.multiblock.FormationEffect;
 import io.github.genichimaruo.singulo.multiblock.PortLinks;
+import io.github.genichimaruo.singulo.multiblock.ShapeSpec;
 import io.github.genichimaruo.singulo.multiblock.Shapes;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import java.util.ArrayList;
@@ -40,7 +41,7 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
- * 天文観測所のコア（0.26.0）。形ができていて、オーバーワールドの晴れた夜に対物鏡の上に空が見えると、電力を使って空を観測し、
+ * 天文観測所のコア（0.26.0）。形ができていて、オーバーワールドの晴れた夜に電波受信機の上に空が見えると、電力を使って空を観測し、
  * 宇宙の記録（{@link SpaceRecords}）を集める。観測するものは、まだ目録にない創世炉の銀河（形と大きさを記録する）、
  * それもなければ今夜の月の満ち欠け。1つにつき {@link #OBSERVE_TICKS} かかる。
  * <p>
@@ -86,6 +87,8 @@ public class ObservatoryBlockEntity extends BlockEntity implements AbstractMachi
     private long targetSeed;
     private int targetTraits;
     private final PortLinks ports = new PortLinks();
+    /** 形ができているときの部品の位置（見た目を組み上がりにしたもの。サーバーだけ、保存しない）。 */
+    private final Set<BlockPos> dish = new java.util.HashSet<>();
 
     private final IEnergyStorage energy = new IEnergyStorage() {
         @Override
@@ -161,7 +164,7 @@ public class ObservatoryBlockEntity extends BlockEntity implements AbstractMachi
         return target;
     }
 
-    /** 対物鏡の位置（形ができていなければ null）。 */
+    /** 電波受信機の位置（形ができていなければ null）。 */
     @Nullable
     public BlockPos lens() {
         return lens;
@@ -297,7 +300,8 @@ public class ObservatoryBlockEntity extends BlockEntity implements AbstractMachi
         formed = found != null;
         lens = found == null ? null : found.pos(pos, ObservatoryLayout.LENS_X, ObservatoryLayout.LENS_Y, ObservatoryLayout.LENS_Z);
         ports.update(level, pos, found == null ? List.of() : found.ports());
-        FormationEffect.onChange(level, pos, was, formed, firstCheck, 3, 1, 4);
+        updateDish(level, pos, found);
+        FormationEffect.onChange(level, pos, was, formed, firstCheck, 3, 0, 5);
         firstCheck = false;
         if (was != formed) {
             if (!formed) {
@@ -306,6 +310,51 @@ public class ObservatoryBlockEntity extends BlockEntity implements AbstractMachi
             }
             setChanged();
         }
+    }
+
+    /**
+     * 部品の見た目を形に合わせる: 形ができていれば部品を組み上がり（見えない。描き手がアンテナを描く）に、崩れたら元に戻す。
+     * 変わった位置だけ書く。
+     */
+    private void updateDish(ServerLevel level, BlockPos pos, @Nullable Shapes.Found found) {
+        Set<BlockPos> now = new java.util.HashSet<>();
+        if (found != null) {
+            ShapeSpec spec = found.spec();
+            for (int y = 0; y < spec.height(); y++) {
+                for (int x = 0; x < spec.width(); x++) {
+                    for (int z = 0; z < spec.depth(); z++) {
+                        if (spec.slot(x, y, z).kind() == ShapeSpec.Kind.PART) now.add(found.pos(pos, x, y, z));
+                    }
+                }
+            }
+        }
+        for (BlockPos p : dish) {
+            if (!now.contains(p)) DishPartBlock.set(level, p, false);
+        }
+        for (BlockPos p : now) DishPartBlock.set(level, p, true);
+        dish.clear();
+        dish.addAll(now);
+    }
+
+    /**
+     * この位置の部品を、形のできたコアが受け持っているか（部品の見直しから呼ぶ）。コアは部品より1〜4段下の、
+     * 横に2ブロック以内にある。読み込まれていない位置は読まない。ワールドを読み込んだばかりで、コアがまだ形を
+     * 確かめていなければ、受け持っているとみなす（読み込みのたびに見た目がちらつかないように）。
+     */
+    static boolean holds(ServerLevel level, BlockPos part) {
+        for (int dy = 1; dy <= 4; dy++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    BlockPos c = part.offset(dx, -dy, dz);
+                    if (!level.isLoaded(c)) continue;
+                    if (level.getBlockEntity(c) instanceof ObservatoryBlockEntity be
+                            && (be.firstCheck || be.formed && be.dish.contains(part))) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     /** 今夜、観測できるかと、観測するものを決める（テストからも呼ぶ）。 */

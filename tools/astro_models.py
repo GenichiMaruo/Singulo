@@ -173,14 +173,15 @@ BUILDERS = {'galaxy_projector': projector, 'grand_galaxy_projector': grand_proje
 # ---------------------------------------------------------------- 天文観測所
 
 def tex_deck():
-    """床板: 紺の鋼に、継ぎ目の格子と小さな鋲。"""
-    im = noise_fill(16, NAVY, 71, 4)
+    """反射鏡のパネル: 白い塗装の鋼に、パネルの継ぎ目と、裏の骨組みを留める小さな鋲（組み上がった皿と同じ白）。"""
+    im = noise_fill(16, (232, 236, 242), 71, 3)
     d = ImageDraw.Draw(im)
-    d.line([(0, 7), (15, 7)], fill=rgba(shade(NAVY, 0.7)))
-    d.line([(7, 0), (7, 15)], fill=rgba(shade(NAVY, 0.7)))
-    for p in ((2, 2), (12, 2), (2, 12), (12, 12)):
-        d.point(p, fill=rgba(STEEL_LIGHT))
-    bevel(im, shade(NAVY, 1.5), shade(NAVY, 0.55))
+    for y in (5, 10):
+        d.line([(0, y), (15, y)], fill=rgba((196, 202, 212)))
+    d.line([(7, 0), (7, 15)], fill=rgba((204, 210, 220)))
+    for p in ((2, 2), (12, 2), (2, 13), (12, 13)):
+        d.point(p, fill=rgba((150, 158, 172)))
+    bevel(im, (250, 251, 253), (160, 168, 182))
     return im
 
 
@@ -287,8 +288,10 @@ def models(ctx):
     parts = {'observatory_deck': cube('observatory_deck'), 'interferometer_arm': arm(), 'telescope_mount': mount(),
              'telescope_tube': tube(), 'telescope_objective': objective()}
     for iid, m in parts.items():
+        # 形ができると（formed=true）部品は見えなくなり、コアの描き手がアンテナを描く（DishPartBlock）。モデルは同じものを指しておく
         write(assets / 'models' / 'block' / f'{iid}.json', m)
-        write(assets / 'blockstates' / f'{iid}.json', {'variants': {'': {'model': f'{MODID}:block/{iid}'}}})
+        write(assets / 'blockstates' / f'{iid}.json', {'variants': {
+            f'formed={v}': {'model': f'{MODID}:block/{iid}'} for v in ('false', 'true')}})
         write(assets / 'models' / 'item' / f'{iid}.json', {'parent': f'{MODID}:block/{iid}'})
     for on in (False, True):
         write(assets / 'models' / 'block' / f'observatory_core{"_on" if on else ""}.json', observatory_core(on))

@@ -1412,8 +1412,8 @@
     "translation": "天文觀測站核心"
   },
   "block.singulo.observatory_deck": {
-    "source": "Observatory Deck",
-    "translation": "觀測站地板"
+    "source": "Reflector Panel",
+    "translation": "反射鏡面板"
   },
   "block.singulo.operator_chair": {
     "source": "Operator Chair",
@@ -1728,16 +1728,16 @@
     "translation": "茶杯"
   },
   "block.singulo.telescope_mount": {
-    "source": "Telescope Mount",
-    "translation": "望遠鏡支架"
+    "source": "Antenna Mount",
+    "translation": "天線支架"
   },
   "block.singulo.telescope_objective": {
-    "source": "Telescope Objective",
-    "translation": "望遠鏡物鏡"
+    "source": "Radio Receiver",
+    "translation": "電波接收器"
   },
   "block.singulo.telescope_tube": {
-    "source": "Telescope Tube",
-    "translation": "望遠鏡鏡筒"
+    "source": "Antenna Mast",
+    "translation": "天線支柱"
   },
   "block.singulo.thermoelectric_generator": {
     "source": "Thermoelectric Generator",
@@ -3320,8 +3320,8 @@
     "translation": "完好保存的古代窗戶，與廢墟面板一樣堅固且耐爆炸。"
   },
   "desc.singulo.interferometer_arm": {
-    "source": "Interferometer arms at the corners of the Astronomical Observatory that listen for gravitational waves.",
-    "translation": "立於天文觀測站四角、聆聽重力波的干涉儀臂。"
+    "source": "Stands at the four corners of the Astronomical Observatory dish and anchors the legs that hold the receiver. It also listens for gravitational waves.",
+    "translation": "立於天文觀測站碟面四角，作為支撐接收器的支腳的根部。也是聆聽重力波的干涉儀。"
   },
   "desc.singulo.jammer_tower": {
     "source": "A powered jamming tower. Every 8 seconds it stops ruin androids and security drones within 12 blocks for 3 seconds (30,000 FE per pulse, only when there is something to stop). Commanders resist it, and breakers shrug it off after a few hits.",
@@ -3612,12 +3612,12 @@
     "translation": "舊文明留下的觀測紀錄。"
   },
   "desc.singulo.observatory_core": {
-    "source": "The heart of the Astronomical Observatory. Once formed, on a clear Overworld night with open sky above the objective, it uses power (20 kFE/t) to observe the sky and gathers space records, 60 seconds each: Genesis galaxies not yet catalogued (recording their form and size), otherwise tonight's moon phase. Tuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks Haste (spiral), Speed (barred), Night Vision (elliptical), Conduit Power (ring) or Luck (irregular), all level I (48 blocks after recording a grand galaxy). If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.",
-    "translation": "天文觀測站的中心。結構完成後，在主世界晴朗的夜晚、物鏡上方能看到天空時，會消耗電力（20 kFE/t）觀測天空，每項60秒，收集宇宙記錄。觀測對象為尚未編入目錄的創世爐星系（記錄其形態與大小），若沒有則為當晚的月相。調諧到已記錄的形態後（4 kFE/t），會持續給予周圍32格內的玩家效果：漩渦為挖掘加速、棒旋為加速、橢圓為夜視、環狀為海靈之力、不規則為幸運（均為 I 級；記錄大型星系後為48格）。若在任意創世爐誕生星系時正在運作，也會記錄重力波。"
+    "source": "The heart of the Astronomical Observatory, a radio telescope facing the sky. It sits at the bottom center and takes power from below or the sides. Once formed, the parts take on the look of a single parabolic antenna. On a clear Overworld night with open sky above the radio receiver, it uses power (20 kFE/t) to observe the sky and gathers space records, 60 seconds each: Genesis galaxies not yet catalogued (recording their form and size), otherwise tonight's moon phase. Tuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks Haste (spiral), Speed (barred), Night Vision (elliptical), Conduit Power (ring) or Luck (irregular), all level I (48 blocks after recording a grand galaxy). If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.",
+    "translation": "天文觀測站（朝向天空的電波望遠鏡）的中心。放在最下層中央，電力從下方或側面輸入。結構完成後，零件會變成一整座拋物面天線的樣子。在主世界晴朗的夜晚、電波接收器上方能看到天空時，會消耗電力（20 kFE/t）觀測天空，每項60秒，收集宇宙記錄。觀測對象為尚未編入目錄的創世爐星系（記錄其形態與大小），若沒有則為當晚的月相。調諧到已記錄的形態後（4 kFE/t），會持續給予周圍32格內的玩家效果：漩渦為挖掘加速、棒旋為加速、橢圓為夜視、環狀為海靈之力、不規則為幸運（均為 I 級；記錄大型星系後為48格）。若在任意創世爐誕生星系時正在運作，也會記錄重力波。"
   },
   "desc.singulo.observatory_deck": {
-    "source": "Floor and railing of the Astronomical Observatory. Can be swapped for a Multiblock Port.",
-    "translation": "天文觀測站的地板與欄杆。可替換為多方塊輸入輸出埠。"
+    "source": "Panel of the Astronomical Observatory radio dish, laid around the bottom of the dish and along its rim.",
+    "translation": "組成天文觀測站電波望遠鏡碟面的面板。鋪在碟底周圍與碟緣。"
   },
   "desc.singulo.operator_chair": {
     "source": "A dark green swivel chair for a control-room operator.",
@@ -4112,16 +4112,16 @@
     "translation": "從廢墟部隊的裝甲上剝下、由碳纖維編織板層疊而成的複合材。每守住防衛戰的一波，就會作為獎勵出現。是仿生人用裝甲板（Mk2・Mk3）、輸出增幅器（Mk2・Mk3）以及特化模組的材料。"
   },
   "desc.singulo.telescope_mount": {
-    "source": "Holds up the telescope of the Astronomical Observatory.",
-    "translation": "支撐天文觀測站望遠鏡的支架。"
+    "source": "Sits on the Astronomical Observatory core and holds up the radio dish.",
+    "translation": "放在天文觀測站核心上方，支撐電波望遠鏡碟面的支架。"
   },
   "desc.singulo.telescope_objective": {
-    "source": "Lens at the top of the Astronomical Observatory telescope. It must see open sky to observe.",
-    "translation": "天文觀測站望遠鏡頂端的透鏡。其上方必須能看到天空才能觀測。"
+    "source": "Receiver at the focus of the Astronomical Observatory dish. It must see open sky to observe.",
+    "translation": "位於天文觀測站碟面焦點的接收器。其上方必須能看到天空才能觀測。"
   },
   "desc.singulo.telescope_tube": {
-    "source": "Tube of the Astronomical Observatory telescope (two sections).",
-    "translation": "天文觀測站望遠鏡的鏡筒（兩節）。"
+    "source": "Hub of the Astronomical Observatory dish and the mast up to the receiver (two sections).",
+    "translation": "天文觀測站碟面的底部，以及伸向接收器的支柱（兩節）。"
   },
   "desc.singulo.temporal_key": {
     "source": "Opens or seals a temporal-lock container. Used up each time.",
@@ -8180,8 +8180,8 @@
     "translation": "雨雪之夜無法觀測"
   },
   "gui.singulo.observatory.status.5": {
-    "source": "The objective cannot see the sky",
-    "translation": "物鏡上方看不到天空"
+    "source": "The radio receiver cannot see the sky",
+    "translation": "電波接收器上方看不到天空"
   },
   "gui.singulo.observatory.status.6": {
     "source": "Not enough power",
@@ -10748,8 +10748,8 @@
     "translation": "選擇與增加星系"
   },
   "guide.singulo.genesis.observatory.body": {
-    "source": "Lay a 5×5 deck, raise a low railing of deck blocks with interferometer arms at the four corners, and build the telescope in the middle (mount, two tube sections, objective). The core sits in the middle of the front railing. A Holo Projector shows the shape. Multiblock Ports placed instead of deck blocks take in power.\nOn a clear Overworld night with open sky above the objective, it uses power (20 kFE/t) to observe for 60 seconds at a time and gathers space records: Genesis galaxies not yet catalogued (recording their form, and grand galaxies grown with a nether star), otherwise tonight's moon phase. If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.\nTuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks (48 after recording a grand galaxy) a mild effect: Haste for spiral, Speed for barred, Night Vision for elliptical, Conduit Power for ring and Luck for irregular, all level I.\nOnce all five galaxy forms and a gravitational wave are recorded, the Stellar Lure Catalyst can start a Lure Beacon: the hardest defense, with richer rewards.",
-    "translation": "在5×5的地板上，用地板方塊立起低矮的欄杆，四角立起干涉儀臂，中央組裝望遠鏡（支架、兩節鏡筒、物鏡）。核心位於前側欄杆的中央。可以用全像投影器投影結構。在地板的位置放置多方塊輸入輸出埠即可輸入電力。\n在主世界晴朗的夜晚，物鏡上方能看到天空時，會消耗電力（20 kFE/t），每次60秒進行觀測並收集宇宙記錄。若有尚未編入目錄的創世爐星系就觀測它（記錄形態，以及用地獄之星培育的大型星系），否則觀測當晚的月相。若在任意創世爐誕生星系時觀測站正在運作，也會記錄重力波。\n調諧到已記錄的形態後（4 kFE/t），會持續給予周圍32格（記錄大型星系後為48格）內的玩家輕微效果：漩渦為挖掘加速、棒旋為加速、橢圓為夜視、環狀為海靈之力、不規則為幸運（均為 I 級）。\n記錄全部5種星系形態與重力波後，就能用星界誘引催化劑啟動誘引信標。這是最強的防衛戰，獎勵也更多。"
+    "source": "A radio telescope facing the sky (5×5×5). Put the core at the bottom center with an Antenna Mount on top. The third layer has an Antenna Mast in the middle ringed by eight Reflector Panels. The fourth layer has Reflector Panels around the edge (Interferometer Arms at the corners) and another mast in the middle, with the eight spaces around it left empty for the hollow of the dish. A Radio Receiver goes on top. A Holo Projector shows the shape. Power goes into the core from below or the sides. Once formed, the parts take on the look of a single parabolic antenna.\nOn a clear Overworld night with open sky above the radio receiver, it uses power (20 kFE/t) to observe for 60 seconds at a time and gathers space records: Genesis galaxies not yet catalogued (recording their form, and grand galaxies grown with a nether star), otherwise tonight's moon phase. If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.\nTuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks (48 after recording a grand galaxy) a mild effect: Haste for spiral, Speed for barred, Night Vision for elliptical, Conduit Power for ring and Luck for irregular, all level I.\nOnce all five galaxy forms and a gravitational wave are recorded, the Stellar Lure Catalyst can start a Lure Beacon: the hardest defense, with richer rewards.",
+    "translation": "這是朝向天空的電波望遠鏡（5×5×5）。在最下層中央放置核心，其上放天線支架；第3層中央放天線支柱，周圍8格放反射鏡面板；第4層外圈放反射鏡面板（四角為干涉儀臂），中央放天線支柱；最頂層放電波接收器。第4層支柱周圍要留空（碟面的凹陷）。可以用全像投影儀投影結構。電力從下方或側面輸入核心。結構完成後，零件會變成一整座拋物面天線的樣子。\n在主世界晴朗的夜晚，電波接收器上方能看到天空時，會消耗電力（20 kFE/t），每次60秒進行觀測並收集宇宙記錄。若有尚未編入目錄的創世爐星系就觀測它（記錄形態，以及用地獄之星培育的大型星系），否則觀測當晚的月相。若在任意創世爐誕生星系時觀測站正在運作，也會記錄重力波。\n調諧到已記錄的形態後（4 kFE/t），會持續給予周圍32格（記錄大型星系後為48格）內的玩家輕微效果：漩渦為挖掘加速、棒旋為加速、橢圓為夜視、環狀為海靈之力、不規則為幸運（均為 I 級）。\n記錄全部5種星系形態與重力波後，就能用星界誘引催化劑啟動誘引信標。這是最強的防衛戰，獎勵也更多。"
   },
   "guide.singulo.genesis.observatory.title": {
     "source": "Astronomical Observatory",
@@ -14496,8 +14496,8 @@
     "translation": "■ 形狀：圍繞核心的八角形框架 8 個與支柱 4 根×3 層，7×4×7\n■ 啟動：對核心使用原初之種，然後注入電力\n■ 完成後：用電力製造在介面中登記的物品"
   },
   "jei.singulo.mb.observatory": {
-    "source": "5×5×5. Observes on clear nights (20 kFE/t, 60 s each). Tuning uses 4 kFE/t.",
-    "translation": "5×5×5。在晴朗的夜晚觀測（20 kFE/t，每項60秒）。調諧時為 4 kFE/t。"
+    "source": "5×5×5 radio telescope; power goes into the core at the bottom center. Observes on clear nights (20 kFE/t, 60 s each). Tuning uses 4 kFE/t.",
+    "translation": "5×5×5 的電波望遠鏡。電力輸入最下層中央的核心。在晴朗的夜晚觀測（20 kFE/t，每項60秒）。調諧時為 4 kFE/t。"
   },
   "jei.singulo.mb.particle_accelerator": {
     "source": "■ Shape: square ring, side 8–32\n■ Speed: side ÷ 8\n■ By-product: magnetic monopoles\n■ Danger: strangelets when a large ring runs low on power",
@@ -17828,8 +17828,8 @@
     "translation": "用改良 1~3 級的記憶體每次列印消耗 1 個。"
   },
   "summary.singulo.interferometer_arm": {
-    "source": "Corner arm of the Astronomical Observatory.",
-    "translation": "天文觀測站四角的臂。"
+    "source": "Corner anchor of the radio telescope.",
+    "translation": "電波望遠鏡四角的支腳根部。"
   },
   "summary.singulo.jammer_tower": {
     "source": "Periodically stops nearby ruin androids and drones.",
@@ -17960,8 +17960,8 @@
     "translation": "觀測夜空與星系，收集宇宙記錄。"
   },
   "summary.singulo.observatory_deck": {
-    "source": "Floor of the Astronomical Observatory.",
-    "translation": "天文觀測站的地板。"
+    "source": "Panel of the radio dish.",
+    "translation": "電波望遠鏡碟面的面板。"
   },
   "summary.singulo.overclock_chip": {
     "source": "Changes processing speed and power use per tick.",
@@ -18172,16 +18172,16 @@
     "translation": "防衛戰的獎勵。用於仿生人Mk2以上的裝備和模組。"
   },
   "summary.singulo.telescope_mount": {
-    "source": "Mount of the observatory telescope.",
-    "translation": "觀測站望遠鏡的支架。"
+    "source": "Mount of the radio dish.",
+    "translation": "支撐電波望遠鏡碟面的支架。"
   },
   "summary.singulo.telescope_objective": {
-    "source": "Lens of the observatory telescope.",
-    "translation": "觀測站望遠鏡的透鏡。"
+    "source": "Receiver of the radio telescope.",
+    "translation": "電波望遠鏡焦點的接收器。"
   },
   "summary.singulo.telescope_tube": {
-    "source": "Tube of the observatory telescope.",
-    "translation": "觀測站望遠鏡的鏡筒。"
+    "source": "Hub and mast of the radio dish.",
+    "translation": "電波望遠鏡碟面的底部與支柱。"
   },
   "summary.singulo.terminus_record": {
     "source": "The last page, used on the Seal Console of the Final Lab.",
@@ -19468,8 +19468,8 @@
     "translation": "用於：天文觀測站核心、天文觀測站"
   },
   "uses.singulo.optical_lattice_substrate": {
-    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 37 more",
-    "translation": "用於：大型背包升級、簡併壓縮爐控制器、卡西米爾腔控制器、時間晶體培育槽、相位同步板 等 37 個"
+    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 36 more",
+    "translation": "用於：大型背包升級、簡併壓縮爐控制器、卡西米爾腔控制器、時間晶體培育槽、相位同步板 等 36 個"
   },
   "uses.singulo.packing_crate": {
     "source": "Used in: Battery Packing Crate",

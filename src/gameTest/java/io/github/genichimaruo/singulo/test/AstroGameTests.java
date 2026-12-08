@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.test;
 
+import io.github.genichimaruo.singulo.astro.DishPartBlock;
 import io.github.genichimaruo.singulo.astro.ObservatoryBlockEntity;
 import io.github.genichimaruo.singulo.astro.ObservatoryLayout;
 import io.github.genichimaruo.singulo.astro.ObservatoryMenu;
@@ -145,7 +146,8 @@ public final class AstroGameTests {
 
     // ------------------------------------------------------------------ 天文観測所
 
-    static final BlockPos CORE = new BlockPos(3, 2, 1);
+    /** コアは電波望遠鏡のいちばん下のまん中（形は横に2ブロック、上に4段ひろがる）。 */
+    static final BlockPos CORE = new BlockPos(4, 1, 3);
 
     /** 宇宙の記録を、テストのあいだだけ白紙（か、指定のビット）にする。 */
     @SuppressWarnings("unchecked")
@@ -177,6 +179,71 @@ public final class AstroGameTests {
         ObservatoryBlockEntity be = h.getBlockEntity(CORE);
         be.checkShape(h.getLevel(), h.absolutePos(CORE));
         return be;
+    }
+
+    /** 形の部品（PART）の位置。 */
+    static List<BlockPos> dishParts(GameTestHelper h) {
+        List<BlockPos> out = new ArrayList<>();
+        var spec = io.github.genichimaruo.singulo.multiblock.Shapes.spec(Blueprints.Kind.OBSERVATORY, 5);
+        for (int y = 0; y < 5; y++) {
+            for (int x = 0; x < 5; x++) {
+                for (int z = 0; z < 5; z++) {
+                    if (spec.slot(x, y, z).kind() == io.github.genichimaruo.singulo.multiblock.ShapeSpec.Kind.PART) {
+                        out.add(TestBuild.at(h, Blueprints.Kind.OBSERVATORY, CORE, Direction.SOUTH, 5, x, y, z));
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    static int formedParts(GameTestHelper h, List<BlockPos> parts) {
+        int n = 0;
+        for (BlockPos p : parts) {
+            if (DishPartBlock.formed(h.getLevel().getBlockState(p))) n++;
+        }
+        return n;
+    }
+
+    /**
+     * 電波望遠鏡の姿: 形ができると部品がすべて組み上がり（見えなくなり、コアの描き手がアンテナを描く）、コアは下から電力を受け取る。
+     * 部品を1つ外すと、残りの部品はすぐ元に戻る。組み上がった部品は見直しのあとも組み上がったままで、コアを壊すと見直しで元に戻る。
+     */
+    @GameTest(template = "large", timeoutTicks = 300)
+    public static void observatoryDishTakesItsFormedLook(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos core = h.absolutePos(CORE);
+        ObservatoryBlockEntity be = buildObservatory(h);
+        List<BlockPos> parts = dishParts(h);
+        h.assertTrue(parts.size() == 28, "Unexpected number of radio telescope parts: " + parts.size());
+        h.assertTrue(be.formed() && formedParts(h, parts) == parts.size(), "The formed observatory did not take its dish look: "
+                + formedParts(h, parts));
+        h.assertFalse(level.getBlockState(core).getBlock() instanceof DishPartBlock, "The core turned invisible");
+        var below = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, core, Direction.DOWN);
+        h.assertTrue(below != null && below.receiveEnergy(1000, false) == 1000, "The core did not take power from below");
+
+        // 縁のパネルを1つ外すと、形が崩れて、残りの部品はすぐ元の姿に戻る
+        BlockPos rim = TestBuild.at(h, Blueprints.Kind.OBSERVATORY, CORE, Direction.SOUTH, 5, 2, 3, 0);
+        level.setBlockAndUpdate(rim, Blocks.AIR.defaultBlockState());
+        be.checkShape(level, core);
+        h.assertTrue(!be.formed() && formedParts(h, parts) == 0, "A broken dish kept its formed look: " + formedParts(h, parts));
+        // 皿のくぼみがふさがっていても形はできない
+        TestBuild.build(h, Blueprints.Kind.OBSERVATORY, CORE, Direction.SOUTH, 5);
+        BlockPos hollow = TestBuild.at(h, Blueprints.Kind.OBSERVATORY, CORE, Direction.SOUTH, 5, 1, 3, 1);
+        level.setBlockAndUpdate(hollow, Blocks.STONE.defaultBlockState());
+        be.checkShape(level, core);
+        h.assertFalse(be.formed(), "A filled dish hollow formed");
+        level.setBlockAndUpdate(hollow, Blocks.AIR.defaultBlockState());
+        be.checkShape(level, core);
+        h.assertTrue(be.formed() && formedParts(h, parts) == parts.size(), "The rebuilt dish did not take its look again");
+
+        h.startSequence()
+                .thenExecuteAfter(DishPartBlock.RECHECK + 10, () -> h.assertTrue(formedParts(h, parts) == parts.size(),
+                        "Formed parts reverted while the core still holds them: " + formedParts(h, parts)))
+                .thenExecute(() -> level.setBlockAndUpdate(core, Blocks.AIR.defaultBlockState()))
+                .thenWaitUntil(() -> h.assertTrue(formedParts(h, parts) == 0, "Parts kept their formed look without a core: "
+                        + formedParts(h, parts)))
+                .thenSucceed();
     }
 
     static void charge(ObservatoryBlockEntity be) {
@@ -225,7 +292,7 @@ public final class AstroGameTests {
         ObservatoryBlockEntity be = buildObservatory(h);
         h.assertTrue(be.formed() && be.lens() != null, "The built observatory did not form");
         h.assertTrue(be.lens().equals(TestBuild.at(h, Blueprints.Kind.OBSERVATORY, CORE, Direction.SOUTH, 5,
-                ObservatoryLayout.LENS_X, ObservatoryLayout.LENS_Y, ObservatoryLayout.LENS_Z)), "The lens is not the objective");
+                ObservatoryLayout.LENS_X, ObservatoryLayout.LENS_Y, ObservatoryLayout.LENS_Z)), "The lens is not the radio receiver");
         sky(h, 18000, false, () -> be.evaluate(level, records));
         h.assertTrue(be.status() == ObservatoryBlockEntity.S_NO_POWER, "An unpowered observatory did not wait for power: " + be.status());
 

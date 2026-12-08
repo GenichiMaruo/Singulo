@@ -1412,8 +1412,8 @@
     "translation": "천문 관측소 코어"
   },
   "block.singulo.observatory_deck": {
-    "source": "Observatory Deck",
-    "translation": "관측소 바닥판"
+    "source": "Reflector Panel",
+    "translation": "반사경 패널"
   },
   "block.singulo.operator_chair": {
     "source": "Operator Chair",
@@ -1728,16 +1728,16 @@
     "translation": "찻잔"
   },
   "block.singulo.telescope_mount": {
-    "source": "Telescope Mount",
-    "translation": "망원경 받침대"
+    "source": "Antenna Mount",
+    "translation": "안테나 받침대"
   },
   "block.singulo.telescope_objective": {
-    "source": "Telescope Objective",
-    "translation": "망원경 대물렌즈"
+    "source": "Radio Receiver",
+    "translation": "전파 수신기"
   },
   "block.singulo.telescope_tube": {
-    "source": "Telescope Tube",
-    "translation": "망원경 경통"
+    "source": "Antenna Mast",
+    "translation": "안테나 지주"
   },
   "block.singulo.thermoelectric_generator": {
     "source": "Thermoelectric Generator",
@@ -3320,8 +3320,8 @@
     "translation": "온전하게 남은 고대의 창문으로, 폐허 패널만큼 단단하고 폭발에 강합니다."
   },
   "desc.singulo.interferometer_arm": {
-    "source": "Interferometer arms at the corners of the Astronomical Observatory that listen for gravitational waves.",
-    "translation": "천문 관측소의 네 모서리에 서서 중력파를 듣는 간섭계 팔."
+    "source": "Stands at the four corners of the Astronomical Observatory dish and anchors the legs that hold the receiver. It also listens for gravitational waves.",
+    "translation": "천문 관측소 접시의 네 모서리에 서서 수신기를 받치는 다리의 밑동이 된다. 중력파를 듣는 간섭계이기도 하다."
   },
   "desc.singulo.jammer_tower": {
     "source": "A powered jamming tower. Every 8 seconds it stops ruin androids and security drones within 12 blocks for 3 seconds (30,000 FE per pulse, only when there is something to stop). Commanders resist it, and breakers shrug it off after a few hits.",
@@ -3612,12 +3612,12 @@
     "translation": "옛 문명이 남긴 관측 기록."
   },
   "desc.singulo.observatory_core": {
-    "source": "The heart of the Astronomical Observatory. Once formed, on a clear Overworld night with open sky above the objective, it uses power (20 kFE/t) to observe the sky and gathers space records, 60 seconds each: Genesis galaxies not yet catalogued (recording their form and size), otherwise tonight's moon phase. Tuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks Haste (spiral), Speed (barred), Night Vision (elliptical), Conduit Power (ring) or Luck (irregular), all level I (48 blocks after recording a grand galaxy). If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.",
-    "translation": "천문 관측소의 중심. 구조가 완성되면, 오버월드의 맑은 밤에 대물렌즈 위로 하늘이 보일 때 전력(20 kFE/t)을 써서 하늘을 관측하고, 하나에 60초씩 우주 기록을 모은다. 관측 대상은 아직 목록에 없는 창세로의 은하(형태와 크기를 기록), 없으면 그날 밤의 달의 위상. 기록한 형태에 맞추면(4 kFE/t) 주변 32블록의 플레이어에게 나선은 성급함, 막대나선은 신속, 타원은 야간 투시, 고리는 전달체의 힘, 불규칙은 행운을 계속 준다(모두 I. 거대 은하를 기록하면 48블록). 어느 창세로에서든 은하가 태어날 때 작동 중이면 중력파도 기록한다."
+    "source": "The heart of the Astronomical Observatory, a radio telescope facing the sky. It sits at the bottom center and takes power from below or the sides. Once formed, the parts take on the look of a single parabolic antenna. On a clear Overworld night with open sky above the radio receiver, it uses power (20 kFE/t) to observe the sky and gathers space records, 60 seconds each: Genesis galaxies not yet catalogued (recording their form and size), otherwise tonight's moon phase. Tuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks Haste (spiral), Speed (barred), Night Vision (elliptical), Conduit Power (ring) or Luck (irregular), all level I (48 blocks after recording a grand galaxy). If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.",
+    "translation": "천문 관측소(하늘을 향한 전파 망원경)의 중심. 맨 아래 중앙에 두고, 전력은 아래나 옆에서 넣는다. 구조가 완성되면 부품이 하나로 이어진 파라볼라 안테나의 모습이 된다. 오버월드의 맑은 밤에 전파 수신기 위로 하늘이 보이면 전력(20 kFE/t)을 써서 하늘을 관측하고, 하나에 60초씩 우주의 기록을 모은다. 관측 대상은 아직 목록에 없는 창세로의 은하(형태와 크기를 기록), 없으면 그날 밤의 달의 위상. 기록한 형태에 맞추면(4 kFE/t) 주변 32블록의 플레이어에게 계속 효과를 준다: 나선은 성급함, 막대나선은 신속, 타원은 야간 투시, 고리는 전달체의 힘, 불규칙은 행운(모두 I. 거대 은하를 기록하면 48블록). 어느 창세로에서든 은하가 태어날 때 작동 중이면 중력파도 기록한다."
   },
   "desc.singulo.observatory_deck": {
-    "source": "Floor and railing of the Astronomical Observatory. Can be swapped for a Multiblock Port.",
-    "translation": "천문 관측소의 바닥과 난간. 멀티블록 반입출 포트로 바꿀 수 있다."
+    "source": "Panel of the Astronomical Observatory radio dish, laid around the bottom of the dish and along its rim.",
+    "translation": "천문 관측소 전파 망원경의 접시를 이루는 패널. 접시 바닥 둘레와 가장자리에 놓는다."
   },
   "desc.singulo.operator_chair": {
     "source": "A dark green swivel chair for a control-room operator.",
@@ -4112,16 +4112,16 @@
     "translation": "폐허 부대의 장갑에서 벗겨 낸, 탄소 직조 판을 겹친 복합재. 방어전의 웨이브를 막아 낼 때마다 보상으로 나옵니다. 안드로이드용 장갑판(Mk2・Mk3), 출력 증폭기(Mk2・Mk3)와 특화 모듈의 재료가 됩니다."
   },
   "desc.singulo.telescope_mount": {
-    "source": "Holds up the telescope of the Astronomical Observatory.",
-    "translation": "천문 관측소의 망원경을 받치는 받침대."
+    "source": "Sits on the Astronomical Observatory core and holds up the radio dish.",
+    "translation": "천문 관측소 코어 위에 두고 전파 망원경 접시를 받치는 받침대."
   },
   "desc.singulo.telescope_objective": {
-    "source": "Lens at the top of the Astronomical Observatory telescope. It must see open sky to observe.",
-    "translation": "천문 관측소 망원경 끝의 렌즈. 이 위로 하늘이 보여야 관측할 수 있다."
+    "source": "Receiver at the focus of the Astronomical Observatory dish. It must see open sky to observe.",
+    "translation": "천문 관측소 접시의 초점에 있는 수신기. 이 위로 하늘이 보여야 관측할 수 있다."
   },
   "desc.singulo.telescope_tube": {
-    "source": "Tube of the Astronomical Observatory telescope (two sections).",
-    "translation": "천문 관측소 망원경의 경통(2단)."
+    "source": "Hub of the Astronomical Observatory dish and the mast up to the receiver (two sections).",
+    "translation": "천문 관측소 접시의 바닥과 수신기로 뻗는 기둥(2단)."
   },
   "desc.singulo.temporal_key": {
     "source": "Opens or seals a temporal-lock container. Used up each time.",
@@ -8180,8 +8180,8 @@
     "translation": "비나 눈이 오는 밤에는 관측할 수 없다"
   },
   "gui.singulo.observatory.status.5": {
-    "source": "The objective cannot see the sky",
-    "translation": "대물렌즈 위로 하늘이 보이지 않는다"
+    "source": "The radio receiver cannot see the sky",
+    "translation": "전파 수신기 위로 하늘이 보이지 않음"
   },
   "gui.singulo.observatory.status.6": {
     "source": "Not enough power",
@@ -10748,8 +10748,8 @@
     "translation": "은하 고르기·늘리기"
   },
   "guide.singulo.genesis.observatory.body": {
-    "source": "Lay a 5×5 deck, raise a low railing of deck blocks with interferometer arms at the four corners, and build the telescope in the middle (mount, two tube sections, objective). The core sits in the middle of the front railing. A Holo Projector shows the shape. Multiblock Ports placed instead of deck blocks take in power.\nOn a clear Overworld night with open sky above the objective, it uses power (20 kFE/t) to observe for 60 seconds at a time and gathers space records: Genesis galaxies not yet catalogued (recording their form, and grand galaxies grown with a nether star), otherwise tonight's moon phase. If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.\nTuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks (48 after recording a grand galaxy) a mild effect: Haste for spiral, Speed for barred, Night Vision for elliptical, Conduit Power for ring and Luck for irregular, all level I.\nOnce all five galaxy forms and a gravitational wave are recorded, the Stellar Lure Catalyst can start a Lure Beacon: the hardest defense, with richer rewards.",
-    "translation": "5×5 바닥판 위에 바닥판으로 낮은 난간을 세우고 네 모서리에 간섭계 팔을 세운 뒤, 가운데에 망원경(받침대·경통 2단·대물렌즈)을 짓는다. 코어는 앞쪽 난간의 가운데에 둔다. 홀로그램 투영기로 형태를 비출 수 있다. 바닥판 대신 멀티블록 반입출 포트를 두면 전력을 넣을 수 있다.\n오버월드의 맑은 밤에 대물렌즈 위로 하늘이 보이면 전력(20 kFE/t)을 써서 하나에 60초씩 관측하고 우주 기록을 모은다. 아직 목록에 없는 창세로의 은하가 있으면 그것을(형태와, 네더의 별로 키운 거대 은하를 기록), 없으면 그날 밤의 달의 위상을 관측한다. 관측소가 작동하는 동안 어느 창세로에서든 은하가 태어나면 중력파도 기록한다.\n기록한 형태에 맞추면(4 kFE/t) 주변 32블록(거대 은하를 기록하면 48)의 플레이어에게 약한 효과를 계속 준다: 나선은 성급함, 막대나선은 신속, 타원은 야간 투시, 고리는 전달체의 힘, 불규칙은 행운(모두 I).\n은하의 다섯 형태와 중력파를 모두 기록하면 성계 유인 촉매로 유인 비콘을 시작할 수 있다. 가장 강한 방어전이며 보상도 많다."
+    "source": "A radio telescope facing the sky (5×5×5). Put the core at the bottom center with an Antenna Mount on top. The third layer has an Antenna Mast in the middle ringed by eight Reflector Panels. The fourth layer has Reflector Panels around the edge (Interferometer Arms at the corners) and another mast in the middle, with the eight spaces around it left empty for the hollow of the dish. A Radio Receiver goes on top. A Holo Projector shows the shape. Power goes into the core from below or the sides. Once formed, the parts take on the look of a single parabolic antenna.\nOn a clear Overworld night with open sky above the radio receiver, it uses power (20 kFE/t) to observe for 60 seconds at a time and gathers space records: Genesis galaxies not yet catalogued (recording their form, and grand galaxies grown with a nether star), otherwise tonight's moon phase. If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.\nTuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks (48 after recording a grand galaxy) a mild effect: Haste for spiral, Speed for barred, Night Vision for elliptical, Conduit Power for ring and Luck for irregular, all level I.\nOnce all five galaxy forms and a gravitational wave are recorded, the Stellar Lure Catalyst can start a Lure Beacon: the hardest defense, with richer rewards.",
+    "translation": "하늘을 향한 전파 망원경(5×5×5)입니다. 맨 아래 중앙에 코어를 두고 그 위에 안테나 받침대를, 3층 중앙에 안테나 지주와 주위 8칸에 반사경 패널을, 4층 바깥 둘레에 반사경 패널(네 모서리는 간섭계 팔)과 중앙에 안테나 지주를, 맨 위에 전파 수신기를 둡니다. 4층 지주 주위는 비워 둡니다(접시의 오목한 곳). 홀로 프로젝터로 구조를 비출 수 있습니다. 전력은 코어로 아래나 옆에서 넣습니다. 구조가 완성되면 부품이 하나로 이어진 파라볼라 안테나의 모습이 됩니다.\n오버월드의 맑은 밤에 전파 수신기 위로 하늘이 보이면 전력(20 kFE/t)을 써서 한 번에 60초씩 관측하고 우주의 기록을 모읍니다. 아직 목록에 없는 창세로의 은하가 있으면 그것을(형태와, 네더의 별로 키운 거대 은하를 기록), 없으면 그날 밤의 달의 위상을 관측합니다. 관측소가 작동하는 동안 어느 창세로에서든 은하가 태어나면 중력파도 기록합니다.\n기록한 형태에 맞추면(4 kFE/t) 주변 32블록(거대 은하를 기록하면 48) 안의 플레이어에게 약한 효과를 계속 줍니다: 나선은 성급함, 막대나선은 신속, 타원은 야간 투시, 고리는 전달체의 힘, 불규칙은 행운(모두 I).\n은하의 다섯 형태와 중력파를 모두 기록하면 별빛 유인 촉매로 유인 비컨을 기동할 수 있게 됩니다. 가장 강한 방어전이며 보상도 많아집니다."
   },
   "guide.singulo.genesis.observatory.title": {
     "source": "Astronomical Observatory",
@@ -14496,8 +14496,8 @@
     "translation": "■ 형태: 코어를 둘러싼 팔각형 틀 8개와 기둥 4개×3단, 7×4×7\n■ 가동: 코어에 원초의 씨앗을 사용한 뒤 전력을 공급\n■ 완성 후: 화면에 등록한 아이템을 전력으로 만들어 냄"
   },
   "jei.singulo.mb.observatory": {
-    "source": "5×5×5. Observes on clear nights (20 kFE/t, 60 s each). Tuning uses 4 kFE/t.",
-    "translation": "5×5×5. 맑은 밤에 관측한다(20 kFE/t, 하나에 60초). 맞추는 동안 4 kFE/t."
+    "source": "5×5×5 radio telescope; power goes into the core at the bottom center. Observes on clear nights (20 kFE/t, 60 s each). Tuning uses 4 kFE/t.",
+    "translation": "5×5×5 전파 망원경. 전력은 맨 아래 중앙의 코어로 넣는다. 맑은 밤에 관측한다(20 kFE/t, 하나에 60초). 맞추는 동안은 4 kFE/t."
   },
   "jei.singulo.mb.particle_accelerator": {
     "source": "■ Shape: square ring, side 8–32\n■ Speed: side ÷ 8\n■ By-product: magnetic monopoles\n■ Danger: strangelets when a large ring runs low on power",
@@ -17828,8 +17828,8 @@
     "translation": "개량 1~3단계 메모리로 인쇄할 때마다 1개 쓴다."
   },
   "summary.singulo.interferometer_arm": {
-    "source": "Corner arm of the Astronomical Observatory.",
-    "translation": "천문 관측소 모서리의 팔."
+    "source": "Corner anchor of the radio telescope.",
+    "translation": "전파 망원경 네 모서리의 다리 밑동."
   },
   "summary.singulo.jammer_tower": {
     "source": "Periodically stops nearby ruin androids and drones.",
@@ -17960,8 +17960,8 @@
     "translation": "밤하늘과 은하를 관측해 우주 기록을 모은다."
   },
   "summary.singulo.observatory_deck": {
-    "source": "Floor of the Astronomical Observatory.",
-    "translation": "천문 관측소의 바닥."
+    "source": "Panel of the radio dish.",
+    "translation": "전파 망원경 접시의 패널."
   },
   "summary.singulo.overclock_chip": {
     "source": "Changes processing speed and power use per tick.",
@@ -18172,16 +18172,16 @@
     "translation": "방어전 보상. 안드로이드의 Mk2 이상 장비와 모듈에 씁니다."
   },
   "summary.singulo.telescope_mount": {
-    "source": "Mount of the observatory telescope.",
-    "translation": "관측소 망원경의 받침대."
+    "source": "Mount of the radio dish.",
+    "translation": "전파 망원경 접시를 받치는 받침대."
   },
   "summary.singulo.telescope_objective": {
-    "source": "Lens of the observatory telescope.",
-    "translation": "관측소 망원경의 렌즈."
+    "source": "Receiver of the radio telescope.",
+    "translation": "전파 망원경 초점의 수신기."
   },
   "summary.singulo.telescope_tube": {
-    "source": "Tube of the observatory telescope.",
-    "translation": "관측소 망원경의 경통."
+    "source": "Hub and mast of the radio dish.",
+    "translation": "전파 망원경 접시의 바닥과 기둥."
   },
   "summary.singulo.terminus_record": {
     "source": "The last page, used on the Seal Console of the Final Lab.",
@@ -19468,8 +19468,8 @@
     "translation": "사용처: 천문 관측소 코어, 천문 관측소"
   },
   "uses.singulo.optical_lattice_substrate": {
-    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 37 more",
-    "translation": "사용처: 대형 백팩 업그레이드, 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 위상 동기판 외 37개"
+    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 36 more",
+    "translation": "사용처: 대형 백팩 업그레이드, 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 위상 동기판 외 36개"
   },
   "uses.singulo.packing_crate": {
     "source": "Used in: Battery Packing Crate",

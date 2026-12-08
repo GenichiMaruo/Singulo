@@ -570,16 +570,19 @@ public final class SinguloBlocks {
     public static final DeferredBlock<SimpleMachineBlock<io.github.genichimaruo.singulo.astro.ObservatoryBlockEntity>> OBSERVATORY_CORE =
             BLOCKS.register("observatory_core", () -> new SimpleMachineBlock<>(machineProperties(), SinguloBlockEntities.OBSERVATORY,
                     io.github.genichimaruo.singulo.astro.ObservatoryBlockEntity::new, io.github.genichimaruo.singulo.astro.ObservatoryBlockEntity::serverTick));
-    public static final DeferredBlock<PartBlock> OBSERVATORY_DECK = part("observatory_deck", MultiblockPart.Role.STRUCTURE);
-    public static final DeferredBlock<PartBlock> INTERFEROMETER_ARM = part("interferometer_arm", MultiblockPart.Role.STRUCTURE);
+    /** 天文観測所の部品。形ができると見えなくなり、コアの描き手がひと続きのパラボラアンテナとして描く（{@link io.github.genichimaruo.singulo.astro.DishPartBlock}）。 */
+    public static final DeferredBlock<PartBlock> OBSERVATORY_DECK = BLOCKS.register("observatory_deck",
+            () -> new io.github.genichimaruo.singulo.astro.DishPartBlock(partProperties(), MultiblockPart.Role.STRUCTURE));
+    public static final DeferredBlock<PartBlock> INTERFEROMETER_ARM = BLOCKS.register("interferometer_arm",
+            () -> new io.github.genichimaruo.singulo.astro.DishPartBlock(partProperties(), MultiblockPart.Role.STRUCTURE));
     public static final DeferredBlock<PartBlock> TELESCOPE_MOUNT = BLOCKS.register("telescope_mount",
-            () -> new io.github.genichimaruo.singulo.multiblock.ShapedPartBlock(partProperties().noOcclusion(), MultiblockPart.Role.STRUCTURE,
+            () -> new io.github.genichimaruo.singulo.astro.DishPartBlock(partProperties().noOcclusion(), MultiblockPart.Role.STRUCTURE,
                     net.minecraft.world.phys.shapes.Shapes.or(Block.box(2, 0, 2, 14, 5, 14), Block.box(4, 5, 4, 12, 16, 12))));
     public static final DeferredBlock<PartBlock> TELESCOPE_TUBE = BLOCKS.register("telescope_tube",
-            () -> new io.github.genichimaruo.singulo.multiblock.ShapedPartBlock(partProperties().noOcclusion(), MultiblockPart.Role.STRUCTURE,
+            () -> new io.github.genichimaruo.singulo.astro.DishPartBlock(partProperties().noOcclusion(), MultiblockPart.Role.STRUCTURE,
                     Block.box(4, 0, 4, 12, 16, 12)));
     public static final DeferredBlock<PartBlock> TELESCOPE_OBJECTIVE = BLOCKS.register("telescope_objective",
-            () -> new io.github.genichimaruo.singulo.multiblock.ShapedPartBlock(partProperties().noOcclusion(), MultiblockPart.Role.STRUCTURE,
+            () -> new io.github.genichimaruo.singulo.astro.DishPartBlock(partProperties().noOcclusion(), MultiblockPart.Role.STRUCTURE,
                     Block.box(3, 0, 3, 13, 12, 13)));
     /** 番人の封印核（研究棟・封鎖培養施設のボス部屋の床。壊せない）。 */
     public static final DeferredBlock<io.github.genichimaruo.singulo.ruin.GuardianCoreBlock> GUARDIAN_CORE = BLOCKS.register("guardian_core",

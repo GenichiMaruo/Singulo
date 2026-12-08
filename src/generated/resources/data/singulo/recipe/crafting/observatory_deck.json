@@ -2,9 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "SSS",
+    "S S",
     "SFS",
-    "SSS"
+    " S "
   ],
   "key": {
     "S": {
@@ -16,6 +16,6 @@
   },
   "result": {
     "id": "singulo:observatory_deck",
-    "count": 8
+    "count": 4
   }
 }

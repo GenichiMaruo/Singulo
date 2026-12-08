@@ -1,6 +1,9 @@
 {
   "variants": {
-    "": {
+    "formed=false": {
+      "model": "singulo:block/interferometer_arm"
+    },
+    "formed=true": {
       "model": "singulo:block/interferometer_arm"
     }
   }
