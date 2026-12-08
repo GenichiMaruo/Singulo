@@ -3,11 +3,12 @@
 拠点防衛戦の設備（raid_models）と同じ鋼の板と光る面の道具で組む。gen_data の一般の生成のあとに models() を呼ぶ。
 """
 import math
+import random
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from raid_models import MODID, STEEL, STEEL_DARK, STEEL_LIGHT, bevel, box, model, noise_fill, rgba, shade
+from raid_models import MODID, STEEL, STEEL_DARK, STEEL_LIGHT, UP_SIDES, bevel, box, model, noise_fill, rgba, shade
 
 LIFT = (150, 210, 255)
 
@@ -64,41 +65,68 @@ def lift(lit):
 
 
 DOCK = (168, 232, 255)
+DOCK_WHITE = (222, 226, 232)
+DOCK_BASE = (52, 58, 70)
 
 
 def tex_dock_top():
-    """待機ドックの上板: 白い板に、足もとの丸い光の輪と、前を示す小さな矢じり。"""
-    im = noise_fill(16, (222, 226, 232), 83, 3)
+    """待機ドックの上板（窓 1..14 がちょうど14×14の上面）: 白い板に、足もとの光の輪と、前を示す小さな矢じり。
+    窓の外（0 と 15）は下の暗い台の上面に見える。光の輪は描き手（StandbyDockRenderer）の呼吸する光と同じ半径。"""
+    im = Image.new('RGBA', (16, 16), rgba(DOCK_BASE))
     px = im.load()
-    for y in range(16):
-        for x in range(16):
-            r = math.hypot(x - 7.5, y - 7.5)
+    rnd = random.Random(83)
+    for y in range(1, 15):
+        for x in range(1, 15):
+            d = rnd.randint(-3, 3)
+            px[x, y] = rgba(tuple(v + d for v in DOCK_WHITE))
+            r = math.hypot(x + 0.5 - 8, y + 0.5 - 8)
             if 5.2 < r < 6.6:
                 px[x, y] = rgba(shade(DOCK, 0.85))
             elif 4.6 < r <= 5.2:
                 px[x, y] = rgba(shade(DOCK, 0.55))
-    d = ImageDraw.Draw(im)
-    d.polygon([(6, 1), (8, 0), (10, 1)], fill=rgba(shade(DOCK, 1.0)))
-    bevel(im, (245, 247, 250), (170, 176, 186))
+            elif r <= 4.6:
+                px[x, y] = rgba(shade(DOCK_WHITE, 0.96 + d / 200))
+    for x in range(1, 15):
+        px[x, 1] = rgba((245, 247, 250))
+        px[x, 14] = rgba((170, 176, 186))
+    for y in range(1, 15):
+        px[1, y] = rgba((245, 247, 250))
+        px[14, y] = rgba((170, 176, 186))
+    for x, y in ((7, 2), (8, 2), (6, 3), (7, 3), (8, 3), (9, 3)):       # 前の矢じり（北）
+        px[x, y] = rgba(shade(DOCK, 1.0))
     return im
 
 
 def tex_dock_side():
-    """待機ドックの側面: 白い板に、細い光の帯と、暗い縁取り。"""
-    im = noise_fill(16, (214, 218, 226), 89, 3)
-    d = ImageDraw.Draw(im)
-    d.rectangle([0, 11, 15, 15], fill=rgba((60, 66, 78)))
-    d.line([(1, 12), (14, 12)], fill=rgba(shade(DOCK, 0.95)))
-    bevel(im, (240, 243, 248), (150, 156, 168))
+    """待機ドックの横から見た絵（1画素＝1/16ブロック）。行 10..13 が白い台（幅14）、14..15 が暗い足（幅16）。
+    白い台の中段に細い光の帯（描き手の呼吸する光がここに重なる）、足には四隅の小さな灯。"""
+    im = Image.new('RGBA', (16, 16), rgba(DOCK_BASE))
+    px = im.load()
+    rnd = random.Random(89)
+    for y in range(10, 14):
+        for x in range(1, 15):
+            d = rnd.randint(-3, 3)
+            px[x, y] = rgba(tuple(v + d for v in (214, 218, 226)))
+    for x in range(1, 15):
+        px[x, 10] = rgba((245, 247, 250))
+        px[x, 13] = rgba((176, 182, 194))
+    for x in range(2, 14):
+        px[x, 12] = rgba(shade(DOCK, 0.95))
+    px[1, 12] = px[14, 12] = rgba((150, 156, 168))
+    for x in range(16):
+        px[x, 14] = rgba(shade(DOCK_BASE, 1.25))
+        px[x, 15] = rgba(shade(DOCK_BASE, 0.8))
+    for x in (1, 14):
+        px[x, 15] = rgba(shade(DOCK, 0.7))
     return im
 
 
 def dock():
-    """待機ドック: 低い白い台（高さ6）。下に暗い縁、上に光の輪の板。"""
+    """待機ドック: 低い白い台（高さ6）。下に暗い足（16×2）、上に白い台（14×4）。どの面も1画素＝1/16ブロック。"""
     tx = {'top': 'standby_dock_top', 'side': 'standby_dock_side', 'dark': 'raid_dark'}
     els = [
-        box((0, 0, 0), (16, 2, 16), 'dark'),
-        box((0.5, 2, 0.5), (15.5, 6, 15.5), 'side', per_face={'up': 'top', 'down': 'dark'}),
+        box((0, 0, 0), (16, 2, 16), 'side', per_face={'up': 'top', 'down': 'dark'}),
+        box((1, 2, 1), (15, 6, 15), 'side', faces=UP_SIDES, per_face={'up': 'top'}),
     ]
     return model(tx, els, 'standby_dock_side')
 
