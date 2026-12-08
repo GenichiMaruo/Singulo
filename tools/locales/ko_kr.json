@@ -3204,8 +3204,8 @@
     "translation": "중력장의 요동을 억제하는 부품."
   },
   "desc.singulo.gravity_lift": {
-    "source": "Projects a light shaft from the face it is placed on, up to 32 blocks or the first obstruction, and carries players, androids and items inside. Use it empty-handed to switch the flow (away from or toward the lift); sneak-use a wall-mounted lift to angle it 45 degrees upward. Sideways and angled shafts need two blocks of headroom. Riders take no fall damage and slow down before the exit. Sneak to hold still inside the shaft. Uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
-    "translation": "설치한 면 방향으로 막히지 않은 곳까지(최대 32블록) 빛의 승강로를 뻗어, 안에 들어온 플레이어·안드로이드·아이템을 나른다. 빈손으로 사용하면 흐름 방향(리프트에서 멀어짐·가까워짐)을 바꾸고, 벽에 붙인 가로 리프트는 웅크리고 사용하면 비스듬히 위로 45도 기운다. 가로·비스듬한 승강로는 높이 2블록의 빈 공간이 필요하다. 나르는 동안에는 낙하 피해를 받지 않고, 출구 앞에서 느려진다. 웅크리면 승강로 안에서 멈춘다. 승강로를 켜 두는 동안 20 FE/t, 나르는 대상 하나마다 80 FE/t. 레드스톤 신호로 멈춘다."
+    "source": "Projects a light shaft from the face it is placed on, up to the first obstruction, and carries players, androids and items inside. Use it empty-handed to open its screen: set the flow (away from or toward the lift), the shaft height (1 to 32 blocks) and, for a wall-mounted lift, a 45-degree upward angle. Sideways and angled shafts need two blocks of headroom. Riders take no fall damage, slow down and stop at the exit, and can step off onto the floor beside it. Walk to leave the shaft at any height; sneak to hold still. Uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
+    "translation": "놓은 면의 방향으로, 막히지 않은 곳까지 빛의 승강로를 뻗어 안의 플레이어・안드로이드・아이템을 운반합니다. 맨손으로 사용하면 화면이 열리며, 흐름 방향(받침에서 멀어짐・받침으로 다가옴), 통로 높이(1〜32블록), 벽에 붙인 가로 방향 리프트의 기울기(위로 45도)를 정합니다. 가로・기울인 통로는 높이 2블록의 공간이 필요합니다. 운반 중에는 낙하 피해를 받지 않고, 출구 앞에서 느려져 멈추며, 뜬 채로 옆 바닥으로 걸어 내려갈 수 있습니다. 걸으면 어느 높이에서든 옆으로 나갈 수 있고, 웅크리면 통로 안에서 멈춥니다. 전력은 통로를 내고 있는 동안 20 FE/t, 운반하는 것 하나마다 80 FE/t. 레드스톤 신호로 멈춥니다."
   },
   "desc.singulo.gravity_panel_receiver": {
     "source": "Takes power from cables and feeds every panel touching it and everything joined to those (low- and high-gravity panels, zero-gravity blocks and built Rayleigh sky panels). It stores no power and takes only what the joined panels use, so they work only while power keeps coming. It stays light even with huge numbers of panels. When power runs short, only the nearest panels it can pay for work. Right-click to see how many are active and the power they use.",
@@ -7243,6 +7243,50 @@
     "source": "Survey Glasses Height",
     "translation": "측량 안경 높이"
   },
+  "gui.singulo.gravity_lift.angle": {
+    "source": "Angle 45°",
+    "translation": "기울기 45°"
+  },
+  "gui.singulo.gravity_lift.angle.tip": {
+    "source": "Angle a sideways lift 45 degrees upward",
+    "translation": "가로 방향 리프트를 위로 45도 기울입니다"
+  },
+  "gui.singulo.gravity_lift.angle.upright": {
+    "source": "Upright lifts cannot be angled",
+    "translation": "위아래 방향 리프트는 기울일 수 없습니다"
+  },
+  "gui.singulo.gravity_lift.blocked": {
+    "source": "Blocked",
+    "translation": "막힘"
+  },
+  "gui.singulo.gravity_lift.carried": {
+    "source": "Carrying %s",
+    "translation": "운반 중 %s"
+  },
+  "gui.singulo.gravity_lift.flow.away": {
+    "source": "Push away",
+    "translation": "밀어냄"
+  },
+  "gui.singulo.gravity_lift.flow.tip": {
+    "source": "Switch the flow (away from or toward the lift)",
+    "translation": "흐름 방향을 바꿉니다 (받침에서 멀어짐・받침으로 다가옴)"
+  },
+  "gui.singulo.gravity_lift.flow.toward": {
+    "source": "Pull in",
+    "translation": "끌어옴"
+  },
+  "gui.singulo.gravity_lift.height": {
+    "source": "Height %s",
+    "translation": "높이 %s"
+  },
+  "gui.singulo.gravity_lift.height.tip": {
+    "source": "Height limit of the shaft in blocks. -/+ changes it by 1, or by 4 with Shift. The shaft still stops at the first obstruction.",
+    "translation": "통로 높이의 상한(블록). −・＋로 1블록, Shift를 누른 채로 4블록씩 바뀝니다. 막혀 있으면 그 앞까지입니다"
+  },
+  "gui.singulo.gravity_lift.length": {
+    "source": "Shaft %s blocks (height limit %s)",
+    "translation": "통로 길이 %s블록 (높이 상한 %s)"
+  },
   "gui.singulo.gravity_lift.report": {
     "source": "Shaft %s blocks, carrying %s",
     "translation": "승강로 %s블록 · 나르는 중 %s"
@@ -10836,8 +10880,8 @@
     "translation": "공장 감시와 진단"
   },
   "guide.singulo.power.lift.body": {
-    "source": "The Gravity Lift projects a light shaft from the face it is placed on: up from a floor, down from a ceiling or sideways from a wall, up to 32 blocks or the first obstruction. It carries players and items inside along the flow and slows them before the exit.\nUse it empty-handed to switch the flow (away from or toward the lift). Sneak-use a wall lift to angle it 45 degrees upward like a ramp. Sideways and angled shafts need two blocks of headroom.\nRiders take no fall damage. Sneak to hold still inside the shaft. It uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
-    "translation": "중력 리프트는 설치한 면 방향으로 빛의 승강로를 뻗는다. 바닥에 두면 위로, 천장에 붙이면 아래로, 벽에 붙이면 옆으로, 막히지 않은 곳까지(최대 32블록) 닿는다. 안에 들어온 플레이어와 아이템을 흐름 방향으로 나르고, 출구 앞에서 느려진다.\n빈손으로 사용하면 흐름 방향(리프트에서 멀어짐·가까워짐)을 바꾼다. 벽의 리프트는 웅크리고 사용하면 비스듬히 위로(45도) 기울어 경사로처럼 나른다. 가로·비스듬한 승강로는 높이 2블록의 빈 공간이 필요하다.\n나르는 동안에는 낙하 피해를 받지 않는다. 웅크리면 승강로 안에서 멈춘다. 승강로를 켜 두는 동안 20 FE/t, 나르는 대상 하나마다 80 FE/t. 레드스톤 신호로 멈출 수 있다."
+    "source": "The Gravity Lift projects a light shaft from the face it is placed on: up from a floor, down from a ceiling or sideways from a wall, up to the first obstruction. It carries players and items inside along the flow, slows them before the exit and stops there, so you can step off onto the floor beside it. Walk to leave the shaft at any height.\nUse it empty-handed to open its screen and set the flow (push away or pull in) and the shaft height (1 to 32 blocks). \"Angle 45°\" turns a wall lift into a ramp. Sideways and angled shafts need two blocks of headroom.\nRiders take no fall damage. Sneak to hold still inside the shaft. It uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
+    "translation": "중력 리프트는 놓은 면의 방향으로 빛의 승강로를 뻗습니다. 바닥에 놓으면 위로, 천장에 붙이면 아래로, 벽에 붙이면 옆으로 뻗으며, 막히지 않은 곳까지 닿습니다. 안에 들어온 플레이어나 아이템을 흐름 방향으로 운반하고, 출구 앞에서 느려져 멈춥니다. 멈추면 그대로 옆 바닥으로 걸어 내려갈 수 있습니다. 걸으면 어느 높이에서든 옆으로 나갈 수 있습니다.\n맨손으로 사용하면 화면이 열리고, 흐름 방향(받침에서 밀어냄・받침으로 끌어옴)과 통로 높이(1〜32블록)를 정할 수 있습니다. 벽의 리프트는 「기울기 45°」로 비탈길처럼 운반합니다. 가로・기울인 통로는 높이 2블록의 공간이 필요합니다.\n운반 중에는 낙하 피해를 받지 않습니다. 웅크리면 통로 안에서 멈춥니다. 전력은 통로를 내고 있는 동안 20 FE/t, 운반하는 것 하나마다 80 FE/t. 레드스톤 신호로 멈출 수 있습니다."
   },
   "guide.singulo.power.lift.title": {
     "source": "Gravity Lift",
@@ -14794,26 +14838,6 @@
   "message.singulo.galaxy_projector.shown": {
     "source": "Projecting galaxy %s of %s: %s",
     "translation": "은하 %s / %s 투영: %s"
-  },
-  "message.singulo.gravity_lift.angled": {
-    "source": "Angled 45 degrees upward",
-    "translation": "비스듬히 위로 45도 기울였다"
-  },
-  "message.singulo.gravity_lift.away": {
-    "source": "Flow: away from the lift",
-    "translation": "흐름: 리프트에서 멀어지는 방향"
-  },
-  "message.singulo.gravity_lift.straight": {
-    "source": "Straightened",
-    "translation": "똑바로 되돌렸다"
-  },
-  "message.singulo.gravity_lift.toward": {
-    "source": "Flow: toward the lift",
-    "translation": "흐름: 리프트로 가까워지는 방향"
-  },
-  "message.singulo.gravity_lift.vertical": {
-    "source": "Upright lifts cannot be angled",
-    "translation": "위아래를 향한 리프트는 기울일 수 없다"
   },
   "message.singulo.gravity_receiver.status": {
     "source": "Panels active: %s / %s (%s FE/t in total)",

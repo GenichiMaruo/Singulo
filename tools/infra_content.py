@@ -40,16 +40,17 @@ def recipes(R, shaped):
 
 DESC = {
     '重力リフト': (
-        f'置いた面の向きへ、ふさがれていないところまで（最大{LIFT_LENGTH}ブロック）光の昇降路を伸ばし、中のプレイヤー・アンドロイド・アイテムを運ぶ。'
-        f'素手で使うと流れの向き（台から離れる・台へ近づく）を切り替え、壁に付けた横向きのリフトはスニークして使うと斜め上へ傾ける。'
-        f'横向き・斜めの道は高さ2ブロックの空きが要る。運んでいるあいだは落下ダメージを受けず、出口の手前でゆっくりになる。'
-        f'スニークすると道の中で止まる。電力は道を出しているあいだ{LIFT_IDLE_FE} FE/t、運ぶもの1つにつき{LIFT_CARRY_FE} FE/t。'
+        f'置いた面の向きへ、ふさがれていないところまで光の昇降路を伸ばし、中のプレイヤー・アンドロイド・アイテムを運ぶ。'
+        f'素手で使うと画面を開き、流れの向き（台から離れる・台へ近づく）、道の高さ（1〜{LIFT_LENGTH}ブロック）、壁に付けた横向きのリフトの斜め（45度上）を決める。'
+        f'横向き・斜めの道は高さ2ブロックの空きが要る。運んでいるあいだは落下ダメージを受けず、出口の手前でゆっくりになって止まり、浮いたまま隣の床へ歩いて降りられる。'
+        f'歩けばどの高さでも横へ出られ、スニークすると道の中で止まる。電力は道を出しているあいだ{LIFT_IDLE_FE} FE/t、運ぶもの1つにつき{LIFT_CARRY_FE} FE/t。'
         f'レッドストーンの信号で止まる。',
-        f'Projects a light shaft from the face it is placed on, up to {LIFT_LENGTH} blocks or the first obstruction, and carries '
-        f'players, androids and items inside. Use it empty-handed to switch the flow (away from or toward the lift); sneak-use a '
-        f'wall-mounted lift to angle it 45 degrees upward. Sideways and angled shafts need two blocks of headroom. Riders take no '
-        f'fall damage and slow down before the exit. Sneak to hold still inside the shaft. Uses {LIFT_IDLE_FE} FE/t while the shaft '
-        f'is on, plus {LIFT_CARRY_FE} FE/t per rider. A redstone signal stops it.'),
+        f'Projects a light shaft from the face it is placed on, up to the first obstruction, and carries players, androids and items '
+        f'inside. Use it empty-handed to open its screen: set the flow (away from or toward the lift), the shaft height (1 to '
+        f'{LIFT_LENGTH} blocks) and, for a wall-mounted lift, a 45-degree upward angle. Sideways and angled shafts need two blocks of '
+        f'headroom. Riders take no fall damage, slow down and stop at the exit, and can step off onto the floor beside it. Walk to '
+        f'leave the shaft at any height; sneak to hold still. Uses {LIFT_IDLE_FE} FE/t while the shaft is on, plus {LIFT_CARRY_FE} FE/t '
+        f'per rider. A redstone signal stops it.'),
 }
 
 DESC['アンドロイド待機ドック'] = (
@@ -89,11 +90,19 @@ SUMMARY = {
 }
 
 UI = {
-    'message.singulo.gravity_lift.away': ('流れ: 台から離れる向き', 'Flow: away from the lift'),
-    'message.singulo.gravity_lift.toward': ('流れ: 台へ近づく向き', 'Flow: toward the lift'),
-    'message.singulo.gravity_lift.angled': ('斜め上（45度）へ傾けた', 'Angled 45 degrees upward'),
-    'message.singulo.gravity_lift.straight': ('まっすぐに戻した', 'Straightened'),
-    'message.singulo.gravity_lift.vertical': ('上下向きのリフトは傾けられない', 'Upright lifts cannot be angled'),
+    'gui.singulo.gravity_lift.blocked': ('ふさがっている', 'Blocked'),
+    'gui.singulo.gravity_lift.length': ('道の長さ %s ブロック（高さの上限 %s）', 'Shaft %s blocks (height limit %s)'),
+    'gui.singulo.gravity_lift.carried': ('運んでいるもの %s', 'Carrying %s'),
+    'gui.singulo.gravity_lift.flow.away': ('台から離す', 'Push away'),
+    'gui.singulo.gravity_lift.flow.toward': ('台へ寄せる', 'Pull in'),
+    'gui.singulo.gravity_lift.flow.tip': ('流れの向きを切り替える（台から離れる向き・台へ近づく向き）',
+                                          'Switch the flow (away from or toward the lift)'),
+    'gui.singulo.gravity_lift.angle': ('斜め 45°', 'Angle 45°'),
+    'gui.singulo.gravity_lift.angle.tip': ('横向きのリフトを斜め上（45度）へ傾ける', 'Angle a sideways lift 45 degrees upward'),
+    'gui.singulo.gravity_lift.angle.upright': ('上下向きのリフトは傾けられない', 'Upright lifts cannot be angled'),
+    'gui.singulo.gravity_lift.height': ('高さ %s', 'Height %s'),
+    'gui.singulo.gravity_lift.height.tip': ('道の高さの上限（ブロック）。−・＋で1つ、Shift を押しながらで4つ変わる。ふさがれていれば、その手前まで',
+                                            'Height limit of the shaft in blocks. -/+ changes it by 1, or by 4 with Shift. The shaft still stops at the first obstruction.'),
     'gui.singulo.gravity_lift.report': ('昇降路 %s ブロック・運搬中 %s', 'Shaft %s blocks, carrying %s'),
     # アンドロイド待機ドック（android/StandbyDockBlock.java）
     'message.singulo.standby_dock.linked': ('%s と紐づけた', 'Linked with %s'),
@@ -124,17 +133,18 @@ UI = {
 LIFT_PAGE = (
     'lift', '重力リフト',
     '重力リフトは、置いた面の向きへ光の昇降路を伸ばします。床に置けば上へ、天井に付ければ下へ、壁に付ければ横へ伸び、'
-    'ふさがれていないところまで（最大32ブロック）届きます。中に入ったプレイヤーやアイテムを流れの向きへ運び、出口の手前でゆっくりになります。\n'
-    '素手で使うと流れの向き（台から離れる・台へ近づく）を切り替えます。壁のリフトはスニークして使うと斜め上（45度）へ傾き、坂道のように運びます。'
-    '横向き・斜めの道は、高さ2ブロックの空きが要ります。\n'
+    'ふさがれていないところまで届きます。中に入ったプレイヤーやアイテムを流れの向きへ運び、出口の手前でゆっくりになって止まります。'
+    '止まったら、そのまま隣の床へ歩いて降りられます。歩けば、どの高さでも横へ出られます。\n'
+    '素手で使うと画面が開き、流れの向き（台から離す・台へ寄せる）と道の高さ（1〜32ブロック）を決められます。'
+    '壁のリフトは「斜め 45°」で坂道のように運びます。横向き・斜めの道は、高さ2ブロックの空きが要ります。\n'
     '運んでいるあいだは落下ダメージを受けません。スニークすると道の中で止まります。電力は道を出しているあいだ20 FE/t、運ぶもの1つにつき80 FE/t。'
     'レッドストーンの信号で止められます。',
     'Gravity Lift',
     'The Gravity Lift projects a light shaft from the face it is placed on: up from a floor, down from a ceiling or sideways from '
-    'a wall, up to 32 blocks or the first obstruction. It carries players and items inside along the flow and slows '
-    'them before the exit.\n'
-    'Use it empty-handed to switch the flow (away from or toward the lift). Sneak-use a wall lift to angle it 45 degrees upward '
-    'like a ramp. Sideways and angled shafts need two blocks of headroom.\n'
+    'a wall, up to the first obstruction. It carries players and items inside along the flow, slows them before the exit and '
+    'stops there, so you can step off onto the floor beside it. Walk to leave the shaft at any height.\n'
+    'Use it empty-handed to open its screen and set the flow (push away or pull in) and the shaft height (1 to 32 blocks). '
+    '"Angle 45°" turns a wall lift into a ramp. Sideways and angled shafts need two blocks of headroom.\n'
     'Riders take no fall damage. Sneak to hold still inside the shaft. It uses 20 FE/t while the shaft is on, plus 80 FE/t per '
     'rider. A redstone signal stops it.',
 )

@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.gravity.GravityLiftBlock;
 import io.github.genichimaruo.singulo.gravity.GravityLiftBlockEntity;
+import io.github.genichimaruo.singulo.gravity.GravityLiftMenu;
 import io.github.genichimaruo.singulo.monitor.HoloSignBlock;
 import io.github.genichimaruo.singulo.monitor.HoloSignBlockEntity;
 import io.github.genichimaruo.singulo.monitor.StatusLampBlock;
@@ -129,57 +130,104 @@ public final class InfraGameTests {
         });
     }
 
-    /** 速さ: 道の中ほどで最も速く、出口の手前で遅くなる。向きを変えると逆へ、スニーク中は止まる。軸から外れると引き戻す。 */
+    /**
+     * 速さ: 道の中ほどで最も速く、出口の手前で遅くなり、出口で止まって浮く（隣の床へ降りられる）。台へ向かう流れは台の上で止まる。
+     * 向きを変えると逆へ、スニーク中は止まる。軸から外れると引き戻す。
+     */
     @GameTest(template = "empty")
     public static void liftSlowsBeforeTheExit(GameTestHelper h) {
         Vec3 up = new Vec3(0, 1, 0);
-        double mid = GravityLiftBlockEntity.velocity(up, Vec3.ZERO, 5, 20.5, 1, false).y;
-        double exit = GravityLiftBlockEntity.velocity(up, Vec3.ZERO, 20.2, 20.5, 1, false).y;
-        double back = GravityLiftBlockEntity.velocity(up, Vec3.ZERO, 10, 20.5, -1, false).y;
-        double hold = GravityLiftBlockEntity.velocity(up, Vec3.ZERO, 10, 20.5, 1, true).y;
-        Vec3 pull = GravityLiftBlockEntity.velocity(up, new Vec3(0.4, 0, 0), 10, 20.5, 1, false);
+        double begin = GravityLiftBlockEntity.PLATE;
+        double mid = GravityLiftBlockEntity.velocity(up, Vec3.ZERO, 5, 20.5, 1, false, begin).y;
+        double exit = GravityLiftBlockEntity.velocity(up, Vec3.ZERO, 20.2, 20.5, 1, false, begin).y;
+        double top = GravityLiftBlockEntity.velocity(up, Vec3.ZERO, 20.5, 20.5, 1, false, begin).y;
+        double back = GravityLiftBlockEntity.velocity(up, Vec3.ZERO, 10, 20.5, -1, false, begin).y;
+        double landed = GravityLiftBlockEntity.velocity(up, Vec3.ZERO, begin + 0.5, 20.5, -1, false, begin).y;
+        double hold = GravityLiftBlockEntity.velocity(up, Vec3.ZERO, 10, 20.5, 1, true, begin).y;
+        Vec3 pull = GravityLiftBlockEntity.velocity(up, new Vec3(0.4, 0, 0), 10, 20.5, 1, false, begin);
         h.assertTrue(mid == GravityLiftBlockEntity.SPEED && exit > 0 && exit < 0.25, "The lift did not slow before the exit: " + exit);
+        h.assertTrue(top == 0 && landed == 0, "Riders were pushed past the exit or into the plate: " + top + " / " + landed);
         h.assertTrue(back < 0 && hold == 0 && pull.x < 0, "Reverse, hold or centering is wrong");
         h.succeed();
     }
 
+    /** 画面を開く（テストのプレイヤーは画面を開く通信を受けられないので、メニューを直接作る）。 */
+    static void open(ServerPlayer player, GravityLiftBlockEntity be) {
+        player.containerMenu = be.createMenu(1, player.getInventory(), player);
+    }
+
+    static boolean press(GameTestHelper h, ServerPlayer player, int button) {
+        return player.containerMenu instanceof GravityLiftMenu menu && menu.clickMenuButton(player, button);
+    }
+
     /**
-     * 素手で使うと流れの向きが変わる。上向きのリフトは傾けられず、壁のリフトはスニークで斜め上へ傾く。横向き・斜めの道は高さ2ブロックの空きが要る。
-     * 観戦者は切り替えられない。
+     * 素手で使うと画面が開き、ボタンで流れの向き・斜め・道の高さが変わる（1 tick に1回）。上向きのリフトは傾けられず、壁のリフトは斜め上へ傾く。
+     * 横向き・斜めの道は高さ2ブロックの空きが要る。高さの上限で道が止まり、保存される。観戦者は開けず、離れると画面が閉じる。
      */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", timeoutTicks = 60)
     public static void liftSwitchesFlowAndAngle(GameTestHelper h) {
         BlockPos at = new BlockPos(1, 1, 1);
-        lift(h, at, Direction.UP);
+        GravityLiftBlockEntity up = lift(h, at, Direction.UP);
         ServerPlayer player = TestScope.loggedInPlayer(h, "lift_switch");
         BlockPos abs = h.absolutePos(at);
         player.moveTo(abs.getX() + 0.5, abs.getY() + 1, abs.getZ() - 1.5);
-        use(h, player, at);
-        h.assertTrue(h.getBlockState(at).getValue(GravityLiftBlock.REVERSE), "Use did not reverse the flow");
-        player.setShiftKeyDown(true);
-        use(h, player, at);
-        h.assertFalse(h.getBlockState(at).getValue(GravityLiftBlock.ANGLED), "An upright lift was angled");
-        player.setShiftKeyDown(false);
-        player.setGameMode(GameType.SPECTATOR);
-        h.assertTrue(use(h, player, at) == InteractionResult.PASS && h.getBlockState(at).getValue(GravityLiftBlock.REVERSE),
-                "A spectator switched the flow");
-        player.setGameMode(GameType.SURVIVAL);
-
-        // 横向き（東向き）: 頭の高さがふさがるところで止まる。斜めにすると前へ1・上へ1ずつ進む
         BlockPos side = new BlockPos(1, 1, 3);
         GravityLiftBlockEntity be = lift(h, side, Direction.EAST);
-        h.setBlock(side.east(3).above(), Blocks.STONE);
-        tickLift(h, side);
-        h.assertTrue(be.length() == 2, "A sideways shaft ignored the headroom: " + be.length());
-        player.setShiftKeyDown(true);
-        use(h, player, side);
-        BlockState angled = h.getBlockState(side);
-        h.assertTrue(angled.getValue(GravityLiftBlock.ANGLED), "Sneak-use did not angle a wall lift");
-        h.assertTrue(GravityLiftBlockEntity.step(angled).equals(new net.minecraft.core.Vec3i(1, 1, 0)), "The angled step is wrong");
-        h.setBlock(side.offset(2, 2, 0), Blocks.STONE);
-        tickLift(h, side);
-        h.assertTrue(be.length() == 1, "The angled shaft did not stop below the stone: " + be.length());
-        h.succeed();
+        h.startSequence()
+                .thenExecute(() -> {
+                    open(player, up);
+                    h.assertTrue(press(h, player, GravityLiftMenu.BUTTON_FLOW) && h.getBlockState(at).getValue(GravityLiftBlock.REVERSE),
+                            "The flow button did not reverse the flow");
+                    h.assertFalse(press(h, player, GravityLiftMenu.BUTTON_FLOW), "Two presses were taken in one tick");
+                })
+                .thenIdle(1)
+                .thenExecute(() -> {
+                    h.assertFalse(press(h, player, GravityLiftMenu.BUTTON_ANGLE) || h.getBlockState(at).getValue(GravityLiftBlock.ANGLED),
+                            "An upright lift was angled");
+                    h.assertTrue(press(h, player, GravityLiftMenu.BUTTON_LOWER_4) && up.limit() == GravityLiftBlockEntity.MAX_LENGTH - 4,
+                            "The height did not go down by 4: " + up.limit());
+                })
+                .thenIdle(1)
+                .thenExecute(() -> {
+                    h.assertFalse(press(h, player, GravityLiftMenu.BUTTON_RAISE_4 + 1), "An unknown button changed the lift");
+                    // 高さの上限: 空の上でも3ブロックで止まり、保存して読める
+                    up.setLimit(3);
+                    up.energy().receiveEnergy(GravityLiftBlockEntity.MAX_INTAKE, false);
+                    tickLift(h, at);
+                    h.assertTrue(up.length() == 3, "The height limit did not stop the shaft: " + up.length());
+                    up.setLimit(0);
+                    h.assertTrue(up.limit() == 1, "The height went below one block");
+                    up.setLimit(3);
+                    CompoundTag saved = up.saveWithFullMetadata(h.getLevel().registryAccess());
+                    BlockEntity loaded = BlockEntity.loadStatic(abs, h.getBlockState(at), saved, h.getLevel().registryAccess());
+                    h.assertTrue(loaded instanceof GravityLiftBlockEntity l && l.limit() == 3, "The saved lift lost its height limit");
+                    // 横向き（東向き）: 頭の高さがふさがるところで止まる
+                    h.setBlock(side.east(3).above(), Blocks.STONE);
+                    tickLift(h, side);
+                    h.assertTrue(be.length() == 2, "A sideways shaft ignored the headroom: " + be.length());
+                    open(player, be);
+                    h.assertTrue(press(h, player, GravityLiftMenu.BUTTON_ANGLE), "The angle button was refused on a wall lift");
+                    BlockState angled = h.getBlockState(side);
+                    h.assertTrue(angled.getValue(GravityLiftBlock.ANGLED), "The angle button did not angle a wall lift");
+                    h.assertTrue(GravityLiftBlockEntity.step(angled).equals(new net.minecraft.core.Vec3i(1, 1, 0)), "The angled step is wrong");
+                    h.setBlock(side.offset(2, 2, 0), Blocks.STONE);
+                    tickLift(h, side);
+                    h.assertTrue(be.length() == 1, "The angled shaft did not stop below the stone: " + be.length());
+                })
+                .thenIdle(1)
+                .thenExecute(() -> {
+                    // 離れると閉じ、ボタンは効かない。観戦者は開けない
+                    player.moveTo(abs.getX() + 20.5, abs.getY() + 1, abs.getZ() + 0.5);
+                    h.assertFalse(player.containerMenu.stillValid(player), "The lift screen stayed open from 20 blocks away");
+                    h.assertFalse(press(h, player, GravityLiftMenu.BUTTON_FLOW), "A far player pressed a lift button");
+                    player.containerMenu = player.inventoryMenu;
+                    player.moveTo(abs.getX() + 0.5, abs.getY() + 1, abs.getZ() - 1.5);
+                    player.setGameMode(GameType.SPECTATOR);
+                    h.assertTrue(use(h, player, at) == InteractionResult.PASS && !(player.containerMenu instanceof GravityLiftMenu),
+                            "A spectator opened the lift screen");
+                    player.setGameMode(GameType.SURVIVAL);
+                })
+                .thenSucceed();
     }
 
     /**

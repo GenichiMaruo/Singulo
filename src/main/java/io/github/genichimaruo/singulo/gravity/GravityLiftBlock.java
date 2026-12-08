@@ -110,33 +110,58 @@ public class GravityLiftBlock extends Block implements EntityBlock {
         if (level.getBlockEntity(pos) instanceof GravityLiftBlockEntity be) be.rescanSoon();
     }
 
+    /** 素手で使うと画面を開く（流れの向き・斜め・道の高さを変える）。観戦者・倒れている人・守られた場所では開かない。 */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!(player instanceof ServerPlayer sp) || !(level instanceof ServerLevel server)) {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (sp.isSpectator() || !sp.isAlive() || !server.mayInteract(sp, pos)
-                || io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(server, pos, sp)) {
+        if (!allowed(server, pos, sp) || !(server.getBlockEntity(pos) instanceof GravityLiftBlockEntity be)) {
             return InteractionResult.PASS;
         }
-        if (sp.isShiftKeyDown()) {
-            if (state.getValue(FACING).getAxis().isVertical()) {
-                sp.displayClientMessage(Component.translatable("message.singulo.gravity_lift.vertical"), true);
-                return InteractionResult.CONSUME;
-            }
-            BlockState next = state.cycle(ANGLED);
-            server.setBlock(pos, next, Block.UPDATE_ALL);
-            sp.displayClientMessage(Component.translatable(next.getValue(ANGLED) ? "message.singulo.gravity_lift.angled"
-                    : "message.singulo.gravity_lift.straight"), true);
-        } else {
-            BlockState next = state.cycle(REVERSE);
-            server.setBlock(pos, next, Block.UPDATE_ALL);
-            sp.displayClientMessage(Component.translatable(next.getValue(REVERSE) ? "message.singulo.gravity_lift.toward"
-                    : "message.singulo.gravity_lift.away"), true);
-        }
-        if (server.getBlockEntity(pos) instanceof GravityLiftBlockEntity be) be.rescanSoon();
-        server.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.5F, 1.4F);
+        sp.openMenu(be, pos);
         return InteractionResult.CONSUME;
+    }
+
+    static boolean allowed(ServerLevel level, BlockPos pos, ServerPlayer player) {
+        return !player.isSpectator() && player.isAlive() && level.mayInteract(player, pos)
+                && !io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, pos, player);
+    }
+
+    /**
+     * 画面のボタン（{@link GravityLiftMenu}）。流れの向きを切り替える・横向きのリフトを斜めにする（上下向きは断る）・
+     * 道の高さを 1 か 4 ブロック変える。変えれば true。
+     */
+    public static boolean press(ServerLevel level, BlockPos pos, ServerPlayer player, GravityLiftBlockEntity be, int button) {
+        BlockState state = level.getBlockState(pos);
+        if (!state.is(be.getBlockState().getBlock()) || !allowed(level, pos, player) || !be.pressReady(level.getGameTime())) {
+            return false;
+        }
+        switch (button) {
+            case GravityLiftMenu.BUTTON_FLOW -> level.setBlock(pos, state.cycle(REVERSE), Block.UPDATE_ALL);
+            case GravityLiftMenu.BUTTON_ANGLE -> {
+                if (state.getValue(FACING).getAxis().isVertical()) return false;
+                level.setBlock(pos, state.cycle(ANGLED), Block.UPDATE_ALL);
+            }
+            case GravityLiftMenu.BUTTON_LOWER, GravityLiftMenu.BUTTON_RAISE, GravityLiftMenu.BUTTON_LOWER_4, GravityLiftMenu.BUTTON_RAISE_4 -> {
+                int by = switch (button) {
+                    case GravityLiftMenu.BUTTON_LOWER -> -1;
+                    case GravityLiftMenu.BUTTON_RAISE -> 1;
+                    case GravityLiftMenu.BUTTON_LOWER_4 -> -4;
+                    default -> 4;
+                };
+                int before = be.limit();
+                be.setLimit(before + by);
+                if (be.limit() == before) return false;
+            }
+            default -> {
+                return false;
+            }
+        }
+        be.pressed(level.getGameTime());
+        be.rescanSoon();
+        level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.35F, 1.5F);
+        return true;
     }
 
     @Nullable

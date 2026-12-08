@@ -3204,8 +3204,8 @@
     "translation": "抑制引力场波动的部件。"
   },
   "desc.singulo.gravity_lift": {
-    "source": "Projects a light shaft from the face it is placed on, up to 32 blocks or the first obstruction, and carries players, androids and items inside. Use it empty-handed to switch the flow (away from or toward the lift); sneak-use a wall-mounted lift to angle it 45 degrees upward. Sideways and angled shafts need two blocks of headroom. Riders take no fall damage and slow down before the exit. Sneak to hold still inside the shaft. Uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
-    "translation": "向放置面的方向延伸光之升降通道，直到被阻挡处（最多32格），运送其中的玩家、仿生人和物品。空手使用可切换流向（远离或靠近升降机）；潜行使用装在墙上的横向升降机可将其向斜上方倾斜45度。横向和斜向通道需要2格高的空间。运送期间不会受到摔落伤害，并会在出口前减速。潜行可停在通道中。通道开启时耗电20 FE/t，每运送1个对象另加80 FE/t。红石信号可使其停止。"
+    "source": "Projects a light shaft from the face it is placed on, up to the first obstruction, and carries players, androids and items inside. Use it empty-handed to open its screen: set the flow (away from or toward the lift), the shaft height (1 to 32 blocks) and, for a wall-mounted lift, a 45-degree upward angle. Sideways and angled shafts need two blocks of headroom. Riders take no fall damage, slow down and stop at the exit, and can step off onto the floor beside it. Walk to leave the shaft at any height; sneak to hold still. Uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
+    "translation": "从放置的面朝向延伸光之升降通道，直到被阻挡处为止，运送其中的玩家、仿生人和物品。空手使用会打开界面，可设置流向（远离平台・靠近平台）、通道高度（1〜32格），以及装在墙上的横向升降机的倾斜（向上45度）。横向和倾斜的通道需要2格高的空间。运送期间不会受到摔落伤害，在出口前减速并停下，悬浮着就能走到旁边的地板上。行走即可在任意高度横向离开，潜行可在通道中停住。通道开启时耗电20 FE/t，每运送一个对象再加80 FE/t。红石信号会使其停止。"
   },
   "desc.singulo.gravity_panel_receiver": {
     "source": "Takes power from cables and feeds every panel touching it and everything joined to those (low- and high-gravity panels, zero-gravity blocks and built Rayleigh sky panels). It stores no power and takes only what the joined panels use, so they work only while power keeps coming. It stays light even with huge numbers of panels. When power runs short, only the nearest panels it can pay for work. Right-click to see how many are active and the power they use.",
@@ -7243,6 +7243,50 @@
     "source": "Survey Glasses Height",
     "translation": "测量眼镜高度"
   },
+  "gui.singulo.gravity_lift.angle": {
+    "source": "Angle 45°",
+    "translation": "倾斜 45°"
+  },
+  "gui.singulo.gravity_lift.angle.tip": {
+    "source": "Angle a sideways lift 45 degrees upward",
+    "translation": "让横向升降机向上倾斜45度"
+  },
+  "gui.singulo.gravity_lift.angle.upright": {
+    "source": "Upright lifts cannot be angled",
+    "translation": "上下方向的升降机无法倾斜"
+  },
+  "gui.singulo.gravity_lift.blocked": {
+    "source": "Blocked",
+    "translation": "被阻挡"
+  },
+  "gui.singulo.gravity_lift.carried": {
+    "source": "Carrying %s",
+    "translation": "运送中 %s"
+  },
+  "gui.singulo.gravity_lift.flow.away": {
+    "source": "Push away",
+    "translation": "推离平台"
+  },
+  "gui.singulo.gravity_lift.flow.tip": {
+    "source": "Switch the flow (away from or toward the lift)",
+    "translation": "切换流向（远离平台・靠近平台）"
+  },
+  "gui.singulo.gravity_lift.flow.toward": {
+    "source": "Pull in",
+    "translation": "拉向平台"
+  },
+  "gui.singulo.gravity_lift.height": {
+    "source": "Height %s",
+    "translation": "高度 %s"
+  },
+  "gui.singulo.gravity_lift.height.tip": {
+    "source": "Height limit of the shaft in blocks. -/+ changes it by 1, or by 4 with Shift. The shaft still stops at the first obstruction.",
+    "translation": "通道的高度上限（格）。−・＋ 每次改变1格，按住 Shift 每次4格。被阻挡时到阻挡处为止"
+  },
+  "gui.singulo.gravity_lift.length": {
+    "source": "Shaft %s blocks (height limit %s)",
+    "translation": "通道长度 %s 格（高度上限 %s）"
+  },
   "gui.singulo.gravity_lift.report": {
     "source": "Shaft %s blocks, carrying %s",
     "translation": "升降通道 %s 格・运送中 %s"
@@ -10836,8 +10880,8 @@
     "translation": "工厂监视与诊断"
   },
   "guide.singulo.power.lift.body": {
-    "source": "The Gravity Lift projects a light shaft from the face it is placed on: up from a floor, down from a ceiling or sideways from a wall, up to 32 blocks or the first obstruction. It carries players and items inside along the flow and slows them before the exit.\nUse it empty-handed to switch the flow (away from or toward the lift). Sneak-use a wall lift to angle it 45 degrees upward like a ramp. Sideways and angled shafts need two blocks of headroom.\nRiders take no fall damage. Sneak to hold still inside the shaft. It uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
-    "translation": "重力升降机会向放置面的方向延伸光之升降通道：放在地面上就向上，装在天花板上就向下，装在墙上就向横向延伸，直到被阻挡处（最多32格）。它会把进入通道的玩家和物品沿流向运送，并在出口前减速。\n空手使用可切换流向（远离或靠近升降机）。潜行使用墙上的升降机可将其向斜上方倾斜45度，像坡道一样运送。横向和斜向通道需要2格高的空间。\n运送期间不会受到摔落伤害。潜行可停在通道中。通道开启时耗电20 FE/t，每运送1个对象另加80 FE/t。可用红石信号使其停止。"
+    "source": "The Gravity Lift projects a light shaft from the face it is placed on: up from a floor, down from a ceiling or sideways from a wall, up to the first obstruction. It carries players and items inside along the flow, slows them before the exit and stops there, so you can step off onto the floor beside it. Walk to leave the shaft at any height.\nUse it empty-handed to open its screen and set the flow (push away or pull in) and the shaft height (1 to 32 blocks). \"Angle 45°\" turns a wall lift into a ramp. Sideways and angled shafts need two blocks of headroom.\nRiders take no fall damage. Sneak to hold still inside the shaft. It uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
+    "translation": "重力升降机会从放置的面朝向延伸光之升降通道。放在地板上向上、装在天花板上向下、装在墙上则横向延伸，直到被阻挡处为止。它会把进入的玩家和物品沿流向运送，在出口前减速并停下。停下后可以直接走到旁边的地板上。行走即可在任意高度横向离开。\n空手使用会打开界面，可设置流向（推离平台・拉向平台）和通道高度（1〜32格）。墙上的升降机用「倾斜 45°」可以像斜坡一样运送。横向和倾斜的通道需要2格高的空间。\n运送期间不会受到摔落伤害。潜行可在通道中停住。通道开启时耗电20 FE/t，每运送一个对象再加80 FE/t。可以用红石信号使其停止。"
   },
   "guide.singulo.power.lift.title": {
     "source": "Gravity Lift",
@@ -14794,26 +14838,6 @@
   "message.singulo.galaxy_projector.shown": {
     "source": "Projecting galaxy %s of %s: %s",
     "translation": "投影星系 %s / %s：%s"
-  },
-  "message.singulo.gravity_lift.angled": {
-    "source": "Angled 45 degrees upward",
-    "translation": "已向斜上方倾斜45度"
-  },
-  "message.singulo.gravity_lift.away": {
-    "source": "Flow: away from the lift",
-    "translation": "流向：远离升降机"
-  },
-  "message.singulo.gravity_lift.straight": {
-    "source": "Straightened",
-    "translation": "已恢复为笔直"
-  },
-  "message.singulo.gravity_lift.toward": {
-    "source": "Flow: toward the lift",
-    "translation": "流向：靠近升降机"
-  },
-  "message.singulo.gravity_lift.vertical": {
-    "source": "Upright lifts cannot be angled",
-    "translation": "上下朝向的升降机无法倾斜"
   },
   "message.singulo.gravity_receiver.status": {
     "source": "Panels active: %s / %s (%s FE/t in total)",

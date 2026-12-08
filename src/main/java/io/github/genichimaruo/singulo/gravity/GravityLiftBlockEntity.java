@@ -17,7 +17,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -32,12 +35,14 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * <ul>
  * <li>電力: 道を出しているあいだ {@value #IDLE_FE} FE/t、運んでいるもの1つにつき {@value #CARRY_FE} FE/t。足りなければ道が消える</li>
  * <li>運んでいるあいだは落下の勢いを消すので、落下ダメージを受けない。出口の手前で遅くなり、そっと降りる</li>
- * <li>プレイヤーはスニークすると道の中で止まる（浮いたまま。サーバーの「飛んでいる」判定も起こさない）</li>
+ * <li>プレイヤーはスニークすると道の中で止まる（浮いたまま。サーバーの「飛んでいる」判定も起こさない）。歩くと横へ出られる
+ * （歩いているあいだは軸へ引き戻さない）。出口では止まって浮くので、そのまま隣の床へ歩いて降りられる</li>
+ * <li>道の高さ（長さ）は画面で 1〜{@value #MAX_LENGTH} ブロックに決められる。ふさがれていれば、その手前まで</li>
  * <li>プレイヤーの動きは手元（クライアント）で計算されるので、手元のプレイヤーはクライアントで、ほかはサーバーで動かす</li>
  * <li>道の長さは {@value #SCAN_INTERVAL} tick ごとに見直す。読み込まれていないところへは伸ばさない（読み込みもしない）</li>
  * </ul>
  */
-public class GravityLiftBlockEntity extends BlockEntity implements MachineReport.Source {
+public class GravityLiftBlockEntity extends BlockEntity implements MachineReport.Source, MenuProvider {
     public static final int CAPACITY = 100_000, MAX_INTAKE = 4_000;
     public static final int IDLE_FE = 20, CARRY_FE = 80;
     public static final int MAX_LENGTH = 32, SCAN_INTERVAL = 10;
@@ -45,11 +50,19 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
     public static final double SPEED = 0.6;
     /** 道の太さ（軸からこの距離まで運ぶ）。 */
     static final double RADIUS = 0.75;
+    /** 台の面（ブロックの中心から、道の向きへ）。光と運ぶ範囲はここから始まる。 */
+    public static final double PLATE = -0.5 + 5 / 16.0;
+    /** 画面と手元に送る値。 */
+    public static final int D_ENERGY = 0, D_CAPACITY = 1, D_LENGTH = 2, D_LIMIT = 3, D_CARRIED = 4, D_FLAGS = 5, COUNT = 6;
+    /** D_FLAGS のビット: 流れが台へ向かう・斜め・横向き（斜めにできる）・レッドストーンで止まっている・光っている。 */
+    public static final int F_REVERSE = 1, F_ANGLED = 2, F_SIDEWAYS = 4, F_POWERED = 8, F_LIT = 16;
 
     private int stored;
     private int length;
     private long nextScan;
     private int carried;
+    private int limit = MAX_LENGTH;
+    private long lastPress = Long.MIN_VALUE / 2;
 
     private final IEnergyStorage energy = new IEnergyStorage() {
         @Override
@@ -110,6 +123,59 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
         nextScan = 0;
     }
 
+    /** 道の高さの上限（ブロック）。 */
+    public int limit() {
+        return limit;
+    }
+
+    public void setLimit(int blocks) {
+        int next = Mth.clamp(blocks, 1, MAX_LENGTH);
+        if (next == limit) return;
+        limit = next;
+        setChanged();
+        rescanSoon();
+    }
+
+    /** 画面のボタンは 1 tick に1回だけ受け付ける（ブロックの書き換えを連打させない）。 */
+    boolean pressReady(long now) {
+        return now != lastPress;
+    }
+
+    /** 変えたボタンの tick を覚える（断ったボタンは数えない）。 */
+    void pressed(long now) {
+        lastPress = now;
+    }
+
+    public net.minecraft.world.inventory.ContainerData syncData() {
+        return io.github.genichimaruo.singulo.machine.SyncedInts.server(COUNT, i -> {
+            BlockState state = getBlockState();
+            return switch (i) {
+                case D_ENERGY -> stored;
+                case D_CAPACITY -> CAPACITY;
+                case D_LENGTH -> length;
+                case D_LIMIT -> limit;
+                case D_CARRIED -> carried;
+                case D_FLAGS -> !state.hasProperty(GravityLiftBlock.FACING) ? 0
+                        : (state.getValue(GravityLiftBlock.REVERSE) ? F_REVERSE : 0)
+                        | (state.getValue(GravityLiftBlock.ANGLED) ? F_ANGLED : 0)
+                        | (state.getValue(GravityLiftBlock.FACING).getAxis().isHorizontal() ? F_SIDEWAYS : 0)
+                        | (state.getValue(GravityLiftBlock.POWERED) ? F_POWERED : 0)
+                        | (state.getValue(GravityLiftBlock.LIT) ? F_LIT : 0);
+                default -> 0;
+            };
+        });
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return Component.translatable(getBlockState().getBlock().getDescriptionId());
+    }
+
+    @Override
+    public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
+        return new GravityLiftMenu(containerId, inventory, worldPosition, syncData());
+    }
+
     // ------------------------------------------------------------------ 道の形
 
     /** 1ブロックぶんの進み（横向きで傾けていれば、前へ1・上へ1）。 */
@@ -135,15 +201,27 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
 
     /** 台から道を伸ばし、ふさがれる手前までのブロックの数を数える（読み込まれていないところで止まる）。 */
     public static int scan(Level level, BlockPos pos, BlockState state) {
+        return scan(level, pos, state, MAX_LENGTH);
+    }
+
+    /** 上限 limit ブロックまで数える。 */
+    public static int scan(Level level, BlockPos pos, BlockState state, int limit) {
         Vec3i s = step(state);
         boolean upright = state.getValue(GravityLiftBlock.FACING).getAxis().isVertical();
-        for (int i = 1; i <= MAX_LENGTH; i++) {
+        int max = Mth.clamp(limit, 1, MAX_LENGTH);
+        for (int i = 1; i <= max; i++) {
             BlockPos cell = pos.offset(s.getX() * i, s.getY() * i, s.getZ() * i);
             if (!open(level, cell)) return i - 1;
             // 横向き・斜めは、人の頭の高さも空いていなければ通れない
             if (!upright && !open(level, cell.above())) return i - 1;
         }
-        return MAX_LENGTH;
+        return max;
+    }
+
+    /** 道の始まり（台の面）の、軸に沿った位置。斜めの道は、台の面に斜めに当たるところから。 */
+    public static double start(BlockState state) {
+        Vec3 n = Vec3.atLowerCornerOf(state.getValue(GravityLiftBlock.FACING).getNormal());
+        return PLATE / Math.max(0.5, axis(state).dot(n));
     }
 
     private static boolean open(Level level, BlockPos cell) {
@@ -172,7 +250,7 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
         long now = level.getGameTime();
         if (now >= be.nextScan) {
             be.nextScan = now + SCAN_INTERVAL;
-            int found = scan(level, pos, state);
+            int found = scan(level, pos, state, be.limit);
             if (found != be.length) {
                 be.length = found;
                 be.setChanged();
@@ -202,10 +280,11 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
         int dir = state.getValue(GravityLiftBlock.REVERSE) ? -1 : 1;
         int n = 0;
         List<Entity> inside = level.getEntitiesOfClass(Entity.class, box, GravityLiftBlockEntity::carries);
+        double begin = start(state);
         for (Entity e : inside) {
             Vec3 rel = anchor(e).subtract(origin);
             double s = rel.dot(u);
-            if (s < 0.3 || s > end) continue;
+            if (s < begin + 0.25 || s > end) continue;
             Vec3 perp = rel.subtract(u.scale(s));
             if (perp.length() > RADIUS) continue;
             n++;
@@ -215,17 +294,30 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
             }
             boolean mine = e instanceof Player p ? client && p.isLocalPlayer() : !client;
             if (!mine) continue;
-            e.setDeltaMovement(velocity(u, perp, s, end, dir, e instanceof Player p && p.isShiftKeyDown()));
+            Vec3 v = velocity(u, perp, s, end, dir, e instanceof Player p && p.isShiftKeyDown(), begin);
+            if (e instanceof Player p && (p.xxa != 0 || p.zza != 0)) {
+                // 歩いているあいだは軸へ引き戻さず、自分の横の動きを残す（どの高さでも横へ出られる）
+                Vec3 own = e.getDeltaMovement();
+                v = u.scale(v.dot(u)).add(own.subtract(u.scale(own.dot(u))));
+            }
+            e.setDeltaMovement(v);
             e.hurtMarked = e.hurtMarked || !client && !(e instanceof Player);
         }
         return n;
     }
 
-    /** 道の中の速さ: 流れの向きへ、出口（または台）の手前で遅くなる。軸から外れたぶんは引き戻す。スニーク中は止まる。 */
-    public static Vec3 velocity(Vec3 u, Vec3 perp, double s, double end, int dir, boolean hold) {
-        double left = dir > 0 ? end - s : s - 1.0;
-        double speed = hold ? 0 : Mth.clamp(0.12 + left * 0.2, 0.06, SPEED);
+    /**
+     * 道の中の速さ: 流れの向きへ、出口（または台）の手前で遅くなり、着くと止まって浮く（そのまま隣の床へ歩いて降りられる）。
+     * 軸から外れたぶんは引き戻す。スニーク中は止まる。begin は台の面（{@link #start}）。
+     */
+    public static Vec3 velocity(Vec3 u, Vec3 perp, double s, double end, int dir, boolean hold, double begin) {
+        double left = Math.max(0, dir > 0 ? end - s : s - (begin + 0.5));
+        double speed = hold ? 0 : Math.min(SPEED, left * 0.22 + 0.02 * Math.min(1, left));
         return u.scale(speed * dir).subtract(perp.scale(0.25));
+    }
+
+    public static Vec3 velocity(Vec3 u, Vec3 perp, double s, double end, int dir, boolean hold) {
+        return velocity(u, perp, s, end, dir, hold, PLATE);
     }
 
     // ------------------------------------------------------------------ 状態・保存
@@ -245,6 +337,7 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
         super.saveAdditional(tag, registries);
         tag.putInt("energy", stored);
         tag.putInt("length", length);
+        if (limit != MAX_LENGTH) tag.putInt("limit", limit);
     }
 
     @Override
@@ -252,6 +345,7 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
         super.loadAdditional(tag, registries);
         stored = Mth.clamp(tag.getInt("energy"), 0, CAPACITY);
         length = Mth.clamp(tag.getInt("length"), 0, MAX_LENGTH);
+        if (tag.contains("limit")) limit = Mth.clamp(tag.getInt("limit"), 1, MAX_LENGTH);
     }
 
     @Override
