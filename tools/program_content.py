@@ -23,6 +23,10 @@ def recipes(R, shaped):
       cat='machine', note='プログラムで工場と拠点を見張り、信号・装置・注文・アンドロイドへの指令を出す')
     shaped['制御ターミナル'] = ((' D ', 'RQR', 'SKS'), {'D': '机のモニター', 'Q': '量子演算モジュール', 'R': 'レッドストーン',
                                                       'K': '基礎回路', 'S': '鋼板'})
+    # 0.26.0 プログラムカードの写し: 書いたカードと白紙のカードを並べる（singulo:program_card_copy）
+    R('プログラムカード（写し）', 2, '作業台', {'プログラムカード': 2}, cat='tool',
+      note='書いたカードと白紙のカードを並べると、白紙が同じプログラムの写しになる（もとのカードは作業台に残る）')
+    shaped['プログラムカード（写し）'] = (('PP',), {'P': 'プログラムカード'})
 
 
 DESC = {
@@ -313,13 +317,13 @@ CONTROLLER_PAGE = (
     '調べる: machines() で範囲の装置の一覧（.state・.running・.stalled・.energy など）、machine(p) で1台、power() で電力網のまとめ（.produce・.consume・.stored・.percent）、reactor(p) で P リアクター（.mass・.spin・.output）、beacon() で防衛戦の誘引ビーコン（.wave・.core・.next）、count_at(p, 物) で入れ物の数。\n'
     '動かす: emit("front", 15) で面ごとに信号を出し（"north"・"up"・"front"・"back"・"left"・"right"・"all"）、set_power(p, False) で装置の電源を切り、set_reactor(p, "harvest", True) でリアクターの運転を変え、order(p, "iron_ingot", 32) で作業指令台へ注文し（order_status で様子を読む）、broadcast("defend", 場所) で自分のアンドロイドへ一斉に指令を送ります（受ける側は receive("defend")）。\n'
     '守り: 世界には置いた人の名義で触れ、守られた所・シールドの許可証のない所・読み込まれていない所には触れません（調べると None か 0、操作は False）。動かす手数と値の量はアンドロイドと同じ枠を分け合うので、サーバーは重くなりません。\n'
-    '書く画面: 「例」に防衛連携・巡回迎撃・在庫監視・P リアクター制御のひな形があります。「変数」で動いているプログラムの変数を、誤りは下の段をクリックするか F8 でその行へ飛べます。',
+    '書く画面: 「例」に防衛連携・巡回迎撃・在庫監視・P リアクター制御のひな形があります。「変数」で動いているプログラムの変数を、誤りは下の段をクリックするか F8 でその行へ飛べます。プログラムカードは、書いたカードと白紙のカードを作業台に並べると写せます（もとのカードは作業台に残ります）。',
     'Factory Controller',
     'Put a Program Card in a Factory Controller to run a program in the same language as androids (only the player who placed it and their team can use it). It sees the same range as a Factory Monitor: 16 blocks, plus 8 for each nearby Server Rack (up to 4). Places are named like for androids, by the Work Location Cards in the lower row or p1 to p8.\n'
     'Queries: machines() lists the machines in range (.state, .running, .stalled, .energy...), machine(p) reads one, power() sums up the grid (.produce, .consume, .stored, .percent), reactor(p) reads a Penrose Reactor (.mass, .spin, .output), beacon() reads the Lure Beacon under attack (.wave, .core, .next) and count_at(p, item) counts a container.\n'
     'Actions: emit("front", 15) outputs a signal per face ("north", "up", "front", "back", "left", "right", "all"), set_power(p, False) switches a machine off, set_reactor(p, "harvest", True) changes how a reactor runs, order(p, "iron_ingot", 32) orders from a Work Console (read it with order_status) and broadcast("defend", place) commands all your androids at once (they read it with receive("defend")).\n'
     'Safety: it acts as the player who placed it and never touches protected places, places without a shield permit or unloaded places (queries give None or 0, actions False). Programs share the same step and memory budget as androids, so the server stays responsive.\n'
-    'Editor: Examples has templates for defense links, patrol and intercept, stock watch and Penrose Reactor control. Vars shows the variables of the running program, and clicking the bottom bar or pressing F8 jumps to an error.',
+    'Editor: Examples has templates for defense links, patrol and intercept, stock watch and Penrose Reactor control. Vars shows the variables of the running program, and clicking the bottom bar or pressing F8 jumps to an error. Copy a Program Card by placing a written card and a blank one in a crafting table (the written card stays in the grid).',
 )
 
 # ハンドブックの「アンドロイド」の章の最後に足すページ（tools/guide.py が読む）

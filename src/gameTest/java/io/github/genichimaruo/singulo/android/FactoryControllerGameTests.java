@@ -31,6 +31,8 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.phys.AABB;
@@ -42,7 +44,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * 制御ターミナル（0.26.0）: 範囲の装置と電力を読む・面の信号・守られた装置の電源・範囲の外と読み込まれていない場所・作業指令台への注文・
- * 自分のアンドロイドへの一斉の知らせ・アンドロイドとターミナルの関数の分け方・画面の持ち主・壊すと落とす・保存と読み込み・変数の見張り。
+ * 自分のアンドロイドへの一斉の知らせ・アンドロイドとターミナルの関数の分け方・画面の持ち主・壊すと落とす・保存と読み込み・変数の見張り・
+ * プログラムカードの写し。
  */
 @GameTestHolder(Singulo.MODID)
 @PrefixGameTestTemplate(false)
@@ -310,6 +313,29 @@ public final class FactoryControllerGameTests {
         h.assertTrue(empty && drops.stream().anyMatch(e -> e.getItem().is(SinguloItems.PROGRAM_CARD.get()))
                 && drops.stream().anyMatch(e -> e.getItem().is(SinguloItems.WORK_LOCATION_CARD.get())), "壊してもカードを落とさないか、中に残った");
         owner.containerMenu = owner.inventoryMenu;
+        h.succeed();
+    }
+
+    /** プログラムカードの写し: 書いたカードと白紙で、同じプログラムのカードが2枚。2枚とも書いた・2枚とも白紙なら合わない。 */
+    @GameTest(template = EMPTY)
+    public static void programCardCopyNeedsOneWrittenAndOneBlank(GameTestHelper h) {
+        var level = h.getLevel();
+        var recipe = level.getRecipeManager().byKey(Singulo.id("crafting/program_card_copy")).orElseThrow();
+        CraftingRecipe r = (CraftingRecipe) recipe.value();
+        ItemStack written = new ItemStack(SinguloItems.PROGRAM_CARD.get());
+        ProgramCardItem.setSource(written, "say('copy')");
+        ItemStack blank = new ItemStack(SinguloItems.PROGRAM_CARD.get());
+        var ok = CraftingInput.of(2, 1, List.of(blank, written));
+        h.assertTrue(r.matches(ok, level), "書いたカードと白紙で合わない");
+        ItemStack out = r.assemble(ok, level.registryAccess());
+        h.assertTrue(out.getCount() == 1 && ProgramCardItem.source(out).equals("say('copy')"), "写しが違う: " + out);
+        var left = r.getRemainingItems(ok);
+        h.assertTrue(left.get(0).isEmpty() && ProgramCardItem.source(left.get(1)).equals("say('copy')"), "もとのカードが残らない: " + left);
+        h.assertTrue(!r.matches(CraftingInput.of(2, 1, List.of(blank, blank.copy())), level), "白紙2枚で合った");
+        h.assertTrue(!r.matches(CraftingInput.of(2, 1, List.of(written, written.copy())), level), "書いたカード2枚で合った");
+        var plain = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,
+                CraftingInput.of(2, 1, List.of(written, written.copy())), level);
+        h.assertTrue(plain.isEmpty(), "ほかのレシピで写せた");
         h.succeed();
     }
 

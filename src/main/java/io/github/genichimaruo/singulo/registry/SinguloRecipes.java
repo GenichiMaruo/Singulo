@@ -24,6 +24,9 @@ public final class SinguloRecipes {
 
     public static final Supplier<RecipeSerializer<FacilityReconstructorRecipe>> FACILITY_RECONSTRUCTOR =
             SERIALIZERS.register("facility_reconstructor", FacilityReconstructorRecipe.Serializer::new);
+    /** プログラムカードの写し（0.26.0）。 */
+    public static final Supplier<RecipeSerializer<io.github.genichimaruo.singulo.recipe.ProgramCardCopyRecipe>> PROGRAM_CARD_COPY =
+            SERIALIZERS.register("program_card_copy", io.github.genichimaruo.singulo.recipe.ProgramCardCopyRecipe.Serializer::new);
 
     private SinguloRecipes() {}
 }

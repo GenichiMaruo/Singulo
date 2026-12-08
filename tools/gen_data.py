@@ -242,7 +242,8 @@ def recipe_files(*, write=True):
                     one, _, _ = item_inputs({mat: 1}, name)
                     key_json[ch] = one[0]['ingredient']
                 add(f'crafting/{rid}', {
-                    'type': 'singulo:smes_upgrade' if name == 'SMESモジュール（セルから）' else 'minecraft:crafting_shaped',
+                    'type': {'SMESモジュール（セルから）': 'singulo:smes_upgrade',
+                             'プログラムカード（写し）': 'singulo:program_card_copy'}.get(name, 'minecraft:crafting_shaped'),
                     'category': 'misc',
                     'pattern': [row.ljust(width) for row in rows],
                     'key': key_json,

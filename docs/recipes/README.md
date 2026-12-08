@@ -924,11 +924,11 @@ Pリアクターの燃料
 
 ### ホワイトガラスパネルの塀
 
-![ホワイトガラスパネルの塀](516_white_glass_panel_wall.png)
+![ホワイトガラスパネルの塀](517_white_glass_panel_wall.png)
 
 ### 黒色強化ガラスの塀
 
-![黒色強化ガラスの塀](517_black_reinforced_glass_wall.png)
+![黒色強化ガラスの塀](518_black_reinforced_glass_wall.png)
 
 ## 段階2　極低温
 
@@ -1472,53 +1472,59 @@ Pリアクターの燃料
 
 Python に似た書き方で、アンドロイドの動きを書く
 
+### プログラムカード（写し）
+
+![プログラムカード（写し）](512_recipe_512.png)
+
+書いたカードと白紙のカードを並べると、白紙が同じプログラムの写しになる（もとのカードは作業台に残る）
+
 ### アンドロイド透過ガラスの塀
 
-![アンドロイド透過ガラスの塀](518_android_gate_glass_wall.png)
+![アンドロイド透過ガラスの塀](519_android_gate_glass_wall.png)
 
 ### アンドロイド遮断ガラスの塀
 
-![アンドロイド遮断ガラスの塀](519_android_barrier_glass_wall.png)
+![アンドロイド遮断ガラスの塀](520_android_barrier_glass_wall.png)
 
 ### 誘引ビーコン
 
-![誘引ビーコン](521_lure_beacon.png)
+![誘引ビーコン](522_lure_beacon.png)
 
 画面の枠に誘引触媒を入れて起動し、防衛戦を始める
 
 ### 誘引触媒（段階2）
 
-![誘引触媒（段階2）](522_lure_catalyst_2.png)
+![誘引触媒（段階2）](523_lure_catalyst_2.png)
 
 誘引ビーコンの起動に1つ使う（段階2の部隊）
 
 ### 高脅威の誘引触媒（段階2）
 
-![高脅威の誘引触媒（段階2）](526_high_threat_lure_catalyst_2.png)
+![高脅威の誘引触媒（段階2）](527_high_threat_lure_catalyst_2.png)
 
 誘引ビーコンの起動に1つ使う（段階2の高脅威の部隊）
 
 ### 粒子ビーム砲台
 
-![粒子ビーム砲台](530_beam_turret.png)
+![粒子ビーム砲台](531_beam_turret.png)
 
 電力で、近づいた敵を撃つ
 
 ### 待ち伏せジャマー塔
 
-![待ち伏せジャマー塔](531_jammer_tower.png)
+![待ち伏せジャマー塔](532_jammer_tower.png)
 
 電力で、まわりの遺構のアンドロイドとドローンを時々止める
 
 ### 自己修復の装甲壁
 
-![自己修復の装甲壁](533_regenerating_armor_wall.png)
+![自己修復の装甲壁](534_regenerating_armor_wall.png)
 
 崩されても、少したつとその場で直る
 
 ### 重力井戸の罠
 
-![重力井戸の罠](534_gravity_well_trap.png)
+![重力井戸の罠](535_gravity_well_trap.png)
 
 踏んだ敵を引き寄せて足を止める
 
@@ -1828,19 +1834,19 @@ Mk1を材料にする。蓄電容量を最低4,000,000 FEにする
 
 ### 誘引触媒（段階3）
 
-![誘引触媒（段階3）](523_lure_catalyst_3.png)
+![誘引触媒（段階3）](524_lure_catalyst_3.png)
 
 誘引ビーコンの起動に1つ使う（段階3の部隊）
 
 ### 高脅威の誘引触媒（段階3）
 
-![高脅威の誘引触媒（段階3）](527_high_threat_lure_catalyst_3.png)
+![高脅威の誘引触媒（段階3）](528_high_threat_lure_catalyst_3.png)
 
 誘引ビーコンの起動に1つ使う（段階3の高脅威の部隊）
 
 ### 対空レーザー塔
 
-![対空レーザー塔](532_anti_air_laser_tower.png)
+![対空レーザー塔](533_anti_air_laser_tower.png)
 
 電力で、空の敵（ドローン・飛ぶモブ）だけを撃つ
 
@@ -2206,25 +2212,25 @@ Mk2を材料にする。蓄電容量を最低40,000,000 FEにする
 
 ### アンドロイドメモリ改良台
 
-![アンドロイドメモリ改良台](513_android_upgrade_bench.png)
+![アンドロイドメモリ改良台](514_android_upgrade_bench.png)
 
 小型クリスタルメモリを1段ずつ改良する（体力・基礎攻撃力・走りの速さ・武器の改造。6段まで）
 
 ### 改良型アンドロイドキット
 
-![改良型アンドロイドキット](514_improved_android_kit.png)
+![改良型アンドロイドキット](515_improved_android_kit.png)
 
 改良が1〜3段のメモリで1体印刷するたびに1つ使う
 
 ### 誘引触媒（段階4）
 
-![誘引触媒（段階4）](524_lure_catalyst_4.png)
+![誘引触媒（段階4）](525_lure_catalyst_4.png)
 
 誘引ビーコンの起動に1つ使う（段階4の部隊）
 
 ### 高脅威の誘引触媒（段階4）
 
-![高脅威の誘引触媒（段階4）](528_high_threat_lure_catalyst_4.png)
+![高脅威の誘引触媒（段階4）](529_high_threat_lure_catalyst_4.png)
 
 誘引ビーコンの起動に1つ使う（段階4の高脅威の部隊）
 
@@ -2800,28 +2806,28 @@ Mk2を材料にする。蓄電容量を最低40,000,000 FEにする
 
 ### 覚醒の融合核
 
-![覚醒の融合核](512_awakening_fusion_core.png)
+![覚醒の融合核](513_awakening_fusion_core.png)
 
 機体格納庫の封印核で使うと、覚醒した九尾と再戦できる。勝つと通常のドロップに加えてオーバークロック・チップ1・融合回路3・精密アクチュエーター2。挑戦をやめると覚醒核は戻る
 
 ### コラプサー・アンドロイドキット
 
-![コラプサー・アンドロイドキット](515_collapsar_android_kit.png)
+![コラプサー・アンドロイドキット](516_collapsar_android_kit.png)
 
 改良が4〜6段のメモリで1体印刷するたびに1つ使う
 
 ### コラプサー強化ガラスの塀
 
-![コラプサー強化ガラスの塀](520_collapsar_reinforced_glass_wall.png)
+![コラプサー強化ガラスの塀](521_collapsar_reinforced_glass_wall.png)
 
 ### 誘引触媒（段階5）
 
-![誘引触媒（段階5）](525_lure_catalyst_5.png)
+![誘引触媒（段階5）](526_lure_catalyst_5.png)
 
 誘引ビーコンの起動に1つ使う（段階5の部隊）
 
 ### 高脅威の誘引触媒（段階5）
 
-![高脅威の誘引触媒（段階5）](529_high_threat_lure_catalyst_5.png)
+![高脅威の誘引触媒（段階5）](530_high_threat_lure_catalyst_5.png)
 
 誘引ビーコンの起動に1つ使う（段階5の高脅威の部隊）
