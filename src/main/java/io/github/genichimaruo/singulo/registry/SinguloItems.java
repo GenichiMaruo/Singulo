@@ -597,6 +597,12 @@ public final class SinguloItems {
         block(SinguloBlocks.GENESIS_CORE, 5);
         block(SinguloBlocks.GALAXY_PROJECTOR, 5);
         block(SinguloBlocks.GRAND_GALAXY_PROJECTOR, 5);
+        block(SinguloBlocks.OBSERVATORY_CORE, 5);
+        block(SinguloBlocks.OBSERVATORY_DECK, 5);
+        block(SinguloBlocks.INTERFEROMETER_ARM, 5);
+        block(SinguloBlocks.TELESCOPE_MOUNT, 5);
+        block(SinguloBlocks.TELESCOPE_TUBE, 5);
+        block(SinguloBlocks.TELESCOPE_OBJECTIVE, 5);
         block(SinguloBlocks.CRYOGENIC_TURBINE, 2);
         block(SinguloBlocks.MUON_FUSION_REACTOR, 2);
         block(SinguloBlocks.HYDROGEN_FUEL_CELL, 1);

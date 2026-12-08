@@ -4340,6 +4340,7 @@ TAB_GROUPS = [
         'wormhole_generator_core', 'wormhole_generator_shell', 'wormhole_generator_coil',
         'wormhole_generator_focuser', 'wormhole_generator_window', 'wormhole_generator_port',
         'genesis_core', 'genesis_frame', 'genesis_pylon', 'primordial_seed', 'galaxy_projector', 'grand_galaxy_projector',
+        'observatory_core', 'observatory_deck', 'interferometer_arm', 'telescope_mount', 'telescope_tube', 'telescope_objective',
         'jet_forge_core', 'jet_forge_foundation', 'jet_forge_confinement_coil', 'jet_forge_collimator',
         'jet_forge_heat_sink', 'jet_forge_truss', 'jet_forge_levitator', 'jet_forge_collector',
         'collapsar_parallel_cassette',

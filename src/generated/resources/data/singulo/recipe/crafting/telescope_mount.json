@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SKS",
+    " C ",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "tag": "c:plates/steel"
+    },
+    "K": {
+      "item": "singulo:basic_circuit"
+    },
+    "C": {
+      "item": "singulo:superconducting_coil"
+    }
+  },
+  "result": {
+    "id": "singulo:telescope_mount",
+    "count": 1
+  }
+}

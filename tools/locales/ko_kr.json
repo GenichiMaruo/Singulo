@@ -11884,16 +11884,16 @@
     "translation": "사용처: 창세로 코어, 원초의 씨앗, 대형 은하 홀로 투영대"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 64 more",
-    "translation": "사용처: 설정 카드, 탐험가의 나침반, 홀로그램 투영기, 열전 발전기, 소성로 외 64개"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 65 more",
+    "translation": "사용처: 설정 카드, 탐험가의 나침반, 홀로그램 투영기, 열전 발전기, 소성로 외 65개"
   },
   "uses.singulo.basic_frame": {
-    "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 38 more",
-    "translation": "사용처: 열전 발전기, 소성로, 압축기, 전해조, 기록 보관 단말기 외 38개"
+    "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 39 more",
+    "translation": "사용처: 열전 발전기, 소성로, 압축기, 전해조, 기록 보관 단말기 외 39개"
   },
   "uses.singulo.desk_monitor": {
-    "source": "Used in: Factory Controller",
-    "translation": "사용처: 공장 제어 단말"
+    "source": "Used in: Factory Controller, Observatory Core",
+    "translation": "사용처: 공장 제어 단말, 천문 관측소 코어"
   },
   "uses.singulo.empty_black_hole_vessel": {
     "source": "Used in: Micro Black Hole Vessel, Gravitational Containment Tank",
@@ -12324,8 +12324,8 @@
     "translation": "사용처: 데이터 카드(관측 로그)"
   },
   "uses.singulo.optical_lattice_substrate": {
-    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 33 more",
-    "translation": "사용처: 대형 백팩 업그레이드, 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 위상 동기판 외 33개"
+    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 36 more",
+    "translation": "사용처: 대형 백팩 업그레이드, 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 위상 동기판 외 36개"
   },
   "uses.singulo.phase_sync_plate": {
     "source": "Used in: Time Crystal Catalyst, Warden Breaker Module",
@@ -12344,8 +12344,8 @@
     "translation": "사용처: 온전한 폐허 타일, 온전한 폐허 기둥, 온전한 폐허 도광판, 온전한 폐허 패널 계단, 온전한 폐허 패널 반 블록 외 1개"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 26 more",
-    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 26개"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 27 more",
+    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 27개"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",
@@ -12432,12 +12432,12 @@
     "translation": "사용처: 기본 프레임, 강판, 압축기, 이전 렌치, 온전한 폐허 기둥 외 1개"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 111 more",
-    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 111개"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 117 more",
+    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 117개"
   },
   "uses.singulo.superconducting_coil": {
-    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 92 more",
-    "translation": "사용처: 초전도 선재, 집속 자석, 가속기 제어기, 촉매 반응기, 극저온 터빈 외 92개"
+    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 94 more",
+    "translation": "사용처: 초전도 선재, 집속 자석, 가속기 제어기, 촉매 반응기, 극저온 터빈 외 94개"
   },
   "uses.singulo.superconducting_wire": {
     "source": "Used in: Superconducting Cable, Accelerator Tube, Entangled Element, BE Condensate Catalyst, Degenerate Furnace Heat Exchange Tube and 4 more",
@@ -18607,6 +18607,18 @@
     "source": "Gravity Well Trap",
     "translation": "중력 우물 함정"
   },
+  "block.singulo.interferometer_arm": {
+    "source": "Interferometer Arm",
+    "translation": "간섭계 팔"
+  },
+  "block.singulo.observatory_core": {
+    "source": "Observatory Core",
+    "translation": "천문 관측소 코어"
+  },
+  "block.singulo.observatory_deck": {
+    "source": "Observatory Deck",
+    "translation": "관측소 바닥판"
+  },
   "item.singulo.particle_focus_lens": {
     "source": "Particle Focus Lens",
     "translation": "입자 집속 렌즈"
@@ -18859,6 +18871,18 @@
     "source": "Hologram Scaffold",
     "translation": "홀로그램 발판"
   },
+  "block.singulo.telescope_mount": {
+    "source": "Telescope Mount",
+    "translation": "망원경 받침대"
+  },
+  "block.singulo.telescope_objective": {
+    "source": "Telescope Objective",
+    "translation": "망원경 대물렌즈"
+  },
+  "block.singulo.telescope_tube": {
+    "source": "Telescope Tube",
+    "translation": "망원경 경통"
+  },
   "desc.singulo.android_memory_medic": {
     "source": "A compact crystal memory holding the design of the Medic Android. A mint cross of light slowly pulses inside its crystal. Defeating a commander at wave 10 or later in a base defense puts one into the beacon's reward slots, once per defense. Put it in an Android Assembly Station to print that design (it is not used up).",
     "translation": "지원형 안드로이드의 설계를 기록한 소형 크리스털 메모리. 결정 속에서 민트빛 십자가 천천히 맥동한다. 거점 방어전의 10웨이브 이후에 지휘관을 쓰러뜨리면, 방어전마다 1개가 비콘의 보상 칸에 들어간다. 안드로이드 조립 스테이션에 넣으면 그 형을 출력할 수 있다(소모되지 않음)."
@@ -18962,6 +18986,30 @@
   "desc.singulo.high_threat_lure_catalyst_5": {
     "source": "A Lure Catalyst boosted with Tactical Composite and the four defense materials. Load it into a Lure Beacon to call a high-threat stage 5 strike force: +25% health and +15% attack. Each reward draw rolls twice for ruin materials and has a 9% chance to grant one defense material. One is used per defense.",
     "translation": "전술 복합재와 4가지 방어 재료로 신호를 강화한 유인 촉매. 유인 비콘에 넣고 시작하면 5단계 고위협 부대가 옵니다. 부대의 체력은 25%, 공격은 15% 오릅니다. 보상 추첨마다 폐허 재료를 두 번 뽑고, 9% 확률로 방어 재료 1개를 얻습니다. 시작할 때마다 1개를 씁니다."
+  },
+  "desc.singulo.interferometer_arm": {
+    "source": "Interferometer arms at the corners of the Astronomical Observatory that listen for gravitational waves.",
+    "translation": "천문 관측소의 네 모서리에 서서 중력파를 듣는 간섭계 팔."
+  },
+  "desc.singulo.observatory_core": {
+    "source": "The heart of the Astronomical Observatory. Once formed, on a clear Overworld night with open sky above the objective, it uses power (20 kFE/t) to observe the sky and gathers space records, 60 seconds each: Genesis galaxies not yet catalogued (recording their form and size), otherwise tonight's moon phase. Tuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks Haste (spiral), Speed (barred), Night Vision (elliptical), Conduit Power (ring) or Luck (irregular), all level I (48 blocks after recording a grand galaxy). If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.",
+    "translation": "천문 관측소의 중심. 구조가 완성되면, 오버월드의 맑은 밤에 대물렌즈 위로 하늘이 보일 때 전력(20 kFE/t)을 써서 하늘을 관측하고, 하나에 60초씩 우주 기록을 모은다. 관측 대상은 아직 목록에 없는 창세로의 은하(형태와 크기를 기록), 없으면 그날 밤의 달의 위상. 기록한 형태에 맞추면(4 kFE/t) 주변 32블록의 플레이어에게 나선은 성급함, 막대나선은 신속, 타원은 야간 투시, 고리는 전달체의 힘, 불규칙은 행운을 계속 준다(모두 I. 거대 은하를 기록하면 48블록). 어느 창세로에서든 은하가 태어날 때 작동 중이면 중력파도 기록한다."
+  },
+  "desc.singulo.observatory_deck": {
+    "source": "Floor and railing of the Astronomical Observatory. Can be swapped for a Multiblock Port.",
+    "translation": "천문 관측소의 바닥과 난간. 멀티블록 반입출 포트로 바꿀 수 있다."
+  },
+  "desc.singulo.telescope_mount": {
+    "source": "Holds up the telescope of the Astronomical Observatory.",
+    "translation": "천문 관측소의 망원경을 받치는 받침대."
+  },
+  "desc.singulo.telescope_objective": {
+    "source": "Lens at the top of the Astronomical Observatory telescope. It must see open sky to observe.",
+    "translation": "천문 관측소 망원경 끝의 렌즈. 이 위로 하늘이 보여야 관측할 수 있다."
+  },
+  "desc.singulo.telescope_tube": {
+    "source": "Tube of the Astronomical Observatory telescope (two sections).",
+    "translation": "천문 관측소 망원경의 경통(2단)."
   },
   "entity.singulo.medic_android": {
     "source": "Medic Android \"Melisse\"",
@@ -19095,6 +19143,162 @@
     "source": "High-threat defense started (stage %s): a tougher force for richer rewards. Wave 1 arrives in %s s",
     "translation": "고위협 방어전 시작(%s단계). 부대는 강하고 보상은 많습니다. 첫 웨이브가 %s초 후 옵니다"
   },
+  "gui.singulo.observatory.catalog": {
+    "source": "Galaxies catalogued: %s (up to %s kept)",
+    "translation": "관측한 은하: %s (목록은 %s개까지)"
+  },
+  "gui.singulo.observatory.energy": {
+    "source": "Stored: %s / %s FE",
+    "translation": "축전: %s / %s FE"
+  },
+  "gui.singulo.observatory.form.hint": {
+    "source": "Observe a galaxy of this form to record it and tune to %s",
+    "translation": "이 형태의 은하를 관측하면 기록되고, %s 효과에 맞출 수 있다"
+  },
+  "gui.singulo.observatory.missing": {
+    "source": "Not recorded yet",
+    "translation": "아직 기록하지 않았다"
+  },
+  "gui.singulo.observatory.moon.0": {
+    "source": "Full moon",
+    "translation": "보름달"
+  },
+  "gui.singulo.observatory.moon.1": {
+    "source": "Waning gibbous",
+    "translation": "하현 직전의 달"
+  },
+  "gui.singulo.observatory.moon.2": {
+    "source": "Last quarter",
+    "translation": "하현달"
+  },
+  "gui.singulo.observatory.moon.3": {
+    "source": "Waning crescent",
+    "translation": "그믐달"
+  },
+  "gui.singulo.observatory.moon.4": {
+    "source": "New moon",
+    "translation": "삭"
+  },
+  "gui.singulo.observatory.moon.5": {
+    "source": "Waxing crescent",
+    "translation": "초승달"
+  },
+  "gui.singulo.observatory.moon.6": {
+    "source": "First quarter",
+    "translation": "상현달"
+  },
+  "gui.singulo.observatory.moon.7": {
+    "source": "Waxing gibbous",
+    "translation": "차오르는 달"
+  },
+  "gui.singulo.observatory.observe.tip": {
+    "source": "Each observation takes %s s on a clear night (%s FE/t)",
+    "translation": "맑은 밤에 하나를 %s초 동안 관측한다 (%s FE/t)"
+  },
+  "gui.singulo.observatory.range": {
+    "source": "Effect range: %s blocks (%s after recording a grand galaxy)",
+    "translation": "효과 범위: %s블록 (거대 은하를 기록하면 %s)"
+  },
+  "gui.singulo.observatory.record.14": {
+    "source": "Gravitational waves",
+    "translation": "중력파"
+  },
+  "gui.singulo.observatory.record.14.hint": {
+    "source": "Recorded when a galaxy is born in any Genesis Engine while the observatory runs",
+    "translation": "관측소가 작동하는 동안 어느 창세로에서든 은하가 태어나면 기록한다"
+  },
+  "gui.singulo.observatory.record.5": {
+    "source": "Grand galaxy",
+    "translation": "거대 은하"
+  },
+  "gui.singulo.observatory.record.5.hint": {
+    "source": "Observe a grand galaxy grown with a nether star. Widens the effect range",
+    "translation": "네더의 별로 키운 거대 은하를 관측한다. 효과 범위가 넓어진다"
+  },
+  "gui.singulo.observatory.record.form": {
+    "source": "%s galaxy",
+    "translation": "%s"
+  },
+  "gui.singulo.observatory.record.moon": {
+    "source": "Moon: %s",
+    "translation": "달: %s"
+  },
+  "gui.singulo.observatory.record.moon.hint": {
+    "source": "Observe on a clear night with this phase",
+    "translation": "그 위상의 맑은 밤에 관측한다"
+  },
+  "gui.singulo.observatory.recorded": {
+    "source": "Recorded",
+    "translation": "기록함"
+  },
+  "gui.singulo.observatory.records": {
+    "source": "Space records: %s of %s",
+    "translation": "우주 기록: %s / %s"
+  },
+  "gui.singulo.observatory.status.0": {
+    "source": "Structure incomplete",
+    "translation": "구조가 완성되지 않았다"
+  },
+  "gui.singulo.observatory.status.1": {
+    "source": "Stopped",
+    "translation": "멈춰 있다"
+  },
+  "gui.singulo.observatory.status.2": {
+    "source": "Only the Overworld sky can be observed",
+    "translation": "오버월드의 하늘만 관측할 수 있다"
+  },
+  "gui.singulo.observatory.status.3": {
+    "source": "Cannot observe in daylight",
+    "translation": "낮에는 관측할 수 없다"
+  },
+  "gui.singulo.observatory.status.4": {
+    "source": "Cannot observe in rain or snow",
+    "translation": "비나 눈이 오는 밤에는 관측할 수 없다"
+  },
+  "gui.singulo.observatory.status.5": {
+    "source": "The objective cannot see the sky",
+    "translation": "대물렌즈 위로 하늘이 보이지 않는다"
+  },
+  "gui.singulo.observatory.status.6": {
+    "source": "Not enough power",
+    "translation": "전력이 부족하다"
+  },
+  "gui.singulo.observatory.status.7": {
+    "source": "Observing (%s/100)",
+    "translation": "관측 중 (%s/100)"
+  },
+  "gui.singulo.observatory.status.8": {
+    "source": "Nothing new to observe tonight",
+    "translation": "오늘 밤 새로 관측할 것이 없다"
+  },
+  "gui.singulo.observatory.target.galaxy": {
+    "source": "Observing: %s galaxy",
+    "translation": "관측: %s 은하"
+  },
+  "gui.singulo.observatory.target.moon": {
+    "source": "Observing: %s",
+    "translation": "관측: %s"
+  },
+  "gui.singulo.observatory.target.none": {
+    "source": "Nothing to observe",
+    "translation": "관측할 것이 없다"
+  },
+  "gui.singulo.observatory.tune": {
+    "source": "Tune to %s galaxies",
+    "translation": "%s에 맞추기"
+  },
+  "gui.singulo.observatory.tune.locked": {
+    "source": "This galaxy form is not recorded yet",
+    "translation": "이 형태의 은하를 아직 기록하지 않았다"
+  },
+  "gui.singulo.observatory.tune.none": {
+    "source": "No tuning",
+    "translation": "맞추지 않음"
+  },
+  "gui.singulo.observatory.tune.tip": {
+    "source": "Gives nearby players %s I (%s blocks, %s FE/t)",
+    "translation": "주변 플레이어에게 %s I (범위 %s블록, %s FE/t)"
+  },
   "gui.singulo.work_console.rebuild": {
     "source": "Rebuild",
     "translation": "재건"
@@ -19119,6 +19323,14 @@
     "source": "Androids put the blocks marked for rebuilding by a nearby Lure Beacon back in their original place and facing. Items recovered into the beacon's reward slots are used first, then items from the supply points",
     "translation": "범위 안 유인 비컨의 재건 표시 위치에 안드로이드가 블록을 원래 위치와 방향으로 다시 놓는다. 비컨 보상 칸에 되찾은 물건을 먼저 쓰고, 없으면 자재 인계 지점에서 가져온다"
   },
+  "guide.singulo.genesis.observatory.body": {
+    "source": "Lay a 5×5 deck, raise a low railing of deck blocks with interferometer arms at the four corners, and build the telescope in the middle (mount, two tube sections, objective). The core sits in the middle of the front railing. A Holo Projector shows the shape. Multiblock Ports placed instead of deck blocks take in power.\nOn a clear Overworld night with open sky above the objective, it uses power (20 kFE/t) to observe for 60 seconds at a time and gathers space records: Genesis galaxies not yet catalogued (recording their form, and grand galaxies grown with a nether star), otherwise tonight's moon phase. If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.\nTuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks (48 after recording a grand galaxy) a mild effect: Haste for spiral, Speed for barred, Night Vision for elliptical, Conduit Power for ring and Luck for irregular, all level I.",
+    "translation": "5×5 바닥판 위에 바닥판으로 낮은 난간을 세우고 네 모서리에 간섭계 팔을 세운 뒤, 가운데에 망원경(받침대·경통 2단·대물렌즈)을 짓는다. 코어는 앞쪽 난간의 가운데에 둔다. 홀로그램 투영기로 형태를 비출 수 있다. 바닥판 대신 멀티블록 반입출 포트를 두면 전력을 넣을 수 있다.\n오버월드의 맑은 밤에 대물렌즈 위로 하늘이 보이면 전력(20 kFE/t)을 써서 하나에 60초씩 관측하고 우주 기록을 모은다. 아직 목록에 없는 창세로의 은하가 있으면 그것을(형태와, 네더의 별로 키운 거대 은하를 기록), 없으면 그날 밤의 달의 위상을 관측한다. 관측소가 작동하는 동안 어느 창세로에서든 은하가 태어나면 중력파도 기록한다.\n기록한 형태에 맞추면(4 kFE/t) 주변 32블록(거대 은하를 기록하면 48)의 플레이어에게 약한 효과를 계속 준다: 나선은 성급함, 막대나선은 신속, 타원은 야간 투시, 고리는 전달체의 힘, 불규칙은 행운(모두 I)."
+  },
+  "guide.singulo.genesis.observatory.title": {
+    "source": "Astronomical Observatory",
+    "translation": "천문 관측소"
+  },
   "guide.singulo.genesis.projector.body": {
     "source": "The Galaxy Holo Projector shows a galaxy born in a Genesis Engine as a 3D image above it. Each use with an empty hand picks the next galaxy in the night sky (with the form, arm color and size set at the Genesis Engine). Sneak-use it to switch the projection off or on.\nThe projector remembers its galaxy, so it keeps showing it even after the night sky passes eight galaxies and the oldest fade. The Grand Galaxy Holo Projector shows an image about four blocks across, visible from 128 blocks away. Distant images are drawn with fewer stars to stay light.",
     "translation": "은하 홀로 투영대는 창세로에서 태어난 은하를 위쪽에 입체 영상으로 보여 준다. 맨손으로 사용할 때마다 밤하늘의 은하를 차례로 고른다(형태·나선팔 색·크기는 창세로에서 정한 그대로). 웅크리고 사용하면 투영을 끄거나 다시 켠다.\n투영대는 고른 은하를 기억하므로, 밤하늘의 은하가 8개를 넘어 가장 오래된 것이 사라져도 계속 비춘다. 대형 은하 홀로 투영대는 지름 약 4블록의 영상을 비추며 128블록 떨어진 곳에서도 보인다. 멀리서 볼 때는 별을 줄여 가볍게 그린다."
@@ -19139,6 +19351,30 @@
     "source": "Made in: Crafting Table (stage 5)",
     "translation": "제작: 작업대(5단계)"
   },
+  "howto.singulo.interferometer_arm": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "제작: 작업대(5단계)"
+  },
+  "howto.singulo.observatory_core": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "제작: 작업대(5단계)"
+  },
+  "howto.singulo.observatory_deck": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "제작: 작업대(5단계)"
+  },
+  "howto.singulo.telescope_mount": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "제작: 작업대(5단계)"
+  },
+  "howto.singulo.telescope_objective": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "제작: 작업대(5단계)"
+  },
+  "howto.singulo.telescope_tube": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "제작: 작업대(5단계)"
+  },
   "item.singulo.android_memory_medic": {
     "source": "Compact Crystal Memory (Medic)",
     "translation": "소형 크리스털 메모리(지원형)"
@@ -19146,6 +19382,10 @@
   "item.singulo.medic_android_spawn_egg": {
     "source": "Medic Android Spawn Egg",
     "translation": "지원형 안드로이드 생성 알"
+  },
+  "jei.singulo.mb.observatory": {
+    "source": "5×5×5. Observes on clear nights (20 kFE/t, 60 s each). Tuning uses 4 kFE/t.",
+    "translation": "5×5×5. 맑은 밤에 관측한다(20 kFE/t, 하나에 60초). 맞추는 동안 4 kFE/t."
   },
   "message.singulo.galaxy_projector.empty": {
     "source": "No galaxy chosen yet (use it empty-handed to choose one)",
@@ -19166,6 +19406,18 @@
   "message.singulo.galaxy_projector.shown": {
     "source": "Projecting galaxy %s of %s: %s",
     "translation": "은하 %s / %s 투영: %s"
+  },
+  "message.singulo.observatory.catalogued": {
+    "source": "Galaxy catalogued: %s (no. %s)",
+    "translation": "은하를 목록에 추가했다: %s (%s번째)"
+  },
+  "message.singulo.observatory.new_record": {
+    "source": "New space record: %s",
+    "translation": "새 우주 기록: %s"
+  },
+  "multiblock.singulo.observatory": {
+    "source": "Astronomical Observatory",
+    "translation": "천문 관측소"
   },
   "subtitles.singulo.android.medic_barrier": {
     "source": "Medic Android raises a barrier",
@@ -19203,12 +19455,64 @@
     "source": "Displays a galaxy you created, large.",
     "translation": "만든 은하를 큰 영상으로 전시한다."
   },
+  "summary.singulo.interferometer_arm": {
+    "source": "Corner arm of the Astronomical Observatory.",
+    "translation": "천문 관측소 모서리의 팔."
+  },
+  "summary.singulo.observatory_core": {
+    "source": "Observes the night sky and galaxies to gather space records.",
+    "translation": "밤하늘과 은하를 관측해 우주 기록을 모은다."
+  },
+  "summary.singulo.observatory_deck": {
+    "source": "Floor of the Astronomical Observatory.",
+    "translation": "천문 관측소의 바닥."
+  },
+  "summary.singulo.telescope_mount": {
+    "source": "Mount of the observatory telescope.",
+    "translation": "관측소 망원경의 받침대."
+  },
+  "summary.singulo.telescope_objective": {
+    "source": "Lens of the observatory telescope.",
+    "translation": "관측소 망원경의 렌즈."
+  },
+  "summary.singulo.telescope_tube": {
+    "source": "Tube of the observatory telescope.",
+    "translation": "관측소 망원경의 경통."
+  },
   "uses.singulo.galaxy_projector": {
     "source": "Used in: Grand Galaxy Holo Projector",
     "translation": "사용처: 대형 은하 홀로 투영대"
   },
+  "uses.singulo.gravitational_wave_detector": {
+    "source": "Used in: Observatory Core",
+    "translation": "사용처: 천문 관측소 코어"
+  },
   "uses.singulo.holo_projector": {
     "source": "Used in: Galaxy Holo Projector",
     "translation": "사용처: 은하 홀로 투영대"
+  },
+  "uses.singulo.interferometer_arm": {
+    "source": "Used in: Astronomical Observatory",
+    "translation": "사용처: 천문 관측소"
+  },
+  "uses.singulo.observatory_core": {
+    "source": "Used in: Astronomical Observatory",
+    "translation": "사용처: 천문 관측소"
+  },
+  "uses.singulo.observatory_deck": {
+    "source": "Used in: Observatory Core, Astronomical Observatory",
+    "translation": "사용처: 천문 관측소 코어, 천문 관측소"
+  },
+  "uses.singulo.telescope_mount": {
+    "source": "Used in: Astronomical Observatory",
+    "translation": "사용처: 천문 관측소"
+  },
+  "uses.singulo.telescope_objective": {
+    "source": "Used in: Astronomical Observatory",
+    "translation": "사용처: 천문 관측소"
+  },
+  "uses.singulo.telescope_tube": {
+    "source": "Used in: Astronomical Observatory",
+    "translation": "사용처: 천문 관측소"
   }
 }

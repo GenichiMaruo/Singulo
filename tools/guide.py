@@ -727,8 +727,8 @@ from program_content import GUIDE_PAGE as _PROGRAM_PAGE, CONTROLLER_PAGE as _CON
 next(c for c in CHAPTERS if c[0] == "androids")[4].extend([_PROGRAM_PAGE, _CONTROLLER_PAGE])
 # 0.24.0 メモリの改良と、妨害で止まったとき（アンドロイドの章の最後）
 from diagnostics_content import GUIDE_PAGE as _DIAGNOSTICS_PAGE
-from astro_content import PROJECTOR_PAGE as _PROJECTOR_PAGE
-next(c for c in CHAPTERS if c[0] == "genesis")[4].append(_PROJECTOR_PAGE)
+from astro_content import PROJECTOR_PAGE as _PROJECTOR_PAGE, OBSERVATORY_PAGE as _OBSERVATORY_PAGE
+next(c for c in CHAPTERS if c[0] == "genesis")[4].extend([_PROJECTOR_PAGE, _OBSERVATORY_PAGE])
 next(c for c in CHAPTERS if c[0] == "power")[4].append(_DIAGNOSTICS_PAGE)
 from upgrade_content import GUIDE_PAGE as _UPGRADE_PAGE, JAM_PAGE as _JAM_PAGE
 next(c for c in CHAPTERS if c[0] == "androids")[4].extend([_UPGRADE_PAGE, _JAM_PAGE])

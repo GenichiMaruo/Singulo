@@ -157,7 +157,8 @@
         "genesis.birth",
         "genesis.synth",
         "genesis.galaxies",
-        "genesis.projector"
+        "genesis.projector",
+        "genesis.observatory"
       ]
     },
     {
@@ -920,6 +921,13 @@
       "discoveries": [
         "genesis_birth"
       ]
+    },
+    "genesis.observatory": {
+      "icon": "singulo:observatory_core",
+      "discoveries": [
+        "genesis_birth"
+      ],
+      "blueprint": "observatory"
     },
     "jet_forge.build": {
       "icon": "singulo:jet_forge_core",

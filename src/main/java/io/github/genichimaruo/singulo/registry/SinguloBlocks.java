@@ -559,6 +559,21 @@ public final class SinguloBlocks {
     public static final DeferredBlock<io.github.genichimaruo.singulo.genesis.GalaxyProjectorBlock> GRAND_GALAXY_PROJECTOR = BLOCKS.register(
             "grand_galaxy_projector", () -> new io.github.genichimaruo.singulo.genesis.GalaxyProjectorBlock(machineProperties().noOcclusion()
                     .lightLevel(s -> 10), true));
+    /** 天文観測所（0.26.0）: 晴れた夜に空と創世炉の銀河を観測して宇宙の記録を集め、記録した銀河の形にちなんだ効果をまわりに与える。 */
+    public static final DeferredBlock<SimpleMachineBlock<io.github.genichimaruo.singulo.astro.ObservatoryBlockEntity>> OBSERVATORY_CORE =
+            BLOCKS.register("observatory_core", () -> new SimpleMachineBlock<>(machineProperties(), SinguloBlockEntities.OBSERVATORY,
+                    io.github.genichimaruo.singulo.astro.ObservatoryBlockEntity::new, io.github.genichimaruo.singulo.astro.ObservatoryBlockEntity::serverTick));
+    public static final DeferredBlock<PartBlock> OBSERVATORY_DECK = part("observatory_deck", MultiblockPart.Role.STRUCTURE);
+    public static final DeferredBlock<PartBlock> INTERFEROMETER_ARM = part("interferometer_arm", MultiblockPart.Role.STRUCTURE);
+    public static final DeferredBlock<PartBlock> TELESCOPE_MOUNT = BLOCKS.register("telescope_mount",
+            () -> new io.github.genichimaruo.singulo.multiblock.ShapedPartBlock(partProperties().noOcclusion(), MultiblockPart.Role.STRUCTURE,
+                    net.minecraft.world.phys.shapes.Shapes.or(Block.box(2, 0, 2, 14, 5, 14), Block.box(4, 5, 4, 12, 16, 12))));
+    public static final DeferredBlock<PartBlock> TELESCOPE_TUBE = BLOCKS.register("telescope_tube",
+            () -> new io.github.genichimaruo.singulo.multiblock.ShapedPartBlock(partProperties().noOcclusion(), MultiblockPart.Role.STRUCTURE,
+                    Block.box(4, 0, 4, 12, 16, 12)));
+    public static final DeferredBlock<PartBlock> TELESCOPE_OBJECTIVE = BLOCKS.register("telescope_objective",
+            () -> new io.github.genichimaruo.singulo.multiblock.ShapedPartBlock(partProperties().noOcclusion(), MultiblockPart.Role.STRUCTURE,
+                    Block.box(3, 0, 3, 13, 12, 13)));
     /** 番人の封印核（研究棟・封鎖培養施設のボス部屋の床。壊せない）。 */
     public static final DeferredBlock<io.github.genichimaruo.singulo.ruin.GuardianCoreBlock> GUARDIAN_CORE = BLOCKS.register("guardian_core",
             () -> new io.github.genichimaruo.singulo.ruin.GuardianCoreBlock(unbreakable().lightLevel(s -> 9)));

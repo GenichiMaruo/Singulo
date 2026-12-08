@@ -332,6 +332,7 @@ public final class SinguloClient {
         event.register(SinguloMenus.ANDROID_WORK_CONSOLE.get(), WorkConsoleScreen::new);
         event.register(SinguloMenus.ANDROID_RECIPE_RACK.get(), RecipeRackScreen::new);
         event.register(SinguloMenus.FACTORY_CONTROLLER.get(), FactoryControllerScreen::new);
+        event.register(SinguloMenus.OBSERVATORY.get(), ObservatoryScreen::new);
         event.register(SinguloMenus.ANDROID_DELIVERY_PORT.get(), DeliveryPortScreen::new);
         event.register(SinguloMenus.RGB_DYE_STATION.get(), RgbDyeStationScreen::new);
         event.register(SinguloMenus.ANDROID_UPGRADE_BENCH.get(), AndroidUpgradeBenchScreen::new);

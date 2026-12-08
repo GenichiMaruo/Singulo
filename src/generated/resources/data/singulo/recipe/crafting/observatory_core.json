@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LDL",
+    "QWQ",
+    "SFS"
+  ],
+  "key": {
+    "L": {
+      "item": "singulo:optical_lattice_substrate"
+    },
+    "D": {
+      "item": "singulo:desk_monitor"
+    },
+    "Q": {
+      "item": "singulo:quantum_computing_module"
+    },
+    "W": {
+      "item": "singulo:gravitational_wave_detector"
+    },
+    "S": {
+      "tag": "c:plates/steel"
+    },
+    "F": {
+      "item": "singulo:observatory_deck"
+    }
+  },
+  "result": {
+    "id": "singulo:observatory_core",
+    "count": 1
+  }
+}

@@ -36,7 +36,8 @@ public final class Blueprints {
         JET_FORGE("accretion_jet_forge", new int[]{io.github.genichimaruo.singulo.forge.JetForgeLayout.H}),
         SUSPENSION_RESERVOIR("suspension_reservoir", new int[]{7}),
         PASTA_ACCUMULATOR("pasta_accumulator", new int[]{7}),
-        TIDAL_SPINDLE("tidal_spindle", new int[]{7});
+        TIDAL_SPINDLE("tidal_spindle", new int[]{7}),
+        OBSERVATORY("observatory", new int[]{5});
 
         private final String id;
         private final int[] sizes;
@@ -105,6 +106,7 @@ public final class Blueprints {
             case SUSPENSION_RESERVOIR -> SinguloBlocks.SUSPENSION_RESERVOIR.get();
             case PASTA_ACCUMULATOR -> SinguloBlocks.PASTA_ACCUMULATOR.get();
             case TIDAL_SPINDLE -> SinguloBlocks.TIDAL_SPINDLE.get();
+            case OBSERVATORY -> SinguloBlocks.OBSERVATORY_CORE.get();
         };
     }
 

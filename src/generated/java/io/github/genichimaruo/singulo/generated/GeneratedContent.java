@@ -367,6 +367,12 @@ public final class GeneratedContent {
             "primordial_seed",
             "galaxy_projector",
             "grand_galaxy_projector",
+            "observatory_core",
+            "observatory_deck",
+            "interferometer_arm",
+            "telescope_mount",
+            "telescope_tube",
+            "telescope_objective",
             "jet_forge_core",
             "jet_forge_foundation",
             "jet_forge_confinement_coil",
@@ -1098,6 +1104,12 @@ public final class GeneratedContent {
             Map.entry("regenerating_armor_wall", 2),
             Map.entry("gravity_well_trap", 2),
             Map.entry("galaxy_projector", 5),
-            Map.entry("grand_galaxy_projector", 5)
+            Map.entry("grand_galaxy_projector", 5),
+            Map.entry("observatory_core", 5),
+            Map.entry("observatory_deck", 5),
+            Map.entry("interferometer_arm", 5),
+            Map.entry("telescope_mount", 5),
+            Map.entry("telescope_tube", 5),
+            Map.entry("telescope_objective", 5)
     );
 }

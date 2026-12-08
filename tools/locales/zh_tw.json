@@ -11884,16 +11884,16 @@
     "translation": "用於：創世爐核心、原初之種、大型銀河全像投影台"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 64 more",
-    "translation": "用於：設定卡、探索羅盤、全像投影器、熱電發電機、燒製爐 等 64 個"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 65 more",
+    "translation": "用於：設定卡、探索羅盤、全像投影器、熱電發電機、燒製爐 等 65 個"
   },
   "uses.singulo.basic_frame": {
-    "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 38 more",
-    "translation": "用於：熱電發電機、燒製爐、壓縮機、電解槽、檔案終端 等 38 個"
+    "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 39 more",
+    "translation": "用於：熱電發電機、燒製爐、壓縮機、電解槽、檔案終端 等 39 個"
   },
   "uses.singulo.desk_monitor": {
-    "source": "Used in: Factory Controller",
-    "translation": "用於：工廠控制終端"
+    "source": "Used in: Factory Controller, Observatory Core",
+    "translation": "用於：工廠控制終端、天文觀測站核心"
   },
   "uses.singulo.empty_black_hole_vessel": {
     "source": "Used in: Micro Black Hole Vessel, Gravitational Containment Tank",
@@ -12324,8 +12324,8 @@
     "translation": "用於：資料卡（觀測日誌）"
   },
   "uses.singulo.optical_lattice_substrate": {
-    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 33 more",
-    "translation": "用於：大型背包升級、簡併壓縮爐控制器、卡西米爾腔控制器、時間晶體培育槽、相位同步板 等 33 個"
+    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 36 more",
+    "translation": "用於：大型背包升級、簡併壓縮爐控制器、卡西米爾腔控制器、時間晶體培育槽、相位同步板 等 36 個"
   },
   "uses.singulo.phase_sync_plate": {
     "source": "Used in: Time Crystal Catalyst, Warden Breaker Module",
@@ -12344,8 +12344,8 @@
     "translation": "用於：無瑕廢墟磁磚、無瑕廢墟柱、無瑕廢墟導光板、無瑕廢墟面板樓梯、無瑕廢墟面板半磚 等 1 個"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 26 more",
-    "translation": "用於：量子熱機、重力波探測器、微中子觀測站、簡併壓縮爐控制器、卡西米爾腔控制器 等 26 個"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 27 more",
+    "translation": "用於：量子熱機、重力波探測器、微中子觀測站、簡併壓縮爐控制器、卡西米爾腔控制器 等 27 個"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",
@@ -12432,12 +12432,12 @@
     "translation": "用於：基本框架、鋼板、壓縮機、移設扳手、無瑕廢墟柱 等 1 個"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 111 more",
-    "translation": "用於：白色面板、黑色強化面板、白色滑動門、黑色強化玻璃、冷卻塔底座 等 111 個"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 117 more",
+    "translation": "用於：白色面板、黑色強化面板、白色滑動門、黑色強化玻璃、冷卻塔底座 等 117 個"
   },
   "uses.singulo.superconducting_coil": {
-    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 92 more",
-    "translation": "用途：超導線材、聚焦磁鐵、加速器控制器、催化反應器、低溫渦輪機 等 92 項"
+    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 94 more",
+    "translation": "用於：超導線材、聚焦磁鐵、加速器控制器、催化反應器、低溫渦輪機 等 94 個"
   },
   "uses.singulo.superconducting_wire": {
     "source": "Used in: Superconducting Cable, Accelerator Tube, Entangled Element, BE Condensate Catalyst, Degenerate Furnace Heat Exchange Tube and 4 more",
@@ -18607,6 +18607,18 @@
     "source": "Gravity Well Trap",
     "translation": "重力井陷阱"
   },
+  "block.singulo.interferometer_arm": {
+    "source": "Interferometer Arm",
+    "translation": "干涉儀臂"
+  },
+  "block.singulo.observatory_core": {
+    "source": "Observatory Core",
+    "translation": "天文觀測站核心"
+  },
+  "block.singulo.observatory_deck": {
+    "source": "Observatory Deck",
+    "translation": "觀測站地板"
+  },
   "item.singulo.particle_focus_lens": {
     "source": "Particle Focus Lens",
     "translation": "粒子聚焦透鏡"
@@ -18859,6 +18871,18 @@
     "source": "Hologram Scaffold",
     "translation": "全像鷹架"
   },
+  "block.singulo.telescope_mount": {
+    "source": "Telescope Mount",
+    "translation": "望遠鏡支架"
+  },
+  "block.singulo.telescope_objective": {
+    "source": "Telescope Objective",
+    "translation": "望遠鏡物鏡"
+  },
+  "block.singulo.telescope_tube": {
+    "source": "Telescope Tube",
+    "translation": "望遠鏡鏡筒"
+  },
   "desc.singulo.android_memory_medic": {
     "source": "A compact crystal memory holding the design of the Medic Android. A mint cross of light slowly pulses inside its crystal. Defeating a commander at wave 10 or later in a base defense puts one into the beacon's reward slots, once per defense. Put it in an Android Assembly Station to print that design (it is not used up).",
     "translation": "記錄支援型仿生人設計的小型水晶記憶體。晶體中，薄荷色的光之十字緩緩脈動。在據點防衛戰第10波及以後擊敗指揮官時，每場防衛戰會有1個放入信標的獎勵欄。放入仿生人組裝站即可列印該型號（不會消耗）。"
@@ -18962,6 +18986,30 @@
   "desc.singulo.high_threat_lure_catalyst_5": {
     "source": "A Lure Catalyst boosted with Tactical Composite and the four defense materials. Load it into a Lure Beacon to call a high-threat stage 5 strike force: +25% health and +15% attack. Each reward draw rolls twice for ruin materials and has a 9% chance to grant one defense material. One is used per defense.",
     "translation": "用戰術複合材和4種防禦材料強化了信號的誘引催化劑。放入誘引信標啟動後，會來階段5的高威脅部隊。部隊的生命值提高25%，攻擊提高15%。每次獎勵抽取會抽兩次廢墟材料，並有9%的機率獲得1個防禦材料。每次啟動消耗1個。"
+  },
+  "desc.singulo.interferometer_arm": {
+    "source": "Interferometer arms at the corners of the Astronomical Observatory that listen for gravitational waves.",
+    "translation": "立於天文觀測站四角、聆聽重力波的干涉儀臂。"
+  },
+  "desc.singulo.observatory_core": {
+    "source": "The heart of the Astronomical Observatory. Once formed, on a clear Overworld night with open sky above the objective, it uses power (20 kFE/t) to observe the sky and gathers space records, 60 seconds each: Genesis galaxies not yet catalogued (recording their form and size), otherwise tonight's moon phase. Tuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks Haste (spiral), Speed (barred), Night Vision (elliptical), Conduit Power (ring) or Luck (irregular), all level I (48 blocks after recording a grand galaxy). If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.",
+    "translation": "天文觀測站的中心。結構完成後，在主世界晴朗的夜晚、物鏡上方能看到天空時，會消耗電力（20 kFE/t）觀測天空，每項60秒，收集宇宙記錄。觀測對象為尚未編入目錄的創世爐星系（記錄其形態與大小），若沒有則為當晚的月相。調諧到已記錄的形態後（4 kFE/t），會持續給予周圍32格內的玩家效果：漩渦為挖掘加速、棒旋為加速、橢圓為夜視、環狀為海靈之力、不規則為幸運（均為 I 級；記錄大型星系後為48格）。若在任意創世爐誕生星系時正在運作，也會記錄重力波。"
+  },
+  "desc.singulo.observatory_deck": {
+    "source": "Floor and railing of the Astronomical Observatory. Can be swapped for a Multiblock Port.",
+    "translation": "天文觀測站的地板與欄杆。可替換為多方塊輸入輸出埠。"
+  },
+  "desc.singulo.telescope_mount": {
+    "source": "Holds up the telescope of the Astronomical Observatory.",
+    "translation": "支撐天文觀測站望遠鏡的支架。"
+  },
+  "desc.singulo.telescope_objective": {
+    "source": "Lens at the top of the Astronomical Observatory telescope. It must see open sky to observe.",
+    "translation": "天文觀測站望遠鏡頂端的透鏡。其上方必須能看到天空才能觀測。"
+  },
+  "desc.singulo.telescope_tube": {
+    "source": "Tube of the Astronomical Observatory telescope (two sections).",
+    "translation": "天文觀測站望遠鏡的鏡筒（兩節）。"
   },
   "entity.singulo.medic_android": {
     "source": "Medic Android \"Melisse\"",
@@ -19095,6 +19143,162 @@
     "source": "High-threat defense started (stage %s): a tougher force for richer rewards. Wave 1 arrives in %s s",
     "translation": "高威脅防衛戰已開始（階段%s）。部隊更強，獎勵更多。%s秒後第1波到來"
   },
+  "gui.singulo.observatory.catalog": {
+    "source": "Galaxies catalogued: %s (up to %s kept)",
+    "translation": "已觀測星系：%s（目錄最多保留 %s 個）"
+  },
+  "gui.singulo.observatory.energy": {
+    "source": "Stored: %s / %s FE",
+    "translation": "蓄電：%s / %s FE"
+  },
+  "gui.singulo.observatory.form.hint": {
+    "source": "Observe a galaxy of this form to record it and tune to %s",
+    "translation": "觀測此形態的星系即可記錄，並能調諧為 %s 效果"
+  },
+  "gui.singulo.observatory.missing": {
+    "source": "Not recorded yet",
+    "translation": "尚未記錄"
+  },
+  "gui.singulo.observatory.moon.0": {
+    "source": "Full moon",
+    "translation": "滿月"
+  },
+  "gui.singulo.observatory.moon.1": {
+    "source": "Waning gibbous",
+    "translation": "虧凸月"
+  },
+  "gui.singulo.observatory.moon.2": {
+    "source": "Last quarter",
+    "translation": "下弦月"
+  },
+  "gui.singulo.observatory.moon.3": {
+    "source": "Waning crescent",
+    "translation": "殘月"
+  },
+  "gui.singulo.observatory.moon.4": {
+    "source": "New moon",
+    "translation": "新月"
+  },
+  "gui.singulo.observatory.moon.5": {
+    "source": "Waxing crescent",
+    "translation": "娥眉月"
+  },
+  "gui.singulo.observatory.moon.6": {
+    "source": "First quarter",
+    "translation": "上弦月"
+  },
+  "gui.singulo.observatory.moon.7": {
+    "source": "Waxing gibbous",
+    "translation": "盈凸月"
+  },
+  "gui.singulo.observatory.observe.tip": {
+    "source": "Each observation takes %s s on a clear night (%s FE/t)",
+    "translation": "在晴朗的夜晚，每項觀測需要 %s 秒（%s FE/t）"
+  },
+  "gui.singulo.observatory.range": {
+    "source": "Effect range: %s blocks (%s after recording a grand galaxy)",
+    "translation": "效果範圍：%s 格（記錄大型星系後為 %s）"
+  },
+  "gui.singulo.observatory.record.14": {
+    "source": "Gravitational waves",
+    "translation": "重力波"
+  },
+  "gui.singulo.observatory.record.14.hint": {
+    "source": "Recorded when a galaxy is born in any Genesis Engine while the observatory runs",
+    "translation": "觀測站運作期間，若任意創世爐誕生星系即會記錄"
+  },
+  "gui.singulo.observatory.record.5": {
+    "source": "Grand galaxy",
+    "translation": "大型星系"
+  },
+  "gui.singulo.observatory.record.5.hint": {
+    "source": "Observe a grand galaxy grown with a nether star. Widens the effect range",
+    "translation": "觀測以地獄之星培育的大型星系。會擴大效果範圍"
+  },
+  "gui.singulo.observatory.record.form": {
+    "source": "%s galaxy",
+    "translation": "%s"
+  },
+  "gui.singulo.observatory.record.moon": {
+    "source": "Moon: %s",
+    "translation": "月亮：%s"
+  },
+  "gui.singulo.observatory.record.moon.hint": {
+    "source": "Observe on a clear night with this phase",
+    "translation": "在該月相的晴朗夜晚觀測"
+  },
+  "gui.singulo.observatory.recorded": {
+    "source": "Recorded",
+    "translation": "已記錄"
+  },
+  "gui.singulo.observatory.records": {
+    "source": "Space records: %s of %s",
+    "translation": "宇宙記錄：%s / %s"
+  },
+  "gui.singulo.observatory.status.0": {
+    "source": "Structure incomplete",
+    "translation": "結構未完成"
+  },
+  "gui.singulo.observatory.status.1": {
+    "source": "Stopped",
+    "translation": "已停止"
+  },
+  "gui.singulo.observatory.status.2": {
+    "source": "Only the Overworld sky can be observed",
+    "translation": "只能觀測主世界的天空"
+  },
+  "gui.singulo.observatory.status.3": {
+    "source": "Cannot observe in daylight",
+    "translation": "白天無法觀測"
+  },
+  "gui.singulo.observatory.status.4": {
+    "source": "Cannot observe in rain or snow",
+    "translation": "雨雪之夜無法觀測"
+  },
+  "gui.singulo.observatory.status.5": {
+    "source": "The objective cannot see the sky",
+    "translation": "物鏡上方看不到天空"
+  },
+  "gui.singulo.observatory.status.6": {
+    "source": "Not enough power",
+    "translation": "電力不足"
+  },
+  "gui.singulo.observatory.status.7": {
+    "source": "Observing (%s/100)",
+    "translation": "觀測中（%s / 100）"
+  },
+  "gui.singulo.observatory.status.8": {
+    "source": "Nothing new to observe tonight",
+    "translation": "今晚沒有新的觀測對象"
+  },
+  "gui.singulo.observatory.target.galaxy": {
+    "source": "Observing: %s galaxy",
+    "translation": "觀測：%s"
+  },
+  "gui.singulo.observatory.target.moon": {
+    "source": "Observing: %s",
+    "translation": "觀測：%s"
+  },
+  "gui.singulo.observatory.target.none": {
+    "source": "Nothing to observe",
+    "translation": "沒有觀測對象"
+  },
+  "gui.singulo.observatory.tune": {
+    "source": "Tune to %s galaxies",
+    "translation": "調諧為%s"
+  },
+  "gui.singulo.observatory.tune.locked": {
+    "source": "This galaxy form is not recorded yet",
+    "translation": "尚未記錄此形態的星系"
+  },
+  "gui.singulo.observatory.tune.none": {
+    "source": "No tuning",
+    "translation": "不調諧"
+  },
+  "gui.singulo.observatory.tune.tip": {
+    "source": "Gives nearby players %s I (%s blocks, %s FE/t)",
+    "translation": "給予周圍玩家 %s I（範圍 %s 格，%s FE/t）"
+  },
   "gui.singulo.work_console.rebuild": {
     "source": "Rebuild",
     "translation": "重建"
@@ -19119,6 +19323,14 @@
     "source": "Androids put the blocks marked for rebuilding by a nearby Lure Beacon back in their original place and facing. Items recovered into the beacon's reward slots are used first, then items from the supply points",
     "translation": "安卓會把範圍內誘引信標的重建標記處的方塊按原位置與朝向放回。優先使用信標獎勵欄中奪回的物品，沒有時從物資交接點取用"
   },
+  "guide.singulo.genesis.observatory.body": {
+    "source": "Lay a 5×5 deck, raise a low railing of deck blocks with interferometer arms at the four corners, and build the telescope in the middle (mount, two tube sections, objective). The core sits in the middle of the front railing. A Holo Projector shows the shape. Multiblock Ports placed instead of deck blocks take in power.\nOn a clear Overworld night with open sky above the objective, it uses power (20 kFE/t) to observe for 60 seconds at a time and gathers space records: Genesis galaxies not yet catalogued (recording their form, and grand galaxies grown with a nether star), otherwise tonight's moon phase. If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.\nTuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks (48 after recording a grand galaxy) a mild effect: Haste for spiral, Speed for barred, Night Vision for elliptical, Conduit Power for ring and Luck for irregular, all level I.",
+    "translation": "在5×5的地板上，用地板方塊立起低矮的欄杆，四角立起干涉儀臂，中央組裝望遠鏡（支架、兩節鏡筒、物鏡）。核心位於前側欄杆的中央。可以用全像投影器投影結構。在地板的位置放置多方塊輸入輸出埠即可輸入電力。\n在主世界晴朗的夜晚，物鏡上方能看到天空時，會消耗電力（20 kFE/t），每次60秒進行觀測並收集宇宙記錄。若有尚未編入目錄的創世爐星系就觀測它（記錄形態，以及用地獄之星培育的大型星系），否則觀測當晚的月相。若在任意創世爐誕生星系時觀測站正在運作，也會記錄重力波。\n調諧到已記錄的形態後（4 kFE/t），會持續給予周圍32格（記錄大型星系後為48格）內的玩家輕微效果：漩渦為挖掘加速、棒旋為加速、橢圓為夜視、環狀為海靈之力、不規則為幸運（均為 I 級）。"
+  },
+  "guide.singulo.genesis.observatory.title": {
+    "source": "Astronomical Observatory",
+    "translation": "天文觀測站"
+  },
   "guide.singulo.genesis.projector.body": {
     "source": "The Galaxy Holo Projector shows a galaxy born in a Genesis Engine as a 3D image above it. Each use with an empty hand picks the next galaxy in the night sky (with the form, arm color and size set at the Genesis Engine). Sneak-use it to switch the projection off or on.\nThe projector remembers its galaxy, so it keeps showing it even after the night sky passes eight galaxies and the oldest fade. The Grand Galaxy Holo Projector shows an image about four blocks across, visible from 128 blocks away. Distant images are drawn with fewer stars to stay light.",
     "translation": "銀河全像投影台會在上方以立體影像顯示創世爐誕生的星系。每次空手使用，會依序選擇夜空中的星系（形態、旋臂顏色與大小與創世爐中決定的一致）。潛行使用可切換關閉或重新開啟投影。\n投影台會記住所選的星系，因此即使夜空的星系超過8個、最舊的消失，也會繼續投影。大型銀河全像投影台投影直徑約4格的影像，128格外也能看見。從遠處看時會減少星點以減輕負擔。"
@@ -19139,6 +19351,30 @@
     "source": "Made in: Crafting Table (stage 5)",
     "translation": "製作：工作台（階段5）"
   },
+  "howto.singulo.interferometer_arm": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "製作：工作台（階段5）"
+  },
+  "howto.singulo.observatory_core": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "製作：工作台（階段5）"
+  },
+  "howto.singulo.observatory_deck": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "製作：工作台（階段5）"
+  },
+  "howto.singulo.telescope_mount": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "製作：工作台（階段5）"
+  },
+  "howto.singulo.telescope_objective": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "製作：工作台（階段5）"
+  },
+  "howto.singulo.telescope_tube": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "製作：工作台（階段5）"
+  },
   "item.singulo.android_memory_medic": {
     "source": "Compact Crystal Memory (Medic)",
     "translation": "小型水晶記憶體（支援型）"
@@ -19146,6 +19382,10 @@
   "item.singulo.medic_android_spawn_egg": {
     "source": "Medic Android Spawn Egg",
     "translation": "支援型仿生人生怪蛋"
+  },
+  "jei.singulo.mb.observatory": {
+    "source": "5×5×5. Observes on clear nights (20 kFE/t, 60 s each). Tuning uses 4 kFE/t.",
+    "translation": "5×5×5。在晴朗的夜晚觀測（20 kFE/t，每項60秒）。調諧時為 4 kFE/t。"
   },
   "message.singulo.galaxy_projector.empty": {
     "source": "No galaxy chosen yet (use it empty-handed to choose one)",
@@ -19166,6 +19406,18 @@
   "message.singulo.galaxy_projector.shown": {
     "source": "Projecting galaxy %s of %s: %s",
     "translation": "投影星系 %s / %s：%s"
+  },
+  "message.singulo.observatory.catalogued": {
+    "source": "Galaxy catalogued: %s (no. %s)",
+    "translation": "已將星系編入目錄：%s（第 %s 個）"
+  },
+  "message.singulo.observatory.new_record": {
+    "source": "New space record: %s",
+    "translation": "新的宇宙記錄：%s"
+  },
+  "multiblock.singulo.observatory": {
+    "source": "Astronomical Observatory",
+    "translation": "天文觀測站"
   },
   "subtitles.singulo.android.medic_barrier": {
     "source": "Medic Android raises a barrier",
@@ -19203,12 +19455,64 @@
     "source": "Displays a galaxy you created, large.",
     "translation": "以大型影像展示你創造的星系。"
   },
+  "summary.singulo.interferometer_arm": {
+    "source": "Corner arm of the Astronomical Observatory.",
+    "translation": "天文觀測站四角的臂。"
+  },
+  "summary.singulo.observatory_core": {
+    "source": "Observes the night sky and galaxies to gather space records.",
+    "translation": "觀測夜空與星系，收集宇宙記錄。"
+  },
+  "summary.singulo.observatory_deck": {
+    "source": "Floor of the Astronomical Observatory.",
+    "translation": "天文觀測站的地板。"
+  },
+  "summary.singulo.telescope_mount": {
+    "source": "Mount of the observatory telescope.",
+    "translation": "觀測站望遠鏡的支架。"
+  },
+  "summary.singulo.telescope_objective": {
+    "source": "Lens of the observatory telescope.",
+    "translation": "觀測站望遠鏡的透鏡。"
+  },
+  "summary.singulo.telescope_tube": {
+    "source": "Tube of the observatory telescope.",
+    "translation": "觀測站望遠鏡的鏡筒。"
+  },
   "uses.singulo.galaxy_projector": {
     "source": "Used in: Grand Galaxy Holo Projector",
     "translation": "用於：大型銀河全像投影台"
   },
+  "uses.singulo.gravitational_wave_detector": {
+    "source": "Used in: Observatory Core",
+    "translation": "用於：天文觀測站核心"
+  },
   "uses.singulo.holo_projector": {
     "source": "Used in: Galaxy Holo Projector",
     "translation": "用於：銀河全像投影台"
+  },
+  "uses.singulo.interferometer_arm": {
+    "source": "Used in: Astronomical Observatory",
+    "translation": "用於：天文觀測站"
+  },
+  "uses.singulo.observatory_core": {
+    "source": "Used in: Astronomical Observatory",
+    "translation": "用於：天文觀測站"
+  },
+  "uses.singulo.observatory_deck": {
+    "source": "Used in: Observatory Core, Astronomical Observatory",
+    "translation": "用於：天文觀測站核心、天文觀測站"
+  },
+  "uses.singulo.telescope_mount": {
+    "source": "Used in: Astronomical Observatory",
+    "translation": "用於：天文觀測站"
+  },
+  "uses.singulo.telescope_objective": {
+    "source": "Used in: Astronomical Observatory",
+    "translation": "用於：天文觀測站"
+  },
+  "uses.singulo.telescope_tube": {
+    "source": "Used in: Astronomical Observatory",
+    "translation": "用於：天文觀測站"
   }
 }

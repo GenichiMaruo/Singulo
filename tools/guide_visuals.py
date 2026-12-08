@@ -80,6 +80,7 @@ TOPIC_ICONS = {
     'genesis.synth': 'singularity_core',
     'genesis.galaxies': 'genesis_pylon',
     'genesis.projector': 'galaxy_projector',
+    'genesis.observatory': 'observatory_core',
 
     'jet_forge.build': 'jet_forge_core',
     'jet_forge.run': 'jet_forge_confinement_coil',
@@ -206,6 +207,7 @@ BLUEPRINTS = {
     'stage5.reactor': 'penrose_reactor', 'romance.shield': 'event_horizon_shield',
     'romance.tipler': 'tipler_cylinder', 'genesis.build': 'genesis_engine',
     'jet_forge.build': 'accretion_jet_forge', 'cosmic.production': 'tidal_spindle',
+    'genesis.observatory': 'observatory',
 }
 
 # Machine instructions follow industrial progress. The tower's assembly drawing is
@@ -238,6 +240,7 @@ PAGE_DISCOVERIES = {
     'genesis.galaxies': ['genesis_birth'],
     'genesis.synth': ['genesis_birth'],
     'genesis.projector': ['genesis_birth'],
+    'genesis.observatory': ['genesis_birth'],
     'factory_expansion.probes': ['probe', 'item/probe_station'],
     'androids.first': ANDROID_WORK, 'androids.routes': ANDROID_WORK, 'androids.work': ANDROID_WORK,
     'androids.process': ANDROID_WORK, 'androids.farm': ANDROID_WORK, 'androids.trouble': ANDROID_WORK,

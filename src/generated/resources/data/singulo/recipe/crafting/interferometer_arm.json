@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SGS",
+    "CLC",
+    "SGS"
+  ],
+  "key": {
+    "S": {
+      "tag": "c:plates/steel"
+    },
+    "G": {
+      "tag": "c:glass_blocks/colorless"
+    },
+    "C": {
+      "item": "singulo:superconducting_coil"
+    },
+    "L": {
+      "item": "singulo:optical_lattice_substrate"
+    }
+  },
+  "result": {
+    "id": "singulo:interferometer_arm",
+    "count": 1
+  }
+}

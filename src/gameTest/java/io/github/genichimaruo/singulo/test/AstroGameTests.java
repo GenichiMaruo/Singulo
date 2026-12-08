@@ -1,8 +1,13 @@
 package io.github.genichimaruo.singulo.test;
 
+import io.github.genichimaruo.singulo.astro.ObservatoryBlockEntity;
+import io.github.genichimaruo.singulo.astro.ObservatoryLayout;
+import io.github.genichimaruo.singulo.astro.ObservatoryMenu;
+import io.github.genichimaruo.singulo.astro.SpaceRecords;
 import io.github.genichimaruo.singulo.genesis.GalaxyProjectorBlockEntity;
 import io.github.genichimaruo.singulo.genesis.GalaxyTraits;
 import io.github.genichimaruo.singulo.genesis.GenesisGalaxies;
+import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.ArrayList;
@@ -14,15 +19,19 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * 創世炉の銀河の「その後」（0.26.0）: 銀河ホロ投影台の選び方・覚え方・保存と、使えない人。
+ * 創世炉の銀河の「その後」（0.26.0）: 銀河ホロ投影台の選び方・覚え方・保存と、使えない人。天文観測所の観測・記録・合わせる形。
  */
 @GameTestHolder("singulo")
 @PrefixGameTestTemplate(false)
@@ -132,5 +141,180 @@ public final class AstroGameTests {
         use(h, player, at);
         h.assertTrue(be.on(), "A spectator switched the projection off");
         h.succeed();
+    }
+
+    // ------------------------------------------------------------------ 天文観測所
+
+    static final BlockPos CORE = new BlockPos(3, 2, 1);
+
+    /** 宇宙の記録を、テストのあいだだけ白紙（か、指定のビット）にする。 */
+    @SuppressWarnings("unchecked")
+    static SpaceRecords withRecords(GameTestHelper h, int bits) throws ReflectiveOperationException {
+        SpaceRecords data = SpaceRecords.get(h.getLevel().getServer());
+        var bitField = SpaceRecords.class.getDeclaredField("bits");
+        var catalogField = SpaceRecords.class.getDeclaredField("catalog");
+        bitField.setAccessible(true);
+        catalogField.setAccessible(true);
+        int oldBits = bitField.getInt(data);
+        List<Long> catalog = (List<Long>) catalogField.get(data);
+        List<Long> oldCatalog = new ArrayList<>(catalog);
+        bitField.setInt(data, bits);
+        catalog.clear();
+        TestScope.of(h).defer(() -> {
+            try {
+                bitField.setInt(data, oldBits);
+            } catch (IllegalAccessException e) {
+                throw new AssertionError(e);
+            }
+            catalog.clear();
+            catalog.addAll(oldCatalog);
+        });
+        return data;
+    }
+
+    static ObservatoryBlockEntity buildObservatory(GameTestHelper h) {
+        TestBuild.build(h, Blueprints.Kind.OBSERVATORY, CORE, Direction.SOUTH, 5);
+        ObservatoryBlockEntity be = h.getBlockEntity(CORE);
+        be.checkShape(h.getLevel(), h.absolutePos(CORE));
+        return be;
+    }
+
+    static void charge(ObservatoryBlockEntity be) {
+        for (int i = 0; i < 40; i++) be.energy().receiveEnergy(ObservatoryBlockEntity.MAX_INTAKE, false);
+    }
+
+    /** 夜・晴れ・雨・昼を、この呼び出しのあいだだけ作る（終わったら元に戻す）。 */
+    static void sky(GameTestHelper h, long dayTime, boolean rain, Runnable body) {
+        var level = h.getLevel();
+        long time = level.getDayTime();
+        boolean raining = level.getLevelData().isRaining();
+        float rainLevel = level.getRainLevel(1);
+        try {
+            level.setDayTime(dayTime);
+            level.getLevelData().setRaining(rain);
+            level.setRainLevel(rain ? 1 : 0);
+            level.updateSkyBrightness();
+            body.run();
+        } finally {
+            level.setDayTime(time);
+            level.getLevelData().setRaining(raining);
+            level.setRainLevel(rainLevel);
+            level.updateSkyBrightness();
+        }
+    }
+
+    /**
+     * 形ができていない・電力がない・昼・雨・空が見えない・止めたときは観測しない。晴れた夜には、目録にない銀河から順に観測して、形・大きな銀河・目録を記録し、
+     * 銀河がなくなればその夜の月を観測する。記録し終えると、もう観測するものはない。設定は保存して読める。
+     */
+    @GameTest(template = "large", timeoutTicks = 200)
+    public static void observatoryRecordsGalaxiesAndTheMoon(GameTestHelper h) throws ReflectiveOperationException {
+        int grandSpiral = GalaxyTraits.SPIRAL | (1 << 8);
+        withGalaxies(h, List.of(501L, 502L), List.of(grandSpiral, GalaxyTraits.RING));
+        SpaceRecords records = withRecords(h, 0);
+        var level = h.getLevel();
+
+        // 形ができていなければ動かない（電力も受け取らない）
+        h.setBlock(CORE, SinguloBlocks.OBSERVATORY_CORE.get());
+        ObservatoryBlockEntity lone = h.getBlockEntity(CORE);
+        lone.checkShape(level, h.absolutePos(CORE));
+        sky(h, 18000, false, () -> lone.evaluate(level, records));
+        h.assertTrue(!lone.formed() && lone.status() == ObservatoryBlockEntity.S_UNFORMED, "A lone core observes");
+        h.assertTrue(lone.energy().receiveEnergy(1000, false) == 0, "A lone core took power");
+
+        ObservatoryBlockEntity be = buildObservatory(h);
+        h.assertTrue(be.formed() && be.lens() != null, "The built observatory did not form");
+        h.assertTrue(be.lens().equals(TestBuild.at(h, Blueprints.Kind.OBSERVATORY, CORE, Direction.SOUTH, 5,
+                ObservatoryLayout.LENS_X, ObservatoryLayout.LENS_Y, ObservatoryLayout.LENS_Z)), "The lens is not the objective");
+        sky(h, 18000, false, () -> be.evaluate(level, records));
+        h.assertTrue(be.status() == ObservatoryBlockEntity.S_NO_POWER, "An unpowered observatory did not wait for power: " + be.status());
+
+        charge(be);
+        sky(h, 6000, false, () -> be.evaluate(level, records));
+        h.assertTrue(be.status() == ObservatoryBlockEntity.S_DAY, "The observatory observed by day");
+        sky(h, 18000, true, () -> be.evaluate(level, records));
+        h.assertTrue(be.status() == ObservatoryBlockEntity.S_WEATHER, "The observatory observed in the rain");
+
+        sky(h, 18000, false, () -> {
+            be.evaluate(level, records);
+            h.assertTrue(be.status() == ObservatoryBlockEntity.S_OBSERVING && be.target() == GalaxyTraits.SPIRAL + 1,
+                    "The observatory did not aim at the first uncatalogued galaxy: " + be.status() + "/" + be.target());
+            be.complete(level, records);
+            h.assertTrue(records.has(GalaxyTraits.SPIRAL) && records.has(SpaceRecords.GRAND) && records.catalogued(501L),
+                    "The first galaxy was not recorded with its size");
+            h.assertTrue(be.target() == GalaxyTraits.RING + 1, "The observatory did not move to the next galaxy: " + be.target());
+            be.complete(level, records);
+            h.assertTrue(records.has(GalaxyTraits.RING) && records.catalogued(502L) && records.catalogSize() == 2,
+                    "The second galaxy was not recorded");
+            int phase = Math.floorMod(level.getMoonPhase(), SpaceRecords.MOON_PHASES);
+            h.assertTrue(be.target() == ObservatoryBlockEntity.TARGET_MOON + phase, "With every galaxy catalogued it did not watch the moon");
+            be.complete(level, records);
+            h.assertTrue(records.has(SpaceRecords.MOON + phase) && records.count() == 4, "The moon phase was not recorded: " + records.bits());
+            h.assertTrue(be.status() == ObservatoryBlockEntity.S_DONE && be.target() == ObservatoryBlockEntity.TARGET_NONE,
+                    "With nothing left to record it kept observing");
+        });
+
+        // 止めると観測しない。保存して読める
+        ServerPlayer player = TestScope.loggedInPlayer(h, "astro_watcher");
+        h.assertTrue(be.button(ObservatoryBlockEntity.BUTTON_TOGGLE, player) && !be.enabled(), "The switch did not stop the observatory");
+        sky(h, 18000, false, () -> be.evaluate(level, records));
+        h.assertTrue(be.status() == ObservatoryBlockEntity.S_OFF, "A stopped observatory observes");
+        h.assertTrue(be.button(ObservatoryBlockEntity.BUTTON_TUNE + 4, player) && be.tune() == 4, "A recorded form could not be tuned");
+        CompoundTag saved = be.saveWithFullMetadata(level.registryAccess());
+        BlockEntity loaded = BlockEntity.loadStatic(h.absolutePos(CORE), h.getBlockState(CORE), saved, level.registryAccess());
+        h.assertTrue(loaded instanceof ObservatoryBlockEntity o && !o.enabled() && o.tune() == 4
+                && o.energy().getEnergyStored() == be.energy().getEnergyStored(), "The saved observatory lost its settings or power");
+
+        // 記録の保存と読み込み（知らないビットは捨てる）
+        CompoundTag recordTag = records.save(new CompoundTag(), level.registryAccess());
+        h.assertTrue(recordTag.getInt("bits") == records.bits() && recordTag.getLongArray("catalog").length == 2, "The records did not save");
+
+        // 屋根でふさぐと空が見えない（空の明るさは遅れて変わるので待つ）
+        be.button(ObservatoryBlockEntity.BUTTON_TOGGLE, player);
+        level.setBlockAndUpdate(be.lens().above(), Blocks.STONE.defaultBlockState());
+        h.succeedWhen(() -> sky(h, 18000, false, () -> {
+            be.evaluate(level, records);
+            h.assertTrue(be.status() == ObservatoryBlockEntity.S_NO_SKY, "The observatory observed through a roof: " + be.status());
+        }));
+    }
+
+    /**
+     * 記録した形にだけ合わせられ、合わせると近くの人に効果を与える。範囲外の番号・観戦者・形が崩れた観測所は効かない。
+     * 宇宙の記録はワールド全体のものなので、ほかのテストと同時に動かさない。
+     */
+    @GameTest(template = "large", batch = "astro_observatory_tune", timeoutTicks = 200)
+    public static void observatoryTunesOnlyRecordedForms(GameTestHelper h) throws ReflectiveOperationException {
+        withGalaxies(h, List.of(), List.of());
+        int allMoons = ((1 << SpaceRecords.MOON_PHASES) - 1) << SpaceRecords.MOON;
+        withRecords(h, (1 << GalaxyTraits.SPIRAL) | allMoons);
+        ObservatoryBlockEntity be = buildObservatory(h);
+        charge(be);
+        ServerPlayer player = TestScope.loggedInPlayer(h, "astro_tuner");
+        BlockPos core = h.absolutePos(CORE);
+        player.moveTo(core.getX() + 0.5, core.getY(), core.getZ() - 1.5);
+
+        h.assertFalse(be.button(ObservatoryBlockEntity.BUTTON_TUNE + 1 + GalaxyTraits.BARRED, player), "An unrecorded form was tuned");
+        h.assertFalse(be.button(ObservatoryBlockEntity.BUTTON_TUNE + SpaceRecords.FORMS + 1, player), "An unknown tune button worked");
+        h.assertFalse(be.button(ObservatoryBlockEntity.BUTTON_TUNE - 1, player), "An unknown button worked");
+        h.assertTrue(be.tune() == 0, "A refused button changed the tune");
+
+        ObservatoryMenu menu = new ObservatoryMenu(1, player.getInventory(), core, new SimpleContainerData(ObservatoryBlockEntity.D_COUNT));
+        player.setGameMode(GameType.SPECTATOR);
+        h.assertFalse(menu.clickMenuButton(player, ObservatoryBlockEntity.BUTTON_TUNE + 1), "A spectator tuned the observatory");
+        player.setGameMode(GameType.SURVIVAL);
+        h.assertTrue(menu.clickMenuButton(player, ObservatoryBlockEntity.BUTTON_TUNE + 1) && be.tune() == 1, "The menu could not tune a recorded form");
+        player.moveTo(core.getX() + 40.5, core.getY(), core.getZ() + 0.5);
+        h.assertFalse(menu.stillValid(player), "The menu stayed open from far away");
+        player.moveTo(core.getX() + 0.5, core.getY(), core.getZ() - 1.5);
+
+        h.succeedWhen(() -> {
+            h.assertTrue(be.tuned(), "The tuned observatory is not running");
+            h.assertTrue(player.hasEffect(MobEffects.DIG_SPEED), "A nearby player has no haste");
+            // 形が崩れると止まる
+            BlockPos lens = be.lens();
+            h.getLevel().setBlockAndUpdate(lens, Blocks.AIR.defaultBlockState());
+            be.checkShape(h.getLevel(), core);
+            h.assertTrue(!be.formed() && !be.tuned() && be.status() == ObservatoryBlockEntity.S_UNFORMED, "A broken observatory kept running");
+        });
     }
 }
