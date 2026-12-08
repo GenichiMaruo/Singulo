@@ -9,6 +9,7 @@ import io.github.genichimaruo.singulo.raid.RaidWaves;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.ruin.SecurityDrone;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -56,7 +57,9 @@ public final class AntiAirTowerGameTests {
         Vec3 at = h.absoluteVec(new Vec3(x, y, z));
         m.moveTo(at.x, at.y, at.z, 0, 0);
         m.setNoAi(true);
+        m.setPersistenceRequired();
         h.getLevel().addFreshEntity(m);
+        TestScope.of(h).defer(m::discard);
         return m;
     }
 
