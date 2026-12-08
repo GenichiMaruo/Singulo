@@ -10496,8 +10496,8 @@
     "translation": "防衛戰的流程"
   },
   "guide.singulo.base_defense.guards.body": {
-    "source": "Guard androids head out to meet strike forces that enter the beacon's range. Turn interception off with the crosshair button on the android screen and they only answer whoever attacks them or their owner.\nPrograms can read a nearby defense with raid_wave() (current wave), raid_core() (beacon integrity in %) and raid_next() (seconds to the next wave).\nDefeating a commander at wave 10 or later puts one design memory for the Medic Android \"Melisse\" into the reward slots, once per defense. Melisse is a poor fighter, but repairs androids with the same owner, shares power with allies running low, and raises barriers (absorption) on allies or owners in danger.",
-    "translation": "護衛仿生人會出擊迎戰進入信標參與範圍的部隊。用仿生人介面的準星按鈕關閉迎擊後，它只會回應攻擊自己或主人的對象。\n在程式中，可以用 raid_wave()（目前波次）、raid_core()（信標耐久 %）、raid_next()（距下一波的秒數）讀取附近防衛戰的狀況。\n在第10波及以後擊敗指揮官時，每場防衛戰會有1個支援型仿生人「梅莉絲」的設計記憶體放入獎勵欄。梅莉絲不擅長戰鬥，但會修理同一主人的仿生人，為電量不足的同伴供電，並為陷入危險的同伴或主人展開屏障（傷害吸收）。"
+    "source": "Guard androids head out to meet strike forces that enter the beacon's range. Turn interception off with the crosshair button on the android screen and they only answer whoever attacks them or their owner.\nPrograms can read a nearby defense with raid_wave() (current wave), raid_core() (beacon integrity in %) and raid_next() (seconds to the next wave).\nDefeating a commander at wave 10 or later puts one design memory for the Medic Android \"Melisse\" into the reward slots, once per defense. Melisse is a poor fighter, but sends tiny repair drones from her pack to mend androids with the same owner, rallies allies in combat with strength, resistance and speed, and raises barriers (absorption) on allies or owners in danger.",
+    "translation": "護衛仿生人會出擊迎戰進入信標參與範圍的部隊。用仿生人介面的準星按鈕關閉迎擊後，它只會回應攻擊自己或主人的對象。\n在程式中，可以用 raid_wave()（目前波次）、raid_core()（信標耐久 %）、raid_next()（距下一波的秒數）讀取附近防衛戰的狀況。\n在第10波及以後擊敗指揮官時，每場防衛戰會有1個支援型仿生人「梅莉絲」的設計記憶體放入獎勵欄。梅莉絲不擅長戰鬥，但會從背囊放出小型修理無人機修理同一主人的仿生人，鼓舞正在戰鬥的同伴並賦予力量、抗性與速度，並為陷入危險的同伴或主人展開屏障（傷害吸收）。"
   },
   "guide.singulo.base_defense.guards.title": {
     "source": "Guard androids",
@@ -16075,17 +16075,21 @@
     "source": "Medic Android raises a barrier",
     "translation": "支援型仿生人展開屏障"
   },
-  "subtitles.singulo.android.medic_feed": {
-    "source": "Medic Android shares power",
-    "translation": "支援型仿生人為同伴供電"
+  "subtitles.singulo.android.medic_drone": {
+    "source": "Medic Android launches repair drones",
+    "translation": "支援型仿生人放出修理無人機"
   },
   "subtitles.singulo.android.medic_prod": {
-    "source": "Emitter jolt snaps",
-    "translation": "照射器的電擊迸裂"
+    "source": "Healing cube jolt snaps",
+    "translation": "治癒立方體的電擊迸裂"
+  },
+  "subtitles.singulo.android.medic_rally": {
+    "source": "Medic Android rallies allies",
+    "translation": "支援型仿生人鼓舞同伴"
   },
   "subtitles.singulo.android.medic_repair": {
-    "source": "Medic Android repairs an ally",
-    "translation": "支援型仿生人修理同伴"
+    "source": "Repair drone mends an ally",
+    "translation": "修理無人機修復同伴"
   },
   "subtitles.singulo.android.power_down": {
     "source": "Android powers down",

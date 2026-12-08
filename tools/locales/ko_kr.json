@@ -10496,8 +10496,8 @@
     "translation": "방어전의 흐름"
   },
   "guide.singulo.base_defense.guards.body": {
-    "source": "Guard androids head out to meet strike forces that enter the beacon's range. Turn interception off with the crosshair button on the android screen and they only answer whoever attacks them or their owner.\nPrograms can read a nearby defense with raid_wave() (current wave), raid_core() (beacon integrity in %) and raid_next() (seconds to the next wave).\nDefeating a commander at wave 10 or later puts one design memory for the Medic Android \"Melisse\" into the reward slots, once per defense. Melisse is a poor fighter, but repairs androids with the same owner, shares power with allies running low, and raises barriers (absorption) on allies or owners in danger.",
-    "translation": "호위 안드로이드는 비콘의 참가 범위에 들어온 부대를 맞아 싸우러 나갑니다. 안드로이드 화면의 조준 버튼으로 요격을 끄면, 자신이나 주인을 공격한 상대에게만 응합니다.\n프로그램에서는 raid_wave()(현재 웨이브), raid_core()(비콘 내구도 %), raid_next()(다음 웨이브까지의 초)로 근처 방어전의 상황을 읽을 수 있습니다.\n10웨이브 이후에 지휘관을 쓰러뜨리면, 방어전마다 1개씩 지원형 안드로이드 \"멜리스\"의 설계 메모리가 보상 칸에 들어갑니다. 멜리스는 싸움에는 서툴지만, 같은 주인의 안드로이드를 수리하고, 충전이 부족한 동료에게 급전하며, 위험한 동료나 주인에게 장벽(피해 흡수)을 펼칩니다."
+    "source": "Guard androids head out to meet strike forces that enter the beacon's range. Turn interception off with the crosshair button on the android screen and they only answer whoever attacks them or their owner.\nPrograms can read a nearby defense with raid_wave() (current wave), raid_core() (beacon integrity in %) and raid_next() (seconds to the next wave).\nDefeating a commander at wave 10 or later puts one design memory for the Medic Android \"Melisse\" into the reward slots, once per defense. Melisse is a poor fighter, but sends tiny repair drones from her pack to mend androids with the same owner, rallies allies in combat with strength, resistance and speed, and raises barriers (absorption) on allies or owners in danger.",
+    "translation": "호위 안드로이드는 비콘의 참가 범위에 들어온 부대를 맞아 싸우러 나갑니다. 안드로이드 화면의 조준 버튼으로 요격을 끄면, 자신이나 주인을 공격한 상대에게만 응합니다.\n프로그램에서는 raid_wave()(현재 웨이브), raid_core()(비콘 내구도 %), raid_next()(다음 웨이브까지의 초)로 근처 방어전의 상황을 읽을 수 있습니다.\n10웨이브 이후에 지휘관을 쓰러뜨리면, 방어전마다 1개씩 지원형 안드로이드 \"멜리스\"의 설계 메모리가 보상 칸에 들어갑니다. 멜리스는 싸움에는 서툴지만, 배낭에서 소형 수리 드론을 날려 같은 주인의 안드로이드를 고치고, 싸우는 동료를 고무해 힘·저항·속도를 주며, 위험한 동료나 주인에게 장벽(피해 흡수)을 펼칩니다."
   },
   "guide.singulo.base_defense.guards.title": {
     "source": "Guard androids",
@@ -16075,17 +16075,21 @@
     "source": "Medic Android raises a barrier",
     "translation": "지원형 안드로이드가 장벽을 펼친다"
   },
-  "subtitles.singulo.android.medic_feed": {
-    "source": "Medic Android shares power",
-    "translation": "지원형 안드로이드가 동료에게 급전한다"
+  "subtitles.singulo.android.medic_drone": {
+    "source": "Medic Android launches repair drones",
+    "translation": "지원형 안드로이드가 수리 드론을 날린다"
   },
   "subtitles.singulo.android.medic_prod": {
-    "source": "Emitter jolt snaps",
-    "translation": "조사기의 전격이 튄다"
+    "source": "Healing cube jolt snaps",
+    "translation": "치유 입방체의 전격이 튄다"
+  },
+  "subtitles.singulo.android.medic_rally": {
+    "source": "Medic Android rallies allies",
+    "translation": "지원형 안드로이드가 동료를 고무한다"
   },
   "subtitles.singulo.android.medic_repair": {
-    "source": "Medic Android repairs an ally",
-    "translation": "지원형 안드로이드가 동료를 수리한다"
+    "source": "Repair drone mends an ally",
+    "translation": "수리 드론이 동료를 고친다"
   },
   "subtitles.singulo.android.power_down": {
     "source": "Android powers down",

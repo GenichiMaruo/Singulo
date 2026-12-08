@@ -2044,12 +2044,29 @@
       }
     ]
   },
-  "android.medic_feed": {
-    "subtitle": "subtitles.singulo.android.medic_feed",
+  "android.medic_drone": {
+    "subtitle": "subtitles.singulo.android.medic_drone",
     "sounds": [
       {
-        "name": "singulo:android/spark_supply",
+        "name": "minecraft:block/beehive/exit",
         "attenuation_distance": 12
+      }
+    ]
+  },
+  "android.medic_rally": {
+    "subtitle": "subtitles.singulo.android.medic_rally",
+    "sounds": [
+      {
+        "name": "minecraft:block/beacon/power1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "minecraft:block/beacon/power2",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "minecraft:block/beacon/power3",
+        "attenuation_distance": 20
       }
     ]
   },

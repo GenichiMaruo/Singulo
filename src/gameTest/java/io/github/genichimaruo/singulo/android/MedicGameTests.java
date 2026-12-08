@@ -22,8 +22,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * 支援型アンドロイド「メリス」（0.26.0）: 入手（防衛戦の報酬）と一覧、修理・障壁・給電の決まり（同じ持ち主の仲間だけ、
- * 待ち時間と上限、電力は増えも消えもしない）。仲間を周りから探すので、テストごとに組を分ける。
+ * 支援型アンドロイド「メリス」（0.26.0）: 入手（防衛戦の報酬）と一覧、修理ドローン・障壁・鼓舞の決まり（同じ持ち主の仲間だけ、
+ * 待ち時間と上限、使う電力）。仲間を周りから探すので、テストごとに組を分ける。
  */
 @GameTestHolder(Singulo.MODID)
 @PrefixGameTestTemplate(false)
@@ -88,9 +88,12 @@ public final class MedicGameTests {
         h.succeed();
     }
 
-    /** 修理: 範囲の、いちばん傷んだ同じ持ち主の仲間だけを直す。持ち主のいない敵は直さない。傷んだ仲間がいなければ直さず、電力も使わない。 */
-    @GameTest(template = HUGE, batch = "medic_repair")
-    public static void repairFixesTheWorstAllyOnly(GameTestHelper h) {
+    /**
+     * 修理ドローン: 傷んだ同じ持ち主の仲間へ、傷みの大きい順に1機ずつ飛んで、そばで直して巣へ戻る。持ち主のいない個体には
+     * 向かわない。直すたびに電力を使い、送り出しでは使わない。傷んだ仲間がいなければ飛ばない。持ち主のいない支援型は飛ばさない。
+     */
+    @GameTest(template = HUGE, batch = "medic_repair", timeoutTicks = 300)
+    public static void dronesHealTheWorstAlliesOnly(GameTestHelper h) {
         floor(h);
         var level = h.getLevel();
         MedicAndroid m = android(h, SinguloEntities.MEDIC_ANDROID.get(), new BlockPos(5, 1, 5));
@@ -98,26 +101,59 @@ public final class MedicGameTests {
         RuinAndroid scratched = android(h, SinguloEntities.WHIP_ANDROID.get(), new BlockPos(5, 1, 8));
         RuinAndroid stranger = android(h, SinguloEntities.SABER_ANDROID.get(), new BlockPos(3, 1, 5));   // 持ち主のいない個体
         team(h, m, hurt, scratched);
+        m.readyAllForTest();
         m.setCharge(m.maxCharge());
         hurt.setHealth(hurt.getMaxHealth() * 0.3F);
-        scratched.setHealth(scratched.getMaxHealth() * 0.8F);
+        scratched.setHealth(scratched.getMaxHealth() * 0.7F);
         stranger.setHealth(2);
         float hurtBefore = hurt.getHealth(), scratchedBefore = scratched.getHealth();
         int charge = m.charge();
-        float healed = m.repair(level);
-        h.assertTrue(healed > 0 && hurt.getHealth() > hurtBefore, "いちばん傷んだ仲間を直さない");
-        h.assertTrue(scratched.getHealth() == scratchedBefore && stranger.getHealth() == 2, "ほかの相手まで直した");
-        h.assertTrue(m.charge() == charge - MedicAndroid.COST_REPAIR, "修理の電力が違う: " + (charge - m.charge()));
-        h.assertTrue(healed <= m.repairAmount(), "1回の修理の上限を超えた: " + healed);
-        hurt.setHealth(hurt.getMaxHealth());
-        scratched.setHealth(scratched.getMaxHealth());
-        int full = m.charge();
-        h.assertTrue(m.repair(level) == 0 && m.charge() == full, "傷んだ仲間がいないのに直した・電力を使った");
-        // 持ち主のいない支援型は支えない
+        h.assertTrue(m.launchDrones(level) == 2, "傷んだ仲間2体へドローンを飛ばさない");
+        h.assertTrue(m.droneTarget(0) == hurt && m.droneTarget(1) == scratched, "いちばん傷んだ仲間から順に向かわない");
+        h.assertTrue(m.dronePhase(0) == MedicAndroid.DRONE_OUT && m.charge() == charge, "送り出しの段階・電力が違う");
+        h.assertTrue(m.launchDrones(level) == 0, "巣にいないドローンをもう一度飛ばした");
+        // 持ち主のいない支援型は飛ばさない
         MedicAndroid wild = android(h, SinguloEntities.MEDIC_ANDROID.get(), new BlockPos(3, 1, 3));
+        wild.readyAllForTest();
         wild.setCharge(wild.maxCharge());
-        h.assertTrue(wild.repair(level) == 0, "持ち主のいない支援型が直した");
-        h.succeed();
+        h.assertTrue(wild.launchDrones(level) == 0, "持ち主のいない支援型がドローンを飛ばした");
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(hurt.getHealth() > hurtBefore && scratched.getHealth() > scratchedBefore,
+                        "ドローンが仲間を直さない"))
+                .thenExecute(() -> {
+                    h.assertTrue(stranger.getHealth() == 2, "持ち主のいない個体まで直した");
+                    int used = charge - m.charge();
+                    h.assertTrue(used > 0 && used % MedicAndroid.COST_REPAIR == 0, "修理の電力が違う: " + used);
+                    h.assertTrue(hurt.getHealth() - hurtBefore <= m.repairAmount() * 3 + 0.01F, "1機の直す量の上限を超えた");
+                })
+                .thenWaitUntil(() -> h.assertTrue(m.dronesOut() == 0, "ドローンが巣へ戻らない"))
+                .thenExecute(() -> {
+                    hurt.setHealth(hurt.getMaxHealth());
+                    scratched.setHealth(scratched.getMaxHealth());
+                    int full = m.charge();
+                    h.assertTrue(m.launchDrones(level) == 0 && m.charge() == full, "傷んだ仲間がいないのに飛ばした・電力を使った");
+                })
+                .thenSucceed();
+    }
+
+    /** 修理ドローンは、相手が倒れると直さずに巣へ戻る。 */
+    @GameTest(template = HUGE, batch = "medic_drone_return", timeoutTicks = 200)
+    public static void dronesComeHomeWhenTheirAllyIsGone(GameTestHelper h) {
+        floor(h);
+        var level = h.getLevel();
+        MedicAndroid m = android(h, SinguloEntities.MEDIC_ANDROID.get(), new BlockPos(5, 1, 5));
+        RuinAndroid hurt = android(h, SinguloEntities.BLADE_ANDROID.get(), new BlockPos(9, 1, 5));
+        team(h, m, hurt);
+        m.readyAllForTest();
+        m.setCharge(m.maxCharge());
+        hurt.setHealth(hurt.getMaxHealth() * 0.3F);
+        h.assertTrue(m.launchDrones(level) == 1, "ドローンを飛ばさない");
+        int charge = m.charge();
+        hurt.discard();
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(m.dronesOut() == 0, "相手がいなくなってもドローンが戻らない"))
+                .thenExecute(() -> h.assertTrue(m.charge() == charge, "相手がいないのに電力を使った"))
+                .thenSucceed();
     }
 
     /** 障壁: 攻撃を受けて体力の少ない仲間に衝撃吸収を張る。待ち時間の間と、すでに吸収のある相手、攻撃を受けていない相手には張らない。 */
@@ -157,25 +193,48 @@ public final class MedicGameTests {
         });
     }
 
-    /** 給電: 分けた分だけ自分が減る（電力の合計は変わらない）。自分は4割を残し、満ちている仲間には分けない。 */
-    @GameTest(template = HUGE, batch = "medic_feed")
-    public static void feedSharesPowerWithoutCreatingIt(GameTestHelper h) {
+    /**
+     * 鼓舞: 戦っている同じ持ち主の仲間にだけ、力・耐性・移動速度上昇を与え、力はアンドロイドの攻撃を上げる。
+     * 戦っていない仲間と持ち主のいない個体には与えない。待ち時間の間は使えない。
+     */
+    @GameTest(template = HUGE, batch = "medic_rally", timeoutTicks = 100)
+    public static void rallyBuffsAlliesInCombatOnly(GameTestHelper h) {
         floor(h);
         var level = h.getLevel();
-        MedicAndroid m = android(h, SinguloEntities.MEDIC_ANDROID.get(), new BlockPos(5, 1, 7));
-        RuinAndroid ally = android(h, SinguloEntities.BLADE_ANDROID.get(), new BlockPos(9, 1, 7));
-        team(h, m, ally);
+        MedicAndroid m = android(h, SinguloEntities.MEDIC_ANDROID.get(), new BlockPos(5, 1, 5));
+        RuinAndroid fighter = android(h, SinguloEntities.BLADE_ANDROID.get(), new BlockPos(8, 1, 5));
+        RuinAndroid calm = android(h, SinguloEntities.WHIP_ANDROID.get(), new BlockPos(5, 1, 8));
+        RuinAndroid stranger = android(h, SinguloEntities.SABER_ANDROID.get(), new BlockPos(3, 1, 5));
+        team(h, m, fighter, calm);
+        m.readyAllForTest();
         m.setCharge(m.maxCharge());
-        ally.setCharge(ally.maxCharge() / 4);
-        int before = m.charge() + ally.charge();
-        int given = m.feed(level);
-        h.assertTrue(given > 0 && given <= (int) (m.maxCharge() * MedicAndroid.FEED_SHARE), "給電の量が違う: " + given);
-        h.assertTrue(m.charge() + ally.charge() == before, "給電で電力の合計が変わった");
-        m.setCharge((int) (m.maxCharge() * MedicAndroid.FEED_KEEP));
-        h.assertTrue(m.feed(level) == 0, "自分が4割しかないのに分けた");
-        m.setCharge(m.maxCharge());
-        ally.setCharge(ally.maxCharge());
-        h.assertTrue(m.feed(level) == 0, "満ちている仲間に分けた");
+        h.assertTrue(m.rally(level) == 0, "戦っている仲間がいないのに鼓舞した");
+        Zombie z = h.spawn(EntityType.ZOMBIE, new BlockPos(11, 1, 5));
+        z.setNoAi(true);
+        fighter.setTarget(z);
+        stranger.setTarget(z);
+        int charge = m.charge();
+        h.assertTrue(m.rally(level) == 1, "戦っている仲間1体だけに鼓舞しない");
+        h.assertTrue(fighter.hasEffect(MobEffects.DAMAGE_BOOST) && fighter.hasEffect(MobEffects.DAMAGE_RESISTANCE)
+                && fighter.hasEffect(MobEffects.MOVEMENT_SPEED), "鼓舞の効果がそろわない");
+        h.assertFalse(calm.hasEffect(MobEffects.DAMAGE_BOOST) || stranger.hasEffect(MobEffects.DAMAGE_BOOST), "戦っていない仲間・持ち主のいない個体を鼓舞した");
+        h.assertTrue(m.charge() == charge - MedicAndroid.COST_RALLY && m.rallyAt() == level.getGameTime(), "鼓舞の電力・時刻が違う");
+        h.assertTrue(m.rally(level) == 0, "待ち時間の間にもう一度鼓舞した");
+        // 力はアンドロイドの攻撃を上げる（同じ相手、同じ技の量で比べる）
+        Zombie a = h.spawn(EntityType.ZOMBIE, new BlockPos(11, 1, 9));
+        Zombie b = h.spawn(EntityType.ZOMBIE, new BlockPos(11, 1, 11));
+        a.setNoAi(true);
+        b.setNoAi(true);
+        float ha = a.getHealth(), hb = b.getHealth();
+        a.hurt(level.damageSources().mobAttack(fighter), 5);
+        b.hurt(level.damageSources().mobAttack(calm), 5);
+        float da = ha - a.getHealth(), db = hb - b.getHealth();
+        h.assertTrue(da > db + 0.5F, "鼓舞の力でアンドロイドの攻撃が上がらない: " + da + " / " + db);
+        m.readyAllForTest();
+        h.assertTrue(m.rally(level) == 1, "待ち時間のあとに鼓舞できない");
+        z.discard();
+        a.discard();
+        b.discard();
         h.succeed();
     }
 

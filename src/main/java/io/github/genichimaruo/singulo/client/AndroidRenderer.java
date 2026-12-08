@@ -201,7 +201,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
             renderBits(bit, partialTick, pose, buffers, light);
         }
         if (android instanceof io.github.genichimaruo.singulo.android.MedicAndroid medic) {
-            MedicGear.renderFx(medic, partialTick, pose, buffers, entityRenderDispatcher.cameraOrientation());
+            MedicGear.renderFx(medic, partialTick, pose, buffers, entityRenderDispatcher.cameraOrientation(), light);
         }
         if (android instanceof GunnerAndroid gun && gun.shotFlash() > 0) {
             // 小型銃の光弾の跡（撃った直後だけ、だんだん細く薄く）と、銃口の光

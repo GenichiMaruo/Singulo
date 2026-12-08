@@ -850,6 +850,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             case io.github.genichimaruo.singulo.android.MedicAndroid.STATE_PROD -> medicProd(t);
             case io.github.genichimaruo.singulo.android.MedicAndroid.STATE_REPAIR -> medicRepair(t);
             case io.github.genichimaruo.singulo.android.MedicAndroid.STATE_BARRIER -> medicBarrier(t);
+            case io.github.genichimaruo.singulo.android.MedicAndroid.STATE_RALLY -> medicRally(t);
             default -> {
                 if (axeGrip != null && axeOneHanded(android)) {
                     // 片手持ち: 右手だけで柄を握り、斧を前上がりに担ぐ。左手は歩きに合わせて楽に振る
@@ -1503,7 +1504,20 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         legL.xRot = Mth.lerp(k, legL.xRot, 0.3F);
     }
 
-    /** 支援型の修理: 右腕の照射器を仲間へ向け、左手を胸の前に添える。 */
+    /** 支援型の鼓舞: 右手の癒しの立方体を高く掲げ、左手を胸に当てる。 */
+    private void medicRally(float t) {
+        int pose = io.github.genichimaruo.singulo.android.MedicAndroid.RALLY_POSE;
+        float k = ease(t / 5) * (1 - ease((t - (pose - 5)) / 5));
+        armR.xRot = Mth.lerp(k, armR.xRot, -2.75F);
+        armR.zRot = Mth.lerp(k, armR.zRot, 0.15F);
+        forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.05F);
+        armL.xRot = Mth.lerp(k, armL.xRot, -0.7F);
+        armL.zRot = Mth.lerp(k, armL.zRot, -0.3F);
+        forearmL.xRot = Mth.lerp(k, forearmL.xRot, -1.2F);
+        head.xRot -= 0.2F * k;
+    }
+
+    /** 支援型のドローンの送り出し: 右手の立方体を仲間へ向け、左手を胸の前に添える。 */
     private void medicRepair(float t) {
         int pose = io.github.genichimaruo.singulo.android.MedicAndroid.REPAIR_POSE;
         float k = ease(t / 4) * (1 - ease((t - (pose - 4)) / 4));
