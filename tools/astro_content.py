@@ -15,7 +15,12 @@ IDS = {
     '望遠鏡の架台': ('telescope_mount', 'Telescope Mount', 'part_block'),
     '望遠鏡の鏡筒': ('telescope_tube', 'Telescope Tube', 'part_block'),
     '望遠鏡の対物鏡': ('telescope_objective', 'Telescope Objective', 'part_block'),
+    # 天文観測所で銀河の5つの形と重力波を記録すると使える、段階5のさらに強い防衛戦の触媒
+    '星界の誘引触媒': ('stellar_lure_catalyst', 'Stellar Lure Catalyst', 'item'),
 }
+
+# 星界の防衛戦（raid/LureBeaconBlockEntity.java・RaidWaves.STELLAR_*、報酬表は raid_content.loot）
+STELLAR_HEALTH_PERCENT, STELLAR_ATTACK_PERCENT = 30, 20
 
 # 天文観測所の部品の数（ObservatoryLayout と同じ。床の25 + 手すりの11）
 OBSERVATORY_PARTS = {'観測所の床板': 36, '干渉計の腕': 4, '望遠鏡の架台': 1, '望遠鏡の鏡筒': 2, '望遠鏡の対物鏡': 1}
@@ -52,6 +57,9 @@ def recipes(R, shaped):
     # 望遠鏡の対物鏡: 上にガラスとダイヤモンドのレンズ、まん中に光格子基板、下は鋼板の筒
     R('望遠鏡の対物鏡', 5, '作業台', {'ガラス': 2, 'ダイヤモンド': 1, '光格子基板': 1, '鋼板': 4}, cat='part')
     shaped['望遠鏡の対物鏡'] = (('GDG', 'SLS', 'S S'), {'G': 'ガラス', 'D': 'ダイヤモンド', 'L': '光格子基板', 'S': '鋼板'})
+    # 星界の誘引触媒: 精密組立台で、段階5の高脅威の誘引触媒の上に人工星核、両脇に光格子基板、四隅に星屑（assembly_shapes の図）
+    R('星界の誘引触媒', 5, '精密組立台', {'高脅威の誘引触媒（段階5）': 1, '星屑': 4, '人工星核': 1, '光格子基板': 2},
+      t=10, fe=100, cat='material', note='誘引ビーコンの起動に1つ使う（星界の部隊。天文観測所の記録がそろうと使える）')
 
 
 def structures(multiblock):
@@ -89,6 +97,24 @@ DESC.update({
     '望遠鏡の対物鏡': ('天文観測所の望遠鏡の先のレンズ。この上に空が見えないと観測できない。', 'Lens at the top of the Astronomical Observatory telescope. It must see open sky to observe.'),
 })
 
+def _stellar_desc():
+    import raid_content as r
+    h = round((r.THREAT_HEALTH_PERCENT_TOTAL / 100) * (1 + STELLAR_HEALTH_PERCENT / 100) * 100) - 100
+    a = round((r.THREAT_ATTACK_PERCENT_TOTAL / 100) * (1 + STELLAR_ATTACK_PERCENT / 100) * 100) - 100
+    return (
+        f'星の光を封じた、段階5の高脅威の誘引触媒。天文観測所で銀河の5つの形と重力波を記録したワールドでだけ、誘引ビーコンを起動できる。'
+        f'部隊の体力は{h}%、攻撃は{a}%上がり、どの波ももう1つの方向から来る。'
+        f'報酬抽選1回につき遺構の素材を{r.STELLAR_MAIN_ROLLS}回引き、{r.STELLAR_COMPOSITE_PERCENT}%で戦術複合材、'
+        f'{r.STELLAR_DEFENSE_PERCENT}%で守りの素材、{r.STELLAR_STARDUST_PERCENT}%で星屑が出る。起動のたびに1つ使う。',
+        f'A stage 5 high-threat lure catalyst sealed with starlight. It starts a Lure Beacon only in a world whose Astronomical '
+        f'Observatory has recorded all five galaxy forms and a gravitational wave. Raiders have {h}% more health and {a}% more attack, '
+        f'and every wave comes from one more direction. Each reward roll draws ruin materials {r.STELLAR_MAIN_ROLLS} times, with an '
+        f'{r.STELLAR_COMPOSITE_PERCENT}% chance of Tactical Composite, {r.STELLAR_DEFENSE_PERCENT}% of a defense material and '
+        f'{r.STELLAR_STARDUST_PERCENT}% of Stardust. One is used per defense.')
+
+
+DESC['星界の誘引触媒'] = _stellar_desc()
+
 SUMMARY = {
     '銀河ホロ投影台': ('生んだ銀河を、立体の像で飾る。', 'Displays a galaxy you created.'),
     '大型銀河ホロ投影台': ('生んだ銀河を、大きな像で飾る。', 'Displays a galaxy you created, large.'),
@@ -98,6 +124,7 @@ SUMMARY = {
     '望遠鏡の架台': ('天文観測所の望遠鏡の台。', 'Mount of the observatory telescope.'),
     '望遠鏡の鏡筒': ('天文観測所の望遠鏡の筒。', 'Tube of the observatory telescope.'),
     '望遠鏡の対物鏡': ('天文観測所の望遠鏡のレンズ。', 'Lens of the observatory telescope.'),
+    '星界の誘引触媒': ('宇宙の記録がそろうと、いちばん強い防衛戦を始められる。', 'Starts the hardest defense once the space records are complete.'),
 }
 
 UI = {
@@ -154,6 +181,12 @@ UI = {
     'gui.singulo.observatory.range': ('効果の範囲: %s ブロック（大きな銀河を記録すると %s）', 'Effect range: %s blocks (%s after recording a grand galaxy)'),
     'message.singulo.observatory.new_record': ('新しい宇宙の記録: %s', 'New space record: %s'),
     'message.singulo.observatory.catalogued': ('銀河を目録に加えた: %s（%s 個目）', 'Galaxy catalogued: %s (no. %s)'),
+    # 星界の防衛戦（raid/LureBeaconBlockEntity.java・client/LureBeaconScreen.java）
+    'gui.singulo.lure_beacon.problem.stellar_records': ('天文観測所で銀河の5つの形と重力波を記録すると使える',
+                                                       'Record all five galaxy forms and a gravitational wave at an Astronomical Observatory first'),
+    'gui.singulo.lure_beacon.start_stellar': ('星界の防衛戦を始めた（段階%s）。部隊はいちばん強く、四方から来る。%s秒後に第1波が来る',
+                                              'Stellar defense started (stage %s): the strongest force, from more directions. Wave 1 arrives in %s s'),
+    'gui.singulo.lure_beacon.log.stellar': ('星界', 'Stellar'),
 }
 
 # ハンドブックの「創世炉」の章に足すページ（tools/guide.py が読む）
@@ -181,7 +214,8 @@ OBSERVATORY_PAGE = (
     'まだ目録にない創世炉の銀河があればそれを（形と、ネザースターの大きな銀河を記録）、なければ今夜の月の満ち欠けを観測します。'
     '観測所が動いているあいだに、どこかの創世炉で銀河が生まれると、重力波も記録します。\n'
     '記録した形に合わせると（4 kFE/t）、まわり32ブロック（大きな銀河を記録すると48）の人に弱い効果を与え続けます: '
-    '渦巻は採掘の速さ、棒渦巻は足の速さ、楕円は暗視、環はコンジットパワー、不規則は幸運（いずれも I）。',
+    '渦巻は採掘の速さ、棒渦巻は足の速さ、楕円は暗視、環はコンジットパワー、不規則は幸運（いずれも I）。\n'
+    '銀河の5つの形と重力波を記録すると、星界の誘引触媒で誘引ビーコンを起動できるようになります。いちばん強い防衛戦で、報酬も多くなります。',
     'Astronomical Observatory',
     'Lay a 5×5 deck, raise a low railing of deck blocks with interferometer arms at the four corners, and build the telescope in the '
     'middle (mount, two tube sections, objective). The core sits in the middle of the front railing. A Holo Projector shows the '
@@ -190,5 +224,7 @@ OBSERVATORY_PAGE = (
     'gathers space records: Genesis galaxies not yet catalogued (recording their form, and grand galaxies grown with a nether star), '
     'otherwise tonight\'s moon phase. If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.\n'
     'Tuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks (48 after recording a grand galaxy) a mild effect: '
-    'Haste for spiral, Speed for barred, Night Vision for elliptical, Conduit Power for ring and Luck for irregular, all level I.',
+    'Haste for spiral, Speed for barred, Night Vision for elliptical, Conduit Power for ring and Luck for irregular, all level I.\n'
+    'Once all five galaxy forms and a gravitational wave are recorded, the Stellar Lure Catalyst can start a Lure Beacon: '
+    'the hardest defense, with richer rewards.',
 )

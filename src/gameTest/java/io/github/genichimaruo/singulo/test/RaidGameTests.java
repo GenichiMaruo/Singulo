@@ -501,6 +501,80 @@ public final class RaidGameTests {
         helper.succeed();
     }
 
+    /**
+     * 星界の誘引触媒（0.26.0）: 段階5の高脅威で、天文観測所で銀河の5つの形と重力波を記録するまで起動できない（触媒は使わない）。
+     * 起動すると星界の防衛戦になり（保存される・記録に残る）、どの波ももう1方向から来て、ボスバーは白。報酬表は高脅威より遺構の素材が多く、
+     * 星屑が出る。宇宙の記録はワールド全体のものなので、別の組で動かす。
+     */
+    @GameTest(template = EMPTY, batch = BATCH + "_stellar")
+    public static void stellarCatalystNeedsSpaceRecords(GameTestHelper helper) throws ReflectiveOperationException {
+        ItemStack star = new ItemStack(item(LureBeaconBlockEntity.STELLAR_CATALYST));
+        helper.assertTrue(LureBeaconBlockEntity.stageOf(star) == 5 && LureBeaconBlockEntity.threatOf(star) && LureBeaconBlockEntity.stellarOf(star),
+                "星界の触媒の段階が違う");
+        helper.assertFalse(LureBeaconBlockEntity.stellarOf(new ItemStack(item("high_threat_lure_catalyst_5"))), "高脅威の触媒が星界になる");
+        helper.assertTrue("stellar_records".equals(LureBeaconBlockEntity.problem(LureBeaconBlockEntity.IDLE, 5, true, false, true)),
+                "記録が足りないわけを出さない");
+        helper.assertTrue(RaidWaves.STELLAR_HEALTH > 1 && RaidWaves.STELLAR_ATTACK > 1, "星界の部隊が強くならない");
+        RandomSource random = RandomSource.create(7);
+        helper.assertTrue(RaidWaves.directions(1, random, true).size() == 2 && RaidWaves.directions(9, random, true).size() == 4
+                && RaidWaves.directions(9, random, false).size() == 3, "星界の波の方向の数が違う");
+        helper.assertTrue(LureBeaconBlockEntity.barColor(3, true, true) == net.minecraft.world.BossEvent.BossBarColor.WHITE
+                && LureBeaconBlockEntity.barColor(0, true, true) == net.minecraft.world.BossEvent.BossBarColor.BLUE, "星界のボスバーの色が違う");
+
+        // 記録がそろっていなければ起動せず、触媒も残る（形は4つと重力波だけ）
+        int fourForms = 0b01111 | (1 << io.github.genichimaruo.singulo.astro.SpaceRecords.GRAVITY_WAVE);
+        var records = AstroGameTests.withRecords(helper, fourForms);
+        LureBeaconBlockEntity be = beacon(helper);
+        helper.assertTrue(be.catalyst().isItemValid(0, star), "星界の触媒が枠に入らない");
+        be.catalyst().setStackInSlot(0, star.copy());
+        helper.assertFalse(be.tryStart(helper.getLevel(), null), "記録が足りないのに星界の防衛戦が始まった");
+        helper.assertTrue(!be.active() && be.catalyst().getStackInSlot(0).getCount() == 1, "起動できなかったのに触媒を使った");
+
+        // 5つの形と重力波がそろうと起動できる
+        records.add(4);
+        helper.assertTrue(records.stellarReady(), "5つの形と重力波でそろわない");
+        helper.assertTrue(be.tryStart(helper.getLevel(), null), "記録がそろっても星界の防衛戦が始まらない");
+        helper.assertTrue(be.active() && be.stage() == 5 && be.threat() && be.stellar() && be.catalyst().getStackInSlot(0).isEmpty(),
+                "星界の起動の状態が違う");
+        var registries = helper.getLevel().registryAccess();
+        CompoundTag saved = be.saveWithFullMetadata(registries);
+        helper.assertTrue(saved.getBoolean("stellar") && saved.getBoolean("threat"), "星界が保存されない");
+        var loaded = net.minecraft.world.level.block.entity.BlockEntity.loadStatic(helper.absolutePos(BEACON), helper.getBlockState(BEACON),
+                saved, registries);
+        helper.assertTrue(loaded instanceof LureBeaconBlockEntity l && l.stellar() && l.threat(), "保存した星界を読めない");
+        be.finish(helper.getLevel(), true);
+        var history = be.raidLog().history;
+        helper.assertTrue(!history.isEmpty() && history.get(history.size() - 1).stellar(), "記録に星界が残らない");
+        // ふつうの高脅威では星界にならない
+        be.catalyst().setStackInSlot(0, new ItemStack(item("high_threat_lure_catalyst_5")));
+        helper.assertTrue(be.tryStart(helper.getLevel(), null) && be.threat() && !be.stellar(), "高脅威の触媒でも星界のまま");
+        be.finish(helper.getLevel(), true);
+        // 古い記録（stellar のない）は星界でない
+        helper.assertFalse(new io.github.genichimaruo.singulo.raid.RaidLog.Run(5, true, 3, 0, 0, 0).stellar(), "古い記録が星界になる");
+
+        // 報酬表: 遺構の素材は高脅威より多く、星屑が出る
+        var level = helper.getLevel();
+        var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, helper.absoluteVec(Vec3.ZERO))
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+        int draws = 2000;
+        int[] threat = new int[2], stellar = new int[2];   // 遺構の素材などの山の数、星屑
+        for (String name : List.of("raid/threat_5", "raid/stellar")) {
+            int[] out = name.equals("raid/stellar") ? stellar : threat;
+            var table = level.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(
+                    net.minecraft.core.registries.Registries.LOOT_TABLE, Singulo.id(name)));
+            for (int i = 0; i < draws; i++) {
+                for (ItemStack st : table.getRandomItems(params)) {
+                    if (st.is(item("stardust"))) out[1]++;
+                    else out[0]++;
+                }
+            }
+        }
+        helper.assertTrue(stellar[0] > threat[0] * 13 / 10, "星界で遺構の素材が増えない: " + threat[0] + " → " + stellar[0]);
+        helper.assertTrue(threat[1] == 0 && stellar[1] > draws / 4 && stellar[1] < draws * 9 / 20, "星屑の出方が違う: " + stellar[1]);
+        helper.succeed();
+    }
+
     /** 隠し型: 段階4は10波目、段階5は6波目から少しずつ混ざる（35% まで）。段階2・3と、それより前の波には出ない。 */
     @GameTest(template = EMPTY)
     public static void hiddenAndroidsJoinDeepWaves(GameTestHelper helper) {

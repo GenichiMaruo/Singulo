@@ -179,7 +179,8 @@ public final class GeneratedContent {
             new ItemDef("gravity_well_core", "item", 1, 0),
             new ItemDef("regenerative_plating", "item", 1, 0),
             new ItemDef("jamming_signal_core", "item", 1, 0),
-            new ItemDef("tactical_composite", "item", 1, 0)
+            new ItemDef("tactical_composite", "item", 1, 0),
+            new ItemDef("stellar_lure_catalyst", "item", 5, 0)
     );
 
     public static final List<BlockDef> BLOCKS = List.of(
@@ -425,6 +426,7 @@ public final class GeneratedContent {
             "high_threat_lure_catalyst_3",
             "high_threat_lure_catalyst_4",
             "high_threat_lure_catalyst_5",
+            "stellar_lure_catalyst",
             "beam_turret",
             "jammer_tower",
             "anti_air_laser_tower",

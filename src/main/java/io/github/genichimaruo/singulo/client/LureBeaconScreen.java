@@ -77,7 +77,9 @@ public class LureBeaconScreen extends FramedScreen<LureBeaconMenu> {
     @Nullable
     private String problem() {
         boolean peaceful = minecraft != null && minecraft.level != null && minecraft.level.getDifficulty() == Difficulty.PEACEFUL;
-        return LureBeaconBlockEntity.problem(v(LureBeaconBlockEntity.D_STATE), LureBeaconBlockEntity.stageOf(menu.catalyst()), true, peaceful);
+        boolean stellarLocked = LureBeaconBlockEntity.stellarOf(menu.catalyst()) && v(LureBeaconBlockEntity.D_STELLAR_READY) == 0;
+        return LureBeaconBlockEntity.problem(v(LureBeaconBlockEntity.D_STATE), LureBeaconBlockEntity.stageOf(menu.catalyst()), true, peaceful,
+                stellarLocked);
     }
 
     @Override
@@ -319,7 +321,11 @@ public class LureBeaconScreen extends FramedScreen<LureBeaconMenu> {
             RaidLog.Run r = log.history.get(hoverRun);
             List<Component> lines = new ArrayList<>();
             lines.add(Component.translatable("gui.singulo.lure_beacon.log.run", r.stage(), r.wave()));
-            if (r.threat()) lines.add(Component.translatable("gui.singulo.lure_beacon.log.threat").withStyle(st -> st.withColor(0xFFFF6060)));
+            if (r.stellar()) {
+                lines.add(Component.translatable("gui.singulo.lure_beacon.log.stellar").withStyle(st -> st.withColor(0xFFB8E0FF)));
+            } else if (r.threat()) {
+                lines.add(Component.translatable("gui.singulo.lure_beacon.log.threat").withStyle(st -> st.withColor(0xFFFF6060)));
+            }
             lines.add(Component.translatable("gui.singulo.lure_beacon.log.end." + r.end()).withStyle(st -> st.withColor(endColor(r.end()))));
             lines.add(Component.translatable("gui.singulo.lure_beacon.log.peak", EnergyText.of(r.peakFe())));
             lines.add(Component.translatable("gui.singulo.lure_beacon.log.kills", r.kills()));

@@ -11880,8 +11880,8 @@
     "translation": "用途：奇点核心、原初之种"
   },
   "uses.singulo.artificial_star_core": {
-    "source": "Used in: Genesis Core, Primordial Seed, Grand Galaxy Holo Projector",
-    "translation": "用于：创世炉核心、原初之种、大型银河全息投影台"
+    "source": "Used in: Genesis Core, Primordial Seed, Grand Galaxy Holo Projector, Stellar Lure Catalyst",
+    "translation": "用于：创世炉核心、原初之种、大型银河全息投影台、星界诱引催化剂"
   },
   "uses.singulo.basic_circuit": {
     "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 65 more",
@@ -12324,8 +12324,8 @@
     "translation": "用于：数据卡（观测日志）"
   },
   "uses.singulo.optical_lattice_substrate": {
-    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 36 more",
-    "translation": "用于：大型背包升级、简并压缩炉控制器、卡西米尔腔控制器、时间晶体育成槽、相位同步板 等 36 个"
+    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 37 more",
+    "translation": "用于：大型背包升级、简并压缩炉控制器、卡西米尔腔控制器、时间晶体育成槽、相位同步板 等 37 个"
   },
   "uses.singulo.phase_sync_plate": {
     "source": "Used in: Time Crystal Catalyst, Warden Breaker Module",
@@ -12420,8 +12420,8 @@
     "translation": "用于：事件视界护盾塔"
   },
   "uses.singulo.stardust": {
-    "source": "Used in: Cold Atoms, Artificial Star Core, Galaxy Holo Projector",
-    "translation": "用于：冷原子、人造星核、银河全息投影台"
+    "source": "Used in: Cold Atoms, Artificial Star Core, Galaxy Holo Projector, Stellar Lure Catalyst",
+    "translation": "用于：冷原子、人造星核、银河全息投影台、星界诱引催化剂"
   },
   "uses.singulo.steel_blend": {
     "source": "Used in: Steel Ingot",
@@ -18999,6 +18999,10 @@
     "source": "Floor and railing of the Astronomical Observatory. Can be swapped for a Multiblock Port.",
     "translation": "天文观测站的地板与栏杆。可替换为多方块输入输出端口。"
   },
+  "desc.singulo.stellar_lure_catalyst": {
+    "source": "A stage 5 high-threat lure catalyst sealed with starlight. It starts a Lure Beacon only in a world whose Astronomical Observatory has recorded all five galaxy forms and a gravitational wave. Raiders have 62% more health and 38% more attack, and every wave comes from one more direction. Each reward roll draws ruin materials 3 times, with an 18% chance of Tactical Composite, 18% of a defense material and 35% of Stardust. One is used per defense.",
+    "translation": "封入星光的阶段5高威胁诱引催化剂。只有在天文观测站已记录全部5种星系形态与引力波的世界中，才能启动诱引信标。部队的生命值提高62%，攻击提高38%，每一波都会再多从一个方向来袭。每次奖励抽取会抽遗迹材料3次，并有18%的概率获得战术复合材、18%获得防御材料、35%获得星尘。每次启动消耗1个。"
+  },
   "desc.singulo.telescope_mount": {
     "source": "Holds up the telescope of the Astronomical Observatory.",
     "translation": "支撑天文观测站望远镜的支架。"
@@ -19111,6 +19115,10 @@
     "source": "%s runs",
     "translation": "%s次"
   },
+  "gui.singulo.lure_beacon.log.stellar": {
+    "source": "Stellar",
+    "translation": "星界"
+  },
   "gui.singulo.lure_beacon.log.threat": {
     "source": "High threat",
     "translation": "高威胁"
@@ -19118,6 +19126,14 @@
   "gui.singulo.lure_beacon.medic_memory": {
     "source": "A Medic Android design memory was found in the commander's wreck (reward slots)",
     "translation": "从指挥官的残骸中找到了支援型仿生人的设计存储器（奖励栏）"
+  },
+  "gui.singulo.lure_beacon.problem.stellar_records": {
+    "source": "Record all five galaxy forms and a gravitational wave at an Astronomical Observatory first",
+    "translation": "请先在天文观测站记录全部5种星系形态与引力波"
+  },
+  "gui.singulo.lure_beacon.start_stellar": {
+    "source": "Stellar defense started (stage %s): the strongest force, from more directions. Wave 1 arrives in %s s",
+    "translation": "星界防卫战已开始（阶段%s）。部队最强，并从更多方向来袭。%s秒后第1波到来"
   },
   "howto.singulo.high_threat_lure_catalyst_5": {
     "source": "Made in: Precision Assembler (stage 5)",
@@ -19324,8 +19340,8 @@
     "translation": "安卓会把范围内诱引信标的重建标记处的方块按原位置和朝向放回。优先使用信标奖励栏中夺回的物品，没有时从物资交接点取用"
   },
   "guide.singulo.genesis.observatory.body": {
-    "source": "Lay a 5×5 deck, raise a low railing of deck blocks with interferometer arms at the four corners, and build the telescope in the middle (mount, two tube sections, objective). The core sits in the middle of the front railing. A Holo Projector shows the shape. Multiblock Ports placed instead of deck blocks take in power.\nOn a clear Overworld night with open sky above the objective, it uses power (20 kFE/t) to observe for 60 seconds at a time and gathers space records: Genesis galaxies not yet catalogued (recording their form, and grand galaxies grown with a nether star), otherwise tonight's moon phase. If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.\nTuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks (48 after recording a grand galaxy) a mild effect: Haste for spiral, Speed for barred, Night Vision for elliptical, Conduit Power for ring and Luck for irregular, all level I.",
-    "translation": "在5×5的地板上，用地板方块立起低矮的栏杆，四角立起干涉仪臂，中央组装望远镜（支架、两节镜筒、物镜）。核心位于前侧栏杆的中央。可以用全息投影仪投影结构。在地板的位置放置多方块输入输出端口即可输入电力。\n在主世界晴朗的夜晚，物镜上方能看到天空时，会消耗电力（20 kFE/t），每次60秒进行观测并收集宇宙记录。若有尚未编入目录的创世炉星系就观测它（记录形态，以及用下界之星培育的大型星系），否则观测当晚的月相。若在任意创世炉诞生星系时观测站正在运作，也会记录引力波。\n调谐到已记录的形态后（4 kFE/t），会持续给予周围32格（记录大型星系后为48格）内的玩家轻微效果：旋涡为急迫、棒旋为迅捷、椭圆为夜视、环状为潮涌能量、不规则为幸运（均为 I 级）。"
+    "source": "Lay a 5×5 deck, raise a low railing of deck blocks with interferometer arms at the four corners, and build the telescope in the middle (mount, two tube sections, objective). The core sits in the middle of the front railing. A Holo Projector shows the shape. Multiblock Ports placed instead of deck blocks take in power.\nOn a clear Overworld night with open sky above the objective, it uses power (20 kFE/t) to observe for 60 seconds at a time and gathers space records: Genesis galaxies not yet catalogued (recording their form, and grand galaxies grown with a nether star), otherwise tonight's moon phase. If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.\nTuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks (48 after recording a grand galaxy) a mild effect: Haste for spiral, Speed for barred, Night Vision for elliptical, Conduit Power for ring and Luck for irregular, all level I.\nOnce all five galaxy forms and a gravitational wave are recorded, the Stellar Lure Catalyst can start a Lure Beacon: the hardest defense, with richer rewards.",
+    "translation": "在5×5的地板上，用地板方块立起低矮的栏杆，四角立起干涉仪臂，中央组装望远镜（支架、两节镜筒、物镜）。核心位于前侧栏杆的中央。可以用全息投影仪投影结构。在地板的位置放置多方块输入输出端口即可输入电力。\n在主世界晴朗的夜晚，物镜上方能看到天空时，会消耗电力（20 kFE/t），每次60秒进行观测并收集宇宙记录。若有尚未编入目录的创世炉星系就观测它（记录形态，以及用下界之星培育的大型星系），否则观测当晚的月相。若在任意创世炉诞生星系时观测站正在运作，也会记录引力波。\n调谐到已记录的形态后（4 kFE/t），会持续给予周围32格（记录大型星系后为48格）内的玩家轻微效果：旋涡为急迫、棒旋为迅捷、椭圆为夜视、环状为潮涌能量、不规则为幸运（均为 I 级）。\n记录全部5种星系形态与引力波后，就能用星界诱引催化剂启动诱引信标。这是最强的防卫战，奖励也更多。"
   },
   "guide.singulo.genesis.observatory.title": {
     "source": "Astronomical Observatory",
@@ -19363,6 +19379,10 @@
     "source": "Made in: Crafting Table (stage 5)",
     "translation": "制作：工作台（阶段5）"
   },
+  "howto.singulo.stellar_lure_catalyst": {
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
+  },
   "howto.singulo.telescope_mount": {
     "source": "Made in: Crafting Table (stage 5)",
     "translation": "制作：工作台（阶段5）"
@@ -19382,6 +19402,10 @@
   "item.singulo.medic_android_spawn_egg": {
     "source": "Medic Android Spawn Egg",
     "translation": "支援型仿生人刷怪蛋"
+  },
+  "item.singulo.stellar_lure_catalyst": {
+    "source": "Stellar Lure Catalyst",
+    "translation": "星界诱引催化剂"
   },
   "jei.singulo.mb.observatory": {
     "source": "5×5×5. Observes on clear nights (20 kFE/t, 60 s each). Tuning uses 4 kFE/t.",
@@ -19467,6 +19491,10 @@
     "source": "Floor of the Astronomical Observatory.",
     "translation": "天文观测站的地板。"
   },
+  "summary.singulo.stellar_lure_catalyst": {
+    "source": "Starts the hardest defense once the space records are complete.",
+    "translation": "宇宙记录齐全后，可以开始最强的防卫战。"
+  },
   "summary.singulo.telescope_mount": {
     "source": "Mount of the observatory telescope.",
     "translation": "观测站望远镜的支架。"
@@ -19486,6 +19514,10 @@
   "uses.singulo.gravitational_wave_detector": {
     "source": "Used in: Observatory Core",
     "translation": "用于：天文观测站核心"
+  },
+  "uses.singulo.high_threat_lure_catalyst_5": {
+    "source": "Used in: Stellar Lure Catalyst",
+    "translation": "用于：星界诱引催化剂"
   },
   "uses.singulo.holo_projector": {
     "source": "Used in: Galaxy Holo Projector",

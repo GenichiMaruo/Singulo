@@ -11880,8 +11880,8 @@
     "translation": "용도: 특이점 코어, 원초의 씨앗"
   },
   "uses.singulo.artificial_star_core": {
-    "source": "Used in: Genesis Core, Primordial Seed, Grand Galaxy Holo Projector",
-    "translation": "사용처: 창세로 코어, 원초의 씨앗, 대형 은하 홀로 투영대"
+    "source": "Used in: Genesis Core, Primordial Seed, Grand Galaxy Holo Projector, Stellar Lure Catalyst",
+    "translation": "사용처: 창세로 코어, 원초의 씨앗, 대형 은하 홀로 투영대, 성계 유인 촉매"
   },
   "uses.singulo.basic_circuit": {
     "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 65 more",
@@ -12324,8 +12324,8 @@
     "translation": "사용처: 데이터 카드(관측 로그)"
   },
   "uses.singulo.optical_lattice_substrate": {
-    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 36 more",
-    "translation": "사용처: 대형 백팩 업그레이드, 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 위상 동기판 외 36개"
+    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 37 more",
+    "translation": "사용처: 대형 백팩 업그레이드, 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 위상 동기판 외 37개"
   },
   "uses.singulo.phase_sync_plate": {
     "source": "Used in: Time Crystal Catalyst, Warden Breaker Module",
@@ -12420,8 +12420,8 @@
     "translation": "사용처: 사건의 지평선 실드 타워"
   },
   "uses.singulo.stardust": {
-    "source": "Used in: Cold Atoms, Artificial Star Core, Galaxy Holo Projector",
-    "translation": "사용처: 냉각 원자, 인공 항성 코어, 은하 홀로 투영대"
+    "source": "Used in: Cold Atoms, Artificial Star Core, Galaxy Holo Projector, Stellar Lure Catalyst",
+    "translation": "사용처: 냉각 원자, 인공 항성 코어, 은하 홀로 투영대, 성계 유인 촉매"
   },
   "uses.singulo.steel_blend": {
     "source": "Used in: Steel Ingot",
@@ -18999,6 +18999,10 @@
     "source": "Floor and railing of the Astronomical Observatory. Can be swapped for a Multiblock Port.",
     "translation": "천문 관측소의 바닥과 난간. 멀티블록 반입출 포트로 바꿀 수 있다."
   },
+  "desc.singulo.stellar_lure_catalyst": {
+    "source": "A stage 5 high-threat lure catalyst sealed with starlight. It starts a Lure Beacon only in a world whose Astronomical Observatory has recorded all five galaxy forms and a gravitational wave. Raiders have 62% more health and 38% more attack, and every wave comes from one more direction. Each reward roll draws ruin materials 3 times, with an 18% chance of Tactical Composite, 18% of a defense material and 35% of Stardust. One is used per defense.",
+    "translation": "별빛을 봉인한 5단계 고위협 유인 촉매. 천문 관측소에서 은하의 다섯 형태와 중력파를 모두 기록한 월드에서만 유인 비콘을 시작할 수 있습니다. 부대의 체력은 62%, 공격력은 38% 오르고, 모든 웨이브가 한 방향 더에서 옵니다. 보상 추첨 1회마다 유적 재료를 3번 뽑고, 18% 확률로 전술 복합재, 18% 확률로 방어 재료, 35% 확률로 별가루가 나옵니다. 시작할 때마다 1개를 씁니다."
+  },
   "desc.singulo.telescope_mount": {
     "source": "Holds up the telescope of the Astronomical Observatory.",
     "translation": "천문 관측소의 망원경을 받치는 받침대."
@@ -19111,6 +19115,10 @@
     "source": "%s runs",
     "translation": "%s회"
   },
+  "gui.singulo.lure_beacon.log.stellar": {
+    "source": "Stellar",
+    "translation": "성계"
+  },
   "gui.singulo.lure_beacon.log.threat": {
     "source": "High threat",
     "translation": "고위협"
@@ -19118,6 +19126,14 @@
   "gui.singulo.lure_beacon.medic_memory": {
     "source": "A Medic Android design memory was found in the commander's wreck (reward slots)",
     "translation": "지휘관의 잔해에서 지원형 안드로이드의 설계 메모리를 찾았습니다(보상 칸)"
+  },
+  "gui.singulo.lure_beacon.problem.stellar_records": {
+    "source": "Record all five galaxy forms and a gravitational wave at an Astronomical Observatory first",
+    "translation": "먼저 천문 관측소에서 은하의 다섯 형태와 중력파를 기록하세요"
+  },
+  "gui.singulo.lure_beacon.start_stellar": {
+    "source": "Stellar defense started (stage %s): the strongest force, from more directions. Wave 1 arrives in %s s",
+    "translation": "성계 방어전 시작(%s단계). 가장 강한 부대가 더 많은 방향에서 옵니다. 첫 웨이브가 %s초 후 옵니다"
   },
   "howto.singulo.high_threat_lure_catalyst_5": {
     "source": "Made in: Precision Assembler (stage 5)",
@@ -19324,8 +19340,8 @@
     "translation": "범위 안 유인 비컨의 재건 표시 위치에 안드로이드가 블록을 원래 위치와 방향으로 다시 놓는다. 비컨 보상 칸에 되찾은 물건을 먼저 쓰고, 없으면 자재 인계 지점에서 가져온다"
   },
   "guide.singulo.genesis.observatory.body": {
-    "source": "Lay a 5×5 deck, raise a low railing of deck blocks with interferometer arms at the four corners, and build the telescope in the middle (mount, two tube sections, objective). The core sits in the middle of the front railing. A Holo Projector shows the shape. Multiblock Ports placed instead of deck blocks take in power.\nOn a clear Overworld night with open sky above the objective, it uses power (20 kFE/t) to observe for 60 seconds at a time and gathers space records: Genesis galaxies not yet catalogued (recording their form, and grand galaxies grown with a nether star), otherwise tonight's moon phase. If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.\nTuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks (48 after recording a grand galaxy) a mild effect: Haste for spiral, Speed for barred, Night Vision for elliptical, Conduit Power for ring and Luck for irregular, all level I.",
-    "translation": "5×5 바닥판 위에 바닥판으로 낮은 난간을 세우고 네 모서리에 간섭계 팔을 세운 뒤, 가운데에 망원경(받침대·경통 2단·대물렌즈)을 짓는다. 코어는 앞쪽 난간의 가운데에 둔다. 홀로그램 투영기로 형태를 비출 수 있다. 바닥판 대신 멀티블록 반입출 포트를 두면 전력을 넣을 수 있다.\n오버월드의 맑은 밤에 대물렌즈 위로 하늘이 보이면 전력(20 kFE/t)을 써서 하나에 60초씩 관측하고 우주 기록을 모은다. 아직 목록에 없는 창세로의 은하가 있으면 그것을(형태와, 네더의 별로 키운 거대 은하를 기록), 없으면 그날 밤의 달의 위상을 관측한다. 관측소가 작동하는 동안 어느 창세로에서든 은하가 태어나면 중력파도 기록한다.\n기록한 형태에 맞추면(4 kFE/t) 주변 32블록(거대 은하를 기록하면 48)의 플레이어에게 약한 효과를 계속 준다: 나선은 성급함, 막대나선은 신속, 타원은 야간 투시, 고리는 전달체의 힘, 불규칙은 행운(모두 I)."
+    "source": "Lay a 5×5 deck, raise a low railing of deck blocks with interferometer arms at the four corners, and build the telescope in the middle (mount, two tube sections, objective). The core sits in the middle of the front railing. A Holo Projector shows the shape. Multiblock Ports placed instead of deck blocks take in power.\nOn a clear Overworld night with open sky above the objective, it uses power (20 kFE/t) to observe for 60 seconds at a time and gathers space records: Genesis galaxies not yet catalogued (recording their form, and grand galaxies grown with a nether star), otherwise tonight's moon phase. If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.\nTuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks (48 after recording a grand galaxy) a mild effect: Haste for spiral, Speed for barred, Night Vision for elliptical, Conduit Power for ring and Luck for irregular, all level I.\nOnce all five galaxy forms and a gravitational wave are recorded, the Stellar Lure Catalyst can start a Lure Beacon: the hardest defense, with richer rewards.",
+    "translation": "5×5 바닥판 위에 바닥판으로 낮은 난간을 세우고 네 모서리에 간섭계 팔을 세운 뒤, 가운데에 망원경(받침대·경통 2단·대물렌즈)을 짓는다. 코어는 앞쪽 난간의 가운데에 둔다. 홀로그램 투영기로 형태를 비출 수 있다. 바닥판 대신 멀티블록 반입출 포트를 두면 전력을 넣을 수 있다.\n오버월드의 맑은 밤에 대물렌즈 위로 하늘이 보이면 전력(20 kFE/t)을 써서 하나에 60초씩 관측하고 우주 기록을 모은다. 아직 목록에 없는 창세로의 은하가 있으면 그것을(형태와, 네더의 별로 키운 거대 은하를 기록), 없으면 그날 밤의 달의 위상을 관측한다. 관측소가 작동하는 동안 어느 창세로에서든 은하가 태어나면 중력파도 기록한다.\n기록한 형태에 맞추면(4 kFE/t) 주변 32블록(거대 은하를 기록하면 48)의 플레이어에게 약한 효과를 계속 준다: 나선은 성급함, 막대나선은 신속, 타원은 야간 투시, 고리는 전달체의 힘, 불규칙은 행운(모두 I).\n은하의 다섯 형태와 중력파를 모두 기록하면 성계 유인 촉매로 유인 비콘을 시작할 수 있다. 가장 강한 방어전이며 보상도 많다."
   },
   "guide.singulo.genesis.observatory.title": {
     "source": "Astronomical Observatory",
@@ -19363,6 +19379,10 @@
     "source": "Made in: Crafting Table (stage 5)",
     "translation": "제작: 작업대(5단계)"
   },
+  "howto.singulo.stellar_lure_catalyst": {
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
+  },
   "howto.singulo.telescope_mount": {
     "source": "Made in: Crafting Table (stage 5)",
     "translation": "제작: 작업대(5단계)"
@@ -19382,6 +19402,10 @@
   "item.singulo.medic_android_spawn_egg": {
     "source": "Medic Android Spawn Egg",
     "translation": "지원형 안드로이드 생성 알"
+  },
+  "item.singulo.stellar_lure_catalyst": {
+    "source": "Stellar Lure Catalyst",
+    "translation": "성계 유인 촉매"
   },
   "jei.singulo.mb.observatory": {
     "source": "5×5×5. Observes on clear nights (20 kFE/t, 60 s each). Tuning uses 4 kFE/t.",
@@ -19467,6 +19491,10 @@
     "source": "Floor of the Astronomical Observatory.",
     "translation": "천문 관측소의 바닥."
   },
+  "summary.singulo.stellar_lure_catalyst": {
+    "source": "Starts the hardest defense once the space records are complete.",
+    "translation": "우주 기록이 갖춰지면 가장 강한 방어전을 시작한다."
+  },
   "summary.singulo.telescope_mount": {
     "source": "Mount of the observatory telescope.",
     "translation": "관측소 망원경의 받침대."
@@ -19486,6 +19514,10 @@
   "uses.singulo.gravitational_wave_detector": {
     "source": "Used in: Observatory Core",
     "translation": "사용처: 천문 관측소 코어"
+  },
+  "uses.singulo.high_threat_lure_catalyst_5": {
+    "source": "Used in: Stellar Lure Catalyst",
+    "translation": "사용처: 성계 유인 촉매"
   },
   "uses.singulo.holo_projector": {
     "source": "Used in: Galaxy Holo Projector",

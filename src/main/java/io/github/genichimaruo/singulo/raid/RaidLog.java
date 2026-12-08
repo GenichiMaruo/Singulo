@@ -31,7 +31,7 @@ public final class RaidLog {
     public int bestWave, bestStage, runs;
     /** 今回の防衛戦（していなければ、いちばん新しい防衛戦）。 */
     public int runStage;
-    public boolean runThreat, running;
+    public boolean runThreat, runStellar, running;
     public final List<Wave> waves = new ArrayList<>();
     public final List<Killer> killers = new ArrayList<>();
     public final List<Run> history = new ArrayList<>();
@@ -63,14 +63,23 @@ public final class RaidLog {
         }
     }
 
-    public record Run(int stage, boolean threat, int wave, int end, long peakFe, int kills) {}
+    public record Run(int stage, boolean threat, int wave, int end, long peakFe, int kills, boolean stellar) {
+        public Run(int stage, boolean threat, int wave, int end, long peakFe, int kills) {
+            this(stage, threat, wave, end, peakFe, kills, false);
+        }
+    }
 
     // ------------------------------------------------------------------ 記録する
 
     public void beginRun(int stage, boolean threat) {
+        beginRun(stage, threat, false);
+    }
+
+    public void beginRun(int stage, boolean threat, boolean stellar) {
         running = true;
         runStage = stage;
         runThreat = threat;
+        runStellar = stellar;
         runs++;
         waves.clear();
         killers.clear();
@@ -142,7 +151,7 @@ public final class RaidLog {
         running = false;
         long peak = waves.stream().mapToLong(w -> w.peakFe).max().orElse(0);
         int kills = killers.stream().mapToInt(k -> k.kills).sum();
-        history.add(new Run(runStage, runThreat, wave, end, peak, kills));
+        history.add(new Run(runStage, runThreat, wave, end, peak, kills, runStellar));
         while (history.size() > RUNS) history.remove(0);
     }
 
@@ -177,6 +186,7 @@ public final class RaidLog {
         t.putInt("runs", runs);
         t.putInt("run_stage", runStage);
         t.putBoolean("run_threat", runThreat);
+        if (runStellar) t.putBoolean("run_stellar", true);
         t.putBoolean("running", running);
         ListTag ws = new ListTag();
         for (Wave w : waves) {
@@ -203,6 +213,7 @@ public final class RaidLog {
             CompoundTag rt = new CompoundTag();
             rt.putInt("stage", r.stage);
             rt.putBoolean("threat", r.threat);
+            if (r.stellar) rt.putBoolean("stellar", true);
             rt.putInt("wave", r.wave);
             rt.putInt("end", r.end);
             rt.putLong("peak", r.peakFe);
@@ -219,6 +230,7 @@ public final class RaidLog {
         runs = Math.max(0, t.getInt("runs"));
         runStage = t.getInt("run_stage");
         runThreat = t.getBoolean("run_threat");
+        runStellar = t.getBoolean("run_stellar");
         running = t.getBoolean("running");
         waves.clear();
         for (Tag tag : t.getList("waves", Tag.TAG_COMPOUND)) {
@@ -249,7 +261,7 @@ public final class RaidLog {
             if (history.size() >= RUNS) break;
             CompoundTag rt = (CompoundTag) tag;
             history.add(new Run(rt.getInt("stage"), rt.getBoolean("threat"), rt.getInt("wave"), rt.getInt("end"),
-                    Math.max(0, rt.getLong("peak")), Math.max(0, rt.getInt("kills"))));
+                    Math.max(0, rt.getLong("peak")), Math.max(0, rt.getInt("kills")), rt.getBoolean("stellar")));
         }
     }
 

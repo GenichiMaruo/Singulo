@@ -2885,6 +2885,9 @@ ANIMATED_ITEMS = {
     **{f'high_threat_lure_catalyst_{n}': (lambda t, n=n: __import__('raid_art').lure_catalyst_threat(n, t),
                                           __import__('raid_art').THREAT_FRAMES, __import__('raid_art').THREAT_TICKS)
        for n in range(2, 6)},
+    # 星界の誘引触媒（0.26.0）: 段階5の高脅威の絵に、星明かりの淡い青白いオーラと、またたく星
+    'stellar_lure_catalyst': (lambda t: __import__('raid_art').lure_catalyst_stellar(t),
+                              __import__('raid_art').THREAT_FRAMES, __import__('raid_art').THREAT_TICKS),
 }
 
 

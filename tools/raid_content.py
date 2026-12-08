@@ -303,6 +303,15 @@ def _rare(names, chance, mid):
 
 
 THREAT_MAIN_ROLLS = 2
+# 高脅威の体力・攻撃（RaidWaves.THREAT_*）。星界はこの上に astro_content.STELLAR_* を掛ける
+THREAT_HEALTH_PERCENT_TOTAL, THREAT_ATTACK_PERCENT_TOTAL = 125, 115
+# 星界の防衛戦（0.26.0）の報酬表 raid/stellar: 段階5の遺構の素材を3回、戦術複合材・守りの素材・星屑をそれぞれの確率で
+STELLAR_MAIN_ROLLS, STELLAR_COMPOSITE_PERCENT, STELLAR_DEFENSE_PERCENT, STELLAR_STARDUST_PERCENT = 3, 18, 18, 35
+
+
+def _chance(names, percent, mid, lo=1, hi=1):
+    return {'rolls': 1, 'conditions': [{'condition': 'minecraft:random_chance', 'chance': percent / 100}],
+            'entries': [_entry(m, lo, hi, 1, mid) for m in names]}
 
 
 def loot(write_json, data, mid):
@@ -321,6 +330,12 @@ def loot(write_json, data, mid):
                    {'type': 'minecraft:chest', 'pools': [dict(main, rolls=THREAT_MAIN_ROLLS),
                                                          _rare(['戦術複合材'], COMPOSITE_CHANCE[stage], mid),
                                                          threat_defense]})
+        if stage == 5:
+            write_json(data / 'loot_table' / 'raid' / 'stellar.json',
+                       {'type': 'minecraft:chest', 'pools': [dict(main, rolls=STELLAR_MAIN_ROLLS),
+                                                             _chance(['戦術複合材'], STELLAR_COMPOSITE_PERCENT, mid),
+                                                             _chance(DEFENSE_MATERIALS, STELLAR_DEFENSE_PERCENT, mid),
+                                                             _chance(['星屑'], STELLAR_STARDUST_PERCENT, mid, 1, 3)]})
 
 
 def tags(write_json, data):

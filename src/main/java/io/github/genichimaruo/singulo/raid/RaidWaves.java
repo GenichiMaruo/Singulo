@@ -47,6 +47,8 @@ public final class RaidWaves {
     public static final double BREAKER_HEALTH = 2.5, BREAKER_ATTACK = 1.5, BREAKER_SCALE = 0.35, BREAKER_SPEED = 0.15;
     /** 高脅威の誘引触媒の防衛戦で、部隊の体力と攻撃に掛ける倍率（報酬は loot_table raid/threat_N で増える）。 */
     public static final double THREAT_HEALTH = 1.25, THREAT_ATTACK = 1.15;
+    /** 星界の防衛戦（0.26.0）で、高脅威の上にさらに掛ける体力・攻撃の倍率。 */
+    public static final double STELLAR_HEALTH = 1.3, STELLAR_ATTACK = 1.2;
     /** 隠し型が混ざり始める波（段階4・5。ほかの段階には出ない）。 */
     public static final int HIDDEN_FROM_STAGE4 = 10, HIDDEN_FROM_STAGE5 = 6;
     /** 指揮官の増援の数（段階に足す）。 */
@@ -225,7 +227,12 @@ public final class RaidWaves {
      * 波の開始時に決め、予告と降下位置に同じ方向を使う。
      */
     public static List<Float> directions(int wave, RandomSource random) {
-        int n = directionCount(wave);
+        return directions(wave, random, false);
+    }
+
+    /** 来る方向。星界の防衛戦は、どの波ももう1方向から来る。 */
+    public static List<Float> directions(int wave, RandomSource random, boolean stellar) {
+        int n = directionCount(wave) + (stellar ? 1 : 0);
         List<Float> out = new ArrayList<>();
         float base = random.nextFloat() * 360;
         for (int i = 0; i < n; i++) {

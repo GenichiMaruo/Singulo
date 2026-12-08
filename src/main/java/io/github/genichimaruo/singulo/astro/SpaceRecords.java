@@ -75,6 +75,11 @@ public class SpaceRecords extends SavedData {
         return (bits & 0b11111) == 0b11111;
     }
 
+    /** 星界の誘引触媒が使えるか（銀河の5つの形と重力波を記録した）。 */
+    public boolean stellarReady() {
+        return formsComplete() && has(GRAVITY_WAVE);
+    }
+
     /** 形の記録の名前に使う、銀河の形の ID（galaxy.singulo.form.*）。 */
     public static final String[] FORM_IDS = {"spiral", "barred", "elliptical", "ring", "irregular"};
 
