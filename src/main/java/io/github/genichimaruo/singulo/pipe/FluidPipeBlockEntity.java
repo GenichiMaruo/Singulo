@@ -272,7 +272,7 @@ public class FluidPipeBlockEntity extends io.github.genichimaruo.singulo.compat.
         }
     }
 
-    void invalidateNetwork() {
+    public void invalidateNetwork() {
         if (network != null) {
             network.invalidate();
         }

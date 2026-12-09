@@ -114,6 +114,7 @@ public class RecipeRackBlockEntity extends WorkLinkedBlockEntity {
         super.onBroken(level);
         for (int i = 0; i < SLOTS; i++) {
             Block.popResource(level, worldPosition, items.getStackInSlot(i));
+            items.setStackInSlot(i, ItemStack.EMPTY);
         }
     }
 

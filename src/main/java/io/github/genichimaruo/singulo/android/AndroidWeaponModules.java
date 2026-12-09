@@ -2,7 +2,7 @@ package io.github.genichimaruo.singulo.android;
 
 import io.github.genichimaruo.singulo.android.AndroidWeaponModuleItem.Kind;
 import java.util.Set;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -46,6 +46,11 @@ public final class AndroidWeaponModules {
     public static void onIncoming(LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof RuinAndroid guard && guard.isGuard() && guard.upgrades().attack() > 0) {
             event.setAmount(event.getAmount() * guard.upgrades().attackMultiplier());
+        }
+        // 支援型の鼓舞（力の効果）: 護衛のアンドロイドの攻撃を上げる（アンドロイドの技は攻撃力の値を使わないので、ここで掛ける）
+        if (event.getSource().getEntity() instanceof RuinAndroid guard && guard.isGuard()) {
+            var boost = guard.getEffect(net.minecraft.world.effect.MobEffects.STRENGTH);
+            if (boost != null) event.setAmount(event.getAmount() * (1 + MedicAndroid.RALLY_ATTACK * (boost.getAmplifier() + 1)));
         }
         RuinAndroid a = attacker(event.getSource());
         if (a == null || !(a.level() instanceof ServerLevel level)) return;

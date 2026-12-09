@@ -105,6 +105,13 @@ public final class Stage5WormholeGameTests {
         st.automationItems().insertItem(1, pair[1], false);
         st.automationItems().insertItem(2, new ItemStack(item("exotic_matter"), 4), false);
         st.automationItems().insertItem(WormholeStabilizerBlockEntity.SLOT_CASING, new ItemStack(item("wormhole_mouth_casing"), 2), false);
+        helper.runAtTickTime(6, () -> {
+            var removed = st.items().extractItem(0, 1, false);
+            helper.assertTrue(st.items().getStackInSlot(WormholeStabilizerBlockEntity.SLOT_FUEL).getCount() == 2
+                    && st.items().getStackInSlot(WormholeStabilizerBlockEntity.SLOT_CASING).getCount() == 1,
+                    "片方の口を外した際に、その口に使う素材だけが返らなかった");
+            st.automationItems().insertItem(0, removed, false);
+        });
         helper.succeedWhen(() -> {
             for (int i = 0; i < 2; i++) {
                 ItemStack s = st.items().getStackInSlot(i);

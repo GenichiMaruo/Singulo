@@ -609,7 +609,7 @@ public class JetForgeBlockEntity extends io.github.genichimaruo.singulo.compat.L
         if (bh == BH_ACTIVE) {
             gravity(level);
         }
-        if (bh == BH_IGNITING && !formed) {
+        if (bh == BH_IGNITING && !formed && !unloaded) {
             abortIgnition(level, "gui.singulo.jet_forge.ignition_broken");
         }
         if (phase != IDLE || bh == BH_IGNITING) {
@@ -788,7 +788,10 @@ public class JetForgeBlockEntity extends io.github.genichimaruo.singulo.compat.L
             markSync();
         }
         if (ignitionCharged && ignitionElapsed >= IGNITION_SEQUENCE_TICKS) {
-            items.extractItem(SLOT_CORE, 1, false);
+            if (!hasSeed() || items.extractItem(SLOT_CORE, 1, false).isEmpty()) {
+                abortIgnition(level, "gui.singulo.jet_forge.ignition_failed");
+                return;
+            }
             bh = BH_ACTIVE;
             bhMass = CORE_MASS;
             ignitionStored = 0;
@@ -1437,12 +1440,13 @@ public class JetForgeBlockEntity extends io.github.genichimaruo.singulo.compat.L
     /** 炉心のブラックホールを、拘束されたまま炉心の中心に野良ブラックホールとして残す（中心のブロックは置き換える）。 */
     private void leaveRemnant(ServerLevel level) {
         BlockPos c = BlockPos.containing(JetForgeLayout.core(worldPosition, back));
+        bh = BH_NONE;
+        if (!io.github.genichimaruo.singulo.reactor.EventHorizonTargets.mayLeaveRemnant(level, c)) return;
         level.setBlock(c, io.github.genichimaruo.singulo.registry.SinguloBlocks.ROGUE_BLACK_HOLE.get().defaultBlockState(), Block.UPDATE_ALL);
         if (level.getBlockEntity(c) instanceof io.github.genichimaruo.singulo.reactor.RogueBlackHoleBlockEntity rogue) {
             rogue.setCore(bhMass, 0);
             rogue.setStable(true);
         }
-        bh = BH_NONE;
         tellNear(level, "gui.singulo.jet_forge.remnant");
     }
 

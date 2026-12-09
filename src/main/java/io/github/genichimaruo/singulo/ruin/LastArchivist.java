@@ -1410,6 +1410,9 @@ public class LastArchivist extends RuinBoss {
         if (level() instanceof ServerLevel level) {
             clearTide(level);
             if (reason.shouldDestroy()) {
+                if (home != null && level.isLoaded(home) && level.getBlockEntity(home) instanceof SealConsoleBlockEntity console) {
+                    console.bossRemoved(getUUID());
+                }
                 clearFloor(level);                     // 倒されて演出が終わったとき・消されたとき（チャンクの読み込み直しでは残す）
             }
         }
@@ -1444,7 +1447,9 @@ public class LastArchivist extends RuinBoss {
 
     @Override
     public void die(DamageSource source) {
+        boolean wasDead = dead;
         super.die(source);
+        if (wasDead || !dead) return;
         setMove(NONE, 0);
         lowerShield(true);
         if (level() instanceof ServerLevel level) {

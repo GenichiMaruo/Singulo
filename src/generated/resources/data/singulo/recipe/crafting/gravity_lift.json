@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GZG",
+    "CEC",
+    "SBS"
+  ],
+  "key": {
+    "G": "#c:glass_blocks/colorless",
+    "Z": "singulo:zero_gravity_block",
+    "C": "singulo:superconducting_coil",
+    "E": "#c:ender_pearls",
+    "S": "#c:plates/steel",
+    "B": "singulo:basic_circuit"
+  },
+  "result": {
+    "id": "singulo:gravity_lift",
+    "count": 1
+  }
+}

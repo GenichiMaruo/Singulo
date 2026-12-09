@@ -407,6 +407,7 @@ public class FoodPrinterBlockEntity extends io.github.genichimaruo.singulo.compa
     public void onBroken(Level level) {
         for (int i = 0; i < SLOTS; i++) {
             Block.popResource(level, worldPosition, items.getStackInSlot(i));
+            items.setStackInSlot(i, ItemStack.EMPTY);
         }
     }
 

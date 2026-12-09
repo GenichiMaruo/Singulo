@@ -65,6 +65,16 @@
         ]
       }
     },
+    "android_memory_medic": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "singulo:android_memory_medic"
+          }
+        ]
+      }
+    },
     "android_memory_saber": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {

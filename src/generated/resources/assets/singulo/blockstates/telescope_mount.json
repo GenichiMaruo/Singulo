@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "formed=false": {
+      "model": "singulo:block/telescope_mount"
+    },
+    "formed=true": {
+      "model": "singulo:block/telescope_mount"
+    }
+  }
+}

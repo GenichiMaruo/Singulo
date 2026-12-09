@@ -41,10 +41,15 @@ TOPIC_ICONS = {
     'power.sides': 'multiblock_port',
     'power.relocation': 'relocation_wrench',
     'power.wormhole': 'wormhole_port',
+    'power.diagnostics': 'desk_monitor',
     'power.capacity': 'capacity_upgrade_1',
+    'power.lift': 'gravity_lift',
+    'power.status_display': 'status_lamp',
+    'androids.standby_dock': 'standby_dock',
 
     'ruins.list': 'explorer_compass',
     'ruins.compass': 'explorer_compass',
+    'ruins.drop_pod': 'program_card',
     'ruins.records': 'crystal_memory',
     'ruins.antechamber': 'ruin_relay',
 
@@ -58,6 +63,7 @@ TOPIC_ICONS = {
     'androids.farm': 'android_farming_upgrade',
     'androids.trouble': 'android_supply_port',
     'androids.program': 'program_card',
+    'androids.factory_controller': 'factory_controller',
     'androids.upgrade': 'android_upgrade_bench',
     'androids.jam': 'portable_jammer',
 
@@ -77,6 +83,8 @@ TOPIC_ICONS = {
     'genesis.birth': 'genesis_core',
     'genesis.synth': 'singularity_core',
     'genesis.galaxies': 'genesis_pylon',
+    'genesis.projector': 'galaxy_projector',
+    'genesis.observatory': 'observatory_core',
 
     'jet_forge.build': 'jet_forge_core',
     'jet_forge.run': 'jet_forge_confinement_coil',
@@ -203,6 +211,7 @@ BLUEPRINTS = {
     'stage5.reactor': 'penrose_reactor', 'romance.shield': 'event_horizon_shield',
     'romance.tipler': 'tipler_cylinder', 'genesis.build': 'genesis_engine',
     'jet_forge.build': 'accretion_jet_forge', 'cosmic.production': 'tidal_spindle',
+    'genesis.observatory': 'observatory',
 }
 
 # Machine instructions follow industrial progress. The tower's assembly drawing is
@@ -211,7 +220,7 @@ CHAPTER_STAGES = {
     'stage2': 2, 'stage3': 3, 'stage4': 4, 'stage5': 5, 'catalysts': 2, 'drones': 2,
     'factory_expansion': 4, 'romance': 5, 'cosmic': 5, 'food': 2, 'base_defense': 2,
 }
-PAGE_STAGES = {'stage2.tower': 1, 'power.wormhole': 5, 'power.capacity': 2, 'fluids.drone': 2,
+PAGE_STAGES = {'stage2.tower': 1, 'power.wormhole': 5, 'power.capacity': 2, 'power.lift': 3, 'fluids.drone': 2,
                'catalysts.time': 4, 'factory_expansion.limits': 5}
 
 # Advancement IDs record personal discoveries. An item/ entry also accepts equipment
@@ -234,6 +243,8 @@ PAGE_DISCOVERIES = {
     'genesis.birth': ['genesis_formed', 'genesis_birth'],
     'genesis.galaxies': ['genesis_birth'],
     'genesis.synth': ['genesis_birth'],
+    'genesis.projector': ['genesis_birth'],
+    'genesis.observatory': ['genesis_birth'],
     'factory_expansion.probes': ['probe', 'item/probe_station'],
     'androids.first': ANDROID_WORK, 'androids.routes': ANDROID_WORK, 'androids.work': ANDROID_WORK,
     'androids.process': ANDROID_WORK, 'androids.farm': ANDROID_WORK, 'androids.trouble': ANDROID_WORK,

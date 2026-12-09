@@ -12,4 +12,9 @@ public final class JsonComponents {
         return ComponentSerialization.CODEC.encodeStart(registries.createSerializationContext(JsonOps.INSTANCE), component)
                 .getOrThrow().toString();
     }
+
+    public static Component fromJson(String json, HolderLookup.Provider registries) {
+        return ComponentSerialization.CODEC.parse(registries.createSerializationContext(JsonOps.INSTANCE),
+                com.google.gson.JsonParser.parseString(json)).result().orElse(null);
+    }
 }

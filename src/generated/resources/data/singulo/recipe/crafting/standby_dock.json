@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WWW",
+    "CBC",
+    "SSS"
+  ],
+  "key": {
+    "W": "singulo:white_panel",
+    "C": "singulo:superconducting_coil",
+    "B": "singulo:basic_circuit",
+    "S": "#c:plates/steel"
+  },
+  "result": {
+    "id": "singulo:standby_dock",
+    "count": 1
+  }
+}

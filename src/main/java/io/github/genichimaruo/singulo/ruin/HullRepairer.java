@@ -5,7 +5,7 @@ import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -420,7 +420,9 @@ public class HullRepairer extends RuinBoss {
 
     @Override
     public void die(DamageSource source) {
+        boolean wasDead = dead;
         super.die(source);
+        if (wasDead || !dead) return;
         if (level() instanceof ServerLevel level) {
             recallDrones(level);
             RuinRelayBlockEntity.notifyGuard(level, home(), true);

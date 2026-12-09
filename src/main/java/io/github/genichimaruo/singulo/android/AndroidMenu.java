@@ -104,6 +104,8 @@ public class AndroidMenu extends AbstractContainerMenu {
         }));
     }
 
+    private boolean swappingPack = true;
+
     private AndroidMenu(int containerId, Inventory inventory, @Nullable RuinAndroid android, Container items, SyncedInts data) {
         super(SinguloMenus.ANDROID.get(), containerId);
         this.android = android;
@@ -136,7 +138,7 @@ public class AndroidMenu extends AbstractContainerMenu {
             /** 中に物が入っている間は、バックパックを外せない。中身がそのまま入るバックパックへの付け替えだけはできる。 */
             @Override
             public boolean mayPickup(Player player) {
-                return !working() && (packEmpty() || RuinAndroid.backpackSlots(player.containerMenu.getCarried()) > lastUsedPackSlot());
+                return !working() && (packEmpty() || swappingPack && RuinAndroid.backpackSlots(player.containerMenu.getCarried()) > lastUsedPackSlot());
             }
         });
         addSlot(new PageSlot(items, RuinAndroid.SLOT_MINING, MINING_X, MINING_Y, PAGE_GEAR, 1) {
@@ -313,6 +315,7 @@ public class AndroidMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (!stillValid(player)) return false;
         if (android == null || !android.mayOperate(player)) {
             return false;
         }
@@ -378,6 +381,16 @@ public class AndroidMenu extends AbstractContainerMenu {
 
     @Override
     public void clicked(int slot, int button, ContainerInput type, Player player) {
+        if (!stillValid(player)) return;
+        swappingPack = slot == RuinAndroid.SLOT_BACKPACK && type == ContainerInput.PICKUP && button == 0;
+        try {
+            handleClick(slot, button, type, player);
+        } finally {
+            swappingPack = true;
+        }
+    }
+
+    private void handleClick(int slot, int button, ContainerInput type, Player player) {
         if (type == ContainerInput.QUICK_CRAFT && getQuickcraftHeader(button) == 2 && items instanceof AndroidCargoInventory cargo) {
             cargo.addByDrag(() -> super.clicked(slot, button, type, player));
         } else {
@@ -388,7 +401,7 @@ public class AndroidMenu extends AbstractContainerMenu {
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
-        if (!slot.hasItem()) {
+        if (index == RuinAndroid.SLOT_BACKPACK && !packEmpty() || !slot.hasItem() || !slot.mayPickup(player)) {
             return ItemStack.EMPTY;
         }
         ItemStack stack = slot.getItem();
@@ -398,14 +411,14 @@ public class AndroidMenu extends AbstractContainerMenu {
             if (!moveItemStackTo(stack, own, slots.size(), true)) {
                 return ItemStack.EMPTY;
             }
-        } else if (!(RuinAndroid.isToolUpgrade(stack) && (moveItemStackTo(stack, RuinAndroid.SLOT_MINING, RuinAndroid.SLOT_MINING + 1, false)
-                        || moveItemStackTo(stack, RuinAndroid.SLOT_FELLING, RuinAndroid.SLOT_FELLING + 1, false)))
-                && !(RuinAndroid.isTankUpgrade(stack) && moveItemStackTo(stack, RuinAndroid.SLOT_TANK, RuinAndroid.SLOT_TANK + 1, false))
-                && !(RuinAndroid.isWeaponModule(stack) && moveItemStackTo(stack, RuinAndroid.SLOT_WEAPON, RuinAndroid.SLOT_WEAPON + 1, false))
+        } else if (!(RuinAndroid.isToolUpgrade(stack) && (moveIntoAndroid(stack, RuinAndroid.SLOT_MINING, RuinAndroid.SLOT_MINING + 1)
+                        || moveIntoAndroid(stack, RuinAndroid.SLOT_FELLING, RuinAndroid.SLOT_FELLING + 1)))
+                && !(RuinAndroid.isTankUpgrade(stack) && moveIntoAndroid(stack, RuinAndroid.SLOT_TANK, RuinAndroid.SLOT_TANK + 1))
+                && !(RuinAndroid.isWeaponModule(stack) && moveIntoAndroid(stack, RuinAndroid.SLOT_WEAPON, RuinAndroid.SLOT_WEAPON + 1))
                 && !(stack.getItem() instanceof AndroidAccessoryItem acc
-                        && moveItemStackTo(stack, RuinAndroid.SLOT_DECOR + acc.part(), RuinAndroid.SLOT_DECOR + acc.part() + 1, false))
-                && !moveItemStackTo(stack, 0, RuinAndroid.CARRY_START, false)          // 修理キット・装甲板・アップグレードの枠
-                && !moveItemStackTo(stack, RuinAndroid.CARRY_START, RuinAndroid.SLOT_FELLING, false)) {     // 持ち物、バックパックの中
+                        && moveIntoAndroid(stack, RuinAndroid.SLOT_DECOR + acc.part(), RuinAndroid.SLOT_DECOR + acc.part() + 1))
+                && !moveIntoAndroid(stack, 0, RuinAndroid.CARRY_START)          // 修理キット・装甲板・アップグレードの枠
+                && !moveIntoAndroid(stack, RuinAndroid.CARRY_START, RuinAndroid.SLOT_FELLING)) {     // 持ち物、バックパックの中
             return ItemStack.EMPTY;
         }
         if (stack.isEmpty()) {
@@ -416,9 +429,24 @@ public class AndroidMenu extends AbstractContainerMenu {
         return original;
     }
 
+    private boolean moveIntoAndroid(ItemStack stack, int start, int end) {
+        boolean moved = false;
+        for (int pass = 0; pass < 2 && !stack.isEmpty(); pass++) {
+            boolean fillExisting = pass == 0;
+            for (int i = start; i < end && !stack.isEmpty(); i++) {
+                Slot slot = slots.get(i);
+                if (slot.hasItem() == fillExisting && slot.mayPlace(stack)) {
+                    moved |= moveItemStackTo(stack, i, i + 1, false);
+                }
+            }
+        }
+        return moved;
+    }
+
     @Override
     public boolean stillValid(Player player) {
         // 許可証から外された人の画面は、開いたままでも閉じる（持ち物を動かしたり、名前を変えたりできないように）
-        return android == null || android.isAlive() && android.distanceToSqr(player) < 8 * 8 && android.mayOperate(player);
+        return android == null || android.isAlive() && !android.dismantling() && android.level() == player.level()
+                && android.distanceToSqr(player) < 8 * 8 && android.mayOperate(player);
     }
 }

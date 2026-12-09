@@ -176,6 +176,7 @@ public final class FluidPumpBlockEntity extends LegacyBlockEntity implements Dev
         if (!(level instanceof ServerLevel server)) return null;
         BlockPos pos = worldPosition.relative(face);
         if (!server.isLoaded(pos)) return null;
+        if (server.getBlockEntity(pos) instanceof io.github.genichimaruo.singulo.wormhole.WormholePortBlockEntity port) return port.pipeFluids();
         var cache = neighbours.get(face);
         if (cache == null) {
             cache = BlockCapabilityCache.create(Capabilities.Fluid.BLOCK, server, pos, face.getOpposite(), () -> !isRemoved(), () -> {});

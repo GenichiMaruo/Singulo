@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "RKR",
+    " S "
+  ],
+  "key": {
+    "G": "#c:glass_blocks/colorless",
+    "R": "#c:dusts/redstone",
+    "K": "singulo:basic_circuit",
+    "S": "#c:plates/steel"
+  },
+  "result": {
+    "id": "singulo:status_lamp",
+    "count": 2
+  }
+}

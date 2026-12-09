@@ -211,7 +211,7 @@ public final class Vm {
         if (v instanceof Values.PList list) work.scan(list.items.size());
         if (v instanceof String text) work.scan(text.length() / 8);
         // A host or a conversion can introduce an entire graph in a single operation.
-        traceResult = v instanceof Values.PList || v instanceof Values.Message || v instanceof Values.Mob;
+        traceResult = v instanceof Values.PList || v instanceof Values.Message || v instanceof Values.Mob || v instanceof Values.Info;
     }
 
     private boolean reserve(int amount) {
@@ -222,6 +222,7 @@ public final class Vm {
 
     private static int weight(Object v) {
         if (v instanceof Values.PList list) return 1 + list.storageSlots;
+        if (v instanceof Values.Info info) return 1 + 2 * info.fields().size();
         if (v instanceof String text) return 1 + text.length();
         return 1;
     }
@@ -263,7 +264,7 @@ public final class Vm {
         void visit(Object value) {
             if (value == null || seen.put(value, true) != null) return;
             charge(weight(value));
-            if (value instanceof Values.PList || value instanceof Values.Message) pending.push(value);
+            if (value instanceof Values.PList || value instanceof Values.Message || value instanceof Values.Info) pending.push(value);
             if (value instanceof Values.Mob mob) visit(mob.type());
         }
 
@@ -272,6 +273,9 @@ public final class Vm {
                 Object next = pending.pop();
                 if (next instanceof Values.PList list) {
                     for (Object value : list.items) visit(value);
+                } else if (next instanceof Values.Info info) {
+                    visit(info.type());
+                    for (Object value : info.fields().values()) visit(value);
                 } else if (next instanceof Values.Message message) {
                     visit(message.topic());
                     visit(message.sender());
@@ -417,7 +421,7 @@ public final class Vm {
         }
         // A spatial or inventory query can inspect thousands of entries. Yield before the next one.
         return switch (name) {
-            case "mobs", "send", "count_at" -> TICK_BUDGET;
+            case "mobs", "send", "count_at", "machines", "machine", "power", "broadcast", "order", "beacon" -> TICK_BUDGET;
             default -> HOST_COST;
         };
     }
@@ -445,5 +449,40 @@ public final class Vm {
     /** 変数を読む（試験用）。 */
     Object global(String name) {
         return globals.get(name);
+    }
+
+    /** 見張りに出す変数の行の数と、1行の長さの上限。 */
+    public static final int WATCH_LINES = 16, WATCH_CHARS = 72;
+
+    /**
+     * 変数の見張り（0.26.0。書く画面の「変数」）: 関数の中ならその関数の変数（頭に「.」）、続けて外側の変数を、名前の順に
+     * 「名前 = 値」で返す。行の数と長さは切り詰める（長いリストも、写さずに数だけ読む）。
+     */
+    public List<String> watch() {
+        List<String> out = new ArrayList<>();
+        if (code == null) return out;
+        Frame f = frames.peek();
+        if (f != null) watchScope(f.locals, ".", out);
+        watchScope(globals, "", out);
+        return out;
+    }
+
+    private static void watchScope(Map<String, Object> scope, String prefix, List<String> out) {
+        List<String> names = new ArrayList<>(scope.keySet());
+        java.util.Collections.sort(names);
+        for (String name : names) {
+            if (out.size() >= WATCH_LINES) return;
+            Object v = scope.get(name);
+            String text;
+            if (v instanceof Values.PList list && list.items.size() > 8) {
+                text = "[" + list.items.size() + " items]";
+            } else if (v instanceof String s && s.length() > WATCH_CHARS) {
+                text = Values.repr(s.substring(0, WATCH_CHARS));
+            } else {
+                text = Values.repr(v);
+            }
+            String line = prefix + name + " = " + text;
+            out.add(line.length() > WATCH_CHARS ? line.substring(0, WATCH_CHARS - 1) + "…" : line);
+        }
     }
 }

@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -1807,7 +1807,7 @@ public class NineTails extends RuinBoss {
     }
 
     /** 光線の届く所（床すれすれ、壁で止まる）。描画からも呼ぶ。 */
-    public static Vec3 beamEnd(Level level, Vec3 base, Vec3 dir, @Nullable net.minecraft.world.entity.Entity self) {
+    public static Vec3 beamEnd(Level level, Vec3 base, Vec3 dir, net.minecraft.world.entity.@Nullable Entity self) {
         Vec3 from = base.add(0, 0.5, 0);
         Vec3 to = from.add(dir.scale(BEAM_LENGTH));
         HitResult wall = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
@@ -2128,9 +2128,11 @@ public class NineTails extends RuinBoss {
             unmask();
             return;
         }
+        boolean wasDead = dead;
+        super.die(source);
+        if (wasDead || !dead) return;
         entityData.set(MOVE, -1);
         lowerArena(true);                                // 倒されたら力場が解け、止めたアンドロイドが動き出す
-        super.die(source);
     }
 
     @Override

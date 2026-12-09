@@ -9,7 +9,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+import io.github.genichimaruo.singulo.machine.BlockEntityMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
  * 創世炉の画面。様子（段階・進み・不安定度・受電・作る物）は核のブロックエンティティがクライアントへ同期しているので、
  * 画面はそれを直接読む。メニューが持つのは「出来上がり」スロット（取り出すだけ）と、投入の切り替えボタンだけ。
  */
-public class GenesisCoreMenu extends AbstractContainerMenu {
+public class GenesisCoreMenu extends BlockEntityMenu {
     public static final int BUTTON_FEED = 0;
     /** 画面の大きさと、スロットの位置。 */
     public static final int WIDTH = 248, HEIGHT = 206;
@@ -34,7 +34,7 @@ public class GenesisCoreMenu extends AbstractContainerMenu {
     private final BlockPos pos;
 
     public GenesisCoreMenu(int containerId, Inventory inventory, BlockPos pos, Container output, Container template) {
-        super(SinguloMenus.GENESIS_CORE.get(), containerId);
+        super(SinguloMenus.GENESIS_CORE.get(), containerId, inventory, pos);
         this.pos = pos;
         Player player = inventory.player;
         addSlot(new Slot(output, 0, OUTPUT_X, OUTPUT_Y) {
@@ -111,6 +111,7 @@ public class GenesisCoreMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (!stillValid(player)) return false;
         if (id == BUTTON_FEED && player instanceof ServerPlayer sp && core(player) instanceof GenesisCoreBlockEntity core) {
             core.toggleFeed(sp);
             return true;
@@ -147,6 +148,7 @@ public class GenesisCoreMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (!super.stillValid(player)) return false;
         return core(player) != null && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64;
     }
 }

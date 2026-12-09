@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " L ",
+    "MSM",
+    "SBS"
+  ],
+  "key": {
+    "L": "singulo:particle_focus_lens",
+    "M": "singulo:accelerator_focusing_magnet",
+    "S": "#c:plates/steel",
+    "B": "singulo:quantum_computing_module"
+  },
+  "result": {
+    "id": "singulo:anti_air_laser_tower",
+    "count": 1
+  }
+}

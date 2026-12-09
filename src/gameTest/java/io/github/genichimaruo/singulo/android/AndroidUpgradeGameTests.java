@@ -223,6 +223,7 @@ public final class AndroidUpgradeGameTests {
                 && armed(h, SinguloEntities.BIT_ANDROID.get(), 2).bitsOut() == BitAndroid.BITS, "ビットが増えない");
         h.assertTrue(armed(h, SinguloEntities.GUNNER_ANDROID.get(), 2).magazine() == GunnerAndroid.MAGAZINE + 2, "弾が増えない");
         h.assertTrue(armed(h, SinguloEntities.SPARK_ANDROID.get(), 2).arcChain() == SparkAndroid.ARC_CHAIN + 2, "アークの連鎖が増えない");
+        h.assertTrue(armed(h, SinguloEntities.MEDIC_ANDROID.get(), 2).repairAmount() == MedicAndroid.REPAIR_AMOUNT + 2, "修理の量が増えない");
         ShiftAndroid shift0 = armed(h, SinguloEntities.SHIFT_ANDROID.get(), 0), shift1 = armed(h, SinguloEntities.SHIFT_ANDROID.get(), 1),
                 shift2 = armed(h, SinguloEntities.SHIFT_ANDROID.get(), 2), shift3 = armed(h, SinguloEntities.SHIFT_ANDROID.get(), 3);
         h.assertTrue(shift0.shots() == 1 && shift1.shots() == 2 && shift2.shots() == 2 && shift3.shots() == 3, "砲の弾が増えない");

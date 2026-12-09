@@ -79,7 +79,7 @@ public final class LiquidStores {
             IFluidHandler fluids = io.github.genichimaruo.singulo.compat.FluidResourceView.find(level, pos, d.getOpposite());
             Chemicals.Store chemicals = Chemicals.present() ? anySide(level, pos) : null;
             boolean hasFluid = fluids != null && fluids.getTanks() > 0;
-            if (!hasFluid && chemicals == null) continue;
+            if (!hasFluid && chemicals == null || !StorageAccess.adjacent(level, point, pos)) continue;
             LiquidStores store = new LiquidStores();
             store.storage = true;
             if (hasFluid) store.fluids.add(fluids);

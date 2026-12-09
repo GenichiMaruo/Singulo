@@ -229,6 +229,10 @@ public final class DroneWormhole {
         DroneNetwork home = DroneNetwork.get(other);
         // 家のステーションがなくなっていれば（印が消えている）、ドローンはここで役目を終える
         boolean welcome = f.station != null && home.clearAway(f.station, f.unit);
+        if (!welcome && !f.crate.isEmpty() && home.port(f.homeFrom) == null) {
+            Block.popResource(level, here.getBlockPos(), f.crate);
+            f.crate = ItemStack.EMPTY;
+        }
         net.remove(f);
         leave(level, here.getBlockPos(), drone);
         if (!welcome && f.crate.isEmpty()) {
@@ -297,7 +301,15 @@ public final class DroneWormhole {
      * 別の次元へ出ている便（行き先のポート・帰りの口）だけ。同じ次元のふつうの便は、これまでどおり読み込まれるまで待つ。
      */
     static void watch(ServerLevel level, DroneNetwork.Flight f) {
-        if (!f.virtual || !f.arrived(level.getGameTime()) || !(crossing(f) || f.away())) {
+        if (!f.virtual || !f.arrived(level.getGameTime())) return;
+        if (!crossing(f) && !f.away() && f.stage == DroneNetwork.DELIVER && !f.crate.isEmpty()
+                && f.to != null && DroneNetwork.get(level).port(f.to) == null && f.station != null && level.isLoaded(f.station)) {
+            Block.popResource(level, f.station, f.crate);
+            f.crate = ItemStack.EMPTY;
+            DroneNetwork.get(level).advance(f, DroneNetwork.RETURN, level.getGameTime());
+            return;
+        }
+        if (!(crossing(f) || f.away())) {
             return;
         }
         BlockPos t = f.target();
@@ -348,6 +360,10 @@ public final class DroneWormhole {
         }
         DroneNetwork homeNet = DroneNetwork.get(home);
         boolean welcome = f.station != null && homeNet.clearAway(f.station, f.unit);
+        if (!welcome && !f.crate.isEmpty() && homeNet.port(f.homeFrom) == null) {
+            Block.popResource(level, at, f.crate);
+            f.crate = ItemStack.EMPTY;
+        }
         net.remove(f);
         if (!welcome && f.crate.isEmpty()) {
             return;

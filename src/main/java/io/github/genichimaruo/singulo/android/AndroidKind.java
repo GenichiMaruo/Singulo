@@ -33,10 +33,15 @@ public enum AndroidKind {
      * 換装型（隠し型）。設計メモリは機体格納庫の保管庫（初めて開けたとき）と、覚醒した九尾の報酬。遺構の印刷台と研究所の試作機には出ない。
      * スポーンエッグと設計メモリは一覧に出さない。バックパックを内蔵し、充電の満タンが1.5倍。印刷の電力は3倍。
      */
-    SHIFT("shift", SinguloEntities.SHIFT_ANDROID, Origin.HIDDEN, 3, 3);
+    SHIFT("shift", SinguloEntities.SHIFT_ANDROID, Origin.HIDDEN, 3, 3),
+    /**
+     * 支援型（0.26.0）。設計メモリは拠点防衛戦の報酬（10波目以降で指揮官を倒すと、その防衛戦で1つ）。一覧にも JEI にも出す。
+     * 戦わずに仲間を修理・給電し、障壁を張る。救護の背嚢がバックパックを兼ねる。印刷の電力は2倍。武器の改造は修理の量に効く。
+     */
+    MEDIC("medic", SinguloEntities.MEDIC_ANDROID, Origin.RAID, 2, 2);
 
-    /** どこで手に入る型か（遺構の印刷台・研究所の試作機・隠し）。 */
-    public enum Origin { RUIN, PROTOTYPE, HIDDEN }
+    /** どこで手に入る型か（遺構の印刷台・研究所の試作機・隠し・拠点防衛戦の報酬）。並びの位置は保存に使わない。 */
+    public enum Origin { RUIN, PROTOTYPE, HIDDEN, RAID }
 
     public final String id;
     private final Supplier<? extends EntityType<? extends RuinAndroid>> type;
@@ -76,7 +81,7 @@ public enum AndroidKind {
         return type.get();
     }
 
-    /** 愛称（ルミナ・ヴェルナ・ソレイユ・アルマ・ノクス・シエル・ルージュ・エクレール・ルナール）の翻訳キー。 */
+    /** 愛称（ルミナ・ヴェルナ・ソレイユ・アルマ・ノクス・シエル・ルージュ・エクレール・ルナール・メリス）の翻訳キー。 */
     public String nicknameKey() {
         return "gui.singulo.android.nickname." + id;
     }

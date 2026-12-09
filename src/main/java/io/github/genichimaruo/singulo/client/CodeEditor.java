@@ -20,9 +20,11 @@ import org.lwjgl.glfw.GLFW;
 final class CodeEditor {
     static final int LINE_H = 10, GUTTER = 26, PAD = 3;
     private static final Set<String> KEYWORDS = Set.of("if", "elif", "else", "while", "for", "in", "def", "return", "break",
-            "continue", "pass", "and", "or", "not", "True", "False", "None", "global", "is");
+            "continue", "pass", "and", "or", "not", "global", "is");
+    private static final Set<String> CONSTANTS = Set.of("True", "False", "None");
     private static final int C_TEXT = 0xFFE6E8EE, C_KEYWORD = 0xFFC792EA, C_FUNCTION = 0xFF82C8FF, C_STRING = 0xFFF0B070,
-            C_NUMBER = 0xFFA6E08C, C_COMMENT = 0xFF7F8C98, C_GUTTER = 0xFF6C7480, C_ERROR = 0xFFFF6060, C_WARNING = 0xFFE0C050;
+            C_NUMBER = 0xFFA6E08C, C_COMMENT = 0xFF7F8C98, C_GUTTER = 0xFF6C7480, C_ERROR = 0xFFFF6060, C_WARNING = 0xFFE0C050,
+            C_CONSTANT = 0xFFFF9E7A, C_MEMBER = 0xFF8FDCC8, C_USER = 0xFFE8D880, C_OPERATOR = 0xFFAEB6C2, C_UNAVAILABLE = 0xFF8A7A88;
 
     private record Snapshot(String text, int line, int col) {}
 
@@ -39,6 +41,10 @@ final class CodeEditor {
     /** 誤りの行（1から。0 はなし）、実行中の行（0 はなし）、気をつける行（場所の名前がないなど）。 */
     private int errorLine, runningLine;
     private java.util.Set<Integer> warningLines = java.util.Set.of();
+    /** どこで動かすプログラムか（{@link Library#ANDROID}・{@link Library#CONTROLLER}。両方ならどちらの関数も普通の色）。 */
+    private int place = Library.BOTH;
+    /** 自分で定めた関数の名前（色分けに使う。文を変えたときに読み直す）。 */
+    private Set<String> userFunctions = Set.of();
     private final Deque<Snapshot> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
     private boolean typing;
     private long blinkStart = net.minecraft.util.Util.getMillis();
@@ -91,6 +97,23 @@ final class CodeEditor {
 
     void setErrorLine(int errorLine) {
         this.errorLine = errorLine;
+    }
+
+    void setPlace(int place) {
+        this.place = place;
+    }
+
+    /** 自分で定めた関数（def の名前）を読み直す。 */
+    void refreshNames() {
+        Set<String> names = new java.util.HashSet<>();
+        for (StringBuilder b : lines) {
+            String t = b.toString().strip();
+            if (t.startsWith("def ")) {
+                int end = t.indexOf('(');
+                if (end > 4) names.add(t.substring(4, end).strip());
+            }
+        }
+        userFunctions = names;
     }
 
     void setRunningLine(int runningLine) {
@@ -567,7 +590,7 @@ final class CodeEditor {
 
     // ------------------------------------------------------------------ 描く
 
-    void render(GuiGraphicsExtractor g, boolean focused) {
+    void extractRenderState(GuiGraphicsExtractor g, boolean focused) {
         g.fill(x, y, x + width, y + height, 0xF0141820);
         g.fill(x, y, x + GUTTER, y + height, 0xF01C212A);
         g.outline(x, y, width, height, focused ? 0xFF5A6A80 : 0xFF333A44);
@@ -648,13 +671,26 @@ final class CodeEditor {
                     i++;
                 }
                 String word = s.substring(start, i);
-                color = KEYWORDS.contains(word) ? C_KEYWORD : Library.FUNCTIONS.containsKey(word) ? C_FUNCTION : C_TEXT;
+                boolean member = start > 0 && s.charAt(start - 1) == '.';
+                if (member) {
+                    color = C_MEMBER;                    // 属性・メソッド（.x・.append など）
+                } else if (KEYWORDS.contains(word)) {
+                    color = C_KEYWORD;
+                } else if (CONSTANTS.contains(word)) {
+                    color = C_CONSTANT;
+                } else if (Library.FUNCTIONS.containsKey(word)) {
+                    color = Library.available(word, place) ? C_FUNCTION : C_UNAVAILABLE;
+                } else if (userFunctions.contains(word)) {
+                    color = C_USER;
+                } else {
+                    color = C_TEXT;
+                }
             } else {
                 i++;
-                while (i < s.length() && !Character.isLetterOrDigit(s.charAt(i)) && "#\"'_".indexOf(s.charAt(i)) < 0) {
+                while (i < s.length() && !Character.isLetterOrDigit(s.charAt(i)) && "#\"'_.".indexOf(s.charAt(i)) < 0) {
                     i++;
                 }
-                color = C_TEXT;
+                color = c == ' ' && s.substring(start, i).isBlank() ? C_TEXT : C_OPERATOR;
             }
             String part = s.substring(start, i);
             g.text(font, part, px, py, color, false);

@@ -516,6 +516,7 @@ public class WormholeMouthBlockEntity extends io.github.genichimaruo.singulo.com
         }
         unregister(level);
         Block.popResource(level, worldPosition, fuel.getStackInSlot(0));
+        fuel.setStackInSlot(0, ItemStack.EMPTY);
     }
 
     @Override

@@ -18,6 +18,7 @@ final class WorldGeometry {
             HologramRenderer.extract(event,new PoseStack(),capture);
             NeutrinoOverlay.extract(event,new PoseStack(),capture);
             PipeSurveyRenderer.extract(event,new PoseStack(),capture);
+            DiagnosticsRenderer.extract(event,new PoseStack(),capture);
             SurveyRenderer.extract(event,new PoseStack(),capture);
             } finally { GlowDepth.endExtract(); }
         });

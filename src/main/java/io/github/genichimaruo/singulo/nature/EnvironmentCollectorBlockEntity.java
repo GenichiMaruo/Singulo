@@ -23,7 +23,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * 場所のよさ（0〜1）に比例して進み、最大のとき ticksAtMax() tick に1個できる。
  * 右クリックで、たまったものを受け取り、今の集まり具合を知らせる。搬出（ホッパーやパイプ）でも取り出せる。
  */
-public abstract class EnvironmentCollectorBlockEntity extends io.github.genichimaruo.singulo.compat.LegacyBlockEntity implements AbstractMachineBlock.MenuOpener {
+public abstract class EnvironmentCollectorBlockEntity extends io.github.genichimaruo.singulo.compat.LegacyBlockEntity implements AbstractMachineBlock.MenuOpener, AbstractMachineBlock.BreakListener {
     static final int CHECK_INTERVAL = 20;
 
     private final io.github.genichimaruo.singulo.compat.TransactionalItemStackHandler output = new io.github.genichimaruo.singulo.compat.TransactionalItemStackHandler(1) {
@@ -66,6 +66,11 @@ public abstract class EnvironmentCollectorBlockEntity extends io.github.genichim
 
     public ItemStackHandler output() {
         return output;
+    }
+
+    @Override
+    public void onBroken(Level level) {
+        Block.popResource(level, worldPosition, output.extractItem(0, Integer.MAX_VALUE, false));
     }
 
     public double rate() {

@@ -8,10 +8,12 @@ import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import io.github.genichimaruo.singulo.test.harness.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
@@ -27,7 +29,8 @@ public final class AndroidFootingGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void programStopsOnFarmland(GameTestHelper h) {
-        programStopsOnFooting(h, Blocks.FARMLAND.defaultBlockState(), 15.0 / 16.0);
+        programStopsOnFooting(h, Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE,
+                FarmlandBlock.MAX_MOISTURE), 15.0 / 16.0);
     }
 
     @GameTest(template = "empty", timeoutTicks = 100)
@@ -69,6 +72,16 @@ public final class AndroidFootingGameTests {
                 h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
             }
         }
+        if (floor.is(Blocks.FARMLAND)) {
+            // A dry, bare farmland block can randomly revert to dirt during the test,
+            // pushing the android up by 1/16. Hydrate it without changing the walking route.
+            BlockPos water = target.south(2).below();
+            h.setBlock(water.below(), Blocks.STONE);
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                h.setBlock(water.relative(side), Blocks.STONE);
+            }
+            h.setBlock(water, Blocks.WATER);
+        }
         h.setBlock(target.below(), floor);
         if (height > 0.5 && height < 1.0) {
             h.setBlock(target.west().below(), floor);
@@ -81,6 +94,8 @@ public final class AndroidFootingGameTests {
             h.assertTrue(a.programStatus() == AndroidProgram.P_WAITING && a.programLog().contains("True"),
                     "go() did not complete on " + floor + ": " + a.position() + ", target " + center);
         }).thenIdle(10).thenExecute(() -> {
+            h.assertTrue(h.getBlockState(target.below()).is(floor.getBlock()),
+                    "The walking-surface fixture changed: " + h.getBlockState(target.below()));
             h.assertTrue(a.onGround() && a.position().distanceToSqr(center) < 0.09 && Math.abs(a.getY() - center.y) < 1e-3,
                     "Android did not stay on the intended surface: " + a.position() + ", target " + center);
             a.discard();

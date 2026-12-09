@@ -64,7 +64,7 @@ public final class DroneFlightScalingGameTests {
         h.assertTrue(net.returning(owner, 10).equals(List.of(second)), "Visitor entered the local return pool");
 
         net.advanceVirtual(first, DroneNetwork.RETURN, 10);
-        h.assertTrue(net.returning(owner, 10).equals(List.of(second)), "Stage change rewrote the current tick's snapshot early");
+        h.assertTrue(net.returning(owner, 10).equals(List.of(first, second)), "New lookup missed a stage change in the current tick");
         var trigger = net.create(b, 0, otherOwner, b, gate);
         h.assertTrue(net.returning(owner, 10).equals(List.of(first, second)), "Earlier registration lost priority on entering the return pool");
         net.retask(first, gate, b);

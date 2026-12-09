@@ -6,7 +6,7 @@ import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.ruin.AndroidJam;
 import java.util.Comparator;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
@@ -27,7 +27,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 電力で動く守りの設備（0.25.0）。どちらも防衛戦の外でも働く。
+ * 電力で動く守りの設備（0.25.0。対空レーザー塔は 0.26.0）。どれも防衛戦の外でも働く。
  * <ul>
  *   <li>粒子ビーム砲台（{@link #turret}）: {@link #TURRET_RANGE} ブロック以内で見えている一番近い敵（敵対モブ。護衛のアンドロイド・
  *       飼われた動物は除く）を、{@link #TURRET_INTERVAL} tick ごとに撃つ（{@link #TURRET_DAMAGE} ダメージ、1発 {@link #TURRET_FE} FE）。
@@ -35,6 +35,10 @@ import net.minecraft.world.phys.Vec3;
  *   <li>待ち伏せジャマー塔（{@link #jammer}）: {@link #JAMMER_INTERVAL} tick ごとに、{@link #JAMMER_RADIUS} ブロック以内の遺構の
  *       アンドロイドと警備ドローンを {@link #JAMMER_TICKS} tick 止める（1回 {@link #JAMMER_FE} FE。止める相手がいるときだけ使う）。
  *       指揮官には効きにくく、破砕型は何度か受けると振り切る</li>
+ *   <li>対空レーザー塔（{@link #antiAir}、0.26.0）: {@link #AA_RANGE} ブロック以内で見えている、空の敵だけを
+ *       {@link #AA_INTERVAL} tick ごとに撃つ（{@link #AA_DAMAGE} ダメージ、1発 {@link #AA_FE} FE）。遺構の警備ドローン
+ *       （防衛戦の運び手・狩り手）を先に、次に飛ぶモブ（ファントム・ガスト・ヴェックス・ブレイズなど、浮いている敵）を狙う。
+ *       地上の敵は撃たない（粒子ビーム砲台と役目を分ける）</li>
  * </ul>
  * 電力が1回分あるあいだ灯がつく。
  */
@@ -44,9 +48,35 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
     public static final float TURRET_DAMAGE = 10;
     public static final int JAMMER_CAPACITY = 400_000, JAMMER_FE = 30_000, JAMMER_INTERVAL = 160, JAMMER_TICKS = 60;
     public static final double JAMMER_RADIUS = 12;
+    public static final int AA_CAPACITY = 200_000, AA_FE = 3_000, AA_INTERVAL = 10;
+    public static final double AA_RANGE = 32;
+    public static final float AA_DAMAGE = 12;
+    /** 地面からこの高さより上にいる敵は、飛ぶモブでなくても空の敵とみなす（落ちている・運ばれている）。 */
+    static final int AA_CLEARANCE = 3;
     static final int MAX_RECEIVE = 20_000;
 
-    private final boolean jammer;
+    /** 設備の種類（保存しない。ブロックの種類で決まる）。 */
+    public enum Kind {
+        TURRET(TURRET_CAPACITY, TURRET_FE), JAMMER(JAMMER_CAPACITY, JAMMER_FE), ANTI_AIR(AA_CAPACITY, AA_FE);
+
+        final int capacity, fe;
+
+        Kind(int capacity, int fe) {
+            this.capacity = capacity;
+            this.fe = fe;
+        }
+
+        /** 防衛戦の間、割増なしに動かせる数。 */
+        public int allowance(int stage) {
+            return switch (this) {
+                case TURRET -> RaidWaves.turretAllowance(stage);
+                case JAMMER -> RaidWaves.jammerAllowance(stage);
+                case ANTI_AIR -> RaidWaves.antiAirAllowance(stage);
+            };
+        }
+    }
+
+    private final Kind kind;
     private final SinguloEnergyStorage energy;
     private int cooldown;
     /**
@@ -62,18 +92,26 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
     /** 読み込まれている設備（数えるため）。 */
     private static final java.util.Map<Level, java.util.Set<DefenseDeviceBlockEntity>> LOADED = new java.util.WeakHashMap<>();
 
-    public DefenseDeviceBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, boolean jammer) {
+    public DefenseDeviceBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, Kind kind) {
         super(type, pos, state);
-        this.jammer = jammer;
-        this.energy = new SinguloEnergyStorage(jammer ? JAMMER_CAPACITY : TURRET_CAPACITY, MAX_RECEIVE, 0, this::setChanged);
+        this.kind = kind;
+        this.energy = new SinguloEnergyStorage(kind.capacity, MAX_RECEIVE, 0, this::setChanged);
     }
 
     public static DefenseDeviceBlockEntity turret(BlockPos pos, BlockState state) {
-        return new DefenseDeviceBlockEntity(SinguloBlockEntities.BEAM_TURRET.get(), pos, state, false);
+        return new DefenseDeviceBlockEntity(SinguloBlockEntities.BEAM_TURRET.get(), pos, state, Kind.TURRET);
     }
 
     public static DefenseDeviceBlockEntity jammer(BlockPos pos, BlockState state) {
-        return new DefenseDeviceBlockEntity(SinguloBlockEntities.JAMMER_TOWER.get(), pos, state, true);
+        return new DefenseDeviceBlockEntity(SinguloBlockEntities.JAMMER_TOWER.get(), pos, state, Kind.JAMMER);
+    }
+
+    public static DefenseDeviceBlockEntity antiAir(BlockPos pos, BlockState state) {
+        return new DefenseDeviceBlockEntity(SinguloBlockEntities.ANTI_AIR_LASER_TOWER.get(), pos, state, Kind.ANTI_AIR);
+    }
+
+    public Kind kind() {
+        return kind;
     }
 
     public SinguloEnergyStorage energy() {
@@ -81,7 +119,7 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
     }
 
     public boolean isJammer() {
-        return jammer;
+        return kind == Kind.JAMMER;
     }
 
     @Override
@@ -102,7 +140,7 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
     }
 
     private int baseCost() {
-        return jammer ? JAMMER_FE : TURRET_FE;
+        return kind.fe;
     }
 
     /** 今の1回の消費電力（防衛戦の過密の割増を含む）。 */
@@ -128,12 +166,12 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
         double r = LureBeaconBlockEntity.DEVICE_RANGE;
         int n = 0;
         for (DefenseDeviceBlockEntity d : LOADED.getOrDefault(level, java.util.Set.of())) {
-            if (d.isRemoved() || d.jammer != jammer || d.energy.getEnergyStored() < d.baseCost()) continue;
+            if (d.isRemoved() || d.kind != kind || d.energy.getEnergyStored() < d.baseCost()) continue;
             double dx = d.worldPosition.getX() - c.getX(), dz = d.worldPosition.getZ() - c.getZ();
             if (dx * dx + dz * dz <= r * r) n++;
         }
         crowdCount = n;
-        crowdAllowance = jammer ? RaidWaves.jammerAllowance(beacon.stage()) : RaidWaves.turretAllowance(beacon.stage());
+        crowdAllowance = kind.allowance(beacon.stage());
         crowdFactor = RaidWaves.crowding(n - crowdAllowance);
     }
 
@@ -177,10 +215,10 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
         if (!ready) {
             return;
         }
-        if (jammer) {
-            pulse(level);
-        } else {
-            fire(level);
+        switch (kind) {
+            case JAMMER -> pulse(level);
+            case ANTI_AIR -> fireAntiAir(level);
+            default -> fire(level);
         }
     }
 
@@ -210,7 +248,9 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
             cooldown = 5;
             return;
         }
-        energy.consume(cost());
+        int spent = cost();
+        energy.consume(spent);
+        noteSpend(level, spent);
         cooldown = TURRET_INTERVAL;
         Vec3 eye = Vec3.atCenterOf(worldPosition).add(0, 0.7, 0);
         Vec3 to = target.position().add(0, target.getBbHeight() * 0.5, 0);
@@ -223,7 +263,94 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
         }
         level.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF), to.x, to.y, to.z, 1, 0, 0, 0, 0);
         level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.7F, 2.0F);
+        RECENT_HITS.put(target, new Hit(worldPosition, level.getGameTime()));
         target.hurt(level.damageSources().magic(), TURRET_DAMAGE);
+    }
+
+    /**
+     * 空の敵か: 遺構の警備ドローン、飛ぶモブ（ファントム・ガストなど）、ヴェックス・ブレイズ、重力を受けない敵、
+     * 足元の {@link #AA_CLEARANCE} ブロックが空いている敵（落ちている・運ばれている）。読み込まれていない場所は調べない。
+     */
+    public static boolean airborne(Level level, Mob m) {
+        if (m instanceof io.github.genichimaruo.singulo.ruin.SecurityDrone || m.getMoveControl() instanceof net.minecraft.world.entity.ai.control.FlyingMoveControl
+                // Ghasts and phantoms have their own movement controls in 26.1.2, not FlyingMoveControl.
+                || m.getType() == net.minecraft.world.entity.EntityType.GHAST
+                || m.getType() == net.minecraft.world.entity.EntityType.PHANTOM
+                || m instanceof net.minecraft.world.entity.monster.Vex || m instanceof net.minecraft.world.entity.monster.Blaze
+                || m.isNoGravity()) {
+            return true;
+        }
+        if (m.isPassenger()) {
+            return m.getVehicle() instanceof Mob v && airborne(level, v);   // 運ばれている: 運び手が空にいるか
+        }
+        if (m.onGround() || m.isInWater()) {
+            return false;
+        }
+        BlockPos feet = m.blockPosition();
+        for (int dy = 1; dy <= AA_CLEARANCE; dy++) {
+            BlockPos below = feet.below(dy);
+            if (!level.isLoaded(below) || !level.getBlockState(below).getCollisionShape(level, below).isEmpty()) return false;
+        }
+        return true;
+    }
+
+    /** 対空の狙い: 見えている空の敵のうち、遺構の警備ドローンを先に、同じ組では近い順。 */
+    @Nullable
+    private Mob aimAntiAir(ServerLevel level) {
+        Vec3 eye = Vec3.atCenterOf(worldPosition).add(0, 0.8, 0);
+        return level.getEntitiesOfClass(Mob.class, new AABB(worldPosition).inflate(AA_RANGE),
+                        m -> hostile(m) && m.distanceToSqr(eye) <= AA_RANGE * AA_RANGE && airborne(level, m) && visible(level, eye, m))
+                .stream().min(Comparator.<Mob>comparingInt(m -> m instanceof io.github.genichimaruo.singulo.ruin.SecurityDrone ? 0 : 1)
+                        .thenComparingDouble(m -> m.distanceToSqr(eye))).orElse(null);
+    }
+
+    private void fireAntiAir(ServerLevel level) {
+        Mob target = aimAntiAir(level);
+        if (target == null) {
+            cooldown = 5;
+            return;
+        }
+        int spent = cost();
+        energy.consume(spent);
+        noteSpend(level, spent);
+        cooldown = AA_INTERVAL;
+        Vec3 eye = Vec3.atCenterOf(worldPosition).add(0, 0.8, 0);
+        Vec3 to = target.position().add(0, target.getBbHeight() * 0.5, 0);
+        Vec3 step = to.subtract(eye);
+        double len = step.length();
+        step = step.normalize();
+        var red = new net.minecraft.core.particles.DustParticleOptions(0xFF4033, 0.9F);
+        for (double t = 0.6; t < len; t += 0.5) {
+            Vec3 p = eye.add(step.scale(t));
+            level.sendParticles(red, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+        }
+        level.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFFFF), to.x, to.y, to.z, 1, 0, 0, 0, 0);
+        io.github.genichimaruo.singulo.registry.SinguloSounds.playAt(level, worldPosition, "anti_air.fire", 1.0F,
+                0.95F + level.getRandom().nextFloat() * 0.1F);
+        RECENT_HITS.put(target, new Hit(worldPosition, level.getGameTime()));
+        target.hurt(level.damageSources().magic(), AA_DAMAGE);
+    }
+
+    /** 守りの設備が最後に撃った相手と時刻（防衛記録の撃破を、撃った設備に数えるため。0.26.0）。 */
+    private record Hit(BlockPos device, long time) {}
+    private static final java.util.Map<net.minecraft.world.entity.Entity, Hit> RECENT_HITS = new java.util.WeakHashMap<>();
+    /** 撃ってからこの tick 以内に倒れたら、その設備の撃破に数える。 */
+    static final int HIT_CREDIT_TICKS = 60;
+
+    /** 少し前に e を撃った守りの設備の位置（なければ null）。 */
+    @Nullable
+    public static BlockPos lastHitBy(net.minecraft.world.entity.Entity e, long now) {
+        Hit hit = RECENT_HITS.get(e);
+        return hit != null && now - hit.time <= HIT_CREDIT_TICKS ? hit.device : null;
+    }
+
+    public static void clearHits() {
+        RECENT_HITS.clear();
+    }
+
+    private void noteSpend(ServerLevel level, int fe) {
+        var beacon = LureBeaconBlockEntity.defendingNear(level, worldPosition, LureBeaconBlockEntity.DEVICE_RANGE);
+        if (beacon != null) beacon.noteSpend(level.getGameTime(), fe);
     }
 
     private void pulse(ServerLevel level) {
@@ -235,7 +362,9 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
             cooldown = 10;
             return;
         }
-        energy.consume(cost());
+        int spent = cost();
+        energy.consume(spent);
+        noteSpend(level, spent);
         cooldown = JAMMER_INTERVAL;
         AndroidJam.jamFor(level, c, JAMMER_RADIUS, JAMMER_TICKS);
         level.playSound(null, worldPosition, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.BLOCKS, 0.6F, 1.8F);

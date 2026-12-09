@@ -22,6 +22,8 @@ IDS = {
     # 守りの設備と、その素材（防衛戦でだけ手に入る。指揮官を倒すと1つ選べる）
     '粒子ビーム砲台': ('beam_turret', 'Particle Beam Turret', 'machine'),
     '待ち伏せジャマー塔': ('jammer_tower', 'Ambush Jammer Tower', 'machine'),
+    # 0.26.0: 空の敵だけを撃つ塔（粒子ビーム砲台と役目を分ける）
+    '対空レーザー塔': ('anti_air_laser_tower', 'Anti-Air Laser Tower', 'machine'),
     '自己修復の装甲壁': ('regenerating_armor_wall', 'Self-Repairing Armor Wall', 'machine'),
     '重力井戸の罠': ('gravity_well_trap', 'Gravity Well Trap', 'machine'),
     '粒子収束レンズ': ('particle_focus_lens', 'Particle Focus Lens', 'item'),
@@ -72,6 +74,11 @@ def recipes(R, shaped):
     R('待ち伏せジャマー塔', 2, '作業台', {'妨害信号核': 1, '鋼板': 3, 'レッドストーン': 2, '基礎回路': 1}, cat='machine',
       note='電力で、まわりの遺構のアンドロイドとドローンを時々止める')
     shaped['待ち伏せジャマー塔'] = ((' J ', 'RSR', 'SBS'), {'J': '妨害信号核', 'S': '鋼板', 'R': 'レッドストーン', 'B': '基礎回路'})
+    # 対空レーザー塔（0.26.0）: 空を向く粒子収束レンズ、その両脇でビームを曲げる収束磁石、
+    # 速い的を追う量子演算モジュールの射撃管制を鋼板の台に収める
+    R('対空レーザー塔', 3, '作業台', {'粒子収束レンズ': 1, '収束磁石': 2, '鋼板': 3, '量子演算モジュール': 1}, cat='machine',
+      note='電力で、空の敵（ドローン・飛ぶモブ）だけを撃つ')
+    shaped['対空レーザー塔'] = ((' L ', 'MSM', 'SBS'), {'L': '粒子収束レンズ', 'M': '収束磁石', 'S': '鋼板', 'B': '量子演算モジュール'})
     # 装甲壁: 鋼板の壁のまん中に再生装甲材を埋める（8枚）
     R('自己修復の装甲壁', 2, '作業台', {'再生装甲材': 1, '鋼板': 8}, out=8, cat='machine', note='崩されても、少したつとその場で直る')
     shaped['自己修復の装甲壁'] = (('SSS', 'SPS', 'SSS'), {'S': '鋼板', 'P': '再生装甲材'})
@@ -101,6 +108,13 @@ DESC = {
                   '指揮官には効きにくく、破砕型は何度か受けると振り切る。',
                   'A powered jamming tower. Every 8 seconds it stops ruin androids and security drones within 12 blocks for 3 seconds '
                   '(30,000 FE per pulse, only when there is something to stop). Commanders resist it, and breakers shrug it off after a few hits.'),
+    '対空レーザー塔': ('電力で動く対空の塔。32ブロック以内で見えている空の敵だけを、0.5秒ごとにレーザーで撃つ（1発 3,000 FE）。'
+                '遺構の警備ドローン（防衛戦の運び手・狩り手）を先に、次にファントム・ガスト・ヴェックス・ブレイズなど飛ぶ敵や、'
+                '足元が3ブロック以上空いている敵を狙う。地上の敵は撃たない。防衛戦の外でも、ほかの MOD の敵にも効く。',
+                'A powered anti-air tower. Every half second it fires a laser at a visible airborne enemy within 32 blocks (3,000 FE per shot). '
+                'It targets ruin security drones (strike-force carriers and hunters) first, then flyers such as phantoms, ghasts, vexes and blazes, '
+                'and enemies with at least 3 blocks of air below them. It ignores enemies on the ground, '
+                "and works outside defenses and on other mods' enemies too."),
     '自己修復の装甲壁': ('防衛戦の部隊が崩しても持ち去れず、15秒たつとその場で直る壁（中に何かいれば待つ）。崩れている間は通り抜けられる。'
                  'プレイヤーはふつうに壊して回収できる。',
                  'A wall the strike force can knock down but never carry off. It repairs itself in place after 15 seconds '
@@ -112,7 +126,8 @@ DESC = {
     'ホログラムの足場': ('防衛戦の架橋係が、足場のない所に置く光の床。上を歩ける。壊しても何も落ちず、防衛戦が終わると消える。',
                  'A floor of light that strike-force bridgers place where there is no ground. It can be walked on, drops nothing '
                  'when broken, and vanishes when the defense ends.'),
-    '粒子収束レンズ': ('防衛戦でだけ手に入る素材。粒子ビーム砲台の要。', 'A material found only in base defenses. The heart of a Particle Beam Turret.'),
+    '粒子収束レンズ': ('防衛戦でだけ手に入る素材。粒子ビーム砲台と対空レーザー塔の要。',
+                'A material found only in base defenses. The heart of a Particle Beam Turret and an Anti-Air Laser Tower.'),
     '重力井戸の核': ('防衛戦でだけ手に入る素材。重力井戸の罠の要。', 'A material found only in base defenses. The heart of a Gravity Well Trap.'),
     '再生装甲材': ('防衛戦でだけ手に入る素材。自己修復の装甲壁の要。', 'A material found only in base defenses. The core of Self-Repairing Armor Walls.'),
     '妨害信号核': ('防衛戦でだけ手に入る素材。待ち伏せジャマー塔の要。', 'A material found only in base defenses. The heart of an Ambush Jammer Tower.'),
@@ -136,9 +151,10 @@ SUMMARY = {
     'ホログラムの足場': ('架橋係が置く光の床。防衛戦が終わると消える。', 'A floor of light from bridgers that vanishes when the defense ends.'),
     '粒子ビーム砲台': ('電力で、近づいた敵を撃つ。', 'Shoots nearby enemies with power.'),
     '待ち伏せジャマー塔': ('電力で、まわりの遺構のアンドロイドとドローンを時々止める。', 'Periodically stops nearby ruin androids and drones.'),
+    '対空レーザー塔': ('電力で、ドローンや飛ぶモブなど空の敵だけを撃つ。', 'Shoots only airborne enemies, such as drones and flyers, with power.'),
     '自己修復の装甲壁': ('崩されても、少したつとその場で直る。', 'Repairs itself in place after being knocked down.'),
     '重力井戸の罠': ('踏んだ敵を引き寄せて足を止める。', 'Pulls in and roots enemies that step on it.'),
-    '粒子収束レンズ': ('粒子ビーム砲台の素材。', 'Material for a Particle Beam Turret.'),
+    '粒子収束レンズ': ('粒子ビーム砲台と対空レーザー塔の素材。', 'Material for a Particle Beam Turret and an Anti-Air Laser Tower.'),
     '重力井戸の核': ('重力井戸の罠の素材。', 'Material for a Gravity Well Trap.'),
     '再生装甲材': ('自己修復の装甲壁の素材。', 'Material for Self-Repairing Armor Walls.'),
     '妨害信号核': ('待ち伏せジャマー塔の素材。', 'Material for an Ambush Jammer Tower.'),
@@ -197,6 +213,30 @@ UI = {
     'gui.singulo.lure_beacon.tip.clear_marks': ('建て直しの印（壊された物の元の場所と向き。%s個）を消す。元の物を置き直すと、その印は自然に消える',
                                                 'Clear the rebuild marks (%s; where broken blocks stood and how they faced). '
                                                 'A mark also disappears once the original block is put back'),
+    'gui.singulo.lure_beacon.log': ('防衛記録', 'Defense log'),
+    'gui.singulo.lure_beacon.log.empty': ('まだ防衛戦の記録がない', 'No defenses recorded yet'),
+    'gui.singulo.lure_beacon.log.best': ('最高 第%s波（段階%s）', 'Best: wave %s (stage %s)'),
+    'gui.singulo.lure_beacon.log.runs': ('%s回', '%s runs'),
+    'gui.singulo.lure_beacon.log.no_kills': ('まだ撃破がない', 'No kills yet'),
+    'gui.singulo.lure_beacon.log.dir.n': ('北', 'North'),
+    'gui.singulo.lure_beacon.log.dir.ne': ('北東', 'Northeast'),
+    'gui.singulo.lure_beacon.log.dir.e': ('東', 'East'),
+    'gui.singulo.lure_beacon.log.dir.se': ('南東', 'Southeast'),
+    'gui.singulo.lure_beacon.log.dir.s': ('南', 'South'),
+    'gui.singulo.lure_beacon.log.dir.sw': ('南西', 'Southwest'),
+    'gui.singulo.lure_beacon.log.dir.w': ('西', 'West'),
+    'gui.singulo.lure_beacon.log.dir.nw': ('北西', 'Northwest'),
+    'gui.singulo.lure_beacon.log.breaches': ('突破（壊されたブロック）: %s', 'Breaches (blocks broken): %s'),
+    'gui.singulo.lure_beacon.log.reaches': ('到達（ビーコンへの攻撃）: %s', 'Reached (hits on the beacon): %s'),
+    'gui.singulo.lure_beacon.log.peak': ('守りの設備の電力の最大: %s/秒', 'Peak defense power: %s/s'),
+    'gui.singulo.lure_beacon.log.run': ('段階%s・第%s波まで', 'Stage %s, reached wave %s'),
+    'gui.singulo.lure_beacon.log.threat': ('高脅威', 'High threat'),
+    'gui.singulo.lure_beacon.log.end.0': ('ビーコンが壊された', 'The beacon fell'),
+    'gui.singulo.lure_beacon.log.end.1': ('撤収した', 'Retreated'),
+    'gui.singulo.lure_beacon.log.end.2': ('ビーコンが外された', 'The beacon was removed'),
+    'gui.singulo.lure_beacon.log.kills': ('撃破 %s体', 'Kills: %s'),
+    'gui.singulo.lure_beacon.log.dir_tip': ('方角ごとの突破（琥珀）と到達（赤）。濃いほど多い。まんなかがビーコン', 'Breaches (amber) and beacon hits (red) by direction; darker means more. The beacon is in the middle'),
+    'gui.singulo.lure_beacon.log.chart_tip': ('いちばん新しい防衛戦の、波ごとの守りの設備の電力の最大（1秒あたり）', 'Peak defense power per second for each wave of the latest defense'),
     'gui.singulo.lure_beacon.tip.choices': ('指揮官の報酬: 防衛素材を1つ選ぶ（%s回分。1回%s個）', 'Commander reward: pick one defense material (%s left, %s each)'),
     'gui.singulo.lure_beacon.zone_machines': ('壊せる区画（半径%s）に、壊されうる機械と容器が%s個ある。壊された物は敵が持ち去り、倒すと取り返せる',
                                               '%2$s machines and containers sit inside the breakable zone (radius %1$s). '
@@ -208,6 +248,8 @@ UI = {
     'gui.singulo.lure_beacon.shield_down': ('シールドの電力が尽きた。%s秒間守りが切れる', 'The shield ran dry and is down for %s s'),
     'gui.singulo.lure_beacon.commander_down': ('指揮官を倒した。ビーコンの画面で防衛素材を1つ選べる', 'Commander defeated. Pick a defense material on the beacon screen'),
     'gui.singulo.lure_beacon.recovered': ('持ち去られた物を取り返した', 'You took back the stolen items'),
+    'gui.singulo.lure_beacon.medic_memory': ('指揮官の残骸から、支援型アンドロイドの設計メモリが見つかった（報酬の枠）',
+                                             'A Medic Android design memory was found in the commander\'s wreck (reward slots)'),
     'gui.singulo.android.intercept.on': ('防衛戦: 迎撃に参加する', 'Base defense: joins the interception'),
     'gui.singulo.android.intercept.off': ('防衛戦: 今の作業を続ける', 'Base defense: keeps its current task'),
     'gui.singulo.android.intercept.hint': ('迎撃に参加する護衛は、ビーコンの範囲にいれば作業を中断して部隊を迎え撃ち、終われば戻る。続ける護衛は、打ってきた相手にだけ応じる',
@@ -261,6 +303,15 @@ def _rare(names, chance, mid):
 
 
 THREAT_MAIN_ROLLS = 2
+# 高脅威の体力・攻撃（RaidWaves.THREAT_*）。星界はこの上に astro_content.STELLAR_* を掛ける
+THREAT_HEALTH_PERCENT_TOTAL, THREAT_ATTACK_PERCENT_TOTAL = 125, 115
+# 星界の防衛戦（0.26.0）の報酬表 raid/stellar: 段階5の遺構の素材を3回、戦術複合材・守りの素材・星屑をそれぞれの確率で
+STELLAR_MAIN_ROLLS, STELLAR_COMPOSITE_PERCENT, STELLAR_DEFENSE_PERCENT, STELLAR_STARDUST_PERCENT = 3, 18, 18, 35
+
+
+def _chance(names, percent, mid, lo=1, hi=1):
+    return {'rolls': 1, 'conditions': [{'condition': 'minecraft:random_chance', 'chance': percent / 100}],
+            'entries': [_entry(m, lo, hi, 1, mid) for m in names]}
 
 
 def loot(write_json, data, mid):
@@ -279,6 +330,12 @@ def loot(write_json, data, mid):
                    {'type': 'minecraft:chest', 'pools': [dict(main, rolls=THREAT_MAIN_ROLLS),
                                                          _rare(['戦術複合材'], COMPOSITE_CHANCE[stage], mid),
                                                          threat_defense]})
+        if stage == 5:
+            write_json(data / 'loot_table' / 'raid' / 'stellar.json',
+                       {'type': 'minecraft:chest', 'pools': [dict(main, rolls=STELLAR_MAIN_ROLLS),
+                                                             _chance(['戦術複合材'], STELLAR_COMPOSITE_PERCENT, mid),
+                                                             _chance(DEFENSE_MATERIALS, STELLAR_DEFENSE_PERCENT, mid),
+                                                             _chance(['星屑'], STELLAR_STARDUST_PERCENT, mid, 1, 3)]})
 
 
 def tags(write_json, data):
@@ -295,7 +352,8 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      '敵がビーコンを叩くと耐久が減り、尽きると負けです。中心から水平2.4ブロック以内に入った敵は、コアが壁で囲われていても削ります。'
      '波を1つ守り切るごとに報酬が報酬の枠へ出て、耐久が少し戻ります。報酬には戦術複合材も混ざり、アンドロイドの Mk2 以上の装甲板・出力増幅器と特化モジュールに使います。'
      '高脅威では部隊の体力が25%、攻撃が15%上がります。報酬抽選1回につき遺構の素材を2回引き、守りの素材が1個出る確率は段階2から順に5%・6%・7%・9%です。'
-     '撤収はいつでも画面からできます。',
+     '撤収はいつでも画面からできます。'
+     '画面右のレールの「防衛記録」で、最高到達波、方角ごとの突破と到達、波ごとの守りの設備の電力の最大、撃破数、直近8回の防衛戦を確かめられます。',
      'How a defense goes',
      'Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. '
      'The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. '
@@ -303,12 +361,14 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      'Enemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. '
      'Each wave you hold puts rewards into the reward slots and restores some integrity. Rewards include Tactical Composite, used for Mk2+ android armor plates, output amplifiers and specialty modules. '
      'High-threat forces gain 25% health and 15% attack. Each reward draw rolls twice for ruin materials. At stages 2 through 5, the chance of one defense material is 5%, 6%, 7% and 9%, respectively. '
-     'You can retreat from the screen at any time.'),
+     'You can retreat from the screen at any time. '
+     "The Defense Log tab on the screen's right rail shows the best wave reached, breaches and beacon hits by direction, each wave's peak defense power, kills, and the last 8 defenses."),
     ('zone', '壊せる区画と建て直し',
      '部隊は、ビーコンの壊せる区画（半径16〜48ブロック。画面のボタンで変えられる）の中でだけブロックを壊します。'
      '通常の部隊も破砕型も、起動者が採掘できる障害物を壊します。アンドロイド遮断ガラス、機械、容器も対象です。'
      '壊した物は壊した個体が持ち去り、倒すとその場で取り返せます（起動した人や同じチームの仲間が倒すと持ち物へ、ほかは報酬の枠へ）。中身のあるブロックは中身ごと戻ります。\n'
      '壊された場所には青い印が残り、元のブロックと向きがわかります。画面のボタンで印を消せます。'
+     '作業指令台の注文中タブで「建て直し」を押すと、近くのアンドロイドが印の場所へ物を運び、元の向きで置き直します。報酬の枠に取り返した物（中身ごと）を先に使い、なければ資材の受け渡し場所から取ります。'
      '起動した人が壊せない場所（土地保護など）や、ティア4以上のシールドの中は壊されません。'
      'すべて設定（raidBlockBreaking・raidBreakOtherModContents）で変えられます。',
      'Breakable zone and rebuilding',
@@ -316,6 +376,7 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      'All troops can break obstacles the starter could mine, including android barrier glass, machines and containers. '
      'Whoever breaks a block carries it off, and you get it back by defeating them: into your inventory if you started the defense or share its team, otherwise into the reward slots. Blocks with contents come back with them.\n'
      'A blue mark shows each broken block and its facing so you can rebuild. The screen button clears the marks. '
+     "Press Rebuild on a Work Console's running-orders tab and nearby androids carry the blocks back and place them in their original facing. They use items recovered into the reward slots first (with their contents), then items from the supply points. "
      'Blocks the starter could not break (claims and the like) and blocks under a tier 4+ shield stay safe. '
      'All of this can be changed in the config (raidBlockBreaking, raidBreakOtherModContents).'),
     ('enemies', '部隊の顔ぶれ',
@@ -342,27 +403,34 @@ CHAPTER = ('base_defense', 'singulo:lure_beacon', '拠点防衛戦', 'Base Defen
      '防衛戦でだけ手に入る4つの素材から作ります。素材は波の報酬にまれに混ざるほか、指揮官を倒すと1つ選べます。どれも防衛戦の外でも働きます。\n'
      '・粒子ビーム砲台: 電力で、見えている一番近い敵を撃つ。\n'
      '・待ち伏せジャマー塔: 電力で、まわりの遺構のアンドロイドとドローンを止める。\n'
+     '・対空レーザー塔: 電力で、空の敵だけを撃つ。運び手と狩り手のドローンを先に狙う。\n'
      '・自己修復の装甲壁: 部隊に崩されても持ち去られず、しばらくして直る。\n'
      '・重力井戸の罠: 乗った敵のまわりを引き寄せて足を止める。電力は要らない。\n'
-     '防衛戦の間は、ビーコンから134ブロック以内で電力の入った砲台とジャマー塔を数えます。段階ごとの数（砲台: 段階2〜5で2・3・4・6台、ジャマー塔: 1・1・1・2台）を超えると、'
+     '防衛戦の間は、ビーコンから134ブロック以内で電力の入った砲台・ジャマー塔・対空レーザー塔を数えます。段階ごとの数（砲台: 段階2〜5で2・3・4・6台、ジャマー塔: 1・1・1・2台、対空レーザー塔: 1・1・2・2台）を超えると、'
      'その範囲の同じ設備はすべて、1台超えるごとに消費電力が1.2倍になります。主力は護衛のアンドロイドで、設備はその助けです。\n'
      '工場モニターで、ビーコンの波・耐久・次の波までの時間と、設備の電力を確かめられます。',
      'Defense devices',
      'Built from four materials found only in base defenses. They rarely show up in wave rewards, and defeating a commander lets you pick one. All of them work outside defenses too.\n'
      '- Particle Beam Turret: uses power to shoot the nearest visible enemy.\n'
      '- Ambush Jammer Tower: uses power to stop nearby ruin androids and drones.\n'
+     '- Anti-Air Laser Tower: uses power to shoot only airborne enemies, carrier and hunter drones first.\n'
      '- Self-Repairing Armor Wall: knocked down but never carried off, and repairs itself.\n'
      '- Gravity Well Trap: pulls in enemies around whoever steps on it and roots them. Needs no power.\n'
-     'During a defense, powered turrets and jammer towers within 134 blocks of the beacon are counted. Above the stage\'s allowance '
-     '(turrets: 2, 3, 4, 6 for stages 2–5; jammer towers: 1, 1, 1, 2), every device of that kind in range uses 1.2 times the power for each one over. '
+     'During a defense, powered turrets, jammer towers and anti-air laser towers within 134 blocks of the beacon are counted. Above the stage\'s allowance '
+     '(turrets: 2, 3, 4, 6 for stages 2–5; jammer towers: 1, 1, 1, 2; anti-air laser towers: 1, 1, 2, 2), every device of that kind in range uses 1.2 times the power for each one over. '
      'Guard androids are the main force; devices back them up.\n'
      'The Factory Monitor shows the beacon\'s wave, integrity and time to the next wave, and each device\'s power.'),
     ('guards', '護衛のアンドロイド',
      '護衛のアンドロイドは、ビーコンの参加範囲に入った部隊を迎え撃ちに出ます。'
      'アンドロイドの画面の照準のボタンで迎撃を切ると、自分や主人を襲った相手だけに応戦します。\n'
-     'プログラムでは raid_wave()（今の波）、raid_core()（ビーコンの耐久 %）、raid_next()（次の波までの秒数）で、近くの防衛戦の様子を読めます。',
+     'プログラムでは raid_wave()（今の波）、raid_core()（ビーコンの耐久 %）、raid_next()（次の波までの秒数）で、近くの防衛戦の様子を読めます。\n'
+     '10波目以降で指揮官を倒すと、その防衛戦で1つ、支援型アンドロイド「メリス」の設計メモリが報酬の枠に入ります。メリスは戦うのが苦手な代わりに、'
+     '背嚢から小型の修理ドローンを飛ばして同じ持ち主のアンドロイドを直し、戦っている仲間を鼓舞して力・耐性・速さを与え、危ない仲間や持ち主に障壁（衝撃吸収）を張ります。',
      'Guard androids',
      'Guard androids head out to meet strike forces that enter the beacon\'s range. '
      'Turn interception off with the crosshair button on the android screen and they only answer whoever attacks them or their owner.\n'
-     'Programs can read a nearby defense with raid_wave() (current wave), raid_core() (beacon integrity in %) and raid_next() (seconds to the next wave).'),
+     'Programs can read a nearby defense with raid_wave() (current wave), raid_core() (beacon integrity in %) and raid_next() (seconds to the next wave).\n'
+     'Defeating a commander at wave 10 or later puts one design memory for the Medic Android "Melisse" into the reward slots, once per defense. '
+     'Melisse is a poor fighter, but sends tiny repair drones from her pack to mend androids with the same owner, rallies allies in '
+     'combat with strength, resistance and speed, and raises barriers (absorption) on allies or owners in danger.'),
 ])

@@ -580,7 +580,8 @@ final class AndroidLife extends Goal {
         if (chest == null || !near(chest, 1.9)) {
             return;
         }
-        var handler = io.github.genichimaruo.singulo.compat.ItemResourceView.find(level, chest, null);
+        var handler = level.isLoaded(chest) && android.program.mayAccessStorage(level, chest)
+                ? io.github.genichimaruo.singulo.compat.ItemResourceView.find(level, chest, null) : null;
         ItemStack rest = handler == null ? held : net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(handler, held, false);
         held = ItemStack.EMPTY;
         if (!rest.isEmpty()) {

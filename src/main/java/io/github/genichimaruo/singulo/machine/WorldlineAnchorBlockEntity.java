@@ -239,16 +239,26 @@ public class WorldlineAnchorBlockEntity extends CatalystDeviceBlockEntity {
     @Override
     public void onLoad() {
         super.onLoad();
+        unloading = false;
         // 読み込み直したとき、動いていたアンカーは枠を取り直す（再起動しても数が合うように）
         if (level != null && !level.isClientSide() && loadedRadius >= 0) {
             claim(true);
         }
     }
 
+    private boolean unloading;
+
+    @Override
+    public void onChunkUnloaded() {
+        unloading = true;
+        super.onChunkUnloaded();
+    }
+
     @Override
     public void setRemoved() {
         if (level != null && !level.isClientSide()) {
-            unregister();
+            if (unloading) unregister();
+            else prepareForRelocation();
         }
         super.setRemoved();
     }
@@ -257,6 +267,7 @@ public class WorldlineAnchorBlockEntity extends CatalystDeviceBlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt("radius", loadedRadius);
+        tag.putLong("ticket_pos", worldPosition.asLong());
         tag.putLong("started_at", startedAt);
         if (owner != null) {
             tag.store("owner", net.minecraft.core.UUIDUtil.CODEC, owner);
@@ -266,7 +277,7 @@ public class WorldlineAnchorBlockEntity extends CatalystDeviceBlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        loadedRadius = tag.contains("radius") ? tag.getIntOr("radius", 0) : -1;
+        loadedRadius = tag.contains("radius") && (!tag.contains("ticket_pos") || tag.getLongOr("ticket_pos", 0L) == worldPosition.asLong()) ? tag.getIntOr("radius", 0) : -1;
         owner = tag.read("owner", net.minecraft.core.UUIDUtil.CODEC).isPresent() ? tag.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElseThrow() : null;
         startedAt = tag.contains("started_at") ? tag.getLongOr("started_at", 0L) : (loadedRadius >= 0 ? 0 : -1);
     }

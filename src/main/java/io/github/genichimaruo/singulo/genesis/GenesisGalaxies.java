@@ -52,6 +52,8 @@ public class GenesisGalaxies extends SavedData {
                 data.traits.remove(0);
             }
             data.setDirty();
+            // 0.26.0: 動いている天文観測所が、銀河の生まれた重力波を記録する
+            io.github.genichimaruo.singulo.astro.SpaceRecords.onGalaxyBorn(server);
         }
         PacketDistributor.sendToAllPlayers(data.payload(true));
     }

@@ -11,58 +11,6 @@ group = mod_group_id
 sourceSets.main.resources.srcDir('src/generated/resources')
 sourceSets.main.java.srcDir('src/generated/java')
 
-// The standard release defaults to Java. Developers may opt into a separate
-// native build with -PsinguloNative=true (or use Cargo for kernel tests alone).
-def releaseFlavor = providers.gradleProperty('singuloReleaseFlavor').getOrElse('native')
-if (!(releaseFlavor in ['java', 'native'])) {
-    throw new GradleException('singuloReleaseFlavor must be java or native')
-}
-def osName = System.getProperty('os.name').toLowerCase(Locale.ROOT)
-def nativeOs = osName.startsWith('windows') ? 'windows' : osName.startsWith('mac') ? 'macos' : osName == 'linux' ? 'linux' : null
-def nativeArch = ['amd64': 'x86_64', 'x86_64': 'x86_64', 'aarch64': 'aarch64', 'arm64': 'aarch64'][System.getProperty('os.arch')]
-def osTarget = [windows: 'pc-windows-msvc', linux: 'unknown-linux-gnu', macos: 'apple-darwin'][nativeOs]
-def cargoName = nativeOs == 'windows' ? 'cargo.exe' : 'cargo'
-def cargo = providers.environmentVariable('CARGO').orNull ?: providers.environmentVariable('PATH').getOrElse('')
-        .split(File.pathSeparator).collect { new File(it, cargoName) }.find { it.isFile() }?.absolutePath
-def nativeMode = providers.gradleProperty('singuloNative').getOrElse(releaseFlavor == 'java' ? 'false' : 'auto')
-if (!(nativeMode in ['auto', 'true', 'false'])) {
-    throw new GradleException('singuloNative must be auto, true or false')
-}
-if (nativeMode == 'true' && (!cargo || !nativeArch || !osTarget)) {
-    throw new GradleException('Native build requested. Install Cargo or set CARGO to its path on a supported platform.')
-}
-if (nativeMode != 'false' && nativeArch && osTarget && cargo) {
-    def target = "${nativeArch}-${osTarget}"
-    def library = System.mapLibraryName('singulo_native')
-    def cargoTarget = layout.buildDirectory.dir('native/cargo')
-    def compiled = cargoTarget.map { it.file("${target}/release/${library}") }
-    def buildNative = tasks.register('buildNative', Exec) {
-        inputs.files(fileTree('native/src'), file('native/Cargo.toml'), file('native/Cargo.lock'))
-        inputs.property('target', target)
-        inputs.property('cargoExecutable', cargo)
-        outputs.file(compiled)
-        // Cargo tracks rustc and linker flags as well as source changes.
-        outputs.upToDateWhen { false }
-        commandLine cargo, 'build', '--release', '--locked', '--manifest-path', file('native/Cargo.toml'),
-                '--target', target, '--target-dir', cargoTarget.get().asFile
-        if (gradle.startParameter.offline) args '--offline'
-    }
-    tasks.named('processResources') {
-        dependsOn buildNative
-        from(compiled) { into "META-INF/singulo/native/${nativeOs}-${nativeArch}" }
-    }
-}
-// CI builds the other targets on their platform and merges them before the full GameTests.
-def nativeBundleDir = providers.gradleProperty('singuloNativeBundle').orNull
-if (nativeBundleDir && nativeMode != 'false') {
-    tasks.named('processResources') {
-        from(file(nativeBundleDir)) {
-            include '*/singulo_native.dll', '*/libsingulo_native.so', '*/libsingulo_native.dylib'
-            into 'META-INF/singulo/native'
-        }
-    }
-}
-
 // Compile integration fixtures separately: never ship test classes in the mod JAR.
 sourceSets {
     gameTest {
@@ -109,37 +57,14 @@ base {
     archivesName = mod_name
 }
 
-// Keep the normal source-set outputs intact for IDE runs and GameTests.
-def compactFiles = ['**/*.class', '**/*.png', '**/*.json', '**/*.mcmeta']
-def distributionDir = layout.buildDirectory.dir('distribution/compact')
-def prepareDistribution = tasks.register('prepareDistribution', Sync) {
-    from(sourceSets.main.output) {
-        include compactFiles
-        exclude 'resourcepacks/singulo_hd/**'
-    }
-    into distributionDir
-    doLast {
-        destinationDir.eachFileRecurse(groovy.io.FileType.FILES) { file ->
-            singulo.packaging.DistributionFiles.compact(file.toPath())
-        }
-    }
-}
-
+// Ship the compiler output and processed resources without rewriting them.
 tasks.named('jar', Jar) {
-    def flavorSuffix = releaseFlavor == 'java' && nativeMode != 'false' ? '-native' : ''
-    archiveFileName = "${mod_name}-${mod_version}-${minecraft_version}${mod_loader_suffix}${flavorSuffix}.jar"
+    archiveFileName = "${mod_name}-${mod_version}-${minecraft_version}${mod_loader_suffix}.jar"
     includeEmptyDirs = false
     exclude 'resourcepacks/singulo_hd/**'
-    from(prepareDistribution)
-    def mainDirs = sourceSets.main.output.files
-    filesMatching(compactFiles) { entry ->
-        if (mainDirs.any { dir -> entry.file.toPath().startsWith(dir.toPath()) }) {
-            entry.exclude()
-        }
-    }
 }
 
-// Minecraft 26.1.2 requires Java 25; this branch is an unfinished port.
+// Minecraft 26.1.2 requires Java 25; compile and run with a Java 25 toolchain.
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 neoForge {
@@ -170,7 +95,6 @@ neoForge {
             // テストは tick で数えるので、時計を速めても結果は変わらない（-PtestTickRate=20 で普通の速さ）
             systemProperty 'singulo.gameTestTickRate', providers.gradleProperty('testTickRate').getOrElse('200')
             systemProperty 'singulo.testBenchmarks', providers.gradleProperty('testBenchmarks').getOrElse('false')
-            systemProperty 'singulo.testRequireNative', Boolean.toString(nativeMode == 'true')
             systemProperty 'singulo.testReport', file('build/reports/gametest/results.json').absolutePath
         }
         configureEach {
@@ -268,7 +192,7 @@ neoForge.ideSyncTask generateModMetadata
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.compilerArgs.addAll(['-Xmaxerrs', '10000'])
+    options.debugOptions.debugLevel = 'source,lines,vars'
 }
 
 idea {

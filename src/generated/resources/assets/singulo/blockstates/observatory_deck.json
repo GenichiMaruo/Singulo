@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "formed=false": {
+      "model": "singulo:block/observatory_deck"
+    },
+    "formed=true": {
+      "model": "singulo:block/observatory_deck"
+    }
+  }
+}
