@@ -1,8 +1,12 @@
 package io.github.genichimaruo.singulo.android;
 
+import com.mojang.authlib.GameProfile;
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.android.program.ProgramCardItem;
 import io.github.genichimaruo.singulo.astro.ObservatoryBlockEntity;
 import io.github.genichimaruo.singulo.astro.SpaceRecords;
+import io.github.genichimaruo.singulo.control.FactoryControllerBlock;
+import io.github.genichimaruo.singulo.control.FactoryControllerBlockEntity;
 import io.github.genichimaruo.singulo.genesis.GalaxyProjectorBlockEntity;
 import io.github.genichimaruo.singulo.genesis.GalaxyTraits;
 import io.github.genichimaruo.singulo.genesis.GenesisGalaxies;
@@ -22,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
@@ -41,17 +46,26 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * 0.26.0 の追加をすべて並べた見本のワールドを作る（{@code -Dsingulo.showcase=true} のときだけ。tools/review/showcase.gradle）。
- * 初めて入ったときに、平らな地面へ展示を組み立て、ワールドに印のファイルを残す（2回目からは組み立てない）。
+ * 平らな地面へ展示を組み立て、ワールドに印のファイルを残す（2回目からは組み立てない）。組み立てる時は2通り:
+ * <ul>
+ * <li>{@code -Dsingulo.showcase.build=true}（専用サーバー。画面を開かずに作る）: サーバーが起動したら、開発用のプレイヤー
+ *     「Dev」（オフラインの UUID）を持ち主にして組み立て、少し動かしてから保存して止まる</li>
+ * <li>そうでなければ、初めて入ったプレイヤーを持ち主にして組み立てる</li>
+ * </ul>
+ * どちらでも、初めて入ったプレイヤーはクリエイティブにして測量メガネを渡し、出発点へ運ぶ（印のファイルに覚える）。
  * 起動しているあいだは、支援型の展示で仲間が傷つき・戦う状態を周期的に作り、ドローン・鼓舞・障壁がいつでも見られるようにする。
  *
  * <pre>
@@ -63,7 +77,13 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 @EventBusSubscriber(modid = Singulo.MODID)
 public final class ShowcaseHarness {
     private static final boolean ENABLED = Boolean.getBoolean("singulo.showcase");
-    private static final String MARKER = "singulo_showcase_0_26_0.txt";
+    private static final String MARKER = "singulo_showcase_0_26_0.txt", WELCOMED = "singulo_showcase_0_26_0_player.txt";
+    /** 画面を開かずに作る（専用サーバー）。組み立てたら {@link #HALT_TICKS} 動かして止まる。 */
+    private static final boolean BUILD_ONLY = Boolean.getBoolean("singulo.showcase.build");
+    private static final int HALT_TICKS = 200;
+    /** 開発用のクライアントのプレイヤー「Dev」のオフラインの UUID（展示の持ち主）。 */
+    static final UUID DEV = UUIDUtil.createOfflinePlayerUUID("Dev");
+    private static int haltIn = -1;
     private static final int[] BOOTH_X = {8, 26, 44, 62};
 
     private static ServerPlayer pending;
@@ -80,6 +100,24 @@ public final class ShowcaseHarness {
         if (ENABLED && event.getEntity() instanceof ServerPlayer sp) pending = sp;
     }
 
+    /** 画面を開かずに作る: 起動したら Dev の代わりの FakePlayer で組み立てる。 */
+    @SubscribeEvent
+    public static void started(ServerStartedEvent event) {
+        if (!ENABLED || !BUILD_ONLY) return;
+        MinecraftServer server = event.getServer();
+        ServerLevel level = server.overworld();
+        ground = surface(level);
+        if (!Files.exists(marker(server, MARKER))) {
+            ServerPlayer owner = FakePlayerFactory.get(level, new GameProfile(DEV, "Dev"));
+            build(server, level, owner);
+            mark(server, MARKER);
+            Singulo.LOGGER.info("SINGULO_SHOWCASE_BUILT");
+        } else {
+            Singulo.LOGGER.info("SINGULO_SHOWCASE_ALREADY_BUILT");
+        }
+        haltIn = HALT_TICKS;
+    }
+
     @SubscribeEvent
     public static void tick(ServerTickEvent.Post event) {
         if (!ENABLED) return;
@@ -87,22 +125,44 @@ public final class ShowcaseHarness {
         if (pending != null && pending.isAlive()) {
             ServerPlayer player = pending;
             pending = null;
-            Path marker = server.getWorldPath(LevelResource.ROOT).resolve(MARKER);
             ServerLevel level = server.overworld();
             ground = surface(level);
-            if (!Files.exists(marker)) {
+            if (!Files.exists(marker(server, MARKER))) {
                 build(server, level, player);
-                try {
-                    Files.writeString(marker, "built\n");
-                } catch (java.io.IOException e) {
-                    Singulo.LOGGER.warn("Showcase marker not written", e);
-                }
+                mark(server, MARKER);
                 Singulo.LOGGER.info("SINGULO_SHOWCASE_BUILT");
             } else {
                 findDemo(level);
             }
+            if (!Files.exists(marker(server, WELCOMED))) {
+                welcome(level, player);
+                mark(server, WELCOMED);
+            }
         }
         if (!medicDemo.isEmpty() && ++demoTick % 20 == 0) runMedicDemo(server.overworld());
+        if (haltIn > 0 && --haltIn == 0) {
+            Singulo.LOGGER.info("SINGULO_SHOWCASE_SAVED");
+            server.halt(false);
+        }
+    }
+
+    private static Path marker(MinecraftServer server, String name) {
+        return server.getWorldPath(LevelResource.ROOT).resolve(name);
+    }
+
+    private static void mark(MinecraftServer server, String name) {
+        try {
+            Files.writeString(marker(server, name), "done\n");
+        } catch (java.io.IOException e) {
+            Singulo.LOGGER.warn("Showcase marker not written", e);
+        }
+    }
+
+    /** 初めて入ったプレイヤー: クリエイティブにして測量メガネを渡し、出発点へ。 */
+    private static void welcome(ServerLevel level, ServerPlayer player) {
+        player.setGameMode(GameType.CREATIVE);
+        player.getInventory().add(stack("survey_glasses"));
+        player.teleportTo(level, -2.5, ground, 0.5, -90, 15);
     }
 
     /** 平らな地面の上の高さ（出発点で測る）。 */
@@ -155,16 +215,12 @@ public final class ShowcaseHarness {
         lifts(level, BOOTH_X[0]);
         medic(level, BOOTH_X[1], owner);
         observatory(server, level, BOOTH_X[2], player);
-        control(level, BOOTH_X[3]);
+        control(level, BOOTH_X[3], owner);
         dock(level, BOOTH_X[0], player);
         projectors(server, level, BOOTH_X[1]);
         defense(level, BOOTH_X[2]);
         dropPods(level, BOOTH_X[3]);
         chest(level);
-
-        player.setGameMode(GameType.CREATIVE);
-        player.getInventory().add(stack("survey_glasses"));
-        player.teleportTo(level, -2.5, ground, 0.5, -90, 15);
     }
 
     /** 区画の前の、名前の看板（通路を向く）。 */
@@ -175,7 +231,7 @@ public final class ShowcaseHarness {
         set(level, sign, SinguloBlocks.HOLO_SIGN.get().defaultBlockState().setValue(HoloSignBlock.FACING, facing));
         if (level.getBlockEntity(sign) instanceof HoloSignBlockEntity be) {
             be.setText(text);
-            while (be.mode() != HoloSignBlockEntity.MODE_LABEL) be.cycleMode();
+            be.setMode(HoloSignBlockEntity.MODE_LABEL);
         }
     }
 
@@ -190,7 +246,7 @@ public final class ShowcaseHarness {
         set(level, p, SinguloBlocks.HOLO_SIGN.get().defaultBlockState().setValue(HoloSignBlock.FACING, out));
         if (level.getBlockEntity(p) instanceof HoloSignBlockEntity be) {
             be.setText(text);
-            while (be.mode() != HoloSignBlockEntity.MODE_DETAIL) be.cycleMode();
+            be.setMode(HoloSignBlockEntity.MODE_DETAIL);
         }
     }
 
@@ -198,13 +254,16 @@ public final class ShowcaseHarness {
         set(level, pos, SinguloBlocks.CREATIVE_ENERGY_SOURCE.get());
     }
 
-    /** 重力リフト: 上向き（高さ12）と、柱の横から斜めに上る道。 */
+    /** 重力リフト: 上向き（高さ12、ゆっくり）と、柱の横から斜めに上る道（速い）。 */
     private static void lifts(ServerLevel level, int bx) {
         label(level, bx, 3, Direction.NORTH, "重力リフト");
         BlockPos up = at(bx - 3, 0, 10);
         set(level, up, SinguloBlocks.GRAVITY_LIFT.get().defaultBlockState().setValue(GravityLiftBlock.FACING, Direction.UP));
         energy(level, up.east());
-        if (level.getBlockEntity(up) instanceof GravityLiftBlockEntity be) be.setLimit(12);
+        if (level.getBlockEntity(up) instanceof GravityLiftBlockEntity be) {
+            be.setLimit(12);
+            be.setSpeed(1);
+        }
         lamp(level, up, Direction.WEST);
         // 横向き・斜め（柱の横から東へ）
         for (int y = 0; y <= 2; y++) set(level, at(bx + 2, y, 14), Blocks.POLISHED_ANDESITE);
@@ -212,7 +271,10 @@ public final class ShowcaseHarness {
         energy(level, at(bx + 2, 1, 14));
         set(level, side, SinguloBlocks.GRAVITY_LIFT.get().defaultBlockState().setValue(GravityLiftBlock.FACING, Direction.EAST)
                 .setValue(GravityLiftBlock.ANGLED, true));
-        if (level.getBlockEntity(side) instanceof GravityLiftBlockEntity be) be.setLimit(8);
+        if (level.getBlockEntity(side) instanceof GravityLiftBlockEntity be) {
+            be.setLimit(8);
+            be.setSpeed(GravityLiftBlockEntity.SPEEDS.length - 1);
+        }
         set(level, at(bx + 3, 0, 14), Blocks.POLISHED_ANDESITE);
     }
 
@@ -341,12 +403,22 @@ public final class ShowcaseHarness {
     }
 
     /** 制御ターミナル・工場モニター・状態表示灯の並び（稼働・待機・警告・停止・なし）。 */
-    private static void control(ServerLevel level, int bx) {
+    private static void control(ServerLevel level, int bx, UUID owner) {
         label(level, bx, 3, Direction.NORTH, "制御ターミナル・工場モニター・状態表示灯");
+        // 制御ターミナル（2ブロック）: 下の段の下から電力、左（東）のランプを点滅させるプログラム、右（西）に看板
         BlockPos terminal = at(bx - 4, 0, 9);
-        set(level, terminal, SinguloBlocks.FACTORY_CONTROLLER.get());
-        energy(level, terminal.west());
-        sign(level, terminal, Direction.NORTH, "制御ターミナル");
+        BlockState lower = SinguloBlocks.FACTORY_CONTROLLER.get().defaultBlockState().setValue(FactoryControllerBlock.FACING, Direction.NORTH);
+        set(level, terminal, lower);
+        set(level, terminal.above(), lower.setValue(FactoryControllerBlock.HALF, DoubleBlockHalf.UPPER));
+        energy(level, terminal.below());
+        set(level, terminal.east(), Blocks.REDSTONE_LAMP);
+        sign(level, terminal, Direction.WEST, "制御ターミナル");
+        if (level.getBlockEntity(terminal) instanceof FactoryControllerBlockEntity be) {
+            be.setOwner(owner);
+            ItemStack card = stack("program_card");
+            ProgramCardItem.setSource(card, "while True:\n    emit('left', 15)\n    say('on')\n    wait(20)\n    emit('left', 0)\n    wait(20)\n");
+            be.items().setStackInSlot(FactoryControllerBlockEntity.SLOT_PROGRAM, card);
+        }
         BlockPos monitor = at(bx - 1, 0, 9);
         set(level, monitor, SinguloBlocks.DESK_MONITOR.get());
         if (level.getBlockEntity(monitor) instanceof FactoryMonitorBlockEntity be) be.activate();

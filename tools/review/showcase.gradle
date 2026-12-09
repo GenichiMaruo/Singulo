@@ -1,25 +1,51 @@
-// 0.26.0 showcase world (every addition placed and running): gradlew --no-configuration-cache -I tools/review/showcase.gradle runClient
-// Run GameTests first (the world reuses the superflat build/gametest/world/level.dat). Uses the normal run/ directory and its options;
-// the world is saves/Singulo-0.26.0-Showcase and is built once on first join (delete the folder to rebuild).
+// 0.26.0 showcase world (every addition placed and running). Run GameTests first: the world reuses the superflat
+// build/gametest/world/level.dat. The world is run/saves/Singulo-0.26.0-Showcase (delete the folder to rebuild).
+//
+//   Build it without opening the game (a dedicated server builds it for the dev player "Dev", saves and stops):
+//     gradlew --no-configuration-cache -I tools/review/showcase.gradle runServer -PserverDir=build/showcase-server
+//   Open it (builds it on first join if it was not built yet):
+//     gradlew --no-configuration-cache -I tools/review/showcase.gradle runClient
 allprojects {
     afterEvaluate {
         if (!plugins.hasPlugin('net.neoforged.moddev')) return
         def runDir = file('run')
+        def savesDir = new File(runDir, 'saves')
         def worldName = 'Singulo-0.26.0-Showcase'
         sourceSets.main.java.srcDir(file('tools/review/showcase-src'))
+        def seedWorld = {
+            def world = new File(savesDir, worldName)
+            if (!new File(world, 'level.dat').isFile()) {
+                def metadata = file('build/gametest/world/level.dat')
+                if (!metadata.isFile()) throw new GradleException('Run GameTests first to produce ' + metadata)
+                project.copy { from metadata; into world }
+            }
+        }
         neoForge.runs.client {
             systemProperty 'singulo.showcase', 'true'
             programArgument '--quickPlaySingleplayer'
             programArgument worldName
         }
-        tasks.named('runClient').configure {
+        neoForge.runs.server {
+            systemProperty 'singulo.showcase', 'true'
+            systemProperty 'singulo.showcase.build', 'true'
+            programArgument '--nogui'
+            programArgument '--universe'
+            programArgument savesDir.absolutePath
+            programArgument '--world'
+            programArgument worldName
+        }
+        tasks.named('runClient').configure { doFirst { seedWorld() } }
+        tasks.named('runServer').configure {
             doFirst {
-                def world = new File(runDir, 'saves/' + worldName)
-                if (!new File(world, 'level.dat').isFile()) {
-                    def metadata = file('build/gametest/world/level.dat')
-                    if (!metadata.isFile()) throw new GradleException('Run GameTests first to produce ' + metadata)
-                    project.copy { from metadata; into world }
+                if (!project.hasProperty('serverDir')) {
+                    throw new GradleException('Pass -PserverDir=build/showcase-server (keeps the server files out of run/)')
                 }
+                seedWorld()
+                def dir = file(project.property('serverDir'))
+                dir.mkdirs()
+                new File(dir, 'eula.txt').text = 'eula=true\n'
+                def props = new File(dir, 'server.properties')
+                if (!props.isFile()) props.text = 'online-mode=false\nserver-port=25599\nspawn-protection=0\nmax-players=1\n'
             }
         }
     }

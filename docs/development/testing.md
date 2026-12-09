@@ -116,11 +116,17 @@ bash ./gradlew --no-configuration-cache -I tools/review/hand.gradle runClient
 
 ## 0.26.0 の見本ワールド（手で確かめる）
 
-0.26.0 の追加をすべて、動いている状態で並べたスーパーフラットのワールドを作って開く（GameTest を先に一度実行して `build/gametest/world/level.dat` を作っておく）。ワールドは通常の `run/` の `saves/Singulo-0.26.0-Showcase`。初めて入ったときに組み立て（成功ログは `SINGULO_SHOWCASE_BUILT`）、ワールドに印のファイルを残すので、2回目からは組み立てない。作り直すときはフォルダーを消す。
+0.26.0 の追加をすべて、動いている状態で並べたスーパーフラットのワールドを作って開く（GameTest を先に一度実行して `build/gametest/world/level.dat` を作っておく）。ワールドは通常の `run/` の `saves/Singulo-0.26.0-Showcase`。ワールドに印のファイルを残すので、2回目からは組み立てない。作り直すときはフォルダーを消す。
+
+- 画面を開かずに作る: 専用サーバー（`runServer`。サーバーのファイルは `-PserverDir` のフォルダーに置き、`run/` を汚さない）が `run/saves` のワールドを直接開き、開発用のプレイヤー「Dev」（オフラインの UUID）を持ち主にして組み立て（`SINGULO_SHOWCASE_BUILT`）、200 tick 動かしてから保存して止まる（`SINGULO_SHOWCASE_SAVED`）。
+- 作っていなければ、`runClient` で初めて入ったときに組み立てる。どちらでも、初めて入ったときにクリエイティブにして測量メガネを渡し、出発点へ運ぶ。
 
 出発点から東へ通路が伸び、南側に重力リフト・支援型メリス・天文観測所・制御ターミナルと工場モニター・状態表示灯、北側に待機ドック・銀河ホロ投影台・防衛（誘引ビーコン・対空レーザー塔・作業指令台）・軌道落下ポッドと墜落衛星がある。出発点の箱に追加したアイテムがすべて入っている。支援型の展示では、起動しているあいだ仲間が周期的に傷つき、檻の中の的を狙うので、修理ドローン・障壁・鼓舞がいつでも見られる。
 
 ```sh
+# 作るだけ（画面を開かない）
+bash ./gradlew --no-configuration-cache -I tools/review/showcase.gradle runServer -PserverDir=build/showcase-server
+# 開く
 bash ./gradlew --no-configuration-cache -I tools/review/showcase.gradle runClient
 ```
 
