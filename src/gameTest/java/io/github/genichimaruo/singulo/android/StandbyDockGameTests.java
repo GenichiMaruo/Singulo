@@ -56,8 +56,26 @@ public final class StandbyDockGameTests {
     }
 
     /** 素手で使うと自分の護衛と紐づき、護衛はドックへ戻って、台の上の中心でドックの向きを向いて立ち、ドックの電力で充電する。保存して読める。 */
-    @GameTest(template = "empty", timeoutTicks = 400)
+    @GameTest(template = "empty", batch = "standby_dock_daylight", timeoutTicks = 400)
     public static void dockLinksAGuardThatWaitsAndCharges(GameTestHelper h) {
+        // A guard can nap at its station at night. This test checks an awake
+        // guard's travel/charging, not the separate nighttime behavior.
+        var level = h.getLevel();
+        var clock = level.dimensionType().defaultClock().orElseThrow();
+        var manager = level.getServer().clockManager();
+        var previousTime = level.getDefaultClockTime();
+        var previousRain = level.getRainLevel(1);
+        var previousThunder = level.getThunderLevel(1);
+        TestScope.of(h).defer(() -> {
+            manager.setTotalTicks(clock, previousTime);
+            level.setRainLevel(previousRain);
+            level.setThunderLevel(previousThunder);
+            level.updateSkyBrightness();
+        });
+        manager.setTotalTicks(clock, 6000);
+        level.setRainLevel(0);
+        level.setThunderLevel(0);
+        level.updateSkyBrightness();
         UUID owner = UUID.randomUUID();
         ServerPlayer player = TestScope.loggedInPlayer(h, owner, "dock_owner");
         RuinAndroid a = guard(h, owner, new BlockPos(1, 1, 1));
@@ -83,7 +101,7 @@ public final class StandbyDockGameTests {
         h.succeedWhen(() -> {
             Vec3 c = dock.stand();
             h.assertTrue(Math.abs(a.getX() - c.x) < 0.3 && Math.abs(a.getZ() - c.z) < 0.3 && Math.abs(a.getY() - c.y) < 0.3,
-                    "The guard is not on the dock: " + a.position() + " vs " + c + ", target=" + a.getNavigation().getTargetPos() + ", state=" + a.state() + ", ready=" + a.standbyFree());
+                    "The guard is not on the dock: " + a.position() + " vs " + c + ", target=" + a.getNavigation().getTargetPos() + ", state=" + a.state() + ", asleep=" + a.napping() + ", ready=" + a.standbyFree());
             h.assertTrue(dock.occupied(), "The dock does not know the guard is on it");
             h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(a.getYRot() - Direction.SOUTH.toYRot())) < 1,
                     "The guard does not face the dock's way: " + a.getYRot());

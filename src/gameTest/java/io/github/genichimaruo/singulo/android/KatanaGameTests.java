@@ -8,6 +8,7 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import io.github.genichimaruo.singulo.test.harness.GameTest;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -46,6 +47,7 @@ public final class KatanaGameTests {
         gun.makeGuard(owner, home, RuinAndroid.MODE_FOLLOW, 0);
         gun.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(at)), 0, 0);
         helper.getLevel().addFreshEntity(gun);
+        TestScope.of(helper).defer(gun::discard);
         rouge.setNoAi(false);
         return gun;
     }
@@ -94,12 +96,18 @@ public final class KatanaGameTests {
 
     /** 動かない的（倒れにくいハスク）。 */
     private static Zombie dummy(GameTestHelper helper, BlockPos at) {
-        Zombie z = helper.spawn(EntityType.HUSK, at);
+        // No natural-spawn finalization: this fixture must not receive random
+        // zombie buffs, a jockey mount, or starting equipment.
+        var level = helper.getLevel();
+        Zombie z = EntityType.HUSK.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        z.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(at)), 0, 0);
         z.setNoAi(true);
         z.setPersistenceRequired();
         z.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
         z.setHealth(200);
         z.getAttribute(Attributes.ARMOR).setBaseValue(0);
+        level.addFreshEntity(z);
+        TestScope.of(helper).defer(z::discard);
         return z;
     }
 
@@ -110,6 +118,7 @@ public final class KatanaGameTests {
         k.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(at)), 0, 0);
         k.yBodyRot = 0;
         helper.getLevel().addFreshEntity(k);
+        TestScope.of(helper).defer(k::discard);
         return k;
     }
 
@@ -254,7 +263,7 @@ public final class KatanaGameTests {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(k.state() == KatanaAndroid.STATE_IAI_STANCE, "遠間から紅一閃の構えに入るのを待つ"))
                 .thenExecute(() -> helper.assertTrue(k.distanceTo(foe) > 13.8 && foe.getHealth() == 200,
-                        "紅一閃の構えに入る前に接近または命中した"))
+                        "紅一閃の構えに入る前に接近または命中した: " + k.distanceTo(foe) + " / " + foe.getHealth()))
                 .thenWaitUntil(() -> helper.assertTrue(k.state() == KatanaAndroid.STATE_IAI_ZANSHIN && k.markedForTest(foe),
                         "紅一閃で遠間の敵を斬り抜けるのを待つ"))
                 .thenExecute(() -> {
