@@ -2,13 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "S S",
-    "S S",
-    "S S"
+    " S ",
+    " W ",
+    " S "
   ],
   "key": {
     "S": {
       "tag": "c:plates/steel"
+    },
+    "W": {
+      "item": "singulo:copper_wire"
     }
   },
   "result": {

@@ -18904,8 +18904,8 @@
     "translation": "用於：創世爐核心、原初之種、大型銀河全像投影台、星界誘引催化劑"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 69 more",
-    "translation": "用途：設定卡、探險家羅盤、全息投影儀、熱電發電機、窯爐等69種"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 70 more",
+    "translation": "用途：設定卡、探險家羅盤、全息投影儀、熱電發電機、窯爐等70種"
   },
   "uses.singulo.basic_frame": {
     "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 39 more",
@@ -19122,6 +19122,10 @@
   "uses.singulo.data_card_culture_data": {
     "source": "Used in: Exotic Matter, Temporal Key, Lure Catalyst (Stage 4)",
     "translation": "用於：奇異物質、時間鎖鑰匙、誘引催化劑（階段4）"
+  },
+  "uses.singulo.copper_wire": {
+    "source": "Used in: Antenna Mast",
+    "translation": "用途：天線支柱"
   },
   "uses.singulo.data_card_observation_log": {
     "source": "Used in: Muon Catalyst, Magnetic Key, Lure Catalyst (Stage 2)",

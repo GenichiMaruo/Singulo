@@ -2,9 +2,11 @@
   "parent": "minecraft:block/block",
   "ambientocclusion": false,
   "textures": {
-    "side": "singulo:block/observatory_deck",
+    "side": "singulo:block/observatory_core_side",
+    "top": "singulo:block/observatory_core_top",
+    "bottom": "singulo:block/observatory_core_bottom",
     "front": "singulo:block/observatory_core_front_on",
-    "particle": "singulo:block/observatory_deck"
+    "particle": "singulo:block/observatory_core_side"
   },
   "elements": [
     {
@@ -29,10 +31,10 @@
           "texture": "#side"
         },
         "up": {
-          "texture": "#side"
+          "texture": "#top"
         },
         "down": {
-          "texture": "#side"
+          "texture": "#bottom"
         }
       }
     },

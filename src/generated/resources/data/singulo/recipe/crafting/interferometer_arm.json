@@ -2,16 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "SGS",
-    "CLC",
-    "SGS"
+    "  S",
+    " S ",
+    "CLC"
   ],
   "key": {
     "S": {
       "tag": "c:plates/steel"
-    },
-    "G": {
-      "tag": "c:glass_blocks/colorless"
     },
     "C": {
       "item": "singulo:superconducting_coil"

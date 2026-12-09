@@ -2,22 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "GDG",
+    "SKS",
     "SLS",
     "S S"
   ],
   "key": {
-    "G": {
-      "tag": "c:glass_blocks/colorless"
+    "S": {
+      "tag": "c:plates/steel"
     },
-    "D": {
-      "tag": "c:gems/diamond"
+    "K": {
+      "item": "singulo:basic_circuit"
     },
     "L": {
       "item": "singulo:optical_lattice_substrate"
-    },
-    "S": {
-      "tag": "c:plates/steel"
     }
   },
   "result": {

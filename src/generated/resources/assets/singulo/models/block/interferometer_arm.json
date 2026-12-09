@@ -3,7 +3,7 @@
   "ambientocclusion": false,
   "textures": {
     "side": "singulo:block/interferometer_arm",
-    "end": "singulo:block/observatory_deck",
+    "end": "singulo:block/interferometer_arm_end",
     "particle": "singulo:block/interferometer_arm"
   },
   "elements": [

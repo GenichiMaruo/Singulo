@@ -577,13 +577,16 @@ public final class SinguloBlocks {
             () -> new io.github.genichimaruo.singulo.astro.DishPartBlock(partProperties(), MultiblockPart.Role.STRUCTURE));
     public static final DeferredBlock<PartBlock> TELESCOPE_MOUNT = BLOCKS.register("telescope_mount",
             () -> new io.github.genichimaruo.singulo.astro.DishPartBlock(partProperties().noOcclusion(), MultiblockPart.Role.STRUCTURE,
-                    net.minecraft.world.phys.shapes.Shapes.or(Block.box(2, 0, 2, 14, 5, 14), Block.box(4, 5, 4, 12, 16, 12))));
+                    net.minecraft.world.phys.shapes.Shapes.or(Block.box(1, 0, 1, 15, 3, 15), Block.box(5, 3, 5, 11, 9, 11),
+                            Block.box(2, 9, 2, 14, 12, 14), Block.box(2, 12, 6, 4, 16, 10), Block.box(12, 12, 6, 14, 16, 10))));
     public static final DeferredBlock<PartBlock> TELESCOPE_TUBE = BLOCKS.register("telescope_tube",
             () -> new io.github.genichimaruo.singulo.astro.DishPartBlock(partProperties().noOcclusion(), MultiblockPart.Role.STRUCTURE,
-                    Block.box(4, 0, 4, 12, 16, 12)));
+                    net.minecraft.world.phys.shapes.Shapes.or(Block.box(5, 0, 5, 11, 2, 11), Block.box(6, 2, 6, 10, 14, 10),
+                            Block.box(5, 14, 5, 11, 16, 11))));
     public static final DeferredBlock<PartBlock> TELESCOPE_OBJECTIVE = BLOCKS.register("telescope_objective",
             () -> new io.github.genichimaruo.singulo.astro.DishPartBlock(partProperties().noOcclusion(), MultiblockPart.Role.STRUCTURE,
-                    Block.box(3, 0, 3, 13, 12, 13)));
+                    net.minecraft.world.phys.shapes.Shapes.or(Block.box(6, 0, 6, 10, 2, 10), Block.box(4, 2, 4, 12, 6, 12),
+                            Block.box(5, 6, 5, 11, 12, 11), Block.box(3, 12, 3, 13, 14, 13), Block.box(7, 14, 7, 9, 16, 9))));
     /** 番人の封印核（研究棟・封鎖培養施設のボス部屋の床。壊せない）。 */
     public static final DeferredBlock<io.github.genichimaruo.singulo.ruin.GuardianCoreBlock> GUARDIAN_CORE = BLOCKS.register("guardian_core",
             () -> new io.github.genichimaruo.singulo.ruin.GuardianCoreBlock(unbreakable().lightLevel(s -> 9)));
