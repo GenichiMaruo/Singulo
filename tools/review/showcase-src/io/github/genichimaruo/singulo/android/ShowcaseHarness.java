@@ -92,6 +92,8 @@ public final class ShowcaseHarness {
     private static final List<UUID> medicDemo = new ArrayList<>();
     private static UUID dummy;
     private static int demoTick;
+    /** 支援型の展示の探し直し（-1 = まだ入っていない）。 */
+    private static int demoRetry = -1;
 
     private ShowcaseHarness() {}
 
@@ -134,12 +136,17 @@ public final class ShowcaseHarness {
             } else {
                 findDemo(level);
             }
+            demoRetry = 0;
             if (!Files.exists(marker(server, WELCOMED))) {
                 welcome(level, player);
                 mark(server, WELCOMED);
             }
         }
         if (!medicDemo.isEmpty() && ++demoTick % 20 == 0) runMedicDemo(server.overworld());
+        // 支援型の展示の個体が入った直後に読み込まれていなければ、見つかるまで2秒ごとに探し直す
+        if (medicDemo.isEmpty() && demoRetry >= 0 && ++demoRetry % 40 == 0 && Files.exists(marker(server, MARKER))) {
+            findDemo(server.overworld());
+        }
         if (haltIn > 0 && --haltIn == 0) {
             Singulo.LOGGER.info("SINGULO_SHOWCASE_SAVED");
             server.halt(false);
@@ -254,7 +261,7 @@ public final class ShowcaseHarness {
         set(level, pos, SinguloBlocks.CREATIVE_ENERGY_SOURCE.get());
     }
 
-    /** 重力リフト: 上向き（高さ12、ゆっくり）と、柱の横から斜めに上る道（速い）。 */
+    /** 重力リフト: 上向き（高さ12、ゆっくり）と、柱の横から斜めに上る道（速い）。光の見た目の3種類（光の筒・環の列・六角の導管）を並べる。 */
     private static void lifts(ServerLevel level, int bx) {
         label(level, bx, 3, Direction.NORTH, "重力リフト");
         BlockPos up = at(bx - 3, 0, 10);
@@ -265,6 +272,18 @@ public final class ShowcaseHarness {
             be.setSpeed(1);
         }
         lamp(level, up, Direction.WEST);
+        sign(level, up, Direction.NORTH, "光の筒（初め）");
+        String[] styles = {"環の列", "六角の導管"};
+        for (int style = 1; style < GravityLiftBlockEntity.STYLES; style++) {
+            BlockPos lift = at(bx + (style - 1) * 3, 0, 8);
+            set(level, lift, SinguloBlocks.GRAVITY_LIFT.get().defaultBlockState().setValue(GravityLiftBlock.FACING, Direction.UP));
+            energy(level, lift.east());
+            if (level.getBlockEntity(lift) instanceof GravityLiftBlockEntity be) {
+                be.setLimit(10);
+                be.setStyle(style);
+            }
+            sign(level, lift, Direction.NORTH, styles[style - 1]);
+        }
         // 横向き・斜め（柱の横から東へ）
         for (int y = 0; y <= 2; y++) set(level, at(bx + 2, y, 14), Blocks.POLISHED_ANDESITE);
         BlockPos side = at(bx + 3, 1, 14);
