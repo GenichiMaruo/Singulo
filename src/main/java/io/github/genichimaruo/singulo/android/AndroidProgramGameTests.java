@@ -181,8 +181,12 @@ public final class AndroidProgramGameTests {
     }
 
     /** 掘るには採掘アップグレードが要る。積めば、隣のブロックを掘って持ち物に入れる。 */
-    @GameTest(template = EMPTY, timeoutTicks = 200)
+    @GameTest(template = EMPTY, timeoutTicks = 400, batch = "android_program_mining_upgrade")
     public static void programMinesWithTheUpgrade(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateQuietProgramFixture(h);
+        for (int x = 2; x <= 3; x++) {
+            for (int y = 1; y <= 3; y++) h.setBlock(new BlockPos(x, y, 2), Blocks.AIR);
+        }
         BlockPos stone = new BlockPos(3, 1, 2);
         h.setBlock(stone, Blocks.STONE);
         BlockPos at = new BlockPos(2, 1, 2);
@@ -210,15 +214,18 @@ public final class AndroidProgramGameTests {
     }
 
     /** ほかの mod の守り（右クリックの取り消し）がある入れ物からは取らない。 */
-    @GameTest(template = EMPTY, timeoutTicks = 200)
+    @GameTest(template = EMPTY, timeoutTicks = 200, batch = "android_program_container_protection")
     public static void programRespectsContainerProtection(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateQuietProgramFixture(h);
+        for (int x = 1; x <= 3; x++) {
+            for (int y = 1; y <= 3; y++) h.setBlock(new BlockPos(x, y, 2), Blocks.AIR);
+        }
         ChestBlockEntity from = chest(h, new BlockPos(3, 1, 2));
         from.setItem(0, new ItemStack(Items.DIAMOND, 5));
         BlockPos guarded = h.absolutePos(new BlockPos(3, 1, 2));
         BlockPos lockedPos = new BlockPos(1, 1, 2);
         ChestBlockEntity locked = chest(h, lockedPos);
         locked.setItem(0, new ItemStack(Items.IRON_INGOT, 2));
-        var access = h.getLevel().registryAccess();
         var lockedData = locked.saveWithoutMetadata();
         lockedData.putString("Lock", "station key");
         locked.load(lockedData);

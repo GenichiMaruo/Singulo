@@ -39,6 +39,10 @@ public final class StandbyDockGameTests {
         for (int x = 0; x < 9; x++) {
             for (int z = 0; z < 9; z++) {
                 h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+                // The legacy flat GameTest world can put the fixture underground.
+                // Give the guard a clear route across the entire pad, including
+                // the steps onto the station and onto the low dock.
+                for (int y = 1; y <= 3; y++) h.setBlock(new BlockPos(x, y, z), Blocks.AIR);
             }
         }
         var level = h.getLevel();
@@ -86,7 +90,9 @@ public final class StandbyDockGameTests {
         h.succeedWhen(() -> {
             Vec3 c = dock.stand();
             h.assertTrue(Math.abs(a.getX() - c.x) < 0.3 && Math.abs(a.getZ() - c.z) < 0.3 && Math.abs(a.getY() - c.y) < 0.3,
-                    "The guard is not on the dock: " + a.position());
+                    "The guard is not on the dock: " + a.position() + " expected " + c
+                            + " state=" + a.state() + " tick=" + a.tickCount
+                            + " path=" + a.getNavigation().getPath() + " free=" + a.standbyFree());
             h.assertTrue(dock.occupied(), "The dock does not know the guard is on it");
             h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(a.getYRot() - Direction.SOUTH.toYRot())) < 1,
                     "The guard does not face the dock's way: " + a.getYRot());
@@ -95,8 +101,9 @@ public final class StandbyDockGameTests {
     }
 
     /** ほかの人の護衛とは紐づかない。観戦者は使えない。スニークで外れ、ドックを壊しても外れ、ほかの体と紐づけ直されたドックはアンドロイドが手放す。 */
-    @GameTest(template = "empty", timeoutTicks = 200)
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "standby_dock_authority")
     public static void dockRefusesStrangersAndUnlinks(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateQuietProgramFixture(h);
         UUID owner = UUID.randomUUID();
         RuinAndroid a = guard(h, owner, new BlockPos(1, 1, 1));
         ServerPlayer stranger = TestScope.loggedInPlayer(h, "dock_stranger");
