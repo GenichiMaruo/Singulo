@@ -23,5 +23,5 @@
 - Recovered vanilla containers retain their contents when placed again. Android orders, machine controls, wrench use, and multiblock interactions now check access more consistently.
 - Improved handling of interrupted work, reserved items and energy, wormhole transfers, Genesis output, and raid loot. Fixed several cases where drones, chunk tickets, or cable and port connections could outlive their work.
 - Improved rendering state cleanup across world changes, weapon and terrain rendering order, and compatibility with optional rendering integrations.
-- Updated the minimum JEI version to match the recipe-transfer integration.
+- JEI is optional. If installed on Minecraft 1.20.1, use JEI 15.20.0.100 or newer.
 - Drone route search and Jet Forge tube geometry now run entirely in Java. This release does not bundle a Rust native library.
