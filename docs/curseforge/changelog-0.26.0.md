@@ -14,7 +14,7 @@
 - Assemble the radio telescope Observatory to collect space records. Completed records unlock the Stellar Defense raid.
 
 ### Base infrastructure and exploration
-- The Gravity Lift carries players, mobs, and items through an adjustable light shaft with three visual styles.
+- The Gravity Lift carries players, androids, and items through an adjustable light shaft with three visual styles.
 - The Standby Dock gives idle guards a place to wait and recharge.
 - Link Status Lamps and editable Hologram Signs to machines to see their state at a glance.
 - Explore two new surface ruins: orbital drop pods and crashed satellites. Their caches include sample programs and defense parts.
