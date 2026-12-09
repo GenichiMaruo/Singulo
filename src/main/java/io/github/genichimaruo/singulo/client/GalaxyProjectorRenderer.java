@@ -90,8 +90,8 @@ public class GalaxyProjectorRenderer implements BlockEntityRenderer<GalaxyProjec
         Vector3f up = camera.transform(new Vector3f(0, 1, 0));
         pose.pushPose();
         pose.translate(0, cy, 0);
-        GalaxyDraw.glow(pose, vc, camera, tilt, seed, traits, radius, 0.55F * flicker, 0, false);
-        GalaxyDraw.draw(pose.last(), vc, right, up, tilt, seed, traits, radius, time * 0.004F, 0.9F * flicker, time, 0, false,
+        GalaxyDraw.glow(pose, vc, camera, tilt, seed, traits, radius, 0.8F * flicker, 0, false);
+        GalaxyDraw.draw(pose.last(), vc, right, up, tilt, seed, traits, radius, time * 0.004F, 1.2F * flicker, time, 0, false,
                 stride(distance, large));
         pose.popPose();
         pose.popPose();
