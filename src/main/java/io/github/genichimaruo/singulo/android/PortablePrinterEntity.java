@@ -176,7 +176,8 @@ public class PortablePrinterEntity extends Entity {
             ServerPlayer p = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
             ItemStack stack = printer;
             printer = ItemStack.EMPTY;
-            if (p == null || p.level() != level || p.distanceToSqr(this) > 64 * 64 || !p.getInventory().add(stack)) {
+            if (p == null || !p.isAlive() || p.isRemoved() || p.level() != level || p.distanceToSqr(this) > 64 * 64
+                    || p.getInventory().getFreeSlot() < 0 || !p.getInventory().add(stack)) {
                 level.addFreshEntity(new ItemEntity(level, getX(), getY() + 0.3, getZ(), stack));
             } else {
                 level.playSound(null, p.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.3F, 1.2F);

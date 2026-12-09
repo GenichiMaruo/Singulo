@@ -3,7 +3,7 @@
 [日本語](docs/player/ja.md) · [English](docs/player/en.md) · [简体中文](docs/player/zh-cn.md) · [繁體中文](docs/player/zh-tw.md) · [한국어](docs/player/ko-kr.md) · [レシピ一覧](docs/recipes/README.md)
 
 **熱電発電から始めて、回転ブラックホールを運用し、最後は宇宙をひとつ生み出す工業modです。**
-Minecraft 1.21.1（NeoForge）と 1.20.1（Forge / NeoForge）向け。旧文明の遺構で記録や部品を回収し、工場で復元・加工して、極低温・量子・時間・特異点の技術へ進みます。物理学を題材にしたゲームで、現実の物理を完全に再現するシミュレーターではありません。
+Minecraft 26.1.2・1.21.1（NeoForge）と 1.20.1（Forge / NeoForge）向け。旧文明の遺構で記録や部品を回収し、工場で復元・加工して、極低温・量子・時間・特異点の技術へ進みます。物理学を題材にしたゲームで、現実の物理を完全に再現するシミュレーターではありません。
 
 ## 対応バージョン / Minecraft versions
 
@@ -38,9 +38,9 @@ Forge support for Minecraft 1.21.1 ended with 0.8.1; from 0.9.0 on, 1.21.1 is Ne
 - **アンドロイドに作業を頼む** — 作業指令台で製作・加工・採掘を注文し、手順カードで農作業や装置の操作も任せられます。プログラムカードに Python に似た書き方で動きを書くこともできます。在庫やレッドストーンで注文を自動化でき、流体搬送用のタンクや装飾も付けられます。
 - **みんなで挑む** — ボスは挑戦者の人数に合わせて強くなり、全員の攻撃がそれぞれ通ります。報酬は戦いが始まったときの人数ぶん。
 
-**Singulo** is a technology mod for Minecraft 1.21.1 (NeoForge) and 1.20.1 (Forge / NeoForge). Build a factory, recover lost technology from guarded ruins, and progress from thermoelectric generators to a rotating black hole reactor. Late-game tools add gravity control, shields, time fields and wormhole logistics, ruin androids can be defeated and rebuilt as your own guards, and the final goal, the Genesis Engine, uses a black hole's power to create a universe. Start with the [English manual](docs/player/en.md).
+**Singulo** is a technology mod for Minecraft 26.1.2 and 1.21.1 (NeoForge), and 1.20.1 (Forge / NeoForge). Build a factory, recover lost technology from guarded ruins, and progress from thermoelectric generators to a rotating black hole reactor. Late-game tools add gravity control, shields, time fields and wormhole logistics, ruin androids can be defeated and rebuilt as your own guards, and the final goal, the Genesis Engine, uses a black hole's power to create a universe. Start with the [English manual](docs/player/en.md).
 
-The standard CurseForge release uses Java only and retains the existing JAR name, for example `Singulo-0.24.1-26.1.2N.jar`. A separate build with bundled Rust acceleration is labeled `-native` and is an alternative, not an add-on. Use only one Singulo JAR per instance. Developers can opt into a local native build with `-PsinguloNative=true` (requires Cargo).
+This branch builds a standard Java-only `Singulo-0.26.0-26.1.2N.jar`. Use only one Singulo JAR per instance.
 
 ## ドキュメント
 
@@ -49,7 +49,7 @@ The standard CurseForge release uses Java only and retains the existing JAR name
 - [画像付きレシピ](docs/recipes/README.md)
 - [Modパック向けの機械性能・電力・ボス難易度の設定](docs/development/pack-balance.md)
 - [Modパック向けのレシピ調整とサンプル](docs/development/recipe-packs.md)
-- [0.24.0の変更と検証](docs/0.24.0/README.md) · [過去の版の資料](docs/README.md) · [課題](issue.md)
+- [0.25.0の変更と検証](docs/0.25.0/README.md) · [過去の版の資料](docs/README.md) · [課題](issue.md)
 
 ## 作者を支援する
 
@@ -57,7 +57,7 @@ Singulo を気に入ってもらえたら、[Ko-fi](https://ko-fi.com/graycat9) 
 
 ## 開発するには
 
-Java 21を用意し、対象ブランチを確認してください。Minecraft 1.20.1は別ブランチ`1.20.1`で管理します。
+このブランチ（Minecraft 26.1.2）では Java 25 を使用します。Minecraft 1.21.1 と 1.20.1 はそれぞれ別ブランチで管理します。
 
 ```sh
 bash ./gradlew build

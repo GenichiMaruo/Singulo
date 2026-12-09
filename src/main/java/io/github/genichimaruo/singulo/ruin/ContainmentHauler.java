@@ -5,7 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -548,7 +548,9 @@ public class ContainmentHauler extends RuinBoss {
 
     @Override
     public void die(DamageSource source) {
+        boolean wasDead = dead;
         super.die(source);
+        if (wasDead || !dead) return;
         rings.clear();
         fields.clear();
         if (level() instanceof ServerLevel level) {

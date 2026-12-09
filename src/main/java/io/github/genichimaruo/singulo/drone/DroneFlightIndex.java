@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 
 /** A tick's ordered dispatch lookups. Only flights changed since the last lookup need revisiting after a registration or removal. */
@@ -76,7 +76,10 @@ final class DroneFlightIndex {
     }
 
     void routeChanged(Flight f) {
-        if (tick != Long.MIN_VALUE) changed.add(f);
+        if (tick != Long.MIN_VALUE) {
+            changed.add(f);
+            membershipChanged = true;
+        }
     }
 
     void membershipChanged(Flight f) {
@@ -93,6 +96,7 @@ final class DroneFlightIndex {
 
     void unknownChange() {
         unknownChanges = true;
+        membershipChanged = true;
     }
 
     void refresh(long now, Map<Long, Flight> flights) {

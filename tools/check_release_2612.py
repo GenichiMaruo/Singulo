@@ -8,7 +8,8 @@ try:
 except ModuleNotFoundError:  # Local Python 3.10 validation; CI uses Python 3.12.
     import tomli as tomllib
 import zipfile
-from check_gametests import check, inventory, DEFAULT_NAMESPACES
+from check_gametests import check, inventory, require_manifest, DEFAULT_NAMESPACES
+from distribution_safety import check_jar
 
 # 26.1.2 is NeoForge-only, without Mekanism integration.
 COUNTS = {'neoforge': 1226}
@@ -22,15 +23,18 @@ NATIVE_LIBRARIES = (
 
 
 def validate(root, loader, name=None, source=None, require_native_bundle=False):
-    # Parse only the verified tag's Java declarations; never execute its Python
-    # validation code. Ordinary local/PR builds retain the current count guard.
-    expected = COUNTS[loader] if source is None else sum(
-        e['namespace'] in DEFAULT_NAMESPACES for e in inventory(source))
+    # Tagged archives use their declarations, never their Python. Local CI also
+    # checks the exact manifest tracked with this branch.
     tagged_source = source is not None
     source = Path(__file__).resolve().parent.parent if source is None else source
+    ordinary_java_build = (source / 'tools/distribution_safety.py').is_file() and not (source / 'native/Cargo.toml').is_file()
+    entries = inventory(source)
+    if ordinary_java_build:
+        require_manifest(source, entries)
+    expected = sum(e['namespace'] in DEFAULT_NAMESPACES for e in entries)
     properties = dict(line.split('=', 1) for line in (source / 'gradle.properties').read_text().splitlines()
                       if '=' in line and not line.startswith('#'))
-    flavor = properties.get('singuloReleaseFlavor', 'native')
+    flavor = properties.get('singuloReleaseFlavor', 'java' if ordinary_java_build else 'native')
     if flavor not in {'java', 'native'}:
         raise RuntimeError('Unknown Singulo release flavor: ' + flavor)
     forbid_native_bundle = flavor == 'java'
@@ -48,11 +52,13 @@ def validate(root, loader, name=None, source=None, require_native_bundle=False):
     if check(root, source=source) != expected:
         raise RuntimeError('Source test inventory differs from release count')
     if name is None:
-
         name = f"{properties['mod_name']}-{properties['mod_version']}-26.1.2N.jar"
     path = root / 'libs' / name
     validate_distribution(path, loader, require_native_bundle=require_native_bundle,
                           forbid_native_bundle=forbid_native_bundle)
+    if ordinary_java_build:
+        with zipfile.ZipFile(path) as jar:
+            check_jar(jar, path.name)
     print(f'{loader}: {expected} tests and Java 25 distribution validated: {path}')
 
 

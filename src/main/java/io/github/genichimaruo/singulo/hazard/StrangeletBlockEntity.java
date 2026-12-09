@@ -89,6 +89,7 @@ public class StrangeletBlockEntity extends io.github.genichimaruo.singulo.compat
     }
 
     static boolean canConvert(ServerLevel level, BlockPos p) {
+        if (!level.isLoaded(p)) return false;
         BlockState s = level.getBlockState(p);
         if (s.isAir() || !s.getFluidState().isEmpty() || s.getDestroySpeed(level, p) < 0 || level.getBlockEntity(p) != null
                 || io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock.isSealed(s)

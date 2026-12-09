@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "S S",
+    "SFS",
+    " S "
+  ],
+  "key": {
+    "S": "#c:plates/steel",
+    "F": "singulo:basic_frame"
+  },
+  "result": {
+    "id": "singulo:observatory_deck",
+    "count": 4
+  }
+}

@@ -5,13 +5,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+
 import net.minecraft.world.item.ItemStack;
 
 /**
  * SMESセル・SMESモジュールの画面: 蓄電量と出し入れの速さ、充電の枠（入れる枠 → 充電済みの物が出てくる枠）とインベントリ。
  */
-public class SmesMenu extends AbstractContainerMenu {
+public class SmesMenu extends BlockEntityMenu {
     public static final int D_STORED = 0, D_CAPACITY = 1, D_IN = 2, D_OUT = 3, D_RATE = 4, COUNT = 5;
     public static final int WIDTH = 176, HEIGHT = 190;
     /** 充電の枠（入れる枠・出てくる枠）の位置。あいだに充電の進みの矢印。 */
@@ -21,7 +21,7 @@ public class SmesMenu extends AbstractContainerMenu {
     private final SyncedInts data;
 
     public SmesMenu(int containerId, Inventory inventory, BlockPos pos, net.neoforged.neoforge.items.IItemHandler charge, SyncedInts data) {
-        super(SinguloMenus.SMES.get(), containerId);
+        super(SinguloMenus.SMES.get(), containerId, inventory, pos);
         this.pos = pos;
         this.data = data;
         addDataSlots(data);
@@ -84,6 +84,7 @@ public class SmesMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (!super.stillValid(player)) return false;
         return io.github.genichimaruo.singulo.multiblock.Blueprints.withinMenuReach(player, pos)
                 && player.level().getBlockEntity(pos) instanceof SmesCellBlockEntity;
     }

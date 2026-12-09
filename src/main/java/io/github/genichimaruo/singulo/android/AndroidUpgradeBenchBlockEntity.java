@@ -5,7 +5,7 @@ import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import io.github.genichimaruo.singulo.compat.ItemTransferView;
 import io.github.genichimaruo.singulo.compat.TransactionalItemStackHandler;
@@ -276,6 +276,7 @@ public class AndroidUpgradeBenchBlockEntity extends BlockEntity implements Abstr
     public void onBroken(Level level) {
         for (int i = 0; i < SLOTS; i++) {
             Block.popResource(level, worldPosition, items.getStackInSlot(i));
+            items.setStackInSlot(i, ItemStack.EMPTY);
         }
     }
 

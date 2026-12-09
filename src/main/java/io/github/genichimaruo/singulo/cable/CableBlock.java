@@ -277,6 +277,7 @@ public class CableBlock extends BaseEntityBlock implements io.github.genichimaru
 
     static boolean connects(Level level, BlockPos pos, Direction dir) {
         BlockPos other = pos.relative(dir);
+        if (!level.isLoaded(other)) return false;
         if (level.getBlockState(other).getBlock() instanceof CableBlock) {
             return true;
         }

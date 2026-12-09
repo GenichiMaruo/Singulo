@@ -116,7 +116,12 @@ public final class AssemblyMenuGameTests {
         menu.clicked(upgradeSlot, 0, ContainerInput.PICKUP, player);
         for (int i = 0; i < 2; i++) grid.insertItem(0, part.copy(), false);
         var absolute = machine.getBlockPos();
+        player.snapTo(absolute.getX() + 0.5, absolute.getY(), absolute.getZ() + 0.5);
+        h.assertTrue(menu.stillValid(player), "The original assembler menu should be valid");
         h.getLevel().destroyBlock(absolute, false);
+        h.setBlock(pos, SinguloBlocks.MACHINES.get(MachineType.PRECISION_ASSEMBLER).get());
+        h.assertTrue(!menu.stillValid(player) && grid.getStackInSlot(0).isEmpty(),
+                "Replacing the assembler left the original menu or its dropped parts accessible");
         var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(absolute).inflate(1)).stream().map(ItemEntity::getItem)
                 .filter(s -> ItemStack.isSameItemSameComponents(s, part)).toList();
         h.assertTrue(drops.stream().mapToInt(ItemStack::getCount).sum() == 192 && drops.stream().allMatch(s -> s.getCount() <= 64),

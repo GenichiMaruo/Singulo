@@ -318,10 +318,13 @@ public abstract class CatalystDeviceBlockEntity extends io.github.genichimaruo.s
     /** ブロックが壊されたとき。予備の触媒・装填中の触媒・出口の失活触媒を落とす。 */
     public void onBroken(Level level) {
         Block.popResource(level, worldPosition, slot.getStackInSlot(0));
+        slot.setStackInSlot(0, ItemStack.EMPTY);
         for (ItemStack s : magazine.contents()) {
             Block.popResource(level, worldPosition, s);
         }
+        magazine.clear();
         Block.popResource(level, worldPosition, spent.getStackInSlot(0));
+        spent.setStackInSlot(0, ItemStack.EMPTY);
     }
 
     // ------------------------------------------------------------------ GUI

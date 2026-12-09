@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.client;
 import io.github.genichimaruo.singulo.energy.EnergyText;
 import io.github.genichimaruo.singulo.machine.MachineReport;
 import io.github.genichimaruo.singulo.monitor.FactoryMonitor;
+import io.github.genichimaruo.singulo.monitor.FactoryMonitorBlockEntity;
 import io.github.genichimaruo.singulo.network.MonitorRequestPayload;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,6 +18,7 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 /**
  * 工場モニターの画面（0.21.0。机のモニターを使うと開く）。上に電力（発電・消費・蓄電）、中ほどに止まっている装置の一覧
  * （近い順。名前・理由・方角と距離。ホイールで送る）、下にドローンのまとめ。開いている間、毎秒サーバーに新しいまとめを頼む。
+ * 0.26.0 から、中ほどを「記録」に切り替えると、モニターが5秒ごとに残した電力と困りごとのグラフが出る。
  */
 public final class FactoryMonitorScreen extends Screen {
     private static final int W = 248, H = 200, ROW = 18, ROWS = 6;
@@ -25,6 +27,8 @@ public final class FactoryMonitorScreen extends Screen {
     private FactoryMonitor.Snapshot snapshot;
     private int scroll;
     private int ticks;
+    /** 中ほどに記録のグラフを出すか（画面を開き直すと一覧に戻る）。 */
+    private boolean graph;
 
     private FactoryMonitorScreen(FactoryMonitor.Snapshot snapshot) {
         super(Component.translatable("gui.singulo.monitor.title"));
@@ -113,17 +117,30 @@ public final class FactoryMonitorScreen extends Screen {
             }
         }
 
-        // 止まっている装置
+        // 止まっている装置（または記録のグラフ）
         int ly = y + LIST_Y;
-        g.text(font, Component.translatable("gui.singulo.monitor.stalled", s.stalled().size()), x + 8, ly - 10, skin.text(), false);
+        Component stalledLabel = Component.translatable("gui.singulo.monitor.stalled", s.stalled().size());
+        g.text(font, stalledLabel, x + 8, ly - 10, graph ? skin.dim() : skin.text(), false);
+        Component tab = Component.translatable(graph ? "gui.singulo.monitor.tab.list" : "gui.singulo.monitor.tab.graph");
+        int tabX = x + 8 + font.width(stalledLabel) + 8, tabW = font.width(tab) + 8;
+        boolean overTab = Panel.inside(mouseX, mouseY, tabX, ly - 12, tabW, 11);
+        g.fill(tabX, ly - 12, tabX + tabW, ly - 1, overTab ? 0x40FFFFFF : 0x20FFFFFF);
+        g.text(font, tab, tabX + 4, ly - 10, overTab ? 0xFFFFFFFF : skin.glow(), false);
+        if (overTab) {
+            tip = List.of(tab, Component.translatable("gui.singulo.monitor.tab.tip", FactoryMonitorBlockEntity.SAMPLE_TICKS / 20,
+                    FactoryMonitorBlockEntity.HISTORY * FactoryMonitorBlockEntity.SAMPLE_TICKS / 20 / 60).withStyle(st -> st.withColor(0xFF8A949E)));
+        }
         Component count = Component.translatable("gui.singulo.monitor.machines", s.machines(), s.running());
         g.text(font, count, x + W - 8 - font.width(count), ly - 10, skin.dim(), false);
         Panel.inset(g, skin, x + 7, ly, W - 14, ROWS * ROW + 2, skin.fill());
-        if (s.stalled().isEmpty()) {
+        if (graph) {
+            List<Component> graphTip = drawHistory(g, s.history(), x + 8, ly + 1, W - 16, ROWS * ROW, mouseX, mouseY);
+            if (graphTip != null) tip = graphTip;
+        } else if (s.stalled().isEmpty()) {
             Component none = Component.translatable("gui.singulo.monitor.none");
             g.text(font, none, x + W / 2 - font.width(none) / 2, ly + ROWS * ROW / 2 - 4, GuiSkin.OK, false);
         }
-        for (int row = 0; row < ROWS && scroll + row < s.stalled().size(); row++) {
+        for (int row = 0; !graph && row < ROWS && scroll + row < s.stalled().size(); row++) {
             FactoryMonitor.Stalled e = s.stalled().get(scroll + row);
             int ry = ly + 1 + row * ROW;
             if (row % 2 == 1) {
@@ -146,7 +163,7 @@ public final class FactoryMonitorScreen extends Screen {
                                 .withStyle(st -> st.withColor(0xFF8A949E)));
             }
         }
-        if (maxScroll() > 0) {
+        if (!graph && maxScroll() > 0) {
             int track = ROWS * ROW;
             int knob = Math.max(8, track * ROWS / s.stalled().size());
             int ky = ly + 1 + (track - knob) * scroll / maxScroll();
@@ -186,6 +203,103 @@ public final class FactoryMonitorScreen extends Screen {
         }
         if (tip != null) {
             Panel.tooltip(g, font, tip, 220, mouseX, mouseY);
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x(), mouseY = event.y();
+        int button = event.button();
+        if (button == 0) {
+            int x = left(), ly = top() + LIST_Y;
+            Component stalledLabel = Component.translatable("gui.singulo.monitor.stalled", snapshot.stalled().size());
+            Component tab = Component.translatable(graph ? "gui.singulo.monitor.tab.list" : "gui.singulo.monitor.tab.graph");
+            int tabX = x + 8 + font.width(stalledLabel) + 8;
+            if (Panel.inside(mouseX, mouseY, tabX, ly - 12, font.width(tab) + 8, 11)) {
+                graph = !graph;
+                minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                        net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                return true;
+            }
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    /**
+     * 記録のグラフ: 上の大きい欄に発電（緑）・消費（琥珀）の線と蓄電の割合（青の面）、下の細い欄に困りごとの数（赤の棒。電力不足は印）。
+     * 右端が今、左へ古くなる。重ねると、その回の値。返すのはツールチップ（なければ null）。
+     */
+    private List<Component> drawHistory(GuiGraphicsExtractor g, List<FactoryMonitorBlockEntity.Sample> history, int x, int y, int w, int h,
+                                        int mouseX, int mouseY) {
+        if (history.isEmpty()) {
+            Component none = Component.translatable("gui.singulo.monitor.history.empty");
+            g.text(font, none, x + w / 2 - font.width(none) / 2, y + h / 2 - 4, skin.dim(), false);
+            return null;
+        }
+        int pad = 3;
+        int gx = x + pad, gw = w - pad * 2;
+        int powerH = h * 2 / 3 - 8, barsY = y + powerH + 12, barsH = h - powerH - 16;
+        int n = FactoryMonitorBlockEntity.HISTORY;
+        long top = 1;
+        int worst = 1;
+        for (var s : history) {
+            top = Math.max(top, Math.max(s.produce(), s.consume()));
+            worst = Math.max(worst, s.problems());
+        }
+        // 目盛り: 上端の値と中ほどの線
+        g.fill(gx, y + 2 + powerH / 2, gx + gw, y + 3 + powerH / 2, 0x14FFFFFF);
+        g.text(font, EnergyText.of(top) + " FE/t", gx + 1, y + 1, 0xFF6E7884, false);
+        int first = n - history.size();
+        int hovered = -1;
+        for (int i = 0; i < history.size(); i++) {
+            var s = history.get(i);
+            int cx = gx + (first + i) * gw / n, nx = gx + (first + i + 1) * gw / n;
+            if (s.capacity() > 0) {
+                int fill = (int) Math.round((powerH - 2) * Math.min(1.0, (double) s.stored() / s.capacity()));
+                g.fill(cx, y + 1 + powerH - fill, nx, y + 1 + powerH, 0x305A9CFF);
+            }
+            if (i > 0) {
+                var p = history.get(i - 1);
+                int px = gx + (first + i - 1) * gw / n + (nx - cx) / 2;
+                line(g, px, level(p.produce(), top, y, powerH), cx + (nx - cx) / 2, level(s.produce(), top, y, powerH), GuiSkin.OK);
+                line(g, px, level(p.consume(), top, y, powerH), cx + (nx - cx) / 2, level(s.consume(), top, y, powerH), GuiSkin.WARN);
+            }
+            int problems = s.problems();
+            if (problems > 0) {
+                int bar = Math.max(1, barsH * problems / worst);
+                g.fill(cx, barsY + barsH - bar, Math.max(cx + 1, nx - 1), barsY + barsH, s.shortage() ? 0xFFFF7A5A : GuiSkin.BAD);
+            }
+            if (Panel.inside(mouseX, mouseY, cx, y, Math.max(1, nx - cx), h)) {
+                hovered = i;
+                g.fill(cx, y, Math.max(cx + 1, nx), y + h, 0x18FFFFFF);
+            }
+        }
+        g.fill(gx, barsY + barsH, gx + gw, barsY + barsH + 1, 0x30FFFFFF);
+        g.text(font, Component.translatable("gui.singulo.monitor.history.problems.label"), gx + 1, barsY - 9, 0xFF6E7884, false);
+        if (hovered < 0) return null;
+        var s = history.get(hovered);
+        int ago = (history.size() - 1 - hovered) * FactoryMonitorBlockEntity.SAMPLE_TICKS / 20;
+        List<Component> tip = new ArrayList<>();
+        tip.add(ago == 0 ? Component.translatable("gui.singulo.monitor.history.now") : Component.translatable("gui.singulo.monitor.history.ago", ago));
+        tip.add(Component.literal("+" + EnergyText.of(s.produce()) + " FE/t").withStyle(st -> st.withColor(GuiSkin.OK)));
+        tip.add(Component.literal("-" + EnergyText.of(s.consume()) + " FE/t").withStyle(st -> st.withColor(GuiSkin.WARN)));
+        tip.add(Component.literal(EnergyText.of(s.stored()) + " / " + EnergyText.of(s.capacity()) + " FE").withStyle(st -> st.withColor(0xFF8FB8FF)));
+        tip.add(Component.translatable("gui.singulo.monitor.history.problems", s.stalled(), s.trouble())
+                .withStyle(st -> st.withColor(s.problems() > 0 ? GuiSkin.BAD : 0xFF8A949E)));
+        if (s.shortage()) tip.add(Component.translatable("gui.singulo.monitor.history.shortage").withStyle(st -> st.withColor(0xFFFF7A5A)));
+        return tip;
+    }
+
+    private static int level(long value, long top, int y, int h) {
+        return y + 1 + h - 1 - (int) Math.round((h - 3) * Math.min(1.0, (double) value / top));
+    }
+
+    /** 2点を結ぶ線（縦の短い帯をつなげる）。 */
+    private static void line(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int color) {
+        int steps = Math.max(1, x1 - x0);
+        for (int i = 0; i < steps; i++) {
+            int ya = y0 + (y1 - y0) * i / steps, yb = y0 + (y1 - y0) * (i + 1) / steps;
+            g.fill(x0 + i, Math.min(ya, yb), x0 + i + 1, Math.max(ya, yb) + 1, color);
         }
     }
 

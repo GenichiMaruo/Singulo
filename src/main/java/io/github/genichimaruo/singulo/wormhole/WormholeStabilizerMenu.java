@@ -9,14 +9,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+import io.github.genichimaruo.singulo.machine.BlockEntityMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** ワームホール固定化装置の画面。左右の2つの喉（口を入れる）と、エキゾチック物質・口の筐体。 */
-public class WormholeStabilizerMenu extends AbstractContainerMenu {
+public class WormholeStabilizerMenu extends BlockEntityMenu {
     public static final int D_PROGRESS_0 = 0, D_PROGRESS_1 = 1, D_ENERGY = 2, D_CAPACITY = 3, COUNT = 4;
     public static final int WIDTH = 212;
     public static final int HEIGHT = 206;
@@ -33,7 +33,7 @@ public class WormholeStabilizerMenu extends AbstractContainerMenu {
 
     public WormholeStabilizerMenu(int containerId, Inventory inventory, BlockPos pos, IItemHandler items, SyncedInts data,
                                   @Nullable WormholeStabilizerBlockEntity stabilizer) {
-        super(SinguloMenus.WORMHOLE_STABILIZER.get(), containerId);
+        super(SinguloMenus.WORMHOLE_STABILIZER.get(), containerId, inventory, pos);
         this.pos = pos;
         this.data = data;
         for (int i = 0; i < WormholeStabilizerBlockEntity.SLOTS; i++) {
@@ -110,6 +110,7 @@ public class WormholeStabilizerMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (!super.stillValid(player)) return false;
         return io.github.genichimaruo.singulo.multiblock.Blueprints.withinMenuReach(player, pos)
                 && player.level().getBlockEntity(pos) instanceof WormholeStabilizerBlockEntity;
     }

@@ -9,14 +9,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 
-public class MachineMenu extends AbstractContainerMenu {
+public class MachineMenu extends BlockEntityMenu {
     public static final int BUTTON_CYCLE_MODE = 0, BUTTON_POWER = 1, BUTTON_MAKE_FREE = 2;
     /** 作るものの指定を外す。BUTTON_SELECT + n は {@link RecipeSelection#selectable} の n 番を指定する。 */
     public static final int BUTTON_CLEAR_SELECTION = 3, BUTTON_SELECT = 100;
@@ -47,7 +47,7 @@ public class MachineMenu extends AbstractContainerMenu {
 
     private MachineMenu(int containerId, Inventory inventory, MachineType type, BlockPos pos, ItemStackHandler handler,
                         @Nullable ItemStackHandler assemblyGrid, SyncedInts data, @Nullable MachineBlockEntity machine) {
-        super(SinguloMenus.MACHINE.get(), containerId);
+        super(SinguloMenus.MACHINE.get(), containerId, inventory, pos);
         this.type = type;
         this.pos = pos;
         this.data = data;
@@ -315,6 +315,7 @@ public class MachineMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (!stillValid(player)) return false;
         if (machine == null) {
             return false;
         }
@@ -407,6 +408,7 @@ public class MachineMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (!super.stillValid(player)) return false;
         return io.github.genichimaruo.singulo.multiblock.Blueprints.withinMenuReach(player, pos)
                 && player.level().getBlockEntity(pos) instanceof MachineBlockEntity;
     }

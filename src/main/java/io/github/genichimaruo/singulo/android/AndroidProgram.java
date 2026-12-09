@@ -12,7 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -50,7 +50,7 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
  * auto_fight(False) にすると、自分で敵を探す・打たれて仕返しするのをやめ、attack の相手とだけ戦う（充電・修理はいつもどおり）。</li>
  * </ul>
  */
-final class AndroidProgram implements Vm.Host {
+public final class AndroidProgram implements Vm.Host {
     /** 1 tick に動かす手数。 */
     static final int BUDGET = Vm.TICK_BUDGET;
     /** 動ける範囲（ステーションからの横の距離と、高さの差）。 */
@@ -87,6 +87,7 @@ final class AndroidProgram implements Vm.Host {
     @Nullable
     private BlockPos goalBlock, stand;
     private int mineNeed;
+    private BlockState miningState;
     private int sayTokens = SAY_BURST, sayRefill;
     /** 最後に say した言葉（画面に出す）と、最近の言葉（書く画面の「出力」に出す。新しいものが後ろ）。 */
     private String lastSaid = "";
@@ -106,7 +107,6 @@ final class AndroidProgram implements Vm.Host {
     /** 自分で敵を探して戦うか（auto_fight）。 */
     private boolean autoFight = true;
     /** attack の相手と範囲（中心と半径。半径が負なら範囲なし）、たった時間、結果（まだなら null）。 */
-    @Nullable
     private net.minecraft.world.entity.LivingEntity attackTarget;
     @Nullable
     private BlockPos zoneCenter;
@@ -432,7 +432,8 @@ final class AndroidProgram implements Vm.Host {
                 }
                 yield null;
             }
-            default -> throw new ProgramError("unknown_function", name);
+            default -> throw Library.FUNCTIONS.containsKey(name) ? new ProgramError("not_here", name)
+                    : new ProgramError("unknown_function", name);
         };
     }
 
@@ -854,7 +855,7 @@ final class AndroidProgram implements Vm.Host {
                 && event.getUseBlock() != net.minecraft.util.TriState.FALSE;
     }
 
-    private boolean mayAccessStorage(ServerLevel level, BlockPos pos) {
+    boolean mayAccessStorage(ServerLevel level, BlockPos pos) {
         if (!mayOpenStoragePart(level, pos)) return false;
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof ChestBlock) || state.getValue(ChestBlock.TYPE) == ChestType.SINGLE) return true;
@@ -993,7 +994,8 @@ final class AndroidProgram implements Vm.Host {
             return Vm.PENDING;
         }
         BlockState state = level.getBlockState(target);
-        if (mineNeed <= 0) {
+        if (mineNeed <= 0 || state != miningState) {
+            miningState = state;
             mineNeed = android.workTicks(breakTicks(level, target, state, tool));
             timer = 0;
         }
@@ -1143,7 +1145,6 @@ final class AndroidProgram implements Vm.Host {
     }
 
     /** モブの値が指す生き物（いなければ null）。 */
-    @Nullable
     private net.minecraft.world.entity.LivingEntity resolve(ServerLevel level, Object v) {
         return level.getEntity(mob(v).uuid()) instanceof net.minecraft.world.entity.LivingEntity e && e.isAlive()
                 && inStationRange(e.blockPosition(), android.home()) ? e : null;
@@ -1221,7 +1222,7 @@ final class AndroidProgram implements Vm.Host {
     }
 
     /** attack の相手か（狙いを外さない・技を当ててよい）。 */
-    boolean isAttackTarget(@Nullable net.minecraft.world.entity.Entity e) {
+    boolean isAttackTarget(net.minecraft.world.entity.@Nullable Entity e) {
         return e != null && e == attackTarget && "attack".equals(action);
     }
 
@@ -1326,6 +1327,39 @@ final class AndroidProgram implements Vm.Host {
         return sent[0];
     }
 
+    /**
+     * 制御ターミナルからの一斉指令（0.26.0）: center から r ブロック以内の、owner のアンドロイド（同じ持ち主か、受信側の許可証に
+     * owner を登録したもの）のうちコードで動くものへ、知らせを送る。届いた数。data は {@link #copy} で写す。
+     */
+    public static long broadcast(ServerLevel level, Vec3 center, java.util.UUID owner, String topic, @Nullable Object data, double r,
+                                 String sender, BlockPos from) {
+        if (topic.isEmpty() || topic.length() > 32) {
+            throw new ProgramError("bad_topic", Values.repr(topic));
+        }
+        int[] size = new int[2];
+        Object copied = copy(data, 0, size);
+        Values.Message m = new Values.Message(topic, copied, Values.Pos.of(from), sender);
+        int units = 8 + topic.length() + sender.length() + 4 * size[0] + size[1];
+        ProgramMemoryPool pool = ProgramServerBudget.get(level.getServer()).memory;
+        int[] sent = {0}, examined = {0};
+        level.getEntities().get(EntityTypeTest.forClass(RuinAndroid.class), new net.minecraft.world.phys.AABB(center, center).inflate(r), other -> {
+            java.util.UUID theirs = other.owner();
+            if (other.isAlive() && other.distanceToSqr(center) <= r * r && other.isGuard() && theirs != null
+                    && (theirs.equals(owner) || other.programMember(owner))
+                    && other.mode() == RuinAndroid.MODE_PROGRAM && other.program != null && other.program.runnable()
+                    && other.program.deliver(m, pool, units)) {
+                sent[0]++;
+            }
+            return sent[0] >= MAX_RECIPIENTS || ++examined[0] >= MAX_SCAN_ENTITIES ? Continuation.ABORT : Continuation.CONTINUE;
+        });
+        return sent[0];
+    }
+
+    /** 変数の見張り（書く画面へ。動いていなければ空）。 */
+    List<String> variables() {
+        return vm == null ? List.of() : vm.watch();
+    }
+
     /** 同じ持ち主か、受信側が送信者を登録しているか。 */
     private boolean teammate(RuinAndroid other) {
         java.util.UUID mine = android.owner(), theirs = other.owner();
@@ -1360,9 +1394,16 @@ final class AndroidProgram implements Vm.Host {
         }
         if (v instanceof String s) count[1] += s.length();
         else if (v instanceof Values.Mob mob) count[1] += mob.type().length();
+        else if (v instanceof Values.Info info) {
+            count[0] += info.fields().size();
+            count[1] += info.type().length();
+            for (Object f : info.fields().values()) if (f instanceof String s) count[1] += s.length();
+            if (count[0] > MESSAGE_ITEMS) throw new ProgramError("too_big");
+        }
         if (count[1] > MAX_MESSAGE_CHARS) throw new ProgramError("too_big");
+        // 様子の写し（Info）は変わらないので、そのまま送る
         if (v == null || v instanceof Boolean || v instanceof Long || v instanceof Double || v instanceof String
-                || v instanceof Values.Pos || v instanceof Values.Mob) {
+                || v instanceof Values.Pos || v instanceof Values.Mob || v instanceof Values.Info) {
             return v;
         }
         if (v instanceof Values.PList l && depth < MESSAGE_DEPTH) {

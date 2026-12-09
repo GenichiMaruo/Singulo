@@ -1,0 +1,7 @@
+{
+  "type": "singulo:orbital_drop_pod",
+  "biomes": "#singulo:has_structure/orbital_drop_pod",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

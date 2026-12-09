@@ -157,6 +157,7 @@ public class SmesCellBlockEntity extends io.github.genichimaruo.singulo.compat.L
     public void onBroken(Level level) {
         for (int i = 0; i < charge.getSlots(); i++) {
             Block.popResource(level, worldPosition, charge.getStackInSlot(i));
+            charge.setStackInSlot(i, net.minecraft.world.item.ItemStack.EMPTY);
         }
     }
 

@@ -20,6 +20,12 @@ public final class EventHorizonTargets {
                 && level.getBlockEntity(pos) == null;
     }
 
+    public static boolean mayLeaveRemnant(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+        return level.isLoaded(pos)
+                && !io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.shielded(level, pos.getCenter(), 4)
+                && (level.getBlockState(pos).isAir() || edibleBlock(level, pos, level.getBlockState(pos), true));
+    }
+
     /** ボスの落とし物（アイテム・経験値オーブ）の印。ブラックホールに引き寄せられず、飲み込まれない（倒した報酬が失われないように）。 */
     public static final String PROTECTED = "singulo_boss_loot";
 

@@ -1253,6 +1253,7 @@ public class DronePortBlockEntity extends io.github.genichimaruo.singulo.compat.
     public void onBroken(Level level) {
         for (int i = 0; i < items.getSlots(); i++) {
             Block.popResource(level, worldPosition, items.getStackInSlot(i));
+            items.setStackInSlot(i, ItemStack.EMPTY);
         }
         Block.popResource(level, worldPosition, staged);
         staged = ItemStack.EMPTY;

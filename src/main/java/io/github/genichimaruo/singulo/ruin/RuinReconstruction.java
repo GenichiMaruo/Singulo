@@ -92,7 +92,7 @@ public final class RuinReconstruction extends SavedData {
         var be = level.getBlockEntity(anchor);
         boolean console = be instanceof SealConsoleBlockEntity;
         if (!console && !(be instanceof GuardianCoreBlockEntity)) return null;
-        if (be instanceof SealConsoleBlockEntity s && (s.bossAwake() || s.alarm().active())) return null;
+        if (be instanceof SealConsoleBlockEntity s && (s.activeWarden(level) != null || s.activeArchivist(level) != null || s.alarm().active())) return null;
         if (be instanceof GuardianCoreBlockEntity c && (c.activeBoss(level) != null || c.alarm().active())) return null;
 
         var registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);

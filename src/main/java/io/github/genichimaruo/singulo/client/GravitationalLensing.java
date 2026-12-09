@@ -112,6 +112,14 @@ public final class GravitationalLensing {
 
     private GravitationalLensing() {}
 
+    static void clear() {
+        SOURCES.clear();
+        pending = null;
+        deferLensUntilTranslucent = translucentTerrainCaptured = false;
+        if (copy != null) copy.destroyBuffers();
+        copy = null;
+    }
+
     /** このフレームに、もうレンズが足されているか（固体だけの奥行きを写すかを決める）。 */
     static boolean hasSources() {
         return !SOURCES.isEmpty();

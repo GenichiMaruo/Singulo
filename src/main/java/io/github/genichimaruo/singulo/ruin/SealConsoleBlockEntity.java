@@ -239,6 +239,17 @@ public class SealConsoleBlockEntity extends io.github.genichimaruo.singulo.compa
         return a;
     }
 
+    void bossRemoved(UUID id) {
+        if (id.equals(warden)) {
+            warden = null;
+        } else if (id.equals(archivist)) {
+            archivist = null;
+        } else {
+            return;
+        }
+        anomalyChanged();
+    }
+
     void onArchivistDefeated(ServerLevel level) {
         archivist = null;
         anomalyChanged();

@@ -12,7 +12,7 @@ import java.util.Set;
  * 関数の説明は {@code program.singulo.fn.<名前>}、ひな形の名前と説明は {@code gui.singulo.program.snippet.<id>.title / .desc}。
  */
 final class ProgramHelp {
-    enum Category { ACTION, QUERY, VALUE }
+    enum Category { ACTION, QUERY, CONTROL, VALUE }
 
     record Fn(String name, List<String> params, Category category) {
         String signature() {
@@ -20,7 +20,12 @@ final class ProgramHelp {
         }
     }
 
-    record Snippet(String id, String code) {}
+    /** ひな形。place はどこで動かすものか（{@link Library#ANDROID}・{@link Library#CONTROLLER}）。 */
+    record Snippet(String id, String code, int place) {
+        Snippet(String id, String code) {
+            this(id, code, Library.ANDROID);
+        }
+    }
 
     static final Map<String, Fn> FUNCTIONS = new LinkedHashMap<>();
     /** 値のメソッド（{@code .} のあとの候補とヒント）。 */
@@ -28,7 +33,8 @@ final class ProgramHelp {
     static final Set<String> KEYWORDS = Set.of("if", "elif", "else", "while", "for", "in", "def", "return", "break", "continue",
             "pass", "and", "or", "not", "True", "False", "None", "global", "is");
     /** 最初の引数に場所を受け取る関数。 */
-    static final Set<String> PLACE_FIRST = Set.of("go", "take", "put", "use", "mine", "count_at", "block", "redstone", "point", "mobs");
+    static final Set<String> PLACE_FIRST = Set.of("go", "take", "put", "use", "mine", "count_at", "block", "redstone", "point", "mobs",
+            "machine", "set_power", "reactor", "set_reactor", "beacon", "order");
     /** モブの属性（{@code .} のあとの候補）。 */
     static final List<String> MOB_ATTRIBUTES = List.of("name", "type", "health", "max_health", "alive", "hostile", "baby", "named",
             "pos", "x", "y", "z");
@@ -75,6 +81,17 @@ final class ProgramHelp {
         fn(Category.QUERY, "distance", "a", "b");
         fn(Category.QUERY, "send", "topic", "data", "r");
         fn(Category.QUERY, "receive", "topic");
+        fn(Category.CONTROL, "machines");
+        fn(Category.CONTROL, "machine", "p");
+        fn(Category.CONTROL, "power");
+        fn(Category.CONTROL, "set_power", "p", "on");
+        fn(Category.CONTROL, "reactor", "p");
+        fn(Category.CONTROL, "set_reactor", "p", "setting", "value");
+        fn(Category.CONTROL, "beacon", "p");
+        fn(Category.CONTROL, "emit", "side", "power");
+        fn(Category.CONTROL, "order", "console", "item", "n");
+        fn(Category.CONTROL, "order_status", "id");
+        fn(Category.CONTROL, "broadcast", "topic", "data", "r");
         fn(Category.VALUE, "pos", "x", "y", "z");
         fn(Category.VALUE, "range", "start", "stop", "step");
         fn(Category.VALUE, "len", "x");
@@ -195,7 +212,75 @@ final class ProgramHelp {
                         return got
 
                     say("moved", move("cobblestone", 64))
-                    """));
+                    """),
+            // 0.26.0: 公式のひな形（制御ターミナルと、ターミナルの指令を受けるアンドロイド）
+            new Snippet("defense_link", """
+                    while True:
+                        b = beacon()
+                        if b and b.active:
+                            if b.core < 50:
+                                emit("back", 15)
+                                broadcast("defend", b.pos)
+                            else:
+                                emit("back", 8)
+                        else:
+                            emit("back", 0)
+                        wait(2)
+                    """, Library.CONTROLLER),
+            new Snippet("intercept", """
+                    route = points()
+                    i = 0
+                    auto_fight(False)
+                    while True:
+                        msg = receive("defend")
+                        if msg:
+                            go(msg.data)
+                            for m in mobs(msg.data, 12, "hostile"):
+                                attack(m, msg.data, 16)
+                        elif route:
+                            go(point(route[i % len(route)]).up())
+                            for m in mobs(here(), 6, "hostile"):
+                                attack(m, here(), 8)
+                            i += 1
+                        wait(0.5)
+                    """, Library.ANDROID),
+            new Snippet("stock", """
+                    LOW = 32
+                    while True:
+                        n = count_at("p1", "iron_ingot")
+                        if n < LOW:
+                            id = order("p2", "iron_ingot", LOW)
+                            if id:
+                                say("ordered", id)
+                                while order_status(id) == "running":
+                                    wait(5)
+                        emit("front", min(15, n // 8))
+                        wait(10)
+                    """, Library.CONTROLLER),
+            new Snippet("reactor", """
+                    while True:
+                        r = reactor("p1")
+                        if r:
+                            pw = power()
+                            if pw.percent > 90:
+                                set_reactor("p1", "harvest", True)
+                            elif pw.percent < 30:
+                                set_reactor("p1", "harvest", False)
+                            if r.mass > 4000:
+                                emit("all", 15)
+                            else:
+                                emit("all", 0)
+                        wait(5)
+                    """, Library.CONTROLLER),
+            new Snippet("stalled", """
+                    while True:
+                        bad = 0
+                        for m in machines():
+                            if m.stalled:
+                                bad += 1
+                        emit("all", min(15, bad))
+                        wait(5)
+                    """, Library.CONTROLLER));
 
     private ProgramHelp() {}
 
@@ -215,7 +300,7 @@ final class ProgramHelp {
     /** 物を受け取る引数か。 */
     static boolean itemArgument(String fn, int index) {
         return switch (fn) {
-            case "take", "put", "count_at" -> index == 1;
+            case "take", "put", "count_at", "order" -> index == 1;
             case "count" -> index == 0;
             default -> false;
         };

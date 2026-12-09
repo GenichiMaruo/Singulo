@@ -69,7 +69,8 @@ public final class ShieldPermits {
         BlockPos pos = event.getPos();
         boolean container = level.getBlockEntity(pos) != null;
         boolean bucket = event.getItemStack().getItem() instanceof BucketItem;
-        if ((container || bucket) && deny(level, pos, event.getEntity())) {
+        boolean part = io.github.genichimaruo.singulo.multiblock.Blueprints.isPartBlock(level.getBlockState(pos).getBlock());
+        if ((container || bucket || part) && deny(level, pos, event.getEntity())) {
             event.setCanceled(true);
         }
     }

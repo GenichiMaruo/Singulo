@@ -9,7 +9,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -98,9 +97,9 @@ public class GenesisCoreBlock extends BaseEntityBlock {
     protected java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder params) {
         java.util.List<ItemStack> drops = super.getDrops(state, params);
         if (params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)
-                instanceof GenesisCoreBlockEntity core && core.remembersUniverse()) {
+                instanceof GenesisCoreBlockEntity core) {
             drops = new java.util.ArrayList<>(drops);
-            drops.replaceAll(s -> s.is(asItem()) ? core.memoryItem(s) : s);
+            if (core.remembersUniverse()) drops.replaceAll(s -> s.is(asItem()) ? core.memoryItem(s) : s);
             if (!core.output().isEmpty()) {
                 drops.add(core.output().copy());
             }

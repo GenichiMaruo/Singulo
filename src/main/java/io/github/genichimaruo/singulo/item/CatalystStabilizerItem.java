@@ -36,7 +36,13 @@ public class CatalystStabilizerItem extends SinguloItem {
             return io.github.genichimaruo.singulo.compat.Interactions.fail(stabilizer);
         }
         if (!level.isClientSide()) {
-            stabilize(catalyst);
+            if (catalyst.getCount() == 1) {
+                stabilize(catalyst);
+            } else {
+                ItemStack single = catalyst.split(1);
+                stabilize(single);
+                player.getInventory().placeItemBackInInventory(single);
+            }
             if (!player.getAbilities().instabuild) {
                 stabilizer.shrink(1);
             }

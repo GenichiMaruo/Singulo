@@ -54,6 +54,7 @@ public final class MassSynthesis extends SimpleJsonResourceReloadListener<JsonEl
                     JsonObject o = e.getAsJsonObject();
                     Entry entry = new Entry(o.get("mass").getAsDouble(),
                             Math.max(0, Math.min(MAX_TIER, o.get("tier").getAsInt())));
+                    if (!Double.isFinite(entry.mass()) || entry.mass() <= 0) continue;
                     if (o.has("item")) {
                         Identifier id = Identifier.parse(o.get("item").getAsString());
                         BuiltInRegistries.ITEM.getOptional(id).ifPresent(item -> newItems.put(item, entry));

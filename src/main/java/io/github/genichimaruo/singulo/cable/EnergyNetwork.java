@@ -536,6 +536,7 @@ public final class EnergyNetwork {
     }
 
     public static void onServerTick(ServerTickEvent.Post event) {
+        CableBlockEntity.retryPower(event.getServer());
         for (var levels = HANDOVER.entrySet().iterator(); levels.hasNext();) {
             var e = levels.next();
             Level level = e.getKey();

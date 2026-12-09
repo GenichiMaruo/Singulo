@@ -1834,7 +1834,9 @@ public class ErgosphereLeviathan extends RuinBoss {
 
     @Override
     public void die(DamageSource source) {
+        boolean wasDead = dead;
         super.die(source);
+        if (wasDead || !dead) return;
         setState(SWIM, 0);
         stormMarks.clear();
         stormTimers.clear();

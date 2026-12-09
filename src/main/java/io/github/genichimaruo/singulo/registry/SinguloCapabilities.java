@@ -149,6 +149,11 @@ public final class SinguloCapabilities {
                 (be, side) -> be.output());
         event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.DEEP_SEA_COLLECTOR.get(), (be, side) -> be.transferItems());
         event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.VOID_COLLECTOR.get(), (be, side) -> be.transferItems());
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.ANTI_AIR_LASER_TOWER.get(), (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.FACTORY_CONTROLLER.get(), (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.OBSERVATORY.get(), (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.GRAVITY_LIFT.get(), (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.STANDBY_DOCK.get(), (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.KERAUNOS_TOWER.get(),
                 (be, side) -> be.energy());
         // 遺構保管庫と封印コンテナの中身は、ホッパーやパイプからは出し入れできない（空の入れ物に見せる）

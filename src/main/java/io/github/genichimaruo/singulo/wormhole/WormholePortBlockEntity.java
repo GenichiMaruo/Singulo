@@ -170,12 +170,13 @@ public class WormholePortBlockEntity extends io.github.genichimaruo.singulo.comp
         if (remote != null && remote.getLevel() instanceof ServerLevel other) {
             LoadedPorts ports = LOADED.get(other);
             if (ports != null) {
-                for (WormholePortBlockEntity port : ports.all) {
+                for (WormholePortBlockEntity port : remote.rankedPorts()) {
                     if (port == this || port.isRemoved() || port.channel != channel || !remote.portActive(port)) {
                         continue;
                     }
                     for (Direction dir : Direction.values()) {
                         BlockPos n = port.worldPosition.relative(dir);
+                        if (!other.isLoaded(n)) continue;
                         BlockEntity be = other.getBlockEntity(n);
                         if (be instanceof WormholePortBlockEntity || be instanceof WormholeMouthBlockEntity) {
                             continue;

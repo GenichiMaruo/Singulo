@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    " W ",
+    " S "
+  ],
+  "key": {
+    "S": "#c:plates/steel",
+    "W": "singulo:copper_wire"
+  },
+  "result": {
+    "id": "singulo:telescope_tube",
+    "count": 2
+  }
+}

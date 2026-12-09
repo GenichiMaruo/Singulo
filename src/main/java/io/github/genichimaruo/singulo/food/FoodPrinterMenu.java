@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+import io.github.genichimaruo.singulo.machine.BlockEntityMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
@@ -21,7 +21,7 @@ import net.neoforged.neoforge.items.SlotItemHandler;
  * 出口の上に、作るものを選ぶボタン（選ぶ窓を開く）。電源と状態はヘッダーの右。
  * 選ぶ・電源は、ボタンの番号でサーバーへ送る（{@link #clickMenuButton}）。
  */
-public class FoodPrinterMenu extends AbstractContainerMenu {
+public class FoodPrinterMenu extends BlockEntityMenu {
     public static final int WIDTH = 212, HEIGHT = 184;
     /** 蓄電の目盛り（ほかの装置と同じ左端）。 */
     public static final int ENERGY_X = 8, ENERGY_Y = 22, ENERGY_W = 8, ENERGY_H = 60;
@@ -41,7 +41,7 @@ public class FoodPrinterMenu extends AbstractContainerMenu {
     private final ContainerData data;
 
     public FoodPrinterMenu(int id, Inventory inventory, BlockPos pos, IItemHandler items, ContainerData data) {
-        super(SinguloMenus.FOOD_PRINTER.get(), id);
+        super(SinguloMenus.FOOD_PRINTER.get(), id, inventory, pos);
         this.pos = pos;
         this.data = data;
         for (int k = 0; k < FoodPaste.KINDS; k++) {
@@ -97,6 +97,7 @@ public class FoodPrinterMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (!stillValid(player)) return false;
         if (!(player.level().getBlockEntity(pos) instanceof FoodPrinterBlockEntity printer)) {
             return false;
         }
@@ -152,6 +153,7 @@ public class FoodPrinterMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (!super.stillValid(player)) return false;
         return player.level().getBlockEntity(pos) instanceof FoodPrinterBlockEntity printer && printer.stillValid(player);
     }
 }

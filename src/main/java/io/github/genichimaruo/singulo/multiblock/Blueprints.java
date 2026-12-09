@@ -36,7 +36,8 @@ public final class Blueprints {
         JET_FORGE("accretion_jet_forge", new int[]{io.github.genichimaruo.singulo.forge.JetForgeLayout.H}),
         SUSPENSION_RESERVOIR("suspension_reservoir", new int[]{7}),
         PASTA_ACCUMULATOR("pasta_accumulator", new int[]{7}),
-        TIDAL_SPINDLE("tidal_spindle", new int[]{7});
+        TIDAL_SPINDLE("tidal_spindle", new int[]{7}),
+        OBSERVATORY("observatory", new int[]{5});
 
         private final String id;
         private final int[] sizes;
@@ -105,6 +106,7 @@ public final class Blueprints {
             case SUSPENSION_RESERVOIR -> SinguloBlocks.SUSPENSION_RESERVOIR.get();
             case PASTA_ACCUMULATOR -> SinguloBlocks.PASTA_ACCUMULATOR.get();
             case TIDAL_SPINDLE -> SinguloBlocks.TIDAL_SPINDLE.get();
+            case OBSERVATORY -> SinguloBlocks.OBSERVATORY_CORE.get();
         };
     }
 
@@ -298,6 +300,7 @@ public final class Blueprints {
         // 搬入出ポートは、つながっているコントローラーがわかっている（クライアントにも同期している）
         if (level.getBlockEntity(part) instanceof PortBlockEntity port && port.controllerPos() != null) {
             BlockPos c = port.controllerPos();
+            if (!level.isLoaded(c)) return null;
             Kind kind = kindOf(level.getBlockState(c).getBlock());
             return kind != null && formedSize(level, c, kind) > 0 ? c : null;
         }
@@ -341,7 +344,7 @@ public final class Blueprints {
             Map<BlockPos, BlockState> layout = layout(kind, c, back, size);
             int score = 0;
             for (Map.Entry<BlockPos, BlockState> e : layout.entrySet()) {
-                if (matches(e.getValue(), level.getBlockState(e.getKey()))) {
+                if (level.isLoaded(e.getKey()) && matches(e.getValue(), level.getBlockState(e.getKey()))) {
                     score++;
                 }
             }

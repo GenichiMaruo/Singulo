@@ -10,7 +10,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+import io.github.genichimaruo.singulo.machine.BlockEntityMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -27,7 +27,7 @@ import net.neoforged.neoforge.items.SlotItemHandler;
  * 3 モードの切り替え、4 手順の種類の切り替え、5 手順を足す、{@link #BUTTON_REMOVE_STEP} から 手順を消す、
  * {@link #BUTTON_ADJUST} から 数の増減（スロットごとに4つ: +1、-1、+10、-10）。
  */
-public class WorkConsoleMenu extends AbstractContainerMenu {
+public class WorkConsoleMenu extends BlockEntityMenu {
     /**
      * 幅はインベントリに合わせた 176。高さは注文の一覧の行数（設定 workOrderRows）で変わり、画面がインベントリを動かす
      * （ここの HEIGHT とインベントリの位置は既定の5行のとき）。
@@ -72,6 +72,7 @@ public class WorkConsoleMenu extends AbstractContainerMenu {
     /** 経路のページ: 4行（経由地点・対象範囲・進入禁止ゾーン2つ）。 */
     public static final int ROUTE_X = 24, ROUTE_Y = 37, ROUTE_ROW = 19;
     public static final int[] ROUTE_COL_X = {ROUTE_X, ROUTE_X + 38, ROUTE_X + 90, ROUTE_X + 108};
+    public static final int BUTTON_ROUTES_OFF = 38, BUTTON_ROUTES_ON = 39;
     public static final int BUTTON_ENCODE = 0, BUTTON_CLEAR = 1, BUTTON_CLEAR_CARD = 2, BUTTON_MODE = 3, BUTTON_KIND = 4, BUTTON_ADD = 5,
             BUTTON_KIND_BACK = 6, BUTTON_REMOVE_STEP = 10, BUTTON_OPTION = 20, BUTTON_FACE = 30, BUTTON_FACE_BACK = 33, BUTTON_VARIANTS = 36,
             BUTTON_FUEL_FILL = 37, BUTTON_VARIANT_SLOT = 40, BUTTON_ADJUST = 100;
@@ -100,13 +101,20 @@ public class WorkConsoleMenu extends AbstractContainerMenu {
 
     public WorkConsoleMenu(int id, Inventory inventory, BlockPos pos, IItemHandler permit, Container encoder, Container outbox,
                            IItemHandler routes, net.minecraft.world.inventory.ContainerData mode) {
-        super(SinguloMenus.ANDROID_WORK_CONSOLE.get(), id);
+        super(SinguloMenus.ANDROID_WORK_CONSOLE.get(), id, inventory, pos);
         this.pos = pos;
         this.encoder = encoder;
         this.player = inventory.player;
         this.mode = mode;
         addDataSlots(mode);
-        addSlot(new SlotItemHandler(permit, 0, PERMIT_X, PERMIT_Y));      // 枠の外のタブにあるので、どのページでも触れる
+        addSlot(new SlotItemHandler(permit, 0, PERMIT_X, PERMIT_Y) {
+            private boolean owner() {
+                return player.level().isClientSide() || player.level().getBlockEntity(pos) instanceof WorkConsoleBlockEntity c
+                        && (c.owner() == null || player.getUUID().equals(c.owner()));
+            }
+            @Override public boolean mayPlace(ItemStack stack) { return owner() && super.mayPlace(stack); }
+            @Override public boolean mayPickup(Player viewer) { return owner() && super.mayPickup(viewer); }
+        });      // 枠の外のタブにあるので、どのページでも触れる
         for (int i = 0; i < WorkConsoleBlockEntity.GRID; i++) {
             addSlot(new EncoderSlot(encoder, i, GRID_X + (i % 3) * 18, GRID_Y + (i / 3) * 18, false) {
                 @Override
@@ -343,8 +351,13 @@ public class WorkConsoleMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (!stillValid(player)) return false;
         if (!(player.level().getBlockEntity(pos) instanceof WorkConsoleBlockEntity c) || !c.mayOperate(player)) {
             return false;
+        }
+        if (id == BUTTON_ROUTES_ON || id == BUTTON_ROUTES_OFF) {
+            showRoutes = id == BUTTON_ROUTES_ON;
+            return true;
         }
         if (id == BUTTON_ENCODE) {
             if (!c.encode() && c.mode() == WorkConsoleBlockEntity.MODE_PROCEDURE && !c.procedureLocationsValid()) {
@@ -432,7 +445,7 @@ public class WorkConsoleMenu extends AbstractContainerMenu {
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
-        if (!slot.hasItem()) {
+        if (!slot.hasItem() || !slot.mayPickup(player)) {
             return ItemStack.EMPTY;
         }
         ItemStack stack = slot.getItem();
@@ -457,7 +470,7 @@ public class WorkConsoleMenu extends AbstractContainerMenu {
                 if (!moveItemStackTo(stack, SLOT_LOC_A, SLOT_LOC_B + 1, false)) {
                     return ItemStack.EMPTY;
                 }
-            } else if (!moveItemStackTo(stack, SLOT_PERMIT, SLOT_PERMIT + 1, false)) {
+            } else if (!slots.get(SLOT_PERMIT).mayPlace(stack) || !moveItemStackTo(stack, SLOT_PERMIT, SLOT_PERMIT + 1, false)) {
                 return ItemStack.EMPTY;
             }
         } else {
@@ -473,6 +486,7 @@ public class WorkConsoleMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (!super.stillValid(player)) return false;
         return io.github.genichimaruo.singulo.multiblock.Blueprints.withinMenuReach(player, pos)
                 && player.level().getBlockEntity(pos) instanceof WorkConsoleBlockEntity c && c.mayOperate(player);
     }

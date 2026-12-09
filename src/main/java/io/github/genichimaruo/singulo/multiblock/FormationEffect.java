@@ -49,7 +49,7 @@ public final class FormationEffect {
             if (n >= MAX_SPARKS) {
                 break;
             }
-            if (Structures.role(level.getBlockState(p)) != null || p.equals(controller)) {
+            if (p.equals(controller) || level.isLoaded(p) && Structures.role(level.getBlockState(p)) != null) {
                 int dist = Math.max(Math.abs(p.getX() - controller.getX()),
                         Math.max(Math.abs(p.getY() - controller.getY()), Math.abs(p.getZ() - controller.getZ())));
                 QUEUE.add(new Spark(level, p.immutable(), now + dist));

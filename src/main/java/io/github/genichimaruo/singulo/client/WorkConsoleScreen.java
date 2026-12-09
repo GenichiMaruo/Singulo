@@ -96,6 +96,8 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
     private List<WorkCapacity> requiredSteps = List.of();
     @Nullable
     private Component error;
+    /** 建て直しの注文を押した結果（0.26.0）。 */
+    @Nullable private Component rebuildNote;
     /** 進行中のページで、詳しく見ている注文（なければ -1）。 */
     private int detail = -1;
     private int detailScroll, workerScroll;
@@ -524,9 +526,12 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
             CompoundTag v = menu.view();
             if (v != null && v.contains("plan")) {
                 CompoundTag p = v.getCompoundOrEmpty("plan");
-                if (p.contains("started")) {
+                if (p.contains("rebuild")) {
+                    rebuildNote = text(p, "rebuild");
+                } else if (p.contains("started")) {
                     if (p.getBooleanOr("started", false)) {
                         closePicking();
+                        if (tab == TAB_ROUTE) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, WorkConsoleMenu.BUTTON_ROUTES_OFF);
                         tab = registering ? TAB_STANDING : 1;
                     } else {
                         error = text(p, "error");
@@ -740,6 +745,8 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
                 menu.setVisibility(recordPop.open, tab == TAB_OUTBOX, tab == TAB_ROUTE);
             } else {
                 tab = TAB_ORDER[outer];
+                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, tab == TAB_ROUTE
+                        ? WorkConsoleMenu.BUTTON_ROUTES_ON : WorkConsoleMenu.BUTTON_ROUTES_OFF);
                 scroll = 0;
             }
             return true;
@@ -802,6 +809,11 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
                 }
             }
         } else if (tab == 1) {
+            int[] rb = rebuildButton(x, y);
+            if (Panel.inside(mouseX, mouseY, rb[0], rb[1], rb[2], rb[3])) {
+                send(WorkConsoleActionPayload.rebuild());
+                return true;
+            }
             List<CompoundTag> orders = list("orders");
             for (int i = 0; i < orderRows(); i++) {
                 int idx = i + scroll;
@@ -1336,6 +1348,10 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
                 }
             }
         } else if (tab == 1) {
+            int[] rb = rebuildButton(x, y);
+            if (Panel.inside(mouseX, mouseY, rb[0], rb[1], rb[2], rb[3])) {
+                g.setTooltipForNextFrame(font, font.split(Component.translatable("gui.singulo.work_console.rebuild.tip"), 200), mouseX, mouseY);
+            }
             List<CompoundTag> orders = list("orders");
             for (int i = 0; i < orderRows(); i++) {
                 int idx = i + scroll;
@@ -1952,7 +1968,18 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
     }
 
     /** 進行中の行: 進み具合は行の地の色で（左から満ちる）、右端に もう一度注文・取り消し のボタン。 */
+    /** 建て直しの注文のボタン（注文中タブの下の段の右）。0.26.0 */
+    private int[] rebuildButton(int x, int y) {
+        int w = font.width(Component.translatable("gui.singulo.work_console.rebuild")) + 10;
+        return new int[]{x + 168 - w, y + TOP + orderRows() * ROW_H + 1, w, ROW_BTN};
+    }
+
     private void renderOrders(GuiGraphicsExtractor g, int x, int y, int mouseX, int mouseY) {
+        int[] rb = rebuildButton(x, y);
+        boolean rbHover = Panel.inside(mouseX, mouseY, rb[0], rb[1], rb[2], rb[3]);
+        int rd = Panel.button(g, skin, rb[0], rb[1], rb[2], rb[3], rbHover ? Panel.Press.HOVER : Panel.Press.NORMAL);
+        g.text(font, Component.translatable("gui.singulo.work_console.rebuild"), rb[0] + 5, rb[1] + 2 + rd, skin.text(), false);
+        if (rebuildNote != null) clipped(g, rebuildNote, x + 10, rb[1] + 2, rb[0] - x - 14, MUTED);
         List<CompoundTag> orders = list("orders");
         scroll = Math.min(scroll, Math.max(0, orders.size() - orderRows()));
         for (int i = 0; i < orderRows(); i++) {

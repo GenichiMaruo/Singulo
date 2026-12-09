@@ -264,9 +264,10 @@ public class SupplyPortBlockEntity extends WorkLinkedBlockEntity {
                 // 同じ周波数のダッシュボードは同じ入れ物なので、もう集めていれば数えない（何枚つないでも1回）
                 // 印は周波数ごと（指令台と資材口など、場所をまたいで集めても数えるのは1回）
                 IItemHandler qio = QioStores.dashboard(level, p, d);
-                if (qio != null) visit.accept(QioStores.seenKey(qio), qio);
+                if (qio != null && StorageAccess.adjacent(level, from, p)) visit.accept(QioStores.seenKey(qio), qio);
                 continue;
             }
+            if (!StorageAccess.adjacent(level, from, p)) continue;
             // 何か所からでも同じ中身が見える入れ物（AE2 の ME ネットワークなど）は、印で1回だけ数える（QIO の周波数と同じ）
             if (ExtractableItems.source(h) instanceof io.github.genichimaruo.singulo.api.android.AndroidSharedStorage shared) {
                 visit.accept(sharedSeenKey(shared.sharedStorageKey()), h);

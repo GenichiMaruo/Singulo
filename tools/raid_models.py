@@ -12,9 +12,9 @@ from PIL import Image, ImageDraw
 MODID = 'singulo'
 
 # 一般の装置のモデルを書かない（ここで書く）ブロック
-CUSTOM_BLOCKS = {'beam_turret', 'jammer_tower', 'regenerating_armor_wall', 'gravity_well_trap'}
+CUSTOM_BLOCKS = {'beam_turret', 'jammer_tower', 'anti_air_laser_tower', 'regenerating_armor_wall', 'gravity_well_trap'}
 # boosted の状態を持つ（装置の）ブロック: 上位装置の恩恵の模様を重ねる
-BOOSTABLE = {'beam_turret', 'jammer_tower'}
+BOOSTABLE = {'beam_turret', 'jammer_tower', 'anti_air_laser_tower'}
 FACINGS = (('north', 0), ('east', 90), ('south', 180), ('west', 270))
 
 
@@ -56,6 +56,7 @@ HAZARD = (232, 176, 48)
 CYAN = (110, 230, 255)
 VIOLET = (190, 120, 255)
 TEAL = (110, 240, 190)
+RED = (255, 96, 72)
 
 
 def tex_panel(seed=1):
@@ -413,6 +414,30 @@ def jammer(on):
     return model(tx, els, 'raid_panel')
 
 
+def anti_air(on):
+    """対空レーザー塔（0.26.0）: 縞の縁の台座、回転台、左右の支柱にはさまれた発振器（赤く光る帯）、空を向く2本の砲身と
+    先の赤いレンズ、後ろの小さな索敵板。"""
+    tx = {'panel': 'raid_panel', 'dark': 'raid_dark', 'hazard': 'raid_hazard', 'vent': 'raid_vent',
+          'lens': 'raid_glow_red' if on else 'raid_glow_red_off', 'band': 'raid_glow_red' if on else 'raid_glow_red_off'}
+    els = [
+        box((1, 0, 1), (15, 2.5, 15), 'panel', per_face={'north': 'hazard', 'east': 'hazard', 'south': 'hazard', 'west': 'hazard'}),
+        box((3, 2.5, 3), (13, 4, 13), 'dark', faces=UP_SIDES),
+        box((3, 4, 6), (5, 11, 10), 'panel', faces=UP_SIDES),                 # 支柱
+        box((11, 4, 6), (13, 11, 10), 'panel', faces=UP_SIDES),
+        box((5, 5, 5), (11, 10, 11), 'dark', per_face={'north': 'vent', 'south': 'vent'}),   # 発振器
+        box((5, 7, 4.8), (11, 7.8, 5), 'band', faces=('north',), glow=on),   # 光る帯（前と後ろ）
+        box((5, 7, 11), (11, 7.8, 11.2), 'band', faces=('south',), glow=on),
+        box((5.5, 10, 5.5), (7.5, 15, 7.5), 'panel', faces=UP_SIDES),        # 砲身
+        box((8.5, 10, 5.5), (10.5, 15, 7.5), 'panel', faces=UP_SIDES),
+        box((5.8, 15, 5.8), (7.2, 15.6, 7.2), 'lens', faces=UP_SIDES, glow=on),
+        box((8.8, 15, 5.8), (10.2, 15.6, 7.2), 'lens', faces=UP_SIDES, glow=on),
+        box((6, 10, 9.5), (10, 10.5, 10.5), 'dark', faces=UP_SIDES),          # 索敵板の台
+        box((6.5, 10.5, 9.8), (9.5, 13.5, 10.2), 'dark', faces=UP_SIDES),
+        box((7, 11, 9.6), (9, 13, 9.8), 'band', faces=('north',), glow=on),
+    ]
+    return model(tx, els, 'raid_panel')
+
+
 def wall(standing):
     """自己修復の装甲壁: 立っている間は、骨組みの中に装甲板（継ぎ目に修復の光）。崩れたら骨組みだけ。"""
     tx = {'frame': 'raid_frame', 'armor': 'raid_armor_seam_off', 'seam': 'raid_seam_glow'}
@@ -460,7 +485,8 @@ def trap(armed):
 
 UP_SIDES = ('north', 'east', 'south', 'west', 'up')
 
-BUILDERS = {'beam_turret': turret, 'jammer_tower': jammer, 'regenerating_armor_wall': wall, 'gravity_well_trap': trap}
+BUILDERS = {'beam_turret': turret, 'jammer_tower': jammer, 'anti_air_laser_tower': anti_air, 'regenerating_armor_wall': wall,
+            'gravity_well_trap': trap}
 
 
 def models(ctx):
@@ -475,6 +501,7 @@ def models(ctx):
         'raid_coil': tex_coil(), 'raid_lens': tex_lens(), 'raid_lens_off': tex_glow((40, 70, 90), dim=True),
         'raid_glow_cyan': tex_glow(CYAN), 'raid_glow_cyan_off': tex_glow(CYAN, dim=True),
         'raid_glow_violet': tex_glow(VIOLET), 'raid_glow_violet_off': tex_glow(VIOLET, dim=True),
+        'raid_glow_red': tex_glow(RED), 'raid_glow_red_off': tex_glow(RED, dim=True),
         'raid_armor_seam_off': tex_armor_seam(False), 'raid_frame': tex_frame(), 'raid_seam_glow': tex_seam_glow(),
     }
     for name, im in textures.items():

@@ -69,6 +69,8 @@ public final class WorkOrder {
     @Nullable public BlockPos materialSource;
     @Nullable public UUID materialEndpointId;
     @Nullable public UUID escrowRequest;
+    /** 建て直しの注文（0.26.0）。工程も納品もなく、印を1つずつ置き直す。 */
+    @Nullable public RebuildPlan rebuild;
     /** できた物を、納品先ではなく素材置き場へ入れる（登録した注文の「在庫を保つ」）。 */
     public boolean toStock;
     /** 画面から今すぐ出した注文: できたとき・止まったときに、注文した人へ知らせる（登録した注文の繰り返しでは知らせない）。 */
@@ -314,6 +316,7 @@ public final class WorkOrder {
     }
 
     public boolean finished() {
+        if (rebuild != null) return rebuild.finished();
         return stepsFinished() && delivered >= count;
     }
 
@@ -364,6 +367,7 @@ public final class WorkOrder {
         }
         if (deliveryEndpointId != null) t.store("delivery_endpoint_id", net.minecraft.core.UUIDUtil.CODEC, deliveryEndpointId);
         if (escrowRequest != null) t.store("escrow_request", net.minecraft.core.UUIDUtil.CODEC, escrowRequest);
+        if (rebuild != null) t.put("rebuild", rebuild.save(registries));
         if (materialSource != null) {
             t.put("material_source", io.github.genichimaruo.singulo.compat.NbtCompat.writeBlockPos(materialSource));
             if (materialEndpointId != null) t.store("material_endpoint_id", net.minecraft.core.UUIDUtil.CODEC, materialEndpointId);
@@ -424,6 +428,10 @@ public final class WorkOrder {
         o.destination = io.github.genichimaruo.singulo.compat.NbtCompat.readBlockPos(t, "destination").orElse(null);
         o.deliveryEndpointId = t.read("delivery_endpoint_id", net.minecraft.core.UUIDUtil.CODEC).isPresent() ? t.read("delivery_endpoint_id", net.minecraft.core.UUIDUtil.CODEC).orElseThrow() : null;
         o.escrowRequest = t.read("escrow_request", net.minecraft.core.UUIDUtil.CODEC).isPresent() ? t.read("escrow_request", net.minecraft.core.UUIDUtil.CODEC).orElseThrow() : null;
+        if (t.getCompound("rebuild").isPresent()) {
+            o.rebuild = RebuildPlan.load(t.getCompoundOrEmpty("rebuild"), registries);
+            if (o.rebuild == null) return null;
+        }
         o.materialSource = io.github.genichimaruo.singulo.compat.NbtCompat.readBlockPos(t, "material_source").orElse(null);
         // Invalid identity remains restricted/unavailable, never silently becomes shared.
         o.materialEndpointId = t.read("material_endpoint_id", net.minecraft.core.UUIDUtil.CODEC).isPresent() ? t.read("material_endpoint_id", net.minecraft.core.UUIDUtil.CODEC).orElseThrow() : null;

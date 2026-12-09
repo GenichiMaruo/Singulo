@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " D ",
+    "RQR",
+    "SKS"
+  ],
+  "key": {
+    "D": "singulo:desk_monitor",
+    "Q": "singulo:quantum_computing_module",
+    "R": "#c:dusts/redstone",
+    "K": "singulo:basic_circuit",
+    "S": "#c:plates/steel"
+  },
+  "result": {
+    "id": "singulo:factory_controller",
+    "count": 1
+  }
+}

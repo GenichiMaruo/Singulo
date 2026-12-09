@@ -54,6 +54,8 @@ public final class RaidBreach {
         if (state.isAir() || state.liquid() || state.getDestroySpeed(level, pos) < 0 || state.is(UNBREAKABLE)) {
             return false;
         }
+        if (level.getBlockEntity(pos) instanceof io.github.genichimaruo.singulo.ruin.SealedContainerBlockEntity box
+                && box.phase() != io.github.genichimaruo.singulo.ruin.SealedContainerBlockEntity.Phase.OPEN) return false;
         if (state.getBlock() instanceof RaidArmorWallBlock && !RaidArmorWallBlock.standing(state)) return false;
         if (!otherModContents() && state.hasBlockEntity()) {
             Identifier id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
@@ -98,16 +100,24 @@ public final class RaidBreach {
         }
         BlockEntity contents = level.getBlockEntity(pos);
         List<ItemStack> carried = pack(level, pos, state, contents);
-        if (contents != null) level.removeBlockEntity(pos);
+        boolean packed = contents != null && carried.stream().anyMatch(stack -> stack.is(state.getBlock().asItem()));
+        if (packed) level.removeBlockEntity(pos);
         if (!level.setBlock(pos, state.getFluidState().createLegacyBlock(), Block.UPDATE_ALL)) {
-            if (contents != null && level.getBlockState(pos) == state) {
+            if (packed && level.getBlockState(pos) == state) {
                 contents.clearRemoved();
                 level.setBlockEntity(contents);
             }
             return false;
         }
+        if (contents instanceof net.minecraft.world.Container container) container.clearContent();
+        if (contents != null) {
+            for (var player : level.players()) {
+                if (player.containerMenu != player.inventoryMenu && !player.containerMenu.stillValid(player)) player.closeContainer();
+            }
+        }
         level.levelEvent(2001, pos, Block.getId(state));
         beacon.mark(pos, state);
+        beacon.noteBreach(pos);
         r.raidLoot().addAll(carried);
         r.noteRaidProgress();
         return true;
@@ -118,17 +128,31 @@ public final class RaidBreach {
      * 外れるときに中身がばらまかれない。アイテムのないブロックは、ふつうの落とし物をすべて持ち去る。
      */
     private static List<ItemStack> pack(ServerLevel level, BlockPos pos, BlockState state, BlockEntity be) {
-        ItemStack item = new ItemStack(state.getBlock());
-        if (item.isEmpty()) {
-            return Block.getDrops(state, level, pos, be);
+        ItemStack tool = new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE);
+        tool.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+                .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH), 1);
+        List<ItemStack> drops = Block.getDrops(state, level, pos, be, null, tool);
+        if (be == null || be instanceof io.github.genichimaruo.singulo.storage.HorizonVaultBlockEntity) return drops;
+        ItemStack item = drops.stream().filter(stack -> stack.is(state.getBlock().asItem())).findFirst().orElse(ItemStack.EMPTY);
+        if (item.isEmpty()) return drops;
+        return List.of(packContents(level, be, item.copyWithCount(1)));
+    }
+
+    /**
+     * 中身ごとの物にする（ブロックエンティティの保存と、そのブロックエンティティが物に移す部品）。バニラの入れ物は、置いたときに
+     * 物の「中身」の部品（{@code DataComponents.CONTAINER}）で中身を上書きするので、保存だけを入れると、置き直したときに空になる
+     * （0.25.0 の不具合。0.26.0 で直した）。保存に加えて、バニラのピックブロックと同じ部品も入れる。
+     */
+    public static ItemStack packContents(ServerLevel level, BlockEntity be, ItemStack item) {
+        // 保存はそのまま全部入れる（移設レンチと同じ。部品と同じ中身を二重に持つが、置くときは上書きなので増えない）
+        var tag = be.saveCustomOnly(level.registryAccess());
+        if (be instanceof io.github.genichimaruo.singulo.machine.WorldlineAnchorBlockEntity) tag.putInt("radius", -1);
+        var components = be.collectComponents();
+        if (!tag.isEmpty() || !components.isEmpty()) {
+            if (!tag.isEmpty()) item.set(DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.TypedEntityData.of(be.getType(), tag));
+            item.applyComponents(components);
+            item.set(DataComponents.MAX_STACK_SIZE, 1);
         }
-        if (be != null) {
-            var tag = be.saveCustomOnly(level.registryAccess());
-            if (!tag.isEmpty()) {
-                item.set(DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.TypedEntityData.of(be.getType(), tag));
-                item.set(DataComponents.MAX_STACK_SIZE, 1);
-            }
-        }
-        return List.of(item);
+        return item;
     }
 }

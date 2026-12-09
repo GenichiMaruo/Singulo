@@ -116,6 +116,7 @@ public class CableBlockEntity extends io.github.genichimaruo.singulo.compat.Lega
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        pendingPower = Math.max(0, tag.getLongOr("pending_power", 0L));
         long generation = tag.getLongOr("FlowGeneration", 0L);
         if (tag.getLongOr("Flow", 0L) == 0 || generation != predictedGeneration) predictedCut = null;
         shownGeneration = generation;
@@ -148,6 +149,7 @@ public class CableBlockEntity extends io.github.genichimaruo.singulo.compat.Lega
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        if (pendingPower > 0) tag.putLong("pending_power", pendingPower);
         ConduitCover.save(tag, coverState);
     }
 
@@ -170,6 +172,35 @@ public class CableBlockEntity extends io.github.genichimaruo.singulo.compat.Lega
 
 
     // ------------------------------------------------------------------ ネットワーク
+
+    private static final java.util.Set<CableBlockEntity> RETRY = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    private long pendingPower;
+    boolean pulling;
+
+    boolean pullPending() { return pulling || pendingPower > 0; }
+
+    void retainPower(long amount) {
+        if (amount <= 0) return;
+        pendingPower = amount;
+        setChanged();
+        RETRY.add(this);
+    }
+
+    static void retryPower(net.minecraft.server.MinecraftServer server) {
+        for (var cable : java.util.List.copyOf(RETRY)) {
+            if (cable.level == null || cable.level.getServer() != server || cable.isRemoved()) continue;
+            long used;
+            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                used = cable.network().distribute(cable.worldPosition, null, cable.pendingPower, tx);
+                tx.commit();
+            }
+            if (used > 0) {
+                cable.pendingPower -= used;
+                cable.setChanged();
+            }
+            if (cable.pendingPower == 0) RETRY.remove(cable);
+        }
+    }
 
     public void invalidateNetwork() {
         if (network != null) {
@@ -235,6 +266,7 @@ public class CableBlockEntity extends io.github.genichimaruo.singulo.compat.Lega
             ConduitCover.updateLight(level, worldPosition, coverState);
         }
         if (level != null && !level.isClientSide()) {
+            if (pendingPower > 0) RETRY.add(this);
             invalidateNetwork();
             for (Direction direction : Direction.values()) {
                 BlockPos next = worldPosition.relative(direction);
@@ -247,12 +279,14 @@ public class CableBlockEntity extends io.github.genichimaruo.singulo.compat.Lega
 
     @Override
     public void onChunkUnloaded() {
+        RETRY.remove(this);
         invalidateNetwork();
         super.onChunkUnloaded();
     }
 
     @Override
     public void setRemoved() {
+        RETRY.remove(this);
         // Client chunk replacement does not invoke Block.onRemove; BE removal is the local hook.
         // Unloading an unchanged cable chunk must not flood-fill the component once per cable.
         if (level != null && level.isClientSide() && level.isLoaded(worldPosition)

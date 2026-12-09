@@ -1,0 +1,14 @@
+{
+  "type": "singulo:program_card_copy",
+  "category": "misc",
+  "pattern": [
+    "PP"
+  ],
+  "key": {
+    "P": "singulo:program_card"
+  },
+  "result": {
+    "id": "singulo:program_card",
+    "count": 1
+  }
+}

@@ -130,6 +130,11 @@ public final class SinguloEntities {
     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.SparkAndroid>> SPARK_ANDROID = REGISTER.register(
             "spark_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.SparkAndroid::new, MobCategory.MONSTER)
                     .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, Singulo.id("spark_android"))));
+    /** 換装型アンドロイド「ルナール」（機体格納庫の九尾の報酬のメモリから印刷する）。 */
+    /** 支援型アンドロイド「メリス」（0.26.0。拠点防衛戦の報酬のメモリから印刷する）。 */
+    public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.MedicAndroid>> MEDIC_ANDROID = REGISTER.register(
+            "medic_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.MedicAndroid::new, MobCategory.MONSTER)
+                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, Singulo.id("medic_android"))));
     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.SaberAndroid>> SABER_ANDROID = REGISTER.register(
             "saber_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.SaberAndroid::new, MobCategory.MONSTER)
                     .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, Singulo.id("saber_android"))));
@@ -177,6 +182,7 @@ public final class SinguloEntities {
         event.put(KATANA_ANDROID.get(), io.github.genichimaruo.singulo.android.KatanaAndroid.createAttributes().build());
         event.put(SPARK_ANDROID.get(), io.github.genichimaruo.singulo.android.SparkAndroid.createAttributes().build());
         event.put(SHIFT_ANDROID.get(), io.github.genichimaruo.singulo.android.ShiftAndroid.createAttributes().build());
+        event.put(MEDIC_ANDROID.get(), io.github.genichimaruo.singulo.android.MedicAndroid.createAttributes().build());
         event.put(SECURITY_DRONE.get(), SecurityDrone.createAttributes().build());
         event.put(CARGO_DRONE.get(), io.github.genichimaruo.singulo.drone.CargoDrone.createAttributes().build());
         event.put(HORIZON_WARDEN.get(), HorizonWarden.createAttributes().build());

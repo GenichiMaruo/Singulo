@@ -110,6 +110,7 @@ public final class AndroidCollectGameTests {
                 .thenExecute(() -> {
                     guard.inventory().removeItem(fleshSlot, 2);
                     var player = io.github.genichimaruo.singulo.test.harness.TestScope.player(h);
+                    player.setPos(guard.position());
                     AndroidMenu menu = new AndroidMenu(1, player.getInventory(), guard);
                     menu.setPage(AndroidMenu.PAGE_GEAR);
                     menu.setCarried(new ItemStack(Items.ROTTEN_FLESH, 8));

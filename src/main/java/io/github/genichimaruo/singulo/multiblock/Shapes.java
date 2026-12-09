@@ -297,6 +297,7 @@ public final class Shapes {
             case SUSPENSION_RESERVOIR -> io.github.genichimaruo.singulo.cosmic.CosmicLayouts.RESERVOIR;
             case PASTA_ACCUMULATOR -> io.github.genichimaruo.singulo.cosmic.CosmicLayouts.ACCUMULATOR;
             case TIDAL_SPINDLE -> io.github.genichimaruo.singulo.cosmic.CosmicLayouts.SPINDLE;
+            case OBSERVATORY -> io.github.genichimaruo.singulo.astro.ObservatoryLayout.SPEC;
             case PARTICLE_ACCELERATOR, PENROSE_REACTOR, GENESIS_ENGINE -> null;
         };
     }

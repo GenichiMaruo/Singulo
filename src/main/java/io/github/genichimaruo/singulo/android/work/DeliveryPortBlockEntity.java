@@ -111,7 +111,7 @@ public class DeliveryPortBlockEntity extends WorkLinkedBlockEntity {
     public void onBroken(Level level) {
         super.onBroken(level);
         for (int i = 0; i < SLOTS; i++) {
-            Block.popResource(level, worldPosition, contents.getItem(i));
+            Block.popResource(level, worldPosition, contents.removeItemNoUpdate(i));
         }
     }
 
