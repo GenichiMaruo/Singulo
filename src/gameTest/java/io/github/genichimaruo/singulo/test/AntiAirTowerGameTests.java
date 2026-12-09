@@ -49,6 +49,7 @@ public final class AntiAirTowerGameTests {
         h.setBlock(pos, SinguloBlocks.ANTI_AIR_LASER_TOWER.get());
         var t = (DefenseDeviceBlockEntity) io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, pos);
         if (powered) t.energy().setEnergy(t.energy().getMaxEnergyStored());
+        TestScope.of(h).defer(() -> t.energy().setEnergy(0));
         return t;
     }
 
@@ -131,6 +132,7 @@ public final class AntiAirTowerGameTests {
         h.setBlock(new BlockPos(6, 1, 6), SinguloBlocks.BEAM_TURRET.get());
         var turret = (DefenseDeviceBlockEntity) io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, new BlockPos(6, 1, 6));
         turret.energy().setEnergy(turret.energy().getMaxEnergyStored());
+        TestScope.of(h).defer(() -> turret.energy().setEnergy(0));
         int base = DefenseDeviceBlockEntity.AA_FE;
         h.runAfterDelay(2, () -> {
             towers.forEach(t -> t.updateCrowding(level));

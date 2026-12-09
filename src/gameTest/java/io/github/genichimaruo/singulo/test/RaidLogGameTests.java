@@ -10,6 +10,7 @@ import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import net.minecraft.core.BlockPos;
 import io.github.genichimaruo.singulo.test.harness.GameTest;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -130,6 +131,7 @@ public final class RaidLogGameTests {
         h.setBlock(turretPos, SinguloBlocks.BEAM_TURRET.get());
         var turret = (DefenseDeviceBlockEntity) io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, turretPos);
         turret.energy().setEnergy(turret.energy().getMaxEnergyStored());
+        TestScope.of(h).defer(() -> turret.energy().setEnergy(0));
         RaidLog log = be.raidLog();
         h.succeedWhen(() -> {
             h.assertTrue(!a.isAlive(), "砲台が敵を倒さない");

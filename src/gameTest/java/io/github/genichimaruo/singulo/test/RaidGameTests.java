@@ -1166,6 +1166,7 @@ public final class RaidGameTests {
             helper.setBlock(pos, SinguloBlocks.BEAM_TURRET.get());
             var t = helper.getBlockEntity(pos, io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity.class);
             if (i < 3) t.energy().setEnergy(t.energy().getMaxEnergyStored());   // 4台目は電力なし
+            TestScope.of(helper).defer(() -> t.energy().setEnergy(0));
             turrets.add(t);
         }
         int base = io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity.TURRET_FE;
