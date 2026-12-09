@@ -16,8 +16,10 @@ import org.joml.Quaternionf;
  *
  * <ul>
  * <li>救護の背嚢: バックパック（内蔵）の背に白い板とミントに光る十字。左右に修理ドローンの巣があり、巣にいるドローンはそこに留まる。</li>
- * <li>癒しの立方体: 右の前腕の前に留め具で着けた、淡い黄緑に光る半透明の立方体（光る稜線つき）。中で緑の立体の十字がゆっくり回る。
- *     技の仕草の間は強く光り、十字も速く回る。</li>
+ * <li>癒しの立方体: 右の前腕の腕輪から出た留め具の先に浮かぶ、淡い黄緑に光る半透明の立方体。各面は明るい縁の帯と淡い面に分けて
+ *     描き、中で緑の立体の十字がゆっくり回る。技の仕草の間は少し強く光り、十字も速く回る。部品どうしは重ねない（同じ面に2枚の面を
+ *     置かない・面を突き抜けない）。光の層は深度を書いて面ごとに並べ替えるので、重なるとちらつく。十字は CORE の層で先に描き、立方体の
+ *     面（GLOW の層）が手前で十字を隠さないようにする。</li>
  * <li>修理ドローン（世界の座標）: 白い小さな機体にミントの芯と4つの回転翼の光。巣から弧を描いて仲間の頭の上へ飛び、回りながら
  *     直すたびに下へ光を落とし、巣へ戻る。</li>
  * <li>鼓舞: 足もとから広がる若葉色の光の輪。障壁: 張った相手のまわりの淡い光の殻と、3本の回る光の輪。照射の光の筋は障壁だけ。</li>
@@ -27,8 +29,10 @@ final class MedicGear {
     private static final int WHITE = 0xE8ECF2, LIGHT = 0xCFD6E0, DARK = 0x3A4050;
     /** 立方体（淡い黄緑）、その稜線、中の十字（緑）、障壁の白、鼓舞の若葉色。 */
     private static final int CUBE = 0xC8FF7A, CUBE_EDGE = 0xEAFFB8, CROSS = 0x38F070, SHIELD = 0xE8FFF4, RALLY = 0xB4FF6A;
-    /** 立方体の中心と半分の大きさ（前腕の座標、1/16 ブロック）。 */
-    private static final float CX = 0, CY = 3.4F, CZ = -3.9F, HALF = 1.9F;
+    /** 立方体の中心と半分の大きさ、縁の帯の幅（前腕の座標、1/16 ブロック）。留め具の先（z = -2.3）から 0.2 離して浮かべる。 */
+    private static final float HALF = 1.6F, CX = 0, CY = 3.4F, CZ = -2.5F - HALF, RIM = 0.22F;
+    /** 中の十字の腕の長さと太さ（回しても縁の帯の内側に収まる: √(ARM² + W²) < HALF - RIM）。 */
+    private static final float ARM = 1.15F, W = 0.36F;
 
     private MedicGear() {}
 
@@ -66,7 +70,7 @@ final class MedicGear {
         VertexConsumer body = buffers.getBuffer(RenderType.entityCutoutNoCull(FxDraw.WHITE));
         FxDraw.box(pose, body, -1.85F, 2.4F, -1.85F, 1.85F, 4.3F, 1.85F, light, WHITE);               // 腕輪
         FxDraw.box(pose, body, -1.95F, 3.1F, -1.95F, 1.95F, 3.6F, 1.95F, light, DARK);                // 継ぎ目の帯
-        FxDraw.box(pose, body, -0.6F, 2.9F, -2.15F, 0.6F, 3.9F, -1.85F, light, LIGHT);                // 留め具
+        FxDraw.box(pose, body, -0.6F, 2.9F, -2.3F, 0.6F, 3.9F, -1.8F, light, LIGHT);                  // 留め具（腕輪の中から）
         cube(pose, buffers, age, busy, pulse);
         pose.popPose();
     }
@@ -75,30 +79,77 @@ final class MedicGear {
     private static void cube(PoseStack pose, MultiBufferSource buffers, float age, boolean busy, float pulse) {
         VertexConsumer glow = AndroidWeaponLight.lightning(buffers, AndroidWeaponLight.Layer.GLOW);
         VertexConsumer core = AndroidWeaponLight.lightning(buffers, AndroidWeaponLight.Layer.CORE);
-        float x0 = CX - HALF, x1 = CX + HALF, y0 = CY - HALF, y1 = CY + HALF, z0 = CZ - HALF, z1 = CZ + HALF;
-        int face = (int) ((busy ? 70 : 46) * pulse);
-        AndroidRenderer.glowBox(pose, glow, x0, y0, z0, x1, y1, z1, CUBE, face);
-        // 12本の稜線
-        float e = 0.2F;
-        int edge = (int) ((busy ? 220 : 160) * (0.85F + 0.15F * pulse));
-        for (float y : new float[]{y0, y1}) {
-            for (float z : new float[]{z0, z1}) AndroidRenderer.glowBox(pose, glow, x0, y - e, z - e, x1, y + e, z + e, CUBE_EDGE, edge);
-            for (float x : new float[]{x0, x1}) AndroidRenderer.glowBox(pose, glow, x - e, y - e, z0, x + e, y + e, z1, CUBE_EDGE, edge);
+        float soft = 0.9F + 0.1F * pulse;
+        int face = (int) ((busy ? 44 : 26) * soft), rim = (int) ((busy ? 150 : 96) * soft);
+        float[] lo = {CX - HALF, CY - HALF, CZ - HALF}, hi = {CX + HALF, CY + HALF, CZ + HALF};
+        PoseStack.Pose p = pose.last();
+        for (int axis = 0; axis < 3; axis++) {
+            int u = (axis + 1) % 3, v = (axis + 2) % 3;
+            for (float at : new float[]{lo[axis], hi[axis]}) {
+                framedFace(p, glow, axis, at, lo[u], hi[u], lo[v], hi[v], RIM, face, rim);
+            }
         }
-        for (float x : new float[]{x0, x1}) {
-            for (float z : new float[]{z0, z1}) AndroidRenderer.glowBox(pose, glow, x - e, y0, z - e, x + e, y1, z + e, CUBE_EDGE, edge);
-        }
-        // 立体の十字（縦と横の棒。奥行きもある）をゆっくり回す
+        // 立体の十字（plus の形の板に厚みをつけた1つの形）をゆっくり回す
         pose.pushPose();
         pose.translate(CX, CY, CZ);
         pose.mulPose(Axis.YP.rotationDegrees(age * (busy ? 9F : 3.5F)));
         pose.mulPose(Axis.XP.rotationDegrees(12 * Mth.sin(age * 0.05F)));
-        float arm = 1.25F, w = 0.42F;
-        int c = (int) ((busy ? 235 : 190) * (0.85F + 0.15F * pulse));
-        AndroidRenderer.glowBox(pose, glow, -arm, -w, -w, arm, w, w, CROSS, c);
-        AndroidRenderer.glowBox(pose, glow, -w, -arm, -w, w, arm, w, CROSS, c);
-        AndroidRenderer.glowBox(pose, core, -w * 0.5F, -w * 0.5F, -w * 0.5F, w * 0.5F, w * 0.5F, w * 0.5F, 0xF0FFF0, c);
+        int c = (int) ((busy ? 200 : 150) * soft);
+        cross(pose.last(), core, ARM, W, c);
         pose.popPose();
+    }
+
+    /**
+     * 立方体の1つの面（axis の座標が at）。縁の4本の帯（明るい）と内側の面（淡い）に分けて、同じ面の上で重ならないように並べる。
+     * u, v は面の中の2つの軸の範囲。
+     */
+    private static void framedFace(PoseStack.Pose p, VertexConsumer vc, int axis, float at, float u0, float u1, float v0, float v1,
+                                   float e, int faceAlpha, int rimAlpha) {
+        rect(p, vc, axis, at, u0, u1, v0, v0 + e, CUBE_EDGE, rimAlpha);
+        rect(p, vc, axis, at, u0, u1, v1 - e, v1, CUBE_EDGE, rimAlpha);
+        rect(p, vc, axis, at, u0, u0 + e, v0 + e, v1 - e, CUBE_EDGE, rimAlpha);
+        rect(p, vc, axis, at, u1 - e, u1, v0 + e, v1 - e, CUBE_EDGE, rimAlpha);
+        rect(p, vc, axis, at, u0 + e, u1 - e, v0 + e, v1 - e, CUBE, faceAlpha);
+    }
+
+    /** 十字: 前後の面は中心と4本の腕の5つの四角、腕は先と両脇の面。内側の面は描かない（どの面も重ならない）。中心は白く。 */
+    private static void cross(PoseStack.Pose p, VertexConsumer vc, float arm, float w, int alpha) {
+        for (float z : new float[]{-w, w}) {
+            rect(p, vc, 2, z, -w, w, -w, w, 0xE8FFE8, alpha);
+            rect(p, vc, 2, z, w, arm, -w, w, CROSS, alpha);
+            rect(p, vc, 2, z, -arm, -w, -w, w, CROSS, alpha);
+            rect(p, vc, 2, z, -w, w, w, arm, CROSS, alpha);
+            rect(p, vc, 2, z, -w, w, -arm, -w, CROSS, alpha);
+        }
+        int side = alpha * 3 / 4;
+        for (float s : new float[]{-1, 1}) {
+            // 横の腕（x）: 先の面、上と下の面
+            rect(p, vc, 0, s * arm, -w, w, -w, w, CROSS, side);
+            rect(p, vc, 1, w, -w, w, Math.min(s * w, s * arm), Math.max(s * w, s * arm), CROSS, side);
+            rect(p, vc, 1, -w, -w, w, Math.min(s * w, s * arm), Math.max(s * w, s * arm), CROSS, side);
+            // 縦の腕（y）: 先の面、左右の面
+            rect(p, vc, 1, s * arm, -w, w, -w, w, CROSS, side);
+            rect(p, vc, 0, w, Math.min(s * w, s * arm), Math.max(s * w, s * arm), -w, w, CROSS, side);
+            rect(p, vc, 0, -w, Math.min(s * w, s * arm), Math.max(s * w, s * arm), -w, w, CROSS, side);
+        }
+    }
+
+    /**
+     * 軸 axis（0 = x, 1 = y, 2 = z）に垂直な、座標 at の四角（両面）。面の中の軸は (axis + 1) % 3 が u、(axis + 2) % 3 が v。
+     */
+    private static void rect(PoseStack.Pose p, VertexConsumer vc, int axis, float at, float u0, float u1, float v0, float v1, int rgb, int alpha) {
+        float[][] q = {{u0, v0}, {u1, v0}, {u1, v1}, {u0, v1}};
+        int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
+        float[] xyz = new float[3];
+        for (int pass = 0; pass < 2; pass++) {
+            for (int k = 0; k < 4; k++) {
+                float[] uv = q[pass == 0 ? k : 3 - k];
+                xyz[axis] = at;
+                xyz[(axis + 1) % 3] = uv[0];
+                xyz[(axis + 2) % 3] = uv[1];
+                vc.addVertex(p, xyz[0], xyz[1], xyz[2]).setColor(r, g, b, alpha);
+            }
+        }
     }
 
     /** 障壁の光の筋と光の殻、修理ドローン、鼓舞の輪（pose は描いている個体の位置が原点）。 */
