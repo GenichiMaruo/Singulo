@@ -158,6 +158,7 @@
 - `controllerOrdersFromWorkConsoleAsOwner`: 作業指令台の持ち主の名義で受け付け、様子は running。1秒のうちの2つ目・知らない番号・知らない物は通らない。受付が保存され、ほかの人のターミナルの注文は断られる。
 - `controllerBroadcastReachesOnlyOwnProgramAndroids`: 自分のアンドロイドにだけ届き、値が渡る。範囲より遠くは `bad_radius`。アンドロイドの `machines()` とターミナルの `go()` は `not_here`、知らない関数は `unknown_function`。
 - `controllerRunsProgramAndKeepsSignalsAcrossReload`: 本物の tick で動き、待っている間は灯が点き、変数（`x = 5`・`name = 'hi'`）が見える。保存して新しいブロックエンティティに読むと、信号・持ち主・蓄電・カードが残る。
+- `controllerUsesNoPowerOnTicksWithoutATurn`: サーバー全体の実行の枠（アンドロイドと合わせて1 tick に32）で順番が回ってこなかった tick には電力を使わない。動いた tick には使う（直す前は、枠をもらう前に 20 FE を引いていた）。
 - `controllerStopsOnErrorAndPowerOff`: 2行目の `not_here` で止まり、それより前の信号は残り、灯が消える。
 - `controllerMenuChecksOwnerAndBreakDropsCards`: 持ち主は使え、電源のボタンは続けて押せない。ほかの人は開けず、ボタンも保存も効かない。離れる・壊すと画面が閉じ、壊すとカードを落として中を空け、上の段も消える。
 - `programCardCopyNeedsOneWrittenAndOneBlank`: 写しは1枚で、もとのカードが残る。白紙2枚・書いた2枚では合わない。

@@ -490,10 +490,8 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
 
     private void run(ServerLevel level) {
         if (owner == null || !enabled || vm == null && !pendingCompile) return;
-        // 電力がなければ止まって待つ（使うのは動くときだけ）
+        // 電力がなければ止まって待つ（使うのは動くときだけ。サーバー全体の枠で順番が回ってこなかった tick は使わない）
         if (stored < USE_FE) return;
-        stored -= USE_FE;
-        setChanged();
         ProgramServerBudget budget = ProgramServerBudget.get(level.getServer());
         int tick = level.getServer().getTickCount();
         if (pendingCompile) {
@@ -509,6 +507,8 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
             }
         }
         if (!budget.tryExecute(tick)) return;
+        stored -= USE_FE;
+        setChanged();
         if (sayTokens < SAY_BURST && ++sayRefill >= SAY_REFILL) {
             sayRefill = 0;
             sayTokens++;

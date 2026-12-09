@@ -276,6 +276,24 @@ public final class FactoryControllerGameTests {
         });
     }
 
+    /** サーバー全体の実行の枠で順番が回ってこなかった tick は、動いていないので電力を使わない。動いた tick には使う。 */
+    @GameTest(template = EMPTY, timeoutTicks = 60)
+    public static void controllerUsesNoPowerOnTicksWithoutATurn(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 1, 2);
+        var be = controller(h, at, UUID.randomUUID(), "wait(1000)\n", List.of());
+        h.succeedWhen(() -> {
+            h.assertTrue(be.status() == FactoryControllerBlockEntity.S_WAITING, "待ちに入らない: " + be.status() + " " + be.message());
+            var server = h.getLevel().getServer();
+            int tick = server.getTickCount();
+            ProgramServerBudget budget = ProgramServerBudget.get(server);
+            while (budget.tryExecute(tick)) { }                       // この tick の枠を使い切る
+            long before = be.stored();
+            FactoryControllerBlockEntity.serverTick(h.getLevel(), h.absolutePos(at), h.getBlockState(at), be);
+            h.assertTrue(be.stored() == before, "順番が来なかったのに電力を使った: " + before + " -> " + be.stored());
+            h.assertTrue(be.stored() < FactoryControllerBlockEntity.CAPACITY, "動いた tick に電力を使っていない");
+        });
+    }
+
     /** 誤り: 行と鍵を覚え、灯を消す。止める（電源）と信号も消える。 */
     @GameTest(template = EMPTY, timeoutTicks = 60)
     public static void controllerStopsOnErrorAndPowerOff(GameTestHelper h) {
