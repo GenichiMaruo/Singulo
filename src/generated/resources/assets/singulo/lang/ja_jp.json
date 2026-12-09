@@ -1355,6 +1355,7 @@
   "gui.singulo.android_station.permit.members": "持ち主と登録した %s人だけが操作できる",
   "gui.singulo.android_station.permit.none": "許可証なし：だれでも操作できる",
   "gui.singulo.android_station.permit.others": "ほかの人は敵とみなして攻撃する",
+  "gui.singulo.android_station.plate": "装甲板（積んでいないアンドロイドに積む）",
   "gui.singulo.android_station.program.0": "カードが白紙",
   "gui.singulo.android_station.program.1": "%s行目を実行中",
   "gui.singulo.android_station.program.2": "待っている（%s行目）",

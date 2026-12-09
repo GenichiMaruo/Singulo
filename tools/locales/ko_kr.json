@@ -5423,6 +5423,10 @@
     "source": "Anyone else is treated as an enemy and attacked",
     "translation": "그 밖의 사람은 적으로 여겨 공격합니다"
   },
+  "gui.singulo.android_station.plate": {
+    "source": "Armor plate (fitted to an android without one)",
+    "translation": "장갑판(장착하지 않은 안드로이드에 장착)"
+  },
   "gui.singulo.android_station.program.0": {
     "source": "The card is blank",
     "translation": "카드가 비어 있습니다"

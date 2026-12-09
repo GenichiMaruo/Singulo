@@ -1355,6 +1355,7 @@
   "gui.singulo.android_station.permit.members": "주인과 등록한 %s명만 조작 가능",
   "gui.singulo.android_station.permit.none": "허가증 없음: 누구나 조작 가능",
   "gui.singulo.android_station.permit.others": "그 밖의 사람은 적으로 여겨 공격합니다",
+  "gui.singulo.android_station.plate": "장갑판(장착하지 않은 안드로이드에 장착)",
   "gui.singulo.android_station.program.0": "카드가 비어 있습니다",
   "gui.singulo.android_station.program.1": "%s번째 줄 실행 중",
   "gui.singulo.android_station.program.2": "기다리는 중(%s번째 줄)",

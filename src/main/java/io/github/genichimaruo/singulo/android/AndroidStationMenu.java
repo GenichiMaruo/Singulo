@@ -29,6 +29,8 @@ public class AndroidStationMenu extends AbstractContainerMenu {
     public static final int STOCK_X = 8, STOCK_Y = 90;
     /** 武装モジュール（補充の右。上の段と同じ左右の並び）。 */
     public static final int WEAPON_X = 28, WEAPON_Y = 90;
+    /** 装甲板（補充と武装の下の段の真ん中。設計メモリと同じ並び）。 */
+    public static final int PLATE_X = 18, PLATE_Y = 112;
     /** シールド許可証は右レールの2段目（枠の外のタブ。作業指令台・ドローン・ステーションと同じ）。 */
     public static final int PERMIT_X = io.github.genichimaruo.singulo.machine.GuiFrame.railSlotX(WIDTH),
             PERMIT_Y = io.github.genichimaruo.singulo.machine.GuiFrame.railSlotY(io.github.genichimaruo.singulo.machine.GuiFrame.RAIL_UPGRADE);
@@ -126,6 +128,12 @@ public class AndroidStationMenu extends AbstractContainerMenu {
             @Override
             public boolean isActive() {
                 return programming() && !ruleView;
+            }
+        });
+        addSlot(new SlotItemHandler(items, AndroidStationBlockEntity.SLOT_PLATE, PLATE_X, PLATE_Y) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return RuinAndroid.isArmorPlate(stack);
             }
         });
         for (int row = 0; row < 3; row++) {

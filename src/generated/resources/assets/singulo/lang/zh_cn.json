@@ -1355,6 +1355,7 @@
   "gui.singulo.android_station.permit.members": "只有主人和已登记的 %s 人能操作",
   "gui.singulo.android_station.permit.none": "无许可证：任何人都能操作",
   "gui.singulo.android_station.permit.others": "其他人会被视为敌人并遭到攻击",
+  "gui.singulo.android_station.plate": "装甲板（装配到未装备的仿生人）",
   "gui.singulo.android_station.program.0": "卡片是空白的",
   "gui.singulo.android_station.program.1": "正在执行第 %s 行",
   "gui.singulo.android_station.program.2": "等待中（第 %s 行）",

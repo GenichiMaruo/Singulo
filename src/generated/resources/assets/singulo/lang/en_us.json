@@ -1355,6 +1355,7 @@
   "gui.singulo.android_station.permit.members": "Only the owner and %s registered can use it",
   "gui.singulo.android_station.permit.none": "No permit: anyone can use it",
   "gui.singulo.android_station.permit.others": "Anyone else is treated as an enemy and attacked",
+  "gui.singulo.android_station.plate": "Armor plate (fitted to an android without one)",
   "gui.singulo.android_station.program.0": "The card is blank",
   "gui.singulo.android_station.program.1": "Running line %s",
   "gui.singulo.android_station.program.2": "Waiting (line %s)",

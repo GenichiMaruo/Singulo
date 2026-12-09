@@ -977,6 +977,7 @@ UI_LANG = {
     'gui.singulo.android_station.upgrade': ('強化', 'Upgrade'),
     'gui.singulo.android_station.stock': ('補充', 'Refill'),
     'gui.singulo.android_station.weapon': ('武装（印刷したアンドロイドに積む）', 'Weapon (fitted to the printed android)'),
+    'gui.singulo.android_station.plate': ('装甲板（積んでいないアンドロイドに積む）', 'Armor plate (fitted to an android without one)'),
     'gui.singulo.portable_printer.weapon': ('武装（印刷したアンドロイドに積む）', 'Weapon (fitted to the printed android)'),
     'gui.singulo.android.dismantle.confirm': ('もう一度押すと解体します', 'Press again to dismantle'),
     'gui.singulo.android_station.link': ('リンク', 'Link'),

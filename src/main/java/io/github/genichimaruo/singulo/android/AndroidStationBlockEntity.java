@@ -59,7 +59,9 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
     public static final int SLOT_WEAPON = SLOT_PRINT_UNIT + 1;
     /** プログラムカード（0.24.0）。動き方がプログラムのとき、受け持つアンドロイドがその通りに動く。古い保存と番号がずれないよう、最後に置く。 */
     public static final int SLOT_PROGRAM = SLOT_WEAPON + 1;
-    public static final int SLOTS = SLOT_PROGRAM + 1;
+    /** 装甲板（0.27.0）: 受け持つアンドロイドのうち、装甲板を積んでいないものに積む。古い保存と番号がずれないよう、最後に置く。 */
+    public static final int SLOT_PLATE = SLOT_PROGRAM + 1;
+    public static final int SLOTS = SLOT_PLATE + 1;
     /** 巡回の各地点で立ち止まる時間の選び方（秒）。 */
     public static final int[] DWELL_SECONDS = {0, 3, 5, 10, 20};
     /** 警報のレッドストーン信号を出す時間。 */
@@ -120,6 +122,9 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
             }
             if (slot == SLOT_WEAPON) {
                 return RuinAndroid.isWeaponModule(stack);
+            }
+            if (slot == SLOT_PLATE) {
+                return RuinAndroid.isArmorPlate(stack);
             }
             return switch (slot) {
                 case SLOT_MEMORY -> memoryKind(stack) != null;
@@ -614,7 +619,6 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
         };
     }
 
-    /** ストックから、アンドロイドの自己修理キットを1スタックまで補充する。 */
     /** 武装モジュールの枠のモジュールを、まだ積んでいないアンドロイドに積む。積んだら true。 */
     boolean equipWeapon(RuinAndroid android) {
         ItemStack module = items.getStackInSlot(SLOT_WEAPON);
@@ -625,7 +629,18 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
         return true;
     }
 
+    /** 装甲板の枠の装甲板を、まだ積んでいないアンドロイドに積む。積んだら true。 */
+    boolean equipPlate(RuinAndroid android) {
+        if (!RuinAndroid.isArmorPlate(items.getStackInSlot(SLOT_PLATE)) || !android.inventory().getItem(RuinAndroid.SLOT_PLATE).isEmpty()) {
+            return false;
+        }
+        android.inventory().setItem(RuinAndroid.SLOT_PLATE, items.extractItem(SLOT_PLATE, 1, false));
+        return true;
+    }
+
+    /** 自己修理キットをストックから1スタックまで補充し、装甲板の枠に装甲板があれば、積んでいないアンドロイドに積む（毎秒・印刷したとき）。 */
     public void refill(RuinAndroid android) {
+        equipPlate(android);
         ItemStack stock = items.getStackInSlot(SLOT_REPAIR_STOCK);
         if (stock.isEmpty()) {
             return;

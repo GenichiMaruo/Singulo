@@ -5423,6 +5423,10 @@
     "source": "Anyone else is treated as an enemy and attacked",
     "translation": "其他人會被視為敵人並遭到攻擊"
   },
+  "gui.singulo.android_station.plate": {
+    "source": "Armor plate (fitted to an android without one)",
+    "translation": "裝甲板（裝配到未裝備的仿生人）"
+  },
   "gui.singulo.android_station.program.0": {
     "source": "The card is blank",
     "translation": "卡片是空白的"
