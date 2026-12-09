@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.Pseudo;
 @Pseudo
 @Mixin(targets = "net.createmod.ponder.foundation.ui.PonderUI", remap = false)
 public abstract class PonderLightingMixin {
-    @WrapMethod(method = "renderScene")
+    @WrapMethod(method = "renderScene", require = 0)
     private void singulo$preview(GuiGraphics graphics, int mouseX, int mouseY, int scene, float partialTick, Operation<Void> original) {
         PreviewLighting.render(() -> original.call(graphics, mouseX, mouseY, scene, partialTick));
     }

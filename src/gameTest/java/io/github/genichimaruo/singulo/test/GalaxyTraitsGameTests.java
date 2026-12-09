@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.test;
 
+import io.github.genichimaruo.singulo.genesis.GalaxySkyLayout;
 import io.github.genichimaruo.singulo.genesis.GalaxyTraits;
 import io.github.genichimaruo.singulo.genesis.GenesisCoreBlockEntity;
 import io.github.genichimaruo.singulo.genesis.GenesisGalaxies;
@@ -13,6 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -88,5 +90,38 @@ public final class GalaxyTraitsGameTests {
             h.assertTrue(tag.getBoolean("reborn"), "The engine does not remember that it was reborn");
             h.succeed();
         });
+    }
+
+    /**
+     * 夜空の銀河の並び（0.26.0）: どんな種の組み合わせ（最大の {@link GenesisGalaxies#MAX} 個、全部が大型でも）でも、銀河の光の縁どうしが
+     * 重ならず、月（星の球の -Y）の角にもかからない。古い銀河の席は、あとから銀河が増えても変わらない。
+     */
+    @GameTest(template = "empty")
+    public static void skyGalaxiesKeepClearOfEachOtherAndTheMoon(GameTestHelper h) {
+        java.util.Random rnd = new java.util.Random(260);
+        Vec3 moon = new Vec3(0, -1, 0);
+        int grand = GalaxyTraits.apply(0, new ItemStack(Items.NETHER_STAR));
+        for (int trial = 0; trial < 400; trial++) {
+            java.util.List<Long> seeds = new java.util.ArrayList<>();
+            for (int i = 0; i < GenesisGalaxies.MAX; i++) seeds.add(rnd.nextLong());
+            int[] slots = GalaxySkyLayout.slots(seeds);
+            Vec3[] dir = new Vec3[seeds.size()];
+            double[] r = new double[seeds.size()];
+            for (int i = 0; i < seeds.size(); i++) {
+                dir[i] = GalaxySkyLayout.direction(seeds.get(i), slots[i]);
+                r[i] = GalaxySkyLayout.angularRadius(seeds.get(i), grand);
+                double toMoon = Math.toDegrees(Math.acos(Math.min(1, dir[i].dot(moon))));
+                h.assertTrue(toMoon > GalaxySkyLayout.MOON_CORNER_DEG + r[i], "A galaxy covers the moon: " + toMoon);
+                for (int j = 0; j < i; j++) {
+                    h.assertTrue(slots[i] != slots[j], "Two galaxies share a slot");
+                    double apart = Math.toDegrees(Math.acos(Math.min(1, dir[i].dot(dir[j]))));
+                    h.assertTrue(apart > r[i] + r[j], "Galaxies overlap: " + apart + " < " + (r[i] + r[j]));
+                }
+            }
+            // 1つ足しても、先の銀河の席は動かない
+            int[] fewer = GalaxySkyLayout.slots(seeds.subList(0, seeds.size() - 1));
+            for (int i = 0; i < fewer.length; i++) h.assertTrue(fewer[i] == slots[i], "An older galaxy moved when another was added");
+        }
+        h.succeed();
     }
 }

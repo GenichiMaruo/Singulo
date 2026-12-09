@@ -20,6 +20,8 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 /**
  * 測量メガネで見る液体パイプ: 流れている向きへ、液体の色の山形の光がパイプの表面を走る。止まっているパイプは琥珀の輪で脈打つ。
  * 見ているパイプの量と種類は、画面の中央の近くに小さな札で出す。
+ * 0.26.0: メガネの表示が「標準」か「パイプ」のときだけ描く。「パイプ」では遠く（48ブロック）まで見せ、詰まったパイプから
+ * 上へ琥珀の光の柱を立てて、離れていても見つけられるようにする。
  */
 final class PipeSurveyRenderer {
     private static final int BLOCKED = 0xFFB450;
@@ -29,12 +31,24 @@ final class PipeSurveyRenderer {
 
     private PipeSurveyRenderer() {}
 
+    private static int cachedMode = -1;
+
     static void clear(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
         if (event.getLevel() == world) {
-            cached = List.of();
-            world = null;
-            refreshed = Long.MIN_VALUE;
+            reset();
         }
+    }
+
+    /** ワールドを出る・次元を移るとき。 */
+    static void reset() {
+        cached = List.of();
+        world = null;
+        refreshed = Long.MIN_VALUE;
+        cachedMode = -1;
+    }
+
+    private static boolean shows(int mode) {
+        return mode == SurveyGlassesItem.MODE_STANDARD || mode == SurveyGlassesItem.MODE_PIPES;
     }
 
     static void render(RenderLevelStageEvent event) {
@@ -42,18 +56,25 @@ final class PipeSurveyRenderer {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null || !SurveyGlassesItem.wearing(mc.player)) {
+        if (mc.level == null || mc.player == null) {
             return;
         }
+        int mode = SurveyGlassesItem.wornMode(mc.player);
+        if (!shows(mode)) {
+            return;
+        }
+        boolean far = mode == SurveyGlassesItem.MODE_PIPES;
         long now = mc.level.getGameTime();
-        if (world != mc.level || refreshed == Long.MIN_VALUE || now - refreshed >= 10) {
+        if (world != mc.level || cachedMode != mode || refreshed == Long.MIN_VALUE || now - refreshed >= 10 || now < refreshed) {
             world = mc.level;
             refreshed = now;
+            cachedMode = mode;
+            int range = far ? 48 : 24;
             cached = FluidPipeBlockEntity.clientPipes().stream()
                     .filter(p -> p.getLevel() == mc.level && !p.isRemoved())
-                    .filter(p -> p.getBlockPos().distToCenterSqr(mc.player.position()) <= 24 * 24)
+                    .filter(p -> p.getBlockPos().distToCenterSqr(mc.player.position()) <= range * range)
                     .sorted(Comparator.comparingDouble(p -> p.getBlockPos().distToCenterSqr(mc.player.position())))
-                    .limit(128).toList();
+                    .limit(far ? 256 : 128).toList();
         }
         float time = (now % 24000 + event.getPartialTick().getGameTimeDeltaPartialTick(false)) / 20F;
         PoseStack pose = event.getPoseStack();
@@ -70,6 +91,11 @@ final class PipeSurveyRenderer {
             Vec3 c = Vec3.atCenterOf(pipe.getBlockPos());
             if (pipe.visualState() == 2) {
                 blocked(pose, vc, c, time);
+                if (far) {
+                    // 詰まりの柱: パイプから上へ、脈打つ琥珀の光
+                    float pulse = 0.5F + 0.5F * Mth.sin(time * 4);
+                    FxDraw.beam(pose.last(), vc, c.add(0, 0.4, 0), c.add(0, 6, 0), 0.08F, BLOCKED, (int) (90 + 110 * pulse));
+                }
             } else if (pipe.visualState() == 1) {
                 int rgb = pipe.mixed() || pipe.visualFluid().isEmpty() ? 0x78E6FF : tint(pipe);
                 for (Direction d : Direction.values()) {
@@ -129,7 +155,7 @@ final class PipeSurveyRenderer {
 
     static void hud(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null || mc.player == null || mc.level == null || !SurveyGlassesItem.wearing(mc.player)
+        if (mc.screen != null || mc.player == null || mc.level == null || !shows(SurveyGlassesItem.wornMode(mc.player))
                 || !(mc.hitResult instanceof BlockHitResult hit)
                 || !(mc.level.getBlockEntity(hit.getBlockPos()) instanceof FluidPipeBlockEntity pipe)) {
             return;

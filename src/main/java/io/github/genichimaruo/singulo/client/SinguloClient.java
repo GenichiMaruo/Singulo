@@ -77,6 +77,8 @@ public final class SinguloClient {
         NeoForge.EVENT_BUS.addListener(PipeSurveyRenderer::render);
         NeoForge.EVENT_BUS.addListener(PipeSurveyRenderer::hud);
         NeoForge.EVENT_BUS.addListener(PipeSurveyRenderer::clear);
+        NeoForge.EVENT_BUS.addListener(DiagnosticsRenderer::render);
+        NeoForge.EVENT_BUS.addListener(DiagnosticsRenderer::hud);
         NeoForge.EVENT_BUS.addListener(SkyGalaxyRenderer::onRenderStage);
         NeoForge.EVENT_BUS.addListener(ArsenalNotice::onLogin);
         NeoForge.EVENT_BUS.addListener(ArsenalNotice::onLogout);
@@ -107,6 +109,11 @@ public final class SinguloClient {
     }
 
     static void clearWorldState() {
+        io.github.genichimaruo.singulo.forge.JetForgeClientIndex.clear();
+        JetForgeEffects.clear();
+        AndroidWeaponLight.clear();
+        GlowDepth.clear();
+        GravitationalLensing.clear();
         NineTailsLight.clear();
         WeaponTransparency.clear();
         ShapeCache.clear();
@@ -115,6 +122,11 @@ public final class SinguloClient {
         BlackHoleAmbience.reset();
         MachineSounds.reset();
         BossSounds.reset();
+        LureBeaconScreen.clearLog();
+        ProgramWatch.clear();
+        DiagnosticsRenderer.clear();
+        PipeSurveyRenderer.reset();
+        GalaxyDraw.clear();
     }
 
     /** 型として使っている残響の欠片（バニラのアイテム）に使用回数を出す。Singulo のアイテムには説明と作り方・使い道を出す。 */
@@ -201,6 +213,7 @@ public final class SinguloClient {
         event.registerEntityRenderer(SinguloEntities.KATANA_ANDROID.get(), ctx -> new AndroidRenderer(ctx, AndroidRenderer.Variant.KATANA));
         event.registerEntityRenderer(SinguloEntities.SPARK_ANDROID.get(), ctx -> new AndroidRenderer(ctx, AndroidRenderer.Variant.SPARK));
         event.registerEntityRenderer(SinguloEntities.SHIFT_ANDROID.get(), ctx -> new AndroidRenderer(ctx, AndroidRenderer.Variant.SHIFT));
+        event.registerEntityRenderer(SinguloEntities.MEDIC_ANDROID.get(), ctx -> new AndroidRenderer(ctx, AndroidRenderer.Variant.MEDIC));
         event.registerEntityRenderer(SinguloEntities.ANDROID_CRESCENT.get(), AndroidCrescentRenderer::new);
         event.registerEntityRenderer(SinguloEntities.ANDROID_LASER.get(), AndroidLaserRenderer::new);
         event.registerEntityRenderer(SinguloEntities.HORIZON_WARDEN.get(), HorizonWardenRenderer::new);
@@ -259,6 +272,16 @@ public final class SinguloClient {
                 TiplerCylinderRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.GENESIS_CORE.get(),
                 GenesisCoreRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.GALAXY_PROJECTOR.get(),
+                GalaxyProjectorRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.GRAVITY_LIFT.get(),
+                GravityLiftRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.STANDBY_DOCK.get(),
+                StandbyDockRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.OBSERVATORY.get(),
+                ObservatoryRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.HOLO_SIGN.get(),
+                HoloSignRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.DEGENERATE_FURNACE.get(),
                 DegenerateFurnaceRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.DEGENERATE_COMPACTOR_CONTROLLER.get(),
@@ -296,6 +319,7 @@ public final class SinguloClient {
         event.registerLayerDefinition(AndroidModel.KATANA_LAYER, () -> AndroidModel.createLayer(AndroidRenderer.Variant.KATANA));
         event.registerLayerDefinition(AndroidModel.SPARK_LAYER, () -> AndroidModel.createLayer(AndroidRenderer.Variant.SPARK));
         event.registerLayerDefinition(AndroidModel.SHIFT_LAYER, () -> AndroidModel.createLayer(AndroidRenderer.Variant.SHIFT));
+        event.registerLayerDefinition(AndroidModel.MEDIC_LAYER, () -> AndroidModel.createLayer(AndroidRenderer.Variant.MEDIC));
         event.registerLayerDefinition(HorizonWardenRenderer.LAYER, HorizonWardenRenderer::createLayer);
     }
 
@@ -304,6 +328,7 @@ public final class SinguloClient {
         event.register(SinguloMenus.PORTABLE_PRINTER.get(), PortablePrinterScreen::new);
         event.register(SinguloMenus.MACHINE.get(), MachineScreen::new);
         event.register(SinguloMenus.THERMOELECTRIC_GENERATOR.get(), ThermoelectricGeneratorScreen::new);
+        event.register(SinguloMenus.GRAVITY_LIFT.get(), GravityLiftScreen::new);
         event.register(SinguloMenus.GENERATOR_SLOTS.get(), GeneratorSlotsScreen::new);
         event.register(SinguloMenus.CATALYST_DEVICE.get(), CatalystDeviceScreen::new);
         event.register(SinguloMenus.PENROSE_REACTOR.get(), PenroseReactorScreen::new);
@@ -315,6 +340,8 @@ public final class SinguloClient {
         event.register(SinguloMenus.ANDROID.get(), AndroidScreen::new);
         event.register(SinguloMenus.ANDROID_WORK_CONSOLE.get(), WorkConsoleScreen::new);
         event.register(SinguloMenus.ANDROID_RECIPE_RACK.get(), RecipeRackScreen::new);
+        event.register(SinguloMenus.FACTORY_CONTROLLER.get(), FactoryControllerScreen::new);
+        event.register(SinguloMenus.OBSERVATORY.get(), ObservatoryScreen::new);
         event.register(SinguloMenus.ANDROID_DELIVERY_PORT.get(), DeliveryPortScreen::new);
         event.register(SinguloMenus.RGB_DYE_STATION.get(), RgbDyeStationScreen::new);
         event.register(SinguloMenus.ANDROID_UPGRADE_BENCH.get(), AndroidUpgradeBenchScreen::new);

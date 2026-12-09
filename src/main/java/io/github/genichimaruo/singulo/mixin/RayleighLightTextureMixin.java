@@ -1,5 +1,8 @@
 package io.github.genichimaruo.singulo.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+
 import com.mojang.blaze3d.platform.NativeImage;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import io.github.genichimaruo.singulo.client.NaturalLightmap;
@@ -66,20 +69,20 @@ public abstract class RayleighLightTextureMixin implements NaturalLightmap {
     @ModifyExpressionValue(method = "updateLightTexture", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getSkyDarken(F)F"))
     // Preserve other mods' sky-darkening operations in the ordinary pass.
     private float singulo$daylight(float original) { return singulo$noonPass ? 1 : original; }
-    @Redirect(method = "updateLightTexture", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getSkyFlashTime()I"))
-    private int singulo$lightning(ClientLevel level) { return singulo$noonPass ? 0 : level.getSkyFlashTime(); }
-    @Redirect(method = "updateLightTexture", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/DimensionSpecialEffects;forceBrightLightmap()Z"))
-    private boolean singulo$ordinarySun(DimensionSpecialEffects effects) { return !singulo$noonPass && effects.forceBrightLightmap(); }
-    @Redirect(method = "updateLightTexture", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LightTexture;getBrightness(Lnet/minecraft/world/level/dimension/DimensionType;I)F"))
-    private float singulo$brightness(DimensionType dimension, int light) {
-        if (!singulo$noonPass) return LightTexture.getBrightness(dimension, light);
+    @WrapOperation(method = "updateLightTexture", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getSkyFlashTime()I"))
+    private int singulo$lightning(ClientLevel level, Operation<Integer> original) { return singulo$noonPass ? 0 : original.call(level); }
+    @WrapOperation(method = "updateLightTexture", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/DimensionSpecialEffects;forceBrightLightmap()Z"))
+    private boolean singulo$ordinarySun(DimensionSpecialEffects effects, Operation<Boolean> original) { return !singulo$noonPass && original.call(effects); }
+    @WrapOperation(method = "updateLightTexture", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LightTexture;getBrightness(Lnet/minecraft/world/level/dimension/DimensionType;I)F"))
+    private float singulo$brightness(DimensionType dimension, int light, Operation<Float> original) {
+        if (!singulo$noonPass) return original.call(dimension, light);
         float f = light / 15.0F;
         return f / (4 - 3 * f); // Clear-noon Overworld ambient light is zero.
     }
-    @Redirect(method = "updateLightTexture", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/NativeImage;setPixelRGBA(III)V"))
-    private void singulo$pixel(NativeImage image, int x, int y, int color) { image.setPixelRGBA(x, y + (singulo$noonPass ? 16 : 0), color); }
-    @Redirect(method = "updateLightTexture", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/texture/DynamicTexture;upload()V"))
-    private void singulo$upload(DynamicTexture texture) {
+    @WrapOperation(method = "updateLightTexture", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/NativeImage;setPixelRGBA(III)V"))
+    private void singulo$pixel(NativeImage image, int x, int y, int color, Operation<Void> original) { original.call(image, x, y + (singulo$noonPass ? 16 : 0), color); }
+    @WrapOperation(method = "updateLightTexture", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/texture/DynamicTexture;upload()V"))
+    private void singulo$upload(DynamicTexture texture, Operation<Void> original) {
         if (!singulo$noonPass) return;
         NativeImage image = texture.getPixels();
         // Keep ordinary 16x16 UVs valid for external previews. Copy before combined banks overwrite rows.
@@ -98,6 +101,6 @@ public abstract class RayleighLightTextureMixin implements NaturalLightmap {
             for (int shift = 0; shift <= 16; shift += 8) combined |= Math.max(a >>> shift & 255, b >>> shift & 255) << shift;
             image.setPixelRGBA(block, artificial * 16 + natural, combined);
         }
-        texture.upload();
+        original.call(texture);
     }
 }

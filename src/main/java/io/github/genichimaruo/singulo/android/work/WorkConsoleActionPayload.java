@@ -30,7 +30,14 @@ public record WorkConsoleActionPayload(int containerId, CompoundTag action) impl
             WorkConsoleActionPayload::new);
 
     public static final String PLAN = "plan", START = "start", CANCEL = "cancel", UNLINK = "unlink", GRID = "grid", PROCESS = "process",
-            REGISTER = "register", UNREGISTER = "unregister";
+            REGISTER = "register", UNREGISTER = "unregister", REBUILD = "rebuild";
+
+    /** 建て直しの注文を出す（0.26.0）。 */
+    public static CompoundTag rebuild() {
+        CompoundTag t = new CompoundTag();
+        t.putString("type", REBUILD);
+        return t;
+    }
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
@@ -146,12 +153,16 @@ public record WorkConsoleActionPayload(int containerId, CompoundTag action) impl
 
     public static void handle(WorkConsoleActionPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player) || !(player.containerMenu instanceof WorkConsoleMenu menu)
+            if (!(context.player() instanceof ServerPlayer player) || !player.isAlive() || player.isSpectator() || !(player.containerMenu instanceof WorkConsoleMenu menu)
                     || menu.containerId != payload.containerId() || !menu.stillValid(player)
                     || !(player.level().getBlockEntity(menu.pos()) instanceof WorkConsoleBlockEntity console) || !console.mayOperate(player)) {
                 return;
             }
             CompoundTag a = payload.action();
+            if (a.getList("androids", Tag.TAG_INT_ARRAY).size() > 256
+                    || a.getList("grid", Tag.TAG_COMPOUND).size() > WorkConsoleBlockEntity.GRID
+                    || a.getList("inputs", Tag.TAG_COMPOUND).size() > 64
+                    || a.getList("outputs", Tag.TAG_COMPOUND).size() > WorkConsoleBlockEntity.EXTRAS + 1) return;
             var reg = player.level().registryAccess();
             ItemStack item = ItemStack.parseOptional(reg, a.getCompound("item"));
             long count = Math.max(1, Math.min(WorkConsoleBlockEntity.MAX_COUNT, a.getLong("count")));
@@ -192,6 +203,13 @@ public record WorkConsoleActionPayload(int containerId, CompoundTag action) impl
                     }
                 }
                 case CANCEL -> console.cancel(a.getInt("id"), null);
+                case REBUILD -> {
+                    // 印を全部見て予約するので、指令台ごとに1秒に1回まで
+                    if (!console.rebuildAllowed(player.level().getGameTime())) return;
+                    Component result = console.orderRebuild(player);
+                    plan = new CompoundTag();
+                    plan.putString("rebuild", Component.Serializer.toJson(result, reg));
+                }
                 case UNLINK -> console.unlink(BlockPos.of(a.getLong("pos")));
                 case GRID -> {
                     List<ItemStack> grid = new ArrayList<>();

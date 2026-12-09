@@ -173,14 +173,8 @@ final class NineTailsLight extends RenderType {
     private static void resolve() {
         pending = false;
         var main = Minecraft.getInstance().getMainRenderTarget();
-        copyAttachment(main, GL11.GL_COLOR_BUFFER_BIT);
-        int previous = RenderSystem.getShaderTexture(0);
-        int previousDepth = RenderSystem.getShaderTexture(1);
-        int previousFinalDepth = RenderSystem.getShaderTexture(2);
-        int previousItems = RenderSystem.getShaderTexture(3);
-        int previousTerrain = RenderSystem.getShaderTexture(4);
-        int previousParticles = RenderSystem.getShaderTexture(5);
-        try {
+        try (var state = new WeaponTransparency.LensLayerState(6)) {
+            copyAttachment(main, GL11.GL_COLOR_BUFFER_BIT);
             RenderSystem.setShaderTexture(0, scene.getColorTextureId());
             RenderSystem.setShaderTexture(1, scene.getDepthTextureId());
             // This framebuffer aliases only main's color. Its completed depth texture can therefore
@@ -191,7 +185,8 @@ final class NineTailsLight extends RenderType {
                     GL11.GL_TEXTURE_2D, main.getColorTextureId(), 0);
             RenderSystem.setShaderTexture(2, main.getDepthTextureId());
             var level = Minecraft.getInstance().levelRenderer;
-            boolean separate = Minecraft.useShaderTransparency();
+            boolean separate = Minecraft.useShaderTransparency() && level.getItemEntityTarget() != null
+                    && level.getTranslucentTarget() != null && level.getParticlesTarget() != null;
             resolveShader.safeGetUniform("SeparateLayers").set(separate ? 1 : 0);
             if (separate) {
                 RenderSystem.setShaderTexture(3, level.getItemEntityTarget().getDepthTextureId());
@@ -200,23 +195,17 @@ final class NineTailsLight extends RenderType {
             }
             mesh.bind();
             drawMesh(RESOLVE);
-        } finally {
-            main.bindWrite(false);
-            RenderSystem.setShaderTexture(0, previous);
-            RenderSystem.setShaderTexture(1, previousDepth);
-            RenderSystem.setShaderTexture(2, previousFinalDepth);
-            RenderSystem.setShaderTexture(3, previousItems);
-            RenderSystem.setShaderTexture(4, previousTerrain);
-            RenderSystem.setShaderTexture(5, previousParticles);
         }
     }
 
     private static void copyAttachment(RenderTarget main, int mask) {
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
-        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, scene.frameBufferId);
-        GlStateManager._glBlitFrameBuffer(0, 0, main.width, main.height, 0, 0, scene.width, scene.height,
-                mask, GL11.GL_NEAREST);
-        main.bindWrite(false);
+        try (var state = new WeaponTransparency.LensLayerState(0)) {
+            RenderSystem.disableScissor();
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, scene.frameBufferId);
+            GlStateManager._glBlitFrameBuffer(0, 0, main.width, main.height, 0, 0, scene.width, scene.height,
+                    mask, GL11.GL_NEAREST);
+        }
     }
 
     static void clear() {

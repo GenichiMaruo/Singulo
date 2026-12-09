@@ -8,14 +8,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+import io.github.genichimaruo.singulo.machine.BlockEntityMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** ペンローズ・リアクターの画面。種・燃料・抽出装置3種・副産物4つ。ボタンは「点火」「スピン目標」「回収運転」。 */
-public class PenroseReactorMenu extends AbstractContainerMenu {
+public class PenroseReactorMenu extends BlockEntityMenu {
     public static final int BUTTON_IGNITE = 0, BUTTON_SPIN = 1, BUTTON_HARVEST = 2;
     /** 投入間隔の設定は BUTTON_INTERVAL + 間隔（tick）で送る。 */
     public static final int BUTTON_INTERVAL = 1000;
@@ -41,7 +41,7 @@ public class PenroseReactorMenu extends AbstractContainerMenu {
 
     public PenroseReactorMenu(int containerId, Inventory inventory, BlockPos pos, IItemHandler items, SyncedInts data,
                               @Nullable PenroseReactorBlockEntity reactor) {
-        super(SinguloMenus.PENROSE_REACTOR.get(), containerId);
+        super(SinguloMenus.PENROSE_REACTOR.get(), containerId, inventory, pos);
         this.pos = pos;
         this.data = data;
         this.reactor = reactor;
@@ -49,6 +49,12 @@ public class PenroseReactorMenu extends AbstractContainerMenu {
             boolean out = i >= PenroseReactorBlockEntity.SLOT_OUT;
             final int index = i;
             addSlot(new NotifyingItemSlot(items, i, SLOT_POS[i][0], SLOT_POS[i][1]) {
+                @Override
+                public boolean mayPickup(Player player) {
+                    return (index != PenroseReactorBlockEntity.SLOT_SEED || reactor == null
+                            || reactor.state() != PenroseReactorBlockEntity.State.IGNITING) && super.mayPickup(player);
+                }
+
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return !out && (reactor == null || reactor.items().isItemValid(index, stack));
@@ -82,6 +88,7 @@ public class PenroseReactorMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (!stillValid(player)) return false;
         if (reactor == null) {
             return false;
         }
@@ -106,7 +113,7 @@ public class PenroseReactorMenu extends AbstractContainerMenu {
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
-        if (!slot.hasItem()) {
+        if (!slot.hasItem() || !slot.mayPickup(player)) {
             return ItemStack.EMPTY;
         }
         ItemStack stack = slot.getItem();
@@ -129,6 +136,7 @@ public class PenroseReactorMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (!super.stillValid(player)) return false;
         return io.github.genichimaruo.singulo.multiblock.Blueprints.withinMenuReach(player, pos)
                 && player.level().getBlockEntity(pos) instanceof PenroseReactorBlockEntity;
     }

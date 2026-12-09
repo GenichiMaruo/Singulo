@@ -152,6 +152,7 @@ public class GravitonManipulatorItem extends GravityGauntletItem {
      * 右クリックのためは「アイテムを使う」状態にしない（使っている間は歩きが遅くなるため）。
      */
     public static void setInput(ServerPlayer player, boolean right, boolean down) {
+        if (!player.isAlive() || player.isSpectator()) return;
         java.util.UUID id = player.getUUID();
         ItemStack stack = player.getMainHandItem();
         if (!right) {
@@ -192,6 +193,13 @@ public class GravitonManipulatorItem extends GravityGauntletItem {
             return;
         }
         java.util.UUID id = player.getUUID();
+        if (!player.isAlive() || player.isSpectator()) {
+            LEFT_DOWN.remove(id);
+            CHARGING.remove(id);
+            THROWN.remove(id);
+            dropAll(player);
+            return;
+        }
         Thrown thrown = THROWN.get(id);
         if (thrown != null) {
             if (thrown.ticksLeft()[0]-- > 0) {

@@ -140,7 +140,7 @@ public class RuinRelayBlockEntity extends BlockEntity {
     public void use(ServerLevel level, Player player) {
         int[] count = count(level);
         if (active) {
-            if (doorOffset != null && count[0] == count[1] && !bulkheadsOpen) openBulkheads(level);
+            if (count[0] == count[1] && !bulkheadsOpen) openBulkheads(level);
             player.displayClientMessage(Component.translatable("gui.singulo.relay.already", count[0], count[1]), true);
             return;
         }
@@ -323,19 +323,21 @@ public class RuinRelayBlockEntity extends BlockEntity {
             int on = 0;
             BlockPos door = wiredPosition(doorOffset);
             for (BlockPos offset : stationOffsets) {
-                if (level.getBlockEntity(wiredPosition(offset)) instanceof RuinRelayBlockEntity peer && peer.active
+                if (level.isLoaded(wiredPosition(offset)) && level.getBlockEntity(wiredPosition(offset)) instanceof RuinRelayBlockEntity peer && peer.active
                         && peer.doorOffset != null && peer.wiredPosition(peer.doorOffset).equals(door)) on++;
             }
             return new int[]{on, Math.max(1, stationOffsets.size())};
         }
-        List<RuinRelayBlockEntity> all = relays(level);
+        BoundingBox box = facility(level);
+        List<RuinRelayBlockEntity> all = relaysIn(level, box);
         int on = 0;
         for (RuinRelayBlockEntity r : all) {
             if (r.active) {
                 on++;
             }
         }
-        return new int[] {on, Math.max(1, all.size())};
+        boolean complete = structureAt(level, worldPosition) == null || level.hasChunksAt(box.minX(), box.minZ(), box.maxX(), box.maxZ());
+        return new int[] {on, Math.max(1, all.size() + (complete ? 0 : 1))};
     }
 
     /** 施設の隔壁をすべて開く。開いた数を返す。 */

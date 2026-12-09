@@ -360,6 +360,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     @Nullable
     private java.util.UUID owner;
     private int mode = MODE_GUARD;
+    /** 紐づけた待機ドック（0.26.0。同じワールドの位置。なければ null）と、たどり着けずにあきらめたあとの待ち時間。 */
+    @Nullable
+    private BlockPos standbyDock;
+    private int standbyCooldown;
     /** 体力がこの割合（%）を下回ったら、ステーションへ戻る。 */
     private int retreatPercent = 30;
     /** 追従中に戦うか（false なら、ついていくだけ）。 */
@@ -499,6 +503,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     private int retreatCooldown;
     /** 解体中（印刷を逆にたどって消えていく）。 */
     private boolean dismantling;
+
+    public boolean dismantling() {
+        return dismantling;
+    }
     /** 今の動きを始めてからの tick（サーバー）。 */
     protected int stateTicks;
     /** クライアント: 今の動きが始まった時刻（見た目のため）。 */
@@ -1947,6 +1955,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 持ち主（か、ステーションの許可証に登録された人）が右クリックすると、持ち物と様子の GUI を開く。 */
     @Override
     protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        if (dismantling) return net.minecraft.world.InteractionResult.FAIL;
         if (!entityData.get(GUARD) || player.isShiftKeyDown()) {
             return super.mobInteract(player, hand);
         }
@@ -1966,7 +1975,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             inventory.clearContent();
             return;
         }
-        if (level() instanceof ServerLevel level
+        if (!dismantling && level() instanceof ServerLevel level
                 && (guard || shouldDropLoot() && level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT))) {
             releaseInventory(level);
         }
@@ -1986,8 +1995,11 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             station = null;
         }
         boolean sent = false;
-        if (station != null && (workConsole != null || !tanksEmpty())) {
-            station.keepWork(getUUID(), workConsole, workOrder, saveWorkState());
+        if (station != null && (workConsole != null || !tanksEmpty())
+                && station.keepWork(getUUID(), workConsole, workOrder, saveWorkState())) {
+            for (var tank : tanks) tank.setFluid(net.neoforged.neoforge.fluids.FluidStack.EMPTY);
+            java.util.Arrays.fill(chemIds, "");
+            java.util.Arrays.fill(chemAmounts, 0L);
         }
         if (station == null && workConsole != null && level.isLoaded(workConsole)
                 && level.getBlockEntity(workConsole) instanceof io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity c) {
@@ -2092,6 +2104,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     public void dismantle() {
         if (dismantling || !guard || !printed()) {
             return;
+        }
+        if (escrowRequest != null) {
+            if (!recoverEscrowCargo()) return;
+            clearWork();
         }
         dismantling = true;
         if (level() instanceof ServerLevel level) {
@@ -2361,6 +2377,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     String programMessage() {
         return mode != MODE_PROGRAM || program == null ? "" : program.message();
+    }
+
+    java.util.List<String> programWatch() {
+        return program == null ? java.util.List.of() : program.variables();
     }
 
     String programLog() {
@@ -3177,6 +3197,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         goalSelector.addGoal(3, new StashGoal());
         goalSelector.addGoal(3, new CollectGoal());
         goalSelector.addGoal(4, life);
+        goalSelector.addGoal(4, new StandbyGoal());     // 待機ドック: 手の空いた護衛はドックへ戻って待つ（0.26.0）
         goalSelector.addGoal(5, new GuardGoal());
         goalSelector.addGoal(5, new io.github.genichimaruo.singulo.raid.RaidAssaultGoal(this));   // 防衛戦の部隊: ビーコンへ向かって叩く
         goalSelector.addGoal(3, new io.github.genichimaruo.singulo.raid.RaidChargeGoal(this));
@@ -3310,8 +3331,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                 && retreatCooldown <= 0 && tickCount % 20 == 13 && charge() < maxCharge()
                 && tickCount - getLastHurtByMobTimestamp() > 100
                 && Vec3.atBottomCenterOf(home.above()).distanceToSqr(position()) < TOP_UP_RANGE * TOP_UP_RANGE
-                && level().getBlockEntity(home) instanceof AndroidStationBlockEntity) {
-            // 手が空いていて、ステーションの近くにいて、充電が減っている: 満タンにしに戻る（暇なときは満タンを目指す）
+                && level().getBlockEntity(home) instanceof AndroidStationBlockEntity
+                && (standbyDock == null || standbyDock((ServerLevel) level()) == null)) {
+            // 手が空いていて、ステーションの近くにいて、充電が減っている: 満タンにしに戻る（暇なときは満タンを目指す）。
+            // 待機ドックと紐づいていれば、ドックで充電しながら待つ（傷ついたとき・充電切れのときは、これまでどおりステーションへ）
             setState(STATE_RETREAT);
         }
         if (program != null) {
@@ -3939,6 +3962,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("facility_spawned", facilitySpawned);
+        if (standbyDock != null) tag.putLong("standby_dock", standbyDock.asLong());
         if (raidBeacon != null) {
             CompoundTag raid = new CompoundTag();
             raid.put("pos", NbtUtils.writeBlockPos(raidBeacon.pos()));
@@ -4030,6 +4054,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         facilitySpawned = tag.getBoolean("facility_spawned");
+        standbyDock = tag.contains("standby_dock", net.minecraft.nbt.Tag.TAG_LONG) ? BlockPos.of(tag.getLong("standby_dock")) : null;
         raidBeacon = null;
         if (tag.contains("raid", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             CompoundTag raid = tag.getCompound("raid");
@@ -4318,6 +4343,121 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
      * 充電切れのとき: 印刷台の上へ歩いて戻り（ゆっくり）、着いたら充電する。満タンになったら戦いに戻る。
      * 印刷台がない（または遠すぎる）ときは、その場で充電する。
      */
+    /** 紐づけた待機ドック（0.26.0。なければ null）。 */
+    @Nullable
+    public BlockPos standbyDock() {
+        return standbyDock;
+    }
+
+    public void setStandbyDock(@Nullable BlockPos pos) {
+        standbyDock = pos == null ? null : pos.immutable();
+        standbyCooldown = 0;
+    }
+
+    /** たどり着けずにあきらめるまでの tick と、あきらめたあと次に戻ろうとするまでの tick。 */
+    static final int STANDBY_GIVE_UP = 600, STANDBY_COOLDOWN = 1200;
+
+    /** 待機ドックへ戻ってよいか: 持ち場で待つ護衛で、戦っていない・仕事がない・充電や修理に戻っていない・最近打たれていない。 */
+    boolean standbyFree() {
+        return standbyDock != null && guard && printed() && active() && mode == MODE_GUARD && getTarget() == null && !busy()
+                && state() == STATE_IDLE && !napping() && standbyCooldown <= 0 && tickCount - getLastHurtByMobTimestamp() > 100;
+    }
+
+    /** 紐づけたドック（読み込まれていて、この体と紐づいていて、持ち場の範囲にある。ドックが壊された・ほかの体と紐づけ直されたら紐づけを消す）。 */
+    @Nullable
+    StandbyDockBlockEntity standbyDock(ServerLevel level) {
+        if (standbyDock == null || !level.isLoaded(standbyDock)) return null;
+        if (level.getBlockEntity(standbyDock) instanceof StandbyDockBlockEntity d && getUUID().equals(d.linked())) {
+            Vec3 anchor = guardAnchor();
+            return anchor == null || anchor.distanceToSqr(d.stand()) <= guardRange() * guardRange() ? d : null;
+        }
+        standbyDock = null;
+        return null;
+    }
+
+    /**
+     * 待機ドック（0.26.0）: 手の空いた護衛は紐づけたドックへ戻り、台の上の中心で、ドックの向きを向いて立つ（持ち場の番やまわりを見回すのはやめる）。
+     * ドックに電力があれば、ステーションの半分の速さで充電する。敵が来る・仕事ができる・充電や修理に戻るときは、ほかの動きに譲る。
+     * たどり着けなければ {@link #STANDBY_GIVE_UP} tick であきらめ、しばらく戻ろうとしない。
+     */
+    private final class StandbyGoal extends Goal {
+        private int travel;
+
+        StandbyGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (standbyCooldown > 0) {
+                standbyCooldown -= 2;                     // 目標の選び直しは2 tick ごと
+                return false;
+            }
+            return tickCount % 20 < 2 && standbyFree() && level() instanceof ServerLevel level && standbyDock(level) != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return standbyFree() && (tickCount % 20 >= 2 || level() instanceof ServerLevel level && standbyDock(level) != null);
+        }
+
+        @Override
+        public void start() {
+            travel = 0;
+        }
+
+        @Override
+        public void stop() {
+            getNavigation().stop();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            if (!(level() instanceof ServerLevel level) || standbyDock == null
+                    || !(level.getBlockEntity(standbyDock) instanceof StandbyDockBlockEntity dock)) {
+                return;
+            }
+            Vec3 c = dock.stand();
+            boolean on = Math.abs(getX() - c.x) < 0.5 && Math.abs(getZ() - c.z) < 0.5 && Math.abs(getY() - c.y) < 0.3;
+            if (!on) {
+                if (++travel > STANDBY_GIVE_UP) {
+                    standbyCooldown = STANDBY_COOLDOWN;
+                    return;
+                }
+                if (travel % 10 == 1) {
+                    getNavigation().moveTo(c.x, c.y, c.z, 0, 0.8);
+                }
+                return;
+            }
+            travel = 0;
+            getNavigation().stop();
+            Vec3 dv = c.subtract(position()).multiply(1, 0, 1);
+            if (dv.length() > 0.04) {
+                setDeltaMovement(dv.x * 0.3, getDeltaMovement().y, dv.z * 0.3);
+            } else {
+                setPos(c.x, getY(), c.z);
+            }
+            net.minecraft.core.Direction facing = dock.getBlockState().getValue(StandbyDockBlock.FACING);
+            float yaw = facing.toYRot();
+            setYRot(yaw);
+            setYBodyRot(yaw);
+            setYHeadRot(yaw);
+            getLookControl().setLookAt(c.x + facing.getStepX() * 4, getEyeY(), c.z + facing.getStepZ() * 4);
+            int rate = PackBalance.value(ServerConfig.DOCK_CHARGE_PER_TICK) / 2;
+            if (rate > 0 && charge() < maxCharge() && dock.drawCharge(AndroidStationBlockEntity.FE_PER_CHARGE_TICK / 2)) {
+                addCharge(rate);
+                if (tickCount % 40 == 0) {
+                    sparks(level, position().add(0, 0.2, 0), 2, 0.3);
+                }
+            }
+        }
+    }
+
     private final class PowerGoal extends Goal {
         PowerGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));

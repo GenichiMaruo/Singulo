@@ -21,17 +21,21 @@ public final class GlassesHeightScreen extends Screen {
     private final InteractionHand hand;
     /** 掛ける高さ（ピクセル。上が正）。 */
     private int pixels;
+    /** 診断の表示（0.26.0）。 */
+    private int mode;
 
-    private GlassesHeightScreen(InteractionHand hand, int pixels) {
+    private GlassesHeightScreen(InteractionHand hand, int pixels, int mode) {
         super(Component.translatable("gui.singulo.glasses.title"));
         this.hand = hand;
         this.pixels = pixels;
+        this.mode = mode;
     }
 
     public static void open(InteractionHand hand) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {
-            mc.setScreen(new GlassesHeightScreen(hand, SurveyGlassesItem.height(mc.player.getItemInHand(hand))));
+            ItemStack held = mc.player.getItemInHand(hand);
+            mc.setScreen(new GlassesHeightScreen(hand, SurveyGlassesItem.height(held), SurveyGlassesItem.mode(held)));
         }
     }
 
@@ -51,7 +55,27 @@ public final class GlassesHeightScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("▼"), b -> change(-1)).bounds(x, y + 48, 40, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.singulo.glasses.reset"), b -> change(-pixels))
                 .bounds(x + 44, y + 24, 44, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(left() + 60, top() + 104, 80, 20).build());
+        // 診断の表示（0.26.0）: 押すたびに次へ
+        addRenderableWidget(Button.builder(modeLabel(), b -> {
+            mode = (mode + 1) % SurveyGlassesItem.MODES;
+            if (minecraft != null && minecraft.player != null) {
+                SurveyGlassesItem.setMode(minecraft.player.getItemInHand(hand), mode);
+            }
+            PacketDistributor.sendToServer(new io.github.genichimaruo.singulo.network.GlassesModePayload(
+                    hand == InteractionHand.OFF_HAND ? io.github.genichimaruo.singulo.network.GlassesModePayload.OFF_HAND
+                            : io.github.genichimaruo.singulo.network.GlassesModePayload.MAIN_HAND, mode));
+            b.setMessage(modeLabel());
+            b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(modeHint()));
+        }).bounds(left() + 4, top() + 104, 108, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(modeHint())).build());
+        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(left() + 116, top() + 104, 80, 20).build());
+    }
+
+    private Component modeLabel() {
+        return Component.translatable("gui.singulo.glasses.mode", Component.translatable("gui.singulo.glasses.mode." + mode));
+    }
+
+    private Component modeHint() {
+        return Component.translatable("gui.singulo.glasses.mode." + mode + ".hint");
     }
 
     private void change(int delta) {

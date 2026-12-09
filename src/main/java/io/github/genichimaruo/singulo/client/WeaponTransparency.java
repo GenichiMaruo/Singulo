@@ -137,7 +137,7 @@ final class WeaponTransparency {
             RenderSystem.disableScissor();
             RenderSystem.colorMask(true, true, true, true);
             prepare(lensedWeapons, main);
-            if (Minecraft.useShaderTransparency()) {
+            if (Minecraft.useShaderTransparency() && Minecraft.getInstance().levelRenderer.getItemEntityTarget() != null) {
                 // Vanilla seeds its item/entity layer before drawing entities. Let the coils' overlapping
                 // faces accumulate there first, then depth-test the assembled glow against the opaque gun.
                 var itemLayer = Minecraft.getInstance().levelRenderer.getItemEntityTarget();
@@ -233,16 +233,20 @@ final class WeaponTransparency {
     }
 
     /** Capture and resolve may run between independent renderers, including Fabulous' item/entity pass. */
-    private static final class LensLayerState implements AutoCloseable {
+    static final class LensLayerState implements AutoCloseable {
         private final FramebufferBindings bindings = new FramebufferBindings();
         private final GlStateBackup gl = new GlStateBackup();
         private final ShaderInstance previousShader = RenderSystem.getShader();
         private final int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         private final int active = GlStateManager._getActiveTexture();
-        private final int[] textures = new int[4];
-        private final int[] shaderTextures = new int[textures.length];
+        private final int[] textures;
+        private final int[] shaderTextures;
 
-        private LensLayerState() {
+        private LensLayerState() { this(4); }
+
+        LensLayerState(int units) {
+            textures = new int[units];
+            shaderTextures = new int[units];
             GlStateManager._backupGlState(gl);
             for (int unit = 0; unit < textures.length; unit++) {
                 RenderSystem.activeTexture(GL13.GL_TEXTURE0 + unit);
@@ -268,9 +272,7 @@ final class WeaponTransparency {
     }
 
     static void finish(RenderTarget main) {
-        var state = new GlStateBackup();
-        GlStateManager._backupGlState(state);
-        try {
+        try (var state = new LensLayerState()) {
             // Subsequent particles, tripwire and outlines use the vanilla terrain depth.
             RenderSystem.disableScissor();
             copyDepth(terrain, main);
@@ -288,10 +290,11 @@ final class WeaponTransparency {
             shader.setSampler("TerrainDepth", terrain.getDepthTextureId());
             shader.safeGetUniform("WeaponOnly").set(0);
             drawComposite();
-        } finally {
-            GlStateManager._restoreGlState(state);
-            main.bindWrite(false);
         }
+        // The state saved on entry has begin()'s private terrain target bound (translucent terrain was drawn into it).
+        // Restoring that binding sent every later draw of the frame (particles, clouds, weather and the first-person
+        // hand) into a target that is never shown again, so the rest of the frame must go to the main target.
+        main.bindWrite(false);
     }
 
     private static void drawComposite() {

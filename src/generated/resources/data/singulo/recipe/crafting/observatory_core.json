@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PWP",
+    "QPQ",
+    "SDS"
+  ],
+  "key": {
+    "P": {
+      "item": "singulo:observatory_deck"
+    },
+    "W": {
+      "item": "singulo:gravitational_wave_detector"
+    },
+    "Q": {
+      "item": "singulo:quantum_computing_module"
+    },
+    "D": {
+      "item": "singulo:desk_monitor"
+    },
+    "S": {
+      "tag": "c:plates/steel"
+    }
+  },
+  "result": {
+    "id": "singulo:observatory_core",
+    "count": 1
+  }
+}

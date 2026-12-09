@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.Pseudo;
 @Pseudo
 @Mixin(targets = "com.seibel.distanthorizons.common.wrappers.misc.LightMapWrapper_neoforge", remap = false)
 public abstract class DistantHorizonsLightmapMixin {
-    @WrapMethod(method = "uploadLightmap")
+    @WrapMethod(method = "uploadLightmap", require = 0)
     private void singulo$naturalLightmap(NativeImage image, Operation<Void> original) {
         if (image.getWidth() != 16 || image.getHeight() != 512) {
             original.call(image);

@@ -135,10 +135,19 @@ final class GlowDepth extends RenderType {
 
     /** size は最初に取る大きさ（足りなければ伸びる）。 */
     private static MultiBufferSource.BufferSource jetSource(int size) {
+        return jetSource(size, null);
+    }
+
+    private static MultiBufferSource.BufferSource jetSource(int size, @Nullable List<ByteBufferBuilder> owned) {
         java.util.SequencedMap<RenderType, ByteBufferBuilder> buffers = new java.util.LinkedHashMap<>();
         buffers.put(JetForgeRenderTypes.GLOW, new ByteBufferBuilder(size));
         buffers.put(JetForgeRenderTypes.BEAM_TYPE, new ByteBufferBuilder(size));
-        return MultiBufferSource.immediateWithBuffers(buffers, new ByteBufferBuilder(1 << 10));
+        var fallback = new ByteBufferBuilder(1 << 10);
+        if (owned != null) {
+            owned.addAll(buffers.values());
+            owned.add(fallback);
+        }
+        return MultiBufferSource.immediateWithBuffers(buffers, fallback);
     }
 
     /**
@@ -181,11 +190,26 @@ final class GlowDepth extends RenderType {
     private static final List<JetGroup> GROUPS = new ArrayList<>();
     /** 炉ごとの入れ物の使い回し（フレームごとに作らない）。 */
     private static final List<MultiBufferSource.BufferSource> POOL = new ArrayList<>();
+    private static final List<ByteBufferBuilder> poolBuffers = new ArrayList<>();
     private static int pooled;
+
+    static void clear() {
+        active = latePending = jetsPending = glowPending = solidDepthFresh = false;
+        opaqueBlockLayers.clear();
+        GROUPS.clear();
+        JET_PATHS.clear();
+        pooled = 0;
+        POOL.clear();
+        poolBuffers.forEach(ByteBufferBuilder::close);
+        poolBuffers.clear();
+        if (solidDepth != null) solidDepth.destroyBuffers();
+        if (laterDepth != null) laterDepth.destroyBuffers();
+        solidDepth = laterDepth = null;
+    }
 
     private static MultiBufferSource.BufferSource pooledSource() {
         if (pooled == POOL.size()) {
-            POOL.add(jetSource(1 << 16));
+            POOL.add(jetSource(1 << 16, poolBuffers));
         }
         return POOL.get(pooled++);
     }
@@ -342,6 +366,7 @@ final class GlowDepth extends RenderType {
     }
 
     static void registerShaders(RegisterShadersEvent event) {
+        shader = null;
         try {
             event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("glow_depth"), DefaultVertexFormat.NEW_ENTITY),
                     s -> shader = s);

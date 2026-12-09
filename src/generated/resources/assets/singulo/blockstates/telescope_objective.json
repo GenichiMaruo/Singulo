@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "formed=false": {
+      "model": "singulo:block/telescope_objective"
+    },
+    "formed=true": {
+      "model": "singulo:block/telescope_objective"
+    }
+  }
+}

@@ -140,6 +140,7 @@ public final class GeneratedContent {
             new ItemDef("android_memory_katana", "item", 1, 0),
             new ItemDef("android_memory_spark", "item", 5, 0),
             new ItemDef("android_memory_shift", "item", 4, 0),
+            new ItemDef("android_memory_medic", "item", 3, 0),
             new ItemDef("canned_soda", "item", 1, 0),
             new ItemDef("sports_drink", "item", 1, 0),
             new ItemDef("energy_drink", "item", 1, 0),
@@ -178,7 +179,8 @@ public final class GeneratedContent {
             new ItemDef("gravity_well_core", "item", 1, 0),
             new ItemDef("regenerative_plating", "item", 1, 0),
             new ItemDef("jamming_signal_core", "item", 1, 0),
-            new ItemDef("tactical_composite", "item", 1, 0)
+            new ItemDef("tactical_composite", "item", 1, 0),
+            new ItemDef("stellar_lure_catalyst", "item", 5, 0)
     );
 
     public static final List<BlockDef> BLOCKS = List.of(
@@ -364,6 +366,14 @@ public final class GeneratedContent {
             "genesis_frame",
             "genesis_pylon",
             "primordial_seed",
+            "galaxy_projector",
+            "grand_galaxy_projector",
+            "observatory_core",
+            "observatory_deck",
+            "interferometer_arm",
+            "telescope_mount",
+            "telescope_tube",
+            "telescope_objective",
             "jet_forge_core",
             "jet_forge_foundation",
             "jet_forge_confinement_coil",
@@ -394,6 +404,7 @@ public final class GeneratedContent {
             "high_gravity_panel",
             "zero_gravity_block",
             "zero_gravity_controller",
+            "gravity_lift",
             "gravitational_wave_detector",
             "neutrino_observatory",
             "probe_station",
@@ -406,6 +417,7 @@ public final class GeneratedContent {
             "wormhole_port",
             "wormhole_seam_upgrade",
             "android_station",
+            "standby_dock",
             "android_upgrade_bench",
             "lure_beacon",
             "lure_catalyst_2",
@@ -416,8 +428,10 @@ public final class GeneratedContent {
             "high_threat_lure_catalyst_3",
             "high_threat_lure_catalyst_4",
             "high_threat_lure_catalyst_5",
+            "stellar_lure_catalyst",
             "beam_turret",
             "jammer_tower",
+            "anti_air_laser_tower",
             "regenerating_armor_wall",
             "gravity_well_trap",
             "particle_focus_lens",
@@ -455,6 +469,7 @@ public final class GeneratedContent {
             "android_memory_katana",
             "android_memory_spark",
             "android_memory_shift",
+            "android_memory_medic",
             "android_work_console",
             "android_supply_port",
             "android_delivery_port",
@@ -468,6 +483,7 @@ public final class GeneratedContent {
             "recipe_card",
             "procedure_card",
             "program_card",
+            "factory_controller",
             "android_production_upgrade",
             "android_factory_print_unit",
             "android_transfer_upgrade",
@@ -719,6 +735,8 @@ public final class GeneratedContent {
             "lab_terminal",
             "android_capsule",
             "desk_monitor",
+            "status_lamp",
+            "holo_sign",
             "paper_stack",
             "trash_bin",
             "control_cabinet",
@@ -815,6 +833,7 @@ public final class GeneratedContent {
             "gunner_android_spawn_egg",
             "katana_android_spawn_egg",
             "spark_android_spawn_egg",
+            "medic_android_spawn_egg",
             "security_drone_spawn_egg"
     );
 
@@ -1081,12 +1100,24 @@ public final class GeneratedContent {
             Map.entry("android_gate_glass_wall", 2),
             Map.entry("android_barrier_glass_wall", 2),
             Map.entry("collapsar_reinforced_glass_wall", 5),
+            Map.entry("factory_controller", 3),
             Map.entry("android_upgrade_bench", 4),
             Map.entry("lure_beacon", 2),
             Map.entry("raid_hologram", 1),
             Map.entry("beam_turret", 2),
             Map.entry("jammer_tower", 2),
+            Map.entry("anti_air_laser_tower", 3),
             Map.entry("regenerating_armor_wall", 2),
-            Map.entry("gravity_well_trap", 2)
+            Map.entry("gravity_well_trap", 2),
+            Map.entry("galaxy_projector", 5),
+            Map.entry("grand_galaxy_projector", 5),
+            Map.entry("observatory_core", 5),
+            Map.entry("observatory_deck", 5),
+            Map.entry("interferometer_arm", 5),
+            Map.entry("telescope_mount", 5),
+            Map.entry("telescope_tube", 5),
+            Map.entry("telescope_objective", 5),
+            Map.entry("gravity_lift", 3),
+            Map.entry("standby_dock", 2)
     );
 }

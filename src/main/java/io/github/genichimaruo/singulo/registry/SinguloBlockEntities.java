@@ -149,6 +149,15 @@ public final class SinguloBlockEntities {
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlockEntity>> ZERO_GRAVITY_CONTROLLER =
             REGISTER.register("zero_gravity_controller", () -> build(io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlockEntity::new,
                     SinguloBlocks.ZERO_GRAVITY_CONTROLLER.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.android.StandbyDockBlockEntity>> STANDBY_DOCK =
+            REGISTER.register("standby_dock", () -> build(io.github.genichimaruo.singulo.android.StandbyDockBlockEntity::new,
+                    SinguloBlocks.STANDBY_DOCK.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.gravity.GravityLiftBlockEntity>> GRAVITY_LIFT =
+            REGISTER.register("gravity_lift", () -> build(io.github.genichimaruo.singulo.gravity.GravityLiftBlockEntity::new,
+                    SinguloBlocks.GRAVITY_LIFT.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.monitor.HoloSignBlockEntity>> HOLO_SIGN =
+            REGISTER.register("holo_sign", () -> build(io.github.genichimaruo.singulo.monitor.HoloSignBlockEntity::new,
+                    SinguloBlocks.HOLO_SIGN.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.nature.DeepSeaCollectorBlockEntity>> DEEP_SEA_COLLECTOR =
             REGISTER.register("deep_sea_collector", () -> build(io.github.genichimaruo.singulo.nature.DeepSeaCollectorBlockEntity::new,
                     SinguloBlocks.DEEP_SEA_COLLECTOR.get()));
@@ -223,6 +232,16 @@ public final class SinguloBlockEntities {
             REGISTER.register("beam_turret", () -> build(io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::turret, SinguloBlocks.BEAM_TURRET.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity>> JAMMER_TOWER =
             REGISTER.register("jammer_tower", () -> build(io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::jammer, SinguloBlocks.JAMMER_TOWER.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.control.FactoryControllerBlockEntity>> FACTORY_CONTROLLER =
+            REGISTER.register("factory_controller", () -> build(io.github.genichimaruo.singulo.control.FactoryControllerBlockEntity::new,
+                    SinguloBlocks.FACTORY_CONTROLLER.get()));
+    /** 机のモニターの記録（0.26.0）。 */
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.monitor.FactoryMonitorBlockEntity>> FACTORY_MONITOR =
+            REGISTER.register("factory_monitor", () -> build(io.github.genichimaruo.singulo.monitor.FactoryMonitorBlockEntity::new,
+                    SinguloBlocks.DESK_MONITOR.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity>> ANTI_AIR_LASER_TOWER =
+            REGISTER.register("anti_air_laser_tower", () -> build(io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::antiAir,
+                    SinguloBlocks.ANTI_AIR_LASER_TOWER.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.food.FoodPrinterBlockEntity>> FOOD_PRINTER =
             REGISTER.register("food_printer", () -> build(io.github.genichimaruo.singulo.food.FoodPrinterBlockEntity::new, SinguloBlocks.FOOD_PRINTER.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.android.work.DeliveryPortBlockEntity>> ANDROID_DELIVERY_PORT =
@@ -271,6 +290,12 @@ public final class SinguloBlockEntities {
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.genesis.GenesisCoreBlockEntity>> GENESIS_CORE =
             REGISTER.register("genesis_core", () -> build(io.github.genichimaruo.singulo.genesis.GenesisCoreBlockEntity::new,
                     SinguloBlocks.GENESIS_CORE.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.genesis.GalaxyProjectorBlockEntity>> GALAXY_PROJECTOR =
+            REGISTER.register("galaxy_projector", () -> build(io.github.genichimaruo.singulo.genesis.GalaxyProjectorBlockEntity::new,
+                    SinguloBlocks.GALAXY_PROJECTOR.get(), SinguloBlocks.GRAND_GALAXY_PROJECTOR.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.astro.ObservatoryBlockEntity>> OBSERVATORY =
+            REGISTER.register("observatory_core", () -> build(io.github.genichimaruo.singulo.astro.ObservatoryBlockEntity::new,
+                    SinguloBlocks.OBSERVATORY_CORE.get()));
 
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.pipe.FluidPumpBlockEntity>> FLUID_PUMP =
             REGISTER.register("fluid_pump", () -> build(io.github.genichimaruo.singulo.pipe.FluidPumpBlockEntity::new, SinguloBlocks.FLUID_PUMP.get()));

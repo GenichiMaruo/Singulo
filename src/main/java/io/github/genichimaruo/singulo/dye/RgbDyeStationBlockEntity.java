@@ -186,7 +186,7 @@ public class RgbDyeStationBlockEntity extends BlockEntity implements AbstractMac
     @Override
     public void onBroken(Level level) {
         for (int i = 0; i < SLOTS; i++) {
-            Block.popResource(level, worldPosition, items.getItem(i));
+            Block.popResource(level, worldPosition, items.removeItemNoUpdate(i));
         }
         // インクは染料に戻せる分だけ戻す（目盛りの端数は失う）
         for (int i = 0; i < INKS; i++) {

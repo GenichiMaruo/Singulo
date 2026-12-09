@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.impl.CompactChunkVertex", remap = false)
 public abstract class SodiumRayleighVertexMixin {
-    @Inject(method = "getEncoder", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "getEncoder", at = @At("RETURN"), cancellable = true, require = 0)
     private void singulo$carrySunlight(CallbackInfoReturnable<ChunkVertexEncoder> ci) {
         ChunkVertexEncoder original = ci.getReturnValue();
         ci.setReturnValue((ptr, material, vertices, section) -> {

@@ -53,6 +53,10 @@ public class WormholeStabilizerBlockEntity extends BlockEntity implements Abstra
 
         @Override
         protected void onContentsChanged(int s) {
+            if (s < SLOT_FUEL && level != null && !level.isClientSide && progress[s] > 0) {
+                progress[s] = 0;
+                refund(s);
+            }
             setChanged();
         }
     };
@@ -94,6 +98,7 @@ public class WormholeStabilizerBlockEntity extends BlockEntity implements Abstra
     };
     private final SinguloEnergyStorage energy = new SinguloEnergyStorage(500_000, 50_000, 0, this::setChanged);
     private final int[] progress = new int[2];
+    private final ItemStackHandler reserved = new ItemStackHandler(4);
 
     public WormholeStabilizerBlockEntity(BlockPos pos, BlockState state) {
         super(SinguloBlockEntities.WORMHOLE_STABILIZER.get(), pos, state);
@@ -134,6 +139,7 @@ public class WormholeStabilizerBlockEntity extends BlockEntity implements Abstra
     private boolean tickSlot(Level level, int i) {
         ItemStack mouth = items.getStackInSlot(i);
         if (!(mouth.getItem() instanceof UnstableMouthItem)) {
+            refund(i);
             progress[i] = 0;
             return false;
         }
@@ -146,8 +152,8 @@ public class WormholeStabilizerBlockEntity extends BlockEntity implements Abstra
                     || items.getStackInSlot(SLOT_CASING).getCount() < CASING_PER_MOUTH || !energy.consume(FE_PER_TICK)) {
                 return false;
             }
-            items.extractItem(SLOT_FUEL, MATTER_PER_MOUTH, false);
-            items.extractItem(SLOT_CASING, CASING_PER_MOUTH, false);
+            reserved.setStackInSlot(i * 2, items.extractItem(SLOT_FUEL, MATTER_PER_MOUTH, false));
+            reserved.setStackInSlot(i * 2 + 1, items.extractItem(SLOT_CASING, CASING_PER_MOUTH, false));
             progress[i] = 1;
             return true;
         }
@@ -157,12 +163,21 @@ public class WormholeStabilizerBlockEntity extends BlockEntity implements Abstra
         if (++progress[i] >= STABILIZE_TICKS) {
             ItemStack sealed = new ItemStack(SinguloBlocks.WORMHOLE_MOUTH.get());
             sealed.set(SinguloComponents.WORMHOLE.get(), mouth.get(SinguloComponents.WORMHOLE.get()));
-            items.setStackInSlot(i, sealed);
+            reserved.setStackInSlot(i * 2, ItemStack.EMPTY);
+            reserved.setStackInSlot(i * 2 + 1, ItemStack.EMPTY);
             progress[i] = 0;
+            items.setStackInSlot(i, sealed);
             level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.8F, 1.6F);
         }
         setChanged();
         return true;
+    }
+
+    private void refund(int mouth) {
+        for (int part = 0; part < 2; part++) {
+            ItemStack stack = reserved.extractItem(mouth * 2 + part, Integer.MAX_VALUE, false);
+            if (!stack.isEmpty()) Block.popResource(level, worldPosition, items.insertItem(SLOT_FUEL + part, stack, false));
+        }
     }
 
     @Override
@@ -204,12 +219,15 @@ public class WormholeStabilizerBlockEntity extends BlockEntity implements Abstra
 
     @Override
     public void onBroken(Level level) {
+        refund(0);
+        refund(1);
         // できた口・燃料・筐体は落とす（不安定な口は装置の外では保てない）
         for (int i = 0; i < SLOTS; i++) {
             ItemStack s = items.getStackInSlot(i);
             if (i >= SLOT_FUEL || isSealed(s)) {
                 Block.popResource(level, worldPosition, s);
             }
+            items.setStackInSlot(i, ItemStack.EMPTY);
         }
     }
 
@@ -219,21 +237,29 @@ public class WormholeStabilizerBlockEntity extends BlockEntity implements Abstra
         tag.put("items", items.serializeNBT(registries));
         tag.putInt("energy", energy.getEnergyStored());
         tag.putIntArray("progress", progress);
+        tag.put("reserved", reserved.serializeNBT(registries));
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         // 筐体の枠がなかった頃の保存（3枠）も読めるように、一度別の入れ物に読んでから移す
+        java.util.Arrays.fill(progress, 0);
         ItemStackHandler saved = new ItemStackHandler(SLOTS);
         FixedInventory.load(saved, registries, tag.getCompound("items"));
         for (int i = 0; i < SLOTS; i++) {
             items.setStackInSlot(i, saved.getStackInSlot(i));
         }
         energy.setEnergy(tag.getInt("energy"));
+        FixedInventory.load(reserved, registries, tag.getCompound("reserved"));
         int[] p = tag.getIntArray("progress");
         for (int i = 0; i < Math.min(2, p.length); i++) {
             progress[i] = p[i];
+            if (!tag.contains("reserved") && progress[i] > 0) {
+                var registry = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+                reserved.setStackInSlot(i * 2, new ItemStack(registry.get(io.github.genichimaruo.singulo.Singulo.id("exotic_matter")), MATTER_PER_MOUTH));
+                reserved.setStackInSlot(i * 2 + 1, new ItemStack(registry.get(io.github.genichimaruo.singulo.Singulo.id("wormhole_mouth_casing")), CASING_PER_MOUTH));
+            }
         }
     }
 }

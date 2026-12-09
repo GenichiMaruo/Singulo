@@ -466,7 +466,7 @@ public class GravityReceiverBlockEntity extends BlockEntity {
         // ふつうの tick: どの受電器も自分の受け持ちを払えるなら、パネルには触らない
         boolean easy = allOn && share.length == rc;
         for (int r = 0; easy && r < rc; r++) {
-            easy = share[r] == 0 || group[r] != null && budget[r] >= share[r];
+            easy = shareCount[r] == 0 || group[r] != null && budget[r] >= share[r];
         }
         if (!anyEnergy && !hasFreePanels) {
             if (!on.isEmpty()) {

@@ -20,6 +20,8 @@ public record MonitorRequestPayload(BlockPos monitor) implements CustomPacketPay
     public static final StreamCodec<RegistryFriendlyByteBuf, MonitorRequestPayload> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, MonitorRequestPayload::monitor, MonitorRequestPayload::new);
 
+    private static final java.util.Map<ServerPlayer, Long> LAST_SCAN = new java.util.WeakHashMap<>();
+
     @Override
     public Type<? extends CustomPacketPayload> type() {
         return TYPE;
@@ -37,9 +39,20 @@ public record MonitorRequestPayload(BlockPos monitor) implements CustomPacketPay
     public static void send(ServerPlayer player, BlockPos monitor, boolean open) {
         var level = player.serverLevel();
         if (!level.isLoaded(monitor) || !level.getBlockState(monitor).is(SinguloBlocks.DESK_MONITOR.get())
+                || player.isSpectator() || !player.isAlive()
                 || player.distanceToSqr(monitor.getCenter()) > FactoryMonitor.USE_DISTANCE * FactoryMonitor.USE_DISTANCE) {
             return;
         }
-        PacketDistributor.sendToPlayer(player, new MonitorPayload(FactoryMonitor.scan(level, monitor), open));
+        long now = level.getGameTime();
+        Long previous = LAST_SCAN.get(player);
+        if (!open && previous != null && now >= previous && now - previous < 20) return;
+        LAST_SCAN.put(player, now);
+        var snapshot = FactoryMonitor.scan(level, monitor);
+        // 記録（0.26.0）: 動いているモニターの輪の記録を添える。まだ何もなければ、今のまとめを最初の1回にする
+        if (level.getBlockEntity(monitor) instanceof io.github.genichimaruo.singulo.monitor.FactoryMonitorBlockEntity be && be.active()) {
+            if (be.history().isEmpty()) be.record(snapshot);
+            snapshot = snapshot.withHistory(be.history());
+        }
+        PacketDistributor.sendToPlayer(player, new MonitorPayload(snapshot, open));
     }
 }

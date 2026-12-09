@@ -42,7 +42,8 @@ class CreativeTabOrderTests(unittest.TestCase):
                    and i not in data.ITEMLESS_BLOCKS and i not in data.TAB_EXCLUDED}
         eggs = {'security_drone_spawn_egg', 'blade_android_spawn_egg', 'whip_android_spawn_egg',
                 'saber_android_spawn_egg', 'axe_android_spawn_egg', 'bit_android_spawn_egg',
-                'gunner_android_spawn_egg', 'katana_android_spawn_egg', 'spark_android_spawn_egg', 'shift_android_spawn_egg'}
+                'gunner_android_spawn_egg', 'katana_android_spawn_egg', 'spark_android_spawn_egg', 'shift_android_spawn_egg',
+                'medic_android_spawn_egg'}
         self.assertEqual(set(self.order), content | eggs)
         self.assertFalse([i for i in self.order if i.endswith('_spawn_egg') and i[:-len('_spawn_egg')] in
                           ('horizon_warden', 'echo_sentinel', 'gravity_remnant', 'ergosphere_leviathan',
@@ -61,6 +62,11 @@ class CreativeTabOrderTests(unittest.TestCase):
         # 防衛戦の誘引ビーコンと守りの設備は、遺構のアンドロイドの部隊と戦う物なので、アンドロイドの群にまとめる
         import raid_content
         machines -= {iid for iid, _, kind in raid_content.IDS.values() if kind == 'machine'}
+        # 制御ターミナル（0.26.0）はプログラムカードを動かす物なので、プログラムカードの隣（アンドロイドの群）に置く
+        import program_content
+        machines -= {iid for iid, _, kind in program_content.IDS.values() if kind == 'machine'}
+        # アンドロイド待機ドック（0.26.0）は護衛が戻って立つ台なので、組立ステーションの隣（アンドロイドの群）に置く
+        machines -= {'standby_dock'}
         self.assertTrue(machines <= set(devices), machines - set(devices))
         self.assertLess(max(self.order.index(i) for i in devices), self.order.index('steel_ingot'))
 

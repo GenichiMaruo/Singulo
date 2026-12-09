@@ -193,6 +193,7 @@ public class MuonFusionReactorBlockEntity extends BlockEntity implements MenuPro
     public void onBroken(Level level) {
         for (int i = 0; i < items.getSlots(); i++) {
             Block.popResource(level, worldPosition, items.getStackInSlot(i));
+            items.setStackInSlot(i, ItemStack.EMPTY);
         }
     }
 

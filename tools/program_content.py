@@ -7,6 +7,8 @@
 
 IDS = {
     'プログラムカード': ('program_card', 'Program Card', 'tool'),
+    # 0.26.0: プログラムで工場と拠点を見張り、信号・装置・注文・アンドロイドへの指令を出す
+    '制御ターミナル': ('factory_controller', 'Factory Controller', 'machine'),
 }
 
 
@@ -15,6 +17,16 @@ def recipes(R, shaped):
     R('プログラムカード', 2, '作業台', {'手順カード': 1, '基礎回路': 1, 'レッドストーン': 2}, cat='tool',
       note='Python に似た書き方で、アンドロイドの動きを書く')
     shaped['プログラムカード'] = ((' C ', 'RPR'), {'C': '基礎回路', 'R': 'レッドストーン', 'P': '手順カード'})
+    # 0.26.0 制御ターミナル: 上に表示の机のモニター、まん中にプログラムを動かす量子演算モジュール、両脇に信号を出す
+    # レッドストーン、下に入出力の基礎回路と鋼板の台
+    R('制御ターミナル', 3, '作業台', {'机のモニター': 1, '量子演算モジュール': 1, 'レッドストーン': 2, '基礎回路': 1, '鋼板': 2},
+      cat='machine', note='プログラムで工場と拠点を見張り、信号・装置・注文・アンドロイドへの指令を出す')
+    shaped['制御ターミナル'] = ((' D ', 'RQR', 'SKS'), {'D': '机のモニター', 'Q': '量子演算モジュール', 'R': 'レッドストーン',
+                                                      'K': '基礎回路', 'S': '鋼板'})
+    # 0.26.0 プログラムカードの写し: 書いたカードと白紙のカードを並べる（singulo:program_card_copy）
+    R('プログラムカード（写し）', 2, '作業台', {'プログラムカード': 2}, cat='tool',
+      note='書いたカードと白紙のカードを並べると、白紙が同じプログラムの写しになる（もとのカードは作業台に残る）')
+    shaped['プログラムカード（写し）'] = (('PP',), {'P': 'プログラムカード'})
 
 
 DESC = {
@@ -24,7 +36,12 @@ DESC = {
 
 SUMMARY = {
     'プログラムカード': ('アンドロイドの動きを、プログラムで書く。', 'Programs what androids do.'),
+    '制御ターミナル': ('プログラムで工場と拠点を動かす。', 'Runs the base with a program.'),
 }
+
+DESC['制御ターミナル'] = (
+    '高さ2ブロックの装置（下の段がコンピューターの本体、上の段が画面）。下の段のどこかの面から電力を入れないと動かない。プログラムカードを入れると、アンドロイドと同じ書き方のプログラムを動かす。工場モニターと同じ範囲（16ブロック、そばのサーバーラック1台ごとに8広がる）の装置の様子・電力網・P リアクター・誘引ビーコン・入れ物の数を調べ、emit で下の段の面ごとにレッドストーン信号を出し（上の面は画面に覆われて出さない）、set_power で装置の電源を入れ切りし、order で作業指令台へ注文し、broadcast でアンドロイドへ一斉に指令を送る。世界には置いた人の名義で触れ、守られた所には触れない。',
+    'A two-block-tall machine (the computer below, the screen on top) that only runs while power is fed into any face of its lower block. Runs a Program Card in the same language as androids. It reads machine states, the power grid, Penrose Reactors, Lure Beacons and container counts within the Factory Monitor range (16 blocks, plus 8 per nearby Server Rack), emits redstone per face of the lower block with emit (not the top, which the screen covers), switches machines with set_power, orders from a Work Console with order and sends commands to androids with broadcast. It acts as the player who placed it and never touches protected places.')
 
 # 関数の説明（書く画面の一覧に重ねると出る）
 FUNCTIONS = {
@@ -65,6 +82,26 @@ FUNCTIONS = {
     'raid_wave': ('近くの誘引ビーコンの防衛戦の波（防衛戦がなければ 0）', 'Wave of the base defense at a nearby Lure Beacon (0 if none)'),
     'raid_core': ('近くの誘引ビーコンの耐久（%。防衛戦がなければ None）', 'Integrity of a nearby defending Lure Beacon (%, None if no defense)'),
     'raid_next': ('次の波までの秒数（防衛戦がなければ None）', 'Seconds to the next wave (None if no defense)'),
+    'machines': ('範囲の装置の一覧（近い順、128台まで）。.pos・.id・.name・.state・.running・.stalled・.on・.energy・.capacity・.produce・.consume・.progress を読める',
+                 'Machines within range (nearest first, up to 128). Read .pos, .id, .name, .state, .running, .stalled, .on, .energy, .capacity, .produce, .consume and .progress'),
+    'machine': ('その場所の装置の様子（machines と同じ属性。装置でなければ None）', 'State of the machine at a place (same attributes as machines; None if not a machine)'),
+    'power': ('範囲の電力網のまとめ。.produce・.consume（FE/t）・.stored・.capacity・.percent・.machines・.running・.stalled',
+              'Summary of the power grid in range: .produce, .consume (FE/t), .stored, .capacity, .percent, .machines, .running and .stalled'),
+    'set_power': ('装置の電源を on（True で入・False で切）にする。できたら True', 'Turn a machine on (True) or off (False). True if done'),
+    'reactor': ('P リアクター（炉心制御装置の場所）の様子。.mass・.spin・.output・.stored・.running・.harvest・.spin_target・.feed（なければ None）',
+                'State of the Penrose Reactor whose Core Controller is at p: .mass, .spin, .output, .stored, .running, .harvest, .spin_target and .feed (None if none)'),
+    'set_reactor': ('P リアクターの設定を変える。"spin"（目標の段 0〜4）・"harvest"（回収運転 True / False）・"feed"（ペレットの間隔の秒）。できたら True',
+                    'Change a Penrose Reactor setting: "spin" (target step 0 to 4), "harvest" (harvest mode True or False) or "feed" (pellet interval in seconds). True if done'),
+    'beacon': ('誘引ビーコンの様子。.active・.wave・.core（耐久の割合 0〜100）・.next（次の波までの秒）・.stage・.pos。p を省くと防衛戦をしている近くのビーコン',
+               'State of a Lure Beacon: .active, .wave, .core (integrity, 0 to 100), .next (seconds to the next wave), .stage and .pos. Without p, the nearby beacon under attack'),
+    'emit': ('下の段の面（"north"・"down"・"front"・"back"・"left"・"right"・"all" など。上の面は出せない）からレッドストーン信号（0〜15）を出す',
+             'Emit a redstone signal (0 to 15) from a face of the lower block ("north", "down", "front", "back", "left", "right", "all"...; not the top)'),
+    'order': ('作業指令台（console）へ注文する（物と数）。受け付けたら注文の番号、断られたら None。1秒に1つ、終わっていない注文は4つまで',
+              'Order items from a Work Console (item and count). Returns the order number, or None if refused. One per second, up to 4 unfinished'),
+    'order_status': ('注文の様子: "running"・"completed"・"cancelled"・"failed"（知らない番号なら None）',
+                     'State of an order: "running", "completed", "cancelled" or "failed" (None if unknown)'),
+    'broadcast': ('範囲（r を省くとターミナルの範囲）の自分のアンドロイド（コードで動くもの）へ一斉に知らせを送る。届いた数',
+                  'Send a message to all your androids running code within r (the controller range if omitted). Returns how many got it'),
     'pos': ('座標の場所を作る', 'Make a place from coordinates'),
     'range': ('数の並び（for で使う）', 'A run of numbers (for loops)'),
     'len': ('長さ', 'Length'),
@@ -143,6 +180,12 @@ ERRORS = {
     'unknown_function': ('関数 %s はない', 'Unknown function %s'),
     'unsupported': ('%s は使えない', '%s is not supported'),
     'unterminated_string': ('文字列が閉じていない', 'Unterminated string'),
+    'not_here': ('%s() はここでは使えない（アンドロイドか制御ターミナルのどちらかだけ）', '%s() cannot be used here (androids or Factory Controllers only)'),
+    'out_of_range': ('%s は制御ターミナルの範囲（%s ブロック）の外', '%s is outside the Factory Controller range (%s blocks)'),
+    'bad_side': ('面 %s が分からない（"north"・"down"・"front"・"all" など）', 'Unknown face %s ("north", "down", "front", "all"...)'),
+    'top_covered': ('上の面 %s は画面に覆われていて、信号を出せない（"down"・"front" など、下の段のほかの面から出す）',
+                    'The top face %s is covered by the screen and cannot emit (use "down", "front" or another face of the lower block)'),
+    'bad_setting': ('設定 %s が分からない（"spin"・"harvest"・"feed"）', 'Unknown setting %s ("spin", "harvest" or "feed")'),
 }
 
 UI = {
@@ -222,8 +265,69 @@ UI = {
     'gui.singulo.android_station.program.points.hint': ('場所 p%s: 作業位置カードを入れる。金床で名前を付けると、その名前でも呼べる',
                                                         'Place p%s: insert a Work Location Card. Name it with an anvil to use that name too'),
 }
+UI.update({
+    'gui.singulo.program.tab.watch': ('変数', 'Vars'),
+    'gui.singulo.program.category.control': ('制御ターミナル', 'Factory Controller'),
+    'gui.singulo.program.watch.hand': ('組立ステーションか制御ターミナルの画面の「編集」から開くと、動いているプログラムの変数が出る',
+                                       'Open the editor from Edit on an Android Assembly Station or Factory Controller to watch the variables of the running program'),
+    'gui.singulo.program.watch.empty': ('動いていない（変数はない）', 'Not running (no variables)'),
+    'gui.singulo.program.warn.not_here': ('%s行目: %s() はここでは動かない', 'Line %s: %s() does not run here'),
+    'gui.singulo.program.snippet.for_android': ('アンドロイド用', 'For androids'),
+    'gui.singulo.program.snippet.for_controller': ('制御ターミナル用', 'For Factory Controllers'),
+    'gui.singulo.program.snippet.defense_link.title': ('防衛連携', 'Defense link'),
+    'gui.singulo.program.snippet.defense_link.desc': ('防衛戦のあいだ後ろの面へ信号を出し、ビーコンの耐久が半分を切ったら強い信号と、アンドロイドへの指令（defend）を出す',
+                                                      'Emits a signal from the back during a defense; when the beacon falls below half integrity it emits a strong signal and sends defend to your androids'),
+    'gui.singulo.program.snippet.intercept.title': ('巡回迎撃', 'Patrol and intercept'),
+    'gui.singulo.program.snippet.intercept.desc': ('場所を順に回って近くの敵と戦い、制御ターミナルの指令（defend）を受けたらその場所へ向かう',
+                                                   'Patrols the places in turn fighting nearby enemies, and heads to the spot sent by a Factory Controller (defend)'),
+    'gui.singulo.program.snippet.stock.title': ('在庫監視', 'Stock watch'),
+    'gui.singulo.program.snippet.stock.desc': ('p1 の鉄インゴットが32個を切ったら p2 の作業指令台へ注文し、数を前の面の信号の強さにする',
+                                               'Orders iron ingots from the Work Console at p2 when p1 drops below 32 and shows the amount as a signal from the front'),
+    'gui.singulo.program.snippet.reactor.title': ('P リアクター制御', 'Penrose Reactor control'),
+    'gui.singulo.program.snippet.reactor.desc': ('蓄電が9割を超えたら p1 のリアクターを回収運転に、3割を切ったら発電運転にする。質量が4000を超えたら全部の面へ信号',
+                                                 'Switches the reactor at p1 to harvest mode above 90 percent stored power and back to power mode below 30 percent; signals on all faces when its mass exceeds 4000'),
+    'gui.singulo.program.snippet.stalled.title': ('止まった装置の数', 'Stalled machine count'),
+    'gui.singulo.program.snippet.stalled.desc': ('範囲で止まっている装置の数を、全部の面の信号の強さにする', 'Emits the number of stalled machines in range as a signal on all faces'),
+    'gui.singulo.factory_controller.not_yours': ('この制御ターミナルは、置いた人とその仲間だけが扱える', 'Only the owner of this Factory Controller and their team can use it'),
+    'gui.singulo.factory_controller.card': ('プログラムカードを入れる', 'Insert a Program Card'),
+    'gui.singulo.factory_controller.edit.hint': ('カードのプログラムを書く（ターミナルの場所の名前と、動いている行・変数が出る）',
+                                                 'Edit the card (with the place names of the controller, the running line and the variables)'),
+    'gui.singulo.factory_controller.restart.hint': ('プログラムを最初から動かす（信号の出力も消す）', 'Run the program from the start (also clears the signals)'),
+    'gui.singulo.factory_controller.range': ('範囲: まわり %s ブロック', 'Range: %s blocks around'),
+    'gui.singulo.factory_controller.output': ('%s の面の信号: %s', 'Signal on the %s face: %s'),
+    'gui.singulo.factory_controller.face.north': ('北', 'north'),
+    'gui.singulo.factory_controller.face.south': ('南', 'south'),
+    'gui.singulo.factory_controller.face.east': ('東', 'east'),
+    'gui.singulo.factory_controller.face.west': ('西', 'west'),
+    'gui.singulo.factory_controller.face.up': ('上', 'top'),
+    'gui.singulo.factory_controller.face.down': ('下', 'bottom'),
+    'gui.singulo.factory_controller.status.0': ('動かしていない', 'Not running'),
+    'gui.singulo.factory_controller.status.1': ('%s行目を実行中', 'Running line %s'),
+    'gui.singulo.factory_controller.status.2': ('待っている（%s行目）', 'Waiting (line %s)'),
+    'gui.singulo.factory_controller.status.3': ('終わった', 'Finished'),
+    'gui.singulo.factory_controller.status.4': ('%s行目で誤り', 'Error on line %s'),
+    'gui.singulo.factory_controller.status.5': ('止めている', 'Stopped'),
+    'gui.singulo.factory_controller.status.6': ('カードがない', 'No card'),
+    'gui.singulo.factory_controller.status.7': ('電力がない（下の段へ入れる）', 'No power (feed the lower block)'),
+})
 UI.update({f'program.singulo.fn.{k}': v for k, v in FUNCTIONS.items()})
 UI.update({f'program.singulo.error.{k}': v for k, v in ERRORS.items()})
+
+# 0.26.0 制御ターミナルのページ（プログラムのページの次）
+CONTROLLER_PAGE = (
+    'factory_controller', '制御ターミナル',
+    '制御ターミナルは高さ2ブロックの1つの装置で、下の段がコンピューターの本体、上の段が画面とキーボードです（置くには上に1ブロックの空きが要り、どちらの段を壊しても1つに戻ります）。下の段のどこかの面から電力を入れないと動きません（プログラムが動くあいだ 20 FE/t）。プログラムカードを入れると、アンドロイドと同じ書き方のプログラムを動かします（置いた人と同じチームの人だけが扱えます）。調べられるのは工場モニターと同じ範囲で、16ブロック、そばのサーバーラック1台ごとに8ブロック広がります（4台まで）。場所はアンドロイドと同じく、下の段の作業位置カードの名前か p1〜p8 で呼びます。\n'
+    '調べる: machines() で範囲の装置の一覧（.state・.running・.stalled・.energy など）、machine(p) で1台、power() で電力網のまとめ（.produce・.consume・.stored・.percent）、reactor(p) で P リアクター（.mass・.spin・.output）、beacon() で防衛戦の誘引ビーコン（.wave・.core・.next）、count_at(p, 物) で入れ物の数。\n'
+    '動かす: emit("front", 15) で下の段の面ごとに信号を出し（"north"・"down"・"front"・"back"・"left"・"right"・"all"。上の面は画面に覆われて出せません）、set_power(p, False) で装置の電源を切り、set_reactor(p, "harvest", True) でリアクターの運転を変え、order(p, "iron_ingot", 32) で作業指令台へ注文し（order_status で様子を読む）、broadcast("defend", 場所) で自分のアンドロイドへ一斉に指令を送ります（受ける側は receive("defend")）。\n'
+    '守り: 世界には置いた人の名義で触れ、守られた所・シールドの許可証のない所・読み込まれていない所には触れません（調べると None か 0、操作は False）。動かす手数と値の量はアンドロイドと同じ枠を分け合うので、サーバーは重くなりません。\n'
+    '書く画面: 「例」に防衛連携・巡回迎撃・在庫監視・P リアクター制御のひな形があります。「変数」で動いているプログラムの変数を、誤りは下の段をクリックするか F8 でその行へ飛べます。プログラムカードは、書いたカードと白紙のカードを作業台に並べると写せます（もとのカードは作業台に残ります）。',
+    'Factory Controller',
+    'The Factory Controller is one machine two blocks tall: the computer below, the screen and keyboard on top (it needs a free block above to place, and breaking either half gives the item back). It only runs while power is fed into any face of the lower block (20 FE/t while a program runs). Put a Program Card in it to run a program in the same language as androids (only the player who placed it and their team can use it). It sees the same range as a Factory Monitor: 16 blocks, plus 8 for each nearby Server Rack (up to 4). Places are named like for androids, by the Work Location Cards in the lower row or p1 to p8.\n'
+    'Queries: machines() lists the machines in range (.state, .running, .stalled, .energy...), machine(p) reads one, power() sums up the grid (.produce, .consume, .stored, .percent), reactor(p) reads a Penrose Reactor (.mass, .spin, .output), beacon() reads the Lure Beacon under attack (.wave, .core, .next) and count_at(p, item) counts a container.\n'
+    'Actions: emit("front", 15) outputs a signal per face of the lower block ("north", "down", "front", "back", "left", "right", "all"; the top is covered by the screen), set_power(p, False) switches a machine off, set_reactor(p, "harvest", True) changes how a reactor runs, order(p, "iron_ingot", 32) orders from a Work Console (read it with order_status) and broadcast("defend", place) commands all your androids at once (they read it with receive("defend")).\n'
+    'Safety: it acts as the player who placed it and never touches protected places, places without a shield permit or unloaded places (queries give None or 0, actions False). Programs share the same step and memory budget as androids, so the server stays responsive.\n'
+    'Editor: Examples has templates for defense links, patrol and intercept, stock watch and Penrose Reactor control. Vars shows the variables of the running program, and clicking the bottom bar or pressing F8 jumps to an error. Copy a Program Card by placing a written card and a blank one in a crafting table (the written card stays in the grid).',
+)
 
 # ハンドブックの「アンドロイド」の章の最後に足すページ（tools/guide.py が読む）
 GUIDE_PAGE = (

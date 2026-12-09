@@ -123,6 +123,8 @@ public final class AndroidCatalogGameTests {
         for (var holder : level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
             if (!holder.id().getNamespace().equals(Singulo.MODID)) continue;
             var recipe = holder.value();
+            // 書いたプログラムカードの写し（0.26.0）は、写すカードの中身ごとに結果が違うので、決まった結果を記録する作業の対象外
+            if (recipe instanceof io.github.genichimaruo.singulo.recipe.ProgramCardCopyRecipe) continue;
             var grid = NonNullList.withSize(9, ItemStack.EMPTY);
             int width = recipe instanceof ShapedRecipe shaped ? shaped.getWidth() : 3;
             var ingredients = recipe.getIngredients();

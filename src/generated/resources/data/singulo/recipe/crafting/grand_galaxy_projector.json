@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LAL",
+    "TFT",
+    "PPP"
+  ],
+  "key": {
+    "L": {
+      "item": "singulo:optical_lattice_substrate"
+    },
+    "A": {
+      "item": "singulo:artificial_star_core"
+    },
+    "T": {
+      "item": "singulo:galaxy_projector"
+    },
+    "F": {
+      "item": "singulo:genesis_frame"
+    },
+    "P": {
+      "tag": "c:plates/steel"
+    }
+  },
+  "result": {
+    "id": "singulo:grand_galaxy_projector",
+    "count": 1
+  }
+}

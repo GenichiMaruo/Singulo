@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SKS",
+    "SLS",
+    "S S"
+  ],
+  "key": {
+    "S": {
+      "tag": "c:plates/steel"
+    },
+    "K": {
+      "item": "singulo:basic_circuit"
+    },
+    "L": {
+      "item": "singulo:optical_lattice_substrate"
+    }
+  },
+  "result": {
+    "id": "singulo:telescope_objective",
+    "count": 1
+  }
+}

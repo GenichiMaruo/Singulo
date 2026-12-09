@@ -153,6 +153,7 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
     public void onBroken(Level level) {
         for (int i = 0; i < charge.getSlots(); i++) {
             Block.popResource(level, worldPosition, charge.getStackInSlot(i));
+            charge.setStackInSlot(i, net.minecraft.world.item.ItemStack.EMPTY);
         }
     }
 

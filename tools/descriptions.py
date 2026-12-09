@@ -511,6 +511,8 @@ DESC = {
         'A compact crystal memory holding the design of the Spark Android. Now and then forked lightning flickers through its crystal. Put it in an Android Assembly Station to print that design (it is not used up).'),
     '小型クリスタルメモリ（換装型）': ('換装型アンドロイドの設計を記録した小型クリスタルメモリ。九尾の尾の作りを1本の尾に写したもので、結晶の中を青白い狐火がめぐる。機体格納庫の保管庫を初めて開けると手に入る。組立ステーションに入れると、その型を印刷できる（減らない）。',
         "A compact crystal memory holding the design of the Shift Android, the Nine Tails' tail design copied into a single tail. A pale foxfire circles inside its crystal. Found the first time an Android Hangar's cache is opened. Put it in an Android Assembly Station to print that design (it is not used up)."),
+    '小型クリスタルメモリ（支援型）': ('支援型アンドロイドの設計を記録した小型クリスタルメモリ。結晶の中で、ミントの光の十字がゆっくり脈打つ。拠点防衛戦の10波目以降で指揮官を倒すと、その防衛戦で1つ、ビーコンの報酬の枠に入る。組立ステーションに入れると、その型を印刷できる（減らない）。',
+        'A compact crystal memory holding the design of the Medic Android. A mint cross of light slowly pulses inside its crystal. Defeating a commander at wave 10 or later in a base defense puts one into the beacon\'s reward slots, once per defense. Put it in an Android Assembly Station to print that design (it is not used up).'),
     'アンドロイド遮断ガラス': ('アンドロイドだけが通れないガラス。プレイヤーやほかの生き物はすり抜けられる。同じガラスが隣り合うと縁が消えてつながる。', 'Glass that only androids cannot pass. Players and other creatures go straight through. Joins seamlessly with the same glass next to it.'),
     '模様入りアンドロイド遮断ガラス': ('アンドロイドだけが通れない、模様入りのガラス。', 'Patterned glass that only androids cannot pass.'),
     'アンドロイド透過ガラス': ('アンドロイドだけが通れるガラス。ほかにとってはふつうのガラス。同じガラスが隣り合うと縁が消えてつながる。', 'Glass that only androids can pass; solid for everything else. Joins seamlessly with the same glass next to it.'),
@@ -686,8 +688,8 @@ DESC = {
     '炉心': ('中央動力炉の炉心。電力が戻ると水色に強く光る。', 'The central reactor core. It glows bright cyan once power returns.'),
     'サーバーラック': ('研究所のサーバー。電力があると灯が瞬く。', 'A laboratory server. Its lights blink while powered.'),
     '記録端末': ('研究所に残された端末。右クリックで、残された記録を読める。', 'A terminal left in the laboratory. Use it to read the records left behind.'),
-    '机のモニター': ('研究所の机に置かれた小さなモニター。使うと工場モニターが開き、まわり（16ブロック）の装置の発電・消費・蓄電、止まっている装置とその理由、ドローンの様子が分かる。そばにサーバーラックを置くと、1台ごとに範囲が8ブロック広がる（4台まで）。',
-                'A small monitor from a laboratory desk. Use it to open the factory monitor: power generated, used and stored by machines within 16 blocks, stalled machines and why, and how drones are doing. Each Server Rack placed beside it widens the range by 8 blocks (up to 4).'),
+    '机のモニター': ('研究所の机に置かれた小さなモニター。使うと工場モニターが開き、まわり（16ブロック）の装置の発電・消費・蓄電、止まっている装置とその理由、ドローンの様子が分かる。そばにサーバーラックを置くと、1台ごとに範囲が8ブロック広がる（4台まで）。置いた・使ったモニターは5秒ごとに電力と困りごとを記録してグラフにし、困りごとがあるとレッドストーン信号を、コンパレーターへ困りごとの数を出す。',
+                'A small monitor from a laboratory desk. Use it to open the factory monitor: power generated, used and stored by machines within 16 blocks, stalled machines and why, and how drones are doing. Each Server Rack placed beside it widens the range by 8 blocks (up to 4). A monitor you placed or used records power and problems every 5 seconds as a graph, and while there are problems it emits a redstone signal and gives comparators the number of problems.'),
     'コーヒーメーカー': ('研究所の給湯室のコーヒーメーカー。カカオ豆を入れると3杯分のコーヒーを淹れ、ガラス瓶でくめる。研究所のものは、はじめから淹れてある。', 'The laboratory break-room coffee maker. Add cocoa beans to brew three cups, then fill glass bottles from the pot. The ones in the laboratory already have coffee in them.'),
     '自動販売機': ('研究所の飲み物の自動販売機（2ブロックの高さ）。エメラルドを持って正面の列のボタンを押すと、缶ソーダ（1）・スポーツドリンク（1）・エナジードリンク（2）が買える。研究所のものは、施設の電力が戻ると動き出す。', 'A laboratory drinks vending machine (two blocks tall). Hold emeralds and press the button under a column to buy Canned Soda (1), Sports Drink (1) or Energy Drink (2). The ones in the laboratory start working once facility power is restored.'),
     '書類の山': ('机に積まれたままの書類。', 'Papers left piled on a desk.'),
@@ -1019,6 +1021,8 @@ SUMMARY = {
         'The design for printing Spark Androids.'),
     '小型クリスタルメモリ（換装型）': ('換装型アンドロイドを印刷できる設計。',
         'The design for printing Shift Androids.'),
+    '小型クリスタルメモリ（支援型）': ('支援型アンドロイドを印刷できる設計。',
+        'The design for printing Medic Androids.'),
     'アンドロイド遮断ガラス': ('アンドロイドだけが通れないガラス。',
         'Glass that only androids cannot pass.'),
     'アンドロイド透過ガラス': ('アンドロイドだけが通れるガラス。',
@@ -1198,3 +1202,13 @@ SUMMARY.update(_UPGRADE_SUMMARY)
 from raid_content import DESC as _RAID_DESC, SUMMARY as _RAID_SUMMARY
 DESC.update(_RAID_DESC)
 SUMMARY.update(_RAID_SUMMARY)
+
+# 0.26.0 銀河ホロ投影台・天文観測所
+from astro_content import DESC as _ASTRO_DESC, SUMMARY as _ASTRO_SUMMARY
+DESC.update(_ASTRO_DESC)
+SUMMARY.update(_ASTRO_SUMMARY)
+
+# 0.26.0 重力リフトほか
+from infra_content import DESC as _INFRA_DESC, SUMMARY as _INFRA_SUMMARY
+DESC.update(_INFRA_DESC)
+SUMMARY.update(_INFRA_SUMMARY)

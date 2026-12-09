@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class SodiumRayleighShaderMixin {
     @Unique private static boolean singulo$warnedAboutLightmap;
 
-    @Inject(method = "getShaderSource", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "getShaderSource", at = @At("RETURN"), cancellable = true, require = 0)
     private static void singulo$sampleNoon(ResourceLocation name, CallbackInfoReturnable<String> ci) {
         if (!name.getNamespace().equals("sodium") || !name.getPath().equals("blocks/block_layer_opaque.vsh")) return;
         String original = ci.getReturnValue();

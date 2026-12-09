@@ -407,6 +407,7 @@ public class FoodPrinterBlockEntity extends BlockEntity implements AbstractMachi
     public void onBroken(Level level) {
         for (int i = 0; i < SLOTS; i++) {
             Block.popResource(level, worldPosition, items.getStackInSlot(i));
+            items.setStackInSlot(i, ItemStack.EMPTY);
         }
     }
 
