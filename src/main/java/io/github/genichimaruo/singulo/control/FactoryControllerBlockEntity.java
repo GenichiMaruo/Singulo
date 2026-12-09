@@ -54,6 +54,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
@@ -67,6 +68,9 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  *   <li>世界には持ち主の名義で触れる（{@code level.mayInteract}、シールドの許可証 {@link ShieldTowerBlockEntity#locked}、
  *       ほかの mod の守りの {@code RightClickBlock}）。読み込まれていない場所は読み込まず、調べると None・0、操作は False。</li>
  *   <li>持ち主のいないターミナルは動かない（最初に開いた人が持ち主になる）。</li>
+ *   <li>プログラムが動くあいだ、1 tick に {@value #USE_FE} FE を使う。電力は下の段のどの面からでも入れる（{@value #CAPACITY} FE までためる）。
+ *       足りなければ止まって待つ（{@link #S_NO_POWER}。出している信号はそのまま）。</li>
+ *   <li>信号は下の段の上の面からは出さない（画面に覆われている）。"up" は {@code top_covered} の誤り。</li>
  *   <li>プログラムの変数は保存しない。読み込み直すと最初から動く。信号の出力と、出した注文の受付番号は保存する。</li>
  * </ul>
  */
@@ -74,9 +78,11 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
         AbstractMachineBlock.BreakListener, MachineReport.Source, Vm.Host {
     public static final int SLOT_PROGRAM = 0, POINTS = 8, SLOTS = 1 + POINTS;
     /** 画面へ送る数（ContainerData）。 */
-    public static final int D_STATUS = 0, D_LINE = 1, D_RANGE = 2, D_RACKS = 3, D_ENABLED = 4, D_OUT_LO = 5, D_OUT_HI = 6, D_COUNT = 7;
+    public static final int D_STATUS = 0, D_LINE = 1, D_RANGE = 2, D_RACKS = 3, D_ENABLED = 4, D_OUT_LO = 5, D_OUT_HI = 6, D_ENERGY = 7, D_COUNT = 8;
     /** 様子。 */
-    public static final int S_NONE = 0, S_RUNNING = 1, S_WAITING = 2, S_DONE = 3, S_ERROR = 4, S_OFF = 5, S_NO_CARD = 6;
+    public static final int S_NONE = 0, S_RUNNING = 1, S_WAITING = 2, S_DONE = 3, S_ERROR = 4, S_OFF = 5, S_NO_CARD = 6, S_NO_POWER = 7;
+    /** 電力: ためられる量・1 tick に受け取る量・動くあいだ 1 tick に使う量（画面へは16bitで送るので 32767 未満）。 */
+    public static final int CAPACITY = 20_000, MAX_INTAKE = 1_000, USE_FE = 20;
     public static final int BUTTON_RESTART = 0, BUTTON_TOGGLE = 1, BUTTON_WATCH_ON = 2, BUTTON_WATCH_OFF = 3;
     /** 装置の一覧・電力のまとめを取り直す間隔（同じ秒のうちは写しを返す）。 */
     static final int SCAN_TICKS = 20;
@@ -140,6 +146,45 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
     private Scan scan;
     private int racks;
     private long lastOrder = Long.MIN_VALUE / 2, lastButton = Long.MIN_VALUE / 2;
+    private int stored;
+
+    /** 受け取るだけの電力の入口（下の段のどの面からでも）。 */
+    private final IEnergyStorage energy = new IEnergyStorage() {
+        @Override
+        public int receiveEnergy(int amount, boolean simulate) {
+            int take = Math.max(0, Math.min(Math.min(amount, MAX_INTAKE), CAPACITY - stored));
+            if (!simulate && take > 0) {
+                stored += take;
+                setChanged();
+            }
+            return take;
+        }
+
+        @Override
+        public int extractEnergy(int amount, boolean simulate) {
+            return 0;
+        }
+
+        @Override
+        public int getEnergyStored() {
+            return stored;
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            return CAPACITY;
+        }
+
+        @Override
+        public boolean canExtract() {
+            return false;
+        }
+
+        @Override
+        public boolean canReceive() {
+            return true;
+        }
+    };
 
     /** 範囲の装置の写し（1秒ごとに取り直す）。 */
     record Scan(List<Values.Info> machines, Values.Info power) {}
@@ -155,6 +200,7 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
                 case D_ENABLED -> enabled ? 1 : 0;
                 case D_OUT_LO -> outputs[0] | outputs[1] << 4 | outputs[2] << 8;
                 case D_OUT_HI -> outputs[3] | outputs[4] << 4 | outputs[5] << 8;
+                case D_ENERGY -> stored;
                 default -> 0;
             };
         }
@@ -170,6 +216,14 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
 
     public FactoryControllerBlockEntity(BlockPos pos, BlockState state) {
         super(SinguloBlockEntities.FACTORY_CONTROLLER.get(), pos, state);
+    }
+
+    public IEnergyStorage energy() {
+        return energy;
+    }
+
+    public int stored() {
+        return stored;
     }
 
     // ------------------------------------------------------------------ 持ち主・中身
@@ -381,6 +435,7 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
         if (!enabled) return S_OFF;
         if (finishedLine > 0) return S_DONE;
         if (vm == null && !pendingCompile) return S_NONE;
+        if (stored < USE_FE) return S_NO_POWER;
         return waitTicks > 0 ? S_WAITING : S_RUNNING;
     }
 
@@ -435,6 +490,10 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
 
     private void run(ServerLevel level) {
         if (owner == null || !enabled || vm == null && !pendingCompile) return;
+        // 電力がなければ止まって待つ（使うのは動くときだけ）
+        if (stored < USE_FE) return;
+        stored -= USE_FE;
+        setChanged();
         ProgramServerBudget budget = ProgramServerBudget.get(level.getServer());
         int tick = level.getServer().getTickCount();
         if (pendingCompile) {
@@ -845,10 +904,14 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
         if (changed) signalChanged();
     }
 
+    /** 信号を出せる面（上の面は画面に覆われている）。 */
+    private static final List<Direction> ALL_FACES = List.of(Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST);
+
     private List<Direction> faces(String side) {
         Direction facing = getBlockState().hasProperty(AbstractMachineBlock.FACING) ? getBlockState().getValue(AbstractMachineBlock.FACING) : Direction.NORTH;
         return switch (side.toLowerCase(java.util.Locale.ROOT)) {
-            case "all" -> List.of(Direction.values());
+            case "all" -> ALL_FACES;
+            case "up" -> throw new ProgramError("top_covered", Values.repr(side));
             case "front" -> List.of(facing);
             case "back" -> List.of(facing.getOpposite());
             case "left" -> List.of(facing.getClockWise());
@@ -856,6 +919,7 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
             default -> {
                 Direction d = Direction.byName(side.toLowerCase(java.util.Locale.ROOT));
                 if (d == null) throw new ProgramError("bad_side", Values.repr(side));
+                if (d == Direction.UP) throw new ProgramError("top_covered", Values.repr(side));
                 yield List.of(d);
             }
         };
@@ -958,11 +1022,12 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
             case S_RUNNING, S_WAITING -> MachineReport.State.RUN;
             case S_ERROR -> MachineReport.State.WARN;
             case S_OFF -> MachineReport.State.OFF;
+            case S_NO_POWER -> MachineReport.State.NO_POWER;
             default -> MachineReport.State.IDLE;
         };
         Component label = s == S_ERROR && failure != null ? failure.describe()
                 : Component.translatable("gui.singulo.factory_controller.status." + s, line());
-        return MachineReport.simple(state, label, 0, 0);
+        return MachineReport.simple(state, label, stored, CAPACITY);
     }
 
     // ------------------------------------------------------------------ 保存
@@ -973,6 +1038,7 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
         if (owner != null) tag.putUUID("owner", owner);
         tag.putBoolean("enabled", enabled);
         tag.putIntArray("outputs", outputs);
+        tag.putInt("energy", stored);
         tag.put("items", items.serializeNBT(registries));
         ListTag list = new ListTag();
         for (Pending p : orders) {
@@ -994,6 +1060,9 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
         enabled = !tag.contains("enabled") || tag.getBoolean("enabled");
         int[] out = tag.getIntArray("outputs");
         for (int i = 0; i < outputs.length; i++) outputs[i] = i < out.length ? Math.clamp(out[i], 0, 15) : 0;
+        // 上の面は出さない（2ブロックになる前の世界で "up" に出していた信号も消す）
+        outputs[Direction.UP.get3DDataValue()] = 0;
+        stored = Math.clamp(tag.getInt("energy"), 0, CAPACITY);
         if (tag.contains("items", Tag.TAG_COMPOUND)) {
             ItemStackHandler loaded = new ItemStackHandler(SLOTS);
             loaded.deserializeNBT(registries, tag.getCompound("items"));
@@ -1031,6 +1100,11 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
     /** テスト用: 今の設定ですぐ訳して動かせるようにする（次の tick を待たない）。 */
     public void configureForTest() {
         configure();
+    }
+
+    /** テスト用: ためている電力を決める。 */
+    public void setStoredForTest(int fe) {
+        stored = Math.clamp(fe, 0, CAPACITY);
     }
 
     /** テスト用: 1 tick ぶん動かす。 */

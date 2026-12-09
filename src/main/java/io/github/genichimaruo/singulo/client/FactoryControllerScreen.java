@@ -18,13 +18,13 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * 制御ターミナルの画面（0.26.0）。ヘッダーの電源で動かす・止める。左にプログラムカードと「編集」「もう一度」、その下に場所の
- * 作業位置カード8枚。右に様子（行・最後の言葉か誤り）、範囲とサーバーラック、面ごとの信号の強さ。
+ * 作業位置カード8枚。右に様子（行・最後の言葉か誤り）、範囲とサーバーラック、電力、下の段の面ごとの信号の強さ（上の面は画面に覆われて出さない）。
  */
 public class FactoryControllerScreen extends FramedScreen<FactoryControllerMenu> {
     private static final int EDIT_X = 32, EDIT_Y = 23, EDIT_W = 44, BTN_H = 18, RESTART_X = 78, RESTART_W = 18;
     private static final int INFO_X = 102, INFO_Y = 24, INFO_W = 84;
     private static final int FACE_Y = 72, FACE_W = 13, FACE_H = 12;
-    private static final Direction[] FACES = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.UP, Direction.DOWN};
+    private static final Direction[] FACES = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.DOWN};
 
     public FactoryControllerScreen(FactoryControllerMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, FactoryControllerMenu.WIDTH, FactoryControllerMenu.HEIGHT);
@@ -62,6 +62,7 @@ public class FactoryControllerScreen extends FramedScreen<FactoryControllerMenu>
             case FactoryControllerBlockEntity.S_RUNNING, FactoryControllerBlockEntity.S_WAITING -> Panel.Status.RUN;
             case FactoryControllerBlockEntity.S_ERROR -> Panel.Status.WARN;
             case FactoryControllerBlockEntity.S_OFF -> Panel.Status.OFF;
+            case FactoryControllerBlockEntity.S_NO_POWER -> Panel.Status.WARN;
             default -> Panel.Status.IDLE;
         };
     }
@@ -77,6 +78,7 @@ public class FactoryControllerScreen extends FramedScreen<FactoryControllerMenu>
         return switch (value(FactoryControllerBlockEntity.D_STATUS)) {
             case FactoryControllerBlockEntity.S_RUNNING, FactoryControllerBlockEntity.S_WAITING -> GuiSkin.OK;
             case FactoryControllerBlockEntity.S_ERROR -> GuiSkin.BAD;
+            case FactoryControllerBlockEntity.S_NO_POWER -> GuiSkin.WARN;
             default -> GuiSkin.IDLE;
         };
     }
@@ -157,6 +159,10 @@ public class FactoryControllerScreen extends FramedScreen<FactoryControllerMenu>
                 List.of(Component.translatable("gui.singulo.factory_controller.range", range),
                         Component.translatable("gui.singulo.monitor.range.tip", racks, FactoryMonitor.MAX_RACKS, FactoryMonitor.RACK_RANGE,
                                 FactoryMonitor.RACK_REACH)));
+        // 電力（下の段のどの面からでも入る）
+        int stored = value(FactoryControllerBlockEntity.D_ENERGY);
+        statBar(g, INFO_X, INFO_Y + 37, Panel.Icon.BOLT, Panel.GLOW, INFO_W - 12, stored / (double) FactoryControllerBlockEntity.CAPACITY,
+                Panel.GLOW, Panel.energyLines(stored, FactoryControllerBlockEntity.CAPACITY));
         // 面ごとの信号（emit で決めた強さ）
         int lo = value(FactoryControllerBlockEntity.D_OUT_LO), hi = value(FactoryControllerBlockEntity.D_OUT_HI);
         for (int i = 0; i < FACES.length; i++) {

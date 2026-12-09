@@ -3,6 +3,7 @@
     {
       "when": {
         "facing": "north",
+        "half": "lower",
         "lit": "false"
       },
       "apply": {
@@ -12,6 +13,7 @@
     {
       "when": {
         "facing": "north",
+        "half": "lower",
         "lit": "true"
       },
       "apply": {
@@ -20,7 +22,28 @@
     },
     {
       "when": {
+        "facing": "north",
+        "half": "upper",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "singulo:block/factory_controller_top"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "half": "upper",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "singulo:block/factory_controller_top_on"
+      }
+    },
+    {
+      "when": {
         "facing": "east",
+        "half": "lower",
         "lit": "false"
       },
       "apply": {
@@ -31,6 +54,7 @@
     {
       "when": {
         "facing": "east",
+        "half": "lower",
         "lit": "true"
       },
       "apply": {
@@ -40,7 +64,30 @@
     },
     {
       "when": {
+        "facing": "east",
+        "half": "upper",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "singulo:block/factory_controller_top",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "half": "upper",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "singulo:block/factory_controller_top_on",
+        "y": 90
+      }
+    },
+    {
+      "when": {
         "facing": "south",
+        "half": "lower",
         "lit": "false"
       },
       "apply": {
@@ -51,16 +98,40 @@
     {
       "when": {
         "facing": "south",
+        "half": "lower",
         "lit": "true"
       },
       "apply": {
         "model": "singulo:block/factory_controller_on",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "half": "upper",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "singulo:block/factory_controller_top",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "half": "upper",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "singulo:block/factory_controller_top_on",
         "y": 180
       }
     },
     {
       "when": {
         "facing": "west",
+        "half": "lower",
         "lit": "false"
       },
       "apply": {
@@ -71,10 +142,33 @@
     {
       "when": {
         "facing": "west",
+        "half": "lower",
         "lit": "true"
       },
       "apply": {
         "model": "singulo:block/factory_controller_on",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "half": "upper",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "singulo:block/factory_controller_top",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "half": "upper",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "singulo:block/factory_controller_top_on",
         "y": 270
       }
     }

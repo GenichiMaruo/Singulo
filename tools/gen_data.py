@@ -3899,6 +3899,8 @@ def tags():
     blocks_extra5.loot(write_json, DATA)
     import blocks_extra6
     blocks_extra6.loot(write_json, DATA)
+    import control_models
+    control_models.loot(write_json, DATA)   # 制御ターミナル: 下の段だけが落とす（0.26.0）
     import lab_blocks
     lab_blocks.loot(write_json, DATA)
     import building_variants

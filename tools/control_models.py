@@ -1,108 +1,272 @@
 """制御ターミナル（0.26.0）の立体モデルと絵。
 
-拠点防衛戦の設備（raid_models）と同じ鋼の板と光る面の道具で組む。gen_data の一般の生成のあとに models() を呼ぶ。
-北（z=0）を正面にして組み、ブロックの向き（facing）で y 軸に回す。動いているあいだ（lit）は画面が光る。
+高さ2ブロックの1つの装置。下の段はコンピューターの本体（机の下の箱。前に差し込み口と灯、左右に信号の口、背に電源の口）、
+上の段は机の上の画面とキーボード。拠点防衛戦の設備（raid_models）と同じ鋼の色で組む。gen_data の一般の生成のあとに models() を呼ぶ。
+
+- 北（z=0）を正面にして組み、ブロックの向き（facing）で y 軸に回す。動いているあいだ（lit）は画面・前の灯・信号の口が光る。
+- 部品は整数の画素の箱だけで組み、重ねない（どの面も同じ平面で重ならない）。UV は箱の位置から自動で取るので、
+  絵は「その面を正面から見た立面図」として描く（列 u が見える左右、行 v が高さ。1画素 = 1/16 ブロック）。
+- 戦利品表は下の段だけがアイテムを落とす（loot()。gen_data が一般の表のあとに呼んで上書きする）。
 """
 import random
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from raid_models import (FACINGS, MODID, STEEL, STEEL_DARK, STEEL_LIGHT, TEAL, UP_SIDES, bevel, box, model, noise_fill,
-                         rgba, shade)
+from raid_models import FACINGS, MODID, STEEL, STEEL_DARK, STEEL_LIGHT, TEAL, box, noise_fill, rgba, shade
 
 CUSTOM_BLOCKS = {'factory_controller'}
 
+SIDES = ('north', 'east', 'south', 'west')
+UP_SIDES = SIDES + ('up',)
+CASE = (58, 63, 74)
+DESK = (86, 92, 104)
+AMBER = (255, 190, 70)
+SIGNAL_ON, SIGNAL_OFF = (236, 64, 50), (78, 30, 28)
+
+
+def _px(d, x, y, c):
+    d.point((x, y), fill=rgba(c))
+
+
+def _rect(d, x0, y0, x1, y1, c):
+    d.rectangle([x0, y0, x1, y1], fill=rgba(c))
+
+
+# ---------------------------------------------------------------- 下の段（本体）
+
+def tex_case_front(on):
+    """本体の前（x 1〜15・y 1〜14 → u 1〜14・v 2〜14）: 上に2つの差し込み口、動作の灯の並び、電源の釦、下に吸気の格子。"""
+    im = noise_fill(16, CASE, 61, 4)
+    d = ImageDraw.Draw(im)
+    _rect(d, 1, 2, 14, 2, STEEL_LIGHT)                       # 上の縁
+    for y in (4, 7):                                         # 差し込み口
+        _rect(d, 3, y, 12, y + 1, STEEL_DARK)
+        _rect(d, 4, y, 11, y, (20, 22, 28))
+        _px(d, 11, y + 1, TEAL if on else (40, 58, 52))
+    for i, x in enumerate(range(3, 9, 2)):                   # 動作の灯
+        c = (shade(TEAL, 1.0) if i != 1 else AMBER) if on else (36, 42, 44)
+        _px(d, x, 9, c)
+    _rect(d, 11, 9, 12, 10, STEEL_DARK)                      # 電源の釦
+    _px(d, 11, 9, TEAL if on else STEEL)
+    for y in range(11, 14):                                  # 吸気の格子
+        _rect(d, 3, y, 12, y, (22, 24, 30) if y % 2 else STEEL)
+    _rect(d, 1, 14, 14, 14, STEEL_DARK)                      # 下の縁
+    return im
+
+
+def tex_case_side(on):
+    """本体の横（z 2〜15 → u 1〜14・v 2〜14）: 放熱の格子と、まん中の信号の口（赤い灯）。"""
+    im = noise_fill(16, CASE, 63, 4)
+    d = ImageDraw.Draw(im)
+    _rect(d, 1, 2, 14, 2, STEEL_LIGHT)
+    for y in range(4, 13, 2):
+        _rect(d, 2, y, 5, y, (22, 24, 30))
+        _rect(d, 10, y, 13, y, (22, 24, 30))
+    _rect(d, 6, 6, 9, 10, (24, 26, 32))                      # 信号の口
+    _rect(d, 7, 7, 8, 9, SIGNAL_ON if on else SIGNAL_OFF)
+    _px(d, 7, 7, (255, 170, 150) if on else (100, 44, 40))
+    _rect(d, 1, 14, 14, 14, STEEL_DARK)
+    return im
+
+
+def tex_case_back():
+    """本体の背（u 1〜14・v 2〜14）: 排気の扇と、下の電源の口（黄の縁）。"""
+    im = noise_fill(16, CASE, 65, 4)
+    d = ImageDraw.Draw(im)
+    _rect(d, 1, 2, 14, 2, STEEL_LIGHT)
+    d.ellipse([3, 3, 10, 10], fill=rgba((22, 24, 30)), outline=rgba(STEEL_LIGHT))
+    d.line([(4, 4), (9, 9)], fill=rgba(STEEL))
+    d.line([(4, 9), (9, 4)], fill=rgba(STEEL))
+    _rect(d, 11, 4, 13, 9, STEEL_DARK)                       # 信号の口
+    _rect(d, 12, 5, 12, 8, SIGNAL_OFF)
+    _rect(d, 4, 11, 11, 13, AMBER)                           # 電源の口
+    _rect(d, 5, 12, 10, 12, (30, 26, 18))
+    _px(d, 6, 12, (90, 70, 30))
+    _px(d, 9, 12, (90, 70, 30))
+    _rect(d, 1, 14, 14, 14, STEEL_DARK)
+    return im
+
+
+def tex_desk_side():
+    """机の板の縁（y 14〜16 → v 0〜1）: 明るい天板の縁と暗い下の縁。"""
+    im = noise_fill(16, DESK, 67, 3)
+    d = ImageDraw.Draw(im)
+    _rect(d, 0, 0, 15, 0, shade(DESK, 1.35))
+    _rect(d, 0, 1, 15, 1, shade(DESK, 0.7))
+    return im
+
+
+def tex_desk_top():
+    """机の天板: 縁どりと、まん中の敷き物。"""
+    im = noise_fill(16, DESK, 69, 3)
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 15, 15], outline=rgba(shade(DESK, 1.3)))
+    _rect(d, 1, 0, 14, 7, shade(DESK, 0.6))                  # キーボードの敷き物（z 1〜6 のまわり1画素）
+    return im
+
+
+def tex_case_dark():
+    """台座と下の面。"""
+    return noise_fill(16, STEEL_DARK, 71, 3)
+
+
+# ---------------------------------------------------------------- 上の段（画面とキーボード）
 
 def tex_screen(on):
-    """画面: 暗い地にプログラムの行（字下げのある短い線）と、実行中の行の明るい帯。消えたときは暗い。"""
+    """画面（x 2〜14・y 5〜14 → u 2〜13・v 2〜10）: 暗い地にプログラムの行と、実行中の行の帯。消えたときは暗い。"""
     im = Image.new('RGBA', (16, 16), rgba((10, 14, 16) if on else (14, 16, 20)))
     d = ImageDraw.Draw(im)
     rnd = random.Random(26)
-    for i, y in enumerate(range(2, 14, 2)):
-        indent = (0, 2, 2, 4, 2, 0)[i % 6]
-        length = rnd.randint(4, 10 - indent)
-        if on:
-            c = shade(TEAL, 1.0) if i == 2 else shade(TEAL, 0.55)
-        else:
-            c = (34, 44, 46)
-        if on and i == 2:
-            d.line([(1, y), (14, y)], fill=rgba(shade(TEAL, 0.25)))
-        d.line([(2 + indent, y), (2 + indent + length, y)], fill=rgba(c))
-    d.rectangle([0, 0, 15, 15], outline=rgba((24, 28, 34)))
+    for i, y in enumerate(range(3, 11, 2)):
+        indent = (0, 2, 2, 0)[i]
+        length = rnd.randint(3, 8 - indent)
+        if on and i == 1:
+            _rect(d, 2, y, 13, y, shade(TEAL, 0.25))
+        c = (shade(TEAL, 1.0) if i == 1 else shade(TEAL, 0.55)) if on else (34, 44, 46)
+        _rect(d, 3 + indent, y, 3 + indent + length, y, c)
+    return im
+
+
+def tex_bezel():
+    """画面の枠と背の箱。"""
+    im = noise_fill(16, STEEL_DARK, 73, 3)
+    d = ImageDraw.Draw(im)
+    _rect(d, 0, 0, 15, 0, STEEL)
     return im
 
 
 def tex_keys():
-    """入力の台: 鋼の地に小さなキーの並び。"""
-    im = noise_fill(16, STEEL_DARK, 41, 4)
+    """キーボードの上（x 2〜14・z 1〜6 → u 2〜13・v 1〜5）: 3段のキーと長い空白のキー。"""
+    im = noise_fill(16, (30, 33, 40), 75, 3)
     d = ImageDraw.Draw(im)
-    for y in range(3, 13, 3):
-        for x in range(2, 14, 3):
-            d.rectangle([x, y, x + 1, y + 1], fill=rgba(STEEL_LIGHT if (x + y) % 2 else STEEL))
-    bevel(im, STEEL, (20, 22, 28))
+    for v in (1, 2, 3):
+        for u in range(2, 14):
+            if (u + v) % 2 == 0:
+                _px(d, u, v, STEEL_LIGHT)
+            else:
+                _px(d, u, v, STEEL)
+    _rect(d, 5, 4, 10, 4, STEEL_LIGHT)                       # 空白のキー
+    _px(d, 12, 4, TEAL)
     return im
 
 
-def tex_port(on):
-    """面ごとの信号の口: 鋼の枠に赤い灯（動いていないときは暗い）。"""
-    im = noise_fill(16, STEEL, 43, 4)
-    d = ImageDraw.Draw(im)
-    d.rectangle([3, 3, 12, 12], fill=rgba((24, 26, 32)))
-    d.rectangle([5, 5, 10, 10], fill=rgba((230, 60, 48) if on else (70, 26, 24)))
-    d.rectangle([6, 6, 7, 7], fill=rgba((255, 170, 150) if on else (96, 40, 36)))
-    bevel(im, STEEL_LIGHT, STEEL_DARK)
-    return im
+def tex_light(on):
+    """画面の上の灯。"""
+    return Image.new('RGBA', (16, 16), rgba(shade(TEAL, 1.0) if on else (34, 52, 48)))
 
 
-def terminal(on):
-    """制御ターミナル: 台座、胴（左右に放熱、まわりに信号の口）、前に傾いた入力の台、上に立つ画面と枠、背の配線の箱。"""
-    tx = {'panel': 'raid_panel', 'dark': 'raid_dark', 'vent': 'raid_vent', 'keys': 'controller_keys',
-          'screen': 'controller_screen' if on else 'controller_screen_off', 'port': 'controller_port' if on else 'controller_port_off',
-          'glow': 'raid_glow_teal' if on else 'raid_glow_teal_off'}
+# ---------------------------------------------------------------- モデル
+
+def lower(on):
+    """下の段: 台座、本体の箱（前・横・背の絵）、机の板。"""
+    tx = {'front': 'controller_case_front' + ('' if on else '_off'), 'side': 'controller_case_side' + ('' if on else '_off'),
+          'back': 'controller_case_back', 'dark': 'controller_case_dark', 'desk': 'controller_desk_side', 'top': 'controller_desk_top'}
     els = [
-        box((1, 0, 1), (15, 2, 15), 'panel'),                                                   # 台座
-        box((2, 2, 4), (14, 8, 14), 'dark', faces=UP_SIDES, per_face={'east': 'vent', 'west': 'vent', 'north': 'port', 'south': 'port'}),
-        box((2, 8, 2), (14, 9, 9), 'panel', faces=UP_SIDES),                                    # 入力の台の受け
-        box((2.5, 9, 2.5), (13.5, 9.5, 8.5), 'keys', faces=UP_SIDES),                           # 入力の台
-        box((2, 8, 9), (14, 16, 12), 'panel', faces=UP_SIDES),                                  # 画面の枠
-        box((3, 9, 8.8), (13, 15, 9), 'screen', faces=('north',), glow=on),                     # 画面
-        box((3, 15.2, 8.8), (13, 15.6, 9), 'glow', faces=('north',), glow=on),                  # 画面の上の灯
-        box((4, 8, 12), (12, 14, 14.5), 'dark', faces=UP_SIDES, per_face={'south': 'vent'}),    # 背の配線の箱
-        box((0.8, 3, 7), (2, 6, 11), 'port', faces=UP_SIDES),                                   # 左右の信号の口
-        box((14, 3, 7), (15.2, 6, 11), 'port', faces=UP_SIDES),
+        box((1, 0, 1), (15, 1, 15), 'dark', faces=SIDES + ('up', 'down')),                             # 台座
+        box((1, 1, 2), (15, 14, 15), 'side', faces=SIDES, per_face={'north': 'front', 'south': 'back'}),  # 本体の箱
+        box((0, 14, 0), (16, 16, 16), 'desk', per_face={'up': 'top', 'down': 'dark'}),                 # 机の板
     ]
-    return model(tx, els, 'raid_panel')
+    return {'parent': 'minecraft:block/block', 'ambientocclusion': False,
+            'textures': {**{k: f'{MODID}:block/{v}' for k, v in tx.items()}, 'particle': f'{MODID}:block/controller_case_side_off'},
+            'elements': els}
 
 
-BUILDERS = {'factory_controller': terminal}
+def upper_elements(on, dy=0):
+    """上の段の部品（dy だけ上へずらす。アイテムのモデルで下の段に重ねるため）。"""
+    def b(frm, to, tex, **kw):
+        return box((frm[0], frm[1] + dy, frm[2]), (to[0], to[1] + dy, to[2]), tex, **kw)
+    glow = {'glow': on}
+    return [
+        b((2, 0, 1), (14, 1, 6), 'base', faces=UP_SIDES, per_face={'up': 'keys'}),                  # キーボード
+        b((5, 0, 8), (11, 1, 13), 'bezel', faces=UP_SIDES),                                          # 画面の足
+        b((7, 1, 11), (9, 5, 12), 'bezel', faces=SIDES),                                             # 首（背の板の下）
+        b((1, 4, 9), (2, 15, 11), 'bezel', faces=SIDES + ('up', 'down')),                            # 枠: 左
+        b((14, 4, 9), (15, 15, 11), 'bezel', faces=SIDES + ('up', 'down')),                          # 枠: 右
+        b((2, 4, 9), (14, 5, 11), 'bezel', faces=('north', 'up', 'down', 'south')),                  # 枠: 下
+        b((2, 14, 9), (14, 15, 11), 'bezel', faces=('north', 'up', 'down', 'south')),                # 枠: 上
+        b((2, 5, 10), (14, 14, 11), 'screen', faces=('north',), **glow),                             # 画面（1画素くぼむ）
+        b((2, 5, 11), (14, 14, 12), 'bezel', faces=('east', 'south', 'west', 'up', 'down')),         # 画面の背の板
+        b((4, 6, 12), (12, 12, 13), 'bezel', faces=('east', 'south', 'west', 'up', 'down')),         # 背の箱
+        b((7, 15, 9), (9, 16, 11), 'light', faces=UP_SIDES, **glow),                                 # 上の灯
+    ]
+
+
+def upper_textures(on):
+    return {'base': 'controller_case_dark', 'keys': 'controller_keys', 'bezel': 'controller_bezel',
+            'screen': 'controller_screen' if on else 'controller_screen_off',
+            'light': 'controller_light' if on else 'controller_light_off'}
+
+
+def upper(on):
+    tx = upper_textures(on)
+    return {'parent': 'minecraft:block/block', 'ambientocclusion': False,
+            'textures': {**{k: f'{MODID}:block/{v}' for k, v in tx.items()}, 'particle': f'{MODID}:block/controller_bezel'},
+            'elements': upper_elements(on)}
+
+
+def item_model():
+    """手に持つ形: 下の段と上の段を重ね（灯の点いた姿）、2ブロックの高さに合わせて小さくする。"""
+    low = lower(True)
+    tx = dict(low['textures'])
+    tx.update({k: f'{MODID}:block/{v}' for k, v in upper_textures(True).items()})
+    s = lambda k: [k, k, k]  # noqa: E731
+    return {'parent': 'minecraft:block/block', 'ambientocclusion': False, 'gui_light': 'side', 'textures': tx,
+            'elements': low['elements'] + upper_elements(True, 16),
+            'display': {
+                'gui': {'rotation': [30, 225, 0], 'translation': [0, -3, 0], 'scale': s(0.36)},
+                'ground': {'rotation': [0, 0, 0], 'translation': [0, 1, 0], 'scale': s(0.16)},
+                'fixed': {'rotation': [0, 0, 0], 'translation': [0, -4, 0], 'scale': s(0.36)},
+                'head': {'rotation': [0, 0, 0], 'translation': [0, 6, 0], 'scale': s(0.5)},
+                'thirdperson_righthand': {'rotation': [75, 45, 0], 'translation': [0, 1, 0], 'scale': s(0.22)},
+                'thirdperson_lefthand': {'rotation': [75, 45, 0], 'translation': [0, 1, 0], 'scale': s(0.22)},
+                'firstperson_righthand': {'rotation': [0, 45, 0], 'translation': [0, -2, 0], 'scale': s(0.24)},
+                'firstperson_lefthand': {'rotation': [0, 225, 0], 'translation': [0, -2, 0], 'scale': s(0.24)},
+            }}
 
 
 def models(ctx):
     import art16
-    from raid_models import tex_glow
     write = ctx['write_json']
     assets = Path(ctx['ASSETS'])
     tb = assets / 'textures' / 'block'
     textures = {
-        'controller_screen': tex_screen(True), 'controller_screen_off': tex_screen(False), 'controller_keys': tex_keys(),
-        'controller_port': tex_port(True), 'controller_port_off': tex_port(False),
-        'raid_glow_teal': tex_glow(TEAL), 'raid_glow_teal_off': tex_glow(TEAL, dim=True),
+        'controller_case_front': tex_case_front(True), 'controller_case_front_off': tex_case_front(False),
+        'controller_case_side': tex_case_side(True), 'controller_case_side_off': tex_case_side(False),
+        'controller_case_back': tex_case_back(), 'controller_case_dark': tex_case_dark(),
+        'controller_desk_side': tex_desk_side(), 'controller_desk_top': tex_desk_top(),
+        'controller_screen': tex_screen(True), 'controller_screen_off': tex_screen(False),
+        'controller_bezel': tex_bezel(), 'controller_keys': tex_keys(),
+        'controller_light': tex_light(True), 'controller_light_off': tex_light(False),
     }
     for name, im in textures.items():
         art16.save(im, tb / f'{name}.png')
-    for iid, make in BUILDERS.items():
-        for on in (False, True):
-            write(assets / 'models' / 'block' / f'{iid}{"_on" if on else ""}.json', make(on))
-        variants = {}
-        for facing, rot in FACINGS:
+    iid = 'factory_controller'
+    mb = assets / 'models' / 'block'
+    for on in (False, True):
+        suffix = '_on' if on else ''
+        write(mb / f'{iid}{suffix}.json', lower(on))
+        write(mb / f'{iid}_top{suffix}.json', upper(on))
+    # boosted は見た目に出さない。multipart で facing・half・lit だけを見る
+    parts = []
+    for facing, rot in FACINGS:
+        for half, name in (('lower', iid), ('upper', f'{iid}_top')):
             for lit in ('false', 'true'):
-                m = {'model': f'{MODID}:block/{iid}{"_on" if lit == "true" else ""}'}
+                m = {'model': f'{MODID}:block/{name}{"_on" if lit == "true" else ""}'}
                 if rot:
                     m['y'] = rot
-                variants[f'facing={facing},lit={lit}'] = m
-        # boosted は見た目に出さない（どの値でも同じモデル）。multipart で facing と lit だけを見る
-        write(assets / 'blockstates' / f'{iid}.json',
-              {'multipart': [{'when': {'facing': k.split(',')[0].split('=')[1], 'lit': k.split(',')[1].split('=')[1]}, 'apply': v}
-                             for k, v in variants.items()]})
-        write(assets / 'models' / 'item' / f'{iid}.json', {'parent': f'{MODID}:block/{iid}_on'})
+                parts.append({'when': {'facing': facing, 'half': half, 'lit': lit}, 'apply': m})
+    write(assets / 'blockstates' / f'{iid}.json', {'multipart': parts})
+    write(assets / 'models' / 'item' / f'{iid}.json', item_model())
+
+
+def loot(write_json, data):
+    """戦利品表: 下の段だけが落とす（上の段を壊すと下の段も消え、下の段の表から1つ落ちる）。一般の表のあとに呼んで上書きする。"""
+    iid = 'factory_controller'
+    write_json(Path(data) / 'loot_table' / 'blocks' / f'{iid}.json', {
+        'type': 'minecraft:block',
+        'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': f'{MODID}:{iid}'}],
+                   'conditions': [{'condition': 'minecraft:survives_explosion'},
+                                  {'condition': 'minecraft:block_state_property', 'block': f'{MODID}:{iid}',
+                                   'properties': {'half': 'lower'}}]}],
+    })

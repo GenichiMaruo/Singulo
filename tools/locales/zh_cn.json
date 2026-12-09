@@ -3092,8 +3092,8 @@
     "translation": "对旧版本生成且已攻略（击败守护者）的设施的启动方块使用，可将其重建为当前版本的设施。范围内的地形、建筑和容器将被覆盖，且无法恢复。"
   },
   "desc.singulo.factory_controller": {
-    "source": "Runs a Program Card in the same language as androids. It reads machine states, the power grid, Penrose Reactors, Lure Beacons and container counts within the Factory Monitor range (16 blocks, plus 8 per nearby Server Rack), emits redstone per face with emit, switches machines with set_power, orders from a Work Console with order and sends commands to androids with broadcast. It acts as the player who placed it and never touches protected places.",
-    "translation": "用与仿生人相同的写法运行程序卡。可在工厂监视器的范围内（16格，附近每台服务器机架再扩大8格）读取装置状态、电网、彭罗斯反应堆、诱引信标和容器中的数量；用 emit 按面输出红石信号，用 set_power 开关装置，用 order 向作业指令台下单，用 broadcast 向仿生人发送指令。它以放置者的名义操作世界，绝不触碰受保护的地方。"
+    "source": "A two-block-tall machine (the computer below, the screen on top) that only runs while power is fed into any face of its lower block. Runs a Program Card in the same language as androids. It reads machine states, the power grid, Penrose Reactors, Lure Beacons and container counts within the Factory Monitor range (16 blocks, plus 8 per nearby Server Rack), emits redstone per face of the lower block with emit (not the top, which the screen covers), switches machines with set_power, orders from a Work Console with order and sends commands to androids with broadcast. It acts as the player who placed it and never touches protected places.",
+    "translation": "高2格的装置（下层是电脑主机，上层是屏幕）。必须从下层的任一面输入电力才会运行。用与仿生人相同的写法运行程序卡。可在工厂监视器的范围内（16格，附近每台服务器机架再扩大8格）读取装置状态、电网、彭罗斯反应堆、诱引信标和容器中的数量；用 emit 按下层的面输出红石信号（顶面被屏幕覆盖，不会输出），用 set_power 开关装置，用 order 向作业指令台下单，用 broadcast 向仿生人发送指令。它以放置者的名义操作世界，绝不触碰受保护的地方。"
   },
   "desc.singulo.factory_conveyor": {
     "source": "A belt conveyor from an old-civilization factory. While running, it carries whatever stands on it. The Foundry Overseer runs them during its fight.",
@@ -6735,6 +6735,10 @@
     "source": "No card",
     "translation": "没有卡片"
   },
+  "gui.singulo.factory_controller.status.7": {
+    "source": "No power (feed the lower block)",
+    "translation": "没有电力（输入下层）"
+  },
   "gui.singulo.fluid": {
     "source": "%s: %s / %s mB",
     "translation": "%1$s: %2$s / %3$s mB"
@@ -7291,10 +7295,6 @@
     "source": "Shaft %s blocks, carrying %s",
     "translation": "升降通道 %s 格・运送中 %s"
   },
-  "gui.singulo.guardian.active": {
-    "source": "The guardian is already awake",
-    "translation": "守卫已经苏醒"
-  },
   "gui.singulo.gravity_lift.speed": {
     "source": "Speed %s",
     "translation": "速度 %s"
@@ -7302,6 +7302,10 @@
   "gui.singulo.gravity_lift.speed.tip": {
     "source": "Carry speed (5 steps; now up to %s blocks per second). Riders always slow down before the exit and stop gently.",
     "translation": "运送速度（5档；目前最快每秒 %s 格）。乘客在出口前一定会减速并轻轻停下。"
+  },
+  "gui.singulo.guardian.active": {
+    "source": "The guardian is already awake",
+    "translation": "守卫已经苏醒"
   },
   "gui.singulo.guardian.awakened.echo_sentinel": {
     "source": "The echoes of the archive take shape. The Echo Sentinel appears",
@@ -7479,13 +7483,13 @@
     "source": "Singulo Handbook",
     "translation": "Singulo 手册"
   },
-  "gui.singulo.holo_sign.mode.0": {
-    "source": "Label only",
-    "translation": "仅名称"
-  },
   "gui.singulo.holo_sign.hint": {
     "source": "Label to project (up to 32 characters)",
     "translation": "要投射的名称（最多32字符）"
+  },
+  "gui.singulo.holo_sign.mode.0": {
+    "source": "Label only",
+    "translation": "仅名称"
   },
   "gui.singulo.holo_sign.mode.1": {
     "source": "Label & status",
@@ -10384,8 +10388,8 @@
     "translation": "充电、修理与装备"
   },
   "guide.singulo.androids.factory_controller.body": {
-    "source": "Put a Program Card in a Factory Controller to run a program in the same language as androids (only the player who placed it and their team can use it). It sees the same range as a Factory Monitor: 16 blocks, plus 8 for each nearby Server Rack (up to 4). Places are named like for androids, by the Work Location Cards in the lower row or p1 to p8.\nQueries: machines() lists the machines in range (.state, .running, .stalled, .energy...), machine(p) reads one, power() sums up the grid (.produce, .consume, .stored, .percent), reactor(p) reads a Penrose Reactor (.mass, .spin, .output), beacon() reads the Lure Beacon under attack (.wave, .core, .next) and count_at(p, item) counts a container.\nActions: emit(\"front\", 15) outputs a signal per face (\"north\", \"up\", \"front\", \"back\", \"left\", \"right\", \"all\"), set_power(p, False) switches a machine off, set_reactor(p, \"harvest\", True) changes how a reactor runs, order(p, \"iron_ingot\", 32) orders from a Work Console (read it with order_status) and broadcast(\"defend\", place) commands all your androids at once (they read it with receive(\"defend\")).\nSafety: it acts as the player who placed it and never touches protected places, places without a shield permit or unloaded places (queries give None or 0, actions False). Programs share the same step and memory budget as androids, so the server stays responsive.\nEditor: Examples has templates for defense links, patrol and intercept, stock watch and Penrose Reactor control. Vars shows the variables of the running program, and clicking the bottom bar or pressing F8 jumps to an error. Copy a Program Card by placing a written card and a blank one in a crafting table (the written card stays in the grid).",
-    "translation": "把程序卡放入工厂控制终端，即可用与仿生人相同的写法运行程序（只有放置者及其队友才能使用）。可查看的范围与工厂监视器相同：16格，附近每台服务器机架再扩大8格（最多4台）。地点与仿生人一样，用下排作业位置卡的名称或 p1～p8 来指定。\n查询：machines() 列出范围内的装置（.state、.running、.stalled、.energy 等），machine(p) 读取一台，power() 汇总电网（.produce、.consume、.stored、.percent），reactor(p) 读取彭罗斯反应堆（.mass、.spin、.output），beacon() 读取正在防守的诱引信标（.wave、.core、.next），count_at(p, 物品) 统计容器中的数量。\n操作：emit(\"front\", 15) 按面输出信号（\"north\"、\"up\"、\"front\"、\"back\"、\"left\"、\"right\"、\"all\"），set_power(p, False) 关闭装置，set_reactor(p, \"harvest\", True) 改变反应堆的运转，order(p, \"iron_ingot\", 32) 向作业指令台下单（用 order_status 查看状态），broadcast(\"defend\", 地点) 一齐向自己的仿生人发送指令（接收方用 receive(\"defend\")）。\n安全：它以放置者的名义操作世界，绝不触碰受保护的地方、没有护盾通行证的地方或未加载的地方（查询返回 None 或 0，操作返回 False）。程序与仿生人共享同一份步数和内存预算，因此服务器不会变卡。\n编辑界面：“示例”中有防守联动、巡逻拦截、库存监视和彭罗斯反应堆控制的模板。“变量”显示正在运行的程序的变量；点击底栏或按 F8 可跳到出错的行。把写好的卡和空白卡放进工作台即可复制程序卡（原来的卡会留在工作台里）。"
+    "source": "The Factory Controller is one machine two blocks tall: the computer below, the screen and keyboard on top (it needs a free block above to place, and breaking either half gives the item back). It only runs while power is fed into any face of the lower block (20 FE/t while a program runs). Put a Program Card in it to run a program in the same language as androids (only the player who placed it and their team can use it). It sees the same range as a Factory Monitor: 16 blocks, plus 8 for each nearby Server Rack (up to 4). Places are named like for androids, by the Work Location Cards in the lower row or p1 to p8.\nQueries: machines() lists the machines in range (.state, .running, .stalled, .energy...), machine(p) reads one, power() sums up the grid (.produce, .consume, .stored, .percent), reactor(p) reads a Penrose Reactor (.mass, .spin, .output), beacon() reads the Lure Beacon under attack (.wave, .core, .next) and count_at(p, item) counts a container.\nActions: emit(\"front\", 15) outputs a signal per face of the lower block (\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\"; the top is covered by the screen), set_power(p, False) switches a machine off, set_reactor(p, \"harvest\", True) changes how a reactor runs, order(p, \"iron_ingot\", 32) orders from a Work Console (read it with order_status) and broadcast(\"defend\", place) commands all your androids at once (they read it with receive(\"defend\")).\nSafety: it acts as the player who placed it and never touches protected places, places without a shield permit or unloaded places (queries give None or 0, actions False). Programs share the same step and memory budget as androids, so the server stays responsive.\nEditor: Examples has templates for defense links, patrol and intercept, stock watch and Penrose Reactor control. Vars shows the variables of the running program, and clicking the bottom bar or pressing F8 jumps to an error. Copy a Program Card by placing a written card and a blank one in a crafting table (the written card stays in the grid).",
+    "translation": "控制终端是高2格的一台装置：下层是电脑主机，上层是屏幕和键盘（放置时上方需要1格空间，拆掉任一层都会变回一个物品）。必须从下层的任一面输入电力才会运行（程序运行期间 20 FE/t）。把程序卡放入工厂控制终端，即可用与仿生人相同的写法运行程序（只有放置者及其队友才能使用）。可查看的范围与工厂监视器相同：16格，附近每台服务器机架再扩大8格（最多4台）。地点与仿生人一样，用下排作业位置卡的名称或 p1～p8 来指定。\n查询：machines() 列出范围内的装置（.state、.running、.stalled、.energy 等），machine(p) 读取一台，power() 汇总电网（.produce、.consume、.stored、.percent），reactor(p) 读取彭罗斯反应堆（.mass、.spin、.output），beacon() 读取正在防守的诱引信标（.wave、.core、.next），count_at(p, 物品) 统计容器中的数量。\n操作：emit(\"front\", 15) 按下层的面输出信号（\"north\"、\"down\"、\"front\"、\"back\"、\"left\"、\"right\"、\"all\"；顶面被屏幕覆盖，不能输出），set_power(p, False) 关闭装置，set_reactor(p, \"harvest\", True) 改变反应堆的运转，order(p, \"iron_ingot\", 32) 向作业指令台下单（用 order_status 查看状态），broadcast(\"defend\", 地点) 一齐向自己的仿生人发送指令（接收方用 receive(\"defend\")）。\n安全：它以放置者的名义操作世界，绝不触碰受保护的地方、没有护盾通行证的地方或未加载的地方（查询返回 None 或 0，操作返回 False）。程序与仿生人共享同一份步数和内存预算，因此服务器不会变卡。\n编辑界面：“示例”中有防守联动、巡逻拦截、库存监视和彭罗斯反应堆控制的模板。“变量”显示正在运行的程序的变量；点击底栏或按 F8 可跳到出错的行。把写好的卡和空白卡放进工作台即可复制程序卡（原来的卡会留在工作台里）。"
   },
   "guide.singulo.androids.factory_controller.title": {
     "source": "Factory Controller",
@@ -15192,8 +15196,8 @@
     "translation": "不明白设置 %s（\"spin\"、\"harvest\"、\"feed\"）"
   },
   "program.singulo.error.bad_side": {
-    "source": "Unknown face %s (\"north\", \"up\", \"front\", \"all\"...)",
-    "translation": "不明白面 %s（\"north\"、\"up\"、\"front\"、\"all\" 等）"
+    "source": "Unknown face %s (\"north\", \"down\", \"front\", \"all\"...)",
+    "translation": "不明白面 %s（\"north\"、\"down\"、\"front\"、\"all\" 等）"
   },
   "program.singulo.error.bad_target": {
     "source": "Cannot assign to this",
@@ -15375,6 +15379,10 @@
     "source": "Expression nested too deeply (up to %s levels)",
     "translation": "表达式嵌套太深（最多 %s 层）"
   },
+  "program.singulo.error.top_covered": {
+    "source": "The top face %s is covered by the screen and cannot emit (use \"down\", \"front\" or another face of the lower block)",
+    "translation": "顶面 %s 被屏幕覆盖，无法输出信号（请用 \"down\"、\"front\" 等下层的其他面）"
+  },
   "program.singulo.error.unclosed": {
     "source": "Unclosed bracket",
     "translation": "括号没有闭合"
@@ -15448,8 +15456,8 @@
     "translation": "两个地点或生物之间的距离"
   },
   "program.singulo.fn.emit": {
-    "source": "Emit a redstone signal (0 to 15) from a face (\"north\", \"up\", \"front\", \"back\", \"left\", \"right\", \"all\"...)",
-    "translation": "从某个面（\"north\"、\"up\"、\"front\"、\"back\"、\"left\"、\"right\"、\"all\" 等）输出红石信号（0～15）"
+    "source": "Emit a redstone signal (0 to 15) from a face of the lower block (\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\"...; not the top)",
+    "translation": "从下层的某个面（\"north\"、\"down\"、\"front\"、\"back\"、\"left\"、\"right\"、\"all\" 等。顶面不可）输出红石信号（0～15）"
   },
   "program.singulo.fn.float": {
     "source": "Convert to a float",
@@ -19115,6 +19123,10 @@
     "source": "Used in: Cryogenic Cooling Tower",
     "translation": "用于：低温冷却塔"
   },
+  "uses.singulo.copper_wire": {
+    "source": "Used in: Antenna Mast",
+    "translation": "用途：天线支柱"
+  },
   "uses.singulo.cosmic_frame": {
     "source": "Used in: Suspension Reservoir, Nuclear Pasta Laminate, Suspension Crown, Suspension Strut, Pasta Conductor and 2 more",
     "translation": "用于：重力悬吊储罐、核面食层板、悬吊冠、悬吊支柱、核面食导体 等 2 个"
@@ -19134,10 +19146,6 @@
   "uses.singulo.data_card_culture_data": {
     "source": "Used in: Exotic Matter, Temporal Key, Lure Catalyst (Stage 4)",
     "translation": "用于：奇异物质、时间锁钥匙、诱引催化剂（阶段4）"
-  },
-  "uses.singulo.copper_wire": {
-    "source": "Used in: Antenna Mast",
-    "translation": "用途：天线支柱"
   },
   "uses.singulo.data_card_observation_log": {
     "source": "Used in: Muon Catalyst, Magnetic Key, Lure Catalyst (Stage 2)",

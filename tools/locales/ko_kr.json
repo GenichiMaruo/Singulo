@@ -3092,8 +3092,8 @@
     "translation": "이전 버전에서 생성되어 수호자를 쓰러뜨려 공략한 시설의 기동 블록에 사용하면 현재 버전의 시설로 다시 짓는다. 범위 안의 지형, 건축물, 보관함은 덮어쓰이며 되돌릴 수 없다."
   },
   "desc.singulo.factory_controller": {
-    "source": "Runs a Program Card in the same language as androids. It reads machine states, the power grid, Penrose Reactors, Lure Beacons and container counts within the Factory Monitor range (16 blocks, plus 8 per nearby Server Rack), emits redstone per face with emit, switches machines with set_power, orders from a Work Console with order and sends commands to androids with broadcast. It acts as the player who placed it and never touches protected places.",
-    "translation": "안드로이드와 같은 문법으로 프로그램 카드를 실행합니다. 공장 모니터와 같은 범위(16블록, 근처 서버 랙 1대마다 8블록 확장) 안의 장치 상태, 전력망, 펜로즈 반응로, 유인 비콘, 보관함의 개수를 읽고, emit으로 면마다 레드스톤 신호를 내고, set_power로 장치를 켜고 끄고, order로 작업 지령대에 주문하고, broadcast로 안드로이드에게 명령을 보냅니다. 설치한 플레이어의 이름으로 세계를 다루며, 보호된 곳은 건드리지 않습니다."
+    "source": "A two-block-tall machine (the computer below, the screen on top) that only runs while power is fed into any face of its lower block. Runs a Program Card in the same language as androids. It reads machine states, the power grid, Penrose Reactors, Lure Beacons and container counts within the Factory Monitor range (16 blocks, plus 8 per nearby Server Rack), emits redstone per face of the lower block with emit (not the top, which the screen covers), switches machines with set_power, orders from a Work Console with order and sends commands to androids with broadcast. It acts as the player who placed it and never touches protected places.",
+    "translation": "높이 2블록의 장치(아래 칸은 컴퓨터 본체, 위 칸은 화면)로, 아래 칸의 어느 면으로든 전력을 넣어야 작동합니다. 안드로이드와 같은 문법으로 프로그램 카드를 실행합니다. 공장 모니터와 같은 범위(16블록, 근처 서버 랙 1대마다 8블록 확장) 안의 장치 상태, 전력망, 펜로즈 반응로, 유인 비콘, 보관함의 개수를 읽고, emit으로 아래 칸의 면마다 레드스톤 신호를 내고(윗면은 화면에 덮여 내지 않음), set_power로 장치를 켜고 끄고, order로 작업 지령대에 주문하고, broadcast로 안드로이드에게 명령을 보냅니다. 설치한 플레이어의 이름으로 세계를 다루며, 보호된 곳은 건드리지 않습니다."
   },
   "desc.singulo.factory_conveyor": {
     "source": "A belt conveyor from an old-civilization factory. While running, it carries whatever stands on it. The Foundry Overseer runs them during its fight.",
@@ -6735,6 +6735,10 @@
     "source": "No card",
     "translation": "카드 없음"
   },
+  "gui.singulo.factory_controller.status.7": {
+    "source": "No power (feed the lower block)",
+    "translation": "전력 없음(아래 칸에 공급)"
+  },
   "gui.singulo.fluid": {
     "source": "%s: %s / %s mB",
     "translation": "%1$s: %2$s / %3$s mB"
@@ -7291,10 +7295,6 @@
     "source": "Shaft %s blocks, carrying %s",
     "translation": "승강로 %s블록 · 나르는 중 %s"
   },
-  "gui.singulo.guardian.active": {
-    "source": "The guardian is already awake",
-    "translation": "수호자가 이미 깨어 있습니다"
-  },
   "gui.singulo.gravity_lift.speed": {
     "source": "Speed %s",
     "translation": "속도 %s"
@@ -7302,6 +7302,10 @@
   "gui.singulo.gravity_lift.speed.tip": {
     "source": "Carry speed (5 steps; now up to %s blocks per second). Riders always slow down before the exit and stop gently.",
     "translation": "운반 속도(5단계, 지금은 초당 최대 %s블록). 탄 것은 언제나 출구 앞에서 느려져 부드럽게 멈춥니다."
+  },
+  "gui.singulo.guardian.active": {
+    "source": "The guardian is already awake",
+    "translation": "수호자가 이미 깨어 있습니다"
   },
   "gui.singulo.guardian.awakened.echo_sentinel": {
     "source": "The echoes of the archive take shape. The Echo Sentinel appears",
@@ -7479,13 +7483,13 @@
     "source": "Singulo Handbook",
     "translation": "Singulo 핸드북"
   },
-  "gui.singulo.holo_sign.mode.0": {
-    "source": "Label only",
-    "translation": "이름만"
-  },
   "gui.singulo.holo_sign.hint": {
     "source": "Label to project (up to 32 characters)",
     "translation": "띄울 이름(최대 32자)"
+  },
+  "gui.singulo.holo_sign.mode.0": {
+    "source": "Label only",
+    "translation": "이름만"
   },
   "gui.singulo.holo_sign.mode.1": {
     "source": "Label & status",
@@ -10384,8 +10388,8 @@
     "translation": "충전·수리·장비"
   },
   "guide.singulo.androids.factory_controller.body": {
-    "source": "Put a Program Card in a Factory Controller to run a program in the same language as androids (only the player who placed it and their team can use it). It sees the same range as a Factory Monitor: 16 blocks, plus 8 for each nearby Server Rack (up to 4). Places are named like for androids, by the Work Location Cards in the lower row or p1 to p8.\nQueries: machines() lists the machines in range (.state, .running, .stalled, .energy...), machine(p) reads one, power() sums up the grid (.produce, .consume, .stored, .percent), reactor(p) reads a Penrose Reactor (.mass, .spin, .output), beacon() reads the Lure Beacon under attack (.wave, .core, .next) and count_at(p, item) counts a container.\nActions: emit(\"front\", 15) outputs a signal per face (\"north\", \"up\", \"front\", \"back\", \"left\", \"right\", \"all\"), set_power(p, False) switches a machine off, set_reactor(p, \"harvest\", True) changes how a reactor runs, order(p, \"iron_ingot\", 32) orders from a Work Console (read it with order_status) and broadcast(\"defend\", place) commands all your androids at once (they read it with receive(\"defend\")).\nSafety: it acts as the player who placed it and never touches protected places, places without a shield permit or unloaded places (queries give None or 0, actions False). Programs share the same step and memory budget as androids, so the server stays responsive.\nEditor: Examples has templates for defense links, patrol and intercept, stock watch and Penrose Reactor control. Vars shows the variables of the running program, and clicking the bottom bar or pressing F8 jumps to an error. Copy a Program Card by placing a written card and a blank one in a crafting table (the written card stays in the grid).",
-    "translation": "공장 제어 단말에 프로그램 카드를 넣으면 안드로이드와 같은 문법으로 프로그램을 실행합니다(설치한 플레이어와 그 팀원만 사용할 수 있습니다). 볼 수 있는 범위는 공장 모니터와 같아서 16블록이고, 근처 서버 랙 1대마다 8블록 넓어집니다(4대까지). 장소는 안드로이드처럼 아래 줄의 작업 위치 카드 이름이나 p1~p8로 부릅니다.\n조사: machines()는 범위 안의 장치 목록(.state, .running, .stalled, .energy 등), machine(p)는 한 대, power()는 전력망 요약(.produce, .consume, .stored, .percent), reactor(p)는 펜로즈 반응로(.mass, .spin, .output), beacon()은 방어 중인 유인 비콘(.wave, .core, .next), count_at(p, 아이템)은 보관함의 개수를 읽습니다.\n조작: emit(\"front\", 15)로 면마다 신호를 내고(\"north\", \"up\", \"front\", \"back\", \"left\", \"right\", \"all\"), set_power(p, False)로 장치를 끄고, set_reactor(p, \"harvest\", True)로 반응로의 운전을 바꾸고, order(p, \"iron_ingot\", 32)로 작업 지령대에 주문하고(order_status로 상태 확인), broadcast(\"defend\", 장소)로 자신의 안드로이드에게 한꺼번에 명령을 보냅니다(받는 쪽은 receive(\"defend\")).\n안전: 설치한 플레이어의 이름으로 세계를 다루며, 보호된 곳, 보호막 허가증이 없는 곳, 불러오지 않은 곳은 건드리지 않습니다(조사는 None이나 0, 조작은 False). 프로그램은 안드로이드와 같은 단계 수와 메모리 예산을 나눠 쓰므로 서버가 느려지지 않습니다.\n편집 화면: 예시에 방어 연동, 순찰 요격, 재고 감시, 펜로즈 반응로 제어의 틀이 있습니다. 변수에서 실행 중인 프로그램의 변수를 보고, 아래 막대를 클릭하거나 F8을 누르면 오류가 난 줄로 이동합니다. 작성한 카드와 빈 카드를 제작대에 놓으면 프로그램 카드를 복사할 수 있습니다(원래 카드는 제작대에 남습니다)."
+    "source": "The Factory Controller is one machine two blocks tall: the computer below, the screen and keyboard on top (it needs a free block above to place, and breaking either half gives the item back). It only runs while power is fed into any face of the lower block (20 FE/t while a program runs). Put a Program Card in it to run a program in the same language as androids (only the player who placed it and their team can use it). It sees the same range as a Factory Monitor: 16 blocks, plus 8 for each nearby Server Rack (up to 4). Places are named like for androids, by the Work Location Cards in the lower row or p1 to p8.\nQueries: machines() lists the machines in range (.state, .running, .stalled, .energy...), machine(p) reads one, power() sums up the grid (.produce, .consume, .stored, .percent), reactor(p) reads a Penrose Reactor (.mass, .spin, .output), beacon() reads the Lure Beacon under attack (.wave, .core, .next) and count_at(p, item) counts a container.\nActions: emit(\"front\", 15) outputs a signal per face of the lower block (\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\"; the top is covered by the screen), set_power(p, False) switches a machine off, set_reactor(p, \"harvest\", True) changes how a reactor runs, order(p, \"iron_ingot\", 32) orders from a Work Console (read it with order_status) and broadcast(\"defend\", place) commands all your androids at once (they read it with receive(\"defend\")).\nSafety: it acts as the player who placed it and never touches protected places, places without a shield permit or unloaded places (queries give None or 0, actions False). Programs share the same step and memory budget as androids, so the server stays responsive.\nEditor: Examples has templates for defense links, patrol and intercept, stock watch and Penrose Reactor control. Vars shows the variables of the running program, and clicking the bottom bar or pressing F8 jumps to an error. Copy a Program Card by placing a written card and a blank one in a crafting table (the written card stays in the grid).",
+    "translation": "제어 단말은 높이 2블록의 한 장치로, 아래 칸이 컴퓨터 본체, 위 칸이 화면과 키보드입니다(설치하려면 위에 1블록의 빈 공간이 필요하고, 어느 칸을 부수든 아이템 하나로 돌아옵니다). 아래 칸의 어느 면으로든 전력을 넣어야 작동합니다(프로그램이 도는 동안 20 FE/t). 공장 제어 단말에 프로그램 카드를 넣으면 안드로이드와 같은 문법으로 프로그램을 실행합니다(설치한 플레이어와 그 팀원만 사용할 수 있습니다). 볼 수 있는 범위는 공장 모니터와 같아서 16블록이고, 근처 서버 랙 1대마다 8블록 넓어집니다(4대까지). 장소는 안드로이드처럼 아래 줄의 작업 위치 카드 이름이나 p1~p8로 부릅니다.\n조사: machines()는 범위 안의 장치 목록(.state, .running, .stalled, .energy 등), machine(p)는 한 대, power()는 전력망 요약(.produce, .consume, .stored, .percent), reactor(p)는 펜로즈 반응로(.mass, .spin, .output), beacon()은 방어 중인 유인 비콘(.wave, .core, .next), count_at(p, 아이템)은 보관함의 개수를 읽습니다.\n조작: emit(\"front\", 15)로 아래 칸의 면마다 신호를 내고(\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\". 윗면은 화면에 덮여 낼 수 없음), set_power(p, False)로 장치를 끄고, set_reactor(p, \"harvest\", True)로 반응로의 운전을 바꾸고, order(p, \"iron_ingot\", 32)로 작업 지령대에 주문하고(order_status로 상태 확인), broadcast(\"defend\", 장소)로 자신의 안드로이드에게 한꺼번에 명령을 보냅니다(받는 쪽은 receive(\"defend\")).\n안전: 설치한 플레이어의 이름으로 세계를 다루며, 보호된 곳, 보호막 허가증이 없는 곳, 불러오지 않은 곳은 건드리지 않습니다(조사는 None이나 0, 조작은 False). 프로그램은 안드로이드와 같은 단계 수와 메모리 예산을 나눠 쓰므로 서버가 느려지지 않습니다.\n편집 화면: 예시에 방어 연동, 순찰 요격, 재고 감시, 펜로즈 반응로 제어의 틀이 있습니다. 변수에서 실행 중인 프로그램의 변수를 보고, 아래 막대를 클릭하거나 F8을 누르면 오류가 난 줄로 이동합니다. 작성한 카드와 빈 카드를 제작대에 놓으면 프로그램 카드를 복사할 수 있습니다(원래 카드는 제작대에 남습니다)."
   },
   "guide.singulo.androids.factory_controller.title": {
     "source": "Factory Controller",
@@ -15192,8 +15196,8 @@
     "translation": "설정 %s를 알 수 없습니다(\"spin\", \"harvest\", \"feed\")"
   },
   "program.singulo.error.bad_side": {
-    "source": "Unknown face %s (\"north\", \"up\", \"front\", \"all\"...)",
-    "translation": "면 %s를 알 수 없습니다(\"north\", \"up\", \"front\", \"all\" 등)"
+    "source": "Unknown face %s (\"north\", \"down\", \"front\", \"all\"...)",
+    "translation": "면 %s를 알 수 없습니다(\"north\", \"down\", \"front\", \"all\" 등)"
   },
   "program.singulo.error.bad_target": {
     "source": "Cannot assign to this",
@@ -15375,6 +15379,10 @@
     "source": "Expression nested too deeply (up to %s levels)",
     "translation": "식의 중첩이 너무 깊습니다 (%s단계까지)"
   },
+  "program.singulo.error.top_covered": {
+    "source": "The top face %s is covered by the screen and cannot emit (use \"down\", \"front\" or another face of the lower block)",
+    "translation": "윗면 %s은(는) 화면에 덮여 있어 신호를 낼 수 없습니다(\"down\", \"front\" 등 아래 칸의 다른 면을 쓰세요)"
+  },
   "program.singulo.error.unclosed": {
     "source": "Unclosed bracket",
     "translation": "괄호가 닫히지 않았습니다"
@@ -15448,8 +15456,8 @@
     "translation": "두 장소나 몹 사이의 거리"
   },
   "program.singulo.fn.emit": {
-    "source": "Emit a redstone signal (0 to 15) from a face (\"north\", \"up\", \"front\", \"back\", \"left\", \"right\", \"all\"...)",
-    "translation": "면(\"north\", \"up\", \"front\", \"back\", \"left\", \"right\", \"all\" 등)에서 레드스톤 신호(0~15)를 냅니다"
+    "source": "Emit a redstone signal (0 to 15) from a face of the lower block (\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\"...; not the top)",
+    "translation": "아래 칸의 면(\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\" 등. 윗면은 불가)에서 레드스톤 신호(0~15)를 냅니다"
   },
   "program.singulo.fn.float": {
     "source": "Convert to a float",
@@ -19115,6 +19123,10 @@
     "source": "Used in: Cryogenic Cooling Tower",
     "translation": "사용처: 극저온 냉각탑"
   },
+  "uses.singulo.copper_wire": {
+    "source": "Used in: Antenna Mast",
+    "translation": "사용처: 안테나 지주"
+  },
   "uses.singulo.cosmic_frame": {
     "source": "Used in: Suspension Reservoir, Nuclear Pasta Laminate, Suspension Crown, Suspension Strut, Pasta Conductor and 2 more",
     "translation": "사용처: 중력 현수 저장 탱크, 핵 파스타 적층판, 현수 관, 현수 지주, 핵 파스타 도체 외 2개"
@@ -19134,10 +19146,6 @@
   "uses.singulo.data_card_culture_data": {
     "source": "Used in: Exotic Matter, Temporal Key, Lure Catalyst (Stage 4)",
     "translation": "사용처: 특이 물질, 시간 잠금 열쇠, 유인 촉매(4단계)"
-  },
-  "uses.singulo.copper_wire": {
-    "source": "Used in: Antenna Mast",
-    "translation": "사용처: 안테나 지주"
   },
   "uses.singulo.data_card_observation_log": {
     "source": "Used in: Muon Catalyst, Magnetic Key, Lure Catalyst (Stage 2)",

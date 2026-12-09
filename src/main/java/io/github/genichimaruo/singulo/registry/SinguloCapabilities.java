@@ -149,6 +149,9 @@ public final class SinguloCapabilities {
                 (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.GRAVITY_LIFT.get(),
                 (be, side) -> be.energy());
+        // 制御ターミナル: ブロックエンティティは下の段だけにあるので、電力は下の段のどの面からでも入る
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.FACTORY_CONTROLLER.get(),
+                (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.STANDBY_DOCK.get(),
                 (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SinguloBlockEntities.JET_FORGE.get(),

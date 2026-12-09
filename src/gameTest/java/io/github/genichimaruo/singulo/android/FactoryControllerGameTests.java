@@ -8,6 +8,7 @@ import io.github.genichimaruo.singulo.android.program.ProgramCardItem;
 import io.github.genichimaruo.singulo.android.program.ProgramError;
 import io.github.genichimaruo.singulo.android.program.Values;
 import io.github.genichimaruo.singulo.android.work.WorkLocationCardItem;
+import io.github.genichimaruo.singulo.control.FactoryControllerBlock;
 import io.github.genichimaruo.singulo.control.FactoryControllerBlockEntity;
 import io.github.genichimaruo.singulo.control.FactoryControllerMenu;
 import io.github.genichimaruo.singulo.drone.DroneStationBlockEntity;
@@ -35,8 +36,11 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -45,7 +49,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * 制御ターミナル（0.26.0）: 範囲の装置と電力を読む・面の信号・守られた装置の電源・範囲の外と読み込まれていない場所・作業指令台への注文・
  * 自分のアンドロイドへの一斉の知らせ・アンドロイドとターミナルの関数の分け方・画面の持ち主・壊すと落とす・保存と読み込み・変数の見張り・
- * プログラムカードの写し。
+ * プログラムカードの写し・2ブロックの形と電力。
  */
 @GameTestHolder(Singulo.MODID)
 @PrefixGameTestTemplate(false)
@@ -56,12 +60,15 @@ public final class FactoryControllerGameTests {
 
     private record Named(String name, BlockPos pos) {}
 
-    /** ターミナルを置き、カード（source。空なら白紙）と場所の作業位置カードを入れ、設定を読ませる。 */
+    /** ターミナル（下の段と上の段）を置いて満タンにし、カード（source。空なら白紙）と場所の作業位置カードを入れ、設定を読ませる。 */
     private static FactoryControllerBlockEntity controller(GameTestHelper h, BlockPos at, UUID owner, String source, List<Named> points) {
         var level = h.getLevel();
-        h.setBlock(at, SinguloBlocks.FACTORY_CONTROLLER.get());
+        BlockState lower = SinguloBlocks.FACTORY_CONTROLLER.get().defaultBlockState();
+        h.setBlock(at, lower);
+        h.setBlock(at.above(), lower.setValue(FactoryControllerBlock.HALF, DoubleBlockHalf.UPPER));
         FactoryControllerBlockEntity be = h.getBlockEntity(at);
         be.setOwner(owner);
+        be.setStoredForTest(FactoryControllerBlockEntity.CAPACITY);
         ItemStack card = new ItemStack(SinguloItems.PROGRAM_CARD.get());
         if (!source.isEmpty()) ProgramCardItem.setSource(card, source);
         be.items().setStackInSlot(FactoryControllerBlockEntity.SLOT_PROGRAM, card);
@@ -140,7 +147,7 @@ public final class FactoryControllerGameTests {
         h.succeed();
     }
 
-    /** emit: 前の面（北向きなら北）と上の面へ信号を出し、隣のランプが点く。面の名前と強さは確かめる。 */
+    /** emit: 前の面（北向きなら北）と下の面へ信号を出し、隣のランプが点く。面の名前と強さを確かめ、上の面（画面に覆われている）は断る。 */
     @GameTest(template = EMPTY, timeoutTicks = 40)
     public static void controllerEmitsRedstonePerFace(GameTestHelper h) {
         BlockPos at = new BlockPos(2, 1, 2);
@@ -149,10 +156,13 @@ public final class FactoryControllerGameTests {
         h.setBlock(lamp, Blocks.REDSTONE_LAMP);
         Direction front = h.getBlockState(at).getValue(io.github.genichimaruo.singulo.machine.AbstractMachineBlock.FACING);
         h.assertTrue(errorKey(() -> be.call("emit", List.of("sideways", 3L))).equals("bad_side"), "知らない面が通った");
-        h.assertTrue(errorKey(() -> be.call("emit", List.of("up", 16L))).equals("bad_value"), "16の信号が通った");
+        h.assertTrue(errorKey(() -> be.call("emit", List.of("down", 16L))).equals("bad_value"), "16の信号が通った");
+        h.assertTrue(errorKey(() -> be.call("emit", List.of("up", 3L))).equals("top_covered")
+                && errorKey(() -> be.call("emit", List.of("UP", 3L))).equals("top_covered"), "上の面へ出せた");
         be.call("emit", List.of("front", 15L));
-        be.call("emit", List.of("up", 7L));
-        h.assertTrue(be.output(front) == 15 && be.output(Direction.UP) == 7 && be.output(Direction.SOUTH) == 0, "面の出力が違う");
+        be.call("emit", List.of("down", 7L));
+        h.assertTrue(be.output(front) == 15 && be.output(Direction.DOWN) == 7 && be.output(Direction.SOUTH) == 0
+                && be.output(Direction.UP) == 0, "面の出力が違う");
         h.assertTrue(h.getLevel().getSignal(h.absolutePos(at), Direction.SOUTH) == 15, "北の隣へ信号が届かない");
         h.succeedWhen(() -> h.assertBlockProperty(lamp, RedstoneLampBlock.LIT, true));
     }
@@ -248,20 +258,21 @@ public final class FactoryControllerGameTests {
     @GameTest(template = EMPTY, timeoutTicks = 100)
     public static void controllerRunsProgramAndKeepsSignalsAcrossReload(GameTestHelper h) {
         UUID owner = UUID.randomUUID();
-        var be = controller(h, new BlockPos(2, 1, 2), owner, "x = 5\nname = 'hi'\nemit('up', 9)\nsay('ready', x)\nwait(100)\n", List.of());
+        var be = controller(h, new BlockPos(2, 1, 2), owner, "x = 5\nname = 'hi'\nemit('down', 9)\nsay('ready', x)\nwait(100)\n", List.of());
         h.succeedWhen(() -> {
             h.assertTrue(be.status() == FactoryControllerBlockEntity.S_WAITING, "待ちに入らない: " + be.status() + " " + be.message());
             List<String> vars = be.watch();
             h.assertTrue(vars.contains("x = 5") && vars.contains("name = 'hi'"), "変数が見えない: " + vars);
-            h.assertTrue(be.message().equals("s\u0001ready 5") && be.output(Direction.UP) == 9, "言葉か信号が違う: " + be.message());
+            h.assertTrue(be.message().equals("s\u0001ready 5") && be.output(Direction.DOWN) == 9, "言葉か信号が違う: " + be.message());
             h.assertTrue(h.getBlockState(new BlockPos(2, 1, 2)).getValue(io.github.genichimaruo.singulo.machine.AbstractMachineBlock.LIT),
                     "動いているのに灯が点かない");
             var tag = be.saveWithoutMetadata(h.getLevel().registryAccess());
             var fresh = new FactoryControllerBlockEntity(be.getBlockPos(), be.getBlockState());
             fresh.loadWithComponents(tag, h.getLevel().registryAccess());
-            h.assertTrue(fresh.output(Direction.UP) == 9 && owner.equals(fresh.owner()) && fresh.enabled()
+            h.assertTrue(fresh.output(Direction.DOWN) == 9 && owner.equals(fresh.owner()) && fresh.enabled()
+                    && fresh.stored() == be.stored()
                     && ProgramCardItem.source(fresh.items().getStackInSlot(FactoryControllerBlockEntity.SLOT_PROGRAM)).contains("emit"),
-                    "読み込みで信号・持ち主・カードが変わった");
+                    "読み込みで信号・持ち主・電力・カードが変わった");
         });
     }
 
@@ -307,6 +318,7 @@ public final class FactoryControllerGameTests {
         owner.setPos(Vec3.atCenterOf(be.getBlockPos()));
         h.getLevel().destroyBlock(h.absolutePos(at), false);
         h.assertTrue(!menu.stillValid(owner), "壊したあとも画面が開いたまま");
+        h.assertTrue(h.getBlockState(at.above()).isAir(), "下の段を壊しても上の段が残った");
         boolean empty = true;
         for (int i = 0; i < FactoryControllerBlockEntity.SLOTS; i++) empty &= be.items().getStackInSlot(i).isEmpty();
         var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(at)).inflate(2));
@@ -337,6 +349,48 @@ public final class FactoryControllerGameTests {
                 CraftingInput.of(2, 1, List.of(written, written.copy())), level);
         h.assertTrue(plain.isEmpty(), "ほかのレシピで写せた");
         h.succeed();
+    }
+
+    /**
+     * 2ブロックの形と電力: 上の段にはブロックエンティティも電力の口もなく、信号も出さない。電力がなければ「電力がない」で止まって待ち、
+     * 下の段の横から入れると動き出して電力を使う。上の段を壊すと両方が消え、アイテムは1つだけ落ちる。
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 80)
+    public static void controllerIsTwoBlocksTallAndNeedsPower(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 1, 2), top = at.above();
+        var be = controller(h, at, UUID.randomUUID(), "emit('all', 5)\nwait(1000)\n", List.of());
+        be.setStoredForTest(0);
+        var level = h.getLevel();
+        h.assertTrue(h.getBlockState(top).is(SinguloBlocks.FACTORY_CONTROLLER.get())
+                && h.getBlockState(top).getValue(FactoryControllerBlock.HALF) == DoubleBlockHalf.UPPER
+                && level.getBlockEntity(h.absolutePos(top)) == null, "上の段がないか、ブロックエンティティを持つ");
+        h.assertTrue(level.getCapability(Capabilities.EnergyStorage.BLOCK, h.absolutePos(top), Direction.EAST) == null,
+                "上の段から電力が入る");
+        h.assertTrue(be.status() == FactoryControllerBlockEntity.S_NO_POWER, "電力がないのに止まらない: " + be.status());
+        BlockPos lower = h.absolutePos(at), upper = h.absolutePos(top);
+        h.startSequence()
+                .thenExecuteAfter(10, () -> {
+                    h.assertTrue(be.status() == FactoryControllerBlockEntity.S_NO_POWER && be.output(Direction.DOWN) == 0
+                            && !h.getBlockState(at).getValue(io.github.genichimaruo.singulo.machine.AbstractMachineBlock.LIT), "電力がないのに動いた");
+                    var energy = level.getCapability(Capabilities.EnergyStorage.BLOCK, lower, Direction.EAST);
+                    h.assertTrue(energy != null && energy.receiveEnergy(5_000, false) == FactoryControllerBlockEntity.MAX_INTAKE
+                            && energy.extractEnergy(10, false) == 0, "下の段の横から電力が入らないか、取り出せた");
+                })
+                .thenWaitUntil(() -> h.assertTrue(be.output(Direction.DOWN) == 5,
+                        "電力を入れても動かない: " + be.status() + " " + be.stored() + " " + be.message()))
+                .thenExecute(() -> {
+                    h.assertTrue(be.output(Direction.EAST) == 5 && be.output(Direction.UP) == 0, "all の面が違う");
+                    h.assertTrue(be.stored() < FactoryControllerBlockEntity.MAX_INTAKE, "動いても電力を使わない: " + be.stored());
+                    h.assertTrue(level.getSignal(lower, Direction.UP) == 5 && level.getSignal(lower, Direction.DOWN) == 0,
+                            "下の段の面の信号が違う: " + level.getSignal(lower, Direction.UP) + " " + level.getSignal(lower, Direction.DOWN));
+                    for (Direction d : Direction.values()) h.assertTrue(level.getSignal(upper, d) == 0, "上の段が信号を出した: " + d);
+                    level.destroyBlock(upper, true);
+                    h.assertTrue(h.getBlockState(at).isAir() && h.getBlockState(top).isAir(), "上の段を壊しても下の段が残った");
+                    long items = level.getEntitiesOfClass(ItemEntity.class, new AABB(lower).inflate(3)).stream()
+                            .filter(e -> e.getItem().is(SinguloBlocks.FACTORY_CONTROLLER.get().asItem())).mapToInt(e -> e.getItem().getCount()).sum();
+                    h.assertTrue(items == 1, "落ちたターミナルの数が違う: " + items);
+                })
+                .thenSucceed();
     }
 
     /** 範囲の装置の数は 128 台まで（近い順）。 */

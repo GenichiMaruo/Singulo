@@ -117,19 +117,21 @@
 | 項目 | 仕様 |
 | --- | --- |
 | ID | `singulo:factory_controller`（ブロック・アイテム・ブロックエンティティ・メニュー）。段階3。クリエイティブタブはプログラムカードの次 |
+| 形 | 高さ2ブロックの1つの装置（`half` = `lower`/`upper`、扉と同じ `DOUBLE_BLOCK_HALF`）。下の段がコンピューターの本体でブロックエンティティを持ち、上の段は画面とキーボード（ブロックエンティティなし）。置くには上に空きが要り、置くと上の段も置く。どちらかの段がなくなるともう一方も消え、アイテムは下の段の戦利品表（`half=lower` のときだけ）から1つ落ちる。クリエイティブで上の段を壊すと何も落とさない。上の段を使うと下の段を使ったのと同じ。ピストンでは動かない（`PushReaction.BLOCK`）。当たり判定は部品の箱を向きに合わせて回す |
+| 電力 | 下の段のどの面からでも入れる（`Capabilities.EnergyStorage.BLOCK`。蓄電 20 kFE、入力 1 kFE/t まで、取り出せない）。プログラムが動く tick ごとに 20 FE を使い、足りなければ止まって待つ（状態 `S_NO_POWER` = 7「電力がない」、灯は消える、出している信号はそのまま）。カードがない・止めた・終わったときは使わない。保存キー `energy` |
 | 作り方 | 作業台、形あり。`' D '/'RQR'/'SKS'`: 上に表示の机のモニター（D）、まん中にプログラムを動かす量子演算モジュール（Q）、両脇に信号を出すレッドストーン（R）、下に入出力の基礎回路（K）と鋼板の台（S） |
 | 欄 | プログラムカード1枚と、場所の作業位置カード8枚（金床の名前か `p1`〜`p8`）。どれも1枚ずつ。ほかの物は入らない |
 | 範囲 | 工場モニターと同じ。16ブロック、まわり2ブロックのサーバーラック1台ごとに8（4台まで）。ラックは1秒ごとに、読み込まれた場所だけ数える |
 | 調べる | `machines()`（近い順、128台まで。`.pos`・`.id`・`.name`・`.state`・`.running`・`.stalled`・`.label`・`.on`・`.energy`・`.capacity`・`.produce`・`.consume`・`.progress`）、`machine(p)`、`power()`（`.produce`・`.consume`・`.stored`・`.capacity`・`.percent`・`.machines`・`.running`・`.stalled`・`.range`）、`reactor(p)`（炉心制御装置の場所。`.mass`・`.spin`・`.output`・`.stored`・`.running`・`.state`・`.spin_target`・`.harvest`・`.feed`）、`beacon(p?)`（`.active`・`.wave`・`.core`・`.next`・`.stage`・`.pos`）、`count_at`・`block`・`redstone`・`raid_*`。装置の一覧と電力は `getChunkNow` の読み込まれたチャンクだけを見て、1秒のうちは写しを返す |
-| 動かす | `emit(面, 強さ)`（`north`…`down`、向きから `front`・`back`・`left`・`right`、`all`。0〜15）、`set_power(p, on)`（`MachineBlockEntity` の電源）、`set_reactor(p, "spin"/"harvest"/"feed", 値)`、`order(作業指令台, 物, 数)`（`AndroidOrders.submit`。1秒に1つ、終わっていない受付は4つまで。番号か None）、`order_status(番号)`、`broadcast(話題, 値?, r?)`（`AndroidProgram.broadcast`。範囲の自分か許可証の仲間の、コードで動く護衛のアンドロイドへ） |
+| 動かす | `emit(面, 強さ)`（下の段の `north`・`south`・`east`・`west`・`down`、向きから `front`・`back`・`left`・`right`、`all`（上を除く5面）。0〜15。上の面は画面に覆われているので `up` は誤り `top_covered`）、`set_power(p, on)`（`MachineBlockEntity` の電源）、`set_reactor(p, "spin"/"harvest"/"feed", 値)`、`order(作業指令台, 物, 数)`（`AndroidOrders.submit`。1秒に1つ、終わっていない受付は4つまで。番号か None）、`order_status(番号)`、`broadcast(話題, 値?, r?)`（`AndroidProgram.broadcast`。範囲の自分か許可証の仲間の、コードで動く護衛のアンドロイドへ） |
 | 値 | 調べた結果は新しい値の種類 `Values.Info`（属性を読むだけ。`type()` は `machine`・`power`・`reactor`・`beacon`）。リスト・知らせに入れられ、記憶の重さは属性の数で数える |
 | 使える所 | `Library.Sig` に使える所（アンドロイド・ターミナル・両方）を持たせ、反対側で呼ぶと `not_here`。書く画面は、使えない関数をくすんだ色にし、行に警告を出す |
 | 守り | 画面は持ち主と同じチームの人だけ（持ち主がいなければ開いた人が持ち主に）。世界には持ち主の代わりの FakePlayer で触れ、`level.mayInteract`（スポーン保護）・`ShieldTowerBlockEntity.locked`・右クリックの取り消し（ほかの mod の守り）を確かめる。入れ物は `canOpen` と大きいチェストのもう半分も。読み込まれていない場所は調べると None か 0、操作は False。範囲の外は `out_of_range` |
 | 負荷 | アンドロイドと同じ `ProgramServerBudget`（訳す枠・動かす枠）と記憶の預かり（`memory()`）、1 tick の手数 `Vm.TICK_BUDGET`。重い関数（`machines`・`machine`・`power`・`broadcast`・`order`・`beacon`）は呼ぶとその tick の手数を使い切る |
-| 画面 | ヘッダーの電源で動かす・止める、様子の札（行・誤り）。カードの「編集」で書く画面、↻ で最初から（信号も消す）。範囲とラックの数、面ごとの信号の強さ（N・S・E・W・U・D）。ボタンは10 tick に1回 |
-| 見た目 | 台座、胴（左右に放熱、まわりに赤い信号の口）、入力の台、上に立つ画面（動いている間だけ光る。`lit`）、背の配線の箱（`tools/control_models.py`） |
-| 保存 | 持ち主・電源・面の信号・カード・受付中の注文（受付番号・注文の番号・作業指令台の場所）。動いている途中は保存せず、読み込むと最初から動かす。読み込んだ直後は、保存した信号を消さずに動かし直す（つながった仕掛けが一瞬切れないように） |
-| 工場モニター | `MachineReport.Source`。動いていれば RUN、誤りなら WARN（誤りの文）、止めていれば OFF |
+| 画面 | ヘッダーの電源で動かす・止める、様子の札（行・誤り）。カードの「編集」で書く画面、↻ で最初から（信号も消す）。範囲とラックの数、電力のゲージ、下の段の面ごとの信号の強さ（N・S・E・W・D）。ボタンは10 tick に1回 |
+| 見た目 | `tools/control_models.py`。下の段は机の下のコンピューターの本体: 台座、本体の箱（前に2つの差し込み口・動作の灯・電源の釦・吸気の格子、左右に放熱の格子と赤い信号の口、背に排気の扇と黄の電源の口）、机の天板。上の段は机の上: キーボード、画面の足と首、1画素くぼんだ画面と4本の枠、背の板と背の箱、上の灯。部品は整数の画素の箱だけで重ねず、絵は各面の立面図として描き、UV は箱の位置から取る（1画素＝1/16ブロック）。動いている間（`lit`。上の段は下の段に合わせる）は画面・前の灯・信号の口が光る。アイテムは2段を重ねたモデルを縮めて見せる |
+| 保存 | 持ち主・電源・面の信号（上の面は読み込むときに0にする）・蓄電・カード・受付中の注文（受付番号・注文の番号・作業指令台の場所）。動いている途中は保存せず、読み込むと最初から動かす。読み込んだ直後は、保存した信号を消さずに動かし直す（つながった仕掛けが一瞬切れないように） |
+| 工場モニター | `MachineReport.Source`。動いていれば RUN、誤りなら WARN（誤りの文）、止めていれば OFF、電力がなければ NO_POWER。蓄電も出す |
 
 ### 2.2 書く画面とプログラムカード
 
@@ -150,15 +152,17 @@
 
 - `FactoryControllerGameTests.controllerReadsMachinesAndPower`: 電力のまとめにドローンステーションの蓄電と台数が入り、`machine()` の属性（id・energy・pos）、`machines()` の一覧、空気は None。
 - `controllerRefusesFarAndUnloadedPlaces`: 範囲の外は `out_of_range`（読む・切る）、知らない名前は `no_point`。サーバーラック4台で範囲が48に広がり、作れる高さの外（読み込まれない場所）は None・0・False。
-- `controllerEmitsRedstonePerFace`: 知らない面は `bad_side`、16は `bad_value`。前と上の面に出し、北の隣のランプが点く。
+- `controllerEmitsRedstonePerFace`: 知らない面は `bad_side`、16は `bad_value`、上の面（`up`・`UP`）は `top_covered`。前と下の面に出し、上の面は0のまま、北の隣のランプが点く。
 - `controllerSwitchesMachinesUnlessProtected`: 持ち主として装置を切って入れ直す。右クリックを取り消す守りのある装置は切らない。持ち主のいないターミナルは触れない。
 - `controllerOrdersFromWorkConsoleAsOwner`: 作業指令台の持ち主の名義で受け付け、様子は running。1秒のうちの2つ目・知らない番号・知らない物は通らない。受付が保存され、ほかの人のターミナルの注文は断られる。
 - `controllerBroadcastReachesOnlyOwnProgramAndroids`: 自分のアンドロイドにだけ届き、値が渡る。範囲より遠くは `bad_radius`。アンドロイドの `machines()` とターミナルの `go()` は `not_here`、知らない関数は `unknown_function`。
-- `controllerRunsProgramAndKeepsSignalsAcrossReload`: 本物の tick で動き、待っている間は灯が点き、変数（`x = 5`・`name = 'hi'`）が見える。保存して新しいブロックエンティティに読むと、信号・持ち主・カードが残る。
+- `controllerRunsProgramAndKeepsSignalsAcrossReload`: 本物の tick で動き、待っている間は灯が点き、変数（`x = 5`・`name = 'hi'`）が見える。保存して新しいブロックエンティティに読むと、信号・持ち主・蓄電・カードが残る。
 - `controllerStopsOnErrorAndPowerOff`: 2行目の `not_here` で止まり、それより前の信号は残り、灯が消える。
-- `controllerMenuChecksOwnerAndBreakDropsCards`: 持ち主は使え、電源のボタンは続けて押せない。ほかの人は開けず、ボタンも保存も効かない。離れる・壊すと画面が閉じ、壊すとカードを落として中を空ける。
+- `controllerMenuChecksOwnerAndBreakDropsCards`: 持ち主は使え、電源のボタンは続けて押せない。ほかの人は開けず、ボタンも保存も効かない。離れる・壊すと画面が閉じ、壊すとカードを落として中を空け、上の段も消える。
 - `programCardCopyNeedsOneWrittenAndOneBlank`: 写しは1枚で、もとのカードが残る。白紙2枚・書いた2枚では合わない。
 - `controllerListsAtMostTheNearestMachines`: 一覧は128台まで、台数は全部数える。
+- `controllerIsTwoBlocksTallAndNeedsPower`: 上の段はブロックエンティティも電力の口も持たない。電力がなければ「電力がない」で止まり、10 tick 待っても信号を出さず灯も消えたまま。下の段の横から電力が入り（1 tick に 1 kFE まで、取り出せない）、動き出して `all` で上を除く5面に出し、電力を使う。上の段はどの向きにも信号を出さない。上の段を壊すと両方が消え、アイテムは1つだけ落ちる。
+- テストの `controller(...)` は上の段も置き、満タンにしてから始める。
 
 
 ## Phase 3: 工場の見張りと診断
@@ -266,10 +270,6 @@
 - `RaidGameTests.stellarCatalystNeedsSpaceRecords`（宇宙の記録はワールド全体のものなので別の組）: 段階5・高脅威・星界と分かり、高脅威の触媒は星界でない。形が4つでは起動せず触媒も残る。5つそろうと起動して星界・高脅威・段階5になり、保存して読める。記録に星界が残り、古い形の記録は星界でない。高脅威の触媒では星界にならない。方向の数とボスバーの色。報酬表は高脅威より遺構の素材が多く、星屑が約35%で出る。
 - `PrecisionAssemblyGameTests.everyInstalledAssemblyDiagramMatchesExactlyOneProduct`: 精密組立の図が1つ増えた（160、Mekanism ありで162）。
 
-## Phase 5: 拠点の物理インフラ・待機ドック・連動装飾
-
-### 5.1 重力リフト
-
 ### 4.4 夜空の銀河の並び（重ならない席）
 
 夜空の銀河（0.21.0 の `SkyGalaxyRenderer`）が近すぎたり重なったり、月と重なったりしていたので、決まった席に1つずつ座らせる（`genesis.GalaxySkyLayout`）。
@@ -284,6 +284,10 @@
 #### 検査（GameTest）
 
 - `GalaxyTraitsGameTests.skyGalaxiesKeepClearOfEachOtherAndTheMoon`: 大きな銀河8つを400回ばらばらの種で並べ、どれも月の角より外にあり、どの2つも光の縁どうしが重ならず、席がかぶらず、銀河を1つ足しても先の銀河の席が変わらない。
+
+## Phase 5: 拠点の物理インフラ・待機ドック・連動装飾
+
+### 5.1 重力リフト
 
 置いた面の向きへ光の昇降路を伸ばし、中のプレイヤー・アンドロイド・アイテムを運ぶブロック。無重力ブロック（`gravity/`）の技術の応用。
 
