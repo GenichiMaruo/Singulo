@@ -12,6 +12,7 @@ public final class SinguloNetwork {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(Singulo.id("main"),
             () -> "10", "10"::equals, "10"::equals);
     public static void register() {
+        // For these messages, consumerMainThread supplies the only handoff to the game thread.
         CHANNEL.messageBuilder(GlassesModePayload.class, 16, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(GlassesModePayload::encode).decoder(GlassesModePayload::decode)
                 .consumerMainThread((p, c) -> GlassesModePayload.handle(p, c.get())).add();
@@ -20,10 +21,10 @@ public final class SinguloNetwork {
                 .consumerMainThread((p, c) -> HoloSignPayload.handle(p, c.get())).add();
         CHANNEL.messageBuilder(RaidLogPayload.class, 18, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(RaidLogPayload::encode).decoder(RaidLogPayload::decode)
-                .consumerMainThread((p, c) -> RaidLogPayload.handle(p, c.get())).add();
+                .consumerMainThread((p, c) -> RaidLogPayload.handle(p)).add();
         CHANNEL.messageBuilder(ProgramWatchPayload.class, 19, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(ProgramWatchPayload::encode).decoder(ProgramWatchPayload::decode)
-                .consumerMainThread((p, c) -> ProgramWatchPayload.handle(p, c.get())).add();
+                .consumerMainThread((p, c) -> ProgramWatchPayload.handle(p)).add();
         CHANNEL.messageBuilder(SaveProgramPayload.class, 15, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(SaveProgramPayload::encode).decoder(SaveProgramPayload::decode)
                 .consumerMainThread((p, c) -> SaveProgramPayload.handle(p, c.get())).add();

@@ -32,7 +32,7 @@ public record GlassesModePayload(int slot, int mode) {
     }
 
     static void handle(GlassesModePayload payload, NetworkEvent.Context context) {
-        context.enqueueWork(() -> apply(context.getSender(), payload));
+        apply(context.getSender(), payload);
     }
 
     /** Apply and validate the request on the server thread. */

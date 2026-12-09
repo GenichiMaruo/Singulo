@@ -31,10 +31,8 @@ public record HoloSignPayload(BlockPos pos, String text, int mode) {
     }
 
     static void handle(HoloSignPayload payload, NetworkEvent.Context context) {
-        context.enqueueWork(() -> {
-            ServerPlayer player = context.getSender();
-            if (player != null) apply(player, payload.pos(), payload.text(), payload.mode());
-        });
+        ServerPlayer player = context.getSender();
+        if (player != null) apply(player, payload.pos(), payload.text(), payload.mode());
     }
 
     /** 確かめてから書く。書けば true。 */

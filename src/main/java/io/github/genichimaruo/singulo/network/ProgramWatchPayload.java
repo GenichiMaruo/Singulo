@@ -1,9 +1,11 @@
 package io.github.genichimaruo.singulo.network;
 
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
 import io.github.genichimaruo.singulo.android.program.Vm;
+import io.github.genichimaruo.singulo.client.ProgramWatch;
 import java.util.List;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 
 /**
  * サーバー → クライアント: プログラムの様子（0.26.0）。制御ターミナルの画面を開いている人へ、様子・行・一言・最近の言葉を、
@@ -42,7 +44,7 @@ public record ProgramWatchPayload(int containerId, int status, int line, String 
         return values;
     }
 
-    static void handle(ProgramWatchPayload payload, NetworkEvent.Context context) {
-        context.enqueueWork(() -> io.github.genichimaruo.singulo.client.ProgramWatch.receive(payload));
+    static void handle(ProgramWatchPayload payload) {
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ProgramWatch.receive(payload));
     }
 }

@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.monitor;
 
+import io.github.genichimaruo.singulo.client.HoloSignScreen;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import java.util.EnumMap;
@@ -33,6 +34,8 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 
 /**
  * ホログラム看板（0.26.0）。壁に付ける薄い板で、前の空中に名前と、付けた先の装置の様子を映す。
@@ -120,7 +123,7 @@ public class HoloSignBlock extends Block implements EntityBlock {
         }
         if (!(player instanceof ServerPlayer sp) || !(level instanceof ServerLevel server)) {
             if (level.isClientSide && !player.isShiftKeyDown() && !player.isSpectator()) {
-                io.github.genichimaruo.singulo.client.HoloSignScreen.open(pos);
+                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> HoloSignScreen.open(pos));
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
