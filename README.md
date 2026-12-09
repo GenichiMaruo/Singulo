@@ -22,7 +22,7 @@ Choose the Singulo 0.23.2 build that matches your Minecraft version and mod load
 
 Forge support for Minecraft 1.21.1 ended with 0.8.1. Minecraft 1.20.1 still supports both Forge and NeoForge.
 
-今後の通常配布では、Rustによる高速化を同梱した標準版を、従来のファイル名 `Singulo-<版>-<Minecraft><ローダー>.jar` で提供します。ネイティブライブラリを利用できない環境では、自動的にJava実装に切り替わります。ローダーの記号は `N = NeoForge`、`F = Forge` です。通常のアップデートには、使用中のMinecraftとローダーに合うファイルを選んでください。送信済みの0.24.0はCurseForgeの表示名にのみ `-native` が付く例外で、0.24.1はJavaのみの例外です。配布JARは [CurseForgeの全配布ファイル / All files](https://www.curseforge.com/minecraft/mc-mods/singulo/files/all) からダウンロードしてください。[GitHub Releases](https://github.com/GenichiMaruo/Singulo/releases) では変更履歴を確認できます。
+配布JARは、Minecraft版・ローダーごとに1本のファイル `Singulo-<版>-<Minecraft><ローダー>.jar` です。0.26.0からはJavaだけで動作し、ネイティブライブラリを含みません（0.24.0〜0.25.xはRustによる高速化を同梱していました）。ローダーの記号は `N = NeoForge`、`F = Forge` です。通常のアップデートには、使用中のMinecraftとローダーに合うファイルを選んでください。送信済みの0.24.0はCurseForgeの表示名にのみ `-native` が付く例外です。配布JARは [CurseForgeの全配布ファイル / All files](https://www.curseforge.com/minecraft/mc-mods/singulo/files/all) からダウンロードしてください。[GitHub Releases](https://github.com/GenichiMaruo/Singulo/releases) では変更履歴を確認できます。
 
 ## 何ができる？
 

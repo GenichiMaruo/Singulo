@@ -20,20 +20,16 @@ python3 tools/check_release_1211.py --loader neoforge --build-dir build
 
 `check_release_1211.py`は、完了件数、ソースから列挙した全テスト名、登録されたテスト名、各成功結果の一致を確認する。結果の不足・重複・余分な結果・途中終了は失敗。製品JARのJavaバージョン・メタデータ・テストコード混入も検査する。部分実行の結果は公開用として受理しない。
 
+製品JARはさらに[`distribution_safety.py`](../../tools/distribution_safety.py)で検査する。単体でも実行できる（`python3 tools/distribution_safety.py build/libs/<JAR>`）。
+
+- ZIPの整合性: 重複エントリ、CRCの不一致、格納・deflate以外の圧縮、絶対パス・`..`を含むパスがない。
+- ネイティブコード: `.dll`・`.so`・`.dylib`・`.jnilib`・`.exe`がなく、名前によらずELF・PE・Mach-Oの内容がない。入れ子のJARも調べる。
+- クラスファイル: すべて最後まで解析でき、`System`・`Runtime`の`load`・`loadLibrary`の参照、`"loadLibrary"`の文字列定数、`native`メソッドがない。
+- `javac`のデバッグ情報: 主要クラス（`Singulo`・`DroneRoute`・`DroneGridSearch`・`JetTubeMesh`）の局所変数のあるメソッドがすべて`LocalVariableTable`と`LineNumberTable`を持ち、JAR全体でも95%以上が`LocalVariableTable`を持つ。配布後の書き換えで消えるため、加工されていないことの確認になる。
+
 GameTestは毎回ワールドと結果JSONを消してから始める。同じ作業ツリーでGameTestを並行起動しない。別実行の結果を残す場合は、次の起動前にログとJSONを別の場所へコピーする。
 
 ## 修正中の短い再検証
-
-### Rustのネイティブライブラリ
-
-CargoがPATHにあると、Gradleは開発機向けのライブラリをビルドし、開発用クラスパスと配布JARに加える。Rustを別の場所に入れた場合は環境変数 `CARGO` に実行ファイルのパスを指定できる。WindowsではMSVCのC++ビルドツールとWindows SDKを使う。
-
-```sh
-cargo test --locked --manifest-path native/Cargo.toml
-bash ./gradlew build -PsinguloNative=true
-```
-
-`-PsinguloNative=true` はRustが使えないときにビルドを停止し、GameTestでJNIの読み込みを検査する。`-PsinguloNative=false` でJavaのみの構成を検査できる。全検証CIの配布JARにはWindowsのx64、LinuxとmacOSのx64・ARM64用のライブラリを収録する。その他の環境ではJava実装で動作する。
 
 ### GameTestの選択
 
@@ -64,20 +60,18 @@ bash ./gradlew runGameTestServer -PtestClasses=RecipeIndexGameTests -PtestBenchm
 
 実行時間の大小は合否条件にしない。キャッシュの再利用、読み取り回数、同じ結果、即時の無効化といった安定した条件を通常の回帰検査に残す。
 
-## ドローン経路探索とジェット鍛造炉のRust実装
+## ドローン経路探索とジェット鍛造炉の高速化
 
-Java 21とCargoを用意して以下を実行すると、現在のOS・CPU向けのライブラリをビルドし、JARに同梱する。WindowsではMSVCのC++ビルドツールとWindows SDKも使用する。通常のゲーム起動には同梱のライブラリを使う。
+0.25.xまでRustで処理していた2か所は、0.26.0からJavaだけで処理する（[設計と測定](../0.26.0/safe-distribution.md)）。以前のJava実装はGameTestに参照実装として残し、新しい実装と照合する。
 
 ```sh
-./gradlew build -PsinguloNative=true
-./gradlew runGameTestServer -PsinguloNative=true -PtestClasses=DronePathGameTests
+./gradlew runGameTestServer -PtestClasses=DronePathGameTests,JetTubeMeshGameTests
+./gradlew runGameTestServer -PtestClasses=DronePathGameTests,JetTubeMeshGameTests -PtestBenchmarks=true
 ```
 
-経路の検査では、密閉した部屋、開け直した戸口、溶岩、空への出口についてJava版とRust版の結果を照合する。描画の検査は既存のcosmicレビューで主ジェットの頂点と陰影を照合する。
-
-Cargoが見つからない環境での通常ビルド、または `-PsinguloNative=false` でのビルドでは、ホスト用ライブラリのコンパイルを省く。ゲーム起動時に対応するライブラリがない場合はJavaで処理する。ライブラリ同梱のJARで両者を比較するには、Javaで測定する起動にJVM引数 `-Dsingulo.disableNative=true` を追加する。
-
-配布用CIではWindows x86-64、Linux x86-64・ARM64、macOS x86-64・ARM64のライブラリを1つのJARにまとめる。
+- 経路: 石・溶岩・水・ハーフブロック・穴のある天井・高さの違う柱を置いた場所で、160組の探索（4組に1組は空への出口）と、密閉した目的地でノード上限まで探す場合が、参照実装とマス単位で同じ道を返す。密閉した部屋、開け直した戸口、溶岩の検査も参照実装と照合する。
+- 描画: 無作為な400本の筒で、頂点の全座標と陰影が参照実装（直接バッファでの展開）とビット単位で一致する。cosmicレビューは従来どおり、昔の輸送フレームの結果と照合する。
+- `-PtestBenchmarks=true`では、同じ入力で両実装の所要時間とスレッドの確保量を`SINGULO_BENCH`の行に出す。合否条件にはしない。
 
 ## 実クライアントの検査
 
@@ -160,7 +154,7 @@ bash ./gradlew --no-configuration-cache -I tools/review/jei.gradle runClient
 
 詳細な結果と所要時間は`build/reports/gametest/results.json`に出力する。チャンク待ちでは標準のテスト時間切れが始まらないことがあるため、120秒間どのテストも完了しない場合は検査サーバーを異常終了させる。これは成功条件の緩和ではなく、無期限の停止を検出するための監視である。
 
-CIは描画連携とMekanismのほかに、Windows・Linux ARM64・macOSのネイティブライブラリを並列にビルドする。通常・GUIジョブは各ライブラリを受け取り、Linux x64用とともに配布JARに組み込む。描画連携ジョブの9件は、専用ワールドの作成と独立した実行環境の検証も兼ねるため、通常ジョブとの重複を意図して残している。
+CIは通常・GUIジョブのほかに、描画連携とMekanismのジョブを並列に実行する。ネイティブライブラリのビルドは0.26.0で廃止した。描画連携ジョブの9件は、専用ワールドの作成と独立した実行環境の検証も兼ねるため、通常ジョブとの重複を意図して残している。
 
 ## Create/Ponderの照明互換性
 

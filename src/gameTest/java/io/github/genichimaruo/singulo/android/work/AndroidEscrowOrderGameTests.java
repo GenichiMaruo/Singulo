@@ -26,6 +26,12 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("singulo")
 @PrefixGameTestTemplate(false)
 public final class AndroidEscrowOrderGameTests {
+    /**
+     * Escrow hires the first operable android within WorkConsoleBlockEntity.WORKER_RANGE (64 blocks), and anyone may
+     * operate an unowned android. In the shared grid an unowned guard from another class's test can come first, so these
+     * tests run in their own batch: each worker here is owned by its own test's mock player.
+     */
+    private static final String BATCH="android_escrow";
 
     private static AndroidEscrows.Submission offer(GameTestHelper h,WorkConsoleBlockEntity c,UUID id,int logs) {
         return AndroidEscrows.submit(h.getLevel(),c.getBlockPos(),c.owner(),id,new ItemStack(Items.OAK_PLANKS),4,
@@ -39,7 +45,7 @@ public final class AndroidEscrowOrderGameTests {
     private static long count(List<ItemStack> stacks,net.minecraft.world.item.Item item) {
         return stacks.stream().filter(s->s.is(item)).mapToLong(ItemStack::getCount).sum();
     }
-    @GameTest(template="empty")
+    @GameTest(template="empty",batch=BATCH)
     public static void escrowNeverUsesSharedStockAndRejectionTransfersNothing(GameTestHelper h) {
         var c=staffedWorkshop(h, false).console(); var id=UUID.randomUUID(); var offered=new ItemStack(Items.DIRT,1);
         var denied=AndroidEscrows.submit(h.getLevel(),c.getBlockPos(),c.owner(),id,new ItemStack(Items.OAK_PLANKS),4,List.of(offered),null);
@@ -56,7 +62,7 @@ public final class AndroidEscrowOrderGameTests {
         h.assertTrue(count(snapshot.materials(),Items.OAK_LOG)==1,"Escrow did not own exact offer");
         h.assertTrue(AndroidEscrows.claim(h.getLevel(),c.owner(),id,false,0,1,false).isEmpty(),"Live escrow material refunded"); h.succeed();
     }
-    @GameTest(template="empty")
+    @GameTest(template="empty",batch=BATCH)
     public static void replayIsIdempotentAndChangedOfferIsRejected(GameTestHelper h) {
         var c=staffedWorkshop(h, false).console(); var id=UUID.randomUUID(); var first=offer(h,c,id,1);
         h.assertTrue(first.acceptedNow(),"No acceptance"); var repeat=offer(h,c,id,1);
@@ -68,7 +74,7 @@ public final class AndroidEscrowOrderGameTests {
         h.assertTrue(!changedWorker.acceptedNow() && changedWorker.receipt().state()==State.REJECTED,"Changed worker selector accepted");
         h.assertTrue(count(AndroidEscrows.snapshot(h.getLevel(),c.owner(),id).materials(),Items.OAK_LOG)==1,"Replay changed custody"); h.succeed();
     }
-    @GameTest(template="empty")
+    @GameTest(template="empty",batch=BATCH)
     public static void twoEqualOutputsHaveSeparateWorkersAndCustody(GameTestHelper h) {
         var c=staffedWorkshop(h, false).console(); var extra=SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
         extra.makeGuard(c.owner(),h.absolutePos(new BlockPos(2,1,4)),RuinAndroid.MODE_GUARD,30);
@@ -79,7 +85,7 @@ public final class AndroidEscrowOrderGameTests {
         h.assertTrue(count(AndroidEscrows.snapshot(h.getLevel(),c.owner(),one).materials(),Items.OAK_LOG)==1
                 && count(AndroidEscrows.snapshot(h.getLevel(),c.owner(),two).materials(),Items.OAK_LOG)==2,"Orders shared custody"); h.succeed();
     }
-    @GameTest(template="empty")
+    @GameTest(template="empty",batch=BATCH)
     public static void cancelledFetchedCargoReturnsOnlyActualItemsAndStaleLeaseCannotFetch(GameTestHelper h) {
         var fixture = staffedWorkshop(h, false);
         var c = fixture.console();
@@ -99,7 +105,7 @@ public final class AndroidEscrowOrderGameTests {
         h.assertTrue(AndroidEscrows.claim(h.getLevel(),c.owner(),id,false,0,64,false).getCount()==1,"Refund missing");
         h.assertTrue(AndroidEscrows.claim(h.getLevel(),c.owner(),id,false,0,64,false).isEmpty(),"Refund duplicated"); h.succeed();
     }
-    @GameTest(template="empty")
+    @GameTest(template="empty",batch=BATCH)
     public static void consoleReplacementDoesNotOwnOldEscrow(GameTestHelper h) {
         var c=staffedWorkshop(h, false).console();var owner=c.owner();var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
         var a=worker(h,c,accepted.receipt().orderId());var job=c.requestJob(a);var route=c.planPickup(job,a.blockPosition());
@@ -110,7 +116,7 @@ public final class AndroidEscrowOrderGameTests {
         h.assertTrue(a.recoverEscrowCargo(),"Removed console stranded cargo");
         h.assertTrue(count(AndroidEscrows.snapshot(h.getLevel(),owner,id).materials(),Items.OAK_LOG)==1 && replacement.orders().isEmpty(),"Replacement stole old custody"); h.succeed();
     }
-    @GameTest(template="empty")
+    @GameTest(template="empty",batch=BATCH)
     public static void consoleAndWorkerBindingSurviveSaveRestore(GameTestHelper h) {
         var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
         var a=worker(h,c,accepted.receipt().orderId());var identity=c.escrowConsoleIdentity();
@@ -119,7 +125,7 @@ public final class AndroidEscrowOrderGameTests {
         h.assertTrue(identity.equals(c.escrowConsoleIdentity()) && id.equals(a.escrowRequest()) && c.owner().equals(a.escrowOwner()),"Escrow binding lost");
         h.assertTrue(!offer(h,c,id,1).acceptedNow() && c.orders().size()==1,"Restore allowed duplicate transfer"); h.succeed();
     }
-    @GameTest(template="empty",timeoutTicks=2400)
+    @GameTest(template="empty",batch=BATCH,timeoutTicks=2400)
     public static void actualWorkerCraftsPrivateProductsAndOwnerReclaimsExactlyOnce(GameTestHelper h) {
         var c=staffedWorkshop(h, true).console();var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
         h.succeedWhen(()->{
@@ -134,7 +140,7 @@ public final class AndroidEscrowOrderGameTests {
         });
     }
     /** Logs -> planks -> sticks in one private request: intermediates stay in that request's custody, never shared stock. */
-    @GameTest(template="empty",timeoutTicks=2400)
+    @GameTest(template="empty",batch=BATCH,timeoutTicks=2400)
     public static void actualWorkerCraftsPrivateChainInOneRequest(GameTestHelper h) {
         var c=staffedWorkshop(h, true).console();var id=UUID.randomUUID();
         net.minecraft.world.level.block.entity.ChestBlockEntity shared=h.getBlockEntity(CHEST);
@@ -168,7 +174,7 @@ public final class AndroidEscrowOrderGameTests {
         rack.items().setStackInSlot(RecipeRackBlockEntity.COLS+1,recipe);
         return furnace;
     }
-    @GameTest(template="empty")
+    @GameTest(template="empty",batch=BATCH)
     public static void machineEscrowRejectsBeforeTakingPrivateInputs(GameTestHelper h) {
         var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();var furnace=furnaceRecipe(h);
         ItemStack offered=new ItemStack(Items.RAW_IRON,2);
@@ -181,7 +187,7 @@ public final class AndroidEscrowOrderGameTests {
         // A rejection must not consume the request ID or bind the idle worker.
         h.assertTrue(offer(h,c,id,1).acceptedNow(),"Rejected machine retained the worker or request ID");h.succeed();
     }
-    @GameTest(template="empty")
+    @GameTest(template="empty",batch=BATCH)
     public static void machineEscrowCannotClaimPreexistingProducts(GameTestHelper h) {
         var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();var furnace=furnaceRecipe(h);
         furnace.setItem(2,new ItemStack(Items.IRON_INGOT,2));
@@ -196,7 +202,7 @@ public final class AndroidEscrowOrderGameTests {
         h.assertTrue(AndroidEscrows.snapshot(h.getLevel(),c.owner(),id).phase()==AndroidEscrows.Phase.UNKNOWN
                 && AndroidEscrows.claim(h.getLevel(),c.owner(),id,true,0,64,false).isEmpty(),"Foreign output became claimable");h.succeed();
     }
-    @GameTest(template="empty")
+    @GameTest(template="empty",batch=BATCH)
     public static void machineEscrowRejectsProcessingHiddenInsideCraftingChain(GameTestHelper h) {
         var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();var furnace=furnaceRecipe(h);
         RecipeRackBlockEntity rack=h.getBlockEntity(RACK);
@@ -210,7 +216,7 @@ public final class AndroidEscrowOrderGameTests {
         h.assertTrue(c.orders().isEmpty() && furnace.getItem(0).isEmpty()
                 && AndroidEscrows.snapshot(h.getLevel(),c.owner(),id).phase()==AndroidEscrows.Phase.UNKNOWN,"Partial chain acquired custody");h.succeed();
     }
-    @GameTest(template="empty")
+    @GameTest(template="empty",batch=BATCH)
     public static void restoredEscrowMachineJobCannotTouchMachine(GameTestHelper h) throws Exception {
         var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();var furnace=furnaceRecipe(h);
         furnace.setItem(2,new ItemStack(Items.IRON_INGOT,2));
@@ -240,7 +246,7 @@ public final class AndroidEscrowOrderGameTests {
                 "Restored job touched unowned machine inventory");h.succeed();
     }
     /** Fluids in custody retain their mB amounts through fills, drains and partial claims. */
-    @GameTest(template="empty")
+    @GameTest(template="empty",batch=BATCH)
     public static void privateCustodyKeepsFluidAmounts(GameTestHelper h) {
         var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();
         var water=AndroidEscrows.fluidSample(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER,1500));
@@ -269,7 +275,7 @@ public final class AndroidEscrowOrderGameTests {
         h.assertTrue(AndroidEscrows.fluidOf(rest).getAmount()==200,"Remaining fluid claim");
         h.succeed();
     }
-    @GameTest(template="empty")
+    @GameTest(template="empty",batch=BATCH)
     public static void workerEntitySaveRetainsRequestOwnerAndOriginalDimension(GameTestHelper h) {
         var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
         var a=worker(h,c,accepted.receipt().orderId());
@@ -281,7 +287,7 @@ public final class AndroidEscrowOrderGameTests {
         h.assertTrue(id.equals(restored.escrowRequest()) && c.owner().equals(restored.escrowOwner()) && restored.escrowLevel()==h.getLevel(),"Entity restore lost custody dimension");
         h.assertTrue(c.getBlockPos().equals(restored.workConsole()) && restored.workOrder()==accepted.receipt().orderId(),"Entity restore lost working assignment"); h.succeed();
     }
-    @GameTest(template="empty")
+    @GameTest(template="empty",batch=BATCH)
     public static void workerDeathRecoversPrivateCargoWithoutDroppingIt(GameTestHelper h) {
         var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
         var a=worker(h,c,accepted.receipt().orderId());var job=c.requestJob(a);var route=c.planPickup(job,a.blockPosition());
@@ -295,7 +301,7 @@ public final class AndroidEscrowOrderGameTests {
         h.assertTrue(AndroidEscrows.claim(h.getLevel(),c.owner(),id,false,0,64,false).getCount()==1
                 && AndroidEscrows.claim(h.getLevel(),c.owner(),id,false,0,64,false).isEmpty(),"Death refund not exactly once"); h.succeed();
     }
-    @GameTest(template="empty")
+    @GameTest(template="empty",batch=BATCH)
     public static void unknownOwnerDeathPreservesCargoOnlyInForensicQuarantine(GameTestHelper h) {
         var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
         var original=worker(h,c,accepted.receipt().orderId());var job=c.requestJob(original);var route=c.planPickup(job,original.blockPosition());
@@ -336,7 +342,7 @@ public final class AndroidEscrowOrderGameTests {
         h.assertTrue(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new net.minecraft.world.phys.AABB(c.getBlockPos()).inflate(16))
                 .stream().noneMatch(e->e.getItem().is(Items.OAK_LOG)),"Quarantined material also dropped");h.succeed();
     }
-    @GameTest(template="empty")
+    @GameTest(template="empty",batch=BATCH)
     public static void mismatchedOwnerRecoveryQuarantinesFluidAndClearsWorkerTanks(GameTestHelper h) {
         var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");
         var a=worker(h,c,accepted.receipt().orderId());
@@ -373,7 +379,7 @@ public final class AndroidEscrowOrderGameTests {
             super.setChanged();
         }
     }
-    @GameTest(template="empty")
+    @GameTest(template="empty",batch=BATCH)
     public static void failureAfterCustodyBindingReturnsAcceptedRecoverableFailure(GameTestHelper h) {
         var original=staffedWorkshop(h, false).console();var owner=original.owner();var id=UUID.randomUUID();
         var saved=original.saveWithoutMetadata(h.getLevel().registryAccess());
