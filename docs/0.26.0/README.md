@@ -31,9 +31,10 @@
 
 - `RebuildOrderGameTests.rebuildOrderRestoresMarksWithFacingAndContents`: 歩くアンドロイドが、資材口の石とかまど（東向き）、ビーコンの報酬の枠の中身ごとのチェスト（西向き・ダイヤ5個）を置き直し、資材口と報酬の枠から物が減り、注文と印が消える。
 - `rebuildSkipsOccupiedAndProtectedSpotsWithoutLosingItems`: ほかの物がある場所と、`EntityPlaceEvent` を取り消す場所はとばし、とばした物は資材口へ戻る（数が合う）。同じ作業で二度は置かない。
+- `rebuildGivesUpOnAMarkThatKeepsFailing`: たどり着けない・物がない失敗を4回くり返した印はとばし、注文が終わって予約した物が資材口に残り、次の注文を受け付ける。失敗のたびに少し待ってから次を渡す。試さずに返した作業（DEFERRED）は数えない（直す前は、失敗の前に印が待ちに戻されて数えられず、注文が終わらなかった）。
 - `rebuildOrderNeedsItemsAndSurvivesSaveRestore`: 物がなければ注文は出ない。2つ目の注文は断る。読み込み直しても、渡した作業の印を続けて置ける。
 - `RaidGameTests.carriedVanillaChestKeepsContentsWhenPlacedByHand`: 部隊が持ち去った形のチェストを、プレイヤーがふつうに置いても中身が戻る（直す前のコードでは失敗することを確かめた）。
-- 3つの建て直しのテストは専用のバッチ（`android_rebuild`）で動かす。注文は範囲の操作できるアンドロイドを集めるので、ほかのクラスの持ち主のいない護衛を雇わないため（0.26.0 の配布構成の作業で見つけた、預かり注文のテストと同じ理由）。
+- 4つの建て直しのテストは専用のバッチ（`android_rebuild`）で動かす。注文は範囲の操作できるアンドロイドを集めるので、ほかのクラスの持ち主のいない護衛を雇わないため（0.26.0 の配布構成の作業で見つけた、預かり注文のテストと同じ理由）。
 
 ### 1.2 防衛記録（ビーコンの戦術ログ）
 

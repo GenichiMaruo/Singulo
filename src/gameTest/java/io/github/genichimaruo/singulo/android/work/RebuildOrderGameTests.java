@@ -156,6 +156,49 @@ public final class RebuildOrderGameTests {
         });
     }
 
+    /**
+     * たどり着けない・物がない失敗を {@link RebuildPlan#MAX_TRIES} 回くり返した印はとばし、注文が終わって予約を返す（次の注文を受け付ける）。
+     * 失敗のたびに少し待つ。DEFERRED（試さずに返した作業）は数えない。
+     */
+    @GameTest(template = "empty", batch = BATCH)
+    public static void rebuildGivesUpOnAMarkThatKeepsFailing(GameTestHelper h) {
+        var c = staffedWorkshop(h, false).console();
+        RuinAndroid a = h.getLevel().getEntitiesOfClass(RuinAndroid.class, new net.minecraft.world.phys.AABB(c.getBlockPos()).inflate(8))
+                .getFirst();
+        stock(h, new ItemStack(Items.STONE));
+        LureBeaconBlockEntity b = beacon(h);
+        // ビーコンが読み込まれた一覧に入るのは、置いた次の tick
+        h.runAfterDelay(2, () -> {
+            b.mark(h.absolutePos(STONE), Blocks.STONE.defaultBlockState());
+            c.orderRebuild(owner(h, c));
+            h.assertTrue(c.orders().size() == 1, "No rebuild order");
+            WorkOrder o = c.orders().getFirst();
+            RebuildPlan.Entry e = o.rebuild.entries.getFirst();
+            WorkJob deferred = c.requestJob(a);
+            h.assertTrue(deferred.type() == WorkJob.Type.REBUILD, "No rebuild job");
+            c.fail(deferred, WorkConsoleBlockEntity.Failure.DEFERRED);
+            h.assertTrue(e.status == RebuildPlan.PENDING && e.tries == 0, "Deferred job counted as a try: tries " + e.tries);
+            for (int i = 1; i <= RebuildPlan.MAX_TRIES; i++) {
+                o.retryAt = 0;
+                WorkJob job = c.requestJob(a);
+                h.assertTrue(job.type() == WorkJob.Type.REBUILD, "No rebuild job on try " + i + ": " + job.type());
+                c.fail(job, i % 2 == 0 ? WorkConsoleBlockEntity.Failure.MISSING : WorkConsoleBlockEntity.Failure.UNREACHABLE);
+                if (i < RebuildPlan.MAX_TRIES) {
+                    h.assertTrue(e.status == RebuildPlan.PENDING && e.tries == i, "Try " + i + " not counted: tries " + e.tries);
+                    h.assertTrue(c.requestJob(a).type() == WorkJob.Type.WAIT, "Failed mark leased again without waiting");
+                }
+            }
+            h.assertTrue(e.status == RebuildPlan.SKIPPED, "Mark not skipped after " + RebuildPlan.MAX_TRIES + " failures");
+            h.assertTrue(c.orders().isEmpty(), "Order not finished after giving up");
+            h.assertTrue(stocked(h, Items.STONE) == 1, "Reserved stone lost or duplicated");
+            h.assertTrue(!c.orderRebuild(owner(h, c)).getString().equals(
+                    net.minecraft.network.chat.Component.translatable("gui.singulo.work_console.rebuild.busy").getString()),
+                    "Console still busy after the order gave up");
+            h.assertTrue(c.orders().size() == 1, "New rebuild order refused");
+            h.succeed();
+        });
+    }
+
     /** 置く物がどこにもなければ注文は出ない。読み込み直しても、渡した作業の印は受け持ちのまま続けられる。 */
     @GameTest(template = "empty", batch = BATCH)
     public static void rebuildOrderNeedsItemsAndSurvivesSaveRestore(GameTestHelper h) {

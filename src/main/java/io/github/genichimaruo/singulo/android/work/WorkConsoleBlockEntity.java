@@ -3190,16 +3190,23 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
     /** 作業ができなかった。素材が足りなければ少し待ってやり直す。たどり着けなければ注文を取り消す。 */
     public void fail(WorkJob job, Failure why) {
         WorkJob.Lease l = lease(job.jobId());
+        WorkOrder o = order(job.orderId());
         if (l != null) {
             leases.remove(l);
+            // 建て直しの失敗は、印がまだこの作業に貸し出されているうちに数える（release は印を待ちに戻すので、その前に）。
+            // DEFERRED は試していないので数えない。リースが切れたあと（l == null）は、印がほかの作業に渡っているかもしれないので数えない
+            if (o != null && o.rebuild != null && job.type() == WorkJob.Type.REBUILD && why != Failure.DEFERRED) {
+                failRebuild(o, l.job);
+                return;
+            }
             release(l.job, l.remainingDelivery);
         }
-        WorkOrder o = order(job.orderId());
         if (o == null) {
             return;
         }
         if (o.rebuild != null) {
-            failRebuild(o, job);
+            finishIfDone(o);
+            setChanged();
             return;
         }
         switch (why) {
