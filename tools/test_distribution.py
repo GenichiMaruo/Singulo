@@ -3,13 +3,16 @@ from contextlib import redirect_stdout
 import io
 import json
 from pathlib import Path
-import struct
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 import zipfile
 import check_release_1201 as release
 from check_gametests import DEFAULT_NAMESPACES, inventory
+from distribution_safety import KEY_CLASSES
+from test_distribution_safety import java_class
 
 
 class DistributionTests(unittest.TestCase):
@@ -28,13 +31,13 @@ class DistributionTests(unittest.TestCase):
         self.report = {'schema': 1, 'complete': True, 'elapsedMillis': 123, 'expected': names, 'results': [
             {'name': n, 'status': 'passed', 'required': True, 'millis': 0} for n in names]}
         self.write_report()
-        self.name = 'Singulo-0.0.0-1.20.1N.jar'
+        self.name = 'Singulo-0.26.0-1.20.1N.jar'
         self.entries = {
-            'META-INF/mods.toml': b'[[mods]]\nmodId="singulo"\nversion="0.0.0"\n'
+            'META-INF/mods.toml': b'[[mods]]\nmodId="singulo"\nversion="0.26.0"\n'
                 b'[[dependencies.singulo]]\nmodId="forge"\nversionRange="[47.1.106,)"\n'
                 b'[[dependencies.singulo]]\nmodId="minecraft"\nversionRange="[1.20.1]"\n',
-            'example/Main.class': b'\xca\xfe\xba\xbe' + struct.pack('>HH', 0, 61)}
-
+            'example/Main.class': java_class(major=61)}
+        self.entries.update((name, java_class(name.removesuffix('.class'), major=61)) for name in KEY_CLASSES)
 
         keys = {
             'MixedGlassExplosionMixin': {
@@ -57,13 +60,43 @@ class DistributionTests(unittest.TestCase):
     def write_report(self):
         (self.root / 'reports/gametest/results.json').write_text(json.dumps(self.report))
 
-    def check(self, require_native_bundle=False):
+    def write_jar(self):
         with zipfile.ZipFile(self.root / 'libs' / self.name, 'w') as jar:
             for name, value in self.entries.items(): jar.writestr(name, value)
-        with redirect_stdout(io.StringIO()), patch.object(release, 'inventory', return_value=self.source_entries):
-            release.validate(self.root, 'neoforge', self.name, require_native_bundle=require_native_bundle)
 
-    def test_valid_java17_distribution(self): self.check()
+    def check(self, source=None, require_native_bundle=False):
+        self.write_jar()
+        with redirect_stdout(io.StringIO()):
+            release.validate(self.root, 'neoforge', source=source, require_native_bundle=require_native_bundle)
+
+    def test_standalone_cli_runs_the_full_distribution_check(self):
+        self.write_jar()
+        args = [sys.executable, '-B', release.__file__, '--loader', 'neoforge', '--build-dir', str(self.root)]
+        good = subprocess.run(args, capture_output=True, text=True)
+        self.assertEqual(good.returncode, 0, good.stderr)
+        key = KEY_CLASSES[0]
+        self.entries[key] = java_class(key.removesuffix('.class'), major=61, debug=False)
+        self.write_jar()
+        bad = subprocess.run(args, capture_output=True, text=True)
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn('Stripped debug information', bad.stderr)
+
+    def test_current_distribution_rejects_native_load_calls_and_bad_zip_paths(self):
+        bad_entries = [
+            ('example/Loader.class', java_class('example/Loader', major=61,
+                calls=[('java/lang/System', 'load', '(Ljava/lang/String;)V')]), 'Native library loading'),
+            ('../bad.txt', b'data', 'Unsafe entry path'),
+        ]
+        for name, entry, error in bad_entries:
+            with self.subTest(name=name):
+                self.entries[name] = entry
+                with self.assertRaisesRegex(RuntimeError, error):
+                    self.check()
+                del self.entries[name]
+
+    def test_current_distribution_cannot_enable_native_mode(self):
+        with self.assertRaisesRegex(RuntimeError, 'Standard Java-only release cannot require a native bundle'):
+            self.check(require_native_bundle=True)
 
 
     def test_missing_refmap_blocks_distribution(self):
@@ -80,16 +113,17 @@ class DistributionTests(unittest.TestCase):
 
 
     def test_cross_platform_bundle_requires_every_native_library(self):
+        source = self.tagged_source('0.24.0')
+        (source / 'native').mkdir()
+        (source / 'native/Cargo.toml').touch()
         for library in release.NATIVE_LIBRARIES:
             self.entries['META-INF/singulo/native/' + library] = b'fixture'
-        with patch.object(release, 'release_flavor', return_value='native'):
-            self.check(require_native_bundle=True)
-            del self.entries['META-INF/singulo/native/macos-x86_64/libsingulo_native.dylib']
-            with self.assertRaisesRegex(RuntimeError, 'Missing native library'):
-                self.check(require_native_bundle=True)
+        self.check(source=source)
+        del self.entries['META-INF/singulo/native/macos-x86_64/libsingulo_native.dylib']
+        with self.assertRaisesRegex(RuntimeError, 'Missing native library'):
+            self.check(source=source)
 
-    @patch.object(release, 'release_flavor', return_value='java')
-    def test_java_only_excludes_bundled_native_code(self, _flavor):
+    def test_java_only_excludes_bundled_native_code(self):
         self.check()
         for name in ['META-INF/singulo/native/linux-aarch64/libsingulo_native.so', 'other/engine.dll']:
             with self.subTest(name=name):
@@ -105,7 +139,9 @@ class DistributionTests(unittest.TestCase):
             self.check()
 
     def test_java_only_tagged_source_rejects_native_and_accepts_non_native(self):
-        source = self.tagged_source()
+        self.entries['example/OptionalLegacyLoader.class'] = java_class('example/OptionalLegacyLoader', major=61,
+            calls=[('java/lang/System', 'loadLibrary', '(Ljava/lang/String;)V')])
+        source = self.tagged_source('0.24.1')
         with (source / 'gradle.properties').open('a') as config:
             config.write('singuloReleaseFlavor=java\n')
         (source / 'native').mkdir()
@@ -117,6 +153,17 @@ class DistributionTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'Native (?:library|payload).*Java-only'):
             release.validate(self.root, 'neoforge', source=source)
 
+    def test_duplicate_or_invalid_flavor_cannot_override_the_tag(self):
+        source = self.tagged_source('0.24.0')
+        config = source / 'gradle.properties'
+        baseline = config.read_text()
+        for override in ('singuloReleaseFlavor=invalid\n',
+                         'singuloReleaseFlavor=java\nsinguloReleaseFlavor=java\n'):
+            with self.subTest(override=override):
+                config.write_text(baseline + override)
+                with self.assertRaisesRegex(RuntimeError, 'Unknown or duplicate distribution flavor'):
+                    self.check(source=source)
+
     def test_test_or_review_code_never_ships(self):
         for name in ['example/FooGameTests.class', 'example/FooGameTests$1.class',
                      'example/TestBuild.class', 'example/DroneModelReview.class', 'example/PopupInputReview.class', 'example/test/harness/TestReports.class', 'example/GuiReviewHarness.class']:
@@ -126,7 +173,7 @@ class DistributionTests(unittest.TestCase):
                 del self.entries[name]
 
     def test_newer_java_is_rejected(self):
-        self.entries['example/Main.class'] = b'\xca\xfe\xba\xbe' + struct.pack('>HH', 0, 62)
+        self.entries['example/Main.class'] = java_class(major=62)
         with self.assertRaisesRegex(RuntimeError, 'newer than Java 17'): self.check()
 
     def test_success_count_cannot_replace_a_missing_result(self):
@@ -142,7 +189,10 @@ class DistributionTests(unittest.TestCase):
         path.write_text(path.read_text() * 2)
         with self.assertRaisesRegex(RuntimeError, 'expected'): self.check()
 
-    def tagged_source(self):
+    def tagged_source(self, version='0.23.2'):
+        self.name = f'Singulo-{version}-1.20.1N.jar'
+        meta = 'META-INF/mods.toml'
+        self.entries[meta] = self.entries[meta].replace(b'0.26.0', version.encode())
         source = self.root / 'release-source'
         directory = source / 'src/gameTest/java'
         directory.mkdir(parents=True)
@@ -154,7 +204,7 @@ class DistributionTests(unittest.TestCase):
                 f'@GameTestHolder("{namespace}")\n@PrefixGameTestTemplate(false)\n'
                 f'class Old{index}GameTests {{ @GameTest(template="empty")\n'
                 f'public static void {name}(GameTestHelper h) {{ h.succeed(); }} }}')
-        (source / 'gradle.properties').write_text('mod_name=Singulo\nmod_version=0.0.0\n')
+        (source / 'gradle.properties').write_text(f'mod_name=Singulo\nmod_version={version}\n')
         # The tag may contain Python scripts; validation must not execute them.
         (source / 'tools').mkdir()
         (source / 'tools/check_release_1201.py').write_text('raise AssertionError("untrusted tag code executed")')
@@ -162,8 +212,7 @@ class DistributionTests(unittest.TestCase):
             {'name': n, 'status': 'passed', 'required': True, 'millis': 0} for n in names])
         self.write_report()
         (self.root / 'gametest/logs/latest.log').write_text(f'All {len(names)} required tests passed :)\n')
-        with zipfile.ZipFile(self.root / 'libs' / self.name, 'w') as jar:
-            for name, value in self.entries.items(): jar.writestr(name, value)
+        self.write_jar()
         return source
 
     def test_current_release_counts_match_exact_inventory(self):

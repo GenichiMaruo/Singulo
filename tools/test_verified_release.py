@@ -130,6 +130,23 @@ class UnifiedReleaseTests(unittest.TestCase):
 
 
 class ArtifactPromotionTests(unittest.TestCase):
+    def test_markerless_standard_release_rejects_an_unsafe_archive_before_promotion(self):
+        from test_distribution_safety import java_class, jar_bytes
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            props = root / 'gradle.properties'
+            props.write_text('mod_version=0.26.0\nminecraft_version=1.20.1\nmod_name=Singulo\n')
+            name = 'Singulo-0.26.0-1.20.1F.jar'
+            artifact = root / 'full' / name
+            artifact.parent.mkdir()
+            artifact.write_bytes(jar_bytes({'example/Bad.class': java_class(
+                'example/Bad', major=61, calls=[('java/lang/System', 'load', '(Ljava/lang/String;)V')])}))
+            metadata = {'loader': 'forge', 'artifacts': {'full': {'name': 'full'}}}
+            output = root / 'release' / name
+            with self.assertRaisesRegex(RuntimeError, 'Native library loading'):
+                release.promote(metadata, root, output, name, root)
+            self.assertFalse(output.exists())
+
     def test_requires_complete_test_and_gui_evidence(self):
         import json
         import tempfile

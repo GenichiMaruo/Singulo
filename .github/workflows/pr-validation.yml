@@ -61,7 +61,6 @@ jobs:
           python3 tools/check_release_1201.py --loader "$LOADER" --build-dir "build/$LOADER" --require-java-only
           mapfile -t production < <(find "build/$LOADER/libs" -maxdepth 1 -name "Singulo-*-1.20.1?.jar" -type f)
           test "${#production[@]}" -eq 1
-          python3 tools/distribution_safety.py "${production[0]}"
           suffix=N; if [[ "$LOADER" == forge ]]; then suffix=F; fi
           python3 tools/check_port_1201.py --jar "build/$LOADER/libs/Singulo-$(sed -n 's/^mod_version=//p' gradle.properties)-1.20.1$suffix.jar"
       - name: Prepare disposable GUI review world
