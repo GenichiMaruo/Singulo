@@ -38,7 +38,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.ItemStackHandler;
@@ -1933,7 +1938,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     /** 建て直しの注文の受け付け（1秒に1回まで）。受け付けるなら true。 */
     public boolean rebuildAllowed(long now) {
-        if (now - rebuildRequestedAt < 20) return false;
+        if (rebuildRequestedAt != Long.MIN_VALUE && now >= rebuildRequestedAt && now - rebuildRequestedAt < 20) return false;
         rebuildRequestedAt = now;
         return true;
     }
@@ -2068,21 +2073,45 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         if (now.is(e.state.getBlock()) || !now.canBeReplaced()) return skipEntry(e);
         Player actor = storageActor(server, owner);
         actor.moveTo(a.getX(), a.getY(), a.getZ(), a.getYRot(), a.getXRot());
-        if (!server.mayInteract(actor, pos) || !server.getWorldBorder().isWithinBounds(pos)
-                || io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(server, pos, actor)) return skipEntry(e);
+        if (!mayRebuildAt(server, pos, actor)) return skipEntry(e);
         BlockState state = e.state;
         if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)) {
             state = state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED,
                     server.getFluidState(pos).getType() == net.minecraft.world.level.material.Fluids.WATER);
         }
         if (!state.canSurvive(server, pos)) return skipEntry(e);
-        if (!server.isUnobstructed(state, pos, net.minecraft.world.phys.shapes.CollisionContext.empty())) {
+        BlockPos otherPos = null;
+        BlockState otherState = null;
+        if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
+            otherPos = pos.above();
+            otherState = state.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER);
+        } else if (state.hasProperty(BlockStateProperties.BED_PART)) {
+            otherPos = pos.relative(state.getValue(BlockStateProperties.HORIZONTAL_FACING));
+            otherState = state.setValue(BlockStateProperties.BED_PART, BedPart.HEAD);
+        }
+        if (otherPos != null && (!mayRebuildAt(server, otherPos, actor) || !server.getBlockState(otherPos).canBeReplaced())) {
+            return skipEntry(e);
+        }
+        var collision = net.minecraft.world.phys.shapes.CollisionContext.empty();
+        if (!server.isUnobstructed(state, pos, collision) || otherPos != null && !server.isUnobstructed(otherState, otherPos, collision)) {
             return ++e.tries > REBUILD_BLOCKED_TRIES ? skipEntry(e) : RebuildResult.WAIT;
         }
-        var snapshot = net.neoforged.neoforge.common.util.BlockSnapshot.create(server.dimension(), server, pos);
+        var snapshot = BlockSnapshot.create(server.dimension(), server, pos);
+        var other = otherPos == null ? null : BlockSnapshot.create(server.dimension(), server, otherPos);
         if (!server.setBlock(pos, state, Block.UPDATE_ALL)) return skipEntry(e);
-        if (net.neoforged.neoforge.event.EventHooks.onBlockPlace(actor, snapshot, Direction.UP)) {
-            snapshot.restore(Block.UPDATE_ALL);
+        // Place the paired half before notifying protection mods. Packed contents are applied only after approval.
+        if (other != null) state.getBlock().setPlacedBy(server, pos, server.getBlockState(pos), actor, carried);
+        boolean canceled = other == null ? EventHooks.onBlockPlace(actor, snapshot, Direction.UP)
+                : EventHooks.onMultiBlockPlace(actor, List.of(snapshot, other), Direction.UP);
+        if (canceled) {
+            boolean restoring = server.restoringBlockSnapshots;
+            server.restoringBlockSnapshots = true;
+            try {
+                if (other != null) other.restore(Block.UPDATE_ALL);
+                snapshot.restore(Block.UPDATE_ALL);
+            } finally {
+                server.restoringBlockSnapshots = restoring;
+            }
             return skipEntry(e);
         }
         net.minecraft.world.item.BlockItem.updateCustomBlockEntityTag(server, actor, pos, carried);
@@ -2091,7 +2120,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             placed.applyComponentsFromItemStack(carried);
             placed.setChanged();
         }
-        state.getBlock().setPlacedBy(server, pos, server.getBlockState(pos), actor, carried);
+        if (other == null) state.getBlock().setPlacedBy(server, pos, server.getBlockState(pos), actor, carried);
         a.takeFromCarry(carried, 1);
         var sound = state.getSoundType(server, pos, actor);
         server.playSound(null, pos, sound.getPlaceSound(), net.minecraft.sounds.SoundSource.BLOCKS,
@@ -2107,6 +2136,11 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         return RebuildResult.SKIP;
     }
 
+    private static boolean mayRebuildAt(ServerLevel level, BlockPos pos, Player actor) {
+        return level.isLoaded(pos) && !level.isOutsideBuildHeight(pos) && level.getWorldBorder().isWithinBounds(pos)
+                && level.mayInteract(actor, pos) && !io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, pos, actor);
+    }
+
     /** 持ち物のうち、like と同じ物（中身ごとの物は中身も同じ）。なければ空。 */
     private static ItemStack carriedLike(RuinAndroid a, ItemStack like) {
         for (int slot : a.carrySlots()) {
@@ -2118,8 +2152,9 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     /** ビーコンの報酬の枠から、建て直しで置く物を取る（予約した分だけ）。 */
     private boolean fetchFromBeacon(RuinAndroid a, WorkOrder o, Pickup pickup) {
-        if (!level.isLoaded(pickup.point()) || !(level.getBlockEntity(pickup.point())
-                instanceof io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity beacon)) return false;
+        if (!(level instanceof ServerLevel server) || !server.isLoaded(pickup.point()) || !(server.getBlockEntity(pickup.point())
+                instanceof io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity beacon)
+                || !beacon.mayUseRewards(server, storageActor(server, owner))) return false;
         var rewards = beacon.rewards();
         for (ItemCount need : pickup.items()) {
             if (countItems(need.item, List.of(rewards)) < need.count) {

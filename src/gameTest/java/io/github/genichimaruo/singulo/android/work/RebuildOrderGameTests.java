@@ -89,7 +89,10 @@ public final class RebuildOrderGameTests {
             b.mark(h.absolutePos(FURNACE), furnaceEast());
             b.mark(h.absolutePos(BOX), Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.WEST));
             b.deposit(packedChest(h));
+            long now = h.getLevel().getGameTime();
+            h.assertTrue(c.rebuildAllowed(now), "The first rebuild request was rejected");
             var message = c.orderRebuild(owner(h, c));
+            h.assertTrue(!c.rebuildAllowed(now + 19) && c.rebuildAllowed(now + 20), "Incorrect rebuild request cooldown");
             h.assertTrue(c.orders().size() == 1 && c.orders().getFirst().rebuild != null, "No rebuild order: " + message.getString());
             h.assertTrue(c.orders().getFirst().rebuild.count(RebuildPlan.PENDING) == 3, "Three marks expected: " + message.getString());
             h.succeedWhen(() -> {
@@ -112,24 +115,39 @@ public final class RebuildOrderGameTests {
         var c = staffedWorkshop(h, false).console();
         RuinAndroid a = h.getLevel().getEntitiesOfClass(RuinAndroid.class, new net.minecraft.world.phys.AABB(c.getBlockPos()).inflate(8))
                 .getFirst();
-        stock(h, new ItemStack(Items.STONE, 3));
+        var door = new BlockPos(3, 1, 7);
+        var bed = new BlockPos(6, 1, 6);
+        h.setBlock(door.below(), Blocks.STONE);
+        h.setBlock(bed.below(), Blocks.STONE);
+        h.setBlock(bed.east().below(), Blocks.STONE);
+        stock(h, new ItemStack(Items.STONE, 3), new ItemStack(Items.OAK_DOOR), new ItemStack(Items.RED_BED));
         LureBeaconBlockEntity b = beacon(h);
         // ビーコンが読み込まれた一覧に入るのは、置いた次の tick
         h.runAfterDelay(2, () -> {
             b.mark(h.absolutePos(STONE), Blocks.STONE.defaultBlockState());
             b.mark(h.absolutePos(FURNACE), Blocks.STONE.defaultBlockState());
             b.mark(h.absolutePos(BOX), Blocks.STONE.defaultBlockState());
+            b.mark(h.absolutePos(door), Blocks.OAK_DOOR.defaultBlockState());
+            b.mark(h.absolutePos(bed), Blocks.RED_BED.defaultBlockState().setValue(net.minecraft.world.level.block.BedBlock.FACING, Direction.EAST));
             c.orderRebuild(owner(h, c));
             h.assertTrue(c.orders().size() == 1, "No rebuild order");
             h.setBlock(FURNACE, Blocks.DIRT);                     // 注文のあとで、ほかの物が置かれた
+            h.setBlock(door.above(), Blocks.BRICKS);
             BlockPos protectedPos = h.absolutePos(BOX);
+            BlockPos protectedBedHead = h.absolutePos(bed.east());
+            boolean[] checkedBed = {false};
             java.util.function.Consumer<net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent> guard = e -> {
                 if (e.getPos().equals(protectedPos)) e.setCanceled(true);
+                if (e instanceof net.neoforged.neoforge.event.level.BlockEvent.EntityMultiPlaceEvent multi
+                        && multi.getReplacedBlockSnapshots().stream().anyMatch(s -> s.getPos().equals(protectedBedHead))) {
+                    checkedBed[0] = true;
+                    e.setCanceled(true);
+                }
             };
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(guard);
             try {
                 int placed = 0, skipped = 0;
-                for (int i = 0; i < 3; i++) {
+                for (int i = 0; i < 5; i++) {
                     WorkJob job = c.requestJob(a);
                     var result = work(h, c, a, job);
                     if (result == WorkConsoleBlockEntity.RebuildResult.PLACED) {
@@ -141,13 +159,18 @@ public final class RebuildOrderGameTests {
                         h.assertTrue(c.depositAt(a, null, h.absolutePos(SUPPLY)), "Skipped item could not be returned");
                     }
                 }
-                h.assertTrue(placed == 1 && skipped == 2, "Placed " + placed + ", skipped " + skipped);
+                h.assertTrue(placed == 1 && skipped == 4 && checkedBed[0], "Placed " + placed + ", skipped " + skipped);
             } finally {
                 net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(guard);
             }
             h.assertBlockPresent(Blocks.STONE, STONE);
             h.assertBlockPresent(Blocks.DIRT, FURNACE);
             h.assertBlockPresent(Blocks.AIR, BOX);
+            h.assertBlockPresent(Blocks.BRICKS, door.above());
+            h.assertBlockPresent(Blocks.AIR, door);
+            h.assertBlockPresent(Blocks.AIR, bed);
+            h.assertBlockPresent(Blocks.AIR, bed.east());
+            h.assertTrue(stocked(h, Items.OAK_DOOR) == 1 && stocked(h, Items.RED_BED) == 1, "Skipped paired block items were lost");
             int carried = 0;
             for (int slot : a.carrySlots()) if (a.inventory().getItem(slot).is(Items.STONE)) carried += a.inventory().getItem(slot).getCount();
             h.assertTrue(carried + stocked(h, Items.STONE) == 2, "Skipped items lost or duplicated: carried " + carried);
@@ -212,7 +235,7 @@ public final class RebuildOrderGameTests {
             var none = c.orderRebuild(owner(h, c));
             h.assertTrue(c.orders().isEmpty() && none.getString().equals(
                     net.minecraft.network.chat.Component.translatable("gui.singulo.work_console.rebuild.no_items").getString()), "Order without items: " + none.getString());
-            stock(h, new ItemStack(Items.STONE));
+            b.deposit(new ItemStack(Items.STONE));
             c.orderRebuild(owner(h, c));
             h.assertTrue(c.orders().size() == 1, "No rebuild order");
             h.assertTrue(c.orderRebuild(owner(h, c)).getString().equals(
@@ -225,6 +248,12 @@ public final class RebuildOrderGameTests {
             var plan = c.orders().getFirst().rebuild;
             h.assertTrue(plan != null && plan.entries.getFirst().status == RebuildPlan.LEASED, "Lease lost on reload");
             h.assertTrue(h.absolutePos(STONE).equals(c.rebuildTarget(job)), "Target lost on reload");
+            var route = c.planPickup(job, a.blockPosition());
+            h.assertTrue(route != null && route.size() == 1, "Missing reserved beacon pickup");
+            b.setStarterForTest(java.util.UUID.randomUUID());
+            h.assertFalse(c.fetchAt(a, job, route.getFirst()), "Collected rewards after losing permission");
+            h.assertTrue(b.rewards().getStackInSlot(0).is(Items.STONE), "Denied pickup removed a reward");
+            b.setStarterForTest(c.owner());
             h.assertTrue(work(h, c, a, job) == WorkConsoleBlockEntity.RebuildResult.PLACED, "Could not continue after reload");
             h.assertBlockPresent(Blocks.STONE, STONE);
             h.assertTrue(stocked(h, Items.STONE) == 0 && c.orders().isEmpty(), "Item duplicated or order left");
