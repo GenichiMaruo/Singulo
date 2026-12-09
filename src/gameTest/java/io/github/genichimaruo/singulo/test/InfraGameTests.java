@@ -170,7 +170,7 @@ public final class InfraGameTests {
     }
 
     /**
-     * 素手で使うと画面が開き、ボタンで流れの向き・斜め・道の高さ・運ぶ速さが変わる（1 tick に1回）。上向きのリフトは傾けられず、壁のリフトは斜め上へ傾く。
+     * 素手で使うと画面が開き、ボタンで流れの向き・斜め・道の高さ・運ぶ速さ・光の見た目が変わる（1 tick に1回）。上向きのリフトは傾けられず、壁のリフトは斜め上へ傾く。
      * 横向き・斜めの道は高さ2ブロックの空きが要る。高さの上限で道が止まり、保存される。観戦者は開けず、離れると画面が閉じる。
      */
     @GameTest(template = "empty", timeoutTicks = 60)
@@ -198,7 +198,7 @@ public final class InfraGameTests {
                 })
                 .thenIdle(1)
                 .thenExecute(() -> {
-                    h.assertFalse(press(h, player, GravityLiftMenu.BUTTON_FASTER + 1), "An unknown button changed the lift");
+                    h.assertFalse(press(h, player, GravityLiftMenu.BUTTON_STYLE + 1), "An unknown button changed the lift");
                     // 速さ: 1段上げる（断った知らないボタンは数えない）。いちばん遅い・速い段の先へは進まず、押しても断る
                     h.assertTrue(press(h, player, GravityLiftMenu.BUTTON_FASTER) && up.speed() == GravityLiftBlockEntity.DEFAULT_SPEED + 1
                             && up.topSpeed() == GravityLiftBlockEntity.SPEEDS[GravityLiftBlockEntity.DEFAULT_SPEED + 1], "The faster button did not speed up");
@@ -235,6 +235,26 @@ public final class InfraGameTests {
                     h.setBlock(side.offset(2, 2, 0), Blocks.STONE);
                     tickLift(h, side);
                     h.assertTrue(be.length() == 1, "The angled shaft did not stop below the stone: " + be.length());
+                })
+                .thenIdle(1)
+                .thenExecute(() -> {
+                    // 光の見た目: 初めは光の筒。押すたびに次の種類へ（最後の次は最初）。手元の画面と描き手へ送り、保存して読める
+                    open(player, up);
+                    h.assertTrue(up.style() == 0 && press(h, player, GravityLiftMenu.BUTTON_STYLE) && up.style() == 1,
+                            "The style button did not switch the shaft light");
+                    h.assertTrue(clientValue(up, player, GravityLiftBlockEntity.D_STYLE) == 1, "The lift screen reads the wrong style");
+                    h.assertTrue(up.getUpdateTag(h.getLevel().registryAccess()).getInt("style") == 1, "The style is not sent to the renderer");
+                    CompoundTag saved = up.saveWithFullMetadata(h.getLevel().registryAccess());
+                    BlockEntity loaded = BlockEntity.loadStatic(abs, h.getBlockState(at), saved, h.getLevel().registryAccess());
+                    h.assertTrue(loaded instanceof GravityLiftBlockEntity l && l.style() == 1, "The saved lift lost its style");
+                    up.setStyle(GravityLiftBlockEntity.STYLES);
+                    h.assertTrue(up.style() == 0, "The style did not wrap around to the first one");
+                    up.setStyle(-1);
+                    h.assertTrue(up.style() == GravityLiftBlockEntity.STYLES - 1, "The style did not wrap around to the last one");
+                    saved.putInt("style", 99);
+                    loaded = BlockEntity.loadStatic(abs, h.getBlockState(at), saved, h.getLevel().registryAccess());
+                    h.assertTrue(loaded instanceof GravityLiftBlockEntity l && l.style() == GravityLiftBlockEntity.STYLES - 1,
+                            "A broken saved style was not clamped");
                 })
                 .thenIdle(1)
                 .thenExecute(() -> {

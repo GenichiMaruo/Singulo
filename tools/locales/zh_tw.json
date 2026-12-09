@@ -3204,8 +3204,8 @@
     "translation": "抑制重力場波動的部件。"
   },
   "desc.singulo.gravity_lift": {
-    "source": "Projects a light shaft from the face it is placed on, up to the first obstruction, and carries players, androids and items inside. Use it empty-handed to open its screen: set the flow (away from or toward the lift), the shaft height (1 to 32 blocks), the carry speed (5 steps) and, for a wall-mounted lift, a 45-degree upward angle. Sideways and angled shafts need two blocks of headroom. Riders take no fall damage, slow down and stop at the exit, and can step off onto the floor beside it. Walk to leave the shaft at any height; sneak to hold still. Uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
-    "translation": "從放置的面朝向延伸光之升降通道，直到被阻擋處為止，運送其中的玩家、仿生人和物品。空手使用會開啟介面，可設定流向（遠離平台・靠近平台）、通道高度（1〜32格）、運送速度（5檔），以及裝在牆上的橫向升降機的傾斜（向上45度）。橫向和傾斜的通道需要2格高的空間。運送期間不會受到摔落傷害，在出口前減速並停下，懸浮著就能走到旁邊的地板上。行走即可在任意高度橫向離開，潛行可在通道中停住。通道開啟時耗電20 FE/t，每運送一個對象再加80 FE/t。紅石訊號會使其停止。"
+    "source": "Projects a light shaft from the face it is placed on, up to the first obstruction, and carries players, androids and items inside. Use it empty-handed to open its screen: set the flow (away from or toward the lift), the shaft height (1 to 32 blocks), the carry speed (5 steps), the look of the shaft light (column, ring train or hex conduit) and, for a wall-mounted lift, a 45-degree upward angle. Sideways and angled shafts need two blocks of headroom. Riders take no fall damage, slow down and stop at the exit, and can step off onto the floor beside it. Walk to leave the shaft at any height; sneak to hold still. Uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
+    "translation": "從放置的面朝向延伸光之升降通道，直到被阻擋處為止，運送其中的玩家、仿生人和物品。空手使用會開啟介面，可設定流向（遠離平台・靠近平台）、通道高度（1〜32格）、運送速度（5檔）、通道光芒的外觀（光之筒・環之列・六角導管），以及裝在牆上的橫向升降機的傾斜（向上45度）。橫向和傾斜的通道需要2格高的空間。運送期間不會受到摔落傷害，在出口前減速並停下，懸浮著就能走到旁邊的地板上。行走即可在任意高度橫向離開，潛行可在通道中停住。通道開啟時耗電20 FE/t，每運送一個對象再加80 FE/t。紅石訊號會使其停止。"
   },
   "desc.singulo.gravity_panel_receiver": {
     "source": "Takes power from cables and feeds every panel touching it and everything joined to those (low- and high-gravity panels, zero-gravity blocks and built Rayleigh sky panels). It stores no power and takes only what the joined panels use, so they work only while power keeps coming. It stays light even with huge numbers of panels. When power runs short, only the nearest panels it can pay for work. Right-click to see how many are active and the power they use.",
@@ -7302,6 +7302,22 @@
   "gui.singulo.gravity_lift.speed.tip": {
     "source": "Carry speed (5 steps; now up to %s blocks per second). Riders always slow down before the exit and stop gently.",
     "translation": "運送速度（5檔；目前最快每秒 %s 格）。乘客在出口前一定會減速並輕輕停下。"
+  },
+  "gui.singulo.gravity_lift.style.0": {
+    "source": "Column",
+    "translation": "光之筒"
+  },
+  "gui.singulo.gravity_lift.style.1": {
+    "source": "Ring train",
+    "translation": "環之列"
+  },
+  "gui.singulo.gravity_lift.style.2": {
+    "source": "Hex conduit",
+    "translation": "六角導管"
+  },
+  "gui.singulo.gravity_lift.style.tip": {
+    "source": "Look of the shaft light (now %s). Each press cycles column, ring train and hex conduit. Carrying works the same.",
+    "translation": "通道光芒的外觀（目前為 %s）。每按一次按光之筒、環之列、六角導管的順序切換。運送方式不變"
   },
   "gui.singulo.guardian.active": {
     "source": "The guardian is already awake",

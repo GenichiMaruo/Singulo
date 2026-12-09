@@ -42,13 +42,14 @@ DESC = {
     '重力リフト': (
         f'置いた面の向きへ、ふさがれていないところまで光の昇降路を伸ばし、中のプレイヤー・アンドロイド・アイテムを運ぶ。'
         f'素手で使うと画面を開き、流れの向き（台から離れる・台へ近づく）、道の高さ（1〜{LIFT_LENGTH}ブロック）、運ぶ速さ（5段階）、'
-        f'壁に付けた横向きのリフトの斜め（45度上）を決める。'
+        f'壁に付けた横向きのリフトの斜め（45度上）、道の光の見た目（光の筒・環の列・六角の導管）を決める。'
         f'横向き・斜めの道は高さ2ブロックの空きが要る。運んでいるあいだは落下ダメージを受けず、出口の手前でゆっくりになって止まり、浮いたまま隣の床へ歩いて降りられる。'
         f'歩けばどの高さでも横へ出られ、スニークすると道の中で止まる。電力は道を出しているあいだ{LIFT_IDLE_FE} FE/t、運ぶもの1つにつき{LIFT_CARRY_FE} FE/t。'
         f'レッドストーンの信号で止まる。',
         f'Projects a light shaft from the face it is placed on, up to the first obstruction, and carries players, androids and items '
         f'inside. Use it empty-handed to open its screen: set the flow (away from or toward the lift), the shaft height (1 to '
-        f'{LIFT_LENGTH} blocks), the carry speed (5 steps) and, for a wall-mounted lift, a 45-degree upward angle. Sideways and angled shafts need two blocks of '
+        f'{LIFT_LENGTH} blocks), the carry speed (5 steps), the look of the shaft light (column, ring train or hex conduit) and, for a '
+        f'wall-mounted lift, a 45-degree upward angle. Sideways and angled shafts need two blocks of '
         f'headroom. Riders take no fall damage, slow down and stop at the exit, and can step off onto the floor beside it. Walk to '
         f'leave the shaft at any height; sneak to hold still. Uses {LIFT_IDLE_FE} FE/t while the shaft is on, plus {LIFT_CARRY_FE} FE/t '
         f'per rider. A redstone signal stops it.'),
@@ -106,6 +107,11 @@ UI = {
     'gui.singulo.gravity_lift.speed': ('速さ %s', 'Speed %s'),
     'gui.singulo.gravity_lift.speed.tip': ('運ぶ速さ（5段階。いまは毎秒 %s ブロックまで）。出口の手前ではどの速さでもゆっくりになり、そっと止まる',
                                            'Carry speed (5 steps; now up to %s blocks per second). Riders always slow down before the exit and stop gently.'),
+    'gui.singulo.gravity_lift.style.0': ('光の筒', 'Column'),
+    'gui.singulo.gravity_lift.style.1': ('環の列', 'Ring train'),
+    'gui.singulo.gravity_lift.style.2': ('六角の導管', 'Hex conduit'),
+    'gui.singulo.gravity_lift.style.tip': ('道の光の見た目（いまは %s）。押すたびに光の筒・環の列・六角の導管の順に変わる。運び方は変わらない',
+                                           'Look of the shaft light (now %s). Each press cycles column, ring train and hex conduit. Carrying works the same.'),
     'gui.singulo.gravity_lift.height': ('高さ %s', 'Height %s'),
     'gui.singulo.gravity_lift.height.tip': ('道の高さの上限（ブロック）。−・＋で1つ、Shift を押しながらで4つ変わる。ふさがれていれば、その手前まで',
                                             'Height limit of the shaft in blocks. -/+ changes it by 1, or by 4 with Shift. The shaft still stops at the first obstruction.'),

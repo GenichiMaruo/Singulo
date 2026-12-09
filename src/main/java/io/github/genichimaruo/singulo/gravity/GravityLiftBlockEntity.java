@@ -40,6 +40,8 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * <li>道の高さ（長さ）は画面で 1〜{@value #MAX_LENGTH} ブロックに決められる。ふさがれていれば、その手前まで</li>
  * <li>運ぶ速さは画面で {@link #SPEEDS} の5段階から選ぶ（初めは3段目。出口の手前で遅くなるのはどの速さでも同じ）。
  * 手元のプレイヤーも同じ速さで動かすので、速さは手元へも送る</li>
+ * <li>道の光の見た目は画面で {@value #STYLES} 種類（光の筒・環の列・六角の導管）から選ぶ（初めは光の筒。運び方は変わらない）。
+ * 描き手が読むので、手元へも送る</li>
  * <li>プレイヤーの動きは手元（クライアント）で計算されるので、手元のプレイヤーはクライアントで、ほかはサーバーで動かす</li>
  * <li>道の長さは {@value #SCAN_INTERVAL} tick ごとに見直す。読み込まれていないところへは伸ばさない（読み込みもしない）</li>
  * </ul>
@@ -53,12 +55,14 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
     /** 画面で選べる、いちばん速いときの速さ（ブロック/tick）。 */
     public static final double[] SPEEDS = {0.25, 0.4, SPEED, 0.8, 1.0};
     public static final int DEFAULT_SPEED = 2;
+    /** 道の光の見た目の種類（0 = 光の筒、1 = 環の列、2 = 六角の導管）。 */
+    public static final int STYLES = 3;
     /** 道の太さ（軸からこの距離まで運ぶ）。 */
     static final double RADIUS = 0.75;
     /** 台の面（ブロックの中心から、道の向きへ）。光と運ぶ範囲はここから始まる。 */
     public static final double PLATE = -0.5 + 5 / 16.0;
     /** 画面と手元に送る値。 */
-    public static final int D_ENERGY = 0, D_CAPACITY = 1, D_LENGTH = 2, D_LIMIT = 3, D_CARRIED = 4, D_FLAGS = 5, D_SPEED = 6, COUNT = 7;
+    public static final int D_ENERGY = 0, D_CAPACITY = 1, D_LENGTH = 2, D_LIMIT = 3, D_CARRIED = 4, D_FLAGS = 5, D_SPEED = 6, D_STYLE = 7, COUNT = 8;
     /** D_FLAGS のビット: 流れが台へ向かう・斜め・横向き（斜めにできる）・レッドストーンで止まっている・光っている。 */
     public static final int F_REVERSE = 1, F_ANGLED = 2, F_SIDEWAYS = 4, F_POWERED = 8, F_LIT = 16;
 
@@ -68,6 +72,7 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
     private int carried;
     private int limit = MAX_LENGTH;
     private int speed = DEFAULT_SPEED;
+    private int style;
     private long lastPress = Long.MIN_VALUE / 2;
 
     private final IEnergyStorage energy = new IEnergyStorage() {
@@ -162,6 +167,21 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
         }
     }
 
+    /** 道の光の見た目（0〜{@value #STYLES} − 1）。 */
+    public int style() {
+        return style;
+    }
+
+    public void setStyle(int next) {
+        int clamped = Math.floorMod(next, STYLES);
+        if (clamped == style) return;
+        style = clamped;
+        setChanged();
+        if (level != null && !level.isClientSide) {
+            this.level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
     /** 画面のボタンは 1 tick に1回だけ受け付ける（ブロックの書き換えを連打させない）。 */
     boolean pressReady(long now) {
         return now != lastPress;
@@ -182,6 +202,7 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
                 case D_LIMIT -> limit;
                 case D_CARRIED -> carried;
                 case D_SPEED -> speed;
+                case D_STYLE -> style;
                 case D_FLAGS -> !state.hasProperty(GravityLiftBlock.FACING) ? 0
                         : (state.getValue(GravityLiftBlock.REVERSE) ? F_REVERSE : 0)
                         | (state.getValue(GravityLiftBlock.ANGLED) ? F_ANGLED : 0)
@@ -370,6 +391,7 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
         tag.putInt("length", length);
         if (limit != MAX_LENGTH) tag.putInt("limit", limit);
         if (speed != DEFAULT_SPEED) tag.putInt("speed", speed);
+        if (style != 0) tag.putInt("style", style);
     }
 
     @Override
@@ -379,6 +401,7 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
         length = Mth.clamp(tag.getInt("length"), 0, MAX_LENGTH);
         if (tag.contains("limit")) limit = Mth.clamp(tag.getInt("limit"), 1, MAX_LENGTH);
         speed = tag.contains("speed") ? Mth.clamp(tag.getInt("speed"), 0, SPEEDS.length - 1) : DEFAULT_SPEED;
+        style = Mth.clamp(tag.getInt("style"), 0, STYLES - 1);
     }
 
     @Override
@@ -386,6 +409,7 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
         CompoundTag tag = new CompoundTag();
         tag.putInt("length", length);
         tag.putInt("speed", speed);
+        tag.putInt("style", style);
         return tag;
     }
 

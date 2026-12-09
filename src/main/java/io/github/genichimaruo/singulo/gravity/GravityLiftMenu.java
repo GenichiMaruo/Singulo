@@ -12,14 +12,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 重力リフトの画面（0.26.0）。物の欄はなく、流れの向き・斜め・道の高さ・運ぶ速さを変えるボタンと、様子（道の長さ・蓄電・運搬中）だけ。
+ * 重力リフトの画面（0.26.0）。物の欄はなく、流れの向き・斜め・道の高さ・運ぶ速さ・光の見た目を変えるボタンと、様子（道の長さ・蓄電・運搬中）だけ。
  * 値は {@link SyncedInts} で1つの int を2つの枠に分けて送るので、読むときは {@link SyncedInts#getInt} で組み立て直す
  * （枠をそのまま読むと、高さが 1・旗が 0 に見えて、使えるボタンが灰色になる）。
  * ボタンは {@link #clickMenuButton} で受け、開いたときのブロックエンティティと距離・観戦者・守られた場所を確かめてから変える。
  */
 public class GravityLiftMenu extends BlockEntityMenu {
     public static final int BUTTON_FLOW = 0, BUTTON_ANGLE = 1, BUTTON_LOWER = 2, BUTTON_RAISE = 3, BUTTON_LOWER_4 = 4, BUTTON_RAISE_4 = 5,
-            BUTTON_SLOWER = 6, BUTTON_FASTER = 7;
+            BUTTON_SLOWER = 6, BUTTON_FASTER = 7, BUTTON_STYLE = 8;
     /** 画面を開いていられる距離（ブロック）。 */
     public static final double REACH = 8;
 

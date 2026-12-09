@@ -130,7 +130,7 @@ public class GravityLiftBlock extends Block implements EntityBlock {
 
     /**
      * 画面のボタン（{@link GravityLiftMenu}）。流れの向きを切り替える・横向きのリフトを斜めにする（上下向きは断る）・
-     * 道の高さを 1 か 4 ブロック変える・運ぶ速さを1段変える。変えれば true。
+     * 道の高さを 1 か 4 ブロック変える・運ぶ速さを1段変える・道の光の見た目を次の種類にする。変えれば true。
      */
     public static boolean press(ServerLevel level, BlockPos pos, ServerPlayer player, GravityLiftBlockEntity be, int button) {
         BlockState state = level.getBlockState(pos);
@@ -159,6 +159,7 @@ public class GravityLiftBlock extends Block implements EntityBlock {
                 be.setSpeed(before + (button == GravityLiftMenu.BUTTON_FASTER ? 1 : -1));
                 if (be.speed() == before) return false;
             }
+            case GravityLiftMenu.BUTTON_STYLE -> be.setStyle(be.style() + 1);
             default -> {
                 return false;
             }

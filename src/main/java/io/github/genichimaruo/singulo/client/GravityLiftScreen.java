@@ -9,18 +9,19 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * 重力リフトの画面（0.26.0）: 左に蓄電のゲージ、まん中に道の長さと運んでいる数、右に流れの向き・斜め・道の高さ・運ぶ速さのボタン。
+ * 重力リフトの画面（0.26.0）: 左に蓄電のゲージ、まん中に道の長さと運んでいる数、右に流れの向き・斜め・道の高さ・運ぶ速さ・
+ * 光の見た目のボタン（押すたびに光の筒 → 環の列 → 六角の導管）。
  * 高さは −／＋ で1ブロック、Shift を押しながらで4ブロックずつ。速さは5段階。灰色のボタンは押しても何もしない（重ねると理由が出る）。
  * 説明は重ねると出る。
  */
 public class GravityLiftScreen extends FramedScreen<GravityLiftMenu> {
     private static final int BAR_H = 66;
-    private static final int ROWS = 4;
+    private static final int ROWS = 5;
     private static final int STAT_X = 22;
     private static final int BUTTON_X = 100, BUTTON_W = 68, BUTTON_H = 14, SMALL = 14;
 
     public GravityLiftScreen(GravityLiftMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, 176, 94);
+        super(menu, inventory, title, 176, 110);
     }
 
     @Override
@@ -114,6 +115,13 @@ public class GravityLiftScreen extends FramedScreen<GravityLiftMenu> {
         stepper(g, rowY(2), mouseX, mouseY, canLower(), canRaise(), Component.translatable("gui.singulo.gravity_lift.height", limit));
         stepper(g, rowY(3), mouseX, mouseY, canSlow(), canSpeed(),
                 Component.translatable("gui.singulo.gravity_lift.speed", v(GravityLiftBlockEntity.D_SPEED) + 1));
+        Panel.labelButton(g, font, skin, leftPos + BUTTON_X, topPos + rowY(4), BUTTON_W, BUTTON_H, styleName(),
+                press(BUTTON_X, rowY(4), BUTTON_W, mouseX, mouseY, false, true));
+    }
+
+    private Component styleName() {
+        int style = Math.clamp(v(GravityLiftBlockEntity.D_STYLE), 0, GravityLiftBlockEntity.STYLES - 1);
+        return Component.translatable("gui.singulo.gravity_lift.style." + style);
     }
 
     /** −・値・＋ の行。 */
@@ -146,6 +154,8 @@ public class GravityLiftScreen extends FramedScreen<GravityLiftMenu> {
             double top = GravityLiftBlockEntity.SPEEDS[Math.clamp(speed, 0, GravityLiftBlockEntity.SPEEDS.length - 1)];
             Panel.tooltip(g, font, List.of(Component.translatable("gui.singulo.gravity_lift.speed.tip",
                     String.format(java.util.Locale.ROOT, "%.0f", top * 20))), 200, mouseX, mouseY);
+        } else if (over(mouseX, mouseY, BUTTON_X, rowY(4), BUTTON_W)) {
+            Panel.tooltip(g, font, List.of(Component.translatable("gui.singulo.gravity_lift.style.tip", styleName())), 200, mouseX, mouseY);
         }
     }
 
@@ -185,6 +195,10 @@ public class GravityLiftScreen extends FramedScreen<GravityLiftMenu> {
             }
             if (over(mx, my, BUTTON_X + BUTTON_W - SMALL, rowY(3), SMALL) && canSpeed()) {
                 click(GravityLiftMenu.BUTTON_FASTER);
+                return true;
+            }
+            if (over(mx, my, BUTTON_X, rowY(4), BUTTON_W)) {
+                click(GravityLiftMenu.BUTTON_STYLE);
                 return true;
             }
         }
