@@ -124,6 +124,32 @@ public final class AndroidStationRecoveryGameTests {
         }).thenSucceed();
     }
 
+    /** しゃがんで右クリックすると、画面を開かずに入れられる。装甲板は積んでいない護衛に積む。 */
+    @GameTest(template = "empty", timeoutTicks = 240)
+    public static void sneakingInsertsPartsAndPlatesAreFitted(GameTestHelper helper) {
+        var station = station(helper);
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        ItemStack plate = item("android_armor_plate", 1);
+        helper.assertFalse(station.useItem(player, plate, net.minecraft.world.InteractionHand.MAIN_HAND), "しゃがまずに入った（画面を開かない）");
+        player.setShiftKeyDown(true);
+        helper.assertTrue(station.useItem(player, plate, net.minecraft.world.InteractionHand.MAIN_HAND) && plate.isEmpty()
+                && RuinAndroid.isArmorPlate(station.items().getStackInSlot(AndroidStationBlockEntity.SLOT_PLATE)), "装甲板が入らない");
+        ItemStack kits = item("android_kit", 3);
+        helper.assertTrue(station.useItem(player, kits, net.minecraft.world.InteractionHand.MAIN_HAND) && kits.isEmpty()
+                && station.items().getStackInSlot(AndroidStationBlockEntity.SLOT_KIT).getCount() == 5, "キットが重ならない");
+        ItemStack second = item("android_armor_plate", 1);
+        helper.assertTrue(station.useItem(player, second, net.minecraft.world.InteractionHand.MAIN_HAND) && second.getCount() == 1,
+                "埋まった欄に入れて物が消えた");
+        ItemStack dirt = new ItemStack(net.minecraft.world.item.Items.DIRT);
+        helper.assertFalse(station.useItem(player, dirt, net.minecraft.world.InteractionHand.MAIN_HAND), "入れられない物を受け取った");
+        helper.startSequence().thenWaitUntil(() -> {
+            var guard = printedGuard(helper, station);
+            helper.assertTrue(RuinAndroid.isArmorPlate(guard.inventory().getItem(RuinAndroid.SLOT_PLATE)), "装甲板を積まない");
+            helper.assertTrue(station.items().getStackInSlot(AndroidStationBlockEntity.SLOT_PLATE).isEmpty(), "装甲板が欄に残った");
+        }).thenExecute(() -> printedGuard(helper, station).discard()).thenSucceed();
+    }
+
     private static AndroidStationBlockEntity station(GameTestHelper helper) {
         helper.setBlock(STATION, SinguloBlocks.ANDROID_STATION.get());
         AndroidStationBlockEntity station = helper.getBlockEntity(STATION);

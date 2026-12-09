@@ -45,4 +45,15 @@ public class AndroidStationBlock extends SimpleMachineBlock<AndroidStationBlockE
             station.setOwner(player.getUUID());
         }
     }
+
+    /**
+     * スニーク中に物を持って右クリックすると、標準ではブロックの useItemOn が呼ばれない。ステーションに入れられる物
+     * （{@link AndroidStationBlockEntity#quickSlot}）のときだけ、ブロックへの操作を通す（画面を開かずに入れる）。
+     */
+    public static void onRightClickBlock(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        if (event.getEntity().isSecondaryUseActive() && event.getLevel().getBlockState(event.getPos()).getBlock() instanceof AndroidStationBlock
+                && AndroidStationBlockEntity.quickSlot(event.getItemStack()) >= 0) {
+            event.setUseBlock(net.neoforged.neoforge.common.util.TriState.TRUE);
+        }
+    }
 }

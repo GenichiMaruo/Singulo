@@ -3698,6 +3698,8 @@
   "message.singulo.android.patrol_report": "%s：你不在的时候，我击倒了 %s 个敌人",
   "message.singulo.android.patrol_report.alarm": "%s：你不在的时候，我击倒了 %s 个敌人，发出了 %s 次警报",
   "message.singulo.android_charger.charged": "已为无线充电器充入 %1$s FE（%2$s / %3$s FE）",
+  "message.singulo.android_station.full": "放入 %s 的栏位已满",
+  "message.singulo.android_station.inserted": "已放入 %s ×%s",
   "message.singulo.android_workbench.buffer_taken": "已取出暂存箱中的物品（仿生人物品栏装不下的部分）",
   "message.singulo.android_workbench.hint": "仿生人在此制作。将此方块记录到配方架的作业位置卡上",
   "message.singulo.area_card.cleared": "清除了范围的记录",

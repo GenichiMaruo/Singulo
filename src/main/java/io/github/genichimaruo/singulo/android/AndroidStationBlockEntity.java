@@ -933,6 +933,54 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
         setChanged();
     }
 
+    // ------------------------------------------------------------------ 外から入れる
+
+    /**
+     * しゃがんで手に持った物で右クリックしたときに入れる欄（入れられなければ -1）。設定の欄（許可証・巡回路・経路・プログラム）は、
+     * 権限を確かめながら画面で入れる。
+     */
+    public static int quickSlot(ItemStack stack) {
+        if (stack.isEmpty()) return -1;
+        if (memoryKind(stack) != null) return SLOT_MEMORY;
+        if (RuinAndroid.isRepairKit(stack)) return SLOT_REPAIR_STOCK;
+        if (isKit(stack)) return SLOT_KIT;
+        if (isTransferUpgrade(stack)) return SLOT_UPGRADE;
+        if (isProductionUpgrade(stack)) return SLOT_PRODUCTION;
+        if (isPrintUnit(stack)) return SLOT_PRINT_UNIT;
+        if (RuinAndroid.isWeaponModule(stack)) return SLOT_WEAPON;
+        if (RuinAndroid.isArmorPlate(stack)) return SLOT_PLATE;
+        return -1;
+    }
+
+    /** しゃがんで右クリック: 手の物を、合う欄へ入れる（画面を開かない）。入らなければ、そう知らせる。 */
+    @Override
+    public boolean useItem(ServerPlayer player, ItemStack stack, net.minecraft.world.InteractionHand hand) {
+        int slot = quickSlot(stack);
+        if (!player.isSecondaryUseActive() || slot < 0) {
+            return false;
+        }
+        if (owner == null) {
+            setOwner(player.getUUID());
+        }
+        if (!mayOperate(player)) {
+            player.displayClientMessage(Component.translatable("gui.singulo.android_station.locked"), true);
+            return true;
+        }
+        Component name = stack.getHoverName();
+        ItemStack rest = items.insertItem(slot, stack.copy(), false);
+        int moved = stack.getCount() - rest.getCount();
+        if (moved <= 0) {
+            player.displayClientMessage(Component.translatable("message.singulo.android_station.full", name), true);
+            return true;
+        }
+        if (!player.hasInfiniteMaterials()) {
+            stack.shrink(moved);
+        }
+        player.displayClientMessage(Component.translatable("message.singulo.android_station.inserted", name, moved), true);
+        level.playSound(null, worldPosition, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.8F, 1.2F);
+        return true;
+    }
+
     // ------------------------------------------------------------------ GUI
 
     public int mode() {

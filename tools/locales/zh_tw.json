@@ -14795,6 +14795,14 @@
     "source": "Charged %1$s FE into the wireless charger (%2$s / %3$s FE)",
     "translation": "已為無線充電器充入 %1$s FE（%2$s / %3$s FE）"
   },
+  "message.singulo.android_station.full": {
+    "source": "No room for %s",
+    "translation": "放入 %s 的欄位已滿"
+  },
+  "message.singulo.android_station.inserted": {
+    "source": "Inserted %s ×%s",
+    "translation": "已放入 %s ×%s"
+  },
   "message.singulo.android_workbench.buffer_taken": {
     "source": "Took the items from the holding box (what did not fit in an android's inventory)",
     "translation": "已取出暫存箱中的物品（仿生人物品欄裝不下的部分）"

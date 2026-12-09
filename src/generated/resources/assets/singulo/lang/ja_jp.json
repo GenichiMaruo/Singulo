@@ -3698,6 +3698,8 @@
   "message.singulo.android.patrol_report": "%s: 留守のあいだに、敵を%s体倒しました",
   "message.singulo.android.patrol_report.alarm": "%s: 留守のあいだに、敵を%s体倒して、警報を%s回出しました",
   "message.singulo.android_charger.charged": "無線充電器に %1$s FE 充電した（%2$s / %3$s FE）",
+  "message.singulo.android_station.full": "%s を入れる欄が埋まっています",
+  "message.singulo.android_station.inserted": "%s を %s 個入れました",
   "message.singulo.android_workbench.buffer_taken": "預かり箱の物を受け取った（作った物がアンドロイドの持ち物に入りきらなかった分）",
   "message.singulo.android_workbench.hint": "アンドロイドが作業台のレシピを作る台。レシピ棚の作業位置カードにこの台を記録する",
   "message.singulo.area_card.cleared": "範囲の記録を消した",

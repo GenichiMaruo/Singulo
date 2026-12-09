@@ -3698,6 +3698,8 @@
   "message.singulo.android.patrol_report": "%s: while you were away, I defeated %s enemies",
   "message.singulo.android.patrol_report.alarm": "%s: while you were away, I defeated %s enemies and raised %s alarms",
   "message.singulo.android_charger.charged": "Charged %1$s FE into the wireless charger (%2$s / %3$s FE)",
+  "message.singulo.android_station.full": "No room for %s",
+  "message.singulo.android_station.inserted": "Inserted %s ×%s",
   "message.singulo.android_workbench.buffer_taken": "Took the items from the holding box (what did not fit in an android's inventory)",
   "message.singulo.android_workbench.hint": "Androids craft here. Record this block on the Work Location Card in a recipe rack",
   "message.singulo.area_card.cleared": "Cleared the area",
