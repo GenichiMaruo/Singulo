@@ -16,6 +16,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -61,10 +62,37 @@ public final class StandbyDockGameTests {
         return a;
     }
 
+    private static void prepareClearDay(GameTestHelper h) {
+        var level = h.getLevel();
+        var weather = (ServerLevelData) level.getLevelData();
+        long previousTime = level.getDayTime();
+        int clearTime = weather.getClearWeatherTime(), rainTime = weather.getRainTime(), thunderTime = weather.getThunderTime();
+        boolean raining = weather.isRaining(), thundering = weather.isThundering();
+        float rain = level.getRainLevel(1), thunder = level.getThunderLevel(1);
+        TestScope.of(h).defer(() -> {
+            level.setDayTime(previousTime);
+            weather.setClearWeatherTime(clearTime);
+            weather.setRainTime(rainTime);
+            weather.setThunderTime(thunderTime);
+            weather.setRaining(raining);
+            weather.setThundering(thundering);
+            level.setRainLevel(rain);
+            level.setThunderLevel(thunder);
+            level.updateSkyBrightness();
+        });
+        level.setDayTime(6000L);
+        level.setWeatherParameters(600, 0, false, false);
+        level.setRainLevel(0);
+        level.setThunderLevel(0);
+        level.updateSkyBrightness();
+    }
+
     /** 素手で使うと自分の護衛と紐づき、護衛はドックへ戻って、台の上の中心でドックの向きを向いて立ち、ドックの電力で充電する。保存して読める。 */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "standby_dock_charge")
     public static void dockLinksAGuardThatWaitsAndCharges(GameTestHelper h) {
         io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateQuietProgramFixture(h);
+        // Guards nap at their home station at night instead of starting the dock goal.
+        prepareClearDay(h);
         UUID owner = UUID.randomUUID();
         ServerPlayer player = TestScope.loggedInPlayer(h, owner, "dock_owner");
         RuinAndroid a = guard(h, owner, new BlockPos(1, 1, 1));
@@ -92,7 +120,9 @@ public final class StandbyDockGameTests {
             h.assertTrue(Math.abs(a.getX() - c.x) < 0.3 && Math.abs(a.getZ() - c.z) < 0.3 && Math.abs(a.getY() - c.y) < 0.3,
                     "The guard is not on the dock: " + a.position() + " expected " + c
                             + " state=" + a.state() + " tick=" + a.tickCount
-                            + " path=" + a.getNavigation().getPath() + " free=" + a.standbyFree());
+                            + " path=" + a.getNavigation().getPath() + " free=" + a.standbyFree()
+                            + " night=" + h.getLevel().isNight() + " napping=" + a.napping()
+                            + " mode=" + a.mode() + " target=" + a.getTarget());
             h.assertTrue(dock.occupied(), "The dock does not know the guard is on it");
             h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(a.getYRot() - Direction.SOUTH.toYRot())) < 1,
                     "The guard does not face the dock's way: " + a.getYRot());
@@ -104,6 +134,7 @@ public final class StandbyDockGameTests {
     @GameTest(template = "empty", timeoutTicks = 200, batch = "standby_dock_authority")
     public static void dockRefusesStrangersAndUnlinks(GameTestHelper h) {
         io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateQuietProgramFixture(h);
+        prepareClearDay(h);
         UUID owner = UUID.randomUUID();
         RuinAndroid a = guard(h, owner, new BlockPos(1, 1, 1));
         ServerPlayer stranger = TestScope.loggedInPlayer(h, "dock_stranger");
