@@ -7,6 +7,7 @@ import io.github.genichimaruo.singulo.monitor.HoloSignBlock;
 import io.github.genichimaruo.singulo.monitor.HoloSignBlockEntity;
 import io.github.genichimaruo.singulo.monitor.StatusLampBlock;
 import io.github.genichimaruo.singulo.monitor.StatusProbe;
+import io.github.genichimaruo.singulo.network.HoloSignPayload;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import net.minecraft.core.BlockPos;
@@ -156,7 +157,6 @@ public final class InfraGameTests {
         player.containerMenu = be.createMenu(1, player.getInventory(), player);
     }
 
-    static boolean press(GameTestHelper h, ServerPlayer player, int button) {
     /** 手元の画面が読む値: サーバーの枠を、バニラの同期と同じく short にして手元の写しへ送り、手元のメニューで読む。 */
     static int clientValue(GravityLiftBlockEntity be, ServerPlayer player, int index) {
         var server = be.syncData();
@@ -165,6 +165,7 @@ public final class InfraGameTests {
         return new GravityLiftMenu(2, player.getInventory(), be.getBlockPos(), client).value(index);
     }
 
+    static boolean press(GameTestHelper h, ServerPlayer player, int button) {
         return player.containerMenu instanceof GravityLiftMenu menu && menu.clickMenuButton(player, button);
     }
 
@@ -241,8 +242,8 @@ public final class InfraGameTests {
                     player.moveTo(abs.getX() + 20.5, abs.getY() + 1, abs.getZ() + 0.5);
                     h.assertFalse(player.containerMenu.stillValid(player), "The lift screen stayed open from 20 blocks away");
                     h.assertFalse(press(h, player, GravityLiftMenu.BUTTON_FLOW), "A far player pressed a lift button");
-                    player.containerMenu = player.inventoryMenu;
                     h.assertFalse(press(h, player, GravityLiftMenu.BUTTON_FASTER), "A far player pressed a lift button");
+                    player.containerMenu = player.inventoryMenu;
                     player.moveTo(abs.getX() + 0.5, abs.getY() + 1, abs.getZ() - 1.5);
                     player.setGameMode(GameType.SPECTATOR);
                     h.assertTrue(use(h, player, at) == InteractionResult.PASS && !(player.containerMenu instanceof GravityLiftMenu),
@@ -306,8 +307,8 @@ public final class InfraGameTests {
     }
 
     /**
-     * ホログラム看板は名前付きアイテムでラベルを設定（非消費・制御文字除去・32文字上限）、素手でモード切替、
-     * スニークで消去、観戦者拒否、保存復元・状態読み取りを正しく行う。
+     * ホログラム看板は名前付きアイテムでラベルを設定（非消費・制御文字除去・32文字上限）、編集画面の送信（{@link HoloSignPayload}）で
+     * 名前と表示を書き換え（遠く・観戦者は断る）、素手で使っても看板を変えず（手元で画面を開くだけ）、スニークで消去、保存復元・状態読み取りを正しく行う。
      */
     @GameTest(template = "empty")
     public static void holoSignWritesLabelCyclesModeAndChecksPermissions(GameTestHelper h) {
@@ -334,13 +335,24 @@ public final class InfraGameTests {
         h.assertTrue(sign.text().length() == HoloSignBlockEntity.MAX_TEXT && !sign.text().contains("§"),
                 "Label was not sanitized/truncated: " + sign.text());
 
-        // 素手でモード切替: STATUS(1) -> DETAIL(2) -> LABEL(0) -> STATUS(1)
+        // 素手で使っても看板は変わらない（手元で編集画面を開く）
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        String before = sign.text();
         use(h, player, signPos);
-        h.assertTrue(sign.mode() == HoloSignBlockEntity.MODE_DETAIL, "Mode did not advance to DETAIL");
-        use(h, player, signPos);
-        h.assertTrue(sign.mode() == HoloSignBlockEntity.MODE_LABEL && sign.status() == StatusProbe.Status.NONE,
-                "LABEL mode did not clear status");
+        h.assertTrue(sign.mode() == HoloSignBlockEntity.MODE_STATUS && sign.text().equals(before), "Bare-hand use changed the sign on the server");
+
+        // 編集画面の送信: 名前と表示を書く（§ は除く）。範囲の外の表示は名前と様子に戻す
+        h.assertTrue(HoloSignPayload.apply(player, abs, "§cGate A", HoloSignBlockEntity.MODE_DETAIL), "Edit payload was refused");
+        h.assertTrue(sign.text().equals("cGate A") && sign.mode() == HoloSignBlockEntity.MODE_DETAIL, "Edit payload did not write: " + sign.text());
+        h.assertTrue(HoloSignPayload.apply(player, abs, "Gate A", 99) && sign.mode() == HoloSignBlockEntity.MODE_STATUS,
+                "Out-of-range mode was not reset to STATUS");
+        h.assertTrue(HoloSignPayload.apply(player, abs, "Gate A", HoloSignBlockEntity.MODE_LABEL)
+                && sign.status() == StatusProbe.Status.NONE, "LABEL mode did not clear status");
+        // 手の届かない所からは書けない
+        player.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() - 20.5);
+        h.assertTrue(!HoloSignPayload.apply(player, abs, "Far", HoloSignBlockEntity.MODE_DETAIL) && sign.text().equals("Gate A"),
+                "Edit payload was accepted from out of reach");
+        player.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() - 1.5);
 
         // 保存と復元
         CompoundTag saved = sign.saveWithFullMetadata(h.getLevel().registryAccess());
@@ -348,14 +360,14 @@ public final class InfraGameTests {
         h.assertTrue(loaded instanceof HoloSignBlockEntity hs && hs.text().equals(sign.text()) && hs.mode() == HoloSignBlockEntity.MODE_LABEL,
                 "Saved holo sign lost label or mode");
 
-        // 観戦者はモード変更・消去できない
+        // 観戦者は書き換え・消去できない
         player.setGameMode(GameType.SPECTATOR);
         player.setShiftKeyDown(true);
         use(h, player, signPos);
         h.assertTrue(!sign.text().isEmpty(), "Spectator cleared the sign");
         player.setShiftKeyDown(false);
-        use(h, player, signPos);
-        h.assertTrue(sign.mode() == HoloSignBlockEntity.MODE_LABEL, "Spectator changed the sign mode");
+        h.assertTrue(!HoloSignPayload.apply(player, abs, "Spy", HoloSignBlockEntity.MODE_DETAIL)
+                && sign.mode() == HoloSignBlockEntity.MODE_LABEL, "Spectator changed the sign");
 
         // サバイバルに戻してスニークで消去
         player.setGameMode(GameType.SURVIVAL);

@@ -39,9 +39,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * ホログラム看板（0.26.0）。壁に付ける薄い板で、前の空中に名前と、付けた先の装置の様子を映す。
- * 金床で名前を付けた物を持って使うと、その名前を書く（物は減らない）。素手で使うと表示（名前だけ・様子・数値も）を切り替え、
- * スニークして素手で使うと名前を消す。観戦者・倒れている人・守られた場所（スポーン保護・シールドの鍵）では何もしない。
- * 新しい C2S の通信は足さない（ブロックを使う、だけ）。
+ * 素手で使うと編集画面（{@code HoloSignScreen}）を開き、名前と表示（名前だけ・様子・数値も）を決める（決めた値は
+ * {@link io.github.genichimaruo.singulo.network.HoloSignPayload} で送り、サーバーが距離と場所を確かめてから書く）。
+ * 金床で名前を付けた物を持って使っても、その名前を書く（物は減らない）。スニークして素手で使うと名前を消す。
+ * 観戦者・倒れている人・守られた場所（スポーン保護・シールドの鍵）では何もしない。
  */
 public class HoloSignBlock extends Block implements EntityBlock {
     public static final MapCodec<HoloSignBlock> CODEC = simpleCodec(HoloSignBlock::new);
@@ -95,7 +96,7 @@ public class HoloSignBlock extends Block implements EntityBlock {
     }
 
     /** 使ってよい人か（観戦者・倒れている人・スポーン保護・シールドの鍵を除く）。 */
-    static boolean allowed(ServerLevel level, BlockPos pos, ServerPlayer player) {
+    public static boolean allowed(ServerLevel level, BlockPos pos, ServerPlayer player) {
         return !player.isSpectator() && player.isAlive() && level.mayInteract(player, pos)
                 && !ShieldTowerBlockEntity.locked(level, pos, player);
     }
@@ -119,26 +120,26 @@ public class HoloSignBlock extends Block implements EntityBlock {
         return ItemInteractionResult.SUCCESS;
     }
 
-    /** 素手で使うと表示を切り替え、スニークすると名前を消す。何かを持っていれば、ふつうに置く・使う。 */
+    /** 素手で使うと編集画面を開き、スニークすると名前を消す。何かを持っていれば、ふつうに置く・使う。 */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!player.getMainHandItem().isEmpty()) {
             return InteractionResult.PASS;
         }
         if (!(player instanceof ServerPlayer sp) || !(level instanceof ServerLevel server)) {
+            if (level.isClientSide && !player.isShiftKeyDown() && !player.isSpectator()) {
+                io.github.genichimaruo.singulo.client.HoloSignScreen.open(pos);
+            }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (!allowed(server, pos, sp) || !(server.getBlockEntity(pos) instanceof HoloSignBlockEntity sign)) {
             return InteractionResult.PASS;
         }
-        if (sp.isShiftKeyDown()) {
-            sign.setText("");
-            sp.displayClientMessage(Component.translatable("message.singulo.holo_sign.cleared"), true);
-        } else {
-            sign.cycleMode();
-            sp.displayClientMessage(Component.translatable("message.singulo.holo_sign.mode",
-                    Component.translatable("gui.singulo.holo_sign.mode." + sign.mode())), true);
+        if (!sp.isShiftKeyDown()) {
+            return InteractionResult.CONSUME;      // 手元で編集画面を開いた
         }
+        sign.setText("");
+        sp.displayClientMessage(Component.translatable("message.singulo.holo_sign.cleared"), true);
         server.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.25F, 1.5F);
         return InteractionResult.SUCCESS;
     }

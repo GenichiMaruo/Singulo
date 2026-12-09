@@ -77,11 +77,12 @@ DESC['状態表示灯'] = (
 
 DESC['ホログラム看板'] = (
     '壁や装置の側面に取り付け、短い名前と付けた先の装置の様子を前の空中に映す看板。'
-    '金床で名前を付けたアイテムを持って使うと、その名前を書く（アイテムは減らない、32文字まで）。'
-    '素手で使うと表示（名前だけ・名前と様子・名前と様子と数値）を切り替え、スニークして素手で使うと名前を消す。',
+    '素手で使うと編集画面が開き、名前（32文字まで）と表示（名前だけ・名前と様子・名前と様子と数値）を決められる。'
+    '金床で名前を付けたアイテムを持って使っても、その名前を書く（アイテムは減らない）。スニークして素手で使うと名前を消す。',
     'Mounts on a wall or machine face and projects a short label along with the attached device status into the air in front of it. '
-    'Use it with any item renamed in an anvil to set the label (up to 32 characters; the item is not consumed). '
-    'Use it empty-handed to cycle display modes (label only, status, or status with power/progress); sneak-use empty-handed to clear the label.')
+    'Use it empty-handed to open its editor and set the label (up to 32 characters) and the display mode (label only, status, or '
+    'status with power/progress). Using it with an item renamed in an anvil also copies that name (the item is not consumed). '
+    'Sneak-use empty-handed to clear the label.')
 
 SUMMARY = {
     '重力リフト': ('光の昇降路で、人・アンドロイド・アイテムを運ぶ。', 'Carries players, androids and items along a light shaft.'),
@@ -131,6 +132,7 @@ UI = {
     'gui.singulo.holo_sign.mode.2': ('名前・状態・数値', 'Label, status & values'),
     'message.singulo.holo_sign.text': ('ホログラム看板の文字を設定: %s', 'Hologram sign label set: %s'),
     'message.singulo.holo_sign.cleared': ('ホログラム看板の文字を消した', 'Hologram sign label cleared'),
+    'gui.singulo.holo_sign.hint': ('看板に映す名前（32文字まで）', 'Label to project (up to 32 characters)'),
     'message.singulo.holo_sign.mode': ('表示モード: %s', 'Display mode: %s'),
 }
 
@@ -179,14 +181,14 @@ DISPLAY_PAGE = (
     '状態表示灯を機械・誘引ビーコン・制御ターミナル・マルチブロックのコントローラーや搬入出ポートに取り付けると、'
     '1秒ごとに状態を読み取って色と明滅で知らせます。稼働は緑、待機は琥珀のゆっくりした明滅、電源停止は暗い赤、'
     '電力不足・満杯・未形成・ビーコンの耐久低下などの警告は赤の速い点滅になります。コンパレーターをつなぐと状態の番号（なし0・停止1・待機2・稼働3・警告4）を出力します。\n'
-    'ホログラム看板は壁や装置の側面に付け、前の空中に名前と装置の様子を浮かべて表示します。金床で名前を付けたアイテムを持って使うと'
-    'その名前を看板へ写せます（アイテムは消費しません）。素手で使うと「名前のみ」「名前と状態」「名前・状態・数値（蓄電・進み具合）」を切り替え、'
-    'スニークして素手で使うと名前を消します。',
+    'ホログラム看板は壁や装置の側面に付け、前の空中に名前と装置の様子を浮かべて表示します。素手で使うと編集画面が開き、名前と、'
+    '「名前のみ」「名前と状態」「名前・状態・数値（蓄電・進み具合）」の表示を決められます（完了か Enter で書き込み）。'
+    '金床で名前を付けたアイテムを持って使っても、その名前を看板へ写せます（アイテムは消費しません）。スニークして素手で使うと名前を消します。',
     'Status Lamps & Hologram Signs',
     'Attach a Status Lamp to a machine, Lure Beacon, Factory Controller, or multiblock controller/port to see its status at a glance: '
     'green when running, slow-pulsing amber when idle, dim red when switched off, and fast-blinking red on warnings (no power, full, '
     'unformed or low beacon integrity). A comparator reads the state as a signal strength (0 none, 1 off, 2 idle, 3 run, 4 warn).\n'
-    'A Hologram Sign mounts on a wall or machine side and projects a label and live status in front of it. Use any item renamed in an '
-    'anvil on the sign to copy its name (the item is kept). Use empty-handed to cycle between label only, label & status, and label with '
-    'power/progress percentages; sneak-use empty-handed to clear the label.',
+    'A Hologram Sign mounts on a wall or machine side and projects a label and live status in front of it. Use it empty-handed to open '
+    'its editor and set the label and the display: label only, label & status, or label with power/progress percentages (Done or Enter '
+    'saves). Using an item renamed in an anvil on the sign also copies its name (the item is kept). Sneak-use empty-handed to clear the label.',
 )

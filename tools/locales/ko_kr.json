@@ -3272,8 +3272,8 @@
     "translation": "멀티블록 제어기에 사용하면 형태를 투영하고 부족한 블록을 알려 줍니다. 웅크린 채 사용하면 크기를 바꿉니다."
   },
   "desc.singulo.holo_sign": {
-    "source": "Mounts on a wall or machine face and projects a short label along with the attached device status into the air in front of it. Use it with any item renamed in an anvil to set the label (up to 32 characters; the item is not consumed). Use it empty-handed to cycle display modes (label only, status, or status with power/progress); sneak-use empty-handed to clear the label.",
-    "translation": "벽이나 장치 측면에 부착해 짧은 이름과 부착된 장치의 상태를 앞쪽 공중에 띄워 표시하는 표지판. 모루에서 이름을 붙인 아이템으로 사용하면 그 이름을 적는다(최대 32자, 아이템은 소모되지 않는다). 빈손으로 사용하면 표시 모드(이름만·이름과 상태·이름과 상태 및 수치)를 전환하고, 웅크려 빈손으로 사용하면 이름을 지운다."
+    "source": "Mounts on a wall or machine face and projects a short label along with the attached device status into the air in front of it. Use it empty-handed to open its editor and set the label (up to 32 characters) and the display mode (label only, status, or status with power/progress). Using it with an item renamed in an anvil also copies that name (the item is not consumed). Sneak-use empty-handed to clear the label.",
+    "translation": "벽이나 장치 측면에 부착해 짧은 이름과 부착된 장치의 상태를 앞쪽 공중에 띄워 표시하는 표지판. 빈손으로 사용하면 편집 화면이 열려 이름(최대 32자)과 표시 모드(이름만·상태·상태와 전력/진행률)를 정한다. 모루에서 이름을 붙인 아이템으로 사용해도 그 이름을 적는다(아이템은 소모되지 않는다). 웅크려 빈손으로 사용하면 이름을 지운다."
   },
   "desc.singulo.honeycomb_cake": {
     "source": "A cake topped with honey hexagons. Eating it gives Speed.",
@@ -7483,6 +7483,10 @@
     "source": "Label only",
     "translation": "이름만"
   },
+  "gui.singulo.holo_sign.hint": {
+    "source": "Label to project (up to 32 characters)",
+    "translation": "띄울 이름(최대 32자)"
+  },
   "gui.singulo.holo_sign.mode.1": {
     "source": "Label & status",
     "translation": "이름과 상태"
@@ -10912,8 +10916,8 @@
     "translation": "면 설정"
   },
   "guide.singulo.power.status_display.body": {
-    "source": "Attach a Status Lamp to a machine, Lure Beacon, Factory Controller, or multiblock controller/port to see its status at a glance: green when running, slow-pulsing amber when idle, dim red when switched off, and fast-blinking red on warnings (no power, full, unformed or low beacon integrity). A comparator reads the state as a signal strength (0 none, 1 off, 2 idle, 3 run, 4 warn).\nA Hologram Sign mounts on a wall or machine side and projects a label and live status in front of it. Use any item renamed in an anvil on the sign to copy its name (the item is kept). Use empty-handed to cycle between label only, label & status, and label with power/progress percentages; sneak-use empty-handed to clear the label.",
-    "translation": "상태 표시등을 기계, 유인 비콘, 제어 터미널, 멀티블록 컨트롤러나 포트에 부착하면 한눈에 상태를 알 수 있다. 작동 중은 초록, 대기는 천천히 명멸하는 호박색, 전원 정지는 어두운 빨강, 경고(전력 부족·가득 참·미형성·비콘 내구도 저하)는 빠르게 깜빡이는 빨강이다. 비교기를 연결하면 상태 번호(없음 0, 정지 1, 대기 2, 작동 3, 경고 4)를 신호 세기로 출력한다.\n홀로그램 표지판은 벽이나 기계 측면에 부착해 이름과 실시간 상태를 공중에 띄운다. 모루에서 이름을 붙인 아이템으로 사용하면 이름을 복사한다(아이템은 남는다). 빈손으로 사용하면 이름만, 이름과 상태, 전력·진행률 포함 사이를 전환하며, 웅크려 빈손으로 사용하면 이름을 지운다."
+    "source": "Attach a Status Lamp to a machine, Lure Beacon, Factory Controller, or multiblock controller/port to see its status at a glance: green when running, slow-pulsing amber when idle, dim red when switched off, and fast-blinking red on warnings (no power, full, unformed or low beacon integrity). A comparator reads the state as a signal strength (0 none, 1 off, 2 idle, 3 run, 4 warn).\nA Hologram Sign mounts on a wall or machine side and projects a label and live status in front of it. Use it empty-handed to open its editor and set the label and the display: label only, label & status, or label with power/progress percentages (Done or Enter saves). Using an item renamed in an anvil on the sign also copies its name (the item is kept). Sneak-use empty-handed to clear the label.",
+    "translation": "상태 표시등을 기계, 유인 비콘, 제어 터미널, 멀티블록 컨트롤러나 포트에 부착하면 한눈에 상태를 알 수 있다. 작동 중은 초록, 대기는 천천히 명멸하는 호박색, 전원 정지는 어두운 빨강, 경고(전력 부족·가득 참·미형성·비콘 내구도 저하)는 빠르게 깜빡이는 빨강이다. 비교기를 연결하면 상태 번호(없음 0, 정지 1, 대기 2, 작동 3, 경고 4)를 신호 세기로 출력한다.\n홀로그램 표지판은 벽이나 기계 측면에 부착해 이름과 실시간 상태를 공중에 띄운다. 빈손으로 사용하면 편집 화면이 열려 이름과 표시(이름만, 이름과 상태, 전력·진행률 포함)를 정한다(완료 또는 Enter로 저장). 모루에서 이름을 붙인 아이템으로 사용해도 이름을 복사한다(아이템은 남는다). 웅크려 빈손으로 사용하면 이름을 지운다."
   },
   "guide.singulo.power.status_display.title": {
     "source": "Status Lamps & Hologram Signs",

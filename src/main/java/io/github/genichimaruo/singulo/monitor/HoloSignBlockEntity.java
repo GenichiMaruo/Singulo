@@ -82,6 +82,16 @@ public class HoloSignBlockEntity extends BlockEntity {
         }
     }
 
+    /** 表示を決める（範囲の外なら名前と様子）。 */
+    public void setMode(int next) {
+        int m = next >= 0 && next < MODES ? next : MODE_STATUS;
+        if (m == mode) return;
+        mode = m;
+        if (mode == MODE_LABEL) clearStatus();
+        changed();
+        if (level instanceof ServerLevel) refresh();
+    }
+
     public void cycleMode() {
         mode = (mode + 1) % MODES;
         if (mode == MODE_LABEL) clearStatus();

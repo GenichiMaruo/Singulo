@@ -3272,8 +3272,8 @@
     "translation": "對多方塊控制器使用，可投影其形狀並列出缺少的方塊。潛行使用可切換尺寸。"
   },
   "desc.singulo.holo_sign": {
-    "source": "Mounts on a wall or machine face and projects a short label along with the attached device status into the air in front of it. Use it with any item renamed in an anvil to set the label (up to 32 characters; the item is not consumed). Use it empty-handed to cycle display modes (label only, status, or status with power/progress); sneak-use empty-handed to clear the label.",
-    "translation": "安裝於牆面或設備側面，在前方空中投射簡短標籤及所附設備狀態的標牌。手持鐵砧重新命名過的物品對其使用可寫入該名稱（最多32字元，不消耗物品）。空手使用可切換顯示模式（僅標籤、標籤與狀態、標籤狀態與數值），潛行空手使用可清除標籤。"
+    "source": "Mounts on a wall or machine face and projects a short label along with the attached device status into the air in front of it. Use it empty-handed to open its editor and set the label (up to 32 characters) and the display mode (label only, status, or status with power/progress). Using it with an item renamed in an anvil also copies that name (the item is not consumed). Sneak-use empty-handed to clear the label.",
+    "translation": "安裝於牆面或設備側面，在前方空中投射簡短標籤及所附設備狀態的標牌。空手使用會開啟編輯介面，可設定標籤（最多32字元）和顯示模式（僅標籤、狀態、狀態與電量/進度）。手持鐵砧重新命名過的物品對其使用也可寫入該名稱（不消耗物品）。潛行空手使用可清除標籤。"
   },
   "desc.singulo.honeycomb_cake": {
     "source": "A cake topped with honey hexagons. Eating it gives Speed.",
@@ -7483,6 +7483,10 @@
     "source": "Label only",
     "translation": "僅名稱"
   },
+  "gui.singulo.holo_sign.hint": {
+    "source": "Label to project (up to 32 characters)",
+    "translation": "要投射的名稱（最多32字元）"
+  },
   "gui.singulo.holo_sign.mode.1": {
     "source": "Label & status",
     "translation": "名稱與狀態"
@@ -10912,8 +10916,8 @@
     "translation": "面設定"
   },
   "guide.singulo.power.status_display.body": {
-    "source": "Attach a Status Lamp to a machine, Lure Beacon, Factory Controller, or multiblock controller/port to see its status at a glance: green when running, slow-pulsing amber when idle, dim red when switched off, and fast-blinking red on warnings (no power, full, unformed or low beacon integrity). A comparator reads the state as a signal strength (0 none, 1 off, 2 idle, 3 run, 4 warn).\nA Hologram Sign mounts on a wall or machine side and projects a label and live status in front of it. Use any item renamed in an anvil on the sign to copy its name (the item is kept). Use empty-handed to cycle between label only, label & status, and label with power/progress percentages; sneak-use empty-handed to clear the label.",
-    "translation": "將狀態指示燈安裝於機械、誘引信標、控制終端或多方塊控制器與埠上，即可一目了然地查看狀態：運作中為綠色，待機為緩慢明滅的琥珀色，關閉電源為暗紅色，出現警告（電力不足、已滿、未成型或信標耐久過低）時為快速閃爍的紅色。連接比較器可讀出對應的訊號強度（無0、停止1、待機2、運作3、警告4）。\n全息標牌可安裝於牆面或機械側面，在前方空中投射標籤與即時狀態。手持鐵砧重新命名後的物品使用即可複製其名稱（不消耗物品）。空手使用可在僅名稱、名稱與狀態、含電量與進度百分比之間切換；潛行空手使用可清除標籤。"
+    "source": "Attach a Status Lamp to a machine, Lure Beacon, Factory Controller, or multiblock controller/port to see its status at a glance: green when running, slow-pulsing amber when idle, dim red when switched off, and fast-blinking red on warnings (no power, full, unformed or low beacon integrity). A comparator reads the state as a signal strength (0 none, 1 off, 2 idle, 3 run, 4 warn).\nA Hologram Sign mounts on a wall or machine side and projects a label and live status in front of it. Use it empty-handed to open its editor and set the label and the display: label only, label & status, or label with power/progress percentages (Done or Enter saves). Using an item renamed in an anvil on the sign also copies its name (the item is kept). Sneak-use empty-handed to clear the label.",
+    "translation": "將狀態指示燈安裝於機械、誘引信標、控制終端或多方塊控制器與埠上，即可一目了然地查看狀態：運作中為綠色，待機為緩慢明滅的琥珀色，關閉電源為暗紅色，出現警告（電力不足、已滿、未成型或信標耐久過低）時為快速閃爍的紅色。連接比較器可讀出對應的訊號強度（無0、停止1、待機2、運作3、警告4）。\n全息標牌可安裝於牆面或機械側面，在前方空中投射標籤與即時狀態。空手使用會開啟編輯介面，設定標籤和顯示方式：僅名稱、名稱與狀態、含電量與進度百分比（按「完成」或 Enter 儲存）。手持鐵砧重新命名後的物品使用也可複製其名稱（不消耗物品）。潛行空手使用可清除標籤。"
   },
   "guide.singulo.power.status_display.title": {
     "source": "Status Lamps & Hologram Signs",
