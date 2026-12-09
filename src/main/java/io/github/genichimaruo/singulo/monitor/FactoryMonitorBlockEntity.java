@@ -99,9 +99,9 @@ public class FactoryMonitorBlockEntity extends BlockEntity {
         if (!be.active || !(level instanceof ServerLevel server)) return;
         long now = level.getGameTime();
         if (now < be.nextSample) return;
-        // 置いた場所ごとにずらし、たくさんのモニターが同じ tick に数えないようにする
-        be.nextSample = now + SAMPLE_TICKS - Math.floorMod(pos.hashCode() + now, 7);
         be.record(FactoryMonitor.scan(server, pos));
+        // 置いた場所ごとにずらし、たくさんのモニターが同じ tick に数えないようにする（record が決めた次の時刻を上書きする）
+        be.nextSample = now + SAMPLE_TICKS - Math.floorMod(pos.hashCode() + now, 7);
     }
 
     /** まとめを記録し、困りごとの信号を変える。 */

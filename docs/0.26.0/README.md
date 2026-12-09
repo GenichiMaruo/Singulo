@@ -186,6 +186,7 @@
 #### 検査（GameTest）
 
 - `DiagnosticsGameTests.monitorSleepsUntilActivated`: プレイヤーでなく置いたモニターは記録も信号もしない。使うと動き、すぐに1回記録する。
+- `monitorsActivatedTogetherSampleOnDifferentTicks`: 同じ tick に動き出した7台が、置いた場所ごとにずれた7つの tick で2回目を数える（直す前は、ずらした時刻を記録が上書きして、7台とも同じ tick だった）。
 - `monitorKeepsRingAndSignalsProblems`: 72回で古いものから捨てる。止まった3・ドローン2・電力不足1で、コンパレーター6、隣へ15、ランプが点く。15を超えても15。蓄電が多ければ電力不足でない。保存して読むと記録と信号が残り、眠っているモニターは眠ったまま。
 - `monitorSnapshotCarriesHistory`: 添える記録は72回まで。送っても変わらない。
 

@@ -58,6 +58,30 @@ public final class DiagnosticsGameTests {
         h.succeedWhen(() -> h.assertTrue(be.active() && !be.history().isEmpty(), "使ったモニターが記録しない"));
     }
 
+    /** 同じ tick に動き出したモニターも、置いた場所ごとにずれた tick で次を数える（たくさんのモニターの走査を1つの tick に集めない）。 */
+    @GameTest(template = "empty", timeoutTicks = 260)
+    public static void monitorsActivatedTogetherSampleOnDifferentTicks(GameTestHelper h) {
+        int n = 7;
+        List<FactoryMonitorBlockEntity> monitors = new ArrayList<>();
+        for (int x = 0; x < n; x++) {
+            BlockPos at = new BlockPos(x, 1, 2);
+            h.setBlock(at, SinguloBlocks.DESK_MONITOR.get());
+            monitors.add(h.getBlockEntity(at));
+        }
+        long[] second = new long[n];
+        h.runAtTickTime(5, () -> monitors.forEach(FactoryMonitorBlockEntity::activate));
+        h.onEachTick(() -> {
+            for (int i = 0; i < n; i++) {
+                if (second[i] == 0 && monitors.get(i).history().size() >= 2) second[i] = h.getLevel().getGameTime();
+            }
+        });
+        h.succeedWhen(() -> {
+            for (long t : second) h.assertTrue(t != 0, "2回目の記録がない");
+            long distinct = java.util.Arrays.stream(second).distinct().count();
+            h.assertTrue(distinct == n, "同じ tick に動き出したモニターが、同じ tick に記録した: " + java.util.Arrays.toString(second));
+        });
+    }
+
     /** 輪の記録は72回まで（古いものから捨てる）。困りごとの数がコンパレーターに、困りごとがあれば15の信号が隣のランプへ。保存しても残る。 */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void monitorKeepsRingAndSignalsProblems(GameTestHelper h) {
