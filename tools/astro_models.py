@@ -345,6 +345,129 @@ def tex_receiver_bottom():
     return im
 
 
+# ---------------------------------------------------------------- 組み上がった電波望遠鏡の絵（ObservatoryRenderer）
+# 描き手は、1ブロックに絵1枚（16ドット）を当てて、長さのぶんだけ縦にくり返して貼る（絵はくり返しの貼り方で読まれる）。
+# 棒の面の幅は絵のまん中に寄せる（幅 w ドットの面は、横 8 - w/2 〜 8 + w/2 を使う）ので、模様はまん中から左右へ対称に描く。
+SCOPE_WHITE = (238, 241, 245)
+SCOPE_STEEL = (122, 131, 148)
+SCOPE_STEEL_LIGHT = (164, 173, 188)
+SCOPE_DARK = (58, 64, 76)
+COPPER = (190, 112, 60)
+
+
+def _noise(base, seed, spread=3):
+    return noise_fill(16, base, seed, spread)
+
+
+def tex_scope_column():
+    """柱と中心の軸受け（面の幅 8 ドット = 横 4..11）: 鋼の板。1ブロックごとの継ぎ目（行15の陰と行0の光）、上下の鋲、まん中の溝、
+    面の両端の明暗の縁。軸受けの円柱では横に回して貼るので、16 ドットごとに縁の線が板の継ぎ目になる。"""
+    im = _noise(SCOPE_STEEL, 401)
+    _row(im, 0, 0, 15, SCOPE_STEEL_LIGHT)
+    _row(im, 15, 0, 15, shade(SCOPE_STEEL, 0.72))
+    for y in range(1, 15):
+        _put(im, 4, y, shade(SCOPE_STEEL, 1.18))
+        _put(im, 11, y, shade(SCOPE_STEEL, 0.8))
+        if 3 <= y <= 12:
+            _put(im, 7, y, shade(SCOPE_STEEL, 0.78))
+            _put(im, 8, y, shade(SCOPE_STEEL, 0.9))
+    for y in (2, 13):
+        for x in (5, 10):
+            _put(im, x, y, SCOPE_STEEL_LIGHT)
+            _put(im, x, y + 1 if y == 2 else y - 1, shade(SCOPE_STEEL, 0.7))
+    return im
+
+
+def tex_scope_mast():
+    """受信機の支柱（面の幅 4 ドット = 横 6..9）: 白い柱に銅色の信号の線（横 8）、半ブロックごとの首輪（行0〜1・8〜9）と足掛け。"""
+    im = Image.new('RGBA', (16, 16), rgba(SCOPE_WHITE))
+    for y in range(16):
+        _put(im, 6, y, shade(SCOPE_WHITE, 1.04))
+        _put(im, 8, y, COPPER)
+        _put(im, 9, y, shade(SCOPE_WHITE, 0.82))
+    for y in (0, 8):
+        _row(im, y, 0, 15, SCOPE_STEEL_LIGHT)
+        _row(im, y + 1, 0, 15, SCOPE_STEEL)
+    for y in (4, 12):
+        _row(im, y, 6, 7, shade(SCOPE_WHITE, 0.7))
+    return im
+
+
+def tex_scope_dark():
+    """台・受信機のふた・受け金・裏の肋（暗い鋼）: 4 ドットおきの鋲の並びと、1ブロックごとの継ぎ目。"""
+    im = _noise(SCOPE_DARK, 402)
+    _row(im, 15, 0, 15, shade(SCOPE_DARK, 0.7))
+    _row(im, 0, 0, 15, shade(SCOPE_DARK, 1.2))
+    for y in (3, 11):
+        for x in range(1, 16, 4):
+            _put(im, x, y, SCOPE_STEEL)
+            _put(im, x, y + 1, shade(SCOPE_DARK, 0.65))
+    return im
+
+
+def tex_scope_turntable():
+    """回転台（面の幅 12 ドット）: 明るい鋼の歯車の歯（2 ドットおきの縦の陰）と、4 行ごとの光の筋。"""
+    im = _noise(SCOPE_STEEL_LIGHT, 403, 2)
+    for y in range(16):
+        for x in range(0, 16, 2):
+            if y % 4 != 0:
+                _put(im, x, y, shade(SCOPE_STEEL_LIGHT, 0.82))
+        if y % 4 == 0:
+            _row(im, y, 0, 15, shade(SCOPE_STEEL_LIGHT, 1.12))
+        if y % 4 == 3:
+            _row(im, y, 0, 15, shade(SCOPE_STEEL_LIGHT, 0.7))
+    return im
+
+
+def tex_scope_receiver():
+    """受信機の箱（面の幅 6 ドット = 横 5..10。高さは 10 ドットほどで、上の端が行0）: 首輪（行0〜1）、白い箱に水色の灯（行4〜5）、
+    下の帯（行10〜11）、面の両端の明暗の縁。"""
+    im = Image.new('RGBA', (16, 16), rgba(SCOPE_WHITE))
+    for y in range(16):
+        _put(im, 5, y, shade(SCOPE_WHITE, 1.04))
+        _put(im, 10, y, shade(SCOPE_WHITE, 0.8))
+    _row(im, 0, 0, 15, SCOPE_STEEL_LIGHT)
+    _row(im, 1, 0, 15, SCOPE_STEEL)
+    _row(im, 4, 7, 8, shade(HOLO, 1.0))
+    _row(im, 5, 7, 8, shade(HOLO, 0.7))
+    _row(im, 7, 6, 9, shade(SCOPE_WHITE, 0.78))
+    _row(im, 10, 0, 15, SCOPE_STEEL_LIGHT)
+    _row(im, 11, 0, 15, SCOPE_STEEL)
+    return im
+
+
+def tex_scope_leg():
+    """受信機を支える脚（面の幅 1 ドット = 横 7〜8 の半分ずつ。どちらも同じ色にする）: 6 行ごとの継ぎ手（明るい行と暗い行）。"""
+    im = _noise(SCOPE_STEEL, 404, 2)
+    for y in range(16):
+        if y % 6 == 4:
+            _row(im, y, 0, 15, SCOPE_STEEL_LIGHT)
+        elif y % 6 == 5:
+            _row(im, y, 0, 15, SCOPE_DARK)
+        else:
+            _row(im, y, 7, 8, im.getpixel((7, y))[:3])
+    return im
+
+
+def tex_scope_rim():
+    """皿の縁の輪（横に回して貼る。面の高さは 2 ドットほどで、行 7〜8 あたりを使う）: 8 ドットごとの継ぎ目と鋲。"""
+    im = _noise(SCOPE_STEEL_LIGHT, 405, 2)
+    for x in range(16):
+        for y in range(16):
+            if x % 8 == 0:
+                _put(im, x, y, SCOPE_DARK)
+            elif x % 8 == 1:
+                _put(im, x, y, shade(SCOPE_STEEL_LIGHT, 1.14))
+    for x in (4, 12):
+        _put(im, x, 7, shade(SCOPE_STEEL_LIGHT, 0.6))
+        _put(im, x, 8, shade(SCOPE_STEEL_LIGHT, 0.75))
+    return im
+
+
+SCOPE_TEXTURES = {'column': tex_scope_column, 'mast': tex_scope_mast, 'dark': tex_scope_dark, 'turntable': tex_scope_turntable,
+                  'receiver': tex_scope_receiver, 'leg': tex_scope_leg, 'rim': tex_scope_rim}
+
+
 def tex_core_side():
     """コアの横: 白い外装の機械室に、放熱の細い溝と、水色の動作の帯。"""
     im = noise_fill(16, WHITE, 79, 3)
@@ -472,6 +595,8 @@ def models(ctx):
                      'observatory_core_top': tex_core_top(), 'observatory_core_bottom': tex_core_bottom(),
                      'observatory_core_front': tex_core_front(False), 'observatory_core_front_on': tex_core_front(True)}.items():
         art16.save(im, tb / f'{name}.png')
+    for name, make in SCOPE_TEXTURES.items():
+        art16.save(make(), assets / 'textures' / 'entity' / 'telescope' / f'{name}.png')
     parts = {'observatory_deck': cube('observatory_deck'), 'interferometer_arm': arm(), 'telescope_mount': mount(),
              'telescope_tube': tube(), 'telescope_objective': objective()}
     for iid, m in parts.items():
