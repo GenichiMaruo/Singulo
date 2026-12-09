@@ -58,8 +58,9 @@ public final class StandbyDockGameTests {
     }
 
     /** 素手で使うと自分の護衛と紐づき、護衛はドックへ戻って、台の上の中心でドックの向きを向いて立ち、ドックの電力で充電する。保存して読める。 */
-    @GameTest(template = "empty", timeoutTicks = 400)
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "standby_dock_charge")
     public static void dockLinksAGuardThatWaitsAndCharges(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateQuietProgramFixture(h);
         UUID owner = UUID.randomUUID();
         ServerPlayer player = TestScope.loggedInPlayer(h, owner, "dock_owner");
         RuinAndroid a = guard(h, owner, new BlockPos(1, 1, 1));

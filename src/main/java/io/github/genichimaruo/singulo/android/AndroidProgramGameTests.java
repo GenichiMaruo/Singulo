@@ -140,8 +140,9 @@ public final class AndroidProgramGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EMPTY, timeoutTicks = 200)
+    @GameTest(template = EMPTY, timeoutTicks = 200, batch = "android_program_claim_replace")
     public static void programMiningCannotClaimAReplacedBlock(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateQuietProgramFixture(h);
         BlockPos target = new BlockPos(3, 1, 2);
         BlockPos absolute = h.absolutePos(target);
         h.setBlock(target, Blocks.STONE);
