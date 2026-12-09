@@ -167,6 +167,12 @@ public final class RaidLogGameTests {
         for (int i = 0; i < RaidLog.KILLERS + 4; i++) log.kill(RaidLog.K_GUARD, "g" + i, Component.literal("g" + i));
         h.assertTrue(log.killers.size() == RaidLog.KILLERS && log.killers.stream().anyMatch(k -> k.key.equals("busy") && k.kills == 2),
                 "倒した側の上限が違う・多く倒した側を外した");
+        RaidLog resumed = new RaidLog();
+        resumed.load(log.save(reg), reg);
+        resumed.endRun(45, RaidLog.END_RETREAT);
+        var summary = resumed.history.getFirst();
+        h.assertTrue(summary.peakFe() == 250 && summary.kills() == RaidLog.KILLERS + 6,
+                "Run totals lost after detail eviction and reload: " + summary);
         log.endRun(45, RaidLog.END_RETREAT);
         for (int i = 0; i < RaidLog.RUNS + 3; i++) {
             log.beginRun(2, false);

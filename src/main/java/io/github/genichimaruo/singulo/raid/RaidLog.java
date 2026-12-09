@@ -35,6 +35,8 @@ public final class RaidLog {
     public final List<Wave> waves = new ArrayList<>();
     public final List<Killer> killers = new ArrayList<>();
     public final List<Run> history = new ArrayList<>();
+    private long runPeakFe;
+    private int runKills;
     /** 今の1秒に使った電力（保存しない）。 */
     private long bucketSecond = Long.MIN_VALUE;
     private long bucketFe;
@@ -83,6 +85,8 @@ public final class RaidLog {
         runs++;
         waves.clear();
         killers.clear();
+        runPeakFe = 0;
+        runKills = 0;
         bucketSecond = Long.MIN_VALUE;
         bucketFe = 0;
     }
@@ -113,6 +117,7 @@ public final class RaidLog {
         }
         bucketFe += fe;
         w.peakFe = Math.max(w.peakFe, bucketFe);
+        runPeakFe = Math.max(runPeakFe, bucketFe);
     }
 
     /** 部隊がブロックを壊した（突破）。 */
@@ -129,6 +134,7 @@ public final class RaidLog {
 
     public void kill(int kind, String key, Component name) {
         if (!running) return;
+        if (runKills < Integer.MAX_VALUE) runKills++;
         for (Killer k : killers) {
             if (k.kind == kind && k.key.equals(key)) {
                 k.kills++;
@@ -149,9 +155,7 @@ public final class RaidLog {
     public void endRun(int wave, int end) {
         if (!running) return;
         running = false;
-        long peak = waves.stream().mapToLong(w -> w.peakFe).max().orElse(0);
-        int kills = killers.stream().mapToInt(k -> k.kills).sum();
-        history.add(new Run(runStage, runThreat, wave, end, peak, kills, runStellar));
+        history.add(new Run(runStage, runThreat, wave, end, runPeakFe, runKills, runStellar));
         while (history.size() > RUNS) history.remove(0);
     }
 
@@ -185,6 +189,8 @@ public final class RaidLog {
         t.putInt("best_stage", bestStage);
         t.putInt("runs", runs);
         t.putInt("run_stage", runStage);
+        t.putLong("run_peak", runPeakFe);
+        t.putInt("run_kills", runKills);
         t.putBoolean("run_threat", runThreat);
         if (runStellar) t.putBoolean("run_stellar", true);
         t.putBoolean("running", running);
@@ -256,6 +262,10 @@ public final class RaidLog {
             k.kills = Math.max(0, kt.getInt("kills"));
             killers.add(k);
         }
+        // Older saves only recorded the participants and waves still visible in the log.
+        runPeakFe = Math.max(t.getLong("run_peak"), waves.stream().mapToLong(w -> w.peakFe).max().orElse(0));
+        long retainedKills = killers.stream().mapToLong(k -> k.kills).sum();
+        runKills = (int) Math.min(Integer.MAX_VALUE, Math.max(t.getInt("run_kills"), retainedKills));
         history.clear();
         for (Tag tag : t.getList("history", Tag.TAG_COMPOUND)) {
             if (history.size() >= RUNS) break;
