@@ -98,7 +98,7 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
 
     public record Point(String name, BlockPos pos) {}
 
-    private record Pending(UUID request, int order) {}
+    private record Pending(UUID request, long ticket) {}
 
     @Nullable
     private UUID owner;
@@ -122,7 +122,8 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
         }
     };
     private final List<Pending> orders = new ArrayList<>();
-    private final LinkedHashMap<Integer, String> orderResults = new LinkedHashMap<>();
+    private final LinkedHashMap<Long, String> orderResults = new LinkedHashMap<>();
+    private long nextTicket = 1;
 
     // ------------------------------------------------------------------ 動かしている様子（保存しない）
     private boolean configDirty = true;
@@ -933,14 +934,18 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
         long now = level.getGameTime();
         if (owner == null || now - lastOrder < ORDER_COOLDOWN || orders.size() >= MAX_ORDERS) return null;
         lastOrder = now;
+        if (!level.isLoaded(console) || !mayInteract(level, console)) return null;
         UUID request = UUID.randomUUID();
         var receipt = AndroidOrders.submit(level, console, owner, request, new ItemStack(item), count, List.of(), null);
         if (receipt.state() != AndroidOrders.State.RUNNING && !receipt.terminal()) return null;
-        orders.add(new Pending(request, receipt.orderId()));
+        // Console order numbers are local to each console. Scripts need a ticket unique to this controller.
+        long ticket = Math.max(nextTicket, receipt.orderId());
+        nextTicket = ticket + 1;
+        orders.add(new Pending(request, ticket));
         // 受付の場所は作業指令台に。見失わないよう、ターミナルにも保存する
         consoles.put(request, console.immutable());
         setChanged();
-        return (long) receipt.orderId();
+        return ticket;
     }
 
     private final Map<UUID, BlockPos> consoles = new HashMap<>();
@@ -948,10 +953,10 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
     /** 注文の様子: "running"・"completed"・"cancelled"・"failed"。知らない番号なら None。 */
     @Nullable
     private Object orderStatus(ServerLevel level, long id) {
-        String done = orderResults.get((int) id);
+        String done = orderResults.get(id);
         if (done != null) return done;
         for (Pending p : orders) {
-            if (p.order() == id) {
+            if (p.ticket() == id) {
                 BlockPos c = consoles.get(p.request());
                 if (c == null || !level.isLoaded(c)) return "running";
                 var r = AndroidOrders.status(level, c, owner, p.request());
@@ -978,7 +983,7 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
             if (r.terminal() || r.state() == AndroidOrders.State.UNKNOWN || r.state() == AndroidOrders.State.REJECTED
                     || r.state() == AndroidOrders.State.UNAVAILABLE) {
                 if (r.terminal()) AndroidOrders.acknowledge(level, c, owner, p.request());
-                orderResults.put(p.order(), r.terminal() ? r.state().name().toLowerCase(java.util.Locale.ROOT) : "failed");
+                orderResults.put(p.ticket(), r.terminal() ? r.state().name().toLowerCase(java.util.Locale.ROOT) : "failed");
                 while (orderResults.size() > ORDER_RESULTS) orderResults.remove(orderResults.keySet().iterator().next());
                 consoles.remove(p.request());
                 it.remove();
@@ -1040,13 +1045,14 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
         tag.putIntArray("outputs", outputs);
         tag.putInt("energy", stored);
         tag.put("items", items.serializeNBT(registries));
+        tag.putLong("next_ticket", nextTicket);
         ListTag list = new ListTag();
         for (Pending p : orders) {
             BlockPos c = consoles.get(p.request());
             if (c == null) continue;
             CompoundTag o = new CompoundTag();
             o.putUUID("request", p.request());
-            o.putInt("order", p.order());
+            o.putLong("order", p.ticket());
             o.putLong("console", c.asLong());
             list.add(o);
         }
@@ -1072,11 +1078,14 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
         }
         orders.clear();
         consoles.clear();
+        nextTicket = Math.max(1L, tag.getLong("next_ticket"));
         for (Tag t : tag.getList("orders", Tag.TAG_COMPOUND)) {
             if (orders.size() >= MAX_ORDERS) break;
             CompoundTag o = (CompoundTag) t;
             if (!o.hasUUID("request")) continue;
-            orders.add(new Pending(o.getUUID("request"), o.getInt("order")));
+            long ticket = o.getLong("order");
+            orders.add(new Pending(o.getUUID("request"), ticket));
+            nextTicket = Math.max(nextTicket, ticket + 1);
             consoles.put(o.getUUID("request"), BlockPos.of(o.getLong("console")));
         }
         configDirty = true;

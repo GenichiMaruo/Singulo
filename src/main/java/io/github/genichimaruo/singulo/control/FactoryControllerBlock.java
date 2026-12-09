@@ -141,13 +141,13 @@ public class FactoryControllerBlock extends SimpleMachineBlock<FactoryController
         return super.updateShape(state, direction, neighbor, level, pos, neighborPos);
     }
 
-    /** クリエイティブで上の段を壊したら、下の段をアイテムを落とさずに消す（扉と同じ）。 */
+    /** 上の段を壊すとき、ターミナルのドロップは下の段を採掘できる道具に限る。 */
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && player.isCreative() && !lower(state)) {
+        if (!level.isClientSide && !lower(state)) {
             BlockPos below = pos.below();
             BlockState base = level.getBlockState(below);
-            if (base.is(this) && lower(base)) {
+            if (base.is(this) && lower(base) && (player.isCreative() || !player.hasCorrectToolForDrops(base, level, below))) {
                 level.setBlock(below, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
                 level.levelEvent(player, 2001, below, Block.getId(base));
             }

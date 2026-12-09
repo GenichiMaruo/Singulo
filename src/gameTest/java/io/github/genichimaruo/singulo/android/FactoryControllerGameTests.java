@@ -28,6 +28,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -199,8 +201,21 @@ public final class FactoryControllerGameTests {
         var c = staffedWorkshop(h, false).console();
         BlockPos consoleAbs = h.absolutePos(CONSOLE);
         var be = controller(h, new BlockPos(6, 1, 6), c.owner(), "", List.of(new Named("console", consoleAbs)));
+        // An older controller already tracks order #1 at another console when this one issues its own #1.
+        var registries = h.getLevel().registryAccess();
+        var saved = be.saveWithoutMetadata(registries);
+        saved.remove("next_ticket");
+        var previous = new CompoundTag();
+        previous.putUUID("request", UUID.randomUUID());
+        previous.putInt("order", 1);
+        previous.putLong("console", h.absolutePos(new BlockPos(6, 1, 5)).asLong());
+        var pending = new ListTag();
+        pending.add(previous);
+        saved.put("orders", pending);
+        be.loadWithComponents(saved, registries);
+        be.configureForTest();
         Object id = be.call("order", List.of("console", "stick", 8L));
-        h.assertTrue(id instanceof Long, "注文を受け付けない: " + id);
+        h.assertTrue(id instanceof Long && !id.equals(1L), "Missing or colliding controller ticket: " + id);
         h.assertTrue("running".equals(be.call("order_status", List.of(id))), "注文の様子が running でない: " + be.call("order_status", List.of(id)));
         h.assertTrue(be.call("order", List.of("console", "stick", 8L)) == null, "1秒のうちに2つ目の注文が通った");
         h.assertTrue(be.call("order_status", List.of(9999L)) == null, "知らない番号に様子があった");
@@ -208,9 +223,20 @@ public final class FactoryControllerGameTests {
         h.assertTrue(c.orders().size() == 1, "作業指令台の注文の数が違う: " + c.orders().size());
         // 保存して読み込んでも、受付は残る（新しいターミナルに読む）
         var tag = be.saveWithoutMetadata(h.getLevel().registryAccess());
-        h.assertTrue(tag.getList("orders", Tag.TAG_COMPOUND).size() == 1, "受付が保存されない");
+        h.assertTrue(tag.getList("orders", Tag.TAG_COMPOUND).size() == 2, "受付が保存されない");
         var other = controller(h, new BlockPos(6, 1, 4), UUID.randomUUID(), "", List.of(new Named("console", consoleAbs)));
         h.assertTrue(other.call("order", List.of("console", "stick", 8L)) == null && c.orders().size() == 1, "ほかの人のターミナルの注文が通った");
+        var protectedRequester = controller(h, new BlockPos(6, 1, 2), c.owner(), "", List.of(new Named("console", consoleAbs)));
+        Consumer<PlayerInteractEvent.RightClickBlock> deny = event -> {
+            if (event.getPos().equals(consoleAbs)) event.setCanceled(true);
+        };
+        NeoForge.EVENT_BUS.addListener(deny);
+        try {
+            h.assertTrue(protectedRequester.call("order", List.of("console", "stick", 8L)) == null && c.orders().size() == 1,
+                    "A protected console accepted a remote order");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(deny);
+        }
         h.succeed();
     }
 
@@ -407,6 +433,15 @@ public final class FactoryControllerGameTests {
                     long items = level.getEntitiesOfClass(ItemEntity.class, new AABB(lower).inflate(3)).stream()
                             .filter(e -> e.getItem().is(SinguloBlocks.FACTORY_CONTROLLER.get().asItem())).mapToInt(e -> e.getItem().getCount()).sum();
                     h.assertTrue(items == 1, "落ちたターミナルの数が違う: " + items);
+                    controller(h, at, UUID.randomUUID(), "", List.of());
+                    var player = TestScope.player(h);
+                    player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                    player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    player.gameMode.destroyBlock(upper);
+                    h.assertTrue(h.getBlockState(at).isAir() && h.getBlockState(top).isAir(), "Bare-hand removal left half of the terminal");
+                    long after = level.getEntitiesOfClass(ItemEntity.class, new AABB(lower).inflate(3)).stream()
+                            .filter(e -> e.getItem().is(SinguloBlocks.FACTORY_CONTROLLER.get().asItem())).mapToInt(e -> e.getItem().getCount()).sum();
+                    h.assertTrue(after == items, "Breaking the screen without a pickaxe dropped the controller");
                 })
                 .thenSucceed();
     }
