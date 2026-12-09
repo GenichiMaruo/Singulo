@@ -143,11 +143,12 @@ public class FactoryControllerScreen extends FramedScreen<FactoryControllerMenu>
         var w = ProgramWatch.controller(menu.containerId);
         int status = value(FactoryControllerBlockEntity.D_STATUS);
         Component state = statusText();
-        drawFit(g, state, x, y, INFO_W, statusColor());
+        // 白い地に直接書くので、状態の色は沈めた色（skin.ink）、一言と数は地の文字の色にする
+        drawFit(g, state, x, y, INFO_W, statusColor() == GuiSkin.IDLE ? skin.dim() : skin.ink(statusColor()));
         Component said = w == null || w.message().isEmpty() ? Component.empty() : AndroidStationBlockEntity.describeProgramMessage(w.message());
         if (!said.getString().isEmpty()) {
             drawFit(g, Component.literal(status == FactoryControllerBlockEntity.S_ERROR ? "✖ " : "▸ ").append(said), x, y + 11, INFO_W,
-                    status == FactoryControllerBlockEntity.S_ERROR ? GuiSkin.BAD : 0xFFE6E8EE);
+                    status == FactoryControllerBlockEntity.S_ERROR ? skin.ink(GuiSkin.BAD) : skin.text());
             List<Component> tip = new ArrayList<>();
             tip.add(said);
             if (w != null) for (String l : w.log()) tip.add(Component.literal("▸ " + l).withStyle(s -> s.withColor(GuiSkin.IDLE)));
@@ -155,7 +156,7 @@ public class FactoryControllerScreen extends FramedScreen<FactoryControllerMenu>
         }
         // 範囲（サーバーラックで広がる）
         int range = value(FactoryControllerBlockEntity.D_RANGE), racks = value(FactoryControllerBlockEntity.D_RACKS);
-        stat(g, INFO_X, INFO_Y + 26, Panel.Icon.RANGE, GuiSkin.IDLE, range + " (" + racks + "/" + FactoryMonitor.MAX_RACKS + ")", 0xFFE6E8EE,
+        stat(g, INFO_X, INFO_Y + 26, Panel.Icon.RANGE, skin.dim(), range + " (" + racks + "/" + FactoryMonitor.MAX_RACKS + ")", skin.text(),
                 List.of(Component.translatable("gui.singulo.factory_controller.range", range),
                         Component.translatable("gui.singulo.monitor.range.tip", racks, FactoryMonitor.MAX_RACKS, FactoryMonitor.RACK_RANGE,
                                 FactoryMonitor.RACK_REACH)));

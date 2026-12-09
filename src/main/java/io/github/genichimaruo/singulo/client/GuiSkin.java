@@ -58,6 +58,14 @@ record GuiSkin(
     static final int WARN = 0xFFF0B450;
     static final int BAD = 0xFFF06A6A;
 
+    /**
+     * 地の上に直接書く文字の色。状態の色（{@link #OK} など）は暗い地（札・吹き出し）に合わせた明るい色なので、白い地の
+     * スキンでは暗く沈めて読めるようにする。暗い地のスキンではそのまま。
+     */
+    int ink(int color) {
+        return luminance(face) > 0.5F ? mix(color, 0xFF000000, 0.42F) : color;
+    }
+
     static int mix(int from, int to, float t) {
         int r = Math.round(((from >> 16) & 255) + (((to >> 16) & 255) - ((from >> 16) & 255)) * t);
         int g = Math.round(((from >> 8) & 255) + (((to >> 8) & 255) - ((from >> 8) & 255)) * t);
