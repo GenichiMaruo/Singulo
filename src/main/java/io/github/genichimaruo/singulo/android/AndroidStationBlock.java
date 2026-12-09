@@ -41,8 +41,11 @@ public class AndroidStationBlock extends SimpleMachineBlock<AndroidStationBlockE
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (!level.isClientSide && placer instanceof Player player && level.getBlockEntity(pos) instanceof AndroidStationBlockEntity station) {
-            station.setOwner(player.getUUID());
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof AndroidStationBlockEntity station) {
+            if (placer instanceof Player player) {
+                station.setOwner(player.getUUID());
+            }
+            station.reconcileUnits();       // 中身ごとの物から置いたとき、覚えていたアンドロイドを確かめる
         }
     }
 

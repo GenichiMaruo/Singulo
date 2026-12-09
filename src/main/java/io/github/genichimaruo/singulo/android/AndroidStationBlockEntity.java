@@ -981,6 +981,31 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
         return true;
     }
 
+    /**
+     * 物から置き直したとき（防衛戦の部隊に持ち去られた・移設レンチで外した）: 覚えている枠のアンドロイドを確かめる。
+     * 生きていて、ほかのステーションに付いていない自分のアンドロイドは付け直す。見つからない枠（ステーションがない間に倒れた・
+     * 読み込まれていない）は空けて、印刷し直せるようにする（空けないと、いない個体を「出かけている」と待ち続けて印刷しない）。
+     */
+    public void reconcileUnits() {
+        if (!(level instanceof ServerLevel server)) return;
+        for (int i = 0; i < MAX_UNITS; i++) {
+            UUID id = androids[i];
+            if (id == null) continue;
+            if (server.getEntity(id) instanceof RuinAndroid a && a.isAlive() && a.isGuard() && (owner == null || owner.equals(a.owner()))
+                    && (a.orphan() || worldPosition.equals(a.home()) || !managedElsewhere(server, a))) {
+                a.link(worldPosition, mode, retreat);
+                sync(a, false);
+            } else {
+                release(id, reprintDelay());
+            }
+        }
+    }
+
+    private boolean managedElsewhere(ServerLevel server, RuinAndroid a) {
+        BlockPos home = a.home();
+        return home != null && server.getBlockEntity(home) instanceof AndroidStationBlockEntity other && other != this && other.manages(a.getUUID());
+    }
+
     // ------------------------------------------------------------------ GUI
 
     public int mode() {
