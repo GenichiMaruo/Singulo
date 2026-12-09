@@ -61,7 +61,7 @@ public class GravityLiftScreen extends FramedScreen<GravityLiftMenu> {
     @Override
     protected Panel.Status status() {
         if (menu.flag(GravityLiftBlockEntity.F_POWERED)) return Panel.Status.OFF;
-        if (v(GravityLiftBlockEntity.D_LENGTH) == 0 || v(GravityLiftBlockEntity.D_ENERGY) < GravityLiftBlockEntity.IDLE_FE) {
+        if (!menu.flag(GravityLiftBlockEntity.F_LIT)) {
             return Panel.Status.WARN;
         }
         return v(GravityLiftBlockEntity.D_CARRIED) > 0 ? Panel.Status.RUN : Panel.Status.IDLE;
@@ -79,8 +79,8 @@ public class GravityLiftScreen extends FramedScreen<GravityLiftMenu> {
     @Override
     protected Component statusText() {
         if (menu.flag(GravityLiftBlockEntity.F_POWERED)) return Component.translatable("gui.singulo.status.off");
-        if (v(GravityLiftBlockEntity.D_ENERGY) < GravityLiftBlockEntity.IDLE_FE) return Component.translatable("gui.singulo.status.no_power");
         if (v(GravityLiftBlockEntity.D_LENGTH) == 0) return Component.translatable("gui.singulo.gravity_lift.blocked");
+        if (!menu.flag(GravityLiftBlockEntity.F_LIT)) return Component.translatable("gui.singulo.status.no_power");
         return Component.translatable(status() == Panel.Status.RUN ? "gui.singulo.status.running" : "gui.singulo.status.idle");
     }
 

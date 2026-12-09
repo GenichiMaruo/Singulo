@@ -292,7 +292,7 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
 
     public static void tick(Level level, BlockPos pos, BlockState state, GravityLiftBlockEntity be) {
         if (level.isClientSide) {
-            if (state.getValue(GravityLiftBlock.LIT) && be.length > 0) be.carry(level, state, true);
+            if (state.getValue(GravityLiftBlock.LIT) && be.length > 0) be.carry(level, state);
             return;
         }
         long now = level.getGameTime();
@@ -305,37 +305,40 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
                 level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
             }
         }
-        boolean on = !state.getValue(GravityLiftBlock.POWERED) && be.length > 0 && be.stored >= IDLE_FE;
         be.carried = 0;
-        if (on) {
-            be.stored -= IDLE_FE;
-            be.carried = be.carry(level, state, false);
-            be.stored = Math.max(0, be.stored - be.carried * CARRY_FE);
-            be.setChanged();
-        }
+        boolean on = !state.getValue(GravityLiftBlock.POWERED) && be.length > 0 && be.stored >= IDLE_FE
+                && be.carry(level, state);
         if (on != state.getValue(GravityLiftBlock.LIT)) {
             level.setBlock(pos, state.setValue(GravityLiftBlock.LIT, on), Block.UPDATE_ALL);
         }
     }
 
-    /** 道の中のものを運ぶ。client なら手元のプレイヤーだけ、サーバーならプレイヤー以外を動かす（落下の勢いはどちらでも消す）。運んだ数を返す。 */
-    int carry(Level level, BlockState state, boolean client) {
+    /** 全員分の電力があるときだけ道を出す。プレイヤー自身の移動は点灯を受け取ったクライアントが行う。 */
+    private boolean carry(Level level, BlockState state) {
         Vec3 u = axis(state);
         Vec3 origin = Vec3.atCenterOf(worldPosition);
         double end = reach(state, length);
         Vec3 tip = origin.add(u.scale(end));
         AABB box = new AABB(origin, tip).inflate(RADIUS + 0.6);
         int dir = state.getValue(GravityLiftBlock.REVERSE) ? -1 : 1;
-        int n = 0;
-        List<Entity> inside = level.getEntitiesOfClass(Entity.class, box, GravityLiftBlockEntity::carries);
         double begin = start(state);
+        List<Entity> inside = level.getEntitiesOfClass(Entity.class, box, e -> {
+            if (!carries(e)) return false;
+            Vec3 rel = anchor(e).subtract(origin);
+            double s = rel.dot(u);
+            return s >= begin + 0.25 && s <= end && rel.subtract(u.scale(s)).lengthSqr() <= RADIUS * RADIUS;
+        });
+        boolean client = level.isClientSide;
+        if (!client) {
+            if (inside.size() > (stored - IDLE_FE) / CARRY_FE) return false;
+            carried = inside.size();
+            stored -= IDLE_FE + carried * CARRY_FE;
+            setChanged();
+        }
         for (Entity e : inside) {
             Vec3 rel = anchor(e).subtract(origin);
             double s = rel.dot(u);
-            if (s < begin + 0.25 || s > end) continue;
             Vec3 perp = rel.subtract(u.scale(s));
-            if (perp.length() > RADIUS) continue;
-            n++;
             e.resetFallDistance();
             if (e instanceof ServerPlayer sp && sp.connection != null) {
                 sp.connection.aboveGroundTickCount = 0;      // 道に浮いているのは「飛んでいる」のではない
@@ -351,7 +354,7 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
             e.setDeltaMovement(v);
             e.hurtMarked = e.hurtMarked || !client && !(e instanceof Player);
         }
-        return n;
+        return true;
     }
 
     /**
@@ -379,7 +382,7 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
         BlockState state = getBlockState();
         MachineReport.State s = state.getValue(GravityLiftBlock.POWERED) ? MachineReport.State.OFF
                 : length == 0 ? MachineReport.State.BROKEN
-                : stored < IDLE_FE ? MachineReport.State.NO_POWER
+                : !state.getValue(GravityLiftBlock.LIT) ? MachineReport.State.NO_POWER
                 : carried > 0 ? MachineReport.State.RUN : MachineReport.State.IDLE;
         return MachineReport.simple(s, Component.translatable("gui.singulo.gravity_lift.report", length, carried), stored, CAPACITY);
     }

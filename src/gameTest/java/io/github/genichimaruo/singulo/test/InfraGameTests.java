@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.test;
 import io.github.genichimaruo.singulo.gravity.GravityLiftBlock;
 import io.github.genichimaruo.singulo.gravity.GravityLiftBlockEntity;
 import io.github.genichimaruo.singulo.gravity.GravityLiftMenu;
+import io.github.genichimaruo.singulo.machine.MachineReport;
 import io.github.genichimaruo.singulo.monitor.HoloSignBlock;
 import io.github.genichimaruo.singulo.monitor.HoloSignBlockEntity;
 import io.github.genichimaruo.singulo.monitor.StatusLampBlock;
@@ -77,6 +78,23 @@ public final class InfraGameTests {
         h.assertTrue(be.length() == 4, "The shaft did not stop below the roof: " + be.length());
         h.assertFalse(lit(h, at), "An unpowered lift opened its shaft");
 
+        BlockPos abs = h.absolutePos(at);
+        ItemEntity load = new ItemEntity(h.getLevel(), abs.getX() + 0.5, abs.getY() + 1, abs.getZ() + 0.5, new ItemStack(Items.IRON_INGOT));
+        load.setDeltaMovement(Vec3.ZERO);
+        h.getLevel().addFreshEntity(load);
+        int loadedCost = GravityLiftBlockEntity.IDLE_FE + GravityLiftBlockEntity.CARRY_FE;
+        be.energy().receiveEnergy(loadedCost - 1, false);
+        tickLift(h, at);
+        h.assertTrue(!lit(h, at) && be.report().state() == MachineReport.State.NO_POWER
+                && be.carried() == 0 && load.getDeltaMovement().equals(Vec3.ZERO)
+                && be.energy().getEnergyStored() == loadedCost - 1, "A lift moved cargo without its full energy cost");
+        be.energy().receiveEnergy(1, false);
+        tickLift(h, at);
+        h.assertTrue(lit(h, at) && be.report().state() == MachineReport.State.RUN
+                && be.carried() == 1 && load.getDeltaMovement().y > 0
+                && be.energy().getEnergyStored() == 0, "The lift did not resume for the exact cost of its cargo");
+        load.discard();
+
         for (int i = 0; i < 10; i++) be.energy().receiveEnergy(GravityLiftBlockEntity.MAX_INTAKE, false);
         int before = be.energy().getEnergyStored();
         tickLift(h, at);
@@ -85,7 +103,6 @@ public final class InfraGameTests {
 
         // プレイヤー: 落下の勢いと浮いている時間を消し、運んだ数に入れる
         ServerPlayer player = TestScope.loggedInPlayer(h, "lift_rider");
-        BlockPos abs = h.absolutePos(at);
         player.moveTo(abs.getX() + 0.5, abs.getY() + 2, abs.getZ() + 0.5);
         player.fallDistance = 12;
         player.connection.aboveGroundTickCount = 60;
