@@ -537,7 +537,9 @@ public final class SinguloClient {
     private static void registerExtensions(RegisterClientExtensionsEvent event) {
         event.registerBlock(new SingleBlockTerrainParticles(),
                 io.github.genichimaruo.singulo.registry.SinguloBlocks.FLUID_PUMP.get(),
-                io.github.genichimaruo.singulo.registry.SinguloBlocks.LURE_BEACON.get());
+                io.github.genichimaruo.singulo.registry.SinguloBlocks.LURE_BEACON.get(),
+                // 制御ターミナル: 細かい部品の箱ごとではなく、段ごとに1ブロックぶんだけ散らす
+                io.github.genichimaruo.singulo.registry.SinguloBlocks.FACTORY_CONTROLLER.get());
         // 液体カプセル: 立体の殻の中に、詰めた液体を描く
         event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
             @Override
