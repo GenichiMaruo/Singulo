@@ -9,14 +9,14 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * 待機ドックの光（0.26.0）。控えめに、台そのものがゆっくり呼吸するように光る。
  * <ul>
  * <li>上板の光の輪（絵の輪と同じ半径）と、四方の側面の光の帯が、6秒ほどの周期でゆるく明るくなったり暗くなったりする。
  *     側面の帯は少しずつ遅れて明るくなるので、光が台のまわりをゆっくり巡って見える</li>
- * <li>アンドロイドが紐づくと少し明るく、立っているあいだはさらに明るくなって、足もとから淡い光の幕がゆっくり上る</li>
+ * <li>アンドロイドが紐づくと少し明るく、立っているあいだ（充電中）はさらに明るくなって、光の帯が体を上下に走査する
+ *     （{@link DockFx}）</li>
  * </ul>
  * 光は {@link GlowDepth#of}（シェーダーパックを使っているときはふつうの半透明の光る面）で描く。
  */
@@ -68,22 +68,8 @@ public class StandbyDockRenderer implements BlockEntityRenderer<StandbyDockBlock
         }
 
         if (on) {
-            // 足もとから上る光の幕（4本の細い光と、上ってゆく輪）
-            pose.pushPose();
-            pose.translate(0, top, 0);
-            for (int i = 0; i < 4; i++) {
-                float ang = Mth.HALF_PI * i + Mth.PI / 4;
-                float x = Mth.cos(ang) * 0.4F, z = Mth.sin(ang) * 0.4F;
-                FxDraw.beam(pose.last(), vc, new Vec3(x, 0, z), new Vec3(x, 1.9, z), 0.012F, LIGHT, (int) (30 + 25 * b));
-            }
-            for (int k = 0; k < 2; k++) {
-                float rise = (time * 0.012F + k * 0.5F) % 1F;
-                pose.pushPose();
-                pose.translate(0, rise * 1.9F, 0);
-                FxDraw.ring(pose.last(), vc, RING_IN + 0.03F, RING_OUT, CORE, (int) (80 * (1 - rise) * Math.min(1, rise * 6)), 0);
-                pose.popPose();
-            }
-            pose.popPose();
+            // 充電しているあいだ: 走査の帯（DockFx）
+            DockFx.render(pose, buffers, top, time, be.getBlockPos().asLong());
         }
         pose.popPose();
     }
