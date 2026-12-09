@@ -22,13 +22,14 @@ import org.joml.Quaternionf;
  *     面（GLOW の層）が手前で十字を隠さないようにする。</li>
  * <li>修理ドローン（世界の座標）: 白い小さな機体にミントの芯と4つの回転翼の光。巣から弧を描いて仲間の頭の上へ飛び、回りながら
  *     直すたびに下へ光を落とし、巣へ戻る。</li>
- * <li>鼓舞: 足もとから広がる若葉色の光の輪。障壁: 張った相手のまわりの淡い光の殻と、3本の回る光の輪。照射の光の筋は障壁だけ。</li>
+ * <li>障壁・鼓舞・修理の光（「六角の障壁」。{@link SupportFx}）: 障壁は六角の網のように並んだ光の板の殻、鼓舞は足もとから広がる
+ *     光の壁、修理は相手の前に浮かぶ立体の十字と散る光の欠片。照射の光の筋は障壁だけ。</li>
  * </ul>
  */
 final class MedicGear {
     private static final int WHITE = 0xE8ECF2, LIGHT = 0xCFD6E0, DARK = 0x3A4050;
-    /** 立方体（淡い黄緑）、その稜線、中の十字（緑）、障壁の白、鼓舞の若葉色。 */
-    private static final int CUBE = 0xC8FF7A, CUBE_EDGE = 0xEAFFB8, CROSS = 0x38F070, SHIELD = 0xE8FFF4, RALLY = 0xB4FF6A;
+    /** 立方体（淡い黄緑）、その稜線、中の十字（緑）、障壁の照射の白。 */
+    private static final int CUBE = 0xC8FF7A, CUBE_EDGE = 0xEAFFB8, CROSS = 0x38F070, SHIELD = 0xE8FFF4;
     /** 立方体の中心と半分の大きさ、縁の帯の幅（前腕の座標、1/16 ブロック）。留め具の先（z = -2.3）から 0.2 離して浮かべる。 */
     private static final float HALF = 1.6F, CX = 0, CY = 3.4F, CZ = -2.5F - HALF, RIM = 0.22F;
     /** 中の十字の腕の長さと太さ（回しても縁の帯の内側に収まる: √(ARM² + W²) < HALF - RIM）。 */
@@ -165,32 +166,26 @@ final class MedicGear {
             FxDraw.beam(pose.last(), AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.CORE), from, to, 0.02F + 0.02F * k, 0xFFFFFF, (int) (200 * k));
             FxDraw.beam(pose.last(), AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW), from, to, 0.05F + 0.07F * k, SHIELD, (int) (160 * k));
         }
-        VertexConsumer glow = GlowDepth.of(buffers, FxDraw.WHITE);
+        // 障壁: 六角の網のような光の板の殻（SupportFx）
         Entity shielded = medic.barrierTarget();
         int left = medic.barrierLeft();
         if (shielded != null && left > 0) {
-            float fade = Mth.clamp(left / 20F, 0, 1);
-            float shimmer = 0.75F + 0.25F * Mth.sin(time * 0.3F);
             Vec3 c = shielded.getPosition(partialTick).add(0, shielded.getBbHeight() * 0.5, 0).subtract(origin);
-            float radius = shielded.getBbHeight() * 0.6F + 0.2F;
             pose.pushPose();
             pose.translate(c.x, c.y, c.z);
-            FxDraw.billboard(pose, glow, camera, shielded.getBbHeight() * 0.8F + 0.3F, MedicAndroid.ACCENT, (int) (70 * fade * shimmer));
-            FxDraw.gyroRings(pose, glow, radius, 0.05F, time, SHIELD, (int) (110 * fade * shimmer));
+            SupportFx.barrier(pose, buffers, shielded.getBbHeight(), shielded.getBbWidth(), time,
+                    MedicAndroid.BARRIER_TICKS - left + partialTick, Mth.clamp((left - partialTick) / 20F, 0, 1), shielded.getId());
             pose.popPose();
         }
-        // 鼓舞: 足もとから広がる輪（2重）
+        // 鼓舞: 足もとから広がる光の壁
         float since = time - medic.rallyAt();
-        if (medic.rallyAt() >= 0 && since >= 0 && since < 26) {
-            float k = since / 26F;
-            float r = (float) MedicAndroid.RALLY_RANGE * (1 - (1 - k) * (1 - k));
-            int alpha = (int) (150 * (1 - k));
+        if (medic.rallyAt() >= 0 && since >= 0 && since < SupportFx.RALLY_LIFE) {
             pose.pushPose();
             pose.translate(0, 0.06, 0);
-            FxDraw.ring(pose.last(), glow, Math.max(0, r - 0.35F), r, RALLY, 0, alpha);
-            FxDraw.ring(pose.last(), glow, Math.max(0, r * 0.6F - 0.15F), r * 0.6F, RALLY, 0, alpha / 2);
+            SupportFx.rally(pose, buffers, since);
             pose.popPose();
         }
+        VertexConsumer glow = GlowDepth.of(buffers, FxDraw.WHITE);
         // 修理ドローン
         VertexConsumer body = buffers.getBuffer(RenderType.entityCutoutNoCull(FxDraw.WHITE));
         for (int i = 0; i < MedicAndroid.DRONES; i++) {
@@ -215,14 +210,12 @@ final class MedicGear {
             // 直すたびに、相手へ光を落とす
             if (phase == MedicAndroid.DRONE_WORKING && t != null && elapsed >= MedicAndroid.DRONE_FIRST_PULSE) {
                 float since2 = (elapsed - MedicAndroid.DRONE_FIRST_PULSE) % MedicAndroid.DRONE_PULSE;
-                if (since2 < 7) {
-                    float k = 1 - since2 / 7F;
+                if (since2 < SupportFx.HEAL_LIFE) {
                     Vec3 to = t.getPosition(partialTick).add(0, t.getBbHeight() * 0.55, 0).subtract(origin);
-                    FxDraw.beam(pose.last(), glow, at, to, 0.03F + 0.04F * k, MedicAndroid.ACCENT, (int) (170 * k));
-                    pose.pushPose();
-                    pose.translate(to.x, to.y, to.z);
-                    FxDraw.billboard(pose, glow, camera, 0.3F + 0.5F * (1 - k), CROSS, (int) (120 * k));
-                    pose.popPose();
+                    SupportFx.heal(pose, buffers, at, to, since2, time,
+                            (long) ((elapsed - MedicAndroid.DRONE_FIRST_PULSE) / MedicAndroid.DRONE_PULSE) * 97 + i);
+                    body = buffers.getBuffer(RenderType.entityCutoutNoCull(FxDraw.WHITE));
+                    glow = GlowDepth.of(buffers, FxDraw.WHITE);
                 }
             }
         }
