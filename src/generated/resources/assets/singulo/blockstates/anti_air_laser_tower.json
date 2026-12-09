@@ -6,7 +6,7 @@
         "lit": "false"
       },
       "apply": {
-        "model": "singulo:block/anti_air_laser_tower"
+        "model": "singulo:block/anti_air_laser_tower_base"
       }
     },
     {
@@ -15,7 +15,7 @@
         "lit": "true"
       },
       "apply": {
-        "model": "singulo:block/anti_air_laser_tower_on"
+        "model": "singulo:block/anti_air_laser_tower_base_on"
       }
     },
     {
@@ -24,7 +24,7 @@
         "lit": "false"
       },
       "apply": {
-        "model": "singulo:block/anti_air_laser_tower",
+        "model": "singulo:block/anti_air_laser_tower_base",
         "y": 90
       }
     },
@@ -34,7 +34,7 @@
         "lit": "true"
       },
       "apply": {
-        "model": "singulo:block/anti_air_laser_tower_on",
+        "model": "singulo:block/anti_air_laser_tower_base_on",
         "y": 90
       }
     },
@@ -44,7 +44,7 @@
         "lit": "false"
       },
       "apply": {
-        "model": "singulo:block/anti_air_laser_tower",
+        "model": "singulo:block/anti_air_laser_tower_base",
         "y": 180
       }
     },
@@ -54,7 +54,7 @@
         "lit": "true"
       },
       "apply": {
-        "model": "singulo:block/anti_air_laser_tower_on",
+        "model": "singulo:block/anti_air_laser_tower_base_on",
         "y": 180
       }
     },
@@ -64,7 +64,7 @@
         "lit": "false"
       },
       "apply": {
-        "model": "singulo:block/anti_air_laser_tower",
+        "model": "singulo:block/anti_air_laser_tower_base",
         "y": 270
       }
     },
@@ -74,7 +74,7 @@
         "lit": "true"
       },
       "apply": {
-        "model": "singulo:block/anti_air_laser_tower_on",
+        "model": "singulo:block/anti_air_laser_tower_base_on",
         "y": 270
       }
     },

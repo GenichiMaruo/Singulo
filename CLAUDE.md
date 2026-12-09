@@ -21,3 +21,4 @@ Start with [docs/README.md](docs/README.md) and [docs/development/README.md](doc
 - [0.23.0 surface ruin grading, facility reconstructor and spark android](docs/0.23.0/README.md).
 - [0.24.0 removal-proof black hole bomb holes, android programs and the hangar boss](docs/0.24.0/README.md).
 - [0.25.0 base defense raids and seamless stacked android glass walls](docs/0.25.0/README.md).
+- [0.27.0 raid drop pod, station armor slot and quick insert, moving turrets, cloud-safe late glow](docs/0.27.0/README.md).

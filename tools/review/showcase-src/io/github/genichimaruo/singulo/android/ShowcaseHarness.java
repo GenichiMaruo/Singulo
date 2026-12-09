@@ -90,6 +90,9 @@ public final class ShowcaseHarness {
     private static final int POD_X = 81;
     private static final int POD_Z = 11, POD_EVERY = 140;
     private static int podTick;
+    /** 砲台の射撃場（0.27.0）: 粒子ビーム砲台と対空レーザー塔に、歩く的（ハスク）と浮かぶ的（ブレイズ）を出し続ける。 */
+    private static final String RANGE_MARKER = "singulo_showcase_0_27_0_turrets.txt";
+    private static final int RANGE_X = 81, RANGE_EVERY = 100;
 
     private static ServerPlayer pending;
     private static int ground;
@@ -123,6 +126,7 @@ public final class ShowcaseHarness {
             Singulo.LOGGER.info("SINGULO_SHOWCASE_ALREADY_BUILT");
         }
         podGallery(server, level);
+        turretRange(server, level);
         haltIn = HALT_TICKS;
     }
 
@@ -143,6 +147,7 @@ public final class ShowcaseHarness {
                 findDemo(level);
             }
             podGallery(server, level);
+            turretRange(server, level);
             demoRetry = 0;
             if (!Files.exists(marker(server, WELCOMED))) {
                 welcome(level, player);
@@ -155,6 +160,7 @@ public final class ShowcaseHarness {
             findDemo(server.overworld());
         }
         if (++podTick % POD_EVERY == 0 && Files.exists(marker(server, POD_MARKER))) dropGalleryPods(server.overworld());
+        if (podTick % RANGE_EVERY == 0 && Files.exists(marker(server, RANGE_MARKER))) feedRange(server.overworld());
         if (haltIn > 0 && --haltIn == 0) {
             Singulo.LOGGER.info("SINGULO_SHOWCASE_SAVED");
             server.halt(false);
@@ -520,6 +526,57 @@ public final class ShowcaseHarness {
         }
         mark(server, POD_MARKER);
         Singulo.LOGGER.info("SINGULO_SHOWCASE_POD_GALLERY_BUILT");
+    }
+
+    /** 砲台の射撃場: 通路の北側に、粒子ビーム砲台と対空レーザー塔（電力つき）を置く。 */
+    private static void turretRange(MinecraftServer server, ServerLevel level) {
+        if (Files.exists(marker(server, RANGE_MARKER))) return;
+        for (int cx = 4; cx <= 6; cx++) {
+            for (int cz = -2; cz <= 0; cz++) level.getChunk(cx, cz);
+        }
+        for (int x = 77; x <= 86; x++) {
+            for (int z = -1; z <= 1; z++) set(level, at(x, -1, z), Blocks.SMOOTH_STONE);
+        }
+        for (int x = RANGE_X - 7; x <= RANGE_X + 7; x++) {
+            for (int z = -19; z <= -3; z++) set(level, at(x, -1, z), Blocks.LIGHT_GRAY_CONCRETE);
+        }
+        label(level, RANGE_X, -3, Direction.SOUTH, "砲台の射撃場");
+        BlockPos turret = at(RANGE_X - 4, 0, -7);
+        set(level, turret, SinguloBlocks.BEAM_TURRET.get());
+        energy(level, turret.below());
+        sign(level, turret, Direction.SOUTH, "粒子ビーム砲台");
+        BlockPos tower = at(RANGE_X + 4, 0, -7);
+        set(level, tower, SinguloBlocks.ANTI_AIR_LASER_TOWER.get());
+        energy(level, tower.below());
+        sign(level, tower, Direction.SOUTH, "対空レーザー塔");
+        mark(server, RANGE_MARKER);
+        Singulo.LOGGER.info("SINGULO_SHOWCASE_TURRET_RANGE_BUILT");
+    }
+
+    /** 射撃場の的: 歩くハスクと、空に浮かぶブレイズ（動かない）を、いなければ1体ずつ出す。 */
+    private static void feedRange(ServerLevel level) {
+        BlockPos c = at(RANGE_X, 0, -13);
+        if (!level.isLoaded(c)) return;
+        var area = new net.minecraft.world.phys.AABB(c).inflate(12, 14, 9);
+        var rnd = level.random;
+        if (level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, area, net.minecraft.world.entity.Entity::isAlive).isEmpty()) {
+            var husk = net.minecraft.world.entity.EntityType.HUSK.create(level);
+            if (husk != null) {
+                husk.moveTo(c.getX() - 6 + rnd.nextInt(13) + 0.5, c.getY(), c.getZ() - 5 + rnd.nextInt(4) + 0.5, rnd.nextFloat() * 360, 0);
+                husk.setPersistenceRequired();
+                level.addFreshEntity(husk);
+            }
+        }
+        if (level.getEntitiesOfClass(net.minecraft.world.entity.monster.Blaze.class, area, net.minecraft.world.entity.Entity::isAlive).isEmpty()) {
+            var blaze = net.minecraft.world.entity.EntityType.BLAZE.create(level);
+            if (blaze != null) {
+                blaze.moveTo(c.getX() - 8 + rnd.nextInt(17) + 0.5, c.getY() + 5 + rnd.nextInt(6), c.getZ() - 5 + rnd.nextInt(10) + 0.5, 0, 0);
+                blaze.setNoAi(true);
+                blaze.setNoGravity(true);
+                blaze.setPersistenceRequired();
+                level.addFreshEntity(blaze);
+            }
+        }
     }
 
     /** 着地点へポッドを落とす（扉は通路の側へ向ける）。 */
