@@ -11,13 +11,13 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
-import net.minecraft.client.GraphicsStatus;
+import net.minecraft.client.GraphicsPreset;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -35,8 +35,8 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 @EventBusSubscriber(modid = Singulo.MODID, value = Dist.CLIENT)
 public final class HandReviewHarness {
     private static final String OUTPUT = System.getProperty("singulo.handReviewOutput");
-    private static final List<GraphicsStatus> MODES = Arrays.stream(System.getProperty("singulo.handReviewGraphics", "fancy,fabulous").split(","))
-            .map(s -> GraphicsStatus.valueOf(s.trim().toUpperCase(Locale.ROOT))).distinct().toList();
+    private static final List<GraphicsPreset> MODES = Arrays.stream(System.getProperty("singulo.handReviewGraphics", "fancy,fabulous").split(","))
+            .map(s -> GraphicsPreset.valueOf(s.trim().toUpperCase(Locale.ROOT))).distinct().toList();
     private static final AABB SCENE = new AABB(-8, 178, -8, 9, 187, 9);
     private static final List<Supplier<? extends EntityType<? extends RuinAndroid>>> KINDS = new ArrayList<>();
     /** 腕が見えているとみなす、色のある画素の数の割合（アンドロイドなしのときと比べて）。 */
@@ -58,12 +58,12 @@ public final class HandReviewHarness {
     }
 
     private static int step, settled, elapsed;
-    private static boolean requested, captured;
+    private static boolean requested, captured, capturing;
     private static volatile boolean ready;
     private static int baseline = -1;
     private static final List<String> failures = new ArrayList<>();
 
-    private static GraphicsStatus mode() { return MODES.get(step / KINDS.size()); }
+    private static GraphicsPreset mode() { return MODES.get(step / KINDS.size()); }
     private static int kindIndex() { return step % KINDS.size(); }
 
     private static String kindName() {
@@ -76,19 +76,19 @@ public final class HandReviewHarness {
         ServerLevel level = server.overworld();
         var player = server.getPlayerList().getPlayer(mc.player.getUUID());
         if (step == 0) {
-            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
-            level.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, server);
-            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
-            level.setDayTime(6000);
-            level.setWeatherParameters(100000, 0, false, false);
+            level.getGameRules().set(GameRules.ADVANCE_TIME, false, server);
+            level.getGameRules().set(GameRules.ADVANCE_WEATHER, false, server);
+            level.getGameRules().set(GameRules.SPAWN_MOBS, false, server);
+            server.clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(), 6000);
+            level.resetWeatherCycle();
             for (var p : BlockPos.betweenClosed(-6, 179, -7, 6, 179, 8)) level.setBlockAndUpdate(p, Blocks.GRAY_CONCRETE.defaultBlockState());
             for (var p : BlockPos.betweenClosed(-6, 180, 8, 6, 186, 8)) level.setBlockAndUpdate(p, Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState());
         }
         for (var old : level.getEntitiesOfClass(RuinAndroid.class, SCENE)) old.discard();
         var kind = KINDS.get(kindIndex());
         if (kind != null) {
-            RuinAndroid a = kind.get().create(level);
-            a.moveTo(2.4, 180, 2.5, 160, 0);
+            RuinAndroid a = kind.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            a.snapTo(2.4, 180, 2.5, 160, 0);
             a.setNoAi(true);
             a.setPersistenceRequired();
             a.setSilent(true);
@@ -96,7 +96,7 @@ public final class HandReviewHarness {
         }
         player.setGameMode(GameType.CREATIVE);
         player.getInventory().clearContent();
-        player.teleportTo(level, 0.5, 180, -1.5, 0, 0);
+        player.teleportTo(level, 0.5, 180, -1.5, java.util.Set.of(), 0, 0, false);
         ready = true;
     }
 
@@ -122,7 +122,8 @@ public final class HandReviewHarness {
         if (!requested) {
             requested = true;
             if (kindIndex() == 0) {
-                mc.options.graphicsMode().set(mode());
+                mc.options.graphicsPreset().set(mode());
+                mc.options.improvedTransparency().set(mode() == GraphicsPreset.FABULOUS);
                 mc.options.fov().set(70);
                 mc.levelRenderer.allChanged();
                 baseline = -1;
@@ -142,24 +143,32 @@ public final class HandReviewHarness {
 
     @SubscribeEvent
     public static void frame(RenderFrameEvent.Post event) throws Exception {
-        if (OUTPUT == null || !ready || captured || settled < (kindIndex() == 0 ? 80 : 30)) return;
+        if (OUTPUT == null || !ready || captured || capturing || settled < (kindIndex() == 0 ? 80 : 30)) return;
         var mc = Minecraft.getInstance();
         Path dir = Path.of(OUTPUT);
         Files.createDirectories(dir);
         String name = mode().name().toLowerCase(Locale.ROOT) + "-" + String.format(Locale.ROOT, "%02d", kindIndex()) + "-" + kindName() + ".png";
-        try (NativeImage shot = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
-            int hand = handArea(shot);
-            if (baseline < 0) {
-                if (hand < 2000) throw new AssertionError("No first-person arm in the reference frame: " + hand);
-                baseline = hand;
-            } else {
-                double ratio = hand / (double) baseline;
-                Singulo.LOGGER.info("SINGULO_HAND_REVIEW {} {} hand={}", mode(), kindName(), String.format(Locale.ROOT, "%.2f", ratio));
-                if (ratio < MIN_HAND) failures.add(mode() + ":" + kindName() + ":" + String.format(Locale.ROOT, "%.2f", ratio));
+        capturing = true;
+        Screenshot.takeScreenshot(mc.getMainRenderTarget(), shot -> {
+            try (shot) {
+                int hand = handArea(shot);
+                if (baseline < 0) {
+                    if (hand < 2000) throw new AssertionError("No first-person arm in the reference frame: " + hand);
+                    baseline = hand;
+                } else {
+                    double ratio = hand / (double) baseline;
+                    Singulo.LOGGER.info("SINGULO_HAND_REVIEW {} {} hand={}", mode(), kindName(), String.format(Locale.ROOT, "%.2f", ratio));
+                    if (ratio < MIN_HAND) failures.add(mode() + ":" + kindName() + ":" + String.format(Locale.ROOT, "%.2f", ratio));
+                }
+                shot.writeToFile(dir.resolve(name));
+                mc.execute(() -> {
+                    capturing = false;
+                    captured = true;
+                });
+            } catch (java.io.IOException error) {
+                mc.execute(() -> { throw new java.io.UncheckedIOException(error); });
             }
-            shot.writeToFile(dir.resolve(name));
-        }
-        captured = true;
+        });
     }
 
     /** 右下（腕が描かれるところ）の、色のある画素（肌と袖。床と壁は灰色）の数。ホットバーの下の段は入れない。 */
@@ -168,7 +177,7 @@ public final class HandReviewHarness {
         int count = 0;
         for (int y = (int) (h * 0.55); y < (int) (h * 0.93); y++) {
             for (int x = (int) (w * 0.66); x < w; x++) {
-                int c = shot.getPixelRGBA(x, y);
+                int c = shot.getPixel(x, y);
                 int r = c & 0xFF, g = c >> 8 & 0xFF, b = c >> 16 & 0xFF;
                 if (Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) > 40) count++;
             }

@@ -1,5 +1,5 @@
 // First-person hand next to every android type: gradlew --no-configuration-cache -I tools/review/hand.gradle runClient
-// Run GameTests first (the review world reuses build/gametest/world/level.dat).
+// Run GameTests first (the review world reuses build/gametest/gametestserver/gametestworld/level.dat).
 allprojects {
     afterEvaluate {
         if (!plugins.hasPlugin('net.neoforged.moddev')) return
@@ -20,7 +20,7 @@ allprojects {
             doFirst {
                 def world = new File(reviewDir, 'saves/Review')
                 if (!new File(world, 'level.dat').isFile()) {
-                    def metadata = file('build/gametest/world/level.dat')
+                    def metadata = file('build/gametest/gametestserver/gametestworld/level.dat')
                     if (!metadata.isFile()) throw new GradleException('Run GameTests first to produce ' + metadata)
                     project.copy { from metadata; into world }
                 }
