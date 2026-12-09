@@ -2,7 +2,7 @@ name: Development quick checks
 
 on:
   pull_request:
-    branches: [feature/0.26.0, '1.21.1', main, feature/0.19.0]
+    branches: [feature/0.27.0, '1.21.1', main, feature/0.19.0]
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, edited]
 
 permissions:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   static-checks:
-    if: ${{ github.base_ref == 'feature/0.26.0' || github.event.pull_request.draft }}
+    if: ${{ github.base_ref == 'feature/0.27.0' || github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -38,7 +38,7 @@ jobs:
           python3 tools/check_gametests.py --check-manifest
 
   targeted-gametest:
-    if: ${{ github.base_ref == 'feature/0.26.0' || github.event.pull_request.draft }}
+    if: ${{ github.base_ref == 'feature/0.27.0' || github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 18
     env:
