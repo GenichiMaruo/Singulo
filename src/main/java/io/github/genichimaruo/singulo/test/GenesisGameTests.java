@@ -98,6 +98,8 @@ public final class GenesisGameTests {
         ServerPlayer player = io.github.genichimaruo.singulo.test.harness.TestScope.player(helper);
         helper.runAfterDelay(50, () -> {
             helper.assertTrue(core.useItem(player, new ItemStack(GenesisCoreBlockEntity.primordialSeed())), "種火が始まる");
+            var center = core.getBlockPos().getCenter();
+            player.setPos(center.x, center.y, center.z);
             var menu = new io.github.genichimaruo.singulo.genesis.GenesisCoreMenu(0, player.getInventory(), helper.absolutePos(CORE),
                     core.outputContainer(), core.templateContainer());
             menu.clickMenuButton(player, io.github.genichimaruo.singulo.genesis.GenesisCoreMenu.BUTTON_FEED);

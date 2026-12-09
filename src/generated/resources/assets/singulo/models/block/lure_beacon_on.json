@@ -887,7 +887,7 @@
         "angle": -22.5
       },
       "shade": false,
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15
       }
@@ -1268,7 +1268,7 @@
         "angle": 22.5
       },
       "shade": false,
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15
       }
@@ -1649,7 +1649,7 @@
         "angle": 22.5
       },
       "shade": false,
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15
       }
@@ -2030,7 +2030,7 @@
         "angle": -22.5
       },
       "shade": false,
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15
       }

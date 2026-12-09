@@ -315,7 +315,7 @@
           "texture": "#lens"
         }
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15
       }
@@ -336,7 +336,7 @@
           "texture": "#lens"
         }
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15
       }
@@ -360,7 +360,7 @@
           "texture": "#glow"
         }
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15
       }

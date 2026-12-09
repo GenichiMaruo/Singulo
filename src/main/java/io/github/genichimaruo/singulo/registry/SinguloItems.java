@@ -301,6 +301,9 @@ public final class SinguloItems {
     /** 換装型のスポーンエッグ（隠し型。一覧には出さない。/give で取る）。 */
     public static final RegistryObject<ForgeSpawnEggItem> SHIFT_ANDROID_SPAWN_EGG = ITEMS.register("shift_android_spawn_egg",
             () -> new ForgeSpawnEggItem(SinguloEntities.SHIFT_ANDROID, 0xC6E8C8, 0x96E6FF, new Item.Properties()));
+    /** 支援型のスポーンエッグ（0.26.0）。 */
+    public static final RegistryObject<ForgeSpawnEggItem> MEDIC_ANDROID_SPAWN_EGG = ITEMS.register("medic_android_spawn_egg",
+            () -> new ForgeSpawnEggItem(SinguloEntities.MEDIC_ANDROID, 0xF6D6DE, 0x7CFFC0, new Item.Properties()));
     public static final RegistryObject<ForgeSpawnEggItem> HORIZON_WARDEN_SPAWN_EGG = ITEMS.register("horizon_warden_spawn_egg",
             () -> new ForgeSpawnEggItem(SinguloEntities.HORIZON_WARDEN, 0xECEEF0, 0xE86060, new Item.Properties()));
     public static final RegistryObject<ForgeSpawnEggItem> ECHO_SENTINEL_SPAWN_EGG = ITEMS.register("echo_sentinel_spawn_egg",
@@ -507,10 +510,12 @@ public final class SinguloItems {
         block(SinguloBlocks.DEGENERATE_FURNACE_CONTROLLER, 4);
         block(SinguloBlocks.PROBE_STATION, 4);
         block(SinguloBlocks.ANDROID_STATION, 2);
+        block(SinguloBlocks.STANDBY_DOCK, 2);
         block(SinguloBlocks.ANDROID_UPGRADE_BENCH, 4);
         block(SinguloBlocks.LURE_BEACON, 2);
         block(SinguloBlocks.BEAM_TURRET, 2);
         block(SinguloBlocks.JAMMER_TOWER, 2);
+        block(SinguloBlocks.ANTI_AIR_LASER_TOWER, 3);
         block(SinguloBlocks.REGENERATING_ARMOR_WALL, 2);
         block(SinguloBlocks.GRAVITY_WELL_TRAP, 2);
         block(SinguloBlocks.DRONE_STATION, 2);
@@ -559,6 +564,7 @@ public final class SinguloItems {
         TAB_ORDER.add(RECIPE_CARD);
         TAB_ORDER.add(PROCEDURE_CARD);
         TAB_ORDER.add(PROGRAM_CARD);
+        block(SinguloBlocks.FACTORY_CONTROLLER, 3);
         TAB_ORDER.addAll(ACCESSORIES);
         block(SinguloBlocks.SMES_MODULE, 4);
         block(SinguloBlocks.TOPOLOGICAL_WIRE, 4);
@@ -591,6 +597,14 @@ public final class SinguloItems {
         block(SinguloBlocks.WORMHOLE_PORT, 5);
         block(SinguloBlocks.JET_FORGE_CORE, 5);
         block(SinguloBlocks.GENESIS_CORE, 5);
+        block(SinguloBlocks.GALAXY_PROJECTOR, 5);
+        block(SinguloBlocks.GRAND_GALAXY_PROJECTOR, 5);
+        block(SinguloBlocks.OBSERVATORY_CORE, 5);
+        block(SinguloBlocks.OBSERVATORY_DECK, 5);
+        block(SinguloBlocks.INTERFEROMETER_ARM, 5);
+        block(SinguloBlocks.TELESCOPE_MOUNT, 5);
+        block(SinguloBlocks.TELESCOPE_TUBE, 5);
+        block(SinguloBlocks.TELESCOPE_OBJECTIVE, 5);
         block(SinguloBlocks.CRYOGENIC_TURBINE, 2);
         block(SinguloBlocks.MUON_FUSION_REACTOR, 2);
         block(SinguloBlocks.HYDROGEN_FUEL_CELL, 1);
@@ -606,6 +620,7 @@ public final class SinguloItems {
         block(SinguloBlocks.GRAVITY_PANEL_RECEIVER, 3);
         block(SinguloBlocks.ZERO_GRAVITY_BLOCK, 3);
         block(SinguloBlocks.ZERO_GRAVITY_CONTROLLER, 3);
+        block(SinguloBlocks.GRAVITY_LIFT, 3);
         block(SinguloBlocks.IMPACT_GENERATOR, 3);
         block(SinguloBlocks.KERAUNOS_TOWER, 3);
         block(SinguloBlocks.DEEP_SEA_COLLECTOR, 3);
@@ -692,6 +707,8 @@ public final class SinguloItems {
         block(SinguloBlocks.LAB_TERMINAL, 1);
         block(SinguloBlocks.ANDROID_CAPSULE, 1);
         block(SinguloBlocks.DESK_MONITOR, 1);
+        block(SinguloBlocks.STATUS_LAMP, 1);
+        block(SinguloBlocks.HOLO_SIGN, 1);
         block(SinguloBlocks.COFFEE_MAKER, 1);
         block(SinguloBlocks.VENDING_MACHINE, 1);
         block(SinguloBlocks.PAPER_STACK, 1);
@@ -704,6 +721,7 @@ public final class SinguloItems {
         TAB_ORDER.add(SABER_ANDROID_SPAWN_EGG);
         TAB_ORDER.add(AXE_ANDROID_SPAWN_EGG);
         TAB_ORDER.add(BIT_ANDROID_SPAWN_EGG);
+        TAB_ORDER.add(MEDIC_ANDROID_SPAWN_EGG);
         for (var lamp : java.util.List.of(SinguloBlocks.RUIN_LAMP_AMBER, SinguloBlocks.RUIN_LAMP_VERDANT, SinguloBlocks.RUIN_LAMP_VIOLET,
                 SinguloBlocks.RUIN_LAMP_CRIMSON)) {
             block(lamp, 1);

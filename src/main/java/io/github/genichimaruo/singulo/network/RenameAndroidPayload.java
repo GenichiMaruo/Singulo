@@ -17,7 +17,7 @@ public record RenameAndroidPayload(int containerId, String name) {
     static void handle(RenameAndroidPayload payload, net.minecraftforge.network.NetworkEvent.Context context) {
         context.enqueueWork(() -> {
             Player player = context.getSender();
-            if (player == null) return;
+            if (player == null || player.isSpectator() || !player.isAlive()) return;
             if (player.containerMenu.containerId != payload.containerId()) {
                 return;
             }

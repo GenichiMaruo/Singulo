@@ -116,6 +116,7 @@ public final class SinguloCapabilities {
                 (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.BEAM_TURRET.get(), (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.JAMMER_TOWER.get(), (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.ANTI_AIR_LASER_TOWER.get(), (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SinguloBlockEntities.ANDROID_UPGRADE_BENCH.get(),
                 (be, side) -> be.automationItems());
         catalystDevice(event, SinguloBlockEntities.WORLDLINE_ANCHOR_ADVANCED.get());
@@ -142,6 +143,15 @@ public final class SinguloCapabilities {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SinguloBlockEntities.WORMHOLE_GENERATOR.get(),
                 (be, side) -> be.automationItems());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.JET_FORGE.get(),
+                (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.OBSERVATORY.get(),
+                (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.GRAVITY_LIFT.get(),
+                (be, side) -> be.energy());
+        // 制御ターミナル: ブロックエンティティは下の段だけにあるので、電力は下の段のどの面からでも入る
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.FACTORY_CONTROLLER.get(),
+                (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.STANDBY_DOCK.get(),
                 (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SinguloBlockEntities.JET_FORGE.get(),
                 (be, side) -> be.automationItems());

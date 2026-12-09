@@ -24,7 +24,7 @@ Recover the lost catalytic engineering of a vanished civilization and finish its
 [[dependencies.${mod_id}]]
     modId="jei"
     mandatory=false
-    versionRange="[15,)"
+    versionRange="[15.20.0.100,)"
     ordering="NONE"
     side="CLIENT"
 

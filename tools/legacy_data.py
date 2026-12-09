@@ -41,9 +41,9 @@ def convert(path: Path, obj):
         if 'neoforge:conditions' in value: value['conditions'] = value.pop('neoforge:conditions')
         return value
     obj = visit(obj)
-    if 'loot_tables' in parts:
-        # 1.20.1's set_count clamps to the item's stack limit. Repeated rolls
-        # preserve the original quantities for unstackable expedition items.
+    if 'loot_tables' in parts and path.parent.name in {'entities', 'ruins', 'sealed'}:
+        # Repeated rolls preserve quantities of unstackable expedition items on
+        # 1.20.1. Raid reward stacks keep their authored single chance and size.
         for pool in obj.get('pools', []):
             entries = pool.get('entries', [])
             if pool.get('rolls') == 1 and len(entries) == 1:
@@ -52,7 +52,7 @@ def convert(path: Path, obj):
                 if count is not None and not count.get('conditions'):
                     pool['rolls'] = count['count']
                     functions.remove(count)
-    if 'recipes' in parts and (obj.get('type', '').startswith('minecraft:') or obj.get('type') in ('singulo:smes_upgrade', 'singulo:facility_reconstructor')):
+    if 'recipes' in parts and (obj.get('type', '').startswith('minecraft:') or obj.get('type') in ('singulo:smes_upgrade', 'singulo:facility_reconstructor', 'singulo:program_card_copy')):
         result = obj.get('result')
         if isinstance(result, dict) and 'id' in result: result['item'] = result.pop('id')
         if obj.get('type') == 'minecraft:stonecutting' and isinstance(result, dict):

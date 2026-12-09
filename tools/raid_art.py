@@ -51,7 +51,7 @@ def _palette(stage):
 THREAT_FRAMES, THREAT_TICKS = 16, 2
 
 
-def lure_catalyst_threat(stage, t):
+def lure_catalyst_threat(stage, t, aura_color=None):
     """高脅威の誘引触媒の1コマ（16 ドット、t は 0〜1）: ふつうの誘引触媒の絵はそのままに、まわりへ段階の色の半透明のオーラが
     ゆらめき、明るい波が結晶のまわりを一周する。封じた信号は脈打ち、オーラの中を光の粒が2つ回る。"""
     import math
@@ -59,7 +59,7 @@ def lure_catalyst_threat(stage, t):
     im = lure_catalyst(stage, size)
     px = im.load()
     base = CATALYST_COLORS[stage]
-    aura = _saturate(base, 1.25)                         # 本体と同じ色相で、少し鮮やかに
+    aura = aura_color or _saturate(base, 1.25)           # 本体と同じ色相で、少し鮮やかに（星界は星明かりの色）
     bright = _mix(aura, (255, 255, 255), 0.55)
     solid = {(x, y) for y in range(size) for x in range(size) if px[x, y][3]}
     phase = 2 * math.pi * t
@@ -103,6 +103,25 @@ def lure_catalyst_threat(stage, t):
         x, y = round(7.5 + 6.2 * math.cos(ang)), round(7.5 + 7.2 * math.sin(ang))
         if 0 <= x < size and 0 <= y < size and (x, y) not in solid:
             px[x, y] = bright + (230,)
+    return im
+
+
+def lure_catalyst_stellar(t):
+    """星界の誘引触媒の1コマ（16 ドット）: 段階5の高脅威の絵を星明かりの青白いオーラにし、まわりで4つの星が順にまたたく。"""
+    import math
+    im = lure_catalyst_threat(5, t, aura_color=(176, 214, 255))
+    px = im.load()
+    star = (240, 248, 255)
+    for k, (x, y) in enumerate(((1, 2), (14, 4), (2, 13), (13, 14))):
+        glow = max(0.0, math.sin(2 * math.pi * (t + k / 4)))
+        if glow < 0.25 or px[x, y][3] == 255:
+            continue
+        px[x, y] = star + (round(120 + 135 * glow),)
+        if glow > 0.7:
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < 16 and 0 <= ny < 16 and px[nx, ny][3] < 120:
+                    px[nx, ny] = star + (round(90 * glow),)
     return im
 
 

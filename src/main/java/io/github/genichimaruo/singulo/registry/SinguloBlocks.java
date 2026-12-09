@@ -237,6 +237,16 @@ public final class SinguloBlocks {
             "jammer_tower", () -> new SimpleMachineBlock<>(machineProperties().noOcclusion(), SinguloBlockEntities.JAMMER_TOWER,
                     io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::jammer,
                     io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::serverTick));
+    /** 制御ターミナル（0.26.0）: プログラムで工場と拠点を見張り、信号・装置・注文・アンドロイドへの指令を出す。 */
+    public static final RegistryObject<io.github.genichimaruo.singulo.control.FactoryControllerBlock> FACTORY_CONTROLLER = BLOCKS.register(
+            "factory_controller", () -> new io.github.genichimaruo.singulo.control.FactoryControllerBlock(machineProperties().noOcclusion()
+                    // 2ブロックの装置: ピストンで片方だけ動かされないようにする（上の段はブロックエンティティを持たない）
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+    /** 対空レーザー塔（0.26.0）: 空の敵だけを撃つ。 */
+    public static final RegistryObject<SimpleMachineBlock<io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity>> ANTI_AIR_LASER_TOWER = BLOCKS.register(
+            "anti_air_laser_tower", () -> new SimpleMachineBlock<>(machineProperties().noOcclusion(), SinguloBlockEntities.ANTI_AIR_LASER_TOWER,
+                    io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::antiAir,
+                    io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::serverTick));
     public static final RegistryObject<io.github.genichimaruo.singulo.raid.RaidArmorWallBlock> REGENERATING_ARMOR_WALL = BLOCKS.register(
             "regenerating_armor_wall", () -> new io.github.genichimaruo.singulo.raid.RaidArmorWallBlock(
                     machineProperties().strength(8.0F, 1200F).noOcclusion()));
@@ -515,6 +525,13 @@ public final class SinguloBlocks {
                     io.github.genichimaruo.singulo.gravity.GravityPanelBlock.Kind.ZERO));
     public static final RegistryObject<io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlock> ZERO_GRAVITY_CONTROLLER = BLOCKS.register(
             "zero_gravity_controller", () -> new io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlock(machineProperties()));
+    /** アンドロイド待機ドック（0.26.0。紐づけた護衛が手の空いたときに戻って、充電しながら待つ台）。 */
+    public static final RegistryObject<io.github.genichimaruo.singulo.android.StandbyDockBlock> STANDBY_DOCK = BLOCKS.register(
+            "standby_dock", () -> new io.github.genichimaruo.singulo.android.StandbyDockBlock(machineProperties().noOcclusion()));
+    /** 重力リフト（0.26.0。置いた面の向きへ光の昇降路を伸ばし、中のものを運ぶ）。 */
+    public static final RegistryObject<io.github.genichimaruo.singulo.gravity.GravityLiftBlock> GRAVITY_LIFT = BLOCKS.register(
+            "gravity_lift", () -> new io.github.genichimaruo.singulo.gravity.GravityLiftBlock(machineProperties().noOcclusion()
+                    .lightLevel(s -> s.getValue(io.github.genichimaruo.singulo.gravity.GravityLiftBlock.LIT) ? 9 : 0)));
     public static final RegistryObject<io.github.genichimaruo.singulo.gravity.GravityReceiverBlock> GRAVITY_PANEL_RECEIVER = BLOCKS.register(
             "gravity_panel_receiver", () -> new io.github.genichimaruo.singulo.gravity.GravityReceiverBlock(machineProperties()));
     /** 衝撃発電パネル（上に落ちても落下ダメージを受けず、落ちた高さに応じてわずかに発電し、重力パネルへ配る）。 */
@@ -548,6 +565,34 @@ public final class SinguloBlocks {
     public static final RegistryObject<io.github.genichimaruo.singulo.genesis.GenesisCoreBlock> GENESIS_CORE = BLOCKS.register("genesis_core",
             () -> new io.github.genichimaruo.singulo.genesis.GenesisCoreBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
                     .strength(8.0F, 1200.0F).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK).lightLevel(s -> 12)));
+    /** 銀河ホロ投影台（卓上型・大型。0.26.0）: 創世炉が生んだ銀河を選んで、上に立体の像を映す。 */
+    public static final RegistryObject<io.github.genichimaruo.singulo.genesis.GalaxyProjectorBlock> GALAXY_PROJECTOR = BLOCKS.register(
+            "galaxy_projector", () -> new io.github.genichimaruo.singulo.genesis.GalaxyProjectorBlock(machineProperties().noOcclusion()
+                    .lightLevel(s -> 7), false));
+    public static final RegistryObject<io.github.genichimaruo.singulo.genesis.GalaxyProjectorBlock> GRAND_GALAXY_PROJECTOR = BLOCKS.register(
+            "grand_galaxy_projector", () -> new io.github.genichimaruo.singulo.genesis.GalaxyProjectorBlock(machineProperties().noOcclusion()
+                    .lightLevel(s -> 10), true));
+    /** 天文観測所（0.26.0）: 晴れた夜に空と創世炉の銀河を観測して宇宙の記録を集め、記録した銀河の形にちなんだ効果をまわりに与える。 */
+    public static final RegistryObject<SimpleMachineBlock<io.github.genichimaruo.singulo.astro.ObservatoryBlockEntity>> OBSERVATORY_CORE =
+            BLOCKS.register("observatory_core", () -> new SimpleMachineBlock<>(machineProperties(), SinguloBlockEntities.OBSERVATORY,
+                    io.github.genichimaruo.singulo.astro.ObservatoryBlockEntity::new, io.github.genichimaruo.singulo.astro.ObservatoryBlockEntity::serverTick));
+    /** 天文観測所の部品。形ができると見えなくなり、コアの描き手がひと続きのパラボラアンテナとして描く（{@link io.github.genichimaruo.singulo.astro.DishPartBlock}）。 */
+    public static final RegistryObject<PartBlock> OBSERVATORY_DECK = BLOCKS.register("observatory_deck",
+            () -> new io.github.genichimaruo.singulo.astro.DishPartBlock(partProperties(), MultiblockPart.Role.STRUCTURE));
+    public static final RegistryObject<PartBlock> INTERFEROMETER_ARM = BLOCKS.register("interferometer_arm",
+            () -> new io.github.genichimaruo.singulo.astro.DishPartBlock(partProperties(), MultiblockPart.Role.STRUCTURE));
+    public static final RegistryObject<PartBlock> TELESCOPE_MOUNT = BLOCKS.register("telescope_mount",
+            () -> new io.github.genichimaruo.singulo.astro.DishPartBlock(partProperties().noOcclusion(), MultiblockPart.Role.STRUCTURE,
+                    net.minecraft.world.phys.shapes.Shapes.or(Block.box(1, 0, 1, 15, 3, 15), Block.box(5, 3, 5, 11, 9, 11),
+                            Block.box(2, 9, 2, 14, 12, 14), Block.box(2, 12, 6, 4, 16, 10), Block.box(12, 12, 6, 14, 16, 10))));
+    public static final RegistryObject<PartBlock> TELESCOPE_TUBE = BLOCKS.register("telescope_tube",
+            () -> new io.github.genichimaruo.singulo.astro.DishPartBlock(partProperties().noOcclusion(), MultiblockPart.Role.STRUCTURE,
+                    net.minecraft.world.phys.shapes.Shapes.or(Block.box(5, 0, 5, 11, 2, 11), Block.box(6, 2, 6, 10, 14, 10),
+                            Block.box(5, 14, 5, 11, 16, 11))));
+    public static final RegistryObject<PartBlock> TELESCOPE_OBJECTIVE = BLOCKS.register("telescope_objective",
+            () -> new io.github.genichimaruo.singulo.astro.DishPartBlock(partProperties().noOcclusion(), MultiblockPart.Role.STRUCTURE,
+                    net.minecraft.world.phys.shapes.Shapes.or(Block.box(6, 0, 6, 10, 2, 10), Block.box(4, 2, 4, 12, 6, 12),
+                            Block.box(5, 6, 5, 11, 12, 11), Block.box(3, 12, 3, 13, 14, 13), Block.box(7, 14, 7, 9, 16, 9))));
     /** 番人の封印核（研究棟・封鎖培養施設のボス部屋の床。壊せない）。 */
     public static final RegistryObject<io.github.genichimaruo.singulo.ruin.GuardianCoreBlock> GUARDIAN_CORE = BLOCKS.register("guardian_core",
             () -> new io.github.genichimaruo.singulo.ruin.GuardianCoreBlock(unbreakable().lightLevel(s -> 9)));
@@ -666,6 +711,13 @@ public final class SinguloBlocks {
     /** 机のモニター（0.21.0 から、使うと工場モニターを開く）。 */
     public static final RegistryObject<io.github.genichimaruo.singulo.monitor.FactoryMonitorBlock> DESK_MONITOR = BLOCKS.register("desk_monitor",
             () -> new io.github.genichimaruo.singulo.monitor.FactoryMonitorBlock(decor(SoundType.METAL).lightLevel(s -> 3), Block.box(2, 0, 2, 14, 12, 14)));
+    /** 状態表示灯（0.26.0。付けた先の装置の様子を色と明滅で示す）。 */
+    public static final RegistryObject<io.github.genichimaruo.singulo.monitor.StatusLampBlock> STATUS_LAMP = BLOCKS.register("status_lamp",
+            () -> new io.github.genichimaruo.singulo.monitor.StatusLampBlock(decor(SoundType.METAL)
+                    .lightLevel(s -> s.getValue(io.github.genichimaruo.singulo.monitor.StatusLampBlock.STATUS).light())));
+    /** ホログラム看板（0.26.0。短い名前と、付けた先の装置の様子を空間表示する）。 */
+    public static final RegistryObject<io.github.genichimaruo.singulo.monitor.HoloSignBlock> HOLO_SIGN = BLOCKS.register("holo_sign",
+            () -> new io.github.genichimaruo.singulo.monitor.HoloSignBlock(decor(SoundType.METAL).lightLevel(s -> 6)));
     public static final RegistryObject<io.github.genichimaruo.singulo.ruin.lab.CoffeeMakerBlock> COFFEE_MAKER = BLOCKS.register("coffee_maker",
             () -> new io.github.genichimaruo.singulo.ruin.lab.CoffeeMakerBlock(decor(SoundType.METAL)));
     public static final RegistryObject<io.github.genichimaruo.singulo.ruin.lab.LabDecorBlock> PAPER_STACK = BLOCKS.register("paper_stack",

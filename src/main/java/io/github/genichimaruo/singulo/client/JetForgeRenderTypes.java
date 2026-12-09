@@ -58,6 +58,7 @@ final class JetForgeRenderTypes extends RenderType {
     }
 
     static void registerShaders(RegisterShadersEvent event) {
+        beamShader = null;
         try {
             event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("jet_beam"),
                     DefaultVertexFormat.POSITION_TEX_COLOR), s -> beamShader = s);

@@ -258,12 +258,12 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         Block frame = SinguloBlocks.SIMPLE.get("genesis_frame").get();
         Block pylon = SinguloBlocks.SIMPLE.get("genesis_pylon").get();
         for (BlockPos p : FRAMES) {
-            if (!level.getBlockState(core.offset(p)).is(frame)) {
+            if (!level.isLoaded(core.offset(p)) || !level.getBlockState(core.offset(p)).is(frame)) {
                 return false;
             }
         }
         for (BlockPos p : PYLONS) {
-            if (!level.getBlockState(core.offset(p)).is(pylon)) {
+            if (!level.isLoaded(core.offset(p)) || !level.getBlockState(core.offset(p)).is(pylon)) {
                 return false;
             }
         }

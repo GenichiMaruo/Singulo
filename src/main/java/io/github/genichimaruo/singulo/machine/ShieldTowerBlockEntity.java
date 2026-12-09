@@ -432,5 +432,6 @@ public class ShieldTowerBlockEntity extends CatalystDeviceBlockEntity {
     public void onBroken(Level level) {
         super.onBroken(level);
         net.minecraft.world.level.block.Block.popResource(level, worldPosition, permit.getStackInSlot(0));
+        permit.setStackInSlot(0, ItemStack.EMPTY);
     }
 }

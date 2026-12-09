@@ -429,6 +429,7 @@ MOD = {
     '小型クリスタルメモリ（刀型）': ('android_memory_katana', 'Compact Crystal Memory (Katana)', 'item'),
     '小型クリスタルメモリ（放電型）': ('android_memory_spark', 'Compact Crystal Memory (Spark)', 'item'),
     '小型クリスタルメモリ（換装型）': ('android_memory_shift', 'Compact Crystal Memory (Shift)', 'item'),
+    '小型クリスタルメモリ（支援型）': ('android_memory_medic', 'Compact Crystal Memory (Medic)', 'item'),
     '封印コンソール': ('seal_console', 'Seal Console', 'ruin_block'),
     '番人の封印核': ('guardian_core', 'Guardian Seal Core', 'boss_block'),
     '残響投影器': ('echo_projector', 'Echo Projector', 'boss_block'),
@@ -536,6 +537,7 @@ OUTPUT_ALIASES = {
     '番人の投影核（再構成）': 'singulo:sentinel_core',
     '縮退核（再構成）': 'singulo:degenerate_nucleus',
     'SMESモジュール（セルから）': 'singulo:smes_module',
+    'プログラムカード（写し）': 'singulo:program_card',
     '縮退物質殻（ストレンジ物質）': 'singulo:degenerate_matter_shell',
     'ミュオン束（リサイクル）': 'singulo:muon_bundle',
     'ミュオン触媒（リサイクル）': 'singulo:muon_catalyst',
@@ -605,6 +607,7 @@ ALIAS_RECIPE_IDS = {
     '番人の投影核（再構成）': 'sentinel_core_reconstructed',
     '縮退核（再構成）': 'degenerate_nucleus_reconstructed',
     'SMESモジュール（セルから）': 'smes_module_from_cell',
+    'プログラムカード（写し）': 'program_card_copy',
     '砂利（粉砕）': 'gravel_from_cobblestone',
     '砂（粉砕）': 'sand_from_gravel',
     '砂（砂岩）': 'sand_from_sandstone',
@@ -888,3 +891,11 @@ MOD.update(_UPGRADE_IDS)
 # 0.25.0 拠点防衛戦（誘引ビーコン）
 from raid_content import IDS as _RAID_IDS
 MOD.update(_RAID_IDS)
+
+# 0.26.0 創世炉の銀河の「その後」（銀河ホロ投影台・天文観測所）
+from astro_content import IDS as _ASTRO_IDS
+MOD.update(_ASTRO_IDS)
+
+# 0.26.0 拠点の物理インフラ・待機ドック・連動装飾（重力リフトほか）
+from infra_content import IDS as _INFRA_IDS
+MOD.update(_INFRA_IDS)

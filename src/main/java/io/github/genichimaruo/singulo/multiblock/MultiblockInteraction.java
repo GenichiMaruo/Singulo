@@ -15,7 +15,7 @@ public final class MultiblockInteraction {
     private MultiblockInteraction() {}
 
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getEntity().isSecondaryUseActive()) {
+        if (event.getEntity() instanceof net.minecraftforge.common.util.FakePlayer || event.getEntity().isSecondaryUseActive()) {
             return;
         }
         var level = event.getLevel();
@@ -26,6 +26,7 @@ public final class MultiblockInteraction {
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
         if (event.getEntity() instanceof ServerPlayer player
+                && !io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, controller, player)
                 && level.getBlockEntity(controller) instanceof AbstractMachineBlock.MenuOpener opener
                 && !opener.useItem(player, event.getItemStack(), event.getHand())) {
             opener.openMenu(player);

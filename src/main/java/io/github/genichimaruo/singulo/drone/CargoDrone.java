@@ -49,6 +49,12 @@ public class CargoDrone extends Mob {
     private static final EntityDataAccessor<Boolean> PHASING = SynchedEntityData.defineId(CargoDrone.class, EntityDataSerializers.BOOLEAN);
     /** 型（{@link DroneKind}）。 */
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(CargoDrone.class, EntityDataSerializers.INT);
+    /** 測量メガネの診断（0.26.0）: 今の区間の目的地・ステーション・道が見つからず待っているか（保存しない。変わったときだけ送る）。 */
+    private static final EntityDataAccessor<java.util.Optional<BlockPos>> GOAL =
+            SynchedEntityData.defineId(CargoDrone.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
+    private static final EntityDataAccessor<java.util.Optional<BlockPos>> HOME_STATION =
+            SynchedEntityData.defineId(CargoDrone.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
+    private static final EntityDataAccessor<Boolean> STUCK = SynchedEntityData.defineId(CargoDrone.class, EntityDataSerializers.BOOLEAN);
     /** 道がせまい所での速さ（ブロック/tick）と、壁の手前で位相透過の光を出し始める距離（ブロック）。 */
     static final double TIGHT_SPEED = 0.22, PHASE_LOOKAHEAD = 1.4;
     /** 道が見つからないとき、探し直すまで（tick）。 */
@@ -110,7 +116,24 @@ public class CargoDrone extends Mob {
         entityData.define(DISMANTLE, false);
         entityData.define(PHASING, false);
         entityData.define(KIND, 0);
+        entityData.define(GOAL, java.util.Optional.empty());
+        entityData.define(HOME_STATION, java.util.Optional.empty());
+        entityData.define(STUCK, false);
+    }
 
+    /** 測量メガネの診断: 今の区間の目的地（クライアントでは同期された値）。 */
+    public java.util.Optional<BlockPos> diagnosticGoal() {
+        return entityData.get(GOAL);
+    }
+
+    /** 測量メガネの診断: 帰るステーション（別の次元にいる間は空）。 */
+    public java.util.Optional<BlockPos> diagnosticStation() {
+        return entityData.get(HOME_STATION);
+    }
+
+    /** 測量メガネの診断: 道が見つからず、探し直すのを待っているか。 */
+    public boolean diagnosticStuck() {
+        return entityData.get(STUCK);
     }
 
     /** ステーションの枠のドローンを出す。printing なら station の上で印刷から始める。 */
@@ -372,6 +395,7 @@ public class CargoDrone extends Mob {
             discard();
             return;
         }
+        entityData.set(HOME_STATION, java.util.Optional.ofNullable(away() ? null : station));
         int print = entityData.get(PRINT);
         if (dismantling()) {
             // ステーションの上に降りてから、印刷を逆にたどって上から消える
@@ -563,6 +587,7 @@ public class CargoDrone extends Mob {
             legGoal = goal;
             route = null;
             replanAt = 0;
+            entityData.set(GOAL, java.util.Optional.of(BlockPos.containing(goal)));
         }
         if (route == null) {
             if (tickCount < replanAt) {
@@ -570,6 +595,7 @@ public class CargoDrone extends Mob {
                 return false;
             }
             route = phase ? DroneRoute.straight(level, p, goal) : DroneRoute.plan(level, p, goal);
+            entityData.set(STUCK, route == null);
             if (route == null) {
                 replanAt = tickCount + REPLAN_TICKS;
                 hold();

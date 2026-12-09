@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " H ",
+    "SLS",
+    "PPP"
+  ],
+  "key": {
+    "H": {
+      "item": "singulo:holo_projector"
+    },
+    "S": {
+      "item": "singulo:stardust"
+    },
+    "L": {
+      "item": "singulo:optical_lattice_substrate"
+    },
+    "P": {
+      "tag": "forge:plates/steel"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "singulo:galaxy_projector"
+  }
+}

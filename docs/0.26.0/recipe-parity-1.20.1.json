@@ -1,0 +1,21 @@
+{
+  "source": "add216cbd8c65e77114048ceebf3962b0328ffec",
+  "recipes": {
+    "crafting/anti_air_laser_tower.json": "ddff5dd4157895c6a5bbe09f594b90de714cdd39837089b0e75dd7d2674599b1",
+    "crafting/factory_controller.json": "1ba343c9e0bf7c82c9294d41dff0a4ab768326abd5cbedb6c66fff18843af36e",
+    "crafting/galaxy_projector.json": "79876fffa180e5ef3c2a22e9fa3dd1f5fec61e6427f5d00fb467bf49ee51eb3f",
+    "crafting/grand_galaxy_projector.json": "5f0c8e16becb2502e5ce9d85191c3da52618a740750700e9243f25dee67dbbd5",
+    "crafting/gravity_lift.json": "5ea224437d65a13b2a95de283ae7b590657cf1500ac3955dbb905c912db0a057",
+    "crafting/holo_sign.json": "6acdcc9ee0449ec0edac6239c54ace814c149ad6e98dde82b94fb1d9d95b21b7",
+    "crafting/interferometer_arm.json": "45a4b96a11e4aabad98747682d57a9f6a938057ec638dbf1ea2d5bdf1aa8ac94",
+    "crafting/observatory_core.json": "202062877f1894e666e52e5104b77f3dc45cb6ae06f64fa4b53a15facc93e255",
+    "crafting/observatory_deck.json": "782f7f8224affe26ab4561271fd5f2fd31911b312d974bc7cfdc44c99b562a12",
+    "crafting/program_card_copy.json": "7ec997818d0da0da26c3b6495b115512d980d9511fc472f91666422d56ebc3dc",
+    "crafting/standby_dock.json": "3dce9cd42ce97dc2b25d260ee8bed8b511a41bc7eea39417f8efb924183d7421",
+    "crafting/status_lamp.json": "681e86fc6531ef1fb67177572985b26375941116bd010402241b8785998a9552",
+    "crafting/telescope_mount.json": "9d56e2a8eef724bb5b454f0679707aa4f8b92de500e252610915c27aef985512",
+    "crafting/telescope_objective.json": "1d7c750b3a9a8e3e7ff3a40532e55921ae214818988acc9ab39d3f4c5270b344",
+    "crafting/telescope_tube.json": "0cdf451371cbdb3f2ab2a5732bf8d1fe867153a55c14b05f4ce680e121a741eb",
+    "precision_assembler/stellar_lure_catalyst.json": "a621d29efad47798e7a735a2903615e201cbeb5b27132d46310731bbe0dba4cf"
+  }
+}

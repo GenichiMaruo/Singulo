@@ -2172,8 +2172,8 @@
     "translation": "因长期休眠而变得不稳定的晶核。"
   },
   "desc.singulo.desk_monitor": {
-    "source": "A small monitor from a laboratory desk. Use it to open the factory monitor: power generated, used and stored by machines within 16 blocks, stalled machines and why, and how drones are doing. Each Server Rack placed beside it widens the range by 8 blocks (up to 4).",
-    "translation": "研究所桌上的小显示器。使用后打开工厂监视器，可以查看周围（16格）装置的发电・消耗・储能、停止的装置及其原因、无人机的状况。在旁边放置服务器机架，每台使范围扩大8格（最多4台）。"
+    "source": "A small monitor from a laboratory desk. Use it to open the factory monitor: power generated, used and stored by machines within 16 blocks, stalled machines and why, and how drones are doing. Each Server Rack placed beside it widens the range by 8 blocks (up to 4). A monitor you placed or used records power and problems every 5 seconds as a graph, and while there are problems it emits a redstone signal and gives comparators the number of problems.",
+    "translation": "研究所桌上的小显示器。使用后打开工厂监视器，可以查看周围（16格）装置的发电・消耗・储能、停止的装置及其原因、无人机的状况。在旁边放置服务器机架，每台使范围扩大8格（最多4台）。放置或使用过的监视器每5秒记录电力和问题并绘成图表，有问题时输出红石信号，并向比较器输出问题的数量。"
   },
   "desc.singulo.dimensional_pocket": {
     "source": "Right-click to open your own 27-slot storage from anywhere. The contents survive death.",
@@ -11424,8 +11424,8 @@
     "translation": "戴在头上时，可以看到手中范围卡・作业位置卡记录的地点，以及仿生人作业的标记"
   },
   "tooltip.singulo.survey_glasses.adjust": {
-    "source": "Sneak-use while holding it to change how high it sits.",
-    "translation": "手持时潜行使用可调整佩戴高度"
+    "source": "Sneak-use while holding it to change how high it sits and the view (N while wearing it)",
+    "translation": "手持时潜行使用可调整佩戴高度和显示（戴着时按 N 键）"
   },
   "tooltip.singulo.survey_glasses.height": {
     "source": "Worn height: %s px",
@@ -11504,16 +11504,16 @@
     "translation": "用途：奇点核心、原初之种"
   },
   "uses.singulo.artificial_star_core": {
-    "source": "Used in: Genesis Core, Primordial Seed",
-    "translation": "用于：创世炉核心、原初之种"
+    "source": "Used in: Genesis Core, Primordial Seed, Grand Galaxy Holo Projector, Stellar Lure Catalyst",
+    "translation": "用于：创世炉核心、原初之种、大型银河全息投影台、星界诱引催化剂"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 63 more",
-    "translation": "用于：设置卡、探索罗盘、全息投影仪、热电发电机、烧制炉 等 63 个"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 70 more",
+    "translation": "用途：设置卡、探险家罗盘、全息投影仪、热电发电机、窑炉等70种"
   },
   "uses.singulo.basic_frame": {
-    "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 38 more",
-    "translation": "用于：热电发电机、烧制炉、压缩机、电解槽、档案终端 等 38 个"
+    "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 39 more",
+    "translation": "用于：热电发电机、烧制炉、压缩机、电解槽、档案终端 等 39 个"
   },
   "uses.singulo.empty_black_hole_vessel": {
     "source": "Used in: Micro Black Hole Vessel, Gravitational Containment Tank",
@@ -11804,8 +11804,8 @@
     "translation": "用途：视界总线、重力场稳定器、微型黑洞容器、黑洞炸弹、霍金收集器 等 40 项"
   },
   "uses.singulo.accelerator_focusing_magnet": {
-    "source": "Used in: Particle Accelerator",
-    "translation": "用于：粒子加速器"
+    "source": "Used in: Particle Accelerator, Anti-Air Laser Tower",
+    "translation": "用于：粒子加速器、防空激光塔"
   },
   "uses.singulo.fulgurite": {
     "source": "Used in: Optical Lattice Substrate",
@@ -11944,8 +11944,8 @@
     "translation": "用于：数据卡（观测日志）"
   },
   "uses.singulo.optical_lattice_substrate": {
-    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 31 more",
-    "translation": "用于：大型背包升级、简并压缩炉控制器、卡西米尔腔控制器、时间晶体育成槽、相位同步板 等 31 个"
+    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 36 more",
+    "translation": "用于：大型背包升级、简并压缩炉控制器、卡西米尔腔控制器、时间晶体育成槽、相位同步板 等 36 个"
   },
   "uses.singulo.phase_sync_plate": {
     "source": "Used in: Time Crystal Catalyst, Warden Breaker Module",
@@ -11964,8 +11964,8 @@
     "translation": "用于：无瑕废墟瓷砖、无瑕废墟柱、无瑕废墟导光板、无瑕废墟面板楼梯、无瑕废墟面板台阶 等 1 个"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 24 more",
-    "translation": "用于：量子热机、引力波探测器、中微子观测站、简并压缩炉控制器、卡西米尔腔控制器 等 24 个"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 27 more",
+    "translation": "用于：量子热机、引力波探测器、中微子观测站、简并压缩炉控制器、卡西米尔腔控制器 等 27 个"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",
@@ -12040,8 +12040,8 @@
     "translation": "用于：事件视界护盾塔"
   },
   "uses.singulo.stardust": {
-    "source": "Used in: Cold Atoms, Artificial Star Core",
-    "translation": "用于：冷原子、人造星核"
+    "source": "Used in: Cold Atoms, Artificial Star Core, Galaxy Holo Projector, Stellar Lure Catalyst",
+    "translation": "用于：冷原子、人造星核、银河全息投影台、星界诱引催化剂"
   },
   "uses.singulo.steel_blend": {
     "source": "Used in: Steel Ingot",
@@ -12052,12 +12052,12 @@
     "translation": "用于：基本框架、钢板、压缩机、迁移扳手、无瑕废墟柱 等 1 个"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 107 more",
-    "translation": "用于：白色面板、黑色强化面板、白色滑动门、黑色强化玻璃、冷却塔底座 等 107 个"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 121 more",
+    "translation": "用途：白色面板、黑色强化面板、白色滑门、黑色强化玻璃、冷却塔底座等121种"
   },
   "uses.singulo.superconducting_coil": {
-    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 92 more",
-    "translation": "用途：超导线材、聚焦磁体、加速器控制器、催化反应器、低温涡轮机 等 92 项"
+    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 96 more",
+    "translation": "用于：超导线材、聚焦磁体、加速器控制器、催化反应器、低温涡轮机 等 96 个"
   },
   "uses.singulo.superconducting_wire": {
     "source": "Used in: Superconducting Cable, Accelerator Tube, Entangled Element, BE Condensate Catalyst, Degenerate Furnace Heat Exchange Tube and 4 more",
@@ -12136,8 +12136,8 @@
     "translation": "用于：四芒星白色玻璃面板、白色玻璃面板楼梯、白色玻璃面板台阶、白色玻璃面板墙"
   },
   "uses.singulo.white_panel": {
-    "source": "Used in: Glowing White Panel, White Sliding Door, Low-Gravity Panel, Zero-Gravity Block, White Panel Stairs and 2 more",
-    "translation": "用于：发光白色面板、白色滑动门、低重力面板、无重力方块、白色面板楼梯 等 2 个"
+    "source": "Used in: Glowing White Panel, White Sliding Door, Low-Gravity Panel, Zero-Gravity Block, White Panel Stairs and 3 more",
+    "translation": "用于：发光白色面板、白色滑动门、低重力面板、无重力方块、白色面板楼梯 等 3 个"
   },
   "uses.singulo.wormhole_generator_coil": {
     "source": "Used in: Wormhole Generator",
@@ -13640,8 +13640,8 @@
     "translation": "用途：虫洞缝合升级"
   },
   "uses.singulo.zero_gravity_block": {
-    "source": "Used in: Suspension Reservoir, Suspension Crown",
-    "translation": "用途：重力悬吊储罐、悬吊冠"
+    "source": "Used in: Suspension Reservoir, Suspension Crown, Gravity Lift",
+    "translation": "用于：重力悬吊储罐、悬吊冠、重力升降机"
   },
   "block.singulo.suspension_crown": {
     "source": "Suspension Crown",
@@ -15736,8 +15736,8 @@
     "translation": "检查摆放位置"
   },
   "uses.singulo.genesis_frame": {
-    "source": "Used in: Genesis Core, Genesis Pylon",
-    "translation": "用于：创世炉核心、创世炉支柱"
+    "source": "Used in: Genesis Core, Genesis Pylon, Grand Galaxy Holo Projector",
+    "translation": "用于：创世炉核心、创世炉支柱、大型银河全息投影台"
   },
   "uses.singulo.pasta_laminate": {
     "source": "Used in: Nuclear Pasta Accumulator",
@@ -18256,8 +18256,8 @@
     "translation": "用于：高威胁诱引催化剂（阶段2）、高威胁诱引催化剂（阶段3）、高威胁诱引催化剂（阶段4）、高威胁诱引催化剂（阶段5）、伏击干扰塔"
   },
   "uses.singulo.particle_focus_lens": {
-    "source": "Used in: High-Threat Lure Catalyst (Stage 2), High-Threat Lure Catalyst (Stage 3), High-Threat Lure Catalyst (Stage 4), High-Threat Lure Catalyst (Stage 5), Particle Beam Turret",
-    "translation": "用于：高威胁诱引催化剂（阶段2）、高威胁诱引催化剂（阶段3）、高威胁诱引催化剂（阶段4）、高威胁诱引催化剂（阶段5）、粒子束炮塔"
+    "source": "Used in: High-Threat Lure Catalyst (Stage 2), High-Threat Lure Catalyst (Stage 3), High-Threat Lure Catalyst (Stage 4), High-Threat Lure Catalyst (Stage 5), Particle Beam Turret and 1 more",
+    "translation": "用于：高威胁诱引催化剂（阶段2）、高威胁诱引催化剂（阶段3）、高威胁诱引催化剂（阶段4）、高威胁诱引催化剂（阶段5）、粒子束炮塔 等 1 个"
   },
   "uses.singulo.regenerative_plating": {
     "source": "Used in: High-Threat Lure Catalyst (Stage 2), High-Threat Lure Catalyst (Stage 3), High-Threat Lure Catalyst (Stage 4), High-Threat Lure Catalyst (Stage 5), Self-Repairing Armor Wall",
@@ -18280,8 +18280,8 @@
     "translation": "敌人踩上去时，把周围5格的敌人拉向中心并定住3秒，之后休息10秒。不需要电力。破碎型被干扰几次后会挣脱。在防卫战之外也有效。"
   },
   "desc.singulo.particle_focus_lens": {
-    "source": "A material found only in base defenses. The heart of a Particle Beam Turret.",
-    "translation": "只能在防卫战中获得的材料。粒子束炮塔的核心部件。"
+    "source": "A material found only in base defenses. The heart of a Particle Beam Turret and an Anti-Air Laser Tower.",
+    "translation": "只能在防卫战中获得的材料。粒子束炮塔和防空激光塔的核心部件。"
   },
   "desc.singulo.gravity_well_core": {
     "source": "A material found only in base defenses. The heart of a Gravity Well Trap.",
@@ -18312,8 +18312,8 @@
     "translation": "把踩上来的敌人拉过来并定住。"
   },
   "summary.singulo.particle_focus_lens": {
-    "source": "Material for a Particle Beam Turret.",
-    "translation": "粒子束炮塔的材料。"
+    "source": "Material for a Particle Beam Turret and an Anti-Air Laser Tower.",
+    "translation": "粒子束炮塔和防空激光塔的材料。"
   },
   "summary.singulo.gravity_well_core": {
     "source": "Material for a Gravity Well Trap.",
@@ -18428,16 +18428,16 @@
     "translation": "防卫战的流程"
   },
   "guide.singulo.base_defense.flow.body": {
-    "source": "Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2.4-block core reach (red circle).\nEnemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. Each wave you hold puts rewards into the reward slots and restores some integrity. Rewards include Tactical Composite, used for Mk2+ android armor plates, output amplifiers and specialty modules. High-threat forces gain 25% health and 15% attack. Each reward draw rolls twice for ruin materials. At stages 2 through 5, the chance of one defense material is 5%, 6%, 7% and 9%, respectively. You can retreat from the screen at any time.",
-    "translation": "在诱引信标的槽位放入诱引催化剂并启动后，5秒后第一波到来，之后每1分钟来一波。部队乘坐空降舱降落在距信标90〜110格的地方，向信标涌来。按范围显示按钮，可以看到降落带（水蓝色和橙色的光幕）、可破坏区域（白色光幕），以及会削减核心的半径2.4格（红色圆圈）。\n敌人攻击信标会降低耐久，耗尽即失败。进入距中心水平2.4格以内的敌人，即使核心被墙围住也能削减它。每守住一波，奖励就会出现在奖励栏中，耐久也会恢复一些。奖励中也会混有战术复合材，用于仿生人Mk2以上的装甲板、输出增幅器和特化模块。使用高威胁诱引催化剂时，部队的生命值提高25%、攻击提高15%，每次奖励抽取会抽两次废墟材料。阶段2至5获得1个防御材料的几率分别为5%、6%、7%和9%。随时可以在界面撤收。"
+    "source": "Load a Lure Catalyst into a Lure Beacon and press Start. The first wave comes after 5 seconds, then a new one every minute. The strike force lands in drop pods 90–110 blocks away and pushes toward the beacon. The preview button shows the landing band (blue and orange curtains), the breakable zone (white curtain) and the 2.4-block core reach (red circle).\nEnemies that strike the beacon wear its integrity down; you lose when it runs out. Enemies within 2.4 blocks horizontally of the center wear it down even if the core is walled in. Each wave you hold puts rewards into the reward slots and restores some integrity. Rewards include Tactical Composite, used for Mk2+ android armor plates, output amplifiers and specialty modules. High-threat forces gain 25% health and 15% attack. Each reward draw rolls twice for ruin materials. At stages 2 through 5, the chance of one defense material is 5%, 6%, 7% and 9%, respectively. You can retreat from the screen at any time. The Defense Log tab on the screen's right rail shows the best wave reached, breaches and beacon hits by direction, each wave's peak defense power, kills, and the last 8 defenses.",
+    "translation": "在诱引信标的槽位放入诱引催化剂并启动后，5秒后第一波到来，之后每1分钟来一波。部队乘坐空降舱降落在距信标90〜110格的地方，向信标涌来。按范围显示按钮，可以看到降落带（水蓝色和橙色的光幕）、可破坏区域（白色光幕），以及会削减核心的半径2.4格（红色圆圈）。\n敌人攻击信标会降低耐久，耗尽即失败。进入距中心水平2.4格以内的敌人，即使核心被墙围住也能削减它。每守住一波，奖励就会出现在奖励栏中，耐久也会恢复一些。奖励中也会混有战术复合材，用于仿生人Mk2以上的装甲板、输出增幅器和特化模块。使用高威胁诱引催化剂时，部队的生命值提高25%、攻击提高15%，每次奖励抽取会抽两次废墟材料。阶段2至5获得1个防御材料的几率分别为5%、6%、7%和9%。随时可以在界面撤收。界面右侧栏的“防卫记录”可查看最高到达波次、各方向的突破与到达、每波防御设施的峰值耗电、击破数以及最近8次防卫战。"
   },
   "guide.singulo.base_defense.zone.title": {
     "source": "Breakable zone and rebuilding",
     "translation": "可破坏区域与重建"
   },
   "guide.singulo.base_defense.zone.body": {
-    "source": "The strike force only breaks blocks inside the beacon's breakable zone (radius 16–48, set with the screen buttons). All troops can break obstacles the starter could mine, including android barrier glass, machines and containers. Whoever breaks a block carries it off, and you get it back by defeating them: into your inventory if you started the defense or share its team, otherwise into the reward slots. Blocks with contents come back with them.\nA blue mark shows each broken block and its facing so you can rebuild. The screen button clears the marks. Blocks the starter could not break (claims and the like) and blocks under a tier 4+ shield stay safe. All of this can be changed in the config (raidBlockBreaking, raidBreakOtherModContents).",
-    "translation": "部队只会在信标的可破坏区域（半径16〜48格，可用界面按钮调整）内破坏方块。所有部队都能破坏启动者可以开采的障碍物，包括仿生人阻挡玻璃、机器和容器。被破坏的东西由破坏它的个体带走，击败它就能当场取回（启动者或同队伙伴击败时进入物品栏，其他情况进入奖励栏）。带有内容物的方块会连同内容物一起取回。\n被破坏的位置会留下蓝色标记，显示原来的方块和朝向。可用界面按钮清除标记。启动者无法破坏的地方（领地保护等）和阶层4以上护盾内的方块不会被破坏。这些都可以在配置（raidBlockBreaking、raidBreakOtherModContents）中更改。"
+    "source": "The strike force only breaks blocks inside the beacon's breakable zone (radius 16–48, set with the screen buttons). All troops can break obstacles the starter could mine, including android barrier glass, machines and containers. Whoever breaks a block carries it off, and you get it back by defeating them: into your inventory if you started the defense or share its team, otherwise into the reward slots. Blocks with contents come back with them.\nA blue mark shows each broken block and its facing so you can rebuild. The screen button clears the marks. Press Rebuild on a Work Console's running-orders tab and nearby androids carry the blocks back and place them in their original facing. They use items recovered into the reward slots first (with their contents), then items from the supply points. Blocks the starter could not break (claims and the like) and blocks under a tier 4+ shield stay safe. All of this can be changed in the config (raidBlockBreaking, raidBreakOtherModContents).",
+    "translation": "部队只会在信标的可破坏区域（半径16〜48格，可用界面按钮调整）内破坏方块。所有部队都能破坏启动者可以开采的障碍物，包括仿生人阻挡玻璃、机器和容器。被破坏的东西由破坏它的个体带走，击败它就能当场取回（启动者或同队伙伴击败时进入物品栏，其他情况进入奖励栏）。带有内容物的方块会连同内容物一起取回。\n被破坏的位置会留下蓝色标记，显示原来的方块和朝向。可用界面按钮清除标记。在作业指令台的进行中订单页按下“重建”，附近的安卓会把方块运回标记处，按原朝向放回。优先使用奖励栏中夺回的物品（连同内容物），没有时从物资交接点取用。启动者无法破坏的地方（领地保护等）和阶层4以上护盾内的方块不会被破坏。这些都可以在配置（raidBlockBreaking、raidBreakOtherModContents）中更改。"
   },
   "guide.singulo.base_defense.enemies.title": {
     "source": "The strike force",
@@ -18452,16 +18452,16 @@
     "translation": "防御设施"
   },
   "guide.singulo.base_defense.devices.body": {
-    "source": "Built from four materials found only in base defenses. They rarely show up in wave rewards, and defeating a commander lets you pick one. All of them work outside defenses too.\n- Particle Beam Turret: uses power to shoot the nearest visible enemy.\n- Ambush Jammer Tower: uses power to stop nearby ruin androids and drones.\n- Self-Repairing Armor Wall: knocked down but never carried off, and repairs itself.\n- Gravity Well Trap: pulls in enemies around whoever steps on it and roots them. Needs no power.\nDuring a defense, powered turrets and jammer towers within 134 blocks of the beacon are counted. Above the stage's allowance (turrets: 2, 3, 4, 6 for stages 2–5; jammer towers: 1, 1, 1, 2), every device of that kind in range uses 1.2 times the power for each one over. Guard androids are the main force; devices back them up.\nThe Factory Monitor shows the beacon's wave, integrity and time to the next wave, and each device's power.",
-    "translation": "用只能在防卫战中获得的4种材料制作。材料偶尔会混在每波的奖励中，击败指挥官时也可以选择一种。全部在防卫战之外也能运作。\n・粒子束炮塔：耗电射击可见的最近敌人。\n・伏击干扰塔：耗电让周围的废墟仿生人和无人机停止。\n・自修复装甲墙：被部队击垮也不会被带走，过一会儿会自行修复。\n・重力井陷阱：把踩上来的敌人周围的敌人拉过来并定住。不需要电力。\n防卫战期间，会统计信标134格以内有电的炮塔和干扰塔。超过各阶段的数量（炮塔：阶段2〜5为2・3・4・6台，干扰塔：1・1・1・2台）时，范围内所有同类设施每超出1台，耗电就变为1.2倍。主力是护卫仿生人，设施只是辅助。\n在工厂监视器中可以查看信标的波次、耐久、距下一波的时间，以及各设施的电力。"
+    "source": "Built from four materials found only in base defenses. They rarely show up in wave rewards, and defeating a commander lets you pick one. All of them work outside defenses too.\n- Particle Beam Turret: uses power to shoot the nearest visible enemy.\n- Ambush Jammer Tower: uses power to stop nearby ruin androids and drones.\n- Anti-Air Laser Tower: uses power to shoot only airborne enemies, carrier and hunter drones first.\n- Self-Repairing Armor Wall: knocked down but never carried off, and repairs itself.\n- Gravity Well Trap: pulls in enemies around whoever steps on it and roots them. Needs no power.\nDuring a defense, powered turrets, jammer towers and anti-air laser towers within 134 blocks of the beacon are counted. Above the stage's allowance (turrets: 2, 3, 4, 6 for stages 2–5; jammer towers: 1, 1, 1, 2; anti-air laser towers: 1, 1, 2, 2), every device of that kind in range uses 1.2 times the power for each one over. Guard androids are the main force; devices back them up.\nThe Factory Monitor shows the beacon's wave, integrity and time to the next wave, and each device's power.",
+    "translation": "用只能在防卫战中获得的4种材料制作。材料偶尔会混在每波的奖励中，击败指挥官时也可以选择一种。全部在防卫战之外也能运作。\n・粒子束炮塔：耗电射击可见的最近敌人。\n・伏击干扰塔：耗电让周围的废墟仿生人和无人机停止。\n・防空激光塔：耗电只射击空中的敌人，优先瞄准运输和猎杀无人机。\n・自修复装甲墙：被部队击垮也不会被带走，过一会儿会自行修复。\n・重力井陷阱：把踩上来的敌人周围的敌人拉过来并定住。不需要电力。\n防卫战期间，会统计信标134格以内有电的炮塔、干扰塔和防空激光塔。超过各阶段的数量（炮塔：阶段2〜5为2・3・4・6台，干扰塔：1・1・1・2台，防空激光塔：1・1・2・2台）时，范围内所有同类设施每超出1台，耗电就变为1.2倍。主力是护卫仿生人，设施只是辅助。\n在工厂监视器中可以查看信标的波次、耐久、距下一波的时间，以及各设施的电力。"
   },
   "guide.singulo.base_defense.guards.title": {
     "source": "Guard androids",
     "translation": "护卫仿生人"
   },
   "guide.singulo.base_defense.guards.body": {
-    "source": "Guard androids head out to meet strike forces that enter the beacon's range. Turn interception off with the crosshair button on the android screen and they only answer whoever attacks them or their owner.\nPrograms can read a nearby defense with raid_wave() (current wave), raid_core() (beacon integrity in %) and raid_next() (seconds to the next wave).",
-    "translation": "护卫仿生人会出击迎战进入信标参与范围的部队。用仿生人界面的准星按钮关闭迎击后，它只会回应攻击自己或主人的对象。\n在程序中，可以用 raid_wave()（当前波次）、raid_core()（信标耐久 %）、raid_next()（距下一波的秒数）读取附近防卫战的状况。"
+    "source": "Guard androids head out to meet strike forces that enter the beacon's range. Turn interception off with the crosshair button on the android screen and they only answer whoever attacks them or their owner.\nPrograms can read a nearby defense with raid_wave() (current wave), raid_core() (beacon integrity in %) and raid_next() (seconds to the next wave).\nDefeating a commander at wave 10 or later puts one design memory for the Medic Android \"Melisse\" into the reward slots, once per defense. Melisse is a poor fighter, but sends tiny repair drones from her pack to mend androids with the same owner, rallies allies in combat with strength, resistance and speed, and raises barriers (absorption) on allies or owners in danger.",
+    "translation": "护卫仿生人会出击迎战进入信标参与范围的部队。用仿生人界面的准星按钮关闭迎击后，它只会回应攻击自己或主人的对象。\n在程序中，可以用 raid_wave()（当前波次）、raid_core()（信标耐久 %）、raid_next()（距下一波的秒数）读取附近防卫战的状况。\n在第10波及以后击败指挥官时，每场防卫战会有1个支援型仿生人“梅莉丝”的设计存储器放入奖励栏。梅莉丝不擅长战斗，但会从背囊放出小型修理无人机修理同一主人的仿生人，鼓舞正在战斗的同伴并赋予力量、抗性与速度，并为陷入危险的同伴或主人展开屏障（伤害吸收）。"
   },
   "block.singulo.raid_hologram": {
     "source": "Hologram Scaffold",
@@ -18578,5 +18578,1241 @@
   "gui.singulo.lure_beacon.start_threat": {
     "source": "High-threat defense started (stage %s): a tougher force for richer rewards. Wave 1 arrives in %s s",
     "translation": "高威胁防卫战已开始（阶段%s）。部队更强，奖励更多。%s秒后第1波到来"
+  },
+  "block.singulo.anti_air_laser_tower": {
+    "source": "Anti-Air Laser Tower",
+    "translation": "防空激光塔"
+  },
+  "block.singulo.factory_controller": {
+    "source": "Factory Controller",
+    "translation": "工厂控制终端"
+  },
+  "block.singulo.galaxy_projector": {
+    "source": "Galaxy Holo Projector",
+    "translation": "银河全息投影台"
+  },
+  "block.singulo.grand_galaxy_projector": {
+    "source": "Grand Galaxy Holo Projector",
+    "translation": "大型银河全息投影台"
+  },
+  "block.singulo.gravity_lift": {
+    "source": "Gravity Lift",
+    "translation": "重力升降机"
+  },
+  "block.singulo.holo_sign": {
+    "source": "Hologram Sign",
+    "translation": "全息标牌"
+  },
+  "block.singulo.interferometer_arm": {
+    "source": "Interferometer Arm",
+    "translation": "干涉仪臂"
+  },
+  "block.singulo.observatory_core": {
+    "source": "Observatory Core",
+    "translation": "天文观测站核心"
+  },
+  "block.singulo.observatory_deck": {
+    "source": "Reflector Panel",
+    "translation": "反射镜面板"
+  },
+  "block.singulo.standby_dock": {
+    "source": "Android Standby Dock",
+    "translation": "仿生人待机坞"
+  },
+  "block.singulo.status_lamp": {
+    "source": "Status Lamp",
+    "translation": "状态指示灯"
+  },
+  "block.singulo.telescope_mount": {
+    "source": "Antenna Mount",
+    "translation": "天线支架"
+  },
+  "block.singulo.telescope_objective": {
+    "source": "Radio Receiver",
+    "translation": "射电接收器"
+  },
+  "block.singulo.telescope_tube": {
+    "source": "Antenna Mast",
+    "translation": "天线支柱"
+  },
+  "desc.singulo.android_memory_medic": {
+    "source": "A compact crystal memory holding the design of the Medic Android. A mint cross of light slowly pulses inside its crystal. Defeating a commander at wave 10 or later in a base defense puts one into the beacon's reward slots, once per defense. Put it in an Android Assembly Station to print that design (it is not used up).",
+    "translation": "记录支援型仿生人设计的小型水晶存储器。晶体中，薄荷色的光之十字缓缓脉动。在据点防卫战第10波及以后击败指挥官时，每场防卫战会有1个放入信标的奖励栏。放入仿生人组装站即可打印该型号（不会消耗）。"
+  },
+  "desc.singulo.anti_air_laser_tower": {
+    "source": "A powered anti-air tower. Every half second it fires a laser at a visible airborne enemy within 32 blocks (3,000 FE per shot). It targets ruin security drones (strike-force carriers and hunters) first, then flyers such as phantoms, ghasts, vexes and blazes, and enemies with at least 3 blocks of air below them. It ignores enemies on the ground, and works outside defenses and on other mods' enemies too.",
+    "translation": "靠电力运作的防空塔。每0.5秒用激光射击32格内可见的空中敌人（每发 3,000 FE）。优先瞄准废墟警备无人机（防卫战的运输机和猎杀机），其次是幻翼、恶魂、恼鬼、烈焰人等飞行敌人，以及脚下有3格以上空隙的敌人。不射击地面上的敌人。在防卫战之外也能运作，对其他模组的敌人也有效。"
+  },
+  "desc.singulo.factory_controller": {
+    "source": "A two-block-tall machine (the computer below, the screen on top) that only runs while power is fed into any face of its lower block. Runs a Program Card in the same language as androids. It reads machine states, the power grid, Penrose Reactors, Lure Beacons and container counts within the Factory Monitor range (16 blocks, plus 8 per nearby Server Rack), emits redstone per face of the lower block with emit (not the top, which the screen covers), switches machines with set_power, orders from a Work Console with order and sends commands to androids with broadcast. It acts as the player who placed it and never touches protected places.",
+    "translation": "高2格的装置（下层是电脑主机，上层是屏幕）。必须从下层的任一面输入电力才会运行。用与仿生人相同的写法运行程序卡。可在工厂监视器的范围内（16格，附近每台服务器机架再扩大8格）读取装置状态、电网、彭罗斯反应堆、诱引信标和容器中的数量；用 emit 按下层的面输出红石信号（顶面被屏幕覆盖，不会输出），用 set_power 开关装置，用 order 向作业指令台下单，用 broadcast 向仿生人发送指令。它以放置者的名义操作世界，绝不触碰受保护的地方。"
+  },
+  "desc.singulo.galaxy_projector": {
+    "source": "Projects a small 3D image of a galaxy born in a Genesis Engine above it. Use it empty-handed to choose the next galaxy, and sneak-use it to switch the projection off or on. It keeps showing the chosen galaxy even after that galaxy leaves the night sky.",
+    "translation": "在上方以小型立体影像持续投影创世炉诞生的星系。空手使用会选择下一个星系，潜行使用可关闭或重新开启投影。即使该星系已从夜空消失，仍会继续投影所选的星系。"
+  },
+  "desc.singulo.grand_galaxy_projector": {
+    "source": "Projects a galaxy about four blocks across. It works like the Galaxy Holo Projector and can be seen from 128 blocks away.",
+    "translation": "投影直径约4格的星系影像。用法与银河全息投影台相同，128格外也能看见。"
+  },
+  "desc.singulo.gravity_lift": {
+    "source": "Projects a light shaft from the face it is placed on, up to the first obstruction, and carries players, androids and items inside. Use it empty-handed to open its screen: set the flow (away from or toward the lift), the shaft height (1 to 32 blocks), the carry speed (5 steps), the look of the shaft light (column, ring train or hex conduit) and, for a wall-mounted lift, a 45-degree upward angle. Sideways and angled shafts need two blocks of headroom. Riders take no fall damage, slow down and stop at the exit, and can step off onto the floor beside it. Walk to leave the shaft at any height; sneak to hold still. Uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
+    "translation": "从放置的面朝向延伸光之升降通道，直到被阻挡处为止，运送其中的玩家、仿生人和物品。空手使用会打开界面，可设置流向（远离平台・靠近平台）、通道高度（1〜32格）、运送速度（5档）、通道光芒的外观（光之筒・环之列・六角导管），以及装在墙上的横向升降机的倾斜（向上45度）。横向和倾斜的通道需要2格高的空间。运送期间不会受到摔落伤害，在出口前减速并停下，悬浮着就能走到旁边的地板上。行走即可在任意高度横向离开，潜行可在通道中停住。通道开启时耗电20 FE/t，每运送一个对象再加80 FE/t。红石信号会使其停止。"
+  },
+  "desc.singulo.holo_sign": {
+    "source": "Mounts on a wall or machine face and projects a short label along with the attached device status into the air in front of it. Use it empty-handed to open its editor and set the label (up to 32 characters) and the display mode (label only, status, or status with power/progress). Using it with an item renamed in an anvil also copies that name (the item is not consumed). Sneak-use empty-handed to clear the label.",
+    "translation": "安装在墙面或设备侧面，在前方空中投射简短标签及所附设备状态的标牌。空手使用会打开编辑界面，可设置标签（最多32字符）和显示模式（仅标签、状态、状态与电量/进度）。手持铁砧重命名过的物品对其使用也可写入该名称（不消耗物品）。潜行空手使用可清除标签。"
+  },
+  "desc.singulo.interferometer_arm": {
+    "source": "Stands at the four corners of the Astronomical Observatory dish and anchors the legs that hold the receiver. It also listens for gravitational waves.",
+    "translation": "立于天文观测站碟面四角，作为支撑接收器的支脚的根部。也是聆听引力波的干涉仪。"
+  },
+  "desc.singulo.observatory_core": {
+    "source": "The heart of the Astronomical Observatory, a radio telescope facing the sky. It sits at the bottom center and takes power from below or the sides. Once formed, the parts take on the look of a single parabolic antenna. On a clear Overworld night with open sky above the radio receiver, it uses power (20 kFE/t) to observe the sky and gathers space records, 60 seconds each: Genesis galaxies not yet catalogued (recording their form and size), otherwise tonight's moon phase. Tuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks Haste (spiral), Speed (barred), Night Vision (elliptical), Conduit Power (ring) or Luck (irregular), all level I (48 blocks after recording a grand galaxy). If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.",
+    "translation": "天文观测站（朝向天空的射电望远镜）的中心。放在最下层中央，电力从下方或侧面输入。结构完成后，部件会变成一整座抛物面天线的样子。在主世界晴朗的夜晚、射电接收器上方能看到天空时，会消耗电力（20 kFE/t）观测天空，每项60秒，收集宇宙记录。观测对象为尚未编入目录的创世炉星系（记录其形态与大小），若没有则为当晚的月相。调谐到已记录的形态后（4 kFE/t），会持续给予周围32格内的玩家效果：旋涡为急迫、棒旋为迅捷、椭圆为夜视、环状为潮涌能量、不规则为幸运（均为 I 级；记录大型星系后为48格）。若在任意创世炉诞生星系时正在运作，也会记录引力波。"
+  },
+  "desc.singulo.observatory_deck": {
+    "source": "Panel of the Astronomical Observatory radio dish, laid around the bottom of the dish and along its rim.",
+    "translation": "组成天文观测站射电望远镜碟面的面板。铺在碟底周围与碟缘。"
+  },
+  "desc.singulo.standby_dock": {
+    "source": "Use it empty-handed to link the nearest of your own guard androids within 16 blocks that is not linked to another dock. A guard holding its post returns to the dock whenever it is not fighting, working or going back to recharge or repair, and stands on the dock facing forward. With power, the dock charges it at half the speed of an Assembly Station. It leaves at once when enemies come, and ignores docks outside the guard range of its station. Use a linked dock to check on it; sneak-use to unlink. Breaking the dock also unlinks it.",
+    "translation": "空手使用时，会与附近（16格内）自己的护卫仿生人中尚未绑定任何待机坞的最近1个进行绑定。在岗位待命的护卫在不战斗、没有工作、也不返回充电或修理时，会回到待机坞，在台上面朝前方站立等待。待机坞有电力时，会以组装站一半的速度为其充电。敌人来袭时会立刻出战。不会返回位于岗位（组装站）守卫范围之外的待机坞。已绑定时使用可查看状态，潜行使用可解除绑定。破坏待机坞也会解除绑定。"
+  },
+  "desc.singulo.status_lamp": {
+    "source": "A wall- or face-mounted indicator lamp for machines, Lure Beacons, Factory Controllers and multiblock controllers or ports. It polls the attached block every second and shows its state by color and blink: green when running, slow-pulsing amber when idle, dim red when powered off, and fast-blinking red on warnings (no power, full, unformed or low beacon integrity). Stays dark when not attached to a reporting device. Outputs its state to a comparator (0 none, 1 off, 2 idle, 3 run, 4 warn).",
+    "translation": "可安装在机械、诱引信标、控制终端以及多方块控制器或端口壁面或顶面的指示灯。每秒读取一次所附设备的状态，并以颜色与闪烁提示：运行中为绿色，待机为缓慢明灭的琥珀色，断电停止为暗红色，警告（电力不足、已满、未成型或信标耐久危急等）为快速闪烁的红色。未附着于可报告设备时保持熄灭。向比较器输出状态编号（无0、停止1、待机2、运行3、警告4）。"
+  },
+  "desc.singulo.stellar_lure_catalyst": {
+    "source": "A stage 5 high-threat lure catalyst sealed with starlight. It starts a Lure Beacon only in a world whose Astronomical Observatory has recorded all five galaxy forms and a gravitational wave. Raiders have 62% more health and 38% more attack, and every wave comes from one more direction. Each reward roll draws ruin materials 3 times, with an 18% chance of Tactical Composite, 18% of a defense material and 35% of Stardust. One is used per defense.",
+    "translation": "封入星光的阶段5高威胁诱引催化剂。只有在天文观测站已记录全部5种星系形态与引力波的世界中，才能启动诱引信标。部队的生命值提高62%，攻击提高38%，每一波都会再多从一个方向来袭。每次奖励抽取会抽遗迹材料3次，并有18%的概率获得战术复合材、18%获得防御材料、35%获得星尘。每次启动消耗1个。"
+  },
+  "desc.singulo.telescope_mount": {
+    "source": "Sits on the Astronomical Observatory core and holds up the radio dish.",
+    "translation": "放在天文观测站核心上方，支撑射电望远镜碟面的支架。"
+  },
+  "desc.singulo.telescope_objective": {
+    "source": "Receiver at the focus of the Astronomical Observatory dish. It must see open sky to observe.",
+    "translation": "位于天文观测站碟面焦点的接收器。其上方必须能看到天空才能观测。"
+  },
+  "desc.singulo.telescope_tube": {
+    "source": "Hub of the Astronomical Observatory dish and the mast up to the receiver (two sections).",
+    "translation": "天文观测站碟面的底部，以及伸向接收器的支柱（两节）。"
+  },
+  "entity.singulo.medic_android": {
+    "source": "Medic Android \"Melisse\"",
+    "translation": "支援型仿生人“梅莉丝”"
+  },
+  "gui.singulo.android.nickname.medic": {
+    "source": "Melisse",
+    "translation": "梅莉丝"
+  },
+  "gui.singulo.factory_controller.card": {
+    "source": "Insert a Program Card",
+    "translation": "放入程序卡"
+  },
+  "gui.singulo.factory_controller.edit.hint": {
+    "source": "Edit the card (with the place names of the controller, the running line and the variables)",
+    "translation": "编写卡片的程序（显示终端的地点名称、正在运行的行和变量）"
+  },
+  "gui.singulo.factory_controller.face.down": {
+    "source": "bottom",
+    "translation": "下"
+  },
+  "gui.singulo.factory_controller.face.east": {
+    "source": "east",
+    "translation": "东"
+  },
+  "gui.singulo.factory_controller.face.north": {
+    "source": "north",
+    "translation": "北"
+  },
+  "gui.singulo.factory_controller.face.south": {
+    "source": "south",
+    "translation": "南"
+  },
+  "gui.singulo.factory_controller.face.up": {
+    "source": "top",
+    "translation": "上"
+  },
+  "gui.singulo.factory_controller.face.west": {
+    "source": "west",
+    "translation": "西"
+  },
+  "gui.singulo.factory_controller.not_yours": {
+    "source": "Only the owner of this Factory Controller and their team can use it",
+    "translation": "只有放置这台工厂控制终端的人及其队友才能使用"
+  },
+  "gui.singulo.factory_controller.output": {
+    "source": "Signal on the %s face: %s",
+    "translation": "%s面的信号：%s"
+  },
+  "gui.singulo.factory_controller.range": {
+    "source": "Range: %s blocks around",
+    "translation": "范围：周围 %s 格"
+  },
+  "gui.singulo.factory_controller.restart.hint": {
+    "source": "Run the program from the start (also clears the signals)",
+    "translation": "从头运行程序（也会清除信号输出）"
+  },
+  "gui.singulo.factory_controller.status.0": {
+    "source": "Not running",
+    "translation": "未运行"
+  },
+  "gui.singulo.factory_controller.status.1": {
+    "source": "Running line %s",
+    "translation": "正在运行第 %s 行"
+  },
+  "gui.singulo.factory_controller.status.2": {
+    "source": "Waiting (line %s)",
+    "translation": "等待中（第 %s 行）"
+  },
+  "gui.singulo.factory_controller.status.3": {
+    "source": "Finished",
+    "translation": "已结束"
+  },
+  "gui.singulo.factory_controller.status.4": {
+    "source": "Error on line %s",
+    "translation": "第 %s 行出错"
+  },
+  "gui.singulo.factory_controller.status.5": {
+    "source": "Stopped",
+    "translation": "已停止"
+  },
+  "gui.singulo.factory_controller.status.6": {
+    "source": "No card",
+    "translation": "没有卡片"
+  },
+  "gui.singulo.factory_controller.status.7": {
+    "source": "No power (feed the lower block)",
+    "translation": "没有电力（输入下层）"
+  },
+  "gui.singulo.glasses.defense.active": {
+    "source": "Under attack: crowding counted within %s blocks (stage %s)",
+    "translation": "防守中：在 %s 格内计算过密（阶段 %s）"
+  },
+  "gui.singulo.glasses.defense.idle": {
+    "source": "Idle: during a defense, counts within %s blocks (stage %s)",
+    "translation": "待机中：防守战期间计算 %s 格内（阶段 %s）"
+  },
+  "gui.singulo.glasses.defense.kind": {
+    "source": "%s: %s powered of %s (%s without surcharge)",
+    "translation": "%s：有电 %s / %s 台（不加价 %s）"
+  },
+  "gui.singulo.glasses.defense.kind.anti_air": {
+    "source": "Anti-air",
+    "translation": "防空"
+  },
+  "gui.singulo.glasses.defense.kind.jammer": {
+    "source": "Jammers",
+    "translation": "干扰塔"
+  },
+  "gui.singulo.glasses.defense.kind.turret": {
+    "source": "Turrets",
+    "translation": "炮塔"
+  },
+  "gui.singulo.glasses.defense.none": {
+    "source": "No Lure Beacon nearby",
+    "translation": "附近没有诱引信标"
+  },
+  "gui.singulo.glasses.drones": {
+    "source": "%s drones (%s cannot find a path)",
+    "translation": "无人机 %s 架（找不到路的 %s）"
+  },
+  "gui.singulo.glasses.mode": {
+    "source": "View: %s",
+    "translation": "显示：%s"
+  },
+  "gui.singulo.glasses.mode.0": {
+    "source": "Standard",
+    "translation": "标准"
+  },
+  "gui.singulo.glasses.mode.0.hint": {
+    "source": "Places on the cards in your hands, android work icons and nearby pipe flow",
+    "translation": "手中卡片的地点、仿生人的作业标记、附近管道的流动"
+  },
+  "gui.singulo.glasses.mode.1": {
+    "source": "Drones",
+    "translation": "无人机"
+  },
+  "gui.singulo.glasses.mode.1.hint": {
+    "source": "Lines from flying drones to where they are heading (red if they cannot find a path) and faint lines to their station",
+    "translation": "从飞行中的无人机到目的地的线（找不到路的为红色），以及到无人机站的淡线"
+  },
+  "gui.singulo.glasses.mode.2": {
+    "source": "Pipes",
+    "translation": "管道"
+  },
+  "gui.singulo.glasses.mode.2.hint": {
+    "source": "Pipe flow up to 48 blocks away, with amber pillars over clogged pipes",
+    "translation": "48格内的管道流动，以及从堵塞管道升起的琥珀色光柱"
+  },
+  "gui.singulo.glasses.mode.3": {
+    "source": "Defense",
+    "translation": "防守"
+  },
+  "gui.singulo.glasses.mode.3.hint": {
+    "source": "The ring where a Lure Beacon counts defense crowding, and the devices inside it (colored by kind, dim without power)",
+    "translation": "诱引信标计算过密的范围之环，以及其中的防守设备（按种类着色，没电的较暗）"
+  },
+  "gui.singulo.glasses.mode.4": {
+    "source": "Shield",
+    "translation": "护盾"
+  },
+  "gui.singulo.glasses.mode.4.hint": {
+    "source": "The edge of active shields (rings at foot and head height) and whether you are inside",
+    "translation": "运行中护盾的边界（脚下和头部高度的环），以及你是否在保护范围内"
+  },
+  "gui.singulo.glasses.mode.not_worn": {
+    "source": "You are not wearing Survey Glasses",
+    "translation": "没有戴着测量眼镜"
+  },
+  "gui.singulo.glasses.mode.now": {
+    "source": "Survey Glasses: %s",
+    "translation": "测量眼镜：%s"
+  },
+  "gui.singulo.glasses.shield.inside": {
+    "source": "Inside a shield: %s blocks to the edge (radius %s)",
+    "translation": "护盾内：距边界 %s 格（半径 %s）"
+  },
+  "gui.singulo.glasses.shield.none": {
+    "source": "No active shield nearby",
+    "translation": "附近没有运行中的护盾"
+  },
+  "gui.singulo.glasses.shield.outside": {
+    "source": "Outside shields: %s blocks to the nearest edge (radius %s)",
+    "translation": "护盾外：距最近的边界 %s 格（半径 %s）"
+  },
+  "gui.singulo.gravity_lift.angle": {
+    "source": "Angle 45°",
+    "translation": "倾斜 45°"
+  },
+  "gui.singulo.gravity_lift.angle.tip": {
+    "source": "Angle a sideways lift 45 degrees upward",
+    "translation": "让横向升降机向上倾斜45度"
+  },
+  "gui.singulo.gravity_lift.angle.upright": {
+    "source": "Upright lifts cannot be angled. Only a sideways lift placed on a wall can tilt 45 degrees upward.",
+    "translation": "上下方向的升降机无法倾斜。只有装在墙上的横向升降机才能向上倾斜45度。"
+  },
+  "gui.singulo.gravity_lift.blocked": {
+    "source": "Blocked",
+    "translation": "被阻挡"
+  },
+  "gui.singulo.gravity_lift.carried": {
+    "source": "Carrying %s",
+    "translation": "运送中 %s"
+  },
+  "gui.singulo.gravity_lift.flow.away": {
+    "source": "Push away",
+    "translation": "推离平台"
+  },
+  "gui.singulo.gravity_lift.flow.tip": {
+    "source": "Switch the flow (away from or toward the lift)",
+    "translation": "切换流向（远离平台・靠近平台）"
+  },
+  "gui.singulo.gravity_lift.flow.toward": {
+    "source": "Pull in",
+    "translation": "拉向平台"
+  },
+  "gui.singulo.gravity_lift.height": {
+    "source": "Height %s",
+    "translation": "高度 %s"
+  },
+  "gui.singulo.gravity_lift.height.tip": {
+    "source": "Height limit of the shaft in blocks. -/+ changes it by 1, or by 4 with Shift. The shaft still stops at the first obstruction.",
+    "translation": "通道的高度上限（格）。−・＋ 每次改变1格，按住 Shift 每次4格。被阻挡时到阻挡处为止"
+  },
+  "gui.singulo.gravity_lift.length": {
+    "source": "Shaft %s blocks (height limit %s)",
+    "translation": "通道长度 %s 格（高度上限 %s）"
+  },
+  "gui.singulo.gravity_lift.report": {
+    "source": "Shaft %s blocks, carrying %s",
+    "translation": "升降通道 %s 格・运送中 %s"
+  },
+  "gui.singulo.gravity_lift.speed": {
+    "source": "Speed %s",
+    "translation": "速度 %s"
+  },
+  "gui.singulo.gravity_lift.speed.tip": {
+    "source": "Carry speed (5 steps; now up to %s blocks per second). Riders always slow down before the exit and stop gently.",
+    "translation": "运送速度（5档；目前最快每秒 %s 格）。乘客在出口前一定会减速并轻轻停下。"
+  },
+  "gui.singulo.gravity_lift.style.0": {
+    "source": "Column",
+    "translation": "光之筒"
+  },
+  "gui.singulo.gravity_lift.style.1": {
+    "source": "Ring train",
+    "translation": "环之列"
+  },
+  "gui.singulo.gravity_lift.style.2": {
+    "source": "Hex conduit",
+    "translation": "六角导管"
+  },
+  "gui.singulo.gravity_lift.style.tip": {
+    "source": "Look of the shaft light (now %s). Each press cycles column, ring train and hex conduit. Carrying works the same.",
+    "translation": "通道光芒的外观（当前为 %s）。每按一次按光之筒、环之列、六角导管的顺序切换。运送方式不变"
+  },
+  "gui.singulo.holo_sign.hint": {
+    "source": "Label to project (up to 32 characters)",
+    "translation": "要投射的名称（最多32字符）"
+  },
+  "gui.singulo.holo_sign.mode.0": {
+    "source": "Label only",
+    "translation": "仅名称"
+  },
+  "gui.singulo.holo_sign.mode.1": {
+    "source": "Label & status",
+    "translation": "名称与状态"
+  },
+  "gui.singulo.holo_sign.mode.2": {
+    "source": "Label, status & values",
+    "translation": "名称、状态与数值"
+  },
+  "gui.singulo.lure_beacon.log": {
+    "source": "Defense log",
+    "translation": "防卫记录"
+  },
+  "gui.singulo.lure_beacon.log.best": {
+    "source": "Best: wave %s (stage %s)",
+    "translation": "最高 第%s波（阶段%s）"
+  },
+  "gui.singulo.lure_beacon.log.breaches": {
+    "source": "Breaches (blocks broken): %s",
+    "translation": "突破（被破坏的方块）: %s"
+  },
+  "gui.singulo.lure_beacon.log.chart_tip": {
+    "source": "Peak defense power per second for each wave of the latest defense",
+    "translation": "最近一次防卫战中，每波防御设施的峰值耗电（每秒）"
+  },
+  "gui.singulo.lure_beacon.log.dir.e": {
+    "source": "East",
+    "translation": "东"
+  },
+  "gui.singulo.lure_beacon.log.dir.n": {
+    "source": "North",
+    "translation": "北"
+  },
+  "gui.singulo.lure_beacon.log.dir.ne": {
+    "source": "Northeast",
+    "translation": "东北"
+  },
+  "gui.singulo.lure_beacon.log.dir.nw": {
+    "source": "Northwest",
+    "translation": "西北"
+  },
+  "gui.singulo.lure_beacon.log.dir.s": {
+    "source": "South",
+    "translation": "南"
+  },
+  "gui.singulo.lure_beacon.log.dir.se": {
+    "source": "Southeast",
+    "translation": "东南"
+  },
+  "gui.singulo.lure_beacon.log.dir.sw": {
+    "source": "Southwest",
+    "translation": "西南"
+  },
+  "gui.singulo.lure_beacon.log.dir.w": {
+    "source": "West",
+    "translation": "西"
+  },
+  "gui.singulo.lure_beacon.log.dir_tip": {
+    "source": "Breaches (amber) and beacon hits (red) by direction; darker means more. The beacon is in the middle",
+    "translation": "各方向的突破（琥珀色）与到达（红色）。越深越多。中间是信标"
+  },
+  "gui.singulo.lure_beacon.log.empty": {
+    "source": "No defenses recorded yet",
+    "translation": "尚无防卫战记录"
+  },
+  "gui.singulo.lure_beacon.log.end.0": {
+    "source": "The beacon fell",
+    "translation": "信标被摧毁"
+  },
+  "gui.singulo.lure_beacon.log.end.1": {
+    "source": "Retreated",
+    "translation": "已撤收"
+  },
+  "gui.singulo.lure_beacon.log.end.2": {
+    "source": "The beacon was removed",
+    "translation": "信标被移除"
+  },
+  "gui.singulo.lure_beacon.log.kills": {
+    "source": "Kills: %s",
+    "translation": "击破 %s个"
+  },
+  "gui.singulo.lure_beacon.log.no_kills": {
+    "source": "No kills yet",
+    "translation": "尚无击破"
+  },
+  "gui.singulo.lure_beacon.log.peak": {
+    "source": "Peak defense power: %s/s",
+    "translation": "防御设施峰值耗电: %s/秒"
+  },
+  "gui.singulo.lure_beacon.log.reaches": {
+    "source": "Reached (hits on the beacon): %s",
+    "translation": "到达（对信标的攻击）: %s"
+  },
+  "gui.singulo.lure_beacon.log.run": {
+    "source": "Stage %s, reached wave %s",
+    "translation": "阶段%s・到达第%s波"
+  },
+  "gui.singulo.lure_beacon.log.runs": {
+    "source": "%s runs",
+    "translation": "%s次"
+  },
+  "gui.singulo.lure_beacon.log.stellar": {
+    "source": "Stellar",
+    "translation": "星界"
+  },
+  "gui.singulo.lure_beacon.log.threat": {
+    "source": "High threat",
+    "translation": "高威胁"
+  },
+  "gui.singulo.lure_beacon.medic_memory": {
+    "source": "A Medic Android design memory was found in the commander's wreck (reward slots)",
+    "translation": "从指挥官的残骸中找到了支援型仿生人的设计存储器（奖励栏）"
+  },
+  "gui.singulo.lure_beacon.problem.stellar_records": {
+    "source": "Record all five galaxy forms and a gravitational wave at an Astronomical Observatory first",
+    "translation": "请先在天文观测站记录全部5种星系形态与引力波"
+  },
+  "gui.singulo.lure_beacon.start_stellar": {
+    "source": "Stellar defense started (stage %s): the strongest force, from more directions. Wave 1 arrives in %s s",
+    "translation": "星界防卫战已开始（阶段%s）。部队最强，并从更多方向来袭。%s秒后第1波到来"
+  },
+  "gui.singulo.monitor.history.ago": {
+    "source": "%s s ago",
+    "translation": "%s 秒前"
+  },
+  "gui.singulo.monitor.history.empty": {
+    "source": "Nothing recorded yet",
+    "translation": "还没有记录"
+  },
+  "gui.singulo.monitor.history.now": {
+    "source": "Now",
+    "translation": "现在"
+  },
+  "gui.singulo.monitor.history.problems": {
+    "source": "Stalled machines: %s, drones in trouble: %s",
+    "translation": "停止的装置 %s・有问题的无人机 %s"
+  },
+  "gui.singulo.monitor.history.problems.label": {
+    "source": "Problems",
+    "translation": "问题"
+  },
+  "gui.singulo.monitor.history.shortage": {
+    "source": "Power shortage (using more than generated, under a tenth stored)",
+    "translation": "电力不足（消耗超过发电，储能低于一成）"
+  },
+  "gui.singulo.monitor.tab.graph": {
+    "source": "History",
+    "translation": "记录"
+  },
+  "gui.singulo.monitor.tab.list": {
+    "source": "List",
+    "translation": "列表"
+  },
+  "gui.singulo.monitor.tab.tip": {
+    "source": "The monitor records power and problems every %s s and keeps %s min of them (only monitors a player placed or used)",
+    "translation": "监视器每 %s 秒记录一次电力和问题，保留 %s 分钟（仅限玩家放置或使用过的监视器）"
+  },
+  "gui.singulo.observatory.catalog": {
+    "source": "Galaxies catalogued: %s (up to %s kept)",
+    "translation": "已观测星系：%s（目录最多保留 %s 个）"
+  },
+  "gui.singulo.observatory.energy": {
+    "source": "Stored: %s / %s FE",
+    "translation": "蓄电：%s / %s FE"
+  },
+  "gui.singulo.observatory.form.hint": {
+    "source": "Observe a galaxy of this form to record it and tune to %s",
+    "translation": "观测此形态的星系即可记录，并能调谐为 %s 效果"
+  },
+  "gui.singulo.observatory.missing": {
+    "source": "Not recorded yet",
+    "translation": "尚未记录"
+  },
+  "gui.singulo.observatory.moon.0": {
+    "source": "Full moon",
+    "translation": "满月"
+  },
+  "gui.singulo.observatory.moon.1": {
+    "source": "Waning gibbous",
+    "translation": "亏凸月"
+  },
+  "gui.singulo.observatory.moon.2": {
+    "source": "Last quarter",
+    "translation": "下弦月"
+  },
+  "gui.singulo.observatory.moon.3": {
+    "source": "Waning crescent",
+    "translation": "残月"
+  },
+  "gui.singulo.observatory.moon.4": {
+    "source": "New moon",
+    "translation": "新月"
+  },
+  "gui.singulo.observatory.moon.5": {
+    "source": "Waxing crescent",
+    "translation": "娥眉月"
+  },
+  "gui.singulo.observatory.moon.6": {
+    "source": "First quarter",
+    "translation": "上弦月"
+  },
+  "gui.singulo.observatory.moon.7": {
+    "source": "Waxing gibbous",
+    "translation": "盈凸月"
+  },
+  "gui.singulo.observatory.observe.tip": {
+    "source": "Each observation takes %s s on a clear night (%s FE/t)",
+    "translation": "在晴朗的夜晚，每项观测需要 %s 秒（%s FE/t）"
+  },
+  "gui.singulo.observatory.range": {
+    "source": "Effect range: %s blocks (%s after recording a grand galaxy)",
+    "translation": "效果范围：%s 格（记录大型星系后为 %s）"
+  },
+  "gui.singulo.observatory.record.14": {
+    "source": "Gravitational waves",
+    "translation": "引力波"
+  },
+  "gui.singulo.observatory.record.14.hint": {
+    "source": "Recorded when a galaxy is born in any Genesis Engine while the observatory runs",
+    "translation": "观测站运作期间，若任意创世炉诞生星系即会记录"
+  },
+  "gui.singulo.observatory.record.5": {
+    "source": "Grand galaxy",
+    "translation": "大型星系"
+  },
+  "gui.singulo.observatory.record.5.hint": {
+    "source": "Observe a grand galaxy grown with a nether star. Widens the effect range",
+    "translation": "观测以下界之星培育的大型星系。会扩大效果范围"
+  },
+  "gui.singulo.observatory.record.form": {
+    "source": "%s galaxy",
+    "translation": "%s"
+  },
+  "gui.singulo.observatory.record.moon": {
+    "source": "Moon: %s",
+    "translation": "月亮：%s"
+  },
+  "gui.singulo.observatory.record.moon.hint": {
+    "source": "Observe on a clear night with this phase",
+    "translation": "在该月相的晴朗夜晚观测"
+  },
+  "gui.singulo.observatory.recorded": {
+    "source": "Recorded",
+    "translation": "已记录"
+  },
+  "gui.singulo.observatory.records": {
+    "source": "Space records: %s of %s",
+    "translation": "宇宙记录：%s / %s"
+  },
+  "gui.singulo.observatory.status.0": {
+    "source": "Structure incomplete",
+    "translation": "结构未完成"
+  },
+  "gui.singulo.observatory.status.1": {
+    "source": "Stopped",
+    "translation": "已停止"
+  },
+  "gui.singulo.observatory.status.2": {
+    "source": "Only the Overworld sky can be observed",
+    "translation": "只能观测主世界的天空"
+  },
+  "gui.singulo.observatory.status.3": {
+    "source": "Cannot observe in daylight",
+    "translation": "白天无法观测"
+  },
+  "gui.singulo.observatory.status.4": {
+    "source": "Cannot observe in rain or snow",
+    "translation": "雨雪之夜无法观测"
+  },
+  "gui.singulo.observatory.status.5": {
+    "source": "The radio receiver cannot see the sky",
+    "translation": "射电接收器上方看不到天空"
+  },
+  "gui.singulo.observatory.status.6": {
+    "source": "Not enough power",
+    "translation": "电力不足"
+  },
+  "gui.singulo.observatory.status.7": {
+    "source": "Observing (%s/100)",
+    "translation": "观测中（%s / 100）"
+  },
+  "gui.singulo.observatory.status.8": {
+    "source": "Nothing new to observe tonight",
+    "translation": "今晚没有新的观测对象"
+  },
+  "gui.singulo.observatory.target.galaxy": {
+    "source": "Observing: %s galaxy",
+    "translation": "观测：%s"
+  },
+  "gui.singulo.observatory.target.moon": {
+    "source": "Observing: %s",
+    "translation": "观测：%s"
+  },
+  "gui.singulo.observatory.target.none": {
+    "source": "Nothing to observe",
+    "translation": "没有观测对象"
+  },
+  "gui.singulo.observatory.tune": {
+    "source": "Tune to %s galaxies",
+    "translation": "调谐为%s"
+  },
+  "gui.singulo.observatory.tune.locked": {
+    "source": "This galaxy form is not recorded yet",
+    "translation": "尚未记录此形态的星系"
+  },
+  "gui.singulo.observatory.tune.none": {
+    "source": "No tuning",
+    "translation": "不调谐"
+  },
+  "gui.singulo.observatory.tune.tip": {
+    "source": "Gives nearby players %s I (%s blocks, %s FE/t)",
+    "translation": "给予周围玩家 %s I（范围 %s 格，%s FE/t）"
+  },
+  "gui.singulo.program.category.control": {
+    "source": "Factory Controller",
+    "translation": "工厂控制终端"
+  },
+  "gui.singulo.program.snippet.defense_link.desc": {
+    "source": "Emits a signal from the back during a defense; when the beacon falls below half integrity it emits a strong signal and sends defend to your androids",
+    "translation": "防守战期间从背面输出信号；信标耐久低于一半时输出强信号，并向仿生人发送指令（defend）"
+  },
+  "gui.singulo.program.snippet.defense_link.title": {
+    "source": "Defense link",
+    "translation": "防守联动"
+  },
+  "gui.singulo.program.snippet.for_android": {
+    "source": "For androids",
+    "translation": "仿生人用"
+  },
+  "gui.singulo.program.snippet.for_controller": {
+    "source": "For Factory Controllers",
+    "translation": "工厂控制终端用"
+  },
+  "gui.singulo.program.snippet.intercept.desc": {
+    "source": "Patrols the places in turn fighting nearby enemies, and heads to the spot sent by a Factory Controller (defend)",
+    "translation": "依次巡视各地点并与附近的敌人战斗，收到工厂控制终端的指令（defend）后前往该地点"
+  },
+  "gui.singulo.program.snippet.intercept.title": {
+    "source": "Patrol and intercept",
+    "translation": "巡逻拦截"
+  },
+  "gui.singulo.program.snippet.reactor.desc": {
+    "source": "Switches the reactor at p1 to harvest mode above 90 percent stored power and back to power mode below 30 percent; signals on all faces when its mass exceeds 4000",
+    "translation": "储电超过 90% 时把 p1 的反应堆切换为回收运转，低于 30% 时切回发电运转；质量超过 4000 时所有面输出信号"
+  },
+  "gui.singulo.program.snippet.reactor.title": {
+    "source": "Penrose Reactor control",
+    "translation": "彭罗斯反应堆控制"
+  },
+  "gui.singulo.program.snippet.stalled.desc": {
+    "source": "Emits the number of stalled machines in range as a signal on all faces",
+    "translation": "把范围内停止的装置数量作为所有面的信号强度"
+  },
+  "gui.singulo.program.snippet.stalled.title": {
+    "source": "Stalled machine count",
+    "translation": "停止的装置数"
+  },
+  "gui.singulo.program.snippet.stock.desc": {
+    "source": "Orders iron ingots from the Work Console at p2 when p1 drops below 32 and shows the amount as a signal from the front",
+    "translation": "p1 的铁锭少于 32 个时向 p2 的作业指令台下单，并把数量作为正面的信号强度"
+  },
+  "gui.singulo.program.snippet.stock.title": {
+    "source": "Stock watch",
+    "translation": "库存监视"
+  },
+  "gui.singulo.program.tab.watch": {
+    "source": "Vars",
+    "translation": "变量"
+  },
+  "gui.singulo.program.warn.not_here": {
+    "source": "Line %s: %s() does not run here",
+    "translation": "第 %s 行：%s() 在这里无法运行"
+  },
+  "gui.singulo.program.watch.empty": {
+    "source": "Not running (no variables)",
+    "translation": "未运行（没有变量）"
+  },
+  "gui.singulo.program.watch.hand": {
+    "source": "Open the editor from Edit on an Android Assembly Station or Factory Controller to watch the variables of the running program",
+    "translation": "从仿生人组装站或工厂控制终端界面的“编辑”打开，即可查看正在运行的程序的变量"
+  },
+  "gui.singulo.standby_dock.report.away": {
+    "source": "Away",
+    "translation": "不在"
+  },
+  "gui.singulo.standby_dock.report.docked": {
+    "source": "Waiting on the dock",
+    "translation": "待机中"
+  },
+  "gui.singulo.standby_dock.report.free": {
+    "source": "Not linked",
+    "translation": "未绑定"
+  },
+  "gui.singulo.status_lamp.idle": {
+    "source": "Idle",
+    "translation": "待机"
+  },
+  "gui.singulo.status_lamp.none": {
+    "source": "Unlinked",
+    "translation": "未连接"
+  },
+  "gui.singulo.status_lamp.run": {
+    "source": "Running",
+    "translation": "运行中"
+  },
+  "gui.singulo.status_lamp.stop": {
+    "source": "Stopped",
+    "translation": "已停止"
+  },
+  "gui.singulo.status_lamp.warn": {
+    "source": "Warning",
+    "translation": "警告"
+  },
+  "gui.singulo.work_console.rebuild": {
+    "source": "Rebuild",
+    "translation": "重建"
+  },
+  "gui.singulo.work_console.rebuild.busy": {
+    "source": "A rebuild order is already running",
+    "translation": "重建订单已在进行中"
+  },
+  "gui.singulo.work_console.rebuild.no_items": {
+    "source": "Neither the beacon nor the supply points have the blocks to place",
+    "translation": "信标和物资交接点都没有要放置的方块"
+  },
+  "gui.singulo.work_console.rebuild.no_marks": {
+    "source": "No Lure Beacon in range has rebuild marks",
+    "translation": "范围内没有带重建标记的诱引信标"
+  },
+  "gui.singulo.work_console.rebuild.ordered": {
+    "source": "Rebuild ordered (%s blocks; %s marks skipped for lack of items)",
+    "translation": "已下达重建订单（%s 个；因缺少物品跳过 %s 个标记）"
+  },
+  "gui.singulo.work_console.rebuild.tip": {
+    "source": "Androids put the blocks marked for rebuilding by a nearby Lure Beacon back in their original place and facing. Items recovered into the beacon's reward slots are used first, then items from the supply points",
+    "translation": "安卓会把范围内诱引信标的重建标记处的方块按原位置和朝向放回。优先使用信标奖励栏中夺回的物品，没有时从物资交接点取用"
+  },
+  "guide.singulo.androids.factory_controller.body": {
+    "source": "The Factory Controller is one machine two blocks tall: the computer below, the screen and keyboard on top (it needs a free block above to place, and breaking either half gives the item back). It only runs while power is fed into any face of the lower block (20 FE/t while a program runs). Put a Program Card in it to run a program in the same language as androids (only the player who placed it and their team can use it). It sees the same range as a Factory Monitor: 16 blocks, plus 8 for each nearby Server Rack (up to 4). Places are named like for androids, by the Work Location Cards in the lower row or p1 to p8.\nQueries: machines() lists the machines in range (.state, .running, .stalled, .energy...), machine(p) reads one, power() sums up the grid (.produce, .consume, .stored, .percent), reactor(p) reads a Penrose Reactor (.mass, .spin, .output), beacon() reads the Lure Beacon under attack (.wave, .core, .next) and count_at(p, item) counts a container.\nActions: emit(\"front\", 15) outputs a signal per face of the lower block (\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\"; the top is covered by the screen), set_power(p, False) switches a machine off, set_reactor(p, \"harvest\", True) changes how a reactor runs, order(p, \"iron_ingot\", 32) orders from a Work Console (read it with order_status) and broadcast(\"defend\", place) commands all your androids at once (they read it with receive(\"defend\")).\nSafety: it acts as the player who placed it and never touches protected places, places without a shield permit or unloaded places (queries give None or 0, actions False). Programs share the same step and memory budget as androids, so the server stays responsive.\nEditor: Examples has templates for defense links, patrol and intercept, stock watch and Penrose Reactor control. Vars shows the variables of the running program, and clicking the bottom bar or pressing F8 jumps to an error. Copy a Program Card by placing a written card and a blank one in a crafting table (the written card stays in the grid).",
+    "translation": "控制终端是高2格的一台装置：下层是电脑主机，上层是屏幕和键盘（放置时上方需要1格空间，拆掉任一层都会变回一个物品）。必须从下层的任一面输入电力才会运行（程序运行期间 20 FE/t）。把程序卡放入工厂控制终端，即可用与仿生人相同的写法运行程序（只有放置者及其队友才能使用）。可查看的范围与工厂监视器相同：16格，附近每台服务器机架再扩大8格（最多4台）。地点与仿生人一样，用下排作业位置卡的名称或 p1～p8 来指定。\n查询：machines() 列出范围内的装置（.state、.running、.stalled、.energy 等），machine(p) 读取一台，power() 汇总电网（.produce、.consume、.stored、.percent），reactor(p) 读取彭罗斯反应堆（.mass、.spin、.output），beacon() 读取正在防守的诱引信标（.wave、.core、.next），count_at(p, 物品) 统计容器中的数量。\n操作：emit(\"front\", 15) 按下层的面输出信号（\"north\"、\"down\"、\"front\"、\"back\"、\"left\"、\"right\"、\"all\"；顶面被屏幕覆盖，不能输出），set_power(p, False) 关闭装置，set_reactor(p, \"harvest\", True) 改变反应堆的运转，order(p, \"iron_ingot\", 32) 向作业指令台下单（用 order_status 查看状态），broadcast(\"defend\", 地点) 一齐向自己的仿生人发送指令（接收方用 receive(\"defend\")）。\n安全：它以放置者的名义操作世界，绝不触碰受保护的地方、没有护盾通行证的地方或未加载的地方（查询返回 None 或 0，操作返回 False）。程序与仿生人共享同一份步数和内存预算，因此服务器不会变卡。\n编辑界面：“示例”中有防守联动、巡逻拦截、库存监视和彭罗斯反应堆控制的模板。“变量”显示正在运行的程序的变量；点击底栏或按 F8 可跳到出错的行。把写好的卡和空白卡放进工作台即可复制程序卡（原来的卡会留在工作台里）。"
+  },
+  "guide.singulo.androids.factory_controller.title": {
+    "source": "Factory Controller",
+    "translation": "工厂控制终端"
+  },
+  "guide.singulo.androids.standby_dock.body": {
+    "source": "Use an Android Standby Dock empty-handed to link the nearest of your own guards within 16 blocks that is not linked to another dock.\nA guard holding its post walks back to the dock whenever it is not fighting, working or going back to recharge or repair, and stands on it facing forward. Connect power to the dock to charge the guard at half the speed of an Assembly Station while it waits. It leaves at once when enemies come and returns when the fight is over. It ignores docks outside the guard range of its station.\nUse a linked dock to check on it; sneak-use to unlink. Placed in a decorated room, it doubles as a display stand.",
+    "translation": "空手使用仿生人待机坞，会与附近（16格内）自己的护卫中尚未绑定任何待机坞的最近1个进行绑定。\n在岗位待命的护卫在不战斗、没有工作、也不返回充电或修理时，会回到待机坞，在台上面朝前方站立。为待机坞接上电力后，等待期间会以组装站一半的速度充电。敌人来袭时会立刻出战，结束后再回来。不会返回位于组装站守卫范围之外的待机坞。\n使用已绑定的待机坞可以查看状态，潜行使用可解除绑定。放在装饰好的房间中央，就像展示台一样醒目。"
+  },
+  "guide.singulo.androids.standby_dock.title": {
+    "source": "Standby dock",
+    "translation": "待机坞"
+  },
+  "guide.singulo.genesis.observatory.body": {
+    "source": "A radio telescope facing the sky (5×5×5). Put the core at the bottom center with an Antenna Mount on top. The third layer has an Antenna Mast in the middle ringed by eight Reflector Panels. The fourth layer has Reflector Panels around the edge (Interferometer Arms at the corners) and another mast in the middle, with the eight spaces around it left empty for the hollow of the dish. A Radio Receiver goes on top. A Holo Projector shows the shape. Power goes into the core from below or the sides. Once formed, the parts take on the look of a single parabolic antenna.\nOn a clear Overworld night with open sky above the radio receiver, it uses power (20 kFE/t) to observe for 60 seconds at a time and gathers space records: Genesis galaxies not yet catalogued (recording their form, and grand galaxies grown with a nether star), otherwise tonight's moon phase. If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.\nTuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks (48 after recording a grand galaxy) a mild effect: Haste for spiral, Speed for barred, Night Vision for elliptical, Conduit Power for ring and Luck for irregular, all level I.\nOnce all five galaxy forms and a gravitational wave are recorded, the Stellar Lure Catalyst can start a Lure Beacon: the hardest defense, with richer rewards.",
+    "translation": "这是朝向天空的射电望远镜（5×5×5）。在最下层中央放置核心，其上放天线支架；第3层中央放天线支柱，周围8格放反射镜面板；第4层外圈放反射镜面板（四角为干涉仪臂），中央放天线支柱；最顶层放射电接收器。第4层支柱周围要留空（碟面的凹陷）。可以用全息投影仪投影结构。电力从下方或侧面输入核心。结构完成后，部件会变成一整座抛物面天线的样子。\n在主世界晴朗的夜晚，射电接收器上方能看到天空时，会消耗电力（20 kFE/t），每次60秒进行观测并收集宇宙记录。若有尚未编入目录的创世炉星系就观测它（记录形态，以及用下界之星培育的大型星系），否则观测当晚的月相。若在任意创世炉诞生星系时观测站正在运作，也会记录引力波。\n调谐到已记录的形态后（4 kFE/t），会持续给予周围32格（记录大型星系后为48格）内的玩家轻微效果：旋涡为急迫、棒旋为迅捷、椭圆为夜视、环状为潮涌能量、不规则为幸运（均为 I 级）。\n记录全部5种星系形态与引力波后，就能用星界诱引催化剂启动诱引信标。这是最强的防卫战，奖励也更多。"
+  },
+  "guide.singulo.genesis.observatory.title": {
+    "source": "Astronomical Observatory",
+    "translation": "天文观测站"
+  },
+  "guide.singulo.genesis.projector.body": {
+    "source": "The Galaxy Holo Projector shows a galaxy born in a Genesis Engine as a 3D image above it. Each use with an empty hand picks the next galaxy in the night sky (with the form, arm color and size set at the Genesis Engine). Sneak-use it to switch the projection off or on.\nThe projector remembers its galaxy, so it keeps showing it even after the night sky passes eight galaxies and the oldest fade. The Grand Galaxy Holo Projector shows an image about four blocks across, visible from 128 blocks away. Distant images are drawn with fewer stars to stay light.",
+    "translation": "银河全息投影台会在上方以立体影像显示创世炉诞生的星系。每次空手使用，会依次选择夜空中的星系（形态、旋臂颜色与大小与创世炉中决定的一致）。潜行使用可切换关闭或重新开启投影。\n投影台会记住所选的星系，因此即使夜空的星系超过8个、最旧的消失，也会继续投影。大型银河全息投影台投影直径约4格的影像，128格外也能看见。从远处看时会减少星点以减轻负担。"
+  },
+  "guide.singulo.genesis.projector.title": {
+    "source": "Displaying galaxies",
+    "translation": "展示星系"
+  },
+  "guide.singulo.power.diagnostics.body": {
+    "source": "- Desk Monitor: use it to open the Factory Monitor (16 blocks around, plus 8 for each Server Rack beside it, up to 4). A monitor a player placed or used records generation, use, storage and problems (stalled machines, drones in trouble, power shortage) every 5 seconds and keeps 6 minutes of them. Open History on its screen to see the graph.\n- While there are problems, the monitor emits a redstone signal (15) around it and gives comparators the number of problems (up to 15). Wire it to an alarm lamp or a Factory Controller program. Monitors left in laboratories do not record until used.\n- Survey Glasses views: switch them on the screen opened by sneak-using the glasses in hand, or with the N key while wearing them (rebind it in Controls).\n  Standard: places on the cards in your hands, work icons and nearby pipes.\n  Drones: lines from flying drones to where they are heading (red if they cannot find a path) and faint lines to their station.\n  Pipes: flow up to 48 blocks away, with amber pillars over clogged pipes.\n  Defense: the 134-block ring around a Lure Beacon where defense crowding is counted, and the devices inside it. The top left lists powered devices of each kind and how many are allowed without a surcharge.\n  Shield: rings at the edge of active shields and whether you are inside.\nViews use only what your client already knows and send nothing extra to the server.",
+    "translation": "・桌面显示器：使用后打开工厂监视器（周围16格，旁边每台服务器机架扩大8格，最多4台）。玩家放置或使用过的监视器每5秒记录发电・消耗・储能和问题（停止的装置・有问题的无人机・电力不足），保留6分钟。在界面的“记录”中可以查看图表。\n・有问题时，监视器向周围输出红石信号（15），并向比较器输出问题的数量（最多15）。可以接到警报灯或工厂控制终端的程序上。研究所里留下的监视器在使用之前不会记录。\n・测量眼镜的显示：在手持潜行使用打开的界面中，或戴着时按 N 键（可在控制设置中更改）切换。\n　标准：手中卡片的地点・作业标记・附近的管道。\n　无人机：从飞行中的无人机到目的地的线（找不到路的为红色），以及到无人机站的淡线。\n　管道：48格内的流动，以及从堵塞管道升起的琥珀色光柱。\n　防守：诱引信标周围134格内计算过密的环，以及其中的设备。左上角显示各种类有电的台数和不加价的数量。\n　护盾：运行中护盾的边界之环，以及你是否在保护范围内。\n显示只使用客户端已经知道的信息，不会与服务器进行额外的通信。"
+  },
+  "guide.singulo.power.diagnostics.title": {
+    "source": "Monitoring and Diagnostics",
+    "translation": "工厂监视与诊断"
+  },
+  "guide.singulo.power.lift.body": {
+    "source": "The Gravity Lift projects a light shaft from the face it is placed on: up from a floor, down from a ceiling or sideways from a wall, up to the first obstruction. It carries players and items inside along the flow, slows them before the exit and stops there, so you can step off onto the floor beside it. Walk to leave the shaft at any height.\nUse it empty-handed to open its screen and set the flow (push away or pull in), the shaft height (1 to 32 blocks) and the carry speed (5 steps). \"Angle 45°\" turns a wall lift into a ramp. Sideways and angled shafts need two blocks of headroom.\nRiders take no fall damage. Sneak to hold still inside the shaft. It uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
+    "translation": "重力升降机会从放置的面朝向延伸光之升降通道。放在地板上向上、装在天花板上向下、装在墙上则横向延伸，直到被阻挡处为止。它会把进入的玩家和物品沿流向运送，在出口前减速并停下。停下后可以直接走到旁边的地板上。行走即可在任意高度横向离开。\n空手使用会打开界面，可设置流向（推离平台・拉向平台）、通道高度（1〜32格）和运送速度（5档）。墙上的升降机用「倾斜 45°」可以像斜坡一样运送。横向和倾斜的通道需要2格高的空间。\n运送期间不会受到摔落伤害。潜行可在通道中停住。通道开启时耗电20 FE/t，每运送一个对象再加80 FE/t。可以用红石信号使其停止。"
+  },
+  "guide.singulo.power.lift.title": {
+    "source": "Gravity Lift",
+    "translation": "重力升降机"
+  },
+  "guide.singulo.power.status_display.body": {
+    "source": "Attach a Status Lamp to a machine, Lure Beacon, Factory Controller, or multiblock controller/port to see its status at a glance: green when running, slow-pulsing amber when idle, dim red when switched off, and fast-blinking red on warnings (no power, full, unformed or low beacon integrity). A comparator reads the state as a signal strength (0 none, 1 off, 2 idle, 3 run, 4 warn).\nA Hologram Sign mounts on a wall or machine side and projects a label and live status in front of it. Use it empty-handed to open its editor and set the label and the display: label only, label & status, or label with power/progress percentages (Done or Enter saves). Using an item renamed in an anvil on the sign also copies its name (the item is kept). Sneak-use empty-handed to clear the label.",
+    "translation": "将状态指示灯安装在机械、诱引信标、控制终端或多方块控制器与端口上，即可一目了然地查看状态：运行中为绿色，待机为缓慢明灭的琥珀色，关闭电源为暗红色，出现警告（电力不足、已满、未成型或信标耐久过低）时为快速闪烁的红色。连接比较器可读出对应的信号强度（无0、停止1、待机2、运行3、警告4）。\n全息标牌可安装在墙面或机械侧面，在前方空中投射标签与实时状态。空手使用会打开编辑界面，设置标签和显示方式：仅名称、名称与状态、含电量与进度百分比（按“完成”或 Enter 保存）。手持铁砧重命名后的物品使用也可复制其名称（不消耗物品）。潜行空手使用可清除标签。"
+  },
+  "guide.singulo.power.status_display.title": {
+    "source": "Status Lamps & Hologram Signs",
+    "translation": "状态指示灯与全息标牌"
+  },
+  "guide.singulo.ruins.drop_pod.body": {
+    "source": "While exploring dry Overworld biomes such as plains, deserts and forests, you may come across small scorched craters holding an orbital drop pod or a crashed satellite with broken solar wings.\nIts central cache contains a pre-written Program Card from the old civilization (such as power watch, beacon relay, stall alarm, or perimeter guard) that you can run directly in a Factory Controller or Assembly Station—or open and adapt to your own base.\nYou will also salvage Crystal Memory records and prototype defense materials useful for base defense turrets and traps.",
+    "translation": "在平原、沙漠、森林等干燥的主世界地表探索时，有时会发现小型焦黑撞击坑，里面残存着轨道空投舱或折断太阳能翼的坠毁卫星。\n其中央保管箱内留有旧文明预写好的示例程序卡（如电力监控、信标联动、停机警报或外围警戒），可直接放入控制终端或组装站运行，也可以打开改写以适配自己的基地。\n此外还能回收晶体存储器记录以及用于基地防御炮台与陷阱的原型防御材料。"
+  },
+  "guide.singulo.ruins.drop_pod.title": {
+    "source": "Orbital Drop Pods & Crashed Satellites",
+    "translation": "轨道空投舱与坠毁卫星"
+  },
+  "howto.singulo.anti_air_laser_tower": {
+    "source": "Made in: Crafting Table (stage 3)",
+    "translation": "制作：工作台（阶段3）"
+  },
+  "howto.singulo.factory_controller": {
+    "source": "Made in: Crafting Table (stage 3)",
+    "translation": "制作：工作台（阶段3）"
+  },
+  "howto.singulo.galaxy_projector": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "制作：工作台（阶段5）"
+  },
+  "howto.singulo.grand_galaxy_projector": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "制作：工作台（阶段5）"
+  },
+  "howto.singulo.gravity_lift": {
+    "source": "Made in: Crafting Table (stage 3)",
+    "translation": "制作：工作台（阶段3）"
+  },
+  "howto.singulo.holo_sign": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.interferometer_arm": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "制作：工作台（阶段5）"
+  },
+  "howto.singulo.observatory_core": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "制作：工作台（阶段5）"
+  },
+  "howto.singulo.observatory_deck": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "制作：工作台（阶段5）"
+  },
+  "howto.singulo.standby_dock": {
+    "source": "Made in: Crafting Table (stage 2)",
+    "translation": "制作：工作台（阶段2）"
+  },
+  "howto.singulo.status_lamp": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.stellar_lure_catalyst": {
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
+  },
+  "howto.singulo.telescope_mount": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "制作：工作台（阶段5）"
+  },
+  "howto.singulo.telescope_objective": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "制作：工作台（阶段5）"
+  },
+  "howto.singulo.telescope_tube": {
+    "source": "Made in: Crafting Table (stage 5)",
+    "translation": "制作：工作台（阶段5）"
+  },
+  "item.singulo.android_memory_medic": {
+    "source": "Compact Crystal Memory (Medic)",
+    "translation": "小型水晶存储器（支援型）"
+  },
+  "item.singulo.medic_android_spawn_egg": {
+    "source": "Medic Android Spawn Egg",
+    "translation": "支援型仿生人刷怪蛋"
+  },
+  "item.singulo.stellar_lure_catalyst": {
+    "source": "Stellar Lure Catalyst",
+    "translation": "星界诱引催化剂"
+  },
+  "jei.singulo.mb.observatory": {
+    "source": "5×5×5 radio telescope; power goes into the core at the bottom center. Observes on clear nights (20 kFE/t, 60 s each). Tuning uses 4 kFE/t.",
+    "translation": "5×5×5 的射电望远镜。电力输入最下层中央的核心。在晴朗的夜晚观测（20 kFE/t，每项60秒）。调谐时为 4 kFE/t。"
+  },
+  "key.singulo.survey_mode": {
+    "source": "Cycle Survey Glasses view",
+    "translation": "切换测量眼镜的显示"
+  },
+  "message.singulo.galaxy_projector.empty": {
+    "source": "No galaxy chosen yet (use it empty-handed to choose one)",
+    "translation": "尚未选择星系（空手使用来选择）"
+  },
+  "message.singulo.galaxy_projector.no_galaxies": {
+    "source": "No galaxies yet (give birth to a universe in a Genesis Engine to project its galaxy)",
+    "translation": "尚无星系（在创世炉中诞生宇宙后即可投影其星系）"
+  },
+  "message.singulo.galaxy_projector.off": {
+    "source": "Projection off",
+    "translation": "已关闭投影"
+  },
+  "message.singulo.galaxy_projector.on": {
+    "source": "Projection on",
+    "translation": "开始投影"
+  },
+  "message.singulo.galaxy_projector.shown": {
+    "source": "Projecting galaxy %s of %s: %s",
+    "translation": "投影星系 %s / %s：%s"
+  },
+  "message.singulo.holo_sign.cleared": {
+    "source": "Hologram sign label cleared",
+    "translation": "已清除全息标牌文字"
+  },
+  "message.singulo.holo_sign.mode": {
+    "source": "Display mode: %s",
+    "translation": "显示模式：%s"
+  },
+  "message.singulo.holo_sign.text": {
+    "source": "Hologram sign label set: %s",
+    "translation": "已设置全息标牌文字：%s"
+  },
+  "message.singulo.observatory.catalogued": {
+    "source": "Galaxy catalogued: %s (no. %s)",
+    "translation": "已将星系编入目录：%s（第 %s 个）"
+  },
+  "message.singulo.observatory.new_record": {
+    "source": "New space record: %s",
+    "translation": "新的宇宙记录：%s"
+  },
+  "message.singulo.standby_dock.away": {
+    "source": "Linked with %s (not on the dock now)",
+    "translation": "已与 %s 绑定（现在不在待机坞上）"
+  },
+  "message.singulo.standby_dock.docked": {
+    "source": "%s is waiting on the dock",
+    "translation": "%s 正在待机坞上待命"
+  },
+  "message.singulo.standby_dock.far": {
+    "source": "the linked android (not nearby)",
+    "translation": "已绑定的仿生人（不在附近）"
+  },
+  "message.singulo.standby_dock.linked": {
+    "source": "Linked with %s",
+    "translation": "已与 %s 绑定"
+  },
+  "message.singulo.standby_dock.none": {
+    "source": "None of your guard androids within %s blocks can be linked",
+    "translation": "附近（%s 格内）没有可以绑定的自己的护卫仿生人"
+  },
+  "message.singulo.standby_dock.unlinked": {
+    "source": "Unlinked",
+    "translation": "已解除绑定"
+  },
+  "multiblock.singulo.observatory": {
+    "source": "Astronomical Observatory",
+    "translation": "天文观测站"
+  },
+  "program.singulo.error.bad_setting": {
+    "source": "Unknown setting %s (\"spin\", \"harvest\" or \"feed\")",
+    "translation": "不明白设置 %s（\"spin\"、\"harvest\"、\"feed\"）"
+  },
+  "program.singulo.error.bad_side": {
+    "source": "Unknown face %s (\"north\", \"down\", \"front\", \"all\"...)",
+    "translation": "不明白面 %s（\"north\"、\"down\"、\"front\"、\"all\" 等）"
+  },
+  "program.singulo.error.not_here": {
+    "source": "%s() cannot be used here (androids or Factory Controllers only)",
+    "translation": "%s() 不能在这里使用（仅限仿生人或工厂控制终端之一）"
+  },
+  "program.singulo.error.out_of_range": {
+    "source": "%s is outside the Factory Controller range (%s blocks)",
+    "translation": "%s 在工厂控制终端的范围（%s 格）之外"
+  },
+  "program.singulo.error.top_covered": {
+    "source": "The top face %s is covered by the screen and cannot emit (use \"down\", \"front\" or another face of the lower block)",
+    "translation": "顶面 %s 被屏幕覆盖，无法输出信号（请用 \"down\"、\"front\" 等下层的其他面）"
+  },
+  "program.singulo.fn.beacon": {
+    "source": "State of a Lure Beacon: .active, .wave, .core (integrity, 0 to 100), .next (seconds to the next wave), .stage and .pos. Without p, the nearby beacon under attack",
+    "translation": "诱引信标的状态：.active、.wave、.core（耐久 0～100）、.next（距下一波的秒数）、.stage、.pos。省略 p 时为附近正在防守的信标"
+  },
+  "program.singulo.fn.broadcast": {
+    "source": "Send a message to all your androids running code within r (the controller range if omitted). Returns how many got it",
+    "translation": "向范围 r（省略时为终端的范围）内运行代码的自己的仿生人一齐发送消息。返回收到的数量"
+  },
+  "program.singulo.fn.emit": {
+    "source": "Emit a redstone signal (0 to 15) from a face of the lower block (\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\"...; not the top)",
+    "translation": "从下层的某个面（\"north\"、\"down\"、\"front\"、\"back\"、\"left\"、\"right\"、\"all\" 等。顶面不可）输出红石信号（0～15）"
+  },
+  "program.singulo.fn.machine": {
+    "source": "State of the machine at a place (same attributes as machines; None if not a machine)",
+    "translation": "该地点的装置状态（属性与 machines 相同；不是装置则为 None）"
+  },
+  "program.singulo.fn.machines": {
+    "source": "Machines within range (nearest first, up to 128). Read .pos, .id, .name, .state, .running, .stalled, .on, .energy, .capacity, .produce, .consume and .progress",
+    "translation": "范围内的装置列表（由近到远，最多128台）。可读取 .pos、.id、.name、.state、.running、.stalled、.on、.energy、.capacity、.produce、.consume、.progress"
+  },
+  "program.singulo.fn.order": {
+    "source": "Order items from a Work Console (item and count). Returns the order number, or None if refused. One per second, up to 4 unfinished",
+    "translation": "向作业指令台下单（物品和数量）。受理时返回订单编号，被拒绝时返回 None。每秒1个，未完成的订单最多4个"
+  },
+  "program.singulo.fn.order_status": {
+    "source": "State of an order: \"running\", \"completed\", \"cancelled\" or \"failed\" (None if unknown)",
+    "translation": "订单的状态：\"running\"、\"completed\"、\"cancelled\"、\"failed\"（未知编号为 None）"
+  },
+  "program.singulo.fn.power": {
+    "source": "Summary of the power grid in range: .produce, .consume (FE/t), .stored, .capacity, .percent, .machines, .running and .stalled",
+    "translation": "范围内电网的汇总：.produce、.consume（FE/t）、.stored、.capacity、.percent、.machines、.running、.stalled"
+  },
+  "program.singulo.fn.reactor": {
+    "source": "State of the Penrose Reactor whose Core Controller is at p: .mass, .spin, .output, .stored, .running, .harvest, .spin_target and .feed (None if none)",
+    "translation": "炉心控制器位于 p 的彭罗斯反应堆的状态：.mass、.spin、.output、.stored、.running、.harvest、.spin_target、.feed（没有则为 None）"
+  },
+  "program.singulo.fn.set_power": {
+    "source": "Turn a machine on (True) or off (False). True if done",
+    "translation": "打开（True）或关闭（False）装置的电源。成功时返回 True"
+  },
+  "program.singulo.fn.set_reactor": {
+    "source": "Change a Penrose Reactor setting: \"spin\" (target step 0 to 4), \"harvest\" (harvest mode True or False) or \"feed\" (pellet interval in seconds). True if done",
+    "translation": "更改彭罗斯反应堆的设置：\"spin\"（目标档位 0～4）、\"harvest\"（回收运转 True / False）、\"feed\"（投入弹丸的间隔秒数）。成功时返回 True"
+  },
+  "subtitles.singulo.android.medic_barrier": {
+    "source": "Medic Android raises a barrier",
+    "translation": "支援型仿生人展开屏障"
+  },
+  "subtitles.singulo.android.medic_drone": {
+    "source": "Medic Android launches repair drones",
+    "translation": "支援型仿生人放出修理无人机"
+  },
+  "subtitles.singulo.android.medic_prod": {
+    "source": "Healing cube jolt snaps",
+    "translation": "治愈立方体的电击迸裂"
+  },
+  "subtitles.singulo.android.medic_rally": {
+    "source": "Medic Android rallies allies",
+    "translation": "支援型仿生人鼓舞同伴"
+  },
+  "subtitles.singulo.android.medic_repair": {
+    "source": "Repair drone mends an ally",
+    "translation": "修理无人机修复同伴"
+  },
+  "subtitles.singulo.anti_air.fire": {
+    "source": "Anti-air laser fires",
+    "translation": "防空激光射击"
+  },
+  "summary.singulo.android_memory_medic": {
+    "source": "The design for printing Medic Androids.",
+    "translation": "可打印支援型仿生人的设计。"
+  },
+  "summary.singulo.anti_air_laser_tower": {
+    "source": "Shoots only airborne enemies, such as drones and flyers, with power.",
+    "translation": "用电力只射击无人机、飞行生物等空中敌人。"
+  },
+  "summary.singulo.factory_controller": {
+    "source": "Runs the base with a program.",
+    "translation": "用程序驱动整个基地。"
+  },
+  "summary.singulo.galaxy_projector": {
+    "source": "Displays a galaxy you created.",
+    "translation": "以立体影像展示你创造的星系。"
+  },
+  "summary.singulo.grand_galaxy_projector": {
+    "source": "Displays a galaxy you created, large.",
+    "translation": "以大型影像展示你创造的星系。"
+  },
+  "summary.singulo.gravity_lift": {
+    "source": "Carries players, androids and items along a light shaft.",
+    "translation": "用光之升降通道运送玩家、仿生人和物品。"
+  },
+  "summary.singulo.holo_sign": {
+    "source": "Projects a short label and attached machine status in midair.",
+    "translation": "在空中投射简短标签与所附设备状态。"
+  },
+  "summary.singulo.interferometer_arm": {
+    "source": "Corner anchor of the radio telescope.",
+    "translation": "射电望远镜四角的支脚根部。"
+  },
+  "summary.singulo.observatory_core": {
+    "source": "Observes the night sky and galaxies to gather space records.",
+    "translation": "观测夜空与星系，收集宇宙记录。"
+  },
+  "summary.singulo.observatory_deck": {
+    "source": "Panel of the radio dish.",
+    "translation": "射电望远镜碟面的面板。"
+  },
+  "summary.singulo.standby_dock": {
+    "source": "A pedestal where a guard android waits and recharges.",
+    "translation": "护卫仿生人回来边充电边等待的平台。"
+  },
+  "summary.singulo.status_lamp": {
+    "source": "Shows an attached machine's status with color and blinking.",
+    "translation": "通过颜色和闪烁显示所附设备的状态。"
+  },
+  "summary.singulo.stellar_lure_catalyst": {
+    "source": "Starts the hardest defense once the space records are complete.",
+    "translation": "宇宙记录齐全后，可以开始最强的防卫战。"
+  },
+  "summary.singulo.telescope_mount": {
+    "source": "Mount of the radio dish.",
+    "translation": "支撑射电望远镜碟面的支架。"
+  },
+  "summary.singulo.telescope_objective": {
+    "source": "Receiver of the radio telescope.",
+    "translation": "射电望远镜焦点的接收器。"
+  },
+  "summary.singulo.telescope_tube": {
+    "source": "Hub and mast of the radio dish.",
+    "translation": "射电望远镜碟面的底部与支柱。"
+  },
+  "tooltip.singulo.survey_glasses.mode": {
+    "source": "View: %s",
+    "translation": "显示：%s"
+  },
+  "uses.singulo.copper_wire": {
+    "source": "Used in: Antenna Mast",
+    "translation": "用途：天线支柱"
+  },
+  "uses.singulo.desk_monitor": {
+    "source": "Used in: Factory Controller, Observatory Core",
+    "translation": "用于：工厂控制终端、天文观测站核心"
+  },
+  "uses.singulo.galaxy_projector": {
+    "source": "Used in: Grand Galaxy Holo Projector",
+    "translation": "用于：大型银河全息投影台"
+  },
+  "uses.singulo.gravitational_wave_detector": {
+    "source": "Used in: Observatory Core",
+    "translation": "用于：天文观测站核心"
+  },
+  "uses.singulo.high_threat_lure_catalyst_5": {
+    "source": "Used in: Stellar Lure Catalyst",
+    "translation": "用于：星界诱引催化剂"
+  },
+  "uses.singulo.holo_projector": {
+    "source": "Used in: Galaxy Holo Projector, Hologram Sign",
+    "translation": "用途：星系全息投影台、全息标牌"
+  },
+  "uses.singulo.interferometer_arm": {
+    "source": "Used in: Astronomical Observatory",
+    "translation": "用于：天文观测站"
+  },
+  "uses.singulo.observatory_core": {
+    "source": "Used in: Astronomical Observatory",
+    "translation": "用于：天文观测站"
+  },
+  "uses.singulo.observatory_deck": {
+    "source": "Used in: Observatory Core, Astronomical Observatory",
+    "translation": "用于：天文观测站核心、天文观测站"
+  },
+  "uses.singulo.telescope_mount": {
+    "source": "Used in: Astronomical Observatory",
+    "translation": "用于：天文观测站"
+  },
+  "uses.singulo.telescope_objective": {
+    "source": "Used in: Astronomical Observatory",
+    "translation": "用于：天文观测站"
+  },
+  "uses.singulo.telescope_tube": {
+    "source": "Used in: Astronomical Observatory",
+    "translation": "用于：天文观测站"
   }
 }

@@ -8,8 +8,11 @@ import struct
 import tomllib
 import zipfile
 from check_gametests import check, inventory, DEFAULT_NAMESPACES
+from distribution_safety import check_jar
 
-COUNTS = {'forge': 1219, 'neoforge': 1219}
+COUNTS = {'forge': 1275, 'neoforge': 1275}
+NATIVE_RELEASE_MIN = (0, 24, 0)
+STANDARD_DISTRIBUTION_MIN = (0, 26, 0)
 
 
 NATIVE_LIBRARIES = {
@@ -69,12 +72,23 @@ def check_java_only(jar):
                     check_java_only(archive)
 
 
-def release_flavor(source):
+def properties(source):
+    return dict(line.split('=', 1) for line in (source / 'gradle.properties').read_text(encoding='utf-8').splitlines()
+                if '=' in line and not line.startswith('#'))
+
+
+def release_flavor(source, version):
     flavors = [line.split('=', 1)[1] for line in (source / 'gradle.properties').read_text(encoding='utf-8').splitlines()
                if line.startswith('singuloReleaseFlavor=')]
     if len(flavors) > 1 or (flavors and flavors[0] not in {'java', 'native'}):
         raise RuntimeError('Unknown or duplicate distribution flavor')
-    return flavors[0] if flavors else 'native'
+    if flavors:
+        # The 0.24.1 Java-only tags still contain optional Rust source, so
+        # their explicit marker takes precedence over native/Cargo.toml.
+        return flavors[0]
+    if (source / 'native/Cargo.toml').is_file() or NATIVE_RELEASE_MIN <= version < STANDARD_DISTRIBUTION_MIN:
+        return 'native'
+    return 'java' if version >= STANDARD_DISTRIBUTION_MIN else None
 
 
 def check_native_bundle(archive):
@@ -86,6 +100,22 @@ def check_native_bundle(archive):
             raise RuntimeError('Missing native library in distribution: ' + library) from exc
         if not size:
             raise RuntimeError('Empty native library in distribution: ' + library)
+
+
+def check_distribution(archive, label, source, version, *, require_native_bundle=False, require_java_only=False):
+    flavor = release_flavor(source, version)
+    if version >= STANDARD_DISTRIBUTION_MIN:
+        if require_native_bundle or flavor != 'java':
+            raise RuntimeError('Standard Java-only release cannot require a native bundle')
+        check_jar(archive, label)
+        # Also inspect nested ZIPs and older native library extensions.
+        check_java_only(archive)
+    elif require_java_only or flavor == 'java':
+        if require_native_bundle:
+            raise RuntimeError('Java-only release cannot require a native bundle')
+        check_java_only(archive)
+    elif require_native_bundle or flavor == 'native':
+        check_native_bundle(archive)
 
 
 def validate(root, loader, name=None, source=None, require_native_bundle=False, require_java_only=False):
@@ -104,10 +134,10 @@ def validate(root, loader, name=None, source=None, require_native_bundle=False, 
         raise RuntimeError(f'{loader}: expected {expected} successful tests, got {counts}')
     if check(root, source=source, entries=entries) != expected:
         raise RuntimeError('Source test inventory differs from release count')
+    props = properties(source)
+    version = tuple(map(int, props['mod_version'].split('.')))
     if name is None:
-        properties = dict(line.split('=', 1) for line in (source / 'gradle.properties').read_text().splitlines()
-                          if '=' in line and not line.startswith('#'))
-        name = f"{properties['mod_name']}-{properties['mod_version']}-1.20.1{suffix}.jar"
+        name = f"{props['mod_name']}-{props['mod_version']}-1.20.1{suffix}.jar"
     path = root / 'libs' / name
     with zipfile.ZipFile(path) as jar:
         check_required_mixin_mappings(jar)
@@ -117,13 +147,8 @@ def validate(root, loader, name=None, source=None, require_native_bundle=False, 
         for n in names:
             if n.endswith('.class') and struct.unpack('>H', jar.read(n)[6:8])[0] > 61:
                 raise RuntimeError('Production class requires newer than Java 17: ' + n)
-        flavor = release_flavor(source)
-        if require_java_only or flavor == 'java':
-            if require_native_bundle:
-                raise RuntimeError('Java-only release cannot require a native bundle')
-            check_java_only(jar)
-        elif require_native_bundle or (explicit_source and (source / 'native/Cargo.toml').is_file()):
-            check_native_bundle(jar)
+        check_distribution(jar, path.name, source, version, require_native_bundle=require_native_bundle,
+                           require_java_only=require_java_only)
         meta = tomllib.loads(jar.read('META-INF/mods.toml').decode())
         mod = next(m for m in meta['mods'] if m['modId'] == 'singulo')
         if name != f"Singulo-{mod['version']}-1.20.1{suffix}.jar":

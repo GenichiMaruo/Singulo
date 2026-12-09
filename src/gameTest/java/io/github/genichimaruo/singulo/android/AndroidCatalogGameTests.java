@@ -124,6 +124,9 @@ public final class AndroidCatalogGameTests {
         for (var holder : level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
             if (!holder.getId().getNamespace().equals(Singulo.MODID)) continue;
             var recipe = holder;
+            // This dynamic result depends on the written card, so it has its
+            // own fixture rather than a fixed-output Android work order here.
+            if (recipe instanceof io.github.genichimaruo.singulo.recipe.ProgramCardCopyRecipe) continue;
             var grid = NonNullList.withSize(9, ItemStack.EMPTY);
             int width = recipe instanceof ShapedRecipe shaped ? shaped.getWidth() : 3;
             var ingredients = recipe.getIngredients();

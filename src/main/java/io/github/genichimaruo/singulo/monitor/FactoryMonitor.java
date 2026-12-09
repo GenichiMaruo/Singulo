@@ -66,14 +66,20 @@ public final class FactoryMonitor {
         }
     }
 
-    /** まとめ（モニターの画面に送る）。 */
+    /** まとめ（モニターの画面に送る）。history は机のモニターの記録（0.26.0。古い順、{@link FactoryMonitorBlockEntity#HISTORY} 回まで）。 */
     public record Snapshot(BlockPos monitor, int range, int racks, int machines, int running, long produce, long consume, long stored,
-                           long capacity, List<Stalled> stalled, DroneTotals droneTotals, List<Drones> drones) {
+                           long capacity, List<Stalled> stalled, DroneTotals droneTotals, List<Drones> drones, List<FactoryMonitorBlockEntity.Sample> history) {
+        public Snapshot withHistory(List<FactoryMonitorBlockEntity.Sample> history) {
+            return new Snapshot(monitor, range, racks, machines, running, produce, consume, stored, capacity,
+                    stalled, droneTotals, drones, List.copyOf(history.subList(Math.max(0, history.size() - FactoryMonitorBlockEntity.HISTORY), history.size())));
+        }
+
             public static Snapshot decode(FriendlyByteBuf buf) {
                 return new Snapshot(buf.readBlockPos(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                         buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), buf.readVarLong(),
                         readBounded(buf, MAX_STALLED, Stalled::decode),
-                        DroneTotals.decode(buf), readBounded(buf, MAX_DRONE_DETAILS, Drones::decode));
+                        DroneTotals.decode(buf), readBounded(buf, MAX_DRONE_DETAILS, Drones::decode),
+                        readBounded(buf, FactoryMonitorBlockEntity.HISTORY, FactoryMonitorBlockEntity.Sample::decode));
             }
 
             public static void encode(Snapshot s, FriendlyByteBuf buf) {
@@ -89,6 +95,7 @@ public final class FactoryMonitor {
                 buf.writeCollection(s.stalled(), (b, v) -> Stalled.encode(buf, v));
                 DroneTotals.encode(buf, s.droneTotals());
                 buf.writeCollection(s.drones(), (b, v) -> Drones.encode(buf, v));
+                buf.writeCollection(s.history(), FactoryMonitorBlockEntity.Sample::encode);
             }
         private static <T> List<T> readBounded(FriendlyByteBuf buf, int max, java.util.function.Function<FriendlyByteBuf, T> reader) {
             int n = buf.readVarInt();
@@ -99,12 +106,12 @@ public final class FactoryMonitor {
         }
     }
 
-    /** モニターのそばのサーバーラックの数（{@link #MAX_RACKS} まで）。 */
+    /** モニターのそばのサーバーラックの数（{@link #MAX_RACKS} まで。読み込まれている場所だけ数え、チャンクを読み込まない）。 */
     public static int racks(ServerLevel level, BlockPos monitor) {
         int n = 0;
         for (BlockPos p : BlockPos.betweenClosed(monitor.offset(-RACK_REACH, -RACK_REACH, -RACK_REACH),
                 monitor.offset(RACK_REACH, RACK_REACH, RACK_REACH))) {
-            if (level.getBlockState(p).is(SinguloBlocks.SERVER_RACK.get()) && ++n >= MAX_RACKS) {
+            if (level.isLoaded(p) && level.getBlockState(p).is(SinguloBlocks.SERVER_RACK.get()) && ++n >= MAX_RACKS) {
                 break;
             }
         }
@@ -165,7 +172,7 @@ public final class FactoryMonitor {
         }
         return new Snapshot(monitor.immutable(), range, racks, machines, running, produce, consume, stored, capacity,
                 stalled.stream().sorted(stalledOrder).toList(), new DroneTotals(stations, flying, idle, trouble),
-                drones.stream().sorted(droneOrder).toList());
+                drones.stream().sorted(droneOrder).toList(), List.of());
     }
 
     /**
@@ -173,7 +180,7 @@ public final class FactoryMonitor {
      * （電力の量だけ）。マルチブロックの部品（コントローラーと二重に数える）・ケーブル・パイプ・クリエイティブの電源は数えない。
      */
     @javax.annotation.Nullable
-    private static MachineReport report(ServerLevel level, BlockEntity be) {
+    public static MachineReport report(ServerLevel level, BlockEntity be) {
         var source = MachineReports.source(be);
         if (source != null) {
             return source.report();

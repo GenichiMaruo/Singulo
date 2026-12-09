@@ -548,7 +548,9 @@ public class ContainmentHauler extends RuinBoss {
 
     @Override
     public void die(DamageSource source) {
+        boolean wasDead = dead;
         super.die(source);
+        if (wasDead || !dead) return;
         rings.clear();
         fields.clear();
         if (level() instanceof ServerLevel level) {

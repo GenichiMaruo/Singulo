@@ -171,10 +171,11 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
         List<IItemHandler> it = new ArrayList<>();
         List<IFluidHandler> f = new ArrayList<>();
         Set<IFluidHandler> inputOnly = new HashSet<>();
-        for (WormholePortBlockEntity port : ports.all) {
+        for (WormholePortBlockEntity port : remote.rankedPorts()) {
             if (port == this || port.isRemoved() || port.channel != channel || !remote.portActive(port)) continue;
             for (Direction dir : Direction.values()) {
                 BlockPos n = port.worldPosition.relative(dir);
+                if (!other.isLoaded(n)) continue;
                 BlockEntity be = other.getBlockEntity(n);
                 if (be instanceof WormholePortBlockEntity || be instanceof WormholeMouthBlockEntity) continue;
                 add(e, other, Capabilities.EnergyStorage.BLOCK, n, dir.getOpposite());
@@ -297,10 +298,11 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
         @Override
         public long receiveLong(long amount, boolean simulate) {
             WormholeMouthBlockEntity m = mouth();
-            if (busy || m == null || amount <= 0) {
+            WormholeMouthBlockEntity partner = m == null ? null : m.partner();
+            if (busy || partner == null || amount <= 0) {
                 return 0;
             }
-            long budget = Math.min(amount, m.energyBudget());
+            long budget = Math.min(amount, Math.min(m.energyBudget(), partner.energyBudget()));
             long sent = 0;
             busy = true;
             try {
@@ -317,6 +319,7 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
             }
             if (!simulate) {
                 m.useEnergy(sent);
+                partner.useEnergy(sent);
             }
             return sent;
         }
@@ -329,10 +332,11 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
         @Override
         public long extractLong(long amount, boolean simulate) {
             WormholeMouthBlockEntity m = mouth();
-            if (busy || m == null || amount <= 0) {
+            WormholeMouthBlockEntity partner = m == null ? null : m.partner();
+            if (busy || partner == null || amount <= 0) {
                 return 0;
             }
-            long budget = Math.min(amount, m.energyBudget());
+            long budget = Math.min(amount, Math.min(m.energyBudget(), partner.energyBudget()));
             long got = 0;
             busy = true;
             try {
@@ -352,6 +356,7 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
             }
             if (!simulate) {
                 m.useEnergy(got);
+                partner.useEnergy(got);
             }
             return got;
         }
@@ -431,12 +436,13 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
             WormholeMouthBlockEntity m = mouth();
+            WormholeMouthBlockEntity partner = m == null ? null : m.partner();
             int[] local = new int[1];
             IItemHandler h = handler(slot, local);
-            if (busy || m == null || h == null || stack.isEmpty()) {
+            if (busy || partner == null || h == null || stack.isEmpty()) {
                 return stack;
             }
-            int budget = Math.min(stack.getCount(), m.itemBudget());
+            int budget = Math.min(stack.getCount(), Math.min(m.itemBudget(), partner.itemBudget()));
             if (budget <= 0) {
                 return stack;
             }
@@ -450,6 +456,7 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
             int moved = budget - rest.getCount();
             if (!simulate) {
                 m.useItems(moved);
+                partner.useItems(moved);
             }
             return stack.copyWithCount(stack.getCount() - moved);
         }
@@ -457,12 +464,13 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
             WormholeMouthBlockEntity m = mouth();
+            WormholeMouthBlockEntity partner = m == null ? null : m.partner();
             int[] local = new int[1];
             IItemHandler h = handler(slot, local);
-            if (busy || m == null || h == null) {
+            if (busy || partner == null || h == null) {
                 return ItemStack.EMPTY;
             }
-            int budget = Math.min(amount, m.itemBudget());
+            int budget = Math.min(amount, Math.min(m.itemBudget(), partner.itemBudget()));
             if (budget <= 0) {
                 return ItemStack.EMPTY;
             }
@@ -475,6 +483,7 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
             }
             if (!simulate) {
                 m.useItems(out.getCount());
+                partner.useItems(out.getCount());
             }
             return out;
         }
@@ -579,10 +588,11 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
         @Override
         public int fill(FluidStack resource, FluidAction action) {
             WormholeMouthBlockEntity m = mouth();
-            if (busy || m == null || resource.isEmpty()) {
+            WormholeMouthBlockEntity partner = m == null ? null : m.partner();
+            if (busy || partner == null || resource.isEmpty()) {
                 return 0;
             }
-            int budget = Math.min(resource.getAmount(), m.fluidBudget());
+            int budget = Math.min(resource.getAmount(), Math.min(m.fluidBudget(), partner.fluidBudget()));
             int filled = 0;
             busy = true;
             try {
@@ -599,6 +609,7 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
             }
             if (action.execute()) {
                 m.useFluid(filled);
+                partner.useFluid(filled);
             }
             return filled;
         }
@@ -606,10 +617,11 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
         @Override
         public FluidStack drain(FluidStack resource, FluidAction action) {
             WormholeMouthBlockEntity m = mouth();
-            if (busy || m == null || resource.isEmpty()) {
+            WormholeMouthBlockEntity partner = m == null ? null : m.partner();
+            if (busy || partner == null || resource.isEmpty()) {
                 return FluidStack.EMPTY;
             }
-            int budget = Math.min(resource.getAmount(), m.fluidBudget());
+            int budget = Math.min(resource.getAmount(), Math.min(m.fluidBudget(), partner.fluidBudget()));
             int drained = 0;
             busy = true;
             try {
@@ -626,6 +638,7 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
             }
             if (action.execute()) {
                 m.useFluid(drained);
+                partner.useFluid(drained);
             }
             return drained == 0 ? FluidStack.EMPTY : io.github.genichimaruo.singulo.compat.Legacy.copyWithAmount(resource, drained);
         }

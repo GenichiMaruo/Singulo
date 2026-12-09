@@ -22,11 +22,17 @@ import net.minecraft.world.level.Level;
  *
  * <p>掛ける高さはピクセル単位で上下に変えられる（持ってスニークして使うと、高さを決める画面が開く）。高さはメガネに残り、
  * 頭に掛けた模型を高さごとに切り替える（アイテムの絵の切り替え {@code singulo:height}）ので、ほかの人にも同じ高さで見える。
+ *
+ * <p>0.26.0: 診断の表示（{@link #MODE_STANDARD} ほか）。ドローンの行き先、液体パイプの流れと詰まり、防衛設備の過密の範囲、
+ * シールドの境目を切り替えて見る。表示はメガネに残る（調整の画面か、掛けたままキーで切り替える）。
  */
 public class SurveyGlassesItem extends Item implements Equipable {
     /** 掛ける高さの範囲（ピクセル。上が正）。 */
     public static final int MIN_HEIGHT = -4, MAX_HEIGHT = 4;
     private static final String HEIGHT_KEY = "glasses_height";
+    /** 診断の表示: 標準（カード・作業の印・パイプ）、ドローン、パイプ、防衛、シールド。 */
+    public static final int MODE_STANDARD = 0, MODE_DRONES = 1, MODE_PIPES = 2, MODE_DEFENSE = 3, MODE_SHIELD = 4, MODES = 5;
+    private static final String MODE_KEY = "survey_mode";
 
     public SurveyGlassesItem(Properties properties) {
         super(properties.stacksTo(1));
@@ -72,6 +78,32 @@ public class SurveyGlassesItem extends Item implements Equipable {
         }
     }
 
+    /** 診断の表示（知らない値は標準）。 */
+    public static int mode(ItemStack stack) {
+        var data = stack.getTag();
+        int m = data == null ? 0 : data.getInt(MODE_KEY);
+        return m >= 0 && m < MODES ? m : MODE_STANDARD;
+    }
+
+    public static void setMode(ItemStack stack, int mode) {
+        int m = mode >= 0 && mode < MODES ? mode : MODE_STANDARD;
+        if (m == MODE_STANDARD) {
+            var tag = stack.getTag();
+            if (tag != null) {
+                tag.remove(MODE_KEY);
+                if (tag.isEmpty()) stack.setTag(null);
+            }
+        } else {
+            stack.getOrCreateTag().putInt(MODE_KEY, m);
+        }
+    }
+
+    /** 掛けているメガネの診断の表示（掛けていなければ -1）。 */
+    public static int wornMode(Player player) {
+        ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
+        return head.getItem() instanceof SurveyGlassesItem ? mode(head) : -1;
+    }
+
     /** アイテムの絵の切り替えの値（高さ MIN〜MAX を 0〜1 に）。 */
     public static float heightPredicate(ItemStack stack) {
         return (height(stack) - MIN_HEIGHT) / (float) (MAX_HEIGHT - MIN_HEIGHT);
@@ -85,6 +117,8 @@ public class SurveyGlassesItem extends Item implements Equipable {
     @Override
     public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.singulo.survey_glasses").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.singulo.survey_glasses.mode",
+                Component.translatable("gui.singulo.glasses.mode." + mode(stack))).withStyle(ChatFormatting.AQUA));
         int h = height(stack);
         if (h != 0) {
             tooltip.add(Component.translatable("tooltip.singulo.survey_glasses.height", (h > 0 ? "+" : "") + h).withStyle(ChatFormatting.AQUA));

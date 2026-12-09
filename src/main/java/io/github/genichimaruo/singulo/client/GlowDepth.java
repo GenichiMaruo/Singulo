@@ -205,6 +205,18 @@ final class GlowDepth extends RenderType {
     private static final List<MultiBufferSource.BufferSource> POOL = new ArrayList<>();
     private static int pooled;
 
+    static void clear() {
+        active = latePending = jetsPending = glowPending = solidDepthFresh = false;
+        opaqueBlockLayers.clear();
+        GROUPS.clear();
+        JET_PATHS.clear();
+        pooled = 0;
+        POOL.clear();
+        if (solidDepth != null) solidDepth.destroyBuffers();
+        if (laterDepth != null) laterDepth.destroyBuffers();
+        solidDepth = laterDepth = null;
+    }
+
     private static MultiBufferSource.BufferSource pooledSource() {
         if (pooled == POOL.size()) {
             POOL.add(jetSource(1 << 16));
@@ -364,6 +376,7 @@ final class GlowDepth extends RenderType {
     }
 
     static void registerShaders(RegisterShadersEvent event) {
+        shader = null;
         try {
             event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("glow_depth"), DefaultVertexFormat.NEW_ENTITY),
                     s -> shader = s);

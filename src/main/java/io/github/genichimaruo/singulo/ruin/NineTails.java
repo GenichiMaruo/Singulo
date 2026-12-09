@@ -2125,9 +2125,11 @@ public class NineTails extends RuinBoss {
             unmask();
             return;
         }
+        boolean wasDead = dead;
+        super.die(source);
+        if (wasDead || !dead) return;
         entityData.set(MOVE, -1);
         lowerArena(true);                                // 倒されたら力場が解け、止めたアンドロイドが動き出す
-        super.die(source);
     }
 
     @Override

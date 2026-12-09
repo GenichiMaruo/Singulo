@@ -338,6 +338,8 @@ public final class AndroidMachineProcessingGameTests {
         h.setBlock(AT, Blocks.FURNACE);
         AbstractFurnaceBlockEntity furnace = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, AT);
         var player = h.makeMockSurvivalPlayer();
+        var consoleCenter = net.minecraft.world.phys.Vec3.atCenterOf(console.getBlockPos());
+        player.setPos(consoleCenter.x, consoleCenter.y, consoleCenter.z);
         var menu = (WorkConsoleMenu) console.createMenu(1, player.getInventory(), player);
         console.setProcess(List.of(new ItemStack(Items.RAW_IRON)), List.of(new ItemStack(Items.IRON_INGOT)));
         menu.setCarried(new ItemStack(Items.LAVA_BUCKET));

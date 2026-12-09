@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+import io.github.genichimaruo.singulo.machine.BlockEntityMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
@@ -18,7 +18,7 @@ import net.minecraftforge.items.SlotItemHandler;
  * アンドロイドメモリ改良台の画面。左にメモリの枠と改良の段数、まんなかに項目の行（押して選ぶ）、右に材料の3つの枠と、
  * 「改良」のボタン・進み・蓄電。
  */
-public class AndroidUpgradeBenchMenu extends AbstractContainerMenu {
+public class AndroidUpgradeBenchMenu extends BlockEntityMenu {
     public static final int WIDTH = 176, HEIGHT = 190;
     public static final int MEMORY_X = 12, MEMORY_Y = 26;
     /** 項目の行（上から体力・基礎攻撃力・走りの速さ・武器の改造）。 */
@@ -32,7 +32,7 @@ public class AndroidUpgradeBenchMenu extends AbstractContainerMenu {
     private final SyncedInts data;
 
     public AndroidUpgradeBenchMenu(int id, Inventory inventory, BlockPos pos, IItemHandler items, SyncedInts data) {
-        super(SinguloMenus.ANDROID_UPGRADE_BENCH.get(), id);
+        super(SinguloMenus.ANDROID_UPGRADE_BENCH.get(), id, inventory, pos);
         this.pos = pos;
         this.data = data;
         addSlot(new SlotItemHandler(items, AndroidUpgradeBenchBlockEntity.SLOT_MEMORY, MEMORY_X, MEMORY_Y) {
@@ -90,6 +90,7 @@ public class AndroidUpgradeBenchMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (!stillValid(player)) return false;
         if (player.level().getBlockEntity(pos) instanceof AndroidUpgradeBenchBlockEntity bench) {
             bench.press(id);
             return true;
@@ -131,6 +132,7 @@ public class AndroidUpgradeBenchMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (!super.stillValid(player)) return false;
         return io.github.genichimaruo.singulo.multiblock.Blueprints.withinMenuReach(player, pos)
                 && player.level().getBlockEntity(pos) instanceof AndroidUpgradeBenchBlockEntity;
     }

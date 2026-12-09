@@ -76,7 +76,10 @@ final class DroneFlightIndex {
     }
 
     void routeChanged(Flight f) {
-        if (tick != Long.MIN_VALUE) changed.add(f);
+        if (tick != Long.MIN_VALUE) {
+            changed.add(f);
+            membershipChanged = true;
+        }
     }
 
     void membershipChanged(Flight f) {
@@ -93,6 +96,7 @@ final class DroneFlightIndex {
 
     void unknownChange() {
         unknownChanges = true;
+        membershipChanged = true;
     }
 
     void refresh(long now, Map<Long, Flight> flights) {

@@ -8,7 +8,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+import io.github.genichimaruo.singulo.machine.BlockEntityMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
@@ -19,7 +19,7 @@ import net.minecraft.world.item.ItemStack;
  * その下に赤・緑・青・白・黒の染料の枠とインクの目盛り。
  * 色を選ぶ・染めるは、画面のボタンの番号でサーバーへ送る（{@link #clickMenuButton}）。
  */
-public class RgbDyeStationMenu extends AbstractContainerMenu {
+public class RgbDyeStationMenu extends BlockEntityMenu {
     public static final int WIDTH = 212, HEIGHT = 194;
     public static final int WHEEL_X = 10, WHEEL_Y = 22, WHEEL_SIZE = 64;
     public static final int SLIDER_X = 80, SLIDER_W = 8;
@@ -37,7 +37,7 @@ public class RgbDyeStationMenu extends AbstractContainerMenu {
     private final ContainerData data;
 
     public RgbDyeStationMenu(int id, Inventory inventory, BlockPos pos, Container items, ContainerData data) {
-        super(SinguloMenus.RGB_DYE_STATION.get(), id);
+        super(SinguloMenus.RGB_DYE_STATION.get(), id, inventory, pos);
         this.pos = pos;
         this.data = data;
         for (int i = 0; i < RgbDyeStationBlockEntity.INKS; i++) {
@@ -93,6 +93,7 @@ public class RgbDyeStationMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (!stillValid(player)) return false;
         if (!(player.level().getBlockEntity(pos) instanceof RgbDyeStationBlockEntity station)) {
             return false;
         }
@@ -140,6 +141,7 @@ public class RgbDyeStationMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (!super.stillValid(player)) return false;
         return player.level().getBlockEntity(pos) instanceof RgbDyeStationBlockEntity station && station.stillValid(player);
     }
 }

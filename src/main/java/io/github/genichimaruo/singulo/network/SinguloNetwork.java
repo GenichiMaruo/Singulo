@@ -10,8 +10,21 @@ import net.minecraftforge.network.simple.SimpleChannel;
 /** Versioned Forge 1.20.1 channel; handlers execute on the game thread. */
 public final class SinguloNetwork {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(Singulo.id("main"),
-            () -> "9", "9"::equals, "9"::equals);
+            () -> "10", "10"::equals, "10"::equals);
     public static void register() {
+        // For these messages, consumerMainThread supplies the only handoff to the game thread.
+        CHANNEL.messageBuilder(GlassesModePayload.class, 16, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(GlassesModePayload::encode).decoder(GlassesModePayload::decode)
+                .consumerMainThread((p, c) -> GlassesModePayload.handle(p, c.get())).add();
+        CHANNEL.messageBuilder(HoloSignPayload.class, 17, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(HoloSignPayload::encode).decoder(HoloSignPayload::decode)
+                .consumerMainThread((p, c) -> HoloSignPayload.handle(p, c.get())).add();
+        CHANNEL.messageBuilder(RaidLogPayload.class, 18, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(RaidLogPayload::encode).decoder(RaidLogPayload::decode)
+                .consumerMainThread((p, c) -> RaidLogPayload.handle(p)).add();
+        CHANNEL.messageBuilder(ProgramWatchPayload.class, 19, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ProgramWatchPayload::encode).decoder(ProgramWatchPayload::decode)
+                .consumerMainThread((p, c) -> ProgramWatchPayload.handle(p)).add();
         CHANNEL.messageBuilder(SaveProgramPayload.class, 15, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(SaveProgramPayload::encode).decoder(SaveProgramPayload::decode)
                 .consumerMainThread((p, c) -> SaveProgramPayload.handle(p, c.get())).add();

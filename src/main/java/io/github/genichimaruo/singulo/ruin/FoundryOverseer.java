@@ -738,7 +738,9 @@ public class FoundryOverseer extends RuinBoss {
 
     @Override
     public void die(DamageSource source) {
+        boolean wasDead = dead;
         super.die(source);
+        if (wasDead || !dead) return;
         entityData.set(ARM0, 0);
         entityData.set(ARM1, 0);
         entityData.set(PRESS, 0);

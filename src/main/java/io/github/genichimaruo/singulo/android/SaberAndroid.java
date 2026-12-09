@@ -152,12 +152,12 @@ public class SaberAndroid extends RuinAndroid {
         @Override
         public boolean canUse() {
             LivingEntity t = getTarget();
-            return active() && t != null && t.isAlive();
+            return active() && (t != null && t.isAlive() || combat(state()));
         }
 
         @Override
         public boolean canContinueToUse() {
-            return canUse() || combat(state()) && active();
+            return canUse();
         }
 
         @Override

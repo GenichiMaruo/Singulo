@@ -1335,8 +1335,19 @@ public class HorizonWarden extends Monster {
     // ------------------------------------------------------------------ 倒されたとき・耐性
 
     @Override
+    public void remove(RemovalReason reason) {
+        if (reason.shouldDestroy() && console != null && level() instanceof ServerLevel server
+                && server.isLoaded(console) && server.getBlockEntity(console) instanceof SealConsoleBlockEntity seal) {
+            seal.bossRemoved(getUUID());
+        }
+        super.remove(reason);
+    }
+
+    @Override
     public void die(DamageSource source) {
+        boolean wasDead = dead;
         super.die(source);
+        if (wasDead || !dead) return;
         endGrip();
         entityData.set(BEAM_CHARGE, 0);
         entityData.set(LASER, 0);

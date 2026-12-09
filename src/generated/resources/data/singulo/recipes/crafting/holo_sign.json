@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    " H ",
+    "SKS"
+  ],
+  "key": {
+    "G": {
+      "tag": "forge:glass/colorless"
+    },
+    "H": {
+      "item": "singulo:holo_projector"
+    },
+    "S": {
+      "tag": "forge:plates/steel"
+    },
+    "K": {
+      "item": "singulo:basic_circuit"
+    }
+  },
+  "result": {
+    "count": 2,
+    "item": "singulo:holo_sign"
+  }
+}

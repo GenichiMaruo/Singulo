@@ -83,7 +83,10 @@
         "power.sides",
         "power.relocation",
         "power.wormhole",
-        "power.capacity"
+        "power.capacity",
+        "power.lift",
+        "power.status_display",
+        "power.diagnostics"
       ]
     },
     {
@@ -93,7 +96,8 @@
         "ruins.list",
         "ruins.compass",
         "ruins.records",
-        "ruins.antechamber"
+        "ruins.antechamber",
+        "ruins.drop_pod"
       ]
     },
     {
@@ -110,6 +114,8 @@
         "androids.farm",
         "androids.trouble",
         "androids.program",
+        "androids.factory_controller",
+        "androids.standby_dock",
         "androids.upgrade",
         "androids.jam"
       ]
@@ -154,7 +160,9 @@
         "genesis.build",
         "genesis.birth",
         "genesis.synth",
-        "genesis.galaxies"
+        "genesis.galaxies",
+        "genesis.projector",
+        "genesis.observatory"
       ]
     },
     {
@@ -668,9 +676,29 @@
       "icon": "singulo:wormhole_port",
       "stage": 5
     },
+    "power.diagnostics": {
+      "icon": "singulo:desk_monitor"
+    },
     "power.capacity": {
       "icon": "singulo:capacity_upgrade_1",
       "stage": 2
+    },
+    "power.lift": {
+      "icon": "singulo:gravity_lift",
+      "stage": 3
+    },
+    "power.status_display": {
+      "icon": "singulo:status_lamp"
+    },
+    "androids.standby_dock": {
+      "icon": "singulo:standby_dock",
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ]
     },
     "ruins.list": {
       "icon": "singulo:explorer_compass",
@@ -686,6 +714,9 @@
         "item/explorer_compass"
       ],
       "action": "guide.singulo.action.ruins.compass"
+    },
+    "ruins.drop_pod": {
+      "icon": "singulo:program_card"
     },
     "ruins.records": {
       "icon": "singulo:crystal_memory",
@@ -813,6 +844,16 @@
         "item/program_card"
       ]
     },
+    "androids.factory_controller": {
+      "icon": "singulo:factory_controller",
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ]
+    },
     "androids.upgrade": {
       "icon": "singulo:android_upgrade_bench",
       "discoveries": [
@@ -898,6 +939,19 @@
       "discoveries": [
         "genesis_birth"
       ]
+    },
+    "genesis.projector": {
+      "icon": "singulo:galaxy_projector",
+      "discoveries": [
+        "genesis_birth"
+      ]
+    },
+    "genesis.observatory": {
+      "icon": "singulo:observatory_core",
+      "discoveries": [
+        "genesis_birth"
+      ],
+      "blueprint": "observatory"
     },
     "jet_forge.build": {
       "icon": "singulo:jet_forge_core",

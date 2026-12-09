@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo;
 
+import io.github.genichimaruo.singulo.network.SinguloNetwork;
 import com.mojang.logging.LogUtils;
 import io.github.genichimaruo.singulo.data.SinguloReloadListeners;
 import io.github.genichimaruo.singulo.generated.ClientConfig;
@@ -105,6 +106,9 @@ public final class Singulo {
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.genesis.GenesisGalaxies::onLogin);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.command.SinguloCommands::register);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.multiblock.FormationEffect::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.level.ChunkEvent.Load e) -> io.github.genichimaruo.singulo.cable.ConduitChunkBoundary.changed(e));
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.level.ChunkEvent.Unload e) -> io.github.genichimaruo.singulo.cable.ConduitChunkBoundary.changed(e));
+        MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.lab.LabPower::tick);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.cable.EnergyNetwork::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.cable.EnergyNetwork::onLevelUnload);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.pipe.FluidPipeNetwork::onServerTick);

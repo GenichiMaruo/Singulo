@@ -21,7 +21,8 @@ import net.minecraft.core.BlockPos;
  * carried が true の作業は、素材（届ける物）をもう持っているので、取りに行かない（作った物で続けて作る・届ける）。
  */
 public record WorkJob(Type type, int orderId, int jobId, long amount, List<ItemCount> fetch, List<Batch> batch, boolean carried) {
-    public enum Type { CRAFT, DELIVER, DEPOSIT, WAIT, EXIT, COLLECT }
+    /** REBUILD（0.26.0）: 建て直しの印を1つ置き直す。amount が {@link RebuildPlan} の印の番号、fetch が置く物。 */
+    public enum Type { CRAFT, DELIVER, DEPOSIT, WAIT, EXIT, COLLECT, REBUILD }
 
     /** 1つの工程を crafts 回（作業場所 location で）。 */
     public record Batch(int step, long crafts, BlockPos location, RecipeData recipe) {}

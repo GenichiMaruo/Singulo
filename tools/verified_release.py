@@ -10,14 +10,11 @@ import subprocess
 import zipfile
 from collections import Counter
 from release_artifact import select_artifact
+from check_release_1201 import (NATIVE_RELEASE_MIN, STANDARD_DISTRIBUTION_MIN, check_distribution,
+                                properties, release_flavor)
 
 GROUPS = json.loads((Path(__file__).resolve().parent / "gametest_groups.json").read_text())
 ROOT = Path(__file__).resolve().parent.parent
-
-
-def properties(source):
-    return dict(line.split('=', 1) for line in (source / 'gradle.properties').read_text().splitlines()
-                if '=' in line and not line.startswith('#'))
 
 
 def source_identity(source, tag, loader):
@@ -30,8 +27,7 @@ def source_identity(source, tag, loader):
     expected = f"v{props['mod_version']}-1.20.1{suffix}"
     if not re.fullmatch(re.escape(expected) + r'(?:-r[1-9][0-9]*)?', tag):
         raise RuntimeError('Tag does not match the checked-out version and loader')
-    if props.get('singuloReleaseFlavor', 'native') not in {'java', 'native'}:
-        raise RuntimeError('Unknown tagged distribution flavor')
+    release_flavor(source, tuple(map(int, props['mod_version'].split('.'))))
     return props
 
 
@@ -74,7 +70,7 @@ def inspect(repo, run_id, tag, source, loader):
     # 0.24.0 introduced three separate native producers. Require their exact
     # successful jobs. In the Java-only release the native jobs still protect
     # the optional Rust sources independently of the production artifacts.
-    if tuple(map(int, props['mod_version'].split('.'))) >= (0, 24, 0):
+    if NATIVE_RELEASE_MIN <= tuple(map(int, props['mod_version'].split('.'))) < STANDARD_DISTRIBUTION_MIN:
         expected_jobs |= {'native-linux-aarch64', 'native-macos-aarch64', 'native-windows-x86_64'}
     if len(jobs) != len(expected_jobs) or {j["name"] for j in jobs} != expected_jobs or any(j["conclusion"] != "success" for j in jobs):
         raise RuntimeError("All required validation jobs must have succeeded")
@@ -131,13 +127,9 @@ def promote(metadata, artifact_dir, output, jar_name, source):
         raise RuntimeError('Output filename differs from verified tagged version/loader')
     root = artifact_dir / metadata["artifacts"]["full"]["name"]
     jar = one(root.rglob(jar_name), "production JAR")
-    if props.get('singuloReleaseFlavor') == 'java' or tuple(map(int, props['mod_version'].split('.'))) >= (0, 24, 0):
-        from check_release_1201 import check_java_only, check_native_bundle
-        with zipfile.ZipFile(jar) as archive:
-            if props.get('singuloReleaseFlavor') == 'java':
-                check_java_only(archive)
-            else:
-                check_native_bundle(archive)
+    version = tuple(map(int, props['mod_version'].split('.')))
+    with zipfile.ZipFile(jar) as archive:
+        check_distribution(archive, jar.name, source, version)
     log = one((p for p in root.rglob("latest.log") if "gametest" in p.parts), "GameTest log")
     expected = expected_tests(source)
     expected_count = len(expected)

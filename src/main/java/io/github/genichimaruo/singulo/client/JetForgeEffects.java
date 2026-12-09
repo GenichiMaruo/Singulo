@@ -57,19 +57,25 @@ final class JetForgeEffects {
         return (ClientConfig.SPEC.isLoaded() ? ClientConfig.JET_FORGE_SHAKE.get().floatValue() : 1) * FxSettings.shake();
     }
 
+    static void clear() {
+        HUMS.clear();
+        BEAMS.clear();
+        JETS.clear();
+        ARCS.clear();
+        BURSTS.clear();
+        flash = 0;
+        shake = 0;
+    }
+
     static void onClientTick(ClientTickEvent event) {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) {
-            HUMS.clear();
-            BEAMS.clear();
-            JETS.clear();
-            ARCS.clear();
-            BURSTS.clear();
-            flash = 0;
-            shake = 0;
+            clear();
             return;
         }
+        long tick = mc.level.getGameTime();
+        if (tick % 40 == 0) BURSTS.values().removeIf(last -> last > tick || tick - last > 40);
         float flashNow = 0;
         float shakeNow = 0;
         Vec3 eye = mc.player.getEyePosition();

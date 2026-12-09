@@ -14,7 +14,7 @@ public abstract class SodiumRayleighSliceMixin implements SodiumRayleighView {
     @Unique private RayleighSky.LightSnapshot singulo$sunlight;
     @Unique private int singulo$epoch;
 
-    @Inject(method = "copyData", at = @At("RETURN"))
+    @Inject(method = "copyData", at = @At("RETURN"), require = 0)
     private void singulo$capture(@Coerce Object context, CallbackInfo ci) {
         singulo$sunlight = RayleighSky.snapshot(world);
         singulo$epoch++;
