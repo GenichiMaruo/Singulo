@@ -9,16 +9,18 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * 重力リフトの画面（0.26.0）: 左に蓄電のゲージ、まん中に道の長さと運んでいる数、右に流れの向き・斜め・道の高さのボタン。
- * 高さは −／＋ で1ブロック、Shift を押しながらで4ブロックずつ。説明は重ねると出る。
+ * 重力リフトの画面（0.26.0）: 左に蓄電のゲージ、まん中に道の長さと運んでいる数、右に流れの向き・斜め・道の高さ・運ぶ速さのボタン。
+ * 高さは −／＋ で1ブロック、Shift を押しながらで4ブロックずつ。速さは5段階。灰色のボタンは押しても何もしない（重ねると理由が出る）。
+ * 説明は重ねると出る。
  */
 public class GravityLiftScreen extends FramedScreen<GravityLiftMenu> {
-    private static final int BAR_H = 52;
+    private static final int BAR_H = 66;
+    private static final int ROWS = 4;
     private static final int STAT_X = 22;
     private static final int BUTTON_X = 100, BUTTON_W = 68, BUTTON_H = 14, SMALL = 14;
 
     public GravityLiftScreen(GravityLiftMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, 176, 78);
+        super(menu, inventory, title, 176, 94);
     }
 
     @Override
@@ -34,9 +36,25 @@ public class GravityLiftScreen extends FramedScreen<GravityLiftMenu> {
         return centeredY(BAR_H + 2) + 1;
     }
 
-    /** 3つのボタンの行の上端。 */
+    /** ボタンの行の上端。 */
     private int rowY(int row) {
-        return centeredY(3 * BUTTON_H + 2 * 3) + row * (BUTTON_H + 3);
+        return centeredY(ROWS * BUTTON_H + (ROWS - 1) * 3) + row * (BUTTON_H + 3);
+    }
+
+    private boolean canLower() {
+        return v(GravityLiftBlockEntity.D_LIMIT) > 1;
+    }
+
+    private boolean canRaise() {
+        return v(GravityLiftBlockEntity.D_LIMIT) < GravityLiftBlockEntity.MAX_LENGTH;
+    }
+
+    private boolean canSlow() {
+        return v(GravityLiftBlockEntity.D_SPEED) > 0;
+    }
+
+    private boolean canSpeed() {
+        return v(GravityLiftBlockEntity.D_SPEED) < GravityLiftBlockEntity.SPEEDS.length - 1;
     }
 
     @Override
@@ -93,13 +111,18 @@ public class GravityLiftScreen extends FramedScreen<GravityLiftMenu> {
         Panel.labelButton(g, font, skin, leftPos + BUTTON_X, topPos + rowY(1), BUTTON_W, BUTTON_H,
                 Component.translatable("gui.singulo.gravity_lift.angle"),
                 press(BUTTON_X, rowY(1), BUTTON_W, mouseX, mouseY, sideways && menu.flag(GravityLiftBlockEntity.F_ANGLED), sideways));
-        int hy = rowY(2);
-        Panel.labelButton(g, font, skin, leftPos + BUTTON_X, topPos + hy, SMALL, BUTTON_H, Component.literal("-"),
-                press(BUTTON_X, hy, SMALL, mouseX, mouseY, false, limit > 1));
-        Panel.labelButton(g, font, skin, leftPos + BUTTON_X + BUTTON_W - SMALL, topPos + hy, SMALL, BUTTON_H, Component.literal("+"),
-                press(BUTTON_X + BUTTON_W - SMALL, hy, SMALL, mouseX, mouseY, false, limit < GravityLiftBlockEntity.MAX_LENGTH));
-        Component height = Component.translatable("gui.singulo.gravity_lift.height", limit);
-        AndroidStationScreen.fitCentered(g, font, height, leftPos + BUTTON_X + SMALL + 1, topPos + hy + 3, BUTTON_W - 2 * SMALL - 2, skin.text());
+        stepper(g, rowY(2), mouseX, mouseY, canLower(), canRaise(), Component.translatable("gui.singulo.gravity_lift.height", limit));
+        stepper(g, rowY(3), mouseX, mouseY, canSlow(), canSpeed(),
+                Component.translatable("gui.singulo.gravity_lift.speed", v(GravityLiftBlockEntity.D_SPEED) + 1));
+    }
+
+    /** −・値・＋ の行。 */
+    private void stepper(GuiGraphics g, int y, int mouseX, int mouseY, boolean down, boolean up, Component value) {
+        Panel.labelButton(g, font, skin, leftPos + BUTTON_X, topPos + y, SMALL, BUTTON_H, Component.literal("-"),
+                press(BUTTON_X, y, SMALL, mouseX, mouseY, false, down));
+        Panel.labelButton(g, font, skin, leftPos + BUTTON_X + BUTTON_W - SMALL, topPos + y, SMALL, BUTTON_H, Component.literal("+"),
+                press(BUTTON_X + BUTTON_W - SMALL, y, SMALL, mouseX, mouseY, false, up));
+        AndroidStationScreen.fitCentered(g, font, value, leftPos + BUTTON_X + SMALL + 1, topPos + y + 3, BUTTON_W - 2 * SMALL - 2, skin.text());
     }
 
     @Override
@@ -118,6 +141,11 @@ public class GravityLiftScreen extends FramedScreen<GravityLiftMenu> {
                     ? "gui.singulo.gravity_lift.angle.tip" : "gui.singulo.gravity_lift.angle.upright")), 200, mouseX, mouseY);
         } else if (over(mouseX, mouseY, BUTTON_X, rowY(2), BUTTON_W)) {
             Panel.tooltip(g, font, List.of(Component.translatable("gui.singulo.gravity_lift.height.tip")), 200, mouseX, mouseY);
+        } else if (over(mouseX, mouseY, BUTTON_X, rowY(3), BUTTON_W)) {
+            int speed = v(GravityLiftBlockEntity.D_SPEED);
+            double top = GravityLiftBlockEntity.SPEEDS[Math.clamp(speed, 0, GravityLiftBlockEntity.SPEEDS.length - 1)];
+            Panel.tooltip(g, font, List.of(Component.translatable("gui.singulo.gravity_lift.speed.tip",
+                    String.format(java.util.Locale.ROOT, "%.0f", top * 20))), 200, mouseX, mouseY);
         }
     }
 
@@ -143,12 +171,20 @@ public class GravityLiftScreen extends FramedScreen<GravityLiftMenu> {
                 click(GravityLiftMenu.BUTTON_ANGLE);
                 return true;
             }
-            if (over(mx, my, BUTTON_X, rowY(2), SMALL)) {
+            if (over(mx, my, BUTTON_X, rowY(2), SMALL) && canLower()) {
                 click(four ? GravityLiftMenu.BUTTON_LOWER_4 : GravityLiftMenu.BUTTON_LOWER);
                 return true;
             }
-            if (over(mx, my, BUTTON_X + BUTTON_W - SMALL, rowY(2), SMALL)) {
+            if (over(mx, my, BUTTON_X + BUTTON_W - SMALL, rowY(2), SMALL) && canRaise()) {
                 click(four ? GravityLiftMenu.BUTTON_RAISE_4 : GravityLiftMenu.BUTTON_RAISE);
+                return true;
+            }
+            if (over(mx, my, BUTTON_X, rowY(3), SMALL) && canSlow()) {
+                click(GravityLiftMenu.BUTTON_SLOWER);
+                return true;
+            }
+            if (over(mx, my, BUTTON_X + BUTTON_W - SMALL, rowY(3), SMALL) && canSpeed()) {
+                click(GravityLiftMenu.BUTTON_FASTER);
                 return true;
             }
         }

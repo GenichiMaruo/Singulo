@@ -23,7 +23,9 @@ import org.joml.Vector3f;
  * <li>流れ: 1ブロックごとに進む光の輪（途中で少し広がる）と、流れに乗って上る小さな光の粒</li>
  * <li>出口: うすい光の輪（降りる高さの目印）</li>
  * </ul>
- * 流れが台へ向かうときは菫色。光は {@link GlowDepth#of}（シェーダーパックを使っているときはふつうの半透明の光る面）で描く。
+ * 流れが台へ向かうときは菫色。光は加算の光（{@link JetForgeRenderTypes#GLOW}）で、{@link GlowDepth#additive} を通して
+ * 雲・天気まで描き終えてから、固体の奥行きと比べて足す。道の光はほとんどが淡く、深度を書かない（{@link GlowDepth#of} は濃い所しか
+ * 深度を書かない）ので、ブロックエンティティの時点で描くと、あとから描く雲が道の奥にあっても手前に重なって見える。
  */
 public class GravityLiftRenderer implements BlockEntityRenderer<GravityLiftBlockEntity> {
     private static final int LIGHT = 0x8FD4FF, CORE = 0xE6F7FF;
@@ -46,7 +48,7 @@ public class GravityLiftRenderer implements BlockEntityRenderer<GravityLiftBlock
         int dir = reverse ? -1 : 1;
         float time = be.getLevel().getGameTime() + pt;
         float span = end - start;
-        VertexConsumer vc = GlowDepth.of(buffers, FxDraw.WHITE);
+        VertexConsumer vc = GlowDepth.additive(buffers).getBuffer(JetForgeRenderTypes.GLOW);
 
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);

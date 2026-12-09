@@ -3204,8 +3204,8 @@
     "translation": "중력장의 요동을 억제하는 부품."
   },
   "desc.singulo.gravity_lift": {
-    "source": "Projects a light shaft from the face it is placed on, up to the first obstruction, and carries players, androids and items inside. Use it empty-handed to open its screen: set the flow (away from or toward the lift), the shaft height (1 to 32 blocks) and, for a wall-mounted lift, a 45-degree upward angle. Sideways and angled shafts need two blocks of headroom. Riders take no fall damage, slow down and stop at the exit, and can step off onto the floor beside it. Walk to leave the shaft at any height; sneak to hold still. Uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
-    "translation": "놓은 면의 방향으로, 막히지 않은 곳까지 빛의 승강로를 뻗어 안의 플레이어・안드로이드・아이템을 운반합니다. 맨손으로 사용하면 화면이 열리며, 흐름 방향(받침에서 멀어짐・받침으로 다가옴), 통로 높이(1〜32블록), 벽에 붙인 가로 방향 리프트의 기울기(위로 45도)를 정합니다. 가로・기울인 통로는 높이 2블록의 공간이 필요합니다. 운반 중에는 낙하 피해를 받지 않고, 출구 앞에서 느려져 멈추며, 뜬 채로 옆 바닥으로 걸어 내려갈 수 있습니다. 걸으면 어느 높이에서든 옆으로 나갈 수 있고, 웅크리면 통로 안에서 멈춥니다. 전력은 통로를 내고 있는 동안 20 FE/t, 운반하는 것 하나마다 80 FE/t. 레드스톤 신호로 멈춥니다."
+    "source": "Projects a light shaft from the face it is placed on, up to the first obstruction, and carries players, androids and items inside. Use it empty-handed to open its screen: set the flow (away from or toward the lift), the shaft height (1 to 32 blocks), the carry speed (5 steps) and, for a wall-mounted lift, a 45-degree upward angle. Sideways and angled shafts need two blocks of headroom. Riders take no fall damage, slow down and stop at the exit, and can step off onto the floor beside it. Walk to leave the shaft at any height; sneak to hold still. Uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
+    "translation": "놓은 면의 방향으로, 막히지 않은 곳까지 빛의 승강로를 뻗어 안의 플레이어・안드로이드・아이템을 운반합니다. 맨손으로 사용하면 화면이 열리며, 흐름 방향(받침에서 멀어짐・받침으로 다가옴), 통로 높이(1〜32블록), 운반 속도(5단계), 벽에 붙인 가로 방향 리프트의 기울기(위로 45도)를 정합니다. 가로・기울인 통로는 높이 2블록의 공간이 필요합니다. 운반 중에는 낙하 피해를 받지 않고, 출구 앞에서 느려져 멈추며, 뜬 채로 옆 바닥으로 걸어 내려갈 수 있습니다. 걸으면 어느 높이에서든 옆으로 나갈 수 있고, 웅크리면 통로 안에서 멈춥니다. 전력은 통로를 내고 있는 동안 20 FE/t, 운반하는 것 하나마다 80 FE/t. 레드스톤 신호로 멈춥니다."
   },
   "desc.singulo.gravity_panel_receiver": {
     "source": "Takes power from cables and feeds every panel touching it and everything joined to those (low- and high-gravity panels, zero-gravity blocks and built Rayleigh sky panels). It stores no power and takes only what the joined panels use, so they work only while power keeps coming. It stays light even with huge numbers of panels. When power runs short, only the nearest panels it can pay for work. Right-click to see how many are active and the power they use.",
@@ -7252,8 +7252,8 @@
     "translation": "가로 방향 리프트를 위로 45도 기울입니다"
   },
   "gui.singulo.gravity_lift.angle.upright": {
-    "source": "Upright lifts cannot be angled",
-    "translation": "위아래 방향 리프트는 기울일 수 없습니다"
+    "source": "Upright lifts cannot be angled. Only a sideways lift placed on a wall can tilt 45 degrees upward.",
+    "translation": "위아래 방향 리프트는 기울일 수 없습니다. 벽에 붙인 가로 방향 리프트만 위로 45도 기울일 수 있습니다."
   },
   "gui.singulo.gravity_lift.blocked": {
     "source": "Blocked",
@@ -7294,6 +7294,14 @@
   "gui.singulo.guardian.active": {
     "source": "The guardian is already awake",
     "translation": "수호자가 이미 깨어 있습니다"
+  },
+  "gui.singulo.gravity_lift.speed": {
+    "source": "Speed %s",
+    "translation": "속도 %s"
+  },
+  "gui.singulo.gravity_lift.speed.tip": {
+    "source": "Carry speed (5 steps; now up to %s blocks per second). Riders always slow down before the exit and stop gently.",
+    "translation": "운반 속도(5단계, 지금은 초당 최대 %s블록). 탄 것은 언제나 출구 앞에서 느려져 부드럽게 멈춥니다."
   },
   "gui.singulo.guardian.awakened.echo_sentinel": {
     "source": "The echoes of the archive take shape. The Echo Sentinel appears",
@@ -10880,8 +10888,8 @@
     "translation": "공장 감시와 진단"
   },
   "guide.singulo.power.lift.body": {
-    "source": "The Gravity Lift projects a light shaft from the face it is placed on: up from a floor, down from a ceiling or sideways from a wall, up to the first obstruction. It carries players and items inside along the flow, slows them before the exit and stops there, so you can step off onto the floor beside it. Walk to leave the shaft at any height.\nUse it empty-handed to open its screen and set the flow (push away or pull in) and the shaft height (1 to 32 blocks). \"Angle 45°\" turns a wall lift into a ramp. Sideways and angled shafts need two blocks of headroom.\nRiders take no fall damage. Sneak to hold still inside the shaft. It uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
-    "translation": "중력 리프트는 놓은 면의 방향으로 빛의 승강로를 뻗습니다. 바닥에 놓으면 위로, 천장에 붙이면 아래로, 벽에 붙이면 옆으로 뻗으며, 막히지 않은 곳까지 닿습니다. 안에 들어온 플레이어나 아이템을 흐름 방향으로 운반하고, 출구 앞에서 느려져 멈춥니다. 멈추면 그대로 옆 바닥으로 걸어 내려갈 수 있습니다. 걸으면 어느 높이에서든 옆으로 나갈 수 있습니다.\n맨손으로 사용하면 화면이 열리고, 흐름 방향(받침에서 밀어냄・받침으로 끌어옴)과 통로 높이(1〜32블록)를 정할 수 있습니다. 벽의 리프트는 「기울기 45°」로 비탈길처럼 운반합니다. 가로・기울인 통로는 높이 2블록의 공간이 필요합니다.\n운반 중에는 낙하 피해를 받지 않습니다. 웅크리면 통로 안에서 멈춥니다. 전력은 통로를 내고 있는 동안 20 FE/t, 운반하는 것 하나마다 80 FE/t. 레드스톤 신호로 멈출 수 있습니다."
+    "source": "The Gravity Lift projects a light shaft from the face it is placed on: up from a floor, down from a ceiling or sideways from a wall, up to the first obstruction. It carries players and items inside along the flow, slows them before the exit and stops there, so you can step off onto the floor beside it. Walk to leave the shaft at any height.\nUse it empty-handed to open its screen and set the flow (push away or pull in), the shaft height (1 to 32 blocks) and the carry speed (5 steps). \"Angle 45°\" turns a wall lift into a ramp. Sideways and angled shafts need two blocks of headroom.\nRiders take no fall damage. Sneak to hold still inside the shaft. It uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
+    "translation": "중력 리프트는 놓은 면의 방향으로 빛의 승강로를 뻗습니다. 바닥에 놓으면 위로, 천장에 붙이면 아래로, 벽에 붙이면 옆으로 뻗으며, 막히지 않은 곳까지 닿습니다. 안에 들어온 플레이어나 아이템을 흐름 방향으로 운반하고, 출구 앞에서 느려져 멈춥니다. 멈추면 그대로 옆 바닥으로 걸어 내려갈 수 있습니다. 걸으면 어느 높이에서든 옆으로 나갈 수 있습니다.\n맨손으로 사용하면 화면이 열리고, 흐름 방향(받침에서 밀어냄・받침으로 끌어옴), 통로 높이(1〜32블록), 운반 속도(5단계)를 정할 수 있습니다. 벽의 리프트는 「기울기 45°」로 비탈길처럼 운반합니다. 가로・기울인 통로는 높이 2블록의 공간이 필요합니다.\n운반 중에는 낙하 피해를 받지 않습니다. 웅크리면 통로 안에서 멈춥니다. 전력은 통로를 내고 있는 동안 20 FE/t, 운반하는 것 하나마다 80 FE/t. 레드스톤 신호로 멈출 수 있습니다."
   },
   "guide.singulo.power.lift.title": {
     "source": "Gravity Lift",

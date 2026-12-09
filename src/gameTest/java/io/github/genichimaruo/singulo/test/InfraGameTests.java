@@ -157,11 +157,19 @@ public final class InfraGameTests {
     }
 
     static boolean press(GameTestHelper h, ServerPlayer player, int button) {
+    /** 手元の画面が読む値: サーバーの枠を、バニラの同期と同じく short にして手元の写しへ送り、手元のメニューで読む。 */
+    static int clientValue(GravityLiftBlockEntity be, ServerPlayer player, int index) {
+        var server = be.syncData();
+        var client = io.github.genichimaruo.singulo.machine.SyncedInts.client(GravityLiftBlockEntity.COUNT);
+        for (int slot = 0; slot < server.getCount(); slot++) client.set(slot, (short) server.get(slot));
+        return new GravityLiftMenu(2, player.getInventory(), be.getBlockPos(), client).value(index);
+    }
+
         return player.containerMenu instanceof GravityLiftMenu menu && menu.clickMenuButton(player, button);
     }
 
     /**
-     * 素手で使うと画面が開き、ボタンで流れの向き・斜め・道の高さが変わる（1 tick に1回）。上向きのリフトは傾けられず、壁のリフトは斜め上へ傾く。
+     * 素手で使うと画面が開き、ボタンで流れの向き・斜め・道の高さ・運ぶ速さが変わる（1 tick に1回）。上向きのリフトは傾けられず、壁のリフトは斜め上へ傾く。
      * 横向き・斜めの道は高さ2ブロックの空きが要る。高さの上限で道が止まり、保存される。観戦者は開けず、離れると画面が閉じる。
      */
     @GameTest(template = "empty", timeoutTicks = 60)
@@ -189,7 +197,15 @@ public final class InfraGameTests {
                 })
                 .thenIdle(1)
                 .thenExecute(() -> {
-                    h.assertFalse(press(h, player, GravityLiftMenu.BUTTON_RAISE_4 + 1), "An unknown button changed the lift");
+                    h.assertFalse(press(h, player, GravityLiftMenu.BUTTON_FASTER + 1), "An unknown button changed the lift");
+                    // 速さ: 1段上げる（断った知らないボタンは数えない）。いちばん遅い・速い段の先へは進まず、押しても断る
+                    h.assertTrue(press(h, player, GravityLiftMenu.BUTTON_FASTER) && up.speed() == GravityLiftBlockEntity.DEFAULT_SPEED + 1
+                            && up.topSpeed() == GravityLiftBlockEntity.SPEEDS[GravityLiftBlockEntity.DEFAULT_SPEED + 1], "The faster button did not speed up");
+                    // 画面は16bitの枠2つから値を組み立て直す（前は枠をそのまま読み、高さが1・流れの印が0に見えていた）
+                    h.assertTrue(clientValue(up, player, GravityLiftBlockEntity.D_SPEED) == GravityLiftBlockEntity.DEFAULT_SPEED + 1
+                            && clientValue(up, player, GravityLiftBlockEntity.D_LIMIT) == up.limit()
+                            && clientValue(up, player, GravityLiftBlockEntity.D_ENERGY) == up.energy().getEnergyStored(),
+                            "The lift screen reads the wrong values");
                     // 高さの上限: 空の上でも3ブロックで止まり、保存して読める
                     up.setLimit(3);
                     up.energy().receiveEnergy(GravityLiftBlockEntity.MAX_INTAKE, false);
@@ -200,7 +216,12 @@ public final class InfraGameTests {
                     up.setLimit(3);
                     CompoundTag saved = up.saveWithFullMetadata(h.getLevel().registryAccess());
                     BlockEntity loaded = BlockEntity.loadStatic(abs, h.getBlockState(at), saved, h.getLevel().registryAccess());
-                    h.assertTrue(loaded instanceof GravityLiftBlockEntity l && l.limit() == 3, "The saved lift lost its height limit");
+                    h.assertTrue(loaded instanceof GravityLiftBlockEntity l && l.limit() == 3
+                            && l.speed() == GravityLiftBlockEntity.DEFAULT_SPEED + 1, "The saved lift lost its height limit or speed");
+                    up.setSpeed(-3);
+                    h.assertTrue(up.speed() == 0, "The speed went below the slowest step");
+                    up.setSpeed(99);
+                    h.assertTrue(up.speed() == GravityLiftBlockEntity.SPEEDS.length - 1, "The speed went past the fastest step");
                     // 横向き（東向き）: 頭の高さがふさがるところで止まる
                     h.setBlock(side.east(3).above(), Blocks.STONE);
                     tickLift(h, side);
@@ -221,6 +242,7 @@ public final class InfraGameTests {
                     h.assertFalse(player.containerMenu.stillValid(player), "The lift screen stayed open from 20 blocks away");
                     h.assertFalse(press(h, player, GravityLiftMenu.BUTTON_FLOW), "A far player pressed a lift button");
                     player.containerMenu = player.inventoryMenu;
+                    h.assertFalse(press(h, player, GravityLiftMenu.BUTTON_FASTER), "A far player pressed a lift button");
                     player.moveTo(abs.getX() + 0.5, abs.getY() + 1, abs.getZ() - 1.5);
                     player.setGameMode(GameType.SPECTATOR);
                     h.assertTrue(use(h, player, at) == InteractionResult.PASS && !(player.containerMenu instanceof GravityLiftMenu),

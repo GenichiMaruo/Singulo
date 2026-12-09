@@ -3204,8 +3204,8 @@
     "translation": "抑制重力場波動的部件。"
   },
   "desc.singulo.gravity_lift": {
-    "source": "Projects a light shaft from the face it is placed on, up to the first obstruction, and carries players, androids and items inside. Use it empty-handed to open its screen: set the flow (away from or toward the lift), the shaft height (1 to 32 blocks) and, for a wall-mounted lift, a 45-degree upward angle. Sideways and angled shafts need two blocks of headroom. Riders take no fall damage, slow down and stop at the exit, and can step off onto the floor beside it. Walk to leave the shaft at any height; sneak to hold still. Uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
-    "translation": "從放置的面朝向延伸光之升降通道，直到被阻擋處為止，運送其中的玩家、仿生人和物品。空手使用會開啟介面，可設定流向（遠離平台・靠近平台）、通道高度（1〜32格），以及裝在牆上的橫向升降機的傾斜（向上45度）。橫向和傾斜的通道需要2格高的空間。運送期間不會受到摔落傷害，在出口前減速並停下，懸浮著就能走到旁邊的地板上。行走即可在任意高度橫向離開，潛行可在通道中停住。通道開啟時耗電20 FE/t，每運送一個對象再加80 FE/t。紅石訊號會使其停止。"
+    "source": "Projects a light shaft from the face it is placed on, up to the first obstruction, and carries players, androids and items inside. Use it empty-handed to open its screen: set the flow (away from or toward the lift), the shaft height (1 to 32 blocks), the carry speed (5 steps) and, for a wall-mounted lift, a 45-degree upward angle. Sideways and angled shafts need two blocks of headroom. Riders take no fall damage, slow down and stop at the exit, and can step off onto the floor beside it. Walk to leave the shaft at any height; sneak to hold still. Uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
+    "translation": "從放置的面朝向延伸光之升降通道，直到被阻擋處為止，運送其中的玩家、仿生人和物品。空手使用會開啟介面，可設定流向（遠離平台・靠近平台）、通道高度（1〜32格）、運送速度（5檔），以及裝在牆上的橫向升降機的傾斜（向上45度）。橫向和傾斜的通道需要2格高的空間。運送期間不會受到摔落傷害，在出口前減速並停下，懸浮著就能走到旁邊的地板上。行走即可在任意高度橫向離開，潛行可在通道中停住。通道開啟時耗電20 FE/t，每運送一個對象再加80 FE/t。紅石訊號會使其停止。"
   },
   "desc.singulo.gravity_panel_receiver": {
     "source": "Takes power from cables and feeds every panel touching it and everything joined to those (low- and high-gravity panels, zero-gravity blocks and built Rayleigh sky panels). It stores no power and takes only what the joined panels use, so they work only while power keeps coming. It stays light even with huge numbers of panels. When power runs short, only the nearest panels it can pay for work. Right-click to see how many are active and the power they use.",
@@ -7252,8 +7252,8 @@
     "translation": "讓橫向升降機向上傾斜45度"
   },
   "gui.singulo.gravity_lift.angle.upright": {
-    "source": "Upright lifts cannot be angled",
-    "translation": "上下方向的升降機無法傾斜"
+    "source": "Upright lifts cannot be angled. Only a sideways lift placed on a wall can tilt 45 degrees upward.",
+    "translation": "上下方向的升降機無法傾斜。只有裝在牆上的橫向升降機才能向上傾斜45度。"
   },
   "gui.singulo.gravity_lift.blocked": {
     "source": "Blocked",
@@ -7294,6 +7294,14 @@
   "gui.singulo.guardian.active": {
     "source": "The guardian is already awake",
     "translation": "守衛已經甦醒"
+  },
+  "gui.singulo.gravity_lift.speed": {
+    "source": "Speed %s",
+    "translation": "速度 %s"
+  },
+  "gui.singulo.gravity_lift.speed.tip": {
+    "source": "Carry speed (5 steps; now up to %s blocks per second). Riders always slow down before the exit and stop gently.",
+    "translation": "運送速度（5檔；目前最快每秒 %s 格）。乘客在出口前一定會減速並輕輕停下。"
   },
   "gui.singulo.guardian.awakened.echo_sentinel": {
     "source": "The echoes of the archive take shape. The Echo Sentinel appears",
@@ -10880,8 +10888,8 @@
     "translation": "工廠監視與診斷"
   },
   "guide.singulo.power.lift.body": {
-    "source": "The Gravity Lift projects a light shaft from the face it is placed on: up from a floor, down from a ceiling or sideways from a wall, up to the first obstruction. It carries players and items inside along the flow, slows them before the exit and stops there, so you can step off onto the floor beside it. Walk to leave the shaft at any height.\nUse it empty-handed to open its screen and set the flow (push away or pull in) and the shaft height (1 to 32 blocks). \"Angle 45°\" turns a wall lift into a ramp. Sideways and angled shafts need two blocks of headroom.\nRiders take no fall damage. Sneak to hold still inside the shaft. It uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
-    "translation": "重力升降機會從放置的面朝向延伸光之升降通道。放在地板上向上、裝在天花板上向下、裝在牆上則橫向延伸，直到被阻擋處為止。它會把進入的玩家和物品沿流向運送，在出口前減速並停下。停下後可以直接走到旁邊的地板上。行走即可在任意高度橫向離開。\n空手使用會開啟介面，可設定流向（推離平台・拉向平台）和通道高度（1〜32格）。牆上的升降機用「傾斜 45°」可以像斜坡一樣運送。橫向和傾斜的通道需要2格高的空間。\n運送期間不會受到摔落傷害。潛行可在通道中停住。通道開啟時耗電20 FE/t，每運送一個對象再加80 FE/t。可以用紅石訊號使其停止。"
+    "source": "The Gravity Lift projects a light shaft from the face it is placed on: up from a floor, down from a ceiling or sideways from a wall, up to the first obstruction. It carries players and items inside along the flow, slows them before the exit and stops there, so you can step off onto the floor beside it. Walk to leave the shaft at any height.\nUse it empty-handed to open its screen and set the flow (push away or pull in), the shaft height (1 to 32 blocks) and the carry speed (5 steps). \"Angle 45°\" turns a wall lift into a ramp. Sideways and angled shafts need two blocks of headroom.\nRiders take no fall damage. Sneak to hold still inside the shaft. It uses 20 FE/t while the shaft is on, plus 80 FE/t per rider. A redstone signal stops it.",
+    "translation": "重力升降機會從放置的面朝向延伸光之升降通道。放在地板上向上、裝在天花板上向下、裝在牆上則橫向延伸，直到被阻擋處為止。它會把進入的玩家和物品沿流向運送，在出口前減速並停下。停下後可以直接走到旁邊的地板上。行走即可在任意高度橫向離開。\n空手使用會開啟介面，可設定流向（推離平台・拉向平台）、通道高度（1〜32格）和運送速度（5檔）。牆上的升降機用「傾斜 45°」可以像斜坡一樣運送。橫向和傾斜的通道需要2格高的空間。\n運送期間不會受到摔落傷害。潛行可在通道中停住。通道開啟時耗電20 FE/t，每運送一個對象再加80 FE/t。可以用紅石訊號使其停止。"
   },
   "guide.singulo.power.lift.title": {
     "source": "Gravity Lift",

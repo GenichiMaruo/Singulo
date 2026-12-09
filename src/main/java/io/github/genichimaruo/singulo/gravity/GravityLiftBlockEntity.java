@@ -38,6 +38,8 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * <li>プレイヤーはスニークすると道の中で止まる（浮いたまま。サーバーの「飛んでいる」判定も起こさない）。歩くと横へ出られる
  * （歩いているあいだは軸へ引き戻さない）。出口では止まって浮くので、そのまま隣の床へ歩いて降りられる</li>
  * <li>道の高さ（長さ）は画面で 1〜{@value #MAX_LENGTH} ブロックに決められる。ふさがれていれば、その手前まで</li>
+ * <li>運ぶ速さは画面で {@link #SPEEDS} の5段階から選ぶ（初めは3段目。出口の手前で遅くなるのはどの速さでも同じ）。
+ * 手元のプレイヤーも同じ速さで動かすので、速さは手元へも送る</li>
  * <li>プレイヤーの動きは手元（クライアント）で計算されるので、手元のプレイヤーはクライアントで、ほかはサーバーで動かす</li>
  * <li>道の長さは {@value #SCAN_INTERVAL} tick ごとに見直す。読み込まれていないところへは伸ばさない（読み込みもしない）</li>
  * </ul>
@@ -46,14 +48,17 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
     public static final int CAPACITY = 100_000, MAX_INTAKE = 4_000;
     public static final int IDLE_FE = 20, CARRY_FE = 80;
     public static final int MAX_LENGTH = 32, SCAN_INTERVAL = 10;
-    /** いちばん速いときの速さ（ブロック/tick）。 */
+    /** 初めの段（3段目）のいちばん速いときの速さ（ブロック/tick）。 */
     public static final double SPEED = 0.6;
+    /** 画面で選べる、いちばん速いときの速さ（ブロック/tick）。 */
+    public static final double[] SPEEDS = {0.25, 0.4, SPEED, 0.8, 1.0};
+    public static final int DEFAULT_SPEED = 2;
     /** 道の太さ（軸からこの距離まで運ぶ）。 */
     static final double RADIUS = 0.75;
     /** 台の面（ブロックの中心から、道の向きへ）。光と運ぶ範囲はここから始まる。 */
     public static final double PLATE = -0.5 + 5 / 16.0;
     /** 画面と手元に送る値。 */
-    public static final int D_ENERGY = 0, D_CAPACITY = 1, D_LENGTH = 2, D_LIMIT = 3, D_CARRIED = 4, D_FLAGS = 5, COUNT = 6;
+    public static final int D_ENERGY = 0, D_CAPACITY = 1, D_LENGTH = 2, D_LIMIT = 3, D_CARRIED = 4, D_FLAGS = 5, D_SPEED = 6, COUNT = 7;
     /** D_FLAGS のビット: 流れが台へ向かう・斜め・横向き（斜めにできる）・レッドストーンで止まっている・光っている。 */
     public static final int F_REVERSE = 1, F_ANGLED = 2, F_SIDEWAYS = 4, F_POWERED = 8, F_LIT = 16;
 
@@ -62,6 +67,7 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
     private long nextScan;
     private int carried;
     private int limit = MAX_LENGTH;
+    private int speed = DEFAULT_SPEED;
     private long lastPress = Long.MIN_VALUE / 2;
 
     private final IEnergyStorage energy = new IEnergyStorage() {
@@ -136,6 +142,26 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
         rescanSoon();
     }
 
+    /** 速さの段（0〜4）。 */
+    public int speed() {
+        return speed;
+    }
+
+    /** いちばん速いときの速さ（ブロック/tick）。 */
+    public double topSpeed() {
+        return SPEEDS[speed];
+    }
+
+    public void setSpeed(int step) {
+        int next = Mth.clamp(step, 0, SPEEDS.length - 1);
+        if (next == speed) return;
+        speed = next;
+        setChanged();
+        if (level != null && !level.isClientSide) {
+            this.level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
     /** 画面のボタンは 1 tick に1回だけ受け付ける（ブロックの書き換えを連打させない）。 */
     boolean pressReady(long now) {
         return now != lastPress;
@@ -146,7 +172,7 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
         lastPress = now;
     }
 
-    public net.minecraft.world.inventory.ContainerData syncData() {
+    public io.github.genichimaruo.singulo.machine.SyncedInts syncData() {
         return io.github.genichimaruo.singulo.machine.SyncedInts.server(COUNT, i -> {
             BlockState state = getBlockState();
             return switch (i) {
@@ -155,6 +181,7 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
                 case D_LENGTH -> length;
                 case D_LIMIT -> limit;
                 case D_CARRIED -> carried;
+                case D_SPEED -> speed;
                 case D_FLAGS -> !state.hasProperty(GravityLiftBlock.FACING) ? 0
                         : (state.getValue(GravityLiftBlock.REVERSE) ? F_REVERSE : 0)
                         | (state.getValue(GravityLiftBlock.ANGLED) ? F_ANGLED : 0)
@@ -294,7 +321,7 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
             }
             boolean mine = e instanceof Player p ? client && p.isLocalPlayer() : !client;
             if (!mine) continue;
-            Vec3 v = velocity(u, perp, s, end, dir, e instanceof Player p && p.isShiftKeyDown(), begin);
+            Vec3 v = velocity(u, perp, s, end, dir, e instanceof Player p && p.isShiftKeyDown(), begin, topSpeed());
             if (e instanceof Player p && (p.xxa != 0 || p.zza != 0)) {
                 // 歩いているあいだは軸へ引き戻さず、自分の横の動きを残す（どの高さでも横へ出られる）
                 Vec3 own = e.getDeltaMovement();
@@ -308,12 +335,16 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
 
     /**
      * 道の中の速さ: 流れの向きへ、出口（または台）の手前で遅くなり、着くと止まって浮く（そのまま隣の床へ歩いて降りられる）。
-     * 軸から外れたぶんは引き戻す。スニーク中は止まる。begin は台の面（{@link #start}）。
+     * 軸から外れたぶんは引き戻す。スニーク中は止まる。begin は台の面（{@link #start}）、top はいちばん速いときの速さ。
      */
-    public static Vec3 velocity(Vec3 u, Vec3 perp, double s, double end, int dir, boolean hold, double begin) {
+    public static Vec3 velocity(Vec3 u, Vec3 perp, double s, double end, int dir, boolean hold, double begin, double top) {
         double left = Math.max(0, dir > 0 ? end - s : s - (begin + 0.5));
-        double speed = hold ? 0 : Math.min(SPEED, left * 0.22 + 0.02 * Math.min(1, left));
+        double speed = hold ? 0 : Math.min(top, left * 0.22 + 0.02 * Math.min(1, left));
         return u.scale(speed * dir).subtract(perp.scale(0.25));
+    }
+
+    public static Vec3 velocity(Vec3 u, Vec3 perp, double s, double end, int dir, boolean hold, double begin) {
+        return velocity(u, perp, s, end, dir, hold, begin, SPEED);
     }
 
     public static Vec3 velocity(Vec3 u, Vec3 perp, double s, double end, int dir, boolean hold) {
@@ -338,6 +369,7 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
         tag.putInt("energy", stored);
         tag.putInt("length", length);
         if (limit != MAX_LENGTH) tag.putInt("limit", limit);
+        if (speed != DEFAULT_SPEED) tag.putInt("speed", speed);
     }
 
     @Override
@@ -346,12 +378,14 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
         stored = Mth.clamp(tag.getInt("energy"), 0, CAPACITY);
         length = Mth.clamp(tag.getInt("length"), 0, MAX_LENGTH);
         if (tag.contains("limit")) limit = Mth.clamp(tag.getInt("limit"), 1, MAX_LENGTH);
+        speed = tag.contains("speed") ? Mth.clamp(tag.getInt("speed"), 0, SPEEDS.length - 1) : DEFAULT_SPEED;
     }
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.putInt("length", length);
+        tag.putInt("speed", speed);
         return tag;
     }
 
