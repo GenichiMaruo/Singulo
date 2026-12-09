@@ -980,6 +980,7 @@ singulo:shotneedsaclearline
 singulo:sideconfigandautoeject
 singulo:singularityzonedealsfulldamagethrougharmor
 singulo:skylessdetectortickerfollowspanelpower
+singulo:skygalaxieskeepclearofeachotherandthemoon
 singulo:slashsweepsthefront
 singulo:slidingdoorclosesbyitself
 singulo:slidingdoorwaitsforpassersandredstone
