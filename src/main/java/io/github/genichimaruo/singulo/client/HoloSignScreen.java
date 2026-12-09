@@ -58,7 +58,9 @@ public final class HoloSignScreen extends Screen {
     protected void init() {
         int x = left() + 8, y = top(), w = W - 16;
         text = new EditBox(font, x, y + 22, w, 16, title);
-        text.setMaxLength(HoloSignBlockEntity.MAX_TEXT);
+        // EditBox counts UTF-16 units. A valid 32-character saved label can use up to 64.
+        text.setMaxLength(HoloSignPayload.MAX_LENGTH);
+        text.setFilter(value -> value.codePointCount(0, value.length()) <= HoloSignBlockEntity.MAX_TEXT);
         text.setValue(draft);
         text.setResponder(v -> draft = v);
         text.setHint(Component.translatable("gui.singulo.holo_sign.hint").withColor(0xFF7F8A9C));
