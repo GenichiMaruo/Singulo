@@ -4947,6 +4947,8 @@ def main():
     food_content.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})
     import raid_models
     raid_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 守りの設備の立体・素材の絵・動くホログラム
+    import raid_pod
+    raid_pod.models({'ASSETS': ASSETS})   # 防衛戦の降下ポッドの素材（0.27.0）
     import control_models
     control_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 制御ターミナル（0.26.0）
     import astro_models

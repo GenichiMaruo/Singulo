@@ -878,6 +878,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
                 d.podLaunched[0] = true;
                 if (!drone(d.role)) {
                     var pod = new DropPod(level, d.at);
+                    pod.faceToward(Vec3.atCenterOf(worldPosition));
                     if (level.addFreshEntity(pod) && !inSession(dropSession)) pod.discard();
                 }
             }

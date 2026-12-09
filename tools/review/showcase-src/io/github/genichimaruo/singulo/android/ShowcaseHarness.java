@@ -85,6 +85,11 @@ public final class ShowcaseHarness {
     static final UUID DEV = UUIDUtil.createOfflinePlayerUUID("Dev");
     private static int haltIn = -1;
     private static final int[] BOOTH_X = {8, 26, 44, 62};
+    /** 防衛戦の降下ポッド（0.27.0）。あとから足したので、目印を別にして、作ってある世界にも足す。 */
+    private static final String POD_MARKER = "singulo_showcase_0_27_0_pods.txt";
+    private static final int POD_X = 81;
+    private static final int POD_Z = 11, POD_EVERY = 140;
+    private static int podTick;
 
     private static ServerPlayer pending;
     private static int ground;
@@ -117,6 +122,7 @@ public final class ShowcaseHarness {
         } else {
             Singulo.LOGGER.info("SINGULO_SHOWCASE_ALREADY_BUILT");
         }
+        podGallery(server, level);
         haltIn = HALT_TICKS;
     }
 
@@ -136,6 +142,7 @@ public final class ShowcaseHarness {
             } else {
                 findDemo(level);
             }
+            podGallery(server, level);
             demoRetry = 0;
             if (!Files.exists(marker(server, WELCOMED))) {
                 welcome(level, player);
@@ -147,6 +154,7 @@ public final class ShowcaseHarness {
         if (medicDemo.isEmpty() && demoRetry >= 0 && ++demoRetry % 40 == 0 && Files.exists(marker(server, MARKER))) {
             findDemo(server.overworld());
         }
+        if (++podTick % POD_EVERY == 0 && Files.exists(marker(server, POD_MARKER))) dropGalleryPods(server.overworld());
         if (haltIn > 0 && --haltIn == 0) {
             Singulo.LOGGER.info("SINGULO_SHOWCASE_SAVED");
             server.halt(false);
@@ -492,6 +500,35 @@ public final class ShowcaseHarness {
             piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), RandomSource.create(seeds[i]),
                     box, new ChunkPos(c), c);
         }
+    }
+
+    /** 降下ポッド: 通路を延ばし、着地点と名前の看板を置く。 */
+    private static void podGallery(MinecraftServer server, ServerLevel level) {
+        if (Files.exists(marker(server, POD_MARKER))) return;
+        for (int cx = 4; cx <= 6; cx++) {
+            for (int cz = -1; cz <= 1; cz++) level.getChunk(cx, cz);
+        }
+        for (int x = 77; x <= 86; x++) {
+            for (int z = -1; z <= 1; z++) set(level, at(x, -1, z), Blocks.SMOOTH_STONE);
+        }
+        for (int x = POD_X - 7; x <= POD_X + 7; x++) {
+            for (int z = 3; z <= 19; z++) set(level, at(x, -1, z), Blocks.LIGHT_GRAY_CONCRETE);
+        }
+        label(level, POD_X, 3, Direction.NORTH, "防衛戦の降下ポッド");
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) set(level, at(POD_X + dx, -1, POD_Z + dz), Blocks.GRAY_CONCRETE);
+        }
+        mark(server, POD_MARKER);
+        Singulo.LOGGER.info("SINGULO_SHOWCASE_POD_GALLERY_BUILT");
+    }
+
+    /** 着地点へポッドを落とす（扉は通路の側へ向ける）。 */
+    private static void dropGalleryPods(ServerLevel level) {
+        BlockPos p = at(POD_X, 0, POD_Z);
+        if (!level.isLoaded(p)) return;
+        var pod = new io.github.genichimaruo.singulo.raid.DropPod(level, net.minecraft.world.phys.Vec3.atBottomCenterOf(p));
+        pod.faceToward(net.minecraft.world.phys.Vec3.atBottomCenterOf(at(POD_X, 0, 0)));
+        level.addFreshEntity(pod);
     }
 
     /** 出発点の箱: 0.26.0 で足した物を全部。 */
