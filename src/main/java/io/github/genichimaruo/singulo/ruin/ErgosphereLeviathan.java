@@ -466,7 +466,7 @@ public class ErgosphereLeviathan extends RuinBoss {
             Vec3 dir = head.subtract(last.pos()).normalize();
             trail.addFirst(new TrailPoint(head, dir, tickCount));
             while (trail.size() > 400) {
-                trail.remove(trail.size() - 1);
+                trail.removeLast();
             }
         }
     }
@@ -1834,7 +1834,9 @@ public class ErgosphereLeviathan extends RuinBoss {
 
     @Override
     public void die(DamageSource source) {
+        boolean wasDead = dead;
         super.die(source);
+        if (wasDead || !dead) return;
         setState(SWIM, 0);
         stormMarks.clear();
         stormTimers.clear();

@@ -75,6 +75,7 @@ public class AndroidStationScreen extends FramedScreen<AndroidStationMenu> {
             case KATANA -> io.github.genichimaruo.singulo.android.KatanaAndroid.ACCENT;
             case SPARK -> io.github.genichimaruo.singulo.android.SparkAndroid.ACCENT;
             case SHIFT -> io.github.genichimaruo.singulo.android.ShiftAndroid.ACCENT;
+            case MEDIC -> io.github.genichimaruo.singulo.android.MedicAndroid.ACCENT;
         };
     }
 

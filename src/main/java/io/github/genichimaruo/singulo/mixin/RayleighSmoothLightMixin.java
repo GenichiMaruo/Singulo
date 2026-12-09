@@ -1,5 +1,8 @@
 package io.github.genichimaruo.singulo.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+
 import io.github.genichimaruo.singulo.client.RayleighLighting;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraftforge.client.model.lighting.SmoothQuadLighter;

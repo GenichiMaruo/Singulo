@@ -494,6 +494,7 @@ public class DroneStationBlockEntity extends BlockEntity implements AbstractMach
     public void onBroken(Level level) {
         for (int i = 0; i < items.getSlots(); i++) {
             Block.popResource(level, worldPosition, items.getStackInSlot(i));
+            items.setStackInSlot(i, ItemStack.EMPTY);
         }
         if (!(level instanceof ServerLevel server)) {
             return;

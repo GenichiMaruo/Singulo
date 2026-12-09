@@ -1,5 +1,8 @@
 package io.github.genichimaruo.singulo.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -83,10 +86,10 @@ public abstract class RayleighLightTextureMixin implements io.github.genichimaru
         float f = light / 15.0F;
         return f / (4 - 3 * f); // Clear-noon Overworld ambient light is zero.
     }
-    @Redirect(method = "updateLightTexture", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/NativeImage;setPixelRGBA(III)V"))
-    private void singulo$pixel(NativeImage image, int x, int y, int color) { image.setPixelRGBA(x, y + (singulo$noonPass ? 16 : 0), color); }
-    @Redirect(method = "updateLightTexture", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/texture/DynamicTexture;upload()V"))
-    private void singulo$upload(DynamicTexture texture) {
+    @WrapOperation(method = "updateLightTexture", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/NativeImage;setPixelRGBA(III)V"))
+    private void singulo$pixel(NativeImage image, int x, int y, int color, Operation<Void> original) { original.call(image, x, y + (singulo$noonPass ? 16 : 0), color); }
+    @WrapOperation(method = "updateLightTexture", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/texture/DynamicTexture;upload()V"))
+    private void singulo$upload(DynamicTexture texture, Operation<Void> original) {
         if (!singulo$noonPass) return;
         NativeImage image = texture.getPixels();
         // Keep ordinary 16x16 UVs valid for external previews. Copy before combined banks overwrite rows.

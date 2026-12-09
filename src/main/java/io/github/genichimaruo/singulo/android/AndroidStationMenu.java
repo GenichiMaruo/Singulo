@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.android;
 
+import io.github.genichimaruo.singulo.network.SinguloNetwork;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
 import io.github.genichimaruo.singulo.registry.SinguloMenus;
 import javax.annotation.Nullable;
@@ -223,9 +224,29 @@ public class AndroidStationMenu extends AbstractContainerMenu {
         }
     }
 
+    /** 書く画面の変数の見張りを頼まれているか（サーバー。0.26.0）。 */
+    private boolean watching;
+
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        if (watching && viewer instanceof net.minecraft.server.level.ServerPlayer sp && sp.tickCount % 10 == 0) {
+            AndroidStationBlockEntity station = accessibleStation(sp);
+            if (station != null && station.mayProgram(sp)) {
+                io.github.genichimaruo.singulo.network.SinguloNetwork.sendToPlayer(sp, new io.github.genichimaruo.singulo.network.ProgramWatchPayload(
+                        containerId, -1, 0, "", java.util.List.of(), station.programWatch()));
+            }
+        }
+    }
+
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (!stillValid(player)) return false;
         AndroidStationBlockEntity station = accessibleStation(player);
+        if (station != null && !player.isSpectator() && (id == AndroidStationBlockEntity.BUTTON_WATCH_ON || id == AndroidStationBlockEntity.BUTTON_WATCH_OFF)) {
+            watching = id == AndroidStationBlockEntity.BUTTON_WATCH_ON && station.mayProgram(player);
+            return true;
+        }
         if (station != null && !player.isSpectator()) {
             if ((id == AndroidStationBlockEntity.BUTTON_MODE_PROGRAM || id == AndroidStationBlockEntity.BUTTON_PROGRAM_RESTART)
                     && !station.mayProgram(player)) return false;

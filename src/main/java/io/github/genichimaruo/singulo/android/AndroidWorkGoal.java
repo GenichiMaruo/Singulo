@@ -399,6 +399,7 @@ final class AndroidWorkGoal extends Goal {
             case DEPOSIT, EXIT -> deposit(c, job);
             case CRAFT, COLLECT -> craft(level, c, job);
             case DELIVER -> deliver(c, job);
+            case REBUILD -> rebuild(c, job);
         }
     }
 
@@ -408,6 +409,7 @@ final class AndroidWorkGoal extends Goal {
             case WAIT -> RuinAndroid.ACT_WAIT;
             case DEPOSIT, EXIT -> RuinAndroid.ACT_RETURN;
             case DELIVER -> phase == 0 ? RuinAndroid.ACT_FETCH : RuinAndroid.ACT_DELIVER;
+            case REBUILD -> phase == 0 ? RuinAndroid.ACT_FETCH : RuinAndroid.ACT_PLANT;
             case CRAFT, COLLECT -> {
                 if (phase == 0) {
                     yield RuinAndroid.ACT_FETCH;
@@ -664,6 +666,10 @@ final class AndroidWorkGoal extends Goal {
         craftTimer = 0;
         RecipeData r = step.recipe();
         BlockPos at = step.location();
+        if (!io.github.genichimaruo.singulo.android.work.StorageAccess.allowed(level, at, actor(level, c, job))) {
+            android.setStall(RuinAndroid.STALL_PROTECTED);
+            return;
+        }
         var table = AndroidAssembly.table(level, at);
         var assembly = table == null ? null : AndroidAssembly.find(level, r);
         // A saved partial bulk insertion predates the board. Its deposited materials are recoverable in the table.
@@ -1114,6 +1120,10 @@ final class AndroidWorkGoal extends Goal {
             return;
         }
         craftTimer = 0;
+        if (!io.github.genichimaruo.singulo.android.work.StorageAccess.allowed(level, ps.pos(), actor(level, c, job))) {
+            android.setStall(RuinAndroid.STALL_PROTECTED);
+            return;
+        }
         boolean insert = ps.kind() == io.github.genichimaruo.singulo.android.work.ProcedureStep.INSERT;
         long moved;
         if (FluidSamples.liquid(what)) {
@@ -1336,9 +1346,9 @@ final class AndroidWorkGoal extends Goal {
         // 掘り終えた: ほかの mod の守りも効くよう、注文した人として壊してよいか確かめる
         BlockState state = level.getBlockState(target);
         net.minecraft.world.entity.player.Player as = actor(level, c, job);
-        if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.level.BlockEvent.BreakEvent(level, target,
+        if (!level.mayInteract(as, target) || net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.level.BlockEvent.BreakEvent(level, target,
                 state, as))) {
-            android.setStall(RuinAndroid.STALL_PROTECTED);
+            android.setStall(RuinAndroid.STALL_PROTECTED);   // 守られていて壊せない
             mineSkip.add(target);
             stopMining();
             return;
@@ -1618,7 +1628,7 @@ final class AndroidWorkGoal extends Goal {
             return false;
         }
         net.minecraft.world.entity.player.Player as = actor(level, c, null);
-        return !net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.level.BlockEvent.BreakEvent(level, p,
+        return level.mayInteract(as, p) && !net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.level.BlockEvent.BreakEvent(level, p,
                 level.getBlockState(p), as));
     }
 
@@ -2455,7 +2465,7 @@ final class AndroidWorkGoal extends Goal {
         var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(p), Direction.UP, p, false);
         var event = new net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock(
                 as, net.minecraft.world.InteractionHand.MAIN_HAND, p, hit);
-        if (io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, p, as)
+        if (!level.mayInteract(as, p) || io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, p, as)
                 || net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)
                 || event.getUseBlock() == net.minecraftforge.eventbus.api.Event.Result.DENY) {
             fail(c, job, WorkConsoleBlockEntity.Failure.BAD_RECIPE);
@@ -2544,9 +2554,11 @@ final class AndroidWorkGoal extends Goal {
     /** 掘ってよいかを確かめるときの「だれとして」: 注文した人（いなければ指令台の持ち主）の代わりのプレイヤー。 */
     private net.minecraft.world.entity.player.Player actor(ServerLevel level, WorkConsoleBlockEntity c, @Nullable WorkJob job) {
         java.util.UUID id = c.actorFor(android.workOrder());
-        return net.minecraftforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(
+        var player = net.minecraftforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(
                 id == null ? java.util.UUID.nameUUIDFromBytes("singulo:android".getBytes(java.nio.charset.StandardCharsets.UTF_8)) : id,
                 "[Singulo Android]"));
+        player.moveTo(android.getX(), android.getY(), android.getZ(), android.getYRot(), android.getXRot());
+        return player;
     }
 
     /**
@@ -2665,6 +2677,38 @@ final class AndroidWorkGoal extends Goal {
             } else {
                 wait = WAIT_TICKS;             // 納品口がいっぱい: 空くのを待つ
                 android.setStall(RuinAndroid.STALL_FULL);
+            }
+        }
+    }
+
+    /**
+     * 建て直し（0.26.0）: 置く物を取りに行き、印の場所の横へ歩いて、元の向きで置く。置けない印はとばし、持ち物は資材の受け渡し場所へ戻す。
+     */
+    private void rebuild(WorkConsoleBlockEntity c, WorkJob job) {
+        if (phase == 0) {
+            fetch(c, job);
+            return;
+        }
+        BlockPos target = c.rebuildTarget(job);
+        if (target == null) {
+            fail(c, job, WorkConsoleBlockEntity.Failure.DEFERRED);
+            return;
+        }
+        Boolean at = go(target, HANDOVER_TICKS);
+        if (at == null) {
+            fail(c, job, WorkConsoleBlockEntity.Failure.UNREACHABLE);
+        } else if (at) {
+            switch (c.rebuildAt(android, job)) {
+                case PLACED -> {
+                    android.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                    c.complete(job);
+                    afterJob(c, job);
+                }
+                case SKIP -> {
+                    c.complete(job);
+                    afterJob(c, job);
+                }
+                case WAIT -> wait = WAIT_TICKS;           // だれかが立っている: どくのを待つ
             }
         }
     }

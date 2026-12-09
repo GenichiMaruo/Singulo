@@ -94,6 +94,14 @@ public final class GravitationalLensing {
 
     private GravitationalLensing() {}
 
+    static void clear() {
+        SOURCES.clear();
+        pending = null;
+        deferLensUntilTranslucent = translucentTerrainCaptured = false;
+        if (copy != null) copy.destroyBuffers();
+        copy = null;
+    }
+
     /** このフレームに、もうレンズが足されているか（固体だけの奥行きを写すかを決める）。 */
     static boolean hasSources() {
         return !SOURCES.isEmpty();
@@ -226,6 +234,7 @@ public final class GravitationalLensing {
     }
 
     static void registerShaders(RegisterShadersEvent event) {
+        shader = null;
         try {
             event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("lensing"),
                     DefaultVertexFormat.POSITION_TEX), s -> shader = s);
@@ -487,7 +496,7 @@ public final class GravitationalLensing {
         // there and when the dedicated android weapon/terrain compositor is needed.
         deferLensUntilTranslucent = !Minecraft.useShaderTransparency()
                 && WeaponTerrainHook.active() && WeaponTransparency.available()
-                && !AndroidWeaponLight.hasQueuedLayer() && !AndroidWeaponLight.canPrepareLensing();
+                && !AndroidWeaponLight.terrainQueued();
         if (deferLensUntilTranslucent) {
             translucentTerrainDepth = translucentTerrainDepthPlane(event);
             deferLensUntilTranslucent = translucentTerrainDepth < 1F;

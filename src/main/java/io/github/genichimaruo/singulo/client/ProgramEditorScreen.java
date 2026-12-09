@@ -6,6 +6,8 @@ import io.github.genichimaruo.singulo.android.program.Library;
 import io.github.genichimaruo.singulo.android.program.Program;
 import io.github.genichimaruo.singulo.android.program.ProgramCardItem;
 import io.github.genichimaruo.singulo.android.program.ProgramError;
+import io.github.genichimaruo.singulo.control.FactoryControllerBlockEntity;
+import io.github.genichimaruo.singulo.control.FactoryControllerMenu;
 import io.github.genichimaruo.singulo.generated.ClientConfig;
 import io.github.genichimaruo.singulo.network.SaveProgramPayload;
 import java.util.ArrayList;
@@ -40,8 +42,9 @@ public final class ProgramEditorScreen extends Screen {
     private static final int HEADER = 20, STATUS = 14, ROW = 10, TAB_H = 13, POPUP_ROW = 11, POPUP_ROWS = 8;
     private static final int C_PANEL = 0xF0141820, C_EDGE = 0xFF333A44, C_TEXT = 0xFFE6E8EE, C_DIM = 0xFF8A94A0,
             C_ACTION = 0xFFF0B070, C_QUERY = 0xFF82C8FF, C_VALUE = 0xFFB8C0CC, C_OK = 0xFF80D080, C_BAD = 0xFFFF7070,
-            C_WARN = 0xFFE0C050, C_ACCENT = 0xFF5A8AD0;
-    private static final String[] TABS = {"functions", "places", "examples", "output"};
+            C_WARN = 0xFFE0C050, C_ACCENT = 0xFF5A8AD0, C_CONTROL = 0xFFB0E080;
+    private static final String[] TABS = {"functions", "places", "examples", "output", "watch"};
+    private static final int TAB_OUTPUT = 3, TAB_WATCH = 4;
 
     /** 一覧の1行（関数・見出し・場所・ひな形）。 */
     private record Row(@Nullable Component header, @Nullable String insert, Component text, int color, List<Component> tip,
@@ -53,6 +56,9 @@ public final class ProgramEditorScreen extends Screen {
     private final Screen parent;
     @Nullable
     private final AndroidStationMenu station;
+    /** 制御ターミナルの画面から開いたとき（0.26.0）。 */
+    @Nullable
+    private final FactoryControllerMenu controller;
     /** 最後に保存した文（変えたかどうかを見る）。 */
     private String saved;
     private CodeEditor editor;
@@ -70,19 +76,44 @@ public final class ProgramEditorScreen extends Screen {
     private ProgramAssist.Context context = new ProgramAssist.Context("", false, false, false, null);
     private boolean forced;
 
-    private ProgramEditorScreen(@Nullable InteractionHand hand, @Nullable Screen parent, @Nullable AndroidStationMenu station, String source) {
+    private ProgramEditorScreen(@Nullable InteractionHand hand, @Nullable Screen parent, @Nullable AndroidStationMenu station,
+                                @Nullable FactoryControllerMenu controller, String source) {
         super(Component.translatable("gui.singulo.program.title"));
         this.hand = hand;
         this.parent = parent;
         this.station = station;
+        this.controller = controller;
         this.saved = source;
+    }
+
+    /** 開いた画面（ステーションか制御ターミナル。手に持って開いたときは null）。 */
+    @Nullable
+    private net.minecraft.world.inventory.AbstractContainerMenu menu() {
+        return station != null ? station : controller;
+    }
+
+    /** どこで動かすプログラムか（手に持って開いたときは、どちらの関数も）。 */
+    private int place() {
+        return station != null ? Library.ANDROID : controller != null ? Library.CONTROLLER : Library.BOTH;
+    }
+
+    /** 動かしている途中の誤りの行（なければ 0）。 */
+    private int runtimeErrorLine() {
+        if (station != null) {
+            return station.value(AndroidStationBlockEntity.D_PROGRAM) == 4 ? station.value(AndroidStationBlockEntity.D_PROGRAM_LINE) : 0;
+        }
+        if (controller != null) {
+            var w = ProgramWatch.controller(controller.containerId);
+            return w != null && w.status() == FactoryControllerBlockEntity.S_ERROR ? w.line() : 0;
+        }
+        return 0;
     }
 
     /** 手に持ったカードを書く。 */
     public static void open(InteractionHand hand) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {
-            mc.setScreen(new ProgramEditorScreen(hand, null, null, ProgramCardItem.source(mc.player.getItemInHand(hand))));
+            mc.setScreen(new ProgramEditorScreen(hand, null, null, null, ProgramCardItem.source(mc.player.getItemInHand(hand))));
         }
     }
 
@@ -90,7 +121,15 @@ public final class ProgramEditorScreen extends Screen {
     static void openForStation(Screen parent, AndroidStationMenu menu) {
         ItemStack card = menu.getSlot(AndroidStationBlockEntity.SLOT_PROGRAM).getItem();
         if (menu.mayProgram() && ProgramCardItem.isCard(card)) {
-            Minecraft.getInstance().setScreen(new ProgramEditorScreen(null, parent, menu, ProgramCardItem.source(card)));
+            Minecraft.getInstance().setScreen(new ProgramEditorScreen(null, parent, menu, null, ProgramCardItem.source(card)));
+        }
+    }
+
+    /** 制御ターミナルのプログラムの欄のカードを書く（0.26.0。閉じると parent へ戻る）。 */
+    static void openForController(Screen parent, FactoryControllerMenu menu) {
+        ItemStack card = menu.getSlot(FactoryControllerBlockEntity.SLOT_PROGRAM).getItem();
+        if (ProgramCardItem.isCard(card)) {
+            Minecraft.getInstance().setScreen(new ProgramEditorScreen(null, parent, null, menu, ProgramCardItem.source(card)));
         }
     }
 
@@ -116,7 +155,13 @@ public final class ProgramEditorScreen extends Screen {
     protected void init() {
         if (editor == null) {
             editor = new CodeEditor(font, saved, Program.MAX_SOURCE, this::changed);
+            editor.setPlace(place());
+            editor.refreshNames();
             recheck();
+            // 誤りがあれば、開いたときにその行へ（書き方の誤り、なければ動かしている途中の誤り）
+            int line = error != null ? error.line() : runtimeErrorLine();
+            if (line > 0) editor.jumpTo(line);
+            watch(true);
         }
         editor.setBounds(6, HEADER + 2, width - 12 - (side() > 0 ? side() + 4 : 0), bodyBottom() - HEADER - 2);
         // 道具の段（右から）
@@ -127,7 +172,7 @@ public final class ProgramEditorScreen extends Screen {
         int doneW = font.width(Component.translatable("gui.done")) + 12;
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> close(true)).bounds(x -= doneW, 3, doneW, 14)
                 .tooltip(Tooltip.create(Component.translatable("gui.singulo.program.done"))).build());
-        if (station != null) {
+        if (menu() != null) {
             Component restart = Component.translatable("gui.singulo.android_station.program.restart");
             int w = font.width(restart) + 12;
             x -= 6;
@@ -181,6 +226,7 @@ public final class ProgramEditorScreen extends Screen {
     // ------------------------------------------------------------------ 文・保存
 
     private void changed() {
+        editor.refreshNames();
         recheck();
         discardArmed = 0;
     }
@@ -189,12 +235,36 @@ public final class ProgramEditorScreen extends Screen {
         String text = editor.text();
         error = Program.check(text);
         editor.setErrorLine(error == null ? 0 : error.line());
-        warnings = station != null ? ProgramAssist.unknownPlaces(text, placeNames()) : List.of();
+        List<Object[]> found = new ArrayList<>(menu() != null ? ProgramAssist.unknownPlaces(text, placeNames()) : List.of());
+        found.addAll(unavailableCalls(text));
+        found.sort(java.util.Comparator.comparingInt(w -> (Integer) w[0]));
+        warnings = found;
         java.util.Set<Integer> lines = new java.util.HashSet<>();
         for (Object[] w : warnings) {
             lines.add((Integer) w[0]);
         }
         editor.setWarningLines(lines);
+    }
+
+    /** ここでは動かせない関数を呼んでいる行（{行, 名前, "not_here"}）。文字列とコメントは見ない。 */
+    private List<Object[]> unavailableCalls(String text) {
+        List<Object[]> out = new ArrayList<>();
+        if (place() == Library.BOTH) return out;
+        var call = java.util.regex.Pattern.compile("(?<![.\\w])([A-Za-z_]\\w*)\\s*\\(");
+        String[] lines = text.split("\n", -1);
+        for (int i = 0; i < lines.length && out.size() < 32; i++) {
+            String code = lines[i].replaceAll("\"([^\"\\\\]|\\\\.)*\"|'([^'\\\\]|\\\\.)*'", "\"\"");
+            int hash = code.indexOf('#');
+            if (hash >= 0) code = code.substring(0, hash);
+            var m = call.matcher(code);
+            while (m.find()) {
+                String name = m.group(1);
+                if (Library.FUNCTIONS.containsKey(name) && !Library.available(name, place())) {
+                    out.add(new Object[] {i + 1, name, "not_here"});
+                }
+            }
+        }
+        return out;
     }
 
     private boolean modified() {
@@ -208,6 +278,8 @@ public final class ProgramEditorScreen extends Screen {
         }
         if (station != null) {
             SinguloNetwork.sendToServer(new SaveProgramPayload(station.containerId, false, source));
+        } else if (controller != null) {
+            SinguloNetwork.sendToServer(new SaveProgramPayload(controller.containerId, false, source));
         } else if (hand != null) {
             if (minecraft.player != null && ProgramCardItem.isCard(minecraft.player.getItemInHand(hand))) {
                 ProgramCardItem.setSource(minecraft.player.getItemInHand(hand), source);   // 手元もすぐ変える
@@ -221,6 +293,7 @@ public final class ProgramEditorScreen extends Screen {
         if (keep) {
             save();
         }
+        watch(false);
         if (minecraft != null) {
             minecraft.setScreen(parent);
         }
@@ -240,13 +313,34 @@ public final class ProgramEditorScreen extends Screen {
 
     /** ステーションのアンドロイドのプログラムを最初から（変えていれば、保存してから。保存でも最初から動く）。 */
     private void restart() {
-        if (station == null || minecraft == null || minecraft.gameMode == null) {
+        if (menu() == null || minecraft == null || minecraft.gameMode == null) {
             return;
         }
         if (modified()) {
             save();
         }
-        minecraft.gameMode.handleInventoryButtonClick(station.containerId, AndroidStationBlockEntity.BUTTON_PROGRAM_RESTART);
+        minecraft.gameMode.handleInventoryButtonClick(menu().containerId, station != null
+                ? AndroidStationBlockEntity.BUTTON_PROGRAM_RESTART : FactoryControllerBlockEntity.BUTTON_RESTART);
+    }
+
+    /** 変数の見張りを頼む・やめる（ステーションか制御ターミナルから開いたとき）。 */
+    private boolean watchingRequested;
+
+    private void watch(boolean on) {
+        Minecraft mc = Minecraft.getInstance();
+        if (menu() == null || mc.gameMode == null || mc.player == null || mc.player.containerMenu != menu() || watchingRequested == on) {
+            return;
+        }
+        watchingRequested = on;
+        mc.gameMode.handleInventoryButtonClick(menu().containerId, station != null
+                ? (on ? AndroidStationBlockEntity.BUTTON_WATCH_ON : AndroidStationBlockEntity.BUTTON_WATCH_OFF)
+                : (on ? FactoryControllerBlockEntity.BUTTON_WATCH_ON : FactoryControllerBlockEntity.BUTTON_WATCH_OFF));
+    }
+
+    @Override
+    public void removed() {
+        watch(false);
+        super.removed();
     }
 
     @Override
@@ -262,7 +356,7 @@ public final class ProgramEditorScreen extends Screen {
     @Override
     public void tick() {
         // ステーションの画面が閉じられた（ステーションが壊れたなど）: 保存先がないので、手元の文はそのままにして知らせる
-        if (station != null && minecraft != null && minecraft.player != null && minecraft.player.containerMenu != station) {
+        if (menu() != null && minecraft != null && minecraft.player != null && minecraft.player.containerMenu != menu()) {
             minecraft.setScreen(null);
             return;
         }
@@ -270,6 +364,10 @@ public final class ProgramEditorScreen extends Screen {
             int status = station.value(AndroidStationBlockEntity.D_PROGRAM);
             boolean running = status == 1 || status == 2 || status == 5;
             editor.setRunningLine(running && !modified() ? station.value(AndroidStationBlockEntity.D_PROGRAM_LINE) : 0);
+        } else if (controller != null) {
+            int status = controller.value(FactoryControllerBlockEntity.D_STATUS);
+            boolean running = status == FactoryControllerBlockEntity.S_RUNNING || status == FactoryControllerBlockEntity.S_WAITING;
+            editor.setRunningLine(running && !modified() ? controller.value(FactoryControllerBlockEntity.D_LINE) : 0);
         }
     }
 
@@ -278,11 +376,13 @@ public final class ProgramEditorScreen extends Screen {
     /** ステーションの場所（巡回路の欄）。{名前, 場所, カード} の並び。手に持って開いたときは空。 */
     private List<Object[]> places() {
         List<Object[]> out = new ArrayList<>();
-        if (station == null) {
+        if (menu() == null) {
             return out;
         }
-        for (int i = 0; i < AndroidStationBlockEntity.ROUTE_SLOTS; i++) {
-            ItemStack card = station.getSlot(AndroidStationBlockEntity.SLOT_ROUTE + i).getItem();
+        int count = station != null ? AndroidStationBlockEntity.ROUTE_SLOTS : FactoryControllerBlockEntity.POINTS;
+        for (int i = 0; i < count; i++) {
+            ItemStack card = station != null ? station.getSlot(AndroidStationBlockEntity.SLOT_ROUTE + i).getItem()
+                    : controller.getSlot(1 + i).getItem();
             BlockPos p = io.github.genichimaruo.singulo.android.work.WorkLocationCardItem.pos(card);
             Component custom = card.hasCustomHoverName() ? card.getHoverName() : null;
             String name = p == null ? null : custom != null ? custom.getString().strip() : "p" + (i + 1);
@@ -294,7 +394,7 @@ public final class ProgramEditorScreen extends Screen {
     /** 呼べる場所の名前（名前と、カードのある欄の p 番号）。手に持って開いたときは p1〜p8。 */
     private List<String> placeNames() {
         List<String> out = new ArrayList<>();
-        if (station == null) {
+        if (menu() == null) {
             for (int i = 1; i <= AndroidStationBlockEntity.ROUTE_SLOTS; i++) {
                 out.add("p" + i);
             }
@@ -492,6 +592,14 @@ public final class ProgramEditorScreen extends Screen {
                 save();
                 return true;
             }
+            if (key == GLFW.GLFW_KEY_F8) {
+                int line = problemLine();
+                if (line > 0) {
+                    editor.jumpTo(line);
+                    closePopup();
+                }
+                return true;
+            }
             if (editor.keyPressed(key, modifiers)) {
                 boolean moved = key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT || key == GLFW.GLFW_KEY_HOME
                         || key == GLFW.GLFW_KEY_END || key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN;
@@ -533,7 +641,7 @@ public final class ProgramEditorScreen extends Screen {
             return true;
         }
         if (my >= height - STATUS && my < height && mx < width / 2.0) {
-            int line = error != null ? error.line() : warnings.isEmpty() ? 0 : (Integer) warnings.get(0)[0];
+            int line = problemLine();
             if (line > 0) {
                 editor.jumpTo(line);
                 setFocused(null);
@@ -565,6 +673,14 @@ public final class ProgramEditorScreen extends Screen {
         search.setFocused(false);
         setFocused(null);                       // ボタンを押したあとも、打った字は欄へ
         return r;
+    }
+
+    /** 飛ぶ先の行: 書き方の誤り、動かしている途中の誤り、気をつける行の順（なければ 0）。 */
+    private int problemLine() {
+        if (error != null) return error.line();
+        int runtime = modified() ? 0 : runtimeErrorLine();
+        if (runtime > 0) return runtime;
+        return warnings.isEmpty() ? 0 : (Integer) warnings.get(0)[0];
     }
 
     private void insertFromList(String text) {
@@ -630,8 +746,12 @@ public final class ProgramEditorScreen extends Screen {
                 String q = search == null ? "" : search.getValue().strip().toLowerCase(Locale.ROOT);
                 for (ProgramHelp.Category cat : ProgramHelp.Category.values()) {
                     List<Row> group = new ArrayList<>();
-                    int color = cat == ProgramHelp.Category.ACTION ? C_ACTION : cat == ProgramHelp.Category.QUERY ? C_QUERY : C_VALUE;
+                    int color = cat == ProgramHelp.Category.ACTION ? C_ACTION : cat == ProgramHelp.Category.QUERY ? C_QUERY
+                            : cat == ProgramHelp.Category.CONTROL ? C_CONTROL : C_VALUE;
                     for (ProgramHelp.Fn f : ProgramHelp.of(cat)) {
+                        if (!Library.available(f.name(), place())) {
+                            continue;                    // ここでは動かせない関数は出さない（手に持って開いたときは全部）
+                        }
                         Component desc = Component.translatable("program.singulo.fn." + f.name());
                         if (!q.isEmpty() && !f.name().contains(q) && !desc.getString().toLowerCase(Locale.ROOT).contains(q)) {
                             continue;
@@ -647,7 +767,7 @@ public final class ProgramEditorScreen extends Screen {
                 }
             }
             case 1 -> {
-                if (station == null) {
+                if (menu() == null) {
                     return out;
                 }
                 for (Object[] p : places()) {
@@ -672,7 +792,14 @@ public final class ProgramEditorScreen extends Screen {
             }
             case 2 -> {
                 for (ProgramHelp.Snippet s : ProgramHelp.SNIPPETS) {
+                    if ((s.place() & place()) == 0) {
+                        continue;                        // ほかの所で動かすひな形（手に持って開いたときは全部）
+                    }
                     List<Component> tip = new ArrayList<>();
+                    if (place() == Library.BOTH) {
+                        tip.add(Component.translatable(s.place() == Library.CONTROLLER ? "gui.singulo.program.snippet.for_controller"
+                                : "gui.singulo.program.snippet.for_android").withStyle(style -> style.withColor(C_CONTROL)));
+                    }
                     tip.add(Component.translatable("gui.singulo.program.snippet." + s.id() + ".desc"));
                     for (String l : s.code().split("\n")) {
                         tip.add(Component.literal(l).withStyle(style -> style.withColor((C_DIM) & 0xFFFFFF)));
@@ -680,20 +807,38 @@ public final class ProgramEditorScreen extends Screen {
                     out.add(new Row(null, s.code(), Component.translatable("gui.singulo.program.snippet." + s.id() + ".title"), C_TEXT, tip, null));
                 }
             }
+            case TAB_OUTPUT -> {
+                for (String l : outputLog()) {
+                    out.add(new Row(null, null, Component.literal("▸ " + l), C_TEXT, List.of(Component.literal(l)), null));
+                }
+            }
             default -> {
-                if (station == null) {
+                if (menu() == null) {
                     return out;
                 }
-                Minecraft mc = Minecraft.getInstance();
-                int unit = station.value(AndroidStationBlockEntity.D_SELECTED);
-                List<String> log = mc.level != null && mc.level.getBlockEntity(station.pos()) instanceof AndroidStationBlockEntity be
-                        ? be.programLog(unit) : List.of();
-                for (String l : log) {
-                    out.add(new Row(null, null, Component.literal("▸ " + l), C_TEXT, List.of(Component.literal(l)), null));
+                for (String v : ProgramWatch.vars(menu().containerId)) {
+                    int eq = v.indexOf(" = ");
+                    MutableComponent text = eq < 0 ? Component.literal(v).withStyle(style -> style.withColor(C_TEXT))
+                            : Component.literal(v.substring(0, eq)).withStyle(style -> style.withColor(C_QUERY)).append(Component.literal(v.substring(eq)).withStyle(style -> style.withColor(C_TEXT)));
+                    out.add(new Row(null, null, text, C_TEXT, List.of(Component.literal(v)), null));
                 }
             }
         }
         return out;
+    }
+
+    /** 最近の say の言葉（ステーションは選んでいるアンドロイドの、制御ターミナルは届いた様子の）。 */
+    private List<String> outputLog() {
+        Minecraft mc = Minecraft.getInstance();
+        if (station != null) {
+            int unit = station.value(AndroidStationBlockEntity.D_SELECTED);
+            return mc.level != null && mc.level.getBlockEntity(station.pos()) instanceof AndroidStationBlockEntity be ? be.programLog(unit) : List.of();
+        }
+        if (controller != null) {
+            var w = ProgramWatch.controller(controller.containerId);
+            return w == null ? List.of() : w.log();
+        }
+        return List.of();
     }
 
     @Nullable
@@ -760,23 +905,26 @@ public final class ProgramEditorScreen extends Screen {
         List<Row> rows = rows();
         int y = listY();
         if (rows.isEmpty()) {
-            String key = tab == 1 && station == null ? "gui.singulo.program.places.hand" : tab == 3 && station == null
-                    ? "gui.singulo.program.output.hand" : tab == 3 ? "gui.singulo.program.output.empty" : "gui.singulo.program.none";
+            String key = tab == 1 && menu() == null ? "gui.singulo.program.places.hand"
+                    : tab == TAB_OUTPUT && menu() == null ? "gui.singulo.program.output.hand"
+                    : tab == TAB_OUTPUT ? "gui.singulo.program.output.empty"
+                    : tab == TAB_WATCH && menu() == null ? "gui.singulo.program.watch.hand"
+                    : tab == TAB_WATCH ? "gui.singulo.program.watch.empty" : "gui.singulo.program.none";
             int ty = y + 2;
             for (FormattedCharSequence l : font.split(Component.translatable(key), w - 8)) {
                 g.drawString(font, l, sx + 4, ty, C_DIM, false);
                 ty += ROW;
             }
         }
-        if (tab == 3 && station != null) {
-            // 出力のタブの頭: 様子（ステーションの画面と同じ文）と、誤りの説明
+        if ((tab == TAB_OUTPUT || tab == TAB_WATCH) && menu() != null) {
+            // 出力・変数のタブの頭: 様子（ステーション・ターミナルの画面と同じ文）と、誤りの説明
             Component status = stationStatus();
-            fit(g, status, sx + 4, y - 1, w - 8, station.value(AndroidStationBlockEntity.D_PROGRAM) == 4 ? C_BAD : C_OK);
+            fit(g, status, sx + 4, y - 1, w - 8, runtimeErrorLine() > 0 ? C_BAD : C_OK);
         }
         int shown = listRows();
         for (int i = listTop; i < rows.size() && i - listTop < shown; i++) {
             Row r = rows.get(i);
-            int ry = y + (i - listTop) * ROW + (tab == 3 ? ROW : 0);
+            int ry = y + (i - listTop) * ROW + ((tab == TAB_OUTPUT || tab == TAB_WATCH) && menu() != null ? ROW : 0);
             if (ry + ROW > bodyBottom()) {
                 break;
             }
@@ -811,6 +959,15 @@ public final class ProgramEditorScreen extends Screen {
     }
 
     private Component stationStatus() {
+        if (controller != null) {
+            var w = ProgramWatch.controller(controller.containerId);
+            int status = controller.value(FactoryControllerBlockEntity.D_STATUS);
+            Component text = Component.translatable("gui.singulo.factory_controller.status." + status, controller.value(FactoryControllerBlockEntity.D_LINE));
+            if (status == FactoryControllerBlockEntity.S_ERROR && w != null) {
+                return text.copy().append(Component.literal(": ")).append(AndroidStationBlockEntity.describeProgramMessage(w.message()));
+            }
+            return text;
+        }
         if (station == null) {
             return Component.empty();
         }
@@ -832,9 +989,14 @@ public final class ProgramEditorScreen extends Screen {
         if (error != null) {
             left = Component.literal("✖ ").append(error.describe());
             color = C_BAD;
+        } else if (!modified() && runtimeErrorLine() > 0) {
+            // 動かしている途中の誤り（クリックか F8 でその行へ）
+            left = Component.literal("✖ ").append(stationStatus());
+            color = C_BAD;
         } else if (!warnings.isEmpty()) {
             Object[] w = warnings.get(0);
-            left = Component.literal("⚠ ").append(Component.translatable("gui.singulo.program.warn.no_point", w[0], w[1]));
+            String key = w.length > 2 ? "gui.singulo.program.warn." + w[2] : "gui.singulo.program.warn.no_point";
+            left = Component.literal("⚠ ").append(Component.translatable(key, w[0], w[1]));
             color = C_WARN;
         } else {
             left = Component.literal("✔ ").append(Component.translatable("gui.singulo.program.ok"));
@@ -849,9 +1011,8 @@ public final class ProgramEditorScreen extends Screen {
         if (mouseY >= y && mouseX < 6 + leftMax && font.width(left) > leftMax) {
             tip.add(left);
         }
-        if (station != null && minecraft != null && minecraft.level != null
-                && minecraft.level.getBlockEntity(station.pos()) instanceof AndroidStationBlockEntity be) {
-            List<String> log = be.programLog(station.value(AndroidStationBlockEntity.D_SELECTED));
+        if (menu() != null) {
+            List<String> log = outputLog();
             if (!log.isEmpty()) {
                 Component said = Component.literal("▸ " + log.get(log.size() - 1));
                 fit(g, said, width / 2, y + 3, whereX - width / 2 - 8, C_TEXT);

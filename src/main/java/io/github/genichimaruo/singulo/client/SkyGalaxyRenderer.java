@@ -2,6 +2,8 @@ package io.github.genichimaruo.singulo.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.genichimaruo.singulo.genesis.GalaxySkyLayout;
+import io.github.genichimaruo.singulo.genesis.GalaxyTraits;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.client.Minecraft;
@@ -17,7 +19,8 @@ import org.joml.Vector3f;
 
 /**
  * 創世炉が生んだ銀河を、オーバーワールドの夜空に描く。空のすぐ後（地形より前）に、星と同じ回り方で描くので、
- * 地形や雲の向こうに見え、夜とともに昇って沈む。昼と雨のあいだは見えない。
+ * 地形や雲の向こうに見え、夜とともに昇って沈む。昼と雨のあいだは見えない。並び（月と重ならない・銀河どうしが離れる）は
+ * {@link io.github.genichimaruo.singulo.genesis.GalaxySkyLayout} が決める。
  */
 final class SkyGalaxyRenderer {
     private SkyGalaxyRenderer() {}
@@ -53,15 +56,16 @@ final class SkyGalaxyRenderer {
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         RenderType type = RenderType.eyes(FxDraw.WHITE);
         VertexConsumer vc = buffers.getBuffer(type);
+        int[] slots = GalaxySkyLayout.slots(seeds);
         for (int i = 0; i < seeds.size(); i++) {
             long seed = seeds.get(i);
             int traits = ClientGalaxies.traits(i);
             Random rnd = new Random(seed ^ 0x51D3A1L);
-            // 真夜中に頭の上あたりへ来る向き（星の球の -Y のまわり）
-            Vec3 dir = new Vec3((rnd.nextFloat() - 0.5) * 1.3, -1, (rnd.nextFloat() - 0.5) * 1.1).normalize();
+            // 星の球の上の席（月のまわりの2重の輪。真夜中に頭の上のあたり）
+            Vec3 dir = GalaxySkyLayout.direction(seed, slots[i]);
             float appear = ClientGalaxies.appear(seed);
-            float radius = dist * (0.16F + rnd.nextFloat() * 0.06F) * (0.5F + 0.5F * appear)
-                    * (io.github.genichimaruo.singulo.genesis.GalaxyTraits.grand(traits) ? 1.5F : 1F);   // ネザースターの大きな銀河
+            float radius = dist * (float) GalaxySkyLayout.size(seed) * (0.5F + 0.5F * appear)
+                    * (GalaxyTraits.grand(traits) ? (float) GalaxySkyLayout.GRAND_SCALE : 1F);   // ネザースターの大きな銀河
             GalaxyDraw.Shape shape = GalaxyDraw.shape(seed, traits);
             // 円盤はこちらを向き、種ごとに傾く
             Quaternionf tilt = new Quaternionf().rotationTo(0, 1, 0, (float) -dir.x, (float) -dir.y, (float) -dir.z)

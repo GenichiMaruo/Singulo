@@ -440,13 +440,21 @@ public final class EnergyNetwork {
         long received = LongEnergyStorage.receive(receiver,wanted,true);
         long paid = Math.min(budget,chargeFor(received, path.efficiency));
         if (paid <= 0) return 0;
-        if (!simulate) {
-            if (!offered) {
-                paid = extract(supplier,paid,false);
-                received = Math.min(received,delivered(paid, path.efficiency));
+        var inlet = cables.get(source.node.pos);
+        if (!offered && inlet.pullPending()) return 0;
+        if (!simulate && offered) {
+            received = LongEnergyStorage.receive(receiver, received, false);
+            paid = Math.min(paid, chargeFor(received, path.efficiency));
+        } else if (!simulate) {
+            inlet.pulling = true;
+            try {
+                long extracted = extract(supplier, paid, false);
+                received = LongEnergyStorage.receive(receiver, Math.min(received, delivered(extracted, path.efficiency)), false);
+                paid = Math.min(extracted, chargeFor(received, path.efficiency));
+                inlet.retainPower(extracted - paid);
+            } finally {
+                inlet.pulling = false;
             }
-            received = LongEnergyStorage.receive(receiver,received,false);
-            if (offered) paid = Math.min(paid,chargeFor(received, path.efficiency));
         }
         return recordTransfer(s, source, target, path, paid, received, simulate);
     }
@@ -503,6 +511,7 @@ public final class EnergyNetwork {
 
     public static void onServerTick(ServerTickEvent event) {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+        CableBlockEntity.retryPower(event.getServer());
         for (var levels = HANDOVER.entrySet().iterator(); levels.hasNext();) {
             var e = levels.next();
             Level level = e.getKey();

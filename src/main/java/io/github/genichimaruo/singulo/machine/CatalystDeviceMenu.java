@@ -6,14 +6,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 
 /** 触媒装置の画面。触媒スロットと（装置によって）燃料か許可証のスロット、状態表示。 */
-public class CatalystDeviceMenu extends AbstractContainerMenu {
+public class CatalystDeviceMenu extends BlockEntityMenu {
     /** 触媒スロット（右上）。状態はアイコンと値で出すので、画面は標準の高さ。 */
     public static final int SLOT_X = 130;
     public static final int HEIGHT = 166;
@@ -31,7 +31,7 @@ public class CatalystDeviceMenu extends AbstractContainerMenu {
 
     public CatalystDeviceMenu(int containerId, Inventory inventory, BlockPos pos, CatalystDeviceBlockEntity.Kind kind,
                               IItemHandler slot, IItemHandler spent, SyncedInts data) {
-        super(SinguloMenus.CATALYST_DEVICE.get(), containerId);
+        super(SinguloMenus.CATALYST_DEVICE.get(), containerId, inventory, pos);
         this.pos = pos;
         this.kind = kind;
         this.data = data;
@@ -93,6 +93,7 @@ public class CatalystDeviceMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (!stillValid(player)) return false;
         if (id == BUTTON_POWER && player.level().getBlockEntity(pos) instanceof CatalystDeviceBlockEntity device) {
             device.togglePower();
             return true;
@@ -117,7 +118,7 @@ public class CatalystDeviceMenu extends AbstractContainerMenu {
             if (!moveItemStackTo(stack, device, slots.size(), true)) {
                 return ItemStack.EMPTY;
             }
-        } else if (!moveItemStackTo(stack, 0, device, false)) {
+        } else if (!moveItemStackTo(stack, 0, spentIndex(), false)) {
             return ItemStack.EMPTY;
         }
         if (stack.isEmpty()) {
@@ -130,6 +131,7 @@ public class CatalystDeviceMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (!super.stillValid(player)) return false;
         return io.github.genichimaruo.singulo.multiblock.Blueprints.withinMenuReach(player, pos)
                 && player.level().getBlockEntity(pos) instanceof CatalystDeviceBlockEntity;
     }

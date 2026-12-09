@@ -67,16 +67,18 @@ public final class SinguloClient {
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOW, GravitationalLensing::afterTranslucentTerrain);
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGHEST, AndroidWeaponLight::onRenderStage);
         MinecraftForge.EVENT_BUS.addListener(WeaponTerrainHook::onRenderStage);
-        MinecraftForge.EVENT_BUS.addListener(GravitationalLensing::onRenderGui);
-        MinecraftForge.EVENT_BUS.addListener(HologramRenderer::onRenderStage);
-        MinecraftForge.EVENT_BUS.addListener(HologramRenderer::chunkLoaded);
         MinecraftForge.EVENT_BUS.addListener(NineTailsLight::join);
         MinecraftForge.EVENT_BUS.addListener(NineTailsLight::leave);
         MinecraftForge.EVENT_BUS.addListener(NineTailsLight::renderWorld);
+        MinecraftForge.EVENT_BUS.addListener(GravitationalLensing::onRenderGui);
+        MinecraftForge.EVENT_BUS.addListener(HologramRenderer::onRenderStage);
+        MinecraftForge.EVENT_BUS.addListener(HologramRenderer::chunkLoaded);
         MinecraftForge.EVENT_BUS.addListener(SurveyRenderer::onRenderStage);
         MinecraftForge.EVENT_BUS.addListener(PipeSurveyRenderer::render);
         MinecraftForge.EVENT_BUS.addListener(PipeSurveyRenderer::hud);
         MinecraftForge.EVENT_BUS.addListener(PipeSurveyRenderer::clear);
+        MinecraftForge.EVENT_BUS.addListener(DiagnosticsRenderer::render);
+        MinecraftForge.EVENT_BUS.addListener(DiagnosticsRenderer::hud);
         MinecraftForge.EVENT_BUS.addListener(SkyGalaxyRenderer::onRenderStage);
         MinecraftForge.EVENT_BUS.addListener(ArsenalNotice::onLogin);
         MinecraftForge.EVENT_BUS.addListener(ArsenalNotice::onLogout);
@@ -107,6 +109,11 @@ public final class SinguloClient {
     }
 
     static void clearWorldState() {
+        io.github.genichimaruo.singulo.forge.JetForgeClientIndex.clear();
+        JetForgeEffects.clear();
+        AndroidWeaponLight.clear();
+        GlowDepth.clear();
+        GravitationalLensing.clear();
         NineTailsLight.clear();
         WeaponTransparency.clear();
         ShapeCache.clear();
@@ -115,6 +122,11 @@ public final class SinguloClient {
         BlackHoleAmbience.reset();
         MachineSounds.reset();
         BossSounds.reset();
+        LureBeaconScreen.clearLog();
+        ProgramWatch.clear();
+        DiagnosticsRenderer.clear();
+        PipeSurveyRenderer.reset();
+        GalaxyDraw.clear();
     }
 
     /** 型として使っている残響の欠片（バニラのアイテム）に使用回数を出す。Singulo のアイテムには説明と作り方・使い道を出す。 */
@@ -191,6 +203,7 @@ public final class SinguloClient {
         event.registerEntityRenderer(SinguloEntities.KATANA_ANDROID.get(), ctx -> new AndroidRenderer(ctx, AndroidRenderer.Variant.KATANA));
         event.registerEntityRenderer(SinguloEntities.SPARK_ANDROID.get(), ctx -> new AndroidRenderer(ctx, AndroidRenderer.Variant.SPARK));
         event.registerEntityRenderer(SinguloEntities.SHIFT_ANDROID.get(), ctx -> new AndroidRenderer(ctx, AndroidRenderer.Variant.SHIFT));
+        event.registerEntityRenderer(SinguloEntities.MEDIC_ANDROID.get(), ctx -> new AndroidRenderer(ctx, AndroidRenderer.Variant.MEDIC));
         event.registerEntityRenderer(SinguloEntities.ANDROID_CRESCENT.get(), AndroidCrescentRenderer::new);
         event.registerEntityRenderer(SinguloEntities.ANDROID_LASER.get(), AndroidLaserRenderer::new);
         event.registerEntityRenderer(SinguloEntities.HORIZON_WARDEN.get(), HorizonWardenRenderer::new);
@@ -245,6 +258,16 @@ public final class SinguloClient {
                 TiplerCylinderRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.GENESIS_CORE.get(),
                 GenesisCoreRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.GALAXY_PROJECTOR.get(),
+                GalaxyProjectorRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.GRAVITY_LIFT.get(),
+                GravityLiftRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.STANDBY_DOCK.get(),
+                StandbyDockRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.OBSERVATORY.get(),
+                ObservatoryRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.HOLO_SIGN.get(),
+                HoloSignRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.DEGENERATE_FURNACE.get(),
                 DegenerateFurnaceRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.DEGENERATE_COMPACTOR_CONTROLLER.get(),
@@ -282,13 +305,16 @@ public final class SinguloClient {
         event.registerLayerDefinition(AndroidModel.KATANA_LAYER, () -> AndroidModel.createLayer(AndroidRenderer.Variant.KATANA));
         event.registerLayerDefinition(AndroidModel.SPARK_LAYER, () -> AndroidModel.createLayer(AndroidRenderer.Variant.SPARK));
         event.registerLayerDefinition(AndroidModel.SHIFT_LAYER, () -> AndroidModel.createLayer(AndroidRenderer.Variant.SHIFT));
+        event.registerLayerDefinition(AndroidModel.MEDIC_LAYER, () -> AndroidModel.createLayer(AndroidRenderer.Variant.MEDIC));
         event.registerLayerDefinition(HorizonWardenRenderer.LAYER, HorizonWardenRenderer::createLayer);
     }
 
     private static void registerScreens() {
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.COSMIC.get(), CosmicScreen::new);
+        net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.PORTABLE_PRINTER.get(), PortablePrinterScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.MACHINE.get(), MachineScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.THERMOELECTRIC_GENERATOR.get(), ThermoelectricGeneratorScreen::new);
+        net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.GRAVITY_LIFT.get(), GravityLiftScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.GENERATOR_SLOTS.get(), GeneratorSlotsScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.CATALYST_DEVICE.get(), CatalystDeviceScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.PENROSE_REACTOR.get(), PenroseReactorScreen::new);
@@ -297,18 +323,19 @@ public final class SinguloClient {
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.DEVICE.get(), DeviceScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.GENESIS_CORE.get(), GenesisCoreScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.ANDROID_STATION.get(), AndroidStationScreen::new);
-        net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.ANDROID_UPGRADE_BENCH.get(), AndroidUpgradeBenchScreen::new);
-        net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.LURE_BEACON.get(), LureBeaconScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.ANDROID.get(), AndroidScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.ANDROID_WORK_CONSOLE.get(), WorkConsoleScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.ANDROID_RECIPE_RACK.get(), RecipeRackScreen::new);
+        net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.FACTORY_CONTROLLER.get(), FactoryControllerScreen::new);
+        net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.OBSERVATORY.get(), ObservatoryScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.ANDROID_DELIVERY_PORT.get(), DeliveryPortScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.RGB_DYE_STATION.get(), RgbDyeStationScreen::new);
+        net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.ANDROID_UPGRADE_BENCH.get(), AndroidUpgradeBenchScreen::new);
+        net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.LURE_BEACON.get(), LureBeaconScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.FOOD_PRINTER.get(), FoodPrinterScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.ANDROID_SUPPLY_PORT.get(), SupplyPortScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.DRONE_STATION.get(), DroneStationScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.DRONE_PORT.get(), DronePortScreen::new);
-
     }
 
     /** 作業位置カードとレシピカードは、シフトを押している間、中身の絵を重ねて見せる。 */

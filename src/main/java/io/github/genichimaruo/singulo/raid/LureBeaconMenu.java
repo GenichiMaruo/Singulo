@@ -9,7 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+import io.github.genichimaruo.singulo.machine.BlockEntityMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
@@ -20,7 +20,7 @@ import net.minecraftforge.items.SlotItemHandler;
  * 誘引ビーコンの画面（0.25.0）。左に誘引触媒の枠、まんなかに防衛戦のようす（波・ビーコンの耐久・次の波の数・次の波まで）、
  * 右にボタン（起動／撤収と、降下範囲のホログラムの切り替え）。その下に報酬の枠（2段。取り出すだけ）。
  */
-public class LureBeaconMenu extends AbstractContainerMenu {
+public class LureBeaconMenu extends BlockEntityMenu {
     public static final int WIDTH = 176, HEIGHT = 250;
     public static final int CATALYST_X = 14, CATALYST_Y = 28;
     public static final int STATS_X = 40, STATS_Y = 24;
@@ -41,7 +41,7 @@ public class LureBeaconMenu extends AbstractContainerMenu {
     private final SyncedInts data;
 
     public LureBeaconMenu(int id, Inventory inventory, BlockPos pos, IItemHandler catalyst, IItemHandler rewards, SyncedInts data) {
-        super(SinguloMenus.LURE_BEACON.get(), id);
+        super(SinguloMenus.LURE_BEACON.get(), id, inventory, pos);
         this.pos = pos;
         this.data = data;
         addSlot(new SlotItemHandler(catalyst, 0, CATALYST_X, CATALYST_Y) {
@@ -89,6 +89,7 @@ public class LureBeaconMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (!stillValid(player)) return false;
         if (player instanceof ServerPlayer sp && player.level() instanceof ServerLevel level
                 && level.getBlockEntity(pos) instanceof LureBeaconBlockEntity beacon) {
             beacon.press(level, sp, id);
@@ -118,6 +119,7 @@ public class LureBeaconMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (!super.stillValid(player)) return false;
         return io.github.genichimaruo.singulo.multiblock.Blueprints.withinMenuReach(player, pos)
                 && player.level().getBlockEntity(pos) instanceof LureBeaconBlockEntity;
     }

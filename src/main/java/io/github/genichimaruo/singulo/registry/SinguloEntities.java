@@ -134,6 +134,10 @@ public final class SinguloEntities {
     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.ShiftAndroid>> SHIFT_ANDROID = REGISTER.register(
             "shift_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.ShiftAndroid::new, MobCategory.MONSTER)
                     .sized(0.55F, 1.65F).clientTrackingRange(10).build(Singulo.id("shift_android").toString()));
+    /** 支援型アンドロイド「メリス」（0.26.0。拠点防衛戦の報酬のメモリから印刷する）。 */
+    public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.MedicAndroid>> MEDIC_ANDROID = REGISTER.register(
+            "medic_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.MedicAndroid::new, MobCategory.MONSTER)
+                    .sized(0.55F, 1.65F).clientTrackingRange(10).build(Singulo.id("medic_android").toString()));
     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.SaberAndroid>> SABER_ANDROID = REGISTER.register(
             "saber_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.SaberAndroid::new, MobCategory.MONSTER)
                     .sized(0.55F, 1.65F).clientTrackingRange(10).build(Singulo.id("saber_android").toString()));
@@ -178,6 +182,7 @@ public final class SinguloEntities {
         event.put(KATANA_ANDROID.get(), io.github.genichimaruo.singulo.android.KatanaAndroid.createAttributes().build());
         event.put(SPARK_ANDROID.get(), io.github.genichimaruo.singulo.android.SparkAndroid.createAttributes().build());
         event.put(SHIFT_ANDROID.get(), io.github.genichimaruo.singulo.android.ShiftAndroid.createAttributes().build());
+        event.put(MEDIC_ANDROID.get(), io.github.genichimaruo.singulo.android.MedicAndroid.createAttributes().build());
         event.put(SECURITY_DRONE.get(), SecurityDrone.createAttributes().build());
         event.put(CARGO_DRONE.get(), io.github.genichimaruo.singulo.drone.CargoDrone.createAttributes().build());
         event.put(HORIZON_WARDEN.get(), HorizonWarden.createAttributes().build());

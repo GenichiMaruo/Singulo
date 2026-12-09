@@ -505,7 +505,9 @@ public class GravityRemnant extends RuinBoss {
 
     @Override
     public void die(DamageSource source) {
+        boolean wasDead = dead;
         super.die(source);
+        if (wasDead || !dead) return;
         entityData.set(FLIP, 0);
         entityData.set(GATHER, 0);
         if (level() instanceof ServerLevel) {

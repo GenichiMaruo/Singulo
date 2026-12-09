@@ -78,7 +78,10 @@ from logistics_content import PIPES, CAPSULES, CUSTOM  # noqa: E402
 from food_content import CUSTOM_BLOCKS as _FOOD_CUSTOM  # noqa: E402
 CUSTOM = CUSTOM | _FOOD_CUSTOM
 from raid_models import CUSTOM_BLOCKS as _RAID_CUSTOM  # noqa: E402
-CUSTOM = CUSTOM | _RAID_CUSTOM
+from control_models import CUSTOM_BLOCKS as _CONTROL_CUSTOM  # noqa: E402
+from astro_models import CUSTOM_BLOCKS as _ASTRO_CUSTOM  # noqa: E402
+from infra_models import CUSTOM_BLOCKS as _INFRA_CUSTOM  # noqa: E402
+CUSTOM = CUSTOM | _RAID_CUSTOM | _CONTROL_CUSTOM | _ASTRO_CUSTOM | _INFRA_CUSTOM
 CATALYST_MINUTES = {'ミュオン触媒': 20, 'BE凝縮触媒': 30, '時間結晶触媒': 45, 'シンギュラリティ・コア': 60}
 
 
@@ -99,7 +102,7 @@ def stage_of(name):
             '遺構の照明（紅）': 5, '番人の投影核': 3, '縮退核': 4, '精密アクチュエーター': 4, '融合回路': 4, '携帯ジャマー': 4, '残響の断章': 5, '重力の断章': 5, '地平線の断章': 5,
             '渦の断章': 5, '記録者の光輪': 5, '残光の翼': 5, '小型クリスタルメモリ（光刃型）': 2, '小型クリスタルメモリ（鞭型）': 2,
             '小型クリスタルメモリ（光剣型）': 2, '小型クリスタルメモリ（斧型）': 4, '小型クリスタルメモリ（ビット型）': 4,
-            '小型クリスタルメモリ（射撃型）': 4, '小型クリスタルメモリ（放電型）': 5, '小型クリスタルメモリ（換装型）': 4, 'ドローン用クリスタルメモリ': 2,
+            '小型クリスタルメモリ（射撃型）': 4, '小型クリスタルメモリ（放電型）': 5, '小型クリスタルメモリ（換装型）': 4, '小型クリスタルメモリ（支援型）': 3, 'ドローン用クリスタルメモリ': 2,
             'ドローン用クリスタルメモリ（ジェット型）': 3, 'ドローン用クリスタルメモリ（反重力型）': 4}.get(name, 1)
 
 
@@ -243,7 +246,8 @@ def recipe_files(*, write=True):
                     one, _, _ = item_inputs({mat: 1}, name)
                     key_json[ch] = one[0]['ingredient']
                 add(f'crafting/{rid}', {
-                    'type': 'singulo:smes_upgrade' if name == 'SMESモジュール（セルから）' else 'minecraft:crafting_shaped',
+                    'type': {'SMESモジュール（セルから）': 'singulo:smes_upgrade',
+                             'プログラムカード（写し）': 'singulo:program_card_copy'}.get(name, 'minecraft:crafting_shaped'),
                     'category': 'misc',
                     'pattern': [row.ljust(width) for row in rows],
                     'key': key_json,
@@ -968,6 +972,7 @@ UI_LANG = {
     'gui.singulo.android.nickname.katana': ('ルージュ', 'Rouge'),
     'gui.singulo.android.nickname.spark': ('エクレール', 'Eclair'),
     'gui.singulo.android.nickname.shift': ('ルナール', 'Renard'),
+    'gui.singulo.android.nickname.medic': ('メリス', 'Melisse'),
     'gui.singulo.android.rename': ('クリックで名前を変える', 'Click to rename'),
     'gui.singulo.android.dismantle': ('解体する（2回押す）', 'Dismantle (press twice)'),
     'gui.singulo.android.rename.reset': ('名前を元に戻す', 'Reset name'),
@@ -1085,7 +1090,8 @@ UI_LANG = {
     'gui.singulo.glasses.reset': ('戻す', 'Reset'),
     'gui.singulo.glasses.height': ('%s ピクセル', '%s px'),
     'gui.singulo.glasses.title': ('測量メガネの高さ', 'Survey Glasses Height'),
-    'tooltip.singulo.survey_glasses.adjust': ('持ってスニークして使うと、掛ける高さを変えられる', 'Sneak-use while holding it to change how high it sits.'),
+    'tooltip.singulo.survey_glasses.adjust': ('持ってスニークして使うと、掛ける高さと表示を変えられる（掛けたままは N キー）',
+                                              'Sneak-use while holding it to change how high it sits and the view (N while wearing it)'),
     'tooltip.singulo.survey_glasses.height': ('掛ける高さ: %s ピクセル', 'Worn height: %s px'),
     'tooltip.singulo.recipe_card.empty': ('まだ記録していない（作業指令台の「記録」で記録する）', 'Blank: record a recipe in a work console\'s Record tab'),
     'message.singulo.work_location.cleared': ('記録を消した', 'Cleared the record'),
@@ -1304,6 +1310,12 @@ UI_LANG = {
     'gui.singulo.work_console.activity.plant': ('畑づくり中', 'Farming'),
     'gui.singulo.work_console.empty': ('注文できる物がない（資材口とレシピ棚をつなぐ）', 'Nothing to order (link supply ports and recipe racks)'),
     'gui.singulo.work_console.no_orders': ('進行中の注文はない', 'No running orders'),
+    'gui.singulo.work_console.rebuild': ('建て直し', 'Rebuild'),
+    'gui.singulo.work_console.rebuild.tip': ('範囲の誘引ビーコンの建て直しの印を、アンドロイドが元の場所と向きに置き直す。置く物は、ビーコンの報酬の枠にある取り返した物を先に使い、なければ資材の受け渡し場所から取る', "Androids put the blocks marked for rebuilding by a nearby Lure Beacon back in their original place and facing. Items recovered into the beacon's reward slots are used first, then items from the supply points"),
+    'gui.singulo.work_console.rebuild.busy': ('建て直しの注文はもう出ている', 'A rebuild order is already running'),
+    'gui.singulo.work_console.rebuild.no_marks': ('範囲に、建て直しの印のある誘引ビーコンがない', 'No Lure Beacon in range has rebuild marks'),
+    'gui.singulo.work_console.rebuild.no_items': ('置く物が、ビーコンにも資材の受け渡し場所にもない', 'Neither the beacon nor the supply points have the blocks to place'),
+    'gui.singulo.work_console.rebuild.ordered': ('建て直しの注文を出した（%s 個。物がなくてとばした印 %s 個）', 'Rebuild ordered (%s blocks; %s marks skipped for lack of items)'),
     'gui.singulo.work_console.status.0': ('作業中（%s体）', 'Working (%s androids)'),
     'gui.singulo.work_console.status.1': ('素材を待っている', 'Waiting for materials'),
     'gui.singulo.work_console.status.2': ('運べるアンドロイドを待っている', 'Waiting for an android that can carry it'),
@@ -1552,6 +1564,7 @@ UI_LANG = {
     'entity.singulo.katana_android': ('刀型アンドロイド「ルージュ」', 'Katana Android "Rouge"'),
     'entity.singulo.spark_android': ('放電型アンドロイド「エクレール」', 'Spark Android "Eclair"'),
     'entity.singulo.shift_android': ('換装型アンドロイド「ルナール」', 'Shift Android "Renard"'),
+    'entity.singulo.medic_android': ('支援型アンドロイド「メリス」', 'Medic Android "Melisse"'),
     'entity.singulo.android_crescent': ('斬撃波', 'Crescent Slash'),
     'entity.singulo.android_laser': ('光柱', 'Light Pillar'),
     'entity.singulo.horizon_warden': ('ホライズン・ウォーデン', 'Horizon Warden'),
@@ -1732,6 +1745,7 @@ UI_LANG = {
     'item.singulo.katana_android_spawn_egg': ('刀型アンドロイドのスポーンエッグ', 'Katana Android Spawn Egg'),
     'item.singulo.spark_android_spawn_egg': ('放電型アンドロイドのスポーンエッグ', 'Spark Android Spawn Egg'),
     'item.singulo.shift_android_spawn_egg': ('換装型アンドロイドのスポーンエッグ', 'Shift Android Spawn Egg'),
+    'item.singulo.medic_android_spawn_egg': ('支援型アンドロイドのスポーンエッグ', 'Medic Android Spawn Egg'),
     'gui.singulo.detector.result': ('重力波を検出: %s、%s', 'Gravitational waves detected: %s, %s'),
     'gui.singulo.detector.none': ('重力異常は見つからなかった', 'No gravity anomaly found'),
     'gui.singulo.detector.no_power': ('観測には %s FE が必要', 'An observation needs %s FE'),
@@ -1831,10 +1845,12 @@ UI_LANG = {
 
 def lang_files():
     import cosmic_content, logistics_content, food_content, cover_content
-    import decor_content, factory_content, program_content, upgrade_content, raid_content
+    import decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content
+    import infra_content
     ui = UI_LANG.copy()
     for module in (cosmic_content, logistics_content, food_content, cover_content,
-                   decor_content, factory_content, program_content, upgrade_content, raid_content):
+                   decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content,
+                   infra_content):
         duplicates = ui.keys() & module.UI.keys()
         if duplicates:
             raise ValueError(f'{module.__name__}: 重複する翻訳キー: {sorted(duplicates)}')
@@ -1876,7 +1892,8 @@ def lang_files():
     write_json(ASSETS / 'lang' / 'ja_jp.json', dict(sorted(ja.items())))
     write_json(ASSETS / 'lang' / 'en_us.json', dict(sorted(en.items())))
     import localization
-    localization.generate(en)
+    # Validate against the actual legacy output (including Forge tag names).
+    localization.generate(json.loads((ASSETS / "lang" / "en_us.json").read_text(encoding="utf-8")))
 
 
 # ---------------------------------------------------------------- モデル・テクスチャ
@@ -2232,7 +2249,7 @@ def textures():
     save(portable_printer.entity_texture(), te / 'portable_printer.png')
     save(portable_printer.entity_texture(portable_printer.MK2), te / 'portable_printer_2.png')
     for egg in ('blade_android', 'whip_android', 'saber_android', 'axe_android', 'bit_android', 'gunner_android', 'katana_android',
-                'spark_android', 'shift_android'):
+                'spark_android', 'shift_android', 'medic_android'):
         write_json(ASSETS / 'models' / 'item' / f'{egg}_spawn_egg.json', {'parent': 'minecraft:item/template_spawn_egg'})
 
     # 遺構の建材: 同じ白いパネルが黄ばみ、ひび割れ、苔に覆われたもの
@@ -3293,6 +3310,8 @@ SOUNDS = {
     'foundry.laser_fire': ('boss/nine_tails_beam', '溶接レーザーがなぞる', 'Welding laser sweeps', 24),
     'foundry.print': (('block/crafter/craft',), '製造ラインが印刷する', 'Production line prints', 24),
     'foundry.line_break': ('boss/echo_projector_power_down', '製造ラインが止まる', 'Production line breaks', 24),
+    # 対空レーザー塔（0.26.0）: 九尾の光線を高く短く
+    'anti_air.fire': ('boss/nine_tails_beam', '対空レーザーが撃つ', 'Anti-air laser fires', 32),
     'foundry.enrage': ('boss/foundry_enrage', 'ファウンドリが試作機を呼ぶ', 'Foundry calls its prototypes', 32),
     'foundry.death': ('boss/foundry_death', 'ファウンドリが崩れ落ちる', 'Foundry collapses', 32),
     # アンドロイド（0.12.0。バニラの音の代わり）
@@ -3323,6 +3342,12 @@ SOUNDS = {
     'android.spark_supply': ('android/spark_supply', '放電型が仲間へ給電する', 'Spark Android shares power', 12),
     'android.spark_link': ('android/spark_supply', '放電型が電力を注ぎ足す', 'Spark Android lends charge', 16),
     'android.spark_play': (('block/copper_bulb/toggle',), '指先で火花がはじける', 'Fingertip sparks snap', 8),
+    # 支援型（0.26.0）
+    'android.medic_repair': (('block/amethyst/resonate1', 'block/amethyst/resonate2'), '修理ドローンが仲間を直す', 'Repair drone mends an ally', 16),
+    'android.medic_barrier': (('block/beacon/activate',), '支援型が障壁を張る', 'Medic Android raises a barrier', 24),
+    'android.medic_drone': (('block/beehive/exit',), '支援型が修理ドローンを飛ばす', 'Medic Android launches repair drones', 12),
+    'android.medic_rally': (('block/beacon/power1', 'block/beacon/power2', 'block/beacon/power3'), '支援型が仲間を鼓舞する', 'Medic Android rallies allies', 20),
+    'android.medic_prod': ('boss/nine_tails_mortar_land', '癒しの立方体の電撃がはじける', 'Healing cube jolt snaps', 16),
     'ergosphere_leviathan.memory_discharge': ('machine/keraunos_tower_discharge', '残骸から放電が走る', 'Wreck discharges', 32),
     'ergosphere_leviathan.burst': ('boss/horizon_warden_shockwave', '床が裂けて何かが噴き上がる', 'Something bursts from the floor', 64),
     'ergosphere_leviathan.rise': ('boss/ergosphere_leviathan_rise', '大蛇が渦を巻いて昇る', 'The Leviathan spirals upward', 48),
@@ -3444,6 +3469,7 @@ SOUND_PLAYBACK = {
     'ergosphere_leviathan.whip': {'volume': 0.4},
     'foundry.laser_aim': {'pitch': 1.2},
     'foundry.laser_fire': {'volume': 0.65},
+    'anti_air.fire': {'pitch': 1.7, 'volume': 0.45},
     'last_archivist.inhale': {'pitch': 1.25},
     'last_archivist.hurt': {'volume': 0.8},
     'last_archivist.floor_fade': {'volume': 0.65},
@@ -3876,6 +3902,8 @@ def tags():
     blocks_extra5.loot(write_json, DATA)
     import blocks_extra6
     blocks_extra6.loot(write_json, DATA)
+    import control_models
+    control_models.loot(write_json, DATA)   # 制御ターミナル: 下の段だけが落とす（0.26.0）
     import lab_blocks
     lab_blocks.loot(write_json, DATA)
     import building_variants
@@ -4320,7 +4348,8 @@ TAB_GROUPS = [
         'tipler_window', 'tipler_holder',
         'wormhole_generator_core', 'wormhole_generator_shell', 'wormhole_generator_coil',
         'wormhole_generator_focuser', 'wormhole_generator_window', 'wormhole_generator_port',
-        'genesis_core', 'genesis_frame', 'genesis_pylon', 'primordial_seed',
+        'genesis_core', 'genesis_frame', 'genesis_pylon', 'primordial_seed', 'galaxy_projector', 'grand_galaxy_projector',
+        'observatory_core', 'observatory_deck', 'interferometer_arm', 'telescope_mount', 'telescope_tube', 'telescope_objective',
         'jet_forge_core', 'jet_forge_foundation', 'jet_forge_confinement_coil', 'jet_forge_collimator',
         'jet_forge_heat_sink', 'jet_forge_truss', 'jet_forge_levitator', 'jet_forge_collector',
         'collapsar_parallel_cassette',
@@ -4332,7 +4361,7 @@ TAB_GROUPS = [
     ('重力と宇宙の設備', [
         'worldline_anchor', 'inertial_stabilizer', 'gravity_panel_receiver', 'impact_generator_panel',
         'keraunos_tower', 'deep_sea_collector', 'void_collector', 'low_gravity_panel',
-        'high_gravity_panel', 'zero_gravity_block', 'zero_gravity_controller', 'gravitational_wave_detector',
+        'high_gravity_panel', 'zero_gravity_block', 'zero_gravity_controller', 'gravity_lift', 'gravitational_wave_detector',
         'neutrino_observatory', 'probe_station', 'advanced_worldline_anchor', 'halo_collector',
         'gravitational_containment_tank',
     ]),
@@ -4341,9 +4370,10 @@ TAB_GROUPS = [
         'wormhole_port', 'wormhole_seam_upgrade',
     ]),
     ('アンドロイド', [
-        'android_station', 'android_upgrade_bench', 'lure_beacon', 'lure_catalyst_2', 'lure_catalyst_3', 'lure_catalyst_4', 'lure_catalyst_5',
+        'android_station', 'standby_dock', 'android_upgrade_bench', 'lure_beacon', 'lure_catalyst_2', 'lure_catalyst_3', 'lure_catalyst_4', 'lure_catalyst_5',
         'high_threat_lure_catalyst_2', 'high_threat_lure_catalyst_3', 'high_threat_lure_catalyst_4', 'high_threat_lure_catalyst_5',
-        'beam_turret', 'jammer_tower', 'regenerating_armor_wall', 'gravity_well_trap',
+        'stellar_lure_catalyst',
+        'beam_turret', 'jammer_tower', 'anti_air_laser_tower', 'regenerating_armor_wall', 'gravity_well_trap',
         'particle_focus_lens', 'gravity_well_core', 'regenerative_plating', 'jamming_signal_core', 'tactical_composite',
         'android_kit', 'improved_android_kit', 'collapsar_android_kit',
         'android_repair_kit', 'android_charger', 'android_charger_2', 'android_charger_3',
@@ -4351,9 +4381,10 @@ TAB_GROUPS = [
         'android_armor_plate', 'android_armor_plate_2', 'android_armor_plate_3', 'android_weapon_module', 'android_weapon_module_2', 'android_weapon_module_3', 'heavy_strike_module', 'rapid_strike_module', 'drain_module', 'piercing_module', 'frost_module', 'warden_breaker_module',
         'android_memory_blade', 'android_memory_whip', 'android_memory_saber',
         'android_memory_axe', 'android_memory_bit', 'android_memory_gunner', 'android_memory_katana', 'android_memory_spark', 'android_memory_shift',
+        'android_memory_medic',
         'android_work_console', 'android_supply_port', 'android_delivery_port', 'android_recipe_rack',
         'android_workbench', 'advanced_android_workbench', 'quantum_android_workbench',
-        'work_location_card', 'area_card', 'survey_glasses', 'recipe_card', 'procedure_card', 'program_card',
+        'work_location_card', 'area_card', 'survey_glasses', 'recipe_card', 'procedure_card', 'program_card', 'factory_controller',
     ]),
     ('アンドロイドのアップグレード', [
         'android_production_upgrade', 'android_factory_print_unit', 'android_transfer_upgrade',
@@ -4435,7 +4466,7 @@ TAB_GROUPS = [
         'lab_door', 'facility_light', 'emergency_light', 'room_light',
         'lab_rayleigh_panel', 'rayleigh_panel', 'power_conduit', 'lab_reactor_core',
         'lab_reactor_console', 'server_rack', 'lab_terminal', 'android_capsule',
-        'desk_monitor', 'paper_stack', 'trash_bin',
+        'desk_monitor', 'status_lamp', 'holo_sign', 'paper_stack', 'trash_bin',
         'control_cabinet', 'coolant_cladding', 'dial_panel', 'mimic_panel', 'annunciator_panel', 'operator_desk', 'operator_chair',
     ]),
     ('設計図', [
@@ -4471,6 +4502,7 @@ TAB_GROUPS = [
     ('スポーンエッグ', [
         'blade_android_spawn_egg', 'whip_android_spawn_egg', 'saber_android_spawn_egg', 'axe_android_spawn_egg',
         'bit_android_spawn_egg', 'shift_android_spawn_egg', 'gunner_android_spawn_egg', 'katana_android_spawn_egg', 'spark_android_spawn_egg',
+        'medic_android_spawn_egg',
         'security_drone_spawn_egg',
         # ボスのスポーンエッグはタブに出さない（/give でだけ渡す。Java の SinguloItems.HIDDEN）
     ]),
@@ -4918,6 +4950,12 @@ def main():
     food_content.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})
     import raid_models
     raid_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 守りの設備の立体・素材の絵・動くホログラム
+    import control_models
+    control_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 制御ターミナル（0.26.0）
+    import astro_models
+    astro_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 銀河ホロ投影台・天文観測所（0.26.0）
+    import infra_models
+    infra_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 重力リフトほか（0.26.0）
     import cover_content
     cover_content.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})
     import building_variants
@@ -4932,6 +4970,8 @@ def main():
     thermal()
     ruins_data()
     craters_data()
+    import drop_pod_content
+    drop_pod_content.write_all(write_json, DATA, mid)
     java_content()
     java_config()
     # Sodium ignores the vanilla include and uses our dedicated terrain shader integration.

@@ -103,6 +103,7 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
         if (!(level instanceof ServerLevel server)) return null;
         BlockPos pos = worldPosition.relative(face);
         if (!server.isLoaded(pos)) return null;
+        if (server.getBlockEntity(pos) instanceof io.github.genichimaruo.singulo.wormhole.WormholePortBlockEntity port) return port.pipeFluids();
         IFluidHandler handler = Capabilities.get(server, Capabilities.FluidHandler.BLOCK, pos, face.getOpposite());
         if (handler == null && face == intake()) {
             var state = server.getBlockState(pos);

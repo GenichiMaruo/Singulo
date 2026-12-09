@@ -5,7 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
@@ -15,7 +15,7 @@ import net.minecraftforge.items.ItemStackHandler;
  * 入口と出口のスロットを持つ発電機の画面（極低温タービン: 冷媒カートリッジ → 空のカートリッジ、
  * ミュオン触媒核融合炉: ミュオン触媒 → 失活したミュオン触媒）。左に蓄電の目盛り、まん中に状態、右に入口と出口。
  */
-public class GeneratorSlotsMenu extends AbstractContainerMenu {
+public class GeneratorSlotsMenu extends BlockEntityMenu {
     public static final int KIND_TURBINE = 0, KIND_FUSION = 1;
     /** 同期する値: 高温源の温度（K）・出力（×100）・蓄電・蓄電の上限・液体・液体の上限・種類ごとの値（効率% / 触媒の残り‰）・待機中か。 */
     public static final int D_HOT = 0, D_RATE_X100 = 1, D_ENERGY = 2, D_CAPACITY = 3, D_FLUID = 4, D_FLUID_CAP = 5, D_EXTRA = 6,
@@ -29,7 +29,7 @@ public class GeneratorSlotsMenu extends AbstractContainerMenu {
     private final SyncedInts data;
 
     public GeneratorSlotsMenu(int containerId, Inventory inventory, BlockPos pos, int kind, IItemHandler items, SyncedInts data) {
-        super(SinguloMenus.GENERATOR_SLOTS.get(), containerId);
+        super(SinguloMenus.GENERATOR_SLOTS.get(), containerId, inventory, pos);
         this.pos = pos;
         this.kind = kind;
         this.data = data;
@@ -97,6 +97,7 @@ public class GeneratorSlotsMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (!super.stillValid(player)) return false;
         return io.github.genichimaruo.singulo.multiblock.Blueprints.withinMenuReach(player, pos)
                 && player.level().getBlockEntity(pos) instanceof Owner;
     }

@@ -117,6 +117,12 @@ public final class AndroidWeaponLight extends RenderType {
         };
     }
 
+    static boolean terrainQueued() { return queued && !Minecraft.useShaderTransparency(); }
+
+    static void clear() {
+        capturingWeapons = queued = weaponsQueued = lensPending = lensedForTerrain = drawingTerrain = queuedJets = jetsForParticles = false;
+    }
+
     static boolean hasQueuedLayer() {
         return queued && Minecraft.useShaderTransparency();
     }
@@ -155,7 +161,8 @@ public final class AndroidWeaponLight extends RenderType {
         if (!lensPending) return;
         lensPending = false;
         if (Minecraft.useShaderTransparency()) {
-            WeaponTransparency.resolveInto(Minecraft.getInstance().levelRenderer.getItemEntityTarget());
+            var target = Minecraft.getInstance().levelRenderer.getItemEntityTarget();
+            WeaponTransparency.resolveInto(target != null ? target : Minecraft.getInstance().getMainRenderTarget());
             // The remaining effects still draw to vanilla's layer after weapons, as in the normal batch.
             var state = new LegacyGlState();
             try (var bindings = new FramebufferBindings()) {

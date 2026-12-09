@@ -1,15 +1,10 @@
 package io.github.genichimaruo.singulo.drone;
 
-import io.github.genichimaruo.singulo.nativeaccel.NativeAcceleration;
-import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
-import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
-import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.PriorityQueue;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -199,7 +194,7 @@ final class DroneRoute {
         double ceiling = level.getMaxBuildHeight() - 2;
         List<Vec3> out = new ArrayList<>();
         for (int i = 0; i <= n; i = i == n ? n + 1 : Math.min(n, i + 4)) {
-            double y = 0;
+            double y = level.getMinBuildHeight();
             for (int j = Math.max(0, i - RISE_AHEAD); j <= Math.min(n, i + RISE_AHEAD); j++) {
                 y = Math.max(y, want[j]);
             }
@@ -280,7 +275,8 @@ final class DroneRoute {
 
     // ------------------------------------------------------------------ 探す
 
-    private static final int[][] STEPS = {
+    /** Face steps first: {@link #sealedOff} reads only the first six. {@link DroneGridSearch} uses the same order. */
+    static final int[][] STEPS = {
             {1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, -1, 0},
             {1, 0, 1}, {1, 0, -1}, {-1, 0, 1}, {-1, 0, -1},
     };
@@ -294,10 +290,7 @@ final class DroneRoute {
         if (target != null && (outsideRadius(start, target, SEARCH_RADIUS) || sealedOff(level, start, target))) {
             return null;
         }
-        if (NativeAcceleration.available()) {
-            return new NativeDroneSearch(level).search(start, target);
-        }
-        return javaSearch(level, start, target);
+        return new DroneGridSearch(level, start, target, SEARCH_RADIUS, MAX_NODES, FLOOR_GAP, FLOOR_COST).find();
     }
 
     private static boolean outsideRadius(BlockPos a, BlockPos b, int radius) {
@@ -328,97 +321,5 @@ final class DroneRoute {
             }
         }
         return true;
-    }
-
-    @Nullable
-    static List<BlockPos> javaSearch(ServerLevel level, BlockPos start, @Nullable BlockPos target) {
-        var passable = new Long2ByteOpenHashMap();
-        Long2DoubleOpenHashMap best = new Long2DoubleOpenHashMap();
-        Long2LongOpenHashMap parent = new Long2LongOpenHashMap();
-        best.defaultReturnValue(Double.MAX_VALUE);
-        // マスの番号（long）は double に入れると桁が落ちるので、そのまま持つ
-        PriorityQueue<Node> open = new PriorityQueue<>((a, b) -> Double.compare(a.f, b.f));
-        long s = start.asLong();
-        best.put(s, 0);
-        open.add(new Node(heuristic(level, start, target), 0, s));
-        BlockPos.MutableBlockPos n = new BlockPos.MutableBlockPos();
-        BlockPos.MutableBlockPos side = new BlockPos.MutableBlockPos();
-        int visited = 0;
-        while (!open.isEmpty() && visited < MAX_NODES) {
-            Node top = open.poll();
-            long key = top.key;
-            double g = top.g;
-            if (g > best.get(key)) {
-                continue;
-            }
-            visited++;
-            BlockPos p = BlockPos.of(key);
-            if (target != null ? p.equals(target) : sky(level, p)) {
-                List<BlockPos> path = new ArrayList<>();
-                for (long k = key; ; k = parent.get(k)) {
-                    path.add(BlockPos.of(k));
-                    if (k == s) {
-                        break;
-                    }
-                }
-                Collections.reverse(path);
-                return path;
-            }
-            for (int[] d : STEPS) {
-                n.set(p.getX() + d[0], p.getY() + d[1], p.getZ() + d[2]);
-                if (outsideRadius(start, n, SEARCH_RADIUS) || !cachedFree(level, passable, n)) {
-                    continue;
-                }
-                if (d[0] != 0 && d[2] != 0 && (!cachedFree(level, passable, side.set(p.getX() + d[0], p.getY(), p.getZ()))
-                        || !cachedFree(level, passable, side.set(p.getX(), p.getY(), p.getZ() + d[2])))) {
-                    continue;
-                }
-                double ng = g + (d[0] != 0 && d[2] != 0 ? 1.4142 : 1.0) + floorCost(level, passable, n, target);
-                long nk = n.asLong();
-                if (ng < best.get(nk)) {
-                    best.put(nk, ng);
-                    parent.put(nk, key);
-                    open.add(new Node(ng + heuristic(level, n, target), ng, nk));
-                }
-            }
-        }
-        return null;
-    }
-
-    /** 下の空きが FLOOR_GAP マスより少ないマスへの1歩に足す遠回り（目的地のマスそのものには足さない）。 */
-    private static double floorCost(ServerLevel level, Long2ByteOpenHashMap passable, BlockPos p, @Nullable BlockPos target) {
-        if (p.equals(target)) {
-            return 0;
-        }
-        BlockPos.MutableBlockPos below = p.mutable();
-        int gap = 0;
-        while (gap < FLOOR_GAP && cachedFree(level, passable, below.move(0, -1, 0))) {
-            gap++;
-        }
-        return (FLOOR_GAP - gap) * FLOOR_COST;
-    }
-
-    private static boolean cachedFree(ServerLevel level, Long2ByteOpenHashMap passable, BlockPos p) {
-        long key = p.asLong();
-        byte state = passable.get(key);
-        if (state == 0) {
-            state = (byte) (free(level, p) ? 1 : 2);
-            passable.put(key, state);
-        }
-        return state == 1;
-    }
-
-    /** 探す途中のマス（見積もりの合計・ここまでの長さ・マスの番号）。 */
-    private record Node(double f, double g, long key) {}
-
-    /** 残りの見積もり: target までのまっすぐな距離。空を探すときは、その列の空まで上がる高さ（読み込まれていなければ 0）。 */
-    private static double heuristic(ServerLevel level, BlockPos p, @Nullable BlockPos target) {
-        if (target != null) {
-            return Math.sqrt(p.distSqr(target));
-        }
-        if (!level.hasChunk(p.getX() >> 4, p.getZ() >> 4)) {
-            return 0;
-        }
-        return Math.max(0, level.getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()) - p.getY()) * 0.5;
     }
 }

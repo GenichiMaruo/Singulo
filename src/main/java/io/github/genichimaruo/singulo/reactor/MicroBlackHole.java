@@ -91,7 +91,8 @@ public class MicroBlackHole extends Entity {
             int r = (int) Math.ceil(EAT_RADIUS);
             java.util.List<BlockPos> near = new java.util.ArrayList<>();
             for (BlockPos p : BlockPos.betweenClosed(at.offset(-r, -r, -r), at.offset(r, r, r))) {
-                if (Vec3.atCenterOf(p).distanceToSqr(c) > EAT_RADIUS * EAT_RADIUS) {
+                if (!level.isLoaded(p) || ShieldTowerBlockEntity.shielded(level, Vec3.atCenterOf(p), 4)
+                        || Vec3.atCenterOf(p).distanceToSqr(c) > EAT_RADIUS * EAT_RADIUS) {
                     continue;
                 }
                 if (!EventHorizonTargets.edibleBlock(level, p, level.getBlockState(p), true)) {

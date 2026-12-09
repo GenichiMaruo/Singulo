@@ -11,19 +11,40 @@ import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import io.github.genichimaruo.singulo.network.SinguloNetwork;
 import org.lwjgl.glfw.GLFW;
 
-/** キー割り当て。重力操作道具の範囲切り替え（既定 G）。 */
+/** キー割り当て。重力操作道具の範囲切り替え（既定 G）、測量メガネの診断の表示の切り替え（既定 N。掛けているときだけ）。 */
 public final class SinguloKeys {
     public static final KeyMapping TOGGLE_AREA = new KeyMapping("key.singulo.toggle_area", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_G, "key.categories.singulo");
     /** カーソルを合わせた物（画面の外では手に持った物）の、ハンドブックのページを開く。 */
     public static final KeyMapping HANDBOOK = new KeyMapping("key.singulo.handbook_lookup", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_H, "key.categories.singulo");
+    /** 掛けている測量メガネの診断の表示を次へ（0.26.0）。 */
+    public static final KeyMapping SURVEY_MODE = new KeyMapping("key.singulo.survey_mode", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_N, "key.categories.singulo");
 
     private SinguloKeys() {}
 
     static void register(RegisterKeyMappingsEvent event) {
         event.register(TOGGLE_AREA);
         event.register(HANDBOOK);
+        event.register(SURVEY_MODE);
+    }
+
+    /** 掛けている測量メガネの表示を、手元ですぐ変えてサーバーへ送る。 */
+    static void cycleSurveyMode(Minecraft mc) {
+        if (mc.player == null || mc.getConnection() == null) return;
+        var head = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
+        if (!(head.getItem() instanceof io.github.genichimaruo.singulo.android.work.SurveyGlassesItem)) {
+            mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("gui.singulo.glasses.mode.not_worn"), true);
+            return;
+        }
+        int next = (io.github.genichimaruo.singulo.android.work.SurveyGlassesItem.mode(head) + 1)
+                % io.github.genichimaruo.singulo.android.work.SurveyGlassesItem.MODES;
+        io.github.genichimaruo.singulo.android.work.SurveyGlassesItem.setMode(head, next);
+        SinguloNetwork.sendToServer(new io.github.genichimaruo.singulo.network.GlassesModePayload(
+                io.github.genichimaruo.singulo.network.GlassesModePayload.HEAD, next));
+        mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("gui.singulo.glasses.mode.now",
+                net.minecraft.network.chat.Component.translatable("gui.singulo.glasses.mode." + next)), true);
     }
 
     /** 持ち物などの画面で、カーソルを合わせた Singulo の物のハンドブックのページを開く。 */
@@ -73,6 +94,9 @@ public final class SinguloKeys {
         if (right != rightDown && mc.getConnection() != null) {
             rightDown = right;
             SinguloNetwork.sendToServer(new io.github.genichimaruo.singulo.network.ManipulatorInputPayload(true, right));
+        }
+        while (SURVEY_MODE.consumeClick()) {
+            if (mc.screen == null) cycleSurveyMode(mc);
         }
         while (HANDBOOK.consumeClick()) {
             if (mc.player != null && mc.screen == null) {

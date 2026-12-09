@@ -74,7 +74,7 @@ def inspect(repo, run_id, tag, source, loader):
     # 0.24.0 introduced three separate native producers. Require their exact
     # successful jobs. In the Java-only release the native jobs still protect
     # the optional Rust sources independently of the production artifacts.
-    if tuple(map(int, props['mod_version'].split('.'))) >= (0, 24, 0):
+    if (0, 24, 0) <= tuple(map(int, props['mod_version'].split('.'))) < (0, 26, 0):
         expected_jobs |= {'native-linux-aarch64', 'native-macos-aarch64', 'native-windows-x86_64'}
     if len(jobs) != len(expected_jobs) or {j["name"] for j in jobs} != expected_jobs or any(j["conclusion"] != "success" for j in jobs):
         raise RuntimeError("All required validation jobs must have succeeded")
@@ -138,6 +138,10 @@ def promote(metadata, artifact_dir, output, jar_name, source):
                 check_java_only(archive)
             else:
                 check_native_bundle(archive)
+    if tuple(map(int, props['mod_version'].split('.'))) >= (0, 26, 0):
+        from distribution_safety import check_jar
+        with zipfile.ZipFile(jar) as archive:
+            check_jar(archive, jar.name)
     log = one((p for p in root.rglob("latest.log") if "gametest" in p.parts), "GameTest log")
     expected = expected_tests(source)
     expected_count = len(expected)

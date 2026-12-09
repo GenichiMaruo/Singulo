@@ -467,7 +467,10 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
             setChanged();
         }
         if (ignitionCharged && ignitionElapsed >= IGNITION_SEQUENCE_TICKS) {
-            items.extractItem(SLOT_SEED, 1, false);
+            if (!items.isItemValid(SLOT_SEED, items.getStackInSlot(SLOT_SEED)) || items.extractItem(SLOT_SEED, 1, false).isEmpty()) {
+                abortIgnition(level);
+                return;
+            }
             state = State.RUNNING;
             io.github.genichimaruo.singulo.registry.SinguloTriggers.milestoneNear(level, worldPosition, 64, "ignite");
             // ブラックホールができた音（炉心から、遠くまで）
@@ -938,7 +941,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         BlockPos c = center != null ? center : worldPosition.above(Structures.CONTROLLER_BELOW_CENTER);
         java.util.Set<BlockPos> picked = new java.util.LinkedHashSet<>();
         for (BlockPos p : Structures.reactorLayout(c).keySet()) {
-            if (!level.getBlockState(p).isAir()) {
+            if (!p.equals(worldPosition) && level.isLoaded(p) && !level.getBlockState(p).isAir()) {
                 picked.add(p.immutable());
             }
         }
@@ -980,7 +983,9 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         while (collapseDone < n - 1 && collapseDelay(collapseDone, n) <= t) {
             BlockPos p = collapseBlocks.get(collapseDone);
             if (!level.isLoaded(p)) return;
-            if (!level.getBlockState(p).isAir()) {
+            BlockState live = level.getBlockState(p);
+            if (live == collapseState(collapseDone) && EventHorizonTargets.edibleBlock(level, p, live, false)
+                    && !io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.shielded(level, p.getCenter(), 4)) {
                 level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
             collapseDone++;
@@ -1000,13 +1005,20 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         BlockPos c = center != null ? center : worldPosition.above(Structures.CONTROLLER_BELOW_CENTER);
         double m = mass;
         double a = spin;
-        level.setBlock(c, io.github.genichimaruo.singulo.registry.SinguloBlocks.ROGUE_BLACK_HOLE.get().defaultBlockState(), Block.UPDATE_ALL);
-        if (level.getBlockEntity(c) instanceof RogueBlackHoleBlockEntity rogue) {
-            rogue.setCore(m, a);
+        if (EventHorizonTargets.mayLeaveRemnant(level, c)) {
+            level.setBlock(c, io.github.genichimaruo.singulo.registry.SinguloBlocks.ROGUE_BLACK_HOLE.get().defaultBlockState(), Block.UPDATE_ALL);
+            if (level.getBlockEntity(c) instanceof RogueBlackHoleBlockEntity rogue) rogue.setCore(m, a);
         }
         Vec3 core = Vec3.atCenterOf(c);
         level.playSound(null, core.x, core.y, core.z, io.github.genichimaruo.singulo.registry.SinguloSounds.BLACK_HOLE_FORMATION.get(),
                 net.minecraft.sounds.SoundSource.BLOCKS, 4.0F, 0.6F);
+        if (io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.shielded(level, worldPosition.getCenter(), 4)) {
+            collapseStart = -1;
+            state = State.UNFORMED;
+            mass = 0;
+            setChanged();
+            return;
+        }
         // 中身も飲み込まれる
         for (int i = 0; i < SLOTS; i++) {
             items.setStackInSlot(i, ItemStack.EMPTY);
@@ -1416,6 +1428,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
     public void dropContents(Level level) {
         for (int i = 0; i < SLOTS; i++) {
             Block.popResource(level, worldPosition, items.getStackInSlot(i));
+            items.setStackInSlot(i, ItemStack.EMPTY);
         }
     }
 

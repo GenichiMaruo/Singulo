@@ -20,17 +20,21 @@ public record SideConfigPayload(BlockPos pos, int channel, int face, int value) 
     }
 
     static void apply(SideConfigPayload p, Player player) {
-        if (player == null) return;
-            if (p.face < 0 || p.face > MASTER_FACE
-                    || player.distanceToSqr(p.pos.getX() + 0.5, p.pos.getY() + 0.5, p.pos.getZ() + 0.5) > 64
-                    || !(player.level().getBlockEntity(p.pos) instanceof SideConfig.Holder m) || !m.validChannel(p.channel)
-                    || !m.mayConfigure(player)) {
-                return;
-            }
-            if (p.face == MASTER_FACE) {
-                m.setEjectEnabled(p.channel, (p.value & 4) != 0);
-            } else {
-                m.setSide(p.channel, SideConfig.Face.values()[p.face], p.value & 3, (p.value & 4) != 0);
-            }
+        if (player == null || !player.level().isLoaded(p.pos)) return;
+        boolean viewing = player.containerMenu instanceof io.github.genichimaruo.singulo.machine.MachineMenu machine && machine.pos().equals(p.pos)
+                || player.containerMenu instanceof io.github.genichimaruo.singulo.drone.DronePortMenu port && port.pos().equals(p.pos);
+        if (player.isSpectator() || !player.isAlive() || !viewing || !player.containerMenu.stillValid(player)
+                || io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(player.level(), p.pos, player)
+                || p.face < 0 || p.face > MASTER_FACE
+                || player.distanceToSqr(p.pos.getX() + 0.5, p.pos.getY() + 0.5, p.pos.getZ() + 0.5) > 64
+                || !(player.level().getBlockEntity(p.pos) instanceof SideConfig.Holder m) || !m.validChannel(p.channel)
+                || !m.mayConfigure(player)) {
+            return;
+        }
+        if (p.face == MASTER_FACE) {
+            m.setEjectEnabled(p.channel, (p.value & 4) != 0);
+        } else {
+            m.setSide(p.channel, SideConfig.Face.values()[p.face], p.value & 3, (p.value & 4) != 0);
+        }
     }
 }

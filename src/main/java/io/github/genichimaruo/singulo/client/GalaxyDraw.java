@@ -38,6 +38,11 @@ final class GalaxyDraw {
     /** 銀河の見た目の鍵: 種と性質（GalaxyTraits）。 */
     private record Key(long seed, int traits) {}
 
+    /** 覚えている形を手放す（ワールドを出るとき）。 */
+    static void clear() {
+        CACHE.clear();
+    }
+
     static Shape shape(long seed) {
         return shape(seed, 0);
     }
@@ -197,13 +202,24 @@ final class GalaxyDraw {
      */
     static void draw(PoseStack.Pose last, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt, long seed, int traits,
                      float radius, float spin, float brightness, float time, float heat, boolean additive) {
+        draw(last, vc, right, up, tilt, seed, traits, radius, spin, brightness, time, heat, additive, 1);
+    }
+
+    /**
+     * stride ごとに1つの星だけを描く（遠くから見る投影台の像。1なら全部）。間引いたぶん、星を少し大きくして明るさを保つ。
+     */
+    static void draw(PoseStack.Pose last, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt, long seed, int traits,
+                     float radius, float spin, float brightness, float time, float heat, boolean additive, int stride) {
         if (brightness <= 0.003F || radius <= 0.001F) {
             return;
         }
         Shape shape = shape(seed, traits);
         Vector3f p = new Vector3f();
-        float starScale = radius * (1 + heat * 1.5F);
-        for (Star s : shape.stars()) {
+        int step = Math.max(1, stride);
+        float starScale = radius * (1 + heat * 1.5F) * (1 + (step - 1) * 0.3F);
+        Star[] stars = shape.stars();
+        for (int i = 0; i < stars.length; i += step) {
+            Star s = stars[i];
             // 差動回転: 内側ほど速く回る
             float a = s.angle() + spin * (1.6F - s.r());
             float rr = s.r() * radius;

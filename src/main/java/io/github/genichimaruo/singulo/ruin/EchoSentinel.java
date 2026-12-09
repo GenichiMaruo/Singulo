@@ -741,7 +741,9 @@ public class EchoSentinel extends RuinBoss {
 
     @Override
     public void die(DamageSource source) {
+        boolean wasDead = dead;
         super.die(source);
+        if (wasDead || !dead) return;
         entityData.set(LANCE, 0);
         entityData.set(CIRCLE, 0);
         entityData.set(STRIKE, 0);

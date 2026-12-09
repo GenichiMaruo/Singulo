@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  S",
+    " S ",
+    "CLC"
+  ],
+  "key": {
+    "S": {
+      "tag": "forge:plates/steel"
+    },
+    "C": {
+      "item": "singulo:superconducting_coil"
+    },
+    "L": {
+      "item": "singulo:optical_lattice_substrate"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "singulo:interferometer_arm"
+  }
+}

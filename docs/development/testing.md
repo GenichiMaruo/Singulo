@@ -14,20 +14,16 @@ python3 tools/check_release_1201.py --loader neoforge --build-dir build/neoforge
 
 `check_release_1201.py`は、完了件数、ソースから列挙した全テスト名、登録されたテスト名、各成功結果の一致を確認する。結果の不足・重複・余分な結果・途中終了は失敗。製品JARのJavaバージョン・メタデータ・テストコード混入も検査する。部分実行の結果は公開用として受理しない。
 
+製品JARはさらに[`distribution_safety.py`](../../tools/distribution_safety.py)で検査する。単体でも実行できる（`python3 tools/distribution_safety.py build/libs/<JAR>`）。
+
+- ZIPの整合性: 重複エントリ、CRCの不一致、格納・deflate以外の圧縮、絶対パス・`..`を含むパスがない。
+- ネイティブコード: `.dll`・`.so`・`.dylib`・`.jnilib`・`.exe`がなく、名前によらずELF・PE・Mach-Oの内容がない。入れ子のJARも調べる。
+- クラスファイル: すべて最後まで解析でき、`System`・`Runtime`の`load`・`loadLibrary`の参照、`"loadLibrary"`の文字列定数、`native`メソッドがない。
+- `javac`のデバッグ情報: 主要クラス（`Singulo`・`DroneRoute`・`DroneGridSearch`・`JetTubeMesh`）の局所変数のあるメソッドがすべて`LocalVariableTable`と`LineNumberTable`を持ち、JAR全体でも95%以上が`LocalVariableTable`を持つ。配布後の書き換えで消えるため、加工されていないことの確認になる。
+
 GameTestは毎回ワールドと結果JSONを消してから始める。同じ作業ツリーでGameTestを並行起動しない。別実行の結果を残す場合は、次の起動前にログとJSONを別の場所へコピーする。
 
 ## 修正中の短い再検証
-
-### Rustのネイティブライブラリ
-
-CargoがPATHにあると、Gradleは開発機向けのライブラリをビルドし、開発用クラスパスと配布JARに加える。Rustを別の場所に入れた場合は環境変数 `CARGO` に実行ファイルのパスを指定できる。WindowsではMSVCのC++ビルドツールとWindows SDKを使う。
-
-```sh
-cargo test --locked --manifest-path native/Cargo.toml
-bash ./gradlew build -PsinguloNative=true
-```
-
-`-PsinguloNative=true` はRustが使えないときにビルドを停止し、GameTestでJNIの読み込みを検査する。`-PsinguloNative=false` でJavaのみの構成を検査できる。全検証CIの配布JARにはWindowsのx64、LinuxとmacOSのx64・ARM64用のライブラリを収録する。その他の環境ではJava実装で動作する。
 
 ### GameTestの選択
 
@@ -58,20 +54,18 @@ bash ./gradlew -Ploader=forge runGameTestServer -PtestClasses=RecipeIndexGameTes
 
 実行時間の大小は合否条件にしない。キャッシュの再利用、読み取り回数、同じ結果、即時の無効化といった安定した条件を通常の回帰検査に残す。
 
-## ドローン経路探索とジェット鍛造炉のRust実装
+## ドローン経路探索とジェット鍛造炉の高速化
 
-Java 21とCargoを用意して以下を実行すると、現在のOS・CPU向けのライブラリをビルドし、JARに同梱する。WindowsではMSVCのC++ビルドツールとWindows SDKも使用する。通常のゲーム起動には同梱のライブラリを使う。
+0.25.xまでRustで処理していた2か所は、0.26.0からJavaだけで処理する（[設計と測定](../0.26.0/safe-distribution.md)）。以前のJava実装はGameTestに参照実装として残し、新しい実装と照合する。
 
 ```sh
-./gradlew build -PsinguloNative=true
-./gradlew runGameTestServer -PsinguloNative=true -PtestClasses=DronePathGameTests
+./gradlew runGameTestServer -PtestClasses=DronePathGameTests,JetTubeMeshGameTests
+./gradlew runGameTestServer -PtestClasses=DronePathGameTests,JetTubeMeshGameTests -PtestBenchmarks=true
 ```
 
-経路の検査では、密閉した部屋、開け直した戸口、溶岩、空への出口についてJava版とRust版の結果を照合する。描画の検査は既存のcosmicレビューで主ジェットの頂点と陰影を照合する。
-
-Cargoが見つからない環境での通常ビルド、または `-PsinguloNative=false` でのビルドでは、ホスト用ライブラリのコンパイルを省く。ゲーム起動時に対応するライブラリがない場合はJavaで処理する。ライブラリ同梱のJARで両者を比較するには、Javaで測定する起動にJVM引数 `-Dsingulo.disableNative=true` を追加する。
-
-配布用CIではWindows x86-64、Linux x86-64・ARM64、macOS x86-64・ARM64のライブラリを1つのJARにまとめる。
+- 経路: 石・溶岩・水・ハーフブロック・穴のある天井・高さの違う柱を置いた場所で、160組の探索（4組に1組は空への出口）と、密閉した目的地でノード上限まで探す場合が、参照実装とマス単位で同じ道を返す。密閉した部屋、開け直した戸口、溶岩の検査も参照実装と照合する。
+- 描画: 無作為な400本の筒で、頂点の全座標と陰影が参照実装（直接バッファでの展開）とビット単位で一致する。cosmicレビューは従来どおり、昔の輸送フレームの結果と照合する。
+- `-PtestBenchmarks=true`では、同じ入力で両実装の所要時間とスレッドの確保量を`SINGULO_BENCH`の行に出す。合否条件にはしない。
 
 ## 実クライアントの検査
 
@@ -100,6 +94,30 @@ PNGはPillowで読み取る。旧デコーダーとの全RGB値の一致を確�
 
 ```sh
 bash ./gradlew --no-configuration-cache -I tools/review/android-weapon.gradle runClient
+```
+
+一人称の腕は、どのアンドロイドが画面にいても描かれなければならない（Fast/Fancy の武器の層は半透明の地形のまわりで別の描き先を使うため、描き先を戻し忘れると、そのあとの粒子・雲・天気・腕が見えない描き先へ描かれる）。次の検査は、全種類のアンドロイドを1体ずつ視界の左に立たせ、空の手の腕が右下に描かれた完成した画面を、アンドロイドのいない画面と比べる（Fancy と Fabulous。`-PhandGraphics=fancy` で絞れる）。成功ログは `SINGULO_HAND_REVIEW_COMPLETE`、画像は `build/hand-review/screenshots/`。
+
+```sh
+bash ./gradlew --no-configuration-cache -I tools/review/hand.gradle runClient
+```
+
+## 0.26.0 の見本ワールド（手で確かめる）
+
+0.26.0 の追加をすべて、動いている状態で並べたスーパーフラットのワールドを作って開く（GameTest を先に一度実行して `build/gametest/world/level.dat` を作っておく）。ワールドは通常の `run/` の `saves/Singulo-0.26.0-Showcase`。ワールドに印のファイルを残すので、2回目からは組み立てない。作り直すときはフォルダーを消す。
+
+- 画面を開かずに作る: 専用サーバー（`runServer`。サーバーのファイルは `-PserverDir` のフォルダーに置き、`run/` を汚さない）が `run/saves` のワールドを直接開き、開発用のプレイヤー「Dev」（オフラインの UUID）を持ち主にして組み立て（`SINGULO_SHOWCASE_BUILT`）、200 tick 動かしてから保存して止まる（`SINGULO_SHOWCASE_SAVED`）。
+- 作っていなければ、`runClient` で初めて入ったときに組み立てる。どちらでも、初めて入ったときにクリエイティブにして測量メガネを渡し、出発点へ運ぶ。
+
+出発点から東へ通路が伸び、南側に重力リフト・支援型メリス・天文観測所・制御ターミナルと工場モニター・状態表示灯、北側に待機ドック・銀河ホロ投影台・防衛（誘引ビーコン・対空レーザー塔・作業指令台）・軌道落下ポッドと墜落衛星がある。出発点の箱に追加したアイテムがすべて入っている。支援型の展示では、起動しているあいだ仲間が周期的に傷つき、檻の中の的を狙うので、修理ドローン・障壁・鼓舞がいつでも見られる。
+
+重力リフトの展示には、光の見た目の3種類（光の筒・環の列・六角の導管。リフトの画面で選ぶ）を並べる。入ったばかりで支援型の展示の個体がまだ読み込まれていなければ、見つかるまで2秒ごとに探し直す。
+
+```sh
+# 作るだけ（画面を開かない）
+bash ./gradlew --no-configuration-cache -I tools/review/showcase.gradle runServer -PserverDir=build/showcase-server
+# 開く
+bash ./gradlew --no-configuration-cache -I tools/review/showcase.gradle runClient
 ```
 
 ## JEIの配置・素材転送の検査

@@ -42,6 +42,8 @@ DIAGRAMS = {
     'android_armor_plate': 'ABA/ABCBA/ABA',
     # 0.25.0 high-threat lure catalysts: the catalyst in the middle, a cross of tactical composite, the four defense materials on the diagonals.
     **{f'high_threat_lure_catalyst_{n}': 'B/CBD/BBABB/EBF/B' for n in range(2, 6)},
+    # 0.26.0 stellar lure catalyst: the stage 5 high-threat catalyst under an artificial star core, lattice substrates at the sides, stardust at the corners.
+    'stellar_lure_catalyst': 'BCB/DAD/B.B',
     # 0.25.0: the raid's tactical composite (last letter) braces the plate or amplifier core at the sides and corners.
     # Upgraded plates: the previous plate is the core; new plating over the corners or shoulders, coils or collapsar at the sides.
     'android_armor_plate_2': 'BEB/CAC/BDB',

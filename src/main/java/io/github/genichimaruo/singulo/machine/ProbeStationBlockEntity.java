@@ -240,6 +240,7 @@ public class ProbeStationBlockEntity extends CatalystDeviceBlockEntity {
         pending.clear();
         for (int i = 0; i < output.getSlots(); i++) {
             Block.popResource(level, worldPosition, output.getStackInSlot(i));
+            output.setStackInSlot(i, ItemStack.EMPTY);
         }
     }
 

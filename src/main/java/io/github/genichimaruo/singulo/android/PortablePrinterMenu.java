@@ -245,7 +245,7 @@ public class PortablePrinterMenu extends AbstractContainerMenu {
     /** 印刷ボタン: 画面を閉じ、目の前の地面に置いて印刷する。組を選ぶボタン: その組を次に印刷する。 */
     @Override
     public boolean clickMenuButton(Player p, int id) {
-        if (!(p instanceof ServerPlayer sp)) {
+        if (!(p instanceof ServerPlayer sp) || !stillValid(p)) {
             return false;
         }
         ItemStack printer = printer();

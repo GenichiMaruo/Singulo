@@ -21,6 +21,9 @@ public final class SinguloMenus {
 
     public static final Supplier<MenuType<ThermoelectricGeneratorMenu>> THERMOELECTRIC_GENERATOR = REGISTER.register(
             "thermoelectric_generator", () -> IForgeMenuType.create(ThermoelectricGeneratorMenu::client));
+    /** 重力リフト（0.26.0。流れの向き・斜め・道の高さ）。 */
+    public static final Supplier<MenuType<io.github.genichimaruo.singulo.gravity.GravityLiftMenu>> GRAVITY_LIFT = REGISTER.register(
+            "gravity_lift", () -> IForgeMenuType.create(io.github.genichimaruo.singulo.gravity.GravityLiftMenu::client));
     public static final Supplier<MenuType<io.github.genichimaruo.singulo.machine.GeneratorSlotsMenu>> GENERATOR_SLOTS = REGISTER.register(
             "generator_slots", () -> IForgeMenuType.create(io.github.genichimaruo.singulo.machine.GeneratorSlotsMenu::client));
 
@@ -58,7 +61,11 @@ public final class SinguloMenus {
     public static final Supplier<MenuType<io.github.genichimaruo.singulo.android.work.SupplyPortMenu>> ANDROID_SUPPLY_PORT = REGISTER.register(
             "android_supply_port", () -> net.minecraftforge.common.extensions.IForgeMenuType.create(io.github.genichimaruo.singulo.android.work.SupplyPortMenu::client));
     public static final Supplier<MenuType<io.github.genichimaruo.singulo.android.work.RecipeRackMenu>> ANDROID_RECIPE_RACK = REGISTER.register(
-            "android_recipe_rack", () -> net.minecraftforge.common.extensions.IForgeMenuType.create(io.github.genichimaruo.singulo.android.work.RecipeRackMenu::client));
+            "android_recipe_rack", () -> IForgeMenuType.create(io.github.genichimaruo.singulo.android.work.RecipeRackMenu::client));
+    public static final Supplier<MenuType<io.github.genichimaruo.singulo.astro.ObservatoryMenu>> OBSERVATORY = REGISTER.register(
+            "observatory", () -> IForgeMenuType.create(io.github.genichimaruo.singulo.astro.ObservatoryMenu::client));
+    public static final Supplier<MenuType<io.github.genichimaruo.singulo.control.FactoryControllerMenu>> FACTORY_CONTROLLER = REGISTER.register(
+            "factory_controller", () -> IForgeMenuType.create(io.github.genichimaruo.singulo.control.FactoryControllerMenu::client));
 
     public static final Supplier<MenuType<io.github.genichimaruo.singulo.android.AndroidStationMenu>> ANDROID_STATION = REGISTER.register(
             "android_station", () -> IForgeMenuType.create(io.github.genichimaruo.singulo.android.AndroidStationMenu::client));

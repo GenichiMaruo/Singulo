@@ -9,7 +9,7 @@ import tomllib
 import zipfile
 from check_gametests import check, inventory, DEFAULT_NAMESPACES
 
-COUNTS = {'forge': 1219, 'neoforge': 1219}
+COUNTS = {'forge': 1275, 'neoforge': 1275}
 
 
 NATIVE_LIBRARIES = {

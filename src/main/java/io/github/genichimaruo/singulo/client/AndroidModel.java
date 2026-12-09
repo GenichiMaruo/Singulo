@@ -41,6 +41,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     public static final ModelLayerLocation KATANA_LAYER = new ModelLayerLocation(Singulo.id("katana_android"), "main");
     public static final ModelLayerLocation SPARK_LAYER = new ModelLayerLocation(Singulo.id("spark_android"), "main");
     public static final ModelLayerLocation SHIFT_LAYER = new ModelLayerLocation(Singulo.id("shift_android"), "main");
+    public static final ModelLayerLocation MEDIC_LAYER = new ModelLayerLocation(Singulo.id("medic_android"), "main");
 
     final ModelPart root;
     final ModelPart hips;
@@ -846,6 +847,10 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
                 if (android instanceof ShiftAndroid shift) sanpen(shift.cannonPoseTime(t, pt));
             }
             case ShiftAndroid.STATE_PLAY -> shiftPlay(t, age);
+            case io.github.genichimaruo.singulo.android.MedicAndroid.STATE_PROD -> medicProd(t);
+            case io.github.genichimaruo.singulo.android.MedicAndroid.STATE_REPAIR -> medicRepair(t);
+            case io.github.genichimaruo.singulo.android.MedicAndroid.STATE_BARRIER -> medicBarrier(t);
+            case io.github.genichimaruo.singulo.android.MedicAndroid.STATE_RALLY -> medicRally(t);
             default -> {
                 if (axeGrip != null && axeOneHanded(android)) {
                     // 片手持ち: 右手だけで柄を握り、斧を前上がりに担ぐ。左手は歩きに合わせて楽に振る
@@ -1484,6 +1489,60 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     // ------------------------------------------------------------------ 放電型の動き
 
     /** アーク: 右腕を相手へまっすぐ伸ばし、指先から放つ。左手は腰の機械の方へ引く。 */
+    /** 支援型の護身: 右足を踏み込み、照射器の付いた右腕を前へ突き出す。 */
+    private void medicProd(float t) {
+        int prod = io.github.genichimaruo.singulo.android.MedicAndroid.PROD;
+        float k = ease(t / io.github.genichimaruo.singulo.android.MedicAndroid.PROD_HIT) * (1 - ease((t - (prod - 4)) / 4));
+        armR.xRot = Mth.lerp(k, armR.xRot, -1.45F);
+        armR.yRot = Mth.lerp(k, armR.yRot, -0.1F);
+        forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.05F);
+        armL.xRot = Mth.lerp(k, armL.xRot, 0.3F);
+        forearmL.xRot = Mth.lerp(k, forearmL.xRot, -0.7F);
+        torso.yRot += 0.22F * k;
+        head.yRot -= 0.22F * k;
+        legR.xRot = Mth.lerp(k, legR.xRot, -0.45F);
+        legL.xRot = Mth.lerp(k, legL.xRot, 0.3F);
+    }
+
+    /** 支援型の鼓舞: 右手の癒しの立方体を高く掲げ、左手を胸に当てる。 */
+    private void medicRally(float t) {
+        int pose = io.github.genichimaruo.singulo.android.MedicAndroid.RALLY_POSE;
+        float k = ease(t / 5) * (1 - ease((t - (pose - 5)) / 5));
+        armR.xRot = Mth.lerp(k, armR.xRot, -2.75F);
+        armR.zRot = Mth.lerp(k, armR.zRot, 0.15F);
+        forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.05F);
+        armL.xRot = Mth.lerp(k, armL.xRot, -0.7F);
+        armL.zRot = Mth.lerp(k, armL.zRot, -0.3F);
+        forearmL.xRot = Mth.lerp(k, forearmL.xRot, -1.2F);
+        head.xRot -= 0.2F * k;
+    }
+
+    /** 支援型のドローンの送り出し: 右手の立方体を仲間へ向け、左手を胸の前に添える。 */
+    private void medicRepair(float t) {
+        int pose = io.github.genichimaruo.singulo.android.MedicAndroid.REPAIR_POSE;
+        float k = ease(t / 4) * (1 - ease((t - (pose - 4)) / 4));
+        armR.xRot = Mth.lerp(k, armR.xRot, -1.3F + head.xRot);
+        armR.yRot = Mth.lerp(k, armR.yRot, -0.2F);
+        forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.1F);
+        armL.xRot = Mth.lerp(k, armL.xRot, -0.6F);
+        armL.zRot = Mth.lerp(k, armL.zRot, -0.35F);
+        forearmL.xRot = Mth.lerp(k, forearmL.xRot, -1.1F);
+    }
+
+    /** 支援型の障壁: 両腕を前へ広げて掲げ、障壁を押し出す。 */
+    private void medicBarrier(float t) {
+        int pose = io.github.genichimaruo.singulo.android.MedicAndroid.BARRIER_POSE;
+        float k = ease(t / 6) * (1 - ease((t - (pose - 5)) / 5));
+        armR.xRot = Mth.lerp(k, armR.xRot, -1.9F);
+        armR.zRot = Mth.lerp(k, armR.zRot, 0.45F);
+        forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.15F);
+        armL.xRot = Mth.lerp(k, armL.xRot, -1.9F);
+        armL.zRot = Mth.lerp(k, armL.zRot, -0.45F);
+        forearmL.xRot = Mth.lerp(k, forearmL.xRot, -0.15F);
+        torso.xRot -= 0.08F * k;
+        head.xRot -= 0.15F * k;
+    }
+
     private void sparkArc(float t) {
         int arc = SparkAndroid.ARC;
         float k = ease(t / 3) * (1 - ease((t - (arc - 4)) / 4));

@@ -79,9 +79,9 @@ public class GenesisCoreBlock extends BaseEntityBlock {
     public java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder params) {
         java.util.List<ItemStack> drops = super.getDrops(state, params);
         if (params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)
-                instanceof GenesisCoreBlockEntity core && core.remembersUniverse()) {
+                instanceof GenesisCoreBlockEntity core) {
             drops = new java.util.ArrayList<>(drops);
-            drops.replaceAll(s -> s.is(asItem()) ? core.memoryItem(s) : s);
+            if (core.remembersUniverse()) drops.replaceAll(s -> s.is(asItem()) ? core.memoryItem(s) : s);
             if (!core.output().isEmpty()) {
                 drops.add(core.output().copy());
             }

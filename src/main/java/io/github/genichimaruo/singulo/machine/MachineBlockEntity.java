@@ -1491,6 +1491,17 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
         });
     }
 
+    @Override
+    public void setBlockState(BlockState state) {
+        var previous = getBlockState();
+        super.setBlockState(state);
+        if (level != null && !level.isClientSide && previous.hasProperty(AbstractMachineBlock.FACING)
+                && state.hasProperty(AbstractMachineBlock.FACING)
+                && previous.getValue(AbstractMachineBlock.FACING) != state.getValue(AbstractMachineBlock.FACING)) {
+            io.github.genichimaruo.singulo.compat.RegisterCapabilitiesEvent.invalidate(this);
+        }
+    }
+
     boolean packStockOnBreak() {
         for (int i = 0; i < items.getSlots(); i++) {
             ItemStack stack = items.getStackInSlot(i);
@@ -1511,6 +1522,7 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
                 ItemStack packed = new ItemStack(getBlockState().getBlock());
                 net.minecraft.world.item.BlockItem.setBlockEntityData(packed, getType(), saveWithoutMetadata());
                 Block.popResource(level, pos, packed);
+                clearDroppedStock();
             }
             return;
         }
@@ -1527,7 +1539,17 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
         for (ItemStack s : magazine.contents()) {
             Block.popResource(level, pos, s);
         }
+        clearDroppedStock();
         hydrogenLeak(level, pos);
+    }
+
+    private void clearDroppedStock() {
+        for (int i = 0; i < items.getSlots(); i++) items.setStackInSlot(i, ItemStack.EMPTY);
+        if (assemblyGrid != null) {
+            for (int i = 0; i < assemblyGrid.getSlots(); i++) assemblyGrid.setStackInSlot(i, ItemStack.EMPTY);
+        }
+        legacyAssemblyInputs.clear();
+        magazine.clear();
     }
 
     /** テスト用: 最初の出力タンクの中身を決める。 */

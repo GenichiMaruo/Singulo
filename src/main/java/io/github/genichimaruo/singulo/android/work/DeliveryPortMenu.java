@@ -7,12 +7,12 @@ import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+import io.github.genichimaruo.singulo.machine.BlockEntityMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /** アンドロイド納品口の画面。27スロットの箱と、名前（作業指令台で納品先を選ぶときに出る。名前をクリックで変える）。 */
-public class DeliveryPortMenu extends AbstractContainerMenu {
+public class DeliveryPortMenu extends BlockEntityMenu {
     public static final int WIDTH = 176, HEIGHT = 184;
     public static final int BOX_X = 8, BOX_Y = 24, INV_X = io.github.genichimaruo.singulo.machine.GuiFrame.inventoryX(WIDTH),
             INV_Y = io.github.genichimaruo.singulo.machine.GuiFrame.inventoryY(HEIGHT),
@@ -21,7 +21,7 @@ public class DeliveryPortMenu extends AbstractContainerMenu {
     private final BlockPos pos;
 
     public DeliveryPortMenu(int id, Inventory inventory, BlockPos pos, Container box) {
-        super(SinguloMenus.ANDROID_DELIVERY_PORT.get(), id);
+        super(SinguloMenus.ANDROID_DELIVERY_PORT.get(), id, inventory, pos);
         this.pos = pos;
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -79,6 +79,7 @@ public class DeliveryPortMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (!super.stillValid(player)) return false;
         return io.github.genichimaruo.singulo.multiblock.Blueprints.withinMenuReach(player, pos)
                 && player.level().getBlockEntity(pos) instanceof DeliveryPortBlockEntity port && port.mayOperate(player);
     }

@@ -94,6 +94,8 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
     public static final int RECALL_ALL_RANGE = 64;
     /** プログラム: 動き方をプログラムに、受け持つアンドロイドのプログラムを最初から動かし直す。 */
     public static final int BUTTON_MODE_PROGRAM = 18, BUTTON_PROGRAM_RESTART = 19;
+    /** 書く画面の変数の見張りを始める・やめる（0.26.0）。 */
+    public static final int BUTTON_WATCH_ON = 20, BUTTON_WATCH_OFF = 21;
     private static final int SETTINGS_SYNC_INTERVAL = 10;
     private boolean settingsPending, restartPending;
     private long nextSettingsSync;
@@ -304,14 +306,16 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
     private final CompoundTag[] keptWork = new CompoundTag[MAX_UNITS];
 
     /** 倒れたアンドロイドの作業とタンクの中身を預かる。待機中は指令台がない。 */
-    public void keepWork(UUID id, @Nullable BlockPos console, int order, CompoundTag state) {
+    public boolean keepWork(UUID id, @Nullable BlockPos console, int order, CompoundTag state) {
         int unit = unitOf(id);
         if (unit >= 0) {
             keptConsole[unit] = console;
             keptOrder[unit] = order;
             keptWork[unit] = state.copy();
             setChanged();
+            return true;
         }
+        return false;
     }
 
     /** 預かっている持ち物（枠ごと）。 */
@@ -469,6 +473,12 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
     }
 
     /** 枠のアンドロイドが最近 say した言葉（古い順）。 */
+    /** 選んでいるアンドロイドのプログラムの変数（サーバー。書く画面の見張り）。 */
+    java.util.List<String> programWatch() {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel server) || androids[selected] == null) return java.util.List.of();
+        return server.getEntity(androids[selected]) instanceof RuinAndroid a && linkedHere(a) ? a.programWatch() : java.util.List.of();
+    }
+
     public java.util.List<String> programLog(int unit) {
         return programLogs[unit].isEmpty() ? java.util.List.of() : java.util.List.of(programLogs[unit].split("", -1));
     }
@@ -1027,10 +1037,11 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
         }
         for (int i = 0; i < items.getSlots(); i++) {
             Block.popResource(level, worldPosition, items.getStackInSlot(i));
+            items.setStackInSlot(i, ItemStack.EMPTY);
         }
         for (net.minecraft.world.SimpleContainer box : kept) {
             for (int i = 0; i < box.getContainerSize(); i++) {
-                Block.popResource(level, worldPosition, box.getItem(i));
+                Block.popResource(level, worldPosition, box.removeItemNoUpdate(i));
             }
         }
     }

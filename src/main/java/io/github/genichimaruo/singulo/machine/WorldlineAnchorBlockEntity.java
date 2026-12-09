@@ -232,16 +232,26 @@ public class WorldlineAnchorBlockEntity extends CatalystDeviceBlockEntity {
     @Override
     public void onLoad() {
         super.onLoad();
+        unloading = false;
         // 読み込み直したとき、動いていたアンカーは枠を取り直す（再起動しても数が合うように）
         if (level != null && !level.isClientSide && loadedRadius >= 0) {
             claim(true);
         }
     }
 
+    private boolean unloading;
+
+    @Override
+    public void onChunkUnloaded() {
+        unloading = true;
+        super.onChunkUnloaded();
+    }
+
     @Override
     public void setRemoved() {
         if (level != null && !level.isClientSide) {
-            unregister();
+            if (unloading) unregister();
+            else prepareForRelocation();
         }
         super.setRemoved();
     }
@@ -250,6 +260,7 @@ public class WorldlineAnchorBlockEntity extends CatalystDeviceBlockEntity {
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.putInt("radius", loadedRadius);
+        tag.putLong("ticket_pos", worldPosition.asLong());
         tag.putLong("started_at", startedAt);
         if (owner != null) {
             tag.putUUID("owner", owner);
@@ -259,7 +270,7 @@ public class WorldlineAnchorBlockEntity extends CatalystDeviceBlockEntity {
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        loadedRadius = tag.contains("radius") ? tag.getInt("radius") : -1;
+        loadedRadius = tag.contains("radius") && (!tag.contains("ticket_pos") || tag.getLong("ticket_pos") == worldPosition.asLong()) ? tag.getInt("radius") : -1;
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         startedAt = tag.contains("started_at") ? tag.getLong("started_at") : (loadedRadius >= 0 ? 0 : -1);
     }

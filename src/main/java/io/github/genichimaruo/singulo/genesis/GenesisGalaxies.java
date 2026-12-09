@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.genesis;
 
+import io.github.genichimaruo.singulo.network.SinguloNetwork;
 import io.github.genichimaruo.singulo.network.GalaxyPayload;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,6 +48,8 @@ public class GenesisGalaxies extends SavedData {
                 data.traits.remove(0);
             }
             data.setDirty();
+            // 0.26.0: 動いている天文観測所が、銀河の生まれた重力波を記録する
+            io.github.genichimaruo.singulo.astro.SpaceRecords.onGalaxyBorn(server);
         }
         io.github.genichimaruo.singulo.network.SinguloNetwork.sendToAllPlayers(data.payload(true));
     }

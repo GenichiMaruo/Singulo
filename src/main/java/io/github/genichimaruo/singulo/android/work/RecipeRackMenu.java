@@ -5,7 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+import io.github.genichimaruo.singulo.machine.BlockEntityMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
@@ -13,7 +13,7 @@ import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.items.SlotItemHandler;
 
 /** アンドロイドレシピ棚の画面。6行 × [作業位置カード1枚 | レシピカード8枚]。 */
-public class RecipeRackMenu extends AbstractContainerMenu {
+public class RecipeRackMenu extends BlockEntityMenu {
     public static final int WIDTH = 212, HEIGHT = 230;
     /** 左の列（作業位置カード）と、右の8列（レシピカード）の間を少しあける。全体を枠の中央に置く。 */
     public static final int LOC_X = 21, CARD_X = 47, GRID_Y = 22;
@@ -24,7 +24,7 @@ public class RecipeRackMenu extends AbstractContainerMenu {
     private final BlockPos pos;
 
     public RecipeRackMenu(int id, Inventory inventory, BlockPos pos, IItemHandler items) {
-        super(SinguloMenus.ANDROID_RECIPE_RACK.get(), id);
+        super(SinguloMenus.ANDROID_RECIPE_RACK.get(), id, inventory, pos);
         this.pos = pos;
         for (int row = 0; row < RecipeRackBlockEntity.ROWS; row++) {
             for (int col = 0; col < RecipeRackBlockEntity.COLS; col++) {
@@ -82,6 +82,7 @@ public class RecipeRackMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (!super.stillValid(player)) return false;
         return io.github.genichimaruo.singulo.multiblock.Blueprints.withinMenuReach(player, pos)
                 && player.level().getBlockEntity(pos) instanceof RecipeRackBlockEntity rack && rack.mayOperate(player);
     }
