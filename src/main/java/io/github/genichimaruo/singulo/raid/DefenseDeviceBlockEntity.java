@@ -62,6 +62,8 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
     public static final float TURRET_PIVOT_Y = 9.5F / 16, AA_PIVOT_Y = 8F / 16;
     /** 撃った（ブロックの出来事。値は撃った敵のエンティティの番号）。 */
     public static final int EVENT_FIRE = 1;
+    /** ジャマー塔が妨害の波を出した（ブロックの出来事。描画が衝撃波を出し、放射腕を速く回す）。 */
+    public static final int EVENT_PULSE = 2;
     static final int MAX_RECEIVE = 20_000;
 
     /** 設備の種類（保存しない。ブロックの種類で決まる）。 */
@@ -102,6 +104,10 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
     /** クライアント: 描く砲の向きと、最後に回した時刻。 */
     public final float[] clientAim = {Float.NaN, 0};
     public double clientTurnedAt;
+    /** クライアント: ジャマー塔が最後に波を出した時刻（{@link Long#MIN_VALUE} = まだ）と、放射腕の回った角度（度）と、最後に回した時刻。 */
+    public long clientPulseAt = Long.MIN_VALUE;
+    public float clientSpin;
+    public double clientSpunAt = Double.NaN;
     /**
      * 防衛戦の過密の割増（0.25.0）。防衛戦をしているビーコンの {@link LureBeaconBlockEntity#DEVICE_RANGE} 以内に、同じ種類で
      * 電力の入った設備が段階の数（{@link RaidWaves#turretAllowance}・{@link RaidWaves#jammerAllowance}）より多くあると、
@@ -384,6 +390,10 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
 
     @Override
     public boolean triggerEvent(int id, int param) {
+        if (id == EVENT_PULSE) {
+            if (level != null && level.isClientSide) clientPulseAt = level.getGameTime();
+            return true;
+        }
         if (id != EVENT_FIRE) {
             return super.triggerEvent(id, param);
         }
@@ -516,8 +526,9 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
         cooldown = JAMMER_INTERVAL;
         AndroidJam.jamFor(level, c, JAMMER_RADIUS, JAMMER_TICKS);
         level.playSound(null, worldPosition, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.BLOCKS, 0.6F, 1.8F);
-        for (int i = 0; i < 48; i++) {
-            double a = i * Math.PI * 2 / 48;
+        level.blockEvent(worldPosition, getBlockState().getBlock(), EVENT_PULSE, 0);   // 衝撃波は描画が出す（DefenseDeviceRenderer）
+        for (int i = 0; i < 16; i++) {                                                 // 波の届く縁に、少しだけ火花
+            double a = i * Math.PI * 2 / 16;
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x + Math.cos(a) * JAMMER_RADIUS, c.y, c.z + Math.sin(a) * JAMMER_RADIUS, 1, 0, 0.2, 0, 0);
         }
     }

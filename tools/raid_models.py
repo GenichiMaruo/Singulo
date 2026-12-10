@@ -406,11 +406,12 @@ def turret(on):
     return model(tx, parts['base'] + parts['head'] + parts['barrels'], 'raid_panel')
 
 
-def jammer(on):
-    """待ち伏せジャマー塔: 台座、細る胴、光る巻き線の帯2本、帆柱、十字の放射腕、てっぺんの発信球。"""
+def jammer_parts(on):
+    """待ち伏せジャマー塔: 台座、細る胴、光る巻き線の帯2本、帆柱、十字の放射腕、てっぺんの発信球（0.27.0 で動くように分けた）。
+    base は台座から帆柱まで、cross は (8, *, 8) を軸に y で回る十字の放射腕と先の発信点、orb はてっぺんの発信球（脈打って上下する）。"""
     tx = {'panel': 'raid_panel', 'dark': 'raid_dark', 'hazard': 'raid_hazard', 'coil': 'raid_coil',
           'band': 'raid_band_violet' if on else 'raid_glow_violet_off', 'orb': 'raid_glow_violet' if on else 'raid_glow_violet_off'}
-    els = [
+    base = [
         box((2, 0, 2), (14, 2.5, 14), 'panel', per_face={'north': 'hazard', 'east': 'hazard', 'south': 'hazard', 'west': 'hazard'}),
         box((4, 2.5, 4), (12, 9.5, 12), 'dark'),
         box((3, 4, 3), (13, 5.5, 13), 'band', glow=on),
@@ -418,16 +419,25 @@ def jammer(on):
         box((3, 7, 3), (13, 8.5, 13), 'band', glow=on),
         box((5, 9.5, 5), (11, 10.5, 11), 'panel'),
         box((7, 10.5, 7), (9, 15, 9), 'panel'),                        # 帆柱
-        box((3.5, 12, 7.5), (12.5, 12.8, 8.5), 'dark'),                # 放射腕（十字。重ならないよう、2本目は中を空ける）
-        box((7.5, 12, 3.5), (8.5, 12.8, 7.5), 'dark'),
-        box((7.5, 12, 8.5), (8.5, 12.8, 12.5), 'dark'),
+    ]
+    cross = [
+        box((6.8, 11.7, 6.8), (9.2, 13.1, 9.2), 'coil', faces=('north', 'east', 'south', 'west', 'up', 'down')),   # 帆柱を抱く軸受け
+        box((3.5, 12, 7.5), (6.8, 12.8, 8.5), 'dark'),                # 放射腕（十字。重ならないよう、2本目は中を空ける）
+        box((9.2, 12, 7.5), (12.5, 12.8, 8.5), 'dark'),
+        box((7.5, 12, 3.5), (8.5, 12.8, 6.8), 'dark'),
+        box((7.5, 12, 9.2), (8.5, 12.8, 12.5), 'dark'),
         box((3, 11.6, 7.2), (4, 13.2, 8.8), 'orb', glow=on),           # 腕の先の発信点
         box((12, 11.6, 7.2), (13, 13.2, 8.8), 'orb', glow=on),
         box((7.2, 11.6, 3), (8.8, 13.2, 4), 'orb', glow=on),
         box((7.2, 11.6, 12), (8.8, 13.2, 13), 'orb', glow=on),
-        box((6.5, 15, 6.5), (9.5, 16, 9.5), 'orb', glow=on),           # 発信球
     ]
-    return model(tx, els, 'raid_panel')
+    orb = [box((6.5, 15, 6.5), (9.5, 16, 9.5), 'orb', glow=on)]          # 発信球
+    return tx, {'base': base, 'cross': cross, 'orb': orb}
+
+
+def jammer(on):
+    tx, parts = jammer_parts(on)
+    return model(tx, parts['base'] + parts['cross'] + parts['orb'], 'raid_panel')
 
 
 def anti_air_parts(on):
@@ -470,7 +480,7 @@ def anti_air(on):
 
 
 # 動く砲台: ブロックの状態の見た目は台座だけにし、動く部品は描画（DefenseDeviceRenderer）が別のモデルとして描く
-MOVING = {'beam_turret': turret_parts, 'anti_air_laser_tower': anti_air_parts}
+MOVING = {'beam_turret': turret_parts, 'anti_air_laser_tower': anti_air_parts, 'jammer_tower': jammer_parts}
 
 
 def wall(standing):
