@@ -11044,8 +11044,8 @@
     "translation": "軌道空投艙與墜毀衛星"
   },
   "guide.singulo.ruins.facility_imprinter.body": {
-    "source": "Facilities only generate in chunks that have not been made yet. If you explored with an older version and then updated the mod, a newer facility may be missing where it belonged, because that land already existed, and you would have to travel to fresh land to find one.\nA Facility Imprinter creates such a facility once, at the spot where it belonged. Make it on a Precision Assembler for each stage; a higher stage covers more facilities, and its tooltip lists them. It uses what you have just before you face the guardian of that facility.\nHow to use: sneak-use it in the air to choose the facility. Use it in the air to search for a nearby spot (within 1024 blocks) where it is missing; it shows the coordinates, and a light pillar stands there while you hold it. Use it on a block within 4 blocks of the pillar to see the area it would overwrite in red, then sneak-use it again within 30 seconds to overwrite the terrain, builds and inventories there and create the facility. This cannot be undone, so back up the world first.\nIt works only when every chunk of the area is loaded, no other player is inside and nothing there is spawn-protected or shielded. The same players as for the Facility Reconstructor may use it (server setting facilityReconstruction.multiplayerAccess). Each spot works once. Because the facility is placed into existing ground, caves may cut through its walls.",
-    "translation": "設施只會在尚未生成的區塊中出現。如果用舊版本探索後更新了模組，新設施本應出現的位置早已生成，因此不會出現，只能前往遠處的新土地尋找。\n設施轉寫儀可在這樣的位置生成一次設施。依階段在精密組裝台上製作。階段越高，可生成的設施越多，可生成的設施會顯示在物品說明中。材料是挑戰該設施守護者之前就能備齊的物品。\n用法：對空氣潛行使用以選擇設施。對空氣使用會在附近（1024 格）尋找未生成的位置並告知座標，手持期間該處會立起光柱。對光柱 4 格內的方塊使用，會以紅字顯示將被覆蓋的範圍；30 秒內再次潛行使用，即覆蓋該範圍內的地形、建築與容器並生成設施。此操作無法復原，請先備份世界。\n只有當範圍內所有區塊皆已載入、沒有其他玩家、且沒有受重生點保護或護盾保護的位置時才能使用。可使用的玩家與設施重建裝置相同（伺服器設定 facilityReconstruction.multiplayerAccess）。每個位置只能使用一次。由於設施是放入既有地下的，洞穴可能會穿過設施的牆壁。"
+    "source": "Facilities only generate in chunks that have not been made yet. If you explored with an older version and then updated the mod, a newer facility may be missing where it belonged, because that land already existed, and you would have to travel to fresh land to find one.\nA Facility Imprinter creates such a facility once, at the spot where it belonged. Make it on a Precision Assembler for each stage; from stage 3 on, each stage is made from the one below it. A higher stage covers more facilities, and its tooltip lists them. It uses what you have just before you face the guardian of that facility.\nHow to use: sneak-use it in the air to choose the facility. Use it in the air to search for a nearby spot (within 1024 blocks) where it is missing; it shows the coordinates, and a light pillar stands there while you hold it. Use it on a block within 4 blocks of the pillar to see the area it would overwrite in red, then sneak-use it again within 30 seconds to overwrite the terrain, builds and inventories there and create the facility. This cannot be undone, so back up the world first.\nIt works only when every chunk of the area is loaded, no other player is inside and nothing there is spawn-protected or shielded. The same players as for the Facility Reconstructor may use it (server setting facilityReconstruction.multiplayerAccess). Each spot works once. Because the facility is placed into existing ground, caves may cut through its walls.",
+    "translation": "設施只會在尚未生成的區塊中出現。如果用舊版本探索後更新了模組，新設施本應出現的位置早已生成，因此不會出現，只能前往遠處的新土地尋找。\n設施轉寫儀可在這樣的位置生成一次設施。依階段在精密組裝台上製作。從階段3起，需要以低一階段的設施轉寫儀為材料。階段越高，可生成的設施越多，可生成的設施會顯示在物品說明中。材料是挑戰該設施守護者之前就能備齊的物品。\n用法：對空氣潛行使用以選擇設施。對空氣使用會在附近（1024 格）尋找未生成的位置並告知座標，手持期間該處會立起光柱。對光柱 4 格內的方塊使用，會以紅字顯示將被覆蓋的範圍；30 秒內再次潛行使用，即覆蓋該範圍內的地形、建築與容器並生成設施。此操作無法復原，請先備份世界。\n只有當範圍內所有區塊皆已載入、沒有其他玩家、且沒有受重生點保護或護盾保護的位置時才能使用。可使用的玩家與設施重建裝置相同（伺服器設定 facilityReconstruction.multiplayerAccess）。每個位置只能使用一次。由於設施是放入既有地下的，洞穴可能會穿過設施的牆壁。"
   },
   "guide.singulo.ruins.facility_imprinter.title": {
     "source": "Missing facilities (Facility Imprinter)",
@@ -12196,8 +12196,8 @@
     "translation": "製作：工作台（階段1）"
   },
   "howto.singulo.factory_controller": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "製作：工作台（階段3）"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "製作：精密組裝台（階段3）"
   },
   "howto.singulo.fluid_canister": {
     "source": "Made in: Crafting Table (stage 1)",
@@ -19208,8 +19208,8 @@
     "translation": "用於：卡西米爾腔"
   },
   "uses.singulo.ceramic_substrate": {
-    "source": "Used in: Blank Data Card, Cooling Tower Controller, Superconducting Coil, Accelerator Controller, Catalytic Reactor and 20 more",
-    "translation": "用於：空白資料卡、冷卻塔控制器、超導線圈、加速器控制器、催化反應器 等 20 個"
+    "source": "Used in: Blank Data Card, Cooling Tower Controller, Superconducting Coil, Accelerator Controller, Catalytic Reactor and 21 more",
+    "translation": "用於：空白資料卡、冷卻塔控制器、超導線圈、加速器控制器、催化反應器 等 21 個"
   },
   "uses.singulo.cold_atom_trap": {
     "source": "Used in: Cold Atoms",
@@ -19440,8 +19440,8 @@
     "translation": "用於：冷媒罐、液態氦冷媒罐"
   },
   "uses.singulo.entangled_element": {
-    "source": "Used in: Reinforced Backpack Upgrade, Quantum Computing Module, Optical Lattice Substrate, Neutrino Scanner, Inertial Stabilizer and 35 more",
-    "translation": "用途：強化背包升級、量子運算模組、光學晶格基板、微中子掃描器、慣性穩定器 等 35 項"
+    "source": "Used in: Reinforced Backpack Upgrade, Quantum Computing Module, Optical Lattice Substrate, Neutrino Scanner, Inertial Stabilizer and 37 more",
+    "translation": "用途：強化背包升級、量子運算模組、光學晶格基板、微中子掃描器、慣性穩定器 等 37 項"
   },
   "uses.singulo.ergosphere_chapter": {
     "source": "Used in: Awakened Ergosphere Core, Terminus Record, Primordial Seed",
@@ -19454,6 +19454,18 @@
   "uses.singulo.exotic_matter": {
     "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 41 more",
     "translation": "用途：視界匯流排、重力場穩定器、微型黑洞容器、黑洞炸彈、霍金收集器 等 41 項"
+  },
+  "uses.singulo.facility_imprinter_2": {
+    "source": "Used in: Facility Imprinter (Stage 3)",
+    "translation": "用於：設施轉寫儀（階段3）"
+  },
+  "uses.singulo.facility_imprinter_3": {
+    "source": "Used in: Facility Imprinter (Stage 4)",
+    "translation": "用於：設施轉寫儀（階段4）"
+  },
+  "uses.singulo.facility_imprinter_4": {
+    "source": "Used in: Facility Imprinter (Stage 5)",
+    "translation": "用於：設施轉寫儀（階段5）"
   },
   "uses.singulo.fluid_capsule": {
     "source": "Used in: Battery Fluid Capsule",
@@ -19648,8 +19660,8 @@
     "translation": "用於：鉨錠"
   },
   "uses.singulo.nihonium_frame": {
-    "source": "Used in: Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Degenerate Furnace Controller, Autonomous Probe Station and 17 more",
-    "translation": "用於：簡併壓縮爐控制器、卡西米爾腔控制器、時間晶體培育槽、簡併熱爐控制器、自動探測站 等 17 個"
+    "source": "Used in: Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Degenerate Furnace Controller, Autonomous Probe Station and 18 more",
+    "translation": "用於：簡併壓縮爐控制器、卡西米爾腔控制器、時間晶體培育槽、簡併熱爐控制器、自動探測站 等 18 個"
   },
   "uses.singulo.nihonium_ingot": {
     "source": "Used in: Nihonium Plate, Piercing Module",
@@ -19676,8 +19688,8 @@
     "translation": "用於：天文觀測站核心、天文觀測站"
   },
   "uses.singulo.optical_lattice_substrate": {
-    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 38 more",
-    "translation": "用於：大型背包升級、簡併壓縮爐控制器、卡西米爾腔控制器、時間晶體培育槽、相位同步板 等 38 個"
+    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 37 more",
+    "translation": "用於：大型背包升級、簡併壓縮爐控制器、卡西米爾腔控制器、時間晶體培育槽、相位同步板 等 37 個"
   },
   "uses.singulo.packing_crate": {
     "source": "Used in: Battery Packing Crate",

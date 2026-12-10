@@ -2,9 +2,15 @@
   "type": "singulo:machine",
   "station": "precision_assembler",
   "stage": 3,
-  "time": 240,
+  "time": 400,
   "energy": 100,
   "ingredients": [
+    {
+      "ingredient": {
+        "item": "singulo:facility_imprinter_2"
+      },
+      "count": 1
+    },
     {
       "ingredient": {
         "item": "singulo:data_card_quantum_fragment"
@@ -15,11 +21,17 @@
       "ingredient": {
         "item": "singulo:quantum_computing_module"
       },
-      "count": 1
+      "count": 2
     },
     {
       "ingredient": {
         "item": "singulo:superconducting_coil"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "singulo:entangled_element"
       },
       "count": 2
     },
@@ -27,15 +39,15 @@
       "ingredient": {
         "tag": "c:plates/steel"
       },
-      "count": 2
+      "count": 4
     }
   ],
   "shape": [
-    "     ",
-    "  A  ",
-    " CBC ",
-    "  D  ",
-    "  D  "
+    "  B  ",
+    " CDC ",
+    "EDADE",
+    " FDF ",
+    " F F "
   ],
   "result": {
     "id": "singulo:facility_imprinter_3",

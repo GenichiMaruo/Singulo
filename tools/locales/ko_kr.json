@@ -11044,8 +11044,8 @@
     "translation": "궤도 낙하 포드와 추락 위성"
   },
   "guide.singulo.ruins.facility_imprinter.body": {
-    "source": "Facilities only generate in chunks that have not been made yet. If you explored with an older version and then updated the mod, a newer facility may be missing where it belonged, because that land already existed, and you would have to travel to fresh land to find one.\nA Facility Imprinter creates such a facility once, at the spot where it belonged. Make it on a Precision Assembler for each stage; a higher stage covers more facilities, and its tooltip lists them. It uses what you have just before you face the guardian of that facility.\nHow to use: sneak-use it in the air to choose the facility. Use it in the air to search for a nearby spot (within 1024 blocks) where it is missing; it shows the coordinates, and a light pillar stands there while you hold it. Use it on a block within 4 blocks of the pillar to see the area it would overwrite in red, then sneak-use it again within 30 seconds to overwrite the terrain, builds and inventories there and create the facility. This cannot be undone, so back up the world first.\nIt works only when every chunk of the area is loaded, no other player is inside and nothing there is spawn-protected or shielded. The same players as for the Facility Reconstructor may use it (server setting facilityReconstruction.multiplayerAccess). Each spot works once. Because the facility is placed into existing ground, caves may cut through its walls.",
-    "translation": "시설은 아직 만들어지지 않은 청크에만 생성됩니다. 이전 버전으로 탐험한 뒤 모드를 업데이트하면, 새 시설은 원래 자리가 이미 만들어져 있어 생성되지 않고, 멀리 새 땅까지 가야 찾을 수 있습니다.\n시설 전사기는 그런 자리에 시설을 한 번만 생성합니다. 정밀 조립기에서 단계별로 만듭니다. 단계가 높을수록 더 많은 시설을 생성할 수 있으며, 생성 가능한 시설은 설명에 나옵니다. 재료는 그 시설의 수호자에게 도전하기 직전에 갖추는 것들입니다.\n사용법: 허공에 웅크린 채 사용해 시설을 고릅니다. 허공에 사용하면 근처(1024블록)에서 생성되지 않은 자리를 찾아 좌표를 알려 주고, 들고 있는 동안 그곳에 빛 기둥이 섭니다. 기둥에서 4블록 이내의 블록에 사용하면 덮어쓸 범위가 빨간 글자로 표시되고, 30초 안에 웅크린 채 다시 사용하면 그 범위의 지형, 건축물, 보관함을 덮어쓰고 시설을 생성합니다. 되돌릴 수 없으니 먼저 세계를 백업하세요.\n범위의 모든 청크가 로드되어 있고, 다른 플레이어가 없으며, 스폰 보호나 실드로 보호된 곳이 없을 때만 쓸 수 있습니다. 쓸 수 있는 사람은 시설 재건 장치와 같습니다(서버 설정 facilityReconstruction.multiplayerAccess). 같은 자리에서는 한 번만 쓸 수 있습니다. 이미 있는 땅속에 놓기 때문에 동굴이 시설 벽을 뚫고 지나갈 수 있습니다."
+    "source": "Facilities only generate in chunks that have not been made yet. If you explored with an older version and then updated the mod, a newer facility may be missing where it belonged, because that land already existed, and you would have to travel to fresh land to find one.\nA Facility Imprinter creates such a facility once, at the spot where it belonged. Make it on a Precision Assembler for each stage; from stage 3 on, each stage is made from the one below it. A higher stage covers more facilities, and its tooltip lists them. It uses what you have just before you face the guardian of that facility.\nHow to use: sneak-use it in the air to choose the facility. Use it in the air to search for a nearby spot (within 1024 blocks) where it is missing; it shows the coordinates, and a light pillar stands there while you hold it. Use it on a block within 4 blocks of the pillar to see the area it would overwrite in red, then sneak-use it again within 30 seconds to overwrite the terrain, builds and inventories there and create the facility. This cannot be undone, so back up the world first.\nIt works only when every chunk of the area is loaded, no other player is inside and nothing there is spawn-protected or shielded. The same players as for the Facility Reconstructor may use it (server setting facilityReconstruction.multiplayerAccess). Each spot works once. Because the facility is placed into existing ground, caves may cut through its walls.",
+    "translation": "시설은 아직 만들어지지 않은 청크에만 생성됩니다. 이전 버전으로 탐험한 뒤 모드를 업데이트하면, 새 시설은 원래 자리가 이미 만들어져 있어 생성되지 않고, 멀리 새 땅까지 가야 찾을 수 있습니다.\n시설 전사기는 그런 자리에 시설을 한 번만 생성합니다. 정밀 조립기에서 단계별로 만듭니다. 3단계부터는 한 단계 아래의 시설 전사기를 재료로 씁니다. 단계가 높을수록 더 많은 시설을 생성할 수 있으며, 생성 가능한 시설은 설명에 나옵니다. 재료는 그 시설의 수호자에게 도전하기 직전에 갖추는 것들입니다.\n사용법: 허공에 웅크린 채 사용해 시설을 고릅니다. 허공에 사용하면 근처(1024블록)에서 생성되지 않은 자리를 찾아 좌표를 알려 주고, 들고 있는 동안 그곳에 빛 기둥이 섭니다. 기둥에서 4블록 이내의 블록에 사용하면 덮어쓸 범위가 빨간 글자로 표시되고, 30초 안에 웅크린 채 다시 사용하면 그 범위의 지형, 건축물, 보관함을 덮어쓰고 시설을 생성합니다. 되돌릴 수 없으니 먼저 세계를 백업하세요.\n범위의 모든 청크가 로드되어 있고, 다른 플레이어가 없으며, 스폰 보호나 실드로 보호된 곳이 없을 때만 쓸 수 있습니다. 쓸 수 있는 사람은 시설 재건 장치와 같습니다(서버 설정 facilityReconstruction.multiplayerAccess). 같은 자리에서는 한 번만 쓸 수 있습니다. 이미 있는 땅속에 놓기 때문에 동굴이 시설 벽을 뚫고 지나갈 수 있습니다."
   },
   "guide.singulo.ruins.facility_imprinter.title": {
     "source": "Missing facilities (Facility Imprinter)",
@@ -12196,8 +12196,8 @@
     "translation": "제작: 제작대(1단계)"
   },
   "howto.singulo.factory_controller": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "제작: 제작대(3단계)"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "제작: 정밀 조립기(3단계)"
   },
   "howto.singulo.fluid_canister": {
     "source": "Made in: Crafting Table (stage 1)",
@@ -19208,8 +19208,8 @@
     "translation": "사용처: 카시미르 공동"
   },
   "uses.singulo.ceramic_substrate": {
-    "source": "Used in: Blank Data Card, Cooling Tower Controller, Superconducting Coil, Accelerator Controller, Catalytic Reactor and 20 more",
-    "translation": "사용처: 빈 데이터 카드, 냉각탑 제어기, 초전도 코일, 가속기 제어기, 촉매 반응기 외 20개"
+    "source": "Used in: Blank Data Card, Cooling Tower Controller, Superconducting Coil, Accelerator Controller, Catalytic Reactor and 21 more",
+    "translation": "사용처: 빈 데이터 카드, 냉각탑 제어기, 초전도 코일, 가속기 제어기, 촉매 반응기 외 21개"
   },
   "uses.singulo.cold_atom_trap": {
     "source": "Used in: Cold Atoms",
@@ -19440,8 +19440,8 @@
     "translation": "사용처: 냉매 카트리지, 액체 헬륨 카트리지"
   },
   "uses.singulo.entangled_element": {
-    "source": "Used in: Reinforced Backpack Upgrade, Quantum Computing Module, Optical Lattice Substrate, Neutrino Scanner, Inertial Stabilizer and 35 more",
-    "translation": "사용처: 강화 백팩 업그레이드, 양자 연산 모듈, 광학 격자 기판, 중성미자 스캐너, 관성 안정기 외 35개"
+    "source": "Used in: Reinforced Backpack Upgrade, Quantum Computing Module, Optical Lattice Substrate, Neutrino Scanner, Inertial Stabilizer and 37 more",
+    "translation": "사용처: 강화 백팩 업그레이드, 양자 연산 모듈, 광학 격자 기판, 중성미자 스캐너, 관성 안정기 외 37개"
   },
   "uses.singulo.ergosphere_chapter": {
     "source": "Used in: Awakened Ergosphere Core, Terminus Record, Primordial Seed",
@@ -19454,6 +19454,18 @@
   "uses.singulo.exotic_matter": {
     "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 41 more",
     "translation": "사용처: 지평선 버스, 중력장 안정기, 소형 블랙홀 용기, 블랙홀 폭탄, 호킹 수집기 외 41개"
+  },
+  "uses.singulo.facility_imprinter_2": {
+    "source": "Used in: Facility Imprinter (Stage 3)",
+    "translation": "사용처: 시설 전사기(3단계)"
+  },
+  "uses.singulo.facility_imprinter_3": {
+    "source": "Used in: Facility Imprinter (Stage 4)",
+    "translation": "사용처: 시설 전사기(4단계)"
+  },
+  "uses.singulo.facility_imprinter_4": {
+    "source": "Used in: Facility Imprinter (Stage 5)",
+    "translation": "사용처: 시설 전사기(5단계)"
   },
   "uses.singulo.fluid_capsule": {
     "source": "Used in: Battery Fluid Capsule",
@@ -19648,8 +19660,8 @@
     "translation": "사용처: 니호늄 주괴"
   },
   "uses.singulo.nihonium_frame": {
-    "source": "Used in: Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Degenerate Furnace Controller, Autonomous Probe Station and 17 more",
-    "translation": "사용처: 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 축퇴 열로 제어기, 자동 탐사기 기지 외 17개"
+    "source": "Used in: Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Degenerate Furnace Controller, Autonomous Probe Station and 18 more",
+    "translation": "사용처: 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 축퇴 열로 제어기, 자동 탐사기 기지 외 18개"
   },
   "uses.singulo.nihonium_ingot": {
     "source": "Used in: Nihonium Plate, Piercing Module",
@@ -19676,8 +19688,8 @@
     "translation": "사용처: 천문 관측소 코어, 천문 관측소"
   },
   "uses.singulo.optical_lattice_substrate": {
-    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 38 more",
-    "translation": "사용처: 대형 백팩 업그레이드, 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 위상 동기판 외 38개"
+    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 37 more",
+    "translation": "사용처: 대형 백팩 업그레이드, 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 위상 동기판 외 37개"
   },
   "uses.singulo.packing_crate": {
     "source": "Used in: Battery Packing Crate",

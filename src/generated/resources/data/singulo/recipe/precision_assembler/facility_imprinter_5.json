@@ -2,12 +2,24 @@
   "type": "singulo:machine",
   "station": "precision_assembler",
   "stage": 5,
-  "time": 320,
+  "time": 600,
   "energy": 100,
   "ingredients": [
     {
       "ingredient": {
+        "item": "singulo:facility_imprinter_4"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
         "item": "singulo:hawking_condensate"
+      },
+      "count": 3
+    },
+    {
+      "ingredient": {
+        "item": "singulo:quantum_computing_module"
       },
       "count": 2
     },
@@ -15,33 +27,21 @@
       "ingredient": {
         "item": "singulo:exotic_matter"
       },
-      "count": 2
-    },
-    {
-      "ingredient": {
-        "item": "singulo:quantum_computing_module"
-      },
-      "count": 1
-    },
-    {
-      "ingredient": {
-        "item": "singulo:optical_lattice_substrate"
-      },
-      "count": 1
+      "count": 4
     },
     {
       "ingredient": {
         "tag": "c:plates/steel"
       },
-      "count": 2
+      "count": 4
     }
   ],
   "shape": [
-    "     ",
-    " ADA ",
-    " BCB ",
-    "  E  ",
-    "  E  "
+    "  B  ",
+    " CDC ",
+    "BDADB",
+    " EDE ",
+    " E E "
   ],
   "result": {
     "id": "singulo:facility_imprinter_5",

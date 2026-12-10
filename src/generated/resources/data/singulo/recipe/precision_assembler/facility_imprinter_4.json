@@ -2,14 +2,32 @@
   "type": "singulo:machine",
   "station": "precision_assembler",
   "stage": 4,
-  "time": 280,
+  "time": 480,
   "energy": 100,
   "ingredients": [
+    {
+      "ingredient": {
+        "item": "singulo:facility_imprinter_3"
+      },
+      "count": 1
+    },
     {
       "ingredient": {
         "item": "singulo:data_card_culture_data"
       },
       "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:quantum_computing_module"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "singulo:optical_lattice_substrate"
+      },
+      "count": 4
     },
     {
       "ingredient": {
@@ -19,29 +37,17 @@
     },
     {
       "ingredient": {
-        "item": "singulo:optical_lattice_substrate"
-      },
-      "count": 2
-    },
-    {
-      "ingredient": {
-        "item": "singulo:quantum_computing_module"
-      },
-      "count": 1
-    },
-    {
-      "ingredient": {
         "tag": "c:plates/steel"
       },
-      "count": 2
+      "count": 4
     }
   ],
   "shape": [
-    "     ",
-    " CAC ",
-    " BDB ",
-    "  E  ",
-    "  E  "
+    "  B  ",
+    " CDC ",
+    "EDADE",
+    " FDF ",
+    " F F "
   ],
   "result": {
     "id": "singulo:facility_imprinter_4",
