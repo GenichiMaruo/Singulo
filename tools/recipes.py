@@ -1275,6 +1275,10 @@ for _name, _shape in _infra_shaped.items():
     SHAPED[_name] = _shape
     RECIPES[_name]['shape'] = _shape
 
+# 0.27.0 施設転写機（一覧の番号がずれないよう、最後に足す）
+from imprinter_content import recipes as _imprinter_recipes
+_imprinter_recipes(R, {})
+
 # Apply saved boards after all content modules and optional recipes are registered.
 from assembly_shapes import load_edits
 load_edits(RECIPES)

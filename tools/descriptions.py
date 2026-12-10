@@ -1212,3 +1212,8 @@ SUMMARY.update(_ASTRO_SUMMARY)
 from infra_content import DESC as _INFRA_DESC, SUMMARY as _INFRA_SUMMARY
 DESC.update(_INFRA_DESC)
 SUMMARY.update(_INFRA_SUMMARY)
+
+# 0.27.0 施設転写機
+from imprinter_content import DESC as _IMPRINTER_DESC, SUMMARY as _IMPRINTER_SUMMARY
+DESC.update(_IMPRINTER_DESC)
+SUMMARY.update(_IMPRINTER_SUMMARY)

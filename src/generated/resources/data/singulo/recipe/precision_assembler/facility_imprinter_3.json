@@ -1,0 +1,44 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 3,
+  "time": 240,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "singulo:data_card_quantum_fragment"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:quantum_computing_module"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:superconducting_coil"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "tag": "c:plates/steel"
+      },
+      "count": 2
+    }
+  ],
+  "shape": [
+    "     ",
+    "  A  ",
+    " CBC ",
+    "  D  ",
+    "  D  "
+  ],
+  "result": {
+    "id": "singulo:facility_imprinter_3",
+    "count": 1
+  }
+}

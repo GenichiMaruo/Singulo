@@ -203,6 +203,9 @@ DIAGRAMS = {
     'temporal_key': 'B/BAC',
     'shield_permit': 'A/B/C',
 }
+# 0.27.0 施設転写機（tools/imprinter_content.py）
+from imprinter_content import DIAGRAMS as _IMPRINTER_DIAGRAMS
+DIAGRAMS.update(_IMPRINTER_DIAGRAMS)
 
 
 def assembly_id(name):

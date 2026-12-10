@@ -734,6 +734,9 @@ next(c for c in CHAPTERS if c[0] == "power")[4].extend([_LIFT_PAGE, _DISPLAY_PAG
 next(c for c in CHAPTERS if c[0] == "androids")[4].append(_DOCK_PAGE)
 from drop_pod_content import GUIDE_PAGE as _DROP_POD_PAGE
 next(c for c in CHAPTERS if c[0] == "ruins")[4].append(_DROP_POD_PAGE)
+# 0.27.0 施設転写機（遺構の章の最後）
+from imprinter_content import GUIDE_PAGE as _IMPRINTER_PAGE
+next(c for c in CHAPTERS if c[0] == "ruins")[4].append(_IMPRINTER_PAGE)
 next(c for c in CHAPTERS if c[0] == "power")[4].append(_DIAGNOSTICS_PAGE)
 from upgrade_content import GUIDE_PAGE as _UPGRADE_PAGE, JAM_PAGE as _JAM_PAGE
 next(c for c in CHAPTERS if c[0] == "androids")[4].extend([_UPGRADE_PAGE, _JAM_PAGE])

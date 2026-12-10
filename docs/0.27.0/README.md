@@ -67,3 +67,24 @@
 - `FactoryControllerGameTests.controllerSetsStandaloneLamps`: 手動の警告とコンパレーター4、読み直しで消えない、`"off"`、`bad_status`・`out_of_range`、守られた灯と灯でない所は False、`"auto"` とスニークで自動に戻る。
 - `FactoryControllerGameTests.controllerWritesStandaloneSigns`: 制御文字の除去と行の48文字、読み直しと保存で残る、`"auto"`・`set_sign(p, None)`・状態なしの行、`bad_value`・`not_text`。
 - `FactoryControllerGameTests.everySnippetCompiles`（ひな形がすべて訳せる）・`dashboardSnippetDrivesSignAndLamp`（ひな形を動かすと看板と灯が同じ色になる）。
+
+## 施設転写機（生まれなかった遺構を一度だけ生む）
+
+遺構は、まだ作られていないチャンクにだけ生まれる。古い版で歩き回ったあとに更新すると、新しい遺構（機体格納庫など）は本来の場所がもう作られていて生まれない。施設転写機は、今の版の配置で本来の場所を計算し、そこに一度だけ生む（`ruin/RuinSeeding`・`item/FacilityImprinterItem`）。
+
+- **アイテム**: 段階ごとの色違い4つ（`facility_imprinter_2`〜`_5`、`SinguloItems.FACILITY_IMPRINTERS`）。生める遺構は `RuinSeeding.TIERS`（研究棟2、封鎖培養施設・地下アンドロイド研究所3、最終実験施設・機体格納庫4、沈んだ炉心区画5）で、その段階以下をすべて生める。対象を足すときはこの表に足す。精密組立台で、その遺構の番人に挑む直前にそろう材料（段階2〜4は対応するデータカード、段階5はH凝縮体とエキゾチック物質）から作る（`tools/imprinter_content.py`）。
+- **探す**（何もない所で使う。3秒の待ち）: 今の `structure_set`（ランダムな散らばり）とワールドのシードから、まわり64チャンクの始まりのチャンクの候補を出し（`candidates`。頻度・避ける範囲を含む配置の決まり）、`Structure.generate` が有効な始まりを返すもの（バイオーム・高さ・避ける相手）だけを残す。そのうち、作られたチャンクで始まりを決める段階を過ぎていて、その遺構の始まりを持たないもの（`lacksStart`。読み込まれていなければ保存を別のスレッドで読む）の一番近いものを知らせる。まだ作られていないチャンクはふつうに生まれるので対象にしない。見つけた目印は `LODESTONE_TRACKER` に入れ、持っている間は持つ人だけに光の柱（粒子）を見せる。スニークして使うと遺構を切り替える（`HOLO_SIZE` に番号）。
+- **目印**: 探索コンパスと同じ所（前室のある遺構は入口の真上、地下アンドロイド研究所は始まりのチャンクの中央、ほかは中心。`ExplorerCompassItem.entranceOf`）。目印から水平4ブロック以内のブロックに使う。
+- **生む**: 初めは範囲（始まりの箱。地形の調整の分の余白を含む）を赤字で警告し、30秒以内に同じ所へスニークしながら使うと生む（施設再構築装置と同じ流れ）。確かめること: `FacilityReconstructorItem.denial`（`multiplayerAccess` を共有）、範囲のチャンクがすべて読み込まれている・世界の境界と高さの中・800万ブロック以下（`ready`）、範囲の見本の点（水平8ブロックごと×3つの高さ）に `mayInteract` で触れない所・シールドで守られた所がない、範囲にほかのプレイヤーがいない。
+- **置き方**: 範囲のチャンクごとに `StructureStart.placeInChunk`（装飾の種はチャンクごと）。そのあと始まりのチャンクに始まりを、範囲のチャンクに参照を登録し、`StructureManager.addReference` で構造物の有無の写しにも知らせる。探索コンパス・`/locate`・遺構の守りは、ふつうに生まれた遺構と同じに扱う。後から地中に置くので、生成のときの地形の包み込みは働かず、洞窟が壁を貫くことがある。
+- **一度だけ**: 置く前に、生んだ所（遺構の ID → 始まりのチャンク）を `SavedData`（`singulo_ruin_seeding`）に記録する。途中で失敗しても同じ所ではやり直さない（ログに残す）。始まりを持つチャンクは候補から外れるので、ほかの道具や再生成とも重ならない。
+- 文言: 5か国語、ハンドブックの「遺構」の章に「生まれなかった遺構（施設転写機）」、プレイヤー向けの説明に段落。サーバー設定 `multiplayerAccess` の説明に施設転写機を足した（値は変えない）。
+
+### 検査（GameTest）
+
+テストの世界には本来の配置がないので、小さな部屋（`lab/annex_storage`）1つを始まりにした研究棟の所を作って確かめる（`RuinSeedingGameTests`）。
+
+- `imprinterWarnsThenCreatesTheFacilityOnce`: 権限のない人・スニークしない確認・範囲にいるほかのプレイヤーでは上書きしない。断られたら確認が消える。確認すると部屋が置かれ、アイテムを1つ使い、始まりと参照が登録され（`getStructureWithPieceAt`）、記録される。同じ所は二度と生まない（アイテムも使わない）。
+- `usedSitesSurviveSaveAndLoad`: 記録の保存と読み込み、二重の記録を断る。
+- `onlyGeneratedChunksWithoutTheStartAreMissing`: 作られていない・始まりを決める前のチャンクは対象外、始まりを持つチャンクも対象外。
+- `eachStageCoversItsFacilitiesAndCyclesThem`: 段階ごとの対象、スニークで切り替えて一周する、守りを確かめる見本の点が範囲の端を含む。

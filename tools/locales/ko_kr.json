@@ -3083,6 +3083,22 @@
     "source": "Right-click to point at the nearest ruin of the chosen kind. Sneak-use to change the kind.",
     "translation": "우클릭하면 선택한 종류 중 가장 가까운 폐허를 가리킵니다. 웅크린 채 사용하면 종류를 바꿉니다."
   },
+  "desc.singulo.facility_imprinter_2": {
+    "source": "Creates a facility that never generated because its chunks were made by an older version, once, at the spot where the current version would have placed it. Can imprint: Research Building. Use it in the air to find the nearest spot where the selected facility is missing; it shows the coordinates and a light pillar there while held. Sneak-use in the air to choose the facility. Use it on a block within 4 blocks of the pillar to see the area it would overwrite, then sneak-use it again within 30 seconds to overwrite the terrain, builds and inventories there and create the facility (this cannot be undone). Each spot works only once.",
+    "translation": "이전 버전에서 만들어진 청크 때문에 생성되지 않은 시설을, 현재 버전이라면 생성되었을 원래 자리에 한 번만 생성한다. 생성 가능한 시설: 연구동. 허공에 사용하면 선택한 시설이 생성되지 않은 가장 가까운 자리를 찾아 좌표를 알려 주고, 들고 있는 동안 그곳에 빛 기둥이 선다. 허공에 웅크린 채 사용하면 시설을 바꾼다. 빛 기둥에서 4블록 이내의 블록에 사용하면 덮어쓸 범위를 경고하고, 30초 안에 웅크린 채 다시 사용하면 그 범위의 지형, 건축물, 보관함을 덮어쓰고 시설을 생성한다(되돌릴 수 없다). 같은 자리에서는 한 번만 쓸 수 있다."
+  },
+  "desc.singulo.facility_imprinter_3": {
+    "source": "Creates a facility that never generated because its chunks were made by an older version, once, at the spot where the current version would have placed it. Can imprint: Research Building, Culture Facility, Underground Android Laboratory. Use it in the air to find the nearest spot where the selected facility is missing; it shows the coordinates and a light pillar there while held. Sneak-use in the air to choose the facility. Use it on a block within 4 blocks of the pillar to see the area it would overwrite, then sneak-use it again within 30 seconds to overwrite the terrain, builds and inventories there and create the facility (this cannot be undone). Each spot works only once.",
+    "translation": "이전 버전에서 만들어진 청크 때문에 생성되지 않은 시설을, 현재 버전이라면 생성되었을 원래 자리에 한 번만 생성한다. 생성 가능한 시설: 연구동, 봉쇄 배양 시설, 지하 안드로이드 연구소. 허공에 사용하면 선택한 시설이 생성되지 않은 가장 가까운 자리를 찾아 좌표를 알려 주고, 들고 있는 동안 그곳에 빛 기둥이 선다. 허공에 웅크린 채 사용하면 시설을 바꾼다. 빛 기둥에서 4블록 이내의 블록에 사용하면 덮어쓸 범위를 경고하고, 30초 안에 웅크린 채 다시 사용하면 그 범위의 지형, 건축물, 보관함을 덮어쓰고 시설을 생성한다(되돌릴 수 없다). 같은 자리에서는 한 번만 쓸 수 있다."
+  },
+  "desc.singulo.facility_imprinter_4": {
+    "source": "Creates a facility that never generated because its chunks were made by an older version, once, at the spot where the current version would have placed it. Can imprint: Research Building, Culture Facility, Underground Android Laboratory, Final Lab, Android Hangar. Use it in the air to find the nearest spot where the selected facility is missing; it shows the coordinates and a light pillar there while held. Sneak-use in the air to choose the facility. Use it on a block within 4 blocks of the pillar to see the area it would overwrite, then sneak-use it again within 30 seconds to overwrite the terrain, builds and inventories there and create the facility (this cannot be undone). Each spot works only once.",
+    "translation": "이전 버전에서 만들어진 청크 때문에 생성되지 않은 시설을, 현재 버전이라면 생성되었을 원래 자리에 한 번만 생성한다. 생성 가능한 시설: 연구동, 봉쇄 배양 시설, 지하 안드로이드 연구소, 최종 실험 시설, 기체 격납고. 허공에 사용하면 선택한 시설이 생성되지 않은 가장 가까운 자리를 찾아 좌표를 알려 주고, 들고 있는 동안 그곳에 빛 기둥이 선다. 허공에 웅크린 채 사용하면 시설을 바꾼다. 빛 기둥에서 4블록 이내의 블록에 사용하면 덮어쓸 범위를 경고하고, 30초 안에 웅크린 채 다시 사용하면 그 범위의 지형, 건축물, 보관함을 덮어쓰고 시설을 생성한다(되돌릴 수 없다). 같은 자리에서는 한 번만 쓸 수 있다."
+  },
+  "desc.singulo.facility_imprinter_5": {
+    "source": "Creates a facility that never generated because its chunks were made by an older version, once, at the spot where the current version would have placed it. Can imprint: Research Building, Culture Facility, Underground Android Laboratory, Final Lab, Android Hangar, Sunken Reactor Sector. Use it in the air to find the nearest spot where the selected facility is missing; it shows the coordinates and a light pillar there while held. Sneak-use in the air to choose the facility. Use it on a block within 4 blocks of the pillar to see the area it would overwrite, then sneak-use it again within 30 seconds to overwrite the terrain, builds and inventories there and create the facility (this cannot be undone). Each spot works only once.",
+    "translation": "이전 버전에서 만들어진 청크 때문에 생성되지 않은 시설을, 현재 버전이라면 생성되었을 원래 자리에 한 번만 생성한다. 생성 가능한 시설: 연구동, 봉쇄 배양 시설, 지하 안드로이드 연구소, 최종 실험 시설, 기체 격납고, 가라앉은 노심 구획. 허공에 사용하면 선택한 시설이 생성되지 않은 가장 가까운 자리를 찾아 좌표를 알려 주고, 들고 있는 동안 그곳에 빛 기둥이 선다. 허공에 웅크린 채 사용하면 시설을 바꾼다. 빛 기둥에서 4블록 이내의 블록에 사용하면 덮어쓸 범위를 경고하고, 30초 안에 웅크린 채 다시 사용하면 그 범위의 지형, 건축물, 보관함을 덮어쓰고 시설을 생성한다(되돌릴 수 없다). 같은 자리에서는 한 번만 쓸 수 있다."
+  },
   "desc.singulo.facility_light": {
     "source": "Laboratory ceiling light. It shines white only while the facility has power.",
     "translation": "연구소의 천장 조명입니다. 시설에 전력이 있을 때만 하얗게 빛납니다."
@@ -11027,6 +11043,14 @@
     "source": "Orbital Drop Pods & Crashed Satellites",
     "translation": "궤도 낙하 포드와 추락 위성"
   },
+  "guide.singulo.ruins.facility_imprinter.body": {
+    "source": "Facilities only generate in chunks that have not been made yet. If you explored with an older version and then updated the mod, a newer facility may be missing where it belonged, because that land already existed, and you would have to travel to fresh land to find one.\nA Facility Imprinter creates such a facility once, at the spot where it belonged. Make it on a Precision Assembler for each stage; a higher stage covers more facilities, and its tooltip lists them. It uses what you have just before you face the guardian of that facility.\nHow to use: sneak-use it in the air to choose the facility. Use it in the air to search for a nearby spot (within 1024 blocks) where it is missing; it shows the coordinates, and a light pillar stands there while you hold it. Use it on a block within 4 blocks of the pillar to see the area it would overwrite in red, then sneak-use it again within 30 seconds to overwrite the terrain, builds and inventories there and create the facility. This cannot be undone, so back up the world first.\nIt works only when every chunk of the area is loaded, no other player is inside and nothing there is spawn-protected or shielded. The same players as for the Facility Reconstructor may use it (server setting facilityReconstruction.multiplayerAccess). Each spot works once. Because the facility is placed into existing ground, caves may cut through its walls.",
+    "translation": "시설은 아직 만들어지지 않은 청크에만 생성됩니다. 이전 버전으로 탐험한 뒤 모드를 업데이트하면, 새 시설은 원래 자리가 이미 만들어져 있어 생성되지 않고, 멀리 새 땅까지 가야 찾을 수 있습니다.\n시설 전사기는 그런 자리에 시설을 한 번만 생성합니다. 정밀 조립기에서 단계별로 만듭니다. 단계가 높을수록 더 많은 시설을 생성할 수 있으며, 생성 가능한 시설은 설명에 나옵니다. 재료는 그 시설의 수호자에게 도전하기 직전에 갖추는 것들입니다.\n사용법: 허공에 웅크린 채 사용해 시설을 고릅니다. 허공에 사용하면 근처(1024블록)에서 생성되지 않은 자리를 찾아 좌표를 알려 주고, 들고 있는 동안 그곳에 빛 기둥이 섭니다. 기둥에서 4블록 이내의 블록에 사용하면 덮어쓸 범위가 빨간 글자로 표시되고, 30초 안에 웅크린 채 다시 사용하면 그 범위의 지형, 건축물, 보관함을 덮어쓰고 시설을 생성합니다. 되돌릴 수 없으니 먼저 세계를 백업하세요.\n범위의 모든 청크가 로드되어 있고, 다른 플레이어가 없으며, 스폰 보호나 실드로 보호된 곳이 없을 때만 쓸 수 있습니다. 쓸 수 있는 사람은 시설 재건 장치와 같습니다(서버 설정 facilityReconstruction.multiplayerAccess). 같은 자리에서는 한 번만 쓸 수 있습니다. 이미 있는 땅속에 놓기 때문에 동굴이 시설 벽을 뚫고 지나갈 수 있습니다."
+  },
+  "guide.singulo.ruins.facility_imprinter.title": {
+    "source": "Missing facilities (Facility Imprinter)",
+    "translation": "생성되지 않은 시설(시설 전사기)"
+  },
   "guide.singulo.ruins.list.body": {
     "source": "Hold an Explorer’s Compass and use it in the air to locate its target. When the needle brings you close, stop and look around.",
     "translation": "탐험가의 나침반을 들고 허공을 우클릭하면 목표를 찾습니다. 바늘이 가리키는 곳에 가까워지면 멈춰서 주변을 살펴보세요."
@@ -12150,6 +12174,22 @@
   "howto.singulo.explorer_compass": {
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.facility_imprinter_2": {
+    "source": "Made in: Precision Assembler (stage 2)",
+    "translation": "제작: 정밀 조립기(2단계)"
+  },
+  "howto.singulo.facility_imprinter_3": {
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "제작: 정밀 조립기(3단계)"
+  },
+  "howto.singulo.facility_imprinter_4": {
+    "source": "Made in: Precision Assembler (stage 4)",
+    "translation": "제작: 정밀 조립기(4단계)"
+  },
+  "howto.singulo.facility_imprinter_5": {
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.facility_light": {
     "source": "Made in: Crafting Table (stage 1)",
@@ -13822,6 +13862,78 @@
   "item.singulo.explorer_compass": {
     "source": "Explorer's Compass",
     "translation": "탐험가의 나침반"
+  },
+  "item.singulo.facility_imprinter.complete": {
+    "source": "%s now stands where it belonged. This spot cannot be used again.",
+    "translation": "%s 시설이 원래 자리에 생성되었습니다. 이 자리에서는 다시 쓸 수 없습니다."
+  },
+  "item.singulo.facility_imprinter.covers": {
+    "source": "Can imprint: %s",
+    "translation": "생성 가능한 시설: %s"
+  },
+  "item.singulo.facility_imprinter.disabled": {
+    "source": "Facility imprinting is disabled in multiplayer.",
+    "translation": "멀티플레이에서는 시설 전사가 비활성화되어 있습니다."
+  },
+  "item.singulo.facility_imprinter.failed": {
+    "source": "The facility could not be imprinted. Check the site and restore the world backup if necessary.",
+    "translation": "시설을 생성하지 못했습니다. 현장을 확인하고 필요하면 세계 백업을 복원하세요."
+  },
+  "item.singulo.facility_imprinter.found": {
+    "source": "Missing %s at X %s, Z %s (%s blocks away). Use this on a block within %s blocks of the light pillar.",
+    "translation": "생성되지 않은 %s: X %s, Z %s(%s블록 거리). 빛 기둥에서 %s블록 이내의 블록에 사용하세요."
+  },
+  "item.singulo.facility_imprinter.marker": {
+    "source": "Marker: X %s, Z %s",
+    "translation": "표식: X %s, Z %s"
+  },
+  "item.singulo.facility_imprinter.not_found": {
+    "source": "No missing %s within %s blocks.",
+    "translation": "주변 %2$s블록 안에 생성되지 않은 %1$s 자리가 없습니다."
+  },
+  "item.singulo.facility_imprinter.not_loaded": {
+    "source": "Some chunks of the area are not loaded. Wait near the light pillar and try again.",
+    "translation": "범위의 청크가 일부 로드되지 않았습니다. 빛 기둥 근처에서 잠시 기다린 뒤 다시 사용하세요."
+  },
+  "item.singulo.facility_imprinter.occupied": {
+    "source": "Another player is within the area. Ask them to leave before continuing.",
+    "translation": "범위 안에 다른 플레이어가 있습니다. 먼저 밖으로 나가 달라고 요청하세요."
+  },
+  "item.singulo.facility_imprinter.permission": {
+    "source": "Only the single-player world owner or a server operator can imprint a facility.",
+    "translation": "싱글 플레이 세계 소유자 또는 서버 관리자만 시설을 전사할 수 있습니다."
+  },
+  "item.singulo.facility_imprinter.protected": {
+    "source": "The area includes spawn-protected or shielded places.",
+    "translation": "범위에 스폰 보호 또는 실드로 보호된 곳이 있습니다."
+  },
+  "item.singulo.facility_imprinter.searching": {
+    "source": "Searching for a missing %s...",
+    "translation": "생성되지 않은 %s 자리를 찾는 중..."
+  },
+  "item.singulo.facility_imprinter.target": {
+    "source": "Facility to imprint: %s",
+    "translation": "전사할 시설: %s"
+  },
+  "item.singulo.facility_imprinter.warning": {
+    "source": "Warning: imprinting %s overwrites terrain, blocks, builds and inventories from (%s, %s, %s) to (%s, %s, %s). Back up the world and move valuables first. This cannot be undone. Sneak-use this item on the same spot again within 30 seconds to continue.",
+    "translation": "경고: %s 생성은 (%s, %s, %s)에서 (%s, %s, %s)까지의 지형, 블록, 건축물과 보관함을 덮어씁니다. 먼저 세계를 백업하고 귀중품을 옮기세요. 되돌릴 수 없습니다. 계속하려면 30초 안에 같은 자리에 이 아이템을 웅크린 채 다시 사용하세요."
+  },
+  "item.singulo.facility_imprinter_2": {
+    "source": "Facility Imprinter (Stage 2)",
+    "translation": "시설 전사기(2단계)"
+  },
+  "item.singulo.facility_imprinter_3": {
+    "source": "Facility Imprinter (Stage 3)",
+    "translation": "시설 전사기(3단계)"
+  },
+  "item.singulo.facility_imprinter_4": {
+    "source": "Facility Imprinter (Stage 4)",
+    "translation": "시설 전사기(4단계)"
+  },
+  "item.singulo.facility_imprinter_5": {
+    "source": "Facility Imprinter (Stage 5)",
+    "translation": "시설 전사기(5단계)"
   },
   "item.singulo.facility_reconstructor": {
     "source": "Facility Reconstructor",
@@ -17727,6 +17839,22 @@
     "source": "Goes in the P-Reactor and extracts exotic matter.",
     "translation": "펜로즈 반응로에 넣어 특이 물질을 추출한다."
   },
+  "summary.singulo.facility_imprinter_2": {
+    "source": "Creates a missing facility once where it belonged.",
+    "translation": "생성되지 않은 시설을 원래 자리에 한 번만 생성한다."
+  },
+  "summary.singulo.facility_imprinter_3": {
+    "source": "Creates a missing facility once where it belonged.",
+    "translation": "생성되지 않은 시설을 원래 자리에 한 번만 생성한다."
+  },
+  "summary.singulo.facility_imprinter_4": {
+    "source": "Creates a missing facility once where it belonged.",
+    "translation": "생성되지 않은 시설을 원래 자리에 한 번만 생성한다."
+  },
+  "summary.singulo.facility_imprinter_5": {
+    "source": "Creates a missing facility once where it belonged.",
+    "translation": "생성되지 않은 시설을 원래 자리에 한 번만 생성한다."
+  },
   "summary.singulo.facility_reconstructor": {
     "source": "Rebuilds a cleared older facility as the current one.",
     "translation": "공략한 이전 버전의 시설을 현재 버전의 시설로 다시 짓는다."
@@ -18976,8 +19104,8 @@
     "translation": "사용처: 창세로 코어, 원초의 씨앗, 대형 은하 홀로 투영대, 성계 유인 촉매"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 70 more",
-    "translation": "사용처: 설정 카드, 탐험가의 나침반, 홀로그램 투영기, 열전 발전기, 소성로 외 70개"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 71 more",
+    "translation": "사용처: 설정 카드, 탐험가의 나침반, 홀로그램 투영기, 열전 발전기, 소성로 외 71개"
   },
   "uses.singulo.basic_frame": {
     "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 39 more",
@@ -19196,16 +19324,16 @@
     "translation": "사용처: 데이터 카드(배양 데이터)"
   },
   "uses.singulo.data_card_culture_data": {
-    "source": "Used in: Exotic Matter, Temporal Key, Lure Catalyst (Stage 4)",
-    "translation": "사용처: 특이 물질, 시간 잠금 열쇠, 유인 촉매(4단계)"
+    "source": "Used in: Exotic Matter, Temporal Key, Lure Catalyst (Stage 4), Facility Imprinter (Stage 4)",
+    "translation": "사용처: 특이 물질, 시간 잠금 열쇠, 유인 촉매(4단계), 시설 전사기(4단계)"
   },
   "uses.singulo.data_card_observation_log": {
-    "source": "Used in: Muon Catalyst, Magnetic Key, Lure Catalyst (Stage 2)",
-    "translation": "사용처: 뮤온 촉매, 자기 잠금 열쇠, 유인 촉매(2단계)"
+    "source": "Used in: Muon Catalyst, Magnetic Key, Lure Catalyst (Stage 2), Facility Imprinter (Stage 2)",
+    "translation": "사용처: 뮤온 촉매, 자기 잠금 열쇠, 유인 촉매(2단계), 시설 전사기(2단계)"
   },
   "uses.singulo.data_card_quantum_fragment": {
-    "source": "Used in: Entangled Element, Quantum Key, Lure Catalyst (Stage 3)",
-    "translation": "사용처: 양자 얽힘 소자, 양자 잠금 열쇠, 유인 촉매(3단계)"
+    "source": "Used in: Entangled Element, Quantum Key, Lure Catalyst (Stage 3), Facility Imprinter (Stage 3)",
+    "translation": "사용처: 양자 얽힘 소자, 양자 잠금 열쇠, 유인 촉매(3단계), 시설 전사기(3단계)"
   },
   "uses.singulo.degenerate_compactor_anvil": {
     "source": "Used in: Degenerate Compactor",
@@ -19324,8 +19452,8 @@
     "translation": "사용처: 봉인 컨테이너 (특이점 잠금)"
   },
   "uses.singulo.exotic_matter": {
-    "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 40 more",
-    "translation": "사용처: 지평선 버스, 중력장 안정기, 소형 블랙홀 용기, 블랙홀 폭탄, 호킹 수집기 외 40개"
+    "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 41 more",
+    "translation": "사용처: 지평선 버스, 중력장 안정기, 소형 블랙홀 용기, 블랙홀 폭탄, 호킹 수집기 외 41개"
   },
   "uses.singulo.fluid_capsule": {
     "source": "Used in: Battery Fluid Capsule",
@@ -19372,8 +19500,8 @@
     "translation": "사용처: 고위협 유인 촉매(2단계), 고위협 유인 촉매(3단계), 고위협 유인 촉매(4단계), 고위협 유인 촉매(5단계), 중력 우물 함정"
   },
   "uses.singulo.hawking_condensate": {
-    "source": "Used in: Micro Black Hole Vessel, Singularity Core, Singularity Key, Awakened Record Core, Awakened Echo Core and 7 more",
-    "translation": "사용처: 소형 블랙홀 용기, 특이점 코어, 특이점 잠금 열쇠, 각성의 기록핵, 각성의 메아리핵 외 7개"
+    "source": "Used in: Micro Black Hole Vessel, Singularity Core, Singularity Key, Awakened Record Core, Awakened Echo Core and 8 more",
+    "translation": "사용처: 소형 블랙홀 용기, 특이점 코어, 특이점 잠금 열쇠, 각성의 기록핵, 각성의 메아리핵 외 8개"
   },
   "uses.singulo.helium_cartridge": {
     "source": "Used in: Frost Module",
@@ -19548,8 +19676,8 @@
     "translation": "사용처: 천문 관측소 코어, 천문 관측소"
   },
   "uses.singulo.optical_lattice_substrate": {
-    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 36 more",
-    "translation": "사용처: 대형 백팩 업그레이드, 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 위상 동기판 외 36개"
+    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 38 more",
+    "translation": "사용처: 대형 백팩 업그레이드, 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 위상 동기판 외 38개"
   },
   "uses.singulo.packing_crate": {
     "source": "Used in: Battery Packing Crate",
@@ -19572,8 +19700,8 @@
     "translation": "사용처: 휴대용 안드로이드 프린터 Mk2"
   },
   "uses.singulo.precision_actuator": {
-    "source": "Used in: Factory Print Unit, Awakened Foundry Core, Improved Android Kit",
-    "translation": "사용처: 공장식 인쇄 유닛, 각성의 제조핵, 개량형 안드로이드 키트"
+    "source": "Used in: Factory Print Unit, Awakened Foundry Core, Improved Android Kit, Facility Imprinter (Stage 4)",
+    "translation": "사용처: 공장식 인쇄 유닛, 각성의 제조핵, 개량형 안드로이드 키트, 시설 전사기(4단계)"
   },
   "uses.singulo.pressure_crystal": {
     "source": "Used in: Degenerate Compactor Anvil, Degenerate Precursor",
@@ -19592,8 +19720,8 @@
     "translation": "사용처: 프로그램 카드"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 27 more",
-    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 27개"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 30 more",
+    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 30개"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",
@@ -19688,16 +19816,16 @@
     "translation": "사용처: 기본 프레임, 강판, 압축기, 이전 렌치, 온전한 폐허 기둥 외 1개"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 121 more",
-    "translation": "사용처: 화이트 패널, 흑색 강화 패널, 화이트 슬라이드 도어, 흑색 강화 유리, 냉각탑 기반 외 121개"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 125 more",
+    "translation": "사용처: 화이트 패널, 흑색 강화 패널, 화이트 슬라이드 도어, 흑색 강화 유리, 냉각탑 기반 외 125개"
   },
   "uses.singulo.superconducting_cable": {
     "source": "Used in: Inertial Control Gauntlet",
     "translation": "사용처: 관성 제어 건틀릿"
   },
   "uses.singulo.superconducting_coil": {
-    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 96 more",
-    "translation": "사용처: 초전도 선재, 집속 자석, 가속기 제어기, 촉매 반응기, 극저온 터빈 외 96개"
+    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 98 more",
+    "translation": "사용처: 초전도 선재, 집속 자석, 가속기 제어기, 촉매 반응기, 극저온 터빈 외 98개"
   },
   "uses.singulo.superconducting_wire": {
     "source": "Used in: Superconducting Cable, Accelerator Tube, Entangled Element, BE Condensate Catalyst, Degenerate Furnace Heat Exchange Tube and 4 more",

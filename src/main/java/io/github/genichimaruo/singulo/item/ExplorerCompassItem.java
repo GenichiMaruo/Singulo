@@ -237,6 +237,11 @@ public class ExplorerCompassItem extends SinguloItem {
                 .orElseGet(() -> center(server, found, structure));
     }
 
+    /** 前室のある遺構の入口の真上（高さは found のまま）。施設転写機（0.27.0）が、まだ置いていない始まりの型紙から目印を求める。 */
+    public static Optional<BlockPos> entranceOf(ServerLevel server, PoolElementStructurePiece piece, BlockPos found, String ruinId) {
+        return antechamberEntrance(server, piece, found, ruinId);
+    }
+
     static Optional<BlockPos> antechamberEntrance(ServerLevel server, PoolElementStructurePiece piece, BlockPos found, String ruinId) {
         // Jigsaw pieces persist their template ID, even when the active start pool changes.
         // A legacy piece or a data pack's different piece has no 0.22 entrance to target.

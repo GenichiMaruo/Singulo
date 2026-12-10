@@ -3083,6 +3083,22 @@
     "source": "Right-click to point at the nearest ruin of the chosen kind. Sneak-use to change the kind.",
     "translation": "右键指向所选类型中最近的废墟。潜行使用可切换类型。"
   },
+  "desc.singulo.facility_imprinter_2": {
+    "source": "Creates a facility that never generated because its chunks were made by an older version, once, at the spot where the current version would have placed it. Can imprint: Research Building. Use it in the air to find the nearest spot where the selected facility is missing; it shows the coordinates and a light pillar there while held. Sneak-use in the air to choose the facility. Use it on a block within 4 blocks of the pillar to see the area it would overwrite, then sneak-use it again within 30 seconds to overwrite the terrain, builds and inventories there and create the facility (this cannot be undone). Each spot works only once.",
+    "translation": "因区块由旧版本生成而未出现的设施，可在当前版本本应生成的原位置生成一次。可生成的设施：研究楼。对空气使用时，会寻找所选设施未生成的最近位置并告知坐标，手持期间该处会立起光柱。对空气潜行使用可切换设施。对光柱 4 格内的方块使用会警告将被覆盖的范围，30 秒内再次潜行使用即覆盖该范围内的地形、建筑和容器并生成设施（无法撤销）。每个位置只能使用一次。"
+  },
+  "desc.singulo.facility_imprinter_3": {
+    "source": "Creates a facility that never generated because its chunks were made by an older version, once, at the spot where the current version would have placed it. Can imprint: Research Building, Culture Facility, Underground Android Laboratory. Use it in the air to find the nearest spot where the selected facility is missing; it shows the coordinates and a light pillar there while held. Sneak-use in the air to choose the facility. Use it on a block within 4 blocks of the pillar to see the area it would overwrite, then sneak-use it again within 30 seconds to overwrite the terrain, builds and inventories there and create the facility (this cannot be undone). Each spot works only once.",
+    "translation": "因区块由旧版本生成而未出现的设施，可在当前版本本应生成的原位置生成一次。可生成的设施：研究楼、封闭培养设施、地下仿生人研究所。对空气使用时，会寻找所选设施未生成的最近位置并告知坐标，手持期间该处会立起光柱。对空气潜行使用可切换设施。对光柱 4 格内的方块使用会警告将被覆盖的范围，30 秒内再次潜行使用即覆盖该范围内的地形、建筑和容器并生成设施（无法撤销）。每个位置只能使用一次。"
+  },
+  "desc.singulo.facility_imprinter_4": {
+    "source": "Creates a facility that never generated because its chunks were made by an older version, once, at the spot where the current version would have placed it. Can imprint: Research Building, Culture Facility, Underground Android Laboratory, Final Lab, Android Hangar. Use it in the air to find the nearest spot where the selected facility is missing; it shows the coordinates and a light pillar there while held. Sneak-use in the air to choose the facility. Use it on a block within 4 blocks of the pillar to see the area it would overwrite, then sneak-use it again within 30 seconds to overwrite the terrain, builds and inventories there and create the facility (this cannot be undone). Each spot works only once.",
+    "translation": "因区块由旧版本生成而未出现的设施，可在当前版本本应生成的原位置生成一次。可生成的设施：研究楼、封闭培养设施、地下仿生人研究所、最终实验室、机体格纳库。对空气使用时，会寻找所选设施未生成的最近位置并告知坐标，手持期间该处会立起光柱。对空气潜行使用可切换设施。对光柱 4 格内的方块使用会警告将被覆盖的范围，30 秒内再次潜行使用即覆盖该范围内的地形、建筑和容器并生成设施（无法撤销）。每个位置只能使用一次。"
+  },
+  "desc.singulo.facility_imprinter_5": {
+    "source": "Creates a facility that never generated because its chunks were made by an older version, once, at the spot where the current version would have placed it. Can imprint: Research Building, Culture Facility, Underground Android Laboratory, Final Lab, Android Hangar, Sunken Reactor Sector. Use it in the air to find the nearest spot where the selected facility is missing; it shows the coordinates and a light pillar there while held. Sneak-use in the air to choose the facility. Use it on a block within 4 blocks of the pillar to see the area it would overwrite, then sneak-use it again within 30 seconds to overwrite the terrain, builds and inventories there and create the facility (this cannot be undone). Each spot works only once.",
+    "translation": "因区块由旧版本生成而未出现的设施，可在当前版本本应生成的原位置生成一次。可生成的设施：研究楼、封闭培养设施、地下仿生人研究所、最终实验室、机体格纳库、沉没的炉心区。对空气使用时，会寻找所选设施未生成的最近位置并告知坐标，手持期间该处会立起光柱。对空气潜行使用可切换设施。对光柱 4 格内的方块使用会警告将被覆盖的范围，30 秒内再次潜行使用即覆盖该范围内的地形、建筑和容器并生成设施（无法撤销）。每个位置只能使用一次。"
+  },
   "desc.singulo.facility_light": {
     "source": "Laboratory ceiling light. It shines white only while the facility has power.",
     "translation": "研究所的天花板照明。只在设施有电时发出白光。"
@@ -11027,6 +11043,14 @@
     "source": "Orbital Drop Pods & Crashed Satellites",
     "translation": "轨道空投舱与坠毁卫星"
   },
+  "guide.singulo.ruins.facility_imprinter.body": {
+    "source": "Facilities only generate in chunks that have not been made yet. If you explored with an older version and then updated the mod, a newer facility may be missing where it belonged, because that land already existed, and you would have to travel to fresh land to find one.\nA Facility Imprinter creates such a facility once, at the spot where it belonged. Make it on a Precision Assembler for each stage; a higher stage covers more facilities, and its tooltip lists them. It uses what you have just before you face the guardian of that facility.\nHow to use: sneak-use it in the air to choose the facility. Use it in the air to search for a nearby spot (within 1024 blocks) where it is missing; it shows the coordinates, and a light pillar stands there while you hold it. Use it on a block within 4 blocks of the pillar to see the area it would overwrite in red, then sneak-use it again within 30 seconds to overwrite the terrain, builds and inventories there and create the facility. This cannot be undone, so back up the world first.\nIt works only when every chunk of the area is loaded, no other player is inside and nothing there is spawn-protected or shielded. The same players as for the Facility Reconstructor may use it (server setting facilityReconstruction.multiplayerAccess). Each spot works once. Because the facility is placed into existing ground, caves may cut through its walls.",
+    "translation": "设施只会在尚未生成的区块中出现。如果用旧版本探索后更新了模组，新设施本应出现的位置早已生成，因此不会出现，只能前往远处的新土地寻找。\n设施转写仪可在这样的位置生成一次设施。按阶段在精密组装台上制作。阶段越高，可生成的设施越多，可生成的设施会显示在物品说明中。材料是挑战该设施守护者之前就能备齐的物品。\n用法：对空气潜行使用以选择设施。对空气使用会在附近（1024 格）寻找未生成的位置并告知坐标，手持期间该处会立起光柱。对光柱 4 格内的方块使用，会以红字显示将被覆盖的范围；30 秒内再次潜行使用，即覆盖该范围内的地形、建筑和容器并生成设施。此操作无法撤销，请先备份世界。\n只有当范围内所有区块均已加载、没有其他玩家、且没有受出生点保护或护盾保护的位置时才能使用。可使用的玩家与设施重建设备相同（服务器设置 facilityReconstruction.multiplayerAccess）。每个位置只能使用一次。由于设施是放入既有地下的，洞穴可能会穿过设施的墙壁。"
+  },
+  "guide.singulo.ruins.facility_imprinter.title": {
+    "source": "Missing facilities (Facility Imprinter)",
+    "translation": "未生成的设施（设施转写仪）"
+  },
   "guide.singulo.ruins.list.body": {
     "source": "Hold an Explorer’s Compass and use it in the air to locate its target. When the needle brings you close, stop and look around.",
     "translation": "手持探索罗盘对空使用，搜寻当前目标。顺着指针走近后，停下来看看四周。"
@@ -12150,6 +12174,22 @@
   "howto.singulo.explorer_compass": {
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.facility_imprinter_2": {
+    "source": "Made in: Precision Assembler (stage 2)",
+    "translation": "制作：精密组装台（阶段2）"
+  },
+  "howto.singulo.facility_imprinter_3": {
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "制作：精密组装台（阶段3）"
+  },
+  "howto.singulo.facility_imprinter_4": {
+    "source": "Made in: Precision Assembler (stage 4)",
+    "translation": "制作：精密组装台（阶段4）"
+  },
+  "howto.singulo.facility_imprinter_5": {
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.facility_light": {
     "source": "Made in: Crafting Table (stage 1)",
@@ -13822,6 +13862,78 @@
   "item.singulo.explorer_compass": {
     "source": "Explorer's Compass",
     "translation": "探索罗盘"
+  },
+  "item.singulo.facility_imprinter.complete": {
+    "source": "%s now stands where it belonged. This spot cannot be used again.",
+    "translation": "%s 已在本应出现的位置生成。此处无法再次使用。"
+  },
+  "item.singulo.facility_imprinter.covers": {
+    "source": "Can imprint: %s",
+    "translation": "可生成的设施：%s"
+  },
+  "item.singulo.facility_imprinter.disabled": {
+    "source": "Facility imprinting is disabled in multiplayer.",
+    "translation": "多人游戏中已禁用设施转写。"
+  },
+  "item.singulo.facility_imprinter.failed": {
+    "source": "The facility could not be imprinted. Check the site and restore the world backup if necessary.",
+    "translation": "未能生成设施。请检查现场，必要时恢复世界备份。"
+  },
+  "item.singulo.facility_imprinter.found": {
+    "source": "Missing %s at X %s, Z %s (%s blocks away). Use this on a block within %s blocks of the light pillar.",
+    "translation": "未生成的 %s：X %s, Z %s（距离 %s 格）。请对光柱 %s 格内的方块使用。"
+  },
+  "item.singulo.facility_imprinter.marker": {
+    "source": "Marker: X %s, Z %s",
+    "translation": "标记：X %s, Z %s"
+  },
+  "item.singulo.facility_imprinter.not_found": {
+    "source": "No missing %s within %s blocks.",
+    "translation": "周围 %2$s 格内没有未生成的 %1$s。"
+  },
+  "item.singulo.facility_imprinter.not_loaded": {
+    "source": "Some chunks of the area are not loaded. Wait near the light pillar and try again.",
+    "translation": "范围内有区块未加载。请在光柱附近稍候再试。"
+  },
+  "item.singulo.facility_imprinter.occupied": {
+    "source": "Another player is within the area. Ask them to leave before continuing.",
+    "translation": "范围内还有其他玩家。请让他们先离开。"
+  },
+  "item.singulo.facility_imprinter.permission": {
+    "source": "Only the single-player world owner or a server operator can imprint a facility.",
+    "translation": "仅单人世界的所有者或服务器管理员可转写设施。"
+  },
+  "item.singulo.facility_imprinter.protected": {
+    "source": "The area includes spawn-protected or shielded places.",
+    "translation": "范围内有受出生点保护或护盾保护的位置。"
+  },
+  "item.singulo.facility_imprinter.searching": {
+    "source": "Searching for a missing %s...",
+    "translation": "正在寻找未生成的 %s…"
+  },
+  "item.singulo.facility_imprinter.target": {
+    "source": "Facility to imprint: %s",
+    "translation": "要转写的设施：%s"
+  },
+  "item.singulo.facility_imprinter.warning": {
+    "source": "Warning: imprinting %s overwrites terrain, blocks, builds and inventories from (%s, %s, %s) to (%s, %s, %s). Back up the world and move valuables first. This cannot be undone. Sneak-use this item on the same spot again within 30 seconds to continue.",
+    "translation": "警告：生成 %s 会覆盖 (%s, %s, %s) 到 (%s, %s, %s) 范围内的地形、方块、建筑和容器。请先备份世界并转移贵重物品。此操作无法撤销。若要继续，请在 30 秒内对同一位置潜行再次使用此物品。"
+  },
+  "item.singulo.facility_imprinter_2": {
+    "source": "Facility Imprinter (Stage 2)",
+    "translation": "设施转写仪（阶段2）"
+  },
+  "item.singulo.facility_imprinter_3": {
+    "source": "Facility Imprinter (Stage 3)",
+    "translation": "设施转写仪（阶段3）"
+  },
+  "item.singulo.facility_imprinter_4": {
+    "source": "Facility Imprinter (Stage 4)",
+    "translation": "设施转写仪（阶段4）"
+  },
+  "item.singulo.facility_imprinter_5": {
+    "source": "Facility Imprinter (Stage 5)",
+    "translation": "设施转写仪（阶段5）"
   },
   "item.singulo.facility_reconstructor": {
     "source": "Facility Reconstructor",
@@ -17727,6 +17839,22 @@
     "source": "Goes in the P-Reactor and extracts exotic matter.",
     "translation": "放入彭罗斯反应堆，提取奇异物质。"
   },
+  "summary.singulo.facility_imprinter_2": {
+    "source": "Creates a missing facility once where it belonged.",
+    "translation": "在本应出现的位置生成一次未生成的设施。"
+  },
+  "summary.singulo.facility_imprinter_3": {
+    "source": "Creates a missing facility once where it belonged.",
+    "translation": "在本应出现的位置生成一次未生成的设施。"
+  },
+  "summary.singulo.facility_imprinter_4": {
+    "source": "Creates a missing facility once where it belonged.",
+    "translation": "在本应出现的位置生成一次未生成的设施。"
+  },
+  "summary.singulo.facility_imprinter_5": {
+    "source": "Creates a missing facility once where it belonged.",
+    "translation": "在本应出现的位置生成一次未生成的设施。"
+  },
   "summary.singulo.facility_reconstructor": {
     "source": "Rebuilds a cleared older facility as the current one.",
     "translation": "将已攻略的旧版本设施重建为当前版本的设施。"
@@ -18976,8 +19104,8 @@
     "translation": "用于：创世炉核心、原初之种、大型银河全息投影台、星界诱引催化剂"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 70 more",
-    "translation": "用途：设置卡、探险家罗盘、全息投影仪、热电发电机、窑炉等70种"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 71 more",
+    "translation": "用途：设置卡、探险家罗盘、全息投影仪、热电发电机、窑炉等71种"
   },
   "uses.singulo.basic_frame": {
     "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 39 more",
@@ -19196,16 +19324,16 @@
     "translation": "用于：数据卡（培养数据）"
   },
   "uses.singulo.data_card_culture_data": {
-    "source": "Used in: Exotic Matter, Temporal Key, Lure Catalyst (Stage 4)",
-    "translation": "用于：奇异物质、时间锁钥匙、诱引催化剂（阶段4）"
+    "source": "Used in: Exotic Matter, Temporal Key, Lure Catalyst (Stage 4), Facility Imprinter (Stage 4)",
+    "translation": "用于：奇异物质、时间锁钥匙、诱引催化剂（阶段4）、设施转写仪（阶段4）"
   },
   "uses.singulo.data_card_observation_log": {
-    "source": "Used in: Muon Catalyst, Magnetic Key, Lure Catalyst (Stage 2)",
-    "translation": "用于：缪子催化剂、磁力锁钥匙、诱引催化剂（阶段2）"
+    "source": "Used in: Muon Catalyst, Magnetic Key, Lure Catalyst (Stage 2), Facility Imprinter (Stage 2)",
+    "translation": "用于：缪子催化剂、磁力锁钥匙、诱引催化剂（阶段2）、设施转写仪（阶段2）"
   },
   "uses.singulo.data_card_quantum_fragment": {
-    "source": "Used in: Entangled Element, Quantum Key, Lure Catalyst (Stage 3)",
-    "translation": "用于：量子纠缠元件、量子锁钥匙、诱引催化剂（阶段3）"
+    "source": "Used in: Entangled Element, Quantum Key, Lure Catalyst (Stage 3), Facility Imprinter (Stage 3)",
+    "translation": "用于：量子纠缠元件、量子锁钥匙、诱引催化剂（阶段3）、设施转写仪（阶段3）"
   },
   "uses.singulo.degenerate_compactor_anvil": {
     "source": "Used in: Degenerate Compactor",
@@ -19324,8 +19452,8 @@
     "translation": "用于：封印容器（奇点锁）"
   },
   "uses.singulo.exotic_matter": {
-    "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 40 more",
-    "translation": "用途：视界总线、重力场稳定器、微型黑洞容器、黑洞炸弹、霍金收集器 等 40 项"
+    "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 41 more",
+    "translation": "用途：视界总线、重力场稳定器、微型黑洞容器、黑洞炸弹、霍金收集器 等 41 项"
   },
   "uses.singulo.fluid_capsule": {
     "source": "Used in: Battery Fluid Capsule",
@@ -19372,8 +19500,8 @@
     "translation": "用于：高威胁诱引催化剂（阶段2）、高威胁诱引催化剂（阶段3）、高威胁诱引催化剂（阶段4）、高威胁诱引催化剂（阶段5）、重力井陷阱"
   },
   "uses.singulo.hawking_condensate": {
-    "source": "Used in: Micro Black Hole Vessel, Singularity Core, Singularity Key, Awakened Record Core, Awakened Echo Core and 7 more",
-    "translation": "用于：微型黑洞容器、奇点核心、奇点锁钥匙、觉醒记录核、觉醒回响核 等 7 个"
+    "source": "Used in: Micro Black Hole Vessel, Singularity Core, Singularity Key, Awakened Record Core, Awakened Echo Core and 8 more",
+    "translation": "用于：微型黑洞容器、奇点核心、奇点锁钥匙、觉醒记录核、觉醒回响核 等 8 个"
   },
   "uses.singulo.helium_cartridge": {
     "source": "Used in: Frost Module",
@@ -19548,8 +19676,8 @@
     "translation": "用于：天文观测站核心、天文观测站"
   },
   "uses.singulo.optical_lattice_substrate": {
-    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 36 more",
-    "translation": "用于：大型背包升级、简并压缩炉控制器、卡西米尔腔控制器、时间晶体育成槽、相位同步板 等 36 个"
+    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 38 more",
+    "translation": "用于：大型背包升级、简并压缩炉控制器、卡西米尔腔控制器、时间晶体育成槽、相位同步板 等 38 个"
   },
   "uses.singulo.packing_crate": {
     "source": "Used in: Battery Packing Crate",
@@ -19572,8 +19700,8 @@
     "translation": "用于：便携式仿生人打印机（Mk2）"
   },
   "uses.singulo.precision_actuator": {
-    "source": "Used in: Factory Print Unit, Awakened Foundry Core, Improved Android Kit",
-    "translation": "用于：工厂式打印单元、觉醒制造核、改良型仿生人套件"
+    "source": "Used in: Factory Print Unit, Awakened Foundry Core, Improved Android Kit, Facility Imprinter (Stage 4)",
+    "translation": "用于：工厂式打印单元、觉醒制造核、改良型仿生人套件、设施转写仪（阶段4）"
   },
   "uses.singulo.pressure_crystal": {
     "source": "Used in: Degenerate Compactor Anvil, Degenerate Precursor",
@@ -19592,8 +19720,8 @@
     "translation": "用于：程序卡"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 27 more",
-    "translation": "用于：量子热机、引力波探测器、中微子观测站、简并压缩炉控制器、卡西米尔腔控制器 等 27 个"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 30 more",
+    "translation": "用于：量子热机、引力波探测器、中微子观测站、简并压缩炉控制器、卡西米尔腔控制器 等 30 个"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",
@@ -19688,16 +19816,16 @@
     "translation": "用于：基本框架、钢板、压缩机、迁移扳手、无瑕废墟柱 等 1 个"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 121 more",
-    "translation": "用途：白色面板、黑色强化面板、白色滑门、黑色强化玻璃、冷却塔底座等121种"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 125 more",
+    "translation": "用途：白色面板、黑色强化面板、白色滑门、黑色强化玻璃、冷却塔底座等125种"
   },
   "uses.singulo.superconducting_cable": {
     "source": "Used in: Inertial Control Gauntlet",
     "translation": "用于：惯性控制手套"
   },
   "uses.singulo.superconducting_coil": {
-    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 96 more",
-    "translation": "用于：超导线材、聚焦磁体、加速器控制器、催化反应器、低温涡轮机 等 96 个"
+    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 98 more",
+    "translation": "用于：超导线材、聚焦磁体、加速器控制器、催化反应器、低温涡轮机 等 98 个"
   },
   "uses.singulo.superconducting_wire": {
     "source": "Used in: Superconducting Cable, Accelerator Tube, Entangled Element, BE Condensate Catalyst, Degenerate Furnace Heat Exchange Tube and 4 more",
