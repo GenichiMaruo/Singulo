@@ -4386,8 +4386,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         var exact = navigation.createPath(BlockPos.containing(dock), 0);
         if (exact != null && exact.canReach()) {
             Vec3 relative = dock.subtract(position());
-            if (relative.horizontalDistanceSqr() < 0.64 && Math.abs(relative.y) < 0.125) {
-                // Path nodes complete before this station's narrower docking region on legacy navigation.
+            // Legacy navigation can finish the last node while only a corner of the guard is on the dock.
+            // Once its feet overlap the top face, walk to the center to enter the charging area.
+            double overlapLimit = 0.5 + getBbWidth() / 2.0;
+            if (Math.abs(relative.x) < overlapLimit && Math.abs(relative.z) < overlapLimit && Math.abs(relative.y) < 0.125) {
                 getMoveControl().setWantedPosition(dock.x, dock.y, dock.z, speed);
             } else {
                 navigation.moveTo(exact, speed);

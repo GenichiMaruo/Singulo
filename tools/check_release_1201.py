@@ -10,7 +10,7 @@ import zipfile
 from check_gametests import check, inventory, DEFAULT_NAMESPACES
 from distribution_safety import check_jar
 
-COUNTS = {'forge': 1275, 'neoforge': 1275}
+COUNTS = {'forge': 1276, 'neoforge': 1276}
 NATIVE_RELEASE_MIN = (0, 24, 0)
 STANDARD_DISTRIBUTION_MIN = (0, 26, 0)
 
