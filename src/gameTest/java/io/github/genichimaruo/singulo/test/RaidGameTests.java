@@ -1047,7 +1047,13 @@ public final class RaidGameTests {
         helper.setBlock(trap, SinguloBlocks.GRAVITY_WELL_TRAP.get());
         var zombie = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(5, 1, 1));
         var state = level.getBlockState(helper.absolutePos(trap));
+        level.removeBlockEntity(helper.absolutePos(trap));          // 0.26.0 までに置いた罠（見た目のブロックエンティティがない）
         int n = io.github.genichimaruo.singulo.raid.GravityWellTrapBlock.spring(level, helper.absolutePos(trap), state);
+        helper.assertTrue(level.getBlockEntity(helper.absolutePos(trap)) instanceof io.github.genichimaruo.singulo.raid.GravityWellTrapBlockEntity t
+                        && t.sprungAt() == level.getGameTime()
+                        && t.getUpdateTag(level.registryAccess()).getLong("sprung_at") == level.getGameTime()
+                        && t.saveWithoutMetadata(level.registryAccess()).getLong("sprung_at") == level.getGameTime(),
+                "働いた罠が、休みの残りを描く時刻を持たない・送らない・保存しない");
         helper.assertTrue(n >= 1 && zombie.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "罠が敵の足を止めない");
         helper.assertFalse(level.getBlockState(helper.absolutePos(trap)).getValue(io.github.genichimaruo.singulo.machine.AbstractMachineBlock.LIT),
                 "罠が休まない");

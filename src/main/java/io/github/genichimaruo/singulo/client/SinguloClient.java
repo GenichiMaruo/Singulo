@@ -48,6 +48,7 @@ public final class SinguloClient {
         modBus.addListener(FluidCapsuleRenderer::registerModels);
         modBus.addListener(LureBeaconRenderer::registerModels);
         modBus.addListener(DefenseDeviceRenderer::registerModels);
+        modBus.addListener(GravityWellTrapRenderer::registerModels);
         modBus.addListener(GlassWallModel::registerModels);
         modBus.addListener(StaffTipTracker::wrapModel);
         modBus.addListener(CoverModel::wrap);
@@ -236,6 +237,8 @@ public final class SinguloClient {
                 DefenseDeviceRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.JAMMER_TOWER.get(),
                 DefenseDeviceRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.GRAVITY_WELL_TRAP.get(),
+                GravityWellTrapRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.FACTORY_LINE.get(),
                 FactoryLineRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.ECHO_PROJECTOR.get(),

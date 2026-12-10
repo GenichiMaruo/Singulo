@@ -481,6 +481,8 @@ def anti_air(on):
 
 # 動く砲台: ブロックの状態の見た目は台座だけにし、動く部品は描画（DefenseDeviceRenderer）が別のモデルとして描く
 MOVING = {'beam_turret': turret_parts, 'anti_air_laser_tower': anti_air_parts, 'jammer_tower': jammer_parts}
+# ブロックのモデルは全体のまま、描画が重ねて動かす部品
+OVERLAY_PARTS = {'gravity_well_trap': lambda armed: trap_parts(armed)}
 
 
 def wall(standing):
@@ -528,6 +530,22 @@ def trap(armed):
     return model(tx, els, 'raid_dark')
 
 
+def trap_parts(armed):
+    """重力井戸の罠の渦の羽（0.27.0）。核の上で (8, *, 8) を軸に y で回る、中心の芯と斜めに曲がる4枚の羽。
+    ブロックのモデル（trap）はそのままにして、描画（GravityWellTrapRenderer）がこれを重ねて回す。"""
+    tx = {'dark': 'raid_dark', 'tip': 'raid_glow_violet' if armed else 'raid_glow_violet_off'}
+    vanes = [box((7.2, 2.6, 7.2), (8.8, 3.6, 8.8), 'tip', faces=UP_SIDES, glow=armed)]
+    # 羽: 芯から外へ、少しずつずれて渦に見える2段の薄い板
+    for (x0, z0, x1, z1), (x2, z2, x3, z3) in (
+            ((8.8, 7.6, 10.2, 8.4), (10.2, 8.4, 11.2, 9.2)),
+            ((7.6, 5.8, 8.4, 7.2), (6.8, 4.8, 7.6, 5.8)),
+            ((5.8, 7.6, 7.2, 8.4), (4.8, 6.8, 5.8, 7.6)),
+            ((7.6, 8.8, 8.4, 10.2), (8.4, 10.2, 9.2, 11.2))):
+        vanes.append(box((x0, 2.6, z0), (x1, 2.9, z1), 'tip', faces=UP_SIDES, glow=armed))
+        vanes.append(box((x2, 2.6, z2), (x3, 2.85, z3), 'tip', faces=UP_SIDES, glow=armed))
+    return tx, {'vanes': vanes}
+
+
 UP_SIDES = ('north', 'east', 'south', 'west', 'up')
 
 BUILDERS = {'beam_turret': turret, 'jammer_tower': jammer, 'anti_air_laser_tower': anti_air, 'regenerating_armor_wall': wall,
@@ -564,8 +582,8 @@ def models(ctx):
         for on in (False, True):
             suffix = "_on" if on else ""
             write(assets / 'models' / 'block' / f'{iid}{suffix}.json', make(on))   # 全体（持ったとき・案内の絵）
-            if iid in MOVING:
-                tx, parts = MOVING[iid](on)
+            if iid in MOVING or iid in OVERLAY_PARTS:
+                tx, parts = (MOVING.get(iid) or OVERLAY_PARTS[iid])(on)
                 for part, els in parts.items():
                     write(assets / 'models' / 'block' / f'{iid}_{part}{suffix}.json', model(tx, els, 'raid_panel'))
         multipart = []
