@@ -384,6 +384,42 @@ public final class RaidGameTests {
         helper.succeed();
     }
 
+    /** 落ちる場所の予告（光の柱）は、ビーコンの見た目の同期で手元へ届き、降りると消える。 */
+    @GameTest(template = EMPTY, batch = BATCH + "_warn")
+    public static void dropWarningsReachTheClient(GameTestHelper helper) {
+        var be = beacon(helper);
+        var level = helper.getLevel();
+        be.start(level, 2);
+        var registries = level.registryAccess();
+        var saved = be.saveWithoutMetadata(registries);
+        var drops = new net.minecraft.nbt.ListTag();
+        for (int i = 0; i < 2; i++) {
+            var drop = new net.minecraft.nbt.CompoundTag();
+            drop.putDouble("x", be.getBlockPos().getX() + 0.5 + i);
+            drop.putDouble("y", be.getBlockPos().getY());
+            drop.putDouble("z", be.getBlockPos().getZ() + 0.5);
+            drop.putString("kind", "blade");
+            drop.putInt("role", i == 0 ? RaidWaves.ROLE_COMMANDER : RaidWaves.ROLE_NORMAL);
+            drop.putLong("land", level.getGameTime() + 1_000 + i);
+            drops.add(drop);
+        }
+        saved.put("pending", drops);
+        saved.putLong("next_wave_at", level.getGameTime() + 10_000);
+        be.loadWithComponents(saved, registries);
+        var tag = be.getUpdateTag(registries);
+        var client = new LureBeaconBlockEntity(be.getBlockPos(), be.getBlockState());
+        client.handleUpdateTag(tag, registries);
+        var warnings = client.warnings();
+        helper.assertTrue(warnings.size() == 2 && warnings.get(0).commander() && !warnings.get(1).commander()
+                        && warnings.get(1).land() == level.getGameTime() + 1_001
+                        && warnings.get(1).at().x == be.getBlockPos().getX() + 1.5,
+                "落ちる場所の予告が手元へ届かない: " + warnings);
+        be.finish(level, true);
+        client.handleUpdateTag(be.getUpdateTag(registries), registries);
+        helper.assertTrue(client.warnings().isEmpty(), "防衛戦が終わっても予告が残る");
+        helper.succeed();
+    }
+
     /**
      * 役: 1波目は架橋係とふつうの部隊。2波目から破砕型と運び手のドローン、3波目から狩り手のドローン。特別な役は先頭に並ぶ
      * （同時に出る数の上限で削られない）。指揮官は指揮官の波の最後の1体。
@@ -1064,11 +1100,25 @@ public final class RaidGameTests {
         level.addFreshEntity(breaker);
         be.adoptForTest(level, breaker);
         breaker.setRaidBreaker(true);
+        helper.assertTrue(breaker.raidFx(RuinAndroid.RAID_FX_BREAKER) && !breaker.raidFx(RuinAndroid.RAID_FX_SHRUG),
+                "破砕型の装甲を描く印が手元へ送られない");
         for (int i = 0; i < RaidBreach.SHRUG_AFTER; i++) {
             breaker.jamFor(20);
         }
         helper.assertTrue(breaker.jammed() && breaker.raidShrugging(), "妨害を何度受けても振り切りの構えにならない");
         helper.assertTrue(breaker.raidResistsDisruption(), "振り切りの構えでも妨害を受ける");
+        helper.assertTrue(breaker.raidFx(RuinAndroid.RAID_FX_SHRUG), "振り切りの構えの光を描く印が手元へ送られない");
+        breaker.endRaidShrug();
+        helper.assertTrue(!breaker.raidFx(RuinAndroid.RAID_FX_SHRUG) && breaker.raidFx(RuinAndroid.RAID_FX_BREAKER),
+                "振り切ったあとも構えの光が残る");
+        BlockPos dome = helper.absolutePos(new BlockPos(1, 4, 1));
+        breaker.setRaidDrain(dome);
+        breaker.setRaidCalling(true);
+        helper.assertTrue(breaker.raidFx(RuinAndroid.RAID_FX_DRAIN) && breaker.raidLink().equals(dome) && breaker.raidFx(RuinAndroid.RAID_FX_CALL),
+                "吸い取りの線と合図の輪を描く印が送られない");
+        breaker.setRaidDrain(null);
+        breaker.setRaidCalling(false);
+        helper.assertTrue(!breaker.raidFx(RuinAndroid.RAID_FX_DRAIN) && !breaker.raidFx(RuinAndroid.RAID_FX_CALL), "吸い取りの線と合図の輪が消えない");
         be.finish(level, true);
         helper.succeed();
     }

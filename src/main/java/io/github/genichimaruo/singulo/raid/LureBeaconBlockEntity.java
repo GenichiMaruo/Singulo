@@ -83,7 +83,11 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     /** 降下ポッドが落ちる距離（ビーコンから）。遠くに降りて、群れで押し寄せる。 */
     public static final double DROP_MIN = 90, DROP_MAX = 110;
     /** 落ちる場所の予告（光の柱）を見せる距離。 */
-    static final double MARKER_VIEW = 160;
+    /** 手元で描く、落ちる場所の予告（0.27.0。光の柱は LureBeaconRenderer が描く）。land はゲームの時刻。 */
+    public record Warning(Vec3 at, long land, boolean commander) {}
+    private List<Warning> clientWarnings = List.of();
+    /** 送った予告の印（変わったら送り直す）。 */
+    private long warningsSent;
     /** 同じ方向の降下の間隔（tick。一度にまとめて落ちてこないように）。 */
     static final int DROP_STAGGER = 6;
     /** 体力の倍率を部隊の個体に付ける名前（取り除くときに探せるように）。 */
@@ -713,6 +717,12 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
 
     private void tick(ServerLevel level) {
         long nowTick = level.getGameTime();
+        long warnings = pending.size();
+        for (PendingDrop d : pending) warnings = warnings * 31 + d.land + Double.hashCode(d.at.x);
+        if (warnings != warningsSent) {
+            warningsSent = warnings;
+            marksDirty = true;                         // 落ちる場所の予告を送り直す（10 tick ごとにまとめて）
+        }
         if (!walls.isEmpty() && nowTick % 40 == 0) {
             walls.values().removeIf(work -> nowTick - work.lastWorked > 40);
         }
@@ -861,9 +871,6 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             if (!level.hasChunkAt(BlockPos.containing(d.at))) {
                 continue;                               // 読み込まれていない所: 読み込まれるまで待つ
             }
-            if (now % 10 == 0 && now < d.land) {
-                marker(level, d);
-            }
             if (now >= d.land || (!d.podLaunched[0] && now >= d.land - DropPod.FALL_TICKS)) {
                 if (due == null) due = new ArrayList<>();
                 due.add(d);
@@ -891,20 +898,6 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
 
     private boolean inSession(long expected) {
         return active() && !isRemoved() && session == expected;
-    }
-
-    /** 落ちる場所の光の柱（予告）。遠く（{@link #MARKER_VIEW}）からも見えるよう、近くのプレイヤーへ距離の制限なしに送る。 */
-    private static void marker(ServerLevel level, PendingDrop d) {
-        int color = d.commander() ? 0xFF4060 : 0xFF9A50;
-        var dust = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(((color >> 16) & 0xFF) / 255F,
-                ((color >> 8) & 0xFF) / 255F, (color & 0xFF) / 255F), 2.4F);
-        for (ServerPlayer p : level.players()) {
-            if (p.distanceToSqr(d.at) > MARKER_VIEW * MARKER_VIEW) continue;
-            for (int i = 0; i < 16; i++) {
-                level.sendParticles(p, dust, true, d.at.x, d.at.y + 0.2 + i * 1.5, d.at.z, 1, 0.05, 0.1, 0.05, 0);
-            }
-            level.sendParticles(p, ParticleTypes.END_ROD, true, d.at.x, d.at.y + 0.1, d.at.z, 6, 0.8, 0, 0.8, 0.01);
-        }
     }
 
     private static boolean drone(int role) {
@@ -1609,7 +1602,23 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         tag.putInt("core_stage", active() ? stage : stageOf(catalyst.getStackInSlot(0)));
         tag.putInt("zone", zoneRadius);
         tag.put("marks", saveMarks());
+        net.minecraft.nbt.ListTag warn = new net.minecraft.nbt.ListTag();
+        for (PendingDrop d : pending) {
+            CompoundTag w = new CompoundTag();
+            w.putDouble("x", d.at.x);
+            w.putDouble("y", d.at.y);
+            w.putDouble("z", d.at.z);
+            w.putLong("land", d.land);
+            w.putBoolean("commander", d.commander());
+            warn.add(w);
+        }
+        tag.put("warn", warn);
         return tag;
+    }
+
+    /** クライアント: 落ちる場所の予告（光の柱を描く）。 */
+    public List<Warning> warnings() {
+        return clientWarnings;
     }
 
     @Override
@@ -1628,6 +1637,12 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         for (long l : tag.getLongArray("holograms")) holograms.add(BlockPos.of(l));
         if (tag.contains("core_stage")) {
             clientCoreStage = tag.getInt("core_stage");
+            List<Warning> warn = new ArrayList<>();
+            for (Tag t : tag.getList("warn", Tag.TAG_COMPOUND)) {
+                CompoundTag w = (CompoundTag) t;
+                warn.add(new Warning(new Vec3(w.getDouble("x"), w.getDouble("y"), w.getDouble("z")), w.getLong("land"), w.getBoolean("commander")));
+            }
+            clientWarnings = List.copyOf(warn);
             return;
         }
         starter = tag.hasUUID("starter") ? tag.getUUID("starter") : null;

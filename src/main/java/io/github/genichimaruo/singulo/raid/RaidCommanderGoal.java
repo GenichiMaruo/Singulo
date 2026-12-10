@@ -5,8 +5,6 @@ import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,7 +14,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 /**
  * 防衛戦の指揮官の技（0.25.0）。
@@ -131,6 +128,8 @@ public class RaidCommanderGoal extends Goal {
         }
         callStart = -1;
         shield = null;
+        android.setRaidDrain(null);
+        android.setRaidCalling(false);
     }
 
     @Override
@@ -150,6 +149,9 @@ public class RaidCommanderGoal extends Goal {
         } else if (callStart >= 0) {
             call(level, beacon);
         }
+        // 光の線と合図の輪は手元で描く（AndroidRaidFx）
+        android.setRaidDrain(shield == null ? null : shield.axis());   // ドームの中心
+        android.setRaidCalling(shield == null && callStart >= 0);
     }
 
     /** 塔の電力を吸う。尽きたら、しばらく守りを切る。 */
@@ -160,18 +162,6 @@ public class RaidCommanderGoal extends Goal {
         int left = Math.max(0, energy.getEnergyStored() - DRAIN_PER_TICK);
         energy.setEnergy(left);
         s.setChanged();
-        if (android.tickCount % 3 == 0) {
-            // 光の線: 胸から、ドームの縁（塔の方向）まで
-            Vec3 from = android.position().add(0, android.getBbHeight() * 0.6, 0);
-            Vec3 toward = center.subtract(from);
-            double len = Math.max(0, toward.length() - ShieldTowerBlockEntity.radius());
-            Vec3 step = toward.normalize();
-            var dust = new DustParticleOptions(new Vector3f(1.0F, 0.3F, 0.4F), 1.2F);
-            for (double t = 0; t <= len; t += 0.5) {
-                Vec3 p = from.add(step.scale(t));
-                level.sendParticles(dust, p.x, p.y, p.z, 1, 0, 0, 0, 0);
-            }
-        }
         if (left == 0) {
             s.overload(level.getGameTime() + OVERLOAD_TICKS);
             level.playSound(null, s.getBlockPos(), SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 3.0F, 0.5F);
@@ -190,14 +180,6 @@ public class RaidCommanderGoal extends Goal {
             tellNear(level, beacon, Component.translatable("gui.singulo.lure_beacon.call_stopped").withStyle(ChatFormatting.GREEN));
             stop();
             return;
-        }
-        if (t % 5 == 0) {
-            double r = 1.2 + t / (double) CALL_TICKS;
-            for (int i = 0; i < 12; i++) {
-                double a = i * Mth.TWO_PI / 12 + t * 0.1;
-                level.sendParticles(ParticleTypes.WITCH, android.getX() + Math.cos(a) * r, android.getY() + 0.2, android.getZ() + Math.sin(a) * r,
-                        1, 0, 0.05, 0, 0);
-            }
         }
         if (t >= CALL_TICKS) {
             beacon.reinforce(level, callDir, RaidWaves.reinforcements(beacon.stage()));

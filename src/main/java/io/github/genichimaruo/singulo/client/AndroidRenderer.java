@@ -190,6 +190,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         sparkAnchors = null;
         super.render(android, yaw, partialTick, pose, buffers, light);
         renderMoves(android, partialTick, pose, buffers);
+        AndroidRaidFx.render(android, partialTick, pose, buffers);
         if (android instanceof SparkAndroid spark) {
             SparkGear.renderFx(spark, partialTick, pose, buffers, entityRenderDispatcher.cameraOrientation(), sparkAnchors);
         }

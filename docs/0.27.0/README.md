@@ -95,7 +95,10 @@
 
 - **待ち伏せジャマー塔**: モデルを台座（`jammer_tower_base`）・十字の放射腕（`_cross`。軸受けを足した）・発信球（`_orb`）に分けた（`tools/raid_models.py` の `jammer_parts`）。`DefenseDeviceRenderer` が、電力がある間は腕をゆっくり回し、球を上下させて脈打たせる。妨害の波を出すと（ブロックの出来事 `EVENT_PULSE`）、球が光り、腕が速く回ってから落ち着き、妨害の届く所（12 ブロック）まで紫の殻と地面の輪が広がる。サーバーの火花の輪は 48 から 16 に減らした。持ったときの見た目は全体のモデル。
 - **重力井戸の罠**: 見た目のためのブロックエンティティ（`GravityWellTrapBlockEntity`。最後に働いた時刻 `sprung_at` だけを保存・同期）を足した。罠の働きはブロックのまま。0.26.0 までに置いた罠は、次に働いたときにブロックエンティティが作られ、それまでは今までの見た目。`GravityWellTrapRenderer` が、核の上の渦の羽（`gravity_well_trap_vanes`）を回し、働いたとき（`EVENT_SPRING`）は効く範囲の縁から中心へ重力波の輪が縮んで核で光がつぶれ、休んでいる間は板の上の輪に休みの残りの弧を伸ばす。ブロックのモデルは変えない。
+- **落ちる場所の予告**: 粒子の柱をやめ、ビーコンの見た目の同期（`getUpdateTag` の `warn`。落ちる場所・着く時刻・指揮官か）で手元へ送り、`LureBeaconRenderer` が空へ伸びる光の柱（指揮官は赤、ほかは橙）と、着くまでに縮む地面の輪を描く。着くころほど太く明るい。待ちの列が変わったら、10 tick ごとにまとめて送り直す。ビーコンの範囲の幕も `FxDraw.lateGlow` にした（これまでは `FxDraw.glow` で、奥の雲が重なった）。
+- **指揮官の吸い取りと増援の合図**: 粒子をやめ、`RuinAndroid` の同期する印（`RAID_FX`。破砕型・振り切りの構え・吸い取り・合図）と吸うドームの中心（`RAID_LINK`）を手元へ送る。どちらも保存しない。`AndroidRaidFx` が、胸からドームの縁へ伸びる紅い線と流れ込む光の粒、足もとで回りながら広がる刻みの輪と空へ伸びる合図の光（合図の残りで明るくなる）を描く。
 
 ### 検査（GameTest）
 
-- `RaidGameTests.gravityTrapRootsEnemiesAndBreakersShrug`: ブロックエンティティのない罠が働くと作られ、時刻を保存・同期する。
+- `RaidGameTests.gravityTrapRootsEnemiesAndBreakersShrug`: ブロックエンティティのない罠が働くと作られ、時刻を保存・同期する。破砕型・振り切りの構え・吸い取り・合図の印が付いて外れる。
+- `RaidGameTests.dropWarningsReachTheClient`: 落ちる場所の予告が見た目の同期で届き（指揮官か・時刻・位置）、防衛戦が終わると消える。
