@@ -3272,8 +3272,8 @@
     "translation": "멀티블록 제어기에 사용하면 형태를 투영하고 부족한 블록을 알려 줍니다. 웅크린 채 사용하면 크기를 바꿉니다."
   },
   "desc.singulo.holo_sign": {
-    "source": "Mounts on a wall or machine face and projects a short label along with the attached device status into the air in front of it. Use it empty-handed to open its editor and set the label (up to 32 characters) and the display mode (label only, status, or status with power/progress). Using it with an item renamed in an anvil also copies that name (the item is not consumed). Sneak-use empty-handed to clear the label.",
-    "translation": "벽이나 장치 측면에 부착해 짧은 이름과 부착된 장치의 상태를 앞쪽 공중에 띄워 표시하는 표지판. 빈손으로 사용하면 편집 화면이 열려 이름(최대 32자)과 표시 모드(이름만·상태·상태와 전력/진행률)를 정한다. 모루에서 이름을 붙인 아이템으로 사용해도 그 이름을 적는다(아이템은 소모되지 않는다). 웅크려 빈손으로 사용하면 이름을 지운다."
+    "source": "Mounts on a wall or machine face and projects a short label along with the attached device status into the air in front of it. Use it empty-handed to open its editor and set the label (up to 32 characters) and the display mode (label only, status, or status with power/progress). Using it with an item renamed in an anvil also copies that name (the item is not consumed). Sneak-use empty-handed to clear the label. A Factory Controller can write the label, a status and a note line with set_sign; sneak-using it empty-handed also ends that display.",
+    "translation": "벽이나 장치 측면에 부착해 짧은 이름과 부착된 장치의 상태를 앞쪽 공중에 띄워 표시하는 표지판. 빈손으로 사용하면 편집 화면이 열려 이름(최대 32자)과 표시 모드(이름만·상태·상태와 전력/진행률)를 정한다. 모루에서 이름을 붙인 아이템으로 사용해도 그 이름을 적는다(아이템은 소모되지 않는다). 웅크려 빈손으로 사용하면 이름을 지운다. 제어 단말의 set_sign으로 이름, 상태, 보충 줄을 쓸 수 있습니다(맨손으로 웅크리고 사용하면 그 표시도 그만둡니다)."
   },
   "desc.singulo.honeycomb_cake": {
     "source": "A cake topped with honey hexagons. Eating it gives Speed.",
@@ -4044,8 +4044,8 @@
     "translation": "운석 용융각에 자라는, 우주에서 온 미립자의 결정입니다. 부수면 별가루가 나옵니다."
   },
   "desc.singulo.status_lamp": {
-    "source": "A wall- or face-mounted indicator lamp for machines, Lure Beacons, Factory Controllers and multiblock controllers or ports. It polls the attached block every second and shows its state by color and blink: green when running, slow-pulsing amber when idle, dim red when powered off, and fast-blinking red on warnings (no power, full, unformed or low beacon integrity). Stays dark when not attached to a reporting device. Outputs its state to a comparator (0 none, 1 off, 2 idle, 3 run, 4 warn).",
-    "translation": "기계, 유인 비콘, 제어 터미널, 멀티블록 컨트롤러나 포트에 부착하는 표시등. 1초마다 부착된 장치의 상태를 읽어 색과 깜빡임으로 알린다: 작동 중은 초록, 대기는 천천히 명멸하는 호박색, 전원 정지는 어두운 빨강, 경고(전력 부족·가득 참·미형성·비콘 내구도 위험 등)는 빠르게 깜빡이는 빨강. 상태를 보고하지 않는 블록에서는 꺼져 있다. 비교기에 상태 번호(없음 0, 정지 1, 대기 2, 작동 3, 경고 4)를 출력한다."
+    "source": "A wall- or face-mounted indicator lamp for machines, Lure Beacons, Factory Controllers and multiblock controllers or ports. It polls the attached block every second and shows its state by color and blink: green when running, slow-pulsing amber when idle, dim red when powered off, and fast-blinking red on warnings (no power, full, unformed or low beacon integrity). Stays dark when not attached to a reporting device. Outputs its state to a comparator (0 none, 1 off, 2 idle, 3 run, 4 warn). A Factory Controller can set its color with set_lamp; sneak-use it empty-handed to show the attached device again.",
+    "translation": "기계, 유인 비콘, 제어 터미널, 멀티블록 컨트롤러나 포트에 부착하는 표시등. 1초마다 부착된 장치의 상태를 읽어 색과 깜빡임으로 알린다: 작동 중은 초록, 대기는 천천히 명멸하는 호박색, 전원 정지는 어두운 빨강, 경고(전력 부족·가득 참·미형성·비콘 내구도 위험 등)는 빠르게 깜빡이는 빨강. 상태를 보고하지 않는 블록에서는 꺼져 있다. 비교기에 상태 번호(없음 0, 정지 1, 대기 2, 작동 3, 경고 4)를 출력한다. 제어 단말의 set_lamp로 색을 정할 수 있습니다(맨손으로 웅크리고 사용하면 붙인 장치의 표시로 돌아갑니다)."
   },
   "desc.singulo.steel_blend": {
     "source": "A blend of iron and carbon.",
@@ -8483,6 +8483,14 @@
     "source": "Carry between containers",
     "translation": "보관함 사이에서 나르기"
   },
+  "gui.singulo.program.snippet.dashboard.desc": {
+    "source": "Writes power and the number of stalled machines on the sign at p1 and sets the lamp at p2 to match",
+    "translation": "p1의 표지판에 전력과 멈춘 장치의 수를 쓰고, p2의 표시등을 같은 색으로 맞춥니다"
+  },
+  "gui.singulo.program.snippet.dashboard.title": {
+    "source": "Factory dashboard",
+    "translation": "공장 대시보드"
+  },
   "gui.singulo.program.snippet.day.desc": {
     "source": "Stands at p1 during the day and goes back to the station at night",
     "translation": "낮에는 p1에 서 있고, 밤에는 스테이션으로 돌아갑니다"
@@ -10408,8 +10416,8 @@
     "translation": "충전·수리·장비"
   },
   "guide.singulo.androids.factory_controller.body": {
-    "source": "The Factory Controller is one machine two blocks tall: the computer below, the screen and keyboard on top (it needs a free block above to place, and breaking either half gives the item back). It only runs while power is fed into any face of the lower block (20 FE/t while a program runs). Put a Program Card in it to run a program in the same language as androids (only the player who placed it and their team can use it). It sees the same range as a Factory Monitor: 16 blocks, plus 8 for each nearby Server Rack (up to 4). Places are named like for androids, by the Work Location Cards in the lower row or p1 to p8.\nQueries: machines() lists the machines in range (.state, .running, .stalled, .energy...), machine(p) reads one, power() sums up the grid (.produce, .consume, .stored, .percent), reactor(p) reads a Penrose Reactor (.mass, .spin, .output), beacon() reads the Lure Beacon under attack (.wave, .core, .next) and count_at(p, item) counts a container.\nActions: emit(\"front\", 15) outputs a signal per face of the lower block (\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\"; the top is covered by the screen), set_power(p, False) switches a machine off, set_reactor(p, \"harvest\", True) changes how a reactor runs, order(p, \"iron_ingot\", 32) orders from a Work Console (read it with order_status) and broadcast(\"defend\", place) commands all your androids at once (they read it with receive(\"defend\")).\nSafety: it acts as the player who placed it and never touches protected places, places without a shield permit or unloaded places (queries give None or 0, actions False). Programs share the same step and memory budget as androids, so the server stays responsive.\nEditor: Examples has templates for defense links, patrol and intercept, stock watch and Penrose Reactor control. Vars shows the variables of the running program, and clicking the bottom bar or pressing F8 jumps to an error. Copy a Program Card by placing a written card and a blank one in a crafting table (the written card stays in the grid).",
-    "translation": "제어 단말은 높이 2블록의 한 장치로, 아래 칸이 컴퓨터 본체, 위 칸이 화면과 키보드입니다(설치하려면 위에 1블록의 빈 공간이 필요하고, 어느 칸을 부수든 아이템 하나로 돌아옵니다). 아래 칸의 어느 면으로든 전력을 넣어야 작동합니다(프로그램이 도는 동안 20 FE/t). 공장 제어 단말에 프로그램 카드를 넣으면 안드로이드와 같은 문법으로 프로그램을 실행합니다(설치한 플레이어와 그 팀원만 사용할 수 있습니다). 볼 수 있는 범위는 공장 모니터와 같아서 16블록이고, 근처 서버 랙 1대마다 8블록 넓어집니다(4대까지). 장소는 안드로이드처럼 아래 줄의 작업 위치 카드 이름이나 p1~p8로 부릅니다.\n조사: machines()는 범위 안의 장치 목록(.state, .running, .stalled, .energy 등), machine(p)는 한 대, power()는 전력망 요약(.produce, .consume, .stored, .percent), reactor(p)는 펜로즈 반응로(.mass, .spin, .output), beacon()은 방어 중인 유인 비콘(.wave, .core, .next), count_at(p, 아이템)은 보관함의 개수를 읽습니다.\n조작: emit(\"front\", 15)로 아래 칸의 면마다 신호를 내고(\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\". 윗면은 화면에 덮여 낼 수 없음), set_power(p, False)로 장치를 끄고, set_reactor(p, \"harvest\", True)로 반응로의 운전을 바꾸고, order(p, \"iron_ingot\", 32)로 작업 지령대에 주문하고(order_status로 상태 확인), broadcast(\"defend\", 장소)로 자신의 안드로이드에게 한꺼번에 명령을 보냅니다(받는 쪽은 receive(\"defend\")).\n안전: 설치한 플레이어의 이름으로 세계를 다루며, 보호된 곳, 보호막 허가증이 없는 곳, 불러오지 않은 곳은 건드리지 않습니다(조사는 None이나 0, 조작은 False). 프로그램은 안드로이드와 같은 단계 수와 메모리 예산을 나눠 쓰므로 서버가 느려지지 않습니다.\n편집 화면: 예시에 방어 연동, 순찰 요격, 재고 감시, 펜로즈 반응로 제어의 틀이 있습니다. 변수에서 실행 중인 프로그램의 변수를 보고, 아래 막대를 클릭하거나 F8을 누르면 오류가 난 줄로 이동합니다. 작성한 카드와 빈 카드를 제작대에 놓으면 프로그램 카드를 복사할 수 있습니다(원래 카드는 제작대에 남습니다)."
+    "source": "The Factory Controller is one machine two blocks tall: the computer below, the screen and keyboard on top (it needs a free block above to place, and breaking either half gives the item back). It only runs while power is fed into any face of the lower block (20 FE/t while a program runs). Put a Program Card in it to run a program in the same language as androids (only the player who placed it and their team can use it). It sees the same range as a Factory Monitor: 16 blocks, plus 8 for each nearby Server Rack (up to 4). Places are named like for androids, by the Work Location Cards in the lower row or p1 to p8.\nQueries: machines() lists the machines in range (.state, .running, .stalled, .energy...), machine(p) reads one, power() sums up the grid (.produce, .consume, .stored, .percent), reactor(p) reads a Penrose Reactor (.mass, .spin, .output), beacon() reads the Lure Beacon under attack (.wave, .core, .next) and count_at(p, item) counts a container.\nActions: emit(\"front\", 15) outputs a signal per face of the lower block (\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\"; the top is covered by the screen), set_power(p, False) switches a machine off, set_reactor(p, \"harvest\", True) changes how a reactor runs, order(p, \"iron_ingot\", 32) orders from a Work Console (read it with order_status) and broadcast(\"defend\", place) commands all your androids at once (they read it with receive(\"defend\")).\nSafety: it acts as the player who placed it and never touches protected places, places without a shield permit or unloaded places (queries give None or 0, actions False). Programs share the same step and memory budget as androids, so the server stays responsive.\nEditor: Examples has templates for defense links, patrol and intercept, stock watch and Penrose Reactor control. Vars shows the variables of the running program, and clicking the bottom bar or pressing F8 jumps to an error. Copy a Program Card by placing a written card and a blank one in a crafting table (the written card stays in the grid).\nDisplays: set_lamp(p, status) sets the color of a Status Lamp and set_sign(p, label, status, line) writes a Hologram Sign, even with no device behind it (\"auto\" hands it back). The Factory dashboard example shows power and stalled machines on a sign and a lamp.",
+    "translation": "제어 단말은 높이 2블록의 한 장치로, 아래 칸이 컴퓨터 본체, 위 칸이 화면과 키보드입니다(설치하려면 위에 1블록의 빈 공간이 필요하고, 어느 칸을 부수든 아이템 하나로 돌아옵니다). 아래 칸의 어느 면으로든 전력을 넣어야 작동합니다(프로그램이 도는 동안 20 FE/t). 공장 제어 단말에 프로그램 카드를 넣으면 안드로이드와 같은 문법으로 프로그램을 실행합니다(설치한 플레이어와 그 팀원만 사용할 수 있습니다). 볼 수 있는 범위는 공장 모니터와 같아서 16블록이고, 근처 서버 랙 1대마다 8블록 넓어집니다(4대까지). 장소는 안드로이드처럼 아래 줄의 작업 위치 카드 이름이나 p1~p8로 부릅니다.\n조사: machines()는 범위 안의 장치 목록(.state, .running, .stalled, .energy 등), machine(p)는 한 대, power()는 전력망 요약(.produce, .consume, .stored, .percent), reactor(p)는 펜로즈 반응로(.mass, .spin, .output), beacon()은 방어 중인 유인 비콘(.wave, .core, .next), count_at(p, 아이템)은 보관함의 개수를 읽습니다.\n조작: emit(\"front\", 15)로 아래 칸의 면마다 신호를 내고(\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\". 윗면은 화면에 덮여 낼 수 없음), set_power(p, False)로 장치를 끄고, set_reactor(p, \"harvest\", True)로 반응로의 운전을 바꾸고, order(p, \"iron_ingot\", 32)로 작업 지령대에 주문하고(order_status로 상태 확인), broadcast(\"defend\", 장소)로 자신의 안드로이드에게 한꺼번에 명령을 보냅니다(받는 쪽은 receive(\"defend\")).\n안전: 설치한 플레이어의 이름으로 세계를 다루며, 보호된 곳, 보호막 허가증이 없는 곳, 불러오지 않은 곳은 건드리지 않습니다(조사는 None이나 0, 조작은 False). 프로그램은 안드로이드와 같은 단계 수와 메모리 예산을 나눠 쓰므로 서버가 느려지지 않습니다.\n편집 화면: 예시에 방어 연동, 순찰 요격, 재고 감시, 펜로즈 반응로 제어의 틀이 있습니다. 변수에서 실행 중인 프로그램의 변수를 보고, 아래 막대를 클릭하거나 F8을 누르면 오류가 난 줄로 이동합니다. 작성한 카드와 빈 카드를 제작대에 놓으면 프로그램 카드를 복사할 수 있습니다(원래 카드는 제작대에 남습니다).\n표시: set_lamp(p, 상태)로 상태 표시등의 색을, set_sign(p, 이름, 상태, 보충 줄)로 홀로그램 표지판을 쓸 수 있습니다(붙인 곳에 장치가 없어도 됩니다. \"auto\"로 자동으로 되돌립니다). '예'의 공장 대시보드는 전력과 멈춘 장치의 수를 표지판과 표시등에 보여 줍니다."
   },
   "guide.singulo.androids.factory_controller.title": {
     "source": "Factory Controller",
@@ -10940,8 +10948,8 @@
     "translation": "면 설정"
   },
   "guide.singulo.power.status_display.body": {
-    "source": "Attach a Status Lamp to a machine, Lure Beacon, Factory Controller, or multiblock controller/port to see its status at a glance: green when running, slow-pulsing amber when idle, dim red when switched off, and fast-blinking red on warnings (no power, full, unformed or low beacon integrity). A comparator reads the state as a signal strength (0 none, 1 off, 2 idle, 3 run, 4 warn).\nA Hologram Sign mounts on a wall or machine side and projects a label and live status in front of it. Use it empty-handed to open its editor and set the label and the display: label only, label & status, or label with power/progress percentages (Done or Enter saves). Using an item renamed in an anvil on the sign also copies its name (the item is kept). Sneak-use empty-handed to clear the label.",
-    "translation": "상태 표시등을 기계, 유인 비콘, 제어 터미널, 멀티블록 컨트롤러나 포트에 부착하면 한눈에 상태를 알 수 있다. 작동 중은 초록, 대기는 천천히 명멸하는 호박색, 전원 정지는 어두운 빨강, 경고(전력 부족·가득 참·미형성·비콘 내구도 저하)는 빠르게 깜빡이는 빨강이다. 비교기를 연결하면 상태 번호(없음 0, 정지 1, 대기 2, 작동 3, 경고 4)를 신호 세기로 출력한다.\n홀로그램 표지판은 벽이나 기계 측면에 부착해 이름과 실시간 상태를 공중에 띄운다. 빈손으로 사용하면 편집 화면이 열려 이름과 표시(이름만, 이름과 상태, 전력·진행률 포함)를 정한다(완료 또는 Enter로 저장). 모루에서 이름을 붙인 아이템으로 사용해도 이름을 복사한다(아이템은 남는다). 웅크려 빈손으로 사용하면 이름을 지운다."
+    "source": "Attach a Status Lamp to a machine, Lure Beacon, Factory Controller, or multiblock controller/port to see its status at a glance: green when running, slow-pulsing amber when idle, dim red when switched off, and fast-blinking red on warnings (no power, full, unformed or low beacon integrity). A comparator reads the state as a signal strength (0 none, 1 off, 2 idle, 3 run, 4 warn).\nA Hologram Sign mounts on a wall or machine side and projects a label and live status in front of it. Use it empty-handed to open its editor and set the label and the display: label only, label & status, or label with power/progress percentages (Done or Enter saves). Using an item renamed in an anvil on the sign also copies its name (the item is kept). Sneak-use empty-handed to clear the label.\nFactory Controller programs can drive them too. set_lamp(p, \"warn\") sets a lamp color (\"off\", \"stop\", \"idle\", \"run\" or \"warn\") and set_sign(p, \"Reactor\", \"run\", \"FE 80%\") writes a sign label, status and note line, even with no device behind them. What a program sets is saved until it passes \"auto\" (or set_sign(p, None) for a sign) or someone sneak-uses the block empty-handed; then it shows the attached device again.",
+    "translation": "상태 표시등을 기계, 유인 비콘, 제어 터미널, 멀티블록 컨트롤러나 포트에 부착하면 한눈에 상태를 알 수 있다. 작동 중은 초록, 대기는 천천히 명멸하는 호박색, 전원 정지는 어두운 빨강, 경고(전력 부족·가득 참·미형성·비콘 내구도 저하)는 빠르게 깜빡이는 빨강이다. 비교기를 연결하면 상태 번호(없음 0, 정지 1, 대기 2, 작동 3, 경고 4)를 신호 세기로 출력한다.\n홀로그램 표지판은 벽이나 기계 측면에 부착해 이름과 실시간 상태를 공중에 띄운다. 빈손으로 사용하면 편집 화면이 열려 이름과 표시(이름만, 이름과 상태, 전력·진행률 포함)를 정한다(완료 또는 Enter로 저장). 모루에서 이름을 붙인 아이템으로 사용해도 이름을 복사한다(아이템은 남는다). 웅크려 빈손으로 사용하면 이름을 지운다.\n제어 단말의 프로그램으로도 움직일 수 있습니다. set_lamp(p, \"warn\")로 표시등의 색을 정하고(\"off\", \"stop\", \"idle\", \"run\", \"warn\"), set_sign(p, \"Reactor\", \"run\", \"FE 80%\")로 표지판의 이름, 상태, 보충 줄을 씁니다. 붙인 곳에 장치가 없어도 표시할 수 있습니다. 정한 표시는 저장되며, \"auto\"(표지판은 set_sign(p, None)도 가능)를 넘기거나 맨손으로 웅크리고 사용하면 붙인 장치의 표시로 돌아갑니다."
   },
   "guide.singulo.power.status_display.title": {
     "source": "Status Lamps & Hologram Signs",
@@ -15039,6 +15047,10 @@
     "source": "Unlinked",
     "translation": "연결을 끊었다"
   },
+  "message.singulo.status_lamp.auto": {
+    "source": "Status lamp is back to automatic",
+    "translation": "상태 표시등을 자동으로 되돌렸습니다"
+  },
   "message.singulo.strangelet_contained": {
     "source": "Strangelet contained",
     "translation": "스트레인지렛을 자기 병에 가두었습니다"
@@ -15226,6 +15238,10 @@
   "program.singulo.error.bad_side": {
     "source": "Unknown face %s (\"north\", \"down\", \"front\", \"all\"...)",
     "translation": "면 %s를 알 수 없습니다(\"north\", \"down\", \"front\", \"all\" 등)"
+  },
+  "program.singulo.error.bad_status": {
+    "source": "Unknown status %s (\"off\", \"stop\", \"idle\", \"run\", \"warn\" or \"auto\")",
+    "translation": "알 수 없는 상태 %s (\"off\", \"stop\", \"idle\", \"run\", \"warn\", \"auto\")"
   },
   "program.singulo.error.bad_target": {
     "source": "Cannot assign to this",
@@ -15631,6 +15647,10 @@
     "source": "Send a message to teammate androids running code within r blocks (16 if omitted, up to 64; same owner or members). Returns how many got it",
     "translation": "r블록(생략하면 16, 최대 64) 안의 동료 안드로이드(같은 주인 또는 멤버, 코드로 움직이는 것)에게 메시지를 보냅니다. 받은 수"
   },
+  "program.singulo.fn.set_lamp": {
+    "source": "Set a Status Lamp to \"off\", \"stop\", \"idle\", \"run\" or \"warn\"; \"auto\" shows the attached device again. True if done",
+    "translation": "상태 표시등의 색을 \"off\", \"stop\", \"idle\", \"run\", \"warn\" 중 하나로 정합니다. \"auto\"로 붙인 장치의 표시로 되돌립니다. 성공하면 True"
+  },
   "program.singulo.fn.set_power": {
     "source": "Turn a machine on (True) or off (False). True if done",
     "translation": "장치의 전원을 켭니다(True) 또는 끕니다(False). 성공하면 True"
@@ -15638,6 +15658,10 @@
   "program.singulo.fn.set_reactor": {
     "source": "Change a Penrose Reactor setting: \"spin\" (target step 0 to 4), \"harvest\" (harvest mode True or False) or \"feed\" (pellet interval in seconds). True if done",
     "translation": "펜로즈 반응로의 설정을 바꿉니다: \"spin\"(목표 단계 0~4), \"harvest\"(회수 운전 True / False), \"feed\"(펠릿 투입 간격 초). 성공하면 True"
+  },
+  "program.singulo.fn.set_sign": {
+    "source": "Write a Hologram Sign: label (None keeps it), status (\"run\"...; \"auto\" goes back to the attached device) and a note line (up to 48 characters). set_sign(p, None) also goes back. True if done",
+    "translation": "홀로그램 표지판에 씁니다: 이름(None이면 그대로), 상태(\"run\" 등. \"auto\"로 붙인 장치의 표시로 되돌림), 보충 줄(48자까지). set_sign(p, None)으로도 되돌립니다. 성공하면 True"
   },
   "program.singulo.fn.sorted": {
     "source": "Sorted copy of a list",

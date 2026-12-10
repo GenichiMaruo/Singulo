@@ -45,3 +45,25 @@
   - Fabulous（雲は別の描き先）とシェーダーパックでは雲の奥行きを重ねない（これまでどおり）。重力レンズの中で描くジェット（雲より前に描く）も、これまでどおり固体の奥行きだけと比べる。
 - **決まり**: ワールドに描く半透明の光で、空を背にするもの・淡く消えていくものは、あとで描く光にする。`RenderType.entityTranslucentEmissive` などで直接描かない（ブロックエンティティの時点で描かれ、雲が上に重なる）。明るく、ブロックの前で見える光（機械の表示など）は、これまでどおり `FxDraw.glow`（明るい所だけ深度を書く）でよい。
 - 重力リフトの光・妖精の羽・鍛造炉のジェットは、もとからあとで描く光で、雲の奥行きも重なるようになった。
+
+## 制御ターミナルから状態表示灯とホログラム看板を書く
+
+制御ターミナルのプログラムから、付けた先に装置のない表示灯・看板も含めて表示を書けるようにした（`control/FactoryControllerBlockEntity` の `setLamp`・`setSign`）。どちらもターミナル専用の関数（`Library.CONTROLLER`）。
+
+- **`set_lamp(p, status)`**: `"off"`・`"stop"`・`"idle"`・`"run"`・`"warn"`（大文字小文字は問わない）で色を決め、`"auto"` で自動に戻す。ほかの名前は誤り `bad_status`。
+  - 状態表示灯に状態 `manual`（`StatusLampBlock.MANUAL`、初めは false）を足した。古い保存の灯は自動のまま。ブロックの状態の JSON はこの値を書かないので、見た目は今までのモデルのまま。
+  - 手動のあいだは、1秒ごとの読み直しと隣の変化での読み直しをしない（予約の tick も入れない）。自動に戻すと、すぐ読み直す予約を入れる。コンパレーターの出力は今の `STATUS` のまま。
+  - 素手でスニークして使うと自動に戻る（守られた灯は `HoloSignBlock.allowed` で断る）。
+- **`set_sign(p, text, status?, line?)`**: 名前（`None` なら変えない）・状態・補足の行（48文字、`HoloSignBlockEntity.MAX_LINE`）。
+  - 状態を渡すと手動（`manual`・`manual_status`・`manual_line` を保存する。手動のときだけ書くので、古い保存は自動）。状態に `None` を渡すと、色なしで補足の行だけを出す。`"auto"` か `set_sign(p, None)` で自動に戻す。`"auto"` と補足の行を一緒に渡すと `bad_value`。
+  - 手動のときは付けた先の装置を読まず、表示が「名前だけ」でも状態と行を出す。名前・行は既存の `clean` と同じく制御文字と `§` を除く。変わったときだけ手元へ送る。
+  - 素手でスニークして使うと、名前を消すのと一緒に手動の表示もやめる。
+- 範囲の外は `out_of_range`。読み込まれていない所・灯や看板でない所・守られた所（`mayInteract`：`level.mayInteract`・シールドの許可証・ほかの mod の `RightClickBlock`）は False。呼ぶたびの手数は、ほかの関数と同じ1回分。
+- 手動の表示は、プログラムが止まっても残す（警報を出したままにできる）。ターミナルの `emit` の信号はこれまでどおり止めると消える。
+- 書く画面: 補完とヒントに2つの関数、「例」に「工場ダッシュボード」（`dashboard`。p1 の看板に電力と止まった装置の数、p2 の表示灯を同じ色）。ハンドブックの「状態表示灯とホログラム看板」と「制御ターミナル」のページに段落を足した。
+
+### 検査（GameTest）
+
+- `FactoryControllerGameTests.controllerSetsStandaloneLamps`: 手動の警告とコンパレーター4、読み直しで消えない、`"off"`、`bad_status`・`out_of_range`、守られた灯と灯でない所は False、`"auto"` とスニークで自動に戻る。
+- `FactoryControllerGameTests.controllerWritesStandaloneSigns`: 制御文字の除去と行の48文字、読み直しと保存で残る、`"auto"`・`set_sign(p, None)`・状態なしの行、`bad_value`・`not_text`。
+- `FactoryControllerGameTests.everySnippetCompiles`（ひな形がすべて訳せる）・`dashboardSnippetDrivesSignAndLamp`（ひな形を動かすと看板と灯が同じ色になる）。

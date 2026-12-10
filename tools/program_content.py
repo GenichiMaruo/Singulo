@@ -102,6 +102,10 @@ FUNCTIONS = {
                      'State of an order: "running", "completed", "cancelled" or "failed" (None if unknown)'),
     'broadcast': ('範囲（r を省くとターミナルの範囲）の自分のアンドロイド（コードで動くもの）へ一斉に知らせを送る。届いた数',
                   'Send a message to all your androids running code within r (the controller range if omitted). Returns how many got it'),
+    'set_lamp': ('状態表示灯の色を決める: "off"・"stop"・"idle"・"run"・"warn"。"auto" で付けた先の装置の表示に戻す。できたら True',
+                 'Set a Status Lamp to "off", "stop", "idle", "run" or "warn"; "auto" shows the attached device again. True if done'),
+    'set_sign': ('ホログラム看板を書く: 名前（None なら変えない）・状態（"run" など。"auto" で自動に戻す）・補足の行（48文字まで）。set_sign(p, None) でも自動に戻す。できたら True',
+                 'Write a Hologram Sign: label (None keeps it), status ("run"...; "auto" goes back to the attached device) and a note line (up to 48 characters). set_sign(p, None) also goes back. True if done'),
     'pos': ('座標の場所を作る', 'Make a place from coordinates'),
     'range': ('数の並び（for で使う）', 'A run of numbers (for loops)'),
     'len': ('長さ', 'Length'),
@@ -186,6 +190,7 @@ ERRORS = {
     'top_covered': ('上の面 %s は画面に覆われていて、信号を出せない（"down"・"front" など、下の段のほかの面から出す）',
                     'The top face %s is covered by the screen and cannot emit (use "down", "front" or another face of the lower block)'),
     'bad_setting': ('設定 %s が分からない（"spin"・"harvest"・"feed"）', 'Unknown setting %s ("spin", "harvest" or "feed")'),
+    'bad_status': ('状態 %s が分からない（"off"・"stop"・"idle"・"run"・"warn"・"auto"）', 'Unknown status %s ("off", "stop", "idle", "run", "warn" or "auto")'),
 }
 
 UI = {
@@ -288,6 +293,9 @@ UI.update({
                                                  'Switches the reactor at p1 to harvest mode above 90 percent stored power and back to power mode below 30 percent; signals on all faces when its mass exceeds 4000'),
     'gui.singulo.program.snippet.stalled.title': ('止まった装置の数', 'Stalled machine count'),
     'gui.singulo.program.snippet.stalled.desc': ('範囲で止まっている装置の数を、全部の面の信号の強さにする', 'Emits the number of stalled machines in range as a signal on all faces'),
+    'gui.singulo.program.snippet.dashboard.title': ('工場ダッシュボード', 'Factory dashboard'),
+    'gui.singulo.program.snippet.dashboard.desc': ('p1 の看板に電力と止まった装置の数を書き、p2 の表示灯を同じ色にする',
+                                                   'Writes power and the number of stalled machines on the sign at p1 and sets the lamp at p2 to match'),
     'gui.singulo.factory_controller.not_yours': ('この制御ターミナルは、置いた人とその仲間だけが扱える', 'Only the owner of this Factory Controller and their team can use it'),
     'gui.singulo.factory_controller.card': ('プログラムカードを入れる', 'Insert a Program Card'),
     'gui.singulo.factory_controller.edit.hint': ('カードのプログラムを書く（ターミナルの場所の名前と、動いている行・変数が出る）',
@@ -320,13 +328,15 @@ CONTROLLER_PAGE = (
     '調べる: machines() で範囲の装置の一覧（.state・.running・.stalled・.energy など）、machine(p) で1台、power() で電力網のまとめ（.produce・.consume・.stored・.percent）、reactor(p) で P リアクター（.mass・.spin・.output）、beacon() で防衛戦の誘引ビーコン（.wave・.core・.next）、count_at(p, 物) で入れ物の数。\n'
     '動かす: emit("front", 15) で下の段の面ごとに信号を出し（"north"・"down"・"front"・"back"・"left"・"right"・"all"。上の面は画面に覆われて出せません）、set_power(p, False) で装置の電源を切り、set_reactor(p, "harvest", True) でリアクターの運転を変え、order(p, "iron_ingot", 32) で作業指令台へ注文し（order_status で様子を読む）、broadcast("defend", 場所) で自分のアンドロイドへ一斉に指令を送ります（受ける側は receive("defend")）。\n'
     '守り: 世界には置いた人の名義で触れ、守られた所・シールドの許可証のない所・読み込まれていない所には触れません（調べると None か 0、操作は False）。動かす手数と値の量はアンドロイドと同じ枠を分け合うので、サーバーは重くなりません。\n'
-    '書く画面: 「例」に防衛連携・巡回迎撃・在庫監視・P リアクター制御のひな形があります。「変数」で動いているプログラムの変数を、誤りは下の段をクリックするか F8 でその行へ飛べます。プログラムカードは、書いたカードと白紙のカードを作業台に並べると写せます（もとのカードは作業台に残ります）。',
+    '書く画面: 「例」に防衛連携・巡回迎撃・在庫監視・P リアクター制御のひな形があります。「変数」で動いているプログラムの変数を、誤りは下の段をクリックするか F8 でその行へ飛べます。プログラムカードは、書いたカードと白紙のカードを作業台に並べると写せます（もとのカードは作業台に残ります）。\n'
+    '表示: set_lamp(p, 状態) で状態表示灯の色を、set_sign(p, 名前, 状態, 補足の行) でホログラム看板を書けます（付けた先に装置がなくてもよい。"auto" で自動に戻す）。「例」の工場ダッシュボードは、電力と止まった装置の数を看板と表示灯に出します。',
     'Factory Controller',
     'The Factory Controller is one machine two blocks tall: the computer below, the screen and keyboard on top (it needs a free block above to place, and breaking either half gives the item back). It only runs while power is fed into any face of the lower block (20 FE/t while a program runs). Put a Program Card in it to run a program in the same language as androids (only the player who placed it and their team can use it). It sees the same range as a Factory Monitor: 16 blocks, plus 8 for each nearby Server Rack (up to 4). Places are named like for androids, by the Work Location Cards in the lower row or p1 to p8.\n'
     'Queries: machines() lists the machines in range (.state, .running, .stalled, .energy...), machine(p) reads one, power() sums up the grid (.produce, .consume, .stored, .percent), reactor(p) reads a Penrose Reactor (.mass, .spin, .output), beacon() reads the Lure Beacon under attack (.wave, .core, .next) and count_at(p, item) counts a container.\n'
     'Actions: emit("front", 15) outputs a signal per face of the lower block ("north", "down", "front", "back", "left", "right", "all"; the top is covered by the screen), set_power(p, False) switches a machine off, set_reactor(p, "harvest", True) changes how a reactor runs, order(p, "iron_ingot", 32) orders from a Work Console (read it with order_status) and broadcast("defend", place) commands all your androids at once (they read it with receive("defend")).\n'
     'Safety: it acts as the player who placed it and never touches protected places, places without a shield permit or unloaded places (queries give None or 0, actions False). Programs share the same step and memory budget as androids, so the server stays responsive.\n'
-    'Editor: Examples has templates for defense links, patrol and intercept, stock watch and Penrose Reactor control. Vars shows the variables of the running program, and clicking the bottom bar or pressing F8 jumps to an error. Copy a Program Card by placing a written card and a blank one in a crafting table (the written card stays in the grid).',
+    'Editor: Examples has templates for defense links, patrol and intercept, stock watch and Penrose Reactor control. Vars shows the variables of the running program, and clicking the bottom bar or pressing F8 jumps to an error. Copy a Program Card by placing a written card and a blank one in a crafting table (the written card stays in the grid).\n'
+    'Displays: set_lamp(p, status) sets the color of a Status Lamp and set_sign(p, label, status, line) writes a Hologram Sign, even with no device behind it ("auto" hands it back). The Factory dashboard example shows power and stalled machines on a sign and a lamp.',
 )
 
 # ハンドブックの「アンドロイド」の章の最後に足すページ（tools/guide.py が読む）

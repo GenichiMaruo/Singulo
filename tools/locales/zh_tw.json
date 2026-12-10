@@ -3272,8 +3272,8 @@
     "translation": "對多方塊控制器使用，可投影其形狀並列出缺少的方塊。潛行使用可切換尺寸。"
   },
   "desc.singulo.holo_sign": {
-    "source": "Mounts on a wall or machine face and projects a short label along with the attached device status into the air in front of it. Use it empty-handed to open its editor and set the label (up to 32 characters) and the display mode (label only, status, or status with power/progress). Using it with an item renamed in an anvil also copies that name (the item is not consumed). Sneak-use empty-handed to clear the label.",
-    "translation": "安裝於牆面或設備側面，在前方空中投射簡短標籤及所附設備狀態的標牌。空手使用會開啟編輯介面，可設定標籤（最多32字元）和顯示模式（僅標籤、狀態、狀態與電量/進度）。手持鐵砧重新命名過的物品對其使用也可寫入該名稱（不消耗物品）。潛行空手使用可清除標籤。"
+    "source": "Mounts on a wall or machine face and projects a short label along with the attached device status into the air in front of it. Use it empty-handed to open its editor and set the label (up to 32 characters) and the display mode (label only, status, or status with power/progress). Using it with an item renamed in an anvil also copies that name (the item is not consumed). Sneak-use empty-handed to clear the label. A Factory Controller can write the label, a status and a note line with set_sign; sneak-using it empty-handed also ends that display.",
+    "translation": "安裝於牆面或設備側面，在前方空中投射簡短標籤及所附設備狀態的標牌。空手使用會開啟編輯介面，可設定標籤（最多32字元）和顯示模式（僅標籤、狀態、狀態與電量/進度）。手持鐵砧重新命名過的物品對其使用也可寫入該名稱（不消耗物品）。潛行空手使用可清除標籤。控制終端可用 set_sign 寫入名稱、狀態和補充行；空手潛行使用也會結束該顯示。"
   },
   "desc.singulo.honeycomb_cake": {
     "source": "A cake topped with honey hexagons. Eating it gives Speed.",
@@ -4044,8 +4044,8 @@
     "translation": "長在隕石熔殼上的宇宙微粒晶體。破壞後掉落星塵。"
   },
   "desc.singulo.status_lamp": {
-    "source": "A wall- or face-mounted indicator lamp for machines, Lure Beacons, Factory Controllers and multiblock controllers or ports. It polls the attached block every second and shows its state by color and blink: green when running, slow-pulsing amber when idle, dim red when powered off, and fast-blinking red on warnings (no power, full, unformed or low beacon integrity). Stays dark when not attached to a reporting device. Outputs its state to a comparator (0 none, 1 off, 2 idle, 3 run, 4 warn).",
-    "translation": "可安裝於機械、誘引信標、控制終端以及多方塊控制器或埠壁面或頂面的指示燈。每秒讀取一次所附設備的狀態，並以顏色與閃爍提示：運作中為綠色，待機為緩慢明滅的琥珀色，斷電停止為暗紅色，警告（電力不足、已滿、未成型或信標耐久危急等）為快速閃爍的紅色。未附著於可回報設備時保持熄滅。向比較器輸出狀態編號（無0、停止1、待機2、運作3、警告4）。"
+    "source": "A wall- or face-mounted indicator lamp for machines, Lure Beacons, Factory Controllers and multiblock controllers or ports. It polls the attached block every second and shows its state by color and blink: green when running, slow-pulsing amber when idle, dim red when powered off, and fast-blinking red on warnings (no power, full, unformed or low beacon integrity). Stays dark when not attached to a reporting device. Outputs its state to a comparator (0 none, 1 off, 2 idle, 3 run, 4 warn). A Factory Controller can set its color with set_lamp; sneak-use it empty-handed to show the attached device again.",
+    "translation": "可安裝於機械、誘引信標、控制終端以及多方塊控制器或埠壁面或頂面的指示燈。每秒讀取一次所附設備的狀態，並以顏色與閃爍提示：運作中為綠色，待機為緩慢明滅的琥珀色，斷電停止為暗紅色，警告（電力不足、已滿、未成型或信標耐久危急等）為快速閃爍的紅色。未附著於可回報設備時保持熄滅。向比較器輸出狀態編號（無0、停止1、待機2、運作3、警告4）。控制終端可用 set_lamp 設定其顏色；空手潛行使用即可恢復顯示所附裝置。"
   },
   "desc.singulo.steel_blend": {
     "source": "A blend of iron and carbon.",
@@ -8483,6 +8483,14 @@
     "source": "Carry between containers",
     "translation": "在容器之間搬運"
   },
+  "gui.singulo.program.snippet.dashboard.desc": {
+    "source": "Writes power and the number of stalled machines on the sign at p1 and sets the lamp at p2 to match",
+    "translation": "在 p1 的標牌上寫出電力和停止的裝置數量，並讓 p2 的指示燈顯示相同的顏色"
+  },
+  "gui.singulo.program.snippet.dashboard.title": {
+    "source": "Factory dashboard",
+    "translation": "工廠儀表板"
+  },
   "gui.singulo.program.snippet.day.desc": {
     "source": "Stands at p1 during the day and goes back to the station at night",
     "translation": "白天站在 p1，夜裡回到站點"
@@ -10408,8 +10416,8 @@
     "translation": "充電、修理與裝備"
   },
   "guide.singulo.androids.factory_controller.body": {
-    "source": "The Factory Controller is one machine two blocks tall: the computer below, the screen and keyboard on top (it needs a free block above to place, and breaking either half gives the item back). It only runs while power is fed into any face of the lower block (20 FE/t while a program runs). Put a Program Card in it to run a program in the same language as androids (only the player who placed it and their team can use it). It sees the same range as a Factory Monitor: 16 blocks, plus 8 for each nearby Server Rack (up to 4). Places are named like for androids, by the Work Location Cards in the lower row or p1 to p8.\nQueries: machines() lists the machines in range (.state, .running, .stalled, .energy...), machine(p) reads one, power() sums up the grid (.produce, .consume, .stored, .percent), reactor(p) reads a Penrose Reactor (.mass, .spin, .output), beacon() reads the Lure Beacon under attack (.wave, .core, .next) and count_at(p, item) counts a container.\nActions: emit(\"front\", 15) outputs a signal per face of the lower block (\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\"; the top is covered by the screen), set_power(p, False) switches a machine off, set_reactor(p, \"harvest\", True) changes how a reactor runs, order(p, \"iron_ingot\", 32) orders from a Work Console (read it with order_status) and broadcast(\"defend\", place) commands all your androids at once (they read it with receive(\"defend\")).\nSafety: it acts as the player who placed it and never touches protected places, places without a shield permit or unloaded places (queries give None or 0, actions False). Programs share the same step and memory budget as androids, so the server stays responsive.\nEditor: Examples has templates for defense links, patrol and intercept, stock watch and Penrose Reactor control. Vars shows the variables of the running program, and clicking the bottom bar or pressing F8 jumps to an error. Copy a Program Card by placing a written card and a blank one in a crafting table (the written card stays in the grid).",
-    "translation": "控制終端是高2格的一台裝置：下層是電腦主機，上層是螢幕和鍵盤（放置時上方需要1格空間，拆掉任一層都會變回一個物品）。必須從下層的任一面輸入電力才會運作（程式執行期間 20 FE/t）。把程式卡放入工廠控制終端，即可用與仿生人相同的寫法執行程式（只有放置者及其隊友才能使用）。可查看的範圍與工廠監視器相同：16格，附近每台伺服器機架再擴大8格（最多4台）。地點與仿生人一樣，用下排作業位置卡的名稱或 p1～p8 來指定。\n查詢：machines() 列出範圍內的裝置（.state、.running、.stalled、.energy 等），machine(p) 讀取一台，power() 彙總電網（.produce、.consume、.stored、.percent），reactor(p) 讀取彭羅斯反應爐（.mass、.spin、.output），beacon() 讀取正在防守的誘引信標（.wave、.core、.next），count_at(p, 物品) 統計容器中的數量。\n操作：emit(\"front\", 15) 按下層的面輸出訊號（\"north\"、\"down\"、\"front\"、\"back\"、\"left\"、\"right\"、\"all\"；頂面被螢幕覆蓋，不能輸出），set_power(p, False) 關閉裝置，set_reactor(p, \"harvest\", True) 改變反應爐的運轉，order(p, \"iron_ingot\", 32) 向作業指令台下單（用 order_status 查看狀態），broadcast(\"defend\", 地點) 一齊向自己的仿生人傳送指令（接收方用 receive(\"defend\")）。\n安全：它以放置者的名義操作世界，絕不觸碰受保護的地方、沒有護盾通行證的地方或未載入的地方（查詢回傳 None 或 0，操作回傳 False）。程式與仿生人共用同一份步數和記憶體預算，因此伺服器不會變卡。\n編輯介面：「範例」中有防守連動、巡邏攔截、庫存監視和彭羅斯反應爐控制的範本。「變數」顯示正在執行的程式的變數；點擊底列或按 F8 可跳到出錯的行。把寫好的卡和空白卡放進工作台即可複製程式卡（原來的卡會留在工作台裡）。"
+    "source": "The Factory Controller is one machine two blocks tall: the computer below, the screen and keyboard on top (it needs a free block above to place, and breaking either half gives the item back). It only runs while power is fed into any face of the lower block (20 FE/t while a program runs). Put a Program Card in it to run a program in the same language as androids (only the player who placed it and their team can use it). It sees the same range as a Factory Monitor: 16 blocks, plus 8 for each nearby Server Rack (up to 4). Places are named like for androids, by the Work Location Cards in the lower row or p1 to p8.\nQueries: machines() lists the machines in range (.state, .running, .stalled, .energy...), machine(p) reads one, power() sums up the grid (.produce, .consume, .stored, .percent), reactor(p) reads a Penrose Reactor (.mass, .spin, .output), beacon() reads the Lure Beacon under attack (.wave, .core, .next) and count_at(p, item) counts a container.\nActions: emit(\"front\", 15) outputs a signal per face of the lower block (\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\"; the top is covered by the screen), set_power(p, False) switches a machine off, set_reactor(p, \"harvest\", True) changes how a reactor runs, order(p, \"iron_ingot\", 32) orders from a Work Console (read it with order_status) and broadcast(\"defend\", place) commands all your androids at once (they read it with receive(\"defend\")).\nSafety: it acts as the player who placed it and never touches protected places, places without a shield permit or unloaded places (queries give None or 0, actions False). Programs share the same step and memory budget as androids, so the server stays responsive.\nEditor: Examples has templates for defense links, patrol and intercept, stock watch and Penrose Reactor control. Vars shows the variables of the running program, and clicking the bottom bar or pressing F8 jumps to an error. Copy a Program Card by placing a written card and a blank one in a crafting table (the written card stays in the grid).\nDisplays: set_lamp(p, status) sets the color of a Status Lamp and set_sign(p, label, status, line) writes a Hologram Sign, even with no device behind it (\"auto\" hands it back). The Factory dashboard example shows power and stalled machines on a sign and a lamp.",
+    "translation": "控制終端是高2格的一台裝置：下層是電腦主機，上層是螢幕和鍵盤（放置時上方需要1格空間，拆掉任一層都會變回一個物品）。必須從下層的任一面輸入電力才會運作（程式執行期間 20 FE/t）。把程式卡放入工廠控制終端，即可用與仿生人相同的寫法執行程式（只有放置者及其隊友才能使用）。可查看的範圍與工廠監視器相同：16格，附近每台伺服器機架再擴大8格（最多4台）。地點與仿生人一樣，用下排作業位置卡的名稱或 p1～p8 來指定。\n查詢：machines() 列出範圍內的裝置（.state、.running、.stalled、.energy 等），machine(p) 讀取一台，power() 彙總電網（.produce、.consume、.stored、.percent），reactor(p) 讀取彭羅斯反應爐（.mass、.spin、.output），beacon() 讀取正在防守的誘引信標（.wave、.core、.next），count_at(p, 物品) 統計容器中的數量。\n操作：emit(\"front\", 15) 按下層的面輸出訊號（\"north\"、\"down\"、\"front\"、\"back\"、\"left\"、\"right\"、\"all\"；頂面被螢幕覆蓋，不能輸出），set_power(p, False) 關閉裝置，set_reactor(p, \"harvest\", True) 改變反應爐的運轉，order(p, \"iron_ingot\", 32) 向作業指令台下單（用 order_status 查看狀態），broadcast(\"defend\", 地點) 一齊向自己的仿生人傳送指令（接收方用 receive(\"defend\")）。\n安全：它以放置者的名義操作世界，絕不觸碰受保護的地方、沒有護盾通行證的地方或未載入的地方（查詢回傳 None 或 0，操作回傳 False）。程式與仿生人共用同一份步數和記憶體預算，因此伺服器不會變卡。\n編輯介面：「範例」中有防守連動、巡邏攔截、庫存監視和彭羅斯反應爐控制的範本。「變數」顯示正在執行的程式的變數；點擊底列或按 F8 可跳到出錯的行。把寫好的卡和空白卡放進工作台即可複製程式卡（原來的卡會留在工作台裡）。\n顯示：set_lamp(p, 狀態) 設定狀態指示燈的顏色，set_sign(p, 名稱, 狀態, 補充行) 寫入全息標牌，後面沒有裝置也可以（\"auto\" 恢復自動）。「範例」中的工廠儀表板會在標牌和指示燈上顯示電力和停止的裝置數量。"
   },
   "guide.singulo.androids.factory_controller.title": {
     "source": "Factory Controller",
@@ -10940,8 +10948,8 @@
     "translation": "面設定"
   },
   "guide.singulo.power.status_display.body": {
-    "source": "Attach a Status Lamp to a machine, Lure Beacon, Factory Controller, or multiblock controller/port to see its status at a glance: green when running, slow-pulsing amber when idle, dim red when switched off, and fast-blinking red on warnings (no power, full, unformed or low beacon integrity). A comparator reads the state as a signal strength (0 none, 1 off, 2 idle, 3 run, 4 warn).\nA Hologram Sign mounts on a wall or machine side and projects a label and live status in front of it. Use it empty-handed to open its editor and set the label and the display: label only, label & status, or label with power/progress percentages (Done or Enter saves). Using an item renamed in an anvil on the sign also copies its name (the item is kept). Sneak-use empty-handed to clear the label.",
-    "translation": "將狀態指示燈安裝於機械、誘引信標、控制終端或多方塊控制器與埠上，即可一目了然地查看狀態：運作中為綠色，待機為緩慢明滅的琥珀色，關閉電源為暗紅色，出現警告（電力不足、已滿、未成型或信標耐久過低）時為快速閃爍的紅色。連接比較器可讀出對應的訊號強度（無0、停止1、待機2、運作3、警告4）。\n全息標牌可安裝於牆面或機械側面，在前方空中投射標籤與即時狀態。空手使用會開啟編輯介面，設定標籤和顯示方式：僅名稱、名稱與狀態、含電量與進度百分比（按「完成」或 Enter 儲存）。手持鐵砧重新命名後的物品使用也可複製其名稱（不消耗物品）。潛行空手使用可清除標籤。"
+    "source": "Attach a Status Lamp to a machine, Lure Beacon, Factory Controller, or multiblock controller/port to see its status at a glance: green when running, slow-pulsing amber when idle, dim red when switched off, and fast-blinking red on warnings (no power, full, unformed or low beacon integrity). A comparator reads the state as a signal strength (0 none, 1 off, 2 idle, 3 run, 4 warn).\nA Hologram Sign mounts on a wall or machine side and projects a label and live status in front of it. Use it empty-handed to open its editor and set the label and the display: label only, label & status, or label with power/progress percentages (Done or Enter saves). Using an item renamed in an anvil on the sign also copies its name (the item is kept). Sneak-use empty-handed to clear the label.\nFactory Controller programs can drive them too. set_lamp(p, \"warn\") sets a lamp color (\"off\", \"stop\", \"idle\", \"run\" or \"warn\") and set_sign(p, \"Reactor\", \"run\", \"FE 80%\") writes a sign label, status and note line, even with no device behind them. What a program sets is saved until it passes \"auto\" (or set_sign(p, None) for a sign) or someone sneak-uses the block empty-handed; then it shows the attached device again.",
+    "translation": "將狀態指示燈安裝於機械、誘引信標、控制終端或多方塊控制器與埠上，即可一目了然地查看狀態：運作中為綠色，待機為緩慢明滅的琥珀色，關閉電源為暗紅色，出現警告（電力不足、已滿、未成型或信標耐久過低）時為快速閃爍的紅色。連接比較器可讀出對應的訊號強度（無0、停止1、待機2、運作3、警告4）。\n全息標牌可安裝於牆面或機械側面，在前方空中投射標籤與即時狀態。空手使用會開啟編輯介面，設定標籤和顯示方式：僅名稱、名稱與狀態、含電量與進度百分比（按「完成」或 Enter 儲存）。手持鐵砧重新命名後的物品使用也可複製其名稱（不消耗物品）。潛行空手使用可清除標籤。\n控制終端的程式也能控制它們。set_lamp(p, \"warn\") 設定指示燈的顏色（\"off\"、\"stop\"、\"idle\"、\"run\" 或 \"warn\"），set_sign(p, \"Reactor\", \"run\", \"FE 80%\") 寫入標牌的名稱、狀態和補充行，即使後面沒有裝置也能顯示。程式設定的顯示會被保存，直到傳入 \"auto\"（標牌也可用 set_sign(p, None)）或有人空手潛行使用該方塊，之後恢復顯示所附裝置。"
   },
   "guide.singulo.power.status_display.title": {
     "source": "Status Lamps & Hologram Signs",
@@ -15039,6 +15047,10 @@
     "source": "Unlinked",
     "translation": "已解除綁定"
   },
+  "message.singulo.status_lamp.auto": {
+    "source": "Status lamp is back to automatic",
+    "translation": "狀態指示燈已恢復為自動"
+  },
   "message.singulo.strangelet_contained": {
     "source": "Strangelet contained",
     "translation": "已將奇異子封入磁瓶"
@@ -15226,6 +15238,10 @@
   "program.singulo.error.bad_side": {
     "source": "Unknown face %s (\"north\", \"down\", \"front\", \"all\"...)",
     "translation": "不明白面 %s（\"north\"、\"down\"、\"front\"、\"all\" 等）"
+  },
+  "program.singulo.error.bad_status": {
+    "source": "Unknown status %s (\"off\", \"stop\", \"idle\", \"run\", \"warn\" or \"auto\")",
+    "translation": "未知的狀態 %s（\"off\"、\"stop\"、\"idle\"、\"run\"、\"warn\" 或 \"auto\"）"
   },
   "program.singulo.error.bad_target": {
     "source": "Cannot assign to this",
@@ -15631,6 +15647,10 @@
     "source": "Send a message to teammate androids running code within r blocks (16 if omitted, up to 64; same owner or members). Returns how many got it",
     "translation": "向 r 格（省略為 16，最多 64）內的同伴機器人（同一主人或成員、以程式碼運作）傳送訊息。回傳收到的數量"
   },
+  "program.singulo.fn.set_lamp": {
+    "source": "Set a Status Lamp to \"off\", \"stop\", \"idle\", \"run\" or \"warn\"; \"auto\" shows the attached device again. True if done",
+    "translation": "設定狀態指示燈為 \"off\"、\"stop\"、\"idle\"、\"run\" 或 \"warn\"；\"auto\" 恢復顯示所附裝置的狀態。成功則為 True"
+  },
   "program.singulo.fn.set_power": {
     "source": "Turn a machine on (True) or off (False). True if done",
     "translation": "開啟（True）或關閉（False）裝置的電源。成功時回傳 True"
@@ -15638,6 +15658,10 @@
   "program.singulo.fn.set_reactor": {
     "source": "Change a Penrose Reactor setting: \"spin\" (target step 0 to 4), \"harvest\" (harvest mode True or False) or \"feed\" (pellet interval in seconds). True if done",
     "translation": "更改彭羅斯反應爐的設定：\"spin\"（目標檔位 0～4）、\"harvest\"（回收運轉 True / False）、\"feed\"（投入彈丸的間隔秒數）。成功時回傳 True"
+  },
+  "program.singulo.fn.set_sign": {
+    "source": "Write a Hologram Sign: label (None keeps it), status (\"run\"...; \"auto\" goes back to the attached device) and a note line (up to 48 characters). set_sign(p, None) also goes back. True if done",
+    "translation": "寫入全息標牌：名稱（None 則不變）、狀態（\"run\" 等；\"auto\" 恢復顯示所附裝置）以及補充行（最多 48 個字元）。set_sign(p, None) 也會恢復。成功則為 True"
   },
   "program.singulo.fn.sorted": {
     "source": "Sorted copy of a list",
