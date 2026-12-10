@@ -387,7 +387,7 @@ def render(name, r):
         d = ImageDraw.Draw(img)
         ax = PAD + cols * (SLOT + 10) + 6
         arrow(img, ax, TOP, 50)
-        # 完成した形は、部品のうちコントローラ（装置）の絵で表す
+        # 完成した形は、部品のうちコントローラー（装置）の絵で表す
         ctrl = next((n for n, _ in inputs if n in MOD and MOD[n][2] == 'machine'), None)
         tx = ax + 62
         if ctrl is not None:

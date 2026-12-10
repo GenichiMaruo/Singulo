@@ -17,7 +17,7 @@
   },
   "advancement.singulo.android_charger.description": {
     "source": "Obtain an Android Wireless Charger",
-    "translation": "获得机器人无线充电器"
+    "translation": "获得仿生人无线充电器"
   },
   "advancement.singulo.android_charger.title": {
     "source": "Charge Nearby",
@@ -73,7 +73,7 @@
   },
   "advancement.singulo.android_rack.description": {
     "source": "Obtain an Android Recipe Rack",
-    "translation": "获得机器人配方架"
+    "translation": "获得仿生人配方架"
   },
   "advancement.singulo.android_rack.title": {
     "source": "Factory Handbook",
@@ -97,7 +97,7 @@
   },
   "advancement.singulo.android_station.description": {
     "source": "Obtain an Android Assembly Station; prepare a memory, a kit and power",
-    "translation": "获得机器人组装站，并准备设计存储器、套件与电力"
+    "translation": "获得仿生人组装站，并准备设计存储器、套件与电力"
   },
   "advancement.singulo.android_station.title": {
     "source": "Ready to Welcome",
@@ -297,7 +297,7 @@
   },
   "advancement.singulo.echo.description": {
     "source": "Be a surviving challenger in the arena when the Echo Sentinel falls",
-    "translation": "残响哨兵被击败时，作为存活的挑战者留在战斗区域内"
+    "translation": "回响守卫被击败时，作为存活的挑战者留在战斗区域内"
   },
   "advancement.singulo.echo.title": {
     "source": "Beyond the Echo",
@@ -361,7 +361,7 @@
   },
   "advancement.singulo.gravity.description": {
     "source": "Be a surviving challenger in the arena when the Gravity Remnant falls",
-    "translation": "重力残滓被击败时，作为存活的挑战者留在战斗区域内"
+    "translation": "重力残渣被击败时，作为存活的挑战者留在战斗区域内"
   },
   "advancement.singulo.gravity.title": {
     "source": "Unravelling Gravity",
@@ -393,7 +393,7 @@
   },
   "advancement.singulo.lab_power.description": {
     "source": "Be present when power returns to the underground android laboratory",
-    "translation": "在地下机器人研究所恢复供电时身处现场"
+    "translation": "在地下仿生人研究所恢复供电时身处现场"
   },
   "advancement.singulo.lab_power.title": {
     "source": "Lights in the Sleeping Factory",
@@ -497,7 +497,7 @@
   },
   "advancement.singulo.ruin_android_lab.description": {
     "source": "Open the cache of the underground android laboratory",
-    "translation": "打开地下机器人研究所的储藏室"
+    "translation": "打开地下仿生人研究所的储藏室"
   },
   "advancement.singulo.ruin_android_lab.title": {
     "source": "The Preserved Laboratory",
@@ -513,7 +513,7 @@
   },
   "advancement.singulo.ruin_final.description": {
     "source": "After the Gravity Remnant, reach the entrance to the final lab",
-    "translation": "跨越重力残滓，抵达最终实验设施的入口"
+    "translation": "跨越重力残渣，抵达最终实验设施的入口"
   },
   "advancement.singulo.ruin_final.title": {
     "source": "Gravitational Anomaly",
@@ -617,7 +617,7 @@
   },
   "advancement.singulo.warden.description": {
     "source": "Be a surviving challenger in the arena when the Horizon Warden falls",
-    "translation": "地平线守卫被击败时，作为存活的挑战者留在战斗区域内"
+    "translation": "视界守卫被击败时，作为存活的挑战者留在战斗区域内"
   },
   "advancement.singulo.warden.title": {
     "source": "Horizon Keeper",
@@ -1101,7 +1101,7 @@
   },
   "block.singulo.factory_controller": {
     "source": "Factory Controller",
-    "translation": "工厂控制终端"
+    "translation": "控制终端"
   },
   "block.singulo.factory_conveyor": {
     "source": "Factory Conveyor",
@@ -1429,15 +1429,15 @@
   },
   "block.singulo.pasta_accumulator": {
     "source": "Nuclear Pasta Accumulator",
-    "translation": "核面食层叠储能库"
+    "translation": "核意面层叠储能库"
   },
   "block.singulo.pasta_conductor": {
     "source": "Pasta Conductor",
-    "translation": "核面食导体"
+    "translation": "核意面导体"
   },
   "block.singulo.pasta_laminate": {
     "source": "Nuclear Pasta Laminate",
-    "translation": "核面食层板"
+    "translation": "核意面层板"
   },
   "block.singulo.peltier_cooler": {
     "source": "Peltier Cooler",
@@ -3605,7 +3605,7 @@
   },
   "desc.singulo.nihonium_frame": {
     "source": "A sturdy frame clad in nihonium.",
-    "translation": "覆有鉨的坚固框架。"
+    "translation": "覆有鿭的坚固框架。"
   },
   "desc.singulo.nihonium_ingot": {
     "source": "A heavy, dense ingot of nihonium. An element born in the accelerator becomes the foundation of your next machine.",
@@ -3613,7 +3613,7 @@
   },
   "desc.singulo.nihonium_plate": {
     "source": "Nihonium pressed into a thin plate.",
-    "translation": "压成薄板的鉨。"
+    "translation": "压成薄板的鿭。"
   },
   "desc.singulo.nuclear_pasta": {
     "source": "Confined layers of nuclear matter made in the existing Accretion Jet Forge. No new accumulator is required.",
@@ -3669,15 +3669,15 @@
   },
   "desc.singulo.pasta_accumulator": {
     "source": "A 7×9×7 facility storing 8 TFE, with 2 GFE/t input and output. Charging closes its press plates and turns the nuclear pasta from drops to rods to sheets; discharge flows through the corner conductors. Its two ports can each be set to input, output or both. Items that take power, placed in the charge slot of its screen, are charged and come out in the next slot when full.",
-    "translation": "7×9×7 的设备，容量 8 TFE，输入、输出各为 2 GFE/t。充电时压板收紧，核面食由颗粒变成细棒再变成薄板；放电经四角导体流出。左右两个端口可分别设为输入、输出或输入输出。在界面的充电槽中放入可接收电力的物品即可充电，充满后会从旁边的槽出来。"
+    "translation": "7×9×7 的设备，容量 8 TFE，输入、输出各为 2 GFE/t。充电时压板收紧，核意面由颗粒变成细棒再变成薄板；放电经四角导体流出。左右两个端口可分别设为输入、输出或输入输出。在界面的充电槽中放入可接收电力的物品即可充电，充满后会从旁边的槽出来。"
   },
   "desc.singulo.pasta_conductor": {
     "source": "Wound bus bars at the four corners of the Nuclear Pasta Accumulator.",
-    "translation": "立在核面食层叠储能库四角的绕线母线。"
+    "translation": "立在核意面层叠储能库四角的绕线母线。"
   },
   "desc.singulo.pasta_laminate": {
     "source": "Layered plates that form the top and bottom of the Nuclear Pasta Accumulator.",
-    "translation": "构成核面食层叠储能库上下底座的层叠板。"
+    "translation": "构成核意面层叠储能库上下底座的层叠板。"
   },
   "desc.singulo.peltier_cooler": {
     "source": "Runs current through thermoelectric elements to freeze water (a thermoelectric generator in reverse). 1,000 mB of water makes 1 ice.",
@@ -4013,7 +4013,7 @@
   },
   "desc.singulo.singularity_seed": {
     "source": "Put it in a slot of the P-Reactor core controller and ignite it to make a black hole core. It also ignites the Accretion Jet Forge and opens the core of the Suspension Reservoir, Nuclear Pasta Accumulator and Tidal Spindle.",
-    "translation": "放入彭罗斯反应堆炉心控制器界面的槽位并点火后，会成为黑洞炉心。也可用于点燃吸积喷流锻造炉，以及开启重力悬吊储罐、核面食层叠储能库和潮汐纺丝机的炉心。"
+    "translation": "放入彭罗斯反应堆炉心控制器界面的槽位并点火后，会成为黑洞炉心。也可用于点燃吸积喷流锻造炉，以及开启重力悬吊储罐、核意面层叠储能库和潮汐纺丝机的炉心。"
   },
   "desc.singulo.smes_cell": {
     "source": "Superconducting magnetic energy storage that holds a large amount of power. Right-click to open its screen. Items that take power, placed in the charge slot of its screen, are charged and come out in the next slot when full.",
@@ -4281,7 +4281,7 @@
   },
   "desc.singulo.warden_breaker_module": {
     "source": "In the weapon module slot, a guard android joins fights against bosses (ruin guardians, the Horizon Warden and the like) and deals 1.8x damage to them. It also takes their hits. Guards without it stay out of boss fights.",
-    "translation": "放入武装模块栏后，护卫仿生人会与首领（遗迹守护者、视界守望者等）战斗，对首领造成1.8倍伤害。也会受到首领的攻击。未装备的护卫不会与首领战斗。"
+    "translation": "放入武装模块栏后，护卫仿生人会与首领（遗迹守护者、视界守卫等）战斗，对首领造成1.8倍伤害。也会受到首领的攻击。未装备的护卫不会与首领战斗。"
   },
   "desc.singulo.welded_hatch": {
     "source": "Steel plates welded shut over the lab's supply shaft. Sealed until the lab's AI is defeated; after that it can be mined with a diamond pickaxe.",
@@ -5861,7 +5861,7 @@
   },
   "gui.singulo.charge.in": {
     "source": "Put in something to charge",
-    "translation": "放入要充电的物品（可接收电力的物品）"
+    "translation": "放入要充电的物品"
   },
   "gui.singulo.charge.out": {
     "source": "Charged items come out here",
@@ -6229,11 +6229,11 @@
   },
   "gui.singulo.device.mouth.passage.0": {
     "source": "Logistics mouth. To walk through, use a Wormhole Seam Upgrade on both mouths",
-    "translation": "物流用的口。要步行通过，请对两端的口右键使用虫洞缝合扩展"
+    "translation": "物流用的口。要步行通过，请对两端的口右键使用虫洞缝合升级"
   },
   "gui.singulo.device.mouth.passage.1": {
     "source": "Install the upgrade on the other mouth too, then keep both open and loaded to pass",
-    "translation": "另一端的口也装上扩展，并让两端保持开启且已加载后即可通行"
+    "translation": "另一端的口也装上升级，并让两端保持开启且已加载后即可通行"
   },
   "gui.singulo.device.mouth.passage.2": {
     "source": "Passage ready. Unsafe exits prevent travel",
@@ -6713,7 +6713,7 @@
   },
   "gui.singulo.factory_controller.not_yours": {
     "source": "Only the owner of this Factory Controller and their team can use it",
-    "translation": "只有放置这台工厂控制终端的人及其队友才能使用"
+    "translation": "只有放置这台控制终端的人及其队友才能使用"
   },
   "gui.singulo.factory_controller.output": {
     "source": "Signal on the %s face: %s",
@@ -8401,7 +8401,7 @@
   },
   "gui.singulo.program.category.control": {
     "source": "Factory Controller",
-    "translation": "工厂控制终端"
+    "translation": "控制终端"
   },
   "gui.singulo.program.category.query": {
     "source": "Queries",
@@ -8537,7 +8537,7 @@
   },
   "gui.singulo.program.snippet.for_controller": {
     "source": "For Factory Controllers",
-    "translation": "工厂控制终端用"
+    "translation": "控制终端用"
   },
   "gui.singulo.program.snippet.function.desc": {
     "source": "Groups steps with def and returns a result with return",
@@ -8565,7 +8565,7 @@
   },
   "gui.singulo.program.snippet.intercept.desc": {
     "source": "Patrols the places in turn fighting nearby enemies, and heads to the spot sent by a Factory Controller (defend)",
-    "translation": "依次巡视各地点并与附近的敌人战斗，收到工厂控制终端的指令（defend）后前往该地点"
+    "translation": "依次巡视各地点并与附近的敌人战斗，收到控制终端的指令（defend）后前往该地点"
   },
   "gui.singulo.program.snippet.intercept.title": {
     "source": "Patrol and intercept",
@@ -8649,7 +8649,7 @@
   },
   "gui.singulo.program.watch.hand": {
     "source": "Open the editor from Edit on an Android Assembly Station or Factory Controller to watch the variables of the running program",
-    "translation": "从仿生人组装站或工厂控制终端界面的“编辑”打开，即可查看正在运行的程序的变量"
+    "translation": "从仿生人组装站或控制终端界面的“编辑”打开，即可查看正在运行的程序的变量"
   },
   "gui.singulo.reactor.buffer": {
     "source": "Buffer %s GFE",
@@ -10433,11 +10433,11 @@
   },
   "guide.singulo.androids.factory_controller.body": {
     "source": "The Factory Controller is one machine two blocks tall: the computer below, the screen and keyboard on top (it needs a free block above to place, and breaking either half gives the item back). It only runs while power is fed into any face of the lower block (20 FE/t while a program runs). Put a Program Card in it to run a program in the same language as androids (only the player who placed it and their team can use it). It sees the same range as a Factory Monitor: 16 blocks, plus 8 for each nearby Server Rack (up to 4). Places are named like for androids, by the Work Location Cards in the lower row or p1 to p8.\nQueries: machines() lists the machines in range (.state, .running, .stalled, .energy...), machine(p) reads one, power() sums up the grid (.produce, .consume, .stored, .percent), reactor(p) reads a Penrose Reactor (.mass, .spin, .output), beacon() reads the Lure Beacon under attack (.wave, .core, .next) and count_at(p, item) counts a container.\nActions: emit(\"front\", 15) outputs a signal per face of the lower block (\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\"; the top is covered by the screen), set_power(p, False) switches a machine off, set_reactor(p, \"harvest\", True) changes how a reactor runs, order(p, \"iron_ingot\", 32) orders from a Work Console (read it with order_status) and broadcast(\"defend\", place) commands all your androids at once (they read it with receive(\"defend\")).\nSafety: it acts as the player who placed it and never touches protected places, places without a shield permit or unloaded places (queries give None or 0, actions False). Programs share the same step and memory budget as androids, so the server stays responsive.\nEditor: Examples has templates for defense links, patrol and intercept, stock watch and Penrose Reactor control. Vars shows the variables of the running program, and clicking the bottom bar or pressing F8 jumps to an error. Copy a Program Card by placing a written card and a blank one in a crafting table (the written card stays in the grid).\nDisplays: set_lamp(p, status) sets the color of a Status Lamp and set_sign(p, label, status, line) writes a Hologram Sign, even with no device behind it (\"auto\" hands it back). The Factory dashboard example shows power and stalled machines on a sign and a lamp.",
-    "translation": "控制终端是高2格的一台装置：下层是电脑主机，上层是屏幕和键盘（放置时上方需要1格空间，拆掉任一层都会变回一个物品）。必须从下层的任一面输入电力才会运行（程序运行期间 20 FE/t）。把程序卡放入工厂控制终端，即可用与仿生人相同的写法运行程序（只有放置者及其队友才能使用）。可查看的范围与工厂监视器相同：16格，附近每台服务器机架再扩大8格（最多4台）。地点与仿生人一样，用下排作业位置卡的名称或 p1～p8 来指定。\n查询：machines() 列出范围内的装置（.state、.running、.stalled、.energy 等），machine(p) 读取一台，power() 汇总电网（.produce、.consume、.stored、.percent），reactor(p) 读取彭罗斯反应堆（.mass、.spin、.output），beacon() 读取正在防守的诱引信标（.wave、.core、.next），count_at(p, 物品) 统计容器中的数量。\n操作：emit(\"front\", 15) 按下层的面输出信号（\"north\"、\"down\"、\"front\"、\"back\"、\"left\"、\"right\"、\"all\"；顶面被屏幕覆盖，不能输出），set_power(p, False) 关闭装置，set_reactor(p, \"harvest\", True) 改变反应堆的运转，order(p, \"iron_ingot\", 32) 向作业指令台下单（用 order_status 查看状态），broadcast(\"defend\", 地点) 一齐向自己的仿生人发送指令（接收方用 receive(\"defend\")）。\n安全：它以放置者的名义操作世界，绝不触碰受保护的地方、没有护盾通行证的地方或未加载的地方（查询返回 None 或 0，操作返回 False）。程序与仿生人共享同一份步数和内存预算，因此服务器不会变卡。\n编辑界面：“示例”中有防守联动、巡逻拦截、库存监视和彭罗斯反应堆控制的模板。“变量”显示正在运行的程序的变量；点击底栏或按 F8 可跳到出错的行。把写好的卡和空白卡放进工作台即可复制程序卡（原来的卡会留在工作台里）。\n显示：set_lamp(p, 状态) 设置状态指示灯的颜色，set_sign(p, 名称, 状态, 补充行) 写入全息标牌，后面没有装置也可以（\"auto\" 恢复自动）。“示例”中的工厂仪表板会在标牌和指示灯上显示电力和停止的装置数量。"
+    "translation": "控制终端是高2格的一台装置：下层是电脑主机，上层是屏幕和键盘（放置时上方需要1格空间，拆掉任一层都会变回一个物品）。必须从下层的任一面输入电力才会运行（程序运行期间 20 FE/t）。把程序卡放入控制终端，即可用与仿生人相同的写法运行程序（只有放置者及其队友才能使用）。可查看的范围与工厂监视器相同：16格，附近每台服务器机架再扩大8格（最多4台）。地点与仿生人一样，用下排作业位置卡的名称或 p1～p8 来指定。\n查询：machines() 列出范围内的装置（.state、.running、.stalled、.energy 等），machine(p) 读取一台，power() 汇总电网（.produce、.consume、.stored、.percent），reactor(p) 读取彭罗斯反应堆（.mass、.spin、.output），beacon() 读取正在防守的诱引信标（.wave、.core、.next），count_at(p, 物品) 统计容器中的数量。\n操作：emit(\"front\", 15) 按下层的面输出信号（\"north\"、\"down\"、\"front\"、\"back\"、\"left\"、\"right\"、\"all\"；顶面被屏幕覆盖，不能输出），set_power(p, False) 关闭装置，set_reactor(p, \"harvest\", True) 改变反应堆的运转，order(p, \"iron_ingot\", 32) 向作业指令台下单（用 order_status 查看状态），broadcast(\"defend\", 地点) 一齐向自己的仿生人发送指令（接收方用 receive(\"defend\")）。\n安全：它以放置者的名义操作世界，绝不触碰受保护的地方、没有护盾通行证的地方或未加载的地方（查询返回 None 或 0，操作返回 False）。程序与仿生人共享同一份步数和内存预算，因此服务器不会变卡。\n编辑界面：“示例”中有防守联动、巡逻拦截、库存监视和彭罗斯反应堆控制的模板。“变量”显示正在运行的程序的变量；点击底栏或按 F8 可跳到出错的行。把写好的卡和空白卡放进工作台即可复制程序卡（原来的卡会留在工作台里）。\n显示：set_lamp(p, 状态) 设置状态指示灯的颜色，set_sign(p, 名称, 状态, 补充行) 写入全息标牌，后面没有装置也可以（\"auto\" 恢复自动）。“示例”中的工厂仪表板会在标牌和指示灯上显示电力和停止的装置数量。"
   },
   "guide.singulo.androids.factory_controller.title": {
     "source": "Factory Controller",
-    "translation": "工厂控制终端"
+    "translation": "控制终端"
   },
   "guide.singulo.androids.farm.body": {
     "source": "- Farming: Harvest (picks ripe crops and replants; sugar cane and cactus keep their base), Fell (cuts whole trees and replants saplings; needs a Felling Upgrade), Farm (tills soil and plants seeds, or gives bone meal to growing crops; needs a Farming Upgrade), Fish (fishes in an area of water; needs a Fishing Upgrade), Breed (feeds animals up to a set number), Shear and Milk (empty buckets are taken along) and Cull (anything above a set number). Named, leashed and tamed animals and babies are left alone.\n- Use: flips levers (on, off or toggle), presses buttons, opens doors and so on, to drive contraptions.\n- Liquids and gases: tanks next to supply ports or the console join the stockpile. Click a pattern slot in processing or procedure mode with a bucket or other fluid container, or use JEI's + button, to place a fluid (scroll for 100 mB steps, Shift for 1000 mB). Androids with a Tank Upgrade carry fluids to machines. Orders that make a fluid fill the stockpile tanks.\n- For a crafting table recipe that returns an empty bucket, record the filled bucket. For each filled bucket missing from stock, the android can use 1,000 mB of the matching fluid from a tank. Each physical bucket used returns one empty bucket.\n- Fuel: record a fuel in the fuel slot of the processing mode, and when the machine runs out, androids fetch that fuel from the stockpile and load it (the count you set each time, or as much as fits with the Fill button below the slot; never more than the machine can take. Leave it empty to never fetch fuel). If the stockpile has none and there is a recipe for it, an order to make the fuel is placed automatically (the androids do other work meanwhile).\n- Chance outputs: if fewer come out than planned, materials for the rest are taken from the stockpile and the step repeats until enough is collected (if materials run short, it waits). Harvesting, felling and ranching wait for things that are still growing (up to 20 minutes). Amethyst: only full clusters are picked, and budding amethyst is never broken.\n- Android Workbench: crafts four times as fast as a vanilla crafting table. When crafted items do not fit in the android's inventory, they go into the workbench's holding box instead of onto the ground, and the android comes back for them (right-click to take anything left behind). While the holding box has items, one of them floats above the workbench. The upgraded Advanced (8×, 54 slots, 60% charge use) and Quantum (20×, 81 slots, 30% charge use) workbenches are made from the previous tier.",
@@ -10465,7 +10465,7 @@
   },
   "guide.singulo.androids.patrol.body": {
     "source": "Select Patrol at the station. Put Work Location Cards in the patrol slots from left to right in the order you want them visited.\nChoose a loop or a return trip. If a stop is skipped, check the recorded position and the walking route to it.",
-    "translation": "在组装站选择巡逻，把工作位置卡按巡逻顺序从左至右放入槽中。\n可选择循环或往返。若没有经过某处，检查卡上记录的位置和可通行的路线。"
+    "translation": "在组装站选择巡逻，把作业位置卡按巡逻顺序从左至右放入槽中。\n可选择循环或往返。若没有经过某处，检查卡上记录的位置和可通行的路线。"
   },
   "guide.singulo.androids.patrol.title": {
     "source": "Patrol",
@@ -10481,7 +10481,7 @@
   },
   "guide.singulo.androids.program.body": {
     "source": "Use a Program Card in hand to write what an android does in a Python-like language. Set the Android Assembly Station mode to Code, put the card in the left slot of the lower row and Work Location Cards in the upper row, and the androids of the station follow the program. Places are called by the anvil name of each Work Location Card or p1 to p8 (pos(x, y, z) also works, within 64 blocks of the station).\nYou can use variables, if / elif / else, while, for i in range(n), def and return, lists and strings. Indent with four spaces (the Tab key adds them). A # starts a comment.\nActions: go(p), take(p, item, n), put(p, item, n), use(p), mine(p) (needs a Mining Upgrade), wait(seconds) and home(). Items are written as \"coal\" or \"minecraft:iron_ingot\", tags as \"#c:ingots\".\nQueries: count(item), count_at(p, item), free_slots(), block(p), redstone(p), is_day(), time(), charge() and health(). say(...) sends a message to the owner.\nFighting: mobs(p, r) lists the mobs within r blocks of p (nearest first), and you can read .name, .type, .health, .alive, .baby, .named and .pos of a mob. Narrow the list with a third argument such as [\"hostile\", \"!creeper\"] (\"hostile\", \"animal\", \"all\", IDs like \"zombie\", tags like \"#minecraft:undead\", and ! in front to exclude). matches(m, filter) checks one mob. attack(m, p, r) fights until the mob dies or leaves r blocks around p. With auto_fight(False) it no longer seeks enemies or fights back on its own and only fights attack targets (recharging and repairs work as usual).\nTeamwork: send(\"enemy\", m, 32) sends a message to teammate androids running code within 32 blocks (same owner or members). The receiver takes one with msg = receive(\"enemy\") (None if there is none) and reads msg.data (the value sent), msg.pos (where the sender was) and msg.sender. lever(p, True) turns a lever on and lever(p, False) turns it off; checking mobs and pressing a button with use(p) works as an alarm.\nExample: inside while True:, if count_at(\"furnace\", \"iron_ingot\") is more than 0, take(\"furnace\", \"iron_ingot\") and put(\"chest\"), then wait(5).\nErrors show the line and reason at the bottom of the editor and on the station (errors while running are also sent to the owner). Each tick runs a limited number of steps, so an endless loop never stops the server. The program pauses to fight or recharge and then carries on. It starts over when the world is reopened, when the card or places change, or with Restart on the station.",
-    "translation": "手持程序卡使用，就能用类似 Python 的写法编写仿生人的行动。把组装站的行动方式设为“代码”，在下排左侧的栏位放入程序卡、在上排放入作业位置卡，站点负责的仿生人就会照此行动。地点可用作业位置卡在铁砧上取的名字或 p1～p8 调用（也可用 pos(x, y, z)，限站点 64 格以内）。\n可以使用：变量、if / elif / else、while、for i in range(n)、def 与 return、列表、字符串。缩进为 4 个空格（按 Tab 键输入）。# 到行尾为注释。\n行动：go(p) 前往、take(p, 物品, 数量) 取出、put(p, 物品, 数量) 放入、use(p) 使用、mine(p) 挖掘（需要采掘升级）、wait(秒) 等待、home() 返回。物品写成 \"coal\" 或 \"minecraft:iron_ingot\"，标签写成 \"#c:ingots\"。\n查询：count(物品)、count_at(p, 物品)、free_slots()、block(p)、redstone(p)、is_day()、time()、charge()、health()。say(...) 可以向主人发送消息。\n战斗：mobs(p, r) 可取得 p 周围 r 格内的生物列表（由近到远），并可读取生物的 .name、.type、.health、.alive、.baby、.named、.pos。可用第 3 个参数筛选，如 mobs(p, r, [\"hostile\", \"!creeper\"])（\"hostile\"、\"animal\"、\"all\"、\"zombie\" 等 ID、\"#minecraft:undead\" 等标签，前面加 ! 表示排除）。matches(m, 条件) 可检查单个生物。attack(m, p, r) 会一直战斗，直到对方倒下或离开 p 周围 r 格。设为 auto_fight(False) 后，不会自行寻找敌人或被打后反击，只与 attack 的对象战斗（充电和修理照常）。\n同伴协作：send(\"enemy\", m, 32) 向 32 格内的同伴机器人（同一主人或成员、以代码运行）发送消息，接收方用 msg = receive(\"enemy\") 取出一条（没有则为 None），可读取 msg.data（发送的值）、msg.pos（发送者的位置）、msg.sender。lever(p, True) 打开拉杆，lever(p, False) 关闭。检查 mobs 后用 use(p) 按下按钮，即可作为敌人来袭的警报。\n例：在 while True: 的代码块中，若 count_at(\"furnace\", \"iron_ingot\") 大于 0，就执行 take(\"furnace\", \"iron_ingot\") 和 put(\"chest\")，然后 wait(5)。\n出错时，编写界面下方和站点上会显示行号与原因（运行中的错误也会通知主人）。每 tick 执行的步数有上限，即使是无尽循环也不会让服务器停止。战斗和充电时会暂停，结束后从中断处继续。重新打开世界、更换卡片或地点，或按下站点的“重新执行”时，会从头开始。"
+    "translation": "手持程序卡使用，就能用类似 Python 的写法编写仿生人的行动。把组装站的行动方式设为“代码”，在下排左侧的栏位放入程序卡、在上排放入作业位置卡，站点负责的仿生人就会照此行动。地点可用作业位置卡在铁砧上取的名字或 p1～p8 调用（也可用 pos(x, y, z)，限站点 64 格以内）。\n可以使用：变量、if / elif / else、while、for i in range(n)、def 与 return、列表、字符串。缩进为 4 个空格（按 Tab 键输入）。# 到行尾为注释。\n行动：go(p) 前往、take(p, 物品, 数量) 取出、put(p, 物品, 数量) 放入、use(p) 使用、mine(p) 挖掘（需要采掘升级）、wait(秒) 等待、home() 返回。物品写成 \"coal\" 或 \"minecraft:iron_ingot\"，标签写成 \"#c:ingots\"。\n查询：count(物品)、count_at(p, 物品)、free_slots()、block(p)、redstone(p)、is_day()、time()、charge()、health()。say(...) 可以向主人发送消息。\n战斗：mobs(p, r) 可取得 p 周围 r 格内的生物列表（由近到远），并可读取生物的 .name、.type、.health、.alive、.baby、.named、.pos。可用第 3 个参数筛选，如 mobs(p, r, [\"hostile\", \"!creeper\"])（\"hostile\"、\"animal\"、\"all\"、\"zombie\" 等 ID、\"#minecraft:undead\" 等标签，前面加 ! 表示排除）。matches(m, 条件) 可检查单个生物。attack(m, p, r) 会一直战斗，直到对方倒下或离开 p 周围 r 格。设为 auto_fight(False) 后，不会自行寻找敌人或被打后反击，只与 attack 的对象战斗（充电和修理照常）。\n同伴协作：send(\"enemy\", m, 32) 向 32 格内的同伴仿生人（同一主人或成员、以代码运行）发送消息，接收方用 msg = receive(\"enemy\") 取出一条（没有则为 None），可读取 msg.data（发送的值）、msg.pos（发送者的位置）、msg.sender。lever(p, True) 打开拉杆，lever(p, False) 关闭。检查 mobs 后用 use(p) 按下按钮，即可作为敌人来袭的警报。\n例：在 while True: 的代码块中，若 count_at(\"furnace\", \"iron_ingot\") 大于 0，就执行 take(\"furnace\", \"iron_ingot\") 和 put(\"chest\")，然后 wait(5)。\n出错时，编写界面下方和站点上会显示行号与原因（运行中的错误也会通知主人）。每 tick 执行的步数有上限，即使是无尽循环也不会让服务器停止。战斗和充电时会暂停，结束后从中断处继续。重新打开世界、更换卡片或地点，或按下站点的“重新执行”时，会从头开始。"
   },
   "guide.singulo.androids.program.title": {
     "source": "Programming androids",
@@ -10649,7 +10649,7 @@
   },
   "guide.singulo.cosmic.production.body": {
     "source": "Make Nuclear Pasta in the existing Jet Forge: 1 Degenerate Matter Shell, 32 Mass Pellets and 2,000 mB liquid helium, irradiated for 90 seconds at 125 MFE/t (225 GFE for irradiation alone). No new accumulator is needed first.\nThe Tidal Spindle is 7×8×15. Put a Singularity Seed in its core slot and store 10 GFE to form the confined core. Process 1 Collapsar Billet, 1 Exotic Matter and 500 mB liquid helium for 60 seconds at 20 MFE/t to wind 4 Tidal Filaments. Ingredients, coolant, output and progress are reserved and saved. A full output pauses completion.\nOnce the core is formed, the spindle can also stretch vanilla materials from its left slot (1 MFE/t, no coolant): 1 Wool → 4 String, 1 Iron Ingot → 2 Chains, 4 Blaze Powder → 1 Blaze Rod, 1 Leather → 1 Phantom Membrane, 1 Stone → 2 Pointed Dripstone.\nFeed power, coolant and materials through the left port, and take filament from the right port.",
-    "translation": "核面食在现有 Jet Forge 中制造：简并物质壳 1 个、质量颗粒 32 个、液态氦 2,000 mB，以 125 MFE/t 照射 90 秒（仅照射就需 225 GFE）。不需要先造新储能库。\n潮汐纺丝机为 7×8×15。将奇点种子放入核心槽，并储存 10 GFE 来形成拘束核心。用坍缩星坯料 1 个、奇异物质 1 个、液态氦 500 mB，以 20 MFE/t 加工 60 秒，可卷绕 4 根潮汐纤维。材料、冷却剂、成果和进度均会预留并保存。输出满时等待。\n形成核心后，还能用潮汐力拉伸左侧槽中的原版材料（1 MFE/t，无需冷却剂）：羊毛 1 → 线 4、铁锭 1 → 锁链 2、烈焰粉 4 → 烈焰棒 1、皮革 1 → 幻翼膜 1、石头 1 → 滴水石锥 2。\n从左侧端口送入电力、冷却剂和材料，从右侧端口取出纤维。"
+    "translation": "核意面在现有喷流锻造炉中制造：简并物质壳 1 个、质量颗粒 32 个、液态氦 2,000 mB，以 125 MFE/t 照射 90 秒（仅照射就需 225 GFE）。不需要先造新储能库。\n潮汐纺丝机为 7×8×15。将奇点种子放入核心槽，并储存 10 GFE 来形成拘束核心。用坍缩星坯料 1 个、奇异物质 1 个、液态氦 500 mB，以 20 MFE/t 加工 60 秒，可卷绕 4 根潮汐纤维。材料、冷却剂、成果和进度均会预留并保存。输出满时等待。\n形成核心后，还能用潮汐力拉伸左侧槽中的原版材料（1 MFE/t，无需冷却剂）：羊毛 1 → 线 4、铁锭 1 → 锁链 2、烈焰粉 4 → 烈焰棒 1、皮革 1 → 幻翼膜 1、石头 1 → 滴水石锥 2。\n从左侧端口送入电力、冷却剂和材料，从右侧端口取出纤维。"
   },
   "guide.singulo.cosmic.production.title": {
     "source": "From tides to thread",
@@ -10657,7 +10657,7 @@
   },
   "guide.singulo.cosmic.storage.body": {
     "source": "The two blocks beside each controller are fixed I/O ports. Connect cables, pipes and hoppers to them, and use the buttons in the controller screen to set each one to input, output or both. By default, seen from the front, the left port is input and the right is output. Use the Holo Projector on a controller to see its structure. Broken or unloaded structures pause and keep their contents. The Relocation Wrench packs the contents; mining a controller also produces one filled item.\nThe 7×9×7 Suspension Reservoir holds 16,000,000 mB of ordinary liquids or gases, hanging from its octagonal crown as a drop that lengthens and swells as it fills. Connect the existing fluid pipe directly to a port. Mekanism chemicals using a separate API are not supported.\nThe 7×9×7 Nuclear Pasta Accumulator has finite capacity: 8 TFE, with 2 GFE/t input and output. It stores only received power. As it charges, its press plates close and the nuclear pasta inside changes from drops to rods to sheets. ",
-    "translation": "新设备控制台的左右两侧是位置固定的搬入搬出端口。线缆、配管和漏斗都接到端口上，并用控制台界面的按钮分别设为输入、输出或输入输出。默认从正面看左侧为输入，右侧为输出。对控制台使用全息投影仪可查看结构。结构损坏或部分区块未加载时会暂停并保留内容。搬迁扳手可连同内容打包；挖掉控制台也会掉落一个装有内容的物品。\n7×9×7 的重力悬吊储罐可存放 16,000,000 mB 普通液体或气体，流体从八角冠垂成一滴，越多就越长越鼓。现有流体配管可直接连接到端口。不支持使用独立 API 的 Mekanism 化学品。\n7×9×7 的核面食层叠储能库容量为有限的 8 TFE，输入、输出各为 2 GFE/t。只储存实际接收的电力。充电时压板收紧，内部的核面食由颗粒变成细棒再变成薄板。"
+    "translation": "新设备控制台的左右两侧是位置固定的搬入搬出端口。线缆、配管和漏斗都接到端口上，并用控制台界面的按钮分别设为输入、输出或输入输出。默认从正面看左侧为输入，右侧为输出。对控制台使用全息投影仪可查看结构。结构损坏或部分区块未加载时会暂停并保留内容。迁移扳手可连同内容打包；挖掉控制台也会掉落一个装有内容的物品。\n7×9×7 的重力悬吊储罐可存放 16,000,000 mB 普通液体或气体，流体从八角冠垂成一滴，越多就越长越鼓。现有流体配管可直接连接到端口。不支持使用独立 API 的 Mekanism 化学品。\n7×9×7 的核意面层叠储能库容量为有限的 8 TFE，输入、输出各为 2 GFE/t。只储存实际接收的电力。充电时压板收紧，内部的核意面由颗粒变成细棒再变成薄板。"
   },
   "guide.singulo.cosmic.storage.title": {
     "source": "Hanging storage, compressed layers",
@@ -10669,7 +10669,7 @@
   },
   "guide.singulo.cover.cover.body": {
     "source": "A Cover Frame makes a cable or pipe look like another block, or shows it behind glass. Craft 8 on a crafting table from 4 iron ingots and 4 iron bars.\nRight-click any cable or pipe with a frame to fit it. Then right-click the fitted frame with a block such as stone or planks: one block is set in, and that spot takes its look. What you see is the real block you set in. A block that faces a direction keeps the facing it would get if placed there normally (a log follows the clicked face, a carved pumpkin faces you).\nA cover changes neither the connections nor how much flows. It collides as a full block. Full, solid, opaque blocks and glass can be set in: leaves, stairs, slabs, glass panes, and blocks that hold items, such as chests and furnaces, cannot. A solid block blocks light like an ordinary block, and a glowing block such as glowstone gives off the same light it would on its own. Glass (glass blocks, stained glass and glass from this mod) keeps the frame and the cable or pipe inside visible, with panes of the glass filling the frame, and lets light through. An empty frame also lets light through, like glass.\nTo take a cover off, break the covered cable: the cable stays, and the first break drops the block, the second the frame (with a block or glass set in, it breaks as fast as that block would). A block that needs a tool to mine, such as obsidian or Collapsar Reinforced Panel, only comes out when broken with a tool that can mine it, such as a diamond pickaxe. The cover also takes on the toughness of the block set in: the same blast resistance, and the same proofing against the Wither and the Ender Dragon. Sneak-right-clicking with the Relocation Wrench in relocate mode takes them off in the same order, straight into your inventory. To change the block, take it off and set in another. The wrench in cable mode removes the whole cable, returning the frame and block too.\nA frame can also be placed on its own like an ordinary block. Right-click a placed frame with a cable or pipe to put it inside (sneak to place the cable or pipe next to the frame instead), so you can lay out frames first and run the wiring later. Removing the cable from a frame with nothing set in it, with the wrench in cable mode, takes only the cable and leaves the frame in place.",
-    "translation": "覆盖框可以让线缆或管道变成其他方块的外观，或隔着玻璃显示出来。在工作台用 4 个铁锭和 4 个铁栏杆制作 8 个。\n手持覆盖框右键点击线缆或管道（所有种类），即可安装框。再用石头、木板等方块右键点击已安装的框，就会嵌入 1 个该方块，那里便会变成嵌入方块的外观。看到的就是嵌入的真正方块本身。有朝向的方块会和在那里正常放置时的朝向相同（原木朝向右键点击的面，雕刻南瓜的脸朝向你）。\n装上覆盖后，连接和可传输的量都不会改变。碰撞箱会变成一整格。可以嵌入无缝隙的不透明完整方块和玻璃（树叶、楼梯、台阶、玻璃板，以及箱子、熔炉等内部存放物品的方块都不能用）。嵌入不透明方块后，会像普通方块一样遮挡光线；如果是荧石这样的发光方块，会以与该方块相同的亮度发光。嵌入玻璃（玻璃方块、染色玻璃、本模组的玻璃）时，框和里面的线缆或管道仍然可见，框内会装上玻璃板，并且透光。只有框时也会像玻璃一样透光。\n要取下时，破坏装有覆盖的线缆。线缆会保留，第 1 次掉落嵌入的方块，第 2 次掉落框（嵌入方块或玻璃时，以挖掘该方块的速度破坏）。黑曜石、坍缩星强化面板等需要工具才能挖掘的方块，必须用能挖掘它的工具（如钻石镐）破坏才能取下。嵌入方块的强度也会赋予覆盖，抗爆性以及不会被凋灵、末影龙破坏的特性都与该方块相同。潜行并用搬迁扳手（装置搬迁模式）右键点击，也会按同样顺序取下并回到物品栏。要更换方块时，先取下再嵌入其他方块。用拆除模式的扳手时，会连同线缆一起拆下，框和方块也会一起返还。\n覆盖框也可以像普通方块一样放在没有线缆的地方。用线缆或管道右键点击已放置的框，线缆或管道就会装进框里（潜行时，线缆或管道会放在框的旁边）。可以先排好框，之后再布线。对没有嵌入任何东西的框中的线缆使用拆除模式的扳手时，只会拆下线缆，框会留在原处。"
+    "translation": "覆盖框可以让线缆或管道变成其他方块的外观，或隔着玻璃显示出来。在工作台用 4 个铁锭和 4 个铁栏杆制作 8 个。\n手持覆盖框右键点击线缆或管道（所有种类），即可安装框。再用石头、木板等方块右键点击已安装的框，就会嵌入 1 个该方块，那里便会变成嵌入方块的外观。看到的就是嵌入的真正方块本身。有朝向的方块会和在那里正常放置时的朝向相同（原木朝向右键点击的面，雕刻南瓜的脸朝向你）。\n装上覆盖后，连接和可传输的量都不会改变。碰撞箱会变成一整格。可以嵌入无缝隙的不透明完整方块和玻璃（树叶、楼梯、台阶、玻璃板，以及箱子、熔炉等内部存放物品的方块都不能用）。嵌入不透明方块后，会像普通方块一样遮挡光线；如果是荧石这样的发光方块，会以与该方块相同的亮度发光。嵌入玻璃（玻璃方块、染色玻璃、本模组的玻璃）时，框和里面的线缆或管道仍然可见，框内会装上玻璃板，并且透光。只有框时也会像玻璃一样透光。\n要取下时，破坏装有覆盖的线缆。线缆会保留，第 1 次掉落嵌入的方块，第 2 次掉落框（嵌入方块或玻璃时，以挖掘该方块的速度破坏）。黑曜石、坍缩星强化面板等需要工具才能挖掘的方块，必须用能挖掘它的工具（如钻石镐）破坏才能取下。嵌入方块的强度也会赋予覆盖，抗爆性以及不会被凋灵、末影龙破坏的特性都与该方块相同。潜行并用迁移扳手（装置搬迁模式）右键点击，也会按同样顺序取下并回到物品栏。要更换方块时，先取下再嵌入其他方块。用拆除模式的扳手时，会连同线缆一起拆下，框和方块也会一起返还。\n覆盖框也可以像普通方块一样放在没有线缆的地方。用线缆或管道右键点击已放置的框，线缆或管道就会装进框里（潜行时，线缆或管道会放在框的旁边）。可以先排好框，之后再布线。对没有嵌入任何东西的框中的线缆使用拆除模式的扳手时，只会拆下线缆，框会留在原处。"
   },
   "guide.singulo.cover.cover.title": {
     "source": "Cover Frame",
@@ -10721,7 +10721,7 @@
   },
   "guide.singulo.drones.start.body": {
     "source": "Power the station and place your memory and kit in their slots. Provide a Drone Port at both the sending and receiving ends.",
-    "translation": "给工作站接电，把已有的存储器和套件放入专用槽。发送端和接收端都要设置无人机起降端口。"
+    "translation": "给工作站接电，把已有的存储器和套件放入专用槽。发送端和接收端都要设置无人机起降港。"
   },
   "guide.singulo.drones.start.title": {
     "source": "Getting drones",
@@ -10933,7 +10933,7 @@
   },
   "guide.singulo.power.diagnostics.body": {
     "source": "- Desk Monitor: use it to open the Factory Monitor (16 blocks around, plus 8 for each Server Rack beside it, up to 4). A monitor a player placed or used records generation, use, storage and problems (stalled machines, drones in trouble, power shortage) every 5 seconds and keeps 6 minutes of them. Open History on its screen to see the graph.\n- While there are problems, the monitor emits a redstone signal (15) around it and gives comparators the number of problems (up to 15). Wire it to an alarm lamp or a Factory Controller program. Monitors left in laboratories do not record until used.\n- Survey Glasses views: switch them on the screen opened by sneak-using the glasses in hand, or with the N key while wearing them (rebind it in Controls).\n  Standard: places on the cards in your hands, work icons and nearby pipes.\n  Drones: lines from flying drones to where they are heading (red if they cannot find a path) and faint lines to their station.\n  Pipes: flow up to 48 blocks away, with amber pillars over clogged pipes.\n  Defense: the 134-block ring around a Lure Beacon where defense crowding is counted, and the devices inside it. The top left lists powered devices of each kind and how many are allowed without a surcharge.\n  Shield: rings at the edge of active shields and whether you are inside.\nViews use only what your client already knows and send nothing extra to the server.",
-    "translation": "・桌面显示器：使用后打开工厂监视器（周围16格，旁边每台服务器机架扩大8格，最多4台）。玩家放置或使用过的监视器每5秒记录发电・消耗・储能和问题（停止的装置・有问题的无人机・电力不足），保留6分钟。在界面的“记录”中可以查看图表。\n・有问题时，监视器向周围输出红石信号（15），并向比较器输出问题的数量（最多15）。可以接到警报灯或工厂控制终端的程序上。研究所里留下的监视器在使用之前不会记录。\n・测量眼镜的显示：在手持潜行使用打开的界面中，或戴着时按 N 键（可在控制设置中更改）切换。\n　标准：手中卡片的地点・作业标记・附近的管道。\n　无人机：从飞行中的无人机到目的地的线（找不到路的为红色），以及到无人机站的淡线。\n　管道：48格内的流动，以及从堵塞管道升起的琥珀色光柱。\n　防守：诱引信标周围134格内计算过密的环，以及其中的设备。左上角显示各种类有电的台数和不加价的数量。\n　护盾：运行中护盾的边界之环，以及你是否在保护范围内。\n显示只使用客户端已经知道的信息，不会与服务器进行额外的通信。"
+    "translation": "・桌面显示器：使用后打开工厂监视器（周围16格，旁边每台服务器机架扩大8格，最多4台）。玩家放置或使用过的监视器每5秒记录发电・消耗・储能和问题（停止的装置・有问题的无人机・电力不足），保留6分钟。在界面的“记录”中可以查看图表。\n・有问题时，监视器向周围输出红石信号（15），并向比较器输出问题的数量（最多15）。可以接到警报灯或控制终端的程序上。研究所里留下的监视器在使用之前不会记录。\n・测量眼镜的显示：在手持潜行使用打开的界面中，或戴着时按 N 键（可在控制设置中更改）切换。\n　标准：手中卡片的地点・作业标记・附近的管道。\n　无人机：从飞行中的无人机到目的地的线（找不到路的为红色），以及到无人机站的淡线。\n　管道：48格内的流动，以及从堵塞管道升起的琥珀色光柱。\n　防守：诱引信标周围134格内计算过密的环，以及其中的设备。左上角显示各种类有电的台数和不加价的数量。\n　护盾：运行中护盾的边界之环，以及你是否在保护范围内。\n显示只使用客户端已经知道的信息，不会与服务器进行额外的通信。"
   },
   "guide.singulo.power.diagnostics.title": {
     "source": "Monitoring and Diagnostics",
@@ -10949,7 +10949,7 @@
   },
   "guide.singulo.power.relocation.body": {
     "source": "Sneak-use a Relocation Wrench on a supported machine to pack its contents and side settings with it. Move the surrounding multiblock parts separately.\nSneak-use the wrench in the air to switch to cable and pipe removal.",
-    "translation": "用迁移扳手潜行右击支持的机器，可连同内容物与面设置一起收起。多方块结构的外围部件需另行搬运。\n在空中潜行使用扳手可切换至线缆与管道拆除模式。"
+    "translation": "用迁移扳手潜行右键点击支持的机器，可连同内容物与面设置一起收起。多方块结构的外围部件需另行搬运。\n在空中潜行使用扳手可切换至线缆与管道拆除模式。"
   },
   "guide.singulo.power.relocation.title": {
     "source": "Relocation Wrench",
@@ -11037,11 +11037,11 @@
   },
   "guide.singulo.ruins.drop_pod.body": {
     "source": "While exploring dry Overworld biomes such as plains, deserts and forests, you may come across small scorched craters holding an orbital drop pod or a crashed satellite with broken solar wings.\nIts central cache contains a pre-written Program Card from the old civilization (such as power watch, beacon relay, stall alarm, or perimeter guard) that you can run directly in a Factory Controller or Assembly Station—or open and adapt to your own base.\nYou will also salvage Crystal Memory records and prototype defense materials useful for base defense turrets and traps.",
-    "translation": "在平原、沙漠、森林等干燥的主世界地表探索时，有时会发现小型焦黑撞击坑，里面残存着轨道空投舱或折断太阳能翼的坠毁卫星。\n其中央保管箱内留有旧文明预写好的示例程序卡（如电力监控、信标联动、停机警报或外围警戒），可直接放入控制终端或组装站运行，也可以打开改写以适配自己的基地。\n此外还能回收晶体存储器记录以及用于基地防御炮台与陷阱的原型防御材料。"
+    "translation": "在平原、沙漠、森林等干燥的主世界地表探索时，有时会发现小型焦黑撞击坑，里面残存着轨道空降舱或折断太阳能翼的坠毁卫星。\n其中央保管箱内留有旧文明预写好的示例程序卡（如电力监控、信标联动、停机警报或外围警戒），可直接放入控制终端或组装站运行，也可以打开改写以适配自己的基地。\n此外还能回收水晶存储器记录以及用于基地防御炮台与陷阱的原型防御材料。"
   },
   "guide.singulo.ruins.drop_pod.title": {
     "source": "Orbital Drop Pods & Crashed Satellites",
-    "translation": "轨道空投舱与坠毁卫星"
+    "translation": "轨道空降舱与坠毁卫星"
   },
   "guide.singulo.ruins.facility_imprinter.body": {
     "source": "Facilities only generate in chunks that have not been made yet. If you explored with an older version and then updated the mod, a newer facility may be missing where it belonged, because that land already existed, and you would have to travel to fresh land to find one.\nA Facility Imprinter creates such a facility once, at the spot where it belonged. Make it on a Precision Assembler for each stage; from stage 3 on, each stage is made from the one below it. A higher stage covers more facilities, and its tooltip lists them. It uses what you have just before you face the guardian of that facility.\nHow to use: sneak-use it in the air to choose the facility. Use it in the air to search for a nearby spot (within 1024 blocks) where it is missing; it shows the coordinates, and a light pillar stands there while you hold it. Use it on a block within 4 blocks of the pillar to see the area it would overwrite in red, then sneak-use it again within 30 seconds to overwrite the terrain, builds and inventories there and create the facility. This cannot be undone, so back up the world first.\nIt works only when every chunk of the area is loaded, no other player is inside and nothing there is spawn-protected or shielded. The same players as for the Facility Reconstructor may use it (server setting facilityReconstruction.multiplayerAccess). Each spot works once. Because the facility is placed into existing ground, caves may cut through its walls.",
@@ -11677,7 +11677,7 @@
   },
   "howto.singulo.battery_fluid_capsule": {
     "source": "Made in: Crafting Table (stage 2)",
-    "translation": "制造地：工作台（第 2 阶段）"
+    "translation": "制作：工作台（阶段2）"
   },
   "howto.singulo.battery_packing_crate": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -11829,7 +11829,7 @@
   },
   "howto.singulo.collapsar_lining": {
     "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制造地：工作台（第 5 阶段）"
+    "translation": "制作：工作台（阶段5）"
   },
   "howto.singulo.collapsar_parallel_cassette": {
     "source": "Made in: Precision Assembler (stage 5)",
@@ -12205,15 +12205,15 @@
   },
   "howto.singulo.fluid_capsule": {
     "source": "Made in: Crafting Table (stage 2)",
-    "translation": "制造地：工作台（第 2 阶段）"
+    "translation": "制作：工作台（阶段2）"
   },
   "howto.singulo.fluid_drone_port": {
     "source": "Made in: Crafting Table (stage 2)",
-    "translation": "制造地：工作台（第 2 阶段）"
+    "translation": "制作：工作台（阶段2）"
   },
   "howto.singulo.fluid_pipe": {
     "source": "Made in: Crafting Table (stage 1)",
-    "translation": "制造地：工作台（第 1 阶段）"
+    "translation": "制作：工作台（阶段1）"
   },
   "howto.singulo.fluid_pump": {
     "source": "Made in: Crafting Table (stage 1)",
@@ -12341,11 +12341,11 @@
   },
   "howto.singulo.horizon_duct": {
     "source": "Made in: Degenerate Compactor (stage 5)",
-    "translation": "制造地：简并压缩炉（第 5 阶段）"
+    "translation": "制作：简并压缩炉（阶段5）"
   },
   "howto.singulo.horizon_vault": {
     "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制造地：工作台（第 5 阶段）"
+    "translation": "制作：工作台（阶段5）"
   },
   "howto.singulo.hydrogen_fuel_cell": {
     "source": "Made in: Crafting Table (stage 1)",
@@ -12473,7 +12473,7 @@
   },
   "howto.singulo.large_battery_fluid_capsule": {
     "source": "Made in: Crafting Table (stage 3)",
-    "translation": "制造地：工作台（第 3 阶段）"
+    "translation": "制作：工作台（阶段3）"
   },
   "howto.singulo.large_battery_packing_crate": {
     "source": "Made in: Crafting Table (stage 3)",
@@ -12645,7 +12645,7 @@
   },
   "howto.singulo.pasta_conductor": {
     "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制造地：工作台（第 5 阶段）"
+    "translation": "制作：工作台（阶段5）"
   },
   "howto.singulo.pasta_laminate": {
     "source": "Made in: Precision Assembler (stage 5)",
@@ -12973,7 +12973,7 @@
   },
   "howto.singulo.superfluid_conduit": {
     "source": "Made in: Cryogenic Cooling Tower (stage 4)",
-    "translation": "制造地：低温冷却塔（第 4 阶段）"
+    "translation": "制作：低温冷却塔（阶段4）"
   },
   "howto.singulo.survey_glasses": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -12981,7 +12981,7 @@
   },
   "howto.singulo.suspension_crown": {
     "source": "Made in: Crafting Table (stage 3)",
-    "translation": "制造地：工作台（第 3 阶段）"
+    "translation": "制作：工作台（阶段3）"
   },
   "howto.singulo.suspension_reservoir": {
     "source": "Made in: Crafting Table (stage 3)",
@@ -12989,7 +12989,7 @@
   },
   "howto.singulo.suspension_strut": {
     "source": "Made in: Crafting Table (stage 3)",
-    "translation": "制造地：工作台（第 3 阶段）"
+    "translation": "制作：工作台（阶段3）"
   },
   "howto.singulo.telescope_mount": {
     "source": "Made in: Crafting Table (stage 5)",
@@ -13021,7 +13021,7 @@
   },
   "howto.singulo.tidal_draw_ring": {
     "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制造地：工作台（第 5 阶段）"
+    "translation": "制作：工作台（阶段5）"
   },
   "howto.singulo.tidal_filament": {
     "source": "Made in: Tidal Spindle (stage 5)",
@@ -13033,7 +13033,7 @@
   },
   "howto.singulo.tidal_spindle_cradle": {
     "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制造地：工作台（第 5 阶段）"
+    "translation": "制作：工作台（阶段5）"
   },
   "howto.singulo.tiled_ruin_panel": {
     "source": "Made in: Crafting Table (stage 1)",
@@ -13125,7 +13125,7 @@
   },
   "howto.singulo.vacuum_jacketed_pipe": {
     "source": "Made in: Crafting Table (stage 2)",
-    "translation": "制造地：工作台（第 2 阶段）"
+    "translation": "制作：工作台（阶段2）"
   },
   "howto.singulo.vending_machine": {
     "source": "Made in: Crafting Table (stage 1)",
@@ -13201,7 +13201,7 @@
   },
   "howto.singulo.wormhole_drone_beacon": {
     "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制造地：工作台（第 5 阶段）"
+    "translation": "制作：工作台（阶段5）"
   },
   "howto.singulo.wormhole_generator": {
     "source": "Made in: Multiblock assembly (stage 5)",
@@ -13965,7 +13965,7 @@
   },
   "item.singulo.facility_reconstructor.warning": {
     "source": "Warning: rebuilding %s overwrites terrain, blocks, builds and inventories from (%s, %s, %s) to (%s, %s, %s). Back up the world and move valuables first. This cannot be undone. Sneak and right-click this same core with this item again within 30 seconds to continue.",
-    "translation": "警告：重建 %s 会覆盖 (%s, %s, %s) 到 (%s, %s, %s) 范围内的地形、方块、建筑和容器。请先备份世界并转移贵重物品。此操作无法撤销。若要继续，请在 30 秒内用同一物品潜行右击同一个核心。"
+    "translation": "警告：重建 %s 会覆盖 (%s, %s, %s) 到 (%s, %s, %s) 范围内的地形、方块、建筑和容器。请先备份世界并转移贵重物品。此操作无法撤销。若要继续，请在 30 秒内用同一物品潜行右键点击同一个核心。"
   },
   "item.singulo.fluid_canister": {
     "source": "Fluid Canister",
@@ -14225,7 +14225,7 @@
   },
   "item.singulo.nuclear_pasta": {
     "source": "Nuclear Pasta",
-    "translation": "核面食"
+    "translation": "核意面"
   },
   "item.singulo.nutrient_bar": {
     "source": "Nutrient Bar",
@@ -14753,7 +14753,7 @@
   },
   "lab.singulo.log.10": {
     "source": "This week's menu: Mon curry / Tue noodles / Wed set meal... (scribbled below) Someone tell the robots to stop clearing away my pudding. Third time.",
-    "translation": "本周菜单：周一 咖喱／周二 面／周三 套餐……（下面潦草地写着）谁去跟机器人说一下，别再收走我的布丁了。第三次了。"
+    "translation": "本周菜单：周一 咖喱／周二 面／周三 套餐……（下面潦草地写着）谁去跟仿生人说一下，别再收走我的布丁了。第三次了。"
   },
   "lab.singulo.log.10.title": {
     "source": "Cafeteria Notice",
@@ -15281,7 +15281,7 @@
   },
   "multiblock.singulo.pasta_accumulator": {
     "source": "Nuclear Pasta Accumulator",
-    "translation": "核面食层叠储能库"
+    "translation": "核意面层叠储能库"
   },
   "multiblock.singulo.penrose_reactor": {
     "source": "P-Reactor",
@@ -15461,7 +15461,7 @@
   },
   "program.singulo.error.not_here": {
     "source": "%s() cannot be used here (androids or Factory Controllers only)",
-    "translation": "%s() 不能在这里使用（仅限仿生人或工厂控制终端之一）"
+    "translation": "%s() 不能在这里使用（仅限仿生人或控制终端之一）"
   },
   "program.singulo.error.not_in_list": {
     "source": "%s is not in the list",
@@ -15497,7 +15497,7 @@
   },
   "program.singulo.error.out_of_range": {
     "source": "%s is outside the Factory Controller range (%s blocks)",
-    "translation": "%s 在工厂控制终端的范围（%s 格）之外"
+    "translation": "%s 在控制终端的范围（%s 格）之外"
   },
   "program.singulo.error.outside_function": {
     "source": "return outside a function",
@@ -15757,7 +15757,7 @@
   },
   "program.singulo.fn.send": {
     "source": "Send a message to teammate androids running code within r blocks (16 if omitted, up to 64; same owner or members). Returns how many got it",
-    "translation": "向 r 格（省略为 16，最多 64）内的同伴机器人（同一主人或成员、以代码运行）发送消息。返回收到的数量"
+    "translation": "向 r 格（省略为 16，最多 64）内的同伴仿生人（同一主人或成员、以代码运行）发送消息。返回收到的数量"
   },
   "program.singulo.fn.set_lamp": {
     "source": "Set a Status Lamp to \"off\", \"stop\", \"idle\", \"run\" or \"warn\"; \"auto\" shows the attached device again. True if done",
@@ -17205,7 +17205,7 @@
   },
   "subtitles.singulo.pasta_accumulator_running": {
     "source": "Nuclear pasta compresses",
-    "translation": "核面食被压缩"
+    "translation": "核意面被压缩"
   },
   "subtitles.singulo.penrose_reactor_ignition": {
     "source": "P-Reactor ignition begins",
@@ -17969,7 +17969,7 @@
   },
   "summary.singulo.hawking_collector": {
     "source": "Collects H-Condensate while the reactor core is light.",
-    "translation": "在堆芯较轻时收集 H 凝聚体。"
+    "translation": "在堆芯较轻时收集霍金凝聚体。"
   },
   "summary.singulo.heavy_strike_module": {
     "source": "A weapon module that puts its power into finishing moves.",
@@ -18157,7 +18157,7 @@
   },
   "summary.singulo.nuclear_pasta": {
     "source": "Layered nuclear matter made in the Jet Forge.",
-    "translation": "由 Jet Forge 制造的层状核物质。"
+    "translation": "由喷流锻造炉制造的层状核物质。"
   },
   "summary.singulo.observatory_core": {
     "source": "Observes the night sky and galaxies to gather space records.",
@@ -18429,7 +18429,7 @@
   },
   "summary.singulo.void_collector": {
     "source": "Gathers Void Dust above the End void.",
-    "translation": "在末地虚空之上收集虚空尘。"
+    "translation": "在末地虚空之上收集虚空之尘。"
   },
   "summary.singulo.void_dust": {
     "source": "Condensed space fluctuations for singularity tech.",
@@ -18889,7 +18889,7 @@
   },
   "tooltip.singulo.procedure_card.record_again": {
     "source": "Record these steps again using Work Location Cards from the original dimension",
-    "translation": "请使用原维度的工作位置卡重新记录这些步骤"
+    "translation": "请使用原维度的作业位置卡重新记录这些步骤"
   },
   "tooltip.singulo.procedure_card.shear": {
     "source": "Shear until %s (%s)",
@@ -19085,7 +19085,7 @@
   },
   "uses.singulo.android_weapon_module": {
     "source": "Used in: Output Amplifier Mk2, Heavy Strike Module, Rapid Strike Module, Drain Module, Piercing Module and 2 more",
-    "translation": "用于：输出增幅器（Mk2）、重击模块、连击模块、吸收模块、贯通模块 等 2 项"
+    "translation": "用于：输出增幅器（Mk2）、重击模块、连击模块、吸收模块、贯通模块 等 2 个"
   },
   "uses.singulo.android_weapon_module_2": {
     "source": "Used in: Output Amplifier Mk3",
@@ -19097,7 +19097,7 @@
   },
   "uses.singulo.anomaly_sample": {
     "source": "Used in: Singularity Core, Primordial Seed",
-    "translation": "用途：奇点核心、原初之种"
+    "translation": "用于：奇点核心、原初之种"
   },
   "uses.singulo.artificial_star_core": {
     "source": "Used in: Genesis Core, Primordial Seed, Grand Galaxy Holo Projector, Stellar Lure Catalyst",
@@ -19105,7 +19105,7 @@
   },
   "uses.singulo.basic_circuit": {
     "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 71 more",
-    "translation": "用途：设置卡、探险家罗盘、全息投影仪、热电发电机、窑炉等71种"
+    "translation": "用于：设置卡、探索罗盘、全息投影仪、热电发电机、烧制炉 等 71 个"
   },
   "uses.singulo.basic_frame": {
     "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 39 more",
@@ -19133,7 +19133,7 @@
   },
   "uses.singulo.black_reinforced_panel": {
     "source": "Used in: High-Gravity Panel, Black Reinforced Panel Stairs, Black Reinforced Panel Slab, Black Reinforced Panel Wall, Glowing Black Reinforced Panel and 1 more",
-    "translation": "用于：高重力面板、黑色强化面板楼梯、黑色强化面板台阶、黑色强化面板墙、发光黑色强化面板 等 1 项"
+    "translation": "用于：高重力面板、黑色强化面板楼梯、黑色强化面板台阶、黑色强化面板墙、发光黑色强化面板 等 1 个"
   },
   "uses.singulo.blank_data_card": {
     "source": "Used in: Data Card (Observation Log), Data Card (Quantum Data Fragment), Data Card (Culture Data), Shield Permit",
@@ -19173,11 +19173,11 @@
   },
   "uses.singulo.capacity_upgrade_1": {
     "source": "Used in: Capacity Upgrade Mk2",
-    "translation": "用途：容量升级 Mk2"
+    "translation": "用于：容量升级 Mk2"
   },
   "uses.singulo.capacity_upgrade_2": {
     "source": "Used in: Capacity Upgrade Mk3",
-    "translation": "用途：容量升级 Mk3"
+    "translation": "用于：容量升级 Mk3"
   },
   "uses.singulo.casimir_cavity_controller": {
     "source": "Used in: C-Cavity",
@@ -19217,15 +19217,15 @@
   },
   "uses.singulo.cold_atoms": {
     "source": "Used in: BE Condensate Catalyst, Phase Sync Plate, Gravity Field Stabilizer, Reactor Stabilizer Coil, Quantum Key and 1 more",
-    "translation": "用于：玻色凝聚态催化剂、相位同步板、重力场稳定器、炉心稳定线圈、量子锁钥匙 等 1 项"
+    "translation": "用于：玻色凝聚态催化剂、相位同步板、重力场稳定器、炉心稳定线圈、量子锁钥匙 等 1 个"
   },
   "uses.singulo.collapsar_billet": {
     "source": "Used in: Collapsar Ingot, Tidal Filament",
-    "translation": "用途：坍缩星锭、潮汐纤维"
+    "translation": "用于：坍缩星锭、潮汐纤维"
   },
   "uses.singulo.collapsar_ingot": {
     "source": "Used in: Tidal Spindle, Wormhole Seam Upgrade, Collapsar Parallel Cassette, Collapsar Lining, Event Horizon Vault and 7 more",
-    "translation": "用途：潮汐纺丝机、虫洞缝合升级、坍缩星并行加工盒、坍缩星内衬、视界仓库 等 7 项"
+    "translation": "用于：潮汐纺丝机、虫洞缝合升级、坍缩星并行加工盒、坍缩星内衬、视界仓库 等 7 个"
   },
   "uses.singulo.collapsar_lining": {
     "source": "Used in: Android Armor Plate Mk3, Collapsar Android Kit",
@@ -19241,7 +19241,7 @@
   },
   "uses.singulo.compressed_block_1": {
     "source": "Used in: Compressed Block Lv2, Compressed Block Lv2 (Mixed)",
-    "translation": "用于：压缩块Lv2、压缩块Lv2（混合）"
+    "translation": "用于：压缩块 Lv2、压缩块 Lv2（混合）"
   },
   "uses.singulo.compressed_block_2": {
     "source": "Used in: Compressed Block Lv3, Degenerate Precursor",
@@ -19305,11 +19305,11 @@
   },
   "uses.singulo.copper_wire": {
     "source": "Used in: Antenna Mast",
-    "translation": "用途：天线支柱"
+    "translation": "用于：天线支柱"
   },
   "uses.singulo.cosmic_frame": {
     "source": "Used in: Suspension Reservoir, Nuclear Pasta Laminate, Suspension Crown, Suspension Strut, Pasta Conductor and 2 more",
-    "translation": "用于：重力悬吊储罐、核面食层板、悬吊冠、悬吊支柱、核面食导体 等 2 个"
+    "translation": "用于：重力悬吊储罐、核意面层板、悬吊冠、悬吊支柱、核意面导体 等 2 个"
   },
   "uses.singulo.cracked_ruin_panel": {
     "source": "Used in: Cracked Ruin Panel Stairs, Cracked Ruin Panel Slab, Cracked Ruin Panel Wall",
@@ -19393,11 +19393,11 @@
   },
   "uses.singulo.degenerate_matter_shell": {
     "source": "Used in: Reactor Shell, Singularity Seed, Singularity Core, Neutrino Sensitivity Module Mk3, Sealed Container (Temporal Lock) and 5 more",
-    "translation": "用途：反应堆外壳、奇点种子、奇点核心、中微子灵敏度模块 Mk3、封印容器（时间锁） 等 5 项"
+    "translation": "用于：反应堆外壳、奇点种子、奇点核心、中微子灵敏度模块 Mk3、封印容器（时间锁） 等 5 个"
   },
   "uses.singulo.degenerate_nucleus": {
     "source": "Used in: Time Crystal Incubator, Singularity Encapsulator, Singularity Seed, Graviton Manipulator, Awakened Gravity Core and 1 more",
-    "translation": "用于：时间晶体育成槽、奇点封装器、奇点种子、引力子操控器、觉醒重力核 等 1 项"
+    "translation": "用于：时间晶体育成槽、奇点封装器、奇点种子、引力子操控器、觉醒重力核 等 1 个"
   },
   "uses.singulo.degenerate_precursor": {
     "source": "Used in: Degenerate Matter Shell",
@@ -19421,7 +19421,7 @@
   },
   "uses.singulo.desk_monitor": {
     "source": "Used in: Factory Controller, Observatory Core",
-    "translation": "用于：工厂控制终端、天文观测站核心"
+    "translation": "用于：控制终端、天文观测站核心"
   },
   "uses.singulo.dormant_singularity_seed": {
     "source": "Used in: Singularity Seed",
@@ -19441,7 +19441,7 @@
   },
   "uses.singulo.entangled_element": {
     "source": "Used in: Reinforced Backpack Upgrade, Quantum Computing Module, Optical Lattice Substrate, Neutrino Scanner, Inertial Stabilizer and 37 more",
-    "translation": "用途：强化背包升级、量子计算模块、光学晶格基板、中微子扫描仪、惯性稳定器 等 37 项"
+    "translation": "用于：强化背包升级、量子计算模块、光学晶格基板、中微子扫描仪、惯性稳定器 等 37 个"
   },
   "uses.singulo.ergosphere_chapter": {
     "source": "Used in: Awakened Ergosphere Core, Terminus Record, Primordial Seed",
@@ -19453,7 +19453,7 @@
   },
   "uses.singulo.exotic_matter": {
     "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 41 more",
-    "translation": "用途：视界总线、重力场稳定器、微型黑洞容器、黑洞炸弹、霍金收集器 等 41 项"
+    "translation": "用于：视界总线、重力场稳定器、微型黑洞容器、黑洞炸弹、霍金收集器 等 41 个"
   },
   "uses.singulo.facility_imprinter_2": {
     "source": "Used in: Facility Imprinter (Stage 3)",
@@ -19481,7 +19481,7 @@
   },
   "uses.singulo.fusion_circuit": {
     "source": "Used in: Awakened Fusion Core, Android Memory Upgrade Bench, Lure Catalyst (Stage 5)",
-    "translation": "用途：觉醒的融合核、仿生人存储器改良台、诱引催化剂（阶段5）"
+    "translation": "用于：觉醒的融合核、仿生人存储器改良台、诱引催化剂（阶段5）"
   },
   "uses.singulo.galaxy_projector": {
     "source": "Used in: Grand Galaxy Holo Projector",
@@ -19501,7 +19501,7 @@
   },
   "uses.singulo.gravity_field_stabilizer": {
     "source": "Used in: Core Controller, Neutrino Sensitivity Module Mk3, Singularity Key, Sealed Container (Singularity Lock), Jet Forge Levitator and 2 more",
-    "translation": "用途：炉心控制器、中微子灵敏度模块 Mk3、奇点锁钥匙、封印容器（奇点锁）、喷流锻造炉悬浮器 等 2 项"
+    "translation": "用于：炉心控制器、中微子灵敏度模块 Mk3、奇点锁钥匙、封印容器（奇点锁）、喷流锻造炉悬浮器 等 2 个"
   },
   "uses.singulo.gravity_panel_receiver": {
     "source": "Used in: Impact Generator Panel",
@@ -19525,11 +19525,11 @@
   },
   "uses.singulo.holo_projector": {
     "source": "Used in: Galaxy Holo Projector, Hologram Sign",
-    "translation": "用途：星系全息投影台、全息标牌"
+    "translation": "用于：银河全息投影台、全息标牌"
   },
   "uses.singulo.horizon_bus": {
     "source": "Used in: Nuclear Pasta Accumulator, Pasta Conductor",
-    "translation": "用途：核面食层叠储能库、核面食导体"
+    "translation": "用于：核意面层叠储能库、核意面导体"
   },
   "uses.singulo.horizon_chapter": {
     "source": "Used in: Terminus Record",
@@ -19537,7 +19537,7 @@
   },
   "uses.singulo.improved_android_kit": {
     "source": "Used in: Collapsar Android Kit",
-    "translation": "用途：坍缩星仿生人套件"
+    "translation": "用于：坍缩星仿生人套件"
   },
   "uses.singulo.inertial_control_gauntlet": {
     "source": "Used in: Graviton Manipulator",
@@ -19625,7 +19625,7 @@
   },
   "uses.singulo.mass_pellet": {
     "source": "Used in: Collapsar Ingot, Nuclear Pasta",
-    "translation": "用途：坍缩星锭、核面食"
+    "translation": "用于：坍缩星锭、核意面"
   },
   "uses.singulo.meteoric_iron_ingot": {
     "source": "Used in: Focusing Magnet, Gravitational Wave Detector, C-Cavity Magnetic Shield, Magnetic Bottle, Gyro Drive and 4 more",
@@ -19669,11 +19669,11 @@
   },
   "uses.singulo.nihonium_plate": {
     "source": "Used in: Horizon Bus, Gyro Drive, H-Collector, Jet Collector, Nihonium Frame and 16 more",
-    "translation": "用途：视界总线、陀螺驱动装置、霍金收集器、喷流收集器、鿭框架 等 16 项"
+    "translation": "用于：视界总线、陀螺驱动装置、霍金收集器、喷流收集器、鿭框架 等 16 个"
   },
   "uses.singulo.nuclear_pasta": {
     "source": "Used in: Nuclear Pasta Laminate, Nuclear Pasta Accumulator, Event Horizon Vault",
-    "translation": "用途：核面食层板、核面食层叠储能库、视界仓库"
+    "translation": "用于：核意面层板、核意面层叠储能库、视界仓库"
   },
   "uses.singulo.observation_log": {
     "source": "Used in: Data Card (Observation Log)",
@@ -19701,7 +19701,7 @@
   },
   "uses.singulo.pasta_laminate": {
     "source": "Used in: Nuclear Pasta Accumulator",
-    "translation": "用于：核面食层叠储能库"
+    "translation": "用于：核意面层叠储能库"
   },
   "uses.singulo.phase_sync_plate": {
     "source": "Used in: Time Crystal Catalyst, Warden Breaker Module",
@@ -19829,7 +19829,7 @@
   },
   "uses.singulo.steel_plate": {
     "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 125 more",
-    "translation": "用途：白色面板、黑色强化面板、白色滑门、黑色强化玻璃、冷却塔底座等125种"
+    "translation": "用于：白色面板、黑色强化面板、白色滑动门、黑色强化玻璃、冷却塔底座 等 125 个"
   },
   "uses.singulo.superconducting_cable": {
     "source": "Used in: Inertial Control Gauntlet",
@@ -19873,7 +19873,7 @@
   },
   "uses.singulo.tidal_filament": {
     "source": "Used in: Wormhole Seam Upgrade",
-    "translation": "用途：虫洞缝合升级"
+    "translation": "用于：虫洞缝合升级"
   },
   "uses.singulo.tiled_ruin_panel": {
     "source": "Used in: Tiled Ruin Panel Stairs, Tiled Ruin Panel Slab, Tiled Ruin Panel Wall",

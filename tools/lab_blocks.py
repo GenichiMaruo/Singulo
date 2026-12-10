@@ -63,7 +63,7 @@ def lab_tiles():
 
 
 def room_light(on):
-    """居室灯: 白い枠の中の、乳白色の灯の面（点くと暖かい白、消えると灰色）。四隅に留め具。"""
+    """ルームライト: 白い枠の中の、乳白色の灯の面（点くと暖かい白、消えると灰色）。四隅に留め具。"""
     im, d = new(rgba((236, 238, 242)))
     d.rectangle([0, 0, S - 1, S - 1], outline=rgba(SEAM))
     face = (255, 246, 222) if on else (168, 172, 180)
@@ -806,7 +806,7 @@ def models(write_json, assets):
         # 細長いので、持ち物欄では上下いっぱいに見せる
         'item_render_order': ['solid', 'glass'], 'display': held_display(held_solid + held_glass, gui_fill=16)})
     decor_models(write_json, mb, mi, bs)
-    # 居室灯（レッドストーンで点く）
+    # ルームライト（レッドストーンで点く）
     for tag, on in (('off', False), ('on', True)):
         write_json(mb / f'room_light_{tag}.json', _cube(f'room_light_{tag}', emissive=on))
     write_json(bs / 'room_light.json', {'variants': {'lit=false': {'model': f'{MODID}:block/room_light_off'},

@@ -548,7 +548,7 @@ def boost_overlay(frames=16):
     return sheet
 
 
-# ---------------------------------------------------------------- 縮退熱炉（コントローラと部品で同じ素材・配色）
+# ---------------------------------------------------------------- 縮退熱炉（コントローラーと部品で同じ素材・配色）
 
 FURNACE = dict(
     steel=(66, 64, 72),       # 外装板の黒鉄
@@ -657,7 +657,7 @@ def furnace_part(iid):
 
 
 def furnace_front(on, frame=0, frames=1):
-    """縮退熱炉コントローラの正面: 外装板と同じ黒鉄の板に、炉の中をのぞく窓と熱の計器。稼働中は炎がゆらぐ。"""
+    """縮退熱炉コントローラーの正面: 外装板と同じ黒鉄の板に、炉の中をのぞく窓と熱の計器。稼働中は炎がゆらぐ。"""
     f = FURNACE
     im = furnace_shell(seed=44)
     d = ImageDraw.Draw(im)
@@ -694,7 +694,7 @@ def furnace_front(on, frame=0, frames=1):
 
 
 
-# ---------------------------------------------------------------- マルチブロックの素材（コントローラと部品で同じ素材・配色）
+# ---------------------------------------------------------------- マルチブロックの素材（コントローラーと部品で同じ素材・配色）
 
 MATERIALS = {
     # 降着ジェット鍛造炉: 黒に近い砲金と、青白いジェットの光（tools/jet_forge_assets.py）
@@ -1031,7 +1031,7 @@ def alarm_texture(on):
     return im
 
 
-# コントローラの正面: (外装の部品, 素材, 絵柄)
+# コントローラーの正面: (外装の部品, 素材, 絵柄)
 CONTROLLER_FRONTS = {
     'cooling_tower_controller': ('cooling_tower_casing', 'tower', 'snow'),
     'degenerate_compactor_controller': ('degenerate_compactor_plate', 'compactor', 'inward'),
@@ -1047,7 +1047,7 @@ CONTROLLER_FRONTS = {
 
 
 def controller_front(iid, on, frame=0, frames=1):
-    """マルチブロックのコントローラの正面: 部品と同じ外装の板に、操作盤の画面と計器。"""
+    """マルチブロックのコントローラーの正面: 部品と同じ外装の板に、操作盤の画面と計器。"""
     skin, mat, icon = CONTROLLER_FRONTS[iid]
     m = MATERIALS[mat]
     im = multiblock_part(skin)
