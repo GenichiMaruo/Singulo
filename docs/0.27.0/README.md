@@ -13,7 +13,7 @@
 - 向き: 誘引ビーコンが出すポッドは、扉をビーコンの方へ向ける（`DropPod.faceToward`）。
 - 尾と逆噴射は空を背にするので、雲のあとで描く光（`FxDraw.lateGlow`。下の「雲が光を貫通しない描き方」）で描く。
 
-見本ワールドでは、通路の東の端（x 81 の南側）に7秒ごとに落とす（[testing.md](../development/testing.md)）。
+見本ワールドでは、通路の南側の4つ目の区画（x 62）に7秒ごとに落とす（[testing.md](../development/testing.md)）。
 
 ## アンドロイド組立ステーション
 

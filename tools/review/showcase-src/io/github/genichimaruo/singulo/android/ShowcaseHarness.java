@@ -3,43 +3,48 @@ package io.github.genichimaruo.singulo.android;
 import com.mojang.authlib.GameProfile;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.program.ProgramCardItem;
-import io.github.genichimaruo.singulo.astro.ObservatoryBlockEntity;
-import io.github.genichimaruo.singulo.astro.SpaceRecords;
+import io.github.genichimaruo.singulo.android.work.WorkLocationCardItem;
 import io.github.genichimaruo.singulo.control.FactoryControllerBlock;
 import io.github.genichimaruo.singulo.control.FactoryControllerBlockEntity;
-import io.github.genichimaruo.singulo.genesis.GalaxyProjectorBlockEntity;
-import io.github.genichimaruo.singulo.genesis.GalaxyTraits;
-import io.github.genichimaruo.singulo.genesis.GenesisGalaxies;
-import io.github.genichimaruo.singulo.gravity.GravityLiftBlock;
-import io.github.genichimaruo.singulo.gravity.GravityLiftBlockEntity;
-import io.github.genichimaruo.singulo.monitor.FactoryMonitorBlockEntity;
+import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import io.github.genichimaruo.singulo.monitor.HoloSignBlock;
 import io.github.genichimaruo.singulo.monitor.HoloSignBlockEntity;
 import io.github.genichimaruo.singulo.monitor.StatusLampBlock;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
+import io.github.genichimaruo.singulo.raid.DropPod;
+import io.github.genichimaruo.singulo.raid.GravityWellTrapBlock;
+import io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity;
+import io.github.genichimaruo.singulo.raid.RaidWaves;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
-import io.github.genichimaruo.singulo.ruin.OrbitalDropPodPiece;
+import io.github.genichimaruo.singulo.registry.SinguloItems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.GlowItemFrame;
+import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -47,8 +52,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -58,7 +63,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * 0.26.0 の追加をすべて並べた見本のワールドを作る（{@code -Dsingulo.showcase=true} のときだけ。tools/review/showcase.gradle）。
+ * 0.27.0 の追加を並べた見本のワールドを作る（{@code -Dsingulo.showcase=true} のときだけ。tools/review/showcase.gradle）。
  * 平らな地面へ展示を組み立て、ワールドに印のファイルを残す（2回目からは組み立てない）。組み立てる時は2通り:
  * <ul>
  * <li>{@code -Dsingulo.showcase.build=true}（専用サーバー。画面を開かずに作る）: サーバーが起動したら、開発用のプレイヤー
@@ -66,18 +71,20 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <li>そうでなければ、初めて入ったプレイヤーを持ち主にして組み立てる</li>
  * </ul>
  * どちらでも、初めて入ったプレイヤーはクリエイティブにして測量メガネを渡し、出発点へ運ぶ（印のファイルに覚える）。
- * 起動しているあいだは、支援型の展示で仲間が傷つき・戦う状態を周期的に作り、ドローン・鼓舞・障壁がいつでも見られるようにする。
  *
  * <pre>
- *            北（z が負）: 待機ドック / 銀河ホロ投影台 / 防衛（ビーコン・対空・建て直し） / 落下ポッドと墜落衛星
+ *            北（z が負）: ジャマー塔 / 重力井戸の罠と破砕型 / 防衛戦の舞台（予告の柱・指揮官の吸い取りと合図。奥にシールド） / … / 砲台の射撃場
  *  出発点 ─→ 東へ通路（z = 0）
- *            南（z が正）: 重力リフト / 支援型メリス / 電波望遠鏡（天文観測所） / 制御ターミナル・工場モニター・状態表示灯
+ *            南（z が正）: 制御ターミナルの表示 / 組立ステーション / 施設転写機 / 降下ポッド
  * </pre>
+ *
+ * 防衛戦の舞台は、誘引ビーコンを「波の来ない防衛戦」にして、動かない部隊（AI なし）を加える。予告は着く前に書き直すので、
+ * ポッドも部隊も降りてこない。展示の個体は印（エンティティのタグ）で探し、いなければ出し直す（倒しても戻る）。
  */
 @EventBusSubscriber(modid = Singulo.MODID)
 public final class ShowcaseHarness {
     private static final boolean ENABLED = Boolean.getBoolean("singulo.showcase");
-    private static final String MARKER = "singulo_showcase_0_26_0.txt", WELCOMED = "singulo_showcase_0_26_0_player.txt";
+    private static final String MARKER = "singulo_showcase_0_27_0.txt", WELCOMED = "singulo_showcase_0_27_0_player.txt";
     /** 画面を開かずに作る（専用サーバー）。組み立てたら {@link #HALT_TICKS} 動かして止まる。 */
     private static final boolean BUILD_ONLY = Boolean.getBoolean("singulo.showcase.build");
     private static final int HALT_TICKS = 200;
@@ -85,23 +92,28 @@ public final class ShowcaseHarness {
     static final UUID DEV = UUIDUtil.createOfflinePlayerUUID("Dev");
     private static int haltIn = -1;
     private static final int[] BOOTH_X = {8, 26, 44, 62};
-    /** 防衛戦の降下ポッド（0.27.0）。あとから足したので、目印を別にして、作ってある世界にも足す。 */
-    private static final String POD_MARKER = "singulo_showcase_0_27_0_pods.txt";
-    private static final int POD_X = 81;
-    private static final int POD_Z = 11, POD_EVERY = 140;
-    private static int podTick;
-    /** 砲台の射撃場（0.27.0）: 粒子ビーム砲台と対空レーザー塔に、歩く的（ハスク）と浮かぶ的（ブレイズ）を出し続ける。 */
-    private static final String RANGE_MARKER = "singulo_showcase_0_27_0_turrets.txt";
+    /** 防衛戦の降下ポッド: 南の端の区画に、7秒ごとに落とす。 */
+    private static final int POD_X = 62, POD_Z = 11, POD_EVERY = 140;
+    /** 砲台の射撃場: 歩く的（ハスク）と浮かぶ的（ブレイズ）を出し続ける。展示の部隊を撃たないよう、離して置く。 */
     private static final int RANGE_X = 81, RANGE_EVERY = 100;
+    /** 防衛戦の舞台（北の3つ目）。シールドの塔は奥に置き、ドームの縁のすぐ外に吸う指揮官を立たせる。 */
+    private static final int STAGE_X = 44;
+    private static final int SHIELD_Z = -60;
+    /** 予告を書き直す間隔の余裕（ポッドは着く {@link DropPod#FALL_TICKS} tick 前に出るので、その前に書き直す）。 */
+    private static final int WARN_MARGIN = DropPod.FALL_TICKS + 6;
+    private static long warnRefreshAt = Long.MIN_VALUE;
+    /** 重力井戸の罠を働かせる間隔（休みは 200 tick）と、破砕型の振り切りの構えを解くまで。 */
+    private static final int TRAP_EVERY = 220, SHRUG_HOLD = 120;
+    private static long shrugSince = -1;
+    /** 指揮官の増援の合図: 合図 100 tick、休み 60 tick。 */
+    private static final int CALL_CYCLE = 160;
+
+    private static final String TAG_JAM = "singulo_showcase_jam", TAG_BREAKER = "singulo_showcase_breaker",
+            TAG_DRAIN = "singulo_showcase_drain", TAG_CALL = "singulo_showcase_call";
 
     private static ServerPlayer pending;
     private static int ground;
-    // 支援型の展示（起動しているあいだだけ動かす）
-    private static final List<UUID> medicDemo = new ArrayList<>();
-    private static UUID dummy;
-    private static int demoTick;
-    /** 支援型の展示の探し直し（-1 = まだ入っていない）。 */
-    private static int demoRetry = -1;
+    private static int tick;
 
     private ShowcaseHarness() {}
 
@@ -125,8 +137,6 @@ public final class ShowcaseHarness {
         } else {
             Singulo.LOGGER.info("SINGULO_SHOWCASE_ALREADY_BUILT");
         }
-        podGallery(server, level);
-        turretRange(server, level);
         haltIn = HALT_TICKS;
     }
 
@@ -134,33 +144,31 @@ public final class ShowcaseHarness {
     public static void tick(ServerTickEvent.Post event) {
         if (!ENABLED) return;
         MinecraftServer server = event.getServer();
+        ServerLevel level = server.overworld();
         if (pending != null && pending.isAlive()) {
             ServerPlayer player = pending;
             pending = null;
-            ServerLevel level = server.overworld();
             ground = surface(level);
             if (!Files.exists(marker(server, MARKER))) {
                 build(server, level, player);
                 mark(server, MARKER);
                 Singulo.LOGGER.info("SINGULO_SHOWCASE_BUILT");
-            } else {
-                findDemo(level);
             }
-            podGallery(server, level);
-            turretRange(server, level);
-            demoRetry = 0;
             if (!Files.exists(marker(server, WELCOMED))) {
                 welcome(level, player);
                 mark(server, WELCOMED);
             }
         }
-        if (!medicDemo.isEmpty() && ++demoTick % 20 == 0) runMedicDemo(server.overworld());
-        // 支援型の展示の個体が入った直後に読み込まれていなければ、見つかるまで2秒ごとに探し直す
-        if (medicDemo.isEmpty() && demoRetry >= 0 && ++demoRetry % 40 == 0 && Files.exists(marker(server, MARKER))) {
-            findDemo(server.overworld());
+        if (ground != 0 && Files.exists(marker(server, MARKER))) {
+            tick++;
+            stage(level);                                         // 予告の書き直しは毎 tick 確かめる（ポッドを出させない）
+            if (tick % 20 == 0) puppets(level);
+            if (tick % TRAP_EVERY == 0) springTrap(level);
+            if (tick % POD_EVERY == 0) dropGalleryPods(level);
+            if (tick % RANGE_EVERY == 0) feedRange(level);
+        } else if (ground == 0 && Files.exists(marker(server, MARKER))) {
+            ground = surface(level);                              // 2回目からの起動: 展示を動かすために地面の高さを測る
         }
-        if (++podTick % POD_EVERY == 0 && Files.exists(marker(server, POD_MARKER))) dropGalleryPods(server.overworld());
-        if (podTick % RANGE_EVERY == 0 && Files.exists(marker(server, RANGE_MARKER))) feedRange(server.overworld());
         if (haltIn > 0 && --haltIn == 0) {
             Singulo.LOGGER.info("SINGULO_SHOWCASE_SAVED");
             server.halt(false);
@@ -211,7 +219,7 @@ public final class ShowcaseHarness {
 
     private static void build(MinecraftServer server, ServerLevel level, ServerPlayer player) {
         for (int cx = -2; cx <= 6; cx++) {
-            for (int cz = -3; cz <= 3; cz++) level.getChunk(cx, cz);
+            for (int cz = -5; cz <= 2; cz++) level.getChunk(cx, cz);
         }
         var rules = level.getGameRules();
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
@@ -222,26 +230,32 @@ public final class ShowcaseHarness {
         level.setDayTime(5000);
 
         // 通路と、区画の床
-        for (int x = -4; x <= 76; x++) {
+        for (int x = -4; x <= 88; x++) {
             for (int z = -1; z <= 1; z++) set(level, at(x, -1, z), Blocks.SMOOTH_STONE);
         }
-        for (int bx : BOOTH_X) {
-            for (int x = bx - 7; x <= bx + 7; x++) {
-                for (int z = 3; z <= 19; z++) set(level, at(x, -1, z), Blocks.LIGHT_GRAY_CONCRETE);
-                for (int z = -19; z <= -3; z++) set(level, at(x, -1, z), Blocks.LIGHT_GRAY_CONCRETE);
-            }
+        for (int bx : BOOTH_X) booth(level, bx, 3, 19);
+        for (int i = 0; i < 3; i++) booth(level, BOOTH_X[i], -19, -3);
+        booth(level, RANGE_X, -19, -3);
+        for (int x = STAGE_X - 7; x <= STAGE_X + 7; x++) {           // 舞台は吸う指揮官の所まで延ばす
+            for (int z = -25; z <= -20; z++) set(level, at(x, -1, z), Blocks.LIGHT_GRAY_CONCRETE);
         }
 
         UUID owner = player.getUUID();
-        lifts(level, BOOTH_X[0]);
-        medic(level, BOOTH_X[1], owner);
-        observatory(server, level, BOOTH_X[2], player);
-        control(level, BOOTH_X[3], owner);
-        dock(level, BOOTH_X[0], player);
-        projectors(server, level, BOOTH_X[1]);
-        defense(level, BOOTH_X[2]);
-        dropPods(level, BOOTH_X[3]);
+        control(level, BOOTH_X[0], owner);
+        station(level, BOOTH_X[1]);
+        imprinters(level, BOOTH_X[2]);
+        podGallery(level);
+        jammer(level, BOOTH_X[0]);
+        traps(level, BOOTH_X[1]);
+        defenseStage(level);
+        turretRange(level);
         chest(level);
+    }
+
+    private static void booth(ServerLevel level, int bx, int z0, int z1) {
+        for (int x = bx - 7; x <= bx + 7; x++) {
+            for (int z = z0; z <= z1; z++) set(level, at(x, -1, z), Blocks.LIGHT_GRAY_CONCRETE);
+        }
     }
 
     /** 区画の前の、名前の看板（通路を向く）。 */
@@ -256,319 +270,333 @@ public final class ShowcaseHarness {
         }
     }
 
-    /** 機械の横に付ける状態表示灯（裏の machine を見張る）。 */
-    private static void lamp(ServerLevel level, BlockPos machine, Direction out) {
-        set(level, machine.relative(out), SinguloBlocks.STATUS_LAMP.get().defaultBlockState().setValue(StatusLampBlock.FACING, out));
-    }
-
-    /** 機械の横に付けるホログラム看板（名前と様子）。 */
-    private static void sign(ServerLevel level, BlockPos machine, Direction out, String text) {
+    /** 機械の横に付けるホログラム看板。 */
+    private static BlockPos sign(ServerLevel level, BlockPos machine, Direction out, String text, int mode) {
         BlockPos p = machine.relative(out);
         set(level, p, SinguloBlocks.HOLO_SIGN.get().defaultBlockState().setValue(HoloSignBlock.FACING, out));
         if (level.getBlockEntity(p) instanceof HoloSignBlockEntity be) {
             be.setText(text);
-            be.setMode(HoloSignBlockEntity.MODE_DETAIL);
+            be.setMode(mode);
         }
+        return p;
     }
 
     private static void energy(ServerLevel level, BlockPos pos) {
         set(level, pos, SinguloBlocks.CREATIVE_ENERGY_SOURCE.get());
     }
 
-    /** 重力リフト: 上向き（高さ12、ゆっくり）と、柱の横から斜めに上る道（速い）。光の見た目の3種類（光の筒・環の列・六角の導管）を並べる。 */
-    private static void lifts(ServerLevel level, int bx) {
-        label(level, bx, 3, Direction.NORTH, "重力リフト");
-        BlockPos up = at(bx - 3, 0, 10);
-        set(level, up, SinguloBlocks.GRAVITY_LIFT.get().defaultBlockState().setValue(GravityLiftBlock.FACING, Direction.UP));
-        energy(level, up.east());
-        if (level.getBlockEntity(up) instanceof GravityLiftBlockEntity be) {
-            be.setLimit(12);
-            be.setSpeed(1);
-        }
-        lamp(level, up, Direction.WEST);
-        sign(level, up, Direction.NORTH, "光の筒（初め）");
-        String[] styles = {"環の列", "六角の導管"};
-        for (int style = 1; style < GravityLiftBlockEntity.STYLES; style++) {
-            BlockPos lift = at(bx + (style - 1) * 3, 0, 8);
-            set(level, lift, SinguloBlocks.GRAVITY_LIFT.get().defaultBlockState().setValue(GravityLiftBlock.FACING, Direction.UP));
-            energy(level, lift.east());
-            if (level.getBlockEntity(lift) instanceof GravityLiftBlockEntity be) {
-                be.setLimit(10);
-                be.setStyle(style);
-            }
-            sign(level, lift, Direction.NORTH, styles[style - 1]);
-        }
-        // 横向き・斜め（柱の横から東へ）
-        for (int y = 0; y <= 2; y++) set(level, at(bx + 2, y, 14), Blocks.POLISHED_ANDESITE);
-        BlockPos side = at(bx + 3, 1, 14);
-        energy(level, at(bx + 2, 1, 14));
-        set(level, side, SinguloBlocks.GRAVITY_LIFT.get().defaultBlockState().setValue(GravityLiftBlock.FACING, Direction.EAST)
-                .setValue(GravityLiftBlock.ANGLED, true));
-        if (level.getBlockEntity(side) instanceof GravityLiftBlockEntity be) {
-            be.setLimit(8);
-            be.setSpeed(GravityLiftBlockEntity.SPEEDS.length - 1);
-        }
-        set(level, at(bx + 3, 0, 14), Blocks.POLISHED_ANDESITE);
-    }
-
-    /** 待機ドック: 組立ステーションと、紐づいた護衛（ステーションから歩いてドックに立つ）。 */
-    private static void dock(ServerLevel level, int bx, ServerPlayer player) {
-        UUID owner = player.getUUID();
-        label(level, bx, -3, Direction.SOUTH, "アンドロイド待機ドック");
-        BlockPos station = at(bx - 4, 0, -12);
-        set(level, station, SinguloBlocks.ANDROID_STATION.get());
-        energy(level, station.below());
-        BlockPos dock = at(bx + 2, 0, -10);
-        set(level, dock, SinguloBlocks.STANDBY_DOCK.get().defaultBlockState().setValue(StandbyDockBlock.FACING, Direction.NORTH));
-        energy(level, dock.below());
-        BlockPos dock2 = at(bx + 5, 0, -10);      // 紐づいていないドック（淡く呼吸するだけ）
-        set(level, dock2, SinguloBlocks.STANDBY_DOCK.get().defaultBlockState().setValue(StandbyDockBlock.FACING, Direction.NORTH));
-        RuinAndroid guard = spawn(level, SinguloEntities.KATANA_ANDROID.get(), at(bx - 2, 0, -12), false);
-        enlist(level, station, owner, RuinAndroid.MODE_GUARD, guard);
-        // 持ち主が素手で使って紐づける（ドックの横に立って）
-        player.teleportTo(level, dock.getX() + 0.5, dock.getY(), dock.getZ() + 2.5, 180, 30);
-        level.getBlockState(dock).useWithoutItem(level, player,
-                new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(dock), Direction.UP, dock, false));
-        lamp(level, dock2, Direction.SOUTH);
-    }
-
-    /** 支援型: 仲間2体と、ガラスの檻の中の的。傷つける・戦わせるのは毎秒の展示で。 */
-    private static void medic(ServerLevel level, int bx, UUID owner) {
-        label(level, bx, 3, Direction.NORTH, "支援型メリス（ドローン・鼓舞・障壁）");
-        BlockPos station = at(bx + 5, 0, 16);
-        set(level, station, SinguloBlocks.ANDROID_STATION.get());
-        energy(level, station.below());
-        MedicAndroid medic = spawn(level, SinguloEntities.MEDIC_ANDROID.get(), at(bx, 0, 8), true);
-        RuinAndroid a = spawn(level, SinguloEntities.BLADE_ANDROID.get(), at(bx - 3, 0, 11), true);
-        RuinAndroid b = spawn(level, SinguloEntities.WHIP_ANDROID.get(), at(bx + 3, 0, 11), true);
-        enlist(level, station, owner, RuinAndroid.MODE_GUARD, medic, a, b);
-        medic.setCharge(medic.maxCharge());
-        // 的（燃えないハスク。檻の中で動かない）
-        for (int x = bx - 1; x <= bx + 1; x++) {
-            for (int z = 15; z <= 17; z++) {
-                for (int y = 0; y <= 2; y++) {
-                    boolean inside = x == bx && z == 16 && y < 2;
-                    set(level, at(x, y, z), inside ? Blocks.AIR : Blocks.GLASS);
-                }
-            }
-        }
-        Husk husk = EntityType.HUSK.create(level);
-        husk.moveTo(Vec3.atBottomCenterOf(at(bx, 0, 16)), 0, 0);
-        husk.setNoAi(true);
-        husk.setInvulnerable(true);
-        husk.setPersistenceRequired();
-        husk.setSilent(true);
-        level.addFreshEntity(husk);
-        dummy = husk.getUUID();
-        medicDemo.clear();
-        medicDemo.add(medic.getUUID());
-        medicDemo.add(a.getUUID());
-        medicDemo.add(b.getUUID());
-    }
-
-    /** 毎秒: 仲間に的を狙わせ（鼓舞）、周期的に傷つける（障壁と修理ドローン）。支援型の電力を満たす。 */
-    private static void runMedicDemo(ServerLevel level) {
-        List<RuinAndroid> list = new ArrayList<>();
-        for (UUID id : medicDemo) {
-            if (level.getEntity(id) instanceof RuinAndroid r && r.isAlive()) list.add(r);
-        }
-        if (list.size() < 3 || !(list.get(0) instanceof MedicAndroid medic)) return;
-        var target = dummy == null ? null : level.getEntity(dummy);
-        if (!(target instanceof Husk husk)) return;
-        medic.setCharge(medic.maxCharge());
-        RuinAndroid a = list.get(1), b = list.get(2);
-        for (RuinAndroid r : List.of(a, b)) {
-            r.setTarget(husk);
-            if (r.getHealth() < r.getMaxHealth() * 0.25F) r.setHealth(r.getMaxHealth() * 0.5F);
-        }
-        int phase = (demoTick / 20) % 16;
-        if (phase == 1) a.setHealth(a.getMaxHealth());
-        if (phase == 2) a.hurt(level.damageSources().mobAttack(husk), a.getMaxHealth() * 0.6F);   // 障壁と修理ドローン
-        if (phase == 9) b.setHealth(b.getMaxHealth() * 0.55F);                                       // 修理ドローン
-    }
-
-    /** 2回目からの起動: 支援型の展示の個体を探し直す。 */
-    private static void findDemo(ServerLevel level) {
-        medicDemo.clear();
-        var box = new net.minecraft.world.phys.AABB(at(BOOTH_X[1] - 8, -1, 2).getCenter(), at(BOOTH_X[1] + 8, 4, 20).getCenter());
-        MedicAndroid medic = null;
-        List<RuinAndroid> allies = new ArrayList<>();
-        for (RuinAndroid r : level.getEntitiesOfClass(RuinAndroid.class, box)) {
-            if (r instanceof MedicAndroid m) medic = m;
-            else allies.add(r);
-        }
-        for (Husk h : level.getEntitiesOfClass(Husk.class, box)) dummy = h.getUUID();
-        if (medic == null || allies.size() < 2) return;
-        medicDemo.add(medic.getUUID());
-        medicDemo.add(allies.get(0).getUUID());
-        medicDemo.add(allies.get(1).getUUID());
-    }
-
-    /** 銀河ホロ投影台: 夜空に銀河を3つ足し、卓上型2台と大型1台に映す。 */
-    private static void projectors(MinecraftServer server, ServerLevel level, int bx) {
-        label(level, bx, -3, Direction.SOUTH, "銀河ホロ投影台");
-        long[] seeds = {260001L, 260002L, 260003L};
-        int[] traits = {GalaxyTraits.SPIRAL | (1 << 8), GalaxyTraits.RING, GalaxyTraits.BARRED};
-        for (int i = 0; i < seeds.length; i++) GenesisGalaxies.add(server, seeds[i], traits[i]);
-        BlockPos small1 = at(bx - 5, 0, -8), small2 = at(bx - 5, 0, -13), grand = at(bx + 2, 0, -12);
-        set(level, small1, SinguloBlocks.GALAXY_PROJECTOR.get());
-        set(level, small2, SinguloBlocks.GALAXY_PROJECTOR.get());
-        set(level, grand, SinguloBlocks.GRAND_GALAXY_PROJECTOR.get());
-        if (level.getBlockEntity(small1) instanceof GalaxyProjectorBlockEntity be) be.choose(seeds[1], traits[1]);
-        if (level.getBlockEntity(small2) instanceof GalaxyProjectorBlockEntity be) be.choose(seeds[2], traits[2]);
-        if (level.getBlockEntity(grand) instanceof GalaxyProjectorBlockEntity be) be.choose(seeds[0], traits[0]);
-    }
-
-    /** 電波望遠鏡（天文観測所）: 形を組み、コアの下に電力。渦巻の記録に合わせて昼でも光るように。 */
-    private static void observatory(MinecraftServer server, ServerLevel level, int bx, ServerPlayer player) {
-        label(level, bx, 3, Direction.NORTH, "天文観測所（電波望遠鏡）");
-        BlockPos core = at(bx, 0, 12);
-        for (var e : Blueprints.layout(Blueprints.Kind.OBSERVATORY, core, Direction.SOUTH, 5).entrySet()) {
-            set(level, e.getKey(), e.getValue());
-        }
-        energy(level, core.below());
-        lamp(level, core, Direction.NORTH);
-        SpaceRecords.get(server).add(GalaxyTraits.SPIRAL);
-        if (level.getBlockEntity(core) instanceof ObservatoryBlockEntity be) {
-            be.checkShape(level, core);
-            be.button(ObservatoryBlockEntity.BUTTON_TUNE + 1 + GalaxyTraits.SPIRAL, player);   // 渦巻に合わせる（昼でも光る）
-        }
-    }
-
-    /** 制御ターミナル・工場モニター・状態表示灯の並び（稼働・待機・警告・停止・なし）。 */
+    /**
+     * 制御ターミナルの表示: 付けた先に装置のない状態表示灯3つと看板2枚を、プログラム（{@code set_lamp}・{@code set_sign}）で書く。
+     * 看板1は「名前だけ」の表示（手動の状態と行が出るか）、看板2は詳しい表示で、色なしの行と色つきの行を交互に出す。
+     */
     private static void control(ServerLevel level, int bx, UUID owner) {
-        label(level, bx, 3, Direction.NORTH, "制御ターミナル・工場モニター・状態表示灯");
-        // 制御ターミナル（2ブロック）: 下の段の下から電力、左（東）のランプを点滅させるプログラム、右（西）に看板
-        BlockPos terminal = at(bx - 4, 0, 9);
+        label(level, bx, 3, Direction.NORTH, "制御ターミナル: set_lamp・set_sign");
+        BlockPos terminal = at(bx - 5, 0, 10);
         BlockState lower = SinguloBlocks.FACTORY_CONTROLLER.get().defaultBlockState().setValue(FactoryControllerBlock.FACING, Direction.NORTH);
         set(level, terminal, lower);
         set(level, terminal.above(), lower.setValue(FactoryControllerBlock.HALF, DoubleBlockHalf.UPPER));
         energy(level, terminal.below());
-        set(level, terminal.east(), Blocks.REDSTONE_LAMP);
-        sign(level, terminal, Direction.WEST, "制御ターミナル");
+        List<BlockPos> lamps = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            BlockPos post = at(bx - 2 + i * 2, 0, 10);
+            set(level, post, Blocks.POLISHED_DEEPSLATE);
+            BlockPos lamp = post.north();
+            set(level, lamp, SinguloBlocks.STATUS_LAMP.get().defaultBlockState().setValue(StatusLampBlock.FACING, Direction.NORTH));
+            lamps.add(lamp);
+        }
+        BlockPos post1 = at(bx + 5, 0, 10), post2 = at(bx + 5, 0, 14);
+        set(level, post1, Blocks.POLISHED_DEEPSLATE);
+        set(level, post2, Blocks.POLISHED_DEEPSLATE);
+        BlockPos sign1 = sign(level, post1, Direction.NORTH, "Label mode", HoloSignBlockEntity.MODE_LABEL);
+        BlockPos sign2 = sign(level, post2, Direction.WEST, "Detail mode", HoloSignBlockEntity.MODE_DETAIL);
         if (level.getBlockEntity(terminal) instanceof FactoryControllerBlockEntity be) {
             be.setOwner(owner);
             ItemStack card = stack("program_card");
-            ProgramCardItem.setSource(card, "while True:\n    emit('left', 15)\n    say('on')\n    wait(20)\n    emit('left', 0)\n    wait(20)\n");
+            ProgramCardItem.setSource(card, """
+                    st = ["run", "idle", "warn", "stop", "off"]
+                    i = 0
+                    while True:
+                        s = st[i % 5]
+                        set_lamp("l1", s)
+                        set_lamp("l2", st[(i + 1) % 5])
+                        set_lamp("l3", st[(i + 2) % 5])
+                        set_sign("s1", "Furnace", s, "FE " + str(100 - (i % 5) * 20) + "%")
+                        if i % 2 == 0:
+                            set_sign("s2", "Line only", None, "no colour " + str(i))
+                        else:
+                            set_sign("s2", "Detail", "warn", "manual " + str(i))
+                        i += 1
+                        wait(2)
+                    """);
             be.items().setStackInSlot(FactoryControllerBlockEntity.SLOT_PROGRAM, card);
-        }
-        BlockPos monitor = at(bx - 1, 0, 9);
-        set(level, monitor, SinguloBlocks.DESK_MONITOR.get());
-        if (level.getBlockEntity(monitor) instanceof FactoryMonitorBlockEntity be) be.activate();
-        // 状態表示灯の見本: 動く重力リフト（待機）、電力のない重力リフト（警告）、紐づけていない待機ドック（停止）、石（なし）
-        BlockPos idle = at(bx + 2, 0, 12);
-        set(level, idle, SinguloBlocks.GRAVITY_LIFT.get());
-        energy(level, idle.east());
-        if (level.getBlockEntity(idle) instanceof GravityLiftBlockEntity be) be.setLimit(3);
-        lamp(level, idle, Direction.NORTH);
-        BlockPos warn = at(bx + 4, 0, 12);
-        set(level, warn, SinguloBlocks.GRAVITY_LIFT.get());
-        lamp(level, warn, Direction.NORTH);
-        BlockPos stop = at(bx + 6, 0, 12);
-        set(level, stop, SinguloBlocks.STANDBY_DOCK.get());
-        lamp(level, stop, Direction.NORTH);
-        BlockPos none = at(bx + 6, 0, 15);
-        set(level, none, Blocks.STONE);
-        lamp(level, none, Direction.NORTH);
-    }
-
-    /** 防衛: 誘引ビーコン（防衛記録・建て直しの注文の受け先）、対空レーザー塔、作業指令台。 */
-    private static void defense(ServerLevel level, int bx) {
-        label(level, bx, -3, Direction.SOUTH, "防衛: 対空レーザー塔・防衛記録・建て直し");
-        BlockPos beacon = at(bx, 0, -12);
-        set(level, beacon, SinguloBlocks.LURE_BEACON.get());
-        energy(level, beacon.below());
-        sign(level, beacon, Direction.SOUTH, "誘引ビーコン");
-        BlockPos tower = at(bx + 5, 0, -10);
-        set(level, tower, SinguloBlocks.ANTI_AIR_LASER_TOWER.get());
-        energy(level, tower.below());
-        lamp(level, tower, Direction.SOUTH);
-        BlockPos console = at(bx - 5, 0, -10);
-        set(level, console, SinguloBlocks.ANDROID_WORK_CONSOLE.get());
-        energy(level, console.below());
-    }
-
-    /** 小規模地表遺構: 軌道落下ポッド（variant 0）と墜落衛星（variant 1）。 */
-    private static void dropPods(ServerLevel level, int bx) {
-        label(level, bx, -3, Direction.SOUTH, "軌道落下ポッド・墜落衛星");
-        long[] seeds = {100L, 101L};
-        int[] xs = {bx - 4, bx + 6};
-        for (int i = 0; i < 2; i++) {
-            BlockPos c = at(xs[i], 0, -13);
-            for (int dx = -7; dx <= 7; dx++) {
-                for (int dz = -6; dz <= 6; dz++) {
-                    set(level, c.offset(dx, -1, dz), Blocks.GRASS_BLOCK);
-                    set(level, c.offset(dx, -2, dz), Blocks.DIRT);
-                }
+            String[] names = {"l1", "l2", "l3", "s1", "s2"};
+            List<BlockPos> points = new ArrayList<>(lamps);
+            points.add(sign1);
+            points.add(sign2);
+            for (int i = 0; i < names.length; i++) {
+                ItemStack location = new ItemStack(SinguloItems.WORK_LOCATION_CARD.get());
+                WorkLocationCardItem.record(location, level, points.get(i), level.getBlockState(points.get(i)).getBlock());
+                location.set(DataComponents.CUSTOM_NAME, Component.literal(names[i]));
+                be.items().setStackInSlot(1 + i, location);
             }
-            OrbitalDropPodPiece piece = new OrbitalDropPodPiece(c, seeds[i]);
-            BoundingBox box = new BoundingBox(c.getX() - 7, c.getY() - 4, c.getZ() - 7, c.getX() + 7, c.getY() + 7, c.getZ() + 7);
-            piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), RandomSource.create(seeds[i]),
-                    box, new ChunkPos(c), c);
+            be.configureForTest();
         }
     }
 
-    /** 降下ポッド: 通路を延ばし、着地点と名前の看板を置く。 */
-    private static void podGallery(MinecraftServer server, ServerLevel level) {
-        if (Files.exists(marker(server, POD_MARKER))) return;
-        for (int cx = 4; cx <= 6; cx++) {
-            for (int cz = -1; cz <= 1; cz++) level.getChunk(cx, cz);
+    /** 組立ステーション: 電力つきのステーションと、しゃがんで右クリックで入れられる物の箱。 */
+    private static void station(ServerLevel level, int bx) {
+        label(level, bx, 3, Direction.NORTH, "組立ステーション: しゃがんで右クリックで入れる");
+        BlockPos station = at(bx, 0, 11);
+        set(level, station, SinguloBlocks.ANDROID_STATION.get());
+        energy(level, station.below());
+        BlockPos box = at(bx + 3, 0, 9);
+        set(level, box, Blocks.CHEST);
+        if (level.getBlockEntity(box) instanceof ChestBlockEntity chest) {
+            int slot = 0;
+            for (Item item : BuiltInRegistries.ITEM) {
+                if (slot >= chest.getContainerSize()) break;
+                if (!BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(Singulo.MODID)) continue;
+                ItemStack s = new ItemStack(item);
+                if (AndroidStationBlockEntity.quickSlot(s) < 0) continue;
+                s.setCount(Math.min(s.getMaxStackSize(), 8));
+                chest.setItem(slot++, s);
+            }
         }
-        for (int x = 77; x <= 86; x++) {
-            for (int z = -1; z <= 1; z++) set(level, at(x, -1, z), Blocks.SMOOTH_STONE);
+    }
+
+    /** 施設転写機: 4段階のアイコンを額縁に並べ、使う分を箱に入れる（平らなワールドには本来の遺構の所がない）。 */
+    private static void imprinters(ServerLevel level, int bx) {
+        label(level, bx, 3, Direction.NORTH, "施設転写機（段階2〜5）");
+        for (int x = bx - 4; x <= bx + 4; x++) {
+            for (int y = 0; y <= 3; y++) set(level, at(x, y, 12), Blocks.POLISHED_DEEPSLATE);
         }
-        for (int x = POD_X - 7; x <= POD_X + 7; x++) {
-            for (int z = 3; z <= 19; z++) set(level, at(x, -1, z), Blocks.LIGHT_GRAY_CONCRETE);
+        for (int i = 0; i < 4; i++) {
+            BlockPos at = at(bx - 3 + i * 2, 1, 11);
+            GlowItemFrame frame = new GlowItemFrame(level, at, Direction.NORTH);
+            frame.setItem(stack("facility_imprinter_" + (i + 2)));
+            level.addFreshEntity(frame);
         }
+        BlockPos box = at(bx, 0, 9);
+        set(level, box, Blocks.CHEST);
+        if (level.getBlockEntity(box) instanceof ChestBlockEntity chest) {
+            for (int i = 0; i < 4; i++) {
+                ItemStack s = stack("facility_imprinter_" + (i + 2));
+                s.setCount(Math.min(s.getMaxStackSize(), 4));
+                chest.setItem(i, s);
+            }
+        }
+    }
+
+    /** 降下ポッド: 着地点と名前の看板。落とすのは起動しているあいだ。 */
+    private static void podGallery(ServerLevel level) {
         label(level, POD_X, 3, Direction.NORTH, "防衛戦の降下ポッド");
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) set(level, at(POD_X + dx, -1, POD_Z + dz), Blocks.GRAY_CONCRETE);
         }
-        mark(server, POD_MARKER);
-        Singulo.LOGGER.info("SINGULO_SHOWCASE_POD_GALLERY_BUILT");
     }
 
-    /** 砲台の射撃場: 通路の北側に、粒子ビーム砲台と対空レーザー塔（電力つき）を置く。 */
-    private static void turretRange(MinecraftServer server, ServerLevel level) {
-        if (Files.exists(marker(server, RANGE_MARKER))) return;
-        for (int cx = 4; cx <= 6; cx++) {
-            for (int cz = -2; cz <= 0; cz++) level.getChunk(cx, cz);
+    /** ジャマー塔: 電力つきの塔と、届く所に立つ遺構のアンドロイド（展示の個体。8秒ごとに妨害の波を出す）。 */
+    private static void jammer(ServerLevel level, int bx) {
+        label(level, bx, -3, Direction.SOUTH, "待ち伏せジャマー塔");
+        BlockPos tower = at(bx - 2, 0, -11);
+        set(level, tower, SinguloBlocks.JAMMER_TOWER.get());
+        energy(level, tower.below());
+    }
+
+    /** 重力井戸の罠: 働かせる罠（破砕型が立つ）と、比べるための働かない罠。 */
+    private static void traps(ServerLevel level, int bx) {
+        label(level, bx, -3, Direction.SOUTH, "重力井戸の罠・破砕型");
+        set(level, trapPos(bx), SinguloBlocks.GRAVITY_WELL_TRAP.get());
+        set(level, at(bx - 5, 0, -8), SinguloBlocks.GRAVITY_WELL_TRAP.get());
+    }
+
+    private static BlockPos trapPos(int bx) {
+        return at(bx, 0, -12);
+    }
+
+    private static BlockPos beaconPos() {
+        return at(STAGE_X, 0, -10);
+    }
+
+    private static BlockPos shieldCore() {
+        return at(STAGE_X, 0, SHIELD_Z);
+    }
+
+    /** 防衛戦の舞台: 誘引ビーコン（波の来ない防衛戦）と、奥のシールドの塔（電力と触媒つき）。 */
+    private static void defenseStage(ServerLevel level) {
+        label(level, STAGE_X, -3, Direction.SOUTH, "防衛戦: 予告の柱・指揮官");
+        BlockPos beacon = beaconPos();
+        set(level, beacon, SinguloBlocks.LURE_BEACON.get());
+        energy(level, beacon.below());
+        BlockPos core = shieldCore();
+        for (var e : Blueprints.layout(Blueprints.Kind.SHIELD_TOWER, core, Direction.SOUTH, 9).entrySet()) {
+            set(level, e.getKey(), e.getValue());
         }
-        for (int x = 77; x <= 86; x++) {
-            for (int z = -1; z <= 1; z++) set(level, at(x, -1, z), Blocks.SMOOTH_STONE);
+        if (level.getBlockEntity(core) instanceof ShieldTowerBlockEntity shield) {
+            shield.energy().setEnergy(shield.energy().getMaxEnergyStored());
+            shield.catalystSlot().insertItem(0, stack("time_crystal_catalyst"), false);
         }
-        for (int x = RANGE_X - 7; x <= RANGE_X + 7; x++) {
-            for (int z = -19; z <= -3; z++) set(level, at(x, -1, z), Blocks.LIGHT_GRAY_CONCRETE);
-        }
+    }
+
+    /** 砲台の射撃場: 粒子ビーム砲台と対空レーザー塔（電力つき）。 */
+    private static void turretRange(ServerLevel level) {
         label(level, RANGE_X, -3, Direction.SOUTH, "砲台の射撃場");
         BlockPos turret = at(RANGE_X - 4, 0, -7);
         set(level, turret, SinguloBlocks.BEAM_TURRET.get());
         energy(level, turret.below());
-        sign(level, turret, Direction.SOUTH, "粒子ビーム砲台");
+        sign(level, turret, Direction.SOUTH, "粒子ビーム砲台", HoloSignBlockEntity.MODE_DETAIL);
         BlockPos tower = at(RANGE_X + 4, 0, -7);
         set(level, tower, SinguloBlocks.ANTI_AIR_LASER_TOWER.get());
         energy(level, tower.below());
-        sign(level, tower, Direction.SOUTH, "対空レーザー塔");
-        mark(server, RANGE_MARKER);
-        Singulo.LOGGER.info("SINGULO_SHOWCASE_TURRET_RANGE_BUILT");
+        sign(level, tower, Direction.SOUTH, "対空レーザー塔", HoloSignBlockEntity.MODE_DETAIL);
+    }
+
+    /** 出発点の箱: 0.27.0 で足した物と、展示で使う物。 */
+    private static void chest(ServerLevel level) {
+        String[] ids = {"facility_imprinter_2", "facility_imprinter_3", "facility_imprinter_4", "facility_imprinter_5",
+                "jammer_tower", "gravity_well_trap", "lure_beacon", "beam_turret", "anti_air_laser_tower",
+                "factory_controller", "program_card", "work_location_card", "status_lamp", "holo_sign",
+                "android_station", "creative_energy_source", "survey_glasses"};
+        BlockPos pos = at(-3, 0, 2);
+        set(level, pos, Blocks.CHEST);
+        label(level, -3, 4, Direction.NORTH, "0.27.0 の追加アイテム");
+        if (level.getBlockEntity(pos) instanceof ChestBlockEntity chest) {
+            int slot = 0;
+            for (String id : ids) {
+                ItemStack s = stack(id);
+                if (!s.isEmpty() && slot < chest.getContainerSize()) {
+                    s.setCount(Math.min(s.getMaxStackSize(), 16));
+                    chest.setItem(slot++, s);
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ 起動しているあいだ
+
+    /**
+     * 防衛戦の舞台: ビーコンを防衛戦にしておき、落ちる場所の予告を着く前に書き直す（ポッドは出ない）。
+     * 指揮官の所（赤）と、ふつうの部隊の所（橙）。着く時刻をずらし、柱の太さと輪の大きさが違って見えるようにする。
+     */
+    private static void stage(ServerLevel level) {
+        BlockPos pos = beaconPos();
+        if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof LureBeaconBlockEntity be) || !be.active()) return;
+        long now = level.getGameTime();
+        if (now < warnRefreshAt) return;
+        int[][] spots = {{0, -9}, {-7, -6}, {7, -6}, {-4, -3}, {4, -3}};
+        var registries = level.registryAccess();
+        CompoundTag saved = be.saveWithoutMetadata(registries);
+        ListTag drops = new ListTag();
+        long first = Long.MAX_VALUE;
+        for (int i = 0; i < spots.length; i++) {
+            CompoundTag drop = new CompoundTag();
+            drop.putDouble("x", pos.getX() + spots[i][0] + 0.5);
+            drop.putDouble("y", pos.getY());
+            drop.putDouble("z", pos.getZ() + spots[i][1] + 0.5);
+            drop.putString("kind", "blade");
+            drop.putInt("role", i == 0 ? RaidWaves.ROLE_COMMANDER : RaidWaves.ROLE_NORMAL);
+            long land = now + LureBeaconBlockEntity.WARN_TICKS - i * 15L;
+            drop.putLong("land", land);
+            drops.add(drop);
+            first = Math.min(first, land);
+        }
+        saved.put("pending", drops);
+        saved.putLong("next_wave_at", now + 1_000_000);
+        be.loadWithComponents(saved, registries);
+        be.setChanged();
+        warnRefreshAt = first - WARN_MARGIN;
+    }
+
+    /** 展示の個体: いなければ出し、防衛戦の印を付け直す（印は保存しない）。毎秒。 */
+    private static void puppets(ServerLevel level) {
+        // ジャマー塔の届く所の、遺構のアンドロイド
+        puppet(level, TAG_JAM, SinguloEntities.WHIP_ANDROID.get(), at(BOOTH_X[0] + 3, 0, -12), 180);
+        // 防衛戦: ビーコンを防衛戦にして（波は来ない）、部隊の個体を加える
+        BlockPos beaconPos = beaconPos();
+        if (!level.isLoaded(beaconPos) || !(level.getBlockEntity(beaconPos) instanceof LureBeaconBlockEntity beacon)) return;
+        RuinAndroid breaker = puppet(level, TAG_BREAKER, SinguloEntities.BLADE_ANDROID.get(), trapPos(BOOTH_X[1]).east(2), 270);
+        RuinAndroid drain = puppet(level, TAG_DRAIN, SinguloEntities.KATANA_ANDROID.get(), at(STAGE_X, 0, -23), 180);
+        RuinAndroid call = puppet(level, TAG_CALL, SinguloEntities.KATANA_ANDROID.get(), at(STAGE_X - 5, 0, -14), 180);
+        if (!beacon.active()) {
+            beacon.start(level, 5);
+            warnRefreshAt = Long.MIN_VALUE;
+        }
+        GlobalPos at = GlobalPos.of(level.dimension(), beaconPos);
+        for (RuinAndroid r : new RuinAndroid[] {breaker, drain, call}) {
+            if (r == null) continue;
+            if (!r.raider()) beacon.adoptForTest(level, r);         // 波が来ないようにもする
+            if (r != breaker && !r.raidCommander()) r.joinRaid(at, r.raidSession(), 1, true);
+        }
+        long now = level.getGameTime();
+        if (breaker != null) {
+            breaker.setRaidBreaker(true);
+            if (breaker.raidShrugging()) {
+                if (shrugSince < 0) shrugSince = now;
+                if (now - shrugSince >= SHRUG_HOLD) {               // 振り切りの一撃のかわりに、構えを解く
+                    breaker.endRaidShrug();
+                    shrugSince = -1;
+                }
+            }
+        }
+        if (drain != null && level.getBlockEntity(shieldCore()) instanceof ShieldTowerBlockEntity shield) {
+            shield.energy().setEnergy(shield.energy().getMaxEnergyStored());
+            drain.setRaidDrain(shield.formed() ? shield.axis() : shieldCore().south(2));
+        }
+        if (call != null) call.setRaidCalling(now % CALL_CYCLE < 100);
+    }
+
+    /** 印の付いた展示の個体（いなければ動かない個体を出す）。 */
+    private static RuinAndroid puppet(ServerLevel level, String tag, EntityType<? extends RuinAndroid> type, BlockPos pos, float yaw) {
+        if (!level.isLoaded(pos)) return null;
+        for (RuinAndroid r : level.getEntitiesOfClass(RuinAndroid.class, new AABB(pos).inflate(16), r -> r.getTags().contains(tag))) {
+            if (r.isAlive()) return r;
+        }
+        RuinAndroid a = type.create(level);
+        if (a == null) return null;
+        a.moveTo(Vec3.atBottomCenterOf(pos), yaw, 0);
+        a.setYHeadRot(yaw);
+        a.setYBodyRot(yaw);
+        a.setPersistenceRequired();
+        a.setNoAi(true);
+        a.setInvulnerable(true);
+        a.addTag(tag);
+        level.addFreshEntity(a);
+        return a;
+    }
+
+    /**
+     * 重力井戸の罠を働かせる。破砕型は {@code SHRUG_AFTER}（3）回受けると振り切りの構えになる。展示では毎回の働きで構えを
+     * 見せたいので、働かせる前に2回ぶん数えておく。
+     */
+    private static void springTrap(ServerLevel level) {
+        BlockPos pos = trapPos(BOOTH_X[1]);
+        if (!level.isLoaded(pos)) return;
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof GravityWellTrapBlock) || !state.getValue(AbstractMachineBlock.LIT)) return;
+        for (RuinAndroid r : level.getEntitiesOfClass(RuinAndroid.class, new AABB(pos).inflate(GravityWellTrapBlock.RADIUS),
+                r -> r.getTags().contains(TAG_BREAKER) && r.raidBreaker() && !r.raidShrugging())) {
+            r.raidResistsDisruption();
+            r.raidResistsDisruption();
+        }
+        GravityWellTrapBlock.spring(level, pos, state);
     }
 
     /** 射撃場の的: 歩くハスクと、空に浮かぶブレイズ（動かない）を、いなければ1体ずつ出す。 */
     private static void feedRange(ServerLevel level) {
         BlockPos c = at(RANGE_X, 0, -13);
         if (!level.isLoaded(c)) return;
-        var area = new net.minecraft.world.phys.AABB(c).inflate(12, 14, 9);
+        var area = new AABB(c).inflate(12, 14, 9);
         var rnd = level.random;
-        if (level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, area, net.minecraft.world.entity.Entity::isAlive).isEmpty()) {
-            var husk = net.minecraft.world.entity.EntityType.HUSK.create(level);
+        if (level.getEntitiesOfClass(Husk.class, area, Entity::isAlive).isEmpty()) {
+            var husk = EntityType.HUSK.create(level);
             if (husk != null) {
                 husk.moveTo(c.getX() - 6 + rnd.nextInt(13) + 0.5, c.getY(), c.getZ() - 5 + rnd.nextInt(4) + 0.5, rnd.nextFloat() * 360, 0);
                 husk.setPersistenceRequired();
                 level.addFreshEntity(husk);
             }
         }
-        if (level.getEntitiesOfClass(net.minecraft.world.entity.monster.Blaze.class, area, net.minecraft.world.entity.Entity::isAlive).isEmpty()) {
-            var blaze = net.minecraft.world.entity.EntityType.BLAZE.create(level);
+        if (level.getEntitiesOfClass(Blaze.class, area, Entity::isAlive).isEmpty()) {
+            var blaze = EntityType.BLAZE.create(level);
             if (blaze != null) {
                 blaze.moveTo(c.getX() - 8 + rnd.nextInt(17) + 0.5, c.getY() + 5 + rnd.nextInt(6), c.getZ() - 5 + rnd.nextInt(10) + 0.5, 0, 0);
                 blaze.setNoAi(true);
@@ -583,59 +611,13 @@ public final class ShowcaseHarness {
     private static void dropGalleryPods(ServerLevel level) {
         BlockPos p = at(POD_X, 0, POD_Z);
         if (!level.isLoaded(p)) return;
-        var pod = new io.github.genichimaruo.singulo.raid.DropPod(level, net.minecraft.world.phys.Vec3.atBottomCenterOf(p));
-        pod.faceToward(net.minecraft.world.phys.Vec3.atBottomCenterOf(at(POD_X, 0, 0)));
+        var pod = new DropPod(level, Vec3.atBottomCenterOf(p));
+        pod.faceToward(Vec3.atBottomCenterOf(at(POD_X, 0, 0)));
         level.addFreshEntity(pod);
-    }
-
-    /** 出発点の箱: 0.26.0 で足した物を全部。 */
-    private static void chest(ServerLevel level) {
-        String[] ids = {"gravity_lift", "standby_dock", "status_lamp", "holo_sign", "galaxy_projector", "grand_galaxy_projector",
-                "observatory_core", "observatory_deck", "interferometer_arm", "telescope_mount", "telescope_tube", "telescope_objective",
-                "factory_controller", "anti_air_laser_tower", "program_card", "stellar_lure_catalyst", "android_memory_medic",
-                "medic_android_spawn_egg", "survey_glasses", "desk_monitor", "lure_beacon", "android_work_console", "creative_energy_source"};
-        BlockPos pos = at(-3, 0, 2);
-        set(level, pos, Blocks.CHEST);
-        label(level, -3, 4, Direction.NORTH, "0.26.0 の追加アイテム");
-        if (level.getBlockEntity(pos) instanceof ChestBlockEntity chest) {
-            int slot = 0;
-            for (String id : ids) {
-                ItemStack s = stack(id);
-                if (!s.isEmpty() && slot < chest.getContainerSize()) {
-                    s.setCount(Math.min(s.getMaxStackSize(), 16));
-                    chest.setItem(slot++, s);
-                }
-            }
-        }
     }
 
     private static ItemStack stack(String id) {
         Item item = BuiltInRegistries.ITEM.get(Singulo.id(id));
         return item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
-    }
-
-    private static <T extends RuinAndroid> T spawn(ServerLevel level, EntityType<T> type, BlockPos at, boolean still) {
-        T a = type.create(level);
-        a.moveTo(Vec3.atBottomCenterOf(at), 0, 0);
-        a.setPersistenceRequired();
-        if (still) a.setNoAi(true);
-        level.addFreshEntity(a);
-        return a;
-    }
-
-    /** ステーションの持ち主と登録を書き、護衛にする。 */
-    private static void enlist(ServerLevel level, BlockPos station, UUID owner, int mode, RuinAndroid... androids) {
-        if (!(level.getBlockEntity(station) instanceof AndroidStationBlockEntity be)) return;
-        var registry = level.registryAccess();
-        var saved = be.saveWithoutMetadata(registry);
-        saved.putUUID("owner", owner);
-        for (int i = 0; i < androids.length; i++) saved.putUUID("android" + i, androids[i].getUUID());
-        saved.putInt("mode", mode);
-        be.loadWithComponents(saved, registry);
-        be.setChanged();
-        for (RuinAndroid a : androids) {
-            a.makeGuard(owner, station, mode, 0);
-            a.setCharge(a.maxCharge());
-        }
     }
 }
