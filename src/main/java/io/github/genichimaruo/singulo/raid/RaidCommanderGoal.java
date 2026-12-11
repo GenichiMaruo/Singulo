@@ -93,13 +93,13 @@ public class RaidCommanderGoal extends Goal {
             callStart = level.getGameTime();
             callHealth = android.getHealth();
             level.playSound(null, android.blockPosition(), SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.HOSTILE, 2.0F, 0.7F);
-            beacon.notice(level, Component.translatable("gui.singulo.lure_beacon.calling"), RaidNoticePayload.DANGER,
+            beacon.notice(level, callingNotice(), RaidNoticePayload.DANGER,
                     List.of(android.blockPosition()), CALL_TICKS);
         } else if (shield != null && android.level() instanceof ServerLevel level) {
             level.playSound(null, android.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 2.0F, 0.5F);
             LureBeaconBlockEntity beacon = LureBeaconBlockEntity.beaconOf(level, android, true);
             if (beacon != null) {
-                beacon.notice(level, Component.translatable("gui.singulo.lure_beacon.draining"), RaidNoticePayload.DANGER,
+                beacon.notice(level, drainingNotice(), RaidNoticePayload.DANGER,
                         List.of(android.blockPosition()), LureBeaconBlockEntity.NOTICE_TICKS);
             }
         }
@@ -123,8 +123,15 @@ public class RaidCommanderGoal extends Goal {
 
     @Override
     public void stop() {
-        if (callStart >= 0 && android.level() instanceof ServerLevel level) {
-            nextCall = level.getGameTime() + CALL_EVERY;   // 止められた・中断した
+        if (android.level() instanceof ServerLevel level) {
+            if (callStart >= 0) {
+                nextCall = level.getGameTime() + CALL_EVERY;   // 止められた・中断した
+            }
+            if (callStart >= 0 || shield != null) {
+                LureBeaconBlockEntity beacon = LureBeaconBlockEntity.beaconOf(level, android, true);
+                if (beacon != null && callStart >= 0) beacon.clearNotice(level, callingNotice());   // 終わった合図・吸い取りの知らせは残さない
+                if (beacon != null && shield != null) beacon.clearNotice(level, drainingNotice());
+            }
         }
         callStart = -1;
         shield = null;
@@ -165,11 +172,22 @@ public class RaidCommanderGoal extends Goal {
         if (left == 0) {
             s.overload(level.getGameTime() + OVERLOAD_TICKS);
             level.playSound(null, s.getBlockPos(), SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 3.0F, 0.5F);
+            beacon.clearNotice(level, drainingNotice());
             beacon.notice(level, Component.translatable("gui.singulo.lure_beacon.shield_down", OVERLOAD_TICKS / 20), RaidNoticePayload.DANGER,
                     List.of(), LureBeaconBlockEntity.NOTICE_TICKS);
             android.noteRaidProgress();
             shield = null;
         }
+    }
+
+    /** 増援の合図の知らせ（終わったら同じ文で消す）。 */
+    static Component callingNotice() {
+        return Component.translatable("gui.singulo.lure_beacon.calling");
+    }
+
+    /** シールドの吸い取りの知らせ（終わったら同じ文で消す）。 */
+    static Component drainingNotice() {
+        return Component.translatable("gui.singulo.lure_beacon.draining");
     }
 
     /** 増援の合図。怯ませる（大きなダメージ）と止まる。合図が終われば、ビーコンへ増援を頼む。 */

@@ -791,9 +791,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             incoming += size;
             room -= size;
         }
-        if (commanderWave) {
-            scheduleDrop(level, now, total - 1, arrivals, RaidWaves.ROLE_COMMANDER);
-        }
+        Vec3 commanderAt = commanderWave ? scheduleDrop(level, now, total - 1, arrivals, RaidWaves.ROLE_COMMANDER) : null;
         level.playSound(null, worldPosition, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 4.0F, 1.0F);
         List<BlockPos> zones = new ArrayList<>();
         for (float dir : directions) {
@@ -802,7 +800,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         notice(level, Component.translatable("gui.singulo.lure_beacon.wave", wave, incoming), RaidNoticePayload.INFO, zones, NOTICE_TICKS + 20);
         if (commanderWave) {
             notice(level, Component.translatable("gui.singulo.lure_beacon.next_commander"), RaidNoticePayload.DANGER,
-                    List.of(dropZone(directions.get((total - 1) % directions.size()))), NOTICE_TICKS + 20);
+                    List.of(commanderAt != null ? BlockPos.containing(commanderAt) : dropZone(directions.get((total - 1) % directions.size()))),
+                    NOTICE_TICKS + 20);
         }
         setChanged();
     }
@@ -814,8 +813,10 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         return BlockPos.containing(c.x - Mth.sin(dir * Mth.DEG_TO_RAD) * mid, c.y, c.z + Mth.cos(dir * Mth.DEG_TO_RAD) * mid);
     }
 
-    private void scheduleDrop(ServerLevel level, long now, int index, int arrival, int role) {
-        if (!dropsForTest) return;
+    /** 降下を待ちの列に入れる。落ちる場所を返す（降下を止めた検査では null）。 */
+    @Nullable
+    private Vec3 scheduleDrop(ServerLevel level, long now, int index, int arrival, int role) {
+        if (!dropsForTest) return null;
         boolean commander = role == RaidWaves.ROLE_COMMANDER;
         float dir = directions.get(index % directions.size());
         Vec3 at = commander ? commanderLanding(level, dir) : landing(level, dir, 20);
@@ -826,6 +827,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         if (nth == 0 || commander) {
             level.playSound(null, at.x, at.y, at.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 6.0F, 0.6F);
         }
+        return at;
     }
 
     /** 指揮官の落ちる場所: ビーコンを覆うシールドがあれば、その縁のすぐ外。なければ、ふつうの降下帯。 */
@@ -1419,6 +1421,10 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         if (be != null && be.active() && be.session == a.raidSession() && a.raidCommander()) {
             be.choices++;                               // 指揮官を倒した: 防衛素材を1つ選べる
             be.tell((ServerLevel) be.getLevel(), Component.translatable("gui.singulo.lure_beacon.commander_down").withStyle(ChatFormatting.GOLD), false);
+            if (a.raidSelf() instanceof RuinAndroid r) {        // 合図・吸い取りの途中で倒れた（目標は止まらずに消える）
+                if (r.raidFx(RuinAndroid.RAID_FX_CALL)) be.clearNotice(level, RaidCommanderGoal.callingNotice());
+                if (r.raidFx(RuinAndroid.RAID_FX_DRAIN)) be.clearNotice(level, RaidCommanderGoal.drainingNotice());
+            }
             be.giveMedicMemory(level);
             be.setChanged();
         }
@@ -1479,6 +1485,11 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, new AABB(worldPosition).inflate(PARTICIPATION))) {
             PacketDistributor.sendToPlayer(p, payload);
         }
+    }
+
+    /** {@link #notice} で出した知らせ（同じ文）を、時間を待たずに消す。 */
+    public void clearNotice(ServerLevel level, Component message) {
+        notice(level, message, RaidNoticePayload.INFO, List.of(), 0);
     }
 
     private void setLit(ServerLevel level, boolean lit) {

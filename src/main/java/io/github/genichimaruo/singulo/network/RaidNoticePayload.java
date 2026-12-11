@@ -14,6 +14,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /**
  * サーバー → クライアント: 防衛戦の戦況の知らせ（0.27.0）。チャットに流さず、ボスバーの下に ticks の間だけ出す。
  * targets は矢印で指す場所（降下する所や指揮官のいる所）。tone は色: {@link #INFO}・{@link #DANGER}・{@link #GOOD}。
+ * ticks が 0 なら、同じ文の知らせを消す。
  */
 public record RaidNoticePayload(Component text, int tone, List<BlockPos> targets, int ticks) implements CustomPacketPayload {
     public static final int INFO = 0, DANGER = 1, GOOD = 2;

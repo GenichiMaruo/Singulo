@@ -36,11 +36,14 @@ public final class RaidNoticeOverlay {
 
     private RaidNoticeOverlay() {}
 
-    /** 知らせを足す。同じ文の知らせは出し直し、2 行を超えたら古いほうから消す。 */
+    /** 知らせを足す。同じ文の知らせは出し直し、2 行を超えたら古いほうから消す。ticks が 0 以下なら、同じ文の知らせを消すだけ。 */
     public static void show(Component text, int tone, List<BlockPos> targets, int ticks) {
         long now = Util.getMillis();
         shown.removeIf(n -> n.text().equals(text));
-        shown.add(new Notice(text, Mth.clamp(tone, 0, TONES.length - 1), List.copyOf(targets), now, now + Math.max(1, ticks) * 50L));
+        if (ticks <= 0) {
+            return;
+        }
+        shown.add(new Notice(text, Mth.clamp(tone, 0, TONES.length - 1), List.copyOf(targets), now, now + ticks * 50L));
         while (shown.size() > MAX) {
             shown.remove(0);
         }
@@ -83,6 +86,11 @@ public final class RaidNoticeOverlay {
         int arrows = n.targets().size() * ARROW;
         int w = 6 + textWidth + (arrows > 0 ? 3 + arrows : 0) + 4;
         int x = g.guiWidth() / 2 - w / 2;
+        float scale = Math.min(1F, (g.guiWidth() - 8) / (float) w);    // 狭い画面では、はみ出さないよう縮める
+        g.pose().pushPose();
+        g.pose().translate(g.guiWidth() / 2F, y, 0);
+        g.pose().scale(scale, scale, 1);
+        g.pose().translate(-g.guiWidth() / 2F, -y, 0);
         g.fill(x, y, x + w, y + LINE, fade(BACK, a));
         g.fill(x, y, x + 2, y + LINE, fade(color, a));
         g.drawString(font, n.text(), x + 6, y + 2, fade(color, a), true);
@@ -97,6 +105,7 @@ public final class RaidNoticeOverlay {
             }
             cx += ARROW;
         }
+        g.pose().popPose();
     }
 
     /** 中心 (cx, cy) の矢じり。rel は自分の正面からの角度（0 で上、右回りが正）。 */
