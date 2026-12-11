@@ -2,17 +2,16 @@ package io.github.genichimaruo.singulo.raid;
 
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+import io.github.genichimaruo.singulo.network.RaidNoticePayload;
 import java.util.EnumSet;
+import java.util.List;
 import javax.annotation.Nullable;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -94,13 +93,14 @@ public class RaidCommanderGoal extends Goal {
             callStart = level.getGameTime();
             callHealth = android.getHealth();
             level.playSound(null, android.blockPosition(), SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.HOSTILE, 2.0F, 0.7F);
-            tellNear(level, beacon, Component.translatable("gui.singulo.lure_beacon.calling",
-                    Component.translatable("gui.singulo.lure_beacon.dir." + RaidWaves.compass(callDir))).withStyle(ChatFormatting.RED));
+            beacon.notice(level, Component.translatable("gui.singulo.lure_beacon.calling"), RaidNoticePayload.DANGER,
+                    List.of(android.blockPosition()), CALL_TICKS);
         } else if (shield != null && android.level() instanceof ServerLevel level) {
             level.playSound(null, android.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 2.0F, 0.5F);
             LureBeaconBlockEntity beacon = LureBeaconBlockEntity.beaconOf(level, android, true);
             if (beacon != null) {
-                tellNear(level, beacon, Component.translatable("gui.singulo.lure_beacon.draining").withStyle(ChatFormatting.RED));
+                beacon.notice(level, Component.translatable("gui.singulo.lure_beacon.draining"), RaidNoticePayload.DANGER,
+                        List.of(android.blockPosition()), LureBeaconBlockEntity.NOTICE_TICKS);
             }
         }
     }
@@ -165,8 +165,8 @@ public class RaidCommanderGoal extends Goal {
         if (left == 0) {
             s.overload(level.getGameTime() + OVERLOAD_TICKS);
             level.playSound(null, s.getBlockPos(), SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 3.0F, 0.5F);
-            tellNear(level, beacon, Component.translatable("gui.singulo.lure_beacon.shield_down", OVERLOAD_TICKS / 20)
-                    .withStyle(ChatFormatting.RED));
+            beacon.notice(level, Component.translatable("gui.singulo.lure_beacon.shield_down", OVERLOAD_TICKS / 20), RaidNoticePayload.DANGER,
+                    List.of(), LureBeaconBlockEntity.NOTICE_TICKS);
             android.noteRaidProgress();
             shield = null;
         }
@@ -177,19 +177,14 @@ public class RaidCommanderGoal extends Goal {
         long t = level.getGameTime() - callStart;
         if (callHealth - android.getHealth() >= android.getMaxHealth() * STAGGER) {
             level.playSound(null, android.blockPosition(), SoundEvents.SHIELD_BREAK, SoundSource.HOSTILE, 1.5F, 0.7F);
-            tellNear(level, beacon, Component.translatable("gui.singulo.lure_beacon.call_stopped").withStyle(ChatFormatting.GREEN));
+            beacon.notice(level, Component.translatable("gui.singulo.lure_beacon.call_stopped"), RaidNoticePayload.GOOD,
+                    List.of(), LureBeaconBlockEntity.NOTICE_TICKS - 20);
             stop();
             return;
         }
         if (t >= CALL_TICKS) {
             beacon.reinforce(level, callDir, RaidWaves.reinforcements(beacon.stage()));
             stop();
-        }
-    }
-
-    private static void tellNear(ServerLevel level, LureBeaconBlockEntity beacon, Component message) {
-        for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, new AABB(beacon.getBlockPos()).inflate(LureBeaconBlockEntity.PARTICIPATION))) {
-            p.displayClientMessage(message, false);
         }
     }
 }

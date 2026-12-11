@@ -7644,48 +7644,12 @@
     "translation": "打断了指挥官的信号"
   },
   "gui.singulo.lure_beacon.calling": {
-    "source": "The commander is calling reinforcements (%s). Defeat or stagger it to stop them",
-    "translation": "指挥官正在呼叫增援（%s）。击败它或让它硬直即可阻止"
+    "source": "The commander is calling reinforcements. Defeat or stagger it to stop them",
+    "translation": "指挥官正在呼叫增援。击败它或让它硬直即可阻止"
   },
   "gui.singulo.lure_beacon.commander_down": {
     "source": "Commander defeated. Pick a defense material on the beacon screen",
     "translation": "击败了指挥官。可以在信标界面选择一种防御材料"
-  },
-  "gui.singulo.lure_beacon.dir.0": {
-    "source": "south",
-    "translation": "南"
-  },
-  "gui.singulo.lure_beacon.dir.1": {
-    "source": "southwest",
-    "translation": "西南"
-  },
-  "gui.singulo.lure_beacon.dir.2": {
-    "source": "west",
-    "translation": "西"
-  },
-  "gui.singulo.lure_beacon.dir.3": {
-    "source": "northwest",
-    "translation": "西北"
-  },
-  "gui.singulo.lure_beacon.dir.4": {
-    "source": "north",
-    "translation": "北"
-  },
-  "gui.singulo.lure_beacon.dir.5": {
-    "source": "northeast",
-    "translation": "东北"
-  },
-  "gui.singulo.lure_beacon.dir.6": {
-    "source": "east",
-    "translation": "东"
-  },
-  "gui.singulo.lure_beacon.dir.7": {
-    "source": "southeast",
-    "translation": "东南"
-  },
-  "gui.singulo.lure_beacon.dir_sep": {
-    "source": ", ",
-    "translation": "、"
   },
   "gui.singulo.lure_beacon.draining": {
     "source": "The commander is draining the shield. Go out and stop it",
@@ -7828,8 +7792,8 @@
     "translation": "取回了被带走的东西"
   },
   "gui.singulo.lure_beacon.reinforce": {
-    "source": "Reinforcements incoming: %s from %s",
-    "translation": "增援来袭：%s个・%s"
+    "source": "Reinforcements incoming: %s",
+    "translation": "增援来袭：%s个"
   },
   "gui.singulo.lure_beacon.report.enemies": {
     "source": "Enemies out: %s",
@@ -7940,8 +7904,8 @@
     "translation": "防卫战期间无法更改"
   },
   "gui.singulo.lure_beacon.wave": {
-    "source": "Wave %s incoming: %s enemies from %s",
-    "translation": "第%s波来袭：%s个敌人・%s"
+    "source": "Wave %s incoming: %s enemies",
+    "translation": "第%s波来袭：%s个敌人"
   },
   "gui.singulo.lure_beacon.zone_machines": {
     "source": "%2$s machines and containers sit inside the breakable zone (radius %1$s). Enemies carry off what they break; defeat them to get it back",

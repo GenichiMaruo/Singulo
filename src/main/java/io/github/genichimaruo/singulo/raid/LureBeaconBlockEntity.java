@@ -7,6 +7,7 @@ import io.github.genichimaruo.singulo.data.SavedUuids;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
+import io.github.genichimaruo.singulo.network.RaidNoticePayload;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.storage.FixedInventory;
 import java.util.ArrayList;
@@ -28,7 +29,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerBossEvent;
@@ -58,6 +58,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * 誘引ビーコン（0.25.0）。画面の枠に誘引触媒を入れて起動すると、一定の時間ごとに攻撃の波が来て、遺構の部隊が遠くへ降下ポッドで
@@ -78,6 +79,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     public static final int MAX_INTEGRITY = 100, REPAIR_PER_WAVE = 20;
     /** 起動してから1波目まで・波の間隔・降下の予告（tick）。 */
     public static final int FIRST_WAVE_DELAY = 100, WAVE_INTERVAL = 1200, WARN_TICKS = 200;
+    /** 戦況の知らせをボスバーの下に出しておく長さ（tick）。 */
+    public static final int NOTICE_TICKS = 80;
     /** 人数の数え方と、ボスバーを見せる範囲（ビーコンから）。 */
     public static final double PARTICIPATION = 80;
     /** 降下ポッドが落ちる距離（ビーコンから）。遠くに降りて、群れで押し寄せる。 */
@@ -792,8 +795,23 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             scheduleDrop(level, now, total - 1, arrivals, RaidWaves.ROLE_COMMANDER);
         }
         level.playSound(null, worldPosition, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 4.0F, 1.0F);
-        tell(level, waveMessage(incoming), false);
+        List<BlockPos> zones = new ArrayList<>();
+        for (float dir : directions) {
+            zones.add(dropZone(dir));
+        }
+        notice(level, Component.translatable("gui.singulo.lure_beacon.wave", wave, incoming), RaidNoticePayload.INFO, zones, NOTICE_TICKS + 20);
+        if (commanderWave) {
+            notice(level, Component.translatable("gui.singulo.lure_beacon.next_commander"), RaidNoticePayload.DANGER,
+                    List.of(dropZone(directions.get((total - 1) % directions.size()))), NOTICE_TICKS + 20);
+        }
         setChanged();
+    }
+
+    /** 方向 dir（度）の降下帯の真ん中。知らせの矢印が指す所。 */
+    private BlockPos dropZone(float dir) {
+        Vec3 c = Vec3.atCenterOf(worldPosition);
+        double mid = (DROP_MIN + DROP_MAX) / 2;
+        return BlockPos.containing(c.x - Mth.sin(dir * Mth.DEG_TO_RAD) * mid, c.y, c.z + Mth.cos(dir * Mth.DEG_TO_RAD) * mid);
     }
 
     private void scheduleDrop(ServerLevel level, long now, int index, int arrival, int role) {
@@ -825,6 +843,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         if (state == IDLE) return;
         long now = level.getGameTime();
         int n = Math.min(count, Math.max(0, RaidWaves.concurrent(participantCount(level)) - committedTroops()));
+        Vec3 first = null;
         for (int i = 0; i < n; i++) {
             Vec3 at = landing(level, dir, 15);
             if (dropsForTest) {
@@ -832,26 +851,15 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
                         RaidWaves.ROLE_NORMAL, wave, new boolean[1]));
             }
             if (i == 0) {
+                first = at;
                 level.playSound(null, at.x, at.y, at.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 6.0F, 0.5F);
             }
         }
-        tell(level, Component.translatable("gui.singulo.lure_beacon.reinforce", n,
-                Component.translatable("gui.singulo.lure_beacon.dir." + RaidWaves.compass(dir))).withStyle(ChatFormatting.RED), false);
+        if (first != null) {
+            notice(level, Component.translatable("gui.singulo.lure_beacon.reinforce", n), RaidNoticePayload.DANGER,
+                    List.of(BlockPos.containing(first)), NOTICE_TICKS);
+        }
         setChanged();
-    }
-
-    /** 波の知らせ（数・方向・指揮官）。 */
-    private MutableComponent waveMessage(int incoming) {
-        MutableComponent dirs = Component.empty();
-        for (int i = 0; i < directions.size(); i++) {
-            if (i > 0) dirs.append(Component.translatable("gui.singulo.lure_beacon.dir_sep"));
-            dirs.append(Component.translatable("gui.singulo.lure_beacon.dir." + RaidWaves.compass(directions.get(i))));
-        }
-        MutableComponent line = Component.translatable("gui.singulo.lure_beacon.wave", wave, incoming, dirs);
-        if (RaidWaves.commanderWave(wave)) {
-            line.append(" ").append(Component.translatable("gui.singulo.lure_beacon.next_commander").withStyle(ChatFormatting.RED));
-        }
-        return line;
     }
 
     /** 守り切った波 n の報酬を、報酬の枠へ出す（近くの人数ぶん引く）。 */
@@ -1455,10 +1463,21 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         }
     }
 
-    /** 範囲の人に知らせる（actionBar なら画面の下に、そうでなければチャットに）。 */
+    /** 範囲の人に知らせる（actionBar なら画面の下に、そうでなければチャットに）。始まり・終わり・報酬のように残したい知らせだけに使う。 */
     private void tell(ServerLevel level, Component message, boolean actionBar) {
         for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, new AABB(worldPosition).inflate(PARTICIPATION))) {
             p.displayClientMessage(message, actionBar);
+        }
+    }
+
+    /**
+     * 範囲の人へ、戦況の知らせをボスバーの下に ticks の間だけ出す（チャットには流さない）。targets は矢印で指す場所。
+     * tone は {@link RaidNoticePayload#INFO} などの色。
+     */
+    public void notice(ServerLevel level, Component message, int tone, List<BlockPos> targets, int ticks) {
+        RaidNoticePayload payload = new RaidNoticePayload(message, tone, targets, ticks);
+        for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, new AABB(worldPosition).inflate(PARTICIPATION))) {
+            PacketDistributor.sendToPlayer(p, payload);
         }
     }
 

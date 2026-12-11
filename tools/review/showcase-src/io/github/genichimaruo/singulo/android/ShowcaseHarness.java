@@ -12,6 +12,7 @@ import io.github.genichimaruo.singulo.monitor.HoloSignBlock;
 import io.github.genichimaruo.singulo.monitor.HoloSignBlockEntity;
 import io.github.genichimaruo.singulo.monitor.StatusLampBlock;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
+import io.github.genichimaruo.singulo.network.RaidNoticePayload;
 import io.github.genichimaruo.singulo.raid.DropPod;
 import io.github.genichimaruo.singulo.raid.GravityWellTrapBlock;
 import io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity;
@@ -107,6 +108,10 @@ public final class ShowcaseHarness {
     private static long shrugSince = -1;
     /** 指揮官の増援の合図: 合図 100 tick、休み 60 tick。 */
     private static final int CALL_CYCLE = 160;
+    /** 戦況の知らせ（ボスバーの下）を順に出す間隔と、次に出す番号。 */
+    private static final int NOTICE_EVERY = 100;
+    private static long noticeAt = Long.MIN_VALUE;
+    private static int noticeStep;
 
     private static final String TAG_JAM = "singulo_showcase_jam", TAG_BREAKER = "singulo_showcase_breaker",
             TAG_DRAIN = "singulo_showcase_drain", TAG_CALL = "singulo_showcase_call";
@@ -543,6 +548,38 @@ public final class ShowcaseHarness {
             drain.setRaidDrain(shield.formed() ? shield.axis() : shieldCore().south(2));
         }
         if (call != null) call.setRaidCalling(now % CALL_CYCLE < 100);
+        if (now >= noticeAt) {
+            noticeAt = now + NOTICE_EVERY;
+            notices(level, beacon, beaconPos, drain, call, noticeStep++);
+        }
+    }
+
+    /**
+     * 戦況の知らせを順に出す（波は来ないので、ここで代わりに送る）。矢印は予告の柱（{@link #stage} の場所。指揮官は
+     * 赤い柱）と、吸う・合図する指揮官を指す。2行の重なりと3つの色が見えるよう、組にして出す。
+     */
+    private static void notices(ServerLevel level, LureBeaconBlockEntity beacon, BlockPos pos, RuinAndroid drain, RuinAndroid call, int step) {
+        int t = LureBeaconBlockEntity.NOTICE_TICKS;
+        switch (step % 4) {
+            case 0 -> {
+                beacon.notice(level, Component.translatable("gui.singulo.lure_beacon.wave", 3, 12), RaidNoticePayload.INFO,
+                        List.of(pos.offset(-7, 0, -6), pos.offset(7, 0, -6), pos.offset(-4, 0, -3)), t + 20);
+                beacon.notice(level, Component.translatable("gui.singulo.lure_beacon.next_commander"), RaidNoticePayload.DANGER,
+                        List.of(pos.offset(0, 0, -9)), t + 20);
+            }
+            case 1 -> {
+                if (call != null) beacon.notice(level, Component.translatable("gui.singulo.lure_beacon.calling"), RaidNoticePayload.DANGER,
+                        List.of(call.blockPosition()), t);
+                beacon.notice(level, Component.translatable("gui.singulo.lure_beacon.reinforce", 4), RaidNoticePayload.DANGER,
+                        List.of(pos.offset(4, 0, -3)), t);
+            }
+            case 2 -> {
+                if (drain != null) beacon.notice(level, Component.translatable("gui.singulo.lure_beacon.draining"), RaidNoticePayload.DANGER,
+                        List.of(drain.blockPosition()), t);
+                beacon.notice(level, Component.translatable("gui.singulo.lure_beacon.shield_down", 20), RaidNoticePayload.DANGER, List.of(), t);
+            }
+            default -> beacon.notice(level, Component.translatable("gui.singulo.lure_beacon.call_stopped"), RaidNoticePayload.GOOD, List.of(), t - 20);
+        }
     }
 
     /** 印の付いた展示の個体（いなければ動かない個体を出す）。 */

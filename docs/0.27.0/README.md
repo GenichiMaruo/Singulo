@@ -104,3 +104,12 @@
 
 - `RaidGameTests.gravityTrapRootsEnemiesAndBreakersShrug`: ブロックエンティティのない罠が働くと作られ、時刻を保存・同期する。破砕型・振り切りの構え・吸い取り・合図の印が付いて外れる。
 - `RaidGameTests.dropWarningsReachTheClient`: 落ちる場所の予告が見た目の同期で届き（指揮官か・時刻・位置）、防衛戦が終わると消える。
+
+## 防衛戦の戦況をチャットからボスバーの下へ
+
+防衛戦の間、波・増援・指揮官の知らせがチャットに流れ続けてうるさかった。チャットには残したい知らせ（開始、終わりと結果、指揮官を倒した、設計メモリ）だけを残し、その場かぎりの戦況はボスバーのすぐ下に数秒だけ出す。
+
+- サーバー: `LureBeaconBlockEntity.notice` が範囲（`PARTICIPATION`）の人へ `RaidNoticePayload`（文・色・矢印で指す場所・出す長さ）を送る。対象は波の到来（降下帯ごとに矢印）、指揮官が来る、増援（最初のポッドの所）、指揮官の合図と吸い取り（指揮官の所）、シールドの停止、合図を止めた。
+- 手元: `RaidNoticeOverlay` が、ボスバーの下（`CustomizeGuiOverlayEvent.BossEventProgress` で最後のバーの高さを覚える）に2行まで出す。色は、波が黄、危ない知らせが赤、止めたが緑。同じ文は出し直し、3つ目が来たら古いほうを消す。矢印は自分の向きから見た向きで、振り向くと回る。4ブロック以内は菱形。F1 で隠す。
+- 方角の名前（南・北東…）は矢印に替えたので、`gui.singulo.lure_beacon.dir.*`・`dir_sep` と `RaidWaves.compass` を外し、`wave`・`reinforce`・`calling` の文から方角を外した。
+- 増援が1体も出せないとき（同時に出る数の上限）は知らせない。

@@ -101,7 +101,6 @@ public final class RaidGameTests {
         helper.assertTrue(RaidWaves.rewardRolls(5) > RaidWaves.rewardRolls(4) + 2, "指揮官の波で報酬が大きく増えない");
         helper.assertTrue(RaidWaves.rewardRolls(31) == RaidWaves.rewardRolls(16) && RaidWaves.rewardRolls(16) > RaidWaves.rewardRolls(13),
                 "報酬の回数の伸びが15波で止まらない");
-        helper.assertTrue(RaidWaves.compass(0) == 0 && RaidWaves.compass(180) == 4 && RaidWaves.compass(-90) == 6, "方角の名前がずれている");
         helper.succeed();
     }
 

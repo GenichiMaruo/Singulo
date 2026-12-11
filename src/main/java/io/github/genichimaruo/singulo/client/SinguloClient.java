@@ -81,6 +81,10 @@ public final class SinguloClient {
         NeoForge.EVENT_BUS.addListener(PipeSurveyRenderer::clear);
         NeoForge.EVENT_BUS.addListener(DiagnosticsRenderer::render);
         NeoForge.EVENT_BUS.addListener(DiagnosticsRenderer::hud);
+        NeoForge.EVENT_BUS.addListener(RaidNoticeOverlay::beforeGui);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, true,
+                net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.BossEventProgress.class, RaidNoticeOverlay::bossBar);
+        NeoForge.EVENT_BUS.addListener(RaidNoticeOverlay::hud);
         NeoForge.EVENT_BUS.addListener(SkyGalaxyRenderer::onRenderStage);
         NeoForge.EVENT_BUS.addListener(ArsenalNotice::onLogin);
         NeoForge.EVENT_BUS.addListener(ArsenalNotice::onLogout);
@@ -129,6 +133,7 @@ public final class SinguloClient {
         DiagnosticsRenderer.clear();
         PipeSurveyRenderer.reset();
         GalaxyDraw.clear();
+        RaidNoticeOverlay.clear();
     }
 
     /** 型として使っている残響の欠片（バニラのアイテム）に使用回数を出す。Singulo のアイテムには説明と作り方・使い道を出す。 */
