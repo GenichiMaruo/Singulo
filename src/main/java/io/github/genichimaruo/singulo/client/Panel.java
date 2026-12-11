@@ -489,6 +489,15 @@ final class Panel {
         sprite(g, x, y, GEAR, c);
     }
 
+    private static final String[] RESTART = {
+            ".......x....", "....xxxxx...", "..xxxxxxxx..", ".xxx...xx...", ".xx....x....", "xx..........",
+            "xx........xx", "xx........xx", "xx........xx", ".xx......xx.", ".xxx....xxx.", "..xxxxxxxx..", "....xxxx...."};
+
+    /** 右回りの矢印（もう一度、12×13）。 */
+    static void restartIcon(GuiGraphics g, int x, int y, int c) {
+        sprite(g, x, y, RESTART, c);
+    }
+
     /** 稲妻の印（電力だけで作るスイッチ）。 */
     static void boltIcon(GuiGraphics g, int x, int y, int c) {
         g.fill(x + 4, y, x + 6, y + 2, c);

@@ -1,0 +1,56 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 4,
+  "time": 480,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "singulo:facility_imprinter_3"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:data_card_culture_data"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:quantum_computing_module"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "singulo:optical_lattice_substrate"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "singulo:precision_actuator"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "tag": "c:plates/steel"
+      },
+      "count": 4
+    }
+  ],
+  "shape": [
+    "  B  ",
+    " CDC ",
+    "EDADE",
+    " FDF ",
+    " F F "
+  ],
+  "result": {
+    "id": "singulo:facility_imprinter_4",
+    "count": 1
+  }
+}

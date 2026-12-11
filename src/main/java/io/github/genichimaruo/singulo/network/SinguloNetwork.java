@@ -17,6 +17,7 @@ public final class SinguloNetwork {
         r.playToClient(RecordsPayload.TYPE, RecordsPayload.STREAM_CODEC, RecordsPayload::handle);
         r.playToClient(GalaxyPayload.TYPE, GalaxyPayload.STREAM_CODEC, GalaxyPayload::handle);
         r.playToClient(RaidLogPayload.TYPE, RaidLogPayload.STREAM_CODEC, RaidLogPayload::handle);
+        r.playToClient(RaidNoticePayload.TYPE, RaidNoticePayload.STREAM_CODEC, RaidNoticePayload::handle);
         r.playToClient(ProgramWatchPayload.TYPE, ProgramWatchPayload.STREAM_CODEC, ProgramWatchPayload::handle);
         r.versioned("2").playToClient(MonitorPayload.TYPE, MonitorPayload.STREAM_CODEC, MonitorPayload::handle);
         r.playToServer(MonitorRequestPayload.TYPE, MonitorRequestPayload.STREAM_CODEC, MonitorRequestPayload::handle);

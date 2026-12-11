@@ -73,7 +73,7 @@
   },
   "advancement.singulo.android_rack.description": {
     "source": "Obtain an Android Recipe Rack",
-    "translation": "안드로이드 제작법 선반을 획득하세요"
+    "translation": "안드로이드 레시피 선반을 획득하세요"
   },
   "advancement.singulo.android_rack.title": {
     "source": "Factory Handbook",
@@ -81,11 +81,11 @@
   },
   "advancement.singulo.android_recipe.description": {
     "source": "Obtain a Recipe Card and record a recipe at the Work Console",
-    "translation": "제작법 카드를 획득하고 작업 지시대에서 제작법을 기록하세요"
+    "translation": "레시피 카드를 획득하고 작업 지시대에서 레시피를 기록하세요"
   },
   "advancement.singulo.android_recipe.title": {
     "source": "Pass on a Recipe",
-    "translation": "제작법을 전하다"
+    "translation": "레시피를 전하다"
   },
   "advancement.singulo.android_routes.description": {
     "source": "Obtain an Area Card and use it with Work Location Cards to plan routes",
@@ -113,7 +113,7 @@
   },
   "advancement.singulo.android_work.description": {
     "source": "Obtain a Work Console; connect supplies and recipes",
-    "translation": "작업 지시대를 획득하고 자재 보관함과 제작법을 연결하세요"
+    "translation": "작업 지시대를 획득하고 자재 보관함과 레시피를 연결하세요"
   },
   "advancement.singulo.android_work.title": {
     "source": "A Job to Do",
@@ -233,7 +233,7 @@
   },
   "advancement.singulo.collapsar.description": {
     "source": "Forge a Collapsar Ingot in a black hole jet",
-    "translation": "블랙홀의 제트로 콜랍사 주괴를 단조한다"
+    "translation": "블랙홀의 제트로 콜랍사 주괴를 단조합니다"
   },
   "advancement.singulo.collapsar.title": {
     "source": "Collapsar",
@@ -297,7 +297,7 @@
   },
   "advancement.singulo.echo.description": {
     "source": "Be a surviving challenger in the arena when the Echo Sentinel falls",
-    "translation": "잔향 파수꾼이 쓰러질 때 생존한 도전자로 전투 구역에 있으세요"
+    "translation": "메아리 파수꾼이 쓰러질 때 생존한 도전자로 전투 구역에 있으세요"
   },
   "advancement.singulo.echo.title": {
     "source": "Beyond the Echo",
@@ -385,7 +385,7 @@
   },
   "advancement.singulo.jet_forge.description": {
     "source": "Form an Accretion Jet Forge",
-    "translation": "강착 제트 단조로를 조립한다"
+    "translation": "강착 제트 단조로를 조립합니다"
   },
   "advancement.singulo.jet_forge.title": {
     "source": "Forging with Light",
@@ -401,7 +401,7 @@
   },
   "advancement.singulo.leviathan.description": {
     "source": "Be a surviving challenger in the arena when the Ergosphere Leviathan falls",
-    "translation": "에르고스피어 리바이어던이 쓰러질 때 생존한 도전자로 전투 구역에 있으세요"
+    "translation": "에르고구의 거대 뱀이 쓰러질 때 생존한 도전자로 전투 구역에 있으세요"
   },
   "advancement.singulo.leviathan.title": {
     "source": "It Swims the Ergosphere",
@@ -561,7 +561,7 @@
   },
   "advancement.singulo.shield.description": {
     "source": "Form a shield tower",
-    "translation": "사건의 지평선 실드 타워을 조립하세요"
+    "translation": "사건의 지평선 실드 타워를 조립하세요"
   },
   "advancement.singulo.shield.title": {
     "source": "Horizon Shield",
@@ -617,7 +617,7 @@
   },
   "advancement.singulo.warden.description": {
     "source": "Be a surviving challenger in the arena when the Horizon Warden falls",
-    "translation": "호라이즌 워든이 쓰러질 때 생존한 도전자로 전투 구역에 있으세요"
+    "translation": "지평선 감시자가 쓰러질 때 생존한 도전자로 전투 구역에 있으세요"
   },
   "advancement.singulo.warden.title": {
     "source": "Horizon Keeper",
@@ -849,43 +849,43 @@
   },
   "block.singulo.collapsar_reinforced_glass": {
     "source": "Collapsar Reinforced Glass",
-    "translation": "콜랩서 강화 유리"
+    "translation": "콜랍사 강화 유리"
   },
   "block.singulo.collapsar_reinforced_glass_slab": {
     "source": "Collapsar Reinforced Glass Slab",
-    "translation": "콜랩서 강화 유리 반 블록"
+    "translation": "콜랍사 강화 유리 반 블록"
   },
   "block.singulo.collapsar_reinforced_glass_stairs": {
     "source": "Collapsar Reinforced Glass Stairs",
-    "translation": "콜랩서 강화 유리 계단"
+    "translation": "콜랍사 강화 유리 계단"
   },
   "block.singulo.collapsar_reinforced_glass_wall": {
     "source": "Collapsar Reinforced Glass Wall",
-    "translation": "콜랩서 강화 유리 담장"
+    "translation": "콜랍사 강화 유리 담장"
   },
   "block.singulo.collapsar_reinforced_light_panel": {
     "source": "Glowing Collapsar Reinforced Panel",
-    "translation": "발광 콜랩서 강화 패널"
+    "translation": "발광 콜랍사 강화 패널"
   },
   "block.singulo.collapsar_reinforced_panel": {
     "source": "Collapsar Reinforced Panel",
-    "translation": "콜랩서 강화 패널"
+    "translation": "콜랍사 강화 패널"
   },
   "block.singulo.collapsar_reinforced_panel_slab": {
     "source": "Collapsar Reinforced Panel Slab",
-    "translation": "콜랩서 강화 패널 반 블록"
+    "translation": "콜랍사 강화 패널 반 블록"
   },
   "block.singulo.collapsar_reinforced_panel_stairs": {
     "source": "Collapsar Reinforced Panel Stairs",
-    "translation": "콜랩서 강화 패널 계단"
+    "translation": "콜랍사 강화 패널 계단"
   },
   "block.singulo.collapsar_reinforced_panel_wall": {
     "source": "Collapsar Reinforced Panel Wall",
-    "translation": "콜랩서 강화 패널 담장"
+    "translation": "콜랍사 강화 패널 담장"
   },
   "block.singulo.collapsar_star_glass": {
     "source": "Starred Collapsar Reinforced Glass",
-    "translation": "사방별 콜랩서 강화 유리"
+    "translation": "사방별 콜랍사 강화 유리"
   },
   "block.singulo.compressed_block_1": {
     "source": "Compressed Block Lv1",
@@ -1101,7 +1101,7 @@
   },
   "block.singulo.factory_controller": {
     "source": "Factory Controller",
-    "translation": "공장 제어 단말"
+    "translation": "제어 터미널"
   },
   "block.singulo.factory_conveyor": {
     "source": "Factory Conveyor",
@@ -1365,7 +1365,7 @@
   },
   "block.singulo.mixed_collapsar_glass_slab": {
     "source": "Stacked Collapsar Glass Slabs",
-    "translation": "겹친 콜랩서 유리 반 블록"
+    "translation": "겹친 콜랍사 유리 반 블록"
   },
   "block.singulo.mixed_glass_slab": {
     "source": "Stacked White and Black Glass Slabs",
@@ -2073,11 +2073,11 @@
   },
   "desc.singulo.android_armor_plate_2": {
     "source": "An Android Armor Plate reinforced with nihonium. Fitted to a guard android, it works as a chestplate (+10 armor, +4 toughness, +0.1 knockback resistance). Keeps the enchantments of the plate it was made from.",
-    "translation": "안드로이드용 장갑판에 니호늄 판을 덧댄 개량형. 호위 안드로이드에 한 장 장착하면 흉갑으로 작동한다(방어 +10, 방어 강도 +4, 밀치기 저항 +0.1). 재료로 쓴 장갑판의 마법 부여를 이어받는다."
+    "translation": "안드로이드용 장갑판에 니호늄 판을 덧댄 개량형. 호위 안드로이드에 한 장 장착하면 흉갑으로 작동합니다(방어 +10, 방어 강도 +4, 밀치기 저항 +0.1). 재료로 쓴 장갑판의 마법 부여를 이어받습니다."
   },
   "desc.singulo.android_armor_plate_3": {
     "source": "The top armor plate, reforged with collapsar. Fitted to a guard android, it works as a chestplate (+12 armor, +6 toughness, +0.25 knockback resistance). Does not burn. Keeps the enchantments of the plate it was made from.",
-    "translation": "콜랩서로 다시 단조한 최상위 장갑판. 호위 안드로이드에 한 장 장착하면 흉갑으로 작동한다(방어 +12, 방어 강도 +6, 밀치기 저항 +0.25). 불타지 않는다. 재료로 쓴 장갑판의 마법 부여를 이어받는다."
+    "translation": "콜랍사로 다시 단조한 최상위 장갑판. 호위 안드로이드에 한 장 장착하면 흉갑으로 작동합니다(방어 +12, 방어 강도 +6, 밀치기 저항 +0.25). 불타지 않습니다. 재료로 쓴 장갑판의 마법 부여를 이어받습니다."
   },
   "desc.singulo.android_backpack_upgrade": {
     "source": "Fitted to a guard android, it adds 12 inventory slots (2 rows of 6). The android wears it on its back. Used to make the Reinforced Backpack (18 slots) and the Large Backpack (24 slots).",
@@ -2149,11 +2149,11 @@
   },
   "desc.singulo.android_charger_2": {
     "source": "An improved Android Wireless Charger. Holds 150 full android charges and charges androids that ran out of power twice as fast, from up to 8 blocks away. Right-click a block that outputs power to charge it.",
-    "translation": "안드로이드 무선 충전기의 개량형. 안드로이드 완충 150회분을 저장하며, 전력이 떨어진 안드로이드를 2배 속도로 최대 8블록 떨어진 채 충전한다. 전력을 내보내는 블록을 우클릭하면 충전된다."
+    "translation": "안드로이드 무선 충전기의 개량형. 안드로이드 완충 150회분을 저장하며, 전력이 떨어진 안드로이드를 2배 속도로 최대 8블록 떨어진 채 충전합니다. 전력을 내보내는 블록을 우클릭하면 충전됩니다."
   },
   "desc.singulo.android_charger_3": {
     "source": "The top wireless charger, housed in collapsar. Holds 800 full android charges and charges four times as fast from up to 16 blocks away. It also tops up your androids within 16 blocks once they drop below half, without interrupting their work or fights (the power comes out of the charger).",
-    "translation": "콜랩서 외장에 담은 최상위 무선 충전기. 안드로이드 완충 800회분을 저장하며, 4배 속도로 최대 16블록 떨어진 곳까지 충전한다. 또한 16블록 안의 내 안드로이드의 충전량이 절반 아래로 떨어지면, 작업이나 전투를 멈추게 하지 않고 조금씩 급전한다(사용한 만큼 충전기에서 줄어든다)."
+    "translation": "콜랍사 외장에 담은 최상위 무선 충전기. 안드로이드 완충 800회분을 저장하며, 4배 속도로 최대 16블록 떨어진 곳까지 충전합니다. 또한 16블록 안의 내 안드로이드의 충전량이 절반 아래로 떨어지면, 작업이나 전투를 멈추게 하지 않고 조금씩 급전합니다(사용한 만큼 충전기에서 줄어듭니다)."
   },
   "desc.singulo.android_delivery_port": {
     "source": "Androids bring finished orders here (choose it as the destination when ordering). A 27-slot box you can name in its screen; it moves its contents into adjacent chests by itself.",
@@ -2229,7 +2229,7 @@
   },
   "desc.singulo.android_glasses": {
     "source": "Square glasses for an android, with clear light-blue lenses. Goes in the head slot of the decoration page. Dye the frames with dyes on a crafting table.",
-    "translation": "안드로이드의 눈에 씌우는 네모난 안경(렌즈는 하늘색으로 비친다). 장식 페이지의 머리 칸에 단다. 염료와 함께 제작대에서 염색할 수 있다(테의 색)."
+    "translation": "안드로이드의 눈에 씌우는 네모난 안경(렌즈는 하늘색으로 비칩니다). 장식 페이지의 머리 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다(테의 색)."
   },
   "desc.singulo.android_hair_flower": {
     "source": "A flower hair ornament worn on the right side of an android's head. Goes in the decoration page. Dye it with dyes on a crafting table.",
@@ -2253,11 +2253,11 @@
   },
   "desc.singulo.android_memory_axe": {
     "source": "A compact crystal memory holding the design of the Axe Android prototyped in the underground android laboratory. Dropped by the laboratory overseer. Put it in an Android Assembly Station to print that design (it is not used up).",
-    "translation": "지하 안드로이드 연구소에서 시제작된 도끼형 안드로이드의 설계를 담은 소형 크리스털 메모리. 연구소의 총괄 AI를 쓰러뜨리면 얻을 수 있다. 안드로이드 조립 스테이션에 넣으면 그 형을 인쇄할 수 있다(소모되지 않음)."
+    "translation": "지하 안드로이드 연구소에서 시제작된 도끼형 안드로이드의 설계를 담은 소형 크리스털 메모리. 연구소의 총괄 AI를 쓰러뜨리면 얻을 수 있습니다. 안드로이드 조립 스테이션에 넣으면 그 형을 인쇄할 수 있습니다(소모되지 않음)."
   },
   "desc.singulo.android_memory_bit": {
     "source": "A compact crystal memory holding the design of the Bit Android prototyped in the underground android laboratory. Dropped by the laboratory overseer. Put it in an Android Assembly Station to print that design (it is not used up).",
-    "translation": "지하 안드로이드 연구소에서 시제작된 비트형 안드로이드의 설계를 담은 소형 크리스털 메모리. 연구소의 총괄 AI를 쓰러뜨리면 얻을 수 있다. 안드로이드 조립 스테이션에 넣으면 그 형을 인쇄할 수 있다(소모되지 않음)."
+    "translation": "지하 안드로이드 연구소에서 시제작된 비트형 안드로이드의 설계를 담은 소형 크리스털 메모리. 연구소의 총괄 AI를 쓰러뜨리면 얻을 수 있습니다. 안드로이드 조립 스테이션에 넣으면 그 형을 인쇄할 수 있습니다(소모되지 않음)."
   },
   "desc.singulo.android_memory_blade": {
     "source": "A compact crystal memory with a reader, holding the design of the Blade Android. Put it in an Android Assembly Station to print that design (it is not used up).",
@@ -2265,15 +2265,15 @@
   },
   "desc.singulo.android_memory_gunner": {
     "source": "A compact crystal memory holding the design of the Gunner Android. Light keeps flowing through its crystal. Put it in an Android Assembly Station to print that design (it is not used up).",
-    "translation": "사격형 안드로이드의 설계를 기록한 소형 크리스털 메모리. 결정 속을 빛이 계속 흐르고 있다. 안드로이드 조립 스테이션에 넣으면 그 형을 인쇄할 수 있다 (줄어들지 않음)."
+    "translation": "사격형 안드로이드의 설계를 기록한 소형 크리스털 메모리. 결정 속을 빛이 계속 흐르고 있습니다. 안드로이드 조립 스테이션에 넣으면 그 형을 인쇄할 수 있습니다 (줄어들지 않음)."
   },
   "desc.singulo.android_memory_katana": {
     "source": "A compact crystal memory holding the design of the Katana Android. Now and then a crimson slash cuts through its crystal. Put it in an Android Assembly Station to print that design (it is not used up).",
-    "translation": "카타나형 안드로이드의 설계를 기록한 소형 크리스털 메모리. 결정 속을 이따금 붉은 참격선이 스쳐 지나간다. 안드로이드 조립 스테이션에 넣으면 그 형을 인쇄할 수 있다 (줄어들지 않음)."
+    "translation": "카타나형 안드로이드의 설계를 기록한 소형 크리스털 메모리. 결정 속을 이따금 붉은 참격선이 스쳐 지나갑니다. 안드로이드 조립 스테이션에 넣으면 그 형을 인쇄할 수 있습니다 (줄어들지 않음)."
   },
   "desc.singulo.android_memory_medic": {
     "source": "A compact crystal memory holding the design of the Medic Android. A mint cross of light slowly pulses inside its crystal. Defeating a commander at wave 10 or later in a base defense puts one into the beacon's reward slots, once per defense. Put it in an Android Assembly Station to print that design (it is not used up).",
-    "translation": "지원형 안드로이드의 설계를 기록한 소형 크리스털 메모리. 결정 속에서 민트빛 십자가 천천히 맥동한다. 거점 방어전의 10웨이브 이후에 지휘관을 쓰러뜨리면, 방어전마다 1개가 비콘의 보상 칸에 들어간다. 안드로이드 조립 스테이션에 넣으면 그 형을 출력할 수 있다(소모되지 않음)."
+    "translation": "지원형 안드로이드의 설계를 기록한 소형 크리스털 메모리. 결정 속에서 민트빛 십자가 천천히 맥동합니다. 거점 방어전의 10웨이브 이후에 지휘관을 쓰러뜨리면, 방어전마다 1개가 비콘의 보상 칸에 들어갑니다. 안드로이드 조립 스테이션에 넣으면 그 형을 출력할 수 있습니다(소모되지 않음)."
   },
   "desc.singulo.android_memory_saber": {
     "source": "A compact crystal memory with a reader, holding the design of the Saber Android. Put it in an Android Assembly Station to print that design (it is not used up).",
@@ -2281,11 +2281,11 @@
   },
   "desc.singulo.android_memory_shift": {
     "source": "A compact crystal memory holding the design of the Shift Android, the Nine Tails' tail design copied into a single tail. A pale foxfire circles inside its crystal. Found the first time an Android Hangar's cache is opened. Put it in an Android Assembly Station to print that design (it is not used up).",
-    "translation": "전환형 안드로이드의 설계를 기록한 소형 크리스털 메모리. 구미호의 꼬리 구조를 꼬리 하나에 옮긴 것으로, 결정 속을 푸르스름한 여우불이 돈다. 기체 격납고의 보관고를 처음 열면 얻는다. 안드로이드 조립 스테이션에 넣으면 그 형을 출력할 수 있다(소모되지 않음)."
+    "translation": "전환형 안드로이드의 설계를 기록한 소형 크리스털 메모리. 구미호의 꼬리 구조를 꼬리 하나에 옮긴 것으로, 결정 속을 푸르스름한 여우불이 돕니다. 기체 격납고의 보관고를 처음 열면 얻습니다. 안드로이드 조립 스테이션에 넣으면 그 형을 출력할 수 있습니다(소모되지 않음)."
   },
   "desc.singulo.android_memory_spark": {
     "source": "A compact crystal memory holding the design of the Spark Android. Now and then forked lightning flickers through its crystal. Put it in an Android Assembly Station to print that design (it is not used up).",
-    "translation": "방전형 안드로이드의 설계를 기록한 소형 크리스털 메모리. 결정 속을 갈라진 전광이 이따금 스친다. 안드로이드 조립 스테이션에 넣으면 그 형을 출력할 수 있다(소모되지 않음)."
+    "translation": "방전형 안드로이드의 설계를 기록한 소형 크리스털 메모리. 결정 속을 갈라진 전광이 이따금 스칩니다. 안드로이드 조립 스테이션에 넣으면 그 형을 출력할 수 있습니다(소모되지 않음)."
   },
   "desc.singulo.android_memory_whip": {
     "source": "A compact crystal memory with a reader, holding the design of the Whip Android. Put it in an Android Assembly Station to print that design (it is not used up).",
@@ -2349,7 +2349,7 @@
   },
   "desc.singulo.android_teacup": {
     "source": "A teacup an android holds while idle. Goes in the decoration page. Dye it with dyes on a crafting table. Right-click to place it as a cup on a saucer; it keeps its color and comes back when broken.",
-    "translation": "대기 중인 안드로이드가 손에 드는 찻잔. 장식 페이지의 칸에 장착한다. 염료와 함께 제작대에서 염색할 수 있다. 우클릭하면 받침 접시에 놓인 찻잔으로 설치할 수 있다(염색한 색 그대로, 부수면 돌아온다)."
+    "translation": "대기 중인 안드로이드가 손에 드는 찻잔. 장식 페이지의 칸에 장착합니다. 염료와 함께 제작대에서 염색할 수 있습니다. 우클릭하면 받침 접시에 놓인 찻잔으로 설치할 수 있습니다(염색한 색 그대로, 부수면 돌아옵니다)."
   },
   "desc.singulo.android_transfer_upgrade": {
     "source": "Fitted in an Android Assembly Station's upgrade slot, an android that falls or is dismantled sends its inventory (repair kits, armor plate, upgrades and carried items) to the station instead of dropping it, and the next android it prints carries it.",
@@ -2373,15 +2373,15 @@
   },
   "desc.singulo.android_weapon_module": {
     "source": "Fitted to a guard android weapon module slot, raises the damage of all its moves by 30%. Takes sword enchantments (Sharpness, Smite, Bane of Arthropods, Fire Aspect, Knockback, Looting), which apply to all of its attacks.",
-    "translation": "호위 안드로이드의 무장 모듈 칸에 장착하면 모든 기술의 피해가 30% 오른다. 검 마법 부여(날카로움, 강타, 살충, 발화, 밀치기, 약탈)를 붙일 수 있으며, 안드로이드의 모든 공격에 적용된다."
+    "translation": "호위 안드로이드의 무장 모듈 칸에 장착하면 모든 기술의 피해가 30% 오릅니다. 검 마법 부여(날카로움, 강타, 살충, 발화, 밀치기, 약탈)를 붙일 수 있으며, 안드로이드의 모든 공격에 적용됩니다."
   },
   "desc.singulo.android_weapon_module_2": {
     "source": "An improved Output Amplifier. Raises the damage of all moves by 60%. Keeps the enchantments of the amplifier it was made from.",
-    "translation": "출력 증폭기의 개량형. 모든 기술의 피해가 60% 오른다. 재료로 쓴 출력 증폭기의 마법 부여를 이어받는다."
+    "translation": "출력 증폭기의 개량형. 모든 기술의 피해가 60% 오릅니다. 재료로 쓴 출력 증폭기의 마법 부여를 이어받습니다."
   },
   "desc.singulo.android_weapon_module_3": {
     "source": "The top Output Amplifier, built around a collapsar core. Doubles the damage of all moves. Does not burn. Keeps the enchantments of the amplifier it was made from.",
-    "translation": "콜랩서 코어를 담은 최상위 출력 증폭기. 모든 기술의 피해가 2배가 된다. 불타지 않는다. 재료로 쓴 출력 증폭기의 마법 부여를 이어받는다."
+    "translation": "콜랍사 코어를 담은 최상위 출력 증폭기. 모든 기술의 피해가 2배가 됩니다. 불타지 않습니다. 재료로 쓴 출력 증폭기의 마법 부여를 이어받습니다."
   },
   "desc.singulo.android_witch_hat": {
     "source": "A pointed hat with a bent tip. Goes in the head slot of the decoration page. Dye it with dyes on a crafting table.",
@@ -2401,7 +2401,7 @@
   },
   "desc.singulo.anomaly_emitter": {
     "source": "A plate set into the floors of the Final Lab antechamber. It fills the space above it (5×7×5) with a field: lift raises you, heavy pulls you down faster and slows you, slow applies Slowness and Mining Fatigue, and fast grants Speed and Haste. Fields affect enemies too. Unbreakable.",
-    "translation": "최종 실험 시설 전실의 바닥에 박힌 판. 위쪽 공간(5×7×5)에 장을 펼친다. 부양장은 몸을 들어 올리고, 중력장은 더 빨리 떨어지게 하며 움직임을 둔하게 한다. 지연장은 구속과 채굴 피로를, 가속장은 신속과 성급함을 준다. 적에게도 효과가 있다. 파괴할 수 없다."
+    "translation": "최종 실험 시설 전실의 바닥에 박힌 판. 위쪽 공간(5×7×5)에 장을 펼칩니다. 부양장은 몸을 들어 올리고, 중력장은 더 빨리 떨어지게 하며 움직임을 둔하게 합니다. 지연장은 구속과 채굴 피로를, 가속장은 신속과 성급함을 줍니다. 적에게도 효과가 있습니다. 파괴할 수 없습니다."
   },
   "desc.singulo.anomaly_sample": {
     "source": "A restored anomaly sample.",
@@ -2465,11 +2465,11 @@
   },
   "desc.singulo.battery_fluid_capsule": {
     "source": "A fluid capsule with a battery. Reaches 760 blocks.",
-    "translation": "배터리를 단 유체 캡슐. 760블록까지 닿는다."
+    "translation": "배터리를 단 유체 캡슐. 760블록까지 닿습니다."
   },
   "desc.singulo.battery_packing_crate": {
     "source": "A packing crate with an extra battery. Reaches up to 760 blocks.",
-    "translation": "배터리를 더한 포장 상자. 760블록까지 닿는다."
+    "translation": "배터리를 더한 포장 상자. 760블록까지 닿습니다."
   },
   "desc.singulo.beam_turret": {
     "source": "A powered turret. Every second it fires a particle beam at the nearest visible enemy within 20 blocks (4,000 FE per shot). It never targets guard androids or tamed animals, and it works outside defenses and on other mods' enemies too.",
@@ -2621,7 +2621,7 @@
   },
   "desc.singulo.casimir_cavity_wall": {
     "source": "Vessel wall; any can be swapped for an I/O port.",
-    "translation": "카시미르 공동의 외장. 어떤 용기 벽이든 멀티블록 입출력 포트로 교체할 수 있습니다."
+    "translation": "카시미르 공동의 외장. 어느 칸이든 입출력 포트로 바꿀 수 있습니다."
   },
   "desc.singulo.casimir_cavity_window": {
     "source": "Middle of each side; shows the vacuum between the mirrors.",
@@ -2661,7 +2661,7 @@
   },
   "desc.singulo.collapsar_billet": {
     "source": "Netherite wrapped in a degenerate-matter shell and soaked with jet condensate. Forge it in the Accretion Jet Forge to make a Collapsar Ingot.",
-    "translation": "네더라이트를 축퇴 물질 껍질로 감싸고 제트 응축물을 스며들게 한 단조 전 소재. 강착 제트 단조로에서 단조하면 콜랍사 주괴가 된다."
+    "translation": "네더라이트를 축퇴 물질 껍질로 감싸고 제트 응축물을 스며들게 한 단조 전 소재. 강착 제트 단조로에서 단조하면 콜랍사 주괴가 됩니다."
   },
   "desc.singulo.collapsar_ingot": {
     "source": "Forged in a black hole jet. Used for Collapsar Lining, the Event Horizon Vault and the Wormhole Drone Beacon. Common tag: c:ingots/collapsar.",
@@ -2669,7 +2669,7 @@
   },
   "desc.singulo.collapsar_lining": {
     "source": "A plate for casing positions on processing multiblocks (Degenerate Compactor, Casimir Cavity, Cryogenic Cooling Tower). Each one speeds processing by 5%, up to 2× at 20. The Holo Projector shows where it fits in gold.",
-    "translation": "가공 멀티블록(축퇴 압축로, 카시미르 공동, 극저온 냉각탑)의 외장판 자리에 놓는 판. 1장마다 가공이 5% 빨라지며 20장이면 2배. 놓을 수 있는 자리는 홀로그램 투영기가 금색으로 보여 준다."
+    "translation": "가공 멀티블록(축퇴 압축로, 카시미르 공동, 극저온 냉각탑)의 외장판 자리에 놓는 판. 1장마다 가공이 5% 빨라지며 20장이면 2배. 놓을 수 있는 자리는 홀로그램 투영기가 금색으로 보여 줍니다."
   },
   "desc.singulo.collapsar_parallel_cassette": {
     "source": "Put it in the right-hand slot of the Jet Forge screen, or use it on any part of the forge, to process multiple batches of the same recipe together. The count is locked at the start; materials, coolant and power scale with it.",
@@ -2677,43 +2677,43 @@
   },
   "desc.singulo.collapsar_reinforced_glass": {
     "source": "A purplish black see-through glass woven with collapsar. Explosions barely affect it, and neither the Wither nor the Ender Dragon can break it. Mine it with a diamond pickaxe or better.",
-    "translation": "콜랩서를 엮어 넣은 보랏빛 검은 투명 유리입니다. 폭발로는 거의 부서지지 않고, 위더와 엔더 드래곤도 부수지 못합니다. 다이아몬드 이상의 곡괭이로 캡니다."
+    "translation": "콜랍사를 엮어 넣은 보랏빛 검은 투명 유리입니다. 폭발로는 거의 부서지지 않고, 위더와 엔더 드래곤도 부수지 못합니다. 다이아몬드 이상의 곡괭이로 캡니다."
   },
   "desc.singulo.collapsar_reinforced_glass_slab": {
     "source": "A half-height Collapsar Reinforced Glass. Two make a full block.",
-    "translation": "높이가 절반인 콜랩서 강화 유리입니다. 두 개를 겹치면 한 블록이 됩니다."
+    "translation": "높이가 절반인 콜랍사 강화 유리입니다. 두 개를 겹치면 한 블록이 됩니다."
   },
   "desc.singulo.collapsar_reinforced_glass_stairs": {
     "source": "Stairs made from Collapsar Reinforced Glass.",
-    "translation": "콜랩서 강화 유리로 만든 계단입니다."
+    "translation": "콜랍사 강화 유리로 만든 계단입니다."
   },
   "desc.singulo.collapsar_reinforced_glass_wall": {
     "source": "A Collapsar Reinforced Glass wall that connects like a fence.",
-    "translation": "콜랩서 강화 유리 재질의 담장으로, 울타리처럼 옆과 이어집니다."
+    "translation": "콜랍사 강화 유리 재질의 담장으로, 울타리처럼 옆과 이어집니다."
   },
   "desc.singulo.collapsar_reinforced_light_panel": {
     "source": "A Collapsar Reinforced Panel that glows brightly (light 15). Explosions barely affect it, and neither the Wither nor the Ender Dragon can break it. Mine it with a diamond pickaxe or better.",
-    "translation": "밝게 빛나는 콜랩서 강화 패널(밝기 15)입니다. 폭발로는 거의 부서지지 않고, 위더와 엔더 드래곤도 부수지 못합니다. 다이아몬드 이상의 곡괭이로 캡니다."
+    "translation": "밝게 빛나는 콜랍사 강화 패널(밝기 15)입니다. 폭발로는 거의 부서지지 않고, 위더와 엔더 드래곤도 부수지 못합니다. 다이아몬드 이상의 곡괭이로 캡니다."
   },
   "desc.singulo.collapsar_reinforced_panel": {
     "source": "A purplish black panel woven with collapsar. Explosions barely affect it, and neither the Wither nor the Ender Dragon can break it. Mine it slowly with a diamond pickaxe or better.",
-    "translation": "콜랩서를 엮어 넣은 보랏빛 검은 패널입니다. 폭발로는 거의 부서지지 않고, 위더와 엔더 드래곤도 부수지 못합니다. 다이아몬드 이상의 곡괭이로 오래 걸려 캡니다."
+    "translation": "콜랍사를 엮어 넣은 보랏빛 검은 패널입니다. 폭발로는 거의 부서지지 않고, 위더와 엔더 드래곤도 부수지 못합니다. 다이아몬드 이상의 곡괭이로 오래 걸려 캡니다."
   },
   "desc.singulo.collapsar_reinforced_panel_slab": {
     "source": "A half-height Collapsar Reinforced Panel. Two make a full block.",
-    "translation": "높이가 절반인 콜랩서 강화 패널입니다. 두 개를 겹치면 한 블록이 됩니다."
+    "translation": "높이가 절반인 콜랍사 강화 패널입니다. 두 개를 겹치면 한 블록이 됩니다."
   },
   "desc.singulo.collapsar_reinforced_panel_stairs": {
     "source": "Stairs made from Collapsar Reinforced Panel.",
-    "translation": "콜랩서 강화 패널로 만든 계단입니다."
+    "translation": "콜랍사 강화 패널로 만든 계단입니다."
   },
   "desc.singulo.collapsar_reinforced_panel_wall": {
     "source": "A Collapsar Reinforced Panel wall that connects like a fence.",
-    "translation": "콜랩서 강화 패널 재질의 담장으로, 울타리처럼 옆과 이어집니다."
+    "translation": "콜랍사 강화 패널 재질의 담장으로, 울타리처럼 옆과 이어집니다."
   },
   "desc.singulo.collapsar_star_glass": {
     "source": "Collapsar Reinforced Glass with a four-pointed star. Proof against the Wither and explosions.",
-    "translation": "사방별 무늬가 들어간 콜랩서 강화 유리입니다. 위더에도 폭발에도 부서지지 않습니다."
+    "translation": "사방별 무늬가 들어간 콜랍사 강화 유리입니다. 위더에도 폭발에도 부서지지 않습니다."
   },
   "desc.singulo.compressed_block_1": {
     "source": "Nine units of mass pressed together. The start of the compression chain.",
@@ -2897,7 +2897,7 @@
   },
   "desc.singulo.degenerate_compactor_plate": {
     "source": "Plating; any plate can be swapped for an I/O port.",
-    "translation": "축퇴 압축로의 외장. 어떤 장갑판이든 멀티블록 입출력 포트로 교체할 수 있습니다."
+    "translation": "축퇴 압축로의 외장. 어느 칸이든 입출력 포트로 바꿀 수 있습니다."
   },
   "desc.singulo.degenerate_compactor_ram": {
     "source": "Top centre; hammers down onto the anvil.",
@@ -2989,39 +2989,39 @@
   },
   "desc.singulo.drag_brake": {
     "source": "A brake at the end of each section of the outer ring of the Sunken Reactor Sector. Pull it to stop the frame-drag floor of that section for good. Unbreakable.",
-    "translation": "가라앉은 노심 구획 외곽 회랑의 각 구역 끝에 있는 제동기. 내리면 그 구역의 회전류 바닥이 영구히 멈춘다. 파괴할 수 없다."
+    "translation": "가라앉은 노심 구획 외곽 회랑의 각 구역 끝에 있는 제동기. 내리면 그 구역의 회전류 바닥이 영구히 멈춥니다. 파괴할 수 없습니다."
   },
   "desc.singulo.drain_module": {
     "source": "In the weapon module slot, the android recovers health equal to a tenth of the damage it deals.",
-    "translation": "무장 모듈 칸에 장착하면 준 피해의 1할만큼 안드로이드의 체력이 회복된다."
+    "translation": "무장 모듈 칸에 장착하면 준 피해의 1할만큼 안드로이드의 체력이 회복됩니다."
   },
   "desc.singulo.drone_kit": {
     "source": "A set of parts and shell plates. A Drone Station uses one each time it prints a cargo drone.",
-    "translation": "부품과 외장판 한 벌. 드론 스테이션이 수송 드론을 1대 출력할 때마다 1개 사용한다."
+    "translation": "부품과 외장판 한 벌. 드론 스테이션이 수송 드론을 1대 출력할 때마다 1개 사용합니다."
   },
   "desc.singulo.drone_memory": {
     "source": "A crystal memory smaller than an android’s, holding the design of a four-rotor cargo drone (rotor type). Put it in a Drone Station to print rotor drones (it is not used up). Dropped by guard docks in any facility.",
-    "translation": "네 개의 로터로 나는 수송 드론(로터형)의 설계를 기록한, 안드로이드용보다 작은 크리스털 메모리. 드론 스테이션에 넣으면 로터형 드론을 출력할 수 있다(소모되지 않음). 모든 시설의 가드 독에서 나온다."
+    "translation": "네 개의 로터로 나는 수송 드론(로터형)의 설계를 기록한, 안드로이드용보다 작은 크리스털 메모리. 드론 스테이션에 넣으면 로터형 드론을 출력할 수 있습니다(소모되지 않음). 모든 시설의 가드 독에서 나옵니다."
   },
   "desc.singulo.drone_memory_gravity": {
     "source": "The design of a cargo drone that floats on an anti-gravity field. Put it in a Drone Station to print drones whose four bits carry crates on tractor beams (1.25× the rotor type’s speed). It is not used up. Rarely dropped by guard docks in the Culture Facility and the Underground Android Laboratory.",
-    "translation": "반중력장으로 떠다니는 운송 드론의 설계. 드론 스테이션에 넣으면 네 개의 비트가 견인 광선으로 상자를 나르는 반중력형 드론(로터형 속도의 1.25배)을 프린트한다. 소모되지 않는다. 봉쇄 배양 시설과 지하 안드로이드 연구소의 가드 독에서 드물게 나온다."
+    "translation": "반중력장으로 떠다니는 운송 드론의 설계. 드론 스테이션에 넣으면 네 개의 비트가 견인 광선으로 상자를 나르는 반중력형 드론(로터형 속도의 1.25배)을 프린트합니다. 소모되지 않습니다. 봉쇄 배양 시설과 지하 안드로이드 연구소의 가드 독에서 드물게 나옵니다."
   },
   "desc.singulo.drone_memory_jet": {
     "source": "The design of a cargo drone with twin jets. Put it in a Drone Station to print the fastest drones (1.6× the rotor type). It is not used up. Dropped by guard docks in the Research Building and higher facilities.",
-    "translation": "쌍발 제트로 나는 운송 드론의 설계. 드론 스테이션에 넣으면 가장 빠른 제트형 드론(로터형의 1.6배)을 프린트한다. 소모되지 않는다. 연구동 이상의 시설의 가드 독에서 나온다."
+    "translation": "쌍발 제트로 나는 운송 드론의 설계. 드론 스테이션에 넣으면 가장 빠른 제트형 드론(로터형의 1.6배)을 프린트합니다. 소모되지 않습니다. 연구동 이상의 시설의 가드 독에서 나옵니다."
   },
   "desc.singulo.drone_phase_upgrade": {
     "source": "Put it in the slot inside a Drone Station’s frame (below the Production Upgrades) to let its drones take shortcuts straight through walls and roofs. They glow violet while passing through.",
-    "translation": "드론 스테이션 틀 안의 칸(생산 업그레이드 아래)에 넣으면, 그 스테이션의 드론이 벽과 지붕을 통과해 곧장 지름길로 난다. 통과할 때 보라색으로 빛난다."
+    "translation": "드론 스테이션 틀 안의 칸(생산 업그레이드 아래)에 넣으면, 그 스테이션의 드론이 벽과 지붕을 통과해 곧장 지름길로 납니다. 통과할 때 보라색으로 빛납니다."
   },
   "desc.singulo.drone_port": {
     "source": "Put in an empty packing crate and cargo, choose a destination (another port with the same owner) and send: it packs the cargo, pays the power and calls a nearby drone. The roof hatch opens and the crate is handed up. Arriving crates are unpacked automatically. Power: 2,000 FE plus 50 FE per block. It can also auto-send to a set destination once cargo reaches a threshold. Drones find their way around walls through open space.",
-    "translation": "빈 포장 상자와 화물을 넣고 목적지(같은 소유자의 다른 포트)를 골라 발송하면, 화물을 포장하고 전력을 지불한 뒤 근처의 드론을 부른다. 천장 해치가 열리고 상자가 드론에게 건네진다. 도착한 상자는 자동으로 풀린다. 전력: 2,000 FE + 1블록당 50 FE. 화물이 정한 양만큼 쌓이면 등록한 목적지로 자동 발송할 수도 있다. 드론은 벽을 피해 빈 곳으로 날아온다."
+    "translation": "빈 포장 상자와 화물을 넣고 목적지(같은 소유자의 다른 포트)를 골라 발송하면, 화물을 포장하고 전력을 지불한 뒤 근처의 드론을 부릅니다. 천장 해치가 열리고 상자가 드론에게 건네집니다. 도착한 상자는 자동으로 풀립니다. 전력: 2,000 FE + 1블록당 50 FE. 화물이 정한 양만큼 쌓이면 등록한 목적지로 자동 발송할 수도 있습니다. 드론은 벽을 피해 빈 곳으로 날아옵니다."
   },
   "desc.singulo.drone_station": {
     "source": "Prints cargo drones of its memory’s type (rotor, jet or anti-gravity) from a Drone Crystal Memory, Drone Kits and power (20,000 FE each; each Production Upgrade adds one, up to 3). Drones wait above it and carry cargo for Drone Ports within 64 blocks. A Phase Shift Upgrade lets them fly through walls, and a Shield Permit on the right rail limits who can use it.",
-    "translation": "드론 크리스털 메모리, 드론 키트, 전력으로 메모리 종류(로터·제트·반중력)의 수송 드론을 출력한다(1대 20,000 FE, 생산 업그레이드 1장마다 1대 늘어 최대 3대). 드론은 위에서 대기하다가 64블록 안의 드론 포트에 불려 화물을 나른다. 위상 투과 업그레이드로 벽을 통과해 날고, 오른쪽 레일의 보호막 허가증으로 사용할 수 있는 사람을 제한한다."
+    "translation": "드론 크리스털 메모리, 드론 키트, 전력으로 메모리 종류(로터·제트·반중력)의 수송 드론을 출력합니다(1대 20,000 FE, 생산 업그레이드 1장마다 1대 늘어 최대 3대). 드론은 위에서 대기하다가 64블록 안의 드론 포트에 불려 화물을 나릅니다. 위상 투과 업그레이드로 벽을 통과해 날고, 오른쪽 레일의 보호막 허가증으로 사용할 수 있는 사람을 제한합니다."
   },
   "desc.singulo.echo_chapter": {
     "source": "A passage of records left behind when the Awakened Echo Sentinel unravels. It looks like part of a page. Bound with other chapters, it might be readable.",
@@ -3083,13 +3083,29 @@
     "source": "Right-click to point at the nearest ruin of the chosen kind. Sneak-use to change the kind.",
     "translation": "우클릭하면 선택한 종류 중 가장 가까운 폐허를 가리킵니다. 웅크린 채 사용하면 종류를 바꿉니다."
   },
+  "desc.singulo.facility_imprinter_2": {
+    "source": "Creates a facility that never generated because its chunks were made by an older version, once, at the spot where the current version would have placed it. Can imprint: Research Building. Use it in the air to find the nearest spot where the selected facility is missing; it shows the coordinates and a light pillar there while held. Sneak-use in the air to choose the facility. Use it on a block within 4 blocks of the pillar to see the area it would overwrite, then sneak-use it again within 30 seconds to overwrite the terrain, builds and inventories there and create the facility (this cannot be undone). Each spot works only once.",
+    "translation": "이전 버전에서 만들어진 청크 때문에 생성되지 않은 시설을, 현재 버전이라면 생성되었을 원래 자리에 한 번만 생성합니다. 생성 가능한 시설: 연구동. 허공에 사용하면 선택한 시설이 생성되지 않은 가장 가까운 자리를 찾아 좌표를 알려 주고, 들고 있는 동안 그곳에 빛 기둥이 섭니다. 허공에 웅크린 채 사용하면 시설을 바꿉니다. 빛 기둥에서 4블록 이내의 블록에 사용하면 덮어쓸 범위를 경고하고, 30초 안에 웅크린 채 다시 사용하면 그 범위의 지형, 건축물, 보관함을 덮어쓰고 시설을 생성합니다(되돌릴 수 없습니다). 같은 자리에서는 한 번만 쓸 수 있습니다."
+  },
+  "desc.singulo.facility_imprinter_3": {
+    "source": "Creates a facility that never generated because its chunks were made by an older version, once, at the spot where the current version would have placed it. Can imprint: Research Building, Culture Facility, Underground Android Laboratory. Use it in the air to find the nearest spot where the selected facility is missing; it shows the coordinates and a light pillar there while held. Sneak-use in the air to choose the facility. Use it on a block within 4 blocks of the pillar to see the area it would overwrite, then sneak-use it again within 30 seconds to overwrite the terrain, builds and inventories there and create the facility (this cannot be undone). Each spot works only once.",
+    "translation": "이전 버전에서 만들어진 청크 때문에 생성되지 않은 시설을, 현재 버전이라면 생성되었을 원래 자리에 한 번만 생성합니다. 생성 가능한 시설: 연구동, 봉쇄 배양 시설, 지하 안드로이드 연구소. 허공에 사용하면 선택한 시설이 생성되지 않은 가장 가까운 자리를 찾아 좌표를 알려 주고, 들고 있는 동안 그곳에 빛 기둥이 섭니다. 허공에 웅크린 채 사용하면 시설을 바꿉니다. 빛 기둥에서 4블록 이내의 블록에 사용하면 덮어쓸 범위를 경고하고, 30초 안에 웅크린 채 다시 사용하면 그 범위의 지형, 건축물, 보관함을 덮어쓰고 시설을 생성합니다(되돌릴 수 없습니다). 같은 자리에서는 한 번만 쓸 수 있습니다."
+  },
+  "desc.singulo.facility_imprinter_4": {
+    "source": "Creates a facility that never generated because its chunks were made by an older version, once, at the spot where the current version would have placed it. Can imprint: Research Building, Culture Facility, Underground Android Laboratory, Final Lab, Android Hangar. Use it in the air to find the nearest spot where the selected facility is missing; it shows the coordinates and a light pillar there while held. Sneak-use in the air to choose the facility. Use it on a block within 4 blocks of the pillar to see the area it would overwrite, then sneak-use it again within 30 seconds to overwrite the terrain, builds and inventories there and create the facility (this cannot be undone). Each spot works only once.",
+    "translation": "이전 버전에서 만들어진 청크 때문에 생성되지 않은 시설을, 현재 버전이라면 생성되었을 원래 자리에 한 번만 생성합니다. 생성 가능한 시설: 연구동, 봉쇄 배양 시설, 지하 안드로이드 연구소, 최종 실험 시설, 기체 격납고. 허공에 사용하면 선택한 시설이 생성되지 않은 가장 가까운 자리를 찾아 좌표를 알려 주고, 들고 있는 동안 그곳에 빛 기둥이 섭니다. 허공에 웅크린 채 사용하면 시설을 바꿉니다. 빛 기둥에서 4블록 이내의 블록에 사용하면 덮어쓸 범위를 경고하고, 30초 안에 웅크린 채 다시 사용하면 그 범위의 지형, 건축물, 보관함을 덮어쓰고 시설을 생성합니다(되돌릴 수 없습니다). 같은 자리에서는 한 번만 쓸 수 있습니다."
+  },
+  "desc.singulo.facility_imprinter_5": {
+    "source": "Creates a facility that never generated because its chunks were made by an older version, once, at the spot where the current version would have placed it. Can imprint: Research Building, Culture Facility, Underground Android Laboratory, Final Lab, Android Hangar, Sunken Reactor Sector. Use it in the air to find the nearest spot where the selected facility is missing; it shows the coordinates and a light pillar there while held. Sneak-use in the air to choose the facility. Use it on a block within 4 blocks of the pillar to see the area it would overwrite, then sneak-use it again within 30 seconds to overwrite the terrain, builds and inventories there and create the facility (this cannot be undone). Each spot works only once.",
+    "translation": "이전 버전에서 만들어진 청크 때문에 생성되지 않은 시설을, 현재 버전이라면 생성되었을 원래 자리에 한 번만 생성합니다. 생성 가능한 시설: 연구동, 봉쇄 배양 시설, 지하 안드로이드 연구소, 최종 실험 시설, 기체 격납고, 가라앉은 노심 구획. 허공에 사용하면 선택한 시설이 생성되지 않은 가장 가까운 자리를 찾아 좌표를 알려 주고, 들고 있는 동안 그곳에 빛 기둥이 섭니다. 허공에 웅크린 채 사용하면 시설을 바꿉니다. 빛 기둥에서 4블록 이내의 블록에 사용하면 덮어쓸 범위를 경고하고, 30초 안에 웅크린 채 다시 사용하면 그 범위의 지형, 건축물, 보관함을 덮어쓰고 시설을 생성합니다(되돌릴 수 없습니다). 같은 자리에서는 한 번만 쓸 수 있습니다."
+  },
   "desc.singulo.facility_light": {
     "source": "Laboratory ceiling light. It shines white only while the facility has power.",
     "translation": "연구소의 천장 조명입니다. 시설에 전력이 있을 때만 하얗게 빛납니다."
   },
   "desc.singulo.facility_reconstructor": {
     "source": "Use on the core of a cleared facility generated by an older version to rebuild it as the current facility. Terrain, builds and inventories in the area are overwritten and cannot be restored.",
-    "translation": "이전 버전에서 생성되어 수호자를 쓰러뜨려 공략한 시설의 기동 블록에 사용하면 현재 버전의 시설로 다시 짓는다. 범위 안의 지형, 건축물, 보관함은 덮어쓰이며 되돌릴 수 없다."
+    "translation": "이전 버전에서 생성되어 수호자를 쓰러뜨려 공략한 시설의 기동 블록에 사용하면 현재 버전의 시설로 다시 짓습니다. 범위 안의 지형, 건축물, 보관함은 덮어쓰이며 되돌릴 수 없습니다."
   },
   "desc.singulo.factory_controller": {
     "source": "A two-block-tall machine (the computer below, the screen on top) that only runs while power is fed into any face of its lower block. Runs a Program Card in the same language as androids. It reads machine states, the power grid, Penrose Reactors, Lure Beacons and container counts within the Factory Monitor range (16 blocks, plus 8 per nearby Server Rack), emits redstone per face of the lower block with emit (not the top, which the screen covers), switches machines with set_power, orders from a Work Console with order and sends commands to androids with broadcast. It acts as the player who placed it and never touches protected places.",
@@ -3109,7 +3125,7 @@
   },
   "desc.singulo.fluid_capsule": {
     "source": "A pressure vessel that carries up to 64,000 mB of one fluid by drone. Reaches 160 blocks.",
-    "translation": "한 종류의 유체를 64,000 mB까지 담아 드론으로 보내는 내압 용기. 160블록까지 닿는다."
+    "translation": "한 종류의 유체를 64,000 mB까지 담아 드론으로 보내는 내압 용기. 160블록까지 닿습니다."
   },
   "desc.singulo.fluid_drone_port": {
     "source": "Fills fluid capsules from its send tank and sends them by drone to other fluid ports with the same owner. Arrived fluid empties into its receive tank.",
@@ -3133,11 +3149,11 @@
   },
   "desc.singulo.frame_drag_floor": {
     "source": "Floor of the outer ring of the Sunken Reactor Sector. Spacetime dragged along by the spin of the dead reactor carries anything on it the way the arrows point, even while sneaking. Stops once the brake of its section is pulled. Unbreakable.",
-    "translation": "가라앉은 노심 구획 외곽 회랑의 바닥. 멈춘 원자로의 자전에 끌려가는 시공간이, 위에 올라선 것을 화살표 방향으로 계속 밀어낸다. 웅크려도 멈추지 않는다. 그 구역의 제동기를 내리면 멈춘다. 파괴할 수 없다."
+    "translation": "가라앉은 노심 구획 외곽 회랑의 바닥. 멈춘 원자로의 자전에 끌려가는 시공간이, 위에 올라선 것을 화살표 방향으로 계속 밀어냅니다. 웅크려도 멈추지 않습니다. 그 구역의 제동기를 내리면 멈춥니다. 파괴할 수 없습니다."
   },
   "desc.singulo.frost_module": {
     "source": "In the weapon module slot, slows anything hit for 2 seconds.",
-    "translation": "무장 모듈 칸에 장착하면 기술을 맞힌 대상을 2초 동안 느리게 한다."
+    "translation": "무장 모듈 칸에 장착하면 기술을 맞힌 대상을 2초 동안 느리게 합니다."
   },
   "desc.singulo.fruit_gel_cube": {
     "source": "Four layers of jelly. Edible when full, and heals a little.",
@@ -3157,7 +3173,7 @@
   },
   "desc.singulo.galaxy_projector": {
     "source": "Projects a small 3D image of a galaxy born in a Genesis Engine above it. Use it empty-handed to choose the next galaxy, and sneak-use it to switch the projection off or on. It keeps showing the chosen galaxy even after that galaxy leaves the night sky.",
-    "translation": "창세로에서 태어난 은하를 위쪽에 작은 입체 영상으로 계속 비춘다. 맨손으로 사용하면 다음 은하를 고르고, 웅크리고 사용하면 투영을 끄거나 다시 켠다. 고른 은하가 밤하늘에서 사라진 뒤에도 계속 비춘다."
+    "translation": "창세로에서 태어난 은하를 위쪽에 작은 입체 영상으로 계속 비춥니다. 맨손으로 사용하면 다음 은하를 고르고, 웅크리고 사용하면 투영을 끄거나 다시 켭니다. 고른 은하가 밤하늘에서 사라진 뒤에도 계속 비춥니다."
   },
   "desc.singulo.genesis_core": {
     "source": "The heart of an engine that makes a universe from energy. Surround it with 8 frames and 12 pylons, use a Primordial Seed and pour in 1.5 TFE to begin. Once born, the universe turns power into mass (items).",
@@ -3177,7 +3193,7 @@
   },
   "desc.singulo.grand_galaxy_projector": {
     "source": "Projects a galaxy about four blocks across. It works like the Galaxy Holo Projector and can be seen from 128 blocks away.",
-    "translation": "지름 약 4블록 크기의 은하를 비춘다. 사용법은 은하 홀로 투영대와 같고, 128블록 떨어진 곳에서도 보인다."
+    "translation": "지름 약 4블록 크기의 은하를 비춥니다. 사용법은 은하 홀로 투영대와 같고, 128블록 떨어진 곳에서도 보입니다."
   },
   "desc.singulo.gravitational_containment_tank": {
     "source": "The only tank that holds dark matter. Keeps its contents when broken.",
@@ -3209,7 +3225,7 @@
   },
   "desc.singulo.gravity_panel_receiver": {
     "source": "Takes power from cables and feeds every panel touching it and everything joined to those (low- and high-gravity panels, zero-gravity blocks and built Rayleigh sky panels). It stores no power and takes only what the joined panels use, so they work only while power keeps coming. It stays light even with huge numbers of panels. When power runs short, only the nearest panels it can pay for work. Right-click to see how many are active and the power they use.",
-    "translation": "케이블에서 전력을 받아, 맞닿은 패널과 거기서 면으로 이어진 패널 전체에 나눠 준다(저중력·고중력 패널, 무중력 블록, 만든 레일리 산란 패널). 전력을 저장하지 않고, 이어진 패널이 쓰는 만큼만 받는다(전력이 오는 동안에만 작동한다). 이어진 수가 아주 많아도 무거워지지 않는다. 전력이 부족하면 가까운 순으로 낼 수 있는 만큼만 작동한다. 우클릭으로 작동 중인 수와 전력을 본다."
+    "translation": "케이블에서 전력을 받아, 맞닿은 패널과 거기서 면으로 이어진 패널 전체에 나눠 줍니다(저중력·고중력 패널, 무중력 블록, 만든 레일리 산란 패널). 전력을 저장하지 않고, 이어진 패널이 쓰는 만큼만 받습니다(전력이 오는 동안에만 작동합니다). 이어진 수가 아주 많아도 무거워지지 않습니다. 전력이 부족하면 가까운 순으로 낼 수 있는 만큼만 작동합니다. 우클릭으로 작동 중인 수와 전력을 봅니다."
   },
   "desc.singulo.gravity_well_core": {
     "source": "A material found only in base defenses. The heart of a Gravity Well Trap.",
@@ -3237,15 +3253,15 @@
   },
   "desc.singulo.hawking_condensate": {
     "source": "Condensed Hawking radiation.",
-    "translation": "호킹 복사를 모은 응축체."
+    "translation": "호킹 복사를 모은 응축물."
   },
   "desc.singulo.heavy_strike_module": {
     "source": "In the weapon module slot, finishing moves (such as the crimson flash, the railgun and heavenly thunder) deal 2.2x damage. Other moves stay as they are.",
-    "translation": "무장 모듈 칸에 장착하면 필살기(홍일섬, 레일건, 천뢰 등)가 2.2배 피해를 준다. 다른 기술의 위력은 그대로다."
+    "translation": "무장 모듈 칸에 장착하면 필살기(홍일섬, 레일건, 천뢰 등)가 2.2배 피해를 줍니다. 다른 기술의 위력은 그대로입니다."
   },
   "desc.singulo.helium_cartridge": {
     "source": "A cartridge holding 250 mB of liquid helium. Right-click a machine to pour it in; the Accretion Jet Forge drains it automatically from its material slots.",
-    "translation": "액체 헬륨 250 mB가 든 카트리지. 기계를 우클릭하면 주입할 수 있고, 강착 제트 단조로는 재료 칸에서 자동으로 주입한다."
+    "translation": "액체 헬륨 250 mB가 든 카트리지. 기계를 우클릭하면 주입할 수 있고, 강착 제트 단조로는 재료 칸에서 자동으로 주입합니다."
   },
   "desc.singulo.high_gravity_panel": {
     "source": "When powered, standing on it raises your gravity 2.5x until you next land. Joins visually with its neighbours.",
@@ -3272,8 +3288,8 @@
     "translation": "멀티블록 제어기에 사용하면 형태를 투영하고 부족한 블록을 알려 줍니다. 웅크린 채 사용하면 크기를 바꿉니다."
   },
   "desc.singulo.holo_sign": {
-    "source": "Mounts on a wall or machine face and projects a short label along with the attached device status into the air in front of it. Use it empty-handed to open its editor and set the label (up to 32 characters) and the display mode (label only, status, or status with power/progress). Using it with an item renamed in an anvil also copies that name (the item is not consumed). Sneak-use empty-handed to clear the label.",
-    "translation": "벽이나 장치 측면에 부착해 짧은 이름과 부착된 장치의 상태를 앞쪽 공중에 띄워 표시하는 표지판. 빈손으로 사용하면 편집 화면이 열려 이름(최대 32자)과 표시 모드(이름만·상태·상태와 전력/진행률)를 정한다. 모루에서 이름을 붙인 아이템으로 사용해도 그 이름을 적는다(아이템은 소모되지 않는다). 웅크려 빈손으로 사용하면 이름을 지운다."
+    "source": "Mounts on a wall or machine face and projects a short label along with the attached device status into the air in front of it. Use it empty-handed to open its editor and set the label (up to 32 characters) and the display mode (label only, status, or status with power/progress). Using it with an item renamed in an anvil also copies that name (the item is not consumed). Sneak-use empty-handed to clear the label. A Factory Controller can write the label, a status and a note line with set_sign; sneak-using it empty-handed also ends that display.",
+    "translation": "벽이나 장치 측면에 부착해 짧은 이름과 부착된 장치의 상태를 앞쪽 공중에 띄워 표시하는 표지판. 빈손으로 사용하면 편집 화면이 열려 이름(최대 32자)과 표시 모드(이름만·상태·상태와 전력/진행률)를 정합니다. 모루에서 이름을 붙인 아이템으로 사용해도 그 이름을 적습니다(아이템은 소모되지 않습니다). 웅크려 빈손으로 사용하면 이름을 지웁니다. 제어 터미널의 set_sign으로 이름, 상태, 보충 줄을 쓸 수 있습니다(맨손으로 웅크리고 사용하면 그 표시도 그만둡니다)."
   },
   "desc.singulo.honeycomb_cake": {
     "source": "A cake topped with honey hexagons. Eating it gives Speed.",
@@ -3293,7 +3309,7 @@
   },
   "desc.singulo.horizon_vault": {
     "source": "Stores a practically unlimited amount (about 9.2 quintillion) of one item inside a small black hole. Insert and take by hand, or connect hoppers and pipes. Breaking it keeps the contents.",
-    "translation": "한 종류의 물건을 안쪽의 작은 블랙홀에 사실상 무제한(약 922경 개)까지 넣어 둔다. 손으로 넣고 꺼내거나 깔때기와 파이프로 연결할 수 있다. 부숴도 내용물을 잃지 않는다."
+    "translation": "한 종류의 물건을 안쪽의 작은 블랙홀에 사실상 무제한(약 922경 개)까지 넣어 둡니다. 손으로 넣고 꺼내거나 깔때기와 파이프로 연결할 수 있습니다. 부숴도 내용물을 잃지 않습니다."
   },
   "desc.singulo.hydrogen_fuel_cell": {
     "source": "A stage 1 generator that makes power from hydrogen and oxygen. It returns 60% of the power the Electrolyzer put into the hydrogen: 4.8 FE per mB, up to 240 FE/t, using 1 mB of oxygen per 2 mB of hydrogen. Right-click with an empty hand to see its status.",
@@ -3321,7 +3337,7 @@
   },
   "desc.singulo.interferometer_arm": {
     "source": "Stands at the four corners of the Astronomical Observatory dish and anchors the legs that hold the receiver. It also listens for gravitational waves.",
-    "translation": "천문 관측소 접시의 네 모서리에 서서 수신기를 받치는 다리의 밑동이 된다. 중력파를 듣는 간섭계이기도 하다."
+    "translation": "천문 관측소 접시의 네 모서리에 서서 수신기를 받치는 다리의 밑동이 됩니다. 중력파를 듣는 간섭계이기도 합니다."
   },
   "desc.singulo.jammer_tower": {
     "source": "A powered jamming tower. Every 8 seconds it stops ruin androids and security drones within 12 blocks for 3 seconds (30,000 FE per pulse, only when there is something to stop). Commanders resist it, and breakers shrug it off after a few hits.",
@@ -3337,35 +3353,35 @@
   },
   "desc.singulo.jet_condensate": {
     "source": "Condensed particles from a relativistic jet.",
-    "translation": "상대론적 제트의 입자를 모은 응축체."
+    "translation": "상대론적 제트의 입자를 모은 응축물."
   },
   "desc.singulo.jet_forge_collector": {
     "source": "Centre of the irradiation chamber floor. Receives the cooled product.",
-    "translation": "조사실 바닥의 중앙. 식은 완성품을 받는다."
+    "translation": "조사실 바닥의 중앙. 식은 완성품을 받습니다."
   },
   "desc.singulo.jet_forge_collimator": {
     "source": "Three rings of radius 5, 4 and 3 that squeeze the jet step by step into a thin white beam.",
-    "translation": "반지름 5·4·3으로 가늘어지는 세 개의 고리. 제트를 차례로 조여 가늘고 흰 빔으로 만든다."
+    "translation": "반지름 5·4·3으로 가늘어지는 세 개의 고리. 제트를 차례로 조여 가늘고 흰 빔으로 만듭니다."
   },
   "desc.singulo.jet_forge_confinement_coil": {
     "source": "Two radius-7 rings around the black hole. They twist the magnetic field of the inflow and drive jets out of both poles.",
-    "translation": "블랙홀을 사이에 둔 반지름 7의 고리 두 개. 강착류의 자기장을 비틀어 양극에서 제트를 밀어낸다."
+    "translation": "블랙홀을 사이에 둔 반지름 7의 고리 두 개. 강착류의 자기장을 비틀어 양극에서 제트를 밀어냅니다."
   },
   "desc.singulo.jet_forge_core": {
     "source": "The brain of the Accretion Jet Forge, set into the front edge of the plinth under the core. Insert a Singularity Seed and ignite it to form the forging black hole.",
-    "translation": "강착 제트 단조로의 두뇌. 노심 아래 받침대의 앞쪽 가장자리 중앙에 박아 넣는다. 특이점 씨앗을 넣고 점화하면 노심에 가공용 블랙홀이 생긴다."
+    "translation": "강착 제트 단조로의 두뇌. 노심 아래 받침대의 앞쪽 가장자리 중앙에 박아 넣습니다. 특이점 씨앗을 넣고 점화하면 노심에 가공용 블랙홀이 생깁니다."
   },
   "desc.singulo.jet_forge_foundation": {
     "source": "The foundation under the facility. Any foundation block can be swapped for a multiblock port to feed power, materials and coolant and to send out products.",
-    "translation": "시설 아래를 지나는 토대. 어느 기초든 멀티블록 입출력 포트로 바꿀 수 있으며, 그곳으로 전력·재료·냉각제를 넣고 완성품을 내보낸다."
+    "translation": "시설 아래를 지나는 토대. 어느 기초든 멀티블록 입출력 포트로 바꿀 수 있으며, 그곳으로 전력·재료·냉각제를 넣고 완성품을 내보냅니다."
   },
   "desc.singulo.jet_forge_heat_sink": {
     "source": "Forms the cup that catches the opposite jet and the plate that stops the beam behind the material.",
-    "translation": "반대쪽 제트를 받는 컵과, 재료를 통과한 빔을 막는 판을 이룬다."
+    "translation": "반대쪽 제트를 받는 컵과, 재료를 통과한 빔을 막는 판을 이룹니다."
   },
   "desc.singulo.jet_forge_levitator": {
     "source": "Centre of the irradiation chamber ceiling. Its gravity field holds the material in the beam path.",
-    "translation": "조사실 천장의 중앙. 중력장으로 재료를 빔의 경로에 띄운다."
+    "translation": "조사실 천장의 중앙. 중력장으로 재료를 빔의 경로에 띄웁니다."
   },
   "desc.singulo.jet_forge_truss": {
     "source": "Core beams, ring supports and the irradiation chamber frame.",
@@ -3413,7 +3429,7 @@
   },
   "desc.singulo.lab_rayleigh_panel": {
     "source": "A sky projection panel in the laboratory ceiling. Once facility power returns, its underside shows a cloudless midday sky and lights the space below like sunlight (daylight detectors underneath read midday). Panels side by side join into one wide sky. Leaves nothing when broken.",
-    "translation": "연구소 천장의 하늘 투영판. 시설 전력이 돌아오면 아래 면에 구름 없는 한낮의 푸른 하늘이 비치고, 바로 아래를 햇살처럼 비춘다(바로 아래의 햇빛 감지기는 계속 한낮의 값을 낸다). 나란히 놓으면 하나의 넓은 하늘이 된다. 부수면 아무것도 남지 않는다."
+    "translation": "연구소 천장의 하늘 투영판. 시설 전력이 돌아오면 아래 면에 구름 없는 한낮의 푸른 하늘이 비치고, 바로 아래를 햇살처럼 비춥니다(바로 아래의 햇빛 감지기는 계속 한낮의 값을 냅니다). 나란히 놓으면 하나의 넓은 하늘이 됩니다. 부수면 아무것도 남지 않습니다."
   },
   "desc.singulo.lab_reactor_console": {
     "source": "Central reactor control panel. Use it to restart the reactor and restore facility power.",
@@ -3445,11 +3461,11 @@
   },
   "desc.singulo.large_battery_fluid_capsule": {
     "source": "A fluid capsule with a large battery. Reaches 3,160 blocks.",
-    "translation": "대용량 배터리를 단 유체 캡슐. 3,160블록까지 닿는다."
+    "translation": "대용량 배터리를 단 유체 캡슐. 3,160블록까지 닿습니다."
   },
   "desc.singulo.large_battery_packing_crate": {
     "source": "A packing crate with a large battery. Reaches up to 3,160 blocks.",
-    "translation": "큰 배터리를 실은 포장 상자. 3,160블록까지 닿는다."
+    "translation": "큰 배터리를 실은 포장 상자. 3,160블록까지 닿습니다."
   },
   "desc.singulo.laser_cooler": {
     "source": "Laser-cools atoms into cold atoms, lattices and condensates.",
@@ -3509,7 +3525,7 @@
   },
   "desc.singulo.meteoric_iron_ingot": {
     "source": "A naturally magnetic alloy of iron and nickel. Metal from the stars, now resting in your hand.",
-    "translation": "강한 자성을 띠는 철과 니켈의 천연 합금. 별에서 온 금속이 이제 손안에 놓여 있다."
+    "translation": "강한 자성을 띠는 철과 니켈의 천연 합금. 별에서 온 금속이 이제 손안에 놓여 있습니다."
   },
   "desc.singulo.meteorite_core": {
     "source": "A fused lump of meteoric iron and stardust, one at the heart of each meteorite. Mine it (iron pickaxe or better) for raw meteoric iron and stardust. The Meteor Compass points to it.",
@@ -3593,7 +3609,7 @@
   },
   "desc.singulo.nihonium_ingot": {
     "source": "A heavy, dense ingot of nihonium. An element born in the accelerator becomes the foundation of your next machine.",
-    "translation": "무겁고 치밀한 니호늄 주괴. 가속기에서 태어난 원소가 다음 설비의 초석이 된다."
+    "translation": "무겁고 치밀한 니호늄 주괴. 가속기에서 태어난 원소가 다음 설비의 초석이 됩니다."
   },
   "desc.singulo.nihonium_plate": {
     "source": "Nihonium pressed into a thin plate.",
@@ -3613,11 +3629,11 @@
   },
   "desc.singulo.observatory_core": {
     "source": "The heart of the Astronomical Observatory, a radio telescope facing the sky. It sits at the bottom center and takes power from below or the sides. Once formed, the parts take on the look of a single parabolic antenna. On a clear Overworld night with open sky above the radio receiver, it uses power (20 kFE/t) to observe the sky and gathers space records, 60 seconds each: Genesis galaxies not yet catalogued (recording their form and size), otherwise tonight's moon phase. Tuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks Haste (spiral), Speed (barred), Night Vision (elliptical), Conduit Power (ring) or Luck (irregular), all level I (48 blocks after recording a grand galaxy). If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.",
-    "translation": "천문 관측소(하늘을 향한 전파 망원경)의 중심. 맨 아래 중앙에 두고, 전력은 아래나 옆에서 넣는다. 구조가 완성되면 부품이 하나로 이어진 파라볼라 안테나의 모습이 된다. 오버월드의 맑은 밤에 전파 수신기 위로 하늘이 보이면 전력(20 kFE/t)을 써서 하늘을 관측하고, 하나에 60초씩 우주의 기록을 모은다. 관측 대상은 아직 목록에 없는 창세로의 은하(형태와 크기를 기록), 없으면 그날 밤의 달의 위상. 기록한 형태에 맞추면(4 kFE/t) 주변 32블록의 플레이어에게 계속 효과를 준다: 나선은 성급함, 막대나선은 신속, 타원은 야간 투시, 고리는 전달체의 힘, 불규칙은 행운(모두 I. 거대 은하를 기록하면 48블록). 어느 창세로에서든 은하가 태어날 때 작동 중이면 중력파도 기록한다."
+    "translation": "천문 관측소(하늘을 향한 전파 망원경)의 중심. 맨 아래 중앙에 두고, 전력은 아래나 옆에서 넣습니다. 구조가 완성되면 부품이 하나로 이어진 파라볼라 안테나의 모습이 됩니다. 오버월드의 맑은 밤에 전파 수신기 위로 하늘이 보이면 전력(20 kFE/t)을 써서 하늘을 관측하고, 하나에 60초씩 우주의 기록을 모읍니다. 관측 대상은 아직 목록에 없는 창세로의 은하(형태와 크기를 기록), 없으면 그날 밤의 달의 위상. 기록한 형태에 맞추면(4 kFE/t) 주변 32블록의 플레이어에게 계속 효과를 준다: 나선은 성급함, 막대나선은 신속, 타원은 야간 투시, 고리는 전달체의 힘, 불규칙은 행운(모두 I. 거대 은하를 기록하면 48블록). 어느 창세로에서든 은하가 태어날 때 작동 중이면 중력파도 기록합니다."
   },
   "desc.singulo.observatory_deck": {
     "source": "Panel of the Astronomical Observatory radio dish, laid around the bottom of the dish and along its rim.",
-    "translation": "천문 관측소 전파 망원경의 접시를 이루는 패널. 접시 바닥 둘레와 가장자리에 놓는다."
+    "translation": "천문 관측소 전파 망원경의 접시를 이루는 패널. 접시 바닥 둘레와 가장자리에 놓습니다."
   },
   "desc.singulo.operator_chair": {
     "source": "A dark green swivel chair for a control-room operator.",
@@ -3637,7 +3653,7 @@
   },
   "desc.singulo.packing_crate": {
     "source": "A crate for cargo sent by drone. Reaches up to 160 blocks. Right-click a packed crate to unpack it.",
-    "translation": "드론으로 보낼 화물을 담는 상자. 160블록까지 닿는다. 포장된 상자를 우클릭하면 풀 수 있다."
+    "translation": "드론으로 보낼 화물을 담는 상자. 160블록까지 닿습니다. 포장된 상자를 우클릭하면 풀 수 있습니다."
   },
   "desc.singulo.paper_stack": {
     "source": "Papers left piled on a desk.",
@@ -3677,7 +3693,7 @@
   },
   "desc.singulo.piercing_module": {
     "source": "In the weapon module slot, ignores 40% of the target armor protection.",
-    "translation": "무장 모듈 칸에 장착하면 대상 방어구의 방호를 4할 무시한다."
+    "translation": "무장 모듈 칸에 장착하면 대상 방어구의 방호를 4할 무시합니다."
   },
   "desc.singulo.portable_android_printer": {
     "source": "A briefcase printer. Put in a memory and android kits, then right-click the ground to print an android there. The android follows you.",
@@ -3705,11 +3721,11 @@
   },
   "desc.singulo.pressure_crystal": {
     "source": "A hard violet crystal that a Deep-Sea Pressure Collector presses from minerals with deep-sea water pressure. The Gravity Remnant drops it too.",
-    "translation": "심해 압력 수집기가 해저의 수압으로 광물을 다져 만드는 단단한 보라색 결정. 중력 잔재도 떨어뜨린다."
+    "translation": "심해 압력 수집기가 해저의 수압으로 광물을 다져 만드는 단단한 보라색 결정. 중력 잔재도 떨어뜨립니다."
   },
   "desc.singulo.pressure_glass": {
     "source": "The thick viewing glass ringing the Final Lab dome and the Sunken Reactor Sector sphere. Sealed and unbreakable, like the pressure hull.",
-    "translation": "최종 실험 시설의 돔과 가라앉은 노심 구획의 구체를 둘러싼 두꺼운 관측 유리. 내압각처럼 봉인되어 있어 부술 수 없다."
+    "translation": "최종 실험 시설의 돔과 가라앉은 노심 구획의 구체를 둘러싼 두꺼운 관측 유리. 내압각처럼 봉인되어 있어 부술 수 없습니다."
   },
   "desc.singulo.pressure_hull": {
     "source": "The two-block-thick steel shell around the laboratory's rooms and corridors. Sealed and unbreakable until the overseer AI falls, and harder than obsidian even after.",
@@ -3801,7 +3817,7 @@
   },
   "desc.singulo.rapid_strike_module": {
     "source": "In the weapon module slot, cuts the wait between moves to three quarters. Each hit stays as strong.",
-    "translation": "무장 모듈 칸에 장착하면 기술 사이의 대기 시간이 4분의 3이 된다. 한 번의 위력은 그대로다."
+    "translation": "무장 모듈 칸에 장착하면 기술 사이의 대기 시간이 4분의 3이 됩니다. 한 번의 위력은 그대로입니다."
   },
   "desc.singulo.raw_meteoric_iron": {
     "source": "Raw meteoric metal containing iron and nickel.",
@@ -3809,7 +3825,7 @@
   },
   "desc.singulo.rayleigh_panel": {
     "source": "A sky projection panel for ceilings. Powered by a panel receiver (20 FE/t each, shared across all joined panels), its underside shows a midday sky with no clouds or sun and lights the space below like sunlight (light level 15; daylight detectors underneath read midday). It never turns to night; without power it is dark as midnight. Panels side by side lose their edges and join into one wide sky. Made from the Rayleigh Sky Panel Blueprint.",
-    "translation": "천장에 붙이는 하늘 투영판. 패널 수전기에서 전력이 오면(1장 20 FE/t. 이어진 패널 전체에 나눠진다) 아래 면에 구름·태양이 없는 한낮의 푸른 하늘이 비치고, 바로 아래를 햇살처럼 비춘다(밝기 15. 바로 아래의 햇빛 감지기는 계속 한낮의 값을 낸다). 밤이 되지 않는다. 전력이 끊기면 한밤중처럼 어둡다. 나란히 놓으면 테두리가 사라져 하나의 넓은 하늘이 된다. 레일리 산란 패널의 설계도로 만든다."
+    "translation": "천장에 붙이는 하늘 투영판. 패널 수전기에서 전력이 오면(1장 20 FE/t. 이어진 패널 전체에 나눠집니다) 아래 면에 구름·태양이 없는 한낮의 푸른 하늘이 비치고, 바로 아래를 햇살처럼 비춥니다(밝기 15. 바로 아래의 햇빛 감지기는 계속 한낮의 값을 냅니다). 밤이 되지 않습니다. 전력이 끊기면 한밤중처럼 어둡습니다. 나란히 놓으면 테두리가 사라져 하나의 넓은 하늘이 됩니다. 레일리 산란 패널의 설계도로 만듭니다."
   },
   "desc.singulo.reactor_core_controller": {
     "source": "Placed 5 below the core centre. Ignite the reactor from its screen.",
@@ -3861,7 +3877,7 @@
   },
   "desc.singulo.room_light": {
     "source": "The ceiling light of a laboratory private room. It glows only while it gets a redstone signal (flip the lever beside it on the ceiling). Needs no facility power. Made from the Lighting Blueprint.",
-    "translation": "연구소 개인실의 천장등. 레드스톤 신호가 들어오는 동안만 빛난다(천장 옆의 레버로 켜고 끈다). 시설 전력은 필요 없다. 조명 설계도로 만든다."
+    "translation": "연구소 개인실의 천장등. 레드스톤 신호가 들어오는 동안만 빛납니다(천장 옆의 레버로 켜고 끕니다). 시설 전력은 필요 없습니다. 조명 설계도로 만듭니다."
   },
   "desc.singulo.ruin_android_fabricator": {
     "source": "Prints androids onto its bed and sends them out. Defeat them all for a 50% chance at a compact crystal memory of their design.",
@@ -3913,7 +3929,7 @@
   },
   "desc.singulo.ruin_relay": {
     "source": "Relays deep in each wing of the antechambers of the Final Lab and the Sunken Reactor Sector. Touch one to start it (not while security drones or ruin androids remain nearby). Some are guarded by a sub-boss, one charges from items dropped into its vortex pit, and one drains the flooded wing when started. Starting every relay in the facility opens the bulkhead before the boss room; until then its guardian will not wake. Unbreakable.",
-    "translation": "최종 실험 시설과 가라앉은 노심 구획 전실의 각 구역 안쪽에 있는 중계기. 만지면 가동된다(근처에 경비 드론이나 폐허 안드로이드가 남아 있으면 가동할 수 없다). 중간 보스가 지키는 것, 소용돌이 구덩이에 떨어뜨린 물건으로 충전하는 것, 가동하면 침수된 구역의 물을 빼는 것도 있다. 시설의 중계기를 모두 가동하면 보스 방 앞의 격벽이 열린다. 그 전까지 수호자는 깨어나지 않는다. 파괴할 수 없다."
+    "translation": "최종 실험 시설과 가라앉은 노심 구획 전실의 각 구역 안쪽에 있는 중계기. 만지면 가동됩니다(근처에 경비 드론이나 폐허 안드로이드가 남아 있으면 가동할 수 없습니다). 중간 보스가 지키는 것, 소용돌이 구덩이에 떨어뜨린 물건으로 충전하는 것, 가동하면 침수된 구역의 물을 빼는 것도 있습니다. 시설의 중계기를 모두 가동하면 보스 방 앞의 격벽이 열립니다. 그 전까지 수호자는 깨어나지 않습니다. 파괴할 수 없습니다."
   },
   "desc.singulo.scorched_ruin_panel": {
     "source": "Soot-stained ancient panel.",
@@ -4033,7 +4049,7 @@
   },
   "desc.singulo.standby_dock": {
     "source": "Use it empty-handed to link the nearest of your own guard androids within 16 blocks that is not linked to another dock. A guard holding its post returns to the dock whenever it is not fighting, working or going back to recharge or repair, and stands on the dock facing forward. With power, the dock charges it at half the speed of an Assembly Station. It leaves at once when enemies come, and ignores docks outside the guard range of its station. Use a linked dock to check on it; sneak-use to unlink. Breaking the dock also unlinks it.",
-    "translation": "빈손으로 사용하면 근처(16블록)에 있는 자신의 호위 안드로이드 중 아직 어느 도크에도 연결되지 않은 가장 가까운 한 대와 연결한다. 자리를 지키는 호위는 싸우지 않고, 일이 없고, 충전이나 수리하러 돌아가지 않을 때 도크로 돌아와 받침 위에서 앞을 보고 서서 기다린다. 도크에 전력이 있으면 조립 스테이션의 절반 속도로 충전한다. 적이 오면 곧바로 싸우러 나간다. 자리(스테이션)의 경비 범위 밖에 있는 도크로는 돌아가지 않는다. 연결된 도크를 사용하면 상태를 알려 주고, 웅크리고 사용하면 연결을 끊는다. 도크를 부숴도 끊어진다."
+    "translation": "빈손으로 사용하면 근처(16블록)에 있는 자신의 호위 안드로이드 중 아직 어느 도크에도 연결되지 않은 가장 가까운 한 대와 연결합니다. 자리를 지키는 호위는 싸우지 않고, 일이 없고, 충전이나 수리하러 돌아가지 않을 때 도크로 돌아와 받침 위에서 앞을 보고 서서 기다립니다. 도크에 전력이 있으면 조립 스테이션의 절반 속도로 충전합니다. 적이 오면 곧바로 싸우러 나갑니다. 자리(스테이션)의 경비 범위 밖에 있는 도크로는 돌아가지 않습니다. 연결된 도크를 사용하면 상태를 알려 주고, 웅크리고 사용하면 연결을 끊습니다. 도크를 부숴도 끊어집니다."
   },
   "desc.singulo.stardust": {
     "source": "Cosmic grains carrying rare isotopes. The raw material for cold atoms.",
@@ -4044,8 +4060,8 @@
     "translation": "운석 용융각에 자라는, 우주에서 온 미립자의 결정입니다. 부수면 별가루가 나옵니다."
   },
   "desc.singulo.status_lamp": {
-    "source": "A wall- or face-mounted indicator lamp for machines, Lure Beacons, Factory Controllers and multiblock controllers or ports. It polls the attached block every second and shows its state by color and blink: green when running, slow-pulsing amber when idle, dim red when powered off, and fast-blinking red on warnings (no power, full, unformed or low beacon integrity). Stays dark when not attached to a reporting device. Outputs its state to a comparator (0 none, 1 off, 2 idle, 3 run, 4 warn).",
-    "translation": "기계, 유인 비콘, 제어 터미널, 멀티블록 컨트롤러나 포트에 부착하는 표시등. 1초마다 부착된 장치의 상태를 읽어 색과 깜빡임으로 알린다: 작동 중은 초록, 대기는 천천히 명멸하는 호박색, 전원 정지는 어두운 빨강, 경고(전력 부족·가득 참·미형성·비콘 내구도 위험 등)는 빠르게 깜빡이는 빨강. 상태를 보고하지 않는 블록에서는 꺼져 있다. 비교기에 상태 번호(없음 0, 정지 1, 대기 2, 작동 3, 경고 4)를 출력한다."
+    "source": "A wall- or face-mounted indicator lamp for machines, Lure Beacons, Factory Controllers and multiblock controllers or ports. It polls the attached block every second and shows its state by color and blink: green when running, slow-pulsing amber when idle, dim red when powered off, and fast-blinking red on warnings (no power, full, unformed or low beacon integrity). Stays dark when not attached to a reporting device. Outputs its state to a comparator (0 none, 1 off, 2 idle, 3 run, 4 warn). A Factory Controller can set its color with set_lamp; sneak-use it empty-handed to show the attached device again.",
+    "translation": "기계, 유인 비콘, 제어 터미널, 멀티블록 컨트롤러나 포트에 부착하는 표시등. 1초마다 부착된 장치의 상태를 읽어 색과 깜빡임으로 알린다: 작동 중은 초록, 대기는 천천히 명멸하는 호박색, 전원 정지는 어두운 빨강, 경고(전력 부족·가득 참·미형성·비콘 내구도 위험 등)는 빠르게 깜빡이는 빨강. 상태를 보고하지 않는 블록에서는 꺼져 있습니다. 비교기에 상태 번호(없음 0, 정지 1, 대기 2, 작동 3, 경고 4)를 출력합니다. 제어 터미널의 set_lamp로 색을 정할 수 있습니다(맨손으로 웅크리고 사용하면 붙인 장치의 표시로 돌아갑니다)."
   },
   "desc.singulo.steel_blend": {
     "source": "A blend of iron and carbon.",
@@ -4053,7 +4069,7 @@
   },
   "desc.singulo.steel_ingot": {
     "source": "A sturdy structural metal. Unassuming, but a factory can grow from a single bar.",
-    "translation": "튼튼한 구조용 금속. 수수하지만, 이 주괴 하나에서 공장이 자라난다."
+    "translation": "튼튼한 구조용 금속. 수수하지만, 이 주괴 하나에서 공장이 자라납니다."
   },
   "desc.singulo.steel_plate": {
     "source": "Steel pressed into a thin plate.",
@@ -4117,7 +4133,7 @@
   },
   "desc.singulo.telescope_objective": {
     "source": "Receiver at the focus of the Astronomical Observatory dish. It must see open sky to observe.",
-    "translation": "천문 관측소 접시의 초점에 있는 수신기. 이 위로 하늘이 보여야 관측할 수 있다."
+    "translation": "천문 관측소 접시의 초점에 있는 수신기. 이 위로 하늘이 보여야 관측할 수 있습니다."
   },
   "desc.singulo.telescope_tube": {
     "source": "Hub of the Astronomical Observatory dish and the mast up to the receiver (two sections).",
@@ -4209,7 +4225,7 @@
   },
   "desc.singulo.tipler_housing": {
     "source": "Housing; any panel can be swapped for an I/O port.",
-    "translation": "티플러 원통의 외장. 어떤 하우징이든 멀티블록 입출력 포트로 교체할 수 있습니다."
+    "translation": "티플러 원통의 외장. 어느 칸이든 입출력 포트로 바꿀 수 있습니다."
   },
   "desc.singulo.tipler_window": {
     "source": "Five-high slit in each side; shows the spinning cylinder.",
@@ -4265,11 +4281,11 @@
   },
   "desc.singulo.warden_breaker_module": {
     "source": "In the weapon module slot, a guard android joins fights against bosses (ruin guardians, the Horizon Warden and the like) and deals 1.8x damage to them. It also takes their hits. Guards without it stay out of boss fights.",
-    "translation": "무장 모듈 칸에 장착하면 호위 안드로이드가 보스(유적의 수호자, 지평선 감시자 등)와 싸우게 되고, 보스에게 1.8배 피해를 준다. 보스의 공격도 받게 된다. 장착하지 않은 호위는 보스와 싸우지 않는다."
+    "translation": "무장 모듈 칸에 장착하면 호위 안드로이드가 보스(유적의 수호자, 지평선 감시자 등)와 싸우게 되고, 보스에게 1.8배 피해를 줍니다. 보스의 공격도 받게 됩니다. 장착하지 않은 호위는 보스와 싸우지 않습니다."
   },
   "desc.singulo.welded_hatch": {
     "source": "Steel plates welded shut over the lab's supply shaft. Sealed until the lab's AI is defeated; after that it can be mined with a diamond pickaxe.",
-    "translation": "연구소의 반출입 수직갱을 막은, 강판을 용접한 해치. 총괄 AI가 쓰러질 때까지는 봉인되어 부술 수 없다. 그 뒤에는 다이아몬드 곡괭이로 캘 수 있다."
+    "translation": "연구소의 반출입 수직갱을 막은, 강판을 용접한 해치. 총괄 AI가 쓰러질 때까지는 봉인되어 부술 수 없습니다. 그 뒤에는 다이아몬드 곡괭이로 캘 수 있습니다."
   },
   "desc.singulo.white_ceramic_composite": {
     "source": "The white ceramic used for casings and circuit boards.",
@@ -4329,7 +4345,7 @@
   },
   "desc.singulo.wormhole_drone_beacon": {
     "source": "Place one near both mouths of a wormhole and drones fly through it to deliver to ports in another dimension, then return the same way. The far side needs no Drone Station. Within one dimension, drones also use it as a shortcut when that is shorter.",
-    "translation": "웜홀의 양쪽 입구 근처에 두면 드론이 입구를 통과해 다른 차원의 포트로 화물을 배달하고, 같은 입구로 돌아온다. 반대쪽에 드론 스테이션은 필요 없다. 같은 차원의 웜홀도 통과하는 편이 가까우면 지름길로 쓴다."
+    "translation": "웜홀의 양쪽 입구 근처에 두면 드론이 입구를 통과해 다른 차원의 포트로 화물을 배달하고, 같은 입구로 돌아옵니다. 반대쪽에 드론 스테이션은 필요 없습니다. 같은 차원의 웜홀도 통과하는 편이 가까우면 지름길로 씁니다."
   },
   "desc.singulo.wormhole_generator": {
     "source": "Creates a pair of wormhole mouths from 100 MFE/t for 10 s.",
@@ -4381,11 +4397,11 @@
   },
   "desc.singulo.zero_gravity_block": {
     "source": "When powered by a panel receiver, the space above it (5 blocks at first) becomes weightless: hold jump to drift up, sneak to drift down, and there is no fall damage. 30 FE/t each. A zero-gravity control box changes the height. Androids fly inside it and can reach any height. Joins visually with its neighbours.",
-    "translation": "패널 수전기에서 전력이 오면 위의 공간(처음에는 5블록)이 무중력이 된다. 그 안에서는 점프 키로 위로, 웅크리기로 아래로 떠다니며 낙하 피해도 없다. 1개 30 FE/t. 높이는 무중력 컨트롤 박스로 바꿀 수 있다. 안드로이드는 무중력 속을 날아 위아래 어디로든 갈 수 있다. 옆의 같은 블록과 모양이 이어진다."
+    "translation": "패널 수전기에서 전력이 오면 위의 공간(처음에는 5블록)이 무중력이 됩니다. 그 안에서는 점프 키로 위로, 웅크리기로 아래로 떠다니며 낙하 피해도 없습니다. 1개 30 FE/t. 높이는 무중력 컨트롤 박스로 바꿀 수 있습니다. 안드로이드는 무중력 속을 날아 위아래 어디로든 갈 수 있습니다. 옆의 같은 블록과 모양이 이어집니다."
   },
   "desc.singulo.zero_gravity_controller": {
     "source": "Attached to zero-gravity blocks, it sets the weightless height for all the joined blocks (right-click to raise it by one, sneak-right-click to lower it; no limit). Boxes on the same group share one height, and a broken box keeps its height as an item. Each extra block of height multiplies the power of every zero-gravity block by 1.4.",
-    "translation": "무중력 블록에 붙이면 이어진 무중력 블록 전체의 무중력 높이를 바꿀 수 있다(우클릭으로 1블록 올리고, 웅크린 채 우클릭으로 내린다. 상한 없음). 같은 무리의 박스는 같은 높이를 공유하고, 부숴도 높이는 아이템에 남는다. 높이 1블록마다 무중력 블록 1개의 전력이 1.4배가 된다."
+    "translation": "무중력 블록에 붙이면 이어진 무중력 블록 전체의 무중력 높이를 바꿀 수 있습니다(우클릭으로 1블록 올리고, 웅크린 채 우클릭으로 내립니다. 상한 없음). 같은 무리의 박스는 같은 높이를 공유하고, 부숴도 높이는 아이템에 남습니다. 높이 1블록마다 무중력 블록 1개의 전력이 1.4배가 됩니다."
   },
   "desc.singulo.zinc_dust": {
     "source": "Finely powdered zinc.",
@@ -4393,7 +4409,7 @@
   },
   "desc.singulo.zinc_ingot": {
     "source": "An ingot of zinc. A small ingot with the promise of a new element.",
-    "translation": "아연 금속 주괴. 작은 주괴가 새 원소의 가능성을 품고 있다."
+    "translation": "아연 금속 주괴. 작은 주괴가 새 원소의 가능성을 품고 있습니다."
   },
   "direction.singulo.east": {
     "source": "east",
@@ -4837,7 +4853,7 @@
   },
   "gui.singulo.android.collect.hint": {
     "source": "Picks up items lying nearby, such as drops from defeated enemies. Items thrown by players are left alone",
-    "translation": "근처에 떨어진 물건(쓰러뜨린 적의 드롭 등)을 줍는다. 플레이어가 던진 물건은 줍지 않는다"
+    "translation": "근처에 떨어진 물건(쓰러뜨린 적의 드롭 등)을 줍습니다. 플레이어가 던진 물건은 줍지 않습니다"
   },
   "gui.singulo.android.collect.off": {
     "source": "Picks up dropped items: off",
@@ -5423,6 +5439,10 @@
     "source": "Anyone else is treated as an enemy and attacked",
     "translation": "그 밖의 사람은 적으로 여겨 공격합니다"
   },
+  "gui.singulo.android_station.plate": {
+    "source": "Armor plate (fitted to an android without one)",
+    "translation": "장갑판(장착하지 않은 안드로이드에 장착)"
+  },
   "gui.singulo.android_station.program.0": {
     "source": "The card is blank",
     "translation": "카드가 비어 있습니다"
@@ -5637,7 +5657,7 @@
   },
   "gui.singulo.android_upgrade_bench.problem.item_max": {
     "source": "This item is at its limit",
-    "translation": "이 항목은 더 올릴 수 없다"
+    "translation": "이 항목은 더 올릴 수 없습니다"
   },
   "gui.singulo.android_upgrade_bench.problem.max_tier": {
     "source": "Fully upgraded (6 levels)",
@@ -5645,15 +5665,15 @@
   },
   "gui.singulo.android_upgrade_bench.problem.no_item": {
     "source": "Choose what to upgrade",
-    "translation": "올릴 항목을 고른다"
+    "translation": "올릴 항목을 고릅니다"
   },
   "gui.singulo.android_upgrade_bench.problem.no_material": {
     "source": "Not enough materials",
-    "translation": "재료가 부족하다"
+    "translation": "재료가 부족합니다"
   },
   "gui.singulo.android_upgrade_bench.problem.no_memory": {
     "source": "Put in a compact crystal memory",
-    "translation": "소형 크리스털 메모리를 넣는다"
+    "translation": "소형 크리스털 메모리를 넣습니다"
   },
   "gui.singulo.android_upgrade_bench.progress": {
     "source": "Upgrading %s%%",
@@ -5697,7 +5717,7 @@
   },
   "gui.singulo.android_upgrade_bench.weapon.shift": {
     "source": "1st and 3rd: +1 cannon shot. 2nd: faster tool changes",
-    "translation": "1회째와 3회째: 포탄 +1발. 2회째: 도구를 바꾸는 시간이 짧아진다"
+    "translation": "1회째와 3회째: 포탄 +1발. 2회째: 도구를 바꾸는 시간이 짧아집니다"
   },
   "gui.singulo.android_upgrade_bench.weapon.spark": {
     "source": "Arc chain: +1 target",
@@ -5793,11 +5813,11 @@
   },
   "gui.singulo.brake.already": {
     "source": "The flow in this section has already stopped",
-    "translation": "이 구역의 흐름은 이미 멈췄다"
+    "translation": "이 구역의 흐름은 이미 멈췄습니다"
   },
   "gui.singulo.brake.engaged": {
     "source": "Brake pulled. The flow in this section stops",
-    "translation": "제동기를 내렸다. 이 구역의 흐름이 멈췄다"
+    "translation": "제동기를 내렸습니다. 이 구역의 흐름이 멈췄습니다"
   },
   "gui.singulo.cache.sealed": {
     "source": "Sealed by a force field. Defeat this ruin's guardian",
@@ -5841,7 +5861,7 @@
   },
   "gui.singulo.charge.in": {
     "source": "Put in something to charge",
-    "translation": "충전할 물건을 넣으세요(전력을 받을 수 있는 물건)"
+    "translation": "충전할 물건을 넣으세요"
   },
   "gui.singulo.charge.out": {
     "source": "Charged items come out here",
@@ -5853,7 +5873,7 @@
   },
   "gui.singulo.console.active": {
     "source": "The warden is already active",
-    "translation": "감시자는 이미 가동 중이다"
+    "translation": "감시자는 이미 가동 중입니다"
   },
   "gui.singulo.console.awakened": {
     "source": "The seal breaks. The Horizon Warden awakens",
@@ -6209,11 +6229,11 @@
   },
   "gui.singulo.device.mouth.passage.0": {
     "source": "Logistics mouth. To walk through, use a Wormhole Seam Upgrade on both mouths",
-    "translation": "물류용 입구입니다. 걸어서 지나가려면 양쪽 입구에 웜홀 봉합 확장을 우클릭하세요"
+    "translation": "물류용 입구입니다. 걸어서 지나가려면 양쪽 입구에 웜홀 봉합 업그레이드를 우클릭하세요"
   },
   "gui.singulo.device.mouth.passage.1": {
     "source": "Install the upgrade on the other mouth too, then keep both open and loaded to pass",
-    "translation": "다른 쪽 입구에도 확장을 달고, 양쪽을 열어 로드된 상태로 두면 지나갈 수 있습니다"
+    "translation": "다른 쪽 입구에도 업그레이드를 달고, 양쪽을 열어 로드된 상태로 두면 지나갈 수 있습니다"
   },
   "gui.singulo.device.mouth.passage.2": {
     "source": "Passage ready. Unsafe exits prevent travel",
@@ -6389,7 +6409,7 @@
   },
   "gui.singulo.drone_port.auto.register.hint": {
     "source": "Use the destination selected in the list for auto-send",
-    "translation": "목록에서 고른 목적지를 자동 발송의 목적지로 한다"
+    "translation": "목록에서 고른 목적지를 자동 발송의 목적지로 합니다"
   },
   "gui.singulo.drone_port.auto.target": {
     "source": "→ %s",
@@ -6693,7 +6713,7 @@
   },
   "gui.singulo.factory_controller.not_yours": {
     "source": "Only the owner of this Factory Controller and their team can use it",
-    "translation": "이 공장 제어 단말은 설치한 플레이어와 그 팀원만 사용할 수 있습니다"
+    "translation": "이 제어 터미널은 설치한 플레이어와 그 팀원만 사용할 수 있습니다"
   },
   "gui.singulo.factory_controller.output": {
     "source": "Signal on the %s face: %s",
@@ -6949,27 +6969,27 @@
   },
   "gui.singulo.genesis.hint.0": {
     "source": "Surround the core with 8 frames and 12 pylons",
-    "translation": "코어 주위를 틀 8개와 기둥 12개로 둘러싼다"
+    "translation": "코어 주위를 틀 8개와 기둥 12개로 둘러쌉니다"
   },
   "gui.singulo.genesis.hint.1": {
     "source": "Use a Primordial Seed on the core",
-    "translation": "원초의 씨앗을 들고 코어에 사용한다"
+    "translation": "원초의 씨앗을 들고 코어에 사용합니다"
   },
   "gui.singulo.genesis.hint.2": {
     "source": "Pour in power to grow the kindling",
-    "translation": "전력을 공급해 불씨를 키운다"
+    "translation": "전력을 공급해 불씨를 키웁니다"
   },
   "gui.singulo.genesis.hint.3": {
     "source": "Keep power up; stop the feed on a surge",
-    "translation": "전력을 끊지 말고, 폭주의 조짐이 오면 투입을 멈춘다"
+    "translation": "전력을 끊지 말고, 폭주의 조짐이 오면 투입을 멈춥니다"
   },
   "gui.singulo.genesis.hint.4": {
     "source": "A universe is being born",
-    "translation": "우주가 태어나고 있다"
+    "translation": "우주가 태어나고 있습니다"
   },
   "gui.singulo.genesis.hint.5": {
     "source": "Put an item in the frame to make it",
-    "translation": "만들고 싶은 아이템을 왼쪽 칸에 두면 전력으로 만들어 낸다"
+    "translation": "만들고 싶은 아이템을 왼쪽 칸에 두면 전력으로 만들어 냅니다"
   },
   "gui.singulo.genesis.kindled": {
     "source": "The seed ignites and a universe begins to swell. Keep the upkeep flowing and watch for surges",
@@ -6977,7 +6997,7 @@
   },
   "gui.singulo.genesis.not_synthesizable": {
     "source": "The Genesis Engine cannot make that",
-    "translation": "그것은 창세로로 만들 수 없다"
+    "translation": "그것은 창세로로 만들 수 없습니다"
   },
   "gui.singulo.genesis.phase.0": {
     "source": "Not formed",
@@ -7041,7 +7061,7 @@
   },
   "gui.singulo.genesis.screen.feed_tip_stabilizing": {
     "source": "While stopped, upkeep still drains the buffer and events still happen. Feeding without enough power raises instability",
-    "translation": "멈춘 동안에도 저장된 전력에서 유지 전력이 빠져나가고, 이변도 일어난다. 전력이 부족한 채로 투입을 계속하면 불안정해진다"
+    "translation": "멈춘 동안에도 저장된 전력에서 유지 전력이 빠져나가고, 이변도 일어납니다. 전력이 부족한 채로 투입을 계속하면 불안정해집니다"
   },
   "gui.singulo.genesis.screen.galaxy": {
     "source": "Galaxy born: %s",
@@ -7049,7 +7069,7 @@
   },
   "gui.singulo.genesis.screen.galaxy_again": {
     "source": "Use another Primordial Seed on the core to make the next galaxy",
-    "translation": "원초의 씨앗을 핵에 다시 사용하면 다음 은하를 만들 수 있다"
+    "translation": "원초의 씨앗을 핵에 다시 사용하면 다음 은하를 만들 수 있습니다"
   },
   "gui.singulo.genesis.screen.galaxy_next": {
     "source": "Galaxy to be born: %s",
@@ -7173,7 +7193,7 @@
   },
   "gui.singulo.glasses.hint": {
     "source": "Moves one pixel at a time. The height stays with the glasses and others see it too.",
-    "translation": "1픽셀씩 위아래로 움직일 수 있다. 높이는 안경에 남고, 다른 사람에게도 똑같이 보인다"
+    "translation": "1픽셀씩 위아래로 움직일 수 있습니다. 높이는 안경에 남고, 다른 사람에게도 똑같이 보입니다"
   },
   "gui.singulo.glasses.mode": {
     "source": "View: %s",
@@ -7561,7 +7581,7 @@
   },
   "gui.singulo.leviathan.reignite": {
     "source": "The dead core is waking...",
-    "translation": "멈춘 노심의 소용돌이가 깨어나고 있습니다……"
+    "translation": "멈춘 노심의 소용돌이가 깨어나고 있다……"
   },
   "gui.singulo.leviathan.reignite_hint": {
     "source": "Hide behind a containment pillar!",
@@ -7585,7 +7605,7 @@
   },
   "gui.singulo.lining.hint": {
     "source": "Fits in casing positions; the Holo Projector shows them in gold (+5% each, 2× at 20)",
-    "translation": "외장판 자리에 놓을 수 있다. 홀로그램 투영기가 금색으로 보여 준다(1장 +5%, 20장이면 2배)"
+    "translation": "외장판 자리에 놓을 수 있습니다. 홀로그램 투영기가 금색으로 보여 줍니다(1장 +5%, 20장이면 2배)"
   },
   "gui.singulo.lure_beacon.bar.first": {
     "source": "Defense: wave 1 in %s s",
@@ -7624,48 +7644,12 @@
     "translation": "지휘관의 신호를 끊었습니다"
   },
   "gui.singulo.lure_beacon.calling": {
-    "source": "The commander is calling reinforcements (%s). Defeat or stagger it to stop them",
-    "translation": "지휘관이 증원을 부르고 있습니다(%s). 쓰러뜨리거나 경직시키면 멈춥니다"
+    "source": "The commander is calling reinforcements. Defeat or stagger it to stop them",
+    "translation": "지휘관이 증원을 부르고 있습니다. 쓰러뜨리거나 경직시키면 멈춥니다"
   },
   "gui.singulo.lure_beacon.commander_down": {
     "source": "Commander defeated. Pick a defense material on the beacon screen",
     "translation": "지휘관을 쓰러뜨렸습니다. 비콘 화면에서 방어 재료를 하나 고를 수 있습니다"
-  },
-  "gui.singulo.lure_beacon.dir.0": {
-    "source": "south",
-    "translation": "남"
-  },
-  "gui.singulo.lure_beacon.dir.1": {
-    "source": "southwest",
-    "translation": "남서"
-  },
-  "gui.singulo.lure_beacon.dir.2": {
-    "source": "west",
-    "translation": "서"
-  },
-  "gui.singulo.lure_beacon.dir.3": {
-    "source": "northwest",
-    "translation": "북서"
-  },
-  "gui.singulo.lure_beacon.dir.4": {
-    "source": "north",
-    "translation": "북"
-  },
-  "gui.singulo.lure_beacon.dir.5": {
-    "source": "northeast",
-    "translation": "북동"
-  },
-  "gui.singulo.lure_beacon.dir.6": {
-    "source": "east",
-    "translation": "동"
-  },
-  "gui.singulo.lure_beacon.dir.7": {
-    "source": "southeast",
-    "translation": "남동"
-  },
-  "gui.singulo.lure_beacon.dir_sep": {
-    "source": ", ",
-    "translation": ", "
   },
   "gui.singulo.lure_beacon.draining": {
     "source": "The commander is draining the shield. Go out and stop it",
@@ -7808,8 +7792,8 @@
     "translation": "빼앗긴 물건을 되찾았습니다"
   },
   "gui.singulo.lure_beacon.reinforce": {
-    "source": "Reinforcements incoming: %s from %s",
-    "translation": "증원이 옵니다: %s체・%s"
+    "source": "Reinforcements incoming: %s",
+    "translation": "증원이 옵니다: %s체"
   },
   "gui.singulo.lure_beacon.report.enemies": {
     "source": "Enemies out: %s",
@@ -7920,8 +7904,8 @@
     "translation": "방어전 중에는 바꿀 수 없습니다"
   },
   "gui.singulo.lure_beacon.wave": {
-    "source": "Wave %s incoming: %s enemies from %s",
-    "translation": "%s번째 웨이브: 적 %s체・%s"
+    "source": "Wave %s incoming: %s enemies",
+    "translation": "%s번째 웨이브: 적 %s체"
   },
   "gui.singulo.lure_beacon.zone_machines": {
     "source": "%2$s machines and containers sit inside the breakable zone (radius %1$s). Enemies carry off what they break; defeat them to get it back",
@@ -8033,11 +8017,11 @@
   },
   "gui.singulo.monitor.no_drones": {
     "source": "No drone stations in range",
-    "translation": "범위에 드론 스테이션이 없다"
+    "translation": "범위에 드론 스테이션이 없습니다"
   },
   "gui.singulo.monitor.none": {
     "source": "Nothing has stalled",
-    "translation": "멈춘 장치가 없다"
+    "translation": "멈춘 장치가 없습니다"
   },
   "gui.singulo.monitor.produce": {
     "source": "Generating",
@@ -8049,7 +8033,7 @@
   },
   "gui.singulo.monitor.range.tip": {
     "source": "Server racks nearby (within %4$s blocks): %1$s / %2$s. Each widens the range by %3$s",
-    "translation": "가까이(%4$s블록 이내) 있는 서버 랙 %1$s / %2$s대. 1대마다 범위가 %3$s 넓어진다"
+    "translation": "가까이(%4$s블록 이내) 있는 서버 랙 %1$s / %2$s대. 1대마다 범위가 %3$s 넓어집니다"
   },
   "gui.singulo.monitor.stalled": {
     "source": "Stalled machines: %s",
@@ -8101,11 +8085,11 @@
   },
   "gui.singulo.observatory.form.hint": {
     "source": "Observe a galaxy of this form to record it and tune to %s",
-    "translation": "이 형태의 은하를 관측하면 기록되고, %s 효과에 맞출 수 있다"
+    "translation": "이 형태의 은하를 관측하면 기록되고, %s 효과에 맞출 수 있습니다"
   },
   "gui.singulo.observatory.missing": {
     "source": "Not recorded yet",
-    "translation": "아직 기록하지 않았다"
+    "translation": "아직 기록하지 않았습니다"
   },
   "gui.singulo.observatory.moon.0": {
     "source": "Full moon",
@@ -8161,7 +8145,7 @@
   },
   "gui.singulo.observatory.record.14.hint": {
     "source": "Recorded when a galaxy is born in any Genesis Engine while the observatory runs",
-    "translation": "관측소가 작동하는 동안 어느 창세로에서든 은하가 태어나면 기록한다"
+    "translation": "관측소가 작동하는 동안 어느 창세로에서든 은하가 태어나면 기록합니다"
   },
   "gui.singulo.observatory.record.5": {
     "source": "Grand galaxy",
@@ -8169,7 +8153,7 @@
   },
   "gui.singulo.observatory.record.5.hint": {
     "source": "Observe a grand galaxy grown with a nether star. Widens the effect range",
-    "translation": "네더의 별로 키운 거대 은하를 관측한다. 효과 범위가 넓어진다"
+    "translation": "네더의 별로 키운 거대 은하를 관측합니다. 효과 범위가 넓어집니다"
   },
   "gui.singulo.observatory.record.form": {
     "source": "%s galaxy",
@@ -8181,7 +8165,7 @@
   },
   "gui.singulo.observatory.record.moon.hint": {
     "source": "Observe on a clear night with this phase",
-    "translation": "그 위상의 맑은 밤에 관측한다"
+    "translation": "그 위상의 맑은 밤에 관측합니다"
   },
   "gui.singulo.observatory.recorded": {
     "source": "Recorded",
@@ -8193,23 +8177,23 @@
   },
   "gui.singulo.observatory.status.0": {
     "source": "Structure incomplete",
-    "translation": "구조가 완성되지 않았다"
+    "translation": "구조가 완성되지 않았습니다"
   },
   "gui.singulo.observatory.status.1": {
     "source": "Stopped",
-    "translation": "멈춰 있다"
+    "translation": "멈춰 있습니다"
   },
   "gui.singulo.observatory.status.2": {
     "source": "Only the Overworld sky can be observed",
-    "translation": "오버월드의 하늘만 관측할 수 있다"
+    "translation": "오버월드의 하늘만 관측할 수 있습니다"
   },
   "gui.singulo.observatory.status.3": {
     "source": "Cannot observe in daylight",
-    "translation": "낮에는 관측할 수 없다"
+    "translation": "낮에는 관측할 수 없습니다"
   },
   "gui.singulo.observatory.status.4": {
     "source": "Cannot observe in rain or snow",
-    "translation": "비나 눈이 오는 밤에는 관측할 수 없다"
+    "translation": "비나 눈이 오는 밤에는 관측할 수 없습니다"
   },
   "gui.singulo.observatory.status.5": {
     "source": "The radio receiver cannot see the sky",
@@ -8217,7 +8201,7 @@
   },
   "gui.singulo.observatory.status.6": {
     "source": "Not enough power",
-    "translation": "전력이 부족하다"
+    "translation": "전력이 부족합니다"
   },
   "gui.singulo.observatory.status.7": {
     "source": "Observing (%s/100)",
@@ -8225,7 +8209,7 @@
   },
   "gui.singulo.observatory.status.8": {
     "source": "Nothing new to observe tonight",
-    "translation": "오늘 밤 새로 관측할 것이 없다"
+    "translation": "오늘 밤 새로 관측할 것이 없습니다"
   },
   "gui.singulo.observatory.target.galaxy": {
     "source": "Observing: %s galaxy",
@@ -8237,7 +8221,7 @@
   },
   "gui.singulo.observatory.target.none": {
     "source": "Nothing to observe",
-    "translation": "관측할 것이 없다"
+    "translation": "관측할 것이 없습니다"
   },
   "gui.singulo.observatory.tier": {
     "source": " · sensitivity %s",
@@ -8249,7 +8233,7 @@
   },
   "gui.singulo.observatory.tune.locked": {
     "source": "This galaxy form is not recorded yet",
-    "translation": "이 형태의 은하를 아직 기록하지 않았다"
+    "translation": "이 형태의 은하를 아직 기록하지 않았습니다"
   },
   "gui.singulo.observatory.tune.none": {
     "source": "No tuning",
@@ -8281,7 +8265,7 @@
   },
   "gui.singulo.portable_printer.charge_hint": {
     "source": "Charge it in the charging slot of a power storage",
-    "translation": "축전 장치의 충전 칸에서 충전한다"
+    "translation": "축전 장치의 충전 칸에서 충전합니다"
   },
   "gui.singulo.portable_printer.kit": {
     "source": "Android kits (one per print, up to 16)",
@@ -8289,7 +8273,7 @@
   },
   "gui.singulo.portable_printer.memory": {
     "source": "Compact crystal memory (sets the type, kept)",
-    "translation": "소형 크리스털 메모리(형을 정한다. 줄지 않는다)"
+    "translation": "소형 크리스털 메모리(형을 정합니다. 줄지 않습니다)"
   },
   "gui.singulo.portable_printer.next": {
     "source": "Next: %s",
@@ -8297,15 +8281,15 @@
   },
   "gui.singulo.portable_printer.no_energy": {
     "source": "Not enough power",
-    "translation": "전력이 부족하다"
+    "translation": "전력이 부족합니다"
   },
   "gui.singulo.portable_printer.no_kit": {
     "source": "No android kit",
-    "translation": "안드로이드 키트가 없다"
+    "translation": "안드로이드 키트가 없습니다"
   },
   "gui.singulo.portable_printer.no_memory": {
     "source": "No compact crystal memory",
-    "translation": "소형 크리스털 메모리가 없다"
+    "translation": "소형 크리스털 메모리가 없습니다"
   },
   "gui.singulo.portable_printer.no_space": {
     "source": "No room to set it down (needs a clear 1x2 space)",
@@ -8313,7 +8297,7 @@
   },
   "gui.singulo.portable_printer.plate": {
     "source": "Android armor plate (fitted to the printed android)",
-    "translation": "안드로이드용 장갑판(인쇄한 안드로이드에게 장착한다)"
+    "translation": "안드로이드용 장갑판(인쇄한 안드로이드에게 장착합니다)"
   },
   "gui.singulo.portable_printer.print": {
     "source": "Print",
@@ -8321,7 +8305,7 @@
   },
   "gui.singulo.portable_printer.print.tip": {
     "source": "Set it down in front of you and print an android",
-    "translation": "눈앞의 땅에 놓고 열어 안드로이드를 인쇄한다"
+    "translation": "눈앞의 땅에 놓고 열어 안드로이드를 인쇄합니다"
   },
   "gui.singulo.portable_printer.prints": {
     "source": "%s more prints (%s FE each)",
@@ -8333,11 +8317,11 @@
   },
   "gui.singulo.portable_printer.repair": {
     "source": "Self-repair kits (given to the printed android, and refilled nearby while you carry it)",
-    "translation": "자기 수리 키트(인쇄한 안드로이드에게 주고, 들고 다니는 동안 근처에서 보충한다)"
+    "translation": "자기 수리 키트(인쇄한 안드로이드에게 주고, 들고 다니는 동안 근처에서 보충합니다)"
   },
   "gui.singulo.portable_printer.select": {
     "source": "Print this set next",
-    "translation": "이 조를 다음에 인쇄한다"
+    "translation": "이 조를 다음에 인쇄합니다"
   },
   "gui.singulo.portable_printer.weapon": {
     "source": "Weapon (fitted to the printed android)",
@@ -8345,7 +8329,7 @@
   },
   "gui.singulo.portable_printer.wrong_kit": {
     "source": "The kit does not match the memory upgrades",
-    "translation": "키트가 메모리의 개량에 맞지 않는다"
+    "translation": "키트가 메모리의 개량에 맞지 않습니다"
   },
   "gui.singulo.power.off": {
     "source": "Stopped (click to resume)",
@@ -8381,7 +8365,7 @@
   },
   "gui.singulo.program.category.control": {
     "source": "Factory Controller",
-    "translation": "공장 제어 단말"
+    "translation": "제어 터미널"
   },
   "gui.singulo.program.category.query": {
     "source": "Queries",
@@ -8479,6 +8463,14 @@
     "source": "Carry between containers",
     "translation": "보관함 사이에서 나르기"
   },
+  "gui.singulo.program.snippet.dashboard.desc": {
+    "source": "Writes power and the number of stalled machines on the sign at p1 and sets the lamp at p2 to match",
+    "translation": "p1의 표지판에 전력과 멈춘 장치의 수를 쓰고, p2의 표시등을 같은 색으로 맞춥니다"
+  },
+  "gui.singulo.program.snippet.dashboard.title": {
+    "source": "Factory dashboard",
+    "translation": "공장 대시보드"
+  },
   "gui.singulo.program.snippet.day.desc": {
     "source": "Stands at p1 during the day and goes back to the station at night",
     "translation": "낮에는 p1에 서 있고, 밤에는 스테이션으로 돌아갑니다"
@@ -8509,7 +8501,7 @@
   },
   "gui.singulo.program.snippet.for_controller": {
     "source": "For Factory Controllers",
-    "translation": "공장 제어 단말용"
+    "translation": "제어 터미널용"
   },
   "gui.singulo.program.snippet.function.desc": {
     "source": "Groups steps with def and returns a result with return",
@@ -8537,7 +8529,7 @@
   },
   "gui.singulo.program.snippet.intercept.desc": {
     "source": "Patrols the places in turn fighting nearby enemies, and heads to the spot sent by a Factory Controller (defend)",
-    "translation": "장소를 차례로 돌며 근처의 적과 싸우고, 공장 제어 단말의 명령(defend)을 받으면 그 장소로 향합니다"
+    "translation": "장소를 차례로 돌며 근처의 적과 싸우고, 제어 터미널의 명령(defend)을 받으면 그 장소로 향합니다"
   },
   "gui.singulo.program.snippet.intercept.title": {
     "source": "Patrol and intercept",
@@ -8621,7 +8613,7 @@
   },
   "gui.singulo.program.watch.hand": {
     "source": "Open the editor from Edit on an Android Assembly Station or Factory Controller to watch the variables of the running program",
-    "translation": "안드로이드 조립 스테이션이나 공장 제어 단말 화면의 편집에서 열면 실행 중인 프로그램의 변수를 볼 수 있습니다"
+    "translation": "안드로이드 조립 스테이션이나 제어 터미널 화면의 편집에서 열면 실행 중인 프로그램의 변수를 볼 수 있습니다"
   },
   "gui.singulo.reactor.buffer": {
     "source": "Buffer %s GFE",
@@ -9197,7 +9189,7 @@
   },
   "gui.singulo.relay.boss": {
     "source": "This relay cannot be started until its guardian is defeated",
-    "translation": "수호자를 쓰러뜨리기 전에는 이 중계기를 가동할 수 없다"
+    "translation": "수호자를 쓰러뜨리기 전에는 이 중계기를 가동할 수 없습니다"
   },
   "gui.singulo.relay.defeated": {
     "source": "The guardian is down. The relay can be started",
@@ -9209,15 +9201,15 @@
   },
   "gui.singulo.relay.extract": {
     "source": "Extraction %s/%s. Drop things into the vortex pit to draw energy back out",
-    "translation": "추출 %s/%s. 소용돌이 구덩이에 물건을 떨어뜨리면 에너지가 돌아온다"
+    "translation": "추출 %s/%s. 소용돌이 구덩이에 물건을 떨어뜨리면 에너지가 돌아옵니다"
   },
   "gui.singulo.relay.guarded": {
     "source": "Security nearby is still active. Defeat it first",
-    "translation": "근처의 경비가 아직 움직이고 있다. 먼저 쓰러뜨리자"
+    "translation": "근처의 경비가 아직 움직이고 있습니다. 먼저 쓰러뜨리자"
   },
   "gui.singulo.relay.locked": {
     "source": "Antechamber relays are still offline (%s/%s). The guardian will not wake until every one is running",
-    "translation": "전실의 중계기가 아직 멈춰 있다 (%s/%s). 모두 가동할 때까지 수호자는 깨어나지 않는다"
+    "translation": "전실의 중계기가 아직 멈춰 있습니다 (%s/%s). 모두 가동할 때까지 수호자는 깨어나지 않습니다"
   },
   "gui.singulo.relay.open": {
     "source": "Every relay is running. The bulkhead before the boss room opens",
@@ -9325,7 +9317,7 @@
   },
   "gui.singulo.select.auto_hint": {
     "source": "Makes a recipe that uses everything inside. A mix that also appears partway through another recipe starts 3 seconds after you stop adding items.",
-    "translation": "들어 있는 물건을 모두 쓰는 레시피를 만든다. 다른 레시피 도중과 같은 재료 조합은 넣기를 멈추고 3초 뒤에 만든다"
+    "translation": "들어 있는 물건을 모두 쓰는 레시피를 만듭니다. 다른 레시피 도중과 같은 재료 조합은 넣기를 멈추고 3초 뒤에 만듭니다"
   },
   "gui.singulo.select.auto_short": {
     "source": "A",
@@ -9341,7 +9333,7 @@
   },
   "gui.singulo.select.fixed_hint": {
     "source": "Makes only this recipe; anything else inside is left alone.",
-    "translation": "이 레시피만 만든다. 다른 물건이 들어 있어도 쓰지 않는다"
+    "translation": "이 레시피만 만듭니다. 다른 물건이 들어 있어도 쓰지 않습니다"
   },
   "gui.singulo.select.fluid": {
     "source": "- %s %s mB",
@@ -9765,7 +9757,7 @@
   },
   "gui.singulo.work_console.auto_android": {
     "source": "None chosen: only as many of the %s available androids as the work needs will start",
-    "translation": "선택하지 않았으므로, 선택 가능한 %s대 중 작업에 필요한 수만 시작한다"
+    "translation": "선택하지 않았으므로, 선택 가능한 %s대 중 작업에 필요한 수만 시작합니다"
   },
   "gui.singulo.work_console.back": {
     "source": "Back",
@@ -10025,7 +10017,7 @@
   },
   "gui.singulo.work_console.no_match": {
     "source": "Nothing matches the search",
-    "translation": "검색에 맞는 것이 없다"
+    "translation": "검색에 맞는 것이 없습니다"
   },
   "gui.singulo.work_console.no_orders": {
     "source": "No running orders",
@@ -10069,15 +10061,15 @@
   },
   "gui.singulo.work_console.rebuild.busy": {
     "source": "A rebuild order is already running",
-    "translation": "재건 주문이 이미 진행 중이다"
+    "translation": "재건 주문이 이미 진행 중입니다"
   },
   "gui.singulo.work_console.rebuild.no_items": {
     "source": "Neither the beacon nor the supply points have the blocks to place",
-    "translation": "놓을 블록이 비컨에도 자재 인계 지점에도 없다"
+    "translation": "놓을 블록이 비콘에도 자재 인계 지점에도 없습니다"
   },
   "gui.singulo.work_console.rebuild.no_marks": {
     "source": "No Lure Beacon in range has rebuild marks",
-    "translation": "범위 안에 재건 표시가 있는 유인 비컨이 없다"
+    "translation": "범위 안에 재건 표시가 있는 유인 비콘이 없습니다"
   },
   "gui.singulo.work_console.rebuild.ordered": {
     "source": "Rebuild ordered (%s blocks; %s marks skipped for lack of items)",
@@ -10085,7 +10077,7 @@
   },
   "gui.singulo.work_console.rebuild.tip": {
     "source": "Androids put the blocks marked for rebuilding by a nearby Lure Beacon back in their original place and facing. Items recovered into the beacon's reward slots are used first, then items from the supply points",
-    "translation": "범위 안 유인 비컨의 재건 표시 위치에 안드로이드가 블록을 원래 위치와 방향으로 다시 놓는다. 비컨 보상 칸에 되찾은 물건을 먼저 쓰고, 없으면 자재 인계 지점에서 가져온다"
+    "translation": "범위 안 유인 비콘의 재건 표시 위치에 안드로이드가 블록을 원래 위치와 방향으로 다시 놓습니다. 비콘 보상 칸에 되찾은 물건을 먼저 쓰고, 없으면 자재 인계 지점에서 가져옵니다"
   },
   "gui.singulo.work_console.record.hint": {
     "source": "Lay out a pattern and record it onto a recipe card (JEI's + button works too)",
@@ -10101,7 +10093,7 @@
   },
   "gui.singulo.work_console.search.help": {
     "source": "Filter by name. Start with @ to filter by mod (e.g. @singulo). Separate words with spaces to match all of them. Right-click to clear",
-    "translation": "이름으로 걸러 낸다. @로 시작하면 모드로 걸러 낸다 (예: @singulo). 공백으로 나누면 모두에 맞는 것만. 우클릭으로 지운다"
+    "translation": "이름으로 걸러 냅니다. @로 시작하면 모드로 걸러 냅니다 (예: @singulo). 공백으로 나누면 모두에 맞는 것만. 우클릭으로 지웁니다"
   },
   "gui.singulo.work_console.search.hint": {
     "source": "Search",
@@ -10145,7 +10137,7 @@
   },
   "gui.singulo.work_console.sort.reverse": {
     "source": "Reverse the order",
-    "translation": "정렬을 뒤집는다"
+    "translation": "정렬을 뒤집습니다"
   },
   "gui.singulo.work_console.standing.added": {
     "source": "Saved the order for %s",
@@ -10404,12 +10396,12 @@
     "translation": "충전·수리·장비"
   },
   "guide.singulo.androids.factory_controller.body": {
-    "source": "The Factory Controller is one machine two blocks tall: the computer below, the screen and keyboard on top (it needs a free block above to place, and breaking either half gives the item back). It only runs while power is fed into any face of the lower block (20 FE/t while a program runs). Put a Program Card in it to run a program in the same language as androids (only the player who placed it and their team can use it). It sees the same range as a Factory Monitor: 16 blocks, plus 8 for each nearby Server Rack (up to 4). Places are named like for androids, by the Work Location Cards in the lower row or p1 to p8.\nQueries: machines() lists the machines in range (.state, .running, .stalled, .energy...), machine(p) reads one, power() sums up the grid (.produce, .consume, .stored, .percent), reactor(p) reads a Penrose Reactor (.mass, .spin, .output), beacon() reads the Lure Beacon under attack (.wave, .core, .next) and count_at(p, item) counts a container.\nActions: emit(\"front\", 15) outputs a signal per face of the lower block (\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\"; the top is covered by the screen), set_power(p, False) switches a machine off, set_reactor(p, \"harvest\", True) changes how a reactor runs, order(p, \"iron_ingot\", 32) orders from a Work Console (read it with order_status) and broadcast(\"defend\", place) commands all your androids at once (they read it with receive(\"defend\")).\nSafety: it acts as the player who placed it and never touches protected places, places without a shield permit or unloaded places (queries give None or 0, actions False). Programs share the same step and memory budget as androids, so the server stays responsive.\nEditor: Examples has templates for defense links, patrol and intercept, stock watch and Penrose Reactor control. Vars shows the variables of the running program, and clicking the bottom bar or pressing F8 jumps to an error. Copy a Program Card by placing a written card and a blank one in a crafting table (the written card stays in the grid).",
-    "translation": "제어 단말은 높이 2블록의 한 장치로, 아래 칸이 컴퓨터 본체, 위 칸이 화면과 키보드입니다(설치하려면 위에 1블록의 빈 공간이 필요하고, 어느 칸을 부수든 아이템 하나로 돌아옵니다). 아래 칸의 어느 면으로든 전력을 넣어야 작동합니다(프로그램이 도는 동안 20 FE/t). 공장 제어 단말에 프로그램 카드를 넣으면 안드로이드와 같은 문법으로 프로그램을 실행합니다(설치한 플레이어와 그 팀원만 사용할 수 있습니다). 볼 수 있는 범위는 공장 모니터와 같아서 16블록이고, 근처 서버 랙 1대마다 8블록 넓어집니다(4대까지). 장소는 안드로이드처럼 아래 줄의 작업 위치 카드 이름이나 p1~p8로 부릅니다.\n조사: machines()는 범위 안의 장치 목록(.state, .running, .stalled, .energy 등), machine(p)는 한 대, power()는 전력망 요약(.produce, .consume, .stored, .percent), reactor(p)는 펜로즈 반응로(.mass, .spin, .output), beacon()은 방어 중인 유인 비콘(.wave, .core, .next), count_at(p, 아이템)은 보관함의 개수를 읽습니다.\n조작: emit(\"front\", 15)로 아래 칸의 면마다 신호를 내고(\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\". 윗면은 화면에 덮여 낼 수 없음), set_power(p, False)로 장치를 끄고, set_reactor(p, \"harvest\", True)로 반응로의 운전을 바꾸고, order(p, \"iron_ingot\", 32)로 작업 지령대에 주문하고(order_status로 상태 확인), broadcast(\"defend\", 장소)로 자신의 안드로이드에게 한꺼번에 명령을 보냅니다(받는 쪽은 receive(\"defend\")).\n안전: 설치한 플레이어의 이름으로 세계를 다루며, 보호된 곳, 보호막 허가증이 없는 곳, 불러오지 않은 곳은 건드리지 않습니다(조사는 None이나 0, 조작은 False). 프로그램은 안드로이드와 같은 단계 수와 메모리 예산을 나눠 쓰므로 서버가 느려지지 않습니다.\n편집 화면: 예시에 방어 연동, 순찰 요격, 재고 감시, 펜로즈 반응로 제어의 틀이 있습니다. 변수에서 실행 중인 프로그램의 변수를 보고, 아래 막대를 클릭하거나 F8을 누르면 오류가 난 줄로 이동합니다. 작성한 카드와 빈 카드를 제작대에 놓으면 프로그램 카드를 복사할 수 있습니다(원래 카드는 제작대에 남습니다)."
+    "source": "The Factory Controller is one machine two blocks tall: the computer below, the screen and keyboard on top (it needs a free block above to place, and breaking either half gives the item back). It only runs while power is fed into any face of the lower block (20 FE/t while a program runs). Put a Program Card in it to run a program in the same language as androids (only the player who placed it and their team can use it). It sees the same range as a Factory Monitor: 16 blocks, plus 8 for each nearby Server Rack (up to 4). Places are named like for androids, by the Work Location Cards in the lower row or p1 to p8.\nQueries: machines() lists the machines in range (.state, .running, .stalled, .energy...), machine(p) reads one, power() sums up the grid (.produce, .consume, .stored, .percent), reactor(p) reads a Penrose Reactor (.mass, .spin, .output), beacon() reads the Lure Beacon under attack (.wave, .core, .next) and count_at(p, item) counts a container.\nActions: emit(\"front\", 15) outputs a signal per face of the lower block (\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\"; the top is covered by the screen), set_power(p, False) switches a machine off, set_reactor(p, \"harvest\", True) changes how a reactor runs, order(p, \"iron_ingot\", 32) orders from a Work Console (read it with order_status) and broadcast(\"defend\", place) commands all your androids at once (they read it with receive(\"defend\")).\nSafety: it acts as the player who placed it and never touches protected places, places without a shield permit or unloaded places (queries give None or 0, actions False). Programs share the same step and memory budget as androids, so the server stays responsive.\nEditor: Examples has templates for defense links, patrol and intercept, stock watch and Penrose Reactor control. Vars shows the variables of the running program, and clicking the bottom bar or pressing F8 jumps to an error. Copy a Program Card by placing a written card and a blank one in a crafting table (the written card stays in the grid).\nDisplays: set_lamp(p, status) sets the color of a Status Lamp and set_sign(p, label, status, line) writes a Hologram Sign, even with no device behind it (\"auto\" hands it back). The Factory dashboard example shows power and stalled machines on a sign and a lamp.",
+    "translation": "제어 터미널은 높이 2블록의 한 장치로, 아래 칸이 컴퓨터 본체, 위 칸이 화면과 키보드입니다(설치하려면 위에 1블록의 빈 공간이 필요하고, 어느 칸을 부수든 아이템 하나로 돌아옵니다). 아래 칸의 어느 면으로든 전력을 넣어야 작동합니다(프로그램이 도는 동안 20 FE/t). 제어 터미널에 프로그램 카드를 넣으면 안드로이드와 같은 문법으로 프로그램을 실행합니다(설치한 플레이어와 그 팀원만 사용할 수 있습니다). 볼 수 있는 범위는 공장 모니터와 같아서 16블록이고, 근처 서버 랙 1대마다 8블록 넓어집니다(4대까지). 장소는 안드로이드처럼 아래 줄의 작업 위치 카드 이름이나 p1~p8로 부릅니다.\n조사: machines()는 범위 안의 장치 목록(.state, .running, .stalled, .energy 등), machine(p)는 한 대, power()는 전력망 요약(.produce, .consume, .stored, .percent), reactor(p)는 펜로즈 반응로(.mass, .spin, .output), beacon()은 방어 중인 유인 비콘(.wave, .core, .next), count_at(p, 아이템)은 보관함의 개수를 읽습니다.\n조작: emit(\"front\", 15)로 아래 칸의 면마다 신호를 내고(\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\". 윗면은 화면에 덮여 낼 수 없음), set_power(p, False)로 장치를 끄고, set_reactor(p, \"harvest\", True)로 반응로의 운전을 바꾸고, order(p, \"iron_ingot\", 32)로 작업 지령대에 주문하고(order_status로 상태 확인), broadcast(\"defend\", 장소)로 자신의 안드로이드에게 한꺼번에 명령을 보냅니다(받는 쪽은 receive(\"defend\")).\n안전: 설치한 플레이어의 이름으로 세계를 다루며, 보호된 곳, 보호막 허가증이 없는 곳, 불러오지 않은 곳은 건드리지 않습니다(조사는 None이나 0, 조작은 False). 프로그램은 안드로이드와 같은 단계 수와 메모리 예산을 나눠 쓰므로 서버가 느려지지 않습니다.\n편집 화면: 예시에 방어 연동, 순찰 요격, 재고 감시, 펜로즈 반응로 제어의 틀이 있습니다. 변수에서 실행 중인 프로그램의 변수를 보고, 아래 막대를 클릭하거나 F8을 누르면 오류가 난 줄로 이동합니다. 작성한 카드와 빈 카드를 제작대에 놓으면 프로그램 카드를 복사할 수 있습니다(원래 카드는 제작대에 남습니다).\n표시: set_lamp(p, 상태)로 상태 표시등의 색을, set_sign(p, 이름, 상태, 보충 줄)로 홀로그램 표지판을 쓸 수 있습니다(붙인 곳에 장치가 없어도 됩니다. \"auto\"로 자동으로 되돌립니다). '예'의 공장 대시보드는 전력과 멈춘 장치의 수를 표지판과 표시등에 보여 줍니다."
   },
   "guide.singulo.androids.factory_controller.title": {
     "source": "Factory Controller",
-    "translation": "공장 제어 단말"
+    "translation": "제어 터미널"
   },
   "guide.singulo.androids.farm.body": {
     "source": "- Farming: Harvest (picks ripe crops and replants; sugar cane and cactus keep their base), Fell (cuts whole trees and replants saplings; needs a Felling Upgrade), Farm (tills soil and plants seeds, or gives bone meal to growing crops; needs a Farming Upgrade), Fish (fishes in an area of water; needs a Fishing Upgrade), Breed (feeds animals up to a set number), Shear and Milk (empty buckets are taken along) and Cull (anything above a set number). Named, leashed and tamed animals and babies are left alone.\n- Use: flips levers (on, off or toggle), presses buttons, opens doors and so on, to drive contraptions.\n- Liquids and gases: tanks next to supply ports or the console join the stockpile. Click a pattern slot in processing or procedure mode with a bucket or other fluid container, or use JEI's + button, to place a fluid (scroll for 100 mB steps, Shift for 1000 mB). Androids with a Tank Upgrade carry fluids to machines. Orders that make a fluid fill the stockpile tanks.\n- For a crafting table recipe that returns an empty bucket, record the filled bucket. For each filled bucket missing from stock, the android can use 1,000 mB of the matching fluid from a tank. Each physical bucket used returns one empty bucket.\n- Fuel: record a fuel in the fuel slot of the processing mode, and when the machine runs out, androids fetch that fuel from the stockpile and load it (the count you set each time, or as much as fits with the Fill button below the slot; never more than the machine can take. Leave it empty to never fetch fuel). If the stockpile has none and there is a recipe for it, an order to make the fuel is placed automatically (the androids do other work meanwhile).\n- Chance outputs: if fewer come out than planned, materials for the rest are taken from the stockpile and the step repeats until enough is collected (if materials run short, it waits). Harvesting, felling and ranching wait for things that are still growing (up to 20 minutes). Amethyst: only full clusters are picked, and budding amethyst is never broken.\n- Android Workbench: crafts four times as fast as a vanilla crafting table. When crafted items do not fit in the android's inventory, they go into the workbench's holding box instead of onto the ground, and the android comes back for them (right-click to take anything left behind). While the holding box has items, one of them floats above the workbench. The upgraded Advanced (8×, 54 slots, 60% charge use) and Quantum (20×, 81 slots, 30% charge use) workbenches are made from the previous tier.",
@@ -10469,7 +10461,7 @@
   },
   "guide.singulo.androids.standby_dock.body": {
     "source": "Use an Android Standby Dock empty-handed to link the nearest of your own guards within 16 blocks that is not linked to another dock.\nA guard holding its post walks back to the dock whenever it is not fighting, working or going back to recharge or repair, and stands on it facing forward. Connect power to the dock to charge the guard at half the speed of an Assembly Station while it waits. It leaves at once when enemies come and returns when the fight is over. It ignores docks outside the guard range of its station.\nUse a linked dock to check on it; sneak-use to unlink. Placed in a decorated room, it doubles as a display stand.",
-    "translation": "안드로이드 대기 도크를 빈손으로 사용하면 근처(16블록)에 있는 자신의 호위 중 아직 어느 도크에도 연결되지 않은 가장 가까운 한 대와 연결한다.\n자리를 지키는 호위는 싸우지 않고, 일이 없고, 충전이나 수리하러 돌아가지 않을 때 도크로 돌아와 받침 위에서 앞을 보고 선다. 도크에 전력을 연결하면 기다리는 동안 조립 스테이션의 절반 속도로 충전한다. 적이 오면 곧바로 싸우러 나가고, 끝나면 다시 돌아온다. 스테이션의 경비 범위 밖에 있는 도크로는 돌아가지 않는다.\n연결된 도크를 사용하면 상태를 알 수 있고, 웅크리고 사용하면 연결을 끊는다. 꾸민 방 한가운데에 두면 전시대처럼 돋보인다."
+    "translation": "안드로이드 대기 도크를 빈손으로 사용하면 근처(16블록)에 있는 자신의 호위 중 아직 어느 도크에도 연결되지 않은 가장 가까운 한 대와 연결합니다.\n자리를 지키는 호위는 싸우지 않고, 일이 없고, 충전이나 수리하러 돌아가지 않을 때 도크로 돌아와 받침 위에서 앞을 보고 섭니다. 도크에 전력을 연결하면 기다리는 동안 조립 스테이션의 절반 속도로 충전합니다. 적이 오면 곧바로 싸우러 나가고, 끝나면 다시 돌아옵니다. 스테이션의 경비 범위 밖에 있는 도크로는 돌아가지 않습니다.\n연결된 도크를 사용하면 상태를 알 수 있고, 웅크리고 사용하면 연결을 끊습니다. 꾸민 방 한가운데에 두면 전시대처럼 돋보입니다."
   },
   "guide.singulo.androids.standby_dock.title": {
     "source": "Standby dock",
@@ -10621,7 +10613,7 @@
   },
   "guide.singulo.cosmic.production.body": {
     "source": "Make Nuclear Pasta in the existing Jet Forge: 1 Degenerate Matter Shell, 32 Mass Pellets and 2,000 mB liquid helium, irradiated for 90 seconds at 125 MFE/t (225 GFE for irradiation alone). No new accumulator is needed first.\nThe Tidal Spindle is 7×8×15. Put a Singularity Seed in its core slot and store 10 GFE to form the confined core. Process 1 Collapsar Billet, 1 Exotic Matter and 500 mB liquid helium for 60 seconds at 20 MFE/t to wind 4 Tidal Filaments. Ingredients, coolant, output and progress are reserved and saved. A full output pauses completion.\nOnce the core is formed, the spindle can also stretch vanilla materials from its left slot (1 MFE/t, no coolant): 1 Wool → 4 String, 1 Iron Ingot → 2 Chains, 4 Blaze Powder → 1 Blaze Rod, 1 Leather → 1 Phantom Membrane, 1 Stone → 2 Pointed Dripstone.\nFeed power, coolant and materials through the left port, and take filament from the right port.",
-    "translation": "핵 파스타는 기존 Jet Forge에서 만듭니다. 축퇴 물질 껍질 1개, 질량 펠릿 32개, 액체 헬륨 2,000 mB를 125 MFE/t로 90초 조사합니다(조사에만 225 GFE). 새 축전고를 먼저 만들 필요가 없습니다.\n조석 방사기는 7×8×15입니다. 핵 슬롯에 특이점 씨앗을 넣고 10 GFE를 저장해 구속 핵을 형성합니다. 콜랍사 빌릿 1개, 특이 물질 1개, 액체 헬륨 500 mB를 20 MFE/t로 60초 가공해 조석 섬유 4개를 감습니다. 재료·냉각재·생산물·진행은 예약해 저장하며, 출력이 가득 차면 기다립니다.\n코어를 형성하면 왼쪽 칸의 바닐라 재료도 조석력으로 늘여 만들 수 있습니다(1 MFE/t, 냉각재 불필요). 양털 1 → 실 4, 철 주괴 1 → 사슬 2, 블레이즈 가루 4 → 블레이즈 막대 1, 가죽 1 → 팬텀 막 1, 돌 1 → 뾰족한 점적석 2.\n왼쪽 포트로 전력, 냉각재, 재료를 넣고 오른쪽 포트로 섬유를 꺼냅니다."
+    "translation": "핵 파스타는 기존 제트 단조로에서 만듭니다. 축퇴 물질 껍질 1개, 질량 펠릿 32개, 액체 헬륨 2,000 mB를 125 MFE/t로 90초 조사합니다(조사에만 225 GFE). 새 축전고를 먼저 만들 필요가 없습니다.\n조석 방사기는 7×8×15입니다. 핵 슬롯에 특이점 씨앗을 넣고 10 GFE를 저장해 구속 핵을 형성합니다. 콜랍사 빌릿 1개, 특이 물질 1개, 액체 헬륨 500 mB를 20 MFE/t로 60초 가공해 조석 섬유 4개를 감습니다. 재료·냉각재·생산물·진행은 예약해 저장하며, 출력이 가득 차면 기다립니다.\n코어를 형성하면 왼쪽 칸의 바닐라 재료도 조석력으로 늘여 만들 수 있습니다(1 MFE/t, 냉각재 불필요). 양털 1 → 실 4, 철 주괴 1 → 사슬 2, 블레이즈 가루 4 → 블레이즈 막대 1, 가죽 1 → 팬텀 막 1, 돌 1 → 뾰족한 점적석 2.\n왼쪽 포트로 전력, 냉각재, 재료를 넣고 오른쪽 포트로 섬유를 꺼냅니다."
   },
   "guide.singulo.cosmic.production.title": {
     "source": "From tides to thread",
@@ -10629,7 +10621,7 @@
   },
   "guide.singulo.cosmic.storage.body": {
     "source": "The two blocks beside each controller are fixed I/O ports. Connect cables, pipes and hoppers to them, and use the buttons in the controller screen to set each one to input, output or both. By default, seen from the front, the left port is input and the right is output. Use the Holo Projector on a controller to see its structure. Broken or unloaded structures pause and keep their contents. The Relocation Wrench packs the contents; mining a controller also produces one filled item.\nThe 7×9×7 Suspension Reservoir holds 16,000,000 mB of ordinary liquids or gases, hanging from its octagonal crown as a drop that lengthens and swells as it fills. Connect the existing fluid pipe directly to a port. Mekanism chemicals using a separate API are not supported.\nThe 7×9×7 Nuclear Pasta Accumulator has finite capacity: 8 TFE, with 2 GFE/t input and output. It stores only received power. As it charges, its press plates close and the nuclear pasta inside changes from drops to rods to sheets. ",
-    "translation": "새 설비의 제어대 좌우는 위치가 고정된 반입출 포트입니다. 케이블, 배관, 호퍼를 포트에 연결하고, 제어대 화면의 버튼으로 각각 입력, 출력, 입출력을 설정합니다. 기본값은 정면에서 보아 왼쪽이 입력, 오른쪽이 출력입니다. 제어대에 홀로 프로젝터를 사용하면 구조를 볼 수 있습니다. 구조가 깨지거나 일부 청크가 내려가면 멈추고 내용물을 보존합니다. 이설 렌치로 내용물째 포장할 수 있으며, 제어대를 캐도 내용물이 든 아이템 하나가 나옵니다.\n7×9×7 중력 현수 저장 탱크는 일반 액체·기체를 16,000,000 mB 저장합니다. 유체는 팔각 관에서 한 방울로 매달려, 많아질수록 길어지고 부풀어 오릅니다. 기존 유체 배관을 포트에 바로 연결할 수 있습니다. 별도 API를 쓰는 Mekanism 화학 물질은 지원하지 않습니다.\n7×9×7 핵 파스타 적층 축전고의 용량은 유한한 8 TFE이며, 입력과 출력은 각각 2 GFE/t입니다. 받은 전력만 저장합니다. 충전하면 압판이 조여지며 안의 핵 파스타가 방울, 막대, 판으로 변합니다."
+    "translation": "새 설비의 제어기 좌우는 위치가 고정된 반입출 포트입니다. 케이블, 배관, 호퍼를 포트에 연결하고, 제어기 화면의 버튼으로 각각 입력, 출력, 입출력을 설정합니다. 기본값은 정면에서 보아 왼쪽이 입력, 오른쪽이 출력입니다. 제어기에 홀로그램 투영기를 사용하면 구조를 볼 수 있습니다. 구조가 깨지거나 일부 청크가 내려가면 멈추고 내용물을 보존합니다. 이전 렌치로 내용물째 포장할 수 있으며, 제어기를 캐도 내용물이 든 아이템 하나가 나옵니다.\n7×9×7 중력 현수 저장 탱크는 일반 액체·기체를 16,000,000 mB 저장합니다. 유체는 팔각 관에서 한 방울로 매달려, 많아질수록 길어지고 부풀어 오릅니다. 기존 유체 배관을 포트에 바로 연결할 수 있습니다. 별도 API를 쓰는 Mekanism 화학 물질은 지원하지 않습니다.\n7×9×7 핵 파스타 적층 축전고의 용량은 유한한 8 TFE이며, 입력과 출력은 각각 2 GFE/t입니다. 받은 전력만 저장합니다. 충전하면 압판이 조여지며 안의 핵 파스타가 방울, 막대, 판으로 변합니다."
   },
   "guide.singulo.cosmic.storage.title": {
     "source": "Hanging storage, compressed layers",
@@ -10641,7 +10633,7 @@
   },
   "guide.singulo.cover.cover.body": {
     "source": "A Cover Frame makes a cable or pipe look like another block, or shows it behind glass. Craft 8 on a crafting table from 4 iron ingots and 4 iron bars.\nRight-click any cable or pipe with a frame to fit it. Then right-click the fitted frame with a block such as stone or planks: one block is set in, and that spot takes its look. What you see is the real block you set in. A block that faces a direction keeps the facing it would get if placed there normally (a log follows the clicked face, a carved pumpkin faces you).\nA cover changes neither the connections nor how much flows. It collides as a full block. Full, solid, opaque blocks and glass can be set in: leaves, stairs, slabs, glass panes, and blocks that hold items, such as chests and furnaces, cannot. A solid block blocks light like an ordinary block, and a glowing block such as glowstone gives off the same light it would on its own. Glass (glass blocks, stained glass and glass from this mod) keeps the frame and the cable or pipe inside visible, with panes of the glass filling the frame, and lets light through. An empty frame also lets light through, like glass.\nTo take a cover off, break the covered cable: the cable stays, and the first break drops the block, the second the frame (with a block or glass set in, it breaks as fast as that block would). A block that needs a tool to mine, such as obsidian or Collapsar Reinforced Panel, only comes out when broken with a tool that can mine it, such as a diamond pickaxe. The cover also takes on the toughness of the block set in: the same blast resistance, and the same proofing against the Wither and the Ender Dragon. Sneak-right-clicking with the Relocation Wrench in relocate mode takes them off in the same order, straight into your inventory. To change the block, take it off and set in another. The wrench in cable mode removes the whole cable, returning the frame and block too.\nA frame can also be placed on its own like an ordinary block. Right-click a placed frame with a cable or pipe to put it inside (sneak to place the cable or pipe next to the frame instead), so you can lay out frames first and run the wiring later. Removing the cable from a frame with nothing set in it, with the wrench in cable mode, takes only the cable and leaves the frame in place.",
-    "translation": "커버 틀은 케이블이나 파이프를 다른 블록의 모습으로 만들거나, 유리 너머로 보이게 하는 틀입니다. 제작대에서 철 주괴 4개와 철창 4개로 8개를 만듭니다.\n틀을 들고 케이블이나 파이프(모든 종류)를 우클릭하면 틀이 끼워집니다. 끼운 틀을 돌이나 판자 같은 블록으로 우클릭하면 그 블록 1개를 끼워 넣고, 그 자리가 끼워 넣은 블록의 모습이 됩니다. 보이는 것은 끼워 넣은 진짜 블록 그 자체입니다. 방향이 있는 블록은 그 자리에 보통으로 놓았을 때와 같은 방향이 됩니다(원목은 우클릭한 면의 방향, 조각된 호박은 얼굴이 이쪽을 봅니다).\n커버를 달아도 연결과 보낼 수 있는 양은 바뀌지 않습니다. 충돌 판정은 한 블록 가득이 됩니다. 끼울 수 있는 것은 틈이 없는 불투명한 한 블록과 유리입니다(나뭇잎·계단·반 블록·유리판, 상자나 화로처럼 안에 물건을 담는 블록은 쓸 수 없습니다). 불투명한 블록을 끼우면 보통 블록처럼 빛을 막습니다. 발광석 같은 빛나는 블록이면 그 블록과 같은 밝기로 빛납니다. 유리(유리 블록·색유리·이 모드의 유리)를 끼우면 틀과 안의 케이블이나 파이프가 보이는 채로 틀 안쪽에 유리판이 들어가고, 빛을 통과시킵니다. 틀만 있을 때도 유리처럼 빛을 통과시킵니다.\n뺄 때는 커버를 단 케이블을 부숩니다. 케이블은 남고, 1번째에 끼운 블록, 2번째에 틀이 빠져 떨어집니다(블록이나 유리를 끼웠을 때는 끼운 블록을 캐는 속도로 부서집니다). 흑요석이나 콜랩서 강화 패널처럼 캐는 데 도구가 필요한 블록은, 그것을 캘 수 있는 도구(다이아몬드 곡괭이 등)로 부숴야만 빠집니다. 끼운 블록의 튼튼함은 커버에도 붙어, 폭발 저항과 위더·엔더 드래곤에게 부서지지 않는 성질도 같아집니다. 웅크린 채 이전 렌치(장치 이전 모드)로 우클릭해도 같은 순서로 빠져 소지품으로 돌아옵니다. 블록을 바꿀 때는 빼고 나서 다른 블록을 끼웁니다. 철거 모드의 렌치로는 케이블째 빠지고, 틀과 블록도 함께 돌아옵니다.\n틀은 케이블이 없는 곳에도 보통 블록처럼 놓을 수 있습니다. 놓은 틀을 케이블이나 파이프로 우클릭하면 그 안에 케이블이나 파이프가 들어갑니다(웅크리면 케이블이나 파이프는 틀 옆에 놓입니다). 먼저 틀을 늘어놓고 나중에 배선을 지나가게 할 수 있습니다. 아무것도 끼우지 않은 틀의 케이블을 철거 모드의 렌치로 빼면, 케이블만 빠지고 틀은 그 자리에 남습니다."
+    "translation": "커버 틀은 케이블이나 파이프를 다른 블록의 모습으로 만들거나, 유리 너머로 보이게 하는 틀입니다. 제작대에서 철 주괴 4개와 철창 4개로 8개를 만듭니다.\n틀을 들고 케이블이나 파이프(모든 종류)를 우클릭하면 틀이 끼워집니다. 끼운 틀을 돌이나 판자 같은 블록으로 우클릭하면 그 블록 1개를 끼워 넣고, 그 자리가 끼워 넣은 블록의 모습이 됩니다. 보이는 것은 끼워 넣은 진짜 블록 그 자체입니다. 방향이 있는 블록은 그 자리에 보통으로 놓았을 때와 같은 방향이 됩니다(원목은 우클릭한 면의 방향, 조각된 호박은 얼굴이 이쪽을 봅니다).\n커버를 달아도 연결과 보낼 수 있는 양은 바뀌지 않습니다. 충돌 판정은 한 블록 가득이 됩니다. 끼울 수 있는 것은 틈이 없는 불투명한 한 블록과 유리입니다(나뭇잎·계단·반 블록·유리판, 상자나 화로처럼 안에 물건을 담는 블록은 쓸 수 없습니다). 불투명한 블록을 끼우면 보통 블록처럼 빛을 막습니다. 발광석 같은 빛나는 블록이면 그 블록과 같은 밝기로 빛납니다. 유리(유리 블록·색유리·이 모드의 유리)를 끼우면 틀과 안의 케이블이나 파이프가 보이는 채로 틀 안쪽에 유리판이 들어가고, 빛을 통과시킵니다. 틀만 있을 때도 유리처럼 빛을 통과시킵니다.\n뺄 때는 커버를 단 케이블을 부숩니다. 케이블은 남고, 1번째에 끼운 블록, 2번째에 틀이 빠져 떨어집니다(블록이나 유리를 끼웠을 때는 끼운 블록을 캐는 속도로 부서집니다). 흑요석이나 콜랍사 강화 패널처럼 캐는 데 도구가 필요한 블록은, 그것을 캘 수 있는 도구(다이아몬드 곡괭이 등)로 부숴야만 빠집니다. 끼운 블록의 튼튼함은 커버에도 붙어, 폭발 저항과 위더·엔더 드래곤에게 부서지지 않는 성질도 같아집니다. 웅크린 채 이전 렌치(장치 이전 모드)로 우클릭해도 같은 순서로 빠져 소지품으로 돌아옵니다. 블록을 바꿀 때는 빼고 나서 다른 블록을 끼웁니다. 철거 모드의 렌치로는 케이블째 빠지고, 틀과 블록도 함께 돌아옵니다.\n틀은 케이블이 없는 곳에도 보통 블록처럼 놓을 수 있습니다. 놓은 틀을 케이블이나 파이프로 우클릭하면 그 안에 케이블이나 파이프가 들어갑니다(웅크리면 케이블이나 파이프는 틀 옆에 놓입니다). 먼저 틀을 늘어놓고 나중에 배선을 지나가게 할 수 있습니다. 아무것도 끼우지 않은 틀의 케이블을 철거 모드의 렌치로 빼면, 케이블만 빠지고 틀은 그 자리에 남습니다."
   },
   "guide.singulo.cover.cover.title": {
     "source": "Cover Frame",
@@ -10653,7 +10645,7 @@
   },
   "guide.singulo.drones.auto.body": {
     "source": "The bottom row of the Send tab sets up auto-send. Each press of the threshold button cycles through off, 1, 64, 256 and full (all 9 cargo slots filled). Pick a destination in the list and press Set to make it the auto-send destination (kept separately from manual sends).\nWhen the cargo reaches the threshold and has not grown for 2 seconds (or at once when full), the port sends it to that destination. Crates, range, power and drones work as for manual sends. Keep feeding cargo with hoppers or pipes to ship from a mine to your base automatically.",
-    "translation": "발송 탭의 아래 줄에서 자동 발송을 쓸 수 있다. 기준 버튼을 누를 때마다 끔·1개·64개·256개·가득(화물 9칸이 모두 가득)으로 바뀐다. 목록에서 목적지를 고르고 「등록」을 누르면 자동 발송의 목적지가 된다(직접 보내는 목적지와 따로 기억한다).\n화물 칸이 기준만큼 쌓이고 2초가 지나도 늘지 않으면(가득이면 바로), 등록한 목적지로 자동 발송한다. 빈 상자·사거리·전력·드론의 조건은 직접 보낼 때와 같다. 호퍼나 파이프로 화물을 계속 넣으면, 채굴장 등에서 거점으로 계속 자동으로 나를 수 있다."
+    "translation": "발송 탭의 아래 줄에서 자동 발송을 쓸 수 있습니다. 기준 버튼을 누를 때마다 끔·1개·64개·256개·가득(화물 9칸이 모두 가득)으로 바뀝니다. 목록에서 목적지를 고르고 「등록」을 누르면 자동 발송의 목적지가 됩니다(직접 보내는 목적지와 따로 기억합니다).\n화물 칸이 기준만큼 쌓이고 2초가 지나도 늘지 않으면(가득이면 바로), 등록한 목적지로 자동 발송합니다. 빈 상자·사거리·전력·드론의 조건은 직접 보낼 때와 같습니다. 호퍼나 파이프로 화물을 계속 넣으면, 채굴장 등에서 거점으로 계속 자동으로 나를 수 있습니다."
   },
   "guide.singulo.drones.auto.title": {
     "source": "Auto-send",
@@ -10661,7 +10653,7 @@
   },
   "guide.singulo.drones.more.body": {
     "source": "The settings tab on the right rail opens the same side settings as processing machines. Choose input and output per face and turn on auto-eject to push received items into an adjacent chest or other storage (empty crates that do not fit the crate slot too).\nThe middle of the screen lists shipments in transit: outgoing in orange, incoming in green. Each shows its stage (waiting, drone coming, loading, in flight, unloading) and a progress bar while in flight.\nYou can only send while a drone serves the port (one from a station within 64 blocks). A crate sent while every drone is busy waits to be loaded, and a drone that finishes a delivery nearby flies straight to it instead of returning to its station.\nIn the station screen, press the × on a waiting drone’s row twice to dismantle it: it lands on the station, comes apart and its kit comes back. That slot stops; press + to print again.",
-    "translation": "오른쪽 레일의 설정 칸에서 가공 장치와 같은 면 설정을 열 수 있다. 면마다 입출력을 정하고 자동 배출을 켜면, 받은 화물을 옆의 상자 등으로 밀어낸다(빈 상자 칸에 들어가지 못한 빈 상자도).\n화면 가운데에는 운송 중인 편이 나온다(보내는 편은 주황, 오는 편은 초록). 편마다 드론 대기·오는 중·적재·비행 중·하역 단계와, 비행 중의 진행 막대를 볼 수 있다.\n그 포트를 맡은 드론(64블록 안의 스테이션의 드론)이 있을 때만 발송할 수 있다. 모든 드론이 운반 중일 때 발송한 상자는 적재 대기가 되고, 근처에서 배송을 마친 드론이 스테이션으로 돌아가지 않고 바로 가지러 온다.\n스테이션 화면에서 대기 중인 드론 줄의 ×를 두 번 누르면 해체한다. 드론은 스테이션에 내려와 분해되고 키트가 돌아온다. 그 칸은 멈추며, +를 누르면 다시 출력한다."
+    "translation": "오른쪽 레일의 설정 칸에서 가공 장치와 같은 면 설정을 열 수 있습니다. 면마다 입출력을 정하고 자동 배출을 켜면, 받은 화물을 옆의 상자 등으로 밀어냅니다(빈 상자 칸에 들어가지 못한 빈 상자도).\n화면 가운데에는 운송 중인 편이 나옵니다(보내는 편은 주황, 오는 편은 초록). 편마다 드론 대기·오는 중·적재·비행 중·하역 단계와, 비행 중의 진행 막대를 볼 수 있습니다.\n그 포트를 맡은 드론(64블록 안의 스테이션의 드론)이 있을 때만 발송할 수 있습니다. 모든 드론이 운반 중일 때 발송한 상자는 적재 대기가 되고, 근처에서 배송을 마친 드론이 스테이션으로 돌아가지 않고 바로 가지러 옵니다.\n스테이션 화면에서 대기 중인 드론 줄의 ×를 두 번 누르면 해체합니다. 드론은 스테이션에 내려와 분해되고 키트가 돌아옵니다. 그 칸은 멈추며, +를 누르면 다시 출력합니다."
   },
   "guide.singulo.drones.more.title": {
     "source": "Auto-export, shipments and dismantling",
@@ -10669,7 +10661,7 @@
   },
   "guide.singulo.drones.range.body": {
     "source": "The port pays 2,000 FE plus 50 FE per block when it packs the cargo. Direct flights use the straight-line distance between ports. Wormhole flights add the distance from the sender to the near mouth and from the far mouth to the destination. The crate decides how far it can go: Packing Crate 160 blocks, Battery Packing Crate 760, Large Battery Packing Crate 3,160. Destinations out of reach show their distance in red.\nCargo is never lost while a drone flies through unloaded areas. If the destination is loaded the drone lands and unloads; if not, the port receives the crate when it loads. If the destination of a direct flight is gone, the drone takes the cargo back to the sending port. If there is no port to return it to, the packed crate drops at the delivery site.",
-    "translation": "포트가 포장할 때 2,000 FE와 거리 1블록당 50 FE를 지불한다. 직항은 포트 사이의 직선거리를 쓴다. 웜홀 경유 시에는 발송 포트에서 가까운 입구까지, 반대쪽 입구에서 목적지까지의 직선거리를 더한다. 얼마나 멀리 보낼 수 있는지는 포장 상자가 정한다: 포장 상자 160블록, 배터리 포장 상자 760블록, 대용량 배터리 포장 상자 3,160블록. 목적지 목록에서 닿지 않는 거리는 빨갛게 표시된다.\n드론이 로드되지 않은 곳을 나는 동안에도 화물은 사라지지 않는다. 목적지가 로드되어 있으면 드론이 착륙해 내리고, 로드되어 있지 않으면 그 포트가 로드될 때 상자를 받는다. 직항의 목적지 포트가 부서졌다면 화물은 발송 포트로 돌아간다. 돌려보낼 포트가 없으면 포장된 상자가 배달 지점에 떨어진다."
+    "translation": "포트가 포장할 때 2,000 FE와 거리 1블록당 50 FE를 지불합니다. 직항은 포트 사이의 직선거리를 씁니다. 웜홀 경유 시에는 발송 포트에서 가까운 입구까지, 반대쪽 입구에서 목적지까지의 직선거리를 더합니다. 얼마나 멀리 보낼 수 있는지는 포장 상자가 정한다: 포장 상자 160블록, 배터리 포장 상자 760블록, 대용량 배터리 포장 상자 3,160블록. 목적지 목록에서 닿지 않는 거리는 빨갛게 표시됩니다.\n드론이 로드되지 않은 곳을 나는 동안에도 화물은 사라지지 않습니다. 목적지가 로드되어 있으면 드론이 착륙해 내리고, 로드되어 있지 않으면 그 포트가 로드될 때 상자를 받습니다. 직항의 목적지 포트가 부서졌다면 화물은 발송 포트로 돌아갑니다. 돌려보낼 포트가 없으면 포장된 상자가 배달 지점에 떨어집니다."
   },
   "guide.singulo.drones.range.title": {
     "source": "Range and power",
@@ -10677,7 +10669,7 @@
   },
   "guide.singulo.drones.route.body": {
     "source": "Drones do not fly through walls or roofs. For nearby destinations they find a path through open space; for distant ones they leave to open sky, cruise above the terrain and come down from the sky above the destination. They enter ports inside buildings through doors, windows and skylights. A port in a room with no opening cannot be reached and shows No route in the In-transit page (the cargo is safe; the drone waits and searches again).\nPut a Phase Shift Upgrade (stage 4, Precision Assembler) in the slot inside a Drone Station’s frame (below the Production Upgrades) and its drones take shortcuts straight through walls. They glow violet from just before a wall, and the glow shows through it.",
-    "translation": "드론은 벽이나 지붕을 통과해 날지 않는다. 가까운 목적지는 빈 곳을 따라 길을 찾고, 먼 목적지는 출발점에서 하늘이 보이는 곳으로 나가 지형보다 높은 곳을 순항한 뒤 목적지 위의 하늘에서 내려온다. 건물 안의 포트에도 문이나 창, 천창으로 들어간다. 열린 곳이 없는 방의 포트에는 들어갈 수 없으며, 운송 중 페이지에 「경로 없음」이 표시된다(화물은 사라지지 않고, 드론은 그 자리에서 기다리며 길을 다시 찾는다).\n4단계 정밀 조립기로 만드는 위상 투과 업그레이드를 드론 스테이션 틀 안의 칸(생산 업그레이드 아래)에 넣으면, 그 스테이션의 드론은 벽을 통과해 곧장 지름길로 난다. 벽을 지나기 조금 전부터 보라색으로 빛나고, 벽 너머로도 빛나는 모습이 보인다."
+    "translation": "드론은 벽이나 지붕을 통과해 날지 않습니다. 가까운 목적지는 빈 곳을 따라 길을 찾고, 먼 목적지는 출발점에서 하늘이 보이는 곳으로 나가 지형보다 높은 곳을 순항한 뒤 목적지 위의 하늘에서 내려옵니다. 건물 안의 포트에도 문이나 창, 천창으로 들어갑니다. 열린 곳이 없는 방의 포트에는 들어갈 수 없으며, 운송 중 페이지에 「경로 없음」이 표시됩니다(화물은 사라지지 않고, 드론은 그 자리에서 기다리며 길을 다시 찾습니다).\n4단계 정밀 조립기로 만드는 위상 투과 업그레이드를 드론 스테이션 틀 안의 칸(생산 업그레이드 아래)에 넣으면, 그 스테이션의 드론은 벽을 통과해 곧장 지름길로 납니다. 벽을 지나기 조금 전부터 보라색으로 빛나고, 벽 너머로도 빛나는 모습이 보입니다."
   },
   "guide.singulo.drones.route.title": {
     "source": "Routes and phase shift",
@@ -10685,7 +10677,7 @@
   },
   "guide.singulo.drones.send.body": {
     "source": "Destinations are item ports with the same owner in this dimension. A loaded, open wormhole with a Drone Beacon at each mouth also lists matching ports in the far dimension. Click the name in the header to name the port.\nPut an empty packing crate top left and cargo in the middle, pick a destination on the right and press Send. The port packs the cargo, pays the power and calls a waiting drone from a station within 64 blocks. When the drone hovers overhead, the roof hatch opens, a lift raises the crate and the drone’s claws grab it. At the destination the hatch opens again, the crate is lowered and unpacked into the received row. Empty crates go back to the crate slot. Before the drone arrives, Cancel puts everything back (power included).\nHoppers and pipes can insert crates and cargo and extract from the received row. A comparator reads how full the received row is.",
-    "translation": "같은 차원에서 소유자가 같은 아이템 포트가 목적지에 표시됩니다. 열린 웜홀의 양쪽 입구가 모두 로드되어 있고 각 입구에 웜홀 항로 표지가 있으면 반대편 차원의 같은 종류 포트도 선택할 수 있습니다. 헤더의 이름을 클릭해 포트 이름을 바꿀 수 있습니다.\n왼쪽 위에 빈 포장 상자를, 가운데에 화물을 넣고, 오른쪽 목록에서 목적지를 골라 「발송」을 누르면, 포트가 화물을 포장하고 전력을 지불한 뒤 64블록 안의 스테이션에서 대기 중인 드론을 부른다. 드론이 바로 위에 멈추면 천장 해치가 열리고 승강대가 상자를 들어 올려 드론의 집게가 잡는다. 목적지에서도 해치가 열려 상자를 내리고, 수령 칸으로 자동으로 푼다. 빈 상자는 빈 상자 칸으로 돌아간다. 드론이 오기 전이라면 「취소」로 모두 되돌릴 수 있다(전력도 돌려받는다).\n호퍼나 파이프로 빈 상자와 화물을 넣고, 수령 칸에서 꺼낼 수 있다. 비교기는 수령 칸이 찬 정도를 출력한다."
+    "translation": "같은 차원에서 소유자가 같은 아이템 포트가 목적지에 표시됩니다. 열린 웜홀의 양쪽 입구가 모두 로드되어 있고 각 입구에 웜홀 항로 표지가 있으면 반대편 차원의 같은 종류 포트도 선택할 수 있습니다. 헤더의 이름을 클릭해 포트 이름을 바꿀 수 있습니다.\n왼쪽 위에 빈 포장 상자를, 가운데에 화물을 넣고, 오른쪽 목록에서 목적지를 골라 「발송」을 누르면, 포트가 화물을 포장하고 전력을 지불한 뒤 64블록 안의 스테이션에서 대기 중인 드론을 부릅니다. 드론이 바로 위에 멈추면 천장 해치가 열리고 승강대가 상자를 들어 올려 드론의 집게가 잡습니다. 목적지에서도 해치가 열려 상자를 내리고, 수령 칸으로 자동으로 풉니다. 빈 상자는 빈 상자 칸으로 돌아갑니다. 드론이 오기 전이라면 「취소」로 모두 되돌릴 수 있습니다(전력도 돌려받습니다).\n호퍼나 파이프로 빈 상자와 화물을 넣고, 수령 칸에서 꺼낼 수 있습니다. 비교기는 수령 칸이 찬 정도를 출력합니다."
   },
   "guide.singulo.drones.send.title": {
     "source": "Sending cargo",
@@ -10781,7 +10773,7 @@
   },
   "guide.singulo.genesis.observatory.body": {
     "source": "A radio telescope facing the sky (5×5×5). Put the core at the bottom center with an Antenna Mount on top. The third layer has an Antenna Mast in the middle ringed by eight Reflector Panels. The fourth layer has Reflector Panels around the edge (Interferometer Arms at the corners) and another mast in the middle, with the eight spaces around it left empty for the hollow of the dish. A Radio Receiver goes on top. A Holo Projector shows the shape. Power goes into the core from below or the sides. Once formed, the parts take on the look of a single parabolic antenna.\nOn a clear Overworld night with open sky above the radio receiver, it uses power (20 kFE/t) to observe for 60 seconds at a time and gathers space records: Genesis galaxies not yet catalogued (recording their form, and grand galaxies grown with a nether star), otherwise tonight's moon phase. If it is running when a galaxy is born in any Genesis Engine, it also records gravitational waves.\nTuned to a recorded form (4 kFE/t), it keeps giving players within 32 blocks (48 after recording a grand galaxy) a mild effect: Haste for spiral, Speed for barred, Night Vision for elliptical, Conduit Power for ring and Luck for irregular, all level I.\nOnce all five galaxy forms and a gravitational wave are recorded, the Stellar Lure Catalyst can start a Lure Beacon: the hardest defense, with richer rewards.",
-    "translation": "하늘을 향한 전파 망원경(5×5×5)입니다. 맨 아래 중앙에 코어를 두고 그 위에 안테나 받침대를, 3층 중앙에 안테나 지주와 주위 8칸에 반사경 패널을, 4층 바깥 둘레에 반사경 패널(네 모서리는 간섭계 팔)과 중앙에 안테나 지주를, 맨 위에 전파 수신기를 둡니다. 4층 지주 주위는 비워 둡니다(접시의 오목한 곳). 홀로 프로젝터로 구조를 비출 수 있습니다. 전력은 코어로 아래나 옆에서 넣습니다. 구조가 완성되면 부품이 하나로 이어진 파라볼라 안테나의 모습이 됩니다.\n오버월드의 맑은 밤에 전파 수신기 위로 하늘이 보이면 전력(20 kFE/t)을 써서 한 번에 60초씩 관측하고 우주의 기록을 모읍니다. 아직 목록에 없는 창세로의 은하가 있으면 그것을(형태와, 네더의 별로 키운 거대 은하를 기록), 없으면 그날 밤의 달의 위상을 관측합니다. 관측소가 작동하는 동안 어느 창세로에서든 은하가 태어나면 중력파도 기록합니다.\n기록한 형태에 맞추면(4 kFE/t) 주변 32블록(거대 은하를 기록하면 48) 안의 플레이어에게 약한 효과를 계속 줍니다: 나선은 성급함, 막대나선은 신속, 타원은 야간 투시, 고리는 전달체의 힘, 불규칙은 행운(모두 I).\n은하의 다섯 형태와 중력파를 모두 기록하면 별빛 유인 촉매로 유인 비컨을 기동할 수 있게 됩니다. 가장 강한 방어전이며 보상도 많아집니다."
+    "translation": "하늘을 향한 전파 망원경(5×5×5)입니다. 맨 아래 중앙에 코어를 두고 그 위에 안테나 받침대를, 3층 중앙에 안테나 지주와 주위 8칸에 반사경 패널을, 4층 바깥 둘레에 반사경 패널(네 모서리는 간섭계 팔)과 중앙에 안테나 지주를, 맨 위에 전파 수신기를 둡니다. 4층 지주 주위는 비워 둡니다(접시의 오목한 곳). 홀로그램 투영기로 구조를 비출 수 있습니다. 전력은 코어로 아래나 옆에서 넣습니다. 구조가 완성되면 부품이 하나로 이어진 파라볼라 안테나의 모습이 됩니다.\n오버월드의 맑은 밤에 전파 수신기 위로 하늘이 보이면 전력(20 kFE/t)을 써서 한 번에 60초씩 관측하고 우주의 기록을 모읍니다. 아직 목록에 없는 창세로의 은하가 있으면 그것을(형태와, 네더의 별로 키운 거대 은하를 기록), 없으면 그날 밤의 달의 위상을 관측합니다. 관측소가 작동하는 동안 어느 창세로에서든 은하가 태어나면 중력파도 기록합니다.\n기록한 형태에 맞추면(4 kFE/t) 주변 32블록(거대 은하를 기록하면 48) 안의 플레이어에게 약한 효과를 계속 줍니다: 나선은 성급함, 막대나선은 신속, 타원은 야간 투시, 고리는 전달체의 힘, 불규칙은 행운(모두 I).\n은하의 다섯 형태와 중력파를 모두 기록하면 성계 유인 촉매로 유인 비콘을 기동할 수 있게 됩니다. 가장 강한 방어전이며 보상도 많아집니다."
   },
   "guide.singulo.genesis.observatory.title": {
     "source": "Astronomical Observatory",
@@ -10789,7 +10781,7 @@
   },
   "guide.singulo.genesis.projector.body": {
     "source": "The Galaxy Holo Projector shows a galaxy born in a Genesis Engine as a 3D image above it. Each use with an empty hand picks the next galaxy in the night sky (with the form, arm color and size set at the Genesis Engine). Sneak-use it to switch the projection off or on.\nThe projector remembers its galaxy, so it keeps showing it even after the night sky passes eight galaxies and the oldest fade. The Grand Galaxy Holo Projector shows an image about four blocks across, visible from 128 blocks away. Distant images are drawn with fewer stars to stay light.",
-    "translation": "은하 홀로 투영대는 창세로에서 태어난 은하를 위쪽에 입체 영상으로 보여 준다. 맨손으로 사용할 때마다 밤하늘의 은하를 차례로 고른다(형태·나선팔 색·크기는 창세로에서 정한 그대로). 웅크리고 사용하면 투영을 끄거나 다시 켠다.\n투영대는 고른 은하를 기억하므로, 밤하늘의 은하가 8개를 넘어 가장 오래된 것이 사라져도 계속 비춘다. 대형 은하 홀로 투영대는 지름 약 4블록의 영상을 비추며 128블록 떨어진 곳에서도 보인다. 멀리서 볼 때는 별을 줄여 가볍게 그린다."
+    "translation": "은하 홀로 투영대는 창세로에서 태어난 은하를 위쪽에 입체 영상으로 보여 줍니다. 맨손으로 사용할 때마다 밤하늘의 은하를 차례로 고릅니다(형태·나선팔 색·크기는 창세로에서 정한 그대로). 웅크리고 사용하면 투영을 끄거나 다시 켭니다.\n투영대는 고른 은하를 기억하므로, 밤하늘의 은하가 8개를 넘어 가장 오래된 것이 사라져도 계속 비춥니다. 대형 은하 홀로 투영대는 지름 약 4블록의 영상을 비추며 128블록 떨어진 곳에서도 보입니다. 멀리서 볼 때는 별을 줄여 가볍게 그립니다."
   },
   "guide.singulo.genesis.projector.title": {
     "source": "Displaying galaxies",
@@ -10897,7 +10889,7 @@
   },
   "guide.singulo.power.capacity.body": {
     "source": "One in the capacity slot on a processing machine’s right rail raises its buffer to 1,000,000 FE (Mk1), 4,000,000 FE (Mk2) or 40,000,000 FE (Mk3). Make Mk1 on a crafting table using stage 2 materials and Mk2 and Mk3 at a Precision Assembler from the previous upgrade. They work alongside speed upgrades and do not change the intake limit.\nRemoving one keeps any charge above the new capacity; the machine accepts no new power until it falls below. Recipes that draw more than the normal buffer in one go need a capacity upgrade.",
-    "translation": "가공 장치 오른쪽 레일의 용량 전용 칸에 1개 넣으면 축전 용량이 Mk1은 1,000,000, Mk2는 4,000,000, Mk3는 40,000,000 FE가 된다. Mk1은 2단계 재료로 일반 제작대에서, Mk2와 Mk3는 정밀 조립기에서 한 단계 아래 업그레이드로 만든다. 속도 업그레이드와 함께 쓸 수 있고 수전 상한은 바뀌지 않는다.\n뺐을 때 용량을 넘던 전력은 사라지지 않으며, 용량보다 적어질 때까지 새 전력을 받지 않는다. 한 번에 쓰는 전력이 보통 용량을 넘는 레시피에는 용량 업그레이드가 필요하다."
+    "translation": "가공 장치 오른쪽 레일의 용량 전용 칸에 1개 넣으면 축전 용량이 Mk1은 1,000,000, Mk2는 4,000,000, Mk3는 40,000,000 FE가 됩니다. Mk1은 2단계 재료로 일반 제작대에서, Mk2와 Mk3는 정밀 조립기에서 한 단계 아래 업그레이드로 만듭니다. 속도 업그레이드와 함께 쓸 수 있고 수전 상한은 바뀌지 않습니다.\n뺐을 때 용량을 넘던 전력은 사라지지 않으며, 용량보다 적어질 때까지 새 전력을 받지 않습니다. 한 번에 쓰는 전력이 보통 용량을 넘는 레시피에는 용량 업그레이드가 필요합니다."
   },
   "guide.singulo.power.capacity.title": {
     "source": "Capacity upgrades",
@@ -10905,7 +10897,7 @@
   },
   "guide.singulo.power.diagnostics.body": {
     "source": "- Desk Monitor: use it to open the Factory Monitor (16 blocks around, plus 8 for each Server Rack beside it, up to 4). A monitor a player placed or used records generation, use, storage and problems (stalled machines, drones in trouble, power shortage) every 5 seconds and keeps 6 minutes of them. Open History on its screen to see the graph.\n- While there are problems, the monitor emits a redstone signal (15) around it and gives comparators the number of problems (up to 15). Wire it to an alarm lamp or a Factory Controller program. Monitors left in laboratories do not record until used.\n- Survey Glasses views: switch them on the screen opened by sneak-using the glasses in hand, or with the N key while wearing them (rebind it in Controls).\n  Standard: places on the cards in your hands, work icons and nearby pipes.\n  Drones: lines from flying drones to where they are heading (red if they cannot find a path) and faint lines to their station.\n  Pipes: flow up to 48 blocks away, with amber pillars over clogged pipes.\n  Defense: the 134-block ring around a Lure Beacon where defense crowding is counted, and the devices inside it. The top left lists powered devices of each kind and how many are allowed without a surcharge.\n  Shield: rings at the edge of active shields and whether you are inside.\nViews use only what your client already knows and send nothing extra to the server.",
-    "translation": "・책상 모니터: 사용하면 공장 모니터가 열립니다(주변 16블록, 옆의 서버 랙 1대마다 8블록 확장, 4대까지). 플레이어가 설치하거나 사용한 모니터는 5초마다 발전・소비・축전과 문제(멈춘 장치・문제 있는 드론・전력 부족)를 기록하고 6분 동안 남깁니다. 화면의 기록에서 그래프를 볼 수 있습니다.\n・문제가 있으면 모니터는 주변으로 레드스톤 신호(15)를 내고, 비교기에는 문제의 수(15까지)를 냅니다. 경보 램프나 공장 제어 단말의 프로그램에 연결하세요. 연구소에 남겨진 모니터는 사용하기 전까지 기록하지 않습니다.\n・측량 안경의 표시: 든 채 웅크리고 사용해 여는 화면이나, 쓴 채로 N 키(조작 설정에서 바꿀 수 있음)로 바꿉니다.\n　표준: 손에 든 카드의 장소・작업 표시・근처의 배관.\n　드론: 날고 있는 드론에서 목적지까지의 선(길을 못 찾으면 빨강)과 스테이션까지의 옅은 선.\n　배관: 48블록까지의 흐름과, 막힌 배관에서 솟는 호박색 빛기둥.\n　방어: 유인 비콘 주변 134블록의 과밀을 세는 고리와 그 안의 설비. 왼쪽 위에 종류별 전력이 있는 대수와 할증 없는 수.\n　실드: 작동 중인 실드의 경계 고리와 보호 범위 안인지 여부.\n표시는 클라이언트가 이미 아는 정보만 쓰며, 서버와 추가로 통신하지 않습니다."
+    "translation": "・책상 모니터: 사용하면 공장 모니터가 열립니다(주변 16블록, 옆의 서버 랙 1대마다 8블록 확장, 4대까지). 플레이어가 설치하거나 사용한 모니터는 5초마다 발전・소비・축전과 문제(멈춘 장치・문제 있는 드론・전력 부족)를 기록하고 6분 동안 남깁니다. 화면의 기록에서 그래프를 볼 수 있습니다.\n・문제가 있으면 모니터는 주변으로 레드스톤 신호(15)를 내고, 비교기에는 문제의 수(15까지)를 냅니다. 경보 램프나 제어 터미널의 프로그램에 연결하세요. 연구소에 남겨진 모니터는 사용하기 전까지 기록하지 않습니다.\n・측량 안경의 표시: 든 채 웅크리고 사용해 여는 화면이나, 쓴 채로 N 키(조작 설정에서 바꿀 수 있음)로 바꿉니다.\n　표준: 손에 든 카드의 장소・작업 표시・근처의 배관.\n　드론: 날고 있는 드론에서 목적지까지의 선(길을 못 찾으면 빨강)과 스테이션까지의 옅은 선.\n　배관: 48블록까지의 흐름과, 막힌 배관에서 솟는 호박색 빛기둥.\n　방어: 유인 비콘 주변 134블록의 과밀을 세는 고리와 그 안의 설비. 왼쪽 위에 종류별 전력이 있는 대수와 할증 없는 수.\n　실드: 작동 중인 실드의 경계 고리와 보호 범위 안인지 여부.\n표시는 클라이언트가 이미 아는 정보만 쓰며, 서버와 추가로 통신하지 않습니다."
   },
   "guide.singulo.power.diagnostics.title": {
     "source": "Monitoring and Diagnostics",
@@ -10936,8 +10928,8 @@
     "translation": "면 설정"
   },
   "guide.singulo.power.status_display.body": {
-    "source": "Attach a Status Lamp to a machine, Lure Beacon, Factory Controller, or multiblock controller/port to see its status at a glance: green when running, slow-pulsing amber when idle, dim red when switched off, and fast-blinking red on warnings (no power, full, unformed or low beacon integrity). A comparator reads the state as a signal strength (0 none, 1 off, 2 idle, 3 run, 4 warn).\nA Hologram Sign mounts on a wall or machine side and projects a label and live status in front of it. Use it empty-handed to open its editor and set the label and the display: label only, label & status, or label with power/progress percentages (Done or Enter saves). Using an item renamed in an anvil on the sign also copies its name (the item is kept). Sneak-use empty-handed to clear the label.",
-    "translation": "상태 표시등을 기계, 유인 비콘, 제어 터미널, 멀티블록 컨트롤러나 포트에 부착하면 한눈에 상태를 알 수 있다. 작동 중은 초록, 대기는 천천히 명멸하는 호박색, 전원 정지는 어두운 빨강, 경고(전력 부족·가득 참·미형성·비콘 내구도 저하)는 빠르게 깜빡이는 빨강이다. 비교기를 연결하면 상태 번호(없음 0, 정지 1, 대기 2, 작동 3, 경고 4)를 신호 세기로 출력한다.\n홀로그램 표지판은 벽이나 기계 측면에 부착해 이름과 실시간 상태를 공중에 띄운다. 빈손으로 사용하면 편집 화면이 열려 이름과 표시(이름만, 이름과 상태, 전력·진행률 포함)를 정한다(완료 또는 Enter로 저장). 모루에서 이름을 붙인 아이템으로 사용해도 이름을 복사한다(아이템은 남는다). 웅크려 빈손으로 사용하면 이름을 지운다."
+    "source": "Attach a Status Lamp to a machine, Lure Beacon, Factory Controller, or multiblock controller/port to see its status at a glance: green when running, slow-pulsing amber when idle, dim red when switched off, and fast-blinking red on warnings (no power, full, unformed or low beacon integrity). A comparator reads the state as a signal strength (0 none, 1 off, 2 idle, 3 run, 4 warn).\nA Hologram Sign mounts on a wall or machine side and projects a label and live status in front of it. Use it empty-handed to open its editor and set the label and the display: label only, label & status, or label with power/progress percentages (Done or Enter saves). Using an item renamed in an anvil on the sign also copies its name (the item is kept). Sneak-use empty-handed to clear the label.\nFactory Controller programs can drive them too. set_lamp(p, \"warn\") sets a lamp color (\"off\", \"stop\", \"idle\", \"run\" or \"warn\") and set_sign(p, \"Reactor\", \"run\", \"FE 80%\") writes a sign label, status and note line, even with no device behind them. What a program sets is saved until it passes \"auto\" (or set_sign(p, None) for a sign) or someone sneak-uses the block empty-handed; then it shows the attached device again.",
+    "translation": "상태 표시등을 기계, 유인 비콘, 제어 터미널, 멀티블록 컨트롤러나 포트에 부착하면 한눈에 상태를 알 수 있습니다. 작동 중은 초록, 대기는 천천히 명멸하는 호박색, 전원 정지는 어두운 빨강, 경고(전력 부족·가득 참·미형성·비콘 내구도 저하)는 빠르게 깜빡이는 빨강입니다. 비교기를 연결하면 상태 번호(없음 0, 정지 1, 대기 2, 작동 3, 경고 4)를 신호 세기로 출력합니다.\n홀로그램 표지판은 벽이나 기계 측면에 부착해 이름과 실시간 상태를 공중에 띄웁니다. 빈손으로 사용하면 편집 화면이 열려 이름과 표시(이름만, 이름과 상태, 전력·진행률 포함)를 정합니다(완료 또는 Enter로 저장). 모루에서 이름을 붙인 아이템으로 사용해도 이름을 복사합니다(아이템은 남습니다). 웅크려 빈손으로 사용하면 이름을 지웁니다.\n제어 터미널의 프로그램으로도 움직일 수 있습니다. set_lamp(p, \"warn\")로 표시등의 색을 정하고(\"off\", \"stop\", \"idle\", \"run\", \"warn\"), set_sign(p, \"Reactor\", \"run\", \"FE 80%\")로 표지판의 이름, 상태, 보충 줄을 씁니다. 붙인 곳에 장치가 없어도 표시할 수 있습니다. 정한 표시는 저장되며, \"auto\"(표지판은 set_sign(p, None)도 가능)를 넘기거나 맨손으로 웅크리고 사용하면 붙인 장치의 표시로 돌아갑니다."
   },
   "guide.singulo.power.status_display.title": {
     "source": "Status Lamps & Hologram Signs",
@@ -11009,11 +11001,19 @@
   },
   "guide.singulo.ruins.drop_pod.body": {
     "source": "While exploring dry Overworld biomes such as plains, deserts and forests, you may come across small scorched craters holding an orbital drop pod or a crashed satellite with broken solar wings.\nIts central cache contains a pre-written Program Card from the old civilization (such as power watch, beacon relay, stall alarm, or perimeter guard) that you can run directly in a Factory Controller or Assembly Station—or open and adapt to your own base.\nYou will also salvage Crystal Memory records and prototype defense materials useful for base defense turrets and traps.",
-    "translation": "평원·사막·숲 등 건조한 오버월드 지표를 탐험하다 보면 작게 그을린 충돌 구덩이 속에서 궤도 낙하 포드나 태양광 날개가 부러진 추락 위성을 발견할 수 있다.\n중앙 보관함에는 구문명이 미리 작성해 둔 샘플 프로그램 카드(전력 감시, 비콘 연동, 정지 경보, 외곽 경계 등)가 들어 있어 제어 터미널이나 조립 스테이션에서 바로 실행하거나 열어 수정해 기지에 맞게 활용할 수 있다.\n함께 크리스탈 메모리 기록과 기지 방어 포탑·함정에 쓰이는 시제품 방어 재료도 회수할 수 있다."
+    "translation": "평원·사막·숲 등 건조한 오버월드 지표를 탐험하다 보면 작게 그을린 충돌 구덩이 속에서 궤도 강하 포드나 태양광 날개가 부러진 추락 위성을 발견할 수 있습니다.\n중앙 보관함에는 구문명이 미리 작성해 둔 샘플 프로그램 카드(전력 감시, 비콘 연동, 정지 경보, 외곽 경계 등)가 들어 있어 제어 터미널이나 조립 스테이션에서 바로 실행하거나 열어 수정해 기지에 맞게 활용할 수 있습니다.\n함께 크리스털 메모리 기록과 기지 방어 포탑·함정에 쓰이는 시제품 방어 재료도 회수할 수 있습니다."
   },
   "guide.singulo.ruins.drop_pod.title": {
     "source": "Orbital Drop Pods & Crashed Satellites",
-    "translation": "궤도 낙하 포드와 추락 위성"
+    "translation": "궤도 강하 포드와 추락 위성"
+  },
+  "guide.singulo.ruins.facility_imprinter.body": {
+    "source": "Facilities only generate in chunks that have not been made yet. If you explored with an older version and then updated the mod, a newer facility may be missing where it belonged, because that land already existed, and you would have to travel to fresh land to find one.\nA Facility Imprinter creates such a facility once, at the spot where it belonged. Make it on a Precision Assembler for each stage; from stage 3 on, each stage is made from the one below it. A higher stage covers more facilities, and its tooltip lists them. It uses what you have just before you face the guardian of that facility.\nHow to use: sneak-use it in the air to choose the facility. Use it in the air to search for a nearby spot (within 1024 blocks) where it is missing; it shows the coordinates, and a light pillar stands there while you hold it. Use it on a block within 4 blocks of the pillar to see the area it would overwrite in red, then sneak-use it again within 30 seconds to overwrite the terrain, builds and inventories there and create the facility. This cannot be undone, so back up the world first.\nIt works only when every chunk of the area is loaded, no other player is inside and nothing there is spawn-protected or shielded. The same players as for the Facility Reconstructor may use it (server setting facilityReconstruction.multiplayerAccess). Each spot works once. Because the facility is placed into existing ground, caves may cut through its walls.",
+    "translation": "시설은 아직 만들어지지 않은 청크에만 생성됩니다. 이전 버전으로 탐험한 뒤 모드를 업데이트하면, 새 시설은 원래 자리가 이미 만들어져 있어 생성되지 않고, 멀리 새 땅까지 가야 찾을 수 있습니다.\n시설 전사기는 그런 자리에 시설을 한 번만 생성합니다. 정밀 조립기에서 단계별로 만듭니다. 3단계부터는 한 단계 아래의 시설 전사기를 재료로 씁니다. 단계가 높을수록 더 많은 시설을 생성할 수 있으며, 생성 가능한 시설은 설명에 나옵니다. 재료는 그 시설의 수호자에게 도전하기 직전에 갖추는 것들입니다.\n사용법: 허공에 웅크린 채 사용해 시설을 고릅니다. 허공에 사용하면 근처(1024블록)에서 생성되지 않은 자리를 찾아 좌표를 알려 주고, 들고 있는 동안 그곳에 빛 기둥이 섭니다. 기둥에서 4블록 이내의 블록에 사용하면 덮어쓸 범위가 빨간 글자로 표시되고, 30초 안에 웅크린 채 다시 사용하면 그 범위의 지형, 건축물, 보관함을 덮어쓰고 시설을 생성합니다. 되돌릴 수 없으니 먼저 세계를 백업하세요.\n범위의 모든 청크가 로드되어 있고, 다른 플레이어가 없으며, 스폰 보호나 실드로 보호된 곳이 없을 때만 쓸 수 있습니다. 쓸 수 있는 사람은 시설 재건 장치와 같습니다(서버 설정 facilityReconstruction.multiplayerAccess). 같은 자리에서는 한 번만 쓸 수 있습니다. 이미 있는 땅속에 놓기 때문에 동굴이 시설 벽을 뚫고 지나갈 수 있습니다."
+  },
+  "guide.singulo.ruins.facility_imprinter.title": {
+    "source": "Missing facilities (Facility Imprinter)",
+    "translation": "생성되지 않은 시설(시설 전사기)"
   },
   "guide.singulo.ruins.list.body": {
     "source": "Hold an Explorer’s Compass and use it in the air to locate its target. When the needle brings you close, stop and look around.",
@@ -11037,7 +11037,7 @@
   },
   "guide.singulo.stage1.flow.body": {
     "source": "Start with steel and basic circuits. Wire a thermoelectric generator to a kiln or compressor. If a part has no manufacturing recipe, take an Explorer’s Compass outside.\nOxygen steelmaking helps when building a cooling tower. A height-7 tower draws about 1,786 FE/t during continuous nitrogen production. It keeps its progress when power runs short.",
-    "translation": "강철과 기초 회로를 만든 뒤 열전 발전기를 구리 전선으로 소성로나 압축기에 연결하세요. 제작법이 없는 부품이 필요하다면 탐험가의 나침반을 들고 밖으로 나가 보세요.\n냉각탑을 지을 때는 산소 제강이 유용합니다. 높이 7인 탑에서 액체 질소를 연속 생산하면 약 1,786 FE/t가 필요하며, 전력이 부족해도 진행도는 유지됩니다."
+    "translation": "강철과 기초 회로를 만든 뒤 열전 발전기를 구리 전선으로 소성로나 압축기에 연결하세요. 레시피가 없는 부품이 필요하다면 탐험가의 나침반을 들고 밖으로 나가 보세요.\n냉각탑을 지을 때는 산소 제강이 유용합니다. 높이 7인 탑에서 액체 질소를 연속 생산하면 약 1,786 FE/t가 필요하며, 전력이 부족해도 진행도는 유지됩니다."
   },
   "guide.singulo.stage1.flow.title": {
     "source": "Stage 1 at a glance",
@@ -11169,7 +11169,7 @@
   },
   "guide.singulo.stage4.time.body": {
     "source": "The incubator grows time crystals over 8 minutes of real running time. At 80% of the requested power (24 kFE/t) or more purity is kept; time spent below that lowers purity and lifetime.\nEquipment (core controller, singularity encapsulator, shield tower core and more) takes Time Crystal Modules: the precision assembler cuts two thirds of a fresh crystal's life (30 minutes with default settings) into four modules from the crystal in its catalyst slot, and the rest (15 minutes by default) stays usable for exotic matter or as a core ingredient. Crystals with less life left than that (used or low-purity ones) cannot be cut; lifetime settings and presets scale the amount. Two incubators keep equipment and running needs from competing.\nThe C-Cavity (5×5×5, mirror top and bottom) makes exotic matter.",
-    "translation": "배양기는 실제 가동 시간 8분 동안 시간 결정을 기릅니다. 요구 전력의 80%(24 kFE/t) 이상이면 순도가 유지되고, 그보다 낮은 시간의 비율만큼 순도와 수명이 줄어듭니다.\n노심 제어기, 특이점 캡슐화기, 실드 타워 코어 등은 시간 결정 모듈을 사용합니다. 정밀 조립기는 촉매 슬롯의 결정에서 새 결정 수명의 2/3(기본 30분)를 잘라 모듈 4개를 만들고, 남은 기본 15분은 이종 물질 가공이나 코어에 쓸 수 있습니다. 수명이 부족한 결정은 가공할 수 없으며 수명 설정과 프리셋에 따라 요구량도 비례합니다. 건설용과 운전용이 촉매를 함께 쓰므로 배양기 두 대가 편리합니다.\nC 공동은 위아래 안쪽이 거울인 5×5×5 진공 용기로, 시간 결정 촉매를 써서 이종 물질과 액시온 응축체를 만듭니다."
+    "translation": "배양기는 실제 가동 시간 8분 동안 시간 결정을 기릅니다. 요구 전력의 80%(24 kFE/t) 이상이면 순도가 유지되고, 그보다 낮은 시간의 비율만큼 순도와 수명이 줄어듭니다.\n노심 제어기, 특이점 캡슐화기, 실드 타워 코어 등은 시간 결정 모듈을 사용합니다. 정밀 조립기는 촉매 슬롯의 결정에서 새 결정 수명의 2/3(기본 30분)를 잘라 모듈 4개를 만들고, 남은 기본 15분은 이종 물질 가공이나 코어에 쓸 수 있습니다. 수명이 부족한 결정은 가공할 수 없으며 수명 설정과 프리셋에 따라 요구량도 비례합니다. 건설용과 운전용이 촉매를 함께 쓰므로 배양기 두 대가 편리합니다.\nC 공동은 위아래 안쪽이 거울인 5×5×5 진공 용기로, 시간 결정 촉매를 써서 이종 물질과 액시온 응축물을 만듭니다."
   },
   "guide.singulo.stage4.time.title": {
     "source": "Time crystals and exotic matter",
@@ -11589,7 +11589,7 @@
   },
   "howto.singulo.anti_air_laser_tower": {
     "source": "Made in: Crafting Table (stage 3)",
-    "translation": "제작: 작업대(3단계)"
+    "translation": "제작: 제작대(3단계)"
   },
   "howto.singulo.archive_terminal": {
     "source": "Made in: Crafting Table (stage 1)",
@@ -12139,13 +12139,29 @@
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "제작: 제작대(1단계)"
   },
+  "howto.singulo.facility_imprinter_2": {
+    "source": "Made in: Precision Assembler (stage 2)",
+    "translation": "제작: 정밀 조립기(2단계)"
+  },
+  "howto.singulo.facility_imprinter_3": {
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "제작: 정밀 조립기(3단계)"
+  },
+  "howto.singulo.facility_imprinter_4": {
+    "source": "Made in: Precision Assembler (stage 4)",
+    "translation": "제작: 정밀 조립기(4단계)"
+  },
+  "howto.singulo.facility_imprinter_5": {
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
+  },
   "howto.singulo.facility_light": {
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "제작: 제작대(1단계)"
   },
   "howto.singulo.factory_controller": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "제작: 제작대(3단계)"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "제작: 정밀 조립기(3단계)"
   },
   "howto.singulo.fluid_canister": {
     "source": "Made in: Crafting Table (stage 1)",
@@ -12181,7 +12197,7 @@
   },
   "howto.singulo.galaxy_projector": {
     "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 작업대(5단계)"
+    "translation": "제작: 제작대(5단계)"
   },
   "howto.singulo.genesis_core": {
     "source": "Made in: Singularity Encapsulator (stage 5)",
@@ -12201,7 +12217,7 @@
   },
   "howto.singulo.grand_galaxy_projector": {
     "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 작업대(5단계)"
+    "translation": "제작: 제작대(5단계)"
   },
   "howto.singulo.gravitational_containment_tank": {
     "source": "Made in: Precision Assembler (stage 5)",
@@ -12221,7 +12237,7 @@
   },
   "howto.singulo.gravity_lift": {
     "source": "Made in: Crafting Table (stage 3)",
-    "translation": "제작: 작업대(3단계)"
+    "translation": "제작: 제작대(3단계)"
   },
   "howto.singulo.gravity_panel_receiver": {
     "source": "Made in: Precision Assembler (stage 3)",
@@ -12281,7 +12297,7 @@
   },
   "howto.singulo.holo_sign": {
     "source": "Made in: Crafting Table (stage 1)",
-    "translation": "제작: 작업대(1단계)"
+    "translation": "제작: 제작대(1단계)"
   },
   "howto.singulo.horizon_bus": {
     "source": "Made in: Degenerate Compactor (stage 5)",
@@ -12321,7 +12337,7 @@
   },
   "howto.singulo.interferometer_arm": {
     "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 작업대(5단계)"
+    "translation": "제작: 제작대(5단계)"
   },
   "howto.singulo.jammer_tower": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -12565,11 +12581,11 @@
   },
   "howto.singulo.observatory_core": {
     "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 작업대(5단계)"
+    "translation": "제작: 제작대(5단계)"
   },
   "howto.singulo.observatory_deck": {
     "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 작업대(5단계)"
+    "translation": "제작: 제작대(5단계)"
   },
   "howto.singulo.optical_lattice_substrate": {
     "source": "Made in: Laser Cooler (stage 3)",
@@ -12617,11 +12633,11 @@
   },
   "howto.singulo.portable_android_printer": {
     "source": "Made in: Precision Assembler (stage 2)",
-    "translation": "제작: 정밀 조립대(2단계)"
+    "translation": "제작: 정밀 조립기(2단계)"
   },
   "howto.singulo.portable_android_printer_2": {
     "source": "Made in: Precision Assembler (stage 3)",
-    "translation": "제작: 정밀 조립대(3단계)"
+    "translation": "제작: 정밀 조립기(3단계)"
   },
   "howto.singulo.power_conduit": {
     "source": "Made in: Crafting Table (stage 1)",
@@ -12881,11 +12897,11 @@
   },
   "howto.singulo.standby_dock": {
     "source": "Made in: Crafting Table (stage 2)",
-    "translation": "제작: 작업대(2단계)"
+    "translation": "제작: 제작대(2단계)"
   },
   "howto.singulo.status_lamp": {
     "source": "Made in: Crafting Table (stage 1)",
-    "translation": "제작: 작업대(1단계)"
+    "translation": "제작: 제작대(1단계)"
   },
   "howto.singulo.steel_blend": {
     "source": "Made in: Crafting Table (stage 1)",
@@ -12941,15 +12957,15 @@
   },
   "howto.singulo.telescope_mount": {
     "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 작업대(5단계)"
+    "translation": "제작: 제작대(5단계)"
   },
   "howto.singulo.telescope_objective": {
     "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 작업대(5단계)"
+    "translation": "제작: 제작대(5단계)"
   },
   "howto.singulo.telescope_tube": {
     "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 작업대(5단계)"
+    "translation": "제작: 제작대(5단계)"
   },
   "howto.singulo.temporal_key": {
     "source": "Made in: Precision Assembler (stage 4)",
@@ -13221,7 +13237,7 @@
   },
   "item.singulo.afterglow_wings.tip_1": {
     "source": "Wings of light worn on the chest. Glide like an elytra; they never break",
-    "translation": "몸통에 착용하는 빛의 날개. 겉날개처럼 활공하며, 부서지지 않는다"
+    "translation": "몸통에 착용하는 빛의 날개. 겉날개처럼 활공하며, 부서지지 않습니다"
   },
   "item.singulo.afterglow_wings.tip_2": {
     "source": "Sneak while gliding: beat the wings to surge forward",
@@ -13229,7 +13245,7 @@
   },
   "item.singulo.afterglow_wings.tip_3": {
     "source": "No fall damage while worn. Protects like a diamond chestplate",
-    "translation": "착용 중에는 낙하 피해를 받지 않는다. 방어력은 다이아몬드 흉갑과 같다"
+    "translation": "착용 중에는 낙하 피해를 받지 않습니다. 방어력은 다이아몬드 흉갑과 같습니다"
   },
   "item.singulo.android_apron": {
     "source": "Apron",
@@ -13569,7 +13585,7 @@
   },
   "item.singulo.blueprint.hint": {
     "source": "Place it with materials on a crafting table to make building blocks. The blueprint is not used up.",
-    "translation": "제작대에 재료와 함께 놓으면 건자재를 만들 수 있다. 설계도는 써도 없어지지 않는다"
+    "translation": "제작대에 재료와 함께 놓으면 건자재를 만들 수 있습니다. 설계도는 써도 없어지지 않습니다"
   },
   "item.singulo.blueprint_lab_building": {
     "source": "Laboratory Material Blueprint",
@@ -13810,6 +13826,78 @@
   "item.singulo.explorer_compass": {
     "source": "Explorer's Compass",
     "translation": "탐험가의 나침반"
+  },
+  "item.singulo.facility_imprinter.complete": {
+    "source": "%s now stands where it belonged. This spot cannot be used again.",
+    "translation": "%s 시설이 원래 자리에 생성되었습니다. 이 자리에서는 다시 쓸 수 없습니다."
+  },
+  "item.singulo.facility_imprinter.covers": {
+    "source": "Can imprint: %s",
+    "translation": "생성 가능한 시설: %s"
+  },
+  "item.singulo.facility_imprinter.disabled": {
+    "source": "Facility imprinting is disabled in multiplayer.",
+    "translation": "멀티플레이에서는 시설 전사가 비활성화되어 있습니다."
+  },
+  "item.singulo.facility_imprinter.failed": {
+    "source": "The facility could not be imprinted. Check the site and restore the world backup if necessary.",
+    "translation": "시설을 생성하지 못했습니다. 현장을 확인하고 필요하면 세계 백업을 복원하세요."
+  },
+  "item.singulo.facility_imprinter.found": {
+    "source": "Missing %s at X %s, Z %s (%s blocks away). Use this on a block within %s blocks of the light pillar.",
+    "translation": "생성되지 않은 %s: X %s, Z %s(%s블록 거리). 빛 기둥에서 %s블록 이내의 블록에 사용하세요."
+  },
+  "item.singulo.facility_imprinter.marker": {
+    "source": "Marker: X %s, Z %s",
+    "translation": "표식: X %s, Z %s"
+  },
+  "item.singulo.facility_imprinter.not_found": {
+    "source": "No missing %s within %s blocks.",
+    "translation": "주변 %2$s블록 안에 생성되지 않은 %1$s 자리가 없습니다."
+  },
+  "item.singulo.facility_imprinter.not_loaded": {
+    "source": "Some chunks of the area are not loaded. Wait near the light pillar and try again.",
+    "translation": "범위의 청크가 일부 로드되지 않았습니다. 빛 기둥 근처에서 잠시 기다린 뒤 다시 사용하세요."
+  },
+  "item.singulo.facility_imprinter.occupied": {
+    "source": "Another player is within the area. Ask them to leave before continuing.",
+    "translation": "범위 안에 다른 플레이어가 있습니다. 먼저 밖으로 나가 달라고 요청하세요."
+  },
+  "item.singulo.facility_imprinter.permission": {
+    "source": "Only the single-player world owner or a server operator can imprint a facility.",
+    "translation": "싱글 플레이 세계 소유자 또는 서버 관리자만 시설을 전사할 수 있습니다."
+  },
+  "item.singulo.facility_imprinter.protected": {
+    "source": "The area includes spawn-protected or shielded places.",
+    "translation": "범위에 스폰 보호 또는 실드로 보호된 곳이 있습니다."
+  },
+  "item.singulo.facility_imprinter.searching": {
+    "source": "Searching for a missing %s...",
+    "translation": "생성되지 않은 %s 자리를 찾는 중..."
+  },
+  "item.singulo.facility_imprinter.target": {
+    "source": "Facility to imprint: %s",
+    "translation": "전사할 시설: %s"
+  },
+  "item.singulo.facility_imprinter.warning": {
+    "source": "Warning: imprinting %s overwrites terrain, blocks, builds and inventories from (%s, %s, %s) to (%s, %s, %s). Back up the world and move valuables first. This cannot be undone. Sneak-use this item on the same spot again within 30 seconds to continue.",
+    "translation": "경고: %s 생성은 (%s, %s, %s)에서 (%s, %s, %s)까지의 지형, 블록, 건축물과 보관함을 덮어씁니다. 먼저 세계를 백업하고 귀중품을 옮기세요. 되돌릴 수 없습니다. 계속하려면 30초 안에 같은 자리에 이 아이템을 웅크린 채 다시 사용하세요."
+  },
+  "item.singulo.facility_imprinter_2": {
+    "source": "Facility Imprinter (Stage 2)",
+    "translation": "시설 전사기(2단계)"
+  },
+  "item.singulo.facility_imprinter_3": {
+    "source": "Facility Imprinter (Stage 3)",
+    "translation": "시설 전사기(3단계)"
+  },
+  "item.singulo.facility_imprinter_4": {
+    "source": "Facility Imprinter (Stage 4)",
+    "translation": "시설 전사기(4단계)"
+  },
+  "item.singulo.facility_imprinter_5": {
+    "source": "Facility Imprinter (Stage 5)",
+    "translation": "시설 전사기(5단계)"
   },
   "item.singulo.facility_reconstructor": {
     "source": "Facility Reconstructor",
@@ -14205,15 +14293,15 @@
   },
   "item.singulo.relocation_wrench.cables_removed": {
     "source": "Took back %s cables or pipes",
-    "translation": "케이블·파이프 %s개를 회수했다"
+    "translation": "케이블·파이프 %s개를 회수했습니다"
   },
   "item.singulo.relocation_wrench.hint.0": {
     "source": "Sneak-use on a device to pack it with its contents and settings.",
-    "translation": "웅크린 채 장치에 사용하면 내용물과 설정째로 회수한다"
+    "translation": "웅크린 채 장치에 사용하면 내용물과 설정째로 회수합니다"
   },
   "item.singulo.relocation_wrench.hint.1": {
     "source": "Use on a cable or pipe to take it back; sneak-use to take up to 64 joined pieces of that kind. Left-click also breaks them at once.",
-    "translation": "케이블이나 파이프에 사용하면 1개 회수, 웅크린 채 사용하면 이어진 같은 종류를 최대 64개까지 한꺼번에 회수. 좌클릭으로도 바로 부술 수 있다"
+    "translation": "케이블이나 파이프에 사용하면 1개 회수, 웅크린 채 사용하면 이어진 같은 종류를 최대 64개까지 한꺼번에 회수. 좌클릭으로도 바로 부술 수 있습니다"
   },
   "item.singulo.relocation_wrench.mode.0": {
     "source": "Mode: relocate devices",
@@ -14229,7 +14317,7 @@
   },
   "item.singulo.relocation_wrench.switch": {
     "source": "Sneak-use in the air to switch modes.",
-    "translation": "웅크린 채 허공에 사용하면 모드를 전환한다"
+    "translation": "웅크린 채 허공에 사용하면 모드를 전환합니다"
   },
   "item.singulo.saber_android_spawn_egg": {
     "source": "Saber Android Spawn Egg",
@@ -14277,7 +14365,7 @@
   },
   "item.singulo.settings_card.mismatch": {
     "source": "Different kind of machine",
-    "translation": "종류가 다른 기계에는 붙여넣을 수 없습니다"
+    "translation": "다른 종류의 기계입니다"
   },
   "item.singulo.settings_card.pasted": {
     "source": "Settings pasted",
@@ -14791,6 +14879,14 @@
     "source": "Charged %1$s FE into the wireless charger (%2$s / %3$s FE)",
     "translation": "무선 충전기에 %1$s FE를 충전했습니다(%2$s / %3$s FE)"
   },
+  "message.singulo.android_station.full": {
+    "source": "No room for %s",
+    "translation": "%s을(를) 넣을 칸이 차 있습니다"
+  },
+  "message.singulo.android_station.inserted": {
+    "source": "Inserted %s ×%s",
+    "translation": "%s ×%s 넣었습니다"
+  },
   "message.singulo.android_workbench.buffer_taken": {
     "source": "Took the items from the holding box (what did not fit in an android's inventory)",
     "translation": "보관함의 물건을 받았습니다(안드로이드 소지품에 들어가지 않은 만큼)"
@@ -14853,19 +14949,19 @@
   },
   "message.singulo.galaxy_projector.empty": {
     "source": "No galaxy chosen yet (use it empty-handed to choose one)",
-    "translation": "아직 은하를 고르지 않았다 (맨손으로 사용해 고른다)"
+    "translation": "아직 은하를 고르지 않았습니다 (맨손으로 사용해 고릅니다)"
   },
   "message.singulo.galaxy_projector.no_galaxies": {
     "source": "No galaxies yet (give birth to a universe in a Genesis Engine to project its galaxy)",
-    "translation": "아직 은하가 없다 (창세로에서 우주를 탄생시키면 그 은하를 비출 수 있다)"
+    "translation": "아직 은하가 없습니다 (창세로에서 우주를 탄생시키면 그 은하를 비출 수 있습니다)"
   },
   "message.singulo.galaxy_projector.off": {
     "source": "Projection off",
-    "translation": "투영을 껐다"
+    "translation": "투영을 껐습니다"
   },
   "message.singulo.galaxy_projector.on": {
     "source": "Projection on",
-    "translation": "투영을 켰다"
+    "translation": "투영을 켰습니다"
   },
   "message.singulo.galaxy_projector.shown": {
     "source": "Projecting galaxy %s of %s: %s",
@@ -14881,7 +14977,7 @@
   },
   "message.singulo.holo_sign.cleared": {
     "source": "Hologram sign label cleared",
-    "translation": "홀로그램 표지판 문구를 지웠다"
+    "translation": "홀로그램 표지판 문구를 지웠습니다"
   },
   "message.singulo.holo_sign.mode": {
     "source": "Display mode: %s",
@@ -14901,11 +14997,11 @@
   },
   "message.singulo.jammer.nothing": {
     "source": "Nothing nearby to jam",
-    "translation": "근처에 멈출 수 있는 대상이 없다"
+    "translation": "근처에 멈출 수 있는 대상이 없습니다"
   },
   "message.singulo.jammer.used": {
     "source": "Jammed %s targets",
-    "translation": "대상 %s개를 멈췄다"
+    "translation": "대상 %s개를 멈췄습니다"
   },
   "message.singulo.keraunos.busy": {
     "source": "Charging or cooling down",
@@ -15005,11 +15101,11 @@
   },
   "message.singulo.standby_dock.away": {
     "source": "Linked with %s (not on the dock now)",
-    "translation": "%s와(과) 연결되어 있다 (지금은 도크에 없다)"
+    "translation": "%s와(과) 연결되어 있습니다 (지금은 도크에 없습니다)"
   },
   "message.singulo.standby_dock.docked": {
     "source": "%s is waiting on the dock",
-    "translation": "%s이(가) 도크에서 대기하고 있다"
+    "translation": "%s이(가) 도크에서 대기하고 있습니다"
   },
   "message.singulo.standby_dock.far": {
     "source": "the linked android (not nearby)",
@@ -15017,15 +15113,19 @@
   },
   "message.singulo.standby_dock.linked": {
     "source": "Linked with %s",
-    "translation": "%s와(과) 연결했다"
+    "translation": "%s와(과) 연결했습니다"
   },
   "message.singulo.standby_dock.none": {
     "source": "None of your guard androids within %s blocks can be linked",
-    "translation": "근처(%s블록)에 연결할 수 있는 자신의 호위 안드로이드가 없다"
+    "translation": "근처(%s블록)에 연결할 수 있는 자신의 호위 안드로이드가 없습니다"
   },
   "message.singulo.standby_dock.unlinked": {
     "source": "Unlinked",
-    "translation": "연결을 끊었다"
+    "translation": "연결을 끊었습니다"
+  },
+  "message.singulo.status_lamp.auto": {
+    "source": "Status lamp is back to automatic",
+    "translation": "상태 표시등을 자동으로 되돌렸습니다"
   },
   "message.singulo.strangelet_contained": {
     "source": "Strangelet contained",
@@ -15215,6 +15315,10 @@
     "source": "Unknown face %s (\"north\", \"down\", \"front\", \"all\"...)",
     "translation": "면 %s를 알 수 없습니다(\"north\", \"down\", \"front\", \"all\" 등)"
   },
+  "program.singulo.error.bad_status": {
+    "source": "Unknown status %s (\"off\", \"stop\", \"idle\", \"run\", \"warn\" or \"auto\")",
+    "translation": "알 수 없는 상태 %s (\"off\", \"stop\", \"idle\", \"run\", \"warn\", \"auto\")"
+  },
   "program.singulo.error.bad_target": {
     "source": "Cannot assign to this",
     "translation": "여기에는 대입할 수 없습니다"
@@ -15321,7 +15425,7 @@
   },
   "program.singulo.error.not_here": {
     "source": "%s() cannot be used here (androids or Factory Controllers only)",
-    "translation": "%s()는 여기서 쓸 수 없습니다(안드로이드나 공장 제어 단말 중 한쪽 전용)"
+    "translation": "%s()는 여기서 쓸 수 없습니다(안드로이드나 제어 터미널 중 한쪽 전용)"
   },
   "program.singulo.error.not_in_list": {
     "source": "%s is not in the list",
@@ -15357,7 +15461,7 @@
   },
   "program.singulo.error.out_of_range": {
     "source": "%s is outside the Factory Controller range (%s blocks)",
-    "translation": "%s는 공장 제어 단말의 범위(%s블록) 밖에 있습니다"
+    "translation": "%s는 제어 터미널의 범위(%s블록) 밖에 있습니다"
   },
   "program.singulo.error.outside_function": {
     "source": "return outside a function",
@@ -15619,6 +15723,10 @@
     "source": "Send a message to teammate androids running code within r blocks (16 if omitted, up to 64; same owner or members). Returns how many got it",
     "translation": "r블록(생략하면 16, 최대 64) 안의 동료 안드로이드(같은 주인 또는 멤버, 코드로 움직이는 것)에게 메시지를 보냅니다. 받은 수"
   },
+  "program.singulo.fn.set_lamp": {
+    "source": "Set a Status Lamp to \"off\", \"stop\", \"idle\", \"run\" or \"warn\"; \"auto\" shows the attached device again. True if done",
+    "translation": "상태 표시등의 색을 \"off\", \"stop\", \"idle\", \"run\", \"warn\" 중 하나로 정합니다. \"auto\"로 붙인 장치의 표시로 되돌립니다. 성공하면 True"
+  },
   "program.singulo.fn.set_power": {
     "source": "Turn a machine on (True) or off (False). True if done",
     "translation": "장치의 전원을 켭니다(True) 또는 끕니다(False). 성공하면 True"
@@ -15626,6 +15734,10 @@
   "program.singulo.fn.set_reactor": {
     "source": "Change a Penrose Reactor setting: \"spin\" (target step 0 to 4), \"harvest\" (harvest mode True or False) or \"feed\" (pellet interval in seconds). True if done",
     "translation": "펜로즈 반응로의 설정을 바꿉니다: \"spin\"(목표 단계 0~4), \"harvest\"(회수 운전 True / False), \"feed\"(펠릿 투입 간격 초). 성공하면 True"
+  },
+  "program.singulo.fn.set_sign": {
+    "source": "Write a Hologram Sign: label (None keeps it), status (\"run\"...; \"auto\" goes back to the attached device) and a note line (up to 48 characters). set_sign(p, None) also goes back. True if done",
+    "translation": "홀로그램 표지판에 씁니다: 이름(None이면 그대로), 상태(\"run\" 등. \"auto\"로 붙인 장치의 표시로 되돌림), 보충 줄(48자까지). set_sign(p, None)으로도 되돌립니다. 성공하면 True"
   },
   "program.singulo.fn.sorted": {
     "source": "Sorted copy of a list",
@@ -17197,7 +17309,7 @@
   },
   "summary.singulo.android_armor_plate_3": {
     "source": "The toughest guard android chestplate, reforged with collapsar.",
-    "translation": "콜랩서로 단조한, 가장 단단한 호위 안드로이드의 흉갑."
+    "translation": "콜랍사로 단조한, 가장 단단한 호위 안드로이드의 흉갑."
   },
   "summary.singulo.android_backpack_upgrade": {
     "source": "Adds 12 inventory slots to an android.",
@@ -17241,7 +17353,7 @@
   },
   "summary.singulo.android_charger": {
     "source": "Recharges a following android as it walks with you.",
-    "translation": "들고 다니면 따라오는 안드로이드를 걸으면서 충전합니다."
+    "translation": "들고 다니면 따라오는 안드로이드를 걸으면서 충전한다."
   },
   "summary.singulo.android_charger_2": {
     "source": "Charges following androids twice as fast, from farther away.",
@@ -17285,15 +17397,15 @@
   },
   "summary.singulo.android_farming_upgrade": {
     "source": "Lets an android till soil and plant seeds.",
-    "translation": "안드로이드가 흙을 갈고 씨앗을 심습니다."
+    "translation": "안드로이드가 흙을 갈고 씨앗을 심는다."
   },
   "summary.singulo.android_felling_upgrade": {
     "source": "Lets an android fell whole trees and replant saplings.",
-    "translation": "안드로이드가 나무를 통째로 베고 묘목을 다시 심습니다."
+    "translation": "안드로이드가 나무를 통째로 베고 묘목을 다시 심는다."
   },
   "summary.singulo.android_fishing_upgrade": {
     "source": "Lets an android fish in an area of water.",
-    "translation": "안드로이드가 범위의 물에서 낚시합니다."
+    "translation": "안드로이드가 범위의 물에서 낚시한다."
   },
   "summary.singulo.android_gas_tank_upgrade": {
     "source": "Adds tanks for Mekanism chemicals.",
@@ -17377,11 +17489,11 @@
   },
   "summary.singulo.android_ponytail": {
     "source": "Gives an android a ponytail.",
-    "translation": "안드로이드의 머리를 포니테일로 만듭니다."
+    "translation": "안드로이드의 머리를 포니테일로 만든다."
   },
   "summary.singulo.android_production_upgrade": {
     "source": "Lets an Android Assembly Station look after up to two androids.",
-    "translation": "조립 스테이션이 안드로이드를 둘까지 맡을 수 있게 합니다."
+    "translation": "조립 스테이션이 안드로이드를 둘까지 맡을 수 있게 한다."
   },
   "summary.singulo.android_recipe_rack": {
     "source": "A rack that makes recipe cards orderable.",
@@ -17429,7 +17541,7 @@
   },
   "summary.singulo.android_twin_tails": {
     "source": "Gives an android twin tails.",
-    "translation": "안드로이드의 머리를 트윈테일로 만듭니다."
+    "translation": "안드로이드의 머리를 트윈테일로 만든다."
   },
   "summary.singulo.android_umbrella": {
     "source": "An umbrella an idle android holds up.",
@@ -17453,7 +17565,7 @@
   },
   "summary.singulo.android_weapon_module_3": {
     "source": "The strongest Output Amplifier, with a collapsar core.",
-    "translation": "콜랩서 코어를 담은 가장 강한 출력 증폭기."
+    "translation": "콜랍사 코어를 담은 가장 강한 출력 증폭기."
   },
   "summary.singulo.android_witch_hat": {
     "source": "A pointed hat for an android.",
@@ -17465,7 +17577,7 @@
   },
   "summary.singulo.android_workbench": {
     "source": "A workbench androids craft on quickly. Holds what does not fit.",
-    "translation": "안드로이드가 빠르게 만드는 작업대. 들어가지 않는 물건을 보관합니다."
+    "translation": "안드로이드가 빠르게 만드는 작업대. 들어가지 않는 물건을 보관한다."
   },
   "summary.singulo.anomaly_emitter": {
     "source": "Fills the space above with a gravity or time field.",
@@ -17473,7 +17585,7 @@
   },
   "summary.singulo.anti_air_laser_tower": {
     "source": "Shoots only airborne enemies, such as drones and flyers, with power.",
-    "translation": "전력으로 드론이나 나는 몹 같은 공중의 적만 쏩니다."
+    "translation": "전력으로 드론이나 나는 몹 같은 공중의 적만 쏜다."
   },
   "summary.singulo.archivist_halo": {
     "source": "The Last Archivist’s halo, still warm.",
@@ -17485,7 +17597,7 @@
   },
   "summary.singulo.assembly_stock_upgrade": {
     "source": "Increases the material capacity of each assembly cell.",
-    "translation": "조립판 한 칸에 넣을 수 있는 재료 수를 늘립니다."
+    "translation": "조립판 한 칸에 넣을 수 있는 재료 수를 늘린다."
   },
   "summary.singulo.awakening_echo_core": {
     "source": "Use on a Research Building's guardian core to fight the Awakened Echo Sentinel.",
@@ -17513,11 +17625,11 @@
   },
   "summary.singulo.battery_fluid_capsule": {
     "source": "A fluid capsule with longer range.",
-    "translation": "더 멀리 보낼 수 있는 유체 캡슐입니다."
+    "translation": "더 멀리 보낼 수 있는 유체 캡슐."
   },
   "summary.singulo.beam_turret": {
     "source": "Shoots nearby enemies with power.",
-    "translation": "전력으로 가까이 온 적을 쏩니다."
+    "translation": "전력으로 가까이 온 적을 쏜다."
   },
   "summary.singulo.bismuth_ingot": {
     "source": "A metal with an iridescent surface.",
@@ -17569,11 +17681,11 @@
   },
   "summary.singulo.collapsar_lining": {
     "source": "A plate that speeds up multiblock processing.",
-    "translation": "멀티블록 가공을 빠르게 하는 판입니다."
+    "translation": "멀티블록 가공을 빠르게 하는 판."
   },
   "summary.singulo.collapsar_parallel_cassette": {
     "source": "Processes several batches of the same Jet Forge recipe together.",
-    "translation": "단조로에서 같은 레시피를 여러 배치 동시에 가공합니다."
+    "translation": "단조로에서 같은 레시피를 여러 배치 동시에 가공한다."
   },
   "summary.singulo.collapsar_reinforced_glass": {
     "source": "See-through glass proof against the Wither and explosions.",
@@ -17597,11 +17709,11 @@
   },
   "summary.singulo.cosmic_frame": {
     "source": "A frame for facility bases and beams.",
-    "translation": "설비의 토대와 들보용 프레임입니다."
+    "translation": "설비의 토대와 들보용 프레임."
   },
   "summary.singulo.cover_frame": {
     "source": "Makes a cable or pipe look like another block.",
-    "translation": "케이블이나 파이프를 다른 블록의 모습으로 만듭니다."
+    "translation": "케이블이나 파이프를 다른 블록의 모습으로 만든다."
   },
   "summary.singulo.cryogenic_cooling_tower": {
     "source": "A multiblock that makes liquid nitrogen and helium.",
@@ -17691,13 +17803,29 @@
     "source": "Goes in the P-Reactor and extracts exotic matter.",
     "translation": "펜로즈 반응로에 넣어 특이 물질을 추출한다."
   },
+  "summary.singulo.facility_imprinter_2": {
+    "source": "Creates a missing facility once where it belonged.",
+    "translation": "생성되지 않은 시설을 원래 자리에 한 번만 생성한다."
+  },
+  "summary.singulo.facility_imprinter_3": {
+    "source": "Creates a missing facility once where it belonged.",
+    "translation": "생성되지 않은 시설을 원래 자리에 한 번만 생성한다."
+  },
+  "summary.singulo.facility_imprinter_4": {
+    "source": "Creates a missing facility once where it belonged.",
+    "translation": "생성되지 않은 시설을 원래 자리에 한 번만 생성한다."
+  },
+  "summary.singulo.facility_imprinter_5": {
+    "source": "Creates a missing facility once where it belonged.",
+    "translation": "생성되지 않은 시설을 원래 자리에 한 번만 생성한다."
+  },
   "summary.singulo.facility_reconstructor": {
     "source": "Rebuilds a cleared older facility as the current one.",
     "translation": "공략한 이전 버전의 시설을 현재 버전의 시설로 다시 짓는다."
   },
   "summary.singulo.factory_controller": {
     "source": "Runs the base with a program.",
-    "translation": "프로그램으로 기지를 움직입니다."
+    "translation": "프로그램으로 기지를 움직인다."
   },
   "summary.singulo.factory_conveyor": {
     "source": "An old factory belt that carries what stands on it.",
@@ -17713,27 +17841,27 @@
   },
   "summary.singulo.fluid_capsule": {
     "source": "A container for sending fluid by drone.",
-    "translation": "드론으로 유체를 보내는 용기입니다."
+    "translation": "드론으로 유체를 보내는 용기."
   },
   "summary.singulo.fluid_drone_port": {
     "source": "Sends and receives fluids by drone.",
-    "translation": "드론으로 유체를 보내고 받습니다."
+    "translation": "드론으로 유체를 보내고 받는다."
   },
   "summary.singulo.fluid_pipe": {
     "source": "A pipe that carries fluids and gases.",
-    "translation": "액체와 기체를 운반하는 파이프입니다."
+    "translation": "액체와 기체를 운반하는 파이프."
   },
   "summary.singulo.fluid_pump": {
     "source": "Uses power to pump fluid from the attached tank.",
-    "translation": "전력을 사용해 연결된 탱크에서 유체를 끌어옵니다."
+    "translation": "전력을 사용해 연결된 탱크에서 유체를 끌어온다."
   },
   "summary.singulo.food_cartridge": {
     "source": "Holds paste for the Food Printer.",
-    "translation": "푸드 프린터의 페이스트 용기입니다."
+    "translation": "푸드 프린터의 페이스트 용기."
   },
   "summary.singulo.food_printer": {
     "source": "Prints space food from ingredients.",
-    "translation": "재료로 우주식을 인쇄하는 장치입니다."
+    "translation": "재료로 우주식을 인쇄하는 장치."
   },
   "summary.singulo.frame_drag_floor": {
     "source": "Keeps carrying whatever stands on it.",
@@ -17761,7 +17889,7 @@
   },
   "summary.singulo.genesis_frame": {
     "source": "The octagonal frame around the Genesis Core.",
-    "translation": "창세로의 핵을 팔각형으로 둘러싸는 틀."
+    "translation": "창세로 코어를 팔각형으로 둘러싸는 틀."
   },
   "summary.singulo.genesis_pylon": {
     "source": "Pillars on the Genesis frame that focus power.",
@@ -17797,7 +17925,7 @@
   },
   "summary.singulo.gravity_well_trap": {
     "source": "Pulls in and roots enemies that step on it.",
-    "translation": "밟은 적을 끌어당겨 발을 묶습니다."
+    "translation": "밟은 적을 끌어당겨 발을 묶는다."
   },
   "summary.singulo.guardian_core": {
     "source": "A seal that wakes the ruin’s guardian for a challenger.",
@@ -17805,7 +17933,7 @@
   },
   "summary.singulo.hawking_collector": {
     "source": "Collects H-Condensate while the reactor core is light.",
-    "translation": "노심이 가벼운 동안 H 응축체를 모은다."
+    "translation": "노심이 가벼운 동안 호킹 응축물을 모은다."
   },
   "summary.singulo.heavy_strike_module": {
     "source": "A weapon module that puts its power into finishing moves.",
@@ -17821,19 +17949,19 @@
   },
   "summary.singulo.high_threat_lure_catalyst_2": {
     "source": "Starts a tougher, richer stage 2 defense.",
-    "translation": "부대가 강하고 보상이 많은 2단계 방어전을 시작합니다."
+    "translation": "부대가 강하고 보상이 많은 2단계 방어전을 시작한다."
   },
   "summary.singulo.high_threat_lure_catalyst_3": {
     "source": "Starts a tougher, richer stage 3 defense.",
-    "translation": "부대가 강하고 보상이 많은 3단계 방어전을 시작합니다."
+    "translation": "부대가 강하고 보상이 많은 3단계 방어전을 시작한다."
   },
   "summary.singulo.high_threat_lure_catalyst_4": {
     "source": "Starts a tougher, richer stage 4 defense.",
-    "translation": "부대가 강하고 보상이 많은 4단계 방어전을 시작합니다."
+    "translation": "부대가 강하고 보상이 많은 4단계 방어전을 시작한다."
   },
   "summary.singulo.high_threat_lure_catalyst_5": {
     "source": "Starts a tougher, richer stage 5 defense.",
-    "translation": "부대가 강하고 보상이 많은 5단계 방어전을 시작합니다."
+    "translation": "부대가 강하고 보상이 많은 5단계 방어전을 시작한다."
   },
   "summary.singulo.holo_projector": {
     "source": "Projects a multiblock’s shape and lists missing blocks.",
@@ -17845,15 +17973,15 @@
   },
   "summary.singulo.horizon_chapter": {
     "source": "A passage left by the Awakened Horizon Warden.",
-    "translation": "각성한 지평선 감시자이 남긴 기록의 한 구절."
+    "translation": "각성한 지평선 감시자가 남긴 기록의 한 구절."
   },
   "summary.singulo.horizon_duct": {
     "source": "A fluid main with no limit.",
-    "translation": "제한 없는 유체 본관입니다."
+    "translation": "제한 없는 유체 본관."
   },
   "summary.singulo.horizon_vault": {
     "source": "Mass storage for one item.",
-    "translation": "한 종류의 물건을 대량으로 보관하는 창고입니다."
+    "translation": "한 종류의 물건을 대량으로 보관하는 창고."
   },
   "summary.singulo.hydrogen_fuel_cell": {
     "source": "A generator that makes power from hydrogen and oxygen.",
@@ -17861,7 +17989,7 @@
   },
   "summary.singulo.impact_generator_panel": {
     "source": "Stores power from how far you fall and feeds gravity panels. No fall damage.",
-    "translation": "떨어진 높이만큼 전력을 모아 중력 패널에 보냅니다. 낙하 피해를 받지 않습니다."
+    "translation": "떨어진 높이만큼 전력을 모아 중력 패널에 보낸다. 낙하 피해를 받지 않는다."
   },
   "summary.singulo.improved_android_kit": {
     "source": "Used per print from a level 1 to 3 memory.",
@@ -17873,7 +18001,7 @@
   },
   "summary.singulo.jammer_tower": {
     "source": "Periodically stops nearby ruin androids and drones.",
-    "translation": "전력으로 주변의 폐허 안드로이드와 드론을 이따금 멈춥니다."
+    "translation": "전력으로 주변의 폐허 안드로이드와 드론을 이따금 멈춘다."
   },
   "summary.singulo.jamming_signal_core": {
     "source": "Material for an Ambush Jammer Tower.",
@@ -17913,7 +18041,7 @@
   },
   "summary.singulo.large_battery_fluid_capsule": {
     "source": "The longest-range fluid capsule.",
-    "translation": "가장 멀리 보낼 수 있는 유체 캡슐입니다."
+    "translation": "가장 멀리 보낼 수 있는 유체 캡슐."
   },
   "summary.singulo.low_gravity_panel": {
     "source": "Cuts your gravity to a fifth until you land.",
@@ -17921,23 +18049,23 @@
   },
   "summary.singulo.lure_beacon": {
     "source": "Calls a ruin strike force for a base defense.",
-    "translation": "폐허 돌격 부대를 불러 거점 방어전을 합니다."
+    "translation": "폐허 돌격 부대를 불러 거점 방어전을 한다."
   },
   "summary.singulo.lure_catalyst_2": {
     "source": "Starts a stage 2 defense at a Lure Beacon.",
-    "translation": "유인 비콘에서 2단계 방어전을 시작합니다."
+    "translation": "유인 비콘에서 2단계 방어전을 시작한다."
   },
   "summary.singulo.lure_catalyst_3": {
     "source": "Starts a stage 3 defense at a Lure Beacon.",
-    "translation": "유인 비콘에서 3단계 방어전을 시작합니다."
+    "translation": "유인 비콘에서 3단계 방어전을 시작한다."
   },
   "summary.singulo.lure_catalyst_4": {
     "source": "Starts a stage 4 defense at a Lure Beacon.",
-    "translation": "유인 비콘에서 4단계 방어전을 시작합니다."
+    "translation": "유인 비콘에서 4단계 방어전을 시작한다."
   },
   "summary.singulo.lure_catalyst_5": {
     "source": "Starts a stage 5 defense at a Lure Beacon.",
-    "translation": "유인 비콘에서 5단계 방어전을 시작합니다."
+    "translation": "유인 비콘에서 5단계 방어전을 시작한다."
   },
   "summary.singulo.magnetic_bottle": {
     "source": "A bottle that contains leaking strange matter.",
@@ -17957,7 +18085,7 @@
   },
   "summary.singulo.meteorite_core": {
     "source": "The core of a meteorite. Mine it for raw meteoric iron and stardust.",
-    "translation": "운석 중심의 덩어리. 캐면 운철 원석과 별가루가 나옵니다."
+    "translation": "운석 중심의 덩어리. 캐면 운철 원석과 별가루가 나온다."
   },
   "summary.singulo.meteorite_crust": {
     "source": "A meteorite’s burnt shell. Grows stardust in its crater.",
@@ -17993,7 +18121,7 @@
   },
   "summary.singulo.nuclear_pasta": {
     "source": "Layered nuclear matter made in the Jet Forge.",
-    "translation": "Jet Forge에서 만드는 층상 핵물질."
+    "translation": "제트 단조로에서 만드는 층상 핵물질."
   },
   "summary.singulo.observatory_core": {
     "source": "Observes the night sky and galaxies to gather space records.",
@@ -18005,7 +18133,7 @@
   },
   "summary.singulo.overclock_chip": {
     "source": "Changes processing speed and power use per tick.",
-    "translation": "가공 속도와 틱당 소비 전력을 변경합니다."
+    "translation": "가공 속도와 틱당 소비 전력을 변경한다."
   },
   "summary.singulo.packing_crate": {
     "source": "A crate for drone cargo. Reaches 160 blocks.",
@@ -18021,11 +18149,11 @@
   },
   "summary.singulo.pasta_conductor": {
     "source": "Corner bus bars for the accumulator.",
-    "translation": "축전고 네 모서리의 모선입니다."
+    "translation": "축전고 네 모서리의 모선."
   },
   "summary.singulo.pasta_laminate": {
     "source": "The top and bottom plates of the accumulator.",
-    "translation": "축전고의 위아래 판입니다."
+    "translation": "축전고의 위아래 판."
   },
   "summary.singulo.peltier_cooler": {
     "source": "Uses power to freeze water into ice.",
@@ -18065,7 +18193,7 @@
   },
   "summary.singulo.primordial_seed": {
     "source": "Use it on a Genesis Core to begin a universe.",
-    "translation": "창세로의 핵에 쓰면 우주의 탄생이 시작된다."
+    "translation": "창세로 코어에 쓰면 우주의 탄생이 시작된다."
   },
   "summary.singulo.procedure_card": {
     "source": "Records work steps for androids.",
@@ -18073,7 +18201,7 @@
   },
   "summary.singulo.program_card": {
     "source": "Programs what androids do.",
-    "translation": "안드로이드의 행동을 프로그램으로 작성합니다."
+    "translation": "안드로이드의 행동을 프로그램으로 작성한다."
   },
   "summary.singulo.quantum_android_workbench": {
     "source": "Androids craft 20× as fast here. 81-slot holding box.",
@@ -18081,7 +18209,7 @@
   },
   "summary.singulo.raid_hologram": {
     "source": "A floor of light from bridgers that vanishes when the defense ends.",
-    "translation": "가교병이 놓는 빛의 바닥. 방어전이 끝나면 사라집니다."
+    "translation": "가교병이 놓는 빛의 바닥. 방어전이 끝나면 사라진다."
   },
   "summary.singulo.rapid_strike_module": {
     "source": "A weapon module that shortens the wait between moves.",
@@ -18101,7 +18229,7 @@
   },
   "summary.singulo.regenerating_armor_wall": {
     "source": "Repairs itself in place after being knocked down.",
-    "translation": "무너져도 잠시 뒤 그 자리에서 고쳐집니다."
+    "translation": "무너져도 잠시 뒤 그 자리에서 고쳐진다."
   },
   "summary.singulo.regenerative_plating": {
     "source": "Material for Self-Repairing Armor Walls.",
@@ -18137,19 +18265,19 @@
   },
   "summary.singulo.sealed_container_1": {
     "source": "A sealed container opened with a Magnetic Key.",
-    "translation": "자기 자물쇠 열쇠로 여는 봉인 컨테이너."
+    "translation": "자기 잠금 열쇠로 여는 봉인 컨테이너."
   },
   "summary.singulo.sealed_container_2": {
     "source": "A sealed container opened with a Quantum Key.",
-    "translation": "양자 자물쇠 열쇠로 여는 봉인 컨테이너."
+    "translation": "양자 잠금 열쇠로 여는 봉인 컨테이너."
   },
   "summary.singulo.sealed_container_3": {
     "source": "A sealed container opened with a Temporal Key.",
-    "translation": "시간 자물쇠 열쇠로 여는 봉인 컨테이너."
+    "translation": "시간 잠금 열쇠로 여는 봉인 컨테이너."
   },
   "summary.singulo.sealed_container_4": {
     "source": "A sealed container opened with a Singularity Key.",
-    "translation": "특이점 자물쇠 열쇠로 여는 봉인 컨테이너."
+    "translation": "특이점 잠금 열쇠로 여는 봉인 컨테이너."
   },
   "summary.singulo.sentinel_core": {
     "source": "The Echo Sentinel’s record crystal, built into advanced machines.",
@@ -18189,7 +18317,7 @@
   },
   "summary.singulo.superfluid_conduit": {
     "source": "A clear conduit for very large flows.",
-    "translation": "대량의 유체를 운반하는 투명 도관입니다."
+    "translation": "대량의 유체를 운반하는 투명 도관."
   },
   "summary.singulo.survey_glasses": {
     "source": "While worn, shows places recorded on cards and what working androids are doing.",
@@ -18197,7 +18325,7 @@
   },
   "summary.singulo.suspension_crown": {
     "source": "The octagonal crown of the reservoir.",
-    "translation": "저장 탱크의 팔각 관입니다."
+    "translation": "저장 탱크의 팔각 관."
   },
   "summary.singulo.suspension_reservoir": {
     "source": "A large tank that suspends fluid from above.",
@@ -18205,11 +18333,11 @@
   },
   "summary.singulo.suspension_strut": {
     "source": "A slender strut that lifts the crown.",
-    "translation": "관을 떠받치는 가는 기둥입니다."
+    "translation": "관을 떠받치는 가는 기둥."
   },
   "summary.singulo.tactical_composite": {
     "source": "A base-defense reward for Mk2+ android gear and modules.",
-    "translation": "방어전 보상. 안드로이드의 Mk2 이상 장비와 모듈에 씁니다."
+    "translation": "방어전 보상. 안드로이드의 Mk2 이상 장비와 모듈에 쓴다."
   },
   "summary.singulo.telescope_mount": {
     "source": "Mount of the radio dish.",
@@ -18233,7 +18361,7 @@
   },
   "summary.singulo.tidal_draw_ring": {
     "source": "The drum and draw rings of the spindle.",
-    "translation": "방사기의 핵 동체와 인발 링입니다."
+    "translation": "방사기의 핵 동체와 인발 링."
   },
   "summary.singulo.tidal_filament": {
     "source": "Luminous filament for stitching traversable wormholes.",
@@ -18241,11 +18369,11 @@
   },
   "summary.singulo.tidal_spindle": {
     "source": "Stretches matter with tidal forces and winds luminous thread.",
-    "translation": "조석력으로 재료를 늘여 빛나는 실을 감습니다."
+    "translation": "조석력으로 재료를 늘여 빛나는 실을 감는다."
   },
   "summary.singulo.tidal_spindle_cradle": {
     "source": "A stand that holds the spool.",
-    "translation": "스풀을 지탱하는 받침대입니다."
+    "translation": "스풀을 지탱하는 받침대."
   },
   "summary.singulo.time_crystal_module": {
     "source": "A component containing time-crystal oscillations.",
@@ -18257,7 +18385,7 @@
   },
   "summary.singulo.vacuum_jacketed_pipe": {
     "source": "Carries 16 times as much as a Fluid Pipe.",
-    "translation": "유체 파이프의 16배를 운반합니다."
+    "translation": "유체 파이프의 16배를 운반한다."
   },
   "summary.singulo.vending_machine": {
     "source": "A vending machine that sells drinks for emeralds.",
@@ -18293,7 +18421,7 @@
   },
   "summary.singulo.wormhole_drone_beacon": {
     "source": "Lets drones use a wormhole.",
-    "translation": "드론이 웜홀을 지나게 하는 표지입니다."
+    "translation": "드론이 웜홀을 지나게 하는 표지."
   },
   "summary.singulo.wormhole_generator_port": {
     "source": "A generator shell that takes power and outputs mouths.",
@@ -18301,7 +18429,7 @@
   },
   "summary.singulo.wormhole_mouth": {
     "source": "Links to its twin. Kept open with exotic matter.",
-    "translation": "짝이 되는 입구와 이어집니다. 특이 물질로 열린 채로 유지합니다."
+    "translation": "짝이 되는 입구와 이어진다. 특이 물질로 열린 채로 유지한다."
   },
   "summary.singulo.wormhole_port": {
     "source": "Links power, items and fluids with the same-numbered port by the twin mouth.",
@@ -18309,7 +18437,7 @@
   },
   "summary.singulo.wormhole_seam_upgrade": {
     "source": "Upgrade both mouths to walk between them.",
-    "translation": "양쪽 입구를 업그레이드해 걸어서 통과합니다."
+    "translation": "양쪽 입구를 업그레이드해 걸어서 통과한다."
   },
   "summary.singulo.zero_gravity_block": {
     "source": "Creates a weightless space above when powered.",
@@ -18389,7 +18517,7 @@
   },
   "tooltip.singulo.android_upgrades.kit": {
     "source": "Uses one %s per print",
-    "translation": "인쇄할 때마다 %s를 1개 쓴다"
+    "translation": "인쇄할 때마다 %s를 1개 씁니다"
   },
   "tooltip.singulo.android_weapon_module": {
     "source": "Weapon module: all moves +30%% damage (sword enchantments apply)",
@@ -18581,7 +18709,7 @@
   },
   "tooltip.singulo.genesis_core.memory": {
     "source": "Holds the memory of the universe it bore. Place it again to resume mass synthesis (stored power and partial progress are not kept)",
-    "translation": "태어난 우주의 기억을 간직하고 있다. 다시 설치해도 질량 생성을 이어갈 수 있다(저장된 전력과 만들던 진행도는 이어지지 않는다)"
+    "translation": "태어난 우주의 기억을 간직하고 있습니다. 다시 설치해도 질량 생성을 이어갈 수 있습니다(저장된 전력과 만들던 진행도는 이어지지 않습니다)"
   },
   "tooltip.singulo.heavy_strike_module": {
     "source": "Weapon module: finishing moves x2.2 damage",
@@ -18593,7 +18721,7 @@
   },
   "tooltip.singulo.horizon_vault.capacity": {
     "source": "Holds up to %s of one item",
-    "translation": "한 종류의 물건을 %s개까지 넣을 수 있다"
+    "translation": "한 종류를 %s개까지 보관합니다"
   },
   "tooltip.singulo.horizon_vault.contents": {
     "source": "%s × %s",
@@ -18933,15 +19061,15 @@
   },
   "uses.singulo.anomaly_sample": {
     "source": "Used in: Singularity Core, Primordial Seed",
-    "translation": "용도: 특이점 코어, 원초의 씨앗"
+    "translation": "사용처: 특이점 코어, 원초의 씨앗"
   },
   "uses.singulo.artificial_star_core": {
     "source": "Used in: Genesis Core, Primordial Seed, Grand Galaxy Holo Projector, Stellar Lure Catalyst",
     "translation": "사용처: 창세로 코어, 원초의 씨앗, 대형 은하 홀로 투영대, 성계 유인 촉매"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 70 more",
-    "translation": "사용처: 설정 카드, 탐험가의 나침반, 홀로그램 투영기, 열전 발전기, 소성로 외 70개"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 71 more",
+    "translation": "사용처: 설정 카드, 탐험가의 나침반, 홀로그램 투영기, 열전 발전기, 소성로 외 71개"
   },
   "uses.singulo.basic_frame": {
     "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 39 more",
@@ -18965,7 +19093,7 @@
   },
   "uses.singulo.black_reinforced_glass": {
     "source": "Used in: Starred Black Reinforced Glass, Black Reinforced Glass Stairs, Black Reinforced Glass Slab, Collapsar Reinforced Glass, Black Reinforced Glass Wall",
-    "translation": "사용처: 사방별 검은 강화 유리, 검은 강화 유리 계단, 검은 강화 유리 반 블록, 콜랩서 강화 유리, 검은 강화 유리 담장"
+    "translation": "사용처: 사방별 검은 강화 유리, 검은 강화 유리 계단, 검은 강화 유리 반 블록, 콜랍사 강화 유리, 검은 강화 유리 담장"
   },
   "uses.singulo.black_reinforced_panel": {
     "source": "Used in: High-Gravity Panel, Black Reinforced Panel Stairs, Black Reinforced Panel Slab, Black Reinforced Panel Wall, Glowing Black Reinforced Panel and 1 more",
@@ -19044,8 +19172,8 @@
     "translation": "사용처: 카시미르 공동"
   },
   "uses.singulo.ceramic_substrate": {
-    "source": "Used in: Blank Data Card, Cooling Tower Controller, Superconducting Coil, Accelerator Controller, Catalytic Reactor and 20 more",
-    "translation": "사용처: 빈 데이터 카드, 냉각탑 제어기, 초전도 코일, 가속기 제어기, 촉매 반응기 외 20개"
+    "source": "Used in: Blank Data Card, Cooling Tower Controller, Superconducting Coil, Accelerator Controller, Catalytic Reactor and 21 more",
+    "translation": "사용처: 빈 데이터 카드, 냉각탑 제어기, 초전도 코일, 가속기 제어기, 촉매 반응기 외 21개"
   },
   "uses.singulo.cold_atom_trap": {
     "source": "Used in: Cold Atoms",
@@ -19069,11 +19197,11 @@
   },
   "uses.singulo.collapsar_reinforced_glass": {
     "source": "Used in: Collapsar Reinforced Glass Stairs, Collapsar Reinforced Glass Slab, Starred Collapsar Reinforced Glass, Collapsar Reinforced Glass Wall",
-    "translation": "사용처: 콜랩서 강화 유리 계단, 콜랩서 강화 유리 반 블록, 사방별 콜랩서 강화 유리, 콜랩서 강화 유리 담장"
+    "translation": "사용처: 콜랍사 강화 유리 계단, 콜랍사 강화 유리 반 블록, 사방별 콜랍사 강화 유리, 콜랍사 강화 유리 담장"
   },
   "uses.singulo.collapsar_reinforced_panel": {
     "source": "Used in: Collapsar Reinforced Panel Stairs, Collapsar Reinforced Panel Slab, Collapsar Reinforced Panel Wall, Glowing Collapsar Reinforced Panel",
-    "translation": "사용처: 콜랩서 강화 패널 계단, 콜랩서 강화 패널 반 블록, 콜랩서 강화 패널 담장, 발광 콜랩서 강화 패널"
+    "translation": "사용처: 콜랍사 강화 패널 계단, 콜랍사 강화 패널 반 블록, 콜랍사 강화 패널 담장, 발광 콜랍사 강화 패널"
   },
   "uses.singulo.compressed_block_1": {
     "source": "Used in: Compressed Block Lv2, Compressed Block Lv2 (Mixed)",
@@ -19160,16 +19288,16 @@
     "translation": "사용처: 데이터 카드(배양 데이터)"
   },
   "uses.singulo.data_card_culture_data": {
-    "source": "Used in: Exotic Matter, Temporal Key, Lure Catalyst (Stage 4)",
-    "translation": "사용처: 특이 물질, 시간 잠금 열쇠, 유인 촉매(4단계)"
+    "source": "Used in: Exotic Matter, Temporal Key, Lure Catalyst (Stage 4), Facility Imprinter (Stage 4)",
+    "translation": "사용처: 특이 물질, 시간 잠금 열쇠, 유인 촉매(4단계), 시설 전사기(4단계)"
   },
   "uses.singulo.data_card_observation_log": {
-    "source": "Used in: Muon Catalyst, Magnetic Key, Lure Catalyst (Stage 2)",
-    "translation": "사용처: 뮤온 촉매, 자기 잠금 열쇠, 유인 촉매(2단계)"
+    "source": "Used in: Muon Catalyst, Magnetic Key, Lure Catalyst (Stage 2), Facility Imprinter (Stage 2)",
+    "translation": "사용처: 뮤온 촉매, 자기 잠금 열쇠, 유인 촉매(2단계), 시설 전사기(2단계)"
   },
   "uses.singulo.data_card_quantum_fragment": {
-    "source": "Used in: Entangled Element, Quantum Key, Lure Catalyst (Stage 3)",
-    "translation": "사용처: 양자 얽힘 소자, 양자 잠금 열쇠, 유인 촉매(3단계)"
+    "source": "Used in: Entangled Element, Quantum Key, Lure Catalyst (Stage 3), Facility Imprinter (Stage 3)",
+    "translation": "사용처: 양자 얽힘 소자, 양자 잠금 열쇠, 유인 촉매(3단계), 시설 전사기(3단계)"
   },
   "uses.singulo.degenerate_compactor_anvil": {
     "source": "Used in: Degenerate Compactor",
@@ -19257,7 +19385,7 @@
   },
   "uses.singulo.desk_monitor": {
     "source": "Used in: Factory Controller, Observatory Core",
-    "translation": "사용처: 공장 제어 단말, 천문 관측소 코어"
+    "translation": "사용처: 제어 터미널, 천문 관측소 코어"
   },
   "uses.singulo.dormant_singularity_seed": {
     "source": "Used in: Singularity Seed",
@@ -19276,8 +19404,8 @@
     "translation": "사용처: 냉매 카트리지, 액체 헬륨 카트리지"
   },
   "uses.singulo.entangled_element": {
-    "source": "Used in: Reinforced Backpack Upgrade, Quantum Computing Module, Optical Lattice Substrate, Neutrino Scanner, Inertial Stabilizer and 35 more",
-    "translation": "사용처: 강화 백팩 업그레이드, 양자 연산 모듈, 광학 격자 기판, 중성미자 스캐너, 관성 안정기 외 35개"
+    "source": "Used in: Reinforced Backpack Upgrade, Quantum Computing Module, Optical Lattice Substrate, Neutrino Scanner, Inertial Stabilizer and 37 more",
+    "translation": "사용처: 강화 백팩 업그레이드, 양자 연산 모듈, 광학 격자 기판, 중성미자 스캐너, 관성 안정기 외 37개"
   },
   "uses.singulo.ergosphere_chapter": {
     "source": "Used in: Awakened Ergosphere Core, Terminus Record, Primordial Seed",
@@ -19288,8 +19416,20 @@
     "translation": "사용처: 봉인 컨테이너 (특이점 잠금)"
   },
   "uses.singulo.exotic_matter": {
-    "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 40 more",
-    "translation": "사용처: 지평선 버스, 중력장 안정기, 소형 블랙홀 용기, 블랙홀 폭탄, 호킹 수집기 외 40개"
+    "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 41 more",
+    "translation": "사용처: 지평선 버스, 중력장 안정기, 소형 블랙홀 용기, 블랙홀 폭탄, 호킹 수집기 외 41개"
+  },
+  "uses.singulo.facility_imprinter_2": {
+    "source": "Used in: Facility Imprinter (Stage 3)",
+    "translation": "사용처: 시설 전사기(3단계)"
+  },
+  "uses.singulo.facility_imprinter_3": {
+    "source": "Used in: Facility Imprinter (Stage 4)",
+    "translation": "사용처: 시설 전사기(4단계)"
+  },
+  "uses.singulo.facility_imprinter_4": {
+    "source": "Used in: Facility Imprinter (Stage 5)",
+    "translation": "사용처: 시설 전사기(5단계)"
   },
   "uses.singulo.fluid_capsule": {
     "source": "Used in: Battery Fluid Capsule",
@@ -19336,8 +19476,8 @@
     "translation": "사용처: 고위협 유인 촉매(2단계), 고위협 유인 촉매(3단계), 고위협 유인 촉매(4단계), 고위협 유인 촉매(5단계), 중력 우물 함정"
   },
   "uses.singulo.hawking_condensate": {
-    "source": "Used in: Micro Black Hole Vessel, Singularity Core, Singularity Key, Awakened Record Core, Awakened Echo Core and 7 more",
-    "translation": "사용처: 소형 블랙홀 용기, 특이점 코어, 특이점 잠금 열쇠, 각성의 기록핵, 각성의 메아리핵 외 7개"
+    "source": "Used in: Micro Black Hole Vessel, Singularity Core, Singularity Key, Awakened Record Core, Awakened Echo Core and 8 more",
+    "translation": "사용처: 소형 블랙홀 용기, 특이점 코어, 특이점 잠금 열쇠, 각성의 기록핵, 각성의 메아리핵 외 8개"
   },
   "uses.singulo.helium_cartridge": {
     "source": "Used in: Frost Module",
@@ -19484,8 +19624,8 @@
     "translation": "사용처: 니호늄 주괴"
   },
   "uses.singulo.nihonium_frame": {
-    "source": "Used in: Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Degenerate Furnace Controller, Autonomous Probe Station and 17 more",
-    "translation": "사용처: 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 축퇴 열로 제어기, 자동 탐사기 기지 외 17개"
+    "source": "Used in: Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Degenerate Furnace Controller, Autonomous Probe Station and 18 more",
+    "translation": "사용처: 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 축퇴 열로 제어기, 자동 탐사기 기지 외 18개"
   },
   "uses.singulo.nihonium_ingot": {
     "source": "Used in: Nihonium Plate, Piercing Module",
@@ -19512,8 +19652,8 @@
     "translation": "사용처: 천문 관측소 코어, 천문 관측소"
   },
   "uses.singulo.optical_lattice_substrate": {
-    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 36 more",
-    "translation": "사용처: 대형 백팩 업그레이드, 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 위상 동기판 외 36개"
+    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 37 more",
+    "translation": "사용처: 대형 백팩 업그레이드, 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 위상 동기판 외 37개"
   },
   "uses.singulo.packing_crate": {
     "source": "Used in: Battery Packing Crate",
@@ -19536,8 +19676,8 @@
     "translation": "사용처: 휴대용 안드로이드 프린터 Mk2"
   },
   "uses.singulo.precision_actuator": {
-    "source": "Used in: Factory Print Unit, Awakened Foundry Core, Improved Android Kit",
-    "translation": "사용처: 공장식 인쇄 유닛, 각성의 제조핵, 개량형 안드로이드 키트"
+    "source": "Used in: Factory Print Unit, Awakened Foundry Core, Improved Android Kit, Facility Imprinter (Stage 4)",
+    "translation": "사용처: 공장식 인쇄 유닛, 각성의 제조핵, 개량형 안드로이드 키트, 시설 전사기(4단계)"
   },
   "uses.singulo.pressure_crystal": {
     "source": "Used in: Degenerate Compactor Anvil, Degenerate Precursor",
@@ -19556,8 +19696,8 @@
     "translation": "사용처: 프로그램 카드"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 27 more",
-    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 27개"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 30 more",
+    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 30개"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",
@@ -19652,16 +19792,16 @@
     "translation": "사용처: 기본 프레임, 강판, 압축기, 이전 렌치, 온전한 폐허 기둥 외 1개"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 121 more",
-    "translation": "사용처: 화이트 패널, 흑색 강화 패널, 화이트 슬라이드 도어, 흑색 강화 유리, 냉각탑 기반 외 121개"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 125 more",
+    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 125개"
   },
   "uses.singulo.superconducting_cable": {
     "source": "Used in: Inertial Control Gauntlet",
     "translation": "사용처: 관성 제어 건틀릿"
   },
   "uses.singulo.superconducting_coil": {
-    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 96 more",
-    "translation": "사용처: 초전도 선재, 집속 자석, 가속기 제어기, 촉매 반응기, 극저온 터빈 외 96개"
+    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 98 more",
+    "translation": "사용처: 초전도 선재, 집속 자석, 가속기 제어기, 촉매 반응기, 극저온 터빈 외 98개"
   },
   "uses.singulo.superconducting_wire": {
     "source": "Used in: Superconducting Cable, Accelerator Tube, Entangled Element, BE Condensate Catalyst, Degenerate Furnace Heat Exchange Tube and 4 more",

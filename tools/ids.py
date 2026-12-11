@@ -81,7 +81,7 @@ MOD = {
     '冷却塔頂部リム': ('cooling_tower_rim', 'Cooling Tower Rim', 'part_block'),
     '冷却塔通気格子': ('cooling_tower_grate', 'Cooling Tower Vent Grate', 'part_glass'),
     'マルチブロック搬入出ポート': ('multiblock_port', 'Multiblock I/O Port', 'part_block'),
-    '冷却塔コントローラ': ('cooling_tower_controller', 'Cooling Tower Controller', 'machine'),
+    '冷却塔コントローラー': ('cooling_tower_controller', 'Cooling Tower Controller', 'machine'),
     '冷媒カートリッジ': ('coolant_cartridge', 'Coolant Cartridge', 'item'),
     '液体ヘリウム・カートリッジ': ('helium_cartridge', 'Liquid Helium Cartridge', 'item'),
     '空の冷媒カートリッジ': ('empty_coolant_cartridge', 'Empty Coolant Cartridge', 'item'),
@@ -104,7 +104,7 @@ MOD = {
     '超伝導ケーブル': ('superconducting_cable', 'Superconducting Cable', 'machine'),
     '加速管': ('accelerator_tube', 'Accelerator Tube', 'part_block'),
     '収束磁石': ('accelerator_focusing_magnet', 'Focusing Magnet', 'part_block'),
-    '加速器コントローラ': ('accelerator_controller', 'Accelerator Controller', 'machine'),
+    '加速器コントローラー': ('accelerator_controller', 'Accelerator Controller', 'machine'),
     '粒子加速器': ('particle_accelerator', 'Particle Accelerator', 'structure'),
     'ミュオン束': ('muon_bundle', 'Muon Bundle', 'item'),
     '触媒反応器': ('catalytic_reactor', 'Catalytic Reactor', 'machine'),
@@ -257,7 +257,7 @@ MOD = {
     '縮退圧縮炉アンビル': ('degenerate_compactor_anvil', 'Degenerate Compactor Anvil', 'part_block'),
     '縮退圧縮炉冷却口': ('degenerate_compactor_vent', 'Degenerate Compactor Cooling Vent', 'part_block'),
     '縮退圧縮炉観察窓': ('degenerate_compactor_window', 'Degenerate Compactor Window', 'part_glass'),
-    '縮退圧縮炉コントローラ': ('degenerate_compactor_controller', 'Degenerate Compactor Controller', 'machine'),
+    '縮退圧縮炉コントローラー': ('degenerate_compactor_controller', 'Degenerate Compactor Controller', 'machine'),
     '縮退圧縮炉': ('degenerate_compactor', 'Degenerate Compactor', 'structure'),
     '金属圧縮ブロックLv1': ('compressed_metal_block_1', 'Compressed Metal Block Lv1', 'block'),
     '金属圧縮ブロックLv2': ('compressed_metal_block_2', 'Compressed Metal Block Lv2', 'block'),
@@ -268,7 +268,7 @@ MOD = {
     'C空洞容器壁': ('casimir_cavity_wall', 'C-Cavity Vessel Wall', 'part_block'),
     'C空洞磁気シールド': ('casimir_cavity_shield', 'C-Cavity Magnetic Shield', 'part_block'),
     'C空洞観察窓': ('casimir_cavity_window', 'C-Cavity Window', 'part_glass'),
-    'C空洞コントローラ': ('casimir_cavity_controller', 'C-Cavity Controller', 'machine'),
+    'C空洞コントローラー': ('casimir_cavity_controller', 'C-Cavity Controller', 'machine'),
     'C空洞': ('casimir_cavity', 'C-Cavity', 'structure'),
     'アクシオン凝縮体': ('axion_condensate', 'Axion Condensate', 'fluid'),
     'データカード（培養データ）': ('data_card_culture_data', 'Data Card (Culture Data)', 'item'),
@@ -303,7 +303,7 @@ MOD = {
     '縮退熱炉放熱フィン': ('degenerate_furnace_fin', 'Degenerate Furnace Radiator Fin', 'part_block'),
     '縮退熱炉熱交換管': ('degenerate_furnace_tube', 'Degenerate Furnace Heat Exchange Tube', 'part_block'),
     '縮退熱炉観察窓': ('degenerate_furnace_window', 'Degenerate Furnace Window', 'part_glass'),
-    '縮退熱炉コントローラ': ('degenerate_furnace_controller', 'Degenerate Furnace Controller', 'machine'),
+    '縮退熱炉コントローラー': ('degenerate_furnace_controller', 'Degenerate Furnace Controller', 'machine'),
     '縮退熱炉': ('degenerate_furnace', 'Degenerate Furnace', 'structure'),
     'トポロジカル導線': ('topological_wire', 'Topological Wire', 'machine'),
     'トロイダル磁気コイル': ('toroidal_magnetic_coil', 'Toroidal Magnetic Coil', 'item'),
@@ -471,12 +471,12 @@ MOD = {
     'ごみ箱': ('trash_bin', 'Trash Bin', 'lab'),
     '制御盤筐体': ('control_cabinet', 'Control Cabinet', 'lab'),
     '冷却系外装板': ('coolant_cladding', 'Coolant Cladding', 'lab'),
-    '指針計器盤': ('dial_panel', 'Analog Meter Panel', 'lab'),
+    'アナログメーター盤': ('dial_panel', 'Analog Meter Panel', 'lab'),
     '系統表示盤': ('mimic_panel', 'Mimic Diagram Panel', 'lab'),
     '集合警報盤': ('annunciator_panel', 'Annunciator Panel', 'lab'),
-    '運転操作卓': ('operator_desk', 'Operator Desk', 'lab'),
-    '運転員用チェア': ('operator_chair', 'Operator Chair', 'lab'),
-    '居室灯': ('room_light', 'Room Light', 'lab'),
+    'オペレーターデスク': ('operator_desk', 'Operator Desk', 'lab'),
+    'オペレーターチェア': ('operator_chair', 'Operator Chair', 'lab'),
+    'ルームライト': ('room_light', 'Room Light', 'lab'),
     # レイリー散乱パネル: 天井の空の投影板。研究所の天井のもの（作れない・回収できない）と、設計図から作るもの（FE で点く）
     'レイリー散乱パネル（研究所）': ('lab_rayleigh_panel', 'Lab Rayleigh Sky Panel', 'lab'),
     'レイリー散乱パネル': ('rayleigh_panel', 'Rayleigh Sky Panel', 'lab'),
@@ -899,3 +899,7 @@ MOD.update(_ASTRO_IDS)
 # 0.26.0 拠点の物理インフラ・待機ドック・連動装飾（重力リフトほか）
 from infra_content import IDS as _INFRA_IDS
 MOD.update(_INFRA_IDS)
+
+# 0.27.0 施設転写機（生まれなかった遺構を本来の場所に一度だけ生む）
+from imprinter_content import IDS as _IMPRINTER_IDS
+MOD.update(_IMPRINTER_IDS)

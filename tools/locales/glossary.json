@@ -243,7 +243,19 @@
     "Nihonium Ingot": "鿭锭",
     "Nihonium Plate": "鿭板",
     "Zinc Dust": "锌粉",
-    "Zinc Ingot": "锌锭"
+    "Zinc Ingot": "锌锭",
+    "Factory Controller": "控制终端",
+    "Hologram Sign": "全息标牌",
+    "Nuclear Pasta": "核意面",
+    "Wormhole Seam Upgrade": "虫洞缝合升级",
+    "Lure Beacon": "诱引信标",
+    "Collapsar Ingot": "坍缩星锭",
+    "Echo Sentinel": "回响守卫",
+    "Gravity Remnant": "重力残渣",
+    "Crystal Memory": "水晶存储器",
+    "Accretion Jet Forge": "吸积喷流锻造炉",
+    "Android": "仿生人",
+    "Jet Forge": "喷流锻造炉"
   },
   "zh_tw": {
     "Cooling Tower Base": "冷卻塔底座",
@@ -489,7 +501,19 @@
     "Nihonium Ingot": "鉨錠",
     "Nihonium Plate": "鉨板",
     "Zinc Dust": "鋅粉",
-    "Zinc Ingot": "鋅錠"
+    "Zinc Ingot": "鋅錠",
+    "Factory Controller": "控制終端",
+    "Hologram Sign": "全像標牌",
+    "Nuclear Pasta": "核義大利麵",
+    "Wormhole Seam Upgrade": "蟲洞縫合升級",
+    "Lure Beacon": "誘引信標",
+    "Collapsar Ingot": "塌縮星錠",
+    "Echo Sentinel": "回聲守衛",
+    "Gravity Remnant": "重力殘渣",
+    "Crystal Memory": "水晶記憶體",
+    "Accretion Jet Forge": "吸積噴流鍛造爐",
+    "Android": "仿生人",
+    "Jet Forge": "噴流鍛造爐"
   },
   "ko_kr": {
     "Cooling Tower Base": "냉각탑 베이스",
@@ -668,7 +692,7 @@
     "Dark Matter (WIMP)": "암흑물질(WIMP)",
     "Gravitational Containment Tank": "중력 격납 탱크",
     "Halo Collector": "헤일로 수집기",
-    "Event Horizon Shield Tower": "사건의 지평선 보호막 탑",
+    "Event Horizon Shield Tower": "사건의 지평선 실드 타워",
     "Shield Permit": "보호막 허가증",
     "T-Cylinder": "티플러 원통",
     "T-Core": "티플러 코어",
@@ -735,6 +759,18 @@
     "Nihonium Ingot": "니호늄 주괴",
     "Nihonium Plate": "니호늄 판",
     "Zinc Dust": "아연 가루",
-    "Zinc Ingot": "아연 주괴"
+    "Zinc Ingot": "아연 주괴",
+    "Factory Controller": "제어 터미널",
+    "Hologram Sign": "홀로그램 표지판",
+    "Nuclear Pasta": "핵 파스타",
+    "Wormhole Seam Upgrade": "웜홀 봉합 업그레이드",
+    "Lure Beacon": "유인 비콘",
+    "Collapsar Ingot": "콜랍사 주괴",
+    "Echo Sentinel": "메아리 파수꾼",
+    "Gravity Remnant": "중력 잔재",
+    "Crystal Memory": "크리스털 메모리",
+    "Accretion Jet Forge": "강착 제트 단조로",
+    "Android": "안드로이드",
+    "Jet Forge": "제트 단조로"
   }
 }

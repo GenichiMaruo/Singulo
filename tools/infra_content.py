@@ -70,20 +70,24 @@ DESC['状態表示灯'] = (
     '機械・誘引ビーコン・制御ターミナル・マルチブロックのコントローラーや搬入出ポートの壁や上面に付ける表示灯。'
     '付けた先の装置の様子を1秒ごとに読み、色と明滅で知らせる: 稼働は緑、待機は琥珀のゆっくりした明滅、電源停止は暗い赤、'
     '警告（電力不足・満杯・未形成・ビーコンの耐久の危険など）は赤の速い点滅。装置でない場所では消える。'
-    'コンパレーターへ状態の番号（なし0・停止1・待機2・稼働3・警告4）を出す。',
+    'コンパレーターへ状態の番号（なし0・停止1・待機2・稼働3・警告4）を出す。'
+    '制御ターミナルの set_lamp で色を決められる（素手でスニークして使うと、付けた先の装置の表示に戻る）。',
     'A wall- or face-mounted indicator lamp for machines, Lure Beacons, Factory Controllers and multiblock controllers or ports. '
     'It polls the attached block every second and shows its state by color and blink: green when running, slow-pulsing amber '
     'when idle, dim red when powered off, and fast-blinking red on warnings (no power, full, unformed or low beacon integrity). '
-    'Stays dark when not attached to a reporting device. Outputs its state to a comparator (0 none, 1 off, 2 idle, 3 run, 4 warn).')
+    'Stays dark when not attached to a reporting device. Outputs its state to a comparator (0 none, 1 off, 2 idle, 3 run, 4 warn). '
+    'A Factory Controller can set its color with set_lamp; sneak-use it empty-handed to show the attached device again.')
 
 DESC['ホログラム看板'] = (
     '壁や装置の側面に取り付け、短い名前と付けた先の装置の様子を前の空中に映す看板。'
     '素手で使うと編集画面が開き、名前（32文字まで）と表示（名前だけ・名前と様子・名前と様子と数値）を決められる。'
-    '金床で名前を付けたアイテムを持って使っても、その名前を書く（アイテムは減らない）。スニークして素手で使うと名前を消す。',
+    '金床で名前を付けたアイテムを持って使っても、その名前を書く（アイテムは減らない）。スニークして素手で使うと名前を消す。'
+    '制御ターミナルの set_sign で名前・状態・補足の行を書ける（スニークして素手で使うと、その表示もやめる）。',
     'Mounts on a wall or machine face and projects a short label along with the attached device status into the air in front of it. '
     'Use it empty-handed to open its editor and set the label (up to 32 characters) and the display mode (label only, status, or '
     'status with power/progress). Using it with an item renamed in an anvil also copies that name (the item is not consumed). '
-    'Sneak-use empty-handed to clear the label.')
+    'Sneak-use empty-handed to clear the label. A Factory Controller can write the label, a status and a note line with set_sign; '
+    'sneak-using it empty-handed also ends that display.')
 
 SUMMARY = {
     '重力リフト': ('光の昇降路で、人・アンドロイド・アイテムを運ぶ。', 'Carries players, androids and items along a light shaft.'),
@@ -138,6 +142,7 @@ UI = {
     'gui.singulo.holo_sign.mode.2': ('名前・状態・数値', 'Label, status & values'),
     'message.singulo.holo_sign.text': ('ホログラム看板の文字を設定: %s', 'Hologram sign label set: %s'),
     'message.singulo.holo_sign.cleared': ('ホログラム看板の文字を消した', 'Hologram sign label cleared'),
+    'message.singulo.status_lamp.auto': ('状態表示灯を自動に戻した', 'Status lamp is back to automatic'),
     'gui.singulo.holo_sign.hint': ('看板に映す名前（32文字まで）', 'Label to project (up to 32 characters)'),
     'message.singulo.holo_sign.mode': ('表示モード: %s', 'Display mode: %s'),
 }
@@ -189,12 +194,14 @@ DISPLAY_PAGE = (
     '電力不足・満杯・未形成・ビーコンの耐久低下などの警告は赤の速い点滅になります。コンパレーターをつなぐと状態の番号（なし0・停止1・待機2・稼働3・警告4）を出力します。\n'
     'ホログラム看板は壁や装置の側面に付け、前の空中に名前と装置の様子を浮かべて表示します。素手で使うと編集画面が開き、名前と、'
     '「名前のみ」「名前と状態」「名前・状態・数値（蓄電・進み具合）」の表示を決められます（完了か Enter で書き込み）。'
-    '金床で名前を付けたアイテムを持って使っても、その名前を看板へ写せます（アイテムは消費しません）。スニークして素手で使うと名前を消します。',
+    '金床で名前を付けたアイテムを持って使っても、その名前を看板へ写せます（アイテムは消費しません）。スニークして素手で使うと名前を消します。\n'
+    '制御ターミナルのプログラムからも動かせます。set_lamp(p, "warn") で表示灯の色を決め（"off"・"stop"・"idle"・"run"・"warn"）、set_sign(p, "炉", "run", "FE 80%") で看板の名前・状態・補足の行を書きます。付けた先に装置がなくても表示できます。決めた表示は保存され、"auto"（看板は set_sign(p, None) でも）を渡すか、素手でスニークして使うと、付けた先の装置の表示に戻ります。',
     'Status Lamps & Hologram Signs',
     'Attach a Status Lamp to a machine, Lure Beacon, Factory Controller, or multiblock controller/port to see its status at a glance: '
     'green when running, slow-pulsing amber when idle, dim red when switched off, and fast-blinking red on warnings (no power, full, '
     'unformed or low beacon integrity). A comparator reads the state as a signal strength (0 none, 1 off, 2 idle, 3 run, 4 warn).\n'
     'A Hologram Sign mounts on a wall or machine side and projects a label and live status in front of it. Use it empty-handed to open '
     'its editor and set the label and the display: label only, label & status, or label with power/progress percentages (Done or Enter '
-    'saves). Using an item renamed in an anvil on the sign also copies its name (the item is kept). Sneak-use empty-handed to clear the label.',
+    'saves). Using an item renamed in an anvil on the sign also copies its name (the item is kept). Sneak-use empty-handed to clear the label.\n'
+    'Factory Controller programs can drive them too. set_lamp(p, "warn") sets a lamp color ("off", "stop", "idle", "run" or "warn") and set_sign(p, "Reactor", "run", "FE 80%") writes a sign label, status and note line, even with no device behind them. What a program sets is saved until it passes "auto" (or set_sign(p, None) for a sign) or someone sneak-uses the block empty-handed; then it shows the attached device again.',
 )

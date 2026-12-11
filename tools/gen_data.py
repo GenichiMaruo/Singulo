@@ -505,12 +505,12 @@ UI_LANG = {
     'multiblock.singulo.wormhole_generator': ('ワームホール生成器', 'Wormhole Generator'),
     'multiblock.singulo.genesis_engine': ('創世炉', 'Genesis Engine'),
     'multiblock.singulo.accretion_jet_forge': ('降着ジェット鍛造炉', 'Accretion Jet Forge'),
-    'holo.singulo.not_controller': ('マルチブロックのコントローラに使ってください', 'Use it on a multiblock controller'),
+    'holo.singulo.not_controller': ('マルチブロックのコントローラーに使ってください', 'Use it on a multiblock controller'),
     'holo.singulo.header': ('%s（大きさ %s）に必要なブロック:', '%s · size %s · blocks needed:'),
     'holo.singulo.line': ('  %s: %s 個（あと %s 個）', '  %s: %s, %s missing'),
     'holo.singulo.blocking': ('邪魔なブロックが %s 個ある', '%s blocks in the way'),
     'holo.singulo.complete': ('形は完成している', 'The structure is complete'),
-    'tooltip.singulo.holo_projector.hint': ('コントローラに右クリックで投影、もう一度で消す。スニーク＋右クリックで大きさ切替',
+    'tooltip.singulo.holo_projector.hint': ('コントローラーに右クリックで投影、もう一度で消す。スニーク＋右クリックで大きさ切替',
                                            'Right-click a controller to project; again to hide. Sneak to change size'),
     'command.singulo.build.unknown': ('不明なマルチブロック: %s', 'Unknown multiblock: %s'),
     'command.singulo.build.size': ('その大きさは指定できない: %s', 'Invalid size: %s'),
@@ -725,7 +725,7 @@ UI_LANG = {
                                    'Needs %s FE per tick but only %s FE is stored. Add generators or turn off other machines.'),
     'gui.singulo.reason.output_full': ('出口のスロットかタンクがいっぱいです。取り出すか、面の設定で自動排出をオンにしてください',
                                       'The output slot or tank is full. Take things out, or turn on auto-eject in the side settings.'),
-    'gui.singulo.reason.not_formed': ('形ができていません。ホロ投影機をコントローラに使うと、足りないブロックが分かります',
+    'gui.singulo.reason.not_formed': ('形ができていません。ホロ投影機をコントローラーに使うと、足りないブロックが分かります',
                                      'The structure is not complete. Use a Holo Projector on the controller to see missing blocks.'),
     'gui.singulo.reason.off': ('電源のスイッチで止めています', 'Turned off with the power switch'),
     'gui.singulo.sides.legend': ('灰:無効 青:入力 橙:出力 緑:入出力', 'Grey off · Blue in · Orange out · Green both'),
@@ -828,7 +828,7 @@ UI_LANG = {
     'compass.singulo.meteor.idle': ('右クリックで隕石の核を探す', 'Right-click to search for a meteorite core'),
     'tooltip.singulo.creative_only': ('クリエイティブ専用', 'Creative only'),
     'tooltip.singulo.creative_catalyst.tier': ('ティア %s の触媒として働く', 'Acts as a tier %s catalyst'),
-    'tooltip.singulo.builder_wand.hint': ('コントローラに使って一瞬で組み立てる。スニークで大きさ切替', 'Use on a controller to build instantly. Sneak to change size'),
+    'tooltip.singulo.builder_wand.hint': ('コントローラーに使って一瞬で組み立てる。スニークで大きさ切替', 'Use on a controller to build instantly. Sneak to change size'),
     'tooltip.singulo.builder_wand.size': ('大きさ: %s', 'Size: %s'),
     'tooltip.singulo.creative_energy.hint': ('無限の電力を隣へ送っている', 'Pushing infinite energy to neighbours'),
     'pack.singulo.hd': ('Singulo HD（32×32 のテクスチャ）', 'Singulo HD (32×32 textures)'),
@@ -977,6 +977,9 @@ UI_LANG = {
     'gui.singulo.android_station.upgrade': ('強化', 'Upgrade'),
     'gui.singulo.android_station.stock': ('補充', 'Refill'),
     'gui.singulo.android_station.weapon': ('武装（印刷したアンドロイドに積む）', 'Weapon (fitted to the printed android)'),
+    'gui.singulo.android_station.plate': ('装甲板（積んでいないアンドロイドに積む）', 'Armor plate (fitted to an android without one)'),
+    'message.singulo.android_station.inserted': ('%s を %s 個入れました', 'Inserted %s ×%s'),
+    'message.singulo.android_station.full': ('%s を入れる欄が埋まっています', 'No room for %s'),
     'gui.singulo.portable_printer.weapon': ('武装（印刷したアンドロイドに積む）', 'Weapon (fitted to the printed android)'),
     'gui.singulo.android.dismantle.confirm': ('もう一度押すと解体します', 'Press again to dismantle'),
     'gui.singulo.android_station.link': ('リンク', 'Link'),
@@ -1060,7 +1063,7 @@ UI_LANG = {
     'gui.singulo.android.decor.4.hint': ('腰リボン・エプロン・ブローチ・猫のしっぽ', 'Waist ribbon, apron, brooch or cat tail'),
     'gui.singulo.android.decor.dye': ('染料と一緒に作業台で染められる', 'Dye them with dyes on a crafting table'),
     'gui.singulo.android.hair_color': ('髪の色 %s', 'Hair color %s'),
-    'gui.singulo.charge.in': ('充電する物を入れる（電力を受け取れる物）', 'Put in something to charge'),
+    'gui.singulo.charge.in': ('充電する物を入れる', 'Put in something to charge'),
     'gui.singulo.charge.out': ('充電済みの物が出てくる', 'Charged items come out here'),
     'gui.singulo.charge.progress': ('充電 %s%%', 'Charged %s%%'),
     'gui.singulo.android.decor.speech': ('似合う？', 'Does it suit me?'),
@@ -1844,11 +1847,11 @@ UI_LANG = {
 def lang_files():
     import cosmic_content, logistics_content, food_content, cover_content
     import decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content
-    import infra_content
+    import infra_content, imprinter_content
     ui = UI_LANG.copy()
     for module in (cosmic_content, logistics_content, food_content, cover_content,
                    decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content,
-                   infra_content):
+                   infra_content, imprinter_content):
         duplicates = ui.keys() & module.UI.keys()
         if duplicates:
             raise ValueError(f'{module.__name__}: 重複する翻訳キー: {sorted(duplicates)}')
@@ -1895,7 +1898,7 @@ def lang_files():
 
 # ---------------------------------------------------------------- モデル・テクスチャ
 
-# マルチブロックのコントローラの、正面以外の外装（部品と同じテクスチャ）
+# マルチブロックのコントローラーの、正面以外の外装（部品と同じテクスチャ）
 CONTROLLER_SKINS = {
     'degenerate_furnace_controller': 'degenerate_furnace_shell',
     'cooling_tower_controller': 'cooling_tower_casing',
@@ -1991,7 +1994,7 @@ def models():
                     # 上面は 3×3 のマスの作業面（blocks_extra3.workbench_top。段階ごとに格子の色が違う）
                     model['textures']['top'] = f'{MODID}:block/{iid}_top'
                 if skin:
-                    # マルチブロックのコントローラは、部品と同じ外装で包む（見た目をそろえる）
+                    # マルチブロックのコントローラーは、部品と同じ外装で包む（見た目をそろえる）
                     for key in ('top', 'side', 'bottom', 'particle'):
                         model['textures'][key] = f'{MODID}:block/{skin}'
                 if iid == 'wormhole_port':
@@ -4299,6 +4302,7 @@ def thermal():
 TAB_GROUPS = [
     ('案内と設定', [
         'handbook', 'holo_projector', 'explorer_compass', 'meteor_compass', 'facility_reconstructor',
+        'facility_imprinter_2', 'facility_imprinter_3', 'facility_imprinter_4', 'facility_imprinter_5',
         'settings_card', 'relocation_wrench', 'decoded_record',
     ]),
     ('発電と蓄電', [
@@ -4947,6 +4951,8 @@ def main():
     food_content.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})
     import raid_models
     raid_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 守りの設備の立体・素材の絵・動くホログラム
+    import raid_pod
+    raid_pod.models({'ASSETS': ASSETS})   # 防衛戦の降下ポッドの素材（0.27.0）
     import control_models
     control_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 制御ターミナル（0.26.0）
     import astro_models

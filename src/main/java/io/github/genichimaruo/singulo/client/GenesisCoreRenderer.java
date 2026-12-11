@@ -42,7 +42,7 @@ public class GenesisCoreRenderer implements BlockEntityRenderer<GenesisCoreBlock
     /** 宇宙のまわりの歪み。大きさは柱に届かないところまでに抑える。 */
     private static void lens(Vec3 at, float radius, float strength) {
         float r = Math.min(radius, LENS_REGION / 1.2F);
-        GravitationalLensing.add(at, r, strength, Math.min(LENS_REGION, r * 2.5F));
+        GravitationalLensing.addTerrainLens(at, r, strength, Math.min(LENS_REGION, r * 2.5F));
     }
     /** 柱の先（核の中心から）。 */
     private static final Vec3[] TOPS = {new Vec3(2, 4.05, 2), new Vec3(-2, 4.05, 2), new Vec3(2, 4.05, -2), new Vec3(-2, 4.05, -2)};
