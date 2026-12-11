@@ -15,11 +15,13 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
@@ -291,6 +293,20 @@ public class ShieldTowerBlockEntity extends CatalystDeviceBlockEntity {
             if (shield.locks(pos, player)) {
                 return true;
             }
+        }
+        return false;
+    }
+
+    /** 箱の中のブロックを一つでもシールドが守っているか。各シールドに一番近い箱内のブロックで確かめる。 */
+    public static boolean lockedInBox(Level world, BoundingBox bounds, Player player) {
+        Set<ShieldTowerBlockEntity> set = ACTIVE.get(world);
+        if (set == null || player.isSpectator()) return false;
+        for (ShieldTowerBlockEntity shield : set) {
+            BlockPos axis = shield.axis();
+            BlockPos closest = new BlockPos(Mth.clamp(axis.getX(), bounds.minX(), bounds.maxX()),
+                    Mth.clamp(axis.getY(), bounds.minY(), bounds.maxY()),
+                    Mth.clamp(axis.getZ(), bounds.minZ(), bounds.maxZ()));
+            if (shield.locks(closest, player)) return true;
         }
         return false;
     }

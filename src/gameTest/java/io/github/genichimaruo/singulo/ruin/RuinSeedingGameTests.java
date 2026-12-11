@@ -181,10 +181,6 @@ public final class RuinSeedingGameTests {
         item.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         item.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         helper.assertTrue(item.targetId(held).equals("research_building"), "Choice did not wrap around");
-
-        var points = RuinSeeding.samplePoints(new BoundingBox(0, 10, 0, 20, 30, 6));
-        helper.assertTrue(points.size() == 4 * 2 * 3 && points.contains(new BlockPos(20, 30, 6)) && points.contains(new BlockPos(8, 20, 0)),
-                "Protection samples miss the edges: " + points);
         helper.succeed();
     }
 }

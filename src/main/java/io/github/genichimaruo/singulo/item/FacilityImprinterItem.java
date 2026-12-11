@@ -18,6 +18,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -50,6 +51,7 @@ public final class FacilityImprinterItem extends SinguloItem {
     private static final int BEAM_RANGE = 64;
     private final int tier;
     private final Map<ServerPlayer, Target> confirmations = new WeakHashMap<>();
+    private final Map<ServerPlayer, Object> searches = new WeakHashMap<>();
 
     private record Target(ServerLevel level, String ruin, ChunkPos chunk, BoundingBox bounds, ItemStack stack, long expiration) {
         boolean matches(ServerLevel actual, RuinSeeding.Site site, ItemStack item) {
@@ -97,13 +99,21 @@ public final class FacilityImprinterItem extends SinguloItem {
                     targets(tier).size()));
             stack.remove(DataComponents.LODESTONE_TRACKER);
             confirmations.remove(sp);
+            searches.remove(sp);
             sp.displayClientMessage(Component.translatable("item.singulo.facility_imprinter.target", ruinName(targetId(stack))), true);
             return InteractionResultHolder.success(stack);
         }
         String ruin = targetId(stack);
         player.getCooldowns().addCooldown(this, SEARCH_COOLDOWN);
         sp.displayClientMessage(Component.translatable("item.singulo.facility_imprinter.searching", ruinName(ruin)), true);
-        RuinSeeding.findMissing(server, ruin, player.blockPosition()).thenAccept(found -> report(server, sp, stack, ruin, found));
+        Object request = new Object();
+        searches.put(sp, request);
+        RuinSeeding.findMissing(server, ruin, player.blockPosition()).thenAccept(found -> {
+            // 結果が返るまでに対象や持ち物が変わったら、古い目印を付けない。
+            if (!searches.remove(sp, request) || sp.isRemoved() || sp.level() != server
+                    || sp.getItemInHand(hand) != stack || !targetId(stack).equals(ruin)) return;
+            report(server, sp, stack, ruin, found);
+        });
         return InteractionResultHolder.consume(stack);
     }
 
@@ -185,12 +195,14 @@ public final class FacilityImprinterItem extends SinguloItem {
         return InteractionResult.SUCCESS;
     }
 
-    /** 範囲にスポーン保護・シールドで守られた所があるか（水平 8 ブロックごとの見本で確かめる）。 */
+    /** 設置範囲にスポーン保護またはシールドの保護が重なるか。 */
     static boolean protectedArea(ServerLevel level, ServerPlayer player, RuinSeeding.Site site) {
-        for (BlockPos p : RuinSeeding.samplePoints(site.bounds())) {
-            if (!level.mayInteract(player, p) || ShieldTowerBlockEntity.locked(level, p, player)) return true;
-        }
-        return false;
+        BoundingBox bounds = site.bounds();
+        BlockPos spawn = level.getSharedSpawnPos();
+        // スポーン保護は X/Z の正方形。スポーンに一番近い範囲内のブロックで判定できる。
+        BlockPos closestToSpawn = new BlockPos(Mth.clamp(spawn.getX(), bounds.minX(), bounds.maxX()),
+                bounds.minY(), Mth.clamp(spawn.getZ(), bounds.minZ(), bounds.maxZ()));
+        return !level.mayInteract(player, closestToSpawn) || ShieldTowerBlockEntity.lockedInBox(level, bounds, player);
     }
 
     private InteractionResult refuse(ServerPlayer player, String key) {

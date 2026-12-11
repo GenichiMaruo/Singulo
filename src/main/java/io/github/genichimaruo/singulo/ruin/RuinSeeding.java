@@ -268,20 +268,6 @@ public final class RuinSeeding extends SavedData {
         return level.getChunkSource().getChunkNow(site.chunk().x, site.chunk().z) != null;
     }
 
-    /** 範囲を見本にした点（水平 8 ブロックごと、下・まん中・上の高さ）。守りを確かめるのに使う。 */
-    public static List<BlockPos> samplePoints(BoundingBox b) {
-        List<BlockPos> out = new ArrayList<>();
-        int[] ys = {b.minY(), (b.minY() + b.maxY()) / 2, b.maxY()};
-        for (int x = b.minX(); ; x = Math.min(b.maxX(), x + 8)) {
-            for (int z = b.minZ(); ; z = Math.min(b.maxZ(), z + 8)) {
-                for (int y : ys) out.add(new BlockPos(x, y, z));
-                if (z == b.maxZ()) break;
-            }
-            if (x == b.maxX()) break;
-        }
-        return out;
-    }
-
     /**
      * 遺構を生む。先に記録してから置く（途中で失敗しても、同じ所でやり直さない）。置いたら始まりと参照を登録する。
      * 範囲が読み込まれていない・もう記録されている・始まりがあるときは何もせず false。
