@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.android;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -174,7 +175,7 @@ public final class AndroidStationRecoveryGameTests {
     @GameTest(template = "empty", timeoutTicks = 240)
     public static void sneakingInsertsPartsAndPlatesAreFitted(GameTestHelper helper) {
         var station = station(helper);
-        var player = helper.makeMockServerPlayerInLevel();
+        var player = TestScope.loggedInPlayer(helper, "station-insert");
         player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         ItemStack plate = item("android_armor_plate", 1);
         helper.assertFalse(station.useItem(player, plate, net.minecraft.world.InteractionHand.MAIN_HAND), "しゃがまずに入った（画面を開かない）");

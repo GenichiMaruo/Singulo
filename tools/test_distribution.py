@@ -31,11 +31,12 @@ class DistributionTests(unittest.TestCase):
         self.report = {'schema': 1, 'complete': True, 'elapsedMillis': 123, 'expected': names, 'results': [
             {'name': n, 'status': 'passed', 'required': True, 'millis': 0} for n in names]}
         self.write_report()
-        self.name = 'Singulo-0.26.0-1.20.1N.jar'
+        self.version = release.properties(Path(__file__).resolve().parents[1])['mod_version']
+        self.name = f'Singulo-{self.version}-1.20.1N.jar'
         self.entries = {
-            'META-INF/mods.toml': b'[[mods]]\nmodId="singulo"\nversion="0.26.0"\n'
-                b'[[dependencies.singulo]]\nmodId="forge"\nversionRange="[47.1.106,)"\n'
-                b'[[dependencies.singulo]]\nmodId="minecraft"\nversionRange="[1.20.1]"\n',
+            'META-INF/mods.toml': (f'[[mods]]\nmodId="singulo"\nversion="{self.version}"\n'
+                '[[dependencies.singulo]]\nmodId="forge"\nversionRange="[47.1.106,)"\n'
+                '[[dependencies.singulo]]\nmodId="minecraft"\nversionRange="[1.20.1]"\n').encode(),
             'example/Main.class': java_class(major=61)}
         self.entries.update((name, java_class(name.removesuffix('.class'), major=61)) for name in KEY_CLASSES)
 
@@ -192,7 +193,7 @@ class DistributionTests(unittest.TestCase):
     def tagged_source(self, version='0.23.2'):
         self.name = f'Singulo-{version}-1.20.1N.jar'
         meta = 'META-INF/mods.toml'
-        self.entries[meta] = self.entries[meta].replace(b'0.26.0', version.encode())
+        self.entries[meta] = self.entries[meta].replace(self.version.encode(), version.encode())
         source = self.root / 'release-source'
         directory = source / 'src/gameTest/java'
         directory.mkdir(parents=True)

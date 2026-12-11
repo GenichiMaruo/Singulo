@@ -10,7 +10,16 @@ overlap = base['recipes'].keys() & addition['recipes'].keys()
 if overlap:
     raise SystemExit(f'0.26.0 recipe additions overlap the 0.25.0 baseline: {sorted(overlap)}')
 expected = {**base['recipes'], **addition['recipes']}
-sources = f'{base["source"]} + {addition["source"]}'
+current = json.loads((ROOT / 'docs/0.27.0/recipe-parity-1.20.1.json').read_text(encoding="utf8"))
+for removed in current['removed']:
+    if removed not in expected:
+        raise SystemExit(f'Unknown removed 0.27.0 recipe: {removed}')
+    del expected[removed]
+overlap = expected.keys() & current['recipes'].keys()
+if overlap:
+    raise SystemExit(f'0.27.0 recipe additions overlap retained recipes: {sorted(overlap)}')
+expected.update(current['recipes'])
+sources = f'{base["source"]} + {addition["source"]} + {current["source"]}'
 root = ROOT / 'src/generated/resources/data/singulo/recipes'
 actual = {}
 for path in root.rglob('*.json'):
