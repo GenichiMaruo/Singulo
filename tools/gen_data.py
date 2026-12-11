@@ -2495,6 +2495,8 @@ def art_textures():
     import accelerator_assets
     accelerator_assets.textures(tb, 16)
     accelerator_assets.textures(hb, 32)
+    import lure_beacon_art
+    lure_beacon_art.textures(tb, hb)
     write_json(hd / 'pack.mcmeta', {'pack': {'description': 'Singulo HD (32x32)', 'pack_format': 84, 'min_format': 84, 'max_format': 84}})
     for stage in range(1, 6):
         for face in ('side', 'top', 'bottom'):
