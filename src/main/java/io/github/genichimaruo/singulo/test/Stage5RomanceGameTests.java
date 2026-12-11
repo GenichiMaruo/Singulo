@@ -31,6 +31,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeMod;
 
@@ -185,8 +186,17 @@ public final class Stage5RomanceGameTests {
                 tag.put("permit_members", list);
             }
             helper.assertTrue(ShieldTowerBlockEntity.locked(helper.getLevel(), inside, player), "登録されていない人が止められない");
+            BlockPos edge = shield.axis().east(ShieldTowerBlockEntity.radius());
+            BoundingBox touchesShield = BoundingBox.fromCorners(edge.offset(0, -9, -4), edge.offset(1, 3, 4));
+            BoundingBox outsideShield = BoundingBox.fromCorners(edge.east(), edge.offset(2, 3, 4));
+            helper.assertTrue(ShieldTowerBlockEntity.lockedInBox(helper.getLevel(), touchesShield, player),
+                    "Placement box touching the shield was not protected");
+            helper.assertTrue(!ShieldTowerBlockEntity.lockedInBox(helper.getLevel(), outsideShield, player),
+                    "Placement box outside the shield was blocked");
             io.github.genichimaruo.singulo.item.ShieldPermitItem.add(card, player);
             helper.assertTrue(!ShieldTowerBlockEntity.locked(helper.getLevel(), inside, player), "登録した人が止められた");
+            helper.assertTrue(!ShieldTowerBlockEntity.lockedInBox(helper.getLevel(), touchesShield, player),
+                    "Placement box was blocked for a permit member");
             helper.assertTrue(ShieldTowerBlockEntity.isActiveCrown(helper.getLevel(), crown), "放射冠の位置がわからない");
             helper.getLevel().destroyBlock(crown, false);
             ShieldTowerBlockEntity.onCrownBroken(helper.getLevel(), crown);

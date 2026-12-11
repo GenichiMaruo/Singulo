@@ -81,6 +81,10 @@ public final class SinguloItems {
             "explorer_compass", () -> new io.github.genichimaruo.singulo.item.ExplorerCompassItem(new Item.Properties(), 1));
     public static final RegistryObject<io.github.genichimaruo.singulo.item.FacilityReconstructorItem> FACILITY_RECONSTRUCTOR = ITEMS.register(
             "facility_reconstructor", () -> new io.github.genichimaruo.singulo.item.FacilityReconstructorItem(new Item.Properties().rarity(Rarity.EPIC)));
+    /** 施設転写機（0.27.0）: 古い版のチャンクで生まれなかった遺構を、本来の場所に一度だけ生む。段階ごと（2〜5）。 */
+    public static final java.util.List<RegistryObject<io.github.genichimaruo.singulo.item.FacilityImprinterItem>> FACILITY_IMPRINTERS =
+            java.util.stream.IntStream.rangeClosed(2, 5).mapToObj(t -> ITEMS.register("facility_imprinter_" + t,
+                    () -> new io.github.genichimaruo.singulo.item.FacilityImprinterItem(new Item.Properties().rarity(Rarity.EPIC), t))).toList();
     public static final RegistryObject<io.github.genichimaruo.singulo.item.MeteorCompassItem> METEOR_COMPASS = ITEMS.register(
             "meteor_compass", () -> new io.github.genichimaruo.singulo.item.MeteorCompassItem(new Item.Properties(), 2));
     public static final RegistryObject<io.github.genichimaruo.singulo.item.CreativeCatalystItem> CREATIVE_CATALYST = ITEMS.register(
@@ -448,6 +452,7 @@ public final class SinguloItems {
         TAB_ORDER.add(EXPLORER_COMPASS);
         TAB_ORDER.add(METEOR_COMPASS);
         TAB_ORDER.add(FACILITY_RECONSTRUCTOR);
+        TAB_ORDER.addAll(FACILITY_IMPRINTERS);
         TAB_ORDER.add(DECODED_RECORD);
         TAB_ORDER.add(FLUID_CANISTER);
         TAB_ORDER.addAll(java.util.List.of(BLUEPRINT_RUIN_PANELS, BLUEPRINT_PRISTINE_RUIN, BLUEPRINT_RUIN_GLASS,

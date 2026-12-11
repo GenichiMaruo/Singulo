@@ -49,6 +49,11 @@ public class FactoryControllerBlock extends SimpleMachineBlock<FactoryController
             {2, 5, 11, 14, 14, 12}, {4, 6, 12, 12, 12, 13}, {7, 15, 9, 9, 16, 11}};
     private static final Map<Direction, VoxelShape> LOWER_SHAPES = shapes(LOWER), UPPER_SHAPES = shapes(UPPER);
 
+    @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientBlockExtensions> consumer) {
+        consumer.accept(new io.github.genichimaruo.singulo.client.SingleBlockTerrainParticles());
+    }
+
     public FactoryControllerBlock(Properties properties) {
         super(properties, SinguloBlockEntities.FACTORY_CONTROLLER, FactoryControllerBlockEntity::new, FactoryControllerBlockEntity::serverTick);
         registerDefaultState(defaultBlockState().setValue(HALF, DoubleBlockHalf.LOWER));

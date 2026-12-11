@@ -41,8 +41,22 @@ public class AndroidStationBlock extends SimpleMachineBlock<AndroidStationBlockE
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (!level.isClientSide && placer instanceof Player player && level.getBlockEntity(pos) instanceof AndroidStationBlockEntity station) {
-            station.setOwner(player.getUUID());
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof AndroidStationBlockEntity station) {
+            if (placer instanceof Player player) {
+                station.setOwner(player.getUUID());
+            }
+            station.reconcileUnits();       // 中身ごとの物から置いたとき、覚えていたアンドロイドを確かめる
+        }
+    }
+
+    /**
+     * スニーク中に物を持って右クリックすると、標準ではブロックの useItemOn が呼ばれない。ステーションに入れられる物
+     * （{@link AndroidStationBlockEntity#quickSlot}）のときだけ、ブロックへの操作を通す（画面を開かずに入れる）。
+     */
+    public static void onRightClickBlock(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        if (event.getEntity().isSecondaryUseActive() && event.getLevel().getBlockState(event.getPos()).getBlock() instanceof AndroidStationBlock
+                && AndroidStationBlockEntity.quickSlot(event.getItemStack()) >= 0) {
+            event.setUseBlock(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
         }
     }
 }

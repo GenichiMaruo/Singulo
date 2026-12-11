@@ -41,6 +41,17 @@ def convert(path: Path, obj):
         if 'neoforge:conditions' in value: value['conditions'] = value.pop('neoforge:conditions')
         return value
     obj = visit(obj)
+    if 'loot_tables' in parts and path.parent.name == 'blocks' and path.name == 'meteorite_core.json':
+        # The legacy drop has applied fortune separately for each stardust roll
+        # since it was introduced. Keep that distribution when regenerating.
+        for pool in obj.get('pools', []):
+            entries = pool.get('entries', [])
+            if pool.get('rolls') == 1 and len(entries) == 1 and entries[0].get('name') == 'singulo:stardust':
+                functions = entries[0].get('functions', [])
+                count = next((f for f in functions if f.get('function') == 'minecraft:set_count'), None)
+                if count is not None and not count.get('conditions'):
+                    pool['rolls'] = count['count']
+                    functions.remove(count)
     if 'loot_tables' in parts and path.parent.name in {'entities', 'ruins', 'sealed'}:
         # Repeated rolls preserve quantities of unstackable expedition items on
         # 1.20.1. Raid reward stacks keep their authored single chance and size.

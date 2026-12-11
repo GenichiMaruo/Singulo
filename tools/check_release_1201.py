@@ -10,7 +10,10 @@ import zipfile
 from check_gametests import check, inventory, DEFAULT_NAMESPACES
 from distribution_safety import check_jar
 
-COUNTS = {'forge': 1275, 'neoforge': 1275}
+# Keep the explicit release count pinned to the same audited group data
+# used by promotion; independently validate the complete test names below.
+RELEASE_GROUPS = json.loads(Path(__file__).with_name('gametest_groups.json').read_text(encoding='utf8'))
+COUNTS = dict.fromkeys(('forge', 'neoforge'), sum(RELEASE_GROUPS.values()))
 NATIVE_RELEASE_MIN = (0, 24, 0)
 STANDARD_DISTRIBUTION_MIN = (0, 26, 0)
 

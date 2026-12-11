@@ -42,20 +42,8 @@ public final class FacilityReconstructorItem extends Item {
             confirmations.remove(player);
             return InteractionResult.FAIL;
         }
-        var server = level.getServer();
-        boolean owner = server.isSingleplayerOwner(player.getGameProfile());
-        if (!server.isSingleplayer() || server.isPublished()) {
-            var policy = ServerConfig.MULTIPLAYER_ACCESS;
-            switch (ServerConfig.SPEC.isLoaded() ? policy.get() : policy.getDefault()) {
-                case "everyone" -> {}
-                case "admins_only" -> {
-                    if (!owner && !player.hasPermissions(2)) return deny(player, "permission");
-                }
-                default -> { return deny(player, "disabled"); }
-            }
-        } else if (!owner) {
-            return deny(player, "permission");
-        }
+        String denial = denial(player);
+        if (denial != null) return deny(player, denial);
         BlockPos pos = context.getClickedPos();
         var plan = RuinReconstruction.plan(level, pos, player.isCreative());
         if (plan == null) {
@@ -81,6 +69,25 @@ public final class FacilityReconstructorItem extends Item {
         if (!RuinReconstruction.apply(level, plan)) return notify(player, "failed");
         if (!player.getAbilities().instabuild) stack.shrink(1);
         return notify(player, "complete");
+    }
+
+    /**
+     * 使ってよい人か（サーバー設定 facilityReconstruction.multiplayerAccess）。だめなら理由（"permission"・"disabled"）、よければ null。
+     * 施設転写機（0.27.0）も同じ決まりを使う。
+     */
+    @javax.annotation.Nullable
+    public static String denial(ServerPlayer player) {
+        var server = player.serverLevel().getServer();
+        boolean owner = server.isSingleplayerOwner(player.getGameProfile());
+        if (!server.isSingleplayer() || server.isPublished()) {
+            var policy = ServerConfig.MULTIPLAYER_ACCESS;
+            return switch (ServerConfig.SPEC.isLoaded() ? policy.get() : policy.getDefault()) {
+                case "everyone" -> null;
+                case "admins_only" -> owner || player.hasPermissions(2) ? null : "permission";
+                default -> "disabled";
+            };
+        }
+        return owner ? null : "permission";
     }
 
     private InteractionResult deny(ServerPlayer player, String reason) {

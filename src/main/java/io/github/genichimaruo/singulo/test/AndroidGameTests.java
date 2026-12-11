@@ -1554,6 +1554,35 @@ public final class AndroidGameTests {
         });
     }
 
+    @GameTest(setupTicks = 20, template = EMPTY, batch = "automation_guardFinishesDockApproachAtCorner")
+    public static void guardFinishesDockApproachAtCorner(GameTestHelper helper) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(helper);
+        floor(helper);
+        station(helper, 0);
+        BlockPos home = helper.absolutePos(STATION);
+        Vec3 center = Vec3.atBottomCenterOf(home.above());
+        BladeAndroid guard = SinguloEntities.BLADE_ANDROID.get().create(helper.getLevel());
+        guard.makeGuard(null, home, RuinAndroid.MODE_GUARD, 30);
+        // Both legacy loaders can finish the last node here, with the guard still outside the charging area.
+        guard.moveTo(center.add(0.6, 0, 0.6));
+        guard.setOnGround(true);
+        helper.getLevel().addFreshEntity(guard);
+
+        var nav = guard.getNavigation();
+        var path = nav.createPath(home.above(), 0);
+        helper.assertTrue(path != null && path.canReach() && nav.moveTo(path, 0.9), "ドックへの経路がない");
+        nav.tick();
+        var move = guard.getMoveControl();
+        helper.assertTrue(nav.isDone() && !move.hasWanted(), "ドックの角で最終ノードに到着していない");
+        // Observe the next steering command before yaw or momentum can move the guard.
+        guard.goalSelector.tick();
+        nav.tick();
+        helper.assertTrue(move.hasWanted() && move.getWantedX() == center.x && move.getWantedY() == center.y
+                && move.getWantedZ() == center.z, "経路の終端からドック中央へ歩かない");
+        guard.discard();
+        helper.succeed();
+    }
+
     /** 素材が足りない注文は、計算で止まる（原木1本では棒16本は作れない）。在庫で足りれば作れる。 */
     @GameTest(setupTicks = 20, template = EMPTY, batch = "automation_workPlanNeedsMaterials")
     public static void workPlanNeedsMaterials(GameTestHelper helper) {

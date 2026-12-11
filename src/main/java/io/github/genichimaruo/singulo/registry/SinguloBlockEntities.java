@@ -230,6 +230,8 @@ public final class SinguloBlockEntities {
             REGISTER.register("lure_beacon", () -> build(io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity::new, SinguloBlocks.LURE_BEACON.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity>> BEAM_TURRET =
             REGISTER.register("beam_turret", () -> build(io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::turret, SinguloBlocks.BEAM_TURRET.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.raid.GravityWellTrapBlockEntity>> GRAVITY_WELL_TRAP =
+            REGISTER.register("gravity_well_trap", () -> build(io.github.genichimaruo.singulo.raid.GravityWellTrapBlockEntity::new, SinguloBlocks.GRAVITY_WELL_TRAP.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity>> JAMMER_TOWER =
             REGISTER.register("jammer_tower", () -> build(io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity::jammer, SinguloBlocks.JAMMER_TOWER.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.control.FactoryControllerBlockEntity>> FACTORY_CONTROLLER =

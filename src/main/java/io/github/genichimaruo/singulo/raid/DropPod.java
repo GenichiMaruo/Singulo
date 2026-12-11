@@ -16,7 +16,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 防衛戦（0.25.0）の降下ポッド（見た目だけ）。空から落ちてきて着地し、扉を開いて少し残ってから消える。
+ * 防衛戦（0.25.0）の降下ポッド（見た目だけ）。空から落ちてきて着地し、扉を開いて少し残ってから消える
+ * （0.27.0 から専用の「装甲柩」。噴射で空へ帰るところまで描く）。
  * 中のアンドロイドは、着地の時刻に誘引ビーコンが出す（ポッドは保存しないので、読み込み直しても部隊は失われない）。
  */
 public class DropPod extends Entity {
@@ -44,6 +45,17 @@ public class DropPod extends Entity {
     protected void defineSynchedData() {
         entityData.define(GROUND, 0F);
         entityData.define(LANDED, -1);
+    }
+
+    /** 着地する高さ（落ちている間の、地面までの距離を描くため）。 */
+    public float groundY() {
+        return entityData.get(GROUND);
+    }
+
+    /** 扉（坂になる前の面）を target の方へ向ける。向きは出現の知らせで送られる。 */
+    public void faceToward(Vec3 target) {
+        double dx = target.x - getX(), dz = target.z - getZ();
+        if (dx * dx + dz * dz > 1e-4) setYRot((float) (Math.atan2(dz, dx) * 180 / Math.PI) - 90);
     }
 
     /** 着地してからの tick（まだ落ちていれば -1）。 */

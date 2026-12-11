@@ -1,0 +1,329 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "panel": "singulo:block/raid_panel",
+    "dark": "singulo:block/raid_dark",
+    "hazard": "singulo:block/raid_hazard",
+    "vent": "singulo:block/raid_vent",
+    "lens": "singulo:block/raid_glow_red",
+    "band": "singulo:block/raid_glow_red",
+    "particle": "singulo:block/raid_panel"
+  },
+  "elements": [
+    {
+      "from": [
+        5.5,
+        6,
+        6
+      ],
+      "to": [
+        10.5,
+        10,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#vent"
+        },
+        "east": {
+          "texture": "#dark"
+        },
+        "south": {
+          "texture": "#vent"
+        },
+        "west": {
+          "texture": "#dark"
+        },
+        "up": {
+          "texture": "#dark"
+        },
+        "down": {
+          "texture": "#dark"
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        7.6,
+        5.8
+      ],
+      "to": [
+        10.5,
+        8.4,
+        6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#band"
+        }
+      },
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    },
+    {
+      "from": [
+        5.5,
+        7.6,
+        10
+      ],
+      "to": [
+        10.5,
+        8.4,
+        10.2
+      ],
+      "faces": {
+        "south": {
+          "texture": "#band"
+        }
+      },
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    },
+    {
+      "from": [
+        4.8,
+        7.4,
+        7.4
+      ],
+      "to": [
+        5.5,
+        8.6,
+        8.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#panel"
+        },
+        "south": {
+          "texture": "#panel"
+        },
+        "up": {
+          "texture": "#panel"
+        },
+        "down": {
+          "texture": "#panel"
+        }
+      }
+    },
+    {
+      "from": [
+        10.5,
+        7.4,
+        7.4
+      ],
+      "to": [
+        11.2,
+        8.6,
+        8.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#panel"
+        },
+        "south": {
+          "texture": "#panel"
+        },
+        "up": {
+          "texture": "#panel"
+        },
+        "down": {
+          "texture": "#panel"
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        10,
+        7
+      ],
+      "to": [
+        7.5,
+        15.4,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#panel"
+        },
+        "east": {
+          "texture": "#panel"
+        },
+        "south": {
+          "texture": "#panel"
+        },
+        "west": {
+          "texture": "#panel"
+        },
+        "up": {
+          "texture": "#panel"
+        }
+      }
+    },
+    {
+      "from": [
+        8.5,
+        10,
+        7
+      ],
+      "to": [
+        10.5,
+        15.4,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#panel"
+        },
+        "east": {
+          "texture": "#panel"
+        },
+        "south": {
+          "texture": "#panel"
+        },
+        "west": {
+          "texture": "#panel"
+        },
+        "up": {
+          "texture": "#panel"
+        }
+      }
+    },
+    {
+      "from": [
+        5.2,
+        11.5,
+        6.7
+      ],
+      "to": [
+        7.8,
+        12.5,
+        9.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#dark"
+        },
+        "east": {
+          "texture": "#dark"
+        },
+        "south": {
+          "texture": "#dark"
+        },
+        "west": {
+          "texture": "#dark"
+        },
+        "up": {
+          "texture": "#dark"
+        },
+        "down": {
+          "texture": "#dark"
+        }
+      }
+    },
+    {
+      "from": [
+        8.2,
+        11.5,
+        6.7
+      ],
+      "to": [
+        10.8,
+        12.5,
+        9.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#dark"
+        },
+        "east": {
+          "texture": "#dark"
+        },
+        "south": {
+          "texture": "#dark"
+        },
+        "west": {
+          "texture": "#dark"
+        },
+        "up": {
+          "texture": "#dark"
+        },
+        "down": {
+          "texture": "#dark"
+        }
+      }
+    },
+    {
+      "from": [
+        5.8,
+        15.4,
+        7.3
+      ],
+      "to": [
+        7.2,
+        16,
+        8.7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#lens"
+        },
+        "east": {
+          "texture": "#lens"
+        },
+        "south": {
+          "texture": "#lens"
+        },
+        "west": {
+          "texture": "#lens"
+        },
+        "up": {
+          "texture": "#lens"
+        }
+      },
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    },
+    {
+      "from": [
+        8.8,
+        15.4,
+        7.3
+      ],
+      "to": [
+        10.2,
+        16,
+        8.7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#lens"
+        },
+        "east": {
+          "texture": "#lens"
+        },
+        "south": {
+          "texture": "#lens"
+        },
+        "west": {
+          "texture": "#lens"
+        },
+        "up": {
+          "texture": "#lens"
+        }
+      },
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    }
+  ]
+}

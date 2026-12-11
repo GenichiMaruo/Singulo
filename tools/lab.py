@@ -692,7 +692,7 @@ def private_rooms():
         for k, a in enumerate(cells):
             n = k + (0 if north else 4)
             b.door(a + 1, front, 'south' if north else 'north', open_=n in (2, 5))
-            # 天井の真ん中に居室灯、その西の天井にレバー（レバーで点け消し。施設の電力はいらない）
+            # 天井の真ん中にルームライト、その西の天井にレバー（レバーで点け消し。施設の電力はいらない）
             b.set(a + 1, b.h - 1, z0 + 1, ROOM_LIGHT, {'lit': 'false'})
             b.set(a, b.h - 2, z0 + 1, 'minecraft:lever', {'face': 'ceiling', 'facing': 'north', 'powered': 'false'})
             b.put(a, 1, back, 'minecraft:white_bed', {'facing': 'north' if north else 'south', 'occupied': 'false', 'part': 'head'})

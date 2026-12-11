@@ -1,0 +1,13 @@
+{
+  "source": "296a4ae8def8688f686897fc488f9b4a17fd3d70",
+  "removed": [
+    "crafting/factory_controller.json"
+  ],
+  "recipes": {
+    "precision_assembler/factory_controller.json": "9ea5e4b5742c6ef19acd88f07a34f52fe61dceecc0baa10f8d8a75476ebfd8ae",
+    "precision_assembler/facility_imprinter_2.json": "0e91bc407c71d82e1ab133c99d877697eafb13c736f3f98b1ecff0368ef59f98",
+    "precision_assembler/facility_imprinter_3.json": "a615b690f17a0431057baa84d05df140b0653bce9299ea7f01d3c136aa82ea95",
+    "precision_assembler/facility_imprinter_4.json": "74fe533a469796663ebfb073dfc04d275889e2db9484a3e69f478e294a4656f0",
+    "precision_assembler/facility_imprinter_5.json": "615ab1ed98bb592afe501d8c5ce92043f70a215ee1bb66b442a537d9b9fb232e"
+  }
+}

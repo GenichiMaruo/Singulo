@@ -5,7 +5,9 @@ translucent-terrain capture. Terrain behind the lens is composited before
 lensing; nearer terrain is drawn over it with its original alpha. Lens radius,
 disk details, Jet Forge cloud ordering and Jet glow ownership are independent.
 
-The running Penrose Reactor opts in via addTerrainBlackHole. Jet Forge keeps its
+The running Penrose Reactor opts in via addTerrainBlackHole, and the Genesis
+Core's diskless lens (every phase drawn through GenesisCoreRenderer.lens) opts
+in via addTerrainLens. Jet Forge keeps its
 existing ownership-based cutoff. Other world sources, first-person items, shader
 packs, Fabulous and the dedicated android compositor retain their prior paths.
 The single resolved translucent color/depth buffer cannot independently separate
@@ -16,5 +18,5 @@ more sources. This is not an order-independent transparency implementation.
 
 The standalone LensTerrainDepthCheck under tools/review/lens-terrain-src checks
 cutoff selection. For visual regression, put Singulo glass walls and glass
-stairs in front of and behind a running Penrose Reactor; also check a Jet Forge
+stairs in front of and behind a running Penrose Reactor and a Genesis Core; also check a Jet Forge
 alone and both lenses at different depths in the same view.

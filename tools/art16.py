@@ -548,7 +548,7 @@ def boost_overlay(frames=16):
     return sheet
 
 
-# ---------------------------------------------------------------- 縮退熱炉（コントローラと部品で同じ素材・配色）
+# ---------------------------------------------------------------- 縮退熱炉（コントローラーと部品で同じ素材・配色）
 
 FURNACE = dict(
     steel=(66, 64, 72),       # 外装板の黒鉄
@@ -657,7 +657,7 @@ def furnace_part(iid):
 
 
 def furnace_front(on, frame=0, frames=1):
-    """縮退熱炉コントローラの正面: 外装板と同じ黒鉄の板に、炉の中をのぞく窓と熱の計器。稼働中は炎がゆらぐ。"""
+    """縮退熱炉コントローラーの正面: 外装板と同じ黒鉄の板に、炉の中をのぞく窓と熱の計器。稼働中は炎がゆらぐ。"""
     f = FURNACE
     im = furnace_shell(seed=44)
     d = ImageDraw.Draw(im)
@@ -694,7 +694,7 @@ def furnace_front(on, frame=0, frames=1):
 
 
 
-# ---------------------------------------------------------------- マルチブロックの素材（コントローラと部品で同じ素材・配色）
+# ---------------------------------------------------------------- マルチブロックの素材（コントローラーと部品で同じ素材・配色）
 
 MATERIALS = {
     # 降着ジェット鍛造炉: 黒に近い砲金と、青白いジェットの光（tools/jet_forge_assets.py）
@@ -1031,7 +1031,7 @@ def alarm_texture(on):
     return im
 
 
-# コントローラの正面: (外装の部品, 素材, 絵柄)
+# コントローラーの正面: (外装の部品, 素材, 絵柄)
 CONTROLLER_FRONTS = {
     'cooling_tower_controller': ('cooling_tower_casing', 'tower', 'snow'),
     'degenerate_compactor_controller': ('degenerate_compactor_plate', 'compactor', 'inward'),
@@ -1047,7 +1047,7 @@ CONTROLLER_FRONTS = {
 
 
 def controller_front(iid, on, frame=0, frames=1):
-    """マルチブロックのコントローラの正面: 部品と同じ外装の板に、操作盤の画面と計器。"""
+    """マルチブロックのコントローラーの正面: 部品と同じ外装の板に、操作盤の画面と計器。"""
     skin, mat, icon = CONTROLLER_FRONTS[iid]
     m = MATERIALS[mat]
     im = multiblock_part(skin)
@@ -2119,6 +2119,38 @@ def facility_reconstructor():
     return im
 
 
+def facility_imprinter(glow):
+    """施設転写機（0.27.0）: 上に座標の記録を読む六角の結晶（段階の色）、その下の黄ばんだ遺構パネルの投影器と銅の帯、
+    下へ伸びて地面（茶の線）に刺さる鋼の杭。地面の下に、生む施設の形が段階の色の半透明の光で浮かぶ（中央の 14×14 に収める）。"""
+    panel, copper, steel = (226, 220, 198), (206, 126, 78), (96, 102, 116)
+    glow = tuple(glow[:3])
+
+    def f(d):
+        # 結晶（座標の記録）
+        d.polygon([(7, 2), (8, 2), (9, 3), (9, 4), (8, 5), (7, 5), (6, 4), (6, 3)], fill=rgba(darken(glow, 0.3)))
+        d.line([(7, 3), (8, 3)], fill=rgba(lighten(glow, 0.45)))
+        d.point((7, 3), fill=(255, 255, 255, 255))
+        # 投影器の筐体と銅の帯
+        d.rectangle([4, 6, 11, 8], fill=rgba(panel))
+        d.line([(4, 6), (11, 6)], fill=rgba(copper))
+        d.line([(4, 8), (11, 8)], fill=rgba(darken(panel, 0.25)))
+        d.point((5, 7), fill=rgba(glow))
+        d.point((10, 7), fill=rgba(glow))
+        # 杭
+        d.rectangle([7, 9, 8, 11], fill=rgba(steel))
+        d.point((7, 12), fill=rgba(darken(steel, 0.2)))
+
+    im = outlined(f)
+    d = ImageDraw.Draw(im)
+    # 地面の線と、その下に浮かぶ施設の影（輪郭線を付けずに重ねる）
+    d.line([(2, 11), (5, 11)], fill=(120, 92, 60, 255))
+    d.line([(10, 11), (13, 11)], fill=(120, 92, 60, 255))
+    shape = [(2, 14), (2, 13), (4, 13), (4, 12), (11, 12), (11, 13), (13, 13), (13, 14)]
+    d.polygon(shape, fill=rgba(glow, 80))
+    d.line(shape + [shape[0]], fill=rgba(lighten(glow, 0.3), 210))
+    return im
+
+
 def afterglow_wings():
     """残光の翼: 左右へ広げた一対の天使の翼（中央に寄せて描く）。前縁は中央の付け根から外上へ反り上がり、
     そこから白い風切羽が一枚ずつ下へ垂れる（羽根の先のあいだが透けて、扇のように見える）。羽根の先は淡い水色に光る。"""
@@ -2428,6 +2460,8 @@ ITEM_ART = {
     'crystal_memory': crystal_memory,
     'decoded_record': lambda: tablet(T1),
     'facility_reconstructor': facility_reconstructor,
+    # 0.27.0 施設転写機: 段階の色の光で、地面に打ち込む杭と、下に浮かぶ施設の影
+    **{f'facility_imprinter_{t}': (lambda t=t: facility_imprinter(TIERS[t]['glow'])) for t in range(2, 6)},
     'creative_catalyst': lambda: crystal_cluster((255, 120, 255), mark=(255, 255, 255)),
     'shield_permit': lambda: permit_card(),
     'empty_black_hole_vessel': lambda: vessel(None),

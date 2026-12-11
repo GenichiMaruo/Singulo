@@ -293,9 +293,4 @@ public final class RaidWaves {
     public static int clampStage(int stage) {
         return Mth.clamp(stage, MIN_STAGE, MAX_STAGE);
     }
-
-    /** 方向（度）の、8方位の名前の番号（0: 南、1: 南西 … 7: 南東）。 */
-    public static int compass(float degrees) {
-        return Math.floorMod(Math.round(Mth.wrapDegrees(degrees) / 45F), 8);
-    }
 }

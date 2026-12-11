@@ -97,7 +97,8 @@
         "ruins.compass",
         "ruins.records",
         "ruins.antechamber",
-        "ruins.drop_pod"
+        "ruins.drop_pod",
+        "ruins.facility_imprinter"
       ]
     },
     {
@@ -717,6 +718,9 @@
     },
     "ruins.drop_pod": {
       "icon": "singulo:program_card"
+    },
+    "ruins.facility_imprinter": {
+      "icon": "singulo:facility_imprinter_4"
     },
     "ruins.records": {
       "icon": "singulo:crystal_memory",

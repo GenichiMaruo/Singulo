@@ -7,7 +7,7 @@ IDS = {
     '核パスタ積層蓄電庫': ('pasta_accumulator', 'Nuclear Pasta Accumulator', 'machine'),
     '潮汐紡糸機': ('tidal_spindle', 'Tidal Spindle', 'machine'),
     '潮汐繊維': ('tidal_filament', 'Tidal Filament', 'item'),
-    'ワームホール縫合拡張': ('wormhole_seam_upgrade', 'Wormhole Seam Upgrade', 'item'),
+    'ワームホール縫合アップグレード': ('wormhole_seam_upgrade', 'Wormhole Seam Upgrade', 'item'),
     'コラプサー並列カセット': ('collapsar_parallel_cassette', 'Collapsar Parallel Cassette', 'item'),
     '重力懸垂冠': ('suspension_crown', 'Suspension Crown', 'part_block'),
     '懸垂支柱': ('suspension_strut', 'Suspension Strut', 'part_block'),
@@ -37,7 +37,7 @@ def recipes(R, shaped):
     R('ブレイズロッド（潮汐紡糸）',5,'潮汐紡糸機',{'ブレイズパウダー':4},t=5,fe=1_000_000,note=tidal)
     R('ファントムの皮膜（潮汐紡糸）',5,'潮汐紡糸機',{'革':1},t=5,fe=1_000_000,note=tidal)
     R('鍾乳石（潮汐紡糸）',5,'潮汐紡糸機',{'石':1},out=2,t=2,fe=1_000_000,note=tidal)
-    R('ワームホール縫合拡張',5,'精密組立台',{'潮汐繊維':4,'コラプサー・インゴット':4,'量子もつれ素子':2},t=20,fe=200_000,cat='part')
+    R('ワームホール縫合アップグレード',5,'精密組立台',{'潮汐繊維':4,'コラプサー・インゴット':4,'量子もつれ素子':2},t=20,fe=200_000,cat='part')
     R('コラプサー並列カセット',5,'精密組立台',{'コラプサー・インゴット':4,'超伝導コイル':2,'量子もつれ素子':2,'ニホニウム板':4},t=20,fe=200_000,cat='part')
     # 無重力ブロックを超伝導コイルで挟み、鋼の冠で囲む
     R('重力懸垂冠',3,'作業台',{'ニホニウム板':4,'超伝導コイル':2,'無重力ブロック':1,'引力拘束フレーム':1},out=4,cat='part')
@@ -92,7 +92,7 @@ UI = {
  'gui.singulo.pipe.blocked':('配管: 転送停止（空き・適合する入力を確認）','Pipe: blocked (check space and compatible inputs)'),
  'gui.singulo.pipe.stale':('配管: 観測データ待ち','Pipe: awaiting observation'),
  'gui.singulo.pipe.mixed':('複数の流体','Multiple fluids'),
- 'gui.singulo.device.mouth.passage.0':('物流用の口。歩いて通るには、両端の口にワームホール縫合拡張を右クリックする','Logistics mouth. To walk through, use a Wormhole Seam Upgrade on both mouths'),
+ 'gui.singulo.device.mouth.passage.0':('物流用の口。歩いて通るには、両端の口にワームホール縫合アップグレードを右クリックする','Logistics mouth. To walk through, use a Wormhole Seam Upgrade on both mouths'),
  'gui.singulo.device.mouth.passage.1':('もう片方の口にも拡張を付け、両端を開いて読み込むと通行できる','Install the upgrade on the other mouth too, then keep both open and loaded to pass'),
  'gui.singulo.device.mouth.passage.2':('通行可能。出口が危険な場合は移動しない','Passage ready. Unsafe exits prevent travel'),
 }
@@ -107,13 +107,13 @@ CHAPTER = ('cosmic','singulo:nuclear_pasta','拘束と縫合','Confinement and S
   'The 7×9×7 Suspension Reservoir holds 16,000,000 mB of ordinary liquids or gases, hanging from its octagonal crown as a drop that lengthens and swells as it fills. Connect the existing fluid pipe directly to a port. Mekanism chemicals using a separate API are not supported.\n'
   'The 7×9×7 Nuclear Pasta Accumulator has finite capacity: 8 TFE, with 2 GFE/t input and output. It stores only received power. As it charges, its press plates close and the nuclear pasta inside changes from drops to rods to sheets. '),
  ('production','潮汐力から糸へ',
-  '核パスタは既存の Jet Forge で作ります。縮退物質殻 1 個、質量ペレット 32 個、液体ヘリウム 2,000 mB を使い、90 秒間 125 MFE/t で照射します（照射だけで 225 GFE）。新しい蓄電庫を先に作る必要はありません。\n'
+  '核パスタは既存のジェット鍛造炉で作ります。縮退物質殻 1 個、質量ペレット 32 個、液体ヘリウム 2,000 mB を使い、90 秒間 125 MFE/t で照射します（照射だけで 225 GFE）。新しい蓄電庫を先に作る必要はありません。\n'
   '潮汐紡糸機は 7×8×15。特異点の種を核のスロットに入れ、10 GFE を蓄えると封じ込め核を形成します。コラプサー・ビレット 1 個、エキゾチック物質 1 個、液体ヘリウム 500 mB を 60 秒間 20 MFE/t で加工し、潮汐繊維 4 本を巻き取ります。材料・冷却材・成果物・進行を保存し、出力が満杯なら待ちます。\n核があれば、左の枠の素材を潮汐力で引き伸ばしてバニラの素材も作れます（1 MFE/t、冷却材は不要）。羊毛 1 → 糸 4、鉄インゴット 1 → 鎖 2、ブレイズパウダー 4 → ブレイズロッド 1、革 1 → ファントムの皮膜 1、石 1 → 鍾乳石 2。\n左のポートから電力、冷却材、材料を入れ、右のポートから繊維を取り出せます。',
   'From tides to thread',
   'Make Nuclear Pasta in the existing Jet Forge: 1 Degenerate Matter Shell, 32 Mass Pellets and 2,000 mB liquid helium, irradiated for 90 seconds at 125 MFE/t (225 GFE for irradiation alone). No new accumulator is needed first.\n'
   'The Tidal Spindle is 7×8×15. Put a Singularity Seed in its core slot and store 10 GFE to form the confined core. Process 1 Collapsar Billet, 1 Exotic Matter and 500 mB liquid helium for 60 seconds at 20 MFE/t to wind 4 Tidal Filaments. Ingredients, coolant, output and progress are reserved and saved. A full output pauses completion.\nOnce the core is formed, the spindle can also stretch vanilla materials from its left slot (1 MFE/t, no coolant): 1 Wool → 4 String, 1 Iron Ingot → 2 Chains, 4 Blaze Powder → 1 Blaze Rod, 1 Leather → 1 Phantom Membrane, 1 Stone → 2 Pointed Dripstone.\nFeed power, coolant and materials through the left port, and take filament from the right port.'),
  ('links','縫合と並列照射',
-  '潮汐繊維とコラプサー材でワームホール縫合拡張を作り、既存の口の両端に右クリックで取り付けます。両端が開いていると、口の上の四角い開口部を歩いて通れます（向こうの口は、ネザーポータルと同じく入ったときに読み込まれます）。物流はそのまま使えます。\n'
+  '潮汐繊維とコラプサー材でワームホール縫合アップグレードを作り、既存の口の両端に右クリックで取り付けます。両端が開いていると、口の上の四角い開口部を歩いて通れます（向こうの口は、ネザーポータルと同じく入ったときに読み込まれます）。物流はそのまま使えます。\n'
   'ネザーポータルと同じく、入った位置のまま向こうの開口部の同じ位置に出ます。待ち時間はなく、体の向きと勢いは口の向きに合わせて回ります。前から入れば向こうの前へ出ます。出た開口部からいったん出るまでは、もう一度は飛びません。その位置がふさがっている・危ない・足の下4ブロック以内に床がないときは、向こうの口の前の安全な足場に出ます。それもなければ移動しません。乗り物に乗っている場合も移動しません。飛び道具（矢・投げた物など）も、開口部へ飛び込むと向こうの口から同じように飛び出します。\n'
   'コラプサー並列カセットを鍛造炉の画面の右の枠に入れるか、手に持って鍛造炉のどこかを右クリックして取り付けると、同じレシピを複数回分同時に加工します。開始時に数量を固定し、材料・冷却材・電力を数量分使います。すでに進行中の処理は取り付けても変わりません。\n'
   '測量メガネを掛けると、近くの流体パイプに転送方向の矢印が見えます。見ている配管の転送量・種類・停止状態も表示します。矢印は実際の端点間転送を結ぶ代表経路を示し、分岐や環状配管の全経路を表すものではありません。パイプ自体は流体を蓄えません。',
@@ -137,7 +137,7 @@ DESC = {
  '核パスタ積層蓄電庫':('7×9×7 の設備。容量 8 TFE、入出力は各 2 GFE/t。充電につれて押し板が締まり、核パスタが粒、棒、板と形を変える。左右のポートで入出力する。画面の充電の枠に、電力を受け取れる物を入れると充電し、満タンになると隣の枠へ出てくる。','A 7×9×7 facility storing 8 TFE, with 2 GFE/t input and output. Charging closes its press plates and turns the nuclear pasta from drops to rods to sheets; discharge flows through the corner conductors. Its two ports can each be set to input, output or both. Items that take power, placed in the charge slot of its screen, are charged and come out in the next slot when full.'),
  '潮汐紡糸機':('7×8×15 の設備。特異点の種と 10 GFE で核を形成し、潮汐力で素材を伸ばして繊維を巻く。加工には 20 MFE/t と液体ヘリウムが必要。羊毛から糸、鉄から鎖、革からファントムの皮膜なども引き伸ばして作れる。停止・未ロード中は予約内容を保持する。','A 7×8×15 facility. Form its core with a Singularity Seed and 10 GFE, then stretch matter into wound filament using tidal forces. Processing needs 20 MFE/t and liquid helium. It can also stretch wool into string, iron into chains, leather into phantom membranes and more. Reserved work survives stops and unloaded chunks.'),
  '潮汐繊維':('ブラックホールの潮汐力で引き伸ばした発光繊維。コラプサー材とともに、通行用のワームホールを縫い開く。','Luminous filament stretched by black-hole tidal forces. Combined with Collapsar material, it stitches open a traversable wormhole.'),
- 'ワームホール縫合拡張':('既存のワームホールの口へ右クリックして取り付ける。両端が拡張済みで開いていると、上の四角い開口部を歩いて通れる。ネザーポータルと同じく、向こうの開口部の同じ位置に出る。物流は維持され、危ない出口へは移動しない。','Use on an existing wormhole mouth to install. When both upgraded ends are open, walk through the square opening above it and come out at the same spot in the far opening, like a Nether portal. Logistics remain available, and you never land somewhere unsafe.'),
+ 'ワームホール縫合アップグレード':('既存のワームホールの口へ右クリックして取り付ける。両端が拡張済みで開いていると、上の四角い開口部を歩いて通れる。ネザーポータルと同じく、向こうの開口部の同じ位置に出る。物流は維持され、危ない出口へは移動しない。','Use on an existing wormhole mouth to install. When both upgraded ends are open, walk through the square opening above it and come out at the same spot in the far opening, like a Nether portal. Logistics remain available, and you never land somewhere unsafe.'),
  'コラプサー並列カセット':('鍛造炉の画面の右の枠に入れるか、手に持って鍛造炉を右クリックして取り付け、同じレシピを複数回分同時に加工する。開始時に数量を固定し、材料・冷却材・電力を数量分使う。','Put it in the right-hand slot of the Jet Forge screen, or use it on any part of the forge, to process multiple batches of the same recipe together. The count is locked at the start; materials, coolant and power scale with it.'),
 }
 
@@ -148,13 +148,13 @@ SUMMARY = {
  '核パスタ導体':('蓄電庫の四隅の母線。','Corner bus bars for the accumulator.'),
  '潮汐絞りリング':('紡糸機の胴と絞りの輪。','The drum and draw rings of the spindle.'),
  'スプール受け台':('スプールを支える台。','A stand that holds the spool.'),
- '核パスタ':('Jet Forge で作る層状の核物質。','Layered nuclear matter made in the Jet Forge.'),
+ '核パスタ':('ジェット鍛造炉で作る層状の核物質。','Layered nuclear matter made in the Jet Forge.'),
  '核パスタ積層板':('蓄電庫の上下の板。','The top and bottom plates of the accumulator.'),
  '重力懸垂タンク':('天井から流体を吊る大型タンク。','A large tank that suspends fluid from above.'),
  '核パスタ積層蓄電庫':('層を圧縮して蓄える有限容量の蓄電庫。','Finite energy storage in compressed layers.'),
  '潮汐紡糸機':('潮汐力で素材を伸ばし、光る糸を巻く。','Stretches matter with tidal forces and winds luminous thread.'),
  '潮汐繊維':('通行用ワームホールを縫う光る繊維。','Luminous filament for stitching traversable wormholes.'),
- 'ワームホール縫合拡張':('両端の口を拡張し、歩いて通行する。','Upgrade both mouths to walk between them.'),
+ 'ワームホール縫合アップグレード':('両端の口を拡張し、歩いて通行する。','Upgrade both mouths to walk between them.'),
  'コラプサー並列カセット':('鍛造炉で同じレシピを複数回分まとめて加工する。','Processes several batches of the same Jet Forge recipe together.'),
 }
 
