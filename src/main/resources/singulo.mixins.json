@@ -37,6 +37,7 @@
     "RayleighGameRendererMixin",
     "PonderLightingMixin",
     "GuidebookLightingMixin",
+    "Ae2FluidPreviewLightingMixin",
     "LuminaStructureLightingMixin",
     "RayleighRenderLightMixin",
     "RayleighEntityLightMixin",
