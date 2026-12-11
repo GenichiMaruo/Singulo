@@ -16,6 +16,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
+import net.minecraft.client.CloudStatus;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -439,7 +441,9 @@ final class GlowDepth extends RenderType {
     /** 雲を描く直前（粒子のあと）: このフレームにあとで描く光があれば、今の奥行きを写しておく。 */
     private static void captureBeforeClouds() {
         if (!solidDepthFresh || cloudShader == null || !anyPending()) return;
-        RenderTarget main = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.options.getCloudsType() == CloudStatus.OFF || minecraft.levelRenderer.getCloudsTarget() != null) return;
+        RenderTarget main = minecraft.getMainRenderTarget();
         try (var bindings = new FramebufferBindings()) {
             beforeClouds = sized(beforeClouds, main);
             copyDepth(main, beforeClouds);
@@ -452,7 +456,23 @@ final class GlowDepth extends RenderType {
      * 雲の奥行きがなければ（雲より前に描くとき・シェーダーがない）、固体の奥行きだけにする。
      */
     private static void lateDepth(RenderTarget main, RenderTarget after) {
-        if (!beforeCloudsFresh || !cloudsDrawn || cloudShader == null || beforeClouds == null) {
+        if (!cloudsDrawn || cloudShader == null) {
+            copyDepth(solidDepth, main);
+            return;
+        }
+
+        RenderTarget before = beforeClouds;
+        RenderTarget clouds = Minecraft.getInstance().levelRenderer.getCloudsTarget();
+        if (clouds != null) {
+            // Fabulous composites into main, so its post-composite depth is not the clouds' depth.
+            // The separate target starts empty: only samples closer than solid geometry can hide light.
+            if (clouds.width != main.width || clouds.height != main.height || clouds.getDepthTextureId() < 0) {
+                copyDepth(solidDepth, main);
+                return;
+            }
+            before = solidDepth;
+            after = clouds;
+        } else if (!beforeCloudsFresh || before == null) {
             copyDepth(solidDepth, main);
             return;
         }
@@ -465,7 +485,7 @@ final class GlowDepth extends RenderType {
         RenderSystem.disableCull();
         int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         cloudShader.setSampler("SolidDepth", solidDepth.getDepthTextureId());
-        cloudShader.setSampler("BeforeClouds", beforeClouds.getDepthTextureId());
+        cloudShader.setSampler("BeforeClouds", before.getDepthTextureId());
         cloudShader.setSampler("AfterClouds", after.getDepthTextureId());
         cloudShader.apply();
         try {
@@ -492,7 +512,7 @@ final class GlowDepth extends RenderType {
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             if (!GravitationalLensing.shaderPackInUse()) captureBeforeClouds();
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
-            cloudsDrawn = true;
+            cloudsDrawn = Minecraft.getInstance().options.getCloudsType() != CloudStatus.OFF;
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
             active = false;
             boolean worldLens = GravitationalLensing.needsWorldDepth();
