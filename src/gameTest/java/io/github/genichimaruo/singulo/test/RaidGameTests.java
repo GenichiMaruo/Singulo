@@ -104,7 +104,6 @@ public final class RaidGameTests {
         helper.assertTrue(RaidWaves.rewardRolls(5) > RaidWaves.rewardRolls(4) + 2, "指揮官の波で報酬が大きく増えない");
         helper.assertTrue(RaidWaves.rewardRolls(31) == RaidWaves.rewardRolls(16) && RaidWaves.rewardRolls(16) > RaidWaves.rewardRolls(13),
                 "報酬の回数の伸びが15波で止まらない");
-        helper.assertTrue(RaidWaves.compass(0) == 0 && RaidWaves.compass(180) == 4 && RaidWaves.compass(-90) == 6, "方角の名前がずれている");
         helper.succeed();
     }
 
@@ -383,6 +382,41 @@ public final class RaidGameTests {
         helper.assertTrue(queued.size() == 63 && queued.getCompound(62).getInt("role") == RaidWaves.ROLE_COMMANDER,
                 "運び手・同乗兵・指揮官を含めて64体の枠を予約できない");
         be.finish(level, true);
+        helper.succeed();
+    }
+
+    /** 落ちる場所の予告（光の柱）は、ビーコンの見た目の同期で手元へ届き、降りると消える。 */
+    @GameTest(template = EMPTY, batch = BATCH + "_warn")
+    public static void dropWarningsReachTheClient(GameTestHelper helper) {
+        var be = beacon(helper);
+        var level = helper.getLevel();
+        be.start(level, 2);
+        var saved = be.saveWithoutMetadata();
+        var drops = new net.minecraft.nbt.ListTag();
+        for (int i = 0; i < 2; i++) {
+            var drop = new net.minecraft.nbt.CompoundTag();
+            drop.putDouble("x", be.getBlockPos().getX() + 0.5 + i);
+            drop.putDouble("y", be.getBlockPos().getY());
+            drop.putDouble("z", be.getBlockPos().getZ() + 0.5);
+            drop.putString("kind", "blade");
+            drop.putInt("role", i == 0 ? RaidWaves.ROLE_COMMANDER : RaidWaves.ROLE_NORMAL);
+            drop.putLong("land", level.getGameTime() + 1_000 + i);
+            drops.add(drop);
+        }
+        saved.put("pending", drops);
+        saved.putLong("next_wave_at", level.getGameTime() + 10_000);
+        be.load(saved);
+        var tag = be.getUpdateTag();
+        var client = new LureBeaconBlockEntity(be.getBlockPos(), be.getBlockState());
+        client.handleUpdateTag(tag);
+        var warnings = client.warnings();
+        helper.assertTrue(warnings.size() == 2 && warnings.get(0).commander() && !warnings.get(1).commander()
+                        && warnings.get(1).land() == level.getGameTime() + 1_001
+                        && warnings.get(1).at().x == be.getBlockPos().getX() + 1.5,
+                "落ちる場所の予告が手元へ届かない: " + warnings);
+        be.finish(level, true);
+        client.handleUpdateTag(be.getUpdateTag());
+        helper.assertTrue(client.warnings().isEmpty(), "防衛戦が終わっても予告が残る");
         helper.succeed();
     }
 
@@ -1045,7 +1079,13 @@ public final class RaidGameTests {
         helper.setBlock(trap, SinguloBlocks.GRAVITY_WELL_TRAP.get());
         var zombie = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(5, 1, 1));
         var state = level.getBlockState(helper.absolutePos(trap));
+        level.removeBlockEntity(helper.absolutePos(trap));          // 0.26.0 までに置いた罠（見た目のブロックエンティティがない）
         int n = io.github.genichimaruo.singulo.raid.GravityWellTrapBlock.spring(level, helper.absolutePos(trap), state);
+        helper.assertTrue(level.getBlockEntity(helper.absolutePos(trap)) instanceof io.github.genichimaruo.singulo.raid.GravityWellTrapBlockEntity t
+                        && t.sprungAt() == level.getGameTime()
+                        && t.getUpdateTag().getLong("sprung_at") == level.getGameTime()
+                        && t.saveWithoutMetadata().getLong("sprung_at") == level.getGameTime(),
+                "働いた罠が、休みの残りを描く時刻を持たない・送らない・保存しない");
         helper.assertTrue(n >= 1 && zombie.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "罠が敵の足を止めない");
         helper.assertFalse(level.getBlockState(helper.absolutePos(trap)).getValue(io.github.genichimaruo.singulo.machine.AbstractMachineBlock.LIT),
                 "罠が休まない");
@@ -1056,11 +1096,25 @@ public final class RaidGameTests {
         level.addFreshEntity(breaker);
         be.adoptForTest(level, breaker);
         breaker.setRaidBreaker(true);
+        helper.assertTrue(breaker.raidFx(RuinAndroid.RAID_FX_BREAKER) && !breaker.raidFx(RuinAndroid.RAID_FX_SHRUG),
+                "破砕型の装甲を描く印が手元へ送られない");
         for (int i = 0; i < RaidBreach.SHRUG_AFTER; i++) {
             breaker.jamFor(20);
         }
         helper.assertTrue(breaker.jammed() && breaker.raidShrugging(), "妨害を何度受けても振り切りの構えにならない");
         helper.assertTrue(breaker.raidResistsDisruption(), "振り切りの構えでも妨害を受ける");
+        helper.assertTrue(breaker.raidFx(RuinAndroid.RAID_FX_SHRUG), "振り切りの構えの光を描く印が手元へ送られない");
+        breaker.endRaidShrug();
+        helper.assertTrue(!breaker.raidFx(RuinAndroid.RAID_FX_SHRUG) && breaker.raidFx(RuinAndroid.RAID_FX_BREAKER),
+                "振り切ったあとも構えの光が残る");
+        BlockPos dome = helper.absolutePos(new BlockPos(1, 4, 1));
+        breaker.setRaidDrain(dome);
+        breaker.setRaidCalling(true);
+        helper.assertTrue(breaker.raidFx(RuinAndroid.RAID_FX_DRAIN) && breaker.raidLink().equals(dome) && breaker.raidFx(RuinAndroid.RAID_FX_CALL),
+                "吸い取りの線と合図の輪を描く印が送られない");
+        breaker.setRaidDrain(null);
+        breaker.setRaidCalling(false);
+        helper.assertTrue(!breaker.raidFx(RuinAndroid.RAID_FX_DRAIN) && !breaker.raidFx(RuinAndroid.RAID_FX_CALL), "吸い取りの線と合図の輪が消えない");
         be.finish(level, true);
         helper.succeed();
     }

@@ -127,11 +127,11 @@ public class FactoryControllerScreen extends FramedScreen<FactoryControllerMenu>
         boolean overEdit = card1 && Panel.inside(mouseX, mouseY, x + EDIT_X, y + EDIT_Y, EDIT_W, BTN_H);
         int d = Panel.button(g, skin, x + EDIT_X, y + EDIT_Y, EDIT_W, BTN_H, !card1 ? Panel.Press.DISABLED : overEdit ? Panel.Press.HOVER : Panel.Press.NORMAL);
         Component edit = Component.translatable("gui.singulo.android_station.program.edit");
-        g.drawString(font, edit, x + EDIT_X + (EDIT_W - font.width(edit)) / 2, y + EDIT_Y + 5 + d, card1 ? 0xFFFFFFFF : GuiSkin.IDLE, false);
+        g.drawString(font, edit, x + EDIT_X + (EDIT_W - font.width(edit)) / 2, y + EDIT_Y + 5 + d, card1 ? skin.text() : skin.dim(), false);
         area(EDIT_X, EDIT_Y, EDIT_W, BTN_H, List.of(Component.translatable("gui.singulo.factory_controller.edit.hint")));
         boolean overRestart = card1 && Panel.inside(mouseX, mouseY, x + RESTART_X, y + EDIT_Y, RESTART_W, BTN_H);
         d = Panel.button(g, skin, x + RESTART_X, y + EDIT_Y, RESTART_W, BTN_H, !card1 ? Panel.Press.DISABLED : overRestart ? Panel.Press.HOVER : Panel.Press.NORMAL);
-        g.drawString(font, "↻", x + RESTART_X + 6, y + EDIT_Y + 5 + d, card1 ? 0xFFFFFFFF : GuiSkin.IDLE, false);
+        Panel.restartIcon(g, x + RESTART_X + 3, y + EDIT_Y + 2 + d, card1 ? skin.text() : skin.dim());
         area(RESTART_X, EDIT_Y, RESTART_W, BTN_H, List.of(Component.translatable("gui.singulo.android_station.program.restart"),
                 Component.translatable("gui.singulo.factory_controller.restart.hint")));
         drawInfo(g);

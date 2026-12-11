@@ -50,6 +50,7 @@ TOPIC_ICONS = {
     'ruins.list': 'explorer_compass',
     'ruins.compass': 'explorer_compass',
     'ruins.drop_pod': 'program_card',
+    'ruins.facility_imprinter': 'facility_imprinter_4',
     'ruins.records': 'crystal_memory',
     'ruins.antechamber': 'ruin_relay',
 

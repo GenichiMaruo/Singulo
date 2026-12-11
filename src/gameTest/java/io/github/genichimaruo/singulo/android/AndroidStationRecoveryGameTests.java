@@ -133,6 +133,92 @@ public final class AndroidStationRecoveryGameTests {
         }).thenSucceed();
     }
 
+    /** 防衛戦の部隊がステーションを中身ごと持ち去り、その間に護衛が倒れた。取り返して置き直すと、印刷し直す（0.27.0 の不具合）。 */
+    @GameTest(template = "empty", timeoutTicks = 480)
+    public static void stationCarriedOffReprintsWhenItsGuardDiedMeanwhile(GameTestHelper helper) {
+        var station = station(helper);
+        UUID[] lost = new UUID[1];
+        helper.startSequence().thenWaitUntil(() -> printedGuard(helper, station)).thenExecute(() -> {
+            var guard = printedGuard(helper, station);
+            lost[0] = guard.getUUID();
+            ItemStack packed = carryOff(helper, station);
+            guard.kill();
+            var restored = placeBack(helper, packed);
+            helper.assertTrue(!restored.manages(lost[0]), "倒れた護衛を受け持ったまま（出かけていると待ち続けて印刷しない）");
+        }).thenWaitUntil(() -> {
+            AndroidStationBlockEntity restored = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(helper, STATION);
+            var replacement = printedGuard(helper, restored);
+            helper.assertTrue(!replacement.getUUID().equals(lost[0]), "印刷し直していない");
+        }).thenExecute(() -> printedGuard(helper, io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(helper, STATION)).discard()).thenSucceed();
+    }
+
+    /** 持ち去られている間にステーションを失った護衛は、取り返して置き直すと付け直る（キットを使って二重に印刷しない）。 */
+    @GameTest(template = "empty", timeoutTicks = 360)
+    public static void stationCarriedOffRelinksItsLivingGuard(GameTestHelper helper) {
+        var station = station(helper);
+        RuinAndroid[] guards = new RuinAndroid[1];
+        ItemStack[] packed = new ItemStack[1];
+        helper.startSequence().thenWaitUntil(() -> printedGuard(helper, station)).thenExecute(() -> {
+            guards[0] = printedGuard(helper, station);
+            packed[0] = carryOff(helper, station);
+        }).thenWaitUntil(() -> helper.assertTrue(guards[0].orphan(), "ステーションを失ったと気づかない")).thenExecute(() -> {
+            var restored = placeBack(helper, packed[0]);
+            helper.assertTrue(restored.manages(guards[0].getUUID()) && restored.getBlockPos().equals(guards[0].home()) && !guards[0].orphan(),
+                    "生きている護衛が付け直らない");
+            helper.assertTrue(restored.items().getStackInSlot(AndroidStationBlockEntity.SLOT_KIT).getCount() == 1, "キットの数が変わった");
+            guards[0].discard();
+        }).thenSucceed();
+    }
+
+    /** しゃがんで右クリックすると、画面を開かずに入れられる。装甲板は積んでいない護衛に積む。 */
+    @GameTest(template = "empty", timeoutTicks = 240)
+    public static void sneakingInsertsPartsAndPlatesAreFitted(GameTestHelper helper) {
+        var station = station(helper);
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        ItemStack plate = item("android_armor_plate", 1);
+        helper.assertFalse(station.useItem(player, plate, net.minecraft.world.InteractionHand.MAIN_HAND), "しゃがまずに入った（画面を開かない）");
+        player.setShiftKeyDown(true);
+        helper.assertTrue(station.useItem(player, plate, net.minecraft.world.InteractionHand.MAIN_HAND) && plate.isEmpty()
+                && RuinAndroid.isArmorPlate(station.items().getStackInSlot(AndroidStationBlockEntity.SLOT_PLATE)), "装甲板が入らない");
+        ItemStack kits = item("android_kit", 3);
+        helper.assertTrue(station.useItem(player, kits, net.minecraft.world.InteractionHand.MAIN_HAND) && kits.isEmpty()
+                && station.items().getStackInSlot(AndroidStationBlockEntity.SLOT_KIT).getCount() == 5, "キットが重ならない");
+        ItemStack second = item("android_armor_plate", 1);
+        helper.assertTrue(station.useItem(player, second, net.minecraft.world.InteractionHand.MAIN_HAND) && second.getCount() == 1,
+                "埋まった欄に入れて物が消えた");
+        ItemStack dirt = new ItemStack(net.minecraft.world.item.Items.DIRT);
+        helper.assertFalse(station.useItem(player, dirt, net.minecraft.world.InteractionHand.MAIN_HAND), "入れられない物を受け取った");
+        helper.startSequence().thenWaitUntil(() -> {
+            var guard = printedGuard(helper, station);
+            helper.assertTrue(RuinAndroid.isArmorPlate(guard.inventory().getItem(RuinAndroid.SLOT_PLATE)), "装甲板を積まない");
+            helper.assertTrue(station.items().getStackInSlot(AndroidStationBlockEntity.SLOT_PLATE).isEmpty(), "装甲板が欄に残った");
+        }).thenExecute(() -> printedGuard(helper, station).discard()).thenSucceed();
+    }
+
+    /** 防衛戦の部隊と同じく、ブロックエンティティを先に外して中身ごとの物にし、ブロックを消す。 */
+    private static ItemStack carryOff(GameTestHelper helper, AndroidStationBlockEntity station) {
+        var level = helper.getLevel();
+        ItemStack packed = io.github.genichimaruo.singulo.raid.RaidBreach.packContents(level, station,
+                new ItemStack(SinguloBlocks.ANDROID_STATION.get()));
+        level.removeBlockEntity(station.getBlockPos());
+        helper.setBlock(STATION, Blocks.AIR);
+        return packed;
+    }
+
+    /** 中身ごとの物を置く（BlockItem と同じ順: 保存を読み、部品を移し、置いた人を知らせる）。 */
+    private static AndroidStationBlockEntity placeBack(GameTestHelper helper, ItemStack packed) {
+        var level = helper.getLevel();
+        helper.setBlock(STATION, SinguloBlocks.ANDROID_STATION.get());
+        AndroidStationBlockEntity restored = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(helper, STATION);
+        CompoundTag data = net.minecraft.world.item.BlockItem.getBlockEntityData(packed);
+        helper.assertTrue(data != null, "Packed station lacks block entity data");
+        restored.load(data);
+        BlockPos pos = restored.getBlockPos();
+        level.getBlockState(pos).getBlock().setPlacedBy(level, pos, level.getBlockState(pos), null, packed);
+        return restored;
+    }
+
     private static AndroidStationBlockEntity station(GameTestHelper helper) {
         helper.setBlock(STATION, SinguloBlocks.ANDROID_STATION.get());
         AndroidStationBlockEntity station = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(helper, STATION);

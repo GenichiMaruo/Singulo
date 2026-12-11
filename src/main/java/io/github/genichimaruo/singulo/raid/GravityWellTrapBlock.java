@@ -25,10 +25,27 @@ import net.minecraft.world.phys.Vec3;
  * 重力井戸の罠（0.25.0）。敵（敵対モブ。護衛のアンドロイドは除く）が上に乗ると、まわり {@link #RADIUS} ブロックの敵を
  * 中心へ引き寄せ、{@link #SLOW_TICKS} tick 足を止める。そのあと {@link #COOLDOWN} tick 休む（灯が消える）。電力は要らない。
  * 破砕型は何度か受けると振り切る（{@link RuinAndroid#raidResistsDisruption}）。防衛戦の外でも、ほかの MOD の敵に効く。
+ * <p>
+ * 0.27.0 から見た目のためのブロックエンティティ（{@link GravityWellTrapBlockEntity}）を持つ。描画が渦を回し、働いたときの重力波の輪と、
+ * 休みの残りを描く。
  */
-public class GravityWellTrapBlock extends Block {
+public class GravityWellTrapBlock extends Block implements net.minecraft.world.level.block.EntityBlock {
     public static final double RADIUS = 5;
     public static final int SLOW_TICKS = 60, COOLDOWN = 200;
+    /** 働いた（ブロックの出来事。描画が重力波の輪を出す）。 */
+    public static final int EVENT_SPRING = 1;
+
+    @Override
+    public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new GravityWellTrapBlockEntity(pos, state);
+    }
+
+    @Override
+    public boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
+        super.triggerEvent(state, level, pos, id, param);
+        var be = level.getBlockEntity(pos);   // 手元では、まだなければここで作る（0.26.0 までに置いた罠）
+        return be != null && be.triggerEvent(id, param);
+    }
     /**
      * 床に伏せた低い板（四隅の柱の先まで 5.5 ピクセル）。乗ったかどうか（stepOn）は足もとから 0.2 下のブロックで決まるので、
      * 0.2 ブロックより低くはしない。
@@ -93,10 +110,14 @@ public class GravityWellTrapBlock extends Block {
             e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SLOW_TICKS, 5, false, true));
             n++;
         }
+        if (level.getBlockEntity(pos) instanceof GravityWellTrapBlockEntity be) {   // 0.26.0 までに置いた罠には、ここで作られる
+            be.markSprung(level.getGameTime());
+        }
         level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, false), Block.UPDATE_ALL);
+        level.blockEvent(pos, state.getBlock(), EVENT_SPRING, 0);
         level.scheduleTick(pos, state.getBlock(), COOLDOWN);
         level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.BLOCKS, 1.2F, 0.6F);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, c.x, c.y, c.z, 60, RADIUS / 2, 0.5, RADIUS / 2, 0.2);
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, c.x, c.y, c.z, 24, RADIUS / 2, 0.5, RADIUS / 2, 0.2);   // 輪は描画が出す
         return n;
     }
 

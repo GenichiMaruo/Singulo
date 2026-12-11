@@ -37,6 +37,17 @@ import org.lwjgl.opengl.GL30;
  * </ul>
  * 鍛造炉のジェットとビームだけは、ワールドを描き終えたあとで足す（{@link #additive}）。
  * シェーダーパック使用時は深度の扱いが違うので何もしない。
+ *
+ * <h2>雲との前後（0.27.0 でまとめた）</h2>
+ * {@link #of} は明るい所しか深度を書かないので、淡い光（消えかけのビーム・光の縁・リフトの道など）はあとから描く雲に上書きされる
+ * （雲が光より奥にあっても、雲が手前に見える）。淡い光や、すぐ消える光は「あとで描く光」（{@link #late}・{@link #additive}）にする。
+ * あとで描く光は、雲と天気を描き終えてから、固体の奥行きに雲の奥行きだけを重ねた奥行き（{@code late_depth} のシェーダー）と比べて描く:
+ * 手前の雲は光を隠し、奥の雲は光に重ならない。ガラスや水の奥行きは入れない（窓の奥の光が消えないように）。
+ * <ul>
+ *   <li>{@link #late}: ふつうの半透明の光（白い絵に頂点の色。面を遠い順に並べ替える）。昼の空の前でも見える芯の色に</li>
+ *   <li>{@link #additive}: 足し合わせの光（{@link JetForgeRenderTypes#GLOW}・{@link JetForgeRenderTypes#BEAM_TYPE}）。光の暈に</li>
+ * </ul>
+ * ワールドの半透明の光を {@code RenderType.entityTranslucentEmissive} などで直接描かない（ブロックエンティティの時点で描かれ、雲が上に重なる）。
  */
 final class GlowDepth extends RenderType {
     @Nullable
@@ -82,6 +93,19 @@ final class GlowDepth extends RenderType {
                     .setLightmapState(LIGHTMAP)
                     .setOverlayState(OVERLAY)
                     .setWriteMaskState(DEPTH_WRITE)
+                    .createCompositeState(false));
+
+    /**
+     * あとで描く、ふつうの半透明の光（{@link #late}）。entityTranslucentEmissive と同じ描き方で、面を遠い順に並べ替え、深度は書かない。
+     */
+    static final RenderType LATE_COLOR = create("singulo_late_glow", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS,
+            1536, false, true, CompositeState.builder()
+                    .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
+                    .setTextureState(new TextureStateShard(FxDraw.WHITE, false, false))
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(NO_CULL)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setOverlayState(OVERLAY)
                     .createCompositeState(false));
 
     private static final MultiBufferSource.BufferSource FLUID_SOURCE = fluidSource();
@@ -158,6 +182,7 @@ final class GlowDepth extends RenderType {
     /** size は最初に取る大きさ（足りなければ伸びる）。 */
     private static MultiBufferSource.BufferSource jetSource(int size) {
         java.util.Map<RenderType, BufferBuilder> buffers = new java.util.LinkedHashMap<>();
+        buffers.put(LATE_COLOR, new BufferBuilder(Math.min(size, 1 << 16)));
         buffers.put(JetForgeRenderTypes.GLOW, new BufferBuilder(size));
         buffers.put(JetForgeRenderTypes.BEAM_TYPE, new BufferBuilder(size));
         return MultiBufferSource.immediateWithBuffers(buffers, new BufferBuilder(1 << 10));
@@ -171,13 +196,27 @@ final class GlowDepth extends RenderType {
      */
     static MultiBufferSource additive(MultiBufferSource buffers) {
         return type -> {
-            if (!active || GravitationalLensing.shaderPackInUse()
-                    || type != JetForgeRenderTypes.GLOW && type != JetForgeRenderTypes.BEAM_TYPE) {
+            if (!lateType(type)) {
                 return buffers.getBuffer(type);
+            }
+            if (!active || GravitationalLensing.shaderPackInUse()) {
+                return buffers.getBuffer(type == LATE_COLOR ? RenderType.entityTranslucentEmissive(FxDraw.WHITE) : type);
             }
             jetsPending = true;
             return JET_SOURCE.getBuffer(type);
         };
+    }
+
+    private static boolean lateType(RenderType type) {
+        return type == JetForgeRenderTypes.GLOW || type == JetForgeRenderTypes.BEAM_TYPE || type == LATE_COLOR;
+    }
+
+    /**
+     * あとで描く、ふつうの半透明の光の入れ物（白い絵に頂点の色。{@link FxDraw} の形をそのまま描ける）。雲と天気を描き終えてから、
+     * 固体と雲の奥行きと比べて描く。ワールドの外やシェーダーパック使用時は、ふつうの半透明の光る面。
+     */
+    static VertexConsumer late(MultiBufferSource buffers) {
+        return additive(buffers).getBuffer(LATE_COLOR);
     }
 
     /**
@@ -206,7 +245,7 @@ final class GlowDepth extends RenderType {
     private static int pooled;
 
     static void clear() {
-        active = latePending = jetsPending = glowPending = solidDepthFresh = false;
+        active = latePending = jetsPending = glowPending = solidDepthFresh = beforeCloudsFresh = cloudsDrawn = false;
         opaqueBlockLayers.clear();
         GROUPS.clear();
         JET_PATHS.clear();
@@ -214,7 +253,8 @@ final class GlowDepth extends RenderType {
         POOL.clear();
         if (solidDepth != null) solidDepth.destroyBuffers();
         if (laterDepth != null) laterDepth.destroyBuffers();
-        solidDepth = laterDepth = null;
+        if (beforeClouds != null) beforeClouds.destroyBuffers();
+        solidDepth = laterDepth = beforeClouds = null;
     }
 
     private static MultiBufferSource.BufferSource pooledSource() {
@@ -241,7 +281,7 @@ final class GlowDepth extends RenderType {
             return additive(buffers);
         }
         return type -> {
-            if (type != JetForgeRenderTypes.GLOW && type != JetForgeRenderTypes.BEAM_TYPE) {
+            if (!lateType(type)) {
                 return buffers.getBuffer(type);
             }
             if (near) {
@@ -268,9 +308,11 @@ final class GlowDepth extends RenderType {
     /** 重力レンズのあとで足す光の入れ物（ワールドの外やシェーダーパック使用時は、ふつうの入れ物）。 */
     static MultiBufferSource afterLensing(MultiBufferSource buffers) {
         return type -> {
-            if (!active || GravitationalLensing.shaderPackInUse()
-                    || type != JetForgeRenderTypes.GLOW && type != JetForgeRenderTypes.BEAM_TYPE) {
+            if (!lateType(type)) {
                 return buffers.getBuffer(type);
+            }
+            if (!active || GravitationalLensing.shaderPackInUse()) {
+                return buffers.getBuffer(type == LATE_COLOR ? RenderType.entityTranslucentEmissive(FxDraw.WHITE) : type);
             }
             latePending = true;
             return LATE_SOURCE.getBuffer(type);
@@ -377,12 +419,78 @@ final class GlowDepth extends RenderType {
 
     static void registerShaders(RegisterShadersEvent event) {
         shader = null;
+        cloudShader = null;
         try {
             event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("glow_depth"), DefaultVertexFormat.NEW_ENTITY),
                     s -> shader = s);
         } catch (IOException e) {
             // 読めなければ深度を書かない（これまでどおりの見た目）で続ける
             Singulo.LOGGER.error("光の深度のシェーダーを読めなかった", e);
+        }
+        try {
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("late_depth"), DefaultVertexFormat.POSITION),
+                    s -> cloudShader = s);
+        } catch (IOException e) {
+            // 読めなければ、あとで描く光は固体の奥行きだけと比べる（これまでどおり）
+            Singulo.LOGGER.error("雲の奥行きのシェーダーを読めなかった", e);
+        }
+    }
+
+    // ------------------------------------------------------------------ 雲の奥行き
+
+    @Nullable
+    private static ShaderInstance cloudShader;
+    /** 雲を描く前の奥行き（固体・ガラス・水）。 */
+    @Nullable
+    private static TextureTarget beforeClouds;
+    /** beforeClouds をこのフレームに写したか、雲と天気を描き終えたか。 */
+    private static boolean beforeCloudsFresh, cloudsDrawn;
+
+    /** 雲を描く直前（粒子のあと）: このフレームにあとで描く光があれば、今の奥行きを写しておく。 */
+    private static void captureBeforeClouds() {
+        if (!solidDepthFresh || cloudShader == null || !anyPending()) return;
+        RenderTarget main = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
+        try (var bindings = new FramebufferBindings()) {
+            beforeClouds = sized(beforeClouds, main);
+            copyDepth(main, beforeClouds);
+            beforeCloudsFresh = true;
+        }
+    }
+
+    /**
+     * main の奥行きを、固体の奥行きに雲の奥行きだけを重ねたものにする（雲を描き終えたあと。after は雲を描いたあとの奥行き）。
+     * 雲の奥行きがなければ（雲より前に描くとき・シェーダーがない）、固体の奥行きだけにする。
+     */
+    private static void lateDepth(RenderTarget main, RenderTarget after) {
+        if (!beforeCloudsFresh || !cloudsDrawn || cloudShader == null || beforeClouds == null) {
+            copyDepth(solidDepth, main);
+            return;
+        }
+        main.bindWrite(false);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        RenderSystem.depthMask(true);
+        RenderSystem.colorMask(false, false, false, false);
+        RenderSystem.disableBlend();
+        RenderSystem.disableCull();
+        int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        cloudShader.setSampler("SolidDepth", solidDepth.getDepthTextureId());
+        cloudShader.setSampler("BeforeClouds", beforeClouds.getDepthTextureId());
+        cloudShader.setSampler("AfterClouds", after.getDepthTextureId());
+        cloudShader.apply();
+        try {
+            var triangle = com.mojang.blaze3d.vertex.Tesselator.getInstance().getBuilder();
+            triangle.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION);
+            triangle.vertex(-1, -1, 0).endVertex();
+            triangle.vertex(3, -1, 0).endVertex();
+            triangle.vertex(-1, 3, 0).endVertex();
+            com.mojang.blaze3d.vertex.BufferUploader.draw(triangle.end());
+        } finally {
+            cloudShader.clear();
+            com.mojang.blaze3d.vertex.VertexBuffer.unbind();
+            RenderSystem.colorMask(true, true, true, true);
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            RenderSystem.bindTexture(previousTexture);
         }
     }
 
@@ -391,8 +499,14 @@ final class GlowDepth extends RenderType {
             active = true;
             opaqueBlockLayers.clear();
             solidDepthFresh = false;
+            beforeCloudsFresh = cloudsDrawn = false;
+        } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+            if (!GravitationalLensing.shaderPackInUse()) captureBeforeClouds();
+        } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
+            cloudsDrawn = true;
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
             active = false;
+            jetModelView.set(RenderSystem.getModelViewStack().last().pose());
             boolean worldLens = GravitationalLensing.needsWorldDepth();
             boolean needsDepth = anyPending() || worldLens;
             boolean lensWeapons = worldLens && AndroidWeaponLight.canPrepareLensing();
@@ -480,19 +594,27 @@ final class GlowDepth extends RenderType {
             source.endBatch();
             return;
         }
-        laterDepth = sized(laterDepth, main);
-        copyDepth(main, laterDepth);
-        copyDepth(solidDepth, main);
-        main.bindWrite(false);
-        PoseStack modelView = RenderSystem.getModelViewStack();
-        modelView.pushPose();
-        modelView.last().pose().set(jetModelView);
-        RenderSystem.applyModelViewMatrix();
-        source.endBatch();
-        modelView.popPose();
-        RenderSystem.applyModelViewMatrix();
-        copyDepth(laterDepth, main);
-        main.bindWrite(false);
+        var state = new LegacyGlState();
+        try (var bindings = new FramebufferBindings()) {
+            RenderSystem.disableScissor();
+            laterDepth = sized(laterDepth, main);
+            copyDepth(main, laterDepth);
+            lateDepth(main, laterDepth);             // 固体の奥行き（雲を描き終えていれば、雲の奥行きも重ねる）
+            main.bindWrite(true);
+            PoseStack modelView = RenderSystem.getModelViewStack();
+            modelView.pushPose();
+            try {
+                modelView.last().pose().set(jetModelView);
+                RenderSystem.applyModelViewMatrix();
+                source.endBatch();
+            } finally {
+                modelView.popPose();
+                RenderSystem.applyModelViewMatrix();
+                copyDepth(laterDepth, main);
+            }
+        } finally {
+            state.restore();
+        }
     }
 
     /** main と同じ大きさ・形式の深度の置き場。 */

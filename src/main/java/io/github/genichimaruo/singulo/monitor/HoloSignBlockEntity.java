@@ -27,8 +27,18 @@ public class HoloSignBlockEntity extends BlockEntity {
     /** 表示: 名前だけ・名前と様子・名前と様子と数値。 */
     public static final int MODE_LABEL = 0, MODE_STATUS = 1, MODE_DETAIL = 2, MODES = 3;
 
+    /** 制御ターミナルが書く補足の行の長さの上限（文字。0.27.0）。 */
+    public static final int MAX_LINE = 48;
+
     private String text = "";
     private int mode = MODE_STATUS;
+    /**
+     * 制御ターミナルの set_sign で書いた表示（0.27.0）。手動のあいだは付けた先の装置を読まず、この状態と補足の行を出す
+     * （表示が「名前だけ」でも出す）。set_sign(p, None)・状態 "auto"・素手でスニークして使うと自動に戻る。保存する。
+     */
+    private boolean manual;
+    private Status manualStatus = Status.NONE;
+    private String manualLine = "";
     // 付けた先の様子（サーバーが読み、手元へ送る。保存しない）
     private Status status = Status.NONE;
     private Component line = Component.empty();
@@ -65,6 +75,35 @@ public class HoloSignBlockEntity extends BlockEntity {
         return progress;
     }
 
+    /** 制御ターミナルが書いた表示を出しているか。 */
+    public boolean manual() {
+        return manual;
+    }
+
+    /**
+     * 制御ターミナルが書く（0.27.0）: 状態と補足の行を手動にする。行は {@link #clean} と同じく制御文字を除き、
+     * {@link #MAX_LINE} 文字まで。変わったときだけ手元へ送る。
+     */
+    public void setManual(Status s, String rawLine) {
+        String l = clean(rawLine, MAX_LINE);
+        if (manual && s == manualStatus && l.equals(manualLine)) return;
+        manual = true;
+        manualStatus = s;
+        manualLine = l;
+        setChanged();
+        refresh();
+    }
+
+    /** 手動の表示をやめ、付けた先の装置の様子に戻す。手動でなければ何もしない。 */
+    public void releaseManual() {
+        if (!manual) return;
+        manual = false;
+        manualStatus = Status.NONE;
+        manualLine = "";
+        setChanged();
+        refresh();
+    }
+
     /** 見る装置の場所（看板の後ろの隣）。 */
     public BlockPos target() {
         return worldPosition.relative(getBlockState().getValue(HoloSignBlock.FACING).getOpposite());
@@ -97,9 +136,13 @@ public class HoloSignBlockEntity extends BlockEntity {
     }
 
     static String clean(String raw) {
+        return clean(raw, MAX_TEXT);
+    }
+
+    static String clean(String raw, int max) {
         StringBuilder b = new StringBuilder();
         raw.codePoints().filter(cp -> cp >= 0x20 && cp != 0x7F && cp != 0xA7 && !Character.isISOControl(cp))
-                .limit(MAX_TEXT).forEach(b::appendCodePoint);
+                .limit(max).forEach(b::appendCodePoint);
         return b.toString().strip();
     }
 
@@ -121,13 +164,16 @@ public class HoloSignBlockEntity extends BlockEntity {
         if ((level.getGameTime() + pos.asLong()) % StatusLampBlock.POLL == 0) be.refresh();
     }
 
-    /** 付けた先の様子を読み直し、変わっていれば手元へ送る。名前だけの表示では読まない。 */
+    /** 付けた先の様子を読み直し、変わっていれば手元へ送る。名前だけの表示では読まない。手動のときは書いた表示を出す。 */
     public void refresh() {
         if (level == null || level.isClientSide) return;
         Status s = Status.NONE;
         Component l = Component.empty();
         int e = -1, p = -1;
-        if (mode != MODE_LABEL) {
+        if (manual) {
+            s = manualStatus;
+            l = manualLine.isEmpty() ? Component.empty() : Component.literal(manualLine);
+        } else if (mode != MODE_LABEL) {
             MachineReport r = StatusProbe.read(level, target());
             s = Status.of(r);
             if (r != null) {
@@ -150,6 +196,15 @@ public class HoloSignBlockEntity extends BlockEntity {
         super.saveAdditional(tag);
         if (!text.isEmpty()) tag.putString("text", text);
         tag.putInt("mode", mode);
+        putManual(tag);
+    }
+
+    /** 手動の表示（手動のときだけ書く。古い保存にはないので自動として読む）。 */
+    private void putManual(CompoundTag tag) {
+        if (!manual) return;
+        tag.putBoolean("manual", true);
+        tag.putByte("manual_status", (byte) manualStatus.ordinal());
+        if (!manualLine.isEmpty()) tag.putString("manual_line", manualLine);
     }
 
     @Override
@@ -157,6 +212,9 @@ public class HoloSignBlockEntity extends BlockEntity {
         super.load(tag);
         text = clean(tag.getString("text"));
         mode = tag.contains("mode") ? Math.floorMod(tag.getInt("mode"), MODES) : MODE_STATUS;
+        manual = tag.getBoolean("manual");
+        manualStatus = manual ? Status.values()[Math.floorMod(tag.getByte("manual_status"), Status.values().length)] : Status.NONE;
+        manualLine = manual ? clean(tag.getString("manual_line"), MAX_LINE) : "";
         if (tag.contains("status")) {           // 手元へ送った様子
             status = Status.values()[Math.floorMod(tag.getByte("status"), Status.values().length)];
             line = Component.empty();
@@ -176,6 +234,7 @@ public class HoloSignBlockEntity extends BlockEntity {
         CompoundTag tag = new CompoundTag();
         tag.putString("text", text);
         tag.putInt("mode", mode);
+        putManual(tag);
         tag.putByte("status", (byte) status.ordinal());
         tag.putString("line", Component.Serializer.toJson(line));
         tag.putInt("energy", energy);

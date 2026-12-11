@@ -1,0 +1,10 @@
+{
+    "vertex": "singulo:late_depth",
+    "fragment": "singulo:late_depth",
+    "samplers": [
+        { "name": "SolidDepth" },
+        { "name": "BeforeClouds" },
+        { "name": "AfterClouds" }
+    ],
+    "uniforms": []
+}

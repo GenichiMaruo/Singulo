@@ -65,7 +65,7 @@ DESC = {
     '基礎回路': ('単純な制御を担う電子回路。', 'An electronic circuit for basic control.'),
     'Singuloハンドブック': ('右クリックで開く手引き書。目標や装置の使い方、マルチブロックの組み方が読める。',
                       'Right-click to open. Explains goals, machines, multiblocks and shows your progress.'),
-    'ホロ投影機': ('コントローラに使うと正しい形を投影し、足りないブロックを教える。スニークして使うと大きさを切り替える。',
+    'ホロ投影機': ('コントローラーに使うと正しい形を投影し、足りないブロックを教える。スニークして使うと大きさを切り替える。',
               'Use on a multiblock controller to project its shape and list missing blocks. Sneak-use to change size.'),
     '探索コンパス': ('いちばん近い遺構の方を指す。スニーク＋右クリックで探す遺構を変える。',
               'Right-click to point at the nearest ruin of the chosen kind. Sneak-use to change the kind.'),
@@ -79,7 +79,7 @@ DESC = {
                  'Creative only. Endless power pushed into every neighbour.'),
     '無限の触媒': ('クリエイティブ専用の減らない触媒。右クリックでティアを変える。',
               'Creative only. A catalyst that never wears out. Right-click to change its tier.'),
-    '組み立ての杖': ('クリエイティブ専用。コントローラに使うと一瞬で組み立てる。スニークで大きさを変える。',
+    '組み立ての杖': ('クリエイティブ専用。コントローラーに使うと一瞬で組み立てる。スニークで大きさを変える。',
                'Creative only. Instantly builds the multiblock of a controller. Sneak to change size.'),
     '熱電対モジュール': ('温度差を電力に変える素子。', 'An element that converts heat differences into power.'),
     '基礎フレーム': ('ほとんどの装置の土台になる骨組み。', 'The frame almost every machine is built on.'),
@@ -146,8 +146,8 @@ DESC = {
               'Window in the tower waist; the cores glow blue inside.'),
     '熱交換コア': ('冷却塔の中心に積む熱交換器。',
              'Heat exchangers stacked up the middle of the tower.'),
-    'マルチブロック搬入出ポート': ('マルチブロックの外装板と入れ替える搬入出口（フレームや働く部品とは替えられない。加速器ではコントローラの両隣）。'
-                        'つないだケーブルやパイプはコントローラへ届き、できた物や発電した電力は隣へ自動で押し出す。',
+    'マルチブロック搬入出ポート': ('マルチブロックの外装板と入れ替える搬入出口（フレームや働く部品とは替えられない。加速器ではコントローラーの両隣）。'
+                        'つないだケーブルやパイプはコントローラーへ届き、できた物や発電した電力は隣へ自動で押し出す。',
                         'Replaces a plain shell panel of a multiblock (not frames or functional parts; for the accelerator, either side of the controller). '
                         'Cables and pipes reach the controller, and outputs and generated power are pushed out automatically.'),
     '液体キャニスター': ('どの液体・ガスでも1,000 mBまで入る容器。装置を右クリックすると、出口のタンクから汲むか、入口のタンクへ注ぐ。'
@@ -161,7 +161,7 @@ DESC = {
                  'back, so no pipes are needed. Cryogenic Turbines also take it in their input slot. The Precision Assembler '
                  'uses it as is for cryogenic parts such as quantum computing modules. Assembly consumes the cartridge, '
                  'including its container; no empty cartridge is returned.'),
-    '空の冷媒カートリッジ': ('液体窒素を100 mB詰められる鋼の容器。極低温冷却塔のコントローラを右クリックするか、冷却塔で加工すると、満タンの冷媒カートリッジになる。',
+    '空の冷媒カートリッジ': ('液体窒素を100 mB詰められる鋼の容器。極低温冷却塔のコントローラーを右クリックするか、冷却塔で加工すると、満タンの冷媒カートリッジになる。',
                    'A steel canister that holds 100 mB of liquid nitrogen. Right-click the cooling tower controller, or process it in the tower, '
                    'to fill it.'),
     '隕石の溶融殻': ('隕石クレーターの中心の隕石を包む、焼けて溶けた黒い殻。クレーターに最初からある殻だけが、表面に星屑の結晶を少しずつ育てる。',
@@ -178,7 +178,7 @@ DESC = {
     '雷ガラス塊': ('雷が落ちた砂が、一瞬で溶けて固まったもの。壊すと雷ガラスが出る。', 'Sand fused by a lightning strike. Break it for fulgurite.'),
     '雷ガラス': ('雷で溶けて固まった、高純度の天然の石英ガラス（閃電岩）。光格子基板の材料になる。',
              'Natural high-purity quartz glass fused by lightning. Used to make optical lattice substrates.'),
-    '冷却塔コントローラ': ('極低温冷却塔の頭脳。高いほど速い。',
+    '冷却塔コントローラー': ('極低温冷却塔の頭脳。高いほど速い。',
                  'Goes in the middle of the front, second layer. The tower is 7–15 high; taller is faster.'),
     '極低温冷却塔': ('空気から液体窒素を、高さ10以上ならヘリウムから液体ヘリウムを作るマルチブロック。',
                   'A multiblock that liquefies nitrogen from the air, and helium too once it is 10 or more blocks tall.'),
@@ -190,7 +190,7 @@ DESC = {
     '超伝導ケーブル': ('損失なしで大電力を運ぶ段階2のケーブル。', 'Tier 2 lossless high-capacity cable.'),
     '加速管': ('粒子加速器のリングを作る管。', 'Tube segment of the Particle Accelerator ring.'),
     '収束磁石': ('粒子加速器のリングの四隅と、リングの1/4以上に置く磁石。', 'Magnet for the ring corners and at least 1/4 of the ring.'),
-    '加速器コントローラ': ('粒子加速器の頭脳。正方形のリングに接して置く。大きいほど速い。',
+    '加速器コントローラー': ('粒子加速器の頭脳。正方形のリングに接して置く。大きいほど速い。',
                    'Controls a square ring 8–32 wide. Bigger rings are faster and yield more monopoles.'),
     '粒子加速器': ('粒子をぶつけてミュオン束や磁気単極子を作るマルチブロック。', 'Collides particles into muon bundles and rare monopoles.'),
     'ミュオン束': ('ミュオンの束。ミュオン触媒の原料。', 'A bundle of muons, the base of muon catalysts.'),
@@ -263,13 +263,13 @@ DESC = {
     '圧縮ブロックLv2': ('圧縮ブロックLv1 を固めたもの。縮退熱炉の燃料。', 'Nine Lv1 blocks (eight if mixed). Fuel for the Degenerate Furnace.'),
     '圧縮ブロックLv3': ('さらに高密度に固めたブロック。', 'An even denser block.'),
     '圧縮ブロックLv2（混成）': ('3種類以上の元ブロックから作った Lv1 なら、8個で Lv2 になる。', 'Lv1 made from 3+ kinds of blocks needs only 8 for Lv2.'),
-    '縮退圧縮炉コントローラ': ('縮退圧縮炉の頭脳。5×5×5 の手前の面の下から2段目の中央に置く。', 'Middle of the front, second layer, of the 5×5×5 press.'),
+    '縮退圧縮炉コントローラー': ('縮退圧縮炉の頭脳。5×5×5 の手前の面の下から2段目の中央に置く。', 'Middle of the front, second layer, of the 5×5×5 press.'),
     '縮退圧縮炉': ('物質を縮退するまで押しつぶすマルチブロック。縮退物質殻や炉殻を作る。', 'Crushes matter into degenerate shells and reactor parts.'),
     '金属圧縮ブロックLv1': ('金属だけを固めた圧縮ブロック。', 'A compressed block made only of metals.'),
     '金属圧縮ブロックLv2': ('金属圧縮ブロックをさらに固めたもの。人工星核の材料。', 'Denser metal block, used for artificial star cores.'),
     '縮退物質殻': ('中性子星の物質からなる緻密な殻。', 'A dense shell of neutron-star matter.'),
     '鏡面プレート': ('C空洞の天面と底面の内側 3×3 に置き、向かい合う2枚の鏡にする。', 'Inner 3×3 of the cavity top and bottom: two facing mirrors.'),
-    'C空洞コントローラ': ('C空洞の頭脳。5×5×5 の手前の面の下から2段目の中央に置く。', 'Middle of the front, second layer, of the 5×5×5 cavity.'),
+    'C空洞コントローラー': ('C空洞の頭脳。5×5×5 の手前の面の下から2段目の中央に置く。', 'Middle of the front, second layer, of the 5×5×5 cavity.'),
     'C空洞': ('向かい合う鏡の間の真空から、エキゾチック物質とアクシオン凝縮体を作る。',
                   'Creates negative energy between mirrors to make exotic matter.'),
     'アクシオン凝縮体': ('真空中のアクシオンを集めた凝縮体。', 'Condensed axions gathered from the vacuum.'),
@@ -327,7 +327,7 @@ DESC = {
     '縮退熱炉放熱フィン': ('縮退熱炉の側面の、観察窓の両わきに置く放熱板。', 'Radiators on either side of each furnace window.'),
     '縮退熱炉熱交換管': ('縮退熱炉の中の四隅に立てる、熱を運ぶ銅の管。', 'Copper pipes standing in the four inner corners of the furnace.'),
     '縮退熱炉観察窓': ('縮退熱炉の側面の中央の縦3段。押しつぶされて白熱する炉心が見える。', 'The middle column of each furnace side; shows the glowing core.'),
-    '縮退熱炉コントローラ': ('縮退熱炉の頭脳。どれか1つの側面の、下から2段目の中央に置く。', 'Goes in the middle of a side, second layer from the bottom.'),
+    '縮退熱炉コントローラー': ('縮退熱炉の頭脳。どれか1つの側面の、下から2段目の中央に置く。', 'Goes in the middle of a side, second layer from the bottom.'),
     '縮退熱炉': ('圧縮ブロックLv2 を押しつぶして発電する大型の発電機。既定の設定で、時間結晶触媒なら 5 MFE/t（1段下のBE凝縮触媒なら定格の25%）。', 'A large generator burning Lv2 blocks: 5 MFE/t on time crystals with default settings (25% on BE catalysts).'),
     'トポロジカル導線': ('段階4の大容量ケーブル。', 'Tier 4 high-capacity cable.'),
     'トロイダル磁気コイル': ('ドーナツ形の強い磁場を作るコイル。', 'Makes a strong toroidal field.'),
@@ -695,13 +695,13 @@ DESC = {
     '書類の山': ('机に積まれたままの書類。', 'Papers left piled on a desk.'),
     '制御盤筐体': ('通気口と点検扉を備えた、淡緑色の鋼製キャビネット。', 'A pale green steel cabinet with vents and a service door.'),
     '冷却系外装板': ('冷却設備を覆う、補強帯付きの青緑色の鋼板。', 'Teal steel cladding with reinforcing bands for cooling equipment.'),
-    '指針計器盤': ('運転席から針の位置を読み取るための大型計器。', 'A large analog meter visible from the operator desk.'),
+    'アナログメーター盤': ('運転席から針の位置を読み取るための大型計器。', 'A large analog meter visible from the operator desk.'),
     '系統表示盤': ('配管のつながりとポンプの位置を色線で示す表示盤。', 'A mimic panel with colored lines showing pipes and pumps.'),
     '集合警報盤': ('系統ごとの警報窓を一か所に集めた盤。', 'A bank of labeled alarm windows for the plant systems.'),
-    '運転操作卓': ('切替器と小型計器を運転員側に傾けた操作卓。', 'A sloped desk with selector switches and small meters.'),
-    '運転員用チェア': ('運転卓に向けて置く、濃緑色の背もたれ付き回転椅子。', 'A dark green swivel chair for a control-room operator.'),
+    'オペレーターデスク': ('切替器と小型計器を運転員側に傾けた操作卓。', 'A sloped desk with selector switches and small meters.'),
+    'オペレーターチェア': ('運転卓に向けて置く、濃緑色の背もたれ付き回転椅子。', 'A dark green swivel chair for a control-room operator.'),
     'ごみ箱': ('研究所のごみ箱。アンドロイドが毎日空にしている。', 'A laboratory trash bin. The androids empty it every day.'),
-    '居室灯': ('研究所の個室の天井灯。レッドストーンの信号が入っている間だけ光る（天井のそばのレバーで点けたり消したりする）。施設の電力はいらない。照明の設計図から作れる。',
+    'ルームライト': ('研究所の個室の天井灯。レッドストーンの信号が入っている間だけ光る（天井のそばのレバーで点けたり消したりする）。施設の電力はいらない。照明の設計図から作れる。',
         'The ceiling light of a laboratory private room. It glows only while it gets a redstone signal (flip the lever beside it on the ceiling). Needs no facility power. Made from the Lighting Blueprint.'),
     'レイリー散乱パネル（研究所）': ('研究所の天井の空の投影板。施設の電力が戻ると、下の面に雲のない真昼の青空が映り、真下を日差しのように照らす（真下の日照センサーはずっと真昼の値を出す）。並べると1枚の広い空になる。壊すと何も残らない。',
         'A sky projection panel in the laboratory ceiling. Once facility power returns, its underside shows a cloudless midday sky and lights the space below like sunlight (daylight detectors underneath read midday). Panels side by side join into one wide sky. Leaves nothing when broken.'),
@@ -1119,7 +1119,7 @@ SUMMARY = {
         'Brews coffee from cocoa beans.'),
     '自動販売機': ('エメラルドで飲み物が買える自動販売機。',
         'A vending machine that sells drinks for emeralds.'),
-    '居室灯': ('レッドストーンの信号で点く、研究所の天井灯。',
+    'ルームライト': ('レッドストーンの信号で点く、研究所の天井灯。',
         'A laboratory ceiling light switched by redstone.'),
     '残響投影器': ('残響の番人を映す台座。残っているほど番人が硬い。',
         'Projects the Echo Sentinel; more left means a tougher boss.'),
@@ -1212,3 +1212,8 @@ SUMMARY.update(_ASTRO_SUMMARY)
 from infra_content import DESC as _INFRA_DESC, SUMMARY as _INFRA_SUMMARY
 DESC.update(_INFRA_DESC)
 SUMMARY.update(_INFRA_SUMMARY)
+
+# 0.27.0 施設転写機
+from imprinter_content import DESC as _IMPRINTER_DESC, SUMMARY as _IMPRINTER_SUMMARY
+DESC.update(_IMPRINTER_DESC)
+SUMMARY.update(_IMPRINTER_SUMMARY)

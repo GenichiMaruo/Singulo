@@ -17,6 +17,10 @@ import io.github.genichimaruo.singulo.drone.DroneStationBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.monitor.FactoryMonitor;
+import io.github.genichimaruo.singulo.monitor.HoloSignBlock;
+import io.github.genichimaruo.singulo.monitor.HoloSignBlockEntity;
+import io.github.genichimaruo.singulo.monitor.StatusLampBlock;
+import io.github.genichimaruo.singulo.monitor.StatusProbe;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
@@ -196,6 +200,85 @@ public final class FactoryControllerGameTests {
         h.succeed();
     }
 
+    /**
+     * set_lamp（0.27.0）: 付けた先に装置のない状態表示灯の色を決め、1秒ごとの読み直しでも消えない。"auto" と素手のスニークで自動に戻る。
+     * 守られた灯・灯でない所は False、知らない状態は bad_status、範囲の外は out_of_range。
+     */
+    @GameTest(template = EMPTY)
+    public static void controllerSetsStandaloneLamps(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos lamp = new BlockPos(3, 1, 1), guarded = new BlockPos(3, 1, 3);
+        BlockState up = SinguloBlocks.STATUS_LAMP.get().defaultBlockState().setValue(StatusLampBlock.FACING, Direction.UP);
+        h.setBlock(lamp, up);
+        h.setBlock(guarded, up);
+        BlockPos lampAbs = h.absolutePos(lamp), guardedAbs = h.absolutePos(guarded);
+        Consumer<PlayerInteractEvent.RightClickBlock> deny = e -> {
+            if (e.getPos().equals(guardedAbs)) e.setCanceled(true);
+        };
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(deny);
+        TestScope.of(h).defer(() -> net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(deny));
+        var be = controller(h, new BlockPos(1, 1, 1), UUID.randomUUID(), "", List.of(new Named("lamp", lampAbs),
+                new Named("guarded", guardedAbs), new Named("air", h.absolutePos(new BlockPos(4, 1, 4))),
+                new Named("far", lampAbs.east(FactoryMonitor.BASE_RANGE + 2))));
+        h.assertTrue(Boolean.TRUE.equals(be.call("set_lamp", List.of("lamp", "warn"))), "set_lamp が灯を書けない");
+        BlockState s = level.getBlockState(lampAbs);
+        h.assertTrue(s.getValue(StatusLampBlock.MANUAL) && s.getValue(StatusLampBlock.STATUS) == StatusProbe.Status.WARN
+                && s.getAnalogOutputSignal(level, lampAbs) == 4, "手動の警告にならない: " + s);
+        s.tick(level, lampAbs, level.random);       // 1秒ごとの読み直し（付けた先に装置はない）
+        h.assertTrue(level.getBlockState(lampAbs).getValue(StatusLampBlock.STATUS) == StatusProbe.Status.WARN, "読み直しで手動の色が消えた");
+        h.assertTrue(Boolean.TRUE.equals(be.call("set_lamp", List.of("lamp", "OFF")))
+                && level.getBlockState(lampAbs).getValue(StatusLampBlock.STATUS) == StatusProbe.Status.NONE, "\"off\" で消えない");
+        h.assertTrue(errorKey(() -> be.call("set_lamp", List.of("lamp", "purple"))).equals("bad_status"), "知らない状態が通った");
+        h.assertTrue(errorKey(() -> be.call("set_lamp", List.of("far", "run"))).equals("out_of_range"), "範囲の外の灯を書けた");
+        h.assertTrue(Boolean.FALSE.equals(be.call("set_lamp", List.of("guarded", "run")))
+                && !level.getBlockState(guardedAbs).getValue(StatusLampBlock.MANUAL), "守られた灯を書いた");
+        h.assertTrue(Boolean.FALSE.equals(be.call("set_lamp", List.of("air", "run"))), "灯でない所が True");
+        h.assertTrue(Boolean.TRUE.equals(be.call("set_lamp", List.of("lamp", "auto")))
+                && !level.getBlockState(lampAbs).getValue(StatusLampBlock.MANUAL), "\"auto\" で自動に戻らない");
+        // 素手でスニークして使っても自動に戻る
+        be.call("set_lamp", List.of("lamp", "run"));
+        var player = TestScope.loggedInPlayer(h, "lamp_user");
+        player.moveTo(lampAbs.getX() + 0.5, lampAbs.getY(), lampAbs.getZ() - 1.5);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);   // 参加のときに渡るハンドブックを持たない
+        player.setShiftKeyDown(true);
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(lampAbs), Direction.UP, lampAbs, false);
+        var used = level.getBlockState(lampAbs).use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(!level.getBlockState(lampAbs).getValue(StatusLampBlock.MANUAL), "スニークで自動に戻らない: " + used);
+        h.succeed();
+    }
+
+    /**
+     * set_sign（0.27.0）: 付けた先に装置のない看板に名前・状態・補足の行を書く。制御文字を除き、行は48文字まで。読み直しでも残り、
+     * 保存して読める。"auto"・set_sign(p, None) で自動に戻る。名前が None なら名前は変えない。
+     */
+    @GameTest(template = EMPTY)
+    public static void controllerWritesStandaloneSigns(GameTestHelper h) {
+        BlockPos signPos = new BlockPos(3, 1, 3);
+        h.setBlock(signPos, SinguloBlocks.HOLO_SIGN.get().defaultBlockState().setValue(HoloSignBlock.FACING, Direction.NORTH));
+        HoloSignBlockEntity sign = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, signPos);
+        BlockPos abs = h.absolutePos(signPos);
+        var be = controller(h, new BlockPos(1, 1, 1), UUID.randomUUID(), "", List.of(new Named("sign", abs)));
+        h.assertTrue(Boolean.TRUE.equals(be.call("set_sign", List.of("sign", "Gate\u0007 B", "run", "x".repeat(60)))), "set_sign が看板を書けない");
+        h.assertTrue(sign.text().equals("Gate B") && sign.manual() && sign.status() == StatusProbe.Status.RUN
+                && sign.line().getString().length() == HoloSignBlockEntity.MAX_LINE, "書いた中身が違う: " + sign.text() + " / " + sign.line().getString());
+        sign.refresh();
+        h.assertTrue(sign.status() == StatusProbe.Status.RUN, "読み直しで手動の表示が消えた");
+        CompoundTag saved = sign.saveWithFullMetadata();
+        var loaded = net.minecraft.world.level.block.entity.BlockEntity.loadStatic(abs, h.getBlockState(signPos), saved);
+        h.assertTrue(loaded instanceof HoloSignBlockEntity hs && hs.manual() && hs.text().equals("Gate B"), "手動の表示が保存されない");
+        h.assertTrue(Boolean.TRUE.equals(be.call("set_sign", java.util.Arrays.asList("sign", null, "auto")))
+                && !sign.manual() && sign.status() == StatusProbe.Status.NONE && sign.text().equals("Gate B"), "\"auto\" で自動に戻らない");
+        be.call("set_sign", java.util.Arrays.asList("sign", null, null, "note"));
+        h.assertTrue(sign.manual() && sign.status() == StatusProbe.Status.NONE && sign.line().getString().equals("note"),
+                "状態のない補足の行を書けない");
+        h.assertTrue(Boolean.TRUE.equals(be.call("set_sign", java.util.Arrays.asList("sign", null))) && !sign.manual(),
+                "set_sign(p, None) で自動に戻らない");
+        h.assertTrue(errorKey(() -> be.call("set_sign", java.util.Arrays.asList("sign", null, "auto", "x"))).equals("bad_value"),
+                "\"auto\" と補足の行を一緒に渡せた");
+        h.assertTrue(errorKey(() -> be.call("set_sign", List.of("sign", 5))).equals("not_text"), "数を名前にできた");
+        h.succeed();
+    }
+
     /** order: 作業指令台の持ち主の名義で注文し、1秒に1つまで。ほかの人のターミナルの注文は断られる。 */
     @GameTest(template = EMPTY)
     public static void controllerOrdersFromWorkConsoleAsOwner(GameTestHelper h) {
@@ -300,6 +383,57 @@ public final class FactoryControllerGameTests {
                     && fresh.stored() == be.stored()
                     && ProgramCardItem.source(fresh.items().getStackInSlot(FactoryControllerBlockEntity.SLOT_PROGRAM)).contains("emit"),
                     "読み込みで信号・持ち主・電力・カードが変わった");
+        });
+    }
+
+    /** 書く画面のひな形（client/ProgramHelp.SNIPPETS）を読む。クライアントの画面のクラスは読まない（記録と文字列だけ）。 */
+    private static List<String[]> snippets() {
+        try {
+            Class<?> help = Class.forName("io.github.genichimaruo.singulo.client.ProgramHelp");
+            var field = help.getDeclaredField("SNIPPETS");
+            field.setAccessible(true);
+            List<String[]> out = new ArrayList<>();
+            for (Object s : (List<?>) field.get(null)) {
+                var id = s.getClass().getDeclaredMethod("id");
+                var code = s.getClass().getDeclaredMethod("code");
+                id.setAccessible(true);
+                code.setAccessible(true);
+                out.add(new String[] {(String) id.invoke(s), (String) code.invoke(s)});
+            }
+            return out;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** ひな形はどれも誤りなく訳せる（0.27.0 で工場ダッシュボードを足した）。 */
+    @GameTest(template = EMPTY)
+    public static void everySnippetCompiles(GameTestHelper h) {
+        var all = snippets();
+        h.assertTrue(all.stream().anyMatch(s -> s[0].equals("dashboard")), "工場ダッシュボードのひな形がない");
+        for (String[] s : all) {
+            var error = io.github.genichimaruo.singulo.android.program.Program.check(s[1]);
+            h.assertTrue(error == null, "ひな形 " + s[0] + " が訳せない: " + (error == null ? "" : error.key()));
+        }
+        h.succeed();
+    }
+
+    /** 工場ダッシュボードのひな形を本物の tick で動かすと、p1 の看板と p2 の表示灯を手動で書く。 */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void dashboardSnippetDrivesSignAndLamp(GameTestHelper h) {
+        BlockPos signPos = new BlockPos(3, 1, 3), lampPos = new BlockPos(4, 1, 1);
+        h.setBlock(signPos, SinguloBlocks.HOLO_SIGN.get().defaultBlockState().setValue(HoloSignBlock.FACING, Direction.NORTH));
+        h.setBlock(lampPos, SinguloBlocks.STATUS_LAMP.get().defaultBlockState().setValue(StatusLampBlock.FACING, Direction.UP));
+        HoloSignBlockEntity sign = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, signPos);
+        String code = snippets().stream().filter(s -> s[0].equals("dashboard")).findFirst().orElseThrow()[1];
+        controller(h, new BlockPos(1, 1, 1), UUID.randomUUID(), code,
+                List.of(new Named("p1", h.absolutePos(signPos)), new Named("p2", h.absolutePos(lampPos))));
+        h.succeedWhen(() -> {
+            BlockState lamp = h.getBlockState(lampPos);
+            h.assertTrue(sign.manual() && sign.text().equals("Factory") && sign.status() != StatusProbe.Status.NONE,
+                    "看板を書いていない: " + sign.text() + " " + sign.status());
+            h.assertTrue(lamp.getValue(StatusLampBlock.MANUAL) && lamp.getValue(StatusLampBlock.STATUS) == sign.status(),
+                    "表示灯が看板と同じ色でない: " + lamp);
         });
     }
 

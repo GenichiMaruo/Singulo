@@ -73,7 +73,7 @@ public final class AntiAirTowerGameTests {
         SecurityDrone drone = spawn(h, SinguloEntities.SECURITY_DRONE.get(), 3.5, 5, 6.5);
         float groundMax = ground.getHealth(), blazeMax = blaze.getHealth(), droneMax = drone.getHealth();
         h.assertTrue(t.kind() == DefenseDeviceBlockEntity.Kind.ANTI_AIR && !t.isJammer(), "対空レーザー塔の種類が違う");
-        h.runAfterDelay(5, () -> {
+        h.runAfterDelay(12, () -> {                                // 塔は砲をドローンへ回してから撃つ
             h.assertTrue(drone.getHealth() < droneMax || !drone.isAlive(), "ドローンを先に撃たない");
             h.assertTrue(blaze.getHealth() == blazeMax, "ドローンより先に近いブレイズを撃った");
             drone.discard();
@@ -85,6 +85,29 @@ public final class AntiAirTowerGameTests {
             t.energy().setEnergy(0);                             // 後の組の過密の数に残らないよう
             h.succeed();
         });
+    }
+
+    /** 砲台（0.27.0）: 敵を見つけると狙う敵をクライアントへ知らせ、砲を回して向きが合ってから撃つ。敵が消えると狙いを外す。 */
+    @GameTest(template = EMPTY, batch = BATCH + "_lock", timeoutTicks = 100)
+    public static void turretTurnsBeforeFiring(GameTestHelper h) {
+        floor(h);
+        h.setBlock(TOWER, SinguloBlocks.BEAM_TURRET.get());     // 北を向く。敵は東（90 度回す）
+        var t = (DefenseDeviceBlockEntity) h.getBlockEntity(TOWER);
+        t.energy().setEnergy(t.energy().getMaxEnergyStored());
+        var husk = spawn(h, EntityType.HUSK, 6.5, 1, 3.5);            // 日に焼けない（焼けると、撃つ前の体力が減る）
+        float max = husk.getHealth();
+        boolean[] shot = new boolean[1];
+        h.runAfterDelay(2, () -> {
+            h.assertTrue(t.clientTarget() == husk.getId(), "狙う敵を覚えない");
+            h.assertTrue(husk.getHealth() == max, "砲が向く前に撃った");
+        });
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(husk.getHealth() < max, "向きが合っても撃たない")).thenExecute(() -> {
+            shot[0] = true;
+            husk.discard();
+        }).thenWaitUntil(() -> h.assertTrue(t.clientTarget() == -1, "敵がいなくなっても狙ったまま")).thenExecute(() -> {
+            h.assertTrue(shot[0], "撃つ前に狙いを外した");
+            t.energy().setEnergy(0);
+        }).thenSucceed();
     }
 
     /** 空の敵の見分け: ドローン・ブレイズは空、床に立つアンドロイドは地上、足元が空いて落ちているアンドロイドは空。 */

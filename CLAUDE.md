@@ -1,3 +1,5 @@
+@AGENTS.md
+
 # Minecraft 1.20.1 branch notes
 
 This branch targets Java 17, Forge 47.4.26 and NeoForge 47.1.106. Run Gradle with Java 21; the Java 17 toolchain compiles and runs Minecraft. Always pass `-Ploader=forge` or `-Ploader=neoforge`.

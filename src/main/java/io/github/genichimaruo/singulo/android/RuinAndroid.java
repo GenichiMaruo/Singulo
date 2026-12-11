@@ -314,6 +314,13 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 防衛戦の指揮官か（背中に光の陣を出すため、クライアントへ送る）。 */
     private static final EntityDataAccessor<Boolean> RAID_BREAKER = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> RAID_COMMANDER = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.BOOLEAN);
+    /**
+     * 防衛戦の見た目の印（0.27.0。手元で描くため。保存しない）: 破砕型・振り切りの構え・指揮官の吸い取り・増援の合図。
+     * 吸い取っている間は、吸うシールド塔の位置を {@link #RAID_LINK} に入れる。
+     */
+    private static final EntityDataAccessor<Integer> RAID_FX = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<BlockPos> RAID_LINK = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.BLOCK_POS);
+    public static final int RAID_FX_BREAKER = 1, RAID_FX_SHRUG = 2, RAID_FX_DRAIN = 4, RAID_FX_CALL = 8;
     /** 武器の改造の回数（{@link AndroidUpgrades#weapon}。鞭の長さ・ビットの数などの見た目のため、手元にも送る）。 */
     private static final EntityDataAccessor<Integer> WEAPON_LEVEL = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
     /** 改良の段数（0〜6。手元で装甲の縁の色と肩の印を描くため）。 */
@@ -2186,6 +2193,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         entityData.define(ALERT, false);
         entityData.define(BATTERIES, 0);
         entityData.define(TANK_A, -1);
+        entityData.define(RAID_FX, 0);
+        entityData.define(RAID_LINK, BlockPos.ZERO);
         for (EntityDataAccessor<net.minecraft.world.item.ItemStack> d : DECOR) {
             entityData.define(d, net.minecraft.world.item.ItemStack.EMPTY);
         }
@@ -2532,6 +2541,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 破砕型にする（ビーコンが降ろすとき）。 */
     public void setRaidBreaker(boolean breaker) {
         entityData.set(RAID_BREAKER, breaker);
+        setRaidFx(RAID_FX_BREAKER, breaker);
         var resistance = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE);
         if (resistance == null) return;
         if (breaker && resistance.getModifier(RAID_BRACING) == null) {
@@ -2585,7 +2595,38 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     public void endRaidShrug() {
         raidShrugging = false;
         raidDisruptions = 0;
+        setRaidFx(RAID_FX_SHRUG, false);
     }
+
+    private void setRaidFx(int bit, boolean on) {
+        int fx = entityData.get(RAID_FX);
+        int next = on ? fx | bit : fx & ~bit;
+        if (next != fx) entityData.set(RAID_FX, next);
+    }
+
+    /** 防衛戦の見た目の印（{@link #RAID_FX_BREAKER} など。手元でも読める）。 */
+    public boolean raidFx(int bit) {
+        return (entityData.get(RAID_FX) & bit) != 0;
+    }
+
+    /** 指揮官がシールド塔を吸っている（tower はドームの中心のブロック）・やめた（null）。手元で光の線を描くため。 */
+    public void setRaidDrain(@Nullable BlockPos tower) {
+        if (tower != null && !tower.equals(entityData.get(RAID_LINK))) entityData.set(RAID_LINK, tower);
+        setRaidFx(RAID_FX_DRAIN, tower != null);
+    }
+
+    /** 吸っているシールドのドームの中心のブロック（{@link #RAID_FX_DRAIN} のときだけ意味がある）。 */
+    public BlockPos raidLink() {
+        return entityData.get(RAID_LINK);
+    }
+
+    /** 指揮官が増援の合図をしている。手元で光の輪を描くため。 */
+    public void setRaidCalling(boolean calling) {
+        setRaidFx(RAID_FX_CALL, calling);
+    }
+
+    /** 手元: 増援の合図を始めた時刻（tickCount。合図をしていなければ -1）。 */
+    public int clientCallStart = -1;
 
     /**
      * 防衛戦の部隊が妨害（ジャマー・重力井戸）を受けようとしている。受けないなら true。
@@ -2600,6 +2641,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         }
         if (++raidDisruptions >= io.github.genichimaruo.singulo.raid.RaidBreach.SHRUG_AFTER) {
             raidShrugging = true;                       // この妨害は受け、次の一撃は予告のあとで振り切る
+            setRaidFx(RAID_FX_SHRUG, true);
         }
         return false;
     }
@@ -3214,6 +3256,11 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         }
         if (GESTURE.equals(key) && level().isClientSide) {
             clientGestureStart = tickCount;
+        }
+        if (RAID_FX.equals(key) && level().isClientSide) {
+            boolean calling = raidFx(RAID_FX_CALL);
+            if (calling && clientCallStart < 0) clientCallStart = tickCount;
+            else if (!calling) clientCallStart = -1;
         }
         if (STATE.equals(key) && level().isClientSide) {
             int s = state();

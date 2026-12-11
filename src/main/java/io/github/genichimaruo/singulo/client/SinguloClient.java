@@ -47,6 +47,8 @@ public final class SinguloClient {
         modBus.addListener(JetForgeRenderer::registerModels);
         modBus.addListener(FluidCapsuleRenderer::registerModels);
         modBus.addListener(LureBeaconRenderer::registerModels);
+        modBus.addListener(DefenseDeviceRenderer::registerModels);
+        modBus.addListener(GravityWellTrapRenderer::registerModels);
         modBus.addListener(GlassWallModel::registerModels);
         modBus.addListener(StaffTipTracker::wrapModel);
         modBus.addListener(CoverModel::wrap);
@@ -79,6 +81,10 @@ public final class SinguloClient {
         MinecraftForge.EVENT_BUS.addListener(PipeSurveyRenderer::clear);
         MinecraftForge.EVENT_BUS.addListener(DiagnosticsRenderer::render);
         MinecraftForge.EVENT_BUS.addListener(DiagnosticsRenderer::hud);
+        MinecraftForge.EVENT_BUS.addListener(RaidNoticeOverlay::beforeGui);
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, true,
+                net.minecraftforge.client.event.CustomizeGuiOverlayEvent.BossEventProgress.class, RaidNoticeOverlay::bossBar);
+        MinecraftForge.EVENT_BUS.addListener(RaidNoticeOverlay::hud);
         MinecraftForge.EVENT_BUS.addListener(SkyGalaxyRenderer::onRenderStage);
         MinecraftForge.EVENT_BUS.addListener(ArsenalNotice::onLogin);
         MinecraftForge.EVENT_BUS.addListener(ArsenalNotice::onLogout);
@@ -127,6 +133,7 @@ public final class SinguloClient {
         DiagnosticsRenderer.clear();
         PipeSurveyRenderer.reset();
         GalaxyDraw.clear();
+        RaidNoticeOverlay.clear();
     }
 
     /** 型として使っている残響の欠片（バニラのアイテム）に使用回数を出す。Singulo のアイテムには説明と作り方・使い道を出す。 */
@@ -220,6 +227,13 @@ public final class SinguloClient {
         event.registerEntityRenderer(SinguloEntities.NINE_TAILS_ORB.get(), NineTailsOrbRenderer::new);
         event.registerEntityRenderer(SinguloEntities.DROP_POD.get(), DropPodRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.LURE_BEACON.get(), LureBeaconRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.BEAM_TURRET.get(), DefenseDeviceRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.ANTI_AIR_LASER_TOWER.get(),
+                DefenseDeviceRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.JAMMER_TOWER.get(),
+                DefenseDeviceRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.GRAVITY_WELL_TRAP.get(),
+                GravityWellTrapRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.FACTORY_LINE.get(),
                 FactoryLineRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.ECHO_PROJECTOR.get(),

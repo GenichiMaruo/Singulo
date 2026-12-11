@@ -16,6 +16,9 @@ import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineReport;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import io.github.genichimaruo.singulo.monitor.FactoryMonitor;
+import io.github.genichimaruo.singulo.monitor.HoloSignBlockEntity;
+import io.github.genichimaruo.singulo.monitor.StatusLampBlock;
+import io.github.genichimaruo.singulo.monitor.StatusProbe;
 import io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity;
 import io.github.genichimaruo.singulo.reactor.PenroseReactorBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
@@ -651,6 +654,8 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
                 emit(args.get(0), Values.integer(args.get(1)));
                 yield null;
             }
+            case "set_lamp" -> setLamp(level, target(args.get(0)), lampStatus(args.get(1)));
+            case "set_sign" -> setSign(level, target(args.get(0)), args);
             case "order" -> order(level, target(args.get(0)), text(args.get(1)), Values.integer(args.get(2)));
             case "order_status" -> orderStatus(level, Values.integer(args.get(0)));
             case "broadcast" -> {
@@ -925,6 +930,65 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
                 yield List.of(d);
             }
         };
+    }
+
+    // ------------------------------------------------------------------ 表示灯と看板（0.27.0）
+
+    /**
+     * 表示の状態の名前: "off"（消す）・"stop"・"idle"・"run"・"warn"。"auto" は自動に戻す（null を返す）。
+     * ほかは誤り bad_status。
+     */
+    @Nullable
+    static StatusProbe.Status lampStatus(Object v) {
+        String s = text(v).toLowerCase(java.util.Locale.ROOT);
+        return switch (s) {
+            case "auto" -> null;
+            case "off" -> StatusProbe.Status.NONE;
+            case "stop" -> StatusProbe.Status.STOP;
+            case "idle" -> StatusProbe.Status.IDLE;
+            case "run" -> StatusProbe.Status.RUN;
+            case "warn" -> StatusProbe.Status.WARN;
+            default -> throw new ProgramError("bad_status", Values.repr(v));
+        };
+    }
+
+    /** 状態表示灯の色を決める（"auto" で自動に戻す）。灯がない・読み込まれていない・守られている所は False。 */
+    private boolean setLamp(ServerLevel level, BlockPos p, @Nullable StatusProbe.Status status) {
+        if (!level.isLoaded(p)) return false;
+        BlockState state = level.getBlockState(p);
+        if (!(state.getBlock() instanceof StatusLampBlock) || !mayInteract(level, p)) return false;
+        StatusLampBlock.setManual(level, p, state, status);
+        return true;
+    }
+
+    /**
+     * ホログラム看板を書く: set_sign(p, 名前, 状態, 補足の行)。名前が None なら名前は変えない。状態を省くと表示はそのまま、
+     * "auto" で自動（付けた先の装置）に戻し、ほかの状態なら手動でその状態と補足の行を出す。set_sign(p, None) は自動に戻す。
+     * 看板がない・読み込まれていない・守られている所は False。
+     */
+    private boolean setSign(ServerLevel level, BlockPos p, List<Object> args) {
+        Object name = args.get(1);
+        if (name != null) text(name);
+        StatusProbe.Status status = null;
+        boolean release = args.size() == 2 && name == null;
+        if (args.size() >= 3) {
+            if (args.get(2) == null) {
+                status = StatusProbe.Status.NONE;
+            } else {
+                status = lampStatus(args.get(2));
+                release = status == null;
+            }
+        }
+        if (args.size() >= 4 && release) throw new ProgramError("bad_value", "set_sign");
+        String line = args.size() >= 4 && args.get(3) != null ? Values.str(args.get(3)) : "";
+        if (!level.isLoaded(p) || !(level.getBlockEntity(p) instanceof HoloSignBlockEntity sign) || !mayInteract(level, p)) return false;
+        if (name != null) sign.setText((String) name);
+        if (release) {
+            sign.releaseManual();
+        } else if (status != null) {
+            sign.setManual(status, line);
+        }
+        return true;
     }
 
     /** 作業指令台へ注文する（持ち主の名義）。受け付けたら注文の番号、断られたら None。1秒に1つ、終わっていない受付は4つまで。 */

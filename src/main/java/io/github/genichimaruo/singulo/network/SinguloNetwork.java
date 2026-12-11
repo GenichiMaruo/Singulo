@@ -10,7 +10,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 /** Versioned Forge 1.20.1 channel; handlers execute on the game thread. */
 public final class SinguloNetwork {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(Singulo.id("main"),
-            () -> "10", "10"::equals, "10"::equals);
+            () -> "11", "11"::equals, "11"::equals);
     public static void register() {
         // For these messages, consumerMainThread supplies the only handoff to the game thread.
         CHANNEL.messageBuilder(GlassesModePayload.class, 16, NetworkDirection.PLAY_TO_SERVER)
@@ -22,6 +22,9 @@ public final class SinguloNetwork {
         CHANNEL.messageBuilder(RaidLogPayload.class, 18, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(RaidLogPayload::encode).decoder(RaidLogPayload::decode)
                 .consumerMainThread((p, c) -> RaidLogPayload.handle(p)).add();
+        CHANNEL.messageBuilder(RaidNoticePayload.class, 20, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(RaidNoticePayload::encode).decoder(RaidNoticePayload::decode)
+                .consumerMainThread((p, c) -> RaidNoticePayload.handle(p)).add();
         CHANNEL.messageBuilder(ProgramWatchPayload.class, 19, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(ProgramWatchPayload::encode).decoder(ProgramWatchPayload::decode)
                 .consumerMainThread((p, c) -> ProgramWatchPayload.handle(p)).add();

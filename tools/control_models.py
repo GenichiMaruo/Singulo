@@ -205,24 +205,48 @@ def upper(on):
             'elements': upper_elements(on)}
 
 
+def auto_uv(face, frm, to):
+    """面の uv を省いたときにゲームが位置から決める uv（BlockElement と同じ式）。"""
+    return {
+        'down': [frm[0], 16 - to[2], to[0], 16 - frm[2]],
+        'up': [frm[0], frm[2], to[0], to[2]],
+        'north': [16 - to[0], 16 - to[1], 16 - frm[0], 16 - frm[1]],
+        'south': [frm[0], 16 - to[1], to[0], 16 - frm[1]],
+        'west': [frm[2], 16 - to[1], to[2], 16 - frm[1]],
+        'east': [16 - to[2], 16 - to[1], 16 - frm[2], 16 - frm[1]],
+    }[face]
+
+
+def raised_upper_elements(on, dy):
+    """上の段の部品を dy だけ上へずらす。位置から決まる uv は、ずらす前の位置（ブロックのモデルと同じ）で固定する
+    （ずらした位置のままだと v が負になり、絵の外を読んで上の灯などが消えた）。"""
+    out = []
+    for e in upper_elements(on):
+        faces = {f: ({**spec} if 'uv' in spec else {**spec, 'uv': auto_uv(f, e['from'], e['to'])}) for f, spec in e['faces'].items()}
+        out.append({**e, 'from': [e['from'][0], e['from'][1] + dy, e['from'][2]],
+                    'to': [e['to'][0], e['to'][1] + dy, e['to'][2]], 'faces': faces})
+    return out
+
+
 def item_model():
     """手に持つ形: 下の段と上の段を重ね（灯の点いた姿）、2ブロックの高さに合わせて小さくする。"""
     low = lower(True)
     tx = dict(low['textures'])
     tx.update({k: f'{MODID}:block/{v}' for k, v in upper_textures(True).items()})
+    from lab_blocks import held_display
     s = lambda k: [k, k, k]  # noqa: E731
+    elements = low['elements'] + raised_upper_elements(True, 16)
+    # 手・地面・額: 模型の中心（高さ2ブロックの真ん中）を変形の基準に合わせ、1ブロックぶんの大きさで見せる。
+    # バニラの基準は 16x16x16 の箱の中心なので、そのままでは上に偏り、三人称の傾きで手から大きく外れた
+    # 手に持つときは、画面（前の面）が視界の内側を向くよう回し（右手で y 135 度）、バニラのブロックの 0.95 倍の大きさで、
+    # 少し上へ持ち上げる（2ブロックの高さを詰めすぎない）
+    display = held_display(elements, turn=90, hand=0.95, lift=1.5)
+    display.update({
+        'gui': {'rotation': [30, 225, 0], 'translation': [0, -3, 0], 'scale': s(0.36)},
+        'head': {'rotation': [0, 0, 0], 'translation': [0, 6, 0], 'scale': s(0.5)},
+    })
     return {'parent': 'minecraft:block/block', 'ambientocclusion': False, 'gui_light': 'side', 'textures': tx,
-            'elements': low['elements'] + upper_elements(True, 16),
-            'display': {
-                'gui': {'rotation': [30, 225, 0], 'translation': [0, -3, 0], 'scale': s(0.36)},
-                'ground': {'rotation': [0, 0, 0], 'translation': [0, 1, 0], 'scale': s(0.16)},
-                'fixed': {'rotation': [0, 0, 0], 'translation': [0, -4, 0], 'scale': s(0.36)},
-                'head': {'rotation': [0, 0, 0], 'translation': [0, 6, 0], 'scale': s(0.5)},
-                'thirdperson_righthand': {'rotation': [75, 45, 0], 'translation': [0, 1, 0], 'scale': s(0.22)},
-                'thirdperson_lefthand': {'rotation': [75, 45, 0], 'translation': [0, 1, 0], 'scale': s(0.22)},
-                'firstperson_righthand': {'rotation': [0, 45, 0], 'translation': [0, -2, 0], 'scale': s(0.24)},
-                'firstperson_lefthand': {'rotation': [0, 225, 0], 'translation': [0, -2, 0], 'scale': s(0.24)},
-            }}
+            'elements': elements, 'display': display}
 
 
 def models(ctx):

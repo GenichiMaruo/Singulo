@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -28,10 +29,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * 未形成・ビーコンの耐久の危険など）は赤の速い点滅。何もつながっていなければ消える。
  * <p>ブロックエンティティは持たず、1秒ごとの予約した tick で読み直し、変わったときだけ状態を書き換える（色と明滅はモデルの絵）。
  * 付けた先が変わったときはすぐに読み直す。コンパレーターへ状態の番号（なし0・停止1・待機2・稼働3・警告4）を出す。
+ * <p>制御ターミナルの set_lamp（0.27.0）で色を決めると手動（{@link #MANUAL}）になり、付けた先を読まない。
+ * set_lamp(p, "auto") か、素手でスニークして使うと自動に戻る。手動は状態に入るので保存される（古い保存では自動）。
  */
 public class StatusLampBlock extends DirectionalBlock {
     public static final DirectionProperty FACING = DirectionalBlock.FACING;
     public static final EnumProperty<Status> STATUS = EnumProperty.create("status", Status.class);
+    /** 制御ターミナルが色を決めている（0.27.0。初めは false なので、今ある灯は自動のまま）。 */
+    public static final BooleanProperty MANUAL = BooleanProperty.create("manual");
     /** 読み直す間隔（tick）。 */
     public static final int POLL = 20;
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
@@ -47,12 +52,12 @@ public class StatusLampBlock extends DirectionalBlock {
 
     public StatusLampBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(STATUS, Status.NONE));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(STATUS, Status.NONE).setValue(MANUAL, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, STATUS);
+        builder.add(FACING, STATUS, MANUAL);
     }
 
     /** 置いた面の向きを向く（付けた先は、その反対の隣）。 */
@@ -94,15 +99,49 @@ public class StatusLampBlock extends DirectionalBlock {
     @Override
     public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moving) {
         super.neighborChanged(state, level, pos, block, from, moving);
-        if (!level.isClientSide && from.equals(target(pos, state)) && !level.getBlockTicks().hasScheduledTick(pos, this)) {
+        if (!level.isClientSide && !state.getValue(MANUAL) && from.equals(target(pos, state))
+                && !level.getBlockTicks().hasScheduledTick(pos, this)) {
             level.scheduleTick(pos, this, 1);
         }
     }
 
+    /** 手動のあいだは読まず、予約も入れない（自動に戻すときに入れ直す）。 */
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (state.getValue(MANUAL)) return;
         refresh(level, pos, state);
         level.scheduleTick(pos, this, POLL);
+    }
+
+    /**
+     * 制御ターミナルが色を決める（0.27.0）。null なら自動に戻してすぐ読み直す。変わったときだけ書き換える。
+     * 書き換えたら true（同じなら false）。
+     */
+    public static boolean setManual(Level level, BlockPos pos, BlockState state, @Nullable Status status) {
+        if (status == null) {
+            if (!state.getValue(MANUAL)) return false;
+            level.setBlock(pos, state.setValue(MANUAL, false), Block.UPDATE_ALL);
+            level.scheduleTick(pos, state.getBlock(), 1);
+            return true;
+        }
+        if (state.getValue(MANUAL) && state.getValue(STATUS) == status) return false;
+        level.setBlock(pos, state.setValue(MANUAL, true).setValue(STATUS, status), Block.UPDATE_ALL);
+        return true;
+    }
+
+    /** 素手でスニークして使うと、制御ターミナルが決めた色をやめて自動に戻す。 */
+    @Override
+    public net.minecraft.world.InteractionResult use(BlockState state, Level level, BlockPos pos,
+            net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+        if (!state.getValue(MANUAL) || !player.isShiftKeyDown() || !player.getItemInHand(hand).isEmpty()) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+        if (level instanceof ServerLevel server && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            if (!HoloSignBlock.allowed(server, pos, sp)) return net.minecraft.world.InteractionResult.PASS;
+            setManual(server, pos, state, null);
+            sp.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.singulo.status_lamp.auto"), true);
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     /** 付けた先の様子を読み、変わっていれば状態を書き換える。今の状態を返す。 */
