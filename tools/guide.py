@@ -99,11 +99,11 @@ CHAPTERS = [
          'If fluid processing stalls, check the fluid type, free tank space and tower height.'),
         ('tower', '極低温冷却塔',
          '5×5 の土台から、くびれた双曲面の塔を高さ7〜15で建てます。中心の列は熱交換コア、てっぺんは通気格子でふさぎます。'
-         'コントローラは手前の面の下から2段目の中央。高いほど速く、高さ10以上で液体ヘリウムも作れます。\n'
+         'コントローラーは手前の面の下から2段目の中央。高いほど速く、高さ10以上で液体ヘリウムも作れます。\n'
          '何も入れなくても空気から液体窒素を作ります。銅・レッドストーン・鋼板・基板・制御ユニットと液体窒素で超伝導コイルを作ります。\n'
          '熱交換コアと冷却帯は青氷の代わりに氷塊3個でも作れます。高い塔ほど速く作れますが、そのぶん毎tickの電力も増えます'
          '（液体窒素は塔の高さによらず1 mBに250 FE。材料のある加工が窒素より先に動きます）。\n'
-         '液体窒素は、空の冷媒カートリッジでコントローラを右クリックすると詰められます（冷却塔で加工しても詰まる）。'
+         '液体窒素は、空の冷媒カートリッジでコントローラーを右クリックすると詰められます（冷却塔で加工しても詰まる）。'
          '冷媒カートリッジで装置を右クリックすると注げるので、パイプがなくても運べます。',
          'Cryogenic Cooling Tower',
          'Build a waisted hyperboloid tower 7–15 high on a 5×5 base. The middle column is heat exchange cores '
@@ -117,7 +117,7 @@ CHAPTERS = [
          'Right-click a machine with a filled cartridge to pour it in, so no pipes are needed.'),
         ('accelerator', '粒子加速器とミュオン触媒',
          'まずは一辺8のリングを投影して組み、水素を送ってみましょう。四隅は収束磁石で、リング全体の4分の1以上に磁石が必要です。\n'
-         '加工が始まらなければ、コントローラがリングに接しているか、電力と出力の空きがあるかを確認します。',
+         '加工が始まらなければ、コントローラーがリングに接しているか、電力と出力の空きがあるかを確認します。',
          'Particle Accelerator and muon catalyst',
          'Start by projecting an eight-block ring and supplying it with hydrogen. Put focusing magnets at the corners and use them for at least a quarter of the ring.\n'
          'If it stalls, check that the controller touches the ring, power is available and the output has space.'),
@@ -148,7 +148,7 @@ CHAPTERS = [
     ('stage4', 'singulo:time_crystal_catalyst', '段階4 時間', 'Stage 4: Temporal', [
         ('flow', '段階4の流れ',
          '育成槽の純度が下がるときは、蓄電量だけでなく供給中の電力も見てください。要求電力の8割が目安です。\n'
-         '大型設備はコントローラにホロ投影機を使い、足元の段から順に確かめましょう。',
+         '大型設備はコントローラーにホロ投影機を使い、足元の段から順に確かめましょう。',
          'Stage 4 at a glance',
          'If purity falls in the incubator, check the incoming power as well as stored energy. Aim for at least 80% of the requested rate.\n'
          'Use the Holo Projector on a large machine’s controller and check the structure from the bottom up.'),
@@ -202,7 +202,7 @@ CHAPTERS = [
          'extraction ports and mass alarms). The central 3×3×3 is air. The core controller sits 5 blocks below '
          'the centre. Use the Holo Projector on the core controller to show the whole structure.'),
         ('ignite', '点火と運転',
-         '種を入れて「点火」を押し、10秒以内に 50 GFE をポートかコントローラに注ぎます（ホライズン・バスを推奨）。'
+         '種を入れて「点火」を押し、10秒以内に 50 GFE をポートかコントローラーに注ぎます（ホライズン・バスを推奨）。'
          '画面には点火に要る受電（既定は平均 250 MFE/t）が出ます。点火中は受電の速さと届く見込みが出るので、足りなければ配線を見直します。'
          '送電経路の上限は、その経路で容量が最も小さいケーブルで決まり、トポロジカル導線の1経路では10秒に20 GFEしか届きません。\n'
          '点火した炉心は「回収運転」で始まります。質量を480以下に保ち、Hコレクターを入れておけばH凝縮体が5分に1個できます。'
@@ -234,7 +234,7 @@ CHAPTERS = [
     ]),
     ('multiblocks', 'singulo:holo_projector', 'マルチブロック', 'Multiblocks', [
         ('projector', 'ホロ投影機の使い方',
-         'コントローラを置き、ホロ投影機で右クリックします。水色の枠には見本のブロックを置き、赤い枠は空けてください。必要数と不足数はチャットに出ます。\n'
+         'コントローラーを置き、ホロ投影機で右クリックします。水色の枠には見本のブロックを置き、赤い枠は空けてください。必要数と不足数はチャットに出ます。\n'
          '大きさを選べる設備は、投影機を持ってスニークしながら使うと見本の大きさが変わります。',
          'Using the Holo Projector',
          'Place the controller and use a Holo Projector on it. Fill cyan outlines with the indicated blocks and clear red outlines. Chat shows the required and missing quantities.\n'
@@ -691,7 +691,7 @@ for _chapter in CHAPTERS:
 # 0.15.0: 降着ジェット鍛造炉（創世炉の章のすぐあと）
 CHAPTERS.insert([c[0] for c in CHAPTERS].index('genesis') + 1, ('jet_forge', 'singulo:jet_forge_core', '降着ジェット鍛造炉', 'Accretion Jet Forge', [
     ('build', '施設を組む',
-     'コントローラの投影で土台とリングの位置を確認し、ビームの通り道と炉心の周囲は空けておきます。\n'
+     'コントローラーの投影で土台とリングの位置を確認し、ビームの通り道と炉心の周囲は空けておきます。\n'
      '材料や冷媒を運ぶときは、土台の基礎を搬入出ポートに置き換えられます。',
      'Building the forge',
      'Project the structure from its controller to position the base and rings. Keep the beam path and the space around the core clear.\n'
@@ -703,7 +703,7 @@ CHAPTERS.insert([c[0] for c in CHAPTERS].index('genesis') + 1, ('jet_forge', 'si
      'Check the required power on the controller before ignition. A forging batch needs materials, coolant and a free product slot.\n'
      'If power runs short, check stored energy and the delivery route before restoring the supply.'),
     ('ingot', 'コラプサー・インゴット',
-     'ブラックホールのジェットで鍛えた地金です。コラプサー内張り、事象の地平線倉庫、ワームホール航路標識のほか、鍛造炉の並列カセットやワームホール縫合拡張にも使います'
+     'ブラックホールのジェットで鍛えた地金です。コラプサー内張り、事象の地平線倉庫、ワームホール航路標識のほか、鍛造炉の並列カセットやワームホール縫合アップグレードにも使います'
      '（共通タグ c:ingots/collapsar・ID singulo:collapsar_ingot）。\n'
      'コラプサー・ビレットは特異点封入台で、ネザライトインゴット・縮退物質殻・ジェット凝縮体4・エキゾチック物質2・ニホニウム板2から作ります。'
      '鍛造のレシピはデータパック（type: singulo:machine、station: accretion_jet_forge）で変えたり足したりできます。',
@@ -734,6 +734,9 @@ next(c for c in CHAPTERS if c[0] == "power")[4].extend([_LIFT_PAGE, _DISPLAY_PAG
 next(c for c in CHAPTERS if c[0] == "androids")[4].append(_DOCK_PAGE)
 from drop_pod_content import GUIDE_PAGE as _DROP_POD_PAGE
 next(c for c in CHAPTERS if c[0] == "ruins")[4].append(_DROP_POD_PAGE)
+# 0.27.0 施設転写機（遺構の章の最後）
+from imprinter_content import GUIDE_PAGE as _IMPRINTER_PAGE
+next(c for c in CHAPTERS if c[0] == "ruins")[4].append(_IMPRINTER_PAGE)
 next(c for c in CHAPTERS if c[0] == "power")[4].append(_DIAGNOSTICS_PAGE)
 from upgrade_content import GUIDE_PAGE as _UPGRADE_PAGE, JAM_PAGE as _JAM_PAGE
 next(c for c in CHAPTERS if c[0] == "androids")[4].extend([_UPGRADE_PAGE, _JAM_PAGE])

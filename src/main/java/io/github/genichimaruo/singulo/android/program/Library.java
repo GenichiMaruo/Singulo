@@ -79,6 +79,9 @@ public final class Library {
         host("order", 3, 3, CONTROLLER);
         host("order_status", 1, 1, CONTROLLER);
         host("broadcast", 1, 3, CONTROLLER);
+        // 0.27.0: 状態表示灯とホログラム看板を書く
+        host("set_lamp", 2, 2, CONTROLLER);
+        host("set_sign", 2, 4, CONTROLLER);
         // 値の計算
         pure("len", 1, 1);
         pure("range", 1, 3);

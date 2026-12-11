@@ -86,7 +86,12 @@ public class HoloSignRenderer extends SnapshotBlockRenderer<HoloSignBlockEntity>
         if (!be.text().isEmpty()) {
             out.add(new Line(Component.literal(be.text()), 0xFFF0FBFF));
         }
-        if (be.mode() != HoloSignBlockEntity.MODE_LABEL && be.status() != Status.NONE) {
+        // 制御ターミナルが書いた表示（0.27.0）は、表示が「名前だけ」でも、状態がなくても補足の行があれば出す
+        boolean shown = be.manual() ? be.status() != Status.NONE || !be.line().getString().isEmpty()
+                : be.mode() != HoloSignBlockEntity.MODE_LABEL && be.status() != Status.NONE;
+        if (shown && be.status() == Status.NONE) {
+            out.add(new Line(be.line(), 0xFF000000 | statusRgb));
+        } else if (shown) {
             Component label = be.line().getString().isEmpty()
                     ? Component.translatable("gui.singulo.status_lamp." + be.status().getSerializedName())
                     : be.line();

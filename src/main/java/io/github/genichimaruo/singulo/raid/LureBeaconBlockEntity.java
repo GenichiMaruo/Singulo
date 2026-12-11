@@ -7,6 +7,7 @@ import io.github.genichimaruo.singulo.data.SavedUuids;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
+import io.github.genichimaruo.singulo.network.RaidNoticePayload;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.storage.FixedInventory;
 import java.util.ArrayList;
@@ -28,7 +29,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerBossEvent;
@@ -58,6 +58,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * 誘引ビーコン（0.25.0）。画面の枠に誘引触媒を入れて起動すると、一定の時間ごとに攻撃の波が来て、遺構の部隊が遠くへ降下ポッドで
@@ -78,12 +79,18 @@ public class LureBeaconBlockEntity extends io.github.genichimaruo.singulo.compat
     public static final int MAX_INTEGRITY = 100, REPAIR_PER_WAVE = 20;
     /** 起動してから1波目まで・波の間隔・降下の予告（tick）。 */
     public static final int FIRST_WAVE_DELAY = 100, WAVE_INTERVAL = 1200, WARN_TICKS = 200;
+    /** 戦況の知らせをボスバーの下に出しておく長さ（tick）。 */
+    public static final int NOTICE_TICKS = 80;
     /** 人数の数え方と、ボスバーを見せる範囲（ビーコンから）。 */
     public static final double PARTICIPATION = 80;
     /** 降下ポッドが落ちる距離（ビーコンから）。遠くに降りて、群れで押し寄せる。 */
     public static final double DROP_MIN = 90, DROP_MAX = 110;
     /** 落ちる場所の予告（光の柱）を見せる距離。 */
-    static final double MARKER_VIEW = 160;
+    /** 手元で描く、落ちる場所の予告（0.27.0。光の柱は LureBeaconRenderer が描く）。land はゲームの時刻。 */
+    public record Warning(Vec3 at, long land, boolean commander) {}
+    private List<Warning> clientWarnings = List.of();
+    /** 送った予告の印（変わったら送り直す）。 */
+    private long warningsSent;
     /** 同じ方向の降下の間隔（tick。一度にまとめて落ちてこないように）。 */
     static final int DROP_STAGGER = 6;
     /** 体力の倍率を部隊の個体に付ける名前（取り除くときに探せるように）。 */
@@ -713,6 +720,12 @@ public class LureBeaconBlockEntity extends io.github.genichimaruo.singulo.compat
 
     private void tick(ServerLevel level) {
         long nowTick = level.getGameTime();
+        long warnings = pending.size();
+        for (PendingDrop d : pending) warnings = warnings * 31 + d.land + Double.hashCode(d.at.x);
+        if (warnings != warningsSent) {
+            warningsSent = warnings;
+            marksDirty = true;                         // 落ちる場所の予告を送り直す（10 tick ごとにまとめて）
+        }
         if (!walls.isEmpty() && nowTick % 40 == 0) {
             walls.values().removeIf(work -> nowTick - work.lastWorked > 40);
         }
@@ -778,16 +791,32 @@ public class LureBeaconBlockEntity extends io.github.genichimaruo.singulo.compat
             incoming += size;
             room -= size;
         }
-        if (commanderWave) {
-            scheduleDrop(level, now, total - 1, arrivals, RaidWaves.ROLE_COMMANDER);
-        }
+        Vec3 commanderAt = commanderWave ? scheduleDrop(level, now, total - 1, arrivals, RaidWaves.ROLE_COMMANDER) : null;
         level.playSound(null, worldPosition, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 4.0F, 1.0F);
-        tell(level, waveMessage(incoming), false);
+        List<BlockPos> zones = new ArrayList<>();
+        for (float dir : directions) {
+            zones.add(dropZone(dir));
+        }
+        notice(level, Component.translatable("gui.singulo.lure_beacon.wave", wave, incoming), RaidNoticePayload.INFO, zones, NOTICE_TICKS + 20);
+        if (commanderWave) {
+            notice(level, Component.translatable("gui.singulo.lure_beacon.next_commander"), RaidNoticePayload.DANGER,
+                    List.of(commanderAt != null ? BlockPos.containing(commanderAt) : dropZone(directions.get((total - 1) % directions.size()))),
+                    NOTICE_TICKS + 20);
+        }
         setChanged();
     }
 
-    private void scheduleDrop(ServerLevel level, long now, int index, int arrival, int role) {
-        if (!dropsForTest) return;
+    /** 方向 dir（度）の降下帯の真ん中。知らせの矢印が指す所。 */
+    private BlockPos dropZone(float dir) {
+        Vec3 c = Vec3.atCenterOf(worldPosition);
+        double mid = (DROP_MIN + DROP_MAX) / 2;
+        return BlockPos.containing(c.x - Mth.sin(dir * Mth.DEG_TO_RAD) * mid, c.y, c.z + Mth.cos(dir * Mth.DEG_TO_RAD) * mid);
+    }
+
+    /** 降下を待ちの列に入れる。落ちる場所を返す（降下を止めた検査では null）。 */
+    @Nullable
+    private Vec3 scheduleDrop(ServerLevel level, long now, int index, int arrival, int role) {
+        if (!dropsForTest) return null;
         boolean commander = role == RaidWaves.ROLE_COMMANDER;
         float dir = directions.get(index % directions.size());
         Vec3 at = commander ? commanderLanding(level, dir) : landing(level, dir, 20);
@@ -798,6 +827,7 @@ public class LureBeaconBlockEntity extends io.github.genichimaruo.singulo.compat
         if (nth == 0 || commander) {
             level.playSound(null, at.x, at.y, at.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 6.0F, 0.6F);
         }
+        return at;
     }
 
     /** 指揮官の落ちる場所: ビーコンを覆うシールドがあれば、その縁のすぐ外。なければ、ふつうの降下帯。 */
@@ -815,6 +845,7 @@ public class LureBeaconBlockEntity extends io.github.genichimaruo.singulo.compat
         if (state == IDLE) return;
         long now = level.getGameTime();
         int n = Math.min(count, Math.max(0, RaidWaves.concurrent(participantCount(level)) - committedTroops()));
+        Vec3 first = null;
         for (int i = 0; i < n; i++) {
             Vec3 at = landing(level, dir, 15);
             if (dropsForTest) {
@@ -822,26 +853,15 @@ public class LureBeaconBlockEntity extends io.github.genichimaruo.singulo.compat
                         RaidWaves.ROLE_NORMAL, wave, new boolean[1]));
             }
             if (i == 0) {
+                first = at;
                 level.playSound(null, at.x, at.y, at.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 6.0F, 0.5F);
             }
         }
-        tell(level, Component.translatable("gui.singulo.lure_beacon.reinforce", n,
-                Component.translatable("gui.singulo.lure_beacon.dir." + RaidWaves.compass(dir))).withStyle(ChatFormatting.RED), false);
+        if (first != null) {
+            notice(level, Component.translatable("gui.singulo.lure_beacon.reinforce", n), RaidNoticePayload.DANGER,
+                    List.of(BlockPos.containing(first)), NOTICE_TICKS);
+        }
         setChanged();
-    }
-
-    /** 波の知らせ（数・方向・指揮官）。 */
-    private MutableComponent waveMessage(int incoming) {
-        MutableComponent dirs = Component.empty();
-        for (int i = 0; i < directions.size(); i++) {
-            if (i > 0) dirs.append(Component.translatable("gui.singulo.lure_beacon.dir_sep"));
-            dirs.append(Component.translatable("gui.singulo.lure_beacon.dir." + RaidWaves.compass(directions.get(i))));
-        }
-        MutableComponent line = Component.translatable("gui.singulo.lure_beacon.wave", wave, incoming, dirs);
-        if (RaidWaves.commanderWave(wave)) {
-            line.append(" ").append(Component.translatable("gui.singulo.lure_beacon.next_commander").withStyle(ChatFormatting.RED));
-        }
-        return line;
     }
 
     /** 守り切った波 n の報酬を、報酬の枠へ出す（近くの人数ぶん引く）。 */
@@ -861,9 +881,6 @@ public class LureBeaconBlockEntity extends io.github.genichimaruo.singulo.compat
             if (!level.hasChunkAt(BlockPos.containing(d.at))) {
                 continue;                               // 読み込まれていない所: 読み込まれるまで待つ
             }
-            if (now % 10 == 0 && now < d.land) {
-                marker(level, d);
-            }
             if (now >= d.land || (!d.podLaunched[0] && now >= d.land - DropPod.FALL_TICKS)) {
                 if (due == null) due = new ArrayList<>();
                 due.add(d);
@@ -878,6 +895,7 @@ public class LureBeaconBlockEntity extends io.github.genichimaruo.singulo.compat
                 d.podLaunched[0] = true;
                 if (!drone(d.role)) {
                     var pod = new DropPod(level, d.at);
+                    pod.faceToward(Vec3.atCenterOf(worldPosition));
                     if (level.addFreshEntity(pod) && !inSession(dropSession)) pod.discard();
                 }
             }
@@ -890,19 +908,6 @@ public class LureBeaconBlockEntity extends io.github.genichimaruo.singulo.compat
 
     private boolean inSession(long expected) {
         return active() && !isRemoved() && session == expected;
-    }
-
-    /** 落ちる場所の光の柱（予告）。遠く（{@link #MARKER_VIEW}）からも見えるよう、近くのプレイヤーへ距離の制限なしに送る。 */
-    private static void marker(ServerLevel level, PendingDrop d) {
-        int color = d.commander() ? 0xFF4060 : 0xFF9A50;
-        var dust = new net.minecraft.core.particles.DustParticleOptions(color, 2.4F);
-        for (ServerPlayer p : level.players()) {
-            if (p.distanceToSqr(d.at) > MARKER_VIEW * MARKER_VIEW) continue;
-            for (int i = 0; i < 16; i++) {
-                level.sendParticles(p, dust, true, false, d.at.x, d.at.y + 0.2 + i * 1.5, d.at.z, 1, 0.05, 0.1, 0.05, 0);
-            }
-            level.sendParticles(p, ParticleTypes.END_ROD, true, false, d.at.x, d.at.y + 0.1, d.at.z, 6, 0.8, 0, 0.8, 0.01);
-        }
     }
 
     private static boolean drone(int role) {
@@ -1416,6 +1421,10 @@ public class LureBeaconBlockEntity extends io.github.genichimaruo.singulo.compat
         if (be != null && be.active() && be.session == a.raidSession() && a.raidCommander()) {
             be.choices++;                               // 指揮官を倒した: 防衛素材を1つ選べる
             be.tell((ServerLevel) be.getLevel(), Component.translatable("gui.singulo.lure_beacon.commander_down").withStyle(ChatFormatting.GOLD), false);
+            if (a.raidSelf() instanceof RuinAndroid r) {        // 合図・吸い取りの途中で倒れた（目標は止まらずに消える）
+                if (r.raidFx(RuinAndroid.RAID_FX_CALL)) be.clearNotice(level, RaidCommanderGoal.callingNotice());
+                if (r.raidFx(RuinAndroid.RAID_FX_DRAIN)) be.clearNotice(level, RaidCommanderGoal.drainingNotice());
+            }
             be.giveMedicMemory(level);
             be.setChanged();
         }
@@ -1460,12 +1469,28 @@ public class LureBeaconBlockEntity extends io.github.genichimaruo.singulo.compat
         }
     }
 
-    /** 範囲の人に知らせる（actionBar なら画面の下に、そうでなければチャットに）。 */
+    /** 範囲の人に知らせる（actionBar なら画面の下に、そうでなければチャットに）。始まり・終わり・報酬のように残したい知らせだけに使う。 */
     private void tell(ServerLevel level, Component message, boolean actionBar) {
         for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, new AABB(worldPosition).inflate(PARTICIPATION))) {
             if (actionBar) p.sendOverlayMessage(message);
             else p.sendSystemMessage(message);
         }
+    }
+
+    /**
+     * 範囲の人へ、戦況の知らせをボスバーの下に ticks の間だけ出す（チャットには流さない）。targets は矢印で指す場所。
+     * tone は {@link RaidNoticePayload#INFO} などの色。
+     */
+    public void notice(ServerLevel level, Component message, int tone, List<BlockPos> targets, int ticks) {
+        RaidNoticePayload payload = new RaidNoticePayload(message, tone, targets, ticks);
+        for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, new AABB(worldPosition).inflate(PARTICIPATION))) {
+            PacketDistributor.sendToPlayer(p, payload);
+        }
+    }
+
+    /** {@link #notice} で出した知らせ（同じ文）を、時間を待たずに消す。 */
+    public void clearNotice(ServerLevel level, Component message) {
+        notice(level, message, RaidNoticePayload.INFO, List.of(), 0);
     }
 
     private void setLit(ServerLevel level, boolean lit) {
@@ -1608,7 +1633,23 @@ public class LureBeaconBlockEntity extends io.github.genichimaruo.singulo.compat
         tag.putInt("core_stage", active() ? stage : stageOf(catalyst.getStackInSlot(0)));
         tag.putInt("zone", zoneRadius);
         tag.put("marks", saveMarks());
+        net.minecraft.nbt.ListTag warn = new net.minecraft.nbt.ListTag();
+        for (PendingDrop d : pending) {
+            CompoundTag w = new CompoundTag();
+            w.putDouble("x", d.at.x);
+            w.putDouble("y", d.at.y);
+            w.putDouble("z", d.at.z);
+            w.putLong("land", d.land);
+            w.putBoolean("commander", d.commander());
+            warn.add(w);
+        }
+        tag.put("warn", warn);
         return tag;
+    }
+
+    /** クライアント: 落ちる場所の予告（光の柱を描く）。 */
+    public List<Warning> warnings() {
+        return clientWarnings;
     }
 
     @Override
@@ -1627,6 +1668,12 @@ public class LureBeaconBlockEntity extends io.github.genichimaruo.singulo.compat
         for (long l : tag.getLongArray("holograms").orElseGet(() -> new long[0])) holograms.add(BlockPos.of(l));
         if (tag.contains("core_stage")) {
             clientCoreStage = tag.getIntOr("core_stage", 0);
+            List<Warning> warn = new ArrayList<>();
+            for (Tag t : tag.getListOrEmpty("warn")) {
+                CompoundTag w = (CompoundTag) t;
+                warn.add(new Warning(new Vec3(w.getDoubleOr("x", 0), w.getDoubleOr("y", 0), w.getDoubleOr("z", 0)), w.getLongOr("land", 0L), w.getBooleanOr("commander", false)));
+            }
+            clientWarnings = List.copyOf(warn);
             return;
         }
         starter = tag.read("starter", net.minecraft.core.UUIDUtil.CODEC).isPresent() ? tag.read("starter", net.minecraft.core.UUIDUtil.CODEC).orElseThrow() : null;

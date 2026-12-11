@@ -332,7 +332,7 @@ public final class ServerConfig {
         b.push("facilityReconstruction");
         b.comment("施設再構築装置をクラフトできるか。既存の装置の使用可否には影響しない", "範囲: true / false");
         RECIPE_ENABLED_ = b.define("recipeEnabled", true);
-        b.comment("マルチプレイ、LAN公開中の施設再構築装置の使用権限。管理者のみ、全員、全員禁止のいずれか", "範囲: \"admins_only\", \"everyone\", \"disabled\"");
+        b.comment("マルチプレイ、LAN公開中の施設再構築装置と施設転写機の使用権限。管理者のみ、全員、全員禁止のいずれか", "範囲: \"admins_only\", \"everyone\", \"disabled\"");
         MULTIPLAYER_ACCESS_ = b.defineInList("multiplayerAccess", "admins_only", java.util.Arrays.asList("admins_only", "everyone", "disabled"));
         b.pop();
         b.push("transport");

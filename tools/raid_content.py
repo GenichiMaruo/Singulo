@@ -172,7 +172,7 @@ UI = {
     'gui.singulo.lure_beacon.problem.no_catalyst': ('誘引触媒を入れる', 'Insert a Lure Catalyst'),
     'gui.singulo.lure_beacon.problem.disabled': ('このサーバーでは防衛戦が無効', 'Base defense is disabled on this server'),
     'gui.singulo.lure_beacon.problem.peaceful': ('ピースフルでは防衛戦を始められない', 'A defense cannot start on Peaceful'),
-    'gui.singulo.lure_beacon.wave': ('第%s波が来る: %s体・%s', 'Wave %s incoming: %s enemies from %s'),
+    'gui.singulo.lure_beacon.wave': ('第%s波が来る: %s体', 'Wave %s incoming: %s enemies'),
     'gui.singulo.lure_beacon.next_commander': ('指揮官が来る', 'A commander is coming'),
     'gui.singulo.lure_beacon.paid': ('第%s波を守り切った。報酬%s回分をビーコンに出した', 'Wave %s held. %s reward draws added to the beacon'),
     'gui.singulo.lure_beacon.retreat': ('撤収した（第%s波まで守り切った）', 'Retreated after holding %s waves'),
@@ -241,8 +241,8 @@ UI = {
     'gui.singulo.lure_beacon.zone_machines': ('壊せる区画（半径%s）に、壊されうる機械と容器が%s個ある。壊された物は敵が持ち去り、倒すと取り返せる',
                                               '%2$s machines and containers sit inside the breakable zone (radius %1$s). '
                                               'Enemies carry off what they break; defeat them to get it back'),
-    'gui.singulo.lure_beacon.reinforce': ('増援が来る: %s体・%s', 'Reinforcements incoming: %s from %s'),
-    'gui.singulo.lure_beacon.calling': ('指揮官が増援を呼んでいる（%s）。倒すか怯ませれば止まる', 'The commander is calling reinforcements (%s). Defeat or stagger it to stop them'),
+    'gui.singulo.lure_beacon.reinforce': ('増援が来る: %s体', 'Reinforcements incoming: %s'),
+    'gui.singulo.lure_beacon.calling': ('指揮官が増援を呼んでいる。倒すか怯ませれば止まる', 'The commander is calling reinforcements. Defeat or stagger it to stop them'),
     'gui.singulo.lure_beacon.call_stopped': ('指揮官の合図を止めた', 'The commander\'s call was interrupted'),
     'gui.singulo.lure_beacon.draining': ('指揮官がシールドの電力を吸っている。外へ出て止めよう', 'The commander is draining the shield. Go out and stop it'),
     'gui.singulo.lure_beacon.shield_down': ('シールドの電力が尽きた。%s秒間守りが切れる', 'The shield ran dry and is down for %s s'),
@@ -259,15 +259,6 @@ UI = {
     'gui.singulo.defense_device.crowded': ('防衛戦の過密: 同じ設備 %s/%s 台、消費電力 ×%s', 'Defense overcrowded: %s/%s of this device, power use ×%s'),
     'gui.singulo.lure_beacon.report.enemies': ('出ている敵 %s', 'Enemies out: %s'),
     'gui.singulo.lure_beacon.report.next': ('次の波まで %s秒', 'Next wave in %s s'),
-    'gui.singulo.lure_beacon.dir_sep': ('・', ', '),
-    'gui.singulo.lure_beacon.dir.0': ('南', 'south'),
-    'gui.singulo.lure_beacon.dir.1': ('南西', 'southwest'),
-    'gui.singulo.lure_beacon.dir.2': ('西', 'west'),
-    'gui.singulo.lure_beacon.dir.3': ('北西', 'northwest'),
-    'gui.singulo.lure_beacon.dir.4': ('北', 'north'),
-    'gui.singulo.lure_beacon.dir.5': ('北東', 'northeast'),
-    'gui.singulo.lure_beacon.dir.6': ('東', 'east'),
-    'gui.singulo.lure_beacon.dir.7': ('南東', 'southeast'),
 }
 
 # 段階ごとの報酬表（1回引くと1つ出る）。その段階の遺構で手に入る素材（ボスの素材は入れない: ボスを倒さずに大量に集まると、

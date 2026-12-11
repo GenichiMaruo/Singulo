@@ -138,6 +138,7 @@ public class HoloSignBlock extends Block implements EntityBlock {
             return InteractionResult.CONSUME;      // 手元で編集画面を開いた
         }
         sign.setText("");
+        sign.releaseManual();
         sp.sendOverlayMessage(Component.translatable("message.singulo.holo_sign.cleared"));
         server.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.25F, 1.5F);
         return InteractionResult.SUCCESS;

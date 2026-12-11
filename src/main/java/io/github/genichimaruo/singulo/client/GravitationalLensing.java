@@ -150,6 +150,12 @@ public final class GravitationalLensing {
         SOURCES.add(new Source(pos, radius, strength, Math.max(region, radius * 1.2F), LensType.BLACK_HOLE, null));
     }
 
+    /** Opt a diskless world lens into the shared translucent-terrain compositor. */
+    static void addTerrainLens(Vec3 pos, float radius, float strength, float region) {
+        if (shadowPass()) return;
+        SOURCES.add(new Source(pos, radius, strength, Math.max(region, radius * 1.2F), LensType.BLACK_HOLE, null, null, true));
+    }
+
     /** Queue one lens; false tells the caller to draw its own fallback core and disk mesh. */
     static boolean addBlackHole(Vec3 pos, float radius, float simpleRadius, float strength, float region,
                                 Vec3 diskNormal, float inner, float outer, float beaming, float brightness, float swirl) {

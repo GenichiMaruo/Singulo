@@ -1,0 +1,40 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 5,
+  "time": 600,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": "singulo:facility_imprinter_4",
+      "count": 1
+    },
+    {
+      "ingredient": "singulo:hawking_condensate",
+      "count": 3
+    },
+    {
+      "ingredient": "singulo:quantum_computing_module",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:exotic_matter",
+      "count": 4
+    },
+    {
+      "ingredient": "#c:plates/steel",
+      "count": 4
+    }
+  ],
+  "shape": [
+    "  B  ",
+    " CDC ",
+    "BDADB",
+    " EDE ",
+    " E E "
+  ],
+  "result": {
+    "id": "singulo:facility_imprinter_5",
+    "count": 1
+  }
+}

@@ -1,5 +1,5 @@
-// 0.26.0 showcase world (every addition placed and running). Run GameTests first: the world reuses the superflat
-// build/gametest/gametestserver/gametestworld/level.dat. The world is run/saves/Singulo-0.26.0-Showcase (delete the folder to rebuild).
+// 0.27.0 showcase world (the additions placed and running). Run GameTests first for 26.1.2 superflat settings.
+// This creates run/saves/Singulo-0.27.0-Showcase. Existing worlds are not reseeded.
 //
 //   Build it without opening the game (a dedicated server builds it for the dev player "Dev", saves and stops):
 //     gradlew --no-configuration-cache -I tools/review/showcase.gradle runServer -PserverDir=build/showcase-server
@@ -10,14 +10,18 @@ allprojects {
         if (!plugins.hasPlugin('net.neoforged.moddev')) return
         def runDir = file('run')
         def savesDir = new File(runDir, 'saves')
-        def worldName = 'Singulo-0.26.0-Showcase'
+        def worldName = 'Singulo-0.27.0-Showcase'
         sourceSets.main.java.srcDir(file('tools/review/showcase-src'))
         def seedWorld = {
             def world = new File(savesDir, worldName)
             if (!new File(world, 'level.dat').isFile()) {
-                def metadata = file('build/gametest/gametestserver/gametestworld/level.dat')
-                if (!metadata.isFile()) throw new GradleException('Run GameTests first to produce ' + metadata)
-                project.copy { from metadata; into world }
+                def seed = file('build/gametest/gametestserver/gametestworld')
+                def metadata = new File(seed, 'level.dat')
+                def settings = 'data/minecraft/world_gen_settings.dat'
+                if (!metadata.isFile() || !new File(seed, settings).isFile()) {
+                    throw new GradleException('Run GameTests first to create 26.1.2 superflat world metadata')
+                }
+                project.copy { from seed; include 'level.dat', settings; into world }
             }
         }
         neoForge.runs.client {

@@ -53,8 +53,28 @@ def overlap(r1, r2):
     return min(r1[2], r2[2]) - max(r1[0], r2[0]) > EPS and min(r1[3], r2[3]) - max(r1[1], r2[1]) > EPS
 
 
+def check_lure_beacon_textures(model_root):
+    """The same generated beacon models are used by the standard and HD packs."""
+    models = ('block/lure_beacon', 'block/lure_beacon_on', 'block/lure_beacon_core',
+              *(f'block/lure_beacon_core_{tier}' for tier in range(2, 6)), 'item/lure_beacon')
+    textures = set()
+    for name in models:
+        model = json.loads((model_root / f'{name}.json').read_text(encoding='utf-8'))
+        for value in model.get('textures', {}).values():
+            if value.startswith('singulo:block/lure_beacon_'):
+                textures.add(value.removeprefix('singulo:'))
+    pack_roots = {
+        'standard': model_root.parent,
+        'HD': model_root.parents[2] / 'resourcepacks' / 'singulo_hd' / 'assets' / 'singulo',
+    }
+    return [f'誘引ビーコン: {quality} のテクスチャがない textures/{path}.png'
+            for quality, root in pack_roots.items()
+            for path in sorted(textures)
+            if not (root / 'textures' / f'{path}.png').is_file()]
+
+
 def main():
-    problems = []
+    problems = check_lure_beacon_textures(ROOT)
     for path in sorted(ROOT.rglob('*.json')):
         model = json.loads(path.read_text(encoding='utf-8'))
         els = model.get('elements')

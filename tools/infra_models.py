@@ -197,6 +197,24 @@ def holo_sign():
     return model(tx, els, 'raid_panel')
 
 
+def holo_sign_display():
+    """手に持つ形: バニラの看板（item/generated の板）と同じ持ち方で、表（光る面）が見えるようにする。
+
+    バニラの板は表が south を向く。看板の表は north なので、それぞれの回転の前に y 軸で 180 度回したのと同じ角度にする
+    （Rz(θ)・Ry(180) = Ry(180)・Rz(-θ)）。奥に寄った薄い板は、中心が変形の基準に来るよう平行移動を足す。持ち物欄はブロックの見え方のまま。
+    """
+    from lab_blocks import centered_view, held_display
+    els = holo_sign()['elements']
+    tp = centered_view(els, [0, 180, 0], 0.55, (0, 3, 1))
+    fp = centered_view(els, [0, 90, -25], 0.68, (1.13, 3.2, 1.13))
+    return {'gui': held_display(els)['gui'],
+            'ground': centered_view(els, [0, 0, 0], 0.5, (0, 2, 0)),
+            'fixed': centered_view(els, [0, 0, 0], 1.0),
+            'head': centered_view(els, [0, 0, 0], 1.0, (0, 13, 7)),
+            'thirdperson_righthand': tp, 'thirdperson_lefthand': tp,
+            'firstperson_righthand': fp, 'firstperson_lefthand': fp}
+
+
 def models(ctx):
     import art16
     write = ctx['write_json']
@@ -240,4 +258,4 @@ def models(ctx):
     write(assets / 'blockstates' / 'holo_sign.json', {'variants': {
         f'facing={f}': {'model': f'{MODID}:block/holo_sign', **({'y': r} if r else {})}
         for f, r in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}})
-    write(assets / 'models' / 'item' / 'holo_sign.json', {'parent': f'{MODID}:block/holo_sign'})
+    write(assets / 'models' / 'item' / 'holo_sign.json', {'parent': f'{MODID}:block/holo_sign', 'display': holo_sign_display()})
