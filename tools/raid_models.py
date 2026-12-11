@@ -369,32 +369,49 @@ def model(textures, elements, particle):
     return {'parent': 'minecraft:block/block', 'ambientocclusion': False, 'textures': t, 'elements': elements}
 
 
-def turret(on):
-    """粒子ビーム砲台: 縞の縁の台座、回転台、砲の頭（左右の放熱板、上の照準のドーム）、前を向く2本の砲身と光るレンズ。"""
+def turret_parts(on):
+    """粒子ビーム砲台（0.27.0 で動くように組み直した）。部品ごとの立体の箱:
+    base は台座（縞の縁と台の輪。ブロックの向きで回る）、head は首を振る頭（回転台・放熱板・照準のドーム・後ろの重り。
+    (8, *, 8) を軸に y で回る）、barrels は上下に振る2本の砲身（防盾・制退器・光るレンズ。(8, 9.5, 4.5) を軸に x で回る）。"""
     tx = {'panel': 'raid_panel', 'dark': 'raid_dark', 'hazard': 'raid_hazard', 'vent': 'raid_vent',
           'lens': 'raid_lens' if on else 'raid_lens_off', 'glow': 'raid_glow_cyan' if on else 'raid_glow_cyan_off'}
-    els = [
+    base = [
         box((1, 0, 1), (15, 3, 15), 'panel', per_face={'north': 'hazard', 'east': 'hazard', 'south': 'hazard', 'west': 'hazard'}),
-        box((3, 3, 3), (13, 5, 13), 'dark'),
-        box((4, 5, 4), (12, 6.5, 12), 'panel'),                       # 回転台
-        box((3, 6.5, 4), (13, 12, 13), 'panel', per_face={'east': 'vent', 'west': 'vent'}),   # 砲の頭
-        box((2, 7.5, 6), (3, 11, 11), 'vent'),                        # 放熱板
-        box((13, 7.5, 6), (14, 11, 11), 'vent'),
-        box((6, 12, 7), (10, 13.5, 11), 'dark', per_face={'north': 'glow'}),   # 照準のドーム
-        box((4.5, 8, 0.5), (7.5, 11, 4), 'dark'),                     # 砲身
-        box((8.5, 8, 0.5), (11.5, 11, 4), 'dark'),
-        box((5, 8.5, 0.3), (7, 10.5, 0.5), 'lens', faces=('north',), glow=on),
-        box((9, 8.5, 0.3), (11, 10.5, 0.5), 'lens', faces=('north',), glow=on),
-        box((5.5, 11, 1), (10.5, 11.5, 3.5), 'glow', faces=('up', 'north'), glow=on),   # 砲身の間の光の導線
+        box((3, 3, 3), (13, 5, 13), 'dark', faces=UP_SIDES),
     ]
-    return model(tx, els, 'raid_panel')
+    head = [
+        box((4, 5, 4), (12, 6.5, 12), 'panel', faces=UP_SIDES),        # 回転台
+        box((3, 6.5, 4), (13, 12, 12), 'panel', per_face={'east': 'vent', 'west': 'vent'}),   # 砲の頭
+        box((2, 7.5, 6), (3, 11, 10), 'vent'),                          # 放熱板
+        box((13, 7.5, 6), (14, 11, 10), 'vent'),
+        box((6, 12, 7), (10, 13.5, 11), 'dark', per_face={'north': 'glow'}, faces=UP_SIDES),   # 照準のドーム
+        box((5, 7, 12), (11, 11, 13.5), 'dark'),                        # 後ろの重り
+        box((6, 8, 13.5), (10, 10, 13.7), 'glow', faces=('south',), glow=on),
+    ]
+    barrels = [
+        box((4.5, 7.5, 3.5), (11.5, 11.5, 4.5), 'dark'),                # 防盾
+        box((4.8, 8.3, 1), (7.2, 10.7, 3.5), 'dark'),                   # 砲身
+        box((8.8, 8.3, 1), (11.2, 10.7, 3.5), 'dark'),
+        box((4.5, 8, 0.2), (7.5, 11, 1), 'panel'),                      # 制退器
+        box((8.5, 8, 0.2), (11.5, 11, 1), 'panel'),
+        box((5, 8.5, 0), (7, 10.5, 0.2), 'lens', faces=('north',), glow=on),
+        box((9, 8.5, 0), (11, 10.5, 0.2), 'lens', faces=('north',), glow=on),
+        box((7.2, 10.2, 1.5), (8.8, 10.7, 3.5), 'glow', faces=('up', 'north'), glow=on),   # 砲身の間の光の導線
+    ]
+    return tx, {'base': base, 'head': head, 'barrels': barrels}
 
 
-def jammer(on):
-    """待ち伏せジャマー塔: 台座、細る胴、光る巻き線の帯2本、帆柱、十字の放射腕、てっぺんの発信球。"""
+def turret(on):
+    tx, parts = turret_parts(on)
+    return model(tx, parts['base'] + parts['head'] + parts['barrels'], 'raid_panel')
+
+
+def jammer_parts(on):
+    """待ち伏せジャマー塔: 台座、細る胴、光る巻き線の帯2本、帆柱、十字の放射腕、てっぺんの発信球（0.27.0 で動くように分けた）。
+    base は台座から帆柱まで、cross は (8, *, 8) を軸に y で回る十字の放射腕と先の発信点、orb はてっぺんの発信球（脈打って上下する）。"""
     tx = {'panel': 'raid_panel', 'dark': 'raid_dark', 'hazard': 'raid_hazard', 'coil': 'raid_coil',
           'band': 'raid_band_violet' if on else 'raid_glow_violet_off', 'orb': 'raid_glow_violet' if on else 'raid_glow_violet_off'}
-    els = [
+    base = [
         box((2, 0, 2), (14, 2.5, 14), 'panel', per_face={'north': 'hazard', 'east': 'hazard', 'south': 'hazard', 'west': 'hazard'}),
         box((4, 2.5, 4), (12, 9.5, 12), 'dark'),
         box((3, 4, 3), (13, 5.5, 13), 'band', glow=on),
@@ -402,40 +419,70 @@ def jammer(on):
         box((3, 7, 3), (13, 8.5, 13), 'band', glow=on),
         box((5, 9.5, 5), (11, 10.5, 11), 'panel'),
         box((7, 10.5, 7), (9, 15, 9), 'panel'),                        # 帆柱
-        box((3.5, 12, 7.5), (12.5, 12.8, 8.5), 'dark'),                # 放射腕（十字。重ならないよう、2本目は中を空ける）
-        box((7.5, 12, 3.5), (8.5, 12.8, 7.5), 'dark'),
-        box((7.5, 12, 8.5), (8.5, 12.8, 12.5), 'dark'),
+    ]
+    cross = [
+        box((6.8, 11.7, 6.8), (9.2, 13.1, 9.2), 'coil', faces=('north', 'east', 'south', 'west', 'up', 'down')),   # 帆柱を抱く軸受け
+        box((3.5, 12, 7.5), (6.8, 12.8, 8.5), 'dark'),                # 放射腕（十字。重ならないよう、2本目は中を空ける）
+        box((9.2, 12, 7.5), (12.5, 12.8, 8.5), 'dark'),
+        box((7.5, 12, 3.5), (8.5, 12.8, 6.8), 'dark'),
+        box((7.5, 12, 9.2), (8.5, 12.8, 12.5), 'dark'),
         box((3, 11.6, 7.2), (4, 13.2, 8.8), 'orb', glow=on),           # 腕の先の発信点
         box((12, 11.6, 7.2), (13, 13.2, 8.8), 'orb', glow=on),
         box((7.2, 11.6, 3), (8.8, 13.2, 4), 'orb', glow=on),
         box((7.2, 11.6, 12), (8.8, 13.2, 13), 'orb', glow=on),
-        box((6.5, 15, 6.5), (9.5, 16, 9.5), 'orb', glow=on),           # 発信球
     ]
-    return model(tx, els, 'raid_panel')
+    orb = [box((6.5, 15, 6.5), (9.5, 16, 9.5), 'orb', glow=on)]          # 発信球
+    return tx, {'base': base, 'cross': cross, 'orb': orb}
+
+
+def jammer(on):
+    tx, parts = jammer_parts(on)
+    return model(tx, parts['base'] + parts['cross'] + parts['orb'], 'raid_panel')
+
+
+def anti_air_parts(on):
+    """対空レーザー塔（0.26.0。0.27.0 で動くように組み直した）。部品ごとの立体の箱:
+    base は台座、yoke は首を振る架台（回転台・左右の支柱・後ろの索敵板。(8, *, 8) を軸に y で回る）、
+    gun は上下に振る発振器と空を向く2本の砲身（赤く光る帯・冷却の輪・先の赤いレンズ。(8, 8, 8) を軸に x で回る）。"""
+    tx = {'panel': 'raid_panel', 'dark': 'raid_dark', 'hazard': 'raid_hazard', 'vent': 'raid_vent',
+          'lens': 'raid_glow_red' if on else 'raid_glow_red_off', 'band': 'raid_glow_red' if on else 'raid_glow_red_off'}
+    base = [
+        box((1, 0, 1), (15, 2.5, 15), 'panel', per_face={'north': 'hazard', 'east': 'hazard', 'south': 'hazard', 'west': 'hazard'}),
+        box((3, 2.5, 3), (13, 4, 13), 'dark', faces=UP_SIDES),
+    ]
+    yoke = [
+        box((4, 4, 4), (12, 5, 12), 'panel', faces=UP_SIDES),         # 回転台
+        box((3, 5, 6), (5, 11, 10), 'panel', faces=UP_SIDES),         # 支柱
+        box((11, 5, 6), (13, 11, 10), 'panel', faces=UP_SIDES),
+        box((7, 5, 11.5), (9, 12, 12.5), 'dark', faces=UP_SIDES),     # 索敵板の柱
+        box((5.5, 12, 11.4), (10.5, 15, 12), 'dark'),                 # 索敵板
+        box((6, 12.5, 11.2), (10, 14.5, 11.4), 'band', faces=('north',), glow=on),
+    ]
+    gun = [
+        box((5.5, 6, 6), (10.5, 10, 10), 'dark', per_face={'north': 'vent', 'south': 'vent'}),   # 発振器
+        box((5.5, 7.6, 5.8), (10.5, 8.4, 6), 'band', faces=('north',), glow=on),   # 光る帯（前と後ろ）
+        box((5.5, 7.6, 10), (10.5, 8.4, 10.2), 'band', faces=('south',), glow=on),
+        box((4.8, 7.4, 7.4), (5.5, 8.6, 8.6), 'panel', faces=('north', 'south', 'up', 'down')),   # 支柱に通る軸
+        box((10.5, 7.4, 7.4), (11.2, 8.6, 8.6), 'panel', faces=('north', 'south', 'up', 'down')),
+        box((5.5, 10, 7), (7.5, 15.4, 9), 'panel', faces=UP_SIDES),   # 砲身
+        box((8.5, 10, 7), (10.5, 15.4, 9), 'panel', faces=UP_SIDES),
+        box((5.2, 11.5, 6.7), (7.8, 12.5, 9.3), 'dark'),              # 冷却の輪
+        box((8.2, 11.5, 6.7), (10.8, 12.5, 9.3), 'dark'),
+        box((5.8, 15.4, 7.3), (7.2, 16, 8.7), 'lens', faces=UP_SIDES, glow=on),
+        box((8.8, 15.4, 7.3), (10.2, 16, 8.7), 'lens', faces=UP_SIDES, glow=on),
+    ]
+    return tx, {'base': base, 'yoke': yoke, 'gun': gun}
 
 
 def anti_air(on):
-    """対空レーザー塔（0.26.0）: 縞の縁の台座、回転台、左右の支柱にはさまれた発振器（赤く光る帯）、空を向く2本の砲身と
-    先の赤いレンズ、後ろの小さな索敵板。"""
-    tx = {'panel': 'raid_panel', 'dark': 'raid_dark', 'hazard': 'raid_hazard', 'vent': 'raid_vent',
-          'lens': 'raid_glow_red' if on else 'raid_glow_red_off', 'band': 'raid_glow_red' if on else 'raid_glow_red_off'}
-    els = [
-        box((1, 0, 1), (15, 2.5, 15), 'panel', per_face={'north': 'hazard', 'east': 'hazard', 'south': 'hazard', 'west': 'hazard'}),
-        box((3, 2.5, 3), (13, 4, 13), 'dark', faces=UP_SIDES),
-        box((3, 4, 6), (5, 11, 10), 'panel', faces=UP_SIDES),                 # 支柱
-        box((11, 4, 6), (13, 11, 10), 'panel', faces=UP_SIDES),
-        box((5, 5, 5), (11, 10, 11), 'dark', per_face={'north': 'vent', 'south': 'vent'}),   # 発振器
-        box((5, 7, 4.8), (11, 7.8, 5), 'band', faces=('north',), glow=on),   # 光る帯（前と後ろ）
-        box((5, 7, 11), (11, 7.8, 11.2), 'band', faces=('south',), glow=on),
-        box((5.5, 10, 5.5), (7.5, 15, 7.5), 'panel', faces=UP_SIDES),        # 砲身
-        box((8.5, 10, 5.5), (10.5, 15, 7.5), 'panel', faces=UP_SIDES),
-        box((5.8, 15, 5.8), (7.2, 15.6, 7.2), 'lens', faces=UP_SIDES, glow=on),
-        box((8.8, 15, 5.8), (10.2, 15.6, 7.2), 'lens', faces=UP_SIDES, glow=on),
-        box((6, 10, 9.5), (10, 10.5, 10.5), 'dark', faces=UP_SIDES),          # 索敵板の台
-        box((6.5, 10.5, 9.8), (9.5, 13.5, 10.2), 'dark', faces=UP_SIDES),
-        box((7, 11, 9.6), (9, 13, 9.8), 'band', faces=('north',), glow=on),
-    ]
-    return model(tx, els, 'raid_panel')
+    tx, parts = anti_air_parts(on)
+    return model(tx, parts['base'] + parts['yoke'] + parts['gun'], 'raid_panel')
+
+
+# 動く砲台: ブロックの状態の見た目は台座だけにし、動く部品は描画（DefenseDeviceRenderer）が別のモデルとして描く
+MOVING = {'beam_turret': turret_parts, 'anti_air_laser_tower': anti_air_parts, 'jammer_tower': jammer_parts}
+# ブロックのモデルは全体のまま、描画が重ねて動かす部品
+OVERLAY_PARTS = {'gravity_well_trap': lambda armed: trap_parts(armed)}
 
 
 def wall(standing):
@@ -483,6 +530,22 @@ def trap(armed):
     return model(tx, els, 'raid_dark')
 
 
+def trap_parts(armed):
+    """重力井戸の罠の渦の羽（0.27.0）。核の上で (8, *, 8) を軸に y で回る、中心の芯と斜めに曲がる4枚の羽。
+    ブロックのモデル（trap）はそのままにして、描画（GravityWellTrapRenderer）がこれを重ねて回す。"""
+    tx = {'dark': 'raid_dark', 'tip': 'raid_glow_violet' if armed else 'raid_glow_violet_off'}
+    vanes = [box((7.2, 2.6, 7.2), (8.8, 3.6, 8.8), 'tip', faces=UP_SIDES, glow=armed)]
+    # 羽: 芯から外へ、少しずつずれて渦に見える2段の薄い板
+    for (x0, z0, x1, z1), (x2, z2, x3, z3) in (
+            ((8.8, 7.6, 10.2, 8.4), (10.2, 8.4, 11.2, 9.2)),
+            ((7.6, 5.8, 8.4, 7.2), (6.8, 4.8, 7.6, 5.8)),
+            ((5.8, 7.6, 7.2, 8.4), (4.8, 6.8, 5.8, 7.6)),
+            ((7.6, 8.8, 8.4, 10.2), (8.4, 10.2, 9.2, 11.2))):
+        vanes.append(box((x0, 2.6, z0), (x1, 2.9, z1), 'tip', faces=UP_SIDES, glow=armed))
+        vanes.append(box((x2, 2.6, z2), (x3, 2.85, z3), 'tip', faces=UP_SIDES, glow=armed))
+    return tx, {'vanes': vanes}
+
+
 UP_SIDES = ('north', 'east', 'south', 'west', 'up')
 
 BUILDERS = {'beam_turret': turret, 'jammer_tower': jammer, 'anti_air_laser_tower': anti_air, 'regenerating_armor_wall': wall,
@@ -517,11 +580,17 @@ def models(ctx):
     write(hd / 'raid_hologram.png.mcmeta', {'animation': {'frametime': 2, 'interpolate': True}})
     for iid, make in BUILDERS.items():
         for on in (False, True):
-            write(assets / 'models' / 'block' / f'{iid}{"_on" if on else ""}.json', make(on))
+            suffix = "_on" if on else ""
+            write(assets / 'models' / 'block' / f'{iid}{suffix}.json', make(on))   # 全体（持ったとき・案内の絵）
+            if iid in MOVING or iid in OVERLAY_PARTS:
+                tx, parts = (MOVING.get(iid) or OVERLAY_PARTS[iid])(on)
+                for part, els in parts.items():
+                    write(assets / 'models' / 'block' / f'{iid}_{part}{suffix}.json', model(tx, els, 'raid_panel'))
         multipart = []
         for facing, rot in FACINGS:
             for lit in ('false', 'true'):
-                m = {'model': f'{MODID}:block/{iid}{"_on" if lit == "true" else ""}'}
+                shown = f'{iid}_base' if iid in MOVING else iid
+                m = {'model': f'{MODID}:block/{shown}{"_on" if lit == "true" else ""}'}
                 if rot:
                     m['y'] = rot
                 multipart.append({'when': {'facing': facing, 'lit': lit}, 'apply': m})

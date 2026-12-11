@@ -1,5 +1,5 @@
-// 0.26.0 showcase world (every addition placed and running). Run GameTests first: the world reuses the superflat
-// build/gametest/gametestserver/gametestworld/level.dat. The world is run/saves/Singulo-0.26.0-Showcase (delete the folder to rebuild).
+// 0.27.0 showcase world (the 0.27.0 additions placed and running). Run GameTests first: the world reuses the superflat
+// build/gametest/gametestserver/gametestworld/level.dat. The world is run/saves/Singulo-0.27.0-Showcase (delete the folder to rebuild).
 //
 //   Build it without opening the game (a dedicated server builds it for the dev player "Dev", saves and stops):
 //     gradlew --no-configuration-cache -I tools/review/showcase.gradle runServer -PserverDir=build/showcase-server
@@ -10,7 +10,7 @@ allprojects {
         if (!plugins.hasPlugin('net.neoforged.moddev')) return
         def runDir = file('run')
         def savesDir = new File(runDir, 'saves')
-        def worldName = 'Singulo-0.26.0-Showcase'
+        def worldName = 'Singulo-0.27.0-Showcase'
         sourceSets.main.java.srcDir(file('tools/review/showcase-src'))
         def seedWorld = {
             def world = new File(savesDir, worldName)

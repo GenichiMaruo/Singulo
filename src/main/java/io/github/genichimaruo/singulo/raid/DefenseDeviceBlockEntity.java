@@ -41,6 +41,9 @@ import net.minecraft.world.phys.Vec3;
  *       地上の敵は撃たない（粒子ビーム砲台と役目を分ける）</li>
  * </ul>
  * 電力が1回分あるあいだ灯がつく。
+ * <p>0.27.0: 砲台と対空レーザー塔は砲を回して敵へ向ける（{@link #turn}。1 tick に回せる角度に上限がある）。サーバーが砲の向きを
+ * 回し、向きが敵に合ってから（{@link #AIM_TOLERANCE} 度以内）撃つ。クライアントは同じ決まりで砲を回して描く（狙う敵と、狙いを
+ * 変えたときのサーバーの向きを送る）。撃つたびにブロックの出来事（{@link #EVENT_FIRE}）を送り、描画がビームと着弾の光を出す。
  */
 public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.compat.LegacyBlockEntity implements io.github.genichimaruo.singulo.machine.MachineReport.Source {
     public static final int TURRET_CAPACITY = 200_000, TURRET_FE = 4_000, TURRET_INTERVAL = 20;
@@ -53,6 +56,14 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
     public static final float AA_DAMAGE = 12;
     /** 地面からこの高さより上にいる敵は、飛ぶモブでなくても空の敵とみなす（落ちている・運ばれている）。 */
     static final int AA_CLEARANCE = 3;
+    /** 1 tick に回せる角度（度）、敵がいないときに見回す速さ、撃てるとみなす向きのずれ。 */
+    public static final float TURRET_TURN = 20, AA_TURN = 36, IDLE_SWEEP = 0.7F, AIM_TOLERANCE = 6;
+    /** 砲の上下の軸の高さ（ブロックの底から。モデルの軸と同じ）。 */
+    public static final float TURRET_PIVOT_Y = 9.5F / 16, AA_PIVOT_Y = 8F / 16;
+    /** 撃った（ブロックの出来事。値は撃った敵のエンティティの番号）。 */
+    public static final int EVENT_FIRE = 1;
+    /** ジャマー塔が妨害の波を出した（ブロックの出来事。描画が衝撃波を出し、放射腕を速く回す）。 */
+    public static final int EVENT_PULSE = 2;
     static final int MAX_RECEIVE = 20_000;
 
     /** 設備の種類（保存しない。ブロックの種類で決まる）。 */
@@ -79,6 +90,24 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
     private final Kind kind;
     private final SinguloEnergyStorage energy;
     private int cooldown;
+    /** 狙っている敵のエンティティの番号（-1 = いない）。クライアントへ送る。保存しない。 */
+    private int targetId = -1;
+    /** クライアント: 最後に撃った時刻と当たった所（ワールドの座標）。描画が使う。 */
+    private long clientShotAt = Long.MIN_VALUE;
+    @Nullable
+    private Vec3 clientShotTo;
+    /** 砲の向き（度。[0] = 左右、[1] = 上下。NaN はまだ決めていない）。サーバーはこれで撃てるかを決め、保存しない。 */
+    private final float[] aim = {Float.NaN, 0};
+    /** サーバー: 追っている敵。 */
+    @Nullable
+    private Mob tracked;
+    /** クライアント: 描く砲の向きと、最後に回した時刻。 */
+    public final float[] clientAim = {Float.NaN, 0};
+    public double clientTurnedAt;
+    /** クライアント: ジャマー塔が最後に波を出した時刻（{@link Long#MIN_VALUE} = まだ）と、放射腕の回った角度（度）と、最後に回した時刻。 */
+    public long clientPulseAt = Long.MIN_VALUE;
+    public float clientSpin;
+    public double clientSpunAt = Double.NaN;
     /**
      * 防衛戦の過密の割増（0.25.0）。防衛戦をしているビーコンの {@link LureBeaconBlockEntity#DEVICE_RANGE} 以内に、同じ種類で
      * 電力の入った設備が段階の数（{@link RaidWaves#turretAllowance}・{@link RaidWaves#jammerAllowance}）より多くあると、
@@ -208,6 +237,12 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
         if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != ready) {
             level.setBlock(worldPosition, state.setValue(AbstractMachineBlock.LIT, ready), 3);
         }
+        if (kind != Kind.JAMMER) {
+            if (!ready || tracked != null && !stillValid(level, tracked)) {
+                setTarget(null);                     // 電力がない・敵を見失った: 狙いを外す
+            }
+            turn(aim, kind, worldPosition, state, tracked == null ? null : aimPoint(tracked), ready, 1);
+        }
         if (cooldown > 0) {
             cooldown--;
             return;
@@ -242,26 +277,156 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
         return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(worldPosition);
     }
 
+    /** 狙う敵を変える（変わったらクライアントへ送る）。 */
+    private void setTarget(@Nullable Mob target) {
+        tracked = target;
+        int id = target == null ? -1 : target.getId();
+        if (id != targetId && level != null) {
+            targetId = id;
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+        }
+    }
+
+    // ------------------------------------------------------------------ 砲の向き（サーバーとクライアントで同じ決まり）
+
+    /** 狙う所（敵の胴の中ほど）。 */
+    public static Vec3 aimPoint(net.minecraft.world.entity.Entity e) {
+        return e.position().add(0, e.getBbHeight() * 0.5, 0);
+    }
+
+    public static float turnSpeed(Kind kind) {
+        return kind == Kind.ANTI_AIR ? AA_TURN : TURRET_TURN;
+    }
+
+    /** 上下の向きの範囲（砲台 -20〜45 度、塔 15〜90 度）。 */
+    public static float clampPitch(Kind kind, float pitch) {
+        return kind == Kind.ANTI_AIR ? net.minecraft.util.Mth.clamp(pitch, 15, 90) : net.minecraft.util.Mth.clamp(pitch, -20, 45);
+    }
+
+    /** 休みの上下の向き（lit = 電力があって見回している）。 */
+    public static float restPitch(Kind kind, boolean lit) {
+        return kind == Kind.ANTI_AIR ? (lit ? 55 : 25) : (lit ? 0 : -10);
+    }
+
+    /** point へ砲を向ける向き（[0] = 左右、[1] = 上下。上下は範囲に収める）。左右は北（-Z）を 0 に、y で回す角度。 */
+    public static float[] anglesTo(Kind kind, BlockPos pos, Vec3 point) {
+        double dx = point.x - (pos.getX() + 0.5), dz = point.z - (pos.getZ() + 0.5);
+        double dy = point.y - (pos.getY() + (kind == Kind.ANTI_AIR ? AA_PIVOT_Y : TURRET_PIVOT_Y));
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, -dz));
+        float pitch = (float) Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+        return new float[] {yaw, clampPitch(kind, pitch)};
+    }
+
+    /**
+     * 砲を dt tick 分回す。point（狙う所）があればその方へ、なければ電力があるうちはゆっくり見回し、電力がなければ砲を下げる。
+     * a が決まっていなければ、ブロックの向きを正面にする。
+     */
+    public static void turn(float[] a, Kind kind, BlockPos pos, BlockState state, @Nullable Vec3 point, boolean lit, float dt) {
+        if (Float.isNaN(a[0])) {
+            var facing = state.hasProperty(AbstractMachineBlock.FACING) ? state.getValue(AbstractMachineBlock.FACING)
+                    : net.minecraft.core.Direction.NORTH;
+            a[0] = 180 - facing.toYRot();
+            a[1] = restPitch(kind, true);
+        }
+        float speed = turnSpeed(kind) * dt;
+        float wantYaw, wantPitch;
+        if (point != null && lit) {
+            float[] want = anglesTo(kind, pos, point);
+            wantYaw = want[0];
+            wantPitch = want[1];
+        } else if (lit) {
+            wantYaw = a[0] + IDLE_SWEEP * dt;
+            wantPitch = restPitch(kind, true);
+        } else {
+            wantYaw = a[0];
+            wantPitch = restPitch(kind, false);
+            speed *= 0.25F;
+        }
+        a[0] = net.minecraft.util.Mth.wrapDegrees(net.minecraft.util.Mth.approachDegrees(a[0], wantYaw, speed));
+        a[1] = net.minecraft.util.Mth.approach(a[1], wantPitch, speed * 0.7F);
+    }
+
+    /** 砲が point に向いているか（{@link #AIM_TOLERANCE} 度以内）。 */
+    private boolean aimedAt(Vec3 point) {
+        float[] want = anglesTo(kind, worldPosition, point);
+        return !Float.isNaN(aim[0]) && Math.abs(net.minecraft.util.Mth.degreesDifference(aim[0], want[0])) <= AIM_TOLERANCE
+                && Math.abs(aim[1] - want[1]) <= AIM_TOLERANCE;
+    }
+
+    /** 追っている敵をまだ撃てるか（生きていて、射程の中で見えている。塔は空の敵だけ）。 */
+    private boolean stillValid(ServerLevel level, Mob m) {
+        Vec3 eye = Vec3.atCenterOf(worldPosition).add(0, kind == Kind.ANTI_AIR ? 0.8 : 0.7, 0);
+        double range = kind == Kind.ANTI_AIR ? AA_RANGE : TURRET_RANGE;
+        return !m.isRemoved() && hostile(m) && m.level() == level && m.distanceToSqr(eye) <= range * range
+                && (kind != Kind.ANTI_AIR || airborne(level, m)) && visible(level, eye, m);
+    }
+
+    /** 敵を追い（新しい敵なら狙う敵を送る）、砲が向いていれば true。向いていなければ、次の tick にまた確かめる。 */
+    private boolean track(Mob target) {
+        setTarget(target);
+        return aimedAt(aimPoint(target));
+    }
+
+    /** 撃ったことを、近くのクライアントへ知らせる（ビームと着弾の光）。 */
+    private void announceShot(ServerLevel level, Mob target) {
+        level.blockEvent(worldPosition, getBlockState().getBlock(), EVENT_FIRE, target.getId());
+    }
+
+    /** クライアント: 狙っている敵のエンティティの番号（-1 = いない）。 */
+    public int clientTarget() {
+        return targetId;
+    }
+
+    /** クライアント: 最後に撃った時刻（{@link Long#MIN_VALUE} = まだ）。 */
+    public long clientShotAt() {
+        return clientShotAt;
+    }
+
+    /** クライアント: 最後に撃った弾が当たった所（ワールドの座標）。 */
+    @Nullable
+    public Vec3 clientShotTo() {
+        return clientShotTo;
+    }
+
+    @Override
+    public boolean triggerEvent(int id, int param) {
+        if (id == EVENT_PULSE) {
+            if (level != null && level.isClientSide()) clientPulseAt = level.getGameTime();
+            return true;
+        }
+        if (id != EVENT_FIRE) {
+            return super.triggerEvent(id, param);
+        }
+        if (level != null && level.isClientSide()) {
+            targetId = param;
+            clientShotAt = level.getGameTime();
+            var e = level.getEntity(param);
+            clientShotTo = e == null ? null : aimPoint(e);
+            if (clientShotTo != null) {
+                float[] want = anglesTo(kind, worldPosition, clientShotTo);   // 撃った向きに合わせる（サーバーと数度ずれていても）
+                clientAim[0] = want[0];
+                clientAim[1] = want[1];
+            }
+        }
+        return true;
+    }
+
     private void fire(ServerLevel level) {
-        Mob target = aim(level);
+        Mob target = tracked != null ? tracked : aim(level);
         if (target == null) {
             cooldown = 5;
+            return;
+        }
+        if (!track(target)) {
             return;
         }
         int spent = cost();
         energy.consume(spent);
         noteSpend(level, spent);
         cooldown = TURRET_INTERVAL;
-        Vec3 eye = Vec3.atCenterOf(worldPosition).add(0, 0.7, 0);
         Vec3 to = target.position().add(0, target.getBbHeight() * 0.5, 0);
-        Vec3 step = to.subtract(eye);
-        double len = step.length();
-        step = step.normalize();
-        for (double t = 0.6; t < len; t += 0.4) {
-            Vec3 p = eye.add(step.scale(t));
-            level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0, 0, 0, 0);
-        }
-        level.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF), to.x, to.y, to.z, 1, 0, 0, 0, 0);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, to.x, to.y, to.z, 8, 0.15, 0.15, 0.15, 0.25);
+        announceShot(level, target);
         level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.7F, 2.0F);
         RECENT_HITS.put(target, new Hit(worldPosition, level.getGameTime()));
         target.hurt(level.damageSources().magic(), TURRET_DAMAGE);
@@ -305,26 +470,22 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
     }
 
     private void fireAntiAir(ServerLevel level) {
-        Mob target = aimAntiAir(level);
+        Mob target = tracked != null ? tracked : aimAntiAir(level);
         if (target == null) {
             cooldown = 5;
+            return;
+        }
+        if (!track(target)) {
             return;
         }
         int spent = cost();
         energy.consume(spent);
         noteSpend(level, spent);
         cooldown = AA_INTERVAL;
-        Vec3 eye = Vec3.atCenterOf(worldPosition).add(0, 0.8, 0);
         Vec3 to = target.position().add(0, target.getBbHeight() * 0.5, 0);
-        Vec3 step = to.subtract(eye);
-        double len = step.length();
-        step = step.normalize();
-        var red = new net.minecraft.core.particles.DustParticleOptions(0xFF4033, 0.9F);
-        for (double t = 0.6; t < len; t += 0.5) {
-            Vec3 p = eye.add(step.scale(t));
-            level.sendParticles(red, p.x, p.y, p.z, 1, 0, 0, 0, 0);
-        }
-        level.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFFFF), to.x, to.y, to.z, 1, 0, 0, 0, 0);
+        var red = new net.minecraft.core.particles.DustParticleOptions(0xFF5933, 0.7F);
+        level.sendParticles(red, to.x, to.y, to.z, 6, 0.2, 0.2, 0.2, 0.05);
+        announceShot(level, target);
         io.github.genichimaruo.singulo.registry.SinguloSounds.playAt(level, worldPosition, "anti_air.fire", 1.0F,
                 0.95F + level.getRandom().nextFloat() * 0.1F);
         RECENT_HITS.put(target, new Hit(worldPosition, level.getGameTime()));
@@ -368,8 +529,9 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
         cooldown = JAMMER_INTERVAL;
         AndroidJam.jamFor(level, c, JAMMER_RADIUS, JAMMER_TICKS);
         level.playSound(null, worldPosition, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.BLOCKS, 0.6F, 1.8F);
-        for (int i = 0; i < 48; i++) {
-            double a = i * Math.PI * 2 / 48;
+        level.blockEvent(worldPosition, getBlockState().getBlock(), EVENT_PULSE, 0);   // 衝撃波は描画が出す（DefenseDeviceRenderer）
+        for (int i = 0; i < 16; i++) {                                                 // 波の届く縁に、少しだけ火花
+            double a = i * Math.PI * 2 / 16;
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x + Math.cos(a) * JAMMER_RADIUS, c.y, c.z + Math.sin(a) * JAMMER_RADIUS, 1, 0, 0.2, 0, 0);
         }
     }
@@ -383,6 +545,32 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        energy.setEnergy(tag.getIntOr("energy", 0));
+        if (tag.contains("energy")) {
+            energy.setEnergy(tag.getIntOr("energy", 0));
+        }
+        if (tag.contains("target")) {
+            targetId = tag.getIntOr("target", -1);          // クライアント（狙う敵と、そのときの砲の向き）
+            if (tag.contains("yaw")) {
+                clientAim[0] = tag.getFloatOr("yaw", 0);
+                clientAim[1] = tag.getFloatOr("pitch", 0);
+            }
+        }
+    }
+
+    /** クライアントへは、狙っている敵と砲の向きだけを送る。 */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("target", targetId);
+        if (!Float.isNaN(aim[0])) {
+            tag.putFloat("yaw", aim[0]);
+            tag.putFloat("pitch", aim[1]);
+        }
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 }

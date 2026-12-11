@@ -51,6 +51,8 @@ public final class SinguloClient {
         modBus.addListener(JetForgeRenderer::registerModels);
         modBus.addListener(LureBeaconRenderer::registerModels);
         modBus.addListener(FluidCapsuleRenderer::registerModels);
+        modBus.addListener(DefenseDeviceRenderer::registerModels);
+        modBus.addListener(GravityWellTrapRenderer::registerModels);
         modBus.addListener(CoverModel::wrap);
         modBus.addListener(GlassJoinModel::wrap);     // ガラスの階段に接するガラスの面
         modBus.addListener(GlassWallModel::registerModels);
@@ -88,6 +90,10 @@ public final class SinguloClient {
         NeoForge.EVENT_BUS.addListener(PipeSurveyRenderer::hud);
         NeoForge.EVENT_BUS.addListener(PipeSurveyRenderer::clear);
         NeoForge.EVENT_BUS.addListener(DiagnosticsRenderer::hud);
+        NeoForge.EVENT_BUS.addListener(RaidNoticeOverlay::beforeGui);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, true,
+                net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.BossEventProgress.class, RaidNoticeOverlay::bossBar);
+        NeoForge.EVENT_BUS.addListener(RaidNoticeOverlay::hud);
         NeoForge.EVENT_BUS.addListener(SkyGalaxyRenderer::onRenderStage);
         NeoForge.EVENT_BUS.addListener(SkyGalaxyRenderer::extract);
         NeoForge.EVENT_BUS.addListener(ArsenalNotice::onLogin);
@@ -136,6 +142,7 @@ public final class SinguloClient {
         DiagnosticsRenderer.clear();
         PipeSurveyRenderer.reset();
         GalaxyDraw.clear();
+        RaidNoticeOverlay.clear();
     }
 
     /** 型として使っている残響の欠片（バニラのアイテム）に使用回数を出す。Singulo のアイテムには説明と作り方・使い道を出す。 */
@@ -239,6 +246,13 @@ public final class SinguloClient {
         event.registerEntityRenderer(SinguloEntities.NINE_TAILS_ORB.get(), NineTailsOrbRenderer::new);
         event.registerEntityRenderer(SinguloEntities.DROP_POD.get(), DropPodRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.LURE_BEACON.get(), LureBeaconRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.BEAM_TURRET.get(), DefenseDeviceRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.ANTI_AIR_LASER_TOWER.get(),
+                DefenseDeviceRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.JAMMER_TOWER.get(),
+                DefenseDeviceRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.GRAVITY_WELL_TRAP.get(),
+                GravityWellTrapRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.FACTORY_LINE.get(),
                 FactoryLineRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.ECHO_PROJECTOR.get(),
@@ -488,7 +502,9 @@ public final class SinguloClient {
     private static void registerExtensions(RegisterClientExtensionsEvent event) {
         event.registerBlock(new SingleBlockTerrainParticles(),
                 io.github.genichimaruo.singulo.registry.SinguloBlocks.FLUID_PUMP.get(),
-                io.github.genichimaruo.singulo.registry.SinguloBlocks.LURE_BEACON.get());
+                io.github.genichimaruo.singulo.registry.SinguloBlocks.LURE_BEACON.get(),
+                // 制御ターミナル: 細かい部品の箱ごとではなく、段ごとに1ブロックぶんだけ散らす
+                io.github.genichimaruo.singulo.registry.SinguloBlocks.FACTORY_CONTROLLER.get());
         // 液体カプセル: 立体の殻の中に、詰めた液体を描く
         event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
             @Override

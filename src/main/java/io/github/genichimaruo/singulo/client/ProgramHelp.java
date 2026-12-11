@@ -92,6 +92,8 @@ final class ProgramHelp {
         fn(Category.CONTROL, "order", "console", "item", "n");
         fn(Category.CONTROL, "order_status", "id");
         fn(Category.CONTROL, "broadcast", "topic", "data", "r");
+        fn(Category.CONTROL, "set_lamp", "p", "status");
+        fn(Category.CONTROL, "set_sign", "p", "text", "status", "line");
         fn(Category.VALUE, "pos", "x", "y", "z");
         fn(Category.VALUE, "range", "start", "stop", "step");
         fn(Category.VALUE, "len", "x");
@@ -280,6 +282,25 @@ final class ProgramHelp {
                                 bad += 1
                         emit("all", min(15, bad))
                         wait(5)
+                    """, Library.CONTROLLER),
+            // 0.27.0: 看板と状態表示灯で、電力と止まった装置を見せる（p1 に看板、p2 に表示灯）
+            new Snippet("dashboard", """
+                    while True:
+                        pw = power()
+                        bad = 0
+                        for m in machines():
+                            if m.stalled:
+                                bad += 1
+                        if bad > 0:
+                            set_sign("p1", "Factory", "warn", str(bad) + " stalled")
+                            set_lamp("p2", "warn")
+                        elif pw.percent < 20:
+                            set_sign("p1", "Factory", "idle", "FE " + str(pw.percent) + "%")
+                            set_lamp("p2", "idle")
+                        else:
+                            set_sign("p1", "Factory", "run", "FE " + str(pw.percent) + "%")
+                            set_lamp("p2", "run")
+                        wait(2)
                     """, Library.CONTROLLER));
 
     private ProgramHelp() {}

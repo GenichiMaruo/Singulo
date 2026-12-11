@@ -24,7 +24,13 @@ abstract class JetCloudOrderingMixin implements JetCloudOrdering {
     @Shadow private ClientLevel level;
     @Unique private Runnable singulo$earlyCloudDraw;
 
-    @Inject(method = "renderLevel", at = {@At("HEAD"), @At("RETURN")}, require = 0)
+    @Inject(method = "renderLevel", at = @At("HEAD"), require = 0)
+    private void singulo$beginCloudFrame(CallbackInfo ci) {
+        singulo$earlyCloudDraw = null;
+        JetCloudOrdering.beginCloudFrame();
+    }
+
+    @Inject(method = "renderLevel", at = @At("RETURN"), require = 0)
     private void singulo$clearCloudDraw(CallbackInfo ci) {
         singulo$earlyCloudDraw = null;
     }
@@ -33,15 +39,17 @@ abstract class JetCloudOrderingMixin implements JetCloudOrdering {
             at = @At(value = "INVOKE",
                     target = "Lcom/mojang/blaze3d/framegraph/FramePass;executes(Ljava/lang/Runnable;)V"), require = 0)
     private void singulo$queueEarlyCloudDraw(FramePass pass, Runnable draw, Operation<Void> original) {
-        if (targets.clouds != null || level == null || level.dimension() != Level.OVERWORLD
-                || levelRenderState.customCloudsRenderer != null) {
+        if (level == null || levelRenderState.customCloudsRenderer != null) {
             original.call(pass, draw);
             return;
         }
         // Setup precedes graph execution. Keep the normal graph dependency on the main target
         // and execute this same callback exactly once, either in main or at its usual cloud pass.
-        var cloudDraw = new JetCloudOrdering.DrawOnce(draw);
-        singulo$earlyCloudDraw = cloudDraw;
+        var cloudDraw = new JetCloudOrdering.DrawOnce(() -> {
+            var target = targets.clouds == null ? net.minecraft.client.Minecraft.getInstance().getMainRenderTarget() : targets.clouds.get();
+            JetCloudOrdering.drawCloudPass(target, draw);
+        });
+        if (targets.clouds == null && level.dimension() == Level.OVERWORLD) singulo$earlyCloudDraw = cloudDraw;
         original.call(pass, cloudDraw);
     }
 

@@ -59,7 +59,9 @@ public class AndroidStationBlockEntity extends io.github.genichimaruo.singulo.co
     public static final int SLOT_WEAPON = SLOT_PRINT_UNIT + 1;
     /** プログラムカード（0.24.0）。動き方がプログラムのとき、受け持つアンドロイドがその通りに動く。古い保存と番号がずれないよう、最後に置く。 */
     public static final int SLOT_PROGRAM = SLOT_WEAPON + 1;
-    public static final int SLOTS = SLOT_PROGRAM + 1;
+    /** 装甲板（0.27.0）: 受け持つアンドロイドのうち、装甲板を積んでいないものに積む。古い保存と番号がずれないよう、最後に置く。 */
+    public static final int SLOT_PLATE = SLOT_PROGRAM + 1;
+    public static final int SLOTS = SLOT_PLATE + 1;
     /** 巡回の各地点で立ち止まる時間の選び方（秒）。 */
     public static final int[] DWELL_SECONDS = {0, 3, 5, 10, 20};
     /** 警報のレッドストーン信号を出す時間。 */
@@ -120,6 +122,9 @@ public class AndroidStationBlockEntity extends io.github.genichimaruo.singulo.co
             }
             if (slot == SLOT_WEAPON) {
                 return RuinAndroid.isWeaponModule(stack);
+            }
+            if (slot == SLOT_PLATE) {
+                return RuinAndroid.isArmorPlate(stack);
             }
             return switch (slot) {
                 case SLOT_MEMORY -> memoryKind(stack) != null;
@@ -614,7 +619,6 @@ public class AndroidStationBlockEntity extends io.github.genichimaruo.singulo.co
         };
     }
 
-    /** ストックから、アンドロイドの自己修理キットを1スタックまで補充する。 */
     /** 武装モジュールの枠のモジュールを、まだ積んでいないアンドロイドに積む。積んだら true。 */
     boolean equipWeapon(RuinAndroid android) {
         ItemStack module = items.getStackInSlot(SLOT_WEAPON);
@@ -625,7 +629,18 @@ public class AndroidStationBlockEntity extends io.github.genichimaruo.singulo.co
         return true;
     }
 
+    /** 装甲板の枠の装甲板を、まだ積んでいないアンドロイドに積む。積んだら true。 */
+    boolean equipPlate(RuinAndroid android) {
+        if (!RuinAndroid.isArmorPlate(items.getStackInSlot(SLOT_PLATE)) || !android.inventory().getItem(RuinAndroid.SLOT_PLATE).isEmpty()) {
+            return false;
+        }
+        android.inventory().setItem(RuinAndroid.SLOT_PLATE, items.extractItem(SLOT_PLATE, 1, false));
+        return true;
+    }
+
+    /** 自己修理キットをストックから1スタックまで補充し、装甲板の枠に装甲板があれば、積んでいないアンドロイドに積む（毎秒・印刷したとき）。 */
     public void refill(RuinAndroid android) {
+        equipPlate(android);
         ItemStack stock = items.getStackInSlot(SLOT_REPAIR_STOCK);
         if (stock.isEmpty()) {
             return;
@@ -916,6 +931,79 @@ public class AndroidStationBlockEntity extends io.github.genichimaruo.singulo.co
         updateSignal();
         level.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.8F, 1.6F);
         setChanged();
+    }
+
+    // ------------------------------------------------------------------ 外から入れる
+
+    /**
+     * しゃがんで手に持った物で右クリックしたときに入れる欄（入れられなければ -1）。設定の欄（許可証・巡回路・経路・プログラム）は、
+     * 権限を確かめながら画面で入れる。
+     */
+    public static int quickSlot(ItemStack stack) {
+        if (stack.isEmpty()) return -1;
+        if (memoryKind(stack) != null) return SLOT_MEMORY;
+        if (RuinAndroid.isRepairKit(stack)) return SLOT_REPAIR_STOCK;
+        if (isKit(stack)) return SLOT_KIT;
+        if (isTransferUpgrade(stack)) return SLOT_UPGRADE;
+        if (isProductionUpgrade(stack)) return SLOT_PRODUCTION;
+        if (isPrintUnit(stack)) return SLOT_PRINT_UNIT;
+        if (RuinAndroid.isWeaponModule(stack)) return SLOT_WEAPON;
+        if (RuinAndroid.isArmorPlate(stack)) return SLOT_PLATE;
+        return -1;
+    }
+
+    /** しゃがんで右クリック: 手の物を、合う欄へ入れる（画面を開かない）。入らなければ、そう知らせる。 */
+    @Override
+    public boolean useItem(ServerPlayer player, ItemStack stack, net.minecraft.world.InteractionHand hand) {
+        int slot = quickSlot(stack);
+        if (!player.isSecondaryUseActive() || slot < 0) {
+            return false;
+        }
+        if (owner == null) {
+            setOwner(player.getUUID());
+        }
+        if (!mayOperate(player)) {
+            player.sendOverlayMessage(Component.translatable("gui.singulo.android_station.locked"));
+            return true;
+        }
+        Component name = stack.getHoverName();
+        ItemStack rest = items.insertItem(slot, stack.copy(), false);
+        int moved = stack.getCount() - rest.getCount();
+        if (moved <= 0) {
+            player.sendOverlayMessage(Component.translatable("message.singulo.android_station.full", name));
+            return true;
+        }
+        if (!player.hasInfiniteMaterials()) {
+            stack.shrink(moved);
+        }
+        player.sendOverlayMessage(Component.translatable("message.singulo.android_station.inserted", name, moved));
+        level.playSound(null, worldPosition, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.8F, 1.2F);
+        return true;
+    }
+
+    /**
+     * 物から置き直したとき（防衛戦の部隊に持ち去られた・移設レンチで外した）: 覚えている枠のアンドロイドを確かめる。
+     * 生きていて、ほかのステーションに付いていない自分のアンドロイドは付け直す。見つからない枠（ステーションがない間に倒れた・
+     * 読み込まれていない）は空けて、印刷し直せるようにする（空けないと、いない個体を「出かけている」と待ち続けて印刷しない）。
+     */
+    public void reconcileUnits() {
+        if (!(level instanceof ServerLevel server)) return;
+        for (int i = 0; i < MAX_UNITS; i++) {
+            UUID id = androids[i];
+            if (id == null) continue;
+            if (server.getEntity(id) instanceof RuinAndroid a && a.isAlive() && a.isGuard() && (owner == null || owner.equals(a.owner()))
+                    && (a.orphan() || worldPosition.equals(a.home()) || !managedElsewhere(server, a))) {
+                a.link(worldPosition, mode, retreat);
+                sync(a, false);
+            } else {
+                release(id, reprintDelay());
+            }
+        }
+    }
+
+    private boolean managedElsewhere(ServerLevel server, RuinAndroid a) {
+        BlockPos home = a.home();
+        return home != null && server.getBlockEntity(home) instanceof AndroidStationBlockEntity other && other != this && other.manages(a.getUUID());
     }
 
     // ------------------------------------------------------------------ GUI

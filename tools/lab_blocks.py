@@ -63,7 +63,7 @@ def lab_tiles():
 
 
 def room_light(on):
-    """居室灯: 白い枠の中の、乳白色の灯の面（点くと暖かい白、消えると灰色）。四隅に留め具。"""
+    """ルームライト: 白い枠の中の、乳白色の灯の面（点くと暖かい白、消えると灰色）。四隅に留め具。"""
     im, d = new(rgba((236, 238, 242)))
     d.rectangle([0, 0, S - 1, S - 1], outline=rgba(SEAM))
     face = (255, 246, 222) if on else (168, 172, 180)
@@ -806,7 +806,7 @@ def models(write_json, assets):
         # 細長いので、持ち物欄では上下いっぱいに見せる
         'item_render_order': ['solid', 'glass'], 'display': held_display(held_solid + held_glass, gui_fill=16)})
     decor_models(write_json, mb, mi, bs)
-    # 居室灯（レッドストーンで点く）
+    # ルームライト（レッドストーンで点く）
     for tag, on in (('off', False), ('on', True)):
         write_json(mb / f'room_light_{tag}.json', _cube(f'room_light_{tag}', emissive=on))
     write_json(bs / 'room_light.json', {'variants': {'lit=false': {'model': f'{MODID}:block/room_light_off'},
@@ -915,48 +915,66 @@ def compress_halves(lower, upper, suffix=True):
     return out
 
 
-def held_display(elements, gui_fill=None):
+def _rot_xyz(v, r):
+    """表示の回転（rotationXYZ: Rx・Ry・Rz の順に掛かる）でベクトルを回す。"""
+    import math
+    x, y, z = v
+    for axis, deg in ((2, r[2]), (1, r[1]), (0, r[0])):
+        a = math.radians(deg)
+        co, si = math.cos(a), math.sin(a)
+        if axis == 0:
+            y, z = y * co - z * si, y * si + z * co
+        elif axis == 1:
+            x, z = x * co + z * si, -x * si + z * co
+        else:
+            x, y = x * co - y * si, x * si + y * co
+    return x, y, z
+
+
+def _bounds(elements):
+    lo = [min(e['from'][i] for e in elements) for i in range(3)]
+    hi = [max(e['to'][i] for e in elements) for i in range(3)]
+    return lo, hi
+
+
+def centered_view(elements, r, scale, t=(0, 0, 0)):
+    """1つの表示の変形。模型の実際の範囲の中心が、変形の基準（16x16x16 の箱の中心）に来るよう平行移動を足す。"""
+    lo, hi = _bounds(elements)
+    c = [(lo[i] + hi[i]) / 2 - 8 for i in range(3)]
+    off = _rot_xyz([-ci * scale for ci in c], r)
+    return {'rotation': r, 'translation': [round(t[i] + off[i], 3) for i in range(3)], 'scale': [round(scale, 4)] * 3}
+
+
+def held_display(elements, gui_fill=None, turn=0, hand=None, lift=0):
     """小さく偏った模型を、手・額・地面・持ち物欄で真ん中に見せる（バニラの block/block の向きのまま）。
+
+    turn: 手に持つときだけ、さらに y 軸で回す角度。180 で、手の中で前（north）の面がこちらを向く。
+    hand: 手に持つときの大きさの倍率（バニラのブロックに対して。省くと、長い辺が 14 画素になる大きさ）。
+    lift: 手に持つときだけ、さらに上へ持ち上げる量（画素）。
 
     バニラの変形は模型の箱（16x16x16）の中心を基準にするので、下に寄った小物は一人称で画面の外へ沈む。
     模型の実際の範囲の中心が基準に来るよう平行移動を足し、小さいものは少し大きく見せる。
     """
-    import math
-    lo = [min(e['from'][i] for e in elements) for i in range(3)]
-    hi = [max(e['to'][i] for e in elements) for i in range(3)]
+    lo, hi = _bounds(elements)
     c = [(lo[i] + hi[i]) / 2 - 8 for i in range(3)]
     grow = min(1.5, 14 / max(hi[i] - lo[i] for i in range(3)))
-
-    def rot(v, r):
-        x, y, z = v
-        for axis, deg in ((2, r[2]), (1, r[1]), (0, r[0])):       # rotationXYZ: Rx・Ry・Rz の順に掛かる
-            a = math.radians(deg)
-            co, si = math.cos(a), math.sin(a)
-            if axis == 0:
-                y, z = y * co - z * si, y * si + z * co
-            elif axis == 1:
-                x, z = x * co + z * si, -x * si + z * co
-            else:
-                x, y = x * co - y * si, x * si + y * co
-        return x, y, z
+    k_hand = grow if hand is None else hand
 
     def view(r, scale, t=(0, 0, 0), k=grow):
-        s = scale * k
-        off = rot([-ci * s for ci in c], r)
-        return {'rotation': r, 'translation': [round(t[i] + off[i], 3) for i in range(3)], 'scale': [round(s, 4)] * 3}
-    tp = view([75, 45, 0], 0.375, (0, 2.5, 0))
-    fp = view([0, 45, 0], 0.40)
+        return centered_view(elements, r, scale * k, t)
+    tp = view([75, 45 + turn, 0], 0.375, (0, 2.5 + lift, 0), k_hand)
+    fp = view([0, 45 + turn, 0], 0.40, (0, lift, 0), k_hand)
     gui_rot = [30, 225, 0]
     if gui_fill:
         # 持ち物欄の向きで見た模型の縦横を測り、長い方が gui_fill ピクセル（16 で欄いっぱい）になる大きさにする
-        corners = [rot([(hi[i] if (n >> i) & 1 else lo[i]) - 8 - c[i] for i in range(3)], gui_rot) for n in range(8)]
+        corners = [_rot_xyz([(hi[i] if (n >> i) & 1 else lo[i]) - 8 - c[i] for i in range(3)], gui_rot) for n in range(8)]
         extent = max(max(p[a] for p in corners) - min(p[a] for p in corners) for a in (0, 1))
         gui = view(gui_rot, gui_fill / extent, k=1)
     else:
         gui = view(gui_rot, 0.625, k=min(grow, 1.25))
     return {'gui': gui, 'ground': view([0, 0, 0], 0.25, (0, 3, 0)),
             'fixed': view([0, 0, 0], 0.5), 'thirdperson_righthand': tp, 'thirdperson_lefthand': tp,
-            'firstperson_righthand': fp, 'firstperson_lefthand': view([0, 225, 0], 0.40)}
+            'firstperson_righthand': fp, 'firstperson_lefthand': view([0, (225 + turn) % 360, 0], 0.40, (0, lift, 0), k_hand)}
 
 
 def decor_models(write_json, mb, mi, bs):

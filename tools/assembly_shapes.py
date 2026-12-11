@@ -203,6 +203,13 @@ DIAGRAMS = {
     'temporal_key': 'B/BAC',
     'shield_permit': 'A/B/C',
 }
+# 0.27.0 施設転写機（tools/imprinter_content.py）
+from imprinter_content import DIAGRAMS as _IMPRINTER_DIAGRAMS
+DIAGRAMS.update(_IMPRINTER_DIAGRAMS)
+# 0.27.0 制御ターミナル（tools/program_content.py）: 端末の姿。上に突き出た量子もつれ素子のアンテナ2本、その下に机のモニターの
+# 画面と、両脇で画面を動かす量子演算モジュール。まん中にニホニウム筐体の本体、その両脇に入出力の基礎回路、外側に信号を出す
+# レッドストーン。下は鋼板の支柱と台
+DIAGRAMS['factory_controller'] = 'D.D/CAC/EFBFE/G/GGG'
 
 
 def assembly_id(name):

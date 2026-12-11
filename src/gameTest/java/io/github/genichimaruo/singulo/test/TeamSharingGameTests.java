@@ -64,6 +64,38 @@ public final class TeamSharingGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "huge", batch = "facility_shield", timeoutTicks = 80)
+    public static void facilityBoundsRespectTheShieldEdge(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var core = helper.absolutePos(new BlockPos(7, 2, 2));
+        var direction = net.minecraft.core.Direction.SOUTH;
+        var shieldKind = io.github.genichimaruo.singulo.multiblock.Blueprints.Kind.SHIELD_TOWER;
+        io.github.genichimaruo.singulo.multiblock.Blueprints.layout(shieldKind, core, direction, 9)
+                .forEach((p, state) -> level.setBlockAndUpdate(p, state));
+        var shield = helper.getBlockEntity(new BlockPos(7, 2, 2), io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.class);
+        var catalyst = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(
+                io.github.genichimaruo.singulo.Singulo.id("time_crystal_catalyst"));
+        shield.catalystSlot().insertItem(0, new ItemStack(catalyst), false);
+        helper.onEachTick(() -> shield.energy().setEnergy(shield.energy().getMaxEnergyStored()));
+        var player = TestScope.player(helper);
+        var permit = permitFor(UUID.randomUUID());
+        shield.permit().setStackInSlot(0, permit);
+        helper.runAtTickTime(5, () -> {
+            helper.assertTrue(shield.protectionLevel() > 0, "Shield fixture did not start: " + shield.status());
+            var edge = shield.axis().east(io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.radius());
+            var touches = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(edge.offset(0, -9, -4), edge.offset(1, 3, 4));
+            var outside = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(edge.east(), edge.offset(2, 3, 4));
+            helper.assertTrue(io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.lockedInBox(level, touches, player),
+                    "Placement touching a shield did not respect its permit");
+            helper.assertFalse(io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.lockedInBox(level, outside, player),
+                    "Placement outside the shield was blocked");
+            io.github.genichimaruo.singulo.item.ShieldPermitItem.add(permit, player);
+            helper.assertFalse(io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.lockedInBox(level, touches, player),
+                    "A listed player could not use the facility tool");
+            helper.succeed();
+        });
+    }
+
     private static ItemStack permitFor(UUID member) {
         ItemStack permit = new ItemStack(SinguloItems.SHIELD_PERMIT.get());
         CompoundTag m = new CompoundTag();

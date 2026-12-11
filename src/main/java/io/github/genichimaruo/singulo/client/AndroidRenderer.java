@@ -116,6 +116,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
         addLayer(new MedicLayer(this));
         addLayer(new Solar(this));
         addLayer(new RaidCommanderLayer(this));          // 防衛戦の指揮官の背中の光の陣
+        addLayer(new RaidBreakerLayer(this));            // 防衛戦の破砕型の装甲
         addLayer(new Pickaxe(this));
         addLayer(new Tanks(this));
         addLayer(new Thrusters(this));
@@ -192,6 +193,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
         sparkAnchors = null;
         super.render(android, yaw, partialTick, pose, buffers, light);
         renderMoves(android, partialTick, pose, buffers);
+        AndroidRaidFx.render(android, partialTick, pose, buffers);
         if (android instanceof SparkAndroid spark) {
             SparkGear.renderFx(spark, partialTick, pose, buffers, renderCamera().rotation(), sparkAnchors);
         }

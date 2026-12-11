@@ -1,0 +1,40 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 2,
+  "time": 320,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": "singulo:data_card_observation_log",
+      "count": 1
+    },
+    {
+      "ingredient": "singulo:superconducting_coil",
+      "count": 4
+    },
+    {
+      "ingredient": "singulo:basic_circuit",
+      "count": 2
+    },
+    {
+      "ingredient": "#c:plates/steel",
+      "count": 4
+    },
+    {
+      "ingredient": "singulo:ceramic_substrate",
+      "count": 2
+    }
+  ],
+  "shape": [
+    "  A  ",
+    " CBC ",
+    "EB BE",
+    " DBD ",
+    " D D "
+  ],
+  "result": {
+    "id": "singulo:facility_imprinter_2",
+    "count": 1
+  }
+}

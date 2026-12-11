@@ -4,6 +4,14 @@ package io.github.genichimaruo.singulo.client;
 public interface JetCloudOrdering {
     void singulo$drawCloudsBeforeJet();
 
+    static void beginCloudFrame() {
+        GlowDepth.resetCloudDepth();
+    }
+
+    static void drawCloudPass(com.mojang.blaze3d.pipeline.RenderTarget target, Runnable draw) {
+        GlowDepth.captureCloudDraw(target, draw);
+    }
+
     /** The main pass may consume the draw, otherwise the vanilla cloud pass still does. */
     final class DrawOnce implements Runnable {
         private Runnable draw;

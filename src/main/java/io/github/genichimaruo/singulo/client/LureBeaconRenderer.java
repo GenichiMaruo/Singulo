@@ -31,6 +31,9 @@ import net.minecraft.world.phys.AABB;
  * 建て直しの印（壊された物の元の場所と向き）は、範囲の表示と関係なくいつも描く: 半分の大きさの見本ブロックと水色の枠。
  * どちらも地表の高さに沿って、低い光の幕で描く（下が明るく、上へ消える）。光の筋がゆっくり円を回る。
  * 地表の高さは1秒ごとに測り直す（読み込まれていない所は描かない）。
+ * <p>
+ * 落ちる場所の予告（0.27.0。これまでは粒子）: 部隊が降りてくる所に、空へ伸びる光の柱（指揮官は赤、ほかは橙）と、
+ * 着くまでの残りに合わせて縮む地面の輪。着くころほど柱が太く明るくなる。幕と柱は雲と天気のあとで描く光（{@link FxDraw#lateGlow}）。
  */
 public class LureBeaconRenderer extends SnapshotBlockRenderer<LureBeaconBlockEntity> {
     static final int INNER = 0x60D8FF, OUTER = 0xFF9A50, CORE = 0xFF3040, ZONE = 0xF0F0FF;
@@ -86,6 +89,7 @@ public class LureBeaconRenderer extends SnapshotBlockRenderer<LureBeaconBlockEnt
         }
         pose.popPose();
         drawMarks(be, pose, buffers, now + partialTick);
+        drawWarnings(be, pose, buffers, now + partialTick);
         if (!be.preview()) return;
         Heights h = HEIGHTS.get(be);
         if (h == null || now - h.at() >= 20 || now < h.at() || h.zoneRadius() != be.zoneRadius()) {
@@ -95,12 +99,45 @@ public class LureBeaconRenderer extends SnapshotBlockRenderer<LureBeaconBlockEnt
             HEIGHTS.put(be, h);
         }
         float t = now + partialTick;
-        VertexConsumer vc = FxDraw.glow(buffers);
+        VertexConsumer vc = FxDraw.lateGlow(buffers);       // 上へ消える幕: 雲と天気のあとで描く（雲が重ならない）
         circle(pose, vc, be.getBlockPos(), (float) LureBeaconBlockEntity.DROP_MIN, h.inner(), INNER, 200, t);
         circle(pose, vc, be.getBlockPos(), (float) LureBeaconBlockEntity.DROP_MAX, h.outer(), OUTER, 150, t);
         circle(pose, vc, be.getBlockPos(), h.zoneRadius(), h.zone(), ZONE, 120, t);
         float reach = (float) RaidAssaultGoal.REACH;
         circle(pose, vc, be.getBlockPos(), reach, new int[segments(reach)], CORE, 220, t);   // 足もとの高さに平らに
+    }
+
+    /** 落ちる場所の予告の高さ（ブロック）。 */
+    private static final float PILLAR = 26;
+
+    /** 落ちる場所の予告: 空へ伸びる光の柱と、着くまでに縮む地面の輪。 */
+    private static void drawWarnings(LureBeaconBlockEntity be, PoseStack pose, MultiBufferSource buffers, float t) {
+        var warnings = be.warnings();
+        if (warnings.isEmpty()) {
+            return;
+        }
+        BlockPos origin = be.getBlockPos();
+        VertexConsumer late = FxDraw.lateGlow(buffers);
+        for (LureBeaconBlockEntity.Warning w : warnings) {
+            float left = w.land() - t;
+            if (left < -2) continue;
+            float remain = Mth.clamp(left / LureBeaconBlockEntity.WARN_TICKS, 0, 1), urgency = 1 - remain;
+            int rgb = w.commander() ? 0xFF4060 : 0xFF9A50;
+            float pulse = 0.75F + 0.25F * Mth.sin(t * (0.25F + 0.5F * urgency));
+            net.minecraft.world.phys.Vec3 base = w.at().subtract(origin.getX(), origin.getY(), origin.getZ());
+            net.minecraft.world.phys.Vec3 mid = base.add(0, PILLAR * 0.45, 0), top = base.add(0, PILLAR, 0);
+            float width = 0.3F + 0.35F * urgency;
+            int a = (int) ((110 + 100 * urgency) * pulse);
+            FxDraw.beam(pose.last(), late, base, mid, width, rgb, a);              // 下は濃く、上へ薄く
+            FxDraw.beam(pose.last(), late, mid, top, width * 0.8F, rgb, a / 3);
+            FxDraw.beam(pose.last(), late, base, mid, 0.07F + 0.06F * urgency, 0xFFFFFF, (int) (90 + 130 * urgency));
+            pose.pushPose();
+            pose.translate(base.x, base.y + 0.06, base.z);
+            float r = 0.7F + 2.6F * remain;
+            FxDraw.ring(pose.last(), late, r - 0.18F, r, rgb, (int) (200 * pulse), (int) (120 * pulse));
+            FxDraw.ring(pose.last(), late, 0.45F, 0.6F, 0xFFFFFF, (int) (140 + 100 * urgency), 60);
+            pose.popPose();
+        }
     }
 
     /** 建て直しの印: 半分の大きさの見本ブロックと、脈打つ水色の枠。 */
@@ -191,10 +228,13 @@ public class LureBeaconRenderer extends SnapshotBlockRenderer<LureBeaconBlockEnt
             double r = LureBeaconBlockEntity.DROP_MAX + 2;
             return new AABB(be.getBlockPos()).inflate(r, 64, r);
         }
-        // 印がある間は、印をすべて含む箱（視界にビーコンがなくても、印が見えていれば描く）
+        // 印と予告がある間は、それらをすべて含む箱（視界にビーコンがなくても、印や柱が見えていれば描く）
         AABB box = new AABB(be.getBlockPos());
         for (LureBeaconBlockEntity.Mark m : be.marks()) {
             box = box.minmax(new AABB(m.pos()));
+        }
+        for (LureBeaconBlockEntity.Warning w : be.warnings()) {
+            box = box.minmax(new AABB(w.at(), w.at().add(0, PILLAR, 0)).inflate(4, 0, 4));
         }
         return box.inflate(1);
     }

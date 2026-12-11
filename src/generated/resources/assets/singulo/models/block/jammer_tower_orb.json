@@ -1,0 +1,47 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "panel": "singulo:block/raid_panel",
+    "dark": "singulo:block/raid_dark",
+    "hazard": "singulo:block/raid_hazard",
+    "coil": "singulo:block/raid_coil",
+    "band": "singulo:block/raid_glow_violet_off",
+    "orb": "singulo:block/raid_glow_violet_off",
+    "particle": "singulo:block/raid_panel"
+  },
+  "elements": [
+    {
+      "from": [
+        6.5,
+        15,
+        6.5
+      ],
+      "to": [
+        9.5,
+        16,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#orb"
+        },
+        "east": {
+          "texture": "#orb"
+        },
+        "south": {
+          "texture": "#orb"
+        },
+        "west": {
+          "texture": "#orb"
+        },
+        "up": {
+          "texture": "#orb"
+        },
+        "down": {
+          "texture": "#orb"
+        }
+      }
+    }
+  ]
+}

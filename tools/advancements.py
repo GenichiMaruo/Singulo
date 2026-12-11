@@ -33,7 +33,7 @@ ADVANCEMENTS = [
     ('compressor', 'thermo', 'compressor', 'task', ('item', 'compressor'), 1,
      'すべては質量', '圧縮機を作る。質量モードで何でも固められる', 'Everything Is Mass', 'Build a compressor'),
     ('projector', 'circuit', 'holo_projector', 'task', ('item', 'holo_projector'), 1,
-     '設計図は光で', 'ホロ投影機を作る。コントローラに使うと形が見える', 'Blueprints of Light',
+     '設計図は光で', 'ホロ投影機を作る。コントローラーに使うと形が見える', 'Blueprints of Light',
      'Make a holo projector and use it on a controller'),
     ('archive', 'compressor', 'archive_terminal', 'task', ('item', 'archive_terminal'), 1,
      '旧文明の端末', 'アーカイブ端末を作る', 'Ancient Terminal', 'Build an archive terminal'),

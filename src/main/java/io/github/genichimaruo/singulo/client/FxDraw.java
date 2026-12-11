@@ -12,9 +12,17 @@ import org.joml.Quaternionf;
 
 /** 光る輪・黒い球・光の玉・ビームを描く小さな道具（すべて白いテクスチャに頂点の色を付けて描く）。 */
 final class FxDraw {
-    /** 光の描き方（足し合わせの半透明。深度は書かない）の入れ物。 */
+    /**
+     * 光の入れ物（半透明。ブロックエンティティのあとで遠い順に描き、明るい所だけ深度を書く）。淡い所は、あとから描く雲に上書きされる:
+     * 空を背にする光・淡く消えていく光は {@link #lateGlow} にする。
+     */
     static com.mojang.blaze3d.vertex.VertexConsumer glow(net.minecraft.client.renderer.MultiBufferSource buffers) {
         return GlowDepth.of(buffers, WHITE);
+    }
+
+    /** 雲と天気のあとで描く光の入れ物（半透明。深度は書かず、固体と雲の奥行きと比べる。{@link GlowDepth#late}）。 */
+    static com.mojang.blaze3d.vertex.VertexConsumer lateGlow(net.minecraft.client.renderer.MultiBufferSource buffers) {
+        return GlowDepth.late(buffers);
     }
 
     /** +Z を dir に向ける回転。 */
