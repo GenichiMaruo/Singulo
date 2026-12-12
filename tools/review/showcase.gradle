@@ -1,5 +1,5 @@
-// 0.27.0 showcase world (the 0.27.0 additions placed and running). Run GameTests first: the world reuses the superflat
-// build/gametest/world/level.dat. The world is run/saves/Singulo-0.27.0-Showcase (delete the folder to rebuild).
+// 0.28.0 construction showcase. Run GameTests first to get a superflat build/gametest/world/level.dat.
+// Move run/saves/Singulo-0.28.0-Showcase out of saves to build another copy.
 //
 //   Build it without opening the game (a dedicated server builds it for the dev player "Dev", saves and stops):
 //     gradlew --no-configuration-cache -I tools/review/showcase.gradle runServer -PserverDir=build/showcase-server
@@ -10,42 +10,46 @@ allprojects {
         if (!plugins.hasPlugin('net.neoforged.moddev')) return
         def runDir = file('run')
         def savesDir = new File(runDir, 'saves')
-        def worldName = 'Singulo-0.27.0-Showcase'
-        sourceSets.main.java.srcDir(file('tools/review/showcase-src'))
-        def seedWorld = {
-            def world = new File(savesDir, worldName)
-            if (!new File(world, 'level.dat').isFile()) {
-                def metadata = file('build/gametest/world/level.dat')
-                if (!metadata.isFile()) throw new GradleException('Run GameTests first to produce ' + metadata)
-                project.copy { from metadata; into world }
-            }
+        def worldName = 'Singulo-0.28.0-Showcase'
+        def world = new File(savesDir, worldName)
+        def showcase = sourceSets.create('showcase') {
+            java.srcDir(file('tools/review/showcase-src'))
+            compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+            runtimeClasspath += sourceSets.main.runtimeClasspath
+        }
+        neoForge.mods.getByName(project.mod_id).modSourceSets.set([sourceSets.main, showcase])
+        def seedWorld = tasks.register('seedShowcase', JavaExec) {
+            dependsOn(showcase.classesTaskName)
+            onlyIf { !new File(world, 'level.dat').isFile() }
+            classpath = showcase.runtimeClasspath
+            mainClass = 'io.github.genichimaruo.singulo.android.ShowcaseSeed'
+            args file('build/gametest/world/level.dat').absolutePath, world.absolutePath
         }
         neoForge.runs.client {
-            systemProperty 'singulo.showcase', 'true'
+            systemProperty 'singulo.showcase.world', world.absolutePath
             programArgument '--quickPlaySingleplayer'
             programArgument worldName
         }
         neoForge.runs.server {
-            systemProperty 'singulo.showcase', 'true'
+            systemProperty 'singulo.showcase.world', world.absolutePath
             systemProperty 'singulo.showcase.build', 'true'
-            programArgument '--nogui'
             programArgument '--universe'
             programArgument savesDir.absolutePath
             programArgument '--world'
             programArgument worldName
         }
-        tasks.named('runClient').configure { doFirst { seedWorld() } }
+        tasks.named('runClient').configure { dependsOn(seedWorld) }
         tasks.named('runServer').configure {
+            dependsOn(seedWorld)
             doFirst {
                 if (!project.hasProperty('serverDir')) {
                     throw new GradleException('Pass -PserverDir=build/showcase-server (keeps the server files out of run/)')
                 }
-                seedWorld()
                 def dir = file(project.property('serverDir'))
                 dir.mkdirs()
                 new File(dir, 'eula.txt').text = 'eula=true\n'
                 def props = new File(dir, 'server.properties')
-                if (!props.isFile()) props.text = 'online-mode=false\nserver-port=25599\nspawn-protection=0\nmax-players=1\n'
+                if (!props.isFile()) props.text = 'online-mode=false\nserver-ip=127.0.0.1\nserver-port=25599\nspawn-protection=0\nmax-players=1\n'
             }
         }
     }
