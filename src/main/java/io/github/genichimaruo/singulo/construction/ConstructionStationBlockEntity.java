@@ -1,0 +1,1332 @@
+package io.github.genichimaruo.singulo.construction;
+
+import com.mojang.authlib.GameProfile;
+import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.drone.ConstructionAirlift;
+import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
+import io.github.genichimaruo.singulo.machine.MachineReport;
+import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+import io.github.genichimaruo.singulo.machine.SyncedInts;
+import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.registry.SinguloItems;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.items.wrapper.RangedWrapper;
+
+/** 設計図、施工予約、受取口と昇降路を共有する。各設置先は護衛が選び、現物は ConstructionMaterials が管理。 */
+public class ConstructionStationBlockEntity extends BlockEntity implements MenuProvider, MachineReport.Source {
+    public static final int CAPACITY = 1_000_000, SLOTS = 19, COST = 200;
+    private static final int FLIGHT_COST = 1_000, CREW = 3, RANGE = 16;
+    public enum Status { IDLE, WAITING, MISSING, BUILDING, BLOCKED, POWER, UNLOADED, RETURNING, PROTECTED, FINISHED, READY, PAUSED;
+        public Component text() {
+            return Component.translatable("gui.singulo.construction." + name().toLowerCase(java.util.Locale.ROOT));
+        }
+    }
+    public enum Action { PICKUP, PLACE, RETURN, WAIT, RISE }
+    public record Instruction(Action action, BlockPos stand, BlockPos target) {}
+
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, 32_000, 0, this::setChanged);
+    private final ItemStackHandler inventory = new ItemStackHandler(SLOTS) {
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            if (slot == 0) return !active() && stack.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+            // 持ち運び用データや収納入りブロックを建材にしない。
+            return stack.getItem() instanceof BlockItem && stack.getComponentsPatch().isEmpty();
+        }
+
+        @Override
+        protected void onContentsChanged(int slot) {
+            if (slot == 0 && !active()) {
+                done = 0;
+                missing.clear();
+                problem = null;
+                status = Status.IDLE;
+                layer = height = offset = 0;
+                plan = null;
+                refreshStorage = 0;
+            }
+            setChanged();
+        }
+    };
+    private final IItemHandler input = new RangedWrapper(inventory, 1, SLOTS) {
+        @Override public ItemStack extractItem(int slot, int amount, boolean simulate) { return ItemStack.EMPTY; }
+    };
+    private UUID owner;
+    private ConstructionPlan plan;
+    @Nullable private AABB syncedBounds;
+    private int layer, height, done, offset;
+    private ConstructionZones zones;
+    private boolean reschedule;
+    private boolean running, canceling, transitioning, pausing, paused, dismantling;
+    private boolean automatic = true;
+    private final Set<UUID> selected = new LinkedHashSet<>();
+    private Status status = Status.IDLE;
+    private BlockPos problem;
+    private final Map<Block, Integer> missing = new LinkedHashMap<>();
+    private Map<Block, Integer> adjacent = Map.of();
+    private long refreshStorage;
+    private final Set<BlockPos> floor = new LinkedHashSet<>();
+    private Iterator<BlockPos> paving;
+    private final Set<UUID> crew = new LinkedHashSet<>();
+    private final Map<UUID, Instruction> steps = new HashMap<>();
+    private final Set<UUID> needSupply = new HashSet<>();
+    private final Map<UUID, Long> lastActive = new HashMap<>();
+    private final Map<UUID, Long> nextPickup = new HashMap<>();
+    private record Failure(Status reason, long until) {}
+    private final Map<BlockPos, Failure> failures = new LinkedHashMap<>();
+    private final ConstructionMaterials materials = new ConstructionMaterials(inventory);
+    private final Map<Block, Integer> pickup = new LinkedHashMap<>();
+    private final Set<UUID> queue = new LinkedHashSet<>();
+    private final Map<UUID, BlockPos> parking = new HashMap<>();
+    private final List<BlockPos> later = new ArrayList<>();
+    private Map<Block, Integer> stock = Map.of();
+    private long nextSurvey;
+    private final Set<UUID> home = new HashSet<>();
+    private final Set<UUID> restoring = new HashSet<>();
+    private long reconcileUntil;
+    private final ConstructionAirlift airlift = new ConstructionAirlift();
+    private Set<BlockPos> freight = new LinkedHashSet<>();
+    private boolean supplied;
+    private long retry, nextRecruit;
+    private long lastVisual = -1;
+
+    public ConstructionStationBlockEntity(BlockPos pos, BlockState state) {
+        super(SinguloBlockEntities.CONSTRUCTION_STATION.get(), pos, state);
+    }
+
+    public void setOwner(UUID id) { owner = id; refreshStorage = 0; setChanged(); }
+    public ItemStackHandler inventory() { return inventory; }
+    public IItemHandler input() { return input; }
+    public SinguloEnergyStorage energy() { return energy; }
+    public int layer() { return layer; }
+    public int height() { return height; }
+    public int offset() { return offset; }
+
+    public boolean shift(int delta) {
+        if (!(level instanceof ServerLevel server) || running || status == Status.FINISHED
+                || (delta != -1 && delta != 1) || !prepare()) return false;
+        int target = offset + delta;
+        if (target < plan.minOffset || target > plan.maxOffset) return false;
+        offset = target;
+        plan = null;
+        prepare();
+        status = Status.READY;
+        done = layer = 0;
+        missing.clear();
+        problem = null;
+        refreshStorage = 0;
+        if (plan.loaded(server)) stock(server);
+        setChanged();
+        syncVisual(server);
+        return true;
+    }
+    public boolean supplied() {
+        return supplied || layer > 0 && steps.values().stream().anyMatch(s -> s.action == Action.PICKUP && s.stand.equals(landing()));
+    }
+    public boolean active() { return running; }
+    public Status status() { return status; }
+    private Direction back() { return getBlockState().getValue(ConstructionStationBlock.FACING).getOpposite(); }
+    public BlockPos shaft() { return worldPosition.relative(back().getClockWise()); }
+    public BlockPos landing() { return shaft().relative(back()).above(layer); }
+    /** 施工予約の可否にかかわらず、停電・段替え・退避中にも同じ外周を使う。 */
+    @Nullable
+    public AABB workBounds() { return plan == null ? syncedBounds : plan.bounds; }
+    boolean ownsFloor(BlockPos pos) { return running && floor.contains(pos); }
+
+    boolean allowed(Player p) {
+        return p.isAlive() && !p.isSpectator() && p.getUUID().equals(owner) && p.level() instanceof ServerLevel server
+                && server.mayInteract(p, worldPosition) && !ShieldTowerBlockEntity.locked(server, worldPosition, p);
+    }
+
+    boolean locked(int slot) {
+        return slot == 0 && running;
+    }
+
+    public boolean automatic() { return automatic; }
+    public boolean paused() { return paused; }
+    public List<UUID> selected() { return List.copyOf(selected); }
+
+    public List<RuinAndroid> candidates() {
+        if (!(level instanceof ServerLevel server) || owner == null) return List.of();
+        return server.getEntitiesOfClass(RuinAndroid.class, new AABB(worldPosition).inflate(RANGE),
+                a -> a.canBuild(owner) || crew.contains(a.getUUID()) && worldPosition.equals(a.constructionStation()));
+    }
+
+    public boolean setAutomatic(boolean value) {
+        if (running && !paused) return false;
+        automatic = value;
+        setChanged();
+        return true;
+    }
+
+    public boolean toggleWorker(UUID id) {
+        if (automatic || running && !paused) return false;
+        if (!selected.remove(id)) {
+            if (selected.size() >= CREW || candidates().stream().noneMatch(a -> a.getUUID().equals(id))) return false;
+            selected.add(id);
+        }
+        setChanged();
+        return true;
+    }
+
+    private boolean prepare() {
+        ItemStack card = inventory.getStackInSlot(0);
+        if (owner == null || !card.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get())) return false;
+        if (plan == null) {
+            plan = new ConstructionPlan(worldPosition, back(), card, offset);
+            offset = plan.offset;
+            zones = null;
+            height = plan.layers.size();
+            layer = Math.clamp(layer, 0, height - 1);
+            reconcileUntil = level.getGameTime() + 40;
+        }
+        return true;
+    }
+
+    public boolean start() {
+        if (!(level instanceof ServerLevel server) || running || !prepare() || !automatic && selected.isEmpty()) return false;
+        layer = 0;
+        running = true;
+        return startWork(server);
+    }
+
+    public boolean resume() {
+        if (!(level instanceof ServerLevel server) || !paused || !prepare() || !automatic && selected.isEmpty()) return false;
+        paused = false;
+        return startWork(server);
+    }
+
+    private boolean startWork(ServerLevel server) {
+        status = Status.WAITING;
+        problem = null;
+        retry = nextRecruit = refreshStorage = nextSurvey = 0;
+        syncVisual(server);
+        setChanged();
+        return true;
+    }
+
+    public boolean pause() {
+        if (!(level instanceof ServerLevel server) || !running || paused || pausing || canceling) return false;
+        pausing = true;
+        beginReturn(server);
+        return true;
+    }
+
+    /** 中止時にも帰りの床は全員が退避するまで残す。 */
+    public void cancel() {
+        if (!running || canceling || dismantling || !(level instanceof ServerLevel server)) return;
+        canceling = true;
+        paused = pausing = false;
+        beginReturn(server);
+    }
+
+    private void beginReturn(ServerLevel server) {
+        transitioning = true;
+        retry = 0;
+        reschedule = true;
+        steps.clear();
+        needSupply.clear();
+        nextPickup.clear();
+        failures.clear();
+        pickup.clear();
+        queue.clear();
+        home.clear();
+        airlift.cancel(server);
+        // 一時停止で帰還しても、既に運賃を払った未受取分は同じ階で再開時に使える。
+        if (!pausing || !supplied) {
+            freight.clear();
+            supplied = false;
+        }
+        status = pausing || canceling || layer + 1 == height || done == plan.total ? Status.RETURNING : Status.BUILDING;
+        // 帰路の有無と建材の精算は別。段替えだけは次の段でも同じ荷を使う。
+        if (canceling || pausing) {
+            for (var id : List.copyOf(crew)) {
+                if (server.getEntity(id) instanceof RuinAndroid worker) recoverCargo(worker);
+            }
+        }
+        setChanged();
+    }
+
+    private ConstructionStorage storage(ServerLevel server) {
+        return new ConstructionStorage(server, worldPosition, owner);
+    }
+
+    public void recoverCargo(RuinAndroid worker) {
+        recoverCargo(worker, false);
+    }
+
+    /** 担当解除後は積み直さない。後から読み込まれた護衛の現物も、同じ所有者の本体で引き取る。 */
+    public void recoverCargo(RuinAndroid worker, boolean releasing) {
+        if (level instanceof ServerLevel server && worldPosition.equals(worker.constructionStation())
+                && owner != null && owner.equals(worker.owner()) && (releasing || crew.contains(worker.getUUID()))) {
+            materials.giveBack(worker, storage(server), dismantling,
+                    () -> !canceling && !releasing && !dismantling && !isRemoved() && running && crew.contains(worker.getUUID()));
+            refreshStorage = nextSurvey = 0;
+            setChanged();
+        }
+    }
+
+    private void releaseCrew(ServerLevel server) {
+        for (UUID id : List.copyOf(crew)) {
+            if (server.getEntity(id) instanceof RuinAndroid a && worldPosition.equals(a.constructionStation())) a.clearConstruction();
+            materials.forget(id);
+        }
+        crew.clear();
+        lastActive.clear();
+        nextPickup.clear();
+        needSupply.clear();
+        failures.clear();
+        steps.clear();
+        queue.clear();
+        pickup.clear();
+        parking.clear();
+        nextSurvey = 0;
+        home.clear();
+        restoring.clear();
+    }
+
+    void dismantle(ServerLevel server) {
+        // ブロックのドロップには既に中身が記録されている。撤去中は新たに枠に戻さない。
+        dismantling = true;
+        releaseCrew(server);
+        airlift.cancel(server);
+        removeOldFloor(server, Integer.MIN_VALUE);
+        dismantling = false;
+        running = false;
+    }
+
+    private void finish(ServerLevel server) {
+        dismantle(server);
+        status = canceling ? Status.READY : Status.FINISHED;
+        canceling = transitioning = pausing = paused = false;
+        paving = null;
+        missing.clear();
+        problem = null;
+        setChanged();
+    }
+
+    private void syncVisual(ServerLevel server) {
+        long key = (running ? 1 : 0) + (supplied() ? 2 : 0) + layer * 4L + height * 256L
+                + ((long) offset << 17);
+        if (key == lastVisual) return;
+        lastVisual = key;
+        server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    void tick(ServerLevel server) {
+        if (!reschedule && server.getGameTime() % 5 != 0) return;
+        reschedule = false;
+        if (!prepare()) {
+            if (running) dismantle(server);
+        } else if (!running || paused) {
+            if (status != Status.FINISHED && (status == Status.IDLE || server.getGameTime() % 20 == 0)) {
+                status = paused ? Status.PAUSED : Status.READY;
+                if (plan.loaded(server)) {
+                    stock(server);
+                }
+            }
+        } else {
+            advance(server);
+        }
+        syncVisual(server);
+    }
+
+    /** 不足数は建設済み・手持ち・隣接倉庫・本体を合わせて計算。出庫時は改めて現物を確認する。 */
+    private void stock(ServerLevel server) {
+        later.clear();
+        missing.clear();
+        done = 0;
+        for (var row : plan.layers) {
+            for (var p : row) {
+                if (plan.matches(server, p)) done++;
+                else {
+                    missing.merge(part(p), 1, Integer::sum);
+                    if (p.getY() > worldPosition.getY() + layer) later.add(p);
+                }
+            }
+        }
+        // QIO の種類一覧を毎回走査しない。実際の出庫では窓口・権限・予約をその都度照合する。
+        if (server.getGameTime() >= refreshStorage) {
+            adjacent = storage(server).counts(missing.keySet());
+            refreshStorage = server.getGameTime() + 20;
+        }
+        var available = new HashMap<>(adjacent);
+        materials.addLocal(available);
+        var totals = new HashMap<>(available);
+        for (var id : crew) {
+            if (server.getEntity(id) instanceof RuinAndroid a) {
+                for (var stack : a.constructionCargo()) ConstructionMaterials.count(totals, stack);
+            }
+        }
+        missing.replaceAll((block, count) -> count - totals.getOrDefault(block, 0));
+        missing.values().removeIf(n -> n <= 0);
+        stock = available;
+        nextSurvey = server.getGameTime() + 20;
+    }
+
+    private void advance(ServerLevel server) {
+        if (!server.isInWorldBounds(plan.low) || !server.isInWorldBounds(plan.high.above())
+                || !server.getWorldBorder().isWithinBounds(plan.low) || !server.getWorldBorder().isWithinBounds(plan.high)) {
+            if (canceling && floor.isEmpty()) finish(server);
+            else blocked(plan.high, Status.BLOCKED);
+            return;
+        }
+        if (!plan.loaded(server) || !server.isLoaded(shaft())) {
+            status = Status.UNLOADED;
+            airlift.cancel(server);
+            return;
+        }
+        prune(server);
+        if (transitioning) {
+            transition(server);
+            return;
+        }
+        if (server.getGameTime() < retry) return;
+        problem = null;
+        // 連続設置では現在の段だけを調べる。全段と外部収納は受取・段替え時と毎秒の再確認に限る。
+        if (server.getGameTime() >= nextSurvey) stock(server);
+        failures.values().removeIf(f -> f.until <= server.getGameTime());
+        var todo = new ArrayList<BlockPos>();
+        for (BlockPos p : plan.layers.get(layer)) {
+            if (!plan.matches(server, p)) {
+                if (!server.isEmptyBlock(p)) {
+                    problem = p;
+                    continue;
+                }
+                todo.add(p);
+            }
+        }
+        if (todo.isEmpty()) {
+            if (problem != null) {
+                status = Status.BLOCKED;
+                return;
+            }
+            stock(server);
+            beginReturn(server);
+            return;
+        }
+        if (energy.getEnergyStored() < COST) {
+            status = Status.POWER;
+            return;
+        }
+        if (!clearShaft(server, layer)) return;
+        if (crew.size() < CREW && server.getGameTime() >= nextRecruit) {
+            recruit(server);
+            nextRecruit = server.getGameTime() + 20;
+        }
+        if (crew.isEmpty()) {
+            status = problem == null ? Status.WAITING : Status.BLOCKED;
+            return;
+        }
+        if (restoring.isEmpty()) dispatch(server, todo);
+    }
+
+    private void prune(ServerLevel server) {
+        for (var id : List.copyOf(crew)) {
+            var entity = server.getEntity(id);
+            if (entity == null && restoring.contains(id) && server.getGameTime() < reconcileUntil) continue;
+            restoring.remove(id);
+            if (entity instanceof RuinAndroid a && a.isAlive() && owner.equals(a.owner())
+                    && worldPosition.equals(a.constructionStation())) {
+                // 中止後にチャンクを読み込んだ場合も、昇降口に着くのを待たずに回収する。
+                if (canceling && !a.constructionCargo().isEmpty()) recoverCargo(a);
+                // 一時的な戦闘・充電には猶予を置く。長く離れた機体の予約と積み荷は引き継ぐ。
+                long seen = lastActive.computeIfAbsent(id, ignored -> server.getGameTime());
+                if (!a.isNoAi() && server.getGameTime() - seen < 100) continue;
+                a.clearConstruction();
+            }
+            lastActive.remove(id);
+            nextPickup.remove(id);
+            needSupply.remove(id);
+            discardStep(id);
+            parking.remove(id);
+            queue.remove(id);
+            materials.forget(id);
+            home.remove(id);
+            crew.remove(id);
+            setChanged();
+        }
+    }
+
+    private void discardStep(UUID id) {
+        Instruction step = steps.remove(id);
+        if (step != null && step.action == Action.PICKUP) pickup.clear();
+    }
+
+    private void recruit(ServerLevel server) {
+        for (var a : candidates()) {
+            if (crew.size() >= CREW) break;
+            if (crew.contains(a.getUUID()) || !automatic && !selected.contains(a.getUUID())) continue;
+            if (!a.blockPosition().equals(shaft())) {
+                var path = a.getNavigation().createPath(shaft(), 0);
+                if (path == null || !path.canReach()) continue;
+            }
+            if (a.assignConstruction(worldPosition)) {
+                crew.add(a.getUUID());
+                setChanged();
+            }
+        }
+    }
+
+    private Block part(BlockPos p) {
+        return plan.layout.get(p).getBlock();
+    }
+
+    private Map<Block, Integer> cargo(RuinAndroid worker) {
+        Map<Block, Integer> items = new HashMap<>();
+        for (var stack : worker.constructionCargo()) ConstructionMaterials.count(items, stack);
+        return items;
+    }
+
+    private boolean awaitFlight(ServerLevel server, List<BlockPos> need) {
+        if (supplied && need.isEmpty()) return false;
+        if (supplied || airlift.inFlight()) {
+            var remaining = ConstructionZones.flightLoad(need, freight, this::part);
+            if (supplied && !remaining.equals(freight)) setChanged();
+            freight = remaining;
+            if (freight.isEmpty()) {
+                airlift.cancel(server);
+                supplied = false;
+            }
+            if (supplied) return false;
+        } else freight.clear();
+        if (layer == 0 || need.isEmpty() || energy.getEnergyStored() < FLIGHT_COST + COST) {
+            airlift.cancel(server);
+            freight.clear();
+            return false;
+        }
+        if (freight.isEmpty()) freight = ConstructionZones.flightLoad(need, Set.of(), this::part);
+        if (airlift.tick(server, worldPosition, owner, landing().below())) {
+            energy.consume(FLIGHT_COST);
+            supplied = true;
+            setChanged();
+        } else if (!airlift.inFlight()) freight.clear();
+        return airlift.inFlight();
+    }
+
+    private void dispatch(ServerLevel server, List<BlockPos> todo) {
+        if (zones == null || !zones.matches(crew)) zones = new ConstructionZones(plan, crew);
+        var loads = new LinkedHashMap<UUID, Map<Block, Integer>>();
+        var busy = new HashSet<BlockPos>();
+        var open = new HashSet<>(todo);
+        for (var id : crew) {
+            if (!(server.getEntity(id) instanceof RuinAndroid worker)) continue;
+            var load = cargo(worker);
+            loads.put(id, load);
+            var step = steps.get(id);
+            if (step != null && step.action == Action.PLACE) {
+                if (!open.contains(step.target) || !load.containsKey(part(step.target))
+                        || !walkable(server, step.stand) || !plan.inReach(server, step.stand, step.target)) discardStep(id);
+                else {
+                    busy.add(step.target);
+                    busy.add(step.stand);
+                }
+            }
+        }
+
+        if (pickup.isEmpty() && steps.values().stream().noneMatch(s -> s.action == Action.RETURN)) {
+            issuePickup(server, loads, todo);
+        }
+        for (var id : loads.keySet()) {
+            if (working(id)) continue;
+            var worker = (RuinAndroid) server.getEntity(id);
+            var current = worker.blockPosition();
+            // 次の作業を現場で待てるなら、受取口まで引き返さない。
+            if (atSite(current) && !atDoor(worker) && !busy.contains(current) && !open.contains(current)
+                    && walkable(server, current)) {
+                busy.add(current);
+                steps.put(id, new Instruction(Action.WAIT, current, worldPosition));
+            } else waitAside(server, worker, busy);
+        }
+        if (airlift.inFlight() || steps.values().stream().anyMatch(s -> s.action != Action.WAIT)) {
+            status = Status.BUILDING;
+        } else if (!failures.isEmpty()) {
+            problem = failures.keySet().iterator().next();
+            status = failures.get(problem).reason;
+        } else if (problem != null) status = Status.BLOCKED;
+        else if (loads.entrySet().stream().anyMatch(e -> !e.getValue().isEmpty() && !needSupply.contains(e.getKey()))) {
+            status = Status.BUILDING;
+        } else {
+            // 現物を持っているのに全員が待機しているなら通路・干渉を表示する。
+            problem = todo.stream().filter(p -> loads.values().stream().anyMatch(items -> items.containsKey(part(p))))
+                    .findFirst().orElse(null);
+            status = problem == null ? Status.MISSING : Status.BLOCKED;
+        }
+    }
+
+    private boolean working(UUID id) {
+        var step = steps.get(id);
+        return step != null && step.action != Action.WAIT;
+    }
+
+    private boolean atSite(BlockPos pos) {
+        return plan.onFloor(pos, layer);
+    }
+
+    /** 積み足しのために作業中の機体を呼び戻さない。地上で積む便には後の段の必要数も含める。 */
+    private void issuePickup(ServerLevel server, Map<UUID, Map<Block, Integer>> loads, List<BlockPos> todo) {
+        queue.addAll(loads.keySet());
+        var waiting = new ArrayList<RuinAndroid>();
+        for (var id : queue) {
+            if (!working(id) && server.getGameTime() >= nextPickup.getOrDefault(id, 0L)
+                    && (loads.get(id).isEmpty() || needSupply.contains(id))
+                    && server.getEntity(id) instanceof RuinAndroid worker) waiting.add(worker);
+        }
+        if (waiting.isEmpty() && !airlift.inFlight()) return;
+        var available = new HashMap<>(stock);
+        var need = zones.uncovered(todo, loads, available);
+        if (awaitFlight(server, need) || waiting.isEmpty()) return;
+        boolean current = !need.isEmpty();
+        if (supplied) need.retainAll(freight);
+        else if (!later.isEmpty() && (current || layer == 0)) {
+            if (!current) waiting.removeIf(a -> !loads.get(a.getUUID()).isEmpty() || atSite(a.blockPosition()));
+            if (waiting.isEmpty()) return;
+            // 既に誰かが持つ分は、現在の段から優先して差し引く。
+            var all = new ArrayList<>(todo);
+            all.addAll(later);
+            need = zones.uncovered(all, loads, new HashMap<>(stock));
+        }
+        if (need.isEmpty()) return;
+        var batches = zones.divide(need, waiting);
+        if (batches.isEmpty()) {
+            if (current && steps.values().stream().noneMatch(s -> s.action != Action.WAIT)) {
+                for (var worker : waiting) {
+                    if (!loads.get(worker.getUUID()).isEmpty()) {
+                        steps.put(worker.getUUID(), new Instruction(Action.RETURN, shaft(), worldPosition));
+                        break;
+                    }
+                }
+            }
+            return;
+        }
+        UUID first = batches.keySet().iterator().next();
+        for (var other : crew) {
+            if (!first.equals(other) && server.getEntity(other) instanceof RuinAndroid a && atDoor(a)) return;
+        }
+        queue.remove(first);
+        needSupply.remove(first);
+        pickup.putAll(batches.get(first));
+        steps.put(first, new Instruction(Action.PICKUP, supplied ? landing() : shaft(), supplied ? landing().below() : worldPosition));
+    }
+
+    private boolean atDoor(RuinAndroid worker) {
+        var pos = worker.blockPosition();
+        return pos.atY(shaft().getY()).equals(shaft()) || layer > 0 && pos.equals(landing());
+    }
+
+    private boolean walkable(ServerLevel server, BlockPos spot) {
+        if (plan != null && atSite(spot)) return Double.isFinite(ConstructionPlan.standHeight(server, spot));
+        return server.isLoaded(spot) && server.isEmptyBlock(spot) && server.isEmptyBlock(spot.above())
+                && !server.getBlockState(spot.below()).getCollisionShape(server, spot.below()).isEmpty();
+    }
+
+    /** 地上の待ち列は正面側。隣接収納やホームで塞がれているマスは避ける。 */
+    @Nullable
+    private BlockPos parkingSpot(ServerLevel server, UUID id) {
+        var existing = parking.get(id);
+        if (existing != null && walkable(server, existing)) return existing;
+        parking.remove(id);
+        var side = back().getClockWise();
+        for (int distance = 1; distance <= 3; distance++) {
+            for (int x : new int[]{1, 2, 0, -1, -2}) {
+                var p = worldPosition.relative(back(), -distance).relative(side, x);
+                if (!parking.containsValue(p) && walkable(server, p)) {
+                    parking.put(id, p);
+                    return p;
+                }
+            }
+        }
+        return null;
+    }
+
+    private void waitAside(ServerLevel server, RuinAndroid worker, Set<BlockPos> busy) {
+        var id = worker.getUUID();
+        BlockPos spot = null;
+        if (layer > 0 && worker.getY() > worldPosition.getY() + 0.5) {
+            // すでに上がった作業員を地上の受取待ちに混ぜない。
+            var side = back().getClockWise();
+            for (int x : new int[]{-2, 2, -1, 0, -3, 3}) {
+                var p = worldPosition.relative(back()).relative(side, x).above(layer);
+                if (atSite(p) && !busy.contains(p) && walkable(server, p)) {
+                    spot = p;
+                    break;
+                }
+            }
+        } else spot = parkingSpot(server, id);
+        if (spot == null) steps.remove(id);
+        else {
+            busy.add(spot);
+            steps.put(id, new Instruction(Action.WAIT, spot, worldPosition));
+        }
+    }
+
+    @Nullable
+    public Instruction instruction(RuinAndroid worker) {
+        if (!running || !crew.contains(worker.getUUID()) || !worldPosition.equals(worker.constructionStation())
+                || owner == null || !owner.equals(worker.owner())) {
+            if (worldPosition.equals(worker.constructionStation())) worker.clearConstruction();
+            return null;
+        }
+        if (plan == null || !plan.loaded(level)) return null;
+        return steps.get(worker.getUUID());
+    }
+
+    /** 補給・昇降は共用。施工中は各機が同じ設計図を読み、自分で選んだ位置だけを予約する。 */
+    @Nullable
+    public ConstructionPlan blueprint(RuinAndroid worker) {
+        if (!running || !crew.contains(worker.getUUID()) || !worldPosition.equals(worker.constructionStation())
+                || owner == null || !owner.equals(worker.owner())) return null;
+        lastActive.put(worker.getUUID(), level.getGameTime());
+        if (plan == null || transitioning || paused || zones == null || !restoring.isEmpty()
+                || level.getGameTime() < retry || energy.getEnergyStored() < COST || !plan.loaded(level)) return null;
+        return plan;
+    }
+
+    public boolean inZone(UUID id, BlockPos pos) {
+        return zones != null && zones.owns(id, pos);
+    }
+
+    public List<Instruction> placements() {
+        return steps.values().stream().filter(s -> s.action == Action.PLACE).toList();
+    }
+
+    private boolean reserved(UUID id, BlockPos pos) {
+        for (var e : steps.entrySet()) {
+            var step = e.getValue();
+            if (!e.getKey().equals(id) && (step.action == Action.PLACE)
+                    && (pos.equals(step.stand) || pos.equals(step.target))) return true;
+        }
+        return false;
+    }
+
+    public boolean deferred(BlockPos pos) {
+        var failure = failures.get(pos);
+        return failure != null && level.getGameTime() < failure.until;
+    }
+
+    public void requestSupply(RuinAndroid worker) {
+        if (crew.contains(worker.getUUID()) && needSupply.add(worker.getUUID())) reschedule = true;
+    }
+
+    /** 立ち位置を変えても移動できない機体の荷は、担当解除時と同じ手順で回収し別の機体に渡す。 */
+    public void offerCargo(RuinAndroid worker) {
+        UUID id = worker.getUUID();
+        if (crew.size() < 2 || working(id) || blueprint(worker) == null) return;
+        recoverCargo(worker);
+        nextPickup.put(id, level.getGameTime() + 60);
+        reschedule = true;
+    }
+
+    public boolean claim(RuinAndroid worker, Instruction step) {
+        UUID id = worker.getUUID();
+        if (!(level instanceof ServerLevel server) || step.action != Action.PLACE || working(id)
+                || blueprint(worker) == null || !atSite(step.stand) || !atSite(step.target)) return false;
+        var state = plan.part(step.target);
+        if (state == null || state.isAir() || !cargo(worker).containsKey(state.getBlock())
+                || !server.isEmptyBlock(step.target) || deferred(step.target) || reserved(id, step.target)
+                || reserved(id, step.stand) || !walkable(server, step.stand)
+                || !plan.inReach(server, step.stand, step.target)) return false;
+        steps.put(id, step);
+        needSupply.remove(id);
+        status = Status.BUILDING;
+        return true;
+    }
+
+    public void unreachable(RuinAndroid worker, Instruction step) {
+        if (!step.equals(instruction(worker))) return;
+        var id = worker.getUUID();
+        reschedule = true;
+        if (step.action == Action.PLACE) {
+            discardStep(id);
+            return;
+        }
+        if (step.action == Action.WAIT) {
+            parking.remove(id);
+            steps.remove(id);
+            return;
+        }
+        if (worker.onGround() && worker.getY() < worldPosition.getY() + 0.5 && worker.constructionCargo().isEmpty()) {
+            worker.clearConstruction();
+            discardStep(id);
+            setChanged();
+            return;
+        }
+        discardStep(id);
+        home.remove(id);
+        parking.remove(id);
+        problem = step.stand();
+        status = Status.BLOCKED;
+    }
+
+    public void arrived(RuinAndroid worker, Instruction step) {
+        if (!(level instanceof ServerLevel server) || !step.equals(instruction(worker))) return;
+        double feet = step.action == Action.PLACE ? ConstructionPlan.standHeight(server, step.stand) : step.stand.getY();
+        if (!Double.isFinite(feet) || worker.distanceToSqr(step.stand.getX() + 0.5, feet, step.stand.getZ() + 0.5)
+                > (step.action == Action.PLACE ? 0.12 * 0.12 : 0.6 * 0.6)) return;
+        UUID id = worker.getUUID();
+        if (step.action == Action.RISE) {
+            home.add(id);
+            reschedule = true;
+            return;
+        }
+        if (step.action == Action.RETURN) {
+            if (step.stand.equals(shaft())) {
+                recoverCargo(worker);
+                if (!worker.constructionCargo().isEmpty()) {
+                    blocked(worldPosition, Status.BLOCKED);
+                    return;
+                }
+                var spot = parkingSpot(server, id);
+                if (spot != null) {
+                    steps.put(id, new Instruction(Action.RETURN, spot, worldPosition));
+                    return;
+                }
+            }
+            steps.remove(id);
+            if (transitioning) home.add(id);
+            return;
+        }
+        if (step.action == Action.PICKUP) {
+            var storage = storage(server);
+            // 外部収納の権限イベントから中止されると、受取指示と予約がその場で消える。
+            java.util.function.BooleanSupplier requested = () -> !isRemoved() && running && !transitioning
+                    && step.equals(steps.get(id)) && worldPosition.equals(worker.constructionStation()) && owner.equals(worker.owner());
+            for (var e : new LinkedHashMap<>(pickup).entrySet()) {
+                int loaded = materials.load(worker, storage, e.getKey(), e.getValue(), requested);
+                if (!requested.getAsBoolean()) return;
+                if (supplied) {
+                    for (var it = freight.iterator(); it.hasNext() && loaded > 0;) {
+                        if (part(it.next()) == e.getKey()) {
+                            it.remove();
+                            loaded--;
+                        }
+                    }
+                }
+            }
+            supplied = !freight.isEmpty();
+            refreshStorage = nextSurvey = 0;
+            reschedule = true;
+            discardStep(id);
+            setChanged();
+            return;
+        }
+        if (step.action != Action.PLACE || energy.getEnergyStored() < COST || server.getGameTime() < retry) return;
+        var pos = step.target;
+        BlockState want = plan.layout.get(pos);
+        var state = plan.recorded() ? Block.updateFromNeighbourShapes(want, server, pos) : want;
+        if (state.is(want.getBlock()) && plan.inReach(server, step.stand, pos) && !plan.matches(server, pos)
+                && materials.place(worker, storage(server), want.getBlock(),
+                () -> place(server, pos, state, worker))) {
+            failures.remove(pos);
+            done++;
+            reschedule = true;
+            energy.consume(COST);
+            var sound = want.getSoundType();
+            server.playSound(null, pos, sound.getPlaceSound(), net.minecraft.sounds.SoundSource.BLOCKS,
+                    (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
+        }
+        steps.remove(id);
+    }
+
+    private boolean rejected(@Nullable RuinAndroid worker, BlockPos pos, Status reason) {
+        if (worker == null) return blocked(pos, reason);
+        // 保護・干渉の再試行待ちはこの座標だけ。ほかの機体の到着を妨げない。
+        failures.put(pos, new Failure(reason, level.getGameTime() + 20));
+        reschedule = true;
+        return false;
+    }
+
+    private boolean blocked(BlockPos pos, Status reason) {
+        problem = pos;
+        status = reason;
+        retry = level.getGameTime() + 20;
+        return false;
+    }
+
+    /** 空気以外は置換不可。仮設床にも通常の設置と同じ保護判定を適用。 */
+    private boolean place(ServerLevel server, BlockPos pos, BlockState state, @Nullable RuinAndroid worker) {
+        if (!server.isLoaded(pos) || !server.isInWorldBounds(pos) || !server.getWorldBorder().isWithinBounds(pos)
+                || !server.isEmptyBlock(pos) || !state.canSurvive(server, pos)
+                || !server.isUnobstructed(state, pos, CollisionContext.empty())) return rejected(worker, pos, Status.BLOCKED);
+        var actor = FakePlayerFactory.get(server, new GameProfile(owner, "[Singulo]"));
+        var source = worker == null ? worldPosition : worker.blockPosition();
+        actor.moveTo(source.getX() + 0.5, source.getY(), source.getZ() + 0.5, back().toYRot(), 0);
+        if (!server.mayInteract(actor, pos) || ShieldTowerBlockEntity.locked(server, pos, actor)) {
+            return rejected(worker, pos, Status.PROTECTED);
+        }
+        var snapshot = BlockSnapshot.create(server.dimension(), server, pos);
+        if (!server.setBlock(pos, state, Block.UPDATE_ALL)) return rejected(worker, pos, Status.BLOCKED);
+        if (EventHooks.onBlockPlace(actor, snapshot, Direction.UP)) {
+            boolean restoring = server.restoringBlockSnapshots;
+            server.restoringBlockSnapshots = true;
+            try {
+                snapshot.restore(Block.UPDATE_ALL);
+            } finally {
+                server.restoringBlockSnapshots = restoring;
+            }
+            return rejected(worker, pos, Status.PROTECTED);
+        }
+        if (!server.getBlockState(pos).is(state.getBlock())) return rejected(worker, pos, Status.BLOCKED);
+        if (worker != null) {
+            state.getBlock().setPlacedBy(server, pos, server.getBlockState(pos), actor, new ItemStack(state.getBlock()));
+        }
+        return true;
+    }
+
+    private boolean clearShaft(ServerLevel server, int top) {
+        BlockPos base = shaft();
+        if (server.getBlockState(base.below()).getCollisionShape(server, base.below()).isEmpty()) {
+            return blocked(base.below(), Status.BLOCKED);
+        }
+        for (int i = 0; i <= top + 1; i++) {
+            if (!server.isEmptyBlock(base.above(i))) return blocked(base.above(i), Status.BLOCKED);
+        }
+        return true;
+    }
+
+    /** 作業中の機体は足場の上で1段だけ浮く。現場外の機体には従来の昇降路を残す。 */
+    private boolean riseTogether(ServerLevel server) {
+        if (!restoring.isEmpty()) return false;
+        boolean ready = true;
+        var claimed = new HashSet<BlockPos>();
+        for (var s : steps.values()) if (s.action == Action.RISE) claimed.add(s.target);
+        for (var id : crew) {
+            if (!(server.getEntity(id) instanceof RuinAndroid worker)) continue;
+            Instruction step = steps.get(id);
+            if (step != null && !worker.floating() && worker.getY() < worldPosition.getY() + layer - 0.5) {
+                discardStep(id);
+                home.remove(id);
+                continue;
+            }
+            if (step == null) {
+                var base = worker.blockPosition().atY(worldPosition.getY() + layer);
+                if (!atSite(base) || worker.getY() < base.getY() - 0.5) continue;
+                // 足元に新しい床が張られた後で読み直した場合も同じ位置から引き継ぐ。
+                if (!canRise(server, base) || claimed.contains(base)) {
+                    var from = base;
+                    base = null;
+                    for (var d : Direction.Plane.HORIZONTAL) {
+                        var next = from.relative(d);
+                        if (canRise(server, next) && !claimed.contains(next)) {
+                            base = next;
+                            break;
+                        }
+                    }
+                    if (base == null) return blocked(from.above(2), Status.BLOCKED);
+                }
+                claimed.add(base);
+                step = new Instruction(Action.RISE, base.above(), base);
+                steps.put(id, step);
+            }
+            if (!home.contains(id) || worker.getY() < step.stand.getY() - 0.001
+                    || !worker.blockPosition().equals(step.stand)) ready = false;
+        }
+        return ready;
+    }
+
+    private boolean canRise(ServerLevel server, BlockPos p) {
+        return atSite(p) && server.isEmptyBlock(p.above()) && server.isEmptyBlock(p.above(2))
+                && (walkable(server, p) || floor.contains(p) && walkable(server, p.above()));
+    }
+
+    private void transition(ServerLevel server) {
+        boolean advancing = !canceling && !pausing && layer + 1 < height && done != plan.total;
+        if (advancing) {
+            // 途中の段では荷を返さず、足場の切り替えを全員同時に行う。
+            if (!clearShaft(server, layer + 1)) return;
+            if (energy.getEnergyStored() < COST) {
+                status = Status.POWER;
+                return;
+            }
+            if (server.getGameTime() >= retry && riseTogether(server)) pave(server);
+            return;
+        }
+        // 空荷で地上の現場外なら退避済み。待機場所への経路がなくても片付けられる。
+        for (var id : crew) {
+            if (server.getEntity(id) instanceof RuinAndroid worker && worker.onGround() && !worker.floating()
+                    && worker.getY() < worldPosition.getY() + 0.5 && worker.constructionCargo().isEmpty()
+                    && (pausing || !plan.onFloor(worker.blockPosition(), 0))
+                    && (!atDoor(worker) || home.size() + 1 == crew.size())) {
+                home.add(id);
+                steps.remove(id);
+            }
+        }
+        if (!home.containsAll(crew)) {
+            // 手ぶらで地上にいる機体は直接退避。昇降・返却は受取口に近い順に1体ずつ。
+            boolean returning = false;
+            RuinAndroid next = null;
+            var entrance = net.minecraft.world.phys.Vec3.atBottomCenterOf(shaft());
+            for (var id : crew) {
+                if (home.contains(id) || !(server.getEntity(id) instanceof RuinAndroid worker)) continue;
+                var step = steps.get(id);
+                boolean above = worker.getY() > entrance.y + 0.5 || worker.floating();
+                if (step != null && step.action == Action.RETURN) {
+                    returning |= step.stand.equals(shaft()) || above || atDoor(worker);
+                } else if (!above && worker.constructionCargo().isEmpty()) {
+                    var spot = parkingSpot(server, id);
+                    if (spot == null) home.add(id);
+                    else steps.put(id, new Instruction(Action.RETURN, spot, worldPosition));
+                    returning |= atDoor(worker);
+                } else if (next == null || worker.distanceToSqr(entrance) < next.distanceToSqr(entrance)) {
+                    next = worker;
+                }
+            }
+            var busy = new HashSet<BlockPos>();
+            for (var id : crew) {
+                if (home.contains(id) || !(server.getEntity(id) instanceof RuinAndroid worker)) continue;
+                var step = steps.get(id);
+                if (step != null && step.action == Action.RETURN) continue;
+                if (returning || worker != next) waitAside(server, worker, busy);
+                else {
+                    var spot = worker.constructionCargo().isEmpty() ? parkingSpot(server, id) : null;
+                    steps.put(id, new Instruction(Action.RETURN, spot == null ? shaft() : spot, worldPosition));
+                    returning = true;
+                }
+            }
+            return;
+        }
+        if (pausing) {
+            releaseCrew(server);
+            pausing = transitioning = false;
+            paused = true;
+            status = Status.PAUSED;
+            problem = null;
+            paving = null;
+            setChanged();
+            return;
+        }
+        if (!canceling && server.getGameTime() < retry) return;
+        if (!safeToRemove(server, Integer.MIN_VALUE)) return;
+        removeOldFloor(server, Integer.MIN_VALUE);
+        if (!canceling) {
+            // 設置中に誰かが下の段を変更した場合も、完成とは扱わない。
+            for (var p : plan.layout.keySet()) {
+                if (!plan.matches(server, p)) {
+                    blocked(p, Status.BLOCKED);
+                    return;
+                }
+            }
+        }
+        finish(server);
+    }
+
+    /** 仮設床は自分で置いたものだけ再利用する。保護された土地・他の現場の床には触れない。 */
+    boolean layScaffold(ServerLevel server, BlockPos pos) {
+        if (!server.isEmptyBlock(pos)) {
+            if (!server.getBlockState(pos).is(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get())) return true;
+            if (server.getBlockEntity(pos) instanceof ConstructionScaffoldBlock.Anchor anchor
+                    && worldPosition.equals(anchor.station)) {
+                if (floor.add(pos)) setChanged();
+                return true;
+            }
+            return blocked(pos, Status.BLOCKED);
+        }
+        var state = SinguloBlocks.CONSTRUCTION_SCAFFOLD.get().connected(server, pos, plan.low, plan.high, shaft());
+        if (!place(server, pos, state, null)) return false;
+        if (!(server.getBlockEntity(pos) instanceof ConstructionScaffoldBlock.Anchor anchor)) return blocked(pos, Status.BLOCKED);
+        anchor.station = worldPosition;
+        anchor.setChanged();
+        floor.add(pos);
+        setChanged();
+        return true;
+    }
+
+    boolean switchScaffolds(ServerLevel server, int keepY) {
+        if (!safeToRemove(server, keepY)) return false;
+        removeOldFloor(server, keepY);
+        return true;
+    }
+
+    private void pave(ServerLevel server) {
+        // 次の段の床を小分けに生成。新しい床が全部できるまでは前の床も有効。
+        if (paving == null) paving = plan.floor(layer).iterator();
+        int budget = 48;
+        while (paving.hasNext()) {
+            BlockPos pos = paving.next().immutable();
+            boolean empty = server.isEmptyBlock(pos);
+            if (!layScaffold(server, pos)) {
+                paving = null;
+                return;
+            }
+            if (empty && --budget == 0) return;
+        }
+        if (!switchScaffolds(server, worldPosition.getY() + layer)) return;
+        layer++;
+        reschedule = true;
+        nextSurvey = 0;
+        home.clear();
+        steps.clear();
+        transitioning = false;
+        paving = null;
+        status = Status.BUILDING;
+        problem = null;
+        setChanged();
+    }
+
+    private boolean safeToRemove(ServerLevel server, int keepY) {
+        if (floor.isEmpty()) return true;
+        for (LivingEntity e : server.getEntitiesOfClass(LivingEntity.class,
+                AABB.encapsulatingFullBlocks(plan.low.below(), plan.high.above(3)), a -> !a.isSpectator() && a.onGround())) {
+            var feet = e.getBoundingBox().move(0, -0.05, 0);
+            for (var pos : BlockPos.betweenClosed(BlockPos.containing(feet.minX, feet.minY, feet.minZ),
+                    BlockPos.containing(feet.maxX, feet.minY, feet.maxZ))) {
+                if (pos.getY() != keepY && floor.contains(pos)
+                        && server.getBlockState(pos).is(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get())) {
+                    return blocked(pos.immutable(), Status.BLOCKED);
+                }
+            }
+        }
+        return true;
+    }
+
+    private void removeOldFloor(ServerLevel server, int keepY) {
+        for (var it = floor.iterator(); it.hasNext();) {
+            var pos = it.next();
+            if (pos.getY() == keepY) continue;
+            if (server.isLoaded(pos) && server.getBlockEntity(pos) instanceof ConstructionScaffoldBlock.Anchor anchor
+                    && worldPosition.equals(anchor.station) && !(dismantling && ConstructionScaffoldBlock.occupied(server, pos))) {
+                server.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            }
+            it.remove();
+        }
+        setChanged();
+    }
+
+    @Override
+    public MachineReport report() {
+        var state = switch (status) {
+            case BUILDING, RETURNING -> MachineReport.State.RUN;
+            case IDLE, FINISHED, READY, PAUSED -> MachineReport.State.IDLE;
+            case POWER -> MachineReport.State.NO_POWER;
+            default -> MachineReport.State.WARN;
+        };
+        return MachineReport.simple(state, status.text(), energy.getEnergyStored(), CAPACITY);
+    }
+
+    @Override
+    public Component getDisplayName() { return getBlockState().getBlock().getName(); }
+
+    @Override
+    public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {
+        return new ConstructionMenu(id, inv, worldPosition, inventory, SyncedInts.server(ConstructionMenu.DATA, this::value));
+    }
+
+    int value(int index) {
+        return switch (index) {
+            case 0 -> status.ordinal();
+            case 1 -> energy.getEnergyStored();
+            case 2 -> layer;
+            case 3 -> height;
+            case 4 -> crew.size();
+            case 5 -> done;
+            case 6 -> plan == null ? 0 : plan.total;
+            case 7 -> running ? 1 : 0;
+            case 8 -> supplied ? 1 : 0;
+            case 9 -> problem == null ? 0 : 1;
+            case 10 -> problem == null ? 0 : problem.getX();
+            case 11 -> problem == null ? 0 : problem.getY();
+            case 12 -> problem == null ? 0 : problem.getZ();
+            case ConstructionMenu.OFFSET -> offset;
+            case ConstructionMenu.MIN_OFFSET -> plan == null ? 0 : plan.minOffset;
+            case ConstructionMenu.MAX_OFFSET -> plan == null ? 0 : plan.maxOffset;
+            default -> {
+                int at = (index - 13) / 2;
+                if (at >= missing.size()) yield 0;
+                var e = missing.entrySet().stream().skip(at).findFirst().orElseThrow();
+                yield (index & 1) == 1 ? BuiltInRegistries.ITEM.getId(e.getKey().asItem()) : e.getValue();
+            }
+        };
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        var tag = new CompoundTag();
+        tag.putBoolean("running", running);
+        tag.putBoolean("supplied", supplied());
+        // クライアントの仮囲いには外周だけ渡す。設計図と収納の中身は同期しない。
+        if (running && plan != null) {
+            tag.putLong("siteLow", plan.low.asLong());
+            tag.putLong("siteHigh", plan.high.asLong());
+        }
+        tag.putInt("layer", layer);
+        tag.putInt("height", height);
+        tag.putInt("offset", offset);
+        return tag;
+    }
+
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
+
+    private void saveStorage(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.putInt("energy", energy.getEnergyStored());
+        tag.put("items", inventory.serializeNBT(registries));
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        if (level == null) return;
+        var tag = new CompoundTag();
+        saveStorage(tag, level.registryAccess());
+        tag.putBoolean("stopped", true);
+        BlockEntity.addEntityType(tag, getType());
+        components.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(tag));
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        saveStorage(tag, registries);
+        if (owner != null) tag.putUUID("owner", owner);
+        tag.putBoolean("running", running);
+        tag.putBoolean("stopped", !running);
+        tag.putBoolean("paused", paused);
+        tag.putBoolean("pausing", pausing);
+        tag.putBoolean("automatic", automatic);
+        var choices = new ListTag();
+        for (var id : selected) choices.add(NbtUtils.createUUID(id));
+        tag.put("selected", choices);
+        tag.put("sources", materials.save());
+        tag.putBoolean("canceling", canceling);
+        tag.putBoolean("transitioning", transitioning);
+        tag.putBoolean("finished", status == Status.FINISHED);
+        tag.putInt("layer", layer);
+        tag.putInt("height", height);
+        tag.putInt("offset", offset);
+        tag.putLong("origin", worldPosition.asLong());
+        tag.putLongArray("floor", floor.stream().mapToLong(BlockPos::asLong).toArray());
+        var ids = new ListTag();
+        for (var id : crew) ids.add(NbtUtils.createUUID(id));
+        tag.put("crew", ids);
+        // 受け取り前の有料便だけ復元する。受け取り済みの建材は機体に保存される。
+        var delivered = new ListTag();
+        if (supplied) {
+            for (var pos : freight) {
+                var entry = new CompoundTag();
+                entry.putLong("pos", pos.asLong());
+                delivered.add(entry);
+            }
+        }
+        tag.put("delivered", delivered);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        running = tag.getBoolean("running");
+        layer = Math.clamp(tag.getInt("layer"), 0, 63);
+        height = Math.clamp(tag.getInt("height"), 0, 64);
+        offset = tag.getInt("offset");
+        supplied = tag.getBoolean("supplied");
+        syncedBounds = null;
+        if (!tag.contains("items")) {
+            if (running && tag.contains("siteLow") && tag.contains("siteHigh")) {
+                syncedBounds = AABB.encapsulatingFullBlocks(BlockPos.of(tag.getLong("siteLow")), BlockPos.of(tag.getLong("siteHigh")));
+            }
+            return;
+        }
+        owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
+        var items = tag.getCompound("items");
+        items.putInt("Size", SLOTS);
+        inventory.deserializeNBT(registries, items);
+        offset = tag.getInt("offset");
+        energy.setEnergy(tag.getInt("energy"));
+        boolean moved = !tag.contains("origin") || tag.getLong("origin") != worldPosition.asLong();
+        if (moved) running = false;
+        paused = running && tag.getBoolean("paused");
+        pausing = running && tag.getBoolean("pausing");
+        status = paused ? Status.PAUSED : tag.getBoolean("finished") ? Status.FINISHED : Status.IDLE;
+        automatic = !tag.contains("automatic") || tag.getBoolean("automatic");
+        selected.clear();
+        for (var id : tag.getList("selected", Tag.TAG_INT_ARRAY)) {
+            if (selected.size() < CREW && ((net.minecraft.nbt.IntArrayTag) id).size() == 4) selected.add(NbtUtils.loadUUID(id));
+        }
+        materials.load(running ? tag : new CompoundTag());
+        canceling = running && tag.getBoolean("canceling");
+        transitioning = running && tag.getBoolean("transitioning");
+        // 予約には現物を持たせない。読み込み後は実際の配置と倉庫から予約し直す。
+        steps.clear();
+        needSupply.clear();
+        failures.clear();
+        pickup.clear();
+        queue.clear();
+        parking.clear();
+        nextSurvey = 0;
+        supplied = false;
+        home.clear();
+        freight.clear();
+        crew.clear();
+        lastActive.clear();
+        nextPickup.clear();
+        floor.clear();
+        restoring.clear();
+        plan = null;
+        paving = null;
+        refreshStorage = retry = nextRecruit = nextSurvey = 0;
+        done = 0;
+        missing.clear();
+        problem = null;
+        if (running) {
+            for (var id : tag.getList("crew", Tag.TAG_INT_ARRAY)) {
+                if (crew.size() < CREW && ((net.minecraft.nbt.IntArrayTag) id).size() == 4) crew.add(NbtUtils.loadUUID(id));
+            }
+            for (long key : tag.getLongArray("floor")) {
+                var p = BlockPos.of(key);
+                if (worldPosition.closerThan(p, 64)) floor.add(p);
+            }
+            restoring.addAll(crew);
+            if (inventory.getStackInSlot(0).is(SinguloItems.CONSTRUCTION_BLUEPRINT.get())) {
+                var savedPlan = new ConstructionPlan(worldPosition, back(), inventory.getStackInSlot(0), offset);
+                for (var entry : tag.getList("delivered", Tag.TAG_COMPOUND)) {
+                    var p = BlockPos.of(((CompoundTag) entry).getLong("pos"));
+                    var part = savedPlan.layout.get(p);
+                    if (layer > 0 && p.getY() == worldPosition.getY() + layer && part != null && !part.isAir()) freight.add(p);
+                    if (freight.size() == ConstructionAirlift.CAPACITY) break;
+                }
+                supplied = !freight.isEmpty();
+            }
+        }
+    }
+}

@@ -1,0 +1,154 @@
+package io.github.genichimaruo.singulo.construction;
+
+import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.drone.ConstructionAirlift;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+
+/** 担当の境界を途中で動かさない。空洞がある段でも部材数がほぼ同じになるよう左右に分ける。 */
+final class ConstructionZones {
+    private final ConstructionPlan plan;
+    private final List<UUID> crew;
+    private final Map<BlockPos, UUID> zones = new HashMap<>();
+
+    ConstructionZones(ConstructionPlan plan, Collection<UUID> workers) {
+        this.plan = plan;
+        crew = List.copyOf(workers);
+        int extra = 0;
+        for (var layer : plan.layers) {
+            var columns = new ArrayList<>(layer);
+            columns.sort(Comparator.comparingInt(plan::column));
+            int start = 0;
+            for (int i = 0; i < crew.size(); i++) {
+                int size = layer.size() / crew.size();
+                if (Math.floorMod(i - extra, crew.size()) < layer.size() % crew.size()) size++;
+                for (int j = 0; j < size; j++) zones.put(columns.get(start++), crew.get(i));
+            }
+            extra = (extra + layer.size()) % crew.size();
+        }
+    }
+
+    boolean matches(Collection<UUID> workers) { return crew.equals(List.copyOf(workers)); }
+    boolean owns(UUID id, BlockPos p) { return id.equals(zones.get(p)); }
+
+    /** 先に担当者の手持ちを引き当て、余っている分は隣の区域にも回す。 */
+    List<BlockPos> uncovered(List<BlockPos> positions, Map<UUID, Map<Block, Integer>> cargo, Map<Block, Integer> stock) {
+        var held = new LinkedHashMap<UUID, Map<Block, Integer>>();
+        cargo.forEach((id, items) -> held.put(id, new HashMap<>(items)));
+        var open = new ArrayList<BlockPos>();
+        // 上段の担当分を先に押さえて、下段で使えるはずの同じ部材を取りに戻らない。
+        for (int start = 0; start < positions.size();) {
+            int y = positions.get(start).getY();
+            var unassigned = new ArrayList<BlockPos>();
+            while (start < positions.size() && positions.get(start).getY() == y) {
+                var pos = positions.get(start++);
+                var own = held.get(zones.get(pos));
+                if (own == null || !use(own, part(pos))) unassigned.add(pos);
+            }
+            for (var pos : unassigned) {
+                var block = part(pos);
+                boolean carried = false;
+                for (var items : held.values()) {
+                    if (use(items, block)) {
+                        carried = true;
+                        break;
+                    }
+                }
+                if (!carried && use(stock, block)) open.add(pos);
+            }
+        }
+        return open;
+    }
+
+    private static boolean use(Map<Block, Integer> items, Block block) {
+        int count = items.getOrDefault(block, 0);
+        if (count == 0) return false;
+        items.put(block, count - 1);
+        return true;
+    }
+
+    private Block part(BlockPos p) { return plan.layout.get(p).getBlock(); }
+
+    /**
+     * 空輸は1階分を施工順にまとめる。既に積んだ便は、担当区域や立ち位置が変わっても
+     * 同じ品目の未受取分を別の施工位置に充てられる。途中で別の品を足すことはしない。
+     */
+    static Set<BlockPos> flightLoad(List<BlockPos> need, Set<BlockPos> loaded, Function<BlockPos, Block> part) {
+        var remaining = new HashMap<Block, Integer>();
+        for (var pos : loaded) remaining.merge(part.apply(pos), 1, Integer::sum);
+        var batch = new LinkedHashSet<BlockPos>();
+        for (var pos : need) {
+            if (loaded.isEmpty() || use(remaining, part.apply(pos))) batch.add(pos);
+            if (batch.size() == ConstructionAirlift.CAPACITY || !loaded.isEmpty() && batch.size() == loaded.size()) break;
+        }
+        return batch;
+    }
+
+    /** 現在の段から順に、持てる人へまとめて割り振る。試算中はインベントリを変更しない。 */
+    Map<UUID, Map<Block, Integer>> divide(List<BlockPos> need, Collection<RuinAndroid> workers) {
+        var packs = new ArrayList<Pack>();
+        workers.forEach(a -> packs.add(new Pack(a)));
+        var batches = new LinkedHashMap<UUID, Map<Block, Integer>>();
+        for (var pos : need) {
+            Block block = part(pos);
+            Pack best = null;
+            for (var pack : packs) {
+                if (!pack.fits(block)) continue;
+                if (best == null || pack.count < best.count || pack.count == best.count && owns(pack.id, pos)) best = pack;
+            }
+            // 飛ばすと、持ち切れない中間の部材を置く前に手前の部材で枠が埋まってしまう。
+            if (best == null) break;
+            best.add(block);
+            batches.putIfAbsent(best.id, best.batch);
+        }
+        return batches;
+    }
+
+    /** 空き枠を品目間で共有し、部分スタックの残りも利用。1個試すごとの持ち物全体のコピーを避ける。 */
+    private static final class Pack {
+        final RuinAndroid worker;
+        final UUID id;
+        final Map<Block, Integer> batch = new LinkedHashMap<>();
+        final Map<Block, Integer> room = new HashMap<>();
+        final int initial;
+        int slots, count;
+
+        Pack(RuinAndroid worker) {
+            this.worker = worker;
+            id = worker.getUUID();
+            slots = initial = worker.constructionFreeSlots();
+            for (var stack : worker.constructionCargo()) count += stack.getCount();
+        }
+
+        boolean fits(Block block) {
+            int left = room.computeIfAbsent(block, b -> {
+                var stack = new ItemStack(b);
+                return worker.constructionCapacity(stack) - initial * stack.getMaxStackSize();
+            });
+            return left > 0 || slots > 0;
+        }
+
+        void add(Block block) {
+            int left = room.get(block);
+            if (left == 0) {
+                slots--;
+                left = new ItemStack(block).getMaxStackSize();
+            }
+            room.put(block, left - 1);
+            count++;
+            batch.merge(block, 1, Integer::sum);
+        }
+    }
+}

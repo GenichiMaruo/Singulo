@@ -1,0 +1,153 @@
+package io.github.genichimaruo.singulo.construction;
+
+import io.github.genichimaruo.singulo.construction.ConstructionRoster.Worker;
+import io.github.genichimaruo.singulo.machine.BlockEntityMenu;
+import io.github.genichimaruo.singulo.machine.GuiFrame;
+import io.github.genichimaruo.singulo.machine.SyncedInts;
+import io.github.genichimaruo.singulo.registry.SinguloItems;
+import io.github.genichimaruo.singulo.registry.SinguloMenus;
+import java.util.List;
+import java.util.TreeMap;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.items.SlotItemHandler;
+import net.neoforged.neoforge.network.PacketDistributor;
+import static io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.SLOTS;
+
+public class ConstructionMenu extends BlockEntityMenu {
+    public static final int WIDTH = 248, HEIGHT = 240;
+    public static final int OFFSET = 13 + 2 * 18, MIN_OFFSET = OFFSET + 1, MAX_OFFSET = OFFSET + 2;
+    public static final int DATA = OFFSET + 3;
+    public static final int CANCEL = 0, START = 1, PAUSE = 2, RESUME = 3, AUTO = 4, SELECT = 5, LEFT = 6, RIGHT = 7;
+    private final SyncedInts data;
+    private final BlockPos pos;
+    private final Player viewer;
+    private ConstructionRoster roster;
+    private long nextRefresh;
+
+    ConstructionMenu(int id, Inventory inv, BlockPos pos, ItemStackHandler items, SyncedInts data) {
+        super(SinguloMenus.CONSTRUCTION_STATION.get(), id, inv, pos);
+        this.pos = pos;
+        viewer = inv.player;
+        roster = new ConstructionRoster(id, true, List.of());
+        this.data = data;
+        addDataSlots(data);
+        int x = GuiFrame.inventoryX(WIDTH);
+        for (int i = 0; i < SLOTS; i++) {
+            int index = i;
+            addSlot(new SlotItemHandler(items, i, i == 0 ? 22 : x + (i - 1) % 9 * 18,
+                    i == 0 ? 26 : 103 + (i - 1) / 9 * 18) {
+                @Override
+                public boolean mayPickup(Player player) {
+                    if (player.level().isClientSide) return index != 0 || value(7) == 0;
+                    return stillValid(player) && ownerEntity() instanceof ConstructionStationBlockEntity be && !be.locked(index);
+                }
+
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return (index == 0) == stack.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get())
+                            && (index != 0 || value(7) == 0) && super.mayPlace(stack);
+                }
+            });
+        }
+        for (int i = 0; i < 27; i++) addSlot(new Slot(inv, i + 9, x + i % 9 * 18, GuiFrame.inventoryY(HEIGHT) + i / 9 * 18));
+        for (int i = 0; i < 9; i++) addSlot(new Slot(inv, i, x + i * 18, GuiFrame.hotbarY(HEIGHT)));
+    }
+
+    public static ConstructionMenu client(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
+        return new ConstructionMenu(id, inv, buf.readBlockPos(), new ItemStackHandler(SLOTS), SyncedInts.client(DATA));
+    }
+
+    public int value(int i) { return data.getInt(i); }
+    public BlockPos station() { return pos; }
+    public ConstructionRoster roster() { return roster; }
+    void receive(ConstructionRoster update) { roster = update; }
+
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        if (!(viewer instanceof ServerPlayer player) || player.containerMenu != this
+                || player.level().getGameTime() < nextRefresh || !stillValid(player)
+                || !(ownerEntity() instanceof ConstructionStationBlockEntity be)) return;
+        nextRefresh = player.level().getGameTime() + 10;
+        var view = snapshot(be);
+        if (!view.equals(roster)) {
+            roster = view;
+            PacketDistributor.sendToPlayer(player, roster);
+        }
+    }
+
+    ConstructionRoster snapshot(ConstructionStationBlockEntity be) {
+        List<UUID> selected = be.automatic() ? List.of() : be.selected();
+        var workers = new TreeMap<UUID, Worker>();
+        for (var a : be.candidates()) {
+            UUID id = a.getUUID();
+            workers.put(id, new Worker(id, a.nickname(), a.accent(), selected.contains(id), pos.equals(a.constructionStation())));
+        }
+        // 離れた個体も選択を解除できる。再び近づけば同じ行に本名が戻る。
+        for (UUID id : selected) {
+            workers.computeIfAbsent(id, key -> new Worker(key,
+                    Component.translatable("gui.singulo.work_console.worker.away"), 0x8A949E, true, false));
+        }
+        return new ConstructionRoster(containerId, be.automatic(), List.copyOf(workers.values()));
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return player.level().isClientSide || super.stillValid(player)
+                && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64
+                && ownerEntity() instanceof ConstructionStationBlockEntity be && be.allowed(player);
+    }
+
+    @Override
+    public boolean clickMenuButton(Player player, int button) {
+        if (player.level().isClientSide || !stillValid(player)
+                || !(ownerEntity() instanceof ConstructionStationBlockEntity be)) return false;
+        nextRefresh = 0;
+        return switch (button) {
+            case START -> be.start();
+            case PAUSE -> be.pause();
+            case RESUME -> be.resume();
+            case CANCEL -> {
+                if (!be.active()) yield false;
+                be.cancel();
+                yield true;
+            }
+            case AUTO, SELECT -> be.setAutomatic(button == AUTO);
+            case LEFT, RIGHT -> be.shift(button == LEFT ? -1 : 1);
+            default -> false;
+        };
+    }
+
+    boolean pick(Player player, UUID id) {
+        if (player.level().isClientSide || !stillValid(player)
+                || !(ownerEntity() instanceof ConstructionStationBlockEntity be) || be.automatic()) return false;
+        nextRefresh = 0;
+        return be.toggleWorker(id);
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        if (index < 0 || index >= slots.size() || !stillValid(player)) return ItemStack.EMPTY;
+        var slot = slots.get(index);
+        if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
+        ItemStack stack = slot.getItem(), original = stack.copy();
+        if (index < SLOTS) {
+            if (!moveItemStackTo(stack, SLOTS, slots.size(), true)) return ItemStack.EMPTY;
+        } else if (stack.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get())) {
+            if (!moveItemStackTo(stack, 0, 1, false)) return ItemStack.EMPTY;
+        } else if (!moveItemStackTo(stack, 1, SLOTS, false)) return ItemStack.EMPTY;
+        if (stack.isEmpty()) slot.set(ItemStack.EMPTY);
+        else slot.setChanged();
+        slot.onTake(player, stack);
+        return original;
+    }
+}

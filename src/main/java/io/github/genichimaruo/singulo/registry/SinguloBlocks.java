@@ -521,8 +521,17 @@ public final class SinguloBlocks {
                     io.github.genichimaruo.singulo.gravity.GravityPanelBlock.Kind.ZERO));
     public static final DeferredBlock<io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlock> ZERO_GRAVITY_CONTROLLER = BLOCKS.register(
             "zero_gravity_controller", () -> new io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlock(machineProperties()));
+    public static final DeferredBlock<io.github.genichimaruo.singulo.construction.ConstructionStationBlock> CONSTRUCTION_STATION = BLOCKS.register(
+            "construction_station", () -> new io.github.genichimaruo.singulo.construction.ConstructionStationBlock(machineProperties().noOcclusion()));
     public static final DeferredBlock<io.github.genichimaruo.singulo.construction.ConstructionScannerBlock> CONSTRUCTION_SCANNER = BLOCKS.register(
             "construction_scanner", () -> new io.github.genichimaruo.singulo.construction.ConstructionScannerBlock(machineProperties().noOcclusion()));
+    public static final DeferredBlock<io.github.genichimaruo.singulo.construction.ConstructionScaffoldBlock> CONSTRUCTION_SCAFFOLD = BLOCKS.register(
+            "construction_scaffold", () -> new io.github.genichimaruo.singulo.construction.ConstructionScaffoldBlock(
+                    net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().noOcclusion().noLootTable()
+                            .strength(0.3F).lightLevel(s -> 5).sound(net.minecraft.world.level.block.SoundType.AMETHYST)
+                            .isValidSpawn((s, l, p, t) -> false).isRedstoneConductor((s, l, p) -> false)
+                            .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)
+                            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     /** アンドロイド待機ドック（0.26.0。紐づけた護衛が手の空いたときに戻って、充電しながら待つ台）。 */
     public static final DeferredBlock<io.github.genichimaruo.singulo.android.StandbyDockBlock> STANDBY_DOCK = BLOCKS.register(
             "standby_dock", () -> new io.github.genichimaruo.singulo.android.StandbyDockBlock(machineProperties().noOcclusion()));

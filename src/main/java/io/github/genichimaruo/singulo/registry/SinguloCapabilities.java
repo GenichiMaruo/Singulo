@@ -145,6 +145,10 @@ public final class SinguloCapabilities {
                 (be, side) -> be.automationItems());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.JET_FORGE.get(),
                 (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.CONSTRUCTION_STATION.get(),
+                (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SinguloBlockEntities.CONSTRUCTION_STATION.get(),
+                (be, side) -> be.input());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.OBSERVATORY.get(),
                 (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.GRAVITY_LIFT.get(),

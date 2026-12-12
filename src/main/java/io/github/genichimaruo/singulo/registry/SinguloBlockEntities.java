@@ -149,6 +149,12 @@ public final class SinguloBlockEntities {
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlockEntity>> ZERO_GRAVITY_CONTROLLER =
             REGISTER.register("zero_gravity_controller", () -> build(io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlockEntity::new,
                     SinguloBlocks.ZERO_GRAVITY_CONTROLLER.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.construction.ConstructionScaffoldBlock.Anchor>> CONSTRUCTION_SCAFFOLD =
+            REGISTER.register("construction_scaffold", () -> build(io.github.genichimaruo.singulo.construction.ConstructionScaffoldBlock.Anchor::new,
+                    SinguloBlocks.CONSTRUCTION_SCAFFOLD.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity>> CONSTRUCTION_STATION =
+            REGISTER.register("construction_station", () -> build(io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity::new,
+                    SinguloBlocks.CONSTRUCTION_STATION.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.construction.ConstructionScannerBlockEntity>> CONSTRUCTION_SCANNER =
             REGISTER.register("construction_scanner", () -> build(io.github.genichimaruo.singulo.construction.ConstructionScannerBlockEntity::new,
                     SinguloBlocks.CONSTRUCTION_SCANNER.get()));

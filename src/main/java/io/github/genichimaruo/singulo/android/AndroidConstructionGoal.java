@@ -1,0 +1,530 @@
+package io.github.genichimaruo.singulo.android;
+
+import io.github.genichimaruo.singulo.android.work.PathRetry;
+import io.github.genichimaruo.singulo.construction.ConstructionPlan;
+import io.github.genichimaruo.singulo.construction.ConstructionScaffoldBlock;
+import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity;
+import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Action;
+import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Instruction;
+import io.github.genichimaruo.singulo.gravity.ZeroGravity;
+import java.util.EnumSet;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * 機体が手持ちの建材から次の設置先と立ち位置を選ぶ。受け渡しの順番と設置の予約は建設ステーションで共有する。
+ * 整地中は現場内を飛び、着工後の上下移動は昇降路を使う。足場の張り替え時は今いるマスで1段浮き上がる。
+ */
+final class AndroidConstructionGoal extends Goal {
+    private static final int PLACE_TICKS = 6, REPEAT_TICKS = 3, REPEAT_WINDOW = 20;
+    private final RuinAndroid android;
+    private final AndroidBuilder builderAI = new AndroidBuilder();
+    private final PathRetry pathRetry = new PathRetry();
+    @Nullable private BlockPos station;
+    @Nullable private Instruction current;
+    private int travel, failedPaths, facing, placeTicks;
+    @Nullable private BlockPos lastStand;
+    private long lastPlaced;
+    private int sidestepTick = -1;
+    private float workYaw;
+    /** 最後に降りた階の足の高さ。地上の段差を昇降路に乗ったと取り違えない。 */
+    private int floor;
+    @Nullable private AABB deck;
+    private Vec3 liftMotion = Vec3.ZERO;
+    private boolean riding, recovering;
+    /** 新しい足場を待つ間の足の位置。昇降路を移動中の状態とは分ける。 */
+    @Nullable private BlockPos rising;
+    @Nullable private BlockPos reportedRise;
+    /** 昇降が途切れたときだけ、最初の着地まで減速する。担当を外れても有効。 */
+    private boolean braking;
+
+    AndroidConstructionGoal(RuinAndroid android) {
+        this.android = android;
+        setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+    }
+
+    @Nullable
+    BlockPos station() {
+        return station;
+    }
+
+    void assign(BlockPos pos) {
+        station = pos.immutable();
+        floor = pos.getY();
+    }
+
+    boolean validStation() {
+        return !android.level().isLoaded(station)
+                || android.level().getBlockEntity(station) instanceof ConstructionStationBlockEntity;
+    }
+
+    void release() {
+        station = null;
+        deck = null;
+        liftMotion = Vec3.ZERO;
+        builderAI.reset();
+        lastStand = reportedRise = null;
+        interruptLift();
+        resetTravel();
+    }
+
+    void save(CompoundTag tag) {
+        if (braking) tag.putBoolean("construction_braking", true);
+        if (station == null) return;
+        tag.put("construction_station", NbtUtils.writeBlockPos(station));
+        tag.putString("construction_dimension", android.level().dimension().location().toString());
+        tag.putInt("construction_floor", floor);
+        if (riding) tag.putBoolean("construction_lift", true);
+        if (recovering) tag.putBoolean("construction_recovery", true);
+        if (rising != null) tag.put("construction_rise", NbtUtils.writeBlockPos(rising));
+    }
+
+    boolean load(CompoundTag tag) {
+        braking = tag.getBoolean("construction_braking");
+        if (!android.level().dimension().location().toString().equals(tag.getString("construction_dimension"))) return false;
+        station = NbtUtils.readBlockPos(tag, "construction_station").orElse(null);
+        if (station == null) return false;
+        floor = tag.getInt("construction_floor");
+        rising = NbtUtils.readBlockPos(tag, "construction_rise").orElse(null);
+        riding = rising == null && tag.getBoolean("construction_lift");
+        recovering = riding && tag.getBoolean("construction_recovery");
+        return true;
+    }
+
+    @Override
+    public boolean canUse() {
+        return station != null && android.active() && android.isGuard() && android.workEnabled()
+                && android.mode() != RuinAndroid.MODE_PROGRAM && !android.jammed() && !android.dismantling()
+                && android.getTarget() == null && !android.isPassenger();
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+        return canUse();
+    }
+
+    @Override
+    public boolean requiresUpdateEveryTick() {
+        return true;
+    }
+
+    @Override
+    public void stop() {
+        lastStand = reportedRise = null;
+        resetTravel();
+        android.getNavigation().stop();
+        interruptLift();
+    }
+
+    private void resetTravel() {
+        stopPlacing();
+        current = null;
+        pathRetry.reset();
+        travel = failedPaths = facing = 0;
+    }
+
+    private void stopPlacing() {
+        if (facing > 0 && (android.state() == RuinAndroid.STATE_CRAFTING || android.state() == RuinAndroid.STATE_MINING)) {
+            android.setState(RuinAndroid.STATE_IDLE);
+        }
+    }
+
+    boolean inLift() {
+        return riding || rising != null;
+    }
+
+    private void interruptLift() {
+        if (!inLift()) return;
+        riding = recovering = false;
+        if (rising != null) {
+            // 新しい床がすでに足元にある場合は、その段から歩き出す。
+            if (fullStep(rising) && android.blockPosition().equals(rising)) floor = rising.getY();
+            else reportedRise = null;
+            rising = null;
+        }
+        braking = !android.onGround();
+    }
+
+    /** 戦闘・充電などに移った後も、移動の直前に処理する。地上での普通のジャンプには効かない。 */
+    Vec3 beforeTravel(Vec3 input) {
+        if (inLift() && !canUse()) interruptLift();
+        if (station != null && !inLift() && floor > station.getY() && !android.onGround()
+                && android.getY() <= floor + 0.05 && android.getDeltaMovement().y < 0) braking = true;
+        if (!braking) {
+            if (sidestepTick == android.tickCount && canUse()) {
+                // MoveControl の向き・前進入力で、横歩きや後退が上書きされないようにする。
+                android.setYRot(workYaw);
+                android.setYBodyRot(workYaw);
+                return new Vec3(0, input.y, 0);
+            }
+            return input;
+        }
+        if (android.onGround() || android.isPassenger() || android.isInWater()
+                || ZeroGravity.inZone(android.level(), android.getX(), android.getY(), android.getZ())) {
+            braking = false;
+            return input;
+        }
+        android.resetFallDistance();
+        Vec3 speed = android.getDeltaMovement();
+        if (speed.y < -0.32) android.setDeltaMovement(speed.x, -0.32, speed.z);
+        return input;
+    }
+
+    private boolean inside(double x, double z) {
+        return deck != null && x >= deck.minX && x < deck.maxX && z >= deck.minZ && z < deck.maxZ;
+    }
+
+    private boolean onDeck() {
+        // 接地フラグは水平移動だけでも外れる。跳躍中も同じ作業階として扱う。
+        return station != null && floor > station.getY() && !inLift() && android.getY() >= floor - 0.51
+                && inside(android.getX(), android.getZ());
+    }
+
+    /** 近くの屋根や足場の外を経由する経路を選ばせない。地上や落下後は通常の道探しに戻す。 */
+    boolean outsideDeck(int x, int z) {
+        return onDeck() && !inside(x, z);
+    }
+
+    /** ピストンの移動量補正後、通常の当たり判定の前に身体全体を手すりの内側に収める。 */
+    Vec3 stayOnFloor(Vec3 motion, MoverType type) {
+        if (station == null || android.isPassenger() || motion.horizontalDistanceSqr() == 0) return motion;
+        double dx = motion.x, dz = motion.z;
+        if (inLift()) {
+            // 手すりの開口を横切るのは昇降用の移動だけ。床の張り替え中も横から押し出されない。
+            Vec3 allowed = type == MoverType.SELF ? liftMotion : Vec3.ZERO;
+            dx = limit(dx, allowed.x, allowed.x);
+            dz = limit(dz, allowed.z, allowed.z);
+        } else if (onDeck()) {
+            var box = android.getBoundingBox();
+            double inset = ConstructionScaffoldBlock.RAIL_WIDTH + 0.025;
+            dx = limit(dx, deck.minX + inset - box.minX, deck.maxX - inset - box.maxX);
+            dz = limit(dz, deck.minZ + inset - box.minZ, deck.maxZ - inset - box.maxZ);
+            // 床自体が欠けた場合にも穴をまたいで歩かない。安全な軸に沿って移動を続ける。
+            double x = android.getX(), z = android.getZ();
+            if (!supported(BlockPos.containing(x + dx, floor, z + dz))) {
+                if (supported(BlockPos.containing(x + dx, floor, z))) dz = 0;
+                else if (supported(BlockPos.containing(x, floor, z + dz))) dx = 0;
+                else dx = dz = 0;
+            }
+        } else if (deck == null && floor > station.getY() && android.getY() >= floor - 0.51) {
+            // 再読込直後はステーションの設計範囲が復元されるまで待つ。
+            dx = dz = 0;
+        }
+        if (dx == motion.x && dz == motion.z) return motion;
+        // 移動量の制限は衝突扱いにならないため、外側に残る慣性だけここで落とす。
+        Vec3 v = android.getDeltaMovement();
+        android.setDeltaMovement(dx != motion.x && v.x * motion.x > 0 ? 0 : v.x, v.y,
+                dz != motion.z && v.z * motion.z > 0 ? 0 : v.z);
+        return new Vec3(dx, motion.y, dz);
+    }
+
+    /** すでに縁に寄りすぎていても、内側へ戻る動きは許し、座標を強制的には移さない。 */
+    private static double limit(double delta, double min, double max) {
+        return Mth.clamp(delta, Math.min(0, min), Math.max(0, max));
+    }
+
+    @Override
+    public void tick() {
+        liftMotion = Vec3.ZERO;
+        if (station == null) return;
+        if (!android.level().isLoaded(station)
+                || !(android.level().getBlockEntity(station) instanceof ConstructionStationBlockEntity builder)) {
+            waitHere();
+            return;
+        }
+        deck = builder.workBounds();
+        recognizeFloor(builder);
+        Instruction step = builderAI.next(builder, android);
+        if (station == null) return; // すでにほかの個体に引き継いだ
+        boolean powered = builder.energy().getEnergyStored() >= ConstructionStationBlockEntity.COST;
+        if (rising != null && (builder.landing().getY() >= rising.getY() || fullStep(rising) || step != null
+                && (step.action() != Action.RISE || !step.stand().equals(rising)))) {
+            // 元からあった下付きハーフは、段替えが済むまでは前の段の足場（途中停電も同じ）。
+            if (builder.landing().getY() >= rising.getY() && android.blockPosition().equals(rising)
+                    && hasFloor(rising)) floor = rising.getY();
+            interruptLift();
+        }
+        // 停電時は空中に残さず安全に降ろす。帰還・待機列への退避は電力がなくても行える。
+        if ((step == null || step.action() != Action.RETURN && step.action() != Action.WAIT) && !powered) {
+            interruptLift();
+            waitHere();
+            return;
+        }
+        if (braking || step == null || !android.level().isLoaded(step.stand())) {
+            waitHere();
+            return;
+        }
+        if (!step.equals(current)) {
+            resetTravel();
+            current = step;
+            if (step.action() != Action.PLACE) lastStand = null;
+            if (step.action() != Action.RISE) reportedRise = null;
+            android.getNavigation().stop();
+            android.setActivity(switch (step.action()) {
+                case WAIT, RISE -> RuinAndroid.ACT_WAIT;
+                case PICKUP -> RuinAndroid.ACT_FETCH;
+                case PLACE -> RuinAndroid.ACT_DELIVER;
+                case RETURN -> RuinAndroid.ACT_RETURN;
+            });
+        }
+        boolean reached = step.action() == Action.RISE ? rise(builder, step) : approach(builder, step.stand());
+        if (!reached) {
+            stopPlacing();
+            facing = 0;
+            if (++travel > AndroidWorkGoal.GIVE_UP_TICKS || failedPaths >= 2) {
+                waitHere();
+                android.setStall(RuinAndroid.STALL_UNREACHABLE);
+                if (step.action() == Action.PLACE) builderAI.unreachable(builder, android, step);
+                else builder.unreachable(android, step);
+            }
+            return;
+        }
+        travel = 0;
+        // 並んでいる間は作業・到着通知とも行わない。押し出されたら同じ待機位置へ戻る。
+        if (step.action() == Action.WAIT) return;
+        if (step.action() == Action.RISE) {
+            if (!step.stand().equals(reportedRise)) {
+                reportedRise = step.stand();
+                builder.arrived(android, step);
+            }
+            return;
+        }
+        if (step.action() != Action.RETURN) {
+            Vec3 look = Vec3.atCenterOf(step.target());
+            android.getLookControl().setLookAt(look.x, look.y, look.z, 90, 90);
+            if (step.action() == Action.PLACE && facing == 0) {
+                boolean repeat = lastStand != null && lastStand.getY() == step.stand().getY()
+                        && lastStand.distSqr(step.stand()) <= 2 && android.level().getGameTime() - lastPlaced <= REPEAT_WINDOW;
+                placeTicks = android.workTicks(repeat ? REPEAT_TICKS : PLACE_TICKS);
+                android.setActivity(RuinAndroid.ACT_CRAFT);
+                android.setState(RuinAndroid.STATE_CRAFTING);
+            }
+            int ticks = step.action() == Action.PLACE ? placeTicks : AndroidWorkGoal.FACE_TICKS;
+            if (++facing < ticks) return;
+            android.swing(InteractionHand.MAIN_HAND);
+        }
+        resetTravel();
+        builder.arrived(android, step);
+        if (step.action() == Action.PLACE) {
+            builderAI.reached();
+            if (android.level().isEmptyBlock(step.target())) builderAI.avoid(android, step);
+            else if (station != null) {
+                lastStand = step.stand();
+                lastPlaced = android.level().getGameTime();
+            }
+        }
+    }
+
+    private void waitHere() {
+        android.getNavigation().stop();
+        if (inLift()) android.setDeltaMovement(Vec3.ZERO);
+        android.setActivity(RuinAndroid.ACT_WAIT);
+        resetTravel();
+    }
+
+    private boolean hasFloor(BlockPos feet) {
+        var below = feet.below();
+        var level = android.level();
+        return level.isLoaded(below) && AndroidPathing.blocks(level, below, android);
+    }
+
+    /** 下付きハーフの上では足とブロックが同じマスに入る。 */
+    private boolean supported(BlockPos cell) {
+        return hasFloor(cell) || hasFloor(cell.above());
+    }
+
+    private boolean fullStep(BlockPos dest) {
+        return ConstructionPlan.standHeight(android.level(), dest.below()) >= dest.getY();
+    }
+
+    /** 現在のマスの中央に寄り、次の段の床を置ける高さで止まる。床ができたら同じ指示の間も着地する。 */
+    private boolean rise(ConstructionStationBlockEntity builder, Instruction step) {
+        BlockPos dest = step.stand();
+        if (!dest.equals(step.target().above())) return false;
+        if (fullStep(dest)) {
+            // 既設の部材に登っていれば、今いる場所が次の段。昇降口まで引き返す必要はない。
+            if (floor == dest.getY()) return walk(builder, dest);
+            if (!approach(builder, step.target())) return false;
+            floor = dest.getY();
+            return true;
+        }
+        if (rising == null) {
+            if (!approach(builder, step.target())) return false;
+            rising = dest;
+        }
+        Vec3 delta = Vec3.atBottomCenterOf(dest).add(0, 0.04, 0).subtract(android.position());
+        // 下付きハーフの上からは 1.5 マスと足場生成用の余白だけ上がる。
+        if (delta.horizontalDistanceSqr() > 1 || Math.abs(delta.y) > 1.55) {
+            interruptLift();
+            return false;
+        }
+        android.getNavigation().stop();
+        if (delta.lengthSqr() > 0.01 * 0.01) {
+            glide(delta, 0.26);
+            return false;
+        }
+        android.setDeltaMovement(Vec3.ZERO);
+        return true;
+    }
+
+    /** 下の段に落ちたとき、既に撤去された足場の踊り場へ歩こうとしない。 */
+    private void recognizeFloor(ConstructionStationBlockEntity builder) {
+        if (inLift() || !android.onGround()) return;
+        if (android.getY() < floor && onDeck()) return; // 下段のハーフに乗っても作業階は変わらない。
+        int ground = builder.shaft().getY();
+        int here = android.getBlockY();
+        int previous = floor;
+        if (here <= ground || here < floor) floor = ground;
+        if (here > ground && here == builder.landing().getY()
+                && (previous > ground || android.level().getBlockState(android.blockPosition().below())
+                        .getBlock() instanceof ConstructionScaffoldBlock)) {
+            floor = here;
+        }
+        if (floor != previous) {
+            android.getNavigation().stop();
+            pathRetry.reset();
+            travel = failedPaths = 0;
+        }
+    }
+
+    private boolean approach(ConstructionStationBlockEntity builder, BlockPos stand) {
+        BlockPos base = builder.shaft();
+        int ground = base.getY();
+        int dest = stand.getY();
+        BlockPos landing = builder.landing();
+        // 足場のない中段の上に取り残され、地上へ歩けない場合だけ、同じ高さの昇降路へ戻る。
+        if (!riding && floor == ground && android.onGround() && android.getY() > ground + 0.5
+                && android.getY() < landing.getY() - 0.5 && travel >= 20 && travel % 10 == 0
+                && (android.getNavigation().isDone() || travel >= 60)) {
+            Vec3 across = Vec3.atBottomCenterOf(base).subtract(android.position()).multiply(1, 0, 1);
+            if (across.horizontalDistanceSqr() <= 32 * 32 && clearRoute(across, false)) {
+                android.getNavigation().stop();
+                riding = recovering = true;
+            }
+        }
+        if (!riding && floor == dest) return walk(builder, stand);
+        if (!riding) {
+            if (!walk(builder, floor == ground ? base : landing.atY(floor))) return false;
+            riding = true;
+        }
+        // 上の階の床は下に1マス出っ張る。横へ出る前に、足を床の上面まで上げ切る。
+        BlockPos exit = dest == ground ? base : landing.atY(dest);
+        Vec3 goal = Vec3.atBottomCenterOf(exit).add(0, 0.03, 0);
+        Vec3 axis = Vec3.atBottomCenterOf(base.atY(dest)).add(0, 0.03, 0);
+        Vec3 toAxis = axis.subtract(android.position());
+        if (recovering) {
+            if (toAxis.horizontalDistanceSqr() > 0.05 * 0.05) {
+                if (android.horizontalCollision) interruptLift();
+                else glide(toAxis.multiply(1, 0, 1), 0.2);
+                return false;
+            }
+            recovering = false;
+        }
+        if (toAxis.horizontalDistanceSqr() > 1.6 * 1.6 || android.getY() < ground - 0.5
+                || android.getY() > ground + builder.height() + 1) {
+            interruptLift(); // 途中で昇降路の外へ押し出された
+            return false;
+        }
+        android.getNavigation().stop();
+        if (Math.abs(toAxis.y) > 0.01) {
+            // まず真ん中へ寄せてから縦に移動する。速度を与えるだけなので障害物をすり抜けない。
+            if (toAxis.horizontalDistanceSqr() > 0.05 * 0.05) glide(toAxis.multiply(1, 0, 1), 0.2);
+            else glide(toAxis, 0.32);
+            return false;
+        }
+        Vec3 toExit = goal.subtract(android.position());
+        if (toExit.horizontalDistanceSqr() > 0.1 * 0.1) {
+            glide(toExit, 0.2);
+            return false;
+        }
+        android.setDeltaMovement(Vec3.ZERO);
+        riding = false;
+        floor = dest;
+        pathRetry.reset();
+        return false;
+    }
+
+    private void glide(Vec3 delta, double speed) {
+        liftMotion = delta.lengthSqr() > speed * speed ? delta.normalize().scale(speed) : delta;
+        android.setDeltaMovement(liftMotion);
+    }
+
+    /** 体が通る幅・頭上・進入禁止ゾーンと、歩く場合は足元も途中のマスごとに調べる。 */
+    private boolean clearRoute(Vec3 delta, boolean walking) {
+        var level = android.level();
+        int count = Math.max(1, Mth.ceil(delta.length() * 3));
+        for (int i = 1; i <= count; i++) {
+            Vec3 offset = delta.scale((double) i / count);
+            BlockPos feet = BlockPos.containing(android.position().add(offset).add(0, 0.01, 0));
+            if (!level.isLoaded(feet) || android.forbidden(feet.getX(), feet.getY(), feet.getZ())
+                    || walking && !supported(feet)
+                    || !level.noCollision(android, android.getBoundingBox().move(offset).deflate(0.001))) return false;
+        }
+        return true;
+    }
+
+    /** 同じ列で手を伸ばす間は体を列の奥に向け、左右の設置先だけを目で追う。 */
+    private void faceWork(ConstructionStationBlockEntity builder, Instruction step) {
+        var forward = builder.landing().subtract(builder.shaft());
+        var reach = step.target().subtract(step.stand());
+        var direction = forward.getX() * reach.getX() + forward.getZ() * reach.getZ() > 0 ? forward : reach;
+        float yaw = (float) Math.toDegrees(Math.atan2(direction.getZ(), direction.getX())) - 90;
+        sidestepTick = android.tickCount;
+        workYaw = Mth.approachDegrees(android.getYRot(), yaw, 45);
+        android.setYRot(workYaw);
+        android.setYBodyRot(workYaw);
+        Vec3 look = Vec3.atCenterOf(step.target());
+        android.getLookControl().setLookAt(look.x, look.y, look.z, 60, 60);
+    }
+
+    /** 隣のマスへの段差は、体が高い側の高さで通れるときだけ通常の乗り越えと重力に任せる。 */
+    private boolean canStep(BlockPos pos, Vec3 d) {
+        if (android.floating() || Math.abs(d.y) > android.maxUpStep() || d.horizontalDistanceSqr() > 1.2 * 1.2
+                || Math.min(Math.abs(d.x), Math.abs(d.z)) > 0.25 || d.y > 0 && !android.onGround()
+                || android.forbidden(pos.getX(), Mth.floor(android.getY() + d.y), pos.getZ())) return false;
+        var high = android.getBoundingBox().move(0, Math.max(0, d.y), 0);
+        return android.level().noCollision(android, high.expandTowards(d.x, 0, d.z).deflate(0.001));
+    }
+
+    /** 近場なら前を向いたまま横移動・後退する。間に障害物や穴があれば経路を探す。 */
+    private boolean walk(ConstructionStationBlockEntity builder, BlockPos pos) {
+        double surface = ConstructionPlan.standHeight(android.level(), pos);
+        Vec3 goal = new Vec3(pos.getX() + 0.5, Double.isFinite(surface) ? surface : pos.getY(), pos.getZ() + 0.5);
+        Vec3 d = goal.subtract(android.position());
+        var nav = android.getNavigation();
+        boolean placing = current != null && current.action() == Action.PLACE && pos.equals(current.stand());
+        double range = placing ? 4 : 1.2;
+        boolean sameHeight = Math.abs(d.y) < 0.1;
+        if (sameHeight ? d.horizontalDistanceSqr() <= range * range && clearRoute(d, true)
+                : Double.isFinite(surface) && canStep(pos, d)) {
+            nav.stop();
+            failedPaths = 0;
+            if (placing) faceWork(builder, current);
+            boolean centered = d.horizontalDistanceSqr() <= 0.02 * 0.02;
+            double speed = Math.min(0.32, android.getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.8);
+            Vec3 move = centered ? Vec3.ZERO : d.multiply(1, 0, 1);
+            if (move.lengthSqr() > speed * speed) move = move.normalize().scale(speed);
+            android.setDeltaMovement(move.x, android.getDeltaMovement().y, move.z);
+            return centered && sameHeight && (android.onGround() || android.floating());
+        }
+        if (pathRetry.allow(pos, android.level().getGameTime(), nav.isDone() ? 10 : 20)) {
+            boolean moving = nav.moveTo(goal.x, Math.ceil(goal.y), goal.z, 0, 1.0);
+            // 昇降中や長距離の移動は途中で諦めず、同じ段で到達できない立ち位置だけ早めに選び直す。
+            if (placing && android.onGround() && Math.abs(d.y) < 0.1) {
+                failedPaths = moving && nav.getPath() != null && nav.getPath().canReach() ? 0 : failedPaths + 1;
+            }
+        }
+        return false;
+    }
+}

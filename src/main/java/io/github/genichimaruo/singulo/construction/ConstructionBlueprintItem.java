@@ -180,7 +180,7 @@ public class ConstructionBlueprintItem extends SinguloItem {
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (context.isSecondaryUseActive()
+        if (context.isSecondaryUseActive() && !(state.getBlock() instanceof ConstructionStationBlock)
                 && context.getPlayer() != null) {
             if (level instanceof ServerLevel server && !context.getPlayer().isSpectator()) {
                 mark(server, context.getPlayer(), stack, context.getClickedPos());
