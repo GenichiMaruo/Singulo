@@ -2,8 +2,11 @@ package io.github.genichimaruo.singulo.registry;
 
 import com.mojang.serialization.Codec;
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.construction.RecordedStructure;
 import io.github.genichimaruo.singulo.item.UsesData;
 import java.util.function.Supplier;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -88,6 +91,15 @@ public final class SinguloComponents {
             REGISTER.registerComponentType("chemical_sample", b -> b.persistent(io.github.genichimaruo.singulo.android.work.ChemicalSamples.Content.CODEC)
                     .networkSynchronized(io.github.genichimaruo.singulo.android.work.ChemicalSamples.Content.STREAM_CODEC));
 
+    /** 自由建築の選択中の始点・奥行き方向と、記録し終えた設計図。 */
+    public static final Supplier<DataComponentType<GlobalPos>> CONSTRUCTION_CORNER = REGISTER.registerComponentType("construction_corner",
+            b -> b.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
+    public static final Supplier<DataComponentType<GlobalPos>> CONSTRUCTION_END = REGISTER.registerComponentType("construction_end",
+            b -> b.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
+    public static final Supplier<DataComponentType<Direction>> CONSTRUCTION_BACK = REGISTER.registerComponentType("construction_back",
+            b -> b.persistent(Direction.CODEC).networkSynchronized(Direction.STREAM_CODEC));
+    public static final Supplier<DataComponentType<RecordedStructure>> CONSTRUCTION_RECORD = REGISTER.registerComponentType("construction_record",
+            b -> b.persistent(RecordedStructure.CODEC).networkSynchronized(RecordedStructure.STREAM_CODEC));
     /** ホロ投影機で選んでいる大きさ（選択肢の番号）。 */
     public static final Supplier<DataComponentType<Integer>> HOLO_SIZE = REGISTER.registerComponentType("holo_size",
             b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
