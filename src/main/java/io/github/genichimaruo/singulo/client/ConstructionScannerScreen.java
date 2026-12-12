@@ -47,7 +47,13 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
     @Nullable private Slice slice;
     @Nullable private Design design;
 
-    private record View(BlockPos origin, int width, int height, int depth, @Nullable Map<BlockPos, BlockState> data) {}
+    private record View(BlockPos origin, int width, int height, int depth, @Nullable Map<BlockPos, BlockState> data,
+                        int bottom) {
+        View(BlockPos origin, int width, int height, int depth, @Nullable Map<BlockPos, BlockState> data) {
+            this(origin, width, height, depth, data, data == null ? origin.getY()
+                    : data.keySet().stream().mapToInt(BlockPos::getY).min().orElse(origin.getY()));
+        }
+    }
     private record Slice(View view, int layer, long tick, BlockState[] blocks, int[] colors, int count) {}
     private record Part(ItemStack icon, int count, int color) {}
     private record Design(Blueprints.Kind kind, int size, Component name, View view,
@@ -183,6 +189,16 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         if (slice == null || slice.view != view || slice.layer != layer || slice.tick != tick) slice = readSlice(tick);
     }
 
+    private boolean manual(BlockPos pos, BlockState state) {
+        if (view.data != null) return RecordedPlacement.manual(pos, state, view.bottom, view.data::get);
+        return RecordedPlacement.manual(pos, state, view.bottom, other -> {
+            var offset = other.subtract(view.origin);
+            if (offset.getX() < 0 || offset.getX() >= view.width || offset.getY() < 0 || offset.getY() >= view.height
+                    || offset.getZ() < 0 || offset.getZ() >= view.depth || !minecraft.level.isLoaded(other)) return null;
+            return minecraft.level.getBlockState(other);
+        });
+    }
+
     private Slice readSlice(long tick) {
         var states = new BlockState[view.width * view.depth];
         var colors = new int[states.length];
@@ -195,7 +211,7 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
             if (state == null || state.isAir()) continue;
             count++;
             if (design != null) colors[i] = design.parts.get(state.getBlock()).color;
-            else if (RecordedPlacement.manual(state)) colors[i] = GOLD;
+            else if (manual(p, state)) colors[i] = GOLD;
             else {
                 var color = state.getMapColor(saved ? EmptyBlockGetter.INSTANCE : minecraft.level, p);
                 colors[i] = color == MapColor.NONE ? 0xFF96DAEF : GuiSkin.mix(color.col, 0xFFFFFF, 0.1F);
@@ -461,7 +477,7 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         var name = state.getBlock().getName();
         if (design != null && p.equals(BlockPos.ZERO)) return List.of(name, label("controller_layer"));
         if (view.data == null && positionIssue()) return List.of(name, coords(p), issue);
-        if (design == null && RecordedPlacement.manual(state)) return List.of(name, coords(p), label("manual_hint"));
+        if (design == null && manual(p, state)) return List.of(name, coords(p), label("manual_hint"));
         return List.of(name, coords(p), label("layer", layer + 1, view.height));
     }
 

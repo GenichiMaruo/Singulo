@@ -354,7 +354,7 @@ public final class ConstructionRecordingGameTests {
         var level = h.getLevel();
         var owner = owner(h, "scan_storage");
         var card = owner.getMainHandItem();
-        var slab = Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
+        var slab = Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.WATERLOGGED, true);
         var furnace = Blocks.FURNACE.defaultBlockState().setValue(net.minecraft.world.level.block.FurnaceBlock.LIT, true);
         ConstructionBlueprintItem.complete(owner, card, new RecordedStructure(3, 1, 1, Direction.SOUTH,
                 java.util.Map.of(BlockPos.ZERO, Blocks.CHEST.defaultBlockState(), BlockPos.ZERO.east(), furnace,
@@ -381,7 +381,7 @@ public final class ConstructionRecordingGameTests {
                     "Did not place a fresh chest and unlit furnace");
             h.assertTrue(level.isEmptyBlock(manual) && be.inventory().getStackInSlot(3).getCount() == 1
                     && be.energy().getEnergyStored() == ENERGY - 2 * ConstructionStationBlockEntity.COST,
-                    "Charged for or duplicated a double slab");
+                    "Charged for or duplicated a waterlogged slab");
             level.setBlockAndUpdate(manual, slab);
         }).thenWaitUntil(() -> h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.FINISHED,
                 "Finishing the remaining cell did not complete the plan")).thenSucceed();
@@ -392,7 +392,8 @@ public final class ConstructionRecordingGameTests {
         var owner = owner(h, "manual_fluid");
         var card = owner.getMainHandItem();
         ConstructionBlueprintItem.complete(owner, card, new RecordedStructure(1, 1, 1, Direction.SOUTH,
-                java.util.Map.of(BlockPos.ZERO, Blocks.WATER.defaultBlockState())));
+                java.util.Map.of(BlockPos.ZERO, Blocks.WATER.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 1))));
         owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         h.setBlock(STATION, SinguloBlocks.CONSTRUCTION_STATION.get().defaultBlockState()
                 .setValue(ConstructionStationBlock.FACING, Direction.NORTH));

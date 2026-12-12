@@ -87,10 +87,11 @@ public final class ConstructionPlan {
         int count = 0;
         for (var entry : layout.entrySet()) {
             if (!entry.getValue().isAir()) {
-                if (recorded() && RecordedPlacement.manual(entry.getValue())) {
+                if (recorded() && RecordedPlacement.manual(layout, entry.getKey(), low.getY())) {
                     manual.add(entry.getKey());
                     continue;
                 }
+                if (recorded() && RecordedPlacement.secondary(entry.getValue())) continue;
                 layers.get(entry.getKey().getY() - low.getY()).add(entry.getKey());
                 count++;
             }
@@ -225,7 +226,7 @@ public final class ConstructionPlan {
     }
 
     public boolean matches(Level level, BlockPos pos) {
-        if (recorded()) return RecordedPlacement.matches(layout.get(pos), level.getBlockState(pos));
+        if (recorded()) return RecordedPlacement.matches(level, layout, pos);
         return Blueprints.matches(layout.get(pos), level.getBlockState(pos), panels.contains(pos), lining);
     }
 
