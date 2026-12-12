@@ -850,7 +850,7 @@ UI_LANG = {
     'tooltip.singulo.manipulator.hint': ('左クリック長押しで操る　浮遊中に右クリック長押しでため、離して投げる', 'Hold attack to manipulate · Hold use to charge, release to throw'),
     'jei.singulo.multiblock': ('マルチブロック装置', 'Multiblock Structures'),
     'jei.singulo.mb.cooling_tower': ('■ 形: くびれた塔　高さ7〜15\n■ 速さ: 高さ÷5 倍\n■ 高さ10以上: 液体ヘリウム', '■ Shape: waisted tower, 7–15 high\n■ Speed: height ÷ 5\n■ 10+ high: liquid helium'),
-    'jei.singulo.mb.particle_accelerator': ('■ 形: 一辺8〜32の正方形の環\n■ 速さ: 一辺÷8 倍\n■ 副産物: 磁気単極子\n■ 危険: 大きな環で電力が減るとストレンジレットが出る', '■ Shape: square ring, side 8–32\n■ Speed: side ÷ 8\n■ By-product: magnetic monopoles\n■ Danger: strangelets when a large ring runs low on power'),
+    'jei.singulo.mb.particle_accelerator': ('■ 一辺8〜32の正方形の環に制御装置1台\n■ 速さは一辺÷8倍。副産物は磁気単極子\n■ 大型の環は低蓄電時に漏出の危険あり\n■ 外周の回収機で漏出を防ぎ、加工8回でストレンジ物質1個', '■ One controller per square ring, side 8–32\n■ Speed scales with side ÷ 8. May yield monopoles.\n■ Large rings can leak strangelets at low charge.\n■ An outer collector prevents leaks and yields one Strange Matter block every 8 runs.'),
     'jei.singulo.mb.degenerate_compactor': ('■ 形: 5×5×5 の閉じたプレス\n■ 起動: 電力をつなぐ', '■ Shape: closed 5×5×5 press\n■ Start: connect power'),
     'jei.singulo.mb.casimir_cavity': ('■ 形: 5×5×5 の真空容器\n■ 起動: 電力と触媒', '■ Shape: 5×5×5 vacuum vessel\n■ Start: power and a catalyst'),
     'jei.singulo.mb.degenerate_furnace': ('■ 形: 5×5×7 の閉じた炉\n■ 起動: 時間結晶触媒と燃料\n■ 燃料: 圧縮ブロックLv2\n■ 出力: 既定 5 MFE/t（BE凝縮触媒は25%）', '■ Shape: closed 5×5×7 furnace\n■ Start: time crystal catalyst and fuel\n■ Fuel: compressed block Lv2\n■ Output: 5 MFE/t by default (25% on BE catalysts)'),
@@ -3892,6 +3892,7 @@ def tags():
                        'horizon_vault': [f'{MODID}:vault_item', f'{MODID}:vault_count'],
                        'fluid_pump': ['minecraft:block_entity_data'],
                        'construction_station': ['minecraft:block_entity_data'],
+                       'strange_matter_collector': ['minecraft:block_entity_data'],
                        'zero_gravity_controller': ['minecraft:block_entity_data'],
                        'wormhole_mouth': [f'{MODID}:wormhole']}
     for n, (iid, _, kind) in MOD.items():
@@ -4326,7 +4327,7 @@ TAB_GROUPS = [
     ]),
     ('加工機', [
         'kiln', 'compressor', 'electrolyzer', 'peltier_cooler',
-        'archive_terminal', 'catalytic_reactor', 'precision_assembler', 'cosmic_muon_collector',
+        'archive_terminal', 'catalytic_reactor', 'precision_assembler', 'cosmic_muon_collector', 'strange_matter_collector',
         'entanglement_synthesizer', 'laser_cooler', 'echo_resonator', 'time_crystal_incubator',
         'singularity_encapsulator',
     ]),

@@ -616,6 +616,7 @@ public final class SinguloItems {
         block(SinguloBlocks.HYDROGEN_FUEL_CELL, 1);
         block(SinguloBlocks.SMES_CELL, 2);
         block(SinguloBlocks.COSMIC_MUON_COLLECTOR, 2);
+        block(SinguloBlocks.STRANGE_MATTER_COLLECTOR, 4);
         block(SinguloBlocks.WORLDLINE_ANCHOR_SMALL, 2);
         block(SinguloBlocks.SUPERCONDUCTING_CABLE, 2);
         block(SinguloBlocks.VACUUM_JACKETED_PIPE, 2);

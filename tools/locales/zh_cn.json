@@ -1707,6 +1707,10 @@
     "source": "Strange Matter",
     "translation": "奇异夸克物质块"
   },
+  "block.singulo.strange_matter_collector": {
+    "source": "Strange Matter Collector",
+    "translation": "奇异夸克物质回收机"
+  },
   "block.singulo.strangelet": {
     "source": "Strangelet",
     "translation": "奇异子"
@@ -2048,8 +2052,8 @@
     "translation": "%1$s 被 %2$s 的奇点撕裂"
   },
   "desc.singulo.accelerator_controller": {
-    "source": "Controls a square ring 8–32 wide. Bigger rings are faster and yield more monopoles.",
-    "translation": "控制 8-32 宽的方形环。环越大，速度越快，产生的单极子也越多。"
+    "source": "Place one controller per square ring, 8–32 blocks wide. Larger rings are faster and yield more monopoles.",
+    "translation": "每个边长 8–32 格的方环只放一台控制器。环越大，速度越快，产生的磁单极子也越多。"
   },
   "desc.singulo.accelerator_focusing_magnet": {
     "source": "Magnet for the ring corners and at least 1/4 of the ring.",
@@ -4108,8 +4112,12 @@
     "translation": "封入星光的阶段5高威胁诱引催化剂。只有在天文观测站已记录全部5种星系形态与引力波的世界中，才能启动诱引信标。部队的生命值提高62%，攻击提高38%，每一波都会再多从一个方向来袭。每次奖励抽取会抽遗迹材料3次，并有18%的概率获得战术复合材、18%获得防御材料、35%获得星尘。每次启动消耗1个。"
   },
   "desc.singulo.strange_matter": {
-    "source": "Ultra-dense matter left by strangelets. Worth 100 mass and usable for degenerate shells.",
-    "translation": "奇异子留下的超致密物质。价值 100 质量，可用于简并物质壳。"
+    "source": "From a Strange Matter Collector or strangelets. Worth 100 mass and used in degenerate matter shells.",
+    "translation": "来自奇异夸克物质回收机或奇异子。质量值为 100，可用于制作简并物质壳。"
+  },
+  "desc.singulo.strange_matter_collector": {
+    "source": "Attach to the outside of the accelerator ring to prevent leaks and collect one Strange Matter block every 8 runs.",
+    "translation": "紧贴加速器环外侧放置可防止泄漏，每加工 8 次回收 1 个奇异夸克物质块。"
   },
   "desc.singulo.strangelet": {
     "source": "Converts nearby blocks into strange matter. Contain it with a Magnetic Bottle.",
@@ -6111,14 +6119,6 @@
     "source": "Selection",
     "translation": "选区"
   },
-  "gui.singulo.construction_scanner.compare_hint": {
-    "source": "Switch between the selection and the previous build to compare them. Scanning always uses the selection.",
-    "translation": "切换查看选区和之前的记录进行比较。无论显示哪一项，扫描的都是选区。"
-  },
-  "gui.singulo.construction_scanner.follow_hint": {
-    "source": "Click the layer number during a scan to follow the current layer automatically.",
-    "translation": "扫描时点击层数即可自动跟随正在扫描的层。"
-  },
   "gui.singulo.construction_scanner.back": {
     "source": "Back",
     "translation": "返回"
@@ -6143,6 +6143,10 @@
     "source": "Click a blueprint in your inventory or use the left and right arrows to switch.",
     "translation": "点击物品栏中的蓝图，或用左右箭头切换。"
   },
+  "gui.singulo.construction_scanner.compare_hint": {
+    "source": "Switch between the selection and the previous build to compare them. Scanning always uses the selection.",
+    "translation": "切换查看选区和之前的记录进行比较。无论显示哪一项，扫描的都是选区。"
+  },
   "gui.singulo.construction_scanner.controller_layer": {
     "source": "The gold square marks the controller. Click the layer number to return to its layer.",
     "translation": "金色方格表示控制器的位置。点击层数可回到控制器所在层。"
@@ -6162,6 +6166,10 @@
   "gui.singulo.construction_scanner.fixed": {
     "source": "Fixed size",
     "translation": "固定尺寸"
+  },
+  "gui.singulo.construction_scanner.follow_hint": {
+    "source": "Click the layer number during a scan to follow the current layer automatically.",
+    "translation": "扫描时点击层数即可自动跟随正在扫描的层。"
   },
   "gui.singulo.construction_scanner.height": {
     "source": "Height %s",
@@ -11444,8 +11452,8 @@
     "translation": "第二阶段：低温"
   },
   "guide.singulo.stage2.accelerator.body": {
-    "source": "Start by projecting an eight-block ring and supplying it with hydrogen. Put focusing magnets at the corners and use them for at least a quarter of the ring.\nIf it stalls, check that the controller touches the ring, power is available and the output has space.",
-    "translation": "先投影并搭建边长8格的环，接入氢气。四角须放聚焦磁铁，磁铁至少占环的四分之一。\n若未启动，检查控制器是否紧贴环体、供电是否充足以及输出是否有空位。"
+    "source": "Start by projecting an eight-block ring and supplying it with hydrogen. Put focusing magnets at the corners and use them for at least a quarter of the ring.\nExactly one controller must touch the ring, inside or out. If it stalls, check the controller count, power and output space.",
+    "translation": "先投影并搭建边长8格的环，接入氢气。四角须放聚焦磁铁，磁铁至少占环的四分之一。\n环内外合计只能有一台控制器紧贴环体。若未启动，请检查控制器数量、供电和输出空间。"
   },
   "guide.singulo.stage2.accelerator.title": {
     "source": "Particle Accelerator and muon catalyst",
@@ -11500,8 +11508,8 @@
     "translation": "第四阶段：时间"
   },
   "guide.singulo.stage4.compression.body": {
-    "source": "In mass mode the compressor turns materials with a mass value into \"mass\" and presses it into compressed blocks, Lv1 → Lv2 → Lv3. Lv1 made from three or more kinds of source blocks is \"mixed\", and only 8 are needed for Lv2. There are also compressed metal blocks made of metals only.\nThe Degenerate Compactor (a closed 5×5×5 press) makes degenerate matter shells and reactor shell blocks.",
-    "translation": "压缩机的质量模式会把有质量值的材料变成“质量”，依次压成压缩块 Lv1 → Lv2 → Lv3。由 3 种以上原始方块制成的 Lv1 为“混合”，只需 8 个即可制成 Lv2。另有只由金属压成的金属压缩块。\n简并压缩炉（封闭式 5×5×5 压机）用于制造简并物质壳和反应堆外壳。"
+    "source": "In mass mode the compressor turns materials with a mass value into \"mass\" and presses it into compressed blocks, Lv1 → Lv2 → Lv3. Lv1 made from three or more kinds of source blocks is \"mixed\", and only 8 are needed for Lv2. There are also compressed metal blocks made of metals only.\nThe Degenerate Compactor (a closed 5×5×5 press) makes degenerate matter shells and reactor shell blocks.\nAttach a Strange Matter Collector to the outside of the accelerator ring for one block every 8 runs at any charge level. Use 32 blocks to halve the liquid nitrogen cost of a shell.",
+    "translation": "压缩机的质量模式会把有质量值的材料变成“质量”，依次压成压缩块 Lv1 → Lv2 → Lv3。由 3 种以上原始方块制成的 Lv1 为“混合”，只需 8 个即可制成 Lv2。另有只由金属压成的金属压缩块。\n简并压缩炉（封闭式 5×5×5 压机）用于制造简并物质壳和反应堆外壳。\n在加速器环外侧贴上奇异夸克物质回收机，无论储电量多少，每加工 8 次可回收 1 块。使用 32 块可将制作简并物质壳所需的液氮减半。"
   },
   "guide.singulo.stage4.compression.title": {
     "source": "Compression chain",
@@ -13287,6 +13295,10 @@
     "source": "Made in: Precision Assembler (stage 5)",
     "translation": "制作：精密组装台（阶段5）"
   },
+  "howto.singulo.strange_matter_collector": {
+    "source": "Made in: Crafting Table (stage 4)",
+    "translation": "制作：工作台（阶段4）"
+  },
   "howto.singulo.striped_ruin_panel": {
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "制作：工作台（阶段1）"
@@ -14992,8 +15004,8 @@
     "translation": "5×5×5 的射电望远镜。电力输入最下层中央的核心。在晴朗的夜晚观测（20 kFE/t，每项60秒）。调谐时为 4 kFE/t。"
   },
   "jei.singulo.mb.particle_accelerator": {
-    "source": "■ Shape: square ring, side 8–32\n■ Speed: side ÷ 8\n■ By-product: magnetic monopoles\n■ Danger: strangelets when a large ring runs low on power",
-    "translation": "■ 形状：方形环，边长 8–32\n■ 速度：边长÷8 倍\n■ 副产品：磁单极子\n■ 危险：大型环电力不足时会产生奇异子"
+    "source": "■ One controller per square ring, side 8–32\n■ Speed scales with side ÷ 8. May yield monopoles.\n■ Large rings can leak strangelets at low charge.\n■ An outer collector prevents leaks and yields one Strange Matter block every 8 runs.",
+    "translation": "■ 边长 8–32 格的方环，每环一台控制器\n■ 速度为边长 ÷ 8 倍，副产磁单极子\n■ 大环储电不足时可能泄漏奇异子\n■ 外侧回收机可防泄漏，每加工 8 次回收 1 个奇异夸克物质块"
   },
   "jei.singulo.mb.pasta_accumulator": {
     "source": "7×9×7. Capacity: 8 TFE. Input and output: 2 GFE/t each.",
@@ -17727,6 +17739,10 @@
     "source": "Wormhole stabilizer runs",
     "translation": "虫洞稳定器运行"
   },
+  "summary.singulo.accelerator_controller": {
+    "source": "Place one per ring, inside or out.",
+    "translation": "每个环内外合计只能放一台。"
+  },
   "summary.singulo.advanced_android_workbench": {
     "source": "Androids craft 8× as fast here. 54-slot holding box.",
     "translation": "仿生人以8倍速度制作的工作台。暂存箱54格。"
@@ -18771,6 +18787,14 @@
     "source": "Starts the hardest defense once the space records are complete.",
     "translation": "宇宙记录齐全后，可以开始最强的防卫战。"
   },
+  "summary.singulo.strange_matter": {
+    "source": "Shell material from a collector or strangelets.",
+    "translation": "来自回收机或奇异子的简并物质壳材料。"
+  },
+  "summary.singulo.strange_matter_collector": {
+    "source": "Collects one Strange Matter block every 8 accelerator runs.",
+    "translation": "加速器每加工 8 次回收 1 个奇异夸克物质块。"
+  },
   "summary.singulo.superfluid_conduit": {
     "source": "A clear conduit for very large flows.",
     "translation": "输送大量液体的透明导管。"
@@ -19472,8 +19496,8 @@
     "translation": "用于：粒子加速器"
   },
   "uses.singulo.accelerator_focusing_magnet": {
-    "source": "Used in: Particle Accelerator, Anti-Air Laser Tower",
-    "translation": "用于：粒子加速器、防空激光塔"
+    "source": "Used in: Particle Accelerator, Anti-Air Laser Tower, Strange Matter Collector",
+    "translation": "用于：粒子加速器、防空激光塔、奇异夸克物质回收机"
   },
   "uses.singulo.accelerator_tube": {
     "source": "Used in: Accelerator Controller, Particle Accelerator",
@@ -19852,8 +19876,8 @@
     "translation": "用于：时间晶体育成槽、奇点封装器、奇点种子、引力子操控器、觉醒重力核 等 1 个"
   },
   "uses.singulo.degenerate_precursor": {
-    "source": "Used in: Degenerate Matter Shell",
-    "translation": "用于：简并物质壳"
+    "source": "Used in: Degenerate Matter Shell, Strange Matter Collector",
+    "translation": "用于：简并物质壳、奇异夸克物质回收机"
   },
   "uses.singulo.degraded_anomaly_sample": {
     "source": "Used in: Anomaly Sample",
@@ -20116,16 +20140,16 @@
     "translation": "用于：鿭锭"
   },
   "uses.singulo.nihonium_frame": {
-    "source": "Used in: Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Degenerate Furnace Controller, Autonomous Probe Station and 18 more",
-    "translation": "用于：简并压缩炉控制器、卡西米尔腔控制器、时间晶体育成槽、简并热炉控制器、自动探测站 等 18 个"
+    "source": "Used in: Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Degenerate Furnace Controller, Autonomous Probe Station and 19 more",
+    "translation": "用于：简并压缩炉控制器、卡西米尔腔控制器、时间晶体育成槽、简并热炉控制器、自动探测站 等 19 个"
   },
   "uses.singulo.nihonium_ingot": {
     "source": "Used in: Nihonium Plate, Piercing Module",
     "translation": "用于：鿭板、贯通模块"
   },
   "uses.singulo.nihonium_plate": {
-    "source": "Used in: Horizon Bus, Gyro Drive, H-Collector, Jet Collector, Nihonium Frame and 16 more",
-    "translation": "用于：视界总线、陀螺驱动装置、霍金收集器、喷流收集器、鿭框架 等 16 个"
+    "source": "Used in: Horizon Bus, Gyro Drive, H-Collector, Jet Collector, Nihonium Frame and 17 more",
+    "translation": "用于：视界总线、陀螺驱动装置、霍金收集器、喷流收集器、鿭框架 等 17 个"
   },
   "uses.singulo.nuclear_pasta": {
     "source": "Used in: Nuclear Pasta Laminate, Nuclear Pasta Accumulator, Event Horizon Vault",
@@ -20292,8 +20316,8 @@
     "translation": "用于：惯性控制手套"
   },
   "uses.singulo.superconducting_coil": {
-    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 98 more",
-    "translation": "用于：超导线材、聚焦磁体、加速器控制器、催化反应器、低温涡轮机 等 98 个"
+    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 99 more",
+    "translation": "用于：超导线材、聚焦磁体、加速器控制器、催化反应器、低温涡轮机 等 99 个"
   },
   "uses.singulo.superconducting_wire": {
     "source": "Used in: Superconducting Cable, Accelerator Tube, Entangled Element, BE Condensate Catalyst, Degenerate Furnace Heat Exchange Tube and 4 more",

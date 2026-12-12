@@ -11,6 +11,7 @@ import io.github.genichimaruo.singulo.generated.GeneratedContent.BlockDef;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.CatalystDeviceBlockEntity;
 import io.github.genichimaruo.singulo.machine.CosmicMuonCollectorBlockEntity;
+import io.github.genichimaruo.singulo.multiblock.StrangeMatterCollectorBlockEntity;
 import io.github.genichimaruo.singulo.machine.CryogenicTurbineBlockEntity;
 import io.github.genichimaruo.singulo.machine.DegenerateFurnaceBlockEntity;
 import io.github.genichimaruo.singulo.machine.InertialStabilizerBlockEntity;
@@ -178,6 +179,10 @@ public final class SinguloBlocks {
             "cosmic_muon_collector", () -> new SimpleMachineBlock<>(machineProperties(),
                     SinguloBlockEntities.COSMIC_MUON_COLLECTOR, CosmicMuonCollectorBlockEntity::new,
                     CosmicMuonCollectorBlockEntity::serverTick));
+    public static final DeferredBlock<SimpleMachineBlock<StrangeMatterCollectorBlockEntity>> STRANGE_MATTER_COLLECTOR = BLOCKS.register(
+            "strange_matter_collector", () -> new SimpleMachineBlock<>(machineProperties(),
+                    SinguloBlockEntities.STRANGE_MATTER_COLLECTOR, StrangeMatterCollectorBlockEntity::new,
+                    StrangeMatterCollectorBlockEntity::serverTick));
     public static final DeferredBlock<SimpleMachineBlock<QuantumHeatEngineBlockEntity>> QUANTUM_HEAT_ENGINE = BLOCKS.register(
             "quantum_heat_engine", () -> new SimpleMachineBlock<>(machineProperties(),
                     SinguloBlockEntities.QUANTUM_HEAT_ENGINE, QuantumHeatEngineBlockEntity::new, CatalystDeviceBlockEntity::serverTick));

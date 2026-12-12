@@ -117,10 +117,10 @@ CHAPTERS = [
          'Right-click a machine with a filled cartridge to pour it in, so no pipes are needed.'),
         ('accelerator', '粒子加速器とミュオン触媒',
          'まずは一辺8のリングを投影して組み、水素を送ってみましょう。四隅は収束磁石で、リング全体の4分の1以上に磁石が必要です。\n'
-         '加工が始まらなければ、コントローラーがリングに接しているか、電力と出力の空きがあるかを確認します。',
+         'リングに接するコントローラーは内外合わせて1台だけです。加工が始まらなければ台数と電力、出力の空きを確認します。',
          'Particle Accelerator and muon catalyst',
          'Start by projecting an eight-block ring and supplying it with hydrogen. Put focusing magnets at the corners and use them for at least a quarter of the ring.\n'
-         'If it stalls, check that the controller touches the ring, power is available and the output has space.'),
+         'Exactly one controller must touch the ring, inside or out. If it stalls, check the controller count, power and output space.'),
         ('others', '精密組立台で配置を確かめる',
          '組立盤は四隅を除いた5×5です。配置図どおりに材料を重ねると、各マスから1個ずつ使って繰り返し組み立てます。JEIの「＋」で1回分、Shift＋クリックで置ける回数分を並べられます。\n'
          '触媒を使うレシピでは、触媒を専用の枠に入れ、残り寿命と、製品・失活触媒の両方の出力欄を確認してください。',
@@ -155,12 +155,14 @@ CHAPTERS = [
         ('compression', '圧縮の連鎖',
          '圧縮機の質量モードで質量値のある素材を「質量」に変え、圧縮ブロックLv1→Lv2→Lv3 と固めます。'
          '3種類以上の元ブロックから作った Lv1 は「混成」になり、8個で Lv2 にできます。金属だけを固めた金属圧縮ブロックもあります。\n'
-         '縮退圧縮炉（5×5×5 の閉じたプレス）で、縮退物質殻やリアクターの炉殻を作ります。',
+         '縮退圧縮炉（5×5×5 の閉じたプレス）で、縮退物質殻やリアクターの炉殻を作ります。\n'
+         '加速器の外周にストレンジ物質回収機を付けると、蓄電量に関係なく加工8回で1個回収できます。32個で縮退物質殻の液体窒素を半減できます。',
          'Compression chain',
          'In mass mode the compressor turns materials with a mass value into "mass" and presses it into '
          'compressed blocks, Lv1 → Lv2 → Lv3. Lv1 made from three or more kinds of source blocks is "mixed", '
          'and only 8 are needed for Lv2. There are also compressed metal blocks made of metals only.\nThe '
-         'Degenerate Compactor (a closed 5×5×5 press) makes degenerate matter shells and reactor shell blocks.'),
+         'Degenerate Compactor (a closed 5×5×5 press) makes degenerate matter shells and reactor shell blocks.\n'
+         'Attach a Strange Matter Collector to the outside of the accelerator ring for one block every 8 runs at any charge level. Use 32 blocks to halve the liquid nitrogen cost of a shell.'),
         ('time', '時間結晶とエキゾチック物質',
          '時間結晶育成槽は、実際に動いた時間で触媒を育てます（8分）。要求の80%（24 kFE/t）以上の電力なら純度は落ちません。'
          'それを割った時間の割合だけ純度が下がり、寿命も短くなります。\n'

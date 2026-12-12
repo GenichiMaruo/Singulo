@@ -15,6 +15,7 @@ import io.github.genichimaruo.singulo.machine.ThermoelectricGeneratorBlockEntity
 import io.github.genichimaruo.singulo.machine.TimeCrystalIncubatorBlockEntity;
 import io.github.genichimaruo.singulo.machine.WorldlineAnchorBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.AcceleratorControllerBlockEntity;
+import io.github.genichimaruo.singulo.multiblock.StrangeMatterCollectorBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.CoolingTowerControllerBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.FixedShapeControllerBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.PortBlockEntity;
@@ -49,6 +50,9 @@ public final class SinguloBlockEntities {
     public static final Supplier<BlockEntityType<AcceleratorControllerBlockEntity>> ACCELERATOR_CONTROLLER =
             REGISTER.register("accelerator_controller", () -> build(AcceleratorControllerBlockEntity::new,
                     SinguloBlocks.CONTROLLERS.get(MachineType.PARTICLE_ACCELERATOR).get()));
+    public static final Supplier<BlockEntityType<StrangeMatterCollectorBlockEntity>> STRANGE_MATTER_COLLECTOR =
+            REGISTER.register("strange_matter_collector", () -> build(StrangeMatterCollectorBlockEntity::new,
+                    SinguloBlocks.STRANGE_MATTER_COLLECTOR.get()));
 
     public static final Supplier<BlockEntityType<FixedShapeControllerBlockEntity.Compactor>> DEGENERATE_COMPACTOR_CONTROLLER =
             REGISTER.register("degenerate_compactor_controller", () -> build(FixedShapeControllerBlockEntity.Compactor::new,

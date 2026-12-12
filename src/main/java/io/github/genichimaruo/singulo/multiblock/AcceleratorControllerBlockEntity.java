@@ -4,7 +4,10 @@ import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
@@ -21,6 +24,8 @@ public class AcceleratorControllerBlockEntity extends MachineBlockEntity {
 
     private int side;
     private final PortLinks ports = new PortLinks();
+    private final List<BlockPos> collectors = new ArrayList<>();
+    private long collectorsChecked = -1;
     /** 保存データから読み込んだ直後の最初の判定か（そのときは形成の演出を出さない。新しく置いたコントローラでは出す）。 */
     private boolean firstCheck;
     private long nextCheck;
@@ -31,6 +36,7 @@ public class AcceleratorControllerBlockEntity extends MachineBlockEntity {
 
     void invalidateRing() {
         nextCheck = 0;
+        collectorsChecked = -1;
     }
 
     @Override
@@ -38,6 +44,7 @@ public class AcceleratorControllerBlockEntity extends MachineBlockEntity {
         if (level.getGameTime() >= nextCheck) {
             nextCheck = level.getGameTime() + CHECK_INTERVAL;
             Structures.Ring ring = Structures.inspectRing(level, worldPosition, true);
+            findCollectors(level, ring);
             int newSide = ring == null ? 0 : ring.side();
             ports.update(level, worldPosition, ring == null ? List.of() : Structures.acceleratorPorts(level, worldPosition, ring.direction()));
             if (newSide != side) {
@@ -87,7 +94,34 @@ public class AcceleratorControllerBlockEntity extends MachineBlockEntity {
         if (level.random.nextDouble() < chance) {
             insertOutput(new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id("magnetic_monopole"))), false);
         }
-        maybeLeakStrangelet(level);
+        // 同じ tick の連続加工では外周の再走査を省き、満杯かどうかは毎回判定する。
+        if (collectorsChecked != level.getGameTime()) {
+            var ring = Structures.inspectRing(level, worldPosition, false);
+            if (ring == null || ring.side() != side) {
+                // チャンク境界等で輪を再確認できない間は、古い寸法で漏出判定をしない。
+                invalidateRing();
+                return;
+            }
+            findCollectors(level, ring);
+        }
+        for (var pos : collectors) {
+            if (level.getBlockEntity(pos) instanceof StrangeMatterCollectorBlockEntity collector && collector.collect()) return;
+        }
+        // 満杯でも封じ込めは有効。回収機がないときだけ従来の漏出判定を行う。
+        if (collectors.isEmpty()) maybeLeakStrangelet(level);
+    }
+
+    private void findCollectors(Level level, @Nullable Structures.Ring ring) {
+        collectors.clear();
+        collectorsChecked = level.getGameTime();
+        if (ring == null) return;
+        Structures.forEachOuter(ring.bounds(), pos -> {
+            if (level.isLoaded(pos) && level.getBlockState(pos).is(SinguloBlocks.STRANGE_MATTER_COLLECTOR.get())
+                    && level.getBlockEntity(pos) instanceof StrangeMatterCollectorBlockEntity collector) {
+                collector.linked(ring.side());
+                collectors.add(pos);
+            }
+        });
     }
 
     /** 大きなリング（一辺 STRANGELET_MIN_SIDE 以上）を回していて、封じ込め磁場の電力（蓄電）が2割を切っていると、まれにストレンジレットが漏れる。 */

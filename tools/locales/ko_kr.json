@@ -1707,6 +1707,10 @@
     "source": "Strange Matter",
     "translation": "기묘한 물질"
   },
+  "block.singulo.strange_matter_collector": {
+    "source": "Strange Matter Collector",
+    "translation": "기묘한 물질 회수기"
+  },
   "block.singulo.strangelet": {
     "source": "Strangelet",
     "translation": "스트레인지렛"
@@ -2048,8 +2052,8 @@
     "translation": "%1$s는 %2$s의 특이점에 의해 찢어졌습니다."
   },
   "desc.singulo.accelerator_controller": {
-    "source": "Controls a square ring 8–32 wide. Bigger rings are faster and yield more monopoles.",
-    "translation": "입자 가속기의 두뇌입니다. 너비 8~32의 정사각형 링에 붙여 설치합니다. 링이 클수록 빠르고 자기 홀극을 더 많이 만듭니다."
+    "source": "Place one controller per square ring, 8–32 blocks wide. Larger rings are faster and yield more monopoles.",
+    "translation": "한 변이 8~32블록인 정사각형 고리마다 제어기 한 대를 설치하세요. 고리가 클수록 더 빠르고 자기 홀극도 더 많이 나옵니다."
   },
   "desc.singulo.accelerator_focusing_magnet": {
     "source": "Magnet for the ring corners and at least 1/4 of the ring.",
@@ -4108,8 +4112,12 @@
     "translation": "별빛을 봉인한 5단계 고위협 유인 촉매. 천문 관측소에서 은하의 다섯 형태와 중력파를 모두 기록한 월드에서만 유인 비콘을 시작할 수 있습니다. 부대의 체력은 62%, 공격력은 38% 오르고, 모든 웨이브가 한 방향 더에서 옵니다. 보상 추첨 1회마다 유적 재료를 3번 뽑고, 18% 확률로 전술 복합재, 18% 확률로 방어 재료, 35% 확률로 별가루가 나옵니다. 시작할 때마다 1개를 씁니다."
   },
   "desc.singulo.strange_matter": {
-    "source": "Ultra-dense matter left by strangelets. Worth 100 mass and usable for degenerate shells.",
-    "translation": "스트레인지렛이 남긴 초고밀도 물질. 질량 100의 가치가 있으며 축퇴 물질 껍질에 쓸 수 있습니다."
+    "source": "From a Strange Matter Collector or strangelets. Worth 100 mass and used in degenerate matter shells.",
+    "translation": "기묘한 물질 회수기나 스트레인지렛에서 얻습니다. 질량값은 100이며 축퇴 물질 껍질의 재료입니다."
+  },
+  "desc.singulo.strange_matter_collector": {
+    "source": "Attach to the outside of the accelerator ring to prevent leaks and collect one Strange Matter block every 8 runs.",
+    "translation": "가속기 고리 바깥쪽에 붙여 설치하면 누출을 막고 가공 8회마다 기묘한 물질 1개를 회수합니다."
   },
   "desc.singulo.strangelet": {
     "source": "Converts nearby blocks into strange matter. Contain it with a Magnetic Bottle.",
@@ -6111,14 +6119,6 @@
     "source": "Selection",
     "translation": "선택 범위"
   },
-  "gui.singulo.construction_scanner.compare_hint": {
-    "source": "Switch between the selection and the previous build to compare them. Scanning always uses the selection.",
-    "translation": "선택 범위와 이전 기록을 번갈아 보며 비교하세요. 어느 쪽을 보더라도 선택 범위를 스캔합니다."
-  },
-  "gui.singulo.construction_scanner.follow_hint": {
-    "source": "Click the layer number during a scan to follow the current layer automatically.",
-    "translation": "스캔 중에 층 번호를 클릭하면 스캔 중인 층을 자동으로 따라갑니다."
-  },
   "gui.singulo.construction_scanner.back": {
     "source": "Back",
     "translation": "뒤로"
@@ -6143,6 +6143,10 @@
     "source": "Click a blueprint in your inventory or use the left and right arrows to switch.",
     "translation": "소지품의 설계도를 클릭하거나 좌우 화살표로 전환하세요."
   },
+  "gui.singulo.construction_scanner.compare_hint": {
+    "source": "Switch between the selection and the previous build to compare them. Scanning always uses the selection.",
+    "translation": "선택 범위와 이전 기록을 번갈아 보며 비교하세요. 어느 쪽을 보더라도 선택 범위를 스캔합니다."
+  },
   "gui.singulo.construction_scanner.controller_layer": {
     "source": "The gold square marks the controller. Click the layer number to return to its layer.",
     "translation": "금색 칸은 제어기 위치입니다. 층 번호를 클릭하면 제어기가 있는 층으로 돌아갑니다."
@@ -6162,6 +6166,10 @@
   "gui.singulo.construction_scanner.fixed": {
     "source": "Fixed size",
     "translation": "고정 크기"
+  },
+  "gui.singulo.construction_scanner.follow_hint": {
+    "source": "Click the layer number during a scan to follow the current layer automatically.",
+    "translation": "스캔 중에 층 번호를 클릭하면 스캔 중인 층을 자동으로 따라갑니다."
   },
   "gui.singulo.construction_scanner.height": {
     "source": "Height %s",
@@ -11444,8 +11452,8 @@
     "translation": "2단계: 극저온"
   },
   "guide.singulo.stage2.accelerator.body": {
-    "source": "Start by projecting an eight-block ring and supplying it with hydrogen. Put focusing magnets at the corners and use them for at least a quarter of the ring.\nIf it stalls, check that the controller touches the ring, power is available and the output has space.",
-    "translation": "먼저 한 변이 8칸인 고리를 투영해 조립하고 수소를 공급하세요. 네 모서리에 집속 자석을 놓고 고리의 4분의 1 이상을 자석으로 채우세요.\n가동되지 않으면 제어기가 고리에 닿는지, 전력과 출력 공간이 있는지 확인하세요."
+    "source": "Start by projecting an eight-block ring and supplying it with hydrogen. Put focusing magnets at the corners and use them for at least a quarter of the ring.\nExactly one controller must touch the ring, inside or out. If it stalls, check the controller count, power and output space.",
+    "translation": "먼저 한 변이 8칸인 고리를 투영해 조립하고 수소를 공급하세요. 네 모서리에 집속 자석을 놓고 고리의 4분의 1 이상을 자석으로 채우세요.\n고리 안팎을 통틀어 제어기 한 대만 고리에 닿아야 합니다. 작동하지 않으면 제어기 수와 전력, 출력 공간을 확인하세요."
   },
   "guide.singulo.stage2.accelerator.title": {
     "source": "Particle Accelerator and muon catalyst",
@@ -11500,8 +11508,8 @@
     "translation": "4단계: 시간"
   },
   "guide.singulo.stage4.compression.body": {
-    "source": "In mass mode the compressor turns materials with a mass value into \"mass\" and presses it into compressed blocks, Lv1 → Lv2 → Lv3. Lv1 made from three or more kinds of source blocks is \"mixed\", and only 8 are needed for Lv2. There are also compressed metal blocks made of metals only.\nThe Degenerate Compactor (a closed 5×5×5 press) makes degenerate matter shells and reactor shell blocks.",
-    "translation": "압축기의 질량 모드에서 질량 값이 있는 재료를 '질량'으로 바꾸고, 압축 블록 Lv1 → Lv2 → Lv3으로 굳힙니다. 3종류 이상의 원래 블록으로 만든 Lv1은 '혼성'이 되어 8개로 Lv2를 만들 수 있습니다. 금속만 굳힌 금속 압축 블록도 있습니다.\n축퇴 압축로(닫힌 5×5×5 프레스)에서 축퇴 물질 껍질과 반응로 외피를 만듭니다."
+    "source": "In mass mode the compressor turns materials with a mass value into \"mass\" and presses it into compressed blocks, Lv1 → Lv2 → Lv3. Lv1 made from three or more kinds of source blocks is \"mixed\", and only 8 are needed for Lv2. There are also compressed metal blocks made of metals only.\nThe Degenerate Compactor (a closed 5×5×5 press) makes degenerate matter shells and reactor shell blocks.\nAttach a Strange Matter Collector to the outside of the accelerator ring for one block every 8 runs at any charge level. Use 32 blocks to halve the liquid nitrogen cost of a shell.",
+    "translation": "압축기의 질량 모드에서 질량 값이 있는 재료를 '질량'으로 바꾸고, 압축 블록 Lv1 → Lv2 → Lv3으로 굳힙니다. 3종류 이상의 원래 블록으로 만든 Lv1은 '혼성'이 되어 8개로 Lv2를 만들 수 있습니다. 금속만 굳힌 금속 압축 블록도 있습니다.\n축퇴 압축로(닫힌 5×5×5 프레스)에서 축퇴 물질 껍질과 반응로 외피를 만듭니다.\n가속기 고리 바깥쪽에 기묘한 물질 회수기를 붙이면 충전량과 관계없이 8회 가공할 때마다 1개를 회수합니다. 32개를 쓰면 껍질 제작에 필요한 액체 질소가 절반으로 줄어듭니다."
   },
   "guide.singulo.stage4.compression.title": {
     "source": "Compression chain",
@@ -13287,6 +13295,10 @@
     "source": "Made in: Precision Assembler (stage 5)",
     "translation": "제작: 정밀 조립기(5단계)"
   },
+  "howto.singulo.strange_matter_collector": {
+    "source": "Made in: Crafting Table (stage 4)",
+    "translation": "제작: 제작대(4단계)"
+  },
   "howto.singulo.striped_ruin_panel": {
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "제작: 제작대(1단계)"
@@ -14992,8 +15004,8 @@
     "translation": "5×5×5 전파 망원경. 전력은 맨 아래 중앙의 코어로 넣는다. 맑은 밤에 관측한다(20 kFE/t, 하나에 60초). 맞추는 동안은 4 kFE/t."
   },
   "jei.singulo.mb.particle_accelerator": {
-    "source": "■ Shape: square ring, side 8–32\n■ Speed: side ÷ 8\n■ By-product: magnetic monopoles\n■ Danger: strangelets when a large ring runs low on power",
-    "translation": "■ 형태: 정사각형 고리, 한 변 8~32\n■ 속도: 한 변 ÷ 8배\n■ 부산물: 자기 홀극\n■ 위험: 큰 고리에서 전력이 부족하면 스트레인지렛 발생"
+    "source": "■ One controller per square ring, side 8–32\n■ Speed scales with side ÷ 8. May yield monopoles.\n■ Large rings can leak strangelets at low charge.\n■ An outer collector prevents leaks and yields one Strange Matter block every 8 runs.",
+    "translation": "■ 한 변 8~32블록인 정사각형 고리당 제어기 한 대\n■ 속도는 한 변 ÷ 8배, 부산물은 자기 홀극\n■ 큰 고리는 충전량이 낮을 때 스트레인지렛 누출 위험\n■ 외부 회수기는 누출을 막고 8회 가공마다 기묘한 물질 1개 회수"
   },
   "jei.singulo.mb.pasta_accumulator": {
     "source": "7×9×7. Capacity: 8 TFE. Input and output: 2 GFE/t each.",
@@ -17727,6 +17739,10 @@
     "source": "Wormhole stabilizer runs",
     "translation": "웜홀 안정기가 작동한다"
   },
+  "summary.singulo.accelerator_controller": {
+    "source": "Place one per ring, inside or out.",
+    "translation": "고리 안팎을 통틀어 한 대만 설치하세요."
+  },
   "summary.singulo.advanced_android_workbench": {
     "source": "Androids craft 8× as fast here. 54-slot holding box.",
     "translation": "안드로이드가 8배 빠르게 만드는 작업대. 보관함 54칸."
@@ -18771,6 +18787,14 @@
     "source": "Starts the hardest defense once the space records are complete.",
     "translation": "우주 기록이 갖춰지면 가장 강한 방어전을 시작한다."
   },
+  "summary.singulo.strange_matter": {
+    "source": "Shell material from a collector or strangelets.",
+    "translation": "회수기나 스트레인지렛에서 얻는 축퇴 물질 껍질 재료입니다."
+  },
+  "summary.singulo.strange_matter_collector": {
+    "source": "Collects one Strange Matter block every 8 accelerator runs.",
+    "translation": "가속기에서 8회 가공할 때마다 기묘한 물질 1개를 회수합니다."
+  },
   "summary.singulo.superfluid_conduit": {
     "source": "A clear conduit for very large flows.",
     "translation": "대량의 유체를 운반하는 투명 도관."
@@ -19472,8 +19496,8 @@
     "translation": "사용처: 입자 가속기"
   },
   "uses.singulo.accelerator_focusing_magnet": {
-    "source": "Used in: Particle Accelerator, Anti-Air Laser Tower",
-    "translation": "사용처: 입자 가속기, 대공 레이저 탑"
+    "source": "Used in: Particle Accelerator, Anti-Air Laser Tower, Strange Matter Collector",
+    "translation": "사용처: 입자 가속기, 대공 레이저 탑, 기묘한 물질 회수기"
   },
   "uses.singulo.accelerator_tube": {
     "source": "Used in: Accelerator Controller, Particle Accelerator",
@@ -19852,8 +19876,8 @@
     "translation": "사용처: 시간 결정 배양기, 특이점 캡슐화기, 특이점 씨앗, 중력자 조작기, 각성의 중력핵 외 1개"
   },
   "uses.singulo.degenerate_precursor": {
-    "source": "Used in: Degenerate Matter Shell",
-    "translation": "사용처: 축퇴 물질 껍질"
+    "source": "Used in: Degenerate Matter Shell, Strange Matter Collector",
+    "translation": "사용처: 축퇴 물질 껍질, 기묘한 물질 회수기"
   },
   "uses.singulo.degraded_anomaly_sample": {
     "source": "Used in: Anomaly Sample",
@@ -20116,16 +20140,16 @@
     "translation": "사용처: 니호늄 주괴"
   },
   "uses.singulo.nihonium_frame": {
-    "source": "Used in: Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Degenerate Furnace Controller, Autonomous Probe Station and 18 more",
-    "translation": "사용처: 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 축퇴 열로 제어기, 자동 탐사기 기지 외 18개"
+    "source": "Used in: Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Degenerate Furnace Controller, Autonomous Probe Station and 19 more",
+    "translation": "사용처: 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 축퇴 열로 제어기, 자동 탐사기 기지 외 19개"
   },
   "uses.singulo.nihonium_ingot": {
     "source": "Used in: Nihonium Plate, Piercing Module",
     "translation": "사용처: 니호늄 판, 관통 모듈"
   },
   "uses.singulo.nihonium_plate": {
-    "source": "Used in: Horizon Bus, Gyro Drive, H-Collector, Jet Collector, Nihonium Frame and 16 more",
-    "translation": "사용처: 지평선 버스, 자이로 구동 장치, 호킹 수집기, 제트 콜렉터, 니호늄 프레임 외 16개"
+    "source": "Used in: Horizon Bus, Gyro Drive, H-Collector, Jet Collector, Nihonium Frame and 17 more",
+    "translation": "사용처: 지평선 버스, 자이로 구동 장치, 호킹 수집기, 제트 콜렉터, 니호늄 프레임 외 17개"
   },
   "uses.singulo.nuclear_pasta": {
     "source": "Used in: Nuclear Pasta Laminate, Nuclear Pasta Accumulator, Event Horizon Vault",
@@ -20292,8 +20316,8 @@
     "translation": "사용처: 관성 제어 건틀릿"
   },
   "uses.singulo.superconducting_coil": {
-    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 98 more",
-    "translation": "사용처: 초전도 선재, 집속 자석, 가속기 제어기, 촉매 반응기, 극저온 터빈 외 98개"
+    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 99 more",
+    "translation": "사용처: 초전도 선재, 집속 자석, 가속기 제어기, 촉매 반응기, 극저온 터빈 외 99개"
   },
   "uses.singulo.superconducting_wire": {
     "source": "Used in: Superconducting Cable, Accelerator Tube, Entangled Element, BE Condensate Catalyst, Degenerate Furnace Heat Exchange Tube and 4 more",
