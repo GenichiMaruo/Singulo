@@ -86,7 +86,7 @@ Place the controller and **right-click it with a Holo Projector**. Follow the pr
 | Machine | Footprint and key conditions |
 | --- | --- |
 | Cryogenic Cooling Tower | 5×5, 7–15 blocks high, with a narrow waist. Liquid helium requires height 10 or greater |
-| Particle Accelerator | Horizontal square ring, side length 8–32. Magnets at all corners and at least one quarter of the perimeter; controller beside the ring |
+| Particle Accelerator | Horizontal square ring with 8–32 blocks per side. Place magnets at all corners and along at least a quarter of the perimeter. Only one controller may touch each ring, inside or out. |
 | Degenerate Compactor | Closed 5×5×5 press |
 | C-Cavity | 5×5×5 vessel with facing mirror plates inside the top and bottom |
 | Degenerate Furnace | 5×5×7 furnace, 5 MFE/t from Lv2 compressed blocks and a Time Crystal Catalyst (1.25 MFE/t on BE catalysts) |
@@ -101,6 +101,8 @@ Place the controller and **right-click it with a Holo Projector**. Follow the pr
 
 The outer dimensions are only a starting point. Frames, windows, internal components and required air spaces must also match. Shared I/O Ports replace designated panels, not arbitrary components. Accelerator ports sit on either side of its controller. Reactor Extraction Ports replace ring shell blocks: the six ring intersections use Gyro Drives, while the twelve diagonal positions use **Reactor Stabilizer Coils**.
 
+At stage 4, place a **Strange Matter Collector** against the outside of a completed accelerator ring at the same height. It prevents strangelet leaks and collects one Strange Matter block every eight completed processing runs. Inside or diagonally beside a corner, it cannot connect. Only one collector counts each run. Spares take over when one fills up. Even when all are full, they prevent leaks. Item pipes can extract the output.
+
 Structure parts also require the controller's stage. Particle Accelerator tubes use Superconducting Wire; Degenerate Compactor, C-Cavity and Degenerate Furnace parts need a BE Condensate Catalyst in the Precision Assembler's catalyst slot; P-Reactor, Shield Tower, T-Cylinder, Wormhole Generator and Genesis Engine parts need a Time Crystal Catalyst. Each craft uses 1/48 of the catalyst's lifetime and the rest stays in the catalyst. Parts you have already placed keep working.
 
 ### Building with androids
@@ -114,6 +116,8 @@ At stage 3, craft a **Construction Station**, a **Construction Blueprint** and a
    - Select one blueprint in your inventory and press **Create plan** to set its machine and size. Your saved build and selection remain intact. You keep the controller. Supply all parts, including the controller, when you build.
 3. Supply power and insert the blueprint. The preview appears automatically and stays visible when you close the screen. Before starting, use **◀ / ▶** to move the site one block left or right as you face the station. Zero is the center. Positive numbers move the site to the right. Movement stops when the edge of the structure lines up with the station.
    Stock the 18 slots or place storage against the station. Guards use parts in the station first, then take parts directly from adjacent storage.
+   - Before starting, click the gear on the right to **edit the blueprint**. A blank name restores the default. **Copy** writes the name and design to one blank blueprint in your inventory. The bottom of the plan faces the station. **Rotate** turns it 90° clockwise. You can also **Mirror** a recorded build or an accelerator. Moving or turning the design resets the job to Build and turns off clearing and excavation.
+   - Click **Materials and jobs** on the right to see the parts list and progress. Choose **Repair** in the list to fill only empty spaces in the design. **Dismantle** recovers ordinary building materials from the top down, returning only safe blocks that match the design to the station.
 4. Leave **Clear** off to keep existing blocks. Turning it on before starting **breaks terrain and existing building blocks** within the structure, including spaces the plan leaves empty.
    - **Shift-click Clear** to enable **Dig**. This also clears a **one-block perimeter and two layers above the roof**. The **shaft to the right of the station** is cleared from the bottom layer through two blocks above the roof. Check the yellow outline before starting. Click Dig again to turn off both modes.
    - Check the removal and exclusion counts and leave room in the station. Guards set up scaffolding and clear one layer at a time from the top down. The station collects the materials. Guards remove the temporary floor before starting construction automatically.
@@ -128,15 +132,19 @@ Black and yellow stripes and glowing rails mark the edge of the scaffold. The on
 
 #### Save and rebuild your own structure
 
-1. Hold the Construction Blueprint and **sneak-right-click** an ordinary block at one corner of your build, then another at the diagonally opposite corner. Both must be in the same dimension. The width, height and depth can each span up to 16 blocks. Air is ignored. The outline locks in place when you pick the second corner. Sneak-right-click another block to change that corner or sneak-use in the air to cancel.
-2. Place the Construction Scanner outside the outline. **Right-click it with the same blueprint** to scan immediately. The scanner needs no power and takes 0.5 seconds per layer. If you started by right-clicking with the blueprint, keep holding it.
+1. Use a Construction Blueprint to **sneak-right-click** two diagonally opposite corners. To select the station or scanner itself, hold the blueprint in your off hand and leave your main hand empty. Choose both corners in the same dimension, up to **32 blocks per axis**. The outline locks after the second corner. Sneak-right-click again to change it, or sneak-use the blueprint in the air with your main hand to cancel.
+2. Place the Construction Scanner **outside the selection, within two blocks of the nearest selected cell**. Measure straight-line distance, including vertical and diagonal offsets. Charge it with **width × height × depth × 10 FE**, counting air. **Right-click with the same blueprint** and keep holding it. The scanner reads from the bottom up, taking 0.5 seconds and spending one layer of energy at a time.
    - **Right-click without a blueprint** or **sneak-right-click with one** to open the screen. Click a blueprint in your inventory or use the left and right arrows to switch. Scroll or use the up and down arrows to preview layers. You can start and stop the scan here.
    - Switch between the selection and your previous build to compare them. The scanner always reads the selected area. Click the layer number during a scan to follow the current layer automatically.
    - You can close the screen. Stay **within 8 blocks of the scanner** and leave the **blueprint in the same slot** to keep scanning. If the scan stops or fails, your selection and previous build remain available for another attempt.
 3. The direction you faced when picking the first corner will point out the back of the station. With the saved build selected, sneak-use in the air to rotate it 90° at a time.
 4. Insert the blueprint into the station. Check the preview and use the arrows to adjust its position. Supply parts and power, check the Clear setting and press Start.
 
-Supported blocks include stone, wood, glass, stairs and single top or bottom slabs. The blueprint cannot save block entities such as chests, liquids, blocks that cost multiple items per space such as double slabs, or special blocks. If it finds one, it shows the block name and coordinates.
+The scanner records every block type except air. Contents, stored energy and machine settings stay with the original. Compatible containers and machines start empty with default settings.
+
+- Double slabs need two slabs. A complete door or bed uses one item for both halves. Torches and redstone dust need permanent support.
+- Guards can place water or lava sources one block wide with solid blocks underneath and on all four sides. Temporary scaffolds do not count. Supply a filled bucket and you get the empty bucket back. Finish wider pools and rivers by hand.
+- Gold cells in the scan remain on the blueprint for manual work. Finish waterlogged blocks, flowing liquids and incomplete doors or beds at the marked positions after the guards return.
 
 ## Exploring ruins
 
@@ -278,7 +286,7 @@ Collapsar Ingots from the Accretion Jet Forge also go into these:
 - **Tool controls differ:** hold right-click for the Inertial Control Gauntlet. Hold left-click for the Graviton Manipulator; while levitating a target, charge right-click and release to throw it. Check your configured key bindings in-game.
 - **A generator is idle:** it is on standby because its storage is full; it resumes when power is used.
 - **The factory stops when you leave:** unloaded chunks do not process. Worldline Anchors also need their operating requirements maintained. Each player can run up to 8 anchors at once by default (server setting `maxAnchorsPerPlayer`, 0 for no limit).
-- **Dangerous equipment:** black holes exert pull, deal tidal damage and consume entities at the event horizon. Hydrogen leaks near fire can explode. Large accelerators with low stored energy can leak strangelets; prepare Magnetic Bottles and protective equipment.
+- **Equipment hazards** include black holes that exert pull, deal tidal damage and consume entities at the event horizon. Hydrogen leaks near fire can explode. Large accelerators with low stored energy can leak strangelets. Fit a collector to prevent leaks and keep Magnetic Bottles and protective equipment ready.
 
 Standard textures are 16×16. Accelerator sides and corners connect automatically, with a circulating light effect while operating.
 
