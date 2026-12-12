@@ -1,8 +1,16 @@
 package io.github.genichimaruo.singulo.construction;
 
 import com.mojang.authlib.GameProfile;
+import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.PendingConstructionCargo;
+import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+import io.github.genichimaruo.singulo.multiblock.Blueprints;
+import io.github.genichimaruo.singulo.multiblock.CoolingTowerControllerBlockEntity;
+import io.github.genichimaruo.singulo.multiblock.GlassPartBlock;
+import io.github.genichimaruo.singulo.multiblock.MultiblockPart;
+import io.github.genichimaruo.singulo.multiblock.PartBlock;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
@@ -35,6 +43,31 @@ final class ConstructionRemoval {
         return state.is(Blocks.SHORT_GRASS) || state.is(Blocks.FERN) || state.is(Blocks.DEAD_BUSH);
     }
 
+    /** 空の冷却塔だけは、状態を持たない通常の部品として戻せるか、保存対象全体で照合する。 */
+    private static boolean pristineTower(ServerLevel level, BlockPos pos, BlockState state) {
+        if (!state.is(Blueprints.controllerBlock(Blueprints.Kind.COOLING_TOWER))
+                || state.getValue(AbstractMachineBlock.LIT) || state.getValue(AbstractMachineBlock.BOOSTED)
+                || !(level.getBlockEntity(pos) instanceof CoolingTowerControllerBlockEntity tower)
+                || tower.getClass() != CoolingTowerControllerBlockEntity.class || tower.isRemoved()
+                || tower.status() == MachineBlockEntity.Status.RUNNING) return false;
+        var registries = level.registryAccess();
+        var saved = tower.saveWithoutMetadata(registries);
+        // 初期設定でも形成直後に材料不要の液体窒素が自動選択される。進捗や手動設定は比較から外さない。
+        if ("singulo:cryogenic_cooling_tower/liquid_nitrogen".equals(saved.getString("recipe"))) saved.remove("recipe");
+        var fresh = new CoolingTowerControllerBlockEntity(pos, state);
+        return saved.equals(fresh.saveWithoutMetadata(registries));
+    }
+
+    /** 追加動作を持つ派生ブロック・ポート・特殊な役割の部品や、運転中の設備を除く。 */
+    private static boolean structurePart(ServerLevel level, BlockPos pos, BlockState state) {
+        var block = state.getBlock();
+        if (!(block instanceof MultiblockPart part) || part.role() != MultiblockPart.Role.STRUCTURE
+                || (block.getClass() != PartBlock.class && block.getClass() != GlassPartBlock.class)
+                || !state.getProperties().isEmpty() || !Blueprints.isPartBlock(block)) return false;
+        var controller = Blueprints.controllerOf(level, pos);
+        return controller == null || pristineTower(level, controller, level.getBlockState(controller));
+    }
+
     static boolean eligible(ServerLevel level, BlockPos pos, BlockState state) {
         if (!level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos) || !level.isLoaded(pos)
                 || state.isAir() || !state.getFluidState().isEmpty() || level.getBlockState(pos) != state
@@ -42,11 +75,12 @@ final class ConstructionRemoval {
                 || state.is(Blocks.ANCIENT_DEBRIS) || state.is(Blocks.GILDED_BLACKSTONE)
                 || state.is(Blocks.PETRIFIED_OAK_SLAB)) return false;
         var namespace = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace();
-        if (!namespace.equals("minecraft")) return false;
+        if (!namespace.equals("minecraft") && !namespace.equals(Singulo.MODID)) return false;
         if (vegetation(state)) return level.getBlockEntity(pos) == null;
         if (!(state.getBlock().asItem() instanceof BlockItem item) || item.getBlock() != state.getBlock()
                 || !item.isEnabled(level.enabledFeatures())) return false;
-        if (state.hasBlockEntity() || level.getBlockEntity(pos) != null) return false;
+        if (state.hasBlockEntity() || level.getBlockEntity(pos) != null) return pristineTower(level, pos, state);
+        if (namespace.equals(Singulo.MODID)) return structurePart(level, pos, state);
         // 砂や土の一部は設置後に落下・変化するので、設計図の対象外でも整地では回収する。
         return RecordedStructure.supported(state) || state.is(Blocks.SAND) || state.is(Blocks.RED_SAND)
                 || state.is(Blocks.GRAVEL) || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.PODZOL)

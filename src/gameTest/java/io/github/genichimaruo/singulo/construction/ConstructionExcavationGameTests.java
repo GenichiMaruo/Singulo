@@ -6,6 +6,8 @@ import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGame
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Action;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Status;
+import io.github.genichimaruo.singulo.multiblock.Blueprints;
+import io.github.genichimaruo.singulo.multiblock.CoolingTowerControllerBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
@@ -194,6 +196,42 @@ public final class ConstructionExcavationGameTests {
                     be.cancel();
                 }).thenWaitUntil(() -> h.assertTrue(!be.active(), "Could not leave site"))
                 .thenExecute(() -> site.clean(h)).thenSucceed();
+    }
+
+    /** 検証ワールドと同じく、5段の予定地に高さ7の冷却塔が残っている。 */
+    @GameTest(template = "huge", batch = "construction_excavation", timeoutTicks = 1800)
+    public static void crewReclaimsIdleTowerAndRebuildsFiveLayerPlan(GameTestHelper h) {
+        var site = prepare(h, 5, 5, 3);
+        var be = site.be;
+        var level = h.getLevel();
+        var controller = be.getBlockPos().south(2).above();
+        var tower = Blueprints.layout(Blueprints.Kind.COOLING_TOWER, controller, Direction.SOUTH, 7);
+        var expected = new java.util.HashMap<Block, Integer>();
+        tower.forEach((pos, state) -> {
+            if (state.isAir()) return;
+            level.setBlock(pos, state, Block.UPDATE_ALL);
+            expected.merge(state.getBlock(), 1, Integer::sum);
+        });
+        int total = expected.values().stream().mapToInt(Integer::intValue).sum();
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(level.getBlockEntity(controller) instanceof CoolingTowerControllerBlockEntity machine
+                        && machine.structureSize() == 7, "Tower not formed"))
+                .thenExecute(() -> {
+                    h.assertTrue(be.toggleClearance() && be.clearingTargets().size() == 77, "Wrong overlap with the 5-layer plan");
+                    h.assertTrue(be.toggleExcavation() && be.clearingTargets().size() == total && be.start(),
+                            "Excavation missed tower parts");
+                }).thenWaitUntil(() -> h.assertTrue(be.status() == Status.FINISHED,
+                        "Tower rebuild stalled " + be.status() + " layer=" + be.layer() + " left=" + be.clearingTargets().size()
+                                + " " + be.clearingTargets().stream().limit(2).toList() + " " + site.workers.stream()
+                                .map(a -> a.position() + " " + be.instruction(a)).toList()))
+                .thenExecute(() -> {
+                    h.assertTrue(site.plan.drawing().keySet().stream().allMatch(p -> site.plan.matches(level, p))
+                            && site.count(Blocks.OAK_PLANKS) == 0 && level.isEmptyBlock(controller)
+                            && be.energy().getEnergyStored() == ENERGY - (total + 2) * ConstructionStationBlockEntity.COST,
+                            "Wrong materials or FE cost after tower removal");
+                    expected.forEach((block, count) -> h.assertTrue(site.count(block) == count, "Lost tower part " + block));
+                    site.clean(h);
+                }).thenSucceed();
     }
 
     @GameTest(template = "huge", batch = "construction_excavation", timeoutTicks = 700)
