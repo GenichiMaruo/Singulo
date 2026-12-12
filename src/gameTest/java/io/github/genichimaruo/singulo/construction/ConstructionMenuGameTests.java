@@ -106,6 +106,37 @@ public final class ConstructionMenuGameTests {
     }
 
     @GameTest(template = "huge")
+    public static void sealedAisleOffersDigOnPlainClickAndWaitsForStart(GameTestHelper h) {
+        var owner = TestScope.player(h);
+        owner.setPos(Vec3.atBottomCenterOf(h.absolutePos(STATION.north())));
+        h.setBlock(STATION, SinguloBlocks.CONSTRUCTION_STATION.get().defaultBlockState()
+                .setValue(ConstructionStationBlock.FACING, Direction.NORTH));
+        ConstructionStationBlockEntity be = h.getBlockEntity(STATION);
+        be.setOwner(owner.getUUID());
+        var menu = (ConstructionMenu) be.createMenu(1, owner.getInventory(), owner);
+        var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+        card.set(SinguloComponents.CONSTRUCTION_KIND.get(), "recorded");
+        card.set(SinguloComponents.CONSTRUCTION_RECORD.get(), new RecordedStructure(1, 1, 1, Direction.SOUTH,
+                Map.of(BlockPos.ZERO, Blocks.OAK_PLANKS.defaultBlockState())));
+        var plan = new ConstructionPlan(STATION, Direction.SOUTH, card);
+        for (var p : plan.excavationVolume()) h.setBlock(p, Blocks.STONE);
+        be.inventory().setStackInSlot(0, card);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.status() == Status.NEEDS_DIG, "No blocked aisle warning"))
+                .thenExecute(() -> {
+                    h.assertTrue(menu.clearanceAction(false) == ConstructionMenu.EXCAVATE
+                            && menu.clickMenuButton(owner, menu.clearanceAction(false))
+                            && menu.value(ConstructionMenu.TO_REMOVE) == 27 && !be.active() && be.excavating(),
+                            "Plain click did not preview the complete aisle");
+                    h.assertBlockPresent(Blocks.STONE, STATION.south(2));
+                    h.assertTrue(menu.clickMenuButton(owner, menu.clearanceAction(false)) && !be.clearanceEnabled()
+                            && be.status() == Status.NEEDS_DIG, "Could not turn digging off");
+                    h.assertTrue(menu.clickMenuButton(owner, menu.clearanceAction(false))
+                            && menu.clickMenuButton(owner, ConstructionMenu.START) && be.demolishing(),
+                            "Cannot confirm the outlined excavation");
+                }).thenSucceed();
+    }
+
+    @GameTest(template = "huge")
     public static void excavationIsExplicitAndConfinedToAisleAndHeadroom(GameTestHelper h) {
         var owner = TestScope.player(h);
         owner.setPos(Vec3.atBottomCenterOf(h.absolutePos(STATION.north())));
@@ -125,7 +156,8 @@ public final class ConstructionMenuGameTests {
         h.setBlock(base.east(), Blocks.CHEST);
         h.setBlock(base.west(2), Blocks.STONE);
         h.setBlock(base.above(3), Blocks.STONE);
-        h.assertTrue(menu.clickMenuButton(owner, ConstructionMenu.CLEAR)
+        h.assertTrue(menu.clearanceAction(false) == ConstructionMenu.CLEAR
+                && menu.clearanceAction(true) == ConstructionMenu.EXCAVATE && menu.clickMenuButton(owner, ConstructionMenu.CLEAR)
                 && menu.value(ConstructionMenu.EXCAVATING) == 0 && menu.value(ConstructionMenu.EXCLUDED) == 0
                 && be.clearingTargets().equals(Set.of(h.absolutePos(base))), "Ordinary clearance reached beyond the structure");
         h.assertTrue(menu.clickMenuButton(owner, ConstructionMenu.EXCAVATE)

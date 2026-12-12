@@ -143,6 +143,9 @@ final class AndroidBuilder {
             if (busy.contains(target) || station.deferred(target) || avoidUntil.containsKey(target)) continue;
             for (var side : CLEAR_FACES) {
                 var stand = side == Direction.UP ? target.above() : target.relative(side).atY(feet);
+                // 入口を開く前はまだ昇降路を使えない。地上から歩いて届く側だけを予約する。
+                boolean ground = entrance != null && entrance.getY() < shaft.getY() + 2;
+                if (ground && (side == Direction.UP || !ConstructionPlan.entranceStand(level, stand))) continue;
                 // 外周の地山を掘る場合も手すりの外を作業位置にしない。塞がれた入口は地上から開ける。
                 if ((entrance == null || stand.getY() > shaft.getY()) && !plan.onFloor(stand, stand.getY() - shaft.getY())
                         && !stand.atY(shaft.getY()).equals(shaft)) continue;
@@ -151,6 +154,10 @@ final class AndroidBuilder {
                 if (distance >= nearest || busy.contains(stand) || avoidUntil.containsKey(stand)
                         || !level.isLoaded(stand) || !level.isEmptyBlock(stand) || !level.isEmptyBlock(stand.above())
                         || worker.forbidden(stand.getX(), stand.getY(), stand.getZ())) continue;
+                if (ground && !worker.blockPosition().equals(stand)) {
+                    var path = worker.getNavigation().createPath(stand, 0);
+                    if (path == null || !path.canReach()) continue;
+                }
                 best = new Instruction(Action.CLEAR, stand, target);
                 nearest = distance;
             }

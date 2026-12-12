@@ -27,7 +27,7 @@ public class ConstructionMenu extends BlockEntityMenu {
     public static final int OFFSET = 13 + 2 * 18, MIN_OFFSET = OFFSET + 1, MAX_OFFSET = OFFSET + 2;
     public static final int CLEAR_ENABLED = OFFSET + 3, TO_REMOVE = OFFSET + 4, EXCLUDED = OFFSET + 5;
     public static final int EXCAVATING = OFFSET + 6, EXAMPLE_X = OFFSET + 7, EXAMPLE_Y = OFFSET + 8;
-    public static final int EXAMPLE_Z = OFFSET + 9, DATA = OFFSET + 10;
+    public static final int EXAMPLE_Z = OFFSET + 9, OPENING_APPROACH = OFFSET + 10, DATA = OFFSET + 11;
     public static final int CANCEL = 0, START = 1, PAUSE = 2, RESUME = 3, AUTO = 4, SELECT = 5, LEFT = 6, RIGHT = 7;
     public static final int CLEAR = 8, EXCAVATE = 9;
     private final SyncedInts data;
@@ -70,6 +70,10 @@ public class ConstructionMenu extends BlockEntityMenu {
     }
 
     public int value(int i) { return data.getInt(i); }
+    /** 表示とクリックで同じ範囲を使う。サーバー側で整地の要求を掘削に拡大しない。 */
+    public int clearanceAction(boolean shift) {
+        return shift || value(0) == ConstructionStationBlockEntity.Status.NEEDS_DIG.ordinal() ? EXCAVATE : CLEAR;
+    }
     public BlockPos station() { return pos; }
     public ConstructionRoster roster() { return roster; }
     void receive(ConstructionRoster update) { roster = update; }

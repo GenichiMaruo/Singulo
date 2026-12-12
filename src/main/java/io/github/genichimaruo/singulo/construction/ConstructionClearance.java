@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Set;
@@ -88,6 +89,7 @@ final class ConstructionClearance {
         collect(level, plan, excavate ? plan.excavationVolume() : plan.volume());
         if (excavate) {
             collect(level, plan, plan.shaftVolume());
+            if (plan.needsApproach(level)) collect(level, plan, BlockPos.betweenClosed(plan.approach, plan.approach.above()));
             queueShaft(plan);
         }
     }
@@ -103,12 +105,13 @@ final class ConstructionClearance {
         }
     }
 
-    /** 頭・足の順で入口を開け、その後は直下から1マスずつ上へ。承認済みの列しか掘らない。 */
+    /** 手前から頭・足の順で入口を開け、その後は直下から1マスずつ上へ。再読込時も承認済みの分だけ。 */
     private void queueShaft(ConstructionPlan plan) {
-        for (var p : plan.shaftVolume()) {
-            if (!pending.containsKey(p)) continue;
-            if (p.getY() == plan.shaft.getY() + 1) shaft.addFirst(p.immutable());
-            else shaft.addLast(p.immutable());
+        for (var p : List.of(plan.approach.above(), plan.approach, plan.shaft.above(), plan.shaft)) {
+            if (pending.containsKey(p)) shaft.addLast(p);
+        }
+        for (var p : BlockPos.betweenClosed(plan.shaft.above(2), plan.shaft.atY(plan.high.getY() + 2))) {
+            if (pending.containsKey(p)) shaft.addLast(p.immutable());
         }
     }
 
@@ -173,8 +176,9 @@ final class ConstructionClearance {
             var entry = (CompoundTag) item;
             var p = BlockPos.of(entry.getLong("pos"));
             if (p.getY() < min.getY() || p.getY() > max.getY()) continue;
-            if ((!excavating || !p.atY(plan.shaft.getY()).equals(plan.shaft))
-                    && (p.getX() < min.getX() || p.getX() > max.getX() || p.getZ() < min.getZ() || p.getZ() > max.getZ())) continue;
+            boolean access = excavating && (p.atY(plan.shaft.getY()).equals(plan.shaft)
+                    || p.equals(plan.approach) || p.equals(plan.approach.above()));
+            if (!access && (p.getX() < min.getX() || p.getX() > max.getX() || p.getZ() < min.getZ() || p.getZ() > max.getZ())) continue;
             var original = entry.getCompound("state");
             var state = NbtUtils.readBlockState(blocks, original);
             if (state.isAir() || !NbtUtils.writeBlockState(state).equals(original)) continue;

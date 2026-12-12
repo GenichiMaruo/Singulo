@@ -96,6 +96,57 @@ public final class ConstructionAccessGameTests {
                 }).thenSucceed();
     }
 
+    @GameTest(template = "huge", batch = "construction_access", timeoutTicks = 900)
+    public static void footLevelGapInBuriedAisleStillNeedsDig(GameTestHelper h) {
+        var be = site(h, new RecordedStructure(1, 1, 1, Direction.NORTH,
+                Map.of(BlockPos.ZERO, Blocks.OAK_PLANKS.defaultBlockState())));
+        var entry = STATION.east().north();
+        for (var pos : BlockPos.betweenClosed(STATION.offset(-1, 0, -3), STATION.offset(1, 2, -1))) {
+            if (!pos.equals(entry)) h.setBlock(pos, Blocks.STONE);
+        }
+        h.assertTrue(!be.start() && be.status() == Status.NEEDS_DIG && !be.active(),
+                "One block of air was mistaken for a walkable aisle");
+        be.inventory().setStackInSlot(1, new ItemStack(Blocks.OAK_PLANKS));
+        h.assertTrue(be.toggleExcavation() && be.clearingTargets().size() == 26 && be.start() && be.demolishing(),
+                "The approved aisle could not be opened");
+        h.succeedWhen(() -> {
+            h.assertTrue(be.status() == Status.FINISHED && be.energy().getEnergyStored()
+                    == ENERGY - 27 * ConstructionStationBlockEntity.COST, "Could not finish the buried aisle " + be.status());
+            h.assertBlockPresent(Blocks.OAK_PLANKS, STATION.north(2));
+            h.assertBlockPresent(Blocks.AIR, entry.above());
+        });
+    }
+
+    @GameTest(template = "huge", batch = "construction_access")
+    public static void openingApprovalIsMinimalAndCannotFollowReplacements(GameTestHelper h) {
+        var be = site(h, new RecordedStructure(1, 1, 1, Direction.NORTH,
+                Map.of(BlockPos.ZERO, Blocks.OAK_PLANKS.defaultBlockState())));
+        var shaft = STATION.east();
+        var front = shaft.south();
+        for (int y = 0; y < 2; y++) {
+            h.setBlock(shaft.above(y), Blocks.STONE);
+            h.setBlock(shaft.north().above(y), Blocks.STONE);
+            h.setBlock(front.above(y), Blocks.STONE);
+        }
+        h.assertTrue(be.toggleExcavation() && be.clearingTargets().size() == 4 && !be.openingApproach(),
+                "Would dig through the front wall despite open side access");
+        h.setBlock(shaft.east(), Blocks.STONE);
+        h.assertTrue(!be.start() && !be.active() && !be.openingApproach(), "Expanded the old approval after closing the side");
+        h.assertTrue(be.toggleExcavation() && be.toggleExcavation() && be.clearingTargets().size() == 6
+                && be.value(ConstructionMenu.OPENING_APPROACH) == 1
+                && be.getUpdateTag(h.getLevel().registryAccess()).getBoolean("openingApproach"),
+                "Missing two-block approach in the new preview");
+        h.setBlock(front, Blocks.DIRT);
+        h.assertTrue(!be.start() && !be.active() && !be.clearingTargets().contains(h.absolutePos(front)),
+                "Approved a replacement without a new preview");
+        h.setBlock(front, Blocks.CHEST);
+        h.assertTrue(be.toggleExcavation() && be.toggleExcavation() && be.value(ConstructionMenu.EXCLUDED) == 1
+                && !be.start() && be.status() == Status.BLOCKED && be.energy().getEnergyStored() == ENERGY,
+                "Started despite protected storage blocking the only entrance");
+        h.assertBlockPresent(Blocks.CHEST, front);
+        h.succeed();
+    }
+
     @GameTest(template = "huge", batch = "construction_access")
     public static void sealedFirstPartDoesNotSilentlyAuthorizeRemoval(GameTestHelper h) {
         var be = site(h, new RecordedStructure(1, 1, 1, Direction.NORTH,

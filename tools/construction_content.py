@@ -95,11 +95,11 @@ UI = {
                                             'Clear breaks terrain and existing building blocks from the top down inside the build area. Materials go into the station.'),
     'gui.singulo.construction.excavate': ('掘削', 'Dig'),
     'gui.singulo.construction.excavate_active': (
-        '掘削は外周1マス、上2マス、右隣の昇降路1列（最下段から最上段の2マス上まで）も壊します。もう一度押すと解除します。',
-        'Dig also clears a one-block perimeter, two layers above the roof and the shaft on the right from the base to two blocks above the roof. Click Dig again to turn it off.'),
+        '掘削は外周1マス、上2マス、右隣の昇降路も対象です。入口が塞がっていれば手前の高さ2マスも開けます。再クリックで解除します。',
+        'Dig includes a one-block perimeter, two layers above the roof and the shaft on the right. A sealed shaft may need a two-block-high opening in front. Click again to cancel.'),
     'gui.singulo.construction.excavate_hint': (
-        'Shift＋クリックで掘削。外周1マス、上2マス、右隣の昇降路1列（最下段から最上段の2マス上まで）も撤去対象です。',
-        'Shift-click to dig. This also clears a one-block perimeter, two layers above the roof and the shaft on the right from the base to two blocks above the roof.'),
+        '「掘削」を押し、黄色の枠を確認してから「建設開始」を押します。入口が開いている場合は「整地」をShift＋クリックすると掘削に切り替わります。',
+        'Click Dig, check the yellow outline, then click Start. If the entrance is open, Shift-click Clear to select Dig.'),
     'gui.singulo.construction.excavate_on': ('掘削あり', 'Dig✓'),
     'gui.singulo.construction.excavating': ('掘削中', 'Digging'),
     'gui.singulo.construction.clear_count': ('撤去予定 %s · 対象外 %s', 'To remove %s · Excluded %s'),

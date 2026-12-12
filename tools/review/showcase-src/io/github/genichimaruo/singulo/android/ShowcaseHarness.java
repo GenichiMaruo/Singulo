@@ -355,8 +355,8 @@ public final class ShowcaseHarness {
     private static void excavation(ServerLevel level, UUID owner) {
         booth(level, 0, -25, -10);
         for (var p : BlockPos.betweenClosed(at(-1, -1, -9), at(1, -1, -2))) set(level, p, Blocks.SMOOTH_STONE);
-        label(level, -3, -10, Direction.SOUTH, "地中の建設：台の「整地」をShift＋クリック");
-        label(level, 3, -10, Direction.SOUTH, "「掘削」で作業通路も含めて撤去");
+        label(level, -3, -10, Direction.SOUTH, "地中の建設：台の「掘削」で作業通路も選択");
+        label(level, 3, -10, Direction.SOUTH, "黄色の枠と撤去予定92個を確認して「建設開始」");
         var station = constructionSite(level, at(0, 0, -16), Direction.SOUTH, owner);
         var blocks = new java.util.HashMap<BlockPos, BlockState>();
         for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {

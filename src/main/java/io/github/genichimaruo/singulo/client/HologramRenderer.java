@@ -74,6 +74,7 @@ public final class HologramRenderer {
     @Nullable private static ConstructionPlan projection;
     @Nullable private static AABB excavationBounds;
     @Nullable private static AABB shaftBounds;
+    @Nullable private static AABB approachBounds;
     private static boolean clearing;
     private static int constructionOffset;
     private static ItemStack automaticCard = ItemStack.EMPTY;
@@ -120,10 +121,11 @@ public final class HologramRenderer {
 
     /** 着工前にはコントローラーがない。代わりに設計図を使った建設ステーションに投影を結びつける。 */
     public static void preview(BlockPos station, ItemStack card, int offset, boolean automatic) {
-        preview(station, card, offset, automatic, false, false);
+        preview(station, card, offset, automatic, false, false, false);
     }
 
-    static void preview(BlockPos station, ItemStack card, int offset, boolean automatic, boolean clearSite, boolean excavate) {
+    static void preview(BlockPos station, ItemStack card, int offset, boolean automatic, boolean clearSite, boolean excavate,
+                        boolean approach) {
         var level = Minecraft.getInstance().level;
         if (level == null || !level.getBlockState(station).is(SinguloBlocks.CONSTRUCTION_STATION.get())) return;
         var plan = new ConstructionPlan(station, HoloProjectorItem.backOf(level.getBlockState(station)), card, offset);
@@ -146,6 +148,11 @@ public final class HologramRenderer {
                 var shaft = plan.shaftVolume();
                 shaftBounds = BoundingBox.encapsulatingPositions(shaft).map(AABB::of).orElse(null);
                 for (var pos : shaft) project(pos.immutable(), Blocks.AIR.defaultBlockState());
+                if (approach) {
+                    approachBounds = AABB.encapsulatingFullBlocks(plan.approach, plan.approach.above());
+                    project(plan.approach, Blocks.AIR.defaultBlockState());
+                    project(plan.approach.above(), Blocks.AIR.defaultBlockState());
+                }
             }
             for (var pos : volume) {
                 if (plan.part(pos) == null) project(pos.immutable(), Blocks.AIR.defaultBlockState());
@@ -166,6 +173,7 @@ public final class HologramRenderer {
         projection = null;
         excavationBounds = null;
         shaftBounds = null;
+        approachBounds = null;
         clearing = false;
         controller = null;
         kind = null;
@@ -296,8 +304,9 @@ public final class HologramRenderer {
             }
             // 移動や整地のボタンを押してすぐ閉じたときも、後から届くサーバー側の範囲に合わせる。
             if (!(mc.screen instanceof ConstructionScreen) && (constructionOffset != be.offset()
-                    || clearing != be.clearanceEnabled() || (excavationBounds != null) != be.excavating())) {
-                preview(constructionStation, automaticCard, be.offset(), true, be.clearanceEnabled(), be.excavating());
+                    || clearing != be.clearanceEnabled() || (excavationBounds != null) != be.excavating()
+                    || (approachBounds != null) != be.openingApproach())) {
+                preview(constructionStation, automaticCard, be.offset(), true, be.clearanceEnabled(), be.excavating(), be.openingApproach());
             }
         }
         PoseStack pose = event.getPoseStack();
@@ -329,6 +338,10 @@ public final class HologramRenderer {
             if (shaftBounds != null) {
                 LevelRenderer.renderLineBox(pose, BUFFERS.getBuffer(RenderType.lines()),
                         shaftBounds.inflate(0.025).move(cam.reverse()), 1F, 0.68F, 0.1F, 1F);
+            }
+            if (approachBounds != null) {
+                LevelRenderer.renderLineBox(pose, BUFFERS.getBuffer(RenderType.lines()),
+                        approachBounds.inflate(0.025).move(cam.reverse()), 1F, 0.68F, 0.1F, 1F);
             }
             if (complete) {
                 drawLinings(pose, cam, BUFFERS, pulse);

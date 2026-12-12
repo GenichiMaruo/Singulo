@@ -21,7 +21,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
     private static final int ACTION_Y = 66;
     private static final int SHIFT_Y = 48, SHIFT_LEFT = 21, SHIFT_RIGHT = 58, SHIFT_W = 16, SHIFT_H = 14;
     private int scroll, projectedOffset;
-    private boolean projectedClearance, projectedExcavation;
+    private boolean projectedClearance, projectedExcavation, projectedApproach;
     private ItemStack projected = ItemStack.EMPTY;
 
     public ConstructionScreen(ConstructionMenu menu, Inventory inv, Component title) {
@@ -43,7 +43,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
 
     private String clearanceLabel() {
         if (excavating()) return "excavate_on";
-        if (hasShiftDown()) return "excavate";
+        if (menu.clearanceAction(hasShiftDown()) == ConstructionMenu.EXCAVATE) return "excavate";
         return clearSite() ? "clear_on" : "clear";
     }
 
@@ -76,7 +76,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
     private boolean enabled(int action) {
         return switch (action) {
             case ConstructionMenu.START, ConstructionMenu.RESUME -> menu.getSlot(0).hasItem() && !needsSiteWork()
-                    && phase() != Status.FINISHED && (menu.roster().automatic() || selected() > 0);
+                    && phase() != Status.FINISHED && phase() != Status.BLOCKED && (menu.roster().automatic() || selected() > 0);
             case ConstructionMenu.PAUSE -> phase() != Status.RETURNING;
             case ConstructionMenu.CANCEL -> running();
             case ConstructionMenu.CLEAR, ConstructionMenu.EXCAVATE -> previewing();
@@ -96,16 +96,18 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
     private void updateProjection() {
         var card = menu.getSlot(0).getItem();
         int offset = menu.value(ConstructionMenu.OFFSET);
+        boolean approach = menu.value(ConstructionMenu.OPENING_APPROACH) != 0;
         if (!previewing()) {
             HologramRenderer.clearPreview(menu.station());
             projected = ItemStack.EMPTY;
         } else if (offset != projectedOffset || projectedClearance != clearSite() || projectedExcavation != excavating()
-                || !ItemStack.isSameItemSameComponents(card, projected)) {
+                || projectedApproach != approach || !ItemStack.isSameItemSameComponents(card, projected)) {
             projected = card.copy();
             projectedOffset = offset;
             projectedClearance = clearSite();
             projectedExcavation = excavating();
-            HologramRenderer.preview(menu.station(), card, offset, true, projectedClearance, projectedExcavation);
+            projectedApproach = approach;
+            HologramRenderer.preview(menu.station(), card, offset, true, projectedClearance, projectedExcavation, approach);
         }
     }
 
@@ -143,7 +145,8 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
 
     private void button(GuiGraphics g, int mx, int my, int x, int y, int width, int action, String key) {
         boolean mode = action == ConstructionMenu.AUTO || action == ConstructionMenu.SELECT;
-        boolean on = action == ConstructionMenu.CLEAR ? clearSite() : mode && (action == ConstructionMenu.AUTO) == menu.roster().automatic();
+        boolean on = action == ConstructionMenu.CLEAR ? clearSite() && phase() != Status.NEEDS_DIG
+                : mode && (action == ConstructionMenu.AUTO) == menu.roster().automatic();
         var state = on ? Panel.Press.ON : !enabled(action) ? Panel.Press.DISABLED
                 : isHovering(x, y, width, 16, mx, my) ? Panel.Press.HOVER : Panel.Press.NORMAL;
         Panel.labelButton(g, font, skin, leftPos + x, topPos + y, width, 16, label(key), state);
@@ -298,7 +301,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
             int action = -1;
             if (isHovering(21, ACTION_Y, 59, 16, mx, my)) action = primary();
             if (isHovering(83, ACTION_Y, 42, 16, mx, my)) {
-                action = !previewing() ? ConstructionMenu.CANCEL : hasShiftDown() ? ConstructionMenu.EXCAVATE : ConstructionMenu.CLEAR;
+                action = previewing() ? menu.clearanceAction(hasShiftDown()) : ConstructionMenu.CANCEL;
             }
             if (isHovering(LIST_X, 23, 51, 16, mx, my)) action = ConstructionMenu.AUTO;
             if (isHovering(LIST_X + 54, 23, 52, 16, mx, my)) action = ConstructionMenu.SELECT;

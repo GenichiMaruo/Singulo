@@ -29,7 +29,7 @@ public final class ConstructionPlan {
     public final int size;
     /** ステーション正面から見た右が正。ステーションは外周足場を除いた本体の幅に収める。 */
     public final int offset, minOffset, maxOffset;
-    public final BlockPos controller, shaft;
+    public final BlockPos controller, shaft, approach;
     final Map<BlockPos, BlockState> layout;
     final List<List<BlockPos>> layers = new ArrayList<>();
     final Set<BlockPos> panels;
@@ -62,6 +62,7 @@ public final class ConstructionPlan {
         int bottom = offsets.stream().mapToInt(BlockPos::getY).min().orElseThrow();
         var right = back.getClockWise();
         shaft = station.relative(right);
+        approach = shaft.relative(back.getOpposite());
         int min = offsets.stream().mapToInt(p -> along(p, right)).min().orElseThrow();
         int max = offsets.stream().mapToInt(p -> along(p, right)).max().orElseThrow();
         // 偶数幅でも以前と同じ中央を基準にする。端まで寄せても右隣の昇降口は外周の床に接する。
@@ -109,6 +110,37 @@ public final class ConstructionPlan {
     public Iterable<BlockPos> shaftVolume() {
         return BlockPos.betweenClosed(shaft, shaft.atY(high.getY() + 2));
     }
+
+    /** 昇降口を地上から掘り始める場所。天井の上や足元のない穴からは入れない。 */
+    public static boolean entranceStand(Level level, BlockPos feet) {
+        return level.isLoaded(feet) && level.isEmptyBlock(feet) && Double.isFinite(standHeight(level, feet));
+    }
+
+    boolean hasEntranceStand(Level level, BlockPos base) {
+        for (var side : Direction.Plane.HORIZONTAL) {
+            if (entranceStand(level, base.relative(side))) return true;
+        }
+        return false;
+    }
+
+    /** 横から入れる場合は正面の壁に触れない。開けるのは昇降口手前の足・頭だけ。 */
+    boolean needsApproach(Level level) {
+        return level.isLoaded(approach) && (!level.isEmptyBlock(approach) || !level.isEmptyBlock(approach.above()))
+                && !hasEntranceStand(level, shaft);
+    }
+
+    /** 足元だけ開いた壁も通路にならない。上から入れる開口があれば既存の梁を残す。 */
+    boolean sealedLanding(Level level) {
+        var entry = shaft.relative(back);
+        boolean openBelow = false;
+        for (int y = 0; y <= layers.size() + 1; y++) {
+            boolean open = level.isEmptyBlock(entry.above(y));
+            if (open && openBelow) return false;
+            openBelow = open;
+        }
+        return true;
+    }
+
     public boolean recorded() { return kind == null; }
     public BlockState part(BlockPos pos) { return layout.get(pos); }
 
