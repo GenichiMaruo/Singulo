@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.machine.BlockEntityMenu;
 import io.github.genichimaruo.singulo.machine.GuiFrame;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
+import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloMenus;
 import javax.annotation.Nullable;
@@ -11,36 +12,49 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
 /** 所持品を直接参照する。画面を閉じても設計図の移動や返却は発生しない。 */
 public final class ConstructionScannerMenu extends BlockEntityMenu {
     public static final int WIDTH = 248, HEIGHT = 240;
-    public static final int START = 0, STOP = 1, SELECT = 10;
+    // SELECT / CONTROLLER は所持品番号（最大40）、SET_SIZE は実寸（最大32）を加算する。
+    public static final int START = 0, STOP = 1, WRITE = 2, BACK = 3, SELECT = 10, CONTROLLER = 52, SET_SIZE = 95;
     private static final int CARD = 0, STATUS = 1, TICKS = 2, TOTAL = 3, ERROR = 4, X = 5, Y = 6, Z = 7, BLOCK = 8;
-    private static final int DATA = 9;
+    private static final int KIND = 9, SOURCE = 10, SIZE = 11, READY = 12, DATA = 13;
+    private static final Blueprints.Kind[] KINDS = Blueprints.Kind.values();
     private static final String MSG = "message.singulo.construction.";
     private final BlockPos pos;
     private final Inventory inventory;
     private final SyncedInts data;
     private int selection = -1, error, errorBlock;
     private BlockPos errorPos = BlockPos.ZERO;
+    @Nullable private ConstructionDesign design;
 
     ConstructionScannerMenu(int id, Inventory inv, ConstructionScannerBlockEntity scanner) {
-        this(id, inv, scanner.getBlockPos(), scanner);
+        this(id, inv, scanner.getBlockPos(), scanner, null, -1);
     }
 
-    private ConstructionScannerMenu(int id, Inventory inv, BlockPos pos, @Nullable ConstructionScannerBlockEntity scanner) {
+    private ConstructionScannerMenu(int id, Inventory inv, BlockPos pos, @Nullable ConstructionScannerBlockEntity scanner,
+                                    @Nullable Blueprints.Kind placed, int heldSlot) {
         super(SinguloMenus.CONSTRUCTION_SCANNER.get(), id, inv, pos);
         this.pos = pos;
         inventory = inv;
-        if (scanner != null) {
+        if (placed != null) {
+            selection = heldSlot;
+            int formed = placed.sizes().length > 1 ? Blueprints.formedSize(inv.player.level(), pos, placed) : 0;
+            design = new ConstructionDesign(placed, ConstructionDesign.PLACED, inv, card(selection), formed);
+        } else if (scanner != null) {
             selection = scanner.activeSlot(inv.player);
             if (selection < 0) selection = initialSlot();
+            if (!scanner.busy() && !chooseController(inv.selected)) chooseController(Inventory.SLOT_OFFHAND);
         }
         data = inv.player.level().isClientSide ? SyncedInts.client(DATA) : SyncedInts.server(DATA, i -> switch (i) {
             case CARD -> selection + 1;
@@ -53,6 +67,10 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
             case Y -> errorPos.getY();
             case Z -> errorPos.getZ();
             case BLOCK -> errorBlock;
+            case KIND -> design == null ? 0 : design.kind.ordinal() + 1;
+            case SOURCE -> design == null ? 0 : design.source + 1;
+            case SIZE -> design == null ? 0 : design.size();
+            case READY -> design != null && design.ready(inv, card(selection)) ? 1 : 0;
             default -> 0;
         });
         addDataSlots(data);
@@ -72,13 +90,25 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
     }
 
     public static ConstructionScannerMenu client(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
-        return new ConstructionScannerMenu(id, inv, buf.readBlockPos(), null);
+        return new ConstructionScannerMenu(id, inv, buf.readBlockPos(), null, null, -1);
     }
 
     static boolean allowedAt(Player player, BlockPos pos) {
         return player.level() instanceof ServerLevel server && player.isAlive() && !player.isSpectator()
                 && player.distanceToSqr(pos.getCenter()) <= 64 && server.isLoaded(pos) && server.mayInteract(player, pos)
                 && !ShieldTowerBlockEntity.locked(server, pos, player);
+    }
+
+    static void openController(Player player, BlockPos pos, InteractionHand hand, Blueprints.Kind kind) {
+        if (!(player instanceof ServerPlayer sp) || !(sp.getItemInHand(hand).getItem() instanceof ConstructionBlueprintItem)) return;
+        if (!allowedAt(sp, pos)) {
+            sp.displayClientMessage(Component.translatable("item.singulo.facility_imprinter.protected"), true);
+            return;
+        }
+        int slot = hand == InteractionHand.OFF_HAND ? Inventory.SLOT_OFFHAND : sp.getInventory().selected;
+        var title = Component.translatable("gui.singulo.construction_scanner.design_title");
+        sp.openMenu(new SimpleMenuProvider((id, inv, viewer) ->
+                new ConstructionScannerMenu(id, inv, pos, null, kind, slot), title), pos);
     }
 
     static boolean validSlot(int slot) { return slot >= 0 && slot < 36 || slot == Inventory.SLOT_OFFHAND; }
@@ -110,6 +140,34 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
     }
 
     @Nullable
+    static Blueprints.Kind controllerKind(ItemStack stack) {
+        return !stack.isEmpty() && stack.getItem() instanceof BlockItem block ? Blueprints.kindOf(block.getBlock()) : null;
+    }
+
+    @Nullable
+    public Blueprints.Kind controllerAt(int slot) {
+        return validSlot(slot) ? controllerKind(inventory.getItem(slot)) : null;
+    }
+
+    @Nullable
+    public Blueprints.Kind controller() {
+        int id = data.getInt(KIND) - 1;
+        return id >= 0 && id < KINDS.length ? KINDS[id] : null;
+    }
+
+    public int controllerSlot() { return data.getInt(SOURCE) - 1; }
+    public boolean placedController() { return controllerSlot() == ConstructionDesign.PLACED; }
+    public int designSize() { return data.getInt(SIZE); }
+    public boolean canWrite() { return !busy() && data.getInt(READY) != 0; }
+
+    private boolean chooseController(int slot) {
+        var kind = controllerAt(slot);
+        if (kind == null) return false;
+        design = new ConstructionDesign(kind, slot, inventory, card(selection), 0);
+        return true;
+    }
+
+    @Nullable
     private Component selectionIssue(ItemStack card) {
         if (card.isEmpty()) return Component.translatable("gui.singulo.construction_scanner.empty");
         var a = card.get(SinguloComponents.CONSTRUCTION_CORNER.get());
@@ -134,7 +192,7 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
         return null;
     }
 
-    public boolean canStart() { return !busy() && selectionIssue(card()) == null; }
+    public boolean canStart() { return controller() == null && !busy() && selectionIssue(card()) == null; }
 
     @Nullable
     public BlockPos failedAt() {
@@ -145,6 +203,7 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
     @Nullable
     public Component issue() {
         if (busy()) return ownScan() ? null : Component.translatable(MSG + "busy");
+        if (controller() != null) return card().isEmpty() ? Component.translatable("gui.singulo.construction_scanner.empty") : null;
         var problem = selectionIssue(card());
         if (problem != null) return problem;
         return switch (data.getInt(ERROR)) {
@@ -171,20 +230,34 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
         if (player != inventory.player) return false;
         if (player.level().isClientSide) return true;
         if (!super.stillValid(player)) return false;
-        return ownerEntity() instanceof ConstructionScannerBlockEntity be && be.allowed(player);
+        if (ownerEntity() instanceof ConstructionScannerBlockEntity be) return be.allowed(player);
+        return design != null && design.source == ConstructionDesign.PLACED && allowedAt(player, pos)
+                && player.level().getBlockState(pos).is(Blueprints.controllerBlock(design.kind));
     }
 
     @Override
     public boolean clickMenuButton(Player player, int button) {
         if (player.level().isClientSide || !stillValid(player)) return false;
         if (button == STOP) return ownerEntity() instanceof ConstructionScannerBlockEntity be && be.cancel(player);
-        if (button >= SELECT) {
+        if (button == WRITE) {
+            if (design == null || !canWrite() || player.containerMenu != this) return false;
+            var output = card();
+            ConstructionBlueprintItem.design(output, design.kind, design.size());
+            inventory.setChanged();
+            player.displayClientMessage(Component.translatable(MSG + "designed", ConstructionBlueprintItem.description(output)), true);
+            player.closeContainer();
+            return true;
+        }
+        if (button >= SET_SIZE) return !busy() && design != null && design.resize(button - SET_SIZE);
+        if (button >= SELECT && button < CONTROLLER) {
             if (ownScan() || card(button - SELECT).isEmpty()) return false;
             selection = button - SELECT;
+            if (design != null) design.select(card(selection));
         } else if (ownerEntity() instanceof ConstructionScannerBlockEntity be && !be.busy()) {
             if (button == START) {
                 if (!canStart() || !be.start(player, selection, null)) return false;
-            } else return false;
+            } else if (button == BACK && design != null) design = null;
+            else if (button < CONTROLLER || !chooseController(button - CONTROLLER)) return false;
         } else return false;
         error = 0;
         return true;

@@ -187,6 +187,11 @@ public class ConstructionBlueprintItem extends SinguloItem {
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
+        var kind = Blueprints.kindOf(state.getBlock());
+        if (kind != null && context.getPlayer() != null) {
+            ConstructionScannerMenu.openController(context.getPlayer(), context.getClickedPos(), context.getHand(), kind);
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         return InteractionResult.PASS;
     }
 
@@ -205,6 +210,7 @@ public class ConstructionBlueprintItem extends SinguloItem {
             tooltip.add(selectionHint(stack).copy().withStyle(ChatFormatting.GRAY));
         } else {
             tooltip.add(Component.translatable(TIP + (saved != null ? "rotate_hint" : "hint")).withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable(TIP + "controller_hint").withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable(TIP + "record_hint").withStyle(ChatFormatting.GRAY));
         }
     }
