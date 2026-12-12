@@ -78,14 +78,48 @@ UI = {
         '上下の矢印かスクロールで層を切り替えます。プレビューの上が北です。',
         'Use the up and down arrows or scroll to change layers. North is at the top of the preview.'),
     'gui.singulo.construction_scanner.start_hint': (
-        '選択範囲を1層ずつ読み取ります。スキャンに成功すると、選んだ設計図の前の記録を上書きします。',
-        'Scan the selected area one layer at a time. A successful scan replaces the previous build on this blueprint.'),
+        '読み取りを終えた層ごとに、空気を含めて1マス10 FEを消費します。成功すると、選んだ設計図の前の記録を上書きします。',
+        'Each completed layer costs 10 FE per cell, including air. A successful scan replaces the previous build on this blueprint.'),
     'gui.singulo.construction_scanner.cancel_hint': (
         '読み込みを中断し、選択範囲と前の記録を残します。',
         'Stop scanning and keep both the selection and the previous build.'),
     'gui.singulo.construction_scanner.running_hint': (
         '画面を閉じても、スキャナーから8マス以内にいて設計図を同じスロットに置いておけば読み込みは続きます。設計図で直接始めた場合は、手に持ったままにしてください。',
         'You can close this screen. Stay within 8 blocks of the scanner and leave the blueprint in the same slot. If you started by right-clicking with the blueprint, keep holding it.'),
+    'gui.singulo.construction.edit': ('設計図を編集', 'Edit blueprint'),
+    'gui.singulo.construction.edit_hint': ('着工前に設計図を入れると編集できます', 'Insert a blueprint before starting to edit it.'),
+    'gui.singulo.construction.name': ('設計図の名前', 'Blueprint name'),
+    'gui.singulo.construction.rename': ('改名', 'Rename'),
+    'gui.singulo.construction.rename_hint': ('空欄で元の名前に戻します', 'Leave the name blank to restore the default.'),
+    'gui.singulo.construction.copy': ('複製', 'Copy'),
+    'gui.singulo.construction.copy_hint': ('所持品の空の設計図1枚に名前と図面を写します', 'Copy the name and design onto one blank blueprint in your inventory.'),
+    'gui.singulo.construction.no_blank': ('所持品に空の設計図が必要です', 'You need a blank blueprint in your inventory.'),
+    'gui.singulo.construction.copied': ('設計図を複製しました', 'Blueprint copied.'),
+    'gui.singulo.construction.rotate': ('回転', 'Rotate'),
+    'gui.singulo.construction.mirror': ('左右反転', 'Mirror'),
+    'gui.singulo.construction.mirror_fixed': ('この機械の形は左右反転できません', 'This machine layout cannot be mirrored.'),
+    'gui.singulo.construction.transform_hint': ('上から見て時計回りに90度回転します。向きを変えると整地・掘削・作業モードをリセットします', 'Rotate 90 degrees clockwise from above. Changing the layout resets the work mode and clearing options.'),
+    'gui.singulo.construction.mirror_hint': ('左右を反転し、作業モードと整地・掘削の指定をリセットします', 'Mirror left to right and reset the work mode and clearing options.'),
+    'gui.singulo.construction.report': ('資材・進捗・作業モード', 'Materials and jobs'),
+    'gui.singulo.construction.build': ('建設', 'Build'),
+    'gui.singulo.construction.repair': ('修復', 'Repair'),
+    'gui.singulo.construction.salvage': ('解体', 'Dismantle'),
+    'gui.singulo.construction.build_hint': ('通常の建設に切り替えます。必要に応じて整地・掘削を選べます', 'Build the design. You can also choose to clear or excavate the site.'),
+    'gui.singulo.construction.repair_hint': ('設計図と照合し、空いている場所だけに不足した部材を取り付けます。既存のブロックは残ります', 'Fill missing parts in empty spaces only. Existing blocks stay in place.'),
+    'gui.singulo.construction.salvage_hint': ('解体開始で、選択時に設計図と一致した回収可能な部材だけを上から外します。収納や機械は保護されます。撤去済みの部材は元に戻りません。', 'Start dismantling to recover eligible matching parts from the top down. Storage and active machines stay in place. Removed blocks cannot be restored by cancelling.'),
+    'gui.singulo.construction.start_repair': ('修復開始', 'Repair'),
+    'gui.singulo.construction.start_salvage': ('解体開始', 'Dismantle'),
+    'gui.singulo.construction.required': ('必要', 'Total'),
+    'gui.singulo.construction.available': ('所持', 'Stock'),
+    'gui.singulo.construction.shortage': ('不足', 'Short'),
+    'gui.singulo.construction.installed': ('設置済み', 'Placed'),
+    'gui.singulo.construction.eta': ('残り約 %s', 'ETA %s'),
+    'gui.singulo.construction.task_pickup': ('資材受け取り中', 'Collecting materials'),
+    'gui.singulo.construction.task_place': ('設置中', 'Placing blocks'),
+    'gui.singulo.construction.task_return': ('帰還中', 'Returning'),
+    'gui.singulo.construction.task_wait': ('待機中', 'Waiting'),
+    'gui.singulo.construction.task_rise': ('足場移動中', 'Changing floors'),
+    'gui.singulo.construction.task_clear': ('撤去中', 'Removing blocks'),
     'gui.singulo.construction.start': ('建設開始', 'Start'),
     'gui.singulo.construction.pause': ('一時停止', 'Pause'),
     'gui.singulo.construction.resume': ('再開', 'Resume'),
@@ -156,11 +190,14 @@ UI = {
     'tooltip.singulo.construction.recorded': ('記録した建築 %s×%s×%s', 'Saved build %s×%s×%s'),
     'tooltip.singulo.construction.record_info': ('%sブロック · 回転 %s°', '%s blocks · Rotation %s°'),
     'tooltip.singulo.construction.record_hint': (
-        '対角の2点をスニーク右クリックして選び、建築スキャナーで記録（各辺16マスまで）',
-        'Sneak-right-click opposite corners, then use a Construction Scanner to save the build. Up to 16 blocks per side.'),
+        '対角の2点をスニーク右クリックして選び、建築スキャナーで記録（各辺32マスまで）',
+        'Sneak-right-click opposite corners, then use a Construction Scanner to save the build. Up to 32 blocks per side.'),
+    'tooltip.singulo.construction.endpoint_hint': (
+        'メインハンドを空にし、オフハンドの設計図でスニーク右クリックすると、スキャナーやステーションも角に指定できます。',
+        'With your main hand empty, sneak-right-click with the blueprint in your offhand to mark a scanner or station as a corner.'),
     'tooltip.singulo.construction.scan_hint': (
-        '選択済み。スキャナーを右クリックで記録、スニーク右クリックで画面を開く。別のブロックをスニーク右クリックで2点目を変更、スニークして空中で使うと解除',
-        'Area selected. Right-click the scanner to scan or sneak-right-click it to preview. Sneak-right-click another block to move the second corner or sneak-use in the air to cancel.'),
+        '選択済み。スキャナーを右クリックで記録、メインハンドの設計図でスニーク右クリックで確認。別のブロックをスニーク右クリックで2点目を変更、スニークして空中で使うと解除',
+        'Area selected. Right-click the scanner to scan. Sneak-right-click with the blueprint in your main hand to preview. Sneak-right-click another block to move the second corner or sneak-use in the air to cancel.'),
     'tooltip.singulo.construction.select_hint': ('対角のブロックをスニーク右クリック。スニークして空中で使うと選択を解除',
                                                'Sneak-right-click the opposite corner. Sneak-use in the air to cancel the selection.'),
     'tooltip.singulo.construction.rotate_hint': ('スニークして空中で使うと90°回転。普通に空中で使うと設計を切り替える',
@@ -180,6 +217,9 @@ UI = {
     'message.singulo.construction.selected': (
         '範囲を選択しました（%s×%s×%s）。範囲の外側2マス以内に置いた建築スキャナーを右クリックしてください。',
         'Area selected (%s×%s×%s). Right-click a Construction Scanner within 2 blocks outside the area.'),
+    'message.singulo.construction.scan_power': (
+        'スキャンに必要な電力 %s FE · 蓄電量 %s FE',
+        'Scan cost %s FE · Stored %s FE'),
     'message.singulo.construction.scanner_position': (
         'スキャナーは選択範囲の外側、最寄りのブロックから2マス以内に設置してください。',
         'Place the scanner outside the selected area, within 2 blocks of the nearest block in it.'),
@@ -209,8 +249,8 @@ DESC = {
         '装置を選ぶか、建物の対角をスニーク右クリックしてから建築スキャナーで記録する。建設ステーションに入れると位置を確認できる。',
         'Choose a machine or sneak-right-click opposite corners and use a Construction Scanner to save a build. Insert the blueprint into a Construction Station to preview the site.'),
     '建築スキャナー': (
-        '建設設計図で右クリックするとすぐに読み取る。空手で右クリックするか、設計図でスニーク右クリックすると、所持品から設計図を選んで層ごとに確認できる。電力不要。',
-        'Right-click with a Construction Blueprint to scan immediately. Right-click empty-handed or sneak-right-click with a blueprint to choose one from your inventory and preview each layer. No power required.'),
+        '建設設計図で右クリックすると読み取る。空手で右クリックするか、メインハンドの設計図でスニーク右クリックすると、層ごとに確認できる。蓄電容量は500,000 FE。空気を含めて1マス10 FEを消費する。',
+        'Right-click with a Construction Blueprint to scan. Right-click empty-handed or sneak-right-click with a blueprint in your main hand to preview each layer. Stores 500,000 FE. Scanning costs 10 FE per cell, including air.'),
     '仮設ホログラム足場': ('建設ステーションが作業階に張る光の床。隣の足場とつながり、建設が終わると消える。',
                   'A floor of light projected at the current work level. It joins adjacent scaffolds and vanishes when construction ends.'),
 }
@@ -229,10 +269,12 @@ GUIDE_PAGE = (
     '建築スキャナーの画面で所持品のコントローラーをクリックします。手に持って画面を開くと自動で選ばれます。設置済みのコントローラーを設計図で右クリックしても、同じ設計画面が開きます。\n'
     '組み上がった機械では現在のサイズが初期値です。冷却塔の高さは7～15、加速器の一辺は8～32の範囲で1マスずつ調整できます。固定サイズの機械は変更できません。\n'
     '「設計図を作成」を押すと、所持品から選んだ設計図1枚に機械の種類とサイズを書き込みます。建築の記録と選択範囲は残ります。設計時にコントローラーは消費しません。建設用の部材はコントローラーも含めて別に用意してください。\n'
-    '建物の対角の2点をスニーク右クリックすると枠が残ります（各辺16マスまで、空気は無視）。同じ操作で2点目を変更し、スニークして空中で使うと解除できます。\n'
-    'スキャナーは枠の外側、最も近いマスから上下・斜めを含む直線距離で2マス以内に置きます。ブロックは全種類を記録できます。収納の中身や機械の蓄電は複製しません。金色のマスは再建時に手作業で仕上げます。\n'
-    '建築スキャナーをその設計図で右クリックするとすぐに読み取ります。設計図を持たずに右クリックするか、設計図でスニーク右クリックすると、所持品の設計図を選び、層ごとの確認やスキャンの開始・中断ができます。設計図で直接始めた場合は、手に持ったままにしてください。\n'
-    '電力は不要で、1層0.5秒です。画面を閉じても8マス以内に留まり、設計図を同じスロットに置いておけば続きます。中断や失敗の後も枠と前の記録は残ります。\n'
+    '建物の対角の2点をスニーク右クリックして選びます。各辺は最大32マスです。同じ操作で2点目を変更し、スニークして空中で使うと解除できます。\n'
+    'メインハンドを空にし、オフハンドの設計図でスニーク右クリックすると、スキャナーやステーションも角に指定できます。\n'
+    'スキャナーは枠の外側、最も近いマスから上下・斜めを含む直線距離で2マス以内に置きます。ブロックは全種類を記録できます。収納の中身や機械の蓄電は複製しません。\n'
+    '設計図でスキャナーを右クリックするとすぐに読み取ります。完了まで持ち続けてください。空手で右クリックするか、メインハンドの設計図でスニーク右クリックすると、所持品の設計図を選び、層ごとの確認やスキャンの開始・中断ができます。\n'
+    'スキャナーの蓄電容量は500,000 FEです。開始前に空気を含む範囲全体の電力を1マス10 FEで用意します。1層0.5秒で、読み終えた層の分だけ消費します。画面を閉じても8マス以内で設計図を同じ枠に残せば続きます。中断や失敗の後も枠と前の記録は残ります。\n'
+    '護衛は両方のマスがそろったドアやベッド、松明、レッドストーンの配線も設置します。二重ハーフにはハーフブロックが2個必要です。水源や溶岩源は底と四方を囲い、水入り・溶岩入りバケツを用意してください。空バケツは返却されます。金色のマスは手作業で仕上げます。\n'
     '記録した建築を選んでスニークしながら空中で使うと、90°ずつ回転します。\n'
     '3. 電力を送り、設計図を入れて投影を確認します。着工前は左右のボタンで建設位置を1マスずつ動かせます。部材はステーション内を先に使い、足りない分は護衛が隣の倉庫から直接受け取ります。\n'
     '「整地」は建物内の空けておく場所も含め、地形や既存の建材を壊します。Shift＋クリックで「掘削」にすると、外周1マスと上2マス、ステーション右隣の昇降路1列（最下段から最上段の2マス上まで）も対象です。もう一度押すと解除します。\n'
@@ -246,10 +288,12 @@ GUIDE_PAGE = (
     'Click a controller in your inventory on the Construction Scanner screen, or hold the controller when opening the scanner to select it automatically. Right-clicking a placed controller with a blueprint opens the same design screen.\n'
     'An assembled machine defaults to its current size. Adjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Fixed sizes cannot be changed.\n'
     'Select one blueprint in your inventory and press Create plan to set its machine and size. Your saved build and selection remain intact. You keep the controller. Supply all parts, including the controller, when you build.\n'
-    'Sneak-right-click opposite corners to mark a build. Each side can span up to 16 blocks. Air is ignored. Repeat to move the second corner or sneak-use in the air to cancel.\n'
-    'Place the scanner outside the area, within 2 blocks of its nearest cell in a straight line, including height. It records all block types without copying inventories or stored energy. Finish gold cells by hand when rebuilding.\n'
-    'Right-click the Construction Scanner with that blueprint to scan immediately. Right-click without a blueprint or sneak-right-click with one to select a blueprint from your inventory, preview layers and start or stop a scan. If you started by right-clicking with the blueprint, keep holding it.\n'
-    'Each layer takes 0.5 seconds and needs no power. You can close the screen. Stay within 8 blocks and leave the blueprint in the same slot. If the scan stops or fails, the selection and previous build remain.\n'
+    'Sneak-right-click opposite corners to mark a build up to 32 blocks per side. Repeat to move the second corner or sneak-use in the air to cancel.\n'
+    'With your main hand empty, sneak-right-click with the blueprint in your offhand to mark a scanner or station as a corner.\n'
+    'Place the scanner outside the area, within 2 blocks of its nearest cell in a straight line, including height. It records all block types without copying inventories or stored energy.\n'
+    'Right-click the scanner with the blueprint to scan immediately and keep holding it. Right-click empty-handed or sneak-right-click with a blueprint in your main hand to choose a blueprint, preview layers and start or stop a scan.\n'
+    'The scanner stores 500,000 FE. Supply 10 FE per cell, including air, before starting. Each layer takes 0.5 seconds. Only completed layers use power. You can close the screen if you stay within 8 blocks and leave the blueprint in the same slot. Stopping or failing a scan preserves the selection and previous build.\n'
+    'Guards place complete doors and beds, torches and redstone dust. Double slabs use two slabs. For water or lava sources, supply filled buckets and enclose the bottom and all four sides. Empty buckets are returned. Finish gold cells by hand.\n'
     'With a saved build selected, sneak-use in the air to rotate it 90° at a time.\n'
     '3. Supply power and insert the blueprint to preview the site. Before starting, use the arrows to move the site left or right one block at a time. Guards use parts in the station first, then take parts directly from adjacent storage.\n'
     'Clear breaks terrain and existing building blocks inside the structure, including spaces meant to stay empty. Shift-click Clear to dig out the one-block perimeter, two layers above the roof and the shaft to the right of the station from the base to two blocks above the roof. Click Dig again to turn it off.\n'

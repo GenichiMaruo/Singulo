@@ -2772,8 +2772,8 @@
     "translation": "投影在当前施工层的光之地板。会与相邻的脚手架相连，完工后消失。"
   },
   "desc.singulo.construction_scanner": {
-    "source": "Right-click with a Construction Blueprint to scan immediately. Right-click empty-handed or sneak-right-click with a blueprint to choose one from your inventory and preview each layer. No power required.",
-    "translation": "手持建造蓝图右击即可立即扫描。空手右击或手持蓝图潜行右击，可从物品栏选择蓝图并逐层预览。无需供电。"
+    "source": "Right-click with a Construction Blueprint to scan. Right-click empty-handed or sneak-right-click with a blueprint in your main hand to preview each layer. Stores 500,000 FE. Scanning costs 10 FE per cell, including air.",
+    "translation": "手持建造蓝图右击即可扫描。空手右击或主手持蓝图潜行右击，可逐层预览。储能上限为 500,000 FE。每格消耗 10 FE，空气也计入。"
   },
   "desc.singulo.construction_station": {
     "source": "Supply power and insert a blueprint to preview the site. Stock the station or adjacent storage, choose your guards and press Start. Leave the first block behind the station for scaffolding. The structure starts at the second block.",
@@ -5939,6 +5939,142 @@
     "source": "No challenger remains. The warden returns to its seal",
     "translation": "挑战者已离开，守卫回到了封印之中"
   },
+  "gui.singulo.construction.edit": {
+    "source": "Edit blueprint",
+    "translation": "编辑蓝图"
+  },
+  "gui.singulo.construction.edit_hint": {
+    "source": "Insert a blueprint before starting to edit it.",
+    "translation": "开工前放入蓝图即可编辑。"
+  },
+  "gui.singulo.construction.name": {
+    "source": "Blueprint name",
+    "translation": "蓝图名称"
+  },
+  "gui.singulo.construction.rename": {
+    "source": "Rename",
+    "translation": "重命名"
+  },
+  "gui.singulo.construction.rename_hint": {
+    "source": "Leave the name blank to restore the default.",
+    "translation": "留空以恢复默认名称。"
+  },
+  "gui.singulo.construction.copy": {
+    "source": "Copy",
+    "translation": "复制"
+  },
+  "gui.singulo.construction.copy_hint": {
+    "source": "Copy the name and design onto one blank blueprint in your inventory.",
+    "translation": "将名称和设计复制到物品栏中的一张空白蓝图上。"
+  },
+  "gui.singulo.construction.no_blank": {
+    "source": "You need a blank blueprint in your inventory.",
+    "translation": "物品栏中需要一张空白蓝图。"
+  },
+  "gui.singulo.construction.copied": {
+    "source": "Blueprint copied.",
+    "translation": "蓝图已复制。"
+  },
+  "gui.singulo.construction.rotate": {
+    "source": "Rotate",
+    "translation": "旋转"
+  },
+  "gui.singulo.construction.mirror": {
+    "source": "Mirror",
+    "translation": "左右镜像"
+  },
+  "gui.singulo.construction.mirror_fixed": {
+    "source": "This machine layout cannot be mirrored.",
+    "translation": "此机器无法镜像。"
+  },
+  "gui.singulo.construction.transform_hint": {
+    "source": "Rotate 90 degrees clockwise from above. Changing the layout resets the work mode and clearing options.",
+    "translation": "俯视时顺时针旋转90度。调整朝向会重置工作模式和清理选项。"
+  },
+  "gui.singulo.construction.mirror_hint": {
+    "source": "Mirror left to right and reset the work mode and clearing options.",
+    "translation": "左右镜像并重置工作模式和清理选项。"
+  },
+  "gui.singulo.construction.report": {
+    "source": "Materials and jobs",
+    "translation": "材料与作业"
+  },
+  "gui.singulo.construction.build": {
+    "source": "Build",
+    "translation": "建造"
+  },
+  "gui.singulo.construction.repair": {
+    "source": "Repair",
+    "translation": "修复"
+  },
+  "gui.singulo.construction.salvage": {
+    "source": "Dismantle",
+    "translation": "拆解"
+  },
+  "gui.singulo.construction.build_hint": {
+    "source": "Build the design. You can also choose to clear or excavate the site.",
+    "translation": "切换到常规建造，可选择清理或挖掘场地。"
+  },
+  "gui.singulo.construction.repair_hint": {
+    "source": "Fill missing parts in empty spaces only. Existing blocks stay in place.",
+    "translation": "仅补齐蓝图中的空缺，保留已有方块。"
+  },
+  "gui.singulo.construction.salvage_hint": {
+    "source": "Start dismantling to recover eligible matching parts from the top down. Storage and active machines stay in place. Removed blocks cannot be restored by cancelling.",
+    "translation": "开始拆解后，自上而下回收选择时与蓝图一致且可回收的部件。保留储物方块和运行中的机器。取消不会恢复已拆除的方块。"
+  },
+  "gui.singulo.construction.start_repair": {
+    "source": "Repair",
+    "translation": "开始修复"
+  },
+  "gui.singulo.construction.start_salvage": {
+    "source": "Dismantle",
+    "translation": "开始拆解"
+  },
+  "gui.singulo.construction.required": {
+    "source": "Total",
+    "translation": "所需"
+  },
+  "gui.singulo.construction.available": {
+    "source": "Stock",
+    "translation": "库存"
+  },
+  "gui.singulo.construction.shortage": {
+    "source": "Short",
+    "translation": "缺少"
+  },
+  "gui.singulo.construction.installed": {
+    "source": "Placed",
+    "translation": "已放置"
+  },
+  "gui.singulo.construction.eta": {
+    "source": "ETA %s",
+    "translation": "预计剩余 %s"
+  },
+  "gui.singulo.construction.task_pickup": {
+    "source": "Collecting materials",
+    "translation": "领取材料"
+  },
+  "gui.singulo.construction.task_place": {
+    "source": "Placing blocks",
+    "translation": "放置中"
+  },
+  "gui.singulo.construction.task_return": {
+    "source": "Returning",
+    "translation": "返回中"
+  },
+  "gui.singulo.construction.task_wait": {
+    "source": "Waiting",
+    "translation": "等待中"
+  },
+  "gui.singulo.construction.task_rise": {
+    "source": "Changing floors",
+    "translation": "切换楼层"
+  },
+  "gui.singulo.construction.task_clear": {
+    "source": "Removing blocks",
+    "translation": "拆除中"
+  },
   "gui.singulo.construction.auto": {
     "source": "Auto",
     "translation": "自动"
@@ -6244,8 +6380,8 @@
     "translation": "开始扫描"
   },
   "gui.singulo.construction_scanner.start_hint": {
-    "source": "Scan the selected area one layer at a time. A successful scan replaces the previous build on this blueprint.",
-    "translation": "逐层扫描所选范围。扫描成功后会覆盖这张蓝图上的原有记录。"
+    "source": "Each completed layer costs 10 FE per cell, including air. A successful scan replaces the previous build on this blueprint.",
+    "translation": "每扫描完一层，按每格 10 FE 扣除能量，空气也计入。扫描成功后会覆盖这张蓝图上的原有记录。"
   },
   "gui.singulo.construction_scanner.write": {
     "source": "Create plan",
@@ -10764,8 +10900,8 @@
     "translation": "充电、修理与装备"
   },
   "guide.singulo.androids.construction.body": {
-    "source": "1. Place the Construction Station facing you. Leave the first block behind it for scaffolding. The structure starts at the second block. Leave space for scaffolding around it too.\n2. Right-click in the air with a Construction Blueprint to cycle through machines and your saved build. With a machine selected, sneak-use in the air to cycle preset sizes.\nClick a controller in your inventory on the Construction Scanner screen, or hold the controller when opening the scanner to select it automatically. Right-clicking a placed controller with a blueprint opens the same design screen.\nAn assembled machine defaults to its current size. Adjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Fixed sizes cannot be changed.\nSelect one blueprint in your inventory and press Create plan to set its machine and size. Your saved build and selection remain intact. You keep the controller. Supply all parts, including the controller, when you build.\nSneak-right-click opposite corners to mark a build. Each side can span up to 16 blocks. Air is ignored. Repeat to move the second corner or sneak-use in the air to cancel.\nPlace the scanner outside the area, within 2 blocks of its nearest cell in a straight line, including height. It records all block types without copying inventories or stored energy. Finish gold cells by hand when rebuilding.\nRight-click the Construction Scanner with that blueprint to scan immediately. Right-click without a blueprint or sneak-right-click with one to select a blueprint from your inventory, preview layers and start or stop a scan. If you started by right-clicking with the blueprint, keep holding it.\nEach layer takes 0.5 seconds and needs no power. You can close the screen. Stay within 8 blocks and leave the blueprint in the same slot. If the scan stops or fails, the selection and previous build remain.\nWith a saved build selected, sneak-use in the air to rotate it 90° at a time.\n3. Supply power and insert the blueprint to preview the site. Before starting, use the arrows to move the site left or right one block at a time. Guards use parts in the station first, then take parts directly from adjacent storage.\nClear breaks terrain and existing building blocks inside the structure, including spaces meant to stay empty. Shift-click Clear to dig out the one-block perimeter, two layers above the roof and the shaft to the right of the station from the base to two blocks above the roof. Click Dig again to turn it off.\nGuards set up scaffolding and clear one layer at a time from the top down. Materials go into the station. Guards also recover standard structural parts used in blueprints. The only machine they can recover is an empty, idle Cooling Tower Controller with default settings. Matching blocks, containers, other machines and special parts such as ports remain in place. Guards remove the temporary floor before building.\n4. Enable work on your guards within 16 blocks. Use Auto to call idle guards or Select to choose up to three by name. Press Start. Each block costs 200 FE. Drones airlift parts for the current upper level, excluding parts already placed or carried by guards. Each trip costs 1,000 FE and carries up to 256 parts across all types. Extra parts follow on later trips.\n5. Press Pause to have guards return materials at the pickup point. If storage is full, they wait for space. After they return, you can change the crew and press Resume. To remove the blueprint, press Cancel and wait for the guards to leave. Placed blocks remain.\nCanceling a build or unassigning a guard returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.",
-    "translation": "1. 放置建造站，让正面朝向自己。正后方第一格留给脚手架，结构从第二格开始。结构外围也要留出搭设脚手架的空间。\n2. 手持建造蓝图在空中右击，可依次选择机器和已记录的建筑。选中机器后，潜行并在空中使用可切换预设尺寸。\n在建筑扫描仪界面中点击物品栏里的控制器。手持控制器打开界面时会自动选中它。用蓝图右击已放置的控制器也能打开同一设计界面。\n已组装的机器默认使用当前尺寸。冷却塔高度可选 7～15 格，加速器边长可选 8～32 格，每次调整一格。固定尺寸不可更改。\n从物品栏选择一张蓝图，点击“生成蓝图”即可将机器类型和尺寸写入该蓝图。已记录的建筑和选区都会保留。设计时不消耗控制器，建造时请另备包括控制器在内的全部部件。\n潜行右击对角的两个方块，选定建筑范围。每边最多 16 格，忽略空气。再次潜行右击可更改第二个角，潜行并在空中使用可取消选择。\n扫描仪必须放在选区外，到选区内最近一格的直线距离（含高度差）不得超过 2 格。可以记录所有种类的方块，不会复制库存和储能。重建时请手动完成金色的格子。\n用这张蓝图右击建筑扫描仪可立即扫描。不手持蓝图时右击，或手持蓝图潜行右击，可从物品栏选择蓝图、逐层预览、开始或中断扫描。若用蓝图直接右击启动，请一直手持蓝图。\n扫描无需供电，每层耗时 0.5 秒。关闭界面后，只要留在 8 格以内并将蓝图留在原栏位，扫描就会继续。中断或失败时会保留选区和之前的记录。\n选中已记录的建筑后，潜行并在空中使用可将建筑旋转 90°。\n3. 接通电源并插入蓝图以预览位置。开工前可用左右箭头调整建造位置，每次移动一格。护卫先使用建造站内的部件，不足时直接从相邻仓库取用。\n“清场”会拆除建筑范围内的地形和已有建材，包括设计中应留空的位置。按住 Shift 点击“清场”可启用“挖掘”，范围还包括外围一格、顶部上方两层和建造站右侧光梯井一列（从底层到顶部上方两格）。再次点击即可关闭。\n护卫从上往下逐层搭设脚手架并拆除方块，将材料回收到建造站。蓝图使用的普通结构部件也会回收。机器中只有内部为空、采用默认设置且未运行的冷却塔控制器可以回收。符合设计的方块、容器、其他机器和端口等特殊部件会保留。护卫撤去临时地板后开始建造。\n4. 允许 16 格内的己方护卫作业。用“自动”召集空闲护卫，或按“选择”并点击名字选出最多 3 个护卫，然后按“开始建造”。每放置一个方块消耗 200 FE。无人机向当前施工的上层空运部件，已安装或护卫已携带的部件不重复运送。每趟各类部件合计最多 256 个，消耗 1,000 FE。剩余部件会分批续运。\n5. 按“暂停”后，护卫会在取料口归还材料，存放空间已满时会等待空位。归还后可以换人，按“继续”恢复施工。按“取消”并等待护卫撤离后即可取出蓝图。已放置的方块会保留。\n取消建造或解除护卫的任务时，材料会先退回原储存处，放不下的再存入建造站。剩余材料会暂存，等所有者的物品栏有空位时自动归还。"
+    "source": "1. Place the Construction Station facing you. Leave the first block behind it for scaffolding. The structure starts at the second block. Leave space for scaffolding around it too.\n2. Right-click in the air with a Construction Blueprint to cycle through machines and your saved build. With a machine selected, sneak-use in the air to cycle preset sizes.\nClick a controller in your inventory on the Construction Scanner screen, or hold the controller when opening the scanner to select it automatically. Right-clicking a placed controller with a blueprint opens the same design screen.\nAn assembled machine defaults to its current size. Adjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Fixed sizes cannot be changed.\nSelect one blueprint in your inventory and press Create plan to set its machine and size. Your saved build and selection remain intact. You keep the controller. Supply all parts, including the controller, when you build.\nSneak-right-click opposite corners to mark a build up to 32 blocks per side. Repeat to move the second corner or sneak-use in the air to cancel.\nWith your main hand empty, sneak-right-click with the blueprint in your offhand to mark a scanner or station as a corner.\nPlace the scanner outside the area, within 2 blocks of its nearest cell in a straight line, including height. It records all block types without copying inventories or stored energy.\nRight-click the scanner with the blueprint to scan immediately and keep holding it. Right-click empty-handed or sneak-right-click with a blueprint in your main hand to choose a blueprint, preview layers and start or stop a scan.\nThe scanner stores 500,000 FE. Supply 10 FE per cell, including air, before starting. Each layer takes 0.5 seconds. Only completed layers use power. You can close the screen if you stay within 8 blocks and leave the blueprint in the same slot. Stopping or failing a scan preserves the selection and previous build.\nGuards place complete doors and beds, torches and redstone dust. Double slabs use two slabs. For water or lava sources, supply filled buckets and enclose the bottom and all four sides. Empty buckets are returned. Finish gold cells by hand.\nWith a saved build selected, sneak-use in the air to rotate it 90° at a time.\n3. Supply power and insert the blueprint to preview the site. Before starting, use the arrows to move the site left or right one block at a time. Guards use parts in the station first, then take parts directly from adjacent storage.\nClear breaks terrain and existing building blocks inside the structure, including spaces meant to stay empty. Shift-click Clear to dig out the one-block perimeter, two layers above the roof and the shaft to the right of the station from the base to two blocks above the roof. Click Dig again to turn it off.\nGuards set up scaffolding and clear one layer at a time from the top down. Materials go into the station. Guards also recover standard structural parts used in blueprints. The only machine they can recover is an empty, idle Cooling Tower Controller with default settings. Matching blocks, containers, other machines and special parts such as ports remain in place. Guards remove the temporary floor before building.\n4. Enable work on your guards within 16 blocks. Use Auto to call idle guards or Select to choose up to three by name. Press Start. Each block costs 200 FE. Drones airlift parts for the current upper level, excluding parts already placed or carried by guards. Each trip costs 1,000 FE and carries up to 256 parts across all types. Extra parts follow on later trips.\n5. Press Pause to have guards return materials at the pickup point. If storage is full, they wait for space. After they return, you can change the crew and press Resume. To remove the blueprint, press Cancel and wait for the guards to leave. Placed blocks remain.\nCanceling a build or unassigning a guard returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.",
+    "translation": "1. 放置建造站，让正面朝向自己。正后方第一格留给脚手架，结构从第二格开始。结构外围也要留出搭设脚手架的空间。\n2. 手持建造蓝图在空中右击，可依次选择机器和已记录的建筑。选中机器后，潜行并在空中使用可切换预设尺寸。\n在建筑扫描仪界面中点击物品栏里的控制器。手持控制器打开界面时会自动选中它。用蓝图右击已放置的控制器也能打开同一设计界面。\n已组装的机器默认使用当前尺寸。冷却塔高度可选 7～15 格，加速器边长可选 8～32 格，每次调整一格。固定尺寸不可更改。\n从物品栏选择一张蓝图，点击“生成蓝图”即可将机器类型和尺寸写入该蓝图。已记录的建筑和选区都会保留。设计时不消耗控制器，建造时请另备包括控制器在内的全部部件。\n潜行右击对角的两个方块，选定建筑范围。每边最多 32 格。再次潜行右击可更改第二个角，潜行并在空中使用可取消选择。\n主手留空，副手持蓝图潜行右击，即可将扫描仪或建造站指定为选区的角。\n扫描仪必须放在选区外，到选区内最近一格的直线距离（含高度差）不得超过 2 格。可以记录所有种类的方块，不会复制库存和储能。\n用蓝图右击扫描仪可立即扫描，请一直手持蓝图。空手右击或主手持蓝图潜行右击，可从物品栏选择蓝图、逐层预览、开始或中断扫描。\n扫描仪最多可储存 500,000 FE。开始前请按每格 10 FE 备足整个选区所需的能量，空气也计入。每层耗时 0.5 秒，仅扣除已完成层的能量。关闭界面后，只要留在 8 格以内并将蓝图留在原栏位，扫描就会继续。中断或失败时会保留选区和之前的记录。\n护卫可自动放置两格均已记录的门和床、火把以及红石线。双层台阶需要两个台阶。放置水源或熔岩源前，请封住底部和四周并准备水桶或熔岩桶。空桶会退回。金色的格子请手动完成。\n选中已记录的建筑后，潜行并在空中使用可将建筑旋转 90°。\n3. 接通电源并插入蓝图以预览位置。开工前可用左右箭头调整建造位置，每次移动一格。护卫先使用建造站内的部件，不足时直接从相邻仓库取用。\n“清场”会拆除建筑范围内的地形和已有建材，包括设计中应留空的位置。按住 Shift 点击“清场”可启用“挖掘”，范围还包括外围一格、顶部上方两层和建造站右侧光梯井一列（从底层到顶部上方两格）。再次点击即可关闭。\n护卫从上往下逐层搭设脚手架并拆除方块，将材料回收到建造站。蓝图使用的普通结构部件也会回收。机器中只有内部为空、采用默认设置且未运行的冷却塔控制器可以回收。符合设计的方块、容器、其他机器和端口等特殊部件会保留。护卫撤去临时地板后开始建造。\n4. 允许 16 格内的己方护卫作业。用“自动”召集空闲护卫，或按“选择”并点击名字选出最多 3 个护卫，然后按“开始建造”。每放置一个方块消耗 200 FE。无人机向当前施工的上层空运部件，已安装或护卫已携带的部件不重复运送。每趟各类部件合计最多 256 个，消耗 1,000 FE。剩余部件会分批续运。\n5. 按“暂停”后，护卫会在取料口归还材料，存放空间已满时会等待空位。归还后可以换人，按“继续”恢复施工。按“取消”并等待护卫撤离后即可取出蓝图。已放置的方块会保留。\n取消建造或解除护卫的任务时，材料会先退回原储存处，放不下的再存入建造站。剩余材料会暂存，等所有者的物品栏有空位时自动归还。"
   },
   "guide.singulo.androids.construction.title": {
     "source": "Building with androids",
@@ -15367,6 +15503,10 @@
     "source": "Rotation set to %s°.",
     "translation": "旋转角度已设为 %s°。"
   },
+  "message.singulo.construction.scan_power": {
+    "source": "Scan cost %s FE · Stored %s FE",
+    "translation": "扫描需 %s FE · 已储存 %s FE"
+  },
   "message.singulo.construction.scanner_hint": {
     "source": "Sneak-right-click opposite corners with a Construction Blueprint. Then right-click this scanner with the same blueprint.",
     "translation": "手持建造蓝图潜行右击对角的两个方块，再用同一张蓝图右击这台扫描仪。"
@@ -19091,13 +19231,17 @@
     "source": "Right-click a controller with the blueprint or select a controller from your inventory on the Construction Scanner screen.",
     "translation": "手持蓝图右击控制器，或在建筑扫描仪界面中选择物品栏里的控制器。"
   },
+  "tooltip.singulo.construction.endpoint_hint": {
+    "source": "With your main hand empty, sneak-right-click with the blueprint in your offhand to mark a scanner or station as a corner.",
+    "translation": "主手留空，副手持蓝图潜行右击，即可将扫描仪或建造站指定为选区的角。"
+  },
   "tooltip.singulo.construction.hint": {
     "source": "Right-click in the air to cycle designs. With a machine selected, sneak-use in the air to cycle preset sizes.",
     "translation": "在空中右击可切换设计。选中机器后，潜行并在空中使用可依次切换预设尺寸。"
   },
   "tooltip.singulo.construction.record_hint": {
-    "source": "Sneak-right-click opposite corners, then use a Construction Scanner to save the build. Up to 16 blocks per side.",
-    "translation": "潜行右击对角的两个方块，再用建筑扫描仪记录。每边最多 16 格。"
+    "source": "Sneak-right-click opposite corners, then use a Construction Scanner to save the build. Up to 32 blocks per side.",
+    "translation": "潜行右击对角的两个方块，再用建筑扫描仪记录。每边最多 32 格。"
   },
   "tooltip.singulo.construction.record_info": {
     "source": "%s blocks · Rotation %s°",
@@ -19112,8 +19256,8 @@
     "translation": "潜行并在空中使用可旋转 90°。不潜行时在空中使用可切换设计。"
   },
   "tooltip.singulo.construction.scan_hint": {
-    "source": "Area selected. Right-click the scanner to scan or sneak-right-click it to preview. Sneak-right-click another block to move the second corner or sneak-use in the air to cancel.",
-    "translation": "已选定范围。右击扫描仪即可扫描，潜行右击可预览。潜行右击其他方块可更改第二个角，潜行并在空中使用可取消选择。"
+    "source": "Area selected. Right-click the scanner to scan. Sneak-right-click with the blueprint in your main hand to preview. Sneak-right-click another block to move the second corner or sneak-use in the air to cancel.",
+    "translation": "已选定范围。右击扫描仪即可扫描，主手持蓝图潜行右击可预览。潜行右击其他方块可更改第二个角，潜行并在空中使用可取消选择。"
   },
   "tooltip.singulo.construction.select_hint": {
     "source": "Sneak-right-click the opposite corner. Sneak-use in the air to cancel the selection.",

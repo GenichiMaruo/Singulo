@@ -2772,8 +2772,8 @@
     "translation": "현재 작업 층에 투영되는 빛의 바닥입니다. 옆 발판과 이어지며 건설이 끝나면 사라집니다."
   },
   "desc.singulo.construction_scanner": {
-    "source": "Right-click with a Construction Blueprint to scan immediately. Right-click empty-handed or sneak-right-click with a blueprint to choose one from your inventory and preview each layer. No power required.",
-    "translation": "건설 설계도로 우클릭하면 바로 스캔합니다. 빈손으로 우클릭하거나 설계도를 들고 웅크린 채 우클릭하면 소지품에서 설계도를 골라 층별로 미리 볼 수 있습니다. 전력은 필요 없습니다."
+    "source": "Right-click with a Construction Blueprint to scan. Right-click empty-handed or sneak-right-click with a blueprint in your main hand to preview each layer. Stores 500,000 FE. Scanning costs 10 FE per cell, including air.",
+    "translation": "건설 설계도로 우클릭하면 스캔합니다. 빈손으로 우클릭하거나 주 손에 설계도를 들고 웅크린 채 우클릭하면 층별로 미리 볼 수 있습니다. 최대 500,000 FE를 저장하며 공기를 포함해 한 칸당 10 FE를 소모합니다."
   },
   "desc.singulo.construction_station": {
     "source": "Supply power and insert a blueprint to preview the site. Stock the station or adjacent storage, choose your guards and press Start. Leave the first block behind the station for scaffolding. The structure starts at the second block.",
@@ -5939,6 +5939,142 @@
     "source": "No challenger remains. The warden returns to its seal",
     "translation": "도전자가 사라져, 감시자는 봉인으로 돌아갔다"
   },
+  "gui.singulo.construction.edit": {
+    "source": "Edit blueprint",
+    "translation": "설계도 편집"
+  },
+  "gui.singulo.construction.edit_hint": {
+    "source": "Insert a blueprint before starting to edit it.",
+    "translation": "작업 시작 전에 설계도를 넣어 편집하세요."
+  },
+  "gui.singulo.construction.name": {
+    "source": "Blueprint name",
+    "translation": "설계도 이름"
+  },
+  "gui.singulo.construction.rename": {
+    "source": "Rename",
+    "translation": "이름 변경"
+  },
+  "gui.singulo.construction.rename_hint": {
+    "source": "Leave the name blank to restore the default.",
+    "translation": "비워 두면 기본 이름으로 돌아갑니다."
+  },
+  "gui.singulo.construction.copy": {
+    "source": "Copy",
+    "translation": "복사"
+  },
+  "gui.singulo.construction.copy_hint": {
+    "source": "Copy the name and design onto one blank blueprint in your inventory.",
+    "translation": "소지품의 빈 설계도 한 장에 이름과 도면을 복사합니다."
+  },
+  "gui.singulo.construction.no_blank": {
+    "source": "You need a blank blueprint in your inventory.",
+    "translation": "소지품에 빈 설계도가 필요합니다."
+  },
+  "gui.singulo.construction.copied": {
+    "source": "Blueprint copied.",
+    "translation": "설계도를 복사했습니다."
+  },
+  "gui.singulo.construction.rotate": {
+    "source": "Rotate",
+    "translation": "회전"
+  },
+  "gui.singulo.construction.mirror": {
+    "source": "Mirror",
+    "translation": "좌우 반전"
+  },
+  "gui.singulo.construction.mirror_fixed": {
+    "source": "This machine layout cannot be mirrored.",
+    "translation": "이 기계는 좌우 반전할 수 없습니다."
+  },
+  "gui.singulo.construction.transform_hint": {
+    "source": "Rotate 90 degrees clockwise from above. Changing the layout resets the work mode and clearing options.",
+    "translation": "위에서 볼 때 시계 방향으로 90도 회전합니다. 방향을 바꾸면 작업 모드와 정지 및 굴착 설정이 초기화됩니다."
+  },
+  "gui.singulo.construction.mirror_hint": {
+    "source": "Mirror left to right and reset the work mode and clearing options.",
+    "translation": "좌우를 반전하고 작업 모드와 정리 설정을 초기화합니다."
+  },
+  "gui.singulo.construction.report": {
+    "source": "Materials and jobs",
+    "translation": "자재 및 작업"
+  },
+  "gui.singulo.construction.build": {
+    "source": "Build",
+    "translation": "건설"
+  },
+  "gui.singulo.construction.repair": {
+    "source": "Repair",
+    "translation": "수리"
+  },
+  "gui.singulo.construction.salvage": {
+    "source": "Dismantle",
+    "translation": "해체"
+  },
+  "gui.singulo.construction.build_hint": {
+    "source": "Build the design. You can also choose to clear or excavate the site.",
+    "translation": "일반 건설로 전환합니다. 부지 정리 또는 굴착을 선택할 수 있습니다."
+  },
+  "gui.singulo.construction.repair_hint": {
+    "source": "Fill missing parts in empty spaces only. Existing blocks stay in place.",
+    "translation": "설계도와 대조해 빈 곳만 채웁니다. 기존 블록은 남겨 둡니다."
+  },
+  "gui.singulo.construction.salvage_hint": {
+    "source": "Start dismantling to recover eligible matching parts from the top down. Storage and active machines stay in place. Removed blocks cannot be restored by cancelling.",
+    "translation": "해체 시작 시 도면과 일치하는 회수 가능한 자재만 위에서부터 철거합니다. 보관함과 가동 중인 기계는 보호됩니다. 취소해도 복구되지 않습니다."
+  },
+  "gui.singulo.construction.start_repair": {
+    "source": "Repair",
+    "translation": "수리 시작"
+  },
+  "gui.singulo.construction.start_salvage": {
+    "source": "Dismantle",
+    "translation": "해체 시작"
+  },
+  "gui.singulo.construction.required": {
+    "source": "Total",
+    "translation": "필요"
+  },
+  "gui.singulo.construction.available": {
+    "source": "Stock",
+    "translation": "보유"
+  },
+  "gui.singulo.construction.shortage": {
+    "source": "Short",
+    "translation": "부족"
+  },
+  "gui.singulo.construction.installed": {
+    "source": "Placed",
+    "translation": "설치됨"
+  },
+  "gui.singulo.construction.eta": {
+    "source": "ETA %s",
+    "translation": "남은 시간 %s"
+  },
+  "gui.singulo.construction.task_pickup": {
+    "source": "Collecting materials",
+    "translation": "자재 수령 중"
+  },
+  "gui.singulo.construction.task_place": {
+    "source": "Placing blocks",
+    "translation": "설치 중"
+  },
+  "gui.singulo.construction.task_return": {
+    "source": "Returning",
+    "translation": "복귀 중"
+  },
+  "gui.singulo.construction.task_wait": {
+    "source": "Waiting",
+    "translation": "대기 중"
+  },
+  "gui.singulo.construction.task_rise": {
+    "source": "Changing floors",
+    "translation": "층 이동 중"
+  },
+  "gui.singulo.construction.task_clear": {
+    "source": "Removing blocks",
+    "translation": "철거 중"
+  },
   "gui.singulo.construction.auto": {
     "source": "Auto",
     "translation": "자동"
@@ -6244,8 +6380,8 @@
     "translation": "스캔 시작"
   },
   "gui.singulo.construction_scanner.start_hint": {
-    "source": "Scan the selected area one layer at a time. A successful scan replaces the previous build on this blueprint.",
-    "translation": "선택한 범위를 한 층씩 스캔합니다. 스캔에 성공하면 이 설계도의 이전 기록을 덮어씁니다."
+    "source": "Each completed layer costs 10 FE per cell, including air. A successful scan replaces the previous build on this blueprint.",
+    "translation": "스캔을 마친 층마다 공기를 포함해 한 칸당 10 FE를 소모합니다. 성공하면 이 설계도의 이전 기록을 덮어씁니다."
   },
   "gui.singulo.construction_scanner.write": {
     "source": "Create plan",
@@ -10764,8 +10900,8 @@
     "translation": "충전·수리·장비"
   },
   "guide.singulo.androids.construction.body": {
-    "source": "1. Place the Construction Station facing you. Leave the first block behind it for scaffolding. The structure starts at the second block. Leave space for scaffolding around it too.\n2. Right-click in the air with a Construction Blueprint to cycle through machines and your saved build. With a machine selected, sneak-use in the air to cycle preset sizes.\nClick a controller in your inventory on the Construction Scanner screen, or hold the controller when opening the scanner to select it automatically. Right-clicking a placed controller with a blueprint opens the same design screen.\nAn assembled machine defaults to its current size. Adjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Fixed sizes cannot be changed.\nSelect one blueprint in your inventory and press Create plan to set its machine and size. Your saved build and selection remain intact. You keep the controller. Supply all parts, including the controller, when you build.\nSneak-right-click opposite corners to mark a build. Each side can span up to 16 blocks. Air is ignored. Repeat to move the second corner or sneak-use in the air to cancel.\nPlace the scanner outside the area, within 2 blocks of its nearest cell in a straight line, including height. It records all block types without copying inventories or stored energy. Finish gold cells by hand when rebuilding.\nRight-click the Construction Scanner with that blueprint to scan immediately. Right-click without a blueprint or sneak-right-click with one to select a blueprint from your inventory, preview layers and start or stop a scan. If you started by right-clicking with the blueprint, keep holding it.\nEach layer takes 0.5 seconds and needs no power. You can close the screen. Stay within 8 blocks and leave the blueprint in the same slot. If the scan stops or fails, the selection and previous build remain.\nWith a saved build selected, sneak-use in the air to rotate it 90° at a time.\n3. Supply power and insert the blueprint to preview the site. Before starting, use the arrows to move the site left or right one block at a time. Guards use parts in the station first, then take parts directly from adjacent storage.\nClear breaks terrain and existing building blocks inside the structure, including spaces meant to stay empty. Shift-click Clear to dig out the one-block perimeter, two layers above the roof and the shaft to the right of the station from the base to two blocks above the roof. Click Dig again to turn it off.\nGuards set up scaffolding and clear one layer at a time from the top down. Materials go into the station. Guards also recover standard structural parts used in blueprints. The only machine they can recover is an empty, idle Cooling Tower Controller with default settings. Matching blocks, containers, other machines and special parts such as ports remain in place. Guards remove the temporary floor before building.\n4. Enable work on your guards within 16 blocks. Use Auto to call idle guards or Select to choose up to three by name. Press Start. Each block costs 200 FE. Drones airlift parts for the current upper level, excluding parts already placed or carried by guards. Each trip costs 1,000 FE and carries up to 256 parts across all types. Extra parts follow on later trips.\n5. Press Pause to have guards return materials at the pickup point. If storage is full, they wait for space. After they return, you can change the crew and press Resume. To remove the blueprint, press Cancel and wait for the guards to leave. Placed blocks remain.\nCanceling a build or unassigning a guard returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.",
-    "translation": "1. 건설 스테이션의 앞면이 자신을 향하게 놓으세요. 바로 뒷칸은 발판 자리이고, 두 번째 칸부터 구조물이 시작됩니다. 구조물 둘레에도 발판 자리를 남겨 두세요.\n2. 건설 설계도를 들고 허공을 우클릭하면 기계와 저장한 건축물을 차례로 선택합니다. 기계를 선택한 뒤 웅크린 채 허공에 사용하면 미리 정해진 크기로 전환합니다.\n건축 스캐너 화면에서 소지품의 제어기를 클릭하세요. 제어기를 들고 화면을 열면 자동으로 선택됩니다. 설치된 제어기를 설계도로 우클릭해도 같은 설계 화면이 열립니다.\n조립된 기계는 현재 크기가 기본값입니다. 냉각탑은 높이 7~15블록, 가속기는 한 변 8~32블록 사이에서 한 블록씩 조절합니다. 고정 크기는 바꿀 수 없습니다.\n소지품에서 설계도 한 장을 고르고 설계도 작성을 누르면 그 한 장에 기계 종류와 크기가 설정됩니다. 저장한 건축물과 선택 범위는 남습니다. 설계할 때는 제어기가 소모되지 않습니다. 건설에 필요한 부품은 제어기를 포함해 따로 준비하세요.\n웅크린 채 대각선 양 끝을 우클릭해 건축물의 범위를 표시하세요. 각 변은 최대 16블록이며 공기는 무시합니다. 같은 동작으로 두 번째 지점을 바꾸거나 웅크린 채 허공에 사용해 선택을 취소할 수 있습니다.\n스캐너는 범위 바깥에 설치하세요. 높이를 포함하여 가장 가까운 칸까지 직선거리가 2블록 이내여야 합니다. 모든 종류의 블록을 기록하며 보관함의 내용물과 저장된 전력은 복제하지 않습니다. 금색 칸은 재건할 때 직접 마무리하세요.\n건축 스캐너를 그 설계도로 우클릭하면 바로 스캔합니다. 설계도를 들지 않고 우클릭하거나 설계도를 들고 웅크린 채 우클릭하면 소지품에서 설계도를 골라 층별로 확인하고 스캔을 시작하거나 중단할 수 있습니다. 설계도로 직접 우클릭해 시작했다면 설계도를 계속 들고 계세요.\n전력은 필요 없고 한 층에 0.5초가 걸립니다. 화면을 닫아도 8블록 이내에 머물고 설계도를 같은 칸에 두면 스캔이 계속됩니다. 중단되거나 실패해도 선택 범위와 이전 기록은 남습니다.\n저장한 건축물을 선택하고 웅크린 채 허공에 사용하면 90°씩 회전합니다.\n3. 전력을 공급하고 설계도를 넣어 건설 위치를 미리 확인하세요. 착공 전에 화살표 버튼을 누르면 건설 위치를 좌우로 한 칸씩 옮길 수 있습니다. 호위 안드로이드는 스테이션 안의 부품부터 쓰고 모자란 부품은 인접한 창고에서 직접 꺼냅니다.\n정리를 켜면 비워 둘 자리까지 건설 범위 안의 지형과 기존 건축 블록을 부숩니다. Shift 키를 누른 채 정리를 클릭하면 외곽 1칸과 건물 위 2칸, 스테이션 오른쪽 승강로 1열도 굴착합니다. 승강로는 맨 아래층부터 건물 위 2칸까지입니다. 다시 누르면 꺼집니다.\n호위는 높은 층부터 한 층씩 발판을 설치하며 철거하고 자재를 스테이션에 회수합니다. 설계도에 쓰이는 일반 구조재도 회수합니다. 기계 중에서는 내부가 비어 있고 기본 설정을 유지하며 가동 중이 아닌 냉각탑 제어기만 회수합니다. 설계와 일치하는 블록, 보관함, 그 밖의 기계, 포트 같은 특수 부품은 남습니다. 임시 바닥을 치운 뒤 건설을 시작합니다.\n4. 16블록 안에 있는 내 호위 안드로이드에게 작업을 허용하세요. 자동으로 쉬고 있는 호위를 부르거나 선택을 눌러 이름으로 최대 3대를 고른 뒤 건설 시작을 누르세요. 블록 하나를 놓을 때마다 200 FE를 씁니다. 드론은 위층에 필요한 부품 중 이미 설치했거나 호위가 들고 있는 부품을 제외하고 공수합니다. 한 번에 종류를 합쳐 최대 256개를 운반하며 1,000 FE를 씁니다. 남은 부품은 다음 비행부터 나눠 나릅니다.\n5. 일시 정지를 누르면 호위가 수령 지점에서 자재를 반납합니다. 넣을 공간이 없으면 빈자리가 생길 때까지 기다립니다. 반납 후 담당을 바꾸고 재개를 누를 수 있습니다. 취소를 누르고 호위가 철수하면 설계도를 꺼낼 수 있습니다. 이미 놓은 블록은 그대로 남습니다.\n건설을 취소하거나 호위의 담당을 해제하면 자재를 원래 보관함에 먼저 돌려놓고, 남은 자재는 스테이션에 넣습니다. 그래도 남으면 보관했다가 소유자의 소지품에 빈자리가 생기면 자동으로 돌려줍니다."
+    "source": "1. Place the Construction Station facing you. Leave the first block behind it for scaffolding. The structure starts at the second block. Leave space for scaffolding around it too.\n2. Right-click in the air with a Construction Blueprint to cycle through machines and your saved build. With a machine selected, sneak-use in the air to cycle preset sizes.\nClick a controller in your inventory on the Construction Scanner screen, or hold the controller when opening the scanner to select it automatically. Right-clicking a placed controller with a blueprint opens the same design screen.\nAn assembled machine defaults to its current size. Adjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Fixed sizes cannot be changed.\nSelect one blueprint in your inventory and press Create plan to set its machine and size. Your saved build and selection remain intact. You keep the controller. Supply all parts, including the controller, when you build.\nSneak-right-click opposite corners to mark a build up to 32 blocks per side. Repeat to move the second corner or sneak-use in the air to cancel.\nWith your main hand empty, sneak-right-click with the blueprint in your offhand to mark a scanner or station as a corner.\nPlace the scanner outside the area, within 2 blocks of its nearest cell in a straight line, including height. It records all block types without copying inventories or stored energy.\nRight-click the scanner with the blueprint to scan immediately and keep holding it. Right-click empty-handed or sneak-right-click with a blueprint in your main hand to choose a blueprint, preview layers and start or stop a scan.\nThe scanner stores 500,000 FE. Supply 10 FE per cell, including air, before starting. Each layer takes 0.5 seconds. Only completed layers use power. You can close the screen if you stay within 8 blocks and leave the blueprint in the same slot. Stopping or failing a scan preserves the selection and previous build.\nGuards place complete doors and beds, torches and redstone dust. Double slabs use two slabs. For water or lava sources, supply filled buckets and enclose the bottom and all four sides. Empty buckets are returned. Finish gold cells by hand.\nWith a saved build selected, sneak-use in the air to rotate it 90° at a time.\n3. Supply power and insert the blueprint to preview the site. Before starting, use the arrows to move the site left or right one block at a time. Guards use parts in the station first, then take parts directly from adjacent storage.\nClear breaks terrain and existing building blocks inside the structure, including spaces meant to stay empty. Shift-click Clear to dig out the one-block perimeter, two layers above the roof and the shaft to the right of the station from the base to two blocks above the roof. Click Dig again to turn it off.\nGuards set up scaffolding and clear one layer at a time from the top down. Materials go into the station. Guards also recover standard structural parts used in blueprints. The only machine they can recover is an empty, idle Cooling Tower Controller with default settings. Matching blocks, containers, other machines and special parts such as ports remain in place. Guards remove the temporary floor before building.\n4. Enable work on your guards within 16 blocks. Use Auto to call idle guards or Select to choose up to three by name. Press Start. Each block costs 200 FE. Drones airlift parts for the current upper level, excluding parts already placed or carried by guards. Each trip costs 1,000 FE and carries up to 256 parts across all types. Extra parts follow on later trips.\n5. Press Pause to have guards return materials at the pickup point. If storage is full, they wait for space. After they return, you can change the crew and press Resume. To remove the blueprint, press Cancel and wait for the guards to leave. Placed blocks remain.\nCanceling a build or unassigning a guard returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.",
+    "translation": "1. 건설 스테이션의 앞면이 자신을 향하게 놓으세요. 바로 뒷칸은 발판 자리이고, 두 번째 칸부터 구조물이 시작됩니다. 구조물 둘레에도 발판 자리를 남겨 두세요.\n2. 건설 설계도를 들고 허공을 우클릭하면 기계와 저장한 건축물을 차례로 선택합니다. 기계를 선택한 뒤 웅크린 채 허공에 사용하면 미리 정해진 크기로 전환합니다.\n건축 스캐너 화면에서 소지품의 제어기를 클릭하세요. 제어기를 들고 화면을 열면 자동으로 선택됩니다. 설치된 제어기를 설계도로 우클릭해도 같은 설계 화면이 열립니다.\n조립된 기계는 현재 크기가 기본값입니다. 냉각탑은 높이 7~15블록, 가속기는 한 변 8~32블록 사이에서 한 블록씩 조절합니다. 고정 크기는 바꿀 수 없습니다.\n소지품에서 설계도 한 장을 고르고 설계도 작성을 누르면 그 한 장에 기계 종류와 크기가 설정됩니다. 저장한 건축물과 선택 범위는 남습니다. 설계할 때는 제어기가 소모되지 않습니다. 건설에 필요한 부품은 제어기를 포함해 따로 준비하세요.\n웅크린 채 대각선 양 끝을 우클릭해 건축물의 범위를 표시하세요. 각 변은 최대 32블록입니다. 같은 동작으로 두 번째 지점을 바꾸거나 웅크린 채 허공에 사용해 선택을 취소할 수 있습니다.\n주 손을 비우고 보조 손에 설계도를 든 채 웅크려 우클릭하면 스캐너나 스테이션도 모서리로 지정할 수 있습니다.\n스캐너는 범위 바깥에 설치하세요. 높이를 포함하여 가장 가까운 칸까지 직선거리가 2블록 이내여야 합니다. 모든 종류의 블록을 기록하며 보관함의 내용물과 저장된 전력은 복제하지 않습니다.\n설계도로 스캐너를 우클릭하면 바로 스캔합니다. 끝날 때까지 계속 들고 계세요. 빈손으로 우클릭하거나 주 손에 설계도를 들고 웅크린 채 우클릭하면 소지품에서 설계도를 골라 층별로 확인하고 스캔을 시작하거나 중단할 수 있습니다.\n스캐너에는 최대 500,000 FE를 저장할 수 있습니다. 시작 전에 공기를 포함한 전체 범위에 한 칸당 10 FE씩 준비하세요. 한 층에 0.5초가 걸리며 스캔을 마친 층의 전력만 소모합니다. 화면을 닫아도 8블록 이내에 머물고 설계도를 같은 칸에 두면 스캔이 계속됩니다. 중단되거나 실패해도 선택 범위와 이전 기록은 남습니다.\n호위는 두 칸이 모두 기록된 문과 침대, 횃불, 레드스톤 배선을 설치합니다. 겹친 반 블록에는 반 블록 2개가 필요합니다. 물이나 용암의 원천을 놓으려면 바닥과 사방을 막고 물 양동이나 용암 양동이를 준비하세요. 빈 양동이는 돌려줍니다. 금색 칸은 직접 마무리하세요.\n저장한 건축물을 선택하고 웅크린 채 허공에 사용하면 90°씩 회전합니다.\n3. 전력을 공급하고 설계도를 넣어 건설 위치를 미리 확인하세요. 착공 전에 화살표 버튼을 누르면 건설 위치를 좌우로 한 칸씩 옮길 수 있습니다. 호위 안드로이드는 스테이션 안의 부품부터 쓰고 모자란 부품은 인접한 창고에서 직접 꺼냅니다.\n정리를 켜면 비워 둘 자리까지 건설 범위 안의 지형과 기존 건축 블록을 부숩니다. Shift 키를 누른 채 정리를 클릭하면 외곽 1칸과 건물 위 2칸, 스테이션 오른쪽 승강로 1열도 굴착합니다. 승강로는 맨 아래층부터 건물 위 2칸까지입니다. 다시 누르면 꺼집니다.\n호위는 높은 층부터 한 층씩 발판을 설치하며 철거하고 자재를 스테이션에 회수합니다. 설계도에 쓰이는 일반 구조재도 회수합니다. 기계 중에서는 내부가 비어 있고 기본 설정을 유지하며 가동 중이 아닌 냉각탑 제어기만 회수합니다. 설계와 일치하는 블록, 보관함, 그 밖의 기계, 포트 같은 특수 부품은 남습니다. 임시 바닥을 치운 뒤 건설을 시작합니다.\n4. 16블록 안에 있는 내 호위 안드로이드에게 작업을 허용하세요. 자동으로 쉬고 있는 호위를 부르거나 선택을 눌러 이름으로 최대 3대를 고른 뒤 건설 시작을 누르세요. 블록 하나를 놓을 때마다 200 FE를 씁니다. 드론은 위층에 필요한 부품 중 이미 설치했거나 호위가 들고 있는 부품을 제외하고 공수합니다. 한 번에 종류를 합쳐 최대 256개를 운반하며 1,000 FE를 씁니다. 남은 부품은 다음 비행부터 나눠 나릅니다.\n5. 일시 정지를 누르면 호위가 수령 지점에서 자재를 반납합니다. 넣을 공간이 없으면 빈자리가 생길 때까지 기다립니다. 반납 후 담당을 바꾸고 재개를 누를 수 있습니다. 취소를 누르고 호위가 철수하면 설계도를 꺼낼 수 있습니다. 이미 놓은 블록은 그대로 남습니다.\n건설을 취소하거나 호위의 담당을 해제하면 자재를 원래 보관함에 먼저 돌려놓고, 남은 자재는 스테이션에 넣습니다. 그래도 남으면 보관했다가 소유자의 소지품에 빈자리가 생기면 자동으로 돌려줍니다."
   },
   "guide.singulo.androids.construction.title": {
     "source": "Building with androids",
@@ -15367,6 +15503,10 @@
     "source": "Rotation set to %s°.",
     "translation": "건축물의 회전 각도를 %s°로 설정했습니다."
   },
+  "message.singulo.construction.scan_power": {
+    "source": "Scan cost %s FE · Stored %s FE",
+    "translation": "스캔에 필요한 전력 %s FE · 저장량 %s FE"
+  },
   "message.singulo.construction.scanner_hint": {
     "source": "Sneak-right-click opposite corners with a Construction Blueprint. Then right-click this scanner with the same blueprint.",
     "translation": "건설 설계도를 들고 웅크린 채 대각선 양 끝을 우클릭한 다음 같은 설계도로 이 스캐너를 우클릭하세요."
@@ -19091,13 +19231,17 @@
     "source": "Right-click a controller with the blueprint or select a controller from your inventory on the Construction Scanner screen.",
     "translation": "설계도를 들고 제어기를 우클릭하거나 건축 스캐너 화면에서 소지품의 제어기를 선택하세요."
   },
+  "tooltip.singulo.construction.endpoint_hint": {
+    "source": "With your main hand empty, sneak-right-click with the blueprint in your offhand to mark a scanner or station as a corner.",
+    "translation": "주 손을 비우고 보조 손에 설계도를 든 채 웅크려 우클릭하면 스캐너나 스테이션도 모서리로 지정할 수 있습니다."
+  },
   "tooltip.singulo.construction.hint": {
     "source": "Right-click in the air to cycle designs. With a machine selected, sneak-use in the air to cycle preset sizes.",
     "translation": "허공을 우클릭해 설계를 전환하세요. 기계를 선택하고 웅크린 채 허공에 사용하면 미리 정해진 크기를 차례로 선택합니다."
   },
   "tooltip.singulo.construction.record_hint": {
-    "source": "Sneak-right-click opposite corners, then use a Construction Scanner to save the build. Up to 16 blocks per side.",
-    "translation": "웅크린 채 대각선 양 끝을 우클릭한 뒤 건축 스캐너로 저장하세요. 각 변은 최대 16블록입니다."
+    "source": "Sneak-right-click opposite corners, then use a Construction Scanner to save the build. Up to 32 blocks per side.",
+    "translation": "웅크린 채 대각선 양 끝을 우클릭한 뒤 건축 스캐너로 저장하세요. 각 변은 최대 32블록입니다."
   },
   "tooltip.singulo.construction.record_info": {
     "source": "%s blocks · Rotation %s°",
@@ -19112,8 +19256,8 @@
     "translation": "웅크린 채 허공에 사용하면 90° 회전합니다. 웅크리지 않고 허공에 사용하면 설계를 바꿉니다."
   },
   "tooltip.singulo.construction.scan_hint": {
-    "source": "Area selected. Right-click the scanner to scan or sneak-right-click it to preview. Sneak-right-click another block to move the second corner or sneak-use in the air to cancel.",
-    "translation": "선택 완료. 스캐너를 우클릭하면 스캔하고 웅크린 채 우클릭하면 미리 봅니다. 웅크린 채 다른 블록을 우클릭하면 두 번째 지점을 바꾸고 허공에 사용하면 취소합니다."
+    "source": "Area selected. Right-click the scanner to scan. Sneak-right-click with the blueprint in your main hand to preview. Sneak-right-click another block to move the second corner or sneak-use in the air to cancel.",
+    "translation": "선택 완료. 스캐너를 우클릭하면 스캔하고 주 손에 설계도를 들고 웅크린 채 우클릭하면 미리 봅니다. 웅크린 채 다른 블록을 우클릭하면 두 번째 지점을 바꾸고 허공에 사용하면 취소합니다."
   },
   "tooltip.singulo.construction.select_hint": {
     "source": "Sneak-right-click the opposite corner. Sneak-use in the air to cancel the selection.",
