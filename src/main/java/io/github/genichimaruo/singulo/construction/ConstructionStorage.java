@@ -1,0 +1,128 @@
+package io.github.genichimaruo.singulo.construction;
+
+import io.github.genichimaruo.singulo.android.work.SupplyPortBlockEntity;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+
+/** ステーションの隣の収納。窓口を持ち越さず、集計・出庫・返却のたびに権限と接続先を確認する。 */
+record ConstructionStorage(ServerLevel level, BlockPos station, UUID owner) {
+    /** key は共有倉庫の印も含むため、保存するときは座標の3整数をそのまま残す。 */
+    record Withdrawal(Direction side, BlockPos key, ItemStack stack) {}
+
+    /** 権限の照会イベント中に差し替えられた収納の古い窓口には出し入れしない。 */
+    @Nullable
+    private SupplyPortBlockEntity.ItemStore connected(Direction side) {
+        var pos = station.relative(side);
+        if (!level.isLoaded(pos) || level.isEmptyBlock(pos)) return null;
+        var state = level.getBlockState(pos);
+        var blockEntity = level.getBlockEntity(pos);
+        var other = state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE
+                ? pos.relative(ChestBlock.getConnectedDirection(state)) : null;
+        if (other != null && !level.isLoaded(other)) return null;
+        var pair = other == null ? null : level.getBlockEntity(other);
+        var store = SupplyPortBlockEntity.adjacentStore(level, station, side, owner);
+        if (store == null || !level.isLoaded(pos) || level.getBlockEntity(pos) != blockEntity || level.getBlockState(pos) != state
+                || other != null && (!level.isLoaded(other) || level.getBlockEntity(other) != pair)) return null;
+        return store;
+    }
+
+    Map<Block, Integer> counts() {
+        return counts(null);
+    }
+
+    /** 作業指令台が予約済みの数を除いた、データを持たない建材の在庫。 */
+    Map<Block, Integer> counts(@Nullable Set<Block> filter) {
+        var result = new HashMap<Block, Integer>();
+        if (filter != null && filter.isEmpty()) return result;
+        var seen = new HashSet<BlockPos>();
+        for (var side : Direction.values()) {
+            var store = connected(side);
+            if (store == null || !seen.add(store.key())) continue;
+            var handler = store.handler();
+            var stock = new HashMap<Block, Long>();
+            for (int slot = 0; slot < handler.getSlots(); slot++) {
+                var stack = handler.getStackInSlot(slot);
+                if (!(stack.getItem() instanceof BlockItem item) || filter != null && !filter.contains(item.getBlock())
+                        || item.getBlock().asItem() != item || !stack.getComponentsPatch().isEmpty()
+                        || !ItemStack.isSameItemSameComponents(stack, handler.extractItem(slot, 1, true))) continue;
+                stock.merge(item.getBlock(), (long) stack.getCount(), Long::sum);
+            }
+            stock.forEach((block, count) -> {
+                long free = count - store.reserved(level, new ItemStack(block));
+                if (free > 0) result.put(block, (int) Math.min(Integer.MAX_VALUE, free + result.getOrDefault(block, 0)));
+            });
+        }
+        return result;
+    }
+
+    /** 一つの収納を一度だけ走査。返す数は積載までの一時的な合計で、大口でも窓口には1スタックずつ要求する。 */
+    @Nullable
+    Withdrawal take(Block block, int count) {
+        return take(block, count, () -> true);
+    }
+
+    @Nullable
+    Withdrawal take(Block block, int count, BooleanSupplier requested) {
+        var sample = new ItemStack(block);
+        if (count <= 0 || !(sample.getItem() instanceof BlockItem item) || item.getBlock() != block) return null;
+        var seen = new HashSet<BlockPos>();
+        for (var side : Direction.values()) {
+            var store = connected(side);
+            if (!requested.getAsBoolean()) return null;
+            if (store == null || !seen.add(store.key())) continue;
+            var handler = store.handler();
+            long reserved = store.reserved(level, sample);
+            var result = ItemStack.EMPTY;
+            for (int slot = 0; slot < handler.getSlots() && result.getCount() < count; slot++) {
+                var stack = handler.getStackInSlot(slot);
+                if (!ItemStack.isSameItemSameComponents(stack, sample)
+                        || !ItemStack.isSameItemSameComponents(sample, handler.extractItem(slot, 1, true))) continue;
+                int held = (int) Math.min(reserved, stack.getCount());
+                reserved -= held;
+                int left = Math.min(stack.getCount() - held, count - result.getCount());
+                // QIOなどは1種類で1枠。予約分を残し、1回の出庫上限を超える分も同じ枠から取る。
+                while (left > 0 && requested.getAsBoolean()) {
+                    var current = handler.getStackInSlot(slot);
+                    if (!ItemStack.isSameItemSameComponents(sample, current) || current.getCount() <= held) break;
+                    int amount = Math.min(sample.getMaxStackSize(), Math.min(left, current.getCount() - held));
+                    var taken = handler.extractItem(slot, amount, false);
+                    if (taken.isEmpty()) break;
+                    left -= taken.getCount();
+                    if (result.isEmpty()) result = taken;
+                    else result.grow(taken.getCount());
+                }
+            }
+            if (!result.isEmpty()) return new Withdrawal(side, store.key(), result);
+        }
+        return null;
+    }
+
+    /** 元の面・収納にだけ戻す。満杯、未ロード、接続変更などで返せなかった分は呼び出し元に残す。 */
+    ItemStack giveBack(Withdrawal withdrawal) {
+        var store = connected(withdrawal.side());
+        var stack = withdrawal.stack();
+        if (store == null || !store.key().equals(withdrawal.key())) return stack;
+        int left = stack.getCount();
+        while (left > 0) {
+            int offered = Math.min(left, stack.getMaxStackSize());
+            var rest = ItemHandlerHelper.insertItemStacked(store.handler(), stack.copyWithCount(offered), false);
+            if (rest.getCount() == offered) break;
+            left -= offered - rest.getCount();
+        }
+        return left == 0 ? ItemStack.EMPTY : stack.copyWithCount(left);
+    }
+}
