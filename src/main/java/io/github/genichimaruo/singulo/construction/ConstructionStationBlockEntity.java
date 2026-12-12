@@ -225,7 +225,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     private Direction back() { return getBlockState().getValue(ConstructionStationBlock.FACING).getOpposite(); }
     public BlockPos shaft() { return worldPosition.relative(back().getClockWise()); }
     public boolean raisingForReturn() { return returnRoute == ReturnRoute.RAISING; }
-    private int walkLayer() { return returnRoute == ReturnRoute.ROOF ? height : layer; }
+    private int walkLayer() { return returnRoute == ReturnRoute.ROOF ? layer + 1 : layer; }
     public BlockPos landing() { return shaft().relative(back()).above(walkLayer()); }
     /** 施工予約の可否にかかわらず、停電・段替え・退避中にも同じ外周を使う。 */
     @Nullable
@@ -1338,7 +1338,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 // 昇降口で足先だけ次の床に重なる個体も先に上げる。中心点だけでは床の設置を塞ぐ。
                 if (!onRisingFloor(worker)) continue;
                 // 天井のくぼみに上がって帰れなくなるのを防ぐ。まず今の段で昇降可能な位置へ移動する。
-                if (exits == null) exits = risePositions(server);
+                if (exits == null) exits = connectedFloor(p -> canRise(server, p));
                 if (!exits.contains(base) || claimed.contains(base)) {
                     var from = base;
                     base = exits.stream().filter(p -> !claimed.contains(p))
@@ -1355,12 +1355,12 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         return ready;
     }
 
-    /** 次の作業階で踊り場とつながる位置を、床を張る前に調べる。 */
-    private Set<BlockPos> risePositions(ServerLevel server) {
+    /** 今の床、または新しく張る床で踊り場とつながる位置。 */
+    private Set<BlockPos> connectedFloor(java.util.function.Predicate<BlockPos> passable) {
         var result = new LinkedHashSet<BlockPos>();
         var queue = new ArrayDeque<BlockPos>();
         var start = landing();
-        if (canRise(server, start)) {
+        if (passable.test(start)) {
             result.add(start);
             queue.add(start);
         }
@@ -1368,7 +1368,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             var pos = queue.removeFirst();
             for (var side : Direction.Plane.HORIZONTAL) {
                 var next = pos.relative(side);
-                if (!result.contains(next) && canRise(server, next)) {
+                if (!result.contains(next) && passable.test(next)) {
                     result.add(next);
                     queue.addLast(next);
                 }
@@ -1389,13 +1389,17 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
 
     /** 完成した外壁を横切らずに帰る。残した天井が低くて上がれない現場では従来の通路を使う。 */
     private boolean canReturnOverRoof(ServerLevel server) {
-        if (!server.isInWorldBounds(plan.high.above(2))) return false;
-        for (int y = 0; y <= height + 1; y++) {
+        if (!server.isInWorldBounds(plan.low.above(layer + 2)) || !canRise(server, landing())) return false;
+        for (int y = 0; y <= layer + 2; y++) {
             if (!server.isEmptyBlock(plan.shaft.above(y))) return false;
         }
+        Set<BlockPos> direct = null;
         for (var id : crew) {
             if (server.getEntity(id) instanceof RuinAndroid worker && onRisingFloor(worker)) {
-                return canRise(server, landing());
+                if (!pausing && !canceling && layer + 1 == height) return true;
+                // 中断時は今の床で出口まで抜けられればそのまま戻る。閉じた内側や張り替え途中だけ1段上へ。
+                if (direct == null) direct = connectedFloor(p -> atSite(p) && server.isEmptyBlock(p) && walkable(server, p));
+                if (!direct.contains(worker.blockPosition().atY(landing().getY()))) return true;
             }
         }
         return false;
@@ -1414,7 +1418,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             return;
         }
         // 旧セーブの帰還待ちもここから再開。設計上の段番号や部材数は増やさない。
-        if (returnRoute == ReturnRoute.PENDING && !pausing && !canceling && layer + 1 == height) {
+        if (returnRoute == ReturnRoute.PENDING && !demolishing && mode != Mode.SALVAGE) {
             if (!restoring.isEmpty()) return;
             returnRoute = canReturnOverRoof(server) ? ReturnRoute.RAISING : ReturnRoute.DIRECT;
             status = Status.RETURNING;
@@ -1473,6 +1477,9 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             return;
         }
         if (pausing) {
+            // 中断時の退避床は再開時に建材と重なる。全員が戻ったら元の作業床だけ残す。
+            if (returnRoute == ReturnRoute.ROOF && !switchScaffolds(server, worldPosition.getY() + layer - 1)) return;
+            returnRoute = ReturnRoute.PENDING;
             releaseCrew(server);
             pausing = transitioning = false;
             paused = true;
@@ -1576,7 +1583,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 return;
             }
         }
-        if (!switchScaffolds(server, worldPosition.getY() + layer)) return;
+        // 一時停止中の退避床は、再開に必要な元の床を外さずに使う。
+        if (!(raisingForReturn() && pausing) && !switchScaffolds(server, worldPosition.getY() + layer)) return;
         if (raisingForReturn()) {
             returnRoute = ReturnRoute.ROOF;
             parking.clear();
