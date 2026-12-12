@@ -1,6 +1,6 @@
 # ドキュメント案内
 
-現在の開発は **0.27.0 / Minecraft 1.20.1 / Forge・NeoForge**。
+現在の開発は **0.27.1 / Minecraft 1.20.1 / Forge・NeoForge**。
 
 | 目的 | 読むもの |
 |---|---|

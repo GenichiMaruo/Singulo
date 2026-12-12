@@ -1,28 +1,27 @@
 package io.github.genichimaruo.singulo.mixin;
 
-import io.github.genichimaruo.singulo.Singulo;
-import io.github.genichimaruo.singulo.client.SodiumLightmapShader;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.resources.ResourceLocation;
-import org.spongepowered.asm.mixin.*;
-import org.spongepowered.asm.mixin.injection.*;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
 
 @Pseudo
 @Mixin(targets = "me.jellysquid.mods.sodium.client.gl.shader.ShaderLoader", remap = false)
 public abstract class SodiumRayleighShaderMixin {
-    @Unique private static boolean singulo$warnedAboutLightmap;
-
-    @Inject(method = "getShaderSource", at = @At("RETURN"), cancellable = true, require = 0)
-    private static void singulo$sampleNoon(ResourceLocation name, CallbackInfoReturnable<String> ci) {
-        if (!name.getNamespace().equals("sodium")) return;
-        String shader = ci.getReturnValue();
+    // A shader-source cache can return early, before an injection at the original return.
+    // Wrap the whole lookup so both raw and cached sources receive the same adaptation.
+    @WrapMethod(method = "getShaderSource", require = 0)
+    private static String singulo$sampleNoon(ResourceLocation name, Operation<String> original) {
+        String shader = original.call(name);
+        if (!name.getNamespace().equals("sodium")) return shader;
         if (name.getPath().equals("include/chunk_vertex.glsl")) {
             shader = shader.replace("in uint a_LightCoord;", "in uvec2 a_LightCoord;")
                     .replace("(a_LightCoord &", "(a_LightCoord.x &")
                     .replace("(a_LightCoord >>", "(a_LightCoord.x >>");
-            ci.setReturnValue(shader);
+            return shader;
         } else if (name.getPath().equals("blocks/block_layer_opaque.vsh")) {
-            String original = "v_Color = _vert_color * _sample_lightmap(u_LightTex, _vert_tex_light_coord);";
+            String sample = "v_Color = _vert_color * _sample_lightmap(u_LightTex, _vert_tex_light_coord);";
             String replacement = """
                     float singuloHeight = float(textureSize(u_LightTex, 0).y);
                     uint singuloSun;
@@ -41,7 +40,8 @@ public abstract class SodiumRayleighShaderMixin {
                     }
                     v_Color = _vert_color * singuloLight;
                     """;
-            ci.setReturnValue(shader.replace(original, replacement));
+            return shader.replace(sample, replacement);
         }
+        return shader;
     }
 }
