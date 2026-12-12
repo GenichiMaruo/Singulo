@@ -34,7 +34,7 @@ public final class ConstructionPlan {
     final List<List<BlockPos>> layers = new ArrayList<>();
     final Set<BlockPos> panels;
     final boolean lining;
-    final BlockPos low, high;
+    final BlockPos low, high, stationFront;
     final AABB bounds;
     final int total;
 
@@ -63,6 +63,7 @@ public final class ConstructionPlan {
         var right = back.getClockWise();
         shaft = station.relative(right);
         approach = shaft.relative(back.getOpposite());
+        stationFront = station.relative(back.getOpposite());
         int min = offsets.stream().mapToInt(p -> along(p, right)).min().orElseThrow();
         int max = offsets.stream().mapToInt(p -> along(p, right)).max().orElseThrow();
         // 偶数幅でも以前と同じ中央を基準にする。端まで寄せても右隣の昇降口は外周の床に接する。
@@ -121,6 +122,12 @@ public final class ConstructionPlan {
             if (entranceStand(level, base.relative(side))) return true;
         }
         return false;
+    }
+
+    /** 掘削の初手を判定する時点では、まだ正面の仮設床を張っていない。 */
+    boolean canOpenApproach(Level level) {
+        return hasEntranceStand(level, approach) || level.isLoaded(stationFront) && level.isInWorldBounds(stationFront.below())
+                && level.isEmptyBlock(stationFront.below()) && level.isEmptyBlock(stationFront) && level.isEmptyBlock(stationFront.above());
     }
 
     /** 横から入れる場合は正面の壁に触れない。開けるのは昇降口手前の足・頭だけ。 */

@@ -4,7 +4,9 @@ import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -15,6 +17,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -102,6 +107,46 @@ public final class ConstructionGameTests {
             be.cancel();
             h.succeed();
         });
+    }
+
+    @GameTest(template = "huge")
+    public static void protectedGroundResumesAndCancelWaitsForOccupiedShaft(GameTestHelper h) {
+        var level = h.getLevel();
+        var be = station(h, 0);
+        var plan = new ConstructionPlan(be.getBlockPos(), Direction.SOUTH, be.inventory().getStackInSlot(0));
+        var shaft = plan.shaft.below();
+        var last = plan.high.atY(plan.low.getY() - 1);
+        var player = TestScope.player(h);
+        h.setBlock(BASE.west().below(), Blocks.AIR);
+        h.setBlock(BASE.north().below(), Blocks.STONE);
+        player.setPos(Vec3.atBottomCenterOf(h.absolutePos(BASE.north())));
+        var gate = new Object() { boolean open; };
+        Consumer<BlockEvent.EntityPlaceEvent> deny = event -> {
+            if (!gate.open && event.getLevel() == level && last.equals(event.getPos())) event.setCanceled(true);
+        };
+        NeoForge.EVENT_BUS.addListener(deny);
+        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(deny));
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.PROTECTED,
+                "Did not honor the denied foundation cell " + last + " at " + be.status()))
+                .thenExecute(() -> {
+                    h.assertTrue(level.isEmptyBlock(last) && be.ownsFloor(shaft) && be.energy().getEnergyStored() == 2000,
+                            "Placed a protected floor or spent energy on a scaffold");
+                    gate.open = true;
+                    be.loadWithComponents(be.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+                }).thenWaitUntil(() -> h.assertTrue(be.ownsFloor(last), "Lost partial foundation on reload"))
+                .thenExecute(() -> {
+                    player.setPos(Vec3.atBottomCenterOf(plan.shaft));
+                    player.setOnGround(true);
+                    be.cancel();
+                }).thenWaitUntil(() -> h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.BLOCKED,
+                        "Did not wait for the occupied lift footing"))
+                .thenExecute(() -> {
+                    h.assertTrue(be.ownsFloor(shaft) && level.getBlockState(shaft).is(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get()),
+                            "Removed the ground beneath a player");
+                    player.setPos(Vec3.atBottomCenterOf(h.absolutePos(BASE.north())));
+                }).thenWaitUntil(() -> h.assertTrue(!be.active() && level.isEmptyBlock(shaft)
+                        && level.isEmptyBlock(last) && level.isEmptyBlock(plan.approach.below()), "Left a temporary floor"))
+                .thenSucceed();
     }
 
     @GameTest(template = "huge")

@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.construction;
 
+import com.google.common.collect.Iterators;
 import com.mojang.authlib.GameProfile;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.drone.ConstructionAirlift;
@@ -114,6 +115,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     private Map<Block, Integer> adjacent = Map.of();
     private long refreshStorage;
     private final Set<BlockPos> floor = new LinkedHashSet<>();
+    private Iterator<BlockPos> ground;
     private Iterator<BlockPos> paving;
     private final Set<UUID> crew = new LinkedHashSet<>();
     private final Map<UUID, Instruction> steps = new HashMap<>();
@@ -287,6 +289,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         }
         if (!checkAccess(server)) return false;
         layer = 0;
+        ground = null;
         demolishing = clearance.size() > 0;
         clearanceDeck.reset();
         running = true;
@@ -320,7 +323,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                     ? Status.NEEDS_DIG : Status.BLOCKED;
             return false;
         }
-        if (openingApproach() && !plan.hasEntranceStand(server, plan.approach)) {
+        if (openingApproach() && !plan.canOpenApproach(server)) {
             problem = plan.approach;
             status = Status.BLOCKED;
             return false;
@@ -350,6 +353,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
 
     private boolean startWork(ServerLevel server) {
         status = Status.WAITING;
+        reschedule = true;
         problem = null;
         retry = nextRecruit = refreshStorage = nextSurvey = 0;
         syncVisual(server);
@@ -454,6 +458,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         clearanceDeck.reset();
         status = canceling ? Status.READY : Status.FINISHED;
         canceling = transitioning = pausing = paused = false;
+        ground = null;
         paving = null;
         missing.clear();
         problem = null;
@@ -553,6 +558,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             }
         }
         failures.values().removeIf(f -> f.until <= server.getGameTime());
+        if (!prepareGround(server)) return;
         if (demolishing && clearing(server)) return;
         var todo = new ArrayList<BlockPos>();
         for (BlockPos p : plan.layers.get(layer)) {
@@ -595,8 +601,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         steps.entrySet().removeIf(e -> e.getValue().action == Action.CLEAR
                 && !clearance.refresh(server, plan, e.getValue().target));
         if (clearance.size() == 0) {
-            // 最後の1マスが手で片付いた場合も、床を残したまま建材を出庫しない。
-            if (!switchScaffolds(server, Integer.MIN_VALUE)) return true;
+            // 整地用の上階だけを片付け、最下段の仮設床をそのまま施工に使う。
+            if (!switchScaffolds(server, plan.low.getY() - 1)) return true;
             clearanceDeck.reset();
             demolishing = false;
             failures.clear();
@@ -863,13 +869,13 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     @Nullable
     private BlockPos parkingSpot(ServerLevel server, UUID id) {
         var existing = parking.get(id);
-        if (existing != null && walkable(server, existing)) return existing;
+        if (existing != null && !floor.contains(existing.below()) && walkable(server, existing)) return existing;
         parking.remove(id);
         var side = back().getClockWise();
         for (int distance = 1; distance <= 3; distance++) {
             for (int x : new int[]{1, 2, 0, -1, -2}) {
                 var p = worldPosition.relative(back(), -distance).relative(side, x);
-                if (!parking.containsValue(p) && walkable(server, p)) {
+                if (!parking.containsValue(p) && !floor.contains(p.below()) && walkable(server, p)) {
                     parking.put(id, p);
                     return p;
                 }
@@ -1276,7 +1282,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         for (var id : crew) {
             if (server.getEntity(id) instanceof RuinAndroid worker && worker.onGround() && !worker.floating()
                     && worker.getY() < worldPosition.getY() + 0.5 && worker.constructionCargo().isEmpty()
-                    && (pausing || !plan.onFloor(worker.blockPosition(), 0))
+                    && (pausing || !plan.onFloor(worker.blockPosition(), 0) && !floor.contains(worker.blockPosition().below()))
                     && (!atDoor(worker) || home.size() + 1 == crew.size())) {
                 home.add(id);
                 steps.remove(id);
@@ -1341,6 +1347,37 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         finish(server);
     }
 
+    /** 受取・解体・施工の前に、最下段と外周の直下を一度だけ走査。再読込時は自分の床を再利用する。 */
+    private boolean prepareGround(ServerLevel server) {
+        if (ground == null) {
+            // 上階でも帰還に使う昇降口と、正面からそこへ歩くための足元。
+            if (!server.isLoaded(plan.approach) || openingApproach() && !server.isLoaded(plan.stationFront)) {
+                status = Status.UNLOADED;
+                return false;
+            }
+            var access = new ArrayList<BlockPos>(3);
+            access.add(plan.shaft.below());
+            if (server.isEmptyBlock(plan.approach) || openingApproach()) access.add(plan.approach.below());
+            if (openingApproach() && server.isEmptyBlock(plan.stationFront)) access.add(plan.stationFront.below());
+            ground = layer == 0 ? Iterators.concat(access.iterator(), plan.floor(-1).iterator()) : access.iterator();
+        }
+        int budget = 48;
+        while (ground.hasNext()) {
+            var pos = ground.next();
+            var state = server.getBlockState(pos);
+            if (!state.isAir() && !state.is(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get())) continue;
+            if (!layScaffold(server, pos.immutable(), false)) {
+                ground = null;
+                return false;
+            }
+            if (state.isAir() && --budget == 0 && ground.hasNext()) {
+                reschedule = true;
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** 仮設床は自分で置いたものだけ再利用する。保護された土地・他の現場の床には触れない。 */
     boolean layScaffold(ServerLevel server, BlockPos pos, boolean clearing) {
         if (!server.isEmptyBlock(pos)) {
@@ -1354,7 +1391,10 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         }
         // 整地では足場を置く高さに人や出動待ちの護衛がいることがある。埋めずに通り道を残す。
         if (clearing && (!server.isInWorldBounds(pos) || ConstructionScaffoldBlock.occupied(server, pos.below()))) return true;
-        var state = SinguloBlocks.CONSTRUCTION_SCAFFOLD.get().connected(server, pos, plan.low, plan.high, shaft());
+        var scaffold = SinguloBlocks.CONSTRUCTION_SCAFFOLD.get();
+        // 地上は既存の地面から歩いて進入できるようにする。手すりで受取口を塞がない。
+        var state = pos.getY() < plan.low.getY() ? scaffold.connected(server, pos)
+                : scaffold.connected(server, pos, plan.low, plan.high, shaft());
         if (!place(server, pos, state, null)) return false;
         if (!(server.getBlockEntity(pos) instanceof ConstructionScaffoldBlock.Anchor anchor)) return blocked(pos, Status.BLOCKED);
         anchor.station = worldPosition;
@@ -1396,14 +1436,22 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         setChanged();
     }
 
+    /** 整地中は基礎全体、上の段へ進んだら帰還用の通路だけを残す。 */
+    private boolean keepFloor(BlockPos pos, int keepY) {
+        return pos.getY() == keepY || keepY != Integer.MIN_VALUE && pos.getY() == worldPosition.getY() - 1
+                && (demolishing || !plan.onFloor(pos, -1));
+    }
+
     private boolean safeToRemove(ServerLevel server, int keepY) {
         if (floor.isEmpty()) return true;
+        var area = AABB.encapsulatingFullBlocks(plan.low.below(), plan.high.above(3))
+                .minmax(AABB.encapsulatingFullBlocks(plan.approach.below(), worldPosition.above()));
         for (LivingEntity e : server.getEntitiesOfClass(LivingEntity.class,
-                AABB.encapsulatingFullBlocks(plan.low.below(), plan.high.above(3)), a -> !a.isSpectator() && a.onGround())) {
+                area, a -> !a.isSpectator() && a.onGround())) {
             var feet = e.getBoundingBox().move(0, -0.05, 0);
             for (var pos : BlockPos.betweenClosed(BlockPos.containing(feet.minX, feet.minY, feet.minZ),
                     BlockPos.containing(feet.maxX, feet.minY, feet.maxZ))) {
-                if (pos.getY() != keepY && floor.contains(pos)
+                if (!keepFloor(pos, keepY) && floor.contains(pos)
                         && server.getBlockState(pos).is(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get())) {
                     return blocked(pos.immutable(), Status.BLOCKED);
                 }
@@ -1415,7 +1463,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     private void removeOldFloor(ServerLevel server, int keepY) {
         for (var it = floor.iterator(); it.hasNext();) {
             var pos = it.next();
-            if (pos.getY() == keepY) continue;
+            if (keepFloor(pos, keepY)) continue;
             if (server.isLoaded(pos) && server.getBlockEntity(pos) instanceof ConstructionScaffoldBlock.Anchor anchor
                     && worldPosition.equals(anchor.station) && !(dismantling && ConstructionScaffoldBlock.occupied(server, pos))) {
                 server.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
@@ -1615,6 +1663,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         lastActive.clear();
         nextPickup.clear();
         floor.clear();
+        ground = null;
         restoring.clear();
         plan = null;
         paving = null;
