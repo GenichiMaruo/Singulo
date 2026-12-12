@@ -1504,6 +1504,8 @@
   "gui.singulo.construction.idle": "插入蓝图",
   "gui.singulo.construction.left": "将建造位置向左移动一格",
   "gui.singulo.construction.missing": "部件不足",
+  "gui.singulo.construction.needs_clear": "需要清场",
+  "gui.singulo.construction.needs_dig": "需要挖掘",
   "gui.singulo.construction.parts": "部件放在下方格子或相邻仓库",
   "gui.singulo.construction.parts_hint": "护卫先使用下方格子里的材料，不足时直接从相邻仓库取用。",
   "gui.singulo.construction.pause": "暂停",

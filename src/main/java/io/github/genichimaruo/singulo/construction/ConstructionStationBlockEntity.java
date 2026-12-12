@@ -59,7 +59,8 @@ import net.neoforged.neoforge.items.wrapper.RangedWrapper;
 public class ConstructionStationBlockEntity extends BlockEntity implements MenuProvider, MachineReport.Source {
     public static final int CAPACITY = 1_000_000, SLOTS = 19, COST = 200;
     private static final int FLIGHT_COST = 1_000, CREW = 3, RANGE = 16;
-    public enum Status { IDLE, WAITING, MISSING, BUILDING, BLOCKED, POWER, UNLOADED, RETURNING, PROTECTED, FINISHED, READY, PAUSED, CLEARING, FULL;
+    public enum Status { IDLE, WAITING, MISSING, BUILDING, BLOCKED, POWER, UNLOADED, RETURNING, PROTECTED,
+        FINISHED, READY, PAUSED, CLEARING, FULL, NEEDS_DIG, NEEDS_CLEAR;
         public Component text() {
             return Component.translatable("gui.singulo.construction." + name().toLowerCase(java.util.Locale.ROOT));
         }
@@ -163,6 +164,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                     || !server.isInWorldBounds(excavate ? plan.high.above(2) : plan.high)) return false;
             clearance.select(server, plan, excavate);
         }
+        checkAccess(server);
         syncVisual(server);
         return true;
     }
@@ -194,6 +196,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         problem = null;
         refreshStorage = 0;
         if (plan.loaded(server)) stock(server);
+        checkAccess(server);
         setChanged();
         syncVisual(server);
         return true;
@@ -271,11 +274,48 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
 
     public boolean start() {
         if (!(level instanceof ServerLevel server) || running || !prepare() || !automatic && selected.isEmpty()) return false;
+        if (!checkAccess(server)) return false;
         layer = 0;
         demolishing = clearance.size() > 0;
         clearanceDeck.reset();
         running = true;
         return startWork(server);
+    }
+
+    /** 撤去範囲を勝手に広げない。手前が埋まっている時は着工前に掘削を選び直せるようにする。 */
+    private boolean checkAccess(ServerLevel server) {
+        status = Status.READY;
+        problem = null;
+        if (!plan.loaded(server) || !server.isLoaded(plan.shaft)) return true;
+        var entry = plan.shaft.relative(plan.back);
+        for (var p : List.of(plan.shaft, plan.shaft.above(), entry)) {
+            if (server.isEmptyBlock(p)) continue;
+            if (excavating() && clearance.positions().contains(p)) continue;
+            // 既設の1段に登って作業できるときは通路を削る必要がない。
+            if (p.equals(entry) && Double.isFinite(ConstructionPlan.standHeight(server, entry))) continue;
+            if (clearance.size() == 0 && plan.layers.stream().flatMap(List::stream).allMatch(q -> plan.matches(server, q))) {
+                return true;
+            }
+            problem = p;
+            status = !excavating() && ConstructionRemoval.eligible(server, p, server.getBlockState(p))
+                    ? Status.NEEDS_DIG : Status.BLOCKED;
+            return false;
+        }
+        if (clearance.enabled()) return true;
+        // 今の段に置ける空きマスがあれば、別の障害物で全員を止めない。
+        for (var row : plan.layers) {
+            BlockPos obstacle = null;
+            for (var p : row) {
+                if (server.isEmptyBlock(p)) return true;
+                if (!plan.matches(server, p)) obstacle = p;
+            }
+            if (obstacle == null) continue;
+            if (!ConstructionRemoval.eligible(server, obstacle, server.getBlockState(obstacle))) return true;
+            problem = obstacle;
+            status = Status.NEEDS_CLEAR;
+            return false;
+        }
+        return true;
     }
 
     public boolean resume() {
@@ -415,6 +455,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 if (plan.loaded(server) && (!excavating() || server.isLoaded(plan.shaft))) {
                     if (clearance.size() > 0 && clearance.discardChanged(server, plan)) setChanged();
                     stock(server);
+                    if (!running) checkAccess(server);
                 }
             }
         } else {
@@ -476,7 +517,15 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         if (server.getGameTime() < retry) return;
         problem = null;
         // 連続設置では現在の段だけを調べる。全段と外部収納は受取・段替え時と毎秒の再確認に限る。
-        if (server.getGameTime() >= nextSurvey) stock(server);
+        if (server.getGameTime() >= nextSurvey) {
+            stock(server);
+            // 旧セーブの未着工・未配属の現場も、範囲を承認しないまま待ち続けない。
+            if (layer == 0 && crew.isEmpty() && floor.isEmpty() && !clearance.enabled() && !checkAccess(server)) {
+                running = false;
+                setChanged();
+                return;
+            }
+        }
         failures.values().removeIf(f -> f.until <= server.getGameTime());
         if (demolishing && clearing(server)) return;
         var todo = new ArrayList<BlockPos>();

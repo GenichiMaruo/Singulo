@@ -6019,6 +6019,14 @@
     "source": "Missing parts",
     "translation": "부품 부족"
   },
+  "gui.singulo.construction.needs_clear": {
+    "source": "Clear site first",
+    "translation": "정리 필요"
+  },
+  "gui.singulo.construction.needs_dig": {
+    "source": "Dig first",
+    "translation": "굴착 필요"
+  },
   "gui.singulo.construction.parts": {
     "source": "Parts here or in adjacent storage",
     "translation": "부품은 아래 칸이나 인접한 창고에 보관"

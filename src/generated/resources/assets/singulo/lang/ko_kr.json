@@ -1504,6 +1504,8 @@
   "gui.singulo.construction.idle": "설계도 삽입",
   "gui.singulo.construction.left": "건설 위치를 왼쪽으로 한 칸 이동",
   "gui.singulo.construction.missing": "부품 부족",
+  "gui.singulo.construction.needs_clear": "정리 필요",
+  "gui.singulo.construction.needs_dig": "굴착 필요",
   "gui.singulo.construction.parts": "부품은 아래 칸이나 인접한 창고에 보관",
   "gui.singulo.construction.parts_hint": "아래 칸의 자재를 먼저 사용하고 부족한 자재는 인접한 창고에서 직접 꺼냅니다.",
   "gui.singulo.construction.pause": "일시 정지",

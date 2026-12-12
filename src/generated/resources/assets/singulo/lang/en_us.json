@@ -1504,6 +1504,8 @@
   "gui.singulo.construction.idle": "Insert blueprint",
   "gui.singulo.construction.left": "Move the build site one block left",
   "gui.singulo.construction.missing": "Missing parts",
+  "gui.singulo.construction.needs_clear": "Clear site first",
+  "gui.singulo.construction.needs_dig": "Dig first",
   "gui.singulo.construction.parts": "Parts here or in adjacent storage",
   "gui.singulo.construction.parts_hint": "Guards use these slots first, then take parts directly from adjacent storage.",
   "gui.singulo.construction.pause": "Pause",

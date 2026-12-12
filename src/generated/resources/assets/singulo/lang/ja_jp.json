@@ -1504,6 +1504,8 @@
   "gui.singulo.construction.idle": "設計図を挿入",
   "gui.singulo.construction.left": "建設位置を左に1マス移動",
   "gui.singulo.construction.missing": "資材不足",
+  "gui.singulo.construction.needs_clear": "整地が必要",
+  "gui.singulo.construction.needs_dig": "掘削が必要",
   "gui.singulo.construction.parts": "資材は下の枠か隣の倉庫へ",
   "gui.singulo.construction.parts_hint": "下の枠から先に使い、足りない分は隣の倉庫から直接受け取ります。",
   "gui.singulo.construction.pause": "一時停止",

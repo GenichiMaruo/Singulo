@@ -43,9 +43,11 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
 
     private String clearanceLabel() {
         if (excavating()) return "excavate_on";
-        if (clearSite()) return "clear_on";
-        return hasShiftDown() ? "excavate" : "clear";
+        if (hasShiftDown()) return "excavate";
+        return clearSite() ? "clear_on" : "clear";
     }
+
+    private boolean needsSiteWork() { return phase() == Status.NEEDS_DIG || phase() == Status.NEEDS_CLEAR; }
 
     private Component clearCount() {
         return Component.translatable("gui.singulo.construction.clear_count",
@@ -73,7 +75,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
 
     private boolean enabled(int action) {
         return switch (action) {
-            case ConstructionMenu.START, ConstructionMenu.RESUME -> menu.getSlot(0).hasItem()
+            case ConstructionMenu.START, ConstructionMenu.RESUME -> menu.getSlot(0).hasItem() && !needsSiteWork()
                     && phase() != Status.FINISHED && (menu.roster().automatic() || selected() > 0);
             case ConstructionMenu.PAUSE -> phase() != Status.RETURNING;
             case ConstructionMenu.CANCEL -> running();
@@ -148,13 +150,14 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
         if (mode || action == ConstructionMenu.PAUSE || action == ConstructionMenu.CANCEL && running()) {
             area(x, y, width, 16, List.of(label(key + "_hint")));
         }
-        else if (action == ConstructionMenu.CLEAR || action == ConstructionMenu.START && clearSite()) {
+        else if (action == ConstructionMenu.CLEAR || action == ConstructionMenu.START && (clearSite() || needsSiteWork())) {
             var lines = new ArrayList<Component>();
+            if (needsSiteWork()) lines.add(statusText());
             clearanceDetails(lines);
             lines.add(label("clear_hint"));
             lines.add(label("reclaim_hint"));
             if (excavating()) lines.add(label("excavate_active"));
-            else if (action == ConstructionMenu.CLEAR) lines.add(label("excavate_hint"));
+            else if (action == ConstructionMenu.CLEAR || phase() == Status.NEEDS_DIG) lines.add(label("excavate_hint"));
             area(x, y, width, 16, lines);
         }
         else if (action == primary() && state == Panel.Press.DISABLED && editable() && !menu.roster().automatic()
@@ -226,6 +229,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
         area(43, 23, 83, 11, List.of(name));
         var details = new ArrayList<Component>();
         details.add(statusText());
+        if (needsSiteWork()) details.add(label(phase() == Status.NEEDS_DIG ? "excavate_hint" : "clear_hint"));
         clearanceDetails(details);
         if (menu.value(9) != 0) {
             var pos = new BlockPos(menu.value(10), menu.value(11), menu.value(12));
@@ -241,7 +245,8 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
             details.add(BuiltInRegistries.ITEM.byId(menu.value(i)).getDescription().copy().append(" × " + menu.value(i + 1)));
         }
         boolean shortage = phase() == Status.READY && menu.value(14) > 0;
-        var summary = previewing() && clearSite() ? clearCount() : shortage ? label("missing") : statusText();
+        var summary = previewing() && clearSite() && status() != Panel.Status.WARN ? clearCount()
+                : shortage ? label("missing") : statusText();
         AndroidStationScreen.fit(g, font, summary, leftPos + 43, topPos + 36, 83,
                 status() == Panel.Status.WARN || shortage || previewing() && clearSite() ? 0xFF9B4C14 : 0xFF136968);
         area(43, 35, 83, 11, details);

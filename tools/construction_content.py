@@ -133,6 +133,8 @@ UI = {
     'gui.singulo.construction.waiting': ('作業員待ち', 'Waiting for workers'),
     'gui.singulo.construction.building': ('建設中', 'Building'),
     'gui.singulo.construction.blocked': ('障害物・足場不足', 'Path or scaffold blocked'),
+    'gui.singulo.construction.needs_clear': ('整地が必要', 'Clear site first'),
+    'gui.singulo.construction.needs_dig': ('掘削が必要', 'Dig first'),
     'gui.singulo.construction.power': ('電力不足', 'Low power'),
     'gui.singulo.construction.unloaded': ('チャンク待ち', 'Waiting for chunks'),
     'gui.singulo.construction.idle': ('設計図を挿入', 'Insert blueprint'),
