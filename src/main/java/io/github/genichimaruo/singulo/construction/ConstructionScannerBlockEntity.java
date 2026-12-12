@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.construction;
 
+import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import java.util.UUID;
@@ -25,6 +26,15 @@ import net.minecraft.world.phys.AABB;
 /** 手元の設計図に書く直前まで原本を保持する。機械の撤去・チャンク解放時に失う現物はない。 */
 public final class ConstructionScannerBlockEntity extends BlockEntity implements MenuProvider {
     public static final int TICKS_PER_LAYER = 10;
+    public static final int FE_PER_CELL = 10, CAPACITY = 500_000;
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, 32_000, 0, this::setChanged);
+    public SinguloEnergyStorage energy() { return energy; }
+
+    /** 両端を含む検証済みの選択範囲。空気を調べる分も含む。 */
+    static int cost(BlockPos min, BlockPos max) {
+        return (max.getX() - min.getX() + 1) * (max.getZ() - min.getZ() + 1)
+                * (max.getY() - min.getY() + 1) * FE_PER_CELL;
+    }
     private static final String MSG = "message.singulo.construction.";
 
     private record Session(UUID owner, int slot, @Nullable InteractionHand hand, ItemStack card,
@@ -116,6 +126,11 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
                 player.displayClientMessage(ConstructionScannerMenu.POSITION_ISSUE, true);
                 return false;
             }
+            int cost = cost(scan.min, scan.max);
+            if (energy.getEnergyStored() < cost) {
+                player.displayClientMessage(Component.translatable(MSG + "scan_power", cost, energy.getEnergyStored()), true);
+                return false;
+            }
             session = new Session(player.getUUID(), slot, hand, card, card.copy(), scan);
             bounds = AABB.encapsulatingFullBlocks(scan.min, scan.max);
         } catch (RecordedStructure.Invalid error) {
@@ -152,7 +167,15 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
             return;
         }
         try {
-            var result = job.scan().readLayer(server);
+            var scan = job.scan();
+            int layerCost = cost(scan.min, scan.max.atY(scan.min.getY()));
+            if (energy.getEnergyStored() < layerCost) {
+                player.displayClientMessage(Component.translatable(MSG + "scan_power", layerCost, energy.getEnergyStored()), true);
+                stop(server);
+                return;
+            }
+            var result = scan.readLayer(server);
+            energy.consume(layerCost);
             if (result == null) return;
             ConstructionBlueprintItem.complete(player, job.card(), result);
             player.getInventory().setChanged();
@@ -190,8 +213,26 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
     }
 
     @Override
+    protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        if (energy.getEnergyStored() == 0) return;
+        var tag = new CompoundTag();
+        tag.putInt("energy", energy.getEnergyStored());
+        BlockEntity.addEntityType(tag, getType());
+        components.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA,
+                net.minecraft.world.item.component.CustomData.of(tag));
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putInt("energy", energy.getEnergyStored());
+    }
+
+    @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        if (tag.contains("energy")) energy.setEnergy(tag.getInt("energy"));
         session = null;
         bounds = tag.getBoolean("scanning") ? AABB.encapsulatingFullBlocks(
                 BlockPos.of(tag.getLong("scanMin")), BlockPos.of(tag.getLong("scanMax"))) : null;

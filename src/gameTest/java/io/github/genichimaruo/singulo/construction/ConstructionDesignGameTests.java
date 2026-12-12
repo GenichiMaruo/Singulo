@@ -54,7 +54,9 @@ public final class ConstructionDesignGameTests {
 
     private static ConstructionScannerBlockEntity scanner(GameTestHelper h) {
         h.setBlock(SCANNER, SinguloBlocks.CONSTRUCTION_SCANNER.get());
-        return h.getBlockEntity(SCANNER);
+        ConstructionScannerBlockEntity scanner = h.getBlockEntity(SCANNER);
+        scanner.energy().setEnergy(ConstructionScannerBlockEntity.CAPACITY);
+        return scanner;
     }
 
     private static ConstructionScannerMenu open(ConstructionScannerBlockEntity be, ServerPlayer player) {

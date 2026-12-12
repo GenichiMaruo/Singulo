@@ -57,7 +57,9 @@ public final class ConstructionRecordingGameTests {
     private static ConstructionScannerBlockEntity scanner(GameTestHelper h) {
         var at = SOURCE.north();
         h.setBlock(at, SinguloBlocks.CONSTRUCTION_SCANNER.get());
-        return h.getBlockEntity(at);
+        ConstructionScannerBlockEntity scanner = h.getBlockEntity(at);
+        scanner.energy().setEnergy(ConstructionScannerBlockEntity.CAPACITY);
+        return scanner;
     }
 
     private static void scan(GameTestHelper h, ServerPlayer owner) {

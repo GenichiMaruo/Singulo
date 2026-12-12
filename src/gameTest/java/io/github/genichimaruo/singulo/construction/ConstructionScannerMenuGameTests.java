@@ -43,7 +43,36 @@ public final class ConstructionScannerMenuGameTests {
         h.setBlock(SOURCE, Blocks.STONE);
         h.setBlock(SOURCE.above(), Blocks.SPRUCE_LOG);
         h.setBlock(SOURCE.above(2), Blocks.GLASS);
-        return h.getBlockEntity(SCANNER);
+        ConstructionScannerBlockEntity scanner = h.getBlockEntity(SCANNER);
+        scanner.energy().setEnergy(ConstructionScannerBlockEntity.CAPACITY);
+        return scanner;
+    }
+
+    @GameTest(template = "huge", batch = "construction_scanner_menu")
+    public static void scanChargesOnlyReadLayersIncludingEmptyCells(GameTestHelper h) {
+        var scanner = setup(h);
+        var owner = player(h, "scan_fe", SCANNER.north());
+        var card = select(h, owner, BAG);
+        var before = card.copy();
+        var menu = open(scanner, owner);
+        h.setBlock(SOURCE.above(), Blocks.AIR);
+        int cost = 3 * ConstructionScannerBlockEntity.FE_PER_CELL;
+        scanner.energy().setEnergy(cost - 1);
+        h.assertTrue(menu.scanCost() == cost && !menu.canStart() && !scanner.start(owner, BAG, null)
+                && !scanner.busy() && scanner.energy().getEnergyStored() == cost - 1, "Underpowered scan started");
+        var port = h.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK,
+                scanner.getBlockPos(), Direction.UP);
+        h.assertTrue(port != null && port.receiveEnergy(1, false) == 1 && menu.canStart()
+                && menu.clickMenuButton(owner, START), "Scanner did not accept power");
+        for (int i = 0; i < 2 * ConstructionScannerBlockEntity.TICKS_PER_LAYER + 1; i++) scanner.tick(h.getLevel());
+        h.assertTrue(menu.clickMenuButton(owner, STOP) && scanner.energy().getEnergyStored() == cost / 3
+                && ItemStack.isSameItemSameComponents(before, card), "Interrupted layer was charged or the original changed");
+        var restored = new ConstructionScannerBlockEntity(scanner.getBlockPos(), scanner.getBlockState());
+        restored.loadWithComponents(scanner.saveWithFullMetadata(h.getLevel().registryAccess()), h.getLevel().registryAccess());
+        h.assertTrue(restored.energy().getEnergyStored() == cost / 3 && !restored.busy(), "Stored FE lost on reload");
+        h.assertTrue(ConstructionScannerBlockEntity.cost(BlockPos.ZERO, new BlockPos(31,31,31)) == 327680
+                && port.getMaxEnergyStored() >= 327680, "Largest scan cannot fit the energy buffer");
+        h.succeed();
     }
 
     private static ServerPlayer player(GameTestHelper h, String name, BlockPos pos) {

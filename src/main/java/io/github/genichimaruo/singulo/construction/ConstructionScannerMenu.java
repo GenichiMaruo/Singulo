@@ -28,7 +28,7 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
     // SELECT / CONTROLLER は所持品番号（最大40）、SET_SIZE は実寸（最大32）を加算する。
     public static final int START = 0, STOP = 1, WRITE = 2, BACK = 3, SELECT = 10, CONTROLLER = 52, SET_SIZE = 95;
     private static final int CARD = 0, STATUS = 1, TICKS = 2, TOTAL = 3, ERROR = 4, X = 5, Y = 6, Z = 7, BLOCK = 8;
-    private static final int KIND = 9, SOURCE = 10, SIZE = 11, READY = 12, DATA = 13;
+    private static final int KIND = 9, SOURCE = 10, SIZE = 11, READY = 12, ENERGY = 13, DATA = 14;
     private static final Blueprints.Kind[] KINDS = Blueprints.Kind.values();
     private static final String MSG = "message.singulo.construction.";
     public static final Component POSITION_ISSUE = Component.translatable(MSG + "scanner_position");
@@ -72,6 +72,7 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
             case SOURCE -> design == null ? 0 : design.source + 1;
             case SIZE -> design == null ? 0 : design.size();
             case READY -> design != null && design.ready(inv, card(selection)) ? 1 : 0;
+            case ENERGY -> scanner == null ? 0 : scanner.energy().getEnergyStored();
             default -> 0;
         });
         addDataSlots(data);
@@ -194,7 +195,21 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
         return null;
     }
 
-    public boolean canStart() { return controller() == null && !busy() && selectionIssue(card()) == null; }
+    public int energy() { return data.getInt(ENERGY); }
+
+    public int scanCost() {
+        var a = card().get(SinguloComponents.CONSTRUCTION_CORNER.get());
+        var b = card().get(SinguloComponents.CONSTRUCTION_END.get());
+        if (a == null || b == null || !a.dimension().equals(b.dimension())) return 0;
+        try {
+            RecordedStructure.validateBounds(a.pos(), b.pos());
+            return ConstructionScannerBlockEntity.cost(BlockPos.min(a.pos(), b.pos()), BlockPos.max(a.pos(), b.pos()));
+        } catch (RecordedStructure.Invalid invalid) { return 0; }
+    }
+
+    public boolean canStart() {
+        return controller() == null && !busy() && selectionIssue(card()) == null && energy() >= scanCost();
+    }
 
     @Nullable
     public BlockPos failedAt() {
@@ -208,6 +223,7 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
         if (controller() != null) return card().isEmpty() ? Component.translatable("gui.singulo.construction_scanner.empty") : null;
         var problem = selectionIssue(card());
         if (problem != null) return problem;
+        if (energy() < scanCost()) return Component.translatable("gui.singulo.construction.power");
         return switch (data.getInt(ERROR)) {
             case 1 -> Component.translatable(MSG + "unsupported", Block.stateById(data.getInt(BLOCK)).getBlock().getName(),
                     data.getInt(X), data.getInt(Y), data.getInt(Z));

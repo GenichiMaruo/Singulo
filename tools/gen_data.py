@@ -3892,6 +3892,7 @@ def tags():
                        'horizon_vault': [f'{MODID}:vault_item', f'{MODID}:vault_count'],
                        'fluid_pump': ['minecraft:block_entity_data'],
                        'construction_station': ['minecraft:block_entity_data'],
+                       'construction_scanner': ['minecraft:block_entity_data'],
                        'strange_matter_collector': ['minecraft:block_entity_data'],
                        'zero_gravity_controller': ['minecraft:block_entity_data'],
                        'wormhole_mouth': [f'{MODID}:wormhole']}

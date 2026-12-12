@@ -397,6 +397,9 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         var info = new ArrayList<Component>();
         info.add(statusText());
         info.addAll(statusTooltip());
+        int cost = menu.scanCost();
+        var power = Component.translatable("message.singulo.construction.scan_power", cost, menu.energy());
+        info.add(power);
         Panel.statusGlyph(g, leftPos + 9, topPos + 48, status(), skin.ink(statusColor()));
         if (status() == Panel.Status.WARN) {
             String reason = statusText().getString();
@@ -418,8 +421,10 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         Panel.icon(g, leftPos + 9, topPos + 80, Panel.Icon.RANGE, INK);
         var dimensions = view == null ? Component.literal("X × Y × Z")
                 : Component.literal(view.width + " × " + view.height + " × " + view.depth);
-        AndroidStationScreen.fit(g, font, dimensions, leftPos + 22, topPos + 80, 107, skin.text());
-        area(8, 78, 122, 11, List.of(dimensions, label("layer_hint")));
+        AndroidStationScreen.fit(g, font, dimensions, leftPos + 22, topPos + 80, 56, skin.text());
+        AndroidStationScreen.fitCentered(g, font, Component.literal((cost > 0 ? cost : menu.energy()) + " FE"),
+                leftPos + 79, topPos + 80, 51, !menu.busy() && cost > menu.energy() ? 0xFF994716 : INK);
+        area(8, 78, 122, 11, List.of(dimensions, power, label("layer_hint")));
         if (saved && slice != null) {
             Panel.icon(g, leftPos + 9, topPos + 91, Panel.Icon.BOX, INK);
             var total = Component.translatable("tooltip.singulo.construction.record_info", record.blocks().size(),
@@ -433,7 +438,8 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
             corner(g, 102, "B", second);
         }
         Panel.well(g, skin, leftPos + 9, topPos + 114, 120, 4);
-        int fill = Math.round(progress * 120);
+        int fill = Math.round((menu.busy() || saved ? progress : menu.energy() / (float)
+                io.github.genichimaruo.singulo.construction.ConstructionScannerBlockEntity.CAPACITY) * 120);
         if (fill > 0) {
             g.fill(leftPos + 9, topPos + 114, leftPos + 9 + fill, topPos + 118, skin.accent());
             Panel.glass(g, leftPos + 9, topPos + 114, fill, 4);
@@ -443,7 +449,7 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
                 press(mx, my, 8, ACTION_Y, 70, 17, ready, true));
         Panel.labelButton(g, font, skin, leftPos + 81, topPos + ACTION_Y, 49, 17, label("cancel"),
                 press(mx, my, 81, ACTION_Y, 49, 17, menu.ownScan(), false));
-        area(8, ACTION_Y, 70, 17, ready ? List.of(label("start_hint"), label("running_hint")) : info);
+        area(8, ACTION_Y, 70, 17, ready ? List.of(power, label("start_hint"), label("running_hint")) : info);
         area(81, ACTION_Y, 49, 17, List.of(label("cancel_hint")));
     }
 

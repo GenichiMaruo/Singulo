@@ -6,7 +6,16 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "singulo:construction_scanner"
+          "name": "singulo:construction_scanner",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "minecraft:block_entity_data"
+              ]
+            }
+          ]
         }
       ],
       "conditions": [
