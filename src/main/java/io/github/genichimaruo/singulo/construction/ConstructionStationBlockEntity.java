@@ -69,6 +69,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     }
     public enum Action { PICKUP, PLACE, RETURN, WAIT, RISE, CLEAR }
     public record Instruction(Action action, BlockPos stand, BlockPos target) {}
+    private enum ReturnRoute { PENDING, RAISING, ROOF, DIRECT }
 
     private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, 32_000, 0, this::setChanged);
     private final ConstructionClearance clearance = new ConstructionClearance();
@@ -107,6 +108,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     private ConstructionZones zones;
     private boolean reschedule;
     private boolean running, canceling, transitioning, pausing, paused, dismantling;
+    private ReturnRoute returnRoute = ReturnRoute.PENDING;
     private boolean automatic = true;
     private final Set<UUID> selected = new LinkedHashSet<>();
     private Status status = Status.IDLE;
@@ -218,7 +220,9 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     public Status status() { return status; }
     private Direction back() { return getBlockState().getValue(ConstructionStationBlock.FACING).getOpposite(); }
     public BlockPos shaft() { return worldPosition.relative(back().getClockWise()); }
-    public BlockPos landing() { return shaft().relative(back()).above(layer); }
+    public boolean raisingForReturn() { return returnRoute == ReturnRoute.RAISING; }
+    private int walkLayer() { return returnRoute == ReturnRoute.ROOF ? height : layer; }
+    public BlockPos landing() { return shaft().relative(back()).above(walkLayer()); }
     /** 施工予約の可否にかかわらず、停電・段替え・退避中にも同じ外周を使う。 */
     @Nullable
     public AABB workBounds() { return plan == null ? syncedBounds : plan.bounds; }
@@ -290,6 +294,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         }
         if (!checkAccess(server)) return false;
         layer = 0;
+        returnRoute = ReturnRoute.PENDING;
         ground = null;
         demolishing = clearance.size() > 0;
         clearanceDeck.reset();
@@ -311,6 +316,12 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         for (int y = 0; y <= height; y++) access.add(plan.shaft.above(y));
         access.add(entry);
         if (server.isEmptyBlock(entry) && plan.sealedLanding(server)) access.add(entry.above());
+        // 完成時は最上段の上を歩く。低い天井を残す整地が選ばれた場合は従来の帰路を使う。
+        if (!clearance.enabled()) {
+            for (var p : List.of(plan.shaft.above(height + 1), entry.above(height), entry.above(height + 1))) {
+                if (!server.isEmptyBlock(p) && ConstructionRemoval.eligible(server, p, server.getBlockState(p))) access.add(p);
+            }
+        }
         for (var p : access) {
             if (server.isEmptyBlock(p)) continue;
             if (excavating() && clearance.positions().contains(p)) continue;
@@ -459,6 +470,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         clearanceDeck.reset();
         status = canceling ? Status.READY : Status.FINISHED;
         canceling = transitioning = pausing = paused = false;
+        returnRoute = ReturnRoute.PENDING;
         ground = null;
         paving = null;
         missing.clear();
@@ -469,7 +481,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     private void syncVisual(ServerLevel server) {
         long key = (running ? 1 : 0) + (supplied() ? 2 : 0) + layer * 4L + height * 256L
                 + (clearance.enabled() ? 1L << 15 : 0) + (clearance.excavating() ? 1L << 16 : 0)
-                + (openingApproach() ? 1L << 17 : 0) + ((long) offset << 18);
+                + (openingApproach() ? 1L << 17 : 0) + (returnRoute == ReturnRoute.ROOF ? 1L << 18 : 0) + ((long) offset << 19);
         if (key == lastVisual) return;
         lastVisual = key;
         server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -543,6 +555,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         }
         prune(server);
         if (transitioning) {
+            // 読み込み直後は建設済みの数も復元してから、段替えと帰還を判定する。
+            if (nextSurvey == 0 && !pausing && !canceling) stock(server);
             transition(server);
             return;
         }
@@ -874,7 +888,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
 
     private boolean atDoor(RuinAndroid worker) {
         var pos = worker.blockPosition();
-        return pos.atY(shaft().getY()).equals(shaft()) || layer > 0 && pos.equals(landing());
+        return pos.atY(shaft().getY()).equals(shaft()) || walkLayer() > 0 && pos.equals(landing());
     }
 
     private boolean walkable(ServerLevel server, BlockPos spot) {
@@ -883,17 +897,31 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 && !server.getBlockState(spot.below()).getCollisionShape(server, spot.below()).isEmpty();
     }
 
+    private boolean stableParking(ServerLevel server, BlockPos pos) {
+        // 古い床の座標に、プレイヤーが既に実ブロックを置いている場合がある。
+        return walkable(server, pos) && !server.getBlockState(pos.below()).is(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get());
+    }
+
     /** 地上の待ち列は正面側。隣接収納やホームで塞がれているマスは避ける。 */
     @Nullable
     private BlockPos parkingSpot(ServerLevel server, UUID id) {
         var existing = parking.get(id);
-        if (existing != null && !floor.contains(existing.below()) && walkable(server, existing)) return existing;
+        if (existing != null && stableParking(server, existing)) return existing;
         parking.remove(id);
+        // 幅1マスの階段では先頭が1段下まで進み、後続に昇降口とその手前を空ける。
+        if (returnRoute == ReturnRoute.ROOF && stableParking(server, plan.approach)) {
+            var lower = plan.approach.relative(back().getOpposite()).below();
+            if (!parking.containsValue(lower) && stableParking(server, lower) && server.isEmptyBlock(lower.above(2))
+                    && ConstructionPlan.standHeight(server, lower) == lower.getY()) {
+                parking.put(id, lower);
+                return lower;
+            }
+        }
         var side = back().getClockWise();
         for (int distance = 1; distance <= 3; distance++) {
             for (int x : new int[]{1, 2, 0, -1, -2}) {
                 var p = worldPosition.relative(back(), -distance).relative(side, x);
-                if (!parking.containsValue(p) && !floor.contains(p.below()) && walkable(server, p)) {
+                if (!parking.containsValue(p) && stableParking(server, p)) {
                     parking.put(id, p);
                     return p;
                 }
@@ -905,12 +933,12 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     private void waitAside(ServerLevel server, RuinAndroid worker, Set<BlockPos> busy) {
         var id = worker.getUUID();
         BlockPos spot = null;
-        if (layer > 0 && worker.getY() > worldPosition.getY() + 0.5) {
+        if (walkLayer() > 0 && worker.getY() > worldPosition.getY() + 0.5) {
             // すでに上がった作業員を地上の受取待ちに混ぜない。
             var side = back().getClockWise();
             for (int x : new int[]{-2, 2, -1, 0, -3, 3}) {
-                var p = worldPosition.relative(back()).relative(side, x).above(layer);
-                if (atSite(p) && !busy.contains(p) && walkable(server, p)) {
+                var p = worldPosition.relative(back()).relative(side, x).above(walkLayer());
+                if (plan.onFloor(p, walkLayer()) && !busy.contains(p) && walkable(server, p)) {
                     spot = p;
                     break;
                 }
@@ -1100,8 +1128,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             return;
         }
         if (step.action == Action.RISE) {
-            home.add(id);
-            reschedule = true;
+            if (home.add(id)) reschedule = true;
             return;
         }
         if (step.action == Action.RETURN) {
@@ -1237,7 +1264,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             if (step == null) {
                 var base = worker.blockPosition().atY(worldPosition.getY() + layer);
                 // 昇降口で足先だけ次の床に重なる個体も先に上げる。中心点だけでは床の設置を塞ぐ。
-                if (!worker.getBoundingBox().intersects(plan.bounds) || worker.getY() < base.getY() - 0.5) continue;
+                if (!onRisingFloor(worker)) continue;
                 // 天井のくぼみに上がって帰れなくなるのを防ぐ。まず今の段で昇降可能な位置へ移動する。
                 if (exits == null) exits = risePositions(server);
                 if (!exits.contains(base) || claimed.contains(base)) {
@@ -1283,6 +1310,25 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 && (walkable(server, p) || floor.contains(p) && walkable(server, p.above()));
     }
 
+    private boolean onRisingFloor(RuinAndroid worker) {
+        return worker.getY() >= worldPosition.getY() + layer - 0.5
+                && worker.getBoundingBox().intersects(plan.bounds.expandTowards(0, 1, 0));
+    }
+
+    /** 完成した外壁を横切らずに帰る。残した天井が低くて上がれない現場では従来の通路を使う。 */
+    private boolean canReturnOverRoof(ServerLevel server) {
+        if (!server.isInWorldBounds(plan.high.above(2))) return false;
+        for (int y = 0; y <= height + 1; y++) {
+            if (!server.isEmptyBlock(plan.shaft.above(y))) return false;
+        }
+        for (var id : crew) {
+            if (server.getEntity(id) instanceof RuinAndroid worker && onRisingFloor(worker)) {
+                return canRise(server, landing());
+            }
+        }
+        return false;
+    }
+
     private void transition(ServerLevel server) {
         boolean advancing = !canceling && !pausing && layer + 1 < height && done != plan.total;
         if (advancing) {
@@ -1295,11 +1341,26 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             if (server.getGameTime() >= retry && riseTogether(server)) pave(server);
             return;
         }
+        // 旧セーブの帰還待ちもここから再開。設計上の段番号や部材数は増やさない。
+        if (returnRoute == ReturnRoute.PENDING && !pausing && !canceling && layer + 1 == height) {
+            if (!restoring.isEmpty()) return;
+            returnRoute = canReturnOverRoof(server) ? ReturnRoute.RAISING : ReturnRoute.DIRECT;
+            status = Status.RETURNING;
+            setChanged();
+        }
+        if (raisingForReturn()) {
+            if (server.getGameTime() < retry) return;
+            status = Status.RETURNING;
+            if (riseTogether(server)) pave(server);
+            return;
+        }
         // 空荷で地上の現場外なら退避済み。待機場所への経路がなくても片付けられる。
         for (var id : crew) {
+            var step = steps.get(id);
+            if (step != null && step.action == Action.RETURN && step.stand.getY() < worldPosition.getY()) continue;
             if (server.getEntity(id) instanceof RuinAndroid worker && worker.onGround() && !worker.floating()
                     && worker.getY() < worldPosition.getY() + 0.5 && worker.constructionCargo().isEmpty()
-                    && (pausing || !plan.onFloor(worker.blockPosition(), 0) && !floor.contains(worker.blockPosition().below()))
+                    && (pausing || !plan.onFloor(worker.blockPosition(), 0) && stableParking(server, worker.blockPosition()))
                     && (!atDoor(worker) || home.size() + 1 == crew.size())) {
                 home.add(id);
                 steps.remove(id);
@@ -1438,17 +1499,26 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 paving = null;
                 return;
             }
-            if (empty && --budget == 0) return;
+            if (empty && --budget == 0) {
+                reschedule = true;
+                return;
+            }
         }
         if (!switchScaffolds(server, worldPosition.getY() + layer)) return;
-        layer++;
+        if (raisingForReturn()) {
+            returnRoute = ReturnRoute.ROOF;
+            parking.clear();
+            status = Status.RETURNING;
+        } else {
+            layer++;
+            transitioning = false;
+            status = Status.BUILDING;
+            nextSurvey = 0;
+        }
         reschedule = true;
-        nextSurvey = 0;
         home.clear();
         steps.clear();
-        transitioning = false;
         paving = null;
-        status = Status.BUILDING;
         problem = null;
         setChanged();
     }
@@ -1556,6 +1626,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         tag.putBoolean("clearanceEnabled", clearance.enabled());
         tag.putBoolean("excavating", clearance.excavating());
         tag.putBoolean("openingApproach", openingApproach());
+        tag.putBoolean("roofReturn", returnRoute == ReturnRoute.ROOF);
         // クライアントの仮囲いには外周だけ渡す。設計図と収納の中身は同期しない。
         if (running && plan != null) {
             tag.putLong("siteLow", plan.low.asLong());
@@ -1604,6 +1675,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         tag.put("sources", materials.save());
         tag.putBoolean("canceling", canceling);
         tag.putBoolean("transitioning", transitioning);
+        if (returnRoute == ReturnRoute.ROOF) tag.putBoolean("roofReturn", true);
+        if (raisingForReturn()) tag.putBoolean("raisingForReturn", true);
         tag.putBoolean("finished", status == Status.FINISHED);
         tag.putInt("layer", layer);
         tag.putInt("height", height);
@@ -1632,6 +1705,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         layer = Math.clamp(tag.getInt("layer"), 0, 63);
         height = Math.clamp(tag.getInt("height"), 0, 64);
         offset = tag.getInt("offset");
+        returnRoute = running && tag.getBoolean("roofReturn") ? ReturnRoute.ROOF : ReturnRoute.PENDING;
         supplied = tag.getBoolean("supplied");
         syncedBounds = null;
         if (!tag.contains("items")) {
@@ -1662,6 +1736,9 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         materials.load(running ? tag : new CompoundTag());
         canceling = running && tag.getBoolean("canceling");
         transitioning = running && tag.getBoolean("transitioning");
+        if (!running) returnRoute = ReturnRoute.PENDING;
+        else if (transitioning && tag.getBoolean("raisingForReturn")) returnRoute = ReturnRoute.RAISING;
+        if (transitioning && layer + 1 == height) status = Status.RETURNING;
         // 予約には現物を持たせない。読み込み後は実際の配置と倉庫から予約し直す。
         steps.clear();
         needSupply.clear();

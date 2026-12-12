@@ -53,7 +53,7 @@ final class AndroidConstructionGoal extends Goal {
     private int stalled, idleFlight;
     /** 新しい足場を待つ間の足の位置。昇降路を移動中の状態とは分ける。 */
     @Nullable private BlockPos rising;
-    @Nullable private BlockPos reportedRise;
+    @Nullable private Instruction reportedRise;
     /** 昇降が途切れたときだけ、最初の着地まで減速する。担当を外れても有効。 */
     private boolean braking;
 
@@ -82,7 +82,8 @@ final class AndroidConstructionGoal extends Goal {
         deck = null;
         liftMotion = Vec3.ZERO;
         builderAI.reset();
-        lastStand = reportedRise = null;
+        lastStand = null;
+        reportedRise = null;
         interruptLift();
         resetTravel();
     }
@@ -131,7 +132,8 @@ final class AndroidConstructionGoal extends Goal {
 
     @Override
     public void stop() {
-        lastStand = reportedRise = null;
+        lastStand = null;
+        reportedRise = null;
         resetTravel();
         android.getNavigation().stop();
         interruptLift();
@@ -308,7 +310,8 @@ final class AndroidConstructionGoal extends Goal {
             interruptLift();
         }
         // 停電時は空中に残さず安全に降ろす。帰還・待機列への退避は電力がなくても行える。
-        if ((step == null || step.action() != Action.RETURN && step.action() != Action.WAIT) && !powered) {
+        if (!powered && (step == null || step.action() != Action.RETURN && step.action() != Action.WAIT
+                && !(step.action() == Action.RISE && builder.raisingForReturn()))) {
             interruptLift();
             waitHere();
             return;
@@ -321,7 +324,6 @@ final class AndroidConstructionGoal extends Goal {
             resetTravel();
             current = step;
             if (step.action() != Action.PLACE) lastStand = null;
-            if (step.action() != Action.RISE) reportedRise = null;
             android.getNavigation().stop();
             android.setActivity(switch (step.action()) {
                 case WAIT, RISE -> RuinAndroid.ACT_WAIT;
@@ -351,8 +353,9 @@ final class AndroidConstructionGoal extends Goal {
         // 並んでいる間は作業・到着通知とも行わない。押し出されたら同じ待機位置へ戻る。
         if (step.action() == Action.WAIT) return;
         if (step.action() == Action.RISE) {
-            if (!step.stand().equals(reportedRise)) {
-                reportedRise = step.stand();
+            // 同じ座標でもステーションの再読込後に発行された指示には一度だけ再通知する。
+            if (reportedRise != step) {
+                reportedRise = step;
                 builder.arrived(android, step);
             }
             return;
@@ -613,7 +616,8 @@ final class AndroidConstructionGoal extends Goal {
     private boolean approach(ConstructionStationBlockEntity builder, BlockPos stand) {
         BlockPos base = builder.shaft();
         int ground = base.getY();
-        int dest = stand.getY();
+        // 退避先が一段低い場合も、昇降口では地表まで降り、残りは歩く。
+        int dest = Math.max(ground, stand.getY());
         BlockPos landing = builder.landing();
         // 足場のない中段の上に取り残され、地上へ歩けない場合だけ、同じ高さの昇降路へ戻る。
         if (!riding && floor == ground && android.onGround() && android.getY() > ground + 0.5

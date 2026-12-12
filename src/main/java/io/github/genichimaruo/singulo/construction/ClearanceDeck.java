@@ -27,10 +27,13 @@ final class ClearanceDeck {
             // 真上が地山で塞がれた地下の切羽では、上を先に削りながら2マス分の通路を開く。
             // 通常の整地でも既設の屋根や残すべきブロックの直下は同じ。撤去範囲は広げない。
             if (top > plan.low.getY()) {
+                // 切羽の真上が空でも、昇降口だけに天井があると最上段の高さへ出られない。
+                var head = plan.shaft.atY(top + 1);
+                if (!level.isEmptyBlock(head) || !level.isEmptyBlock(head.relative(plan.back))) bottom = top - 1;
                 for (var p : queue.positions()) {
                     if (p.getY() != top) break;
                     if (!level.isEmptyBlock(p.above())) {
-                        bottom--;
+                        bottom = top - 1;
                         break;
                     }
                 }

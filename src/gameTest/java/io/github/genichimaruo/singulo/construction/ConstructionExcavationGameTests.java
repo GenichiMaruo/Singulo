@@ -336,6 +336,41 @@ public final class ConstructionExcavationGameTests {
     }
 
     @GameTest(template = "huge", batch = "construction_excavation", timeoutTicks = 700)
+    public static void roofReturnSurvivesReloadDuringAndAfterPaving(GameTestHelper h) {
+        var site = prepare(h, 7, 2, 1);
+        var be = site.be;
+        var level = h.getLevel();
+        var plan = site.plan;
+        var top = plan.high.getY();
+        var head = plan.shaft.atY(top + 2);
+        var ceiling = head.above();
+        var obstacles = List.of(head, plan.controller.atY(top + 1), plan.controller.atY(top + 2));
+        for (var pos : obstacles) level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(ceiling, Blocks.GLASS.defaultBlockState());
+        h.assertTrue(!be.start() && be.status() == Status.NEEDS_DIG && be.clearingTargets().isEmpty(),
+                "No warning for blocked return above the lift");
+        h.assertTrue(be.toggleExcavation() && be.clearingTargets().equals(new HashSet<>(obstacles)) && be.start(),
+                "Wrong headroom approval");
+        var registries = level.registryAccess();
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.raisingForReturn() && be.ownsFloor(plan.low.above())
+                        && !be.ownsFloor(plan.high) && be.ownsFloor(plan.low), "No partial roof deck " + be.status()
+                        + " layer=" + be.layer() + " left=" + be.clearingTargets() + " " + site.workers.stream()
+                        .map(a -> a.position() + " " + be.instruction(a)).toList()))
+                .thenExecute(() -> be.loadWithComponents(be.saveWithoutMetadata(registries), registries))
+                .thenWaitUntil(() -> h.assertTrue(be.status() == Status.RETURNING && be.landing().getY() == top + 1
+                        && be.ownsFloor(plan.high) && !be.ownsFloor(plan.low), "Final deck did not finish after reload"))
+                .thenExecute(() -> {
+                    h.assertTrue(be.layer() == 1 && be.height() == 2 && be.value(5) == plan.total,
+                            "Return changed plan progress");
+                    be.loadWithComponents(be.saveWithoutMetadata(registries), registries);
+                })
+                .thenWaitUntil(() -> site.done(h, obstacles.size()))
+                .thenExecute(() -> h.assertTrue(level.getBlockState(ceiling).is(Blocks.GLASS)
+                        && level.isEmptyBlock(head), "Excavation exceeded the two-block clearance"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "huge", batch = "construction_excavation", timeoutTicks = 700)
     public static void partialDeckSurvivesReloadPauseAndCancellation(GameTestHelper h) {
         var site = prepare(h, 7, 4, 1);
         var be = site.be;
