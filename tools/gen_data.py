@@ -65,8 +65,8 @@ FLUIDS = {n for n, v in MOD.items() if v[2] == 'fluid'}
 STRUCTURES = {n for n, v in MOD.items() if v[2] == 'structure'}
 BLOCK_KINDS = ('variant', 'block', 'machine', 'part_block', 'part_glass', 'ruin_block', 'ruin_glass', 'container', 'gravity', 'deco', 'deco_glass', 'nature',
                'boss_block', 'genesis', 'lab')
-# World hazards have a block registration but no obtainable BlockItem.
-ITEMLESS_BLOCKS = {'strangelet', 'raid_hologram'}
+# World hazards and projected floors have no obtainable BlockItem.
+ITEMLESS_BLOCKS = {'strangelet', 'raid_hologram', 'construction_scaffold'}
 # アイテムはあるがクリエイティブタブに出さないもの（不安定なワームホールの口は取り出すとすぐ消え、対でないと使えない）
 TAB_EXCLUDED = {'unstable_wormhole_mouth'}
 CABLES = {'copper_wire': (200, 120, 70), 'superconducting_cable': (120, 200, 240), 'topological_wire': (190, 170, 255),
@@ -95,7 +95,7 @@ def stage_of(name):
         if name == spent:
             return stage_of(cat)
     # レシピのないもの（封印コンテナからしか出ないものは、そのコンテナの鍵の段階）
-    return {'クリエイティブ用液体ゴミ箱': 6, '酸素': 1, '磁気単極子': 2, 'オーバークロック・チップ': 2, '重力ブーツ': 3, '触媒安定化剤': 4,
+    return {'仮設ホログラム足場': 3, 'クリエイティブ用液体ゴミ箱': 6, '酸素': 1, '磁気単極子': 2, 'オーバークロック・チップ': 2, '重力ブーツ': 3, '触媒安定化剤': 4,
             '次元ポケット': 5, '封印記録': 5, '隕鉄の原石': 2, '星屑': 2, '雷ガラス': 3, '高圧結晶': 3, '虚空の塵': 5,
             '隕石の溶融殻': 2, '隕鉄塊': 2, '星屑の結晶': 2, '隕石の核': 2, '雷ガラス塊': 3, '遺構の照明（琥珀）': 2, '遺構の照明（翠）': 3, '遺構の照明（菫）': 4,
             '遺構の照明（紅）': 5, '番人の投影核': 3, '縮退核': 4, '精密アクチュエーター': 4, '融合回路': 4, '携帯ジャマー': 4, '残響の断章': 5, '重力の断章': 5, '地平線の断章': 5,
@@ -3883,6 +3883,7 @@ def tags():
                        # 事象の地平線倉庫: しまっている物と個数
                        'horizon_vault': [f'{MODID}:vault_item', f'{MODID}:vault_count'],
                        'fluid_pump': ['minecraft:block_entity_data'],
+                       'construction_station': ['minecraft:block_entity_data'],
                        'zero_gravity_controller': ['minecraft:block_entity_data'],
                        'wormhole_mouth': [f'{MODID}:wormhole']}
     for n, (iid, _, kind) in MOD.items():
@@ -4327,7 +4328,7 @@ TAB_GROUPS = [
     ]),
     # コントローラー（核）ごとに、その部材と専用の品を続けて置く
     ('マルチブロック', [
-        'multiblock_port', 'collapsar_lining',
+        'multiblock_port', 'collapsar_lining', 'construction_station', 'construction_scanner', 'construction_blueprint',
         'cooling_tower_controller', 'cooling_tower_base', 'cooling_tower_casing', 'cooling_tower_glass',
         'cooling_tower_coolant_band', 'cooling_tower_rim', 'cooling_tower_grate', 'cooling_tower_heat_exchange_core',
         'empty_coolant_cartridge', 'coolant_cartridge', 'helium_cartridge',
@@ -4853,7 +4854,7 @@ GLASS_PARTS = {iid for _, (iid, _, kind) in MOD.items() if kind in ('part_glass'
 
 
 # 空のスロットに描く、入れる物のグレーの影（textures/gui/ghost/<id>.png）
-GHOSTS = {'collapsar_parallel_cassette': 'item', 'singularity_seed': 'item', 'mass_pellet': 'item', 'jet_collector': 'item', 'hawking_collector': 'item',
+GHOSTS = {'construction_blueprint': 'item', 'collapsar_parallel_cassette': 'item', 'singularity_seed': 'item', 'mass_pellet': 'item', 'jet_collector': 'item', 'hawking_collector': 'item',
           'ergosphere_ring': 'item', 'exotic_matter': 'item', 'shield_permit': 'item', 'compressed_block_2': 'block'}
 
 

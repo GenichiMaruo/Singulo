@@ -903,3 +903,6 @@ MOD.update(_INFRA_IDS)
 # 0.27.0 施設転写機（生まれなかった遺構を本来の場所に一度だけ生む）
 from imprinter_content import IDS as _IMPRINTER_IDS
 MOD.update(_IMPRINTER_IDS)
+
+from construction_content import IDS as _CONSTRUCTION_IDS
+MOD.update(_CONSTRUCTION_IDS)

@@ -1279,6 +1279,16 @@ for _name, _shape in _infra_shaped.items():
 from imprinter_content import recipes as _imprinter_recipes
 _imprinter_recipes(R, {})
 
+# 0.28.0 アンドロイドのマルチブロック建設
+from construction_content import recipes as _construction_recipes
+_construction_shaped = {}
+_construction_recipes(R, _construction_shaped)
+for _name, _shape in _construction_shaped.items():
+    _rows, _key = _shape
+    assert {mat: sum(row.count(ch) for row in _rows) for ch, mat in _key.items()} == RECIPES[_name]['inputs'], _name
+    SHAPED[_name] = _shape
+    RECIPES[_name]['shape'] = _shape
+
 # Apply saved boards after all content modules and optional recipes are registered.
 from assembly_shapes import load_edits
 load_edits(RECIPES)

@@ -299,6 +299,9 @@ public final class GeneratedContent {
             "assembly_stock_upgrade",
             "multiblock_port",
             "collapsar_lining",
+            "construction_station",
+            "construction_scanner",
+            "construction_blueprint",
             "cooling_tower_controller",
             "cooling_tower_base",
             "cooling_tower_casing",
@@ -1122,6 +1125,9 @@ public final class GeneratedContent {
             Map.entry("telescope_tube", 5),
             Map.entry("telescope_objective", 5),
             Map.entry("gravity_lift", 3),
-            Map.entry("standby_dock", 2)
+            Map.entry("standby_dock", 2),
+            Map.entry("construction_station", 3),
+            Map.entry("construction_scaffold", 3),
+            Map.entry("construction_scanner", 3)
     );
 }
