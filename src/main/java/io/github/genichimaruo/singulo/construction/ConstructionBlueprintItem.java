@@ -59,6 +59,7 @@ public class ConstructionBlueprintItem extends SinguloItem {
         int index = 0;
         while (index + 1 < presets.length && presets[index + 1] <= size) index++;
         stack.set(SinguloComponents.CONSTRUCTION_KIND.get(), kind.id());
+        stack.remove(SinguloComponents.CONSTRUCTION_TRANSFORM.get());
         stack.set(SinguloComponents.HOLO_SIZE.get(), index);
         if (presets[index] == size) stack.remove(SinguloComponents.CONSTRUCTION_SIZE.get());
         else stack.set(SinguloComponents.CONSTRUCTION_SIZE.get(), size);
@@ -119,6 +120,7 @@ public class ConstructionBlueprintItem extends SinguloItem {
 
     private static void showRecording(ItemStack stack) {
         stack.set(SinguloComponents.CONSTRUCTION_KIND.get(), RECORDED);
+        stack.remove(SinguloComponents.CONSTRUCTION_TRANSFORM.get());
         stack.remove(SinguloComponents.CONSTRUCTION_SIZE.get());
         stack.set(SinguloComponents.HOLO_SIZE.get(), 0);
     }
@@ -213,7 +215,10 @@ public class ConstructionBlueprintItem extends SinguloItem {
         var saved = recording(stack);
         if (saved != null) {
             tooltip.add(Component.translatable(TIP + "record_info", saved.blocks().size(), turns(stack) * 90).withStyle(ChatFormatting.GRAY));
+        } else if (BlueprintEdit.turns(stack) != 0) {
+            tooltip.add(Component.literal(BlueprintEdit.turns(stack) * 90 + "°").withStyle(ChatFormatting.GRAY));
         }
+        if (BlueprintEdit.mirrored(stack)) tooltip.add(Component.translatable("gui.singulo.construction.mirror").withStyle(ChatFormatting.GRAY));
         var first = stack.get(SinguloComponents.CONSTRUCTION_CORNER.get());
         if (first != null) {
             tooltip.add(Component.translatable(MESSAGE + "corner", first.pos().getX(), first.pos().getY(), first.pos().getZ())

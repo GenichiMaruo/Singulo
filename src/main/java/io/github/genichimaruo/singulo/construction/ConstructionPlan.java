@@ -15,10 +15,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 
 /** 設備のいちばん下をステーションと同じ高さ、手前の外周通路をその背面にそろえる。 */
@@ -26,6 +28,8 @@ public final class ConstructionPlan {
     public static final int ROOF_REACH = 3;
     @Nullable public final Blueprints.Kind kind;
     public final Direction back;
+    /** ステーションと昇降口の向きは変えず、機械本体の正面と外装位置だけを回す。 */
+    public final Direction machineBack;
     public final int size;
     /** ステーション正面から見た右が正。ステーションは外周足場を除いた本体の幅に収める。 */
     public final int offset, minOffset, maxOffset;
@@ -43,20 +47,42 @@ public final class ConstructionPlan {
         this(station, back, card, 0);
     }
 
+    private static Map<BlockPos, BlockState> transform(Map<BlockPos, BlockState> source, Direction originalBack,
+                                                        boolean flip, Rotation rotation) {
+        if (!flip && rotation == Rotation.NONE) return source;
+        var mirror = !flip ? Mirror.NONE : originalBack.getAxis() == Direction.Axis.Z ? Mirror.FRONT_BACK : Mirror.LEFT_RIGHT;
+        var result = new LinkedHashMap<BlockPos, BlockState>();
+        source.forEach((p, state) -> {
+            var pos = switch (mirror) {
+                case NONE -> p;
+                case FRONT_BACK -> new BlockPos(-p.getX(), p.getY(), p.getZ());
+                case LEFT_RIGHT -> new BlockPos(p.getX(), p.getY(), -p.getZ());
+            };
+            var rotated = state.mirror(mirror).rotate(rotation);
+            // ステーションなど、向きを持っていても rotate / mirror を実装していないブロックも揃える。
+            var facing = BlockStateProperties.HORIZONTAL_FACING;
+            if (state.hasProperty(facing) && rotated.hasProperty(facing)) {
+                rotated = rotated.setValue(facing, rotation.rotate(mirror.mirror(state.getValue(facing))));
+            }
+            result.put(pos.rotate(rotation), rotated);
+        });
+        return result;
+    }
+
     public ConstructionPlan(BlockPos station, Direction back, ItemStack card, int offset) {
         this.back = back;
         var record = ConstructionBlueprintItem.recording(card);
         kind = record == null ? ConstructionBlueprintItem.kind(card) : null;
         size = record == null ? ConstructionBlueprintItem.size(card, kind) : ConstructionBlueprintItem.turns(card);
+        machineBack = Rotation.values()[BlueprintEdit.turns(card)].rotate(back);
+        boolean flip = BlueprintEdit.mirrored(card);
         Map<BlockPos, BlockState> relative;
         if (record == null) {
-            relative = Blueprints.layout(kind, BlockPos.ZERO, back, size);
+            relative = transform(Blueprints.layout(kind, BlockPos.ZERO, machineBack, size), machineBack, flip, Rotation.NONE);
         } else {
             // 原点まわりに位置と向きを一緒に回し、装置と同じ基準で手前・左右を揃える。
             int turns = Math.floorMod(back.get2DDataValue() - record.back().get2DDataValue() + size, 4);
-            var rotation = Rotation.values()[turns];
-            relative = new LinkedHashMap<>();
-            record.blocks().forEach((p, state) -> relative.put(p.rotate(rotation), state.rotate(rotation)));
+            relative = transform(record.blocks(), record.back(), flip, Rotation.values()[turns]);
         }
         var offsets = relative.keySet();
         int front = offsets.stream().mapToInt(this::depth).min().orElseThrow();
@@ -69,6 +95,7 @@ public final class ConstructionPlan {
         int max = offsets.stream().mapToInt(p -> along(p, right)).max().orElseThrow();
         // 偶数幅でも以前と同じ中央を基準にする。端まで寄せても右隣の昇降口は外周の床に接する。
         int center = (min + max) / 2;
+        if (flip) center = min + max - center; // 偶数幅の半マスの丸めも反転し、同じ場所に収める。
         minOffset = center - max;
         maxOffset = center - min;
         this.offset = Math.clamp(offset, minOffset, maxOffset);
@@ -77,7 +104,7 @@ public final class ConstructionPlan {
         relative.forEach((p, state) -> placed.put(controller.offset(p), state));
         layout = java.util.Collections.unmodifiableMap(placed);
         var spec = kind == null ? null : Shapes.spec(kind, size);
-        panels = spec == null ? Set.of() : new HashSet<>(spec.panelSlots(controller, back));
+        panels = spec == null ? Set.of() : new HashSet<>(spec.panelSlots(controller, machineBack));
         lining = spec != null && spec.acceptsLining();
         var box = net.minecraft.world.level.levelgen.structure.BoundingBox.encapsulatingPositions(layout.keySet()).orElseThrow();
         low = new BlockPos(box.minX() - 1, box.minY(), box.minZ() - 1);

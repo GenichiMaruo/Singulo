@@ -203,6 +203,21 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         int target = offset + delta;
         if (target < plan.minOffset || target > plan.maxOffset) return false;
         offset = target;
+        refreshPlan(server);
+        return true;
+    }
+
+    boolean transformBlueprint(ItemStack changed) {
+        if (!(level instanceof ServerLevel server) || running || status == Status.FINISHED || !prepare()
+                || !changed.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get()) || changed.getCount() != 1) return false;
+        int previous = offset;
+        inventory.setStackInSlot(0, changed);
+        offset = previous;
+        refreshPlan(server);
+        return true;
+    }
+
+    private void refreshPlan(ServerLevel server) {
         clearance.reset();
         plan = null;
         prepare();
@@ -215,7 +230,6 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         checkAccess(server);
         setChanged();
         syncVisual(server);
-        return true;
     }
     public boolean supplied() {
         return supplied || layer > 0 && steps.values().stream().anyMatch(s -> s.action == Action.PICKUP && s.stand.equals(landing()));

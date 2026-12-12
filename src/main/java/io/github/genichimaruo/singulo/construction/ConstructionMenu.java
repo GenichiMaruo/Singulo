@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.TreeMap;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -141,6 +142,37 @@ public class ConstructionMenu extends BlockEntityMenu {
                 || !(ownerEntity() instanceof ConstructionStationBlockEntity be) || be.automatic()) return false;
         nextRefresh = 0;
         return be.toggleWorker(id);
+    }
+
+    boolean edit(Player player, int action, String name) {
+        if (player != viewer || player.level().isClientSide || !stillValid(player)
+                || !(ownerEntity() instanceof ConstructionStationBlockEntity be)
+                || be.active() || be.status() == ConstructionStationBlockEntity.Status.FINISHED) return false;
+        var card = be.inventory().getStackInSlot(0);
+        if (!card.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get()) || card.getCount() != 1) return false;
+        switch (action) {
+            case BlueprintEdit.RENAME -> {
+                if (name.length() > BlueprintEdit.NAME_LIMIT || name.chars().anyMatch(c -> Character.isISOControl(c) || c == '§')) return false;
+                // 改名だけでは設計位置・整地承認を無効にしない。
+                if (name.isBlank()) card.remove(DataComponents.CUSTOM_NAME);
+                else card.set(DataComponents.CUSTOM_NAME, Component.literal(name.strip()));
+                be.setChanged();
+            }
+            case BlueprintEdit.COPY -> {
+                var inventory = player.getInventory();
+                int slot = BlueprintEdit.blankSlot(inventory);
+                if (slot < 0) return false;
+                inventory.setItem(slot, BlueprintEdit.duplicate(card));
+                inventory.setChanged();
+                player.displayClientMessage(Component.translatable("gui.singulo.construction.copied"), true);
+            }
+            case BlueprintEdit.ROTATE, BlueprintEdit.MIRROR -> {
+                if (action == BlueprintEdit.MIRROR && !BlueprintEdit.canMirror(card)) return false;
+                return be.transformBlueprint(BlueprintEdit.transform(card, action == BlueprintEdit.MIRROR));
+            }
+            default -> { return false; }
+        }
+        return true;
     }
 
     @Override

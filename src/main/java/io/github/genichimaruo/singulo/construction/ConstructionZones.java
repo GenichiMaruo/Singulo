@@ -34,7 +34,7 @@ final class ConstructionZones {
                 // Blueprints.accelerator の周回順を保ち、コントローラーの奥で輪を開く。
                 // 3体なら手前から左右へ延びる2区間と、その奥をつなぐ1区間になる。
                 ordered.remove(plan.controller);
-                Collections.rotate(ordered, -ordered.indexOf(plan.controller.relative(plan.back)));
+                Collections.rotate(ordered, -ordered.indexOf(plan.controller.relative(plan.machineBack)));
                 ordered.addFirst(plan.controller);
             } else ordered.sort(Comparator.comparingInt(plan::column));
             int start = 0;

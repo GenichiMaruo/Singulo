@@ -96,6 +96,9 @@ public final class SinguloComponents {
     /** プリセットにない機械の設計寸法。既存の設計図の holo_size は引き続き選択肢の番号。 */
     public static final Supplier<DataComponentType<Integer>> CONSTRUCTION_SIZE = REGISTER.registerComponentType("construction_size",
             b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    /** 下位2ビットは機械図の回転、ビット2は左右反転。自由建築の回転は従来どおり holo_size。 */
+    public static final Supplier<DataComponentType<Integer>> CONSTRUCTION_TRANSFORM = REGISTER.registerComponentType("construction_transform",
+            b -> b.persistent(Codec.intRange(0, 7)).networkSynchronized(ByteBufCodecs.VAR_INT));
     /** 自由建築の選択中の始点・奥行き方向と、記録し終えた設計図。 */
     public static final Supplier<DataComponentType<GlobalPos>> CONSTRUCTION_CORNER = REGISTER.registerComponentType("construction_corner",
             b -> b.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
