@@ -7,8 +7,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 建設ステーションから作業階への短い便。部材の現物は収納に残し、
- * 運び終えた分だけ踊り場で護衛の持ち物に直接移す。ドローンや網には箱の現物を作らない。
+ * 建設ステーションから作業階への短い便。機体確保から受取まではステーションの空輸枠に現物を預け、
+ * 運び終えた分だけ踊り場で護衛の持ち物に移す。ドローンや網には箱の現物を作らない。
  * 途中で読み込み範囲を出たら空荷で帰すので、見えない飛行で壁や未読込の階を飛び越えない。
  */
 public final class ConstructionAirlift {

@@ -141,7 +141,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     private final Set<UUID> restoring = new HashSet<>();
     private long reconcileUntil;
     private final ConstructionAirlift airlift = new ConstructionAirlift();
-    private Set<BlockPos> freight = new LinkedHashSet<>();
+    private final ConstructionFreight flightCargo = new ConstructionFreight();
+    private final List<BlockPos> freight = new ArrayList<>();
     private boolean supplied;
     private long retry, nextRecruit;
     private long lastVisual = -1;
@@ -408,12 +409,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         pickup.clear();
         queue.clear();
         home.clear();
-        airlift.cancel(server);
-        // 一時停止で帰還しても、既に運賃を払った未受取分は同じ階で再開時に使える。
-        if (!pausing || !supplied) {
-            freight.clear();
-            supplied = false;
-        }
+        // 一時停止でも現物は返す。既に支払った運賃だけは同じ階で再利用する。
+        releaseFlight(server, pausing && supplied);
         status = pausing || canceling || layer + 1 == height || done == plan.total ? Status.RETURNING : Status.BUILDING;
         // 帰路の有無と建材の精算は別。段替えだけは次の段でも同じ荷を使う。
         if (canceling || pausing) {
@@ -466,7 +463,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         // ブロックのドロップには既に中身が記録されている。撤去中は新たに枠に戻さない。
         dismantling = true;
         releaseCrew(server);
-        airlift.cancel(server);
+        releaseFlight(server, false);
         removeOldFloor(server, Integer.MIN_VALUE);
         dismantling = false;
         running = false;
@@ -538,6 +535,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         }
         var available = new HashMap<>(adjacent);
         materials.addLocal(available);
+        flightCargo.countInto(available);
         var totals = new HashMap<>(available);
         for (var id : crew) {
             if (server.getEntity(id) instanceof RuinAndroid a) {
@@ -747,30 +745,60 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         return items;
     }
 
-    private boolean awaitFlight(ServerLevel server, List<BlockPos> need) {
-        if (supplied && need.isEmpty()) return false;
-        if (supplied || airlift.inFlight()) {
-            var remaining = ConstructionZones.flightLoad(need, freight, this::part);
-            if (supplied && !remaining.equals(freight)) setChanged();
-            freight = remaining;
-            if (freight.isEmpty()) {
-                airlift.cancel(server);
-                supplied = false;
-            }
-            if (supplied) return false;
-        } else freight.clear();
-        if (layer == 0 || need.isEmpty() || energy.getEnergyStored() < FLIGHT_COST + COST) {
-            airlift.cancel(server);
+    private void releaseFlight(ServerLevel server, boolean keepReceipt) {
+        airlift.cancel(server);
+        if (!keepReceipt) {
+            if (supplied) setChanged();
             freight.clear();
+            supplied = false;
+        }
+        if (!flightCargo.empty()) {
+            flightCargo.refund(storage(server), materials, dismantling);
+            refreshStorage = nextSurvey = 0;
+            setChanged();
+        }
+    }
+
+    private boolean awaitFlight(ServerLevel server, List<BlockPos> need) {
+        // 支払済みでも再開までに在庫がなくなれば、再確保するまで受取指示を出さない。
+        if (supplied && need.isEmpty() && flightCargo.empty()) return true;
+        if (need.isEmpty() || !supplied && (layer == 0 || energy.getEnergyStored() < FLIGHT_COST + COST)) {
+            releaseFlight(server, false);
             return false;
         }
-        if (freight.isEmpty()) freight = ConstructionZones.flightLoad(need, Set.of(), this::part);
-        if (airlift.tick(server, worldPosition, owner, landing().below())) {
+        // 旧データと一時停止には運賃の記録だけが残る。荷物がある場合は現物の種類・個数を優先する。
+        var batch = flightCargo.batch(need, supplied ? freight : null, this::part);
+        if (batch.isEmpty()) {
+            releaseFlight(server, false);
+            return true;
+        }
+        boolean arrived = !supplied && airlift.tick(server, worldPosition, owner, landing().below());
+        if (!supplied && !arrived && !airlift.inFlight()) {
+            releaseFlight(server, false);
+            return false;
+        }
+        if (flightCargo.empty()) {
+            var storage = storage(server);
+            boolean loaded = flightCargo.reserve(batch, this::part, storage, inventory, materials,
+                    () -> running && !transitioning && !isRemoved() && !dismantling && owner != null && owner.equals(storage.owner()));
+            refreshStorage = nextSurvey = 0;
+            setChanged();
+            if (!loaded) {
+                airlift.cancel(server);
+                return true;
+            }
+        }
+        if (arrived) {
             energy.consume(FLIGHT_COST);
             supplied = true;
             setChanged();
-        } else if (!airlift.inFlight()) freight.clear();
-        return airlift.inFlight();
+        }
+        if (supplied && !freight.equals(batch)) {
+            freight.clear();
+            freight.addAll(batch);
+            setChanged();
+        }
+        return !supplied;
     }
 
     private void dispatch(ServerLevel server, List<BlockPos> todo) {
@@ -795,6 +823,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
 
         if (pickup.isEmpty() && steps.values().stream().noneMatch(s -> s.action == Action.RETURN)) {
             issuePickup(server, loads, todo);
+            // 外部倉庫への出庫・返却に伴うイベント内で帰還に転じた場合、待機指示で上書きしない。
+            if (!running || transitioning || isRemoved()) return;
         }
         for (var id : loads.keySet()) {
             if (working(id)) continue;
@@ -845,9 +875,9 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         if (waiting.isEmpty() && !airlift.inFlight()) return;
         var available = new HashMap<>(stock);
         var need = zones.uncovered(todo, loads, available);
-        if (awaitFlight(server, need) || waiting.isEmpty()) return;
+        if (awaitFlight(server, need) || waiting.isEmpty() || !running || transitioning || isRemoved()) return;
         boolean current = !need.isEmpty();
-        if (supplied) need.retainAll(freight);
+        if (supplied) need = freight;
         else if (!later.isEmpty() && (current || layer == 0)) {
             if (!current) waiting.removeIf(a -> !loads.get(a.getUUID()).isEmpty() || atSite(a.blockPosition()));
             if (waiting.isEmpty()) return;
@@ -1164,15 +1194,18 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             java.util.function.BooleanSupplier requested = () -> !isRemoved() && running && !transitioning
                     && step.equals(steps.get(id)) && worldPosition.equals(worker.constructionStation()) && owner.equals(worker.owner());
             for (var e : new LinkedHashMap<>(pickup).entrySet()) {
-                int loaded = materials.load(worker, storage, e.getKey(), e.getValue(), requested);
-                if (!requested.getAsBoolean()) return;
                 if (supplied) {
+                    if (!requested.getAsBoolean() || !flightCargo.handOver(worker, materials, e.getKey(), e.getValue())) continue;
+                    int loaded = e.getValue();
                     for (var it = freight.iterator(); it.hasNext() && loaded > 0;) {
                         if (part(it.next()) == e.getKey()) {
                             it.remove();
                             loaded--;
                         }
                     }
+                } else {
+                    materials.load(worker, storage, e.getKey(), e.getValue(), requested);
+                    if (!requested.getAsBoolean()) return;
                 }
             }
             supplied = !freight.isEmpty();
@@ -1727,7 +1760,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         var ids = new ListTag();
         for (var id : crew) ids.add(NbtUtils.createUUID(id));
         tag.put("crew", ids);
-        // 受け取り前の有料便だけ復元する。受け取り済みの建材は機体に保存される。
+        // 受け取り前の現物と運賃の記録は別。飛行中の現物も保存し、次の機体に引き継ぐ。
+        flightCargo.save(tag);
         var delivered = new ListTag();
         if (supplied) {
             for (var pos : freight) {
@@ -1780,7 +1814,9 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         if (!running) returnRoute = ReturnRoute.PENDING;
         else if (transitioning && tag.getBoolean("raisingForReturn")) returnRoute = ReturnRoute.RAISING;
         if (transitioning && layer + 1 == height) status = Status.RETURNING;
-        // 予約には現物を持たせない。読み込み後は実際の配置と倉庫から予約し直す。
+        // 作業員の予約をやり直す。空輸で出庫済みの現物は二度取り出さない。
+        if (level instanceof ServerLevel server) airlift.cancel(server);
+        flightCargo.load(running ? tag : new CompoundTag());
         steps.clear();
         needSupply.clear();
         failures.clear();

@@ -21,11 +21,33 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
-/** 建材の現物は倉庫・作業員のどちらか一方だけにある。ここで記録するのは返却先だけ。 */
+/** 建材の現物は倉庫・空輸枠・作業員のいずれかにある。ここで記録するのは作業員の荷の返却先だけ。 */
 final class ConstructionMaterials {
-    private record Source(Block block, int slot, Direction side, BlockPos key, int count) {
+    record Source(Block block, int slot, Direction side, BlockPos key, int count) {
         Source remaining(int amount) {
             return new Source(block, slot, side, key, count - amount);
+        }
+
+        CompoundTag save() {
+            var entry = new CompoundTag();
+            entry.putString("block", BuiltInRegistries.BLOCK.getKey(block).toString());
+            entry.putInt("count", count);
+            entry.putInt("slot", slot);
+            if (side != null) {
+                entry.putString("side", side.getName());
+                entry.put("key", NbtUtils.writeBlockPos(key));
+            }
+            return entry;
+        }
+
+        static Source load(CompoundTag entry) {
+            var name = ResourceLocation.tryParse(entry.getString("block"));
+            if (name == null || entry.getInt("count") <= 0) return null;
+            var block = BuiltInRegistries.BLOCK.getOptional(name).orElse(null);
+            if (block == null) return null;
+            var key = NbtUtils.readBlockPos(entry, "key").orElse(null);
+            Direction side = key == null ? null : Direction.byName(entry.getString("side"));
+            return new Source(block, entry.getInt("slot"), side, key, entry.getInt("count"));
         }
     }
 
@@ -199,19 +221,21 @@ final class ConstructionMaterials {
         sources.remove(id);
     }
 
+    void accept(UUID worker, Source source) {
+        sources.computeIfAbsent(worker, k -> new ArrayList<>()).add(source);
+    }
+
+    void refund(ConstructionStorage storage, Source source, boolean dismantling) {
+        var cargo = RecordedPlacement.stack(source.block).copyWithCount(source.count);
+        keep(storage, restore(storage, source, cargo, dismantling));
+    }
+
     ListTag save() {
         var tag = new ListTag();
         sources.forEach((worker, list) -> {
             for (Source src : list) {
-                var entry = new CompoundTag();
+                var entry = src.save();
                 entry.putUUID("worker", worker);
-                entry.putString("block", BuiltInRegistries.BLOCK.getKey(src.block).toString());
-                entry.putInt("count", src.count);
-                entry.putInt("slot", src.slot);
-                if (src.side != null) {
-                    entry.putString("side", src.side.getName());
-                    entry.put("key", NbtUtils.writeBlockPos(src.key));
-                }
                 tag.add(entry);
             }
         });
@@ -222,14 +246,8 @@ final class ConstructionMaterials {
         sources.clear();
         for (Tag t : tag.getList("sources", Tag.TAG_COMPOUND)) {
             var e = (CompoundTag) t;
-            var name = ResourceLocation.tryParse(e.getString("block"));
-            if (name == null || !e.hasUUID("worker") || e.getInt("count") <= 0) continue;
-            var block = BuiltInRegistries.BLOCK.getOptional(name).orElse(null);
-            if (block == null) continue;
-            var key = NbtUtils.readBlockPos(e, "key").orElse(null);
-            Direction side = key == null ? null : Direction.byName(e.getString("side"));
-            sources.computeIfAbsent(e.getUUID("worker"), k -> new ArrayList<>())
-                    .add(new Source(block, e.getInt("slot"), side, key, e.getInt("count")));
+            var src = Source.load(e);
+            if (src != null && e.hasUUID("worker")) accept(e.getUUID("worker"), src);
         }
     }
 }

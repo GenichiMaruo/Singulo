@@ -1,7 +1,6 @@
 package io.github.genichimaruo.singulo.construction;
 
 import io.github.genichimaruo.singulo.android.RuinAndroid;
-import io.github.genichimaruo.singulo.drone.ConstructionAirlift;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -9,12 +8,9 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
-import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Block;
 
@@ -106,21 +102,6 @@ final class ConstructionZones {
 
     private Block part(BlockPos p) { return RecordedPlacement.material(plan.part(p)); }
     private int cost(BlockPos p) { return RecordedPlacement.cost(plan.part(p)); }
-
-    /**
-     * 空輸は1階分を施工順にまとめる。既に積んだ便は、担当区域や立ち位置が変わっても
-     * 同じ品目の未受取分を別の施工位置に充てられる。途中で別の品を足すことはしない。
-     */
-    static Set<BlockPos> flightLoad(List<BlockPos> need, Set<BlockPos> loaded, Function<BlockPos, Block> part) {
-        var remaining = new HashMap<Block, Integer>();
-        for (var pos : loaded) remaining.merge(part.apply(pos), 1, Integer::sum);
-        var batch = new LinkedHashSet<BlockPos>();
-        for (var pos : need) {
-            if (loaded.isEmpty() || use(remaining, part.apply(pos), 1)) batch.add(pos);
-            if (batch.size() == ConstructionAirlift.CAPACITY || !loaded.isEmpty() && batch.size() == loaded.size()) break;
-        }
-        return batch;
-    }
 
     /** 段ごとの作業数を先に均し、同数なら総携行数と担当区域で決める。上段の荷物で今の仕事を偏らせない。 */
     Map<UUID, Map<Block, Integer>> divide(List<BlockPos> need, Collection<RuinAndroid> workers) {
