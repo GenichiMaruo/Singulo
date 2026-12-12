@@ -116,8 +116,9 @@ final class AndroidBuilder {
     @Nullable
     private Instruction chooseClearance(ConstructionStationBlockEntity station, RuinAndroid worker) {
         var level = worker.level();
+        var jobs = station.placements();
         var busy = new HashSet<BlockPos>();
-        for (var job : station.placements()) {
+        for (var job : jobs) {
             busy.add(job.target());
             busy.add(job.stand());
         }
@@ -137,10 +138,15 @@ final class AndroidBuilder {
         var columns = new HashSet<Long>();
         var shaft = station.shaft();
         int feet = entrance == null ? station.clearanceFeet() : Math.max(shaft.getY(), entrance.getY() - 1);
+        // 地上から上段に向かうときは待機台からの直線距離より、昇降口から先の移動を短くする。
+        var from = worker.blockPosition();
+        if (entrance == null && feet > shaft.getY() && !plan.onFloor(from.atY(shaft.getY()), 0)) from = shaft.atY(feet);
         for (var target : entrance == null ? station.clearingTargets() : List.of(entrance)) {
             if (target.getY() < feet || best != null && target.getY() < best.target().getY()) break;
             if (!columns.add(BlockPos.asLong(target.getX(), 0, target.getZ()))) continue;
             if (busy.contains(target) || station.deferred(target) || avoidUntil.containsKey(target)) continue;
+            // 二乗距離に小さな差だけ付ける。担当外でも近場を手伝えるようにし、入口の順番は変えない。
+            int zone = entrance == null && station.inZone(worker.getUUID(), target) ? -8 : 0;
             for (var side : CLEAR_FACES) {
                 var stand = side == Direction.UP ? target.above() : target.relative(side).atY(feet);
                 // 入口を開く前はまだ昇降路を使えない。地上から歩いて届く側だけを予約する。
@@ -150,10 +156,18 @@ final class AndroidBuilder {
                 if ((entrance == null || stand.getY() > shaft.getY()) && !plan.onFloor(stand, stand.getY() - shaft.getY())
                         && !stand.atY(shaft.getY()).equals(shaft)) continue;
                 // なるべく足場や地山の上から横へ掘り、壁に囲まれた部分には上から入る。
-                double distance = stand.distSqr(worker.blockPosition()) + (side == Direction.UP ? 4 : 0);
+                double distance = stand.distSqr(from) + zone + (side == Direction.UP ? 4 : 0);
                 if (distance >= nearest || busy.contains(stand) || avoidUntil.containsKey(stand)
                         || !level.isLoaded(stand) || !level.isEmptyBlock(stand) || !level.isEmptyBlock(stand.above())
                         || worker.forbidden(stand.getX(), stand.getY(), stand.getZ())) continue;
+                if (entrance == null && !stand.equals(worker.blockPosition())) {
+                    // ほかの護衛が向かっている列に集中せず、同じ位置から続けて掘れるなら移動しない。
+                    for (var job : jobs) {
+                        int gap = Math.abs(job.stand().getX() - stand.getX()) + Math.abs(job.stand().getZ() - stand.getZ());
+                        if (gap < 3) distance += (3 - gap) * 4;
+                    }
+                    if (distance >= nearest) continue;
+                }
                 if (ground && !worker.blockPosition().equals(stand)) {
                     var path = worker.getNavigation().createPath(stand, 0);
                     if (path == null || !path.canReach()) continue;
@@ -168,7 +182,7 @@ final class AndroidBuilder {
     private static final List<Direction> CLEAR_FACES = List.of(Direction.NORTH, Direction.SOUTH,
             Direction.EAST, Direction.WEST, Direction.UP);
 
-    private record Choice(BlockPos stand, BlockPos target, int score) {}
+    private record Choice(BlockPos stand, BlockPos target, int score, List<BlockPos> options) {}
 
     /** 奥から進めると帰路が残りやすい。前の列・担当外も候補に残し、今の位置から届く連続作業を優先。 */
     @Nullable
@@ -222,7 +236,7 @@ final class AndroidBuilder {
                 if (!Double.isFinite(y)) continue;
                 // 同じ高さで作業できるならそのまま。囲われた穴には、既設の部材に登って横から手を伸ばす。
                 if (i != 0 && y > stand.getY()) score += 12;
-                choices.add(new Choice(stand, target, score));
+                choices.add(new Choice(stand, target, score, options));
             }
         }
         if (choices.isEmpty()) return null;
@@ -242,16 +256,26 @@ final class AndroidBuilder {
         }
         needed.addAll(station.crewOnFloor());
         needed.retainAll(open);
+        var alternatives = new HashMap<BlockPos, List<BlockPos>>();
         for (var choice : choices) {
             if (!open.contains(choice.stand) || unsafe.contains(choice.target)) continue;
+            var reachable = alternatives.get(choice.target);
+            if (reachable != null) {
+                if (reachable.contains(choice.stand)) return new Instruction(Action.PLACE, choice.stand, choice.target);
+                continue;
+            }
             double top = ConstructionPlan.surface(level, choice.target, plan.part(choice.target));
             double future = Double.isFinite(top) && !worker.forbidden(choice.target.getX(), (int) Math.floor(top),
                     choice.target.getZ()) ? top : Double.NaN;
             var after = connected(landing, pos -> pos.equals(choice.target) ? future : height.applyAsDouble(pos), worker);
-            if (!after.contains(choice.stand)) continue;
             // すでに塞がれていた場所は他の施工を止めない。新しく孤立させる場所だけを調べる。
             if (needed.stream().anyMatch(p -> !p.equals(choice.target) && !after.contains(p))) {
                 unsafe.add(choice.target);
+                continue;
+            }
+            // 同じ設置先なら設置後の通路は共通。床全体を保持せず、戻れる候補だけ得点順の次の検査へ渡す。
+            if (!after.contains(choice.stand)) {
+                alternatives.put(choice.target, choice.options.stream().filter(after::contains).toList());
                 continue;
             }
             return new Instruction(Action.PLACE, choice.stand, choice.target);
