@@ -1,0 +1,173 @@
+package io.github.genichimaruo.singulo.construction;
+
+import io.github.genichimaruo.singulo.multiblock.Blueprints;
+import io.github.genichimaruo.singulo.multiblock.Shapes;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+
+/** 設備のいちばん下をステーションと同じ高さ、手前の外周通路をその背面にそろえる。 */
+public final class ConstructionPlan {
+    @Nullable public final Blueprints.Kind kind;
+    public final Direction back;
+    public final int size;
+    /** ステーション正面から見た右が正。ステーションは外周足場を除いた本体の幅に収める。 */
+    public final int offset, minOffset, maxOffset;
+    public final BlockPos controller, shaft;
+    final Map<BlockPos, BlockState> layout;
+    final List<List<BlockPos>> layers = new ArrayList<>();
+    final Set<BlockPos> panels;
+    final boolean lining;
+    final BlockPos low, high;
+    final AABB bounds;
+    final int total;
+
+    public ConstructionPlan(BlockPos station, Direction back, ItemStack card) {
+        this(station, back, card, 0);
+    }
+
+    public ConstructionPlan(BlockPos station, Direction back, ItemStack card, int offset) {
+        this.back = back;
+        var record = ConstructionBlueprintItem.recording(card);
+        kind = record == null ? ConstructionBlueprintItem.kind(card) : null;
+        size = record == null ? ConstructionBlueprintItem.size(card, kind) : ConstructionBlueprintItem.turns(card);
+        Map<BlockPos, BlockState> relative;
+        if (record == null) {
+            relative = Blueprints.layout(kind, BlockPos.ZERO, back, size);
+        } else {
+            // 原点まわりに位置と向きを一緒に回し、装置と同じ基準で手前・左右を揃える。
+            int turns = Math.floorMod(back.get2DDataValue() - record.back().get2DDataValue() + size, 4);
+            var rotation = Rotation.values()[turns];
+            relative = new LinkedHashMap<>();
+            record.blocks().forEach((p, state) -> relative.put(p.rotate(rotation), state.rotate(rotation)));
+        }
+        var offsets = relative.keySet();
+        int front = offsets.stream().mapToInt(this::depth).min().orElseThrow();
+        int bottom = offsets.stream().mapToInt(BlockPos::getY).min().orElseThrow();
+        var right = back.getClockWise();
+        shaft = station.relative(right);
+        int min = offsets.stream().mapToInt(p -> along(p, right)).min().orElseThrow();
+        int max = offsets.stream().mapToInt(p -> along(p, right)).max().orElseThrow();
+        // 偶数幅でも以前と同じ中央を基準にする。端まで寄せても右隣の昇降口は外周の床に接する。
+        int center = (min + max) / 2;
+        minOffset = center - max;
+        maxOffset = center - min;
+        this.offset = Math.clamp(offset, minOffset, maxOffset);
+        controller = station.relative(back, 2 - front).relative(right, this.offset - center).above(-bottom);
+        var placed = new LinkedHashMap<BlockPos, BlockState>();
+        relative.forEach((p, state) -> placed.put(controller.offset(p), state));
+        layout = java.util.Collections.unmodifiableMap(placed);
+        var spec = kind == null ? null : Shapes.spec(kind, size);
+        panels = spec == null ? Set.of() : new HashSet<>(spec.panelSlots(controller, back));
+        lining = spec != null && spec.acceptsLining();
+        var box = net.minecraft.world.level.levelgen.structure.BoundingBox.encapsulatingPositions(layout.keySet()).orElseThrow();
+        low = new BlockPos(box.minX() - 1, box.minY(), box.minZ() - 1);
+        high = new BlockPos(box.maxX() + 1, box.maxY(), box.maxZ() + 1);
+        bounds = AABB.encapsulatingFullBlocks(low, high);
+        for (int i = 0; i < box.getYSpan(); i++) layers.add(new ArrayList<>());
+        int count = 0;
+        for (var entry : layout.entrySet()) {
+            if (!entry.getValue().isAir()) {
+                layers.get(entry.getKey().getY() - low.getY()).add(entry.getKey());
+                count++;
+            }
+        }
+        total = count;
+        // 積み荷の見積もりは奥から。各機の設置順は現場の通行状況で変わる。
+        for (var row : layers) row.sort(Comparator.comparingInt(this::depth).reversed()
+                .thenComparingInt(p -> along(p, right)));
+        layers.replaceAll(List::copyOf);
+    }
+
+    public List<BlockPos> parts(int layer) { return layers.get(layer); }
+    public Map<BlockPos, BlockState> drawing() { return layout; }
+    /** 足場用の外周は撤去範囲に含めない。 */
+    public Iterable<BlockPos> volume() {
+        return BlockPos.betweenClosed(low.offset(1, 0, 1), high.offset(-1, 0, -1));
+    }
+    /** 掘削を明示的に選んだ場合だけ、外周の通路と屋根上の作業空間も対象にする。 */
+    public Iterable<BlockPos> excavationVolume() {
+        return BlockPos.betweenClosed(low, high.above(2));
+    }
+    /** 昇降口は外周通路に接する1列だけ。ステーションや隣の倉庫まで範囲を広げない。 */
+    public Iterable<BlockPos> shaftVolume() {
+        return BlockPos.betweenClosed(shaft, shaft.atY(high.getY() + 2));
+    }
+    public boolean recorded() { return kind == null; }
+    public BlockState part(BlockPos pos) { return layout.get(pos); }
+
+    public boolean onFloor(BlockPos p, int layer) {
+        return p.getY() == low.getY() + layer && p.getX() >= low.getX() && p.getX() <= high.getX()
+                && p.getZ() >= low.getZ() && p.getZ() <= high.getZ();
+    }
+
+    /**
+     * 予約するマスは設計段のまま、実際の足の高さだけを求める。設置済みならその上、空きなら下段の上。
+     * 下付きハーフは段の上下どちらでも半マスずれる。塀・柵など高い縁や細い足場は立ち位置にしない。
+     */
+    public static double standHeight(Level level, BlockPos cell) {
+        if (!level.isLoaded(cell)) return Double.NaN;
+        var support = level.isEmptyBlock(cell) ? cell.below() : cell;
+        return surface(level, support, level.getBlockState(support));
+    }
+
+    /** 設置によって退路が変わるかを、ブロックを置く前に調べる。 */
+    public static double surface(Level level, BlockPos support, BlockState state) {
+        if (state.isAir() || state.is(Blocks.MAGMA_BLOCK) || !state.getFluidState().isEmpty()
+                || !level.isInWorldBounds(support.above(2)) || !level.isEmptyBlock(support.above())
+                || !level.isEmptyBlock(support.above(2))) return Double.NaN;
+        if (!(state.getBlock() instanceof SlabBlock || state.getBlock() instanceof StairBlock)
+                && !state.isFaceSturdy(level, support, Direction.UP)) return Double.NaN;
+        var shape = state.getCollisionShape(level, support);
+        if (shape.isEmpty()) return Double.NaN;
+        double h = shape.max(Direction.Axis.Y);
+        return h >= 0.5 && h <= 1 ? support.getY() + h : Double.NaN;
+    }
+
+    public boolean inReach(Level level, BlockPos from, BlockPos target) {
+        if (from.getY() != target.getY()) return false;
+        if (from.distManhattan(target) == 1) return true;
+        int forward = depth(target) - depth(from);
+        if (forward < 1 || forward > 2 || Math.abs(column(target) - column(from)) > 1) return false;
+        return level.isEmptyBlock(from.relative(back))
+                && (forward == 1 || level.isEmptyBlock(target.relative(back, -1)));
+    }
+
+    public int column(BlockPos pos) { return along(pos, back.getClockWise()); }
+
+    public int depth(BlockPos pos) {
+        return along(pos, back);
+    }
+
+    private static int along(BlockPos pos, Direction direction) {
+        return pos.getX() * direction.getStepX() + pos.getZ() * direction.getStepZ();
+    }
+
+    public boolean matches(Level level, BlockPos pos) {
+        if (recorded()) return RecordedStructure.matches(layout.get(pos), level.getBlockState(pos));
+        return Blueprints.matches(layout.get(pos), level.getBlockState(pos), panels.contains(pos), lining);
+    }
+
+    boolean loaded(Level level) {
+        return level.hasChunksAt(low, high);
+    }
+
+    Iterable<BlockPos> floor(int layer) {
+        return BlockPos.betweenClosed(low.above(layer), high.atY(low.getY() + layer));
+    }
+}

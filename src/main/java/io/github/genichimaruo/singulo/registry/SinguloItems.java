@@ -56,6 +56,8 @@ public final class SinguloItems {
             "settings_card", () -> new io.github.genichimaruo.singulo.item.SettingsCardItem(new Item.Properties(), 1));
     public static final DeferredItem<io.github.genichimaruo.singulo.item.ShieldPermitItem> SHIELD_PERMIT = ITEMS.register(
             "shield_permit", () -> new io.github.genichimaruo.singulo.item.ShieldPermitItem(new Item.Properties().rarity(Rarity.RARE), 5));
+    public static final DeferredItem<io.github.genichimaruo.singulo.construction.ConstructionBlueprintItem> CONSTRUCTION_BLUEPRINT = ITEMS.register(
+            "construction_blueprint", () -> new io.github.genichimaruo.singulo.construction.ConstructionBlueprintItem(new Item.Properties()));
     public static final DeferredItem<io.github.genichimaruo.singulo.item.HoloProjectorItem> HOLO_PROJECTOR = ITEMS.register(
             "holo_projector", () -> new io.github.genichimaruo.singulo.item.HoloProjectorItem(new Item.Properties(), 1));
     public static final DeferredItem<io.github.genichimaruo.singulo.item.HandbookItem> HANDBOOK = ITEMS.register(
@@ -625,6 +627,7 @@ public final class SinguloItems {
         block(SinguloBlocks.ZERO_GRAVITY_BLOCK, 3);
         block(SinguloBlocks.ZERO_GRAVITY_CONTROLLER, 3);
         block(SinguloBlocks.GRAVITY_LIFT, 3);
+        TAB_ORDER.add(CONSTRUCTION_BLUEPRINT);
         block(SinguloBlocks.IMPACT_GENERATOR, 3);
         block(SinguloBlocks.KERAUNOS_TOWER, 3);
         block(SinguloBlocks.DEEP_SEA_COLLECTOR, 3);

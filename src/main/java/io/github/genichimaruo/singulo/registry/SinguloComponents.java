@@ -91,6 +91,11 @@ public final class SinguloComponents {
             REGISTER.registerComponentType("chemical_sample", b -> b.persistent(io.github.genichimaruo.singulo.android.work.ChemicalSamples.Content.CODEC)
                     .networkSynchronized(io.github.genichimaruo.singulo.android.work.ChemicalSamples.Content.STREAM_CODEC));
 
+    public static final Supplier<DataComponentType<String>> CONSTRUCTION_KIND = REGISTER.registerComponentType("construction_kind",
+            b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
+    /** プリセットにない機械の設計寸法。既存の設計図の holo_size は引き続き選択肢の番号。 */
+    public static final Supplier<DataComponentType<Integer>> CONSTRUCTION_SIZE = REGISTER.registerComponentType("construction_size",
+            b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     /** 自由建築の選択中の始点・奥行き方向と、記録し終えた設計図。 */
     public static final Supplier<DataComponentType<GlobalPos>> CONSTRUCTION_CORNER = REGISTER.registerComponentType("construction_corner",
             b -> b.persistent(GlobalPos.CODEC).networkSynchronized(GlobalPos.STREAM_CODEC));
