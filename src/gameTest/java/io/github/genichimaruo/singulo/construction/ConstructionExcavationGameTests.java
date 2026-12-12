@@ -190,6 +190,52 @@ public final class ConstructionExcavationGameTests {
                 }).thenSucceed();
     }
 
+    /** 昇降口の手前も壁。最初の2マスはステーション正面の地上からしか掘れない。 */
+    @GameTest(template = "huge", batch = "construction_excavation", timeoutTicks = 1300)
+    public static void fullySealedPassageOpensFromStationFrontAfterReload(GameTestHelper h) {
+        var site = prepare(h, 1, 2, 2);
+        var level = h.getLevel();
+        var be = site.be;
+        var front = be.getBlockPos().north();
+        var shaft = be.shaft();
+        var passage = shaft.north();
+        for (int i = 0; i < site.workers.size(); i++) {
+            site.workers.get(i).moveTo(Vec3.atBottomCenterOf(front.north().east(i)), 0, 0);
+        }
+        var entry = List.of(passage.above(), passage, shaft.above(), shaft, shaft.above(2), shaft.above(3));
+        var approved = new HashSet<>(entry);
+        for (var p : BlockPos.betweenClosed(site.plan.low, site.plan.high.above(2))) approved.add(p.immutable());
+
+        var stone = new HashSet<BlockPos>();
+        for (var p : BlockPos.betweenClosed(site.plan.low.north(2).west(), site.plan.high.south().east().above(3))) {
+            if (!p.equals(be.getBlockPos()) && !p.equals(front) && !p.equals(front.above())) stone.add(p.immutable());
+        }
+        // 手前の壁の正面から掘る近道も塞ぐ。この列や入口上の天井は最後まで残す。
+        for (int i = 0; i <= 4; i++) stone.add(passage.north().above(i));
+        for (var p : stone) level.setBlock(p, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        h.assertTrue(approved.size() == 42 && be.toggleExcavation() && be.excavating()
+                && be.clearingTargets().equals(approved) && be.start(), "Wrong sealed excavation limits");
+        be.loadWithComponents(be.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+        h.assertTrue(be.excavating() && be.clearingTargets().equals(approved), "Reload changed approved cells");
+
+        var sequence = h.startSequence();
+        for (int i = 0; i < entry.size(); i++) {
+            var p = entry.get(i);
+            int removed = i + 1;
+            sequence.thenWaitUntil(() -> h.assertTrue(level.isEmptyBlock(p),
+                    "Stuck opening " + p + " at " + be.status() + " next=" + be.entranceTarget()))
+                    .thenExecute(() -> h.assertTrue(site.count(Blocks.STONE) == removed
+                                    && be.clearingTargets().size() == approved.size() - removed,
+                            "Wrong excavation order at " + p + ", recovered " + site.count(Blocks.STONE)));
+        }
+        sequence.thenWaitUntil(() -> site.done(h, approved.size())).thenExecute(() -> {
+            for (var p : stone) {
+                if (!approved.contains(p)) h.assertTrue(level.getBlockState(p).is(Blocks.STONE), "Dug outside approval at " + p);
+                else if (site.plan.part(p) == null) h.assertTrue(level.isEmptyBlock(p), "Left blocked passage at " + p);
+            }
+        }).thenSucceed();
+    }
+
     @GameTest(template = "huge", batch = "construction_excavation", timeoutTicks = 500)
     public static void normalClearanceReachesUnderExistingLowRoof(GameTestHelper h) {
         var site = prepare(h, 1, 2, 1);
