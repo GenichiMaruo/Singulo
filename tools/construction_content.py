@@ -61,6 +61,7 @@ UI = {
     'gui.singulo.construction_scanner.start': ('スキャン開始', 'Start scan'),
     'gui.singulo.construction_scanner.cancel': ('中断', 'Stop'),
     'gui.singulo.construction_scanner.ready': ('読取可能', 'Ready'),
+    'gui.singulo.construction_scanner.position': ('設置位置を確認', 'Check position'),
     'gui.singulo.construction_scanner.running': ('スキャン中', 'Scanning'),
     'gui.singulo.construction_scanner.busy': ('他の人が使用中', 'In use'),
     'gui.singulo.construction_scanner.empty': ('設計図なし', 'No blueprint'),
@@ -175,8 +176,11 @@ UI = {
         '読み込み中。8マス以内で設計図は同じ枠に。直接右クリックした場合は持ち続けてください。',
         'Scanning. Stay within 8 blocks. Keep the same slot and hold the blueprint for direct scans.'),
     'message.singulo.construction.selected': (
-        '対角の2点を選択しました（%s×%s×%s）。建築スキャナーを右クリックして記録します。',
-        'Both corners selected (%s×%s×%s). Right-click a Construction Scanner to save.'),
+        '範囲を選択しました（%s×%s×%s）。範囲の外側2マス以内に置いた建築スキャナーを右クリックしてください。',
+        'Area selected (%s×%s×%s). Right-click a Construction Scanner within 2 blocks outside the area.'),
+    'message.singulo.construction.scanner_position': (
+        'スキャナーは選択範囲の外側、最寄りのブロックから2マス以内に設置してください。',
+        'Place the scanner outside the selected area, within 2 blocks of the nearest block in it.'),
     'message.singulo.construction.locked': ('この建設ステーションは持ち主だけが使えます。', 'Only the owner can use this Construction Station.'),
     'message.singulo.construction.corner': ('1点目は（%s, %s, %s）です。対角のブロックをスニーク右クリックしてください。',
                                           'First corner set at (%s, %s, %s). Sneak-right-click the opposite corner.'),

@@ -69,6 +69,15 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
 
     int progressTicks() { return ticks; }
 
+    /** 両端を含む選択範囲の最寄りのマスまで測る。差を取る前に double に変換するので座標端でも折り返さない。 */
+    static boolean validPosition(BlockPos scanner, BlockPos min, BlockPos max) {
+        double distanceSq = scanner.distToLowCornerSqr(
+                Mth.clamp(scanner.getX(), min.getX(), max.getX()),
+                Mth.clamp(scanner.getY(), min.getY(), max.getY()),
+                Mth.clamp(scanner.getZ(), min.getZ(), max.getZ()));
+        return distanceSq >= 1 && distanceSq <= 4;
+    }
+
     boolean cancel(Player player) {
         if (activeSlot(player) < 0 || !allowed(player)) return false;
         stop((ServerLevel) level);
@@ -103,6 +112,10 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
         var back = card.getOrDefault(SinguloComponents.CONSTRUCTION_BACK.get(), player.getDirection());
         try {
             var scan = new RecordedStructure.Scan(a.pos(), b.pos(), back.getAxis().isHorizontal() ? back : player.getDirection());
+            if (!validPosition(worldPosition, scan.min, scan.max)) {
+                player.displayClientMessage(ConstructionScannerMenu.POSITION_ISSUE, true);
+                return false;
+            }
             session = new Session(player.getUUID(), slot, hand, card, card.copy(), scan);
             bounds = AABB.encapsulatingFullBlocks(scan.min, scan.max);
         } catch (RecordedStructure.Invalid error) {
@@ -133,6 +146,11 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
             return;
         }
         if (++ticks % TICKS_PER_LAYER != 0) return;
+        if (!validPosition(worldPosition, job.scan().min, job.scan().max)) {
+            player.displayClientMessage(ConstructionScannerMenu.POSITION_ISSUE, true);
+            stop(server);
+            return;
+        }
         try {
             var result = job.scan().readLayer(server);
             if (result == null) return;

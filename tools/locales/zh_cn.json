@@ -6199,6 +6199,10 @@
     "source": "Click a controller with a gold outline in your inventory to design a machine. Creating a plan uses no controllers or materials.",
     "translation": "点击物品栏中带金色边框的控制器即可设计机器。设计时不会消耗控制器或材料。"
   },
+  "gui.singulo.construction_scanner.position": {
+    "source": "Check position",
+    "translation": "检查安装位置"
+  },
   "gui.singulo.construction_scanner.ready": {
     "source": "Ready",
     "translation": "可扫描"
@@ -15355,13 +15359,17 @@
     "source": "Sneak-right-click opposite corners with a Construction Blueprint. Then right-click this scanner with the same blueprint.",
     "translation": "手持建造蓝图潜行右击对角的两个方块，再用同一张蓝图右击这台扫描仪。"
   },
+  "message.singulo.construction.scanner_position": {
+    "source": "Place the scanner outside the selected area, within 2 blocks of the nearest block in it.",
+    "translation": "请将扫描仪放在选区外，与选区内最近一格的距离不能超过 2 格。"
+  },
   "message.singulo.construction.scanning": {
     "source": "Scanning. Stay within 8 blocks. Keep the same slot and hold the blueprint for direct scans.",
     "translation": "正在扫描。请留在 8 格以内，蓝图放在原栏位。直接右击启动时请一直手持蓝图。"
   },
   "message.singulo.construction.selected": {
-    "source": "Both corners selected (%s×%s×%s). Right-click a Construction Scanner to save.",
-    "translation": "已选定对角的两点（%s×%s×%s）。右击建筑扫描仪即可记录。"
+    "source": "Area selected (%s×%s×%s). Right-click a Construction Scanner within 2 blocks outside the area.",
+    "translation": "已选定范围（%s×%s×%s）。请右击选区外 2 格以内的建筑扫描仪。"
   },
   "message.singulo.construction.unloaded": {
     "source": "The chunk at (%s, %s, %s) is not loaded. Move closer and try again.",

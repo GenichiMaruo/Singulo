@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.construction;
 
+import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
@@ -8,9 +9,11 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.ConnectionProtocol;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
@@ -24,6 +27,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.payload.AdvancedOpenScreenPayload;
 import net.neoforged.neoforge.network.registration.ChannelAttributes;
+import static io.github.genichimaruo.singulo.construction.ConstructionScannerBlockEntity.validPosition;
 import static io.github.genichimaruo.singulo.construction.ConstructionScannerMenu.SELECT;
 import static io.github.genichimaruo.singulo.construction.ConstructionScannerMenu.START;
 import static io.github.genichimaruo.singulo.construction.ConstructionScannerMenu.STOP;
@@ -68,6 +72,66 @@ public final class ConstructionScannerMenuGameTests {
         var menu = be.createMenu(1, player.getInventory(), player);
         player.containerMenu = menu;
         return menu;
+    }
+
+    @GameTest(template = "huge", batch = "construction_scanner_menu")
+    public static void scannerMeasuresNearestBlockAcrossAllAxes(GameTestHelper h) {
+        var low = new BlockPos(3, 3, 3);
+        var high = new BlockPos(11, 11, 11);
+        var center = new BlockPos(7, 7, 7);
+        for (var direction : Direction.values()) {
+            var face = center.relative(direction, 4);
+            h.assertTrue(!validPosition(face, low, high)
+                    && validPosition(face.relative(direction), low, high)
+                    && validPosition(face.relative(direction, 2), low, high)
+                    && !validPosition(face.relative(direction, 3), low, high), "Wrong distance at the " + direction + " face");
+        }
+        h.assertTrue(!validPosition(center, low, high) && !validPosition(low, low, high)
+                && validPosition(low.offset(-1, -1, -1), low, high) && validPosition(high.offset(1, 0, 1), low, high)
+                && !validPosition(high.offset(1, 2, 0), low, high), "Distance must include all three axes");
+        var left = new BlockPos(Integer.MIN_VALUE, 1, 0);
+        var right = new BlockPos(Integer.MAX_VALUE, 1, 0);
+        h.assertTrue(!validPosition(left, right, right) && !validPosition(right, left, left), "Distance wrapped at integer limits");
+        h.succeed();
+    }
+
+    @GameTest(template = "huge", batch = "construction_scanner_menu")
+    public static void scannerRejectsInsideAndDistantSelectionsWithoutChangingTheBlueprint(GameTestHelper h) {
+        var be = setup(h);
+        var owner = player(h, "scan_position", SCANNER.north());
+        var card = select(h, owner, owner.getInventory().selected);
+        var menu = open(be, owner);
+        var pos = be.getBlockPos();
+        var click = new UseOnContext(owner, InteractionHand.MAIN_HAND, new BlockHitResult(pos.getCenter(), Direction.NORTH, pos, false));
+        var dimension = h.getLevel().dimension();
+        h.assertTrue(menu.canStart(), "A scanner two blocks away should be ready");
+        // 開いた後に同じ設計図の両端を変更。開始ボタンのサーバー判定と直接使用の両方を検査する。
+        for (var start : java.util.List.of(pos.west(), pos.south(3), pos.above(2).east())) {
+            card.set(SinguloComponents.CONSTRUCTION_CORNER.get(), GlobalPos.of(dimension, start));
+            card.set(SinguloComponents.CONSTRUCTION_END.get(), GlobalPos.of(dimension, start.east(2).above()));
+            var before = card.copy();
+            h.assertTrue(!menu.canStart() && !menu.clickMenuButton(owner, START)
+                    && Component.translatable("message.singulo.construction.scanner_position").equals(menu.issue()),
+                    "Invalid position accepted or missing preview warning at " + start);
+            card.getItem().onItemUseFirst(card, click);
+            h.assertTrue(!be.busy() && be.scanBounds() == null && ItemStack.matches(card, before),
+                    "Direct use accepted an invalid position or changed the original");
+        }
+        owner.getInventory().setItem(BAG, new ItemStack(Blueprints.controllerBlock(Blueprints.Kind.COOLING_TOWER)));
+        h.assertTrue(menu.clickMenuButton(owner, ConstructionScannerMenu.CONTROLLER + BAG) && menu.canWrite() && menu.issue() == null
+                && menu.clickMenuButton(owner, ConstructionScannerMenu.BACK) && !menu.canStart(),
+                "Scan distance must not restrict machine design");
+        var near = pos.offset(1, 1, 1);
+        h.getLevel().setBlockAndUpdate(near, Blocks.STONE.defaultBlockState());
+        card.set(SinguloComponents.CONSTRUCTION_CORNER.get(), GlobalPos.of(dimension, near.east(2)));
+        card.set(SinguloComponents.CONSTRUCTION_END.get(), GlobalPos.of(dimension, near));
+        h.assertTrue(menu.canStart() && menu.issue() == null && menu.clickMenuButton(owner, START),
+                "Reverse corners did not use the nearest block");
+        for (int i = 0; i < ConstructionScannerBlockEntity.TICKS_PER_LAYER; i++) be.tick(h.getLevel());
+        var result = ConstructionBlueprintItem.recording(card);
+        h.assertTrue(!be.busy() && result != null && result.width() == 3 && result.blocks().get(BlockPos.ZERO).is(Blocks.STONE),
+                "Valid diagonal selection did not finish");
+        h.succeed();
     }
 
     @GameTest(template = "huge", batch = "construction_scanner_menu")
@@ -179,13 +243,14 @@ public final class ConstructionScannerMenuGameTests {
         be.tick(h.getLevel());
         h.assertTrue(!be.busy() && ItemStack.isSameItemSameComponents(card, before)
                 && ItemStack.isSameItemSameComponents(replacement, before), "Job followed a replacement blueprint");
-        h.setBlock(SOURCE.above(), Blocks.CHEST);
+        for (int i = 0; i < 3; i++) h.setBlock(SOURCE.above(i), Blocks.AIR);
         h.assertTrue(menu.clickMenuButton(owner, START), "Could not retry with replacement");
-        for (int i = 0; i < 2 * ConstructionScannerBlockEntity.TICKS_PER_LAYER; i++) be.tick(h.getLevel());
-        h.assertTrue(!be.busy() && menu.issue() != null && h.absolutePos(SOURCE.above()).equals(menu.failedAt())
+        for (int i = 0; i < 3 * ConstructionScannerBlockEntity.TICKS_PER_LAYER; i++) be.tick(h.getLevel());
+        h.assertTrue(!be.busy() && Component.translatable("message.singulo.construction.empty").equals(menu.issue())
+                        && menu.failedAt() == null
                         && ItemStack.isSameItemSameComponents(replacement, before),
-                "Unsupported layer committed a partial record or left no diagnostic");
-        h.setBlock(SOURCE.above(), Blocks.SPRUCE_LOG);
+                "Empty selection overwrote the previous build or left no diagnostic");
+        h.setBlock(SOURCE.above(), Blocks.CHEST);
         h.assertTrue(menu.clickMenuButton(owner, START) && menu.issue() == null, "Retry did not clear the error");
         owner.setPos(Vec3.atBottomCenterOf(h.absolutePos(SCANNER.east(9))));
         be.tick(h.getLevel());

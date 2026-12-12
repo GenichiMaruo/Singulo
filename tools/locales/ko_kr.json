@@ -6199,6 +6199,10 @@
     "source": "Click a controller with a gold outline in your inventory to design a machine. Creating a plan uses no controllers or materials.",
     "translation": "소지품에서 금색 테두리가 있는 제어기를 클릭하면 기계를 설계할 수 있습니다. 설계할 때는 제어기나 자재가 소모되지 않습니다."
   },
+  "gui.singulo.construction_scanner.position": {
+    "source": "Check position",
+    "translation": "설치 위치 확인"
+  },
   "gui.singulo.construction_scanner.ready": {
     "source": "Ready",
     "translation": "스캔 가능"
@@ -15355,13 +15359,17 @@
     "source": "Sneak-right-click opposite corners with a Construction Blueprint. Then right-click this scanner with the same blueprint.",
     "translation": "건설 설계도를 들고 웅크린 채 대각선 양 끝을 우클릭한 다음 같은 설계도로 이 스캐너를 우클릭하세요."
   },
+  "message.singulo.construction.scanner_position": {
+    "source": "Place the scanner outside the selected area, within 2 blocks of the nearest block in it.",
+    "translation": "선택 범위 바깥쪽에서 범위 안의 가장 가까운 칸과 2블록 이내인 곳에 스캐너를 설치하세요."
+  },
   "message.singulo.construction.scanning": {
     "source": "Scanning. Stay within 8 blocks. Keep the same slot and hold the blueprint for direct scans.",
     "translation": "스캔 중입니다. 8블록 이내에서 설계도는 같은 칸에 두세요. 직접 우클릭했다면 계속 들고 계세요."
   },
   "message.singulo.construction.selected": {
-    "source": "Both corners selected (%s×%s×%s). Right-click a Construction Scanner to save.",
-    "translation": "대각선 양 끝을 선택했습니다(%s×%s×%s). 건축 스캐너를 우클릭해 저장하세요."
+    "source": "Area selected (%s×%s×%s). Right-click a Construction Scanner within 2 blocks outside the area.",
+    "translation": "범위를 선택했습니다(%s×%s×%s). 범위 밖 2블록 이내에 놓은 건축 스캐너를 우클릭하세요."
   },
   "message.singulo.construction.unloaded": {
     "source": "The chunk at (%s, %s, %s) is not loaded. Move closer and try again.",

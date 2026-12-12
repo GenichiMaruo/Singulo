@@ -203,6 +203,10 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         return new Slice(view, layer, tick, states, colors, count);
     }
 
+    private boolean positionIssue() {
+        return design == null && ConstructionScannerMenu.POSITION_ISSUE.equals(issue);
+    }
+
     @Override
     protected Panel.Status status() {
         if (menu.busy()) return menu.ownScan() ? Panel.Status.RUN : Panel.Status.OFF;
@@ -216,6 +220,7 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         if (menu.busy()) return label(menu.ownScan() ? "running" : "busy");
         if (menu.card().isEmpty()) return label("empty");
         if (design != null) return !ready && !menu.placedController() ? label("pick_controller") : design.name;
+        if (positionIssue()) return label("position");
         if (issue != null && second != null) return issue;
         if (ready) return label("ready");
         return label(record != null && first == null ? "saved" : "select");
@@ -237,7 +242,7 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
             return List.of(label("card_hint"));
         }
         if (menu.card().isEmpty()) return List.of(label("card_hint"));
-        if (issue != null) return second == null ? List.of(issue) : List.of(label("layer_hint"));
+        if (issue != null) return second == null || positionIssue() ? List.of(issue) : List.of(label("layer_hint"));
         if (ready) return List.of(label("start_hint"));
         return List.of(Component.translatable("message.singulo.construction.scanner_hint"));
     }
@@ -393,7 +398,7 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         info.addAll(statusTooltip());
         Panel.statusGlyph(g, leftPos + 9, topPos + 48, status(), skin.ink(statusColor()));
         if (status() == Panel.Status.WARN) {
-            String reason = issue.getString();
+            String reason = statusText().getString();
             if (font.width(reason) > 107) reason = font.plainSubstrByWidth(reason, 98) + "…";
             g.drawString(font, reason, leftPos + 22, topPos + 48, 0xFF994716, false);
         } else AndroidStationScreen.fit(g, font, statusText(), leftPos + 22, topPos + 48, 76, skin.text());
@@ -448,6 +453,7 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
                 p.getX(), p.getY(), p.getZ()));
         var name = state.getBlock().getName();
         if (design != null && p.equals(BlockPos.ZERO)) return List.of(name, label("controller_layer"));
+        if (view.data == null && positionIssue()) return List.of(name, coords(p), issue);
         if (view.data == null && !state.isAir() && !RecordedStructure.supported(state)) {
             return List.of(Component.translatable("message.singulo.construction.unsupported",
                     name, p.getX(), p.getY(), p.getZ()).withColor(GuiSkin.BAD));
@@ -515,7 +521,9 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
                     }
                 }
             }
-            area(MAP_X, MAP_Y, MAP_W, MAP_H, List.of(label("blocks", slice.count), label("layer_hint")));
+            boolean misplaced = view.data == null && positionIssue();
+            if (misplaced) g.renderOutline(x + 1, y + 1, MAP_W - 2, MAP_H - 2, GuiSkin.WARN);
+            area(MAP_X, MAP_Y, MAP_W, MAP_H, List.of(label("blocks", slice.count), misplaced ? issue : label("layer_hint")));
         }
         arrow(g, mx, my, MAP_X, ACTION_Y, 1, true, view != null && layer > 0);
         arrow(g, mx, my, MAP_X + 88, ACTION_Y, -1, true, view != null && layer + 1 < view.height);

@@ -31,6 +31,7 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
     private static final int KIND = 9, SOURCE = 10, SIZE = 11, READY = 12, DATA = 13;
     private static final Blueprints.Kind[] KINDS = Blueprints.Kind.values();
     private static final String MSG = "message.singulo.construction.";
+    public static final Component POSITION_ISSUE = Component.translatable(MSG + "scanner_position");
     private final BlockPos pos;
     private final Inventory inventory;
     private final SyncedInts data;
@@ -184,6 +185,7 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
         }
         var min = BlockPos.min(a.pos(), b.pos());
         var max = BlockPos.max(a.pos(), b.pos());
+        if (!ConstructionScannerBlockEntity.validPosition(pos, min, max)) return POSITION_ISSUE;
         if (!level.isInWorldBounds(min) || !level.isInWorldBounds(max)
                 || !level.getWorldBorder().isWithinBounds(min) || !level.getWorldBorder().isWithinBounds(max)
                 || !level.hasChunksAt(min, max)) {
