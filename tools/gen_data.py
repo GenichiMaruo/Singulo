@@ -1969,7 +1969,8 @@ def models():
                 continue
             if iid in CUSTOM:
                 continue                                   # logistics_content.models が書く
-            st = stage_of(name)
+            # 回収機は段階4の装置だが、筐体は隣に並ぶ加速器コントローラーに揃える。
+            st = stage_of('加速器コントローラー' if iid == 'strange_matter_collector' else name)
             import shapes
             skin = CONTROLLER_SKINS.get(iid)
             for state in ('', '_on'):
@@ -2470,6 +2471,8 @@ def art_textures():
     art16.save(art16.inner(), tb / 'machine_inner.png')
     for name, (iid, _, kind) in MOD.items():
         if kind == 'machine' and iid not in CABLES and iid not in CUSTOM:
+            if iid == 'strange_matter_collector':
+                continue  # accelerator_assets が専用の正面と捕集槽のアニメーションを生成する
             for on in (False, True):
                 sheet, frames = art16.machine_front(iid, stage_of(name), on)
                 path = tb / f'{iid}_front{"_on" if on else ""}.png'

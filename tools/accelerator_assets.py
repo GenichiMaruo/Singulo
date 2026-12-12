@@ -3,7 +3,7 @@ import json
 import math
 import random
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw
 
 SEGMENTS = ('north', 'east', 'south', 'west',
             'north_west', 'north_east', 'south_east', 'south_west')
@@ -86,6 +86,59 @@ def write_json(path, value):
     path.write_text(json.dumps(value, indent=2) + '\n', encoding='utf-8')
 
 
+COLLECTOR_FRAMES = 12
+
+
+def collector_panel(size, frame=None):
+    """Use the controller bezel and status lamp, with a violet trap inside its window."""
+    import art
+    import art16
+    on = frame is not None
+    if size == 16:
+        image = art16.front_frame('accelerator_controller', 2, on)
+    else:
+        image = art.machine_front('accelerator_controller', 2, on)
+    draw = ImageDraw.Draw(image)
+    scale = size // 16
+    phase = math.tau * (frame or 0) / COLLECTOR_FRAMES
+    draw.rectangle((4 * scale, 4 * scale, 12 * scale - 1, 12 * scale - 1), fill=(23, 21, 45))
+    draw.rectangle((6 * scale, 4 * scale, 10 * scale - 1, 5 * scale - 1),
+                   fill=(159, 245, 255) if on else (88, 127, 156))
+
+    # Bright meniscus over dark, faceted condensate. Above it two streams converge
+    # with a half-cycle offset. The shell stays stationary between frames.
+    for x in range(4 * scale, 12 * scale):
+        u = (x + .5) / scale - 8
+        level = 8.5 + .6 * math.cos(phase + u * .85) if on else 10.5
+        y = round((level - .8 * (abs(u) / 4) ** 4) * scale)
+        for v in range(y, 12 * scale):
+            facet = (x // scale + v // scale * 3) % 5
+            color = (66 + 7 * facet, 36 + 4 * facet, 103 + 12 * facet)
+            if v == y:
+                color = (231, 181, 255) if on else (181, 123, 226)
+            elif v < y + 2 * scale:
+                color = (161, 90, 226) if on else (106, 64, 159)
+            draw.point((x, v), fill=color)
+    if on:
+        for sign in (-1, 1):
+            t = (phase / math.tau + (.5 if sign > 0 else 0)) % 1
+            x = round((7.5 + sign * (2.5 - 2 * t)) * scale)
+            y = round((5 + t * 3) * scale)
+            draw.rectangle((x, y, x + scale - 1, y + scale - 1), fill=(222, 172, 255))
+            draw.point((x, y - 1), fill=(127, 88, 192))
+    return image
+
+
+def collector_textures(root, size):
+    collector_panel(size).save(root / 'strange_matter_collector_front.png')
+    sheet = Image.new('RGBA', (size, size * COLLECTOR_FRAMES))
+    for i in range(COLLECTOR_FRAMES):
+        sheet.paste(collector_panel(size, i), (0, i * size))
+    sheet.save(root / 'strange_matter_collector_front_on.png')
+    write_json(root / 'strange_matter_collector_front_on.png.mcmeta',
+               {'animation': {'frametime': 4, 'interpolate': True}})
+
+
 def models(assets):
     for part in PARTS:
         variants = {'segment=none': {'model': f'singulo:block/{part}'}}
@@ -104,6 +157,7 @@ def models(assets):
 
 def textures(block_root, size):
     block_root.mkdir(parents=True, exist_ok=True)
+    collector_textures(block_root, size)
     pulse_texture(block_root.parent / 'misc', size * 2, max(8, size // 2))
     for part in PARTS:
         magnet = part == 'accelerator_focusing_magnet'
