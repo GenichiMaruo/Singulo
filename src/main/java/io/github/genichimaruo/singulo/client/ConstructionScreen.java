@@ -1,11 +1,14 @@
 package io.github.genichimaruo.singulo.client;
 
+import io.github.genichimaruo.singulo.construction.BlueprintEdit;
 import io.github.genichimaruo.singulo.construction.ConstructionBlueprintItem;
+import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Mode;
 import io.github.genichimaruo.singulo.construction.ConstructionMenu;
 import io.github.genichimaruo.singulo.construction.ConstructionRoster;
 import io.github.genichimaruo.singulo.construction.ConstructionRoster.Worker;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Status;
+import io.github.genichimaruo.singulo.machine.GuiFrame;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
@@ -23,10 +26,48 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
     private int scroll, projectedOffset;
     private boolean projectedClearance, projectedExcavation, projectedApproach;
     private ItemStack projected = ItemStack.EMPTY;
+    private final BlueprintEditorPopup editor;
+    private final ConstructionReportPopup report;
+    private static final int REPORT = 1;
 
     public ConstructionScreen(ConstructionMenu menu, Inventory inv, Component title) {
         super(menu, inv, title, ConstructionMenu.WIDTH, ConstructionMenu.HEIGHT);
         skin = GuiSkin.android(0x32D6DE);
+        editor = new BlueprintEditorPopup(menu);
+        report = new ConstructionReportPopup(menu);
+    }
+
+    @Override
+    protected List<Popup> popups() { return List.of(editor.window, report.window); }
+
+    @Override
+    protected boolean railUsed(int row) { return row == GuiFrame.RAIL_SETTINGS || row == REPORT; }
+
+    @Override
+    protected boolean railConnected(int row) { return row == REPORT ? report.window.open : editor.window.open; }
+
+    @Override
+    protected void drawRail(GuiGraphics g, int row, int x, int y, boolean hover) {
+        if (row == REPORT) {
+            Panel.icon(g, x + 3, y + 3, Panel.Icon.BOX, report.window.open || hover ? skin.accent() : skin.text());
+            return;
+        }
+        Panel.gearIcon(g, x + 2, y + 2, !previewing() ? skin.dim() : editor.window.open || hover ? skin.accent() : skin.text());
+    }
+
+    @Override
+    protected Component railTooltip(int row) { return label(row == REPORT ? "report" : previewing() ? "edit" : "edit_hint"); }
+
+    @Override
+    protected boolean clickRail(int row, int button) {
+        if (button == 0 && row == REPORT) {
+            editor.close();
+            report.window.open = !report.window.open;
+        } else if (button == 0 && previewing()) {
+            report.window.open = false;
+            editor.toggle(font);
+        }
+        return true;
     }
 
     private Status phase() {
@@ -38,6 +79,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
     }
 
     private boolean running() { return menu.value(7) != 0; }
+    private Mode mode() { return Mode.values()[Math.clamp(menu.value(ConstructionMenu.MODE), 0, Mode.values().length - 1)]; }
     private boolean clearSite() { return menu.value(ConstructionMenu.CLEAR_ENABLED) != 0; }
     private boolean excavating() { return menu.value(ConstructionMenu.EXCAVATING) != 0; }
 
@@ -70,17 +112,18 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
     private long selected() { return menu.roster().workers().stream().filter(Worker::selected).count(); }
 
     private int primary() {
+        if (!running() && mode() == Mode.SALVAGE) return ConstructionMenu.START_SALVAGE;
         return !running() ? ConstructionMenu.START : phase() == Status.PAUSED ? ConstructionMenu.RESUME : ConstructionMenu.PAUSE;
     }
 
     private boolean enabled(int action) {
         return switch (action) {
-            case ConstructionMenu.START, ConstructionMenu.RESUME -> menu.getSlot(0).hasItem() && !needsSiteWork()
+            case ConstructionMenu.START_SALVAGE, ConstructionMenu.START, ConstructionMenu.RESUME -> menu.getSlot(0).hasItem() && !needsSiteWork()
                     && phase() != Status.FINISHED && phase() != Status.BLOCKED && phase() != Status.MANUAL
                     && (menu.roster().automatic() || selected() > 0);
             case ConstructionMenu.PAUSE -> phase() != Status.RETURNING;
             case ConstructionMenu.CANCEL -> running();
-            case ConstructionMenu.CLEAR, ConstructionMenu.EXCAVATE -> previewing();
+            case ConstructionMenu.CLEAR, ConstructionMenu.EXCAVATE -> previewing() && mode() == Mode.BUILD;
             case ConstructionMenu.AUTO -> editable() && !menu.roster().automatic();
             case ConstructionMenu.SELECT -> editable() && menu.roster().automatic();
             case ConstructionMenu.LEFT -> previewing() && menu.value(ConstructionMenu.OFFSET) > menu.value(ConstructionMenu.MIN_OFFSET);
@@ -115,6 +158,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
     @Override
     protected void containerTick() {
         super.containerTick();
+        if (!previewing()) editor.close();
         updateProjection();
     }
 
@@ -151,7 +195,11 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
         var state = on ? Panel.Press.ON : !enabled(action) ? Panel.Press.DISABLED
                 : isHovering(x, y, width, 16, mx, my) ? Panel.Press.HOVER : Panel.Press.NORMAL;
         Panel.labelButton(g, font, skin, leftPos + x, topPos + y, width, 16, label(key), state);
-        if (mode || action == ConstructionMenu.PAUSE || action == ConstructionMenu.CANCEL && running()) {
+        if (action == ConstructionMenu.START_SALVAGE) {
+            area(x, y, width, 16, List.of(label("salvage_hint"), clearCount()));
+        } else if (action == ConstructionMenu.START && mode() == Mode.REPAIR) {
+            area(x, y, width, 16, List.of(label("repair_hint")));
+        } else if (mode || action == ConstructionMenu.PAUSE || action == ConstructionMenu.CANCEL && running()) {
             area(x, y, width, 16, List.of(label(key + "_hint")));
         }
         else if (action == ConstructionMenu.CLEAR || action == ConstructionMenu.START && (clearSite() || needsSiteWork())) {
@@ -206,7 +254,8 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
             else if (chosen) Panel.statusGlyph(g, x + LIST_W - 14, ry + 3, Panel.Status.RUN, GuiSkin.OK);
             else if (canPick) Panel.plusIcon(g, x + LIST_W - 14, ry + 3, 0xFFE9EDF0);
             area(LIST_X, ry - topPos, LIST_W, ROW_HEIGHT, List.of(fullName,
-                    label(menu.roster().automatic() ? "auto_hint" : "select_hint")));
+                    worker.assigned() ? label("task_" + ConstructionStationBlockEntity.Action.values()[worker.action()]
+                            .name().toLowerCase(java.util.Locale.ROOT)) : label(menu.roster().automatic() ? "auto_hint" : "select_hint")));
         }
         if (workers.size() > ROWS) {
             int length = Math.max(4, ROWS * height / workers.size());
@@ -229,8 +278,9 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
         area(9, 25, 7, 57, Panel.energyLines(menu.value(1), cap));
         var card = menu.getSlot(0).getItem();
         var name = card.isEmpty() ? Component.translatable("item.singulo.construction_blueprint") : ConstructionBlueprintItem.description(card);
-        AndroidStationScreen.fit(g, font, name, leftPos + 43, topPos + 24, 83, skin.text());
-        area(43, 23, 83, 11, List.of(name));
+        var custom = card.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
+        AndroidStationScreen.fit(g, font, custom == null ? name : custom, leftPos + 43, topPos + 24, 83, skin.text());
+        area(43, 23, 83, 11, custom == null ? List.of(name) : List.of(custom, name));
         var details = new ArrayList<Component>();
         details.add(statusText());
         if (needsSiteWork()) details.add(label(phase() == Status.NEEDS_DIG ? "excavate_hint" : "clear_hint"));
@@ -267,31 +317,73 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
         } else if (menu.value(3) > 0) {
             stat(g, 22, 51, Panel.Icon.RANGE, skin.ink(Panel.GLOW), (menu.value(2) + 1) + "/" + menu.value(3), skin.text(), details);
         }
-        if (menu.value(3) > 0) {
+        if (previewing()) {
+            Panel.labelButton(g, font, skin, leftPos + 77, topPos + SHIFT_Y, 48, SHIFT_H, label("rotate"),
+                    isHovering(77, SHIFT_Y, 48, SHIFT_H, mx, my) ? Panel.Press.HOVER : Panel.Press.NORMAL);
+            area(77, SHIFT_Y, 48, SHIFT_H, List.of(label("transform_hint")));
+        } else if (menu.value(3) > 0) {
             var progress = Component.literal(menu.value(5) + " / " + menu.value(6));
             AndroidStationScreen.fitCentered(g, font, progress, leftPos + 76, topPos + 51, 49, skin.text());
             area(76, 50, 49, 11, details);
         }
-        button(g, mx, my, 21, ACTION_Y, 59, primary(), !running() ? "start" : phase() == Status.PAUSED ? "resume" : "pause");
-        if (previewing()) button(g, mx, my, 83, ACTION_Y, 42, ConstructionMenu.CLEAR, clearanceLabel());
+        String start = switch (mode()) {
+            case BUILD -> "start";
+            case REPAIR -> "start_repair";
+            case SALVAGE -> "start_salvage";
+        };
+        button(g, mx, my, 21, ACTION_Y, 59, primary(), !running() ? start : phase() == Status.PAUSED ? "resume" : "pause");
+        if (previewing() && mode() != Mode.BUILD) {
+            Panel.labelButton(g, font, skin, leftPos + 83, topPos + ACTION_Y, 42, 16, label("build"),
+                    isHovering(83, ACTION_Y, 42, 16, mx, my) ? Panel.Press.HOVER : Panel.Press.NORMAL);
+            area(83, ACTION_Y, 42, 16, List.of(label("build_hint")));
+        } else if (previewing()) button(g, mx, my, 83, ACTION_Y, 42, ConstructionMenu.CLEAR, clearanceLabel());
         else button(g, mx, my, 83, ACTION_Y, 42, ConstructionMenu.CANCEL, "cancel");
         workers(g, mx, my);
         long count = !editable() ? menu.value(4) : menu.roster().automatic() ? Math.min(3, menu.roster().workers().size()) : selected();
         stat(g, 191, 91, Panel.Icon.PERSON, skin.ink(Panel.GLOW), count + "/3", skin.text(),
                 List.of(label("workers"), label(menu.roster().automatic() ? "auto_hint" : "select_hint")));
         Panel.icon(g, leftPos + 10, topPos + 91, Panel.Icon.BOX, skin.ink(Panel.GLOW));
-        AndroidStationScreen.fit(g, font, label("parts"), leftPos + 21, topPos + 91, 162, skin.text());
-        area(9, 90, 175, 11, List.of(label("parts_hint")));
+        AndroidStationScreen.fit(g, font, label("report"), leftPos + 21, topPos + 91, 106, skin.text());
+        if (menu.value(6) > 0) AndroidStationScreen.fitCentered(g, font,
+                Component.literal(Math.clamp(100 * menu.value(5) / menu.value(6), 0, 100) + "%"),
+                leftPos + 133, topPos + 91, 48, skin.text());
+        area(9, 90, 175, 11, List.of(label("report"), label("parts_hint")));
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float dt) {
         super.render(g, mouseX, mouseY, dt);
+        editor.render(g, font, skin, leftPos, topPos, width, height, mouseX, mouseY, dt);
+        report.render(g, font, skin, leftPos, topPos, width, height, mouseX, mouseY);
+        if (overPopup(mouseX, mouseY)) return;
         if (!renderFrameTooltips(g, mouseX, mouseY) && !renderStatTooltips(g, mouseX, mouseY)) renderTooltip(g, mouseX, mouseY);
     }
 
     @Override
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        return editor.keyPressed(key, scanCode, modifiers) || super.keyPressed(key, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean charTyped(char ch, int modifiers) {
+        return editor.charTyped(ch, modifiers) || super.charTyped(ch, modifiers);
+    }
+
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        return report.window.drag(leftPos, topPos, mx, my) || editor.window.drag(leftPos, topPos, mx, my)
+                || super.mouseDragged(mx, my, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        return report.window.release() || editor.window.release() || super.mouseReleased(mx, my, button);
+    }
+
+    @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+        if (report.scroll(mx, my, dy)) return true;
+        if (overPopup(mx, my)) return true;
         if (isHovering(LIST_X, LIST_Y, LIST_W, ROWS * ROW_HEIGHT, mx, my)) {
             scroll = Math.clamp(scroll - (int) Math.signum(dy), 0, Math.max(0, menu.roster().workers().size() - ROWS));
             return true;
@@ -301,7 +393,17 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        if (report.click(mx, my, button) || editor.click(mx, my, button)) return true;
         if (button == 0) {
+            if (isHovering(9, 90, 175, 11, mx, my)) return clickRail(REPORT, button);
+            if (previewing() && isHovering(77, SHIFT_Y, 48, SHIFT_H, mx, my)) {
+                PacketDistributor.sendToServer(new BlueprintEdit(menu.containerId, BlueprintEdit.ROTATE, ""));
+                return true;
+            }
+            if (previewing() && mode() != Mode.BUILD && isHovering(83, ACTION_Y, 42, 16, mx, my)) {
+                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ConstructionMenu.BUILD);
+                return true;
+            }
             int action = -1;
             if (isHovering(21, ACTION_Y, 59, 16, mx, my)) action = primary();
             if (isHovering(83, ACTION_Y, 42, 16, mx, my)) {
