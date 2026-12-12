@@ -463,11 +463,14 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
     private void preview(GuiGraphics g, int mx, int my) {
         int x = leftPos + MAP_X, y = topPos + MAP_Y;
         Panel.inset(g, skin, x, y, MAP_W, MAP_H, SCREEN);
-        for (int dx : new int[]{0, MAP_W - 9}) for (int dz : new int[]{0, MAP_H - 9}) {
-            int u = x + dx + 3, v = y + dz + 3;
-            int edge = dx == 0 ? u : u + 5, top = dz == 0 ? v : v + 5;
-            g.fill(u, top, u + 6, top + 1, skin.accent());
-            g.fill(edge, v, edge + 1, v + 6, skin.accent());
+        final int inset = 3, length = 6;
+        for (int u : new int[]{x + inset, x + MAP_W - inset - length}) {
+            for (int v : new int[]{y + inset, y + MAP_H - inset - length}) {
+                int edge = u == x + inset ? u : u + length - 1;
+                int top = v == y + inset ? v : v + length - 1;
+                g.fill(u, top, u + length, top + 1, skin.accent());
+                g.fill(edge, v, edge + 1, v + length, skin.accent());
+            }
         }
         if (slice == null) {
             Panel.ghost(g, x + 44, y + 28, "construction_blueprint");
