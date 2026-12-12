@@ -10,8 +10,12 @@ import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -22,6 +26,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -122,6 +127,61 @@ public final class ConstructionBatchGameTests {
 
     private static int carried(RuinAndroid worker) {
         return worker.constructionCargo().stream().mapToInt(ItemStack::getCount).sum();
+    }
+
+    private static Map<UUID, Map<Block, Integer>> batches(ConstructionZones zones, List<RuinAndroid> crew,
+                                                         List<BlockPos> positions, Map<Block, Integer> stock) {
+        var loads = new LinkedHashMap<UUID, Map<Block, Integer>>();
+        for (var worker : crew) {
+            var items = new HashMap<Block, Integer>();
+            for (var stack : worker.constructionCargo()) ConstructionMaterials.count(items, stack);
+            loads.put(worker.getUUID(), items);
+        }
+        return zones.divide(zones.uncovered(positions, loads, new HashMap<>(stock)), crew);
+    }
+
+    /** 2体は上段のガラスを携行済み。下段の石が届いたら3体が並行して作業できるようにする。 */
+    @GameTest(template = "huge", batch = "construction_batches")
+    public static void upperCargoDoesNotLeaveOneGuardBuildingTheEntireFirstLayer(GameTestHelper h) {
+        var owner = new UUID(0xBA7D, h.absolutePos(STATION).asLong());
+        h.setBlock(STATION, SinguloBlocks.CONSTRUCTION_STATION.get());
+        ConstructionStationBlockEntity be = h.getBlockEntity(STATION);
+        be.setOwner(owner);
+        var crew = List.of(waitingGuard(h, owner, HOME), waitingGuard(h, owner, HOME.east()),
+                waitingGuard(h, owner, HOME.east(5)));
+        for (var worker : crew) h.assertTrue(worker.assignConstruction(be.getBlockPos()), "Could not assign crew");
+        for (var worker : crew.subList(0, 2)) {
+            h.assertTrue(worker.loadConstruction(List.of(new ItemStack(Blocks.GLASS, 6))), "Could not preload upper layer");
+        }
+        var blocks = new HashMap<BlockPos, BlockState>();
+        for (int x = 0; x < 6; x++) {
+            blocks.put(new BlockPos(x, 0, 0), Blocks.STONE.defaultBlockState());
+            for (int z = 0; z < 3; z++) blocks.put(new BlockPos(x, 1, z), Blocks.GLASS.defaultBlockState());
+        }
+        var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+        card.set(SinguloComponents.CONSTRUCTION_KIND.get(), "recorded");
+        card.set(SinguloComponents.CONSTRUCTION_RECORD.get(), new RecordedStructure(6, 2, 3, Direction.SOUTH, blocks));
+        var plan = new ConstructionPlan(be.getBlockPos(), Direction.SOUTH, card);
+        var zones = new ConstructionZones(plan, crew.stream().map(RuinAndroid::getUUID).toList());
+        var positions = new ArrayList<>(plan.parts(0));
+        positions.addAll(plan.parts(1));
+        var a = crew.getFirst().getUUID();
+        var b = crew.get(1).getUUID();
+        var c = crew.getLast().getUUID();
+        var two = Map.of(Blocks.STONE, 2);
+        var first = batches(zones, crew, positions, Map.of(Blocks.STONE, 6, Blocks.GLASS, 6));
+        h.assertTrue(first.equals(Map.of(a, two, b, two, c, Map.of(Blocks.STONE, 2, Blocks.GLASS, 6))),
+                "Expected two stone and six glass blocks per worker including carried parts " + first);
+        h.assertTrue(carried(crew.getFirst()) == 6 && carried(crew.get(1)) == 6 && carried(crew.getLast()) == 0,
+                "Planning modified inventory");
+
+        // 1体だけ受け取った直後に再見積もり。手持ちの石は今の段、ガラスは上段にだけ数える。
+        h.assertTrue(crew.getFirst().loadConstruction(List.of(new ItemStack(Blocks.STONE, 2))), "Cannot load stones");
+        var next = batches(zones, crew, positions, Map.of(Blocks.STONE, 4, Blocks.GLASS, 6));
+        h.assertTrue(next.equals(Map.of(b, two, c, Map.of(Blocks.STONE, 2, Blocks.GLASS, 6))),
+                "Did not account for the first pickup when recomputing " + next);
+        crew.forEach(RuinAndroid::clearConstruction);
+        h.succeed();
     }
 
     @GameTest(template = "huge", batch = "construction_batches", timeoutTicks = 650)

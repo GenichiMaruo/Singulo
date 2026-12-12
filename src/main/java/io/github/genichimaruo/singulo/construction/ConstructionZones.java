@@ -22,6 +22,8 @@ final class ConstructionZones {
     private final ConstructionPlan plan;
     private final List<UUID> crew;
     private final Map<BlockPos, UUID> zones = new HashMap<>();
+    /** 今回の補給見積もりで、手荷物だけで施工できる数。受け取りのたびに全員分を引き直す。 */
+    private final Map<Integer, Map<UUID, Integer>> carriedByLayer = new HashMap<>();
 
     ConstructionZones(ConstructionPlan plan, Collection<UUID> workers) {
         this.plan = plan;
@@ -45,6 +47,7 @@ final class ConstructionZones {
 
     /** 先に担当者の手持ちを引き当て、余っている分は隣の区域にも回す。 */
     List<BlockPos> uncovered(List<BlockPos> positions, Map<UUID, Map<Block, Integer>> cargo, Map<Block, Integer> stock) {
+        carriedByLayer.clear();
         var held = new LinkedHashMap<UUID, Map<Block, Integer>>();
         cargo.forEach((id, items) -> held.put(id, new HashMap<>(items)));
         var open = new ArrayList<BlockPos>();
@@ -54,14 +57,14 @@ final class ConstructionZones {
             var unassigned = new ArrayList<BlockPos>();
             while (start < positions.size() && positions.get(start).getY() == y) {
                 var pos = positions.get(start++);
-                var own = held.get(zones.get(pos));
-                if (own == null || !use(own, part(pos))) unassigned.add(pos);
+                var owner = zones.get(pos);
+                if (!assignHeld(held, owner, y, part(pos))) unassigned.add(pos);
             }
             for (var pos : unassigned) {
                 var block = part(pos);
                 boolean carried = false;
-                for (var items : held.values()) {
-                    if (use(items, block)) {
+                for (var worker : held.keySet()) {
+                    if (assignHeld(held, worker, y, block)) {
                         carried = true;
                         break;
                     }
@@ -70,6 +73,13 @@ final class ConstructionZones {
             }
         }
         return open;
+    }
+
+    private boolean assignHeld(Map<UUID, Map<Block, Integer>> held, UUID worker, int y, Block block) {
+        var items = held.get(worker);
+        if (items == null || !use(items, block)) return false;
+        carriedByLayer.computeIfAbsent(y, ignored -> new HashMap<>()).merge(worker, 1, Integer::sum);
+        return true;
     }
 
     private static boolean use(Map<Block, Integer> items, Block block) {
@@ -96,17 +106,24 @@ final class ConstructionZones {
         return batch;
     }
 
-    /** 現在の段から順に、持てる人へまとめて割り振る。試算中はインベントリを変更しない。 */
+    /** 段ごとの作業数を先に均し、同数なら総携行数と担当区域で決める。上段の荷物で今の仕事を偏らせない。 */
     Map<UUID, Map<Block, Integer>> divide(List<BlockPos> need, Collection<RuinAndroid> workers) {
         var packs = new ArrayList<Pack>();
         workers.forEach(a -> packs.add(new Pack(a)));
         var batches = new LinkedHashMap<UUID, Map<Block, Integer>>();
+        int y = Integer.MIN_VALUE;
         for (var pos : need) {
+            if (pos.getY() != y) {
+                y = pos.getY();
+                var carried = carriedByLayer.getOrDefault(y, Map.of());
+                for (var pack : packs) pack.onLayer = carried.getOrDefault(pack.id, 0);
+            }
             Block block = part(pos);
             Pack best = null;
             for (var pack : packs) {
                 if (!pack.fits(block)) continue;
-                if (best == null || pack.count < best.count || pack.count == best.count && owns(pack.id, pos)) best = pack;
+                if (best == null || pack.onLayer < best.onLayer || pack.onLayer == best.onLayer
+                        && (pack.count < best.count || pack.count == best.count && owns(pack.id, pos))) best = pack;
             }
             // 飛ばすと、持ち切れない中間の部材を置く前に手前の部材で枠が埋まってしまう。
             if (best == null) break;
@@ -123,7 +140,7 @@ final class ConstructionZones {
         final Map<Block, Integer> batch = new LinkedHashMap<>();
         final Map<Block, Integer> room = new HashMap<>();
         final int initial;
-        int slots, count;
+        int slots, count, onLayer;
 
         Pack(RuinAndroid worker) {
             this.worker = worker;
@@ -147,6 +164,7 @@ final class ConstructionZones {
                 left = new ItemStack(block).getMaxStackSize();
             }
             room.put(block, left - 1);
+            onLayer++;
             count++;
             batch.merge(block, 1, Integer::sum);
         }
