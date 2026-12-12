@@ -32,7 +32,7 @@ final class ConstructionClearance {
     private final Map<BlockPos, BlockPos> towers = new HashMap<>();
     private final Map<BlockPos, Integer> towerCounts = new LinkedHashMap<>();
     @Nullable private BlockPos excludedExample;
-    private boolean enabled, excavating;
+    private boolean enabled, excavating, salvage;
     private int excluded;
 
     boolean enabled() { return enabled; }
@@ -74,6 +74,7 @@ final class ConstructionClearance {
     void reset() {
         enabled = false;
         excavating = false;
+        salvage = false;
         pending.clear();
         shaft.clear();
         towers.clear();
@@ -92,6 +93,19 @@ final class ConstructionClearance {
             if (plan.needsApproach(level)) collect(level, plan, BlockPos.betweenClosed(plan.approach, plan.approach.above()));
             queueShaft(plan);
         }
+    }
+
+    /** 解体は整地と逆に、選択時に設計図と一致していた回収可能な部材に限定する。 */
+    void selectSalvage(ServerLevel level, ConstructionPlan plan) {
+        reset();
+        enabled = salvage = true;
+        plan.layout.forEach((p, wanted) -> {
+            if (wanted.isAir() || level.isEmptyBlock(p)) return;
+            var state = level.getBlockState(p);
+            if (!plan.manual(p) && plan.matches(level, p)
+                    && ConstructionRemoval.eligible(level, p, state, this::rememberTower)) pending.put(p, state);
+            else if (excluded++ == 0) excludedExample = p;
+        });
     }
 
     private void collect(ServerLevel level, ConstructionPlan plan, Iterable<BlockPos> volume) {
@@ -122,7 +136,9 @@ final class ConstructionClearance {
     }
 
     /** 柵の接続など隣の撤去で変わる形だけ追従する。別の建材や向きに変わっていれば触れない。 */
-    private static boolean unchanged(ServerLevel level, ConstructionPlan plan, BlockPos pos, BlockState saved, BlockState now) {
+    private boolean unchanged(ServerLevel level, ConstructionPlan plan, BlockPos pos, BlockState saved, BlockState now) {
+        if (salvage) return plan.part(pos) != null && !plan.manual(pos) && plan.matches(level, pos)
+                && (saved == now || RecordedStructure.ordinaryMaterial(saved) && RecordedStructure.matches(saved, now));
         return !plan.manual(pos) && (saved == now || RecordedStructure.ordinaryMaterial(saved)
                 && RecordedStructure.matches(saved, now) && (plan.part(pos) == null || !plan.matches(level, pos)));
     }
@@ -152,6 +168,7 @@ final class ConstructionClearance {
     void save(CompoundTag tag) {
         if (!enabled) return;
         tag.putBoolean("excavating", excavating);
+        tag.putBoolean("salvage", salvage);
         tag.putInt("clearanceExcluded", excluded);
         var list = new ListTag();
         pending.forEach((pos, state) -> {
@@ -170,6 +187,7 @@ final class ConstructionClearance {
         if (!tag.contains("clearance", Tag.TAG_LIST)) return;
         enabled = true;
         excavating = tag.getBoolean("excavating");
+        salvage = tag.getBoolean("salvage");
         var min = excavating ? plan.low : plan.low.offset(1, 0, 1);
         var max = excavating ? plan.high.above(2) : plan.high.offset(-1, 0, -1);
         var blocks = registries.lookupOrThrow(Registries.BLOCK);
@@ -188,7 +206,7 @@ final class ConstructionClearance {
             // 旧セーブでも撤去対象に本体が残っていれば、仮設床で未形成になった塔を再確認する。
             else if (state.is(Blueprints.controllerBlock(Blueprints.Kind.COOLING_TOWER))) rememberTower(p, p);
         }
-        excluded = Math.clamp(tag.getInt("clearanceExcluded"), 0, 32767);
+        excluded = Math.clamp(tag.getInt("clearanceExcluded"), 0, 65536);
         if (excavating) queueShaft(plan);
     }
 }

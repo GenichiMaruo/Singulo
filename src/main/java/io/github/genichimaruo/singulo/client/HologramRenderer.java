@@ -76,6 +76,7 @@ public final class HologramRenderer {
     @Nullable private static AABB shaftBounds;
     @Nullable private static AABB approachBounds;
     private static boolean clearing;
+    @Nullable private static Set<BlockPos> salvage;
     private static int constructionOffset;
     private static ItemStack automaticCard = ItemStack.EMPTY;
     @Nullable
@@ -139,8 +140,12 @@ public final class HologramRenderer {
         controller = plan.controller;
         projection = plan;
         clearing = clearSite;
-        plan.drawing().forEach(HologramRenderer::project);
-        if (clearSite) {
+        if (automatic && clearSite && level.getBlockEntity(station) instanceof ConstructionStationBlockEntity be) {
+            salvage = be.salvagePreview();
+        }
+        if (salvage == null) plan.drawing().forEach(HologramRenderer::project);
+        else for (var pos : salvage) project(pos, Blocks.AIR.defaultBlockState());
+        if (clearSite && salvage == null) {
             var volume = excavate ? plan.excavationVolume() : plan.volume();
             if (excavate) {
                 excavationBounds = AABB.of(BoundingBox.encapsulatingPositions(volume).orElseThrow());
@@ -175,6 +180,7 @@ public final class HologramRenderer {
         shaftBounds = null;
         approachBounds = null;
         clearing = false;
+        salvage = null;
         controller = null;
         kind = null;
         world = null;
@@ -303,7 +309,7 @@ public final class HologramRenderer {
                 return;
             }
             // 移動や整地のボタンを押してすぐ閉じたときも、後から届くサーバー側の範囲に合わせる。
-            if (!(mc.screen instanceof ConstructionScreen) && (constructionOffset != be.offset()
+            if (salvage != be.salvagePreview() || !(mc.screen instanceof ConstructionScreen) && (constructionOffset != be.offset()
                     || clearing != be.clearanceEnabled() || (excavationBounds != null) != be.excavating()
                     || (approachBounds != null) != be.openingApproach())) {
                 preview(constructionStation, automaticCard, be.offset(), true, be.clearanceEnabled(), be.excavating(), be.openingApproach());
@@ -322,7 +328,7 @@ public final class HologramRenderer {
             lined += chunk.lined.size();
         }
         if (complete && (panelSet.isEmpty() || constructionStation != null)) {
-            mc.player.displayClientMessage(Component.translatable("holo.singulo.complete"), true);
+            if (salvage == null) mc.player.displayClientMessage(Component.translatable("holo.singulo.complete"), true);
             clear();
             return;
         }

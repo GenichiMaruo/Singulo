@@ -28,9 +28,12 @@ public class ConstructionMenu extends BlockEntityMenu {
     public static final int OFFSET = 13 + 2 * 18, MIN_OFFSET = OFFSET + 1, MAX_OFFSET = OFFSET + 2;
     public static final int CLEAR_ENABLED = OFFSET + 3, TO_REMOVE = OFFSET + 4, EXCLUDED = OFFSET + 5;
     public static final int EXCAVATING = OFFSET + 6, EXAMPLE_X = OFFSET + 7, EXAMPLE_Y = OFFSET + 8;
-    public static final int EXAMPLE_Z = OFFSET + 9, OPENING_APPROACH = OFFSET + 10, MANUAL_BLOCK = OFFSET + 11, DATA = OFFSET + 12;
+    public static final int EXAMPLE_Z = OFFSET + 9, OPENING_APPROACH = OFFSET + 10, MANUAL_BLOCK = OFFSET + 11;
+    public static final int MODE = OFFSET + 12, ETA = OFFSET + 13, DATA = OFFSET + 14;
     public static final int CANCEL = 0, START = 1, PAUSE = 2, RESUME = 3, AUTO = 4, SELECT = 5, LEFT = 6, RIGHT = 7;
     public static final int CLEAR = 8, EXCAVATE = 9;
+    public static final int BUILD = 10, REPAIR = 11, SALVAGE = 12, PREV = 13, NEXT = 14, START_SALVAGE = 15;
+    private int page;
     private final SyncedInts data;
     private final BlockPos pos;
     private final Player viewer;
@@ -41,7 +44,7 @@ public class ConstructionMenu extends BlockEntityMenu {
         super(SinguloMenus.CONSTRUCTION_STATION.get(), id, inv, pos);
         this.pos = pos;
         viewer = inv.player;
-        roster = new ConstructionRoster(id, true, List.of());
+        roster = new ConstructionRoster(id, true, List.of(), 0, 1, List.of());
         this.data = data;
         addDataSlots(data);
         int x = GuiFrame.inventoryX(WIDTH);
@@ -98,14 +101,20 @@ public class ConstructionMenu extends BlockEntityMenu {
         var workers = new TreeMap<UUID, Worker>();
         for (var a : be.candidates()) {
             UUID id = a.getUUID();
-            workers.put(id, new Worker(id, a.nickname(), a.accent(), selected.contains(id), pos.equals(a.constructionStation())));
+            workers.put(id, new Worker(id, a.nickname(), a.accent(), selected.contains(id), pos.equals(a.constructionStation()),
+                    be.action(id).ordinal()));
         }
         // 離れた個体も選択を解除できる。再び近づけば同じ行に本名が戻る。
         for (UUID id : selected) {
             workers.computeIfAbsent(id, key -> new Worker(key,
-                    Component.translatable("gui.singulo.work_console.worker.away"), 0x8A949E, true, false));
+                    Component.translatable("gui.singulo.work_console.worker.away"), 0x8A949E, true, false, 0));
         }
-        return new ConstructionRoster(containerId, be.automatic(), List.copyOf(workers.values()));
+        var rows = be.materialReport();
+        int pages = Math.max(1, Math.ceilDiv(rows.size(), ConstructionRoster.PAGE_SIZE));
+        page = Math.clamp(page, 0, pages - 1);
+        int first = page * ConstructionRoster.PAGE_SIZE;
+        return new ConstructionRoster(containerId, be.automatic(), List.copyOf(workers.values()), page, pages,
+                List.copyOf(rows.subList(first, Math.min(first + ConstructionRoster.PAGE_SIZE, rows.size()))));
     }
 
     @Override
@@ -121,7 +130,17 @@ public class ConstructionMenu extends BlockEntityMenu {
                 || !(ownerEntity() instanceof ConstructionStationBlockEntity be)) return false;
         nextRefresh = 0;
         return switch (button) {
-            case START -> be.start();
+            case START -> be.mode() != ConstructionStationBlockEntity.Mode.SALVAGE && be.start();
+            case START_SALVAGE -> be.mode() == ConstructionStationBlockEntity.Mode.SALVAGE && be.start();
+            case BUILD -> be.selectMode(ConstructionStationBlockEntity.Mode.BUILD);
+            case REPAIR -> be.selectMode(ConstructionStationBlockEntity.Mode.REPAIR);
+            case SALVAGE -> be.selectMode(ConstructionStationBlockEntity.Mode.SALVAGE);
+            case PREV, NEXT -> {
+                int next = page + (button == NEXT ? 1 : -1);
+                if (next < 0 || next >= roster.pages()) yield false;
+                page = next;
+                yield true;
+            }
             case CLEAR -> be.toggleClearance();
             case EXCAVATE -> be.toggleExcavation();
             case PAUSE -> be.pause();
