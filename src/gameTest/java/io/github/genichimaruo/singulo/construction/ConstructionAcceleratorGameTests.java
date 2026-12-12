@@ -10,6 +10,7 @@ import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -17,6 +18,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -37,6 +40,89 @@ public final class ConstructionAcceleratorGameTests {
     @GameTest(template = "accelerator", batch = "construction_accelerator", timeoutTicks = 1200)
     public static void crewResumesLastTwentyFivePartsAfterReload(GameTestHelper h) {
         build(h, true);
+    }
+
+    /** 旧版で完成済みのリング内に3体が残ったセーブ。最後の帰還には追加の電力を要しない。 */
+    @GameTest(template = "accelerator", batch = "construction_accelerator", timeoutTicks = 1000)
+    public static void elevatedRingReturnsTrappedCrewOverCompletedTrackAfterReload(GameTestHelper h) {
+        var level = h.getLevel();
+        var station = new BlockPos(20, 3, 37);
+        for (var p : BlockPos.betweenClosed(0, 0, 0, 39, 0, 41)) h.setBlock(p, Blocks.STONE);
+        for (int i = 0; i < 3; i++) h.setBlock(station.east().south(i).below(2), Blocks.STONE);
+        h.setBlock(station.east().below(), Blocks.STONE);
+        h.setBlock(station.west(), Blocks.CHEST);
+        h.setBlock(station, SinguloBlocks.CONSTRUCTION_STATION.get().defaultBlockState()
+                .setValue(ConstructionStationBlock.FACING, Direction.SOUTH));
+        ConstructionStationBlockEntity be = h.getBlockEntity(station);
+        var owner = new UUID(0xACCF, be.getBlockPos().asLong());
+        be.setOwner(owner);
+        var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+        ConstructionBlueprintItem.design(card, Blueprints.Kind.PARTICLE_ACCELERATOR, 32);
+        be.inventory().setStackInSlot(0, card);
+        var plan = new ConstructionPlan(be.getBlockPos(), Direction.NORTH, card);
+        for (var p : plan.parts(0)) level.setBlockAndUpdate(p, plan.part(p));
+        h.assertTrue(be.start() && be.energy().getEnergyStored() == 0, "Cannot prepare the unpowered return");
+        for (var p : plan.floor(-1)) {
+            h.assertTrue(be.layScaffold(level, p.immutable(), false), "Could not restore old foundation at " + p);
+        }
+        // 正面の足場は石に置き換えられたが、旧セーブでは座標だけが自前の床として残っている。
+        var replaced = plan.approach.below();
+        h.assertTrue(be.layScaffold(level, replaced, false), "Could not prepare the approach scaffold");
+        level.setBlockAndUpdate(replaced, Blocks.STONE.defaultBlockState());
+        var crew = new ArrayList<RuinAndroid>();
+        var ids = new ListTag();
+        for (var cell : List.of(station.offset(-15, 0, -4), station.offset(-15, 0, -8), station.offset(14, 0, -4))) {
+            var worker = guard(h, owner, new BlockPos(16 + crew.size(), 1, 40));
+            worker.moveTo(Vec3.atBottomCenterOf(h.absolutePos(cell)), 0, 0);
+            h.assertTrue(worker.assignConstruction(be.getBlockPos()), "Could not assign the returning crew");
+            ids.add(NbtUtils.createUUID(worker.getUUID()));
+            crew.add(worker);
+        }
+        var registries = level.registryAccess();
+        var saved = be.saveWithoutMetadata(registries);
+        h.assertTrue(java.util.Arrays.stream(saved.getLongArray("floor")).anyMatch(p -> p == replaced.asLong()),
+                "Old save is missing the replaced scaffold position");
+        saved.put("crew", ids);
+        saved.putBoolean("transitioning", true);
+        be.loadWithComponents(saved, registries);
+        for (var worker : crew) worker.load(worker.saveWithoutId(new CompoundTag()));
+
+        var returned = new BitSet();
+        h.onEachTick(() -> {
+            for (int i = 0; i < crew.size(); i++) {
+                var worker = crew.get(i);
+                if (worker.blockPosition().equals(plan.shaft) && worker.getY() <= plan.shaft.getY() + 0.1) returned.set(i);
+            }
+        });
+        var scaffold = SinguloBlocks.CONSTRUCTION_SCAFFOLD.get();
+        var sequence = h.startSequence();
+        sequence.thenWaitUntil(() -> {
+            h.assertTrue(crew.stream().allMatch(a -> a.getY() >= plan.controller.getY() + 1 - 0.001),
+                    "Crew did not rise above the completed ring " + be.status());
+            for (var p : plan.floor(0)) {
+                if (!plan.drawing().containsKey(p)) h.assertTrue(be.ownsFloor(p) && level.getBlockState(p).is(scaffold),
+                        "No return deck at " + p);
+            }
+        });
+        // 最初の担当解除と同じtickに判定し、自由行動で散らばるまで待たない。
+        sequence.thenWaitUntil(() -> h.assertTrue(crew.stream().anyMatch(a -> a.constructionStation() == null),
+                "Return stalled " + be.status() + " " + crew.stream().map(a -> a.position() + " " + be.instruction(a)).toList()));
+        sequence.thenExecute(() -> {
+            var exits = crew.stream().map(RuinAndroid::blockPosition).distinct().toList();
+            h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.FINISHED && returned.cardinality() == 3
+                    && crew.stream().allMatch(a -> a.constructionStation() == null && !a.floating())
+                    && exits.size() == 3 && exits.stream().allMatch(p -> !plan.onFloor(p.atY(plan.controller.getY()), 0)
+                            && level.getBlockState(p.below()).is(Blocks.STONE)),
+                    "Crew did not reach separate safe cells " + returned + " " + crew.stream().map(RuinAndroid::position).toList());
+            h.assertTrue(level.getBlockState(replaced).is(Blocks.STONE) && level.getBlockState(plan.approach.south().below(2)).is(Blocks.STONE)
+                    && h.getBlockState(station.west()).is(Blocks.CHEST), "Return damaged the steps or the chest");
+            h.assertTrue(be.energy().getEnergyStored() == 0 && Blueprints.formedSize(level, plan.controller, plan.kind) == 32,
+                    "Return consumed power or broke the ring");
+            for (var p : BlockPos.betweenClosed(plan.low.below(), plan.high)) {
+                h.assertTrue(plan.drawing().containsKey(p) ? plan.matches(level, p) : level.isEmptyBlock(p),
+                        "Changed part or leftover floor at " + p);
+            }
+        }).thenSucceed();
     }
 
     private static void build(GameTestHelper h, boolean resume) {
