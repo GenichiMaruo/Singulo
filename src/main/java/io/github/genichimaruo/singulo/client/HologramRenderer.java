@@ -3,8 +3,14 @@ package io.github.genichimaruo.singulo.client;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.genichimaruo.singulo.construction.ConstructionPlan;
+import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity;
+import io.github.genichimaruo.singulo.construction.RecordedStructure;
+import io.github.genichimaruo.singulo.item.HoloProjectorItem;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.registry.SinguloComponents;
+import io.github.genichimaruo.singulo.registry.SinguloItems;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -23,11 +29,16 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
@@ -53,10 +64,19 @@ public final class HologramRenderer {
     }
 
     private static final AABB BLOCKED_OUTLINE = new AABB(0.02, 0.02, 0.02, 0.98, 0.98, 0.98);
+    private static final AABB OBSTACLE_OUTLINE = new AABB(-0.01, -0.01, -0.01, 1.01, 1.01, 1.01);
     private static final AABB MISSING_OUTLINE = new AABB(0.05, 0.05, 0.05, 0.95, 0.95, 0.95);
     private static final AABB PANEL_OUTLINE = new AABB(-0.09, -0.09, -0.09, 1.09, 1.09, 1.09);
     @Nullable
     private static BlockPos controller;
+    @Nullable
+    private static BlockPos constructionStation;
+    @Nullable private static ConstructionPlan projection;
+    @Nullable private static AABB excavationBounds;
+    @Nullable private static AABB shaftBounds;
+    private static boolean clearing;
+    private static int constructionOffset;
+    private static ItemStack automaticCard = ItemStack.EMPTY;
     @Nullable
     private static Blueprints.Kind kind;
     @Nullable
@@ -85,18 +105,68 @@ public final class HologramRenderer {
         var spec = io.github.genichimaruo.singulo.multiblock.Shapes.spec(k, size);
         panelSet = spec == null ? Set.of() : new HashSet<>(spec.panelSlots(controller, back));
         liningKind = spec != null && spec.acceptsLining();
-        Blueprints.layout(k, pos, back, size).forEach((cell, want) -> {
-            long key = ChunkPos.asLong(cell.getX() >> 4, cell.getZ() >> 4);
-            ProjectedChunk chunk = chunks.get(key);
-            if (chunk == null) {
-                chunk = new ProjectedChunk(cell);
-                chunks.put(key, chunk);
+        Blueprints.layout(k, pos, back, size).forEach(HologramRenderer::project);
+    }
+
+    private static void project(BlockPos cell, BlockState want) {
+        long key = ChunkPos.asLong(cell.getX() >> 4, cell.getZ() >> 4);
+        var chunk = chunks.get(key);
+        if (chunk == null) {
+            chunk = new ProjectedChunk(cell);
+            chunks.put(key, chunk);
+        }
+        chunk.add(cell, want);
+    }
+
+    /** 着工前にはコントローラーがない。代わりに設計図を使った建設ステーションに投影を結びつける。 */
+    public static void preview(BlockPos station, ItemStack card, int offset, boolean automatic) {
+        preview(station, card, offset, automatic, false, false);
+    }
+
+    static void preview(BlockPos station, ItemStack card, int offset, boolean automatic, boolean clearSite, boolean excavate) {
+        var level = Minecraft.getInstance().level;
+        if (level == null || !level.getBlockState(station).is(SinguloBlocks.CONSTRUCTION_STATION.get())) return;
+        var plan = new ConstructionPlan(station, HoloProjectorItem.backOf(level.getBlockState(station)), card, offset);
+        if (!automatic && level == world && station.equals(constructionStation) && projection != null
+                && plan.drawing().equals(projection.drawing())) {
+            clear();
+            return;
+        }
+        clear();
+        world = level;
+        controller = plan.controller;
+        projection = plan;
+        clearing = clearSite;
+        plan.drawing().forEach(HologramRenderer::project);
+        if (clearSite) {
+            var volume = excavate ? plan.excavationVolume() : plan.volume();
+            if (excavate) {
+                excavationBounds = AABB.of(BoundingBox.encapsulatingPositions(volume).orElseThrow());
+                // ステーション横の昇降路は1列だけ。建物を囲む掘削範囲とは別の枠で示す。
+                var shaft = plan.shaftVolume();
+                shaftBounds = BoundingBox.encapsulatingPositions(shaft).map(AABB::of).orElse(null);
+                for (var pos : shaft) project(pos.immutable(), Blocks.AIR.defaultBlockState());
             }
-            chunk.add(cell, want);
-        });
+            for (var pos : volume) {
+                if (plan.part(pos) == null) project(pos.immutable(), Blocks.AIR.defaultBlockState());
+            }
+        }
+        constructionStation = station.immutable();
+        constructionOffset = offset;
+        automaticCard = automatic ? card.copy() : ItemStack.EMPTY;
+    }
+
+    static void clearPreview(BlockPos station) {
+        if (!automaticCard.isEmpty() && station.equals(constructionStation)) clear();
     }
 
     public static void clear() {
+        automaticCard = ItemStack.EMPTY;
+        constructionStation = null;
+        projection = null;
+        excavationBounds = null;
+        shaftBounds = null;
+        clearing = false;
         controller = null;
         kind = null;
         world = null;
@@ -157,7 +227,10 @@ public final class HologramRenderer {
         private void check(Level level, BlockPos cell, BlockState want) {
             BlockState have = level.getBlockState(cell);
             boolean panel = panelSet.contains(cell);
-            if (Blueprints.matches(want, have, panel, liningKind)) {
+            boolean matched = projection != null && !want.isAir() ? projection.matches(level, cell)
+                    : Blueprints.matches(want, have, panel, liningKind);
+            if (matched
+                    || constructionStation != null && want.isAir() && have.is(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get())) {
                 ghosts.remove(cell);
             } else {
                 ghosts.put(cell, new Ghost(want, want.isAir() || !have.isAir()));
@@ -171,16 +244,61 @@ public final class HologramRenderer {
         }
     }
 
-    static void onRenderStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || controller == null) {
-            return;
+    /** 二点目を選ぶまでは照準に追従し、選んだ後はスキャナーに向き直っても枠を維持する。 */
+    private static void selection(RenderLevelStageEvent event, Minecraft mc) {
+        if (mc.player == null || mc.level == null) return;
+        ItemStack card = mc.player.getMainHandItem();
+        if (!card.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get()) || !card.has(SinguloComponents.CONSTRUCTION_CORNER.get())) {
+            card = mc.player.getOffhandItem();
         }
+        if (!card.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get())) return;
+        var corner = card.get(SinguloComponents.CONSTRUCTION_CORNER.get());
+        if (corner == null || !corner.dimension().equals(mc.level.dimension())) return;
+        var from = corner.pos();
+        var end = card.get(SinguloComponents.CONSTRUCTION_END.get());
+        if (end != null && !end.dimension().equals(corner.dimension())) return;
+        var to = end != null ? end.pos()
+                : mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK ? hit.getBlockPos() : from;
+        var cam = event.getCamera().getPosition();
+        if (cam.distanceToSqr(Vec3.atCenterOf(from)) > 96 * 96) return;
+        var box = AABB.encapsulatingFullBlocks(from, to);
+        boolean fits = Math.max(box.getXsize(), Math.max(box.getYsize(), box.getZsize())) <= RecordedStructure.MAX_SIDE;
+        try (var bindings = new FramebufferBindings()) {
+            var lines = BUFFERS.getBuffer(RenderType.lines());
+            LevelRenderer.renderLineBox(event.getPoseStack(), lines, box.inflate(0.01).move(cam.reverse()),
+                    fits ? 0.27F : 1, fits ? 0.95F : 0.28F, fits ? 1 : 0.16F, 1);
+            LevelRenderer.renderLineBox(event.getPoseStack(), lines, new AABB(from).inflate(0.025).move(cam.reverse()),
+                    1, 0.73F, 0.2F, 1);
+            if (end != null && !to.equals(from)) {
+                LevelRenderer.renderLineBox(event.getPoseStack(), lines, new AABB(to).inflate(0.025).move(cam.reverse()),
+                        0.4F, 1F, 0.45F, 1);
+            }
+            BUFFERS.endBatch();
+        }
+    }
+
+    static void onRenderStage(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft mc = Minecraft.getInstance();
+        selection(event, mc);
+        if (controller == null) return;
         Level level = mc.level;
         if (level == null || level != world || mc.player == null || mc.player.distanceToSqr(Vec3.atCenterOf(controller)) > 96 * 96
-                || kind == null || !level.getBlockState(controller).is(Blueprints.controllerBlock(kind))) {
+                || !(constructionStation == null ? kind != null && level.getBlockState(controller).is(Blueprints.controllerBlock(kind))
+                        : level.getBlockState(constructionStation).is(SinguloBlocks.CONSTRUCTION_STATION.get()))) {
             clear();
             return;
+        }
+        if (!automaticCard.isEmpty() && level.getBlockEntity(constructionStation) instanceof ConstructionStationBlockEntity be) {
+            if (be.active()) {
+                clear();
+                return;
+            }
+            // 移動や整地のボタンを押してすぐ閉じたときも、後から届くサーバー側の範囲に合わせる。
+            if (!(mc.screen instanceof ConstructionScreen) && (constructionOffset != be.offset()
+                    || clearing != be.clearanceEnabled() || (excavationBounds != null) != be.excavating())) {
+                preview(constructionStation, automaticCard, be.offset(), true, be.clearanceEnabled(), be.excavating());
+            }
         }
         PoseStack pose = event.getPoseStack();
         Vec3 cam = event.getCamera().getPosition();
@@ -194,7 +312,7 @@ public final class HologramRenderer {
             open += chunk.open.size();
             lined += chunk.lined.size();
         }
-        if (complete && panelSet.isEmpty()) {
+        if (complete && (panelSet.isEmpty() || constructionStation != null)) {
             mc.player.displayClientMessage(Component.translatable("holo.singulo.complete"), true);
             clear();
             return;
@@ -204,6 +322,14 @@ public final class HologramRenderer {
         float pulse = 0.55F + 0.25F * (float) Math.sin((level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(false)) * 0.15);
         // Fabulous model and line layers may bind their own targets when submitted.
         try (var bindings = new FramebufferBindings()) {
+            if (excavationBounds != null) {
+                LevelRenderer.renderLineBox(pose, BUFFERS.getBuffer(RenderType.lines()),
+                        excavationBounds.inflate(0.025).move(cam.reverse()), 1F, 0.68F, 0.1F, 1F);
+            }
+            if (shaftBounds != null) {
+                LevelRenderer.renderLineBox(pose, BUFFERS.getBuffer(RenderType.lines()),
+                        shaftBounds.inflate(0.025).move(cam.reverse()), 1F, 0.68F, 0.1F, 1F);
+            }
             if (complete) {
                 drawLinings(pose, cam, BUFFERS, pulse);
             } else {
@@ -224,7 +350,7 @@ public final class HologramRenderer {
             pose.translate(p.getX() - cam.x, p.getY() - cam.y, p.getZ() - cam.z);
             VertexConsumer lines = buffers.getBuffer(RenderType.lines());
             if (e.getValue().blocked()) {
-                LevelRenderer.renderLineBox(pose, lines, BLOCKED_OUTLINE, 1.0F, 0.3F, 0.3F, 1.0F);
+                LevelRenderer.renderLineBox(pose, lines, clearing ? OBSTACLE_OUTLINE : BLOCKED_OUTLINE, 1.0F, 0.3F, 0.3F, 1.0F);
             } else {
                 LevelRenderer.renderLineBox(pose, lines, MISSING_OUTLINE, 0.47F, 0.82F, 0.94F, pulse);
             }

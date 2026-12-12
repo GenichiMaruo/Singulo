@@ -192,6 +192,14 @@ public class ConstructionBlueprintItem extends SinguloItem {
             ConstructionScannerMenu.openController(context.getPlayer(), context.getClickedPos(), context.getHand(), kind);
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
+        if (state.getBlock() instanceof ConstructionStationBlock && context.isSecondaryUseActive()) {
+            if (level.isClientSide) {
+                int offset = level.getBlockEntity(context.getClickedPos()) instanceof ConstructionStationBlockEntity station
+                        ? station.offset() : 0;
+                io.github.genichimaruo.singulo.client.HologramRenderer.preview(context.getClickedPos(), stack, offset, false);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         return InteractionResult.PASS;
     }
 
