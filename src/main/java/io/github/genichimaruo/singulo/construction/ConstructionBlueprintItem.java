@@ -170,6 +170,16 @@ public class ConstructionBlueprintItem extends SinguloItem {
     @Override
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         var level = context.getLevel();
+        var state = level.getBlockState(context.getClickedPos());
+        if (state.getBlock() instanceof ConstructionScannerBlock) {
+            if (level instanceof ServerLevel server && context.getPlayer() != null
+                    && server.getBlockEntity(context.getClickedPos()) instanceof ConstructionScannerBlockEntity scanner) {
+                if (context.isSecondaryUseActive() || scanner.busy() || !stack.has(SinguloComponents.CONSTRUCTION_END.get())) {
+                    scanner.open(context.getPlayer());
+                } else scanner.start(server, context.getPlayer(), context.getHand());
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (context.isSecondaryUseActive()
                 && context.getPlayer() != null) {
             if (level instanceof ServerLevel server && !context.getPlayer().isSpectator()) {

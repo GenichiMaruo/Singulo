@@ -149,6 +149,9 @@ public final class SinguloBlockEntities {
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlockEntity>> ZERO_GRAVITY_CONTROLLER =
             REGISTER.register("zero_gravity_controller", () -> build(io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlockEntity::new,
                     SinguloBlocks.ZERO_GRAVITY_CONTROLLER.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.construction.ConstructionScannerBlockEntity>> CONSTRUCTION_SCANNER =
+            REGISTER.register("construction_scanner", () -> build(io.github.genichimaruo.singulo.construction.ConstructionScannerBlockEntity::new,
+                    SinguloBlocks.CONSTRUCTION_SCANNER.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.android.StandbyDockBlockEntity>> STANDBY_DOCK =
             REGISTER.register("standby_dock", () -> build(io.github.genichimaruo.singulo.android.StandbyDockBlockEntity::new,
                     SinguloBlocks.STANDBY_DOCK.get()));
