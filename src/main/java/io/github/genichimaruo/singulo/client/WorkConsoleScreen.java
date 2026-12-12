@@ -206,8 +206,12 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
     // ------------------------------------------------------------------ 高さ（一覧の行数）
 
     /** 行数 rows のときの画面の高さ。 */
-    private static int heightFor(int rows) {
-        return BASE_HEIGHT + rows * CELL;
+    private int heightFor(int rows) {
+        int normal = BASE_HEIGHT + rows * CELL;
+        if (tab != TAB_ROUTE) return normal;
+        // 経路の4段と説明アイコンは注文欄の行数に依存しない。
+        int bottom = WorkConsoleMenu.ROUTE_Y + io.github.genichimaruo.singulo.android.work.PathRule.ROWS * WorkConsoleMenu.ROUTE_ROW + 12;
+        return Math.max(normal, bottom - io.github.genichimaruo.singulo.machine.GuiFrame.contentBottom(0));
     }
 
     /** 画面の高さを今の行数に合わせ、インベントリのスロットを下端へ動かす（init と行の増減のたび）。 */
@@ -531,6 +535,7 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
                         closePicking();
                         if (tab == TAB_ROUTE) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, WorkConsoleMenu.BUTTON_ROUTES_OFF);
                         tab = registering ? TAB_STANDING : 1;
+                        applyHeight();
                     } else {
                         error = text(p, "error");
                     }
@@ -741,6 +746,8 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
                 menu.setVisibility(recordPop.open, tab == TAB_OUTBOX, tab == TAB_ROUTE);
             } else {
                 tab = TAB_ORDER[outer];
+                applyHeight();
+                menu.setVisibility(recordPop.open, tab == TAB_OUTBOX, tab == TAB_ROUTE);
                 minecraft.gameMode.handleInventoryButtonClick(menu.containerId, tab == TAB_ROUTE
                         ? WorkConsoleMenu.BUTTON_ROUTES_ON : WorkConsoleMenu.BUTTON_ROUTES_OFF);
                 scroll = 0;
