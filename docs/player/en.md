@@ -103,6 +103,41 @@ The outer dimensions are only a starting point. Frames, windows, internal compon
 
 Structure parts also require the controller's stage. Particle Accelerator tubes use Superconducting Wire; Degenerate Compactor, C-Cavity and Degenerate Furnace parts need a BE Condensate Catalyst in the Precision Assembler's catalyst slot; P-Reactor, Shield Tower, T-Cylinder, Wormhole Generator and Genesis Engine parts need a Time Crystal Catalyst. Each craft uses 1/48 of the catalyst's lifetime and the rest stays in the catalyst. Parts you have already placed keep working.
 
+### Building with androids
+
+At stage 3, craft a **Construction Station**, a **Construction Blueprint** and a **Construction Scanner** at a crafting table. Up to three of the station owner's idle guard androids within 16 blocks can help. Enable work on the guards. They need no special tools.
+
+1. Place the station on level ground. As you face the front, the light shaft is immediately to the right. The first block behind the station is for scaffolding and the structure starts at the second block. Unless you use Dig, leave the shaft open above and allow one block of clearance around the structure.
+2. Right-click in the air with a Construction Blueprint to cycle through machines and your saved build. With a machine selected, sneak-use in the air to cycle preset sizes. **Sneak-use the blueprint on the station** to preview the site.
+   - Click **a controller in your inventory** on the Construction Scanner screen, or hold the controller when opening the scanner to select it automatically. Right-clicking a placed controller with a blueprint opens the same design screen.
+   - An assembled machine defaults to its current size. Adjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Fixed sizes cannot be changed. The gold square marks the controller. Click the layer number to return to that layer. Use − and + for single steps and the outer arrows for the minimum and maximum.
+   - Select one blueprint in your inventory and press **Create plan** to set its machine and size. Your saved build and selection remain intact. You keep the controller. Supply all parts, including the controller, when you build.
+3. Supply power and insert the blueprint. The preview appears automatically and stays visible when you close the screen. Before starting, use **◀ / ▶** to move the site one block left or right as you face the station. Zero is the center. Positive numbers move the site to the right. Movement stops when the edge of the structure lines up with the station.
+   Stock the 18 slots or place storage against the station. Guards use parts in the station first, then take parts directly from adjacent storage.
+4. Leave **Clear** off to keep existing blocks. Turning it on before starting **breaks terrain and existing building blocks** within the structure, including spaces the plan leaves empty.
+   - **Shift-click Clear** to enable **Dig**. This also clears a **one-block perimeter and two layers above the roof**. The **shaft to the right of the station** is cleared from the bottom layer through two blocks above the roof. Check the yellow outline before starting. Click Dig again to turn off both modes.
+   - Check the removal and exclusion counts and leave room in the station. Guards set up scaffolding and clear one layer at a time from the top down. The station collects the materials. Guards remove the temporary floor before starting construction automatically.
+   - Guards also recover standard structural parts used in blueprints. The only machine they can recover is an empty, idle Cooling Tower Controller with default settings. Matching blocks, containers, other machines and special parts such as ports remain in place.
+5. Use **Auto** to call idle guards or **Select** to pick up to three by name, then press **Start**. Guards build from the bottom up on temporary hologram scaffolding. Placing a block costs 200 FE. Drones airlift parts for the current upper level, excluding parts already placed or carried by guards. Each trip costs 1,000 FE and carries up to 256 parts across all types. Extra parts follow on later trips. A green crate marks the delivery at the staging area. Without a drone, the guards carry parts themselves.
+6. If work stops, check the screen for missing parts and the location of any obstruction. Press Pause to have guards return materials at the pickup point. If storage is full, they wait for space. After they return, you can change the crew and press Resume. To remove the blueprint, press Cancel and wait for the guards to leave. Placed blocks remain.
+   Canceling a build or unassigning a guard returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.
+
+Each guard picks an open spot and places nearby blocks in succession. If a spot is blocked, guards work elsewhere, even in another guard’s section. They carry parts for the next level and rise one block with the scaffold.
+
+Black and yellow stripes and glowing rails mark the edge of the scaffold. The only opening is at the light shaft. Guards that fall use the shaft to return to the work level and resume building. During construction, translucent panels two blocks high mark the base of the perimeter. You can walk through them.
+
+#### Save and rebuild your own structure
+
+1. Hold the Construction Blueprint and **sneak-right-click** an ordinary block at one corner of your build, then another at the diagonally opposite corner. Both must be in the same dimension. The width, height and depth can each span up to 16 blocks. Air is ignored. The outline locks in place when you pick the second corner. Sneak-right-click another block to change that corner or sneak-use in the air to cancel.
+2. Place the Construction Scanner outside the outline. **Right-click it with the same blueprint** to scan immediately. The scanner needs no power and takes 0.5 seconds per layer. If you started by right-clicking with the blueprint, keep holding it.
+   - **Right-click without a blueprint** or **sneak-right-click with one** to open the screen. Click a blueprint in your inventory or use the left and right arrows to switch. Scroll or use the up and down arrows to preview layers. You can start and stop the scan here.
+   - Switch between the selection and your previous build to compare them. The scanner always reads the selected area. Click the layer number during a scan to follow the current layer automatically.
+   - You can close the screen. Stay **within 8 blocks of the scanner** and leave the **blueprint in the same slot** to keep scanning. If the scan stops or fails, your selection and previous build remain available for another attempt.
+3. The direction you faced when picking the first corner will point out the back of the station. With the saved build selected, sneak-use in the air to rotate it 90° at a time.
+4. Insert the blueprint into the station. Check the preview and use the arrows to adjust its position. Supply parts and power, check the Clear setting and press Start.
+
+Supported blocks include stone, wood, glass, stairs and single top or bottom slabs. The blueprint cannot save block entities such as chests, liquids, blocks that cost multiple items per space such as double slabs, or special blocks. If it finds one, it shows the block name and coordinates.
+
 ## Exploring ruins
 
 | Ruin | Important salvage and purpose |
