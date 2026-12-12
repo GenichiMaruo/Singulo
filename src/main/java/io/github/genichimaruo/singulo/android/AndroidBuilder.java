@@ -198,6 +198,14 @@ final class AndroidBuilder {
             var ahead = target.relative(front);
             var options = List.of(here, ahead, target.relative(right), target.relative(right.getOpposite()),
                     target.relative(plan.back), ahead.relative(front), ahead.relative(right), ahead.relative(right.getOpposite()));
+            if (ConstructionPlan.lowCeiling(level, target)) {
+                options = new ArrayList<>(options);
+                for (var side : Direction.Plane.HORIZONTAL) {
+                    for (int reach = 2; reach <= ConstructionPlan.ROOF_REACH; reach++) {
+                        if (reach != 2 || side != front) options.add(target.relative(side, reach));
+                    }
+                }
+            }
             for (int i = 0; i < options.size(); i++) {
                 var stand = options.get(i);
                 int score = penalty + (i == 0 ? -8 : here.distManhattan(stand) + (i == 1 ? 0 : 3));
@@ -218,8 +226,15 @@ final class AndroidBuilder {
         for (var p : parts) if (level.isEmptyBlock(p)) needed.add(p);
         needed.addAll(stands);
         var open = connected(landing, height, worker);
-        needed.retainAll(open);
         var unsafe = new HashSet<BlockPos>();
+        // 立ち入れない軒下には、歩ける所から最短の直線を1本ずつ残す。
+        // ほかの機体の予約がある列を避け、奥に届いてから手前を閉じる。
+        for (var target : needed) {
+            if (open.contains(target) || occupied.contains(target) || !ConstructionPlan.lowCeiling(level, target)) continue;
+            reserveReach(worker, target, open, occupied, unsafe);
+        }
+        needed.addAll(station.crewOnFloor());
+        needed.retainAll(open);
         for (var choice : choices) {
             if (!open.contains(choice.stand) || unsafe.contains(choice.target)) continue;
             double top = ConstructionPlan.surface(level, choice.target, plan.part(choice.target));
@@ -235,6 +250,21 @@ final class AndroidBuilder {
             return new Instruction(Action.PLACE, choice.stand, choice.target);
         }
         return null;
+    }
+
+    private void reserveReach(RuinAndroid worker, BlockPos target, Set<BlockPos> open, Set<BlockPos> occupied,
+                              Set<BlockPos> unsafe) {
+        for (int distance = 1; distance <= ConstructionPlan.ROOF_REACH; distance++) {
+            for (var side : Direction.Plane.HORIZONTAL) {
+                var stand = target.relative(side, distance);
+                if (!open.contains(stand) || !plan.inReach(worker.level(), stand, target)) continue;
+                boolean taken = false;
+                for (int i = 1; i < distance; i++) taken |= occupied.contains(target.relative(side, i));
+                if (taken) continue;
+                for (int i = 1; i < distance; i++) unsafe.add(target.relative(side, i));
+                return;
+            }
+        }
     }
 
     /** 降りた後も同じ段差を登り直して昇降口へ戻れる経路だけを数える。 */

@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.construction;
 import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGameTests.STATION;
 import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGameTests.guard;
 
+import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
@@ -131,8 +132,18 @@ public final class ConstructionRecordingGameTests {
     /** 展示の東屋と同じ5段。3体が同じ盛り土を片付け、隣接チェストの部材だけで床と屋根を埋める。 */
     @GameTest(template = "huge", batch = "construction_recording", timeoutTicks = 2400)
     public static void crewClearsAndBuildsPavilionFromAdjacentChest(GameTestHelper h) {
+        buildPavilion(h, false);
+    }
+
+    /** 通常整地後の東の現場。上2段の既設部材は未承認なので、その下で屋根も施工する。 */
+    @GameTest(template = "huge", batch = "construction_recording", timeoutTicks = 2400)
+    public static void crewBuildsPavilionBelowRemainingTowerRoof(GameTestHelper h) {
+        buildPavilion(h, true);
+    }
+
+    private static void buildPavilion(GameTestHelper h, boolean lowRoof) {
         var level = h.getLevel();
-        var owner = owner(h, "pavilion");
+        var owner = owner(h, lowRoof ? "low_pavilion" : "pavilion");
         var workers = List.of(guard(h, owner.getUUID(), new BlockPos(2, 1, 2)),
                 guard(h, owner.getUUID(), new BlockPos(2, 1, 5)), guard(h, owner.getUUID(), new BlockPos(2, 1, 8)));
         for (int i = 0; i < workers.size(); i++) {
@@ -179,6 +190,17 @@ public final class ConstructionRecordingGameTests {
         h.setBlock(mound.west(), Blocks.DIRT);
         h.setBlock(mound.north(), Blocks.STONE);
         var plan = new ConstructionPlan(be.getBlockPos(), Direction.SOUTH, card);
+        var ceiling = new HashMap<BlockPos, BlockState>();
+        if (lowRoof) {
+            var controller = be.getBlockPos().south(2).above();
+            Blueprints.layout(Blueprints.Kind.COOLING_TOWER, controller, Direction.SOUTH, 7).forEach((p, state) -> {
+                if (p.getY() > plan.high.getY() && !state.isAir()) {
+                    level.setBlockAndUpdate(p, state);
+                    ceiling.put(p, state);
+                }
+            });
+            h.assertTrue(ceiling.size() == 42, "Missing tower roof");
+        }
         be.inventory().setStackInSlot(0, card);
         h.assertTrue(plan.total == 80 && be.toggleClearance() && be.clearingTargets().size() == 4 && be.start(),
                 "Could not start the pavilion with four obstructions");
@@ -189,8 +211,9 @@ public final class ConstructionRecordingGameTests {
         });
         h.succeedWhen(() -> {
             h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.FINISHED,
-                    "Pavilion stopped on layer " + be.layer() + " " + be.status() + " " +
+                    "Pavilion stopped on layer " + be.layer() + " " + be.status() + " " + be.value(5) + " " +
                             workers.stream().map(a -> a.position() + " " + be.instruction(a)).toList());
+            ceiling.forEach((p, state) -> h.assertTrue(level.getBlockState(p) == state, "Changed existing roof at " + p));
             h.assertTrue(plan.drawing().keySet().stream().allMatch(p -> plan.matches(level, p))
                     && level.isEmptyBlock(h.absolutePos(mound.above())), "Incomplete pavilion or debris left inside");
             h.assertTrue(chest.isEmpty() && be.energy().getEnergyStored() == 30_000 - 84 * 200,

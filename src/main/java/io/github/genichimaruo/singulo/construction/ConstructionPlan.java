@@ -23,6 +23,7 @@ import net.minecraft.world.phys.AABB;
 
 /** 設備のいちばん下をステーションと同じ高さ、手前の外周通路をその背面にそろえる。 */
 public final class ConstructionPlan {
+    public static final int ROOF_REACH = 3;
     @Nullable public final Blueprints.Kind kind;
     public final Direction back;
     public final int size;
@@ -139,9 +140,22 @@ public final class ConstructionPlan {
         return h >= 0.5 && h <= 1 ? support.getY() + h : Double.NaN;
     }
 
+    /** 施工段の直上に既存の屋根などがあると、内側に立てないか、設置後に上を歩けない。 */
+    public static boolean lowCeiling(Level level, BlockPos target) {
+        return !level.isEmptyBlock(target.above()) || !level.isEmptyBlock(target.above(2));
+    }
+
     public boolean inReach(Level level, BlockPos from, BlockPos target) {
         if (from.getY() != target.getY()) return false;
-        if (from.distManhattan(target) == 1) return true;
+        int distance = from.distManhattan(target);
+        if (distance == 1) return true;
+        // 軒下は外周の足場から水平に施工する。途中に1個でもブロックがあれば通さない。
+        if (distance >= 2 && distance <= ROOF_REACH && (from.getX() == target.getX() || from.getZ() == target.getZ())
+                && lowCeiling(level, target)) {
+            int dx = Integer.signum(target.getX() - from.getX()), dz = Integer.signum(target.getZ() - from.getZ());
+            for (int i = 1; i < distance; i++) if (!level.isEmptyBlock(from.offset(i * dx, 0, i * dz))) return false;
+            return true;
+        }
         int forward = depth(target) - depth(from);
         if (forward < 1 || forward > 2 || Math.abs(column(target) - column(from)) > 1) return false;
         return level.isEmptyBlock(from.relative(back))

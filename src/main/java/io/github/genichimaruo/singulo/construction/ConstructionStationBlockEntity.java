@@ -10,6 +10,7 @@ import io.github.genichimaruo.singulo.machine.SyncedInts;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -743,6 +744,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             var current = worker.blockPosition();
             // 次の作業を現場で待てるなら、受取口まで引き返さない。
             if (atSite(current) && !atDoor(worker) && !busy.contains(current) && !open.contains(current)
+                    && (layer == 0 || server.isEmptyBlock(current.above(2)) && server.isEmptyBlock(current.above(3)))
                     && walkable(server, current)) {
                 busy.add(current);
                 steps.put(id, new Instruction(Action.WAIT, current, worldPosition));
@@ -900,6 +902,20 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
 
     public List<Instruction> placements() {
         return steps.values().stream().filter(s -> s.action == Action.PLACE || s.action == Action.CLEAR).toList();
+    }
+
+    /** 建材を使い切った護衛にも退路を残す。立ち位置を予約していない機体も含める。 */
+    public Set<BlockPos> crewOnFloor() {
+        var feet = new HashSet<BlockPos>();
+        if (level instanceof ServerLevel server) {
+            int y = worldPosition.getY() + layer;
+            for (var id : crew) {
+                if (server.getEntity(id) instanceof RuinAndroid a && Math.abs(a.getY() - y) <= 1.01) {
+                    feet.add(a.blockPosition().atY(y));
+                }
+            }
+        }
+        return feet;
     }
 
     private boolean reserved(UUID id, BlockPos pos) {
@@ -1157,6 +1173,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     private boolean riseTogether(ServerLevel server) {
         if (!restoring.isEmpty()) return false;
         boolean ready = true;
+        Set<BlockPos> exits = null;
         var claimed = new HashSet<BlockPos>();
         for (var s : steps.values()) if (s.action == Action.RISE) claimed.add(s.target);
         for (var id : crew) {
@@ -1169,18 +1186,14 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             }
             if (step == null) {
                 var base = worker.blockPosition().atY(worldPosition.getY() + layer);
-                if (!atSite(base) || worker.getY() < base.getY() - 0.5) continue;
-                // 足元に新しい床が張られた後で読み直した場合も同じ位置から引き継ぐ。
-                if (!canRise(server, base) || claimed.contains(base)) {
+                // 昇降口で足先だけ次の床に重なる個体も先に上げる。中心点だけでは床の設置を塞ぐ。
+                if (!worker.getBoundingBox().intersects(plan.bounds) || worker.getY() < base.getY() - 0.5) continue;
+                // 天井のくぼみに上がって帰れなくなるのを防ぐ。まず今の段で昇降可能な位置へ移動する。
+                if (exits == null) exits = risePositions(server);
+                if (!exits.contains(base) || claimed.contains(base)) {
                     var from = base;
-                    base = null;
-                    for (var d : Direction.Plane.HORIZONTAL) {
-                        var next = from.relative(d);
-                        if (canRise(server, next) && !claimed.contains(next)) {
-                            base = next;
-                            break;
-                        }
-                    }
+                    base = exits.stream().filter(p -> !claimed.contains(p))
+                            .min(java.util.Comparator.comparingDouble(from::distSqr)).orElse(null);
                     if (base == null) return blocked(from.above(2), Status.BLOCKED);
                 }
                 claimed.add(base);
@@ -1191,6 +1204,28 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                     || !worker.blockPosition().equals(step.stand)) ready = false;
         }
         return ready;
+    }
+
+    /** 次の作業階で踊り場とつながる位置を、床を張る前に調べる。 */
+    private Set<BlockPos> risePositions(ServerLevel server) {
+        var result = new LinkedHashSet<BlockPos>();
+        var queue = new ArrayDeque<BlockPos>();
+        var start = landing();
+        if (canRise(server, start)) {
+            result.add(start);
+            queue.add(start);
+        }
+        while (!queue.isEmpty()) {
+            var pos = queue.removeFirst();
+            for (var side : Direction.Plane.HORIZONTAL) {
+                var next = pos.relative(side);
+                if (!result.contains(next) && canRise(server, next)) {
+                    result.add(next);
+                    queue.addLast(next);
+                }
+            }
+        }
+        return result;
     }
 
     private boolean canRise(ServerLevel server, BlockPos p) {

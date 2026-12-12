@@ -89,6 +89,22 @@ public final class ConstructionExcavationGameTests {
         return new Site(be, new ConstructionPlan(be.getBlockPos(), Direction.SOUTH, card), workers);
     }
 
+    @GameTest(template = "huge", batch = "construction_excavation", timeoutTicks = 500)
+    public static void workerStraddlingShaftDoesNotBlockNextFloor(GameTestHelper h) {
+        var site = prepare(h, 3, 2, 2);
+        var be = site.be;
+        var worker = site.workers.getLast();
+        h.assertTrue(be.start(), "Cannot start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.layer() == 0 && be.value(5) == 1, "No first placement"))
+                .thenExecute(() -> {
+                    worker.getNavigation().stop();
+                    worker.moveTo(Vec3.atBottomCenterOf(be.shaft()).add(0, 0, 0.28), 0, 0);
+                    worker.setDeltaMovement(Vec3.ZERO);
+                    h.assertTrue(worker.blockPosition().equals(be.shaft()) && worker.getBoundingBox().intersects(site.plan.bounds),
+                            "Expected feet overlapping the future floor from outside");
+                }).thenWaitUntil(() -> site.done(h, 0)).thenSucceed();
+    }
+
     @GameTest(template = "huge", batch = "construction_excavation", timeoutTicks = 900)
     public static void clearanceDeckDescendsBeforeFirstPickup(GameTestHelper h) {
         var site = prepare(h, 3, 3, 3);
