@@ -2,8 +2,10 @@ package io.github.genichimaruo.singulo.construction;
 
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.drone.ConstructionAirlift;
+import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -17,26 +19,38 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
-/** 担当の境界を途中で動かさない。空洞がある段でも部材数がほぼ同じになるよう左右に分ける。 */
+/** 段ごとの部材数をほぼ等分し、担当の境界を途中で動かさない。 */
 final class ConstructionZones {
     private final ConstructionPlan plan;
     private final List<UUID> crew;
     private final Map<BlockPos, UUID> zones = new HashMap<>();
+    private final Map<BlockPos, Integer> trackPickupOrder = new HashMap<>();
     /** 今回の補給見積もりで、手荷物だけで施工できる数。受け取りのたびに全員分を引き直す。 */
     private final Map<Integer, Map<UUID, Integer>> carriedByLayer = new HashMap<>();
 
     ConstructionZones(ConstructionPlan plan, Collection<UUID> workers) {
         this.plan = plan;
         crew = List.copyOf(workers);
+        boolean ring = plan.kind == Blueprints.Kind.PARTICLE_ACCELERATOR;
         int extra = 0;
         for (var layer : plan.layers) {
-            var columns = new ArrayList<>(layer);
-            columns.sort(Comparator.comparingInt(plan::column));
+            var ordered = ring ? new ArrayList<>(plan.drawing().keySet()) : new ArrayList<>(layer);
+            if (ring) {
+                // Blueprints.accelerator の周回順を保ち、コントローラーの奥で輪を開く。
+                // 3体なら手前から左右へ延びる2区間と、その奥をつなぐ1区間になる。
+                ordered.remove(plan.controller);
+                Collections.rotate(ordered, -ordered.indexOf(plan.controller.relative(plan.back)));
+                ordered.addFirst(plan.controller);
+            } else ordered.sort(Comparator.comparingInt(plan::column));
             int start = 0;
             for (int i = 0; i < crew.size(); i++) {
                 int size = layer.size() / crew.size();
                 if (Math.floorMod(i - extra, crew.size()) < layer.size() % crew.size()) size++;
-                for (int j = 0; j < size; j++) zones.put(columns.get(start++), crew.get(i));
+                for (int j = 0; j < size; j++) {
+                    var pos = ordered.get(start++);
+                    zones.put(pos, crew.get(i));
+                    if (ring) trackPickupOrder.put(pos, j * crew.size() + i);
+                }
             }
             extra = (extra + layer.size()) % crew.size();
         }
@@ -111,6 +125,9 @@ final class ConstructionZones {
         var packs = new ArrayList<Pack>();
         workers.forEach(a -> packs.add(new Pack(a)));
         var batches = new LinkedHashMap<UUID, Map<Block, Integer>>();
+        // 区間ごとに1個ずつ見積もる。満載時は担当区間どおりの磁石と加速管を渡し、
+        // 手持ちや空き枠に偏りがあれば通常どおり他の機体にも分ける。
+        if (!trackPickupOrder.isEmpty()) need = need.stream().sorted(Comparator.comparingInt(trackPickupOrder::get)).toList();
         int y = Integer.MIN_VALUE;
         for (var pos : need) {
             if (pos.getY() != y) {

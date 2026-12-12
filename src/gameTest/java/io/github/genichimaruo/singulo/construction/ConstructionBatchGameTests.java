@@ -7,6 +7,7 @@ import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGame
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Action;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
+import io.github.genichimaruo.singulo.multiblock.Structures;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
@@ -138,6 +139,54 @@ public final class ConstructionBatchGameTests {
             loads.put(worker.getUUID(), items);
         }
         return zones.divide(zones.uncovered(positions, loads, new HashMap<>(stock)), crew);
+    }
+
+    @GameTest(template = "accelerator", batch = "construction_batches")
+    public static void ringLoadsMatchConnectedSectionsForEverySizeAndDirection(GameTestHelper h) {
+        var owner = new UUID(0xBA7E, h.absolutePos(STATION).asLong());
+        h.setBlock(STATION, SinguloBlocks.CONSTRUCTION_STATION.get());
+        ConstructionStationBlockEntity be = h.getBlockEntity(STATION);
+        be.setOwner(owner);
+        var crew = List.of(waitingGuard(h, owner, HOME), waitingGuard(h, owner, HOME.east()),
+                waitingGuard(h, owner, HOME.east(5)));
+        for (var worker : crew) h.assertTrue(worker.assignConstruction(be.getBlockPos()), "Could not assign crew");
+        var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+        var center = h.absolutePos(new BlockPos(20, 1, 20));
+        for (int side = Structures.RING_MIN_SIDE; side <= Structures.RING_MAX_SIDE; side++) {
+            ConstructionBlueprintItem.design(card, Blueprints.Kind.PARTICLE_ACCELERATOR, side);
+            for (var back : Direction.Plane.HORIZONTAL) {
+                var plan = new ConstructionPlan(center.relative(back.getOpposite(), 18), back, card);
+                var stock = new HashMap<Block, Integer>();
+                for (var p : plan.parts(0)) stock.merge(plan.part(p).getBlock(), 1, Integer::sum);
+                for (int n = 1; n <= crew.size(); n++) {
+                    var builders = crew.subList(0, n);
+                    var ids = builders.stream().map(RuinAndroid::getUUID).toList();
+                    var zones = new ConstructionZones(plan, ids);
+                    var loads = batches(zones, builders, plan.parts(0), stock);
+                    for (var id : ids) {
+                        var section = new HashSet<BlockPos>();
+                        var expected = new HashMap<Block, Integer>();
+                        for (var p : plan.parts(0)) {
+                            if (!zones.owns(id, p)) continue;
+                            section.add(p);
+                            expected.merge(plan.part(p).getBlock(), 1, Integer::sum);
+                        }
+                        h.assertTrue(Math.abs(section.size() - plan.total / (double) n) < 1 && expected.equals(loads.get(id)),
+                                "Wrong section load for " + side + " " + back + " crew=" + n);
+                        var queue = new java.util.ArrayDeque<BlockPos>();
+                        queue.add(section.iterator().next());
+                        while (!queue.isEmpty()) {
+                            var p = queue.removeFirst();
+                            if (!section.remove(p)) continue;
+                            for (var d : Direction.Plane.HORIZONTAL) queue.addLast(p.relative(d));
+                        }
+                        h.assertTrue(section.isEmpty(), "Split section for " + side + " " + back + " crew=" + n);
+                    }
+                }
+            }
+        }
+        crew.forEach(RuinAndroid::clearConstruction);
+        h.succeed();
     }
 
     /** 2体は上段のガラスを携行済み。下段の石が届いたら3体が並行して作業できるようにする。 */
