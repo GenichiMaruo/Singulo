@@ -226,8 +226,16 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
 
     public List<RuinAndroid> candidates() {
         if (!(level instanceof ServerLevel server) || owner == null) return List.of();
-        return server.getEntitiesOfClass(RuinAndroid.class, new AABB(worldPosition).inflate(RANGE),
-                a -> a.canBuild(owner) || crew.contains(a.getUUID()) && worldPosition.equals(a.constructionStation()));
+        var nearby = server.getEntitiesOfClass(RuinAndroid.class, new AABB(worldPosition).inflate(RANGE),
+                a -> a.canBuild(owner) && !crew.contains(a.getUUID()));
+        if (crew.isEmpty()) return nearby;
+        // 募集範囲を広げず、大型機械の奥で作業している担当者も一覧に残す。
+        var workers = new ArrayList<>(nearby);
+        for (var id : crew) {
+            if (server.getEntity(id) instanceof RuinAndroid a && a.isAlive() && owner.equals(a.owner())
+                    && worldPosition.equals(a.constructionStation())) workers.add(a);
+        }
+        return workers;
     }
 
     public boolean setAutomatic(boolean value) {

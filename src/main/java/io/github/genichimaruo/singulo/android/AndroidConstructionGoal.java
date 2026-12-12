@@ -703,9 +703,10 @@ final class AndroidConstructionGoal extends Goal {
         }
         if (pathRetry.allow(pos, android.level().getGameTime(), nav.isDone() ? 10 : 20)) {
             boolean moving = nav.moveTo(goal.x, Math.ceil(goal.y), goal.z, 0, 1.0);
-            // 昇降中や長距離の移動は途中で諦めず、同じ段で到達できない立ち位置だけ早めに選び直す。
+            // 追跡距離を超える現場では、経路の終点は途中のマスになる。進める間は予約を維持し、
+            // 終点から続きを探す。動けない経路は AndroidBuilder の移動量の監視でも検出する。
             if (placing && android.onGround() && Math.abs(d.y) < 0.1) {
-                failedPaths = moving && nav.getPath() != null && nav.getPath().canReach() ? 0 : failedPaths + 1;
+                failedPaths = moving && !nav.isDone() ? 0 : failedPaths + 1;
             }
         }
         return false;
