@@ -743,3 +743,5 @@ next(c for c in CHAPTERS if c[0] == "androids")[4].extend([_UPGRADE_PAGE, _JAM_P
 # 0.25.0 拠点防衛戦（アンドロイドの章のあと）
 from raid_content import CHAPTER as _RAID_CHAPTER
 CHAPTERS.insert([c[0] for c in CHAPTERS].index('androids') + 1, _RAID_CHAPTER)
+from construction_content import GUIDE_PAGE as _CONSTRUCTION_PAGE
+next(c for c in CHAPTERS if c[0] == 'androids')[4].append(_CONSTRUCTION_PAGE)

@@ -911,6 +911,18 @@
     "source": "Compressor",
     "translation": "압축기"
   },
+  "block.singulo.construction_scaffold": {
+    "source": "Temporary Hologram Scaffold",
+    "translation": "임시 홀로그램 발판"
+  },
+  "block.singulo.construction_scanner": {
+    "source": "Construction Scanner",
+    "translation": "건축 스캐너"
+  },
+  "block.singulo.construction_station": {
+    "source": "Construction Station",
+    "translation": "건설 스테이션"
+  },
   "block.singulo.control_cabinet": {
     "source": "Control Cabinet",
     "translation": "제어반 외함"
@@ -2746,6 +2758,22 @@
   "desc.singulo.confinement_ring": {
     "source": "A ring that cages black holes and singularities in a magnetic field, its meteoric-iron core gathering the flux.",
     "translation": "블랙홀과 특이점을 자기장의 우리에 가두는 고리입니다. 운철 심이 자속을 모읍니다."
+  },
+  "desc.singulo.construction_blueprint": {
+    "source": "Choose a machine or sneak-right-click opposite corners and use a Construction Scanner to save a build. Insert the blueprint into a Construction Station to preview the site.",
+    "translation": "기기를 선택하거나 웅크린 채 대각선 양 끝을 우클릭한 뒤 건축 스캐너로 건축물을 저장합니다. 건설 스테이션에 설계도를 넣으면 위치를 미리 볼 수 있습니다."
+  },
+  "desc.singulo.construction_scaffold": {
+    "source": "A floor of light projected at the current work level. It joins adjacent scaffolds and vanishes when construction ends.",
+    "translation": "현재 작업 층에 투영되는 빛의 바닥입니다. 옆 발판과 이어지며 건설이 끝나면 사라집니다."
+  },
+  "desc.singulo.construction_scanner": {
+    "source": "Right-click with a Construction Blueprint to scan immediately. Right-click empty-handed or sneak-right-click with a blueprint to choose one from your inventory and preview each layer. No power required.",
+    "translation": "건설 설계도로 우클릭하면 바로 스캔합니다. 빈손으로 우클릭하거나 설계도를 들고 웅크린 채 우클릭하면 소지품에서 설계도를 골라 층별로 미리 볼 수 있습니다. 전력은 필요 없습니다."
+  },
+  "desc.singulo.construction_station": {
+    "source": "Supply power and insert a blueprint to preview the site. Stock the station or adjacent storage, choose your guards and press Start. Leave the first block behind the station for scaffolding. The structure starts at the second block.",
+    "translation": "전력을 공급하고 설계도를 넣어 건설 위치를 확인하세요. 스테이션이나 인접한 창고에 부품을 넣고 호위 안드로이드를 선택한 뒤 건설 시작을 누르세요. 바로 뒷칸은 발판 자리이고, 두 번째 칸부터 구조물이 시작됩니다."
   },
   "desc.singulo.control_cabinet": {
     "source": "A pale green steel cabinet with vents and a service door.",
@@ -5902,6 +5930,302 @@
   "gui.singulo.console.reset": {
     "source": "No challenger remains. The warden returns to its seal",
     "translation": "도전자가 사라져, 감시자는 봉인으로 돌아갔다"
+  },
+  "gui.singulo.construction.auto": {
+    "source": "Auto",
+    "translation": "자동"
+  },
+  "gui.singulo.construction.auto_hint": {
+    "source": "Calls up to three of your idle guards within 16 blocks. Enable work on the guards.",
+    "translation": "16블록 안에서 작업이 허용된 내 호위 안드로이드 중 쉬고 있는 최대 3대를 부릅니다."
+  },
+  "gui.singulo.construction.blocked": {
+    "source": "Path or scaffold blocked",
+    "translation": "경로 또는 발판 막힘"
+  },
+  "gui.singulo.construction.building": {
+    "source": "Building",
+    "translation": "건설 중"
+  },
+  "gui.singulo.construction.cancel": {
+    "source": "Cancel",
+    "translation": "취소"
+  },
+  "gui.singulo.construction.cancel_hint": {
+    "source": "Canceling a build or unassigning a guard returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.",
+    "translation": "건설을 취소하거나 호위의 담당을 해제하면 자재를 원래 보관함에 먼저 돌려놓고, 남은 자재는 스테이션에 넣습니다. 그래도 남으면 보관했다가 소유자의 소지품에 빈자리가 생기면 자동으로 돌려줍니다."
+  },
+  "gui.singulo.construction.clear": {
+    "source": "Clear",
+    "translation": "정리"
+  },
+  "gui.singulo.construction.clear_count": {
+    "source": "To remove %s · Excluded %s",
+    "translation": "철거 예정 %s · 제외 %s"
+  },
+  "gui.singulo.construction.clear_hint": {
+    "source": "Clear breaks terrain and existing building blocks from the top down inside the build area. Materials go into the station.",
+    "translation": "정리를 켜면 건설 범위 안의 지형과 기존 건축 블록을 위에서부터 부수고 스테이션의 자재 칸에 회수합니다."
+  },
+  "gui.singulo.construction.clear_on": {
+    "source": "Clear✓",
+    "translation": "정리 켬"
+  },
+  "gui.singulo.construction.clearing": {
+    "source": "Clearing",
+    "translation": "부지 정리 중"
+  },
+  "gui.singulo.construction.excavate": {
+    "source": "Dig",
+    "translation": "굴착"
+  },
+  "gui.singulo.construction.excavate_active": {
+    "source": "Dig also clears a one-block perimeter, two layers above the roof and the shaft on the right from the base to two blocks above the roof. Click Dig again to turn it off.",
+    "translation": "굴착 시 외곽 1칸과 건물 위 2칸, 오른쪽 승강로 1열도 철거합니다. 승강로는 맨 아래층부터 건물 위 2칸까지입니다. 다시 누르면 꺼집니다."
+  },
+  "gui.singulo.construction.excavate_hint": {
+    "source": "Shift-click to dig. This also clears a one-block perimeter, two layers above the roof and the shaft on the right from the base to two blocks above the roof.",
+    "translation": "Shift 키를 누른 채 클릭하면 외곽 1칸과 건물 위 2칸, 오른쪽 승강로 1열도 굴착합니다. 승강로는 맨 아래층부터 건물 위 2칸까지입니다."
+  },
+  "gui.singulo.construction.excavate_on": {
+    "source": "Dig✓",
+    "translation": "굴착 켬"
+  },
+  "gui.singulo.construction.excavating": {
+    "source": "Digging",
+    "translation": "굴착 중"
+  },
+  "gui.singulo.construction.excluded_at": {
+    "source": "Example of an excluded block · %s (%s, %s, %s)",
+    "translation": "제외 예시 · %s (%s, %s, %s)"
+  },
+  "gui.singulo.construction.finished": {
+    "source": "Complete",
+    "translation": "완공"
+  },
+  "gui.singulo.construction.full": {
+    "source": "Material slots full",
+    "translation": "자재 칸이 가득 참"
+  },
+  "gui.singulo.construction.idle": {
+    "source": "Insert blueprint",
+    "translation": "설계도 삽입"
+  },
+  "gui.singulo.construction.left": {
+    "source": "Move the build site one block left",
+    "translation": "건설 위치를 왼쪽으로 한 칸 이동"
+  },
+  "gui.singulo.construction.missing": {
+    "source": "Missing parts",
+    "translation": "부품 부족"
+  },
+  "gui.singulo.construction.parts": {
+    "source": "Parts here or in adjacent storage",
+    "translation": "부품은 아래 칸이나 인접한 창고에 보관"
+  },
+  "gui.singulo.construction.parts_hint": {
+    "source": "Guards use these slots first, then take parts directly from adjacent storage.",
+    "translation": "아래 칸의 자재를 먼저 사용하고 부족한 자재는 인접한 창고에서 직접 꺼냅니다."
+  },
+  "gui.singulo.construction.pause": {
+    "source": "Pause",
+    "translation": "일시 정지"
+  },
+  "gui.singulo.construction.pause_hint": {
+    "source": "Guards return materials at the pickup point. If storage is full, they wait for space.",
+    "translation": "호위가 수령 지점에서 자재를 반납합니다. 넣을 공간이 없으면 빈자리가 생길 때까지 기다립니다."
+  },
+  "gui.singulo.construction.paused": {
+    "source": "Paused",
+    "translation": "일시 정지 중"
+  },
+  "gui.singulo.construction.power": {
+    "source": "Low power",
+    "translation": "전력 부족"
+  },
+  "gui.singulo.construction.protected": {
+    "source": "Cannot place",
+    "translation": "설치 불가"
+  },
+  "gui.singulo.construction.ready": {
+    "source": "Check preview",
+    "translation": "위치 확인"
+  },
+  "gui.singulo.construction.reclaim_hint": {
+    "source": "Standard structural parts used in blueprints are also recovered. A Cooling Tower Controller must be empty, idle and at its default settings.",
+    "translation": "설계도에 쓰이는 일반 구조재도 회수합니다. 냉각탑 제어기는 내부가 비어 있고 기본 설정을 유지하며 가동 중이 아닌 경우에만 회수합니다."
+  },
+  "gui.singulo.construction.resume": {
+    "source": "Resume",
+    "translation": "재개"
+  },
+  "gui.singulo.construction.returning": {
+    "source": "Leaving site",
+    "translation": "철수 중"
+  },
+  "gui.singulo.construction.right": {
+    "source": "Move the build site one block right",
+    "translation": "건설 위치를 오른쪽으로 한 칸 이동"
+  },
+  "gui.singulo.construction.select": {
+    "source": "Select",
+    "translation": "선택"
+  },
+  "gui.singulo.construction.select_hint": {
+    "source": "Click up to three names. Click again to deselect. Pause to change the crew.",
+    "translation": "이름을 눌러 최대 3대를 선택합니다. 다시 누르면 해제됩니다. 일시 정지 중에 교대할 수 있습니다."
+  },
+  "gui.singulo.construction.shift_hint": {
+    "source": "Before starting, adjust the site as you face the station. Movement stops when the edge of the structure lines up with the station.",
+    "translation": "건설을 시작하기 전에 스테이션 정면을 바라본 기준으로 좌우로 옮길 수 있습니다. 구조물 가장자리가 스테이션과 나란해지면 멈춥니다."
+  },
+  "gui.singulo.construction.start": {
+    "source": "Start",
+    "translation": "건설 시작"
+  },
+  "gui.singulo.construction.supply": {
+    "source": "Airlifted",
+    "translation": "공수 완료"
+  },
+  "gui.singulo.construction.unloaded": {
+    "source": "Waiting for chunks",
+    "translation": "청크 대기"
+  },
+  "gui.singulo.construction.waiting": {
+    "source": "Waiting for workers",
+    "translation": "작업자 대기"
+  },
+  "gui.singulo.construction.workers": {
+    "source": "Workers",
+    "translation": "작업자"
+  },
+  "gui.singulo.construction_scanner.area": {
+    "source": "Selection",
+    "translation": "선택 범위"
+  },
+  "gui.singulo.construction_scanner.compare_hint": {
+    "source": "Switch between the selection and the previous build to compare them. Scanning always uses the selection.",
+    "translation": "선택 범위와 이전 기록을 번갈아 보며 비교하세요. 어느 쪽을 보더라도 선택 범위를 스캔합니다."
+  },
+  "gui.singulo.construction_scanner.follow_hint": {
+    "source": "Click the layer number during a scan to follow the current layer automatically.",
+    "translation": "스캔 중에 층 번호를 클릭하면 스캔 중인 층을 자동으로 따라갑니다."
+  },
+  "gui.singulo.construction_scanner.back": {
+    "source": "Back",
+    "translation": "뒤로"
+  },
+  "gui.singulo.construction_scanner.blocks": {
+    "source": "%s blocks",
+    "translation": "블록 %s개"
+  },
+  "gui.singulo.construction_scanner.busy": {
+    "source": "In use",
+    "translation": "다른 사람 사용 중"
+  },
+  "gui.singulo.construction_scanner.cancel": {
+    "source": "Stop",
+    "translation": "중단"
+  },
+  "gui.singulo.construction_scanner.cancel_hint": {
+    "source": "Stop scanning and keep both the selection and the previous build.",
+    "translation": "스캔을 중단하고 선택 범위와 이전 기록을 유지합니다."
+  },
+  "gui.singulo.construction_scanner.card_hint": {
+    "source": "Click a blueprint in your inventory or use the left and right arrows to switch.",
+    "translation": "소지품의 설계도를 클릭하거나 좌우 화살표로 전환하세요."
+  },
+  "gui.singulo.construction_scanner.controller_layer": {
+    "source": "The gold square marks the controller. Click the layer number to return to its layer.",
+    "translation": "금색 칸은 제어기 위치입니다. 층 번호를 클릭하면 제어기가 있는 층으로 돌아갑니다."
+  },
+  "gui.singulo.construction_scanner.design_title": {
+    "source": "Machine Blueprint",
+    "translation": "기계 설계도"
+  },
+  "gui.singulo.construction_scanner.dimensions": {
+    "source": "Overall size · Width × Height × Depth",
+    "translation": "외부 크기 · 너비 × 높이 × 깊이"
+  },
+  "gui.singulo.construction_scanner.empty": {
+    "source": "No blueprint",
+    "translation": "설계도 없음"
+  },
+  "gui.singulo.construction_scanner.fixed": {
+    "source": "Fixed size",
+    "translation": "고정 크기"
+  },
+  "gui.singulo.construction_scanner.height": {
+    "source": "Height %s",
+    "translation": "높이 %s"
+  },
+  "gui.singulo.construction_scanner.layer": {
+    "source": "Layer %s/%s",
+    "translation": "%s층 / %s층"
+  },
+  "gui.singulo.construction_scanner.layer_hint": {
+    "source": "Use the up and down arrows or scroll to change layers. North is at the top of the preview.",
+    "translation": "위아래 화살표나 스크롤로 층을 바꾸세요. 미리 보기의 위쪽이 북쪽입니다."
+  },
+  "gui.singulo.construction_scanner.materials": {
+    "source": "Materials × %s",
+    "translation": "필요 자재 %s개"
+  },
+  "gui.singulo.construction_scanner.offhand": {
+    "source": "Offhand",
+    "translation": "보조 손"
+  },
+  "gui.singulo.construction_scanner.pick_controller": {
+    "source": "Pick a controller",
+    "translation": "제어기 선택"
+  },
+  "gui.singulo.construction_scanner.pick_hint": {
+    "source": "Click a controller with a gold outline in your inventory to design a machine. Creating a plan uses no controllers or materials.",
+    "translation": "소지품에서 금색 테두리가 있는 제어기를 클릭하면 기계를 설계할 수 있습니다. 설계할 때는 제어기나 자재가 소모되지 않습니다."
+  },
+  "gui.singulo.construction_scanner.ready": {
+    "source": "Ready",
+    "translation": "스캔 가능"
+  },
+  "gui.singulo.construction_scanner.running": {
+    "source": "Scanning",
+    "translation": "스캔 중"
+  },
+  "gui.singulo.construction_scanner.running_hint": {
+    "source": "You can close this screen. Stay within 8 blocks of the scanner and leave the blueprint in the same slot. If you started by right-clicking with the blueprint, keep holding it.",
+    "translation": "화면을 닫아도 스캐너에서 8블록 이내에 머물고 설계도를 같은 칸에 두면 스캔이 계속됩니다. 설계도로 직접 우클릭해 시작했다면 설계도를 계속 들고 계세요."
+  },
+  "gui.singulo.construction_scanner.saved": {
+    "source": "Saved",
+    "translation": "저장됨"
+  },
+  "gui.singulo.construction_scanner.select": {
+    "source": "Select area",
+    "translation": "범위 선택"
+  },
+  "gui.singulo.construction_scanner.side": {
+    "source": "Side %s",
+    "translation": "한 변 %s"
+  },
+  "gui.singulo.construction_scanner.size_hint": {
+    "source": "Use − and + to adjust by one block. The arrows at the ends jump to the minimum and maximum.",
+    "translation": "−와 +로 한 블록씩 조절합니다. 양 끝의 화살표를 누르면 최솟값이나 최댓값으로 바뀝니다."
+  },
+  "gui.singulo.construction_scanner.start": {
+    "source": "Start scan",
+    "translation": "스캔 시작"
+  },
+  "gui.singulo.construction_scanner.start_hint": {
+    "source": "Scan the selected area one layer at a time. A successful scan replaces the previous build on this blueprint.",
+    "translation": "선택한 범위를 한 층씩 스캔합니다. 스캔에 성공하면 이 설계도의 이전 기록을 덮어씁니다."
+  },
+  "gui.singulo.construction_scanner.write": {
+    "source": "Create plan",
+    "translation": "설계도 작성"
+  },
+  "gui.singulo.construction_scanner.write_hint": {
+    "source": "Set the machine and its size on the selected blueprint. Your saved build and selected area stay intact.",
+    "translation": "선택한 설계도에 기계 종류와 크기를 설정합니다. 이전에 저장한 건축물과 선택 범위는 그대로 남습니다."
   },
   "gui.singulo.containment.leaking": {
     "source": "Dark matter %s / %s mB · leaking",
@@ -10395,6 +10719,14 @@
     "source": "Charging, repair and gear",
     "translation": "충전·수리·장비"
   },
+  "guide.singulo.androids.construction.body": {
+    "source": "1. Place the Construction Station facing you. Leave the first block behind it for scaffolding. The structure starts at the second block. Leave space for scaffolding around it too.\n2. Right-click in the air with a Construction Blueprint to cycle through machines and your saved build. With a machine selected, sneak-use in the air to cycle preset sizes.\nClick a controller in your inventory on the Construction Scanner screen, or hold the controller when opening the scanner to select it automatically. Right-clicking a placed controller with a blueprint opens the same design screen.\nAn assembled machine defaults to its current size. Adjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Fixed sizes cannot be changed.\nSelect one blueprint in your inventory and press Create plan to set its machine and size. Your saved build and selection remain intact. You keep the controller. Supply all parts, including the controller, when you build.\nSneak-right-click opposite corners to mark a build. Each side can span up to 16 blocks. Air is ignored. Repeat to move the second corner or sneak-use in the air to cancel.\nRight-click the Construction Scanner with that blueprint to scan immediately. Right-click without a blueprint or sneak-right-click with one to select a blueprint from your inventory, preview layers and start or stop a scan. If you started by right-clicking with the blueprint, keep holding it.\nEach layer takes 0.5 seconds and needs no power. You can close the screen. Stay within 8 blocks and leave the blueprint in the same slot. If the scan stops or fails, the selection and previous build remain.\nWith a saved build selected, sneak-use in the air to rotate it 90° at a time.\n3. Supply power and insert the blueprint to preview the site. Before starting, use the arrows to move the site left or right one block at a time. Guards use parts in the station first, then take parts directly from adjacent storage.\nClear breaks terrain and existing building blocks inside the structure, including spaces meant to stay empty. Shift-click Clear to dig out the one-block perimeter, two layers above the roof and the shaft to the right of the station from the base to two blocks above the roof. Click Dig again to turn it off.\nGuards set up scaffolding and clear one layer at a time from the top down. Materials go into the station. Guards also recover standard structural parts used in blueprints. The only machine they can recover is an empty, idle Cooling Tower Controller with default settings. Matching blocks, containers, other machines and special parts such as ports remain in place. Guards remove the temporary floor before building.\n4. Enable work on your guards within 16 blocks. Use Auto to call idle guards or Select to choose up to three by name. Press Start. Each block costs 200 FE. Drones airlift parts for the current upper level, excluding parts already placed or carried by guards. Each trip costs 1,000 FE and carries up to 256 parts across all types. Extra parts follow on later trips.\n5. Press Pause to have guards return materials at the pickup point. If storage is full, they wait for space. After they return, you can change the crew and press Resume. To remove the blueprint, press Cancel and wait for the guards to leave. Placed blocks remain.\nCanceling a build or unassigning a guard returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.",
+    "translation": "1. 건설 스테이션의 앞면이 자신을 향하게 놓으세요. 바로 뒷칸은 발판 자리이고, 두 번째 칸부터 구조물이 시작됩니다. 구조물 둘레에도 발판 자리를 남겨 두세요.\n2. 건설 설계도를 들고 허공을 우클릭하면 기계와 저장한 건축물을 차례로 선택합니다. 기계를 선택한 뒤 웅크린 채 허공에 사용하면 미리 정해진 크기로 전환합니다.\n건축 스캐너 화면에서 소지품의 제어기를 클릭하세요. 제어기를 들고 화면을 열면 자동으로 선택됩니다. 설치된 제어기를 설계도로 우클릭해도 같은 설계 화면이 열립니다.\n조립된 기계는 현재 크기가 기본값입니다. 냉각탑은 높이 7~15블록, 가속기는 한 변 8~32블록 사이에서 한 블록씩 조절합니다. 고정 크기는 바꿀 수 없습니다.\n소지품에서 설계도 한 장을 고르고 설계도 작성을 누르면 그 한 장에 기계 종류와 크기가 설정됩니다. 저장한 건축물과 선택 범위는 남습니다. 설계할 때는 제어기가 소모되지 않습니다. 건설에 필요한 부품은 제어기를 포함해 따로 준비하세요.\n웅크린 채 대각선 양 끝을 우클릭해 건축물의 범위를 표시하세요. 각 변은 최대 16블록이며 공기는 무시합니다. 같은 동작으로 두 번째 지점을 바꾸거나 웅크린 채 허공에 사용해 선택을 취소할 수 있습니다.\n건축 스캐너를 그 설계도로 우클릭하면 바로 스캔합니다. 설계도를 들지 않고 우클릭하거나 설계도를 들고 웅크린 채 우클릭하면 소지품에서 설계도를 골라 층별로 확인하고 스캔을 시작하거나 중단할 수 있습니다. 설계도로 직접 우클릭해 시작했다면 설계도를 계속 들고 계세요.\n전력은 필요 없고 한 층에 0.5초가 걸립니다. 화면을 닫아도 8블록 이내에 머물고 설계도를 같은 칸에 두면 스캔이 계속됩니다. 중단되거나 실패해도 선택 범위와 이전 기록은 남습니다.\n저장한 건축물을 선택하고 웅크린 채 허공에 사용하면 90°씩 회전합니다.\n3. 전력을 공급하고 설계도를 넣어 건설 위치를 미리 확인하세요. 착공 전에 화살표 버튼을 누르면 건설 위치를 좌우로 한 칸씩 옮길 수 있습니다. 호위 안드로이드는 스테이션 안의 부품부터 쓰고 모자란 부품은 인접한 창고에서 직접 꺼냅니다.\n정리를 켜면 비워 둘 자리까지 건설 범위 안의 지형과 기존 건축 블록을 부숩니다. Shift 키를 누른 채 정리를 클릭하면 외곽 1칸과 건물 위 2칸, 스테이션 오른쪽 승강로 1열도 굴착합니다. 승강로는 맨 아래층부터 건물 위 2칸까지입니다. 다시 누르면 꺼집니다.\n호위는 높은 층부터 한 층씩 발판을 설치하며 철거하고 자재를 스테이션에 회수합니다. 설계도에 쓰이는 일반 구조재도 회수합니다. 기계 중에서는 내부가 비어 있고 기본 설정을 유지하며 가동 중이 아닌 냉각탑 제어기만 회수합니다. 설계와 일치하는 블록, 보관함, 그 밖의 기계, 포트 같은 특수 부품은 남습니다. 임시 바닥을 치운 뒤 건설을 시작합니다.\n4. 16블록 안에 있는 내 호위 안드로이드에게 작업을 허용하세요. 자동으로 쉬고 있는 호위를 부르거나 선택을 눌러 이름으로 최대 3대를 고른 뒤 건설 시작을 누르세요. 블록 하나를 놓을 때마다 200 FE를 씁니다. 드론은 위층에 필요한 부품 중 이미 설치했거나 호위가 들고 있는 부품을 제외하고 공수합니다. 한 번에 종류를 합쳐 최대 256개를 운반하며 1,000 FE를 씁니다. 남은 부품은 다음 비행부터 나눠 나릅니다.\n5. 일시 정지를 누르면 호위가 수령 지점에서 자재를 반납합니다. 넣을 공간이 없으면 빈자리가 생길 때까지 기다립니다. 반납 후 담당을 바꾸고 재개를 누를 수 있습니다. 취소를 누르고 호위가 철수하면 설계도를 꺼낼 수 있습니다. 이미 놓은 블록은 그대로 남습니다.\n건설을 취소하거나 호위의 담당을 해제하면 자재를 원래 보관함에 먼저 돌려놓고, 남은 자재는 스테이션에 넣습니다. 그래도 남으면 보관했다가 소유자의 소지품에 빈자리가 생기면 자동으로 돌려줍니다."
+  },
+  "guide.singulo.androids.construction.title": {
+    "source": "Building with androids",
+    "translation": "안드로이드에게 건설 맡기기"
+  },
   "guide.singulo.androids.factory_controller.body": {
     "source": "The Factory Controller is one machine two blocks tall: the computer below, the screen and keyboard on top (it needs a free block above to place, and breaking either half gives the item back). It only runs while power is fed into any face of the lower block (20 FE/t while a program runs). Put a Program Card in it to run a program in the same language as androids (only the player who placed it and their team can use it). It sees the same range as a Factory Monitor: 16 blocks, plus 8 for each nearby Server Rack (up to 4). Places are named like for androids, by the Work Location Cards in the lower row or p1 to p8.\nQueries: machines() lists the machines in range (.state, .running, .stalled, .energy...), machine(p) reads one, power() sums up the grid (.produce, .consume, .stored, .percent), reactor(p) reads a Penrose Reactor (.mass, .spin, .output), beacon() reads the Lure Beacon under attack (.wave, .core, .next) and count_at(p, item) counts a container.\nActions: emit(\"front\", 15) outputs a signal per face of the lower block (\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\"; the top is covered by the screen), set_power(p, False) switches a machine off, set_reactor(p, \"harvest\", True) changes how a reactor runs, order(p, \"iron_ingot\", 32) orders from a Work Console (read it with order_status) and broadcast(\"defend\", place) commands all your androids at once (they read it with receive(\"defend\")).\nSafety: it acts as the player who placed it and never touches protected places, places without a shield permit or unloaded places (queries give None or 0, actions False). Programs share the same step and memory budget as androids, so the server stays responsive.\nEditor: Examples has templates for defense links, patrol and intercept, stock watch and Penrose Reactor control. Vars shows the variables of the running program, and clicking the bottom bar or pressing F8 jumps to an error. Copy a Program Card by placing a written card and a blank one in a crafting table (the written card stays in the grid).\nDisplays: set_lamp(p, status) sets the color of a Status Lamp and set_sign(p, label, status, line) writes a Hologram Sign, even with no device behind it (\"auto\" hands it back). The Factory dashboard example shows power and stalled machines on a sign and a lamp.",
     "translation": "제어 터미널은 높이 2블록의 한 장치로, 아래 칸이 컴퓨터 본체, 위 칸이 화면과 키보드입니다(설치하려면 위에 1블록의 빈 공간이 필요하고, 어느 칸을 부수든 아이템 하나로 돌아옵니다). 아래 칸의 어느 면으로든 전력을 넣어야 작동합니다(프로그램이 도는 동안 20 FE/t). 제어 터미널에 프로그램 카드를 넣으면 안드로이드와 같은 문법으로 프로그램을 실행합니다(설치한 플레이어와 그 팀원만 사용할 수 있습니다). 볼 수 있는 범위는 공장 모니터와 같아서 16블록이고, 근처 서버 랙 1대마다 8블록 넓어집니다(4대까지). 장소는 안드로이드처럼 아래 줄의 작업 위치 카드 이름이나 p1~p8로 부릅니다.\n조사: machines()는 범위 안의 장치 목록(.state, .running, .stalled, .energy 등), machine(p)는 한 대, power()는 전력망 요약(.produce, .consume, .stored, .percent), reactor(p)는 펜로즈 반응로(.mass, .spin, .output), beacon()은 방어 중인 유인 비콘(.wave, .core, .next), count_at(p, 아이템)은 보관함의 개수를 읽습니다.\n조작: emit(\"front\", 15)로 아래 칸의 면마다 신호를 내고(\"north\", \"down\", \"front\", \"back\", \"left\", \"right\", \"all\". 윗면은 화면에 덮여 낼 수 없음), set_power(p, False)로 장치를 끄고, set_reactor(p, \"harvest\", True)로 반응로의 운전을 바꾸고, order(p, \"iron_ingot\", 32)로 작업 지령대에 주문하고(order_status로 상태 확인), broadcast(\"defend\", 장소)로 자신의 안드로이드에게 한꺼번에 명령을 보냅니다(받는 쪽은 receive(\"defend\")).\n안전: 설치한 플레이어의 이름으로 세계를 다루며, 보호된 곳, 보호막 허가증이 없는 곳, 불러오지 않은 곳은 건드리지 않습니다(조사는 None이나 0, 조작은 False). 프로그램은 안드로이드와 같은 단계 수와 메모리 예산을 나눠 쓰므로 서버가 느려지지 않습니다.\n편집 화면: 예시에 방어 연동, 순찰 요격, 재고 감시, 펜로즈 반응로 제어의 틀이 있습니다. 변수에서 실행 중인 프로그램의 변수를 보고, 아래 막대를 클릭하거나 F8을 누르면 오류가 난 줄로 이동합니다. 작성한 카드와 빈 카드를 제작대에 놓으면 프로그램 카드를 복사할 수 있습니다(원래 카드는 제작대에 남습니다).\n표시: set_lamp(p, 상태)로 상태 표시등의 색을, set_sign(p, 이름, 상태, 보충 줄)로 홀로그램 표지판을 쓸 수 있습니다(붙인 곳에 장치가 없어도 됩니다. \"auto\"로 자동으로 되돌립니다). '예'의 공장 대시보드는 전력과 멈춘 장치의 수를 표지판과 표시등에 보여 줍니다."
@@ -11870,6 +12202,18 @@
   "howto.singulo.confinement_ring": {
     "source": "Made in: Precision Assembler (stage 5)",
     "translation": "제작: 정밀 조립기(5단계)"
+  },
+  "howto.singulo.construction_blueprint": {
+    "source": "Made in: Crafting Table (stage 3)",
+    "translation": "제작: 제작대(3단계)"
+  },
+  "howto.singulo.construction_scanner": {
+    "source": "Made in: Crafting Table (stage 3)",
+    "translation": "제작: 제작대(3단계)"
+  },
+  "howto.singulo.construction_station": {
+    "source": "Made in: Crafting Table (stage 3)",
+    "translation": "제작: 제작대(3단계)"
   },
   "howto.singulo.control_unit": {
     "source": "Restore a Degraded Control Unit",
@@ -13683,6 +14027,10 @@
     "source": "Magnetic Confinement Ring",
     "translation": "자기 가둠 고리"
   },
+  "item.singulo.construction_blueprint": {
+    "source": "Construction Blueprint",
+    "translation": "건설 설계도"
+  },
   "item.singulo.control_unit": {
     "source": "Control Unit",
     "translation": "제어 장치"
@@ -14918,6 +15266,70 @@
   "message.singulo.arsenal_notice.link": {
     "source": "[View on CurseForge]",
     "translation": "[CurseForge에서 보기]"
+  },
+  "message.singulo.construction.busy": {
+    "source": "The scanner is busy with another build.",
+    "translation": "다른 건축물을 스캔하고 있습니다."
+  },
+  "message.singulo.construction.cancel_corner": {
+    "source": "Selection canceled.",
+    "translation": "범위 선택을 취소했습니다."
+  },
+  "message.singulo.construction.captured": {
+    "source": "Saved a build %s wide, %s high and %s deep (%s blocks).",
+    "translation": "너비 %s × 높이 %s × 깊이 %s인 건축물을 저장했습니다(블록 %s개)."
+  },
+  "message.singulo.construction.corner": {
+    "source": "First corner set at (%s, %s, %s). Sneak-right-click the opposite corner.",
+    "translation": "첫 모서리를 (%s, %s, %s)에 지정했습니다. 웅크린 채 대각선 반대편 블록을 우클릭하세요."
+  },
+  "message.singulo.construction.designed": {
+    "source": "Created a blueprint for %s.",
+    "translation": "%s 설계도를 작성했습니다."
+  },
+  "message.singulo.construction.dimension": {
+    "source": "Select both corners in the same dimension.",
+    "translation": "같은 차원에서 두 모서리를 지정하세요."
+  },
+  "message.singulo.construction.empty": {
+    "source": "There are no blocks to save in this area.",
+    "translation": "범위 안에 저장할 블록이 없습니다."
+  },
+  "message.singulo.construction.interrupted": {
+    "source": "Scan interrupted. Your selection and previous build are safe. Try again with the same blueprint.",
+    "translation": "스캔이 중단되었습니다. 선택 범위와 이전 기록은 남아 있습니다. 같은 설계도로 다시 시도하세요."
+  },
+  "message.singulo.construction.large": {
+    "source": "Limit the width, height and depth to %s blocks each.",
+    "translation": "너비, 높이, 깊이는 각각 %s블록 이내여야 합니다."
+  },
+  "message.singulo.construction.locked": {
+    "source": "Only the owner can use this Construction Station.",
+    "translation": "이 건설 스테이션은 소유자만 사용할 수 있습니다."
+  },
+  "message.singulo.construction.rotate": {
+    "source": "Rotation set to %s°.",
+    "translation": "건축물의 회전 각도를 %s°로 설정했습니다."
+  },
+  "message.singulo.construction.scanner_hint": {
+    "source": "Sneak-right-click opposite corners with a Construction Blueprint. Then right-click this scanner with the same blueprint.",
+    "translation": "건설 설계도를 들고 웅크린 채 대각선 양 끝을 우클릭한 다음 같은 설계도로 이 스캐너를 우클릭하세요."
+  },
+  "message.singulo.construction.scanning": {
+    "source": "Scanning. Stay within 8 blocks. Keep the same slot and hold the blueprint for direct scans.",
+    "translation": "스캔 중입니다. 8블록 이내에서 설계도는 같은 칸에 두세요. 직접 우클릭했다면 계속 들고 계세요."
+  },
+  "message.singulo.construction.selected": {
+    "source": "Both corners selected (%s×%s×%s). Right-click a Construction Scanner to save.",
+    "translation": "대각선 양 끝을 선택했습니다(%s×%s×%s). 건축 스캐너를 우클릭해 저장하세요."
+  },
+  "message.singulo.construction.unloaded": {
+    "source": "The chunk at (%s, %s, %s) is not loaded. Move closer and try again.",
+    "translation": "(%s, %s, %s)의 청크를 아직 불러오지 못했습니다. 가까이 가서 다시 시도하세요."
+  },
+  "message.singulo.construction.unsupported": {
+    "source": "Cannot save %s at (%s, %s, %s).",
+    "translation": "%s(%s, %s, %s) 블록은 저장할 수 없습니다."
   },
   "message.singulo.cover.needs_tool": {
     "source": "Taking out %s needs a tool that can mine it",
@@ -17703,6 +18115,22 @@
     "source": "Presses plates, or packs any item into mass in mass mode.",
     "translation": "판을 만들고, 질량 모드에서는 무엇이든 압축 블록으로 굳힌다."
   },
+  "summary.singulo.construction_blueprint": {
+    "source": "Select a machine or save your own build.",
+    "translation": "기기를 선택하거나 직접 지은 건축물을 저장합니다."
+  },
+  "summary.singulo.construction_scaffold": {
+    "source": "A temporary floor of light for construction.",
+    "translation": "건설 중에만 나타나는 빛의 바닥입니다."
+  },
+  "summary.singulo.construction_scanner": {
+    "source": "Saves the selected build to a Construction Blueprint.",
+    "translation": "선택한 건축물을 건설 설계도에 저장합니다."
+  },
+  "summary.singulo.construction_station": {
+    "source": "Android guards build machines or recreate saved structures.",
+    "translation": "호위 안드로이드가 기기를 조립하거나 저장한 건축물을 재현합니다."
+  },
   "summary.singulo.coolant_cartridge": {
     "source": "A portable canister of 100 mB of liquid nitrogen.",
     "translation": "액체 질소 100 mB를 담은 운반용 용기."
@@ -18587,6 +19015,38 @@
     "source": "%s mB",
     "translation": "%s mB"
   },
+  "tooltip.singulo.construction.controller_hint": {
+    "source": "Right-click a controller with the blueprint or select a controller from your inventory on the Construction Scanner screen.",
+    "translation": "설계도를 들고 제어기를 우클릭하거나 건축 스캐너 화면에서 소지품의 제어기를 선택하세요."
+  },
+  "tooltip.singulo.construction.hint": {
+    "source": "Right-click in the air to cycle designs. With a machine selected, sneak-use in the air to cycle preset sizes.",
+    "translation": "허공을 우클릭해 설계를 전환하세요. 기계를 선택하고 웅크린 채 허공에 사용하면 미리 정해진 크기를 차례로 선택합니다."
+  },
+  "tooltip.singulo.construction.record_hint": {
+    "source": "Sneak-right-click opposite corners, then use a Construction Scanner to save the build. Up to 16 blocks per side.",
+    "translation": "웅크린 채 대각선 양 끝을 우클릭한 뒤 건축 스캐너로 저장하세요. 각 변은 최대 16블록입니다."
+  },
+  "tooltip.singulo.construction.record_info": {
+    "source": "%s blocks · Rotation %s°",
+    "translation": "블록 %s개 · 회전 %s°"
+  },
+  "tooltip.singulo.construction.recorded": {
+    "source": "Saved build %s×%s×%s",
+    "translation": "저장한 건축물 %s×%s×%s"
+  },
+  "tooltip.singulo.construction.rotate_hint": {
+    "source": "Sneak-use in the air to rotate 90°. Use in the air without sneaking to cycle designs.",
+    "translation": "웅크린 채 허공에 사용하면 90° 회전합니다. 웅크리지 않고 허공에 사용하면 설계를 바꿉니다."
+  },
+  "tooltip.singulo.construction.scan_hint": {
+    "source": "Area selected. Right-click the scanner to scan or sneak-right-click it to preview. Sneak-right-click another block to move the second corner or sneak-use in the air to cancel.",
+    "translation": "선택 완료. 스캐너를 우클릭하면 스캔하고 웅크린 채 우클릭하면 미리 봅니다. 웅크린 채 다른 블록을 우클릭하면 두 번째 지점을 바꾸고 허공에 사용하면 취소합니다."
+  },
+  "tooltip.singulo.construction.select_hint": {
+    "source": "Sneak-right-click the opposite corner. Sneak-use in the air to cancel the selection.",
+    "translation": "웅크린 채 대각선 반대편 블록을 우클릭하세요. 웅크린 채 허공에 사용하면 선택을 취소합니다."
+  },
   "tooltip.singulo.cover_frame.fit": {
     "source": "Right-click a cable or pipe to fit it. Elsewhere it places as an empty frame you can put a cable or pipe into later",
     "translation": "케이블이나 파이프를 우클릭하면 끼웁니다. 다른 곳에는 틀만 놓고 나중에 케이블이나 파이프를 넣을 수 있습니다"
@@ -19072,8 +19532,8 @@
     "translation": "사용처: 설정 카드, 탐험가의 나침반, 홀로그램 투영기, 열전 발전기, 소성로 외 71개"
   },
   "uses.singulo.basic_frame": {
-    "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 39 more",
-    "translation": "사용처: 열전 발전기, 소성로, 압축기, 전해조, 기록 보관 단말기 외 39개"
+    "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 41 more",
+    "translation": "사용처: 열전 발전기, 소성로, 압축기, 전해조, 기록 보관 단말기 외 41개"
   },
   "uses.singulo.battery_fluid_capsule": {
     "source": "Used in: Large Battery Fluid Capsule",
@@ -19100,8 +19560,8 @@
     "translation": "사용처: 고중력 패널, 검은 강화 패널 계단, 검은 강화 패널 반 블록, 검은 강화 패널 담장, 발광 검은 강화 패널 외 1개"
   },
   "uses.singulo.blank_data_card": {
-    "source": "Used in: Data Card (Observation Log), Data Card (Quantum Data Fragment), Data Card (Culture Data), Shield Permit",
-    "translation": "사용처: 데이터 카드(관측 로그), 데이터 카드(양자 데이터 조각), 데이터 카드(배양 데이터), 보호막 허가증"
+    "source": "Used in: Data Card (Observation Log), Data Card (Quantum Data Fragment), Data Card (Culture Data), Shield Permit, Construction Blueprint",
+    "translation": "사용처: 데이터 카드(관측 로그), 데이터 카드(양자 데이터 조각), 데이터 카드(배양 데이터), 보호막 허가증, 건설 설계도"
   },
   "uses.singulo.blueprint_lab_building": {
     "source": "Used in: Lab Panel, Lined Lab Panel, Lab Floor Tiles, Lab Frame, Lab Glass and 1 more",
@@ -19404,8 +19864,8 @@
     "translation": "사용처: 냉매 카트리지, 액체 헬륨 카트리지"
   },
   "uses.singulo.entangled_element": {
-    "source": "Used in: Reinforced Backpack Upgrade, Quantum Computing Module, Optical Lattice Substrate, Neutrino Scanner, Inertial Stabilizer and 37 more",
-    "translation": "사용처: 강화 백팩 업그레이드, 양자 연산 모듈, 광학 격자 기판, 중성미자 스캐너, 관성 안정기 외 37개"
+    "source": "Used in: Reinforced Backpack Upgrade, Quantum Computing Module, Optical Lattice Substrate, Neutrino Scanner, Inertial Stabilizer and 38 more",
+    "translation": "사용처: 강화 백팩 업그레이드, 양자 연산 모듈, 광학 격자 기판, 중성미자 스캐너, 관성 안정기 외 38개"
   },
   "uses.singulo.ergosphere_chapter": {
     "source": "Used in: Awakened Ergosphere Core, Terminus Record, Primordial Seed",
@@ -19467,6 +19927,10 @@
     "source": "Used in: Core Controller, Neutrino Sensitivity Module Mk3, Singularity Key, Sealed Container (Singularity Lock), Jet Forge Levitator and 2 more",
     "translation": "사용처: 노심 제어기, 중성미자 감도 모듈 Mk3, 특이점 잠금 열쇠, 봉인 컨테이너 (특이점 잠금), 제트 단조로 부양기 외 2개"
   },
+  "uses.singulo.gravity_lift": {
+    "source": "Used in: Construction Station",
+    "translation": "사용처: 건설 스테이션"
+  },
   "uses.singulo.gravity_panel_receiver": {
     "source": "Used in: Impact Generator Panel",
     "translation": "사용처: 충격 발전 패널"
@@ -19488,8 +19952,8 @@
     "translation": "사용처: 성계 유인 촉매"
   },
   "uses.singulo.holo_projector": {
-    "source": "Used in: Galaxy Holo Projector, Hologram Sign",
-    "translation": "사용처: 은하 홀로 투영대, 홀로그램 표지판"
+    "source": "Used in: Galaxy Holo Projector, Hologram Sign, Construction Station",
+    "translation": "사용처: 은하 홀로 투영대, 홀로그램 표지판, 건설 스테이션"
   },
   "uses.singulo.horizon_bus": {
     "source": "Used in: Nuclear Pasta Accumulator, Pasta Conductor",
@@ -19652,8 +20116,8 @@
     "translation": "사용처: 천문 관측소 코어, 천문 관측소"
   },
   "uses.singulo.optical_lattice_substrate": {
-    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 37 more",
-    "translation": "사용처: 대형 백팩 업그레이드, 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 위상 동기판 외 37개"
+    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 38 more",
+    "translation": "사용처: 대형 백팩 업그레이드, 축퇴 압축로 제어기, 카시미르 공동 제어기, 시간 결정 배양기, 위상 동기판 외 38개"
   },
   "uses.singulo.packing_crate": {
     "source": "Used in: Battery Packing Crate",
@@ -19696,8 +20160,8 @@
     "translation": "사용처: 프로그램 카드"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 30 more",
-    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 30개"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 32 more",
+    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 32개"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",
@@ -19792,8 +20256,8 @@
     "translation": "사용처: 기본 프레임, 강판, 압축기, 이전 렌치, 온전한 폐허 기둥 외 1개"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 125 more",
-    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 125개"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 127 more",
+    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 127개"
   },
   "uses.singulo.superconducting_cable": {
     "source": "Used in: Inertial Control Gauntlet",
