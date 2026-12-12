@@ -342,9 +342,13 @@ public final class ShowcaseHarness {
         if (!level.getBlockState(machine.below()).is(Blocks.LIGHT_GRAY_CONCRETE)) return false;
         set(level, machine, SinguloBlocks.CONSTRUCTION_SCANNER.get().defaultBlockState()
                 .setValue(ConstructionScannerBlock.FACING, Direction.SOUTH));
+        energy(level, machine.below());
+        if (level.getBlockEntity(machine) instanceof io.github.genichimaruo.singulo.construction.ConstructionScannerBlockEntity scanner) {
+            scanner.energy().setEnergy(scanner.energy().getMaxEnergyStored());
+        }
         set(level, machine.east(2), Blocks.CHEST);
         if (level.getBlockEntity(machine.east(2)) instanceof ChestBlockEntity chest) {
-            chest.setItem(0, new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get()));
+            for (int i = 0; i < 4; i++) chest.setItem(i, new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get()));
         }
         label(level, EAST + 3, -3, Direction.SOUTH, "2点を選び、設計図でスキャナーを右クリック");
         Singulo.LOGGER.info("SINGULO_SHOWCASE_SCANNER {}", machine);
