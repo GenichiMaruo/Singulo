@@ -79,7 +79,8 @@ from raid_models import CUSTOM_BLOCKS as _RAID_CUSTOM  # noqa: E402
 from control_models import CUSTOM_BLOCKS as _CONTROL_CUSTOM  # noqa: E402
 from astro_models import CUSTOM_BLOCKS as _ASTRO_CUSTOM  # noqa: E402
 from infra_models import CUSTOM_BLOCKS as _INFRA_CUSTOM  # noqa: E402
-CUSTOM = CUSTOM | _RAID_CUSTOM | _CONTROL_CUSTOM | _ASTRO_CUSTOM | _INFRA_CUSTOM
+from construction_models import CUSTOM_BLOCKS as _CONSTRUCTION_CUSTOM  # noqa: E402
+CUSTOM = CUSTOM | _RAID_CUSTOM | _CONTROL_CUSTOM | _ASTRO_CUSTOM | _INFRA_CUSTOM | _CONSTRUCTION_CUSTOM
 CATALYST_MINUTES = {'ミュオン触媒': 20, 'BE凝縮触媒': 30, '時間結晶触媒': 45, 'シンギュラリティ・コア': 60}
 
 
@@ -1925,7 +1926,7 @@ def models():
     for name, (iid, _, kind) in MOD.items():
         if kind in ('structure', 'fluid'):
             continue
-        if kind in ('gravity', 'nature', 'boss_block', 'genesis', 'lab', 'variant'):
+        if kind in ('gravity', 'nature', 'boss_block', 'genesis', 'lab', 'variant') or iid in _CONSTRUCTION_CUSTOM:
             continue                                           # 重力パネル・受電器・自然物・ボス部屋の仕掛けは blocks_extra・blocks_extra4・blocks_extra5 が作る
         if kind in ('block', 'part_block', 'part_glass', 'ruin_block', 'ruin_glass', 'deco', 'deco_glass'):
             model = {'parent': 'minecraft:block/cube_all', 'textures': {'all': f'{MODID}:block/{iid}'}}
@@ -2313,7 +2314,7 @@ def textures():
     # マルチブロックの部品
     glow = (150, 230, 255, 255)
     for n, (iid, _, kind) in MOD.items():
-        if kind not in ('part_block', 'part_glass'):
+        if kind not in ('part_block', 'part_glass') or iid in _CONSTRUCTION_CUSTOM:
             continue
         if kind == 'part_glass':
             im = Image.new('RGBA', (16, 16), (200, 230, 245, 40))
@@ -2499,7 +2500,7 @@ def art_textures():
     art16.save(art16.boost_overlay(), tb / 'boost_overlay.png')
     write_json(tb / 'boost_overlay.png.mcmeta', {'animation': {'frametime': 5, 'interpolate': True}})
     for name, (iid, _, kind) in MOD.items():
-        if kind in ('part_block', 'part_glass'):
+        if kind in ('part_block', 'part_glass') and iid not in _CONSTRUCTION_CUSTOM:
             art16.save(art16.part_texture(iid), tb / f'{iid}.png')
             art.save(art.part_texture(iid), hb / f'{iid}.png')
         elif kind == 'block':
@@ -4959,6 +4960,8 @@ def main():
     astro_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 銀河ホロ投影台・天文観測所（0.26.0）
     import infra_models
     infra_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 重力リフトほか（0.26.0）
+    import construction_models
+    construction_models.models(write_json, ASSETS)
     import cover_content
     cover_content.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})
     import building_variants
