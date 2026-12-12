@@ -30,7 +30,9 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.block.state.properties.StairsShape;
@@ -101,29 +103,92 @@ public final class RecordedStructureGameTests {
         }
     }
 
+    private static CompoundTag roundTrip(GameTestHelper h, RecordedStructure record) {
+        var tag = (CompoundTag) RecordedStructure.CODEC.encodeStart(NbtOps.INSTANCE, record).getOrThrow();
+        var restored = RecordedStructure.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow();
+        h.assertTrue(restored.equals(record), "Block states changed on disk");
+        var buf = Unpooled.buffer();
+        try {
+            RecordedStructure.STREAM_CODEC.encode(buf, restored);
+            h.assertTrue(RecordedStructure.STREAM_CODEC.decode(buf).equals(record) && !buf.isReadable(),
+                    "Block states changed on the wire");
+        } finally {
+            buf.release();
+        }
+        return tag;
+    }
+
     @GameTest(template = "empty")
-    public static void recordingRejectsUnsafeMaterialsWithoutChangingTheSource(GameTestHelper h) {
-        var local = new BlockPos(2, 1, 2);
-        var pos = h.absolutePos(local);
+    public static void recordingKeepsBlockStatesWithoutCopyingInventories(GameTestHelper h) {
+        var local = new BlockPos(1, 1, 1);
+        var start = h.absolutePos(local);
+        var end = h.absolutePos(local.east());
         var level = h.getLevel();
-        expectInvalid(h, "empty", null, () -> RecordedStructure.capture(level, pos, pos, Direction.NORTH));
         h.setBlock(local, Blocks.CHEST);
+        var lit = Blocks.FURNACE.defaultBlockState().setValue(BlockStateProperties.LIT, true);
+        h.setBlock(local.east(), lit);
+        var empty = RecordedStructure.capture(level, start, end, Direction.EAST);
         ChestBlockEntity chest = h.getBlockEntity(local);
+        FurnaceBlockEntity furnace = h.getBlockEntity(local.east());
         chest.setItem(0, new ItemStack(Items.DIAMOND, 7));
-        expectInvalid(h, "unsupported", pos, () -> RecordedStructure.capture(level, pos.west(), pos, Direction.EAST));
-        h.assertTrue(chest.countItem(Items.DIAMOND) == 7, "Changed the inventory during capture");
+        furnace.setItem(0, new ItemStack(Items.RAW_IRON, 3));
+        var full = RecordedStructure.capture(level, end, start, Direction.EAST);
+        h.assertTrue(full.blocks().equals(Map.of(BlockPos.ZERO, level.getBlockState(start), BlockPos.ZERO.east(), lit)),
+                "Skipped the chest or lost the furnace's lit state");
+        h.assertTrue(roundTrip(h, full).equals(roundTrip(h, empty)), "Inventory data leaked into the blueprint");
+        h.assertTrue(chest.countItem(Items.DIAMOND) == 7 && furnace.countItem(Items.RAW_IRON) == 3
+                && level.getBlockState(end) == lit, "Changed a source inventory or the furnace during capture");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void recordingRetainsSpecialStatesAndRejectsAirAndBadBounds(GameTestHelper h) {
+        var pos = h.absolutePos(new BlockPos(2, 1, 2));
+        expectInvalid(h, "empty", null, () -> RecordedStructure.capture(h.getLevel(), pos, pos, Direction.NORTH));
         var stone = Blocks.STONE.defaultBlockState();
         expectInvalid(h, "large", null, () -> new RecordedStructure(17, 1, 1, Direction.NORTH, Map.of(BlockPos.ZERO, stone)));
         expectInvalid(h, "unsupported", null, () -> new RecordedStructure(1, 1, 1, Direction.NORTH, Map.of(BlockPos.ZERO.east(), stone)));
-        for (var state : List.of(Blocks.WATER.defaultBlockState(), Blocks.LAVA.defaultBlockState(),
-                Blocks.OAK_DOOR.defaultBlockState(), Blocks.RED_BED.defaultBlockState(), Blocks.CANDLE.defaultBlockState(),
-                Blocks.SNOW.defaultBlockState(), Blocks.SEA_PICKLE.defaultBlockState(), Blocks.SAND.defaultBlockState(),
-                Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.WATERLOGGED, true),
-                Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE))) {
-            h.assertFalse(RecordedStructure.supported(state), "Unsafe material accepted " + state);
+        for (var air : List.of(Blocks.AIR, Blocks.CAVE_AIR, Blocks.VOID_AIR)) {
+            h.assertFalse(RecordedStructure.supported(air.defaultBlockState()), "Accepted air " + air);
             expectInvalid(h, "unsupported", BlockPos.ZERO,
-                    () -> new RecordedStructure(1, 1, 1, Direction.NORTH, Map.of(BlockPos.ZERO, state)));
+                    () -> new RecordedStructure(1, 1, 1, Direction.NORTH, Map.of(BlockPos.ZERO, air.defaultBlockState())));
         }
+        var blocks = new HashMap<BlockPos, BlockState>();
+        for (var state : List.of(Blocks.WATER.defaultBlockState().setValue(BlockStateProperties.LEVEL, 6),
+                Blocks.LAVA.defaultBlockState(), Blocks.OAK_DOOR.defaultBlockState().setValue(BlockStateProperties.OPEN, true),
+                Blocks.RED_BED.defaultBlockState(), Blocks.CANDLE.defaultBlockState().setValue(BlockStateProperties.CANDLES, 4),
+                Blocks.SNOW.defaultBlockState().setValue(BlockStateProperties.LAYERS, 7),
+                Blocks.SEA_PICKLE.defaultBlockState().setValue(BlockStateProperties.PICKLES, 3), Blocks.SAND.defaultBlockState(),
+                Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.WATERLOGGED, true)
+                        .setValue(StairBlock.SHAPE, StairsShape.INNER_LEFT),
+                Blocks.OAK_FENCE.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true).setValue(FenceBlock.NORTH, true),
+                Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE))) {
+            h.assertTrue(RecordedStructure.supported(state), "Cannot record " + state);
+            blocks.put(BlockPos.ZERO.east(blocks.size()), state);
+        }
+        var record = new RecordedStructure(blocks.size(), 1, 1, Direction.NORTH, blocks);
+        h.assertTrue(record.blocks().equals(blocks), "Changed a special state during capture");
+        roundTrip(h, record);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void everyRegisteredNonAirDefaultStateRoundTrips(GameTestHelper h) {
+        // 上限より多く登録されていても、ワールドには配置せず複数の設計図に分ける。
+        int side = RecordedStructure.MAX_SIDE;
+        var blocks = new HashMap<BlockPos, BlockState>();
+        for (var block : BuiltInRegistries.BLOCK) {
+            var state = block.defaultBlockState();
+            if (RecordedStructure.supported(state) == state.isAir()) h.fail("Unexpected scan support for " + state);
+            if (state.isAir()) continue;
+            int i = blocks.size();
+            blocks.put(new BlockPos(i % side, i / side % side, i / (side * side)), state);
+            if (blocks.size() == RecordedStructure.MAX_CELLS) {
+                roundTrip(h, new RecordedStructure(side, side, side, Direction.SOUTH, blocks));
+                blocks.clear();
+            }
+        }
+        if (!blocks.isEmpty()) roundTrip(h, new RecordedStructure(side, side, side, Direction.SOUTH, blocks));
         h.succeed();
     }
 
@@ -145,8 +210,10 @@ public final class RecordedStructureGameTests {
     public static void recordingCodecRejectsCorruptPaletteBoundsAndIndices(GameTestHelper h) {
         var record = new RecordedStructure(1, 1, 1, Direction.NORTH, Map.of(BlockPos.ZERO, Blocks.STONE.defaultBlockState()));
         var base = (CompoundTag) RecordedStructure.CODEC.encodeStart(NbtOps.INSTANCE, record).getOrThrow();
+        // チェスト自体は記録できても、プロパティの省略や末尾に付けた中身のNBTは許可しない。
         for (String key : List.of("singulo:missing_construction_material", "minecraft:chest", "minecraft:air",
-                "minecraft:stone[unknown=true]", "minecraft:oak_log[axis=bad]", "minecraft:stone{}")) {
+                "minecraft:cave_air", "minecraft:void_air", "minecraft:stone[unknown=true]", "minecraft:oak_log[axis=bad]",
+                "minecraft:stone{}", "minecraft:chest[facing=north,type=single,waterlogged=false]{Items:[]}")) {
             var tag = base.copy();
             var palette = new ListTag();
             palette.add(StringTag.valueOf(key));
@@ -156,6 +223,16 @@ public final class RecordedStructureGameTests {
         for (var cells : List.of(new byte[0], new byte[]{0}, new byte[]{2}, new byte[]{1, 1})) {
             var tag = base.copy();
             tag.putByteArray("cells", cells);
+            corrupt(h, tag);
+        }
+        for (boolean duplicate : List.of(true, false)) {
+            var tag = base.copy();
+            tag.putInt("width", 2);
+            var palette = new ListTag();
+            palette.add(StringTag.valueOf("minecraft:stone"));
+            palette.add(StringTag.valueOf(duplicate ? "minecraft:stone" : "minecraft:dirt"));
+            tag.put("palette", palette);
+            tag.putByteArray("cells", duplicate ? new byte[]{1, 2} : new byte[]{1, 1});
             corrupt(h, tag);
         }
         var tooLarge = base.copy();
@@ -178,9 +255,8 @@ public final class RecordedStructureGameTests {
         }
         var record = new RecordedStructure(16, 16, 16, Direction.EAST, blocks);
         blocks.clear();
-        var tag = (CompoundTag) RecordedStructure.CODEC.encodeStart(NbtOps.INSTANCE, record).getOrThrow();
-        h.assertTrue(record.blocks().size() == 4096 && tag.getByteArray("cells").length == 8192
-                && RecordedStructure.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow().equals(record),
+        var tag = roundTrip(h, record);
+        h.assertTrue(record.blocks().size() == 4096 && tag.getByteArray("cells").length == 8192,
                 "Truncated a large palette, shared mutable blocks or changed a cell");
         h.succeed();
     }
