@@ -469,13 +469,32 @@ public class CargoDrone extends Mob {
             flyTo(level, DroneStationBlockEntity.hover(station, unit));
             return;
         }
-        showCrate(f.crate);
         BlockPos target = f.target();
         if (target == null) {
             net.remove(f);
             discard();
             return;
         }
+        if (f.airlift != null) {
+            ConstructionAirlift lift = f.airlift;
+            if (f.station == null || !lift.requested(level.getGameTime()) || !level.isLoaded(target)) {
+                lift.abort(net, level.getGameTime());
+                return;
+            }
+            Vec3 dock = Vec3.atBottomCenterOf(target.above());
+            boolean there = flyTo(level, dock, true);
+            // 位相透過で道中の壁を抜けても、荷物を渡す場所は空いている必要がある。
+            if (there ? !DroneRoute.clearAt(level, dock) : route == null) {
+                lift.abort(net, level.getGameTime());
+                return;
+            }
+            entityData.set(DOCKED, there);
+            lift.dock(there);
+            entityData.set(CARGO, ItemStack.EMPTY);
+            entityData.set(CRATE, lift.carrying() ? 1 : 0);
+            return;
+        }
+        showCrate(f.crate);
         if (DroneWormhole.crossing(f)) {
             // ワームホール便: 口の真上まで飛んで、口をくぐる（向こうの口から出てくる）
             entityData.set(DOCKED, false);
@@ -578,6 +597,10 @@ public class CargoDrone extends Mob {
      * 道が見つからなければ、その場で待って、しばらくしてから探し直す。
      */
     private boolean flyTo(ServerLevel level, Vec3 goal) {
+        return flyTo(level, goal, false);
+    }
+
+    private boolean flyTo(ServerLevel level, Vec3 goal, boolean preciseCorners) {
         Vec3 p = position();
         if (p.distanceToSqr(goal) < 0.04 * 0.04 && (phase || DroneRoute.clearAt(level, p))) {
             setDeltaMovement(Vec3.ZERO);
@@ -616,7 +639,8 @@ public class CargoDrone extends Mob {
             setDeltaMovement(Vec3.ZERO);
             return true;
         }
-        if (!last && dist < (tight ? 0.12 : 0.8)) {
+        // 工事用の着地点は床のすぐ上。上がり切る前に角を曲がると、床の縁に触れ、経路が失われる。
+        if (!last && dist < (tight ? (preciseCorners ? 0.001 : 0.12) : 0.8)) {
             route.advance();                          // 次の点へ（巡航の角は手前で曲がり始める）
             aim = route.current();
             d = aim.subtract(p);
