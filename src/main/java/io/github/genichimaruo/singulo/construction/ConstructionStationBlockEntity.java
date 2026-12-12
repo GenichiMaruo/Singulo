@@ -8,6 +8,8 @@ import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.machine.MachineReport;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
+import io.github.genichimaruo.singulo.multiblock.Blueprints;
+import io.github.genichimaruo.singulo.multiblock.Structures;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
@@ -1210,6 +1212,9 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         if (!server.isLoaded(pos) || !server.isInWorldBounds(pos) || !server.getWorldBorder().isWithinBounds(pos)
                 || !server.isEmptyBlock(pos) || !state.canSurvive(server, pos)
                 || !server.isUnobstructed(state, pos, CollisionContext.empty())) return rejected(worker, pos, Status.BLOCKED);
+        if (state.is(Blueprints.controllerBlock(Blueprints.Kind.PARTICLE_ACCELERATOR)) && Structures.controllerConflict(server, pos)) {
+            return rejected(worker, pos, Status.BLOCKED);
+        }
         var actor = FakePlayerFactory.get(server, new GameProfile(owner, "[Singulo]"));
         var source = worker == null ? worldPosition : worker.blockPosition();
         actor.moveTo(source.getX() + 0.5, source.getY(), source.getZ() + 0.5, back().toYRot(), 0);

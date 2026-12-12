@@ -3803,6 +3803,7 @@
   "lab.singulo.vending": "没有通电。设施恢复供电后也许就能运转",
   "lab.singulo.vending.how": "手持绿宝石，按下想要的饮料那一列的按钮（从左到右：汽水 1、运动饮料 1、能量饮料 2）",
   "lab.singulo.vending.short": "绿宝石不够（需要 %s 个）",
+  "message.singulo.accelerator_controller_exists": "每个环内外合计只能连接一台加速器控制器。",
   "message.singulo.android.alarm": "%1$s：在（%4$s, %5$s, %6$s）发现了 %2$s 等 %3$s 个敌人的群体",
   "message.singulo.android.alarm.boss": "%1$s：在（%3$s, %4$s, %5$s）发现了 %2$s",
   "message.singulo.android.patrol_report": "%s：你不在的时候，我击倒了 %s 个敌人",

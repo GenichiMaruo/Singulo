@@ -3803,6 +3803,7 @@
   "lab.singulo.vending": "沒有通電。設施恢復供電後也許就能運轉",
   "lab.singulo.vending.how": "手持綠寶石，按下想要的飲料那一列的按鈕（從左到右：汽水 1、運動飲料 1、能量飲料 2）",
   "lab.singulo.vending.short": "綠寶石不夠（需要 %s 個）",
+  "message.singulo.accelerator_controller_exists": "每個環內外合計只能連接一台加速器控制器。",
   "message.singulo.android.alarm": "%1$s：在（%4$s, %5$s, %6$s）發現了 %2$s 等 %3$s 個敵人的群體",
   "message.singulo.android.alarm.boss": "%1$s：在（%3$s, %4$s, %5$s）發現了 %2$s",
   "message.singulo.android.patrol_report": "%s：你不在的時候，我擊倒了 %s 個敵人",

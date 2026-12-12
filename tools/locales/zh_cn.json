@@ -15215,6 +15215,10 @@
     "source": "Not enough emeralds (needs %s)",
     "translation": "绿宝石不够（需要 %s 个）"
   },
+  "message.singulo.accelerator_controller_exists": {
+    "source": "Use only one accelerator controller per ring, inside or out.",
+    "translation": "每个环内外合计只能连接一台加速器控制器。"
+  },
   "message.singulo.android.alarm": {
     "source": "%s: spotted a group of %3$s (%2$s and others) at %4$s, %5$s, %6$s",
     "translation": "%1$s：在（%4$s, %5$s, %6$s）发现了 %2$s 等 %3$s 个敌人的群体"

@@ -3803,6 +3803,7 @@
   "lab.singulo.vending": "電源が入っていない。施設の電力が戻れば動きそうだ",
   "lab.singulo.vending.how": "エメラルドを持って、ほしい飲み物の列のボタンを押す（左から ソーダ1・スポーツドリンク1・エナジードリンク2）",
   "lab.singulo.vending.short": "エメラルドが足りない（%s個いる）",
+  "message.singulo.accelerator_controller_exists": "リングに接する加速器コントローラーは内外合わせて1台だけにしてください",
   "message.singulo.android.alarm": "%s: %sなど%s体の群れを見つけた（%s, %s, %s）",
   "message.singulo.android.alarm.boss": "%s: %sを見つけた（%s, %s, %s）",
   "message.singulo.android.patrol_report": "%s: 留守のあいだに、敵を%s体倒しました",

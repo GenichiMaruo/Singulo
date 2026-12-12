@@ -29,6 +29,10 @@ public class AcceleratorControllerBlockEntity extends MachineBlockEntity {
         super(SinguloBlockEntities.ACCELERATOR_CONTROLLER.get(), pos, state);
     }
 
+    void invalidateRing() {
+        nextCheck = 0;
+    }
+
     @Override
     protected boolean canOperate(Level level) {
         if (level.getGameTime() >= nextCheck) {
@@ -52,6 +56,7 @@ public class AcceleratorControllerBlockEntity extends MachineBlockEntity {
     protected void loadAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         firstCheck = true;
+        invalidateRing();
     }
 
     @Override

@@ -543,6 +543,7 @@ UI_LANG = {
     'message.singulo.record_read': ('旧文明の記録「%s」を読んだ。ハンドブックの「旧文明の記録」から読み返せる', 'You read the ancient record "%s". Find it in the handbook'),
     'message.singulo.records_complete': ('旧文明の記録をすべて読み終えた', 'You have read every ancient record'),
     'message.singulo.strangelet_contained': ('ストレンジレットを磁気瓶に封じ込めた', 'Strangelet contained'),
+    'message.singulo.accelerator_controller_exists': ('リングに接する加速器コントローラーは内外合わせて1台だけにしてください', 'Use only one accelerator controller per ring, inside or out.'),
     'message.singulo.cryogenic_turbine.now_storage': (
         '極低温タービンは、液体窒素の蓄電装置に変わりました。冷却塔で液体窒素に詰めた電力の最大9割を取り戻します'
         '（冷却塔とつないで回しても電力は増えません）。第2段階の発電には、ミュオン触媒核融合炉を使ってください。',

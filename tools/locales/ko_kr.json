@@ -15215,6 +15215,10 @@
     "source": "Not enough emeralds (needs %s)",
     "translation": "에메랄드가 부족하다(%s개 필요)"
   },
+  "message.singulo.accelerator_controller_exists": {
+    "source": "Use only one accelerator controller per ring, inside or out.",
+    "translation": "고리 안팎을 통틀어 가속기 제어기는 한 대만 설치하세요."
+  },
   "message.singulo.android.alarm": {
     "source": "%s: spotted a group of %3$s (%2$s and others) at %4$s, %5$s, %6$s",
     "translation": "%1$s: %2$s 등 %3$s마리의 무리를 발견했습니다(%4$s, %5$s, %6$s)"

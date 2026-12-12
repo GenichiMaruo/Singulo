@@ -3803,6 +3803,7 @@
   "lab.singulo.vending": "No power. It might work once facility power is restored",
   "lab.singulo.vending.how": "Hold emeralds and press the button under the drink you want (left to right: Soda 1, Sports Drink 1, Energy Drink 2)",
   "lab.singulo.vending.short": "Not enough emeralds (needs %s)",
+  "message.singulo.accelerator_controller_exists": "Use only one accelerator controller per ring, inside or out.",
   "message.singulo.android.alarm": "%s: spotted a group of %3$s (%2$s and others) at %4$s, %5$s, %6$s",
   "message.singulo.android.alarm.boss": "%s: spotted %s at %s, %s, %s",
   "message.singulo.android.patrol_report": "%s: while you were away, I defeated %s enemies",

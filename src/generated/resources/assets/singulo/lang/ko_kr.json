@@ -3803,6 +3803,7 @@
   "lab.singulo.vending": "전원이 들어와 있지 않다. 시설의 전력이 돌아오면 움직일 것 같다",
   "lab.singulo.vending.how": "에메랄드를 들고 원하는 음료 줄의 버튼을 누른다(왼쪽부터 소다 1・스포츠 드링크 1・에너지 드링크 2)",
   "lab.singulo.vending.short": "에메랄드가 부족하다(%s개 필요)",
+  "message.singulo.accelerator_controller_exists": "고리 안팎을 통틀어 가속기 제어기는 한 대만 설치하세요.",
   "message.singulo.android.alarm": "%1$s: %2$s 등 %3$s마리의 무리를 발견했습니다(%4$s, %5$s, %6$s)",
   "message.singulo.android.alarm.boss": "%s: %s을(를) 발견했습니다(%s, %s, %s)",
   "message.singulo.android.patrol_report": "%s: 자리를 비운 사이에 적을 %s마리 쓰러뜨렸어요",
