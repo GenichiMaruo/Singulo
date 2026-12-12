@@ -17,7 +17,7 @@ import java.util.function.ToDoubleFunction;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.item.BlockItem;
+import io.github.genichimaruo.singulo.construction.RecordedPlacement;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -106,9 +106,10 @@ final class AndroidBuilder {
             nextSearch = now + 4;
             return step;
         }
-        var held = new HashSet<Block>();
+        var held = new HashMap<Block, Integer>();
         for (var stack : worker.constructionCargo()) {
-            if (stack.getItem() instanceof BlockItem item) held.add(item.getBlock());
+            var material = RecordedPlacement.block(stack);
+            if (material != null) held.merge(material, stack.getCount(), Integer::sum);
         }
         if (!held.isEmpty()) {
             var choice = choose(station, worker, held);
@@ -207,7 +208,7 @@ final class AndroidBuilder {
 
     /** 奥から進めると帰路が残りやすい。前の列・担当外も候補に残し、今の位置から届く連続作業を優先。 */
     @Nullable
-    private Instruction choose(ConstructionStationBlockEntity station, RuinAndroid worker, Set<Block> held) {
+    private Instruction choose(ConstructionStationBlockEntity station, RuinAndroid worker, Map<Block, Integer> held) {
         var level = worker.level();
         var id = worker.getUUID();
         var landing = station.landing();
@@ -234,7 +235,8 @@ final class AndroidBuilder {
             if (!level.isEmptyBlock(target)) continue;
             boolean leading = track || columns.add(plan.column(target));
             var state = plan.part(target);
-            if (!held.contains(state.getBlock()) || avoidUntil.containsKey(target)
+            if (held.getOrDefault(RecordedPlacement.material(state), 0) < RecordedPlacement.cost(state)
+                    || !RecordedPlacement.supported(level, target, state) || avoidUntil.containsKey(target)
                     || station.deferred(target) || occupied.contains(target) || stands.contains(target)) continue;
             if (!here.equals(target) && !level.isUnobstructed(state, target, CollisionContext.empty())) continue;
             boolean own = station.inZone(id, target);
@@ -254,6 +256,8 @@ final class AndroidBuilder {
             }
             for (int i = 0; i < options.size(); i++) {
                 var stand = options.get(i);
+                if (state.getBlock() instanceof net.minecraft.world.level.block.BedBlock
+                        && stand.equals(target.relative(state.getValue(net.minecraft.world.level.block.BedBlock.FACING)))) continue;
                 int score = penalty + (i == 0 ? -8 : here.distManhattan(stand) + (i == 1 ? 0 : 3));
                 // 線路に立つと足元の1個を飛ばしやすい。脇から届かなければ線路上も使う。
                 if (track && plan.part(stand) != null) score += 16;

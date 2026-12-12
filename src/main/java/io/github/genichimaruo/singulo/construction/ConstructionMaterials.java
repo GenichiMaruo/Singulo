@@ -37,9 +37,9 @@ final class ConstructionMaterials {
     }
 
     static void count(Map<Block, Integer> counts, ItemStack stack) {
-        if (!stack.isEmpty() && stack.getItem() instanceof BlockItem item && item.getBlock().asItem() == item
-                && stack.getComponentsPatch().isEmpty()) {
-            counts.merge(item.getBlock(), stack.getCount(), (a, b) -> (int) Math.min(Integer.MAX_VALUE, (long) a + b));
+        var block = RecordedPlacement.block(stack);
+        if (block != null) {
+            counts.merge(block, stack.getCount(), (a, b) -> (int) Math.min(Integer.MAX_VALUE, (long) a + b));
         }
     }
 
@@ -54,7 +54,7 @@ final class ConstructionMaterials {
 
     int load(RuinAndroid worker, ConstructionStorage storage, Block block, int amount, BooleanSupplier requested) {
         if (amount <= 0 || !requested.getAsBoolean() || !storage.station().equals(worker.constructionStation())) return 0;
-        var sample = new ItemStack(block);
+        var sample = RecordedPlacement.stack(block);
         int limit = Math.min(amount, worker.constructionCapacity(sample));
         if (limit <= 0) return 0;
         int left = limit;
@@ -117,10 +117,15 @@ final class ConstructionMaterials {
 
     /** 設置イベント中に中止されても、設置を試す1個とその返却先は他の積み荷から分けておく。 */
     boolean place(RuinAndroid worker, ConstructionStorage storage, Block block, BooleanSupplier place) {
-        var part = new ItemStack(block);
+        return place(worker, storage, block, 1, place);
+    }
+
+    boolean place(RuinAndroid worker, ConstructionStorage storage, Block block, int cost, BooleanSupplier place) {
+        var part = RecordedPlacement.stack(block).copyWithCount(cost);
         if (!worker.takeConstruction(part)) return false;
         var list = sources.computeIfAbsent(worker.getUUID(), k -> new ArrayList<>());
-        var source = reserveOne(list, block);
+        var reserved = new ArrayList<Source>(cost);
+        for (int i = 0; i < cost; i++) reserved.add(reserveOne(list, block));
         boolean installed = false;
         try {
             installed = place.getAsBoolean();
@@ -128,8 +133,10 @@ final class ConstructionMaterials {
         } finally {
             if (!installed) {
                 if (list == sources.get(worker.getUUID()) && storage.station().equals(worker.constructionStation())
-                        && worker.loadConstruction(List.of(part))) list.addFirst(source);
-                else keep(storage, restore(storage, source, part, false));
+                        && worker.loadConstruction(List.of(part))) list.addAll(0, reserved);
+                else for (var source : reserved) keep(storage, restore(storage, source, part.copyWithCount(1), false));
+            } else if (part.is(net.minecraft.world.item.Items.WATER_BUCKET) || part.is(net.minecraft.world.item.Items.LAVA_BUCKET)) {
+                keep(storage, restore(storage, reserved.getFirst(), new ItemStack(net.minecraft.world.item.Items.BUCKET), false));
             }
         }
     }
@@ -163,7 +170,7 @@ final class ConstructionMaterials {
             int left = stack.getCount();
             if (list != null) for (var src : list) {
                 if (left == 0) break;
-                if (!ItemStack.isSameItemSameComponents(stack, new ItemStack(src.block))) continue;
+                if (!ItemStack.isSameItemSameComponents(stack, RecordedPlacement.stack(src.block))) continue;
                 int amount = Math.min(left, src.count);
                 returnPart(worker, storage, dismantling, canWait, src, stack.copyWithCount(amount));
                 left -= amount;

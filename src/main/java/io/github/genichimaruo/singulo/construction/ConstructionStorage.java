@@ -11,7 +11,6 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
@@ -56,13 +55,13 @@ record ConstructionStorage(ServerLevel level, BlockPos station, UUID owner) {
             var stock = new HashMap<Block, Long>();
             for (int slot = 0; slot < handler.getSlots(); slot++) {
                 var stack = handler.getStackInSlot(slot);
-                if (!(stack.getItem() instanceof BlockItem item) || filter != null && !filter.contains(item.getBlock())
-                        || item.getBlock().asItem() != item || !stack.getComponentsPatch().isEmpty()
+                var block = RecordedPlacement.block(stack);
+                if (block == null || filter != null && !filter.contains(block)
                         || !ItemStack.isSameItemSameComponents(stack, handler.extractItem(slot, 1, true))) continue;
-                stock.merge(item.getBlock(), (long) stack.getCount(), Long::sum);
+                stock.merge(block, (long) stack.getCount(), Long::sum);
             }
             stock.forEach((block, count) -> {
-                long free = count - store.reserved(level, new ItemStack(block));
+                long free = count - store.reserved(level, RecordedPlacement.stack(block));
                 if (free > 0) result.put(block, (int) Math.min(Integer.MAX_VALUE, free + result.getOrDefault(block, 0)));
             });
         }
@@ -77,8 +76,8 @@ record ConstructionStorage(ServerLevel level, BlockPos station, UUID owner) {
 
     @Nullable
     Withdrawal take(Block block, int count, BooleanSupplier requested) {
-        var sample = new ItemStack(block);
-        if (count <= 0 || !(sample.getItem() instanceof BlockItem item) || item.getBlock() != block) return null;
+        var sample = RecordedPlacement.stack(block);
+        if (count <= 0 || RecordedPlacement.block(sample) != block) return null;
         var seen = new HashSet<BlockPos>();
         for (var side : Direction.values()) {
             var store = connected(side);

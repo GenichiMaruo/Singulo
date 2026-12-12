@@ -16,7 +16,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
 /** 段ごとの部材数をほぼ等分し、担当の境界を途中で動かさない。 */
@@ -72,38 +71,41 @@ final class ConstructionZones {
             while (start < positions.size() && positions.get(start).getY() == y) {
                 var pos = positions.get(start++);
                 var owner = zones.get(pos);
-                if (!assignHeld(held, owner, y, part(pos))) unassigned.add(pos);
+                if (!assignHeld(held, owner, y, part(pos), cost(pos))) unassigned.add(pos);
             }
             for (var pos : unassigned) {
                 var block = part(pos);
                 boolean carried = false;
                 for (var worker : held.keySet()) {
-                    if (assignHeld(held, worker, y, block)) {
+                    if (assignHeld(held, worker, y, block, cost(pos))) {
                         carried = true;
                         break;
                     }
                 }
-                if (!carried && use(stock, block)) open.add(pos);
+                if (!carried && use(stock, block, cost(pos))) {
+                    for (int i = 0; i < cost(pos); i++) open.add(pos);
+                }
             }
         }
         return open;
     }
 
-    private boolean assignHeld(Map<UUID, Map<Block, Integer>> held, UUID worker, int y, Block block) {
+    private boolean assignHeld(Map<UUID, Map<Block, Integer>> held, UUID worker, int y, Block block, int cost) {
         var items = held.get(worker);
-        if (items == null || !use(items, block)) return false;
+        if (items == null || !use(items, block, cost)) return false;
         carriedByLayer.computeIfAbsent(y, ignored -> new HashMap<>()).merge(worker, 1, Integer::sum);
         return true;
     }
 
-    private static boolean use(Map<Block, Integer> items, Block block) {
+    private static boolean use(Map<Block, Integer> items, Block block, int amount) {
         int count = items.getOrDefault(block, 0);
-        if (count == 0) return false;
-        items.put(block, count - 1);
+        if (count < amount) return false;
+        items.put(block, count - amount);
         return true;
     }
 
-    private Block part(BlockPos p) { return plan.layout.get(p).getBlock(); }
+    private Block part(BlockPos p) { return RecordedPlacement.material(plan.part(p)); }
+    private int cost(BlockPos p) { return RecordedPlacement.cost(plan.part(p)); }
 
     /**
      * 空輸は1階分を施工順にまとめる。既に積んだ便は、担当区域や立ち位置が変わっても
@@ -114,7 +116,7 @@ final class ConstructionZones {
         for (var pos : loaded) remaining.merge(part.apply(pos), 1, Integer::sum);
         var batch = new LinkedHashSet<BlockPos>();
         for (var pos : need) {
-            if (loaded.isEmpty() || use(remaining, part.apply(pos))) batch.add(pos);
+            if (loaded.isEmpty() || use(remaining, part.apply(pos), 1)) batch.add(pos);
             if (batch.size() == ConstructionAirlift.CAPACITY || !loaded.isEmpty() && batch.size() == loaded.size()) break;
         }
         return batch;
@@ -129,7 +131,13 @@ final class ConstructionZones {
         // 手持ちや空き枠に偏りがあれば通常どおり他の機体にも分ける。
         if (!trackPickupOrder.isEmpty()) need = need.stream().sorted(Comparator.comparingInt(trackPickupOrder::get)).toList();
         int y = Integer.MIN_VALUE;
-        for (var pos : need) {
+        for (int index = 0; index < need.size();) {
+            var pos = need.get(index++);
+            int units = 1;
+            while (index < need.size() && pos.equals(need.get(index))) {
+                index++;
+                units++;
+            }
             if (pos.getY() != y) {
                 y = pos.getY();
                 var carried = carriedByLayer.getOrDefault(y, Map.of());
@@ -138,13 +146,14 @@ final class ConstructionZones {
             Block block = part(pos);
             Pack best = null;
             for (var pack : packs) {
-                if (!pack.fits(block)) continue;
+                if (!pack.fits(block, units)) continue;
                 if (best == null || pack.onLayer < best.onLayer || pack.onLayer == best.onLayer
                         && (pack.count < best.count || pack.count == best.count && owns(pack.id, pos))) best = pack;
             }
             // 飛ばすと、持ち切れない中間の部材を置く前に手前の部材で枠が埋まってしまう。
             if (best == null) break;
-            best.add(block);
+            for (int i = 0; i < units; i++) best.add(block);
+            best.onLayer++;
             batches.putIfAbsent(best.id, best.batch);
         }
         return batches;
@@ -166,22 +175,21 @@ final class ConstructionZones {
             for (var stack : worker.constructionCargo()) count += stack.getCount();
         }
 
-        boolean fits(Block block) {
+        boolean fits(Block block, int units) {
             int left = room.computeIfAbsent(block, b -> {
-                var stack = new ItemStack(b);
+                var stack = RecordedPlacement.stack(b);
                 return worker.constructionCapacity(stack) - initial * stack.getMaxStackSize();
             });
-            return left > 0 || slots > 0;
+            return left >= units || slots > 0;
         }
 
         void add(Block block) {
             int left = room.get(block);
             if (left == 0) {
                 slots--;
-                left = new ItemStack(block).getMaxStackSize();
+                left = RecordedPlacement.stack(block).getMaxStackSize();
             }
             room.put(block, left - 1);
-            onLayer++;
             count++;
             batch.merge(block, 1, Integer::sum);
         }

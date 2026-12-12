@@ -82,7 +82,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         public boolean isItemValid(int slot, ItemStack stack) {
             if (slot == 0) return !active() && stack.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
             // 持ち運び用データや収納入りブロックを建材にしない。
-            return stack.getItem() instanceof BlockItem && stack.getComponentsPatch().isEmpty();
+            return stack.getComponentsPatch().isEmpty() && (stack.getItem() instanceof BlockItem
+                    || stack.is(net.minecraft.world.item.Items.BUCKET) || RecordedPlacement.block(stack) != null);
         }
 
         @Override
@@ -525,7 +526,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             for (var p : row) {
                 if (plan.matches(server, p)) done++;
                 else {
-                    missing.merge(part(p), 1, Integer::sum);
+                    missing.merge(part(p), RecordedPlacement.cost(plan.part(p)), Integer::sum);
                     if (p.getY() > worldPosition.getY() + layer) later.add(p);
                 }
             }
@@ -737,7 +738,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     }
 
     private Block part(BlockPos p) {
-        return plan.layout.get(p).getBlock();
+        return RecordedPlacement.material(plan.part(p));
     }
 
     private Map<Block, Integer> cargo(RuinAndroid worker) {
@@ -1062,7 +1063,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         if (!(level instanceof ServerLevel server) || step.action != Action.PLACE || demolishing || working(id)
                 || blueprint(worker) == null || !atSite(step.stand) || !atSite(step.target)) return false;
         var state = plan.part(step.target);
-        if (state == null || state.isAir() || plan.manual(step.target) || !cargo(worker).containsKey(state.getBlock())
+        if (state == null || state.isAir() || plan.manual(step.target) || RecordedPlacement.secondary(state)
+                || cargo(worker).getOrDefault(part(step.target), 0) < RecordedPlacement.cost(state)
                 || !server.isEmptyBlock(step.target) || deferred(step.target) || reserved(id, step.target)
                 || reserved(id, step.stand) || !walkable(server, step.stand)
                 || !plan.inReach(server, step.stand, step.target)) return false;
@@ -1188,9 +1190,9 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             discardStep(id);
             return;
         }
-        var state = plan.recorded() ? Block.updateFromNeighbourShapes(fresh, server, pos) : fresh;
+        var state = plan.recorded() && !RecordedPlacement.paired(fresh) ? Block.updateFromNeighbourShapes(fresh, server, pos) : fresh;
         if (state.is(want.getBlock()) && plan.inReach(server, step.stand, pos) && !plan.matches(server, pos)
-                && materials.place(worker, storage(server), want.getBlock(),
+                && materials.place(worker, storage(server), part(pos), RecordedPlacement.cost(want),
                 () -> place(server, pos, state, worker))) {
             failures.remove(pos);
             done++;
@@ -1220,6 +1222,10 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
 
     /** 空気以外は置換不可。仮設床にも通常の設置と同じ保護判定を適用。 */
     private boolean place(ServerLevel server, BlockPos pos, BlockState state, @Nullable RuinAndroid worker) {
+        if (worker != null && plan.recorded() && (!RecordedPlacement.supported(server, pos, state)
+                || !state.getFluidState().isEmpty() && !containedSource(server, pos, state))) {
+            return rejected(worker, pos, Status.BLOCKED);
+        }
         if (!server.isLoaded(pos) || !server.isInWorldBounds(pos) || !server.getWorldBorder().isWithinBounds(pos)
                 || !server.isEmptyBlock(pos) || !state.canSurvive(server, pos)
                 || !server.isUnobstructed(state, pos, CollisionContext.empty())) return rejected(worker, pos, Status.BLOCKED);
@@ -1231,6 +1237,9 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         actor.moveTo(source.getX() + 0.5, source.getY(), source.getZ() + 0.5, back().toYRot(), 0);
         if (!server.mayInteract(actor, pos) || ShieldTowerBlockEntity.locked(server, pos, actor)) {
             return rejected(worker, pos, Status.PROTECTED);
+        }
+        if (worker != null && RecordedPlacement.paired(state)) {
+            return RecordedPlacement.placePair(server, plan.layout, pos, actor) || rejected(worker, pos, Status.BLOCKED);
         }
         var snapshot = BlockSnapshot.create(server.dimension(), server, pos);
         if (!server.setBlock(pos, state, Block.UPDATE_ALL)) return rejected(worker, pos, Status.BLOCKED);
@@ -1246,7 +1255,21 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         }
         if (!server.getBlockState(pos).is(state.getBlock())) return rejected(worker, pos, Status.BLOCKED);
         if (worker != null) {
-            state.getBlock().setPlacedBy(server, pos, server.getBlockState(pos), actor, new ItemStack(state.getBlock()));
+            state.getBlock().setPlacedBy(server, pos, server.getBlockState(pos), actor, RecordedPlacement.stack(part(pos)));
+        }
+        return true;
+    }
+
+    /** 仮設床を外した後にも流れ出ない水源・溶岩源だけを置く。 */
+    private boolean containedSource(ServerLevel server, BlockPos pos, BlockState state) {
+        if (state.is(Blocks.WATER) && server.dimensionType().ultraWarm()) return false;
+        for (var face : Direction.values()) {
+            if (face == Direction.UP) continue;
+            var neighbor = pos.relative(face);
+            if (!server.isLoaded(neighbor)) return false;
+            var wall = server.getBlockState(neighbor);
+            if (wall.is(state.getBlock()) && wall.getFluidState().isSource()) continue;
+            if (wall.is(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get()) || !wall.isFaceSturdy(server, neighbor, face.getOpposite())) return false;
         }
         return true;
     }
@@ -1631,7 +1654,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 int at = (index - 13) / 2;
                 if (at >= missing.size()) yield 0;
                 var e = missing.entrySet().stream().skip(at).findFirst().orElseThrow();
-                yield (index & 1) == 1 ? BuiltInRegistries.ITEM.getId(e.getKey().asItem()) : e.getValue();
+                yield (index & 1) == 1 ? BuiltInRegistries.ITEM.getId(RecordedPlacement.stack(e.getKey()).getItem()) : e.getValue();
             }
         };
     }
