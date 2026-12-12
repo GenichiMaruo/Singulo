@@ -135,13 +135,17 @@ final class AndroidBuilder {
         Instruction best = null;
         double nearest = Double.MAX_VALUE;
         var columns = new HashSet<Long>();
-        int feet = entrance == null ? station.clearanceFeet() : Math.max(station.shaft().getY(), entrance.getY() - 1);
+        var shaft = station.shaft();
+        int feet = entrance == null ? station.clearanceFeet() : Math.max(shaft.getY(), entrance.getY() - 1);
         for (var target : entrance == null ? station.clearingTargets() : List.of(entrance)) {
             if (target.getY() < feet || best != null && target.getY() < best.target().getY()) break;
             if (!columns.add(BlockPos.asLong(target.getX(), 0, target.getZ()))) continue;
             if (busy.contains(target) || station.deferred(target) || avoidUntil.containsKey(target)) continue;
             for (var side : CLEAR_FACES) {
                 var stand = side == Direction.UP ? target.above() : target.relative(side).atY(feet);
+                // 外周の地山を掘る場合も手すりの外を作業位置にしない。塞がれた入口は地上から開ける。
+                if ((entrance == null || stand.getY() > shaft.getY()) && !plan.onFloor(stand, stand.getY() - shaft.getY())
+                        && !stand.atY(shaft.getY()).equals(shaft)) continue;
                 // なるべく足場や地山の上から横へ掘り、壁に囲まれた部分には上から入る。
                 double distance = stand.distSqr(worker.blockPosition()) + (side == Direction.UP ? 4 : 0);
                 if (distance >= nearest || busy.contains(stand) || avoidUntil.containsKey(stand)
