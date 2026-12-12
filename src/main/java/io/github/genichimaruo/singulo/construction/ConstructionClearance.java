@@ -1,8 +1,12 @@
 package io.github.genichimaruo.singulo.construction;
 
+import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Set;
 import java.util.TreeMap;
@@ -23,6 +27,9 @@ final class ConstructionClearance {
             Comparator.<BlockPos>comparingInt(BlockPos::getY).reversed().thenComparingInt(BlockPos::getX).thenComparingInt(BlockPos::getZ));
     private final Set<BlockPos> positions = Collections.unmodifiableSet(pending.keySet());
     private final ArrayDeque<BlockPos> shaft = new ArrayDeque<>();
+    // 部品ごとの元の塔と、塔ごとの残数。足場を張る前の確認は部品の数にかかわらず各塔1回。
+    private final Map<BlockPos, BlockPos> towers = new HashMap<>();
+    private final Map<BlockPos, Integer> towerCounts = new LinkedHashMap<>();
     @Nullable private BlockPos excludedExample;
     private boolean enabled, excavating;
     private int excluded;
@@ -35,13 +42,41 @@ final class ConstructionClearance {
     int size() { return pending.size(); }
     Set<BlockPos> positions() { return positions; }
     BlockState expected(BlockPos pos) { return pending.get(pos); }
-    void remove(BlockPos pos) { pending.remove(pos); }
+    void remove(BlockPos pos) {
+        pending.remove(pos);
+        forgetTower(pos);
+    }
+
+    private void rememberTower(BlockPos pos, BlockPos controller) {
+        var tower = controller.immutable();
+        if (towers.putIfAbsent(pos.immutable(), tower) == null) towerCounts.merge(tower, 1, Integer::sum);
+    }
+
+    private void forgetTower(BlockPos pos) {
+        var tower = towers.remove(pos);
+        if (tower != null) towerCounts.computeIfPresent(tower, (key, count) -> count == 1 ? null : count - 1);
+    }
+
+    @Nullable
+    BlockPos blockedTower(ServerLevel level) {
+        for (var tower : towerCounts.keySet()) {
+            if (!ConstructionRemoval.towerSafe(level, tower)) return tower;
+        }
+        return null;
+    }
+
+    boolean towerSafe(ServerLevel level, BlockPos target) {
+        var tower = towers.get(target);
+        return tower == null || ConstructionRemoval.towerSafe(level, tower);
+    }
 
     void reset() {
         enabled = false;
         excavating = false;
         pending.clear();
         shaft.clear();
+        towers.clear();
+        towerCounts.clear();
         excludedExample = null;
         excluded = 0;
     }
@@ -61,7 +96,7 @@ final class ConstructionClearance {
         for (var p : volume) {
             var state = level.getBlockState(p);
             if (state.isAir() || plan.part(p) != null && plan.matches(level, p)) continue;
-            if (ConstructionRemoval.eligible(level, p, state)) pending.put(p.immutable(), state);
+            if (ConstructionRemoval.eligible(level, p, state, this::rememberTower)) pending.put(p.immutable(), state);
             else {
                 if (excluded++ == 0) excludedExample = p.immutable();
             }
@@ -90,8 +125,12 @@ final class ConstructionClearance {
 
     /** 周囲を塞がれたマスは作業員が予約できない。定期確認でも撤去対象を減らすだけにする。 */
     boolean discardChanged(ServerLevel level, ConstructionPlan plan) {
-        return pending.entrySet().removeIf(entry -> !unchanged(level, plan, entry.getKey(), entry.getValue(),
-                level.getBlockState(entry.getKey())));
+        return pending.entrySet().removeIf(entry -> {
+            var pos = entry.getKey();
+            if (unchanged(level, plan, pos, entry.getValue(), level.getBlockState(pos))) return false;
+            forgetTower(pos);
+            return true;
+        });
     }
 
     boolean refresh(ServerLevel level, ConstructionPlan plan, BlockPos pos) {
@@ -102,7 +141,7 @@ final class ConstructionClearance {
             if (saved != now) pending.put(pos, now);
             return true;
         }
-        pending.remove(pos);
+        remove(pos);
         return false;
     }
 
@@ -115,6 +154,8 @@ final class ConstructionClearance {
             var entry = new CompoundTag();
             entry.putLong("pos", pos.asLong());
             entry.put("state", NbtUtils.writeBlockState(state));
+            var tower = towers.get(pos);
+            if (tower != null) entry.putLong("tower", tower.asLong());
             list.add(entry);
         });
         tag.put("clearance", list);
@@ -136,7 +177,11 @@ final class ConstructionClearance {
                     && (p.getX() < min.getX() || p.getX() > max.getX() || p.getZ() < min.getZ() || p.getZ() > max.getZ())) continue;
             var original = entry.getCompound("state");
             var state = NbtUtils.readBlockState(blocks, original);
-            if (!state.isAir() && NbtUtils.writeBlockState(state).equals(original)) pending.put(p, state);
+            if (state.isAir() || !NbtUtils.writeBlockState(state).equals(original)) continue;
+            pending.put(p, state);
+            if (entry.contains("tower", Tag.TAG_LONG)) rememberTower(p, BlockPos.of(entry.getLong("tower")));
+            // 旧セーブでも撤去対象に本体が残っていれば、仮設床で未形成になった塔を再確認する。
+            else if (state.is(Blueprints.controllerBlock(Blueprints.Kind.COOLING_TOWER))) rememberTower(p, p);
         }
         excluded = Math.clamp(tag.getInt("clearanceExcluded"), 0, 32767);
         if (excavating) queueShaft(plan);
