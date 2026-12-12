@@ -146,7 +146,9 @@ public final class RecordedStructureGameTests {
         var pos = h.absolutePos(new BlockPos(2, 1, 2));
         expectInvalid(h, "empty", null, () -> RecordedStructure.capture(h.getLevel(), pos, pos, Direction.NORTH));
         var stone = Blocks.STONE.defaultBlockState();
-        expectInvalid(h, "large", null, () -> new RecordedStructure(17, 1, 1, Direction.NORTH, Map.of(BlockPos.ZERO, stone)));
+        expectInvalid(h, "large", null, () -> new RecordedStructure(33, 1, 1, Direction.NORTH, Map.of(BlockPos.ZERO, stone)));
+        expectInvalid(h, "large", null, () -> RecordedStructure.validateBounds(pos, pos.above(32)));
+        expectInvalid(h, "large", null, () -> RecordedStructure.validateBounds(pos.north(32), pos));
         expectInvalid(h, "unsupported", null, () -> new RecordedStructure(1, 1, 1, Direction.NORTH, Map.of(BlockPos.ZERO.east(), stone)));
         for (var air : List.of(Blocks.AIR, Blocks.CAVE_AIR, Blocks.VOID_AIR)) {
             h.assertFalse(RecordedStructure.supported(air.defaultBlockState()), "Accepted air " + air);
@@ -236,7 +238,8 @@ public final class RecordedStructureGameTests {
             corrupt(h, tag);
         }
         var tooLarge = base.copy();
-        tooLarge.putInt("depth", 17);
+        tooLarge.putInt("depth", 33);
+        tooLarge.putByteArray("cells", new byte[33]);
         corrupt(h, tooLarge);
         var vertical = base.copy();
         vertical.putString("back", "up");
@@ -250,13 +253,13 @@ public final class RecordedStructureGameTests {
                 .filter(RecordedStructure::supported).limit(256).toList();
         h.assertTrue(palette.size() == 256, "Insufficient palette coverage");
         var blocks = new HashMap<BlockPos, BlockState>();
-        for (var pos : BlockPos.betweenClosed(0, 0, 0, 15, 15, 15)) {
+        for (var pos : BlockPos.betweenClosed(0, 0, 0, 31, 31, 31)) {
             blocks.put(pos.immutable(), palette.get(blocks.size() % palette.size()));
         }
-        var record = new RecordedStructure(16, 16, 16, Direction.EAST, blocks);
+        var record = new RecordedStructure(32, 32, 32, Direction.EAST, blocks);
         blocks.clear();
         var tag = roundTrip(h, record);
-        h.assertTrue(record.blocks().size() == 4096 && tag.getByteArray("cells").length == 8192,
+        h.assertTrue(record.blocks().size() == 32768 && tag.getByteArray("cells").length == 65536,
                 "Truncated a large palette, shared mutable blocks or changed a cell");
         h.succeed();
     }

@@ -172,19 +172,21 @@ public class ConstructionBlueprintItem extends SinguloItem {
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         var level = context.getLevel();
         var state = level.getBlockState(context.getClickedPos());
+        // 主手の設計図は従来どおり投影・画面操作に使える。逆手に移したときだけ装置も角として選ぶ。
+        boolean device = state.getBlock() instanceof ConstructionScannerBlock || state.getBlock() instanceof ConstructionStationBlock;
+        if (context.isSecondaryUseActive() && context.getPlayer() != null
+                && (!device || context.getHand() == InteractionHand.OFF_HAND && context.getPlayer().getMainHandItem().isEmpty())) {
+            if (level instanceof ServerLevel server && !context.getPlayer().isSpectator()) {
+                mark(server, context.getPlayer(), stack, context.getClickedPos());
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (state.getBlock() instanceof ConstructionScannerBlock) {
             if (level instanceof ServerLevel server && context.getPlayer() != null
                     && server.getBlockEntity(context.getClickedPos()) instanceof ConstructionScannerBlockEntity scanner) {
                 if (context.isSecondaryUseActive() || scanner.busy() || !stack.has(SinguloComponents.CONSTRUCTION_END.get())) {
                     scanner.open(context.getPlayer());
                 } else scanner.start(server, context.getPlayer(), context.getHand());
-            }
-            return InteractionResult.sidedSuccess(level.isClientSide);
-        }
-        if (context.isSecondaryUseActive() && !(state.getBlock() instanceof ConstructionStationBlock)
-                && context.getPlayer() != null) {
-            if (level instanceof ServerLevel server && !context.getPlayer().isSpectator()) {
-                mark(server, context.getPlayer(), stack, context.getClickedPos());
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -221,6 +223,9 @@ public class ConstructionBlueprintItem extends SinguloItem {
             tooltip.add(Component.translatable(TIP + (saved != null ? "rotate_hint" : "hint")).withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable(TIP + "controller_hint").withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable(TIP + "record_hint").withStyle(ChatFormatting.GRAY));
+        }
+        if (flag.isAdvanced() || first != null) {
+            tooltip.add(Component.translatable(TIP + "endpoint_hint").withStyle(ChatFormatting.GRAY));
         }
     }
 }

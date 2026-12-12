@@ -7,6 +7,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -42,7 +43,7 @@ import net.minecraft.world.level.block.state.properties.StairsShape;
 
 /** 自由建築の原本。選択した箱の最小座標を原点とし、空気・ブロックエンティティのデータは持たない。 */
 public record RecordedStructure(int width, int height, int depth, Direction back, Map<BlockPos, BlockState> blocks) {
-    public static final int MAX_SIDE = 16, MAX_CELLS = MAX_SIDE * MAX_SIDE * MAX_SIDE;
+    public static final int MAX_SIDE = 32, MAX_CELLS = MAX_SIDE * MAX_SIDE * MAX_SIDE;
     // プロパティの多い MOD ブロックも記録する。同期時の NBT 上限にはパレット全体で余裕を残す。
     private static final int MAX_STATE_LENGTH = 8192, MAX_PALETTE_LENGTH = 512 * 1024;
 
@@ -80,7 +81,8 @@ public record RecordedStructure(int width, int height, int depth, Direction back
             }
             copy.put(p.immutable(), state);
         }
-        blocks = Map.copyOf(copy);
+        // 32³ の連続座標は BlockPos のハッシュが近接する。線形探索型の Map.copyOf への詰め直しを避ける。
+        blocks = Collections.unmodifiableMap(copy);
     }
 
     static void validateBounds(BlockPos a, BlockPos b) {
@@ -166,7 +168,7 @@ public record RecordedStructure(int width, int height, int depth, Direction back
                 && canonical(want) == canonical(have);
     }
 
-    /** X、Y、Z の順に進む密な配列。0 は空気、それ以外はパレット番号。最大でも 8 KiB。 */
+    /** X、Y、Z の順に進む密な配列。0 は空気、それ以外は符号なしパレット番号。最大でも 64 KiB。 */
     private record Packed(int width, int height, int depth, Direction back, List<String> palette, ByteBuffer cells) {
         private static final Codec<Integer> SIDE = Codec.intRange(1, MAX_SIDE);
         private static final Codec<Packed> CODEC = RecordCodecBuilder.create(i -> i.group(
