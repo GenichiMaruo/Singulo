@@ -93,6 +93,12 @@ final class AndroidBuilder {
         if (now < nextSearch) return step;
         walking = null;
         avoidUntil.values().removeIf(until -> until <= now);
+        if (!station.clearingTargets().isEmpty()) {
+            var job = chooseClearance(station, worker);
+            if (job != null && station.claimClearance(worker, job)) return job;
+            nextSearch = now + 4;
+            return step;
+        }
         var held = new HashSet<Block>();
         for (var stack : worker.constructionCargo()) {
             if (stack.getItem() instanceof BlockItem item) held.add(item.getBlock());
@@ -105,6 +111,51 @@ final class AndroidBuilder {
         nextSearch = now + 4;
         return step;
     }
+
+    /** 張り終わった作業階だけを担当する。天井を掘る場合も、同じ列の上側を必ず先に取る。 */
+    @Nullable
+    private Instruction chooseClearance(ConstructionStationBlockEntity station, RuinAndroid worker) {
+        var level = worker.level();
+        var busy = new HashSet<BlockPos>();
+        for (var job : station.placements()) {
+            busy.add(job.target());
+            busy.add(job.stand());
+        }
+        var entrance = station.entranceTarget();
+        if (entrance != null) {
+            if (busy.contains(entrance) || station.deferred(entrance) || avoidUntil.containsKey(entrance)) return null;
+            // 昇降路は手前から入り、開いた1列を上がりながら頭上を掘る。
+            int base = station.shaft().getY();
+            if (entrance.getY() >= base + 2 && level.isEmptyBlock(entrance.below())
+                    && level.isEmptyBlock(entrance.below(2)) && !avoidUntil.containsKey(entrance.below(2))
+                    && !worker.forbidden(entrance.getX(), entrance.getY() - 2, entrance.getZ())) {
+                return new Instruction(Action.CLEAR, entrance.below(2), entrance);
+            }
+        }
+        Instruction best = null;
+        double nearest = Double.MAX_VALUE;
+        var columns = new HashSet<Long>();
+        int feet = entrance == null ? station.clearanceFeet() : Math.max(station.shaft().getY(), entrance.getY() - 1);
+        for (var target : entrance == null ? station.clearingTargets() : List.of(entrance)) {
+            if (target.getY() < feet || best != null && target.getY() < best.target().getY()) break;
+            if (!columns.add(BlockPos.asLong(target.getX(), 0, target.getZ()))) continue;
+            if (busy.contains(target) || station.deferred(target) || avoidUntil.containsKey(target)) continue;
+            for (var side : CLEAR_FACES) {
+                var stand = side == Direction.UP ? target.above() : target.relative(side).atY(feet);
+                // なるべく足場や地山の上から横へ掘り、壁に囲まれた部分には上から入る。
+                double distance = stand.distSqr(worker.blockPosition()) + (side == Direction.UP ? 4 : 0);
+                if (distance >= nearest || busy.contains(stand) || avoidUntil.containsKey(stand)
+                        || !level.isLoaded(stand) || !level.isEmptyBlock(stand) || !level.isEmptyBlock(stand.above())
+                        || worker.forbidden(stand.getX(), stand.getY(), stand.getZ())) continue;
+                best = new Instruction(Action.CLEAR, stand, target);
+                nearest = distance;
+            }
+        }
+        return best;
+    }
+
+    private static final List<Direction> CLEAR_FACES = List.of(Direction.NORTH, Direction.SOUTH,
+            Direction.EAST, Direction.WEST, Direction.UP);
 
     private record Choice(BlockPos stand, BlockPos target, int score) {}
 

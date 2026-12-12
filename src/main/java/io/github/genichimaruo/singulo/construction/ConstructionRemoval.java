@@ -1,0 +1,126 @@
+package io.github.genichimaruo.singulo.construction;
+
+import com.mojang.authlib.GameProfile;
+import io.github.genichimaruo.singulo.android.PendingConstructionCargo;
+import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.decoration.BlockAttachedEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Fallable;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.items.ItemStackHandler;
+
+/** 整地は通常の建材をそのまま1個回収する。鉱石の採掘や容器の移動には使わない。 */
+final class ConstructionRemoval {
+    enum Result { REMOVED, BLOCKED, PROTECTED, FULL }
+
+    private ConstructionRemoval() {}
+
+    private static boolean vegetation(BlockState state) {
+        return state.is(Blocks.SHORT_GRASS) || state.is(Blocks.FERN) || state.is(Blocks.DEAD_BUSH);
+    }
+
+    static boolean eligible(ServerLevel level, BlockPos pos, BlockState state) {
+        if (!level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos) || !level.isLoaded(pos)
+                || state.isAir() || !state.getFluidState().isEmpty() || level.getBlockState(pos) != state
+                || state.getDestroySpeed(level, pos) < 0 || state.is(Tags.Blocks.ORES)
+                || state.is(Blocks.ANCIENT_DEBRIS) || state.is(Blocks.GILDED_BLACKSTONE)
+                || state.is(Blocks.PETRIFIED_OAK_SLAB)) return false;
+        var namespace = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace();
+        if (!namespace.equals("minecraft")) return false;
+        if (vegetation(state)) return level.getBlockEntity(pos) == null;
+        if (!(state.getBlock().asItem() instanceof BlockItem item) || item.getBlock() != state.getBlock()
+                || !item.isEnabled(level.enabledFeatures())) return false;
+        if (state.hasBlockEntity() || level.getBlockEntity(pos) != null) return false;
+        // 砂や土の一部は設置後に落下・変化するので、設計図の対象外でも整地では回収する。
+        return RecordedStructure.supported(state) || state.is(Blocks.SAND) || state.is(Blocks.RED_SAND)
+                || state.is(Blocks.GRAVEL) || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.PODZOL)
+                || state.is(Blocks.MYCELIUM) || state.is(Blocks.ROOTED_DIRT) || state.is(Blocks.MUD)
+                || state.is(Blocks.MOSS_BLOCK) || state.is(Blocks.NETHERRACK) || state.is(Blocks.SOUL_SAND);
+    }
+
+    /** 支えを失う可能性のある付属物は、保護判定を経ずに一緒に壊してしまわないよう残す。 */
+    private static boolean safeNeighbors(ServerLevel level, BlockPos pos, BlockState state) {
+        if (!level.hasChunksAt(pos.north().west(), pos.south().east())
+                || !level.getEntitiesOfClass(BlockAttachedEntity.class, new AABB(pos).inflate(0.125)).isEmpty()) return false;
+        for (var direction : Direction.values()) {
+            var neighbor = pos.relative(direction);
+            var other = level.getBlockState(neighbor);
+            // 仮設床は隣のブロックを支えにしない。手すりや接続状態は撤去可否に影響させない。
+            if (other.isAir() || other.getBlock() instanceof ConstructionScaffoldBlock) continue;
+            if (!other.getFluidState().isEmpty()) return false;
+            // コーラスフラワーは当たり判定が立方体でも、下のエンドストーンを失うと次の tick で壊れる。
+            if (direction == Direction.UP && (other.getBlock() instanceof Fallable || other.is(Blocks.CHORUS_FLOWER))) return false;
+            if (vegetation(other) && direction != Direction.UP) continue;
+            if (other.is(Blocks.CHEST) || other.is(Blocks.TRAPPED_CHEST) || other.is(Blocks.ENDER_CHEST)) continue;
+            if (other.getBlock() instanceof LeavesBlock && !other.getValue(LeavesBlock.PERSISTENT)
+                    && (state.is(BlockTags.LOGS) || state.getBlock() instanceof LeavesBlock
+                    && state.getValue(LeavesBlock.DISTANCE) < other.getValue(LeavesBlock.DISTANCE))) return false;
+            if (!other.isCollisionShapeFullBlock(level, neighbor) && !RecordedStructure.supported(other)
+                    && !other.is(Blocks.MUD)) return false;
+        }
+        return true;
+    }
+
+    private static boolean allowed(ServerLevel server, Player actor, BlockPos pos) {
+        return server.mayInteract(actor, pos) && !ShieldTowerBlockEntity.locked(server, pos, actor)
+                && !ShieldTowerBlockEntity.isActiveCrown(server, pos);
+    }
+
+    /** 設計図の枠を飛ばし、同種のスタックがあれば空き枠より先に使う。 */
+    private static int destination(ItemStackHandler inventory, ItemStack item) {
+        int empty = -1;
+        int end = Math.min(inventory.getSlots(), ConstructionStationBlockEntity.SLOTS);
+        for (int slot = 1; slot < end; slot++) {
+            if (!inventory.insertItem(slot, item, true).isEmpty()) continue;
+            if (!inventory.getStackInSlot(slot).isEmpty()) return slot;
+            if (empty == -1) empty = slot;
+        }
+        return empty;
+    }
+
+    static Result remove(ServerLevel server, UUID owner, BlockPos pos, BlockState expected,
+                         ItemStackHandler inventory, BooleanSupplier valid) {
+        pos = pos.immutable();
+        if (owner == null) return Result.PROTECTED;
+        if (!valid.getAsBoolean() || !eligible(server, pos, expected) || server.captureBlockSnapshots
+                || server.restoringBlockSnapshots) return Result.BLOCKED;
+        var actor = FakePlayerFactory.get(server, new GameProfile(owner, "[Singulo]"));
+        actor.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
+        if (!allowed(server, actor, pos)) return Result.PROTECTED;
+        if (!safeNeighbors(server, pos, expected)) return Result.BLOCKED;
+        var item = vegetation(expected) ? ItemStack.EMPTY : new ItemStack(expected.getBlock());
+        if (!item.isEmpty() && destination(inventory, item) < 0) return Result.FULL;
+        var original = server.getBlockEntity(pos);
+        if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(server, pos, expected, actor)).isCanceled()) return Result.PROTECTED;
+        // 保護イベントで対象・支え・回収先・作業指示が変わり得る。すべて確認し直してから壊す。
+        if (!valid.getAsBoolean() || server.captureBlockSnapshots || server.restoringBlockSnapshots
+                || !eligible(server, pos, expected) || server.getBlockEntity(pos) != original
+                || !safeNeighbors(server, pos, expected)) return Result.BLOCKED;
+        if (!allowed(server, actor, pos)) return Result.PROTECTED;
+        int slot = item.isEmpty() ? -1 : destination(inventory, item);
+        if (!item.isEmpty() && slot < 0) return Result.FULL;
+        if (!server.destroyBlock(pos, false, actor) || server.getBlockState(pos).is(expected.getBlock())) return Result.BLOCKED;
+        if (!item.isEmpty()) {
+            // 隣接更新でステーションが失われた場合も、地面へ出さず所有者へ戻す。
+            var rest = valid.getAsBoolean() ? inventory.insertItem(slot, item, false) : item;
+            if (!rest.isEmpty()) PendingConstructionCargo.get(server.getServer()).keep(owner, rest);
+        }
+        return Result.REMOVED;
+    }
+}

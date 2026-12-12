@@ -1,0 +1,194 @@
+package io.github.genichimaruo.singulo.construction;
+
+import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Status;
+import io.github.genichimaruo.singulo.multiblock.Blueprints;
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.registry.SinguloComponents;
+import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import io.github.genichimaruo.singulo.registry.SinguloItems;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
+import io.netty.buffer.Unpooled;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder("singulo")
+@PrefixGameTestTemplate(false)
+public final class ConstructionMenuGameTests {
+    private static final BlockPos STATION = new BlockPos(7, 1, 3);
+
+    @GameTest(template = "huge")
+    public static void blueprintWaitsForStartAndLocksUntilCancel(GameTestHelper h) {
+        var owner = TestScope.player(h);
+        h.setBlock(STATION, SinguloBlocks.CONSTRUCTION_STATION.get());
+        h.setBlock(STATION.north().below(), Blocks.STONE);
+        owner.setPos(Vec3.atBottomCenterOf(h.absolutePos(STATION.north())));
+        ConstructionStationBlockEntity be = h.getBlockEntity(STATION);
+        be.setOwner(owner.getUUID());
+        var menu = (ConstructionMenu) be.createMenu(1, owner.getInventory(), owner);
+        h.assertFalse(menu.clickMenuButton(owner, ConstructionMenu.START), "Started without a blueprint");
+        h.assertFalse(menu.clickMenuButton(owner, ConstructionMenu.LEFT), "Shifted without a blueprint");
+        h.assertFalse(menu.clickMenuButton(owner, ConstructionMenu.CLEAR), "Enabled clearing without a plan");
+        h.assertFalse(menu.clickMenuButton(owner, ConstructionMenu.EXCAVATE), "Enabled digging without a plan");
+        var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+        card.set(SinguloComponents.CONSTRUCTION_KIND.get(), Blueprints.Kind.GENESIS_ENGINE.id());
+        owner.getInventory().setItem(9, card);
+        owner.getInventory().setItem(10, new ItemStack(SinguloBlocks.GENESIS_CORE.get()));
+        int first = ConstructionStationBlockEntity.SLOTS;
+        h.assertTrue(!menu.quickMoveStack(owner, first).isEmpty() && !menu.quickMoveStack(owner, first + 1).isEmpty()
+                && menu.getSlot(0).getItem().is(SinguloItems.CONSTRUCTION_BLUEPRINT.get())
+                && menu.getSlot(1).getItem().is(SinguloBlocks.GENESIS_CORE.get().asItem()), "Shift-click placed items in wrong slots");
+        h.runAfterDelay(8, () -> {
+            h.assertTrue(!be.active() && be.status() == Status.READY && menu.value(6) > 0 && menu.getSlot(0).mayPickup(owner),
+                    "Preview did not leave the blueprint unlocked");
+            h.assertTrue(menu.value(ConstructionMenu.OFFSET) == 0 && menu.value(ConstructionMenu.MIN_OFFSET) == -3
+                    && menu.value(ConstructionMenu.MAX_OFFSET) == 3 && !be.shift(0) && !be.shift(2) && !be.shift(-2),
+                    "Wrong preview bounds or accepted a multi-block move");
+            h.assertTrue(menu.value(ConstructionMenu.CLEAR_ENABLED) == 0 && menu.clickMenuButton(owner, ConstructionMenu.CLEAR)
+                    && menu.value(ConstructionMenu.CLEAR_ENABLED) == 1, "Could not opt into site clearance");
+            owner.setPos(Vec3.atBottomCenterOf(h.absolutePos(STATION.south(9))));
+            h.assertTrue(!menu.clickMenuButton(owner, ConstructionMenu.LEFT)
+                    && !menu.clickMenuButton(owner, ConstructionMenu.EXCAVATE), "Changed the site outside menu range");
+            owner.setPos(Vec3.atBottomCenterOf(h.absolutePos(STATION.north())));
+            h.assertTrue(menu.clickMenuButton(owner, ConstructionMenu.EXCAVATE) && menu.value(ConstructionMenu.EXCAVATING) == 1,
+                    "Could not expand a selected clearance");
+            for (int step = -1; step >= -3; step--) {
+                h.assertTrue(menu.clickMenuButton(owner, ConstructionMenu.LEFT) && menu.value(ConstructionMenu.OFFSET) == step,
+                        "Wrong left offset");
+            }
+            h.assertFalse(menu.clickMenuButton(owner, ConstructionMenu.LEFT), "Moved beyond the left limit");
+            h.assertTrue(menu.value(ConstructionMenu.CLEAR_ENABLED) == 0 && menu.value(ConstructionMenu.EXCAVATING) == 0,
+                    "New site kept the previous clearance selection");
+            for (int step = -2; step <= 3; step++) {
+                h.assertTrue(menu.clickMenuButton(owner, ConstructionMenu.RIGHT) && menu.value(ConstructionMenu.OFFSET) == step,
+                        "Wrong right offset");
+            }
+            h.assertFalse(menu.clickMenuButton(owner, ConstructionMenu.RIGHT), "Moved beyond the right limit");
+            h.assertTrue(menu.clickMenuButton(owner, ConstructionMenu.SELECT)
+                    && !menu.clickMenuButton(owner, ConstructionMenu.START), "Empty manual selection started a build");
+            h.assertTrue(menu.clickMenuButton(owner, ConstructionMenu.AUTO)
+                    && menu.clickMenuButton(owner, ConstructionMenu.START) && !menu.clickMenuButton(owner, ConstructionMenu.START)
+                    && !menu.clickMenuButton(owner, ConstructionMenu.LEFT) && be.offset() == 3
+                    && !menu.clickMenuButton(owner, ConstructionMenu.SELECT) && !menu.clickMenuButton(owner, ConstructionMenu.CLEAR)
+                    && !menu.clickMenuButton(owner, ConstructionMenu.EXCAVATE)
+                    && menu.quickMoveStack(owner, 0).isEmpty(), "Start failed or left controls unlocked");
+            var registries = h.getLevel().registryAccess();
+            var view = be.getUpdateTag(registries);
+            var mirror = new ConstructionStationBlockEntity(be.getBlockPos(), be.getBlockState());
+            mirror.loadWithComponents(view, registries);
+            h.assertTrue(mirror.active() && be.workBounds().equals(mirror.workBounds()) && !view.contains("items"),
+                    "Client did not receive shifted enclosure bounds or received private inventory");
+            h.assertTrue(menu.clickMenuButton(owner, ConstructionMenu.PAUSE), "Pause failed");
+        });
+        h.runAfterDelay(16, () -> {
+            h.assertTrue(be.status() == Status.PAUSED && !menu.getSlot(0).mayPickup(owner)
+                    && !menu.clickMenuButton(owner, ConstructionMenu.LEFT) && be.offset() == 3
+                    && menu.clickMenuButton(owner, ConstructionMenu.RESUME) && !be.paused(), "Resume lost the blueprint lock");
+            h.assertTrue(menu.clickMenuButton(owner, ConstructionMenu.CANCEL), "Cancel failed");
+        });
+        h.runAfterDelay(24, () -> {
+            h.assertTrue(!be.active() && menu.quickMoveStack(owner, 0).is(SinguloItems.CONSTRUCTION_BLUEPRINT.get())
+                    && !menu.getSlot(0).hasItem() && menu.getSlot(1).hasItem(), "Cancel lost parts or locked blueprint");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "huge")
+    public static void excavationIsExplicitAndConfinedToAisleAndHeadroom(GameTestHelper h) {
+        var owner = TestScope.player(h);
+        owner.setPos(Vec3.atBottomCenterOf(h.absolutePos(STATION.north())));
+        h.setBlock(STATION, SinguloBlocks.CONSTRUCTION_STATION.get());
+        ConstructionStationBlockEntity be = h.getBlockEntity(STATION);
+        be.setOwner(owner.getUUID());
+        var menu = (ConstructionMenu) be.createMenu(1, owner.getInventory(), owner);
+        var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+        card.set(SinguloComponents.CONSTRUCTION_KIND.get(), "recorded");
+        card.set(SinguloComponents.CONSTRUCTION_RECORD.get(), new RecordedStructure(1, 1, 1, Direction.SOUTH,
+                Map.of(BlockPos.ZERO, Blocks.OAK_PLANKS.defaultBlockState())));
+        be.inventory().setStackInSlot(0, card);
+        var base = STATION.south(2);
+        h.setBlock(base, Blocks.DIRT);
+        h.setBlock(base.west(), Blocks.STONE);
+        h.setBlock(base.above(2), Blocks.STONE);
+        h.setBlock(base.east(), Blocks.CHEST);
+        h.setBlock(base.west(2), Blocks.STONE);
+        h.setBlock(base.above(3), Blocks.STONE);
+        h.assertTrue(menu.clickMenuButton(owner, ConstructionMenu.CLEAR)
+                && menu.value(ConstructionMenu.EXCAVATING) == 0 && menu.value(ConstructionMenu.EXCLUDED) == 0
+                && be.clearingTargets().equals(Set.of(h.absolutePos(base))), "Ordinary clearance reached beyond the structure");
+        h.assertTrue(menu.clickMenuButton(owner, ConstructionMenu.EXCAVATE)
+                && menu.value(ConstructionMenu.CLEAR_ENABLED) == 1 && menu.value(ConstructionMenu.EXCAVATING) == 1
+                && menu.value(ConstructionMenu.TO_REMOVE) == 3 && menu.value(ConstructionMenu.EXCLUDED) == 1
+                && be.clearingTargets().equals(Set.of(h.absolutePos(base), h.absolutePos(base.west()), h.absolutePos(base.above(2)))),
+                "Digging did not respect the one-block aisle, two-block headroom or protected chest");
+        h.assertTrue(h.absolutePos(base.east()).equals(new BlockPos(menu.value(ConstructionMenu.EXAMPLE_X),
+                menu.value(ConstructionMenu.EXAMPLE_Y), menu.value(ConstructionMenu.EXAMPLE_Z))),
+                "Preview omitted the excluded chest location");
+        h.assertTrue(menu.clickMenuButton(owner, ConstructionMenu.CLEAR) && !be.clearanceEnabled() && !be.excavating()
+                && be.clearingTargets().isEmpty(), "Normal click did not turn off digging");
+        h.assertTrue(menu.clickMenuButton(owner, ConstructionMenu.EXCAVATE) && be.excavating()
+                && menu.clickMenuButton(owner, ConstructionMenu.EXCAVATE) && !be.clearanceEnabled() && !be.excavating(),
+                "Shift-click did not toggle digging directly");
+        h.assertTrue(!be.active() && h.getLevel().getBlockState(h.absolutePos(base)).is(Blocks.DIRT),
+                "Preview removed terrain before start");
+        h.succeed();
+    }
+
+    @GameTest(template = "huge")
+    public static void constructionPicksGuardsByIdAndRechecksAccess(GameTestHelper h) {
+        var owner = TestScope.player(h);
+        owner.setPos(Vec3.atBottomCenterOf(h.absolutePos(STATION.north())));
+        h.setBlock(STATION, SinguloBlocks.CONSTRUCTION_STATION.get());
+        ConstructionStationBlockEntity be = h.getBlockEntity(STATION);
+        be.setOwner(owner.getUUID());
+        var menu = (ConstructionMenu) be.createMenu(1, owner.getInventory(), owner);
+        var workers = new ArrayList<RuinAndroid>();
+        for (int i = 0; i < 4; i++) {
+            var guard = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
+            guard.makeGuard(owner.getUUID(), h.absolutePos(STATION.west(i + 1)), RuinAndroid.MODE_GUARD, 30);
+            guard.setPos(Vec3.atBottomCenterOf(h.absolutePos(STATION.west(i + 1).north())));
+            guard.rename("Guard " + i);
+            h.assertTrue(h.getLevel().addFreshEntity(guard), "Could not add guard");
+            TestScope.of(h).defer(guard::discard);
+            workers.add(guard);
+        }
+        UUID first = workers.getFirst().getUUID();
+        h.assertTrue(!menu.pick(owner, first) && menu.clickMenuButton(owner, ConstructionMenu.SELECT)
+                && !menu.pick(owner, new UUID(0, 0)), "Accepted an invalid selection");
+        for (int i = 0; i < 4; i++) {
+            h.assertTrue(menu.pick(owner, workers.get(i).getUUID()) == (i < 3), "Wrong crew limit");
+        }
+        var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
+        try {
+            var view = menu.snapshot(be);
+            ConstructionRoster.STREAM_CODEC.encode(buf, view);
+            var received = ConstructionRoster.STREAM_CODEC.decode(buf);
+            h.assertTrue(view.equals(received) && !received.automatic() && received.workers().size() == 4
+                    && received.workers().stream().anyMatch(w -> w.id().equals(first) && w.selected() && w.name().getString().equals("Guard 0")),
+                    "Roster lost a name, ID or selection");
+            var pick = new ConstructionRoster.Pick(menu.containerId, first);
+            ConstructionRoster.Pick.STREAM_CODEC.encode(buf, pick);
+            workers.getFirst().setWorkEnabled(false);
+            h.assertTrue(menu.pick(owner, ConstructionRoster.Pick.STREAM_CODEC.decode(buf).id())
+                    && !menu.pick(owner, first) && menu.pick(owner, workers.getLast().getUUID()), "Could not replace unavailable guard");
+        } finally {
+            buf.release();
+        }
+        be.setOwner(new UUID(0, 1));
+        h.assertTrue(!menu.pick(owner, workers.getLast().getUUID()) && !menu.clickMenuButton(owner, ConstructionMenu.AUTO),
+                "Previous owner changed crew through a stale menu");
+        h.succeed();
+    }
+}

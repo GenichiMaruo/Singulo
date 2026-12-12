@@ -3955,8 +3955,9 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         setDeltaMovement(v.x * 0.5, dy, v.z * 0.5);
     }
 
-    /** 飛んで通ってよい場所か。 */
+    /** 飛んで通ってよい場所か。整地の飛行範囲は作業中の機体に限る。 */
     boolean flyable(int x, int y, int z) {
+        if (construction != null && construction.clearanceAir(x, y, z)) return true;
         if (io.github.genichimaruo.singulo.gravity.ZeroGravity.inZone(level(), x + 0.5, y, z + 0.5)
                 || level().getFluidState(new BlockPos(x, y, z)).is(net.minecraft.tags.FluidTags.WATER)) {
             return true;

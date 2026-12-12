@@ -1,0 +1,144 @@
+package io.github.genichimaruo.singulo.construction;
+
+import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.NavigableMap;
+import java.util.Set;
+import java.util.TreeMap;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** 整地を選んだ時点で存在した障害物だけが対象。再開時に新たな撤去対象を追加しない。 */
+final class ConstructionClearance {
+    private final NavigableMap<BlockPos, BlockState> pending = new TreeMap<>(
+            Comparator.<BlockPos>comparingInt(BlockPos::getY).reversed().thenComparingInt(BlockPos::getX).thenComparingInt(BlockPos::getZ));
+    private final Set<BlockPos> positions = Collections.unmodifiableSet(pending.keySet());
+    private final ArrayDeque<BlockPos> shaft = new ArrayDeque<>();
+    @Nullable private BlockPos excludedExample;
+    private boolean enabled, excavating;
+    private int excluded;
+
+    boolean enabled() { return enabled; }
+    boolean excavating() { return excavating; }
+    int top() { return pending.isEmpty() ? Integer.MIN_VALUE : pending.firstKey().getY(); }
+    int excluded() { return excluded; }
+    @Nullable BlockPos excludedExample() { return excludedExample; }
+    int size() { return pending.size(); }
+    Set<BlockPos> positions() { return positions; }
+    BlockState expected(BlockPos pos) { return pending.get(pos); }
+    void remove(BlockPos pos) { pending.remove(pos); }
+
+    void reset() {
+        enabled = false;
+        excavating = false;
+        pending.clear();
+        shaft.clear();
+        excludedExample = null;
+        excluded = 0;
+    }
+
+    void select(ServerLevel level, ConstructionPlan plan, boolean excavate) {
+        reset();
+        enabled = true;
+        excavating = excavate;
+        collect(level, plan, excavate ? plan.excavationVolume() : plan.volume());
+        if (excavate) {
+            collect(level, plan, plan.shaftVolume());
+            queueShaft(plan);
+        }
+    }
+
+    private void collect(ServerLevel level, ConstructionPlan plan, Iterable<BlockPos> volume) {
+        for (var p : volume) {
+            var state = level.getBlockState(p);
+            if (state.isAir() || plan.part(p) != null && plan.matches(level, p)) continue;
+            if (ConstructionRemoval.eligible(level, p, state)) pending.put(p.immutable(), state);
+            else {
+                if (excluded++ == 0) excludedExample = p.immutable();
+            }
+        }
+    }
+
+    /** 頭・足の順で入口を開け、その後は直下から1マスずつ上へ。承認済みの列しか掘らない。 */
+    private void queueShaft(ConstructionPlan plan) {
+        for (var p : plan.shaftVolume()) {
+            if (!pending.containsKey(p)) continue;
+            if (p.getY() == plan.shaft.getY() + 1) shaft.addFirst(p.immutable());
+            else shaft.addLast(p.immutable());
+        }
+    }
+
+    @Nullable
+    BlockPos entrance() {
+        while (!shaft.isEmpty() && !pending.containsKey(shaft.peek())) shaft.remove();
+        return shaft.peek();
+    }
+
+    /** 柵の接続など隣の撤去で変わる形だけ追従する。別の建材や向きに変わっていれば触れない。 */
+    private static boolean unchanged(ServerLevel level, ConstructionPlan plan, BlockPos pos, BlockState saved, BlockState now) {
+        return saved == now || RecordedStructure.matches(saved, now) && (plan.part(pos) == null || !plan.matches(level, pos));
+    }
+
+    /** 周囲を塞がれたマスは作業員が予約できない。定期確認でも撤去対象を減らすだけにする。 */
+    boolean discardChanged(ServerLevel level, ConstructionPlan plan) {
+        return pending.entrySet().removeIf(entry -> !unchanged(level, plan, entry.getKey(), entry.getValue(),
+                level.getBlockState(entry.getKey())));
+    }
+
+    boolean refresh(ServerLevel level, ConstructionPlan plan, BlockPos pos) {
+        var saved = pending.get(pos);
+        if (saved == null) return false;
+        var now = level.getBlockState(pos);
+        if (unchanged(level, plan, pos, saved, now)) {
+            if (saved != now) pending.put(pos, now);
+            return true;
+        }
+        pending.remove(pos);
+        return false;
+    }
+
+    void save(CompoundTag tag) {
+        if (!enabled) return;
+        tag.putBoolean("excavating", excavating);
+        tag.putInt("clearanceExcluded", excluded);
+        var list = new ListTag();
+        pending.forEach((pos, state) -> {
+            var entry = new CompoundTag();
+            entry.putLong("pos", pos.asLong());
+            entry.put("state", NbtUtils.writeBlockState(state));
+            list.add(entry);
+        });
+        tag.put("clearance", list);
+    }
+
+    void load(CompoundTag tag, HolderLookup.Provider registries, ConstructionPlan plan) {
+        reset();
+        if (!tag.contains("clearance", Tag.TAG_LIST)) return;
+        enabled = true;
+        excavating = tag.getBoolean("excavating");
+        var min = excavating ? plan.low : plan.low.offset(1, 0, 1);
+        var max = excavating ? plan.high.above(2) : plan.high.offset(-1, 0, -1);
+        var blocks = registries.lookupOrThrow(Registries.BLOCK);
+        for (var item : tag.getList("clearance", Tag.TAG_COMPOUND)) {
+            var entry = (CompoundTag) item;
+            var p = BlockPos.of(entry.getLong("pos"));
+            if (p.getY() < min.getY() || p.getY() > max.getY()) continue;
+            if ((!excavating || !p.atY(plan.shaft.getY()).equals(plan.shaft))
+                    && (p.getX() < min.getX() || p.getX() > max.getX() || p.getZ() < min.getZ() || p.getZ() > max.getZ())) continue;
+            var original = entry.getCompound("state");
+            var state = NbtUtils.readBlockState(blocks, original);
+            if (!state.isAir() && NbtUtils.writeBlockState(state).equals(original)) pending.put(p, state);
+        }
+        excluded = Math.clamp(tag.getInt("clearanceExcluded"), 0, 32767);
+        if (excavating) queueShaft(plan);
+    }
+}

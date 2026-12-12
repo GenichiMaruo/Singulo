@@ -25,8 +25,11 @@ import static io.github.genichimaruo.singulo.construction.ConstructionStationBlo
 public class ConstructionMenu extends BlockEntityMenu {
     public static final int WIDTH = 248, HEIGHT = 240;
     public static final int OFFSET = 13 + 2 * 18, MIN_OFFSET = OFFSET + 1, MAX_OFFSET = OFFSET + 2;
-    public static final int DATA = OFFSET + 3;
+    public static final int CLEAR_ENABLED = OFFSET + 3, TO_REMOVE = OFFSET + 4, EXCLUDED = OFFSET + 5;
+    public static final int EXCAVATING = OFFSET + 6, EXAMPLE_X = OFFSET + 7, EXAMPLE_Y = OFFSET + 8;
+    public static final int EXAMPLE_Z = OFFSET + 9, DATA = OFFSET + 10;
     public static final int CANCEL = 0, START = 1, PAUSE = 2, RESUME = 3, AUTO = 4, SELECT = 5, LEFT = 6, RIGHT = 7;
+    public static final int CLEAR = 8, EXCAVATE = 9;
     private final SyncedInts data;
     private final BlockPos pos;
     private final Player viewer;
@@ -114,6 +117,8 @@ public class ConstructionMenu extends BlockEntityMenu {
         nextRefresh = 0;
         return switch (button) {
             case START -> be.start();
+            case CLEAR -> be.toggleClearance();
+            case EXCAVATE -> be.toggleExcavation();
             case PAUSE -> be.pause();
             case RESUME -> be.resume();
             case CANCEL -> {

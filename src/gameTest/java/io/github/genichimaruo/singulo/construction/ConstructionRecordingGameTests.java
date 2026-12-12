@@ -1,0 +1,331 @@
+package io.github.genichimaruo.singulo.construction;
+
+import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGameTests.STATION;
+import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGameTests.guard;
+
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.registry.SinguloComponents;
+import io.github.genichimaruo.singulo.registry.SinguloItems;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
+import io.netty.buffer.Unpooled;
+import java.util.HashMap;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder("singulo")
+@PrefixGameTestTemplate(false)
+public final class ConstructionRecordingGameTests {
+    private static final BlockPos SOURCE = new BlockPos(1, 1, 8);
+    private static final int ENERGY = 10_000;
+
+    private static ServerPlayer owner(GameTestHelper h, String name) {
+        for (var p : BlockPos.betweenClosed(0, 0, 0, 14, 0, 14)) h.setBlock(p, Blocks.STONE);
+        var owner = TestScope.loggedInPlayer(h, new UUID(0xCE11, h.absolutePos(SOURCE).asLong()), name);
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.moveTo(Vec3.atBottomCenterOf(h.absolutePos(SOURCE.south(4))), Direction.NORTH.toYRot(), 0);
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get()));
+        return owner;
+    }
+
+    private static void sneakUse(ServerPlayer owner) {
+        owner.setShiftKeyDown(true);
+        owner.getMainHandItem().getItem().use(owner.level(), owner, InteractionHand.MAIN_HAND);
+        owner.setShiftKeyDown(false);
+    }
+
+    private static ConstructionScannerBlockEntity scanner(GameTestHelper h) {
+        var at = SOURCE.south(4).east(2);
+        h.setBlock(at, SinguloBlocks.CONSTRUCTION_SCANNER.get());
+        return h.getBlockEntity(at);
+    }
+
+    private static void scan(GameTestHelper h, ServerPlayer owner) {
+        var machine = scanner(h);
+        h.assertTrue(machine.start(h.getLevel(), owner, InteractionHand.MAIN_HAND), "Scanner did not accept two corners");
+        for (int i = 0; i < RecordedStructure.MAX_SIDE * ConstructionScannerBlockEntity.TICKS_PER_LAYER
+                && machine.scanBounds() != null; i++) machine.tick(h.getLevel());
+        h.assertTrue(machine.scanBounds() == null, "Scan did not terminate");
+    }
+
+    @GameTest(template = "huge", batch = "construction_recording")
+    public static void scannerReadsEachLayerAtItsOwnTimeAndStopsOnHandChange(GameTestHelper h) {
+        var owner = owner(h, "scan_layers");
+        var level = h.getLevel();
+        var first = h.absolutePos(SOURCE);
+        var card = owner.getMainHandItem();
+        var machine = scanner(h);
+        h.setBlock(SOURCE, Blocks.STONE);
+        h.setBlock(SOURCE.above(), Blocks.OAK_LOG);
+        h.setBlock(SOURCE.above(2), Blocks.GLASS);
+        ConstructionBlueprintItem.mark(level, owner, card, first);
+        ConstructionBlueprintItem.mark(level, owner, card, first.above(2));
+        var selected = card.copy();
+        h.assertTrue(ConstructionBlueprintItem.recording(card) == null && card.has(SinguloComponents.CONSTRUCTION_END.get()),
+                "Corner selection captured a build without a scanner");
+        h.assertTrue(machine.start(level, owner, InteractionHand.MAIN_HAND)
+                && !machine.start(level, owner, InteractionHand.MAIN_HAND), "Busy scanner replaced a job");
+        var visible = machine.getUpdateTag(level.registryAccess());
+        h.assertTrue(visible.getBoolean("scanning") && visible.size() == 4 && machine.scanBounds().getYsize() == 3,
+                "Wrong bounds or private card data in scanner sync");
+        h.startSequence().thenIdle(12).thenExecute(() -> {
+            h.assertTrue(machine.scanProgress(0) > 0.3 && machine.scanProgress(0) < 0.5
+                    && ItemStack.isSameItemSameComponents(card, selected), "Committed a partial scan");
+            owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        }).thenIdle(2).thenExecute(() -> {
+            h.assertTrue(machine.scanBounds() == null && ItemStack.isSameItemSameComponents(card, selected),
+                    "Interrupted scan changed the blueprint or left a projection");
+            var reloaded = ItemStack.parse(level.registryAccess(), card.save(level.registryAccess())).orElseThrow();
+            owner.setItemInHand(InteractionHand.MAIN_HAND, reloaded);
+            var at = machine.getBlockPos();
+            var hit = new net.minecraft.world.phys.BlockHitResult(at.getCenter(), Direction.WEST, at, false);
+            var context = new net.minecraft.world.item.context.UseOnContext(owner, InteractionHand.MAIN_HAND, hit);
+            h.assertTrue(reloaded.getItem().onItemUseFirst(reloaded, context).consumesAction()
+                    && machine.scanBounds() != null, "Scanner did not resume from a saved selection");
+        }).thenIdle(12).thenExecute(() -> {
+            h.setBlock(SOURCE, Blocks.BRICKS);
+            h.setBlock(SOURCE.above(), Blocks.SPRUCE_LOG);
+        }).thenWaitUntil(() -> h.assertTrue(machine.scanBounds() == null, "Did not finish all three layers"))
+                .thenExecute(() -> {
+                    var result = ConstructionBlueprintItem.recording(owner.getMainHandItem());
+                    h.assertTrue(result != null && result.blocks().get(BlockPos.ZERO).is(Blocks.STONE)
+                            && result.blocks().get(BlockPos.ZERO.above()).is(Blocks.SPRUCE_LOG)
+                            && result.blocks().get(BlockPos.ZERO.above(2)).is(Blocks.GLASS)
+                            && !machine.getUpdateTag(level.registryAccess()).getBoolean("scanning"),
+                            "Scanner used one instantaneous snapshot instead of reading bottom to top");
+                }).thenSucceed();
+    }
+
+    /** 幅3、高さ4、奥行き2。板の床、窓と柱、横向きの梁、階段と上付きハーフの屋根。 */
+    private static void buildOriginal(GameTestHelper h) {
+        for (int x = 0; x < 3; x++) {
+            var p = SOURCE.east(x);
+            h.setBlock(p, Blocks.OAK_PLANKS);
+            h.setBlock(p.south(), Blocks.OAK_PLANKS);
+            h.setBlock(p.south().above(), x == 1 ? Blocks.GLASS : Blocks.OAK_LOG);
+            h.setBlock(p.south().above(2), Blocks.OAK_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.X));
+            h.setBlock(p.above(3), Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH));
+            h.setBlock(p.south().above(3), Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+        }
+    }
+
+    /** 展示の東屋と同じ5段。3体が同じ盛り土を片付け、隣接チェストの部材だけで床と屋根を埋める。 */
+    @GameTest(template = "huge", batch = "construction_recording", timeoutTicks = 2400)
+    public static void crewClearsAndBuildsPavilionFromAdjacentChest(GameTestHelper h) {
+        var level = h.getLevel();
+        var owner = owner(h, "pavilion");
+        var workers = List.of(guard(h, owner.getUUID(), new BlockPos(2, 1, 2)),
+                guard(h, owner.getUUID(), new BlockPos(2, 1, 5)), guard(h, owner.getUUID(), new BlockPos(2, 1, 8)));
+        for (int i = 0; i < workers.size(); i++) {
+            workers.get(i).moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(3, 1, 2 + 3 * i))), 0, 0);
+        }
+        var blocks = new HashMap<BlockPos, BlockState>();
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) {
+            var p = new BlockPos(x, 0, z);
+            boolean end = x == 0 || x == 4;
+            blocks.put(p, Blocks.OAK_PLANKS.defaultBlockState());
+            if (z == 1 || z == 3 || end && z == 2) {
+                if (end || z == 1) {
+                    var wall = (end && z != 2 ? Blocks.SPRUCE_LOG : Blocks.LIGHT_BLUE_STAINED_GLASS).defaultBlockState();
+                    blocks.put(p.above(), wall);
+                    blocks.put(p.above(2), wall);
+                }
+                blocks.put(p.above(3), Blocks.SPRUCE_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS,
+                        z == 2 ? Direction.Axis.Z : Direction.Axis.X));
+            }
+            if (end || z == 0 || z == 4) {
+                var rise = z == 0 ? Direction.SOUTH : z == 4 ? Direction.NORTH : x == 0 ? Direction.EAST : Direction.WEST;
+                blocks.put(p.above(4), Blocks.DEEPSLATE_TILE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, rise));
+            } else blocks.put(p.above(4), (x == 2 && z == 2 ? Blocks.LIGHT_BLUE_STAINED_GLASS : Blocks.DEEPSLATE_TILES).defaultBlockState());
+        }
+        var card = owner.getMainHandItem().copy();
+        owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        card.set(SinguloComponents.CONSTRUCTION_KIND.get(), "recorded");
+        card.set(SinguloComponents.CONSTRUCTION_RECORD.get(), new RecordedStructure(5, 5, 5, Direction.NORTH, blocks));
+        h.setBlock(STATION, SinguloBlocks.CONSTRUCTION_STATION.get().defaultBlockState()
+                .setValue(ConstructionStationBlock.FACING, Direction.NORTH));
+        ConstructionStationBlockEntity be = h.getBlockEntity(STATION);
+        be.setOwner(owner.getUUID());
+        be.energy().setEnergy(30_000);
+        h.setBlock(STATION.east(), Blocks.CHEST);
+        ChestBlockEntity chest = h.getBlockEntity(STATION.east());
+        chest.setItem(0, new ItemStack(Blocks.OAK_PLANKS, 25));
+        chest.setItem(1, new ItemStack(Blocks.SPRUCE_LOG, 20));
+        chest.setItem(2, new ItemStack(Blocks.LIGHT_BLUE_STAINED_GLASS, 11));
+        chest.setItem(3, new ItemStack(Blocks.DEEPSLATE_TILE_STAIRS, 16));
+        chest.setItem(4, new ItemStack(Blocks.DEEPSLATE_TILES, 8));
+        var mound = STATION.south(4);
+        h.setBlock(mound, Blocks.STONE);
+        h.setBlock(mound.above(), Blocks.DIRT);
+        h.setBlock(mound.west(), Blocks.DIRT);
+        h.setBlock(mound.north(), Blocks.STONE);
+        var plan = new ConstructionPlan(be.getBlockPos(), Direction.SOUTH, card);
+        be.inventory().setStackInSlot(0, card);
+        h.assertTrue(plan.total == 80 && be.toggleClearance() && be.clearingTargets().size() == 4 && be.start(),
+                "Could not start the pavilion with four obstructions");
+        h.onEachTick(() -> {
+            if (!be.clearingTargets().isEmpty()) {
+                h.assertTrue(chest.getItem(0).getCount() == 25, "Floor materials left storage before clearance");
+            }
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.FINISHED,
+                    "Pavilion stopped on layer " + be.layer() + " " + be.status() + " " +
+                            workers.stream().map(a -> a.position() + " " + be.instruction(a)).toList());
+            h.assertTrue(plan.drawing().keySet().stream().allMatch(p -> plan.matches(level, p))
+                    && level.isEmptyBlock(h.absolutePos(mound.above())), "Incomplete pavilion or debris left inside");
+            h.assertTrue(chest.isEmpty() && be.energy().getEnergyStored() == 30_000 - 84 * 200,
+                    "Unexpected stock or energy consumption");
+            var recovered = new HashMap<Block, Integer>();
+            for (int i = 1; i < be.inventory().getSlots(); i++) {
+                ItemStack stack = be.inventory().getStackInSlot(i);
+                if (!stack.isEmpty()) recovered.merge(Block.byItem(stack.getItem()), stack.getCount(), Integer::sum);
+            }
+            h.assertTrue(recovered.equals(java.util.Map.of(Blocks.DIRT, 2, Blocks.STONE, 2))
+                    && level.getEntitiesOfClass(ItemEntity.class, h.getBounds()).isEmpty(), "Incorrect recovered materials");
+        });
+    }
+
+    @GameTest(template = "huge", batch = "construction_recording", timeoutTicks = 800)
+    public static void guardsRebuildRecordedShelterWithRotatedRoofAndBeam(GameTestHelper h) {
+        var level = h.getLevel();
+        var owner = owner(h, "record_copy");
+        buildOriginal(h);
+        var card = owner.getMainHandItem();
+        var first = h.absolutePos(SOURCE);
+        ConstructionBlueprintItem.mark(level, owner, card, first);
+        owner.setYRot(Direction.EAST.toYRot());
+        ConstructionBlueprintItem.mark(level, owner, card, first.offset(2, 3, 1));
+        scan(h, owner);
+        var saved = ConstructionBlueprintItem.recording(card);
+        h.assertTrue(saved != null && saved.back() == Direction.NORTH && saved.width() == 3 && saved.height() == 4
+                && saved.depth() == 2 && saved.blocks().size() == 18 && !card.has(SinguloComponents.CONSTRUCTION_CORNER.get()),
+                "The capture lost the first facing, included air or left an incomplete selection");
+        sneakUse(owner);
+        h.assertTrue(ConstructionBlueprintItem.turns(card) == 1, "Sneak-use did not rotate the build");
+        var copy = ItemStack.parse(level.registryAccess(), card.save(level.registryAccess())).orElseThrow();
+        owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        h.assertTrue(saved.equals(ConstructionBlueprintItem.recording(copy)), "Blueprint changed during save and reload");
+
+        var worker = guard(h, owner.getUUID());
+        h.setBlock(STATION, SinguloBlocks.CONSTRUCTION_STATION.get().defaultBlockState()
+                .setValue(ConstructionStationBlock.FACING, Direction.NORTH));
+        ConstructionStationBlockEntity be = h.getBlockEntity(STATION);
+        be.setOwner(owner.getUUID());
+        var plan = new ConstructionPlan(be.getBlockPos(), Direction.SOUTH, copy);
+        // 北から南への180度と手動の90度で、原本の東は北、南は東を向く。
+        var origin = be.getBlockPos().south(4);
+        var existing = origin.north();
+        var spare = origin.above();
+        var stair = origin.north(2).above(3);
+        var beam = origin.east().above(2);
+        var slab = origin.east().above(3);
+        h.assertTrue(plan.recorded() && plan.drawing().size() == 18 && !plan.drawing().containsKey(spare)
+                && Blocks.OAK_PLANKS.defaultBlockState().equals(plan.part(existing))
+                && Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST).equals(plan.part(stair))
+                && Blocks.OAK_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z).equals(plan.part(beam))
+                && Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP).equals(plan.part(slab)),
+                "Rotated preview lost block positions, stair facing, log axis or slab half");
+        level.setBlock(existing, Blocks.OAK_PLANKS.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(spare, Blocks.GOLD_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        var inventory = be.inventory();
+        inventory.setStackInSlot(0, copy);
+        inventory.setStackInSlot(1, new ItemStack(Blocks.OAK_PLANKS, 5));
+        inventory.setStackInSlot(2, new ItemStack(Blocks.OAK_LOG, 5));
+        inventory.setStackInSlot(3, new ItemStack(Blocks.GLASS));
+        inventory.setStackInSlot(4, new ItemStack(Blocks.OAK_STAIRS, 3));
+        inventory.setStackInSlot(5, new ItemStack(Blocks.OAK_SLAB, 3));
+        be.energy().receiveEnergy(ENERGY, false);
+        h.assertTrue(be.start(), "Could not start a recorded build");
+        var observed = new Object() { boolean carrying; };
+        h.onEachTick(() -> {
+            observed.carrying |= be.getBlockPos().equals(worker.constructionStation()) && !worker.constructionCargo().isEmpty();
+            h.assertTrue(level.getBlockState(existing).is(Blocks.OAK_PLANKS) && level.getBlockState(spare).is(Blocks.GOLD_BLOCK),
+                    "Damaged an existing part or a block outside the drawing with clearing off");
+        });
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.FINISHED,
+                "Stopped at layer " + be.layer() + " " + be.status() + ", done " + be.value(5) + ", guard " + worker.position()
+                        + ", job " + be.instruction(worker))).thenExecute(() -> {
+            h.assertTrue(observed.carrying && worker.constructionStation() == null, "No material handover or guard release");
+            for (var pos : plan.drawing().keySet()) h.assertTrue(plan.matches(level, pos), "Wrong rebuilt state at " + pos);
+            for (var e : saved.blocks().entrySet()) {
+                h.assertTrue(RecordedStructure.matches(e.getValue(), level.getBlockState(first.offset(e.getKey()))),
+                        "Changed the original at " + e.getKey());
+            }
+            for (int i = 1; i < inventory.getSlots(); i++) h.assertTrue(inventory.getStackInSlot(i).isEmpty(), "Unused materials");
+            h.assertTrue(be.energy().getEnergyStored() == ENERGY - 17 * ConstructionStationBlockEntity.COST,
+                    "Charged for the existing plank or missing placement");
+            h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds()).isEmpty(), "Dropped building parts");
+            h.assertTrue(saved.equals(ConstructionBlueprintItem.recording(inventory.getStackInSlot(0))), "Consumed the blueprint");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "huge", batch = "construction_recording")
+    public static void rejectedSelectionKeepsRecordedBuildAndRotation(GameTestHelper h) {
+        var level = h.getLevel();
+        var owner = owner(h, "record_keep");
+        var card = owner.getMainHandItem();
+        var first = h.absolutePos(SOURCE);
+        h.setBlock(SOURCE, Blocks.STONE);
+        h.setBlock(SOURCE.east(), Blocks.OAK_PLANKS);
+        ConstructionBlueprintItem.mark(level, owner, card, first.east());
+        ConstructionBlueprintItem.mark(level, owner, card, first);
+        scan(h, owner);
+        sneakUse(owner);
+        var original = card.copy();
+        var saved = ConstructionBlueprintItem.recording(card);
+        h.assertTrue(saved != null && saved.blocks().size() == 2 && ConstructionBlueprintItem.turns(card) == 1,
+                "Failed to record in reverse corner order");
+        var buf = Unpooled.buffer();
+        try {
+            RecordedStructure.STREAM_CODEC.encode(buf, saved);
+            h.assertTrue(saved.equals(RecordedStructure.STREAM_CODEC.decode(buf)), "Sync lost the recorded palette");
+        } finally {
+            buf.release();
+        }
+        var bad = first.east(2);
+        for (var state : java.util.List.of(Blocks.CHEST.defaultBlockState(), Blocks.WATER.defaultBlockState(),
+                Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE))) {
+            level.setBlock(bad, state, Block.UPDATE_ALL);
+            ConstructionBlueprintItem.mark(level, owner, card, first);
+            ConstructionBlueprintItem.mark(level, owner, card, bad);
+            scan(h, owner);
+            h.assertTrue(card.has(SinguloComponents.CONSTRUCTION_CORNER.get()) && saved.equals(ConstructionBlueprintItem.recording(card))
+                    && ConstructionBlueprintItem.turns(card) == 1, "Failed capture replaced the original with " + state);
+            try {
+                RecordedStructure.capture(level, first, bad, Direction.NORTH);
+                h.fail("Recorded unsupported block " + state);
+            } catch (RecordedStructure.Invalid error) {
+                h.assertTrue("unsupported".equals(error.reason()) && bad.equals(error.pos()), "Wrong rejected block position");
+            }
+            sneakUse(owner);
+            h.assertTrue(ItemStack.isSameItemSameComponents(original, card), "Cancel lost the recorded design or rotation");
+        }
+        owner.getMainHandItem().getItem().use(level, owner, InteractionHand.MAIN_HAND);
+        h.assertTrue(ConstructionBlueprintItem.recording(card) == null, "Could not switch to a machine");
+        for (int i = 0; i < io.github.genichimaruo.singulo.multiblock.Blueprints.Kind.values().length; i++) {
+            card.getItem().use(level, owner, InteractionHand.MAIN_HAND);
+        }
+        h.assertTrue(saved.equals(ConstructionBlueprintItem.recording(card)), "Cycling designs discarded the saved build");
+        h.succeed();
+    }
+}
