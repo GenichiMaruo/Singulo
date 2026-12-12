@@ -252,9 +252,9 @@ final class AndroidBuilder {
         var open = connected(landing, height, worker);
         var unsafe = new HashSet<BlockPos>();
         // 立ち入れない軒下には、歩ける所から最短の直線を1本ずつ残す。
-        // ほかの機体の予約がある列を避け、奥に届いてから手前を閉じる。
+        // 予約中でもまだ空気なら、担当が奥に設置し終えるまで手前の最後の1列は閉じない。
         for (var target : needed) {
-            if (open.contains(target) || occupied.contains(target) || !ConstructionPlan.lowCeiling(level, target)) continue;
+            if (open.contains(target) || !ConstructionPlan.lowCeiling(level, target)) continue;
             reserveReach(worker, target, open, occupied, unsafe);
         }
         needed.addAll(station.crewOnFloor());

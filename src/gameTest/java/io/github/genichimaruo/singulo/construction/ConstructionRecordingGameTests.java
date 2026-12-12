@@ -208,6 +208,21 @@ public final class ConstructionRecordingGameTests {
             if (!be.clearingTargets().isEmpty()) {
                 h.assertTrue(chest.getItem(0).getCount() == 25, "Floor materials left storage before clearance");
             }
+            if (lowRoof && be.layer() == 4) {
+                // 予約中の屋根材も実際に設置するまでは外周から1方向以上届くこと。
+                for (var target : plan.parts(4)) {
+                    if (!level.isEmptyBlock(target)) continue;
+                    boolean reachable = false;
+                    for (var side : Direction.Plane.HORIZONTAL) {
+                        for (int d = 1; d <= ConstructionPlan.ROOF_REACH; d++) {
+                            var stand = target.relative(side, d);
+                            if (plan.onFloor(stand, 4) && Double.isFinite(ConstructionPlan.standHeight(level, stand))
+                                    && plan.inReach(level, stand, target)) reachable = true;
+                        }
+                    }
+                    h.assertTrue(reachable, "Closed the last approach to roof tile " + target);
+                }
+            }
         });
         h.succeedWhen(() -> {
             h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.FINISHED,
