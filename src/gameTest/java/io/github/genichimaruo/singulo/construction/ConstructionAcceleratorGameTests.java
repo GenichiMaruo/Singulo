@@ -172,6 +172,24 @@ public final class ConstructionAcceleratorGameTests {
         }
         be.energy().receiveEnergy(32_000, false);
         h.assertTrue(be.start(), "Failed to start construction");
+        // 完成形だけでは、途中で1マスおきに置いて戻る動きは検出できない。
+        var targets = new BlockPos[crew.size()];
+        var previous = new BlockPos[crew.size()];
+        var counts = new int[crew.size()];
+        if (!resume) h.onEachTick(() -> {
+            for (int i = 0; i < crew.size(); i++) {
+                var target = targets[i];
+                if (target != null && plan.matches(level, target)) {
+                    h.assertTrue(previous[i] == null || previous[i].distManhattan(target) == 1,
+                            "Skipped a track cell " + previous[i] + " -> " + target);
+                    previous[i] = target;
+                    counts[i]++;
+                }
+                var step = be.instruction(crew.get(i));
+                targets[i] = step != null && step.action() == ConstructionStationBlockEntity.Action.PLACE
+                        ? step.target() : null;
+            }
+        });
         var sequence = h.startSequence();
         if (chest != null) {
             sequence.thenWaitUntil(() -> h.assertTrue(be.value(4) == 3 && be.value(5) == 100,
@@ -207,6 +225,11 @@ public final class ConstructionAcceleratorGameTests {
                         "Disconnected accelerator track at " + p);
             }
             if (chest != null) h.assertTrue(chest.isEmpty(), "Chest still has parts");
+            if (!resume) {
+                java.util.Arrays.sort(counts);
+                h.assertTrue(java.util.Arrays.equals(counts, new int[]{41, 42, 42}),
+                        "Uneven ring work " + java.util.Arrays.toString(counts));
+            }
             h.assertTrue(be.energy().getEnergyStored() == 32_000 - (resume ? 25 : 125) * ConstructionStationBlockEntity.COST
                     && ItemStack.matches(stock.getStackInSlot(0), card), "Unexpected power use or blueprint changed");
             for (int i = 1; i < stock.getSlots(); i++) h.assertTrue(stock.getStackInSlot(i).isEmpty(), "Extra parts");

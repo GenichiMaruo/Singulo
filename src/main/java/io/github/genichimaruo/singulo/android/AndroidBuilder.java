@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.construction.ConstructionPlan;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Action;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Instruction;
+import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -31,6 +32,7 @@ final class AndroidBuilder {
     private int lastRevision;
     private int missedWalks;
     private Instruction walking;
+    private BlockPos lastTarget;
     private Vec3 lastPosition;
     private long moved;
 
@@ -39,6 +41,7 @@ final class AndroidBuilder {
         parts = List.of();
         avoidUntil.clear();
         walking = null;
+        lastTarget = null;
         nextSearch = 0;
         missedWalks = 0;
     }
@@ -60,8 +63,9 @@ final class AndroidBuilder {
         }
     }
 
-    void reached() {
+    void reached(Instruction step, boolean placed) {
         missedWalks = 0;
+        if (placed) lastTarget = step.target();
     }
 
     @Nullable
@@ -185,7 +189,21 @@ final class AndroidBuilder {
     private static final List<Direction> CLEAR_FACES = List.of(Direction.NORTH, Direction.SOUTH,
             Direction.EAST, Direction.WEST, Direction.UP);
 
-    private record Choice(BlockPos stand, BlockPos target, int score, List<BlockPos> options) {}
+    private record Choice(BlockPos stand, BlockPos target, int priority, int score, List<BlockPos> options) {}
+
+    /** 直前の続き、残った区間の端、途中の順。担当内で進めなくなったら同じ順で応援に回る。 */
+    private int trackPriority(ConstructionStationBlockEntity station, RuinAndroid worker, BlockPos target,
+                              boolean own, boolean adjacent) {
+        int priority = own ? 0 : 3;
+        if (adjacent) return priority;
+        int open = 0;
+        for (var side : Direction.Plane.HORIZONTAL) {
+            var next = target.relative(side);
+            if (plan.part(next) == null || own && !station.inZone(worker.getUUID(), next)) continue;
+            if (worker.level().isEmptyBlock(next) && ++open == 2) return priority + 2;
+        }
+        return priority + 1;
+    }
 
     /** 奥から進めると帰路が残りやすい。前の列・担当外も候補に残し、今の位置から届く連続作業を優先。 */
     @Nullable
@@ -196,6 +214,7 @@ final class AndroidBuilder {
         var here = worker.blockPosition().atY(landing.getY());
         var front = plan.back.getOpposite();
         var right = plan.back.getClockWise();
+        boolean track = plan.kind == Blueprints.Kind.PARTICLE_ACCELERATOR;
         var columns = new HashSet<Integer>();
         var occupied = new HashSet<BlockPos>();
         var stands = new HashSet<BlockPos>();
@@ -213,12 +232,15 @@ final class AndroidBuilder {
         var choices = new ArrayList<Choice>();
         for (var target : parts) {
             if (!level.isEmptyBlock(target)) continue;
-            boolean leading = columns.add(plan.column(target));
+            boolean leading = track || columns.add(plan.column(target));
             var state = plan.part(target);
             if (!held.contains(state.getBlock()) || avoidUntil.containsKey(target)
                     || station.deferred(target) || occupied.contains(target) || stands.contains(target)) continue;
             if (!here.equals(target) && !level.isUnobstructed(state, target, CollisionContext.empty())) continue;
-            int penalty = (leading ? 0 : 24) + (station.inZone(id, target) ? 0 : 10);
+            boolean own = station.inZone(id, target);
+            boolean adjacent = lastTarget != null && lastTarget.distManhattan(target) == 1;
+            int priority = track ? trackPriority(station, worker, target, own, adjacent) : 0;
+            int penalty = track ? 0 : (leading ? 0 : 24) + (own ? 0 : 10) - (adjacent ? 12 : 0);
             var ahead = target.relative(front);
             var options = List.of(here, ahead, target.relative(right), target.relative(right.getOpposite()),
                     target.relative(plan.back), ahead.relative(front), ahead.relative(right), ahead.relative(right.getOpposite()));
@@ -233,17 +255,19 @@ final class AndroidBuilder {
             for (int i = 0; i < options.size(); i++) {
                 var stand = options.get(i);
                 int score = penalty + (i == 0 ? -8 : here.distManhattan(stand) + (i == 1 ? 0 : 3));
+                // 線路に立つと足元の1個を飛ばしやすい。脇から届かなければ線路上も使う。
+                if (track && plan.part(stand) != null) score += 16;
                 if (!plan.onFloor(stand, layer) || avoidUntil.containsKey(stand)
                         || stands.contains(stand) || !plan.inReach(level, stand, target)) continue;
                 double y = height.applyAsDouble(stand);
                 if (!Double.isFinite(y)) continue;
                 // 同じ高さで作業できるならそのまま。囲われた穴には、既設の部材に登って横から手を伸ばす。
                 if (i != 0 && y > stand.getY()) score += 12;
-                choices.add(new Choice(stand, target, score, options));
+                choices.add(new Choice(stand, target, priority, score, options));
             }
         }
         if (choices.isEmpty()) return null;
-        choices.sort(Comparator.comparingInt(Choice::score));
+        choices.sort(Comparator.comparingInt(Choice::priority).thenComparingInt(Choice::score));
 
         // ほかの機体の予約も設置済みとみなす。同時に別々の出口を塞がない。
         var needed = new HashSet<BlockPos>();

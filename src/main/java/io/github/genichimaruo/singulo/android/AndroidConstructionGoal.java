@@ -377,8 +377,9 @@ final class AndroidConstructionGoal extends Goal {
         resetTravel();
         builder.arrived(android, step);
         if (step.action() == Action.PLACE) {
-            builderAI.reached();
-            if (android.level().isEmptyBlock(step.target())) builderAI.avoid(android, step);
+            boolean placed = !android.level().isEmptyBlock(step.target());
+            builderAI.reached(step, placed);
+            if (!placed) builderAI.avoid(android, step);
             else if (station != null) {
                 lastStand = step.stand();
                 lastPlaced = android.level().getGameTime();
