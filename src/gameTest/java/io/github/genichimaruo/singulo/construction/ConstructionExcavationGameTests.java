@@ -90,6 +90,45 @@ public final class ConstructionExcavationGameTests {
     }
 
     @GameTest(template = "huge", batch = "construction_excavation", timeoutTicks = 500)
+    public static void anotherWorkerTakesOverAStalledGroundDig(GameTestHelper h) {
+        var site = prepare(h, 3, 1, 2);
+        var be = site.be;
+        var level = h.getLevel();
+        var target = site.plan.controller;
+        level.setBlockAndUpdate(target, Blocks.STONE.defaultBlockState());
+        h.assertTrue(be.toggleClearance() && be.start(), "Cannot start ground clearance");
+        var cell = new BlockPos(12, 1, 2);
+        var stalled = new Object() { RuinAndroid worker; long since; };
+        h.startSequence().thenWaitUntil(() -> {
+            for (var worker : site.workers) {
+                var step = be.instruction(worker);
+                if (step != null && step.action() == Action.CLEAR && step.target().equals(target)) stalled.worker = worker;
+            }
+            h.assertTrue(stalled.worker != null, "No initial reservation");
+        }).thenExecute(() -> {
+            for (var side : Direction.Plane.HORIZONTAL) {
+                h.setBlock(cell.relative(side), Blocks.STONE);
+                h.setBlock(cell.relative(side).above(), Blocks.STONE);
+            }
+            stalled.worker.getNavigation().stop();
+            stalled.worker.moveTo(Vec3.atBottomCenterOf(h.absolutePos(cell)), 0, 0);
+            stalled.worker.setDeltaMovement(Vec3.ZERO);
+            stalled.since = level.getGameTime();
+        }).thenWaitUntil(() -> h.assertTrue(site.workers.stream().anyMatch(worker -> {
+            var step = be.instruction(worker);
+            return worker != stalled.worker && step != null && step.action() == Action.CLEAR && step.target().equals(target);
+        }), "No handover while the first worker was stuck"))
+                .thenExecute(() -> {
+                    h.assertTrue(level.getGameTime() - stalled.since < 55 && !be.deferred(target),
+                            "The whole crew waited for a single route failure");
+                    for (var side : Direction.Plane.HORIZONTAL) {
+                        h.setBlock(cell.relative(side), Blocks.AIR);
+                        h.setBlock(cell.relative(side).above(), Blocks.AIR);
+                    }
+                }).thenWaitUntil(() -> site.done(h, 1)).thenSucceed();
+    }
+
+    @GameTest(template = "huge", batch = "construction_excavation", timeoutTicks = 500)
     public static void workerStraddlingShaftDoesNotBlockNextFloor(GameTestHelper h) {
         var site = prepare(h, 3, 2, 2);
         var be = site.be;

@@ -28,6 +28,7 @@ final class AndroidBuilder {
     private List<BlockPos> parts = List.of();
     private final Map<BlockPos, Long> avoidUntil = new HashMap<>();
     private long nextSearch;
+    private int lastRevision;
     private int missedWalks;
     private Instruction walking;
     private Vec3 lastPosition;
@@ -90,7 +91,9 @@ final class AndroidBuilder {
             unreachable(station, worker, step);
             step = null;
         }
-        if (now < nextSearch) return step;
+        if (now < nextSearch && lastRevision == station.workRevision()) return step;
+        lastRevision = station.workRevision();
+        nextSearch = 0;
         walking = null;
         avoidUntil.values().removeIf(until -> until <= now);
         if (!station.clearingTargets().isEmpty()) {

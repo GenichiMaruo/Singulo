@@ -119,6 +119,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     private Iterator<BlockPos> paving;
     private final Set<UUID> crew = new LinkedHashSet<>();
     private final Map<UUID, Instruction> steps = new HashMap<>();
+    private int workRevision;
     private final Set<UUID> needSupply = new HashSet<>();
     private final Map<UUID, Long> lastActive = new HashMap<>();
     private final Map<UUID, Long> nextPickup = new HashMap<>();
@@ -695,6 +696,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     private void discardStep(UUID id) {
         Instruction step = steps.remove(id);
         if (step != null && step.action == Action.PICKUP) pickup.clear();
+        if (step != null && (step.action == Action.PLACE || step.action == Action.CLEAR)) workRevision++;
     }
 
     private void recruit(ServerLevel server) {
@@ -949,6 +951,9 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         return zones != null && zones.owns(id, pos);
     }
 
+    /** 待機中の護衛が予約の解放を検知するための番号。施工順や割り当ては指定しない。 */
+    public int workRevision() { return workRevision; }
+
     public List<Instruction> placements() {
         return steps.values().stream().filter(s -> s.action == Action.PLACE || s.action == Action.CLEAR).toList();
     }
@@ -1035,12 +1040,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         if (!step.equals(instruction(worker))) return;
         var id = worker.getUUID();
         reschedule = true;
-        if (step.action == Action.CLEAR) {
-            discardStep(id);
-            failures.put(step.target, new Failure(Status.BLOCKED, level.getGameTime() + 20));
-            return;
-        }
-        if (step.action == Action.PLACE) {
+        if (step.action == Action.CLEAR || step.action == Action.PLACE) {
+            // 移動失敗はその機体だけが避ける。保護や回収枠不足とは違い、他の機体はすぐ引き継げる。
             discardStep(id);
             return;
         }
@@ -1070,7 +1071,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         UUID id = worker.getUUID();
         if (step.action == Action.CLEAR) {
             if (!demolishing || energy.getEnergyStored() < COST || transitioning || !clearance.refresh(server, plan, step.target)) {
-                steps.remove(id);
+                discardStep(id);
                 reschedule = true;
                 return;
             }
@@ -1079,7 +1080,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                     () -> !isRemoved() && running && !transitioning && !paused && step.equals(steps.get(id))
                             && worker.isAlive() && worldPosition.equals(worker.constructionStation())
                             && energy.getEnergyStored() >= COST && clearance.towerSafe(server, step.target));
-            steps.remove(id, step);
+            if (steps.remove(id, step)) workRevision++;
             if (result == ConstructionRemoval.Result.REMOVED) {
                 clearance.remove(step.target);
                 energy.consume(COST);
@@ -1159,7 +1160,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             server.playSound(null, pos, sound.getPlaceSound(), net.minecraft.sounds.SoundSource.BLOCKS,
                     (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
         }
-        steps.remove(id);
+        discardStep(id);
     }
 
     private boolean rejected(@Nullable RuinAndroid worker, BlockPos pos, Status reason) {

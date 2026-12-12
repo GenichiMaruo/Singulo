@@ -1,6 +1,8 @@
 package io.github.genichimaruo.singulo.construction;
 
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Action;
+import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Status;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
@@ -19,6 +21,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -27,6 +31,51 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class ConstructionEfficiencyGameTests {
     private static final int ENERGY = 32_000;
+
+    /** 土の上面を取り除いてから同じ範囲に石材を敷く。3体とも十分な仕事がある。 */
+    @GameTest(template = "huge", batch = "construction_efficiency", timeoutTicks = 1100)
+    public static void threeWorkersShareBothAnOpenDigAndItsRebuild(GameTestHelper h) {
+        var level = h.getLevel();
+        var owner = new UUID(0x283, h.absolutePos(STATION).asLong());
+        for (var p : BlockPos.betweenClosed(0, 0, 0, 14, 0, 14)) h.setBlock(p, Blocks.STONE);
+        var crew = List.of(guard(h, owner), guard(h, owner, HOME.east()), guard(h, owner, HOME.east(4)));
+        for (int i = 0; i < crew.size(); i++) {
+            crew.get(i).moveTo(Vec3.atBottomCenterOf(h.absolutePos(STATION.offset(i * 3 - 3, 0, -1))), 0, 0);
+        }
+        h.setBlock(STATION, SinguloBlocks.CONSTRUCTION_STATION.get());
+        ConstructionStationBlockEntity be = h.getBlockEntity(STATION);
+        be.setOwner(owner);
+        var blocks = new LinkedHashMap<BlockPos, BlockState>();
+        for (var p : BlockPos.betweenClosed(0, 0, 0, 6, 0, 5)) blocks.put(p.immutable(), Blocks.STONE_BRICKS.defaultBlockState());
+        var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+        card.set(SinguloComponents.CONSTRUCTION_KIND.get(), "recorded");
+        card.set(SinguloComponents.CONSTRUCTION_RECORD.get(), new RecordedStructure(7, 1, 6, Direction.SOUTH, blocks));
+        var plan = new ConstructionPlan(be.getBlockPos(), Direction.SOUTH, card);
+        for (var p : plan.parts(0)) level.setBlockAndUpdate(p, Blocks.DIRT.defaultBlockState());
+        be.inventory().setStackInSlot(0, card);
+        be.inventory().setStackInSlot(1, new ItemStack(Blocks.STONE_BRICKS, blocks.size()));
+        be.energy().setEnergy(ENERGY);
+        h.assertTrue(be.toggleClearance() && be.start(), "Cannot start the shared site");
+        var progress = new Object() { int digging, placing; };
+        h.onEachTick(() -> {
+            var jobs = be.placements();
+            if (jobs.size() != 3) return;
+            h.assertTrue(jobs.stream().flatMap(j -> java.util.stream.Stream.of(j.stand(), j.target())).distinct().count() == 6,
+                    "Workers shared a reservation " + jobs);
+            if (jobs.stream().allMatch(j -> j.action() == Action.CLEAR)) progress.digging++;
+            if (jobs.stream().allMatch(j -> j.action() == Action.PLACE)) progress.placing++;
+        });
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.status() == Status.FINISHED,
+                "Shared site stalled " + be.status() + " " + be.placements()))
+                .thenExecute(() -> {
+                    h.assertTrue(progress.digging >= 6 && progress.placing >= 6,
+                            "Expected all three workers active for at least one work cycle " + progress.digging + "/" + progress.placing);
+                    h.assertTrue(crew.stream().allMatch(a -> a.carryEmpty() && a.constructionStation() == null)
+                            && plan.parts(0).stream().allMatch(p -> plan.matches(level, p))
+                            && be.energy().getEnergyStored() == ENERGY - blocks.size() * 2 * ConstructionStationBlockEntity.COST,
+                            "Incorrect recovery or construction cost");
+                }).thenSucceed();
+    }
 
     private static void build(GameTestHelper h, Blueprints.Kind kind, int offset) {
         for (var p : BlockPos.betweenClosed(0, 0, 0, 14, 0, 14)) h.setBlock(p, Blocks.STONE);

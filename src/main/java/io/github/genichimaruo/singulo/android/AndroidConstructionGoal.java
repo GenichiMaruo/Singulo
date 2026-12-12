@@ -408,6 +408,8 @@ final class AndroidConstructionGoal extends Goal {
     private void beginFlight(ConstructionStationBlockEntity builder) {
         clearanceShaft = builder.shaft();
         clearing = true;
+        lastProgress = null;
+        stalled = 0;
         floor = clearanceShaft.getY();
         android.getNavigation().stop();
     }
@@ -436,13 +438,15 @@ final class AndroidConstructionGoal extends Goal {
         touchdown = null;
         var level = android.level();
         if (!level.isLoaded(step.target()) || level.isEmptyBlock(step.target()) || !level.isEmptyBlock(step.stand())
-                || !level.isEmptyBlock(step.stand().above()) || stalled >= 16 || failedPaths >= 2 || ++travel > 160) {
+                || !level.isEmptyBlock(step.stand().above()) || stalled >= (clearing ? 16 : 40) || failedPaths >= 2 || ++travel > 160) {
             waitHere();
             builderAI.avoid(android, step);
             builder.unreachable(android, step);
             return;
         }
         if (!approachClearance(builder, step.stand())) {
+            // 地上で経路を断たれた場合も、掘削位置を長時間占有しない。
+            if (!clearing) trackProgress();
             stopPlacing();
             facing = 0;
             return;
@@ -471,6 +475,13 @@ final class AndroidConstructionGoal extends Goal {
         android.setYHeadRot(yaw);
     }
 
+    private void trackProgress() {
+        if (lastProgress == null || android.distanceToSqr(lastProgress) >= 0.15 * 0.15) {
+            lastProgress = android.position();
+            stalled = 0;
+        } else stalled++;
+    }
+
     /** 直線で届かないときは飛行ナビで迂回し、各区間も実際の当たり判定で進む。 */
     private boolean flyTo(BlockPos feet) {
         if (!android.floating()) return false; // この tick の updateFlight で飛行ナビに切り替わる
@@ -479,10 +490,7 @@ final class AndroidConstructionGoal extends Goal {
             android.setDeltaMovement(Vec3.ZERO);
             return true;
         }
-        if (lastProgress == null || android.distanceToSqr(lastProgress) >= 0.15 * 0.15) {
-            lastProgress = android.position();
-            stalled = 0;
-        } else stalled++;
+        trackProgress();
         // 作業階まで昇降口の真上を上がる。手すりの外から縁を越す上昇は行わない。
         if (!inside(android.getX(), android.getZ()) && delta.y > 0.01) {
             var up = delta.multiply(0, 1, 0);
