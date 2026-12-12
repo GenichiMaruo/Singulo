@@ -43,6 +43,8 @@ import net.minecraft.world.level.block.state.properties.StairsShape;
 /** 自由建築の原本。選択した箱の最小座標を原点とし、空気・ブロックエンティティのデータは持たない。 */
 public record RecordedStructure(int width, int height, int depth, Direction back, Map<BlockPos, BlockState> blocks) {
     public static final int MAX_SIDE = 16, MAX_CELLS = MAX_SIDE * MAX_SIDE * MAX_SIDE;
+    // プロパティの多い MOD ブロックも記録する。同期時の NBT 上限にはパレット全体で余裕を残す。
+    private static final int MAX_STATE_LENGTH = 8192, MAX_PALETTE_LENGTH = 512 * 1024;
 
     public static final class Invalid extends IllegalArgumentException {
         private final String reason;
@@ -64,11 +66,19 @@ public record RecordedStructure(int width, int height, int depth, Direction back
         if (blocks.isEmpty()) throw new Invalid("empty", null);
         if (!back.getAxis().isHorizontal()) throw new Invalid("unsupported", null);
         var copy = new HashMap<BlockPos, BlockState>();
+        var palette = new HashSet<BlockState>();
+        int length = 0;
         for (var entry : blocks.entrySet()) {
             var p = entry.getKey();
             if (p.getX() < 0 || p.getX() >= width || p.getY() < 0 || p.getY() >= height || p.getZ() < 0 || p.getZ() >= depth
                     || !supported(entry.getValue())) throw new Invalid("unsupported", p);
-            copy.put(p.immutable(), canonical(entry.getValue()));
+            var state = canonical(entry.getValue());
+            if (palette.add(state)) {
+                var key = BlockStateParser.serialize(state);
+                length += key.length();
+                if (key.length() > MAX_STATE_LENGTH || length > MAX_PALETTE_LENGTH) throw new Invalid("data_limit", null);
+            }
+            copy.put(p.immutable(), state);
         }
         blocks = Map.copyOf(copy);
     }
@@ -103,7 +113,6 @@ public record RecordedStructure(int width, int height, int depth, Direction back
                 }
                 var state = level.getBlockState(pos);
                 if (state.isAir()) continue;
-                if (!supported(state)) throw new Invalid("unsupported", pos);
                 blocks.put(pos.subtract(min).immutable(), state);
             }
             if (++y <= max.getY()) return null;
@@ -120,8 +129,13 @@ public record RecordedStructure(int width, int height, int depth, Direction back
         return result;
     }
 
-    /** 一つのブロックアイテムで建てられる建材だけを許可する。容器・流体・複数個分の状態は含めない。 */
+    /** 空気はセル番号0で表す。ブロックの種類やアイテムの有無は読み取りの条件にしない。 */
     public static boolean supported(BlockState state) {
+        return !state.isAir();
+    }
+
+    /** 従来から1個単位で扱える通常建材。記録対象を広げても撤去の許可までは広げない。 */
+    static boolean ordinaryMaterial(BlockState state) {
         Block block = state.getBlock();
         if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty()
                 || !(block.asItem() instanceof BlockItem item) || item.getBlock() != block) return false;
@@ -139,6 +153,7 @@ public record RecordedStructure(int width, int height, int depth, Direction back
 
     /** 手で決めた軸・向き・上下は保持する。接続形は設置先で計算し、葉はプレイヤーが置いた状態にする。 */
     private static BlockState canonical(BlockState state) {
+        if (!ordinaryMaterial(state)) return state;
         Block block = state.getBlock();
         if (block instanceof StairBlock) return state.setValue(StairBlock.SHAPE, StairsShape.STRAIGHT);
         if (block instanceof FenceBlock || block instanceof WallBlock || block instanceof IronBarsBlock) return block.defaultBlockState();
@@ -159,7 +174,7 @@ public record RecordedStructure(int width, int height, int depth, Direction back
                 SIDE.fieldOf("height").forGetter(Packed::height),
                 SIDE.fieldOf("depth").forGetter(Packed::depth),
                 Direction.CODEC.fieldOf("back").forGetter(Packed::back),
-                Codec.string(1, 256).listOf(1, MAX_CELLS).fieldOf("palette").forGetter(Packed::palette),
+                Codec.string(1, MAX_STATE_LENGTH).listOf(1, MAX_CELLS).fieldOf("palette").forGetter(Packed::palette),
                 Codec.BYTE_BUFFER.fieldOf("cells").forGetter(Packed::cells)
         ).apply(i, Packed::new));
 
@@ -172,8 +187,11 @@ public record RecordedStructure(int width, int height, int depth, Direction back
             }
             var states = new ArrayList<BlockState>();
             var distinct = new HashSet<BlockState>();
+            int length = 0;
             try {
                 for (String key : palette) {
+                    length += key.length();
+                    if (length > MAX_PALETTE_LENGTH) return DataResult.error(() -> "Construction palette too large");
                     // 数値のレジストリ ID は保存しない。未知の名前・状態・余分な文字を空気や既定値で置き換えない。
                     var state = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), key, false).blockState();
                     if (!supported(state) || !BlockStateParser.serialize(canonical(state)).equals(key) || !distinct.add(state)) {

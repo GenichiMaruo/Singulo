@@ -76,7 +76,8 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
     private boolean enabled(int action) {
         return switch (action) {
             case ConstructionMenu.START, ConstructionMenu.RESUME -> menu.getSlot(0).hasItem() && !needsSiteWork()
-                    && phase() != Status.FINISHED && phase() != Status.BLOCKED && (menu.roster().automatic() || selected() > 0);
+                    && phase() != Status.FINISHED && phase() != Status.BLOCKED && phase() != Status.MANUAL
+                    && (menu.roster().automatic() || selected() > 0);
             case ConstructionMenu.PAUSE -> phase() != Status.RETURNING;
             case ConstructionMenu.CANCEL -> running();
             case ConstructionMenu.CLEAR, ConstructionMenu.EXCAVATE -> previewing();
@@ -237,7 +238,10 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
         if (menu.value(9) != 0) {
             var pos = new BlockPos(menu.value(10), menu.value(11), menu.value(12));
             var at = Component.literal(pos.toShortString());
-            if (minecraft.level.isLoaded(pos) && !minecraft.level.isEmptyBlock(pos)) {
+            if (phase() == Status.MANUAL) {
+                var target = BuiltInRegistries.BLOCK.byId(menu.value(ConstructionMenu.MANUAL_BLOCK));
+                if (target != null) at = target.getName().copy().append("  ").append(at);
+            } else if (minecraft.level.isLoaded(pos) && !minecraft.level.isEmptyBlock(pos)) {
                 at = minecraft.level.getBlockState(pos).getBlock().getName().copy().append("  ").append(at);
             }
             details.add(at);

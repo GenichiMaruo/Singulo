@@ -318,6 +318,96 @@ public final class ConstructionRecordingGameTests {
     }
 
     @GameTest(template = "huge", batch = "construction_recording")
+    public static void scannerCapturesMixedMaterialsWithoutExposingStorage(GameTestHelper h) {
+        var owner = owner(h, "scan_all");
+        var level = h.getLevel();
+        var card = owner.getMainHandItem();
+        var first = h.absolutePos(SOURCE);
+        h.setBlock(SOURCE, Blocks.CHEST);
+        ChestBlockEntity chest = h.getBlockEntity(SOURCE);
+        chest.setItem(0, new ItemStack(Blocks.EMERALD_BLOCK, 17));
+        h.setBlock(SOURCE.east(), SinguloBlocks.STRANGE_MATTER_COLLECTOR.get());
+        h.setBlock(SOURCE.east(2), Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE));
+        h.setBlock(SOURCE.east(3), Blocks.BEDROCK);
+        h.setBlock(SOURCE.east(4), Blocks.WATER);
+        ConstructionBlueprintItem.mark(level, owner, card, first.east(4));
+        ConstructionBlueprintItem.mark(level, owner, card, first);
+        scan(h, owner);
+        var saved = ConstructionBlueprintItem.recording(card);
+        h.assertTrue(saved != null && saved.blocks().size() == 5 && !card.has(SinguloComponents.CONSTRUCTION_END.get()),
+                "A special block stopped the scan or vanished from the blueprint");
+        for (int x = 0; x < 5; x++) {
+            h.assertTrue(saved.blocks().get(BlockPos.ZERO.east(x)) == level.getBlockState(first.east(x)),
+                    "Did not preserve the state at " + x);
+        }
+        var registries = level.registryAccess();
+        var restored = ItemStack.parse(registries, card.save(registries)).orElseThrow();
+        h.assertTrue(saved.equals(ConstructionBlueprintItem.recording(restored)) && chest.getItem(0).getCount() == 17,
+                "Saving changed the scan or original container");
+        h.succeed();
+    }
+
+    @GameTest(template = "huge", batch = "construction_recording", timeoutTicks = 400)
+    public static void guardsRebuildEmptyStorageAndLeaveManualCellsForFinishing(GameTestHelper h) {
+        var level = h.getLevel();
+        var owner = owner(h, "scan_storage");
+        var card = owner.getMainHandItem();
+        var slab = Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
+        var furnace = Blocks.FURNACE.defaultBlockState().setValue(net.minecraft.world.level.block.FurnaceBlock.LIT, true);
+        ConstructionBlueprintItem.complete(owner, card, new RecordedStructure(3, 1, 1, Direction.SOUTH,
+                java.util.Map.of(BlockPos.ZERO, Blocks.CHEST.defaultBlockState(), BlockPos.ZERO.east(), furnace,
+                        BlockPos.ZERO.east(2), slab)));
+        owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        guard(h, owner.getUUID());
+        h.setBlock(STATION, SinguloBlocks.CONSTRUCTION_STATION.get().defaultBlockState()
+                .setValue(ConstructionStationBlock.FACING, Direction.NORTH));
+        ConstructionStationBlockEntity be = h.getBlockEntity(STATION);
+        be.setOwner(owner.getUUID());
+        var plan = new ConstructionPlan(be.getBlockPos(), Direction.SOUTH, card);
+        var manual = plan.controller.east(2);
+        h.assertTrue(plan.drawing().size() == 3 && plan.total == 2 && plan.manual(manual), "Wrong work order");
+        be.inventory().setStackInSlot(0, card);
+        be.inventory().setStackInSlot(1, new ItemStack(Blocks.CHEST));
+        be.inventory().setStackInSlot(2, new ItemStack(Blocks.FURNACE));
+        be.inventory().setStackInSlot(3, new ItemStack(Blocks.OAK_SLAB));
+        be.energy().receiveEnergy(ENERGY, false);
+        h.assertTrue(be.start(), "A manual part blocked the automatic work");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.MANUAL,
+                "Did not return after completing the automatic work: " + be.status())).thenExecute(() -> {
+            h.assertTrue(level.getBlockEntity(plan.controller) instanceof ChestBlockEntity chest && chest.isEmpty()
+                    && level.getBlockState(plan.controller.east()) == Blocks.FURNACE.defaultBlockState(),
+                    "Did not place a fresh chest and unlit furnace");
+            h.assertTrue(level.isEmptyBlock(manual) && be.inventory().getStackInSlot(3).getCount() == 1
+                    && be.energy().getEnergyStored() == ENERGY - 2 * ConstructionStationBlockEntity.COST,
+                    "Charged for or duplicated a double slab");
+            level.setBlockAndUpdate(manual, slab);
+        }).thenWaitUntil(() -> h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.FINISHED,
+                "Finishing the remaining cell did not complete the plan")).thenSucceed();
+    }
+
+    @GameTest(template = "huge", batch = "construction_recording")
+    public static void recordedFluidNeverRequestsAirOrClearsItsCell(GameTestHelper h) {
+        var owner = owner(h, "manual_fluid");
+        var card = owner.getMainHandItem();
+        ConstructionBlueprintItem.complete(owner, card, new RecordedStructure(1, 1, 1, Direction.SOUTH,
+                java.util.Map.of(BlockPos.ZERO, Blocks.WATER.defaultBlockState())));
+        owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        h.setBlock(STATION, SinguloBlocks.CONSTRUCTION_STATION.get().defaultBlockState()
+                .setValue(ConstructionStationBlock.FACING, Direction.NORTH));
+        ConstructionStationBlockEntity be = h.getBlockEntity(STATION);
+        be.setOwner(owner.getUUID());
+        be.inventory().setStackInSlot(0, card);
+        var at = STATION.south(2);
+        h.setBlock(at, Blocks.DIRT);
+        be.tick(h.getLevel());
+        h.assertTrue(be.toggleClearance() && be.clearingTargets().isEmpty() && !be.start()
+                && be.status() == ConstructionStationBlockEntity.Status.MANUAL && be.value(6) == 0 && be.value(14) == 0
+                && be.value(ConstructionMenu.MANUAL_BLOCK) == net.minecraft.core.registries.BuiltInRegistries.BLOCK.getId(Blocks.WATER)
+                && h.getBlockState(at).is(Blocks.DIRT), "A fluid started work, requested an item or allowed clearing its cell");
+        h.succeed();
+    }
+
+    @GameTest(template = "huge", batch = "construction_recording")
     public static void rejectedSelectionKeepsRecordedBuildAndRotation(GameTestHelper h) {
         var level = h.getLevel();
         var owner = owner(h, "record_keep");
@@ -340,24 +430,13 @@ public final class ConstructionRecordingGameTests {
         } finally {
             buf.release();
         }
-        var bad = first.east(2);
-        for (var state : java.util.List.of(Blocks.CHEST.defaultBlockState(), Blocks.WATER.defaultBlockState(),
-                Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE))) {
-            level.setBlock(bad, state, Block.UPDATE_ALL);
-            ConstructionBlueprintItem.mark(level, owner, card, first);
-            ConstructionBlueprintItem.mark(level, owner, card, bad);
-            scan(h, owner);
-            h.assertTrue(card.has(SinguloComponents.CONSTRUCTION_CORNER.get()) && saved.equals(ConstructionBlueprintItem.recording(card))
-                    && ConstructionBlueprintItem.turns(card) == 1, "Failed capture replaced the original with " + state);
-            try {
-                RecordedStructure.capture(level, first, bad, Direction.NORTH);
-                h.fail("Recorded unsupported block " + state);
-            } catch (RecordedStructure.Invalid error) {
-                h.assertTrue("unsupported".equals(error.reason()) && bad.equals(error.pos()), "Wrong rejected block position");
-            }
-            sneakUse(owner);
-            h.assertTrue(ItemStack.isSameItemSameComponents(original, card), "Cancel lost the recorded design or rotation");
-        }
+        ConstructionBlueprintItem.mark(level, owner, card, first.above());
+        ConstructionBlueprintItem.mark(level, owner, card, first.above().east(2));
+        scan(h, owner);
+        h.assertTrue(card.has(SinguloComponents.CONSTRUCTION_CORNER.get()) && saved.equals(ConstructionBlueprintItem.recording(card))
+                && ConstructionBlueprintItem.turns(card) == 1, "An empty capture replaced the original");
+        sneakUse(owner);
+        h.assertTrue(ItemStack.isSameItemSameComponents(original, card), "Cancel lost the recorded design or rotation");
         owner.getMainHandItem().getItem().use(level, owner, InteractionHand.MAIN_HAND);
         h.assertTrue(ConstructionBlueprintItem.recording(card) == null, "Could not switch to a machine");
         for (int i = 0; i < io.github.genichimaruo.singulo.multiblock.Blueprints.Kind.values().length; i++) {

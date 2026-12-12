@@ -98,7 +98,7 @@ final class ConstructionClearance {
         for (var p : volume) {
             var state = level.getBlockState(p);
             if (state.isAir() || plan.part(p) != null && plan.matches(level, p)) continue;
-            if (ConstructionRemoval.eligible(level, p, state, this::rememberTower)) pending.put(p.immutable(), state);
+            if (!plan.manual(p) && ConstructionRemoval.eligible(level, p, state, this::rememberTower)) pending.put(p.immutable(), state);
             else {
                 if (excluded++ == 0) excludedExample = p.immutable();
             }
@@ -123,7 +123,8 @@ final class ConstructionClearance {
 
     /** 柵の接続など隣の撤去で変わる形だけ追従する。別の建材や向きに変わっていれば触れない。 */
     private static boolean unchanged(ServerLevel level, ConstructionPlan plan, BlockPos pos, BlockState saved, BlockState now) {
-        return saved == now || RecordedStructure.matches(saved, now) && (plan.part(pos) == null || !plan.matches(level, pos));
+        return !plan.manual(pos) && (saved == now || RecordedStructure.ordinaryMaterial(saved)
+                && RecordedStructure.matches(saved, now) && (plan.part(pos) == null || !plan.matches(level, pos)));
     }
 
     /** 周囲を塞がれたマスは作業員が予約できない。定期確認でも撤去対象を減らすだけにする。 */

@@ -213,6 +213,7 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
                     data.getInt(X), data.getInt(Y), data.getInt(Z));
             case 2 -> Component.translatable(MSG + "unloaded", data.getInt(X), data.getInt(Y), data.getInt(Z));
             case 3 -> Component.translatable(MSG + "empty");
+            case 4 -> Component.translatable(MSG + "data_limit");
             default -> null;
         };
     }
@@ -222,6 +223,7 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
         error = switch (failure.reason()) {
             case "unsupported" -> 1;
             case "unloaded" -> 2;
+            case "data_limit" -> 4;
             default -> 3;
         };
         if (error == 1) errorBlock = Block.getId(inventory.player.level().getBlockState(errorPos));

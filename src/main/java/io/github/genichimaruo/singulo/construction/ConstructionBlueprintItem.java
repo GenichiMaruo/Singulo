@@ -162,6 +162,7 @@ public class ConstructionBlueprintItem extends SinguloItem {
                     level.getBlockState(at).getBlock().getName(), at.getX(), at.getY(), at.getZ());
             case "unloaded" -> Component.translatable(MESSAGE + "unloaded", at.getX(), at.getY(), at.getZ());
             case "large" -> Component.translatable(MESSAGE + "large", RecordedStructure.MAX_SIDE);
+            case "data_limit" -> Component.translatable(MESSAGE + "data_limit");
             default -> Component.translatable(MESSAGE + "empty");
         };
         player.displayClientMessage(message.withStyle(ChatFormatting.RED), true);

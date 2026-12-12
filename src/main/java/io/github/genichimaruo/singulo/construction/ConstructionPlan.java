@@ -33,6 +33,7 @@ public final class ConstructionPlan {
     final Map<BlockPos, BlockState> layout;
     final List<List<BlockPos>> layers = new ArrayList<>();
     final Set<BlockPos> panels;
+    private final Set<BlockPos> manual = new java.util.LinkedHashSet<>();
     final boolean lining;
     final BlockPos low, high, stationFront;
     final AABB bounds;
@@ -86,6 +87,10 @@ public final class ConstructionPlan {
         int count = 0;
         for (var entry : layout.entrySet()) {
             if (!entry.getValue().isAir()) {
+                if (recorded() && RecordedPlacement.manual(entry.getValue())) {
+                    manual.add(entry.getKey());
+                    continue;
+                }
                 layers.get(entry.getKey().getY() - low.getY()).add(entry.getKey());
                 count++;
             }
@@ -149,6 +154,14 @@ public final class ConstructionPlan {
     }
 
     public boolean recorded() { return kind == null; }
+    public boolean manual(BlockPos pos) { return manual.contains(pos); }
+    boolean hasManual() { return !manual.isEmpty(); }
+
+    @Nullable
+    BlockPos nextManual(Level level) {
+        for (var p : manual) if (!matches(level, p)) return p;
+        return null;
+    }
     public BlockState part(BlockPos pos) { return layout.get(pos); }
 
     public boolean onFloor(BlockPos p, int layer) {
@@ -212,7 +225,7 @@ public final class ConstructionPlan {
     }
 
     public boolean matches(Level level, BlockPos pos) {
-        if (recorded()) return RecordedStructure.matches(layout.get(pos), level.getBlockState(pos));
+        if (recorded()) return RecordedPlacement.matches(layout.get(pos), level.getBlockState(pos));
         return Blueprints.matches(layout.get(pos), level.getBlockState(pos), panels.contains(pos), lining);
     }
 

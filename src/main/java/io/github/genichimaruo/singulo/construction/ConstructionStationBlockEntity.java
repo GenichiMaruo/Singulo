@@ -64,7 +64,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     public static final int CAPACITY = 1_000_000, SLOTS = 19, COST = 200;
     private static final int FLIGHT_COST = 1_000, CREW = 3, RANGE = 16;
     public enum Status { IDLE, WAITING, MISSING, BUILDING, BLOCKED, POWER, UNLOADED, RETURNING, PROTECTED,
-        FINISHED, READY, PAUSED, CLEARING, FULL, NEEDS_DIG, NEEDS_CLEAR;
+        FINISHED, READY, PAUSED, CLEARING, FULL, NEEDS_DIG, NEEDS_CLEAR, MANUAL;
         public Component text() {
             return Component.translatable("gui.singulo.construction." + name().toLowerCase(java.util.Locale.ROOT));
         }
@@ -308,7 +308,13 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     private boolean checkAccess(ServerLevel server) {
         status = Status.READY;
         problem = null;
-        if (!plan.loaded(server) || !server.isLoaded(plan.shaft)) return true;
+        if (!plan.loaded(server) || !server.isLoaded(plan.shaft)) return plan.total > 0;
+        // 自動で置く物が残っていなければ、手作業のために整地や配属を始めない。
+        if (plan.hasManual() && (plan.total == 0 || plan.layers.stream().flatMap(List::stream).allMatch(p -> plan.matches(server, p)))) {
+            problem = plan.nextManual(server);
+            status = problem == null ? Status.FINISHED : Status.MANUAL;
+            return false;
+        }
         var entry = plan.shaft.relative(plan.back);
         var access = new ArrayList<BlockPos>();
         if (plan.needsApproach(server)) {
@@ -470,13 +476,13 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         clearance.reset();
         demolishing = false;
         clearanceDeck.reset();
-        status = canceling ? Status.READY : Status.FINISHED;
+        problem = canceling || plan == null ? null : plan.nextManual(server);
+        status = canceling ? Status.READY : problem == null ? Status.FINISHED : Status.MANUAL;
         canceling = transitioning = pausing = paused = false;
         returnRoute = ReturnRoute.PENDING;
         ground = null;
         paving = null;
         missing.clear();
-        problem = null;
         setChanged();
     }
 
@@ -1056,7 +1062,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         if (!(level instanceof ServerLevel server) || step.action != Action.PLACE || demolishing || working(id)
                 || blueprint(worker) == null || !atSite(step.stand) || !atSite(step.target)) return false;
         var state = plan.part(step.target);
-        if (state == null || state.isAir() || !cargo(worker).containsKey(state.getBlock())
+        if (state == null || state.isAir() || plan.manual(step.target) || !cargo(worker).containsKey(state.getBlock())
                 || !server.isEmptyBlock(step.target) || deferred(step.target) || reserved(id, step.target)
                 || reserved(id, step.stand) || !walkable(server, step.stand)
                 || !plan.inReach(server, step.stand, step.target)) return false;
@@ -1177,7 +1183,12 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         if (step.action != Action.PLACE || energy.getEnergyStored() < COST || server.getGameTime() < retry) return;
         var pos = step.target;
         BlockState want = plan.layout.get(pos);
-        var state = plan.recorded() ? Block.updateFromNeighbourShapes(want, server, pos) : want;
+        var fresh = plan.recorded() ? RecordedPlacement.placement(want) : want;
+        if (fresh == null) {
+            discardStep(id);
+            return;
+        }
+        var state = plan.recorded() ? Block.updateFromNeighbourShapes(fresh, server, pos) : fresh;
         if (state.is(want.getBlock()) && plan.inReach(server, step.stand, pos) && !plan.matches(server, pos)
                 && materials.place(worker, storage(server), want.getBlock(),
                 () -> place(server, pos, state, worker))) {
@@ -1421,7 +1432,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         if (!canceling) {
             // 設置中に誰かが下の段を変更した場合も、完成とは扱わない。
             for (var p : plan.layout.keySet()) {
-                if (!plan.matches(server, p)) {
+                if (!plan.manual(p) && !plan.matches(server, p)) {
                     blocked(p, Status.BLOCKED);
                     return;
                 }
@@ -1614,6 +1625,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             case ConstructionMenu.EXAMPLE_X -> clearance.excludedExample() == null ? 0 : clearance.excludedExample().getX();
             case ConstructionMenu.EXAMPLE_Y -> clearance.excludedExample() == null ? 0 : clearance.excludedExample().getY();
             case ConstructionMenu.EXAMPLE_Z -> clearance.excludedExample() == null ? 0 : clearance.excludedExample().getZ();
+            case ConstructionMenu.MANUAL_BLOCK -> status == Status.MANUAL && plan != null && problem != null && plan.manual(problem)
+                    ? BuiltInRegistries.BLOCK.getId(plan.part(problem).getBlock()) : 0;
             default -> {
                 int at = (index - 13) / 2;
                 if (at >= missing.size()) yield 0;
@@ -1788,7 +1801,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 for (var entry : tag.getList("delivered", Tag.TAG_COMPOUND)) {
                     var p = BlockPos.of(((CompoundTag) entry).getLong("pos"));
                     var part = savedPlan.layout.get(p);
-                    if (layer > 0 && p.getY() == worldPosition.getY() + layer && part != null && !part.isAir()) freight.add(p);
+                    if (layer > 0 && p.getY() == worldPosition.getY() + layer && part != null && !part.isAir()
+                            && !savedPlan.manual(p)) freight.add(p);
                     if (freight.size() == ConstructionAirlift.CAPACITY) break;
                 }
                 supplied = !freight.isEmpty();

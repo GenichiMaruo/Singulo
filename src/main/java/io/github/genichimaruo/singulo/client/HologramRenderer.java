@@ -362,12 +362,15 @@ public final class HologramRenderer {
             pose.pushPose();
             pose.translate(p.getX() - cam.x, p.getY() - cam.y, p.getZ() - cam.z);
             VertexConsumer lines = buffers.getBuffer(RenderType.lines());
-            if (e.getValue().blocked()) {
+            boolean manual = projection != null && projection.manual(p);
+            if (manual) {
+                LevelRenderer.renderLineBox(pose, lines, MISSING_OUTLINE, 1.0F, 0.72F, 0.2F, pulse);
+            } else if (e.getValue().blocked()) {
                 LevelRenderer.renderLineBox(pose, lines, clearing ? OBSTACLE_OUTLINE : BLOCKED_OUTLINE, 1.0F, 0.3F, 0.3F, 1.0F);
             } else {
                 LevelRenderer.renderLineBox(pose, lines, MISSING_OUTLINE, 0.47F, 0.82F, 0.94F, pulse);
             }
-            if (!want.isAir()) {
+            if (!want.isAir() && (!manual || want.getRenderShape() == net.minecraft.world.level.block.RenderShape.MODEL)) {
                 pose.translate(0.25, 0.25, 0.25);
                 pose.scale(0.5F, 0.5F, 0.5F);
                 renderer.renderSingleBlock(want, pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);

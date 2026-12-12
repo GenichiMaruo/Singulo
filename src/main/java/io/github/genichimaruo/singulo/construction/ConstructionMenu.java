@@ -27,7 +27,7 @@ public class ConstructionMenu extends BlockEntityMenu {
     public static final int OFFSET = 13 + 2 * 18, MIN_OFFSET = OFFSET + 1, MAX_OFFSET = OFFSET + 2;
     public static final int CLEAR_ENABLED = OFFSET + 3, TO_REMOVE = OFFSET + 4, EXCLUDED = OFFSET + 5;
     public static final int EXCAVATING = OFFSET + 6, EXAMPLE_X = OFFSET + 7, EXAMPLE_Y = OFFSET + 8;
-    public static final int EXAMPLE_Z = OFFSET + 9, OPENING_APPROACH = OFFSET + 10, DATA = OFFSET + 11;
+    public static final int EXAMPLE_Z = OFFSET + 9, OPENING_APPROACH = OFFSET + 10, MANUAL_BLOCK = OFFSET + 11, DATA = OFFSET + 12;
     public static final int CANCEL = 0, START = 1, PAUSE = 2, RESUME = 3, AUTO = 4, SELECT = 5, LEFT = 6, RIGHT = 7;
     public static final int CLEAR = 8, EXCAVATE = 9;
     private final SyncedInts data;

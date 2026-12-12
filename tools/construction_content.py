@@ -62,6 +62,7 @@ UI = {
     'gui.singulo.construction_scanner.cancel': ('中断', 'Stop'),
     'gui.singulo.construction_scanner.ready': ('読取可能', 'Ready'),
     'gui.singulo.construction_scanner.position': ('設置位置を確認', 'Check position'),
+    'gui.singulo.construction_scanner.manual_hint': ('設計図には記録されます。再建時はこのマスを手作業で仕上げてください。', 'Saved on the blueprint. Finish this cell by hand when rebuilding.'),
     'gui.singulo.construction_scanner.running': ('スキャン中', 'Scanning'),
     'gui.singulo.construction_scanner.busy': ('他の人が使用中', 'In use'),
     'gui.singulo.construction_scanner.empty': ('設計図なし', 'No blueprint'),
@@ -140,6 +141,7 @@ UI = {
     'gui.singulo.construction.unloaded': ('チャンク待ち', 'Waiting for chunks'),
     'gui.singulo.construction.idle': ('設計図を挿入', 'Insert blueprint'),
     'gui.singulo.construction.finished': ('完成', 'Complete'),
+    'gui.singulo.construction.manual': ('手動設置待ち', 'Finish by hand'),
     'gui.singulo.construction.workers': ('作業員', 'Workers'),
     'gui.singulo.construction.returning': ('退避中', 'Leaving site'),
     'gui.singulo.construction.protected': ('設置不可', 'Cannot place'),
@@ -181,6 +183,7 @@ UI = {
     'message.singulo.construction.scanner_position': (
         'スキャナーは選択範囲の外側、最寄りのブロックから2マス以内に設置してください。',
         'Place the scanner outside the selected area, within 2 blocks of the nearest block in it.'),
+    'message.singulo.construction.data_limit': ('設計図のデータ容量を超えました。範囲を分けて読み取ってください。', 'Blueprint data limit reached. Scan a smaller section.'),
     'message.singulo.construction.locked': ('この建設ステーションは持ち主だけが使えます。', 'Only the owner can use this Construction Station.'),
     'message.singulo.construction.corner': ('1点目は（%s, %s, %s）です。対角のブロックをスニーク右クリックしてください。',
                                           'First corner set at (%s, %s, %s). Sneak-right-click the opposite corner.'),
@@ -214,7 +217,7 @@ DESC = {
 
 SUMMARY = {
     '建設ステーション': ('護衛が装置を組み立てたり、記録した建物を再現したりする。', 'Android guards build machines or recreate saved structures.'),
-    '建築スキャナー': ('選んだ範囲の建築を建設設計図に記録する。', 'Saves the selected build to a Construction Blueprint.'),
+    '建築スキャナー': ('範囲の外側2マス以内に置き、すべての種類のブロックを記録する。', 'Place within 2 blocks outside the area to record all block types.'),
     '建設設計図': ('装置を選ぶか、自分の建築を記録する。', 'Select a machine or save your own build.'),
     '仮設ホログラム足場': ('建設中だけ現れる光の床。', 'A temporary floor of light for construction.'),
 }
@@ -227,6 +230,7 @@ GUIDE_PAGE = (
     '組み上がった機械では現在のサイズが初期値です。冷却塔の高さは7～15、加速器の一辺は8～32の範囲で1マスずつ調整できます。固定サイズの機械は変更できません。\n'
     '「設計図を作成」を押すと、所持品から選んだ設計図1枚に機械の種類とサイズを書き込みます。建築の記録と選択範囲は残ります。設計時にコントローラーは消費しません。建設用の部材はコントローラーも含めて別に用意してください。\n'
     '建物の対角の2点をスニーク右クリックすると枠が残ります（各辺16マスまで、空気は無視）。同じ操作で2点目を変更し、スニークして空中で使うと解除できます。\n'
+    'スキャナーは枠の外側、最も近いマスから上下・斜めを含む直線距離で2マス以内に置きます。ブロックは全種類を記録できます。収納の中身や機械の蓄電は複製しません。金色のマスは再建時に手作業で仕上げます。\n'
     '建築スキャナーをその設計図で右クリックするとすぐに読み取ります。設計図を持たずに右クリックするか、設計図でスニーク右クリックすると、所持品の設計図を選び、層ごとの確認やスキャンの開始・中断ができます。設計図で直接始めた場合は、手に持ったままにしてください。\n'
     '電力は不要で、1層0.5秒です。画面を閉じても8マス以内に留まり、設計図を同じスロットに置いておけば続きます。中断や失敗の後も枠と前の記録は残ります。\n'
     '記録した建築を選んでスニークしながら空中で使うと、90°ずつ回転します。\n'
@@ -243,6 +247,7 @@ GUIDE_PAGE = (
     'An assembled machine defaults to its current size. Adjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Fixed sizes cannot be changed.\n'
     'Select one blueprint in your inventory and press Create plan to set its machine and size. Your saved build and selection remain intact. You keep the controller. Supply all parts, including the controller, when you build.\n'
     'Sneak-right-click opposite corners to mark a build. Each side can span up to 16 blocks. Air is ignored. Repeat to move the second corner or sneak-use in the air to cancel.\n'
+    'Place the scanner outside the area, within 2 blocks of its nearest cell in a straight line, including height. It records all block types without copying inventories or stored energy. Finish gold cells by hand when rebuilding.\n'
     'Right-click the Construction Scanner with that blueprint to scan immediately. Right-click without a blueprint or sneak-right-click with one to select a blueprint from your inventory, preview layers and start or stop a scan. If you started by right-clicking with the blueprint, keep holding it.\n'
     'Each layer takes 0.5 seconds and needs no power. You can close the screen. Stay within 8 blocks and leave the blueprint in the same slot. If the scan stops or fails, the selection and previous build remain.\n'
     'With a saved build selected, sneak-use in the air to rotate it 90° at a time.\n'

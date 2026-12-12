@@ -108,8 +108,8 @@ final class ConstructionRemoval {
             if (rememberTower != null) rememberTower.accept(pos, controller);
             return true;
         }
-        // 砂や土の一部は設置後に落下・変化するので、設計図の対象外でも整地では回収する。
-        return RecordedStructure.supported(state) || state.is(Blocks.SAND) || state.is(Blocks.RED_SAND)
+        // 記録可能な状態のうち、整地で回収してよい通常建材と地形だけを扱う。
+        return RecordedStructure.ordinaryMaterial(state) || state.is(Blocks.SAND) || state.is(Blocks.RED_SAND)
                 || state.is(Blocks.GRAVEL) || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.PODZOL)
                 || state.is(Blocks.MYCELIUM) || state.is(Blocks.ROOTED_DIRT) || state.is(Blocks.MUD)
                 || state.is(Blocks.MOSS_BLOCK) || state.is(Blocks.NETHERRACK) || state.is(Blocks.SOUL_SAND);
@@ -132,7 +132,7 @@ final class ConstructionRemoval {
             if (other.getBlock() instanceof LeavesBlock && !other.getValue(LeavesBlock.PERSISTENT)
                     && (state.is(BlockTags.LOGS) || state.getBlock() instanceof LeavesBlock
                     && state.getValue(LeavesBlock.DISTANCE) < other.getValue(LeavesBlock.DISTANCE))) return false;
-            if (!other.isCollisionShapeFullBlock(level, neighbor) && !RecordedStructure.supported(other)
+            if (!other.isCollisionShapeFullBlock(level, neighbor) && !RecordedStructure.ordinaryMaterial(other)
                     && !other.is(Blocks.MUD)) return false;
         }
         return true;

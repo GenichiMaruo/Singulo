@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.construction.ConstructionBlueprintItem;
 import io.github.genichimaruo.singulo.construction.ConstructionScannerBlock;
 import io.github.genichimaruo.singulo.construction.ConstructionScannerMenu;
 import io.github.genichimaruo.singulo.construction.RecordedStructure;
+import io.github.genichimaruo.singulo.construction.RecordedPlacement;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import java.util.ArrayList;
@@ -194,7 +195,7 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
             if (state == null || state.isAir()) continue;
             count++;
             if (design != null) colors[i] = design.parts.get(state.getBlock()).color;
-            else if (!saved && !RecordedStructure.supported(state)) colors[i] = GuiSkin.BAD;
+            else if (RecordedPlacement.manual(state)) colors[i] = GOLD;
             else {
                 var color = state.getMapColor(saved ? EmptyBlockGetter.INSTANCE : minecraft.level, p);
                 colors[i] = color == MapColor.NONE ? 0xFF96DAEF : GuiSkin.mix(color.col, 0xFFFFFF, 0.1F);
@@ -454,14 +455,11 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         var name = state.getBlock().getName();
         if (design != null && p.equals(BlockPos.ZERO)) return List.of(name, label("controller_layer"));
         if (view.data == null && positionIssue()) return List.of(name, coords(p), issue);
-        if (view.data == null && !state.isAir() && !RecordedStructure.supported(state)) {
-            return List.of(Component.translatable("message.singulo.construction.unsupported",
-                    name, p.getX(), p.getY(), p.getZ()).withColor(GuiSkin.BAD));
-        }
+        if (design == null && RecordedPlacement.manual(state)) return List.of(name, coords(p), label("manual_hint"));
         return List.of(name, coords(p), label("layer", layer + 1, view.height));
     }
 
-    /** 真上から見た実際の縦横比を保つ。未読込・記録できない部材・空気は区別する。 */
+    /** 真上から見た実際の縦横比を保つ。未読込のマスと空気は区別する。 */
     private void preview(GuiGraphics g, int mx, int my) {
         int x = leftPos + MAP_X, y = topPos + MAP_Y;
         Panel.inset(g, skin, x, y, MAP_W, MAP_H, SCREEN);
