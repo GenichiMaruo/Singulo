@@ -173,6 +173,8 @@ def id_icon(full_id):
 def mod_icon(iid, kind):
     if kind == 'variant':
         return variant_icon(iid)
+    if iid == 'gravity_lift':
+        return mod_texture('block/gravity_lift_top_on')
     if kind == 'machine':
         return mod_texture(f'block/{iid}_front') or mod_texture(f'block/{iid}')
     if kind in ('block', 'part_block', 'part_glass', 'ruin_block', 'ruin_glass'):
