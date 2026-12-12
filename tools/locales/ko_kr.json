@@ -6687,6 +6687,22 @@
     "source": "Fuel and catalyst are not used. Resumes when storage falls under 75%.",
     "translation": "연료와 촉매를 쓰지 않습니다. 저장량이 75% 미만이 되면 다시 가동합니다"
   },
+  "gui.singulo.device.strange.linked": {
+    "source": "Connected to an accelerator with %s blocks per side",
+    "translation": "한 변이 %s블록인 가속기에 연결됨"
+  },
+  "gui.singulo.device.strange.progress": {
+    "source": "%s / %s runs toward one Strange Matter block",
+    "translation": "기묘한 물질 1개 회수까지 %s / %s회 가공"
+  },
+  "gui.singulo.device.strange.reserve": {
+    "source": "Only one collector counts each run. The others serve as backups.",
+    "translation": "가공 1회는 회수기 한 대에만 집계되고 나머지는 예비로 대기합니다."
+  },
+  "gui.singulo.device.strange.unlinked": {
+    "source": "Not connected. Place the collector against the outside of a complete accelerator ring.",
+    "translation": "연결되지 않았습니다. 완성된 가속기 고리 바깥쪽에 붙여 설치하세요."
+  },
   "gui.singulo.device.tank.contained": {
     "source": "Contained",
     "translation": "격리됨"

@@ -30,7 +30,8 @@ public class DeviceMenu extends BlockEntityMenu {
         MUON_COLLECTOR(1, Muon.COUNT, false),
         DETECTOR(0, Detector.COUNT, false),
         JET_FORGE(7, Forge.COUNT, true),
-        FLUID_PUMP(0, Pump.COUNT, false);
+        FLUID_PUMP(0, Pump.COUNT, false),
+        STRANGE_MATTER_COLLECTOR(1, Strange.COUNT, false);
 
         public final int slots;
         public final int data;
@@ -82,6 +83,11 @@ public class DeviceMenu extends BlockEntityMenu {
         public static final int RATE = 0, Y = 1, SKY = 2, PROGRESS = 3, COUNT = 4;
     }
 
+    public static final class Strange {
+        /** SIZE は接続先の加速器の一辺（未接続なら 0）。PROGRESS はこの回収機が数えた加工回数。 */
+        public static final int SIZE = 0, PROGRESS = 1, REQUIRED = 2, FULL = 3, COUNT = 4;
+    }
+
     public static final class Detector {
         public static final int ENERGY = 0, ENERGY_MAX = 1, OBSERVED = 2, FOUND = 3, DIRECTION = 4, BAND = 5, COST = 6, COUNT = 7;
         public static final int BUTTON_OBSERVE = 0;
@@ -116,7 +122,7 @@ public class DeviceMenu extends BlockEntityMenu {
         return switch (kind) {
             case WORMHOLE_GENERATOR -> new int[][]{{CONTENT_X + 62, 84}, {CONTENT_X + 122, 84}};
             case WORMHOLE_MOUTH -> new int[][]{{CONTENT_X + 20, 84}};
-            case MUON_COLLECTOR -> new int[][]{{CONTENT_X + 150, 60}};
+            case MUON_COLLECTOR, STRANGE_MATTER_COLLECTOR -> new int[][]{{CONTENT_X + 150, 60}};
             // コア（炉心の下）・材料3つ（左）・完成品（右）
             case JET_FORGE -> new int[][]{{CONTENT_X + 54, 84}, {CONTENT_X + 12, 30}, {CONTENT_X + 12, 50}, {CONTENT_X + 12, 70},
                     {CONTENT_X + 160, 36}, {CONTENT_X + 160, 68},
@@ -154,7 +160,7 @@ public class DeviceMenu extends BlockEntityMenu {
 
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    // 燃料を入れられるのは口だけ。生成器とミュオン収集器は取り出すだけ。鍛造炉はコアと材料を入れ、完成品は取り出すだけ
+                    // 燃料を入れられるのは口だけ。生成器と収集器・回収機は取り出すだけ。鍛造炉はコアと材料を入れ、完成品は取り出すだけ
                     if (kind == Kind.JET_FORGE && getSlotIndex() == Forge.SLOT_CASSETTE) {
                         return isCassette(stack);
                     }

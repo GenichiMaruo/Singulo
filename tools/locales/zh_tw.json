@@ -6687,6 +6687,22 @@
     "source": "Fuel and catalyst are not used. Resumes when storage falls under 75%.",
     "translation": "不消耗燃料和催化劑。儲能低於 75% 時恢復"
   },
+  "gui.singulo.device.strange.linked": {
+    "source": "Connected to an accelerator with %s blocks per side",
+    "translation": "已連接邊長為 %s 格的加速器"
+  },
+  "gui.singulo.device.strange.progress": {
+    "source": "%s / %s runs toward one Strange Matter block",
+    "translation": "回收 1 個奇異夸克物質方塊的加工進度 %s / %s"
+  },
+  "gui.singulo.device.strange.reserve": {
+    "source": "Only one collector counts each run. The others serve as backups.",
+    "translation": "每次加工只由一台回收機計數，其他回收機作為備用。"
+  },
+  "gui.singulo.device.strange.unlinked": {
+    "source": "Not connected. Place the collector against the outside of a complete accelerator ring.",
+    "translation": "未連接。請緊貼完整的加速器環外側放置回收機。"
+  },
   "gui.singulo.device.tank.contained": {
     "source": "Contained",
     "translation": "約束中"
