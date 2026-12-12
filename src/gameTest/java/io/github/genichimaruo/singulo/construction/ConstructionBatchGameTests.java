@@ -201,6 +201,23 @@ public final class ConstructionBatchGameTests {
     }
 
     @GameTest(template = "huge", batch = "construction_batches", timeoutTicks = 320)
+    public static void eligibleGuardAtThePortPicksUpBeforeDistantCrew(GameTestHelper h) {
+        var site = site(h);
+        var be = site.be;
+        var ready = site.crew.getLast();
+        ready.moveTo(Vec3.atBottomCenterOf(be.shaft()), 0, 0);
+        h.assertTrue(be.start(), "Cannot start the queue");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(site.crew.stream().anyMatch(a -> carried(a) > 0),
+                "No worker received a batch"))
+                .thenExecute(() -> {
+                    h.assertTrue(carried(ready) > 0 && site.crew.stream().filter(a -> carried(a) > 0).count() == 1,
+                            "Moved an eligible worker away from the port to call a distant worker");
+                    be.cancel();
+                }).thenWaitUntil(() -> h.assertTrue(!be.active() && site.crew.stream().allMatch(a -> a.carryEmpty()),
+                        "The first batch was not returned")).thenSucceed();
+    }
+
+    @GameTest(template = "huge", batch = "construction_batches", timeoutTicks = 320)
     public static void queuedWorkersReturnBatchesAndResumeFromTheBarrel(GameTestHelper h) {
         var site = site(h);
         var be = site.be;

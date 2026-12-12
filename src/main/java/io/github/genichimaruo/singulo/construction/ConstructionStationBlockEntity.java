@@ -844,14 +844,30 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             }
             return;
         }
-        UUID first = batches.keySet().iterator().next();
-        for (var other : crew) {
-            if (!first.equals(other) && server.getEntity(other) instanceof RuinAndroid a && atDoor(a)) return;
+        // 受取口を使っている間は次の機体を呼ばない。別の階の踊り場は地上の受け取りを塞がない。
+        var port = supplied ? landing() : shaft();
+        var space = new AABB(port).expandTowards(0, 1, 0);
+        for (var id : crew) {
+            if (!batches.containsKey(id) && server.getEntity(id) instanceof RuinAndroid worker
+                    && worker.getBoundingBox().intersects(space)) return;
         }
+        // 窓口にいる機体を優先し、次に移動の短い順、同距離なら待ち列順にする。
+        var center = net.minecraft.world.phys.Vec3.atBottomCenterOf(port);
+        UUID first = null;
+        double nearest = Double.MAX_VALUE;
+        for (var worker : waiting) {
+            if (!batches.containsKey(worker.getUUID())) continue;
+            double distance = worker.getBoundingBox().intersects(space) ? 0 : worker.distanceToSqr(center);
+            if (distance < nearest) {
+                nearest = distance;
+                first = worker.getUUID();
+            }
+        }
+        if (first == null) return;
         queue.remove(first);
         needSupply.remove(first);
         pickup.putAll(batches.get(first));
-        steps.put(first, new Instruction(Action.PICKUP, supplied ? landing() : shaft(), supplied ? landing().below() : worldPosition));
+        steps.put(first, new Instruction(Action.PICKUP, port, supplied ? port.below() : worldPosition));
     }
 
     private boolean atDoor(RuinAndroid worker) {
