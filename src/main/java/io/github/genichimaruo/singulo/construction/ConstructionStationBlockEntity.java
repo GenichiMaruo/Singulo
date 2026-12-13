@@ -1232,6 +1232,12 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             if (layer > 0) return null;
             waiting.removeIf(a -> !loads.get(a.getUUID()).isEmpty() || atSite(a.blockPosition()));
             if (waiting.isEmpty()) return null;
+        } else if (current < need.size()) {
+            // 今の段の資材を取りに行く担当だけが、同じ便で上段の分も積み足す。
+            // 先の段しか担当しない機体を呼ぶと荷を使えず、昇降口と待機列を往復してしまう。
+            var here = need.subList(0, current);
+            waiting.removeIf(a -> here.stream().noneMatch(p -> zones.owns(a.getUUID(), p)));
+            if (waiting.isEmpty()) return null;
         }
         if (need.isEmpty()) return null;
         var batches = zones.divide(need, waiting);

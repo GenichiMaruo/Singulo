@@ -113,6 +113,11 @@ public final class ConstructionCrewGameTests {
         wireDeck(h, false);
     }
 
+    @GameTest(template = "accelerator", batch = "construction_tight_crew", timeoutTicks = 2000)
+    public static void fullCrewKeepsPickupClearWithFutureSupplies(GameTestHelper h) {
+        wireDeck(h, true);
+    }
+
     /** 既設基礎の上に2×6の床と配線。最終段の昇降先は外周20マスだけ。 */
     private static void wireDeck(GameTestHelper h, boolean preload) {
         var crew = prepareCrew(h, 24);
