@@ -41,7 +41,7 @@ public final class ConstructionCrewGameTests {
         h.assertTrue(be.crewLimit() == limit, "Wrong crew limit " + be.crewLimit());
     }
 
-    /** 常に8体を用意し、2段ちょうどの資材を隣の箱に入れる。 */
+    /** 一時停止中に増員できるよう最低8体を用意し、2段ちょうどの資材を隣の箱に入れる。 */
     private static Site start(GameTestHelper h, int limit, int width, int depth) {
         var station = new BlockPos(20, 1, 7);
         for (var p : BlockPos.betweenClosed(4, 0, 0, 36, 0, 19)) h.setBlock(p, Blocks.STONE);
@@ -52,8 +52,9 @@ public final class ConstructionCrewGameTests {
         be.setOwner(owner);
         setLimit(h, be, limit);
         var crew = new ArrayList<RuinAndroid>();
-        for (int i = 0; i < 8; i++) {
-            var dock = station.north(5).west(7).east(2 * i);
+        int available = Math.max(8, limit);
+        for (int i = 0; i < available; i++) {
+            var dock = station.north(5).east(available == 8 ? 2 * i - 7 : i - available / 2);
             var worker = guard(h, owner, dock);
             worker.moveTo(Vec3.atBottomCenterOf(h.absolutePos(dock.south())), 0, 0);
             crew.add(worker);
@@ -99,11 +100,20 @@ public final class ConstructionCrewGameTests {
 
     @GameTest(template = "accelerator", batch = "construction_crew", timeoutTicks = 1000)
     public static void eightBuildersFinishOneBlockPerLayerWithoutCrowdingPickup(GameTestHelper h) {
-        var site = start(h, 8, 1, 1);
+        oneBlockPerLayer(h, 8);
+    }
+
+    static void oneBlockPerLayer(GameTestHelper h, int limit) {
+        var site = start(h, limit, 1, 1);
         var be = site.station();
-        h.onEachTick(() -> h.assertTrue(site.crew().stream().map(be::instruction)
-                .filter(step -> step != null && step.action() == Action.PICKUP).count() <= 1,
-                "Multiple builders called to the pickup port for a single block"));
+        h.assertTrue(be.value(ConstructionMenu.RECRUIT_LIMIT) == 8 && be.value(ConstructionMenu.CREW_LIMIT) == limit,
+                "Site-specific recruitment or configured limit missing from menu");
+        h.onEachTick(() -> {
+            h.assertTrue(be.value(4) <= 8 && be.crewLimit() == limit, "No free landing on the 3x3 floor or lost crew setting");
+            h.assertTrue(site.crew().stream().map(be::instruction)
+                    .filter(step -> step != null && step.action() == Action.PICKUP).count() <= 1,
+                    "Multiple builders called to the pickup port for a single block");
+        });
         h.startSequence().thenWaitUntil(() -> h.assertTrue(be.status() == Status.FINISHED,
                         "Two blocks stalled at " + be.status() + " with crew " + be.value(4)))
                 .thenExecute(() -> checkFinished(h, site)).thenSucceed();
@@ -119,7 +129,7 @@ public final class ConstructionCrewGameTests {
         resizePausedCrew(h, 8, 1);
     }
 
-    private static void resizePausedCrew(GameTestHelper h, int before, int after) {
+    static void resizePausedCrew(GameTestHelper h, int before, int after) {
         var site = start(h, before, 8, 4);
         var be = site.station();
         h.startSequence().thenWaitUntil(() -> h.assertTrue(be.layer() == 1, "First layer stalled at " + be.status()))
@@ -142,15 +152,20 @@ public final class ConstructionCrewGameTests {
     /** 1機あたり幅3×奥行き8の2段。上段の資材を持ったまま現場と全員を読み直す。 */
     @GameTest(template = "accelerator", batch = "construction_crew", timeoutTicks = 1800)
     public static void eightBuildersShareBothLayersAndReturnAfterReload(GameTestHelper h) {
+        shareBothLayers(h, 8);
+    }
+
+    static void shareBothLayers(GameTestHelper h, int limit) {
         var level = h.getLevel();
-        var site = start(h, 8, 24, 8);
+        var site = start(h, limit, 24, 8);
         var be = site.station();
         var plan = site.plan();
         var crew = site.crew();
         var chest = site.chest();
 
-        var pending = new BlockPos[8];
-        var placed = new int[8][2];
+        int perWorker = plan.parts(0).size() / limit;
+        var pending = new BlockPos[limit];
+        var placed = new int[limit][2];
         h.onEachTick(() -> {
             int pickups = 0;
             var waiting = new HashSet<BlockPos>();
@@ -171,18 +186,18 @@ public final class ConstructionCrewGameTests {
         });
         h.startSequence().thenWaitUntil(() -> h.assertTrue(be.layer() == 1, "First layer stalled at " + be.status()))
                 .thenExecute(() -> {
-                    h.assertTrue(chest.isEmpty() && crew.stream().allMatch(a -> a.inventory().countItem(Blocks.GLASS.asItem()) == 24),
+                    h.assertTrue(chest.isEmpty() && crew.stream().allMatch(a -> a.inventory().countItem(Blocks.GLASS.asItem()) == perWorker),
                             "Builders did not each carry their own upper layer");
                     var registries = level.registryAccess();
                     be.loadWithComponents(be.saveWithoutMetadata(registries), registries);
                     for (var worker : crew) worker.load(worker.saveWithoutId(new CompoundTag()));
-                    h.assertTrue(be.crewLimit() == 8 && be.value(4) == 8, "Lost builders on reload");
+                    h.assertTrue(be.crewLimit() == limit && be.value(4) == limit, "Lost builders on reload");
                 }).thenWaitUntil(() -> h.assertTrue(be.status() == Status.FINISHED,
                         "Upper layer or return stalled at " + be.status() + " " + be.placements()))
                 .thenExecute(() -> {
-                    for (var counts : placed) h.assertTrue(counts[0] == 24 && counts[1] == 24,
+                    for (var counts : placed) h.assertTrue(counts[0] == perWorker && counts[1] == perWorker,
                             "Uneven work across layers " + counts[0] + "/" + counts[1]);
-                    h.assertTrue(crew.stream().map(RuinAndroid::blockPosition).distinct().count() == 8
+                    h.assertTrue(crew.stream().map(RuinAndroid::blockPosition).distinct().count() == limit
                             && crew.stream().noneMatch(a -> plan.onFloor(a.blockPosition().atY(plan.low.getY()), 0)),
                             "Builders did not exit separately "
                             + crew.stream().map(a -> a.position() + " cargo=" + a.constructionCargo().size()
