@@ -216,9 +216,28 @@ public final class ConstructionCrewGameTests {
         shareBothLayers(h, 8);
     }
 
+    private static void excludeUnrelatedCombat(GameTestHelper h, java.util.List<RuinAndroid> crew) {
+        // This exact 24-way split assumes a quiet crew. In a full legacy suite, guards
+        // can acquire zombies/skeletons/spiders outside the room before the first order;
+        // the station correctly recruits the smaller idle roster in that situation.
+        // Isolate only these actors, not doors, navigation, collisions or any combat fixture.
+        var actors = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<net.minecraft.world.entity.LivingEntity, Boolean>());
+        actors.addAll(crew);
+        var bus = net.minecraftforge.common.MinecraftForge.EVENT_BUS;
+        java.util.function.Consumer<net.minecraftforge.event.entity.living.LivingChangeTargetEvent> listener = event -> {
+            if (event.getNewTarget() != null
+                    && (actors.contains(event.getEntity()) || actors.contains(event.getNewTarget()))) event.setCanceled(true);
+        };
+        bus.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, false,
+                net.minecraftforge.event.entity.living.LivingChangeTargetEvent.class, listener);
+        io.github.genichimaruo.singulo.test.harness.TestScope.of(h).defer(() -> bus.unregister(listener));
+    }
+
     static void shareBothLayers(GameTestHelper h, int limit) {
+        if (limit == 24) io.github.genichimaruo.singulo.test.harness.TestFixtures.excludeNaturalMobs(h);
         var level = h.getLevel();
         var site = start(h, limit, 24, 8);
+        if (limit == 24) excludeUnrelatedCombat(h, site.crew());
         var be = site.station();
         var plan = site.plan();
         var crew = site.crew();
