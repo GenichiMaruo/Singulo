@@ -69,6 +69,16 @@ public final class ConstructionSweepGameTests {
     /** 工期だけでなく、荷物・担当・実際に歩いた距離・離れた場所への飛び移りを追う。 */
     @GameTest(template = "accelerator", batch = "construction_sweep", timeoutTicks = 4000)
     public static void threeGuardsSweepFiveColorFloorWithoutTradingAreas(GameTestHelper h) {
+        sweep(h, 3);
+    }
+
+    /** 検証ワールドと同じ左右各4台から出発。32×32を1機128マスずつ担当する。 */
+    @GameTest(template = "accelerator", batch = "construction_sweep", timeoutTicks = 4000)
+    public static void eightGuardsSweepFiveColorFloorFromBothBanksOfDocks(GameTestHelper h) {
+        sweep(h, 8);
+    }
+
+    private static void sweep(GameTestHelper h, int count) {
         var level = h.getLevel();
         var station = new BlockPos(20, 1, 7);
         for (var p : BlockPos.betweenClosed(0, 0, 0, 39, 0, 41)) h.setBlock(p, Blocks.STONE);
@@ -77,11 +87,13 @@ public final class ConstructionSweepGameTests {
         ConstructionStationBlockEntity be = h.getBlockEntity(station);
         var owner = new UUID(0x532, be.getBlockPos().asLong());
         be.setOwner(owner);
+        while (be.crewLimit() < count) h.assertTrue(be.changeCrewLimit(1), "Cannot expand the crew");
         var card = floor(32, 32);
         var plan = new ConstructionPlan(be.getBlockPos(), Direction.SOUTH, card);
         var crew = new ArrayList<RuinAndroid>();
-        for (int i = 0; i < 3; i++) {
-            var dock = station.west(5).north(6 - 3 * i);
+        for (int i = 0; i < count; i++) {
+            var dock = count == 3 ? station.west(5).north(6 - 3 * i)
+                    : station.relative(i < 4 ? Direction.WEST : Direction.EAST, 6).north(6 - 2 * (i % 4));
             var a = guard(h, owner, dock);
             a.moveTo(Vec3.atBottomCenterOf(h.absolutePos(dock.above())), 0, 0);
             crew.add(a);
@@ -98,10 +110,10 @@ public final class ConstructionSweepGameTests {
         be.energy().setEnergy(ConstructionStationBlockEntity.CAPACITY);
         h.assertTrue(be.start(), "Cannot start the floor");
         var last = crew.stream().map(RuinAndroid::position).toArray(Vec3[]::new);
-        var previous = new BlockPos[3];
-        var pending = new BlockPos[3];
-        var placed = new int[3];
-        var distance = new double[3];
+        var previous = new BlockPos[count];
+        var pending = new BlockPos[count];
+        var placed = new int[count];
+        var distance = new double[count];
         h.onEachTick(() -> {
             for (int i = 0; i < crew.size(); i++) {
                 var worker = crew.get(i);
@@ -122,7 +134,8 @@ public final class ConstructionSweepGameTests {
                 "Floor stalled at " + be.value(5) + " " + be.status() + " " + be.placements()))
                 .thenExecute(() -> {
                     Arrays.sort(placed);
-                    h.assertTrue(Arrays.equals(placed, new int[]{341, 341, 342}), "Unbalanced areas " + Arrays.toString(placed));
+                    h.assertTrue(Arrays.stream(placed).sum() == 1024 && placed[count - 1] - placed[0] <= 1,
+                            "Unbalanced areas " + Arrays.toString(placed));
                     h.assertTrue(Arrays.stream(distance).sum() < 1100, "Too much walking " + Arrays.toString(distance));
                     h.assertTrue(plan.parts(0).stream().allMatch(p -> plan.matches(level, p))
                             && crew.stream().allMatch(a -> a.carryEmpty() && a.constructionStation() == null) && chest.isEmpty()

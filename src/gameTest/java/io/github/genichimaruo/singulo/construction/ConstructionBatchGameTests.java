@@ -22,6 +22,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -350,6 +352,49 @@ public final class ConstructionBatchGameTests {
                     + " " + be.instruction(worker) + " " + worker.constructionCargo());
             h.assertTrue(worker.inventory().countItem(Blocks.DIRT.asItem()) == slots.length - 1, "Used personal slots");
         });
+    }
+
+    /** 待機場所は正面の1マスとその下の階段だけ。荷を受け取らない機体が昇降口を塞いだ状態を復元する。 */
+    @GameTest(template = "huge", batch = "construction_batches", timeoutTicks = 400)
+    public static void idleGuardVacatesNarrowPortForTheOnlyMaterialsOwner(GameTestHelper h) {
+        var station = new BlockPos(7, 3, 6);
+        for (var p : BlockPos.betweenClosed(0, 0, 0, 14, 0, 14)) h.setBlock(p, Blocks.STONE);
+        h.setBlock(station.west().below(), Blocks.STONE);
+        h.setBlock(station.west().north().below(), Blocks.STONE);
+        h.setBlock(station.west().north(2).below(2), Blocks.STONE);
+        h.setBlock(station, SinguloBlocks.CONSTRUCTION_STATION.get());
+        ConstructionStationBlockEntity be = h.getBlockEntity(station);
+        var owner = new UUID(0xAB34, be.getBlockPos().asLong());
+        be.setOwner(owner);
+        var first = guard(h, owner, HOME);
+        var second = guard(h, owner, HOME.east());
+        var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+        card.set(SinguloComponents.CONSTRUCTION_KIND.get(), "recorded");
+        card.set(SinguloComponents.CONSTRUCTION_RECORD.get(), new RecordedStructure(1, 1, 1, Direction.SOUTH,
+                Map.of(BlockPos.ZERO, Blocks.GLASS.defaultBlockState())));
+        var plan = new ConstructionPlan(be.getBlockPos(), Direction.SOUTH, card);
+        be.inventory().setStackInSlot(0, card);
+        be.inventory().setStackInSlot(1, new ItemStack(Blocks.GLASS));
+        be.energy().setEnergy(ConstructionStationBlockEntity.COST);
+        h.assertTrue(be.start(), "Cannot start");
+        first.moveTo(Vec3.atBottomCenterOf(plan.approach), 0, 0);
+        second.moveTo(Vec3.atBottomCenterOf(plan.shaft), 0, 0);
+        var ids = new ListTag();
+        for (var worker : List.of(first, second)) {
+            h.assertTrue(worker.assignConstruction(be.getBlockPos()), "Cannot assign worker");
+            ids.add(NbtUtils.createUUID(worker.getUUID()));
+        }
+        var registries = h.getLevel().registryAccess();
+        var saved = be.saveWithoutMetadata(registries);
+        saved.put("crew", ids);
+        be.loadWithComponents(saved, registries);
+        h.onEachTick(() -> h.assertFalse(be.status() == ConstructionStationBlockEntity.Status.MISSING,
+                "Reported a shortage with the only block in stock"));
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.FINISHED,
+                "Port blocked " + be.status() + " " + be.instruction(first) + " " + be.instruction(second)))
+                .thenExecute(() -> h.assertTrue(plan.matches(h.getLevel(), plan.controller) && first.carryEmpty()
+                        && second.carryEmpty() && !first.blockPosition().equals(second.blockPosition())
+                        && be.inventory().getStackInSlot(1).isEmpty(), "Wrong block, cargo or exits")).thenSucceed();
     }
 
     @GameTest(template = "huge", batch = "construction_batches", timeoutTicks = 320)

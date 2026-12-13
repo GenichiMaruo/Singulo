@@ -1072,14 +1072,17 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             }
         }
 
+        RuinAndroid blocker = null;
         if (pickup.isEmpty() && steps.values().stream().noneMatch(s -> s.action == Action.RETURN)) {
-            issuePickup(server, loads, todo);
+            blocker = issuePickup(server, loads, todo);
             // 外部倉庫への出庫・返却に伴うイベント内で帰還に転じた場合、待機指示で上書きしない。
             if (!running || transitioning || isRemoved()) return;
+            // 窓口を空ける機体に先に待機場所を確保。資材担当機は窓口が空くまで呼ばない。
+            if (blocker != null && !working(blocker.getUUID())) waitAside(server, blocker, busy);
         }
         for (var id : loads.keySet()) {
             // 出庫イベント内で機体が消えたり、チャンクごと読み込み外へ出たりする場合がある。
-            if (working(id) || !(server.getEntity(id) instanceof RuinAndroid worker)) continue;
+            if (working(id) || !(server.getEntity(id) instanceof RuinAndroid worker) || worker == blocker) continue;
             var current = worker.blockPosition();
             // 次の作業を現場で待てるなら、受取口まで引き返さない。
             if (atSite(current) && !atDoor(worker) && !busy.contains(current) && !open.contains(current)
@@ -1091,6 +1094,9 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         }
         if (airlift.inFlight() || steps.values().stream().anyMatch(s -> s.action != Action.WAIT)) {
             status = Status.BUILDING;
+        } else if (blocker != null) {
+            if (steps.containsKey(blocker.getUUID())) status = Status.BUILDING;
+            else blocked(blocker.blockPosition(), Status.BLOCKED);
         } else if (!failures.isEmpty()) {
             problem = failures.keySet().iterator().next();
             status = failures.get(problem).reason;
@@ -1114,8 +1120,9 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         return plan.onFloor(pos, layer);
     }
 
-    /** 積み足しのために作業中の機体を呼び戻さない。地上で積む便には後の段の必要数も含める。 */
-    private void issuePickup(ServerLevel server, Map<UUID, Map<Block, Integer>> loads, List<BlockPos> todo) {
+    /** 地上で積む便には後の段の必要数も含める。窓口が塞がれていれば、先に退く機体を返す。 */
+    @Nullable
+    private RuinAndroid issuePickup(ServerLevel server, Map<UUID, Map<Block, Integer>> loads, List<BlockPos> todo) {
         queue.addAll(loads.keySet());
         var waiting = new ArrayList<RuinAndroid>();
         for (var id : queue) {
@@ -1125,24 +1132,24 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                     && (load.isEmpty() || needSupply.contains(id))
                     && server.getEntity(id) instanceof RuinAndroid worker) waiting.add(worker);
         }
-        if (waiting.isEmpty() && !airlift.inFlight()) return;
+        if (waiting.isEmpty() && !airlift.inFlight()) return null;
         // 上段へ持ち越す分も含めて一度だけ引き当て、ドローンには今の段の不足分だけを渡す。
         var all = new ArrayList<>(todo);
         all.addAll(later);
         var need = zones.uncovered(all, loads, new HashMap<>(stock));
         int current = 0;
         while (current < need.size() && need.get(current).getY() == worldPosition.getY() + layer) current++;
-        if (awaitFlight(server, need.subList(0, current)) || waiting.isEmpty() || !running || transitioning || isRemoved()) return;
+        if (awaitFlight(server, need.subList(0, current)) || waiting.isEmpty() || !running || transitioning || isRemoved()) return null;
         if (supplied) need = freight;
         else if (current == 0) {
             // 交代前の端数が複数の機体に分散していると、総数が足りても誰もダブルハーフを置けない。
             if (!needSupply.isEmpty() && steps.values().stream().noneMatch(s -> s.action != Action.WAIT)
-                    && returnSplitSlab(todo, waiting, loads)) return;
-            if (layer > 0) return;
+                    && returnSplitSlab(todo, waiting, loads)) return null;
+            if (layer > 0) return null;
             waiting.removeIf(a -> !loads.get(a.getUUID()).isEmpty() || atSite(a.blockPosition()));
-            if (waiting.isEmpty()) return;
+            if (waiting.isEmpty()) return null;
         }
-        if (need.isEmpty()) return;
+        if (need.isEmpty()) return null;
         var batches = zones.divide(need, waiting);
         if (batches.isEmpty()) {
             if (current > 0 && steps.values().stream().noneMatch(s -> s.action != Action.WAIT)) {
@@ -1154,14 +1161,14 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                     }
                 }
             }
-            return;
+            return null;
         }
         // 受取口を使っている間は次の機体を呼ばない。別の階の踊り場は地上の受け取りを塞がない。
         var port = supplied ? landing() : shaft();
         var space = new AABB(port).expandTowards(0, 1, 0);
         for (var id : crew) {
             if (!batches.containsKey(id) && server.getEntity(id) instanceof RuinAndroid worker
-                    && worker.getBoundingBox().intersects(space)) return;
+                    && worker.getBoundingBox().intersects(space)) return worker;
         }
         // 窓口にいる機体を優先し、次に移動の短い順、同距離なら待ち列順にする。
         var center = net.minecraft.world.phys.Vec3.atBottomCenterOf(port);
@@ -1175,11 +1182,13 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 first = worker.getUUID();
             }
         }
-        if (first == null) return;
+        if (first == null) return null;
+        parking.remove(first);
         queue.remove(first);
         needSupply.remove(first);
         pickup.putAll(batches.get(first));
         steps.put(first, new Instruction(Action.PICKUP, port, supplied ? port.below() : worldPosition));
+        return null;
     }
 
     private boolean returnSplitSlab(List<BlockPos> todo, List<RuinAndroid> waiting, Map<UUID, Map<Block, Integer>> loads) {
@@ -1222,37 +1231,59 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         return walkable(server, pos) && !server.getBlockState(pos.below()).is(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get());
     }
 
-    /** 地上の待ち列は正面側。隣接収納やホームで塞がれているマスは避ける。 */
+    /** 昇降口から同じ高さか一段ずつ歩ける退避先を探す。地形の裏側や崖の向こうを予約しない。 */
     @Nullable
     private BlockPos parkingSpot(ServerLevel server, UUID id) {
         var existing = parking.get(id);
         if (existing != null && stableParking(server, existing)) return existing;
         parking.remove(id);
-        // 幅1マスの階段では先頭が1段下まで進み、後続に昇降口とその手前を空ける。
-        if (returnRoute == ReturnRoute.ROOF && stableParking(server, plan.approach)) {
-            var lower = plan.approach.relative(back().getOpposite()).below();
-            if (!parking.containsValue(lower) && stableParking(server, lower) && server.isEmptyBlock(lower.above(2))
-                    && ConstructionPlan.standHeight(server, lower) == lower.getY()) {
-                parking.put(id, lower);
-                return lower;
-            }
-        }
-        var side = back().getClockWise();
-        for (int distance = 1; distance <= Math.max(3, crew.size()); distance++) {
-            for (int x : new int[]{1, 2, 0, -1, -2}) {
-                var p = worldPosition.relative(back(), -distance).relative(side, x);
-                if (!parking.containsValue(p) && stableParking(server, p)) {
+        var queue = new ArrayDeque<BlockPos>();
+        var seen = new HashSet<BlockPos>();
+        queue.add(plan.shaft);
+        seen.add(plan.shaft);
+        BlockPos fallback = null;
+        var front = plan.back.getOpposite();
+        var directions = List.of(front, front.getClockWise(), front.getCounterClockWise(), plan.back);
+        for (int distance = 0; distance < MAX_CREW + 2 && !queue.isEmpty(); distance++) {
+            for (int n = queue.size(); n > 0; n--) {
+                var from = queue.removeFirst();
+                for (var dir : directions) {
+                    var p = from.relative(dir);
+                    // 背面の施工範囲に戻らず、昇降機の上階と誤認する高さには登らない。
+                    if (dir == plan.back && from.get(plan.back.getAxis()) == plan.shaft.get(plan.back.getAxis())) continue;
+                    if (!server.isLoaded(p)) continue;
+                    if (!server.isEmptyBlock(p)) {
+                        if (from.getY() == plan.shaft.getY() || !server.isEmptyBlock(from.above(2))) continue;
+                        p = p.above();
+                    } else if (server.isEmptyBlock(p.below())) {
+                        if (!server.isEmptyBlock(p.above())) continue;
+                        p = p.below();
+                    }
+                    if (!seen.add(p) || !walkable(server, p)) continue;
+                    // 空中の現場では仮設の昇降口・通路を渡って、撤去後も残る地面に降りる。
+                    if (server.getBlockState(p.below()).is(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get())) {
+                        if (floor.contains(p.below())) queue.addLast(p);
+                        continue;
+                    }
+                    if (ConstructionPlan.standHeight(server, p) != p.getY()) continue;
+                    queue.addLast(p);
+                    if (parking.containsValue(p)) continue;
+                    if (p.equals(plan.approach)) {
+                        fallback = p;
+                        continue;
+                    }
                     parking.put(id, p);
                     return p;
                 }
             }
         }
-        return null;
+        if (fallback != null) parking.put(id, fallback);
+        return fallback;
     }
 
     /** 狭い現場や横にずらした現場では、手前の辺から両脇の通路まで順に探す。 */
     @Nullable
-    private BlockPos upperWaitingSpot(ServerLevel server, Set<BlockPos> busy) {
+    private BlockPos perimeterWaitingSpot(ServerLevel server, Set<BlockPos> busy) {
         var start = landing();
         var seen = new HashSet<BlockPos>();
         var queue = new ArrayDeque<BlockPos>();
@@ -1276,7 +1307,10 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     private void waitAside(ServerLevel server, RuinAndroid worker, Set<BlockPos> busy) {
         var id = worker.getUUID();
         var spot = walkLayer() > 0 && worker.getY() > worldPosition.getY() + 0.5
-                ? upperWaitingSpot(server, busy) : parkingSpot(server, id);
+                ? perimeterWaitingSpot(server, busy) : parkingSpot(server, id);
+        // 地上に空きがない時も、受取口を塞いで待たずに通路側へよける。
+        if (spot == null && !transitioning && walkLayer() == 0 && atDoor(worker)
+                && walkable(server, landing())) spot = perimeterWaitingSpot(server, busy);
         if (spot == null) steps.remove(id);
         else {
             busy.add(spot);
@@ -1534,6 +1568,10 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                     steps.put(id, new Instruction(Action.RETURN, spot, worldPosition));
                     return;
                 }
+                // 窓口に到着しても退避は未完了。最後の1体だけは地上の昇降口で帰還を終えられる。
+                steps.remove(id);
+                reschedule = true;
+                return;
             }
             steps.remove(id);
             if (transitioning) home.add(id);
@@ -1796,7 +1834,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             if (riseTogether(server)) pave(server);
             return;
         }
-        // 空荷で地上の現場外なら退避済み。待機場所への経路がなくても片付けられる。
+        // 一時停止では次の募集範囲まで戻す。移動の余裕を1マス取り、中止時の孤立した機体は待たない。
+        var recallArea = new AABB(worldPosition).inflate(RANGE - 1);
         for (var id : crew) {
             var step = steps.get(id);
             // 完工時は通路に留まらず予約した退避先まで歩く。中止・休止時は孤立した地上でも精算後に離脱できる。
@@ -1804,7 +1843,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                     || !canceling && !pausing && !step.stand.equals(shaft()))) continue;
             if (server.getEntity(id) instanceof RuinAndroid worker && worker.onGround() && !worker.floating()
                     && worker.getY() < worldPosition.getY() + 0.5 && worker.constructionCargo().isEmpty()
-                    && (pausing || !plan.onFloor(worker.blockPosition(), 0) && stableParking(server, worker.blockPosition()))
+                    && (pausing ? recallArea.contains(worker.position())
+                            : !plan.onFloor(worker.blockPosition(), 0) && stableParking(server, worker.blockPosition()))
                     && (worker.blockPosition().equals(parking.get(id)) || !parking.containsValue(worker.blockPosition()))
                     && (!atDoor(worker) || home.size() + 1 == crew.size())) {
                 parking.put(id, worker.blockPosition());
@@ -1813,6 +1853,11 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             }
         }
         if (!home.containsAll(crew)) {
+            // 通路を直せば次の探索で帰還に戻る。まだ場所が足りなければ exitSpot で再度知らせる。
+            if (status == Status.BLOCKED && plan.approach.equals(problem)) {
+                problem = null;
+                status = Status.RETURNING;
+            }
             // 手ぶらで地上にいる機体は直接退避。昇降・返却は受取口に近い順に1体ずつ。
             boolean returning = false;
             RuinAndroid next = null;
@@ -1824,9 +1869,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 if (step != null && step.action == Action.RETURN) {
                     returning |= step.stand.equals(shaft()) || above || atDoor(worker);
                 } else if (!above && worker.constructionCargo().isEmpty()) {
-                    var spot = parkingSpot(server, id);
-                    if (spot == null) home.add(id);
-                    else steps.put(id, new Instruction(Action.RETURN, spot, worldPosition));
+                    var spot = exitSpot(server, id);
+                    if (spot != null) steps.put(id, new Instruction(Action.RETURN, spot, worldPosition));
                     returning |= atDoor(worker);
                 } else if (next == null || worker.distanceToSqr(entrance) < next.distanceToSqr(entrance)) {
                     next = worker;
@@ -1839,8 +1883,9 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 if (step != null && step.action == Action.RETURN) continue;
                 if (returning || worker != next) waitAside(server, worker, busy);
                 else {
-                    var spot = worker.constructionCargo().isEmpty() ? parkingSpot(server, id) : null;
-                    steps.put(id, new Instruction(Action.RETURN, spot == null ? shaft() : spot, worldPosition));
+                    var spot = worker.constructionCargo().isEmpty() ? exitSpot(server, id) : shaft();
+                    if (spot == null) waitAside(server, worker, busy);
+                    else steps.put(id, new Instruction(Action.RETURN, spot, worldPosition));
                     returning = true;
                 }
             }
@@ -1872,6 +1917,19 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             }
         }
         finish(server);
+    }
+
+    /** 退避場所が足りないときは、同じ窓口へ次々降ろさず、通路が開くまで作業床を残す。 */
+    @Nullable
+    private BlockPos exitSpot(ServerLevel server, UUID id) {
+        var spot = parkingSpot(server, id);
+        if (spot != null) return spot;
+        if (home.size() + 1 == crew.size() && !parking.containsValue(shaft()) && stableParking(server, shaft())) {
+            return shaft();
+        }
+        problem = plan.approach;
+        status = Status.BLOCKED;
+        return null;
     }
 
     /** 受取・解体・施工の前に、最下段と外周の直下を一度だけ走査。再読込時は自分の床を再利用する。 */

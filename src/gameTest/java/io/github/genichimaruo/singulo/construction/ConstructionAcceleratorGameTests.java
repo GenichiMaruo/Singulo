@@ -45,10 +45,24 @@ public final class ConstructionAcceleratorGameTests {
     /** 旧版で完成済みのリング内に3体が残ったセーブ。最後の帰還には追加の電力を要しない。 */
     @GameTest(template = "accelerator", batch = "construction_accelerator", timeoutTicks = 1000)
     public static void elevatedRingReturnsTrappedCrewOverCompletedTrackAfterReload(GameTestHelper h) {
+        elevatedReturn(h, 3, false);
+    }
+
+    @GameTest(template = "accelerator", batch = "construction_accelerator", timeoutTicks = 1000)
+    public static void eightGuardsDescendTheSameNarrowStaircaseToSeparateExits(GameTestHelper h) {
+        elevatedReturn(h, 8, false);
+    }
+
+    @GameTest(template = "accelerator", batch = "construction_accelerator", timeoutTicks = 1000)
+    public static void crewWaitsOnTheReturnDeckUntilTheMissingStairIsRestored(GameTestHelper h) {
+        elevatedReturn(h, 4, true);
+    }
+
+    private static void elevatedReturn(GameTestHelper h, int count, boolean brokenStair) {
         var level = h.getLevel();
         var station = new BlockPos(20, 3, 37);
         for (var p : BlockPos.betweenClosed(0, 0, 0, 39, 0, 41)) h.setBlock(p, Blocks.STONE);
-        for (int i = 0; i < 3; i++) h.setBlock(station.east().south(i).below(2), Blocks.STONE);
+        for (int i = 0; i < (brokenStair ? 2 : 3); i++) h.setBlock(station.east().south(i).below(2), Blocks.STONE);
         h.setBlock(station.east().below(), Blocks.STONE);
         h.setBlock(station.west(), Blocks.CHEST);
         h.setBlock(station, SinguloBlocks.CONSTRUCTION_STATION.get().defaultBlockState()
@@ -56,6 +70,7 @@ public final class ConstructionAcceleratorGameTests {
         ConstructionStationBlockEntity be = h.getBlockEntity(station);
         var owner = new UUID(0xACCF, be.getBlockPos().asLong());
         be.setOwner(owner);
+        while (be.crewLimit() < count) h.assertTrue(be.changeCrewLimit(1), "Could not raise crew limit");
         var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
         ConstructionBlueprintItem.design(card, Blueprints.Kind.PARTICLE_ACCELERATOR, 32);
         be.inventory().setStackInSlot(0, card);
@@ -71,8 +86,9 @@ public final class ConstructionAcceleratorGameTests {
         level.setBlockAndUpdate(replaced, Blocks.STONE.defaultBlockState());
         var crew = new ArrayList<RuinAndroid>();
         var ids = new ListTag();
-        for (var cell : List.of(station.offset(-15, 0, -4), station.offset(-15, 0, -8), station.offset(14, 0, -4))) {
-            var worker = guard(h, owner, new BlockPos(16 + crew.size(), 1, 40));
+        for (int i = 0; i < count; i++) {
+            var cell = station.offset(i % 2 == 0 ? -15 : 14, 0, -4 - (i / 2) * 4);
+            var worker = guard(h, owner, new BlockPos(10 + i, 1, 40));
             worker.moveTo(Vec3.atBottomCenterOf(h.absolutePos(cell)), 0, 0);
             h.assertTrue(worker.assignConstruction(be.getBlockPos()), "Could not assign the returning crew");
             ids.add(NbtUtils.createUUID(worker.getUUID()));
@@ -83,6 +99,7 @@ public final class ConstructionAcceleratorGameTests {
         h.assertTrue(java.util.Arrays.stream(saved.getLongArray("floor")).anyMatch(p -> p == replaced.asLong()),
                 "Old save is missing the replaced scaffold position");
         saved.put("crew", ids);
+        if (count == 3) saved.remove("crewLimit"); // 旧版の保存形式
         saved.putBoolean("transitioning", true);
         be.loadWithComponents(saved, registries);
         for (var worker : crew) worker.load(worker.saveWithoutId(new CompoundTag()));
@@ -104,14 +121,23 @@ public final class ConstructionAcceleratorGameTests {
                         "No return deck at " + p);
             }
         });
+        if (brokenStair) {
+            sequence.thenWaitUntil(() -> h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.BLOCKED,
+                    "Did not warn about missing exit space")).thenIdle(20).thenExecute(() -> {
+                h.assertTrue(be.active() && be.ownsFloor(plan.low) && returned.cardinality() == 1
+                        && crew.stream().allMatch(a -> be.getBlockPos().equals(a.constructionStation())),
+                        "Builders crowded the shaft or lost the return deck");
+                h.setBlock(station.east().south(2).below(2), Blocks.STONE);
+            });
+        }
         // 最初の担当解除と同じtickに判定し、自由行動で散らばるまで待たない。
         sequence.thenWaitUntil(() -> h.assertTrue(crew.stream().anyMatch(a -> a.constructionStation() == null),
                 "Return stalled " + be.status() + " " + crew.stream().map(a -> a.position() + " " + be.instruction(a)).toList()));
         sequence.thenExecute(() -> {
             var exits = crew.stream().map(RuinAndroid::blockPosition).distinct().toList();
-            h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.FINISHED && returned.cardinality() == 3
+            h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.FINISHED && returned.cardinality() == count
                     && crew.stream().allMatch(a -> a.constructionStation() == null && !a.floating())
-                    && exits.size() == 3 && exits.stream().allMatch(p -> !plan.onFloor(p.atY(plan.controller.getY()), 0)
+                    && exits.size() == count && exits.stream().allMatch(p -> !plan.onFloor(p.atY(plan.controller.getY()), 0)
                             && level.getBlockState(p.below()).is(Blocks.STONE)),
                     "Crew did not reach separate safe cells " + returned + " " + crew.stream().map(RuinAndroid::position).toList());
             h.assertTrue(level.getBlockState(replaced).is(Blocks.STONE) && level.getBlockState(plan.approach.south().below(2)).is(Blocks.STONE)

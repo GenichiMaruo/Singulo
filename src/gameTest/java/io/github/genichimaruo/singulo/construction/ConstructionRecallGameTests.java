@@ -23,6 +23,36 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("singulo")
 @PrefixGameTestTemplate(false)
 public final class ConstructionRecallGameTests {
+    @GameTest(template = "accelerator", batch = "construction_recall", timeoutTicks = 1800)
+    public static void pausedGuardAtFarEndOfLongFloorCanResumeImmediately(GameTestHelper h) {
+        var station = new BlockPos(20, 1, 7);
+        for (var p : BlockPos.betweenClosed(16, 0, 1, 24, 0, 41)) h.setBlock(p, Blocks.STONE);
+        h.setBlock(station, SinguloBlocks.CONSTRUCTION_STATION.get());
+        ConstructionStationBlockEntity be = h.getBlockEntity(station);
+        var owner = new UUID(0xAC34, be.getBlockPos().asLong());
+        be.setOwner(owner);
+        var worker = guard(h, owner, station.north(4).west(2));
+        worker.moveTo(Vec3.atBottomCenterOf(h.absolutePos(station.north(3).west(2))), 0, 0);
+        var blocks = new HashMap<BlockPos, BlockState>();
+        for (int i = 0; i < 32; i++) blocks.put(new BlockPos(0, 0, i), Blocks.GLASS.defaultBlockState());
+        var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+        card.set(SinguloComponents.CONSTRUCTION_KIND.get(), "recorded");
+        card.set(SinguloComponents.CONSTRUCTION_RECORD.get(), new RecordedStructure(1, 1, 32, Direction.SOUTH, blocks));
+        be.inventory().setStackInSlot(0, card);
+        be.inventory().setStackInSlot(1, new ItemStack(Blocks.GLASS, 32));
+        be.energy().setEnergy(32 * ConstructionStationBlockEntity.COST);
+        h.assertTrue(be.setAutomatic(false) && be.toggleWorker(worker.getUUID()) && be.start(), "Cannot assign worker");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(worker.getZ() - be.getBlockPos().getZ() > 22, "Still near station"))
+                .thenExecute(() -> h.assertTrue(be.pause(), "Could not pause"))
+                .thenWaitUntil(() -> h.assertTrue(be.paused(), "Stalled on recall " + be.status()))
+                .thenExecute(() -> h.assertTrue(worker.carryEmpty() && be.candidates().contains(worker) && be.resume(),
+                        "Released the selected worker outside recruitment range"))
+                .thenWaitUntil(() -> h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.FINISHED
+                        && be.energy().getEnergyStored() == 0 && worker.carryEmpty()
+                        && be.inventory().getStackInSlot(1).isEmpty(), "Failed to finish after recall " + be.status()))
+                .thenSucceed();
+    }
+
     @GameTest(template = "huge", batch = "construction_recall", timeoutTicks = 500)
     public static void pauseLiftsTrappedBuilderAndRestoresTheOriginalWorkDeck(GameTestHelper h) {
         recall(h, true);
