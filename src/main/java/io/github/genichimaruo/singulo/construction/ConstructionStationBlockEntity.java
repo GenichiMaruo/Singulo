@@ -1659,17 +1659,22 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             // 外部収納の権限イベントから中止されると、受取指示と予約がその場で消える。
             java.util.function.BooleanSupplier requested = () -> !isRemoved() && running && !transitioning
                     && step.equals(steps.get(id)) && worldPosition.equals(worker.constructionStation()) && owner.equals(worker.owner());
-            for (var e : new LinkedHashMap<>(pickup).entrySet()) {
-                if (supplied) {
-                    if (!requested.getAsBoolean() || !flightCargo.handOver(worker, materials, e.getKey(), e.getValue())) continue;
-                    int loaded = e.getValue();
-                    for (var it = freight.iterator(); it.hasNext() && loaded > 0;) {
-                        if (part(it.next()) == e.getKey()) {
-                            it.remove();
-                            loaded--;
-                        }
-                    }
-                } else {
+            var amounts = new LinkedHashMap<>(pickup);
+            if (supplied) {
+                amounts.entrySet().removeIf(e -> !requested.getAsBoolean()
+                        || !flightCargo.handOver(worker, materials, e.getKey(), e.getValue()));
+                // 渡せた品目だけをまとめて照合する。大口の便でも配達順を保ったままリストを一度だけ詰める。
+                if (!amounts.isEmpty() && !flightCargo.empty()) freight.removeIf(p -> {
+                    if (amounts.isEmpty()) return false;
+                    var block = part(p);
+                    int remaining = amounts.getOrDefault(block, 0);
+                    if (remaining == 0) return false;
+                    if (remaining == 1) amounts.remove(block);
+                    else amounts.put(block, remaining - 1);
+                    return true;
+                });
+            } else {
+                for (var e : amounts.entrySet()) {
                     materials.load(worker, storage, e.getKey(), e.getValue(), requested);
                     if (!requested.getAsBoolean()) return;
                 }
