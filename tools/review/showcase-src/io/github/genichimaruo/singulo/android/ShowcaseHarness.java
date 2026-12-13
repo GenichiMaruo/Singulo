@@ -7,6 +7,7 @@ import io.github.genichimaruo.singulo.construction.ConstructionScannerBlock;
 import io.github.genichimaruo.singulo.construction.ConstructionScannerBlockEntity;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlock;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity;
+import io.github.genichimaruo.singulo.construction.ConstructionSettings;
 import io.github.genichimaruo.singulo.construction.RecordedStructure;
 import io.github.genichimaruo.singulo.drone.DroneStationBlockEntity;
 import io.github.genichimaruo.singulo.monitor.HoloSignBlock;
@@ -352,9 +353,10 @@ public final class ShowcaseHarness {
         var builder = (ConstructionStationBlockEntity) level.getBlockEntity(station);
         builder.setOwner(owner);
         builder.energy().setEnergy(ConstructionStationBlockEntity.CAPACITY);
-        while (builder.crewLimit() != crewSize) {
-            if (!builder.changeCrewLimit(Integer.compare(crewSize, builder.crewLimit()))) {
-                throw new IllegalStateException("Cannot set showcase crew size " + crewSize);
+        int limit = Math.min(crewSize, ConstructionSettings.maxCrew());
+        while (builder.crewLimit() != limit) {
+            if (!builder.changeCrewLimit(Integer.compare(limit, builder.crewLimit()))) {
+                throw new IllegalStateException("Cannot set showcase crew size " + limit);
             }
         }
         set(level, station.relative(front.getClockWise()), Blocks.CHEST);
