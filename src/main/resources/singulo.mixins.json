@@ -1,6 +1,7 @@
 {
   "required": true,
   "minVersion": "0.8",
+  "plugin": "io.github.genichimaruo.singulo.mixin.SinguloMixinPlugin",
   "package": "io.github.genichimaruo.singulo.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
