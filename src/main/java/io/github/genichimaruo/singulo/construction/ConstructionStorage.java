@@ -29,6 +29,8 @@ record ConstructionStorage(ServerLevel level, BlockPos station, UUID owner) {
         if (!level.isLoaded(pos) || level.isEmptyBlock(pos)) return null;
         var state = level.getBlockState(pos);
         var blockEntity = level.getBlockEntity(pos);
+        // 他の現場の搬入口は建材専用。回収品を入れるとこの現場から取り戻せない。
+        if (blockEntity instanceof ConstructionStationBlockEntity) return null;
         var other = state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE
                 ? pos.relative(ChestBlock.getConnectedDirection(state)) : null;
         if (other != null && !level.isLoaded(other)) return null;

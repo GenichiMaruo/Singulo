@@ -53,6 +53,22 @@ public final class ConstructionStorageGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void recoveredBlocksSkipOtherConstructionStations(GameTestHelper h) {
+        var storage = storage(h, TestScope.player(h).getUUID());
+        h.setBlock(AT.below(), SinguloBlocks.CONSTRUCTION_STATION.get());
+        ConstructionStationBlockEntity other = h.getBlockEntity(AT.below());
+        other.setOwner(new UUID(0xC123, other.getBlockPos().asLong()));
+        var stone = new ItemStack(Blocks.STONE);
+        h.assertTrue(!storage.deposit(stone, true, () -> true).isEmpty(), "Counted a station as free storage");
+        h.setBlock(AT.east(), Blocks.CHEST);
+        ChestBlockEntity chest = h.getBlockEntity(AT.east());
+        h.assertTrue(storage.deposit(stone, false, () -> true).isEmpty()
+                && other.inventory().getStackInSlot(1).isEmpty() && chest.getItem(0).is(Items.STONE)
+                && storage.counts().equals(Map.of(Blocks.STONE, 1)), "Sent recovered material to another site");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void partsReturnOnlyToTheirSourceAndKeepOverflow(GameTestHelper h) {
         var storage = storage(h, TestScope.player(h).getUUID());
         h.setBlock(AT.north(), Blocks.CHEST);
