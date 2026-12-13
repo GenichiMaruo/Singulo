@@ -5996,12 +5996,12 @@
     "translation": "이 기계는 좌우 반전할 수 없습니다."
   },
   "gui.singulo.construction.transform_hint": {
-    "source": "Rotate 90 degrees clockwise from above. Changing the layout resets the work mode and clearing options.",
-    "translation": "위에서 볼 때 시계 방향으로 90도 회전합니다. 방향을 바꾸면 작업 모드와 정지 및 굴착 설정이 초기화됩니다."
+    "source": "Rotate 90 degrees clockwise from above. Resets the clearing options and switches Dismantle to Build. Repair stays selected.",
+    "translation": "위에서 볼 때 시계 방향으로 90도 회전합니다. 정리·굴착 설정을 초기화하고 해체는 건설로 바꿉니다. 수리는 그대로 유지됩니다."
   },
   "gui.singulo.construction.mirror_hint": {
-    "source": "Mirror left to right and reset the work mode and clearing options.",
-    "translation": "좌우를 반전하고 작업 모드와 정리 설정을 초기화합니다."
+    "source": "Mirror left to right. Resets the clearing options and switches Dismantle to Build. Repair stays selected.",
+    "translation": "좌우를 반전합니다. 정리·굴착 설정을 초기화하고 해체는 건설로 바꿉니다. 수리는 그대로 유지됩니다."
   },
   "gui.singulo.construction.report": {
     "source": "Materials and jobs",

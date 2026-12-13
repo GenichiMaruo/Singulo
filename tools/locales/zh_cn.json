@@ -5996,12 +5996,12 @@
     "translation": "此机器无法镜像。"
   },
   "gui.singulo.construction.transform_hint": {
-    "source": "Rotate 90 degrees clockwise from above. Changing the layout resets the work mode and clearing options.",
-    "translation": "俯视时顺时针旋转90度。调整朝向会重置工作模式和清理选项。"
+    "source": "Rotate 90 degrees clockwise from above. Resets the clearing options and switches Dismantle to Build. Repair stays selected.",
+    "translation": "俯视时顺时针旋转90度。会重置清场和挖掘选项，并将拆解切换为建造。修复模式保持不变。"
   },
   "gui.singulo.construction.mirror_hint": {
-    "source": "Mirror left to right and reset the work mode and clearing options.",
-    "translation": "左右镜像并重置工作模式和清理选项。"
+    "source": "Mirror left to right. Resets the clearing options and switches Dismantle to Build. Repair stays selected.",
+    "translation": "左右镜像。会重置清场和挖掘选项，并将拆解切换为建造。修复模式保持不变。"
   },
   "gui.singulo.construction.report": {
     "source": "Materials and jobs",
