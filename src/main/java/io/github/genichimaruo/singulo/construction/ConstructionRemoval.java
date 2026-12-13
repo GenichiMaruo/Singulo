@@ -6,11 +6,14 @@ import io.github.genichimaruo.singulo.android.PendingConstructionCargo;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+import io.github.genichimaruo.singulo.multiblock.AcceleratorControllerBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.multiblock.CoolingTowerControllerBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.GlassPartBlock;
 import io.github.genichimaruo.singulo.multiblock.MultiblockPart;
 import io.github.genichimaruo.singulo.multiblock.PartBlock;
+import io.github.genichimaruo.singulo.multiblock.Structures;
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
@@ -45,18 +48,28 @@ final class ConstructionRemoval {
         return state.is(Blocks.SHORT_GRASS) || state.is(Blocks.FERN) || state.is(Blocks.DEAD_BUSH);
     }
 
-    /** 空の冷却塔だけは、状態を持たない通常の部品として戻せるか、保存対象全体で照合する。 */
-    private static boolean pristineTower(ServerLevel level, BlockPos pos, BlockState state) {
-        if (!state.is(Blueprints.controllerBlock(Blueprints.Kind.COOLING_TOWER))
-                || state.getValue(AbstractMachineBlock.LIT) || state.getValue(AbstractMachineBlock.BOOSTED)
-                || !(level.getBlockEntity(pos) instanceof CoolingTowerControllerBlockEntity tower)
-                || tower.getClass() != CoolingTowerControllerBlockEntity.class || tower.isRemoved()
-                || tower.status() == MachineBlockEntity.Status.RUNNING) return false;
+    static boolean track(BlockState state) {
+        return state.is(SinguloBlocks.ACCELERATOR_TUBE.get()) || state.is(SinguloBlocks.FOCUSING_MAGNET.get());
+    }
+
+    static boolean accelerator(BlockState state) {
+        return track(state) || state.is(Blueprints.controllerBlock(Blueprints.Kind.PARTICLE_ACCELERATOR));
+    }
+
+    /** 空の冷却塔・加速器だけは、状態を持たない通常の部品として戻せるか、保存対象全体で照合する。 */
+    private static boolean pristineController(ServerLevel level, BlockPos pos, BlockState state) {
+        boolean tower = state.is(Blueprints.controllerBlock(Blueprints.Kind.COOLING_TOWER));
+        if (!tower && !state.is(Blueprints.controllerBlock(Blueprints.Kind.PARTICLE_ACCELERATOR))) return false;
+        if (state.getValue(AbstractMachineBlock.LIT) || state.getValue(AbstractMachineBlock.BOOSTED)
+                || !(level.getBlockEntity(pos) instanceof MachineBlockEntity machine)
+                || machine.isRemoved() || machine.status() == MachineBlockEntity.Status.RUNNING) return false;
+        MachineBlockEntity fresh = tower ? new CoolingTowerControllerBlockEntity(pos, state)
+                : new AcceleratorControllerBlockEntity(pos, state);
+        if (machine.getClass() != fresh.getClass()) return false;
         var registries = level.registryAccess();
-        var saved = tower.saveWithoutMetadata(registries);
+        var saved = machine.saveWithoutMetadata(registries);
         // 初期設定でも形成直後に材料不要の液体窒素が自動選択される。進捗や手動設定は比較から外さない。
-        if ("singulo:cryogenic_cooling_tower/liquid_nitrogen".equals(saved.getString("recipe"))) saved.remove("recipe");
-        var fresh = new CoolingTowerControllerBlockEntity(pos, state);
+        if (tower && "singulo:cryogenic_cooling_tower/liquid_nitrogen".equals(saved.getString("recipe"))) saved.remove("recipe");
         var initial = fresh.saveWithoutMetadata(registries);
         // 材料を取り出して空に戻しても最終搬入出時刻だけは残る。中身自体は両方の保存データで照合する。
         saved.remove("inputs_changed_at");
@@ -64,11 +77,13 @@ final class ConstructionRemoval {
         return saved.equals(initial);
     }
 
-    /** 仮設床や先に外した部品で未形成になっても、元の塔が残っていれば保護する。 */
+    /** 仮設床や先に外した部品で未形成になっても、元のコントローラーが残っていれば保護する。 */
     static boolean towerSafe(ServerLevel level, BlockPos controller) {
         if (!level.isLoaded(controller)) return false;
         var state = level.getBlockState(controller);
-        return !state.is(Blueprints.controllerBlock(Blueprints.Kind.COOLING_TOWER)) || pristineTower(level, controller, state);
+        if (!state.is(Blueprints.controllerBlock(Blueprints.Kind.COOLING_TOWER))
+                && !state.is(Blueprints.controllerBlock(Blueprints.Kind.PARTICLE_ACCELERATOR))) return true;
+        return pristineController(level, controller, state);
     }
 
     /** 追加動作を持つ派生ブロック・ポート・特殊な役割の部品を除く。 */
@@ -83,7 +98,7 @@ final class ConstructionRemoval {
         return eligible(level, pos, state, null);
     }
 
-    /** 承認時だけ、形成済みの塔を再探索せずに部品との対応を控える。 */
+    /** 承認時に機械と部品との対応を控える。撤去直前は現在の接続先も再確認する。 */
     static boolean eligible(ServerLevel level, BlockPos pos, BlockState state,
                             @Nullable BiConsumer<BlockPos, BlockPos> rememberTower) {
         if (!level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos) || !level.isLoaded(pos)
@@ -99,12 +114,17 @@ final class ConstructionRemoval {
         boolean entity = state.hasBlockEntity() || level.getBlockEntity(pos) != null;
         if (entity || namespace.equals(Singulo.MODID)) {
             BlockPos controller = pos;
-            if (!entity) {
+            if (!entity && track(state)) {
+                var controls = Structures.trackControllers(level, pos);
+                if (controls == null || controls.size() > 1) return false;
+                if (controls.isEmpty()) return true;
+                controller = controls.iterator().next();
+            } else if (!entity) {
                 if (!structurePart(state)) return false;
                 controller = Blueprints.controllerOf(level, pos);
                 if (controller == null) return true;
             }
-            if (!pristineTower(level, controller, level.getBlockState(controller))) return false;
+            if (!pristineController(level, controller, level.getBlockState(controller))) return false;
             if (rememberTower != null) rememberTower.accept(pos, controller);
             return true;
         }

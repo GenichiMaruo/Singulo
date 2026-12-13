@@ -28,7 +28,7 @@ final class ConstructionClearance {
             Comparator.<BlockPos>comparingInt(BlockPos::getY).reversed().thenComparingInt(BlockPos::getX).thenComparingInt(BlockPos::getZ));
     private final Set<BlockPos> positions = Collections.unmodifiableSet(pending.keySet());
     private final ArrayDeque<BlockPos> shaft = new ArrayDeque<>();
-    // 部品ごとの元の塔と、塔ごとの残数。足場を張る前の確認は部品の数にかかわらず各塔1回。
+    // 部品ごとの元の制御装置と、装置ごとの残数。既存の保存キー "tower" は加速器にも使う。
     private final Map<BlockPos, BlockPos> towers = new HashMap<>();
     private final Map<BlockPos, Integer> towerCounts = new LinkedHashMap<>();
     @Nullable private BlockPos excludedExample;
@@ -137,6 +137,10 @@ final class ConstructionClearance {
 
     /** 柵の接続など隣の撤去で変わる形だけ追従する。別の建材や向きに変わっていれば触れない。 */
     private boolean unchanged(ServerLevel level, ConstructionPlan plan, BlockPos pos, BlockState saved, BlockState now) {
+        // リングが1か所でも切れると全周の SEGMENT が変わる。管と磁石の入れ替えは許可しない。
+        if (ConstructionRemoval.track(saved) && now.is(saved.getBlock())) {
+            return !plan.manual(pos) && salvage == (plan.part(pos) != null && plan.matches(level, pos));
+        }
         if (salvage) return plan.part(pos) != null && !plan.manual(pos) && plan.matches(level, pos)
                 && (saved == now || RecordedStructure.ordinaryMaterial(saved) && RecordedStructure.matches(saved, now));
         return !plan.manual(pos) && (saved == now || RecordedStructure.ordinaryMaterial(saved)
@@ -204,7 +208,8 @@ final class ConstructionClearance {
             pending.put(p, state);
             if (entry.contains("tower", Tag.TAG_LONG)) rememberTower(p, BlockPos.of(entry.getLong("tower")));
             // 旧セーブでも撤去対象に本体が残っていれば、仮設床で未形成になった塔を再確認する。
-            else if (state.is(Blueprints.controllerBlock(Blueprints.Kind.COOLING_TOWER))) rememberTower(p, p);
+            else if (state.is(Blueprints.controllerBlock(Blueprints.Kind.COOLING_TOWER))
+                    || state.is(Blueprints.controllerBlock(Blueprints.Kind.PARTICLE_ACCELERATOR))) rememberTower(p, p);
         }
         excluded = Math.clamp(tag.getInt("clearanceExcluded"), 0, 65536);
         if (excavating) queueShaft(plan);

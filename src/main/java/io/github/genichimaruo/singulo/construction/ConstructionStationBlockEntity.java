@@ -431,6 +431,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             status = Status.BLOCKED;
             return false;
         }
+        if (!acceleratorAccess(server)) return false;
         if (clearance.enabled() || mode == Mode.REPAIR) return true;
         // 今の段に置ける空きマスがあれば、別の障害物で全員を止めない。
         for (var row : plan.layers) {
@@ -443,6 +444,21 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             if (!ConstructionRemoval.eligible(server, obstacle, server.getBlockState(obstacle))) return true;
             problem = obstacle;
             status = Status.NEEDS_CLEAR;
+            return false;
+        }
+        return true;
+    }
+
+    /** 設置先だけでなく設計上の空間に残る加速器も見落とさない。手動の修復・解体は対象外。 */
+    private boolean acceleratorAccess(ServerLevel server) {
+        if (mode != Mode.BUILD) return true;
+        for (var pos : excavating() ? plan.excavationVolume() : plan.volume()) {
+            var state = server.getBlockState(pos);
+            if (!ConstructionRemoval.accelerator(state) || clearance.positions().contains(pos)
+                    || plan.part(pos) != null && plan.matches(server, pos)) continue;
+            problem = pos.immutable();
+            status = !plan.manual(pos) && ConstructionRemoval.eligible(server, pos, state)
+                    ? Status.NEEDS_CLEAR : Status.BLOCKED;
             return false;
         }
         return true;
@@ -690,6 +706,13 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         // 連続設置では現在の段だけを調べる。全段と外部収納は受取・段替え時と毎秒の再確認に限る。
         if (server.getGameTime() >= nextSurvey) {
             stock(server);
+            // 以前の版で対象外とされたまま保存された工事にも、勝手に撤去対象を足さない。
+            if (!demolishing && !acceleratorAccess(server)) {
+                steps.clear();
+                pickup.clear();
+                retry = nextSurvey;
+                return;
+            }
             // 旧セーブの未着工・未配属の現場も、範囲を承認しないまま待ち続けない。
             if (layer == 0 && crew.isEmpty() && floor.isEmpty() && !clearance.enabled() && !checkAccess(server)) {
                 running = false;
@@ -752,6 +775,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         steps.entrySet().removeIf(e -> e.getValue().action == Action.CLEAR
                 && !clearance.refresh(server, plan, e.getValue().target));
         if (clearance.size() == 0) {
+            // 選択後の差し替えなどで対象から外れた部品が残る間は建設に移行しない。
+            if (!acceleratorAccess(server)) return true;
             // 整地用の上階だけを片付け、最下段の仮設床をそのまま施工に使う。
             if (!switchScaffolds(server, plan.low.getY() - 1)) return true;
             clearanceDeck.reset();

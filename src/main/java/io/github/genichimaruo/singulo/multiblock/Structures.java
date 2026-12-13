@@ -99,6 +99,22 @@ public final class Structures {
         return result;
     }
 
+    /** 解体中の未形成な区間もたどる。境界の先を確認できない場合は撤去を許可しない。 */
+    @Nullable
+    public static Set<BlockPos> trackControllers(Level level, BlockPos start) {
+        var parts = connectedParts(level, start);
+        if (parts == null) return null;
+        var controllers = new HashSet<BlockPos>();
+        var block = Blueprints.controllerBlock(Blueprints.Kind.PARTICLE_ACCELERATOR);
+        for (var p : parts) {
+            for (var side : Direction.Plane.HORIZONTAL) {
+                var neighbor = p.relative(side);
+                if (level.getBlockState(neighbor).is(block)) controllers.add(neighbor);
+            }
+        }
+        return controllers;
+    }
+
     private static boolean hasOtherController(Level level, BoundingBox bounds, BlockPos self) {
         return !otherControllers(level, bounds, self).isEmpty();
     }
