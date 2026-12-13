@@ -59,6 +59,19 @@ final class WeaponTransparency {
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withSampler("JetColor").withSampler("JetDepth").build();
 
+    private static final RenderPipeline WEAPON_CLOUDS = RenderPipeline.builder()
+            .withLocation(Singulo.id("pipeline/weapon_clouds"))
+            .withVertexShader(Singulo.id("core/weapon_transparency"))
+            .withFragmentShader(Singulo.id("core/weapon_clouds"))
+            .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)
+            .withSampler("WeaponColor").withSampler("WeaponDepth")
+            .withSampler("BeforeClouds").withSampler("AfterClouds")
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
+            .withDepthStencilState(Optional.empty()).withCull(false).build();
+
+    private static TextureTarget beforeClouds;
+    private static TextureTarget afterClouds;
+    private static boolean composited;
     private static TextureTarget weapons;
     private static TextureTarget terrain;
     private static TextureTarget lensedWeapons;
@@ -68,6 +81,7 @@ final class WeaponTransparency {
 
     static void registerShaders(RegisterRenderPipelinesEvent event) {
         event.registerPipeline(COMPOSITE);
+        event.registerPipeline(WEAPON_CLOUDS);
         event.registerPipeline(RESOLVE_WEAPONS);
         event.registerPipeline(JET_PARTICLES);
         event.registerPipeline(JET_TERRAIN);
@@ -88,6 +102,10 @@ final class WeaponTransparency {
         if (weapons != null) weapons.destroyBuffers();
         if (terrain != null) terrain.destroyBuffers();
         if (lensedWeapons != null) lensedWeapons.destroyBuffers();
+        if (beforeClouds != null) beforeClouds.destroyBuffers();
+        if (afterClouds != null) afterClouds.destroyBuffers();
+        beforeClouds = afterClouds = null;
+        composited = false;
         lensedWeapons = null;
         captureTarget = null;
         weapons = null;
@@ -180,6 +198,37 @@ final class WeaponTransparency {
             pass.bindTexture("WeaponDepth", weapons.getDepthTextureView(), sampler);
             pass.bindTexture("TerrainColor", terrain.getColorTextureView(), sampler);
             pass.bindTexture("TerrainDepth", terrain.getDepthTextureView(), sampler);
+            pass.draw(0, 3);
+            composited = true;
+        }
+    }
+
+    static void beginCloudFrame() {
+        composited = false;
+    }
+
+    /** Separate Fabulous clouds already depth-sort; only repair the vanilla shared target. */
+    static void aroundClouds(RenderTarget target, Runnable draw) {
+        if (!composited || target != net.minecraft.client.Minecraft.getInstance().getMainRenderTarget()
+                || weapons == null || weapons.width != target.width || weapons.height != target.height
+                || target.getDepthTextureView() == null) {
+            draw.run();
+            return;
+        }
+        composited = false;
+        beforeClouds = sized(beforeClouds, target, "Singulo weapon cloud depth (before)");
+        beforeClouds.copyDepthFrom(target);
+        draw.run();
+        afterClouds = sized(afterClouds, target, "Singulo weapon cloud depth (after)");
+        afterClouds.copyDepthFrom(target);
+        var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+        try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                () -> "Singulo depth-ordered weapons over clouds", target.getColorTextureView(), OptionalInt.empty())) {
+            pass.setPipeline(WEAPON_CLOUDS);
+            pass.bindTexture("WeaponColor", weapons.getColorTextureView(), sampler);
+            pass.bindTexture("WeaponDepth", weapons.getDepthTextureView(), sampler);
+            pass.bindTexture("BeforeClouds", beforeClouds.getDepthTextureView(), sampler);
+            pass.bindTexture("AfterClouds", afterClouds.getDepthTextureView(), sampler);
             pass.draw(0, 3);
         }
     }

@@ -204,7 +204,7 @@ class Bill:
         if self.integer:
             take=min(q,self.stock[item]);q-=take;self.stock[item]-=take
         if q<=0:return
-        if item.startswith('singulo:blueprint_'):
+        if item.startswith('singulo:blueprint_') and item != 'singulo:blueprint_table':
             self.assets.add(item);return
         r=self.model.routes.get(item)
         if (item in NATURAL and item not in getattr(self.model, 'manufactured_loot', set())) or item.startswith('fluid:minecraft:') or r is None:

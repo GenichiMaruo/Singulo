@@ -11,6 +11,7 @@ import io.github.genichimaruo.singulo.generated.GeneratedContent.BlockDef;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.CatalystDeviceBlockEntity;
 import io.github.genichimaruo.singulo.machine.CosmicMuonCollectorBlockEntity;
+import io.github.genichimaruo.singulo.multiblock.StrangeMatterCollectorBlockEntity;
 import io.github.genichimaruo.singulo.machine.CryogenicTurbineBlockEntity;
 import io.github.genichimaruo.singulo.machine.DegenerateFurnaceBlockEntity;
 import io.github.genichimaruo.singulo.machine.InertialStabilizerBlockEntity;
@@ -178,6 +179,10 @@ public final class SinguloBlocks {
             "cosmic_muon_collector", registryId -> new SimpleMachineBlock<>(machineProperties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId)),
                     SinguloBlockEntities.COSMIC_MUON_COLLECTOR, CosmicMuonCollectorBlockEntity::new,
                     CosmicMuonCollectorBlockEntity::serverTick));
+    public static final DeferredBlock<SimpleMachineBlock<StrangeMatterCollectorBlockEntity>> STRANGE_MATTER_COLLECTOR = BLOCKS.register(
+            "strange_matter_collector", registryId -> new SimpleMachineBlock<>(machineProperties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId)),
+                    SinguloBlockEntities.STRANGE_MATTER_COLLECTOR, StrangeMatterCollectorBlockEntity::new,
+                    StrangeMatterCollectorBlockEntity::serverTick));
     public static final DeferredBlock<SimpleMachineBlock<QuantumHeatEngineBlockEntity>> QUANTUM_HEAT_ENGINE = BLOCKS.register(
             "quantum_heat_engine", registryId -> new SimpleMachineBlock<>(machineProperties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId)),
                     SinguloBlockEntities.QUANTUM_HEAT_ENGINE, QuantumHeatEngineBlockEntity::new, CatalystDeviceBlockEntity::serverTick));
@@ -521,6 +526,19 @@ public final class SinguloBlocks {
                     io.github.genichimaruo.singulo.gravity.GravityPanelBlock.Kind.ZERO));
     public static final DeferredBlock<io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlock> ZERO_GRAVITY_CONTROLLER = BLOCKS.register(
             "zero_gravity_controller", registryId -> new io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlock(machineProperties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId))));
+    public static final DeferredBlock<io.github.genichimaruo.singulo.construction.ConstructionStationBlock> CONSTRUCTION_STATION = BLOCKS.register(
+            "construction_station", registryId -> new io.github.genichimaruo.singulo.construction.ConstructionStationBlock(machineProperties().noOcclusion().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId))));
+    public static final DeferredBlock<io.github.genichimaruo.singulo.construction.ConstructionScannerBlock> CONSTRUCTION_SCANNER = BLOCKS.register(
+            "construction_scanner", registryId -> new io.github.genichimaruo.singulo.construction.ConstructionScannerBlock(machineProperties().noOcclusion().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId))));
+    public static final DeferredBlock<io.github.genichimaruo.singulo.construction.BlueprintTableBlock> BLUEPRINT_TABLE = BLOCKS.register(
+            "blueprint_table", registryId -> new io.github.genichimaruo.singulo.construction.BlueprintTableBlock(machineProperties().noOcclusion().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId))));
+    public static final DeferredBlock<io.github.genichimaruo.singulo.construction.ConstructionScaffoldBlock> CONSTRUCTION_SCAFFOLD = BLOCKS.register(
+            "construction_scaffold", registryId -> new io.github.genichimaruo.singulo.construction.ConstructionScaffoldBlock(
+                    net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().noOcclusion().noLootTable()
+                            .strength(0.3F).lightLevel(s -> 5).sound(net.minecraft.world.level.block.SoundType.AMETHYST)
+                            .isValidSpawn((s, l, p, t) -> false).isRedstoneConductor((s, l, p) -> false)
+                            .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)
+                            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId))));
     /** アンドロイド待機ドック（0.26.0。紐づけた護衛が手の空いたときに戻って、充電しながら待つ台）。 */
     public static final DeferredBlock<io.github.genichimaruo.singulo.android.StandbyDockBlock> STANDBY_DOCK = BLOCKS.register(
             "standby_dock", registryId -> new io.github.genichimaruo.singulo.android.StandbyDockBlock(machineProperties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId)).noOcclusion()));

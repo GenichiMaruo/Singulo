@@ -108,8 +108,8 @@ FLUIDS = {n for n, v in MOD.items() if v[2] == 'fluid'}
 STRUCTURES = {n for n, v in MOD.items() if v[2] == 'structure'}
 BLOCK_KINDS = ('variant', 'block', 'machine', 'part_block', 'part_glass', 'ruin_block', 'ruin_glass', 'container', 'gravity', 'deco', 'deco_glass', 'nature',
                'boss_block', 'genesis', 'lab')
-# World hazards have a block registration but no obtainable BlockItem.
-ITEMLESS_BLOCKS = {'strangelet', 'raid_hologram'}
+# World hazards and projected floors have no obtainable BlockItem.
+ITEMLESS_BLOCKS = {'strangelet', 'raid_hologram', 'construction_scaffold'}
 # アイテムはあるがクリエイティブタブに出さないもの（不安定なワームホールの口は取り出すとすぐ消え、対でないと使えない）
 TAB_EXCLUDED = {'unstable_wormhole_mouth'}
 CABLES = {'copper_wire': (200, 120, 70), 'superconducting_cable': (120, 200, 240), 'topological_wire': (190, 170, 255),
@@ -122,7 +122,8 @@ from raid_models import CUSTOM_BLOCKS as _RAID_CUSTOM  # noqa: E402
 from control_models import CUSTOM_BLOCKS as _CONTROL_CUSTOM  # noqa: E402
 from astro_models import CUSTOM_BLOCKS as _ASTRO_CUSTOM  # noqa: E402
 from infra_models import CUSTOM_BLOCKS as _INFRA_CUSTOM  # noqa: E402
-CUSTOM = CUSTOM | _RAID_CUSTOM | _CONTROL_CUSTOM | _ASTRO_CUSTOM | _INFRA_CUSTOM
+from construction_models import CUSTOM_BLOCKS as _CONSTRUCTION_CUSTOM  # noqa: E402
+CUSTOM = CUSTOM | _RAID_CUSTOM | _CONTROL_CUSTOM | _ASTRO_CUSTOM | _INFRA_CUSTOM | _CONSTRUCTION_CUSTOM
 CATALYST_MINUTES = {'ミュオン触媒': 20, 'BE凝縮触媒': 30, '時間結晶触媒': 45, 'シンギュラリティ・コア': 60}
 
 
@@ -137,7 +138,7 @@ def stage_of(name):
         if name == spent:
             return stage_of(cat)
     # レシピのないもの（封印コンテナからしか出ないものは、そのコンテナの鍵の段階）
-    return {'クリエイティブ用液体ゴミ箱': 6, '酸素': 1, '磁気単極子': 2, 'オーバークロック・チップ': 2, '重力ブーツ': 3, '触媒安定化剤': 4,
+    return {'仮設ホログラム足場': 3, 'クリエイティブ用液体ゴミ箱': 6, '酸素': 1, '磁気単極子': 2, 'オーバークロック・チップ': 2, '重力ブーツ': 3, '触媒安定化剤': 4,
             '次元ポケット': 5, '封印記録': 5, '隕鉄の原石': 2, '星屑': 2, '雷ガラス': 3, '高圧結晶': 3, '虚空の塵': 5,
             '隕石の溶融殻': 2, '隕鉄塊': 2, '星屑の結晶': 2, '隕石の核': 2, '雷ガラス塊': 3, '遺構の照明（琥珀）': 2, '遺構の照明（翠）': 3, '遺構の照明（菫）': 4,
             '遺構の照明（紅）': 5, '番人の投影核': 3, '縮退核': 4, '精密アクチュエーター': 4, '融合回路': 4, '携帯ジャマー': 4, '残響の断章': 5, '重力の断章': 5, '地平線の断章': 5,
@@ -585,6 +586,7 @@ UI_LANG = {
     'message.singulo.record_read': ('旧文明の記録「%s」を読んだ。ハンドブックの「旧文明の記録」から読み返せる', 'You read the ancient record "%s". Find it in the handbook'),
     'message.singulo.records_complete': ('旧文明の記録をすべて読み終えた', 'You have read every ancient record'),
     'message.singulo.strangelet_contained': ('ストレンジレットを磁気瓶に封じ込めた', 'Strangelet contained'),
+    'message.singulo.accelerator_controller_exists': ('リングに接する加速器コントローラーは内外合わせて1台だけにしてください', 'Use only one accelerator controller per ring, inside or out.'),
     'message.singulo.cryogenic_turbine.now_storage': (
         '極低温タービンは、液体窒素の蓄電装置に変わりました。冷却塔で液体窒素に詰めた電力の最大9割を取り戻します'
         '（冷却塔とつないで回しても電力は増えません）。第2段階の発電には、ミュオン触媒核融合炉を使ってください。',
@@ -891,7 +893,7 @@ UI_LANG = {
     'tooltip.singulo.manipulator.hint': ('左クリック長押しで操る　浮遊中に右クリック長押しでため、離して投げる', 'Hold attack to manipulate · Hold use to charge, release to throw'),
     'jei.singulo.multiblock': ('マルチブロック装置', 'Multiblock Structures'),
     'jei.singulo.mb.cooling_tower': ('■ 形: くびれた塔　高さ7〜15\n■ 速さ: 高さ÷5 倍\n■ 高さ10以上: 液体ヘリウム', '■ Shape: waisted tower, 7–15 high\n■ Speed: height ÷ 5\n■ 10+ high: liquid helium'),
-    'jei.singulo.mb.particle_accelerator': ('■ 形: 一辺8〜32の正方形の環\n■ 速さ: 一辺÷8 倍\n■ 副産物: 磁気単極子\n■ 危険: 大きな環で電力が減るとストレンジレットが出る', '■ Shape: square ring, side 8–32\n■ Speed: side ÷ 8\n■ By-product: magnetic monopoles\n■ Danger: strangelets when a large ring runs low on power'),
+    'jei.singulo.mb.particle_accelerator': ('■ 一辺8〜32の正方形の環に制御装置1台\n■ 速さは一辺÷8倍。副産物は磁気単極子\n■ 大型の環は低蓄電時に漏出の危険あり\n■ 外周の回収機で漏出を防ぎ、加工8回でストレンジ物質1個', '■ One controller per square ring, side 8–32\n■ Speed scales with side ÷ 8. May yield monopoles.\n■ Large rings can leak strangelets at low charge.\n■ An outer collector prevents leaks and yields one Strange Matter block every 8 runs.'),
     'jei.singulo.mb.degenerate_compactor': ('■ 形: 5×5×5 の閉じたプレス\n■ 起動: 電力をつなぐ', '■ Shape: closed 5×5×5 press\n■ Start: connect power'),
     'jei.singulo.mb.casimir_cavity': ('■ 形: 5×5×5 の真空容器\n■ 起動: 電力と触媒', '■ Shape: 5×5×5 vacuum vessel\n■ Start: power and a catalyst'),
     'jei.singulo.mb.degenerate_furnace': ('■ 形: 5×5×7 の閉じた炉\n■ 起動: 時間結晶触媒と燃料\n■ 燃料: 圧縮ブロックLv2\n■ 出力: 既定 5 MFE/t（BE凝縮触媒は25%）', '■ Shape: closed 5×5×7 furnace\n■ Start: time crystal catalyst and fuel\n■ Fuel: compressed block Lv2\n■ Output: 5 MFE/t by default (25% on BE catalysts)'),
@@ -985,6 +987,10 @@ UI_LANG = {
     'gui.singulo.device.halo.leak': ('隣のタンクへ毎秒送る', 'Pushes to tanks each second'),
     'gui.singulo.device.muon.altitude': ('高さ Y=%s', 'Altitude Y=%s'),
     'gui.singulo.device.muon.rate': ('収集の速さ %s%%', 'Rate %s%%'),
+    'gui.singulo.device.strange.linked': ('一辺%sブロックの加速器に接続', 'Connected to an accelerator with %s blocks per side'),
+    'gui.singulo.device.strange.unlinked': ('未接続。完成した加速器のリングの外側に接して置いてください', 'Not connected. Place the collector against the outside of a complete accelerator ring.'),
+    'gui.singulo.device.strange.progress': ('加工 %s / %s 回でストレンジ物質を1個回収', '%s / %s runs toward one Strange Matter block'),
+    'gui.singulo.device.strange.reserve': ('加工1回につき1台だけが数え、ほかは予備になります', 'Only one collector counts each run. The others serve as backups.'),
     'gui.singulo.device.muon.no_sky': ('空が見えない', 'No sky access'),
     'gui.singulo.device.muon.hint': ('Y=100で0、Y=200で最大', '0 at Y100, max at Y200'),
     'gui.singulo.device.detector.observe': ('観測', 'Observe'),
@@ -1891,11 +1897,11 @@ UI_LANG = {
 def lang_files():
     import cosmic_content, logistics_content, food_content, cover_content
     import decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content
-    import infra_content, imprinter_content
+    import infra_content, imprinter_content, construction_content
     ui = UI_LANG.copy()
     for module in (cosmic_content, logistics_content, food_content, cover_content,
                    decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content,
-                   infra_content, imprinter_content):
+                   infra_content, imprinter_content, construction_content):
         duplicates = ui.keys() & module.UI.keys()
         if duplicates:
             raise ValueError(f'{module.__name__}: 重複する翻訳キー: {sorted(duplicates)}')
@@ -1969,7 +1975,7 @@ def models():
     for name, (iid, _, kind) in MOD.items():
         if kind in ('structure', 'fluid'):
             continue
-        if kind in ('gravity', 'nature', 'boss_block', 'genesis', 'lab', 'variant'):
+        if kind in ('gravity', 'nature', 'boss_block', 'genesis', 'lab', 'variant') or iid in _CONSTRUCTION_CUSTOM:
             continue                                           # 重力パネル・受電器・自然物・ボス部屋の仕掛けは blocks_extra・blocks_extra4・blocks_extra5 が作る
         if kind in ('block', 'part_block', 'part_glass', 'ruin_block', 'ruin_glass', 'deco', 'deco_glass'):
             model = {'parent': 'minecraft:block/cube_all', 'textures': {'all': f'{MODID}:block/{iid}'}}
@@ -2007,7 +2013,8 @@ def models():
                 continue
             if iid in CUSTOM:
                 continue                                   # logistics_content.models が書く
-            st = stage_of(name)
+            # 回収機は段階4の装置だが、筐体は隣に並ぶ加速器コントローラーに揃える。
+            st = stage_of('加速器コントローラー' if iid == 'strange_matter_collector' else name)
             import shapes
             skin = CONTROLLER_SKINS.get(iid)
             for state in ('', '_on'):
@@ -2357,7 +2364,7 @@ def textures():
     # マルチブロックの部品
     glow = (150, 230, 255, 255)
     for n, (iid, _, kind) in MOD.items():
-        if kind not in ('part_block', 'part_glass'):
+        if kind not in ('part_block', 'part_glass') or iid in _CONSTRUCTION_CUSTOM:
             continue
         if kind == 'part_glass':
             im = Image.new('RGBA', (16, 16), (200, 230, 245, 40))
@@ -2508,6 +2515,8 @@ def art_textures():
     art16.save(art16.inner(), tb / 'machine_inner.png')
     for name, (iid, _, kind) in MOD.items():
         if kind == 'machine' and iid not in CABLES and iid not in CUSTOM:
+            if iid == 'strange_matter_collector':
+                continue  # accelerator_assets が専用の正面と捕集槽のアニメーションを生成する
             for on in (False, True):
                 sheet, frames = art16.machine_front(iid, stage_of(name), on)
                 path = tb / f'{iid}_front{"_on" if on else ""}.png'
@@ -2543,7 +2552,7 @@ def art_textures():
     art16.save(art16.boost_overlay(), tb / 'boost_overlay.png')
     write_json(tb / 'boost_overlay.png.mcmeta', {'animation': {'frametime': 5, 'interpolate': True}})
     for name, (iid, _, kind) in MOD.items():
-        if kind in ('part_block', 'part_glass'):
+        if kind in ('part_block', 'part_glass') and iid not in _CONSTRUCTION_CUSTOM:
             art16.save(art16.part_texture(iid), tb / f'{iid}.png')
             art.save(art.part_texture(iid), hb / f'{iid}.png')
         elif kind == 'block':
@@ -3491,6 +3500,8 @@ SOUNDS = {
     'nine_tails.death': ('boss/nine_tails_death', '九尾の狐火が散る', 'Nine Tails fades away', 48),
     'nine_tails.shield': ('boss/nine_tails_shield', '尾が盾に組まれる', 'Tails lock into a shield', 32),
     'nine_tails.shield_reflect': ('boss/nine_tails_shield_reflect', '盾の尾がはね返す', 'Tail shield deflects', 32),
+    # 設計図台（0.28.0）: 機種と寸法を書き込んだ時。ボタンのクリック音の代わり
+    'blueprint_table.write': ('construction/blueprint_write', '設計図が書き込まれる', 'Blueprint written', 16),
 }
 # 同じ音源を使う装置にも、機構の重さに応じた回転数と音量を持たせる。
 SOUND_PLAYBACK = {
@@ -3926,6 +3937,10 @@ def tags():
                        # 事象の地平線倉庫: しまっている物と個数
                        'horizon_vault': [f'{MODID}:vault_item', f'{MODID}:vault_count'],
                        'fluid_pump': ['minecraft:block_entity_data'],
+                       'construction_station': ['minecraft:block_entity_data'],
+                       'construction_scanner': ['minecraft:block_entity_data'],
+                       'blueprint_table': ['minecraft:block_entity_data'],
+                       'strange_matter_collector': ['minecraft:block_entity_data'],
                        'zero_gravity_controller': ['minecraft:block_entity_data'],
                        'wormhole_mouth': [f'{MODID}:wormhole']}
     for n, (iid, _, kind) in MOD.items():
@@ -4360,7 +4375,7 @@ TAB_GROUPS = [
     ]),
     ('加工機', [
         'kiln', 'compressor', 'electrolyzer', 'peltier_cooler',
-        'archive_terminal', 'catalytic_reactor', 'precision_assembler', 'cosmic_muon_collector',
+        'archive_terminal', 'catalytic_reactor', 'precision_assembler', 'cosmic_muon_collector', 'strange_matter_collector',
         'entanglement_synthesizer', 'laser_cooler', 'echo_resonator', 'time_crystal_incubator',
         'singularity_encapsulator',
     ]),
@@ -4370,7 +4385,7 @@ TAB_GROUPS = [
     ]),
     # コントローラー（核）ごとに、その部材と専用の品を続けて置く
     ('マルチブロック', [
-        'multiblock_port', 'collapsar_lining',
+        'multiblock_port', 'collapsar_lining', 'construction_station', 'blueprint_table', 'construction_scanner', 'construction_blueprint',
         'cooling_tower_controller', 'cooling_tower_base', 'cooling_tower_casing', 'cooling_tower_glass',
         'cooling_tower_coolant_band', 'cooling_tower_rim', 'cooling_tower_grate', 'cooling_tower_heat_exchange_core',
         'empty_coolant_cartridge', 'coolant_cartridge', 'helium_cartridge',
@@ -4896,7 +4911,7 @@ GLASS_PARTS = {iid for _, (iid, _, kind) in MOD.items() if kind in ('part_glass'
 
 
 # 空のスロットに描く、入れる物のグレーの影（textures/gui/ghost/<id>.png）
-GHOSTS = {'collapsar_parallel_cassette': 'item', 'singularity_seed': 'item', 'mass_pellet': 'item', 'jet_collector': 'item', 'hawking_collector': 'item',
+GHOSTS = {'construction_blueprint': 'item', 'collapsar_parallel_cassette': 'item', 'singularity_seed': 'item', 'mass_pellet': 'item', 'jet_collector': 'item', 'hawking_collector': 'item',
           'ergosphere_ring': 'item', 'exotic_matter': 'item', 'shield_permit': 'item', 'compressed_block_2': 'block'}
 
 
@@ -5003,6 +5018,8 @@ def main():
     astro_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 銀河ホロ投影台・天文観測所（0.26.0）
     import infra_models
     infra_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 重力リフトほか（0.26.0）
+    import construction_models
+    construction_models.models(write_json, ASSETS)
     import cover_content
     cover_content.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})
     import building_variants

@@ -3,7 +3,10 @@ package io.github.genichimaruo.singulo.multiblock;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
@@ -260,6 +263,43 @@ public final class Blueprints {
                 || block == SinguloBlocks.REACTOR_MASS_ALARM.get();
     }
 
+    /** 部品から、その部品を使う機械のコントローラーまでの水平距離の最大（チェビシェフ距離）。 */
+    private static Map<Block, Integer> partReach;
+
+    /** 設計図に現れない部品は、探索範囲いっぱいを持ち主の候補とみなす。 */
+    public static int partReach(Block block) {
+        var reach = partReach;
+        if (reach == null) {
+            var found = new java.util.HashMap<Block, Integer>();
+            for (Kind k : Kind.values()) {
+                if (k == Kind.GENESIS_ENGINE) {
+                    continue;   // isPartBlock と同じく、創世炉の枠と柱は部品として扱わない
+                }
+                for (int size : k.sizes()) {
+                    for (Map.Entry<BlockPos, BlockState> e : layout(k, BlockPos.ZERO, Direction.NORTH, size).entrySet()) {
+                        Block b = e.getValue().getBlock();
+                        if (e.getValue().isAir() || kindOf(b) != null) {
+                            continue;
+                        }
+                        BlockPos p = e.getKey();
+                        found.merge(b, Math.max(Math.abs(p.getX()), Math.abs(p.getZ())), Math::max);
+                    }
+                }
+            }
+            partReach = reach = Map.copyOf(found);
+        }
+        return Math.min(SEARCH, reach.getOrDefault(block, SEARCH));
+    }
+
+    /**
+     * 部品 part を含みうるコントローラーのチャンクがすべて読み込まれているか。
+     * 未読込のチャンクは {@link #controllersOf} が飛ばすので、使用中の機械の部品を持ち主のない部品と取り違える。
+     */
+    public static boolean controllersLoaded(net.minecraft.world.level.Level level, BlockPos part, Block block) {
+        int reach = partReach(block);
+        return level.hasChunksAt(part.offset(-reach, 0, -reach), part.offset(reach, 0, reach));
+    }
+
     /**
      * 画面を開いたままでいられる、コントローラーからの距離（ブロック）。
      * どの部品を右クリックしても画面が開くので、ふつうの 8 ブロックに構造物の大きさを足す。
@@ -294,18 +334,22 @@ public final class Blueprints {
      */
     @Nullable
     public static BlockPos controllerOf(net.minecraft.world.level.Level level, BlockPos part) {
+        return controllersOf(level, part).stream().min(Comparator.comparingDouble(part::distSqr)).orElse(null);
+    }
+
+    /** 画面は最寄りの1台を使うが、撤去時には同じ部品を使うほかの機械も保護する。 */
+    public static List<BlockPos> controllersOf(net.minecraft.world.level.Level level, BlockPos part) {
         if (!isPartBlock(level.getBlockState(part).getBlock())) {
-            return null;
+            return List.of();
         }
         // 搬入出ポートは、つながっているコントローラーがわかっている（クライアントにも同期している）
         if (level.getBlockEntity(part) instanceof PortBlockEntity port && port.controllerPos() != null) {
             BlockPos c = port.controllerPos();
-            if (!level.isLoaded(c)) return null;
+            if (!level.isLoaded(c)) return List.of();
             Kind kind = kindOf(level.getBlockState(c).getBlock());
-            return kind != null && formedSize(level, c, kind) > 0 ? c : null;
+            return kind != null && formedSize(level, c, kind) > 0 ? List.of(c) : List.of();
         }
-        BlockPos best = null;
-        double bestDist = Double.MAX_VALUE;
+        var controllers = new ArrayList<BlockPos>();
         int minCx = (part.getX() - SEARCH) >> 4, maxCx = (part.getX() + SEARCH) >> 4;
         int minCz = (part.getZ() - SEARCH) >> 4, maxCz = (part.getZ() + SEARCH) >> 4;
         for (int cx = minCx; cx <= maxCx; cx++) {
@@ -322,15 +366,11 @@ public final class Blueprints {
                     if (kind == null) {
                         continue;
                     }
-                    double d = c.distSqr(part);
-                    if (d < bestDist && contains(level, c, kind, part)) {
-                        best = c.immutable();
-                        bestDist = d;
-                    }
+                    if (contains(level, c, kind, part)) controllers.add(c.immutable());
                 }
             }
         }
-        return best;
+        return controllers;
     }
 
     private static boolean contains(net.minecraft.world.level.Level level, BlockPos c, Kind kind, BlockPos part) {

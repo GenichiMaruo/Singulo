@@ -1279,6 +1279,31 @@ for _name, _shape in _infra_shaped.items():
 from imprinter_content import recipes as _imprinter_recipes
 _imprinter_recipes(R, {})
 
+# 0.28.0 アンドロイドのマルチブロック建設
+from construction_content import recipes as _construction_recipes
+_construction_shaped = {}
+_construction_recipes(R, _construction_shaped)
+for _name, _shape in _construction_shaped.items():
+    _rows, _key = _shape
+    assert {mat: sum(row.count(ch) for row in _rows) for ch, mat in _key.items()} == RECIPES[_name]['inputs'], _name
+    SHAPED[_name] = _shape
+    RECIPES[_name]['shape'] = _shape
+
+# 0.28.0 加速器の外周に付ける回収機。磁石をコイルで挟み、窓の中央に縮退前駆体を収める。
+_collector = 'ストレンジ物質回収機'
+_rows = ('OMO', 'GDG', 'PFP')
+_key = {'O': '超伝導コイル', 'M': '収束磁石', 'G': 'ガラス', 'D': '縮退前駆体', 'P': 'ニホニウム板', 'F': 'ニホニウム筐体'}
+R(_collector, 4, '作業台', {mat: sum(row.count(ch) for row in _rows) for ch, mat in _key.items()},
+  cat='machine', note='粒子加速器の外周に取り付けると、加工8回につきストレンジ物質を1個回収する')
+SHAPED[_collector] = RECIPES[_collector]['shape'] = (_rows, _key)
+
+# 設計図台。ガラスの製図面を鋼板で挟み、信号線と演算部をフレームで支える。
+_rows = ('SGS', 'RQR', ' F ')
+_key = {'S': '鋼板', 'G': 'ガラス', 'R': 'レッドストーン', 'Q': '量子演算モジュール', 'F': '基礎フレーム'}
+R('設計図台', 3, '作業台', {mat: sum(row.count(ch) for row in _rows) for ch, mat in _key.items()},
+  cat='machine', note='所持品のコントローラーを選び、機械の種類とサイズを設計図に登録する')
+SHAPED['設計図台'] = RECIPES['設計図台']['shape'] = (_rows, _key)
+
 # Apply saved boards after all content modules and optional recipes are registered.
 from assembly_shapes import load_edits
 load_edits(RECIPES)
