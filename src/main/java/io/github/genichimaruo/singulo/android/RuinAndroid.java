@@ -4547,8 +4547,9 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     /** 待機ドックへ戻ってよいか: 持ち場で待つ護衛で、戦っていない・仕事がない・充電や修理に戻っていない・最近打たれていない。 */
     boolean standbyFree() {
+        // 夜の立ち寝は GuardGoal.stop() で解除する。ここで眠りを除外すると、有効なドックがあっても朝まで起きられない。
         return standbyDock != null && guard && printed() && active() && mode == MODE_GUARD && getTarget() == null && !busy()
-                && state() == STATE_IDLE && !napping() && standbyCooldown <= 0 && tickCount - getLastHurtByMobTimestamp() > 100;
+                && state() == STATE_IDLE && standbyCooldown <= 0 && tickCount - getLastHurtByMobTimestamp() > 100;
     }
 
     /** 紐づけたドック（読み込まれていて、この体と紐づいていて、持ち場の範囲にある。ドックが壊された・ほかの体と紐づけ直されたら紐づけを消す）。 */
