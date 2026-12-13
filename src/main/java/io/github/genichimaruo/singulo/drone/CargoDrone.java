@@ -484,7 +484,8 @@ public class CargoDrone extends Mob {
             Vec3 dock = Vec3.atBottomCenterOf(target.above());
             boolean there = flyTo(level, dock, true);
             // 位相透過で道中の壁を抜けても、荷物を渡す場所は空いている必要がある。
-            if (there ? !DroneRoute.clearAt(level, dock) : route == null) {
+            // 道中の障害で経路を捨てた直後や部分経路の継ぎ目は探し直しを待つ。探索自体が失敗した場合だけ中止。
+            if (there ? !DroneRoute.clearAt(level, dock) : diagnosticStuck()) {
                 lift.abort(net, level.getGameTime());
                 return;
             }

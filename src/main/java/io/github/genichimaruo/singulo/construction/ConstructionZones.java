@@ -39,6 +39,7 @@ final class ConstructionZones {
         this.material = material;
         crew = List.copyOf(workers);
         for (var id : crew) routes.put(id, new ArrayList<>());
+        if (crew.isEmpty()) return; // 担当がいなければ分担しない（等分の割り算をしない）。
         boolean ring = plan.kind == Blueprints.Kind.PARTICLE_ACCELERATOR;
         int extra = 0;
         for (var layer : plan.layers) {

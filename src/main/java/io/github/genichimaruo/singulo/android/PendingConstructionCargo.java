@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -32,8 +33,9 @@ public final class PendingConstructionCargo extends SavedData {
     }
 
     /** 出庫後に行き先を失った現物を預かる。元のスタックは変更しない。 */
-    public void keep(UUID owner, ItemStack stack) {
-        if (stack.isEmpty()) return;
+    public void keep(@Nullable UUID owner, ItemStack stack) {
+        // 持ち主の記録が壊れた設備からは受け取らない。null を預かるとワールド保存が失敗する。
+        if (owner == null || stack.isEmpty()) return;
         List<ItemStack> cargo = pending.computeIfAbsent(owner, id -> new ArrayList<>());
         ItemStack rest = stack.copy();
         while (!rest.isEmpty()) cargo.add(rest.split(rest.getMaxStackSize()));

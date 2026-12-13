@@ -414,12 +414,15 @@ final class AndroidConstructionGoal extends Goal {
     }
 
     private void beginFlight(ConstructionStationBlockEntity builder) {
-        clearanceShaft = builder.shaft();
+        var shaft = builder.shaft();
+        clearanceShaft = shaft;
+        floor = shaft.getY();
+        android.getNavigation().stop();
+        // 着地中は毎 tick 呼ばれる。飛行を続ける間は停滞の計測を引き継ぎ、帰路が塞がれたと判断できるようにする。
+        if (clearing) return;
         clearing = true;
         lastProgress = null;
         stalled = 0;
-        floor = clearanceShaft.getY();
-        android.getNavigation().stop();
     }
 
     private boolean approachClearance(ConstructionStationBlockEntity builder, BlockPos stand) {

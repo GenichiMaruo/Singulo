@@ -159,7 +159,8 @@ final class ConstructionClearance {
 
     boolean refresh(ServerLevel level, ConstructionPlan plan, BlockPos pos) {
         var saved = pending.get(pos);
-        if (saved == null) return false;
+        // 未読み込みのマスは同期読み込みせず、予約だけを見送る。撤去対象からは外さない。
+        if (saved == null || !level.isLoaded(pos)) return false;
         var now = level.getBlockState(pos);
         if (unchanged(level, plan, pos, saved, now)) {
             if (saved != now) pending.put(pos, now);

@@ -269,7 +269,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
 
     boolean transformBlueprint(ItemStack changed) {
         if (!(level instanceof ServerLevel server) || running || status == Status.FINISHED || !prepare()
-                || !changed.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get()) || changed.getCount() != 1) return false;
+                || !changed.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get()) || changed.getCount() != 1
+                || ConstructionBlueprintItem.isBlank(changed)) return false;
         int previous = offset;
         inventory.setStackInSlot(0, changed);
         offset = previous;
@@ -284,13 +285,16 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         clearanceDisabled = false;
         plan = null;
         status = Status.READY;
-        preview();
+        boolean ready = preview();
         done = layer = 0;
         missing.clear();
         problem = null;
         refreshStorage = 0;
-        if (plan.loaded(server)) stock(server);
-        checkAccess(server);
+        if (!ready) status = Status.IDLE;
+        else {
+            if (plan.loaded(server)) stock(server);
+            checkAccess(server);
+        }
         setChanged();
         syncVisual(server);
     }
@@ -915,11 +919,16 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         for (var side : Direction.values()) {
             if (side == Direction.DOWN) continue;
             var q = p.relative(side);
-            if (server.isEmptyBlock(q) && server.isEmptyBlock(q.above())) return true;
-            if (p.getY() > clearanceFeet() && side != Direction.UP
-                    && server.isEmptyBlock(q) && server.isEmptyBlock(q.below())) return true;
+            if (!loadedAir(server, q)) continue;
+            if (loadedAir(server, q.above())) return true;
+            if (p.getY() > clearanceFeet() && side != Direction.UP && loadedAir(server, q.below())) return true;
         }
         return false;
+    }
+
+    /** 未読み込みのチャンクを同期読み込みせず、足場候補から外す。 */
+    private static boolean loadedAir(ServerLevel server, BlockPos pos) {
+        return server.isLoaded(pos) && server.isEmptyBlock(pos);
     }
 
     private void prune(ServerLevel server) {
@@ -1069,8 +1078,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             if (!running || transitioning || isRemoved()) return;
         }
         for (var id : loads.keySet()) {
-            if (working(id)) continue;
-            var worker = (RuinAndroid) server.getEntity(id);
+            // 出庫イベント内で機体が消えたり、チャンクごと読み込み外へ出たりする場合がある。
+            if (working(id) || !(server.getEntity(id) instanceof RuinAndroid worker)) continue;
             var current = worker.blockPosition();
             // 次の作業を現場で待てるなら、受取口まで引き返さない。
             if (atSite(current) && !atDoor(worker) && !busy.contains(current) && !open.contains(current)
@@ -1110,8 +1119,10 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         queue.addAll(loads.keySet());
         var waiting = new ArrayList<RuinAndroid>();
         for (var id : queue) {
-            if (!working(id) && server.getGameTime() >= nextPickup.getOrDefault(id, 0L)
-                    && (loads.get(id).isEmpty() || needSupply.contains(id))
+            // 待ち列には今回読み込めなかった機体も残る。手荷物を数えた機体だけを呼ぶ。
+            var load = loads.get(id);
+            if (load != null && !working(id) && server.getGameTime() >= nextPickup.getOrDefault(id, 0L)
+                    && (load.isEmpty() || needSupply.contains(id))
                     && server.getEntity(id) instanceof RuinAndroid worker) waiting.add(worker);
         }
         if (waiting.isEmpty() && !airlift.inFlight()) return;
@@ -1409,7 +1420,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 : step.target.getY() < clearanceFeet() || step.stand.getY() < clearanceFeet()) return false;
         // 直下からの掘削は昇降口に限る。通常の段では隣、真上、目の高さだけを許可。
         var face = step.stand.getY() < step.target.getY() ? step.stand.above() : step.stand;
-        if (face.distManhattan(step.target) != 1 || entrance == null && face.getY() < step.target.getY()) return false;
+        if (face.distManhattan(step.target) != 1 || entrance == null && face.getY() < step.target.getY()
+                || !server.isLoaded(step.target)) return false;
         if (!clearance.refresh(server, plan, step.target)) {
             setChanged();
             reschedule = true;
@@ -1472,7 +1484,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 > (step.action == Action.PLACE ? 0.12 * 0.12 : 0.6 * 0.6)) return;
         UUID id = worker.getUUID();
         if (step.action == Action.CLEAR) {
-            if (!demolishing || energy.getEnergyStored() < COST || transitioning || !clearance.refresh(server, plan, step.target)) {
+            if (!demolishing || energy.getEnergyStored() < COST || transitioning || !server.isLoaded(step.target)
+                    || !clearance.refresh(server, plan, step.target)) {
                 discardStep(id);
                 reschedule = true;
                 return;
@@ -1492,12 +1505,14 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 energy.consume(COST);
                 nextSurvey = refreshStorage = 0;
                 failures.remove(step.target);
-            } else if (result == ConstructionRemoval.Result.FULL) {
-                waitForOutput(server, step.target, old);
-            } else {
-                status = result == ConstructionRemoval.Result.PROTECTED ? Status.PROTECTED : Status.BLOCKED;
-                problem = step.target;
-                failures.put(step.target, new Failure(status, server.getGameTime() + 20));
+            } else if (running && !transitioning && !paused && !isRemoved()) {
+                // 撤去イベント内で中止・休止・段替えに移った場合は、帰還の表示や片付けを障害で上書きしない。
+                if (result == ConstructionRemoval.Result.FULL) waitForOutput(server, step.target, old);
+                else {
+                    status = result == ConstructionRemoval.Result.PROTECTED ? Status.PROTECTED : Status.BLOCKED;
+                    problem = step.target;
+                    failures.put(step.target, new Failure(status, server.getGameTime() + 20));
+                }
             }
             reschedule = true;
             setChanged();
@@ -1544,6 +1559,9 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                     if (!requested.getAsBoolean()) return;
                 }
             }
+            // 現物を渡し切ったら運賃の記録も終える。水没マスの手動設置などで材料が変わった設置先を
+            // 残すと、次の荷を飛ばさずに上の段で受け取れてしまう。一時停止で返品した場合は運賃を再利用する。
+            if (requested.getAsBoolean() && flightCargo.empty()) freight.clear();
             supplied = !freight.isEmpty();
             refreshStorage = nextSurvey = 0;
             reschedule = true;
@@ -1970,7 +1988,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             var feet = e.getBoundingBox().move(0, -0.05, 0);
             for (var pos : BlockPos.betweenClosed(BlockPos.containing(feet.minX, feet.minY, feet.minZ),
                     BlockPos.containing(feet.maxX, feet.minY, feet.maxZ))) {
-                if (!keepFloor(pos, keepY) && floor.contains(pos)
+                if (!keepFloor(pos, keepY) && floor.contains(pos) && server.isLoaded(pos)
                         && server.getBlockState(pos).is(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get())) {
                     return blocked(pos.immutable(), Status.BLOCKED);
                 }
