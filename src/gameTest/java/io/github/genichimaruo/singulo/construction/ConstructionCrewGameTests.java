@@ -20,6 +20,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -41,9 +42,11 @@ public final class ConstructionCrewGameTests {
         h.assertTrue(be.crewLimit() == limit, "Wrong crew limit " + be.crewLimit());
     }
 
-    /** 一時停止中に増員できるよう最低8体を用意し、2段ちょうどの資材を隣の箱に入れる。 */
-    private static Site start(GameTestHelper h, int limit, int width, int depth) {
-        var station = new BlockPos(20, 1, 7);
+    private static final BlockPos STATION = new BlockPos(20, 1, 7);
+
+    /** 一時停止中に増員できるよう最低8体を用意する。 */
+    private static List<RuinAndroid> prepareCrew(GameTestHelper h, int limit) {
+        var station = STATION;
         for (var p : BlockPos.betweenClosed(4, 0, 0, 36, 0, 19)) h.setBlock(p, Blocks.STONE);
         h.setBlock(station, SinguloBlocks.CONSTRUCTION_STATION.get().defaultBlockState()
                 .setValue(ConstructionStationBlock.FACING, Direction.NORTH));
@@ -59,6 +62,13 @@ public final class ConstructionCrewGameTests {
             worker.moveTo(Vec3.atBottomCenterOf(h.absolutePos(dock.south())), 0, 0);
             crew.add(worker);
         }
+        return crew;
+    }
+
+    private static Site start(GameTestHelper h, int limit, int width, int depth) {
+        var station = STATION;
+        var crew = prepareCrew(h, limit);
+        ConstructionStationBlockEntity be = h.getBlockEntity(station);
         var blocks = new LinkedHashMap<BlockPos, BlockState>();
         for (var p : BlockPos.betweenClosed(0, 0, 0, width - 1, 0, depth - 1)) {
             blocks.put(p.immutable(), Blocks.STONE_BRICKS.defaultBlockState());
@@ -96,6 +106,45 @@ public final class ConstructionCrewGameTests {
         for (int i = 1; i < be.inventory().getSlots(); i++) {
             h.assertTrue(be.inventory().getStackInSlot(i).isEmpty(), "Duplicate materials in station");
         }
+    }
+
+    @GameTest(template = "accelerator", batch = "construction_tight_crew", timeoutTicks = 2000)
+    public static void fullCrewReturnsWhenOnlyTheRimCanLift(GameTestHelper h) {
+        wireDeck(h, false);
+    }
+
+    /** 既設基礎の上に2×6の床と配線。最終段の昇降先は外周20マスだけ。 */
+    private static void wireDeck(GameTestHelper h, boolean preload) {
+        var crew = prepareCrew(h, 24);
+        ConstructionStationBlockEntity be = h.getBlockEntity(STATION);
+        var blocks = new LinkedHashMap<BlockPos, BlockState>();
+        for (var p : BlockPos.betweenClosed(0, 0, 0, 1, 0, 5)) {
+            blocks.put(p.immutable(), Blocks.STONE.defaultBlockState());
+            blocks.put(p.above(), Blocks.STONE_BRICKS.defaultBlockState());
+            blocks.put(p.above(2), Blocks.REDSTONE_WIRE.defaultBlockState());
+        }
+        var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+        card.set(SinguloComponents.CONSTRUCTION_KIND.get(), "recorded");
+        card.set(SinguloComponents.CONSTRUCTION_RECORD.get(), new RecordedStructure(2, 3, 6, Direction.SOUTH, blocks));
+        var plan = new ConstructionPlan(be.getBlockPos(), Direction.SOUTH, card);
+        for (var p : plan.parts(0)) h.getLevel().setBlockAndUpdate(p, plan.part(p));
+        be.inventory().setStackInSlot(0, card);
+        be.inventory().setStackInSlot(1, new ItemStack(Blocks.STONE_BRICKS, 12));
+        var wire = new ItemStack(Items.REDSTONE, 12);
+        if (preload) be.inventory().setStackInSlot(2, wire);
+        be.energy().setEnergy(100_000);
+        h.assertTrue(be.start(), "Could not start wiring site");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.value(4) == 24 && be.layer() == 2,
+                        "Stalled on lower floor at " + be.value(5) + " parts: " + be.status()))
+                .thenExecute(() -> {
+                    if (!preload) be.inventory().setStackInSlot(2, wire);
+                }).thenWaitUntil(() -> h.assertTrue(be.status() == Status.FINISHED, "Return stuck: " + be.status()))
+                .thenExecute(() -> h.assertTrue(crew.stream().allMatch(a -> a.constructionStation() == null
+                        && a.inventory().countItem(Items.STONE_BRICKS) == 0 && a.inventory().countItem(Items.REDSTONE) == 0)
+                        && be.inventory().getStackInSlot(1).isEmpty()
+                        && be.inventory().getStackInSlot(2).isEmpty()
+                        && plan.parts(2).stream().allMatch(p -> plan.matches(h.getLevel(), p)),
+                        "Failed to complete wiring or release the crew")).thenSucceed();
     }
 
     @GameTest(template = "accelerator", batch = "construction_crew", timeoutTicks = 1000)

@@ -1879,8 +1879,30 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     /** 作業中の機体は足場の上で1段だけ浮く。現場外の機体には従来の昇降路を残す。 */
     private boolean riseTogether(ServerLevel server) {
         if (!restoring.isEmpty()) return false;
+        if (steps.values().stream().anyMatch(step -> step.action == Action.RETURN)) return false;
         boolean ready = true;
         Set<BlockPos> exits = null;
+        // 配線・水面などの完成後は図面の面積よりも昇降できるマスが少ない。
+        // 誰かを浮かせる前に、通路に近い機体から1体ずつ地上へ退避させる。
+        if (steps.isEmpty() && crew.size() > 1) {
+            var upstairs = new ArrayList<RuinAndroid>();
+            for (var id : crew) {
+                if (server.getEntity(id) instanceof RuinAndroid worker && onRisingFloor(worker)) upstairs.add(worker);
+            }
+            if (upstairs.size() > 1) {
+                exits = connectedFloor(p -> canRise(server, p));
+                if (!exits.isEmpty() && upstairs.size() > exits.size()) {
+                    var entry = landing();
+                    var first = upstairs.stream().min(java.util.Comparator.comparingDouble(
+                            a -> a.blockPosition().distSqr(entry))).orElseThrow();
+                    var id = first.getUUID();
+                    var spot = parkingSpot(server, id);
+                    if (spot == null) return blocked(plan.approach, Status.BLOCKED);
+                    steps.put(id, new Instruction(Action.RETURN, spot, worldPosition));
+                    return false;
+                }
+            }
+        }
         var claimed = new HashSet<BlockPos>();
         for (var s : steps.values()) if (s.action == Action.RISE) claimed.add(s.target);
         for (var id : crew) {

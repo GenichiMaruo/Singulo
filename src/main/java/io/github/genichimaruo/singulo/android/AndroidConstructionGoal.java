@@ -641,6 +641,8 @@ final class AndroidConstructionGoal extends Goal {
         BlockPos landing = builder.landing();
         // 足場のない中段の上に取り残され、地上へ歩けない場合だけ、同じ高さの昇降路へ戻る。
         if (!riding && floor == ground && android.onGround() && android.getY() > ground + 0.5
+                // 反対側の退避先へステーションを乗り越えている最中に、昇降口へ引き戻さない。
+                && !(dest == ground && android.blockPosition().below().equals(station))
                 && android.getY() < landing.getY() - 0.5 && travel >= 20 && travel % 10 == 0
                 && (android.getNavigation().isDone() || travel >= 60)) {
             Vec3 across = Vec3.atBottomCenterOf(base).subtract(android.position()).multiply(1, 0, 1);
