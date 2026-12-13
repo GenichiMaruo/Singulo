@@ -323,7 +323,23 @@ public final class ConstructionRecordingGameTests {
                     "Charged for the existing plank or missing placement");
             h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, io.github.genichimaruo.singulo.test.harness.TestFixtures.bounds(h)).isEmpty(), "Dropped building parts");
             h.assertTrue(saved.equals(ConstructionBlueprintItem.recording(inventory.getStackInSlot(0))), "Consumed the blueprint");
-        }).thenSucceed();
+            h.assertTrue(be.value(5) == plan.total && be.value(6) == plan.total, "Wrong progress before reload");
+            be.load(be.saveWithoutMetadata());
+        }).thenWaitUntil(() -> h.assertTrue(!be.active() && be.status() == ConstructionStationBlockEntity.Status.FINISHED
+                && be.value(5) == plan.total && be.value(6) == plan.total, "Completed progress was lost on reload"))
+                .thenExecute(() -> {
+                    h.assertTrue(plan.drawing().keySet().stream().allMatch(pos -> plan.matches(level, pos))
+                            && be.energy().getEnergyStored() == ENERGY - 17 * ConstructionStationBlockEntity.COST,
+                            "Loading finished progress changed the world or energy");
+                    for (int i = 1; i < inventory.getSlots(); i++) {
+                        h.assertTrue(inventory.getStackInSlot(i).isEmpty(), "Reload duplicated materials");
+                    }
+                    level.setBlockAndUpdate(stair, Blocks.AIR.defaultBlockState());
+                    be.load(be.saveWithoutMetadata());
+                }).thenWaitUntil(() -> h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.FINISHED
+                        && be.value(5) == plan.total - 1 && be.value(6) == plan.total && level.isEmptyBlock(stair),
+                        "Reload counted the removed stair as present")).thenExecute(() ->
+                        level.setBlockAndUpdate(stair, plan.part(stair))).thenSucceed();
     }
 
     @GameTest(template = "huge", batch = "construction_recording")

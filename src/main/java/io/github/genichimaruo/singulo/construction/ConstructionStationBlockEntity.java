@@ -120,6 +120,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 removalTotal = 0;
                 report = List.of();
                 done = 0;
+                restoreFinishedProgress = false;
                 missing.clear();
                 problem = null;
                 status = Status.IDLE;
@@ -142,6 +143,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     private ConstructionPlan plan;
     @Nullable private AABB syncedBounds;
     private int layer, height, done, offset;
+    private boolean restoreFinishedProgress;
     private ConstructionZones zones;
     private boolean reschedule;
     private boolean running, canceling, transitioning, pausing, paused, dismantling;
@@ -212,6 +214,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     public boolean selectMode(Mode next) {
         if (running || !(level instanceof ServerLevel server) || !prepare() || !plan.loaded(server)
                 || !server.isInWorldBounds(plan.low) || !server.isInWorldBounds(plan.high)) return false;
+        restoreFinishedProgress = false;
         clearance.reset();
         mode = next;
         clearanceDisabled = !ConstructionSettings.clearByDefault();
@@ -580,6 +583,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     }
 
     private boolean startWork(ServerLevel server) {
+        restoreFinishedProgress = false;
         zones = null;
         measuredFrom = server.getGameTime();
         operations = 0;
@@ -711,9 +715,16 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         if (!reschedule && server.getGameTime() % 5 != 0) return;
         reschedule = false;
         if (!preview()) {
+            restoreFinishedProgress = false;
             if (running) dismantle(server);
         } else if (!running || paused) {
-            if (status != Status.FINISHED && (status == Status.IDLE || server.getGameTime() % 20 == 0)) {
+            if (status == Status.FINISHED) {
+                if (restoreFinishedProgress && plan.loaded(server)) {
+                    // 保存上の「完了」には解体も含まれるため、現場で設計図に一致する部材だけを数える。
+                    done = (int) plan.layers.stream().flatMap(List::stream).filter(p -> plan.matches(server, p)).count();
+                    restoreFinishedProgress = false;
+                }
+            } else if (status == Status.IDLE || server.getGameTime() % 20 == 0) {
                 status = paused ? Status.PAUSED : Status.READY;
                 if (plan.loaded(server) && (!excavating() || server.isLoaded(plan.shaft))
                         && (!openingApproach() || server.isLoaded(plan.approach))) {
@@ -2501,6 +2512,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         paving = null;
         refreshStorage = retry = nextRecruit = nextSurvey = 0;
         done = 0;
+        restoreFinishedProgress = !running && !moved && status == Status.FINISHED;
         missing.clear();
         problem = null;
         if (!running && !moved && !clearanceDisabled && tag.contains("clearance", Tag.TAG_LIST)
