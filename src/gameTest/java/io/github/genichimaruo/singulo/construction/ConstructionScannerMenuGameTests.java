@@ -1,11 +1,13 @@
 package io.github.genichimaruo.singulo.construction;
 
+import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -82,6 +84,59 @@ public final class ConstructionScannerMenuGameTests {
                 && ItemStack.matches(restored.inventory().getStackInSlot(0), before), "Stored FE or card lost on reload");
         h.assertTrue(ConstructionScannerBlockEntity.cost(BlockPos.ZERO, new BlockPos(31,31,31)) == 327680
                 && port.getMaxEnergyStored() >= 327680, "Largest scan cannot fit the energy buffer");
+        h.succeed();
+    }
+
+    /** 同じサーバーtick内で設定を戻し、並行する他の装置に設定変更を持ち越さない。 */
+    @GameTest(template = "huge", batch = "construction_scanner_menu")
+    public static void scannerFixesPriceAndSpeedUntilTheNextScan(GameTestHelper h) {
+        var scanner = setup(h);
+        var owner = player(h, "scan_config", SCANNER.north());
+        select(h, owner, BAG);
+        var menu = open(scanner, owner);
+        var card = insert(h, menu, owner, BAG);
+        int oldPrice = ServerConfig.SCAN_FE_PER_CELL.get();
+        int oldTicks = ServerConfig.SCAN_TICKS_PER_LAYER.get();
+        try {
+            ServerConfig.SCAN_FE_PER_CELL.set(15);
+            ServerConfig.SCAN_TICKS_PER_LAYER.set(200);
+            int maxCost = ConstructionScannerBlockEntity.cost(BlockPos.ZERO, new BlockPos(31, 31, 31));
+            h.assertTrue(maxCost == 491_520 && maxCost <= scanner.energy().getMaxEnergyStored(),
+                    "Largest configuration exceeds scanner capacity");
+            scanner.energy().setEnergy(44);
+            h.assertTrue(menu.scanCost() == 45 && !menu.canStart(), "Did not require all three layers up front");
+            scanner.energy().setEnergy(45);
+            h.assertTrue(menu.clickMenuButton(owner, START), "Cannot start slow scan");
+            ServerConfig.SCAN_FE_PER_CELL.set(0);
+            ServerConfig.SCAN_TICKS_PER_LAYER.set(1);
+            var mirror = new ConstructionScannerBlockEntity(scanner.getBlockPos(), scanner.getBlockState());
+            mirror.setLevel(h.getLevel());
+            var registries = h.getLevel().registryAccess();
+            var visible = scanner.getUpdateTag(registries);
+            h.assertTrue(visible.getAllKeys().equals(Set.of("scanning", "scanMin", "scanMax", "started", "layerTicks")),
+                    "Custom speed sync must contain only the animation data");
+            mirror.loadWithComponents(visible, registries);
+            h.assertTrue(mirror.totalTicks() == 600 && mirror.scanProgress(0.5f) == 0.5f / 600,
+                    "Renderer lost the active duration");
+            visible.remove("layerTicks");
+            mirror.loadWithComponents(visible, registries);
+            h.assertTrue(mirror.totalTicks() == 3 * ConstructionScannerBlockEntity.TICKS_PER_LAYER,
+                    "Default speed sync retained the previous custom duration");
+            for (int i = 0; i < 199; i++) scanner.tick(h.getLevel());
+            h.assertTrue(menu.scanCost() == 45 && menu.progress() == 199f / 600 && menu.energy() == 45,
+                    "In-flight config change altered the quote, progress or charge");
+            scanner.tick(h.getLevel());
+            h.assertTrue(menu.energy() == 30 && menu.clickMenuButton(owner, STOP), "Wrong layer cost or cancel failed");
+            scanner.energy().setEnergy(0);
+            h.assertTrue(menu.scanCost() == 0 && menu.clickMenuButton(owner, START), "Free scan required energy");
+            for (int i = 0; i < 3; i++) scanner.tick(h.getLevel());
+            var result = ConstructionBlueprintItem.recording(card);
+            h.assertTrue(!menu.busy() && menu.energy() == 0 && result != null && result.height() == 3,
+                    "Free single-tick layers did not complete correctly");
+        } finally {
+            ServerConfig.SCAN_FE_PER_CELL.set(oldPrice);
+            ServerConfig.SCAN_TICKS_PER_LAYER.set(oldTicks);
+        }
         h.succeed();
     }
 

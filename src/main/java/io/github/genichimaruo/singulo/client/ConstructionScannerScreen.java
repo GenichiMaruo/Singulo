@@ -412,7 +412,7 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         var dimensions = view == null ? Component.literal("X × Y × Z")
                 : Component.literal(view.width + " × " + view.height + " × " + view.depth);
         AndroidStationScreen.fit(g, font, dimensions, leftPos + 22, topPos + 80, 56, skin.text());
-        AndroidStationScreen.fitCentered(g, font, Component.literal((cost > 0 ? cost : menu.energy()) + " FE"),
+        AndroidStationScreen.fitCentered(g, font, Component.literal((selection != null ? cost : menu.energy()) + " FE"),
                 leftPos + 79, topPos + 80, 51, !menu.busy() && cost > menu.energy() ? 0xFF994716 : INK);
         area(8, 78, 122, 11, List.of(dimensions, power, label("layer_hint")));
         if (saved && slice != null) {

@@ -1,6 +1,8 @@
 package io.github.genichimaruo.singulo.construction;
 
+import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
+import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import java.util.UUID;
@@ -27,6 +29,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 public final class ConstructionScannerBlockEntity extends BlockEntity implements MenuProvider {
     public static final int TICKS_PER_LAYER = 10;
     public static final int FE_PER_CELL = 10, CAPACITY = 500_000;
+    private static final int MAX_LAYER_TICKS = 200;
     private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, 32_000, 0, this::setChanged);
     private final ItemStackHandler inventory = new BlueprintSlot(this::setChanged, this::busy);
 
@@ -35,18 +38,22 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
 
     /** 両端を含む検証済みの選択範囲。空気を調べる分も含む。 */
     static int cost(BlockPos min, BlockPos max) {
+        // どの設定でも最大体積の走査に必要な電力を満充電でまかなえるようにする。
+        int rate = Math.clamp(PackBalance.value(ServerConfig.SCAN_FE_PER_CELL), 0, CAPACITY / RecordedStructure.MAX_CELLS);
         return (max.getX() - min.getX() + 1) * (max.getZ() - min.getZ() + 1)
-                * (max.getY() - min.getY() + 1) * FE_PER_CELL;
+                * (max.getY() - min.getY() + 1) * rate;
     }
+
     private static final String MSG = "message.singulo.construction.";
 
     private record Session(UUID owner, ItemStack card,
-                           ItemStack before, RecordedStructure.Scan scan) {}
+                           ItemStack before, RecordedStructure.Scan scan, int layerCost) {}
 
     @Nullable private Session session;
     @Nullable private AABB bounds;
     private long started;
     private int ticks;
+    private int layerTicks = TICKS_PER_LAYER;
 
     public ConstructionScannerBlockEntity(BlockPos pos, BlockState state) {
         super(SinguloBlockEntities.CONSTRUCTION_SCANNER.get(), pos, state);
@@ -57,7 +64,7 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
 
     public float scanProgress(float partialTick) {
         if (bounds == null || level == null) return 0;
-        return Mth.clamp((level.getGameTime() - started + partialTick) / (float) (bounds.getYsize() * TICKS_PER_LAYER), 0, 1);
+        return Mth.clamp((level.getGameTime() - started + partialTick) / totalTicks(), 0, 1);
     }
 
     @Override
@@ -81,6 +88,20 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
     }
 
     int progressTicks() { return ticks; }
+    int totalTicks() { return bounds == null ? 0 : (int) bounds.getYsize() * layerTicks; }
+
+    /** 稼働中は開始時の見積額を表示する。新しい設定を適用するのは次の走査から。 */
+    int scanCost() {
+        if (session != null) return session.layerCost() * (int) bounds.getYsize();
+        var card = inventory.getStackInSlot(0);
+        var a = card.get(SinguloComponents.CONSTRUCTION_CORNER.get());
+        var b = card.get(SinguloComponents.CONSTRUCTION_END.get());
+        if (a == null || b == null || !a.dimension().equals(b.dimension())) return 0;
+        try {
+            RecordedStructure.validateBounds(a.pos(), b.pos());
+            return cost(BlockPos.min(a.pos(), b.pos()), BlockPos.max(a.pos(), b.pos()));
+        } catch (RecordedStructure.Invalid invalid) { return 0; }
+    }
 
     /** 両端を含む選択範囲の最寄りのマスまで測る。差を取る前に double に変換するので座標端でも折り返さない。 */
     static boolean validPosition(BlockPos scanner, BlockPos min, BlockPos max) {
@@ -128,7 +149,9 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
                 player.displayClientMessage(Component.translatable(MSG + "scan_power", cost, energy.getEnergyStored()), true);
                 return false;
             }
-            session = new Session(player.getUUID(), card, card.copy(), scan);
+            layerTicks = Math.clamp(PackBalance.value(ServerConfig.SCAN_TICKS_PER_LAYER), 1, MAX_LAYER_TICKS);
+            int layers = scan.max.getY() - scan.min.getY() + 1;
+            session = new Session(player.getUUID(), card, card.copy(), scan, cost / layers);
             bounds = AABB.encapsulatingFullBlocks(scan.min, scan.max);
         } catch (RecordedStructure.Invalid error) {
             ConstructionBlueprintItem.reportError(server, player, error);
@@ -156,7 +179,7 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
             stop(server);
             return;
         }
-        if (++ticks % TICKS_PER_LAYER != 0) return;
+        if (++ticks % layerTicks != 0) return;
         if (!validPosition(worldPosition, job.scan().min, job.scan().max)) {
             player.displayClientMessage(ConstructionScannerMenu.POSITION_ISSUE, true);
             stop(server);
@@ -164,7 +187,7 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
         }
         try {
             var scan = job.scan();
-            int layerCost = cost(scan.min, scan.max.atY(scan.min.getY()));
+            int layerCost = job.layerCost();
             if (energy.getEnergyStored() < layerCost) {
                 player.displayClientMessage(Component.translatable(MSG + "scan_power", layerCost, energy.getEnergyStored()), true);
                 stop(server);
@@ -194,7 +217,7 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
         server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
 
-    /** 描画用の両端と開始時刻だけを同期する。設計図、所有者、読みかけの建材は送らない。 */
+    /** 描画用の範囲・開始時刻・速度だけを同期する。設計図、所有者、読みかけの建材は送らない。 */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         var tag = new CompoundTag();
@@ -202,6 +225,7 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
             tag.putLong("scanMin", session.scan().min.asLong());
             tag.putLong("scanMax", session.scan().max.asLong());
             tag.putLong("started", started);
+            if (layerTicks != TICKS_PER_LAYER) tag.putInt("layerTicks", layerTicks);
         }
         // 空のタグは受信側で読み飛ばされるため、停止も明示する。
         tag.putBoolean("scanning", session != null);
@@ -236,6 +260,7 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
         bounds = tag.getBoolean("scanning") ? AABB.encapsulatingFullBlocks(
                 BlockPos.of(tag.getLong("scanMin")), BlockPos.of(tag.getLong("scanMax"))) : null;
         started = tag.getLong("started");
+        layerTicks = tag.contains("layerTicks") ? Math.clamp(tag.getInt("layerTicks"), 1, MAX_LAYER_TICKS) : TICKS_PER_LAYER;
     }
 
     @Override

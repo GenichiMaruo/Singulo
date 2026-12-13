@@ -27,7 +27,7 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
     public static final int CARD_SLOT = 37;
     public static final int START = 0, STOP = 1, WRITE = 2, CONTROLLER = 52, SET_SIZE = 95;
     private static final int TABLE = 0, STATUS = 1, TICKS = 2, TOTAL = 3, ERROR = 4, X = 5, Y = 6, Z = 7, BLOCK = 8;
-    private static final int KIND = 9, SOURCE = 10, SIZE = 11, READY = 12, ENERGY = 13, DATA = 14;
+    private static final int KIND = 9, SOURCE = 10, SIZE = 11, READY = 12, ENERGY = 13, SCAN_COST = 14, DATA = 15;
     private static final Blueprints.Kind[] KINDS = Blueprints.Kind.values();
     private static final String MSG = "message.singulo.construction.";
     public static final Component POSITION_ISSUE = Component.translatable(MSG + "scanner_position");
@@ -55,8 +55,7 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
             case TABLE -> table == null ? 0 : 1;
             case STATUS -> scanner == null || !scanner.busy() ? 0 : scanner.scanningFor(inv.player) ? 2 : 1;
             case TICKS -> scanner != null && scanner.busy() ? scanner.progressTicks() : 0;
-            case TOTAL -> scanner == null || scanner.scanBounds() == null ? 0
-                    : (int) scanner.scanBounds().getYsize() * ConstructionScannerBlockEntity.TICKS_PER_LAYER;
+            case TOTAL -> scanner == null ? 0 : scanner.totalTicks();
             case ERROR -> error;
             case X -> errorPos.getX();
             case Y -> errorPos.getY();
@@ -67,6 +66,7 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
             case SIZE -> design == null ? 0 : design.size();
             case READY -> design != null && design.ready(inv, card()) ? 1 : 0;
             case ENERGY -> scanner == null ? 0 : scanner.energy().getEnergyStored();
+            case SCAN_COST -> scanner == null ? 0 : scanner.scanCost();
             default -> 0;
         });
         addDataSlots(data);
@@ -165,15 +165,7 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
 
     public int energy() { return data.getInt(ENERGY); }
 
-    public int scanCost() {
-        var a = card().get(SinguloComponents.CONSTRUCTION_CORNER.get());
-        var b = card().get(SinguloComponents.CONSTRUCTION_END.get());
-        if (a == null || b == null || !a.dimension().equals(b.dimension())) return 0;
-        try {
-            RecordedStructure.validateBounds(a.pos(), b.pos());
-            return ConstructionScannerBlockEntity.cost(BlockPos.min(a.pos(), b.pos()), BlockPos.max(a.pos(), b.pos()));
-        } catch (RecordedStructure.Invalid invalid) { return 0; }
-    }
+    public int scanCost() { return data.getInt(SCAN_COST); }
 
     public boolean canStart() {
         return !table() && !busy() && selectionIssue(card()) == null && energy() >= scanCost();
