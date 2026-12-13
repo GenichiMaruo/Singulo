@@ -7,6 +7,7 @@ import static io.github.genichimaruo.singulo.android.ShowcaseHarness.set;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.construction.ConstructionPlan;
+import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity;
 import io.github.genichimaruo.singulo.construction.RecordedStructure;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
@@ -81,13 +82,13 @@ final class LargeConstructionShowcase {
         for (var p : BlockPos.betweenClosed(first.offset(-2, -1, -3), station.offset(-3, -1, 0))) {
             set(level, p, Blocks.SMOOTH_STONE);
         }
-        constructionSite(level, station, Direction.NORTH, owner, 6);
+        constructionSite(level, station, Direction.NORTH, owner, 6, ConstructionStationBlockEntity.MAX_CREW);
         var plans = (ChestBlockEntity) level.getBlockEntity(station.east(2).north(2));
         plans.setItem(0, floor);
         plans.setItem(1, ring);
         stock((ChestBlockEntity) level.getBlockEntity(station.east()), floorPlan, ringPlan);
         label(level, -51, 4, Direction.NORTH, "32×32の床　完成後は西端のスキャナーで記録");
-        label(level, -45, 4, Direction.NORTH, "箱から床か加速器の設計図を1枚選んで建設");
+        label(level, -45, 4, Direction.NORTH, "護衛8体で建設　箱から床か加速器の設計図を選択");
         var scanner = first.west(2);
         scanSite(level, scanner, Direction.NORTH, first, last, Direction.SOUTH);
         Singulo.LOGGER.info("SINGULO_SHOWCASE_LARGE_SITE {} floor {} to {} scanner {}", station, first, last, scanner);

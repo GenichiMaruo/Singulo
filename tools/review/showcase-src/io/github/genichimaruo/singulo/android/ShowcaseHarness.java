@@ -287,7 +287,7 @@ public final class ShowcaseHarness {
         booth(level, x, -14, -3);
         booth(level, x, 3, 19);
         label(level, x - 3, -3, Direction.SOUTH, "記録見本：床の角と対角の屋根をスニーク右クリック");
-        label(level, x + 3, 3, Direction.NORTH, "手前の箱の記録済み設計図で「整地」→「建設開始」");
+        label(level, x + 3, 3, Direction.NORTH, "手前の箱の設計図で撤去予定4個を確認し「建設開始」");
         var sample = pavilion(level, at(x, 0, -9));
         var station = constructionSite(level, x, owner);
         if (level.getBlockEntity(station.east(2).north(2)) instanceof ChestBlockEntity chest) {
@@ -303,7 +303,7 @@ public final class ShowcaseHarness {
             int slot = 0;
             for (var part : counts.entrySet()) materials.setItem(slot++, new ItemStack(part.getKey(), part.getValue()));
         }
-        // 床と、床上の空間にかかる小さな盛り土。設計図は挿さず、整地もプレイヤーが選ぶ。
+        // 床と、床上の空間にかかる小さな盛り土。設計図を挿すと整地の対象になる。
         var mound = station.south(4);
         set(level, mound, Blocks.STONE);
         set(level, mound.above(), Blocks.DIRT);
@@ -341,22 +341,30 @@ public final class ShowcaseHarness {
     }
 
     private static BlockPos constructionSite(ServerLevel level, BlockPos station, Direction front, UUID owner) {
-        return constructionSite(level, station, front, owner, 3);
+        return constructionSite(level, station, front, owner, 6, ConstructionStationBlockEntity.DEFAULT_CREW);
     }
 
-    static BlockPos constructionSite(ServerLevel level, BlockPos station, Direction front, UUID owner, int firstHomeForward) {
+    static BlockPos constructionSite(ServerLevel level, BlockPos station, Direction front, UUID owner,
+                                     int firstHomeForward, int crewSize) {
         set(level, station, SinguloBlocks.CONSTRUCTION_STATION.get().defaultBlockState()
                 .setValue(ConstructionStationBlock.FACING, front));
         energy(level, station.below());
-        if (level.getBlockEntity(station) instanceof ConstructionStationBlockEntity be) {
-            be.setOwner(owner);
-            be.energy().setEnergy(ConstructionStationBlockEntity.CAPACITY);
+        var builder = (ConstructionStationBlockEntity) level.getBlockEntity(station);
+        builder.setOwner(owner);
+        builder.energy().setEnergy(ConstructionStationBlockEntity.CAPACITY);
+        while (builder.crewLimit() != crewSize) {
+            if (!builder.changeCrewLimit(Integer.compare(crewSize, builder.crewLimit()))) {
+                throw new IllegalStateException("Cannot set showcase crew size " + crewSize);
+            }
         }
         set(level, station.relative(front.getClockWise()), Blocks.CHEST);
         set(level, station.relative(front.getClockWise(), 2).relative(front, 2), Blocks.CHEST);
-        var memories = List.of("android_memory_blade", "android_memory_whip", "android_memory_saber");
-        for (int i = 0; i < memories.size(); i++) {
-            BlockPos home = station.relative(front.getCounterClockWise(), 5).relative(front, firstHomeForward - i * 3);
+        // 受取口の前は空け、片側4台ずつ配置。大区画でも奥の足場に組立ステーションを置かない。
+        var kinds = List.of(AndroidKind.BLADE, AndroidKind.WHIP, AndroidKind.SABER, AndroidKind.AXE);
+        for (int i = 0; i < crewSize; i++) {
+            int row = i % kinds.size();
+            var side = i < kinds.size() ? front.getCounterClockWise() : front.getClockWise();
+            BlockPos home = station.relative(side, 6).relative(front, firstHomeForward - row * 2);
             // 出発点から離れた区画も保存前に印刷を済ませる。常時読み込みは残さない。
             if (BUILD_ONLY) {
                 var chunk = new ChunkPos(home);
@@ -367,7 +375,9 @@ public final class ShowcaseHarness {
             if (level.getBlockEntity(home) instanceof AndroidStationBlockEntity be) {
                 be.setOwner(owner);
                 be.energy().setEnergy(AndroidStationBlockEntity.CAPACITY);
-                be.items().setStackInSlot(AndroidStationBlockEntity.SLOT_MEMORY, stack(memories.get(i)));
+                // 大区画は同じ型が2体ずつ。作業員一覧で左右の列と番号を区別する。
+                if (crewSize > kinds.size()) be.rename((i < kinds.size() ? "A-" : "B-") + (row + 1));
+                be.items().setStackInSlot(AndroidStationBlockEntity.SLOT_MEMORY, stack(kinds.get(row).memoryId()));
                 be.items().setStackInSlot(AndroidStationBlockEntity.SLOT_KIT, stack("android_kit"));
             }
         }
@@ -465,7 +475,8 @@ public final class ShowcaseHarness {
         for (var p : BlockPos.betweenClosed(at(-7, -1, 20), at(7, -1, 36))) set(level, p, Blocks.LIGHT_GRAY_CONCRETE);
         label(level, -3, 20, Direction.NORTH, "水槽の建設　設計図入りの台で「建設開始」");
         label(level, 3, 20, Direction.NORTH, "底と外壁 → 水没建材 → 注水　空バケツも確認");
-        var station = constructionSite(level, at(0, 0, 26), Direction.NORTH, owner);
+        // 東西の展示から16マスを超えるよう、水槽の横だけは本体から奥へ並べる。
+        var station = constructionSite(level, at(0, 0, 26), Direction.NORTH, owner, 0, ConstructionStationBlockEntity.DEFAULT_CREW);
         var plan = new ConstructionPlan(station, Direction.SOUTH, card);
         if (plan.drawing().keySet().stream().anyMatch(p -> plan.manual(p) || !level.isEmptyBlock(p))) {
             throw new IllegalStateException("Showcase tank must be fully buildable on an empty site");
