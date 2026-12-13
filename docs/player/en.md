@@ -107,13 +107,13 @@ Structure parts also require the controller's stage. Particle Accelerator tubes 
 
 ### Building with androids
 
-At stage 3, craft a **Construction Station**, a **Construction Blueprint** and a **Construction Scanner** at a crafting table. Up to three of the station owner's idle guard androids within 16 blocks can help. Enable work on the guards. They need no special tools.
+At stage 3, craft a **Construction Station**, a **Blank Blueprint**, a **Blueprint Table** and a **Construction Scanner** at a crafting table. Up to three of the station owner's idle guard androids within 16 blocks can help. Enable work on the guards. They need no special tools.
 
 1. Place the station on level ground. As you face the front, the light shaft is immediately to the right. The first block behind the station is for scaffolding and the structure starts at the second block. Unless you use Dig, leave the shaft open above and allow one block of clearance around the structure.
-2. Right-click in the air with a Construction Blueprint to cycle through machines and your saved build. With a machine selected, sneak-use in the air to cycle preset sizes. **Sneak-use the blueprint on the station** to preview the site.
-   - Click **a controller in your inventory** on the Construction Scanner screen, or hold the controller when opening the scanner to select it automatically. Right-clicking a placed controller with a blueprint opens the same design screen.
-   - An assembled machine defaults to its current size. Adjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Fixed sizes cannot be changed. The gold square marks the controller. Click the layer number to return to that layer. Use − and + for single steps and the outer arrows for the minimum and maximum.
-   - Select one blueprint in your inventory and press **Create plan** to set its machine and size. Your saved build and selection remain intact. You keep the controller. Supply all parts, including the controller, when you build.
+2. Write a machine design to your **Blank Blueprint** at a Blueprint Table, or record your own build with a Construction Scanner. **Sneak-right-click the station with the completed blueprint** to preview the site.
+   - For a machine, **insert the blueprint into the Blueprint Table** and click a controller in your inventory. Hold the controller when opening the table to select it automatically.
+   - Adjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Fixed sizes cannot be changed. The gold square marks the controller. Click the layer number to return to that layer. Use − and + for single steps and the outer arrows for the minimum and maximum.
+   - Press **Create plan** to write the machine type and size, then take out the blueprint. You keep the controller. Supply all parts, including the controller, when you build. If the blueprint also has a saved build, right-click in the air with no area selected to restore that build.
 3. Supply power and insert the blueprint. The preview appears automatically and stays visible when you close the screen. Before starting, use **◀ / ▶** to move the site one block left or right as you face the station. Zero is the center. Positive numbers move the site to the right. Movement stops when the edge of the structure lines up with the station.
    Stock the 18 slots or place storage against the station. Guards use parts in the station first, then take parts directly from adjacent storage.
    - Before starting, click the gear on the right to **edit the blueprint**. A blank name restores the default. **Copy** writes the name and design to one blank blueprint in your inventory. The bottom of the plan faces the station. **Rotate** turns it 90° clockwise. You can also **Mirror** a recorded build or an accelerator. Moving or turning the design resets the job to Build and turns off clearing and excavation.
@@ -132,19 +132,19 @@ Black and yellow stripes and glowing rails mark the edge of the scaffold. The on
 
 #### Save and rebuild your own structure
 
-1. Use a Construction Blueprint to **sneak-right-click** two diagonally opposite corners. To select the station or scanner itself, hold the blueprint in your off hand and leave your main hand empty. Choose both corners in the same dimension, up to **32 blocks per axis**. The outline locks after the second corner. Sneak-right-click again to change it, or sneak-use the blueprint in the air with your main hand to cancel.
-2. Place the Construction Scanner **outside the selection, within two blocks of the nearest selected cell**. Measure straight-line distance, including vertical and diagonal offsets. Charge it with **width × height × depth × 10 FE**, counting air. **Right-click with the same blueprint** and keep holding it. The scanner reads from the bottom up, taking 0.5 seconds and spending one layer of energy at a time.
-   - **Right-click without a blueprint** or **sneak-right-click with one** to open the screen. Click a blueprint in your inventory or use the left and right arrows to switch. Scroll or use the up and down arrows to preview layers. You can start and stop the scan here.
+1. Use a blueprint to **sneak-right-click** two diagonally opposite corners. To select the table, station or scanner itself, hold the blueprint in your off hand and leave your main hand empty. Choose both corners in the same dimension, up to **32 blocks per axis**. The outline locks after the second corner. Sneak-right-click again to change it, or sneak-use the blueprint in the air with your main hand to cancel.
+2. Place the Construction Scanner **outside the selection, within two blocks of the nearest selected cell**. Measure straight-line distance, including vertical and diagonal offsets. Charge it with **width × height × depth × 10 FE**, counting air. Open the scanner and **insert the blueprint you used to mark the area**.
+   - Scroll or use the up and down arrows to preview layers, then press **Start scan**. The scanner reads from the bottom up, taking 0.5 seconds and spending one layer of energy at a time.
    - Switch between the selection and your previous build to compare them. The scanner always reads the selected area. Click the layer number during a scan to follow the current layer automatically.
-   - You can close the screen. Stay **within 8 blocks of the scanner** and leave the **blueprint in the same slot** to keep scanning. If the scan stops or fails, your selection and previous build remain available for another attempt.
-3. The direction you faced when picking the first corner will point out the back of the station. With the saved build selected, sneak-use in the air to rotate it 90° at a time.
+   - You can close the screen. Stay **within 8 blocks of the scanner** while it works. If the scan stops or fails, the blueprint stays in the scanner with your selection and previous build intact.
+3. Take out the blueprint when the scan finishes. The direction you faced when picking the first corner will point out the back of the station. Sneak-use the blueprint in the air to rotate the build 90° at a time.
 4. Insert the blueprint into the station. Check the preview and use the arrows to adjust its position. Supply parts and power, check the Clear setting and press Start.
 
 The scanner records every block type except air. Contents, stored energy and machine settings stay with the original. Compatible containers and machines start empty with default settings.
 
 - Double slabs need two slabs. A complete door or bed uses one item for both halves. Torches and redstone dust need permanent support.
-- Guards can place water or lava sources one block wide with solid blocks underneath and on all four sides. Temporary scaffolds do not count. Supply a filled bucket and you get the empty bucket back. Finish wider pools and rivers by hand.
-- Gold cells in the scan remain on the blueprint for manual work. Finish waterlogged blocks, flowing liquids and incomplete doors or beds at the marked positions after the guards return.
+- Enclose the bottom and sides of a pool with solid blocks so guards can place adjacent water sources and waterlogged slabs, stairs and fences. Temporary scaffolds do not count. Guards place the blocks first, then fill from the edge with water buckets and return the empty buckets. Cells that become sources naturally need no bucket. For lava, supply a lava bucket and enclose a single source on all four sides and underneath.
+- Gold cells in the scan remain on the blueprint for manual work. Finish open pools, flowing liquids, adjacent lava sources and incomplete doors or beds at the marked positions after the guards return.
 
 ## Exploring ruins
 
