@@ -15,8 +15,12 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -181,6 +185,42 @@ public final class ConstructionMenuGameTests {
                 "Shift-click did not toggle digging directly");
         h.assertTrue(!be.active() && h.getLevel().getBlockState(h.absolutePos(base)).is(Blocks.DIRT),
                 "Preview removed terrain before start");
+        h.succeed();
+    }
+
+    @GameTest(template = "huge")
+    public static void crewBoundsSurviveMalformedSelectionsAndMovingTheStation(GameTestHelper h) {
+        h.setBlock(STATION, SinguloBlocks.CONSTRUCTION_STATION.get());
+        ConstructionStationBlockEntity be = h.getBlockEntity(STATION);
+        var registries = h.getLevel().registryAccess();
+        be.energy().setEnergy(1_234);
+        be.inventory().setStackInSlot(1, new ItemStack(Blocks.STONE, 17));
+        var saved = be.saveWithoutMetadata(registries);
+        saved.putBoolean("automatic", false);
+        var choices = new ListTag();
+        choices.add(new IntArrayTag(new int[]{1, 2, 3}));
+        choices.add(NbtUtils.createUUID(new UUID(1, 0)));
+        for (int i = 0; i < 9; i++) choices.add(NbtUtils.createUUID(new UUID(1, i)));
+        saved.put("selected", choices);
+        for (int value : new int[]{Integer.MIN_VALUE, 0, 9, Integer.MAX_VALUE}) {
+            int expected = value <= 0 ? 1 : 8;
+            saved.putInt("crewLimit", value);
+            be.loadWithComponents(saved, registries);
+            h.assertTrue(be.crewLimit() == expected && be.selected().size() == expected
+                    && be.selected().getLast().equals(new UUID(1, expected - 1))
+                    && !be.changeCrewLimit(Integer.MIN_VALUE) && !be.changeCrewLimit(Integer.MAX_VALUE),
+                    "Invalid limit or duplicate guard survived reload " + value);
+        }
+
+        var packed = be.collectComponents().get(DataComponents.BLOCK_ENTITY_DATA);
+        h.assertTrue(packed != null && packed.copyTag().getInt("crewLimit") == 8, "Portable station lost crew limit");
+        h.setBlock(STATION, Blocks.AIR);
+        h.setBlock(STATION.east(), SinguloBlocks.CONSTRUCTION_STATION.get());
+        ConstructionStationBlockEntity moved = h.getBlockEntity(STATION.east());
+        moved.loadWithComponents(packed.copyTag(), registries);
+        h.assertTrue(moved.crewLimit() == 8 && moved.automatic() && moved.selected().isEmpty() && !moved.active()
+                && moved.energy().getEnergyStored() == 1_234 && moved.inventory().getStackInSlot(1).getCount() == 17
+                && moved.inventory().getStackInSlot(1).is(Blocks.STONE.asItem()), "Moved station lost stock or retained assignments");
         h.succeed();
     }
 

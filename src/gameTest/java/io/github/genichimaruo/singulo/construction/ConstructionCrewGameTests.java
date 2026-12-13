@@ -11,6 +11,7 @@ import io.github.genichimaruo.singulo.registry.SinguloItems;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,10 +30,19 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("singulo")
 @PrefixGameTestTemplate(false)
 public final class ConstructionCrewGameTests {
-    /** 1機あたり幅3×奥行き8の2段。上段の資材を持ったまま現場と全員を読み直す。 */
-    @GameTest(template = "accelerator", batch = "construction_crew", timeoutTicks = 1800)
-    public static void eightBuildersShareBothLayersAndReturnAfterReload(GameTestHelper h) {
-        var level = h.getLevel();
+    private record Site(ConstructionStationBlockEntity station, ConstructionPlan plan, List<RuinAndroid> crew,
+                        ChestBlockEntity chest) {}
+
+    private static void setLimit(GameTestHelper h, ConstructionStationBlockEntity be, int limit) {
+        int delta = limit - be.crewLimit();
+        for (int i = 0; i < Math.abs(delta); i++) {
+            h.assertTrue(be.changeCrewLimit(Integer.signum(delta)), "Cannot set crew limit to " + limit);
+        }
+        h.assertTrue(be.crewLimit() == limit, "Wrong crew limit " + be.crewLimit());
+    }
+
+    /** 常に8体を用意し、2段ちょうどの資材を隣の箱に入れる。 */
+    private static Site start(GameTestHelper h, int limit, int width, int depth) {
         var station = new BlockPos(20, 1, 7);
         for (var p : BlockPos.betweenClosed(4, 0, 0, 36, 0, 19)) h.setBlock(p, Blocks.STONE);
         h.setBlock(station, SinguloBlocks.CONSTRUCTION_STATION.get().defaultBlockState()
@@ -40,7 +50,7 @@ public final class ConstructionCrewGameTests {
         ConstructionStationBlockEntity be = h.getBlockEntity(station);
         var owner = new UUID(0xC8E8, be.getBlockPos().asLong());
         be.setOwner(owner);
-        for (int i = 0; i < 4; i++) be.changeCrewLimit(1);
+        setLimit(h, be, limit);
         var crew = new ArrayList<RuinAndroid>();
         for (int i = 0; i < 8; i++) {
             var dock = station.north(5).west(7).east(2 * i);
@@ -49,23 +59,95 @@ public final class ConstructionCrewGameTests {
             crew.add(worker);
         }
         var blocks = new LinkedHashMap<BlockPos, BlockState>();
-        for (var p : BlockPos.betweenClosed(0, 0, 0, 23, 0, 7)) {
+        for (var p : BlockPos.betweenClosed(0, 0, 0, width - 1, 0, depth - 1)) {
             blocks.put(p.immutable(), Blocks.STONE_BRICKS.defaultBlockState());
             blocks.put(p.above(), Blocks.GLASS.defaultBlockState());
         }
         var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
         card.set(SinguloComponents.CONSTRUCTION_KIND.get(), "recorded");
-        card.set(SinguloComponents.CONSTRUCTION_RECORD.get(), new RecordedStructure(24, 2, 8, Direction.SOUTH, blocks));
+        card.set(SinguloComponents.CONSTRUCTION_RECORD.get(), new RecordedStructure(width, 2, depth, Direction.SOUTH, blocks));
         var plan = new ConstructionPlan(be.getBlockPos(), Direction.SOUTH, card);
         h.setBlock(station.east(), Blocks.CHEST);
         ChestBlockEntity chest = h.getBlockEntity(station.east());
-        for (int i = 0; i < 3; i++) {
-            chest.setItem(i, new ItemStack(Blocks.STONE_BRICKS, 64));
-            chest.setItem(i + 3, new ItemStack(Blocks.GLASS, 64));
+        int area = width * depth;
+        int stacks = Math.ceilDiv(area, 64);
+        for (int i = 0; i < stacks; i++) {
+            int count = Math.min(64, area - 64 * i);
+            chest.setItem(i, new ItemStack(Blocks.STONE_BRICKS, count));
+            chest.setItem(i + stacks, new ItemStack(Blocks.GLASS, count));
         }
         be.inventory().setStackInSlot(0, card);
         be.energy().setEnergy(100_000);
-        h.assertTrue(be.crewLimit() == 8 && be.start(), "Could not start with eight builders");
+        h.assertTrue(be.start(), "Could not start with limit " + limit);
+        h.onEachTick(() -> h.assertTrue(be.value(4) <= be.crewLimit(),
+                "Assigned " + be.value(4) + " builders above limit " + be.crewLimit()));
+        return new Site(be, plan, crew, chest);
+    }
+
+    private static void checkFinished(GameTestHelper h, Site site) {
+        var be = site.station();
+        var level = h.getLevel();
+        h.assertTrue(be.value(4) == 0 && site.crew().stream().allMatch(a -> a.constructionStation() == null
+                && a.carryEmpty() && !a.floating()), "Builders still assigned, floating or carrying cargo");
+        h.assertTrue(site.plan().drawing().keySet().stream().allMatch(p -> site.plan().matches(level, p)) && site.chest().isEmpty()
+                && be.energy().getEnergyStored() == 100_000 - site.plan().total * ConstructionStationBlockEntity.COST
+                && level.getEntitiesOfClass(ItemEntity.class, h.getBounds()).isEmpty(), "Incorrect materials or energy");
+        for (int i = 1; i < be.inventory().getSlots(); i++) {
+            h.assertTrue(be.inventory().getStackInSlot(i).isEmpty(), "Duplicate materials in station");
+        }
+    }
+
+    @GameTest(template = "accelerator", batch = "construction_crew", timeoutTicks = 1000)
+    public static void eightBuildersFinishOneBlockPerLayerWithoutCrowdingPickup(GameTestHelper h) {
+        var site = start(h, 8, 1, 1);
+        var be = site.station();
+        h.onEachTick(() -> h.assertTrue(site.crew().stream().map(be::instruction)
+                .filter(step -> step != null && step.action() == Action.PICKUP).count() <= 1,
+                "Multiple builders called to the pickup port for a single block"));
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.status() == Status.FINISHED,
+                        "Two blocks stalled at " + be.status() + " with crew " + be.value(4)))
+                .thenExecute(() -> checkFinished(h, site)).thenSucceed();
+    }
+
+    @GameTest(template = "accelerator", batch = "construction_crew", timeoutTicks = 1800)
+    public static void pausedBuildExpandsFromOneBuilderToEightAcrossReload(GameTestHelper h) {
+        resizePausedCrew(h, 1, 8);
+    }
+
+    @GameTest(template = "accelerator", batch = "construction_crew", timeoutTicks = 1800)
+    public static void pausedBuildShrinksFromEightBuildersToOneAcrossReload(GameTestHelper h) {
+        resizePausedCrew(h, 8, 1);
+    }
+
+    private static void resizePausedCrew(GameTestHelper h, int before, int after) {
+        var site = start(h, before, 8, 4);
+        var be = site.station();
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.layer() == 1, "First layer stalled at " + be.status()))
+                .thenExecute(() -> h.assertTrue(be.value(4) == before && be.pause(), "Wrong crew before pause"))
+                .thenWaitUntil(() -> h.assertTrue(be.paused(), "Return stalled at " + be.status()))
+                .thenExecute(() -> {
+                    h.assertTrue(be.value(4) == 0 && site.crew().stream().allMatch(a -> a.constructionStation() == null
+                            && a.constructionCargo().isEmpty()) && site.chest().countItem(Blocks.GLASS.asItem()) == 32,
+                            "Pause did not release builders or return upper-layer materials");
+                    setLimit(h, be, after);
+                    var registries = h.getLevel().registryAccess();
+                    be.loadWithComponents(be.saveWithoutMetadata(registries), registries);
+                    h.assertTrue(be.paused() && be.crewLimit() == after && be.resume(), "Lost paused setting on reload");
+                })
+                .thenWaitUntil(() -> h.assertTrue(be.value(4) == after, "Wrong crew after resume " + be.value(4)))
+                .thenWaitUntil(() -> h.assertTrue(be.status() == Status.FINISHED, "Resume stalled at " + be.status()))
+                .thenExecute(() -> checkFinished(h, site)).thenSucceed();
+    }
+
+    /** 1機あたり幅3×奥行き8の2段。上段の資材を持ったまま現場と全員を読み直す。 */
+    @GameTest(template = "accelerator", batch = "construction_crew", timeoutTicks = 1800)
+    public static void eightBuildersShareBothLayersAndReturnAfterReload(GameTestHelper h) {
+        var level = h.getLevel();
+        var site = start(h, 8, 24, 8);
+        var be = site.station();
+        var plan = site.plan();
+        var crew = site.crew();
+        var chest = site.chest();
 
         var pending = new BlockPos[8];
         var placed = new int[8][2];
@@ -101,16 +183,11 @@ public final class ConstructionCrewGameTests {
                     for (var counts : placed) h.assertTrue(counts[0] == 24 && counts[1] == 24,
                             "Uneven work across layers " + counts[0] + "/" + counts[1]);
                     h.assertTrue(crew.stream().map(RuinAndroid::blockPosition).distinct().count() == 8
-                            && crew.stream().allMatch(a -> a.constructionStation() == null && a.carryEmpty() && !a.floating()
-                            && !plan.onFloor(a.blockPosition().atY(plan.low.getY()), 0)), "Builders did not exit separately "
+                            && crew.stream().noneMatch(a -> plan.onFloor(a.blockPosition().atY(plan.low.getY()), 0)),
+                            "Builders did not exit separately "
                             + crew.stream().map(a -> a.position() + " cargo=" + a.constructionCargo().size()
                                     + " floating=" + a.floating() + " job=" + a.constructionStation()).toList());
-                    h.assertTrue(plan.drawing().keySet().stream().allMatch(p -> plan.matches(level, p)) && chest.isEmpty()
-                            && be.energy().getEnergyStored() == 100_000 - 384 * ConstructionStationBlockEntity.COST
-                            && level.getEntitiesOfClass(ItemEntity.class, h.getBounds()).isEmpty(), "Incorrect materials or energy");
-                    for (int i = 1; i < be.inventory().getSlots(); i++) {
-                        h.assertTrue(be.inventory().getStackInSlot(i).isEmpty(), "Duplicate materials in station");
-                    }
+                    checkFinished(h, site);
                 }).thenSucceed();
     }
 }
