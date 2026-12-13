@@ -99,6 +99,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     private final ConstructionClearance clearance = new ConstructionClearance();
     private final ClearanceDeck clearanceDeck = new ClearanceDeck();
     private boolean demolishing, previewClearance, previewExcavation, previewApproach;
+    private boolean clearanceDisabled;
     private final ItemStackHandler inventory = new ItemStackHandler(SLOTS) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
@@ -113,6 +114,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         protected void onContentsChanged(int slot) {
             if (slot == 0 && !active()) {
                 clearance.reset();
+                clearanceDisabled = false;
                 mode = Mode.BUILD;
                 removalTotal = 0;
                 report = List.of();
@@ -200,8 +202,10 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 || !server.isInWorldBounds(plan.low) || !server.isInWorldBounds(plan.high)) return false;
         clearance.reset();
         mode = next;
+        clearanceDisabled = false;
         lastVisual = -1;
         if (mode == Mode.SALVAGE) clearance.selectSalvage(server, plan);
+        if (mode == Mode.BUILD) clearance.select(server, plan, false);
         removalTotal = clearance.size();
         refreshStorage = 0;
         layer = 0;
@@ -216,7 +220,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     public boolean toggleExcavation() { return selectClearance(true); }
 
     private boolean selectClearance(boolean excavate) {
-        if (mode != Mode.BUILD || !(level instanceof ServerLevel server) || running || status == Status.FINISHED || !prepare()) return false;
+        if (mode != Mode.BUILD || !(level instanceof ServerLevel server) || running || status == Status.FINISHED || !preview()) return false;
         if (clearance.enabled() && (!excavate || clearance.excavating())) clearance.reset();
         else {
             if (!plan.loaded(server) || excavate && (!server.isLoaded(plan.shaft) || !server.isLoaded(plan.approach))
@@ -224,7 +228,9 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                     || !server.isInWorldBounds(excavate ? plan.high.above(2) : plan.high)) return false;
             clearance.select(server, plan, excavate);
         }
+        clearanceDisabled = !clearance.enabled();
         checkAccess(server);
+        setChanged();
         syncVisual(server);
         return true;
     }
@@ -265,9 +271,10 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         mode = Mode.BUILD;
         removalTotal = 0;
         clearance.reset();
+        clearanceDisabled = false;
         plan = null;
-        prepare();
         status = Status.READY;
+        preview();
         done = layer = 0;
         missing.clear();
         problem = null;
@@ -350,11 +357,33 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         return true;
     }
 
+    /** 新しい予定地では建物内だけを一度選択。明示した解除と着工済みの撤去範囲を維持する。 */
+    boolean preview() {
+        if (!prepare()) return false;
+        if (!running && mode == Mode.BUILD && status != Status.FINISHED && !clearanceDisabled && !clearance.enabled()
+                && level instanceof ServerLevel server && plan.loaded(server)
+                && server.isInWorldBounds(plan.low) && server.isInWorldBounds(plan.high)) {
+            clearance.select(server, plan, false);
+            setChanged();
+        }
+        return true;
+    }
+
     public boolean start() {
-        if (!(level instanceof ServerLevel server) || running || !prepare() || !automatic && selected.isEmpty()) return false;
+        if (!(level instanceof ServerLevel server) || running || !preview() || !automatic && selected.isEmpty()) return false;
+        if (mode == Mode.BUILD && !clearanceDisabled && !clearance.enabled() && status != Status.FINISHED) return false;
         if (clearance.enabled()) {
             if (!plan.loaded(server) || !server.isLoaded(plan.shaft) || openingApproach() && !server.isLoaded(plan.approach)) return false;
             clearance.discardChanged(server, plan);
+            // 投影後に別の制御装置が接続されていないか、配属や足場の設置に先立って再確認する。
+            for (var pos : clearance.positions()) {
+                var state = server.getBlockState(pos);
+                if (ConstructionRemoval.track(state) && !ConstructionRemoval.eligible(server, pos, state)) {
+                    problem = pos;
+                    status = Status.BLOCKED;
+                    return false;
+                }
+            }
         }
         if (!checkAccess(server)) return false;
         removalTotal = clearance.size();
@@ -372,6 +401,12 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         status = Status.READY;
         problem = null;
         if (!plan.loaded(server) || !server.isLoaded(plan.shaft)) return plan.total > 0;
+        // 投影後に蓄電・搬入された機械は、既にリングや塔の一部が外れていても保護する。
+        problem = clearance.blockedTower(server);
+        if (problem != null) {
+            status = server.isLoaded(problem) ? Status.BLOCKED : Status.UNLOADED;
+            return false;
+        }
         if (mode == Mode.SALVAGE) {
             if (clearance.size() == 0) {
                 status = Status.FINISHED;
@@ -407,9 +442,11 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         for (int y = 0; y <= height; y++) access.add(plan.shaft.above(y));
         access.add(entry);
         if (server.isEmptyBlock(entry) && plan.sealedLanding(server)) access.add(entry.above());
-        // 完成時は最上段の上を歩く。低い天井を残す整地が選ばれた場合は従来の帰路を使う。
-        if (!clearance.enabled()) {
-            for (var p : List.of(plan.shaft.above(height + 1), entry.above(height), entry.above(height + 1))) {
+        // 昇降路の頭上は外周を掘る必要がある。通常整地では建物上の低い天井を残し、従来の帰路を使える。
+        if (!clearance.excavating()) {
+            var head = plan.shaft.above(height + 1);
+            var overhead = clearance.enabled() ? List.of(head) : List.of(head, entry.above(height), entry.above(height + 1));
+            for (var p : overhead) {
                 if (!server.isEmptyBlock(p) && ConstructionRemoval.eligible(server, p, server.getBlockState(p))) access.add(p);
             }
         }
@@ -599,7 +636,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     void tick(ServerLevel server) {
         if (!reschedule && server.getGameTime() % 5 != 0) return;
         reschedule = false;
-        if (!prepare()) {
+        if (!preview()) {
             if (running) dismantle(server);
         } else if (!running || paused) {
             if (status != Status.FINISHED && (status == Status.IDLE || server.getGameTime() % 20 == 0)) {
@@ -1976,7 +2013,9 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             tag.putInt("removalTotal", removalTotal);
         }
         tag.putBoolean("paused", paused);
-        if (running) clearance.save(tag);
+        if (clearanceDisabled) tag.putBoolean("clearanceDisabled", true);
+        // 未着工の通常整地も保存し、再読込で新しい障害物を撤去対象に追加しない。
+        if (running || mode == Mode.BUILD && !clearance.excavating()) clearance.save(tag);
         if (running && demolishing) tag.putBoolean("demolishing", true);
         tag.putBoolean("pausing", pausing);
         tag.putBoolean("automatic", automatic);
@@ -2045,6 +2084,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         energy.setEnergy(tag.getInt("energy"));
         boolean moved = !tag.contains("origin") || tag.getLong("origin") != worldPosition.asLong();
         if (moved) running = false;
+        clearanceDisabled = !moved && tag.getBoolean("clearanceDisabled");
         operations = 0;
         measuredFrom = level == null ? 0 : level.getGameTime();
         mode = !running ? Mode.BUILD : switch (tag.getString("workMode")) {
@@ -2095,6 +2135,11 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         done = 0;
         missing.clear();
         problem = null;
+        if (!running && !moved && !clearanceDisabled && tag.contains("clearance", Tag.TAG_LIST)
+                && !tag.getBoolean("salvage") && !tag.getBoolean("excavating")
+                && card.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get()) && !ConstructionBlueprintItem.isBlank(card)) {
+            clearance.load(tag, registries, new ConstructionPlan(worldPosition, back(), card, offset));
+        }
         if (running) {
             for (var id : tag.getList("crew", Tag.TAG_INT_ARRAY)) {
                 if (crew.size() < CREW && ((net.minecraft.nbt.IntArrayTag) id).size() == 4) crew.add(NbtUtils.loadUUID(id));

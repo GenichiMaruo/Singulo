@@ -174,6 +174,7 @@ final class ConstructionClearance {
         tag.putBoolean("excavating", excavating);
         tag.putBoolean("salvage", salvage);
         tag.putInt("clearanceExcluded", excluded);
+        if (excludedExample != null) tag.putLong("clearanceExample", excludedExample.asLong());
         var list = new ListTag();
         pending.forEach((pos, state) -> {
             var entry = new CompoundTag();
@@ -212,6 +213,9 @@ final class ConstructionClearance {
                     || state.is(Blueprints.controllerBlock(Blueprints.Kind.PARTICLE_ACCELERATOR))) rememberTower(p, p);
         }
         excluded = Math.clamp(tag.getInt("clearanceExcluded"), 0, 65536);
+        if (excluded > 0 && tag.contains("clearanceExample", Tag.TAG_LONG)) {
+            excludedExample = BlockPos.of(tag.getLong("clearanceExample"));
+        }
         if (excavating) queueShaft(plan);
     }
 }
