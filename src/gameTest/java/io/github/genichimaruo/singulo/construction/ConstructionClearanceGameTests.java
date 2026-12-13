@@ -96,7 +96,8 @@ public final class ConstructionClearanceGameTests {
         be.energy().receiveEnergy(ENERGY, false);
         be.inventory().setStackInSlot(0, card);
         be.inventory().setStackInSlot(1, new ItemStack(Blocks.GLASS));
-        h.assertTrue(be.value(ConstructionMenu.CLEAR_ENABLED) == 0 && be.toggleClearance()
+        h.assertTrue(be.preview() && !be.active() && !be.excavating()
+                && be.clearingTargets().equals(Set.of(bottom, bottom.above()))
                 && be.value(ConstructionMenu.CLEAR_ENABLED) == 1 && be.value(ConstructionMenu.TO_REMOVE) == 2
                 && be.value(ConstructionMenu.EXCLUDED) == 1, "Wrong removal preview for terrain, empty space or container");
         return new Site(be, plan, worker, bottom, chest, new HashSet<>());
@@ -106,10 +107,11 @@ public final class ConstructionClearanceGameTests {
     public static void guardClearsTopDownAndReusesRecoveredMaterial(GameTestHelper h) {
         var site = site(h);
         var be = site.be;
-        h.assertTrue(be.shift(1) && be.value(ConstructionMenu.CLEAR_ENABLED) == 0
-                && be.value(ConstructionMenu.TO_REMOVE) == 0 && be.value(ConstructionMenu.EXCLUDED) == 0,
-                "Moving the site retained clearance approval");
-        h.assertTrue(be.shift(-1) && be.toggleClearance() && be.value(ConstructionMenu.TO_REMOVE) == 2, "Could not reselect site");
+        h.assertTrue(be.shift(-1) && be.value(ConstructionMenu.CLEAR_ENABLED) == 1 && !be.excavating()
+                && be.clearingTargets().equals(Set.of(site.bottom.east(2))) && be.value(ConstructionMenu.EXCLUDED) == 1,
+                "Moving the site did not replace the old removal targets");
+        h.assertTrue(be.shift(1) && be.clearingTargets().equals(Set.of(site.bottom, site.bottom.above()))
+                && be.value(ConstructionMenu.TO_REMOVE) == 2, "Could not reselect site");
         var level = h.getLevel();
         level.setBlock(site.bottom.east().south(), Blocks.IRON_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         h.onEachTick(() -> site.observe(h));

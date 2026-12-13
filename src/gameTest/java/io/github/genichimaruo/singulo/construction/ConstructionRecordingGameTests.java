@@ -205,7 +205,7 @@ public final class ConstructionRecordingGameTests {
             h.assertTrue(ceiling.size() == 42, "Missing tower roof");
         }
         be.inventory().setStackInSlot(0, card);
-        h.assertTrue(plan.total == 80 && be.toggleClearance() && be.clearingTargets().size() == 4 && be.start(),
+        h.assertTrue(plan.total == 80 && be.preview() && be.clearingTargets().size() == 4 && be.start(),
                 "Could not start the pavilion with four obstructions");
         h.onEachTick(() -> {
             if (!be.clearingTargets().isEmpty()) {
@@ -296,7 +296,7 @@ public final class ConstructionRecordingGameTests {
         inventory.setStackInSlot(4, new ItemStack(Blocks.OAK_STAIRS, 3));
         inventory.setStackInSlot(5, new ItemStack(Blocks.OAK_SLAB, 3));
         be.energy().receiveEnergy(ENERGY, false);
-        h.assertTrue(be.start(), "Could not start a recorded build");
+        h.assertTrue(be.toggleClearance() && !be.clearanceEnabled() && be.start(), "Could not start without clearing");
         var observed = new Object() { boolean carrying; };
         h.onEachTick(() -> {
             observed.carrying |= be.getBlockPos().equals(worker.constructionStation()) && !worker.constructionCargo().isEmpty();
@@ -404,7 +404,7 @@ public final class ConstructionRecordingGameTests {
         var at = STATION.south(2);
         h.setBlock(at, Blocks.DIRT);
         be.tick(h.getLevel());
-        h.assertTrue(be.toggleClearance() && be.clearingTargets().isEmpty() && !be.start()
+        h.assertTrue(be.preview() && be.clearanceEnabled() && be.clearingTargets().isEmpty() && !be.start()
                 && be.status() == ConstructionStationBlockEntity.Status.MANUAL && be.value(6) == 0 && be.value(14) == 0
                 && be.value(ConstructionMenu.MANUAL_BLOCK) == net.minecraft.core.registries.BuiltInRegistries.BLOCK.getId(Blocks.WATER)
                 && h.getBlockState(at).is(Blocks.DIRT), "A fluid started work, requested an item or allowed clearing its cell");

@@ -57,7 +57,8 @@ public final class ConstructionClearanceAccessGameTests {
         var plan = new ConstructionPlan(be.getBlockPos(), Direction.SOUTH, card);
         level.setBlock(plan.controller.above(3), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(plan.controller.east(4).south(4).above(3), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
-        h.assertTrue(be.toggleClearance() && be.clearingTargets().size() == 2 && be.start(), "Cannot start clearance");
+        h.assertTrue(be.preview() && be.clearanceEnabled() && be.clearingTargets().size() == 2 && be.start(),
+                "Cannot start clearance");
         return new Site(be, worker, plan);
     }
 

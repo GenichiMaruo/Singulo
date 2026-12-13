@@ -157,13 +157,16 @@ public final class ConstructionBlueprintEditGameTests {
         h.assertFalse(menu.edit(owner, BlueprintEdit.RENAME, "A"), "Edited a missing card");
         var source = recording();
         station.inventory().setStackInSlot(0, source);
-        h.assertTrue(station.shift(1) && station.toggleClearance(), "Could not prepare the site");
+        h.assertTrue(station.shift(1) && station.clearanceEnabled() && !station.excavating()
+                && station.toggleExcavation() && station.excavating(), "Could not prepare the site");
         h.assertTrue(!menu.edit(owner, BlueprintEdit.RENAME, "A\nB") && !menu.edit(owner, BlueprintEdit.RENAME, "A".repeat(33))
                 && !menu.edit(owner, 222, "") && menu.edit(owner, BlueprintEdit.RENAME, "  工房  ")
-                && source.getHoverName().getString().equals("工房") && station.clearanceEnabled() && station.offset() == 1,
+                && source.getHoverName().getString().equals("工房") && station.excavating() && station.offset() == 1,
                 "Rename accepted invalid input or reset the site");
-        h.assertTrue(menu.edit(owner, BlueprintEdit.ROTATE, "") && !station.clearanceEnabled()
-                && menu.edit(owner, BlueprintEdit.MIRROR, ""), "Changing orientation did not revoke clearance");
+        h.assertTrue(menu.edit(owner, BlueprintEdit.ROTATE, "") && station.clearanceEnabled() && !station.excavating()
+                && station.toggleClearance() && !station.clearanceEnabled()
+                && menu.edit(owner, BlueprintEdit.MIRROR, "") && station.clearanceEnabled() && !station.excavating(),
+                "Changing orientation did not reset the site to ordinary clearance");
         var edited = station.inventory().getStackInSlot(0);
         var expected = new ConstructionPlan(station.getBlockPos(), Direction.SOUTH, edited, 1);
         h.assertTrue(station.offset() == expected.offset && BlueprintEdit.mirrored(edited)

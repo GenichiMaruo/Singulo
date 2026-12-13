@@ -71,7 +71,8 @@ public final class ConstructionGroundGameTests {
         be.inventory().setStackInSlot(1, new ItemStack(Blocks.OAK_PLANKS, 3));
         be.inventory().setStackInSlot(2, new ItemStack(Blocks.GLASS));
         be.energy().setEnergy(10_000);
-        if (clear) h.assertTrue(be.toggleClearance() && be.clearingTargets().size() == 2, "Wrong clearance area");
+        h.assertTrue(be.preview() && be.clearanceEnabled() && !be.excavating()
+                && be.clearingTargets().size() == (clear ? 2 : 0), "Wrong clearance area");
         h.assertTrue(be.start(), "Construction did not start over the gap");
 
         var scaffold = SinguloBlocks.CONSTRUCTION_SCAFFOLD.get();

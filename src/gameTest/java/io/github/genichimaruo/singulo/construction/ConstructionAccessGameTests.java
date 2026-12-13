@@ -8,6 +8,7 @@ import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -153,6 +154,11 @@ public final class ConstructionAccessGameTests {
                 Map.of(BlockPos.ZERO, Blocks.OAK_PLANKS.defaultBlockState())));
         var pos = STATION.north(2);
         h.setBlock(pos, Blocks.STONE);
+        h.assertTrue(be.preview() && be.clearanceEnabled() && !be.excavating() && !be.active()
+                && be.clearingTargets().equals(Set.of(h.absolutePos(pos)))
+                && be.energy().getEnergyStored() == ENERGY, "Default preview did not identify the obstacle");
+        h.assertBlockPresent(Blocks.STONE, pos);
+        h.assertTrue(be.toggleClearance() && !be.clearanceEnabled(), "Could not opt out of ordinary clearance");
         h.assertTrue(!be.start() && !be.active() && be.status() == Status.NEEDS_CLEAR
                 && be.clearingTargets().isEmpty(), "Started without clearance approval");
         h.assertBlockPresent(Blocks.STONE, pos);

@@ -69,7 +69,7 @@ public final class ConstructionTowerClearanceGameTests {
                         worker.moveTo(Vec3.atBottomCenterOf(h.absolutePos(home.above())), 0, 0);
                         workers.add(worker);
                     }
-                    h.assertTrue(be.toggleClearance() && be.clearingTargets().size() == 77 && be.start(),
+                    h.assertTrue(be.preview() && be.clearingTargets().size() == 77 && be.start(),
                             "Normal clearance did not select the five overlapping layers");
                 })
                 .thenWaitUntil(() -> h.assertTrue(!be.demolishing(), "Tower clearance stalled " + be.status()

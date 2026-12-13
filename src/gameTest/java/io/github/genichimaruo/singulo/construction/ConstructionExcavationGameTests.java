@@ -96,7 +96,7 @@ public final class ConstructionExcavationGameTests {
         var level = h.getLevel();
         var target = site.plan.controller;
         level.setBlockAndUpdate(target, Blocks.STONE.defaultBlockState());
-        h.assertTrue(be.toggleClearance() && be.start(), "Cannot start ground clearance");
+        h.assertTrue(be.start() && be.demolishing() && be.clearingTargets().contains(target), "Cannot start ground clearance");
         var cell = new BlockPos(12, 1, 2);
         var stalled = new Object() { RuinAndroid worker; long since; };
         h.startSequence().thenWaitUntil(() -> {
@@ -154,7 +154,7 @@ public final class ConstructionExcavationGameTests {
         for (var pos : List.of(p, p.east().above(), p.east(2).south().above(2), p.south(2).above(2))) {
             level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
         }
-        h.assertTrue(be.toggleClearance() && be.clearingTargets().size() == 4 && be.start(), "Cannot clear");
+        h.assertTrue(be.preview() && be.clearingTargets().size() == 4 && be.start(), "Cannot clear");
         var worked = new HashSet<Integer>();
         h.onEachTick(() -> {
             if (!be.demolishing()) return;
@@ -183,7 +183,7 @@ public final class ConstructionExcavationGameTests {
         for (var p : BlockPos.betweenClosed(site.plan.low, roof)) {
             level.setBlock(p, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
         }
-        h.assertTrue(be.toggleClearance() && be.clearingTargets().size() == 2,
+        h.assertTrue(be.preview() && !be.excavating() && be.clearingTargets().size() == 2,
                 "Normal clearance exceeded the footprint");
         h.assertTrue(be.toggleExcavation() && be.excavating() && be.clearingTargets().size() == 36
                 && be.start(), "Wrong excavation limits");
@@ -206,7 +206,7 @@ public final class ConstructionExcavationGameTests {
         for (var p : BlockPos.betweenClosed(min, max)) {
             if (!p.equals(be.getBlockPos())) level.setBlock(p, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
         }
-        h.assertTrue(be.toggleClearance() && be.clearingTargets().size() == 2 && !be.clearingTargets().contains(be.shaft()),
+        h.assertTrue(be.preview() && be.clearingTargets().size() == 2 && !be.clearingTargets().contains(be.shaft()),
                 "Normal clearance included the shaft");
         h.assertTrue(be.toggleExcavation() && be.clearingTargets().size() == 40 && be.start(), "Wrong sealed volume");
         h.startSequence().thenWaitUntil(() -> h.assertTrue(site.count(Blocks.STONE) >= 2, "Shaft never opened " + be.status()))
@@ -287,7 +287,7 @@ public final class ConstructionExcavationGameTests {
         for (var p : BlockPos.betweenClosed(site.plan.low.atY(roof.getY()), roof)) {
             level.setBlock(p, Blocks.GLASS.defaultBlockState(), Block.UPDATE_ALL);
         }
-        h.assertTrue(be.toggleClearance() && be.clearingTargets().size() == 2 && be.start(), "Wrong approval");
+        h.assertTrue(be.preview() && be.clearingTargets().size() == 2 && be.start(), "Wrong approval");
         h.startSequence().thenWaitUntil(() -> h.assertTrue(site.count(Blocks.STONE) == 2,
                         "Could not enter two-block gap below existing roof " + be.status()))
                 .thenExecute(() -> {
@@ -318,7 +318,7 @@ public final class ConstructionExcavationGameTests {
                 .thenWaitUntil(() -> h.assertTrue(level.getBlockEntity(controller) instanceof CoolingTowerControllerBlockEntity machine
                         && machine.structureSize() == 7, "Tower not formed"))
                 .thenExecute(() -> {
-                    h.assertTrue(be.toggleClearance() && be.clearingTargets().size() == 77, "Wrong overlap with the 5-layer plan");
+                    h.assertTrue(be.preview() && be.clearingTargets().size() == 77, "Wrong overlap with the 5-layer plan");
                     h.assertTrue(be.toggleExcavation() && be.clearingTargets().size() == total && be.start(),
                             "Excavation missed tower parts");
                 }).thenWaitUntil(() -> h.assertTrue(be.status() == Status.FINISHED,

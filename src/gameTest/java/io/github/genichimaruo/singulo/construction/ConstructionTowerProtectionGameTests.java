@@ -113,7 +113,7 @@ public final class ConstructionTowerProtectionGameTests {
         h.startSequence().thenWaitUntil(() -> h.assertTrue(tower.structureSize() == 7, "Tower did not form"))
                 .thenExecute(() -> {
                     guard(h, site.owner);
-                    h.assertTrue(be.toggleClearance() && be.clearingTargets().size() == 77 && be.start(), "Cannot clear");
+                    h.assertTrue(be.preview() && be.clearingTargets().size() == 77 && be.start(), "Cannot clear");
                     tower.items().setStackInSlot(0, new ItemStack(Blocks.GLASS));
                 })
                 .thenWaitUntil(() -> h.assertTrue(be.status() == Status.PROTECTED, "Tower was not protected before paving"))

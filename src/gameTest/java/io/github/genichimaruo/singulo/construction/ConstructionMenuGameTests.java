@@ -56,8 +56,10 @@ public final class ConstructionMenuGameTests {
             h.assertTrue(menu.value(ConstructionMenu.OFFSET) == 0 && menu.value(ConstructionMenu.MIN_OFFSET) == -3
                     && menu.value(ConstructionMenu.MAX_OFFSET) == 3 && !be.shift(0) && !be.shift(2) && !be.shift(-2),
                     "Wrong preview bounds or accepted a multi-block move");
-            h.assertTrue(menu.value(ConstructionMenu.CLEAR_ENABLED) == 0 && menu.clickMenuButton(owner, ConstructionMenu.CLEAR)
-                    && menu.value(ConstructionMenu.CLEAR_ENABLED) == 1, "Could not opt into site clearance");
+            h.assertTrue(menu.value(ConstructionMenu.CLEAR_ENABLED) == 1 && menu.value(ConstructionMenu.EXCAVATING) == 0
+                    && menu.clickMenuButton(owner, ConstructionMenu.CLEAR) && menu.value(ConstructionMenu.CLEAR_ENABLED) == 0
+                    && menu.clickMenuButton(owner, ConstructionMenu.CLEAR) && menu.value(ConstructionMenu.CLEAR_ENABLED) == 1,
+                    "Could not disable and re-enable default site clearance");
             owner.setPos(Vec3.atBottomCenterOf(h.absolutePos(STATION.south(9))));
             h.assertTrue(!menu.clickMenuButton(owner, ConstructionMenu.LEFT)
                     && !menu.clickMenuButton(owner, ConstructionMenu.EXCAVATE), "Changed the site outside menu range");
@@ -69,8 +71,8 @@ public final class ConstructionMenuGameTests {
                         "Wrong left offset");
             }
             h.assertFalse(menu.clickMenuButton(owner, ConstructionMenu.LEFT), "Moved beyond the left limit");
-            h.assertTrue(menu.value(ConstructionMenu.CLEAR_ENABLED) == 0 && menu.value(ConstructionMenu.EXCAVATING) == 0,
-                    "New site kept the previous clearance selection");
+            h.assertTrue(menu.value(ConstructionMenu.CLEAR_ENABLED) == 1 && menu.value(ConstructionMenu.EXCAVATING) == 0,
+                    "New site did not reset excavation to ordinary clearance");
             for (int step = -2; step <= 3; step++) {
                 h.assertTrue(menu.clickMenuButton(owner, ConstructionMenu.RIGHT) && menu.value(ConstructionMenu.OFFSET) == step,
                         "Wrong right offset");
@@ -156,8 +158,8 @@ public final class ConstructionMenuGameTests {
         h.setBlock(base.east(), Blocks.CHEST);
         h.setBlock(base.west(2), Blocks.STONE);
         h.setBlock(base.above(3), Blocks.STONE);
-        h.assertTrue(menu.clearanceAction(false) == ConstructionMenu.CLEAR
-                && menu.clearanceAction(true) == ConstructionMenu.EXCAVATE && menu.clickMenuButton(owner, ConstructionMenu.CLEAR)
+        h.assertTrue(be.preview() && menu.clearanceAction(false) == ConstructionMenu.CLEAR
+                && menu.clearanceAction(true) == ConstructionMenu.EXCAVATE && menu.value(ConstructionMenu.CLEAR_ENABLED) == 1
                 && menu.value(ConstructionMenu.EXCAVATING) == 0 && menu.value(ConstructionMenu.EXCLUDED) == 0
                 && be.clearingTargets().equals(Set.of(h.absolutePos(base))), "Ordinary clearance reached beyond the structure");
         h.assertTrue(menu.clickMenuButton(owner, ConstructionMenu.EXCAVATE)

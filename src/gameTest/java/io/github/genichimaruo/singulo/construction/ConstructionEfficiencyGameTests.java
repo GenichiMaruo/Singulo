@@ -55,7 +55,8 @@ public final class ConstructionEfficiencyGameTests {
         be.inventory().setStackInSlot(0, card);
         be.inventory().setStackInSlot(1, new ItemStack(Blocks.STONE_BRICKS, blocks.size()));
         be.energy().setEnergy(ENERGY);
-        h.assertTrue(be.toggleClearance() && be.start(), "Cannot start the shared site");
+        h.assertTrue(be.start() && be.demolishing() && !be.excavating() && be.clearingTargets().size() == blocks.size(),
+                "Starting the shared site skipped default clearance");
         var progress = new Object() { int digging, placing; };
         h.onEachTick(() -> {
             var jobs = be.placements();
