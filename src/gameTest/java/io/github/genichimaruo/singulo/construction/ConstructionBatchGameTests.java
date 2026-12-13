@@ -26,8 +26,11 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -227,6 +230,66 @@ public final class ConstructionBatchGameTests {
         for (int i = 1; i < slots.length; i++) limited.inventory().setItem(slots[i], ItemStack.EMPTY);
         crew.forEach(RuinAndroid::clearConstruction);
         h.succeed();
+    }
+
+    @GameTest(template = "huge", batch = "construction_batches")
+    public static void lastSlotTakesSupportBeforeTorchAndCompletesPartialDoubleSlab(GameTestHelper h) {
+        var site = site(h);
+        var worker = site.crew.getFirst();
+        var slots = worker.carrySlots();
+        for (int i = 1; i < slots.length; i++) worker.inventory().setItem(slots[i], new ItemStack(Blocks.DIRT));
+        h.assertTrue(worker.assignConstruction(site.be.getBlockPos()), "Cannot prepare a single free slot");
+        var id = worker.getUUID();
+        var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+        card.set(SinguloComponents.CONSTRUCTION_KIND.get(), "recorded");
+        var support = Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
+        var torch = Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.SOUTH);
+        card.set(SinguloComponents.CONSTRUCTION_RECORD.get(), new RecordedStructure(1, 1, 2, Direction.SOUTH,
+                Map.of(BlockPos.ZERO, support, BlockPos.ZERO.south(), torch)));
+        var plan = new ConstructionPlan(site.be.getBlockPos(), Direction.SOUTH, card);
+        var zones = new ConstructionZones(plan, List.of(id));
+        var need = batches(zones, List.of(worker), plan.parts(0), Map.of(Blocks.STONE_SLAB, 2, Blocks.TORCH, 1));
+        h.assertTrue(need.equals(Map.of(id, Map.of(Blocks.STONE_SLAB, 2))), "Picked a torch without its wall " + need);
+        var slab = new ItemStack(Blocks.STONE_SLAB);
+        h.assertTrue(worker.loadConstruction(List.of(slab)), "Cannot simulate partial extraction");
+        need = batches(zones, List.of(worker), plan.parts(0), Map.of(Blocks.STONE_SLAB, 1, Blocks.TORCH, 1));
+        h.assertTrue(need.equals(Map.of(id, Map.of(Blocks.STONE_SLAB, 1))) && carried(worker) == 1, "Lost partial slab " + need);
+        h.assertTrue(worker.takeConstruction(slab), "Cannot clear the test slab");
+        worker.clearConstruction();
+        h.succeed();
+    }
+
+    @GameTest(template = "huge", batch = "construction_batches", timeoutTicks = 360)
+    public static void twoPartialSlabLoadsCanFinishOneDoubleSlab(GameTestHelper h) {
+        for (var p : BlockPos.betweenClosed(0, 0, 0, 14, 0, 14)) h.setBlock(p, Blocks.STONE);
+        var owner = new UUID(0x5AB, h.absolutePos(STATION).asLong());
+        var crew = List.of(waitingGuard(h, owner, HOME), waitingGuard(h, owner, HOME.east(5)));
+        h.setBlock(STATION, SinguloBlocks.CONSTRUCTION_STATION.get().defaultBlockState()
+                .setValue(ConstructionStationBlock.FACING, Direction.NORTH));
+        ConstructionStationBlockEntity be = h.getBlockEntity(STATION);
+        be.setOwner(owner);
+        var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+        var slab = Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
+        card.set(SinguloComponents.CONSTRUCTION_KIND.get(), "recorded");
+        card.set(SinguloComponents.CONSTRUCTION_RECORD.get(), new RecordedStructure(1, 1, 1, Direction.SOUTH,
+                Map.of(BlockPos.ZERO, slab)));
+        be.inventory().setStackInSlot(0, card);
+        be.energy().setEnergy(ENERGY);
+        h.assertTrue(be.start(), "Cannot start the slab site");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.value(4) == 2, "Missing crew"))
+                .thenExecute(() -> {
+                    for (var a : crew) h.assertTrue(a.loadConstruction(List.of(new ItemStack(Blocks.STONE_SLAB))),
+                            "Failed to load a single slab");
+                }).thenWaitUntil(() -> h.assertTrue(!be.active(), "Slabs still split between workers " + be.status()))
+                .thenExecute(() -> {
+                    h.assertTrue(h.getLevel().getBlockState(be.getBlockPos().south(2)) == slab
+                            && be.energy().getEnergyStored() == ENERGY - ConstructionStationBlockEntity.COST
+                            && crew.stream().allMatch(a -> a.carryEmpty() && a.constructionStation() == null),
+                            "Slab transfer lost the placement or its cost");
+                    for (int i = 1; i < be.inventory().getSlots(); i++) {
+                        h.assertTrue(be.inventory().getStackInSlot(i).isEmpty(), "Duplicated a slab");
+                    }
+                }).thenSucceed();
     }
 
     /** 2体は上段のガラスを携行済み。下段の石が届いたら3体が並行して作業できるようにする。 */

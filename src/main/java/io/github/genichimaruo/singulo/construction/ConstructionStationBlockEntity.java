@@ -1019,6 +1019,9 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         if (awaitFlight(server, need.subList(0, current)) || waiting.isEmpty() || !running || transitioning || isRemoved()) return;
         if (supplied) need = freight;
         else if (current == 0) {
+            // 交代前の端数が複数の機体に分散していると、総数が足りても誰もダブルハーフを置けない。
+            if (!needSupply.isEmpty() && steps.values().stream().noneMatch(s -> s.action != Action.WAIT)
+                    && returnSplitSlab(todo, waiting, loads)) return;
             if (layer > 0) return;
             waiting.removeIf(a -> !loads.get(a.getUUID()).isEmpty() || atSite(a.blockPosition()));
             if (waiting.isEmpty()) return;
@@ -1061,6 +1064,30 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         needSupply.remove(first);
         pickup.putAll(batches.get(first));
         steps.put(first, new Instruction(Action.PICKUP, port, supplied ? port.below() : worldPosition));
+    }
+
+    private boolean returnSplitSlab(List<BlockPos> todo, List<RuinAndroid> waiting, Map<UUID, Map<Block, Integer>> loads) {
+        for (var pos : todo) {
+            if (RecordedPlacement.cost(plan.part(pos)) != 2) continue;
+            var block = part(pos);
+            int total = stock.getOrDefault(block, 0);
+            UUID donor = null;
+            for (var a : waiting) {
+                var id = a.getUUID();
+                int held = loads.get(id).getOrDefault(block, 0);
+                if (held >= 2) {
+                    donor = null;
+                    break;
+                }
+                total += held;
+                if (held == 1 && !zones.owns(id, pos)) donor = id;
+            }
+            if (donor != null && total >= 2) {
+                steps.put(donor, new Instruction(Action.RETURN, shaft(), worldPosition));
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean atDoor(RuinAndroid worker) {

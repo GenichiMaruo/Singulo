@@ -67,17 +67,24 @@ final class ConstructionZones {
                 for (var pos : area) {
                     zones.put(pos, id);
                     if (stops.isEmpty()) {
-                        pickupOrder.put(pos, rank);
+                        rankPickup(pos, rank);
                         rank += crew.size();
                     }
                 }
                 for (var stop : stops) for (var pos : stop.targets()) {
-                    pickupOrder.put(pos, rank);
+                    rankPickup(pos, rank);
                     rank += crew.size();
                 }
             }
             extra = (extra + ordered.size()) % crew.size();
         }
+    }
+
+    private void rankPickup(BlockPos pos, int rank) {
+        // 壁掛け松明は同じ段の壁が必要。空き1枠でも松明と壁を交換し続けないようにする。
+        var state = plan.part(pos);
+        if (RecordedPlacement.material(state) != state.getBlock()) rank += plan.total + crew.size();
+        pickupOrder.put(pos, rank);
     }
 
     boolean matches(Collection<UUID> workers) { return crew.equals(List.copyOf(workers)); }
@@ -94,18 +101,26 @@ final class ConstructionZones {
         var held = new LinkedHashMap<UUID, Map<Block, Integer>>();
         cargo.forEach((id, items) -> held.put(id, new HashMap<>(items)));
         // 今の段の他機に充ててしまうと、上段用に積んだ同種の建材を二重に出庫してしまう。
-        var unassigned = new ArrayList<BlockPos>();
+        var unassigned = new LinkedHashMap<BlockPos, Integer>();
         var ordered = new ArrayList<>(positions);
         ordered.sort(Comparator.<BlockPos>comparingInt(BlockPos::getY)
                 .thenComparingInt(p -> pickupOrder.getOrDefault(p, Integer.MAX_VALUE)));
         for (var pos : ordered) {
-            if (!use(held.get(zones.get(pos)), part(pos), cost(pos))) unassigned.add(pos);
+            var items = held.get(zones.get(pos));
+            var block = part(pos);
+            int required = cost(pos);
+            if (use(items, block, required)) continue;
+            // 外部収納が途中で空になった場合など、ダブルハーフの片方が既に手元にある。
+            if (required == 2 && use(items, block, 1)) required--;
+            unassigned.put(pos, required);
         }
         var open = new ArrayList<BlockPos>();
-        missing: for (var pos : unassigned) {
+        missing: for (var entry : unassigned.entrySet()) {
+            var pos = entry.getKey();
             var block = part(pos);
-            int units = cost(pos);
-            for (var items : held.values()) if (use(items, block, units)) continue missing;
+            int units = entry.getValue();
+            // 分かれている手荷物は合算できない。応援する機体が単独で置ける場合だけ差し引く。
+            for (var items : held.values()) if (use(items, block, cost(pos))) continue missing;
             if (use(stock, block, units)) {
                 for (int i = 0; i < units; i++) open.add(pos);
             }
