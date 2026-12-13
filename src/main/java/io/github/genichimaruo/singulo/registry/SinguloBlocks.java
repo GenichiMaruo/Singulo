@@ -530,6 +530,8 @@ public final class SinguloBlocks {
             "construction_station", () -> new io.github.genichimaruo.singulo.construction.ConstructionStationBlock(machineProperties().noOcclusion()));
     public static final DeferredBlock<io.github.genichimaruo.singulo.construction.ConstructionScannerBlock> CONSTRUCTION_SCANNER = BLOCKS.register(
             "construction_scanner", () -> new io.github.genichimaruo.singulo.construction.ConstructionScannerBlock(machineProperties().noOcclusion()));
+    public static final DeferredBlock<io.github.genichimaruo.singulo.construction.BlueprintTableBlock> BLUEPRINT_TABLE = BLOCKS.register(
+            "blueprint_table", () -> new io.github.genichimaruo.singulo.construction.BlueprintTableBlock(machineProperties().noOcclusion()));
     public static final DeferredBlock<io.github.genichimaruo.singulo.construction.ConstructionScaffoldBlock> CONSTRUCTION_SCAFFOLD = BLOCKS.register(
             "construction_scaffold", () -> new io.github.genichimaruo.singulo.construction.ConstructionScaffoldBlock(
                     net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().noOcclusion().noLootTable()

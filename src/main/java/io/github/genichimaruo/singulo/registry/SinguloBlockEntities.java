@@ -162,6 +162,9 @@ public final class SinguloBlockEntities {
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.construction.ConstructionScannerBlockEntity>> CONSTRUCTION_SCANNER =
             REGISTER.register("construction_scanner", () -> build(io.github.genichimaruo.singulo.construction.ConstructionScannerBlockEntity::new,
                     SinguloBlocks.CONSTRUCTION_SCANNER.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.construction.BlueprintTableBlockEntity>> BLUEPRINT_TABLE =
+            REGISTER.register("blueprint_table", () -> build(io.github.genichimaruo.singulo.construction.BlueprintTableBlockEntity::new,
+                    SinguloBlocks.BLUEPRINT_TABLE.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.android.StandbyDockBlockEntity>> STANDBY_DOCK =
             REGISTER.register("standby_dock", () -> build(io.github.genichimaruo.singulo.android.StandbyDockBlockEntity::new,
                     SinguloBlocks.STANDBY_DOCK.get()));

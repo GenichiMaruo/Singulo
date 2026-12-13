@@ -13,7 +13,6 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -22,12 +21,16 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.items.ItemStackHandler;
 
-/** 手元の設計図に書く直前まで原本を保持する。機械の撤去・チャンク解放時に失う現物はない。 */
+/** 原本は装置内に保持し、最後の層が読み終わった時だけ更新する。 */
 public final class ConstructionScannerBlockEntity extends BlockEntity implements MenuProvider {
     public static final int TICKS_PER_LAYER = 10;
     public static final int FE_PER_CELL = 10, CAPACITY = 500_000;
     private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, 32_000, 0, this::setChanged);
+    private final ItemStackHandler inventory = new BlueprintSlot(this::setChanged, this::busy);
+
+    public ItemStackHandler inventory() { return inventory; }
     public SinguloEnergyStorage energy() { return energy; }
 
     /** 両端を含む検証済みの選択範囲。空気を調べる分も含む。 */
@@ -37,7 +40,7 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
     }
     private static final String MSG = "message.singulo.construction.";
 
-    private record Session(UUID owner, int slot, @Nullable InteractionHand hand, ItemStack card,
+    private record Session(UUID owner, ItemStack card,
                            ItemStack before, RecordedStructure.Scan scan) {}
 
     @Nullable private Session session;
@@ -73,8 +76,8 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
 
     boolean busy() { return session != null; }
 
-    int activeSlot(Player player) {
-        return session != null && session.owner().equals(player.getUUID()) ? session.slot() : -1;
+    boolean scanningFor(Player player) {
+        return session != null && session.owner().equals(player.getUUID());
     }
 
     int progressTicks() { return ticks; }
@@ -89,22 +92,16 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
     }
 
     boolean cancel(Player player) {
-        if (activeSlot(player) < 0 || !allowed(player)) return false;
+        if (!scanningFor(player) || !allowed(player)) return false;
         stop((ServerLevel) level);
         return true;
     }
 
-    boolean start(ServerLevel server, Player player, InteractionHand hand) {
-        if (server != level) return false;
-        int slot = hand == InteractionHand.OFF_HAND ? Inventory.SLOT_OFFHAND : player.getInventory().selected;
-        return start(player, slot, hand);
-    }
-
-    boolean start(Player player, int slot, @Nullable InteractionHand hand) {
-        if (!allowed(player) || !ConstructionScannerMenu.validSlot(slot)) return false;
+    boolean start(Player player) {
+        if (!allowed(player)) return false;
         var server = (ServerLevel) level;
-        var card = player.getInventory().getItem(slot);
-        if (!(card.getItem() instanceof ConstructionBlueprintItem)) return false;
+        var card = inventory.getStackInSlot(0);
+        if (card.getCount() != 1 || !(card.getItem() instanceof ConstructionBlueprintItem)) return false;
         if (session != null) {
             player.displayClientMessage(Component.translatable(MSG + "busy"), true);
             return false;
@@ -131,7 +128,7 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
                 player.displayClientMessage(Component.translatable(MSG + "scan_power", cost, energy.getEnergyStored()), true);
                 return false;
             }
-            session = new Session(player.getUUID(), slot, hand, card, card.copy(), scan);
+            session = new Session(player.getUUID(), card, card.copy(), scan);
             bounds = AABB.encapsulatingFullBlocks(scan.min, scan.max);
         } catch (RecordedStructure.Invalid error) {
             ConstructionBlueprintItem.reportError(server, player, error);
@@ -153,9 +150,8 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
         var job = session;
         if (job == null) return;
         var player = server.getPlayerByUUID(job.owner());
-        if (player == null || !allowed(player) || player.getInventory().getItem(job.slot()) != job.card()
-                || job.hand() != null && player.getItemInHand(job.hand()) != job.card()
-                || !ItemStack.isSameItemSameComponents(job.card(), job.before())) {
+        if (player == null || !allowed(player) || inventory.getStackInSlot(0) != job.card()
+                || !ItemStack.matches(job.card(), job.before())) {
             if (player != null) player.displayClientMessage(Component.translatable(MSG + "interrupted"), true);
             stop(server);
             return;
@@ -178,7 +174,7 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
             energy.consume(layerCost);
             if (result == null) return;
             ConstructionBlueprintItem.complete(player, job.card(), result);
-            player.getInventory().setChanged();
+            setChanged();
         } catch (RecordedStructure.Invalid error) {
             if (player.containerMenu instanceof ConstructionScannerMenu menu && menu.scanner().equals(worldPosition)) {
                 menu.failed(error);
@@ -215,9 +211,10 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
     @Override
     protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
-        if (energy.getEnergyStored() == 0) return;
+        if (energy.getEnergyStored() == 0 && inventory.getStackInSlot(0).isEmpty()) return;
         var tag = new CompoundTag();
         tag.putInt("energy", energy.getEnergyStored());
+        if (level != null) tag.put("inventory", inventory.serializeNBT(level.registryAccess()));
         BlockEntity.addEntityType(tag, getType());
         components.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA,
                 net.minecraft.world.item.component.CustomData.of(tag));
@@ -226,12 +223,14 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        tag.put("inventory", inventory.serializeNBT(registries));
         tag.putInt("energy", energy.getEnergyStored());
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        if (tag.contains("inventory")) inventory.deserializeNBT(registries, tag.getCompound("inventory"));
         if (tag.contains("energy")) energy.setEnergy(tag.getInt("energy"));
         session = null;
         bounds = tag.getBoolean("scanning") ? AABB.encapsulatingFullBlocks(

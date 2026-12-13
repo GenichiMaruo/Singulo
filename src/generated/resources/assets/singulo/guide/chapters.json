@@ -894,6 +894,19 @@
       ],
       "rows": [
         {
+          "title": "block.singulo.blueprint_table",
+          "inputs": [
+            {
+              "item": "singulo:construction_blueprint",
+              "amount": ""
+            },
+            {
+              "item": "singulo:blueprint_table",
+              "amount": ""
+            }
+          ]
+        },
+        {
           "title": "block.singulo.construction_scanner",
           "inputs": [
             {

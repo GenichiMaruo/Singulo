@@ -64,14 +64,17 @@ public final class ConstructionRecordingGameTests {
 
     private static void scan(GameTestHelper h, ServerPlayer owner) {
         var machine = scanner(h);
-        h.assertTrue(machine.start(h.getLevel(), owner, InteractionHand.MAIN_HAND), "Scanner did not accept two corners");
+        machine.inventory().setStackInSlot(0, owner.getMainHandItem());
+        owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        h.assertTrue(machine.start(owner), "Scanner did not accept two corners");
         for (int i = 0; i < RecordedStructure.MAX_SIDE * ConstructionScannerBlockEntity.TICKS_PER_LAYER
                 && machine.scanBounds() != null; i++) machine.tick(h.getLevel());
         h.assertTrue(machine.scanBounds() == null, "Scan did not terminate");
+        owner.setItemInHand(InteractionHand.MAIN_HAND, machine.inventory().extractItem(0, 1, false));
     }
 
     @GameTest(template = "huge", batch = "construction_recording")
-    public static void scannerReadsEachLayerAtItsOwnTimeAndStopsOnHandChange(GameTestHelper h) {
+    public static void scannerReadsEachLayerAtItsOwnTimeAndResumesFromInstalledCard(GameTestHelper h) {
         var owner = owner(h, "scan_layers");
         var level = h.getLevel();
         var first = h.absolutePos(SOURCE);
@@ -85,31 +88,29 @@ public final class ConstructionRecordingGameTests {
         var selected = card.copy();
         h.assertTrue(ConstructionBlueprintItem.recording(card) == null && card.has(SinguloComponents.CONSTRUCTION_END.get()),
                 "Corner selection captured a build without a scanner");
-        h.assertTrue(machine.start(level, owner, InteractionHand.MAIN_HAND)
-                && !machine.start(level, owner, InteractionHand.MAIN_HAND), "Busy scanner replaced a job");
+        h.assertFalse(machine.start(owner), "Held blueprint bypassed the scanner slot");
+        machine.inventory().setStackInSlot(0, card);
+        owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        h.assertTrue(machine.start(owner) && !machine.start(owner), "Busy scanner replaced a job");
         var visible = machine.getUpdateTag(level.registryAccess());
         h.assertTrue(visible.getBoolean("scanning") && visible.size() == 4 && machine.scanBounds().getYsize() == 3,
                 "Wrong bounds or private card data in scanner sync");
         h.startSequence().thenIdle(12).thenExecute(() -> {
             h.assertTrue(machine.scanProgress(0) > 0.3 && machine.scanProgress(0) < 0.5
                     && ItemStack.isSameItemSameComponents(card, selected), "Committed a partial scan");
-            owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Blocks.STONE));
         }).thenIdle(2).thenExecute(() -> {
-            h.assertTrue(machine.scanBounds() == null && ItemStack.isSameItemSameComponents(card, selected),
-                    "Interrupted scan changed the blueprint or left a projection");
-            var reloaded = ItemStack.parse(level.registryAccess(), card.save(level.registryAccess())).orElseThrow();
-            owner.setItemInHand(InteractionHand.MAIN_HAND, reloaded);
-            var at = machine.getBlockPos();
-            var hit = new net.minecraft.world.phys.BlockHitResult(at.getCenter(), Direction.WEST, at, false);
-            var context = new net.minecraft.world.item.context.UseOnContext(owner, InteractionHand.MAIN_HAND, hit);
-            h.assertTrue(reloaded.getItem().onItemUseFirst(reloaded, context).consumesAction()
-                    && machine.scanBounds() != null, "Scanner did not resume from a saved selection");
+            h.assertTrue(machine.busy() && machine.cancel(owner) && machine.scanBounds() == null
+                    && ItemStack.matches(card, selected), "Changing hands stopped the job or cancel modified the card");
+            machine.loadWithComponents(machine.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
+            h.assertTrue(ItemStack.matches(machine.inventory().getStackInSlot(0), selected) && machine.start(owner),
+                    "Scanner did not resume from a saved selection");
         }).thenIdle(12).thenExecute(() -> {
             h.setBlock(SOURCE, Blocks.BRICKS);
             h.setBlock(SOURCE.above(), Blocks.SPRUCE_LOG);
         }).thenWaitUntil(() -> h.assertTrue(machine.scanBounds() == null, "Did not finish all three layers"))
                 .thenExecute(() -> {
-                    var result = ConstructionBlueprintItem.recording(owner.getMainHandItem());
+                    var result = ConstructionBlueprintItem.recording(machine.inventory().getStackInSlot(0));
                     h.assertTrue(result != null && result.blocks().get(BlockPos.ZERO).is(Blocks.STONE)
                             && result.blocks().get(BlockPos.ZERO.above()).is(Blocks.SPRUCE_LOG)
                             && result.blocks().get(BlockPos.ZERO.above(2)).is(Blocks.GLASS)

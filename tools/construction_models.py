@@ -1,9 +1,9 @@
-"""建設ステーション、建築スキャナーと、外周だけに縁を出す仮設ホログラム足場。"""
+"""建設ステーション、設計図台、建築スキャナーと、外周だけに縁を出す仮設ホログラム足場。"""
 from PIL import Image, ImageDraw
 
 from raid_models import FACINGS, MODID, box, model, noise_fill, rgba
 
-CUSTOM_BLOCKS = {'construction_station', 'construction_scanner', 'construction_scaffold'}
+CUSTOM_BLOCKS = {'construction_station', 'blueprint_table', 'construction_scanner', 'construction_scaffold'}
 
 
 def blueprint():
@@ -69,6 +69,42 @@ def station():
         for z in (0, 14):
             parts.append(box((x, 2, z), (x + 2, 14, z + 2), 'case'))
         parts.append(box((x + 0.5, 8, 2), (x + 1.5, 9, 14), 'light', glow=True))
+    return model(tx, parts, 'machine_side_t3')
+
+
+def drafting_surface():
+    """カードと同じ立体図を方眼に載せ、直交する二辺に製図用の目盛りを入れる。"""
+    im = noise_fill(16, (17, 46, 84), 125, 3)
+    d = ImageDraw.Draw(im)
+    d.rectangle([1, 1, 14, 14], outline='#9988c8')
+    for i in (4, 7, 10, 13):
+        d.line([(i, 3), (i, 13)], fill='#215b86')
+        d.line([(3, i), (13, i)], fill='#215b86')
+    for i in range(3, 14, 2):
+        end = 3 if i % 4 == 3 else 2
+        d.line([(2, i), (end, i)], fill='#c5f1ff')
+        d.line([(i, 2), (i, end)], fill='#c5f1ff')
+    _cube(d)
+    d.line([(4, 12), (10, 12)], fill='#ffcb6f')
+    d.line([(12, 5), (12, 10)], fill='#ffcb6f')
+    return im
+
+
+def blueprint_table():
+    # 製図面の手前にカードの挿入口と確認灯。台座と細い支柱でスキャナーと区別する。
+    tx = {'case': 'machine_side_t3', 'frame': 'machine_top_t3', 'dark': 'raid_dark', 'vent': 'raid_vent',
+          'top': 'blueprint_table_top', 'light': 'raid_glow_cyan'}
+    parts = [
+        box((1, 0, 1), (15, 2, 15), 'dark', per_face={'up': 'frame'}),
+        box((4, 2, 4), (12, 12, 12), 'case', faces=('north', 'east', 'south', 'west'),
+            per_face={'east': 'vent', 'west': 'vent'}),
+        box((0, 12, 0), (16, 13, 16), 'dark'),
+        box((0, 13, 0.25), (16, 15, 16), 'case', per_face={'up': 'frame'}),
+        box((1, 15, 1), (15, 16, 15), 'dark', faces=('north', 'east', 'south', 'west')),
+        box((1, 15, 1), (15, 16, 15), 'top', faces=('up',), glow=True),
+        box((3, 13.5, 0), (11, 14.5, 0.25), 'dark'),
+        box((12, 13.5, 0), (14, 14.5, 0.25), 'light', glow=True),
+    ]
     return model(tx, parts, 'machine_side_t3')
 
 
@@ -173,10 +209,12 @@ def models(write, assets):
     save(blueprint(), assets / 'textures' / 'item' / 'construction_blueprint.png')
     save(console(), tb / 'construction_station_front.png')
     save(deck(), tb / 'construction_station_top.png')
+    save(drafting_surface(), tb / 'blueprint_table_top.png')
     save(scanner_panel(), tb / 'construction_scanner_panel.png')
     save(scanner_optics(), tb / 'construction_scanner_optics.png')
     write(tb / 'construction_scanner_optics.png.mcmeta', {'animation': {'frametime': 3, 'interpolate': True}})
-    for name, shape in (('construction_station', station()), ('construction_scanner', scanner())):
+    for name, shape in (('construction_station', station()), ('construction_scanner', scanner()),
+                        ('blueprint_table', blueprint_table())):
         write(blocks / f'{name}.json', shape)
         write(assets / 'blockstates' / f'{name}.json', {'variants': {
             f'facing={face}': {'model': f'{MODID}:block/{name}', 'y': angle}

@@ -3893,6 +3893,7 @@ def tags():
                        'fluid_pump': ['minecraft:block_entity_data'],
                        'construction_station': ['minecraft:block_entity_data'],
                        'construction_scanner': ['minecraft:block_entity_data'],
+                       'blueprint_table': ['minecraft:block_entity_data'],
                        'strange_matter_collector': ['minecraft:block_entity_data'],
                        'zero_gravity_controller': ['minecraft:block_entity_data'],
                        'wormhole_mouth': [f'{MODID}:wormhole']}
@@ -4338,7 +4339,7 @@ TAB_GROUPS = [
     ]),
     # コントローラー（核）ごとに、その部材と専用の品を続けて置く
     ('マルチブロック', [
-        'multiblock_port', 'collapsar_lining', 'construction_station', 'construction_scanner', 'construction_blueprint',
+        'multiblock_port', 'collapsar_lining', 'construction_station', 'blueprint_table', 'construction_scanner', 'construction_blueprint',
         'cooling_tower_controller', 'cooling_tower_base', 'cooling_tower_casing', 'cooling_tower_glass',
         'cooling_tower_coolant_band', 'cooling_tower_rim', 'cooling_tower_grate', 'cooling_tower_heat_exchange_core',
         'empty_coolant_cartridge', 'coolant_cartridge', 'helium_cartridge',

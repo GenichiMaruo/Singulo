@@ -301,6 +301,7 @@ public final class GeneratedContent {
             "multiblock_port",
             "collapsar_lining",
             "construction_station",
+            "blueprint_table",
             "construction_scanner",
             "construction_blueprint",
             "cooling_tower_controller",
@@ -1130,6 +1131,7 @@ public final class GeneratedContent {
             Map.entry("standby_dock", 2),
             Map.entry("construction_station", 3),
             Map.entry("construction_scaffold", 3),
-            Map.entry("construction_scanner", 3)
+            Map.entry("construction_scanner", 3),
+            Map.entry("blueprint_table", 3)
     );
 }

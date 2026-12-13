@@ -53,8 +53,8 @@ public class ConstructionScannerBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (player.getOffhandItem().getItem() instanceof ConstructionBlueprintItem
-                && ConstructionScannerMenu.controllerKind(player.getMainHandItem()) == null) return InteractionResult.PASS;
+        if (player.isShiftKeyDown() && player.getMainHandItem().isEmpty()
+                && player.getOffhandItem().getItem() instanceof ConstructionBlueprintItem) return InteractionResult.PASS;
         if (level.getBlockEntity(pos) instanceof ConstructionScannerBlockEntity scanner) scanner.open(player);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

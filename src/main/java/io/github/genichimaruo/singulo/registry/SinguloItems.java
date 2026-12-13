@@ -630,6 +630,7 @@ public final class SinguloItems {
         block(SinguloBlocks.GRAVITY_LIFT, 3);
         block(SinguloBlocks.CONSTRUCTION_STATION, 3);
         block(SinguloBlocks.CONSTRUCTION_SCANNER, 3);
+        block(SinguloBlocks.BLUEPRINT_TABLE, 3);
         TAB_ORDER.add(CONSTRUCTION_BLUEPRINT);
         block(SinguloBlocks.IMPACT_GENERATOR, 3);
         block(SinguloBlocks.KERAUNOS_TOWER, 3);

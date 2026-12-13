@@ -799,6 +799,10 @@
     "source": "Starred Black Reinforced Glass",
     "translation": "四芒星黑色強化玻璃"
   },
+  "block.singulo.blueprint_table": {
+    "source": "Blueprint Table",
+    "translation": "設計圖台"
+  },
   "block.singulo.broken_ruin_glass": {
     "source": "Broken Ruin Glass",
     "translation": "破碎的廢墟玻璃"
@@ -2575,6 +2579,10 @@
     "source": "Plans for recreating ruin walls.",
     "translation": "重現遺跡外牆的圖紙。"
   },
+  "desc.singulo.blueprint_table": {
+    "source": "Insert a blueprint and select a controller from your inventory. Check the size and save the machine design. You keep the controller.",
+    "translation": "放入設計圖，從物品欄中選擇控制器。確認尺寸後儲存機器設計。控制器不會被消耗。"
+  },
   "desc.singulo.bose_condensate_catalyst": {
     "source": "Tier 3 catalyst.",
     "translation": "三級催化劑。"
@@ -2764,16 +2772,16 @@
     "translation": "用磁場牢籠困住黑洞和奇點的環。隕鐵芯負責匯聚磁通。"
   },
   "desc.singulo.construction_blueprint": {
-    "source": "Choose a machine or sneak-right-click opposite corners and use a Construction Scanner to save a build. Insert the blueprint into a Construction Station to preview the site.",
-    "translation": "選取裝置，或潛行右鍵點選對角的兩個方塊後使用建築掃描器記錄建築。將設計圖插入建造站即可預覽位置。"
+    "source": "A new blueprint is blank. Save a machine at a Blueprint Table or mark opposite corners and insert it into a Construction Scanner. Use the completed blueprint at a Construction Station.",
+    "translation": "新設計圖為空白。可在設計圖台登錄機器，或標記對角點並放入建築掃描器。完成後在建造站使用。"
   },
   "desc.singulo.construction_scaffold": {
     "source": "A floor of light projected at the current work level. It joins adjacent scaffolds and vanishes when construction ends.",
     "translation": "投影在目前施工樓層的光之地板。會與相鄰的鷹架相連，完工後消失。"
   },
   "desc.singulo.construction_scanner": {
-    "source": "Right-click with a Construction Blueprint to scan. Right-click empty-handed or sneak-right-click with a blueprint in your main hand to preview each layer. Stores 500,000 FE. Scanning costs 10 FE per cell, including air.",
-    "translation": "手持建造設計圖右鍵點選即可掃描。空手右鍵點選或主手拿著設計圖潛行右鍵點選，可逐層預覽。儲能上限為 500,000 FE。每格消耗 10 FE，空氣也計入。"
+    "source": "Insert a blueprint with a marked area, preview each layer and press Start scan. Stores 500,000 FE. Scanning costs 10 FE per cell, including air.",
+    "translation": "放入已標記範圍的設計圖，逐層預覽後按「開始掃描」。容量為 500,000 FE，每格消耗 10 FE，含空氣。"
   },
   "desc.singulo.construction_station": {
     "source": "Supply power and insert a blueprint to preview the site. Stock the station or adjacent storage, choose your guards and press Start. Leave the first block behind the station for scaffolding. The structure starts at the second block.",
@@ -6280,8 +6288,8 @@
     "translation": "中斷掃描，保留選取範圍和原有記錄。"
   },
   "gui.singulo.construction_scanner.card_hint": {
-    "source": "Click a blueprint in your inventory or use the left and right arrows to switch.",
-    "translation": "點選物品欄中的設計圖，或用左右箭頭切換。"
+    "source": "Insert a blueprint here. Shift-click to move it in or out.",
+    "translation": "將設計圖放入此欄。按住 Shift 點選可放入或取出。"
   },
   "gui.singulo.construction_scanner.compare_hint": {
     "source": "Switch between the selection and the previous build to compare them. Scanning always uses the selection.",
@@ -6356,8 +6364,8 @@
     "translation": "掃描中"
   },
   "gui.singulo.construction_scanner.running_hint": {
-    "source": "You can close this screen. Stay within 8 blocks of the scanner and leave the blueprint in the same slot. If you started by right-clicking with the blueprint, keep holding it.",
-    "translation": "關閉畫面後也會繼續掃描。請留在掃描器 8 格以內，並將設計圖留在原欄位。若用設計圖直接右鍵點選啟動，請持續拿著設計圖。"
+    "source": "Stay within 8 blocks. You can close this screen and retrieve the blueprint when the scan finishes or stops.",
+    "translation": "在 8 格內關閉畫面仍會繼續掃描。完成或停止後可取出設計圖。"
   },
   "gui.singulo.construction_scanner.saved": {
     "source": "Saved",
@@ -10900,8 +10908,8 @@
     "translation": "充電、修理與裝備"
   },
   "guide.singulo.androids.construction.body": {
-    "source": "1. Place the Construction Station facing you. Leave the first block behind it for scaffolding. The structure starts at the second block. Leave space for scaffolding around it too.\n2. Right-click in the air with a Construction Blueprint to cycle through machines and your saved build. With a machine selected, sneak-use in the air to cycle preset sizes.\nClick a controller in your inventory on the Construction Scanner screen, or hold the controller when opening the scanner to select it automatically. Right-clicking a placed controller with a blueprint opens the same design screen.\nAn assembled machine defaults to its current size. Adjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Fixed sizes cannot be changed.\nSelect one blueprint in your inventory and press Create plan to set its machine and size. Your saved build and selection remain intact. You keep the controller. Supply all parts, including the controller, when you build.\nSneak-right-click opposite corners to mark a build up to 32 blocks per side. Repeat to move the second corner or sneak-use in the air to cancel.\nWith your main hand empty, sneak-right-click with the blueprint in your offhand to mark a scanner or station as a corner.\nPlace the scanner outside the area, within 2 blocks of its nearest cell in a straight line, including height. It records all block types without copying inventories or stored energy.\nRight-click the scanner with the blueprint to scan immediately and keep holding it. Right-click empty-handed or sneak-right-click with a blueprint in your main hand to choose a blueprint, preview layers and start or stop a scan.\nThe scanner stores 500,000 FE. Supply 10 FE per cell, including air, before starting. Each layer takes 0.5 seconds. Only completed layers use power. You can close the screen if you stay within 8 blocks and leave the blueprint in the same slot. Stopping or failing a scan preserves the selection and previous build.\nGuards place complete doors and beds, torches and redstone dust. Double slabs use two slabs. For water or lava sources, supply filled buckets and enclose the bottom and all four sides. Empty buckets are returned. Finish gold cells by hand.\nWith a saved build selected, sneak-use in the air to rotate it 90° at a time.\n3. Supply power and insert the blueprint to preview the site. Before starting, use the arrows to move the site left or right one block at a time. Guards use parts in the station first, then take parts directly from adjacent storage.\nClear breaks terrain and existing building blocks inside the structure, including spaces meant to stay empty. Shift-click Clear to dig out the one-block perimeter, two layers above the roof and the shaft to the right of the station from the base to two blocks above the roof. Click Dig again to turn it off.\nGuards set up scaffolding and clear one layer at a time from the top down. Materials go into the station. Guards also recover standard structural parts used in blueprints. The only machine they can recover is an empty, idle Cooling Tower Controller with default settings. Matching blocks, containers, other machines and special parts such as ports remain in place. Guards remove the temporary floor before building.\n4. Enable work on your guards within 16 blocks. Use Auto to call idle guards or Select to choose up to three by name. Press Start. Each block costs 200 FE. Drones airlift parts for the current upper level, excluding parts already placed or carried by guards. Each trip costs 1,000 FE and carries up to 256 parts across all types. Extra parts follow on later trips.\n5. Press Pause to have guards return materials at the pickup point. If storage is full, they wait for space. After they return, you can change the crew and press Resume. To remove the blueprint, press Cancel and wait for the guards to leave. Placed blocks remain.\nCanceling a build or unassigning a guard returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.",
-    "translation": "1. 放置建造站，讓正面朝向自己。正後方第一格留給鷹架，結構從第二格開始。結構外圍也要留出搭設鷹架的空間。\n2. 手持建造設計圖在空中右鍵點選，可依序選取機器和已記錄的建築。選取機器後，潛行並在空中使用可切換預設尺寸。\n在建築掃描器畫面中點選物品欄裡的控制器。手持控制器開啟畫面時會自動選取它。用設計圖右鍵點選已放置的控制器也能開啟同一個設計畫面。\n已組裝的機器預設使用目前尺寸。冷卻塔高度可選 7～15 格，加速器邊長可選 8～32 格，每次調整一格。固定尺寸無法變更。\n從物品欄選取一張設計圖，點選「建立設計圖」即可將機器類型和尺寸寫入該設計圖。已記錄的建築和選取範圍都會保留。設計時不消耗控制器，建造時請另備包含控制器在內的所有零件。\n潛行右鍵點選對角的兩個方塊，選取建築範圍。每邊最多 32 格。再次潛行右鍵點選可變更第二個角，潛行並在空中使用可取消選取。\n主手留空，副手拿著設計圖潛行右鍵點選，即可將掃描器或建造站指定為選區的角。\n掃描器必須放在選區外，到選區內最近一格的直線距離（含高度差）不得超過 2 格。可以記錄所有種類的方塊，不會複製庫存和儲能。\n用設計圖右鍵點選掃描器可立即掃描，請持續拿著設計圖。空手右鍵點選或主手拿著設計圖潛行右鍵點選，可從物品欄選取設計圖、逐層預覽、開始或中斷掃描。\n掃描器最多可儲存 500,000 FE。開始前請按每格 10 FE 備妥整個選區所需的能量，空氣也計入。每層耗時 0.5 秒，僅扣除已完成層的能量。關閉畫面後，只要留在 8 格以內並將設計圖留在原欄位，掃描就會繼續。中斷或失敗時會保留選取範圍和先前的記錄。\n護衛可自動放置兩格均已記錄的門和床、火把以及紅石線。雙層半磚需要兩塊半磚。放置水源或熔岩源前，請封住底部和四周並準備水桶或熔岩桶。空桶會退回。金色的格子請手動完成。\n選取已記錄的建築後，潛行並在空中使用可讓建築旋轉 90°。\n3. 接通電源並插入設計圖以預覽位置。開工前可用左右箭頭調整建造位置，每次移動一格。護衛先使用建造站內的零件，不足時直接從相鄰倉庫取用。\n「整地」會拆除建築範圍內的地形和既有建材，包括設計中應留空的位置。按住 Shift 點選「整地」可啟用「開挖」，範圍還包括外圍一格、頂部上方兩層和建造站右側光梯井一列（從底層到頂部上方兩格）。再次點選即可關閉。\n護衛由上往下逐層搭設鷹架並拆除方塊，將材料回收到建造站。設計圖使用的一般結構零件也會回收。機器中只有內部為空、採用預設設定且未運作的冷卻塔控制器可以回收。符合設計的方塊、容器、其他機器和連接埠等特殊零件會保留。護衛撤去臨時地板後開始建造。\n4. 允許 16 格內的己方護衛作業。用「自動」召集閒置護衛，或按「選擇」並點選名字選出最多 3 個護衛，然後按「開始建造」。每放置一個方塊消耗 200 FE。無人機向目前施工的上層空運零件，已安裝或護衛已攜帶的零件不重複運送。每趟各類零件合計最多 256 個，消耗 1,000 FE。剩餘零件會分批續運。\n5. 按「暫停」後，護衛會在取料口歸還材料，存放空間已滿時會等待空位。歸還後可以換人，按「繼續」恢復施工。按「取消」並等待護衛撤離後即可取出設計圖。已放置的方塊會保留。\n取消建造或解除護衛的任務時，材料會先退回原儲存處，放不下的再存入建造站。剩餘材料會暫存，等擁有者的物品欄有空位時自動歸還。"
+    "source": "1. Place the Construction Station facing you. Leave the first block behind it for scaffolding. The structure starts at the second block. Leave space for scaffolding around it too.\n2. A new blueprint is blank. Use a Blueprint Table for machines or a Construction Scanner for your own builds.\nInsert a blueprint at the table and select a gold-bordered controller in your inventory. A held controller is selected automatically.\nAdjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Other machines have fixed sizes.\nPress Create plan, then take the blueprint out. You keep the controller. To restore a previous scan, right-click in the air with no area selected.\nSneak-right-click opposite corners to mark a build up to 32 blocks per side. Repeat to move the second corner or sneak-use in the air to cancel.\nTo mark a device as a corner, empty your main hand and sneak-right-click with the blueprint in your offhand.\nPlace the scanner outside the area, within 2 blocks of its nearest cell in a straight line, including height. It records all block types without copying inventories or stored energy.\nInsert the marked blueprint into the scanner, preview each layer and press Start scan. Take the blueprint out after the scan finishes or stops.\nSupply 10 FE per cell including air. The scanner stores 500,000 FE and charges only completed layers, taking 0.5 seconds each. Stay within 8 blocks even if you close the screen. Interruption keeps the selection and previous build.\nGuards place complete doors and beds, torches and redstone dust. Double slabs use two slabs. Enclose the bottom and perimeter of connected water sources and waterlogged blocks. Guards place the parts first, then add water from buckets and return empty buckets. Enclose each lava source separately. Finish gold cells by hand.\nWith a saved build selected, sneak-use in the air to rotate it 90° at a time.\n3. Supply power and insert the blueprint to preview the site. Before starting, use the arrows to move the site left or right one block at a time. Guards use parts in the station first, then take parts directly from adjacent storage.\nClear breaks terrain and existing building blocks inside the structure, including spaces meant to stay empty. Shift-click Clear to dig out the one-block perimeter, two layers above the roof and the shaft to the right of the station from the base to two blocks above the roof. Click Dig again to turn it off.\nGuards set up scaffolding and clear one layer at a time from the top down. Materials go into the station. Guards also recover standard structural parts used in blueprints. The only machine they can recover is an empty, idle Cooling Tower Controller with default settings. Matching blocks, containers, other machines and special parts such as ports remain in place. Guards remove the temporary floor before building.\n4. Enable work on your guards within 16 blocks. Use Auto to call idle guards or Select to choose up to three by name. Press Start. Each block costs 200 FE. Drones airlift parts for the current upper level, excluding parts already placed or carried by guards. Each trip costs 1,000 FE and carries up to 256 parts across all types. Extra parts follow on later trips.\n5. Press Pause to have guards return materials at the pickup point. If storage is full, they wait for space. After they return, you can change the crew and press Resume. To remove the blueprint, press Cancel and wait for the guards to leave. Placed blocks remain.\nCanceling a build or unassigning a guard returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.",
+    "translation": "1. 放置建造站，讓正面朝向自己。正後方第一格留給鷹架，結構從第二格開始。結構外圍也要留出搭設鷹架的空間。\n2. 新設計圖為空白。用設計圖台登錄機器，用建築掃描器記錄自建建築。\n將設計圖放入設計圖台，選取物品欄中帶金框的控制器。手持的控制器會自動選取。\n冷卻塔高度可在 7～15 格之間調整，加速器邊長可在 8～32 格之間調整，每次 1 格。其他機器尺寸固定。\n按「建立設計圖」後取出設計圖。控制器不會消耗。未選取區域時，在空中按右鍵可還原先前的掃描記錄。\n潛行右鍵點選對角的兩個方塊，選取建築範圍。每邊最多 32 格。再次潛行右鍵點選可變更第二個角，潛行並在空中使用可取消選取。\n若要將裝置設為角點，請主手留空，副手拿著設計圖潛行並按右鍵。\n掃描器必須放在選區外，到選區內最近一格的直線距離（含高度差）不得超過 2 格。可以記錄所有種類的方塊，不會複製庫存和儲能。\n將標記好的設計圖放入掃描器，逐層預覽後按「開始掃描」。完成或停止後可取出設計圖。\n容量為 500,000 FE。每格準備 10 FE，含空氣。每層耗時 0.5 秒，僅完成的層耗電。關閉畫面後請留在 8 格內。中斷後保留選區與舊記錄。\n護衛可放置完整的門和床、火把及紅石粉。雙層半磚需兩個半磚。將相連的水源與含水方塊的底部和外圈封好，備好水桶。護衛先放建材再注水，空桶會歸還。每個熔岩源需單獨圍住。金色格需手動完成。\n選取已記錄的建築後，潛行並在空中使用可讓建築旋轉 90°。\n3. 接通電源並插入設計圖以預覽位置。開工前可用左右箭頭調整建造位置，每次移動一格。護衛先使用建造站內的零件，不足時直接從相鄰倉庫取用。\n「整地」會拆除建築範圍內的地形和既有建材，包括設計中應留空的位置。按住 Shift 點選「整地」可啟用「開挖」，範圍還包括外圍一格、頂部上方兩層和建造站右側光梯井一列（從底層到頂部上方兩格）。再次點選即可關閉。\n護衛由上往下逐層搭設鷹架並拆除方塊，將材料回收到建造站。設計圖使用的一般結構零件也會回收。機器中只有內部為空、採用預設設定且未運作的冷卻塔控制器可以回收。符合設計的方塊、容器、其他機器和連接埠等特殊零件會保留。護衛撤去臨時地板後開始建造。\n4. 允許 16 格內的己方護衛作業。用「自動」召集閒置護衛，或按「選擇」並點選名字選出最多 3 個護衛，然後按「開始建造」。每放置一個方塊消耗 200 FE。無人機向目前施工的上層空運零件，已安裝或護衛已攜帶的零件不重複運送。每趟各類零件合計最多 256 個，消耗 1,000 FE。剩餘零件會分批續運。\n5. 按「暫停」後，護衛會在取料口歸還材料，存放空間已滿時會等待空位。歸還後可以換人，按「繼續」恢復施工。按「取消」並等待護衛撤離後即可取出設計圖。已放置的方塊會保留。\n取消建造或解除護衛的任務時，材料會先退回原儲存處，放不下的再存入建造站。剩餘材料會暫存，等擁有者的物品欄有空位時自動歸還。"
   },
   "guide.singulo.androids.construction.title": {
     "source": "Building with androids",
@@ -12214,6 +12222,10 @@
   "howto.singulo.blank_data_card": {
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "製作：工作台（階段1）"
+  },
+  "howto.singulo.blueprint_table": {
+    "source": "Made in: Crafting Table (stage 3)",
+    "translation": "製作：工作台（階段3）"
   },
   "howto.singulo.bose_condensate_catalyst": {
     "source": "Made in: Laser Cooler (stage 3)",
@@ -15512,20 +15524,20 @@
     "translation": "掃描需要 %s FE · 已儲存 %s FE"
   },
   "message.singulo.construction.scanner_hint": {
-    "source": "Sneak-right-click opposite corners with a Construction Blueprint. Then right-click this scanner with the same blueprint.",
-    "translation": "手持建造設計圖潛行右鍵點選對角的兩個方塊，再用同一張設計圖右鍵點選這台掃描器。"
+    "source": "Sneak-right-click opposite corners with a blueprint, insert it here and press Start scan.",
+    "translation": "用設計圖潛行右鍵點選兩個對角點，將其放入掃描器並按「開始掃描」。"
   },
   "message.singulo.construction.scanner_position": {
     "source": "Place the scanner outside the selected area, within 2 blocks of the nearest block in it.",
     "translation": "請將掃描器放在選區外，與選區內最近一格的距離不能超過 2 格。"
   },
   "message.singulo.construction.scanning": {
-    "source": "Scanning. Stay within 8 blocks. Keep the same slot and hold the blueprint for direct scans.",
-    "translation": "掃描中。請留在 8 格以內，設計圖留在原欄位。直接右鍵點選啟動時請持續拿著設計圖。"
+    "source": "Scanning. Stay within 8 blocks of the scanner.",
+    "translation": "掃描中。請留在掃描器的 8 格範圍內。"
   },
   "message.singulo.construction.selected": {
-    "source": "Area selected (%s×%s×%s). Right-click a Construction Scanner within 2 blocks outside the area.",
-    "translation": "已選取範圍（%s×%s×%s）。請右鍵點選選區外 2 格以內的建築掃描器。"
+    "source": "Area selected (%s×%s×%s). Insert the blueprint into a Construction Scanner within 2 blocks outside the area.",
+    "translation": "已選取區域（%s×%s×%s）。將設計圖放入選區外 2 格以內的建築掃描器。"
   },
   "message.singulo.construction.unloaded": {
     "source": "The chunk at (%s, %s, %s) is not loaded. Move closer and try again.",
@@ -18259,6 +18271,10 @@
     "source": "A brightly glowing, blast-resistant black panel.",
     "translation": "明亮發光、耐爆炸的黑色面板。"
   },
+  "summary.singulo.blueprint_table": {
+    "source": "Save the machine type and size on a blueprint.",
+    "translation": "將機器類型與尺寸記錄到設計圖中。"
+  },
   "summary.singulo.builder_wand": {
     "source": "Creative only. Builds a multiblock instantly.",
     "translation": "僅限創造模式。瞬間搭好多方塊結構。"
@@ -19232,20 +19248,20 @@
     "translation": "%s mB"
   },
   "tooltip.singulo.construction.controller_hint": {
-    "source": "Right-click a controller with the blueprint or select a controller from your inventory on the Construction Scanner screen.",
-    "translation": "手持設計圖右鍵點選控制器，或在建築掃描器畫面中選取物品欄裡的控制器。"
+    "source": "Insert at a Blueprint Table and select a controller from your inventory to save a machine design.",
+    "translation": "放入設計圖台，選取物品欄中的控制器來登錄機器。"
   },
   "tooltip.singulo.construction.endpoint_hint": {
-    "source": "With your main hand empty, sneak-right-click with the blueprint in your offhand to mark a scanner or station as a corner.",
-    "translation": "主手留空，副手拿著設計圖潛行右鍵點選，即可將掃描器或建造站指定為選區的角。"
+    "source": "To mark a device as a corner, empty your main hand and sneak-right-click with the blueprint in your offhand.",
+    "translation": "若要將裝置設為角點，請主手留空，副手拿著設計圖潛行並按右鍵。"
   },
   "tooltip.singulo.construction.hint": {
     "source": "Insert into a Construction Station to preview the site.",
     "translation": "放入建造站可預覽工地。"
   },
   "tooltip.singulo.construction.record_hint": {
-    "source": "Sneak-right-click opposite corners, then use a Construction Scanner to save the build. Up to 32 blocks per side.",
-    "translation": "潛行右鍵點選對角的兩個方塊，再用建築掃描器記錄。每邊最多 32 格。"
+    "source": "Sneak-right-click opposite corners, then insert into a Construction Scanner. Up to 32 blocks per side.",
+    "translation": "潛行時右鍵點選兩個對角點，再放入建築掃描器記錄。每邊最多 32 格。"
   },
   "tooltip.singulo.construction.record_info": {
     "source": "%s blocks · Rotation %s°",
@@ -19264,8 +19280,8 @@
     "translation": "潛行時對空使用可旋轉 90°。"
   },
   "tooltip.singulo.construction.scan_hint": {
-    "source": "Area selected. Right-click the scanner to scan. Sneak-right-click with the blueprint in your main hand to preview. Sneak-right-click another block to move the second corner or sneak-use in the air to cancel.",
-    "translation": "已選取範圍。右鍵點選掃描器即可掃描，主手拿著設計圖潛行右鍵點選可預覽。潛行右鍵點選其他方塊可變更第二個角，潛行並在空中使用可取消選取。"
+    "source": "Insert into a Construction Scanner and press Start scan. Sneak-right-click to move the second corner or sneak-use in the air to cancel.",
+    "translation": "放入建築掃描器並按「開始掃描」。潛行按右鍵可移動終點，潛行時對空使用可取消。"
   },
   "tooltip.singulo.construction.select_hint": {
     "source": "Sneak-right-click the opposite corner. Sneak-use in the air to cancel the selection.",
@@ -19756,8 +19772,8 @@
     "translation": "用於：設定卡、探索羅盤、全像投影器、熱電發電機、燒製爐 等 71 個"
   },
   "uses.singulo.basic_frame": {
-    "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 41 more",
-    "translation": "用於：熱電發電機、燒製爐、壓縮機、電解槽、檔案終端 等 41 個"
+    "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 42 more",
+    "translation": "用於：熱電發電機、燒製爐、壓縮機、電解槽、檔案終端 等 42 個"
   },
   "uses.singulo.battery_fluid_capsule": {
     "source": "Used in: Large Battery Fluid Capsule",
@@ -20384,8 +20400,8 @@
     "translation": "用於：程式卡"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 32 more",
-    "translation": "用於：量子熱機、重力波探測器、微中子觀測站、簡併壓縮爐控制器、卡西米爾腔控制器 等 32 個"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 33 more",
+    "translation": "用於：量子熱機、重力波探測器、微中子觀測站、簡併壓縮爐控制器、卡西米爾腔控制器 等 33 個"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",
@@ -20480,8 +20496,8 @@
     "translation": "用於：基本框架、鋼板、壓縮機、移設扳手、無瑕廢墟柱 等 1 個"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 127 more",
-    "translation": "用於：白色面板、黑色強化面板、白色滑動門、黑色強化玻璃、冷卻塔底座 等 127 個"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 128 more",
+    "translation": "用於：白色面板、黑色強化面板、白色滑動門、黑色強化玻璃、冷卻塔底座 等 128 個"
   },
   "uses.singulo.superconducting_cable": {
     "source": "Used in: Inertial Control Gauntlet",

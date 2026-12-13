@@ -5,6 +5,7 @@ IDS = {
     '建設設計図': ('construction_blueprint', 'Construction Blueprint', 'tool'),
     '仮設ホログラム足場': ('construction_scaffold', 'Temporary Hologram Scaffold', 'part_glass'),
     '建築スキャナー': ('construction_scanner', 'Construction Scanner', 'machine'),
+    '設計図台': ('blueprint_table', 'Blueprint Table', 'machine'),
 }
 
 
@@ -16,7 +17,7 @@ def recipes(R, shaped):
                                                  'S': '鋼板', 'F': '基礎フレーム'})
     # 記録媒体の上に量子もつれ素子、表面に保護ガラス。
     R('建設設計図', 3, '作業台', {'ガラス': 1, '量子もつれ素子': 1, '白紙データカード': 1}, cat='tool',
-      note='建設する装置を選ぶか、建物の対角を指定して形を記録する')
+      note='空の設計図を作る。設計図台で機械を登録するか、建築スキャナーで建物を記録する')
     shaped['建設設計図'] = (('G', 'E', 'B'), {'G': 'ガラス', 'E': '量子もつれ素子', 'B': '白紙データカード'})
     # ガラスで挟んだ光学部から演算部へ。左右の信号線を、鋼板とフレームの台座に載せる。
     R('建築スキャナー', 3, '作業台', {'ガラス': 2, '光格子基板': 1, 'レッドストーン': 2, '量子演算モジュール': 1,
@@ -78,8 +79,8 @@ UI = {
     'gui.singulo.construction_scanner.layer': ('第%s層 / %s', 'Layer %s/%s'),
     'gui.singulo.construction_scanner.blocks': ('%sブロック', '%s blocks'),
     'gui.singulo.construction_scanner.card_hint': (
-        '所持品の設計図をクリックするか、左右の矢印で切り替えます。',
-        'Click a blueprint in your inventory or use the left and right arrows to switch.'),
+        '設計図をこの枠に入れてください。Shift＋クリックでも出し入れできます。',
+        'Insert a blueprint here. Shift-click to move it in or out.'),
     'gui.singulo.construction_scanner.layer_hint': (
         '上下の矢印かスクロールで層を切り替えます。プレビューの上が北です。',
         'Use the up and down arrows or scroll to change layers. North is at the top of the preview.'),
@@ -90,8 +91,8 @@ UI = {
         '読み込みを中断し、選択範囲と前の記録を残します。',
         'Stop scanning and keep both the selection and the previous build.'),
     'gui.singulo.construction_scanner.running_hint': (
-        '画面を閉じても、スキャナーから8マス以内にいて設計図を同じスロットに置いておけば読み込みは続きます。設計図で直接始めた場合は、手に持ったままにしてください。',
-        'You can close this screen. Stay within 8 blocks of the scanner and leave the blueprint in the same slot. If you started by right-clicking with the blueprint, keep holding it.'),
+        '8マス以内なら、画面を閉じても読み込みは続きます。完了または中断後に設計図を取り出せます。',
+        'Stay within 8 blocks. You can close this screen and retrieve the blueprint when the scan finishes or stops.'),
     'gui.singulo.construction.edit': ('設計図を編集', 'Edit blueprint'),
     'gui.singulo.construction.edit_hint': ('着工前に設計図を入れると編集できます', 'Insert a blueprint before starting to edit it.'),
     'gui.singulo.construction.name': ('設計図の名前', 'Blueprint name'),
@@ -190,20 +191,20 @@ UI = {
         '建設ステーションに入れると建設予定地を投影する',
         'Insert into a Construction Station to preview the site.'),
     'tooltip.singulo.construction.controller_hint': (
-        '設計図を持ってコントローラーを右クリックするか、建築スキャナーの画面で所持品のコントローラーを選ぶ',
-        'Right-click a controller with the blueprint or select a controller from your inventory on the Construction Scanner screen.'),
+        '設計図台に入れ、所持品のコントローラーを選んで機械を登録する',
+        'Insert at a Blueprint Table and select a controller from your inventory to save a machine design.'),
     'message.singulo.construction.designed': ('%sの設計図を作成しました。', 'Created a blueprint for %s.'),
     'tooltip.singulo.construction.recorded': ('記録した建築 %s×%s×%s', 'Saved build %s×%s×%s'),
     'tooltip.singulo.construction.record_info': ('%sブロック · 回転 %s°', '%s blocks · Rotation %s°'),
     'tooltip.singulo.construction.record_hint': (
-        '対角の2点をスニーク右クリックして選び、建築スキャナーで記録（各辺32マスまで）',
-        'Sneak-right-click opposite corners, then use a Construction Scanner to save the build. Up to 32 blocks per side.'),
+        '対角の2点をスニーク右クリックし、建築スキャナーに入れて記録する（各辺32マスまで）',
+        'Sneak-right-click opposite corners, then insert into a Construction Scanner. Up to 32 blocks per side.'),
     'tooltip.singulo.construction.endpoint_hint': (
-        'メインハンドを空にし、オフハンドの設計図でスニーク右クリックすると、スキャナーやステーションも角に指定できます。',
-        'With your main hand empty, sneak-right-click with the blueprint in your offhand to mark a scanner or station as a corner.'),
+        '装置を角にするには、メインハンドを空にしてオフハンドの設計図でスニーク右クリック',
+        'To mark a device as a corner, empty your main hand and sneak-right-click with the blueprint in your offhand.'),
     'tooltip.singulo.construction.scan_hint': (
-        '選択済み。スキャナーを右クリックで記録、メインハンドの設計図でスニーク右クリックで確認。別のブロックをスニーク右クリックで2点目を変更、スニークして空中で使うと解除',
-        'Area selected. Right-click the scanner to scan. Sneak-right-click with the blueprint in your main hand to preview. Sneak-right-click another block to move the second corner or sneak-use in the air to cancel.'),
+        '建築スキャナーに入れて「スキャン開始」。スニーク右クリックで終点を変更、スニークして空中で使うと解除',
+        'Insert into a Construction Scanner and press Start scan. Sneak-right-click to move the second corner or sneak-use in the air to cancel.'),
     'tooltip.singulo.construction.select_hint': ('対角のブロックをスニーク右クリック。スニークして空中で使うと選択を解除',
                                                'Sneak-right-click the opposite corner. Sneak-use in the air to cancel the selection.'),
     'tooltip.singulo.construction.rotate_hint': (
@@ -216,14 +217,14 @@ UI = {
         '読み込みを中断しました。範囲と前の記録は残っています。同じ設計図で再試行できます。',
         'Scan interrupted. Your selection and previous build are safe. Try again with the same blueprint.'),
     'message.singulo.construction.scanner_hint': (
-        '建設設計図で対角の2点をスニーク右クリックして選び、その設計図で建築スキャナーを右クリックしてください。',
-        'Sneak-right-click opposite corners with a Construction Blueprint. Then right-click this scanner with the same blueprint.'),
+        '設計図で対角の2点をスニーク右クリックし、スキャナーに入れて「スキャン開始」を押してください。',
+        'Sneak-right-click opposite corners with a blueprint, insert it here and press Start scan.'),
     'message.singulo.construction.scanning': (
-        '読み込み中。8マス以内で設計図は同じ枠に。直接右クリックした場合は持ち続けてください。',
-        'Scanning. Stay within 8 blocks. Keep the same slot and hold the blueprint for direct scans.'),
+        '読み込み中です。スキャナーから8マス以内にいてください。',
+        'Scanning. Stay within 8 blocks of the scanner.'),
     'message.singulo.construction.selected': (
-        '範囲を選択しました（%s×%s×%s）。範囲の外側2マス以内に置いた建築スキャナーを右クリックしてください。',
-        'Area selected (%s×%s×%s). Right-click a Construction Scanner within 2 blocks outside the area.'),
+        '範囲を選択しました（%s×%s×%s）。範囲の外側2マス以内に置いた建築スキャナーに設計図を入れてください。',
+        'Area selected (%s×%s×%s). Insert the blueprint into a Construction Scanner within 2 blocks outside the area.'),
     'message.singulo.construction.scan_power': (
         'スキャンに必要な電力 %s FE · 蓄電量 %s FE',
         'Scan cost %s FE · Stored %s FE'),
@@ -248,21 +249,25 @@ UI = {
 }
 
 DESC = {
+    '設計図台': (
+        '設計図を入れ、所持品のコントローラーを選ぶ。サイズを確認して機械を登録する。コントローラーは消費しない。',
+        'Insert a blueprint and select a controller from your inventory. Check the size and save the machine design. You keep the controller.'),
     '建設ステーション': (
         '電力を送り、設計図を入れて建設位置を確認する。資材を内部か隣の倉庫に入れ、護衛を選んで「建設開始」を押す。背面の隣は足場で、その次のマスから建物が始まる。',
         'Supply power and insert a blueprint to preview the site. Stock the station or adjacent storage, choose your guards and press Start. '
         'Leave the first block behind the station for scaffolding. The structure starts at the second block.'),
     '建設設計図': (
-        '装置を選ぶか、建物の対角をスニーク右クリックしてから建築スキャナーで記録する。建設ステーションに入れると位置を確認できる。',
-        'Choose a machine or sneak-right-click opposite corners and use a Construction Scanner to save a build. Insert the blueprint into a Construction Station to preview the site.'),
+        '作成直後は空の設計図。設計図台で機械を登録するか、建物の対角を指定して建築スキャナーに入れる。記入後は建設ステーションで使える。',
+        'A new blueprint is blank. Save a machine at a Blueprint Table or mark opposite corners and insert it into a Construction Scanner. Use the completed blueprint at a Construction Station.'),
     '建築スキャナー': (
-        '建設設計図で右クリックすると読み取る。空手で右クリックするか、メインハンドの設計図でスニーク右クリックすると、層ごとに確認できる。蓄電容量は500,000 FE。空気を含めて1マス10 FEを消費する。',
-        'Right-click with a Construction Blueprint to scan. Right-click empty-handed or sneak-right-click with a blueprint in your main hand to preview each layer. Stores 500,000 FE. Scanning costs 10 FE per cell, including air.'),
+        '範囲を選んだ設計図を入れ、各層を確認して「スキャン開始」を押す。蓄電容量は500,000 FE。空気を含めて1マス10 FEを消費する。',
+        'Insert a blueprint with a marked area, preview each layer and press Start scan. Stores 500,000 FE. Scanning costs 10 FE per cell, including air.'),
     '仮設ホログラム足場': ('建設ステーションが作業階に張る光の床。隣の足場とつながり、建設が終わると消える。',
                   'A floor of light projected at the current work level. It joins adjacent scaffolds and vanishes when construction ends.'),
 }
 
 SUMMARY = {
+    '設計図台': ('機械の種類とサイズを設計図に登録する。', 'Save the machine type and size on a blueprint.'),
     '建設ステーション': ('護衛が装置を組み立てたり、記録した建物を再現したりする。', 'Android guards build machines or recreate saved structures.'),
     '建築スキャナー': ('範囲の外側2マス以内に置き、すべての種類のブロックを記録する。', 'Place within 2 blocks outside the area to record all block types.'),
     '建設設計図': ('装置を選ぶか、自分の建築を記録する。', 'Select a machine or save your own build.'),
@@ -272,16 +277,16 @@ SUMMARY = {
 GUIDE_PAGE = (
     'construction', 'アンドロイドに建設を頼む',
     '1. 建設ステーションの正面を自分に向けて置きます。背面の隣は足場に使い、その次のマスから建物が始まります。外周にも足場の空間を残してください。\n'
-    '2. 建設設計図を空中で右クリックすると、機械と記録済みの建築を順に選べます。機械を選んでスニークしながら空中で使うと、既定のサイズを切り替えます。\n'
-    '建築スキャナーの画面で所持品のコントローラーをクリックします。手に持って画面を開くと自動で選ばれます。設置済みのコントローラーを設計図で右クリックしても、同じ設計画面が開きます。\n'
-    '組み上がった機械では現在のサイズが初期値です。冷却塔の高さは7～15、加速器の一辺は8～32の範囲で1マスずつ調整できます。固定サイズの機械は変更できません。\n'
-    '「設計図を作成」を押すと、所持品から選んだ設計図1枚に機械の種類とサイズを書き込みます。建築の記録と選択範囲は残ります。設計時にコントローラーは消費しません。建設用の部材はコントローラーも含めて別に用意してください。\n'
+    '2. 作成直後は空の設計図です。機械は設計図台、自由建築は建築スキャナーで記録します。\n'
+    '設計図台に設計図を入れ、所持品の金枠のコントローラーを選びます。手に持って開くと自動で選ばれます。\n'
+    '冷却塔の高さは7～15、加速器の一辺は8～32の範囲で1マスずつ調整できます。固定サイズの機械は変更できません。\n'
+    '「設計図を作成」を押してから取り出します。設計時にコントローラーは消費しません。以前の建築の記録は残り、範囲を選択していない時に空中で右クリックすると戻せます。\n'
     '建物の対角の2点をスニーク右クリックして選びます。各辺は最大32マスです。同じ操作で2点目を変更し、スニークして空中で使うと解除できます。\n'
-    'メインハンドを空にし、オフハンドの設計図でスニーク右クリックすると、スキャナーやステーションも角に指定できます。\n'
+    '装置を角にするには、メインハンドを空にしてオフハンドの設計図でスニーク右クリック\n'
     'スキャナーは枠の外側、最も近いマスから上下・斜めを含む直線距離で2マス以内に置きます。ブロックは全種類を記録できます。収納の中身や機械の蓄電は複製しません。\n'
-    '設計図でスキャナーを右クリックするとすぐに読み取ります。完了まで持ち続けてください。空手で右クリックするか、メインハンドの設計図でスニーク右クリックすると、所持品の設計図を選び、層ごとの確認やスキャンの開始・中断ができます。\n'
-    'スキャナーの蓄電容量は500,000 FEです。開始前に空気を含む範囲全体の電力を1マス10 FEで用意します。1層0.5秒で、読み終えた層の分だけ消費します。画面を閉じても8マス以内で設計図を同じ枠に残せば続きます。中断や失敗の後も枠と前の記録は残ります。\n'
-    '護衛は両方のマスがそろったドアやベッド、松明、レッドストーンの配線も設置します。二重ハーフにはハーフブロックが2個必要です。水源や溶岩源は底と四方を囲い、水入り・溶岩入りバケツを用意してください。空バケツは返却されます。金色のマスは手作業で仕上げます。\n'
+    '選択した設計図をスキャナーに入れ、層ごとのプレビューを確認し「スキャン開始」を押します。完了または中断後に設計図を取り出せます。\n'
+    '蓄電容量は500,000 FE。空気も含めて1マス10 FEを用意します。1層0.5秒で、読み終えた層の分だけ消費します。画面を閉じても8マス以内なら続きます。中断や失敗でも範囲と前の記録は残ります。\n'
+    '護衛はドアやベッドの両方がそろえば設置し、松明や配線も扱えます。二重ハーフには2個必要です。横に連なる水源や水没建材は底と外周を囲い、水入りバケツを用意してください。建材を置いた後で注水し、空バケツを返します。溶岩源は1マスずつ囲います。金色のマスは手作業です。\n'
     '記録した建築を選んでスニークしながら空中で使うと、90°ずつ回転します。\n'
     '3. 電力を送り、設計図を入れて投影を確認します。着工前は左右のボタンで建設位置を1マスずつ動かせます。部材はステーション内を先に使い、足りない分は護衛が隣の倉庫から直接受け取ります。\n'
     '「整地」は建物内の空けておく場所も含め、地形や既存の建材を壊します。Shift＋クリックで「掘削」にすると、外周1マスと上2マス、ステーション右隣の昇降路1列（最下段から最上段の2マス上まで）も対象です。もう一度押すと解除します。\n'
@@ -291,16 +296,16 @@ GUIDE_PAGE = (
     '中止や担当解除の際は、資材を元の収納、次にステーションに戻します。残りは保管し、所有者の持ち物に空きができ次第、自動で返します。',
     'Building with androids',
     '1. Place the Construction Station facing you. Leave the first block behind it for scaffolding. The structure starts at the second block. Leave space for scaffolding around it too.\n'
-    '2. Right-click in the air with a Construction Blueprint to cycle through machines and your saved build. With a machine selected, sneak-use in the air to cycle preset sizes.\n'
-    'Click a controller in your inventory on the Construction Scanner screen, or hold the controller when opening the scanner to select it automatically. Right-clicking a placed controller with a blueprint opens the same design screen.\n'
-    'An assembled machine defaults to its current size. Adjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Fixed sizes cannot be changed.\n'
-    'Select one blueprint in your inventory and press Create plan to set its machine and size. Your saved build and selection remain intact. You keep the controller. Supply all parts, including the controller, when you build.\n'
+    '2. A new blueprint is blank. Use a Blueprint Table for machines or a Construction Scanner for your own builds.\n'
+    'Insert a blueprint at the table and select a gold-bordered controller in your inventory. A held controller is selected automatically.\n'
+    'Adjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Other machines have fixed sizes.\n'
+    'Press Create plan, then take the blueprint out. You keep the controller. To restore a previous scan, right-click in the air with no area selected.\n'
     'Sneak-right-click opposite corners to mark a build up to 32 blocks per side. Repeat to move the second corner or sneak-use in the air to cancel.\n'
-    'With your main hand empty, sneak-right-click with the blueprint in your offhand to mark a scanner or station as a corner.\n'
+    'To mark a device as a corner, empty your main hand and sneak-right-click with the blueprint in your offhand.\n'
     'Place the scanner outside the area, within 2 blocks of its nearest cell in a straight line, including height. It records all block types without copying inventories or stored energy.\n'
-    'Right-click the scanner with the blueprint to scan immediately and keep holding it. Right-click empty-handed or sneak-right-click with a blueprint in your main hand to choose a blueprint, preview layers and start or stop a scan.\n'
-    'The scanner stores 500,000 FE. Supply 10 FE per cell, including air, before starting. Each layer takes 0.5 seconds. Only completed layers use power. You can close the screen if you stay within 8 blocks and leave the blueprint in the same slot. Stopping or failing a scan preserves the selection and previous build.\n'
-    'Guards place complete doors and beds, torches and redstone dust. Double slabs use two slabs. For water or lava sources, supply filled buckets and enclose the bottom and all four sides. Empty buckets are returned. Finish gold cells by hand.\n'
+    'Insert the marked blueprint into the scanner, preview each layer and press Start scan. Take the blueprint out after the scan finishes or stops.\n'
+    'Supply 10 FE per cell including air. The scanner stores 500,000 FE and charges only completed layers, taking 0.5 seconds each. Stay within 8 blocks even if you close the screen. Interruption keeps the selection and previous build.\n'
+    'Guards place complete doors and beds, torches and redstone dust. Double slabs use two slabs. Enclose the bottom and perimeter of connected water sources and waterlogged blocks. Guards place the parts first, then add water from buckets and return empty buckets. Enclose each lava source separately. Finish gold cells by hand.\n'
     'With a saved build selected, sneak-use in the air to rotate it 90° at a time.\n'
     '3. Supply power and insert the blueprint to preview the site. Before starting, use the arrows to move the site left or right one block at a time. Guards use parts in the station first, then take parts directly from adjacent storage.\n'
     'Clear breaks terrain and existing building blocks inside the structure, including spaces meant to stay empty. Shift-click Clear to dig out the one-block perimeter, two layers above the roof and the shaft to the right of the station from the base to two blocks above the roof. Click Dig again to turn it off.\n'

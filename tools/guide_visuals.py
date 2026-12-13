@@ -175,6 +175,7 @@ def row(title, inputs, outputs=None, reading=None):
 
 DIAGRAMS = {
     'androids.construction': [
+        row('block.singulo.blueprint_table', [item('construction_blueprint'), item('blueprint_table')]),
         row('block.singulo.construction_scanner', [item('construction_blueprint'), item('construction_scanner')]),
         row('block.singulo.construction_station', [item('construction_blueprint'), item('construction_station')]),
     ],

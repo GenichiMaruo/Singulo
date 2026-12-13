@@ -119,8 +119,8 @@ public final class RecordedPlacement {
             if (block instanceof DoorBlock) return recorded.setValue(DoorBlock.POWERED, false).setValue(DoorBlock.OPEN, false);
         }
         if (namespace.equals(Singulo.MODID)) {
-            if (!(block instanceof AbstractMachineBlock || block instanceof ConstructionScannerBlock
-                    || block instanceof ConstructionStationBlock)) return null;
+            if (!(block instanceof AbstractMachineBlock || block instanceof BlueprintTableBlock
+                    || block instanceof ConstructionScannerBlock || block instanceof ConstructionStationBlock)) return null;
         } else if (!namespace.equals("minecraft") || !singleBlock(block, recorded)) {
             return null;
         }

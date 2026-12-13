@@ -1297,6 +1297,13 @@ R(_collector, 4, '作業台', {mat: sum(row.count(ch) for row in _rows) for ch, 
   cat='machine', note='粒子加速器の外周に取り付けると、加工8回につきストレンジ物質を1個回収する')
 SHAPED[_collector] = RECIPES[_collector]['shape'] = (_rows, _key)
 
+# 設計図台。ガラスの製図面を鋼板で挟み、信号線と演算部をフレームで支える。
+_rows = ('SGS', 'RQR', ' F ')
+_key = {'S': '鋼板', 'G': 'ガラス', 'R': 'レッドストーン', 'Q': '量子演算モジュール', 'F': '基礎フレーム'}
+R('設計図台', 3, '作業台', {mat: sum(row.count(ch) for row in _rows) for ch, mat in _key.items()},
+  cat='machine', note='所持品のコントローラーを選び、機械の種類とサイズを設計図に登録する')
+SHAPED['設計図台'] = RECIPES['設計図台']['shape'] = (_rows, _key)
+
 # Apply saved boards after all content modules and optional recipes are registered.
 from assembly_shapes import load_edits
 load_edits(RECIPES)

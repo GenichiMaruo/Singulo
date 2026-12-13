@@ -85,6 +85,34 @@ public final class ConstructionBlueprintEditGameTests {
     }
 
     @GameTest(template = "huge")
+    public static void markingTheBlueprintTableDoesNotWriteADesign(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = TestScope.loggedInPlayer(h, new UUID(0xCE12, h.absolutePos(STATION).asLong()), "blank_corners");
+        player.setGameMode(GameType.SURVIVAL);
+        player.getInventory().clearContent();
+        player.moveTo(Vec3.atBottomCenterOf(h.absolutePos(STATION.north(2))), 0, 0);
+        h.setBlock(STATION, SinguloBlocks.BLUEPRINT_TABLE.get());
+        h.setBlock(STATION.east(), Blocks.STONE);
+        var card = blank();
+        player.setShiftKeyDown(true);
+        player.setItemInHand(InteractionHand.OFF_HAND, card);
+        var start = h.absolutePos(STATION);
+        var hit = new BlockHitResult(start.getCenter(), Direction.NORTH, start, false);
+        h.assertTrue(!player.gameMode.useItemOn(player, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, hit).consumesAction()
+                && player.gameMode.useItemOn(player, level, card, InteractionHand.OFF_HAND, hit).consumesAction()
+                && player.containerMenu == player.inventoryMenu && card.has(SinguloComponents.CONSTRUCTION_CORNER.get()),
+                "Table intercepted an offhand corner selection");
+        ConstructionBlueprintItem.mark(level, player, card, start.east());
+        var registry = level.registryAccess();
+        var restored = ItemStack.parse(registry, card.save(registry)).orElseThrow();
+        h.assertTrue(restored.has(SinguloComponents.CONSTRUCTION_END.get()) && ConstructionBlueprintItem.isBlank(restored)
+                && restored.getHoverName().equals(blank().getHoverName()), "Selecting two corners wrote a design");
+        card.getItem().use(level, player, InteractionHand.OFF_HAND);
+        h.assertTrue(card.getComponentsPatch().isEmpty(), "Canceling the selection did not restore a clean blank");
+        h.succeed();
+    }
+
+    @GameTest(template = "huge")
     public static void airUsePreservesMachineSizeAndCanRestoreASavedBuild(GameTestHelper h) {
         var player = TestScope.loggedInPlayer(h, new UUID(0xCE13, h.absolutePos(STATION).asLong()), "saved_plan");
         var level = h.getLevel();

@@ -28,16 +28,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.material.MapColor;
 
-/** 設計図は所持品に残したまま参照する。範囲選択中も、書き換え前の記録を層ごとに見比べられる。 */
+/** 装置の設計図スロットとプレビュー。範囲選択中も、書き換え前の記録を層ごとに見比べられる。 */
 public final class ConstructionScannerScreen extends FramedScreen<ConstructionScannerMenu> {
     private static final int MAP_X = 136, MAP_Y = 22, MAP_W = 104, MAP_H = 96;
-    private static final int ACTION_Y = 122, OFF_X = 14, OFF_Y = 216;
+    private static final int ACTION_Y = 122;
     private static final int INK = 0xFF14686F, SCREEN = 0xFF102734, LIGHT = 0xFFA5F7FA;
     private static final int GOLD = 0xFFFFC64D, SIZE_Y = 65;
     private static final int[] PART_COLORS = {0xFF58D7E9, 0xFFA19FEA, 0xFFA0D88D, 0xFFF68FBE, 0xFF4586BC,
             0xFF67CEAD, 0xFFEEE3CC, 0xFFB57BC9};
-    private final List<Integer> cards = new ArrayList<>();
-    private int selected = -2, layer;
+    private int layer;
     private boolean saved, following = true, wasScanning, ready;
     @Nullable private Component issue;
     @Nullable private BlockPos failedAt;
@@ -130,12 +129,8 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
     }
 
     private void sync() {
-        cards.clear();
-        for (int i = 0; i < 36; i++) if (blueprint(menu.card(i))) cards.add(i);
-        if (blueprint(menu.card(Inventory.SLOT_OFFHAND))) cards.add(Inventory.SLOT_OFFHAND);
         var kind = menu.controller();
         if (kind != null) {
-            selected = menu.selected();
             ready = menu.canWrite();
             int size = menu.designSize();
             if (!kind.validSize(size)) size = kind.defaultSize();
@@ -150,9 +145,12 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
             if (slice == null || slice.view != view || slice.layer != layer) slice = readSlice(0);
             return;
         }
-        if (design != null) {
+        if (menu.table()) {
             design = null;
-            selected = -2;
+            view = null;
+            slice = null;
+            ready = false;
+            return;
         }
         var card = menu.card();
         ready = menu.canStart();
@@ -161,9 +159,8 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         var b = card.get(SinguloComponents.CONSTRUCTION_END.get());
         var stored = card.get(SinguloComponents.CONSTRUCTION_RECORD.get());
         boolean scanning = menu.ownScan();
-        if (selected != menu.selected() || !Objects.equals(a, first) || !Objects.equals(b, second) || record != stored
+        if (!Objects.equals(a, first) || !Objects.equals(b, second) || record != stored
                 || scanning && !wasScanning) {
-            selected = menu.selected();
             first = a;
             second = b;
             record = stored;
@@ -240,7 +237,7 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
     protected Component statusText() {
         if (menu.busy()) return label(menu.ownScan() ? "running" : "busy");
         if (menu.card().isEmpty()) return label("empty");
-        if (design != null) return !ready && !menu.placedController() ? label("pick_controller") : design.name;
+        if (menu.table()) return design == null || !ready ? label("pick_controller") : design.name;
         if (positionIssue()) return label("position");
         if (issue != null && second != null) return issue;
         if (ready) return label("ready");
@@ -259,9 +256,10 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         if (menu.busy()) return menu.ownScan() ? List.of(label("running_hint")) : List.of();
         if (design != null) {
             if (ready) return List.of(label("write_hint"));
-            if (!menu.card().isEmpty() && !menu.placedController()) return List.of(label("pick_hint"), label("card_hint"));
+            if (!menu.card().isEmpty()) return List.of(label("pick_hint"), label("card_hint"));
             return List.of(label("card_hint"));
         }
+        if (menu.table()) return List.of(label("pick_hint"), label("card_hint"));
         if (menu.card().isEmpty()) return List.of(label("card_hint"));
         if (issue != null) return second == null || positionIssue() ? List.of(issue) : List.of(label("layer_hint"));
         if (ready) return List.of(label("start_hint"));
@@ -285,19 +283,8 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         }
     }
 
-    private void markCard(GuiGraphics g, int x, int y, int index) {
-        int sx = leftPos + x, sy = topPos + y;
-        if (!menu.ownScan()) Panel.clickable(g, sx, sy, 16, 16);
-        if (selected == index) {
-            g.fill(sx, sy, sx + 16, sy + 16, 0xFF11626D);
-            g.renderOutline(sx - 1, sy - 1, 18, 18, skin.accent());
-            g.renderOutline(sx, sy, 16, 16, LIGHT);
-        } else g.renderOutline(sx - 1, sy - 1, 18, 18, skin.accentLo());
-    }
-
-    private void cards(GuiGraphics g, int mx, int my) {
-        boolean canPick = !menu.placedController() && !menu.busy();
-        if (canPick) {
+    private void cards(GuiGraphics g) {
+        if (menu.table()) {
             int x = Math.max(108, inventoryLabelX + font.width(playerInventoryTitle) + 7);
             Panel.structureIcon(g, leftPos + x, topPos + inventoryLabelY, 0xFFA86A08);
             AndroidStationScreen.fit(g, font, label("pick_controller"), leftPos + x + 12, topPos + inventoryLabelY,
@@ -306,47 +293,34 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         }
         for (var slot : menu.slots) {
             int index = slot.getContainerSlot();
-            boolean off = index == Inventory.SLOT_OFFHAND;
-            boolean card = blueprint(slot.getItem());
-            if (!card && (!canPick || menu.controllerAt(index) == null)) continue;
-            int x = off ? OFF_X : slot.x, y = off ? OFF_Y : slot.y;
-            int sx = leftPos + x, sy = topPos + y;
-            if (off) Panel.slot(g, skin, sx, sy);
-            if (card) markCard(g, x, y, index);
-            else {
+            if (slot.index == ConstructionScannerMenu.CARD_SLOT) continue;
+            int sx = leftPos + slot.x, sy = topPos + slot.y;
+            if (index == Inventory.SLOT_OFFHAND) {
+                Panel.slot(g, skin, sx, sy);
+                if (!slot.hasItem()) area(slot.x, slot.y, 16, 16, List.of(label("offhand")));
+            }
+            if (blueprint(slot.getItem())) {
+                g.renderOutline(sx - 1, sy - 1, 18, 18, skin.accentLo());
+            } else if (menu.table() && menu.controllerAt(index) != null) {
                 Panel.clickable(g, sx, sy, 16, 16);
                 g.renderOutline(sx - 1, sy - 1, 18, 18, GOLD);
                 if (menu.controllerSlot() == index) {
                     g.fill(sx, sy, sx + 16, sy + 16, 0xFF81591C);
                     g.renderOutline(sx, sy, 16, 16, 0xFFFFF3BC);
                 }
-            }
-            if (off) g.renderItem(slot.getItem(), sx, sy);
-            if (off || !card) {
-                var tip = new ArrayList<Component>();
-                if (off) tip.add(label("offhand"));
-                tip.add(slot.getItem().getHoverName());
-                tip.add(label(card ? "card_hint" : "pick_hint"));
-                area(x, y, 16, 16, tip);
+                area(slot.x, slot.y, 16, 16, List.of(slot.getItem().getHoverName(), label("pick_hint")));
             }
         }
-        boolean cycle = cards.size() > 1 && !menu.ownScan();
-        arrow(g, mx, my, 8, 25, -1, false, cycle);
-        arrow(g, mx, my, 114, 25, 1, false, cycle);
-        Panel.inset(g, skin, leftPos + 27, topPos + 22, 84, 22, SCREEN);
-        var card = menu.card();
-        if (card.isEmpty()) Panel.ghost(g, leftPos + 31, topPos + 25, "construction_blueprint");
-        else g.renderItem(card, leftPos + 31, topPos + 25);
-        var line = card.isEmpty() ? label("empty") : Component.literal((cards.indexOf(selected) + 1) + " / " + cards.size());
-        AndroidStationScreen.fitCentered(g, font, line, leftPos + 49, topPos + 29, 59, LIGHT);
-        var info = new ArrayList<Component>();
-        if (!card.isEmpty()) {
-            info.add(card.getHoverName());
-            if (selected == Inventory.SLOT_OFFHAND) info.add(label("offhand"));
-            info.add(ConstructionBlueprintItem.description(card));
+        var slot = menu.getSlot(ConstructionScannerMenu.CARD_SLOT);
+        Panel.slot(g, skin, leftPos + slot.x, topPos + slot.y);
+        if (!slot.hasItem()) {
+            Panel.ghost(g, leftPos + slot.x, topPos + slot.y, "construction_blueprint");
+            area(slot.x, slot.y, 16, 16, List.of(label("card_hint")));
         }
-        info.add(label("card_hint"));
-        area(8, 22, 122, 22, info);
+        Panel.inset(g, skin, leftPos + 31, topPos + 22, 99, 22, SCREEN);
+        var line = slot.hasItem() ? ConstructionBlueprintItem.description(slot.getItem()) : label("empty");
+        AndroidStationScreen.fitCentered(g, font, line, leftPos + 34, topPos + 29, 93, LIGHT);
+        area(31, 22, 99, 22, List.of(line, label(menu.busy() ? "running_hint" : "card_hint")));
     }
 
     private void sizeButton(GuiGraphics g, int mx, int my, int x, String text, int size) {
@@ -393,17 +367,13 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         }
         if (shown < count) g.drawString(font, "+" + (count - shown), leftPos + 112, topPos + 104, LIGHT, false);
         area(8, 97, 122, 22, design.materials);
-        int writeWidth = menu.placedController() ? 122 : 72;
+        int writeWidth = 122;
         Panel.labelButton(g, font, skin, leftPos + 8, topPos + ACTION_Y, writeWidth, 17, label("write"),
                 press(mx, my, 8, ACTION_Y, writeWidth, 17, ready, true));
         var writeTip = new ArrayList<Component>();
         writeTip.add(statusText());
         writeTip.addAll(statusTooltip());
         area(8, ACTION_Y, writeWidth, 17, writeTip);
-        if (!menu.placedController()) {
-            Panel.labelButton(g, font, skin, leftPos + 84, topPos + ACTION_Y, 46, 17, label("back"),
-                    press(mx, my, 84, ACTION_Y, 46, 17, !menu.busy(), false));
-        }
     }
 
     private void corner(GuiGraphics g, int y, String name, @Nullable GlobalPos point) {
@@ -500,7 +470,7 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         }
         if (slice == null) {
             Panel.ghost(g, x + 44, y + 28, "construction_blueprint");
-            AndroidStationScreen.fitCentered(g, font, label(menu.card().isEmpty() ? "empty" : "select"),
+            AndroidStationScreen.fitCentered(g, font, label(menu.table() ? "pick_controller" : menu.card().isEmpty() ? "empty" : "select"),
                     x + 5, y + 54, MAP_W - 10, LIGHT);
             area(MAP_X, MAP_Y, MAP_W, MAP_H, statusTooltip());
         } else {
@@ -571,9 +541,14 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         sync();
         clearStats();
         drawFrame(g, mx, my);
-        cards(g, mx, my);
-        if (design == null) details(g, mx, my);
-        else designDetails(g, mx, my);
+        cards(g);
+        if (!menu.table()) details(g, mx, my);
+        else if (design != null) designDetails(g, mx, my);
+        else {
+            g.drawWordWrap(font, label("pick_hint"), leftPos + 10, topPos + 52, 119, skin.text());
+            Panel.labelButton(g, font, skin, leftPos + 8, topPos + ACTION_Y, 122, 17, label("write"),
+                    press(mx, my, 8, ACTION_Y, 122, 17, false, false));
+        }
         preview(g, mx, my);
     }
 
@@ -585,17 +560,6 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
 
     private void send(int button) {
         if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
-    }
-
-    private void select(int index) {
-        // 同じスロットの現物が入れ替わった場合も、再選択してから書けるようにする。
-        if (!menu.ownScan() && (index != selected || design != null && !ready) && blueprint(menu.card(index))) {
-            send(ConstructionScannerMenu.SELECT + index);
-        }
-    }
-
-    private void cycle(int step) {
-        if (cards.size() > 1) select(cards.get(Math.floorMod(cards.indexOf(selected) + step, cards.size())));
     }
 
     private void changeLayer(int step) {
@@ -616,10 +580,8 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         else if (isHovering(26, SIZE_Y, 16, 16, mx, my)) resize(design.size - 1);
         else if (isHovering(96, SIZE_Y, 16, 16, mx, my)) resize(design.size + 1);
         else if (isHovering(114, SIZE_Y, 16, 16, mx, my)) resize(design.max());
-        else if (isHovering(8, ACTION_Y, menu.placedController() ? 122 : 72, 17, mx, my) && menu.canWrite()) {
+        else if (isHovering(8, ACTION_Y, 122, 17, mx, my) && menu.canWrite()) {
             send(ConstructionScannerMenu.WRITE);
-        } else if (!menu.busy() && !menu.placedController() && isHovering(84, ACTION_Y, 46, 17, mx, my)) {
-            send(ConstructionScannerMenu.BACK);
         } else if (isHovering(MAP_X + 18, ACTION_Y, 68, 16, mx, my)) layer = design.controllerLayer();
         else return false;
         return true;
@@ -629,10 +591,6 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
         if (isHovering(MAP_X, MAP_Y, MAP_W, 116, mx, my)) {
             changeLayer((int) Math.signum(dy));
-            return true;
-        }
-        if (isHovering(8, 22, 122, 22, mx, my)) {
-            cycle(-(int) Math.signum(dy));
             return true;
         }
         if (design != null && isHovering(8, SIZE_Y, 122, 16, mx, my)) {
@@ -645,21 +603,18 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (button == 0 && menu.getCarried().isEmpty()) {
-            for (var slot : menu.slots) {
-                int index = slot.getContainerSlot();
-                boolean off = index == Inventory.SLOT_OFFHAND;
-                if (!isHovering(off ? OFF_X : slot.x, off ? OFF_Y : slot.y, 16, 16, mx, my)) continue;
-                if (blueprint(slot.getItem())) select(index);
-                else if (!menu.placedController() && !menu.busy() && menu.controllerAt(index) != null) {
-                    if (menu.controllerSlot() != index || !ready && !menu.card().isEmpty()) {
+            if (menu.table()) {
+                for (var slot : menu.slots) {
+                    int index = slot.getContainerSlot();
+                    if (slot.index != ConstructionScannerMenu.CARD_SLOT && isHovering(slot.x, slot.y, 16, 16, mx, my)
+                            && menu.controllerAt(index) != null) {
                         send(ConstructionScannerMenu.CONTROLLER + index);
+                        return true;
                     }
-                } else continue;
-                return true;
+                }
+                if (design == null) return super.mouseClicked(mx, my, button);
             }
-            if (isHovering(8, 25, 16, 16, mx, my)) cycle(-1);
-            else if (isHovering(114, 25, 16, 16, mx, my)) cycle(1);
-            else if (isHovering(MAP_X, ACTION_Y, 16, 16, mx, my)) changeLayer(-1);
+            if (isHovering(MAP_X, ACTION_Y, 16, 16, mx, my)) changeLayer(-1);
             else if (isHovering(MAP_X + 88, ACTION_Y, 16, 16, mx, my)) changeLayer(1);
             else if (design != null) return designClick(mx, my) || super.mouseClicked(mx, my, button);
             else if (isHovering(8, 60, 60, 15, mx, my) && first != null) showSaved(false);

@@ -178,7 +178,8 @@ public class ConstructionBlueprintItem extends SinguloItem {
         var level = context.getLevel();
         var state = level.getBlockState(context.getClickedPos());
         // 主手の設計図は従来どおり投影・画面操作に使える。逆手に移したときだけ装置も角として選ぶ。
-        boolean device = state.getBlock() instanceof ConstructionScannerBlock || state.getBlock() instanceof ConstructionStationBlock;
+        boolean writer = state.getBlock() instanceof ConstructionScannerBlock || state.getBlock() instanceof BlueprintTableBlock;
+        boolean device = writer || state.getBlock() instanceof ConstructionStationBlock;
         if (context.isSecondaryUseActive() && context.getPlayer() != null
                 && (!device || context.getHand() == InteractionHand.OFF_HAND && context.getPlayer().getMainHandItem().isEmpty())) {
             if (level instanceof ServerLevel server && !context.getPlayer().isSpectator()) {
@@ -186,22 +187,20 @@ public class ConstructionBlueprintItem extends SinguloItem {
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (state.getBlock() instanceof ConstructionScannerBlock) {
-            if (level instanceof ServerLevel server && context.getPlayer() != null
-                    && server.getBlockEntity(context.getClickedPos()) instanceof ConstructionScannerBlockEntity scanner) {
-                if (context.isSecondaryUseActive() || scanner.busy() || !stack.has(SinguloComponents.CONSTRUCTION_END.get())) {
-                    scanner.open(context.getPlayer());
-                } else scanner.start(server, context.getPlayer(), context.getHand());
+        if (writer) {
+            if (level instanceof ServerLevel server && context.getPlayer() != null) {
+                var blockEntity = server.getBlockEntity(context.getClickedPos());
+                if (blockEntity instanceof ConstructionScannerBlockEntity scanner) scanner.open(context.getPlayer());
+                else if (blockEntity instanceof BlueprintTableBlockEntity table) table.open(context.getPlayer());
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        var kind = Blueprints.kindOf(state.getBlock());
-        if (kind != null && context.getPlayer() != null) {
-            ConstructionScannerMenu.openController(context.getPlayer(), context.getClickedPos(), context.getHand(), kind);
-            return InteractionResult.sidedSuccess(level.isClientSide);
-        }
         if (state.getBlock() instanceof ConstructionStationBlock && context.isSecondaryUseActive()) {
-            if (level.isClientSide) {
+            if (isBlank(stack)) {
+                if (!level.isClientSide && context.getPlayer() != null) {
+                    context.getPlayer().displayClientMessage(Component.translatable(TIP + "controller_hint"), true);
+                }
+            } else if (level.isClientSide) {
                 int offset = level.getBlockEntity(context.getClickedPos()) instanceof ConstructionStationBlockEntity station
                         ? station.offset() : 0;
                 io.github.genichimaruo.singulo.client.HologramRenderer.preview(context.getClickedPos(), stack, offset, false);

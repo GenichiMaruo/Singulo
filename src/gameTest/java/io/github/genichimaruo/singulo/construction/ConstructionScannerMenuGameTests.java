@@ -28,7 +28,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.payload.AdvancedOpenScreenPayload;
 import net.neoforged.neoforge.network.registration.ChannelAttributes;
 import static io.github.genichimaruo.singulo.construction.ConstructionScannerBlockEntity.validPosition;
-import static io.github.genichimaruo.singulo.construction.ConstructionScannerMenu.SELECT;
+import static io.github.genichimaruo.singulo.construction.ConstructionScannerMenu.CARD_SLOT;
 import static io.github.genichimaruo.singulo.construction.ConstructionScannerMenu.START;
 import static io.github.genichimaruo.singulo.construction.ConstructionScannerMenu.STOP;
 
@@ -48,17 +48,26 @@ public final class ConstructionScannerMenuGameTests {
         return scanner;
     }
 
+    private static ItemStack insert(GameTestHelper h, ConstructionScannerMenu menu, ServerPlayer player, int slot) {
+        var original = player.getInventory().getItem(slot).copy();
+        int index = slot == HAND ? 36 : slot >= 9 ? slot - 9 : slot + 27;
+        h.assertTrue(!menu.quickMoveStack(player, index).isEmpty() && player.getInventory().getItem(slot).isEmpty()
+                && ItemStack.matches(menu.card(), original), "Shift-click did not install exactly one blueprint");
+        return menu.card();
+    }
+
     @GameTest(template = "huge", batch = "construction_scanner_menu")
     public static void scanChargesOnlyReadLayersIncludingEmptyCells(GameTestHelper h) {
         var scanner = setup(h);
         var owner = player(h, "scan_fe", SCANNER.north());
-        var card = select(h, owner, BAG);
-        var before = card.copy();
+        select(h, owner, BAG);
         var menu = open(scanner, owner);
+        var card = insert(h, menu, owner, BAG);
+        var before = card.copy();
         h.setBlock(SOURCE.above(), Blocks.AIR);
         int cost = 3 * ConstructionScannerBlockEntity.FE_PER_CELL;
         scanner.energy().setEnergy(cost - 1);
-        h.assertTrue(menu.scanCost() == cost && !menu.canStart() && !scanner.start(owner, BAG, null)
+        h.assertTrue(menu.scanCost() == cost && !menu.canStart() && !scanner.start(owner)
                 && !scanner.busy() && scanner.energy().getEnergyStored() == cost - 1, "Underpowered scan started");
         var port = h.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK,
                 scanner.getBlockPos(), Direction.UP);
@@ -69,7 +78,8 @@ public final class ConstructionScannerMenuGameTests {
                 && ItemStack.isSameItemSameComponents(before, card), "Interrupted layer was charged or the original changed");
         var restored = new ConstructionScannerBlockEntity(scanner.getBlockPos(), scanner.getBlockState());
         restored.loadWithComponents(scanner.saveWithFullMetadata(h.getLevel().registryAccess()), h.getLevel().registryAccess());
-        h.assertTrue(restored.energy().getEnergyStored() == cost / 3 && !restored.busy(), "Stored FE lost on reload");
+        h.assertTrue(restored.energy().getEnergyStored() == cost / 3 && !restored.busy()
+                && ItemStack.matches(restored.inventory().getStackInSlot(0), before), "Stored FE or card lost on reload");
         h.assertTrue(ConstructionScannerBlockEntity.cost(BlockPos.ZERO, new BlockPos(31,31,31)) == 327680
                 && port.getMaxEnergyStored() >= 327680, "Largest scan cannot fit the energy buffer");
         h.succeed();
@@ -128,10 +138,10 @@ public final class ConstructionScannerMenuGameTests {
     public static void scannerRejectsInsideAndDistantSelectionsWithoutChangingTheBlueprint(GameTestHelper h) {
         var be = setup(h);
         var owner = player(h, "scan_position", SCANNER.north());
-        var card = select(h, owner, owner.getInventory().selected);
+        select(h, owner, owner.getInventory().selected);
         var menu = open(be, owner);
+        var card = insert(h, menu, owner, owner.getInventory().selected);
         var pos = be.getBlockPos();
-        var click = new UseOnContext(owner, InteractionHand.MAIN_HAND, new BlockHitResult(pos.getCenter(), Direction.NORTH, pos, false));
         var dimension = h.getLevel().dimension();
         h.assertTrue(menu.canStart(), "A scanner two blocks away should be ready");
         // 開いた後に同じ設計図の両端を変更。開始ボタンのサーバー判定と直接使用の両方を検査する。
@@ -142,14 +152,13 @@ public final class ConstructionScannerMenuGameTests {
             h.assertTrue(!menu.canStart() && !menu.clickMenuButton(owner, START)
                     && Component.translatable("message.singulo.construction.scanner_position").equals(menu.issue()),
                     "Invalid position accepted or missing preview warning at " + start);
-            card.getItem().onItemUseFirst(card, click);
+            h.assertFalse(be.start(owner), "Scanner itself accepted invalid bounds");
             h.assertTrue(!be.busy() && be.scanBounds() == null && ItemStack.matches(card, before),
                     "Direct use accepted an invalid position or changed the original");
         }
         owner.getInventory().setItem(BAG, new ItemStack(Blueprints.controllerBlock(Blueprints.Kind.COOLING_TOWER)));
-        h.assertTrue(menu.clickMenuButton(owner, ConstructionScannerMenu.CONTROLLER + BAG) && menu.canWrite() && menu.issue() == null
-                && menu.clickMenuButton(owner, ConstructionScannerMenu.BACK) && !menu.canStart(),
-                "Scan distance must not restrict machine design");
+        h.assertTrue(!menu.clickMenuButton(owner, ConstructionScannerMenu.CONTROLLER + BAG) && !menu.canWrite()
+                && !menu.clickMenuButton(owner, ConstructionScannerMenu.WRITE), "Scanner accepted a machine design");
         var near = pos.offset(1, 1, 1);
         h.getLevel().setBlockAndUpdate(near, Blocks.STONE.defaultBlockState());
         card.set(SinguloComponents.CONSTRUCTION_CORNER.get(), GlobalPos.of(dimension, near.east(2)));
@@ -164,7 +173,7 @@ public final class ConstructionScannerMenuGameTests {
     }
 
     @GameTest(template = "huge", batch = "construction_scanner_menu")
-    public static void scannerOpensWithEmptyHandAndPreviewsHeldCardBeforeDirectScan(GameTestHelper h) {
+    public static void scannerRequiresAnInstalledCardEvenWhenHoldingASelection(GameTestHelper h) {
         var be = setup(h);
         var player = player(h, "scan_open", SCANNER.north());
         // ログイン交渉を省くテスト用接続にも、位置付きの画面を受け取るチャネルを宣言する。
@@ -181,20 +190,22 @@ public final class ConstructionScannerMenuGameTests {
         var click = new UseOnContext(player, InteractionHand.MAIN_HAND, hit);
         player.setShiftKeyDown(true);
         held.getItem().onItemUseFirst(held, click);
-        h.assertTrue(player.containerMenu instanceof ConstructionScannerMenu menu && menu.card() == held
-                && menu.canStart() && !be.busy(), "Sneak-use did not preview the held blueprint");
+        h.assertTrue(player.containerMenu instanceof ConstructionScannerMenu menu && menu.card().isEmpty()
+                && !menu.canStart() && !be.busy(), "Sneak-use moved or scanned a held blueprint");
         player.closeContainer();
         player.setShiftKeyDown(false);
         held.getItem().onItemUseFirst(held, click);
-        h.assertTrue(be.busy() && player.containerMenu == player.inventoryMenu, "Direct scan no longer starts");
-        held.getItem().onItemUseFirst(held, click);
-        h.assertTrue(player.containerMenu instanceof ConstructionScannerMenu active && active.ownScan()
-                && active.clickMenuButton(player, STOP), "Could not reopen and stop a direct scan");
+        h.assertTrue(!be.busy() && player.containerMenu instanceof ConstructionScannerMenu
+                && player.getMainHandItem() == held, "Direct use started a scan");
+        var active = (ConstructionScannerMenu) player.containerMenu;
+        insert(h, active, player, player.getInventory().selected);
+        h.assertTrue(active.clickMenuButton(player, START) && active.ownScan()
+                && active.clickMenuButton(player, STOP), "Could not start and stop with the installed card");
         h.succeed();
     }
 
     @GameTest(template = "huge", batch = "construction_scanner_menu")
-    public static void scannerWritesOnlySelectedInventorySlotAcrossReopen(GameTestHelper h) {
+    public static void scannerLocksInstalledCardAcrossReopen(GameTestHelper h) {
         var be = setup(h);
         var owner = player(h, "scan_reopen", SCANNER.north());
         var inv = owner.getInventory();
@@ -202,27 +213,25 @@ public final class ConstructionScannerMenuGameTests {
         h.assertTrue(menu.scanner().equals(be.getBlockPos()) && !menu.canStart() && !menu.clickMenuButton(owner, START),
                 "Empty inventory started a scan");
         inv.setItem(0, new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get()));
-        var card = select(h, owner, BAG);
-        var before = card.copy();
+        var before = select(h, owner, BAG).copy();
         inv.setItem(HAND, before.copy());
-        menu.broadcastChanges();
-        if (menu.selected() != 0) h.assertTrue(menu.clickMenuButton(owner, SELECT), "Could not select an empty blueprint");
+        insert(h, menu, owner, 0);
         h.assertTrue(!menu.canStart() && !menu.clickMenuButton(owner, START), "Scanned without both corners");
-        h.assertTrue(!menu.clickMenuButton(owner, SELECT + 1) && !menu.clickMenuButton(owner, SELECT + 36)
-                && !menu.clickMenuButton(owner, SELECT + 41) && menu.selected() == 0, "Selected a missing or invalid slot");
-        h.assertTrue(menu.clickMenuButton(owner, SELECT + BAG) && menu.selected() == BAG
-                && ItemStack.isSameItemSameComponents(menu.card(), before) && menu.canStart()
-                && menu.clickMenuButton(owner, START) && menu.busy() && menu.ownScan()
-                && !menu.clickMenuButton(owner, SELECT + HAND), "Selected scan was not locked to its inventory slot");
+        h.assertTrue(!menu.quickMoveStack(owner, CARD_SLOT).isEmpty() && menu.card().isEmpty(), "Cannot remove blank");
+        var card = insert(h, menu, owner, BAG);
+        h.assertTrue(menu.canStart() && menu.clickMenuButton(owner, START) && menu.ownScan()
+                && menu.quickMoveStack(owner, CARD_SLOT).isEmpty() && be.inventory().extractItem(0, 1, false).isEmpty()
+                && !menu.getSlot(CARD_SLOT).mayPickup(owner), "Selected scan was not locked to its scanner slot");
+        inv.setItem(BAG, new ItemStack(Blocks.STONE));
         owner.closeContainer();
         h.startSequence().thenIdle(12).thenExecute(() -> {
             var reopened = open(be, owner);
-            h.assertTrue(reopened.selected() == BAG && reopened.ownScan() && reopened.progress() > 0 && reopened.progress() < 1
+            h.assertTrue(reopened.card() == card && reopened.ownScan() && reopened.progress() > 0 && reopened.progress() < 1
                     && !reopened.canStart() && ItemStack.isSameItemSameComponents(card, before),
                     "Reopening lost the active selection or committed a partial scan");
             owner.closeContainer();
         }).thenWaitUntil(() -> h.assertFalse(be.busy(), "Closed screen did not finish scanning")).thenExecute(() -> {
-            var saved = ConstructionBlueprintItem.recording(inv.getItem(BAG));
+            var saved = ConstructionBlueprintItem.recording(be.inventory().getStackInSlot(0));
             h.assertTrue(saved != null && saved.height() == 3 && saved.blocks().size() == 3
                     && saved.blocks().get(BlockPos.ZERO).is(Blocks.STONE)
                     && saved.blocks().get(BlockPos.ZERO.above()).is(Blocks.SPRUCE_LOG)
@@ -230,7 +239,10 @@ public final class ConstructionScannerMenuGameTests {
                     && !card.has(SinguloComponents.CONSTRUCTION_CORNER.get()) && !card.has(SinguloComponents.CONSTRUCTION_END.get())
                     && ConstructionBlueprintItem.turns(card) == 0, "Scan did not replace the previous record cleanly");
             h.assertTrue(ItemStack.isSameItemSameComponents(inv.getItem(HAND), before)
-                    && ConstructionBlueprintItem.recording(inv.getItem(0)) == null, "Changed an unselected blueprint");
+                    && inv.getItem(BAG).is(Blocks.STONE.asItem()), "Changed an unselected blueprint");
+            var finished = open(be, owner);
+            h.assertTrue(!finished.quickMoveStack(owner, CARD_SLOT).isEmpty() && finished.card().isEmpty()
+                    && finished.quickMoveStack(owner, CARD_SLOT).isEmpty(), "Finished card not available exactly once");
         }).thenSucceed();
     }
 
@@ -239,16 +251,17 @@ public final class ConstructionScannerMenuGameTests {
         var be = setup(h);
         var owner = player(h, "scan_cancel", SCANNER.north());
         var other = player(h, "scan_other", SCANNER.east());
-        var card = select(h, owner, HAND);
+        select(h, owner, HAND);
         var second = select(h, other, HAND);
-        var before = card.copy();
         var menu = open(be, owner);
+        var card = insert(h, menu, owner, HAND);
+        var before = card.copy();
         var guest = open(be, other);
-        h.assertTrue(menu.selected() == HAND && menu.clickMenuButton(owner, START), "Offhand scan did not start");
+        h.assertTrue(menu.clickMenuButton(owner, START), "Offhand scan did not start");
         for (int i = 0; i < ConstructionScannerBlockEntity.TICKS_PER_LAYER; i++) be.tick(h.getLevel());
         guest.broadcastChanges();
         h.assertTrue(guest.busy() && !guest.ownScan() && !guest.canStart()
-                && !guest.clickMenuButton(other, STOP) && !guest.clickMenuButton(other, START)
+                && guest.quickMoveStack(other, CARD_SLOT).isEmpty() && !guest.clickMenuButton(other, STOP) && !guest.clickMenuButton(other, START)
                 && menu.ownScan(), "Another player interrupted or replaced an active job");
         h.assertTrue(menu.clickMenuButton(owner, STOP) && !be.busy() && !menu.clickMenuButton(owner, STOP)
                 && ItemStack.isSameItemSameComponents(card, before) && ItemStack.isSameItemSameComponents(second, before),
@@ -260,15 +273,41 @@ public final class ConstructionScannerMenuGameTests {
     }
 
     @GameTest(template = "huge", batch = "construction_scanner_menu")
+    public static void harvestingBusyScannerPreservesOriginalCardAndRemainingPower(GameTestHelper h) {
+        var be = setup(h);
+        var owner = player(h, "scan_harvest", SCANNER.north());
+        var original = select(h, owner, BAG).copy();
+        var menu = open(be, owner);
+        insert(h, menu, owner, BAG);
+        h.assertTrue(menu.clickMenuButton(owner, START), "Failed to start scan");
+        for (int i = 0; i < ConstructionScannerBlockEntity.TICKS_PER_LAYER; i++) be.tick(h.getLevel());
+        var level = h.getLevel();
+        int remaining = be.energy().getEnergyStored();
+        var drops = net.minecraft.world.level.block.Block.getDrops(be.getBlockState(), level, be.getBlockPos(), be);
+        h.assertTrue(drops.size() == 1 && drops.getFirst().is(SinguloBlocks.CONSTRUCTION_SCANNER.get().asItem()),
+                "Scanner must keep its contents inside a single drop");
+        h.setBlock(SCANNER, Blocks.AIR);
+        h.setBlock(SCANNER, SinguloBlocks.CONSTRUCTION_SCANNER.get());
+        ConstructionScannerBlockEntity placed = h.getBlockEntity(SCANNER);
+        net.minecraft.world.item.BlockItem.updateCustomBlockEntityTag(level, null, placed.getBlockPos(), drops.getFirst());
+        h.assertTrue(!menu.stillValid(owner) && menu.quickMoveStack(owner, CARD_SLOT).isEmpty()
+                && !placed.busy() && placed.scanBounds() == null && placed.energy().getEnergyStored() == remaining
+                && ItemStack.matches(placed.inventory().extractItem(0, 1, false), original)
+                && placed.inventory().extractItem(0, 1, false).isEmpty(), "Scanner lost power or duplicated its card");
+        h.succeed();
+    }
+
+    @GameTest(template = "huge", batch = "construction_scanner_menu")
     public static void scannerRejectsReplacementsDepartureAndFailedLayers(GameTestHelper h) {
         var be = setup(h);
         var owner = player(h, "scan_guard", SCANNER.north());
-        var card = select(h, owner, BAG);
-        var before = card.copy();
+        select(h, owner, BAG);
         var menu = open(be, owner);
+        var card = insert(h, menu, owner, BAG);
+        var before = card.copy();
         h.assertTrue(menu.clickMenuButton(owner, START), "Could not start inventory scan");
         var replacement = card.copy();
-        owner.getInventory().setItem(BAG, replacement);
+        be.inventory().setStackInSlot(0, replacement);
         be.tick(h.getLevel());
         h.assertTrue(!be.busy() && ItemStack.isSameItemSameComponents(card, before)
                 && ItemStack.isSameItemSameComponents(replacement, before), "Job followed a replacement blueprint");
