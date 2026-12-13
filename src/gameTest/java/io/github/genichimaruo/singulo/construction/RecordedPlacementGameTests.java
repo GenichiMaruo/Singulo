@@ -193,8 +193,174 @@ public final class RecordedPlacementGameTests {
         for (var cell : List.of(p, p.east())) {
             var target = plan.controller.offset(cell);
             h.assertTrue(RecordedPlacement.manual(cell, source, 0, cells::get) && plan.manual(target)
-                    && !plan.parts(1).contains(target), "A pool would wait forever for its first source");
+                    && !plan.parts(1).contains(target), "The adjacent cell had no permanent floor");
         }
+        cells.put(p.east().below(), stone);
+        card.set(SinguloComponents.CONSTRUCTION_RECORD.get(), new RecordedStructure(4, 2, 3, Direction.SOUTH, cells));
+        var closed = new ConstructionPlan(STATION, Direction.SOUTH, card);
+        var water = new HashMap<BlockPos, Boolean>();
+        for (var cell : List.of(p, p.east())) {
+            var target = closed.controller.offset(cell);
+            h.assertTrue(!RecordedPlacement.manual(cell, source, 0, cells::get, water) && !closed.manual(target)
+                    && closed.parts(1).contains(target), "Scanner and construction disagreed on a sealed pool");
+        }
+        cells.put(p.east(), Blocks.OAK_STAIRS.defaultBlockState().setValue(SlabBlock.WATERLOGGED, true));
+        h.assertFalse(RecordedPlacement.manual(cells, p), "Refused an enclosed waterlogged stair");
+        cells.remove(p.east(2));
+        h.assertTrue(RecordedPlacement.manual(cells, p) && RecordedPlacement.manual(cells, p.east()),
+                "A wet building block concealed an opening at the far edge of the pool");
+        cells.put(p.east(2), stone);
+        cells.put(p, Blocks.LAVA.defaultBlockState());
+        cells.put(p.east(), Blocks.LAVA.defaultBlockState());
+        h.assertTrue(RecordedPlacement.manual(cells, p), "Allowed side-by-side lava");
+        h.succeed();
+    }
+
+    private static RecordedStructure basin(int width, int depth, BlockState first) {
+        var cells = new HashMap<BlockPos, BlockState>();
+        for (int x = 0; x < width; x++) for (int z = 0; z < depth; z++) {
+            boolean edge = x == 0 || z == 0 || x == width - 1 || z == depth - 1;
+            cells.put(new BlockPos(x, 0, z), (edge ? Blocks.STONE : Blocks.WATER).defaultBlockState());
+        }
+        cells.put(new BlockPos(1, 0, 1), first);
+        return new RecordedStructure(width, 1, depth, Direction.SOUTH, cells);
+    }
+
+    private static ConstructionPlan buildRim(GameTestHelper h, ConstructionStationBlockEntity be) {
+        var plan = new ConstructionPlan(be.getBlockPos(), Direction.SOUTH, be.inventory().getStackInSlot(0));
+        plan.drawing().forEach((p, state) -> {
+            if (state.is(Blocks.STONE)) h.getLevel().setBlockAndUpdate(p, state);
+        });
+        return plan;
+    }
+
+    @GameTest(template = "huge", batch = "construction_recording", timeoutTicks = 600)
+    public static void guardFillsFlowingPoolFromShoreWithoutChargingForNaturalSources(GameTestHelper h) {
+        var level = h.getLevel();
+        var stair = Blocks.OAK_STAIRS.defaultBlockState().setValue(SlabBlock.WATERLOGGED, true);
+        var be = site(h, basin(5, 5, stair));
+        var plan = buildRim(h, be);
+        var corner = plan.controller.offset(1, 0, 1);
+        level.setBlockAndUpdate(corner, Blocks.WATER.defaultBlockState());
+        level.setBlockAndUpdate(corner.south(), Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 1));
+        for (int i = 1; i <= 9; i++) be.inventory().setStackInSlot(i, new ItemStack(Items.WATER_BUCKET));
+        be.inventory().setStackInSlot(10, new ItemStack(Items.OAK_STAIRS));
+        h.assertTrue(!plan.hasManual() && be.start(), "Could not start a connected pool");
+        h.succeedWhen(() -> {
+            h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.FINISHED,
+                    "Pool stalled at " + be.status() + " / " + be.value(5));
+            for (var p : plan.drawing().keySet()) h.assertTrue(plan.matches(level, p), "Missing pool cell at " + p);
+            int empty = 0, full = 0;
+            for (int i = 1; i < be.inventory().getSlots(); i++) {
+                var stack = be.inventory().getStackInSlot(i);
+                if (stack.is(Items.BUCKET)) empty += stack.getCount();
+                if (stack.is(Items.WATER_BUCKET)) full += stack.getCount();
+            }
+            h.assertTrue(empty > 0 && empty <= 8 && empty + full == 9 && be.inventory().getStackInSlot(10).isEmpty()
+                    && be.energy().getEnergyStored() == 10_000 - (empty + 1) * ConstructionStationBlockEntity.COST,
+                    "Inconsistent pool charges or refunds: " + empty + " empty, " + full + " full");
+            h.assertTrue(level.getEntitiesOfClass(ItemEntity.class, h.getBounds()).isEmpty(), "Dropped a pool bucket");
+        });
+    }
+
+    @GameTest(template = "huge", batch = "construction_recording", timeoutTicks = 600)
+    public static void guardBuildsBasinWallsBeforeWaterAndReachesOverDeepWater(GameTestHelper h) {
+        var level = h.getLevel();
+        var stone = Blocks.STONE.defaultBlockState();
+        var fence = Blocks.OAK_FENCE.defaultBlockState().setValue(SlabBlock.WATERLOGGED, true);
+        var cells = new HashMap<BlockPos, BlockState>();
+        var water = Blocks.WATER.defaultBlockState();
+        var base = basin(5, 5, water);
+        base.blocks().forEach((p, state) -> {
+            cells.put(p, stone);
+            cells.put(p.above(), state);
+            cells.put(p.above(2), state);
+        });
+        cells.put(new BlockPos(2, 2, 2), fence);
+        var be = site(h, new RecordedStructure(5, 3, 5, Direction.SOUTH, cells));
+        var plan = new ConstructionPlan(be.getBlockPos(), Direction.SOUTH, be.inventory().getStackInSlot(0));
+        // 下層は完成済み。上層は外周も中央のフェンスもない状態から施工する。
+        plan.drawing().forEach((p, state) -> {
+            if (p.getY() < plan.low.getY() + 2) level.setBlockAndUpdate(p, state);
+        });
+        var center = plan.controller.offset(2, 2, 2);
+        h.assertTrue(plan.inReach(level, center.south(2), center) && !plan.hasManual(), "Cannot work over a deep pool");
+        be.inventory().setStackInSlot(1, new ItemStack(Blocks.STONE, 16));
+        be.inventory().setStackInSlot(2, new ItemStack(Blocks.OAK_FENCE));
+        for (int i = 3; i <= 11; i++) be.inventory().setStackInSlot(i, new ItemStack(Items.WATER_BUCKET));
+        h.assertTrue(be.start(), "Cannot start upper basin");
+        h.succeedWhen(() -> {
+            h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.FINISHED,
+                    "Deep pool stalled at " + be.status() + " / " + be.value(5)
+                            + " with jobs " + be.placements() + " from " + be.crewOnFloor());
+            for (var p : plan.drawing().keySet()) h.assertTrue(plan.matches(level, p), "Missing basin cell " + p);
+            for (var p : plan.shore(center)) h.assertTrue(level.getFluidState(p).isEmpty(), "Water leaked through rim");
+        });
+    }
+
+    @GameTest(template = "huge", batch = "construction_recording", timeoutTicks = 600)
+    public static void waterloggedSlabResumesFromDryMaterialWithoutRebuildingIt(GameTestHelper h) {
+        var level = h.getLevel();
+        var slab = Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
+        var be = site(h, basin(4, 3, slab.setValue(SlabBlock.WATERLOGGED, true)));
+        var plan = buildRim(h, be);
+        var pos = plan.controller.offset(1, 0, 1);
+        be.inventory().setStackInSlot(1, new ItemStack(Items.OAK_SLAB));
+        h.assertTrue(!plan.hasManual() && be.start(), "Wet slab was left to the player");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(level.getBlockState(pos) == slab,
+                "Never installed the dry slab: " + be.status())).thenExecute(() -> {
+            h.assertTrue(level.isEmptyBlock(pos.east()) && be.pause(), "Filled before the dry pass ended");
+        }).thenWaitUntil(() -> h.assertTrue(be.paused(), "Could not pause between passes")).thenExecute(() -> {
+            be.loadWithComponents(be.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+            h.assertTrue(plan.partial(level, pos) && plan.material(level, pos) == Blocks.WATER,
+                    "A reload requested another slab instead of a bucket");
+            var clearance = new ConstructionClearance();
+            clearance.select(level, plan, false);
+            h.assertTrue(clearance.size() == 0, "Clearance would mine the installed slab");
+            for (int i = 1; i <= 2; i++) be.inventory().setStackInSlot(i, new ItemStack(Items.WATER_BUCKET));
+            h.assertTrue(be.resume(), "Could not resume waterlogging");
+        }).thenWaitUntil(() -> h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.FINISHED,
+                "Could not finish mixed pool: " + be.status())).thenExecute(() -> {
+            h.assertTrue(plan.matches(level, pos) && plan.matches(level, pos.east())
+                    && be.inventory().getStackInSlot(1).is(Items.BUCKET) && be.inventory().getStackInSlot(2).is(Items.BUCKET)
+                    && be.energy().getEnergyStored() == 10_000 - 3 * ConstructionStationBlockEntity.COST,
+                    "Reload lost the slab, a bucket or the orientation");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "huge", batch = "construction_recording")
+    public static void poolRechecksEveryWallAndRollsBackDeniedWaterlogging(GameTestHelper h) {
+        var level = h.getLevel();
+        var dry = Blocks.OAK_SLAB.defaultBlockState();
+        var be = site(h, basin(4, 3, dry.setValue(SlabBlock.WATERLOGGED, true)));
+        var plan = buildRim(h, be);
+        var pos = plan.controller.offset(1, 0, 1);
+        var pool = plan.pool(pos);
+        var actor = TestScope.player(h);
+        h.assertTrue(pool != null && !pool.ready(level, plan), "Would flood a missing slab");
+        level.setBlockAndUpdate(pos, dry);
+        h.assertTrue(pool.ready(level, plan), "A correct dry slab blocked filling");
+        level.setBlockAndUpdate(pos.east(2), Blocks.AIR.defaultBlockState());
+        h.assertFalse(pool.fill(level, plan, pos, actor), "Did not notice a missing wall");
+        level.setBlockAndUpdate(pos.east(2), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(pos.east().below(), SinguloBlocks.CONSTRUCTION_SCAFFOLD.get().defaultBlockState());
+        h.assertFalse(pool.fill(level, plan, pos, actor), "Relied on temporary support under the far cell");
+        level.setBlockAndUpdate(pos.east().below(), Blocks.STONE.defaultBlockState());
+        var denied = new java.util.HashSet<BlockPos>();
+        Consumer<BlockEvent.EntityPlaceEvent> reject = event -> {
+            if (event.getLevel() != level || !pos.equals(event.getPos())) return;
+            denied.add(event.getPos());
+            event.setCanceled(true);
+        };
+        NeoForge.EVENT_BUS.addListener(reject);
+        try {
+            h.assertTrue(!pool.fill(level, plan, pos, actor) && denied.contains(pos)
+                    && level.getBlockState(pos) == dry && level.isEmptyBlock(pos.east()), "Canceled water leaked");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(reject);
+        }
+        h.assertTrue(pool.fill(level, plan, pos, actor) && plan.matches(level, pos)
+                && !pool.fill(level, plan, pos, actor), "Applied the same water bucket more than once");
         h.succeed();
     }
 

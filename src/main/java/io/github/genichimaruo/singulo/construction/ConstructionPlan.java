@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.multiblock.Shapes;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -38,6 +40,8 @@ public final class ConstructionPlan {
     final List<List<BlockPos>> layers = new ArrayList<>();
     final Set<BlockPos> panels;
     private final Set<BlockPos> manual = new java.util.LinkedHashSet<>();
+    private final Map<BlockPos, RecordedWater> water = new HashMap<>();
+    private final Set<RecordedWater> ready = new HashSet<>();
     final boolean lining;
     final BlockPos low, high, stationFront;
     final AABB bounds;
@@ -111,10 +115,13 @@ public final class ConstructionPlan {
         high = new BlockPos(box.maxX() + 1, box.maxY(), box.maxZ() + 1);
         bounds = AABB.encapsulatingFullBlocks(low, high);
         for (int i = 0; i < box.getYSpan(); i++) layers.add(new ArrayList<>());
+        var enclosed = new HashMap<BlockPos, Boolean>();
         int count = 0;
         for (var entry : layout.entrySet()) {
             if (!entry.getValue().isAir()) {
-                if (recorded() && RecordedPlacement.manual(layout, entry.getKey(), low.getY())) {
+                if (recorded() && (RecordedWater.source(entry.getValue())
+                        ? !RecordedWater.enclosed(entry.getKey(), low.getY(), layout::get, enclosed, water)
+                        : RecordedPlacement.manual(entry.getKey(), entry.getValue(), low.getY(), layout::get, enclosed))) {
                     manual.add(entry.getKey());
                     continue;
                 }
@@ -192,6 +199,60 @@ public final class ConstructionPlan {
     }
     public BlockState part(BlockPos pos) { return layout.get(pos); }
 
+    public BlockState dryPart(BlockPos pos) {
+        var state = part(pos);
+        return water.containsKey(pos) && RecordedWater.logged(state) ? RecordedWater.dry(state) : state;
+    }
+
+    /** 乾いた部材と注水は別の仕事。再読込や中断を経ても施工先の現状だけで次の資材が決まる。 */
+    public Block material(Level level, BlockPos pos) {
+        var want = part(pos);
+        if (water.containsKey(pos) && RecordedWater.logged(want) && level.getBlockState(pos).is(want.getBlock())) {
+            return Blocks.WATER;
+        }
+        return RecordedPlacement.material(want);
+    }
+
+    /** 水没予定地に先に水が流れ込んだ場合。既存の水源はそのまま部材に含める。 */
+    public boolean buildingInWater(Level level, BlockPos pos) {
+        return water.containsKey(pos) && RecordedWater.logged(part(pos)) && level.getBlockState(pos).is(Blocks.WATER);
+    }
+
+    /** 深い池の上段は、部材を置くマスが空気でも直下の水源には立てない。 */
+    public boolean buildFromShore(Level level, BlockPos pos) {
+        return water.containsKey(pos) && RecordedWater.logged(part(pos))
+                && (level.getBlockState(pos).is(Blocks.WATER) || RecordedWater.source(level.getBlockState(pos.below())));
+    }
+
+    boolean partial(Level level, BlockPos pos) {
+        return water.containsKey(pos) && RecordedWater.partial(part(pos), level.getBlockState(pos));
+    }
+
+    public boolean available(Level level, BlockPos pos) {
+        return level.isEmptyBlock(pos) || partial(level, pos) || buildingInWater(level, pos);
+    }
+
+    /** スケジューラでは池ごとに一度、設置直前には再度実地で確かめる。 */
+    void checkWater(Level level, int layer) {
+        ready.clear();
+        if (water.isEmpty()) return;
+        var seen = new HashSet<RecordedWater>();
+        for (var p : layers.get(layer)) {
+            var pool = water.get(p);
+            if (pool != null && seen.add(pool) && pool.ready(level, this)) ready.add(pool);
+        }
+    }
+
+    public boolean filling(BlockPos pos) { return ready.contains(water.get(pos)); }
+
+    public Set<BlockPos> shore(BlockPos pos) {
+        var pool = water.get(pos);
+        return pool == null ? Set.of() : pool.shore();
+    }
+
+    @Nullable
+    RecordedWater pool(BlockPos pos) { return water.get(pos); }
+
     public boolean onFloor(BlockPos p, int layer) {
         return p.getY() == low.getY() + layer && p.getX() >= low.getX() && p.getX() <= high.getX()
                 && p.getZ() >= low.getZ() && p.getZ() <= high.getZ();
@@ -227,6 +288,9 @@ public final class ConstructionPlan {
 
     public boolean inReach(Level level, BlockPos from, BlockPos target) {
         if (from.getY() != target.getY()) return false;
+        if (buildFromShore(level, target) && shore(target).contains(from)) return true;
+        // 完成した池は連続する水面の岸から給水。水が回った中心部に足場を要求しない。
+        if (filling(target) && material(level, target) == Blocks.WATER) return shore(target).contains(from);
         int distance = from.distManhattan(target);
         if (distance == 1) return true;
         // 軒下は外周の足場から水平に施工する。途中に1個でもブロックがあれば通さない。

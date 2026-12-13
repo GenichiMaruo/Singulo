@@ -154,7 +154,7 @@ public record RecordedStructure(int width, int height, int depth, Direction back
     }
 
     /** 手で決めた軸・向き・上下は保持する。接続形は設置先で計算し、葉はプレイヤーが置いた状態にする。 */
-    private static BlockState canonical(BlockState state) {
+    static BlockState canonical(BlockState state) {
         if (!ordinaryMaterial(state)) return state;
         Block block = state.getBlock();
         if (block instanceof StairBlock) return state.setValue(StairBlock.SHAPE, StairsShape.STRAIGHT);

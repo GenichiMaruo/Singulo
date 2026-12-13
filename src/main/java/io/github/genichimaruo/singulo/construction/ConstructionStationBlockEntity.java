@@ -380,7 +380,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         if (mode == Mode.REPAIR) {
             boolean gaps = false;
             for (var row : plan.layers) for (var p : row) {
-                if (server.isEmptyBlock(p)) gaps = true;
+                if (plan.available(server, p)) gaps = true;
                 else if (problem == null && !plan.matches(server, p)) problem = p;
             }
             if (!gaps) {
@@ -434,7 +434,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         for (var row : plan.layers) {
             BlockPos obstacle = null;
             for (var p : row) {
-                if (server.isEmptyBlock(p)) return true;
+                if (plan.available(server, p)) return true;
                 if (!plan.matches(server, p)) obstacle = p;
             }
             if (obstacle == null) continue;
@@ -614,14 +614,24 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         var installed = new HashMap<Block, Integer>();
         for (var row : plan.layers) {
             for (var p : row) {
-                var block = part(p);
-                int quantity = RecordedPlacement.cost(plan.part(p));
+                var state = plan.part(p);
+                var block = RecordedPlacement.material(state);
+                int quantity = RecordedPlacement.cost(state);
                 required.merge(block, quantity, Integer::sum);
+                boolean logged = RecordedWater.logged(state);
+                if (logged) required.merge(Blocks.WATER, 1, Integer::sum);
                 if (plan.matches(server, p)) {
                     installed.merge(block, quantity, Integer::sum);
+                    if (logged) installed.merge(Blocks.WATER, 1, Integer::sum);
                     done++;
-                } else if (mode != Mode.REPAIR || server.isEmptyBlock(p)) {
-                    missing.merge(block, quantity, Integer::sum);
+                } else if (mode != Mode.REPAIR || plan.available(server, p)) {
+                    if (logged && plan.partial(server, p)) installed.merge(block, quantity, Integer::sum);
+                    else missing.merge(block, quantity, Integer::sum);
+                    if (logged) {
+                        if (plan.buildingInWater(server, p) && server.getFluidState(p).isSource()) {
+                            installed.merge(Blocks.WATER, 1, Integer::sum);
+                        } else missing.merge(Blocks.WATER, 1, Integer::sum);
+                    }
                     if (p.getY() > worldPosition.getY() + layer) later.add(p);
                 }
             }
@@ -692,16 +702,23 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             return;
         }
         var todo = new ArrayList<BlockPos>();
+        BlockPos unsealed = null;
+        plan.checkWater(server, layer);
         for (BlockPos p : plan.layers.get(layer)) {
             if (!plan.matches(server, p)) {
-                if (!server.isEmptyBlock(p)) {
+                if (!plan.available(server, p)) {
                     if (mode != Mode.REPAIR) problem = p;
+                    continue;
+                }
+                if (part(p) == Blocks.WATER && !plan.filling(p)) {
+                    unsealed = p;
                     continue;
                 }
                 todo.add(p);
             }
         }
         if (todo.isEmpty()) {
+            if (problem == null) problem = unsealed;
             if (problem != null) {
                 status = Status.BLOCKED;
                 return;
@@ -763,7 +780,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         status = Status.CLEARING;
         var entrance = entranceTarget();
         if (entrance == null && !clearanceDeck.prepare(server, plan, clearance, this)) return true;
-        if (zones == null || !zones.matches(crew)) zones = new ConstructionZones(plan, crew);
+        if (zones == null || !zones.matches(crew)) zones = new ConstructionZones(plan, crew, this::part);
         if (steps.values().stream().noneMatch(s -> s.action == Action.CLEAR)) {
             if (!failures.isEmpty()) {
                 problem = failures.keySet().iterator().next();
@@ -845,7 +862,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     }
 
     private Block part(BlockPos p) {
-        return RecordedPlacement.material(plan.part(p));
+        return plan.material(level, p);
     }
 
     private Map<Block, Integer> cargo(RuinAndroid worker) {
@@ -911,7 +928,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     }
 
     private void dispatch(ServerLevel server, List<BlockPos> todo) {
-        if (zones == null || !zones.matches(crew)) zones = new ConstructionZones(plan, crew);
+        if (zones == null || !zones.matches(crew)) zones = new ConstructionZones(plan, crew, this::part);
         var loads = new LinkedHashMap<UUID, Map<Block, Integer>>();
         var busy = new HashSet<BlockPos>();
         var open = new HashSet<>(todo);
@@ -1204,7 +1221,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         var state = plan.part(step.target);
         if (state == null || state.isAir() || plan.manual(step.target) || RecordedPlacement.secondary(state)
                 || cargo(worker).getOrDefault(part(step.target), 0) < RecordedPlacement.cost(state)
-                || !server.isEmptyBlock(step.target) || deferred(step.target) || reserved(id, step.target)
+                || !plan.available(server, step.target) || part(step.target) == Blocks.WATER && !plan.filling(step.target)
+                || deferred(step.target) || reserved(id, step.target)
                 || reserved(id, step.stand) || !walkable(server, step.stand)
                 || !plan.inReach(server, step.stand, step.target)) return false;
         steps.put(id, step);
@@ -1330,16 +1348,21 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         var pos = step.target;
         BlockState want = plan.layout.get(pos);
         var fresh = plan.recorded() ? RecordedPlacement.placement(want) : want;
-        if (fresh == null) {
+        var material = part(pos);
+        if (fresh == null || !plan.available(server, pos) || material == Blocks.WATER && !plan.filling(pos)) {
             discardStep(id);
             return;
         }
-        var state = plan.recorded() && !RecordedPlacement.paired(fresh) ? Block.updateFromNeighbourShapes(fresh, server, pos) : fresh;
+        boolean dry = material != Blocks.WATER && RecordedWater.logged(fresh)
+                && !(plan.buildingInWater(server, pos) && server.getFluidState(pos).isSource());
+        if (dry) fresh = RecordedWater.dry(fresh);
+        var state = plan.recorded() && material != Blocks.WATER && !RecordedPlacement.paired(fresh)
+                ? Block.updateFromNeighbourShapes(fresh, server, pos) : fresh;
         if (state.is(want.getBlock()) && plan.inReach(server, step.stand, pos) && !plan.matches(server, pos)
-                && materials.place(worker, storage(server), part(pos), RecordedPlacement.cost(want),
+                && materials.place(worker, storage(server), material, RecordedPlacement.cost(want),
                 () -> place(server, pos, state, worker))) {
             failures.remove(pos);
-            done++;
+            if (!dry) done++;
             operations++;
             reschedule = true;
             energy.consume(COST);
@@ -1365,15 +1388,17 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         return false;
     }
 
-    /** 空気以外は置換不可。仮設床にも通常の設置と同じ保護判定を適用。 */
+    /** 通常施工は空気のみ。注水だけは同じ池の流水・記録に合う乾いた建材も認める。 */
     private boolean place(ServerLevel server, BlockPos pos, BlockState state, @Nullable RuinAndroid worker) {
+        boolean water = worker != null && part(pos) == Blocks.WATER;
+        boolean submerged = worker != null && plan.buildingInWater(server, pos);
         if (worker != null && plan.recorded() && (!RecordedPlacement.supported(server, pos, state)
-                || !state.getFluidState().isEmpty() && !containedSource(server, pos, state))) {
+                || state.is(Blocks.LAVA) && !containedSource(server, pos, state))) {
             return rejected(worker, pos, Status.BLOCKED);
         }
         if (!server.isLoaded(pos) || !server.isInWorldBounds(pos) || !server.getWorldBorder().isWithinBounds(pos)
-                || !server.isEmptyBlock(pos) || !state.canSurvive(server, pos)
-                || !server.isUnobstructed(state, pos, CollisionContext.empty())) return rejected(worker, pos, Status.BLOCKED);
+                || !water && (!submerged && !server.isEmptyBlock(pos) || !state.canSurvive(server, pos)
+                || !server.isUnobstructed(state, pos, CollisionContext.empty()))) return rejected(worker, pos, Status.BLOCKED);
         if (state.is(Blueprints.controllerBlock(Blueprints.Kind.PARTICLE_ACCELERATOR)) && Structures.controllerConflict(server, pos)) {
             return rejected(worker, pos, Status.BLOCKED);
         }
@@ -1382,6 +1407,11 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         actor.moveTo(source.getX() + 0.5, source.getY(), source.getZ() + 0.5, back().toYRot(), 0);
         if (!server.mayInteract(actor, pos) || ShieldTowerBlockEntity.locked(server, pos, actor)) {
             return rejected(worker, pos, Status.PROTECTED);
+        }
+        if (water) {
+            var pool = plan.pool(pos);
+            if (pool == null || !pool.ready(server, plan)) return rejected(worker, pos, Status.BLOCKED);
+            return pool.fill(server, plan, pos, actor) || rejected(worker, pos, Status.PROTECTED);
         }
         if (worker != null && RecordedPlacement.paired(state)) {
             return RecordedPlacement.placePair(server, plan.layout, pos, actor) || rejected(worker, pos, Status.BLOCKED);
@@ -1400,14 +1430,13 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         }
         if (!server.getBlockState(pos).is(state.getBlock())) return rejected(worker, pos, Status.BLOCKED);
         if (worker != null) {
-            state.getBlock().setPlacedBy(server, pos, server.getBlockState(pos), actor, RecordedPlacement.stack(part(pos)));
+            state.getBlock().setPlacedBy(server, pos, server.getBlockState(pos), actor, RecordedPlacement.stack(RecordedPlacement.material(state)));
         }
         return true;
     }
 
-    /** 仮設床を外した後にも流れ出ない水源・溶岩源だけを置く。 */
+    /** 仮設床を外した後にも流れ出ない溶岩源だけを置く。 */
     private boolean containedSource(ServerLevel server, BlockPos pos, BlockState state) {
-        if (state.is(Blocks.WATER) && server.dimensionType().ultraWarm()) return false;
         for (var face : Direction.values()) {
             if (face == Direction.UP) continue;
             var neighbor = pos.relative(face);

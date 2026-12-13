@@ -11,12 +11,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Block;
 
 /** 段ごとの部材数をほぼ等分し、担当の境界を途中で動かさない。 */
 final class ConstructionZones {
     private final ConstructionPlan plan;
+    private final Function<BlockPos, Block> material;
     private final List<UUID> crew;
     private final Map<BlockPos, UUID> zones = new HashMap<>();
     private final Map<BlockPos, Integer> trackPickupOrder = new HashMap<>();
@@ -24,7 +26,12 @@ final class ConstructionZones {
     private final Map<Integer, Map<UUID, Integer>> carriedByLayer = new HashMap<>();
 
     ConstructionZones(ConstructionPlan plan, Collection<UUID> workers) {
+        this(plan, workers, p -> RecordedPlacement.material(plan.part(p)));
+    }
+
+    ConstructionZones(ConstructionPlan plan, Collection<UUID> workers, Function<BlockPos, Block> material) {
         this.plan = plan;
+        this.material = material;
         crew = List.copyOf(workers);
         boolean ring = plan.kind == Blueprints.Kind.PARTICLE_ACCELERATOR;
         int extra = 0;
@@ -100,7 +107,7 @@ final class ConstructionZones {
         return true;
     }
 
-    private Block part(BlockPos p) { return RecordedPlacement.material(plan.part(p)); }
+    private Block part(BlockPos p) { return material.apply(p); }
     private int cost(BlockPos p) { return RecordedPlacement.cost(plan.part(p)); }
 
     /** 段ごとの作業数を先に均し、同数なら総携行数と担当区域で決める。上段の荷物で今の仕事を偏らせない。 */

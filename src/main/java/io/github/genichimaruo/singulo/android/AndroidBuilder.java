@@ -19,6 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import io.github.genichimaruo.singulo.construction.RecordedPlacement;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
@@ -230,11 +231,17 @@ final class AndroidBuilder {
             if (!Double.isFinite(y) || worker.forbidden(spot.getX(), (int) Math.floor(y), spot.getZ())) return Double.NaN;
             return AndroidPathing.blocks(level, level.isEmptyBlock(spot) ? spot.below() : spot, worker) ? y : Double.NaN;
         });
+        if (held.containsKey(Blocks.WATER)) {
+            var fill = fillFromShore(worker, station, here, landing, height, occupied, stands);
+            if (fill != null) return fill;
+        }
         var choices = new ArrayList<Choice>();
         for (var target : parts) {
-            if (!level.isEmptyBlock(target)) continue;
+            boolean submerged = plan.buildingInWater(level, target);
+            if (!submerged && !level.isEmptyBlock(target)) continue;
             boolean leading = track || columns.add(plan.column(target));
-            var state = plan.part(target);
+            var state = plan.dryPart(target);
+            if (state.is(Blocks.WATER)) continue;
             if (held.getOrDefault(RecordedPlacement.material(state), 0) < RecordedPlacement.cost(state)
                     || !RecordedPlacement.supported(level, target, state) || avoidUntil.containsKey(target)
                     || station.deferred(target) || occupied.contains(target) || stands.contains(target)) continue;
@@ -246,6 +253,10 @@ final class AndroidBuilder {
             var ahead = target.relative(front);
             var options = List.of(here, ahead, target.relative(right), target.relative(right.getOpposite()),
                     target.relative(plan.back), ahead.relative(front), ahead.relative(right), ahead.relative(right.getOpposite()));
+            if (plan.buildFromShore(level, target)) {
+                options = new ArrayList<>(options);
+                options.addAll(plan.shore(target));
+            }
             if (ConstructionPlan.lowCeiling(level, target)) {
                 options = new ArrayList<>(options);
                 for (var side : Direction.Plane.HORIZONTAL) {
@@ -295,7 +306,7 @@ final class AndroidBuilder {
                 if (reachable.contains(choice.stand)) return new Instruction(Action.PLACE, choice.stand, choice.target);
                 continue;
             }
-            double top = ConstructionPlan.surface(level, choice.target, plan.part(choice.target));
+            double top = ConstructionPlan.surface(level, choice.target, plan.dryPart(choice.target));
             double future = Double.isFinite(top) && !worker.forbidden(choice.target.getX(), (int) Math.floor(top),
                     choice.target.getZ()) ? top : Double.NaN;
             var after = connected(landing, pos -> pos.equals(choice.target) ? future : height.applyAsDouble(pos), worker);
@@ -310,6 +321,35 @@ final class AndroidBuilder {
                 continue;
             }
             return new Instruction(Action.PLACE, choice.stand, choice.target);
+        }
+        return null;
+    }
+
+    /** 岸のうち帰路のある場所を各機が選ぶ。先の注水で中心部まで流水が広がっても岸から作業できる。 */
+    @Nullable
+    private Instruction fillFromShore(RuinAndroid worker, ConstructionStationBlockEntity station, BlockPos here,
+                                      BlockPos landing, ToDoubleFunction<BlockPos> height, Set<BlockPos> occupied,
+                                      Set<BlockPos> stands) {
+        var level = worker.level();
+        Set<BlockPos> reachable = null;
+        var checked = new HashSet<BlockPos>();
+        for (var target : parts) {
+            if (!plan.filling(target) || !plan.available(level, target) || plan.material(level, target) != Blocks.WATER
+                    || avoidUntil.containsKey(target) || station.deferred(target) || occupied.contains(target)
+                    || stands.contains(target)) continue;
+            if (reachable == null) reachable = connected(landing, p -> plan.filling(p) ? Double.NaN : height.applyAsDouble(p), worker);
+            BlockPos best = null;
+            int nearest = Integer.MAX_VALUE;
+            for (var stand : plan.shore(target)) {
+                if (!checked.add(stand) || !reachable.contains(stand) || stands.contains(stand)
+                        || avoidUntil.containsKey(stand)) continue;
+                int distance = here.distManhattan(stand);
+                if (distance < nearest) {
+                    best = stand;
+                    nearest = distance;
+                }
+            }
+            if (best != null) return new Instruction(Action.PLACE, best, target);
         }
         return null;
     }

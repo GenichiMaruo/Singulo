@@ -227,9 +227,10 @@ final class AndroidConstructionGoal extends Goal {
                 && inside(android.getX(), android.getZ());
     }
 
-    /** 近くの屋根や足場の外を経由する経路を選ばせない。地上や落下後は通常の道探しに戻す。 */
+    /** 移動時の落下防止と同じ条件で経路を探す。水面や穴を近道にすると岸で動けなくなる。 */
     boolean outsideDeck(int x, int z) {
-        return clearing ? !clearanceColumn(x, z) : onDeck() && !inside(x, z);
+        if (clearing) return !clearanceColumn(x, z);
+        return onDeck() && (!inside(x, z) || !supported(new BlockPos(x, floor, z)));
     }
 
     /** ピストンの移動量補正後、通常の当たり判定の前に身体全体を手すりの内側に収める。 */
@@ -375,9 +376,11 @@ final class AndroidConstructionGoal extends Goal {
             android.swing(InteractionHand.MAIN_HAND);
         }
         resetTravel();
+        var before = step.action() == Action.PLACE ? android.level().getBlockState(step.target()) : null;
         builder.arrived(android, step);
         if (step.action() == Action.PLACE) {
-            boolean placed = !android.level().isEmptyBlock(step.target());
+            var after = android.level().getBlockState(step.target());
+            boolean placed = after != before && !after.isAir();
             builderAI.reached(step, placed);
             if (!placed) builderAI.avoid(android, step);
             else if (station != null) {

@@ -247,7 +247,8 @@ public final class HologramRenderer {
                     || constructionStation != null && want.isAir() && have.is(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get())) {
                 ghosts.remove(cell);
             } else {
-                ghosts.put(cell, new Ghost(want, want.isAir() || !have.isAir()));
+                ghosts.put(cell, new Ghost(want, want.isAir() || !have.isAir()
+                        && (projection == null || !projection.available(level, cell))));
             }
             if (panel) {
                 open.remove(cell);

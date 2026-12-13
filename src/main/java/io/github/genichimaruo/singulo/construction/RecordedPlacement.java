@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.construction;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -97,6 +98,13 @@ public final class RecordedPlacement {
         if (block == Blocks.WATER || block == Blocks.LAVA) {
             return recorded.getValue(LiquidBlock.LEVEL) == 0 ? recorded : null;
         }
+        if (RecordedWater.logged(recorded)) {
+            // 向き・接続・葉の永続化などは乾いているときと同じ規則。水没で許可品目を増やさない。
+            var dry = RecordedWater.dry(recorded);
+            if (dry.getBlock() instanceof SlabBlock && dry.getValue(SlabBlock.TYPE) == SlabType.DOUBLE) return null;
+            var placed = placement(RecordedStructure.canonical(dry));
+            return placed == null ? null : placed.setValue(BlockStateProperties.WATERLOGGED, true);
+        }
         if (!recorded.getFluidState().isEmpty()) return null;
         if (torch(material(recorded))) {
             return orient(block.defaultBlockState(), recorded, BlockStateProperties.HORIZONTAL_FACING);
@@ -155,8 +163,15 @@ public final class RecordedPlacement {
 
     /** 範囲外の半身や、設置した瞬間に流れ出す液体は手作業に残す。 */
     public static boolean manual(BlockPos pos, BlockState state, int bottom, Function<BlockPos, BlockState> lookup) {
+        return manual(pos, state, bottom, lookup, new HashMap<>());
+    }
+
+    /** 同じ図面・同じ読取時点の池だけで判定を共有する。 */
+    public static boolean manual(BlockPos pos, BlockState state, int bottom, Function<BlockPos, BlockState> lookup,
+                                 Map<BlockPos, Boolean> water) {
         if (manual(state)) return true;
-        if (state.is(Blocks.WATER) || state.is(Blocks.LAVA)) return !enclosed(pos, state, bottom, lookup);
+        if (RecordedWater.source(state)) return !RecordedWater.enclosed(pos, bottom, lookup, water);
+        if (state.is(Blocks.LAVA)) return !enclosed(pos, state, bottom, lookup);
         if (!paired(state)) return false;
         var counterpart = lookup.apply(other(pos, state));
         if (counterpart == null || !counterpart.is(state.getBlock())) return true;
@@ -164,7 +179,7 @@ public final class RecordedPlacement {
         return placement(flipped) != placement(counterpart);
     }
 
-    /** 横並びの水源は最初の1マスを閉じられない。縦に重なる同種の水源だけは下から順に置ける。 */
+    /** 溶岩は従来どおり、横四面の閉じた縦一列だけを下から順に置ける。 */
     private static boolean enclosed(BlockPos pos, BlockState source, int bottom, Function<BlockPos, BlockState> lookup) {
         for (int n = 0; n < RecordedStructure.MAX_SIDE; n++) {
             for (var side : Direction.Plane.HORIZONTAL) {
@@ -180,7 +195,7 @@ public final class RecordedPlacement {
         return false;
     }
 
-    private static boolean solid(BlockPos pos, @Nullable BlockState state, Direction face) {
+    static boolean solid(BlockPos pos, @Nullable BlockState state, Direction face) {
         if (state == null || state.isAir() || !state.getFluidState().isEmpty()) return false;
         var built = placement(state);
         return built != null && built.isFaceSturdy(EmptyBlockGetter.INSTANCE, pos, face);
@@ -192,7 +207,7 @@ public final class RecordedPlacement {
 
     static boolean manual(Map<BlockPos, BlockState> layout, BlockPos pos) {
         var state = layout.get(pos);
-        int bottom = state.is(Blocks.WATER) || state.is(Blocks.LAVA)
+        int bottom = RecordedWater.source(state) || state.is(Blocks.LAVA)
                 ? layout.keySet().stream().mapToInt(BlockPos::getY).min().orElseThrow() : pos.getY();
         return manual(pos, state, bottom, layout::get);
     }

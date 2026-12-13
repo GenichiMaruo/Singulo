@@ -111,7 +111,7 @@ final class ConstructionClearance {
     private void collect(ServerLevel level, ConstructionPlan plan, Iterable<BlockPos> volume) {
         for (var p : volume) {
             var state = level.getBlockState(p);
-            if (state.isAir() || plan.part(p) != null && plan.matches(level, p)) continue;
+            if (state.isAir() || plan.part(p) != null && (plan.matches(level, p) || plan.partial(level, p))) continue;
             if (!plan.manual(p) && ConstructionRemoval.eligible(level, p, state, this::rememberTower)) pending.put(p.immutable(), state);
             else {
                 if (excluded++ == 0) excludedExample = p.immutable();
