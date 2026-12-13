@@ -26,6 +26,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
@@ -259,6 +260,40 @@ public final class ConstructionBatchGameTests {
         h.assertTrue(worker.takeConstruction(slab), "Cannot clear the test slab");
         worker.clearConstruction();
         h.succeed();
+    }
+
+    @GameTest(template = "huge", batch = "construction_batches", timeoutTicks = 400)
+    public static void lastSlotBuildsTheMissingWallBeforeFetchingLava(GameTestHelper h) {
+        for (var p : BlockPos.betweenClosed(0, 0, 0, 14, 0, 14)) h.setBlock(p, Blocks.STONE);
+        var owner = new UUID(0x1A7A, h.absolutePos(STATION).asLong());
+        var worker = guard(h, owner);
+        var slots = worker.carrySlots();
+        for (int i = 1; i < slots.length; i++) worker.inventory().setItem(slots[i], new ItemStack(Blocks.DIRT));
+        h.setBlock(STATION, SinguloBlocks.CONSTRUCTION_STATION.get().defaultBlockState()
+                .setValue(ConstructionStationBlock.FACING, Direction.NORTH));
+        ConstructionStationBlockEntity be = h.getBlockEntity(STATION);
+        be.setOwner(owner);
+        var center = new BlockPos(1, 0, 1);
+        var layout = new HashMap<BlockPos, BlockState>();
+        layout.put(center, Blocks.LAVA.defaultBlockState());
+        for (var d : Direction.Plane.HORIZONTAL) layout.put(center.relative(d), Blocks.STONE.defaultBlockState());
+        var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+        card.set(SinguloComponents.CONSTRUCTION_KIND.get(), "recorded");
+        card.set(SinguloComponents.CONSTRUCTION_RECORD.get(), new RecordedStructure(3, 1, 3, Direction.SOUTH, layout));
+        var pool = new ConstructionPlan(be.getBlockPos(), Direction.SOUTH, card).controller.offset(center);
+        var level = h.getLevel();
+        for (var d : Direction.Plane.HORIZONTAL) {
+            if (d != Direction.NORTH) level.setBlockAndUpdate(pool.relative(d), Blocks.STONE.defaultBlockState());
+        }
+        be.inventory().setStackInSlot(0, card);
+        be.inventory().setStackInSlot(1, new ItemStack(Blocks.STONE));
+        be.inventory().setStackInSlot(2, new ItemStack(Items.LAVA_BUCKET));
+        be.energy().setEnergy(ENERGY);
+        h.assertTrue(be.start(), "Could not start basin");
+        h.onEachTick(() -> h.assertTrue(level.getBlockState(pool.north()).is(Blocks.STONE)
+                || be.inventory().getStackInSlot(2).is(Items.LAVA_BUCKET), "Fetched lava before wall"));
+        h.succeedWhen(() -> h.assertTrue(!be.active() && level.getBlockState(pool).is(Blocks.LAVA)
+                && be.energy().getEnergyStored() == ENERGY - 2 * ConstructionSettings.placeFe(), "Basin stalled " + be.status()));
     }
 
     @GameTest(template = "huge", batch = "construction_batches", timeoutTicks = 360)

@@ -739,7 +739,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                             installed.merge(Blocks.WATER, 1, Integer::sum);
                         } else missing.merge(Blocks.WATER, 1, Integer::sum);
                     }
-                    if (p.getY() > worldPosition.getY() + layer) later.add(p);
+                    // 囲いを確認する前に上階の溶岩で最後の空き枠を使わない。
+                    if (p.getY() > worldPosition.getY() + layer && block != Blocks.LAVA) later.add(p);
                 }
             }
         }
@@ -825,7 +826,9 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                     if (mode != Mode.REPAIR) problem = p;
                     continue;
                 }
-                if (part(p) == Blocks.WATER && !plan.filling(p)) {
+                var material = part(p);
+                if (material == Blocks.WATER && !plan.filling(p)
+                        || material == Blocks.LAVA && !containedSource(server, p, plan.part(p))) {
                     unsealed = p;
                     continue;
                 }
@@ -1470,6 +1473,11 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     }
 
     public boolean deferred(BlockPos pos) {
+        if (!demolishing && plan != null) {
+            var state = plan.part(pos);
+            if (state != null && state.is(Blocks.LAVA) && level instanceof ServerLevel server
+                    && !containedSource(server, pos, state)) return true;
+        }
         if (demolishing && !fullOutputs.isEmpty()) {
             var state = clearance.expected(pos);
             if (state != null && fullOutputs.containsKey(state.getBlock())) return true;
