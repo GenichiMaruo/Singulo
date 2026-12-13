@@ -7,7 +7,6 @@ import static io.github.genichimaruo.singulo.android.ShowcaseHarness.set;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.construction.ConstructionPlan;
-import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity;
 import io.github.genichimaruo.singulo.construction.RecordedStructure;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
@@ -82,7 +81,8 @@ final class LargeConstructionShowcase {
         for (var p : BlockPos.betweenClosed(first.offset(-2, -1, -3), station.offset(-3, -1, 0))) {
             set(level, p, Blocks.SMOOTH_STONE);
         }
-        constructionSite(level, station, Direction.NORTH, owner, 6, ConstructionStationBlockEntity.MAX_CREW);
+        // この区画の組立ステーションは左右4台ずつ。サーバーの設定上限とは独立。
+        constructionSite(level, station, Direction.NORTH, owner, 6, 8);
         var plans = (ChestBlockEntity) level.getBlockEntity(station.east(2).north(2));
         plans.setItem(0, floor);
         plans.setItem(1, ring);

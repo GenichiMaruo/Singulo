@@ -23,7 +23,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
     private static final int LIST_X = 133, LIST_Y = 43, LIST_W = 106, ROW_HEIGHT = 14, ROWS = 3;
     private static final int LIST_H = ROW_HEIGHT * ROWS, TRACK_W = 4;
     private static final int ACTION_Y = 66;
-    private static final int CREW_MINUS = 172, CREW_PLUS = 226, CREW_Y = 88, CREW_BUTTON = 13, REPORT_W = 158;
+    private static final int CREW_MINUS = 169, CREW_PLUS = 226, CREW_Y = 88, CREW_BUTTON = 13, REPORT_W = 158;
     private static final int SHIFT_Y = 48, SHIFT_LEFT = 21, SHIFT_RIGHT = 58, SHIFT_W = 16, SHIFT_H = 14;
     private int scroll, projectedOffset;
     private double scrollGrab = -1;
@@ -401,10 +401,16 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
         workers(g, mx, my);
         crewButton(g, mx, my, false);
         crewButton(g, mx, my, true);
-        long count = editable() ? Math.min(crewLimit(), menu.roster().automatic() ? menu.roster().workers().size() : selected())
+        long count = editable() ? Math.min(menu.value(ConstructionMenu.RECRUIT_LIMIT),
+                menu.roster().automatic() ? menu.roster().workers().size() : selected())
                 : menu.value(4);
-        stat(g, 191, 91, Panel.Icon.PERSON, skin.ink(Panel.GLOW), count + "/" + crewLimit(), skin.text(),
-                List.of(label("workers"), label("crew_hint")));
+        int crewLeft = CREW_MINUS + CREW_BUTTON + 2;
+        int crewWidth = CREW_PLUS - 2 - crewLeft;
+        var crew = Component.literal(count + "/" + crewLimit());
+        int icon = crewLeft + Math.max(0, crewWidth - 10 - font.width(crew)) / 2;
+        Panel.icon(g, leftPos + icon, topPos + 91, Panel.Icon.PERSON, skin.ink(Panel.GLOW));
+        AndroidStationScreen.fit(g, font, crew, leftPos + icon + 10, topPos + 91, crewLeft + crewWidth - icon - 10, skin.text());
+        area(crewLeft, 90, crewWidth, 10, List.of(label("workers"), label("crew_hint")));
         Panel.icon(g, leftPos + 10, topPos + 91, Panel.Icon.BOX, skin.ink(Panel.GLOW));
         AndroidStationScreen.fit(g, font, label("report"), leftPos + 21, topPos + 91, 106, skin.text());
         if (menu.value(6) > 0) AndroidStationScreen.fitCentered(g, font,

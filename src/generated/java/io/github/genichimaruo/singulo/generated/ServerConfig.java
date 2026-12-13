@@ -438,10 +438,10 @@ public final class ServerConfig {
         REST_CHARGE_PER_TICK_ = b.defineInRange("restChargePerTick", 10, 0, 2147483647);
         b.pop();
         b.push("construction");
-        b.comment("建設ステーション1台あたりの護衛の上限。引き下げても配属中の護衛は帰還まで残す", "範囲: 1〜8");
-        CONSTRUCTION_MAX_CREW_ = b.defineInRange("constructionMaxCrew", 8, 1, 8);
-        b.comment("新設する建設ステーションの募集台数。constructionMaxCrew を超えない", "範囲: 1〜8");
-        CONSTRUCTION_DEFAULT_CREW_ = b.defineInRange("constructionDefaultCrew", 4, 1, 8);
+        b.comment("建設ステーション1台あたりの護衛の上限。引き下げても配属中の護衛は帰還まで残す", "範囲: 1〜24");
+        CONSTRUCTION_MAX_CREW_ = b.defineInRange("constructionMaxCrew", 24, 1, 24);
+        b.comment("新設する建設ステーションの募集台数。constructionMaxCrew を超えない", "範囲: 1〜24");
+        CONSTRUCTION_DEFAULT_CREW_ = b.defineInRange("constructionDefaultCrew", 4, 1, 24);
         b.comment("新しく募集する護衛の範囲（ステーションから各軸のブロック数）。退避路を含む最小12マス", "範囲: 12〜32");
         CONSTRUCTION_RECRUIT_RANGE_ = b.defineInRange("constructionRecruitRange", 16, 12, 32);
         b.comment("新しい予定地で通常整地を最初から選ぶ。掘削には手動の指定が必要", "範囲: true / false");

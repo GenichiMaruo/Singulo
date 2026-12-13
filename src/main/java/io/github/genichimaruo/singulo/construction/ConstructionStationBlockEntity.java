@@ -65,7 +65,7 @@ import net.neoforged.neoforge.items.wrapper.RangedWrapper;
 /** 設計図、施工予約、受取口と昇降路を共有する。各設置先は護衛が選び、現物は ConstructionMaterials が管理。 */
 public class ConstructionStationBlockEntity extends BlockEntity implements MenuProvider, MachineReport.Source {
     public static final int CAPACITY = 1_000_000, SLOTS = 19, COST = 200;
-    public static final int MIN_CREW = 1, MAX_CREW = 8, DEFAULT_CREW = 4;
+    public static final int MIN_CREW = 1, MAX_CREW = 24, DEFAULT_CREW = 4;
     private static final int LEGACY_CREW = 3;
     public enum Status { IDLE, WAITING, MISSING, BUILDING, BLOCKED, POWER, UNLOADED, RETURNING, PROTECTED,
         FINISHED, READY, PAUSED, CLEARING, FULL, NEEDS_DIG, NEEDS_CLEAR, MANUAL;
@@ -994,8 +994,15 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         return canWalkTo(worker, plan.shaft);
     }
 
+    private int recruitLimit() {
+        if (plan == null) return crewLimit();
+        // 小さな塔でも段替えのときに全員が別々のマスへ上がれるよう、踊り場を1マス残す。
+        int floorCells = (plan.high.getX() - plan.low.getX() + 1) * (plan.high.getZ() - plan.low.getZ() + 1);
+        return Math.min(crewLimit(), floorCells - 1);
+    }
+
     private void recruit(ServerLevel server) {
-        int limit = crewLimit();
+        int limit = recruitLimit();
         if (crew.size() >= limit || server.getGameTime() < nextRecruit) return;
         nextRecruit = server.getGameTime() + 20;
         for (var a : candidates()) {
@@ -1276,11 +1283,17 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         return walkable(server, pos) && !server.getBlockState(pos.below()).is(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get());
     }
 
+    private AABB recallArea() {
+        return new AABB(worldPosition).inflate(ConstructionSettings.recruitRange() - 1);
+    }
+
     /** 昇降口から同じ高さか一段ずつ歩ける退避先を探す。地形の裏側や崖の向こうを予約しない。 */
     @Nullable
     private BlockPos parkingSpot(ServerLevel server, UUID id) {
         var existing = parking.get(id);
-        if (existing != null && stableParking(server, existing)) return existing;
+        // 大人数が細い通路に並ぶ場合も、休止後に再募集できる範囲に戻す。
+        var recall = pausing ? recallArea() : null;
+        if (existing != null && (recall == null || recall.contains(existing.getCenter())) && stableParking(server, existing)) return existing;
         parking.remove(id);
         var queue = new ArrayDeque<BlockPos>();
         var seen = new HashSet<BlockPos>();
@@ -1289,7 +1302,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         BlockPos fallback = null;
         var front = plan.back.getOpposite();
         var directions = List.of(front, front.getClockWise(), front.getCounterClockWise(), plan.back);
-        for (int distance = 0; distance < MAX_CREW + 2 && !queue.isEmpty(); distance++) {
+        int searchDepth = Math.max(10, crew.size() + 2);
+        for (int distance = 0; distance < searchDepth && !queue.isEmpty(); distance++) {
             for (int n = queue.size(); n > 0; n--) {
                 var from = queue.removeFirst();
                 for (var dir : directions) {
@@ -1312,7 +1326,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                     }
                     if (ConstructionPlan.standHeight(server, p) != p.getY()) continue;
                     queue.addLast(p);
-                    if (parking.containsValue(p)) continue;
+                    if (parking.containsValue(p) || recall != null && !recall.contains(p.getCenter())) continue;
                     if (p.equals(plan.approach)) {
                         fallback = p;
                         continue;
@@ -1882,7 +1896,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             return;
         }
         // 一時停止では次の募集範囲まで戻す。移動の余裕を1マス取り、中止時の孤立した機体は待たない。
-        var recallArea = new AABB(worldPosition).inflate(ConstructionSettings.recruitRange() - 1);
+        var recallArea = recallArea();
         for (var id : crew) {
             var step = steps.get(id);
             // 完工時は通路に留まらず予約した退避先まで歩く。中止・休止時は孤立した地上でも精算後に離脱できる。
@@ -2156,6 +2170,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             case ConstructionMenu.MODE -> mode.ordinal();
             case ConstructionMenu.ETA -> remainingSeconds();
             case ConstructionMenu.CREW_LIMIT -> crewLimit();
+            case ConstructionMenu.RECRUIT_LIMIT -> recruitLimit();
             case ConstructionMenu.CREW_MAX -> ConstructionSettings.maxCrew();
             case ConstructionMenu.RECRUIT_RANGE -> ConstructionSettings.recruitRange();
             case ConstructionMenu.PLACE_FE -> ConstructionSettings.placeFe();
