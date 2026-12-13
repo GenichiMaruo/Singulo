@@ -455,6 +455,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     }
 
     private boolean startWork(ServerLevel server) {
+        zones = null;
         measuredFrom = server.getGameTime();
         operations = 0;
         status = Status.WAITING;
@@ -755,6 +756,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             if (!switchScaffolds(server, plan.low.getY() - 1)) return true;
             clearanceDeck.reset();
             demolishing = false;
+            zones = null;
             failures.clear();
             refreshStorage = 0;
             stock(server);
@@ -930,7 +932,14 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     }
 
     private void dispatch(ServerLevel server, List<BlockPos> todo) {
-        if (zones == null || !zones.matches(crew)) zones = new ConstructionZones(plan, crew, this::part);
+        // 受取待ちと担当は別。経路を断たれて荷を引き渡した護衛の分だけは、残る機体で引き継ぐ。
+        var builders = nextPickup.isEmpty() ? crew : crew.stream()
+                .filter(id -> server.getGameTime() >= nextPickup.getOrDefault(id, 0L)).toList();
+        if (builders.isEmpty()) builders = crew;
+        if (zones == null || !zones.matches(builders) || !zones.covers(todo)) {
+            zones = new ConstructionZones(plan, builders, this::part,
+                    p -> p.getY() >= worldPosition.getY() + layer && !plan.matches(server, p));
+        }
         var loads = new LinkedHashMap<UUID, Map<Block, Integer>>();
         var busy = new HashSet<BlockPos>();
         var open = new HashSet<>(todo);
@@ -1001,25 +1010,26 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                     && server.getEntity(id) instanceof RuinAndroid worker) waiting.add(worker);
         }
         if (waiting.isEmpty() && !airlift.inFlight()) return;
-        var available = new HashMap<>(stock);
-        var need = zones.uncovered(todo, loads, available);
-        if (awaitFlight(server, need) || waiting.isEmpty() || !running || transitioning || isRemoved()) return;
-        boolean current = !need.isEmpty();
+        // 上段へ持ち越す分も含めて一度だけ引き当て、ドローンには今の段の不足分だけを渡す。
+        var all = new ArrayList<>(todo);
+        all.addAll(later);
+        var need = zones.uncovered(all, loads, new HashMap<>(stock));
+        int current = 0;
+        while (current < need.size() && need.get(current).getY() == worldPosition.getY() + layer) current++;
+        if (awaitFlight(server, need.subList(0, current)) || waiting.isEmpty() || !running || transitioning || isRemoved()) return;
         if (supplied) need = freight;
-        else if (!later.isEmpty() && (current || layer == 0)) {
-            if (!current) waiting.removeIf(a -> !loads.get(a.getUUID()).isEmpty() || atSite(a.blockPosition()));
+        else if (current == 0) {
+            if (layer > 0) return;
+            waiting.removeIf(a -> !loads.get(a.getUUID()).isEmpty() || atSite(a.blockPosition()));
             if (waiting.isEmpty()) return;
-            // 既に誰かが持つ分は、現在の段から優先して差し引く。
-            var all = new ArrayList<>(todo);
-            all.addAll(later);
-            need = zones.uncovered(all, loads, new HashMap<>(stock));
         }
         if (need.isEmpty()) return;
         var batches = zones.divide(need, waiting);
         if (batches.isEmpty()) {
-            if (current && steps.values().stream().noneMatch(s -> s.action != Action.WAIT)) {
+            if (current > 0 && steps.values().stream().noneMatch(s -> s.action != Action.WAIT)) {
                 for (var worker : waiting) {
-                    if (!loads.get(worker.getUUID()).isEmpty()) {
+                    if (!loads.get(worker.getUUID()).isEmpty()
+                            && need.stream().anyMatch(p -> zones.owns(worker.getUUID(), p))) {
                         steps.put(worker.getUUID(), new Instruction(Action.RETURN, shaft(), worldPosition));
                         break;
                     }
@@ -1144,6 +1154,16 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
 
     public boolean inZone(UUID id, BlockPos pos) {
         return zones != null && zones.owns(id, pos);
+    }
+
+    /** 上段用に運んでいる分も、他の担当を手伝うための余剰には数えない。 */
+    public void reserveLater(UUID id, Map<Block, Integer> spare) {
+        for (var p : later) {
+            if (spare.isEmpty()) return;
+            if (!inZone(id, p)) continue;
+            spare.computeIfPresent(part(p), (key, n) -> n <= RecordedPlacement.cost(plan.part(p))
+                    ? null : n - RecordedPlacement.cost(plan.part(p)));
+        }
     }
 
     /** 待機中の護衛が予約の解放を検知するための番号。施工順や割り当ては指定しない。 */

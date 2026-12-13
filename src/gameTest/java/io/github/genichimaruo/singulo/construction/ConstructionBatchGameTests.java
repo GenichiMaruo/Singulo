@@ -189,6 +189,46 @@ public final class ConstructionBatchGameTests {
         h.succeed();
     }
 
+    /** 受取順が変わっても、先に空荷になった機体が他機の色まで持ち出さない。 */
+    @GameTest(template = "huge", batch = "construction_batches")
+    public static void eachGuardLoadsOnlyItsOwnUnfinishedColors(GameTestHelper h) {
+        var site = site(h);
+        var crew = site.crew;
+        for (var a : crew) h.assertTrue(a.assignConstruction(site.be.getBlockPos()), "Cannot prepare crew");
+        var blocks = new LinkedHashMap<BlockPos, BlockState>();
+        var colors = List.of(Blocks.BLACK_CONCRETE, Blocks.WHITE_CONCRETE, Blocks.ORANGE_CONCRETE);
+        for (int x = 0; x < 9; x++) for (int z = 0; z < 6; z++) {
+            blocks.put(new BlockPos(x, 0, z), (z == 0 ? Blocks.CYAN_CONCRETE : colors.get(x / 3)).defaultBlockState());
+        }
+        var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+        card.set(SinguloComponents.CONSTRUCTION_RECORD.get(), new RecordedStructure(9, 1, 6, Direction.SOUTH, blocks));
+        card.set(SinguloComponents.CONSTRUCTION_KIND.get(), "recorded");
+        var plan = new ConstructionPlan(site.be.getBlockPos(), Direction.SOUTH, card);
+        var zones = new ConstructionZones(plan, crew.stream().map(RuinAndroid::getUUID).toList());
+        var stock = new HashMap<Block, Integer>();
+        for (var p : plan.parts(0)) stock.merge(plan.part(p).getBlock(), 1, Integer::sum);
+        var need = zones.uncovered(plan.parts(0), Map.of(), stock);
+        var all = zones.divide(need, crew);
+        for (var a : crew) {
+            var id = a.getUUID();
+            var expected = new HashMap<Block, Integer>();
+            for (var p : plan.parts(0)) if (zones.owns(id, p)) expected.merge(plan.part(p).getBlock(), 1, Integer::sum);
+            h.assertTrue(expected.size() == 2 && expected.equals(all.get(id))
+                    && zones.divide(need, List.of(a)).equals(Map.of(id, expected)),
+                    "Wrong colors when only one guard could collect " + expected + " / " + all);
+        }
+        // 先頭機が別の部材を持てなくても、残りの機体の荷は削らない。
+        var limited = crew.getFirst();
+        var slots = limited.carrySlots();
+        for (int i = 1; i < slots.length; i++) limited.inventory().setItem(slots[i], new ItemStack(Blocks.DIRT));
+        var partial = zones.divide(need, crew);
+        h.assertTrue(partial.get(limited.getUUID()).size() == 1 && crew.subList(1, 3).stream()
+                .allMatch(a -> all.get(a.getUUID()).equals(partial.get(a.getUUID()))), "One full guard stopped the others");
+        for (int i = 1; i < slots.length; i++) limited.inventory().setItem(slots[i], ItemStack.EMPTY);
+        crew.forEach(RuinAndroid::clearConstruction);
+        h.succeed();
+    }
+
     /** 2体は上段のガラスを携行済み。下段の石が届いたら3体が並行して作業できるようにする。 */
     @GameTest(template = "huge", batch = "construction_batches")
     public static void upperCargoDoesNotLeaveOneGuardBuildingTheEntireFirstLayer(GameTestHelper h) {

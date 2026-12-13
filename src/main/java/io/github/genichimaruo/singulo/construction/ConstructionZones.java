@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Block;
 
@@ -22,14 +23,17 @@ final class ConstructionZones {
     private final List<UUID> crew;
     private final Map<BlockPos, UUID> zones = new HashMap<>();
     private final Map<BlockPos, Integer> trackPickupOrder = new HashMap<>();
-    /** 今回の補給見積もりで、手荷物だけで施工できる数。受け取りのたびに全員分を引き直す。 */
-    private final Map<Integer, Map<UUID, Integer>> carriedByLayer = new HashMap<>();
 
     ConstructionZones(ConstructionPlan plan, Collection<UUID> workers) {
         this(plan, workers, p -> RecordedPlacement.material(plan.part(p)));
     }
 
     ConstructionZones(ConstructionPlan plan, Collection<UUID> workers, Function<BlockPos, Block> material) {
+        this(plan, workers, material, p -> true);
+    }
+
+    ConstructionZones(ConstructionPlan plan, Collection<UUID> workers, Function<BlockPos, Block> material,
+                      Predicate<BlockPos> remaining) {
         this.plan = plan;
         this.material = material;
         crew = List.copyOf(workers);
@@ -44,63 +48,49 @@ final class ConstructionZones {
                 Collections.rotate(ordered, -ordered.indexOf(plan.controller.relative(plan.machineBack)));
                 ordered.addFirst(plan.controller);
             } else ordered.sort(Comparator.comparingInt(plan::column));
+            // 着工・復帰・交代の時点の残工事を分担。施工のたびに境界をずらさない。
+            ordered.removeIf(remaining.negate());
             int start = 0;
             for (int i = 0; i < crew.size(); i++) {
-                int size = layer.size() / crew.size();
-                if (Math.floorMod(i - extra, crew.size()) < layer.size() % crew.size()) size++;
+                int size = ordered.size() / crew.size();
+                if (Math.floorMod(i - extra, crew.size()) < ordered.size() % crew.size()) size++;
                 for (int j = 0; j < size; j++) {
                     var pos = ordered.get(start++);
                     zones.put(pos, crew.get(i));
                     if (ring) trackPickupOrder.put(pos, j * crew.size() + i);
                 }
             }
-            extra = (extra + layer.size()) % crew.size();
+            extra = (extra + ordered.size()) % crew.size();
         }
     }
 
     boolean matches(Collection<UUID> workers) { return crew.equals(List.copyOf(workers)); }
+    boolean covers(List<BlockPos> todo) { return zones.keySet().containsAll(todo); }
     boolean owns(UUID id, BlockPos p) { return id.equals(zones.get(p)); }
 
     /** 先に担当者の手持ちを引き当て、余っている分は隣の区域にも回す。 */
     List<BlockPos> uncovered(List<BlockPos> positions, Map<UUID, Map<Block, Integer>> cargo, Map<Block, Integer> stock) {
-        carriedByLayer.clear();
         var held = new LinkedHashMap<UUID, Map<Block, Integer>>();
         cargo.forEach((id, items) -> held.put(id, new HashMap<>(items)));
+        // 今の段の他機に充ててしまうと、上段用に積んだ同種の建材を二重に出庫してしまう。
+        var unassigned = new ArrayList<BlockPos>();
+        for (var pos : positions) {
+            if (!use(held.get(zones.get(pos)), part(pos), cost(pos))) unassigned.add(pos);
+        }
         var open = new ArrayList<BlockPos>();
-        // 上段の担当分を先に押さえて、下段で使えるはずの同じ部材を取りに戻らない。
-        for (int start = 0; start < positions.size();) {
-            int y = positions.get(start).getY();
-            var unassigned = new ArrayList<BlockPos>();
-            while (start < positions.size() && positions.get(start).getY() == y) {
-                var pos = positions.get(start++);
-                var owner = zones.get(pos);
-                if (!assignHeld(held, owner, y, part(pos), cost(pos))) unassigned.add(pos);
-            }
-            for (var pos : unassigned) {
-                var block = part(pos);
-                boolean carried = false;
-                for (var worker : held.keySet()) {
-                    if (assignHeld(held, worker, y, block, cost(pos))) {
-                        carried = true;
-                        break;
-                    }
-                }
-                if (!carried && use(stock, block, cost(pos))) {
-                    for (int i = 0; i < cost(pos); i++) open.add(pos);
-                }
+        missing: for (var pos : unassigned) {
+            var block = part(pos);
+            int units = cost(pos);
+            for (var items : held.values()) if (use(items, block, units)) continue missing;
+            if (use(stock, block, units)) {
+                for (int i = 0; i < units; i++) open.add(pos);
             }
         }
         return open;
     }
 
-    private boolean assignHeld(Map<UUID, Map<Block, Integer>> held, UUID worker, int y, Block block, int cost) {
-        var items = held.get(worker);
-        if (items == null || !use(items, block, cost)) return false;
-        carriedByLayer.computeIfAbsent(y, ignored -> new HashMap<>()).merge(worker, 1, Integer::sum);
-        return true;
-    }
-
     private static boolean use(Map<Block, Integer> items, Block block, int amount) {
+        if (items == null) return false;
         int count = items.getOrDefault(block, 0);
         if (count < amount) return false;
         items.put(block, count - amount);
@@ -110,15 +100,12 @@ final class ConstructionZones {
     private Block part(BlockPos p) { return material.apply(p); }
     private int cost(BlockPos p) { return RecordedPlacement.cost(plan.part(p)); }
 
-    /** 段ごとの作業数を先に均し、同数なら総携行数と担当区域で決める。上段の荷物で今の仕事を偏らせない。 */
+    /** 窓口に来られる機体だけが変わっても、他機の担当分を積み込まない。 */
     Map<UUID, Map<Block, Integer>> divide(List<BlockPos> need, Collection<RuinAndroid> workers) {
-        var packs = new ArrayList<Pack>();
-        workers.forEach(a -> packs.add(new Pack(a)));
+        var packs = new HashMap<UUID, Pack>();
+        workers.forEach(a -> packs.put(a.getUUID(), new Pack(a)));
         var batches = new LinkedHashMap<UUID, Map<Block, Integer>>();
-        // 区間ごとに1個ずつ見積もる。満載時は担当区間どおりの磁石と加速管を渡し、
-        // 手持ちや空き枠に偏りがあれば通常どおり他の機体にも分ける。
         if (!trackPickupOrder.isEmpty()) need = need.stream().sorted(Comparator.comparingInt(trackPickupOrder::get)).toList();
-        int y = Integer.MIN_VALUE;
         for (int index = 0; index < need.size();) {
             var pos = need.get(index++);
             int units = 1;
@@ -126,23 +113,18 @@ final class ConstructionZones {
                 index++;
                 units++;
             }
-            if (pos.getY() != y) {
-                y = pos.getY();
-                var carried = carriedByLayer.getOrDefault(y, Map.of());
-                for (var pack : packs) pack.onLayer = carried.getOrDefault(pack.id, 0);
-            }
+            UUID owner = zones.get(pos);
+            var pack = packs.get(owner);
+            if (pack == null) continue;
             Block block = part(pos);
-            Pack best = null;
-            for (var pack : packs) {
-                if (!pack.fits(block, units)) continue;
-                if (best == null || pack.onLayer < best.onLayer || pack.onLayer == best.onLayer
-                        && (pack.count < best.count || pack.count == best.count && owns(pack.id, pos))) best = pack;
+            // 先の仕事で空き枠を埋めず、持ち切れない機体だけを次便に回す。
+            if (!pack.fits(block, units)) {
+                packs.remove(owner);
+                if (packs.isEmpty()) break;
+                continue;
             }
-            // 飛ばすと、持ち切れない中間の部材を置く前に手前の部材で枠が埋まってしまう。
-            if (best == null) break;
-            for (int i = 0; i < units; i++) best.add(block);
-            best.onLayer++;
-            batches.putIfAbsent(best.id, best.batch);
+            for (int i = 0; i < units; i++) pack.add(block);
+            batches.putIfAbsent(owner, pack.batch);
         }
         return batches;
     }
@@ -150,17 +132,14 @@ final class ConstructionZones {
     /** 空き枠を品目間で共有し、部分スタックの残りも利用。1個試すごとの持ち物全体のコピーを避ける。 */
     private static final class Pack {
         final RuinAndroid worker;
-        final UUID id;
         final Map<Block, Integer> batch = new LinkedHashMap<>();
         final Map<Block, Integer> room = new HashMap<>();
         final int initial;
-        int slots, count, onLayer;
+        int slots;
 
         Pack(RuinAndroid worker) {
             this.worker = worker;
-            id = worker.getUUID();
             slots = initial = worker.constructionFreeSlots();
-            for (var stack : worker.constructionCargo()) count += stack.getCount();
         }
 
         boolean fits(Block block, int units) {
@@ -168,7 +147,7 @@ final class ConstructionZones {
                 var stack = RecordedPlacement.stack(b);
                 return worker.constructionCapacity(stack) - initial * stack.getMaxStackSize();
             });
-            return left >= units || slots > 0;
+            return left >= units || slots > 0 && left + slots * RecordedPlacement.stack(block).getMaxStackSize() >= units;
         }
 
         void add(Block block) {
@@ -178,7 +157,6 @@ final class ConstructionZones {
                 left = RecordedPlacement.stack(block).getMaxStackSize();
             }
             room.put(block, left - 1);
-            count++;
             batch.merge(block, 1, Integer::sum);
         }
     }

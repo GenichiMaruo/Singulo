@@ -207,7 +207,21 @@ final class AndroidBuilder {
         return priority + 1;
     }
 
-    /** 奥から進めると帰路が残りやすい。前の列・担当外も候補に残し、今の位置から届く連続作業を優先。 */
+    /** 交代や再読込で担当が変わっても、自分の残工事に必要な手荷物を他の区域で使い切らない。 */
+    private Map<Block, Integer> spareCargo(ConstructionStationBlockEntity station, RuinAndroid worker,
+                                           Map<Block, Integer> held) {
+        var spare = new HashMap<>(held);
+        for (var pos : parts) {
+            if (!station.inZone(worker.getUUID(), pos) || !plan.available(worker.level(), pos)) continue;
+            var block = plan.material(worker.level(), pos);
+            spare.computeIfPresent(block, (key, n) -> n - RecordedPlacement.cost(plan.part(pos)));
+        }
+        spare.values().removeIf(n -> n <= 0);
+        station.reserveLater(worker.getUUID(), spare);
+        return spare;
+    }
+
+    /** 担当内で進められる限りそこで作業する。余剰分だけは他の区域でも使える。 */
     @Nullable
     private Instruction choose(ConstructionStationBlockEntity station, RuinAndroid worker, Map<Block, Integer> held) {
         var level = worker.level();
@@ -236,6 +250,7 @@ final class AndroidBuilder {
             if (fill != null) return fill;
         }
         var choices = new ArrayList<Choice>();
+        Map<Block, Integer> spare = null;
         for (var target : parts) {
             boolean submerged = plan.buildingInWater(level, target);
             if (!submerged && !level.isEmptyBlock(target)) continue;
@@ -247,9 +262,13 @@ final class AndroidBuilder {
                     || station.deferred(target) || occupied.contains(target) || stands.contains(target)) continue;
             if (!here.equals(target) && !level.isUnobstructed(state, target, CollisionContext.empty())) continue;
             boolean own = station.inZone(id, target);
+            if (!own) {
+                if (spare == null) spare = spareCargo(station, worker, held);
+                if (spare.getOrDefault(RecordedPlacement.material(state), 0) < RecordedPlacement.cost(state)) continue;
+            }
             boolean adjacent = lastTarget != null && lastTarget.distManhattan(target) == 1;
-            int priority = track ? trackPriority(station, worker, target, own, adjacent) : 0;
-            int penalty = track ? 0 : (leading ? 0 : 24) + (own ? 0 : 10) - (adjacent ? 12 : 0);
+            int priority = track ? trackPriority(station, worker, target, own, adjacent) : (own ? 0 : 1);
+            int penalty = track ? 0 : (leading ? 0 : 24) - (adjacent ? 12 : 0);
             var ahead = target.relative(front);
             var options = List.of(here, ahead, target.relative(right), target.relative(right.getOpposite()),
                     target.relative(plan.back), ahead.relative(front), ahead.relative(right), ahead.relative(right.getOpposite()));
