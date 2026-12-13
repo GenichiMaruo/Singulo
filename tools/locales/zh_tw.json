@@ -2780,8 +2780,8 @@
     "translation": "投影在目前施工樓層的光之地板。會與相鄰的鷹架相連，完工後消失。"
   },
   "desc.singulo.construction_scanner": {
-    "source": "Insert a blueprint with a marked area, preview each layer and press Start scan. Stores 500,000 FE. Scanning costs 10 FE per cell, including air.",
-    "translation": "放入已標記範圍的設計圖，逐層預覽後按「開始掃描」。容量為 500,000 FE，每格消耗 10 FE，含空氣。"
+    "source": "Insert the marked blueprint, preview each layer and check the energy estimate before pressing Start scan. Stores 500,000 FE.",
+    "translation": "放入已標記範圍的設計圖，在畫面中逐層預覽並查看預估耗能，再按「開始掃描」。容量為 500,000 FE。"
   },
   "desc.singulo.construction_station": {
     "source": "Supply power and insert a blueprint to preview the site. Stock the station or adjacent storage, choose your guards and press Start. Leave the first block behind the station for scaffolding. The structure starts at the second block.",
@@ -6088,8 +6088,8 @@
     "translation": "自動"
   },
   "gui.singulo.construction.auto_hint": {
-    "source": "Calls idle guards within 16 blocks up to the crew limit. Enable work on your guards first.",
-    "translation": "召集 16 格內已允許作業的己方閒置護衛，人數不超過設定的上限。"
+    "source": "Calls idle guards within %s blocks along each axis up to the crew limit. Enable work on your guards first.",
+    "translation": "召集各軸方向 %s 格內已允許作業的己方閒置護衛，數量不超過設定的上限。"
   },
   "gui.singulo.construction.blocked": {
     "source": "Path or scaffold blocked",
@@ -6132,8 +6132,8 @@
     "translation": "請先點選護衛的名字取消選擇，再調低上限。"
   },
   "gui.singulo.construction.crew_hint": {
-    "source": "Use − and + to set the crew limit from 1 to 8 before starting or while paused.",
-    "translation": "開工前或暫停時，可用 − 和 + 將同時作業的護衛數量上限設為 1 至 8 個。"
+    "source": "Use − and + to adjust the crew before starting or while paused. The server limit is %s.",
+    "translation": "開工前或暫停時，可用 − 和 + 調整護衛數量。伺服器上限為 %s 個。"
   },
   "gui.singulo.construction.excavate": {
     "source": "Dig",
@@ -6163,6 +6163,10 @@
     "source": "Complete",
     "translation": "完工"
   },
+  "gui.singulo.construction.flight_costs": {
+    "source": "Airlift %1$s FE per trip · Up to %2$s items",
+    "translation": "每趟空運 %1$s FE · 最多 %2$s 個物品"
+  },
   "gui.singulo.construction.full": {
     "source": "Material slots full",
     "translation": "材料欄已滿"
@@ -6190,6 +6194,10 @@
   "gui.singulo.construction.needs_dig": {
     "source": "Dig first",
     "translation": "需要開挖"
+  },
+  "gui.singulo.construction.no_flights": {
+    "source": "Airlift is disabled. Guards carry materials from the ground.",
+    "translation": "空運已停用。護衛從地面搬運材料。"
   },
   "gui.singulo.construction.parts": {
     "source": "Parts here or in adjacent storage",
@@ -6266,6 +6274,10 @@
   "gui.singulo.construction.waiting": {
     "source": "Waiting for workers",
     "translation": "等待工人"
+  },
+  "gui.singulo.construction.work_costs": {
+    "source": "Placement %1$s FE · Removal %2$s FE",
+    "translation": "每次放置 %1$s FE · 每次拆除 %2$s FE"
   },
   "gui.singulo.construction.workers": {
     "source": "Workers",
@@ -6396,8 +6408,8 @@
     "translation": "開始掃描"
   },
   "gui.singulo.construction_scanner.start_hint": {
-    "source": "Each completed layer costs 10 FE per cell, including air. A successful scan replaces the previous build on this blueprint.",
-    "translation": "每掃描完一層，按每格 10 FE 扣除能量，空氣也計入。掃描成功後會覆寫這張設計圖上的原有記錄。"
+    "source": "The on-screen energy estimate includes air. Only completed layers use power. A successful scan replaces the previous build on this blueprint.",
+    "translation": "畫面顯示的預估耗能包含空氣。每掃描完一層才扣除該層的能量。掃描成功後會覆寫這張設計圖上的原有記錄。"
   },
   "gui.singulo.construction_scanner.write": {
     "source": "Create plan",
@@ -10916,8 +10928,8 @@
     "translation": "充電、修理與裝備"
   },
   "guide.singulo.androids.construction.body": {
-    "source": "1. Place the Construction Station facing you. Leave the first block behind it for scaffolding. The structure starts at the second block. Leave space for scaffolding around it too.\n2. A new blueprint is blank. Use a Blueprint Table for machines or a Construction Scanner for your own builds.\nInsert a blueprint at the table and select a gold-bordered controller in your inventory. A held controller is selected automatically.\nAdjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Other machines have fixed sizes.\nPress Create plan, then take the blueprint out. You keep the controller. To restore a previous scan, right-click in the air with no area selected.\nSneak-right-click opposite corners to mark a build up to 32 blocks per side. Repeat to move the second corner or sneak-use in the air to cancel.\nTo mark a device as a corner, empty your main hand and sneak-right-click with the blueprint in your offhand.\nPlace the scanner outside the area, within 2 blocks of its nearest cell in a straight line, including height. It records all block types without copying inventories or stored energy.\nInsert the marked blueprint into the scanner, preview each layer and press Start scan. Take the blueprint out after the scan finishes or stops.\nSupply 10 FE per cell including air. The scanner stores 500,000 FE and charges only completed layers, taking 0.5 seconds each. Stay within 8 blocks even if you close the screen. Interruption keeps the selection and previous build.\nGuards place complete doors and beds, torches and redstone dust. Double slabs use two slabs. Enclose the bottom and perimeter of connected water sources and waterlogged blocks. Guards place the parts first, then add water from buckets and return empty buckets. Enclose each lava source separately. Finish gold cells by hand.\nWith a saved build selected, sneak-use in the air to rotate it 90° at a time.\n3. Supply power and insert the blueprint to preview the site. Before starting, use the arrows to move the site left or right one block at a time. Guards use parts in the station first, then take parts directly from adjacent storage.\nClear is on by default. It removes terrain and existing building blocks inside the structure, including spaces meant to stay empty. Shift-click Clear to dig out the one-block perimeter, two layers above the roof and the shaft to the right of the station from the base to two blocks above the roof. Click Dig again to turn it off.\nGuards set up scaffolding and clear one layer at a time from the top down. Recovered blocks go to adjacent storage first, then to the station. Guards recover standard structural parts, Accelerator Tubes and Focusing Magnets. Cooling Tower and Accelerator Controllers must be empty, idle and at their default settings. Matching blocks, containers, other machines and special parts such as ports remain in place. Guards remove the temporary floor before building.\n4. Enable work on your guards within 16 blocks. Set the crew limit from 1 to 8 with − and + before starting or while paused. Use Auto to call idle guards or Select to choose by name. Press Start. Each block costs 200 FE. Drones airlift parts for the current upper level, excluding parts already placed or carried by guards. Each trip costs 1,000 FE and carries up to 256 parts across all types. Extra parts follow on later trips.\n5. Press Pause to have guards return materials at the pickup point. If storage is full, they wait for space. After they return, you can change the crew and press Resume. To remove the blueprint, press Cancel and wait for the guards to leave. Placed blocks remain.\nCanceling a build or unassigning a guard returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.",
-    "translation": "1. 放置建造站，讓正面朝向自己。正後方第一格留給鷹架，結構從第二格開始。結構外圍也要留出搭設鷹架的空間。\n2. 新設計圖為空白。用設計圖台登錄機器，用建築掃描器記錄自建建築。\n將設計圖放入設計圖台，選取物品欄中帶金框的控制器。手持的控制器會自動選取。\n冷卻塔高度可在 7～15 格之間調整，加速器邊長可在 8～32 格之間調整，每次 1 格。其他機器尺寸固定。\n按「建立設計圖」後取出設計圖。控制器不會消耗。未選取區域時，在空中按右鍵可還原先前的掃描記錄。\n潛行右鍵點選對角的兩個方塊，選取建築範圍。每邊最多 32 格。再次潛行右鍵點選可變更第二個角，潛行並在空中使用可取消選取。\n若要將裝置設為角點，請主手留空，副手拿著設計圖潛行並按右鍵。\n掃描器必須放在選區外，到選區內最近一格的直線距離（含高度差）不得超過 2 格。可以記錄所有種類的方塊，不會複製庫存和儲能。\n將標記好的設計圖放入掃描器，逐層預覽後按「開始掃描」。完成或停止後可取出設計圖。\n容量為 500,000 FE。每格準備 10 FE，含空氣。每層耗時 0.5 秒，僅完成的層耗電。關閉畫面後請留在 8 格內。中斷後保留選區與舊記錄。\n護衛可放置完整的門和床、火把及紅石粉。雙層半磚需兩個半磚。將相連的水源與含水方塊的底部和外圈封好，備好水桶。護衛先放建材再注水，空桶會歸還。每個熔岩源需單獨圍住。金色格需手動完成。\n選取已記錄的建築後，潛行並在空中使用可讓建築旋轉 90°。\n3. 接通電源並插入設計圖以預覽位置。開工前可用左右箭頭調整建造位置，每次移動一格。護衛先使用建造站內的零件，不足時直接從相鄰倉庫取用。\n「整地」預設開啟，會拆除建築範圍內的地形和既有建材，包括設計中應留空的位置。按住 Shift 點選「整地」可啟用「開挖」，範圍還包括外圍一格、頂部上方兩層和建造站右側光梯井一列（從底層到頂部上方兩格）。再次點選即可關閉。\n護衛由上往下逐層搭設鷹架並拆除方塊。回收的方塊優先存入相鄰的儲存容器，放不下的再存入建造站。護衛會回收一般結構零件、加速管和聚焦磁鐵。冷卻塔控制器和加速器控制器僅在內部為空、未運作且採用預設設定時才會回收。符合設計的方塊、容器、其他機器和連接埠等特殊零件會保留。護衛撤去臨時地板後開始建造。\n4. 允許 16 格內的己方護衛作業。開工前或暫停時，可用 − 和 + 將人數上限設為 1 至 8 個。用「自動」召集閒置護衛，或按「選擇」並點選名字選出護衛，然後按「開始建造」。每放置一個方塊消耗 200 FE。無人機向目前施工的上層空運零件，已安裝或護衛已攜帶的零件不重複運送。每趟各類零件合計最多 256 個，消耗 1,000 FE。剩餘零件會分批續運。\n5. 按「暫停」後，護衛會在取料口歸還材料，存放空間已滿時會等待空位。歸還後可以換人，按「繼續」恢復施工。按「取消」並等待護衛撤離後即可取出設計圖。已放置的方塊會保留。\n取消建造或解除護衛的任務時，材料會先退回原儲存處，放不下的再存入建造站。剩餘材料會暫存，等擁有者的物品欄有空位時自動歸還。"
+    "source": "1. Place the Construction Station facing you. Leave the first block behind it for scaffolding. The structure starts at the second block. Leave space for scaffolding around it too.\n2. A new blueprint is blank. Use a Blueprint Table for machines or a Construction Scanner for your own builds.\nInsert a blueprint at the table and select a gold-bordered controller in your inventory. A held controller is selected automatically.\nAdjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Other machines have fixed sizes.\nPress Create plan, then take the blueprint out. You keep the controller. To restore a previous scan, right-click in the air with no area selected.\nSneak-right-click opposite corners to mark a build up to 32 blocks per side. Repeat to move the second corner or sneak-use in the air to cancel.\nTo mark a device as a corner, empty your main hand and sneak-right-click with the blueprint in your offhand.\nPlace the scanner outside the area, within 2 blocks of its nearest cell in a straight line, including height. It records all block types without copying inventories or stored energy.\nInsert the marked blueprint into the scanner, preview each layer and press Start scan. Take the blueprint out after the scan finishes or stops.\nThe scanner stores 500,000 FE. By default, scanning costs 10 FE per cell including air and takes 0.5 seconds per layer. Check the estimate on screen. Only completed layers use power. Stay within 8 blocks even if you close the screen. Interruption keeps the selection and previous build.\nGuards place complete doors and beds, torches and redstone dust. Double slabs use two slabs. Enclose the bottom and perimeter of connected water sources and waterlogged blocks. Guards place the parts first, then add water from buckets and return empty buckets. Enclose each lava source separately. Finish gold cells by hand.\nWith a saved build selected, sneak-use in the air to rotate it 90° at a time.\n3. Supply power and insert the blueprint to preview the site. Before starting, use the arrows to move the site left or right one block at a time. Guards use parts in the station first, then take parts directly from adjacent storage.\nClear is on by default. Check the setting and removal count before starting. It removes terrain and existing building blocks inside the structure, including spaces meant to stay empty. Shift-click Clear to dig out the one-block perimeter, two layers above the roof and the shaft to the right of the station from the base to two blocks above the roof. Click Dig again to turn it off.\nGuards set up scaffolding and clear one layer at a time from the top down. Recovered blocks go to adjacent storage first, then to the station. Guards recover standard structural parts, Accelerator Tubes and Focusing Magnets. Cooling Tower and Accelerator Controllers must be empty, idle and at their default settings. Matching blocks, containers, other machines and special parts such as ports remain in place. Guards remove the temporary floor before building.\n4. Use − and + before starting or while paused. By default, you can assign 1 to 8 guards within 16 blocks along each axis. Enable work on your guards. Use Auto to call idle guards or Select to choose by name, then press Start. Each placement or removal costs 200 FE by default. Drones airlift parts for the current upper level, excluding parts already placed or carried by guards. The default is up to 256 items across all types for 1,000 FE per trip. Extra parts follow on later trips. If airlift is disabled, guards carry the materials.\n5. Press Pause to have guards return materials at the pickup point. If storage is full, they wait for space. After they return, you can change the crew and press Resume. To remove the blueprint, press Cancel and wait for the guards to leave. Placed blocks remain.\nCanceling a build or unassigning a guard returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.",
+    "translation": "1. 放置建造站，讓正面朝向自己。正後方第一格留給鷹架，結構從第二格開始。結構外圍也要留出搭設鷹架的空間。\n2. 新設計圖為空白。用設計圖台登錄機器，用建築掃描器記錄自建建築。\n將設計圖放入設計圖台，選取物品欄中帶金框的控制器。手持的控制器會自動選取。\n冷卻塔高度可在 7～15 格之間調整，加速器邊長可在 8～32 格之間調整，每次 1 格。其他機器尺寸固定。\n按「建立設計圖」後取出設計圖。控制器不會消耗。未選取區域時，在空中按右鍵可還原先前的掃描記錄。\n潛行右鍵點選對角的兩個方塊，選取建築範圍。每邊最多 32 格。再次潛行右鍵點選可變更第二個角，潛行並在空中使用可取消選取。\n若要將裝置設為角點，請主手留空，副手拿著設計圖潛行並按右鍵。\n掃描器必須放在選區外，到選區內最近一格的直線距離（含高度差）不得超過 2 格。可以記錄所有種類的方塊，不會複製庫存和儲能。\n將標記好的設計圖放入掃描器，逐層預覽後按「開始掃描」。完成或停止後可取出設計圖。\n容量為 500,000 FE。預設設定下，每格消耗 10 FE，含空氣，每層耗時 0.5 秒。畫面會顯示預估耗能，僅掃描完的層耗電。關閉畫面後請留在 8 格內。中斷後保留選區與舊記錄。\n護衛可放置完整的門和床、火把及紅石粉。雙層半磚需兩個半磚。將相連的水源與含水方塊的底部和外圈封好，備好水桶。護衛先放建材再注水，空桶會歸還。每個熔岩源需單獨圍住。金色格需手動完成。\n選取已記錄的建築後，潛行並在空中使用可讓建築旋轉 90°。\n3. 接通電源並插入設計圖以預覽位置。開工前可用左右箭頭調整建造位置，每次移動一格。護衛先使用建造站內的零件，不足時直接從相鄰倉庫取用。\n「整地」預設開啟。開工前請確認此選項及預計拆除數量。整地會拆除建築範圍內的地形和既有建材，包括設計中應留空的位置。按住 Shift 點選「整地」可啟用「開挖」，範圍還包括外圍一格、頂部上方兩層和建造站右側光梯井一列（從底層到頂部上方兩格）。再次點選即可關閉。\n護衛由上往下逐層搭設鷹架並拆除方塊。回收的方塊優先存入相鄰的儲存容器，放不下的再存入建造站。護衛會回收一般結構零件、加速管和聚焦磁鐵。冷卻塔控制器和加速器控制器僅在內部為空、未運作且採用預設設定時才會回收。符合設計的方塊、容器、其他機器和連接埠等特殊零件會保留。護衛撤去臨時地板後開始建造。\n4. 開工前或暫停時，用 − 和 + 調整護衛數量。預設可指派各軸方向 16 格內的 1 至 8 個護衛。允許己方護衛作業後，用「自動」召集閒置護衛，或按「選擇」並點選名字選出護衛，然後按「開始建造」。預設每次放置或拆除消耗 200 FE。無人機向上層空運缺少的零件，預設每趟各類零件合計最多 256 個，消耗 1,000 FE。剩餘零件由後續航次運送。停用空運時由護衛搬運。\n5. 按「暫停」後，護衛會在取料口歸還材料，存放空間已滿時會等待空位。歸還後可以換人，按「繼續」恢復施工。按「取消」並等待護衛撤離後即可取出設計圖。已放置的方塊會保留。\n取消建造或解除護衛的任務時，材料會先退回原儲存處，放不下的再存入建造站。剩餘材料會暫存，等擁有者的物品欄有空位時自動歸還。"
   },
   "guide.singulo.androids.construction.title": {
     "source": "Building with androids",

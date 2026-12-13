@@ -85,8 +85,8 @@ UI = {
         '上下の矢印かスクロールで層を切り替えます。プレビューの上が北です。',
         'Use the up and down arrows or scroll to change layers. North is at the top of the preview.'),
     'gui.singulo.construction_scanner.start_hint': (
-        '読み取りを終えた層ごとに、空気を含めて1マス10 FEを消費します。成功すると、選んだ設計図の前の記録を上書きします。',
-        'Each completed layer costs 10 FE per cell, including air. A successful scan replaces the previous build on this blueprint.'),
+        '空気も含めた必要電力は画面で確認できます。読み終えた層の分だけ消費し、完了すると設計図の前の記録を上書きします。',
+        'The on-screen energy estimate includes air. Only completed layers use power. A successful scan replaces the previous build on this blueprint.'),
     'gui.singulo.construction_scanner.cancel_hint': (
         '読み込みを中断し、選択範囲と前の記録を残します。',
         'Stop scanning and keep both the selection and the previous build.'),
@@ -161,12 +161,23 @@ UI = {
     'gui.singulo.construction.paused': ('一時停止中', 'Paused'),
     'gui.singulo.construction.auto': ('自動', 'Auto'),
     'gui.singulo.construction.select': ('選択', 'Select'),
-    'gui.singulo.construction.crew_hint': ('着工前か一時停止中に「−」「＋」で同時に働く護衛の上限を1〜8体に設定できます。',
-        'Use − and + to set the crew limit from 1 to 8 before starting or while paused.'),
+    'gui.singulo.construction.crew_hint': (
+        '着工前か一時停止中に「−」「＋」で台数を調整できます。サーバー上限は%s体です。',
+        'Use − and + to adjust the crew before starting or while paused. The server limit is %s.'),
+    'gui.singulo.construction.work_costs': (
+        '設置1回 %1$s FE · 撤去1回 %2$s FE',
+        'Placement %1$s FE · Removal %2$s FE'),
+    'gui.singulo.construction.flight_costs': (
+        '空輸1便 %1$s FE · 最大%2$s個',
+        'Airlift %1$s FE per trip · Up to %2$s items'),
+    'gui.singulo.construction.no_flights': (
+        '空輸は無効です。護衛が地上から資材を運びます。',
+        'Airlift is disabled. Guards carry materials from the ground.'),
     'gui.singulo.construction.crew_deselect': ('上限を下げるには、先に護衛の名前を押して選択を外してください。',
         'Deselect a guard before lowering the limit.'),
-    'gui.singulo.construction.auto_hint': ('16ブロック以内で作業を許可した自分の護衛から、手の空いた機体を上限まで呼びます。',
-                                          'Calls idle guards within 16 blocks up to the crew limit. Enable work on your guards first.'),
+    'gui.singulo.construction.auto_hint': (
+        '各軸%sブロック以内で作業を許可した自分の護衛から、手の空いた機体を上限まで呼びます。',
+        'Calls idle guards within %s blocks along each axis up to the crew limit. Enable work on your guards first.'),
     'gui.singulo.construction.select_hint': ('名前を押して護衛を選びます。もう一度押すと外せます。交代は一時停止中にできます。',
                                             'Click a name to select or deselect a guard. Pause to change the crew.'),
     'gui.singulo.construction.parts': ('資材は下の枠か隣の倉庫へ', 'Parts here or in adjacent storage'),
@@ -264,8 +275,8 @@ DESC = {
         '作成直後は空の設計図。設計図台で機械を登録するか、建物の対角を指定して建築スキャナーに入れる。記入後は建設ステーションで使える。',
         'A new blueprint is blank. Save a machine at a Blueprint Table or mark opposite corners and insert it into a Construction Scanner. Use the completed blueprint at a Construction Station.'),
     '建築スキャナー': (
-        '範囲を選んだ設計図を入れ、各層を確認して「スキャン開始」を押す。蓄電容量は500,000 FE。空気を含めて1マス10 FEを消費する。',
-        'Insert a blueprint with a marked area, preview each layer and press Start scan. Stores 500,000 FE. Scanning costs 10 FE per cell, including air.'),
+        '範囲を選んだ設計図を入れ、各層と必要電力を画面で確認して「スキャン開始」を押す。蓄電容量は500,000 FE。',
+        'Insert the marked blueprint, preview each layer and check the energy estimate before pressing Start scan. Stores 500,000 FE.'),
     '仮設ホログラム足場': ('建設ステーションが作業階に張る光の床。隣の足場とつながり、建設が終わると消える。',
                   'A floor of light projected at the current work level. It joins adjacent scaffolds and vanishes when construction ends.'),
 }
@@ -289,13 +300,13 @@ GUIDE_PAGE = (
     '装置を角にするには、メインハンドを空にしてオフハンドの設計図でスニーク右クリック\n'
     'スキャナーは枠の外側、最も近いマスから上下・斜めを含む直線距離で2マス以内に置きます。ブロックは全種類を記録できます。収納の中身や機械の蓄電は複製しません。\n'
     '選択した設計図をスキャナーに入れ、層ごとのプレビューを確認し「スキャン開始」を押します。完了または中断後に設計図を取り出せます。\n'
-    '蓄電容量は500,000 FE。空気も含めて1マス10 FEを用意します。1層0.5秒で、読み終えた層の分だけ消費します。画面を閉じても8マス以内なら続きます。中断や失敗でも範囲と前の記録は残ります。\n'
+    '蓄電容量は500,000 FEです。既定設定では空気を含めて1マス10 FE、1層0.5秒です。必要電力は画面に表示され、読み終えた層の分だけ消費します。画面を閉じても8マス以内なら続きます。中断や失敗でも範囲と前の記録は残ります。\n'
     '護衛はドアやベッドの両方がそろえば設置し、松明や配線も扱えます。二重ハーフには2個必要です。横に連なる水源や水没建材は底と外周を囲い、水入りバケツを用意してください。建材を置いた後で注水し、空バケツを返します。溶岩源は1マスずつ囲います。金色のマスは手作業です。\n'
     '記録した建築を選んでスニークしながら空中で使うと、90°ずつ回転します。\n'
     '3. 電力を送り、設計図を入れて投影を確認します。着工前は左右のボタンで建設位置を1マスずつ動かせます。部材はステーション内を先に使い、足りない分は護衛が隣の倉庫から直接受け取ります。\n'
-    '初期設定は「整地あり」です。建物内の空けておく場所も含め、地形や既存の建材を壊します。Shift＋クリックで「掘削」にすると、外周1マスと上2マス、ステーション右隣の昇降路1列（最下段から最上段の2マス上まで）も対象です。もう一度押すと解除します。\n'
+    '既定設定では「整地あり」です。着工前に整地の有無と撤去予定数を確認してください。建物内の空けておく場所も含め、地形や既存の建材を壊します。Shift＋クリックで「掘削」にすると、外周1マスと上2マス、ステーション右隣の昇降路1列（最下段から最上段の2マス上まで）も対象です。もう一度押すと解除します。\n'
     '護衛は高い段から足場を組んで撤去します。回収したブロックは隣接収納に優先して入れ、入らない分は本体に入れます。通常の構造材、加速管、収束磁石を回収します。冷却塔と加速器のコントローラーは、空で停止中かつ初期設定の場合だけ回収します。設計どおりのブロック、収納、その他の機械、ポートなどの特殊部材は残ります。仮設床を片付けると建設に移ります。\n'
-    '4. 着工前か一時停止中に「−」「＋」で作業員の上限を1〜8体に設定できます。「自動」で16ブロック以内の手の空いた護衛を呼ぶか、「選択」で名前を選び、「建設開始」を押します。作業を許可した自分の護衛が対象です。設置は1ブロック200 FEです。ドローンは上の階で未設置の部材のうち、護衛がまだ持っていない分を空輸します。1便につき全種類合計で最大256個、消費電力は1,000 FEです。残りは次の便以降で運びます。\n'
+    '4. 着工前か一時停止中に「−」「＋」で台数を調整します。既定設定では1〜8体、各軸16ブロック以内の護衛が対象です。作業を許可した自分の護衛を「自動」で呼ぶか、「選択」で名前を選び、「建設開始」を押します。既定では設置・撤去とも1回200 FEです。ドローンは上の階でまだ設置しておらず、護衛が持っていない分の部材を空輸します。既定では1便につき全種類合計で最大256個、消費電力は1,000 FEです。残りは次の便以降で運びます。空輸が無効なら護衛が運びます。\n'
     '5. 「一時停止」で護衛は受取口に資材を返し、満杯なら空きを待ちます。返却後に交代して「再開」できます。「中止」で退避後に設計図を取り出せます。置いたブロックは残ります。\n'
     '中止や担当解除の際は、資材を元の収納、次にステーションに戻します。残りは保管し、所有者の持ち物に空きができ次第、自動で返します。',
     'Building with androids',
@@ -308,13 +319,13 @@ GUIDE_PAGE = (
     'To mark a device as a corner, empty your main hand and sneak-right-click with the blueprint in your offhand.\n'
     'Place the scanner outside the area, within 2 blocks of its nearest cell in a straight line, including height. It records all block types without copying inventories or stored energy.\n'
     'Insert the marked blueprint into the scanner, preview each layer and press Start scan. Take the blueprint out after the scan finishes or stops.\n'
-    'Supply 10 FE per cell including air. The scanner stores 500,000 FE and charges only completed layers, taking 0.5 seconds each. Stay within 8 blocks even if you close the screen. Interruption keeps the selection and previous build.\n'
+    'The scanner stores 500,000 FE. By default, scanning costs 10 FE per cell including air and takes 0.5 seconds per layer. Check the estimate on screen. Only completed layers use power. Stay within 8 blocks even if you close the screen. Interruption keeps the selection and previous build.\n'
     'Guards place complete doors and beds, torches and redstone dust. Double slabs use two slabs. Enclose the bottom and perimeter of connected water sources and waterlogged blocks. Guards place the parts first, then add water from buckets and return empty buckets. Enclose each lava source separately. Finish gold cells by hand.\n'
     'With a saved build selected, sneak-use in the air to rotate it 90° at a time.\n'
     '3. Supply power and insert the blueprint to preview the site. Before starting, use the arrows to move the site left or right one block at a time. Guards use parts in the station first, then take parts directly from adjacent storage.\n'
-    'Clear is on by default. It removes terrain and existing building blocks inside the structure, including spaces meant to stay empty. Shift-click Clear to dig out the one-block perimeter, two layers above the roof and the shaft to the right of the station from the base to two blocks above the roof. Click Dig again to turn it off.\n'
+    'Clear is on by default. Check the setting and removal count before starting. It removes terrain and existing building blocks inside the structure, including spaces meant to stay empty. Shift-click Clear to dig out the one-block perimeter, two layers above the roof and the shaft to the right of the station from the base to two blocks above the roof. Click Dig again to turn it off.\n'
     'Guards set up scaffolding and clear one layer at a time from the top down. Recovered blocks go to adjacent storage first, then to the station. Guards recover standard structural parts, Accelerator Tubes and Focusing Magnets. Cooling Tower and Accelerator Controllers must be empty, idle and at their default settings. Matching blocks, containers, other machines and special parts such as ports remain in place. Guards remove the temporary floor before building.\n'
-    '4. Enable work on your guards within 16 blocks. Set the crew limit from 1 to 8 with − and + before starting or while paused. Use Auto to call idle guards or Select to choose by name. Press Start. Each block costs 200 FE. Drones airlift parts for the current upper level, excluding parts already placed or carried by guards. Each trip costs 1,000 FE and carries up to 256 parts across all types. Extra parts follow on later trips.\n'
+    '4. Use − and + before starting or while paused. By default, you can assign 1 to 8 guards within 16 blocks along each axis. Enable work on your guards. Use Auto to call idle guards or Select to choose by name, then press Start. Each placement or removal costs 200 FE by default. Drones airlift parts for the current upper level, excluding parts already placed or carried by guards. The default is up to 256 items across all types for 1,000 FE per trip. Extra parts follow on later trips. If airlift is disabled, guards carry the materials.\n'
     '5. Press Pause to have guards return materials at the pickup point. If storage is full, they wait for space. After they return, you can change the crew and press Resume. To remove the blueprint, press Cancel and wait for the guards to leave. Placed blocks remain.\n'
     'Canceling a build or unassigning a guard returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.',
 )
