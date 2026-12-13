@@ -3,7 +3,10 @@ package io.github.genichimaruo.singulo.multiblock;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
@@ -294,18 +297,22 @@ public final class Blueprints {
      */
     @Nullable
     public static BlockPos controllerOf(net.minecraft.world.level.Level level, BlockPos part) {
+        return controllersOf(level, part).stream().min(Comparator.comparingDouble(part::distSqr)).orElse(null);
+    }
+
+    /** 画面は最寄りの1台を使うが、撤去時には同じ部品を使うほかの機械も保護する。 */
+    public static List<BlockPos> controllersOf(net.minecraft.world.level.Level level, BlockPos part) {
         if (!isPartBlock(level.getBlockState(part).getBlock())) {
-            return null;
+            return List.of();
         }
         // 搬入出ポートは、つながっているコントローラーがわかっている（クライアントにも同期している）
         if (level.getBlockEntity(part) instanceof PortBlockEntity port && port.controllerPos() != null) {
             BlockPos c = port.controllerPos();
-            if (!level.isLoaded(c)) return null;
+            if (!level.isLoaded(c)) return List.of();
             Kind kind = kindOf(level.getBlockState(c).getBlock());
-            return kind != null && formedSize(level, c, kind) > 0 ? c : null;
+            return kind != null && formedSize(level, c, kind) > 0 ? List.of(c) : List.of();
         }
-        BlockPos best = null;
-        double bestDist = Double.MAX_VALUE;
+        var controllers = new ArrayList<BlockPos>();
         int minCx = (part.getX() - SEARCH) >> 4, maxCx = (part.getX() + SEARCH) >> 4;
         int minCz = (part.getZ() - SEARCH) >> 4, maxCz = (part.getZ() + SEARCH) >> 4;
         for (int cx = minCx; cx <= maxCx; cx++) {
@@ -322,15 +329,11 @@ public final class Blueprints {
                     if (kind == null) {
                         continue;
                     }
-                    double d = c.distSqr(part);
-                    if (d < bestDist && contains(level, c, kind, part)) {
-                        best = c.immutable();
-                        bestDist = d;
-                    }
+                    if (contains(level, c, kind, part)) controllers.add(c.immutable());
                 }
             }
         }
-        return best;
+        return controllers;
     }
 
     private static boolean contains(net.minecraft.world.level.Level level, BlockPos c, Kind kind, BlockPos part) {

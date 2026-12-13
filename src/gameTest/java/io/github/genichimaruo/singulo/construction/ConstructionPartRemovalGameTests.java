@@ -119,6 +119,34 @@ public final class ConstructionPartRemovalGameTests {
         }).thenSucceed();
     }
 
+    /** 手前の空の塔と奥の蓄電済みの塔が、角の縦1列を共有する。 */
+    @GameTest(template = "huge", batch = "construction_parts")
+    public static void sharedTowerRimCannotBeRemovedThroughTheNearerEmptyTower(GameTestHelper h) {
+        var site = site(h);
+        var level = h.getLevel();
+        buildTower(h);
+        var other = CONTROL.east(4).north(4);
+        Blueprints.layout(Blueprints.Kind.COOLING_TOWER, h.absolutePos(other), Direction.SOUTH, 7).forEach((p, state) -> {
+            if (!state.isAir()) level.setBlockAndUpdate(p, state);
+        });
+        CoolingTowerControllerBlockEntity near = h.getBlockEntity(CONTROL), far = h.getBlockEntity(other);
+        var rim = h.absolutePos(CONTROL.east(2).above(5));
+        var separate = h.absolutePos(CONTROL.west(2).above(5));
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(near.structureSize() == 7 && far.structureSize() == 7,
+                "Both towers must be formed")).thenExecute(() -> {
+            far.energy().setEnergy(500);
+            var state = level.getBlockState(rim);
+            h.assertTrue(state.is(SinguloBlocks.COOLING_TOWER_RIM.get())
+                    && near.getBlockPos().equals(Blueprints.controllerOf(level, rim)), "Wrong shared tower fixture");
+            h.assertTrue(!ConstructionRemoval.eligible(level, rim, state)
+                    && site.remove(h, rim, state) == Result.BLOCKED && level.getBlockState(rim) == state
+                    && far.energy().getEnergyStored() == 500, "Dismantled a shared part of the charged tower");
+            h.assertTrue(ConstructionRemoval.eligible(level, separate, level.getBlockState(separate)),
+                    "An unrelated rim on the empty tower was blocked");
+            site.checkOutput(h, Map.of());
+        }).thenSucceed();
+    }
+
     @GameTest(template = "huge", batch = "construction_parts")
     public static void configuredOrOccupiedTowerControllersAreNeverPacked(GameTestHelper h) {
         var site = site(h);
