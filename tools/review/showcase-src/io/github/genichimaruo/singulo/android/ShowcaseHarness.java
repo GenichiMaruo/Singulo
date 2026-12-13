@@ -2,7 +2,9 @@ package io.github.genichimaruo.singulo.android;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.construction.BlueprintTableBlock;
+import io.github.genichimaruo.singulo.construction.ConstructionPlan;
 import io.github.genichimaruo.singulo.construction.ConstructionScannerBlock;
+import io.github.genichimaruo.singulo.construction.ConstructionScannerBlockEntity;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlock;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity;
 import io.github.genichimaruo.singulo.construction.RecordedStructure;
@@ -19,15 +21,18 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -37,6 +42,7 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -44,7 +50,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-/** 0.28.0 の建設展示。通路の西に装置、東に自由建築。着工と整地はプレイヤーが選ぶ。 */
+/** 0.28.0 の建設展示。設計・スキャン・着工はプレイヤーが選ぶ。 */
 @EventBusSubscriber(modid = Singulo.MODID)
 public final class ShowcaseHarness {
     private static final String WORLD = System.getProperty("singulo.showcase.world");
@@ -56,7 +62,10 @@ public final class ShowcaseHarness {
     private static final String SCANNER = "singulo_showcase_0_28_0_scanner.txt";
     private static final String EXCAVATION = "singulo_showcase_0_28_0_excavation.txt";
     private static final String BLUEPRINT_TABLE = "singulo_showcase_0_28_0_blueprint_table.txt";
-    // 一方の護衛が他方で募集されないよう、両ステーションの間を32マス空ける。
+    private static final String WATER = "singulo_showcase_0_28_0_water.txt";
+    private static final TicketType<ChunkPos> PRINT = TicketType.create("singulo_showcase_print",
+            java.util.Comparator.comparingLong(ChunkPos::toLong), 240);
+    // 護衛の組立位置を隣のステーションの募集範囲から外す。
     private static final int WEST = -16, EAST = 16;
     private static int ground;
     private static int haltIn;
@@ -147,13 +156,14 @@ public final class ShowcaseHarness {
         boolean scan = !Files.exists(marker(server, SCANNER));
         boolean dig = !Files.exists(marker(server, EXCAVATION));
         boolean design = !Files.exists(marker(server, BLUEPRINT_TABLE));
+        boolean pool = !Files.exists(marker(server, WATER));
         ground = path ? surface(level) : level.getSharedSpawnPos().getY();
         // 通常のワールド一覧から初めて入っても、案内板の正面で建設を試せるようにする。
         if (!Files.exists(marker(server, WELCOMED))) {
             server.setDefaultGameType(GameType.CREATIVE);
             level.getGameRules().getRule(GameRules.RULE_SPAWN_RADIUS).set(0, server);
         }
-        if (!path && !west && !east && !scan && !dig && !design) {
+        if (!path && !west && !east && !scan && !dig && !design && !pool) {
             Singulo.LOGGER.info("SINGULO_SHOWCASE_ALREADY_BUILT");
             return;
         }
@@ -191,6 +201,11 @@ public final class ShowcaseHarness {
         if (design && freePlot(level, WEST - 7, WEST + 7, -7, -2)) {
             blueprintTable(level);
             mark(server, BLUEPRINT_TABLE);
+        }
+        if (pool && freePlot(level, -1, 1, 2, 19) && freePlot(level, 2, 8, 9, 18)
+                && freePlot(level, -7, 7, 20, 36)) {
+            waterSite(level, owner);
+            mark(server, WATER);
         }
         Singulo.LOGGER.info("SINGULO_SHOWCASE_BUILT");
     }
@@ -329,6 +344,11 @@ public final class ShowcaseHarness {
         var memories = List.of("android_memory_blade", "android_memory_whip", "android_memory_saber");
         for (int i = 0; i < memories.size(); i++) {
             BlockPos home = station.relative(front.getCounterClockWise(), 5).relative(front, 3 - i * 3);
+            // 出発点から離れた区画も保存前に印刷を済ませる。常時読み込みは残さない。
+            if (BUILD_ONLY) {
+                var chunk = new ChunkPos(home);
+                level.getChunkSource().addRegionTicket(PRINT, chunk, 3, chunk);
+            }
             set(level, home, SinguloBlocks.ANDROID_STATION.get());
             energy(level, home.below());
             if (level.getBlockEntity(home) instanceof AndroidStationBlockEntity be) {
@@ -382,6 +402,77 @@ public final class ShowcaseHarness {
         label(level, WEST - 3, -3, Direction.SOUTH, "箱から空の設計図とコントローラーを取り出す");
         label(level, WEST + 3, -3, Direction.SOUTH, "設計図台に設計図を入れ、サイズを選び「設計図を作成」");
         Singulo.LOGGER.info("SINGULO_SHOWCASE_BLUEPRINT_TABLE {}", table);
+    }
+
+    /** 記録前の原本を装着して、あとはスキャン開始だけで試せるようにする。 */
+    private static void scanSite(ServerLevel level, BlockPos pos, Direction facing, BlockPos min, BlockPos max, Direction back) {
+        set(level, pos, SinguloBlocks.CONSTRUCTION_SCANNER.get().defaultBlockState()
+                .setValue(ConstructionScannerBlock.FACING, facing));
+        energy(level, pos.below());
+        var machine = (ConstructionScannerBlockEntity) level.getBlockEntity(pos);
+        machine.energy().setEnergy(ConstructionScannerBlockEntity.CAPACITY);
+        var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+        card.set(SinguloComponents.CONSTRUCTION_CORNER.get(), GlobalPos.of(level.dimension(), min));
+        card.set(SinguloComponents.CONSTRUCTION_END.get(), GlobalPos.of(level.dimension(), max));
+        card.set(SinguloComponents.CONSTRUCTION_BACK.get(), back);
+        machine.inventory().setStackInSlot(0, card);
+    }
+
+    /** 南の見本と空き現場。壁・底・乾いた建材の施工から注水と空バケツ返却まで試せる。 */
+    private static void waterSite(ServerLevel level, UUID owner) {
+        for (var p : BlockPos.betweenClosed(at(-1, -1, 2), at(1, -1, 19))) {
+            set(level, p, p.getX() == 0 && p.getZ() % 4 == 0 ? Blocks.CYAN_CONCRETE : Blocks.SMOOTH_STONE);
+        }
+        for (var p : BlockPos.betweenClosed(at(2, -1, 11), at(8, -1, 17))) set(level, p, Blocks.LIGHT_GRAY_CONCRETE);
+        label(level, 4, 10, Direction.NORTH, "水槽の見本　手前のスキャナーで再記録");
+        var corner = at(4, 0, 12);
+        var opposite = corner.offset(4, 1, 4);
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) {
+            var floor = corner.offset(x, 0, z);
+            set(level, floor, Blocks.WHITE_CONCRETE);
+            boolean endX = x == 0 || x == 4, endZ = z == 0 || z == 4;
+            if (endX || endZ) set(level, floor.above(), endX && endZ ? Blocks.CYAN_CONCRETE : Blocks.LIGHT_BLUE_STAINED_GLASS);
+        }
+        for (int x = 1; x <= 3; x++) for (int z = 1; z <= 3; z++) {
+            var state = z != 3 ? Blocks.WATER.defaultBlockState() : switch (x) {
+                case 1 -> Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH);
+                case 2 -> Blocks.OAK_SLAB.defaultBlockState();
+                default -> Blocks.OAK_FENCE.defaultBlockState();
+            };
+            if (z == 3) state = state.setValue(BlockStateProperties.WATERLOGGED, true);
+            var pos = corner.offset(x, 1, z);
+            set(level, pos, state.is(Blocks.OAK_FENCE) ? Block.updateFromNeighbourShapes(state, level, pos) : state);
+        }
+        scanSite(level, at(2, 0, 14), Direction.WEST, corner, opposite, Direction.SOUTH);
+        var sample = RecordedStructure.capture(level, corner, opposite, Direction.SOUTH);
+        var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+        card.set(SinguloComponents.CONSTRUCTION_RECORD.get(), sample);
+        card.set(SinguloComponents.CONSTRUCTION_KIND.get(), "recorded");
+
+        for (var p : BlockPos.betweenClosed(at(-7, -1, 20), at(7, -1, 36))) set(level, p, Blocks.LIGHT_GRAY_CONCRETE);
+        label(level, -3, 20, Direction.NORTH, "水槽の建設　設計図入りの台で「建設開始」");
+        label(level, 3, 20, Direction.NORTH, "底と外壁 → 水没建材 → 注水　空バケツも確認");
+        var station = constructionSite(level, at(0, 0, 26), Direction.NORTH, owner);
+        var plan = new ConstructionPlan(station, Direction.SOUTH, card);
+        if (plan.drawing().keySet().stream().anyMatch(p -> plan.manual(p) || !level.isEmptyBlock(p))) {
+            throw new IllegalStateException("Showcase tank must be fully buildable on an empty site");
+        }
+        var materials = (ChestBlockEntity) level.getBlockEntity(station.east());
+        var parts = new java.util.LinkedHashMap<Block, Integer>();
+        int buckets = 0;
+        for (var state : sample.blocks().values()) {
+            if (!state.is(Blocks.WATER)) parts.merge(state.getBlock(), 1, Integer::sum);
+            if (!state.getFluidState().isEmpty()) buckets++;
+        }
+        int slot = 0;
+        for (var part : parts.entrySet()) materials.setItem(slot++, new ItemStack(part.getKey(), part.getValue()));
+        for (int i = 0; i < buckets; i++) materials.setItem(9 + i, new ItemStack(Items.WATER_BUCKET));
+        var spare = (ChestBlockEntity) level.getBlockEntity(station.east(2).north(2));
+        spare.setItem(0, card.copy());
+        spare.setItem(1, new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get()));
+        var builder = (ConstructionStationBlockEntity) level.getBlockEntity(station);
+        builder.inventory().setStackInSlot(0, card);
+        Singulo.LOGGER.info("SINGULO_SHOWCASE_WATER {} sample={} buckets={}", station, corner, buckets);
     }
 
     /** 北の掘削現場。ガラスの天井と既設の床を残し、中央の穴と四隅の柱を施工する。 */
