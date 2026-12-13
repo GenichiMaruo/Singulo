@@ -113,7 +113,7 @@ UI = {
     'gui.singulo.construction.salvage': ('解体', 'Dismantle'),
     'gui.singulo.construction.build_hint': ('通常の建設に切り替えます。必要に応じて整地・掘削を選べます', 'Build the design. You can also choose to clear or excavate the site.'),
     'gui.singulo.construction.repair_hint': ('設計図と照合し、空いている場所だけに不足した部材を取り付けます。既存のブロックは残ります', 'Fill missing parts in empty spaces only. Existing blocks stay in place.'),
-    'gui.singulo.construction.salvage_hint': ('解体開始で、選択時に設計図と一致した回収可能な部材だけを上から外します。収納や機械は保護されます。撤去済みの部材は元に戻りません。', 'Start dismantling to recover eligible matching parts from the top down. Storage and active machines stay in place. Removed blocks cannot be restored by cancelling.'),
+    'gui.singulo.construction.salvage_hint': ('解体開始で、選択時に設計図と一致した回収可能な部材だけを上から外します。収納や稼働中の機械は保護されます。撤去済みの部材は元に戻りません。', 'Start dismantling to recover eligible matching parts from the top down. Storage and active machines stay in place. Removed blocks cannot be restored by cancelling.'),
     'gui.singulo.construction.start_repair': ('修復開始', 'Repair'),
     'gui.singulo.construction.start_salvage': ('解体開始', 'Dismantle'),
     'gui.singulo.construction.required': ('必要', 'Total'),

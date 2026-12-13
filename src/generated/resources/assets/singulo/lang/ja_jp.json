@@ -1548,7 +1548,7 @@
   "gui.singulo.construction.right": "建設位置を右に1マス移動",
   "gui.singulo.construction.rotate": "回転",
   "gui.singulo.construction.salvage": "解体",
-  "gui.singulo.construction.salvage_hint": "解体開始で、選択時に設計図と一致した回収可能な部材だけを上から外します。収納や機械は保護されます。撤去済みの部材は元に戻りません。",
+  "gui.singulo.construction.salvage_hint": "解体開始で、選択時に設計図と一致した回収可能な部材だけを上から外します。収納や稼働中の機械は保護されます。撤去済みの部材は元に戻りません。",
   "gui.singulo.construction.select": "選択",
   "gui.singulo.construction.select_hint": "名前を押して護衛を選びます。もう一度押すと外せます。交代は一時停止中にできます。",
   "gui.singulo.construction.shift_hint": "着工前に、ステーションの正面から見て左右に移動できます。本体の端がステーションに並ぶと止まります。",

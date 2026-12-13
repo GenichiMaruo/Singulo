@@ -21,10 +21,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
     private static final int LIST_X = 133, LIST_Y = 43, LIST_W = 106, ROW_HEIGHT = 14, ROWS = 3;
+    private static final int LIST_H = ROW_HEIGHT * ROWS, TRACK_W = 4;
     private static final int ACTION_Y = 66;
     private static final int CREW_MINUS = 172, CREW_PLUS = 226, CREW_Y = 88, CREW_BUTTON = 13, REPORT_W = 158;
     private static final int SHIFT_Y = 48, SHIFT_LEFT = 21, SHIFT_RIGHT = 58, SHIFT_W = 16, SHIFT_H = 14;
     private int scroll, projectedOffset;
+    private double scrollGrab = -1;
     private boolean projectedClearance, projectedExcavation, projectedApproach;
     private ItemStack projected = ItemStack.EMPTY;
     private final BlueprintEditorPopup editor;
@@ -204,14 +206,16 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
         var state = on ? Panel.Press.ON : !enabled(action) ? Panel.Press.DISABLED
                 : isHovering(x, y, width, 16, mx, my) ? Panel.Press.HOVER : Panel.Press.NORMAL;
         Panel.labelButton(g, font, skin, leftPos + x, topPos + y, width, 16, label(key), state);
-        if (action == ConstructionMenu.START_SALVAGE) {
+        if (action == primary() && state == Panel.Press.DISABLED && editable() && !menu.roster().automatic()
+                && selected() == 0) {
+            area(x, y, width, 16, List.of(label("select_hint")));
+        } else if (action == ConstructionMenu.START_SALVAGE) {
             area(x, y, width, 16, List.of(label("salvage_hint"), clearCount()));
         } else if (action == ConstructionMenu.START && mode() == Mode.REPAIR) {
             area(x, y, width, 16, List.of(label("repair_hint")));
         } else if (mode || action == ConstructionMenu.PAUSE || action == ConstructionMenu.CANCEL && running()) {
             area(x, y, width, 16, List.of(label(key + "_hint")));
-        }
-        else if (action == ConstructionMenu.CLEAR || action == ConstructionMenu.START && (clearSite() || needsSiteWork())) {
+        } else if (action == ConstructionMenu.CLEAR || action == ConstructionMenu.START && (clearSite() || needsSiteWork())) {
             var lines = new ArrayList<Component>();
             if (needsSiteWork()) lines.add(statusText());
             clearanceDetails(lines);
@@ -221,8 +225,6 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
             else if (action == ConstructionMenu.CLEAR || phase() == Status.NEEDS_DIG) lines.add(label("excavate_hint"));
             area(x, y, width, 16, lines);
         }
-        else if (action == primary() && state == Panel.Press.DISABLED && editable() && !menu.roster().automatic()
-                && selected() == 0) area(x, y, width, 16, List.of(label("select_hint")));
     }
 
     private void shiftButton(GuiGraphics g, int mx, int my, int action) {
@@ -249,25 +251,45 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
         area(x, CREW_Y, CREW_BUTTON, CREW_BUTTON, List.of(label(deselect ? "crew_deselect" : "crew_hint")));
     }
 
+    private static int thumbHeight(int count) {
+        return Math.max(4, ROWS * LIST_H / count);
+    }
+
+    private int thumbTop(int count) {
+        return topPos + LIST_Y + (int) Math.round((LIST_H - thumbHeight(count)) * (double) scroll / (count - ROWS));
+    }
+
+    private void dragWorkers(double my, int count) {
+        if (count <= ROWS) {
+            scroll = 0;
+            scrollGrab = -1;
+            return;
+        }
+        double position = (my - topPos - LIST_Y - scrollGrab) / (LIST_H - thumbHeight(count));
+        scroll = (int) Math.round(Math.clamp(position, 0, 1) * (count - ROWS));
+    }
+
     private void workers(GuiGraphics g, int mx, int my) {
         button(g, mx, my, LIST_X, 23, 51, ConstructionMenu.AUTO, "auto");
         button(g, mx, my, LIST_X + 54, 23, 52, ConstructionMenu.SELECT, "select");
         var workers = menu.roster().workers();
         scroll = Math.clamp(scroll, 0, Math.max(0, workers.size() - ROWS));
-        int x = leftPos + LIST_X, y = topPos + LIST_Y, height = ROW_HEIGHT * ROWS;
-        Panel.well(g, skin, x, y, LIST_W, height);
+        int x = leftPos + LIST_X, y = topPos + LIST_Y;
+        int rowWidth = workers.size() > ROWS ? LIST_W - TRACK_W : LIST_W;
+        if (workers.size() <= ROWS) scrollGrab = -1;
+        Panel.well(g, skin, x, y, LIST_W, LIST_H);
         if (workers.isEmpty()) {
             AndroidStationScreen.fitCentered(g, font, label("waiting"), x + 3, y + 17, LIST_W - 6, 0xFFE9EDF0);
-            area(LIST_X, LIST_Y, LIST_W, height, List.of(label("auto_hint")));
+            area(LIST_X, LIST_Y, LIST_W, LIST_H, List.of(label("auto_hint")));
         }
         for (int i = 0; i < ROWS && i + scroll < workers.size(); i++) {
             Worker worker = workers.get(i + scroll);
             int ry = y + i * ROW_HEIGHT;
             boolean chosen = worker.assigned() || !menu.roster().automatic() && worker.selected();
             boolean canPick = selectable(worker);
-            boolean hover = canPick && Panel.inside(mx, my, x, ry, LIST_W, ROW_HEIGHT);
-            if (canPick) Panel.clickable(g, x, ry, LIST_W, ROW_HEIGHT);
-            if (chosen || hover) g.fill(x, ry, x + LIST_W, ry + ROW_HEIGHT, chosen ? 0xFF18666B : skin.shade());
+            boolean hover = canPick && scrollGrab < 0 && Panel.inside(mx, my, x, ry, rowWidth, ROW_HEIGHT);
+            if (canPick) Panel.clickable(g, x, ry, rowWidth, ROW_HEIGHT);
+            if (chosen || hover) g.fill(x, ry, x + rowWidth, ry + ROW_HEIGHT, chosen ? 0xFF18666B : skin.shade());
             g.fill(x + 4, ry + 4, x + 10, ry + 10, 0xFF000000 | worker.accent());
             var fullName = worker.name().copy().append(" #" + worker.id().toString().substring(0, 6));
             boolean duplicate = workers.stream().anyMatch(other -> other != worker && worker.name().equals(other.name()));
@@ -276,14 +298,16 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
             if (chosen && canPick) Panel.minusIcon(g, x + LIST_W - 14, ry + 3, GuiSkin.OK);
             else if (chosen) Panel.statusGlyph(g, x + LIST_W - 14, ry + 3, Panel.Status.RUN, GuiSkin.OK);
             else if (canPick) Panel.plusIcon(g, x + LIST_W - 14, ry + 3, 0xFFE9EDF0);
-            area(LIST_X, ry - topPos, LIST_W, ROW_HEIGHT, List.of(fullName,
+            area(LIST_X, ry - topPos, rowWidth, ROW_HEIGHT, List.of(fullName,
                     worker.assigned() ? label("task_" + ConstructionStationBlockEntity.Action.values()[worker.action()]
                             .name().toLowerCase(java.util.Locale.ROOT)) : label(menu.roster().automatic() ? "auto_hint" : "select_hint")));
         }
         if (workers.size() > ROWS) {
-            int length = Math.max(4, ROWS * height / workers.size());
-            int sy = y + (height - length) * scroll / (workers.size() - ROWS);
-            g.fill(x + LIST_W - 3, sy, x + LIST_W, sy + length, skin.accent());
+            int sy = thumbTop(workers.size());
+            boolean hover = Panel.inside(mx, my, x + rowWidth, y, TRACK_W, LIST_H);
+            g.fill(x + rowWidth, y, x + LIST_W, y + LIST_H, skin.dark());
+            g.fill(x + rowWidth, sy, x + LIST_W, sy + thumbHeight(workers.size()),
+                    hover || scrollGrab >= 0 ? skin.accentHi() : skin.accent());
         }
     }
 
@@ -383,7 +407,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
         super.render(g, mouseX, mouseY, dt);
         editor.render(g, font, skin, leftPos, topPos, width, height, mouseX, mouseY, dt);
         report.render(g, font, skin, leftPos, topPos, width, height, mouseX, mouseY);
-        if (overPopup(mouseX, mouseY)) return;
+        if (scrollGrab >= 0 || overPopup(mouseX, mouseY)) return;
         if (!renderFrameTooltips(g, mouseX, mouseY) && !renderStatTooltips(g, mouseX, mouseY)) renderTooltip(g, mouseX, mouseY);
     }
 
@@ -399,12 +423,20 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (button == 0 && scrollGrab >= 0) {
+            dragWorkers(my, menu.roster().workers().size());
+            return true;
+        }
         return report.window.drag(leftPos, topPos, mx, my) || editor.window.drag(leftPos, topPos, mx, my)
                 || super.mouseDragged(mx, my, button, dx, dy);
     }
 
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
+        if (button == 0 && scrollGrab >= 0) {
+            scrollGrab = -1;
+            return true;
+        }
         return report.window.release() || editor.window.release() || super.mouseReleased(mx, my, button);
     }
 
@@ -412,7 +444,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
         if (report.scroll(mx, my, dy)) return true;
         if (overPopup(mx, my)) return true;
-        if (isHovering(LIST_X, LIST_Y, LIST_W, ROWS * ROW_HEIGHT, mx, my)) {
+        if (Panel.inside(mx, my, leftPos + LIST_X, topPos + LIST_Y, LIST_W, LIST_H)) {
             scroll = Math.clamp(scroll - (int) Math.signum(dy), 0, Math.max(0, menu.roster().workers().size() - ROWS));
             return true;
         }
@@ -453,9 +485,22 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
                 click(action);
                 return true;
             }
-            if (Panel.inside(mx, my, leftPos + LIST_X, topPos + LIST_Y, LIST_W, ROW_HEIGHT * ROWS)) {
+            if (Panel.inside(mx, my, leftPos + LIST_X, topPos + LIST_Y, LIST_W, LIST_H)) {
+                int count = menu.roster().workers().size();
+                scroll = Math.clamp(scroll, 0, Math.max(0, count - ROWS));
+                if (count > ROWS && mx >= leftPos + LIST_X + LIST_W - TRACK_W) {
+                    // つまみをつかんだ位置を保つ。溝を押した場合はクリック位置につまみの中央を合わせる。
+                    double offset = my - thumbTop(count);
+                    int length = thumbHeight(count);
+                    if (offset >= 0 && offset < length) scrollGrab = offset;
+                    else {
+                        scrollGrab = length / 2.0;
+                        dragWorkers(my, count);
+                    }
+                    return true;
+                }
                 int index = scroll + (int) (my - topPos - LIST_Y) / ROW_HEIGHT;
-                if (index < menu.roster().workers().size()) {
+                if (index < count) {
                     var worker = menu.roster().workers().get(index);
                     if (selectable(worker)) PacketDistributor.sendToServer(new ConstructionRoster.Pick(menu.containerId, worker.id()));
                 }
