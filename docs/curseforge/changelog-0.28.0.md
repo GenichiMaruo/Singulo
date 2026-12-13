@@ -15,3 +15,4 @@
 ### Other changes
 - Work Console: all four route rows fit at the minimum order height, and rebuild results wrap beside their button with the full text on hover.
 - With Fancy graphics, clouds behind an android's glowing weapon no longer draw over it.
+- Guards napping at their post at night now wake up and move to a linked Standby Dock instead of waiting until morning.
