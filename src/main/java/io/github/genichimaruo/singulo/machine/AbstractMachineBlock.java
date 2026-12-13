@@ -101,8 +101,12 @@ public abstract class AbstractMachineBlock extends BaseEntityBlock implements io
         var kind = io.github.genichimaruo.singulo.multiblock.Blueprints.kindOf(state.getBlock());
         if (kind != null && io.github.genichimaruo.singulo.multiblock.Blueprints.formedSize(level, pos, kind) <= 0) {
             if (!level.isClientSide() && player.getMainHandItem().isEmpty()) {
-                player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.singulo.multiblock.not_formed",
-                        net.minecraft.network.chat.Component.translatable(state.getBlock().getDescriptionId())));
+                boolean duplicate = kind == io.github.genichimaruo.singulo.multiblock.Blueprints.Kind.PARTICLE_ACCELERATOR
+                        && io.github.genichimaruo.singulo.multiblock.Structures.controllerConflict(level, pos);
+                player.sendOverlayMessage(duplicate
+                        ? net.minecraft.network.chat.Component.translatable("message.singulo.accelerator_controller_exists")
+                        : net.minecraft.network.chat.Component.translatable("message.singulo.multiblock.not_formed",
+                                net.minecraft.network.chat.Component.translatable(state.getBlock().getDescriptionId())));
             }
             return player.getMainHandItem().isEmpty() ? io.github.genichimaruo.singulo.compat.Interactions.sidedSuccess(level.isClientSide()) : InteractionResult.PASS;
         }

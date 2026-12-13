@@ -110,6 +110,8 @@ public final class AndroidRecipeReachabilityGameTests {
         routes.add(route("accelerator magnetic monopole", item("magnetic_monopole"),
                 facility(Blueprints.Kind.PARTICLE_ACCELERATOR, 0, facilities), item("muon_bundle")));
         routes.add(route("strangelet collection", item("strange_matter"), ring, item("muon_bundle"), item("magnetic_bottle")));
+        routes.add(route("accelerator collector", item("strange_matter"), facility(Blueprints.Kind.PARTICLE_ACCELERATOR, 8, facilities),
+                item("muon_bundle"), item("strange_matter_collector")));
         routes.add(route("void collection", item("void_dust"), item("void_collector")));
         routes.add(route("halo collection", BuiltInRegistries.FLUID.get(Singulo.id("dark_matter")), item("halo_collector"),
                 facility(Blueprints.Kind.PENROSE_REACTOR, 0, facilities), item("singularity_seed")));

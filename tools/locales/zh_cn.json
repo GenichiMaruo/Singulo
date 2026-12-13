@@ -1548,8 +1548,8 @@
     "translation": "%1$s 被 %2$s 的奇点撕裂"
   },
   "desc.singulo.accelerator_controller": {
-    "source": "Controls a square ring 8–32 wide. Bigger rings are faster and yield more monopoles.",
-    "translation": "控制 8-32 宽的方形环。环越大，速度越快，产生的单极子也越多。"
+    "source": "Place one controller per square ring, 8–32 blocks wide. Larger rings are faster and yield more monopoles.",
+    "translation": "每个边长 8–32 格的方环只放一台控制器。环越大，速度越快，产生的磁单极子也越多。"
   },
   "desc.singulo.accelerator_tube": {
     "source": "Tube segment of the Particle Accelerator ring.",
@@ -2920,8 +2920,8 @@
     "translation": "压成薄板的钢铁。"
   },
   "desc.singulo.strange_matter": {
-    "source": "Ultra-dense matter left by strangelets. Worth 100 mass and usable for degenerate shells.",
-    "translation": "奇异子留下的超致密物质。价值 100 质量，可用于简并物质壳。"
+    "source": "From a Strange Matter Collector or strangelets. Worth 100 mass and used in degenerate matter shells.",
+    "translation": "来自奇异夸克物质回收机或奇异子。质量值为 100，可用于制作简并物质壳。"
   },
   "desc.singulo.strangelet": {
     "source": "Converts nearby blocks into strange matter. Contain it with a Magnetic Bottle.",
@@ -6972,8 +6972,8 @@
     "translation": "第二阶段：低温"
   },
   "guide.singulo.stage2.accelerator.body": {
-    "source": "Start by projecting an eight-block ring and supplying it with hydrogen. Put focusing magnets at the corners and use them for at least a quarter of the ring.\nIf it stalls, check that the controller touches the ring, power is available and the output has space.",
-    "translation": "先投影并搭建边长8格的环，接入氢气。四角须放聚焦磁铁，磁铁至少占环的四分之一。\n若未启动，检查控制器是否紧贴环体、供电是否充足以及输出是否有空位。"
+    "source": "Start by projecting an eight-block ring and supplying it with hydrogen. Put focusing magnets at the corners and use them for at least a quarter of the ring.\nExactly one controller must touch the ring, inside or out. If it stalls, check the controller count, power and output space.",
+    "translation": "先投影并搭建边长8格的环，接入氢气。四角须放聚焦磁铁，磁铁至少占环的四分之一。\n环内外合计只能有一台控制器紧贴环体。若未启动，请检查控制器数量、供电和输出空间。"
   },
   "guide.singulo.stage2.accelerator.title": {
     "source": "Particle Accelerator and muon catalyst",
@@ -7028,8 +7028,8 @@
     "translation": "第四阶段：时间"
   },
   "guide.singulo.stage4.compression.body": {
-    "source": "In mass mode the compressor turns materials with a mass value into \"mass\" and presses it into compressed blocks, Lv1 → Lv2 → Lv3. Lv1 made from three or more kinds of source blocks is \"mixed\", and only 8 are needed for Lv2. There are also compressed metal blocks made of metals only.\nThe Degenerate Compactor (a closed 5×5×5 press) makes degenerate matter shells and reactor shell blocks.",
-    "translation": "压缩机的质量模式会把有质量值的材料变成“质量”，依次压成压缩块 Lv1 → Lv2 → Lv3。由 3 种以上原始方块制成的 Lv1 为“混合”，只需 8 个即可制成 Lv2。另有只由金属压成的金属压缩块。\n简并压缩炉（封闭式 5×5×5 压机）用于制造简并物质壳和反应堆外壳。"
+    "source": "In mass mode the compressor turns materials with a mass value into \"mass\" and presses it into compressed blocks, Lv1 → Lv2 → Lv3. Lv1 made from three or more kinds of source blocks is \"mixed\", and only 8 are needed for Lv2. There are also compressed metal blocks made of metals only.\nThe Degenerate Compactor (a closed 5×5×5 press) makes degenerate matter shells and reactor shell blocks.\nAttach a Strange Matter Collector to the outside of the accelerator ring for one block every 8 runs at any charge level. Use 32 blocks to halve the liquid nitrogen cost of a shell.",
+    "translation": "压缩机的质量模式会把有质量值的材料变成“质量”，依次压成压缩块 Lv1 → Lv2 → Lv3。由 3 种以上原始方块制成的 Lv1 为“混合”，只需 8 个即可制成 Lv2。另有只由金属压成的金属压缩块。\n简并压缩炉（封闭式 5×5×5 压机）用于制造简并物质壳和反应堆外壳。\n在加速器环外侧贴上奇异夸克物质回收机，无论储电量多少，每加工 8 次可回收 1 块。使用 32 块可将制作简并物质壳所需的液氮减半。"
   },
   "guide.singulo.stage4.compression.title": {
     "source": "Compression chain",
@@ -9436,8 +9436,8 @@
     "translation": "■ 形状：围绕核心的八角形框架 8 个与支柱 4 根×3 层，7×4×7\n■ 启动：对核心使用原初之种，然后注入电力\n■ 完成后：用电力制造在界面中登记的物品"
   },
   "jei.singulo.mb.particle_accelerator": {
-    "source": "■ Shape: square ring, side 8–32\n■ Speed: side ÷ 8\n■ By-product: magnetic monopoles\n■ Danger: strangelets when a large ring runs low on power",
-    "translation": "■ 形状：方形环，边长 8–32\n■ 速度：边长÷8 倍\n■ 副产品：磁单极子\n■ 危险：大型环电力不足时会产生奇异子"
+    "source": "■ One controller per square ring, side 8–32\n■ Speed scales with side ÷ 8. May yield monopoles.\n■ Large rings can leak strangelets at low charge.\n■ An outer collector prevents leaks and yields one Strange Matter block every 8 runs.",
+    "translation": "■ 边长 8–32 格的方环，每环一台控制器\n■ 速度为边长 ÷ 8 倍，副产磁单极子\n■ 大环储电不足时可能泄漏奇异子\n■ 外侧回收机可防泄漏，每加工 8 次回收 1 个奇异夸克物质块"
   },
   "jei.singulo.mb.penrose_reactor": {
     "source": "■ Shape: three crossing rings, 13×13×13\n■ Ignite: insert a seed and pour in 50 GFE\n■ Fuel: mass pellets\n■ Max output: about 2.1 GFE/t",
@@ -11608,8 +11608,8 @@
     "translation": "用于：设置卡、探索罗盘、全息投影仪、热电发电机、烧制炉 等 71 个"
   },
   "uses.singulo.basic_frame": {
-    "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 39 more",
-    "translation": "用于：热电发电机、烧制炉、压缩机、电解槽、档案终端 等 39 个"
+    "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 42 more",
+    "translation": "用于：热电发电机、烧制炉、压缩机、电解槽、档案终端 等 42 个"
   },
   "uses.singulo.empty_black_hole_vessel": {
     "source": "Used in: Micro Black Hole Vessel, Gravitational Containment Tank",
@@ -11632,8 +11632,8 @@
     "translation": "用于：高重力面板、黑色强化面板楼梯、黑色强化面板台阶、黑色强化面板墙、发光黑色强化面板 等 1 个"
   },
   "uses.singulo.blank_data_card": {
-    "source": "Used in: Data Card (Observation Log), Data Card (Quantum Data Fragment), Data Card (Culture Data), Shield Permit",
-    "translation": "用于：数据卡（观测日志）、数据卡（量子数据片段）、数据卡（培养数据）、护盾通行证"
+    "source": "Used in: Data Card (Observation Log), Data Card (Quantum Data Fragment), Data Card (Culture Data), Shield Permit, Construction Blueprint",
+    "translation": "用于：数据卡（观测日志）、数据卡（量子数据片段）、数据卡（培养数据）、护盾通行证、建造蓝图"
   },
   "uses.singulo.blueprint_lab_building": {
     "source": "Used in: Lab Panel, Lined Lab Panel, Lab Floor Tiles, Lab Frame, Lab Glass and 1 more",
@@ -11852,8 +11852,8 @@
     "translation": "用于：时间晶体育成槽、奇点封装器、奇点种子、引力子操控器、觉醒重力核 等 1 个"
   },
   "uses.singulo.degenerate_precursor": {
-    "source": "Used in: Degenerate Matter Shell",
-    "translation": "用于：简并物质壳"
+    "source": "Used in: Degenerate Matter Shell, Strange Matter Collector",
+    "translation": "用于：简并物质壳、奇异夸克物质回收机"
   },
   "uses.singulo.degraded_anomaly_sample": {
     "source": "Used in: Anomaly Sample",
@@ -11884,8 +11884,8 @@
     "translation": "用于：冷媒罐、液氦冷媒罐"
   },
   "uses.singulo.entangled_element": {
-    "source": "Used in: Reinforced Backpack Upgrade, Quantum Computing Module, Optical Lattice Substrate, Neutrino Scanner, Inertial Stabilizer and 37 more",
-    "translation": "用于：强化背包升级、量子计算模块、光学晶格基板、中微子扫描仪、惯性稳定器 等 37 个"
+    "source": "Used in: Reinforced Backpack Upgrade, Quantum Computing Module, Optical Lattice Substrate, Neutrino Scanner, Inertial Stabilizer and 38 more",
+    "translation": "用于：强化背包升级、量子计算模块、光学晶格基板、中微子扫描仪、惯性稳定器 等 38 个"
   },
   "uses.singulo.ergosphere_chapter": {
     "source": "Used in: Awakened Ergosphere Core, Terminus Record, Primordial Seed",
@@ -11912,8 +11912,8 @@
     "translation": "用于：设施转写仪（阶段5）"
   },
   "uses.singulo.accelerator_focusing_magnet": {
-    "source": "Used in: Particle Accelerator, Anti-Air Laser Tower",
-    "translation": "用于：粒子加速器、防空激光塔"
+    "source": "Used in: Particle Accelerator, Anti-Air Laser Tower, Strange Matter Collector",
+    "translation": "用于：粒子加速器、防空激光塔、奇异夸克物质回收机"
   },
   "uses.singulo.fulgurite": {
     "source": "Used in: Optical Lattice Substrate",
@@ -12036,24 +12036,24 @@
     "translation": "用于：鿭锭"
   },
   "uses.singulo.nihonium_frame": {
-    "source": "Used in: Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Degenerate Furnace Controller, Autonomous Probe Station and 18 more",
-    "translation": "用于：简并压缩炉控制器、卡西米尔腔控制器、时间晶体育成槽、简并热炉控制器、自动探测站 等 18 个"
+    "source": "Used in: Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Degenerate Furnace Controller, Autonomous Probe Station and 19 more",
+    "translation": "用于：简并压缩炉控制器、卡西米尔腔控制器、时间晶体育成槽、简并热炉控制器、自动探测站 等 19 个"
   },
   "uses.singulo.nihonium_ingot": {
     "source": "Used in: Nihonium Plate, Piercing Module",
     "translation": "用于：鿭板、贯通模块"
   },
   "uses.singulo.nihonium_plate": {
-    "source": "Used in: Horizon Bus, Gyro Drive, H-Collector, Jet Collector, Nihonium Frame and 16 more",
-    "translation": "用于：视界总线、陀螺驱动装置、霍金收集器、喷流收集器、鿭框架 等 16 个"
+    "source": "Used in: Horizon Bus, Gyro Drive, H-Collector, Jet Collector, Nihonium Frame and 17 more",
+    "translation": "用于：视界总线、陀螺驱动装置、霍金收集器、喷流收集器、鿭框架 等 17 个"
   },
   "uses.singulo.observation_log": {
     "source": "Used in: Data Card (Observation Log)",
     "translation": "用于：数据卡（观测日志）"
   },
   "uses.singulo.optical_lattice_substrate": {
-    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 37 more",
-    "translation": "用于：大型背包升级、简并压缩炉控制器、卡西米尔腔控制器、时间晶体育成槽、相位同步板 等 37 个"
+    "source": "Used in: Large Backpack Upgrade, Degenerate Compactor Controller, C-Cavity Controller, Time Crystal Incubator, Phase Sync Plate and 38 more",
+    "translation": "用于：大型背包升级、简并压缩炉控制器、卡西米尔腔控制器、时间晶体育成槽、相位同步板 等 38 个"
   },
   "uses.singulo.phase_sync_plate": {
     "source": "Used in: Time Crystal Catalyst, Warden Breaker Module",
@@ -12072,8 +12072,8 @@
     "translation": "用于：无瑕废墟瓷砖、无瑕废墟柱、无瑕废墟导光板、无瑕废墟面板楼梯、无瑕废墟面板台阶 等 1 个"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 30 more",
-    "translation": "用于：量子热机、引力波探测器、中微子观测站、简并压缩炉控制器、卡西米尔腔控制器 等 30 个"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 33 more",
+    "translation": "用于：量子热机、引力波探测器、中微子观测站、简并压缩炉控制器、卡西米尔腔控制器 等 33 个"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",
@@ -12160,12 +12160,12 @@
     "translation": "用于：基本框架、钢板、压缩机、迁移扳手、无瑕废墟柱 等 1 个"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 125 more",
-    "translation": "用于：白色面板、黑色强化面板、白色滑动门、黑色强化玻璃、冷却塔底座 等 125 个"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 128 more",
+    "translation": "用于：白色面板、黑色强化面板、白色滑动门、黑色强化玻璃、冷却塔底座 等 128 个"
   },
   "uses.singulo.superconducting_coil": {
-    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 98 more",
-    "translation": "用于：超导线材、聚焦磁体、加速器控制器、催化反应器、低温涡轮机 等 98 个"
+    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 99 more",
+    "translation": "用于：超导线材、聚焦磁体、加速器控制器、催化反应器、低温涡轮机 等 99 个"
   },
   "uses.singulo.superconducting_wire": {
     "source": "Used in: Superconducting Cable, Accelerator Tube, Entangled Element, BE Condensate Catalyst, Degenerate Furnace Heat Exchange Tube and 4 more",
@@ -19932,8 +19932,8 @@
     "translation": "用于：星界诱引催化剂"
   },
   "uses.singulo.holo_projector": {
-    "source": "Used in: Galaxy Holo Projector, Hologram Sign",
-    "translation": "用于：银河全息投影台、全息标牌"
+    "source": "Used in: Galaxy Holo Projector, Hologram Sign, Construction Station",
+    "translation": "用于：银河全息投影台、全息标牌、建造站"
   },
   "uses.singulo.interferometer_arm": {
     "source": "Used in: Astronomical Observatory",
@@ -19958,5 +19958,733 @@
   "uses.singulo.telescope_tube": {
     "source": "Used in: Astronomical Observatory",
     "translation": "用于：天文观测站"
+  },
+  "block.singulo.blueprint_table": {
+    "source": "Blueprint Table",
+    "translation": "蓝图台"
+  },
+  "block.singulo.construction_scaffold": {
+    "source": "Temporary Hologram Scaffold",
+    "translation": "临时全息脚手架"
+  },
+  "block.singulo.construction_scanner": {
+    "source": "Construction Scanner",
+    "translation": "建筑扫描仪"
+  },
+  "block.singulo.construction_station": {
+    "source": "Construction Station",
+    "translation": "建造站"
+  },
+  "block.singulo.strange_matter_collector": {
+    "source": "Strange Matter Collector",
+    "translation": "奇异夸克物质回收机"
+  },
+  "desc.singulo.blueprint_table": {
+    "source": "Insert a blueprint and select a controller from your inventory. Check the size and save the machine design. You keep the controller.",
+    "translation": "放入蓝图，从物品栏中选择控制器。确认尺寸后保存机器设计。控制器不会被消耗。"
+  },
+  "desc.singulo.construction_blueprint": {
+    "source": "A new blueprint is blank. Save a machine at a Blueprint Table or mark opposite corners and insert it into a Construction Scanner. Use the completed blueprint at a Construction Station.",
+    "translation": "新蓝图为空白。可在蓝图台登记机器，或标记对角点并放入建筑扫描仪。完成后在建造站使用。"
+  },
+  "desc.singulo.construction_scaffold": {
+    "source": "A floor of light projected at the current work level. It joins adjacent scaffolds and vanishes when construction ends.",
+    "translation": "投影在当前施工层的光之地板。会与相邻的脚手架相连，完工后消失。"
+  },
+  "desc.singulo.construction_scanner": {
+    "source": "Insert the marked blueprint, preview each layer and check the energy estimate before pressing Start scan. Storage starts at 500,000 FE and scales with the scan cost.",
+    "translation": "放入已标记范围的蓝图，在界面中逐层预览并查看预计能耗，再点击“开始扫描”。储能容量至少为 500,000 FE，随扫描单价提高而增加。"
+  },
+  "desc.singulo.construction_station": {
+    "source": "Supply power and insert a blueprint to preview the site. Stock the station or adjacent storage, choose your guards and press Start. Leave the first block behind the station for scaffolding. The structure starts at the second block.",
+    "translation": "接通电源并插入蓝图以预览位置。将部件放入建造站或相邻仓库，选好护卫后按“开始建造”。正后方第一格留给脚手架，结构从第二格开始。"
+  },
+  "desc.singulo.strange_matter_collector": {
+    "source": "Attach to the outside of the accelerator ring to prevent leaks and collect one Strange Matter block every 8 runs.",
+    "translation": "紧贴加速器环外侧放置可防止泄漏，每加工 8 次回收 1 个奇异夸克物质块。"
+  },
+  "gui.singulo.construction.auto": {
+    "source": "Auto",
+    "translation": "自动"
+  },
+  "gui.singulo.construction.auto_hint": {
+    "source": "Calls idle guards within %s blocks along each axis up to the crew limit. Enable work on your guards first.",
+    "translation": "召集各轴方向 %s 格内已允许作业的己方空闲护卫，数量不超过设定的上限。"
+  },
+  "gui.singulo.construction.available": {
+    "source": "Stock",
+    "translation": "库存"
+  },
+  "gui.singulo.construction.blocked": {
+    "source": "Path or scaffold blocked",
+    "translation": "通道或脚手架受阻"
+  },
+  "gui.singulo.construction.build": {
+    "source": "Build",
+    "translation": "建造"
+  },
+  "gui.singulo.construction.build_hint": {
+    "source": "Build the design. You can also choose to clear or excavate the site.",
+    "translation": "切换到常规建造，可选择清理或挖掘场地。"
+  },
+  "gui.singulo.construction.building": {
+    "source": "Building",
+    "translation": "施工中"
+  },
+  "gui.singulo.construction.cancel": {
+    "source": "Cancel",
+    "translation": "取消"
+  },
+  "gui.singulo.construction.cancel_hint": {
+    "source": "Canceling a build or unassigning a guard returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.",
+    "translation": "取消建造或解除护卫的任务时，材料会先退回原储存处，放不下的再存入建造站。剩余材料会暂存，等所有者的物品栏有空位时自动归还。"
+  },
+  "gui.singulo.construction.clear": {
+    "source": "Clear",
+    "translation": "清场"
+  },
+  "gui.singulo.construction.clear_count": {
+    "source": "To remove %s · Excluded %s",
+    "translation": "待拆除 %s · 已排除 %s"
+  },
+  "gui.singulo.construction.clear_hint": {
+    "source": "Clear breaks terrain and existing building blocks from the top down inside the build area. Recovered blocks go to adjacent storage first, then to the station.",
+    "translation": "清场会从上往下拆除建筑范围内的地形和已有建材。回收的方块优先存入相邻的储存容器，放不下的再存入建造站。"
+  },
+  "gui.singulo.construction.clear_on": {
+    "source": "Clear✓",
+    "translation": "清场开启"
+  },
+  "gui.singulo.construction.clearing": {
+    "source": "Clearing",
+    "translation": "清场中"
+  },
+  "gui.singulo.construction.copied": {
+    "source": "Blueprint copied.",
+    "translation": "蓝图已复制。"
+  },
+  "gui.singulo.construction.copy": {
+    "source": "Copy",
+    "translation": "复制"
+  },
+  "gui.singulo.construction.copy_hint": {
+    "source": "Copy the name and design onto one blank blueprint in your inventory.",
+    "translation": "将名称和设计复制到物品栏中的一张空白蓝图上。"
+  },
+  "gui.singulo.construction.crew_deselect": {
+    "source": "Deselect a guard before lowering the limit.",
+    "translation": "请先点击护卫的名字取消选择，再调低上限。"
+  },
+  "gui.singulo.construction.crew_hint": {
+    "source": "Use − and + to adjust the crew before starting or while paused. The server limit is %s.",
+    "translation": "开工前或暂停时，可用 − 和 + 调整护卫数量。服务器上限为 %s 个。"
+  },
+  "gui.singulo.construction.edit": {
+    "source": "Edit blueprint",
+    "translation": "编辑蓝图"
+  },
+  "gui.singulo.construction.edit_hint": {
+    "source": "Insert a blueprint before starting to edit it.",
+    "translation": "开工前放入蓝图即可编辑。"
+  },
+  "gui.singulo.construction.eta": {
+    "source": "ETA %s",
+    "translation": "预计剩余 %s"
+  },
+  "gui.singulo.construction.excavate": {
+    "source": "Dig",
+    "translation": "挖掘"
+  },
+  "gui.singulo.construction.excavate_active": {
+    "source": "Dig includes a one-block perimeter, two layers above the roof and the shaft on the right. A sealed shaft may need a two-block-high opening in front. Click again to cancel.",
+    "translation": "挖掘范围还包括外围一格、屋顶上方两层和右侧光梯井。若井口被封住，还会在井口前方开出两格高的通道。再次点击可关闭。"
+  },
+  "gui.singulo.construction.excavate_hint": {
+    "source": "Click Dig, check the yellow outline, then click Start. If the entrance is open, Shift-click Clear to select Dig.",
+    "translation": "点击挖掘，确认黄色边框后再开始建造。若入口畅通，按住 Shift 点击清场即可切换到挖掘。"
+  },
+  "gui.singulo.construction.excavate_on": {
+    "source": "Dig✓",
+    "translation": "挖掘开启"
+  },
+  "gui.singulo.construction.excavating": {
+    "source": "Digging",
+    "translation": "挖掘中"
+  },
+  "gui.singulo.construction.excluded_at": {
+    "source": "Example of an excluded block · %s (%s, %s, %s)",
+    "translation": "排除示例　%s（%s, %s, %s）"
+  },
+  "gui.singulo.construction.finished": {
+    "source": "Complete",
+    "translation": "完工"
+  },
+  "gui.singulo.construction.flight_costs": {
+    "source": "Airlift %1$s FE per trip · Up to %2$s items",
+    "translation": "每趟空运 %1$s FE · 最多 %2$s 个物品"
+  },
+  "gui.singulo.construction.full": {
+    "source": "Material slots full",
+    "translation": "材料栏已满"
+  },
+  "gui.singulo.construction.idle": {
+    "source": "Insert blueprint",
+    "translation": "插入蓝图"
+  },
+  "gui.singulo.construction.installed": {
+    "source": "Placed",
+    "translation": "已放置"
+  },
+  "gui.singulo.construction.left": {
+    "source": "Move the build site one block left",
+    "translation": "将建造位置向左移动一格"
+  },
+  "gui.singulo.construction.manual": {
+    "source": "Finish by hand",
+    "translation": "等待手动放置"
+  },
+  "gui.singulo.construction.mirror": {
+    "source": "Mirror",
+    "translation": "左右镜像"
+  },
+  "gui.singulo.construction.mirror_fixed": {
+    "source": "This machine layout cannot be mirrored.",
+    "translation": "此机器无法镜像。"
+  },
+  "gui.singulo.construction.mirror_hint": {
+    "source": "Mirror left to right. Resets the clearing options and switches Dismantle to Build. Repair stays selected.",
+    "translation": "左右镜像。会重置清场和挖掘选项，并将拆解切换为建造。修复模式保持不变。"
+  },
+  "gui.singulo.construction.missing": {
+    "source": "Missing parts",
+    "translation": "部件不足"
+  },
+  "gui.singulo.construction.name": {
+    "source": "Blueprint name",
+    "translation": "蓝图名称"
+  },
+  "gui.singulo.construction.needs_clear": {
+    "source": "Clear site first",
+    "translation": "需要清场"
+  },
+  "gui.singulo.construction.needs_dig": {
+    "source": "Dig first",
+    "translation": "需要挖掘"
+  },
+  "gui.singulo.construction.no_blank": {
+    "source": "You need a blank blueprint in your inventory.",
+    "translation": "物品栏中需要一张空白蓝图。"
+  },
+  "gui.singulo.construction.no_flights": {
+    "source": "Airlift is disabled. Guards carry materials from the ground.",
+    "translation": "空运已禁用。护卫从地面搬运材料。"
+  },
+  "gui.singulo.construction.parts": {
+    "source": "Parts here or in adjacent storage",
+    "translation": "部件放在下方格子或相邻仓库"
+  },
+  "gui.singulo.construction.parts_hint": {
+    "source": "Guards use these slots first, then take parts directly from adjacent storage.",
+    "translation": "护卫先使用下方格子里的材料，不足时直接从相邻仓库取用。"
+  },
+  "gui.singulo.construction.pause": {
+    "source": "Pause",
+    "translation": "暂停"
+  },
+  "gui.singulo.construction.pause_hint": {
+    "source": "Guards return materials at the pickup point. If storage is full, they wait for space.",
+    "translation": "护卫在取料口归还材料。存放空间已满时，护卫会等到有空位为止。"
+  },
+  "gui.singulo.construction.paused": {
+    "source": "Paused",
+    "translation": "已暂停"
+  },
+  "gui.singulo.construction.power": {
+    "source": "Low power",
+    "translation": "电力不足"
+  },
+  "gui.singulo.construction.protected": {
+    "source": "Cannot place",
+    "translation": "无法放置"
+  },
+  "gui.singulo.construction.ready": {
+    "source": "Check preview",
+    "translation": "确认位置"
+  },
+  "gui.singulo.construction.reclaim_hint": {
+    "source": "Guards recover standard structural parts, Accelerator Tubes and Focusing Magnets. Cooling Tower and Accelerator Controllers must be empty, idle and at their default settings.",
+    "translation": "护卫会回收普通结构部件、加速管和聚焦磁体。冷却塔控制器和加速器控制器仅在内部为空、未运行且采用默认设置时才会回收。"
+  },
+  "gui.singulo.construction.rename": {
+    "source": "Rename",
+    "translation": "重命名"
+  },
+  "gui.singulo.construction.rename_hint": {
+    "source": "Leave the name blank to restore the default.",
+    "translation": "留空以恢复默认名称。"
+  },
+  "gui.singulo.construction.repair": {
+    "source": "Repair",
+    "translation": "修复"
+  },
+  "gui.singulo.construction.repair_hint": {
+    "source": "Fill missing parts in empty spaces only. Existing blocks stay in place.",
+    "translation": "仅补齐蓝图中的空缺，保留已有方块。"
+  },
+  "gui.singulo.construction.report": {
+    "source": "Materials and jobs",
+    "translation": "材料与作业"
+  },
+  "gui.singulo.construction.required": {
+    "source": "Total",
+    "translation": "所需"
+  },
+  "gui.singulo.construction.resume": {
+    "source": "Resume",
+    "translation": "继续"
+  },
+  "gui.singulo.construction.returning": {
+    "source": "Leaving site",
+    "translation": "撤离中"
+  },
+  "gui.singulo.construction.right": {
+    "source": "Move the build site one block right",
+    "translation": "将建造位置向右移动一格"
+  },
+  "gui.singulo.construction.rotate": {
+    "source": "Rotate",
+    "translation": "旋转"
+  },
+  "gui.singulo.construction.salvage": {
+    "source": "Dismantle",
+    "translation": "拆解"
+  },
+  "gui.singulo.construction.salvage_hint": {
+    "source": "Start dismantling to recover eligible matching parts from the top down. Storage and active machines stay in place. Removed blocks cannot be restored by cancelling.",
+    "translation": "开始拆解后，自上而下回收选择时与蓝图一致且可回收的部件。保留储物方块和运行中的机器。取消不会恢复已拆除的方块。"
+  },
+  "gui.singulo.construction.select": {
+    "source": "Select",
+    "translation": "选择"
+  },
+  "gui.singulo.construction.select_hint": {
+    "source": "Click a name to select or deselect a guard. Pause to change the crew.",
+    "translation": "点击名字选择护卫，再次点击可取消选择。暂停后可换人。"
+  },
+  "gui.singulo.construction.shift_hint": {
+    "source": "Before starting, adjust the site as you face the station. Movement stops when the edge of the structure lines up with the station.",
+    "translation": "开工前，面对建造站正面可以左右调整建造位置。当结构边缘与建造站对齐时就会停止。"
+  },
+  "gui.singulo.construction.shortage": {
+    "source": "Short",
+    "translation": "缺少"
+  },
+  "gui.singulo.construction.start": {
+    "source": "Start",
+    "translation": "开始建造"
+  },
+  "gui.singulo.construction.start_repair": {
+    "source": "Repair",
+    "translation": "开始修复"
+  },
+  "gui.singulo.construction.start_salvage": {
+    "source": "Dismantle",
+    "translation": "开始拆解"
+  },
+  "gui.singulo.construction.supply": {
+    "source": "Airlifted",
+    "translation": "已空运"
+  },
+  "gui.singulo.construction.task_clear": {
+    "source": "Removing blocks",
+    "translation": "拆除中"
+  },
+  "gui.singulo.construction.task_pickup": {
+    "source": "Collecting materials",
+    "translation": "领取材料"
+  },
+  "gui.singulo.construction.task_place": {
+    "source": "Placing blocks",
+    "translation": "放置中"
+  },
+  "gui.singulo.construction.task_return": {
+    "source": "Returning",
+    "translation": "返回中"
+  },
+  "gui.singulo.construction.task_rise": {
+    "source": "Changing floors",
+    "translation": "切换楼层"
+  },
+  "gui.singulo.construction.task_wait": {
+    "source": "Waiting",
+    "translation": "等待中"
+  },
+  "gui.singulo.construction.transform_hint": {
+    "source": "Rotate 90 degrees clockwise from above. Resets the clearing options and switches Dismantle to Build. Repair stays selected.",
+    "translation": "俯视时顺时针旋转90度。会重置清场和挖掘选项，并将拆解切换为建造。修复模式保持不变。"
+  },
+  "gui.singulo.construction.unloaded": {
+    "source": "Waiting for chunks",
+    "translation": "等待区块加载"
+  },
+  "gui.singulo.construction.waiting": {
+    "source": "Waiting for workers",
+    "translation": "等待工人"
+  },
+  "gui.singulo.construction.work_costs": {
+    "source": "Placement %1$s FE · Removal %2$s FE",
+    "translation": "每次放置 %1$s FE · 每次拆除 %2$s FE"
+  },
+  "gui.singulo.construction.workers": {
+    "source": "Workers",
+    "translation": "工人"
+  },
+  "gui.singulo.construction_scanner.area": {
+    "source": "Selection",
+    "translation": "选区"
+  },
+  "gui.singulo.construction_scanner.back": {
+    "source": "Back",
+    "translation": "返回"
+  },
+  "gui.singulo.construction_scanner.blocks": {
+    "source": "%s blocks",
+    "translation": "%s 个方块"
+  },
+  "gui.singulo.construction_scanner.busy": {
+    "source": "In use",
+    "translation": "他人使用中"
+  },
+  "gui.singulo.construction_scanner.cancel": {
+    "source": "Stop",
+    "translation": "中断"
+  },
+  "gui.singulo.construction_scanner.cancel_hint": {
+    "source": "Stop scanning and keep both the selection and the previous build.",
+    "translation": "中断扫描，保留选区和原有记录。"
+  },
+  "gui.singulo.construction_scanner.card_hint": {
+    "source": "Insert a blueprint here. Shift-click to move it in or out.",
+    "translation": "将蓝图放入此槽。按住 Shift 点击可放入或取出。"
+  },
+  "gui.singulo.construction_scanner.compare_hint": {
+    "source": "Switch between the selection and the previous build to compare them. Scanning always uses the selection.",
+    "translation": "切换查看选区和之前的记录进行比较。无论显示哪一项，扫描的都是选区。"
+  },
+  "gui.singulo.construction_scanner.controller_layer": {
+    "source": "The gold square marks the controller. Click the layer number to return to its layer.",
+    "translation": "金色方格表示控制器的位置。点击层数可回到控制器所在层。"
+  },
+  "gui.singulo.construction_scanner.design_title": {
+    "source": "Machine Blueprint",
+    "translation": "机器蓝图"
+  },
+  "gui.singulo.construction_scanner.dimensions": {
+    "source": "Overall size · Width × Height × Depth",
+    "translation": "外部尺寸 · 宽 × 高 × 深"
+  },
+  "gui.singulo.construction_scanner.empty": {
+    "source": "No blueprint",
+    "translation": "无蓝图"
+  },
+  "gui.singulo.construction_scanner.fixed": {
+    "source": "Fixed size",
+    "translation": "固定尺寸"
+  },
+  "gui.singulo.construction_scanner.follow_hint": {
+    "source": "Click the layer number during a scan to follow the current layer automatically.",
+    "translation": "扫描时点击层数即可自动跟随正在扫描的层。"
+  },
+  "gui.singulo.construction_scanner.height": {
+    "source": "Height %s",
+    "translation": "高度 %s"
+  },
+  "gui.singulo.construction_scanner.layer": {
+    "source": "Layer %s/%s",
+    "translation": "第%s层 / %s"
+  },
+  "gui.singulo.construction_scanner.layer_hint": {
+    "source": "Use the up and down arrows or scroll to change layers. North is at the top of the preview.",
+    "translation": "用上下箭头或滚轮切换层。预览图上方为北。"
+  },
+  "gui.singulo.construction_scanner.manual_hint": {
+    "source": "Saved on the blueprint. Finish this cell by hand when rebuilding.",
+    "translation": "会记录在蓝图上。重建时请手动完成此格。"
+  },
+  "gui.singulo.construction_scanner.materials": {
+    "source": "Materials × %s",
+    "translation": "所需部件 %s 个"
+  },
+  "gui.singulo.construction_scanner.offhand": {
+    "source": "Offhand",
+    "translation": "副手"
+  },
+  "gui.singulo.construction_scanner.pick_controller": {
+    "source": "Pick a controller",
+    "translation": "选择控制器"
+  },
+  "gui.singulo.construction_scanner.pick_hint": {
+    "source": "Click a controller with a gold outline in your inventory to design a machine. Creating a plan uses no controllers or materials.",
+    "translation": "点击物品栏中带金色边框的控制器即可设计机器。设计时不会消耗控制器或材料。"
+  },
+  "gui.singulo.construction_scanner.position": {
+    "source": "Check position",
+    "translation": "检查安装位置"
+  },
+  "gui.singulo.construction_scanner.ready": {
+    "source": "Ready",
+    "translation": "可扫描"
+  },
+  "gui.singulo.construction_scanner.running": {
+    "source": "Scanning",
+    "translation": "扫描中"
+  },
+  "gui.singulo.construction_scanner.running_hint": {
+    "source": "Stay within 8 blocks. You can close this screen and retrieve the blueprint when the scan finishes or stops.",
+    "translation": "在 8 格内关闭界面仍会继续扫描。完成或停止后可取出蓝图。"
+  },
+  "gui.singulo.construction_scanner.saved": {
+    "source": "Saved",
+    "translation": "已记录"
+  },
+  "gui.singulo.construction_scanner.select": {
+    "source": "Select area",
+    "translation": "选择范围"
+  },
+  "gui.singulo.construction_scanner.side": {
+    "source": "Side %s",
+    "translation": "边长 %s"
+  },
+  "gui.singulo.construction_scanner.size_hint": {
+    "source": "Use − and + to adjust by one block. The arrows at the ends jump to the minimum and maximum.",
+    "translation": "用 − 和 + 每次调整一格。两端的箭头可直接切换至最小值或最大值。"
+  },
+  "gui.singulo.construction_scanner.start": {
+    "source": "Start scan",
+    "translation": "开始扫描"
+  },
+  "gui.singulo.construction_scanner.start_hint": {
+    "source": "The on-screen energy estimate includes air. Only completed layers use power. A successful scan replaces the previous build on this blueprint.",
+    "translation": "界面显示的预计能耗包含空气。每扫描完一层才扣除该层的能量。扫描成功后会覆盖这张蓝图上的原有记录。"
+  },
+  "gui.singulo.construction_scanner.write": {
+    "source": "Create plan",
+    "translation": "生成蓝图"
+  },
+  "gui.singulo.construction_scanner.write_hint": {
+    "source": "Set the machine and its size on the selected blueprint. Your saved build and selected area stay intact.",
+    "translation": "在选中的蓝图上设置机器类型和尺寸。已记录的建筑和选区都会保留。"
+  },
+  "gui.singulo.device.strange.linked": {
+    "source": "Connected to an accelerator with %s blocks per side",
+    "translation": "已连接边长为 %s 格的加速器"
+  },
+  "gui.singulo.device.strange.progress": {
+    "source": "%s / %s runs toward one Strange Matter block",
+    "translation": "回收 1 个奇异夸克物质块的加工进度 %s / %s"
+  },
+  "gui.singulo.device.strange.reserve": {
+    "source": "Only one collector counts each run. The others serve as backups.",
+    "translation": "每次加工只由一台回收机计数，其他回收机作为备用。"
+  },
+  "gui.singulo.device.strange.unlinked": {
+    "source": "Not connected. Place the collector against the outside of a complete accelerator ring.",
+    "translation": "未连接。请紧贴完整的加速器环外侧放置回收机。"
+  },
+  "guide.singulo.androids.construction.body": {
+    "source": "1. Place the Construction Station facing you. Leave the first block behind it for scaffolding. The structure starts at the second block. Leave space for scaffolding around it too.\n2. A new blueprint is blank. Use a Blueprint Table for machines or a Construction Scanner for your own builds.\nInsert a blueprint at the table and select a gold-bordered controller in your inventory. A held controller is selected automatically.\nAdjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Other machines have fixed sizes.\nPress Create plan, then take the blueprint out. You keep the controller. To restore a previous scan, right-click in the air with no area selected.\nSneak-right-click opposite corners to mark a build up to 32 blocks per side. Repeat to move the second corner or sneak-use in the air to cancel.\nTo mark a device as a corner, empty your main hand and sneak-right-click with the blueprint in your offhand.\nPlace the scanner outside the area, within 2 blocks of its nearest cell in a straight line, including height. It records all block types without copying inventories or stored energy.\nInsert the marked blueprint into the scanner, preview each layer and press Start scan. Take the blueprint out after the scan finishes or stops.\nThe scanner holds at least 500,000 FE. Higher scan costs increase its capacity. By default, scanning costs 10 FE per cell including air and takes 0.5 seconds per layer. Check the estimate on screen. Only completed layers use power. Stay within 8 blocks even if you close the screen. Interruption keeps the selection and previous build.\nGuards place complete doors and beds, torches and redstone dust. Double slabs use two slabs. Enclose the bottom and perimeter of connected water sources and waterlogged blocks. Guards place the parts first, then add water from buckets and return empty buckets. Enclose each lava source separately. Finish gold cells by hand.\nWith a saved build selected, sneak-use in the air to rotate it 90° at a time.\n3. Supply power and insert the blueprint to preview the site. Before starting, use the arrows to move the site left or right one block at a time. Guards use parts in the station first, then take parts directly from adjacent storage.\nClear is on by default. Check the setting and removal count before starting. It removes terrain and existing building blocks inside the structure, including spaces meant to stay empty. Shift-click Clear to dig out the one-block perimeter, two layers above the roof and the shaft to the right of the station from the base to two blocks above the roof. Click Dig again to turn it off.\nGuards set up scaffolding and clear one layer at a time from the top down. Recovered blocks go to adjacent storage first, then to the station. Guards recover standard structural parts, Accelerator Tubes and Focusing Magnets. Cooling Tower and Accelerator Controllers must be empty, idle and at their default settings. Matching blocks, containers, other machines and special parts such as ports remain in place. Guards remove the temporary floor before building.\n4. Use − and + before starting or while paused. By default, you can assign 1 to 24 guards within 16 blocks along each axis. Enable work on your guards. Use Auto to call idle guards or Select to choose by name, then press Start. Each placement or removal costs 200 FE by default. Drones airlift parts for the current upper level, excluding parts already placed or carried by guards. The default is up to 256 items across all types for 1,000 FE per trip. Extra parts follow on later trips. If airlift is disabled, guards carry the materials.\n5. Press Pause to have guards return materials at the pickup point. If storage is full, they wait for space. After they return, you can change the crew and press Resume. To remove the blueprint, press Cancel and wait for the guards to leave. Placed blocks remain.\nCanceling a build or unassigning a guard returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.",
+    "translation": "1. 放置建造站，让正面朝向自己。正后方第一格留给脚手架，结构从第二格开始。结构外围也要留出搭设脚手架的空间。\n2. 新蓝图为空白。用蓝图台登记机器，用建筑扫描仪记录自建建筑。\n将蓝图放入蓝图台，选择物品栏中带金框的控制器。手持的控制器会自动选中。\n冷却塔高度可在 7～15 格之间调整，加速器边长可在 8～32 格之间调整，每次 1 格。其他机器尺寸固定。\n点击“生成蓝图”后取出蓝图。控制器不会消耗。未选定区域时，在空中右击可恢复之前的扫描记录。\n潜行右击对角的两个方块，选定建筑范围。每边最多 32 格。再次潜行右击可更改第二个角，潜行并在空中使用可取消选择。\n要将设备设为角点，请主手留空，副手持蓝图潜行右击。\n扫描仪必须放在选区外，到选区内最近一格的直线距离（含高度差）不得超过 2 格。可以记录所有种类的方块，不会复制库存和储能。\n将标记好的蓝图放入扫描仪，逐层预览后点击“开始扫描”。完成或停止后可取出蓝图。\n储能容量至少为 500,000 FE，随扫描单价提高而增加。默认设置下，每格消耗 10 FE，含空气，每层用时 0.5 秒。界面会显示预计能耗，仅扫描完的层耗电。关闭界面后请留在 8 格内。中断后保留选区与旧记录。\n护卫可放置完整的门和床、火把及红石粉。双层台阶需两个台阶。将相连的水源与含水方块的底部和外圈封好，备好水桶。护卫先放建材再注水，空桶会归还。每个熔岩源需单独围住。金色格需手动完成。\n选中已记录的建筑后，潜行并在空中使用可将建筑旋转 90°。\n3. 接通电源并插入蓝图以预览位置。开工前可用左右箭头调整建造位置，每次移动一格。护卫先使用建造站内的部件，不足时直接从相邻仓库取用。\n默认开启“清场”。开工前请检查此选项及待拆除数量。清场会拆除建筑范围内的地形和已有建材，包括设计中应留空的位置。按住 Shift 点击“清场”可启用“挖掘”，范围还包括外围一格、顶部上方两层和建造站右侧光梯井一列（从底层到顶部上方两格）。再次点击即可关闭。\n护卫从上往下逐层搭设脚手架并拆除方块。回收的方块优先存入相邻的储存容器，放不下的再存入建造站。护卫会回收普通结构部件、加速管和聚焦磁体。冷却塔控制器和加速器控制器仅在内部为空、未运行且采用默认设置时才会回收。符合设计的方块、容器、其他机器和端口等特殊部件会保留。护卫撤去临时地板后开始建造。\n4. 开工前或暂停时，用 − 和 + 调整护卫数量。默认可指派各轴方向 16 格内的 1 至 24 个护卫。允许己方护卫作业后，用“自动”召集空闲护卫，或按“选择”并点击名字选出护卫，然后按“开始建造”。默认每次放置或拆除消耗 200 FE。无人机向上层空运缺少的部件，默认每趟各类部件合计最多 256 个，消耗 1,000 FE。剩余部件由后续航次运送。禁用空运时由护卫搬运。\n5. 按“暂停”后，护卫会在取料口归还材料，存放空间已满时会等待空位。归还后可以换人，按“继续”恢复施工。按“取消”并等待护卫撤离后即可取出蓝图。已放置的方块会保留。\n取消建造或解除护卫的任务时，材料会先退回原储存处，放不下的再存入建造站。剩余材料会暂存，等所有者的物品栏有空位时自动归还。"
+  },
+  "guide.singulo.androids.construction.title": {
+    "source": "Building with androids",
+    "translation": "让仿生人建造"
+  },
+  "howto.singulo.blueprint_table": {
+    "source": "Made in: Crafting Table (stage 3)",
+    "translation": "制作：工作台（阶段3）"
+  },
+  "howto.singulo.construction_blueprint": {
+    "source": "Made in: Crafting Table (stage 3)",
+    "translation": "制作：工作台（阶段3）"
+  },
+  "howto.singulo.construction_scanner": {
+    "source": "Made in: Crafting Table (stage 3)",
+    "translation": "制作：工作台（阶段3）"
+  },
+  "howto.singulo.construction_station": {
+    "source": "Made in: Crafting Table (stage 3)",
+    "translation": "制作：工作台（阶段3）"
+  },
+  "howto.singulo.strange_matter_collector": {
+    "source": "Made in: Crafting Table (stage 4)",
+    "translation": "制作：工作台（阶段4）"
+  },
+  "item.singulo.construction_blueprint": {
+    "source": "Construction Blueprint",
+    "translation": "建造蓝图"
+  },
+  "item.singulo.empty_construction_blueprint": {
+    "source": "Blank Blueprint",
+    "translation": "空白蓝图"
+  },
+  "message.singulo.accelerator_controller_exists": {
+    "source": "Use only one accelerator controller per ring, inside or out.",
+    "translation": "每个环内外合计只能连接一台加速器控制器。"
+  },
+  "message.singulo.construction.busy": {
+    "source": "The scanner is busy with another build.",
+    "translation": "正在扫描另一座建筑。"
+  },
+  "message.singulo.construction.cancel_corner": {
+    "source": "Selection canceled.",
+    "translation": "已取消选区。"
+  },
+  "message.singulo.construction.captured": {
+    "source": "Saved a build %s wide, %s high and %s deep (%s blocks).",
+    "translation": "已记录建筑，宽 %s × 高 %s × 深 %s，共 %s 个方块。"
+  },
+  "message.singulo.construction.corner": {
+    "source": "First corner set at (%s, %s, %s). Sneak-right-click the opposite corner.",
+    "translation": "已选择第一个角（%s, %s, %s）。请潜行右击对角的方块。"
+  },
+  "message.singulo.construction.data_limit": {
+    "source": "Blueprint data limit reached. Scan a smaller section.",
+    "translation": "蓝图数据超出容量。请分区扫描。"
+  },
+  "message.singulo.construction.designed": {
+    "source": "Created a blueprint for %s.",
+    "translation": "已生成%s的蓝图。"
+  },
+  "message.singulo.construction.dimension": {
+    "source": "Select both corners in the same dimension.",
+    "translation": "请在同一维度选择两个角。"
+  },
+  "message.singulo.construction.empty": {
+    "source": "There are no blocks to save in this area.",
+    "translation": "范围内没有可记录的方块。"
+  },
+  "message.singulo.construction.interrupted": {
+    "source": "Scan interrupted. Your selection and previous build are safe. Try again with the same blueprint.",
+    "translation": "扫描中断。选区和之前的记录已保留，可用同一张蓝图重试。"
+  },
+  "message.singulo.construction.large": {
+    "source": "Limit the width, height and depth to %s blocks each.",
+    "translation": "宽、高、深均不能超过 %s 格。"
+  },
+  "message.singulo.construction.locked": {
+    "source": "Only the owner can use this Construction Station.",
+    "translation": "只有所有者才能使用此建造站。"
+  },
+  "message.singulo.construction.rotate": {
+    "source": "Rotation set to %s°.",
+    "translation": "旋转角度已设为 %s°。"
+  },
+  "message.singulo.construction.scan_power": {
+    "source": "Scan cost %s FE · Stored %s FE",
+    "translation": "扫描需 %s FE · 已储存 %s FE"
+  },
+  "message.singulo.construction.scanner_hint": {
+    "source": "Sneak-right-click opposite corners with a blueprint, insert it here and press Start scan.",
+    "translation": "用蓝图潜行右击两个对角点，将其放入扫描仪并点击“开始扫描”。"
+  },
+  "message.singulo.construction.scanner_position": {
+    "source": "Place the scanner outside the selected area, within 2 blocks of the nearest block in it.",
+    "translation": "请将扫描仪放在选区外，与选区内最近一格的距离不能超过 2 格。"
+  },
+  "message.singulo.construction.scanning": {
+    "source": "Scanning. Stay within 8 blocks of the scanner.",
+    "translation": "扫描中。请留在扫描仪的 8 格范围内。"
+  },
+  "message.singulo.construction.selected": {
+    "source": "Area selected (%s×%s×%s). Insert the blueprint into a Construction Scanner within 2 blocks outside the area.",
+    "translation": "已选定区域（%s×%s×%s）。将蓝图放入选区外 2 格以内的建筑扫描仪。"
+  },
+  "message.singulo.construction.unloaded": {
+    "source": "The chunk at (%s, %s, %s) is not loaded. Move closer and try again.",
+    "translation": "（%s, %s, %s）所在的区块尚未加载。请靠近后重试。"
+  },
+  "message.singulo.construction.unsupported": {
+    "source": "Cannot save %s at (%s, %s, %s).",
+    "translation": "无法记录 %s（%s, %s, %s）。"
+  },
+  "subtitles.singulo.blueprint_table.write": {
+    "source": "Blueprint written",
+    "translation": "蓝图写入完成"
+  },
+  "summary.singulo.accelerator_controller": {
+    "source": "Place one per ring, inside or out.",
+    "translation": "每个环内外合计只能放一台。"
+  },
+  "summary.singulo.blueprint_table": {
+    "source": "Save the machine type and size on a blueprint.",
+    "translation": "将机器类型和尺寸记录到蓝图中。"
+  },
+  "summary.singulo.construction_blueprint": {
+    "source": "Select a machine or save your own build.",
+    "translation": "选择设备或记录自己的建筑。"
+  },
+  "summary.singulo.construction_scaffold": {
+    "source": "A temporary floor of light for construction.",
+    "translation": "施工期间出现的光之地板。"
+  },
+  "summary.singulo.construction_scanner": {
+    "source": "Place within 2 blocks outside the area to record all block types.",
+    "translation": "放在选区外 2 格以内，可记录所有种类的方块。"
+  },
+  "summary.singulo.construction_station": {
+    "source": "Android guards build machines or recreate saved structures.",
+    "translation": "护卫仿生人会组装设备或重建已记录的建筑。"
+  },
+  "summary.singulo.strange_matter": {
+    "source": "Shell material from a collector or strangelets.",
+    "translation": "来自回收机或奇异子的简并物质壳材料。"
+  },
+  "summary.singulo.strange_matter_collector": {
+    "source": "Collects one Strange Matter block every 8 accelerator runs.",
+    "translation": "加速器每加工 8 次回收 1 个奇异夸克物质块。"
+  },
+  "tooltip.singulo.construction.controller_hint": {
+    "source": "Insert at a Blueprint Table and select a controller from your inventory to save a machine design.",
+    "translation": "放入蓝图台，选择物品栏中的控制器来登记机器。"
+  },
+  "tooltip.singulo.construction.endpoint_hint": {
+    "source": "To mark a device as a corner, empty your main hand and sneak-right-click with the blueprint in your offhand.",
+    "translation": "要将设备设为角点，请主手留空，副手持蓝图潜行右击。"
+  },
+  "tooltip.singulo.construction.hint": {
+    "source": "Insert into a Construction Station to preview the site.",
+    "translation": "放入建造站可预览工地。"
+  },
+  "tooltip.singulo.construction.record_hint": {
+    "source": "Sneak-right-click opposite corners, then insert into a Construction Scanner. Up to 32 blocks per side.",
+    "translation": "潜行右击两个对角点，再放入建筑扫描仪记录。每边最多 32 格。"
+  },
+  "tooltip.singulo.construction.record_info": {
+    "source": "%s blocks · Rotation %s°",
+    "translation": "%s 个方块 · 旋转 %s°"
+  },
+  "tooltip.singulo.construction.recorded": {
+    "source": "Saved build %s×%s×%s",
+    "translation": "已记录的建筑 %s×%s×%s"
+  },
+  "tooltip.singulo.construction.restore_hint": {
+    "source": "Right-click in the air to restore the previous build.",
+    "translation": "在空中右击可恢复之前的建筑记录。"
+  },
+  "tooltip.singulo.construction.rotate_hint": {
+    "source": "Sneak-use in the air to rotate 90°.",
+    "translation": "潜行时对空使用可旋转 90°。"
+  },
+  "tooltip.singulo.construction.scan_hint": {
+    "source": "Insert into a Construction Scanner and press Start scan. Sneak-right-click to move the second corner or sneak-use in the air to cancel.",
+    "translation": "放入建筑扫描仪并点击“开始扫描”。潜行右击可移动终点，潜行时对空使用可取消。"
+  },
+  "tooltip.singulo.construction.select_hint": {
+    "source": "Sneak-right-click the opposite corner. Sneak-use in the air to cancel the selection.",
+    "translation": "潜行右击对角的方块。潜行并在空中使用可取消选区。"
+  },
+  "uses.singulo.gravity_lift": {
+    "source": "Used in: Construction Station",
+    "translation": "用于：建造站"
   }
 }

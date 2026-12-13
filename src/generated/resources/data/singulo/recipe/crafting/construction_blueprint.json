@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "G",
+    "E",
+    "B"
+  ],
+  "key": {
+    "G": "#c:glass_blocks/colorless",
+    "E": "singulo:entangled_element",
+    "B": "singulo:blank_data_card"
+  },
+  "result": {
+    "id": "singulo:construction_blueprint",
+    "count": 1
+  }
+}

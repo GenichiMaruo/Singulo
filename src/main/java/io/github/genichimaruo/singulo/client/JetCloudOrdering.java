@@ -6,10 +6,11 @@ public interface JetCloudOrdering {
 
     static void beginCloudFrame() {
         GlowDepth.resetCloudDepth();
+        WeaponTransparency.beginCloudFrame();
     }
 
     static void drawCloudPass(com.mojang.blaze3d.pipeline.RenderTarget target, Runnable draw) {
-        GlowDepth.captureCloudDraw(target, draw);
+        GlowDepth.captureCloudDraw(target, () -> WeaponTransparency.aroundClouds(target, draw));
     }
 
     /** The main pass may consume the draw, otherwise the vanilla cloud pass still does. */

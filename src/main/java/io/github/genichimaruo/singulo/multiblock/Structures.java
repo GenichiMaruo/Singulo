@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,7 +24,7 @@ public final class Structures {
 
     /**
      * 粒子加速器: 加速管と収束磁石で作る、水平な正方形のリング（一辺8〜32）。
-     * 曲がり角の4つは収束磁石で、収束磁石はリング全体の1/4以上。コントローラはリングに接して置く。
+     * 曲がり角の4つは収束磁石で、収束磁石はリング全体の1/4以上。コントローラは内外合わせて1台。
      *
      * @return リングの一辺。形成できなければ 0
      */
@@ -39,30 +40,112 @@ public final class Structures {
         return ring == null ? null : ring.direction();
     }
 
-    record Ring(Direction direction, int side) {}
+    public record Ring(Direction direction, int side, BoundingBox bounds) {}
 
     @Nullable
-    static Ring inspectRing(Level level, BlockPos controller, boolean refreshTracks) {
+    public static Ring inspectRing(Level level, BlockPos controller, boolean refreshTracks) {
         Ring first = null;
         for (Direction dir : Direction.Plane.HORIZONTAL) {
             BlockPos start = controller.relative(dir);
             if (!level.isLoaded(start)) continue;
             BlockState state = level.getBlockState(start);
-            int side;
+            BoundingBox bounds;
             if (refreshTracks && level instanceof ServerLevel server && state.getBlock() instanceof AcceleratorPartBlock) {
                 // Also repair disconnected tracks and old saves, even after finding the working ring.
-                side = AcceleratorPartBlock.refreshAndFindSide(server, start);
+                bounds = AcceleratorPartBlock.refreshAndFindBounds(server, start);
             } else if (first == null && isRingBlock(state)) {
-                side = ringFrom(level, start);
+                bounds = ringBounds(level, start);
             } else {
                 continue;
             }
-            if (first == null && side > 0 && isRingBlock(state)) {
-                first = new Ring(dir, side);
+            if (first == null && bounds != null && isRingBlock(state) && !hasOtherController(level, bounds, controller)) {
+                first = new Ring(dir, bounds.getXSpan(), bounds);
                 if (!refreshTracks) return first;
             }
         }
         return first;
+    }
+
+    /** 同じ高さでリングの外側に面する4辺。角の斜め隣は接していない。 */
+    public static void forEachOuter(BoundingBox bounds, Consumer<BlockPos> visit) {
+        int y = bounds.minY();
+        for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
+            visit.accept(new BlockPos(x, y, bounds.minZ() - 1));
+            visit.accept(new BlockPos(x, y, bounds.maxZ() + 1));
+        }
+        for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
+            visit.accept(new BlockPos(bounds.minX() - 1, y, z));
+            visit.accept(new BlockPos(bounds.maxX() + 1, y, z));
+        }
+    }
+
+    /** 内側の四隅では同じ1台が2本の辺に接する。座標は一度だけ調べる。 */
+    private static List<BlockPos> otherControllers(Level level, BoundingBox bounds, BlockPos self) {
+        var block = Blueprints.controllerBlock(Blueprints.Kind.PARTICLE_ACCELERATOR);
+        var result = new ArrayList<BlockPos>();
+        Consumer<BlockPos> check = p -> {
+            if (!p.equals(self) && level.isLoaded(p) && level.getBlockState(p).is(block)) result.add(p);
+        };
+        forEachOuter(bounds, check);
+        int y = bounds.minY();
+        for (int x = bounds.minX() + 1; x < bounds.maxX(); x++) {
+            check.accept(new BlockPos(x, y, bounds.minZ() + 1));
+            check.accept(new BlockPos(x, y, bounds.maxZ() - 1));
+        }
+        for (int z = bounds.minZ() + 2; z < bounds.maxZ() - 1; z++) {
+            check.accept(new BlockPos(bounds.minX() + 1, y, z));
+            check.accept(new BlockPos(bounds.maxX() - 1, y, z));
+        }
+        return result;
+    }
+
+    /** 解体中の未形成な区間もたどる。境界の先を確認できない場合は撤去を許可しない。 */
+    @Nullable
+    public static Set<BlockPos> trackControllers(Level level, BlockPos start) {
+        var parts = connectedParts(level, start);
+        if (parts == null) return null;
+        var controllers = new HashSet<BlockPos>();
+        var block = Blueprints.controllerBlock(Blueprints.Kind.PARTICLE_ACCELERATOR);
+        for (var p : parts) {
+            for (var side : Direction.Plane.HORIZONTAL) {
+                var neighbor = p.relative(side);
+                if (level.getBlockState(neighbor).is(block)) controllers.add(neighbor);
+            }
+        }
+        return controllers;
+    }
+
+    private static boolean hasOtherController(Level level, BoundingBox bounds, BlockPos self) {
+        return !otherControllers(level, bounds, self).isEmpty();
+    }
+
+    /** 設置前の空きマスから、隣接するすべてのリングを確認する。 */
+    public static boolean controllerConflict(Level level, BlockPos pos) {
+        for (var side : Direction.Plane.HORIZONTAL) {
+            var bounds = ringBounds(level, pos.relative(side));
+            if (bounds != null && hasOtherController(level, bounds, pos)) return true;
+        }
+        return false;
+    }
+
+    /** コマンド等で直接追加・撤去されても、既存の制御装置は次の稼働判定で再確認する。 */
+    static void controllerChanged(ServerLevel level, BlockPos pos) {
+        for (var side : Direction.Plane.HORIZONTAL) {
+            var bounds = ringBounds(level, pos.relative(side));
+            if (bounds != null) invalidateControllers(level, bounds, pos);
+        }
+    }
+
+    /** 既に外した1マスも出発点として含め、切断前の輪に接していた制御装置を探す。 */
+    static void trackRemoved(ServerLevel level, BlockPos pos) {
+        var parts = connectedParts(level, pos);
+        if (parts != null) invalidateControllers(level, BoundingBox.encapsulatingPositions(parts).orElseThrow(), pos);
+    }
+
+    private static void invalidateControllers(ServerLevel level, BoundingBox bounds, BlockPos changed) {
+        for (var p : otherControllers(level, bounds, changed)) {
+            if (level.getBlockEntity(p) instanceof AcceleratorControllerBlockEntity machine) machine.invalidateRing();
+        }
     }
 
     /** 加速器のコントローラの左右にある搬入出ポート。 */
@@ -77,7 +160,18 @@ public final class Structures {
         return out;
     }
 
-    static int ringFrom(Level level, BlockPos start) {
+    /** 軌道の形だけを検査。制御装置がない場合や、複数接続で停止中の輪でも境界を返す。 */
+    @Nullable
+    public static BoundingBox ringBounds(Level level, BlockPos start) {
+        if (!level.isLoaded(start) || !isRingBlock(level.getBlockState(start))) return null;
+        var ring = connectedParts(level, start);
+        if (ring == null) return null;
+        var bounds = BoundingBox.encapsulatingPositions(ring).orElseThrow();
+        return ringSide(level, ring, bounds) > 0 ? bounds : null;
+    }
+
+    @Nullable
+    private static Set<BlockPos> connectedParts(Level level, BlockPos start) {
         int limit = 4 * (RING_MAX_SIDE - 1);
         Set<BlockPos> ring = new HashSet<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
@@ -88,18 +182,18 @@ public final class Structures {
             for (Direction dir : Direction.Plane.HORIZONTAL) {
                 BlockPos n = p.relative(dir);
                 if (!level.hasChunkAt(n)) {
-                    return 0;
+                    return null;
                 }
                 if (!ring.contains(n) && isRingBlock(level.getBlockState(n))) {
                     if (ring.size() >= limit) {
-                        return 0;
+                        return null;
                     }
                     ring.add(n);
                     queue.add(n);
                 }
             }
         }
-        return ringSide(level, ring, BoundingBox.encapsulatingPositions(ring).orElseThrow());
+        return ring;
     }
 
     static int ringSide(Level level, Set<BlockPos> ring, BoundingBox bounds) {

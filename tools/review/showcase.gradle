@@ -1,5 +1,5 @@
-// 0.27.0 showcase world (the additions placed and running). Run GameTests first for 26.1.2 superflat settings.
-// This creates run/saves/Singulo-0.27.0-Showcase. Existing worlds are not reseeded.
+// 0.28.0 showcase world (the additions placed and running). Run GameTests first for 26.1.2 superflat settings.
+// This creates run/saves/Singulo-0.28.0-Showcase. Existing worlds are not reseeded.
 //
 //   Build it without opening the game (a dedicated server builds it for the dev player "Dev", saves and stops):
 //     gradlew --no-configuration-cache -I tools/review/showcase.gradle runServer -PserverDir=build/showcase-server
@@ -10,46 +10,47 @@ allprojects {
         if (!plugins.hasPlugin('net.neoforged.moddev')) return
         def runDir = file('run')
         def savesDir = new File(runDir, 'saves')
-        def worldName = 'Singulo-0.27.0-Showcase'
+        def worldName = 'Singulo-0.28.0-Showcase'
+        def world = new File(savesDir, worldName)
         sourceSets.main.java.srcDir(file('tools/review/showcase-src'))
-        def seedWorld = {
-            def world = new File(savesDir, worldName)
-            if (!new File(world, 'level.dat').isFile()) {
-                def seed = file('build/gametest/gametestserver/gametestworld')
-                def metadata = new File(seed, 'level.dat')
-                def settings = 'data/minecraft/world_gen_settings.dat'
-                if (!metadata.isFile() || !new File(seed, settings).isFile()) {
-                    throw new GradleException('Run GameTests first to create 26.1.2 superflat world metadata')
+        def seedWorld = tasks.register('seedShowcaseWorld') {
+            doLast {
+                if (!new File(world, 'level.dat').isFile()) {
+                    def seed = file('build/gametest/gametestserver/gametestworld')
+                    def metadata = new File(seed, 'level.dat')
+                    def settings = 'data/minecraft/world_gen_settings.dat'
+                    if (!metadata.isFile() || !new File(seed, settings).isFile()) {
+                        throw new GradleException('Run GameTests first to create 26.1.2 superflat world metadata')
+                    }
+                    project.copy { from seed; include 'level.dat', settings; into world }
                 }
-                project.copy { from seed; include 'level.dat', settings; into world }
             }
         }
         neoForge.runs.client {
-            systemProperty 'singulo.showcase', 'true'
+            systemProperty 'singulo.showcase.world', world.absolutePath
             programArgument '--quickPlaySingleplayer'
             programArgument worldName
         }
         neoForge.runs.server {
-            systemProperty 'singulo.showcase', 'true'
+            systemProperty 'singulo.showcase.world', world.absolutePath
             systemProperty 'singulo.showcase.build', 'true'
-            programArgument '--nogui'
             programArgument '--universe'
             programArgument savesDir.absolutePath
             programArgument '--world'
             programArgument worldName
         }
-        tasks.named('runClient').configure { doFirst { seedWorld() } }
+        tasks.named('runClient').configure { dependsOn(seedWorld) }
         tasks.named('runServer').configure {
+            dependsOn(seedWorld)
             doFirst {
                 if (!project.hasProperty('serverDir')) {
                     throw new GradleException('Pass -PserverDir=build/showcase-server (keeps the server files out of run/)')
                 }
-                seedWorld()
                 def dir = file(project.property('serverDir'))
                 dir.mkdirs()
                 new File(dir, 'eula.txt').text = 'eula=true\n'
                 def props = new File(dir, 'server.properties')
-                if (!props.isFile()) props.text = 'online-mode=false\nserver-port=25599\nspawn-protection=0\nmax-players=1\n'
+                if (!props.isFile()) props.text = 'online-mode=false\nserver-ip=127.0.0.1\nserver-port=25599\nspawn-protection=0\nmax-players=1\n'
             }
         }
     }

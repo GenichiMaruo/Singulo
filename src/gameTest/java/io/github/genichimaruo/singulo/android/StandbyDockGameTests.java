@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.android;
 
+import io.github.genichimaruo.singulo.test.harness.TestBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
@@ -88,7 +89,7 @@ public final class StandbyDockGameTests {
         h.assertTrue(a.getUUID().equals(dock.linked()) && abs.equals(a.standbyDock()), "The dock did not link the owner's guard");
         for (int i = 0; i < 50; i++) dock.energy().receiveEnergy(StandbyDockBlockEntity.MAX_INTAKE, false);
         int startCharge = a.charge();
-        player.snapTo(abs.getX() + 6.5, abs.getY() + 1, abs.getZ() + 6.5);
+        player.snapTo(abs.getX() + 2.5, abs.getY() + 1, abs.getZ() + 2.5);
 
         CompoundTag saved = dock.saveWithFullMetadata(h.getLevel().registryAccess());
         BlockEntity loaded = BlockEntity.loadStatic(abs, h.getBlockState(dockAt), saved, h.getLevel().registryAccess());
@@ -107,6 +108,37 @@ public final class StandbyDockGameTests {
                     "The guard does not face the dock's way: " + a.getYRot());
             h.assertTrue(a.charge() > startCharge, "The dock did not charge the guard");
         });
+    }
+
+    /** 夜の持ち場では立ったまま眠るが、有効な待機ドックに紐づいたら夜明けを待たずに起きて充電する。 */
+    @GameTest(template = "empty", batch = "standby_dock_night", timeoutTicks = 400)
+    public static void sleepingGuardWakesForLinkedStandbyDock(GameTestHelper h) {
+        var level = h.getLevel();
+        var clock = level.dimensionType().defaultClock().orElseThrow();
+        var manager = level.getServer().clockManager();
+        long previous = level.getDefaultClockTime();
+        TestScope.of(h).defer(() -> {
+            manager.setTotalTicks(clock, previous);
+            level.updateSkyBrightness();
+        });
+        manager.setTotalTicks(clock, 18_600);
+        level.updateSkyBrightness();
+        BlockPos at = new BlockPos(5, 1, 5);
+        UUID owner = new UUID(0xD0C, h.absolutePos(at).asLong());
+        RuinAndroid a = guard(h, owner, new BlockPos(1, 1, 1));
+        int initial = a.charge();
+        h.setBlock(at, SinguloBlocks.STANDBY_DOCK.get());
+        StandbyDockBlockEntity dock = TestBlocks.get(h, at);
+        dock.energy().receiveEnergy(StandbyDockBlockEntity.MAX_INTAKE, false);
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(!level.isBrightOutside() && a.napping(), "The unlinked guard did not nap at night"))
+                .thenExecute(() -> {
+                    dock.link(a.getUUID());
+                    a.setStandbyDock(dock.getBlockPos());
+                })
+                .thenWaitUntil(() -> h.assertTrue(!level.isBrightOutside() && !a.napping() && dock.occupied() && a.charge() > initial,
+                        "The linked guard did not wake and charge at night: " + a.position() + ", napping=" + a.napping()))
+                .thenSucceed();
     }
 
     /** ほかの人の護衛とは紐づかない。観戦者は使えない。スニークで外れ、ドックを壊しても外れ、ほかの体と紐づけ直されたドックはアンドロイドが手放す。 */

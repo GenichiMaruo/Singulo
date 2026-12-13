@@ -77,6 +77,7 @@ public final class SinguloCapabilities {
         event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.COSMIC_MUON_COLLECTOR.get(), (be, side) -> be.transferItems());
         event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.ANDROID_UPGRADE_BENCH.get(), (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.ANDROID_UPGRADE_BENCH.get(), (be, side) -> be.automationItems());
+        event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.STRANGE_MATTER_COLLECTOR.get(), (be, side) -> be.transferItems());
         catalystDevice(event, SinguloBlockEntities.WORLDLINE_ANCHOR.get());
         catalystDevice(event, SinguloBlockEntities.INERTIAL_STABILIZER.get());
         catalystDevice(event, SinguloBlockEntities.QUANTUM_HEAT_ENGINE.get());
@@ -124,6 +125,9 @@ public final class SinguloCapabilities {
                 (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.Fluid.BLOCK, SinguloBlockEntities.CONTAINMENT_TANK.get(),
                 (be, side) -> be.tank());
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.CONSTRUCTION_SCANNER.get(), (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.CONSTRUCTION_STATION.get(), (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.CONSTRUCTION_STATION.get(), (be, side) -> be.transferItems());
         event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.WORMHOLE_GENERATOR.get(),
                 (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.WORMHOLE_GENERATOR.get(), (be, side) -> be.transferItems());

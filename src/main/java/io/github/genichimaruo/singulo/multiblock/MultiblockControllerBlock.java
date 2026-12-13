@@ -8,6 +8,9 @@ import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineType;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -29,6 +32,34 @@ public class MultiblockControllerBlock extends MachineBlock {
     @Override
     protected MapCodec<? extends BaseEntityBlock> codec() {
         return CODEC;
+    }
+
+    @Nullable
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        if (type() == MachineType.PARTICLE_ACCELERATOR
+                && Structures.controllerConflict(context.getLevel(), context.getClickedPos())) {
+            var player = context.getPlayer();
+            if (player != null && !context.getLevel().isClientSide()) {
+                player.sendOverlayMessage(Component.translatable("message.singulo.accelerator_controller_exists"));
+            }
+            return null;
+        }
+        return super.getStateForPlacement(context);
+    }
+
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
+        super.onPlace(state, level, pos, old, moved);
+        if (type() == MachineType.PARTICLE_ACCELERATOR && !old.is(this) && level instanceof ServerLevel server) {
+            Structures.controllerChanged(server, pos);
+        }
+    }
+
+    @Override
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved) {
+        if (type() == MachineType.PARTICLE_ACCELERATOR) Structures.controllerChanged(level, pos);
+        super.affectNeighborsAfterRemoval(state, level, pos, moved);
     }
 
     @Nullable

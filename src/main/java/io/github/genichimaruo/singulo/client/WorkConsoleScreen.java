@@ -98,6 +98,7 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
     private Component error;
     /** 建て直しの注文を押した結果（0.26.0）。 */
     @Nullable private Component rebuildNote;
+    private List<net.minecraft.util.FormattedCharSequence> rebuildLines = List.of();
     /** 進行中のページで、詳しく見ている注文（なければ -1）。 */
     private int detail = -1;
     private int detailScroll, workerScroll;
@@ -206,8 +207,12 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
     // ------------------------------------------------------------------ 高さ（一覧の行数）
 
     /** 行数 rows のときの画面の高さ。 */
-    private static int heightFor(int rows) {
-        return BASE_HEIGHT + rows * CELL;
+    private int heightFor(int rows) {
+        int normal = BASE_HEIGHT + rows * CELL;
+        if (tab != TAB_ROUTE) return normal;
+        // 経路の4段と説明アイコンは注文欄の行数に依存しない。
+        int bottom = WorkConsoleMenu.ROUTE_Y + io.github.genichimaruo.singulo.android.work.PathRule.ROWS * WorkConsoleMenu.ROUTE_ROW + 12;
+        return Math.max(normal, bottom - io.github.genichimaruo.singulo.machine.GuiFrame.contentBottom(0));
     }
 
     /** 画面の高さを今の行数に合わせ、インベントリのスロットを下端へ動かす（init と行の増減のたび）。 */
@@ -365,6 +370,7 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
     protected void init() {
         imageHeight = heightFor(rows());
         super.init();
+        wrapRebuildNote();
         String keep = searchBox != null ? searchBox.getValue() : jeiSync() ? java.util.Objects.requireNonNullElse(jeiText(), "") : "";
         searchBox = new EditBox(font, leftPos + SEARCH_X + 3, topPos + searchY() + 2, SEARCH_W - 6, SEARCH_H - 2,
                 Component.translatable("gui.singulo.work_console.search.hint"));
@@ -528,11 +534,13 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
                 CompoundTag p = v.getCompoundOrEmpty("plan");
                 if (p.contains("rebuild")) {
                     rebuildNote = text(p, "rebuild");
+                    wrapRebuildNote();
                 } else if (p.contains("started")) {
                     if (p.getBooleanOr("started", false)) {
                         closePicking();
                         if (tab == TAB_ROUTE) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, WorkConsoleMenu.BUTTON_ROUTES_OFF);
                         tab = registering ? TAB_STANDING : 1;
+                        applyHeight();
                     } else {
                         error = text(p, "error");
                     }
@@ -616,6 +624,7 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
         chosen.clear();
         destination = 0;
         trigger = -1;
+        if (countBox != null) removeWidget(countBox);  // 確認窓を開き直すたびに古い数の欄を残さない
         countBox = new EditBox(font, pickX() + 28, pickY() + 30, 44, 10, Component.empty());
         countBox.setBordered(false);                   // 地は凹みの部品で描く（検索欄と同じ）
         countBox.setTextColor(0xFFECEEF0);
@@ -745,6 +754,8 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
                 menu.setVisibility(recordPop.open, tab == TAB_OUTBOX, tab == TAB_ROUTE);
             } else {
                 tab = TAB_ORDER[outer];
+                applyHeight();
+                menu.setVisibility(recordPop.open, tab == TAB_OUTBOX, tab == TAB_ROUTE);
                 minecraft.gameMode.handleInventoryButtonClick(menu.containerId, tab == TAB_ROUTE
                         ? WorkConsoleMenu.BUTTON_ROUTES_ON : WorkConsoleMenu.BUTTON_ROUTES_OFF);
                 scroll = 0;
@@ -1350,7 +1361,10 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
         } else if (tab == 1) {
             int[] rb = rebuildButton(x, y);
             if (Panel.inside(mouseX, mouseY, rb[0], rb[1], rb[2], rb[3])) {
-                g.setTooltipForNextFrame(font, font.split(Component.translatable("gui.singulo.work_console.rebuild.tip"), 200), mouseX, mouseY);
+                var tip = Component.translatable("gui.singulo.work_console.rebuild.tip");
+                Panel.tooltip(g, font, rebuildNote == null ? List.of(tip) : List.of(rebuildNote, tip), 200, mouseX, mouseY);
+            } else if (rebuildNote != null && Panel.inside(mouseX, mouseY, x + 8, rb[1], rb[0] - x - 8, rebuildHeight())) {
+                g.setTooltipForNextFrame(font, font.split(rebuildNote, 200), mouseX, mouseY);
             }
             List<CompoundTag> orders = list("orders");
             for (int i = 0; i < orderRows(); i++) {
@@ -1871,7 +1885,8 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
 
     /** ほかのページの行の数（高さに合わせて増える。下に1行の説明を残す）。 */
     private int orderRows() {
-        return (io.github.genichimaruo.singulo.machine.GuiFrame.grooveY(imageHeight) - TOP - 13) / ROW_H;
+        int footer = tab == 1 ? rebuildHeight() + 1 : 13;
+        return Math.max(1, (io.github.genichimaruo.singulo.machine.GuiFrame.grooveY(imageHeight) - TOP - footer) / ROW_H);
     }
 
     private int linkRows() {
@@ -1969,8 +1984,20 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
 
     /** 進行中の行: 進み具合は行の地の色で（左から満ちる）、右端に もう一度注文・取り消し のボタン。 */
     /** 建て直しの注文のボタン（注文中タブの下の段の右）。0.26.0 */
+    private int rebuildWidth() {
+        return font.width(Component.translatable("gui.singulo.work_console.rebuild")) + 10;
+    }
+
+    private void wrapRebuildNote() {
+        rebuildLines = rebuildNote == null ? List.of() : font.split(rebuildNote, 154 - rebuildWidth());
+    }
+
+    private int rebuildHeight() {
+        return Math.max(ROW_BTN, Math.min(rebuildLines.size(), 5) * font.lineHeight + 3);
+    }
+
     private int[] rebuildButton(int x, int y) {
-        int w = font.width(Component.translatable("gui.singulo.work_console.rebuild")) + 10;
+        int w = rebuildWidth();
         return new int[]{x + 168 - w, y + TOP + orderRows() * ROW_H + 1, w, ROW_BTN};
     }
 
@@ -1979,7 +2006,6 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
         boolean rbHover = Panel.inside(mouseX, mouseY, rb[0], rb[1], rb[2], rb[3]);
         int rd = Panel.button(g, skin, rb[0], rb[1], rb[2], rb[3], rbHover ? Panel.Press.HOVER : Panel.Press.NORMAL);
         g.text(font, Component.translatable("gui.singulo.work_console.rebuild"), rb[0] + 5, rb[1] + 2 + rd, skin.text(), false);
-        if (rebuildNote != null) clipped(g, rebuildNote, x + 10, rb[1] + 2, rb[0] - x - 14, MUTED);
         List<CompoundTag> orders = list("orders");
         scroll = Math.min(scroll, Math.max(0, orders.size() - orderRows()));
         for (int i = 0; i < orderRows(); i++) {
@@ -2181,8 +2207,17 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
                 clipped(g, stack(o, "target").getHoverName().copy().append(" ×" + compact(o.getLongOr("count", 0L))), 28, ry + 1, AGAIN_X - 32, Panel.TEXT);
                 clipped(g, orderState(o), 28, ry + 9, AGAIN_X - 32, o.getIntOr("status", 0) == WorkOrder.RUNNING ? GREEN : 0xFFC08020);
             }
-            if (message != null) {
-                clip(g, null, message, 8, bottomLine, 160, MUTED, leftPos, topPos);
+            int noteWidth = 154 - rebuildWidth();
+            if (rebuildNote != null) {
+                for (int i = 0; i < Math.min(rebuildLines.size(), 5); i++) {
+                    g.text(font, rebuildLines.get(i), 10, bottomLine + 1 + i * font.lineHeight, Panel.TEXT, false);
+                }
+                if (message != null && !message.equals(rebuildNote)) {
+                    int mx = inventoryLabelX + font.width(playerInventoryTitle) + 8;
+                    clip(g, null, message, mx, inventoryLabelY, imageWidth - 8 - mx, MUTED, leftPos, topPos);
+                }
+            } else if (message != null) {
+                clip(g, null, message, 10, bottomLine + 1, noteWidth, MUTED, leftPos, topPos);
             }
         } else if (tab == TAB_STANDING) {
             List<CompoundTag> rows = list("standing");

@@ -1,5 +1,7 @@
 package io.github.genichimaruo.singulo.network;
 
+import io.github.genichimaruo.singulo.construction.BlueprintEdit;
+import io.github.genichimaruo.singulo.construction.ConstructionRoster;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -31,6 +33,9 @@ public final class SinguloNetwork {
                 io.github.genichimaruo.singulo.android.work.WorkConsoleActionPayload::handle);
         r.playToClient(io.github.genichimaruo.singulo.android.work.WorkConsoleViewPayload.TYPE, io.github.genichimaruo.singulo.android.work.WorkConsoleViewPayload.STREAM_CODEC,
                 io.github.genichimaruo.singulo.android.work.WorkConsoleViewPayload::handle);
+        r.playToClient(ConstructionRoster.TYPE, ConstructionRoster.STREAM_CODEC, ConstructionRoster::handle);
+        r.playToServer(ConstructionRoster.Pick.TYPE, ConstructionRoster.Pick.STREAM_CODEC, ConstructionRoster.Pick::handle);
+        r.playToServer(BlueprintEdit.TYPE, BlueprintEdit.STREAM_CODEC, BlueprintEdit::handle);
         r.playToServer(SaveProgramPayload.TYPE, SaveProgramPayload.STREAM_CODEC, SaveProgramPayload::handle);
     }
 }

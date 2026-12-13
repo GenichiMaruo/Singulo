@@ -112,6 +112,7 @@ MOD = {
     '極低温タービン': ('cryogenic_turbine', 'Cryogenic Turbine', 'machine'),
     'ミュオン触媒核融合炉': ('muon_fusion_reactor', 'Muon-Catalyzed Fusion Reactor', 'machine'),
     '宇宙線ミュオン収集器': ('cosmic_muon_collector', 'Cosmic Muon Collector', 'machine'),
+    'ストレンジ物質回収機': ('strange_matter_collector', 'Strange Matter Collector', 'machine'),
     'SMESセル': ('smes_cell', 'SMES Cell', 'machine'),
     '精密組立台': ('precision_assembler', 'Precision Assembler', 'machine'),
     'ワールドライン・アンカー（小）': ('worldline_anchor', 'Worldline Anchor (Small)', 'machine'),
@@ -903,3 +904,6 @@ MOD.update(_INFRA_IDS)
 # 0.27.0 施設転写機（生まれなかった遺構を本来の場所に一度だけ生む）
 from imprinter_content import IDS as _IMPRINTER_IDS
 MOD.update(_IMPRINTER_IDS)
+
+from construction_content import IDS as _CONSTRUCTION_IDS
+MOD.update(_CONSTRUCTION_IDS)
