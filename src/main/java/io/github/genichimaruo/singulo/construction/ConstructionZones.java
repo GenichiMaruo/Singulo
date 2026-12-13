@@ -21,6 +21,8 @@ final class ConstructionZones {
     private final ConstructionPlan plan;
     private final Function<BlockPos, Block> material;
     private final List<UUID> crew;
+    private final List<UUID> activeCrew;
+    private final int workLayer;
     private final Map<BlockPos, UUID> zones = new HashMap<>();
     private final Map<BlockPos, Integer> pickupOrder = new HashMap<>();
     private final Map<UUID, List<List<ConstructionStop>>> routes = new HashMap<>();
@@ -35,14 +37,24 @@ final class ConstructionZones {
 
     ConstructionZones(ConstructionPlan plan, Collection<UUID> workers, Function<BlockPos, Block> material,
                       Predicate<BlockPos> remaining) {
+        this(plan, workers, workers, -1, material, remaining);
+    }
+
+    ConstructionZones(ConstructionPlan plan, Collection<UUID> workers, Collection<UUID> activeWorkers, int workLayer,
+                      Function<BlockPos, Block> material, Predicate<BlockPos> remaining) {
         this.plan = plan;
         this.material = material;
         crew = List.copyOf(workers);
+        activeCrew = List.copyOf(activeWorkers);
+        this.workLayer = workLayer;
         for (var id : crew) routes.put(id, new ArrayList<>());
         if (crew.isEmpty()) return; // 担当がいなければ分担しない（等分の割り算をしない）。
         boolean ring = plan.kind == Blueprints.Kind.PARTICLE_ACCELERATOR;
         int extra = 0;
-        for (var layer : plan.layers) {
+        for (int index = 0; index < plan.layers.size(); index++) {
+            var layer = plan.layers.get(index);
+            var cohort = index == workLayer ? activeCrew : crew;
+            for (var id : crew) routes.get(id).add(List.of());
             var ordered = ring ? new ArrayList<>(plan.drawing().keySet()) : new ArrayList<>(layer);
             if (ring) {
                 // Blueprints.accelerator の周回順を保ち、コントローラーの奥で輪を開く。
@@ -54,14 +66,14 @@ final class ConstructionZones {
             // 着工・復帰・交代の時点の残工事を分担。施工のたびに境界をずらさない。
             ordered.removeIf(remaining.negate());
             int start = 0;
-            for (int i = 0; i < crew.size(); i++) {
-                int size = ordered.size() / crew.size();
-                if (Math.floorMod(i - extra, crew.size()) < ordered.size() % crew.size()) size++;
-                var id = crew.get(i);
+            for (int i = 0; i < cohort.size(); i++) {
+                int size = ordered.size() / cohort.size();
+                if (Math.floorMod(i - extra, cohort.size()) < ordered.size() % cohort.size()) size++;
+                var id = cohort.get(i);
                 var area = ordered.subList(start, start + size);
                 start += size;
                 var stops = ring ? List.<ConstructionStop>of() : ConstructionStop.sweep(plan, area);
-                routes.get(id).add(stops);
+                routes.get(id).set(index, stops);
                 // 手持ちの引当、積込限界、空輸の上限をすべて同じ巡回順で切る。
                 // 各担当から1仕事ずつ交互に数え、1便の途中でも他機の作業分を残す。
                 int rank = i;
@@ -69,15 +81,17 @@ final class ConstructionZones {
                     zones.put(pos, id);
                     if (stops.isEmpty()) {
                         rankPickup(pos, rank);
-                        rank += crew.size();
+                        rank += cohort.size();
                     }
                 }
                 for (var stop : stops) for (var pos : stop.targets()) {
                     rankPickup(pos, rank);
-                    rank += crew.size();
+                    rank += cohort.size();
                 }
             }
-            extra = (extra + ordered.size()) % crew.size();
+            // Future material owners must not rotate just because the active crew or
+            // unfinished block count changed on the layer below.
+            extra = (extra + (workLayer < 0 ? ordered.size() : layer.size())) % crew.size();
         }
     }
 
@@ -88,7 +102,11 @@ final class ConstructionZones {
         pickupOrder.put(pos, rank);
     }
 
-    boolean matches(Collection<UUID> workers) { return crew.equals(List.copyOf(workers)); }
+    boolean matches(Collection<UUID> workers) { return workLayer < 0 && crew.equals(List.copyOf(workers)); }
+
+    boolean matches(Collection<UUID> workers, Collection<UUID> activeWorkers, int layer) {
+        return workLayer == layer && crew.equals(List.copyOf(workers)) && activeCrew.equals(List.copyOf(activeWorkers));
+    }
     boolean covers(List<BlockPos> todo) { return zones.keySet().containsAll(todo); }
     boolean owns(UUID id, BlockPos p) { return id.equals(zones.get(p)); }
 

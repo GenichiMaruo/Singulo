@@ -225,15 +225,36 @@ public final class ConstructionCrewGameTests {
         var chest = site.chest();
 
         int perWorker = plan.parts(0).size() / limit;
-        var pending = new BlockPos[limit];
         var placed = new int[limit][2];
+        var seen = new HashSet<BlockPos>();
+        var pending = new BlockPos[limit];
+        var polled = new int[limit][2];
+        // A guard can retire/reassign a step between legacy GameTest ticks. Attribute the
+        // actual placement when Forge dispatches it rather than guessing from two snapshots.
+        java.util.function.Consumer<net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent> placement = event -> {
+            var pos = event.getPos();
+            if (event.getLevel() != level || plan.part(pos) != event.getPlacedBlock()) return;
+            for (int i = 0; i < crew.size(); i++) {
+                var step = be.instruction(crew.get(i));
+                if (step != null && step.action() == Action.PLACE && step.target().equals(pos)) {
+                    h.assertTrue(seen.add(pos), "Placed the same part twice: " + pos);
+                    placed[i][pos.getY() - plan.low.getY()]++;
+                    return;
+                }
+            }
+            h.fail("Placement had no assigned guard: " + pos);
+        };
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST,
+                false, net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent.class, placement);
+        io.github.genichimaruo.singulo.test.harness.TestScope.of(h)
+                .defer(() -> net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(placement));
         h.onEachTick(() -> {
             int pickups = 0;
             var waiting = new HashSet<BlockPos>();
             var reserved = new HashSet<BlockPos>();
             for (int i = 0; i < crew.size(); i++) {
-                var p = pending[i];
-                if (p != null && plan.matches(level, p)) placed[i][p.getY() - plan.low.getY()]++;
+                var previous = pending[i];
+                if (previous != null && plan.matches(level, previous)) polled[i][previous.getY() - plan.low.getY()]++;
                 var step = be.instruction(crew.get(i));
                 pending[i] = step != null && step.action() == Action.PLACE ? step.target() : null;
                 if (step == null) continue;
@@ -245,10 +266,24 @@ public final class ConstructionCrewGameTests {
             }
             h.assertTrue(pickups <= 1, "Multiple builders called to the pickup port");
         });
-        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.layer() == 1, "First layer stalled at " + be.status()))
-                .thenExecute(() -> {
+        h.startSequence().thenWaitUntil(() -> {
+            if (be.layer() != 1) {
+                var blocked = new BlockPos(be.value(10), be.value(11), be.value(12));
+                h.fail("First layer stalled at " + be.status() + " installed=" + be.value(5)
+                        + "/" + plan.parts(0).size() + " assigned=" + be.value(4)
+                        + " blocked=" + (be.value(9) == 0 ? "none" : blocked + " " + level.getBlockState(blocked))
+                        + " stock=" + chest.countItem(Blocks.STONE_BRICKS.asItem()) + "/"
+                        + chest.countItem(Blocks.GLASS.asItem()) + " workers="
+                        + crew.stream().map(worker -> worker.position() + " T="
+                                + level.isPositionEntityTicking(worker.blockPosition()) + " state=" + worker.state()
+                                + " cargo=" + worker.constructionCargo() + " " + be.instruction(worker)).toList());
+            }
+        }).thenExecute(() -> {
                     h.assertTrue(chest.isEmpty() && crew.stream().allMatch(a -> a.inventory().countItem(Blocks.GLASS.asItem()) == perWorker),
-                            "Builders did not each carry their own upper layer");
+                            "Builders did not each carry their own upper layer: remaining=" + chest.countItem(Blocks.GLASS.asItem())
+                                    + ", expected per guard=" + perWorker + ", inventories="
+                                    + crew.stream().map(a -> a.inventory().countItem(Blocks.GLASS.asItem())).toList()
+                                    + ", statuses=" + crew.stream().map(be::instruction).toList());
                     var registries = level.registryAccess();
                     be.load(be.saveWithoutMetadata());
                     for (var worker : crew) worker.load(worker.saveWithoutId(new CompoundTag()));
@@ -256,8 +291,13 @@ public final class ConstructionCrewGameTests {
                 }).thenWaitUntil(() -> h.assertTrue(be.status() == Status.FINISHED,
                         "Upper layer or return stalled at " + be.status() + " " + be.placements()))
                 .thenExecute(() -> {
+                    h.assertTrue(seen.size() == plan.total, "Missing examined placements: " + seen.size() + "/" + plan.total);
+                    if (!java.util.Arrays.deepEquals(placed, polled)) {
+                        io.github.genichimaruo.singulo.Singulo.LOGGER.info("Placement test ({} guards), actual={}, polled={}",
+                                limit, java.util.Arrays.deepToString(placed), java.util.Arrays.deepToString(polled));
+                    }
                     for (var counts : placed) h.assertTrue(counts[0] == perWorker && counts[1] == perWorker,
-                            "Uneven work across layers " + counts[0] + "/" + counts[1]);
+                            "Uneven work across layers " + java.util.Arrays.deepToString(placed));
                     h.assertTrue(crew.stream().map(RuinAndroid::blockPosition).distinct().count() == limit
                             && crew.stream().noneMatch(a -> plan.onFloor(a.blockPosition().atY(plan.low.getY()), 0)),
                             "Builders did not exit separately "

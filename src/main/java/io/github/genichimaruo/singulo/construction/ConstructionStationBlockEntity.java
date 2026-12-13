@@ -873,7 +873,13 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             return;
         }
         if (!clearShaft(server, layer)) return;
-        recruit(server);
+        boolean settling = recruit(server);
+        // The normal fast retry already covers freshly spawned airborne candidates.
+        // Let that bounded retry happen before the first load fixes a provisional split.
+        if (settling && layer == 0 && done == 0 && pickup.isEmpty() && steps.isEmpty()) {
+            status = Status.WAITING;
+            return;
+        }
         if (crew.isEmpty()) {
             status = problem == null ? Status.WAITING : Status.BLOCKED;
             return;
@@ -1030,9 +1036,10 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         return Math.min(crewLimit(), floorCells - 1);
     }
 
-    private void recruit(ServerLevel server) {
+    private boolean recruit(ServerLevel server) {
         int limit = recruitLimit();
-        if (crew.size() >= limit || server.getGameTime() < nextRecruit) return;
+        if (crew.size() >= limit || server.getGameTime() < nextRecruit) return false;
+        boolean settling = false;
         nextRecruit = server.getGameTime() + 20;
         for (var a : candidates()) {
             if (crew.size() >= limit) break;
@@ -1041,7 +1048,10 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 // 出現直後は地面にいてもナビが使えない。接地時にまとめて配属してから資材を割り当てる。
                 if (!a.onGround()) {
                     nextRecruit = server.getGameTime() + 1;
-                    if (a.tickCount < 3) reschedule = true;
+                    if (a.tickCount < 3) {
+                        settling = true;
+                        reschedule = true;
+                    }
                 }
                 continue;
             }
@@ -1050,6 +1060,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 setChanged();
             }
         }
+        return settling && crew.size() < limit;
     }
 
     private Block part(BlockPos p) {
@@ -1121,11 +1132,13 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
 
     private void dispatch(ServerLevel server, List<BlockPos> todo) {
         // 受取待ちと担当は別。経路を断たれて荷を引き渡した護衛の分だけは、残る機体で引き継ぐ。
+        // Reassign currently reachable work after a guard hands off its cargo, but
+        // keep future material owners stable while a crowded approach cools down.
         var builders = nextPickup.isEmpty() ? crew : crew.stream()
                 .filter(id -> server.getGameTime() >= nextPickup.getOrDefault(id, 0L)).toList();
         if (builders.isEmpty()) builders = crew;
-        if (zones == null || !zones.matches(builders) || !zones.covers(todo)) {
-            zones = new ConstructionZones(plan, builders, this::part,
+        if (zones == null || !zones.matches(crew, builders, layer) || !zones.covers(todo)) {
+            zones = new ConstructionZones(plan, crew, builders, layer, this::part,
                     p -> p.getY() >= worldPosition.getY() + layer && !plan.matches(server, p));
         }
         var loads = new LinkedHashMap<UUID, Map<Block, Integer>>();
