@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.android;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.construction.BlueprintTableBlock;
 import io.github.genichimaruo.singulo.construction.ConstructionScannerBlock;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlock;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity;
@@ -31,6 +32,7 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -53,6 +55,7 @@ public final class ShowcaseHarness {
     private static final String RECORDING = "singulo_showcase_0_28_0_recording.txt";
     private static final String SCANNER = "singulo_showcase_0_28_0_scanner.txt";
     private static final String EXCAVATION = "singulo_showcase_0_28_0_excavation.txt";
+    private static final String BLUEPRINT_TABLE = "singulo_showcase_0_28_0_blueprint_table.txt";
     // 一方の護衛が他方で募集されないよう、両ステーションの間を32マス空ける。
     private static final int WEST = -16, EAST = 16;
     private static int ground;
@@ -143,13 +146,14 @@ public final class ShowcaseHarness {
         boolean east = !Files.exists(marker(server, RECORDING));
         boolean scan = !Files.exists(marker(server, SCANNER));
         boolean dig = !Files.exists(marker(server, EXCAVATION));
+        boolean design = !Files.exists(marker(server, BLUEPRINT_TABLE));
         ground = path ? surface(level) : level.getSharedSpawnPos().getY();
         // 通常のワールド一覧から初めて入っても、案内板の正面で建設を試せるようにする。
         if (!Files.exists(marker(server, WELCOMED))) {
             server.setDefaultGameType(GameType.CREATIVE);
             level.getGameRules().getRule(GameRules.RULE_SPAWN_RADIUS).set(0, server);
         }
-        if (!path && !west && !east && !scan && !dig) {
+        if (!path && !west && !east && !scan && !dig && !design) {
             Singulo.LOGGER.info("SINGULO_SHOWCASE_ALREADY_BUILT");
             return;
         }
@@ -183,6 +187,10 @@ public final class ShowcaseHarness {
         if (dig && freePlot(level, -7, 7, -25, -10) && freePlot(level, -1, 1, -9, -2)) {
             excavation(level, owner);
             mark(server, EXCAVATION);
+        }
+        if (design && freePlot(level, WEST - 7, WEST + 7, -7, -2)) {
+            blueprintTable(level);
+            mark(server, BLUEPRINT_TABLE);
         }
         Singulo.LOGGER.info("SINGULO_SHOWCASE_BUILT");
     }
@@ -226,7 +234,7 @@ public final class ShowcaseHarness {
 
     private static void construction(ServerLevel level, int x, UUID owner) {
         booth(level, x, 3, 19);
-        label(level, x - 3, 3, Direction.NORTH, "建設ステーション：手前の箱から設計図を台へ");
+        label(level, x - 3, 3, Direction.NORTH, "手前の箱の登録済み設計図を建設ステーションへ");
         label(level, x + 3, 3, Direction.NORTH, "投影を確認して護衛を選び「建設開始」");
         BlockPos station = constructionSite(level, x, owner);
         if (level.getBlockEntity(station.east()) instanceof ChestBlockEntity materials) {
@@ -350,9 +358,30 @@ public final class ShowcaseHarness {
         if (level.getBlockEntity(machine.east(2)) instanceof ChestBlockEntity chest) {
             for (int i = 0; i < 4; i++) chest.setItem(i, new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get()));
         }
-        label(level, EAST + 3, -3, Direction.SOUTH, "2点を選び、設計図でスキャナーを右クリック");
+        label(level, EAST + 3, -3, Direction.SOUTH, "スキャナーに設計図を入れて「スキャン開始」");
         Singulo.LOGGER.info("SINGULO_SHOWCASE_SCANNER {}", machine);
         return true;
+    }
+
+    /** 西の建設現場の向かい。建設用の資材とは別に、設計の見本となるコントローラーを並べる。 */
+    private static void blueprintTable(ServerLevel level) {
+        booth(level, WEST, -7, -3);
+        var table = at(WEST, 0, -5);
+        set(level, table, SinguloBlocks.BLUEPRINT_TABLE.get().defaultBlockState()
+                .setValue(BlueprintTableBlock.FACING, Direction.SOUTH));
+        var supplies = table.east(2);
+        set(level, supplies, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.SOUTH));
+        if (level.getBlockEntity(supplies) instanceof ChestBlockEntity chest) {
+            for (int i = 0; i < 9; i++) chest.setItem(i, new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get()));
+            int slot = 9;
+            for (var kind : Blueprints.Kind.values()) {
+                if (slot >= chest.getContainerSize()) break;
+                chest.setItem(slot++, new ItemStack(Blueprints.controllerBlock(kind)));
+            }
+        }
+        label(level, WEST - 3, -3, Direction.SOUTH, "箱から空の設計図とコントローラーを取り出す");
+        label(level, WEST + 3, -3, Direction.SOUTH, "設計図台に設計図を入れ、サイズを選び「設計図を作成」");
+        Singulo.LOGGER.info("SINGULO_SHOWCASE_BLUEPRINT_TABLE {}", table);
     }
 
     /** 北の掘削現場。ガラスの天井と既設の床を残し、中央の穴と四隅の柱を施工する。 */
