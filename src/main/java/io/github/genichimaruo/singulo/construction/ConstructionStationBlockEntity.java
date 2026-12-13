@@ -1084,6 +1084,13 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             // 出庫イベント内で機体が消えたり、チャンクごと読み込み外へ出たりする場合がある。
             if (working(id) || !(server.getEntity(id) instanceof RuinAndroid worker) || worker == blocker) continue;
             var current = worker.blockPosition();
+            // 整地直後に外周で立ち止まると窓口までの移動が全員分直列になる。
+            // 自分の資材を受け取る機体は、先の機体が移動中にそれぞれ別の待機位置へ進む。
+            if (layer == 0 && !pickup.isEmpty() && loads.get(id).isEmpty() && atSite(current)
+                    && todo.stream().anyMatch(p -> zones.owns(id, p) && stock.getOrDefault(part(p), 0) > 0)) {
+                waitAside(server, worker, busy);
+                continue;
+            }
             // 次の作業を現場で待てるなら、受取口まで引き返さない。
             if (atSite(current) && !atDoor(worker) && !busy.contains(current) && !open.contains(current)
                     && (layer == 0 || server.isEmptyBlock(current.above(2)) && server.isEmptyBlock(current.above(3)))
