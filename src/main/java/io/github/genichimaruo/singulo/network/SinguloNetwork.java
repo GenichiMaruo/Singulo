@@ -1,5 +1,7 @@
 package io.github.genichimaruo.singulo.network;
 
+import io.github.genichimaruo.singulo.construction.BlueprintEdit;
+import io.github.genichimaruo.singulo.construction.ConstructionRoster;
 import io.github.genichimaruo.singulo.Singulo;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkDirection;
@@ -10,9 +12,18 @@ import net.minecraftforge.network.simple.SimpleChannel;
 /** Versioned Forge 1.20.1 channel; handlers execute on the game thread. */
 public final class SinguloNetwork {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(Singulo.id("main"),
-            () -> "11", "11"::equals, "11"::equals);
+            () -> "12", "12"::equals, "12"::equals);
     public static void register() {
         // For these messages, consumerMainThread supplies the only handoff to the game thread.
+        CHANNEL.messageBuilder(BlueprintEdit.class, 21, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(BlueprintEdit::encode).decoder(BlueprintEdit::decode)
+                .consumerMainThread((p, c) -> BlueprintEdit.handle(p, c.get())).add();
+        CHANNEL.messageBuilder(ConstructionRoster.Pick.class, 22, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(ConstructionRoster.Pick::encode).decoder(ConstructionRoster.Pick::decode)
+                .consumerMainThread((p, c) -> ConstructionRoster.Pick.handle(p, c.get())).add();
+        CHANNEL.messageBuilder(ConstructionRoster.class, 23, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ConstructionRoster::encode).decoder(ConstructionRoster::decode)
+                .consumerMainThread((p, c) -> ConstructionRoster.handle(p)).add();
         CHANNEL.messageBuilder(GlassesModePayload.class, 16, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(GlassesModePayload::encode).decoder(GlassesModePayload::decode)
                 .consumerMainThread((p, c) -> GlassesModePayload.handle(p, c.get())).add();

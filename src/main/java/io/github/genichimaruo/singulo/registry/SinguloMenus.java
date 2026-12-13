@@ -21,6 +21,10 @@ public final class SinguloMenus {
 
     public static final Supplier<MenuType<ThermoelectricGeneratorMenu>> THERMOELECTRIC_GENERATOR = REGISTER.register(
             "thermoelectric_generator", () -> IForgeMenuType.create(ThermoelectricGeneratorMenu::client));
+    public static final Supplier<MenuType<io.github.genichimaruo.singulo.construction.ConstructionMenu>> CONSTRUCTION_STATION = REGISTER.register(
+            "construction_station", () -> IForgeMenuType.create(io.github.genichimaruo.singulo.construction.ConstructionMenu::client));
+    public static final Supplier<MenuType<io.github.genichimaruo.singulo.construction.ConstructionScannerMenu>> CONSTRUCTION_SCANNER = REGISTER.register(
+            "construction_scanner", () -> IForgeMenuType.create(io.github.genichimaruo.singulo.construction.ConstructionScannerMenu::client));
     /** 重力リフト（0.26.0。流れの向き・斜め・道の高さ）。 */
     public static final Supplier<MenuType<io.github.genichimaruo.singulo.gravity.GravityLiftMenu>> GRAVITY_LIFT = REGISTER.register(
             "gravity_lift", () -> IForgeMenuType.create(io.github.genichimaruo.singulo.gravity.GravityLiftMenu::client));

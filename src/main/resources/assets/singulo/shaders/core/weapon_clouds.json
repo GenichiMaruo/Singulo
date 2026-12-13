@@ -1,0 +1,11 @@
+{
+    "vertex": "singulo:weapon_transparency",
+    "fragment": "singulo:weapon_clouds",
+    "samplers": [
+        { "name": "WeaponColor" },
+        { "name": "WeaponDepth" },
+        { "name": "BeforeClouds" },
+        { "name": "AfterClouds" }
+    ],
+    "uniforms": []
+}

@@ -1,9 +1,12 @@
 package io.github.genichimaruo.singulo.registry;
 
 import com.mojang.serialization.Codec;
+import io.github.genichimaruo.singulo.construction.RecordedStructure;
 import io.github.genichimaruo.singulo.item.UsesData;
 import io.github.genichimaruo.singulo.wormhole.WormholeData;
 import java.util.function.Supplier;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.world.item.ItemStack;
 
@@ -70,4 +73,12 @@ public final class SinguloComponents {
                 : com.mojang.serialization.DataResult.error(() -> "Program exceeds source limit");
     }
     private SinguloComponents() {}
+
+    public static final Supplier<Key<String>> CONSTRUCTION_KIND = key("construction_kind", Codec.STRING);
+    public static final Supplier<Key<Integer>> CONSTRUCTION_SIZE = key("construction_size", Codec.INT);
+    public static final Supplier<Key<Integer>> CONSTRUCTION_TRANSFORM = key("construction_transform", Codec.intRange(0, 7));
+    public static final Supplier<Key<GlobalPos>> CONSTRUCTION_CORNER = key("construction_corner", GlobalPos.CODEC);
+    public static final Supplier<Key<GlobalPos>> CONSTRUCTION_END = key("construction_end", GlobalPos.CODEC);
+    public static final Supplier<Key<Direction>> CONSTRUCTION_BACK = key("construction_back", Direction.CODEC);
+    public static final Supplier<Key<RecordedStructure>> CONSTRUCTION_RECORD = key("construction_record", RecordedStructure.CODEC);
 }

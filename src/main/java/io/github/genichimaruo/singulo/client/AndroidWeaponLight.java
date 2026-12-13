@@ -204,6 +204,14 @@ public final class AndroidWeaponLight extends RenderType {
 
     static void onRenderStage(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) finishTerrain();
+        // Fast/Fancy clouds come between these two stages and would otherwise paint over the weapon layer.
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+            WeaponTransparency.captureBeforeClouds(Minecraft.getInstance().getMainRenderTarget());
+        }
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
+            WeaponTransparency.redrawOverClouds(Minecraft.getInstance().getMainRenderTarget());
+        }
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) WeaponTransparency.endFrame();
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES || event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
             jetsForParticles = queuedJets = false;
             lensPending = lensedForTerrain = false;

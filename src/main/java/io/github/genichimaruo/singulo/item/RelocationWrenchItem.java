@@ -26,6 +26,7 @@ public final class RelocationWrenchItem extends SinguloItem {
             ThermoelectricGeneratorBlockEntity.class, SmesCellBlockEntity.class, SmesCellBlockEntity.Module.class,
             HydrogenFuelCellBlockEntity.class, CryogenicTurbineBlockEntity.class, MuonFusionReactorBlockEntity.class,
             CosmicMuonCollectorBlockEntity.class, ProbeStationBlockEntity.class, DegenerateFurnaceBlockEntity.class,
+            io.github.genichimaruo.singulo.multiblock.StrangeMatterCollectorBlockEntity.class,
             QuantumHeatEngineBlockEntity.class, InertialStabilizerBlockEntity.class,
             ShieldTowerBlockEntity.class, TiplerCylinderBlockEntity.class,
             WorldlineAnchorBlockEntity.class, AdvancedWorldlineAnchorBlockEntity.class,

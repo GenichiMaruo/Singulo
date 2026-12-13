@@ -299,6 +299,7 @@ public final class GeneratedSoundEvents {
             "nine_tails.field_down",
             "nine_tails.death",
             "nine_tails.shield",
-            "nine_tails.shield_reflect"
+            "nine_tails.shield_reflect",
+            "blueprint_table.write"
     );
 }

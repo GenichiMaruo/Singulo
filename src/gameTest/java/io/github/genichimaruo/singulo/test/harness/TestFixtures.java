@@ -8,6 +8,27 @@ public final class TestFixtures {
     public static <T extends net.minecraft.world.level.block.entity.BlockEntity> T blockEntity(net.minecraft.gametest.framework.GameTestHelper helper, BlockPos pos) {
         return (T) helper.getBlockEntity(pos);
     }
+    private static final java.util.Map<net.minecraft.gametest.framework.GameTestInfo, net.minecraft.world.phys.AABB> TEST_BOUNDS =
+            new java.util.IdentityHashMap<>();
+
+    /** Call before a test can build over vanilla's structure block. */
+    public static void snapshotBounds(net.minecraft.gametest.framework.GameTestHelper helper) {
+        var info = TestScope.info(helper);
+        var bounds = info.getStructureBounds();
+        if (bounds == null) throw new IllegalStateException("GameTest fixture has no loaded bounds");
+        TEST_BOUNDS.put(info, bounds);
+        TestScope.of(helper).defer(() -> TEST_BOUNDS.remove(info));
+    }
+
+    public static net.minecraft.world.phys.AABB bounds(net.minecraft.gametest.framework.GameTestHelper helper) {
+        var bounds = TEST_BOUNDS.get(TestScope.info(helper));
+        if (bounds == null) throw new IllegalStateException("GameTest bounds were not saved before setup");
+        return bounds;
+    }
+    public static void moveTo(net.minecraft.world.entity.Entity entity, net.minecraft.world.phys.Vec3 pos,
+                              float yaw, float pitch) {
+        entity.moveTo(pos.x, pos.y, pos.z, yaw, pitch);
+    }
     private static final java.util.List<FixtureScope> FIXTURES = new java.util.ArrayList<>();
     private static boolean fixtureTracking;
     private static final class FixtureScope {

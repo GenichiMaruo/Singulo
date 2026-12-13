@@ -100,6 +100,15 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
             case MUON_COLLECTOR -> v(DeviceMenu.Muon.SKY) != 0
                     ? new State(Panel.Status.RUN, GuiSkin.OK, tr("muon.rate", v(DeviceMenu.Muon.RATE)), List.of())
                     : new State(Panel.Status.WARN, GuiSkin.WARN, tr("muon.no_sky"), List.of());
+            case STRANGE_MATTER_COLLECTOR -> {
+                int side = v(DeviceMenu.Strange.SIZE);
+                Component link = strangeLink(side);
+                if (v(DeviceMenu.Strange.FULL) != 0) {
+                    yield new State(Panel.Status.FULL, GuiSkin.WARN, Component.translatable("gui.singulo.status.output_full"), List.of(link));
+                }
+                yield side > 0 ? new State(Panel.Status.RUN, GuiSkin.OK, link, List.of(tr("strange.reserve")))
+                        : new State(Panel.Status.WARN, GuiSkin.WARN, link, List.of());
+            }
             case DETECTOR -> {
                 if (v(DeviceMenu.Detector.OBSERVED) == 0) {
                     yield new State(Panel.Status.IDLE, GuiSkin.IDLE, tr("detector.not_yet"), List.of());
@@ -206,6 +215,7 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
             case CONTAINMENT_TANK -> drawTank(g, t, mouseX, mouseY);
             case HALO_COLLECTOR -> drawHalo(g, t);
             case MUON_COLLECTOR -> drawMuon(g, t);
+            case STRANGE_MATTER_COLLECTOR -> drawStrangeCollector(g);
             case DETECTOR -> drawDetector(g, t, mouseX, mouseY);
             case JET_FORGE -> drawForge(g, t, mouseX, mouseY);
             case FLUID_PUMP -> drawPump(g, mouseX, mouseY);
@@ -684,7 +694,7 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
         String number = "#" + channel;
         g.drawString(font, number, cx(bitX(DeviceMenu.Port.BITS)), cy(BIT_Y + 2), skin.text(), false);
         hint(BIT_X, BIT_Y, bitX(DeviceMenu.Port.BITS) + font.width(number) - BIT_X, BIT_SIZE,
-                tr("port.channel", channel), tr("port.channel_hint").copy().withStyle(st -> st.withColor(0xFF8A949E)));
+                tr("port.channel", channel), tr("port.channel_hint").copy().withStyle(style -> style.withColor(0xFF8A949E)));
     }
 
     // ------------------------------------------------------------------ 重力閉じ込めタンク
@@ -754,7 +764,7 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
         value(g, 80, y, Panel.Icon.SPEED, DARK_MATTER, v(DeviceMenu.Halo.RATE) + " mB/s", skin.text(), tr("halo.rate", v(DeviceMenu.Halo.RATE)));
         statBar(g, OX + 80, y + STAT_PITCH, Panel.Icon.DROP, DARK_MATTER, 80, amount / (double) buffer, DARK_MATTER,
                 List.of(tr("halo.tank", String.format("%,d", amount), String.format("%,d", buffer)),
-                        tr("halo.leak").copy().withStyle(st -> st.withColor(0xFF8A949E))));
+                        tr("halo.leak").copy().withStyle(style -> style.withColor(0xFF8A949E))));
     }
 
     // ------------------------------------------------------------------ 宇宙線ミュオン収集器
@@ -770,7 +780,7 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
         float k = Mth.clamp((yy - 100) / 100F, 0, 1);
         int my = by + bh - Math.round(bh * k);
         g.fill(bx - 4, my, bx + 12, my + 1, Panel.AMBER);
-        hint(20, 18, 16, bh + 4, tr("muon.altitude", yy), tr("muon.hint").copy().withStyle(st -> st.withColor(0xFF8A949E)));
+        hint(20, 18, 16, bh + 4, tr("muon.altitude", yy), tr("muon.hint").copy().withStyle(style -> style.withColor(0xFF8A949E)));
         // 降ってくる宇宙線
         boolean sky = v(DeviceMenu.Muon.SKY) != 0;
         if (sky) {
@@ -782,7 +792,7 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
         }
         int y = statsTop(sky ? 2 : 1);
         value(g, 44, y, Panel.Icon.OUT, Panel.AMBER, "Y" + yy, skin.text(), tr("muon.altitude", yy),
-                tr("muon.hint").copy().withStyle(st -> st.withColor(0xFF8A949E)));
+                tr("muon.hint").copy().withStyle(style -> style.withColor(0xFF8A949E)));
         if (sky) {
             value(g, 44, y + STAT_PITCH, Panel.Icon.SPEED, Panel.GLOW, String.valueOf(v(DeviceMenu.Muon.RATE)), skin.text(),
                     tr("muon.rate", v(DeviceMenu.Muon.RATE)));
@@ -790,6 +800,46 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
         Panel.arrow(g, skin, cx(120), cy(60), v(DeviceMenu.Muon.PROGRESS) / 100.0);
         int[] s = DeviceMenu.slotPos(kind)[0];
         Panel.slot(g, skin, leftPos + s[0], topPos + s[1]);
+    }
+
+    // ------------------------------------------------------------------ ストレンジ物質回収機
+
+    private static Component strangeLink(int side) {
+        return side > 0 ? tr("strange.linked", side) : tr("strange.unlinked");
+    }
+
+    private void drawStrangeCollector(GuiGraphics g) {
+        int side = v(DeviceMenu.Strange.SIZE);
+        int progress = v(DeviceMenu.Strange.PROGRESS);
+        int required = v(DeviceMenu.Strange.REQUIRED);
+        Slot output = menu.slots.get(0);
+        int y = output.y + 8;
+
+        // 加速器の四角いリング。未接続のときは寸法の代わりに警告を出す。
+        int x0 = cx(52);
+        int y0 = cy(y);
+        Panel.well(g, skin, x0 - 22, y0 - 22, 44, 44);
+        g.renderOutline(x0 - 20, y0 - 20, 40, 40, side > 0 ? GuiSkin.OK : skin.lo());
+        if (side > 0) {
+            String size = side + "×" + side;
+            g.drawString(font, size, x0 - font.width(size) / 2, y0 - 4, skin.hi(), false);
+        } else {
+            Panel.statusGlyph(g, x0 - 3, y0 - 3, Panel.Status.WARN, GuiSkin.WARN);
+        }
+        hint(29, y - 23, 46, 46, strangeLink(side));
+
+        // 接続が切れても数えた回数は表示する。初回同期までは分母が届いていない。
+        if (required > 0) {
+            Component count = tr("strange.progress", progress, required);
+            Component reserve = tr("strange.reserve");
+            value(g, 84, y - 4, Panel.Icon.ORB, DARK_MATTER, progress + "/" + required, skin.text(), count, reserve);
+            Panel.arrow(g, skin, cx(120), cy(output.y), progress / (double) required);
+            hint(120, output.y, 22, 16, count, reserve);
+        }
+        Panel.slot(g, skin, leftPos + output.x, cy(output.y));
+        if (v(DeviceMenu.Strange.FULL) != 0) {
+            g.renderOutline(leftPos + output.x - 2, cy(output.y) - 2, 20, 20, GuiSkin.WARN);
+        }
     }
 
     // ------------------------------------------------------------------ 重力波検出器
@@ -834,7 +884,7 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
                 !can ? Panel.Press.DISABLED : hover ? Panel.Press.HOVER : Panel.Press.NORMAL);
         Panel.icon(g, cx(OBSERVE_X + OBSERVE_W / 2 - 3), cy(OBSERVE_Y + 5) + d, Panel.Icon.RANGE, can ? skin.text() : skin.dim());
         hint(OBSERVE_X, OBSERVE_Y, OBSERVE_W, OBSERVE_H, tr("detector.observe"),
-                tr("detector.cost", String.format("%,d", v(DeviceMenu.Detector.COST))).copy().withStyle(st -> st.withColor(0xFF8A949E)));
+                tr("detector.cost", String.format("%,d", v(DeviceMenu.Detector.COST))).copy().withStyle(style -> style.withColor(0xFF8A949E)));
     }
 
     // ------------------------------------------------------------------ ボタン

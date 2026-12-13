@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.world.item.ItemStack;
 import io.github.genichimaruo.singulo.android.work.ItemCount;
+import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity;
 
 import io.github.genichimaruo.singulo.ruin.RuinGuards;
 import java.util.EnumSet;
@@ -33,6 +34,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -474,6 +476,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     }
     /** 作業の途中も保存し、再読込・転送後に同じ所から続ける。 */
     private AndroidWorkGoal workGoal;
+    /** 建設の指示はステーションから受け取り、受領済みの建材は護衛の持ち物に入れる。 */
+    private AndroidConstructionGoal construction;
     /** 今進めている作業（作業指令台に毎秒知らせる）。 */
     @Nullable
     io.github.genichimaruo.singulo.android.work.WorkJob workJob;
@@ -1250,6 +1254,107 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         this.workEnabled = enabled;
     }
 
+    /** 建設を新しく請け負える護衛。作業指令台の担当やプログラムを横取りしない。 */
+    public boolean canBuild(@Nullable UUID builder) {
+        return construction != null && builder != null && builder.equals(owner) && idleGuard() && isAlive() && workEnabled
+                && mode != MODE_PROGRAM && workConsole == null && escrowRequest == null
+                && !dismantling && !jammed() && !isPassenger() && !isVehicle() && !isNoAi() && freeCarry() > 0;
+    }
+
+    public boolean assignConstruction(BlockPos station) {
+        if (constructionStation() != null) return station.equals(constructionStation());
+        if (!canBuild(owner)) return false;
+        personal = personalSlots();
+        construction.assign(station);
+        entityData.set(WORKING, true);
+        setActivity(ACT_WAIT);
+        return true;
+    }
+
+    @Nullable
+    public BlockPos constructionStation() {
+        return construction == null ? null : construction.station();
+    }
+
+    /** 受け取った建材だけを数える。私物と同じ品でも混ぜず、参照を外に渡さない。 */
+    public List<ItemStack> constructionCargo() {
+        if (constructionStation() == null) return List.of();
+        List<ItemStack> cargo = new ArrayList<>();
+        for (int slot : carrySlots()) {
+            ItemStack stack = inventory.getItem(slot);
+            if (!stack.isEmpty()) cargo.add(stack.copy());
+        }
+        return cargo;
+    }
+
+    private boolean canLoadConstruction() {
+        return constructionStation() != null && isAlive() && guard && !dismantling && workEnabled
+                && mode != MODE_PROGRAM;
+    }
+
+    /** 空き枠と同じ建材の端数に追加できる個数。私物のスタックには重ねない。 */
+    public int constructionCapacity(ItemStack stack) {
+        return canLoadConstruction() && !stack.isEmpty() ? inventory.room(carrySlots(), stack) : 0;
+    }
+
+    /** 建材に使える未使用の枠。端数の余地は含めない。 */
+    public int constructionFreeSlots() {
+        if (!canLoadConstruction()) return 0;
+        int free = 0;
+        for (int slot : carrySlots()) if (inventory.getItem(slot).isEmpty()) free++;
+        return free;
+    }
+
+    public boolean fitsConstruction(List<ItemStack> stacks) {
+        return canLoadConstruction() && inventory.fits(carrySlots(), stacks);
+    }
+
+    /** 一度に受け取る分をまとめて試してから積む。渡した側のスタックには触れない。 */
+    public boolean loadConstruction(List<ItemStack> stacks) {
+        if (!fitsConstruction(stacks)) return false;
+        int[] slots = carrySlots();
+        for (ItemStack stack : stacks) inventory.insertCargo(slots, stack, false);
+        return true;
+    }
+
+    public boolean takeConstruction(ItemStack stack) {
+        return constructionStation() != null && !stack.isEmpty() && takeFromCarry(stack, stack.getCount());
+    }
+
+    public void clearConstruction() {
+        clearConstruction(dismantling || !isAlive());
+    }
+
+    private void clearConstruction(boolean losingInventory) {
+        BlockPos pos = constructionStation();
+        if (pos == null) return;
+        if (level() instanceof ServerLevel server) {
+            if (server.isLoaded(pos) && server.getBlockEntity(pos) instanceof ConstructionStationBlockEntity builder
+                    && !builder.isRemoved()) builder.recoverCargo(this, true);
+            // 回収先がなくても、倒れたり解体されたりする護衛の建材は地面に落とさない。
+            if (losingInventory && owner != null && pos.equals(constructionStation())) {
+                for (int slot : carrySlots()) {
+                    if (!inventory.getItem(slot).isEmpty()) {
+                        PendingConstructionCargo.get(server.getServer()).keep(owner, inventory.removeItemNoUpdate(slot));
+                    }
+                }
+            }
+        }
+        // 建設ステーションがなくなったときは持ち物に残し、次の注文では私物として保護する。
+        resetConstruction();
+    }
+
+    private void resetConstruction() {
+        if (constructionStation() == null) return;
+        // AI 無効時は customServerAiStep が来ないので、飛行中の担当解除だけここで重力を戻す。
+        boolean restoreFlight = construction.inLift() && isNoAi() && level() instanceof ServerLevel;
+        construction.release();
+        if (restoreFlight) updateFlight();
+        personal = 0;
+        entityData.set(WORKING, false);
+        setActivity(ACT_NONE);
+    }
+
     public boolean collects() {
         return collect;
     }
@@ -1271,13 +1376,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         collected = hasPickups();
     }
 
-    /** 作業指令台の注文を割り当てる（作業中は戦わず、持ち物を取り出せない）。 */
-    public void assignWork(BlockPos console, int order) {
-        if (escrowRequest != null && (!console.equals(workConsole) || order != workOrder)) return;
-        this.workConsole = console.immutable();
-        this.workOrder = order;
-        this.workJob = null;
-        workGoal.loadWork(new CompoundTag());
+    /** 作業開始時に既に使われている持ち物・バックパックの枠は私物として取り分ける。 */
+    private int personalSlots() {
         int mask = 0;
         int[] all = allCarrySlots();
         for (int i = 0; i < all.length; i++) {
@@ -1285,7 +1385,18 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                 mask |= 1 << i;
             }
         }
-        this.personal = mask;
+        return mask;
+    }
+
+    /** 作業指令台の注文を割り当てる（作業中は戦わず、持ち物を取り出せない）。 */
+    public void assignWork(BlockPos console, int order) {
+        if (constructionStation() != null) return;
+        if (escrowRequest != null && (!console.equals(workConsole) || order != workOrder)) return;
+        this.workConsole = console.immutable();
+        this.workOrder = order;
+        this.workJob = null;
+        workGoal.loadWork(new CompoundTag());
+        personal = personalSlots();
         entityData.set(WORKING, true);
         setTarget(null);
     }
@@ -1376,6 +1487,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     /** 作業をやめる（元の動き方に戻る）。 */
     public void clearWork() {
+        if (constructionStation() != null) return;
         if (escrowRequest != null && !recoverEscrowCargo()) return;
         workGoal.loadWork(new CompoundTag());
         this.workConsole = null;
@@ -2031,6 +2143,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
      * 次に印刷するアンドロイドに持たせる。なければその場に落とす。
      */
     private void releaseInventory(ServerLevel level) {
+        clearConstruction(true);
         if (escrowRequest != null) {
             if (!recoverEscrowCargo()) return;
             clearWork();
@@ -2381,6 +2494,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     public net.minecraft.world.level.pathfinder.BlockPathTypes getBlockPathType(
                             net.minecraft.world.level.BlockGetter context, int x, int y, int z, net.minecraft.world.entity.Mob mob) {
                         return mob instanceof RuinAndroid a && (a.forbidden(x, y, z)
+                                || a.construction != null && a.construction.outsideDeck(x, z)
                                 || a.getNavigation() instanceof AndroidPathing.Ground ground && ground.avoidsPeer(x, y, z)) ? net.minecraft.world.level.pathfinder.BlockPathTypes.BLOCKED
                                 : super.getBlockPathType(context, x, y, z, mob);
                     }
@@ -2935,7 +3049,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (e == assistTarget && e.isAlive() && e.distanceToSqr(this) < AndroidPatrol.CALL_RANGE * AndroidPatrol.CALL_RANGE) {
             return true;                           // 仲間に呼ばれた相手
         }
-        if (workConsole != null) {
+        if (isWorking()) {
             // 作業中は、自分を襲ってきた相手だけ迎え撃つ（近くにいる間）。片付けたら作業に戻る
             return hostile(e) && e == getLastHurtByMob() && e.isAlive() && e.distanceToSqr(this) < WORK_DEFEND_RANGE * WORK_DEFEND_RANGE;
         }
@@ -3067,12 +3181,19 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         return false;
     }
 
+    @Override
+    protected Vec3 maybeBackOffFromEdge(Vec3 motion, MoverType type) {
+        var move = super.maybeBackOffFromEdge(motion, type);
+        return construction == null ? move : construction.stayOnFloor(move, type);
+    }
+
     /** 水の中で自由に動いている間は、水の重さで遅くならず、宙を飛ぶように軽く速く動く。 */
     @Override
     public void travel(Vec3 input) {
+        if (construction != null) input = construction.beforeTravel(input);
         if (isControlledByLocalInstance() && isInWater() && isNoGravity()) {
             moveRelative(SWIM_PUSH, input);
-            move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
+            move(MoverType.SELF, getDeltaMovement());
             setDeltaMovement(getDeltaMovement().scale(SWIM_DRAG));
             calculateEntityAnimation(false);
             return;
@@ -3285,6 +3406,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         goalSelector.addGoal(1, new PowerGoal());
         workGoal = new AndroidWorkGoal(this);
         goalSelector.addGoal(2, workGoal);
+        construction = new AndroidConstructionGoal(this);
+        goalSelector.addGoal(2, construction);
         program = new AndroidProgram(this);            // 親のコンストラクタから呼ばれるので、ここで作る（フィールドの初期化より先）
         goalSelector.addGoal(2, program.new ProgramGoal());
         registerCombat();
@@ -3340,6 +3463,9 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (raidBeacon != null && getTarget() != null && distanceToSqr(getTarget()) > RAID_LEASH * RAID_LEASH) {
             setTarget(null);                            // 仕返しの相手が離れたら、ビーコンへ戻る
         }
+        // プログラム等の AI が持ち物を操作する前に、建材の返却と担当の解除を済ませる。
+        if (constructionStation() != null && (!workEnabled || mode == MODE_PROGRAM || dismantling || !guard
+                || !construction.validStation())) clearConstruction();
         super.tick();
         if (level().isClientSide) {
             napLidsO = napLids;
@@ -3733,7 +3859,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         } else {
             dryTicks = 0;
         }
-        boolean zero = io.github.genichimaruo.singulo.gravity.ZeroGravity.inZone(level(), getX(), getY(), getZ()) || swimming;
+        boolean zero = io.github.genichimaruo.singulo.gravity.ZeroGravity.inZone(level(), getX(), getY(), getZ())
+                || swimming || construction.inLift();
         if (isNoGravity() != zero) {
             setNoGravity(zero);                           // 保存されていた浮き方も、今いる場所に合わせる
         }
@@ -3763,7 +3890,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     }
 
     /**
-     * 飛ぶときの経路探し: 無重力の空間の中はどこでも通れ、外へは足もとに床のある所だけ（宙に浮いたまま外へ出て落ちない）。
+     * 飛ぶときの経路探し。整地中の現場や無重力の空間の外へは、足もとに床のある所だけ出る。
      * 進入禁止ゾーンは地上と同じく避ける。
      */
     private net.minecraft.world.entity.ai.navigation.PathNavigation createFlightNavigation(Level level) {
@@ -3824,7 +3951,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     @Override
                     public net.minecraft.world.level.pathfinder.BlockPathTypes getBlockPathType(
                             net.minecraft.world.level.BlockGetter context, int x, int y, int z, net.minecraft.world.entity.Mob mob) {
-                        return mob instanceof RuinAndroid a && (a.forbidden(x, y, z) || !a.flyable(x, y, z))
+                        return mob instanceof RuinAndroid a && (a.forbidden(x, y, z) || !a.flyable(x, y, z)
+                                || a.construction != null && a.construction.outsideDeck(x, z))
                                 ? net.minecraft.world.level.pathfinder.BlockPathTypes.BLOCKED : super.getBlockPathType(context, x, y, z, mob);
                     }
                 };
@@ -3880,8 +4008,9 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         setDeltaMovement(v.x * 0.5, dy, v.z * 0.5);
     }
 
-    /** 飛んで通ってよい場所か: 無重力の空間の中か、水の中か、足もとに床がある所。 */
+    /** 飛んで通ってよい場所か。整地の飛行範囲は作業中の機体に限る。 */
     boolean flyable(int x, int y, int z) {
+        if (construction != null && construction.clearanceAir(x, y, z)) return true;
         if (io.github.genichimaruo.singulo.gravity.ZeroGravity.inZone(level(), x + 0.5, y, z + 0.5)
                 || level().getFluidState(new BlockPos(x, y, z)).is(net.minecraft.tags.FluidTags.WATER)) {
             return true;
@@ -3905,6 +4034,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                 // 迂回できない幅の通路でも、互いを押し戻さずにすれ違う。
                 return;
             }
+            // 工事の受け渡し口や昇降路は1マス。待機・昇降中の仲間を足場から押し出さない。
+            if (constructionStation() != null && constructionStation().equals(peer.constructionStation())) return;
         }
         super.push(other);
     }
@@ -3985,6 +4116,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     @Override
     public void remove(RemovalReason reason) {
         if (program != null && level() instanceof ServerLevel) program.configure("", java.util.List.of());
+        if (reason.shouldDestroy()) clearConstruction(true);
         if (reason.shouldDestroy() && level() instanceof ServerLevel && life != null) {
             life.dropHeld();
         }
@@ -4136,6 +4268,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         }
         if (escrowOwner != null) tag.putUUID("escrow_owner",escrowOwner);
         if (escrowDimension != null) tag.putString("escrow_dimension",escrowDimension);
+        if (construction != null) construction.save(tag);
+        if (constructionStation() != null) tag.putInt("construction_personal", personal);
         if (workConsole != null) {
             tag.put("work_console", NbtUtils.writeBlockPos(workConsole));
             tag.putInt("work_order", workOrder);
@@ -4231,6 +4365,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         workEnabled = !tag.contains("work") || tag.getBoolean("work");
         collect = !tag.contains("collect") || tag.getBoolean("collect");
         store = tag.contains("store") ? Math.floorMod(tag.getInt("store"), 3) : STORE_CHEST;
+        // Forget the previous assignment before reading the new state.
+        resetConstruction();
         io.github.genichimaruo.singulo.compat.Legacy.readBlockPos(tag, "work_console").ifPresentOrElse(p -> {
             assignWork(p, tag.getInt("work_order"));
             personal = tag.getInt("work_personal");          // 作業を始めたときの持ち主の物の場所（読み込み直しても変えない）
@@ -4244,6 +4380,11 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         }
         if (tag.hasUUID("escrow_owner")) escrowOwner=tag.getUUID("escrow_owner");
         if (tag.contains("escrow_dimension")) escrowDimension=tag.getString("escrow_dimension");
+        if (construction != null && guard && workConsole == null && escrowRequest == null && construction.load(tag)) {
+            personal = tag.contains("construction_personal") ? tag.getInt("construction_personal") : personalSlots();
+            entityData.set(WORKING, true);
+            setActivity(ACT_WAIT);
+        }
         if (tag.contains("charge")) {
             entityData.set(CHARGE, Math.max(0, tag.getInt("charge")));
         }
@@ -4512,8 +4653,9 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     /** 待機ドックへ戻ってよいか: 持ち場で待つ護衛で、戦っていない・仕事がない・充電や修理に戻っていない・最近打たれていない。 */
     boolean standbyFree() {
+        // 夜の立ち寝は GuardGoal.stop() で解除する。ここで眠りを除外すると、有効なドックがあっても朝まで起きられない。
         return standbyDock != null && guard && printed() && active() && mode == MODE_GUARD && getTarget() == null && !busy()
-                && state() == STATE_IDLE && !napping() && standbyCooldown <= 0 && tickCount - getLastHurtByMobTimestamp() > 100;
+                && state() == STATE_IDLE && standbyCooldown <= 0 && tickCount - getLastHurtByMobTimestamp() > 100;
     }
 
     /** 紐づけたドック（読み込まれていて、この体と紐づいていて、持ち場の範囲にある。ドックが壊された・ほかの体と紐づけ直されたら紐づけを消す）。 */

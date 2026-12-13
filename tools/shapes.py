@@ -49,6 +49,7 @@ RECESSES = {
     'quantum_heat_engine': TOP_VENT,
     # 天面の検出窓（宇宙線を受ける）
     'cosmic_muon_collector': [('up', (4, 4, 12, 12), 2, '#inner', True, False)],
+    'strange_matter_collector': [WINDOW],
     # 操作盤の画面
     'archive_terminal': [SCREEN],
     'gravitational_wave_detector': [SCREEN],
