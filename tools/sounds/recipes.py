@@ -1754,3 +1754,16 @@ def nine_tails_shield_reflect(d, seed):
     clash = lowpass(_ceramic(seed, 850, 0.075, 0.8), 2800)
     back = whoosh(0.19, 1550, 460, 1.2, seed + 1, 0.6)
     return _hangar(mix(clash, thump(110, 0.15, 0, seed + 2) * 0.45, (back * 0.75, 0.023)), 0.5, 0.18, 2400, 0.25)
+
+
+# =================================================================== 設計図台（0.28.0）
+
+@recipe('construction/blueprint_write', level=-21)
+def blueprint_write(d, seed):
+    # 設計図に書き込む: 光の筆先が図面を走るさらさらした音と細かな記録の刻み、書き終えた上向きの2音
+    r = rng(seed)
+    D = 0.34
+    stroke = bandpass(white(D, seed), glide(1700, 3800, D), 5) * env([(0, 0), (0.04, 1), (0.28, 0.7), (D, 0)], D) * 0.32
+    data = mix(*[(beep(2100 + 260 * int(r.integers(0, 4)), 0.022) * 0.2, 0.028 * i) for i in range(11)])
+    done = mix((chime(1175, 0.45, seed + 1) * 0.36, 0.34), (chime(1760, 0.6, seed + 2) * 0.36, 0.43))
+    return rich(mix(stroke, data, done), seed, 0.05, 0.25)

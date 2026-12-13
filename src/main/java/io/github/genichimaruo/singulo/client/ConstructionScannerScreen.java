@@ -369,7 +369,8 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         if (shown < count) g.drawString(font, "+" + (count - shown), leftPos + 112, topPos + 104, LIGHT, false);
         area(8, 97, 122, 22, design.materials);
         int writeWidth = 122;
-        Panel.labelButton(g, font, skin, leftPos + 8, topPos + ACTION_Y, writeWidth, 17, label("write"),
+        // 書き込みの音は成功したときにサーバーが鳴らす。
+        Panel.quietLabelButton(g, font, skin, leftPos + 8, topPos + ACTION_Y, writeWidth, 17, label("write"),
                 press(mx, my, 8, ACTION_Y, writeWidth, 17, ready, true));
         var writeTip = new ArrayList<Component>();
         writeTip.add(statusText());

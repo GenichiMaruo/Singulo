@@ -16995,6 +16995,10 @@
     "source": "Black hole opens",
     "translation": "블랙홀이 열린다"
   },
+  "subtitles.singulo.blueprint_table.write": {
+    "source": "Blueprint written",
+    "translation": "설계도가 기록된다"
+  },
   "subtitles.singulo.casimir_cavity_running": {
     "source": "C-Cavity vibrates",
     "translation": "카시미르 공동이 진동한다"

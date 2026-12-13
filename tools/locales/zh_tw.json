@@ -16995,6 +16995,10 @@
     "source": "Black hole opens",
     "translation": "黑洞張開"
   },
+  "subtitles.singulo.blueprint_table.write": {
+    "source": "Blueprint written",
+    "translation": "設計圖寫入完成"
+  },
   "subtitles.singulo.casimir_cavity_running": {
     "source": "C-Cavity vibrates",
     "translation": "卡西米爾腔振動"

@@ -3456,6 +3456,8 @@ SOUNDS = {
     'nine_tails.death': ('boss/nine_tails_death', '九尾の狐火が散る', 'Nine Tails fades away', 48),
     'nine_tails.shield': ('boss/nine_tails_shield', '尾が盾に組まれる', 'Tails lock into a shield', 32),
     'nine_tails.shield_reflect': ('boss/nine_tails_shield_reflect', '盾の尾がはね返す', 'Tail shield deflects', 32),
+    # 設計図台（0.28.0）: 機種と寸法を書き込んだ時。ボタンのクリック音の代わり
+    'blueprint_table.write': ('construction/blueprint_write', '設計図が書き込まれる', 'Blueprint written', 16),
 }
 # 同じ音源を使う装置にも、機構の重さに応じた回転数と音量を持たせる。
 SOUND_PLAYBACK = {

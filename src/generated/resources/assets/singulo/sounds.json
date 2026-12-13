@@ -3109,5 +3109,14 @@
         "attenuation_distance": 32
       }
     ]
+  },
+  "blueprint_table.write": {
+    "subtitle": "subtitles.singulo.blueprint_table.write",
+    "sounds": [
+      {
+        "name": "singulo:construction/blueprint_write",
+        "attenuation_distance": 16
+      }
+    ]
   }
 }

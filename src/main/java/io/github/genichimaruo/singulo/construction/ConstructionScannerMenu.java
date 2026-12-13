@@ -7,6 +7,7 @@ import io.github.genichimaruo.singulo.machine.SyncedInts;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloMenus;
+import io.github.genichimaruo.singulo.registry.SinguloSounds;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -232,6 +233,9 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
         ConstructionBlueprintItem.design(output, design.kind, design.size());
         getSlot(CARD_SLOT).setChanged();
         player.displayClientMessage(Component.translatable(MSG + "designed", ConstructionBlueprintItem.description(output)), true);
+        if (ownerEntity() instanceof BlueprintTableBlockEntity table) {
+            SinguloSounds.playAt(player.level(), table.getBlockPos(), "blueprint_table.write", 1.0F, 1.0F);
+        }
         return true;
     }
 
