@@ -14,6 +14,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.FrontAndTop;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
@@ -27,12 +28,16 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RedStoneWireBlock;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.SlabType;
@@ -428,5 +433,64 @@ public final class RecordedPlacementGameTests {
             h.assertTrue(be.energy().getEnergyStored() == 10_000 - 6 * ConstructionStationBlockEntity.COST
                     && level.getEntitiesOfClass(ItemEntity.class, h.getBounds()).isEmpty(), "Duplicate charge or material drop");
         });
+    }
+
+    @GameTest(template = "huge", batch = "construction_recording", timeoutTicks = 600)
+    public static void guardKeepsHopperOutletAndCrafterFacesThroughRotation(GameTestHelper h) {
+        var p = BlockPos.ZERO;
+        var hopper = Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.EAST);
+        var front = Blocks.CRAFTER.defaultBlockState().setValue(BlockStateProperties.ORIENTATION, FrontAndTop.EAST_UP);
+        var upward = Blocks.CRAFTER.defaultBlockState().setValue(BlockStateProperties.ORIENTATION, FrontAndTop.UP_NORTH);
+        for (var state : List.of(hopper, front, upward)) {
+            h.assertTrue(RecordedPlacement.placement(state) == state, "Dropped the direction of " + state);
+        }
+        // 既定の向き同士で比べると、向きの違う設置済み部材を完成扱いにしてしまう。
+        h.assertTrue(!RecordedPlacement.matches(hopper, Blocks.HOPPER.defaultBlockState())
+                && !RecordedPlacement.matches(front, Blocks.CRAFTER.defaultBlockState())
+                && !RecordedPlacement.matches(upward, upward.setValue(BlockStateProperties.ORIENTATION, FrontAndTop.UP_SOUTH)),
+                "Accepted a hopper or crafter facing the wrong way");
+        h.assertTrue(RecordedPlacement.matches(hopper, hopper.setValue(HopperBlock.ENABLED, false))
+                && RecordedPlacement.matches(front, front.setValue(BlockStateProperties.TRIGGERED, true)),
+                "Rejected a correctly turned part for its redstone state");
+        var be = site(h, new RecordedStructure(3, 1, 1, Direction.SOUTH, Map.of(p, hopper, p.east(), front, p.east(2), upward)));
+        var card = be.inventory().getStackInSlot(0).copy();
+        h.assertFalse(be.transformBlueprint(new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get())),
+                "Swapped in a blank blueprint while editing");
+        h.assertTrue(ItemStack.isSameItemSameComponents(card, be.inventory().getStackInSlot(0)), "Lost the loaded blueprint");
+        h.assertTrue(be.transformBlueprint(BlueprintEdit.transform(card, false)), "Could not turn the recorded blueprint");
+        var plan = new ConstructionPlan(be.getBlockPos(), Direction.SOUTH, be.inventory().getStackInSlot(0), be.offset());
+        h.assertTrue(plan.total == 3 && !plan.hasManual(), "Hopper or crafter needs manual placement");
+        h.assertTrue(be.inventory().insertItem(1, new ItemStack(Items.HOPPER), false).isEmpty()
+                && be.inventory().insertItem(2, new ItemStack(Items.CRAFTER, 2), false).isEmpty(), "Rejected the materials");
+        h.assertTrue(be.start(), "Could not start the turned build");
+        h.succeedWhen(() -> {
+            var level = h.getLevel();
+            h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.FINISHED,
+                    "Turned build stalled at " + be.status() + " / " + be.value(5));
+            var crafters = new java.util.HashSet<FrontAndTop>();
+            for (var pos : plan.drawing().keySet()) {
+                var have = level.getBlockState(pos);
+                h.assertTrue(plan.matches(level, pos), "Wrong part at " + pos + ": " + have);
+                if (have.is(Blocks.HOPPER)) h.assertTrue(have.getValue(HopperBlock.FACING) == Direction.SOUTH,
+                        "Hopper outlet did not turn with the blueprint: " + have);
+                if (have.is(Blocks.CRAFTER)) crafters.add(have.getValue(BlockStateProperties.ORIENTATION));
+            }
+            h.assertTrue(crafters.equals(java.util.Set.of(FrontAndTop.SOUTH_UP, FrontAndTop.UP_EAST)),
+                    "Crafter faces did not turn with the blueprint: " + crafters);
+            h.assertTrue(be.energy().getEnergyStored() == 10_000 - 3 * ConstructionStationBlockEntity.COST
+                    && level.getEntitiesOfClass(ItemEntity.class, h.getBounds()).isEmpty(), "Duplicate charge or material drop");
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void scannerTurnsAndMirrorsWithItsStructure(GameTestHelper h) {
+        var scanner = SinguloBlocks.CONSTRUCTION_SCANNER.get().defaultBlockState()
+                .setValue(ConstructionScannerBlock.FACING, Direction.NORTH);
+        h.assertTrue(scanner.rotate(Rotation.CLOCKWISE_90).getValue(ConstructionScannerBlock.FACING) == Direction.EAST
+                && scanner.rotate(Rotation.CLOCKWISE_180).getValue(ConstructionScannerBlock.FACING) == Direction.SOUTH
+                && scanner.mirror(Mirror.FRONT_BACK).getValue(ConstructionScannerBlock.FACING) == Direction.NORTH
+                && scanner.mirror(Mirror.LEFT_RIGHT).getValue(ConstructionScannerBlock.FACING) == Direction.SOUTH,
+                "Scanner kept its facing when its structure turned");
+        h.succeed();
     }
 }

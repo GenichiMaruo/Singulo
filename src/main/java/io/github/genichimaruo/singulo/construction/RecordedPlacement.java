@@ -126,7 +126,10 @@ public final class RecordedPlacement {
         }
         // 火・動作中・開閉・電源などの状態や内部データは持ち込まない。
         var fresh = orient(block.defaultBlockState(), recorded, BlockStateProperties.HORIZONTAL_FACING);
-        return orient(fresh, recorded, BlockStateProperties.FACING);
+        fresh = orient(fresh, recorded, BlockStateProperties.FACING);
+        // ホッパーの出口とクラフターの正面・上面は、汎用の向きとは別のプロパティ。
+        fresh = orient(fresh, recorded, BlockStateProperties.FACING_HOPPER);
+        return orient(fresh, recorded, BlockStateProperties.ORIENTATION);
     }
 
     private static boolean singleBlock(Block block, BlockState state) {
