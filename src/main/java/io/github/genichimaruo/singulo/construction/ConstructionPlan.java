@@ -77,6 +77,7 @@ public final class ConstructionPlan {
         this.back = back;
         var record = ConstructionBlueprintItem.recording(card);
         kind = record == null ? ConstructionBlueprintItem.kind(card) : null;
+        if (record == null && kind == null) throw new IllegalArgumentException("Blank construction blueprint");
         size = record == null ? ConstructionBlueprintItem.size(card, kind) : ConstructionBlueprintItem.turns(card);
         machineBack = Rotation.values()[BlueprintEdit.turns(card)].rotate(back);
         boolean flip = BlueprintEdit.mirrored(card);

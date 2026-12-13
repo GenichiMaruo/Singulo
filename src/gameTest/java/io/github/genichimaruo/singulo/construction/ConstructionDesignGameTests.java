@@ -195,14 +195,12 @@ public final class ConstructionDesignGameTests {
             h.assertTrue(ItemStack.matches(owner.getMainHandItem(), template) && level.isEmptyBlock(pos.north()),
                     "Placed or consumed a template");
         }
-        // 中間の高さから従来のプリセットへ戻した場合、前の実寸が上書きしない。
+        // 空中で使用しても、登録済みの中間サイズを維持する。
         owner.setShiftKeyDown(true);
         var card = owner.getOffhandItem();
         card.getItem().use(level, owner, InteractionHand.OFF_HAND);
         owner.setShiftKeyDown(false);
-        h.assertTrue(ConstructionBlueprintItem.size(card, kind) == 15
-                && card.get(SinguloComponents.HOLO_SIZE.get()) == 2 && !card.has(SinguloComponents.CONSTRUCTION_SIZE.get()),
-                "Stale custom size hid a preset");
+        h.assertTrue(ConstructionBlueprintItem.size(card, kind) == 12, "Air use changed a registered size");
         h.succeed();
     }
 

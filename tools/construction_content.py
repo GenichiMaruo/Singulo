@@ -26,6 +26,12 @@ def recipes(R, shaped):
 
 
 UI = {
+    'tooltip.singulo.construction.restore_hint': (
+        '空中で右クリックすると以前の建築の記録に戻す',
+        'Right-click in the air to restore the previous build.'),
+    'item.singulo.empty_construction_blueprint': (
+        '空の設計図',
+        'Blank Blueprint'),
     'gui.singulo.construction_scanner.design_title': ('機械の設計図', 'Machine Blueprint'),
     'gui.singulo.construction_scanner.pick_controller': ('コントローラーを選択', 'Pick a controller'),
     'gui.singulo.construction_scanner.pick_hint': (
@@ -181,8 +187,8 @@ UI = {
     'gui.singulo.construction.protected': ('設置不可', 'Cannot place'),
     'gui.singulo.construction.supply': ('空輸済み', 'Airlifted'),
     'tooltip.singulo.construction.hint': (
-        '空中で右クリックすると設計を切り替える。機械を選んでいるときはスニークして空中で使うと既定のサイズを順に選べる',
-        'Right-click in the air to cycle designs. With a machine selected, sneak-use in the air to cycle preset sizes.'),
+        '建設ステーションに入れると建設予定地を投影する',
+        'Insert into a Construction Station to preview the site.'),
     'tooltip.singulo.construction.controller_hint': (
         '設計図を持ってコントローラーを右クリックするか、建築スキャナーの画面で所持品のコントローラーを選ぶ',
         'Right-click a controller with the blueprint or select a controller from your inventory on the Construction Scanner screen.'),
@@ -200,8 +206,9 @@ UI = {
         'Area selected. Right-click the scanner to scan. Sneak-right-click with the blueprint in your main hand to preview. Sneak-right-click another block to move the second corner or sneak-use in the air to cancel.'),
     'tooltip.singulo.construction.select_hint': ('対角のブロックをスニーク右クリック。スニークして空中で使うと選択を解除',
                                                'Sneak-right-click the opposite corner. Sneak-use in the air to cancel the selection.'),
-    'tooltip.singulo.construction.rotate_hint': ('スニークして空中で使うと90°回転。普通に空中で使うと設計を切り替える',
-                                               'Sneak-use in the air to rotate 90°. Use in the air without sneaking to cycle designs.'),
+    'tooltip.singulo.construction.rotate_hint': (
+        'スニークして空中で使うと90°回転',
+        'Sneak-use in the air to rotate 90°.'),
     'message.singulo.construction.busy': (
         '別の建築を読み込んでいます。',
         'The scanner is busy with another build.'),

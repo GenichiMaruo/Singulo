@@ -51,6 +51,7 @@ public record BlueprintEdit(int containerId, int action, String name) implements
     /** 反転はステーションから見た左右。図面の座標系で先に反転するので、既存の回転を逆にする。 */
     static ItemStack transform(ItemStack card, boolean flip) {
         var changed = card.copy();
+        if (ConstructionBlueprintItem.isBlank(card)) return changed;
         int turns = Math.floorMod(flip ? -turns(card) : turns(card) + 1, 4);
         int transform = flip != mirrored(card) ? FLIPPED : 0;
         if (ConstructionBlueprintItem.recording(card) != null) changed.set(SinguloComponents.HOLO_SIZE.get(), turns);
@@ -73,9 +74,7 @@ public record BlueprintEdit(int containerId, int action, String name) implements
     static ItemStack duplicate(ItemStack original) {
         var copy = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
         transfer(original, copy, DataComponents.CUSTOM_NAME);
-        // 無記入の設計図も既定の冷却塔として使える。複製後は再び白紙として上書きされないよう種類を明記する。
-        copy.set(SinguloComponents.CONSTRUCTION_KIND.get(),
-                original.getOrDefault(SinguloComponents.CONSTRUCTION_KIND.get(), ConstructionBlueprintItem.kind(original).id()));
+        transfer(original, copy, SinguloComponents.CONSTRUCTION_KIND.get());
         transfer(original, copy, SinguloComponents.CONSTRUCTION_SIZE.get());
         transfer(original, copy, SinguloComponents.HOLO_SIZE.get());
         transfer(original, copy, SinguloComponents.CONSTRUCTION_TRANSFORM.get());

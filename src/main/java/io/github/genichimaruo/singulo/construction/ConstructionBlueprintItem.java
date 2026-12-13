@@ -20,18 +20,20 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
-/** 装置の一覧に記録した建物を1件追加できる。再選択中は前の図面を残す。 */
+/** 設計図台で機械を登録するか、スキャナーで建物を記録する。範囲の選択だけでは白紙のまま。 */
 public class ConstructionBlueprintItem extends SinguloItem {
     private static final String RECORDED = "recorded";
+    private static final String BLANK = "item.singulo.empty_construction_blueprint";
     private static final String MESSAGE = "message.singulo.construction.";
     private static final String TIP = "tooltip.singulo.construction.";
     public ConstructionBlueprintItem(Properties properties) {
         super(properties.stacksTo(1), 3, false);
     }
 
+    @Nullable
     public static Blueprints.Kind kind(ItemStack stack) {
-        var kind = Blueprints.Kind.byId(stack.getOrDefault(SinguloComponents.CONSTRUCTION_KIND.get(), ""));
-        return kind == null ? Blueprints.Kind.COOLING_TOWER : kind;
+        var id = stack.get(SinguloComponents.CONSTRUCTION_KIND.get());
+        return id == null ? null : Blueprints.Kind.byId(id);
     }
 
     @Nullable
@@ -40,8 +42,18 @@ public class ConstructionBlueprintItem extends SinguloItem {
                 ? stack.get(SinguloComponents.CONSTRUCTION_RECORD.get()) : null;
     }
 
+    public static boolean isBlank(ItemStack stack) {
+        return recording(stack) == null && kind(stack) == null;
+    }
+
+    @Override
+    public Component getName(ItemStack stack) {
+        return isBlank(stack) ? Component.translatable(BLANK) : super.getName(stack);
+    }
+
     public static int turns(ItemStack stack) {
-        return Math.floorMod(HoloProjectorItem.sizeIndex(stack), 4);
+        // 機械を選択中の HOLO_SIZE は寸法番号。以前の建築を復元する時は回転なしで始める。
+        return recording(stack) == null ? 0 : Math.floorMod(HoloProjectorItem.sizeIndex(stack), 4);
     }
 
     public static int size(ItemStack stack, Blueprints.Kind kind) {
@@ -52,7 +64,7 @@ public class ConstructionBlueprintItem extends SinguloItem {
         return HoloProjectorItem.size(stack, kind);
     }
 
-    /** 以前の選択肢と合う場合は従来と同じデータにする。中間の寸法からは次のプリセットへ進める。 */
+    /** 旧形式との互換性のため、プリセットと一致しない寸法だけを別途保存する。 */
     static void design(ItemStack stack, Blueprints.Kind kind, int size) {
         if (!kind.validSize(size)) throw new IllegalArgumentException("Invalid blueprint size for " + kind);
         int[] presets = kind.sizes();
@@ -70,15 +82,8 @@ public class ConstructionBlueprintItem extends SinguloItem {
         if (recorded != null) return Component.translatable(TIP + "recorded",
                 recorded.width(), recorded.height(), recorded.depth());
         var kind = kind(stack);
+        if (kind == null) return Component.translatable(BLANK);
         return Component.translatable("multiblock.singulo." + kind.id()).append(" · " + size(stack, kind));
-    }
-
-    private static void select(Player player, ItemStack stack, Blueprints.Kind kind) {
-        if (player.level().isClientSide || player.isSpectator()) return;
-        int index = player.isShiftKeyDown() && kind(stack) == kind
-                ? Math.floorMod(HoloProjectorItem.sizeIndex(stack) + 1, kind.sizes().length) : 0;
-        design(stack, kind, kind.sizes()[index]);
-        player.displayClientMessage(description(stack), true);
     }
 
     @Override
@@ -92,19 +97,17 @@ public class ConstructionBlueprintItem extends SinguloItem {
             } else player.displayClientMessage(selectionHint(stack), true);
             return InteractionResultHolder.consume(stack);
         }
-        var kind = kind(stack);
-        var kinds = Blueprints.Kind.values();
-        if (recording(stack) != null) {
-            if (player.isShiftKeyDown()) {
-                int next = (turns(stack) + 1) % 4;
-                stack.set(SinguloComponents.HOLO_SIZE.get(), next);
-                player.displayClientMessage(Component.translatable(MESSAGE + "rotate", 90 * next), true);
-            } else select(player, stack, kinds[0]);
-        } else if (!player.isShiftKeyDown() && kind.ordinal() == kinds.length - 1
-                && stack.has(SinguloComponents.CONSTRUCTION_RECORD.get())) {
+        if (!player.isShiftKeyDown() && kind(stack) != null && stack.has(SinguloComponents.CONSTRUCTION_RECORD.get())) {
+            // 以前にスキャンした建物を残したまま機械を登録した場合だけ、その記録に戻せる。
             showRecording(stack);
             player.displayClientMessage(description(stack), true);
-        } else select(player, stack, player.isShiftKeyDown() ? kind : kinds[(kind.ordinal() + 1) % kinds.length]);
+        } else if (player.isShiftKeyDown() && recording(stack) != null) {
+            int next = (turns(stack) + 1) % 4;
+            stack.set(SinguloComponents.HOLO_SIZE.get(), next);
+            player.displayClientMessage(Component.translatable(MESSAGE + "rotate", 90 * next), true);
+        } else {
+            player.displayClientMessage(isBlank(stack) ? Component.translatable(TIP + "controller_hint") : description(stack), true);
+        }
         return InteractionResultHolder.consume(stack);
     }
 
@@ -211,11 +214,12 @@ public class ConstructionBlueprintItem extends SinguloItem {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        tooltip.add(description(stack).copy().withStyle(ChatFormatting.AQUA));
+        boolean blank = isBlank(stack);
+        if (!blank) tooltip.add(description(stack).copy().withStyle(ChatFormatting.AQUA));
         var saved = recording(stack);
         if (saved != null) {
             tooltip.add(Component.translatable(TIP + "record_info", saved.blocks().size(), turns(stack) * 90).withStyle(ChatFormatting.GRAY));
-        } else if (BlueprintEdit.turns(stack) != 0) {
+        } else if (!blank && BlueprintEdit.turns(stack) != 0) {
             tooltip.add(Component.literal(BlueprintEdit.turns(stack) * 90 + "°").withStyle(ChatFormatting.GRAY));
         }
         if (BlueprintEdit.mirrored(stack)) tooltip.add(Component.translatable("gui.singulo.construction.mirror").withStyle(ChatFormatting.GRAY));
@@ -225,7 +229,12 @@ public class ConstructionBlueprintItem extends SinguloItem {
                     .withStyle(ChatFormatting.YELLOW));
             tooltip.add(selectionHint(stack).copy().withStyle(ChatFormatting.GRAY));
         } else {
-            tooltip.add(Component.translatable(TIP + (saved != null ? "rotate_hint" : "hint")).withStyle(ChatFormatting.GRAY));
+            if (!blank) {
+                tooltip.add(Component.translatable(TIP + (saved != null ? "rotate_hint" : "hint")).withStyle(ChatFormatting.GRAY));
+                if (saved == null && stack.has(SinguloComponents.CONSTRUCTION_RECORD.get())) {
+                    tooltip.add(Component.translatable(TIP + "restore_hint").withStyle(ChatFormatting.GRAY));
+                }
+            }
             tooltip.add(Component.translatable(TIP + "controller_hint").withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable(TIP + "record_hint").withStyle(ChatFormatting.GRAY));
         }

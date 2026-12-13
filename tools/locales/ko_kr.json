@@ -14327,6 +14327,10 @@
     "source": "Empty BH Containment Vessel",
     "translation": "빈 BH 격리 용기"
   },
+  "item.singulo.empty_construction_blueprint": {
+    "source": "Blank Blueprint",
+    "translation": "빈 설계도"
+  },
   "item.singulo.empty_coolant_cartridge": {
     "source": "Empty Coolant Cartridge",
     "translation": "빈 냉매 카트리지"
@@ -19236,8 +19240,8 @@
     "translation": "주 손을 비우고 보조 손에 설계도를 든 채 웅크려 우클릭하면 스캐너나 스테이션도 모서리로 지정할 수 있습니다."
   },
   "tooltip.singulo.construction.hint": {
-    "source": "Right-click in the air to cycle designs. With a machine selected, sneak-use in the air to cycle preset sizes.",
-    "translation": "허공을 우클릭해 설계를 전환하세요. 기계를 선택하고 웅크린 채 허공에 사용하면 미리 정해진 크기를 차례로 선택합니다."
+    "source": "Insert into a Construction Station to preview the site.",
+    "translation": "건설 스테이션에 넣어 건설 예정지를 확인하세요."
   },
   "tooltip.singulo.construction.record_hint": {
     "source": "Sneak-right-click opposite corners, then use a Construction Scanner to save the build. Up to 32 blocks per side.",
@@ -19251,9 +19255,13 @@
     "source": "Saved build %s×%s×%s",
     "translation": "저장한 건축물 %s×%s×%s"
   },
+  "tooltip.singulo.construction.restore_hint": {
+    "source": "Right-click in the air to restore the previous build.",
+    "translation": "허공에 우클릭하면 이전 건축 기록으로 돌아갑니다."
+  },
   "tooltip.singulo.construction.rotate_hint": {
-    "source": "Sneak-use in the air to rotate 90°. Use in the air without sneaking to cycle designs.",
-    "translation": "웅크린 채 허공에 사용하면 90° 회전합니다. 웅크리지 않고 허공에 사용하면 설계를 바꿉니다."
+    "source": "Sneak-use in the air to rotate 90°.",
+    "translation": "웅크린 채 허공에 사용하면 90° 회전합니다."
   },
   "tooltip.singulo.construction.scan_hint": {
     "source": "Area selected. Right-click the scanner to scan. Sneak-right-click with the blueprint in your main hand to preview. Sneak-right-click another block to move the second corner or sneak-use in the air to cancel.",

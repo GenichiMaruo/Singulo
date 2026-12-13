@@ -14327,6 +14327,10 @@
     "source": "Empty BH Containment Vessel",
     "translation": "空黑洞容器"
   },
+  "item.singulo.empty_construction_blueprint": {
+    "source": "Blank Blueprint",
+    "translation": "空白蓝图"
+  },
   "item.singulo.empty_coolant_cartridge": {
     "source": "Empty Coolant Cartridge",
     "translation": "空冷媒罐"
@@ -19236,8 +19240,8 @@
     "translation": "主手留空，副手持蓝图潜行右击，即可将扫描仪或建造站指定为选区的角。"
   },
   "tooltip.singulo.construction.hint": {
-    "source": "Right-click in the air to cycle designs. With a machine selected, sneak-use in the air to cycle preset sizes.",
-    "translation": "在空中右击可切换设计。选中机器后，潜行并在空中使用可依次切换预设尺寸。"
+    "source": "Insert into a Construction Station to preview the site.",
+    "translation": "放入建造站可预览工地。"
   },
   "tooltip.singulo.construction.record_hint": {
     "source": "Sneak-right-click opposite corners, then use a Construction Scanner to save the build. Up to 32 blocks per side.",
@@ -19251,9 +19255,13 @@
     "source": "Saved build %s×%s×%s",
     "translation": "已记录的建筑 %s×%s×%s"
   },
+  "tooltip.singulo.construction.restore_hint": {
+    "source": "Right-click in the air to restore the previous build.",
+    "translation": "在空中右击可恢复之前的建筑记录。"
+  },
   "tooltip.singulo.construction.rotate_hint": {
-    "source": "Sneak-use in the air to rotate 90°. Use in the air without sneaking to cycle designs.",
-    "translation": "潜行并在空中使用可旋转 90°。不潜行时在空中使用可切换设计。"
+    "source": "Sneak-use in the air to rotate 90°.",
+    "translation": "潜行时对空使用可旋转 90°。"
   },
   "tooltip.singulo.construction.scan_hint": {
     "source": "Area selected. Right-click the scanner to scan. Sneak-right-click with the blueprint in your main hand to preview. Sneak-right-click another block to move the second corner or sneak-use in the air to cancel.",

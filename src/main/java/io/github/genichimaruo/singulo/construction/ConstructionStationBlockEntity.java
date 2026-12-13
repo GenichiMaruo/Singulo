@@ -12,6 +12,7 @@ import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.multiblock.Structures;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -101,7 +102,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     private final ItemStackHandler inventory = new ItemStackHandler(SLOTS) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            if (slot == 0) return !active() && stack.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+            if (slot == 0) return !active() && stack.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get())
+                    && !ConstructionBlueprintItem.isBlank(stack);
             // 持ち運び用データや収納入りブロックを建材にしない。
             return stack.getComponentsPatch().isEmpty() && (stack.getItem() instanceof BlockItem
                     || stack.is(net.minecraft.world.item.Items.BUCKET) || RecordedPlacement.block(stack) != null);
@@ -336,7 +338,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
 
     private boolean prepare() {
         ItemStack card = inventory.getStackInSlot(0);
-        if (owner == null || !card.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get())) return false;
+        if (owner == null || !card.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get()) || ConstructionBlueprintItem.isBlank(card)) return false;
         if (plan == null) {
             plan = new ConstructionPlan(worldPosition, back(), card, offset);
             offset = plan.offset;
@@ -1958,6 +1960,11 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         var items = tag.getCompound("items");
         items.putInt("Size", SLOTS);
         inventory.deserializeNBT(registries, items);
+        // 以前の無印設計図は冷却塔を指した。稼働・一時停止中の現場だけ旧設計を明示して復元する。
+        var card = inventory.getStackInSlot(0);
+        if (running && card.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get()) && !card.has(SinguloComponents.CONSTRUCTION_KIND.get())) {
+            card.set(SinguloComponents.CONSTRUCTION_KIND.get(), Blueprints.Kind.COOLING_TOWER.id());
+        }
         offset = tag.getInt("offset");
         energy.setEnergy(tag.getInt("energy"));
         boolean moved = !tag.contains("origin") || tag.getLong("origin") != worldPosition.asLong();
@@ -2021,7 +2028,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 if (worldPosition.closerThan(p, 64)) floor.add(p);
             }
             restoring.addAll(crew);
-            if (inventory.getStackInSlot(0).is(SinguloItems.CONSTRUCTION_BLUEPRINT.get())) {
+            if (card.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get()) && !ConstructionBlueprintItem.isBlank(card)) {
                 var savedPlan = new ConstructionPlan(worldPosition, back(), inventory.getStackInSlot(0), offset);
                 if (layer == 0) {
                     clearance.load(tag, registries, savedPlan);

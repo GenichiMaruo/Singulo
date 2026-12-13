@@ -117,7 +117,7 @@ final class BlueprintEditorPopup {
 
     void render(GuiGraphics g, Font font, GuiSkin skin, int left, int top, int width, int height, int mx, int my, float dt) {
         if (!window.open) return;
-        if (!menu.getSlot(0).hasItem() || menu.value(7) != 0) {
+        if (!menu.hasDesign() || menu.value(7) != 0) {
             close();
             return;
         }

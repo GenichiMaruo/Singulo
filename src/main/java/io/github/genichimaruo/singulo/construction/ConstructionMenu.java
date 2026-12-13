@@ -60,8 +60,8 @@ public class ConstructionMenu extends BlockEntityMenu {
 
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return (index == 0) == stack.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get())
-                            && (index != 0 || value(7) == 0) && super.mayPlace(stack);
+                    return (index == 0 ? value(7) == 0 && isDesign(stack)
+                            : !stack.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get())) && super.mayPlace(stack);
                 }
             });
         }
@@ -74,6 +74,10 @@ public class ConstructionMenu extends BlockEntityMenu {
     }
 
     public int value(int i) { return data.getInt(i); }
+    private static boolean isDesign(ItemStack card) {
+        return card.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get()) && !ConstructionBlueprintItem.isBlank(card);
+    }
+    public boolean hasDesign() { return isDesign(getSlot(0).getItem()); }
     /** 表示とクリックで同じ範囲を使う。サーバー側で整地の要求を掘削に拡大しない。 */
     public int clearanceAction(boolean shift) {
         return shift || value(0) == ConstructionStationBlockEntity.Status.NEEDS_DIG.ordinal() ? EXCAVATE : CLEAR;
@@ -168,7 +172,7 @@ public class ConstructionMenu extends BlockEntityMenu {
                 || !(ownerEntity() instanceof ConstructionStationBlockEntity be)
                 || be.active() || be.status() == ConstructionStationBlockEntity.Status.FINISHED) return false;
         var card = be.inventory().getStackInSlot(0);
-        if (!card.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get()) || card.getCount() != 1) return false;
+        if (!isDesign(card) || card.getCount() != 1) return false;
         switch (action) {
             case BlueprintEdit.RENAME -> {
                 if (name.length() > BlueprintEdit.NAME_LIMIT || name.chars().anyMatch(c -> Character.isISOControl(c) || c == '§')) return false;

@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.construction;
 
 import io.github.genichimaruo.singulo.construction.ConstructionRemoval.Result;
+import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import java.util.List;
@@ -55,7 +56,10 @@ public final class ConstructionRemovalGameTests {
         h.setBlock(station, SinguloBlocks.CONSTRUCTION_STATION.get());
         ConstructionStationBlockEntity be = h.getBlockEntity(station);
         be.setOwner(owner);
-        be.inventory().setStackInSlot(0, new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get()));
+        var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+        var kind = Blueprints.Kind.COOLING_TOWER;
+        ConstructionBlueprintItem.design(card, kind, kind.defaultSize());
+        be.inventory().setStackInSlot(0, card);
         h.setBlock(AT.below(), Blocks.DIRT);
         return new Site(h.getLevel(), owner, h.absolutePos(AT), be.inventory());
     }

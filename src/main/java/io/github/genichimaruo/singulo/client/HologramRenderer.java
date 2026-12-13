@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.client;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.genichimaruo.singulo.construction.ConstructionBlueprintItem;
 import io.github.genichimaruo.singulo.construction.ConstructionPlan;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity;
 import io.github.genichimaruo.singulo.construction.RecordedStructure;
@@ -128,7 +129,8 @@ public final class HologramRenderer {
     static void preview(BlockPos station, ItemStack card, int offset, boolean automatic, boolean clearSite, boolean excavate,
                         boolean approach) {
         var level = Minecraft.getInstance().level;
-        if (level == null || !level.getBlockState(station).is(SinguloBlocks.CONSTRUCTION_STATION.get())) return;
+        if (level == null || !level.getBlockState(station).is(SinguloBlocks.CONSTRUCTION_STATION.get())
+                || ConstructionBlueprintItem.isBlank(card)) return;
         var plan = new ConstructionPlan(station, HoloProjectorItem.backOf(level.getBlockState(station)), card, offset);
         if (!automatic && level == world && station.equals(constructionStation) && projection != null
                 && plan.drawing().equals(projection.drawing())) {

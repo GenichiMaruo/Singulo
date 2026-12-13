@@ -441,11 +441,11 @@ public final class ConstructionRecordingGameTests {
         sneakUse(owner);
         h.assertTrue(ItemStack.isSameItemSameComponents(original, card), "Cancel lost the recorded design or rotation");
         owner.getMainHandItem().getItem().use(level, owner, InteractionHand.MAIN_HAND);
-        h.assertTrue(ConstructionBlueprintItem.recording(card) == null, "Could not switch to a machine");
-        for (int i = 0; i < io.github.genichimaruo.singulo.multiblock.Blueprints.Kind.values().length; i++) {
-            card.getItem().use(level, owner, InteractionHand.MAIN_HAND);
-        }
-        h.assertTrue(saved.equals(ConstructionBlueprintItem.recording(card)), "Cycling designs discarded the saved build");
+        h.assertTrue(ItemStack.matches(original, card), "Air use changed a recording into a machine");
+        var kind = io.github.genichimaruo.singulo.multiblock.Blueprints.Kind.COOLING_TOWER;
+        ConstructionBlueprintItem.design(card, kind, kind.defaultSize());
+        card.getItem().use(level, owner, InteractionHand.MAIN_HAND);
+        h.assertTrue(saved.equals(ConstructionBlueprintItem.recording(card)), "Could not restore the saved build");
         h.succeed();
     }
 }

@@ -16,10 +16,13 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -40,6 +43,75 @@ public final class ConstructionBlueprintEditGameTests {
                 Map.of(BlockPos.ZERO, Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.NORTH),
                         new BlockPos(3, 0, 1), Blocks.GLASS.defaultBlockState())));
         return card;
+    }
+
+    @GameTest(template = "huge")
+    public static void unwrittenBlueprintDoesNotSelectAMachineOrStartConstruction(GameTestHelper h) {
+        h.setBlock(STATION, SinguloBlocks.CONSTRUCTION_STATION.get());
+        var player = TestScope.loggedInPlayer(h, new UUID(0xCE11, h.absolutePos(STATION).asLong()), "blank_plan");
+        player.setPos(Vec3.atBottomCenterOf(h.absolutePos(STATION.north())));
+        var card = blank();
+        player.setItemInHand(InteractionHand.MAIN_HAND, card);
+        var label = Component.translatable("item.singulo.empty_construction_blueprint");
+        h.assertTrue(card.getHoverName().equals(label) && ConstructionBlueprintItem.description(card).equals(label)
+                && ConstructionBlueprintItem.kind(card) == null && ConstructionBlueprintItem.isBlank(card),
+                "An unwritten card displayed a default machine");
+        player.setShiftKeyDown(true);
+        card.getItem().use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+        player.setShiftKeyDown(false);
+        card.getItem().use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+        h.assertTrue(card.getComponentsPatch().isEmpty(), "Using a card in the air wrote a free machine design");
+        ConstructionStationBlockEntity station = h.getBlockEntity(STATION);
+        station.setOwner(player.getUUID());
+        var menu = (ConstructionMenu) station.createMenu(1, player.getInventory(), player);
+        h.assertTrue(!menu.getSlot(0).mayPlace(card) && !station.inventory().insertItem(0, card, false).isEmpty()
+                && menu.quickMoveStack(player, ConstructionStationBlockEntity.SLOTS + 27 + player.getInventory().selected).isEmpty()
+                && player.getMainHandItem() == card && station.inventory().getStackInSlot(0).isEmpty(),
+                "Station accepted a blank through insertion or shift-click");
+        // 旧セーブでステーションに残った白紙は、着工済みの場合だけ旧仕様の冷却塔として復元する。
+        station.inventory().setStackInSlot(0, card.copy());
+        var registry = h.getLevel().registryAccess();
+        var saved = station.saveWithoutMetadata(registry);
+        station.loadWithComponents(saved, registry);
+        h.assertTrue(!menu.hasDesign() && !station.start() && !menu.edit(player, BlueprintEdit.ROTATE, "")
+                && !menu.edit(player, BlueprintEdit.COPY, "") && menu.getSlot(0).mayPickup(player)
+                && ConstructionBlueprintItem.isBlank(BlueprintEdit.duplicate(card)), "Legacy blank was used as a cooling tower");
+        saved.putBoolean("running", true);
+        saved.putBoolean("paused", true);
+        station.loadWithComponents(saved, registry);
+        h.assertTrue(menu.hasDesign() && station.paused() && ConstructionBlueprintItem.kind(menu.getSlot(0).getItem())
+                == Blueprints.Kind.COOLING_TOWER, "Lost a paused cooling tower from an old save");
+        h.succeed();
+    }
+
+    @GameTest(template = "huge")
+    public static void airUsePreservesMachineSizeAndCanRestoreASavedBuild(GameTestHelper h) {
+        var player = TestScope.loggedInPlayer(h, new UUID(0xCE13, h.absolutePos(STATION).asLong()), "saved_plan");
+        var level = h.getLevel();
+        var hand = InteractionHand.MAIN_HAND;
+        var card = blank();
+        var kind = Blueprints.Kind.PARTICLE_ACCELERATOR;
+        ConstructionBlueprintItem.design(card, kind, 13);
+        player.setItemInHand(hand, card);
+        player.setShiftKeyDown(true);
+        card.getItem().use(level, player, hand);
+        player.setShiftKeyDown(false);
+        card.getItem().use(level, player, hand);
+        h.assertTrue(!ConstructionBlueprintItem.isBlank(card) && !card.getHoverName().equals(blank().getHoverName())
+                && ConstructionBlueprintItem.kind(card) == kind && ConstructionBlueprintItem.size(card, kind) == 13,
+                "Air use replaced the registered machine or changed its size");
+        var saved = recording();
+        var build = ConstructionBlueprintItem.recording(saved);
+        ConstructionBlueprintItem.design(saved, kind, 16);
+        h.assertTrue(ConstructionBlueprintItem.turns(saved) == 0, "Machine size appeared as saved build rotation");
+        player.setItemInHand(hand, saved);
+        saved.getItem().use(level, player, hand);
+        saved.getItem().use(level, player, hand);
+        player.setShiftKeyDown(true);
+        saved.getItem().use(level, player, hand);
+        h.assertTrue(!ConstructionBlueprintItem.isBlank(saved) && ConstructionBlueprintItem.recording(saved) == build
+                && ConstructionBlueprintItem.turns(saved) == 1, "Existing recording could not be restored and rotated");
+        h.succeed();
     }
 
     @GameTest(template = "huge")

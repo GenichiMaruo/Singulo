@@ -107,7 +107,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
                     minecraft.level.getBlockState(pos).getBlock().getName(), pos.getX(), pos.getY(), pos.getZ()));
         }
     }
-    private boolean previewing() { return !running() && phase() != Status.FINISHED && menu.getSlot(0).hasItem(); }
+    private boolean previewing() { return !running() && phase() != Status.FINISHED && menu.hasDesign(); }
     private boolean editable() { return !running() || phase() == Status.PAUSED; }
     private long selected() { return menu.roster().workers().stream().filter(Worker::selected).count(); }
 
@@ -118,7 +118,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
 
     private boolean enabled(int action) {
         return switch (action) {
-            case ConstructionMenu.START_SALVAGE, ConstructionMenu.START, ConstructionMenu.RESUME -> menu.getSlot(0).hasItem() && !needsSiteWork()
+            case ConstructionMenu.START_SALVAGE, ConstructionMenu.START, ConstructionMenu.RESUME -> menu.hasDesign() && !needsSiteWork()
                     && phase() != Status.FINISHED && phase() != Status.BLOCKED && phase() != Status.MANUAL
                     && (menu.roster().automatic() || selected() > 0);
             case ConstructionMenu.PAUSE -> phase() != Status.RETURNING;
