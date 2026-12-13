@@ -95,7 +95,9 @@ public final class ConstructionWorkerGameTests {
     /** プリセットにない一辺9のリングを組み立て、設計と実際の機械の認識が一致することを確認する。 */
     @GameTest(template = "huge", batch = "construction_workers", timeoutTicks = 1200)
     public static void guardBuildsOddSizedAcceleratorFromControllerDesign(GameTestHelper h) {
-        io.github.genichimaruo.singulo.test.harness.TestFixtures.snapshotBounds(h);
+        // A natural creeper can occupy the roof's next scaffold cell; keeping it
+        // out of this fixture leaves the actual occupied-cell safety rule intact.
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.excludeNaturalMobs(h);
         for (var p : BlockPos.betweenClosed(0, 0, 0, 14, 0, 14)) h.setBlock(p, Blocks.STONE);
         var owner = new UUID(0xB109, h.absolutePos(STATION).asLong());
         var worker = guard(h, owner);
@@ -113,12 +115,20 @@ public final class ConstructionWorkerGameTests {
         be.energy().setEnergy(10_000);
         h.assertTrue(be.start(), "Custom-size blueprint rejected");
         h.succeedWhen(() -> {
-            h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.FINISHED,
-                    "Custom accelerator stalled " + be.status() + " " + be.value(5) + " " + be.instruction(worker)
-                            + " worker=" + worker.position() + " move=" + worker.getDeltaMovement()
-                            + " ground=" + worker.onGround() + " floating=" + worker.floating()
-                            + " support=" + h.getLevel().getBlockState(worker.blockPosition().below())
-                            + " feet=" + h.getLevel().getBlockState(worker.blockPosition()));
+            if (be.status() != ConstructionStationBlockEntity.Status.FINISHED) {
+                var level = h.getLevel();
+                var blocked = new BlockPos(be.value(10), be.value(11), be.value(12));
+                h.fail("Custom accelerator stalled " + be.status() + " installed=" + be.value(5)
+                        + "/" + be.value(6) + " " + be.instruction(worker)
+                        + " worker=" + worker.position() + " move=" + worker.getDeltaMovement()
+                        + " activity=" + worker.state() + " target=" + worker.getTarget()
+                        + " ground=" + worker.onGround() + " floating=" + worker.floating()
+                        + " blocked=" + (be.value(9) == 0 ? "none" : blocked + " " + level.getBlockState(blocked))
+                        + " support=" + level.getBlockState(worker.blockPosition().below())
+                        + " other entities=" + level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
+                                plan.bounds.inflate(2), entity -> entity != worker).stream()
+                                .map(entity -> entity.getType() + "@" + entity.position()).toList());
+            }
             h.assertTrue(Blueprints.formedSize(h.getLevel(), plan.controller, kind) == 9, "Wrong ring side");
             h.assertTrue(be.energy().getEnergyStored() == 10_000 - 33 * ConstructionStationBlockEntity.COST,
                     "Wrong energy for the controller and 32 ring segments");

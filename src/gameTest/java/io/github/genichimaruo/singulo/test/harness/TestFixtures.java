@@ -75,6 +75,32 @@ public final class TestFixtures {
         field.setAccessible(true);
         ((java.util.List<net.minecraft.gametest.framework.GameTestListener>) field.get(info)).add(0, listener);
     }
+    /**
+     * Keep natural world spawns out of a fixture with no ambient-mob input.
+     * Explicit fixture mobs, spawn eggs, and the rest of the GameTest level are untouched.
+     */
+    public static void excludeNaturalMobs(net.minecraft.gametest.framework.GameTestHelper helper) {
+        snapshotBounds(helper);
+        var level = helper.getLevel();
+        var area = bounds(helper).expandTowards(1, 1, 1).inflate(1);
+        var bus = net.minecraftforge.common.MinecraftForge.EVENT_BUS;
+        java.util.function.Consumer<net.minecraftforge.event.entity.living.MobSpawnEvent.PositionCheck> spawn = event -> {
+            if (event.getEntity().level() == level
+                    && event.getSpawnType() == net.minecraft.world.entity.MobSpawnType.NATURAL
+                    && area.contains(event.getX(), event.getY(), event.getZ())) {
+                event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+            }
+        };
+        bus.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, false,
+                net.minecraftforge.event.entity.living.MobSpawnEvent.PositionCheck.class, spawn);
+        TestScope.of(helper).defer(() -> bus.unregister(spawn));
+        Runnable removeWanderers = () -> level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, area,
+                mob -> mob.getSpawnType() == net.minecraft.world.entity.MobSpawnType.NATURAL)
+                .forEach(net.minecraft.world.entity.Mob::discard);
+        removeWanderers.run();
+        helper.onEachTick(removeWanderers);
+    }
+
     /** Completed machines and hostiles must not affect later fixtures in their search radius. */
     public static void isolateFixture(net.minecraft.gametest.framework.GameTestHelper helper) {
         isolateFixture(helper, 0);
