@@ -431,8 +431,9 @@ final class AndroidConstructionGoal extends Goal {
         if (!clearing) {
             // 待機台や地上の段差から直接飛び立たない。塞がれた入口も地上から歩いて開ける。
             boolean upstairs = android.getY() > base.getY() + 0.5 && inside(android.getX(), android.getZ());
+            // 地上の撤去位置へ歩き始めた後、一段の障害物を乗り越える瞬間を上階への到着と誤認しない。
+            if (stand.getY() == base.getY() && (!upstairs || travel > 1) && hasFloor(stand)) return walk(builder, stand);
             if (!upstairs) {
-                if (stand.getY() == base.getY() && hasFloor(stand)) return walk(builder, stand);
                 if (!walk(builder, base)) return false;
             }
             beginFlight(builder);
@@ -740,9 +741,9 @@ final class AndroidConstructionGoal extends Goal {
         Vec3 d = goal.subtract(android.position());
         var nav = android.getNavigation();
         boolean placing = current != null && current.action() == Action.PLACE && pos.equals(current.stand());
-        double range = placing ? 4 : 1.2;
+        // 受取・退避も施工と同じく、平らで障害物のない短い区間は経路を引き直さずに進む。
         boolean sameHeight = Math.abs(d.y) < 0.1;
-        if (sameHeight ? d.horizontalDistanceSqr() <= range * range && clearRoute(d, true)
+        if (sameHeight ? d.horizontalDistanceSqr() <= 4 * 4 && clearRoute(d, true)
                 : Double.isFinite(surface) && canStep(pos, d)) {
             nav.stop();
             failedPaths = 0;

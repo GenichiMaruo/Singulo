@@ -1235,7 +1235,24 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             }
         }
         if (first == null) return null;
-        parking.remove(first);
+        var vacancy = parking.remove(first);
+        if (!supplied && vacancy != null && stableParking(server, vacancy)) {
+            // 窓口は1体ずつ。空いた前方の待機位置へ、同じ便で未受取の近い1体だけを進める。
+            RuinAndroid next = null;
+            double gap = Double.MAX_VALUE;
+            for (var worker : waiting) {
+                var id = worker.getUUID();
+                var spot = parking.get(id);
+                if (spot == null || !batches.containsKey(id) || !loads.get(id).isEmpty()
+                        || spot.distSqr(port) <= vacancy.distSqr(port) || worker.getY() > port.getY() + 0.5) continue;
+                double distance = worker.distanceToSqr(net.minecraft.world.phys.Vec3.atBottomCenterOf(vacancy));
+                if (distance < gap) {
+                    next = worker;
+                    gap = distance;
+                }
+            }
+            if (next != null) parking.put(next.getUUID(), vacancy);
+        }
         queue.remove(first);
         needSupply.remove(first);
         pickup.putAll(batches.get(first));
@@ -1634,7 +1651,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 return;
             }
             steps.remove(id);
-            if (transitioning) home.add(id);
+            if (transitioning && home.add(id)) reschedule = true;
             return;
         }
         if (step.action == Action.PICKUP) {
