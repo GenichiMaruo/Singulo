@@ -123,6 +123,7 @@ public class ConstructionStationBlockEntity extends io.github.genichimaruo.singu
                 removalTotal = 0;
                 report = List.of();
                 done = 0;
+                restoreFinishedProgress = false;
                 missing.clear();
                 problem = null;
                 status = Status.IDLE;
@@ -145,6 +146,7 @@ public class ConstructionStationBlockEntity extends io.github.genichimaruo.singu
     private ConstructionPlan plan;
     @Nullable private AABB syncedBounds;
     private int layer, height, done, offset;
+    private boolean restoreFinishedProgress;
     private ConstructionZones zones;
     private boolean reschedule;
     private boolean running, canceling, transitioning, pausing, paused, dismantling;
@@ -219,6 +221,7 @@ public class ConstructionStationBlockEntity extends io.github.genichimaruo.singu
     public boolean selectMode(Mode next) {
         if (running || !(level instanceof ServerLevel server) || !prepare() || !plan.loaded(server)
                 || !server.isInWorldBounds(plan.low) || !server.isInWorldBounds(plan.high)) return false;
+        restoreFinishedProgress = false;
         clearance.reset();
         mode = next;
         clearanceDisabled = !ConstructionSettings.clearByDefault();
@@ -587,6 +590,7 @@ public class ConstructionStationBlockEntity extends io.github.genichimaruo.singu
     }
 
     private boolean startWork(ServerLevel server) {
+        restoreFinishedProgress = false;
         zones = null;
         measuredFrom = server.getGameTime();
         operations = 0;
@@ -718,8 +722,14 @@ public class ConstructionStationBlockEntity extends io.github.genichimaruo.singu
         if (!reschedule && server.getGameTime() % 5 != 0) return;
         reschedule = false;
         if (!preview()) {
+            restoreFinishedProgress = false;
             if (running) dismantle(server);
         } else if (!running || paused) {
+            if (restoreFinishedProgress && status == Status.FINISHED && plan.loaded(server)) {
+                // A completed save can also describe a site that was later modified or salvaged.
+                done = (int) plan.layers.stream().flatMap(List::stream).filter(p -> plan.matches(server, p)).count();
+                restoreFinishedProgress = false;
+            }
             if (status != Status.FINISHED && (status == Status.IDLE || server.getGameTime() % 20 == 0)) {
                 status = paused ? Status.PAUSED : Status.READY;
                 if (plan.loaded(server) && (!excavating() || server.isLoaded(plan.shaft))
@@ -2424,6 +2434,7 @@ public class ConstructionStationBlockEntity extends io.github.genichimaruo.singu
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        restoreFinishedProgress = false;
         running = tag.getBooleanOr("running", false);
         layer = Math.clamp(tag.getIntOr("layer", 0), 0, 63);
         height = Math.clamp(tag.getIntOr("height", 0), 0, 64);
@@ -2508,6 +2519,7 @@ public class ConstructionStationBlockEntity extends io.github.genichimaruo.singu
         paving = null;
         refreshStorage = retry = nextRecruit = nextSurvey = 0;
         done = 0;
+        restoreFinishedProgress = !running && !moved && status == Status.FINISHED;
         missing.clear();
         problem = null;
         if (!running && !moved && !clearanceDisabled && tag.contains("clearance")

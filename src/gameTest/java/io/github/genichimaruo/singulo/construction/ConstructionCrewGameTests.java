@@ -170,9 +170,28 @@ public final class ConstructionCrewGameTests {
                     .filter(step -> step != null && step.action() == Action.PICKUP).count() <= 1,
                     "Multiple builders called to the pickup port for a single block");
         });
+        var level = h.getLevel();
+        var registries = level.registryAccess();
+        var plan = site.plan();
         h.startSequence().thenWaitUntil(() -> h.assertTrue(be.status() == Status.FINISHED,
                         "Two blocks stalled at " + be.status() + " with crew " + be.value(4)))
-                .thenExecute(() -> checkFinished(h, site)).thenSucceed();
+                .thenExecute(() -> {
+                    checkFinished(h, site);
+                    var saved = be.saveWithoutMetadata(registries);
+                    h.assertTrue(saved.getBooleanOr("finished", false), "Save lost completed state");
+                    TestNbt.load(be, saved, registries);
+                }).thenWaitUntil(() -> h.assertTrue(!be.active() && be.status() == Status.FINISHED
+                                && be.value(5) == plan.total && be.value(6) == plan.total,
+                        "Completed menu did not restore built/total: " + be.value(5) + "/" + be.value(6)))
+                .thenExecute(() -> {
+                    checkFinished(h, site);
+                    var saved = be.saveWithoutMetadata(registries);
+                    level.setBlockAndUpdate(plan.parts(1).getFirst(), Blocks.AIR.defaultBlockState());
+                    TestNbt.load(be, saved, registries);
+                }).thenWaitUntil(() -> h.assertTrue(!be.active() && be.status() == Status.FINISHED
+                                && be.value(5) == plan.total - 1 && be.value(6) == plan.total,
+                        "Completed menu counted an absent part: " + be.value(5) + "/" + be.value(6)))
+                .thenSucceed();
     }
 
     @GameTest(template = "accelerator", batch = "construction_crew", timeoutTicks = 1800)
