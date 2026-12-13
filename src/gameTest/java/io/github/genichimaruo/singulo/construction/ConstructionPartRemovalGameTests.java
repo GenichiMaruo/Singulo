@@ -37,7 +37,8 @@ public final class ConstructionPartRemovalGameTests {
 
     private record Site(UUID owner, ConstructionStationBlockEntity station) {
         Result remove(GameTestHelper h, BlockPos pos, BlockState approved) {
-            return ConstructionRemoval.remove(h.getLevel(), owner, pos, approved, station.inventory(), () -> true);
+            var storage = new ConstructionStorage(h.getLevel(), station.getBlockPos(), owner);
+            return ConstructionRemoval.remove(storage, pos, approved, station.inventory(), () -> true);
         }
 
         void checkOutput(GameTestHelper h, Map<Block, Integer> expected) {

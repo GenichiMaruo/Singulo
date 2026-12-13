@@ -234,11 +234,13 @@ public final class ConstructionRecordingGameTests {
             ceiling.forEach((p, state) -> h.assertTrue(level.getBlockState(p) == state, "Changed existing roof at " + p));
             h.assertTrue(plan.drawing().keySet().stream().allMatch(p -> plan.matches(level, p))
                     && level.isEmptyBlock(h.absolutePos(mound.above())), "Incomplete pavilion or debris left inside");
-            h.assertTrue(chest.isEmpty() && be.energy().getEnergyStored() == 30_000 - 84 * 200,
-                    "Unexpected stock or energy consumption");
-            var recovered = new HashMap<Block, Integer>();
+            h.assertTrue(be.energy().getEnergyStored() == 30_000 - 84 * 200, "Unexpected energy consumption");
             for (int i = 1; i < be.inventory().getSlots(); i++) {
-                ItemStack stack = be.inventory().getStackInSlot(i);
+                h.assertTrue(be.inventory().getStackInSlot(i).isEmpty(), "Deposited cleared blocks in the station");
+            }
+            var recovered = new HashMap<Block, Integer>();
+            for (int i = 0; i < chest.getContainerSize(); i++) {
+                ItemStack stack = chest.getItem(i);
                 if (!stack.isEmpty()) recovered.merge(Block.byItem(stack.getItem()), stack.getCount(), Integer::sum);
             }
             h.assertTrue(recovered.equals(java.util.Map.of(Blocks.DIRT, 2, Blocks.STONE, 2))

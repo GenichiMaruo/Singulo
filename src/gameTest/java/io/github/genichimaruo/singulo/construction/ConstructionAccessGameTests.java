@@ -83,12 +83,14 @@ public final class ConstructionAccessGameTests {
                 }).thenWaitUntil(() -> h.assertTrue(be.status() == Status.FINISHED, "Failed at " + be.status()
                         + " remaining=" + be.clearingTargets().size() + " jobs=" + be.placements()))
                 .thenExecute(() -> {
-                    int stone = 0;
                     for (int slot = 1; slot < be.inventory().getSlots(); slot++) {
-                        var stack = be.inventory().getStackInSlot(slot);
-                        if (stack.is(Blocks.STONE.asItem())) stone += stack.getCount();
+                        h.assertTrue(be.inventory().getStackInSlot(slot).isEmpty(), "Excavated into station instead of chest");
                     }
-                    h.assertTrue(stone == 92 && chest.isEmpty() && be.energy().getEnergyStored()
+                    for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+                        var stack = chest.getItem(slot);
+                        h.assertTrue(stack.isEmpty() || stack.is(Blocks.STONE.asItem()), "Left unused materials in chest");
+                    }
+                    h.assertTrue(chest.countItem(Blocks.STONE.asItem()) == 92 && be.energy().getEnergyStored()
                             == ENERGY - 97 * ConstructionStationBlockEntity.COST, "Incorrect recovery or consumption");
                     for (var pos : BlockPos.betweenClosed(STATION.offset(-2, 4, -5), STATION.offset(2, 4, -1))) {
                         h.assertBlockPresent(Blocks.GLASS, pos);

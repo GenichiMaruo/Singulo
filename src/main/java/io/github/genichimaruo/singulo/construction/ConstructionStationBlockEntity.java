@@ -1386,8 +1386,10 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 return;
             }
             var old = clearance.expected(step.target);
-            var result = ConstructionRemoval.remove(server, owner, step.target, old, inventory,
-                    () -> !isRemoved() && running && !transitioning && !paused && step.equals(steps.get(id))
+            var storage = storage(server);
+            var result = ConstructionRemoval.remove(storage, step.target, old, inventory,
+                    () -> !isRemoved() && running && !transitioning && !paused && storage.owner().equals(owner)
+                            && step.equals(steps.get(id))
                             && worker.isAlive() && worldPosition.equals(worker.constructionStation())
                             && energy.getEnergyStored() >= COST && clearance.towerSafe(server, step.target));
             if (steps.remove(id, step)) workRevision++;

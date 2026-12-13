@@ -110,6 +110,21 @@ record ConstructionStorage(ServerLevel level, BlockPos station, UUID owner) {
         return null;
     }
 
+    /** 撤去した建材には元の収納がない。受け入れ可能な隣接面を順に使い、残りだけを返す。 */
+    ItemStack deposit(ItemStack stack, boolean simulate, BooleanSupplier valid) {
+        if (stack.isEmpty() || !valid.getAsBoolean()) return stack;
+        var remaining = stack;
+        var seen = new HashSet<BlockPos>();
+        for (var side : Direction.values()) {
+            var store = connected(side);
+            if (store == null || !seen.add(store.key())) continue;
+            if (!valid.getAsBoolean()) break;
+            remaining = ItemHandlerHelper.insertItemStacked(store.handler(), remaining.copy(), simulate);
+            if (remaining.isEmpty()) break;
+        }
+        return remaining;
+    }
+
     /** 元の面・収納にだけ戻す。満杯、未ロード、接続変更などで返せなかった分は呼び出し元に残す。 */
     ItemStack giveBack(Withdrawal withdrawal) {
         var store = connected(withdrawal.side());

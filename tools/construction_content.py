@@ -134,8 +134,8 @@ UI = {
     'gui.singulo.construction.ready': ('位置を確認', 'Check preview'),
     'gui.singulo.construction.clear': ('整地', 'Clear'),
     'gui.singulo.construction.clear_on': ('整地あり', 'Clear✓'),
-    'gui.singulo.construction.clear_hint': ('整地は建物内の地形や既存の建材を上から壊し、本体の資材欄に回収します。',
-                                            'Clear breaks terrain and existing building blocks from the top down inside the build area. Materials go into the station.'),
+    'gui.singulo.construction.clear_hint': ('整地は建物内の地形や既存の建材を上から壊します。回収したブロックは隣接収納に優先して入れ、入らない分は本体に入れます。',
+                                            'Clear breaks terrain and existing building blocks from the top down inside the build area. Recovered blocks go to adjacent storage first, then to the station.'),
     'gui.singulo.construction.excavate': ('掘削', 'Dig'),
     'gui.singulo.construction.excavate_active': (
         '掘削は外周1マス、上2マス、右隣の昇降路も対象です。入口が塞がっていれば手前の高さ2マスも開けます。再クリックで解除します。',
@@ -290,7 +290,7 @@ GUIDE_PAGE = (
     '記録した建築を選んでスニークしながら空中で使うと、90°ずつ回転します。\n'
     '3. 電力を送り、設計図を入れて投影を確認します。着工前は左右のボタンで建設位置を1マスずつ動かせます。部材はステーション内を先に使い、足りない分は護衛が隣の倉庫から直接受け取ります。\n'
     '初期設定は「整地あり」です。建物内の空けておく場所も含め、地形や既存の建材を壊します。Shift＋クリックで「掘削」にすると、外周1マスと上2マス、ステーション右隣の昇降路1列（最下段から最上段の2マス上まで）も対象です。もう一度押すと解除します。\n'
-    '護衛は高い段から足場を組んで撤去し、資材を本体に回収します。通常の構造材、加速管、収束磁石を回収します。冷却塔と加速器のコントローラーは、空で停止中かつ初期設定の場合だけ回収します。設計どおりのブロック、収納、その他の機械、ポートなどの特殊部材は残ります。仮設床を片付けると建設に移ります。\n'
+    '護衛は高い段から足場を組んで撤去します。回収したブロックは隣接収納に優先して入れ、入らない分は本体に入れます。通常の構造材、加速管、収束磁石を回収します。冷却塔と加速器のコントローラーは、空で停止中かつ初期設定の場合だけ回収します。設計どおりのブロック、収納、その他の機械、ポートなどの特殊部材は残ります。仮設床を片付けると建設に移ります。\n'
     '4. 「自動」で16ブロック以内の手の空いた護衛を呼ぶか、「選択」で名前を最大3つ選び、「建設開始」を押します。作業を許可した自分の護衛が対象です。設置は1ブロック200 FEです。ドローンは上の階で未設置の部材のうち、護衛がまだ持っていない分を空輸します。1便につき全種類合計で最大256個、消費電力は1,000 FEです。残りは次の便以降で運びます。\n'
     '5. 「一時停止」で護衛は受取口に資材を返し、満杯なら空きを待ちます。返却後に交代して「再開」できます。「中止」で退避後に設計図を取り出せます。置いたブロックは残ります。\n'
     '中止や担当解除の際は、資材を元の収納、次にステーションに戻します。残りは保管し、所有者の持ち物に空きができ次第、自動で返します。',
@@ -309,7 +309,7 @@ GUIDE_PAGE = (
     'With a saved build selected, sneak-use in the air to rotate it 90° at a time.\n'
     '3. Supply power and insert the blueprint to preview the site. Before starting, use the arrows to move the site left or right one block at a time. Guards use parts in the station first, then take parts directly from adjacent storage.\n'
     'Clear is on by default. It removes terrain and existing building blocks inside the structure, including spaces meant to stay empty. Shift-click Clear to dig out the one-block perimeter, two layers above the roof and the shaft to the right of the station from the base to two blocks above the roof. Click Dig again to turn it off.\n'
-    'Guards set up scaffolding and clear one layer at a time from the top down. Materials go into the station. Guards recover standard structural parts, Accelerator Tubes and Focusing Magnets. Cooling Tower and Accelerator Controllers must be empty, idle and at their default settings. Matching blocks, containers, other machines and special parts such as ports remain in place. Guards remove the temporary floor before building.\n'
+    'Guards set up scaffolding and clear one layer at a time from the top down. Recovered blocks go to adjacent storage first, then to the station. Guards recover standard structural parts, Accelerator Tubes and Focusing Magnets. Cooling Tower and Accelerator Controllers must be empty, idle and at their default settings. Matching blocks, containers, other machines and special parts such as ports remain in place. Guards remove the temporary floor before building.\n'
     '4. Enable work on your guards within 16 blocks. Use Auto to call idle guards or Select to choose up to three by name. Press Start. Each block costs 200 FE. Drones airlift parts for the current upper level, excluding parts already placed or carried by guards. Each trip costs 1,000 FE and carries up to 256 parts across all types. Extra parts follow on later trips.\n'
     '5. Press Pause to have guards return materials at the pickup point. If storage is full, they wait for space. After they return, you can change the crew and press Resume. To remove the blueprint, press Cancel and wait for the guards to leave. Placed blocks remain.\n'
     'Canceling a build or unassigning a guard returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.',

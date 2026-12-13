@@ -271,8 +271,11 @@ public class SupplyPortBlockEntity extends WorkLinkedBlockEntity {
         if (store == null) return null;
         var actor = WorkConsoleBlockEntity.storageActor(level, owner);
         actor.moveTo(from.getX() + 0.5, from.getY(), from.getZ() + 0.5);
-        if (!StorageAccess.allowed(level, p, actor)) return null;
-        return new ItemStore(store.key, ExtractableItems.source(store.handler));
+        if (!StorageAccess.allowed(level, p, actor) || !level.isLoaded(from) || !level.isLoaded(p)) return null;
+        // 権限イベント中に同じダッシュボードの周波数や機械の面設定が変わることもある。
+        var current = itemStore(level, from, d, null);
+        if (current == null || !current.key.equals(store.key)) return null;
+        return new ItemStore(current.key, ExtractableItems.source(current.handler));
     }
 
     @Nullable

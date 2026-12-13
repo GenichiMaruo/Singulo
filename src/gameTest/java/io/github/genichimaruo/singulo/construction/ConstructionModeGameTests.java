@@ -17,6 +17,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -87,6 +88,10 @@ public final class ConstructionModeGameTests {
         level.setBlockAndUpdate(p.above(), stone);
         level.setBlockAndUpdate(p.east(2), Blocks.BRICKS.defaultBlockState());
         level.setBlockAndUpdate(p.east(4), Blocks.CHEST.defaultBlockState());
+        h.setBlock(STATION.west(), Blocks.BARREL);
+        BarrelBlockEntity barrel = h.getBlockEntity(STATION.west());
+        barrel.setItem(0, new ItemStack(Blocks.STONE, 63));
+        for (int i = 1; i < barrel.getContainerSize(); i++) barrel.setItem(i, new ItemStack(Blocks.DIRT, 64));
         h.assertTrue(s.menu().clickMenuButton(s.owner(), ConstructionMenu.SALVAGE)
                 && !s.menu().clickMenuButton(s.owner(), ConstructionMenu.START)
                 && be.clearingTargets().size() == 2 && !be.active(), "Selection did not require a separate dismantle action");
@@ -102,7 +107,8 @@ public final class ConstructionModeGameTests {
                     h.assertTrue(level.isEmptyBlock(p) && level.getBlockState(p.east(2)).is(Blocks.BRICKS)
                             && level.getBlockState(p.east(3)) == stone && level.getBlockState(p.east(4)).is(Blocks.CHEST),
                             "Rebuilt the design or removed an unapproved block");
-                    h.assertTrue(be.inventory().getStackInSlot(1).getCount() == 2 && be.inventory().getStackInSlot(1).is(Blocks.STONE.asItem())
+                    h.assertTrue(barrel.countItem(Blocks.STONE.asItem()) == 64 && be.inventory().getStackInSlot(1).getCount() == 1
+                            && be.inventory().getStackInSlot(1).is(Blocks.STONE.asItem())
                             && be.energy().getEnergyStored() == POWER - 2 * ConstructionStationBlockEntity.COST,
                             "Recovered the wrong amount");
                 }).thenSucceed();

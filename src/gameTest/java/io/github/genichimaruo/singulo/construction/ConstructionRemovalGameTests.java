@@ -18,10 +18,13 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -32,9 +35,13 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 public final class ConstructionRemovalGameTests {
     private static final BlockPos AT = new BlockPos(3, 2, 3);
 
-    private record Site(ServerLevel level, UUID owner, BlockPos pos, ItemStackHandler inventory) {
+    private record Site(ServerLevel level, UUID owner, BlockPos pos, ItemStackHandler inventory, BlockPos station) {
+        ConstructionStorage storage() {
+            return new ConstructionStorage(level, station, owner);
+        }
+
         Result remove() {
-            return ConstructionRemoval.remove(level, owner, pos, level.getBlockState(pos), inventory, () -> true);
+            return ConstructionRemoval.remove(storage(), pos, level.getBlockState(pos), inventory, () -> true);
         }
 
         void noOutput(GameTestHelper h) {
@@ -61,7 +68,7 @@ public final class ConstructionRemovalGameTests {
         ConstructionBlueprintItem.design(card, kind, kind.defaultSize());
         be.inventory().setStackInSlot(0, card);
         h.setBlock(AT.below(), Blocks.DIRT);
-        return new Site(h.getLevel(), owner, h.absolutePos(AT), be.inventory());
+        return new Site(h.getLevel(), owner, h.absolutePos(AT), be.inventory(), be.getBlockPos());
     }
 
     @GameTest(template = "empty")
@@ -79,6 +86,68 @@ public final class ConstructionRemovalGameTests {
         h.setBlock(AT, Blocks.SHORT_GRASS);
         h.assertTrue(s.remove() == Result.REMOVED && s.level.isEmptyBlock(s.pos), "Did not clear vegetation");
         s.noOutput(h);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void prefersAdjacentStorageThenFallsBackToStation(GameTestHelper h) {
+        var s = site(h);
+        s.level.setBlockAndUpdate(s.station.south(), Blocks.CHEST.defaultBlockState());
+        s.level.setBlockAndUpdate(s.station.east(), Blocks.BARREL.defaultBlockState());
+        var chest = (ChestBlockEntity) s.level.getBlockEntity(s.station.south());
+        var barrel = (BarrelBlockEntity) s.level.getBlockEntity(s.station.east());
+        for (var box : List.of(chest, barrel)) {
+            for (int i = 0; i < box.getContainerSize(); i++) box.setItem(i, new ItemStack(Blocks.STONE, 64));
+            box.setItem(0, new ItemStack(Blocks.GLASS, 63));
+        }
+        s.inventory.setStackInSlot(2, new ItemStack(Blocks.GLASS, 60));
+        for (int i = 0; i < 3; i++) {
+            h.setBlock(AT, Blocks.GLASS);
+            h.assertTrue(s.remove() == Result.REMOVED && s.level.isEmptyBlock(s.pos)
+                    && chest.countItem(Blocks.GLASS.asItem()) + barrel.countItem(Blocks.GLASS.asItem()) == Math.min(128, 127 + i)
+                    && s.inventory.getStackInSlot(2).getCount() == (i == 2 ? 61 : 60),
+                    "Did not exhaust external storage before local space at " + i);
+        }
+        h.assertTrue(s.inventory.getStackInSlot(1).isEmpty(), "Skipped the existing station stack");
+        s.noDrops(h);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void fullStationRechecksExternalRoomAndRightsBeforeBreaking(GameTestHelper h) {
+        var s = site(h);
+        s.level.setBlockAndUpdate(s.station.south(), Blocks.CHEST.defaultBlockState());
+        var chest = (ChestBlockEntity) s.level.getBlockEntity(s.station.south());
+        for (int i = 1; i < s.inventory.getSlots(); i++) s.inventory.setStackInSlot(i, new ItemStack(Blocks.STONE, 64));
+        for (int i = 1; i < chest.getContainerSize(); i++) chest.setItem(i, new ItemStack(Blocks.STONE, 64));
+        h.setBlock(AT, Blocks.GLASS);
+        Consumer<BlockEvent.BreakEvent> fill = event -> {
+            if (event.getLevel() != s.level || !event.getPos().equals(s.pos)) return;
+            h.assertTrue(event.getPlayer().blockPosition().equals(s.pos) && chest.getItem(0).isEmpty(),
+                    "Simulated deposit moved the breaker or committed an item");
+            chest.setItem(0, new ItemStack(Blocks.STONE, 64));
+        };
+        NeoForge.EVENT_BUS.addListener(fill);
+        try {
+            h.assertTrue(s.remove() == Result.FULL && s.level.getBlockState(s.pos).is(Blocks.GLASS)
+                    && chest.getItem(0).getCount() == 64, "Used stale adjacent capacity");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(fill);
+        }
+        chest.setItem(0, ItemStack.EMPTY);
+        Consumer<PlayerInteractEvent.RightClickBlock> deny = event -> {
+            if (event.getPos().equals(chest.getBlockPos()) && event.getEntity().getUUID().equals(s.owner)) event.setCanceled(true);
+        };
+        NeoForge.EVENT_BUS.addListener(deny);
+        try {
+            h.assertTrue(s.remove() == Result.FULL && s.level.getBlockState(s.pos).is(Blocks.GLASS)
+                    && chest.getItem(0).isEmpty(), "Wrote into a protected chest");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(deny);
+        }
+        h.assertTrue(s.remove() == Result.REMOVED && s.level.isEmptyBlock(s.pos)
+                && chest.countItem(Blocks.GLASS.asItem()) == 1, "Failed to recover once space became available");
+        s.noDrops(h);
         h.succeed();
     }
 
@@ -130,7 +199,7 @@ public final class ConstructionRemovalGameTests {
         try {
             h.assertTrue(s.remove() == Result.PROTECTED && s.level.getBlockState(s.pos).is(Blocks.STONE), "Ignored cancellation");
             h.assertTrue(s.remove() == Result.BLOCKED && s.level.getBlockState(s.pos).is(Blocks.GOLD_BLOCK), "Removed replacement");
-            var result = ConstructionRemoval.remove(s.level, s.owner, s.pos, s.level.getBlockState(s.pos), s.inventory, () -> valid[0]);
+            var result = ConstructionRemoval.remove(s.storage(), s.pos, s.level.getBlockState(s.pos), s.inventory, () -> valid[0]);
             h.assertTrue(result == Result.BLOCKED && calls[0] == 3 && s.level.getBlockState(s.pos).is(Blocks.GOLD_BLOCK),
                     "Continued after station lost its order");
         } finally {

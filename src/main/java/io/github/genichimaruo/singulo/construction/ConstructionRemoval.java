@@ -14,7 +14,6 @@ import io.github.genichimaruo.singulo.multiblock.MultiblockPart;
 import io.github.genichimaruo.singulo.multiblock.PartBlock;
 import io.github.genichimaruo.singulo.multiblock.Structures;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
-import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
@@ -175,31 +174,39 @@ final class ConstructionRemoval {
         return empty;
     }
 
-    static Result remove(ServerLevel server, UUID owner, BlockPos pos, BlockState expected,
+    static Result remove(ConstructionStorage storage, BlockPos pos, BlockState expected,
                          ItemStackHandler inventory, BooleanSupplier valid) {
         pos = pos.immutable();
+        var server = storage.level();
+        var owner = storage.owner();
         if (owner == null) return Result.PROTECTED;
-        if (!valid.getAsBoolean() || !eligible(server, pos, expected) || server.captureBlockSnapshots
-                || server.restoringBlockSnapshots) return Result.BLOCKED;
+        if (!valid.getAsBoolean() || !server.isLoaded(pos)) return Result.BLOCKED;
         var actor = FakePlayerFactory.get(server, new GameProfile(owner, "[Singulo]"));
-        actor.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
-        if (!allowed(server, actor, pos)) return Result.PROTECTED;
-        if (!safeNeighbors(server, pos, expected)) return Result.BLOCKED;
         var item = vegetation(expected) ? ItemStack.EMPTY : new ItemStack(expected.getBlock());
-        if (!item.isEmpty() && destination(inventory, item) < 0) return Result.FULL;
         var original = server.getBlockEntity(pos);
-        if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(server, pos, expected, actor)).isCanceled()) return Result.PROTECTED;
-        // 保護イベントで対象・支え・回収先・作業指示が変わり得る。すべて確認し直してから壊す。
-        if (!valid.getAsBoolean() || server.captureBlockSnapshots || server.restoringBlockSnapshots
-                || !eligible(server, pos, expected) || server.getBlockEntity(pos) != original
-                || !safeNeighbors(server, pos, expected)) return Result.BLOCKED;
-        if (!allowed(server, actor, pos)) return Result.PROTECTED;
-        int slot = item.isEmpty() ? -1 : destination(inventory, item);
-        if (!item.isEmpty() && slot < 0) return Result.FULL;
+        // 破壊イベントの前後に空きと対象を確認。本体に予備の空きがあれば外部への仮入庫を省ける。
+        for (int pass = 0; pass < 2; pass++) {
+            if (!valid.getAsBoolean()) return Result.BLOCKED;
+            boolean room = item.isEmpty() || destination(inventory, item) >= 0 || storage.deposit(item, true, valid).isEmpty();
+            // 収納の権限確認でも同じ代行プレイヤーが移動する。対象と作業指示も変わり得る。
+            actor.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
+            if (!valid.getAsBoolean() || server.captureBlockSnapshots || server.restoringBlockSnapshots
+                    || !eligible(server, pos, expected) || server.getBlockEntity(pos) != original
+                    || !safeNeighbors(server, pos, expected)) return Result.BLOCKED;
+            if (!allowed(server, actor, pos)) return Result.PROTECTED;
+            if (!room) return Result.FULL;
+            if (pass == 0 && NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(server, pos, expected, actor)).isCanceled()) {
+                return Result.PROTECTED;
+            }
+        }
         if (!server.destroyBlock(pos, false, actor) || server.getBlockState(pos).is(expected.getBlock())) return Result.BLOCKED;
         if (!item.isEmpty()) {
-            // 隣接更新でステーションが失われた場合も、地面へ出さず所有者へ戻す。
-            var rest = valid.getAsBoolean() ? inventory.insertItem(slot, item, false) : item;
+            // 実際の入庫は破壊成功後のみ。隣接更新で収納や本体が失われても現物を保存する。
+            var rest = storage.deposit(item, false, valid);
+            if (!rest.isEmpty() && valid.getAsBoolean()) {
+                int slot = destination(inventory, rest);
+                if (slot >= 0) rest = inventory.insertItem(slot, rest, false);
+            }
             if (!rest.isEmpty()) PendingConstructionCargo.get(server.getServer()).keep(owner, rest);
         }
         return Result.REMOVED;
