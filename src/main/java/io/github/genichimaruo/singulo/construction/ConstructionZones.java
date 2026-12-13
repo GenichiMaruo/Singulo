@@ -22,7 +22,8 @@ final class ConstructionZones {
     private final Function<BlockPos, Block> material;
     private final List<UUID> crew;
     private final Map<BlockPos, UUID> zones = new HashMap<>();
-    private final Map<BlockPos, Integer> trackPickupOrder = new HashMap<>();
+    private final Map<BlockPos, Integer> pickupOrder = new HashMap<>();
+    private final Map<UUID, List<List<ConstructionStop>>> routes = new HashMap<>();
 
     ConstructionZones(ConstructionPlan plan, Collection<UUID> workers) {
         this(plan, workers, p -> RecordedPlacement.material(plan.part(p)));
@@ -37,6 +38,7 @@ final class ConstructionZones {
         this.plan = plan;
         this.material = material;
         crew = List.copyOf(workers);
+        for (var id : crew) routes.put(id, new ArrayList<>());
         boolean ring = plan.kind == Blueprints.Kind.PARTICLE_ACCELERATOR;
         int extra = 0;
         for (var layer : plan.layers) {
@@ -54,10 +56,24 @@ final class ConstructionZones {
             for (int i = 0; i < crew.size(); i++) {
                 int size = ordered.size() / crew.size();
                 if (Math.floorMod(i - extra, crew.size()) < ordered.size() % crew.size()) size++;
-                for (int j = 0; j < size; j++) {
-                    var pos = ordered.get(start++);
-                    zones.put(pos, crew.get(i));
-                    if (ring) trackPickupOrder.put(pos, j * crew.size() + i);
+                var id = crew.get(i);
+                var area = ordered.subList(start, start + size);
+                start += size;
+                var stops = ring ? List.<ConstructionStop>of() : ConstructionStop.sweep(plan, area);
+                routes.get(id).add(stops);
+                // 手持ちの引当、積込限界、空輸の上限をすべて同じ巡回順で切る。
+                // 各担当から1仕事ずつ交互に数え、1便の途中でも他機の作業分を残す。
+                int rank = i;
+                for (var pos : area) {
+                    zones.put(pos, id);
+                    if (stops.isEmpty()) {
+                        pickupOrder.put(pos, rank);
+                        rank += crew.size();
+                    }
+                }
+                for (var stop : stops) for (var pos : stop.targets()) {
+                    pickupOrder.put(pos, rank);
+                    rank += crew.size();
                 }
             }
             extra = (extra + ordered.size()) % crew.size();
@@ -68,13 +84,21 @@ final class ConstructionZones {
     boolean covers(List<BlockPos> todo) { return zones.keySet().containsAll(todo); }
     boolean owns(UUID id, BlockPos p) { return id.equals(zones.get(p)); }
 
+    List<ConstructionStop> route(UUID id, int layer) {
+        var route = routes.get(id);
+        return route == null ? List.of() : route.get(layer);
+    }
+
     /** 先に担当者の手持ちを引き当て、余っている分は隣の区域にも回す。 */
     List<BlockPos> uncovered(List<BlockPos> positions, Map<UUID, Map<Block, Integer>> cargo, Map<Block, Integer> stock) {
         var held = new LinkedHashMap<UUID, Map<Block, Integer>>();
         cargo.forEach((id, items) -> held.put(id, new HashMap<>(items)));
         // 今の段の他機に充ててしまうと、上段用に積んだ同種の建材を二重に出庫してしまう。
         var unassigned = new ArrayList<BlockPos>();
-        for (var pos : positions) {
+        var ordered = new ArrayList<>(positions);
+        ordered.sort(Comparator.<BlockPos>comparingInt(BlockPos::getY)
+                .thenComparingInt(p -> pickupOrder.getOrDefault(p, Integer.MAX_VALUE)));
+        for (var pos : ordered) {
             if (!use(held.get(zones.get(pos)), part(pos), cost(pos))) unassigned.add(pos);
         }
         var open = new ArrayList<BlockPos>();
@@ -105,7 +129,6 @@ final class ConstructionZones {
         var packs = new HashMap<UUID, Pack>();
         workers.forEach(a -> packs.put(a.getUUID(), new Pack(a)));
         var batches = new LinkedHashMap<UUID, Map<Block, Integer>>();
-        if (!trackPickupOrder.isEmpty()) need = need.stream().sorted(Comparator.comparingInt(trackPickupOrder::get)).toList();
         for (int index = 0; index < need.size();) {
             var pos = need.get(index++);
             int units = 1;

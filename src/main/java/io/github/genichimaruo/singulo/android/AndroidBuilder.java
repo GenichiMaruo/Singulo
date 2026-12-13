@@ -249,6 +249,29 @@ final class AndroidBuilder {
             var fill = fillFromShore(worker, station, here, landing, height, occupied, stands);
             if (fill != null) return fill;
         }
+        // 平面では補給時に見積もった巡回順を各機が独立にたどる。普通の1手のために
+        // 全マス×全立ち位置の候補を作らない。通れなければ下の探索で別の位置から施工する。
+        BlockPos preferredTarget = null;
+        sweep: for (var stop : station.route(id)) {
+            var stand = stop.stand();
+            for (var target : stop.targets()) {
+                if (!level.isEmptyBlock(target) || occupied.contains(target) || stands.contains(target)
+                        || avoidUntil.containsKey(target) || station.deferred(target)) continue;
+                var state = plan.dryPart(target);
+                if (state.is(Blocks.WATER) || RecordedPlacement.paired(state)
+                        || held.getOrDefault(RecordedPlacement.material(state), 0) < RecordedPlacement.cost(state)
+                        || !RecordedPlacement.supported(level, target, state)
+                        || !here.equals(target) && !level.isUnobstructed(state, target, CollisionContext.empty())) continue;
+                // 境界で隣の担当が先に足元や斜めの通り道を埋めたら、同じ設置先の別の立ち位置を探す。
+                preferredTarget = target;
+                if (!plan.onFloor(stand, layer) || avoidUntil.containsKey(stand) || stands.contains(stand)
+                        || !plan.inReach(level, stand, target) || !Double.isFinite(height.applyAsDouble(stand))) break sweep;
+                var preferred = new Choice(stand, target, 0, 0, List.of(stand));
+                var step = accessible(station, worker, landing, height, occupied, stands, List.of(preferred));
+                if (step != null) return step;
+                break sweep;
+            }
+        }
         var choices = new ArrayList<Choice>();
         Map<Block, Integer> spare = null;
         for (var target : parts) {
@@ -267,7 +290,8 @@ final class AndroidBuilder {
                 if (spare.getOrDefault(RecordedPlacement.material(state), 0) < RecordedPlacement.cost(state)) continue;
             }
             boolean adjacent = lastTarget != null && lastTarget.distManhattan(target) == 1;
-            int priority = track ? trackPriority(station, worker, target, own, adjacent) : (own ? 0 : 1);
+            int priority = track ? trackPriority(station, worker, target, own, adjacent)
+                    : target.equals(preferredTarget) ? -1 : own ? 0 : 1;
             int penalty = track ? 0 : (leading ? 0 : 24) - (adjacent ? 12 : 0);
             var ahead = target.relative(front);
             var options = List.of(here, ahead, target.relative(right), target.relative(right.getOpposite()),
@@ -302,7 +326,14 @@ final class AndroidBuilder {
         }
         if (choices.isEmpty()) return null;
         choices.sort(Comparator.comparingInt(Choice::priority).thenComparingInt(Choice::score));
+        return accessible(station, worker, landing, height, occupied, stands, choices);
+    }
 
+    @Nullable
+    private Instruction accessible(ConstructionStationBlockEntity station, RuinAndroid worker, BlockPos landing,
+                                   ToDoubleFunction<BlockPos> height, Set<BlockPos> occupied, Set<BlockPos> stands,
+                                   List<Choice> choices) {
+        var level = worker.level();
         // ほかの機体の予約も設置済みとみなす。同時に別々の出口を塞がない。
         var needed = new HashSet<BlockPos>();
         for (var p : parts) if (level.isEmptyBlock(p)) needed.add(p);

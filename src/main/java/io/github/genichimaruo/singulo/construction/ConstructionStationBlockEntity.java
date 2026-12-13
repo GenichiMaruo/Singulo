@@ -1156,6 +1156,10 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         return zones != null && zones.owns(id, pos);
     }
 
+    public List<ConstructionStop> route(UUID id) {
+        return zones == null ? List.of() : zones.route(id, layer);
+    }
+
     /** 上段用に運んでいる分も、他の担当を手伝うための余剰には数えない。 */
     public void reserveLater(UUID id, Map<Block, Integer> spare) {
         for (var p : later) {
