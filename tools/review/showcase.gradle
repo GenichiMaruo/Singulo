@@ -13,15 +13,17 @@ allprojects {
         def worldName = 'Singulo-0.28.0-Showcase'
         def world = new File(savesDir, worldName)
         sourceSets.main.java.srcDir(file('tools/review/showcase-src'))
-        def seedWorld = {
-            if (!new File(world, 'level.dat').isFile()) {
-                def seed = file('build/gametest/gametestserver/gametestworld')
-                def metadata = new File(seed, 'level.dat')
-                def settings = 'data/minecraft/world_gen_settings.dat'
-                if (!metadata.isFile() || !new File(seed, settings).isFile()) {
-                    throw new GradleException('Run GameTests first to create 26.1.2 superflat world metadata')
+        def seedWorld = tasks.register('seedShowcaseWorld') {
+            doLast {
+                if (!new File(world, 'level.dat').isFile()) {
+                    def seed = file('build/gametest/gametestserver/gametestworld')
+                    def metadata = new File(seed, 'level.dat')
+                    def settings = 'data/minecraft/world_gen_settings.dat'
+                    if (!metadata.isFile() || !new File(seed, settings).isFile()) {
+                        throw new GradleException('Run GameTests first to create 26.1.2 superflat world metadata')
+                    }
+                    project.copy { from seed; include 'level.dat', settings; into world }
                 }
-                project.copy { from seed; include 'level.dat', settings; into world }
             }
         }
         neoForge.runs.client {
