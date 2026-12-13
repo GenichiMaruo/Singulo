@@ -12,7 +12,6 @@ import io.github.genichimaruo.singulo.multiblock.CoolingTowerControllerBlockEnti
 import io.github.genichimaruo.singulo.multiblock.GlassPartBlock;
 import io.github.genichimaruo.singulo.multiblock.MultiblockPart;
 import io.github.genichimaruo.singulo.multiblock.PartBlock;
-import io.github.genichimaruo.singulo.multiblock.Shapes;
 import io.github.genichimaruo.singulo.multiblock.Structures;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import java.util.function.BiConsumer;
@@ -117,8 +116,8 @@ final class ConstructionRemoval {
             if (!entity) {
                 boolean rail = track(state);
                 if (!rail && !structurePart(state)) return false;
-                // 冷却塔の外壁を共有する別の塔が、未読込のため未形成に見える場合は撤去しない。
-                if (!rail && !towerAreaLoaded(level, pos, state)) return false;
+                // 持ち主の機械や外壁を共有する別の塔が未読込のチャンクにあり、持ち主がいないように見える場合は撤去しない。
+                if (!rail && !Blueprints.controllersLoaded(level, pos, state.getBlock())) return false;
                 var controls = rail ? Structures.trackControllers(level, pos) : Blueprints.controllersOf(level, pos);
                 if (controls == null || controls.size() > 1) return false;
                 if (controls.isEmpty()) return true;
@@ -133,15 +132,6 @@ final class ConstructionRemoval {
                 || state.is(Blocks.GRAVEL) || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.PODZOL)
                 || state.is(Blocks.MYCELIUM) || state.is(Blocks.ROOTED_DIRT) || state.is(Blocks.MUD)
                 || state.is(Blocks.MOSS_BLOCK) || state.is(Blocks.NETHERRACK) || state.is(Blocks.SOUL_SAND);
-    }
-
-    private static boolean towerAreaLoaded(ServerLevel level, BlockPos pos, BlockState state) {
-        if (!state.is(SinguloBlocks.COOLING_TOWER_BASE.get()) && !state.is(SinguloBlocks.COOLING_TOWER_CASING.get())
-                && !state.is(SinguloBlocks.COOLING_TOWER_GLASS.get()) && !state.is(SinguloBlocks.COOLING_TOWER_COOLANT_BAND.get())
-                && !state.is(SinguloBlocks.COOLING_TOWER_RIM.get()) && !state.is(SinguloBlocks.COOLING_TOWER_GRATE.get())
-                && !state.is(SinguloBlocks.HEAT_EXCHANGE_CORE.get())) return true;
-        int reach = Shapes.tower(Shapes.TOWER_MIN_HEIGHT).width() - 1;
-        return level.hasChunksAt(pos.offset(-reach, 0, -reach), pos.offset(reach, 0, reach));
     }
 
     /** 支えを失う可能性のある付属物は、保護判定を経ずに一緒に壊してしまわないよう残す。 */

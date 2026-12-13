@@ -147,6 +147,49 @@ public final class ConstructionPartRemovalGameTests {
         }).thenSucceed();
     }
 
+    /**
+     * どの機械の部品も、コントローラーがありうる範囲を読み込み確認に使う（冷却塔は従来どおり4マス）。
+     * 形成済みの圧縮機の枠は保護し、コントローラーがなくなれば持ち主のない部品として回収できる。
+     */
+    @GameTest(template = "huge", batch = "construction_parts")
+    public static void machinePartsNeedTheirWholeControllerRangeLoaded(GameTestHelper h) {
+        int widest = 0;
+        for (var kind : Blueprints.Kind.values()) {
+            if (kind == Blueprints.Kind.GENESIS_ENGINE) continue;
+            for (int size : kind.sizes()) {
+                for (var e : Blueprints.layout(kind, BlockPos.ZERO, Direction.NORTH, size).entrySet()) {
+                    var block = e.getValue().getBlock();
+                    if (e.getValue().isAir() || Blueprints.kindOf(block) != null) continue;
+                    int distance = Math.max(Math.abs(e.getKey().getX()), Math.abs(e.getKey().getZ()));
+                    // 持ち主は33マス以内しか探さない。それより遠い部品は読み込まれていても見落とす。
+                    h.assertTrue(distance <= 33 && Blueprints.partReach(block) >= distance,
+                            kind + " " + block + " needs " + distance + " but checks " + Blueprints.partReach(block));
+                    widest = Math.max(widest, distance);
+                }
+            }
+        }
+        h.assertTrue(Blueprints.partReach(SinguloBlocks.COOLING_TOWER_CASING.get()) == 4 && widest > 16,
+                "Unexpected part reach, widest " + widest);
+        var level = h.getLevel();
+        var controller = h.absolutePos(CONTROL);
+        var layout = Blueprints.layout(Blueprints.Kind.DEGENERATE_COMPACTOR, controller, Direction.SOUTH, 5);
+        layout.forEach((pos, state) -> {
+            if (!state.isAir()) level.setBlock(pos, state, Block.UPDATE_ALL);
+        });
+        var frame = layout.entrySet().stream().filter(e -> e.getValue().is(SinguloBlocks.DEGENERATE_COMPACTOR_FRAME.get()))
+                .findFirst().orElseThrow().getKey();
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(
+                Blueprints.formedSize(level, controller, Blueprints.Kind.DEGENERATE_COMPACTOR) > 0, "Compactor did not form"))
+                .thenExecute(() -> {
+                    var state = level.getBlockState(frame);
+                    h.assertTrue(Blueprints.controllersLoaded(level, frame, state.getBlock())
+                            && List.of(controller).equals(Blueprints.controllersOf(level, frame))
+                            && !ConstructionRemoval.eligible(level, frame, state), "A formed compactor frame was not protected");
+                    level.removeBlock(controller, false);
+                    h.assertTrue(ConstructionRemoval.eligible(level, frame, state), "A loose compactor frame was not recoverable");
+                }).thenSucceed();
+    }
+
     @GameTest(template = "huge", batch = "construction_parts")
     public static void configuredOrOccupiedTowerControllersAreNeverPacked(GameTestHelper h) {
         var site = site(h);
