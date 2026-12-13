@@ -64,7 +64,7 @@ SERVER = [
     ('construction', 'constructionRemoveTicks', '6', '1〜200', '整地・解体で1ブロックを外す時間（tick）'),
     ('construction', 'constructionScaffoldsPerTick', '48', '1〜256', 'ステーション1台が1 tickに新しく張る仮設足場の上限。整地・建設・帰還に共通'),
     ('construction', 'constructionAirlift', 'true', 'true / false', '上の階にドローンで建材を運ぶ。無効なら護衛が地上で受け取る'),
-    ('construction', 'constructionFlightCapacity', '256', '2〜256', '建設資材の空輸1便あたりの合計個数。二重ハーフを分けずに運べる最小2個'),
+    ('construction', 'constructionFlightCapacity', '256', '2〜16,384', '建設資材の空輸1便あたりの合計個数。現在の階で不足する分だけ運ぶ。二重ハーフを分けずに運べる最小2個'),
     ('construction', 'constructionFlightFe', '1000', '0〜1,000,000', '建設資材の空輸1便の電力（FE）。設置1回分も確保できないときは地上で受け取る'),
     ('construction', 'scanFePerCell', '10', '0〜15', '建築スキャナーの空気を含む1マスの電力（FE）。最大32×32×32でも蓄電容量内'),
     ('construction', 'scanTicksPerLayer', '10', '1〜200', '建築スキャナーの1段の読み取り時間（tick）'),

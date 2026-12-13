@@ -38,7 +38,7 @@ final class ConstructionFreight {
         int limit = reserved ? ConstructionAirlift.CAPACITY : ConstructionAirlift.capacity();
         if (!empty()) countInto(remaining);
         else if (paid != null) for (var p : paid) remaining.merge(part.apply(p), 1, Integer::sum);
-        var batch = new ArrayList<BlockPos>();
+        var batch = new ArrayList<BlockPos>(Math.min(limit, need.size()));
         for (int i = 0; i < need.size();) {
             var pos = need.get(i);
             int end = i + 1;
@@ -85,6 +85,8 @@ final class ConstructionFreight {
                     if (taken == null) return false;
                     collected.add(new Source(block, 0, taken.side(), taken.key(), taken.stack().getCount()));
                     left -= taken.stack().getCount();
+                    // 外部収納が要求数を超えて渡したときも、保存上限を越える荷を作らず全量を戻す。
+                    if (left < 0) return false;
                 }
             }
             if (!requested.getAsBoolean()) return false;
@@ -98,10 +100,10 @@ final class ConstructionFreight {
 
     /** 護衛が一括して持てる分だけ移す。空きが途中で減ったときも、設置先単位の荷は分割しない。 */
     boolean handOver(RuinAndroid worker, ConstructionMaterials materials, Block block, int count) {
+        if (count <= 0 || count > ConstructionAirlift.CAPACITY) return false;
         int available = 0;
         for (var src : cargo) if (src.block() == block) available += src.count();
-        if (count <= 0 || available < count
-                || !worker.loadConstruction(List.of(RecordedPlacement.stack(block).copyWithCount(count)))) return false;
+        if (available < count || !worker.loadConstruction(List.of(RecordedPlacement.stack(block).copyWithCount(count)))) return false;
         for (var it = cargo.listIterator(); it.hasNext() && count > 0;) {
             var src = it.next();
             if (src.block() != block) continue;
@@ -135,6 +137,7 @@ final class ConstructionFreight {
         cargo.clear();
         int left = ConstructionAirlift.CAPACITY;
         for (var t : tag.getList("flightCargo", Tag.TAG_COMPOUND)) {
+            if (left == 0) break;
             var src = Source.load((CompoundTag) t);
             if (src == null || src.count() > left || src.slot() < 0 || src.slot() >= ConstructionStationBlockEntity.SLOTS
                     || RecordedPlacement.block(RecordedPlacement.stack(src.block())) != src.block()) continue;

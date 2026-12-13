@@ -9,6 +9,7 @@ import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
+import io.github.genichimaruo.singulo.storage.HorizonVaultBlockEntity;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -277,6 +278,62 @@ public final class ConstructionFlightGameTests {
             var paired = List.of(BlockPos.ZERO, BlockPos.ZERO, BlockPos.ZERO.east(), BlockPos.ZERO.east());
             h.assertTrue(cargo.batch(paired, null, p -> Blocks.STONE_SLAB).equals(paired.subList(0, 2)),
                     "Odd limit split a double slab");
+        } finally {
+            ServerConfig.CONSTRUCTION_FLIGHT_CAPACITY.set(previous);
+        }
+        h.succeed();
+    }
+
+    /** 1枠の大口倉庫から最大便を出庫し、上限を引き下げてから一部だけ護衛へ渡す。 */
+    @GameTest(template = "huge", batch = "construction_flight")
+    public static void maximumFlightPreservesBulkCargoThroughReloadAndPartialHandover(GameTestHelper h) {
+        int previous = ServerConfig.CONSTRUCTION_FLIGHT_CAPACITY.get();
+        try {
+            int limit = 16_384;
+            ServerConfig.CONSTRUCTION_FLIGHT_CAPACITY.set(limit);
+            var owner = new UUID(0xC41B, h.absolutePos(STATION).asLong());
+            var worker = guard(h, owner);
+            h.setBlock(STATION, SinguloBlocks.CONSTRUCTION_STATION.get());
+            ConstructionStationBlockEntity be = h.getBlockEntity(STATION);
+            be.setOwner(owner);
+            h.assertTrue(worker.assignConstruction(be.getBlockPos()) && be.value(ConstructionMenu.FLIGHT_CAPACITY) == limit,
+                    "Could not use the maximum flight capacity");
+            h.setBlock(STATION.east(), SinguloBlocks.HORIZON_VAULT.get());
+            HorizonVaultBlockEntity vault = h.getBlockEntity(STATION.east());
+            var storage = new ConstructionStorage(h.getLevel(), be.getBlockPos(), owner);
+            var materials = new ConstructionMaterials(be.inventory());
+            var cargo = new ConstructionFreight();
+            // 仮想的な積載要求。ワールド上にブロックは置かない。
+            var need = new ArrayList<BlockPos>(limit + 1);
+            for (int i = 0; i <= limit; i++) need.add(new BlockPos(i, 0, 0));
+            Function<BlockPos, Block> part = p -> Blocks.STONE;
+            var paid = cargo.batch(need, null, part);
+            h.assertTrue(paid.size() == limit && paid.equals(need.subList(0, limit)), "Incorrect maximum batch size");
+            vault.insert(new ItemStack(Blocks.STONE, limit - 1), false);
+            h.assertTrue(!cargo.reserve(paid, part, storage, be.inventory(), materials, () -> true)
+                    && cargo.empty() && vault.count() == limit - 1, "Incomplete flight did not restore the whole withdrawal");
+            vault.insert(new ItemStack(Blocks.STONE, 2), false);
+            h.assertTrue(!cargo.reserve(need, part, storage, be.inventory(), materials, () -> true)
+                    && vault.count() == limit + 1, "Oversized flight withdrew stock");
+            h.assertTrue(cargo.reserve(paid, part, storage, be.inventory(), materials, () -> true)
+                    && vault.count() == 1, "Did not reserve exactly one maximum load");
+            var saved = new CompoundTag();
+            cargo.save(saved);
+            ServerConfig.CONSTRUCTION_FLIGHT_CAPACITY.set(2);
+            cargo.load(saved);
+            int room = worker.constructionCapacity(new ItemStack(Blocks.STONE));
+            h.assertTrue(cargo.batch(need, null, part).equals(paid) && room > 0 && room < limit
+                    && !cargo.handOver(worker, materials, Blocks.STONE, room + 1) && worker.carryEmpty()
+                    && cargo.handOver(worker, materials, Blocks.STONE, room), "Incorrect bulk handover after reload");
+            cargo.refund(storage, materials, false);
+            cargo.refund(storage, materials, false);
+            h.assertTrue(vault.count() == limit + 1 - room && cargo.empty()
+                    && worker.inventory().countItem(Items.STONE) == room, "Incorrect partial refund");
+            materials.giveBack(worker, storage, false);
+            h.assertTrue(vault.count() == limit + 1 && worker.carryEmpty()
+                    && cargo.batch(need, null, part).size() == 2 && cargo.batch(need, paid, part).equals(paid),
+                    "Lost inventory, paid freight or new capacity after recall");
+            worker.clearConstruction();
         } finally {
             ServerConfig.CONSTRUCTION_FLIGHT_CAPACITY.set(previous);
         }

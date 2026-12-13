@@ -14,8 +14,8 @@ import net.minecraft.world.phys.Vec3;
  * 途中で読み込み範囲を出たら空荷で帰すので、見えない飛行で壁や未読込の階を飛び越えない。
  */
 public final class ConstructionAirlift {
-    /** 保存済みの荷物と支払済みの便を復元する際の上限。 */
-    public static final int CAPACITY = 256;
+    /** 保存済みの荷物と支払済みの便を復元する際の上限。新規の積載量は capacity() で決める。 */
+    public static final int CAPACITY = 16_384;
     private static final int HANDOVER_TICKS = 6;
     private static final int SEARCH_INTERVAL = 20;
     private static final int RETRY_DELAY = 100;

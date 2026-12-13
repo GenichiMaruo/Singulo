@@ -460,8 +460,8 @@ public final class ServerConfig {
         CONSTRUCTION_SCAFFOLDS_PER_TICK_ = b.defineInRange("constructionScaffoldsPerTick", 48, 1, 256);
         b.comment("上の階にドローンで建材を運ぶ。無効なら護衛が地上で受け取る", "範囲: true / false");
         CONSTRUCTION_AIRLIFT_ = b.define("constructionAirlift", true);
-        b.comment("建設資材の空輸1便あたりの合計個数。二重ハーフを分けずに運べる最小2個", "範囲: 2〜256");
-        CONSTRUCTION_FLIGHT_CAPACITY_ = b.defineInRange("constructionFlightCapacity", 256, 2, 256);
+        b.comment("建設資材の空輸1便あたりの合計個数。現在の階で不足する分だけ運ぶ。二重ハーフを分けずに運べる最小2個", "範囲: 2〜16,384");
+        CONSTRUCTION_FLIGHT_CAPACITY_ = b.defineInRange("constructionFlightCapacity", 256, 2, 16384);
         b.comment("建設資材の空輸1便の電力（FE）。設置1回分も確保できないときは地上で受け取る", "範囲: 0〜1,000,000");
         CONSTRUCTION_FLIGHT_FE_ = b.defineInRange("constructionFlightFe", 1000, 0, 1000000);
         b.comment("建築スキャナーの空気を含む1マスの電力（FE）。最大32×32×32でも蓄電容量内", "範囲: 0〜15");
