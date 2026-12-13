@@ -136,7 +136,7 @@ public final class ConstructionBlueprintEditGameTests {
         saved.getItem().use(level, player, hand);
         player.setShiftKeyDown(true);
         saved.getItem().use(level, player, hand);
-        h.assertTrue(!ConstructionBlueprintItem.isBlank(saved) && ConstructionBlueprintItem.recording(saved) == build
+        h.assertTrue(build != null && !ConstructionBlueprintItem.isBlank(saved) && build.equals(ConstructionBlueprintItem.recording(saved))
                 && ConstructionBlueprintItem.turns(saved) == 1, "Existing recording could not be restored and rotated");
         h.succeed();
     }

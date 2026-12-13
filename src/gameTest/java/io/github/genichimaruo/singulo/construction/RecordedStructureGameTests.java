@@ -108,6 +108,7 @@ public final class RecordedStructureGameTests {
         var buf = new FriendlyByteBuf(Unpooled.buffer());
         try {
             var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+            SinguloComponents.set(card, SinguloComponents.CONSTRUCTION_KIND.get(), "recorded");
             SinguloComponents.set(card, SinguloComponents.CONSTRUCTION_RECORD.get(), restored);
             buf.writeItem(card);
             h.assertTrue(record.equals(ConstructionBlueprintItem.recording(buf.readItem())) && !buf.isReadable(),
@@ -199,6 +200,7 @@ public final class RecordedStructureGameTests {
         var buf = new FriendlyByteBuf(Unpooled.buffer());
         try {
             var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+            SinguloComponents.set(card, SinguloComponents.CONSTRUCTION_KIND.get(), "recorded");
             card.getOrCreateTag().put(SinguloComponents.CONSTRUCTION_RECORD.get().name(), tag);
             buf.writeItem(card);
             h.assertTrue(ConstructionBlueprintItem.recording(buf.readItem()) == null && !buf.isReadable(),
