@@ -168,9 +168,35 @@ public final class ConstructionCrewGameTests {
                     .filter(step -> step != null && step.action() == Action.PICKUP).count() <= 1,
                     "Multiple builders called to the pickup port for a single block");
         });
+        var level = h.getLevel();
+        var registries = level.registryAccess();
+        var saved = new CompoundTag[1];
         h.startSequence().thenWaitUntil(() -> h.assertTrue(be.status() == Status.FINISHED,
                         "Two blocks stalled at " + be.status() + " with crew " + be.value(4)))
-                .thenExecute(() -> checkFinished(h, site)).thenSucceed();
+                .thenExecute(() -> {
+                    checkFinished(h, site);
+                    h.assertTrue(be.value(5) == 2 && be.value(6) == 2, "Expected 2/2 before saving");
+                    saved[0] = be.saveWithoutMetadata(registries);
+                    be.loadWithComponents(saved[0].copy(), registries);
+                })
+                .thenWaitUntil(() -> h.assertTrue(be.status() == Status.FINISHED && !be.active()
+                                && be.value(5) == 2 && be.value(6) == 2,
+                        "Finished build did not restore 2/2: " + be.value(5) + "/" + be.value(6)))
+                .thenExecute(() -> {
+                    checkFinished(h, site);
+                    // A completed flag is not proof that every planned block is still there.
+                    h.assertTrue(level.setBlockAndUpdate(site.plan().parts(1).get(0), Blocks.AIR.defaultBlockState()),
+                            "Could not remove one part before the second reload");
+                    be.loadWithComponents(saved[0].copy(), registries);
+                })
+                .thenWaitUntil(() -> h.assertTrue(be.status() == Status.FINISHED && !be.active()
+                                && be.value(5) == 1 && be.value(6) == 2,
+                        "Reload did not count actual remaining parts: " + be.value(5) + "/" + be.value(6)))
+                .thenExecute(() -> h.assertTrue(site.chest().isEmpty()
+                                && be.energy().getEnergyStored() == 100_000 - 2 * ConstructionStationBlockEntity.COST
+                                && level.isEmptyBlock(site.plan().parts(1).get(0)),
+                        "Restoring the completion display altered the job or world"))
+                .thenSucceed();
     }
 
     @GameTest(template = "accelerator", batch = "construction_crew", timeoutTicks = 1800)

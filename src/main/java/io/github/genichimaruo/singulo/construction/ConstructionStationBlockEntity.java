@@ -121,6 +121,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 clearanceDisabled = !ConstructionSettings.clearByDefault();
                 mode = Mode.BUILD;
                 removalTotal = 0;
+                restoreFinishedProgress = false;
                 report = List.of();
                 done = 0;
                 missing.clear();
@@ -145,6 +146,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     private ConstructionPlan plan;
     @Nullable private AABB syncedBounds;
     private int layer, height, done, offset;
+    private boolean restoreFinishedProgress;
     private ConstructionZones zones;
     private boolean reschedule;
     private boolean running, canceling, transitioning, pausing, paused, dismantling;
@@ -217,6 +219,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 || !server.isInWorldBounds(plan.low) || !server.isInWorldBounds(plan.high)) return false;
         clearance.reset();
         mode = next;
+        restoreFinishedProgress = false;
         clearanceDisabled = !ConstructionSettings.clearByDefault();
         lastVisual = -1;
         if (mode == Mode.SALVAGE) clearance.selectSalvage(server, plan);
@@ -584,6 +587,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
 
     private boolean startWork(ServerLevel server) {
         zones = null;
+        restoreFinishedProgress = false;
         measuredFrom = server.getGameTime();
         operations = 0;
         status = Status.WAITING;
@@ -714,8 +718,15 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         if (!reschedule && server.getGameTime() % 5 != 0) return;
         reschedule = false;
         if (!preview()) {
+            restoreFinishedProgress = false;
             if (running) dismantle(server);
         } else if (!running || paused) {
+            if (restoreFinishedProgress && status == Status.FINISHED && plan.loaded(server)) {
+                // A saved finished flag also describes other work modes. Count the actual
+                // matching parts without surveying storage or restarting the completed job.
+                done = (int) plan.layers.stream().flatMap(List::stream).filter(p -> plan.matches(server, p)).count();
+                restoreFinishedProgress = false;
+            }
             if (status != Status.FINISHED && (status == Status.IDLE || server.getGameTime() % 20 == 0)) {
                 status = paused ? Status.PAUSED : Status.READY;
                 if (plan.loaded(server) && (!excavating() || server.isLoaded(plan.shaft))
@@ -2504,6 +2515,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         paving = null;
         refreshStorage = retry = nextRecruit = nextSurvey = 0;
         done = 0;
+        restoreFinishedProgress = !running && !moved && status == Status.FINISHED;
         missing.clear();
         problem = null;
         if (!running && !moved && !clearanceDisabled && tag.contains("clearance", Tag.TAG_LIST)
