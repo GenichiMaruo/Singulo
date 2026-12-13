@@ -432,7 +432,7 @@ final class AndroidBuilder {
                 var next = pos.relative(side);
                 if (!plan.onFloor(next, layer) || open.contains(next)) continue;
                 double other = height.applyAsDouble(next);
-                if (!Double.isFinite(other) || Math.abs(other - y) > worker.maxUpStep()) continue;
+                if (!Double.isFinite(other) || Math.abs(other - y) > worker.getStepHeight()) continue;
                 // 高い方に乗り移る瞬間は、低い方にも頭上の空間が要る。
                 if (Math.max(y, other) + worker.getBbHeight() > pos.getY() + 2 && Math.min(y, other) <= pos.getY()
                         && !worker.level().isEmptyBlock((y < other ? pos : next).above(2))) continue;

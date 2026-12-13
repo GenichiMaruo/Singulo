@@ -66,6 +66,7 @@ public final class ConstructionCrewGameTests {
     }
 
     private static Site start(GameTestHelper h, int limit, int width, int depth) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.snapshotBounds(h);
         var station = STATION;
         var crew = prepareCrew(h, limit);
         ConstructionStationBlockEntity be = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, station);

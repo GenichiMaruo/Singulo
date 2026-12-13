@@ -114,7 +114,11 @@ public final class ConstructionWorkerGameTests {
         h.assertTrue(be.start(), "Custom-size blueprint rejected");
         h.succeedWhen(() -> {
             h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.FINISHED,
-                    "Custom accelerator stalled " + be.status() + " " + be.value(5) + " " + be.instruction(worker));
+                    "Custom accelerator stalled " + be.status() + " " + be.value(5) + " " + be.instruction(worker)
+                            + " worker=" + worker.position() + " move=" + worker.getDeltaMovement()
+                            + " ground=" + worker.onGround() + " floating=" + worker.floating()
+                            + " support=" + h.getLevel().getBlockState(worker.blockPosition().below())
+                            + " feet=" + h.getLevel().getBlockState(worker.blockPosition()));
             h.assertTrue(Blueprints.formedSize(h.getLevel(), plan.controller, kind) == 9, "Wrong ring side");
             h.assertTrue(be.energy().getEnergyStored() == 10_000 - 33 * ConstructionStationBlockEntity.COST,
                     "Wrong energy for the controller and 32 ring segments");

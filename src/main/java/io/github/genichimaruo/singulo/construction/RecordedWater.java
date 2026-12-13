@@ -143,12 +143,7 @@ final class RecordedWater {
             approved = true;
         } finally {
             if (!approved && level.getBlockState(pos) == wet) {
-                level.restoringBlockSnapshots = true;
-                try {
-                    snapshot.restore(true, false);
-                } finally {
-                    level.restoringBlockSnapshots = false;
-                }
+                io.github.genichimaruo.singulo.compat.Legacy.restorePlacement(level, snapshot);
             }
         }
         level.markAndNotifyBlock(pos, level.getChunkAt(pos), have, wet, Block.UPDATE_ALL, 512);

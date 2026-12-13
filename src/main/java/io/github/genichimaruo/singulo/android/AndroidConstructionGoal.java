@@ -729,7 +729,7 @@ final class AndroidConstructionGoal extends Goal {
 
     /** 隣のマスへの段差は、体が高い側の高さで通れるときだけ通常の乗り越えと重力に任せる。 */
     private boolean canStep(BlockPos pos, Vec3 d) {
-        if (android.floating() || Math.abs(d.y) > android.maxUpStep() || d.horizontalDistanceSqr() > 1.2 * 1.2
+        if (android.floating() || Math.abs(d.y) > android.getStepHeight() || d.horizontalDistanceSqr() > 1.2 * 1.2
                 || Math.min(Math.abs(d.x), Math.abs(d.z)) > 0.25 || d.y > 0 && !android.onGround()
                 || android.forbidden(pos.getX(), Mth.floor(android.getY() + d.y), pos.getZ())) return false;
         var high = android.getBoundingBox().move(0, Math.max(0, d.y), 0);

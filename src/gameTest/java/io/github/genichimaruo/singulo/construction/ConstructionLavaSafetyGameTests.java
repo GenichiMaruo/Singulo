@@ -61,6 +61,10 @@ public final class ConstructionLavaSafetyGameTests {
         }).thenWaitUntil(() -> h.assertTrue(!be.active() && level.getBlockState(pos).is(Blocks.LAVA)
                 && be.inventory().getStackInSlot(1).is(Items.BUCKET) && worker.constructionCargo().isEmpty()
                 && be.energy().getEnergyStored() == 10_000 - ConstructionSettings.placeFe(),
-                "Safe placement did not use exactly one bucket and one charge: " + be.status())).thenSucceed();
+                "Safe placement did not use exactly one bucket and one charge: " + be.status()
+                        + " center=" + level.getBlockState(pos) + " above=" + level.getBlockState(pos.above())
+                        + " sides=" + java.util.Arrays.stream(Direction.values()).map(side -> level.getBlockState(pos.relative(side))).toList()
+                        + " work=" + be.instruction(worker) + " worker=" + worker.position()
+                        + " spare=" + be.inventory().getStackInSlot(1) + " cargo=" + worker.constructionCargo())).thenSucceed();
     }
 }

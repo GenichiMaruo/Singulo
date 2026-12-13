@@ -264,13 +264,10 @@ public final class RecordedPlacement {
             approved = true;
         } finally {
             if (!approved) {
-                level.restoringBlockSnapshots = true;
-                try {
-                    for (var snapshot : List.of(snapshots.get(1), snapshots.get(0))) {
-                        if (level.getBlockState(snapshot.getPos()).is(want.getBlock())) snapshot.restore(true, false);
+                for (var snapshot : List.of(snapshots.get(1), snapshots.get(0))) {
+                    if (level.getBlockState(snapshot.getPos()).is(want.getBlock())) {
+                        io.github.genichimaruo.singulo.compat.Legacy.restorePlacement(level, snapshot);
                     }
-                } finally {
-                    level.restoringBlockSnapshots = false;
                 }
             }
         }

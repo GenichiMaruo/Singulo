@@ -1810,7 +1810,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             if (!server.getBlockState(pos).is(state.getBlock())) return rejected(worker, pos, Status.BLOCKED);
             approved = true;
         } finally {
-            if (!approved && server.getBlockState(pos).is(state.getBlock())) restorePlacement(server, snapshot);
+            if (!approved && server.getBlockState(pos).is(state.getBlock())) io.github.genichimaruo.singulo.compat.Legacy.restorePlacement(server, snapshot);
         }
         // 通常のプレイヤー設置と同じ順で通知する。確定後に物理更新で変化しても、現物を二重に返さない。
         var placed = server.getBlockState(pos);
@@ -1835,20 +1835,10 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         } finally {
             server.captureBlockSnapshots = false;
             // 通常の単体設置以外の変更まで記録された場合は今回の分だけ戻す。
-            while (snapshots.size() > first) restorePlacement(server, snapshots.remove(snapshots.size() - 1));
+            while (snapshots.size() > first) io.github.genichimaruo.singulo.compat.Legacy.restorePlacement(server, snapshots.remove(snapshots.size() - 1));
         }
     }
 
-    private static void restorePlacement(ServerLevel server, BlockSnapshot snapshot) {
-        boolean restoring = server.restoringBlockSnapshots;
-        server.restoringBlockSnapshots = true;
-        try {
-            // 松明や配線は onRemove でも近隣を更新する。拒否時はその通知と形状更新も抑える。
-            snapshot.restore(true, false);
-        } finally {
-            server.restoringBlockSnapshots = restoring;
-        }
-    }
 
     /** 仮設床を外した後にも流れ出ず、設置時に黒曜石や玄武岩にならない溶岩源だけを置く。 */
     private boolean containedSource(ServerLevel server, BlockPos pos, BlockState state) {

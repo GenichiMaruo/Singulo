@@ -14,15 +14,16 @@ public final class TestFixtures {
     /** Call before a test can build over vanilla's structure block. */
     public static void snapshotBounds(net.minecraft.gametest.framework.GameTestHelper helper) {
         var info = TestScope.info(helper);
+        if (TEST_BOUNDS.containsKey(info)) return;
         var bounds = info.getStructureBounds();
-        if (bounds == null) throw new IllegalStateException("GameTest fixture has no loaded bounds");
+        helper.assertTrue(bounds != null, "GameTest fixture has no loaded bounds");
         TEST_BOUNDS.put(info, bounds);
         TestScope.of(helper).defer(() -> TEST_BOUNDS.remove(info));
     }
 
     public static net.minecraft.world.phys.AABB bounds(net.minecraft.gametest.framework.GameTestHelper helper) {
         var bounds = TEST_BOUNDS.get(TestScope.info(helper));
-        if (bounds == null) throw new IllegalStateException("GameTest bounds were not saved before setup");
+        helper.assertTrue(bounds != null, "GameTest bounds were not saved before setup");
         return bounds;
     }
     public static void moveTo(net.minecraft.world.entity.Entity entity, net.minecraft.world.phys.Vec3 pos,
