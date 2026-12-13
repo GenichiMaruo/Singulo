@@ -435,7 +435,7 @@ public final class ShowcaseHarness {
                 .setValue(ConstructionScannerBlock.FACING, facing));
         energy(level, pos.below());
         var machine = (ConstructionScannerBlockEntity) level.getBlockEntity(pos);
-        machine.energy().setEnergy(ConstructionScannerBlockEntity.CAPACITY);
+        machine.energy().setEnergy(machine.energy().getMaxEnergyStored());
         var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
         card.set(SinguloComponents.CONSTRUCTION_CORNER.get(), GlobalPos.of(level.dimension(), min));
         card.set(SinguloComponents.CONSTRUCTION_END.get(), GlobalPos.of(level.dimension(), max));

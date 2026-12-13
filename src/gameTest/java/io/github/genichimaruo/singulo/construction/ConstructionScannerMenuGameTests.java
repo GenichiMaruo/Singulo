@@ -140,6 +140,60 @@ public final class ConstructionScannerMenuGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "accelerator", batch = "construction_scanner_menu")
+    public static void scannerRetainsHighPriceChargeAcrossCapacityChanges(GameTestHelper h) {
+        var scanner = setup(h);
+        var owner = player(h, "scan_high", SCANNER.north());
+        var level = h.getLevel();
+        var original = select(h, owner, BAG);
+        ConstructionBlueprintItem.mark(level, owner, original, h.absolutePos(SOURCE.offset(31, 1, 31)));
+        var menu = open(scanner, owner);
+        insert(h, menu, owner, BAG);
+        var port = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK,
+                scanner.getBlockPos(), Direction.UP);
+        int oldPrice = ServerConfig.SCAN_FE_PER_CELL.get();
+        try {
+            int layer = 65_535 * 32 * 32;
+            int full = layer * 32;
+            scanner.energy().setEnergy(0);
+            h.assertTrue(port != null && port.getMaxEnergyStored() == 500_000
+                    && port.receiveEnergy(Integer.MAX_VALUE, true) == 32_000, "Changed default scanner limits");
+            ServerConfig.SCAN_FE_PER_CELL.set(65_535);
+            h.assertTrue(ConstructionScannerBlockEntity.cost(BlockPos.ZERO, new BlockPos(31, 31, 31)) == full
+                    && menu.capacity() == full && port.getMaxEnergyStored() == full
+                    && port.receiveEnergy(Integer.MAX_VALUE, true) == layer && menu.energy() == 0,
+                    "High price overflowed or cached input did not resize");
+            for (int i = 0; i < 32; i++) {
+                h.assertTrue(port.receiveEnergy(Integer.MAX_VALUE, false) == layer, "Short charge at layer " + i);
+            }
+            h.assertTrue(menu.energy() == full && port.receiveEnergy(Integer.MAX_VALUE, false) == 0, "Overcharged scanner");
+            var registries = level.registryAccess();
+            var saved = scanner.saveWithoutMetadata(registries);
+            ServerConfig.SCAN_FE_PER_CELL.set(oldPrice);
+            scanner.loadWithComponents(saved, registries);
+            h.assertTrue(menu.capacity() == 500_000 && menu.energy() == full && port.receiveEnergy(1, false) == 0,
+                    "Lost surplus on reload or accepted charge above reduced capacity");
+
+            // 実機ではテスト領域に収まる32×2×32を走査。開始後に単価を下げても2段分を正確に引く。
+            ServerConfig.SCAN_FE_PER_CELL.set(65_535);
+            scanner.energy().setEnergy(2 * layer - 1);
+            h.assertTrue(menu.scanCost() == 2 * layer && !menu.canStart() && !scanner.start(owner)
+                    && port.receiveEnergy(1, false) == 1 && menu.clickMenuButton(owner, START), "Wrong quote or start threshold");
+            ServerConfig.SCAN_FE_PER_CELL.set(oldPrice);
+            for (int i = 0; i < ConstructionScannerBlockEntity.TICKS_PER_LAYER; i++) scanner.tick(level);
+            h.assertTrue(menu.scanCost() == 2 * layer && menu.energy() == layer && port.receiveEnergy(1, false) == 0,
+                    "Wrong charge for the first layer");
+            for (int i = 0; i < ConstructionScannerBlockEntity.TICKS_PER_LAYER; i++) scanner.tick(level);
+            var result = ConstructionBlueprintItem.recording(menu.card());
+            h.assertTrue(!menu.busy() && result != null && result.width() == 32 && result.height() == 2 && result.depth() == 32
+                    && menu.energy() == 0 && port.receiveEnergy(Integer.MAX_VALUE, false) == 32_000,
+                    "Did not finish the high-price scan or restore normal charging");
+        } finally {
+            ServerConfig.SCAN_FE_PER_CELL.set(oldPrice);
+        }
+        h.succeed();
+    }
+
     private static ServerPlayer player(GameTestHelper h, String name, BlockPos pos) {
         h.setBlock(pos.below(), Blocks.STONE);
         var player = TestScope.loggedInPlayer(h, new UUID(0x5CA1, h.absolutePos(pos).asLong()), name);

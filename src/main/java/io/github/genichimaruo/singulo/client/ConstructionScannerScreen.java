@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.construction.ConstructionScannerBlock;
 import io.github.genichimaruo.singulo.construction.ConstructionScannerMenu;
 import io.github.genichimaruo.singulo.construction.RecordedStructure;
 import io.github.genichimaruo.singulo.construction.RecordedPlacement;
+import io.github.genichimaruo.singulo.energy.EnergyText;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import java.util.ArrayList;
@@ -390,6 +391,7 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         int cost = menu.scanCost();
         var power = Component.translatable("message.singulo.construction.scan_power", cost, menu.energy());
         info.add(power);
+        info.addAll(Panel.energyLines(menu.energy(), menu.capacity()));
         Panel.statusGlyph(g, leftPos + 9, topPos + 48, status(), skin.ink(statusColor()));
         if (status() == Panel.Status.WARN) {
             String reason = statusText().getString();
@@ -412,7 +414,9 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         var dimensions = view == null ? Component.literal("X × Y × Z")
                 : Component.literal(view.width + " × " + view.height + " × " + view.depth);
         AndroidStationScreen.fit(g, font, dimensions, leftPos + 22, topPos + 80, 56, skin.text());
-        AndroidStationScreen.fitCentered(g, font, Component.literal((selection != null ? cost : menu.energy()) + " FE"),
+        int shown = selection != null ? cost : menu.energy();
+        String amount = shown >= 1_000_000 ? EnergyText.shortForm(shown) : Integer.toString(shown);
+        AndroidStationScreen.fitCentered(g, font, Component.literal(amount + " FE"),
                 leftPos + 79, topPos + 80, 51, !menu.busy() && cost > menu.energy() ? 0xFF994716 : INK);
         area(8, 78, 122, 11, List.of(dimensions, power, label("layer_hint")));
         if (saved && slice != null) {
@@ -428,8 +432,8 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
             corner(g, 102, "B", second);
         }
         Panel.well(g, skin, leftPos + 9, topPos + 114, 120, 4);
-        int fill = Math.round((menu.busy() || saved ? progress : menu.energy() / (float)
-                io.github.genichimaruo.singulo.construction.ConstructionScannerBlockEntity.CAPACITY) * 120);
+        float charge = Mth.clamp(menu.energy() / (float) Math.max(1, menu.capacity()), 0, 1);
+        int fill = Math.round((menu.busy() || saved ? progress : charge) * 120);
         if (fill > 0) {
             g.fill(leftPos + 9, topPos + 114, leftPos + 9 + fill, topPos + 118, skin.accent());
             Panel.glass(g, leftPos + 9, topPos + 114, fill, 4);

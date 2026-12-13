@@ -66,7 +66,7 @@ SERVER = [
     ('construction', 'constructionAirlift', 'true', 'true / false', '上の階にドローンで建材を運ぶ。無効なら護衛が地上で受け取る'),
     ('construction', 'constructionFlightCapacity', '256', '2〜16,384', '建設資材の空輸1便あたりの合計個数。現在の階で不足する分だけ運ぶ。二重ハーフを分けずに運べる最小2個'),
     ('construction', 'constructionFlightFe', '1000', '0〜1,000,000', '建設資材の空輸1便の電力（FE）。設置1回分も確保できないときは地上で受け取る'),
-    ('construction', 'scanFePerCell', '10', '0〜15', '建築スキャナーの空気を含む1マスの電力（FE）。最大32×32×32でも蓄電容量内'),
+    ('construction', 'scanFePerCell', '10', '0〜65,535', '建築スキャナーの空気を含む1マスの電力（FE）。最大32×32×32の走査に合わせて蓄電容量と受電上限を自動拡張'),
     ('construction', 'scanTicksPerLayer', '10', '1〜200', '建築スキャナーの1段の読み取り時間（tick）'),
     ('machines', 'dedicatedTankMultiplier', '1.0', '0.000001〜1,000,000,000.0', '専用加工機・発電機・暗黒物質装置・宇宙チャンバーのタンク容量倍率'),
     ('machines', 'forgePhaseTimeMultiplier', '1.0', '0.000001〜1,000,000,000.0', '降着ジェット鍛造炉の照射以外の5工程の時間倍率'),

@@ -29,19 +29,44 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 public final class ConstructionScannerBlockEntity extends BlockEntity implements MenuProvider {
     public static final int TICKS_PER_LAYER = 10;
     public static final int FE_PER_CELL = 10, CAPACITY = 500_000;
-    private static final int MAX_LAYER_TICKS = 200;
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, 32_000, 0, this::setChanged);
+    private static final int MAX_LAYER_TICKS = 200, BASE_RECEIVE = 32_000;
+    // ケーブルが受電口を保持していても、設定変更後は同じ受電口で新しい上限を使う。
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, BASE_RECEIVE, 0, this::setChanged) {
+        private void updateLimits() {
+            int rate = costPerCell();
+            resizeCapacity(Math.max(CAPACITY, rate * RecordedStructure.MAX_CELLS));
+            setReceiveLimit(Math.max(BASE_RECEIVE, rate * RecordedStructure.MAX_SIDE * RecordedStructure.MAX_SIDE));
+        }
+
+        @Override public int getMaxEnergyStored() {
+            updateLimits();
+            return super.getMaxEnergyStored();
+        }
+
+        @Override public int receiveEnergy(int amount, boolean simulate) {
+            updateLimits();
+            return super.receiveEnergy(amount, simulate);
+        }
+
+        @Override public void setEnergy(int value) {
+            updateLimits();
+            super.setEnergy(value);
+        }
+    };
     private final ItemStackHandler inventory = new BlueprintSlot(this::setChanged, this::busy);
 
     public ItemStackHandler inventory() { return inventory; }
     public SinguloEnergyStorage energy() { return energy; }
 
+    /** 最大体積の見積額・受電・保存・メニュー同期をすべて符号付き int に収める。 */
+    private static int costPerCell() {
+        return Math.clamp(PackBalance.value(ServerConfig.SCAN_FE_PER_CELL), 0, Integer.MAX_VALUE / RecordedStructure.MAX_CELLS);
+    }
+
     /** 両端を含む検証済みの選択範囲。空気を調べる分も含む。 */
     static int cost(BlockPos min, BlockPos max) {
-        // どの設定でも最大体積の走査に必要な電力を満充電でまかなえるようにする。
-        int rate = Math.clamp(PackBalance.value(ServerConfig.SCAN_FE_PER_CELL), 0, CAPACITY / RecordedStructure.MAX_CELLS);
         return (max.getX() - min.getX() + 1) * (max.getZ() - min.getZ() + 1)
-                * (max.getY() - min.getY() + 1) * rate;
+                * (max.getY() - min.getY() + 1) * costPerCell();
     }
 
     private static final String MSG = "message.singulo.construction.";
@@ -255,7 +280,8 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         if (tag.contains("inventory")) inventory.deserializeNBT(registries, tag.getCompound("inventory"));
-        if (tag.contains("energy")) energy.setEnergy(tag.getInt("energy"));
+        // 単価を下げても蓄電済みの分は残す。容量を下回るまで新しい受電は止まる。
+        if (tag.contains("energy")) energy.restoreEnergy(tag.getInt("energy"));
         session = null;
         bounds = tag.getBoolean("scanning") ? AABB.encapsulatingFullBlocks(
                 BlockPos.of(tag.getLong("scanMin")), BlockPos.of(tag.getLong("scanMax"))) : null;

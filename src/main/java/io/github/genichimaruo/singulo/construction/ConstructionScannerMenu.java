@@ -27,7 +27,7 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
     public static final int CARD_SLOT = 37;
     public static final int START = 0, STOP = 1, WRITE = 2, CONTROLLER = 52, SET_SIZE = 95;
     private static final int TABLE = 0, STATUS = 1, TICKS = 2, TOTAL = 3, ERROR = 4, X = 5, Y = 6, Z = 7, BLOCK = 8;
-    private static final int KIND = 9, SOURCE = 10, SIZE = 11, READY = 12, ENERGY = 13, SCAN_COST = 14, DATA = 15;
+    private static final int KIND = 9, SOURCE = 10, SIZE = 11, READY = 12, ENERGY = 13, SCAN_COST = 14, CAPACITY = 15, DATA = 16;
     private static final Blueprints.Kind[] KINDS = Blueprints.Kind.values();
     private static final String MSG = "message.singulo.construction.";
     public static final Component POSITION_ISSUE = Component.translatable(MSG + "scanner_position");
@@ -67,6 +67,7 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
             case READY -> design != null && design.ready(inv, card()) ? 1 : 0;
             case ENERGY -> scanner == null ? 0 : scanner.energy().getEnergyStored();
             case SCAN_COST -> scanner == null ? 0 : scanner.scanCost();
+            case CAPACITY -> scanner == null ? 0 : scanner.energy().getMaxEnergyStored();
             default -> 0;
         });
         addDataSlots(data);
@@ -164,6 +165,7 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
     }
 
     public int energy() { return data.getInt(ENERGY); }
+    public int capacity() { return data.getInt(CAPACITY); }
 
     public int scanCost() { return data.getInt(SCAN_COST); }
 

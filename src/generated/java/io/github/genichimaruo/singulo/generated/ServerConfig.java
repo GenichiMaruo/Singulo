@@ -464,8 +464,8 @@ public final class ServerConfig {
         CONSTRUCTION_FLIGHT_CAPACITY_ = b.defineInRange("constructionFlightCapacity", 256, 2, 16384);
         b.comment("建設資材の空輸1便の電力（FE）。設置1回分も確保できないときは地上で受け取る", "範囲: 0〜1,000,000");
         CONSTRUCTION_FLIGHT_FE_ = b.defineInRange("constructionFlightFe", 1000, 0, 1000000);
-        b.comment("建築スキャナーの空気を含む1マスの電力（FE）。最大32×32×32でも蓄電容量内", "範囲: 0〜15");
-        SCAN_FE_PER_CELL_ = b.defineInRange("scanFePerCell", 10, 0, 15);
+        b.comment("建築スキャナーの空気を含む1マスの電力（FE）。最大32×32×32の走査に合わせて蓄電容量と受電上限を自動拡張", "範囲: 0〜65,535");
+        SCAN_FE_PER_CELL_ = b.defineInRange("scanFePerCell", 10, 0, 65535);
         b.comment("建築スキャナーの1段の読み取り時間（tick）", "範囲: 1〜200");
         SCAN_TICKS_PER_LAYER_ = b.defineInRange("scanTicksPerLayer", 10, 1, 200);
         b.pop();
