@@ -459,6 +459,21 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
         return List.of(name, coords(p), label("layer", layer + 1, view.height));
     }
 
+    /**
+     * 枠の角の印と左上の「N」に重ならない範囲で、1マスを最大の整数ピクセルにする。
+     * 横長の降着ジェット鍛造炉のように、正方形に収めると小さくなる形も枠いっぱいに描く。
+     */
+    private static int previewCell(int width, int depth, int labelRight, int labelBottom) {
+        final int margin = 5;
+        for (int size = 24; size > 1; size--) {
+            int w = size * width, h = size * depth;
+            if (w > MAP_W - 2 * margin || h > MAP_H - 2 * margin) continue;
+            // 外枠は1ピクセル外側に描く。「N」とは横か縦のどちらかで離れていればよい。
+            if ((MAP_W - w) / 2 - 1 >= labelRight || (MAP_H - h) / 2 - 1 >= labelBottom) return size;
+        }
+        return 1;
+    }
+
     /** 真上から見た実際の縦横比を保つ。未読込のマスと空気は区別する。 */
     private void preview(GuiGraphics g, int mx, int my) {
         int x = leftPos + MAP_X, y = topPos + MAP_Y;
@@ -479,7 +494,7 @@ public final class ConstructionScannerScreen extends FramedScreen<ConstructionSc
             area(MAP_X, MAP_Y, MAP_W, MAP_H, statusTooltip());
         } else {
             g.drawString(font, "N", x + 5, y + 11, LIGHT, false);
-            int size = Math.clamp(80 / Math.max(view.width, view.depth), 1, 24);
+            int size = previewCell(view.width, view.depth, 5 + font.width("N"), 11 + font.lineHeight);
             // 最大の加速器は一辺32マスに制御部が加わる。小さいマスには余白を設けない。
             int tile = size >= 4 ? size - 1 : size;
             int w = size * view.width, h = size * view.depth;
