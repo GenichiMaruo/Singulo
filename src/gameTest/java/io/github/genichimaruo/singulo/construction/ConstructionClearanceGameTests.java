@@ -157,6 +157,10 @@ public final class ConstructionClearanceGameTests {
         h.onEachTick(() -> site.observe(h));
         h.assertTrue(be.start(), "Could not start with a full return inventory");
         h.startSequence().thenWaitUntil(() -> h.assertTrue(be.status() == Status.FULL, "Did not wait for return space"))
+                .thenExecuteFor(110, () -> {
+                    assertIdleWhileFull(h, site);
+                    h.assertTrue(site.targets.isEmpty(), "Reserved a job before finding space");
+                })
                 .thenExecute(() -> {
                     h.assertTrue(level.getBlockState(site.bottom.above()).is(Blocks.STONE)
                             && level.getBlockState(site.bottom).is(Blocks.DIRT)
@@ -173,6 +177,48 @@ public final class ConstructionClearanceGameTests {
                     h.assertTrue(be.resume(), "Could not resume clearance");
                 }).thenWaitUntil(() -> site.finished(h))
                 .thenExecute(() -> h.assertTrue(site.stored(Blocks.COBBLESTONE) == 15 * 64, "Lost unrelated materials"))
+                .thenSucceed();
+    }
+
+    private static void assertIdleWhileFull(GameTestHelper h, Site site) {
+        var be = site.be;
+        var worker = site.worker;
+        h.assertTrue(be.status() == Status.FULL && be.placements().isEmpty()
+                && be.getBlockPos().equals(worker.constructionStation()) && worker.activity() != RuinAndroid.ACT_MINE
+                && worker.state() != RuinAndroid.STATE_MINING && !worker.swinging,
+                "Retried mining or released the guard while full: " + be.status() + " " + be.instruction(worker));
+    }
+
+    @GameTest(template = "huge", batch = "construction_clearance", timeoutTicks = 500)
+    public static void chestFillingDuringTravelStopsMiningUntilItHasSpaceAgain(GameTestHelper h) {
+        var site = site(h);
+        var be = site.be;
+        var level = h.getLevel();
+        for (int i = 2; i < be.inventory().getSlots(); i++) be.inventory().setStackInSlot(i, new ItemStack(Blocks.COBBLESTONE, 64));
+        h.setBlock(STATION.east(), Blocks.CHEST);
+        ChestBlockEntity chest = h.getBlockEntity(STATION.east());
+        for (int i = 1; i < chest.getContainerSize(); i++) chest.setItem(i, new ItemStack(Blocks.COBBLESTONE, 64));
+        chest.setItem(0, new ItemStack(Blocks.STONE, 63));
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(!be.placements().isEmpty(), "Guard did not see the last space"))
+                .thenExecute(() -> chest.setItem(0, new ItemStack(Blocks.STONE, 64)))
+                .thenWaitUntil(() -> h.assertTrue(be.status() == Status.FULL, "Did not notice chest filled during travel"))
+                .thenExecuteFor(50, () -> {
+                    assertIdleWhileFull(h, site);
+                    h.assertTrue(be.energy().getEnergyStored() == ENERGY && level.getBlockState(site.bottom.above()).is(Blocks.STONE),
+                            "Spent energy or broke stone while full");
+                })
+                .thenExecute(() -> chest.removeItem(0, 1))
+                .thenWaitUntil(() -> h.assertTrue(be.clearingTargets().size() == 1 && be.status() == Status.FULL
+                        && chest.getItem(0).getCount() == 64 && be.energy().getEnergyStored() == ENERGY - COST,
+                        "Did not resume exactly one removal"))
+                .thenIdle(10)
+                .thenExecuteFor(30, () -> assertIdleWhileFull(h, site))
+                .thenExecute(() -> chest.removeItem(1, 64))
+                .thenWaitUntil(() -> h.assertTrue(be.status() == Status.FINISHED, "Did not restart after freeing the chest"))
+                .thenExecute(() -> h.assertTrue(chest.countItem(Items.DIRT) == 1 && chest.countItem(Items.STONE) == 63
+                        && be.energy().getEnergyStored() == ENERGY - 4 * COST
+                        && level.getEntitiesOfClass(ItemEntity.class, h.getBounds()).isEmpty(), "Wrong recovered materials or energy"))
                 .thenSucceed();
     }
 }

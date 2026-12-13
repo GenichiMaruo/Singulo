@@ -295,6 +295,7 @@ final class AndroidConstructionGoal extends Goal {
         if (station == null) return; // すでにほかの個体に引き継いだ
         boolean powered = builder.energy().getEnergyStored() >= ConstructionStationBlockEntity.COST;
         if (builder.demolishing() && !clearing && !braking && android.getY() > station.getY() + 0.5
+                && !(builder.status() == ConstructionStationBlockEntity.Status.FULL && android.onGround())
                 && inside(android.getX(), android.getZ())
                 && (step == null || step.action() != Action.CLEAR)) beginFlight(builder);
         if (clearing && (!powered || step == null || step.action() != Action.CLEAR)) {
@@ -458,6 +459,10 @@ final class AndroidConstructionGoal extends Goal {
             facing = 0;
             return;
         }
+        if (facing == 0 && !builder.canStartRemoval(android, step)) {
+            waitHere();
+            return;
+        }
         Vec3 look = Vec3.atCenterOf(step.target());
         android.getLookControl().setLookAt(look.x, look.y, look.z, 90, 90);
         if (facing == 0) {
@@ -465,10 +470,14 @@ final class AndroidConstructionGoal extends Goal {
             android.setState(RuinAndroid.STATE_MINING);
         }
         if (++facing < android.workTicks(6)) return;
-        android.swing(InteractionHand.MAIN_HAND);
         resetTravel();
         builder.arrived(android, step);
-        if (station != null && !level.isEmptyBlock(step.target())) {
+        // 作業中に最後の空きが埋まった場合も、空振りや到達失敗としての再試行を避ける。
+        if (level.isEmptyBlock(step.target())) {
+            android.swing(InteractionHand.MAIN_HAND);
+        } else if (builder.status() == ConstructionStationBlockEntity.Status.FULL) {
+            waitHere();
+        } else if (station != null) {
             builderAI.avoid(android, step);
             builder.unreachable(android, step);
         }

@@ -126,6 +126,11 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 plan = null;
                 refreshStorage = 0;
             }
+            if (slot > 0 && !fullOutputs.isEmpty()) {
+                // 本体の変化は次の tick で確認できる。隣接収納だけの変化は定期確認で拾う。
+                nextOutputCheck = 0;
+                reschedule = true;
+            }
             setChanged();
         }
     };
@@ -158,6 +163,9 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     private final Map<UUID, Long> nextPickup = new HashMap<>();
     private record Failure(Status reason, long until) {}
     private final Map<BlockPos, Failure> failures = new LinkedHashMap<>();
+    // 同じ回収品で別の座標や別の護衛が採掘をやり直さないよう、空き待ちは品目ごとに共有する。
+    private final Map<Block, BlockPos> fullOutputs = new LinkedHashMap<>();
+    private long nextOutputCheck;
     private final ConstructionMaterials materials = new ConstructionMaterials(inventory);
     private final Map<Block, Integer> pickup = new LinkedHashMap<>();
     private final Set<UUID> queue = new LinkedHashSet<>();
@@ -543,6 +551,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         needSupply.clear();
         nextPickup.clear();
         failures.clear();
+        fullOutputs.clear();
         pickup.clear();
         queue.clear();
         home.clear();
@@ -587,6 +596,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         nextPickup.clear();
         needSupply.clear();
         failures.clear();
+        fullOutputs.clear();
         steps.clear();
         queue.clear();
         pickup.clear();
@@ -820,6 +830,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             demolishing = false;
             zones = null;
             failures.clear();
+            fullOutputs.clear();
             refreshStorage = 0;
             stock(server);
             setChanged();
@@ -843,12 +854,29 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             blocked(tower, server.isLoaded(tower) ? Status.PROTECTED : Status.UNLOADED);
             return true;
         }
+        if (!fullOutputs.isEmpty() && server.getGameTime() >= nextOutputCheck) {
+            nextOutputCheck = server.getGameTime() + 10;
+            // 収納の権限イベントで作業が中止される可能性がある。予約は空きが戻った時だけ解禁する。
+            for (var block : List.copyOf(fullOutputs.keySet())) {
+                var pos = fullOutputs.get(block);
+                if (pos == null) continue;
+                var state = clearance.expected(pos);
+                if (state == null || roomForRemoval(server, state)) {
+                    fullOutputs.remove(block);
+                    workRevision++;
+                }
+                if (!running || transitioning || paused) return true;
+            }
+        }
         status = Status.CLEARING;
         var entrance = entranceTarget();
         if (entrance == null && !clearanceDeck.prepare(server, plan, clearance, this)) return true;
         if (zones == null || !zones.matches(crew)) zones = new ConstructionZones(plan, crew, this::part);
         if (steps.values().stream().noneMatch(s -> s.action == Action.CLEAR)) {
-            if (!failures.isEmpty()) {
+            if (!fullOutputs.isEmpty()) {
+                problem = fullOutputs.values().iterator().next();
+                status = Status.FULL;
+            } else if (!failures.isEmpty()) {
                 problem = failures.keySet().iterator().next();
                 status = failures.get(problem).reason;
             } else if (entrance != null) {
@@ -1290,6 +1318,10 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     }
 
     public boolean deferred(BlockPos pos) {
+        if (demolishing && !fullOutputs.isEmpty()) {
+            var state = clearance.expected(pos);
+            if (state != null && fullOutputs.containsKey(state.getBlock())) return true;
+        }
         var failure = failures.get(pos);
         return failure != null && level.getGameTime() < failure.until;
     }
@@ -1305,6 +1337,37 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         recoverCargo(worker);
         nextPickup.put(id, level.getGameTime() + 60);
         reschedule = true;
+    }
+
+    private boolean roomForRemoval(ServerLevel server, BlockState state) {
+        var storage = storage(server);
+        return ConstructionRemoval.hasRoom(storage, inventory, state,
+                () -> !isRemoved() && running && demolishing && !transitioning && !paused && storage.owner().equals(owner));
+    }
+
+    private void waitForOutput(ServerLevel server, BlockPos pos, BlockState state) {
+        if (fullOutputs.isEmpty()) nextOutputCheck = server.getGameTime() + 10;
+        fullOutputs.putIfAbsent(state.getBlock(), pos);
+        if (steps.values().removeIf(step -> {
+            if (step.action != Action.CLEAR) return false;
+            var expected = clearance.expected(step.target);
+            return expected != null && expected.is(state.getBlock());
+        })) workRevision++;
+        if (steps.values().stream().noneMatch(step -> step.action == Action.CLEAR)) {
+            problem = pos;
+            status = Status.FULL;
+        }
+    }
+
+    /** 予約時と現地で工具を振る前の両方で、移動中に埋まった回収先も確認する。 */
+    public boolean canStartRemoval(RuinAndroid worker, Instruction step) {
+        if (!(level instanceof ServerLevel server) || !demolishing || step.action != Action.CLEAR || deferred(step.target)) return false;
+        var state = clearance.expected(step.target);
+        if (state == null) return false;
+        boolean room = roomForRemoval(server, state);
+        if (isRemoved() || blueprint(worker) == null || clearance.expected(step.target) != state) return false;
+        if (!room) waitForOutput(server, step.target, state);
+        return room;
     }
 
     public boolean claimClearance(RuinAndroid worker, Instruction step) {
@@ -1324,6 +1387,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             reschedule = true;
             return false;
         }
+        if (!canStartRemoval(worker, step)) return false;
         steps.put(id, step);
         status = Status.CLEARING;
         return true;
@@ -1400,12 +1464,10 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 energy.consume(COST);
                 nextSurvey = refreshStorage = 0;
                 failures.remove(step.target);
+            } else if (result == ConstructionRemoval.Result.FULL) {
+                waitForOutput(server, step.target, old);
             } else {
-                status = switch (result) {
-                    case PROTECTED -> Status.PROTECTED;
-                    case FULL -> Status.FULL;
-                    default -> Status.BLOCKED;
-                };
+                status = result == ConstructionRemoval.Result.PROTECTED ? Status.PROTECTED : Status.BLOCKED;
                 problem = step.target;
                 failures.put(step.target, new Failure(status, server.getGameTime() + 20));
             }
@@ -2115,6 +2177,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         steps.clear();
         needSupply.clear();
         failures.clear();
+        fullOutputs.clear();
         pickup.clear();
         queue.clear();
         parking.clear();

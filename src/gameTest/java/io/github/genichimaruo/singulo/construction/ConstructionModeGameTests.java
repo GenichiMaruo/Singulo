@@ -115,6 +115,40 @@ public final class ConstructionModeGameTests {
     }
 
     @GameTest(template = "huge", batch = "construction_modes")
+    public static void fullStorageOnlyPausesTheBlockedMaterial(GameTestHelper h) {
+        var stone = Blocks.STONE.defaultBlockState();
+        var dirt = Blocks.DIRT.defaultBlockState();
+        var s = setUp(h, Map.of(BlockPos.ZERO, stone, BlockPos.ZERO.east(3), stone, BlockPos.ZERO.east(6), dirt));
+        var level = h.getLevel();
+        var be = s.station();
+        level.setBlockAndUpdate(s.start(), stone);
+        level.setBlockAndUpdate(s.start().east(3), stone);
+        level.setBlockAndUpdate(s.start().east(6), dirt);
+        var inv = be.inventory();
+        inv.setStackInSlot(1, new ItemStack(Blocks.DIRT, 63));
+        for (int i = 2; i < inv.getSlots(); i++) inv.setStackInSlot(i, new ItemStack(Blocks.COBBLESTONE, 64));
+        h.assertTrue(be.selectMode(Mode.SALVAGE) && be.start(), "Could not start dismantling");
+        var timing = new Object() { long freed; };
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(inv.getStackInSlot(1).getCount() == 64
+                        && be.status() == ConstructionStationBlockEntity.Status.FULL, "Dirt was blocked by stone waiting for storage"))
+                .thenExecute(() -> {
+                    h.assertTrue(be.placements().isEmpty() && be.clearingTargets().size() == 2
+                            && be.energy().getEnergyStored() == POWER - ConstructionStationBlockEntity.COST,
+                            "Retried another stone without space");
+                    timing.freed = level.getGameTime();
+                    inv.extractItem(2, 64, false);
+                })
+                .thenWaitUntil(() -> h.assertTrue(!be.placements().isEmpty(), "No reservation after freeing station space"))
+                .thenExecute(() -> h.assertTrue(level.getGameTime() - timing.freed <= 3, "Waited for external storage polling"))
+                .thenWaitUntil(() -> h.assertTrue(!be.active(), "Stalled after resuming " + be.status() + " left "
+                        + be.clearingTargets().size() + " recovered " + inv.getStackInSlot(2)))
+                .thenExecute(() -> h.assertTrue(inv.getStackInSlot(2).is(Blocks.STONE.asItem())
+                        && inv.getStackInSlot(2).getCount() == 2 && be.energy().getEnergyStored() == POWER - 3 * ConstructionStationBlockEntity.COST,
+                        "Lost items or double charged during automatic resume"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "huge", batch = "construction_modes")
     public static void reportPagesCoverAllMaterialTypes(GameTestHelper h) {
         var blocks = new HashMap<BlockPos, BlockState>();
         var palette = java.util.List.of(Blocks.DIRT, Blocks.COBBLESTONE, Blocks.OAK_PLANKS,

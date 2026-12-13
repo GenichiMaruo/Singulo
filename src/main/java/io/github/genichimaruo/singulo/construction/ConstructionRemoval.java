@@ -174,6 +174,18 @@ final class ConstructionRemoval {
         return empty;
     }
 
+    private static ItemStack recovery(BlockState state) {
+        return vegetation(state) ? ItemStack.EMPTY : new ItemStack(state.getBlock());
+    }
+
+    static boolean hasRoom(ConstructionStorage storage, ItemStackHandler inventory, BlockState state, BooleanSupplier valid) {
+        return hasRoom(storage, inventory, recovery(state), valid);
+    }
+
+    private static boolean hasRoom(ConstructionStorage storage, ItemStackHandler inventory, ItemStack item, BooleanSupplier valid) {
+        return item.isEmpty() || destination(inventory, item) >= 0 || storage.deposit(item, true, valid).isEmpty();
+    }
+
     static Result remove(ConstructionStorage storage, BlockPos pos, BlockState expected,
                          ItemStackHandler inventory, BooleanSupplier valid) {
         pos = pos.immutable();
@@ -182,12 +194,12 @@ final class ConstructionRemoval {
         if (owner == null) return Result.PROTECTED;
         if (!valid.getAsBoolean() || !server.isLoaded(pos)) return Result.BLOCKED;
         var actor = FakePlayerFactory.get(server, new GameProfile(owner, "[Singulo]"));
-        var item = vegetation(expected) ? ItemStack.EMPTY : new ItemStack(expected.getBlock());
+        var item = recovery(expected);
         var original = server.getBlockEntity(pos);
         // 破壊イベントの前後に空きと対象を確認。本体に予備の空きがあれば外部への仮入庫を省ける。
         for (int pass = 0; pass < 2; pass++) {
             if (!valid.getAsBoolean()) return Result.BLOCKED;
-            boolean room = item.isEmpty() || destination(inventory, item) >= 0 || storage.deposit(item, true, valid).isEmpty();
+            boolean room = hasRoom(storage, inventory, item, valid);
             // 収納の権限確認でも同じ代行プレイヤーが移動する。対象と作業指示も変わり得る。
             actor.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
             if (!valid.getAsBoolean() || server.captureBlockSnapshots || server.restoringBlockSnapshots
