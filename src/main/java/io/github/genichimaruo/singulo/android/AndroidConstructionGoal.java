@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.android;
 import io.github.genichimaruo.singulo.android.work.PathRetry;
 import io.github.genichimaruo.singulo.construction.ConstructionPlan;
 import io.github.genichimaruo.singulo.construction.ConstructionScaffoldBlock;
+import io.github.genichimaruo.singulo.construction.ConstructionSettings;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Action;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Instruction;
@@ -28,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
  * 整地・着工とも地上からは昇降路を使う。整地中の足場の張り替えや掘削時の上下移動は現場内に限る。
  */
 final class AndroidConstructionGoal extends Goal {
-    private static final int PLACE_TICKS = 6, REPEAT_TICKS = 3, REPEAT_WINDOW = 20;
+    private static final int REPEAT_WINDOW = 20;
     private final RuinAndroid android;
     private final AndroidBuilder builderAI = new AndroidBuilder();
     private final PathRetry pathRetry = new PathRetry();
@@ -293,7 +294,7 @@ final class AndroidConstructionGoal extends Goal {
         recognizeFloor(builder);
         Instruction step = builderAI.next(builder, android);
         if (station == null) return; // すでにほかの個体に引き継いだ
-        boolean powered = builder.energy().getEnergyStored() >= ConstructionStationBlockEntity.COST;
+        boolean powered = builder.poweredForWork();
         if (builder.demolishing() && !clearing && !braking && android.getY() > station.getY() + 0.5
                 && !(builder.status() == ConstructionStationBlockEntity.Status.FULL && android.onGround())
                 && inside(android.getX(), android.getZ())
@@ -368,7 +369,7 @@ final class AndroidConstructionGoal extends Goal {
             if (step.action() == Action.PLACE && facing == 0) {
                 boolean repeat = lastStand != null && lastStand.getY() == step.stand().getY()
                         && lastStand.distSqr(step.stand()) <= 2 && android.level().getGameTime() - lastPlaced <= REPEAT_WINDOW;
-                placeTicks = android.workTicks(repeat ? REPEAT_TICKS : PLACE_TICKS);
+                placeTicks = android.workTicks(ConstructionSettings.placeTicks(repeat));
                 android.setActivity(RuinAndroid.ACT_CRAFT);
                 android.setState(RuinAndroid.STATE_CRAFTING);
             }
@@ -462,6 +463,8 @@ final class AndroidConstructionGoal extends Goal {
             facing = 0;
             return;
         }
+        // 長い撤去動作の時間は移動失敗のタイムアウトに含めない。
+        travel = stalled = 0;
         if (facing == 0 && !builder.canStartRemoval(android, step)) {
             waitHere();
             return;
@@ -472,7 +475,7 @@ final class AndroidConstructionGoal extends Goal {
             turnInFlight(look.subtract(android.position()));
             android.setState(RuinAndroid.STATE_MINING);
         }
-        if (++facing < android.workTicks(6)) return;
+        if (++facing < android.workTicks(ConstructionSettings.removeTicks())) return;
         resetTravel();
         builder.arrived(android, step);
         // 作業中に最後の空きが埋まった場合も、空振りや到達失敗としての再試行を避ける。

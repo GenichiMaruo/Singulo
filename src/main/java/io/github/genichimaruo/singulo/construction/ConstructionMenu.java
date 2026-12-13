@@ -29,7 +29,9 @@ public class ConstructionMenu extends BlockEntityMenu {
     public static final int CLEAR_ENABLED = OFFSET + 3, TO_REMOVE = OFFSET + 4, EXCLUDED = OFFSET + 5;
     public static final int EXCAVATING = OFFSET + 6, EXAMPLE_X = OFFSET + 7, EXAMPLE_Y = OFFSET + 8;
     public static final int EXAMPLE_Z = OFFSET + 9, OPENING_APPROACH = OFFSET + 10, MANUAL_BLOCK = OFFSET + 11;
-    public static final int MODE = OFFSET + 12, ETA = OFFSET + 13, CREW_LIMIT = OFFSET + 14, DATA = OFFSET + 15;
+    public static final int MODE = OFFSET + 12, ETA = OFFSET + 13, CREW_LIMIT = OFFSET + 14;
+    public static final int CREW_MAX = OFFSET + 15, RECRUIT_RANGE = OFFSET + 16, PLACE_FE = OFFSET + 17;
+    public static final int REMOVE_FE = OFFSET + 18, FLIGHT_FE = OFFSET + 19, FLIGHT_CAPACITY = OFFSET + 20, DATA = OFFSET + 21;
     public static final int CANCEL = 0, START = 1, PAUSE = 2, RESUME = 3, AUTO = 4, SELECT = 5, LEFT = 6, RIGHT = 7;
     public static final int CLEAR = 8, EXCAVATE = 9;
     public static final int BUILD = 10, REPAIR = 11, SALVAGE = 12, PREV = 13, NEXT = 14, START_SALVAGE = 15;

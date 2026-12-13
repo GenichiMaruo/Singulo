@@ -177,10 +177,7 @@ final class AndroidBuilder {
                     }
                     if (distance >= nearest) continue;
                 }
-                if (ground && !worker.blockPosition().equals(stand)) {
-                    var path = worker.getNavigation().createPath(stand, 0);
-                    if (path == null || !path.canReach()) continue;
-                }
+                if (ground && !station.canWalkTo(worker, stand)) continue;
                 best = new Instruction(Action.CLEAR, stand, target);
                 nearest = distance;
             }

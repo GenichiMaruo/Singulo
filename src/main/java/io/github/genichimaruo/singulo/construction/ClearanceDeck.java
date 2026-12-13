@@ -41,7 +41,6 @@ final class ClearanceDeck {
             remaining = plan.floor(bottom - 1 - plan.low.getY()).iterator();
         }
         if (ready) return true;
-        int placed = 0;
         while (remaining.hasNext()) {
             var pos = remaining.next().immutable();
             boolean empty = level.isEmptyBlock(pos);
@@ -49,7 +48,7 @@ final class ClearanceDeck {
                 reset();
                 return false;
             }
-            if (empty && ++placed == 48) return false;
+            if (empty && station.scaffoldBudgetSpent()) return false;
         }
         ready = station.switchScaffolds(level, bottom - 1);
         return ready;
