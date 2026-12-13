@@ -64,7 +64,7 @@ public final class ConstructionModeGameTests {
         var row = s.menu().snapshot(be).materials().getFirst();
         h.assertTrue(row.required() == 3 && row.available() == 2 && row.installed() == 1 && row.missing() == 0,
                 "Repair report counted the obstruction as stock or a missing material");
-        h.assertTrue(s.menu().clickMenuButton(s.owner(), ConstructionMenu.START) && !be.selectMode(Mode.SALVAGE),
+        h.assertTrue(s.menu().clickMenuButton(s.owner(), ConstructionMenu.START_REPAIR) && !be.selectMode(Mode.SALVAGE),
                 "Work mode was mutable after start");
         h.startSequence().thenWaitUntil(() -> h.assertTrue(!be.active(), "Repair stuck: " + be.status()))
                 .thenExecute(() -> {
@@ -73,6 +73,28 @@ public final class ConstructionModeGameTests {
                     h.assertTrue(be.energy().getEnergyStored() == POWER - ConstructionStationBlockEntity.COST
                             && be.inventory().getStackInSlot(1).getCount() == 1, "Incorrect repair cost");
                 }).thenSucceed();
+    }
+
+    @GameTest(template = "huge", batch = "construction_modes", timeoutTicks = 500)
+    public static void repairStaysNonDestructiveAcrossEditsAndLateStartButtons(GameTestHelper h) {
+        var stone = Blocks.STONE.defaultBlockState();
+        var s = setUp(h, Map.of(BlockPos.ZERO, stone, BlockPos.ZERO.east(), stone, BlockPos.ZERO.east(2), stone));
+        var be = s.station();
+        var protectedPos = s.start().east();
+        h.getLevel().setBlockAndUpdate(protectedPos, Blocks.BRICKS.defaultBlockState());
+        be.inventory().setStackInSlot(1, new ItemStack(Blocks.STONE, 3));
+        var menu = s.menu();
+        var owner = s.owner();
+        h.assertTrue(!menu.clickMenuButton(owner, ConstructionMenu.START_REPAIR)
+                && menu.clickMenuButton(owner, ConstructionMenu.REPAIR)
+                && menu.clickMenuButton(owner, ConstructionMenu.RIGHT)
+                && be.mode() == Mode.REPAIR && !be.clearanceEnabled()
+                && !menu.clickMenuButton(owner, ConstructionMenu.START), "Stale start changed the intended mode");
+        h.assertTrue(menu.edit(owner, BlueprintEdit.MIRROR, "") && be.mode() == Mode.REPAIR
+                && menu.clickMenuButton(owner, ConstructionMenu.START_REPAIR)
+                && !be.demolishing(), "Moved repair started a clearance");
+        h.succeedWhen(() -> h.assertTrue(!be.active() && h.getLevel().getBlockState(protectedPos).is(Blocks.BRICKS)
+                && be.inventory().getStackInSlot(1).getCount() == 1, "Moved repair damaged the existing wall"));
     }
 
     @GameTest(template = "huge", batch = "construction_modes", timeoutTicks = 800)

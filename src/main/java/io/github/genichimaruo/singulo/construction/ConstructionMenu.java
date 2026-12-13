@@ -36,7 +36,7 @@ public class ConstructionMenu extends BlockEntityMenu {
     public static final int CANCEL = 0, START = 1, PAUSE = 2, RESUME = 3, AUTO = 4, SELECT = 5, LEFT = 6, RIGHT = 7;
     public static final int CLEAR = 8, EXCAVATE = 9;
     public static final int BUILD = 10, REPAIR = 11, SALVAGE = 12, PREV = 13, NEXT = 14, START_SALVAGE = 15;
-    public static final int FEWER_WORKERS = 16, MORE_WORKERS = 17;
+    public static final int FEWER_WORKERS = 16, MORE_WORKERS = 17, START_REPAIR = 18;
     private int page;
     private final SyncedInts data;
     private final BlockPos pos;
@@ -138,7 +138,8 @@ public class ConstructionMenu extends BlockEntityMenu {
                 || !(ownerEntity() instanceof ConstructionStationBlockEntity be)) return false;
         nextRefresh = 0;
         return switch (button) {
-            case START -> be.mode() != ConstructionStationBlockEntity.Mode.SALVAGE && be.start();
+            case START -> be.mode() == ConstructionStationBlockEntity.Mode.BUILD && be.start();
+            case START_REPAIR -> be.mode() == ConstructionStationBlockEntity.Mode.REPAIR && be.start();
             case START_SALVAGE -> be.mode() == ConstructionStationBlockEntity.Mode.SALVAGE && be.start();
             case BUILD -> be.selectMode(ConstructionStationBlockEntity.Mode.BUILD);
             case REPAIR -> be.selectMode(ConstructionStationBlockEntity.Mode.REPAIR);

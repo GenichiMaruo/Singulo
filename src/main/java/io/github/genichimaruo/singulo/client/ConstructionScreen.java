@@ -127,13 +127,18 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
     }
 
     private int primary() {
-        if (!running() && mode() == Mode.SALVAGE) return ConstructionMenu.START_SALVAGE;
-        return !running() ? ConstructionMenu.START : phase() == Status.PAUSED ? ConstructionMenu.RESUME : ConstructionMenu.PAUSE;
+        if (running()) return phase() == Status.PAUSED ? ConstructionMenu.RESUME : ConstructionMenu.PAUSE;
+        return switch (mode()) {
+            case BUILD -> ConstructionMenu.START;
+            case REPAIR -> ConstructionMenu.START_REPAIR;
+            case SALVAGE -> ConstructionMenu.START_SALVAGE;
+        };
     }
 
     private boolean enabled(int action) {
         return switch (action) {
-            case ConstructionMenu.START_SALVAGE, ConstructionMenu.START, ConstructionMenu.RESUME -> menu.hasDesign() && !needsSiteWork()
+            case ConstructionMenu.START_SALVAGE, ConstructionMenu.START_REPAIR, ConstructionMenu.START,
+                    ConstructionMenu.RESUME -> menu.hasDesign() && !needsSiteWork()
                     && phase() != Status.FINISHED && phase() != Status.BLOCKED && phase() != Status.MANUAL
                     && (menu.roster().automatic() || selected() > 0);
             case ConstructionMenu.PAUSE -> phase() != Status.RETURNING;
@@ -218,7 +223,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
             area(x, y, width, 16, List.of(label("select_hint")));
         } else if (action == ConstructionMenu.START_SALVAGE) {
             area(x, y, width, 16, List.of(label("salvage_hint"), clearCount()));
-        } else if (action == ConstructionMenu.START && mode() == Mode.REPAIR) {
+        } else if (action == ConstructionMenu.START_REPAIR) {
             area(x, y, width, 16, List.of(label("repair_hint")));
         } else if (mode || action == ConstructionMenu.PAUSE || action == ConstructionMenu.CANCEL && running()) {
             area(x, y, width, 16, List.of(label(key + "_hint")));

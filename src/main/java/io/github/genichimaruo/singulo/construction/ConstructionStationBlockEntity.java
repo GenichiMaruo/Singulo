@@ -276,14 +276,17 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 || !changed.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get()) || changed.getCount() != 1
                 || ConstructionBlueprintItem.isBlank(changed)) return false;
         int previous = offset;
+        Mode previousMode = mode;
         inventory.setStackInSlot(0, changed);
         offset = previous;
+        mode = previousMode;
         refreshPlan(server);
         return true;
     }
 
     private void refreshPlan(ServerLevel server) {
-        mode = Mode.BUILD;
+        // 修復では位置・向きを変えても撤去を有効にしない。解体の承認は元の予定地だけ。
+        if (mode == Mode.SALVAGE) mode = Mode.BUILD;
         removalTotal = 0;
         clearance.reset();
         clearanceDisabled = !ConstructionSettings.clearByDefault();
