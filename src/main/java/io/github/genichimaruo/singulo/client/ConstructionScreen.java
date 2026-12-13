@@ -77,8 +77,15 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
         return Status.values()[Math.clamp(menu.value(0), 0, Status.values().length - 1)];
     }
 
-    private static Component label(String key) {
-        return Component.translatable("gui.singulo.construction." + key);
+    private Component label(String key) {
+        String id = "gui.singulo.construction." + key;
+        return switch (key) {
+            case "crew_hint" -> Component.translatable(id, menu.value(ConstructionMenu.CREW_MAX));
+            case "auto_hint" -> Component.translatable(id, menu.value(ConstructionMenu.RECRUIT_RANGE));
+            case "work_costs" -> Component.translatable(id, menu.value(ConstructionMenu.PLACE_FE), menu.value(ConstructionMenu.REMOVE_FE));
+            case "flight_costs" -> Component.translatable(id, menu.value(ConstructionMenu.FLIGHT_FE), menu.value(ConstructionMenu.FLIGHT_CAPACITY));
+            default -> Component.translatable(id);
+        };
     }
 
     private boolean running() { return menu.value(7) != 0; }
@@ -136,7 +143,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
             case ConstructionMenu.SELECT -> editable() && menu.roster().automatic();
             case ConstructionMenu.FEWER_WORKERS -> editable() && crewLimit() > ConstructionStationBlockEntity.MIN_CREW
                     && (menu.roster().automatic() || selected() < crewLimit());
-            case ConstructionMenu.MORE_WORKERS -> editable() && crewLimit() < ConstructionStationBlockEntity.MAX_CREW;
+            case ConstructionMenu.MORE_WORKERS -> editable() && crewLimit() < menu.value(ConstructionMenu.CREW_MAX);
             case ConstructionMenu.LEFT -> previewing() && menu.value(ConstructionMenu.OFFSET) > menu.value(ConstructionMenu.MIN_OFFSET);
             case ConstructionMenu.RIGHT -> previewing() && menu.value(ConstructionMenu.OFFSET) < menu.value(ConstructionMenu.MAX_OFFSET);
             default -> false;
@@ -322,7 +329,10 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
         }
         int cap = ConstructionStationBlockEntity.CAPACITY;
         Panel.gauge(g, skin, leftPos + 9, topPos + 25, 7, 57, (double) menu.value(1) / cap, Panel.GLOW);
-        area(9, 25, 7, 57, Panel.energyLines(menu.value(1), cap));
+        var costs = new ArrayList<>(Panel.energyLines(menu.value(1), cap));
+        costs.add(label("work_costs"));
+        costs.add(label(menu.value(ConstructionMenu.FLIGHT_CAPACITY) > 0 ? "flight_costs" : "no_flights"));
+        area(9, 25, 7, 57, costs);
         var card = menu.getSlot(0).getItem();
         var name = card.isEmpty() ? Component.translatable("item.singulo.construction_blueprint") : ConstructionBlueprintItem.description(card);
         var custom = card.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
@@ -391,7 +401,8 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
         workers(g, mx, my);
         crewButton(g, mx, my, false);
         crewButton(g, mx, my, true);
-        long count = !editable() ? menu.value(4) : menu.roster().automatic() ? Math.min(crewLimit(), menu.roster().workers().size()) : selected();
+        long count = editable() ? Math.min(crewLimit(), menu.roster().automatic() ? menu.roster().workers().size() : selected())
+                : menu.value(4);
         stat(g, 191, 91, Panel.Icon.PERSON, skin.ink(Panel.GLOW), count + "/" + crewLimit(), skin.text(),
                 List.of(label("workers"), label("crew_hint")));
         Panel.icon(g, leftPos + 10, topPos + 91, Panel.Icon.BOX, skin.ink(Panel.GLOW));
