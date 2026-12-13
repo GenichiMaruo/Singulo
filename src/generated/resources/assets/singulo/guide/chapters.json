@@ -118,7 +118,8 @@
         "androids.factory_controller",
         "androids.standby_dock",
         "androids.upgrade",
-        "androids.jam"
+        "androids.jam",
+        "androids.construction"
       ]
     },
     {
@@ -650,7 +651,10 @@
       "action": "guide.singulo.action.stage5.byproducts"
     },
     "multiblocks.projector": {
-      "icon": "singulo:holo_projector"
+      "icon": "singulo:holo_projector",
+      "links": [
+        "androids.construction"
+      ]
     },
     "catalysts.tiers": {
       "icon": "singulo:muon_catalyst",
@@ -872,6 +876,62 @@
         "ruin_hangar",
         "nine_tails",
         "item/portable_jammer"
+      ]
+    },
+    "androids.construction": {
+      "icon": "singulo:construction_station",
+      "stage": 3,
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ],
+      "links": [
+        "multiblocks.projector",
+        "androids.build"
+      ],
+      "rows": [
+        {
+          "title": "block.singulo.blueprint_table",
+          "inputs": [
+            {
+              "item": "singulo:construction_blueprint",
+              "amount": ""
+            },
+            {
+              "item": "singulo:blueprint_table",
+              "amount": ""
+            }
+          ]
+        },
+        {
+          "title": "block.singulo.construction_scanner",
+          "inputs": [
+            {
+              "item": "singulo:construction_blueprint",
+              "amount": ""
+            },
+            {
+              "item": "singulo:construction_scanner",
+              "amount": ""
+            }
+          ]
+        },
+        {
+          "title": "block.singulo.construction_station",
+          "inputs": [
+            {
+              "item": "singulo:construction_blueprint",
+              "amount": ""
+            },
+            {
+              "item": "singulo:construction_station",
+              "amount": ""
+            }
+          ]
+        }
       ]
     },
     "drones.start": {

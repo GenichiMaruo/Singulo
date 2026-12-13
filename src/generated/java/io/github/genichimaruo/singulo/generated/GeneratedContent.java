@@ -286,6 +286,7 @@ public final class GeneratedContent {
             "catalytic_reactor",
             "precision_assembler",
             "cosmic_muon_collector",
+            "strange_matter_collector",
             "entanglement_synthesizer",
             "laser_cooler",
             "echo_resonator",
@@ -299,6 +300,10 @@ public final class GeneratedContent {
             "assembly_stock_upgrade",
             "multiblock_port",
             "collapsar_lining",
+            "construction_station",
+            "blueprint_table",
+            "construction_scanner",
+            "construction_blueprint",
             "cooling_tower_controller",
             "cooling_tower_base",
             "cooling_tower_casing",
@@ -919,6 +924,7 @@ public final class GeneratedContent {
             Map.entry("cryogenic_turbine", 2),
             Map.entry("muon_fusion_reactor", 2),
             Map.entry("cosmic_muon_collector", 2),
+            Map.entry("strange_matter_collector", 4),
             Map.entry("smes_cell", 2),
             Map.entry("precision_assembler", 2),
             Map.entry("worldline_anchor", 2),
@@ -1122,6 +1128,10 @@ public final class GeneratedContent {
             Map.entry("telescope_tube", 5),
             Map.entry("telescope_objective", 5),
             Map.entry("gravity_lift", 3),
-            Map.entry("standby_dock", 2)
+            Map.entry("standby_dock", 2),
+            Map.entry("construction_station", 3),
+            Map.entry("construction_scaffold", 3),
+            Map.entry("construction_scanner", 3),
+            Map.entry("blueprint_table", 3)
     );
 }

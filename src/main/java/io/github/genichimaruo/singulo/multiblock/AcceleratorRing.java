@@ -1,10 +1,7 @@
 package io.github.genichimaruo.singulo.multiblock;
 
-import java.util.ArrayDeque;
-import java.util.HashSet;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 
 /** Validated ring bounds and the continuous center line of its textured beam track. */
@@ -48,24 +45,9 @@ public record AcceleratorRing(BlockPos minimum, int side) {
 
     @Nullable
     public static AcceleratorRing find(Level level, BlockPos controller) {
-        Direction direction = Structures.ringDirection(level, controller);
-        if (direction == null) return null;
-        var visited = new HashSet<BlockPos>();
-        var pending = new ArrayDeque<BlockPos>();
-        pending.add(controller.relative(direction));
-        int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE;
-        while (!pending.isEmpty()) {
-            BlockPos p = pending.removeFirst();
-            if (!level.hasChunkAt(p) || visited.contains(p)
-                    || !(level.getBlockState(p).getBlock() instanceof AcceleratorPartBlock)) continue;
-            if (visited.size() >= 4 * (Structures.RING_MAX_SIDE - 1)) return null;
-            visited.add(p);
-            minX = Math.min(minX, p.getX());
-            maxX = Math.max(maxX, p.getX());
-            minZ = Math.min(minZ, p.getZ());
-            for (Direction adjacent : Direction.Plane.HORIZONTAL) pending.add(p.relative(adjacent));
-        }
-        return visited.isEmpty() ? null
-                : new AcceleratorRing(new BlockPos(minX, controller.getY(), minZ), maxX - minX + 1);
+        var ring = Structures.inspectRing(level, controller, false);
+        if (ring == null) return null;
+        var box = ring.bounds();
+        return new AcceleratorRing(new BlockPos(box.minX(), box.minY(), box.minZ()), ring.side());
     }
 }

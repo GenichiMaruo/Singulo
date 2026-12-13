@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " H ",
+    "QGQ",
+    "SFS"
+  ],
+  "key": {
+    "H": {
+      "item": "singulo:holo_projector"
+    },
+    "Q": {
+      "item": "singulo:quantum_computing_module"
+    },
+    "G": {
+      "item": "singulo:gravity_lift"
+    },
+    "S": {
+      "tag": "forge:plates/steel"
+    },
+    "F": {
+      "item": "singulo:basic_frame"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "singulo:construction_station"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "source": "cd7c263142fb58a57d4702806481da6cbeae86f0",
+  "removed": [],
+  "recipes": {
+    "crafting/blueprint_table.json": "0ba67dcb64930dbae458859bb10745574f88b7350b0f1cd1830e8e91e26cd357",
+    "crafting/construction_blueprint.json": "5dbfa85430ddd0922a0c33515c1a61bf9385825567d1863781123ce4a6488951",
+    "crafting/construction_scanner.json": "837f47b8880e40797afa433f23f8e81bb9d2ee29b97a56adfb84dcaa6a6d9057",
+    "crafting/construction_station.json": "64337ffbff6bed81ce9ad86cadfad7096213a5b7e6516c8587c0c291bd0fe237",
+    "crafting/strange_matter_collector.json": "42f80e4fc2952cc01e9c244f69d3095cb162f3b4cb02d33e53f91b825bc2cc94"
+  }
+}

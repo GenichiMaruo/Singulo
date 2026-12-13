@@ -1,7 +1,6 @@
 package io.github.genichimaruo.singulo.android.work;
 
 import io.github.genichimaruo.singulo.network.SinguloNetwork;
-import net.minecraft.core.HolderLookup;
 
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.api.android.AndroidOrders;
@@ -624,7 +623,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             return List.of();
         }
         return level.getEntitiesOfClass(RuinAndroid.class, new AABB(worldPosition).inflate(WORKER_RANGE),
-                a -> a.isAlive() && a.isGuard() && a.printed() && a.workEnabled() && a.mayOperate(player));
+                a -> a.isAlive() && a.isGuard() && a.printed() && a.workEnabled() && a.constructionStation() == null && a.mayOperate(player));
     }
 
     /**
@@ -632,7 +631,8 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
      * ほかの注文の作業をする）。
      */
     public boolean busy(RuinAndroid a) {
-        return a.workConsole() != null && (!worldPosition.equals(a.workConsole()) || a.usesPersonalTanks());
+        return a.constructionStation() != null
+                || a.workConsole() != null && (!worldPosition.equals(a.workConsole()) || a.usesPersonalTanks());
     }
 
     // ------------------------------------------------------------------ 注文

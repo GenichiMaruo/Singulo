@@ -276,6 +276,12 @@ public final class SinguloClient {
                 GalaxyProjectorRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.GRAVITY_LIFT.get(),
                 GravityLiftRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.CONSTRUCTION_STATION.get(),
+                ConstructionStationRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.CONSTRUCTION_SCANNER.get(),
+                ConstructionScannerRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.CONSTRUCTION_SCAFFOLD.get(),
+                ConstructionRailRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.STANDBY_DOCK.get(),
                 StandbyDockRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.OBSERVATORY.get(),
@@ -350,6 +356,8 @@ public final class SinguloClient {
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.ANDROID_SUPPLY_PORT.get(), SupplyPortScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.DRONE_STATION.get(), DroneStationScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.DRONE_PORT.get(), DronePortScreen::new);
+        net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.CONSTRUCTION_STATION.get(), ConstructionScreen::new);
+        net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.CONSTRUCTION_SCANNER.get(), ConstructionScannerScreen::new);
     }
 
     /** 作業位置カードとレシピカードは、シフトを押している間、中身の絵を重ねて見せる。 */

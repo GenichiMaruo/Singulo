@@ -289,6 +289,13 @@ final class Panel {
         AndroidStationScreen.fitCentered(g, font, label, x + 2, y + (h - 8) / 2 + d, w - 4, color);
     }
 
+    /** 共通のクリック音を鳴らさないボタン。押した結果に合わせた音を別に鳴らす（設計図の書き込みなど）。 */
+    static void quietLabelButton(GuiGraphics g, Font font, GuiSkin s, int x, int y, int w, int h, Component label, Press state) {
+        int before = CLICKABLE.size();
+        labelButton(g, font, s, x, y, w, h, label, state);
+        while (CLICKABLE.size() > before) CLICKABLE.remove(CLICKABLE.size() - 1);
+    }
+
     /** 電源ボタン。印の色は稼働中が緑、停止中が赤（スキンに関係なく共通）。 */
     static void power(GuiGraphics g, GuiSkin s, int x, int y, int size, boolean on, boolean hover) {
         int d = button(g, s, x, y, size, size, hover ? Press.HOVER : Press.NORMAL);

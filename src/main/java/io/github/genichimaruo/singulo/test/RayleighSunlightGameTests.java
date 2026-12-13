@@ -150,13 +150,27 @@ public final class RayleighSunlightGameTests {
     public static void detectorUsesAttenuatedNoonLightAndCorrectInversion(GameTestHelper h) {
         io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h);
         room(h, 6);
-        h.setBlock(SAMPLE.east(), Blocks.DAYLIGHT_DETECTOR);
-        h.setBlock(SAMPLE.west(), Blocks.DAYLIGHT_DETECTOR.defaultBlockState().setValue(DaylightDetectorBlock.INVERTED, true));
-        h.runAtTickTime(30, () -> {
-            h.assertTrue(h.getBlockState(SAMPLE.east()).getValue(DaylightDetectorBlock.POWER) == 14, "Shadowed detector is forced to full 15");
-            h.assertTrue(h.getBlockState(SAMPLE.west()).getValue(DaylightDetectorBlock.POWER) == 1, "Inverted detector ignores attenuated daylight");
-            h.succeed();
-        });
+        var normal = SAMPLE.east();
+        var inverted = SAMPLE.west();
+        h.setBlock(normal, Blocks.DAYLIGHT_DETECTOR);
+        h.setBlock(inverted, Blocks.DAYLIGHT_DETECTOR.defaultBlockState().setValue(DaylightDetectorBlock.INVERTED, true));
+        var sky = h.getLevel().getLightEngine().getLayerListener(LightLayer.SKY);
+        h.assertTrue(sky instanceof RayleighLightListener, "Missing Rayleigh skylight listener");
+        var vanilla = ((RayleighLightListener) sky).nativeLight();
+        // Roof updates reach the native light engine asynchronously. A stale 15 can hold the
+        // inverted detector at zero, even if the artificial-light field already reads 14.
+        h.startSequence().thenWaitUntil(() -> {
+            h.assertTrue(vanilla.getLightValue(h.absolutePos(normal)) <= 14
+                    && vanilla.getLightValue(h.absolutePos(inverted)) <= 14,
+                    "Native skylight has not settled under the roof");
+        // Detectors update on the world's 20-tick cadence, not on the test's tick count.
+        }).thenIdle(21).thenExecute(() -> {
+            h.assertTrue(sunlight(h, normal) == 14 && sunlight(h, inverted) == 14, "Missing attenuated light fixture");
+            int normalPower = h.getBlockState(normal).getValue(DaylightDetectorBlock.POWER);
+            int invertedPower = h.getBlockState(inverted).getValue(DaylightDetectorBlock.POWER);
+            h.assertTrue(normalPower == 14, "Expected normal detector power 14, got " + normalPower);
+            h.assertTrue(invertedPower == 1, "Expected inverted detector power 1, got " + invertedPower);
+        }).thenSucceed();
     }
 
     @GameTest(template = "empty")
