@@ -274,8 +274,9 @@ final class AndroidBuilder {
         for (var target : parts) {
             boolean submerged = plan.buildingInWater(level, target);
             if (!submerged && !level.isEmptyBlock(target)) continue;
-            boolean leading = track || columns.add(plan.column(target));
             var state = plan.dryPart(target);
+            if (RecordedPlacement.paired(state) && !plan.available(level, target)) continue;
+            boolean leading = track || columns.add(plan.column(target));
             if (state.is(Blocks.WATER)) continue;
             if (held.getOrDefault(RecordedPlacement.material(state), 0) < RecordedPlacement.cost(state)
                     || !RecordedPlacement.supported(level, target, state) || avoidUntil.containsKey(target)

@@ -230,7 +230,12 @@ public final class ConstructionPlan {
     }
 
     public boolean available(Level level, BlockPos pos) {
-        return level.isEmptyBlock(pos) || partial(level, pos) || buildingInWater(level, pos);
+        if (!level.isEmptyBlock(pos)) return partial(level, pos) || buildingInWater(level, pos);
+        // ドア・ベッドの片側だけが空いていても、修復の出庫や施工予約をしない。
+        var state = part(pos);
+        if (state == null || !RecordedPlacement.paired(state)) return true;
+        var other = RecordedPlacement.other(pos, state);
+        return level.isLoaded(other) && level.isEmptyBlock(other);
     }
 
     /** スケジューラでは池ごとに一度、設置直前には再度実地で確かめる。 */

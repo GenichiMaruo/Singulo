@@ -173,6 +173,30 @@ public final class RecordedPlacementGameTests {
         return be;
     }
 
+    @GameTest(template = "huge", batch = "construction_recording", timeoutTicks = 500)
+    public static void repairSkipsObstructedDoorAndBedAndFinishesTheNextLayer(GameTestHelper h) {
+        var door = door();
+        var bed = bed();
+        var be = site(h, new RecordedStructure(5, 2, 1, Direction.SOUTH, Map.of(
+                BlockPos.ZERO, door, BlockPos.ZERO.above(), door.cycle(DoorBlock.HALF),
+                BlockPos.ZERO.east(), bed, BlockPos.ZERO.east(2), bed.cycle(BedBlock.PART),
+                BlockPos.ZERO.east(4).above(), Blocks.GLASS.defaultBlockState())));
+        var plan = new ConstructionPlan(be.getBlockPos(), Direction.SOUTH, be.inventory().getStackInSlot(0));
+        var level = h.getLevel();
+        var p = plan.controller;
+        level.setBlockAndUpdate(p.above(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(p.east(2), Blocks.BRICKS.defaultBlockState());
+        be.inventory().setStackInSlot(1, new ItemStack(Blocks.GLASS));
+        h.assertTrue(!plan.available(level, p) && !plan.available(level, p.east())
+                && be.selectMode(ConstructionStationBlockEntity.Mode.REPAIR)
+                && be.materialReport().stream().allMatch(row -> row.missing() == 0) && be.start(),
+                "Repair requested half of a door or bed");
+        h.succeedWhen(() -> h.assertTrue(!be.active() && level.getBlockState(p.east(4).above()).is(Blocks.GLASS)
+                && level.isEmptyBlock(p) && level.isEmptyBlock(p.east())
+                && level.getBlockState(p.above()).is(Blocks.STONE) && level.getBlockState(p.east(2)).is(Blocks.BRICKS),
+                "Obstructed pair stopped upper repair or displaced an obstacle"));
+    }
+
     @GameTest(template = "empty")
     public static void fluidPreviewAndPlanRequireAnEnclosedSource(GameTestHelper h) {
         var p = new BlockPos(1, 1, 1);

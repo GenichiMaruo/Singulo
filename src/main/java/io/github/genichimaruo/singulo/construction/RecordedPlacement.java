@@ -159,7 +159,7 @@ public final class RecordedPlacement {
                 || state.getBlock() instanceof BedBlock && state.getValue(BedBlock.PART) == BedPart.HEAD;
     }
 
-    private static BlockPos other(BlockPos pos, BlockState state) {
+    static BlockPos other(BlockPos pos, BlockState state) {
         var firstToSecond = state.getBlock() instanceof DoorBlock ? Direction.UP : state.getValue(BedBlock.FACING);
         return pos.relative(secondary(state) ? firstToSecond.getOpposite() : firstToSecond);
     }
