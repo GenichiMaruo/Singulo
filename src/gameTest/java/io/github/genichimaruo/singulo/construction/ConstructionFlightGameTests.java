@@ -5,6 +5,7 @@ import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGame
 import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGameTests.cargoDrone;
 import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGameTests.guard;
 
+import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
@@ -21,6 +22,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -28,8 +30,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -210,7 +214,7 @@ public final class ConstructionFlightGameTests {
         h.assertTrue(cargo.reserve(need, part, storage, be.inventory(), materials, () -> true)
                 && cargo.handOver(worker, materials, Blocks.STONE_SLAB, 2)
                 && !cargo.handOver(worker, materials, Blocks.STONE_SLAB, 1), "Incorrect handover");
-        var tag = new net.minecraft.nbt.CompoundTag();
+        var tag = new CompoundTag();
         cargo.save(tag);
         cargo.load(tag);
         cargo.refund(storage, materials, false);
@@ -237,6 +241,94 @@ public final class ConstructionFlightGameTests {
                 && barrel.countItem(Items.WATER_BUCKET) == 0 && cargo.empty()
                 && h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds()).isEmpty(),
                 "Lost or duplicated an unclaimed water bucket when both destinations filled up"));
+    }
+
+    @GameTest(template = "huge", batch = "construction_flight")
+    public static void smallerFlightLimitPreservesReservedAndPaidLoadsAcrossReload(GameTestHelper h) {
+        var previous = ServerConfig.CONSTRUCTION_FLIGHT_CAPACITY.get();
+        try {
+            var owner = new UUID(0xC419, h.absolutePos(STATION).asLong());
+            h.setBlock(STATION, SinguloBlocks.CONSTRUCTION_STATION.get());
+            ConstructionStationBlockEntity be = h.getBlockEntity(STATION);
+            be.setOwner(owner);
+            var storage = new ConstructionStorage(h.getLevel(), be.getBlockPos(), owner);
+            var materials = new ConstructionMaterials(be.inventory());
+            var cargo = new ConstructionFreight();
+            for (int slot = 1; slot <= 4; slot++) be.inventory().setStackInSlot(slot, new ItemStack(Blocks.STONE, 64));
+            var need = new ArrayList<BlockPos>();
+            for (var pos : BlockPos.betweenClosed(0, 0, 0, 7, 3, 7)) need.add(pos.immutable());
+            Function<BlockPos, Block> part = p -> Blocks.STONE;
+            ServerConfig.CONSTRUCTION_FLIGHT_CAPACITY.set(256);
+            var paid = cargo.batch(need, null, part);
+            h.assertTrue(paid.size() == 256 && cargo.reserve(paid, part, storage, be.inventory(), materials, () -> true),
+                    "Could not load the original full flight");
+            var tag = new CompoundTag();
+            cargo.save(tag);
+            ServerConfig.CONSTRUCTION_FLIGHT_CAPACITY.set(2);
+            cargo.load(tag);
+            h.assertTrue(cargo.batch(need, null, part).equals(paid), "Reduced a reserved shipment after reloading");
+            cargo.refund(storage, materials, false);
+            h.assertTrue(cargo.batch(need, paid, part).equals(paid), "Reduced a paid receipt after refund");
+            var totals = new HashMap<Block, Integer>();
+            materials.addLocal(totals);
+            h.assertTrue(totals.equals(Map.of(Blocks.STONE, 256)) && cargo.empty(), "Wrong refund " + totals);
+            h.assertTrue(cargo.batch(need, null, part).equals(need.subList(0, 2)), "Ignored the new minimum capacity");
+            ServerConfig.CONSTRUCTION_FLIGHT_CAPACITY.set(3);
+            var paired = List.of(BlockPos.ZERO, BlockPos.ZERO, BlockPos.ZERO.east(), BlockPos.ZERO.east());
+            h.assertTrue(cargo.batch(paired, null, p -> Blocks.STONE_SLAB).equals(paired.subList(0, 2)),
+                    "Odd limit split a double slab");
+        } finally {
+            ServerConfig.CONSTRUCTION_FLIGHT_CAPACITY.set(previous);
+        }
+        h.succeed();
+    }
+
+    /** 設定を書き換えている間は他の建設現場を動かさない。2個で1マスの材料を2組用意する。 */
+    @GameTest(template = "huge", batch = "construction_flight_settings", timeoutTicks = 800)
+    public static void disablingAirliftCompletesCurrentPairThenUsesGroundPickup(GameTestHelper h) {
+        var scope = TestScope.of(h);
+        var oldLimit = ServerConfig.CONSTRUCTION_FLIGHT_CAPACITY.get();
+        var oldEnabled = ServerConfig.CONSTRUCTION_AIRLIFT.get();
+        scope.defer(() -> ServerConfig.CONSTRUCTION_FLIGHT_CAPACITY.set(oldLimit));
+        scope.defer(() -> ServerConfig.CONSTRUCTION_AIRLIFT.set(oldEnabled));
+        ServerConfig.CONSTRUCTION_FLIGHT_CAPACITY.set(2);
+        ServerConfig.CONSTRUCTION_AIRLIFT.set(true);
+        var level = h.getLevel();
+        for (var p : BlockPos.betweenClosed(0, 0, 0, 14, 0, 14)) h.setBlock(p, Blocks.STONE);
+        var owner = new UUID(0xC41A, h.absolutePos(STATION).asLong());
+        var drone = cargoDrone(h, owner);
+        var worker = guard(h, owner);
+        h.setBlock(STATION, SinguloBlocks.CONSTRUCTION_STATION.get());
+        ConstructionStationBlockEntity be = h.getBlockEntity(STATION);
+        be.setOwner(owner);
+        var base = Blocks.COBBLESTONE.defaultBlockState();
+        var pair = Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
+        var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+        card.set(SinguloComponents.CONSTRUCTION_KIND.get(), "recorded");
+        card.set(SinguloComponents.CONSTRUCTION_RECORD.get(), new RecordedStructure(2, 2, 1, Direction.SOUTH,
+                Map.of(BlockPos.ZERO, base, BlockPos.ZERO.east(), base, BlockPos.ZERO.above(), pair, BlockPos.ZERO.east().above(), pair)));
+        var plan = new ConstructionPlan(be.getBlockPos(), Direction.SOUTH, card);
+        for (var p : plan.parts(0)) level.setBlockAndUpdate(p, base);
+        be.inventory().setStackInSlot(0, card);
+        be.inventory().setStackInSlot(1, new ItemStack(Blocks.STONE_SLAB, 4));
+        be.energy().setEnergy(20_000);
+        h.assertTrue(be.start(), "Could not start the paired flight");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(!be.supplied() && drone.crateTier() != 0, "No drone"))
+                .thenExecute(() -> {
+                    h.assertTrue(be.inventory().getStackInSlot(1).getCount() == 2, "Wrong load for a two-item flight");
+                    ServerConfig.CONSTRUCTION_AIRLIFT.set(false);
+                }).thenWaitUntil(() -> h.assertTrue(be.supplied(), "Interrupted a flight already under way"))
+                .thenWaitUntil(() -> {
+                    var step = be.instruction(worker);
+                    h.assertTrue(step != null && step.action() == ConstructionStationBlockEntity.Action.PICKUP
+                            && step.stand().equals(be.shaft()), "No ground pickup after disabling airlift");
+                }).thenWaitUntil(() -> h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.FINISHED && drone.idle(),
+                        "Construction stalled " + be.status() + " " + be.instruction(worker)))
+                .thenExecute(() -> h.assertTrue(plan.parts(1).stream().allMatch(p -> plan.matches(level, p))
+                        && be.inventory().getStackInSlot(1).isEmpty() && worker.carryEmpty()
+                        && be.energy().getEnergyStored() == 19_000 - 2 * ConstructionStationBlockEntity.COST
+                        && level.getEntitiesOfClass(ItemEntity.class, h.getBounds()).isEmpty(),
+                        "Incorrect stock or fees after switching to ground pickup")).thenSucceed();
     }
 
     @GameTest(template = "forge", batch = "construction_flight")

@@ -34,6 +34,8 @@ final class ConstructionFreight {
     List<BlockPos> batch(List<BlockPos> need, @Nullable List<BlockPos> paid, Function<BlockPos, Block> part) {
         var remaining = new HashMap<Block, Integer>();
         boolean reserved = !empty() || paid != null;
+        // 容量を下げても、出庫済みの現物や一時停止時の運賃記録を切り捨てない。
+        int limit = reserved ? ConstructionAirlift.CAPACITY : ConstructionAirlift.capacity();
         if (!empty()) countInto(remaining);
         else if (paid != null) for (var p : paid) remaining.merge(part.apply(p), 1, Integer::sum);
         var batch = new ArrayList<BlockPos>();
@@ -42,7 +44,7 @@ final class ConstructionFreight {
             int end = i + 1;
             while (end < need.size() && pos.equals(need.get(end))) end++;
             int count = end - i;
-            if (batch.size() + count > ConstructionAirlift.CAPACITY) break;
+            if (count > limit - batch.size()) break;
             if (reserved) {
                 var block = part.apply(pos);
                 int left = remaining.getOrDefault(block, 0);

@@ -1,5 +1,7 @@
 package io.github.genichimaruo.singulo.drone;
 
+import io.github.genichimaruo.singulo.data.PackBalance;
+import io.github.genichimaruo.singulo.generated.ServerConfig;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -12,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
  * 途中で読み込み範囲を出たら空荷で帰すので、見えない飛行で壁や未読込の階を飛び越えない。
  */
 public final class ConstructionAirlift {
-    /** 1便は作業中の階の不足分。種類や作業員の人数にかかわらず全品目の合計で数える。 */
+    /** 保存済みの荷物と支払済みの便を復元する際の上限。 */
     public static final int CAPACITY = 256;
     private static final int HANDOVER_TICKS = 6;
     private static final int SEARCH_INTERVAL = 20;
@@ -24,6 +26,11 @@ public final class ConstructionAirlift {
     private boolean carrying;
     private int dockTicks;
 
+    /** 新規の1便に積める全品目の合計。ダブルハーフの材料2個を必ず一緒に運べるようにする。 */
+    public static int capacity() {
+        return Math.clamp(PackBalance.value(ServerConfig.CONSTRUCTION_FLIGHT_CAPACITY), 2, CAPACITY);
+    }
+
     public boolean inFlight() {
         return flight != null;
     }
@@ -34,7 +41,8 @@ public final class ConstructionAirlift {
      */
     public boolean tick(ServerLevel level, BlockPos source, @Nullable UUID owner, BlockPos landing) {
         long now = level.getGameTime();
-        if (flight == null && now < nextCall) return false;
+        // 空輸を無効にしても、既に確保した便は受け渡しまで進める。
+        if (flight == null && (now < nextCall || !PackBalance.value(ServerConfig.CONSTRUCTION_AIRLIFT))) return false;
         if (owner == null || source.equals(landing) || !level.isLoaded(source) || !level.isLoaded(landing)) {
             cancel(level);
             return false;
