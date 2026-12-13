@@ -63,6 +63,7 @@ public final class ShowcaseHarness {
     private static final String EXCAVATION = "singulo_showcase_0_28_0_excavation.txt";
     private static final String BLUEPRINT_TABLE = "singulo_showcase_0_28_0_blueprint_table.txt";
     private static final String WATER = "singulo_showcase_0_28_0_water.txt";
+    private static final String LARGE = "singulo_showcase_0_28_0_large.txt";
     private static final TicketType<ChunkPos> PRINT = TicketType.create("singulo_showcase_print",
             java.util.Comparator.comparingLong(ChunkPos::toLong), 240);
     // 護衛の組立位置を隣のステーションの募集範囲から外す。
@@ -144,7 +145,7 @@ public final class ShowcaseHarness {
         level.setBlock(pos, state, Block.UPDATE_ALL);
     }
 
-    private static void set(ServerLevel level, BlockPos pos, Block block) {
+    static void set(ServerLevel level, BlockPos pos, Block block) {
         set(level, pos, block.defaultBlockState());
     }
 
@@ -157,13 +158,14 @@ public final class ShowcaseHarness {
         boolean dig = !Files.exists(marker(server, EXCAVATION));
         boolean design = !Files.exists(marker(server, BLUEPRINT_TABLE));
         boolean pool = !Files.exists(marker(server, WATER));
+        boolean large = !Files.exists(marker(server, LARGE));
         ground = path ? surface(level) : level.getSharedSpawnPos().getY();
         // 通常のワールド一覧から初めて入っても、案内板の正面で建設を試せるようにする。
         if (!Files.exists(marker(server, WELCOMED))) {
             server.setDefaultGameType(GameType.CREATIVE);
             level.getGameRules().getRule(GameRules.RULE_SPAWN_RADIUS).set(0, server);
         }
-        if (!path && !west && !east && !scan && !dig && !design && !pool) {
+        if (!path && !west && !east && !scan && !dig && !design && !pool && !large) {
             Singulo.LOGGER.info("SINGULO_SHOWCASE_ALREADY_BUILT");
             return;
         }
@@ -181,7 +183,7 @@ public final class ShowcaseHarness {
             for (var p : BlockPos.betweenClosed(at(WEST - 7, -1, -1), at(EAST + 7, -1, 1))) {
                 set(level, p, Blocks.SMOOTH_STONE);
             }
-            label(level, -2, 4, Direction.NORTH, "装置の建設と空輸　西 →");
+            label(level, -2, 4, Direction.NORTH, "設計図台・装置・32×32　西 →");
             label(level, 2, 4, Direction.NORTH, "← 東　東屋の記録と再建");
             mark(server, MARKER);
         }
@@ -206,6 +208,13 @@ public final class ShowcaseHarness {
                 && freePlot(level, -7, 7, 20, 36)) {
             waterSite(level, owner);
             mark(server, WATER);
+        }
+        if (large && freePlot(level, -68, -28, 2, 46) && freePlot(level, -55, WEST - 8, -1, 1)) {
+            for (var p : BlockPos.betweenClosed(at(-55, -1, -1), at(WEST - 8, -1, 1))) {
+                set(level, p, Blocks.SMOOTH_STONE);
+            }
+            LargeConstructionShowcase.build(level, ground, owner);
+            mark(server, LARGE);
         }
         Singulo.LOGGER.info("SINGULO_SHOWCASE_BUILT");
     }
@@ -232,7 +241,7 @@ public final class ShowcaseHarness {
     }
 
     /** 区画の前の、名前の看板（通路を向く）。 */
-    private static void label(ServerLevel level, int x, int z, Direction facing, String text) {
+    static void label(ServerLevel level, int x, int z, Direction facing, String text) {
         BlockPos post = at(x, 0, z);
         set(level, post, Blocks.POLISHED_DEEPSLATE);
         BlockPos sign = post.relative(facing);
@@ -332,6 +341,10 @@ public final class ShowcaseHarness {
     }
 
     private static BlockPos constructionSite(ServerLevel level, BlockPos station, Direction front, UUID owner) {
+        return constructionSite(level, station, front, owner, 3);
+    }
+
+    static BlockPos constructionSite(ServerLevel level, BlockPos station, Direction front, UUID owner, int firstHomeForward) {
         set(level, station, SinguloBlocks.CONSTRUCTION_STATION.get().defaultBlockState()
                 .setValue(ConstructionStationBlock.FACING, front));
         energy(level, station.below());
@@ -343,7 +356,7 @@ public final class ShowcaseHarness {
         set(level, station.relative(front.getClockWise(), 2).relative(front, 2), Blocks.CHEST);
         var memories = List.of("android_memory_blade", "android_memory_whip", "android_memory_saber");
         for (int i = 0; i < memories.size(); i++) {
-            BlockPos home = station.relative(front.getCounterClockWise(), 5).relative(front, 3 - i * 3);
+            BlockPos home = station.relative(front.getCounterClockWise(), 5).relative(front, firstHomeForward - i * 3);
             // 出発点から離れた区画も保存前に印刷を済ませる。常時読み込みは残さない。
             if (BUILD_ONLY) {
                 var chunk = new ChunkPos(home);
@@ -405,7 +418,7 @@ public final class ShowcaseHarness {
     }
 
     /** 記録前の原本を装着して、あとはスキャン開始だけで試せるようにする。 */
-    private static void scanSite(ServerLevel level, BlockPos pos, Direction facing, BlockPos min, BlockPos max, Direction back) {
+    static void scanSite(ServerLevel level, BlockPos pos, Direction facing, BlockPos min, BlockPos max, Direction back) {
         set(level, pos, SinguloBlocks.CONSTRUCTION_SCANNER.get().defaultBlockState()
                 .setValue(ConstructionScannerBlock.FACING, facing));
         energy(level, pos.below());
