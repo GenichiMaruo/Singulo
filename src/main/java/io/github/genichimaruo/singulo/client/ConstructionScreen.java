@@ -103,9 +103,10 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
         if (!previewing() || menu.value(ConstructionMenu.EXCLUDED) == 0) return;
         var pos = new BlockPos(menu.value(ConstructionMenu.EXAMPLE_X), menu.value(ConstructionMenu.EXAMPLE_Y),
                 menu.value(ConstructionMenu.EXAMPLE_Z));
-        if (minecraft.level.isLoaded(pos) && !minecraft.level.isEmptyBlock(pos)) {
+        var level = minecraft == null ? null : minecraft.level;
+        if (level != null && level.isLoaded(pos) && !level.isEmptyBlock(pos)) {
             lines.add(Component.translatable("gui.singulo.construction.excluded_at",
-                    minecraft.level.getBlockState(pos).getBlock().getName(), pos.getX(), pos.getY(), pos.getZ()));
+                    level.getBlockState(pos).getBlock().getName(), pos.getX(), pos.getY(), pos.getZ()));
         }
     }
     private boolean previewing() { return !running() && phase() != Status.FINISHED && menu.hasDesign(); }
@@ -313,8 +314,11 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
             if (phase() == Status.MANUAL) {
                 var target = BuiltInRegistries.BLOCK.byId(menu.value(ConstructionMenu.MANUAL_BLOCK));
                 if (target != null) at = target.getName().copy().append("  ").append(at);
-            } else if (minecraft.level.isLoaded(pos) && !minecraft.level.isEmptyBlock(pos)) {
-                at = minecraft.level.getBlockState(pos).getBlock().getName().copy().append("  ").append(at);
+            } else {
+                var level = minecraft == null ? null : minecraft.level;
+                if (level != null && level.isLoaded(pos) && !level.isEmptyBlock(pos)) {
+                    at = level.getBlockState(pos).getBlock().getName().copy().append("  ").append(at);
+                }
             }
             details.add(at);
         }
@@ -415,6 +419,12 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
         return super.mouseScrolled(mx, my, dx, dy);
     }
 
+    private void click(int action) {
+        if (minecraft != null && minecraft.gameMode != null) {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action);
+        }
+    }
+
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (report.click(mx, my, button) || editor.click(mx, my, button)) return true;
@@ -425,7 +435,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
                 return true;
             }
             if (previewing() && mode() != Mode.BUILD && isHovering(83, ACTION_Y, 42, 16, mx, my)) {
-                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ConstructionMenu.BUILD);
+                click(ConstructionMenu.BUILD);
                 return true;
             }
             int action = -1;
@@ -440,7 +450,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
             if (isHovering(SHIFT_LEFT, SHIFT_Y, SHIFT_W, SHIFT_H, mx, my)) action = ConstructionMenu.LEFT;
             if (isHovering(SHIFT_RIGHT, SHIFT_Y, SHIFT_W, SHIFT_H, mx, my)) action = ConstructionMenu.RIGHT;
             if (enabled(action)) {
-                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action);
+                click(action);
                 return true;
             }
             if (Panel.inside(mx, my, leftPos + LIST_X, topPos + LIST_Y, LIST_W, ROW_HEIGHT * ROWS)) {

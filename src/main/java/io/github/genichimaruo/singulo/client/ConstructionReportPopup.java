@@ -26,7 +26,8 @@ final class ConstructionReportPopup {
     }
 
     private void send(int action) {
-        Minecraft.getInstance().gameMode.handleInventoryButtonClick(menu.containerId, action);
+        var gameMode = Minecraft.getInstance().gameMode;
+        if (gameMode != null) gameMode.handleInventoryButtonClick(menu.containerId, action);
     }
 
     void render(GuiGraphics g, Font font, GuiSkin skin, int left, int top, int width, int height, int mx, int my) {
@@ -93,7 +94,13 @@ final class ConstructionReportPopup {
             }
         }
         g.pose().popPose();
-        if (tip != null) Panel.tooltip(g, font, List.of(tip), 202, mx, my);
+        if (tip != null) {
+            // 窓の中の部材アイコン（z 300 + 150）より手前に出す。WorkConsoleScreen と同じく窓の一段上で描く。
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 600);
+            Panel.tooltip(g, font, List.of(tip), 202, mx, my);
+            g.pose().popPose();
+        }
     }
 
     boolean click(double mx, double my, int button) {
@@ -112,7 +119,10 @@ final class ConstructionReportPopup {
 
     boolean scroll(double mx, double my, double delta) {
         if (!window.contains(mx, my)) return false;
-        if (delta != 0 && menu.roster().pages() > 1) send(delta > 0 ? ConstructionMenu.PREV : ConstructionMenu.NEXT);
+        // 整地モードでは部材表もページ送りもない。
+        if (delta != 0 && menu.value(ConstructionMenu.MODE) != Mode.SALVAGE.ordinal() && menu.roster().pages() > 1) {
+            send(delta > 0 ? ConstructionMenu.PREV : ConstructionMenu.NEXT);
+        }
         return true;
     }
 }

@@ -622,6 +622,7 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
         chosen.clear();
         destination = 0;
         trigger = -1;
+        if (countBox != null) removeWidget(countBox);  // 確認窓を開き直すたびに古い数の欄を残さない
         countBox = new EditBox(font, pickX() + 28, pickY() + 30, 44, 10, Component.empty());
         countBox.setBordered(false);                   // 地は凹みの部品で描く（検索欄と同じ）
         countBox.setTextColor(0xFFECEEF0);

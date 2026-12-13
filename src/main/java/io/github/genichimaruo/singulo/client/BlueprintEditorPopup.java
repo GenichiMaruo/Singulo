@@ -15,6 +15,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -63,14 +64,13 @@ final class BlueprintEditorPopup {
         return custom == null ? "" : custom.getString(BlueprintEdit.NAME_LIMIT);
     }
 
-    private void refresh() {
+    private void refresh(Level level) {
         var card = menu.getSlot(0).getItem();
         int shift = menu.value(ConstructionMenu.OFFSET);
         if (shift == offset && ItemStack.isSameItemSameComponents(shown, card)) return;
         if (shown.isEmpty() || !customName(shown).equals(customName(card))) name.setValue(customName(card));
         shown = card.copy();
         offset = shift;
-        var level = Minecraft.getInstance().level;
         var plan = new ConstructionPlan(menu.station(), HoloProjectorItem.backOf(level.getBlockState(menu.station())), card, offset);
         var positions = plan.drawing().keySet();
         firstColumn = positions.stream().mapToInt(plan::column).min().orElseThrow();
@@ -109,7 +109,10 @@ final class BlueprintEditorPopup {
     private boolean enabled(int action) {
         return switch (action) {
             case BlueprintEdit.RENAME -> !name.getValue().strip().equals(customName(shown));
-            case BlueprintEdit.COPY -> BlueprintEdit.blankSlot(Minecraft.getInstance().player.getInventory()) >= 0;
+            case BlueprintEdit.COPY -> {
+                var player = Minecraft.getInstance().player;
+                yield player != null && BlueprintEdit.blankSlot(player.getInventory()) >= 0;
+            }
             case BlueprintEdit.MIRROR -> BlueprintEdit.canMirror(shown);
             default -> true;
         };
@@ -117,11 +120,13 @@ final class BlueprintEditorPopup {
 
     void render(GuiGraphics g, Font font, GuiSkin skin, int left, int top, int width, int height, int mx, int my, float dt) {
         if (!window.open) return;
-        if (!menu.hasDesign() || menu.value(7) != 0) {
+        // 切断直後などワールドがない間は平面図を作れない。
+        var level = Minecraft.getInstance().level;
+        if (!menu.hasDesign() || menu.value(7) != 0 || level == null) {
             close();
             return;
         }
-        refresh();
+        refresh(level);
         window.layout(left, top, WIDTH, HEIGHT, ConstructionMenu.WIDTH + 26, 5, width, height);
         int x = window.x, y = window.y;
         g.pose().pushPose();
