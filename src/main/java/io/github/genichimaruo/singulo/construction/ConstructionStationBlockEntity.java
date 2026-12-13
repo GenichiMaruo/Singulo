@@ -63,7 +63,8 @@ import net.neoforged.neoforge.items.wrapper.RangedWrapper;
 /** 設計図、施工予約、受取口と昇降路を共有する。各設置先は護衛が選び、現物は ConstructionMaterials が管理。 */
 public class ConstructionStationBlockEntity extends BlockEntity implements MenuProvider, MachineReport.Source {
     public static final int CAPACITY = 1_000_000, SLOTS = 19, COST = 200;
-    private static final int FLIGHT_COST = 1_000, CREW = 3, RANGE = 16;
+    public static final int MIN_CREW = 1, MAX_CREW = 8, DEFAULT_CREW = 4;
+    private static final int FLIGHT_COST = 1_000, LEGACY_CREW = 3, RANGE = 16;
     public enum Status { IDLE, WAITING, MISSING, BUILDING, BLOCKED, POWER, UNLOADED, RETURNING, PROTECTED,
         FINISHED, READY, PAUSED, CLEARING, FULL, NEEDS_DIG, NEEDS_CLEAR, MANUAL;
         public Component text() {
@@ -146,7 +147,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     private boolean running, canceling, transitioning, pausing, paused, dismantling;
     private ReturnRoute returnRoute = ReturnRoute.PENDING;
     private boolean automatic = true;
-    private final Set<UUID> selected = new LinkedHashSet<>();
+    private int crewLimit = DEFAULT_CREW;
+    private final LinkedHashSet<UUID> selected = new LinkedHashSet<>();
     private Status status = Status.IDLE;
     private BlockPos problem;
     private final Map<Block, Integer> missing = new LinkedHashMap<>();
@@ -317,6 +319,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     }
 
     public boolean automatic() { return automatic; }
+    public int crewLimit() { return crewLimit; }
     public boolean paused() { return paused; }
     public List<UUID> selected() { return List.copyOf(selected); }
 
@@ -334,6 +337,18 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         return workers;
     }
 
+    /** 配属済みの護衛や運搬中の資材を切り離さない。手動選択時は先に名前を外す。 */
+    public boolean changeCrewLimit(int delta) {
+        if (running && !paused || delta != -1 && delta != 1) return false;
+        int next = crewLimit + delta;
+        if (next < MIN_CREW || next > MAX_CREW || !automatic && selected.size() > next) return false;
+        crewLimit = next;
+        // 自動に切り替える前の候補が残っている場合、選択順に上限まで覚えておく。
+        while (selected.size() > crewLimit) selected.removeLast();
+        setChanged();
+        return true;
+    }
+
     public boolean setAutomatic(boolean value) {
         if (running && !paused) return false;
         automatic = value;
@@ -344,7 +359,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     public boolean toggleWorker(UUID id) {
         if (automatic || running && !paused) return false;
         if (!selected.remove(id)) {
-            if (selected.size() >= CREW || candidates().stream().noneMatch(a -> a.getUUID().equals(id))) return false;
+            if (selected.size() >= crewLimit || candidates().stream().noneMatch(a -> a.getUUID().equals(id))) return false;
             selected.add(id);
         }
         setChanged();
@@ -805,7 +820,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             return;
         }
         if (!clearShaft(server, layer)) return;
-        if (crew.size() < CREW && server.getGameTime() >= nextRecruit) {
+        if (crew.size() < crewLimit && server.getGameTime() >= nextRecruit) {
             recruit(server);
             nextRecruit = server.getGameTime() + 20;
         }
@@ -840,7 +855,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             status = Status.POWER;
             return true;
         }
-        if (crew.size() < CREW && server.getGameTime() >= nextRecruit) {
+        if (crew.size() < crewLimit && server.getGameTime() >= nextRecruit) {
             recruit(server);
             nextRecruit = server.getGameTime() + 20;
         }
@@ -942,7 +957,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
 
     private void recruit(ServerLevel server) {
         for (var a : candidates()) {
-            if (crew.size() >= CREW) break;
+            if (crew.size() >= crewLimit) break;
             if (crew.contains(a.getUUID()) || !automatic && !selected.contains(a.getUUID())) continue;
             if (!demolishing && !a.blockPosition().equals(shaft())) {
                 var path = a.getNavigation().createPath(shaft(), 0);
@@ -1212,7 +1227,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             }
         }
         var side = back().getClockWise();
-        for (int distance = 1; distance <= 3; distance++) {
+        for (int distance = 1; distance <= Math.max(3, crew.size()); distance++) {
             for (int x : new int[]{1, 2, 0, -1, -2}) {
                 var p = worldPosition.relative(back(), -distance).relative(side, x);
                 if (!parking.containsValue(p) && stableParking(server, p)) {
@@ -1224,20 +1239,33 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         return null;
     }
 
+    /** 狭い現場や横にずらした現場では、手前の辺から両脇の通路まで順に探す。 */
+    @Nullable
+    private BlockPos upperWaitingSpot(ServerLevel server, Set<BlockPos> busy) {
+        var start = landing();
+        var seen = new HashSet<BlockPos>();
+        var queue = new ArrayDeque<BlockPos>();
+        seen.add(start);
+        queue.add(start);
+        while (!queue.isEmpty()) {
+            var from = queue.removeFirst();
+            for (var side : Direction.Plane.HORIZONTAL) {
+                var p = from.relative(side);
+                if (!plan.onFloor(p, walkLayer()) || !seen.add(p)) continue;
+                if (p.getX() != plan.low.getX() && p.getX() != plan.high.getX()
+                        && p.getZ() != plan.low.getZ() && p.getZ() != plan.high.getZ()) continue;
+                if (!server.isEmptyBlock(p) || !walkable(server, p)) continue;
+                if (!busy.contains(p)) return p;
+                queue.addLast(p);
+            }
+        }
+        return null;
+    }
+
     private void waitAside(ServerLevel server, RuinAndroid worker, Set<BlockPos> busy) {
         var id = worker.getUUID();
-        BlockPos spot = null;
-        if (walkLayer() > 0 && worker.getY() > worldPosition.getY() + 0.5) {
-            // すでに上がった作業員を地上の受取待ちに混ぜない。
-            var side = back().getClockWise();
-            for (int x : new int[]{-2, 2, -1, 0, -3, 3}) {
-                var p = worldPosition.relative(back()).relative(side, x).above(walkLayer());
-                if (plan.onFloor(p, walkLayer()) && !busy.contains(p) && walkable(server, p)) {
-                    spot = p;
-                    break;
-                }
-            }
-        } else spot = parkingSpot(server, id);
+        var spot = walkLayer() > 0 && worker.getY() > worldPosition.getY() + 0.5
+                ? upperWaitingSpot(server, busy) : parkingSpot(server, id);
         if (spot == null) steps.remove(id);
         else {
             busy.add(spot);
@@ -1753,11 +1781,15 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         // 空荷で地上の現場外なら退避済み。待機場所への経路がなくても片付けられる。
         for (var id : crew) {
             var step = steps.get(id);
-            if (step != null && step.action == Action.RETURN && step.stand.getY() < worldPosition.getY()) continue;
+            // 完工時は通路に留まらず予約した退避先まで歩く。中止・休止時は孤立した地上でも精算後に離脱できる。
+            if (step != null && step.action == Action.RETURN && (step.stand.getY() < worldPosition.getY()
+                    || !canceling && !pausing && !step.stand.equals(shaft()))) continue;
             if (server.getEntity(id) instanceof RuinAndroid worker && worker.onGround() && !worker.floating()
                     && worker.getY() < worldPosition.getY() + 0.5 && worker.constructionCargo().isEmpty()
                     && (pausing || !plan.onFloor(worker.blockPosition(), 0) && stableParking(server, worker.blockPosition()))
+                    && (worker.blockPosition().equals(parking.get(id)) || !parking.containsValue(worker.blockPosition()))
                     && (!atDoor(worker) || home.size() + 1 == crew.size())) {
+                parking.put(id, worker.blockPosition());
                 home.add(id);
                 steps.remove(id);
             }
@@ -2001,6 +2033,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             case ConstructionMenu.OFFSET -> offset;
             case ConstructionMenu.MODE -> mode.ordinal();
             case ConstructionMenu.ETA -> remainingSeconds();
+            case ConstructionMenu.CREW_LIMIT -> crewLimit;
             case ConstructionMenu.MIN_OFFSET -> plan == null ? 0 : plan.minOffset;
             case ConstructionMenu.MAX_OFFSET -> plan == null ? 0 : plan.maxOffset;
             case ConstructionMenu.CLEAR_ENABLED -> clearance.enabled() ? 1 : 0;
@@ -2050,6 +2083,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 
     private void saveStorage(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.putInt("crewLimit", crewLimit);
         tag.putInt("energy", energy.getEnergyStored());
         tag.put("items", inventory.serializeNBT(registries));
     }
@@ -2161,9 +2195,11 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         pausing = running && tag.getBoolean("pausing");
         status = paused ? Status.PAUSED : tag.getBoolean("finished") ? Status.FINISHED : Status.IDLE;
         automatic = !tag.contains("automatic") || tag.getBoolean("automatic");
+        crewLimit = tag.contains("crewLimit", Tag.TAG_INT)
+                ? Math.clamp(tag.getInt("crewLimit"), MIN_CREW, MAX_CREW) : LEGACY_CREW;
         selected.clear();
         for (var id : tag.getList("selected", Tag.TAG_INT_ARRAY)) {
-            if (selected.size() < CREW && ((net.minecraft.nbt.IntArrayTag) id).size() == 4) selected.add(NbtUtils.loadUUID(id));
+            if (selected.size() < crewLimit && ((net.minecraft.nbt.IntArrayTag) id).size() == 4) selected.add(NbtUtils.loadUUID(id));
         }
         materials.load(running ? tag : new CompoundTag());
         canceling = running && tag.getBoolean("canceling");
@@ -2207,7 +2243,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         }
         if (running) {
             for (var id : tag.getList("crew", Tag.TAG_INT_ARRAY)) {
-                if (crew.size() < CREW && ((net.minecraft.nbt.IntArrayTag) id).size() == 4) crew.add(NbtUtils.loadUUID(id));
+                // 保存済みの担当者は運搬中の現物も照合するため、募集上限で切り捨てない。
+                if (crew.size() < MAX_CREW && ((net.minecraft.nbt.IntArrayTag) id).size() == 4) crew.add(NbtUtils.loadUUID(id));
             }
             for (long key : tag.getLongArray("floor")) {
                 var p = BlockPos.of(key);

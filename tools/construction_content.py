@@ -161,10 +161,14 @@ UI = {
     'gui.singulo.construction.paused': ('一時停止中', 'Paused'),
     'gui.singulo.construction.auto': ('自動', 'Auto'),
     'gui.singulo.construction.select': ('選択', 'Select'),
-    'gui.singulo.construction.auto_hint': ('16ブロック以内で作業を許可した自分の護衛から、手の空いた最大3体を呼びます。',
-                                          'Calls up to three of your idle guards within 16 blocks. Enable work on the guards.'),
-    'gui.singulo.construction.select_hint': ('名前を押して最大3体を選びます。もう一度押すと外せます。交代は一時停止中にできます。',
-                                            'Click up to three names. Click again to deselect. Pause to change the crew.'),
+    'gui.singulo.construction.crew_hint': ('着工前か一時停止中に「−」「＋」で同時に働く護衛の上限を1〜8体に設定できます。',
+        'Use − and + to set the crew limit from 1 to 8 before starting or while paused.'),
+    'gui.singulo.construction.crew_deselect': ('上限を下げるには、先に護衛の名前を押して選択を外してください。',
+        'Deselect a guard before lowering the limit.'),
+    'gui.singulo.construction.auto_hint': ('16ブロック以内で作業を許可した自分の護衛から、手の空いた機体を上限まで呼びます。',
+                                          'Calls idle guards within 16 blocks up to the crew limit. Enable work on your guards first.'),
+    'gui.singulo.construction.select_hint': ('名前を押して護衛を選びます。もう一度押すと外せます。交代は一時停止中にできます。',
+                                            'Click a name to select or deselect a guard. Pause to change the crew.'),
     'gui.singulo.construction.parts': ('資材は下の枠か隣の倉庫へ', 'Parts here or in adjacent storage'),
     'gui.singulo.construction.parts_hint': ('下の枠から先に使い、足りない分は隣の倉庫から直接受け取ります。',
                                             'Guards use these slots first, then take parts directly from adjacent storage.'),
@@ -291,7 +295,7 @@ GUIDE_PAGE = (
     '3. 電力を送り、設計図を入れて投影を確認します。着工前は左右のボタンで建設位置を1マスずつ動かせます。部材はステーション内を先に使い、足りない分は護衛が隣の倉庫から直接受け取ります。\n'
     '初期設定は「整地あり」です。建物内の空けておく場所も含め、地形や既存の建材を壊します。Shift＋クリックで「掘削」にすると、外周1マスと上2マス、ステーション右隣の昇降路1列（最下段から最上段の2マス上まで）も対象です。もう一度押すと解除します。\n'
     '護衛は高い段から足場を組んで撤去します。回収したブロックは隣接収納に優先して入れ、入らない分は本体に入れます。通常の構造材、加速管、収束磁石を回収します。冷却塔と加速器のコントローラーは、空で停止中かつ初期設定の場合だけ回収します。設計どおりのブロック、収納、その他の機械、ポートなどの特殊部材は残ります。仮設床を片付けると建設に移ります。\n'
-    '4. 「自動」で16ブロック以内の手の空いた護衛を呼ぶか、「選択」で名前を最大3つ選び、「建設開始」を押します。作業を許可した自分の護衛が対象です。設置は1ブロック200 FEです。ドローンは上の階で未設置の部材のうち、護衛がまだ持っていない分を空輸します。1便につき全種類合計で最大256個、消費電力は1,000 FEです。残りは次の便以降で運びます。\n'
+    '4. 着工前か一時停止中に「−」「＋」で作業員の上限を1〜8体に設定できます。「自動」で16ブロック以内の手の空いた護衛を呼ぶか、「選択」で名前を選び、「建設開始」を押します。作業を許可した自分の護衛が対象です。設置は1ブロック200 FEです。ドローンは上の階で未設置の部材のうち、護衛がまだ持っていない分を空輸します。1便につき全種類合計で最大256個、消費電力は1,000 FEです。残りは次の便以降で運びます。\n'
     '5. 「一時停止」で護衛は受取口に資材を返し、満杯なら空きを待ちます。返却後に交代して「再開」できます。「中止」で退避後に設計図を取り出せます。置いたブロックは残ります。\n'
     '中止や担当解除の際は、資材を元の収納、次にステーションに戻します。残りは保管し、所有者の持ち物に空きができ次第、自動で返します。',
     'Building with androids',
@@ -310,7 +314,7 @@ GUIDE_PAGE = (
     '3. Supply power and insert the blueprint to preview the site. Before starting, use the arrows to move the site left or right one block at a time. Guards use parts in the station first, then take parts directly from adjacent storage.\n'
     'Clear is on by default. It removes terrain and existing building blocks inside the structure, including spaces meant to stay empty. Shift-click Clear to dig out the one-block perimeter, two layers above the roof and the shaft to the right of the station from the base to two blocks above the roof. Click Dig again to turn it off.\n'
     'Guards set up scaffolding and clear one layer at a time from the top down. Recovered blocks go to adjacent storage first, then to the station. Guards recover standard structural parts, Accelerator Tubes and Focusing Magnets. Cooling Tower and Accelerator Controllers must be empty, idle and at their default settings. Matching blocks, containers, other machines and special parts such as ports remain in place. Guards remove the temporary floor before building.\n'
-    '4. Enable work on your guards within 16 blocks. Use Auto to call idle guards or Select to choose up to three by name. Press Start. Each block costs 200 FE. Drones airlift parts for the current upper level, excluding parts already placed or carried by guards. Each trip costs 1,000 FE and carries up to 256 parts across all types. Extra parts follow on later trips.\n'
+    '4. Enable work on your guards within 16 blocks. Set the crew limit from 1 to 8 with − and + before starting or while paused. Use Auto to call idle guards or Select to choose by name. Press Start. Each block costs 200 FE. Drones airlift parts for the current upper level, excluding parts already placed or carried by guards. Each trip costs 1,000 FE and carries up to 256 parts across all types. Extra parts follow on later trips.\n'
     '5. Press Pause to have guards return materials at the pickup point. If storage is full, they wait for space. After they return, you can change the crew and press Resume. To remove the blueprint, press Cancel and wait for the guards to leave. Placed blocks remain.\n'
     'Canceling a build or unassigning a guard returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.',
 )

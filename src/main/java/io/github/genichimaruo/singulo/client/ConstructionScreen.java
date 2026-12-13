@@ -22,6 +22,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
     private static final int LIST_X = 133, LIST_Y = 43, LIST_W = 106, ROW_HEIGHT = 14, ROWS = 3;
     private static final int ACTION_Y = 66;
+    private static final int CREW_MINUS = 172, CREW_PLUS = 226, CREW_Y = 88, CREW_BUTTON = 13, REPORT_W = 158;
     private static final int SHIFT_Y = 48, SHIFT_LEFT = 21, SHIFT_RIGHT = 58, SHIFT_W = 16, SHIFT_H = 14;
     private int scroll, projectedOffset;
     private boolean projectedClearance, projectedExcavation, projectedApproach;
@@ -110,6 +111,10 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
     private boolean previewing() { return !running() && phase() != Status.FINISHED && menu.hasDesign(); }
     private boolean editable() { return !running() || phase() == Status.PAUSED; }
     private long selected() { return menu.roster().workers().stream().filter(Worker::selected).count(); }
+    private int crewLimit() {
+        int limit = menu.value(ConstructionMenu.CREW_LIMIT);
+        return limit > 0 ? limit : ConstructionStationBlockEntity.DEFAULT_CREW;
+    }
 
     private int primary() {
         if (!running() && mode() == Mode.SALVAGE) return ConstructionMenu.START_SALVAGE;
@@ -126,6 +131,9 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
             case ConstructionMenu.CLEAR, ConstructionMenu.EXCAVATE -> previewing() && mode() == Mode.BUILD;
             case ConstructionMenu.AUTO -> editable() && !menu.roster().automatic();
             case ConstructionMenu.SELECT -> editable() && menu.roster().automatic();
+            case ConstructionMenu.FEWER_WORKERS -> editable() && crewLimit() > ConstructionStationBlockEntity.MIN_CREW
+                    && (menu.roster().automatic() || selected() < crewLimit());
+            case ConstructionMenu.MORE_WORKERS -> editable() && crewLimit() < ConstructionStationBlockEntity.MAX_CREW;
             case ConstructionMenu.LEFT -> previewing() && menu.value(ConstructionMenu.OFFSET) > menu.value(ConstructionMenu.MIN_OFFSET);
             case ConstructionMenu.RIGHT -> previewing() && menu.value(ConstructionMenu.OFFSET) < menu.value(ConstructionMenu.MAX_OFFSET);
             default -> false;
@@ -133,7 +141,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
     }
 
     private boolean selectable(Worker worker) {
-        return editable() && !menu.roster().automatic() && (worker.selected() || selected() < 3);
+        return editable() && !menu.roster().automatic() && (worker.selected() || selected() < crewLimit());
     }
 
     // 入れた直後に画面を閉じても、着工するまでは外から位置を確認できる。
@@ -224,6 +232,20 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
         Panel.labelButton(g, font, skin, leftPos + x, topPos + SHIFT_Y, SHIFT_W, SHIFT_H,
                 Component.literal(left ? "◀" : "▶"), state);
         area(x, SHIFT_Y, SHIFT_W, SHIFT_H, List.of(label(left ? "left" : "right"), label("shift_hint")));
+    }
+
+    private void crewButton(GuiGraphics g, int mx, int my, boolean more) {
+        int x = more ? CREW_PLUS : CREW_MINUS;
+        boolean active = enabled(more ? ConstructionMenu.MORE_WORKERS : ConstructionMenu.FEWER_WORKERS);
+        var state = !active ? Panel.Press.DISABLED : isHovering(x, CREW_Y, CREW_BUTTON, CREW_BUTTON, mx, my)
+                ? Panel.Press.HOVER : Panel.Press.NORMAL;
+        Panel.button(g, skin, leftPos + x, topPos + CREW_Y, CREW_BUTTON, CREW_BUTTON, state);
+        int color = active ? skin.text() : skin.dim();
+        if (more) Panel.plusIcon(g, leftPos + x + 4, topPos + CREW_Y + 4, color);
+        else Panel.minusIcon(g, leftPos + x + 4, topPos + CREW_Y + 4, color);
+        boolean deselect = !more && editable() && crewLimit() > ConstructionStationBlockEntity.MIN_CREW
+                && !menu.roster().automatic() && selected() >= crewLimit();
+        area(x, CREW_Y, CREW_BUTTON, CREW_BUTTON, List.of(label(deselect ? "crew_deselect" : "crew_hint")));
     }
 
     private void workers(GuiGraphics g, int mx, int my) {
@@ -339,15 +361,17 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
         } else if (previewing()) button(g, mx, my, 83, ACTION_Y, 42, ConstructionMenu.CLEAR, clearanceLabel());
         else button(g, mx, my, 83, ACTION_Y, 42, ConstructionMenu.CANCEL, "cancel");
         workers(g, mx, my);
-        long count = !editable() ? menu.value(4) : menu.roster().automatic() ? Math.min(3, menu.roster().workers().size()) : selected();
-        stat(g, 191, 91, Panel.Icon.PERSON, skin.ink(Panel.GLOW), count + "/3", skin.text(),
-                List.of(label("workers"), label(menu.roster().automatic() ? "auto_hint" : "select_hint")));
+        crewButton(g, mx, my, false);
+        crewButton(g, mx, my, true);
+        long count = !editable() ? menu.value(4) : menu.roster().automatic() ? Math.min(crewLimit(), menu.roster().workers().size()) : selected();
+        stat(g, 191, 91, Panel.Icon.PERSON, skin.ink(Panel.GLOW), count + "/" + crewLimit(), skin.text(),
+                List.of(label("workers"), label("crew_hint")));
         Panel.icon(g, leftPos + 10, topPos + 91, Panel.Icon.BOX, skin.ink(Panel.GLOW));
         AndroidStationScreen.fit(g, font, label("report"), leftPos + 21, topPos + 91, 106, skin.text());
         if (menu.value(6) > 0) AndroidStationScreen.fitCentered(g, font,
                 Component.literal(Math.clamp(100 * menu.value(5) / menu.value(6), 0, 100) + "%"),
-                leftPos + 133, topPos + 91, 48, skin.text());
-        area(9, 90, 175, 11, List.of(label("report"), label("parts_hint")));
+                leftPos + 130, topPos + 91, 37, skin.text());
+        area(9, 90, REPORT_W, 11, List.of(label("report"), label("parts_hint")));
     }
 
     @Override
@@ -395,7 +419,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
     public boolean mouseClicked(double mx, double my, int button) {
         if (report.click(mx, my, button) || editor.click(mx, my, button)) return true;
         if (button == 0) {
-            if (isHovering(9, 90, 175, 11, mx, my)) return clickRail(REPORT, button);
+            if (isHovering(9, 90, REPORT_W, 11, mx, my)) return clickRail(REPORT, button);
             if (previewing() && isHovering(77, SHIFT_Y, 48, SHIFT_H, mx, my)) {
                 PacketDistributor.sendToServer(new BlueprintEdit(menu.containerId, BlueprintEdit.ROTATE, ""));
                 return true;
@@ -411,6 +435,8 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
             }
             if (isHovering(LIST_X, 23, 51, 16, mx, my)) action = ConstructionMenu.AUTO;
             if (isHovering(LIST_X + 54, 23, 52, 16, mx, my)) action = ConstructionMenu.SELECT;
+            if (isHovering(CREW_MINUS, CREW_Y, CREW_BUTTON, CREW_BUTTON, mx, my)) action = ConstructionMenu.FEWER_WORKERS;
+            if (isHovering(CREW_PLUS, CREW_Y, CREW_BUTTON, CREW_BUTTON, mx, my)) action = ConstructionMenu.MORE_WORKERS;
             if (isHovering(SHIFT_LEFT, SHIFT_Y, SHIFT_W, SHIFT_H, mx, my)) action = ConstructionMenu.LEFT;
             if (isHovering(SHIFT_RIGHT, SHIFT_Y, SHIFT_W, SHIFT_H, mx, my)) action = ConstructionMenu.RIGHT;
             if (enabled(action)) {

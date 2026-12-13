@@ -92,11 +92,15 @@ public final class ConstructionMenuGameTests {
             mirror.loadWithComponents(view, registries);
             h.assertTrue(mirror.active() && be.workBounds().equals(mirror.workBounds()) && !view.contains("items"),
                     "Client did not receive shifted enclosure bounds or received private inventory");
-            h.assertTrue(menu.clickMenuButton(owner, ConstructionMenu.PAUSE), "Pause failed");
+            h.assertTrue(!menu.clickMenuButton(owner, ConstructionMenu.MORE_WORKERS)
+                    && !menu.clickMenuButton(owner, ConstructionMenu.FEWER_WORKERS)
+                    && menu.clickMenuButton(owner, ConstructionMenu.PAUSE)
+                    && !menu.clickMenuButton(owner, ConstructionMenu.FEWER_WORKERS), "Changed capacity before workers returned");
         });
         h.runAfterDelay(16, () -> {
             h.assertTrue(be.status() == Status.PAUSED && !menu.getSlot(0).mayPickup(owner)
                     && !menu.clickMenuButton(owner, ConstructionMenu.LEFT) && be.offset() == 3
+                    && menu.clickMenuButton(owner, ConstructionMenu.FEWER_WORKERS) && be.crewLimit() == 3
                     && menu.clickMenuButton(owner, ConstructionMenu.RESUME) && !be.paused(), "Resume lost the blueprint lock");
             h.assertTrue(menu.clickMenuButton(owner, ConstructionMenu.CANCEL), "Cancel failed");
         });
@@ -189,10 +193,27 @@ public final class ConstructionMenuGameTests {
         be.setOwner(owner.getUUID());
         var menu = (ConstructionMenu) be.createMenu(1, owner.getInventory(), owner);
         var workers = new ArrayList<RuinAndroid>();
-        for (int i = 0; i < 4; i++) {
+        var registries = h.getLevel().registryAccess();
+        h.assertTrue(menu.value(ConstructionMenu.CREW_LIMIT) == 4 && !be.changeCrewLimit(2) && !be.changeCrewLimit(0),
+                "Wrong default or accepted invalid change");
+        var legacy = be.saveWithoutMetadata(registries);
+        legacy.remove("crewLimit");
+        be.loadWithComponents(legacy, registries);
+        h.assertTrue(menu.value(ConstructionMenu.CREW_LIMIT) == 3, "Changed existing station capacity");
+        for (int n = 2; n >= 1; n--) {
+            h.assertTrue(menu.clickMenuButton(owner, ConstructionMenu.FEWER_WORKERS) && be.crewLimit() == n, "Cannot lower limit");
+        }
+        h.assertFalse(menu.clickMenuButton(owner, ConstructionMenu.FEWER_WORKERS), "Allowed zero workers");
+        for (int n = 2; n <= 8; n++) {
+            h.assertTrue(menu.clickMenuButton(owner, ConstructionMenu.MORE_WORKERS) && menu.value(ConstructionMenu.CREW_LIMIT) == n,
+                    "Cannot raise limit");
+        }
+        h.assertFalse(menu.clickMenuButton(owner, ConstructionMenu.MORE_WORKERS), "Allowed more than eight workers");
+        for (int i = 0; i < 9; i++) {
             var guard = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
-            guard.makeGuard(owner.getUUID(), h.absolutePos(STATION.west(i + 1)), RuinAndroid.MODE_GUARD, 30);
-            guard.setPos(Vec3.atBottomCenterOf(h.absolutePos(STATION.west(i + 1).north())));
+            var dock = h.absolutePos(STATION.west(4).east(i).south(2));
+            guard.makeGuard(owner.getUUID(), dock, RuinAndroid.MODE_GUARD, 30);
+            guard.setPos(Vec3.atBottomCenterOf(dock.north()));
             guard.rename("Guard " + i);
             h.assertTrue(h.getLevel().addFreshEntity(guard), "Could not add guard");
             TestScope.of(h).defer(guard::discard);
@@ -201,15 +222,18 @@ public final class ConstructionMenuGameTests {
         UUID first = workers.getFirst().getUUID();
         h.assertTrue(!menu.pick(owner, first) && menu.clickMenuButton(owner, ConstructionMenu.SELECT)
                 && !menu.pick(owner, new UUID(0, 0)), "Accepted an invalid selection");
-        for (int i = 0; i < 4; i++) {
-            h.assertTrue(menu.pick(owner, workers.get(i).getUUID()) == (i < 3), "Wrong crew limit");
+        for (int i = 0; i < workers.size(); i++) {
+            h.assertTrue(menu.pick(owner, workers.get(i).getUUID()) == (i < 8), "Wrong crew limit");
         }
+        be.loadWithComponents(be.saveWithoutMetadata(registries), registries);
+        h.assertTrue(be.crewLimit() == 8 && be.selected().size() == 8
+                && !menu.clickMenuButton(owner, ConstructionMenu.FEWER_WORKERS), "Lost manual selection or limit on reload");
         var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
         try {
             var view = menu.snapshot(be);
             ConstructionRoster.STREAM_CODEC.encode(buf, view);
             var received = ConstructionRoster.STREAM_CODEC.decode(buf);
-            h.assertTrue(view.equals(received) && !received.automatic() && received.workers().size() == 4
+            h.assertTrue(view.equals(received) && !received.automatic() && received.workers().size() == 9
                     && received.workers().stream().anyMatch(w -> w.id().equals(first) && w.selected() && w.name().getString().equals("Guard 0")),
                     "Roster lost a name, ID or selection");
             var pick = new ConstructionRoster.Pick(menu.containerId, first);
@@ -221,7 +245,8 @@ public final class ConstructionMenuGameTests {
             buf.release();
         }
         be.setOwner(new UUID(0, 1));
-        h.assertTrue(!menu.pick(owner, workers.getLast().getUUID()) && !menu.clickMenuButton(owner, ConstructionMenu.AUTO),
+        h.assertTrue(!menu.pick(owner, workers.getLast().getUUID()) && !menu.clickMenuButton(owner, ConstructionMenu.AUTO)
+                && !menu.clickMenuButton(owner, ConstructionMenu.FEWER_WORKERS),
                 "Previous owner changed crew through a stale menu");
         h.succeed();
     }
