@@ -55,6 +55,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.EventHooks;
@@ -1821,13 +1822,18 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         }
     }
 
-    /** 仮設床を外した後にも流れ出ない溶岩源だけを置く。 */
+    /** 仮設床を外した後にも流れ出ず、設置時に黒曜石や玄武岩にならない溶岩源だけを置く。 */
     private boolean containedSource(ServerLevel server, BlockPos pos, BlockState state) {
+        if (!server.isLoaded(pos)) return false;
+        boolean soulSoil = server.getBlockState(pos.below()).is(Blocks.SOUL_SOIL);
         for (var face : Direction.values()) {
-            if (face == Direction.UP) continue;
             var neighbor = pos.relative(face);
             if (!server.isLoaded(neighbor)) return false;
             var wall = server.getBlockState(neighbor);
+            // NeoForge は横と真上の水没ブロックや青氷にも反応する。
+            if (face != Direction.DOWN && (wall.getFluidState().getFluidType() == NeoForgeMod.WATER_TYPE.value()
+                    || soulSoil && wall.is(Blocks.BLUE_ICE))) return false;
+            if (face == Direction.UP) continue;
             if (wall.is(state.getBlock()) && wall.getFluidState().isSource()) continue;
             if (wall.is(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get()) || !wall.isFaceSturdy(server, neighbor, face.getOpposite())) return false;
         }
