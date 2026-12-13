@@ -107,6 +107,8 @@ Structure parts also require the controller's stage. Particle Accelerator tubes 
 
 ### Building with androids
 
+The steps below use the default server settings. The station shows the current crew limit and airlift costs. The scanner shows the energy needed for the selected volume.
+
 At stage 3, craft a **Construction Station**, a **Blank Blueprint**, a **Blueprint Table** and a **Construction Scanner** at a crafting table. The station recruits its owner's idle guard androids within 16 blocks. Enable work on the guards. They need no special tools. New stations default to four guards. Stations from older saves without a crew setting keep their limit of three.
 
 1. Place the station on level ground. As you face the front, the light shaft is immediately to the right. The first block behind the station is for scaffolding and the structure starts at the second block. Unless you use Dig, leave the shaft open above and allow one block of clearance around the structure.
@@ -122,7 +124,7 @@ At stage 3, craft a **Construction Station**, a **Blank Blueprint**, a **Bluepri
    - **Shift-click Clear** to enable **Dig**. This also clears a **one-block perimeter and two layers above the roof**. The **shaft to the right of the station** is cleared from the bottom layer through two blocks above the roof. Check the yellow outline before starting. Click Dig again to turn off both modes.
    - Check how many blocks will be removed and how many are excluded. Guards set up scaffolding and clear one layer at a time from the top down, then start building automatically. Clearing, digging and dismantling send recovered blocks to adjacent storage first, then to the station. If both are full, guards wait for space before breaking the block.
    - Guards can recover standard structural parts, Accelerator Tubes and Focusing Magnets. Cooling Tower and Accelerator Controllers must be empty, idle and at their default settings. Clearing leaves matching blocks, containers, other machines and special parts such as ports in place.
-5. Before starting or while paused, use **−** and **+** below the crew list to set the limit to **1–8 guards**. Use **Auto** to call idle guards or **Select** to pick guards by name, then press **Start**.
+5. Before starting or while paused, use **−** and **+** below the crew list to set the limit to **1–24 guards**. Use **Auto** to call idle guards or **Select** to pick guards by name, then press **Start**.
    - Scroll the list with the mouse wheel or the scrollbar on the right. To lower the limit below the number selected, click names to deselect guards first.
    - Guards build from the bottom up on temporary hologram scaffolding. Placing a block costs 200 FE. Drones airlift parts for the current upper level, excluding parts already placed or carried by guards. Each trip costs 1,000 FE and carries up to 256 parts across all types. Extra parts follow on later trips. A green crate marks the delivery at the staging area. Without a drone, the guards carry parts themselves.
 6. If work stops, check the screen for missing parts and the location of any obstruction. Press Pause to have guards return materials at the pickup point. If storage is full, they wait for space. After they return, you can change the crew and press Resume. To remove the blueprint, press Cancel and wait for the guards to leave. Placed blocks remain.

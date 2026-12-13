@@ -53,19 +53,20 @@ bossDamageMultiplier = 1.25
 
 ### 自動建設と建築スキャナー
 
-`config/singulo-server.toml` の `[construction]` で調整します。たとえば、新しいステーションを6体で始め、最大8体まで増員できるようにし、空輸を1便64個に制限する場合は、次の値を指定します。既に見出しがある場合はその中の値を変更してください。
+`config/singulo-server.toml` の `[construction]` で調整します。次は新設時4体、増員上限24体、空輸1便16,384個、スキャン単価1,000 FEの例です。既に見出しがある場合はその中の値を変更してください。以前の設定で上限が8体のままなら、`constructionMaxCrew` を24に変更した後に、各ステーションの「＋」で増員できます。
 
 ```toml
 [construction]
-constructionDefaultCrew = 6
-constructionMaxCrew = 8
-constructionFlightCapacity = 64
+constructionDefaultCrew = 4
+constructionMaxCrew = 24
+constructionFlightCapacity = 16384
+scanFePerCell = 1000
 ```
 
 | キー | 既定値 | 設定範囲と動作 |
 |---|---:|---|
-| `constructionMaxCrew` | 8 | 1〜8体。1台のステーションが募集できる上限 |
-| `constructionDefaultCrew` | 4 | 1〜8体。新設時の台数。上限を超える場合は上限に合わせる |
+| `constructionMaxCrew` | 24 | 1〜24体。1台のステーションが募集できる上限。小さな現場では外周を含む床のうち踊り場1マスを空けられる台数まで募集 |
+| `constructionDefaultCrew` | 4 | 1〜24体。新設時の台数。上限を超える場合は上限に合わせる |
 | `constructionRecruitRange` | 16 | 各軸12〜32ブロック。新たに呼ぶ護衛を探す範囲 |
 | `constructionClearByDefault` | true | true / false。新しい予定地で通常整地を選んでおく。外周・通路を含む掘削は手動 |
 | `constructionPlaceFe` | 200 | 0〜1,000,000 FE。設置1回分 |
@@ -75,9 +76,9 @@ constructionFlightCapacity = 64
 | `constructionRemoveTicks` | 6 | 1〜200 tick。撤去1回の時間 |
 | `constructionScaffoldsPerTick` | 48 | 1〜256枚。1台が1 tickに張る足場の合計上限。基礎・整地・施工・帰還に共通 |
 | `constructionAirlift` | true | true / false。上階への空輸を許可する。無効なら護衛が地上で受け取る |
-| `constructionFlightCapacity` | 256 | 2〜256個。全品目を合計した1便の上限。二重ハーフブロック用に最低2個 |
+| `constructionFlightCapacity` | 256 | 2〜16,384個。現在の階で不足している全品目を合計した1便の上限。二重ハーフブロック用に最低2個 |
 | `constructionFlightFe` | 1,000 | 0〜1,000,000 FE。空輸1便分。設置1回分を残せない場合は地上で受け取る |
-| `scanFePerCell` | 10 | 0〜15 FE。空気を含む範囲の体積に掛ける単価。最大32×32×32でも491,520 FE以内 |
+| `scanFePerCell` | 10 | 0〜65,535 FE。空気を含む範囲の体積に掛ける単価 |
 | `scanTicksPerLayer` | 10 | 1〜200 tick。建築スキャナーが1段を読み取る時間 |
 
 電力を0にした操作には給電が要りません。時間は20 tickで通常の1秒です。護衛の作業速度補正は設定した時間に適用されます。
@@ -85,6 +86,8 @@ constructionFlightCapacity = 64
 サーバーの台数上限を下げても、ステーションごとの保存値や手動選択は残ります。配属中の護衛は荷物を持ったまま解任されません。すぐに減員したいときは一時停止で全員を帰還させてから再開してください。整地の初期値を変えても、既に選んだ撤去範囲を自動で広げることはありません。
 
 空輸量を減らしても、出庫済みの荷物と支払済みの便は元の個数を維持します。空輸を無効にしても飛行中の便は配達を続けます。走査中に単価や速度が変わった場合は、次の走査から新しい値を使います。
+
+スキャナーの蓄電容量は500,000 FEと最大範囲32×32×32の費用の大きい方です。受電1回の上限も32,000 FEと32×32の1段分の大きい方になります。単価1,000 FEなら最大範囲で32,768,000 FE、最高単価なら2,147,450,880 FEです。単価を下げた後も充電済みの電力は残り、新しい容量を下回るまで受電を止めます。
 
 ### 輸送・段階別レシピ・専用装置を調整する
 
