@@ -1765,23 +1765,52 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         if (worker != null && RecordedPlacement.paired(state)) {
             return RecordedPlacement.placePair(server, plan.layout, pos, actor) || rejected(worker, pos, Status.BLOCKED);
         }
-        var snapshot = BlockSnapshot.create(server.dimension(), server, pos);
-        if (!server.setBlock(pos, state, Block.UPDATE_ALL)) return rejected(worker, pos, Status.BLOCKED);
-        if (EventHooks.onBlockPlace(actor, snapshot, Direction.UP)) {
-            boolean restoring = server.restoringBlockSnapshots;
-            server.restoringBlockSnapshots = true;
-            try {
-                snapshot.restore(Block.UPDATE_ALL);
-            } finally {
-                server.restoringBlockSnapshots = restoring;
-            }
-            return rejected(worker, pos, Status.PROTECTED);
+        var snapshot = capturePlacement(server, pos, state);
+        if (snapshot == null) return rejected(worker, pos, Status.BLOCKED);
+        boolean approved = false;
+        try {
+            if (EventHooks.onBlockPlace(actor, snapshot, Direction.UP)) return rejected(worker, pos, Status.PROTECTED);
+            if (!server.getBlockState(pos).is(state.getBlock())) return rejected(worker, pos, Status.BLOCKED);
+            approved = true;
+        } finally {
+            if (!approved && server.getBlockState(pos).is(state.getBlock())) restorePlacement(server, snapshot);
         }
-        if (!server.getBlockState(pos).is(state.getBlock())) return rejected(worker, pos, Status.BLOCKED);
-        if (worker != null) {
+        // 通常のプレイヤー設置と同じ順で通知する。確定後に物理更新で変化しても、現物を二重に返さない。
+        var placed = server.getBlockState(pos);
+        placed.onPlace(server, pos, snapshot.getState(), false);
+        server.markAndNotifyBlock(pos, server.getChunkAt(pos), snapshot.getState(), placed, Block.UPDATE_ALL, Block.UPDATE_LIMIT);
+        if (worker != null && server.getBlockState(pos).is(state.getBlock())) {
             state.getBlock().setPlacedBy(server, pos, server.getBlockState(pos), actor, RecordedPlacement.stack(RecordedPlacement.material(state)));
         }
         return true;
+    }
+
+    /** 設置の許可が下りるまで onPlace 自体も保留する。通知フラグだけでは松明が周囲に信号を送ってしまう。 */
+    @Nullable
+    private static BlockSnapshot capturePlacement(ServerLevel server, BlockPos pos, BlockState state) {
+        if (server.captureBlockSnapshots || server.restoringBlockSnapshots) return null;
+        var snapshots = server.capturedBlockSnapshots;
+        int first = snapshots.size();
+        server.captureBlockSnapshots = true;
+        try {
+            if (!server.setBlock(pos, state, Block.UPDATE_ALL) || snapshots.size() != first + 1) return null;
+            return snapshots.removeLast();
+        } finally {
+            server.captureBlockSnapshots = false;
+            // 通常の単体設置以外の変更まで記録された場合は今回の分だけ戻す。
+            while (snapshots.size() > first) restorePlacement(server, snapshots.removeLast());
+        }
+    }
+
+    private static void restorePlacement(ServerLevel server, BlockSnapshot snapshot) {
+        boolean restoring = server.restoringBlockSnapshots;
+        server.restoringBlockSnapshots = true;
+        try {
+            // 松明や配線は onRemove でも近隣を更新する。拒否時はその通知と形状更新も抑える。
+            snapshot.restore(Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_MOVE_BY_PISTON);
+        } finally {
+            server.restoringBlockSnapshots = restoring;
+        }
     }
 
     /** 仮設床を外した後にも流れ出ない溶岩源だけを置く。 */
