@@ -40,6 +40,8 @@ public class DroneNetwork extends SavedData {
 
     /** 便の段階: ポートへ荷物を取りに行く、荷物を届ける、ステーションへ帰る。 */
     public static final int PICKUP = 0, DELIVER = 1, RETURN = 2;
+    /** 建設資材の空輸は発着ポートの積み下ろしと区別する。 */
+    static final int CONSTRUCTION = 3;
 
     private record StationSlot(BlockPos station, int unit) {}
 
@@ -61,6 +63,7 @@ public class DroneNetwork extends SavedData {
         /** 運んでいる梱包済みの箱（積み込む前と、降ろしたあとは空）。 */
         public ItemStack crate = ItemStack.EMPTY;
         public int stage;
+        @Nullable ConstructionAirlift airlift;
         /** 見えない飛行か（実体がいない）。そのときの最後の位置と、着く時刻。 */
         public boolean virtual;
         public Vec3 last = Vec3.ZERO;
@@ -111,6 +114,7 @@ public class DroneNetwork extends SavedData {
             return switch (stage) {
                 case PICKUP -> from;
                 case DELIVER -> to;
+                case CONSTRUCTION -> airlift != null && airlift.carrying() ? to : from;
                 default -> homeDim != null ? homeGate : station;
             };
         }
@@ -388,6 +392,10 @@ public class DroneNetwork extends SavedData {
 
     /** 実体が読み込み範囲の外に出た: 見えない飛行にして、今の位置から目的地までの時間で着くことにする。 */
     public void virtualize(Flight f, Vec3 at, long now) {
+        if (f.airlift != null) {
+            f.airlift.abort(this, now);
+            if (f.station == null) return;
+        }
         f.virtualFrom = f.stage == DELIVER ? f.progress : 0;
         f.virtualAt = now;
         f.virtual = true;
@@ -474,6 +482,7 @@ public class DroneNetwork extends SavedData {
         tag.put("ports", list);
         ListTag fl = new ListTag();
         for (Flight f : flights.values()) {
+            if (f.airlift != null && f.station == null) continue;
             CompoundTag t = new CompoundTag();
             t.putLong("id", f.id);
             if (f.station != null) {
@@ -488,7 +497,8 @@ public class DroneNetwork extends SavedData {
             if (!f.crate.isEmpty()) {
                 t.put("crate", f.crate.save(registries));
             }
-            t.putInt("stage", f.stage);
+            // 建材は建設ステーションに残っている。再起動後は空荷で帰り、必要なら改めて呼ばれる。
+            t.putInt("stage", f.airlift != null ? RETURN : f.stage);
             t.putBoolean("virtual", f.virtual);
             t.putDouble("x", f.last.x);
             t.putDouble("y", f.last.y);

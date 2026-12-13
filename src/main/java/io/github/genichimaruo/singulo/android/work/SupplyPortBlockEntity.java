@@ -3,10 +3,14 @@ package io.github.genichimaruo.singulo.android.work;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -227,10 +231,6 @@ public class SupplyPortBlockEntity extends WorkLinkedBlockEntity {
     }
 
     /**
-     * from の隣（6方向）のストレージを集める（作業指令台・資材口・納品口・レシピ棚は除く）。
-     * リンク済みの QIO ダッシュボードの裏が接していれば、その周波数の中身も入れる（{@link QioStores}）。
-     */
-    /**
      * {@link io.github.genichimaruo.singulo.api.android.AndroidSharedStorage} の印。実際の場所とも QIO の印
      * （x が int の最小値）とも重ならない（x が int の最小値 + 1 の場所）。
      */
@@ -250,38 +250,58 @@ public class SupplyPortBlockEntity extends WorkLinkedBlockEntity {
         AdjacentItemStores cache = owner instanceof WorkConsoleBlockEntity console ? console.adjacentItems
                 : owner instanceof WorkLinkedBlockEntity linked ? linked.adjacentItems : null;
         for (Direction d : Direction.values()) {
-            BlockPos p = from.relative(d);
-            if (!level.isLoaded(p)) {
-                continue;
-            }
-            if (level.getBlockEntity(p) instanceof WorkLinkedBlockEntity || level.getBlockEntity(p) instanceof WorkConsoleBlockEntity) {
-                continue;
-            }
-            IItemHandler h = cache != null ? cache.get(d)
-                    : AdjacentItemStores.androidView(level, p, d.getOpposite(), level.getCapability(Capabilities.ItemHandler.BLOCK, p, d.getOpposite()));
-            if (h == null) {
-                // リンク済みの QIO ダッシュボードの裏が接していれば、その周波数の中身をチェストと同じように使う（Mekanism があるときだけ）。
-                // 同じ周波数のダッシュボードは同じ入れ物なので、もう集めていれば数えない（何枚つないでも1回）
-                // 印は周波数ごと（指令台と資材口など、場所をまたいで集めても数えるのは1回）
-                IItemHandler qio = QioStores.dashboard(level, p, d);
-                if (qio != null && StorageAccess.adjacent(level, from, p)) visit.accept(QioStores.seenKey(qio), qio);
-                continue;
-            }
-            if (!StorageAccess.adjacent(level, from, p)) continue;
-            // 何か所からでも同じ中身が見える入れ物（AE2 の ME ネットワークなど）は、印で1回だけ数える（QIO の周波数と同じ）
-            if (ExtractableItems.source(h) instanceof io.github.genichimaruo.singulo.api.android.AndroidSharedStorage shared) {
-                visit.accept(sharedSeenKey(shared.sharedStorageKey()), h);
-                continue;
-            }
-            BlockPos key = p;
-            BlockState s = level.getBlockState(p);
-            if (s.getBlock() instanceof ChestBlock && s.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
-                // 大きいチェストは、2つの片割れで同じ中身なので、片方の場所で数える
-                BlockPos other = p.relative(ChestBlock.getConnectedDirection(s));
-                key = other.asLong() < p.asLong() ? other : p;
-            }
-            visit.accept(key, h);
+            var store = itemStore(level, from, d, cache);
+            if (store != null && StorageAccess.adjacent(level, from, from.relative(d))) visit.accept(store.key, store.handler);
         }
+    }
+
+    /** 一度の集計・出し入れにだけ使う窓口。作業指令台の予約は収納ごとにまとめて引く。 */
+    public record ItemStore(BlockPos key, IItemHandler handler) {
+        public long reserved(ServerLevel level, ItemStack item) {
+            return SupplyReservations.get(level).total(level, key, item);
+        }
+    }
+
+    /** 設置者の権限で隣の収納を開く。大規模な倉庫では呼び出し元が品目を絞ってから出庫可否を調べる。 */
+    @Nullable
+    public static ItemStore adjacentStore(ServerLevel level, BlockPos from, Direction d, UUID owner) {
+        BlockPos p = from.relative(d);
+        if (owner == null || !level.isLoaded(from) || !level.isLoaded(p) || level.isEmptyBlock(p)) return null;
+        var store = itemStore(level, from, d, null);
+        if (store == null) return null;
+        var actor = WorkConsoleBlockEntity.storageActor(level, owner);
+        actor.moveTo(from.getX() + 0.5, from.getY(), from.getZ() + 0.5);
+        if (!StorageAccess.allowed(level, p, actor) || !level.isLoaded(from) || !level.isLoaded(p)) return null;
+        // 権限イベント中に同じダッシュボードの周波数や機械の面設定が変わることもある。
+        var current = itemStore(level, from, d, null);
+        if (current == null || !current.key.equals(store.key)) return null;
+        return new ItemStore(current.key, ExtractableItems.source(current.handler));
+    }
+
+    @Nullable
+    private static ItemStore itemStore(Level level, BlockPos from, Direction d, @Nullable AdjacentItemStores cache) {
+        BlockPos p = from.relative(d);
+        if (!level.isLoaded(p)) return null;
+        var be = level.getBlockEntity(p);
+        if (be instanceof WorkLinkedBlockEntity || be instanceof WorkConsoleBlockEntity) return null;
+        BlockPos key = p;
+        BlockState s = level.getBlockState(p);
+        if (s.getBlock() instanceof ChestBlock && s.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+            // 片割れが未ロードなら、両方を参照する窓口を取得しない。
+            BlockPos other = p.relative(ChestBlock.getConnectedDirection(s));
+            if (!level.isLoaded(other)) return null;
+            key = other.asLong() < p.asLong() ? other : p;
+        }
+        IItemHandler h = cache != null ? cache.get(d)
+                : AdjacentItemStores.androidView(level, p, d.getOpposite(), level.getCapability(Capabilities.ItemHandler.BLOCK, p, d.getOpposite()));
+        if (h == null) {
+            // 同じ周波数のダッシュボードは何枚つないでも同じ収納。
+            var qio = QioStores.dashboard(level, p, d);
+            return qio == null ? null : new ItemStore(QioStores.seenKey(qio), qio);
+        }
+        if (ExtractableItems.source(h) instanceof io.github.genichimaruo.singulo.api.android.AndroidSharedStorage shared)
+            key = sharedSeenKey(shared.sharedStorageKey());
+        return new ItemStore(key, h);
     }
 
     /** つながっている指令台に加えて、つながっているストレージの数も出す。 */

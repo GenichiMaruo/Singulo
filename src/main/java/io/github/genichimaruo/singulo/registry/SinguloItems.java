@@ -56,6 +56,8 @@ public final class SinguloItems {
             "settings_card", () -> new io.github.genichimaruo.singulo.item.SettingsCardItem(new Item.Properties(), 1));
     public static final DeferredItem<io.github.genichimaruo.singulo.item.ShieldPermitItem> SHIELD_PERMIT = ITEMS.register(
             "shield_permit", () -> new io.github.genichimaruo.singulo.item.ShieldPermitItem(new Item.Properties().rarity(Rarity.RARE), 5));
+    public static final DeferredItem<io.github.genichimaruo.singulo.construction.ConstructionBlueprintItem> CONSTRUCTION_BLUEPRINT = ITEMS.register(
+            "construction_blueprint", () -> new io.github.genichimaruo.singulo.construction.ConstructionBlueprintItem(new Item.Properties()));
     public static final DeferredItem<io.github.genichimaruo.singulo.item.HoloProjectorItem> HOLO_PROJECTOR = ITEMS.register(
             "holo_projector", () -> new io.github.genichimaruo.singulo.item.HoloProjectorItem(new Item.Properties(), 1));
     public static final DeferredItem<io.github.genichimaruo.singulo.item.HandbookItem> HANDBOOK = ITEMS.register(
@@ -614,6 +616,7 @@ public final class SinguloItems {
         block(SinguloBlocks.HYDROGEN_FUEL_CELL, 1);
         block(SinguloBlocks.SMES_CELL, 2);
         block(SinguloBlocks.COSMIC_MUON_COLLECTOR, 2);
+        block(SinguloBlocks.STRANGE_MATTER_COLLECTOR, 4);
         block(SinguloBlocks.WORLDLINE_ANCHOR_SMALL, 2);
         block(SinguloBlocks.SUPERCONDUCTING_CABLE, 2);
         block(SinguloBlocks.VACUUM_JACKETED_PIPE, 2);
@@ -625,6 +628,10 @@ public final class SinguloItems {
         block(SinguloBlocks.ZERO_GRAVITY_BLOCK, 3);
         block(SinguloBlocks.ZERO_GRAVITY_CONTROLLER, 3);
         block(SinguloBlocks.GRAVITY_LIFT, 3);
+        block(SinguloBlocks.CONSTRUCTION_STATION, 3);
+        block(SinguloBlocks.CONSTRUCTION_SCANNER, 3);
+        block(SinguloBlocks.BLUEPRINT_TABLE, 3);
+        TAB_ORDER.add(CONSTRUCTION_BLUEPRINT);
         block(SinguloBlocks.IMPACT_GENERATOR, 3);
         block(SinguloBlocks.KERAUNOS_TOWER, 3);
         block(SinguloBlocks.DEEP_SEA_COLLECTOR, 3);

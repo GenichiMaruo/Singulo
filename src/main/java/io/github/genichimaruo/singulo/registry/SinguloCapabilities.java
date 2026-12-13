@@ -79,6 +79,8 @@ public final class SinguloCapabilities {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SinguloBlockEntities.ANDROID_WORK_CONSOLE.get(), (be, side) -> be.outboxHandler());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SinguloBlockEntities.COSMIC_MUON_COLLECTOR.get(),
                 (be, side) -> be.automationItems());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SinguloBlockEntities.STRANGE_MATTER_COLLECTOR.get(),
+                (be, side) -> be.automationItems());
         catalystDevice(event, SinguloBlockEntities.WORLDLINE_ANCHOR.get());
         catalystDevice(event, SinguloBlockEntities.INERTIAL_STABILIZER.get());
         catalystDevice(event, SinguloBlockEntities.QUANTUM_HEAT_ENGINE.get());
@@ -145,6 +147,12 @@ public final class SinguloCapabilities {
                 (be, side) -> be.automationItems());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.JET_FORGE.get(),
                 (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.CONSTRUCTION_SCANNER.get(),
+                (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.CONSTRUCTION_STATION.get(),
+                (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SinguloBlockEntities.CONSTRUCTION_STATION.get(),
+                (be, side) -> be.input());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.OBSERVATORY.get(),
                 (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.GRAVITY_LIFT.get(),

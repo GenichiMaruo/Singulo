@@ -15,6 +15,7 @@ import io.github.genichimaruo.singulo.machine.ThermoelectricGeneratorBlockEntity
 import io.github.genichimaruo.singulo.machine.TimeCrystalIncubatorBlockEntity;
 import io.github.genichimaruo.singulo.machine.WorldlineAnchorBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.AcceleratorControllerBlockEntity;
+import io.github.genichimaruo.singulo.multiblock.StrangeMatterCollectorBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.CoolingTowerControllerBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.FixedShapeControllerBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.PortBlockEntity;
@@ -49,6 +50,9 @@ public final class SinguloBlockEntities {
     public static final Supplier<BlockEntityType<AcceleratorControllerBlockEntity>> ACCELERATOR_CONTROLLER =
             REGISTER.register("accelerator_controller", () -> build(AcceleratorControllerBlockEntity::new,
                     SinguloBlocks.CONTROLLERS.get(MachineType.PARTICLE_ACCELERATOR).get()));
+    public static final Supplier<BlockEntityType<StrangeMatterCollectorBlockEntity>> STRANGE_MATTER_COLLECTOR =
+            REGISTER.register("strange_matter_collector", () -> build(StrangeMatterCollectorBlockEntity::new,
+                    SinguloBlocks.STRANGE_MATTER_COLLECTOR.get()));
 
     public static final Supplier<BlockEntityType<FixedShapeControllerBlockEntity.Compactor>> DEGENERATE_COMPACTOR_CONTROLLER =
             REGISTER.register("degenerate_compactor_controller", () -> build(FixedShapeControllerBlockEntity.Compactor::new,
@@ -149,6 +153,18 @@ public final class SinguloBlockEntities {
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlockEntity>> ZERO_GRAVITY_CONTROLLER =
             REGISTER.register("zero_gravity_controller", () -> build(io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlockEntity::new,
                     SinguloBlocks.ZERO_GRAVITY_CONTROLLER.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.construction.ConstructionScaffoldBlock.Anchor>> CONSTRUCTION_SCAFFOLD =
+            REGISTER.register("construction_scaffold", () -> build(io.github.genichimaruo.singulo.construction.ConstructionScaffoldBlock.Anchor::new,
+                    SinguloBlocks.CONSTRUCTION_SCAFFOLD.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity>> CONSTRUCTION_STATION =
+            REGISTER.register("construction_station", () -> build(io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity::new,
+                    SinguloBlocks.CONSTRUCTION_STATION.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.construction.ConstructionScannerBlockEntity>> CONSTRUCTION_SCANNER =
+            REGISTER.register("construction_scanner", () -> build(io.github.genichimaruo.singulo.construction.ConstructionScannerBlockEntity::new,
+                    SinguloBlocks.CONSTRUCTION_SCANNER.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.construction.BlueprintTableBlockEntity>> BLUEPRINT_TABLE =
+            REGISTER.register("blueprint_table", () -> build(io.github.genichimaruo.singulo.construction.BlueprintTableBlockEntity::new,
+                    SinguloBlocks.BLUEPRINT_TABLE.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.android.StandbyDockBlockEntity>> STANDBY_DOCK =
             REGISTER.register("standby_dock", () -> build(io.github.genichimaruo.singulo.android.StandbyDockBlockEntity::new,
                     SinguloBlocks.STANDBY_DOCK.get()));

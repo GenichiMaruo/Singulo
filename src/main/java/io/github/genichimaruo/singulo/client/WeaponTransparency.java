@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.genichimaruo.singulo.Singulo;
 import java.io.IOException;
+import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -26,15 +27,22 @@ final class WeaponTransparency {
     private static final float[] TRANSPARENT = {0, 0, 0, 0};
     private static ShaderInstance shader;
     private static ShaderInstance particleShader;
+    private static ShaderInstance cloudShader;
     private static TextureTarget weapons;
     private static TextureTarget terrain;
     private static TextureTarget lensedWeapons;
+    /** Main depth just before and just after vanilla draws the clouds into the main target. */
+    private static TextureTarget beforeClouds;
+    private static TextureTarget afterClouds;
+    /** The weapon layer was composited into main this frame / its depth was saved before the clouds. */
+    private static boolean composited, cloudsPending;
 
     private WeaponTransparency() {}
 
     static void registerShaders(RegisterShadersEvent event) {
         shader = null;
         particleShader = null;
+        cloudShader = null;
         try {
             event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("weapon_transparency"),
                     DefaultVertexFormat.POSITION), loaded -> shader = loaded);
@@ -42,6 +50,13 @@ final class WeaponTransparency {
                     DefaultVertexFormat.PARTICLE), loaded -> particleShader = loaded);
         } catch (IOException e) {
             Singulo.LOGGER.error("Could not load the weapon transparency shader", e);
+        }
+        try {
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("weapon_clouds"),
+                    DefaultVertexFormat.POSITION), loaded -> cloudShader = loaded);
+        } catch (IOException e) {
+            // Without it the clouds keep drawing over weapons, as before.
+            Singulo.LOGGER.error("Could not load the weapon cloud shader", e);
         }
     }
 
@@ -122,9 +137,14 @@ final class WeaponTransparency {
         if (weapons != null) weapons.destroyBuffers();
         if (terrain != null) terrain.destroyBuffers();
         if (lensedWeapons != null) lensedWeapons.destroyBuffers();
+        if (beforeClouds != null) beforeClouds.destroyBuffers();
+        if (afterClouds != null) afterClouds.destroyBuffers();
         weapons = null;
         terrain = null;
         lensedWeapons = null;
+        beforeClouds = null;
+        afterClouds = null;
+        composited = cloudsPending = false;
     }
 
     static RenderTarget lensedLayer() {
@@ -290,11 +310,70 @@ final class WeaponTransparency {
             shader.setSampler("TerrainDepth", terrain.getDepthTextureId());
             shader.safeGetUniform("WeaponOnly").set(0);
             drawComposite();
+            composited = true;
         }
         // The state saved on entry has begin()'s private terrain target bound (translucent terrain was drawn into it).
         // Restoring that binding sent every later draw of the frame (particles, clouds, weather and the first-person
         // hand) into a target that is never shown again, so the rest of the frame must go to the main target.
         main.bindWrite(false);
+    }
+
+    /**
+     * Just before vanilla's clouds (after particles). finish() left main with the terrain depth only, so
+     * Fast/Fancy clouds behind a weapon pass the depth test and paint over it. Remember the depth they test.
+     */
+    static void captureBeforeClouds(RenderTarget main) {
+        cloudsPending = false;
+        if (!composited || weapons == null || cloudShader == null) return;
+        var minecraft = Minecraft.getInstance();
+        // Fabulous draws clouds into their own target and sorts them against the weapon layer by depth.
+        if (minecraft.options.getCloudsType() == CloudStatus.OFF || minecraft.levelRenderer.getCloudsTarget() != null) return;
+        try (var bindings = new FramebufferBindings()) {
+            beforeClouds = sized(beforeClouds, main);
+            copyDepth(main, beforeClouds);
+        }
+        cloudsPending = true;
+    }
+
+    /** After clouds and weather: put the weapon layer back over the clouds that were drawn behind it. */
+    static void redrawOverClouds(RenderTarget main) {
+        composited = false;
+        if (!cloudsPending) return;
+        cloudsPending = false;
+        if (weapons == null || beforeClouds == null || cloudShader == null) return;
+        try (var state = new LensLayerState()) {
+            RenderSystem.disableScissor();
+            afterClouds = sized(afterClouds, main);
+            copyDepth(main, afterClouds);
+            main.bindWrite(false);
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            GlStateManager._stencilMask(0);
+            RenderSystem.disableCull();
+            RenderSystem.colorMask(true, true, true, true);
+            RenderSystem.enableBlend();
+            RenderSystem.blendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            cloudShader.setSampler("WeaponColor", weapons.getColorTextureId());
+            cloudShader.setSampler("WeaponDepth", weapons.getDepthTextureId());
+            cloudShader.setSampler("BeforeClouds", beforeClouds.getDepthTextureId());
+            cloudShader.setSampler("AfterClouds", afterClouds.getDepthTextureId());
+            cloudShader.apply();
+            try {
+                var triangle = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION);
+                triangle.addVertex(-1, -1, 0);
+                triangle.addVertex(3, -1, 0);
+                triangle.addVertex(-1, 3, 0);
+                BufferUploader.draw(triangle.buildOrThrow());
+            } finally {
+                cloudShader.clear();
+                VertexBuffer.unbind();
+            }
+        }
+    }
+
+    /** Frames whose world render stops early must not reuse this frame's layer. */
+    static void endFrame() {
+        composited = cloudsPending = false;
     }
 
     private static void drawComposite() {

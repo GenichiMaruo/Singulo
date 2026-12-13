@@ -190,8 +190,8 @@ DESC = {
     '超伝導ケーブル': ('損失なしで大電力を運ぶ段階2のケーブル。', 'Tier 2 lossless high-capacity cable.'),
     '加速管': ('粒子加速器のリングを作る管。', 'Tube segment of the Particle Accelerator ring.'),
     '収束磁石': ('粒子加速器のリングの四隅と、リングの1/4以上に置く磁石。', 'Magnet for the ring corners and at least 1/4 of the ring.'),
-    '加速器コントローラー': ('粒子加速器の頭脳。正方形のリングに接して置く。大きいほど速い。',
-                   'Controls a square ring 8–32 wide. Bigger rings are faster and yield more monopoles.'),
+    '加速器コントローラー': ('正方形のリングに接して1台だけ置く。一辺8〜32で、大きいほど速く、磁気単極子も出やすい。',
+                   'Place one controller per square ring, 8–32 blocks wide. Larger rings are faster and yield more monopoles.'),
     '粒子加速器': ('粒子をぶつけてミュオン束や磁気単極子を作るマルチブロック。', 'Collides particles into muon bundles and rare monopoles.'),
     'ミュオン束': ('ミュオンの束。ミュオン触媒の原料。', 'A bundle of muons, the base of muon catalysts.'),
     '触媒反応器': ('触媒を作る装置。ミュオン触媒はここで作る。', 'Makes catalysts, starting with the muon catalyst.'),
@@ -214,8 +214,10 @@ DESC = {
     'クリスタルメモリ': ('ガラスの中に光で記録を刻んだ記録媒体。', 'A storage medium with records etched in glass by light.'),
     '解読した記録': ('右クリックで読むと、ハンドブックに記録が加わる。',
               'Right-click to read it and add the next ancient record to your handbook.'),
-    'ストレンジ物質': ('ストレンジレットに変えられた超高密度の物質。良い燃料になる。',
-                'Ultra-dense matter left by strangelets. Worth 100 mass and usable for degenerate shells.'),
+    'ストレンジ物質回収機': ('粒子加速器のリングの外側に接して置く。漏出を防ぎ、加工8回につきストレンジ物質を1個回収する。',
+                   'Attach to the outside of the accelerator ring to prevent leaks and collect one Strange Matter block every 8 runs.'),
+    'ストレンジ物質': ('加速器の回収機やストレンジレットから得られる。質量値100。縮退物質殻の材料になる。',
+                'From a Strange Matter Collector or strangelets. Worth 100 mass and used in degenerate matter shells.'),
     'ストレンジレット': ('周りのブロックを少しずつストレンジ物質に変える。磁気瓶で回収する。',
                  'Converts nearby blocks into strange matter. Contain it with a Magnetic Bottle.'),
     '磁気単極子': ('粒子加速器の衝突でごくまれに生まれる粒子。', 'A theoretical particle born in about 1 of 1000 collisions.'),
@@ -764,6 +766,9 @@ DESC.update(_BLUEPRINT_DESC)
 
 # 長い説明の要約（説明欄にはこれだけを出し、Shift を押している間は説明の全文と作り方・使い道を出す）。名前: (日本語, 英語)
 SUMMARY = {
+    '加速器コントローラー': ('リングの内外合わせて1台だけ設置する。', 'Place one per ring, inside or out.'),
+    'ストレンジ物質回収機': ('加速器の外周で加工8回ごとにストレンジ物質を1個回収する。', 'Collects one Strange Matter block every 8 accelerator runs.'),
+    'ストレンジ物質': ('加速器の回収機やストレンジレットから得られる縮退物質殻の材料。', 'Shell material from a collector or strangelets.'),
     '組立盤拡張アップグレード': ('組立盤の各マスに置ける材料の数を増やす。', 'Increases the material capacity of each assembly cell.'),
     '鋼鉄インゴット': ('丈夫な構造用金属。', 'A sturdy structural metal.'),
     '亜鉛インゴット': ('亜鉛の地金。', 'An ingot of zinc.'),
@@ -1217,3 +1222,7 @@ SUMMARY.update(_INFRA_SUMMARY)
 from imprinter_content import DESC as _IMPRINTER_DESC, SUMMARY as _IMPRINTER_SUMMARY
 DESC.update(_IMPRINTER_DESC)
 SUMMARY.update(_IMPRINTER_SUMMARY)
+
+from construction_content import DESC as _CONSTRUCTION_DESC, SUMMARY as _CONSTRUCTION_SUMMARY
+DESC.update(_CONSTRUCTION_DESC)
+SUMMARY.update(_CONSTRUCTION_SUMMARY)

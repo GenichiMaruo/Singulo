@@ -5,6 +5,7 @@ import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -55,6 +56,14 @@ public class AcceleratorPartBlock extends PartBlock {
     }
 
     @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
+        if (!next.is(this) && state.getValue(SEGMENT) != Segment.NONE && level instanceof ServerLevel server) {
+            Structures.trackRemoved(server, pos);
+        }
+        super.onRemove(state, level, pos, next, moved);
+    }
+
+    @Override
     protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor,
             LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         if (direction.getAxis().isHorizontal()) {
@@ -70,10 +79,11 @@ public class AcceleratorPartBlock extends PartBlock {
 
     /** Bounded traversal also resets surviving pieces when the ring is broken. */
     public static void refresh(ServerLevel level, BlockPos start) {
-        refreshAndFindSide(level, start);
+        refreshAndFindBounds(level, start);
     }
 
-    static int refreshAndFindSide(ServerLevel level, BlockPos start) {
+    @Nullable
+    static BoundingBox refreshAndFindBounds(ServerLevel level, BlockPos start) {
         Set<BlockPos> parts = new HashSet<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         queue.add(start);
@@ -98,21 +108,19 @@ public class AcceleratorPartBlock extends PartBlock {
                 queue.add(p.relative(direction));
             }
         }
-        if (parts.isEmpty()) {
-            return 0;
-        }
-        BoundingBox bounds = BoundingBox.encapsulatingPositions(parts).orElseThrow();
-        int side = 0;
+        if (parts.isEmpty()) return null;
+        BoundingBox bounds = null;
         if (!sameRoles) {
             // Addon blocks can join the functional ring without sharing its track, or vice versa.
-            side = Structures.ringFrom(level, start);
+            bounds = Structures.ringBounds(level, start);
         } else if (loaded && parts.size() < limit) {
-            side = Structures.ringSide(level, parts, bounds);
+            var box = BoundingBox.encapsulatingPositions(parts).orElseThrow();
+            if (Structures.ringSide(level, parts, box) > 0) bounds = box;
         }
         for (BlockPos p : parts) {
             BlockState previous = level.getBlockState(p);
             Segment segment = Segment.NONE;
-            if (side > 0) {
+            if (bounds != null) {
                 boolean west = p.getX() == bounds.minX(), east = p.getX() == bounds.maxX();
                 boolean north = p.getZ() == bounds.minZ(), south = p.getZ() == bounds.maxZ();
                 segment = north ? (west ? Segment.NORTH_WEST : east ? Segment.NORTH_EAST : Segment.NORTH)
@@ -122,7 +130,7 @@ public class AcceleratorPartBlock extends PartBlock {
             if (previous.getValue(SEGMENT) != segment) {
                 level.setBlock(p, previous.setValue(SEGMENT, segment), Block.UPDATE_CLIENTS);
                 // Continue clearing an oversized invalid component without an unbounded flood fill.
-                if (side == 0) {
+                if (bounds == null) {
                     for (Direction direction : Direction.Plane.HORIZONTAL) {
                         BlockPos n = p.relative(direction);
                         if (level.hasChunkAt(n) && level.getBlockState(n).getBlock() instanceof AcceleratorPartBlock part
@@ -133,6 +141,6 @@ public class AcceleratorPartBlock extends PartBlock {
                 }
             }
         }
-        return side;
+        return bounds;
     }
 }
