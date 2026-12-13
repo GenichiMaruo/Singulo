@@ -6,6 +6,7 @@ import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.multiblock.AcceleratorControllerBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.AcceleratorPartBlock;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
+import io.github.genichimaruo.singulo.multiblock.Structures;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
@@ -32,6 +33,47 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("singulo")
 @PrefixGameTestTemplate(false)
 public final class ConstructionAcceleratorGameTests {
+    @GameTest(template = "huge", batch = "construction_accelerator", timeoutTicks = 400)
+    public static void lastTubeDoesNotFinishAnAcceleratorWithTwoControllers(GameTestHelper h) {
+        var level = h.getLevel();
+        var station = ConstructionWorkerGameTests.STATION;
+        for (var p : BlockPos.betweenClosed(0, 0, 0, 14, 0, 14)) h.setBlock(p, Blocks.STONE);
+        h.setBlock(station, SinguloBlocks.CONSTRUCTION_STATION.get().defaultBlockState()
+                .setValue(ConstructionStationBlock.FACING, Direction.NORTH));
+        ConstructionStationBlockEntity be = h.getBlockEntity(station);
+        var owner = new UUID(0xACC2, be.getBlockPos().asLong());
+        be.setOwner(owner);
+        guard(h, owner);
+        var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+        ConstructionBlueprintItem.design(card, Blueprints.Kind.PARTICLE_ACCELERATOR, 8);
+        be.inventory().setStackInSlot(0, card);
+        var plan = new ConstructionPlan(be.getBlockPos(), Direction.SOUTH, card);
+        var tube = SinguloBlocks.ACCELERATOR_TUBE.get();
+        var gap = plan.parts(0).stream().filter(p -> plan.part(p).is(tube)).findFirst().orElseThrow();
+        for (var p : plan.parts(0)) if (!p.equals(gap)) level.setBlockAndUpdate(p, plan.part(p));
+        var extra = plan.controller.relative(plan.machineBack, plan.size + 1);
+        level.setBlockAndUpdate(extra, plan.part(plan.controller));
+        be.inventory().setStackInSlot(1, new ItemStack(tube));
+        be.energy().setEnergy(ConstructionStationBlockEntity.COST);
+        h.assertTrue(!be.start() && be.status() == ConstructionStationBlockEntity.Status.BLOCKED
+                && !be.active() && !be.inventory().getStackInSlot(1).isEmpty() && level.isEmptyBlock(gap),
+                "Started an incomplete ring already touching a second controller");
+        h.assertTrue(be.selectMode(ConstructionStationBlockEntity.Mode.REPAIR) && !be.start(),
+                "Repair ignored a second controller");
+        level.setBlockAndUpdate(extra, Blocks.AIR.defaultBlockState());
+        h.assertTrue(be.selectMode(ConstructionStationBlockEntity.Mode.BUILD) && be.start(), "Blocked a valid partial ring");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(level.getBlockState(gap).is(tube) && be.active(),
+                "Did not close the ring")).thenExecute(() -> {
+            level.setBlockAndUpdate(extra, plan.part(plan.controller));
+            h.assertTrue(Structures.findRing(level, plan.controller) == 0, "Second controller did not break the ring");
+        }).thenWaitUntil(() -> h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.BLOCKED,
+                "Reported completion despite a conflicting controller added during return"))
+                .thenExecute(() -> level.setBlockAndUpdate(extra, Blocks.AIR.defaultBlockState()))
+                .thenWaitUntil(() -> h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.FINISHED
+                        && Structures.findRing(level, plan.controller) == 8 && be.energy().getEnergyStored() == 0,
+                        "Did not finish the valid ring after removing the conflict")).thenSucceed();
+    }
+
     @GameTest(template = "accelerator", batch = "construction_accelerator", timeoutTicks = 2200)
     public static void crewCompletesMaximumRing(GameTestHelper h) {
         build(h, false);

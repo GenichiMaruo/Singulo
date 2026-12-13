@@ -464,6 +464,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             }
             return true;
         }
+        if (!ringAccess(server)) return false;
         if (mode == Mode.REPAIR) {
             boolean gaps = false;
             for (var row : plan.layers) for (var p : row) {
@@ -472,6 +473,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             }
             if (!gaps) {
                 if (problem == null) problem = plan.nextManual(server);
+                if (problem == null && !ringFormed(server)) problem = plan.controller;
                 status = problem == null ? Status.FINISHED : plan.manual(problem) ? Status.MANUAL : Status.BLOCKED;
                 return false;
             }
@@ -534,6 +536,29 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             return false;
         }
         return true;
+    }
+
+    /** 最後の管を置く前でも、予定の輪の内外に余計な制御装置や分岐があれば着工しない。 */
+    private boolean ringAccess(ServerLevel server) {
+        if (plan.kind != Blueprints.Kind.PARTICLE_ACCELERATOR) return true;
+        for (var tube : plan.parts(0)) {
+            if (tube.equals(plan.controller)) continue;
+            for (var side : Direction.Plane.HORIZONTAL) {
+                var neighbor = tube.relative(side);
+                if (plan.part(neighbor) != null || clearance.positions().contains(neighbor)
+                        || !ConstructionRemoval.accelerator(server.getBlockState(neighbor))) continue;
+                problem = neighbor;
+                status = Status.BLOCKED;
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean ringFormed(ServerLevel server) {
+        if (plan.kind != Blueprints.Kind.PARTICLE_ACCELERATOR) return true;
+        var ring = Structures.inspectRing(server, plan.controller, false);
+        return ring != null && ring.direction() == plan.machineBack && ring.side() == plan.size;
     }
 
     /** 設置先だけでなく設計上の空間に残る加速器も見落とさない。手動の修復・解体は対象外。 */
@@ -2043,6 +2068,11 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                     blocked(p, Status.BLOCKED);
                     return;
                 }
+            }
+            // 着工後に外周へ接続された場合も、設計した輪が形成されるまで完成扱いにしない。
+            if (!ringFormed(server)) {
+                blocked(plan.controller, Status.BLOCKED);
+                return;
             }
         }
         finish(server);
