@@ -169,6 +169,7 @@ public final class SinguloFabric implements ModInitializer {
                 MACHINE_ENTITY);
         FluidStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : machine.waterInput(), MACHINE_ENTITY);
         FluidStorage.SIDED.registerForBlockEntity(FluidPipe::inlet, FLUID_PIPE_ENTITY);
+        FluidStorage.SIDED.registerForBlockEntity(FluidPump::outlet, FLUID_PUMP_ENTITY);
         EnergyStorage.SIDED.registerForBlockEntity((pump, side) -> pump.energy(), FLUID_PUMP_ENTITY);
         ConduitChunkLifecycle.register();
         ConduitFrame.register();

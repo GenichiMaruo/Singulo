@@ -20,6 +20,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
 import team.reborn.energy.api.EnergyStorage;
+import team.reborn.energy.api.base.SimpleEnergyStorage;
 
 public final class FluidPumpGameTests implements FabricGameTest {
     private static final BlockPos PUMP = new BlockPos(3, 2, 3);
@@ -28,7 +29,10 @@ public final class FluidPumpGameTests implements FabricGameTest {
     private static final FluidVariant WATER = FluidVariant.of(Fluids.WATER);
     private static final Map<BlockPos, SourceTank> TEST_SOURCES = new HashMap<>();
 
+    private static final Map<BlockPos, EnergyStorage> TEST_SUPPLIERS = new HashMap<>();
+
     static {
+        EnergyStorage.SIDED.registerForBlocks((world,pos,state,be,face) -> TEST_SUPPLIERS.get(pos), Blocks.GOLD_BLOCK);
         FluidStorage.SIDED.registerForBlocks((world,pos,state,be,face) -> TEST_SOURCES.get(pos), Blocks.COPPER_BLOCK);
     }
 
@@ -202,6 +206,109 @@ public final class FluidPumpGameTests implements FabricGameTest {
                         + ", water " + water(receiver) + ", source " + level.getFluidState(pos.above()));
         SinguloFabric.LOGGER.info("Pump restart probe {}: {} droplets at {} FE remaining", phase, water(receiver), storage.getAmount());
         h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void pullOutletChargesAtomicallyAndSharesPushTariff(GameTestHelper h) {
+        var world = h.getLevel();
+        var pos = h.absolutePos(PUMP);
+        var pump = place(h, pos, Direction.UP);
+        world.setBlockAndUpdate(pos.west(), SinguloFabric.SMES_CELL.defaultBlockState().setValue(SmesBlock.FACING, Direction.EAST));
+        var supplier = EnergyStorage.SIDED.find(world, pos.west(), Direction.WEST);
+        offer(supplier, 500, true);
+        world.setBlockAndUpdate(pos.above(), Blocks.COPPER_BLOCK.defaultBlockState());
+        var tank = new SourceTank(2 * BUCKET + 1);
+        TEST_SOURCES.put(pos.above(), tank);
+        try {
+            var outlet = FluidStorage.SIDED.find(world, pos, Direction.SOUTH);
+            h.assertTrue(outlet != null && FluidStorage.SIDED.find(world, pos, Direction.UP) == null
+                    && !outlet.supportsInsertion(), "Only an open outlet can extract");
+            var view = outlet.iterator().next();
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(view.extract(WATER, BUCKET, tx) == BUCKET && supplier.getAmount() == 395,
+                        "The view must pay 105 FE for the first bucket");
+            }
+            h.assertTrue(tank.getAmount() == 2 * BUCKET + 1 && supplier.getAmount() == 500,
+                    "Rollback must restore source, energy and charge credit");
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(outlet.extract(WATER, BUCKET, tx) == BUCKET && supplier.getAmount() == 395,
+                        "Direct storage extraction should charge the same as its view");
+                tx.commit();
+            }
+            var receiver = placeCooler(h, pos.east());
+            h.assertTrue(offer(pump.energy(), 500, true) == 5 && water(receiver) == BUCKET + 1
+                    && tank.getAmount() == 0 && supplier.getAmount() == 395, "The following push must share same-tick tariff credit");
+            try (var refill = Transaction.openOuter()) {
+                h.assertTrue(tank.insert(WATER, BUCKET, refill) == BUCKET, "Failed to refill test tank");
+                refill.commit();
+            }
+            pump.setOpen(Direction.SOUTH, false);
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(FluidStorage.SIDED.find(world, pos, Direction.SOUTH) == null
+                        && view.extract(WATER, BUCKET, tx) == 0, "An old view must obey a closed valve");
+            }
+            h.succeed();
+        } finally {
+            TEST_SOURCES.remove(pos.above());
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void pullWorldSourceRequiresPaymentAndWholeBucket(GameTestHelper h) {
+        var world = h.getLevel();
+        var pos = h.absolutePos(PUMP);
+        place(h, pos, Direction.UP);
+        world.setBlockAndUpdate(pos.above(), Blocks.WATER.defaultBlockState());
+        var outlet = FluidStorage.SIDED.find(world, pos, Direction.EAST);
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(outlet.extract(WATER, BUCKET, tx) == 0, "A visible source does not provide free liquid");
+            tx.commit();
+        }
+        world.setBlockAndUpdate(pos.west(), SinguloFabric.SMES_CELL.defaultBlockState().setValue(SmesBlock.FACING, Direction.EAST));
+        var supplier = EnergyStorage.SIDED.find(world, pos.west(), Direction.WEST);
+        offer(supplier, 500, true);
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(outlet.extract(WATER, BUCKET - 1, tx) == 0, "Do not partially break a water source");
+            h.assertTrue(outlet.extract(WATER, BUCKET, tx) == BUCKET
+                    && outlet.extract(WATER, BUCKET, tx) == 0 && world.getFluidState(pos.above()).isSource(),
+                    "Source must be reserved exactly once and not removed early");
+            tx.commit();
+        }
+        h.assertTrue(world.getFluidState(pos.above()).isEmpty() && supplier.getAmount() == 395,
+                "Only one source and its exact energy charge should commit");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void pullRejectsSupplierThatPaysLessThanQuote(GameTestHelper h) {
+        var world = h.getLevel();
+        var pos = h.absolutePos(PUMP);
+        place(h, pos, Direction.UP);
+        world.setBlockAndUpdate(pos.above(), Blocks.COPPER_BLOCK.defaultBlockState());
+        world.setBlockAndUpdate(pos.west(), Blocks.GOLD_BLOCK.defaultBlockState());
+        var tank = new SourceTank(BUCKET);
+        var supplier = new SimpleEnergyStorage(500, 500, 500) {
+            @Override public long extract(long requested, net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext tx) {
+                return super.extract(requested == 105 ? 104 : requested, tx);
+            }
+        };
+        offer(supplier, 500, true);
+        TEST_SOURCES.put(pos.above(), tank);
+        TEST_SUPPLIERS.put(pos.west(), supplier);
+        try {
+            var outlet = FluidStorage.SIDED.find(world, pos, Direction.EAST);
+            try (var tx = Transaction.openOuter()) {
+                // Quoting 2 buckets asks for 110 FE; the tank actually draws only 1 bucket (105 FE).
+                h.assertTrue(outlet.extract(WATER, 2 * BUCKET, tx) == 0, "An underpaid quote must not deliver fluid");
+                tx.commit();
+            }
+            h.assertTrue(tank.getAmount() == BUCKET && supplier.getAmount() == 500,
+                    "Aborted debit must restore both the water and the partial payment");
+            h.succeed();
+        } finally {
+            TEST_SOURCES.remove(pos.above());
+            TEST_SUPPLIERS.remove(pos.west());
+        }
     }
 
     private static FluidPump place(GameTestHelper h, BlockPos pos, Direction intake) {

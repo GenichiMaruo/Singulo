@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 import net.minecraft.core.BlockPos;
@@ -23,11 +24,15 @@ import org.jetbrains.annotations.Nullable;
 import team.reborn.energy.api.EnergyStorage;
 
 import java.util.EnumMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
 
 /** Powered, directional fluid forwarding. Charges are only accepted against delivery. */
 final class FluidPump extends BlockEntity {
     private static final Direction[] FACES = Direction.values();
     private final EnumMap<Direction, BlockApiCache<Storage<FluidVariant>, Direction>> neighbors = new EnumMap<>(Direction.class);
+    private final EnumMap<Direction, Outlet> outlets = new EnumMap<>(Direction.class);
     private final PowerInput energy = new PowerInput();
     private final Accounting accounting = new Accounting();
     private boolean distributing;
@@ -71,7 +76,7 @@ final class FluidPump extends BlockEntity {
 
     private @Nullable Storage<FluidVariant> storage(ServerLevel world, Direction face) {
         BlockPos pos = worldPosition.relative(face);
-        if (!world.isLoaded(pos)) return null;
+        if (!world.isLoaded(pos) || world.getBlockEntity(pos) instanceof FluidPump) return null;
         return neighbors.computeIfAbsent(face, side -> BlockApiCache.create(FluidStorage.SIDED, world, pos))
                 .find(face.getOpposite());
     }
@@ -84,6 +89,131 @@ final class FluidPump extends BlockEntity {
         if (entity instanceof FluidPump) return null; // pumps are sinks of power, not each other's liquid buffers
         var result = storage(world, face);
         return result != null && result.supportsInsertion() ? result : null;
+    }
+
+    @Nullable Storage<FluidVariant> outlet(@Nullable Direction face) {
+        return face != null && open(face) ? outlets.computeIfAbsent(face, Outlet::new) : null;
+    }
+
+    private @Nullable ServerLevel available(Direction face) {
+        if (distributing || isRemoved() || !open(face) || !(level instanceof ServerLevel world)
+                || !world.isLoaded(worldPosition) || world.getBlockEntity(worldPosition) != this
+                || !world.isLoaded(worldPosition.relative(intake()))) return null;
+        return world;
+    }
+
+    /** Route both extraction APIs through the same paid transaction. Views never expose the source tank itself. */
+    private final class Outlet implements Storage<FluidVariant> {
+        private final Direction face;
+
+        private Outlet(Direction face) { this.face = face; }
+
+        @Override public boolean supportsInsertion() { return false; }
+        @Override public long insert(FluidVariant resource, long max, TransactionContext tx) { return 0; }
+        @Override public boolean supportsExtraction() { return available(face) != null; }
+
+        @Override public long extract(FluidVariant resource, long max, TransactionContext tx) {
+            if (max < 0 || resource.isBlank()) throw new IllegalArgumentException("Invalid pump fluid request");
+            return pull(face, resource, max, tx);
+        }
+
+        @Override public Iterator<StorageView<FluidVariant>> iterator() {
+            ServerLevel world = available(face);
+            if (world == null) return List.<StorageView<FluidVariant>>of().iterator();
+            distributing = true;
+            try {
+                var tank = storage(world, intake());
+                var views = new LinkedHashMap<FluidVariant, long[]>();
+                if (tank != null && tank.supportsExtraction()) {
+                    for (var view : tank) {
+                        if (view.isResourceBlank() || view.getAmount() <= 0) continue;
+                        var values = views.computeIfAbsent(view.getResource(), ignored -> new long[2]);
+                        values[0] = cappedSum(values[0], view.getAmount());
+                        values[1] = cappedSum(values[1], view.getCapacity());
+                    }
+                } else if (tank == null) {
+                    var fluid = PumpSourceBlock.variant(world.getBlockState(worldPosition.relative(intake())));
+                    if (fluid != null) views.put(fluid, new long[]{FluidConstants.BUCKET, FluidConstants.BUCKET});
+                }
+                return views.entrySet().stream().<StorageView<FluidVariant>>map(entry -> new StorageView<>() {
+                    @Override public boolean isResourceBlank() { return false; }
+                    @Override public FluidVariant getResource() { return entry.getKey(); }
+                    @Override public long getAmount() { return entry.getValue()[0]; }
+                    @Override public long getCapacity() { return entry.getValue()[1]; }
+                    @Override public long extract(FluidVariant resource, long max, TransactionContext tx) {
+                        return getResource().equals(resource) ? Outlet.this.extract(resource, max, tx) : 0;
+                    }
+                }).toList().iterator();
+            } finally {
+                distributing = false;
+            }
+        }
+    }
+
+    private static long cappedSum(long a, long b) {
+        return a + Math.clamp(b, 0L, PumpTariff.MAX_OFFER - a);
+    }
+
+    private long pull(Direction face, FluidVariant fluid, long max, TransactionContext tx) {
+        ServerLevel world = available(face);
+        if (max == 0 || world == null) return 0;
+        long tick = world.getGameTime();
+        var old = stats;
+        var price = PumpTariff.fromCredit(old.tick == tick ? old.credit : -1);
+        var source = worldPosition.relative(intake());
+        distributing = true;
+        try (var transfer = tx.openNested()) {
+            var tank = storage(world, intake());
+            var block = world.getBlockState(source);
+            boolean drainBlock = tank == null;
+            if (drainBlock && (max < FluidConstants.BUCKET || !fluid.equals(PumpSourceBlock.variant(block)))
+                    || !drainBlock && !tank.supportsExtraction()) return 0;
+            long limit = drainBlock ? FluidConstants.BUCKET : Math.min(max, PumpTariff.MAX_OFFER);
+            long wanted = price.charge(limit);
+            EnergyStorage supplier = null;
+            long offered = 0;
+            for (Direction side : FACES) {
+                if (offered >= wanted) break;
+                var neighbor = worldPosition.relative(side);
+                if (!world.isLoaded(neighbor)) continue;
+                var storage = EnergyStorage.SIDED.find(world, neighbor, side.getOpposite());
+                if (storage == null || !storage.supportsExtraction()) continue;
+                try (var quote = transfer.openNested()) {
+                    long amount = storage.extract(wanted, quote);
+                    if (amount > offered && amount <= wanted) {
+                        offered = amount;
+                        supplier = storage;
+                    }
+                }
+            }
+            long affordable = price.affordable(offered);
+            long moved;
+            if (drainBlock) {
+                if (affordable < limit || !PumpSourceBlock.reserve(world, source, block, transfer)) return 0;
+                moved = limit;
+            } else {
+                long request = Math.min(limit, affordable);
+                if (request == 0) return 0;
+                moved = tank.extract(fluid, request, transfer);
+                if (moved <= 0 || moved > request) return 0;
+            }
+            long paid = price.charge(moved);
+            // A supplier can disagree with its quote (e.g. it shares state with the source).
+            // Abort the whole transfer instead of charging partial FE or delivering unpaid fluid.
+            if (paid > 0 && (supplier == null || supplier.extract(paid, transfer) != paid)) return 0;
+            account(transfer, tick, old, price, old.nextFace, moved, paid);
+            transfer.commit();
+            return moved;
+        } finally {
+            distributing = false;
+        }
+    }
+
+    private void account(TransactionContext tx, long tick, PumpState old, PumpTariff price,
+                         int nextFace, long moved, long paid) {
+        accounting.updateSnapshots(tx);
+        stats = new PumpState(tick, price.remainingCredit(moved, paid), nextFace,
+                (old.tick == tick ? old.moved : 0) + moved, (old.tick == tick ? old.spent : 0) + paid);
     }
 
     private long pump(long offered, TransactionContext tx) {
@@ -127,9 +257,7 @@ final class FluidPump extends BlockEntity {
             long paid = price.charge(moved);
             // A zero receipt tells a caller it delivered no energy. It must not secretly move liquid.
             if (paid == 0) return 0;
-            accounting.updateSnapshots(transfer);
-            stats = new PumpState(tick, price.remainingCredit(moved, paid), nextFace,
-                    (old.tick == tick ? old.moved : 0) + moved, (old.tick == tick ? old.spent : 0) + paid);
+            account(transfer, tick, old, price, nextFace, moved, paid);
             transfer.commit();
             return paid;
         } finally {

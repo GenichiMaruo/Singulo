@@ -52,9 +52,11 @@ world.** The NeoForge project at the repository root is unchanged.
   a vanilla water or lava source. Connect power and put pipes or tanks on
   another face. The pump moves fluid before charging energy; for example,
   moving one bucket in a fresh tick costs 105 FE at the original defaults.
-  A world source moves only if a whole bucket fits. The pump control
-  screen, pull-only outlets, custom tariffs, pipe animations, and
-  opaque/glass inlays are pending.
+  A world source moves only as a whole bucket. Pull-only devices can draw
+  from an open outlet if an adjacent source, such as the front of an SMES,
+  can supply its power. Both fluid and energy roll back if the request is
+  cancelled or underpaid. Pump controls, custom tariffs, pipe animations
+  and opaque/glass inlays are pending.
 - Boost fields, androids, structures, custom rendering effects,
   Rust acceleration, Arsenal and Applied are not part of this test build.
   The generation coefficient follows the default pending the config port.

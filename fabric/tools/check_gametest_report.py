@@ -48,6 +48,9 @@ expected = {
     "pumpsdonotextractonesourcetwice",
     "pipepumpusesexacttankdropletsanddoesnotreturnthem",
     "pumpcannotstarveordinarycableloads",
+    "pulloutletchargesatomicallyandsharespushtariff",
+    "pullworldsourcerequirespaymentandwholebucket",
+    "pullrejectssupplierthatpayslessthanquote",
     "smestickspowerthroughcablesandpump",
     "smescablepumpfeedscoolerandpersistsafterrestart",
 }
