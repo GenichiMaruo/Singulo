@@ -7,7 +7,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import team.reborn.energy.api.EnergyStorage;
 
 public final class ThermoelectricGameTests implements FabricGameTest {
@@ -40,12 +42,14 @@ public final class ThermoelectricGameTests implements FabricGameTest {
                 committed.commit();
             }
             helper.assertTrue(storage.getAmount() == generated - 100, "Committed extraction did not debit energy");
-            var original = (ThermoelectricGenerator) level.getBlockEntity(pos);
+            BlockEntity original = level.getBlockEntity(pos);
+            helper.assertTrue(original instanceof ThermoelectricGenerator, "Missing generator block entity");
             CompoundTag stored = original.saveWithoutMetadata(level.registryAccess());
             var loaded = new ThermoelectricGenerator(pos, level.getBlockState(pos));
-            loaded.loadWithComponents(stored, level.registryAccess());
+            BlockEntity loadedState = loaded;
+            loadedState.loadWithComponents(stored, level.registryAccess());
             helper.assertTrue(loaded.energy().getAmount() == generated - 100, "Save/load changed energy");
-            var again = loaded.saveWithoutMetadata(level.registryAccess());
+            var again = loadedState.saveWithoutMetadata(level.registryAccess());
             helper.assertTrue(stored.getDouble("generation_fraction") == again.getDouble("generation_fraction"),
                     "Save/load changed fractional generation");
             verifyRestartPhase(helper);
@@ -59,9 +63,10 @@ public final class ThermoelectricGameTests implements FabricGameTest {
         var level = helper.getLevel();
         level.getChunkAt(RESTART_PROBE);
         if (phase.equals("seed")) {
-            level.setBlockAndUpdate(RESTART_PROBE, SinguloFabric.GENERATOR.defaultBlockState());
-            var probe = (ThermoelectricGenerator) level.getBlockEntity(RESTART_PROBE);
-            helper.assertTrue(probe != null, "Could not place restart probe");
+            Block generatorBlock = SinguloFabric.GENERATOR;
+            level.setBlockAndUpdate(RESTART_PROBE, generatorBlock.defaultBlockState());
+            BlockEntity probe = level.getBlockEntity(RESTART_PROBE);
+            helper.assertTrue(probe instanceof ThermoelectricGenerator, "Could not place restart probe");
             var tag = new CompoundTag();
             tag.putInt("energy", RESTART_CHARGE);
             tag.putDouble("generation_fraction", 0.25);
@@ -73,7 +78,7 @@ public final class ThermoelectricGameTests implements FabricGameTest {
             helper.assertTrue(probe instanceof ThermoelectricGenerator, "Restart probe missing from the saved world");
             var generator = (ThermoelectricGenerator) probe;
             helper.assertTrue(generator.energy().getAmount() == RESTART_CHARGE, "World restart changed saved charge");
-            var saved = generator.saveWithoutMetadata(level.registryAccess());
+            var saved = probe.saveWithoutMetadata(level.registryAccess());
             helper.assertTrue(saved.getDouble("generation_fraction") == 0.25, "World restart changed fractional charge");
             SinguloFabric.LOGGER.info("Reopened the saved world: restart probe at {} still has {} FE", RESTART_PROBE, RESTART_CHARGE);
         } else {
