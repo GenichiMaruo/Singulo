@@ -169,7 +169,8 @@ final class FluidPipeNetwork {
         for (FluidPipe pipe : pipes.values()) pipe.network = network;
     }
 
-    long insert(BlockPos inlet, @Nullable Direction side, FluidVariant fluid, long amount, TransactionContext tx) {
+    long insert(BlockPos inlet, @Nullable Direction side, @Nullable BlockPos exclude,
+                FluidVariant fluid, long amount, TransactionContext tx) {
         Node origin = nodes.get(inlet);
         if (!valid || routing || origin == null || endpoints.isEmpty()) return 0;
         long now = level.getGameTime() / INTERVAL;
@@ -187,7 +188,7 @@ final class FluidPipeNetwork {
             for (int count = 0; count < endpoints.size() && valid && accepted < limit; count++) {
                 Endpoint target = endpoints.get(next);
                 if (++next == endpoints.size()) next = 0;
-                if (target.face.pos.equals(source) || !level.isLoaded(target.face.pos)
+                if (target.face.pos.equals(source) || target.face.pos.equals(exclude) || !level.isLoaded(target.face.pos)
                         || remaining(target.node.budget) == 0) continue;
                 Storage<FluidVariant> receiver = target.lookup.find(target.face.side);
                 if (receiver == null || !receiver.supportsInsertion() || !valid

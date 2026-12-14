@@ -13,7 +13,7 @@ world.** The NeoForge project at the repository root is unchanged.
 - 20,000 FE buffer, persisted charge and fractional generation, and transactional
   energy output through Team Reborn Energy (bundled). Right-click for its original
   screen with temperatures, generation rate and the charge gauge.
-- Upstream models, textures and five languages. Fifty-six original data-pack recipes
+- Upstream models, textures and five languages. Fifty-seven original data-pack recipes
   span crafting, furnace smelting and kiln/compressor/Peltier processing. Ceramic
   can be made with quartz or flint, and bone meal or limestone powder as
   flux. Recipes use common item tags.
@@ -47,8 +47,14 @@ world.** The NeoForge project at the repository root is unchanged.
   with the original shared five-tick rates and no storage in the pipes.
   Empty cover frames are supported. The copper pipe uses its original
   sixteen-pipe recipe; the three higher tiers are creative-only for now.
-  Pipes do not draw fluid; a compatible source must push it. Singulo's
-  powered pump, fluid-flow animation and opaque/glass inlays are pending.
+  Pipes do not draw fluid; a compatible pump or other device must push it.
+- Craft a fluid pump and place its intake against a Fabric fluid tank or
+  a vanilla water or lava source. Connect power and put pipes or tanks on
+  another face. The pump moves fluid before charging energy; for example,
+  moving one bucket in a fresh tick costs 105 FE at the original defaults.
+  A world source moves only if a whole bucket fits. The pump control
+  screen, pull-only outlets, custom tariffs, pipe animations, and
+  opaque/glass inlays are pending.
 - Boost fields, androids, structures, custom rendering effects,
   Rust acceleration, Arsenal and Applied are not part of this test build.
   The generation coefficient follows the default pending the config port.
@@ -88,6 +94,8 @@ its exact water amount (including a single Fabric droplet). The suite also
 checks real bucket exchange, full tanks and transactional rollback.
 The framed fluid-pipe probe feeds a bucket plus one droplet over a chunk border
 on each run and verifies the original amount is present before the second fill.
+The pump probe runs a real SMES-to-pipe supply chain and checks that the
+cooler gains a bucket for 105 FE both before and after reopening the world.
 For a graphical client check, place a generator between magma and
 blue ice, let it charge, remove the magma, note the charge, save and close the
 world, reopen it, and right-click to read the same charge in the GUI. This additionally checks

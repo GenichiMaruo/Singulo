@@ -43,6 +43,13 @@ expected = {
     "mixedpipetierssharecyclebudgetandrollback",
     "pipebreakandreplacementinvalidateoldroutes",
     "framedpiperoutesacrosschunkboundaryafterrestart",
+    "pumpcraftswithoriginaltagsandexacttariff",
+    "worldsourcerequireswholebucketandrollsback",
+    "pumpsdonotextractonesourcetwice",
+    "pipepumpusesexacttankdropletsanddoesnotreturnthem",
+    "pumpcannotstarveordinarycableloads",
+    "smestickspowerthroughcablesandpump",
+    "smescablepumpfeedscoolerandpersistsafterrestart",
 }
 passed = {
     case.attrib.get("name", "").lower().split(".")[-1]

@@ -13,7 +13,7 @@ block = "thermoelectric_generator"
 machines = (block, "smes_cell", "smes_module", "kiln", "compressor", "peltier_cooler")
 cables = ("copper_wire", "superconducting_cable", "topological_wire", "horizon_bus")
 pipes = ("fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct")
-blocks = (*machines, *cables, *pipes, "cover_frame")
+blocks = (*machines, *cables, *pipes, "cover_frame", "fluid_pump")
 assets = Path("assets/singulo")
 data = Path("data/singulo")
 
@@ -100,7 +100,7 @@ for group, name in (
     ("blasting", "steel_ingot"), ("smelting", "white_ceramic_composite"),
     ("crafting", "copper_wire"), ("crafting", "cover_frame"),
     ("crafting", "limestone_powder"), ("crafting", "unfired_ceramic_from_flint"), ("crafting", "steel_plate_by_hand"),
-    ("crafting", "fluid_pipe"), ("crafting", "peltier_cooler"), ("peltier_cooler", "ice_from_peltier"),
+    ("crafting", "fluid_pipe"), ("crafting", "fluid_pump"), ("crafting", "peltier_cooler"), ("peltier_cooler", "ice_from_peltier"),
     ("crafting", "compressor"), ("crafting", "unfired_phosphor"),
     ("kiln", "zinc_ingot"), ("kiln", "glowstone_dust_from_phosphor"),
     ("crafting", "kiln"), ("crafting", "unfired_teacup"), ("smelting", "android_teacup"),
@@ -128,7 +128,7 @@ for name in dry_compressor:
     copy(path)
 
 write(Path("data/minecraft/tags/block/mineable/pickaxe.json"),
-      {"replace": False, "values": [f"singulo:{name}" for name in machines]})
+      {"replace": False, "values": [f"singulo:{name}" for name in (*machines, "fluid_pump")]})
 for name in blocks:
     copy(data / "loot_table/blocks" / f"{name}.json")
 path = data / "thermal/default.json"

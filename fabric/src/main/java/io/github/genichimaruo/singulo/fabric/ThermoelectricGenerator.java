@@ -117,12 +117,22 @@ public final class ThermoelectricGenerator extends BlockEntity implements Extend
     }
 
     private void push(Level level, BlockPos pos) {
+        java.util.List<EnergyStorage> pumps = null;
         for (Direction face : Direction.values()) {
             if (energy.amount <= 0) return;
             BlockPos neighbor = pos.relative(face);
             if (!level.isLoaded(neighbor)) continue;
             var target = EnergyStorage.SIDED.find(level, neighbor, face.getOpposite());
-            EnergyTransfer.move(energy, target, PUSH_PER_FACE);
+            if (target instanceof FluidPump.PowerInput) {
+                if (pumps == null) pumps = new java.util.ArrayList<>();
+                pumps.add(target);
+            } else {
+                EnergyTransfer.move(energy, target, PUSH_PER_FACE);
+            }
+        }
+        if (pumps != null) for (EnergyStorage pump : pumps) {
+            if (energy.amount <= 0) break;
+            EnergyTransfer.move(energy, pump, PUSH_PER_FACE);
         }
     }
 

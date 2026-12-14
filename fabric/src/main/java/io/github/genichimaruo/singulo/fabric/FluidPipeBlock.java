@@ -158,7 +158,14 @@ public final class FluidPipeBlock extends BaseEntityBlock implements SimpleWater
 
     private static boolean connects(Level level, BlockPos pos, Direction side) {
         BlockPos neighbor = pos.relative(side);
-        return level.isLoaded(neighbor) && (level.getBlockState(neighbor).getBlock() instanceof FluidPipeBlock
-                || FluidStorage.SIDED.find(level, neighbor, side.getOpposite()) != null);
+        if (!level.isLoaded(neighbor)) return false;
+        var state = level.getBlockState(neighbor);
+        if (state.getBlock() instanceof FluidPipeBlock) return true;
+        if (state.getBlock() instanceof FluidPumpBlock) {
+            var entity = level.getBlockEntity(neighbor);
+            return entity instanceof FluidPump pump ? pump.open(side.getOpposite())
+                    : state.getValue(FluidPumpBlock.INTAKE) != side.getOpposite();
+        }
+        return FluidStorage.SIDED.find(level, neighbor, side.getOpposite()) != null;
     }
 }

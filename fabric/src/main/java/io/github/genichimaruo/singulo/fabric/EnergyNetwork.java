@@ -418,9 +418,15 @@ public final class EnergyNetwork {
                     .thenComparingLong(e -> e.pos.asLong()).thenComparingInt(e -> e.side.ordinal()));
             return List.copyOf(ordered);
         });
+        List<Endpoint> pumps = null;
         for (Endpoint target : targets) {
             if (target.pos.equals(caller.pos)) continue;
             EnergyStorage receiver = capability(target);
+            if (receiver instanceof FluidPump.PowerInput) {
+                if (pumps == null) pumps = new ArrayList<>();
+                pumps.add(target);
+                continue;
+            }
             if (receiver == null || !receiver.supportsInsertion() || receiverLeft(s,target,receiver,tx) <= 0) continue;
             List<Candidate> candidates = preferences.computeIfAbsent(target,t -> {
                 List<Candidate> choices = new ArrayList<>();
@@ -448,6 +454,14 @@ public final class EnergyNetwork {
                         sourceLeft(s,candidate.endpoint,supplier,0,tx),tx,false);
             }
         }
+        // An active pump can accept surplus, but must not starve ordinary machines.
+        if (pumps != null) for (Endpoint target : pumps) {
+            if (callerLeft <= 0) break;
+            if (!(capability(target) instanceof FluidPump.PowerInput pump)) continue;
+            long paid = transfer(s,caller,callerCap,target,pump,path(node,target.node),callerLeft,tx,true);
+            callerLeft -= paid;
+            callerPaid += paid;
+        }
         return callerPaid;
     }
 
@@ -469,7 +483,9 @@ public final class EnergyNetwork {
                           Path path, long offer, TransactionContext tx, boolean offered) {
         long budget = Math.min(offer,available(s,path));
         if (budget <= 0 || path.efficiency <= 0) return 0;
-        long wanted = Math.min(receiverLeft(s,target,receiver,tx),delivered(budget,path.efficiency));
+        long delivered = delivered(budget,path.efficiency);
+        long wanted = receiver instanceof FluidPump.PowerInput ? delivered
+                : Math.min(receiverLeft(s,target,receiver,tx),delivered);
         if (wanted <= 0) return 0;
         // Both the receiver and any closer supplier are part of the caller's transaction.
         // For an offered transfer, the caller debits exactly the amount returned by insert.

@@ -94,6 +94,12 @@ public final class SinguloFabric implements ModInitializer {
             id("fluid_pipe"), FabricBlockEntityTypeBuilder.create(
                     FluidPipe::new, FLUID_PIPE, VACUUM_JACKETED_PIPE, SUPERFLUID_CONDUIT, HORIZON_DUCT).build());
 
+    public static final FluidPumpBlock FLUID_PUMP = Registry.register(BuiltInRegistries.BLOCK, id("fluid_pump"),
+            new FluidPumpBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
+                    .strength(3.5F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion()));
+    public static final BlockEntityType<FluidPump> FLUID_PUMP_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            id("fluid_pump"), FabricBlockEntityTypeBuilder.create(FluidPump::new, FLUID_PUMP).build());
+
     private static FluidPipeBlock registerPipe(String name, long rate, PipeProfile profile, SoundType sound) {
         return Registry.register(BuiltInRegistries.BLOCK, id(name), new FluidPipeBlock(cableProperties(sound), rate, profile));
     }
@@ -133,7 +139,7 @@ public final class SinguloFabric implements ModInitializer {
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_cell"), new BlockItem(SMES_CELL, new Item.Properties())));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_module"), new BlockItem(SMES_MODULE, new Item.Properties())));
         for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
-                FLUID_PIPE, VACUUM_JACKETED_PIPE, SUPERFLUID_CONDUIT, HORIZON_DUCT)) {
+                FLUID_PIPE, VACUUM_JACKETED_PIPE, SUPERFLUID_CONDUIT, HORIZON_DUCT, FLUID_PUMP)) {
             var key = BuiltInRegistries.BLOCK.getKey(block);
             items.add(Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties())));
         }
@@ -163,10 +169,11 @@ public final class SinguloFabric implements ModInitializer {
                 MACHINE_ENTITY);
         FluidStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : machine.waterInput(), MACHINE_ENTITY);
         FluidStorage.SIDED.registerForBlockEntity(FluidPipe::inlet, FLUID_PIPE_ENTITY);
+        EnergyStorage.SIDED.registerForBlockEntity((pump, side) -> pump.energy(), FLUID_PUMP_ENTITY);
         ConduitChunkLifecycle.register();
         ConduitFrame.register();
         ServerTickEvents.END_SERVER_TICK.register(EnergyNetwork::onServerTick);
         ServerWorldEvents.UNLOAD.register(EnergyNetwork::onLevelUnload);
-        LOGGER.info("Singulo Fabric experiment: thermoelectric generation, SMES storage, cable and fluid pipe transport, kiln, compressor and Peltier cooler processing. Use a fresh test world.");
+        LOGGER.info("Singulo Fabric experiment: thermoelectric generation, SMES storage, cables, fluid pipes and pumps, kiln, compressor and Peltier cooler processing. Use a fresh test world.");
     }
 }

@@ -22,7 +22,9 @@ final class FluidPipe extends BlockEntity {
         super(SinguloFabric.FLUID_PIPE_ENTITY, pos, state);
     }
 
-    Storage<FluidVariant> inlet(@Nullable Direction side) {
+    Storage<FluidVariant> inlet(@Nullable Direction side) { return inlet(side, null); }
+
+    Storage<FluidVariant> inlet(@Nullable Direction side, @Nullable BlockPos exclude) {
         return new Storage<>() {
             @Override public long insert(FluidVariant resource, long max, TransactionContext tx) {
                 if (!(level instanceof ServerLevel world) || isRemoved() || resource.isBlank() || max <= 0
@@ -32,7 +34,7 @@ final class FluidPipe extends BlockEntity {
                     if (network != null && !network.hasNode(worldPosition)) invalidateNetwork();
                 }
                 if (network == null) FluidPipeNetwork.build(world, FluidPipe.this);
-                return network == null ? 0 : network.insert(worldPosition, side, resource, max, tx);
+                return network == null ? 0 : network.insert(worldPosition, side, exclude, resource, max, tx);
             }
 
             @Override public Iterator<StorageView<FluidVariant>> iterator() { return Collections.emptyIterator(); }
