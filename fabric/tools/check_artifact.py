@@ -32,7 +32,7 @@ with zipfile.ZipFile(path) as jar:
         for target in mod["entrypoints"][kind]:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
     count = sum(name.startswith("data/singulo/recipe/") and name.endswith(".json") for name in names)
-    require(count == 10, f"Expected ten working recipes in the artifact, found {count}")
+    require(count == 13, f"Expected thirteen working recipes in the artifact, found {count}")
     require(all(f"assets/singulo/lang/{locale}.json" in names for locale in
                 ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw")), "Missing locale")
     for machine in ("thermoelectric_generator", "smes_cell", "smes_module", "copper_wire",

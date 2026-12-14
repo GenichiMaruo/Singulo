@@ -8,6 +8,7 @@ expected = {
     "generatesandpreservescharge",
     "onesourceisnotenough",
     "completecraftingchainisregistered",
+    "originalceramicandsteelrecipecraftwithtags",
     "thermoelectricchargessmes",
     "smessidesandbudgetaretransactional",
     "smeschargesitemandkeepssidedslots",

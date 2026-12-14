@@ -13,9 +13,10 @@ world.** The NeoForge project at the repository root is unchanged.
 - 20,000 FE buffer, persisted charge and fractional generation, and transactional
   energy output through Team Reborn Energy (bundled). Right-click for its original
   screen with temperatures, generation rate and the charge gauge.
-- Upstream models, textures and five languages. Ten data-pack recipes
-  cover the generator, its components, copper wire, and cover frames.
-  The first slice accepts vanilla ingredients where the original accepts tags.
+- Upstream models, textures and five languages. Thirteen original data-pack recipes
+  cover the generator, its components, copper wire, cover frames, and the
+  hand-crafted steel plate. Ceramic can be made with either quartz or flint,
+  using bone meal or limestone powder as flux. Recipes use common item tags.
 - SMES cell (10 MFE) and SMES module (2 GFE), directional energy storage and
   charge slots for Fabric energy items. Their original screens are reused.
   The SMES crafting chain is still pending; these blocks are creative-only

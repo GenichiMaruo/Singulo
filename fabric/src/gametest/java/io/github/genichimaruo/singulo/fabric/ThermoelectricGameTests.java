@@ -4,9 +4,14 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -106,9 +111,53 @@ public final class ThermoelectricGameTests implements FabricGameTest {
         for (var name : new String[] {"crafting/thermoelectric_generator", "crafting/thermocouple_module",
                 "crafting/basic_frame", "crafting/basic_circuit", "crafting/steel_blend",
                 "crafting/unfired_ceramic", "blasting/steel_ingot", "smelting/white_ceramic_composite",
-                "crafting/copper_wire", "crafting/cover_frame"}) {
+                "crafting/copper_wire", "crafting/cover_frame", "crafting/limestone_powder",
+                "crafting/unfired_ceramic_from_flint", "crafting/steel_plate_by_hand"}) {
             helper.assertTrue(recipes.byKey(SinguloFabric.id(name)).isPresent(), "Missing recipe " + name);
         }
         helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void originalCeramicAndSteelRecipeCraftWithTags(GameTestHelper helper) {
+        for (var limestone : new net.minecraft.world.item.Item[] {Items.CALCITE, Items.DRIPSTONE_BLOCK}) {
+            var powder = craft(helper, "limestone_powder", 1, 1, new ItemStack(limestone));
+            requireStack(helper, powder, "limestone_powder", 1);
+            var ceramic = craft(helper, "unfired_ceramic_from_flint", 3, 2,
+                    new ItemStack(Items.CLAY_BALL), new ItemStack(Items.CLAY_BALL),
+                    new ItemStack(Items.FLINT), new ItemStack(Items.FLINT), powder,
+                    new ItemStack(Items.RED_SAND));
+            requireStack(helper, ceramic, "unfired_ceramic", 2);
+        }
+        var quartz = craft(helper, "unfired_ceramic", 3, 2, new ItemStack(Items.CLAY_BALL),
+                new ItemStack(Items.CLAY_BALL), new ItemStack(Items.QUARTZ),
+                new ItemStack(Items.BONE_MEAL), new ItemStack(Items.SAND), ItemStack.EMPTY);
+        requireStack(helper, quartz, "unfired_ceramic", 2);
+        var steel = BuiltInRegistries.ITEM.get(SinguloFabric.id("steel_ingot"));
+        requireStack(helper, craft(helper, "steel_plate_by_hand", 2, 1,
+                new ItemStack(steel), new ItemStack(steel)), "steel_plate", 1);
+        requireStack(helper, craft(helper, "steel_blend", 3, 1, new ItemStack(Items.IRON_INGOT),
+                new ItemStack(Items.COAL), new ItemStack(Items.COAL)), "steel_blend", 1);
+        var level = helper.getLevel();
+        var unqualified = (CraftingRecipe) level.getRecipeManager().byKey(SinguloFabric.id("crafting/steel_plate_by_hand"))
+                .orElseThrow().value();
+        helper.assertTrue(!unqualified.matches(CraftingInput.of(2, 1,
+                java.util.List.of(new ItemStack(Items.IRON_INGOT), new ItemStack(steel))), level),
+                "Iron must not be accepted in the steel plate recipe");
+        helper.succeed();
+    }
+
+    private static ItemStack craft(GameTestHelper helper, String recipeId, int width, int height, ItemStack... items) {
+        var level = helper.getLevel();
+        var recipe = (CraftingRecipe) level.getRecipeManager().byKey(SinguloFabric.id("crafting/" + recipeId))
+                .orElseThrow().value();
+        var input = CraftingInput.of(width, height, java.util.List.of(items));
+        helper.assertTrue(recipe.matches(input, level), "Ingredients did not match " + recipeId);
+        return recipe.assemble(input, level.registryAccess());
+    }
+
+    private static void requireStack(GameTestHelper helper, ItemStack result, String path, int count) {
+        helper.assertTrue(result.is(BuiltInRegistries.ITEM.get(SinguloFabric.id(path))) && result.getCount() == count,
+                "Expected " + count + " " + path + ", got " + result);
     }
 }

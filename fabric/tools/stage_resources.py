@@ -6,7 +6,7 @@ from pathlib import Path
 source = Path(sys.argv[1]).resolve()
 target = Path(sys.argv[2]).resolve()
 items = ("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
-         "unfired_ceramic", "steel_ingot", "steel_blend")
+         "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate")
 block = "thermoelectric_generator"
 machines = (block, "smes_cell", "smes_module")
 cables = ("copper_wire", "superconducting_cable", "topological_wire", "horizon_bus")
@@ -82,34 +82,31 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     write(filename, {key: value for key, value in read(filename).items()
                      if key in names or key.startswith(("gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge."))})
 
-# Preserve the upstream recipe shapes and chaining. Substitute vanilla inputs for
-# common tags in this isolated prototype, and keep only obtainable flux/carbon.
-vanilla = {"c:ingots/iron": "minecraft:iron_ingot", "c:ingots/copper": "minecraft:copper_ingot",
-           "c:dusts/redstone": "minecraft:redstone", "c:gems/quartz": "minecraft:quartz",
-           "singulo:carbon": "minecraft:coal", "singulo:ceramic_flux": "minecraft:bone_meal",
-           "c:sands": "#minecraft:sand", "c:ingots/steel": "singulo:steel_ingot"}
-
-
-def replace_ingredients(value):
-    if isinstance(value, dict):
-        tag = value.get("tag")
-        if tag in vanilla:
-            ingredient = vanilla[tag]
-            return {"tag": ingredient[1:]} if ingredient.startswith("#") else {"item": ingredient}
-        return {k: replace_ingredients(v) for k, v in value.items()}
-    if isinstance(value, list):
-        return [replace_ingredients(v) for v in value]
-    return value
-
+# Fabric API already supplies the common iron, copper, redstone, quartz and
+# sand tags. Preserve upstream recipes byte-for-byte, and stage their Singulo
+# tags alongside them. Keep the upcoming carbon-dust ingredient optional until
+# its compressor recipe and item are actually registered.
+for tag in ("limestone", "ceramic_flux"):
+    copy(data / "tags/item" / f"{tag}.json")
+path = data / "tags/item/carbon.json"
+carbon = read(path)
+carbon["values"] = [
+    {"id": value, "required": False} if value == "singulo:carbon_dust" else value
+    for value in carbon["values"]
+]
+write(path, carbon)
+for tag in ("ingots/steel", "plates/steel"):
+    copy(Path("data/c/tags/item") / f"{tag}.json")
 
 for group, name in (
     ("crafting", block), ("crafting", "thermocouple_module"), ("crafting", "basic_frame"),
     ("crafting", "basic_circuit"), ("crafting", "steel_blend"), ("crafting", "unfired_ceramic"),
     ("blasting", "steel_ingot"), ("smelting", "white_ceramic_composite"),
     ("crafting", "copper_wire"), ("crafting", "cover_frame"),
+    ("crafting", "limestone_powder"), ("crafting", "unfired_ceramic_from_flint"), ("crafting", "steel_plate_by_hand"),
 ):
     path = data / "recipe" / group / f"{name}.json"
-    write(path, replace_ingredients(read(path)))
+    copy(path)
 
 write(Path("data/minecraft/tags/block/mineable/pickaxe.json"),
       {"replace": False, "values": [f"singulo:{name}" for name in machines]})

@@ -101,7 +101,7 @@ public final class SinguloFabric implements ModInitializer {
             items.add(Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties())));
         }
         for (String item : List.of("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
-                "unfired_ceramic", "steel_ingot", "steel_blend")) {
+                "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate")) {
             items.add(Registry.register(BuiltInRegistries.ITEM, id(item), new Item(new Item.Properties())));
         }
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id("singulo"), FabricItemGroup.builder()
