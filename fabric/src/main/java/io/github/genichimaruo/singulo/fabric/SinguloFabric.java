@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityT
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.inventory.MenuType;
@@ -56,18 +57,19 @@ public final class SinguloFabric implements ModInitializer {
     public static final MenuType<SmesMenu> SMES_MENU = Registry.register(BuiltInRegistries.MENU, id("smes"),
             new ExtendedScreenHandlerType<>(SmesMenu::client, BlockPos.STREAM_CODEC));
 
-    public static final Block KILN = registerDryMachine(DryStation.KILN);
-    public static final Block COMPRESSOR = registerDryMachine(DryStation.COMPRESSOR);
-    public static final BlockEntityType<DryMachine> MACHINE_ENTITY = Registry.register(
+    public static final Block KILN = registerProcessingMachine(ProcessingStation.KILN);
+    public static final Block COMPRESSOR = registerProcessingMachine(ProcessingStation.COMPRESSOR);
+    public static final Block PELTIER_COOLER = registerProcessingMachine(ProcessingStation.PELTIER_COOLER);
+    public static final BlockEntityType<ProcessingMachine> MACHINE_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE, id("machine"),
-            FabricBlockEntityTypeBuilder.create(DryMachine::new, KILN, COMPRESSOR).build());
-    public static final MenuType<DryMachineMenu> MACHINE_MENU = Registry.register(BuiltInRegistries.MENU, id("machine"),
-            new ExtendedScreenHandlerType<>(DryMachineMenu::client, DryMachineMenu.Opening.STREAM_CODEC));
-    static final RecipeType<DryMachineRecipe> MACHINE_RECIPE = Registry.register(BuiltInRegistries.RECIPE_TYPE, id("machine"), new RecipeType<DryMachineRecipe>() {
+            FabricBlockEntityTypeBuilder.create(ProcessingMachine::new, KILN, COMPRESSOR, PELTIER_COOLER).build());
+    public static final MenuType<ProcessingMachineMenu> MACHINE_MENU = Registry.register(BuiltInRegistries.MENU, id("machine"),
+            new ExtendedScreenHandlerType<>(ProcessingMachineMenu::client, ProcessingMachineMenu.Opening.STREAM_CODEC));
+    static final RecipeType<ProcessingMachineRecipe> MACHINE_RECIPE = Registry.register(BuiltInRegistries.RECIPE_TYPE, id("machine"), new RecipeType<ProcessingMachineRecipe>() {
                 @Override public String toString() { return "singulo:machine"; }
             });
-    static final DryMachineRecipe.Serializer MACHINE_SERIALIZER = Registry.register(BuiltInRegistries.RECIPE_SERIALIZER,
-            id("machine"), new DryMachineRecipe.Serializer());
+    static final ProcessingMachineRecipe.Serializer MACHINE_SERIALIZER = Registry.register(BuiltInRegistries.RECIPE_SERIALIZER,
+            id("machine"), new ProcessingMachineRecipe.Serializer());
 
     public static final CableBlock COPPER_WIRE = registerCable("copper_wire", 2_000L, 0.001, CableProfile.COPPER, SoundType.COPPER);
     public static final CableBlock SUPERCONDUCTING_CABLE = registerCable("superconducting_cable", 1_000_000L, 0,
@@ -83,11 +85,11 @@ public final class SinguloFabric implements ModInitializer {
             BuiltInRegistries.BLOCK_ENTITY_TYPE, id("cable"), FabricBlockEntityTypeBuilder.create(
                     CableBlockEntity::new, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS).build());
 
-    private static Block registerDryMachine(DryStation station) {
+    private static Block registerProcessingMachine(ProcessingStation station) {
         return Registry.register(BuiltInRegistries.BLOCK, id(station.getSerializedName()),
-                new DryMachineBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
+                new ProcessingMachineBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
                         .strength(3.5F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.METAL)
-                        .lightLevel(state -> state.getValue(DryMachineBlock.LIT) ? 7 : 0), station));
+                        .lightLevel(state -> state.getValue(ProcessingMachineBlock.LIT) ? 7 : 0), station));
     }
 
     private static CableBlock registerCable(String name, long rate, double loss, CableProfile profile, SoundType sound) {
@@ -117,7 +119,7 @@ public final class SinguloFabric implements ModInitializer {
         List<Item> items = new ArrayList<>();
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_cell"), new BlockItem(SMES_CELL, new Item.Properties())));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_module"), new BlockItem(SMES_MODULE, new Item.Properties())));
-        for (Block block : List.of(KILN, COMPRESSOR, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME)) {
+        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME)) {
             var key = BuiltInRegistries.BLOCK.getKey(block);
             items.add(Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties())));
         }
@@ -145,10 +147,11 @@ public final class SinguloFabric implements ModInitializer {
         EnergyStorage.SIDED.registerForBlockEntity((machine, side) -> machine.energy(), MACHINE_ENTITY);
         ItemStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : InventoryStorage.of(machine.inventory(), side),
                 MACHINE_ENTITY);
+        FluidStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : machine.waterInput(), MACHINE_ENTITY);
         CableChunkLifecycle.register();
         ConduitFrame.register();
         ServerTickEvents.END_SERVER_TICK.register(EnergyNetwork::onServerTick);
         ServerWorldEvents.UNLOAD.register(EnergyNetwork::onLevelUnload);
-        LOGGER.info("Singulo Fabric experiment: thermoelectric generation, SMES storage, cable transport and dry kiln/compressor processing. Use a fresh test world.");
+        LOGGER.info("Singulo Fabric experiment: thermoelectric generation, SMES storage, cable transport and kiln, compressor and Peltier cooler processing. Use a fresh test world.");
     }
 }

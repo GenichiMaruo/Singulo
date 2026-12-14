@@ -12,23 +12,23 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-public final class DryMachineMenu extends AbstractContainerMenu {
+public final class ProcessingMachineMenu extends AbstractContainerMenu {
     public static final int WIDTH = 176, HEIGHT = 176;
-    public static final int ENERGY = 0, PROGRESS = 1, DURATION = 2, STATUS = 3, COUNT = 4;
-    public static final int CAPACITY = DryMachine.CAPACITY;
+    public static final int ENERGY = 0, PROGRESS = 1, DURATION = 2, STATUS = 3, WATER_MB = 4, COUNT = 5;
+    public static final int CAPACITY = ProcessingMachine.CAPACITY;
     private final BlockPos pos;
-    private final DryMachine source;
-    private final DryStation station;
+    private final ProcessingMachine source;
+    private final ProcessingStation station;
     private final SyncedInts data;
 
-    record Opening(BlockPos pos, DryStation station) {
+    record Opening(BlockPos pos, ProcessingStation station) {
         static final StreamCodec<RegistryFriendlyByteBuf, Opening> STREAM_CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, Opening::pos,
-                ByteBufCodecs.STRING_UTF8.map(DryStation::fromId, DryStation::getSerializedName), Opening::station,
+                ByteBufCodecs.STRING_UTF8.map(ProcessingStation::fromId, ProcessingStation::getSerializedName), Opening::station,
                 Opening::new);
     }
 
-    DryMachineMenu(int id, Inventory inventory, BlockPos pos, DryStation station, DryMachine source, DryMachine.Slots items, SyncedInts data) {
+    ProcessingMachineMenu(int id, Inventory inventory, BlockPos pos, ProcessingStation station, ProcessingMachine source, ProcessingMachine.Slots items, SyncedInts data) {
         super(SinguloFabric.MACHINE_MENU, id);
         this.pos = pos.immutable();
         this.source = source;
@@ -50,18 +50,20 @@ public final class DryMachineMenu extends AbstractContainerMenu {
         }
     }
 
-    static DryMachineMenu client(int id, Inventory inventory, Opening opening) {
-        return new DryMachineMenu(id, inventory, opening.pos(), opening.station(), null,
-                new DryMachine.Slots(opening.station(), null), SyncedInts.client(COUNT));
+    static ProcessingMachineMenu client(int id, Inventory inventory, Opening opening) {
+        return new ProcessingMachineMenu(id, inventory, opening.pos(), opening.station(), null,
+                new ProcessingMachine.Slots(opening.station(), null), SyncedInts.client(COUNT));
     }
 
+    public boolean hasWaterTank() { return station.hasWaterTank(); }
+    public int waterCapacityMb() { return ProcessingMachine.WATER_CAPACITY_MB; }
     public int outputSlot() { return station.outputSlot(); }
     public int value(int i) { return data.getInt(i); }
     public String statusKey() {
         return "gui.singulo.status." + switch (value(STATUS)) {
-            case DryMachine.RUNNING -> "running";
-            case DryMachine.OUTPUT_FULL -> "output_full";
-            case DryMachine.NO_POWER -> "no_power";
+            case ProcessingMachine.RUNNING -> "running";
+            case ProcessingMachine.OUTPUT_FULL -> "output_full";
+            case ProcessingMachine.NO_POWER -> "no_power";
             default -> "idle";
         };
     }
@@ -73,7 +75,7 @@ public final class DryMachineMenu extends AbstractContainerMenu {
         ItemStack stack = slot.getItem(), copy = stack.copy();
         int machineSlots = station.slots();
         boolean moved = index < machineSlots ? moveItemStackTo(stack, machineSlots, slots.size(), true)
-                : moveItemStackTo(stack, 0, outputSlot(), false);
+                : outputSlot() > 0 && moveItemStackTo(stack, 0, outputSlot(), false);
         if (!moved) return ItemStack.EMPTY;
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
         else slot.setChanged();

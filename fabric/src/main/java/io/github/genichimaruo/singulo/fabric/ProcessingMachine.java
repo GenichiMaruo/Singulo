@@ -8,6 +8,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.fluid.base.SingleFluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 import net.minecraft.core.BlockPos;
@@ -31,18 +35,22 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 import team.reborn.energy.api.EnergyStorage;
 
-/** Server-owned dry processing and Fabric energy/item ports. Fluids and upgrades are separate slices. */
-final class DryMachine extends BlockEntity implements ExtendedScreenHandlerFactory<DryMachineMenu.Opening> {
+/** Server-owned processing and default Fabric energy, item and water input ports. */
+final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandlerFactory<ProcessingMachineMenu.Opening> {
     static final int CAPACITY = 20_000, RECEIVE_RATE = 2_000;
+    static final int WATER_CAPACITY_MB = 8_000;
+    private static final long WATER_CAPACITY = 8 * FluidConstants.BUCKET;
+    private static final FluidVariant WATER = FluidVariant.of(Fluids.WATER);
     static final int IDLE = 0, RUNNING = 1, NO_POWER = 2, OUTPUT_FULL = 3;
 
-    private record Index(Object snapshot, Map<DryStation, List<RecipeHolder<DryMachineRecipe>>> recipes) {}
+    private record Index(Object snapshot, Map<ProcessingStation, List<RecipeHolder<ProcessingMachineRecipe>>> recipes) {}
     private static final WeakHashMap<RecipeManager, Index> INDEX = new WeakHashMap<>();
-    private static final Comparator<RecipeHolder<DryMachineRecipe>> ORDER = Comparator
-            .comparingInt((RecipeHolder<DryMachineRecipe> holder) -> holder.value().priority()).reversed()
-            .thenComparing(Comparator.comparingInt((RecipeHolder<DryMachineRecipe> holder) ->
+    private static final Comparator<RecipeHolder<ProcessingMachineRecipe>> ORDER = Comparator
+            .comparingInt((RecipeHolder<ProcessingMachineRecipe> holder) -> holder.value().priority()).reversed()
+            .thenComparing(Comparator.comparingInt((RecipeHolder<ProcessingMachineRecipe> holder) ->
                     holder.value().ingredients().size()).reversed())
             .thenComparing(RecipeHolder::id);
 
@@ -52,8 +60,8 @@ final class DryMachine extends BlockEntity implements ExtendedScreenHandlerFacto
         Index prior = INDEX.get(manager);
         if (prior != null && prior.snapshot() == snapshot) return prior;
         var available = manager.getAllRecipesFor(SinguloFabric.MACHINE_RECIPE);
-        var stations = new EnumMap<DryStation, List<RecipeHolder<DryMachineRecipe>>>(DryStation.class);
-        for (DryStation station : DryStation.values()) {
+        var stations = new EnumMap<ProcessingStation, List<RecipeHolder<ProcessingMachineRecipe>>>(ProcessingStation.class);
+        for (ProcessingStation station : ProcessingStation.values()) {
             stations.put(station, available.stream()
                     .filter(holder -> holder.value().station().equals(station.getSerializedName())
                             && holder.value().stage() <= station.stage())
@@ -64,34 +72,38 @@ final class DryMachine extends BlockEntity implements ExtendedScreenHandlerFacto
         return current;
     }
 
-    private final DryStation station;
+    private final ProcessingStation station;
     private final Slots slots;
+    private final WaterTank water;
     private final Port port = new Port();
     private int stored, received, progress, state = IDLE;
     private long receiptTick = Long.MIN_VALUE;
     private ResourceLocation recipeId;
     private boolean dirty = true;
     private Index lastIndex;
-    private RecipeHolder<DryMachineRecipe> active;
+    private RecipeHolder<ProcessingMachineRecipe> active;
     private int[] consumed;
     private ItemStack result = ItemStack.EMPTY;
 
-    DryMachine(BlockPos pos, BlockState state) {
+    ProcessingMachine(BlockPos pos, BlockState state) {
         super(SinguloFabric.MACHINE_ENTITY, pos, state);
-        station = ((DryMachineBlock) state.getBlock()).station();
+        station = ((ProcessingMachineBlock) state.getBlock()).station();
         slots = new Slots(station, this);
+        water = station.hasWaterTank() ? new WaterTank() : null;
     }
 
-    static void tick(Level level, BlockPos pos, BlockState state, DryMachine machine) {
+    static void tick(Level level, BlockPos pos, BlockState state, ProcessingMachine machine) {
         machine.process(index(level));
         boolean lit = machine.state == RUNNING;
-        if (state.getValue(DryMachineBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(DryMachineBlock.LIT, lit), Block.UPDATE_ALL);
+        if (state.getValue(ProcessingMachineBlock.LIT) != lit) {
+            level.setBlock(pos, state.setValue(ProcessingMachineBlock.LIT, lit), Block.UPDATE_ALL);
         }
     }
 
     EnergyStorage energy() { return port; }
     Slots inventory() { return slots; }
+    SingleFluidStorage waterInput() { return water; }
+    private long waterAmount() { return water == null ? 0 : water.getAmount(); }
     int outputSlot() { return station.outputSlot(); }
     int progress() { return progress; }
     int state() { return state; }
@@ -111,10 +123,20 @@ final class DryMachine extends BlockEntity implements ExtendedScreenHandlerFacto
             state = OUTPUT_FULL;
             return;
         }
-        DryMachineRecipe recipe = active.value();
+        ProcessingMachineRecipe recipe = active.value();
         if (stored < recipe.energy()) {
             state = NO_POWER;
             return;
+        }
+        if (progress + 1 >= recipe.time() && recipe.waterRequired() > 0) {
+            try (Transaction tx = Transaction.openOuter()) {
+                if (water == null || !water.consume(recipe.waterRequired(), tx)) {
+                    dirty = true;
+                    state = IDLE;
+                    return;
+                }
+                tx.commit();
+            }
         }
         state = RUNNING;
         stored -= recipe.energy();
@@ -132,10 +154,10 @@ final class DryMachine extends BlockEntity implements ExtendedScreenHandlerFacto
         setChanged();
     }
 
-    private void select(List<RecipeHolder<DryMachineRecipe>> recipes) {
+    private void select(List<RecipeHolder<ProcessingMachineRecipe>> recipes) {
         var inputs = new ArrayList<ItemStack>(outputSlot());
         for (int i = 0; i < outputSlot(); i++) inputs.add(slots.getItem(i));
-        var input = new DryMachineRecipe.Input(inputs);
+        var input = new ProcessingMachineRecipe.Input(inputs, waterAmount());
         active = null;
         for (var candidate : recipes) {
             var plan = candidate.value().plan(input);
@@ -172,6 +194,7 @@ final class DryMachine extends BlockEntity implements ExtendedScreenHandlerFacto
         tag.put("items", ContainerHelper.saveAllItems(new CompoundTag(), stacks, registries));
         tag.putIntArray("slot_layout", new int[]{outputSlot(), 1});
         tag.putInt("energy", stored);
+        if (water != null) tag.putLong("water_droplets", waterAmount());
         tag.putInt("progress", progress);
         if (recipeId != null) tag.putString("recipe", recipeId.toString());
     }
@@ -182,6 +205,10 @@ final class DryMachine extends BlockEntity implements ExtendedScreenHandlerFacto
         ContainerHelper.loadAllItems(tag.getCompound("items"), stacks, registries);
         for (int i = 0; i < station.slots(); i++) slots.setItem(i, stacks.get(i));
         stored = Math.clamp(tag.getInt("energy"), 0, CAPACITY);
+        if (water != null) {
+            water.amount = Math.clamp(tag.getLong("water_droplets"), 0, WATER_CAPACITY);
+            water.variant = water.amount == 0 ? FluidVariant.blank() : WATER;
+        }
         progress = Math.max(0, tag.getInt("progress"));
         recipeId = tag.contains("recipe") ? ResourceLocation.tryParse(tag.getString("recipe")) : null;
         received = 0;
@@ -192,17 +219,39 @@ final class DryMachine extends BlockEntity implements ExtendedScreenHandlerFacto
     }
 
     @Override public Component getDisplayName() { return getBlockState().getBlock().getName(); }
-    @Override public DryMachineMenu.Opening getScreenOpeningData(ServerPlayer player) {
-        return new DryMachineMenu.Opening(worldPosition, station);
+    @Override public ProcessingMachineMenu.Opening getScreenOpeningData(ServerPlayer player) {
+        return new ProcessingMachineMenu.Opening(worldPosition, station);
     }
     @Override public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return new DryMachineMenu(id, playerInventory, worldPosition, station, this, slots, SyncedInts.server(DryMachineMenu.COUNT, i -> switch (i) {
-            case DryMachineMenu.ENERGY -> stored;
-            case DryMachineMenu.PROGRESS -> progress;
-            case DryMachineMenu.DURATION -> active == null ? 0 : active.value().time();
-            case DryMachineMenu.STATUS -> state;
+        return new ProcessingMachineMenu(id, playerInventory, worldPosition, station, this, slots, SyncedInts.server(ProcessingMachineMenu.COUNT, i -> switch (i) {
+            case ProcessingMachineMenu.ENERGY -> stored;
+            case ProcessingMachineMenu.PROGRESS -> progress;
+            case ProcessingMachineMenu.DURATION -> active == null ? 0 : active.value().time();
+            case ProcessingMachineMenu.STATUS -> state;
+            case ProcessingMachineMenu.WATER_MB -> (int) (waterAmount() / (FluidConstants.BUCKET / 1_000));
             default -> 0;
         }));
+    }
+
+    /** Input-only to pipes, buckets and storage views. Internal use participates in the same snapshot protocol. */
+    private final class WaterTank extends SingleFluidStorage {
+        @Override protected long getCapacity(FluidVariant variant) { return WATER_CAPACITY; }
+        @Override protected boolean canInsert(FluidVariant variant) { return WATER.equals(variant); }
+        @Override protected boolean canExtract(FluidVariant variant) { return false; }
+        @Override public boolean supportsExtraction() { return false; }
+
+        boolean consume(long required, TransactionContext tx) {
+            if (required > amount || !WATER.equals(variant)) return false;
+            updateSnapshots(tx);
+            amount -= required;
+            if (amount == 0) variant = FluidVariant.blank();
+            return true;
+        }
+
+        @Override protected void onFinalCommit() {
+            dirty = true;
+            setChanged();
+        }
     }
 
     private record Snapshot(int stored, int received, long tick) {}
@@ -232,10 +281,10 @@ final class DryMachine extends BlockEntity implements ExtendedScreenHandlerFacto
     }
 
     static final class Slots extends SimpleContainer implements WorldlyContainer {
-        private final DryMachine owner;
+        private final ProcessingMachine owner;
         private final int output;
         private final int[] sided;
-        Slots(DryStation station, DryMachine owner) {
+        Slots(ProcessingStation station, ProcessingMachine owner) {
             super(station.slots());
             this.owner = owner;
             this.output = station.outputSlot();

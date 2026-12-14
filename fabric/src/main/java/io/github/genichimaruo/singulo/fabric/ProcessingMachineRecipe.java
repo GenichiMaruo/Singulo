@@ -9,6 +9,7 @@ import com.mojang.serialization.RecordBuilder;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.genichimaruo.singulo.recipe.PortRecipeNumbers;
 import java.util.List;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.core.HolderLookup;
@@ -24,23 +25,42 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
-/** The dry, consumed-item subset of the upstream singulo:machine format. */
-record DryMachineRecipe(String station, int stage, int time, int energy, List<Part> ingredients,
-                        ItemStack result, int priority) implements Recipe<DryMachineRecipe.Input> {
-    private static final MapCodec<DryMachineRecipe> CODEC = onlyFields(RecordCodecBuilder.<DryMachineRecipe>mapCodec(i -> i.group(
-            Codec.STRING.fieldOf("station").forGetter(DryMachineRecipe::station),
-            PortRecipeNumbers.POSITIVE.optionalFieldOf("stage", 1).forGetter(DryMachineRecipe::stage),
-            PortRecipeNumbers.POSITIVE.fieldOf("time").forGetter(DryMachineRecipe::time),
-            PortRecipeNumbers.NONNEGATIVE.optionalFieldOf("energy", 0).forGetter(DryMachineRecipe::energy),
-            Part.CODEC.codec().listOf().fieldOf("ingredients").forGetter(DryMachineRecipe::ingredients),
-            PortRecipeNumbers.STACK.fieldOf("result").forGetter(DryMachineRecipe::result),
-            Codec.INT.optionalFieldOf("priority", 0).forGetter(DryMachineRecipe::priority)
-    ).apply(i, DryMachineRecipe::new)), Set.of("type", "station", "stage", "time", "energy", "ingredients", "result", "priority"))
-            .validate(recipe -> recipe.ingredients.isEmpty()
-                    ? DataResult.error(() -> "Dry machines require at least one consumed ingredient")
-                    : DataResult.success(recipe));
+/** The consumed-item and single-water-input subset of the upstream singulo:machine format. */
+record ProcessingMachineRecipe(String station, int stage, int time, int energy, List<Part> ingredients,
+                        ItemStack result, int priority, List<WaterPart> fluidIngredients) implements Recipe<ProcessingMachineRecipe.Input> {
+    private static final MapCodec<ProcessingMachineRecipe> CODEC = onlyFields(RecordCodecBuilder.<ProcessingMachineRecipe>mapCodec(i -> i.group(
+            Codec.STRING.fieldOf("station").forGetter(ProcessingMachineRecipe::station),
+            PortRecipeNumbers.POSITIVE.optionalFieldOf("stage", 1).forGetter(ProcessingMachineRecipe::stage),
+            PortRecipeNumbers.POSITIVE.fieldOf("time").forGetter(ProcessingMachineRecipe::time),
+            PortRecipeNumbers.NONNEGATIVE.optionalFieldOf("energy", 0).forGetter(ProcessingMachineRecipe::energy),
+            Part.CODEC.codec().listOf().fieldOf("ingredients").forGetter(ProcessingMachineRecipe::ingredients),
+            PortRecipeNumbers.STACK.fieldOf("result").forGetter(ProcessingMachineRecipe::result),
+            Codec.INT.optionalFieldOf("priority", 0).forGetter(ProcessingMachineRecipe::priority),
+            WaterPart.CODEC.codec().listOf().optionalFieldOf("fluid_ingredients", List.of()).forGetter(ProcessingMachineRecipe::fluidIngredients)
+    ).apply(i, ProcessingMachineRecipe::new)), Set.of("type", "station", "stage", "time", "energy", "ingredients", "result", "priority",
+            "fluid_ingredients")).validate(recipe -> {
+        if (recipe.station.equals(ProcessingStation.PELTIER_COOLER.getSerializedName())) {
+            if (recipe.ingredients.isEmpty() && recipe.fluidIngredients.size() == 1) return DataResult.success(recipe);
+            return DataResult.error(() -> "The Peltier cooler requires one water ingredient and no item input");
+        }
+        if (recipe.ingredients.isEmpty() || !recipe.fluidIngredients.isEmpty()) {
+            return DataResult.error(() -> "This station requires consumed items and does not accept fluids");
+        }
+        return DataResult.success(recipe);
+    });
 
-    private static final StreamCodec<RegistryFriendlyByteBuf, DryMachineRecipe> STREAM =
+    // NeoForge recipe amounts are mB; Fabric Transfer represents a bucket as 81,000 droplets.
+    long waterRequired() { return fluidIngredients.isEmpty() ? 0 : fluidIngredients.getFirst().amount() * (FluidConstants.BUCKET / 1_000); }
+
+    record WaterPart(String fluid, int amount) {
+        private static final MapCodec<WaterPart> CODEC = onlyFields(RecordCodecBuilder.<WaterPart>mapCodec(i -> i.group(
+                Codec.STRING.fieldOf("fluid").forGetter(WaterPart::fluid),
+                Codec.intRange(1, ProcessingMachine.WATER_CAPACITY_MB).fieldOf("amount").forGetter(WaterPart::amount)
+        ).apply(i, WaterPart::new)), Set.of("fluid", "amount")).validate(part -> part.fluid.equals("minecraft:water")
+                ? DataResult.success(part) : DataResult.error(() -> "Only vanilla water is supported as a fluid ingredient"));
+    }
+
+    private static final StreamCodec<RegistryFriendlyByteBuf, ProcessingMachineRecipe> STREAM =
             ByteBufCodecs.fromCodecWithRegistries(CODEC.codec());
 
     record Part(Ingredient ingredient, int count) {
@@ -50,7 +70,9 @@ record DryMachineRecipe(String station, int stage, int time, int energy, List<Pa
         ).apply(i, Part::new)), Set.of("ingredient", "count"));
     }
 
-    record Input(List<ItemStack> items) implements RecipeInput {
+    record Input(List<ItemStack> items, long water) implements RecipeInput {
+        Input(List<ItemStack> items) { this(items, 0); }
+        @Override public boolean isEmpty() { return water == 0 && RecipeInput.super.isEmpty(); }
         @Override public ItemStack getItem(int index) { return items.get(index); }
         @Override public int size() { return items.size(); }
     }
@@ -75,6 +97,7 @@ record DryMachineRecipe(String station, int stage, int time, int energy, List<Pa
 
     /** Match quantities across input slots, in the same ingredient and slot order as upstream. */
     int[] plan(Input input) {
+        if (input.water() < waterRequired()) return null;
         int[] consumed = new int[input.size()];
         for (Part part : ingredients) {
             int need = part.count();
@@ -103,8 +126,8 @@ record DryMachineRecipe(String station, int stage, int time, int energy, List<Pa
     @Override public RecipeSerializer<?> getSerializer() { return SinguloFabric.MACHINE_SERIALIZER; }
     @Override public RecipeType<?> getType() { return SinguloFabric.MACHINE_RECIPE; }
 
-    static final class Serializer implements RecipeSerializer<DryMachineRecipe> {
-        @Override public MapCodec<DryMachineRecipe> codec() { return CODEC; }
-        @Override public StreamCodec<RegistryFriendlyByteBuf, DryMachineRecipe> streamCodec() { return STREAM; }
+    static final class Serializer implements RecipeSerializer<ProcessingMachineRecipe> {
+        @Override public MapCodec<ProcessingMachineRecipe> codec() { return CODEC; }
+        @Override public StreamCodec<RegistryFriendlyByteBuf, ProcessingMachineRecipe> streamCodec() { return STREAM; }
     }
 }

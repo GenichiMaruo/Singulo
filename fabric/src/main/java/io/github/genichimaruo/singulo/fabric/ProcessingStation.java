@@ -3,24 +3,25 @@ package io.github.genichimaruo.singulo.fabric;
 import com.mojang.serialization.Codec;
 import net.minecraft.util.StringRepresentable;
 
-/** Stable station IDs and legacy slot order for dry processing. */
-enum DryStation implements StringRepresentable {
+/** Stable station IDs and legacy slot order for supported processing stations. */
+enum ProcessingStation implements StringRepresentable {
     KILN("kiln", 1, 2),
-    COMPRESSOR("compressor", 1, 1);
+    COMPRESSOR("compressor", 1, 1),
+    PELTIER_COOLER("peltier_cooler", 1, 0);
 
-    static final Codec<DryStation> CODEC = StringRepresentable.fromEnum(DryStation::values);
+    static final Codec<ProcessingStation> CODEC = StringRepresentable.fromEnum(ProcessingStation::values);
 
     private final String id;
     private final int stage;
     private final int inputs;
 
-    DryStation(String id, int stage, int inputs) {
+    ProcessingStation(String id, int stage, int inputs) {
         this.id = id;
         this.stage = stage;
         this.inputs = inputs;
     }
 
-    static DryStation fromId(String id) {
+    static ProcessingStation fromId(String id) {
         for (var station : values()) if (station.id.equals(id)) return station;
         throw new IllegalArgumentException("Unknown dry machine station: " + id);
     }
@@ -28,5 +29,6 @@ enum DryStation implements StringRepresentable {
     @Override public String getSerializedName() { return id; }
     int stage() { return stage; }
     int outputSlot() { return inputs; }
+    boolean hasWaterTank() { return this == PELTIER_COOLER; }
     int slots() { return inputs + 1; }
 }

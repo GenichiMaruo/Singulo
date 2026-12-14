@@ -35,6 +35,10 @@ expected = {
     "kilnfiresoriginalphosphorrecipe",
     "compressormenualignssingleinputandprotectsoutput",
     "compressorresumesinsavedworld",
+    "peltierkeepsoriginalrecipeandrejectsotherfluids",
+    "peltiertankrollsbackrejectslavaandacceptsbuckets",
+    "cablepoweredpeltierfreezesonebucket",
+    "peltiermenuandrestartpreserveexactwater",
 }
 passed = {
     case.attrib.get("name", "").lower().split(".")[-1]

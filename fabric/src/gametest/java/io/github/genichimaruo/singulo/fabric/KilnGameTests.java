@@ -21,7 +21,7 @@ import team.reborn.energy.api.EnergyStorage;
 
 public final class KilnGameTests implements FabricGameTest {
     private static final BlockPos KILN = new BlockPos(3, 2, 3);
-    private static final int OUTPUT = DryStation.KILN.outputSlot();
+    private static final int OUTPUT = ProcessingStation.KILN.outputSlot();
     private static final BlockPos RESTART = new BlockPos(26, -57, 52);
 
     private static Item item(String id) { return BuiltInRegistries.ITEM.get(SinguloFabric.id(id)); }
@@ -72,12 +72,12 @@ public final class KilnGameTests implements FabricGameTest {
         helper.assertTrue(secondFace != null && insert(secondFace, 2, true) == 0,
                 "Faces must share the kiln's per-tick receipt cap");
         helper.runAfterDelay(4, () -> {
-            helper.assertTrue(kiln.state() == DryMachine.OUTPUT_FULL && kiln.progress() == 0, "Full output did not block processing");
+            helper.assertTrue(kiln.state() == ProcessingMachine.OUTPUT_FULL && kiln.progress() == 0, "Full output did not block processing");
             helper.assertTrue(kiln.energy().getAmount() == 2_000 && slots.getItem(0).getCount() == 2
                     && slots.getItem(1).getCount() == 2, "Blocked kiln charged power or consumed ingredients");
             slots.removeItem(OUTPUT, 1);
             helper.runAfterDelay(51, () -> {
-                helper.assertTrue(kiln.state() == DryMachine.NO_POWER && kiln.progress() == 50, "Partial craft did not pause at 50 ticks");
+                helper.assertTrue(kiln.state() == ProcessingMachine.NO_POWER && kiln.progress() == 50, "Partial craft did not pause at 50 ticks");
                 helper.assertTrue(slots.getItem(0).getCount() == 2 && slots.getItem(1).getCount() == 2
                         && slots.getItem(OUTPUT).getCount() == 63 && kiln.energy().getAmount() == 0,
                         "Partial processing consumed items, completed early or charged the wrong amount");
@@ -162,29 +162,29 @@ public final class KilnGameTests implements FabricGameTest {
         level.getChunkAt(pos);
         if (!phase.equals("reopen")) {
             level.setBlockAndUpdate(pos, SinguloFabric.KILN.defaultBlockState());
-            var machine = (DryMachine) level.getBlockEntity(pos);
+            var machine = (ProcessingMachine) level.getBlockEntity(pos);
             // Two stacks of wire satisfy one count-based ingredient; no stack alone suffices.
             machine.inventory().setItem(0, new ItemStack(SinguloFabric.COPPER_WIRE, 3));
             machine.inventory().setItem(1, new ItemStack(SinguloFabric.COPPER_WIRE, 5));
             helper.assertTrue(insert(machine.energy(), 1_000, true) == 1_000, "Restart fixture did not receive energy");
             // Advance exactly 25 paid ticks, leaving no power to spend while the world is saved.
-            for (int i = 0; i < 25; i++) DryMachine.tick(level, pos, level.getBlockState(pos), machine);
+            for (int i = 0; i < 25; i++) ProcessingMachine.tick(level, pos, level.getBlockState(pos), machine);
             helper.assertTrue(machine.progress() == 25 && machine.energy().getAmount() == 0, "Restart fixture did not reach partial craft");
             SinguloFabric.LOGGER.info("Kiln restart fixture {}: 25/100 ticks paid and eight wire saved", phase);
             helper.succeed();
             return;
         }
-        var machine = (DryMachine) level.getBlockEntity(pos);
+        var machine = (ProcessingMachine) level.getBlockEntity(pos);
         helper.assertTrue(machine != null && machine.progress() == 25 && machine.energy().getAmount() == 0
                 && machine.inventory().getItem(0).getCount() == 3 && machine.inventory().getItem(1).getCount() == 5,
                 "Restart did not preserve recipe progress and both input stacks");
         helper.assertTrue(insert(machine.energy(), 2_000, true) == 2_000, "Restart could not receive 2,000 FE");
-        for (int i = 0; i < 50; i++) DryMachine.tick(level, pos, level.getBlockState(pos), machine);
+        for (int i = 0; i < 50; i++) ProcessingMachine.tick(level, pos, level.getBlockState(pos), machine);
         helper.assertTrue(machine.progress() == 75 && machine.inventory().getItem(OUTPUT).isEmpty(),
                 "Reopened kiln did not continue exactly from the saved progress");
         helper.runAfterDelay(2, () -> {
             helper.assertTrue(insert(machine.energy(), 1_000, true) == 1_000, "Restart could not receive final 1,000 FE");
-            for (int i = 0; i < 25; i++) DryMachine.tick(level, pos, level.getBlockState(pos), machine);
+            for (int i = 0; i < 25; i++) ProcessingMachine.tick(level, pos, level.getBlockState(pos), machine);
             var out = machine.inventory().getItem(OUTPUT);
             helper.assertTrue(out.is(Items.COPPER_INGOT) && out.getCount() == 2 && machine.energy().getAmount() == 0
                     && machine.inventory().getItem(0).isEmpty() && machine.inventory().getItem(1).isEmpty(),
@@ -194,9 +194,9 @@ public final class KilnGameTests implements FabricGameTest {
         });
     }
 
-    private static DryMachine place(GameTestHelper helper) {
+    private static ProcessingMachine place(GameTestHelper helper) {
         helper.setBlock(KILN, SinguloFabric.KILN);
-        return (DryMachine) helper.getLevel().getBlockEntity(helper.absolutePos(KILN));
+        return (ProcessingMachine) helper.getLevel().getBlockEntity(helper.absolutePos(KILN));
     }
 
     private static long insert(EnergyStorage port, long amount, boolean commit) {

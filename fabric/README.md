@@ -13,8 +13,8 @@ world.** The NeoForge project at the repository root is unchanged.
 - 20,000 FE buffer, persisted charge and fractional generation, and transactional
   energy output through Team Reborn Energy (bundled). Right-click for its original
   screen with temperatures, generation rate and the charge gauge.
-- Upstream models, textures and five languages. Fifty-three original data-pack recipes
-  span crafting, furnace smelting and kiln/compressor processing. Ceramic
+- Upstream models, textures and five languages. Fifty-five original data-pack recipes
+  span crafting, furnace smelting and kiln/compressor/Peltier processing. Ceramic
   can be made with quartz or flint, and bone meal or limestone powder as
   flux. Recipes use common item tags.
 - The stage-1 kiln accepts cable power (20,000 FE buffer, 2,000 FE/t input),
@@ -29,6 +29,11 @@ world.** The NeoForge project at the repository root is unchanged.
   dust from tuff, steel plates, limestone, ice, crushed stone and gold/iron
   equipment recycling. Carbon dust is an alternative to coal for steel blend.
   Mass compression modes, higher stages and helium output are not yet enabled.
+- The Peltier cooler freezes one bucket of water into one ice block in 200
+  ticks at 60 FE/t. Fill the eight-bucket tank by right-clicking with a water
+  bucket or via the Fabric fluid input port. Water is used only when ice
+  can be made; the tank, existing ice and paid progress survive a restart.
+  It does not yet support side configuration or the full NeoForge machine UI.
 - SMES cell (10 MFE) and SMES module (2 GFE), directional energy storage and
   charge slots for Fabric energy items. Their original screens are reused.
   The SMES crafting chain is still pending; these blocks are creative-only
@@ -72,7 +77,10 @@ probe reopens a framed cable across a chunk boundary and transfers energy again.
 The kiln probe saves a partly paid cable-recycling recipe, then reopens the same
 world and completes it with the exact remaining power and materials. The compressor
 probe also preserves a partially recycled chestplate and its existing output
-through a real restart. For a graphical client check, place a generator between magma and
+through a real restart. The Peltier cooler saves a partially run recipe and
+its exact water amount (including a single Fabric droplet). The suite also
+checks real bucket exchange, full tanks and transactional rollback.
+For a graphical client check, place a generator between magma and
 blue ice, let it charge, remove the magma, note the charge, save and close the
 world, reopen it, and right-click to read the same charge in the GUI. This additionally checks
 that the client view and interaction work.

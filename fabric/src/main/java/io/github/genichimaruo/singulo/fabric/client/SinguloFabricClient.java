@@ -1,7 +1,7 @@
 package io.github.genichimaruo.singulo.fabric.client;
 
 import io.github.genichimaruo.singulo.client.ThermoelectricGeneratorScreen;
-import io.github.genichimaruo.singulo.client.DryMachineScreen;
+import io.github.genichimaruo.singulo.client.ProcessingMachineScreen;
 import io.github.genichimaruo.singulo.client.SmesScreen;
 import io.github.genichimaruo.singulo.energy.EnergyText;
 import io.github.genichimaruo.singulo.fabric.SinguloFabric;
@@ -17,7 +17,7 @@ public final class SinguloFabricClient implements ClientModInitializer {
         EnergyText.detail = Screen::hasShiftDown;
         MenuScreens.register(SinguloFabric.THERMOELECTRIC_MENU, ThermoelectricGeneratorScreen::new);
         MenuScreens.register(SinguloFabric.SMES_MENU, SmesScreen::new);
-        MenuScreens.register(SinguloFabric.MACHINE_MENU, DryMachineScreen::new);
+        MenuScreens.register(SinguloFabric.MACHINE_MENU, ProcessingMachineScreen::new);
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), SinguloFabric.GENERATOR,
                 SinguloFabric.SMES_CELL, SinguloFabric.SMES_MODULE, SinguloFabric.COPPER_WIRE,
                 SinguloFabric.SUPERCONDUCTING_CABLE, SinguloFabric.TOPOLOGICAL_WIRE, SinguloFabric.HORIZON_BUS,

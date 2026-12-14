@@ -55,7 +55,7 @@ public final class CompressorGameTests implements FabricGameTest {
         press.inventory().setItem(out, new ItemStack(item("carbon_dust"), 63));
         helper.assertTrue(setEnergy(press.energy(), 900, true) == 900, "Cannot supply exact power");
         helper.runAfterDelay(3, () -> {
-            helper.assertTrue(press.state() == DryMachine.OUTPUT_FULL && press.progress() == 0
+            helper.assertTrue(press.state() == ProcessingMachine.OUTPUT_FULL && press.progress() == 0
                     && press.energy().getAmount() == 900 && press.inventory().getItem(0).getCount() == 4,
                     "Output needs two free spaces before it spends power or ingredients");
             press.inventory().removeItem(out, 1);
@@ -85,7 +85,7 @@ public final class CompressorGameTests implements FabricGameTest {
             helper.setBlock(wire, SinguloFabric.COPPER_WIRE);
         }
         helper.setBlock(kilnAt, SinguloFabric.KILN);
-        var kiln = (DryMachine) level.getBlockEntity(helper.absolutePos(kilnAt));
+        var kiln = (ProcessingMachine) level.getBlockEntity(helper.absolutePos(kilnAt));
         press.inventory().setItem(0, new ItemStack(Blocks.TUFF, 8));
         helper.startSequence().thenWaitUntil(() -> {
             var product = press.inventory().getItem(press.outputSlot());
@@ -124,7 +124,7 @@ public final class CompressorGameTests implements FabricGameTest {
                 "Shapeless zinc recipe made the wrong item");
         var pos = helper.absolutePos(COMPRESSOR);
         helper.setBlock(COMPRESSOR, SinguloFabric.KILN);
-        var kiln = (DryMachine) level.getBlockEntity(pos);
+        var kiln = (ProcessingMachine) level.getBlockEntity(pos);
         kiln.inventory().setItem(0, mixture);
         helper.assertTrue(setEnergy(kiln.energy(), 2_000, true) == 2_000, "Cannot charge the kiln");
         helper.runAfterDelay(2, () -> {
@@ -144,13 +144,13 @@ public final class CompressorGameTests implements FabricGameTest {
         var pos = helper.absolutePos(COMPRESSOR);
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
-        var server = (DryMachineMenu) press.createMenu(1, player.getInventory(), player);
+        var server = (ProcessingMachineMenu) press.createMenu(1, player.getInventory(), player);
         var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
         try {
-            DryMachineMenu.Opening.STREAM_CODEC.encode(buf, press.getScreenOpeningData(null));
-            var opening = DryMachineMenu.Opening.STREAM_CODEC.decode(buf);
-            var client = DryMachineMenu.client(1, player.getInventory(), opening);
-            helper.assertTrue(opening.pos().equals(pos) && opening.station() == DryStation.COMPRESSOR,
+            ProcessingMachineMenu.Opening.STREAM_CODEC.encode(buf, press.getScreenOpeningData(null));
+            var opening = ProcessingMachineMenu.Opening.STREAM_CODEC.decode(buf);
+            var client = ProcessingMachineMenu.client(1, player.getInventory(), opening);
+            helper.assertTrue(opening.pos().equals(pos) && opening.station() == ProcessingStation.COMPRESSOR,
                     "The packet sent the wrong machine or coordinates");
             helper.assertTrue(server.stillValid(player) && server.outputSlot() == 1 && client.outputSlot() == 1
                     && server.slots.size() == 38 && client.slots.size() == 38
@@ -177,25 +177,25 @@ public final class CompressorGameTests implements FabricGameTest {
         level.getChunkAt(pos);
         if (!phase.equals("reopen")) {
             level.setBlockAndUpdate(pos, SinguloFabric.COMPRESSOR.defaultBlockState()
-                    .setValue(DryMachineBlock.FACING, Direction.SOUTH));
-            var machine = (DryMachine) level.getBlockEntity(pos);
+                    .setValue(ProcessingMachineBlock.FACING, Direction.SOUTH));
+            var machine = (ProcessingMachine) level.getBlockEntity(pos);
             machine.inventory().setItem(0, new ItemStack(Items.GOLDEN_CHESTPLATE));
             machine.inventory().setItem(1, new ItemStack(Items.GOLD_NUGGET, 4));
             helper.assertTrue(setEnergy(machine.energy(), 200, true) == 200, "Cannot seed restart fixture");
-            for (int i = 0; i < 10; i++) DryMachine.tick(level, pos, level.getBlockState(pos), machine);
+            for (int i = 0; i < 10; i++) ProcessingMachine.tick(level, pos, level.getBlockState(pos), machine);
             helper.assertTrue(machine.progress() == 10 && machine.energy().getAmount() == 0,
                     "Fixture must preserve ten paid ticks");
             SinguloFabric.LOGGER.info("Compressor restart fixture {}: 10/40 ticks paid, chestplate and four nuggets saved", phase);
         } else {
-            var machine = (DryMachine) level.getBlockEntity(pos);
+            var machine = (ProcessingMachine) level.getBlockEntity(pos);
             helper.assertTrue(machine != null && machine.outputSlot() == 1
-                    && level.getBlockState(pos).getValue(DryMachineBlock.FACING) == Direction.SOUTH
+                    && level.getBlockState(pos).getValue(ProcessingMachineBlock.FACING) == Direction.SOUTH
                     && machine.progress() == 10 && machine.energy().getAmount() == 0
                     && machine.inventory().getItem(0).is(Items.GOLDEN_CHESTPLATE)
                     && machine.inventory().getItem(1).getCount() == 4,
                     "Restart lost saved direction, input, output or partial progress");
             helper.assertTrue(setEnergy(machine.energy(), 600, true) == 600, "Cannot power the remaining 30 ticks");
-            for (int i = 0; i < 30; i++) DryMachine.tick(level, pos, level.getBlockState(pos), machine);
+            for (int i = 0; i < 30; i++) ProcessingMachine.tick(level, pos, level.getBlockState(pos), machine);
             helper.assertTrue(machine.energy().getAmount() == 0 && machine.inventory().getItem(0).isEmpty()
                     && machine.inventory().getItem(1).is(Items.GOLD_NUGGET) && machine.inventory().getItem(1).getCount() == 52,
                     "Expected the existing four plus exactly 48 newly recycled gold nuggets");
@@ -204,9 +204,9 @@ public final class CompressorGameTests implements FabricGameTest {
         helper.succeed();
     }
 
-    private static DryMachine place(GameTestHelper helper, BlockPos pos) {
+    private static ProcessingMachine place(GameTestHelper helper, BlockPos pos) {
         helper.setBlock(pos, SinguloFabric.COMPRESSOR);
-        return (DryMachine) helper.getLevel().getBlockEntity(helper.absolutePos(pos));
+        return (ProcessingMachine) helper.getLevel().getBlockEntity(helper.absolutePos(pos));
     }
 
     private static long setEnergy(EnergyStorage storage, long limit, boolean commit) {

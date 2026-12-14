@@ -5,7 +5,7 @@
   "name": "Singulo Fabric experimental tests",
   "environment": "server",
   "entrypoints": {
-    "fabric-gametest": ["io.github.genichimaruo.singulo.fabric.ThermoelectricGameTests", "io.github.genichimaruo.singulo.fabric.SmesGameTests", "io.github.genichimaruo.singulo.fabric.CableGameTests", "io.github.genichimaruo.singulo.fabric.KilnGameTests", "io.github.genichimaruo.singulo.fabric.CompressorGameTests"]
+    "fabric-gametest": ["io.github.genichimaruo.singulo.fabric.ThermoelectricGameTests", "io.github.genichimaruo.singulo.fabric.SmesGameTests", "io.github.genichimaruo.singulo.fabric.CableGameTests", "io.github.genichimaruo.singulo.fabric.KilnGameTests", "io.github.genichimaruo.singulo.fabric.CompressorGameTests", "io.github.genichimaruo.singulo.fabric.PeltierGameTests"]
   },
   "depends": {
     "singulo": "*",
