@@ -74,6 +74,10 @@ sourceSets {
         compileClasspath += main.output + main.compileClasspath
         runtimeClasspath += main.output + main.runtimeClasspath
     }
+    clientprobe {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
 }
 def persistencePhase = providers.gradleProperty('persistencePhase').getOrElse('standard')
 if (!(persistencePhase in ['standard', 'seed', 'reopen'])) {
@@ -86,8 +90,14 @@ loom {
     mods {
         singulo { sourceSet sourceSets.main }
         'singulo-fabric-test' { sourceSet sourceSets.gametest }
+        'singulo-fabric-client-probe' { sourceSet sourceSets.clientprobe }
     }
     runs {
+        clientProbe {
+            inherit client
+            source sourceSets.clientprobe
+            runDir 'run-client-probe'
+        }
         gameTest {
             inherit server
             source sourceSets.gametest
@@ -103,5 +113,18 @@ tasks.named('runGameTest') {
         def report = gameTestReport.get().asFile
         delete(report)
         report.parentFile.mkdirs()
+    }
+}
+
+
+tasks.named('runClientProbe') {
+    doFirst {
+        // This is a disposable profile, not the options of a player's normal client.
+        def dir = layout.projectDirectory.dir('run-client-probe').asFile
+        dir.mkdirs()
+        def options = new File(dir, 'options.txt')
+        if (!options.exists()) {
+            options.setText('onboardAccessibility:false\nmaxFps:30\npauseOnLostFocus:false\n', 'UTF-8')
+        }
     }
 }

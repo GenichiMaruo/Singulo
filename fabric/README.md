@@ -103,6 +103,13 @@ blue ice, let it charge, remove the magma, note the charge, save and close the
 world, reopen it, and right-click to read the same charge in the GUI. This additionally checks
 that the client view and interaction work.
 
+The experimental GitHub workflow **Fabric client launch probe** starts the actual
+development client with Xvfb and Mesa software rendering, in a separate
+disposable profile. Its screenshot verifies the title screen only, not
+world entry, machine interaction, shaders, or the production JAR. The
+test entrypoint lives in the `clientprobe` source set and must not ship in
+the mod JAR. To run it locally with a display: `./gradlew runClientProbe`.
+
 ## Full port status
 
 See [the feature coverage and test gates](PARITY.md). The remaining systems

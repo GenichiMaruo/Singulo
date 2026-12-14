@@ -1,0 +1,56 @@
+name: Fabric client launch probe (1.21.1)
+on:
+  push:
+    branches: ['experiment/fabric-1.21.1']
+    paths:
+      - '.github/workflows/fabric-client-probe.yml'
+      - 'fabric/src/clientprobe/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fabric-client-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render-title:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+      LIBGL_ALWAYS_SOFTWARE: 'true'
+      GALLIUM_DRIVER: llvmpipe
+      ALSOFT_DRIVERS: 'null'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          java-version: '21'
+          distribution: temurin
+      - name: Check Linux software rendering
+        run: |
+          if ! command -v glxinfo >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends mesa-utils
+          fi
+          xvfb-run -a -s '-screen 0 1280x800x24' glxinfo -B | tee fabric/renderer.txt
+          grep -iq llvmpipe fabric/renderer.txt
+      - name: Run the isolated graphical development client
+        working-directory: fabric
+        run: |
+          xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew --no-daemon --console=plain runClientProbe
+          grep -F SINGULO_FABRIC_CLIENT_TITLE_OK run-client-probe/logs/latest.log
+          test -s run-client-probe/screenshots/singulo-title.png
+      - name: Keep graphics evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: fabric-client-launch-proof
+          retention-days: 7
+          path: |
+            fabric/renderer.txt
+            fabric/run-client-probe/logs/latest.log
+            fabric/run-client-probe/screenshots/singulo-title.png
