@@ -76,8 +76,8 @@ for group, name in (
     path = data / "recipe" / group / f"{name}.json"
     write(path, replace_ingredients(read(path)))
 
-for category in ("mineable/pickaxe", "needs_stone_tool"):
-    write(Path("data/minecraft/tags/block") / f"{category}.json", {"replace": False, "values": [f"singulo:{block}"]})
+write(Path("data/minecraft/tags/block/mineable/pickaxe.json"),
+      {"replace": False, "values": [f"singulo:{block}"]})
 copy(data / "loot_table/blocks" / f"{block}.json")
 path = data / "thermal/default.json"
 thermal = read(path)

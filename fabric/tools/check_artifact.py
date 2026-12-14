@@ -1,0 +1,44 @@
+"""Check the exact remapped artifact without extracting it or running any binary."""
+import io
+import json
+import sys
+import zipfile
+from pathlib import Path
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+
+require(len(sys.argv) == 2, "Expected one remapped Fabric jar")
+path = Path(sys.argv[1])
+with zipfile.ZipFile(path) as jar:
+    require(jar.testzip() is None, "Corrupt resource in Fabric jar")
+    names = set(jar.namelist())
+    mod = json.loads(jar.read("fabric.mod.json"))
+    require(mod["id"] == "singulo" and mod["depends"]["minecraft"] == "=1.21.1",
+            "Wrong mod ID or Minecraft target")
+    require("alpha" in mod["version"] and
+            path.name == f"Singulo-{mod['version']}-1.21.1-Fabric.jar",
+            "Expected the Fabric experiment's versioned file name")
+    require("META-INF/neoforge.mods.toml" not in names and not any(
+        name.lower().endswith((".so", ".dll", ".dylib")) for name in names),
+        "NeoForge metadata or native libraries leaked into the Fabric slice")
+    require("fabric-gametest" not in mod["entrypoints"] and not any(
+        name.endswith("ThermoelectricGameTests.class") for name in names),
+        "Test classes must stay out of the mod jar")
+    for kind in ("main", "client"):
+        for target in mod["entrypoints"][kind]:
+            require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
+    count = sum(name.startswith("data/singulo/recipe/") and name.endswith(".json") for name in names)
+    require(count == 8, f"Expected eight working recipes in the artifact, found {count}")
+    require(all(f"assets/singulo/lang/{locale}.json" in names for locale in
+                ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw")), "Missing locale")
+    for entry in mod.get("jars", []):
+        with zipfile.ZipFile(io.BytesIO(jar.read(entry["file"]))) as embedded:
+            if json.loads(embedded.read("fabric.mod.json"))["id"] == "team_reborn_energy":
+                break
+    else:
+        raise SystemExit("Missing bundled Team Reborn Energy dependency")
+print(f"Verified {path.name}: metadata, entrypoints, content, and bundled energy dependency")
