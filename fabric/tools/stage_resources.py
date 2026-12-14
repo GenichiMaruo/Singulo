@@ -6,9 +6,10 @@ from pathlib import Path
 source = Path(sys.argv[1]).resolve()
 target = Path(sys.argv[2]).resolve()
 items = ("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
-         "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate")
+         "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
+         "ceramic_substrate", "unfired_teacup", "android_teacup")
 block = "thermoelectric_generator"
-machines = (block, "smes_cell", "smes_module")
+machines = (block, "smes_cell", "smes_module", "kiln")
 cables = ("copper_wire", "superconducting_cable", "topological_wire", "horizon_bus")
 blocks = (*machines, *cables, "cover_frame")
 assets = Path("assets/singulo")
@@ -78,6 +79,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     filename = assets / "lang" / f"{locale}.json"
     names = {f"item.singulo.{item}" for item in items} | {f"block.singulo.{name}" for name in blocks} | { "itemGroup.singulo", "gui.singulo.energy", "gui.singulo.energy_rate",
         "gui.singulo.shift_detail", "gui.singulo.status.running", "gui.singulo.status.idle", "tooltip.singulo.cable_rate",
+        "gui.singulo.status.no_power", "gui.singulo.status.output_full",
     }
     write(filename, {key: value for key, value in read(filename).items()
                      if key in names or key.startswith(("gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge."))})
@@ -104,6 +106,9 @@ for group, name in (
     ("blasting", "steel_ingot"), ("smelting", "white_ceramic_composite"),
     ("crafting", "copper_wire"), ("crafting", "cover_frame"),
     ("crafting", "limestone_powder"), ("crafting", "unfired_ceramic_from_flint"), ("crafting", "steel_plate_by_hand"),
+    ("crafting", "kiln"), ("crafting", "unfired_teacup"), ("smelting", "android_teacup"),
+    ("kiln", "steel_ingot"), ("kiln", "white_ceramic_composite"), ("kiln", "ceramic_substrate"),
+    ("kiln", "copper_ingot_from_copper_wire"), ("kiln", "android_teacup_from_kiln"),
 ):
     path = data / "recipe" / group / f"{name}.json"
     copy(path)
@@ -114,5 +119,5 @@ for name in blocks:
     copy(data / "loot_table/blocks" / f"{name}.json")
 path = data / "thermal/default.json"
 thermal = read(path)
-thermal["hot"] = [entry for entry in thermal["hot"] if not entry["block"].startswith("singulo:")]
+thermal["hot"] = [entry for entry in thermal["hot"] if not entry["block"].startswith("singulo:") or entry["block"] == "singulo:kiln"]
 write(path, thermal)

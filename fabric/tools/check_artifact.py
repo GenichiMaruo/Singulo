@@ -32,16 +32,16 @@ with zipfile.ZipFile(path) as jar:
         for target in mod["entrypoints"][kind]:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
     count = sum(name.startswith("data/singulo/recipe/") and name.endswith(".json") for name in names)
-    require(count == 13, f"Expected thirteen working recipes in the artifact, found {count}")
+    require(count == 21, f"Expected twenty-one working recipes in the artifact, found {count}")
     require(all(f"assets/singulo/lang/{locale}.json" in names for locale in
                 ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw")), "Missing locale")
     for machine in ("thermoelectric_generator", "smes_cell", "smes_module", "copper_wire",
-                    "superconducting_cable", "topological_wire", "horizon_bus", "cover_frame"):
+                    "superconducting_cable", "topological_wire", "horizon_bus", "cover_frame", "kiln"):
         require(f"assets/singulo/blockstates/{machine}.json" in names, f"Missing state file: {machine}")
         require(f"assets/singulo/models/item/{machine}.json" in names, f"Missing item model: {machine}")
         require(f"data/singulo/loot_table/blocks/{machine}.json" in names, f"Missing loot table: {machine}")
-    for screen in ("ThermoelectricGeneratorScreen", "SmesScreen"):
-        require(f"io/github/genichimaruo/singulo/client/{screen}.class" in names, f"Missing original screen: {screen}")
+    for screen in ("ThermoelectricGeneratorScreen", "SmesScreen", "DryMachineScreen"):
+        require(f"io/github/genichimaruo/singulo/client/{screen}.class" in names, f"Missing machine screen: {screen}")
     for entry in mod.get("jars", []):
         with zipfile.ZipFile(io.BytesIO(jar.read(entry["file"]))) as embedded:
             if json.loads(embedded.read("fabric.mod.json"))["id"] == "team_reborn_energy":

@@ -63,3 +63,13 @@ write("client/SmesScreen.java", upstream("client/SmesScreen.java")
 
 # The cable collision profiles are loader-neutral and must stay in sync with the original art.
 write("cable/CableProfile.java", upstream("cable/CableProfile.java"))
+
+# Retain the original safeguards for JSON quantities and component-bearing stacks.
+numbers = upstream("recipe/RecipeNumbers.java")
+start, stop = numbers.index("    static final Codec<Integer> NONNEGATIVE"), numbers.index("    static final Codec<FluidStack> FLUID")
+write("recipe/PortRecipeNumbers.java", numbers[:start]
+      .replace("import net.neoforged.neoforge.fluids.FluidStack;\n", "")
+      .replace("import io.github.genichimaruo.singulo.generated.ServerConfig;\n", "")
+      .replace("class RecipeNumbers", "class PortRecipeNumbers")
+      + numbers[start:stop].replace("    static final Codec<", "    public static final Codec<")
+      + "    private PortRecipeNumbers() {}\n}\n")

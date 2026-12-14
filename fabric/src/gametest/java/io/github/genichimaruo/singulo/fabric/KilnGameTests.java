@@ -1,0 +1,208 @@
+package io.github.genichimaruo.singulo.fabric;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import team.reborn.energy.api.EnergyStorage;
+
+public final class KilnGameTests implements FabricGameTest {
+    private static final BlockPos KILN = new BlockPos(3, 2, 3);
+    private static final BlockPos RESTART = new BlockPos(26, -57, 52);
+
+    private static Item item(String id) { return BuiltInRegistries.ITEM.get(SinguloFabric.id(id)); }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void kilnUsesOriginalRecipesAndRejectsUnportedRequirements(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var recipes = level.getRecipeManager();
+        for (String path : new String[]{"steel_ingot", "white_ceramic_composite", "ceramic_substrate",
+                "copper_ingot_from_copper_wire", "android_teacup_from_kiln"}) {
+            var recipe = recipes.byKey(SinguloFabric.id("kiln/" + path));
+            helper.assertTrue(recipe.isPresent() && recipe.orElseThrow().value().getType() == SinguloFabric.MACHINE_RECIPE,
+                    "Original kiln recipe missing: " + path);
+        }
+        helper.assertTrue(recipes.byKey(SinguloFabric.id("crafting/kiln")).isPresent(), "Kiln cannot be crafted in survival");
+        var codec = SinguloFabric.MACHINE_SERIALIZER.codec().codec();
+        var ops = level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
+        JsonObject ceramic = JsonParser.parseString("""
+                {"station":"kiln","time":50,"energy":40,
+                 "ingredients":[{"ingredient":{"item":"singulo:unfired_ceramic"}}],
+                 "result":{"id":"singulo:white_ceramic_composite"}}
+                """).getAsJsonObject();
+        helper.assertTrue(codec.parse(ops, ceramic).result().isPresent(), "Dry datapack recipe should parse");
+        var fluid = ceramic.deepCopy();
+        fluid.add("fluid_ingredients", JsonParser.parseString("[{\"fluid\":\"minecraft:water\",\"amount\":250}]"));
+        helper.assertTrue(codec.parse(ops, fluid).error().isPresent(), "Fluid requirement was silently ignored");
+        var catalyst = ceramic.deepCopy();
+        catalyst.getAsJsonArray("ingredients").get(0).getAsJsonObject().addProperty("uses", 1);
+        helper.assertTrue(codec.parse(ops, catalyst).error().isPresent(), "Catalyst cost was silently ignored");
+        ceramic.addProperty("time", 2_147_483_648L);
+        helper.assertTrue(codec.parse(ops, ceramic).error().isPresent(), "Recipe duration overflowed");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+    public void kilnWaitsWithoutLosingInputsAndUsesExactPower(GameTestHelper helper) {
+        var kiln = place(helper);
+        var slots = kiln.inventory();
+        slots.setItem(0, new ItemStack(item("white_ceramic_composite"), 2));
+        slots.setItem(1, new ItemStack(Items.REDSTONE, 2));
+        slots.setItem(DryMachine.OUT, new ItemStack(item("ceramic_substrate"), 64));
+        helper.assertTrue(insert(kiln.energy(), 3_000, false) == 2_000, "Expected 2,000 FE server receipt cap");
+        helper.assertTrue(kiln.energy().getAmount() == 0, "Aborting receipt must restore both energy and its budget");
+        helper.assertTrue(insert(kiln.energy(), 2_000, true) == 2_000, "Cannot receive committed power");
+        var pos = helper.absolutePos(KILN);
+        var level = helper.getLevel();
+        EnergyStorage secondFace = EnergyStorage.SIDED.find(level, pos, Direction.EAST);
+        helper.assertTrue(secondFace != null && insert(secondFace, 2, true) == 0,
+                "Faces must share the kiln's per-tick receipt cap");
+        helper.runAfterDelay(4, () -> {
+            helper.assertTrue(kiln.state() == DryMachine.OUTPUT_FULL && kiln.progress() == 0, "Full output did not block processing");
+            helper.assertTrue(kiln.energy().getAmount() == 2_000 && slots.getItem(0).getCount() == 2
+                    && slots.getItem(1).getCount() == 2, "Blocked kiln charged power or consumed ingredients");
+            slots.removeItem(DryMachine.OUT, 1);
+            helper.runAfterDelay(51, () -> {
+                helper.assertTrue(kiln.state() == DryMachine.NO_POWER && kiln.progress() == 50, "Partial craft did not pause at 50 ticks");
+                helper.assertTrue(slots.getItem(0).getCount() == 2 && slots.getItem(1).getCount() == 2
+                        && slots.getItem(DryMachine.OUT).getCount() == 63 && kiln.energy().getAmount() == 0,
+                        "Partial processing consumed items, completed early or charged the wrong amount");
+                helper.assertTrue(insert(kiln.energy(), 2_000, true) == 2_000, "Could not resume the kiln");
+                helper.runAfterDelay(51, () -> {
+                    helper.assertTrue(slots.getItem(0).isEmpty() && slots.getItem(1).getCount() == 1
+                            && slots.getItem(DryMachine.OUT).getCount() == 64, "Resumed recipe did not complete exactly once");
+                    helper.assertTrue(kiln.energy().getAmount() == 0, "Ceramic substrate must cost 4,000 FE per craft");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void kilnAcceptsCablePowerAndProvidesHeatOnlyWhileActive(GameTestHelper helper) {
+        var kiln = place(helper);
+        var level = helper.getLevel();
+        var generator = KILN.west(2);
+        helper.setBlock(generator, SinguloFabric.GENERATOR);
+        helper.setBlock(generator.north(), Blocks.MAGMA_BLOCK);
+        helper.setBlock(generator.south(), Blocks.BLUE_ICE);
+        helper.setBlock(generator.east(), SinguloFabric.COPPER_WIRE);
+        var pos = helper.absolutePos(KILN);
+        helper.assertTrue(ThermalData.INSTANCE.hot(level.getBlockState(pos)) == null, "Idle kiln provides heat");
+        kiln.inventory().setItem(0, new ItemStack(item("steel_blend")));
+        helper.succeedWhen(() -> {
+            var out = kiln.inventory().getItem(DryMachine.OUT);
+            helper.assertTrue(out.is(item("steel_ingot")) && out.getCount() == 1
+                    && kiln.inventory().getItem(0).isEmpty(), "Generator and copper wire have not fired one steel ingot");
+            helper.assertTrue(kiln.energy().getAmount() > 0, "Copper wire did not deliver FE to the kiln");
+        });
+        helper.runAfterDelay(12, () -> {
+            var hot = ThermalData.INSTANCE.hot(level.getBlockState(pos));
+            helper.assertTrue(hot != null && hot.temperature() == 900, "Active kiln must be a 900 K source");
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void kilnAutomationAndMenuProtectOutput(GameTestHelper helper) {
+        var machine = place(helper);
+        var pos = helper.absolutePos(KILN);
+        var level = helper.getLevel();
+        var automation = ItemStorage.SIDED.find(level, pos, Direction.UP);
+        helper.assertTrue(automation != null, "Missing Fabric item automation");
+        var blend = ItemVariant.of(item("steel_blend"));
+        var steel = ItemVariant.of(item("steel_ingot"));
+        machine.inventory().setItem(DryMachine.OUT, new ItemStack(item("steel_ingot"), 12));
+        try (Transaction tx = Transaction.openOuter()) {
+            helper.assertTrue(automation.insert(blend, 2, tx) == 2, "Automation could not insert into kiln inputs");
+            helper.assertTrue(automation.extract(blend, 1, tx) == 0, "Automation extracted an input");
+            helper.assertTrue(automation.extract(steel, 5, tx) == 5, "Automation could not extract an output");
+        }
+        helper.assertTrue(machine.inventory().getItem(0).isEmpty() && machine.inventory().getItem(DryMachine.OUT).getCount() == 12,
+                "Aborting item transfer changed inventory");
+        try (Transaction tx = Transaction.openOuter()) {
+            helper.assertTrue(automation.insert(blend, 2, tx) == 2 && automation.extract(steel, 5, tx) == 5,
+                    "Committed item transfer did not agree with the aborted probe");
+            tx.commit();
+        }
+        helper.assertTrue(machine.inventory().getItem(0).getCount() == 2 && machine.inventory().getItem(DryMachine.OUT).getCount() == 7,
+                "Committed item transfer changed the wrong slots");
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
+        var menu = machine.createMenu(1, player.getInventory(), player);
+        helper.assertTrue(menu.stillValid(player) && !menu.getSlot(DryMachine.OUT).mayPlace(new ItemStack(Items.DIRT)),
+                "Nearby player cannot access kiln or output accepts an item");
+        player.setPos(pos.getX() + 9.5, pos.getY(), pos.getZ());
+        helper.assertTrue(!menu.stillValid(player), "Out-of-range player can use kiln");
+        player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
+        helper.setBlock(KILN, Blocks.AIR);
+        helper.setBlock(KILN, SinguloFabric.KILN);
+        helper.assertTrue(!menu.stillValid(player), "Replacement leaves the old inventory menu accessible");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void kilnResumesInSavedWorld(GameTestHelper helper) {
+        var phase = System.getProperty("singulo.fabric.persistencePhase", "standard");
+        var level = helper.getLevel();
+        var pos = phase.equals("standard") ? helper.absolutePos(KILN) : RESTART;
+        level.getChunkAt(pos);
+        if (!phase.equals("reopen")) {
+            level.setBlockAndUpdate(pos, SinguloFabric.KILN.defaultBlockState());
+            var machine = (DryMachine) level.getBlockEntity(pos);
+            // Two stacks of wire satisfy one count-based ingredient; no stack alone suffices.
+            machine.inventory().setItem(0, new ItemStack(SinguloFabric.COPPER_WIRE, 3));
+            machine.inventory().setItem(1, new ItemStack(SinguloFabric.COPPER_WIRE, 5));
+            helper.assertTrue(insert(machine.energy(), 1_000, true) == 1_000, "Restart fixture did not receive energy");
+            // Advance exactly 25 paid ticks, leaving no power to spend while the world is saved.
+            for (int i = 0; i < 25; i++) DryMachine.tick(level, pos, level.getBlockState(pos), machine);
+            helper.assertTrue(machine.progress() == 25 && machine.energy().getAmount() == 0, "Restart fixture did not reach partial craft");
+            SinguloFabric.LOGGER.info("Kiln restart fixture {}: 25/100 ticks paid and eight wire saved", phase);
+            helper.succeed();
+            return;
+        }
+        var machine = (DryMachine) level.getBlockEntity(pos);
+        helper.assertTrue(machine != null && machine.progress() == 25 && machine.energy().getAmount() == 0
+                && machine.inventory().getItem(0).getCount() == 3 && machine.inventory().getItem(1).getCount() == 5,
+                "Restart did not preserve recipe progress and both input stacks");
+        helper.assertTrue(insert(machine.energy(), 2_000, true) == 2_000, "Restart could not receive 2,000 FE");
+        for (int i = 0; i < 50; i++) DryMachine.tick(level, pos, level.getBlockState(pos), machine);
+        helper.assertTrue(machine.progress() == 75 && machine.inventory().getItem(DryMachine.OUT).isEmpty(),
+                "Reopened kiln did not continue exactly from the saved progress");
+        helper.runAfterDelay(2, () -> {
+            helper.assertTrue(insert(machine.energy(), 1_000, true) == 1_000, "Restart could not receive final 1,000 FE");
+            for (int i = 0; i < 25; i++) DryMachine.tick(level, pos, level.getBlockState(pos), machine);
+            var out = machine.inventory().getItem(DryMachine.OUT);
+            helper.assertTrue(out.is(Items.COPPER_INGOT) && out.getCount() == 2 && machine.energy().getAmount() == 0
+                    && machine.inventory().getItem(0).isEmpty() && machine.inventory().getItem(1).isEmpty(),
+                    "Resumed kiln changed energy or duplicated/lost items");
+            SinguloFabric.LOGGER.info("Kiln reopened at 25/100 ticks and finished two ingots with the remaining 3,000 FE");
+            helper.succeed();
+        });
+    }
+
+    private static DryMachine place(GameTestHelper helper) {
+        helper.setBlock(KILN, SinguloFabric.KILN);
+        return (DryMachine) helper.getLevel().getBlockEntity(helper.absolutePos(KILN));
+    }
+
+    private static long insert(EnergyStorage port, long amount, boolean commit) {
+        try (Transaction tx = Transaction.openOuter()) {
+            long accepted = port.insert(amount, tx);
+            if (commit) tx.commit();
+            return accepted;
+        }
+    }
+}

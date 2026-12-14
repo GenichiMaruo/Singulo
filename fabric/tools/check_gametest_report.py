@@ -24,6 +24,11 @@ expected = {
     "losslesshorizonbuspreserveslargeamountsandcompressesruns",
     "attachingandremovingframekeepswireandflow",
     "framedcableroutesacrosschunkboundaryafterrestart",
+    "kilnusesoriginalrecipesandrejectsunportedrequirements",
+    "kilnwaitswithoutlosinginputsandusesexactpower",
+    "kilnacceptscablepowerandprovidesheatonlywhileactive",
+    "kilnautomationandmenuprotectoutput",
+    "kilnresumesinsavedworld",
 }
 passed = {
     case.attrib.get("name", "").lower().split(".")[-1]
