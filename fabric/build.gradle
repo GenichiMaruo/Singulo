@@ -1,0 +1,82 @@
+plugins {
+    id 'fabric-loom' version '1.9.2'
+}
+
+group = 'io.github.genichimaruo.singulo'
+version = project.mod_version
+
+base {
+    archivesName = 'Singulo'
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.fabricmc.net/' }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    include(modImplementation("teamreborn:energy:${energy_version}"))
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand version: project.version
+    }
+}
+
+remapJar {
+    archiveFileName = "Singulo-${project.version}-${minecraft_version}-Fabric.jar"
+}
+
+def portResourceRoot = layout.projectDirectory.dir('../src/generated/resources')
+def portResources = layout.buildDirectory.dir('generated/portResources')
+tasks.register('stagePortResources', Exec) {
+    def script = layout.projectDirectory.file('tools/stage_resources.py')
+    inputs.file(script)
+    inputs.dir(portResourceRoot)
+    outputs.dir(portResources)
+    doFirst { delete(portResources) }
+    commandLine providers.gradleProperty('portPython').getOrElse('python3'),
+            script.asFile, portResourceRoot.asFile, portResources.get().asFile
+}
+processResources {
+    from(tasks.named('stagePortResources'))
+}
+
+sourceSets {
+    gametest {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+loom {
+    mods {
+        singulo { sourceSet sourceSets.main }
+        'singulo-fabric-test' { sourceSet sourceSets.gametest }
+    }
+    runs {
+        gameTest {
+            inherit server
+            source sourceSets.gametest
+            runDir 'run-gametest'
+            vmArg '-Dfabric-api.gametest'
+            vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file('reports/gametest.xml').get().asFile}"
+        }
+    }
+}
+tasks.named('runGameTest') {
+    doFirst { layout.buildDirectory.dir('reports').get().asFile.mkdirs() }
+}

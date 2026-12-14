@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "singulo",
+  "version": "${version}",
+  "name": "Singulo (Fabric experiment)",
+  "description": "Experimental 1.21.1 port: thermoelectric generation and its crafting chain. Use a new disposable world.",
+  "authors": ["Genichi Maruo"],
+  "license": "All Rights Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.genichimaruo.singulo.fabric.SinguloFabric"],
+    "client": ["io.github.genichimaruo.singulo.fabric.client.SinguloFabricClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.14",
+    "minecraft": "=1.21.1",
+    "java": ">=21",
+    "fabric-api": ">=0.116.19+1.21.1",
+    "team_reborn_energy": ">=4.1.0"
+  }
+}

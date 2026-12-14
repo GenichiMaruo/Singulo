@@ -1,0 +1,21 @@
+"""Fail if a test run exits without actually exercising all three cases."""
+import sys
+import xml.etree.ElementTree as ET
+
+report = ET.parse(sys.argv[1])
+results = list(report.iter("testcase"))
+expected = {
+    "generatesandpreservescharge",
+    "onesourceisnotenough",
+    "completecraftingchainisregistered",
+}
+passed = {
+    case.attrib.get("name", "").lower().split(".")[-1]
+    for case in results
+    if not any(case.find(tag) is not None for tag in ("failure", "error", "skipped"))
+}
+if missing := expected - passed:
+    raise SystemExit(f"Missing or failed Fabric GameTests: {', '.join(sorted(missing))}")
+if any(case.find(tag) is not None for case in results for tag in ("failure", "error")):
+    raise SystemExit("The Fabric GameTest report contains a failure")
+print(f"All {len(expected)} required Fabric GameTests passed.")
