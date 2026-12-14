@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
@@ -59,8 +60,9 @@ final class ThermoelectricBlock extends BaseEntityBlock {
     }
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof ThermoelectricGenerator generator) {
-            player.displayClientMessage(generator.status(), true);
+        if (player instanceof ServerPlayer serverPlayer
+                && level.getBlockEntity(pos) instanceof ThermoelectricGenerator generator) {
+            serverPlayer.openMenu(generator);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

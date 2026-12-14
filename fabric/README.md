@@ -5,20 +5,24 @@ mod, does not replace NeoForge, and is not save-compatible: **use a fresh,
 disposable world and a separate Fabric profile. Do not open an existing Singulo
 world.** The NeoForge project at the repository root is unchanged.
 
-## First slice
+## Current scope
 
 - Thermoelectric generator: the temperature difference of adjacent hot and cold
   sources generates power. A magma block and blue ice give 75.7 FE/t at default
   settings without melting the ice. Overheating can degrade other cold sources.
 - 20,000 FE buffer, persisted charge and fractional generation, and transactional
-  energy output through Team Reborn Energy (bundled). Right-click for a status
-  readout in the action bar.
+  energy output through Team Reborn Energy (bundled). Right-click for its original
+  screen with temperatures, generation rate and the charge gauge.
 - Upstream models, textures and five languages. Eight real data-pack recipes
   cover the generator, its components, smelting ceramic and blasting steel.
   The first slice accepts vanilla ingredients where the original accepts tags.
-- No full machine screen, boost fields, power cables, androids, structures,
-  rendering effects, Rust acceleration, Arsenal, or Applied integration yet.
-  The generation coefficient follows the default without the NeoForge config.
+- SMES cell (10 MFE) and SMES module (2 GFE), directional energy storage and
+  charge slots for Fabric energy items. Their original screens are reused.
+  The SMES crafting chain is still pending; these blocks are creative-only
+  in this test build. Connect the thermoelectric generator to a non-front face.
+- Boost fields, power cables, androids, structures, rendering effects,
+  Rust acceleration, Arsenal and Applied are not part of this test build.
+  The generation coefficient follows the default pending the config port.
 
 ## Build and verify
 
@@ -33,8 +37,8 @@ The remapped mod is in `build/libs/Singulo-0.28.0-alpha.1-1.21.1-Fabric.jar`.
 For a client session, use Minecraft 1.21.1, Fabric Loader 0.16.14 or newer, and
 Fabric API 0.116.19+1.21.1 or newer **for 1.21.1**. Alternately use
 `./gradlew runClient` with an empty development world. The tests check recipe
-loading, ticking, output simulation/rollback, and NBT deserialization in the game
-runtime. To test a full server restart with the same disposable world in `run-persistence`:
+loading, tick-level power transfer limits and rollback, SMES slot automation,
+menu data, and NBT deserialization in the game runtime. To test a full server restart with the same disposable world in `run-persistence`:
 
 ```sh
 ./gradlew runGameTest -PpersistencePhase=seed
@@ -42,19 +46,16 @@ runtime. To test a full server restart with the same disposable world in `run-pe
 python3 tools/check_gametest_report.py build/reports/gametest-reopen.xml
 ```
 
-The first run seeds a block with 13,579 FE and exits normally. The second run
-reopens that world's region and verifies the block, exact charge and fractional
-energy. For a graphical client check, place a generator between magma and
+The first run seeds a generator with 13,579 FE and an SMES module with
+987,654,321 FE and a charged test item, then exits normally. The second run
+reopens that world's region and verifies both machines, their saved energy, the
+generator's fractional charge and the item in the SMES output slot. For a graphical client check, place a generator between magma and
 blue ice, let it charge, remove the magma, note the charge, save and close the
-world, reopen it, and right-click to read the same charge. This additionally checks
+world, reopen it, and right-click to read the same charge in the GUI. This additionally checks
 that the client view and interaction work.
 
-## Port order
+## Full port status
 
-1. Validate this slice in an independent client and validate its saved world.
-2. Add loader adapters for the early machines, cable network and menus before
-   expanding the full registry or loading a full Singulo datapack.
-3. Port networking, multiblock structures, then androids and rendering separately.
-   Keep unported content out of the experimental jar.
-
-No existing branch, release naming or CurseForge workflow is changed.
+See [the feature coverage and test gates](PARITY.md). The remaining systems
+will be verified separately; neither the existing NeoForge build nor the
+release and CurseForge workflows are changed.

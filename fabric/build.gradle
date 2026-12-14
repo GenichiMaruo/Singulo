@@ -56,7 +56,20 @@ processResources {
     from(tasks.named('stagePortResources'))
 }
 
+def upstreamJava = layout.projectDirectory.dir('../src/main/java')
+def sharedJava = layout.buildDirectory.dir('generated/sharedJava')
+tasks.register('stageSharedJava', Exec) {
+    def script = layout.projectDirectory.file('tools/stage_shared_java.py')
+    inputs.file(script)
+    inputs.dir(upstreamJava)
+    outputs.dir(sharedJava)
+    doFirst { delete(sharedJava) }
+    commandLine providers.gradleProperty('portPython').getOrElse('python3'),
+            script.asFile, upstreamJava.asFile, sharedJava.get().asFile
+}
+
 sourceSets {
+    main.java.srcDir(tasks.named('stageSharedJava'))
     gametest {
         compileClasspath += main.output + main.compileClasspath
         runtimeClasspath += main.output + main.runtimeClasspath

@@ -1,7 +1,11 @@
 package io.github.genichimaruo.singulo.fabric;
 
-import java.util.Locale;
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import io.github.genichimaruo.singulo.machine.SyncedInts;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -15,7 +19,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import team.reborn.energy.api.EnergyStorage;
 import team.reborn.energy.api.base.SimpleEnergyStorage;
 
-final class ThermoelectricGenerator extends BlockEntity {
+public final class ThermoelectricGenerator extends BlockEntity implements ExtendedScreenHandlerFactory<BlockPos> {
+    public static final int D_HOT = 0, D_COLD = 1, D_RATE_X100 = 2, D_ENERGY = 3, D_CAPACITY = 4, D_TOLERANCE = 5,
+            D_MELTING = 6, D_FLUID = 7, D_RATE_WHOLE = 8, D_RATE = 9, COUNT = 11;
+
     static final int CAPACITY = 20_000;
     private static final int PUSH_PER_FACE = 2_000;
     private static final int SCAN_INTERVAL = 10;
@@ -115,21 +122,33 @@ final class ThermoelectricGenerator extends BlockEntity {
             BlockPos neighbor = pos.relative(face);
             if (!level.isLoaded(neighbor)) continue;
             var target = EnergyStorage.SIDED.find(level, neighbor, face.getOpposite());
-            if (target == null || target == energy || !target.supportsInsertion()) continue;
-            try (Transaction transaction = Transaction.openOuter()) {
-                long accepted = target.insert(Math.min(energy.amount, PUSH_PER_FACE), transaction);
-                if (accepted > 0 && energy.extract(accepted, transaction) == accepted) transaction.commit();
-            }
+            EnergyTransfer.move(energy, target, PUSH_PER_FACE);
         }
     }
 
-    Component status() {
-        var power = Component.literal(String.format(Locale.ROOT, "%.1f FE/t · %d/%d FE", rate, energy.amount, energy.capacity));
-        if (hot <= 0 || coldPos == null) {
-            return Component.translatable("gui.singulo.thermo.none").append(" · ").append(power);
-        }
-        return Component.translatable("gui.singulo.thermo.hot", hot).append(" · ")
-                .append(Component.translatable("gui.singulo.thermo.cold", cold)).append(" · ").append(power);
+    SyncedInts syncData() {
+        return SyncedInts.server(COUNT, i -> switch (i) {
+            case D_HOT -> hot;
+            case D_COLD -> cold;
+            case D_RATE_X100 -> Math.clamp(Math.round(rate * 100), 0, Integer.MAX_VALUE);
+            case D_RATE_WHOLE -> (int) rate;
+            case D_RATE, D_RATE + 1 -> SyncedInts.doubleWord(rate, i - D_RATE);
+            case D_ENERGY -> Math.toIntExact(energy.amount);
+            case D_CAPACITY -> CAPACITY;
+            case D_TOLERANCE -> tolerance;
+            case D_MELTING -> coldPos != null && delta() > tolerance ? 1 : 0;
+            case D_FLUID -> -1;
+            default -> 0;
+        });
+    }
+
+    @Override public Component getDisplayName() { return getBlockState().getBlock().getName(); }
+
+    @Override public BlockPos getScreenOpeningData(ServerPlayer player) { return worldPosition; }
+
+    @Override
+    public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
+        return new ThermoelectricGeneratorMenu(id, worldPosition, this, syncData());
     }
 
     @Override

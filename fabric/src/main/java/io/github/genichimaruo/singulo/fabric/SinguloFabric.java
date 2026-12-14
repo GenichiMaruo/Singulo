@@ -6,6 +6,11 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -33,7 +38,27 @@ public final class SinguloFabric implements ModInitializer {
             BuiltInRegistries.BLOCK_ENTITY_TYPE, id(GENERATOR_ID),
             FabricBlockEntityTypeBuilder.create(ThermoelectricGenerator::new, GENERATOR).build());
 
-    static ResourceLocation id(String path) {
+    public static final MenuType<ThermoelectricGeneratorMenu> THERMOELECTRIC_MENU = Registry.register(
+            BuiltInRegistries.MENU, id(GENERATOR_ID),
+            new ExtendedScreenHandlerType<>(ThermoelectricGeneratorMenu::client, BlockPos.STREAM_CODEC));
+
+    public static final SmesBlock SMES_CELL = registerSmesBlock("smes_cell");
+    public static final SmesBlock SMES_MODULE = registerSmesBlock("smes_module");
+    public static final BlockEntityType<SmesStorage> SMES_CELL_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            id("smes_cell"), FabricBlockEntityTypeBuilder.create(SmesStorage::new, SMES_CELL).build());
+    public static final BlockEntityType<SmesStorage.Module> SMES_MODULE_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            id("smes_module"), FabricBlockEntityTypeBuilder.create(SmesStorage.Module::new, SMES_MODULE).build());
+    public static final MenuType<SmesMenu> SMES_MENU = Registry.register(BuiltInRegistries.MENU, id("smes"),
+            new ExtendedScreenHandlerType<>(SmesMenu::client, BlockPos.STREAM_CODEC));
+
+    private static SmesBlock registerSmesBlock(String path) {
+        return Registry.register(BuiltInRegistries.BLOCK, id(path),
+                new SmesBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
+                        .strength(3.5F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.METAL)
+                        .lightLevel(state -> state.getValue(SmesBlock.LIT) ? 7 : 0)));
+    }
+
+    public static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath("singulo", path);
     }
 
@@ -41,6 +66,8 @@ public final class SinguloFabric implements ModInitializer {
     public void onInitialize() {
         var generatorItem = Registry.register(BuiltInRegistries.ITEM, id(GENERATOR_ID), new BlockItem(GENERATOR, new Item.Properties()));
         List<Item> items = new ArrayList<>();
+        items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_cell"), new BlockItem(SMES_CELL, new Item.Properties())));
+        items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_module"), new BlockItem(SMES_MODULE, new Item.Properties())));
         for (String item : List.of("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
                 "unfired_ceramic", "steel_ingot", "steel_blend")) {
             items.add(Registry.register(BuiltInRegistries.ITEM, id(item), new Item(new Item.Properties())));
@@ -53,6 +80,12 @@ public final class SinguloFabric implements ModInitializer {
                 }).build());
         ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ThermalData.INSTANCE);
         EnergyStorage.SIDED.registerForBlockEntity((generator, side) -> generator.energy(), GENERATOR_ENTITY);
-        LOGGER.info("Singulo Fabric experiment: thermoelectric content only. Use a fresh test world.");
+        EnergyStorage.SIDED.registerForBlockEntity(SmesStorage::port, SMES_CELL_ENTITY);
+        EnergyStorage.SIDED.registerForBlockEntity(SmesStorage.Module::port, SMES_MODULE_ENTITY);
+        ItemStorage.SIDED.registerForBlockEntity((smes, side) -> side == null ? null : InventoryStorage.of(smes.chargeSlots(), side),
+                SMES_CELL_ENTITY);
+        ItemStorage.SIDED.registerForBlockEntity((smes, side) -> side == null ? null : InventoryStorage.of(smes.chargeSlots(), side),
+                SMES_MODULE_ENTITY);
+        LOGGER.info("Singulo Fabric experiment: thermoelectric generation and SMES storage. Use a fresh test world.");
     }
 }

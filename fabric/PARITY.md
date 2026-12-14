@@ -1,0 +1,38 @@
+# Singulo 0.28.0 / Minecraft 1.21.1: Fabric parity
+
+Reference: NeoForge [v0.28.0](https://github.com/GenichiMaruo/Singulo/tree/v0.28.0),
+`132365c2e35b458a5b313a2836527cd0ae592455`. This is the base game mod only.
+Keep existing releases intact. Interim builds must use the experimental branch
+and disposable worlds; a successful build is not evidence of feature parity.
+
+## Coverage and order
+
+| System | State in this branch | Evidence needed for parity |
+|---|---|---|
+| Registry, tags, recipe progression and localization | Selected early items, blocks and eight original recipe shapes. SMES is creative-only pending its ingredients. | Registry IDs, default block states, five languages, upstream recipe IDs and obtainable survival progression through every tier. Restore full item tag alternatives. |
+| Thermoelectric generation | Basic thermal data, melting, saved charge, energy output, original menu. No kiln heat or time-field interaction yet. | Test heat sources, cold-source changes, Nether, tunable coefficient and output, tooltips, time fields and reopening the same world. |
+| Energy storage and transport | SMES cell/module, directional transactional ports and item charge; cable network pending. | All four cable tiers, loss and tick limits, branches and alternative routes, loaded boundaries, side changes, covers; saved charge and charged component preservation on upgrade. |
+| Fluids and item logistics | Pending. | Pumps, tanks, covers, transfer policies, filtered ports, no lost/duplicated items or fluids across reload or a full target. |
+| Machine tiers, research and balance | Pending. | Matching identifiers, energy/recipe logic, diagnostics, guides, recipes, upgrade behavior, configuration defaults and limits. Run progression from a new survival world. |
+| Ruins, lab, raids and bosses | Pending. | Generate structures in clean worlds, loot/progression and bosses, single-player and dedicated server. Keep hidden content details out of public notes. |
+| Androids, commands and charging | Pending. | Obtain and configure each existing unit, navigate under claimed behavior, charge and persist; state synchronized across multiplayer. |
+| Blueprint, construction and Genesis Engine | Pending. | Scan, preview, materials, start, pause, save/rejoin/resume, cancel, repair, demolition, terrain and liquid handling; test with the existing small and 32×32 examples. |
+| Endgame: astrophysics, multiblocks and dimensions | Pending. | Reactor, multiblock sizes and rebuilds, cosmic machinery, time fields, wormhole transitions without dropped payloads, and new/existing Fabric worlds. |
+| Client models, particles, shaders, sounds and compatibility | Original staged block assets and shared UI code only. | Client graphical check in vanilla Fabric and separately with supported rendering/optimization mods; depth/translucency across glass/water/clouds, public assets, menus, sound. Confirm no client code loads on a dedicated server. |
+| Native acceleration | Pending, not presumed excluded from full parity. | Compare Java and accelerated outputs and fallback, test actual binaries on supported OS/architecture; keep native loading outside common game logic. |
+| Cross-loader save conversion | **Not supported by this experiment.** | Separate opt-in project with explicit backups and evidence. Matching IDs alone does not make conversions safe. |
+
+The baseline contains 809 main Java files, of which 300 directly mention NeoForge,
+602 generated recipe definitions and 226 upstream GameTest source files.
+These counts size the project; they are not a count of features or of ported
+tests. Reproduce the snapshot from a checkout that includes the base commit:
+`python3 fabric/tools/audit_upstream.py`. The source is probed by pinned commit,
+not the working directory. If the upstream latest release changes, record the
+new comparison and audit its additions; do not silently replace the baseline.
+
+Prefer compiling loader-neutral logic and widgets directly from upstream where
+possible (see `stage_shared_java.py`). Use Fabric adapters at the loader boundary.
+Resources are staged alongside real implementations, not mass-copied as stubs.
+A slice is only complete when builds, game tests and relevant manual checks are
+shown separately. Leave unsupported settings, recipes and client integrations
+visibly pending instead of registering no-op features.

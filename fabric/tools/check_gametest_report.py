@@ -1,4 +1,4 @@
-"""Fail if a test run exits without actually exercising all three cases."""
+"""Fail if a test run exits without actually exercising all required cases."""
 import sys
 import xml.etree.ElementTree as ET
 
@@ -8,6 +8,13 @@ expected = {
     "generatesandpreservescharge",
     "onesourceisnotenough",
     "completecraftingchainisregistered",
+    "thermoelectricchargessmes",
+    "smessidesandbudgetaretransactional",
+    "smeschargesitemandkeepssidedslots",
+    "smesfeedsitsfrontneighbor",
+    "smesmenuclosesoutofreachorafterreplacement",
+    "smesworldrestartpreserveschargeanditem",
+    "menudatapreservessignedvaluesandexactrate",
 }
 passed = {
     case.attrib.get("name", "").lower().split(".")[-1]

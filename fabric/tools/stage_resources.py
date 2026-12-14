@@ -8,6 +8,7 @@ target = Path(sys.argv[2]).resolve()
 items = ("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
          "unfired_ceramic", "steel_ingot", "steel_blend")
 block = "thermoelectric_generator"
+machines = (block, "smes_cell", "smes_module")
 assets = Path("assets/singulo")
 data = Path("data/singulo")
 
@@ -28,25 +29,29 @@ def copy(path):
     destination.write_bytes((source / path).read_bytes())
 
 
-models = [assets / "models/item" / f"{name}.json" for name in (*items, block)]
-models.extend(assets / "models/block" / f"{name}.json" for name in (block, block + "_on"))
+models = [assets / "models/item" / f"{name}.json" for name in (*items, *machines)]
+models.extend(assets / "models/block" / f"{base}{suffix}.json"
+              for base in machines for suffix in ("", "_on"))
 for model in models:
     copy(model)
     for texture in set(read(model).get("textures", {}).values()):
         if texture.startswith("singulo:"):
             copy(assets / "textures" / (texture.split(":", 1)[1] + ".png"))
 
-state_path = assets / "blockstates" / f"{block}.json"
-state = read(state_path)
-# Time-field boosts are not part of the initial Fabric slice.
-state["multipart"] = [part for part in state["multipart"] if "boosted" not in part["when"]]
-write(state_path, state)
+# Time-field boosts are not part of the current Fabric build.
+for machine in machines:
+    state_path = assets / "blockstates" / f"{machine}.json"
+    state = read(state_path)
+    state["multipart"] = [part for part in state["multipart"] if "boosted" not in part["when"]]
+    write(state_path, state)
 
 for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     filename = assets / "lang" / f"{locale}.json"
-    names = {f"item.singulo.{item}" for item in items} | {f"block.singulo.{block}", "itemGroup.singulo"}
+    names = {f"item.singulo.{item}" for item in items} | {f"block.singulo.{name}" for name in machines} | { "itemGroup.singulo", "gui.singulo.energy", "gui.singulo.energy_rate",
+        "gui.singulo.shift_detail", "gui.singulo.status.running", "gui.singulo.status.idle",
+    }
     write(filename, {key: value for key, value in read(filename).items()
-                     if key in names or key.startswith("gui.singulo.thermo.")})
+                     if key in names or key.startswith(("gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge."))})
 
 # Preserve the upstream recipe shapes and chaining. Substitute vanilla inputs for
 # common tags in this isolated prototype, and keep only obtainable flux/carbon.
@@ -77,8 +82,9 @@ for group, name in (
     write(path, replace_ingredients(read(path)))
 
 write(Path("data/minecraft/tags/block/mineable/pickaxe.json"),
-      {"replace": False, "values": [f"singulo:{block}"]})
-copy(data / "loot_table/blocks" / f"{block}.json")
+      {"replace": False, "values": [f"singulo:{name}" for name in machines]})
+for machine in machines:
+    copy(data / "loot_table/blocks" / f"{machine}.json")
 path = data / "thermal/default.json"
 thermal = read(path)
 thermal["hot"] = [entry for entry in thermal["hot"] if not entry["block"].startswith("singulo:")]

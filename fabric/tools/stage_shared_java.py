@@ -1,0 +1,61 @@
+"""Reuse the upstream 1.21.1 UI without including its NeoForge entrypoint."""
+import re
+import sys
+from pathlib import Path
+
+root, out = map(Path, sys.argv[1:3])
+package = Path("io/github/genichimaruo/singulo")
+
+
+def upstream(name):
+    return (root / package / name).read_text(encoding="utf-8")
+
+
+def write(name, text):
+    dst = out / package / name
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_text(text, encoding="utf-8", newline="\n")
+
+
+for name in ("machine/GuiFrame.java", "machine/SyncedInts.java", "energy/EnergyText.java",
+             "client/GuiSkin.java", "client/Popup.java"):
+    write(name, upstream(name))
+
+for name in ("client/Panel.java", "client/FramedScreen.java"):
+    write(name, upstream(name)
+          .replace("AndroidStationScreen.fit", "SharedGuiText.fit")
+          .replace("javax.annotation.Nullable", "org.jetbrains.annotations.Nullable")
+          .replace("io.github.genichimaruo.singulo.Singulo.id",
+                   "io.github.genichimaruo.singulo.fabric.SinguloFabric.id"))
+
+# Upstream puts these two otherwise independent helpers inside an android screen.
+# Fail the build if their signatures or method boundaries move rather than dropping a helper.
+text = upstream("client/AndroidStationScreen.java")
+methods = [re.search(rf"(?ms)^    static void {method}\(.*?^    \}}$", text)
+           for method in ("fit", "fitCentered")]
+if any(method is None for method in methods):
+    raise SystemExit("Update SharedGuiText staging: upstream text helpers moved")
+write("client/SharedGuiText.java", """package io.github.genichimaruo.singulo.client;
+
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+
+final class SharedGuiText {
+""" + "\n\n".join(method.group(0) for method in methods) + "\n}\n")
+
+write("client/ThermoelectricGeneratorScreen.java", upstream("client/ThermoelectricGeneratorScreen.java")
+      .replace("io.github.genichimaruo.singulo.machine.ThermoelectricGeneratorBlockEntity",
+               "io.github.genichimaruo.singulo.fabric.ThermoelectricGenerator")
+      .replace("io.github.genichimaruo.singulo.machine.ThermoelectricGeneratorMenu",
+               "io.github.genichimaruo.singulo.fabric.ThermoelectricGeneratorMenu")
+      .replace("ThermoelectricGeneratorBlockEntity.", "ThermoelectricGenerator."))
+
+write("client/SmesScreen.java", upstream("client/SmesScreen.java")
+      .replace("io.github.genichimaruo.singulo.machine.SmesMenu",
+               "io.github.genichimaruo.singulo.fabric.SmesMenu")
+      .replace("io.github.genichimaruo.singulo.energy.ItemCharging.fraction",
+               "io.github.genichimaruo.singulo.fabric.SmesStorage.chargeFraction")
+      .replace("new net.minecraft.world.item.ItemStack(\n"
+               "                io.github.genichimaruo.singulo.registry.SinguloItems.NEUTRINO_SCANNER.get())",
+               "net.minecraft.world.item.ItemStack.EMPTY"))
