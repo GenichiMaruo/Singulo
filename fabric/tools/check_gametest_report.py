@@ -16,6 +16,13 @@ expected = {
     "smesmenuclosesoutofreachorafterreplacement",
     "smesworldrestartpreserveschargeanditem",
     "menudatapreservessignedvaluesandexactrate",
+    "generationthroughcablesandcellreachesconsumer",
+    "routecapacityandlossrollbackwithoutertransaction",
+    "branchedpathssharebottleneckandkeepnearestreceiverfirst",
+    "nearestsupplierwinsandcanberolledback",
+    "losslesshorizonbuspreserveslargeamountsandcompressesruns",
+    "attachingandremovingframekeepswireandflow",
+    "framedcableroutesacrosschunkboundaryafterrestart",
 }
 passed = {
     case.attrib.get("name", "").lower().split(".")[-1]

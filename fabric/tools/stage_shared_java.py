@@ -59,3 +59,7 @@ write("client/SmesScreen.java", upstream("client/SmesScreen.java")
       .replace("new net.minecraft.world.item.ItemStack(\n"
                "                io.github.genichimaruo.singulo.registry.SinguloItems.NEUTRINO_SCANNER.get())",
                "net.minecraft.world.item.ItemStack.EMPTY"))
+
+
+# The cable collision profiles are loader-neutral and must stay in sync with the original art.
+write("cable/CableProfile.java", upstream("cable/CableProfile.java"))

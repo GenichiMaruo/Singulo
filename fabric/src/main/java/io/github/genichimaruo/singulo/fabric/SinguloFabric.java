@@ -2,6 +2,9 @@ package io.github.genichimaruo.singulo.fabric;
 
 import java.util.ArrayList;
 import java.util.List;
+import io.github.genichimaruo.singulo.cable.CableProfile;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
@@ -19,6 +22,7 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -51,6 +55,30 @@ public final class SinguloFabric implements ModInitializer {
     public static final MenuType<SmesMenu> SMES_MENU = Registry.register(BuiltInRegistries.MENU, id("smes"),
             new ExtendedScreenHandlerType<>(SmesMenu::client, BlockPos.STREAM_CODEC));
 
+    public static final CableBlock COPPER_WIRE = registerCable("copper_wire", 2_000L, 0.001, CableProfile.COPPER, SoundType.COPPER);
+    public static final CableBlock SUPERCONDUCTING_CABLE = registerCable("superconducting_cable", 1_000_000L, 0,
+            CableProfile.SUPERCONDUCTING, SoundType.METAL);
+    public static final CableBlock TOPOLOGICAL_WIRE = registerCable("topological_wire", 100_000_000L, 0,
+            CableProfile.TOPOLOGICAL, SoundType.METAL);
+    public static final CableBlock HORIZON_BUS = registerCable("horizon_bus", Long.MAX_VALUE, 0,
+            CableProfile.HORIZON, SoundType.NETHERITE_BLOCK);
+    public static final Block COVER_FRAME = Registry.register(BuiltInRegistries.BLOCK, id("cover_frame"),
+            new CoverFrameBlock(cableProperties(SoundType.CHAIN)));
+
+    public static final BlockEntityType<CableBlockEntity> CABLE_ENTITY = Registry.register(
+            BuiltInRegistries.BLOCK_ENTITY_TYPE, id("cable"), FabricBlockEntityTypeBuilder.create(
+                    CableBlockEntity::new, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS).build());
+
+    private static CableBlock registerCable(String name, long rate, double loss, CableProfile profile, SoundType sound) {
+        return Registry.register(BuiltInRegistries.BLOCK, id(name), new CableBlock(cableProperties(sound), rate, loss, profile));
+    }
+
+    private static BlockBehaviour.Properties cableProperties(SoundType sound) {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(0.5F).sound(sound)
+                .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)
+                .isRedstoneConductor((state, level, pos) -> false);
+    }
+
     private static SmesBlock registerSmesBlock(String path) {
         return Registry.register(BuiltInRegistries.BLOCK, id(path),
                 new SmesBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
@@ -68,6 +96,10 @@ public final class SinguloFabric implements ModInitializer {
         List<Item> items = new ArrayList<>();
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_cell"), new BlockItem(SMES_CELL, new Item.Properties())));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_module"), new BlockItem(SMES_MODULE, new Item.Properties())));
+        for (Block block : List.of(COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME)) {
+            var key = BuiltInRegistries.BLOCK.getKey(block);
+            items.add(Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties())));
+        }
         for (String item : List.of("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
                 "unfired_ceramic", "steel_ingot", "steel_blend")) {
             items.add(Registry.register(BuiltInRegistries.ITEM, id(item), new Item(new Item.Properties())));
@@ -86,6 +118,11 @@ public final class SinguloFabric implements ModInitializer {
                 SMES_CELL_ENTITY);
         ItemStorage.SIDED.registerForBlockEntity((smes, side) -> side == null ? null : InventoryStorage.of(smes.chargeSlots(), side),
                 SMES_MODULE_ENTITY);
-        LOGGER.info("Singulo Fabric experiment: thermoelectric generation and SMES storage. Use a fresh test world.");
+        EnergyStorage.SIDED.registerForBlockEntity(CableBlockEntity::energyFor, CABLE_ENTITY);
+        CableChunkLifecycle.register();
+        ConduitFrame.register();
+        ServerTickEvents.END_SERVER_TICK.register(EnergyNetwork::onServerTick);
+        ServerWorldEvents.UNLOAD.register(EnergyNetwork::onLevelUnload);
+        LOGGER.info("Singulo Fabric experiment: thermoelectric generation, SMES storage and cable transport. Use a fresh test world.");
     }
 }

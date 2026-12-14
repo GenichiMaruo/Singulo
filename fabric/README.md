@@ -13,14 +13,19 @@ world.** The NeoForge project at the repository root is unchanged.
 - 20,000 FE buffer, persisted charge and fractional generation, and transactional
   energy output through Team Reborn Energy (bundled). Right-click for its original
   screen with temperatures, generation rate and the charge gauge.
-- Upstream models, textures and five languages. Eight real data-pack recipes
-  cover the generator, its components, smelting ceramic and blasting steel.
+- Upstream models, textures and five languages. Ten data-pack recipes
+  cover the generator, its components, copper wire, and cover frames.
   The first slice accepts vanilla ingredients where the original accepts tags.
 - SMES cell (10 MFE) and SMES module (2 GFE), directional energy storage and
   charge slots for Fabric energy items. Their original screens are reused.
   The SMES crafting chain is still pending; these blocks are creative-only
   in this test build. Connect the thermoelectric generator to a non-front face.
-- Boost fields, power cables, androids, structures, rendering effects,
+- The four power cable tiers route energy at the original default rates
+  and loss, including cross-chunk connections. Nearby endpoints have priority.
+  Place an empty cover frame or right-click it onto a cable; breaking removes
+  the frame first. Higher-tier cable recipes, opaque/glass inlays, the wrench,
+  visible flow glow and configuration are not enabled in this slice.
+- Boost fields, pipes, androids, structures, custom rendering effects,
   Rust acceleration, Arsenal and Applied are not part of this test build.
   The generation coefficient follows the default pending the config port.
 
@@ -49,7 +54,8 @@ python3 tools/check_gametest_report.py build/reports/gametest-reopen.xml
 The first run seeds a generator with 13,579 FE and an SMES module with
 987,654,321 FE and a charged test item, then exits normally. The second run
 reopens that world's region and verifies both machines, their saved energy, the
-generator's fractional charge and the item in the SMES output slot. For a graphical client check, place a generator between magma and
+generator's fractional charge and the item in the SMES output slot. A third
+probe reopens a framed cable across a chunk boundary and transfers energy again. For a graphical client check, place a generator between magma and
 blue ice, let it charge, remove the magma, note the charge, save and close the
 world, reopen it, and right-click to read the same charge in the GUI. This additionally checks
 that the client view and interaction work.

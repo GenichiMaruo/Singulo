@@ -3,7 +3,7 @@
   "id": "singulo",
   "version": "${version}",
   "name": "Singulo (Fabric experiment)",
-  "description": "Experimental 1.21.1 port: thermoelectric generation, its crafting chain, and SMES storage. Use a new disposable world.",
+  "description": "Experimental 1.21.1 port: thermoelectric generation, SMES storage, and cable transport. Use a new disposable world.",
   "authors": ["Genichi Maruo"],
   "license": "All Rights Reserved",
   "environment": "*",

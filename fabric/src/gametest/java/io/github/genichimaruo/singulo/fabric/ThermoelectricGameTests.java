@@ -105,7 +105,8 @@ public final class ThermoelectricGameTests implements FabricGameTest {
         var recipes = helper.getLevel().getRecipeManager();
         for (var name : new String[] {"crafting/thermoelectric_generator", "crafting/thermocouple_module",
                 "crafting/basic_frame", "crafting/basic_circuit", "crafting/steel_blend",
-                "crafting/unfired_ceramic", "blasting/steel_ingot", "smelting/white_ceramic_composite"}) {
+                "crafting/unfired_ceramic", "blasting/steel_ingot", "smelting/white_ceramic_composite",
+                "crafting/copper_wire", "crafting/cover_frame"}) {
             helper.assertTrue(recipes.byKey(SinguloFabric.id(name)).isPresent(), "Missing recipe " + name);
         }
         helper.succeed();

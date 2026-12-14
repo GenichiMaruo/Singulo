@@ -17,6 +17,8 @@ public final class SinguloFabricClient implements ClientModInitializer {
         MenuScreens.register(SinguloFabric.THERMOELECTRIC_MENU, ThermoelectricGeneratorScreen::new);
         MenuScreens.register(SinguloFabric.SMES_MENU, SmesScreen::new);
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), SinguloFabric.GENERATOR,
-                SinguloFabric.SMES_CELL, SinguloFabric.SMES_MODULE);
+                SinguloFabric.SMES_CELL, SinguloFabric.SMES_MODULE, SinguloFabric.COPPER_WIRE,
+                SinguloFabric.SUPERCONDUCTING_CABLE, SinguloFabric.TOPOLOGICAL_WIRE, SinguloFabric.HORIZON_BUS,
+                SinguloFabric.COVER_FRAME);
     }
 }

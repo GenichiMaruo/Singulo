@@ -1,0 +1,252 @@
+package io.github.genichimaruo.singulo.fabric;
+
+import static net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;
+
+import io.github.genichimaruo.singulo.energy.EnergyText;
+
+import com.mojang.serialization.MapCodec;
+import java.util.EnumMap;
+import java.util.Map;
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import io.github.genichimaruo.singulo.cable.CableProfile;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.SimpleWaterloggedBlock;
+import net.minecraft.world.phys.BlockHitResult;
+import team.reborn.energy.api.EnergyStorage;
+
+/**
+ * エネルギーケーブル。隣のケーブル（種類を問わない）と、電力を扱うブロックに自動で接続する。
+ * capacity は1 tick に運べる量、lossPerBlock は1ブロックごとの損失の割合。
+ * The block entity synchronizes the active path for the later glow-renderer port.
+ */
+public class CableBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
+    public static final Map<Direction, BooleanProperty> CONNECTIONS = new EnumMap<>(Direction.class);
+    public static final net.minecraft.world.level.block.state.properties.EnumProperty<CableProfile.Straight> STRAIGHT =
+            net.minecraft.world.level.block.state.properties.EnumProperty.create("straight", CableProfile.Straight.class);
+
+    static {
+        CONNECTIONS.put(Direction.NORTH, BlockStateProperties.NORTH);
+        CONNECTIONS.put(Direction.SOUTH, BlockStateProperties.SOUTH);
+        CONNECTIONS.put(Direction.EAST, BlockStateProperties.EAST);
+        CONNECTIONS.put(Direction.WEST, BlockStateProperties.WEST);
+        CONNECTIONS.put(Direction.UP, BlockStateProperties.UP);
+        CONNECTIONS.put(Direction.DOWN, BlockStateProperties.DOWN);
+    }
+
+    private final java.util.function.LongSupplier capacity;
+    private final java.util.function.DoubleSupplier lossPerBlock;
+    private final CableProfile profile;
+
+    public CableBlock(Properties properties, long capacity, double lossPerBlock, CableProfile profile) {
+        this(properties, () -> capacity, () -> lossPerBlock, profile);
+    }
+
+    public CableBlock(Properties properties, java.util.function.LongSupplier capacity, java.util.function.DoubleSupplier lossPerBlock, CableProfile profile) {
+        super(properties);
+        this.capacity = capacity;
+        this.lossPerBlock = lossPerBlock;
+        this.profile = profile;
+        BlockState state = stateDefinition.any();
+        for (BooleanProperty p : CONNECTIONS.values()) {
+            state = state.setValue(p, false);
+        }
+        registerDefaultState(state.setValue(WATERLOGGED, false).setValue(STRAIGHT, CableProfile.Straight.NONE)
+                .setValue(ConduitFrame.PROPERTY, ConduitFrame.State.NONE));
+    }
+
+    public CableProfile profile() {
+        return profile;
+    }
+
+    /** つながり方から、まっすぐ1本だけ通っているかを決める（中心の形を腕と同じ断面にするため）。 */
+    public static BlockState withStraight(BlockState state) {
+        int n = 0;
+        for (BooleanProperty p : CONNECTIONS.values()) {
+            if (state.getValue(p)) {
+                n++;
+            }
+        }
+        CableProfile.Straight s = CableProfile.Straight.NONE;
+        if (n == 2) {
+            if (state.getValue(BlockStateProperties.NORTH) && state.getValue(BlockStateProperties.SOUTH)) {
+                s = CableProfile.Straight.Z;
+            } else if (state.getValue(BlockStateProperties.EAST) && state.getValue(BlockStateProperties.WEST)) {
+                s = CableProfile.Straight.X;
+            } else if (state.getValue(BlockStateProperties.UP) && state.getValue(BlockStateProperties.DOWN)) {
+                s = CableProfile.Straight.Y;
+            }
+        }
+        return state.setValue(STRAIGHT, s);
+    }
+
+    /** 1 tick に運べる量。Long.MAX_VALUE は上限なし。 */
+    public long capacity() {
+        return capacity.getAsLong();
+    }
+
+    @Override
+    public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.Item.TooltipContext context,
+                                java.util.List<net.minecraft.network.chat.Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+        lines.add(net.minecraft.network.chat.Component.translatable("tooltip.singulo.cable_rate",
+                EnergyText.of(capacity()), EnergyText.of(lossPerBlock() * 100)).withStyle(net.minecraft.ChatFormatting.AQUA));
+        super.appendHoverText(stack, context, lines, flag);
+    }
+
+    public double lossPerBlock() {
+        return lossPerBlock.getAsDouble();
+    }
+
+    @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return simpleCodec(p -> new CableBlock(p, capacity, lossPerBlock, profile));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        CONNECTIONS.values().forEach(builder::add);
+        builder.add(STRAIGHT, ConduitFrame.PROPERTY, WATERLOGGED);
+    }
+
+    @Override
+    protected RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        return ConduitFrame.attach(stack, state, level, pos, player);
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return ConduitFrame.of(state) == ConduitFrame.State.FRAME
+                ? ConduitFrame.HOLLOW : getShape(state, level, pos, context);
+    }
+
+    @Override
+    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return Shapes.empty();
+    }
+
+    @Override
+    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+        return !state.getValue(WATERLOGGED);
+    }
+
+    @Override
+    protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
+        return state.getValue(WATERLOGGED) ? 1 : 0;
+    }
+
+    @Override
+    protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return 1.0F; }
+
+    @Override
+    protected FluidState getFluidState(BlockState state) {
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        // 見た目と同じ形: 断面を伸ばした腕と、中心（まっすぐなら腕と同じ断面、分かれ目なら断面を囲む箱）
+        VoxelShape shape = profile.core(state.getValue(STRAIGHT));
+        for (var e : CONNECTIONS.entrySet()) {
+            if (state.getValue(e.getValue())) {
+                shape = Shapes.or(shape, profile.arm(e.getKey()));
+            }
+        }
+        return ConduitFrame.shape(state, shape);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        BlockState state = defaultBlockState().setValue(WATERLOGGED, context.getLevel().getFluidState(context.getClickedPos()).is(Fluids.WATER));
+        for (Direction dir : Direction.values()) {
+            state = state.setValue(CONNECTIONS.get(dir), connects(context.getLevel(), context.getClickedPos(), dir));
+        }
+        return withStraight(state);
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, Direction dir, BlockState neighborState, LevelAccessor level,
+                                     BlockPos pos, BlockPos neighborPos) {
+        if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+        if (level.getBlockEntity(pos) instanceof CableBlockEntity cable) {
+            cable.invalidateForNeighbor(neighborPos);
+        }
+        return withStraight(state.setValue(CONNECTIONS.get(dir), level instanceof Level l ? connects(l, pos, dir)
+                : neighborState.getBlock() instanceof CableBlock));
+    }
+
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean moving) {
+        // ブロックエンティティだけが変わった場合（装置の設置直後など）も接続を取り直す
+        if (level.getBlockEntity(pos) instanceof CableBlockEntity cable) {
+            cable.invalidateForNeighbor(fromPos);
+        }
+        BlockState updated = state;
+        for (Direction dir : Direction.values()) {
+            updated = updated.setValue(CONNECTIONS.get(dir), connects(level, pos, dir));
+        }
+        updated = withStraight(updated);
+        if (updated != state) {
+            level.setBlock(pos, updated, Block.UPDATE_CLIENTS);
+        }
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+        ConduitFrame.dropOnRemove(state, level, pos, newState);
+        if (!state.is(newState.getBlock())) {
+            if (level.isClientSide) CableBlockEntity.clearConnectedDisplay(level,pos);
+            else if (level.getBlockEntity(pos) instanceof CableBlockEntity cable) cable.invalidateNetwork();
+        }
+        super.onRemove(state, level, pos, newState, moving);
+    }
+
+    static boolean connects(Level level, BlockPos pos, Direction dir) {
+        BlockPos other = pos.relative(dir);
+        if (!level.isLoaded(other)) return false;
+        if (level.getBlockState(other).getBlock() instanceof CableBlock) {
+            return true;
+        }
+        return EnergyStorage.SIDED.find(level, other, dir.getOpposite()) != null;
+    }
+
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new CableBlockEntity(pos, state);
+    }
+
+    @Nullable
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        // A central network publishes active display samples; individual cable blocks never tick.
+        return null;
+    }
+}

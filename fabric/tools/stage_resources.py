@@ -9,6 +9,8 @@ items = ("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_c
          "unfired_ceramic", "steel_ingot", "steel_blend")
 block = "thermoelectric_generator"
 machines = (block, "smes_cell", "smes_module")
+cables = ("copper_wire", "superconducting_cable", "topological_wire", "horizon_bus")
+blocks = (*machines, *cables, "cover_frame")
 assets = Path("assets/singulo")
 data = Path("data/singulo")
 
@@ -29,26 +31,53 @@ def copy(path):
     destination.write_bytes((source / path).read_bytes())
 
 
-models = [assets / "models/item" / f"{name}.json" for name in (*items, *machines)]
-models.extend(assets / "models/block" / f"{base}{suffix}.json"
-              for base in machines for suffix in ("", "_on"))
-for model in models:
-    copy(model)
-    for texture in set(read(model).get("textures", {}).values()):
+def model_ref(ref):
+    if not ref.startswith("singulo:"):
+        return
+    key = assets / "models" / (ref.split(":", 1)[1] + ".json")
+    if key in copied_models:
+        return
+    copied_models.add(key)
+    model = read(key)
+    copy(key)
+    model_ref(model.get("parent", ""))
+    for texture in set(model.get("textures", {}).values()):
         if texture.startswith("singulo:"):
             copy(assets / "textures" / (texture.split(":", 1)[1] + ".png"))
 
-# Time-field boosts are not part of the current Fabric build.
-for machine in machines:
-    state_path = assets / "blockstates" / f"{machine}.json"
-    state = read(state_path)
-    state["multipart"] = [part for part in state["multipart"] if "boosted" not in part["when"]]
-    write(state_path, state)
+
+def model_refs(obj):
+    if isinstance(obj, dict):
+        if "model" in obj:
+            model_ref(obj["model"])
+        for child in obj.values():
+            model_refs(child)
+    elif isinstance(obj, list):
+        for child in obj:
+            model_refs(child)
+
+
+copied_models = set()
+for name in (*items, *blocks):
+    model_ref(f"singulo:item/{name}")
+for name in blocks:
+    path = assets / "blockstates" / f"{name}.json"
+    state = read(path)
+    if name in machines:
+        # Time-field boosts are not part of the current Fabric build.
+        state["multipart"] = [part for part in state["multipart"] if "boosted" not in part["when"]]
+    elif name in cables:
+        # Opaque/glass inlay rendering is separate from the functional frame port.
+        for part in state["multipart"]:
+            if "cover" in part.get("when", {}):
+                part["when"]["cover"] = "frame"
+    model_refs(state)
+    write(path, state)
 
 for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     filename = assets / "lang" / f"{locale}.json"
-    names = {f"item.singulo.{item}" for item in items} | {f"block.singulo.{name}" for name in machines} | { "itemGroup.singulo", "gui.singulo.energy", "gui.singulo.energy_rate",
-        "gui.singulo.shift_detail", "gui.singulo.status.running", "gui.singulo.status.idle",
+    names = {f"item.singulo.{item}" for item in items} | {f"block.singulo.{name}" for name in blocks} | { "itemGroup.singulo", "gui.singulo.energy", "gui.singulo.energy_rate",
+        "gui.singulo.shift_detail", "gui.singulo.status.running", "gui.singulo.status.idle", "tooltip.singulo.cable_rate",
     }
     write(filename, {key: value for key, value in read(filename).items()
                      if key in names or key.startswith(("gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge."))})
@@ -77,14 +106,15 @@ for group, name in (
     ("crafting", block), ("crafting", "thermocouple_module"), ("crafting", "basic_frame"),
     ("crafting", "basic_circuit"), ("crafting", "steel_blend"), ("crafting", "unfired_ceramic"),
     ("blasting", "steel_ingot"), ("smelting", "white_ceramic_composite"),
+    ("crafting", "copper_wire"), ("crafting", "cover_frame"),
 ):
     path = data / "recipe" / group / f"{name}.json"
     write(path, replace_ingredients(read(path)))
 
 write(Path("data/minecraft/tags/block/mineable/pickaxe.json"),
       {"replace": False, "values": [f"singulo:{name}" for name in machines]})
-for machine in machines:
-    copy(data / "loot_table/blocks" / f"{machine}.json")
+for name in blocks:
+    copy(data / "loot_table/blocks" / f"{name}.json")
 path = data / "thermal/default.json"
 thermal = read(path)
 thermal["hot"] = [entry for entry in thermal["hot"] if not entry["block"].startswith("singulo:")]
