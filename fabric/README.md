@@ -13,7 +13,7 @@ world.** The NeoForge project at the repository root is unchanged.
 - 20,000 FE buffer, persisted charge and fractional generation, and transactional
   energy output through Team Reborn Energy (bundled). Right-click for its original
   screen with temperatures, generation rate and the charge gauge.
-- Upstream models, textures and five languages. Fifty-five original data-pack recipes
+- Upstream models, textures and five languages. Fifty-six original data-pack recipes
   span crafting, furnace smelting and kiln/compressor/Peltier processing. Ceramic
   can be made with quartz or flint, and bone meal or limestone powder as
   flux. Recipes use common item tags.
@@ -43,7 +43,13 @@ world.** The NeoForge project at the repository root is unchanged.
   Place an empty cover frame or right-click it onto a cable; breaking removes
   the frame first. Higher-tier cable recipes, opaque/glass inlays, the wrench,
   visible flow glow and configuration are not enabled in this slice.
-- Boost fields, pipes, androids, structures, custom rendering effects,
+- Four fluid pipe tiers forward fluid inserted by Fabric transfer devices,
+  with the original shared five-tick rates and no storage in the pipes.
+  Empty cover frames are supported. The copper pipe uses its original
+  sixteen-pipe recipe; the three higher tiers are creative-only for now.
+  Pipes do not draw fluid; a compatible source must push it. Singulo's
+  powered pump, fluid-flow animation and opaque/glass inlays are pending.
+- Boost fields, androids, structures, custom rendering effects,
   Rust acceleration, Arsenal and Applied are not part of this test build.
   The generation coefficient follows the default pending the config port.
 
@@ -80,6 +86,8 @@ probe also preserves a partially recycled chestplate and its existing output
 through a real restart. The Peltier cooler saves a partially run recipe and
 its exact water amount (including a single Fabric droplet). The suite also
 checks real bucket exchange, full tanks and transactional rollback.
+The framed fluid-pipe probe feeds a bucket plus one droplet over a chunk border
+on each run and verifies the original amount is present before the second fill.
 For a graphical client check, place a generator between magma and
 blue ice, let it charge, remove the magma, note the charge, save and close the
 world, reopen it, and right-click to read the same charge in the GUI. This additionally checks

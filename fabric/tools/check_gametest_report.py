@@ -39,6 +39,10 @@ expected = {
     "peltiertankrollsbackrejectslavaandacceptsbuckets",
     "cablepoweredpeltierfreezesonebucket",
     "peltiermenuandrestartpreserveexactwater",
+    "pipecraftswithoriginaltagsandkeepsitsframe",
+    "mixedpipetierssharecyclebudgetandrollback",
+    "pipebreakandreplacementinvalidateoldroutes",
+    "framedpiperoutesacrosschunkboundaryafterrestart",
 }
 passed = {
     case.attrib.get("name", "").lower().split(".")[-1]

@@ -31,7 +31,7 @@ final class ConduitFrame {
 
     private ConduitFrame() {}
 
-    static boolean isConduit(Block block) { return block instanceof CableBlock; }
+    static boolean isConduit(Block block) { return block instanceof CableBlock || block instanceof FluidPipeBlock; }
     static State of(BlockState state) { return state.hasProperty(PROPERTY) ? state.getValue(PROPERTY) : State.NONE; }
     static VoxelShape shape(BlockState state, VoxelShape bare) { return of(state) == State.FRAME ? Shapes.block() : bare; }
 

@@ -63,6 +63,7 @@ write("client/SmesScreen.java", upstream("client/SmesScreen.java")
 
 # The cable collision profiles are loader-neutral and must stay in sync with the original art.
 write("cable/CableProfile.java", upstream("cable/CableProfile.java"))
+write("pipe/PipeProfile.java", upstream("pipe/PipeProfile.java"))
 
 # Retain the original safeguards for JSON quantities and component-bearing stacks.
 numbers = upstream("recipe/RecipeNumbers.java")

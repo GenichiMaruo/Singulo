@@ -22,5 +22,7 @@ public final class SinguloFabricClient implements ClientModInitializer {
                 SinguloFabric.SMES_CELL, SinguloFabric.SMES_MODULE, SinguloFabric.COPPER_WIRE,
                 SinguloFabric.SUPERCONDUCTING_CABLE, SinguloFabric.TOPOLOGICAL_WIRE, SinguloFabric.HORIZON_BUS,
                 SinguloFabric.COVER_FRAME, SinguloFabric.KILN, SinguloFabric.COMPRESSOR);
+        BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), SinguloFabric.FLUID_PIPE,
+                SinguloFabric.VACUUM_JACKETED_PIPE, SinguloFabric.SUPERFLUID_CONDUIT, SinguloFabric.HORIZON_DUCT);
     }
 }

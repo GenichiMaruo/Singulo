@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.fabric;
 import java.util.ArrayList;
 import java.util.List;
 import io.github.genichimaruo.singulo.cable.CableProfile;
+import io.github.genichimaruo.singulo.pipe.PipeProfile;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
 import net.fabricmc.api.ModInitializer;
@@ -85,6 +86,18 @@ public final class SinguloFabric implements ModInitializer {
             BuiltInRegistries.BLOCK_ENTITY_TYPE, id("cable"), FabricBlockEntityTypeBuilder.create(
                     CableBlockEntity::new, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS).build());
 
+    public static final FluidPipeBlock FLUID_PIPE = registerPipe("fluid_pipe", 2_000, PipeProfile.COPPER, SoundType.COPPER);
+    public static final FluidPipeBlock VACUUM_JACKETED_PIPE = registerPipe("vacuum_jacketed_pipe", 32_000, PipeProfile.VACUUM, SoundType.METAL);
+    public static final FluidPipeBlock SUPERFLUID_CONDUIT = registerPipe("superfluid_conduit", 512_000, PipeProfile.SUPERFLUID, SoundType.GLASS);
+    public static final FluidPipeBlock HORIZON_DUCT = registerPipe("horizon_duct", Long.MAX_VALUE, PipeProfile.HORIZON, SoundType.NETHERITE_BLOCK);
+    public static final BlockEntityType<FluidPipe> FLUID_PIPE_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            id("fluid_pipe"), FabricBlockEntityTypeBuilder.create(
+                    FluidPipe::new, FLUID_PIPE, VACUUM_JACKETED_PIPE, SUPERFLUID_CONDUIT, HORIZON_DUCT).build());
+
+    private static FluidPipeBlock registerPipe(String name, long rate, PipeProfile profile, SoundType sound) {
+        return Registry.register(BuiltInRegistries.BLOCK, id(name), new FluidPipeBlock(cableProperties(sound), rate, profile));
+    }
+
     private static Block registerProcessingMachine(ProcessingStation station) {
         return Registry.register(BuiltInRegistries.BLOCK, id(station.getSerializedName()),
                 new ProcessingMachineBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
@@ -119,7 +132,8 @@ public final class SinguloFabric implements ModInitializer {
         List<Item> items = new ArrayList<>();
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_cell"), new BlockItem(SMES_CELL, new Item.Properties())));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_module"), new BlockItem(SMES_MODULE, new Item.Properties())));
-        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME)) {
+        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
+                FLUID_PIPE, VACUUM_JACKETED_PIPE, SUPERFLUID_CONDUIT, HORIZON_DUCT)) {
             var key = BuiltInRegistries.BLOCK.getKey(block);
             items.add(Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties())));
         }
@@ -148,10 +162,11 @@ public final class SinguloFabric implements ModInitializer {
         ItemStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : InventoryStorage.of(machine.inventory(), side),
                 MACHINE_ENTITY);
         FluidStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : machine.waterInput(), MACHINE_ENTITY);
-        CableChunkLifecycle.register();
+        FluidStorage.SIDED.registerForBlockEntity(FluidPipe::inlet, FLUID_PIPE_ENTITY);
+        ConduitChunkLifecycle.register();
         ConduitFrame.register();
         ServerTickEvents.END_SERVER_TICK.register(EnergyNetwork::onServerTick);
         ServerWorldEvents.UNLOAD.register(EnergyNetwork::onLevelUnload);
-        LOGGER.info("Singulo Fabric experiment: thermoelectric generation, SMES storage, cable transport and kiln, compressor and Peltier cooler processing. Use a fresh test world.");
+        LOGGER.info("Singulo Fabric experiment: thermoelectric generation, SMES storage, cable and fluid pipe transport, kiln, compressor and Peltier cooler processing. Use a fresh test world.");
     }
 }

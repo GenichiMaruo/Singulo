@@ -7,8 +7,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 
 /** Update topology when a chunk boundary changes without an ordinary neighbor notification. */
-final class CableChunkLifecycle {
-    private CableChunkLifecycle() {}
+final class ConduitChunkLifecycle {
+    private ConduitChunkLifecycle() {}
 
     static void register() {
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk) -> changed(level,chunk,true));
@@ -20,6 +20,8 @@ final class CableChunkLifecycle {
             if (be instanceof CableBlockEntity cable) {
                 if (loaded) cable.loadedInServerChunk();
                 else cable.invalidateNetwork();
+            } else if (be instanceof FluidPipe pipe) {
+                pipe.invalidateNetwork();
             }
         }
         ChunkPos center = chunk.getPos();
@@ -27,10 +29,9 @@ final class CableChunkLifecycle {
             var neighbor = level.getChunkSource().getChunkNow(center.x + side.getStepX(), center.z + side.getStepZ());
             if (neighbor == null) continue;
             for (var be : neighbor.getBlockEntities().values()) {
-                if (be instanceof CableBlockEntity cable
-                        && ChunkPos.asLong(be.getBlockPos().relative(side.getOpposite())) == center.toLong()) {
-                    cable.invalidateNetwork();
-                }
+                if (ChunkPos.asLong(be.getBlockPos().relative(side.getOpposite())) != center.toLong()) continue;
+                if (be instanceof CableBlockEntity cable) cable.invalidateNetwork();
+                else if (be instanceof FluidPipe pipe) pipe.invalidateNetwork();
             }
         }
     }
