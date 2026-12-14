@@ -1,7 +1,7 @@
 package io.github.genichimaruo.singulo.fabric;
 
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import team.reborn.energy.api.EnergyStorage;
+import team.reborn.energy.api.EnergyStorageUtil;
 
 /** Commit both sides together. A blocked or partial debit must not credit the destination. */
 final class EnergyTransfer {
@@ -9,11 +9,8 @@ final class EnergyTransfer {
 
     static long move(EnergyStorage source, EnergyStorage destination, long limit) {
         if (limit <= 0 || destination == null || destination == source || !destination.supportsInsertion()) return 0;
-        try (Transaction transaction = Transaction.openOuter()) {
-            long accepted = destination.insert(Math.min(source.getAmount(), limit), transaction);
-            if (accepted <= 0 || source.extract(accepted, transaction) != accepted) return 0;
-            transaction.commit();
-            return accepted;
-        }
+        // Probe the remaining extractable amount, not the amount stored. The API
+        // rolls back that probe, then commits the agreed amount on both sides.
+        return EnergyStorageUtil.move(source, destination, limit, null);
     }
 }

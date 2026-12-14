@@ -12,6 +12,7 @@ expected = {
     "smessidesandbudgetaretransactional",
     "smeschargesitemandkeepssidedslots",
     "smesfeedsitsfrontneighbor",
+    "smessharesoutputbetweenneighboranditem",
     "smesmenuclosesoutofreachorafterreplacement",
     "smesworldrestartpreserveschargeanditem",
     "menudatapreservessignedvaluesandexactrate",

@@ -27,6 +27,8 @@ public final class SmesGameTests implements FabricGameTest {
         // Testing an ordinary Fabric energy item without making production depend on another mod.
         EnergyStorage.ITEM.registerForItems((stack, context) -> SimpleEnergyItem.createStorage(context, 35, 35, 35),
                 Items.CLOCK);
+        EnergyStorage.ITEM.registerForItems((stack, context) -> SimpleEnergyItem.createStorage(context, 80_000, 80_000, 80_000),
+                Items.COMPASS);
     }
 
     private static EnergyStorage port(GameTestHelper helper, BlockPos offset, Direction side) {
@@ -129,6 +131,37 @@ public final class SmesGameTests implements FabricGameTest {
             helper.assertTrue(storage.chargeSlots().getItem(SmesStorage.OUT).isEmpty(), "Automation duplicated output");
             helper.succeed();
         });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void smesSharesOutputBetweenNeighborAndItem(GameTestHelper helper) {
+        Block cell = SinguloFabric.SMES_CELL;
+        var receiver = CELL.north();
+        helper.setBlock(CELL, cell);
+        helper.setBlock(receiver, cell.defaultBlockState().setValue(SmesBlock.FACING, Direction.EAST));
+        var level = helper.getLevel();
+        var sourcePos = helper.absolutePos(CELL);
+        BlockEntity source = level.getBlockEntity(sourcePos);
+        BlockEntity target = level.getBlockEntity(helper.absolutePos(receiver));
+        var sourceNbt = new CompoundTag();
+        sourceNbt.putInt("energy", 200_000);
+        source.loadWithComponents(sourceNbt, level.registryAccess());
+        var targetNbt = new CompoundTag();
+        targetNbt.putInt("energy", SmesStorage.CELL_CAPACITY - 60_000);
+        target.loadWithComponents(targetNbt, level.registryAccess());
+        var smes = (SmesStorage) source;
+        smes.chargeSlots().setItem(SmesStorage.IN, new ItemStack(Items.COMPASS));
+
+        // A single tick: the block can take 60,000 FE and the item has space
+        // for 80,000 FE, but both share the source cell's 100,000 FE budget.
+        SmesStorage.tick(level, sourcePos, level.getBlockState(sourcePos), smes);
+        helper.assertTrue(port(helper, receiver, Direction.SOUTH).getAmount() == SmesStorage.CELL_CAPACITY,
+                "The front receiver should get 60,000 FE first");
+        long itemCharge = smes.chargeSlots().getItem(SmesStorage.IN).getOrDefault(EnergyStorage.ENERGY_COMPONENT, 0L);
+        helper.assertTrue(itemCharge == 40_000, "Item should get the remaining 40,000 FE, got " + itemCharge);
+        helper.assertTrue(port(helper, CELL, Direction.NORTH).getAmount() == 100_000,
+                "Exactly 100,000 FE should be debited between the two consumers");
+        helper.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
