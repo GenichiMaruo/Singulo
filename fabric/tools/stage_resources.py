@@ -7,9 +7,10 @@ source = Path(sys.argv[1]).resolve()
 target = Path(sys.argv[2]).resolve()
 items = ("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
          "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
-         "ceramic_substrate", "unfired_teacup", "android_teacup")
+         "ceramic_substrate", "unfired_teacup", "android_teacup", "carbon_dust", "zinc_dust",
+         "zinc_ingot", "unfired_phosphor")
 block = "thermoelectric_generator"
-machines = (block, "smes_cell", "smes_module", "kiln")
+machines = (block, "smes_cell", "smes_module", "kiln", "compressor")
 cables = ("copper_wire", "superconducting_cable", "topological_wire", "horizon_bus")
 blocks = (*machines, *cables, "cover_frame")
 assets = Path("assets/singulo")
@@ -84,19 +85,10 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     write(filename, {key: value for key, value in read(filename).items()
                      if key in names or key.startswith(("gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge."))})
 
-# Fabric API already supplies the common iron, copper, redstone, quartz and
-# sand tags. Preserve upstream recipes byte-for-byte, and stage their Singulo
-# tags alongside them. Keep the upcoming carbon-dust ingredient optional until
-# its compressor recipe and item are actually registered.
-for tag in ("limestone", "ceramic_flux"):
+# Fabric API supplies the common vanilla tags. Copy Singulo tags byte-for-byte
+# now that every alternative in the carbon tag exists on this build.
+for tag in ("limestone", "ceramic_flux", "carbon"):
     copy(data / "tags/item" / f"{tag}.json")
-path = data / "tags/item/carbon.json"
-carbon = read(path)
-carbon["values"] = [
-    {"id": value, "required": False} if value == "singulo:carbon_dust" else value
-    for value in carbon["values"]
-]
-write(path, carbon)
 for tag in ("ingots/steel", "plates/steel"):
     copy(Path("data/c/tags/item") / f"{tag}.json")
 
@@ -106,11 +98,30 @@ for group, name in (
     ("blasting", "steel_ingot"), ("smelting", "white_ceramic_composite"),
     ("crafting", "copper_wire"), ("crafting", "cover_frame"),
     ("crafting", "limestone_powder"), ("crafting", "unfired_ceramic_from_flint"), ("crafting", "steel_plate_by_hand"),
+    ("crafting", "compressor"), ("crafting", "unfired_phosphor"),
+    ("kiln", "zinc_ingot"), ("kiln", "glowstone_dust_from_phosphor"),
     ("crafting", "kiln"), ("crafting", "unfired_teacup"), ("smelting", "android_teacup"),
     ("kiln", "steel_ingot"), ("kiln", "white_ceramic_composite"), ("kiln", "ceramic_substrate"),
     ("kiln", "copper_ingot_from_copper_wire"), ("kiln", "android_teacup_from_kiln"),
 ):
     path = data / "recipe" / group / f"{name}.json"
+    copy(path)
+
+# Explicit allowlist: the other compressor recipes need mass, custom component
+# predicates, fluids or later-stage materials which this slice does not provide.
+dry_compressor = (
+    "carbon_dust", "zinc_dust", "steel_plate", "limestone_powder",
+    "ice_from_snow", "packed_ice_from_ice", "blue_ice_from_packed_ice",
+    "gravel_from_cobblestone", "sand_from_gravel", "sand_from_sandstone",
+    *(f"{metal}_nugget_from_{equipment}_{kind}"
+      for metal, equipment in (("iron", "iron"), ("gold", "golden"))
+      for kind in ("axe", "boots", "chestplate", "helmet", "hoe", "leggings", "pickaxe", "shovel", "sword")),
+)
+for name in dry_compressor:
+    path = data / "recipe/compressor" / f"{name}.json"
+    recipe = read(path)
+    if recipe["station"] != "compressor" or recipe.get("stage", 1) != 1:
+        raise ValueError(f"Not a stage-one compressor recipe: {path}")
     copy(path)
 
 write(Path("data/minecraft/tags/block/mineable/pickaxe.json"),

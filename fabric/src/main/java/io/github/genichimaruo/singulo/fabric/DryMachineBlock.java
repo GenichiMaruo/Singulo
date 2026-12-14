@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.fabric;
 
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,17 +25,24 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
-final class KilnBlock extends BaseEntityBlock {
+final class DryMachineBlock extends BaseEntityBlock {
     static final BooleanProperty LIT = BlockStateProperties.LIT;
     static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    private static final MapCodec<KilnBlock> CODEC = simpleCodec(KilnBlock::new);
+    private static final MapCodec<DryMachineBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+            propertiesCodec(),
+            DryStation.CODEC.fieldOf("machine").forGetter(DryMachineBlock::station)
+    ).apply(i, DryMachineBlock::new));
+    private final DryStation station;
 
-    KilnBlock(Properties properties) {
+    DryMachineBlock(Properties properties, DryStation station) {
         super(properties);
+        this.station = station;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, false));
     }
 
-    @Override protected MapCodec<KilnBlock> codec() { return CODEC; }
+    DryStation station() { return station; }
+
+    @Override protected MapCodec<DryMachineBlock> codec() { return CODEC; }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, LIT);
     }

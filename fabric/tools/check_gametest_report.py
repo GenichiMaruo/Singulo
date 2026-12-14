@@ -29,6 +29,12 @@ expected = {
     "kilnacceptscablepowerandprovidesheatonlywhileactive",
     "kilnautomationandmenuprotectoutput",
     "kilnresumesinsavedworld",
+    "compressorloadsonlyoriginaldryrecipes",
+    "compressordoesnotconsumeuntilitcanfinish",
+    "generatorandcompressorunlockzinc",
+    "kilnfiresoriginalphosphorrecipe",
+    "compressormenualignssingleinputandprotectsoutput",
+    "compressorresumesinsavedworld",
 }
 passed = {
     case.attrib.get("name", "").lower().split(".")[-1]

@@ -56,15 +56,13 @@ public final class SinguloFabric implements ModInitializer {
     public static final MenuType<SmesMenu> SMES_MENU = Registry.register(BuiltInRegistries.MENU, id("smes"),
             new ExtendedScreenHandlerType<>(SmesMenu::client, BlockPos.STREAM_CODEC));
 
-    public static final Block KILN = Registry.register(BuiltInRegistries.BLOCK, id("kiln"),
-            new KilnBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
-                    .strength(3.5F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.METAL)
-                    .lightLevel(state -> state.getValue(KilnBlock.LIT) ? 7 : 0)));
+    public static final Block KILN = registerDryMachine(DryStation.KILN);
+    public static final Block COMPRESSOR = registerDryMachine(DryStation.COMPRESSOR);
     public static final BlockEntityType<DryMachine> MACHINE_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE, id("machine"),
-            FabricBlockEntityTypeBuilder.create(DryMachine::new, KILN).build());
+            FabricBlockEntityTypeBuilder.create(DryMachine::new, KILN, COMPRESSOR).build());
     public static final MenuType<DryMachineMenu> MACHINE_MENU = Registry.register(BuiltInRegistries.MENU, id("machine"),
-            new ExtendedScreenHandlerType<>(DryMachineMenu::client, BlockPos.STREAM_CODEC));
+            new ExtendedScreenHandlerType<>(DryMachineMenu::client, DryMachineMenu.Opening.STREAM_CODEC));
     static final RecipeType<DryMachineRecipe> MACHINE_RECIPE = Registry.register(BuiltInRegistries.RECIPE_TYPE, id("machine"), new RecipeType<DryMachineRecipe>() {
                 @Override public String toString() { return "singulo:machine"; }
             });
@@ -84,6 +82,13 @@ public final class SinguloFabric implements ModInitializer {
     public static final BlockEntityType<CableBlockEntity> CABLE_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE, id("cable"), FabricBlockEntityTypeBuilder.create(
                     CableBlockEntity::new, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS).build());
+
+    private static Block registerDryMachine(DryStation station) {
+        return Registry.register(BuiltInRegistries.BLOCK, id(station.getSerializedName()),
+                new DryMachineBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
+                        .strength(3.5F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.METAL)
+                        .lightLevel(state -> state.getValue(DryMachineBlock.LIT) ? 7 : 0), station));
+    }
 
     private static CableBlock registerCable(String name, long rate, double loss, CableProfile profile, SoundType sound) {
         return Registry.register(BuiltInRegistries.BLOCK, id(name), new CableBlock(cableProperties(sound), rate, loss, profile));
@@ -112,13 +117,14 @@ public final class SinguloFabric implements ModInitializer {
         List<Item> items = new ArrayList<>();
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_cell"), new BlockItem(SMES_CELL, new Item.Properties())));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_module"), new BlockItem(SMES_MODULE, new Item.Properties())));
-        for (Block block : List.of(KILN, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME)) {
+        for (Block block : List.of(KILN, COMPRESSOR, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME)) {
             var key = BuiltInRegistries.BLOCK.getKey(block);
             items.add(Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties())));
         }
         for (String item : List.of("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
                 "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
-                "ceramic_substrate", "unfired_teacup", "android_teacup")) {
+                "ceramic_substrate", "unfired_teacup", "android_teacup",
+                "carbon_dust", "zinc_dust", "zinc_ingot", "unfired_phosphor")) {
             items.add(Registry.register(BuiltInRegistries.ITEM, id(item), new Item(new Item.Properties())));
         }
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id("singulo"), FabricItemGroup.builder()
@@ -143,6 +149,6 @@ public final class SinguloFabric implements ModInitializer {
         ConduitFrame.register();
         ServerTickEvents.END_SERVER_TICK.register(EnergyNetwork::onServerTick);
         ServerWorldEvents.UNLOAD.register(EnergyNetwork::onLevelUnload);
-        LOGGER.info("Singulo Fabric experiment: thermoelectric generation, SMES storage, cable transport and dry kiln processing. Use a fresh test world.");
+        LOGGER.info("Singulo Fabric experiment: thermoelectric generation, SMES storage, cable transport and dry kiln/compressor processing. Use a fresh test world.");
     }
 }

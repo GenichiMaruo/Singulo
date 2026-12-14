@@ -3,6 +3,9 @@ package io.github.genichimaruo.singulo.fabric;
 import io.github.genichimaruo.singulo.machine.GuiFrame;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -15,17 +18,27 @@ public final class DryMachineMenu extends AbstractContainerMenu {
     public static final int CAPACITY = DryMachine.CAPACITY;
     private final BlockPos pos;
     private final DryMachine source;
+    private final DryStation station;
     private final SyncedInts data;
 
-    DryMachineMenu(int id, Inventory inventory, BlockPos pos, DryMachine source, DryMachine.Slots items, SyncedInts data) {
+    record Opening(BlockPos pos, DryStation station) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Opening> STREAM_CODEC = StreamCodec.composite(
+                BlockPos.STREAM_CODEC, Opening::pos,
+                ByteBufCodecs.STRING_UTF8.map(DryStation::fromId, DryStation::getSerializedName), Opening::station,
+                Opening::new);
+    }
+
+    DryMachineMenu(int id, Inventory inventory, BlockPos pos, DryStation station, DryMachine source, DryMachine.Slots items, SyncedInts data) {
         super(SinguloFabric.MACHINE_MENU, id);
         this.pos = pos.immutable();
         this.source = source;
+        this.station = station;
         this.data = data;
         addDataSlots(data);
-        addSlot(new Slot(items, 0, 40, 56));
-        addSlot(new Slot(items, 1, 61, 56));
-        addSlot(new Slot(items, DryMachine.OUT, 121, 56) {
+        for (int i = 0; i < outputSlot(); i++) {
+            addSlot(new Slot(items, i, 61 - 21 * (outputSlot() - i - 1), 56));
+        }
+        addSlot(new Slot(items, outputSlot(), 121, 56) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }
         });
         int x = GuiFrame.inventoryX(WIDTH), y = GuiFrame.inventoryY(HEIGHT);
@@ -37,10 +50,12 @@ public final class DryMachineMenu extends AbstractContainerMenu {
         }
     }
 
-    static DryMachineMenu client(int id, Inventory inventory, BlockPos pos) {
-        return new DryMachineMenu(id, inventory, pos, null, new DryMachine.Slots(null), SyncedInts.client(COUNT));
+    static DryMachineMenu client(int id, Inventory inventory, Opening opening) {
+        return new DryMachineMenu(id, inventory, opening.pos(), opening.station(), null,
+                new DryMachine.Slots(opening.station(), null), SyncedInts.client(COUNT));
     }
 
+    public int outputSlot() { return station.outputSlot(); }
     public int value(int i) { return data.getInt(i); }
     public String statusKey() {
         return "gui.singulo.status." + switch (value(STATUS)) {
@@ -56,9 +71,9 @@ public final class DryMachineMenu extends AbstractContainerMenu {
         Slot slot = slots.get(index);
         if (!slot.hasItem()) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem(), copy = stack.copy();
-        int machineSlots = DryMachine.OUT + 1;
+        int machineSlots = station.slots();
         boolean moved = index < machineSlots ? moveItemStackTo(stack, machineSlots, slots.size(), true)
-                : moveItemStackTo(stack, 0, DryMachine.OUT, false);
+                : moveItemStackTo(stack, 0, outputSlot(), false);
         if (!moved) return ItemStack.EMPTY;
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
         else slot.setChanged();

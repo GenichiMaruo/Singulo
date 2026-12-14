@@ -1,0 +1,219 @@
+package io.github.genichimaruo.singulo.fabric;
+
+import io.netty.buffer.Unpooled;
+import java.util.List;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import team.reborn.energy.api.EnergyStorage;
+
+public final class CompressorGameTests implements FabricGameTest {
+    private static final BlockPos COMPRESSOR = new BlockPos(3, 2, 3);
+    private static final BlockPos RESTART = new BlockPos(30, -57, 52);
+
+    private static Item item(String id) { return BuiltInRegistries.ITEM.get(SinguloFabric.id(id)); }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void compressorLoadsOnlyOriginalDryRecipes(GameTestHelper helper) {
+        var recipes = helper.getLevel().getRecipeManager();
+        var all = recipes.getAllRecipesFor(SinguloFabric.MACHINE_RECIPE);
+        long count = all.stream().filter(r -> r.value().station().equals("compressor") && r.value().stage() == 1).count();
+        helper.assertTrue(count == 28, "Expected 28 enabled stage-one compressor recipes, got " + count);
+        for (String name : new String[]{"crafting/compressor", "crafting/unfired_phosphor", "compressor/carbon_dust",
+                "compressor/zinc_dust", "kiln/zinc_ingot", "kiln/glowstone_dust_from_phosphor"}) {
+            helper.assertTrue(recipes.byKey(SinguloFabric.id(name)).isPresent(), "Missing " + name);
+        }
+        for (String name : new String[]{"mass_pellet", "compressed_block_1", "helium", "nihonium_plate"}) {
+            helper.assertTrue(recipes.byKey(SinguloFabric.id("compressor/" + name)).isEmpty(),
+                    "Unported compressor behavior was advertised: " + name);
+        }
+        var carbon = recipes.byKey(SinguloFabric.id("crafting/steel_blend")).orElseThrow().value().getIngredients();
+        helper.assertTrue(carbon.stream().anyMatch(i -> i.test(new ItemStack(item("carbon_dust"))) && i.test(new ItemStack(Items.COAL))),
+                "Carbon dust was not restored as a vanilla-coal alternative");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+    public void compressorDoesNotConsumeUntilItCanFinish(GameTestHelper helper) {
+        var press = place(helper, COMPRESSOR);
+        int out = press.outputSlot();
+        press.inventory().setItem(0, new ItemStack(Items.CHARCOAL, 4));
+        press.inventory().setItem(out, new ItemStack(item("carbon_dust"), 63));
+        helper.assertTrue(setEnergy(press.energy(), 900, true) == 900, "Cannot supply exact power");
+        helper.runAfterDelay(3, () -> {
+            helper.assertTrue(press.state() == DryMachine.OUTPUT_FULL && press.progress() == 0
+                    && press.energy().getAmount() == 900 && press.inventory().getItem(0).getCount() == 4,
+                    "Output needs two free spaces before it spends power or ingredients");
+            press.inventory().removeItem(out, 1);
+            helper.runAfterDelay(41, () -> {
+                helper.assertTrue(press.inventory().getItem(out).getCount() == 64
+                        && press.inventory().getItem(0).getCount() == 1
+                        && press.energy().getAmount() == 100 && press.progress() == 0,
+                        "Dry charcoal processing disagrees with upstream counts or energy");
+                helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 220)
+    public void generatorAndCompressorUnlockZinc(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pressAt = COMPRESSOR.east();
+        var press = place(helper, pressAt);
+        var gen = COMPRESSOR.west(2);
+        var junction = gen.east();
+        var pressWire = junction.east();
+        var kilnAt = junction.north(3);
+        helper.setBlock(gen, SinguloFabric.GENERATOR);
+        helper.setBlock(gen.north(), Blocks.MAGMA_BLOCK);
+        helper.setBlock(gen.south(), Blocks.BLUE_ICE);
+        for (var wire : List.of(junction, pressWire, junction.north(), junction.north(2))) {
+            helper.setBlock(wire, SinguloFabric.COPPER_WIRE);
+        }
+        helper.setBlock(kilnAt, SinguloFabric.KILN);
+        var kiln = (DryMachine) level.getBlockEntity(helper.absolutePos(kilnAt));
+        press.inventory().setItem(0, new ItemStack(Blocks.TUFF, 8));
+        helper.startSequence().thenWaitUntil(() -> {
+            var product = press.inventory().getItem(press.outputSlot());
+            helper.assertTrue(product.is(item("zinc_dust")) && product.getCount() == 1,
+                    "Generator has not powered the original tuff compression recipe");
+        }).thenExecute(() -> {
+            // Disconnect the shorter branch so the idle compressor cannot fill
+            // its buffer before the more distant kiln gets a turn.
+            helper.setBlock(pressWire, Blocks.AIR);
+            var pos = helper.absolutePos(pressAt);
+            var pressPort = ItemStorage.SIDED.find(level, pos, Direction.UP);
+            var kilnPort = ItemStorage.SIDED.find(level, helper.absolutePos(kilnAt), Direction.UP);
+            try (Transaction tx = Transaction.openOuter()) {
+                var zinc = ItemVariant.of(item("zinc_dust"));
+                helper.assertTrue(pressPort != null && kilnPort != null && pressPort.extract(zinc, 1, tx) == 1
+                        && kilnPort.insert(zinc, 1, tx) == 1, "Cannot move produced zinc via the two Fabric ports");
+                tx.commit();
+            }
+            helper.assertTrue(press.inventory().isEmpty() && kiln.inventory().getItem(0).is(item("zinc_dust")),
+                    "Transfer did not preserve the one produced item");
+        }).thenWaitUntil(() -> {
+            helper.assertTrue(kiln.inventory().getItem(kiln.outputSlot()).is(item("zinc_ingot")),
+                    "Kiln has not turned the compressor's zinc dust into an ingot");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 110)
+    public void kilnFiresOriginalPhosphorRecipe(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var input = CraftingInput.of(2, 2, List.of(new ItemStack(item("zinc_dust")), new ItemStack(item("zinc_dust")),
+                new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.GUNPOWDER)));
+        var crafted = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level)
+                .orElseThrow(() -> new IllegalStateException("Unfired phosphor recipe missing"));
+        var mixture = crafted.value().assemble(input, level.registryAccess());
+        helper.assertTrue(mixture.is(item("unfired_phosphor")) && mixture.getCount() == 1,
+                "Shapeless zinc recipe made the wrong item");
+        var pos = helper.absolutePos(COMPRESSOR);
+        helper.setBlock(COMPRESSOR, SinguloFabric.KILN);
+        var kiln = (DryMachine) level.getBlockEntity(pos);
+        kiln.inventory().setItem(0, mixture);
+        helper.assertTrue(setEnergy(kiln.energy(), 2_000, true) == 2_000, "Cannot charge the kiln");
+        helper.runAfterDelay(2, () -> {
+            helper.assertTrue(setEnergy(kiln.energy(), 2_000, true) == 2_000, "Cannot supply the remaining power");
+        });
+        helper.succeedWhen(() -> {
+            var glowstone = kiln.inventory().getItem(kiln.outputSlot());
+            helper.assertTrue(glowstone.is(Items.GLOWSTONE_DUST) && glowstone.getCount() == 4
+                    && kiln.inventory().getItem(0).isEmpty() && kiln.energy().getAmount() == 0,
+                    "Phosphor must yield four glowstone dust in 100 ticks, costing 4,000 FE");
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+    public void compressorMenuAlignsSingleInputAndProtectsOutput(GameTestHelper helper) {
+        var press = place(helper, COMPRESSOR);
+        var pos = helper.absolutePos(COMPRESSOR);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
+        var server = (DryMachineMenu) press.createMenu(1, player.getInventory(), player);
+        var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+        try {
+            DryMachineMenu.Opening.STREAM_CODEC.encode(buf, press.getScreenOpeningData(null));
+            var opening = DryMachineMenu.Opening.STREAM_CODEC.decode(buf);
+            var client = DryMachineMenu.client(1, player.getInventory(), opening);
+            helper.assertTrue(opening.pos().equals(pos) && opening.station() == DryStation.COMPRESSOR,
+                    "The packet sent the wrong machine or coordinates");
+            helper.assertTrue(server.stillValid(player) && server.outputSlot() == 1 && client.outputSlot() == 1
+                    && server.slots.size() == 38 && client.slots.size() == 38
+                    && !client.getSlot(1).mayPlace(new ItemStack(Items.CHARCOAL)),
+                    "Server and client disagree on the one-input slot layout");
+            press.inventory().setItem(1, new ItemStack(Items.GOLD_NUGGET, 2));
+            player.getInventory().setItem(9, new ItemStack(Items.CHARCOAL, 3));
+            helper.assertTrue(server.quickMoveStack(player, 2).is(Items.CHARCOAL)
+                    && press.inventory().getItem(0).getCount() == 3 && press.inventory().getItem(1).getCount() == 2,
+                    "Shift-click routed input over the existing output");
+            helper.assertTrue(server.quickMoveStack(player, 1).is(Items.GOLD_NUGGET)
+                    && press.inventory().getItem(1).isEmpty(), "Shift-click cannot take the output");
+            helper.succeed();
+        } finally {
+            buf.release();
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void compressorResumesInSavedWorld(GameTestHelper helper) {
+        var phase = System.getProperty("singulo.fabric.persistencePhase", "standard");
+        var level = helper.getLevel();
+        var pos = phase.equals("standard") ? helper.absolutePos(COMPRESSOR) : RESTART;
+        level.getChunkAt(pos);
+        if (!phase.equals("reopen")) {
+            level.setBlockAndUpdate(pos, SinguloFabric.COMPRESSOR.defaultBlockState()
+                    .setValue(DryMachineBlock.FACING, Direction.SOUTH));
+            var machine = (DryMachine) level.getBlockEntity(pos);
+            machine.inventory().setItem(0, new ItemStack(Items.GOLDEN_CHESTPLATE));
+            machine.inventory().setItem(1, new ItemStack(Items.GOLD_NUGGET, 4));
+            helper.assertTrue(setEnergy(machine.energy(), 200, true) == 200, "Cannot seed restart fixture");
+            for (int i = 0; i < 10; i++) DryMachine.tick(level, pos, level.getBlockState(pos), machine);
+            helper.assertTrue(machine.progress() == 10 && machine.energy().getAmount() == 0,
+                    "Fixture must preserve ten paid ticks");
+            SinguloFabric.LOGGER.info("Compressor restart fixture {}: 10/40 ticks paid, chestplate and four nuggets saved", phase);
+        } else {
+            var machine = (DryMachine) level.getBlockEntity(pos);
+            helper.assertTrue(machine != null && machine.outputSlot() == 1
+                    && level.getBlockState(pos).getValue(DryMachineBlock.FACING) == Direction.SOUTH
+                    && machine.progress() == 10 && machine.energy().getAmount() == 0
+                    && machine.inventory().getItem(0).is(Items.GOLDEN_CHESTPLATE)
+                    && machine.inventory().getItem(1).getCount() == 4,
+                    "Restart lost saved direction, input, output or partial progress");
+            helper.assertTrue(setEnergy(machine.energy(), 600, true) == 600, "Cannot power the remaining 30 ticks");
+            for (int i = 0; i < 30; i++) DryMachine.tick(level, pos, level.getBlockState(pos), machine);
+            helper.assertTrue(machine.energy().getAmount() == 0 && machine.inventory().getItem(0).isEmpty()
+                    && machine.inventory().getItem(1).is(Items.GOLD_NUGGET) && machine.inventory().getItem(1).getCount() == 52,
+                    "Expected the existing four plus exactly 48 newly recycled gold nuggets");
+            SinguloFabric.LOGGER.info("Compressor reopened at 10/40 ticks and recycled one chestplate with the remaining 600 FE");
+        }
+        helper.succeed();
+    }
+
+    private static DryMachine place(GameTestHelper helper, BlockPos pos) {
+        helper.setBlock(pos, SinguloFabric.COMPRESSOR);
+        return (DryMachine) helper.getLevel().getBlockEntity(helper.absolutePos(pos));
+    }
+
+    private static long setEnergy(EnergyStorage storage, long limit, boolean commit) {
+        try (Transaction tx = Transaction.openOuter()) {
+            long n = storage.insert(limit, tx);
+            if (commit) tx.commit();
+            return n;
+        }
+    }
+}

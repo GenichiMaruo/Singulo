@@ -27,12 +27,13 @@ public final class DryMachineScreen extends FramedScreen<DryMachineMenu> {
         var amount = EnergyText.of(energy) + " / " + EnergyText.of(DryMachineMenu.CAPACITY) + " FE";
         g.drawString(font, amount, leftPos + 8, topPos + 23, skin.text(), false);
         g.drawString(font, Component.translatable(menu.statusKey()), leftPos + 8, topPos + 36, skin.text(), false);
-        for (int i = 0; i < 3; i++) {
+        int output = menu.outputSlot();
+        for (int i = 0; i <= output; i++) {
             var slot = menu.getSlot(i);
             Panel.slot(g, skin, leftPos + slot.x, topPos + slot.y);
         }
         float fraction = (float) menu.value(DryMachineMenu.PROGRESS) / Math.max(1, menu.value(DryMachineMenu.DURATION));
-        Panel.arrow(g, skin, leftPos + Panel.arrowBetween(menu.getSlot(1).x, menu.getSlot(2).x),
-                topPos + menu.getSlot(1).y, fraction);
+        Panel.arrow(g, skin, leftPos + Panel.arrowBetween(menu.getSlot(output - 1).x, menu.getSlot(output).x),
+                topPos + menu.getSlot(output - 1).y, fraction);
     }
 }

@@ -13,17 +13,22 @@ world.** The NeoForge project at the repository root is unchanged.
 - 20,000 FE buffer, persisted charge and fractional generation, and transactional
   energy output through Team Reborn Energy (bundled). Right-click for its original
   screen with temperatures, generation rate and the charge gauge.
-- Upstream models, textures and five languages. Twenty-one original data-pack recipes
-  cover the generator, its components, copper wire, cover frames, and the
-  hand-crafted steel plate. Ceramic can be made with either quartz or flint,
-  using bone meal or limestone powder as flux. Recipes use common item tags.
+- Upstream models, textures and five languages. Fifty-three original data-pack recipes
+  span crafting, furnace smelting and kiln/compressor processing. Ceramic
+  can be made with quartz or flint, and bone meal or limestone powder as
+  flux. Recipes use common item tags.
 - The stage-1 kiln accepts cable power (20,000 FE buffer, 2,000 FE/t input),
-  with two input slots and one output slot. The initial five item-only kiln
+  with two input slots and one output slot. The seven item-only kiln
   recipes cover steel, fired ceramics, ceramic substrates, copper wire
-  recycling and teacups. A running kiln is a 900 K heat source. Energy or
-  output shortages pause progress without consuming ingredients. Higher tiers,
-  oxygen steelmaking, upgrades, face configuration and the full machine GUI
-  are pending.
+  recycling, teacups, zinc ingots and fired phosphor. A running kiln is a 900 K
+  heat source. Energy or output shortages pause progress without consuming
+  ingredients. Higher tiers, oxygen steelmaking, upgrades, face configuration
+  and the full machine GUI are pending.
+- The stage-1 compressor uses the same power and processing rules, with one
+  input and one output. Its 28 original dry recipes cover carbon dust, zinc
+  dust from tuff, steel plates, limestone, ice, crushed stone and gold/iron
+  equipment recycling. Carbon dust is an alternative to coal for steel blend.
+  Mass compression modes, higher stages and helium output are not yet enabled.
 - SMES cell (10 MFE) and SMES module (2 GFE), directional energy storage and
   charge slots for Fabric energy items. Their original screens are reused.
   The SMES crafting chain is still pending; these blocks are creative-only
@@ -65,8 +70,9 @@ reopens that world's region and verifies both machines, their saved energy, the
 generator's fractional charge and the item in the SMES output slot. A third
 probe reopens a framed cable across a chunk boundary and transfers energy again.
 The kiln probe saves a partly paid cable-recycling recipe, then reopens the same
-world and completes it with the exact remaining power and materials. For a
-graphical client check, place a generator between magma and
+world and completes it with the exact remaining power and materials. The compressor
+probe also preserves a partially recycled chestplate and its existing output
+through a real restart. For a graphical client check, place a generator between magma and
 blue ice, let it charge, remove the magma, note the charge, save and close the
 world, reopen it, and right-click to read the same charge in the GUI. This additionally checks
 that the client view and interaction work.

@@ -1,8 +1,11 @@
 package io.github.genichimaruo.singulo.fabric;
 
 import io.github.genichimaruo.singulo.machine.SyncedInts;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
@@ -31,13 +34,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import team.reborn.energy.api.EnergyStorage;
 
 /** Server-owned dry processing and Fabric energy/item ports. Fluids and upgrades are separate slices. */
-final class DryMachine extends BlockEntity implements ExtendedScreenHandlerFactory<BlockPos> {
-    static final int OUT = 2, CAPACITY = 20_000, RECEIVE_RATE = 2_000;
-    private static final int SLOT_COUNT = OUT + 1;
-    private static final int[] SIDED = {0, 1, OUT};
+final class DryMachine extends BlockEntity implements ExtendedScreenHandlerFactory<DryMachineMenu.Opening> {
+    static final int CAPACITY = 20_000, RECEIVE_RATE = 2_000;
     static final int IDLE = 0, RUNNING = 1, NO_POWER = 2, OUTPUT_FULL = 3;
 
-    private record Index(Object snapshot, List<RecipeHolder<DryMachineRecipe>> recipes) {}
+    private record Index(Object snapshot, Map<DryStation, List<RecipeHolder<DryMachineRecipe>>> recipes) {}
     private static final WeakHashMap<RecipeManager, Index> INDEX = new WeakHashMap<>();
     private static final Comparator<RecipeHolder<DryMachineRecipe>> ORDER = Comparator
             .comparingInt((RecipeHolder<DryMachineRecipe> holder) -> holder.value().priority()).reversed()
@@ -50,15 +51,21 @@ final class DryMachine extends BlockEntity implements ExtendedScreenHandlerFacto
         var snapshot = manager.getRecipes();
         Index prior = INDEX.get(manager);
         if (prior != null && prior.snapshot() == snapshot) return prior;
-        var recipes = manager.getAllRecipesFor(SinguloFabric.MACHINE_RECIPE).stream()
-                .filter(holder -> holder.value().station().equals("kiln") && holder.value().stage() <= 1)
-                .sorted(ORDER).toList();
-        Index current = new Index(snapshot, recipes);
+        var available = manager.getAllRecipesFor(SinguloFabric.MACHINE_RECIPE);
+        var stations = new EnumMap<DryStation, List<RecipeHolder<DryMachineRecipe>>>(DryStation.class);
+        for (DryStation station : DryStation.values()) {
+            stations.put(station, available.stream()
+                    .filter(holder -> holder.value().station().equals(station.getSerializedName())
+                            && holder.value().stage() <= station.stage())
+                    .sorted(ORDER).toList());
+        }
+        Index current = new Index(snapshot, stations);
         INDEX.put(manager, current);
         return current;
     }
 
-    private final Slots slots = new Slots(this);
+    private final DryStation station;
+    private final Slots slots;
     private final Port port = new Port();
     private int stored, received, progress, state = IDLE;
     private long receiptTick = Long.MIN_VALUE;
@@ -69,18 +76,23 @@ final class DryMachine extends BlockEntity implements ExtendedScreenHandlerFacto
     private int[] consumed;
     private ItemStack result = ItemStack.EMPTY;
 
-    DryMachine(BlockPos pos, BlockState state) { super(SinguloFabric.MACHINE_ENTITY, pos, state); }
+    DryMachine(BlockPos pos, BlockState state) {
+        super(SinguloFabric.MACHINE_ENTITY, pos, state);
+        station = ((DryMachineBlock) state.getBlock()).station();
+        slots = new Slots(station, this);
+    }
 
     static void tick(Level level, BlockPos pos, BlockState state, DryMachine machine) {
         machine.process(index(level));
         boolean lit = machine.state == RUNNING;
-        if (state.getValue(KilnBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(KilnBlock.LIT, lit), Block.UPDATE_ALL);
+        if (state.getValue(DryMachineBlock.LIT) != lit) {
+            level.setBlock(pos, state.setValue(DryMachineBlock.LIT, lit), Block.UPDATE_ALL);
         }
     }
 
     EnergyStorage energy() { return port; }
     Slots inventory() { return slots; }
+    int outputSlot() { return station.outputSlot(); }
     int progress() { return progress; }
     int state() { return state; }
 
@@ -89,7 +101,7 @@ final class DryMachine extends BlockEntity implements ExtendedScreenHandlerFacto
             if (lastIndex != null && lastIndex != index) progress = 0;
             dirty = false;
             lastIndex = index;
-            select(index.recipes());
+            select(index.recipes().get(station));
         }
         if (active == null) {
             state = IDLE;
@@ -108,20 +120,22 @@ final class DryMachine extends BlockEntity implements ExtendedScreenHandlerFacto
         stored -= recipe.energy();
         progress++;
         if (progress >= recipe.time()) {
-            for (int i = 0; i < OUT; i++) {
+            for (int i = 0; i < outputSlot(); i++) {
                 if (consumed[i] > 0) {
                     ItemStack stack = slots.getItem(i);
                     slots.setItem(i, stack.copyWithCount(stack.getCount() - consumed[i]));
                 }
             }
-            slots.setItem(OUT, result.copyWithCount(slots.getItem(OUT).getCount() + result.getCount()));
+            slots.setItem(outputSlot(), result.copyWithCount(slots.getItem(outputSlot()).getCount() + result.getCount()));
             progress = 0;
         }
         setChanged();
     }
 
     private void select(List<RecipeHolder<DryMachineRecipe>> recipes) {
-        var input = new DryMachineRecipe.Input(List.of(slots.getItem(0), slots.getItem(1)));
+        var inputs = new ArrayList<ItemStack>(outputSlot());
+        for (int i = 0; i < outputSlot(); i++) inputs.add(slots.getItem(i));
+        var input = new DryMachineRecipe.Input(inputs);
         active = null;
         for (var candidate : recipes) {
             var plan = candidate.value().plan(input);
@@ -146,17 +160,17 @@ final class DryMachine extends BlockEntity implements ExtendedScreenHandlerFacto
     }
 
     private boolean canFit(ItemStack output) {
-        ItemStack present = slots.getItem(OUT);
+        ItemStack present = slots.getItem(outputSlot());
         return (present.isEmpty() || ItemStack.isSameItemSameComponents(present, output))
                 && output.getCount() <= output.getMaxStackSize() - present.getCount();
     }
 
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        var stacks = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
-        for (int i = 0; i < SLOT_COUNT; i++) stacks.set(i, slots.getItem(i));
+        var stacks = NonNullList.withSize(station.slots(), ItemStack.EMPTY);
+        for (int i = 0; i < station.slots(); i++) stacks.set(i, slots.getItem(i));
         tag.put("items", ContainerHelper.saveAllItems(new CompoundTag(), stacks, registries));
-        tag.putIntArray("slot_layout", new int[]{OUT, 1});
+        tag.putIntArray("slot_layout", new int[]{outputSlot(), 1});
         tag.putInt("energy", stored);
         tag.putInt("progress", progress);
         if (recipeId != null) tag.putString("recipe", recipeId.toString());
@@ -164,9 +178,9 @@ final class DryMachine extends BlockEntity implements ExtendedScreenHandlerFacto
 
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        var stacks = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
+        var stacks = NonNullList.withSize(station.slots(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag.getCompound("items"), stacks, registries);
-        for (int i = 0; i < SLOT_COUNT; i++) slots.setItem(i, stacks.get(i));
+        for (int i = 0; i < station.slots(); i++) slots.setItem(i, stacks.get(i));
         stored = Math.clamp(tag.getInt("energy"), 0, CAPACITY);
         progress = Math.max(0, tag.getInt("progress"));
         recipeId = tag.contains("recipe") ? ResourceLocation.tryParse(tag.getString("recipe")) : null;
@@ -178,9 +192,11 @@ final class DryMachine extends BlockEntity implements ExtendedScreenHandlerFacto
     }
 
     @Override public Component getDisplayName() { return getBlockState().getBlock().getName(); }
-    @Override public BlockPos getScreenOpeningData(ServerPlayer player) { return worldPosition; }
+    @Override public DryMachineMenu.Opening getScreenOpeningData(ServerPlayer player) {
+        return new DryMachineMenu.Opening(worldPosition, station);
+    }
     @Override public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return new DryMachineMenu(id, playerInventory, worldPosition, this, slots, SyncedInts.server(DryMachineMenu.COUNT, i -> switch (i) {
+        return new DryMachineMenu(id, playerInventory, worldPosition, station, this, slots, SyncedInts.server(DryMachineMenu.COUNT, i -> switch (i) {
             case DryMachineMenu.ENERGY -> stored;
             case DryMachineMenu.PROGRESS -> progress;
             case DryMachineMenu.DURATION -> active == null ? 0 : active.value().time();
@@ -217,17 +233,22 @@ final class DryMachine extends BlockEntity implements ExtendedScreenHandlerFacto
 
     static final class Slots extends SimpleContainer implements WorldlyContainer {
         private final DryMachine owner;
-        Slots(DryMachine owner) {
-            super(SLOT_COUNT);
+        private final int output;
+        private final int[] sided;
+        Slots(DryStation station, DryMachine owner) {
+            super(station.slots());
             this.owner = owner;
+            this.output = station.outputSlot();
+            this.sided = new int[station.slots()];
+            for (int i = 0; i < sided.length; i++) sided[i] = i;
         }
 
-        @Override public int[] getSlotsForFace(Direction side) { return SIDED.clone(); }
-        @Override public boolean canPlaceItem(int slot, ItemStack stack) { return slot >= 0 && slot < OUT; }
+        @Override public int[] getSlotsForFace(Direction side) { return sided.clone(); }
+        @Override public boolean canPlaceItem(int slot, ItemStack stack) { return slot >= 0 && slot < output; }
         @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction side) {
             return canPlaceItem(slot, stack);
         }
-        @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return slot == OUT; }
+        @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return slot == output; }
         @Override public void setChanged() {
             super.setChanged();
             if (owner != null) {

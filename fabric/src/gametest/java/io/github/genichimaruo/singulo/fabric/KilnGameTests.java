@@ -21,6 +21,7 @@ import team.reborn.energy.api.EnergyStorage;
 
 public final class KilnGameTests implements FabricGameTest {
     private static final BlockPos KILN = new BlockPos(3, 2, 3);
+    private static final int OUTPUT = DryStation.KILN.outputSlot();
     private static final BlockPos RESTART = new BlockPos(26, -57, 52);
 
     private static Item item(String id) { return BuiltInRegistries.ITEM.get(SinguloFabric.id(id)); }
@@ -61,7 +62,7 @@ public final class KilnGameTests implements FabricGameTest {
         var slots = kiln.inventory();
         slots.setItem(0, new ItemStack(item("white_ceramic_composite"), 2));
         slots.setItem(1, new ItemStack(Items.REDSTONE, 2));
-        slots.setItem(DryMachine.OUT, new ItemStack(item("ceramic_substrate"), 64));
+        slots.setItem(OUTPUT, new ItemStack(item("ceramic_substrate"), 64));
         helper.assertTrue(insert(kiln.energy(), 3_000, false) == 2_000, "Expected 2,000 FE server receipt cap");
         helper.assertTrue(kiln.energy().getAmount() == 0, "Aborting receipt must restore both energy and its budget");
         helper.assertTrue(insert(kiln.energy(), 2_000, true) == 2_000, "Cannot receive committed power");
@@ -74,16 +75,16 @@ public final class KilnGameTests implements FabricGameTest {
             helper.assertTrue(kiln.state() == DryMachine.OUTPUT_FULL && kiln.progress() == 0, "Full output did not block processing");
             helper.assertTrue(kiln.energy().getAmount() == 2_000 && slots.getItem(0).getCount() == 2
                     && slots.getItem(1).getCount() == 2, "Blocked kiln charged power or consumed ingredients");
-            slots.removeItem(DryMachine.OUT, 1);
+            slots.removeItem(OUTPUT, 1);
             helper.runAfterDelay(51, () -> {
                 helper.assertTrue(kiln.state() == DryMachine.NO_POWER && kiln.progress() == 50, "Partial craft did not pause at 50 ticks");
                 helper.assertTrue(slots.getItem(0).getCount() == 2 && slots.getItem(1).getCount() == 2
-                        && slots.getItem(DryMachine.OUT).getCount() == 63 && kiln.energy().getAmount() == 0,
+                        && slots.getItem(OUTPUT).getCount() == 63 && kiln.energy().getAmount() == 0,
                         "Partial processing consumed items, completed early or charged the wrong amount");
                 helper.assertTrue(insert(kiln.energy(), 2_000, true) == 2_000, "Could not resume the kiln");
                 helper.runAfterDelay(51, () -> {
                     helper.assertTrue(slots.getItem(0).isEmpty() && slots.getItem(1).getCount() == 1
-                            && slots.getItem(DryMachine.OUT).getCount() == 64, "Resumed recipe did not complete exactly once");
+                            && slots.getItem(OUTPUT).getCount() == 64, "Resumed recipe did not complete exactly once");
                     helper.assertTrue(kiln.energy().getAmount() == 0, "Ceramic substrate must cost 4,000 FE per craft");
                     helper.succeed();
                 });
@@ -104,7 +105,7 @@ public final class KilnGameTests implements FabricGameTest {
         helper.assertTrue(ThermalData.INSTANCE.hot(level.getBlockState(pos)) == null, "Idle kiln provides heat");
         kiln.inventory().setItem(0, new ItemStack(item("steel_blend")));
         helper.succeedWhen(() -> {
-            var out = kiln.inventory().getItem(DryMachine.OUT);
+            var out = kiln.inventory().getItem(OUTPUT);
             helper.assertTrue(out.is(item("steel_ingot")) && out.getCount() == 1
                     && kiln.inventory().getItem(0).isEmpty(), "Generator and copper wire have not fired one steel ingot");
             helper.assertTrue(kiln.energy().getAmount() > 0, "Copper wire did not deliver FE to the kiln");
@@ -124,25 +125,25 @@ public final class KilnGameTests implements FabricGameTest {
         helper.assertTrue(automation != null, "Missing Fabric item automation");
         var blend = ItemVariant.of(item("steel_blend"));
         var steel = ItemVariant.of(item("steel_ingot"));
-        machine.inventory().setItem(DryMachine.OUT, new ItemStack(item("steel_ingot"), 12));
+        machine.inventory().setItem(OUTPUT, new ItemStack(item("steel_ingot"), 12));
         try (Transaction tx = Transaction.openOuter()) {
             helper.assertTrue(automation.insert(blend, 2, tx) == 2, "Automation could not insert into kiln inputs");
             helper.assertTrue(automation.extract(blend, 1, tx) == 0, "Automation extracted an input");
             helper.assertTrue(automation.extract(steel, 5, tx) == 5, "Automation could not extract an output");
         }
-        helper.assertTrue(machine.inventory().getItem(0).isEmpty() && machine.inventory().getItem(DryMachine.OUT).getCount() == 12,
+        helper.assertTrue(machine.inventory().getItem(0).isEmpty() && machine.inventory().getItem(OUTPUT).getCount() == 12,
                 "Aborting item transfer changed inventory");
         try (Transaction tx = Transaction.openOuter()) {
             helper.assertTrue(automation.insert(blend, 2, tx) == 2 && automation.extract(steel, 5, tx) == 5,
                     "Committed item transfer did not agree with the aborted probe");
             tx.commit();
         }
-        helper.assertTrue(machine.inventory().getItem(0).getCount() == 2 && machine.inventory().getItem(DryMachine.OUT).getCount() == 7,
+        helper.assertTrue(machine.inventory().getItem(0).getCount() == 2 && machine.inventory().getItem(OUTPUT).getCount() == 7,
                 "Committed item transfer changed the wrong slots");
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
         var menu = machine.createMenu(1, player.getInventory(), player);
-        helper.assertTrue(menu.stillValid(player) && !menu.getSlot(DryMachine.OUT).mayPlace(new ItemStack(Items.DIRT)),
+        helper.assertTrue(menu.stillValid(player) && !menu.getSlot(OUTPUT).mayPlace(new ItemStack(Items.DIRT)),
                 "Nearby player cannot access kiln or output accepts an item");
         player.setPos(pos.getX() + 9.5, pos.getY(), pos.getZ());
         helper.assertTrue(!menu.stillValid(player), "Out-of-range player can use kiln");
@@ -179,12 +180,12 @@ public final class KilnGameTests implements FabricGameTest {
                 "Restart did not preserve recipe progress and both input stacks");
         helper.assertTrue(insert(machine.energy(), 2_000, true) == 2_000, "Restart could not receive 2,000 FE");
         for (int i = 0; i < 50; i++) DryMachine.tick(level, pos, level.getBlockState(pos), machine);
-        helper.assertTrue(machine.progress() == 75 && machine.inventory().getItem(DryMachine.OUT).isEmpty(),
+        helper.assertTrue(machine.progress() == 75 && machine.inventory().getItem(OUTPUT).isEmpty(),
                 "Reopened kiln did not continue exactly from the saved progress");
         helper.runAfterDelay(2, () -> {
             helper.assertTrue(insert(machine.energy(), 1_000, true) == 1_000, "Restart could not receive final 1,000 FE");
             for (int i = 0; i < 25; i++) DryMachine.tick(level, pos, level.getBlockState(pos), machine);
-            var out = machine.inventory().getItem(DryMachine.OUT);
+            var out = machine.inventory().getItem(OUTPUT);
             helper.assertTrue(out.is(Items.COPPER_INGOT) && out.getCount() == 2 && machine.energy().getAmount() == 0
                     && machine.inventory().getItem(0).isEmpty() && machine.inventory().getItem(1).isEmpty(),
                     "Resumed kiln changed energy or duplicated/lost items");
