@@ -12,6 +12,9 @@ import team.reborn.energy.api.EnergyStorage;
 
 public final class ThermoelectricGameTests implements FabricGameTest {
     private static final BlockPos GENERATOR = new BlockPos(3, 2, 3);
+    // Fixed position away from the GameTest structures, in the separate restart world.
+    private static final BlockPos RESTART_PROBE = new BlockPos(24, -57, 24);
+    private static final int RESTART_CHARGE = 13_579;
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void generatesAndPreservesCharge(GameTestHelper helper) {
@@ -45,8 +48,37 @@ public final class ThermoelectricGameTests implements FabricGameTest {
             var again = loaded.saveWithoutMetadata(level.registryAccess());
             helper.assertTrue(stored.getDouble("generation_fraction") == again.getDouble("generation_fraction"),
                     "Save/load changed fractional generation");
+            verifyRestartPhase(helper);
             helper.succeed();
         });
+    }
+
+    private static void verifyRestartPhase(GameTestHelper helper) {
+        String phase = System.getProperty("singulo.fabric.persistencePhase", "standard");
+        if (phase.equals("standard")) return;
+        var level = helper.getLevel();
+        level.getChunkAt(RESTART_PROBE);
+        if (phase.equals("seed")) {
+            level.setBlockAndUpdate(RESTART_PROBE, SinguloFabric.GENERATOR.defaultBlockState());
+            var probe = (ThermoelectricGenerator) level.getBlockEntity(RESTART_PROBE);
+            helper.assertTrue(probe != null, "Could not place restart probe");
+            var tag = new CompoundTag();
+            tag.putInt("energy", RESTART_CHARGE);
+            tag.putDouble("generation_fraction", 0.25);
+            probe.loadWithComponents(tag, level.registryAccess());
+            probe.setChanged();
+            SinguloFabric.LOGGER.info("Restart probe placed at {} with {} FE", RESTART_PROBE, RESTART_CHARGE);
+        } else if (phase.equals("reopen")) {
+            var probe = level.getBlockEntity(RESTART_PROBE);
+            helper.assertTrue(probe instanceof ThermoelectricGenerator, "Restart probe missing from the saved world");
+            var generator = (ThermoelectricGenerator) probe;
+            helper.assertTrue(generator.energy().getAmount() == RESTART_CHARGE, "World restart changed saved charge");
+            var saved = generator.saveWithoutMetadata(level.registryAccess());
+            helper.assertTrue(saved.getDouble("generation_fraction") == 0.25, "World restart changed fractional charge");
+            SinguloFabric.LOGGER.info("Reopened the saved world: restart probe at {} still has {} FE", RESTART_PROBE, RESTART_CHARGE);
+        } else {
+            throw new IllegalArgumentException("Unknown persistence phase: " + phase);
+        }
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

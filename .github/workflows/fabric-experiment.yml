@@ -31,6 +31,8 @@ jobs:
       - name: Build remapped Fabric jar and run thermoelectric GameTests
         working-directory: fabric
         run: |
-          bash ./gradlew --no-daemon --console=plain build runGameTest
-          python3 tools/check_gametest_report.py build/reports/gametest.xml
+          bash ./gradlew --no-daemon --console=plain build runGameTest -PpersistencePhase=seed
+          python3 tools/check_gametest_report.py build/reports/gametest-seed.xml
+          bash ./gradlew --no-daemon --console=plain runGameTest -PpersistencePhase=reopen
+          python3 tools/check_gametest_report.py build/reports/gametest-reopen.xml
           python3 tools/check_artifact.py build/libs/*-1.21.1-Fabric.jar

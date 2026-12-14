@@ -34,10 +34,20 @@ For a client session, use Minecraft 1.21.1, Fabric Loader 0.16.14 or newer, and
 Fabric API 0.116.19+1.21.1 or newer **for 1.21.1**. Alternately use
 `./gradlew runClient` with an empty development world. The tests check recipe
 loading, ticking, output simulation/rollback, and NBT deserialization in the game
-runtime. For a separate persistence check, place a generator between magma and
+runtime. To test a full server restart with the same disposable world in `run-persistence`:
+
+```sh
+./gradlew runGameTest -PpersistencePhase=seed
+./gradlew runGameTest -PpersistencePhase=reopen
+python3 tools/check_gametest_report.py build/reports/gametest-reopen.xml
+```
+
+The first run seeds a block with 13,579 FE and exits normally. The second run
+reopens that world's region and verifies the block, exact charge and fractional
+energy. For a graphical client check, place a generator between magma and
 blue ice, let it charge, remove the magma, note the charge, save and close the
-world, reopen it, and right-click to read the same charge. This is distinct from
-the automated NBT check.
+world, reopen it, and right-click to read the same charge. This additionally checks
+that the client view and interaction work.
 
 ## Port order
 

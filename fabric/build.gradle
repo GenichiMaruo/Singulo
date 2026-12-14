@@ -62,6 +62,13 @@ sourceSets {
         runtimeClasspath += main.output + main.runtimeClasspath
     }
 }
+def persistencePhase = providers.gradleProperty('persistencePhase').getOrElse('standard')
+if (!(persistencePhase in ['standard', 'seed', 'reopen'])) {
+    throw new GradleException('persistencePhase must be standard, seed, or reopen')
+}
+
+def gameTestReport = layout.buildDirectory.file(
+        persistencePhase == 'standard' ? 'reports/gametest.xml' : "reports/gametest-${persistencePhase}.xml")
 loom {
     mods {
         singulo { sourceSet sourceSets.main }
@@ -71,12 +78,17 @@ loom {
         gameTest {
             inherit server
             source sourceSets.gametest
-            runDir 'run-gametest'
+            runDir persistencePhase == 'standard' ? 'run-gametest' : 'run-persistence'
             vmArg '-Dfabric-api.gametest'
-            vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file('reports/gametest.xml').get().asFile}"
+            vmArg "-Dsingulo.fabric.persistencePhase=${persistencePhase}"
+            vmArg "-Dfabric-api.gametest.report-file=${gameTestReport.get().asFile}"
         }
     }
 }
 tasks.named('runGameTest') {
-    doFirst { layout.buildDirectory.dir('reports').get().asFile.mkdirs() }
+    doFirst {
+        def report = gameTestReport.get().asFile
+        delete(report)
+        report.parentFile.mkdirs()
+    }
 }
