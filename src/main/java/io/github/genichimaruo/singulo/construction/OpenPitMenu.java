@@ -21,7 +21,8 @@ public class OpenPitMenu extends BlockEntityMenu {
     public static final int WIDTH_SETTING = 3, LENGTH_SETTING = 4, DEPTH_SETTING = 5, STEP_SETTING = 6, OFFSET_SETTING = 7;
     public static final int MAX_SIDE = 8, MAX_DEPTH = 9, CREW = 10, CREW_LIMIT = 11, CREW_MAX = 12, RECRUIT_RANGE = 13;
     public static final int PROGRESS = 14, MINED = 15, EXCLUDED = 16, LIFT = 17, BLOCK_FE = 18, BLOCK_TICKS = 19, CHUNKS = 20;
-    public static final int PROBLEM = 21, PROBLEM_X = 22, PROBLEM_Y = 23, PROBLEM_Z = 24, OUTLINE = 25, FLIGHT = 26, ORES = 27, DISCARDED = 28, CONVERTED = 29, PELLETS = 30, DATA = 31;
+    public static final int PROBLEM = 21, PROBLEM_X = 22, PROBLEM_Y = 23, PROBLEM_Z = 24, OUTLINE = 25, FLIGHT = 26, ORES = 27, DISCARDED = 28, CONVERTED = 29, PELLETS = 30;
+    public static final int CAPACITY = 31, DATA = 32;
 
     public static final int CANCEL = 0, START = 1, PAUSE = 2, RESUME = 3, FEWER_WORKERS = 4, MORE_WORKERS = 5, TOGGLE_OUTLINE = 6, EDIT_FILTER = 7;
     /** ADJUST + 項目×4 + (大きく変える ? 2 : 0) + (増やす ? 1 : 0)。項目は WIDTH_SETTING からの順。 */

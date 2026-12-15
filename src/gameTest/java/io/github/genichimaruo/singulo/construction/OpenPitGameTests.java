@@ -477,6 +477,30 @@ public final class OpenPitGameTests {
         }).thenSucceed();
     }
 
+    @GameTest(template = "huge")
+    public static void boostedOreExtractionFitsAtMaximumCost(GameTestHelper h) {
+        var be = site(h, 0, 1, 0, Kind.ORE_EXTRACTION, Kind.MINING_SPEED, Kind.MINING_SPEED, Kind.MINING_SPEED, Kind.MINING_SPEED,
+                Kind.WIRELESS_POWER).be;
+        var option = ServerConfig.OPEN_PIT_MINE_FE;
+        var before = option.get();
+        var energy = be.energy();
+        h.assertTrue(energy.getMaxEnergyStored() == OpenPitStationBlockEntity.CAPACITY, "Default capacity changed");
+        try {
+            option.set(100_000);
+            for (int i = 0; i < 32; i++) energy.receiveEnergy(64_000, false);
+            h.assertTrue(be.blockFe() == 2_000_000 && energy.getEnergyStored() > be.blockFe()
+                    && be.value(OpenPitMenu.CAPACITY) == energy.getEnergyStored(), "Cannot power boosted ore extraction and wireless charging");
+        } finally {
+            option.set(before);
+        }
+        int held = energy.getEnergyStored();
+        var registries = h.getLevel().registryAccess();
+        be.loadWithComponents(be.saveWithoutMetadata(registries), registries);
+        h.assertTrue(energy.getEnergyStored() == held && energy.receiveEnergy(1, false) == 0 && energy.consume(2_000_000),
+                "Reduced capacity lost energy or accepted more before the surplus was used");
+        h.succeed();
+    }
+
     /** 6 tick は2.5倍で2.4 tick。端数を捨てると、3つ目か4つ目のモジュールが電力を増やすだけになる。 */
     @GameTest(template = "huge", batch = "open_pit_speed", timeoutTicks = 1000, skyAccess = true)
     public static void everySpeedModuleShortensMining(GameTestHelper h) {

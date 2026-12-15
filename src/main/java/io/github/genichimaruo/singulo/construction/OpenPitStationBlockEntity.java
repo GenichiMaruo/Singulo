@@ -76,6 +76,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  */
 public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvider, MachineReport.Source, ScaffoldOwner {
     public static final int CAPACITY = 1_000_000, SLOTS = 18;
+    private static final int RECEIVE = 64_000;
     private static final int UNSURVEYED = Integer.MIN_VALUE;
     /** 1 tick に調べるマスの上限。最大の80×80でも、1ベンチの準備は2秒以内に終わる。 */
     private static final int SURVEY_COLUMNS = 512, PREPARE_CELLS = 1024, SCAN_CELLS = 2048, TILES_PER_CALL = 8;
@@ -110,7 +111,17 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     /** アンドロイドへの指示。stand は立つ場所、反重力では浮く場所（足のマス）。 */
     public record Target(BlockPos stand, BlockPos block) {}
 
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, 64_000, 0, this::setChanged);
+    // 最大の鉱石抽出費（速度強化4個で2倍）と無線給電用の余裕。設定変更後も同じ受電口を使う。
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, RECEIVE, 0, this::setChanged) {
+        @Override public int getMaxEnergyStored() {
+            return Math.max(CAPACITY, mineFe() * StationModules.ORE_FE * 2 + RECEIVE);
+        }
+
+        @Override public int receiveEnergy(int amount, boolean simulate) {
+            resizeCapacity(getMaxEnergyStored());
+            return super.receiveEnergy(amount, simulate);
+        }
+    };
     private boolean full;
     /** 要らない物を選ぶモジュールを積むと、空き待ちが解けることがある。 */
     private final StationModules modules = new StationModules(true, () -> {
@@ -1111,6 +1122,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         return switch (index) {
             case OpenPitMenu.STATUS -> status.ordinal();
             case OpenPitMenu.ENERGY -> energy.getEnergyStored();
+            case OpenPitMenu.CAPACITY -> energy.getMaxEnergyStored();
             case OpenPitMenu.RUNNING -> running ? 1 : 0;
             case OpenPitMenu.WIDTH_SETTING -> settings.width();
             case OpenPitMenu.LENGTH_SETTING -> settings.length();
@@ -1152,7 +1164,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             case POWER -> MachineReport.State.NO_POWER;
             default -> MachineReport.State.WARN;
         };
-        return MachineReport.simple(state, status.text(), energy.getEnergyStored(), CAPACITY);
+        return MachineReport.simple(state, status.text(), energy.getEnergyStored(), energy.getMaxEnergyStored());
     }
 
     @Override
@@ -1279,7 +1291,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         modules.load(registries, tag);
         pending.clear();
         for (var entry : tag.getList("pending", Tag.TAG_COMPOUND)) ItemStack.parse(registries, entry).ifPresent(pending::add);
-        energy.setEnergy(tag.getInt("energy"));
+        energy.restoreEnergy(tag.getInt("energy"));
         crewLimit = tag.contains("crewLimit") ? tag.getInt("crewLimit") : ConstructionSettings.defaultCrew();
         // 掘りかけの情報は、同じ場所で読み込んだときだけ引き継ぐ。
         running &= owner != null && tag.contains("origin") && tag.getLong("origin") == worldPosition.asLong();

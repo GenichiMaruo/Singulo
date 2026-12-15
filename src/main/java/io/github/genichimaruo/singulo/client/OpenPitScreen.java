@@ -265,7 +265,7 @@ public class OpenPitScreen extends FramedScreen<OpenPitMenu> {
             Panel.slot(g, skin, leftPos + slot.x, topPos + slot.y);
         }
         stationModules(g, menu.slots.subList(menu.firstModule(), menu.slots.size()), label("modules"), label("modules_hint"));
-        int cap = OpenPitStationBlockEntity.CAPACITY;
+        int cap = Math.max(OpenPitStationBlockEntity.CAPACITY, menu.value(OpenPitMenu.CAPACITY));
         Panel.gauge(g, skin, leftPos + 9, topPos + 23, 7, 75, (double) menu.value(OpenPitMenu.ENERGY) / cap, Panel.GLOW);
         var costs = new ArrayList<>(Panel.energyLines(menu.value(OpenPitMenu.ENERGY), cap));
         costs.add(label("work_costs", menu.value(OpenPitMenu.BLOCK_FE), tenths(menu.value(OpenPitMenu.BLOCK_TICKS))));
