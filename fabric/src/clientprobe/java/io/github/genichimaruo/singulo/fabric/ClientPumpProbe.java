@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.client.Minecraft;
@@ -40,6 +41,10 @@ public final class ClientPumpProbe {
         TITLE, JOIN, PLACING, MENU, CLOSED, BLOCKING, REENABLED, DELIVERY, CLOSE_AGAIN,
         PERSISTING, REJOIN, REOPEN_MENU, FINISH
     }
+    private static final int DELIVERY_TICKS = 8;
+    private CompletableFuture<Void> delivery;
+    private int deliveries;
+    private long lastFlow = -1, lastPower = -1;
     private Stage stage = Stage.TITLE;
     private CompletableFuture<Void> check;
     private int stageAge;
@@ -47,16 +52,32 @@ public final class ClientPumpProbe {
     private boolean reopenedImage;
 
     public ClientPumpProbe() {
+        ServerTickEvents.END_WORLD_TICK.register(world -> {
+            if (world.dimension() != net.minecraft.world.level.Level.OVERWORLD
+                    || delivery == null || delivery.isDone()) return;
+            try {
+                require(pump(world).open(EAST), "Server did not receive reopen");
+                world.setBlockAndUpdate(PUMP.above(), Blocks.WATER.defaultBlockState());
+                require(offer(pump(world)) == 105 && water(world) == (deliveries + 1) * FluidConstants.BUCKET,
+                        "Open valve did not deliver exactly one bucket at 105 FE");
+                ++deliveries;
+                if (deliveries == DELIVERY_TICKS) delivery.complete(null);
+            } catch (RuntimeException failure) {
+                delivery.completeExceptionally(failure);
+            }
+        });
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (screen instanceof FluidPumpScreen pump) {
                 ScreenEvents.afterRender(screen).register((s, graphics, x, y, tick) -> {
                     var menu = pump.getMenu();
                     if (stage == Stage.DELIVERY && !liveImage && menu.active()
                             && menu.flowMb() == 1000 && menu.powerFe() == 105) {
+                        graphics.flush();
                         capture(client, LIVE);
                         liveImage = true;
                     }
                     if (stage == Stage.FINISH && !reopenedImage && !menu.open(EAST)) {
+                        graphics.flush();
                         capture(client, REOPENED);
                         reopenedImage = true;
                     }
@@ -121,14 +142,21 @@ public final class ClientPumpProbe {
             }
             case REENABLED -> {
                 if (!synced(screen, true)) return;
-                onServer(client, world -> {
-                    require(pump(world).open(EAST), "Server did not receive reopen");
-                    require(offer(pump(world)) == 105 && water(world) == FluidConstants.BUCKET,
-                            "Open valve did not deliver exactly one bucket at 105 FE");
-                });
                 advance(Stage.DELIVERY);
+                var result = new CompletableFuture<Void>();
+                check = result;
+                client.getSingleplayerServer().execute(() -> delivery = result);
             }
             case DELIVERY -> {
+                if (screen != null) {
+                    var menu = screen.getMenu();
+                    if (menu.flowMb() != lastFlow || menu.powerFe() != lastPower) {
+                        lastFlow = menu.flowMb();
+                        lastPower = menu.powerFe();
+                        LoggerFactory.getLogger(ClientPumpProbe.class).info(
+                                "Pump client sample: {} mB/t and {} FE/t", lastFlow, lastPower);
+                    }
+                }
                 if (!done() || !liveImage || !readable(client, LIVE)) return;
                 clickEast(screen, Stage.CLOSE_AGAIN);
             }
@@ -169,7 +197,7 @@ public final class ClientPumpProbe {
     }
 
     private static void checkSavedState(ServerLevel world) {
-        require(!pump(world).open(EAST) && water(world) == FluidConstants.BUCKET,
+        require(!pump(world).open(EAST) && water(world) == DELIVERY_TICKS * FluidConstants.BUCKET,
                 "Closed valve and delivered water were not retained");
     }
 
