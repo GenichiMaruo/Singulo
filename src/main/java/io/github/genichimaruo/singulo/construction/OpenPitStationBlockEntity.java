@@ -88,9 +88,16 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     private static final ItemStack TOOL = new ItemStack(Items.NETHERITE_PICKAXE);
 
     public static final TicketController TICKETS = new TicketController(Singulo.id("open_pit_station"),
-            (level, helper) -> helper.getBlockTickets().keySet().forEach(pos -> {
-                if (!(level.getBlockEntity(pos) instanceof OpenPitStationBlockEntity be) || !be.active()) helper.removeAllTickets(pos);
+            (level, helper) -> helper.getBlockTickets().forEach((pos, tickets) -> {
+                if (!restoreTickets(level, pos, tickets.ticking())) helper.removeAllTickets(pos);
             }));
+
+    /** 再起動時に現在の設定を優先する。最初の tick より前に中止・撤去しても、保存された範囲をすべて放せるようにする。 */
+    static boolean restoreTickets(ServerLevel level, BlockPos pos, LongSet ticking) {
+        if (!loadsChunks() || !(level.getBlockEntity(pos) instanceof OpenPitStationBlockEntity be) || !be.active()) return false;
+        be.held = ticking;   // NeoForge が検証用にコピーした集合
+        return true;
+    }
 
     public enum Status { IDLE, LOADING, SURVEY, WAITING, PREPARING, SCAFFOLDING, MINING, FULL, POWER, BLOCKED, TOO_HIGH, TOO_LOW, PAUSED, FINISHED;
         public Component text() {
@@ -1311,7 +1318,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             for (var id : tag.getList("crew", Tag.TAG_INT_ARRAY)) crew.add(NbtUtils.loadUUID(id));
             for (var id : tag.getList("resting", Tag.TAG_INT_ARRAY)) rest.put(NbtUtils.loadUUID(id), 0L);
         }
-        // チケットはワールド側に残っている。最初の tick で同じ物を取り直し、放すときの控えにする。
+        // ワールド側に残ったチケットは、読み込み後の restoreTickets で受け取る。
         held = LongSets.EMPTY_SET;
     }
 }

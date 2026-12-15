@@ -7,6 +7,7 @@ import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.construction.OpenPitPlan.Settings;
 import io.github.genichimaruo.singulo.construction.OpenPitStationBlockEntity.Status;
 import io.github.genichimaruo.singulo.construction.StationModuleItem.Kind;
+import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
@@ -398,6 +399,35 @@ public final class OpenPitGameTests {
                 .thenExecute(() -> charge(worker, 1))
                 .thenWaitUntil(() -> h.assertTrue(site.finished(), site.state()))
                 .thenSucceed();
+    }
+
+    @GameTest(template = "huge", batch = "open_pit_ticket_reload", skyAccess = true)
+    public static void reloadedPitTicketsRespectConfigAndImmediateCancellation(GameTestHelper h) {
+        var be = site(h, 0, 1, 0, Kind.ANTIGRAVITY).be;
+        var level = h.getLevel();
+        var pos = be.getBlockPos();
+        var chunks = be.plan().chunks();
+        h.assertTrue(be.start(), "Could not start");
+        var option = ServerConfig.OPEN_PIT_LOAD_CHUNKS;
+        var before = option.get();
+        try {
+            option.set(false);
+            h.assertFalse(OpenPitStationBlockEntity.restoreTickets(level, pos, chunks), "Reinstated tickets with chunk loading disabled");
+            option.set(true);
+            be.tick(level);
+            var forced = level.getDataStorage().get(ForcedChunksSavedData.factory(), "chunks");
+            h.assertTrue(forced != null && forced.getBlockForcedChunks().getTickingChunks().values().stream().anyMatch(chunks::equals),
+                    "Missing tickets before reload");
+            var registry = level.registryAccess();
+            be.loadWithComponents(be.saveWithoutMetadata(registry), registry);
+            h.assertTrue(OpenPitStationBlockEntity.restoreTickets(level, pos, chunks) && be.cancel(), "Could not cancel on reload");
+            be.tick(level);
+            h.assertTrue(forced.getBlockForcedChunks().getTickingChunks().values().stream().noneMatch(chunks::equals),
+                    "Kept tickets after cancellation before the first tick");
+        } finally {
+            option.set(before);
+        }
+        h.succeed();
     }
 
     @GameTest(template = "huge", batch = "open_pit_reload", timeoutTicks = 3000, skyAccess = true)
