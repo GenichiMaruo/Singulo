@@ -122,16 +122,17 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             return super.receiveEnergy(amount, simulate);
         }
     };
-    private boolean full;
+    /** 空き待ちの見積もり。まだ壊していないので、現物として保存しない。 */
+    private record WaitingForSpace(BlockPos pos, BlockState state, Map<BlockPos, BlockState> falling, List<ItemStack> drops) {}
+    @Nullable private WaitingForSpace waitingForSpace;
     /** 要らない物を選ぶモジュールを積むと、空き待ちが解けることがある。 */
     private final StationModules modules = new StationModules(true, () -> {
-        full = false;
+        waitingForSpace = null;
         setChanged();
     });
     private final ItemStackHandler inventory = new ItemStackHandler(SLOTS) {
         @Override
         protected void onContentsChanged(int slot) {
-            full = false;
             setChanged();
         }
     };
@@ -139,7 +140,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     private final IItemHandler output = new net.neoforged.neoforge.items.wrapper.RangedWrapper(inventory, 0, SLOTS) {
         @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) { return stack; }
     };
-    /** 支えを失った草や松明など、空きを数えたあとに増えた回収品。全部しまうまで次を掘らない。 */
+    /** 隣の収納への搬出を待つ回収品。全部しまうまで次を掘らない。 */
     private final List<ItemStack> pending = new ArrayList<>();
 
     @Nullable private UUID owner;
@@ -432,7 +433,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
                 restage();
                 status = Status.SCAFFOLDING;
             } else nextLift();
-        } else if (full || !pending.isEmpty()) {
+        } else if (waitingForSpace != null || !pending.isEmpty()) {
             status = Status.FULL;
         } else {
             status = crew.isEmpty() ? Status.WAITING : Status.MINING;
@@ -513,6 +514,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
 
     /** 今の段を調べ直し、床を張り直す。 */
     private void restage() {
+        waitingForSpace = null;
         deck.abort();
         scanned = 0;
         staged = false;
@@ -736,7 +738,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     /** 次に掘るブロック。準備中や、電力・空き待ちの間は null。 */
     @Nullable
     public Target target(RuinAndroid worker) {
-        if (!(level instanceof ServerLevel server) || !employs(worker) || status != Status.MINING || full || !pending.isEmpty()) return null;
+        if (!(level instanceof ServerLevel server) || !employs(worker) || status != Status.MINING || waitingForSpace != null || !pending.isEmpty()) return null;
         var id = worker.getUUID();
         for (int i = 0; i < TILES_PER_CALL; i++) {
             Integer tile = claims.get(id);
@@ -980,6 +982,11 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
 
     /** worker が null なら、足場の邪魔になる草などをステーションが片付ける。 */
     private Result harvest(ServerLevel server, BlockPos pos, BlockState state, @Nullable RuinAndroid worker, boolean effects) {
+        // 同じ tick に別の担当や足場作りが、搬出待ちの品の行き先を二度使わないようにする。
+        if (!pending.isEmpty() || waitingForSpace != null) {
+            status = Status.FULL;
+            return Result.WAIT;
+        }
         int cost = blockFe();
         if (energy.getEnergyStored() < cost) {
             status = Status.POWER;
@@ -994,17 +1001,25 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             skip(pos);
             return Result.SKIPPED;
         }
-        // 破壊イベントの中で中止・撤去・差し替えが起こり得る。
-        if (isRemoved() || !active() || worker != null && !employs(worker) || server.getBlockState(pos) != state
-                || falling.entrySet().stream().anyMatch(e -> server.getBlockState(e.getKey()) != e.getValue())) return Result.WAIT;
+        if (!unchanged(server, pos, state, worker, falling)) return Result.WAIT;
         var tool = worker == null ? TOOL : worker.pitTool();
         var drops = Block.getDrops(state, server, pos, null, worker, tool);
-        if (!fits(drops)) {
-            full = true;
+        // 支えを失う松明・看板なども含めて、実際に入れる物を一度だけ抽選する。
+        Map<BlockPos, List<ItemStack>> attached = falling.isEmpty() ? Map.of() : new HashMap<>();
+        var all = falling.isEmpty() ? drops : new ArrayList<>(drops);
+        falling.forEach((at, other) -> {
+            var items = Block.getDrops(other, server, at, server.getBlockEntity(at), null, tool);
+            attached.put(at, items);
+            all.addAll(items);
+        });
+        boolean room = fits(server, all);
+        if (!unchanged(server, pos, state, worker, falling)) return Result.WAIT;
+        if (!room) {
+            waitingForSpace = new WaitingForSpace(pos.immutable(), state, falling, all);
             status = Status.FULL;
             return Result.WAIT;
         }
-        energy.consume(cost);
+        if (!energy.consume(cost)) return Result.WAIT;
         if (extract) {
             // 地中の跡は元の石で埋める。掘った手応えは、アンドロイドの足元に出す。
             server.setBlock(pos, PitOres.host(server, pos, state), QUIET);
@@ -1021,7 +1036,12 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         if (effects) server.levelEvent(2001, pos, Block.getId(state));
         drain(server, pos);
         drops.forEach(this::store);
-        falling.forEach((at, other) -> collect(server, at, other, tool));
+        falling.forEach((at, other) -> {
+            if (server.getBlockState(at) == other) {
+                drain(server, at);
+                attached.get(at).forEach(this::store);
+            }
+        });
         // 付属物を先に回収したので、残る隣のブロックはつながり方が変わるだけ。
         settle(server, pos, state);
         falling.forEach((at, other) -> settle(server, at, other));
@@ -1030,12 +1050,10 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         return Result.MINED;
     }
 
-    /** 支えを失った松明・草・看板・扉の片割れを、地面に落ちる前に回収する。採れる物は、支えを掘った道具で決まる。 */
-    private void collect(ServerLevel server, BlockPos pos, BlockState state, ItemStack tool) {
-        if (server.getBlockState(pos) != state) return;
-        var drops = Block.getDrops(state, server, pos, server.getBlockEntity(pos), null, tool);
-        drain(server, pos);
-        drops.forEach(this::store);
+    /** 破壊イベントや、隣の収納の権限照会の中で中止・撤去・差し替えが起こり得る。 */
+    private boolean unchanged(ServerLevel server, BlockPos pos, BlockState state, @Nullable RuinAndroid worker, Map<BlockPos, BlockState> falling) {
+        return !isRemoved() && active() && (worker == null || employs(worker)) && server.getBlockState(pos) == state
+                && falling.entrySet().stream().allMatch(e -> server.getBlockState(e.getKey()) == e.getValue());
     }
 
     private static void settle(ServerLevel server, BlockPos pos, BlockState removed) {
@@ -1044,7 +1062,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         server.blockUpdated(pos, removed.getBlock());
     }
 
-    private boolean fits(List<ItemStack> drops) {
+    private boolean fits(ServerLevel server, List<ItemStack> drops) {
         int empty = 0;
         for (int slot = 0; slot < SLOTS; slot++) if (inventory.getStackInSlot(slot).isEmpty()) empty++;
         var merged = new ArrayList<ItemStack>();
@@ -1058,15 +1076,21 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             if (same == null) merged.add(drop.copy());
             else same.grow(drop.getCount());
         }
+        var overflow = new ArrayList<ItemStack>();
+        int slots = 0;
         for (var stack : merged) {
             int left = stack.getCount();
             for (int slot = 0; slot < SLOTS && left > 0; slot++) {
                 var held = inventory.getStackInSlot(slot);
                 if (ItemStack.isSameItemSameComponents(held, stack)) left -= Math.max(0, held.getMaxStackSize() - held.getCount());
             }
-            if (left > 0) empty -= Math.ceilDiv(left, stack.getMaxStackSize());
+            if (left <= 0) continue;
+            slots += Math.ceilDiv(left, stack.getMaxStackSize());
+            overflow.add(stack.copyWithCount(left));
         }
-        return empty >= 0;
+        // 内部だけで足りれば権限照会は不要。足りないときは、隣の収納に入らない種類に空き枠を使う。
+        return slots <= empty || new ConstructionStorage(server, worldPosition, owner)
+                .fitsOverflow(overflow, empty, () -> !isRemoved() && active());
     }
 
     private void store(ItemStack stack) {
@@ -1084,29 +1108,33 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     /** 隣の収納へまとめて送る。1ブロックごとに権限を照会しない。 */
     private void flush(ServerLevel server) {
         if (owner == null) return;
-        if (!pending.isEmpty()) {
-            int before = pending.stream().mapToInt(ItemStack::getCount).sum();
-            var waiting = List.copyOf(pending);
-            pending.clear();
-            waiting.forEach(this::keep);
-            if (pending.stream().mapToInt(ItemStack::getCount).sum() != before) setChanged();
-        }
         var storage = new ConstructionStorage(server, worldPosition, owner);
+        // 先に保留分を渡す。内部が別の品で埋まっていても、隣にだけ入る物を送り出せる。
+        for (int i = pending.size() - 1; i >= 0; i--) {
+            if (!forward(storage, pending.remove(i))) return;
+        }
         for (int slot = 0; slot < SLOTS; slot++) {
             var stack = inventory.getStackInSlot(slot);
             if (stack.isEmpty()) continue;
             // 入庫の途中で本体が撤去されても増えないよう、先に枠から出してから渡す。
-            var taken = inventory.extractItem(slot, stack.getCount(), false);
-            var rest = storage.deposit(taken, false, () -> !isRemoved());
-            if (rest.isEmpty()) continue;
-            if (isRemoved()) {
-                io.github.genichimaruo.singulo.android.PendingConstructionCargo.get(server.getServer()).keep(owner, rest);
-                return;
-            }
-            boolean unchanged = rest.getCount() == taken.getCount(), wasFull = full;
-            keep(rest);
-            if (unchanged) full = wasFull;
+            if (!forward(storage, inventory.extractItem(slot, stack.getCount(), false))) return;
         }
+        // 待っている間にプレイヤーが松明などを外したときも、残った物だけで調べ直す。
+        if (active() && waitingForSpace != null && server.isLoaded(waitingForSpace.pos())
+                && (!unchanged(server, waitingForSpace.pos(), waitingForSpace.state(), null, waitingForSpace.falling()) || fits(server, waitingForSpace.drops()))) {
+            waitingForSpace = null;
+        }
+    }
+
+    private boolean forward(ConstructionStorage storage, ItemStack taken) {
+        var rest = storage.deposit(taken, false, () -> !isRemoved());
+        if (isRemoved()) {
+            io.github.genichimaruo.singulo.android.PendingConstructionCargo.get(storage.level().getServer()).keep(owner, rest);
+            return false;
+        }
+        if (rest.getCount() != taken.getCount()) setChanged();
+        if (!rest.isEmpty()) keep(rest);
+        return true;
     }
 
     // ------------------------------------------------------------------ 画面と保存
@@ -1302,6 +1330,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         items.putInt("Size", SLOTS);
         inventory.deserializeNBT(registries, items);
         modules.load(registries, tag);
+        waitingForSpace = null;
         pending.clear();
         for (var entry : tag.getList("pending", Tag.TAG_COMPOUND)) ItemStack.parse(registries, entry).ifPresent(pending::add);
         energy.restoreEnergy(tag.getInt("energy"));

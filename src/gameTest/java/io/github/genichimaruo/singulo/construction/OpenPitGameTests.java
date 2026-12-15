@@ -347,6 +347,65 @@ public final class OpenPitGameTests {
                 .thenExecute(() -> noDrops(h)).thenSucceed();
     }
 
+    /** 出力枠が別の品で埋まっていても、隣の樽に丸石と松明が入るようになったら再開する。 */
+    @GameTest(template = "huge", batch = "open_pit_overflow", timeoutTicks = 2000, skyAccess = true)
+    public static void pitWaitsForAttachedDropsAndUsesMatchingAdjacentSlots(GameTestHelper h) {
+        var site = site(h, 1, 1, 0, Kind.ANTIGRAVITY);
+        var be = site.be;
+        var support = new BlockPos(11, 6, 7);
+        h.setBlock(support, Blocks.STONE);
+        h.setBlock(support.east(), Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.EAST));
+        for (int i = 0; i < OpenPitStationBlockEntity.SLOTS; i++) be.inventory().setStackInSlot(i, new ItemStack(Items.DIAMOND, 64));
+        h.setBlock(STATION.west(), Blocks.BARREL);
+        BarrelBlockEntity barrel = h.getBlockEntity(STATION.west());
+        for (int i = 0; i < barrel.getContainerSize(); i++) barrel.setItem(i, new ItemStack(Items.DIRT, 64));
+        barrel.setItem(0, ItemStack.EMPTY);
+        var storage = new ConstructionStorage(h.getLevel(), be.getBlockPos(), site.owner);
+        var drops = List.of(new ItemStack(Items.COBBLESTONE), new ItemStack(Items.TORCH));
+        h.assertFalse(storage.fitsOverflow(drops, 0, () -> true), "Counted a single empty slot twice");
+        barrel.setItem(0, new ItemStack(Items.COBBLESTONE, 63));
+        h.assertTrue(storage.fitsOverflow(drops, 1, () -> true), "Failed to reserve the station slot for the torch");
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.status() == Status.FULL, site.state()))
+                .thenIdle(20).thenExecute(() -> {
+                    h.assertTrue(be.mined() == 0 && h.getBlockState(support.east()).is(Blocks.WALL_TORCH)
+                            && be.energy().getEnergyStored() == ENERGY, "Worked without space for a torch");
+                    barrel.setItem(1, new ItemStack(Items.TORCH, 63));
+                })
+                .thenWaitUntil(() -> h.assertTrue(be.mined() == 1 && be.status() == Status.FULL && barrel.countItem(Items.TORCH) == 64, site.state()))
+                .thenExecute(() -> {
+                    h.assertTrue(barrel.countItem(Items.COBBLESTONE) == 64 && barrel.countItem(Items.TORCH) == 64
+                            && stored(be, Items.DIAMOND) == 64 * OpenPitStationBlockEntity.SLOTS, "Lost or duplicated the overflow");
+                    be.cancel();
+                    noDrops(h);
+                }).thenSucceed();
+    }
+
+    @GameTest(template = "huge", batch = "open_pit_shared_slot", skyAccess = true)
+    public static void twoAndroidsCannotClaimTheSameLastSlot(GameTestHelper h) {
+        var site = site(h, 2, 1, 0, Kind.ANTIGRAVITY);
+        var be = site.be;
+        for (int i = 0; i < OpenPitStationBlockEntity.SLOTS; i++) be.inventory().setStackInSlot(i, new ItemStack(Items.DIAMOND, 64));
+        h.setBlock(STATION.west(), Blocks.BARREL);
+        BarrelBlockEntity barrel = h.getBlockEntity(STATION.west());
+        for (int i = 1; i < barrel.getContainerSize(); i++) barrel.setItem(i, new ItemStack(Items.DIRT, 64));
+        barrel.setItem(0, new ItemStack(Items.COBBLESTONE, 63));
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.status() == Status.MINING && be.crew().size() == 2, site.state()))
+                .thenExecute(() -> {
+                    var first = site.crew.getFirst();
+                    var second = site.crew.getLast();
+                    var a = be.target(first);
+                    var b = be.target(second);
+                    h.assertTrue(a != null && b != null && !a.block().equals(b.block()), "Expected two claims");
+                    h.assertTrue(be.mine(first, a.block(), false) == OpenPitStationBlockEntity.Result.MINED
+                            && be.mine(second, b.block(), false) == OpenPitStationBlockEntity.Result.WAIT
+                            && h.getLevel().getBlockState(b.block()).is(Blocks.STONE) && be.energy().getEnergyStored() == ENERGY - 100,
+                            "Used the last slot twice");
+                }).thenWaitUntil(() -> h.assertTrue(barrel.countItem(Items.COBBLESTONE) == 64 && be.mined() == 1, site.state()))
+                .thenExecute(() -> be.cancel()).thenSucceed();
+    }
+
     @GameTest(template = "huge", batch = "open_pit_cancel", timeoutTicks = 4000, skyAccess = true)
     public static void cancelOrRemovalBringsGuardsOutBeforeReleasingChunks(GameTestHelper h) {
         evacuates(h, site(h, 2, 5, 0));
