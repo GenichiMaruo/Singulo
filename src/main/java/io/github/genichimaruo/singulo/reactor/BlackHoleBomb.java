@@ -3,11 +3,13 @@ package io.github.genichimaruo.singulo.reactor;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.entity.EntityInLevelCallback;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -34,6 +36,7 @@ public class BlackHoleBomb extends ThrowableItemProjectile {
     /** 打ち返したウォーデン。 */
     @javax.annotation.Nullable
     private java.util.UUID deflector;
+    private boolean spent;
 
     public BlackHoleBomb(EntityType<? extends BlackHoleBomb> type, Level level) {
         super(type, level);
@@ -57,13 +60,50 @@ public class BlackHoleBomb extends ThrowableItemProjectile {
         return SinguloItems.BLACK_HOLE_BOMB.get();
     }
 
+    void finish() {
+        spent = true;
+        discard();
+    }
+
+    @Override
+    protected void onBelowWorld() {
+        finish();
+    }
+
+    /** setRemoved の直呼びも、飛んでいる間はワールドの登録を外す前に取り消す。 */
+    @Override
+    public void setLevelCallback(EntityInLevelCallback callback) {
+        if (level().isClientSide || callback == EntityInLevelCallback.NULL) {
+            super.setLevelCallback(callback);
+            return;
+        }
+        super.setLevelCallback(new EntityInLevelCallback() {
+            @Override public void onMove() { callback.onMove(); }
+
+            @Override public void onRemove(RemovalReason reason) {
+                if (!spent && reason.shouldDestroy()) {
+                    unsetRemoved();
+                } else {
+                    callback.onRemove(reason);
+                }
+            }
+        });
+    }
+
+    @Override
+    protected boolean canHitEntity(Entity target) {
+        // 通常の飛び道具では狙えない敵にも直撃する。
+        return super.canHitEntity(target) || (EventHorizon.hostile(target) && target.isAlive()
+                && !target.isSpectator() && target != getOwner());
+    }
+
     @Override
     public void tick() {
         if (captor != null && level() instanceof net.minecraft.server.level.ServerLevel server) {
             // 渦を巻きながら記録者の頭へ吸い込まれていく（ぶつかっても開かない）
             if (!(server.getEntity(captor) instanceof io.github.genichimaruo.singulo.ruin.LastArchivist a) || !a.isAlive()) {
                 server.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY(), getZ(), 30, 0.3, 0.3, 0.3, 0.3);
-                discard();
+                finish();
                 return;
             }
             Vec3 head = a.position().add(0, io.github.genichimaruo.singulo.ruin.LastArchivist.HEAD_Y, 0);
@@ -71,7 +111,7 @@ public class BlackHoleBomb extends ThrowableItemProjectile {
             double d = to.length();
             if (d < 1.0) {
                 a.absorbBomb(server, this);
-                discard();
+                finish();
                 return;
             }
             Vec3 dir = to.scale(1 / d);
@@ -126,7 +166,7 @@ public class BlackHoleBomb extends ThrowableItemProjectile {
             server.sendParticles(ParticleTypes.FLASH, at.x, at.y, at.z, 1, 0, 0, 0, 0);
             level().playSound(null, at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(),
                     net.minecraft.sounds.SoundSource.HOSTILE, 1.5F, 1.4F);
-            discard();
+            finish();
             return;
         }
         MicroBlackHole hole = new MicroBlackHole(SinguloEntities.MICRO_BLACK_HOLE.get(), level());
@@ -135,6 +175,6 @@ public class BlackHoleBomb extends ThrowableItemProjectile {
         // 開く音は鳴った瞬間に破裂する（形成の音は2秒ほどためてから鳴るので、開いた見た目より遅れていた）
         level().playSound(null, at.x, at.y, at.z, io.github.genichimaruo.singulo.registry.SinguloSounds.get("black_hole.open"),
                 net.minecraft.sounds.SoundSource.PLAYERS, 2.0F, 1.0F);
-        discard();
+        finish();
     }
 }

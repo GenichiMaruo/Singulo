@@ -1,0 +1,36 @@
+package io.github.genichimaruo.fixture.test.harness;
+
+import com.google.common.collect.Iterables;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.entity.EntityTypeTest;
+import net.minecraft.world.phys.AABB;
+
+/** Singulo のパッケージの外から、他の Mod と同じ検索を行う。 */
+public final class BombProbe {
+    private BombProbe() {}
+
+    public static void check(GameTestHelper helper, AABB area, Entity target, boolean visible) {
+        var level = helper.getLevel();
+        var seen = new java.util.ArrayList<Entity>();
+        level.getEntities((Entity) null, area, e -> {
+            seen.add(e);
+            return true;
+        });
+        helper.assertValueEqual(seen.contains(target), visible, "範囲検索の判定に渡った " + target);
+        helper.assertValueEqual(level.getEntitiesOfClass(target.getClass(), area).contains(target), visible, "クラス検索 " + target);
+        seen.clear();
+        EntityTypeTest<Entity, Entity> type = new EntityTypeTest<>() {
+            @Override public Class<Entity> getBaseClass() { return Entity.class; }
+            @Override public Entity tryCast(Entity entity) {
+                if (entity == target) seen.add(entity);
+                return entity;
+            }
+        };
+        helper.assertValueEqual(level.getEntities(type, e -> e == target).contains(target), visible, "型検索 " + target);
+        helper.assertValueEqual(seen.contains(target), visible, "型判定に渡った " + target);
+        helper.assertValueEqual(Iterables.contains(level.getAllEntities(), target), visible, "全件列挙 " + target);
+        helper.assertValueEqual(level.getEntity(target.getId()) == target, visible, "ID検索 " + target);
+        helper.assertValueEqual(level.getEntity(target.getUUID()) == target, visible, "UUID検索 " + target);
+    }
+}

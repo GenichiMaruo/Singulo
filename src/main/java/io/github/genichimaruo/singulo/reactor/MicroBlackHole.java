@@ -44,6 +44,12 @@ public class MicroBlackHole extends Entity {
         noPhysics = true;
     }
 
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        if (!level().isClientSide) WATCHED.add(this);
+    }
+
     /** 開いてからの tick 数（開き直しても続きから数える）。 */
     public int age() {
         return tickCount + entityData.get(AGE_OFFSET);
@@ -83,7 +89,6 @@ public class MicroBlackHole extends Entity {
             return;
         }
         ServerLevel level = (ServerLevel) level();
-        WATCHED.add(this);
         int age = age();
         work(level, age);
         if (age >= LIFE) {
@@ -100,15 +105,15 @@ public class MicroBlackHole extends Entity {
         double horizon = horizon(0);
         for (Entity e : level.getEntitiesOfClass(Entity.class, new AABB(BlockPos.containing(c)).inflate(PULL_RADIUS),
                 e -> e != this && EventHorizonTargets.affected(e) && !(e instanceof MicroBlackHole))) {
-            if (PenroseReactorBlockEntity.touches(e.getBoundingBox(), c, horizon + 0.15)) {
-                EventHorizon.consume(level, e);
+            boolean touching = PenroseReactorBlockEntity.touches(e.getBoundingBox(), c, horizon + 0.15);
+            if (touching || (e.getBoundingBox().distanceToSqr(c) <= PULL_RADIUS * PULL_RADIUS && EventHorizon.resistsPull(e))) {
+                if (EventHorizon.hostile(e)) EventHorizon.erase(level, e);
+                else EventHorizon.consume(level, e);
                 continue;
             }
             Vec3 v = PenroseReactorBlockEntity.pulledVelocity(e.getDeltaMovement(), e.getBoundingBox().getCenter(), c, 3.5, 1.3);
             if (v != null && e.getBoundingBox().getCenter().distanceTo(c) <= PULL_RADIUS) {
-                e.setDeltaMovement(v);
-                e.hurtMarked = true;
-                e.fallDistance = 0;
+                pull(level, e, v);
             }
         }
         // 近くのブロックと液体を、近いものから毎 tick いくつか飲み込む
@@ -131,6 +136,17 @@ public class MicroBlackHole extends Entity {
                 swallow(level, near.get(i));
             }
         }
+    }
+
+    /** 引力をかけても速度をゼロに固定する敵は、その場で飲み込む。 */
+    protected static void pull(ServerLevel level, Entity entity, Vec3 velocity) {
+        entity.setDeltaMovement(velocity);
+        if (velocity.lengthSqr() > 0 && entity.getDeltaMovement().lengthSqr() == 0 && EventHorizon.hostile(entity)) {
+            EventHorizon.erase(level, entity);
+            return;
+        }
+        entity.hurtMarked = true;
+        entity.fallDistance = 0;
     }
 
     /** 寿命が尽きて閉じるところ（サーバー）。閃光とプラズマの殻は、消えたのを見てクライアントが描く（BlackHoleBombFx）。 */
@@ -215,9 +231,7 @@ public class MicroBlackHole extends Entity {
         for (MicroBlackHole old : reopen) {
             MicroBlackHole hole = old.reopened();
             hole.startAt(old.age());
-            if (old.level().addFreshEntity(hole)) {
-                WATCHED.add(hole);
-            }
+            old.level().addFreshEntity(hole);
         }
     }
 

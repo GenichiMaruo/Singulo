@@ -8,6 +8,7 @@
     "RecipePatchMixin",
     "MixedGlassExplosionMixin",
     "ProjectileAccessor",
+    "BombVisibilityMixin",
     "DaylightDetectorBlockMixin",
     "HealOrHarmMobEffectMixin",
     "RayleighLightEngineMixin",

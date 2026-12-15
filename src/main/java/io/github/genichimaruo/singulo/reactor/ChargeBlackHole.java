@@ -159,10 +159,10 @@ public class ChargeBlackHole extends MicroBlackHole {
         }
         double horizon = horizon(0) + 0.3;
         for (Entity e : prey(level, c)) {
-            if (PenroseReactorBlockEntity.touches(e.getBoundingBox(), c, horizon)) {
+            if (PenroseReactorBlockEntity.touches(e.getBoundingBox(), c, horizon) || EventHorizon.resistsPull(e)) {
                 EventHorizon.erase(level, e);
             } else {
-                drag(e, c);
+                drag(level, e, c);
             }
         }
         if (age >= EAT_FROM && age < EAT_UNTIL) {
@@ -178,7 +178,7 @@ public class ChargeBlackHole extends MicroBlackHole {
     }
 
     /** 渦を巻きながら中心へ引く。地面にいるものは浮かせる。 */
-    private void drag(Entity e, Vec3 c) {
+    private void drag(ServerLevel level, Entity e, Vec3 c) {
         Vec3 to = c.subtract(e.getBoundingBox().getCenter());
         double distance = to.length();
         if (distance < 1e-3) {
@@ -188,9 +188,7 @@ public class ChargeBlackHole extends MicroBlackHole {
         double near = Math.max(0, 1 - distance / ChargeYield.eraseRadius(pellets())), strong = ChargeYield.pull(pellets()), pull = (0.12 + 0.35 * near * near) * strong, most = 1.4 + 0.4 * strong;
         Vec3 v = e.getDeltaMovement().scale(0.86).add(in.scale(pull)).add(new Vec3(-in.z, 0, in.x).scale(0.45 * pull))
                 .add(0, e.onGround() ? 0.12 : 0, 0);
-        e.setDeltaMovement(v.lengthSqr() > most * most ? v.normalize().scale(most) : v);
-        e.hurtMarked = true;
-        e.fallDistance = 0;
+        pull(level, e, v.lengthSqr() > most * most ? v.normalize().scale(most) : v);
     }
 
     private void eat(ServerLevel level, Vec3 c) {
