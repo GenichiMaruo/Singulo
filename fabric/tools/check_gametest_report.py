@@ -32,6 +32,8 @@ expected = {
     "electrolyzerfeedsoxygensteelthroughpipe",
     "electrolysisfeedsfuelcellandcable",
     "fuelcellpreservesfractionandstandbyacrossrestart",
+    "canistercarriesbothgaseswithoutpipes",
+    "canisterretainsexactcontentsondiskandovernetwork",
     "electrolyzerblocksatomicallyandresumesgasproductionafterrestart",
     "compressorloadsonlyoriginalstageonerecipes",
     "compressormassmodeconsumesonlyrecognizedmassandpaysexactcost",

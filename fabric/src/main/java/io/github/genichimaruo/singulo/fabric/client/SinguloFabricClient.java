@@ -9,6 +9,8 @@ import io.github.genichimaruo.singulo.fabric.SinguloFabric;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
+import io.github.genichimaruo.singulo.fabric.FluidCanister;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.minecraft.client.renderer.RenderType;
 
@@ -16,6 +18,7 @@ public final class SinguloFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         EnergyText.detail = Screen::hasShiftDown;
+        ColorProviderRegistry.ITEM.register(FluidCanister::tint, SinguloFabric.FLUID_CANISTER);
         MenuScreens.register(SinguloFabric.THERMOELECTRIC_MENU, ThermoelectricGeneratorScreen::new);
         MenuScreens.register(SinguloFabric.SMES_MENU, SmesScreen::new);
         MenuScreens.register(SinguloFabric.FLUID_PUMP_MENU, FluidPumpScreen::new);

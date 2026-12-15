@@ -32,13 +32,18 @@ with zipfile.ZipFile(path) as jar:
         for target in mod["entrypoints"][kind]:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
     recipes = {name for name in names if name.startswith("data/singulo/recipe/") and name.endswith(".json")}
-    require(len(recipes) == 63, f"Expected 63 working recipes in the artifact, found {len(recipes)}")
+    require(len(recipes) == 64, f"Expected 64 working recipes in the artifact, found {len(recipes)}")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
     for name in sorted(recipes | {"data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json"}):
         original = upstream / name
         require(original.is_file() and jar.read(name) == original.read_bytes(), f"Upstream data changed: {name}")
     require("assets/singulo/models/item/mass_pellet.json" in names, "Missing mass pellet item model")
+    for name in ("models/item/fluid_canister.json", "textures/item/fluid_canister.png", "textures/item/fluid_canister_fluid.png"):
+        entry_name = f"assets/singulo/{name}"
+        require(entry_name in names and jar.read(entry_name) == (upstream / entry_name).read_bytes(), f"Changed original canister asset: {entry_name}")
     pump_labels = {
+        "item.singulo.fluid_canister", "item.singulo.fluid_canister.filled", "tooltip.singulo.fluid_canister.empty",
+        "tooltip.singulo.fluid_canister.amount",
         "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
         "block.singulo.compressed_block_1", "item.singulo.mass_pellet",
         "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen",

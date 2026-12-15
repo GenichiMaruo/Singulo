@@ -69,6 +69,11 @@ public final class SinguloFabric implements ModInitializer {
 
     static final net.minecraft.world.level.material.Fluid HYDROGEN = Registry.register(BuiltInRegistries.FLUID, id("hydrogen"), new ContainedGas());
     static final net.minecraft.world.level.material.Fluid OXYGEN = Registry.register(BuiltInRegistries.FLUID, id("oxygen"), new ContainedGas());
+    static final net.minecraft.core.component.DataComponentType<FluidCanister.Contents> CANISTER_FLUID = Registry.register(
+            BuiltInRegistries.DATA_COMPONENT_TYPE, id("canister_fluid"),
+            net.minecraft.core.component.DataComponentType.<FluidCanister.Contents>builder()
+                    .persistent(FluidCanister.Contents.CODEC).networkSynchronized(FluidCanister.Contents.STREAM_CODEC).build());
+    public static final Item FLUID_CANISTER = Registry.register(BuiltInRegistries.ITEM, id("fluid_canister"), new FluidCanister());
     public static final Block ELECTROLYZER = registerProcessingMachine(ProcessingStation.ELECTROLYZER);
     public static final Block KILN = registerProcessingMachine(ProcessingStation.KILN);
     public static final net.minecraft.core.component.DataComponentType<Boolean> MIXED_SOURCE = Registry.register(
@@ -160,6 +165,7 @@ public final class SinguloFabric implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPED.register(PumpBalance::stop);
         var generatorItem = Registry.register(BuiltInRegistries.ITEM, id(GENERATOR_ID), new BlockItem(GENERATOR, new Item.Properties()));
         List<Item> items = new ArrayList<>();
+        items.add(FLUID_CANISTER);
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_cell"), new BlockItem(SMES_CELL, new Item.Properties())));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_module"), new BlockItem(SMES_MODULE, new Item.Properties())));
         for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, FUEL_CELL, COMPRESSED_BLOCK_1, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
@@ -200,6 +206,7 @@ public final class SinguloFabric implements ModInitializer {
         EnergyStorage.SIDED.registerForBlockEntity((pump, side) -> pump.energy(), FLUID_PUMP_ENTITY);
         ConduitChunkLifecycle.register();
         ConduitFrame.register();
+        FluidCanister.registerInteractions();
         ServerTickEvents.END_SERVER_TICK.register(EnergyNetwork::onServerTick);
         ServerWorldEvents.UNLOAD.register(EnergyNetwork::onLevelUnload);
         LOGGER.info("Singulo Fabric experiment: thermoelectric generation, SMES storage, cables, fluid pipes and pumps, kiln, compressor and Peltier cooler processing. Use a fresh test world.");

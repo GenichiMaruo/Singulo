@@ -67,7 +67,7 @@ final class ProcessingMachineBlock extends BaseEntityBlock {
 
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                                         Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof ProcessingMachine machine
+        if (!level.isClientSide && !stack.is(SinguloFabric.FLUID_CANISTER) && level.getBlockEntity(pos) instanceof ProcessingMachine machine
                 && machine.waterInput() != null && FluidStorageUtil.interactWithFluidStorage(machine.waterInput(), player, hand)) {
             return ItemInteractionResult.CONSUME;
         }
