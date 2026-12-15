@@ -184,8 +184,8 @@ DESC = {
         '露天採掘ステーションか建設ステーションのモジュール欄に4つまで積む。採掘・整地・解体が速くなり、1回の電力が増える。',
         'Fit up to four in an Open-Pit Mining Station or a Construction Station. Mining, clearing and dismantling get faster and use more power per block.'),
     '反重力モジュール': (
-        '露天採掘ステーションのモジュール欄に1つ積む。アンドロイドが浮いて採掘場を飛び回り、足場を組まずに4段ずつ掘る。作業中に抜き差ししてもよい。',
-        'Fit one in an Open-Pit Mining Station. Androids fly around the pit and dig four layers at a time without scaffolds. It can be added or removed while work is running.'),
+        '露天採掘ステーションのモジュール欄に1つ積む。アンドロイドが浮いて採掘場を飛び回り、足場を組まずに4段ずつ掘る。作業中にも足せるが、外すには先に一時停止か中止をする。',
+        'Fit one in an Open-Pit Mining Station. Androids fly around the pit and dig four layers at a time without scaffolds. It can be added while work is running, but pause or cancel first to remove it.'),
     '廃棄フィルターモジュール': (
         '露天採掘ステーションのモジュール欄に1つ積む。丸石・土・深層岩などは、掘ったその場で消える。手に持って右クリックすると設定が開き、捨てる物を並べるブラックリストか、残す物だけを並べるホワイトリストを選べる。',
         'Fit one in an Open-Pit Mining Station. Cobblestone, dirt, deepslate and similar blocks vanish as they are mined. Right-click with it in hand to set a blacklist of items to discard or a whitelist of items to keep.'),

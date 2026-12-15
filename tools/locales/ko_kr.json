@@ -2436,8 +2436,8 @@
     "translation": "전력으로 움직이는 대공 탑. 32블록 안에 보이는 공중의 적만 0.5초마다 레이저로 쏩니다(1발 3,000 FE). 폐허 경비 드론(방어전의 운반기·사냥기)을 먼저, 그다음 팬텀·가스트·벡스·블레이즈 같은 나는 적과 발밑이 3블록 이상 비어 있는 적을 노립니다. 지상의 적은 쏘지 않습니다. 방어전 밖에서도, 다른 모드의 적에게도 통합니다."
   },
   "desc.singulo.antigravity_module": {
-    "source": "Fit one in an Open-Pit Mining Station. Androids fly around the pit and dig four layers at a time without scaffolds. It can be added or removed while work is running.",
-    "translation": "노천 채굴 스테이션에 하나 장착하세요. 안드로이드가 채굴장을 날아다니며 발판 없이 네 층씩 채굴합니다. 작업 중에도 장착하거나 뺄 수 있습니다."
+    "source": "Fit one in an Open-Pit Mining Station. Androids fly around the pit and dig four layers at a time without scaffolds. It can be added while work is running, but pause or cancel first to remove it.",
+    "translation": "노천 채굴 스테이션에 하나 장착하세요. 안드로이드가 채굴장을 날아다니며 발판 없이 네 층씩 채굴합니다. 작업 중에도 장착할 수 있지만, 빼려면 먼저 일시 정지하거나 취소하세요."
   },
   "desc.singulo.archive_terminal": {
     "source": "Copies ruin records onto data cards, restores degraded parts and decodes crystal memories.",

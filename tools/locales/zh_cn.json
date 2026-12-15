@@ -2436,8 +2436,8 @@
     "translation": "靠电力运作的防空塔。每0.5秒用激光射击32格内可见的空中敌人（每发 3,000 FE）。优先瞄准废墟警备无人机（防卫战的运输机和猎杀机），其次是幻翼、恶魂、恼鬼、烈焰人等飞行敌人，以及脚下有3格以上空隙的敌人。不射击地面上的敌人。在防卫战之外也能运作，对其他模组的敌人也有效。"
   },
   "desc.singulo.antigravity_module": {
-    "source": "Fit one in an Open-Pit Mining Station. Androids fly around the pit and dig four layers at a time without scaffolds. It can be added or removed while work is running.",
-    "translation": "在露天采矿站中安装一个。仿生人会在矿坑中飞行，不搭脚手架，每次开采四层。作业中也可以装上或取下。"
+    "source": "Fit one in an Open-Pit Mining Station. Androids fly around the pit and dig four layers at a time without scaffolds. It can be added while work is running, but pause or cancel first to remove it.",
+    "translation": "在露天采矿站中安装一个。仿生人会在矿坑中飞行，不搭脚手架，每次开采四层。作业中也可以装上，但取下前请先暂停或取消。"
   },
   "desc.singulo.archive_terminal": {
     "source": "Copies ruin records onto data cards, restores degraded parts and decodes crystal memories.",
