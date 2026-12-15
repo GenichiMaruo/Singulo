@@ -142,7 +142,7 @@ final class AndroidMiningGoal extends Goal {
     /** 歩いて出られない場所にいるか。この間は充電切れや修理より先に外へ出る。 */
     boolean mustClimb() {
         if (station == null || !able()) return false;
-        if (flying || android.getY() < gate.getY() - 1.5 && near()) return true;
+        if (flying || android.getY() < gate.getY() - 1.5 && nearGateHorizontally()) return true;
         var builder = builder();
         var site = builder == null ? null : builder.site();
         return site != null && site.lift() != null && site.rim().contains(android.getBlockX(), android.getBlockZ());
@@ -154,8 +154,9 @@ final class AndroidMiningGoal extends Goal {
                 && android.level().getBlockEntity(station) instanceof OpenPitStationBlockEntity be ? be : null;
     }
 
-    private boolean near() {
-        return android.position().distanceToSqr(Vec3.atBottomCenterOf(gate)) < 256 * 256;
+    /** 高い山から岩盤まで掘ると、採掘場の中でも入口との高低差が256を超える。 */
+    private boolean nearGateHorizontally() {
+        return Vec3.atBottomCenterOf(gate).subtract(android.position()).horizontalDistanceSqr() < 256 * 256;
     }
 
     private boolean able() {
@@ -500,7 +501,7 @@ final class AndroidMiningGoal extends Goal {
         target = null;
         android.setActivity(RuinAndroid.ACT_RETURN);
         var site = builder == null ? null : builder.site();
-        if (++leaving > LEAVE_LIMIT || !near()) {
+        if (++leaving > LEAVE_LIMIT || !nearGateHorizontally()) {
             finish(builder);
             return;
         }

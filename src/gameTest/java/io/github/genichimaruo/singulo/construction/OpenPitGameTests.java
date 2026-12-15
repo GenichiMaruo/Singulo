@@ -347,6 +347,17 @@ public final class OpenPitGameTests {
                 .thenSucceed();
     }
 
+    /** 深い採掘場の底で本体が撤去された直後を再現する。高い入口は座標だけを渡し、試験場の中で上昇を確かめる。 */
+    @GameTest(template = "huge", skyAccess = true)
+    public static void androidClimbsOutOfPitsDeeperThan256Blocks(GameTestHelper h) {
+        var worker = guard(h, new UUID(0x0917, h.absolutePos(STATION).asLong()));
+        var bottom = worker.blockPosition();
+        var gate = bottom.above(260).north();
+        h.assertTrue(worker.assignMining(gate.north(), gate), "Could not assign the android");
+        h.succeedWhen(() -> h.assertTrue(worker.miningStation() != null && worker.floating() && worker.getY() > bottom.getY() + 1,
+                "The android gave up at the bottom of a deep pit"));
+    }
+
     @GameTest(template = "huge", batch = "open_pit_charge", timeoutTicks = 3000, skyAccess = true)
     public static void wirelessPowerKeepsLowGuardsWorking(GameTestHelper h) {
         var site = site(h, 1, 2, 0);
