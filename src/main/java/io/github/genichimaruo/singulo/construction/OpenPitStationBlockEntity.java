@@ -571,7 +571,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     PitScaffold.Cell clearCell(ServerLevel server, BlockPos pos, BlockState state) {
         if (state.isAir()) return permitted(server, pos) ? PitScaffold.Cell.CLEAR : PitScaffold.Cell.KEEP;
         if (liquid(state)) {
-            if (!permitted(server, pos)) return PitScaffold.Cell.KEEP;
+            if (!canDrain(server, pos, state)) return PitScaffold.Cell.KEEP;
             if (energy.getEnergyStored() < mineFe() / 10) {
                 status = Status.POWER;
                 return PitScaffold.Cell.WAIT;
@@ -618,19 +618,25 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             var state = server.getBlockState(pos);
             if (state.getFluidState().isEmpty()) continue;
             boolean inside = area.contains(pos.getX(), pos.getZ());
-            if (inside && !liquid(state)) continue;   // 昆布や水没した建材は、掘るときに水ごと取り除く
+            // 内側の水没した建材は掘るときに回収する。外周では水草や収納を置き換えず、建材だけ水を抜く。
+            if (!liquid(state) && (inside || !state.hasProperty(BlockStateProperties.WATERLOGGED)
+                    || !minable(server, pos, state))) continue;
             int cost = inside ? mineFe() / 10 : mineFe();
             if (energy.getEnergyStored() < cost) {
                 status = Status.POWER;
                 return false;
             }
-            if (!permitted(server, pos)) continue;
+            if (!canDrain(server, pos, state)) {
+                if (!active() || isRemoved()) return false;
+                if (inside && server.getBlockState(pos) == state) skip(pos);
+                continue;
+            }
             if (inside) drain(server, pos);
             else if (state.hasProperty(BlockStateProperties.WATERLOGGED)) {
                 server.setBlock(pos, state.setValue(BlockStateProperties.WATERLOGGED, false), QUIET);
-            } else if (liquid(state) || minable(server, pos, state)) {
+            } else {
                 server.setBlock(pos, (pos.getY() < 0 ? Blocks.COBBLED_DEEPSLATE : Blocks.COBBLESTONE).defaultBlockState(), QUIET);
-            } else continue;
+            }
             energy.consume(cost);
         }
         return prepared >= total;
@@ -638,6 +644,13 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
 
     private static boolean liquid(BlockState state) {
         return state.getBlock() instanceof LiquidBlock || state.is(Blocks.BUBBLE_COLUMN);
+    }
+
+    /** 水抜きや足場への置き換えでも保護を確認し、イベント中に差し替えられたブロックには触れない。 */
+    private boolean canDrain(ServerLevel server, BlockPos pos, BlockState state) {
+        return active() && !isRemoved() && !skipped.contains(pos.asLong()) && server.getWorldBorder().isWithinBounds(pos)
+                && !state.hasBlockEntity() && breakable(server, pos.immutable(), state)
+                && active() && !isRemoved() && server.getBlockState(pos) == state;
     }
 
     private void drain(ServerLevel server, BlockPos pos) {
@@ -780,7 +793,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
                 var state = server.getBlockState(pos);
                 if (vacant(pos, state) || skipped.contains(pos.asLong())) continue;
                 if (liquid(state)) {
-                    if (permitted(server, pos)) drain(server, pos);
+                    if (canDrain(server, pos, state)) drain(server, pos);
                     else skip(pos);
                 } else if (!minable(server, pos, state)) skip(pos);
                 else if (!state.isCollisionShapeFullBlock(server, pos)) small = pos.immutable();
@@ -814,7 +827,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             var state = server.getBlockState(pos);
             if (vacant(pos, state) || skipped.contains(pos.asLong())) continue;
             if (liquid(state)) {
-                if (permitted(server, pos)) drain(server, pos);
+                if (canDrain(server, pos, state)) drain(server, pos);
                 else skip(pos);
             } else if (stand == null || !minable(server, pos, state)) skip(pos);
             else if (stand.getY() > layer && pos.getX() == stand.getX() && pos.getZ() == stand.getZ()) under = pos.immutable();

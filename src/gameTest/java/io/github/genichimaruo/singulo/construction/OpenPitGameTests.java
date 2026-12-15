@@ -37,6 +37,7 @@ import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.phys.Vec3;
@@ -202,6 +203,34 @@ public final class OpenPitGameTests {
             h.assertTrue(be.mined() == 318 && be.energy().getEnergyStored() == ENERGY - 318 * 100 - 2 * 10 - 2 * 100,
                     "Wrong cost: mined " + be.mined() + ", left " + be.energy().getEnergyStored());
         }).thenSucceed();
+    }
+
+    /** 準備だけを進め、外周の収納・水草・保護された水没ブロックと、内側の保護水源を確かめる。 */
+    @GameTest(template = "huge", skyAccess = true)
+    public static void pitDrainageRespectsProtectionAndKeepsRimBlocks(GameTestHelper h) {
+        var be = site(h, 0, 1, 0, Kind.ANTIGRAVITY).be;
+        var source = new BlockPos(5, 5, 5);
+        var rim = new BlockPos(3, 5, 6);
+        var wet = BlockStateProperties.WATERLOGGED;
+        h.setBlock(source, Blocks.WATER);
+        h.setBlock(rim, Blocks.OAK_STAIRS.defaultBlockState().setValue(wet, true));
+        h.setBlock(rim.south(), Blocks.CHEST.defaultBlockState().setValue(wet, true));
+        h.setBlock(rim.south(2), Blocks.SEAGRASS);
+        h.setBlock(rim.south(3), Blocks.OAK_STAIRS.defaultBlockState().setValue(wet, true));
+        var guarded = List.of(h.absolutePos(source), h.absolutePos(rim));
+        Consumer<BlockEvent.BreakEvent> protect = event -> {
+            if (event.getLevel() == h.getLevel() && guarded.contains(event.getPos())) event.setCanceled(true);
+        };
+        NeoForge.EVENT_BUS.addListener(protect);
+        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(protect));
+        h.assertTrue(be.start(), "Could not start");
+        h.succeedWhen(() -> {
+            h.assertTrue(be.status() == Status.WAITING, "Waiting for drainage");
+            h.assertTrue(h.getBlockState(source).is(Blocks.WATER) && h.getBlockState(rim).getValue(wet), "Drained a protected block");
+            h.assertTrue(h.getBlockState(rim.south()).getValue(wet) && h.getBlockState(rim.south(2)).is(Blocks.SEAGRASS), "Changed a chest or plant");
+            h.assertTrue(!h.getBlockState(rim.south(3)).getValue(wet) && be.energy().getEnergyStored() == ENERGY - 100,
+                    "Expected exactly one unprotected stair to drain");
+        });
     }
 
     /** 看板や旗も、範囲のすぐ外に付いた物も、支えを掘るときに一緒に回収する。 */
