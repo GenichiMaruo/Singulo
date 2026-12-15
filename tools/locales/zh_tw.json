@@ -12608,8 +12608,8 @@
     "translation": "製作：工作台（階段1）"
   },
   "howto.singulo.blueprint_table": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "製作：工作台（階段3）"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "製作：精密組裝台（階段3）"
   },
   "howto.singulo.bose_condensate_catalyst": {
     "source": "Made in: Laser Cooler (stage 3)",
@@ -12784,12 +12784,12 @@
     "translation": "製作：工作台（階段3）"
   },
   "howto.singulo.construction_scanner": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "製作：工作台（階段3）"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "製作：精密組裝台（階段3）"
   },
   "howto.singulo.construction_station": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "製作：工作台（階段3）"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "製作：精密組裝台（階段3）"
   },
   "howto.singulo.control_unit": {
     "source": "Restore a Degraded Control Unit",
@@ -13860,8 +13860,8 @@
     "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.strange_matter_collector": {
-    "source": "Made in: Crafting Table (stage 4)",
-    "translation": "製作：工作台（階段4）"
+    "source": "Made in: Precision Assembler (stage 4)",
+    "translation": "製作：精密組裝台（階段4）"
   },
   "howto.singulo.striped_ruin_panel": {
     "source": "Made in: Crafting Table (stage 1)",

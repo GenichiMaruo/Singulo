@@ -214,6 +214,8 @@ DIAGRAMS['factory_controller'] = 'D.D/CAC/EFBFE/G/GGG'
 # 0.29.0 露天採掘とステーションのモジュール
 from open_pit_content import DIAGRAMS as _OPEN_PIT_DIAGRAMS
 DIAGRAMS.update(_OPEN_PIT_DIAGRAMS)
+from construction_content import DIAGRAMS as _CONSTRUCTION_DIAGRAMS
+DIAGRAMS.update(_CONSTRUCTION_DIAGRAMS)
 from black_hole_charge_content import DIAGRAMS as _BLACK_HOLE_CHARGE_DIAGRAMS
 DIAGRAMS.update(_BLACK_HOLE_CHARGE_DIAGRAMS)
 
