@@ -18,6 +18,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.material.Fluids;
 import team.reborn.energy.api.EnergyStorage;
 import team.reborn.energy.api.base.SimpleEnergyStorage;
@@ -27,6 +29,10 @@ public final class FluidPumpGameTests implements FabricGameTest {
     private static final BlockPos RESTART = new BlockPos(56, -57, 51);
     private static final long BUCKET = FluidConstants.BUCKET;
     private static final FluidVariant WATER = FluidVariant.of(Fluids.WATER);
+    private static final net.minecraft.world.level.block.state.BlockState DRY_SLAB =
+            Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
+    private static final net.minecraft.world.level.block.state.BlockState WET_SLAB =
+            DRY_SLAB.setValue(SlabBlock.WATERLOGGED, true);
     private static final Map<BlockPos, SourceTank> TEST_SOURCES = new HashMap<>();
 
     private static final Map<BlockPos, EnergyStorage> TEST_SUPPLIERS = new HashMap<>();
@@ -227,13 +233,17 @@ public final class FluidPumpGameTests implements FabricGameTest {
         h.assertTrue(pump.intake() == Direction.UP && !pump.open(Direction.NORTH) && pump.open(Direction.EAST)
                         && water(receiver) == initialWater && storage.getAmount() == initialEnergy,
                 "Saved pump facing, valve bit, water or energy changed at startup");
-        // The new source must be debited exactly once after the world is loaded.
-        level.setBlockAndUpdate(pos.above(), Blocks.WATER.defaultBlockState());
+        if (phase.equals("reopen")) {
+            h.assertTrue(level.getBlockState(pos.above()) == DRY_SLAB,
+                    "The drained slab's top orientation did not survive the saved-world restart");
+        }
+        // A new source must be debited exactly once after the world is loaded.
+        level.setBlockAndUpdate(pos.above(), WET_SLAB);
         h.assertTrue(offer(storage, 500, true) == 500, "SMES fixture would not charge");
         // The fixed save fixture is outside the auto-ticking GameTest chunks.
         // Invoke the same SMES tick here; automatic ticks are covered independently.
         SmesStorage.tick(level, cell, level.getBlockState(cell), (SmesStorage) level.getBlockEntity(cell));
-        h.assertTrue(level.getFluidState(pos.above()).isEmpty()
+        h.assertTrue(level.getBlockState(pos.above()) == DRY_SLAB
                 && water(receiver) == initialWater + BUCKET && storage.getAmount() == initialEnergy + 395,
                 "Expected 105 FE for one bucket; phase " + phase + ", SMES " + storage.getAmount()
                         + ", water " + water(receiver) + ", source " + level.getFluidState(pos.above()));
@@ -309,6 +319,64 @@ public final class FluidPumpGameTests implements FabricGameTest {
         }
         h.assertTrue(world.getFluidState(pos.above()).isEmpty() && supplier.getAmount() == 395,
                 "Only one source and its exact energy charge should commit");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void waterloggedBlockRetainsShapeAndIsNotDrainedTwice(GameTestHelper h) {
+        var level = h.getLevel();
+        var source = h.absolutePos(PUMP);
+        var pump = place(h, source.west(), Direction.EAST);
+        var right = place(h, source.east(), Direction.WEST);
+        var receiver = placeCooler(h, source.west(2));
+        var other = placeCooler(h, source.east(2));
+        level.setBlockAndUpdate(source, WET_SLAB);
+        fill(receiver, 7 * BUCKET + BUCKET / 2);
+        h.assertTrue(offer(pump.energy(), 500, true) == 0 && level.getBlockState(source) == WET_SLAB
+                && water(receiver) == 7 * BUCKET + BUCKET / 2, "Partial receiver drained the waterlogged block");
+        level.setBlockAndUpdate(source.west(2), Blocks.AIR.defaultBlockState());
+        receiver = placeCooler(h, source.west(2));
+        h.assertTrue(offer(pump.energy(), 104, true) == 0 && water(receiver) == 0
+                && level.getBlockState(source) == WET_SLAB, "Underpaid waterlogged source changed");
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(pump.energy().insert(105, tx) == 105 && right.energy().insert(105, tx) == 0
+                    && level.getBlockState(source) == WET_SLAB, "Reserved waterlogged source became visible twice");
+        }
+        h.assertTrue(water(receiver) == 0 && water(other) == 0 && level.getBlockState(source) == WET_SLAB,
+                "Aborted waterlogged source leaked fluid or changed shape");
+        h.assertTrue(offer(pump.energy(), 105, true) == 105 && water(receiver) == BUCKET
+                && level.getBlockState(source) == DRY_SLAB && offer(right.energy(), 500, true) == 0,
+                "Whole-bucket drain must leave exactly the original dry block");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void pullWaterloggedSourceDoesNotConsumeTheBlock(GameTestHelper h) {
+        var world = h.getLevel();
+        var pos = h.absolutePos(PUMP);
+        place(h, pos, Direction.UP);
+        world.setBlockAndUpdate(pos.above(), WET_SLAB);
+        world.setBlockAndUpdate(pos.west(), SinguloFabric.SMES_CELL.defaultBlockState()
+                .setValue(SmesBlock.FACING, Direction.EAST));
+        var supplier = EnergyStorage.SIDED.find(world, pos.west(), Direction.WEST);
+        offer(supplier, 500, true);
+        var outlet = FluidStorage.SIDED.find(world, pos, Direction.EAST);
+        var view = outlet.iterator().next();
+        h.assertTrue(view.getResource().equals(WATER) && view.getAmount() == BUCKET,
+                "Waterlogged block did not expose one whole water bucket");
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(view.extract(WATER, BUCKET - 1, tx) == 0
+                    && view.extract(WATER, BUCKET, tx) == BUCKET && supplier.getAmount() == 395
+                    && world.getBlockState(pos.above()) == WET_SLAB, "Wrong quote or premature drain");
+        }
+        h.assertTrue(supplier.getAmount() == 500 && world.getBlockState(pos.above()) == WET_SLAB,
+                "Abort destroyed a waterlogged block or kept its payment");
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(outlet.extract(WATER, BUCKET, tx) == BUCKET, "Waterlogged outlet refused whole paid bucket");
+            tx.commit();
+        }
+        h.assertTrue(supplier.getAmount() == 395 && world.getBlockState(pos.above()) == DRY_SLAB
+                && !outlet.iterator().hasNext(), "Committed pull removed more than the source water");
         h.succeed();
     }
 

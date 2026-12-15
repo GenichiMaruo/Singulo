@@ -162,7 +162,8 @@ final class FluidPump extends BlockEntity implements ExtendedScreenHandlerFactor
                         values[1] = cappedSum(values[1], view.getCapacity());
                     }
                 } else if (tank == null) {
-                    var fluid = PumpSourceBlock.variant(world.getBlockState(worldPosition.relative(intake())));
+                    var pos = worldPosition.relative(intake());
+                    var fluid = PumpSourceBlock.variant(world, pos, world.getBlockState(pos));
                     if (fluid != null) views.put(fluid, new long[]{FluidConstants.BUCKET, FluidConstants.BUCKET});
                 }
                 return views.entrySet().stream().<StorageView<FluidVariant>>map(entry -> new StorageView<>() {
@@ -196,7 +197,7 @@ final class FluidPump extends BlockEntity implements ExtendedScreenHandlerFactor
             var tank = storage(world, intake());
             var block = world.getBlockState(source);
             boolean drainBlock = tank == null;
-            if (drainBlock && (max < FluidConstants.BUCKET || !fluid.equals(PumpSourceBlock.variant(block)))
+            if (drainBlock && (max < FluidConstants.BUCKET || !fluid.equals(PumpSourceBlock.variant(world, source, block)))
                     || !drainBlock && !tank.supportsExtraction()) return 0;
             long limit = drainBlock ? FluidConstants.BUCKET : Math.min(max, PumpTariff.MAX_OFFER);
             long wanted = price.charge(limit);
@@ -261,7 +262,7 @@ final class FluidPump extends BlockEntity implements ExtendedScreenHandlerFactor
         try (var transfer = tx.openNested()) {
             var inputTank = storage(world, input);
             BlockState pickup = world.getBlockState(sourcePos);
-            var sourceFluid = inputTank == null ? PumpSourceBlock.variant(pickup) : null;
+            var sourceFluid = inputTank == null ? PumpSourceBlock.variant(world, sourcePos, pickup) : null;
             if (inputTank == null && sourceFluid == null || inputTank != null && !inputTank.supportsExtraction()) return 0;
             long limit = sourceFluid != null ? FluidConstants.BUCKET : budget;
             if (sourceFluid != null && (budget < limit || !PumpSourceBlock.reserve(world, sourcePos, pickup, transfer))) return 0;

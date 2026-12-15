@@ -51,6 +51,8 @@ expected = {
     "pumpcannotstarveordinarycableloads",
     "pulloutletchargesatomicallyandsharespushtariff",
     "pullworldsourcerequirespaymentandwholebucket",
+    "waterloggedblockretainsshapeandisnotdrainedtwice",
+    "pullwaterloggedsourcedoesnotconsumetheblock",
     "pullrejectssupplierthatpayslessthanquote",
     "smestickspowerthroughcablesandpump",
     "smescablepumpfeedscoolerandpersistsafterrestart",
