@@ -136,7 +136,9 @@ public final class OpenPitGameTests {
     }
 
     private static void noDrops(GameTestHelper h) {
-        h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds()).isEmpty(), "Something dropped on the ground");
+        var dropped = h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds());
+        h.assertTrue(dropped.isEmpty(), "Something dropped on the ground: " + dropped.stream()
+                .map(e -> e.getItem() + " at " + h.relativeVec(e.position()) + " age " + e.getAge()).toList());
     }
 
     @GameTest(template = "huge", batch = "open_pit_dig", timeoutTicks = 4000, skyAccess = true)
