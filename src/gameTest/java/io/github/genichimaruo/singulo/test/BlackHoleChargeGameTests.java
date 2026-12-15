@@ -19,6 +19,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -158,7 +159,18 @@ public final class BlackHoleChargeGameTests {
         helper.assertTrue(fresh.size() == 1 && !fresh.getFirst().has(DataComponents.BLOCK_ENTITY_DATA), "空の爆弾が新品と重ならない");
 
         var be = place(helper, at, 20, 45);
+        var registries = level.registryAccess();
+        var plain = be.saveWithoutMetadata(registries);
+        plain.remove("pelletStack");
+        be.items().setStackInSlot(0, ItemStack.EMPTY);
+        be.loadWithComponents(plain, registries);
+        helper.assertTrue(ItemStack.matches(pellets(20), be.items().getStackInSlot(0)), "個数だけの旧データが戻らない");
+        var named = pellets(20);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("試料"));
+        be.items().setStackInSlot(0, named.copy());
         be.arm();
+        be.loadWithComponents(be.saveWithoutMetadata(registries), registries);
+        helper.assertTrue(be.armed() && ItemStack.matches(named, be.items().getStackInSlot(0)), "再読込で秒読みかペレットの名前が失われた");
         var drops = Block.getDrops(be.getBlockState(), level, pos, be);
         helper.assertValueEqual(drops.size(), 1, "落ちる物の数");
         helper.setBlock(at, Blocks.AIR);
@@ -169,6 +181,7 @@ public final class BlackHoleChargeGameTests {
         BlockItem.updateCustomBlockEntityTag(level, null, pos, stack);
         BlackHoleChargeBlockEntity back = helper.getBlockEntity(at);
         helper.assertValueEqual(back.pellets(), 20, "置き直したときのペレット");
+        helper.assertTrue(ItemStack.matches(named, back.items().getStackInSlot(0)), "置き直すとペレットの名前が失われた");
         helper.assertValueEqual(back.seconds(), 45, "置き直したときの秒数");
         helper.assertFalse(back.armed(), "置き直しても秒読みが続いている");
         helper.succeed();

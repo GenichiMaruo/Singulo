@@ -329,8 +329,13 @@ public class BlackHoleChargeBlockEntity extends BlockEntity implements MenuProvi
         }
     }
 
-    private void saveContents(CompoundTag tag) {
+    private void saveContents(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("pellets", pellets());
+        // 個数は従来の形式とツールチップに使い、名前などが付いた場合だけスタックも残す。
+        ItemStack stack = items.getStackInSlot(0);
+        if (!stack.isEmpty() && !stack.getComponentsPatch().isEmpty()) {
+            tag.put("pelletStack", stack.save(registries));
+        }
         tag.putInt("seconds", seconds);
         tag.putBoolean("silent", silent);
         tag.putBoolean("guarded", guarded);
@@ -339,7 +344,7 @@ public class BlackHoleChargeBlockEntity extends BlockEntity implements MenuProvi
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        saveContents(tag);
+        saveContents(tag, registries);
         tag.putInt("fuse", fuse);
         tag.putBoolean("powered", powered);
         if (owner != null) {
@@ -351,7 +356,13 @@ public class BlackHoleChargeBlockEntity extends BlockEntity implements MenuProvi
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         int pellets = Math.clamp(tag.getInt("pellets"), 0, ChargeYield.MAX_PELLETS);
-        items.setStackInSlot(0, pellets == 0 ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id("mass_pellet")), pellets));
+        ItemStack stack = ItemStack.EMPTY;
+        if (pellets > 0) {
+            stack = ItemStack.parseOptional(registries, tag.getCompound("pelletStack"));
+            if (!isPellet(stack)) stack = new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id("mass_pellet")));
+            stack.setCount(pellets);
+        }
+        items.setStackInSlot(0, stack);
         seconds = tag.contains("seconds") ? Math.clamp(tag.getInt("seconds"), 0, MAX_SECONDS) : DEFAULT_SECONDS;
         fuse = tag.contains("fuse") ? Math.clamp(tag.getInt("fuse"), IDLE, MAX_SECONDS * 20) : IDLE;
         powered = tag.getBoolean("powered");
@@ -364,11 +375,11 @@ public class BlackHoleChargeBlockEntity extends BlockEntity implements MenuProvi
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
-        if (pellets() == 0 && seconds == DEFAULT_SECONDS && !silent && !guarded) {
+        if (level == null || pellets() == 0 && seconds == DEFAULT_SECONDS && !silent && !guarded) {
             return;
         }
         var tag = new CompoundTag();
-        saveContents(tag);
+        saveContents(tag, level.registryAccess());
         BlockEntity.addEntityType(tag, getType());
         components.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(tag));
     }
