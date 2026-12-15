@@ -49,12 +49,27 @@ public class MicroBlackHole extends Entity {
         return tickCount + entityData.get(AGE_OFFSET);
     }
 
+    /** 今の年齢を決める。負なら、0 になるまでまだ開いていない。 */
+    protected void startAt(int age) {
+        entityData.set(AGE_OFFSET, age - tickCount);
+    }
+
+    /** 投げる爆弾を 1 とした、演出の大きさ。 */
+    public float scale() {
+        return 1;
+    }
+
+    /** いちばん大きいときの地平線の半径。 */
+    protected float maxHorizon() {
+        return MAX_HORIZON;
+    }
+
     /** 地平線の半径（生まれてすぐ大きくなり、最後に縮んで消える）。 */
     public float horizon(float partialTick) {
         float t = age() + partialTick;
         float grow = Math.min(1F, t / 10F);
         float fade = Math.min(1F, Math.max(0F, (LIFE - t) / 20F));
-        return 0.08F + (MAX_HORIZON - 0.08F) * grow * fade;
+        return 0.08F + (maxHorizon() - 0.08F) * grow * fade;
     }
 
     @Override
@@ -62,7 +77,7 @@ public class MicroBlackHole extends Entity {
         super.tick();
         if (level().isClientSide) {
             if (random.nextInt(2) == 0) {
-                Vec3 d = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize().scale(2.5);
+                Vec3 d = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize().scale(2.5 * scale());
                 level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX() + d.x, getY() + d.y, getZ() + d.z, -d.x * 0.08, -d.y * 0.08, -d.z * 0.08);
             }
             return;
@@ -70,6 +85,17 @@ public class MicroBlackHole extends Entity {
         ServerLevel level = (ServerLevel) level();
         WATCHED.add(this);
         int age = age();
+        work(level, age);
+        if (age >= LIFE) {
+            close(level);
+            closing = true;
+            WATCHED.remove(this);
+            discard();
+        }
+    }
+
+    /** 毎 tick の引き寄せと飲み込み（サーバー）。 */
+    protected void work(ServerLevel level, int age) {
         Vec3 c = position();
         double horizon = horizon(0);
         for (Entity e : level.getEntitiesOfClass(Entity.class, new AABB(BlockPos.containing(c)).inflate(PULL_RADIUS),
@@ -105,13 +131,33 @@ public class MicroBlackHole extends Entity {
                 swallow(level, near.get(i));
             }
         }
-        if (age >= LIFE) {
-            level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 40, 0.2, 0.2, 0.2, 0.35);
-            level.explode(this, c.x, c.y, c.z, 2.5F, Level.ExplosionInteraction.NONE);
-            closing = true;
-            WATCHED.remove(this);
-            discard();
-        }
+    }
+
+    /** 寿命が尽きて閉じるところ（サーバー）。閃光とプラズマの殻は、消えたのを見てクライアントが描く（BlackHoleBombFx）。 */
+    protected void close(ServerLevel level) {
+        Vec3 c = position();
+        level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 40, 0.2, 0.2, 0.2, 0.35);
+        level.explode(this, c.x, c.y, c.z, 2.5F, Level.ExplosionInteraction.NONE);
+    }
+
+    /** 同じ場所に開き直す、同じ大きさのブラックホール。 */
+    protected MicroBlackHole reopened() {
+        MicroBlackHole hole = new MicroBlackHole(io.github.genichimaruo.singulo.registry.SinguloEntities.MICRO_BLACK_HOLE.get(), level());
+        hole.setPos(position());
+        return hole;
+    }
+
+    /** 途中から見え始めた人にも、今の年齢を伝える。 */
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getAddEntityPacket(
+            net.minecraft.server.level.ServerEntity entity) {
+        return new net.minecraft.network.protocol.game.ClientboundAddEntityPacket(this, entity, tickCount);
+    }
+
+    @Override
+    public void recreateFromPacket(net.minecraft.network.protocol.game.ClientboundAddEntityPacket packet) {
+        super.recreateFromPacket(packet);
+        tickCount = packet.getData();
     }
 
     /** 寿命の前の消去（/kill・ほかの mod の kill / discard）は受け入れない。チャンクの解放などはそのまま通す。 */
@@ -167,9 +213,8 @@ public class MicroBlackHole extends Entity {
             }
         }
         for (MicroBlackHole old : reopen) {
-            MicroBlackHole hole = new MicroBlackHole(io.github.genichimaruo.singulo.registry.SinguloEntities.MICRO_BLACK_HOLE.get(), old.level());
-            hole.entityData.set(AGE_OFFSET, old.age());
-            hole.setPos(old.position());
+            MicroBlackHole hole = old.reopened();
+            hole.startAt(old.age());
             if (old.level().addFreshEntity(hole)) {
                 WATCHED.add(hole);
             }

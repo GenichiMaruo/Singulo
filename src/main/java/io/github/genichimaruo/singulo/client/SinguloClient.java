@@ -50,6 +50,7 @@ public final class SinguloClient {
         modBus.addListener(LureBeaconRenderer::registerModels);
         modBus.addListener(DefenseDeviceRenderer::registerModels);
         modBus.addListener(GravityWellTrapRenderer::registerModels);
+        modBus.addListener(BlackHoleChargeRenderer::registerModels);
         modBus.addListener(GlassWallModel::registerModels);
         modBus.addListener(StaffTipTracker::wrapModel);
         modBus.addListener(CoverModel::wrap);
@@ -252,6 +253,8 @@ public final class SinguloClient {
                 DefenseDeviceRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.GRAVITY_WELL_TRAP.get(),
                 GravityWellTrapRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.BLACK_HOLE_CHARGE.get(),
+                BlackHoleChargeRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.FACTORY_LINE.get(),
                 FactoryLineRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.ECHO_PROJECTOR.get(),
@@ -330,6 +333,7 @@ public final class SinguloClient {
         event.registerEntityRenderer(SinguloEntities.WARDEN_SINGULARITY.get(), WardenSingularityRenderer::new);
         event.registerEntityRenderer(SinguloEntities.BLACK_HOLE_BOMB.get(), BlackHoleBombRenderer::new);
         event.registerEntityRenderer(SinguloEntities.MICRO_BLACK_HOLE.get(), MicroBlackHoleRenderer::new);
+        event.registerEntityRenderer(SinguloEntities.CHARGE_BLACK_HOLE.get(), MicroBlackHoleRenderer::new);
     }
 
     private static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
@@ -361,6 +365,7 @@ public final class SinguloClient {
         event.register(SinguloMenus.GRAVITY_LIFT.get(), GravityLiftScreen::new);
         event.register(SinguloMenus.CONSTRUCTION_STATION.get(), ConstructionScreen::new);
         event.register(SinguloMenus.OPEN_PIT_STATION.get(), OpenPitScreen::new);
+        event.register(SinguloMenus.BLACK_HOLE_CHARGE.get(), BlackHoleChargeScreen::new);
         event.register(SinguloMenus.DISCARD_FILTER.get(), DiscardFilterScreen::new);
         event.register(SinguloMenus.CONSTRUCTION_SCANNER.get(), ConstructionScannerScreen::new);
         event.register(SinguloMenus.GENERATOR_SLOTS.get(), GeneratorSlotsScreen::new);

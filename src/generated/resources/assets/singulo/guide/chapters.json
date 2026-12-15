@@ -153,6 +153,7 @@
         "romance.shield",
         "romance.tipler",
         "romance.gear",
+        "romance.black_hole_charge",
         "romance.darkmatter"
       ]
     },
@@ -986,6 +987,10 @@
     },
     "romance.gear": {
       "icon": "singulo:inertial_control_gauntlet",
+      "stage": 5
+    },
+    "romance.black_hole_charge": {
+      "icon": "singulo:black_hole_charge",
       "stage": 5
     },
     "romance.darkmatter": {

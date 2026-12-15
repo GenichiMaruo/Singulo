@@ -175,11 +175,22 @@ def mod_icon(iid, kind):
         return variant_icon(iid)
     if iid == 'gravity_lift':
         return mod_texture('block/gravity_lift_top_on')
+    if iid == 'black_hole_charge':
+        return charge_icon()
     if kind == 'machine':
         return mod_texture(f'block/{iid}_front') or mod_texture(f'block/{iid}')
     if kind in ('block', 'part_block', 'part_glass', 'ruin_block', 'ruin_glass'):
         return mod_texture(f'block/{iid}')
     return mod_texture(f'item/{iid}') or mod_texture(f'item/{iid}_00') or mod_texture(f'block/{iid}')
+
+
+def charge_icon():
+    """設置型ブラックホール爆弾: 立体のモデルにしか絵がないので、縞の付いた台座に、渦を背にした黒い核を重ねる。"""
+    out = mod_texture('block/black_hole_charge_shell')
+    out.paste(mod_texture('block/black_hole_charge_stripe').crop((0, 0, 14, 2)), (1, 13))
+    out.paste(first_frame(mod_texture('block/black_hole_charge_swirl')).crop((2, 2, 14, 14)).resize((10, 10), Image.NEAREST), (3, 2))
+    out.paste(mod_texture('block/black_hole_charge_core').resize((6, 6), Image.BILINEAR), (5, 4))
+    return out
 
 
 def variant_icon(iid):

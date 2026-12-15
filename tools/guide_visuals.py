@@ -80,6 +80,7 @@ TOPIC_ICONS = {
     'romance.shield': 'shield_tower_core',
     'romance.tipler': 'tipler_core',
     'romance.gear': 'inertial_control_gauntlet',
+    'romance.black_hole_charge': 'black_hole_charge',
     'romance.darkmatter': 'gravitational_containment_tank',
 
     'genesis.build': 'genesis_frame',

@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.genichimaruo.singulo.reactor.BlackHoleBomb;
+import io.github.genichimaruo.singulo.reactor.ChargeBlackHole;
+import io.github.genichimaruo.singulo.reactor.ChargeYield;
 import io.github.genichimaruo.singulo.reactor.MicroBlackHole;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -30,6 +32,8 @@ import org.joml.Quaternionf;
 
 /**
  * ブラックホール爆弾の演出（クライアント）。
+ * 設置型の爆弾が開いた大きなブラックホール（{@link ChargeBlackHole}）では、同じ演出を {@link MicroBlackHole#scale} 倍にし、
+ * 閉じたあとの殻は、爆発で地形が崩れる半径まで広げる。
  * <ul>
  *   <li>飛んでいる間: 放電の球と、短い光の尾（{@link BlackHoleBombRenderer}）</li>
  *   <li>開く瞬間: 閃光と、立体のプラズマの殻・衝撃波</li>
@@ -56,12 +60,17 @@ final class BlackHoleBombFx {
         final Vec3 at;
         final long seed;
         final List<Arc> arcs;
+        final float scale, radius;
+        final int life;
         int age;
 
-        Burst(Vec3 at, long seed, List<Arc> arcs) {
+        Burst(Vec3 at, long seed, List<Arc> arcs, float scale, float radius) {
             this.at = at;
             this.seed = seed;
             this.arcs = arcs;
+            this.scale = scale;
+            this.radius = radius;
+            life = (int) (BURST * Mth.sqrt(scale));          // 大きいほど、ゆっくり広がって見える
         }
     }
 
@@ -98,7 +107,23 @@ final class BlackHoleBombFx {
                 Arc arc = arc(level, hole, 0, 6 + level.random.nextInt(6));
                 if (arc != null) arcs.add(arc);
             }
-            BURSTS.add(new Burst(hole.position(), hole.getId() * 7919L, arcs));
+            float radius = BURST_RADIUS * hole.scale();
+            if (hole instanceof ChargeBlackHole charge) {
+                radius = Math.max(radius, (float) ChargeYield.blastRadius(charge.pellets()));
+                smoke(level, hole.position(), radius / BURST_RADIUS);
+            }
+            BURSTS.add(new Burst(hole.position(), hole.getId() * 7919L, arcs, hole.scale(), radius));
+        }
+    }
+
+    /** 大きな爆発の煙と火花。衝撃波を追って外へ広がる。 */
+    private static void smoke(ClientLevel level, Vec3 c, float scale) {
+        RandomSource random = level.random;
+        for (int i = 0; i < 90 * scale; i++) {
+            Vec3 dir = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize();
+            Vec3 p = c.add(dir.scale(scale * (1 + 2.5 * random.nextFloat()))), v = dir.scale(0.12 * scale * (0.4 + random.nextFloat()));
+            level.addAlwaysVisibleParticle(i % 4 == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : i % 4 == 1 ? ParticleTypes.LARGE_SMOKE
+                    : i % 4 == 2 ? ParticleTypes.POOF : ParticleTypes.ELECTRIC_SPARK, true, p.x, p.y, p.z, v.x, v.y, v.z);
         }
     }
 
@@ -116,9 +141,10 @@ final class BlackHoleBombFx {
         for (var entry : HOLES.entrySet()) {
             MicroBlackHole hole = entry.getKey();
             int age = hole.age();
+            if (age <= 0) continue;                         // 飛ばされている途中（まだ開いていない）
             double away = hole.position().distanceTo(eye);
             if (away < DETAIL_RANGE) tickHole(mc.level, hole, entry.getValue(), age);
-            float near = (float) Mth.clamp(1 - away / SHAKE_RANGE, 0, 1);
+            float near = (float) Mth.clamp(1 - away / (SHAKE_RANGE * hole.scale()), 0, 1);
             shakeNow = Math.max(shakeNow, near * Math.max(0.4F * (1 - age / 14F), 0.22F * collapse(age)));
         }
         for (var entry : BOMBS.entrySet()) {
@@ -128,10 +154,10 @@ final class BlackHoleBombFx {
         }
         for (Burst burst : BURSTS) {
             burst.age++;
-            float near = (float) Mth.clamp(1 - burst.at.distanceTo(eye) / SHAKE_RANGE, 0, 1);
-            shakeNow = Math.max(shakeNow, near * 0.9F * (1 - burst.age / 20F));
+            float near = (float) Mth.clamp(1 - burst.at.distanceTo(eye) / (SHAKE_RANGE * burst.scale), 0, 1);
+            shakeNow = Math.max(shakeNow, near * 0.9F * Mth.sqrt(burst.scale) * (1 - burst.age / (float) (burst.life - 8)));
         }
-        BURSTS.removeIf(burst -> burst.age >= BURST);
+        BURSTS.removeIf(burst -> burst.age >= burst.life);
         shake = Math.max(shakeNow, shake * 0.8F);
     }
 
@@ -156,8 +182,9 @@ final class BlackHoleBombFx {
         if (age > 4) {
             float a = random.nextFloat() * Mth.TWO_PI;
             Vec3 out = new Vec3(Mth.cos(a), random.nextGaussian() * 0.12, Mth.sin(a));
-            Vec3 p = hole.position().add(out.scale(2.6 + random.nextFloat()));
-            Vec3 v = new Vec3(out.z, 0, -out.x).scale(0.22).subtract(out.scale(0.24));
+            float scale = hole.scale();
+            Vec3 p = hole.position().add(out.scale(scale * (2.6 + random.nextFloat())));
+            Vec3 v = new Vec3(out.z, 0, -out.x).scale(0.22).subtract(out.scale(0.24)).scale(scale);
             level.addParticle(random.nextInt(8) == 0 ? ParticleTypes.END_ROD : ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, v.x, v.y, v.z);
         }
     }
@@ -170,12 +197,13 @@ final class BlackHoleBombFx {
         if (dir.lengthSqr() < 1.0E-4) return null;
         dir = dir.normalize();
         Vec3 c = hole.position();
-        var found = level.clip(new ClipContext(c.add(dir.scale(0.8)), c.add(dir.scale(ARC_REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, hole));
+        float scale = hole.scale();
+        var found = level.clip(new ClipContext(c.add(dir.scale(0.8)), c.add(dir.scale(ARC_REACH * scale)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, hole));
         if (found.getType() == HitResult.Type.BLOCK) {
             Vec3 to = found.getLocation().subtract(c);
-            return to.lengthSqr() < 1.4 * 1.4 ? null : new Arc(to, true, age, life, random.nextLong());
+            return to.lengthSqr() < 1.96 * scale * scale ? null : new Arc(to, true, age, life, random.nextLong());
         }
-        return random.nextInt(3) != 0 ? null : new Arc(dir.scale(2.2 + 1.4 * random.nextFloat()), false, age, life, random.nextLong());
+        return random.nextInt(3) != 0 ? null : new Arc(dir.scale(scale * (2.2 + 1.4 * random.nextFloat())), false, age, life, random.nextLong());
     }
 
     /** 閉じる前のつぶれ具合（0〜1）。 */
@@ -222,7 +250,7 @@ final class BlackHoleBombFx {
 
     /** 稲妻（pose の原点が中心）。影の縁から出る。奥のものはレンズの前に描き、ブラックホールのまわりで曲がって見える。 */
     static void drawArcs(PoseStack pose, MultiBufferSource buffers, @Nullable GlowDepth.JetGroup group, List<Arc> arcs, Vec3 center, float age,
-                         float from, float power) {
+                         float from, float power, float scale) {
         if (arcs.isEmpty()) return;
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         Quaternionf facing = Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
@@ -244,21 +272,21 @@ final class BlackHoleBombFx {
                 float bright = fade * (0.6F + 0.4F * FxVolume.hash(flicker));
                 Vec3 a = arc.to.normalize().scale(from), b = a.lerp(arc.to, grow);
                 int steps = 6 + (int) (arc.to.length() * 2);
-                float w = Math.min(1, fade);
+                float w = Math.min(1, fade) * scale;
                 FxVolume.arc(pose.last(), vc, a, b, steps, 0.30F, flicker, 0.11F * w, BLUE, (int) (60 * bright));
                 FxVolume.arc(pose.last(), vc, a, b, steps, 0.30F, flicker, 0.04F * w, CYAN, (int) (130 * bright));
                 FxVolume.arc(pose.last(), vc, a, b, steps, 0.30F, flicker, 0.018F * w, WHITE, (int) (255 * bright));
                 // 途中からの枝
                 Vec3 fork = a.lerp(b, 0.45 + 0.2 * FxVolume.hash(arc.seed));
                 Vec3 tip = fork.add(b.subtract(a).scale(0.35)).add(new Vec3(FxVolume.hash(arc.seed + 1) - 0.5, FxVolume.hash(arc.seed + 2) - 0.5,
-                        FxVolume.hash(arc.seed + 3) - 0.5).scale(1.6));
+                        FxVolume.hash(arc.seed + 3) - 0.5).scale(1.6 * scale));
                 FxVolume.arc(pose.last(), vc, fork, tip, 4, 0.2F, flicker + 7, 0.05F * w, BLUE, (int) (120 * bright));
                 FxVolume.arc(pose.last(), vc, fork, tip, 4, 0.2F, flicker + 7, 0.013F * w, WHITE, (int) (200 * bright));
                 if (arc.hit && grow >= 1) {
                     pose.pushPose();
                     pose.translate(arc.to.x * 0.985, arc.to.y * 0.985, arc.to.z * 0.985);
-                    FxDraw.billboard(pose, vc, facing, 1.1F, BLUE, (int) (120 * bright));
-                    FxDraw.billboard(pose, vc, facing, 0.4F, WHITE, (int) (230 * bright));
+                    FxDraw.billboard(pose, vc, facing, 1.1F * scale, BLUE, (int) (120 * bright));
+                    FxDraw.billboard(pose, vc, facing, 0.4F * scale, WHITE, (int) (230 * bright));
                     pose.popPose();
                 }
             }
@@ -334,8 +362,8 @@ final class BlackHoleBombFx {
             var group = GlowDepth.group(burst.at);
             pose.pushPose();
             pose.translate(burst.at.x - camera.x, burst.at.y - camera.y, burst.at.z - camera.z);
-            drawArcs(pose, buffers, group, burst.arcs, burst.at, age, 0.2F, 1.4F);
-            blast(pose, buffers, group, burst.at, age / BURST, BURST_RADIUS, 1.25F, burst.seed);
+            drawArcs(pose, buffers, group, burst.arcs, burst.at, age, 0.2F, 1.4F, burst.scale);
+            blast(pose, buffers, group, burst.at, age / burst.life, burst.radius, 1.25F, burst.seed);
             pose.popPose();
         }
         if (!GlowDepth.inWorld() || GravitationalLensing.shaderPackInUse()) buffers.endBatch(JetForgeRenderTypes.GLOW);

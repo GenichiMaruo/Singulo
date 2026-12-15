@@ -20428,8 +20428,8 @@
     "translation": "用於：塌縮星錠、潮汐纖維"
   },
   "uses.singulo.collapsar_ingot": {
-    "source": "Used in: Tidal Spindle, Wormhole Seam Upgrade, Collapsar Parallel Cassette, Collapsar Lining, Event Horizon Vault and 7 more",
-    "translation": "用於：潮汐紡絲機、蟲洞縫合升級、塌縮星並行加工匣、塌縮星內襯、視界倉庫 等 7 個"
+    "source": "Used in: Tidal Spindle, Wormhole Seam Upgrade, Collapsar Parallel Cassette, Collapsar Lining, Event Horizon Vault and 8 more",
+    "translation": "用於：潮汐紡絲機、蟲洞縫合升級、塌縮星並行加工匣、塌縮星內襯、視界倉庫 等 8 個"
   },
   "uses.singulo.collapsar_lining": {
     "source": "Used in: Android Armor Plate Mk3, Collapsar Android Kit",
@@ -20468,8 +20468,8 @@
     "translation": "用於：質量顆粒轉換模組"
   },
   "uses.singulo.confinement_ring": {
-    "source": "Used in: Empty BH Containment Vessel, Singularity Seed, Jet Forge Confinement Coil, Jet Forge Core",
-    "translation": "用於：空 BH 安全殼、奇點種子、噴流鍛造爐約束線圈、噴流鍛造爐控制核"
+    "source": "Used in: Empty BH Containment Vessel, Singularity Seed, Jet Forge Confinement Coil, Jet Forge Core, Black Hole Charge",
+    "translation": "用於：空 BH 安全殼、奇點種子、噴流鍛造爐約束線圈、噴流鍛造爐控制核、放置式黑洞炸彈"
   },
   "uses.singulo.control_unit": {
     "source": "Used in: Superconducting Coil",
@@ -20712,8 +20712,8 @@
     "translation": "用於：終焉之記錄"
   },
   "uses.singulo.gravity_field_stabilizer": {
-    "source": "Used in: Core Controller, Neutrino Sensitivity Module Mk3, Singularity Key, Sealed Container (Singularity Lock), Jet Forge Levitator and 2 more",
-    "translation": "用於：爐心控制器、微中子靈敏度模組 Mk3、奇點鎖鑰匙、封印容器（奇點鎖）、噴流鍛造爐懸浮器 等 2 個"
+    "source": "Used in: Core Controller, Neutrino Sensitivity Module Mk3, Singularity Key, Sealed Container (Singularity Lock), Jet Forge Levitator and 3 more",
+    "translation": "用於：爐心控制器、微中子靈敏度模組 Mk3、奇點鎖鑰匙、封印容器（奇點鎖）、噴流鍛造爐懸浮器 等 3 個"
   },
   "uses.singulo.gravity_lift": {
     "source": "Used in: Construction Station, Open-Pit Mining Station, Antigravity Module",
@@ -20884,8 +20884,8 @@
     "translation": "用於：鉨板、貫通模組"
   },
   "uses.singulo.nihonium_plate": {
-    "source": "Used in: Horizon Bus, Gyro Drive, H-Collector, Jet Collector, Nihonium Frame and 17 more",
-    "translation": "用於：視界匯流排、陀螺驅動裝置、霍金收集器、噴流收集器、鉨框架 等 17 個"
+    "source": "Used in: Horizon Bus, Gyro Drive, H-Collector, Jet Collector, Nihonium Frame and 18 more",
+    "translation": "用於：視界匯流排、陀螺驅動裝置、霍金收集器、噴流收集器、鉨框架 等 18 個"
   },
   "uses.singulo.nuclear_pasta": {
     "source": "Used in: Nuclear Pasta Laminate, Nuclear Pasta Accumulator, Event Horizon Vault",
@@ -20948,8 +20948,8 @@
     "translation": "用於：程式卡"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 38 more",
-    "translation": "用於：量子熱機、重力波探測器、微中子觀測站、簡併壓縮爐控制器、卡西米爾腔控制器 等 38 個"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 39 more",
+    "translation": "用於：量子熱機、重力波探測器、微中子觀測站、簡併壓縮爐控制器、卡西米爾腔控制器 等 39 個"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",
@@ -21206,5 +21206,129 @@
   "uses.singulo.zinc_ingot": {
     "source": "Used in: Nihonium",
     "translation": "用於：鉨"
+  },
+  "block.singulo.black_hole_charge": {
+    "source": "Black Hole Charge",
+    "translation": "放置式黑洞炸彈"
+  },
+  "gui.singulo.black_hole_charge.status.idle": {
+    "source": "Idle",
+    "translation": "待機"
+  },
+  "gui.singulo.black_hole_charge.status.armed": {
+    "source": "Armed",
+    "translation": "倒數中"
+  },
+  "gui.singulo.black_hole_charge.pellets": {
+    "source": "Mass Pellets: %1$s / %2$s",
+    "translation": "質量顆粒 %1$s / %2$s"
+  },
+  "gui.singulo.black_hole_charge.pellets_hint": {
+    "source": "More pellets raise the power and range. Works empty too.",
+    "translation": "放入越多，威力和範圍越大。不放也能引爆。"
+  },
+  "gui.singulo.black_hole_charge.locked_hint": {
+    "source": "Cannot be changed during the countdown. Disarm first.",
+    "translation": "倒數期間無法變更，請先解除。"
+  },
+  "gui.singulo.black_hole_charge.swallow": {
+    "source": "Swallows terrain within %s blocks",
+    "translation": "吞噬地形的半徑：%s格"
+  },
+  "gui.singulo.black_hole_charge.blast": {
+    "source": "The final blast breaks terrain within %s blocks",
+    "translation": "消失後的爆炸摧毀地形的半徑：%s格"
+  },
+  "gui.singulo.black_hole_charge.harm": {
+    "source": "The final blast deals damage within %s blocks",
+    "translation": "爆炸造成傷害的半徑：%s格"
+  },
+  "gui.singulo.black_hole_charge.erase": {
+    "source": "Erases every entity within %s blocks",
+    "translation": "抹除半徑%s格內的所有實體"
+  },
+  "gui.singulo.black_hole_charge.erase_hint": {
+    "source": "That includes you, your androids and dropped items.",
+    "translation": "包括你自己、你的仿生人和掉落物。"
+  },
+  "gui.singulo.black_hole_charge.timer": {
+    "source": "Countdown",
+    "translation": "引爆倒數"
+  },
+  "gui.singulo.black_hole_charge.timer_hint": {
+    "source": "0 seconds to 5 minutes. Scroll for 1 second, Shift-scroll for 10.",
+    "translation": "0秒至5分鐘。滾輪每次1秒，Shift+滾輪每次10秒。"
+  },
+  "gui.singulo.black_hole_charge.detonate": {
+    "source": "Detonate",
+    "translation": "引爆"
+  },
+  "gui.singulo.black_hole_charge.confirm": {
+    "source": "Press again to arm",
+    "translation": "再按一次開始倒數"
+  },
+  "gui.singulo.black_hole_charge.detonate_hint": {
+    "source": "Starts the countdown. A redstone signal starts it too.",
+    "translation": "開始倒數。收到紅石訊號時也會開始。"
+  },
+  "gui.singulo.black_hole_charge.disarm": {
+    "source": "Disarm",
+    "translation": "解除"
+  },
+  "gui.singulo.black_hole_charge.disarm_hint": {
+    "source": "Stops the countdown. Breaking the charge stops it too.",
+    "translation": "停止倒數。破壞並回收炸彈也會停止。"
+  },
+  "tooltip.singulo.black_hole_charge.loaded": {
+    "source": "Mass Pellets: %1$s, countdown: %2$s s",
+    "translation": "質量顆粒 %1$s個，倒數%2$s秒"
+  },
+  "uses.singulo.black_hole_bomb": {
+    "source": "Used in: Black Hole Charge",
+    "translation": "用於：放置式黑洞炸彈"
+  },
+  "desc.singulo.black_hole_charge": {
+    "source": "Sticks to floors, walls and ceilings. Open it to load Mass Pellets and set the countdown, then detonate it by button or redstone. Every entity in range is erased outright.",
+    "translation": "可貼在地面、牆壁和天花板上的炸彈。開啟後放入質量顆粒並設定倒數，用按鈕或紅石訊號引爆。範圍內的所有實體都會被直接抹除。"
+  },
+  "summary.singulo.black_hole_charge": {
+    "source": "Opens a large black hole after a countdown, then explodes.",
+    "translation": "倒數結束後開啟一個大型黑洞，最後發生爆炸。"
+  },
+  "howto.singulo.black_hole_charge": {
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "製作：精密組裝台（階段5）"
+  },
+  "guide.singulo.romance.black_hole_charge.title": {
+    "source": "Black Hole Charge",
+    "translation": "放置式黑洞炸彈"
+  },
+  "guide.singulo.romance.black_hole_charge.body": {
+    "source": "1. Use the charge on a floor, wall or ceiling to stick it there. Use the placed charge to open its screen.\n2. Load up to 64 Mass Pellets. More pellets make it stronger. An empty charge swallows terrain within 4 blocks and erases entities within 10 blocks. With 64 pellets, these grow to 32 and 40 blocks, and the final explosion breaks terrain up to 56 blocks away.\n3. Set the countdown between 0 seconds and 5 minutes and press Detonate twice. A redstone signal starts the same countdown. A charge placed next to a signal that is already on does not start.\n4. During the countdown, a red sphere marks the area that will be erased. Move outside it. To stop, press Disarm or break the charge and pick it up.\nTwo small buttons next to Detonate change how it behaves. Hide warnings turns off the countdown sounds and the red sphere. The glow of the bomb and the timer still show. Owner only lets nobody but the player who placed it open the screen or disarm it, and it detonates at once if anyone else breaks it.\n5. When time runs out, a black hole opens and swallows terrain and nearby entities. It then collapses in an explosion that breaks terrain further out and deals damage. Nothing swallowed or broken comes back. Containers, machines and bedrock stay.\nEvery entity in range is erased, even ones that cannot be killed. Players in Creative or Spectator mode are safe.\nSome powerful foes can fling the black hole far away just before it opens. It opens where it lands, so do not use it on them near your base.",
+    "translation": "1. 右鍵點擊地面、牆壁或天花板，將炸彈貼在該面上。右鍵點擊已放置的炸彈可開啟介面。\n2. 最多放入64個質量顆粒，放得越多威力越強。不放時，吞噬地形的半徑為4格，抹除實體的半徑為10格；放滿64個時，分別為32格和40格，最後的爆炸會摧毀56格以內的地形。\n3. 將倒數設為0秒至5分鐘，然後按兩次「引爆」。收到紅石訊號時，也會以相同的時間開始倒數。放置時訊號已經開啟的話，不會開始。\n4. 倒數期間，紅色光球會標出將被抹除的範圍，請離開該範圍。要停止，請按「解除」，或破壞炸彈將其回收。\n「引爆」右側的兩個小按鈕可以變更設定。開啟「隱藏警告」後，倒數不會發出聲音，也不會顯示紅色光球。炸彈本身的光和剩餘時間仍會顯示。開啟「僅限主人」後，只有放置者可以開啟介面和解除，其他人破壞時會立即引爆。\n5. 時間一到，黑洞就會開啟，吞噬地形和附近的實體。黑洞消失時發生爆炸，摧毀更外側的地形並造成傷害。被吞噬的東西和被摧毀的方塊不會復原。容器、機器和基岩會保留。\n範圍內的所有實體都會消失，包括無法被殺死的實體。創造模式和旁觀模式的玩家不受影響。\n有些強敵能在黑洞開啟前將它彈飛到遠處。黑洞會在落點開啟，所以不要在自己的基地附近對這類敵人使用。"
+  },
+  "gui.singulo.black_hole_charge.silent": {
+    "source": "Hide warnings",
+    "translation": "隱藏警告"
+  },
+  "gui.singulo.black_hole_charge.silent_hint": {
+    "source": "No sounds, and no light outside the block such as the red sphere. The glow of the bomb and the timer still show.",
+    "translation": "不發出聲音，也不顯示方塊外的光效（紅色範圍等）。炸彈本身的光和剩餘時間仍會顯示。"
+  },
+  "gui.singulo.black_hole_charge.guarded": {
+    "source": "Owner only",
+    "translation": "僅限主人"
+  },
+  "gui.singulo.black_hole_charge.guarded_hint": {
+    "source": "Only the player who placed it can use or disarm it. If anyone else breaks it, it detonates at once.",
+    "translation": "只有放置者可以操作和解除。其他人破壞時會立即引爆。"
+  },
+  "gui.singulo.black_hole_charge.guarded_owner": {
+    "source": "Only the player who placed it can change this setting.",
+    "translation": "只有放置者可以變更此設定。"
+  },
+  "message.singulo.black_hole_charge.locked": {
+    "source": "Only the owner can use this charge. Breaking it sets it off.",
+    "translation": "只有主人可以操作這枚炸彈。破壞它會引發引爆。"
   }
 }

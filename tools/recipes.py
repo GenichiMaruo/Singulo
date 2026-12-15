@@ -1307,6 +1307,8 @@ SHAPED['設計図台'] = RECIPES['設計図台']['shape'] = (_rows, _key)
 # 0.29.0 露天採掘とステーションのモジュール（一覧の番号がずれないよう、最後に足す）
 from open_pit_content import recipes as _open_pit_recipes
 _open_pit_recipes(R)
+from black_hole_charge_content import recipes as _black_hole_charge_recipes
+_black_hole_charge_recipes(R)
 
 # Apply saved boards after all content modules and optional recipes are registered.
 from assembly_shapes import load_edits

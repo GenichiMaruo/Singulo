@@ -20428,8 +20428,8 @@
     "translation": "사용처: 콜랍사 주괴, 조석 섬유"
   },
   "uses.singulo.collapsar_ingot": {
-    "source": "Used in: Tidal Spindle, Wormhole Seam Upgrade, Collapsar Parallel Cassette, Collapsar Lining, Event Horizon Vault and 7 more",
-    "translation": "사용처: 조석 방사기, 웜홀 봉합 업그레이드, 콜랍사 병렬 카세트, 콜랍사 내장판, 사건의 지평선 창고 외 7개"
+    "source": "Used in: Tidal Spindle, Wormhole Seam Upgrade, Collapsar Parallel Cassette, Collapsar Lining, Event Horizon Vault and 8 more",
+    "translation": "사용처: 조석 방사기, 웜홀 봉합 업그레이드, 콜랍사 병렬 카세트, 콜랍사 내장판, 사건의 지평선 창고 외 8개"
   },
   "uses.singulo.collapsar_lining": {
     "source": "Used in: Android Armor Plate Mk3, Collapsar Android Kit",
@@ -20468,8 +20468,8 @@
     "translation": "사용처: 질량 펠릿 변환 모듈"
   },
   "uses.singulo.confinement_ring": {
-    "source": "Used in: Empty BH Containment Vessel, Singularity Seed, Jet Forge Confinement Coil, Jet Forge Core",
-    "translation": "사용처: 빈 BH 격리 용기, 특이점 씨앗, 제트 단조로 구속 코일, 제트 단조로 제어 코어"
+    "source": "Used in: Empty BH Containment Vessel, Singularity Seed, Jet Forge Confinement Coil, Jet Forge Core, Black Hole Charge",
+    "translation": "사용처: 빈 BH 격리 용기, 특이점 씨앗, 제트 단조로 구속 코일, 제트 단조로 제어 코어, 설치형 블랙홀 폭탄"
   },
   "uses.singulo.control_unit": {
     "source": "Used in: Superconducting Coil",
@@ -20712,8 +20712,8 @@
     "translation": "사용처: 종언의 기록"
   },
   "uses.singulo.gravity_field_stabilizer": {
-    "source": "Used in: Core Controller, Neutrino Sensitivity Module Mk3, Singularity Key, Sealed Container (Singularity Lock), Jet Forge Levitator and 2 more",
-    "translation": "사용처: 노심 제어기, 중성미자 감도 모듈 Mk3, 특이점 잠금 열쇠, 봉인 컨테이너 (특이점 잠금), 제트 단조로 부양기 외 2개"
+    "source": "Used in: Core Controller, Neutrino Sensitivity Module Mk3, Singularity Key, Sealed Container (Singularity Lock), Jet Forge Levitator and 3 more",
+    "translation": "사용처: 노심 제어기, 중성미자 감도 모듈 Mk3, 특이점 잠금 열쇠, 봉인 컨테이너 (특이점 잠금), 제트 단조로 부양기 외 3개"
   },
   "uses.singulo.gravity_lift": {
     "source": "Used in: Construction Station, Open-Pit Mining Station, Antigravity Module",
@@ -20884,8 +20884,8 @@
     "translation": "사용처: 니호늄 판, 관통 모듈"
   },
   "uses.singulo.nihonium_plate": {
-    "source": "Used in: Horizon Bus, Gyro Drive, H-Collector, Jet Collector, Nihonium Frame and 17 more",
-    "translation": "사용처: 지평선 버스, 자이로 구동 장치, 호킹 수집기, 제트 콜렉터, 니호늄 프레임 외 17개"
+    "source": "Used in: Horizon Bus, Gyro Drive, H-Collector, Jet Collector, Nihonium Frame and 18 more",
+    "translation": "사용처: 지평선 버스, 자이로 구동 장치, 호킹 수집기, 제트 콜렉터, 니호늄 프레임 외 18개"
   },
   "uses.singulo.nuclear_pasta": {
     "source": "Used in: Nuclear Pasta Laminate, Nuclear Pasta Accumulator, Event Horizon Vault",
@@ -20948,8 +20948,8 @@
     "translation": "사용처: 프로그램 카드"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 38 more",
-    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 38개"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 39 more",
+    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 39개"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",
@@ -21206,5 +21206,129 @@
   "uses.singulo.zinc_ingot": {
     "source": "Used in: Nihonium",
     "translation": "사용처: 니호늄"
+  },
+  "block.singulo.black_hole_charge": {
+    "source": "Black Hole Charge",
+    "translation": "설치형 블랙홀 폭탄"
+  },
+  "gui.singulo.black_hole_charge.status.idle": {
+    "source": "Idle",
+    "translation": "대기 중"
+  },
+  "gui.singulo.black_hole_charge.status.armed": {
+    "source": "Armed",
+    "translation": "카운트다운 중"
+  },
+  "gui.singulo.black_hole_charge.pellets": {
+    "source": "Mass Pellets: %1$s / %2$s",
+    "translation": "질량 펠릿 %1$s / %2$s"
+  },
+  "gui.singulo.black_hole_charge.pellets_hint": {
+    "source": "More pellets raise the power and range. Works empty too.",
+    "translation": "많이 넣을수록 위력과 범위가 커집니다. 비어 있어도 기폭할 수 있습니다."
+  },
+  "gui.singulo.black_hole_charge.locked_hint": {
+    "source": "Cannot be changed during the countdown. Disarm first.",
+    "translation": "카운트다운 중에는 바꿀 수 없습니다. 먼저 해제하세요."
+  },
+  "gui.singulo.black_hole_charge.swallow": {
+    "source": "Swallows terrain within %s blocks",
+    "translation": "지형을 삼키는 반경 %s블록"
+  },
+  "gui.singulo.black_hole_charge.blast": {
+    "source": "The final blast breaks terrain within %s blocks",
+    "translation": "소멸 후 폭발로 지형이 무너지는 반경 %s블록"
+  },
+  "gui.singulo.black_hole_charge.harm": {
+    "source": "The final blast deals damage within %s blocks",
+    "translation": "폭발 피해가 닿는 반경 %s블록"
+  },
+  "gui.singulo.black_hole_charge.erase": {
+    "source": "Erases every entity within %s blocks",
+    "translation": "반경 %s블록의 모든 엔티티를 지웁니다"
+  },
+  "gui.singulo.black_hole_charge.erase_hint": {
+    "source": "That includes you, your androids and dropped items.",
+    "translation": "당신도, 안드로이드도, 떨어진 아이템도 사라집니다."
+  },
+  "gui.singulo.black_hole_charge.timer": {
+    "source": "Countdown",
+    "translation": "기폭까지의 시간"
+  },
+  "gui.singulo.black_hole_charge.timer_hint": {
+    "source": "0 seconds to 5 minutes. Scroll for 1 second, Shift-scroll for 10.",
+    "translation": "0초~5분. 휠로 1초, Shift+휠로 10초씩 바꿉니다."
+  },
+  "gui.singulo.black_hole_charge.detonate": {
+    "source": "Detonate",
+    "translation": "기폭"
+  },
+  "gui.singulo.black_hole_charge.confirm": {
+    "source": "Press again to arm",
+    "translation": "한 번 더 누르면 시작"
+  },
+  "gui.singulo.black_hole_charge.detonate_hint": {
+    "source": "Starts the countdown. A redstone signal starts it too.",
+    "translation": "카운트다운을 시작합니다. 레드스톤 신호가 들어와도 시작합니다."
+  },
+  "gui.singulo.black_hole_charge.disarm": {
+    "source": "Disarm",
+    "translation": "해제"
+  },
+  "gui.singulo.black_hole_charge.disarm_hint": {
+    "source": "Stops the countdown. Breaking the charge stops it too.",
+    "translation": "카운트다운을 멈춥니다. 폭탄을 부숴 회수해도 멈춥니다."
+  },
+  "tooltip.singulo.black_hole_charge.loaded": {
+    "source": "Mass Pellets: %1$s, countdown: %2$s s",
+    "translation": "질량 펠릿 %1$s개, 기폭까지 %2$s초"
+  },
+  "uses.singulo.black_hole_bomb": {
+    "source": "Used in: Black Hole Charge",
+    "translation": "사용처: 설치형 블랙홀 폭탄"
+  },
+  "desc.singulo.black_hole_charge": {
+    "source": "Sticks to floors, walls and ceilings. Open it to load Mass Pellets and set the countdown, then detonate it by button or redstone. Every entity in range is erased outright.",
+    "translation": "바닥, 벽, 천장에 붙는 폭탄입니다. 열어서 질량 펠릿을 넣고 시간을 정한 뒤 버튼이나 레드스톤으로 기폭하세요. 범위 안의 모든 엔티티는 그대로 사라집니다."
+  },
+  "summary.singulo.black_hole_charge": {
+    "source": "Opens a large black hole after a countdown, then explodes.",
+    "translation": "카운트다운 뒤 큰 블랙홀을 열고, 마지막에 폭발합니다."
+  },
+  "howto.singulo.black_hole_charge": {
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
+  },
+  "guide.singulo.romance.black_hole_charge.title": {
+    "source": "Black Hole Charge",
+    "translation": "설치형 블랙홀 폭탄"
+  },
+  "guide.singulo.romance.black_hole_charge.body": {
+    "source": "1. Use the charge on a floor, wall or ceiling to stick it there. Use the placed charge to open its screen.\n2. Load up to 64 Mass Pellets. More pellets make it stronger. An empty charge swallows terrain within 4 blocks and erases entities within 10 blocks. With 64 pellets, these grow to 32 and 40 blocks, and the final explosion breaks terrain up to 56 blocks away.\n3. Set the countdown between 0 seconds and 5 minutes and press Detonate twice. A redstone signal starts the same countdown. A charge placed next to a signal that is already on does not start.\n4. During the countdown, a red sphere marks the area that will be erased. Move outside it. To stop, press Disarm or break the charge and pick it up.\nTwo small buttons next to Detonate change how it behaves. Hide warnings turns off the countdown sounds and the red sphere. The glow of the bomb and the timer still show. Owner only lets nobody but the player who placed it open the screen or disarm it, and it detonates at once if anyone else breaks it.\n5. When time runs out, a black hole opens and swallows terrain and nearby entities. It then collapses in an explosion that breaks terrain further out and deals damage. Nothing swallowed or broken comes back. Containers, machines and bedrock stay.\nEvery entity in range is erased, even ones that cannot be killed. Players in Creative or Spectator mode are safe.\nSome powerful foes can fling the black hole far away just before it opens. It opens where it lands, so do not use it on them near your base.",
+    "translation": "1. 바닥, 벽, 천장 중 붙이고 싶은 면을 우클릭해 놓습니다. 놓은 폭탄을 우클릭하면 화면이 열립니다.\n2. 질량 펠릿을 64개까지 넣습니다. 많이 넣을수록 강해집니다. 비어 있으면 지형을 삼키는 반경은 4블록, 엔티티를 지우는 반경은 10블록입니다. 64개를 넣으면 각각 32블록과 40블록이 되고, 마지막 폭발은 56블록 떨어진 지형까지 무너뜨립니다.\n3. 기폭까지의 시간을 0초에서 5분 사이로 정하고 「기폭」을 두 번 누릅니다. 레드스톤 신호가 들어와도 같은 시간으로 카운트다운이 시작됩니다. 놓을 때 이미 신호가 켜져 있으면 시작하지 않습니다.\n4. 카운트다운 중에는 사라질 범위가 붉은 구로 표시됩니다. 그 밖으로 나가세요. 멈추려면 「해제」를 누르거나 폭탄을 부숴 회수합니다.\n「기폭」 오른쪽의 작은 버튼 두 개로 설정을 바꿀 수 있습니다. 「경고 숨기기」를 켜면 카운트다운 소리도 붉은 구도 나오지 않습니다. 본체의 빛과 남은 시간은 표시됩니다. 「소유자 전용」을 켜면 설치한 사람만 화면을 열고 해제할 수 있으며, 다른 사람이 부수면 그 자리에서 기폭합니다.\n5. 시간이 되면 블랙홀이 열려 지형과 주변 엔티티를 삼킵니다. 블랙홀이 사라지면 폭발하여 더 바깥의 지형을 무너뜨리고 피해를 줍니다. 삼킨 것과 무너진 블록은 돌아오지 않습니다. 보관함과 기계, 기반암은 남습니다.\n범위 안의 엔티티는 죽지 않는 것까지 모두 사라집니다. 크리에이티브와 관전 모드 플레이어는 안전합니다.\n강력한 상대 중에는 열리기 직전의 블랙홀을 멀리 날려 보내는 것도 있습니다. 떨어진 곳에서 열리므로 그런 상대에게는 자신의 기지 근처에서 사용하지 마세요."
+  },
+  "gui.singulo.black_hole_charge.silent": {
+    "source": "Hide warnings",
+    "translation": "경고 숨기기"
+  },
+  "gui.singulo.black_hole_charge.silent_hint": {
+    "source": "No sounds, and no light outside the block such as the red sphere. The glow of the bomb and the timer still show.",
+    "translation": "소리와 블록 밖으로 나오는 빛(붉은 범위 등)을 내지 않습니다. 본체의 빛과 남은 시간은 표시됩니다."
+  },
+  "gui.singulo.black_hole_charge.guarded": {
+    "source": "Owner only",
+    "translation": "소유자 전용"
+  },
+  "gui.singulo.black_hole_charge.guarded_hint": {
+    "source": "Only the player who placed it can use or disarm it. If anyone else breaks it, it detonates at once.",
+    "translation": "설치한 사람만 조작하고 해제할 수 있습니다. 다른 사람이 부수면 그 자리에서 기폭합니다."
+  },
+  "gui.singulo.black_hole_charge.guarded_owner": {
+    "source": "Only the player who placed it can change this setting.",
+    "translation": "이 설정은 설치한 사람만 바꿀 수 있습니다."
+  },
+  "message.singulo.black_hole_charge.locked": {
+    "source": "Only the owner can use this charge. Breaking it sets it off.",
+    "translation": "이 폭탄은 소유자만 조작할 수 있습니다. 부수면 기폭합니다."
   }
 }

@@ -911,3 +911,5 @@ MOD.update(_CONSTRUCTION_IDS)
 # 0.29.0 露天採掘とステーションのモジュール
 from open_pit_content import IDS as _OPEN_PIT_IDS
 MOD.update(_OPEN_PIT_IDS)
+from black_hole_charge_content import IDS as _BLACK_HOLE_CHARGE_IDS
+MOD.update(_BLACK_HOLE_CHARGE_IDS)

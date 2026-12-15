@@ -45,4 +45,17 @@ public final class EventHorizon {
             living.discard();
         }
     }
+
+    /**
+     * {@link #consume} のあと、死ぬ演出を待たずにその場で消す。kill・discard を受け付けない実体も残さない。
+     * プレイヤーは死なせるだけで取り除かず、エンダードラゴンは死ぬ演出が終わると戦いの決着がつくので、そのまま任せる。
+     */
+    public static void erase(ServerLevel level, Entity entity) {
+        Entity body = entity instanceof net.neoforged.neoforge.entity.PartEntity<?> part ? part.getParent() : entity;
+        consume(level, body);
+        if (body.isRemoved() || body instanceof Player || body instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) {
+            return;
+        }
+        body.setRemoved(Entity.RemovalReason.KILLED);
+    }
 }

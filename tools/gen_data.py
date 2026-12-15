@@ -81,7 +81,8 @@ from astro_models import CUSTOM_BLOCKS as _ASTRO_CUSTOM  # noqa: E402
 from infra_models import CUSTOM_BLOCKS as _INFRA_CUSTOM  # noqa: E402
 from construction_models import CUSTOM_BLOCKS as _CONSTRUCTION_CUSTOM  # noqa: E402
 from open_pit_models import CUSTOM_BLOCKS as _OPEN_PIT_CUSTOM  # noqa: E402
-CUSTOM = CUSTOM | _RAID_CUSTOM | _CONTROL_CUSTOM | _ASTRO_CUSTOM | _INFRA_CUSTOM | _CONSTRUCTION_CUSTOM | _OPEN_PIT_CUSTOM
+from black_hole_charge_models import CUSTOM_BLOCKS as _BLACK_HOLE_CHARGE_CUSTOM  # noqa: E402
+CUSTOM = CUSTOM | _RAID_CUSTOM | _CONTROL_CUSTOM | _ASTRO_CUSTOM | _INFRA_CUSTOM | _CONSTRUCTION_CUSTOM | _OPEN_PIT_CUSTOM | _BLACK_HOLE_CHARGE_CUSTOM
 CATALYST_MINUTES = {'ミュオン触媒': 20, 'BE凝縮触媒': 30, '時間結晶触媒': 45, 'シンギュラリティ・コア': 60}
 
 
@@ -1854,11 +1855,11 @@ UI_LANG = {
 def lang_files():
     import cosmic_content, logistics_content, food_content, cover_content
     import decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content
-    import infra_content, imprinter_content, construction_content, open_pit_content
+    import infra_content, imprinter_content, construction_content, open_pit_content, black_hole_charge_content
     ui = UI_LANG.copy()
     for module in (cosmic_content, logistics_content, food_content, cover_content,
                    decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content,
-                   infra_content, imprinter_content, construction_content, open_pit_content):
+                   infra_content, imprinter_content, construction_content, open_pit_content, black_hole_charge_content):
         duplicates = ui.keys() & module.UI.keys()
         if duplicates:
             raise ValueError(f'{module.__name__}: 重複する翻訳キー: {sorted(duplicates)}')
@@ -3876,6 +3877,8 @@ def tags():
     mixed_panel_glass = f'{MODID}:{MIXED_PANEL_GLASS_SLAB}'
     blocks = [mid(n) for n, v in MOD.items() if v[2] in BLOCK_KINDS] + [mixed_slab, mixed_panel, mixed_collapsar, mixed_panel_glass]
     write_json(t / 'minecraft' / 'tags' / 'block' / 'mineable' / 'pickaxe.json', {'values': blocks})
+    # 持ち主専用の爆弾を、ほかの人が持ち運びの道具（Mekanism の段ボール箱など）で取り除けないようにする
+    write_json(t / 'c' / 'tags' / 'block' / 'relocation_not_supported.json', {'replace': False, 'values': [f'{MODID}:black_hole_charge']})
     diamond_only = ('welded_hatch',)                      # 溶接された蓋はダイヤのツルハシ以上でないと掘れない
     write_json(t / 'minecraft' / 'tags' / 'block' / 'needs_iron_tool.json',
                {'values': [mid(n) for n, v in MOD.items() if v[0] not in diamond_only and (
@@ -3899,6 +3902,7 @@ def tags():
                        'construction_station': ['minecraft:block_entity_data'],
                        'construction_scanner': ['minecraft:block_entity_data'],
                        'open_pit_station': ['minecraft:block_entity_data'],
+                       'black_hole_charge': ['minecraft:block_entity_data'],
                        'blueprint_table': ['minecraft:block_entity_data'],
                        'strange_matter_collector': ['minecraft:block_entity_data'],
                        'zero_gravity_controller': ['minecraft:block_entity_data'],
@@ -4434,7 +4438,7 @@ TAB_GROUPS = [
     ]),
     ('道具と装備', [
         'fluid_canister', 'neutrino_scanner', 'neutrino_scanner_module_2', 'neutrino_scanner_module_3',
-        'inertial_control_gauntlet', 'magnetic_bottle', 'black_hole_bomb', 'graviton_manipulator',
+        'inertial_control_gauntlet', 'magnetic_bottle', 'black_hole_bomb', 'black_hole_charge', 'graviton_manipulator',
         'metric_drive', 'gravity_boots', 'dimensional_pocket', 'portable_jammer', 'afterglow_wings',
     ]),
     ('触媒', [
@@ -4984,6 +4988,8 @@ def main():
     construction_models.models(write_json, ASSETS)
     import open_pit_models, station_module_art
     open_pit_models.models(write_json, ASSETS)
+    import black_hole_charge_models
+    black_hole_charge_models.models(write_json, ASSETS)
     station_module_art.models(ASSETS)
     import cover_content
     cover_content.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})

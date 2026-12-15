@@ -61,7 +61,7 @@ import org.joml.Vector3f;
  * 予告と斬撃の形（床の扇・線・円、斬撃の軌跡、衝撃の輪、光線）は描画側が技の様子（{@link #move}・{@link #moveTicks}・{@link #aim}・
  * {@link #origin}・{@link #floorY}）から描く。弾・狐火・曲射の砲弾は {@link NineTailsOrb}。ここでは当たりと音だけを扱う。
  */
-public class NineTails extends RuinBoss {
+public class NineTails extends RuinBoss implements BombDeflector {
     private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.INT);
     /** 残っている尾の数（9〜0）。 */
     private static final EntityDataAccessor<Integer> TAILS = SynchedEntityData.defineId(NineTails.class, EntityDataSerializers.INT);
@@ -1058,6 +1058,11 @@ public class NineTails extends RuinBoss {
         level.sendParticles(ParticleTypes.SONIC_BOOM, bomb.getX(), bomb.getY(), bomb.getZ(), 1, 0, 0, 0, 0);
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, bomb.getX(), bomb.getY(), bomb.getZ(), 12, 0.2, 0.2, 0.2, 0.08);
         sfx("shield_reflect", 3.0F, 0.7F);
+    }
+
+    @Override
+    public void onFlingHole(ServerLevel level) {
+        sfx("shield_reflect", 4.0F, 0.6F);
     }
 
     /** 水の中でも息が続く（機械の体。沈められても窒息しない）。 */

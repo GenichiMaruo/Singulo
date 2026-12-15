@@ -58,4 +58,9 @@ public final class EventHorizonTargets {
         }
         return !(e instanceof HangingEntity);
     }
+
+    /** 設置型の爆弾が消すもの。壁に掛けたものも残さない。 */
+    static boolean erasable(Entity e) {
+        return affected(e) || e instanceof HangingEntity && !e.isRemoved();
+    }
 }

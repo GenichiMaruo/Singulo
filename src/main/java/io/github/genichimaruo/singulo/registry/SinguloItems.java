@@ -643,6 +643,7 @@ public final class SinguloItems {
         block(SinguloBlocks.GRAVITY_LIFT, 3);
         block(SinguloBlocks.CONSTRUCTION_STATION, 3);
         block(SinguloBlocks.OPEN_PIT_STATION, 3);
+        block(SinguloBlocks.BLACK_HOLE_CHARGE, 5);
         TAB_ORDER.add(WIRELESS_POWER_MODULE);
         TAB_ORDER.add(MINING_SPEED_MODULE);
         TAB_ORDER.add(ANTIGRAVITY_MODULE);

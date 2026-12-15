@@ -384,7 +384,7 @@ final class Panel {
     private static final String[] STRUCTURE = {"xxxxxxx", "x..x..x", "x..x..x", "xxxxxxx", "x..x..x", "x..x..x", "xxxxxxx"};
 
     /** 値の行のアイコン（7×8 まで）。 */
-    enum Icon { FLAME, SNOW, BOLT, DROP, PERCENT, HOURGLASS, IN, OUT, IN_OUT, RANGE, SPEED, INFO, STAR, PERSON, BOX, ORB }
+    enum Icon { FLAME, SNOW, BOLT, DROP, PERCENT, HOURGLASS, IN, OUT, IN_OUT, RANGE, SPEED, INFO, STAR, PERSON, BOX, ORB, MUTE, LOCK }
 
     private static final String[] FLAME = {
             "...x...", "..xx...", "..xxx..", ".xxxx.x", ".xxxxxx", "xxx.xxx", "xx...xx", ".xxxxx."};
@@ -410,6 +410,8 @@ final class Panel {
     private static final String[] STAR = {
             "...x...", "..xxx..", "xxxxxxx", ".xxxxx.", "..xxx..", ".xx.xx.", "x.....x"};
     private static final String[] ORB = {"..xxx..", ".xxxxx.", "xx.xxxx", "xxxxxxx", "xxxxxxx", ".xxxxx.", "..xxx.."};
+    private static final String[] MUTE = {"..x....", ".xx....", "xxx.x.x", "xxx..x.", "xxx.x.x", ".xx....", "..x...."};
+    private static final String[] LOCK = {"..xxx..", ".x...x.", ".x...x.", "xxxxxxx", "xxx.xxx", "xxx.xxx", "xxxxxxx"};
     private static final String[] PERSON = {"..xxx..", "..xxx..", "...x...", ".xxxxx.", "x.xxx.x", "..x.x..", "..x.x.."};
 
     static void icon(GuiGraphics g, int x, int y, Icon icon, int c) {
@@ -430,6 +432,8 @@ final class Panel {
             case PERSON -> sprite(g, x, y, PERSON, c);
             case BOX -> sprite(g, x - 1, y, BOX, c);
             case ORB -> sprite(g, x, y, ORB, c);
+            case MUTE -> sprite(g, x, y, MUTE, c);
+            case LOCK -> sprite(g, x, y, LOCK, c);
         }
     }
 

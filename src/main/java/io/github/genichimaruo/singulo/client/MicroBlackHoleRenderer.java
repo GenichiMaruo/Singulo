@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.genichimaruo.singulo.reactor.ChargeBlackHole;
 import io.github.genichimaruo.singulo.reactor.MicroBlackHole;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -15,6 +16,7 @@ import org.joml.Vector3f;
 
 /**
  * ブラックホール爆弾が開いた小さなブラックホール: 黒い地平線・降着円盤・景色の歪みを、立体のプラズマ（渦・両極のジェット・放電）で包む。
+ * 設置型の爆弾が開いたもの（{@link ChargeBlackHole}）は大きさに合わせて広げ、飛ばされている間は光の尾を引く小さな球にする。
  * 開く瞬間と閉じる前の演出もここで重ねる（閉じたあとは {@link BlackHoleBombFx}）。
  */
 public class MicroBlackHoleRenderer extends EntityRenderer<MicroBlackHole> {
@@ -27,7 +29,11 @@ public class MicroBlackHoleRenderer extends EntityRenderer<MicroBlackHole> {
 
     @Override
     public void render(MicroBlackHole hole, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        float horizon = hole.horizon(partialTick);
+        if (hole instanceof ChargeBlackHole charge && charge.flying()) {
+            flight(charge, partialTick, pose, buffers);
+            return;
+        }
+        float horizon = hole.horizon(partialTick), scale = hole.scale();
         float age = hole.age() + partialTick;
         float collapse = BlackHoleBombFx.collapse(age);
         Vec3 center = hole.getPosition(partialTick);
@@ -46,18 +52,40 @@ public class MicroBlackHoleRenderer extends EntityRenderer<MicroBlackHole> {
                     Math.max(0.8F * surge, collapse), jet, 0.9F * lit + 0.7F * collapse, 0.9F));
             if (collapse > 0) {
                 // 外の殻が内へつぶれる
-                group.volume(PlasmaVolume.Cloud.nova(center, 4, 2 - collapse * 1.5F, hole.getId() % 53, 0.9F * Mth.sin(Mth.PI * Math.min(1, collapse * 1.05F)),
+                group.volume(PlasmaVolume.Cloud.nova(center, 4 * scale, 2 - collapse * 1.5F, hole.getId() % 53, 0.9F * Mth.sin(Mth.PI * Math.min(1, collapse * 1.05F)),
                         0.04F + 0.68F * (1 - collapse) * (1 - collapse), 0.07F, collapse * 0.35F));
             }
         } else {
             plainPlasma(pose, GlowDepth.additive(buffers, group, true).getBuffer(JetForgeRenderTypes.GLOW), shadow, age, Math.min(1, power), jet * shadow);
         }
-        BlackHoleBombFx.drawArcs(pose, buffers, group, BlackHoleBombFx.arcs(hole), center, age, shadow * 0.98F, 1 + 0.5F * Math.max(surge, collapse));
+        BlackHoleBombFx.drawArcs(pose, buffers, group, BlackHoleBombFx.arcs(hole), center, age, shadow * 0.98F, 1 + 0.5F * Math.max(surge, collapse), scale);
         if (collapse > 0) {
+            pose.pushPose();
+            pose.scale(scale, scale, scale);
             BlackHoleBombFx.collapsingRings(pose, GlowDepth.additive(buffers, group, true).getBuffer(JetForgeRenderTypes.GLOW), collapse, age, 3.2F);
+            pose.popPose();
         }
-        BlackHoleBombFx.blast(pose, buffers, group, center, age / BlackHoleBombFx.OPEN, BlackHoleBombFx.OPEN_RADIUS, 1, hole.getId() * 31L);
+        BlackHoleBombFx.blast(pose, buffers, group, center, age / BlackHoleBombFx.OPEN, BlackHoleBombFx.OPEN_RADIUS * scale, 1, hole.getId() * 31L);
         pose.popPose();
+    }
+
+    /** ボスに飛ばされている間: 放電の球に包まれた小さな影と、まっすぐな光の尾。 */
+    private void flight(ChargeBlackHole hole, float partialTick, PoseStack pose, MultiBufferSource buffers) {
+        Vec3 center = hole.getPosition(partialTick), drift = hole.drift();
+        float flown = hole.tickCount + partialTick, horizon = hole.horizon(partialTick);
+        GlowDepth.JetGroup group = GlowDepth.group(center);
+        PenroseReactorRenderer.renderHole(pose, buffers, horizon, 0.7F, flown * 6, center, horizon * 8, 1.4F, group == null ? null : group.lensGroup);
+        if (group != null && PlasmaVolume.available()) {
+            group.volume(PlasmaVolume.Cloud.orb(center, 1.3F, flown / 12F, hole.getId() % 41, 1.5F));
+        }
+        VertexConsumer vc = GlowDepth.additive(buffers, group, true).getBuffer(JetForgeRenderTypes.GLOW);
+        FxDraw.billboard(pose, vc, entityRenderDispatcher.cameraOrientation(), 4.5F, BlackHoleBombFx.BLUE, 110);
+        int links = 8;
+        double length = Math.min(flown, 5);
+        for (int i = 0; i < links; i++) {
+            BlackHoleBombFx.tail(pose.last(), vc, drift.scale(-length * i / links), drift.scale(-length * (i + 1) / links),
+                    1 - i / (float) links, 1 - (i + 1) / (float) links, 1.1F, 1);
+        }
     }
 
     /** 立体のプラズマを描けないとき（シェーダーパックの使用時など）: 厚みのある輪・3本の渦・両極の光の柱を面で描く。 */

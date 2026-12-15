@@ -25,6 +25,9 @@ public final class SinguloMenus {
             "construction_station", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.construction.ConstructionMenu::client));
     public static final Supplier<MenuType<io.github.genichimaruo.singulo.construction.OpenPitMenu>> OPEN_PIT_STATION = REGISTER.register(
             "open_pit_station", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.construction.OpenPitMenu::client));
+    /** 設置型ブラックホール爆弾（0.29.0）。 */
+    public static final Supplier<MenuType<io.github.genichimaruo.singulo.reactor.BlackHoleChargeMenu>> BLACK_HOLE_CHARGE = REGISTER.register(
+            "black_hole_charge", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.reactor.BlackHoleChargeMenu::client));
     /** 廃棄フィルターモジュールの設定（0.29.0）。 */
     public static final Supplier<MenuType<io.github.genichimaruo.singulo.construction.DiscardFilterMenu>> DISCARD_FILTER = REGISTER.register(
             "discard_filter", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.construction.DiscardFilterMenu::client));
