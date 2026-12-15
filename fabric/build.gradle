@@ -45,6 +45,7 @@ def portResourceRoot = layout.projectDirectory.dir('../src/generated/resources')
 def portResources = layout.buildDirectory.dir('generated/portResources')
 tasks.register('stagePortResources', Exec) {
     def script = layout.projectDirectory.file('tools/stage_resources.py')
+    inputs.file(layout.projectDirectory.file('tools/ruin_building_data.py'))
     inputs.file(script)
     inputs.dir(portResourceRoot)
     outputs.dir(portResources)

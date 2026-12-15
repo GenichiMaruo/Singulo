@@ -174,6 +174,7 @@ public final class SinguloFabric implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPED.register(PumpBalance::stop);
         var generatorItem = Registry.register(BuiltInRegistries.ITEM, id(GENERATOR_ID), new BlockItem(GENERATOR, new Item.Properties()));
         List<Item> items = new ArrayList<>();
+        RuinBuilding.register(items);
         items.add(FLUID_CANISTER);
         items.add(CONTROL_UNIT);
         items.add(DEGRADED_CONTROL_UNIT);

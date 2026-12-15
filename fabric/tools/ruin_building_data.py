@@ -1,0 +1,16 @@
+"""IDs shared by the Fabric resource staging and artifact audits."""
+RUIN_BLUEPRINTS = ("blueprint_ruin_panels", "blueprint_ruin_glass", "blueprint_pristine_ruin", "blueprint_lighting")
+RUIN_SHAPED_PREFIXES = ("ruin_panel", "cracked_ruin_panel", "mossy_ruin_panel", "tiled_ruin_panel",
+                        "pristine_ruin_panel", "pristine_ruin_tile")
+RUIN_SHAPES = tuple(f"{prefix}_{shape}" for prefix in RUIN_SHAPED_PREFIXES for shape in ("stairs", "slab", "wall"))
+RUIN_BLOCKS = (
+    *RUIN_SHAPED_PREFIXES[:-1], *RUIN_SHAPES,
+    "vented_ruin_panel", "striped_ruin_panel", "scorched_ruin_panel",
+    "pristine_ruin_tiles", "pristine_ruin_pillar", "pristine_ruin_light",
+    "ruin_lamp", "ruin_lamp_amber", "ruin_lamp_verdant", "ruin_lamp_violet", "ruin_lamp_crimson",
+    "broken_ruin_glass", "intact_ruin_glass", "reinforced_ruin_glass",
+)
+RUIN_RECIPES = {
+    *(f"data/singulo/recipe/crafting/{name}.json" for name in RUIN_BLOCKS),
+    *(f"data/singulo/recipe/stonecutting/{name}.json" for name in RUIN_SHAPES),
+}

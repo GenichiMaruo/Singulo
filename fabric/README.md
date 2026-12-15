@@ -13,8 +13,8 @@ world.** The NeoForge project at the repository root is unchanged.
 - 20,000 FE buffer, persisted charge and fractional generation, and transactional
   energy output through Team Reborn Energy (bundled). Right-click for its original
   screen with temperatures, generation rate and the charge gauge.
-- Upstream models, textures and five languages. Sixty-six original data-pack recipes
-  span crafting, furnace smelting and machine processing. Ceramic
+- Upstream models, textures and five languages. 121 original data-pack recipes
+  span crafting, stonecutting, furnace smelting and machine processing. Ceramic
   can be made with quartz or flint, and bone meal or limestone powder as
   flux. Recipes use common item tags.
 - The stage-1 kiln accepts cable power (20,000 FE buffer, 2,000 FE/t input),
@@ -76,7 +76,11 @@ world.** The NeoForge project at the repository root is unchanged.
   cancelled or underpaid. The pump screen shows live rates and controls each
   outlet. Per-world pricing can be configured (see [Pump balance](PARITY.md#fabric-pump-balance)).
   Custom bucket pickup, pipe animations and opaque/glass inlays are pending.
-- Boost fields, androids, structures, custom rendering effects,
+- Ruin building materials include panels, stairs, slabs, walls, pillars,
+  colored lamps and joined translucent glass. Original crafting and
+  stonecutting recipes are available. Crafting returns the blueprint unchanged;
+  use creative fixtures until ruin loot is ported.
+- Boost fields, androids, naturally generated ruins, custom rendering effects,
   Rust acceleration, Arsenal and Applied are not part of this test build.
   The generation coefficient follows the default pending the config port.
 

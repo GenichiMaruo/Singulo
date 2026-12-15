@@ -4,6 +4,7 @@ import json
 import sys
 import zipfile
 from pathlib import Path
+from ruin_building_data import RUIN_BLUEPRINTS, RUIN_BLOCKS, RUIN_RECIPES
 
 
 def require(condition, message):
@@ -32,9 +33,10 @@ with zipfile.ZipFile(path) as jar:
         for target in mod["entrypoints"][kind]:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
     recipes = {name for name in names if name.startswith("data/singulo/recipe/") and name.endswith(".json")}
-    require(len(recipes) == 66, f"Expected 66 working recipes in the artifact, found {len(recipes)}")
+    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 66,
+            f"Missing ruin recipes or unexpected base recipe count: {len(recipes)}")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
-    for name in sorted(recipes | {"data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json"}):
+    for name in sorted(recipes | {"data/c/tags/item/plates/steel.json", "data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json"}):
         original = upstream / name
         require(original.is_file() and jar.read(name) == original.read_bytes(), f"Upstream data changed: {name}")
     require("assets/singulo/models/item/mass_pellet.json" in names, "Missing mass pellet item model")
@@ -42,6 +44,8 @@ with zipfile.ZipFile(path) as jar:
         entry_name = f"assets/singulo/{name}"
         require(entry_name in names and jar.read(entry_name) == (upstream / entry_name).read_bytes(), f"Changed original canister asset: {entry_name}")
     pump_labels = {
+        *(f"block.singulo.{name}" for name in RUIN_BLOCKS),
+        *(f"item.singulo.{name}" for name in RUIN_BLUEPRINTS), "item.singulo.blueprint.hint",
         "block.singulo.archive_terminal", "item.singulo.control_unit", "item.singulo.degraded_control_unit",
         "tooltip.singulo.uses", "tooltip.singulo.repairs",
         "item.singulo.fluid_canister", "item.singulo.fluid_canister.filled", "tooltip.singulo.fluid_canister.empty",
@@ -64,7 +68,7 @@ with zipfile.ZipFile(path) as jar:
                 f"Missing or changed port label: {locale}")
     for machine in ("thermoelectric_generator", "smes_cell", "smes_module", "copper_wire",
                     "superconducting_cable", "topological_wire", "horizon_bus", "cover_frame", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal",
-                    "fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct", "fluid_pump", "compressed_block_1"):
+                    "fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct", "fluid_pump", "compressed_block_1", *RUIN_BLOCKS):
         require(f"assets/singulo/blockstates/{machine}.json" in names, f"Missing state file: {machine}")
         require(f"assets/singulo/models/item/{machine}.json" in names, f"Missing item model: {machine}")
         require(f"data/singulo/loot_table/blocks/{machine}.json" in names, f"Missing loot table: {machine}")

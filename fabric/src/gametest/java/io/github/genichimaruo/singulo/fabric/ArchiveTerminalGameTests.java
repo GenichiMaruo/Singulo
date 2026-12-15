@@ -68,7 +68,7 @@ public final class ArchiveTerminalGameTests implements FabricGameTest {
             power(h, machine, 40);
             tick(level, p, machine, 1);
             h.assertTrue(machine.progress() == 1 && machine.energy().getAmount() == 0, "Could not seed restoration");
-            if (phase.equals("standard")) finish(h, p, machine, 399);
+            if (phase.equals("standard")) h.runAfterDelay(2, () -> finish(h, p, machine, 399));
             else h.succeed();
         } else {
             var machine = (ProcessingMachine) level.getBlockEntity(p);

@@ -2,18 +2,19 @@
 import json
 import sys
 from pathlib import Path
+from ruin_building_data import RUIN_BLUEPRINTS, RUIN_BLOCKS, RUIN_RECIPES
 
 source = Path(sys.argv[1]).resolve()
 target = Path(sys.argv[2]).resolve()
 items = ("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
          "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
          "ceramic_substrate", "unfired_teacup", "android_teacup", "carbon_dust", "zinc_dust",
-         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit")
+         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", *RUIN_BLUEPRINTS)
 block = "thermoelectric_generator"
 machines = (block, "smes_cell", "smes_module", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal")
 cables = ("copper_wire", "superconducting_cable", "topological_wire", "horizon_bus")
 pipes = ("fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct")
-blocks = (*machines, *cables, *pipes, "cover_frame", "fluid_pump", "compressed_block_1")
+blocks = (*machines, *cables, *pipes, "cover_frame", "fluid_pump", "compressed_block_1", *RUIN_BLOCKS)
 assets = Path("assets/singulo")
 data = Path("data/singulo")
 
@@ -79,7 +80,7 @@ for name in blocks:
 
 for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     filename = assets / "lang" / f"{locale}.json"
-    names = {f"item.singulo.{item}" for item in items} | {f"block.singulo.{name}" for name in blocks} | { "itemGroup.singulo", "gui.singulo.energy", "gui.singulo.energy_rate",
+    names = {f"item.singulo.{item}" for item in items} | {f"block.singulo.{name}" for name in blocks} | { "itemGroup.singulo", "item.singulo.blueprint.hint", "gui.singulo.energy", "gui.singulo.energy_rate",
         "tooltip.singulo.uses", "tooltip.singulo.repairs", "gui.singulo.shift_detail", "gui.singulo.status.running", "gui.singulo.status.idle", "tooltip.singulo.cable_rate",
         "tooltip.singulo.fluid_pipe.capacity", "tooltip.singulo.fluid_pipe.unlimited",
         "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen", "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
@@ -135,10 +136,23 @@ for name in ("compressed_block_1", "mass_pellet"):
     copy(data / "recipe/compressor" / f"{name}.json")
 copy(data / "mass_values/default.json")
 
-write(Path("data/minecraft/tags/block/mineable/pickaxe.json"),
-      {"replace": False, "values": [f"singulo:{name}" for name in (*machines, "fluid_pump", "compressed_block_1")]})
-write(Path("data/minecraft/tags/block/needs_iron_tool.json"),
-      {"replace": False, "values": ["singulo:compressed_block_1"]})
+for filename in sorted(RUIN_RECIPES):
+    copy(Path(filename))
+copy(Path("data/c/tags/item/plates/steel.json"))
+
+# Keep the original harvest and shape tag membership for the ported ruin blocks.
+ruin_ids = {f"singulo:{name}" for name in RUIN_BLOCKS}
+for name, existing in (
+    ("mineable/pickaxe", [*machines, "fluid_pump", "compressed_block_1"]),
+    ("needs_iron_tool", ["compressed_block_1"]),
+    ("slabs", []), ("stairs", []), ("walls", []),
+):
+    path = Path("data/minecraft/tags/block") / f"{name}.json"
+    original = read(path)
+    write(path, {"replace": False, "values": list(dict.fromkeys(
+        [*(f"singulo:{block}" for block in existing), *(x for x in original["values"]
+         if isinstance(x, str) and x in ruin_ids)]))})
+
 for name in blocks:
     copy(data / "loot_table/blocks" / f"{name}.json")
 path = data / "thermal/default.json"

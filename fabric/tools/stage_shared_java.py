@@ -74,3 +74,9 @@ write("recipe/PortRecipeNumbers.java", numbers[:start]
       .replace("class RecipeNumbers", "class PortRecipeNumbers")
       + numbers[start:stop].replace("    static final Codec<", "    public static final Codec<")
       + "    private PortRecipeNumbers() {}\n}\n")
+
+# Original terrain grading and structure codec; replace only the loader registry reference.
+write("ruin/GradedStructure.java", upstream("ruin/GradedStructure.java")
+      .replace("import io.github.genichimaruo.singulo.registry.SinguloWorldgen;",
+               "import io.github.genichimaruo.singulo.fabric.RuinBuilding;")
+      .replace("SinguloWorldgen.GRADED.get()", "RuinBuilding.GRADED"))

@@ -6,6 +6,7 @@ import io.github.genichimaruo.singulo.client.SmesScreen;
 import io.github.genichimaruo.singulo.client.FluidPumpScreen;
 import io.github.genichimaruo.singulo.energy.EnergyText;
 import io.github.genichimaruo.singulo.fabric.SinguloFabric;
+import io.github.genichimaruo.singulo.fabric.RuinBuilding;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.fabricmc.api.ClientModInitializer;
@@ -27,6 +28,7 @@ public final class SinguloFabricClient implements ClientModInitializer {
                 SinguloFabric.SMES_CELL, SinguloFabric.SMES_MODULE, SinguloFabric.COPPER_WIRE,
                 SinguloFabric.SUPERCONDUCTING_CABLE, SinguloFabric.TOPOLOGICAL_WIRE, SinguloFabric.HORIZON_BUS,
                 SinguloFabric.COVER_FRAME, SinguloFabric.KILN, SinguloFabric.COMPRESSOR, SinguloFabric.FLUID_PUMP);
+        BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), RuinBuilding.translucentBlocks());
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), SinguloFabric.FLUID_PIPE,
                 SinguloFabric.VACUUM_JACKETED_PIPE, SinguloFabric.SUPERFLUID_CONDUIT, SinguloFabric.HORIZON_DUCT);
     }

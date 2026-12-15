@@ -9,12 +9,12 @@ and disposable worlds; a successful build is not evidence of feature parity.
 
 | System | State in this branch | Evidence needed for parity |
 |---|---|---|
-| Registry, tags, recipe progression and localization | Selected early items and 64 original recipes with their item tags, including the limestone/flint ceramic alternatives and hand-crafted steel plates. SMES and later cable tiers are creative-only pending their ingredients. | Registry IDs, default block states, five languages, upstream recipe IDs and obtainable survival progression through every tier. Carbon dust is restored in the original carbon tag. Complete the remaining item tag alternatives. |
+| Registry, tags, recipe progression and localization | Selected early items and 121 original recipes with their item tags, including the limestone/flint ceramic alternatives and hand-crafted steel plates. SMES and later cable tiers are creative-only pending their ingredients. | Registry IDs, default block states, five languages, upstream recipe IDs and obtainable survival progression through every tier. Carbon dust is restored in the original carbon tag. Complete the remaining item tag alternatives. |
 | Thermoelectric generation | Basic thermal data, melting, saved charge, energy output, original menu. Running kiln heat source at 900 K. Time-field interaction pending. | Test heat sources, cold-source changes, Nether, tunable coefficient and output, tooltips, time fields and reopening the same world. |
 | Energy storage and transport | SMES cell/module, shared directional transfer budget and item charge. All four cable tiers at upstream defaults, segmented routing, branch priority, loss, transactional rollback, and attachable frames. | Opaque/glass inlays, live light/audio visuals, balance config, advanced recipes and wrench modes remain. Thermoelectric and cable output serve ordinary consumers before the fluid pump. Revalidate manual client rendering and live unloading/reloading outside the saved boundary probe. Save the charged component on upgrade. |
 | Fluids and item logistics | Peltier water tank plus all four pipe tiers. Pipes share their original five-tick rate across branches; no fluid is stored in a pipe. Verified transfer rollback, full/wrong-fluid receivers, reconnect, empty frames and cross-chunk reload. Copper pipe and pump recipes are available. Powered pumps deliver from Fabric tanks or whole vanilla water/lava sources and vanilla waterlogged blocks at the original default tariff (or a per-world balance override); FE is only charged for successful transfers. Pull-only machines can take fluid from an open outlet when an adjacent energy source can pay, sharing push accounting in the same tick. The original six-face menu exposes active status and flow/power rates and toggles server-authoritative outlet valves. [The graphical development client](https://github.com/GenichiMaruo/Singulo/actions/runs/49463067349) verified working valve controls, live rates, and persistence on reopening. Waterlogged pickup keeps the dry block and its orientation. | Custom bucket pickup, legacy pump stored FE, autonomous movement on prepaid FE, inlays, general tanks, filtered ports and live in-pipe fluid rendering. Verify custom visuals in a client. |
 | Machine tiers, research and balance | Stage-1 kiln and compressor, 7 and 28 original dry recipes respectively, both original stage-one mass recipes, electrolyzer, oxygen steelmaking and the hydrogen fuel cell, plus Peltier cooling (1 bucket → 1 ice; 200 ticks at 60 FE/t). Default ports, shared machine screen adapted to the original slot counts, paused progress and saved-world resume. | Original electrolyzer side controls and graphical verification, later compressor tiers, higher compression, metal mass, mass-bonus configuration, and helium modes, later machines, diagnostics, guides, full menus, sound, upgrades and config. Run progression from a new survival world. |
-| Ruins, lab, raids and bosses | Pending. | Generate structures in clean worlds, loot/progression and bosses, single-player and dedicated server. Keep hidden content details out of public notes. |
+| Ruins, lab, raids and bosses | Ruin masonry, glass, lighting, reusable building blueprints and original terrain-grading codec implemented. Natural structures are not enabled. | Generate structures in clean worlds, loot/progression and bosses, single-player and dedicated server. Keep hidden content details out of public notes. |
 | Androids, commands and charging | Pending. | Obtain and configure each existing unit, navigate under claimed behavior, charge and persist; state synchronized across multiplayer. |
 | Blueprint, construction and Genesis Engine | Pending. | Scan, preview, materials, start, pause, save/rejoin/resume, cancel, repair, demolition, terrain and liquid handling; test with the existing small and 32×32 examples. |
 | Endgame: astrophysics, multiblocks and dimensions | Pending. | Reactor, multiblock sizes and rebuilds, cosmic machinery, time fields, wormhole transitions without dropped payloads, and new/existing Fabric worlds. |
@@ -99,3 +99,16 @@ degraded unit with more than three repairs cannot be restored. Output capacity
 is checked before spending power or ingredients. The actual ruin loot source,
 other archive recipes, use-consuming machines, difficulty/config overrides,
 running sound and live client checks still need porting.
+
+### Ruin building materials and world-generation foundation
+
+The original 37 shell and decorative block IDs and four building blueprint
+items are registered, with all five languages, original baked models and loot,
+and 55 unchanged crafting/stonecutting recipes. Mining requirements and shape
+connections follow the original tags. Fabric's stack-aware crafting remainder
+returns the same blueprint and its components; glass culls shared full faces
+within the currently ported ruin-glass family. The original `singulo:graded`
+codec and terrain-grading logic are registered without enabling any incomplete
+site. Cache/dock/fabricator behavior, associated loot and actual natural
+generation are separate remaining work; blueprints are creative fixtures for
+now. Cross-family translucency and graphical checks are deferred to integration.
