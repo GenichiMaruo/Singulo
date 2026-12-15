@@ -106,6 +106,8 @@ public class BlackHoleChargeMenu extends BlockEntityMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        // 既存のスタックへの合流では moveItemStackTo が mayPlace を呼ばない。
+        if (armed()) return ItemStack.EMPTY;
         Slot slot = slots.get(index);
         if (!slot.hasItem() || !slot.mayPickup(player)) {
             return ItemStack.EMPTY;

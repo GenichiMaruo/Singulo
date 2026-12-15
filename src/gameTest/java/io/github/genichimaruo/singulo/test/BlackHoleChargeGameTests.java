@@ -113,6 +113,9 @@ public final class BlackHoleChargeGameTests {
         helper.assertValueEqual(be.seconds(), BlackHoleChargeBlockEntity.MAX_SECONDS, "秒読み中の秒数");
         helper.assertTrue(be.items().extractItem(0, 64, false).isEmpty() && menu.quickMoveStack(player, 0).isEmpty(), "秒読み中にペレットを抜けた");
         helper.assertValueEqual(be.items().insertItem(0, pellets(5), false).getCount(), 5, "秒読み中に入れたペレットの残り");
+        player.getInventory().setItem(9, pellets(2));
+        helper.assertTrue(menu.quickMoveStack(player, 1).isEmpty() && be.pellets() == 10 && player.getInventory().getItem(9).getCount() == 2,
+                "秒読み中にShiftクリックでペレットが入った");
 
         menu.clickMenuButton(player, BlackHoleChargeMenu.DISARM);
         helper.assertFalse(be.armed(), "解除のボタンで止まらない");
