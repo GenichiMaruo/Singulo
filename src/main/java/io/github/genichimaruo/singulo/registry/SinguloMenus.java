@@ -25,6 +25,9 @@ public final class SinguloMenus {
             "construction_station", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.construction.ConstructionMenu::client));
     public static final Supplier<MenuType<io.github.genichimaruo.singulo.construction.OpenPitMenu>> OPEN_PIT_STATION = REGISTER.register(
             "open_pit_station", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.construction.OpenPitMenu::client));
+    /** 廃棄フィルターモジュールの設定（0.29.0）。 */
+    public static final Supplier<MenuType<io.github.genichimaruo.singulo.construction.DiscardFilterMenu>> DISCARD_FILTER = REGISTER.register(
+            "discard_filter", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.construction.DiscardFilterMenu::client));
     public static final Supplier<MenuType<io.github.genichimaruo.singulo.construction.ConstructionScannerMenu>> CONSTRUCTION_SCANNER = REGISTER.register(
             "construction_scanner", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.construction.ConstructionScannerMenu::client));
     /** 重力リフト（0.26.0。流れの向き・斜め・道の高さ）。 */

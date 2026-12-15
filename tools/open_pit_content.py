@@ -52,6 +52,7 @@ def recipes(R):
 
 
 P = 'gui.singulo.open_pit.'
+F = 'gui.singulo.discard_filter.'
 UI = {
     P + 'status.idle': ('範囲を決めて着工', 'Set the area, then start'),
     P + 'status.loading': ('チャンクを読み込み中', 'Loading chunks'),
@@ -120,10 +121,28 @@ UI = {
     'tooltip.singulo.wireless_power_module': ('担当中の護衛をステーションの電力で充電し続ける', 'Keeps the assigned guards charged from the station'),
     'tooltip.singulo.mining_speed_module': ('採掘と撤去の速度 +%1$s%%、電力 +%2$s%%', 'Mining and removal speed +%1$s%%, power use +%2$s%%'),
     'tooltip.singulo.antigravity_module': ('護衛が足場を使わず、浮いたまま4段ずつ掘る', 'Guards dig four layers at a time in flight, without scaffolds'),
-    'tooltip.singulo.discard_filter_module': ('一覧の物を収納へ入れずに捨てる', 'Throws away listed items instead of storing them'),
-    'tooltip.singulo.discard_filter_module.edit': ('アイテムを持ってこれを右クリックすると、一覧に足す・外す',
-                                                   'Right-click this with an item on the cursor to add or remove it'),
+    'tooltip.singulo.discard_filter_module': ('掘った物のうち、要らない物を収納へ入れずに捨てる', 'Throws away unwanted items instead of storing them'),
+    'tooltip.singulo.discard_filter_module.edit': ('手に持って右クリックすると設定を開く', 'Right-click with it in hand to open its settings'),
+    'tooltip.singulo.discard_filter_module.blacklist': ('ブラックリスト: 次の物を捨てる', 'Blacklist: discards these items'),
+    'tooltip.singulo.discard_filter_module.whitelist': ('ホワイトリスト: 次の物だけを残す', 'Whitelist: keeps only these items'),
     'tooltip.singulo.discard_filter_module.empty': ('捨てる物はない', 'Nothing is discarded'),
+    F + 'open': ('廃棄フィルターの設定', 'Discard filter settings'),
+    F + 'back': ('ステーションの画面へ戻る', 'Back to the station'),
+    F + 'blacklist': ('ブラックリスト', 'Blacklist'),
+    F + 'blacklist_hint': ('一覧の物を捨てる', 'Discards the listed items'),
+    F + 'blacklist_empty': ('何も捨てない', 'Nothing is discarded'),
+    F + 'whitelist': ('ホワイトリスト', 'Whitelist'),
+    F + 'whitelist_hint': ('一覧の物だけを残し、ほかは捨てる。一覧が空の間は何も捨てない。',
+                           'Keeps only the listed items and discards the rest. Nothing is discarded while the list is empty.'),
+    F + 'whitelist_empty': ('空の間は何も捨てない', 'Discards nothing while empty'),
+    F + 'reset': ('初期値', 'Default'),
+    F + 'reset_hint': ('丸石や土などの、初めの一覧に戻す', 'Restores the starting list of cobblestone, dirt and similar blocks'),
+    F + 'clear': ('全消去', 'Clear'),
+    F + 'clear_hint': ('一覧を空にする', 'Empties the list'),
+    F + 'confirm': ('もう一度押すと実行する', 'Press again to confirm'),
+    F + 'add_hint': ('アイテムを持ってクリックで追加（減らない）', 'Click with an item to add it (not used up)'),
+    F + 'shift_hint': ('持ち物はShift＋クリックで追加', 'Shift-click your inventory to add from it'),
+    F + 'remove_hint': ('クリックで一覧から外す', 'Click to remove it from the list'),
     'tooltip.singulo.ore_extraction_module': ('地形を残し、鉱石だけを抜き取る。時間は%1$s倍、電力は%2$s倍。',
                                               'Extracts only ores and keeps the terrain. Takes %1$s times the time and %2$s times the power.'),
     'tooltip.singulo.station_module.pit_slot': ('露天採掘ステーションに積む（1台に%s個まで）', 'Fits an Open-Pit Mining Station (up to %s per station)'),
@@ -146,8 +165,8 @@ DESC = {
         '露天採掘ステーションのモジュール欄に1つ積む。護衛が浮いて採掘場を飛び回り、足場を組まずに4段ずつ掘る。作業中に抜き差ししてもよい。',
         'Fit one in an Open-Pit Mining Station. Guards fly around the pit and dig four layers at a time without scaffolds. It can be added or removed while work is running.'),
     '廃棄フィルターモジュール': (
-        '露天採掘ステーションのモジュール欄に1つ積む。丸石・土・深層岩などは、掘ったその場で消える。アイテムを持ってモジュールを右クリックすると、捨てる物を選べる。',
-        'Fit one in an Open-Pit Mining Station. Cobblestone, dirt, deepslate and similar blocks vanish as they are mined. Right-click the module with an item on the cursor to choose what it discards.'),
+        '露天採掘ステーションのモジュール欄に1つ積む。丸石・土・深層岩などは、掘ったその場で消える。手に持って右クリックすると設定が開き、捨てる物を並べるブラックリストか、残す物だけを並べるホワイトリストを選べる。',
+        'Fit one in an Open-Pit Mining Station. Cobblestone, dirt, deepslate and similar blocks vanish as they are mined. Right-click with it in hand to set a blacklist of items to discard or a whitelist of items to keep.'),
     '鉱石抽出モジュール': (
         '露天採掘ステーションのモジュール欄に1つ積む。護衛は地面を掘らず、範囲の地下にある鉱石だけを地表から抜き取る。跡は周りと同じ石で埋まる。',
         'Fit one in an Open-Pit Mining Station. Guards leave the ground in place and pull only the ores below the area to the surface. The gaps are filled with the surrounding stone.'),
@@ -170,7 +189,7 @@ GUIDE_PAGE = (
     '3. 電力を送り、隣に倉庫を置いて「採掘開始」を押します。各軸16ブロック以内の、作業を許可した自分の護衛が集まります。既定では1ブロック100 FEです。掘った物は隣の倉庫へ先に入り、残りは出力枠に入ります。どちらも満杯なら空きができるまで待ちます。\n'
     '4. 護衛は掘る段の下に仮設足場を張り、上から1段ずつ削ります。地面より高い段にも低い段にも、入口からの昇降路で出入りします。4段ごとに、範囲内の水と溶岩を抜き、外周を丸石で止めます。足場は作業が終わると消えます。収納・機械・岩盤・保護された場所は残します。護衛に採掘アップグレードを積むと、幸運などのエンチャントが効きます。\n'
     '5. 作業中は採掘場と周囲のチャンクを読み込んでおくので、離れても進みます。一時停止・中止・完了の後は、護衛が外へ出てから読み込みを止めます。\n'
-    '6. モジュール欄には6つまで積めます。反重力モジュールを積むと、護衛は足場を使わず、浮いたまま4段ずつ掘ります。廃棄フィルターモジュールは、丸石や土などを収納へ入れずに捨てます。捨てる物は、アイテムを持ってモジュールを右クリックすると選べます。鉱石抽出モジュールは地面を掘らず、範囲の鉱石だけを地表から抜き取ります。1個に4倍の時間と10倍の電力を使います。この3つは露天採掘ステーション専用です。\n'
+    '6. モジュール欄には6つまで積めます。反重力モジュールを積むと、護衛は足場を使わず、浮いたまま4段ずつ掘ります。廃棄フィルターモジュールは、丸石や土などを収納へ入れずに捨てます。モジュールを手に持って右クリックするか、ステーションの画面の右のタブから設定を開き、捨てる物を並べるブラックリストか、残す物だけを並べるホワイトリストを選びます。鉱石抽出モジュールは地面を掘らず、範囲の鉱石だけを地表から抜き取ります。1個に4倍の時間と10倍の電力を使います。この3つは露天採掘ステーション専用です。\n'
     '7. 無線給電モジュールがあると、護衛が充電に戻らず働き続けます。ない場合は、充電が1割を切った護衛から外へ出て充電し、半分以上たまると呼び戻されます。採掘速度強化モジュールは1つにつき速度が50%、1ブロックの電力が25%増えます。この2つは建設ステーションにも積めます。建設では、無線給電は作業中の護衛を充電し、速度強化は整地と解体に効きます。',
     'Open-pit mining with androids',
     '1. Craft an Open-Pit Mining Station at a Precision Assembler and place it on level ground facing you. Guards use the first block behind it as their gate. The pit starts at the second block. Keep the air above the gate clear.\n'
@@ -179,6 +198,6 @@ GUIDE_PAGE = (
     '3. Supply power, place storage next to the station and press Start. Your guards within 16 blocks on each axis join in if work is enabled. Each block costs 100 FE by default. Mined blocks go to adjacent storage first, then to the output slots. If both are full, guards wait for space.\n'
     '4. Guards lay temporary scaffolds under the layer they are working on and remove the ground one layer at a time. A lift from the gate takes them to layers above or below the ground. Every 4 layers, the station drains water and lava inside the area and seals the edge with cobblestone. The scaffolds disappear when the work ends. Containers, machines, bedrock and protected blocks are left in place. A Mining Upgrade on a guard applies its enchantments, such as Fortune.\n'
     '5. The pit and the surrounding chunks stay loaded while work is running, so it continues when you leave. After a pause, cancel or finish, the chunks are released once the guards have left the pit.\n'
-    '6. The station holds up to 6 modules. With an Antigravity Module, guards skip the scaffolds and dig four layers at a time in flight. A Discard Filter Module throws away cobblestone, dirt and similar blocks instead of storing them. Right-click the module with an item on the cursor to choose what it discards. An Ore Extraction Module leaves the ground in place and pulls only the ores to the surface, using 4 times the time and 10 times the power for each. These three modules only fit an Open-Pit Mining Station.\n'
+    '6. The station holds up to 6 modules. With an Antigravity Module, guards skip the scaffolds and dig four layers at a time in flight. A Discard Filter Module throws away cobblestone, dirt and similar blocks instead of storing them. Right-click with the module in hand, or use the tab on the right of the station screen, to open its settings. Choose a blacklist of items to discard or a whitelist of the only items to keep. An Ore Extraction Module leaves the ground in place and pulls only the ores to the surface, using 4 times the time and 10 times the power for each. These three modules only fit an Open-Pit Mining Station.\n'
     '7. With a Wireless Power Module, guards keep working without returning to charge. Without one, guards leave to recharge below 10 percent and are called back once they reach 50 percent. Each Mining Speed Module makes work 50 percent faster and raises the power per block by 25 percent. These two modules also fit a Construction Station. There, wireless power charges the crew during the job and the speed bonus applies to clearing and dismantling.',
 )

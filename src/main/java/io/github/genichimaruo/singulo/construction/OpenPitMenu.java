@@ -6,6 +6,7 @@ import io.github.genichimaruo.singulo.machine.SyncedInts;
 import io.github.genichimaruo.singulo.registry.SinguloMenus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
@@ -22,7 +23,7 @@ public class OpenPitMenu extends BlockEntityMenu {
     public static final int PROGRESS = 14, MINED = 15, EXCLUDED = 16, LIFT = 17, BLOCK_FE = 18, BLOCK_TICKS = 19, CHUNKS = 20;
     public static final int PROBLEM = 21, PROBLEM_X = 22, PROBLEM_Y = 23, PROBLEM_Z = 24, OUTLINE = 25, FLIGHT = 26, ORES = 27, DISCARDED = 28, DATA = 29;
 
-    public static final int CANCEL = 0, START = 1, PAUSE = 2, RESUME = 3, FEWER_WORKERS = 4, MORE_WORKERS = 5, TOGGLE_OUTLINE = 6;
+    public static final int CANCEL = 0, START = 1, PAUSE = 2, RESUME = 3, FEWER_WORKERS = 4, MORE_WORKERS = 5, TOGGLE_OUTLINE = 6, EDIT_FILTER = 7;
     /** ADJUST + 項目×4 + (大きく変える ? 2 : 0) + (増やす ? 1 : 0)。項目は WIDTH_SETTING からの順。 */
     public static final int ADJUST = 16, SETTINGS = 5, BIG_STEP = 8;
     private static final int PLAYER_END = SLOTS + 36;
@@ -101,6 +102,11 @@ public class OpenPitMenu extends BlockEntityMenu {
             case TOGGLE_OUTLINE -> {
                 be.toggleOutline();
                 yield true;
+            }
+            case EDIT_FILTER -> {
+                boolean installed = player instanceof ServerPlayer && !be.modules().filter().isEmpty();
+                if (installed) DiscardFilterMenu.open((ServerPlayer) player, be);
+                yield installed;
             }
             default -> false;
         };

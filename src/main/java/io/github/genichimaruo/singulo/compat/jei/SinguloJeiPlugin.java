@@ -64,6 +64,32 @@ public class SinguloJeiPlugin implements IModPlugin {
                         return screen.extraAreas();
                     }
                 });
+        // 廃棄フィルターの一覧へ、JEI からアイテムをドラッグして足す
+        registration.addGhostIngredientHandler(io.github.genichimaruo.singulo.client.DiscardFilterScreen.class,
+                new mezz.jei.api.gui.handlers.IGhostIngredientHandler<io.github.genichimaruo.singulo.client.DiscardFilterScreen>() {
+                    @Override
+                    public <I> List<Target<I>> getTargetsTyped(io.github.genichimaruo.singulo.client.DiscardFilterScreen screen,
+                                                               mezz.jei.api.ingredients.ITypedIngredient<I> ingredient, boolean doStart) {
+                        if (ingredient.getItemStack().isEmpty()) {
+                            return List.of();
+                        }
+                        ItemStack stack = ingredient.getItemStack().get();
+                        return List.of(new Target<>() {
+                            @Override
+                            public net.minecraft.client.renderer.Rect2i getArea() {
+                                return screen.listArea();
+                            }
+
+                            @Override
+                            public void accept(I dropped) {
+                                screen.add(stack);
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onComplete() {}
+                });
         // 装置の画面の進捗の矢印をクリックすると、その装置で作れるものを JEI で出す
         registration.addGuiContainerHandler(io.github.genichimaruo.singulo.client.MachineScreen.class,
                 new mezz.jei.api.gui.handlers.IGuiContainerHandler<io.github.genichimaruo.singulo.client.MachineScreen>() {

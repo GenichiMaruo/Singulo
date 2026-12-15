@@ -1,11 +1,13 @@
 package io.github.genichimaruo.singulo.construction;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloTags;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -14,47 +16,105 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 廃棄フィルターモジュールが捨てる物。選び直すまでは、タグ singulo:station_discard の物を捨てる。
+ * 廃棄フィルターモジュールの設定。ブラックリストは一覧の物を捨て、ホワイトリストは一覧の物だけを残す。
+ * 切り替えた途端に意味が逆になって大事な物を捨てないよう、一覧はモードごとに持つ。
  * 入れていたMODを外してもモジュールごと読めなくならないよう、アイテムは名前で覚える。
+ *
+ * @param discarded ブラックリスト。選び直すまでは空で、タグ singulo:station_discard の物を捨てる
+ * @param kept ホワイトリスト。空の間は何も捨てない
  */
-public record DiscardFilter(List<ResourceLocation> items) {
-    public static final int LIMIT = 64;
-    public static final Codec<DiscardFilter> CODEC = ResourceLocation.CODEC.listOf(0, LIMIT).xmap(DiscardFilter::new, DiscardFilter::items);
-    public static final StreamCodec<ByteBuf, DiscardFilter> STREAM_CODEC = ResourceLocation.STREAM_CODEC
-            .apply(ByteBufCodecs.list(LIMIT)).map(DiscardFilter::new, DiscardFilter::items);
+public record DiscardFilter(boolean whitelist, Optional<List<ResourceLocation>> discarded, List<ResourceLocation> kept) {
+    /** 1つの一覧に入る種類。 */
+    public static final int LIMIT = 55;
+    public static final DiscardFilter DEFAULT = new DiscardFilter(false, Optional.empty(), List.of());
+    private static final Codec<List<ResourceLocation>> LIST = ResourceLocation.CODEC.listOf();
+    /** ブラックリストだけを並べていた頃のモジュールも読む。 */
+    public static final Codec<DiscardFilter> CODEC = Codec.withAlternative(RecordCodecBuilder.create(i -> i.group(
+            Codec.BOOL.optionalFieldOf("whitelist", false).forGetter(DiscardFilter::whitelist),
+            LIST.optionalFieldOf("discard").forGetter(DiscardFilter::discarded),
+            LIST.optionalFieldOf("keep", List.of()).forGetter(DiscardFilter::kept)).apply(i, DiscardFilter::new)),
+            LIST, list -> new DiscardFilter(false, Optional.of(list), List.of()));
+    private static final StreamCodec<ByteBuf, List<ResourceLocation>> STREAM_LIST = ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list(LIMIT));
+    public static final StreamCodec<ByteBuf, DiscardFilter> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, DiscardFilter::whitelist,
+            ByteBufCodecs.optional(STREAM_LIST), DiscardFilter::discarded, STREAM_LIST, DiscardFilter::kept, DiscardFilter::new);
 
     public DiscardFilter {
-        items = List.copyOf(items);
+        discarded = discarded.map(DiscardFilter::clip);
+        kept = clip(kept);
+    }
+
+    private static List<ResourceLocation> clip(List<ResourceLocation> items) {
+        return items.stream().distinct().limit(LIMIT).toList();
     }
 
     private static ResourceLocation name(Item item) {
         return BuiltInRegistries.ITEM.getKey(item);
     }
 
-    /** モジュールが捨てる物の一覧。 */
-    static List<ResourceLocation> listed(ItemStack module) {
-        var chosen = module.get(SinguloComponents.DISCARD_FILTER.get());
-        if (chosen != null) return chosen.items;
-        var items = new ArrayList<ResourceLocation>();
-        for (var item : BuiltInRegistries.ITEM.getTagOrEmpty(SinguloTags.STATION_DISCARD)) items.add(name(item.value()));
-        return items;
+    public static DiscardFilter of(ItemStack module) {
+        return module.getOrDefault(SinguloComponents.DISCARD_FILTER.get(), DEFAULT);
     }
 
-    /** 名前やエンチャントなどの情報が付いた物は、一覧にあっても捨てない。 */
-    static boolean matches(ItemStack module, ItemStack stack) {
+    void save(ItemStack module) {
+        if (equals(DEFAULT)) module.remove(SinguloComponents.DISCARD_FILTER.get());
+        else module.set(SinguloComponents.DISCARD_FILTER.get(), this);
+    }
+
+    /** 今のモードの一覧。 */
+    private List<ResourceLocation> listed() {
+        if (whitelist) return kept;
+        return discarded.orElseGet(() -> {
+            var items = new ArrayList<ResourceLocation>();
+            for (var item : BuiltInRegistries.ITEM.getTagOrEmpty(SinguloTags.STATION_DISCARD)) items.add(name(item.value()));
+            return clip(items);
+        });
+    }
+
+    /** 今のモードの一覧のうち、今あるアイテム。 */
+    public List<Item> items() {
+        return listed().stream().flatMap(id -> BuiltInRegistries.ITEM.getOptional(id).stream()).toList();
+    }
+
+    /** 今のモードの一覧を、初めの状態から変えているか。 */
+    public boolean changed() {
+        return whitelist ? !kept.isEmpty() : discarded.isPresent();
+    }
+
+    private DiscardFilter with(List<ResourceLocation> items) {
+        return whitelist ? new DiscardFilter(true, discarded, items) : new DiscardFilter(false, Optional.of(items), kept);
+    }
+
+    DiscardFilter mode(boolean whitelist) {
+        return new DiscardFilter(whitelist, discarded, kept);
+    }
+
+    DiscardFilter reset() {
+        return whitelist ? with(List.of()) : new DiscardFilter(false, Optional.empty(), kept);
+    }
+
+    DiscardFilter clear() {
+        return with(List.of());
+    }
+
+    /** 一覧に足す。もうあるときと、いっぱいのときは変えない。 */
+    DiscardFilter add(Item item) {
+        var items = new ArrayList<>(listed());
+        if (items.size() >= LIMIT || items.contains(name(item))) return this;
+        items.add(name(item));
+        return with(items);
+    }
+
+    DiscardFilter remove(Item item) {
+        var items = new ArrayList<>(listed());
+        return items.remove(name(item)) ? with(items) : this;
+    }
+
+    /** 捨てる物か。名前やエンチャントなどの情報が付いた物は、どちらのモードでも捨てない。 */
+    boolean discards(ItemStack stack) {
         if (stack.isEmpty() || !stack.getComponentsPatch().isEmpty()) return false;
-        var chosen = module.get(SinguloComponents.DISCARD_FILTER.get());
-        return chosen == null ? stack.is(SinguloTags.STATION_DISCARD) : chosen.items.contains(name(stack.getItem()));
-    }
-
-    /** 一覧に足す。もうあれば外す。いっぱいなら変えない。 */
-    static boolean toggle(ItemStack module, Item item) {
-        var items = new ArrayList<>(listed(module));
-        if (!items.remove(name(item))) {
-            if (items.size() >= LIMIT) return false;
-            items.add(name(item));
-        }
-        module.set(SinguloComponents.DISCARD_FILTER.get(), new DiscardFilter(items));
-        return true;
+        var name = name(stack.getItem());
+        if (!whitelist) return discarded.map(items -> items.contains(name)).orElseGet(() -> stack.is(SinguloTags.STATION_DISCARD));
+        // 残す物のMODを外したときに、全部を捨て始めないようにする。
+        return !kept.contains(name) && kept.stream().anyMatch(BuiltInRegistries.ITEM::containsKey);
     }
 }

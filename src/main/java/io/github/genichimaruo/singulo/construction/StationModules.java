@@ -37,16 +37,12 @@ public final class StationModules extends ItemStackHandler {
         deserializeNBT(registries, items);
     }
 
-    /** 画面の枠。モジュール自体の設定（捨てる物の一覧）が変わったときも保存する。 */
     SlotItemHandler slot(int index, int x, int y) {
-        return new SlotItemHandler(this, index, x + index % COLUMNS * 18, y + index / COLUMNS * 18) {
-            @Override
-            public void setChanged() {
-                super.setChanged();
-                changed.run();
-            }
-        };
+        return new SlotItemHandler(this, index, x + index % COLUMNS * 18, y + index / COLUMNS * 18);
     }
+
+    /** 積んだままのモジュールの設定を書き換えた。 */
+    void edited() { changed.run(); }
 
     static int speedBonus() {
         return Math.clamp(PackBalance.value(ServerConfig.MINING_SPEED_MODULE_PERCENT), 0, 1000);
@@ -86,13 +82,18 @@ public final class StationModules extends ItemStackHandler {
     /** 鉱石だけを抜き取るか。 */
     public boolean oresOnly() { return count(Kind.ORE_EXTRACTION) > 0; }
 
+    /** 積んである廃棄フィルター（なければ空）。 */
+    ItemStack filter() {
+        for (int i = 0; i < getSlots(); i++) {
+            if (getStackInSlot(i).getItem() instanceof StationModuleItem m && m.kind == Kind.DISCARD_FILTER) return getStackInSlot(i);
+        }
+        return ItemStack.EMPTY;
+    }
+
     /** 廃棄フィルターが捨てる物か。 */
     boolean discards(ItemStack stack) {
-        for (int i = 0; i < getSlots(); i++) {
-            var module = getStackInSlot(i);
-            if (module.getItem() instanceof StationModuleItem m && m.kind == Kind.DISCARD_FILTER) return DiscardFilter.matches(module, stack);
-        }
-        return false;
+        var module = filter();
+        return !module.isEmpty() && DiscardFilter.of(module).discards(stack);
     }
 
     /** 採掘・撤去が1 tick に進む量（%）。1ブロックは、作業時間×100 で終わる。端数を次へ繰り越すので、何個目でも効く。 */

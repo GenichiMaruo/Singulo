@@ -353,6 +353,7 @@ public final class SinguloClient {
         event.register(SinguloMenus.GRAVITY_LIFT.get(), GravityLiftScreen::new);
         event.register(SinguloMenus.CONSTRUCTION_STATION.get(), ConstructionScreen::new);
         event.register(SinguloMenus.OPEN_PIT_STATION.get(), OpenPitScreen::new);
+        event.register(SinguloMenus.DISCARD_FILTER.get(), DiscardFilterScreen::new);
         event.register(SinguloMenus.CONSTRUCTION_SCANNER.get(), ConstructionScannerScreen::new);
         event.register(SinguloMenus.GENERATOR_SLOTS.get(), GeneratorSlotsScreen::new);
         event.register(SinguloMenus.CATALYST_DEVICE.get(), CatalystDeviceScreen::new);

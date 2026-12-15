@@ -5,6 +5,8 @@ import io.github.genichimaruo.singulo.construction.OpenPitPlan;
 import io.github.genichimaruo.singulo.construction.OpenPitStationBlock;
 import io.github.genichimaruo.singulo.construction.OpenPitStationBlockEntity;
 import io.github.genichimaruo.singulo.construction.OpenPitStationBlockEntity.Status;
+import io.github.genichimaruo.singulo.construction.StationModuleItem;
+import io.github.genichimaruo.singulo.machine.GuiFrame;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -12,6 +14,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 /** 露天採掘ステーション。左で形を決め、右の断面図で確かめて着工する。 */
 public class OpenPitScreen extends FramedScreen<OpenPitMenu> {
@@ -56,6 +60,28 @@ public class OpenPitScreen extends FramedScreen<OpenPitMenu> {
             default -> GuiSkin.WARN;
         };
     }
+
+    /** 廃棄フィルターを積んでいる間だけ、設定画面へのタブを出す。 */
+    private ItemStack filter() {
+        for (var slot : menu.slots.subList(menu.firstModule(), menu.slots.size())) if (isFilter(slot)) return slot.getItem();
+        return ItemStack.EMPTY;
+    }
+
+    private static boolean isFilter(Slot slot) {
+        return slot.getItem().getItem() instanceof StationModuleItem module && module.kind == StationModuleItem.Kind.DISCARD_FILTER;
+    }
+
+    @Override
+    protected boolean railUsed(int row) { return row == GuiFrame.RAIL_SETTINGS && !filter().isEmpty(); }
+
+    @Override
+    protected void drawRail(GuiGraphics g, int row, int x, int y, boolean hover) { g.renderItem(filter(), x, y); }
+
+    @Override
+    protected Component railTooltip(int row) { return Component.translatable("gui.singulo.discard_filter.open"); }
+
+    @Override
+    protected boolean clickRail(int row, int button) { return button == 0 && press(OpenPitMenu.EDIT_FILTER); }
 
     private int primary() {
         return !running() ? OpenPitMenu.START : phase() == Status.PAUSED ? OpenPitMenu.RESUME : OpenPitMenu.PAUSE;
@@ -263,6 +289,11 @@ public class OpenPitScreen extends FramedScreen<OpenPitMenu> {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        if (button == 1 && menu.getCarried().isEmpty()) {
+            for (var slot : menu.slots.subList(menu.firstModule(), menu.slots.size())) {
+                if (isFilter(slot) && isHovering(slot.x, slot.y, 16, 16, mx, my)) return press(OpenPitMenu.EDIT_FILTER);
+            }
+        }
         if (button == 0) {
             for (int row = 0; row < ROWS.length; row++) {
                 int y = ROW_Y + row * ROW_PITCH;

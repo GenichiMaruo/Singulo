@@ -221,6 +221,12 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
                 && server.mayInteract(p, worldPosition) && !ShieldTowerBlockEntity.locked(server, worldPosition, p);
     }
 
+    /** 画面から操作できる所にいるか。 */
+    boolean reachable(Player p) {
+        return !isRemoved() && p.level() == level && level.getBlockEntity(worldPosition) == this
+                && p.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(worldPosition)) <= 64 && allowed(p);
+    }
+
     // ------------------------------------------------------------------ 操作
 
     private int maxDepth() {
@@ -966,6 +972,11 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             discarded += stack.getCount();
             return;
         }
+        keep(stack);
+    }
+
+    /** もう回収した物を出力枠へ戻す。後からフィルターを変えても、これは捨てない。 */
+    private void keep(ItemStack stack) {
         var rest = ItemHandlerHelper.insertItemStacked(inventory, stack.copy(), false);
         if (!rest.isEmpty()) pending.add(rest);
     }
@@ -976,7 +987,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         if (!pending.isEmpty()) {
             var waiting = List.copyOf(pending);
             pending.clear();
-            waiting.forEach(this::store);
+            waiting.forEach(this::keep);
             setChanged();
         }
         var storage = new ConstructionStorage(server, worldPosition, owner);
@@ -992,7 +1003,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
                 return;
             }
             boolean unchanged = rest.getCount() == taken.getCount(), wasFull = full;
-            store(rest);
+            keep(rest);
             if (unchanged) full = wasFull;
         }
     }

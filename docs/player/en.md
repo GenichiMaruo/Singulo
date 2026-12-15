@@ -166,7 +166,7 @@ Open-Pit Mining Stations and Construction Stations hold up to 6 **modules**. An 
 Three modules only fit an Open-Pit Mining Station, one of each:
 
 - **Antigravity Module**: guards dig four layers at a time in flight, without scaffolds. It needs heavy stage 4 materials.
-- **Discard Filter Module**: throws away cobblestone, dirt and similar blocks instead of storing them. Right-click the module with an item on the cursor to choose what it discards.
+- **Discard Filter Module**: throws away cobblestone, dirt and similar blocks instead of storing them. Right-click with it in hand, or use the tab on the right of the station screen, to open its settings. Switch between a **blacklist** of items to discard and a **whitelist** of the only items to keep.
 - **Ore Extraction Module**: leaves the ground in place and pulls only the ores to the surface. Each ore takes 4 times the time and 10 times the power, and the gap is filled with the surrounding stone.
 
 ## Exploring ruins

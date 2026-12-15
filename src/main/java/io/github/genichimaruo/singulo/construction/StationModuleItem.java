@@ -2,16 +2,15 @@ package io.github.genichimaruo.singulo.construction;
 
 import java.util.List;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickAction;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 
 /** 建設ステーションと露天採掘ステーションに積むモジュール。 */
 public class StationModuleItem extends Item {
@@ -48,13 +47,13 @@ public class StationModuleItem extends Item {
         this.kind = kind;
     }
 
-    /** 廃棄フィルターに、カーソルで持った物を右クリックで重ねると、捨てる物の一覧に足したり外したりする。持った物は減らない。 */
+    /** 廃棄フィルターは、手に持って右クリックすると設定画面が開く。 */
     @Override
-    public boolean overrideOtherStackedOnMe(ItemStack stack, ItemStack held, Slot slot, ClickAction action, Player player, SlotAccess access) {
-        if (kind != Kind.DISCARD_FILTER || action != ClickAction.SECONDARY || held.isEmpty() || held.getItem() instanceof StationModuleItem
-                || !slot.allowModification(player)) return false;
-        if (DiscardFilter.toggle(stack, held.getItem())) player.playSound(SoundEvents.BUNDLE_INSERT, 0.8F, 1);
-        return true;
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        var stack = player.getItemInHand(hand);
+        if (kind != Kind.DISCARD_FILTER) return InteractionResultHolder.pass(stack);
+        if (player instanceof ServerPlayer sp) DiscardFilterMenu.open(sp, hand);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
     @Override
@@ -72,9 +71,10 @@ public class StationModuleItem extends Item {
 
     private static void discarded(ItemStack stack, List<Component> tooltip) {
         tooltip.add(Component.translatable("tooltip.singulo.discard_filter_module.edit").withStyle(ChatFormatting.GRAY));
-        var names = DiscardFilter.listed(stack).stream().flatMap(id -> BuiltInRegistries.ITEM.getOptional(id).stream())
-                .map(Item::getDescription).toList();
-        if (names.isEmpty()) tooltip.add(Component.translatable("tooltip.singulo.discard_filter_module.empty").withStyle(ChatFormatting.DARK_AQUA));
+        var filter = DiscardFilter.of(stack);
+        var names = filter.items().stream().map(Item::getDescription).toList();
+        tooltip.add(Component.translatable("tooltip.singulo.discard_filter_module." + (names.isEmpty() ? "empty" : filter.whitelist() ? "whitelist" : "blacklist"))
+                .withStyle(ChatFormatting.DARK_AQUA));
         int shown = Math.min(names.size(), NAMES_PER_LINE * LINES);
         for (int i = 0; i < shown; i += NAMES_PER_LINE) {
             var line = Component.literal("· ");

@@ -3032,8 +3032,8 @@
     "translation": "右鍵即可隨時隨地打開專屬的 27 格收納空間。死亡後內容也不會消失。"
   },
   "desc.singulo.discard_filter_module": {
-    "source": "Fit one in an Open-Pit Mining Station. Cobblestone, dirt, deepslate and similar blocks vanish as they are mined. Right-click the module with an item on the cursor to choose what it discards.",
-    "translation": "在露天採礦站中安裝一個。鵝卵石、泥土、深板岩等方塊一經採出便會消失。用游標拿著物品右鍵點擊模組，即可選擇要丟棄的物品。"
+    "source": "Fit one in an Open-Pit Mining Station. Cobblestone, dirt, deepslate and similar blocks vanish as they are mined. Right-click with it in hand to set a blacklist of items to discard or a whitelist of items to keep.",
+    "translation": "在露天採礦站中安裝一個。鵝卵石、泥土、深板岩等方塊一經採出便會消失。手持右鍵開啟設定，可選擇丟棄列出物品的黑名單，或只保留列出物品的白名單。"
   },
   "desc.singulo.dormant_singularity_seed": {
     "source": "Guarded by the Horizon Warden. Awaken it in the encapsulator.",
@@ -6942,6 +6942,70 @@
   "gui.singulo.device.usage": {
     "source": "Uses %s FE/t",
     "translation": "消耗 %s FE/t"
+  },
+  "gui.singulo.discard_filter.add_hint": {
+    "source": "Click with an item to add it (not used up)",
+    "translation": "拿著物品點擊即可加入（不消耗）"
+  },
+  "gui.singulo.discard_filter.back": {
+    "source": "Back to the station",
+    "translation": "返回採礦站畫面"
+  },
+  "gui.singulo.discard_filter.blacklist": {
+    "source": "Blacklist",
+    "translation": "黑名單"
+  },
+  "gui.singulo.discard_filter.blacklist_empty": {
+    "source": "Nothing is discarded",
+    "translation": "不丟棄任何物品"
+  },
+  "gui.singulo.discard_filter.blacklist_hint": {
+    "source": "Discards the listed items",
+    "translation": "丟棄清單中的物品"
+  },
+  "gui.singulo.discard_filter.clear": {
+    "source": "Clear",
+    "translation": "清空"
+  },
+  "gui.singulo.discard_filter.clear_hint": {
+    "source": "Empties the list",
+    "translation": "清空清單"
+  },
+  "gui.singulo.discard_filter.confirm": {
+    "source": "Press again to confirm",
+    "translation": "再按一次以確認"
+  },
+  "gui.singulo.discard_filter.open": {
+    "source": "Discard filter settings",
+    "translation": "廢棄過濾設定"
+  },
+  "gui.singulo.discard_filter.remove_hint": {
+    "source": "Click to remove it from the list",
+    "translation": "點擊可從清單移除"
+  },
+  "gui.singulo.discard_filter.reset": {
+    "source": "Default",
+    "translation": "預設"
+  },
+  "gui.singulo.discard_filter.reset_hint": {
+    "source": "Restores the starting list of cobblestone, dirt and similar blocks",
+    "translation": "還原為鵝卵石、泥土等初始清單"
+  },
+  "gui.singulo.discard_filter.shift_hint": {
+    "source": "Shift-click your inventory to add from it",
+    "translation": "按住 Shift 點擊背包中的物品也可加入"
+  },
+  "gui.singulo.discard_filter.whitelist": {
+    "source": "Whitelist",
+    "translation": "白名單"
+  },
+  "gui.singulo.discard_filter.whitelist_empty": {
+    "source": "Discards nothing while empty",
+    "translation": "清單為空時不丟棄"
+  },
+  "gui.singulo.discard_filter.whitelist_hint": {
+    "source": "Keeps only the listed items and discards the rest. Nothing is discarded while the list is empty.",
+    "translation": "只保留清單中的物品，其餘全部丟棄。清單為空時不丟棄任何物品。"
   },
   "gui.singulo.drone_port.arrived": {
     "source": "Arrived crates unpack into the cargo slots on the right.",
@@ -11220,8 +11284,8 @@
     "translation": "因干擾而停止時"
   },
   "guide.singulo.androids.open_pit.body": {
-    "source": "1. Craft an Open-Pit Mining Station at a Precision Assembler and place it on level ground facing you. Guards use the first block behind it as their gate. The pit starts at the second block. Keep the air above the gate clear.\n2. Set the width, length, depth, step and shift on the screen. The default limit is 80×80 blocks, the size of 5×5 chunks. The amber frame in the world marks the area and the diagram shows a cross-section. All terrain and builds inside the frame are removed, including hills and trees up to 32 blocks above the floor.\nStep sets how far the walls move inward every 4 layers. Use 0 for vertical walls. In a narrow pit, stepped walls can meet before the chosen depth.\n3. Supply power, place storage next to the station and press Start. Your guards within 16 blocks on each axis join in if work is enabled. Each block costs 100 FE by default. Mined blocks go to adjacent storage first, then to the output slots. If both are full, guards wait for space.\n4. Guards lay temporary scaffolds under the layer they are working on and remove the ground one layer at a time. A lift from the gate takes them to layers above or below the ground. Every 4 layers, the station drains water and lava inside the area and seals the edge with cobblestone. The scaffolds disappear when the work ends. Containers, machines, bedrock and protected blocks are left in place. A Mining Upgrade on a guard applies its enchantments, such as Fortune.\n5. The pit and the surrounding chunks stay loaded while work is running, so it continues when you leave. After a pause, cancel or finish, the chunks are released once the guards have left the pit.\n6. The station holds up to 6 modules. With an Antigravity Module, guards skip the scaffolds and dig four layers at a time in flight. A Discard Filter Module throws away cobblestone, dirt and similar blocks instead of storing them. Right-click the module with an item on the cursor to choose what it discards. An Ore Extraction Module leaves the ground in place and pulls only the ores to the surface, using 4 times the time and 10 times the power for each. These three modules only fit an Open-Pit Mining Station.\n7. With a Wireless Power Module, guards keep working without returning to charge. Without one, guards leave to recharge below 10 percent and are called back once they reach 50 percent. Each Mining Speed Module makes work 50 percent faster and raises the power per block by 25 percent. These two modules also fit a Construction Station. There, wireless power charges the crew during the job and the speed bonus applies to clearing and dismantling.",
-    "translation": "1. 在精密組裝台製作露天採礦站，正面朝向自己放在平坦處。背後的第一格是護衛的出入口，礦坑從第二格開始。請保持出入口上方暢通。\n2. 在介面中設定寬度、長度、深度、台階和偏移。預設上限為 80×80 格（5×5 區塊大小）。地面上的琥珀色光框表示範圍，圖示為剖面。框內的地形和建築都會被移除，包括高出地面 32 格以內的山丘和樹木。\n台階是每下挖 4 層坑壁向內收縮的寬度。設為 0 則坑壁垂直。範圍較窄時，坑壁可能在到達設定深度前閉合。\n3. 供電並在站點旁放置儲物方塊，然後按下開始。各軸方向 16 格內已允許作業的己方護衛會前來。預設每個方塊消耗 100 FE。採得的方塊先存入相鄰的儲物方塊，再進入輸出欄。兩者都滿時，護衛會等待空位。\n4. 護衛會在作業層下方鋪設臨時鷹架，由上往下逐層開採。高於或低於地面的作業層由出入口的升降通道往返。每 4 層會排乾範圍內的水和熔岩，並用鵝卵石封住邊緣。作業結束後鷹架消失。儲物方塊、機器、基岩和受保護的方塊會保留。給護衛裝上採掘升級後，幸運等附魔會生效。\n5. 作業期間礦坑和周圍的區塊保持載入，離開後也會繼續。暫停、取消或完成後，待護衛離開礦坑便停止載入。\n6. 最多可安裝 6 個模組。裝有反重力模組時，護衛不用鷹架，浮空每次開採 4 層。廢棄過濾模組會丟棄鵝卵石、泥土等，不存入儲物方塊。用游標拿著物品右鍵點擊模組，即可選擇要丟棄的物品。礦石提取模組不挖開地面，只把範圍內的礦石取到地表，每個礦石耗時 4 倍、耗電 10 倍。這三種模組僅用於露天採礦站。\n7. 裝有無線供電模組時，護衛無需返回充電即可持續作業。沒有時，電量低於百分之 10 的護衛會離開充電，達到百分之 50 後再被召回。每個採掘速度強化模組使作業加快百分之 50，每個方塊的耗電增加百分之 25。這兩種模組也可裝入建造站。在建造站中，無線供電會為作業中的護衛充電，速度加成適用於整地和拆解。"
+    "source": "1. Craft an Open-Pit Mining Station at a Precision Assembler and place it on level ground facing you. Guards use the first block behind it as their gate. The pit starts at the second block. Keep the air above the gate clear.\n2. Set the width, length, depth, step and shift on the screen. The default limit is 80×80 blocks, the size of 5×5 chunks. The amber frame in the world marks the area and the diagram shows a cross-section. All terrain and builds inside the frame are removed, including hills and trees up to 32 blocks above the floor.\nStep sets how far the walls move inward every 4 layers. Use 0 for vertical walls. In a narrow pit, stepped walls can meet before the chosen depth.\n3. Supply power, place storage next to the station and press Start. Your guards within 16 blocks on each axis join in if work is enabled. Each block costs 100 FE by default. Mined blocks go to adjacent storage first, then to the output slots. If both are full, guards wait for space.\n4. Guards lay temporary scaffolds under the layer they are working on and remove the ground one layer at a time. A lift from the gate takes them to layers above or below the ground. Every 4 layers, the station drains water and lava inside the area and seals the edge with cobblestone. The scaffolds disappear when the work ends. Containers, machines, bedrock and protected blocks are left in place. A Mining Upgrade on a guard applies its enchantments, such as Fortune.\n5. The pit and the surrounding chunks stay loaded while work is running, so it continues when you leave. After a pause, cancel or finish, the chunks are released once the guards have left the pit.\n6. The station holds up to 6 modules. With an Antigravity Module, guards skip the scaffolds and dig four layers at a time in flight. A Discard Filter Module throws away cobblestone, dirt and similar blocks instead of storing them. Right-click with the module in hand, or use the tab on the right of the station screen, to open its settings. Choose a blacklist of items to discard or a whitelist of the only items to keep. An Ore Extraction Module leaves the ground in place and pulls only the ores to the surface, using 4 times the time and 10 times the power for each. These three modules only fit an Open-Pit Mining Station.\n7. With a Wireless Power Module, guards keep working without returning to charge. Without one, guards leave to recharge below 10 percent and are called back once they reach 50 percent. Each Mining Speed Module makes work 50 percent faster and raises the power per block by 25 percent. These two modules also fit a Construction Station. There, wireless power charges the crew during the job and the speed bonus applies to clearing and dismantling.",
+    "translation": "1. 在精密組裝台製作露天採礦站，正面朝向自己放在平坦處。背後的第一格是護衛的出入口，礦坑從第二格開始。請保持出入口上方暢通。\n2. 在介面中設定寬度、長度、深度、台階和偏移。預設上限為 80×80 格（5×5 區塊大小）。地面上的琥珀色光框表示範圍，圖示為剖面。框內的地形和建築都會被移除，包括高出地面 32 格以內的山丘和樹木。\n台階是每下挖 4 層坑壁向內收縮的寬度。設為 0 則坑壁垂直。範圍較窄時，坑壁可能在到達設定深度前閉合。\n3. 供電並在站點旁放置儲物方塊，然後按下開始。各軸方向 16 格內已允許作業的己方護衛會前來。預設每個方塊消耗 100 FE。採得的方塊先存入相鄰的儲物方塊，再進入輸出欄。兩者都滿時，護衛會等待空位。\n4. 護衛會在作業層下方鋪設臨時鷹架，由上往下逐層開採。高於或低於地面的作業層由出入口的升降通道往返。每 4 層會排乾範圍內的水和熔岩，並用鵝卵石封住邊緣。作業結束後鷹架消失。儲物方塊、機器、基岩和受保護的方塊會保留。給護衛裝上採掘升級後，幸運等附魔會生效。\n5. 作業期間礦坑和周圍的區塊保持載入，離開後也會繼續。暫停、取消或完成後，待護衛離開礦坑便停止載入。\n6. 最多可安裝 6 個模組。裝有反重力模組時，護衛不用鷹架，浮空每次開採 4 層。廢棄過濾模組會丟棄鵝卵石、泥土等，不存入儲物方塊。手持右鍵，或點擊採礦站畫面右側的分頁，即可開啟設定，選擇丟棄列出物品的黑名單，或只保留列出物品的白名單。礦石提取模組不挖開地面，只把範圍內的礦石取到地表，每個礦石耗時 4 倍、耗電 10 倍。這三種模組僅用於露天採礦站。\n7. 裝有無線供電模組時，護衛無需返回充電即可持續作業。沒有時，電量低於百分之 10 的護衛會離開充電，達到百分之 50 後再被召回。每個採掘速度強化模組使作業加快百分之 50，每個方塊的耗電增加百分之 25。這兩種模組也可裝入建造站。在建造站中，無線供電會為作業中的護衛充電，速度加成適用於整地和拆解。"
   },
   "guide.singulo.androids.open_pit.title": {
     "source": "Open-pit mining with androids",
@@ -19680,16 +19744,24 @@
     "translation": "預設設定下：%s"
   },
   "tooltip.singulo.discard_filter_module": {
-    "source": "Throws away listed items instead of storing them",
-    "translation": "丟棄清單中的物品，不存入儲物方塊"
+    "source": "Throws away unwanted items instead of storing them",
+    "translation": "將採得的多餘物品直接丟棄，不存入儲物方塊"
+  },
+  "tooltip.singulo.discard_filter_module.blacklist": {
+    "source": "Blacklist: discards these items",
+    "translation": "黑名單：丟棄以下物品"
   },
   "tooltip.singulo.discard_filter_module.edit": {
-    "source": "Right-click this with an item on the cursor to add or remove it",
-    "translation": "用游標拿著物品右鍵點擊，可加入或移出清單"
+    "source": "Right-click with it in hand to open its settings",
+    "translation": "手持右鍵開啟設定"
   },
   "tooltip.singulo.discard_filter_module.empty": {
     "source": "Nothing is discarded",
     "translation": "不丟棄任何物品"
+  },
+  "tooltip.singulo.discard_filter_module.whitelist": {
+    "source": "Whitelist: keeps only these items",
+    "translation": "白名單：只保留以下物品"
   },
   "tooltip.singulo.drain_module": {
     "source": "Weapon module: heals a tenth of the damage dealt",

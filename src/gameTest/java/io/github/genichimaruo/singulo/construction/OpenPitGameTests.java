@@ -564,7 +564,7 @@ public final class OpenPitGameTests {
         }).thenSucceed();
     }
 
-    /** 既定の一覧と、選び直した一覧。名前の付いた物は捨てない。 */
+    /** 初めの一覧。名前の付いた物は捨てない。 */
     @GameTest(template = "huge", batch = "open_pit_discard", timeoutTicks = 3000, skyAccess = true)
     public static void discardFilterThrowsAwayOnlyListedItems(GameTestHelper h) {
         var site = site(h, 2, 2, 0, Kind.DISCARD_FILTER);
@@ -583,26 +583,128 @@ public final class OpenPitGameTests {
             h.assertTrue(be.mined() == 128 && be.discarded() == 126 && stored(be, Items.COBBLESTONE) == 0 && stored(be, Items.DIRT) == 0
                     && stored(be, Items.DIAMOND) == 1 && stored(be, Items.OAK_LOG) == 1, "Wrong discards " + be.discarded() + " " + site.state());
             noDrops(h);
-            // 画面で、カーソルの物を右クリックで重ねると一覧が変わる。カーソルの物は減らない。
-            var player = TestScope.player(h);
-            be.setOwner(player.getUUID());
-            player.setPos(Vec3.atBottomCenterOf(h.absolutePos(STATION.north())));
-            var menu = be.createMenu(1, player.getInventory(), player);
-            int slot = OpenPitStationBlockEntity.SLOTS + 36;
-            for (var item : List.of(Items.COBBLESTONE, Items.DIAMOND)) {
-                menu.setCarried(new ItemStack(item, 3));
-                menu.clicked(slot, 1, net.minecraft.world.inventory.ClickType.PICKUP, player);
-                h.assertTrue(menu.getCarried().is(item) && menu.getCarried().getCount() == 3, "Editing the list used up the item");
-            }
-            menu.setCarried(ItemStack.EMPTY);
-            h.assertTrue(!be.modules().discards(new ItemStack(Items.COBBLESTONE)) && be.modules().discards(new ItemStack(Items.DIAMOND))
-                    && be.modules().discards(new ItemStack(Items.DIRT)), "The list did not change");
-            var registries = h.getLevel().registryAccess();
-            var copy = new OpenPitStationBlockEntity(be.getBlockPos(), be.getBlockState());
-            copy.loadWithComponents(be.saveWithoutMetadata(registries), registries);
-            h.assertTrue(copy.modules().discards(new ItemStack(Items.DIAMOND)) && !copy.modules().discards(new ItemStack(Items.COBBLESTONE)),
-                    "Reload reset the list");
         }).thenSucceed();
+    }
+
+    /** ホワイトリストは一覧の物だけを残す。出力枠にもうある物は、後から一覧に合わなくても捨てない。 */
+    @GameTest(template = "huge", batch = "open_pit_whitelist", timeoutTicks = 3000, skyAccess = true)
+    public static void whitelistKeepsOnlyListedItemsAndLeavesStoredOnesAlone(GameTestHelper h) {
+        var site = site(h, 2, 1, 0, Kind.DISCARD_FILTER);
+        var be = site.be;
+        h.setBlock(new BlockPos(6, 5, 6), Blocks.DIAMOND_ORE);
+        h.setBlock(new BlockPos(8, 5, 8), Blocks.IRON_ORE);
+        be.inventory().setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 5));
+        DiscardFilter.DEFAULT.mode(true).add(Items.DIAMOND).save(be.modules().filter());
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
+            h.assertTrue(be.mined() == 64 && be.discarded() == 63 && stored(be, Items.DIAMOND) == 1 && stored(be, Items.RAW_IRON) == 0
+                    && stored(be, Items.COBBLESTONE) == 0 && stored(be, Items.IRON_INGOT) == 5, "Wrong whitelist " + be.discarded() + " " + site.state());
+            noDrops(h);
+        }).thenSucceed();
+    }
+
+    /** 一覧はモードごとに別々で、空のホワイトリストと、MODを外して中身が読めないホワイトリストは何も捨てない。 */
+    @GameTest(template = "huge")
+    public static void discardFilterKeepsSeparateListsAndNeverDiscardsForAnEmptyWhitelist(GameTestHelper h) {
+        ItemStack cobble = new ItemStack(Items.COBBLESTONE), diamond = new ItemStack(Items.DIAMOND), dirt = new ItemStack(Items.DIRT);
+        var white = DiscardFilter.DEFAULT.mode(true);
+        h.assertTrue(DiscardFilter.DEFAULT.discards(cobble) && !white.discards(cobble) && !white.discards(diamond), "An empty whitelist discarded something");
+        var both = white.add(Items.DIAMOND).mode(false).remove(Items.COBBLESTONE);
+        h.assertTrue(!both.discards(cobble) && !both.discards(diamond) && both.discards(dirt), "Wrong blacklist");
+        h.assertTrue(both.mode(true).discards(dirt) && !both.mode(true).discards(diamond) && both.mode(true).items().equals(List.of(Items.DIAMOND)), "Wrong whitelist");
+        h.assertTrue(both.reset().discards(cobble) && both.reset().mode(true).discards(dirt) && both.clear().items().isEmpty() && !both.clear().discards(dirt),
+                "Reset or clear touched the wrong list");
+        var gone = new DiscardFilter(true, java.util.Optional.empty(), List.of(net.minecraft.resources.ResourceLocation.parse("removed_mod:gem")));
+        h.assertTrue(!gone.discards(dirt) && gone.add(Items.DIAMOND).discards(dirt) && gone.add(Items.DIAMOND).kept().size() == 2, "An unreadable whitelist discarded items");
+        var full = white;
+        for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) if (item != Items.AIR) full = full.add(item);
+        h.assertTrue(full.items().size() == DiscardFilter.LIMIT, "The list passed its limit");
+        // 一覧だけを並べていた頃のデータは、ブラックリストとして読む。
+        var ops = net.minecraft.nbt.NbtOps.INSTANCE;
+        var old = new net.minecraft.nbt.ListTag();
+        old.add(net.minecraft.nbt.StringTag.valueOf("minecraft:diamond"));
+        h.assertTrue(DiscardFilter.CODEC.parse(ops, old).getOrThrow().equals(new DiscardFilter(false, java.util.Optional.of(List.of(
+                net.minecraft.resources.ResourceLocation.parse("minecraft:diamond"))), List.of())), "Could not read the old list");
+        for (var filter : List.of(DiscardFilter.DEFAULT, both, both.mode(true), full)) {
+            h.assertTrue(DiscardFilter.CODEC.parse(ops, DiscardFilter.CODEC.encodeStart(ops, filter).getOrThrow()).getOrThrow().equals(filter), "Reload changed " + filter);
+            var buf = io.netty.buffer.Unpooled.buffer();
+            DiscardFilter.STREAM_CODEC.encode(buf, filter);
+            h.assertTrue(DiscardFilter.STREAM_CODEC.decode(buf).equals(filter), "Sync changed " + filter);
+            buf.release();
+        }
+        h.succeed();
+    }
+
+    /** 設定画面。見本を足しても外しても持ち物は増減せず、ステーションの画面と行き来できる。 */
+    @GameTest(template = "huge")
+    public static void discardFilterScreenEditsTheInstalledModuleWithoutUsingItems(GameTestHelper h) {
+        var pickup = net.minecraft.world.inventory.ClickType.PICKUP;
+        var player = TestScope.player(h);
+        var pos = new BlockPos(7, 1, 3);
+        h.setBlock(pos, SinguloBlocks.OPEN_PIT_STATION.get());
+        OpenPitStationBlockEntity be = h.getBlockEntity(pos);
+        be.setOwner(player.getUUID());
+        player.setPos(Vec3.atBottomCenterOf(h.absolutePos(pos.north())));
+        h.assertFalse(be.createMenu(1, player.getInventory(), player).clickMenuButton(player, OpenPitMenu.EDIT_FILTER), "Opened the settings without a module");
+        be.modules().setStackInSlot(2, module(Kind.DISCARD_FILTER));
+        var menu = DiscardFilterMenu.installed(2, player.getInventory(), be);
+        h.assertTrue(menu.fromStation() && menu.stillValid(player), "The settings did not open");
+        int listed = menu.listed();
+        h.assertTrue(listed > 0 && !menu.whitelist() && !menu.changed(), "Wrong starting list");
+        menu.setCarried(new ItemStack(Items.DIAMOND, 3));
+        for (int i = 0; i < 2; i++) menu.clicked(DiscardFilter.LIMIT - 1, 0, pickup, player);
+        h.assertTrue(menu.getCarried().is(Items.DIAMOND) && menu.getCarried().getCount() == 3 && menu.listed() == listed + 1
+                && menu.changed() && be.modules().discards(new ItemStack(Items.DIAMOND)), "Adding a sample went wrong");
+        menu.setCarried(ItemStack.EMPTY);
+        menu.clicked(listed, 0, pickup, player);
+        h.assertTrue(menu.getCarried().isEmpty() && menu.listed() == listed && !be.modules().discards(new ItemStack(Items.DIAMOND)), "Removing a sample went wrong");
+        // ホワイトリストは空から始まる。持ち物の Shift+クリックと JEI からの追加。
+        h.assertTrue(menu.clickMenuButton(player, DiscardFilterMenu.WHITELIST) && menu.whitelist() && menu.listed() == 0, "The whitelist did not start empty");
+        player.getInventory().setItem(9, new ItemStack(Items.EMERALD, 7));
+        menu.clicked(DiscardFilter.LIMIT, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, player);
+        h.assertTrue(menu.clickMenuButton(player, DiscardFilterMenu.ADD + net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(Items.DIAMOND))
+                && !menu.clickMenuButton(player, DiscardFilterMenu.ADD), "Wrong result for adding by number");
+        h.assertTrue(player.getInventory().getItem(9).getCount() == 7 && menu.listed() == 2 && !be.modules().discards(new ItemStack(Items.EMERALD))
+                && !be.modules().discards(new ItemStack(Items.DIAMOND)) && be.modules().discards(new ItemStack(Items.DIRT)), "Wrong whitelist");
+        var registries = h.getLevel().registryAccess();
+        var copy = new OpenPitStationBlockEntity(be.getBlockPos(), be.getBlockState());
+        copy.loadWithComponents(be.saveWithoutMetadata(registries), registries);
+        h.assertTrue(DiscardFilter.of(copy.modules().filter()).equals(DiscardFilter.of(be.modules().filter())) && copy.modules().discards(new ItemStack(Items.DIRT)), "Reload reset the list");
+        h.assertTrue(menu.clickMenuButton(player, DiscardFilterMenu.CLEAR) && menu.listed() == 0 && menu.clickMenuButton(player, DiscardFilterMenu.BLACKLIST)
+                && menu.clickMenuButton(player, DiscardFilterMenu.RESET) && menu.listed() == listed && !menu.changed(), "Clear or reset went wrong");
+        var stranger = TestScope.player(h);
+        stranger.setPos(player.position());
+        h.assertFalse(DiscardFilterMenu.installed(3, stranger.getInventory(), be).stillValid(stranger), "A stranger could change the filter");
+        // 開いている間にモジュールを抜かれたら、何も変えずに閉じる。
+        be.modules().setStackInSlot(2, ItemStack.EMPTY);
+        h.assertTrue(!menu.stillValid(player) && !menu.clickMenuButton(player, DiscardFilterMenu.WHITELIST), "Edited a removed module");
+        h.succeed();
+    }
+
+    /** 手に持ったモジュールを開くと、その枠だけ動かせない。 */
+    @GameTest(template = "huge")
+    public static void heldDiscardFilterStaysInHandWhileItsScreenIsOpen(GameTestHelper h) {
+        var player = TestScope.player(h);
+        var inventory = player.getInventory();
+        inventory.selected = 3;
+        var held = module(Kind.DISCARD_FILTER);
+        inventory.setItem(3, held);
+        inventory.setItem(4, new ItemStack(Items.DIRT, 2));
+        var menu = DiscardFilterMenu.held(1, inventory, net.minecraft.world.InteractionHand.MAIN_HAND);
+        h.assertTrue(!menu.fromStation() && menu.stillValid(player), "The held module did not open");
+        int hotbar = DiscardFilter.LIMIT + 27;
+        menu.clicked(hotbar + 3, 0, net.minecraft.world.inventory.ClickType.PICKUP, player);
+        menu.clicked(hotbar + 4, 3, net.minecraft.world.inventory.ClickType.SWAP, player);
+        menu.clicked(hotbar + 3, 1, net.minecraft.world.inventory.ClickType.THROW, player);
+        h.assertTrue(menu.getCarried().isEmpty() && inventory.getItem(3) == held && inventory.getItem(4).getCount() == 2, "The held module moved");
+        menu.clicked(hotbar + 4, 0, net.minecraft.world.inventory.ClickType.PICKUP, player);
+        h.assertTrue(menu.getCarried().is(Items.DIRT) && menu.clickMenuButton(player, DiscardFilterMenu.WHITELIST), "Could not use the screen");
+        menu.clicked(0, 0, net.minecraft.world.inventory.ClickType.PICKUP, player);
+        h.assertTrue(DiscardFilter.of(held).equals(DiscardFilter.DEFAULT.mode(true).add(Items.DIRT)), "The held module was not changed");
+        menu.setCarried(ItemStack.EMPTY);
+        inventory.selected = 5;
+        h.assertTrue(!menu.stillValid(player), "The screen stayed open after switching items");
+        h.succeed();
     }
 
     @GameTest(template = "huge")
