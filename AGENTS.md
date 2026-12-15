@@ -51,5 +51,6 @@ uv run --no-project --python 3.12 --with-requirements tools/review/requirements.
 ## Rendering
 
 - Transparent world effects seen against the sky or fading out: `FxDraw.lateGlow(buffers)` or `GlowDepth.additive(buffers).getBuffer(JetForgeRenderTypes.GLOW)`. They draw after clouds against solid and cloud depth. `FxDraw.glow` is for bright light in front of blocks only. Never use `entityTranslucentEmissive` directly: clouds paint over it.
+- Volumetric plasma: `GlowDepth.group(center).volume(PlasmaVolume.Cloud…)`, drawn after that group's lens. Always keep a mesh fallback for `!PlasmaVolume.available()` (shader packs).
 - Moving block parts are standalone models (`ModelEvent.RegisterAdditional`) drawn by the block entity renderer; the item keeps the full model.
 - GUI: header → content → groove → centred player inventory (widths 176/212/248); the rail sits outside the frame; standard, cosmic and android skins; minimal text with details in tooltips; popups are draggable and keep the screen usable.

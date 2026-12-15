@@ -86,9 +86,6 @@ public class BlackHoleBomb extends ThrowableItemProjectile {
             return;
         }
         super.tick();
-        if (level().isClientSide) {
-            level().addParticle(ParticleTypes.REVERSE_PORTAL, getX(), getY(), getZ(), 0, 0, 0);
-        }
     }
 
     /**

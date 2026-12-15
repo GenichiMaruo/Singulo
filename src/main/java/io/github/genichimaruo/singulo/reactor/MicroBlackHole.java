@@ -63,7 +63,7 @@ public class MicroBlackHole extends Entity {
         if (level().isClientSide) {
             if (random.nextInt(2) == 0) {
                 Vec3 d = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize().scale(2.5);
-                level().addParticle(ParticleTypes.REVERSE_PORTAL, getX() + d.x, getY() + d.y, getZ() + d.z, -d.x * 0.08, -d.y * 0.08, -d.z * 0.08);
+                level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX() + d.x, getY() + d.y, getZ() + d.z, -d.x * 0.08, -d.y * 0.08, -d.z * 0.08);
             }
             return;
         }
@@ -106,7 +106,6 @@ public class MicroBlackHole extends Entity {
             }
         }
         if (age >= LIFE) {
-            level.sendParticles(ParticleTypes.FLASH, c.x, c.y, c.z, 1, 0, 0, 0, 0);
             level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 40, 0.2, 0.2, 0.2, 0.35);
             level.explode(this, c.x, c.y, c.z, 2.5F, Level.ExplosionInteraction.NONE);
             closing = true;

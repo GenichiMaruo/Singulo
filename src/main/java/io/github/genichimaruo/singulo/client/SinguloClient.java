@@ -42,6 +42,7 @@ public final class SinguloClient {
         modBus.addListener(GravitationalLensing::registerShaders);
         modBus.addListener(JetForgeRenderTypes::registerShaders);
         modBus.addListener(GlowDepth::registerShaders);
+        modBus.addListener(PlasmaVolume::registerShaders);
         modBus.addListener(WeaponTransparency::registerShaders);
         modBus.addListener(NineTailsLight::registerShader);
         modBus.addListener(JetForgeRenderer::registerModels);
@@ -108,6 +109,11 @@ public final class SinguloClient {
         NeoForge.EVENT_BUS.addListener(JetForgeEffects::onClientTick);
         NeoForge.EVENT_BUS.addListener(JetForgeEffects::onCameraAngles);
         NeoForge.EVENT_BUS.addListener(JetForgeEffects::onRenderGui);
+        NeoForge.EVENT_BUS.addListener(BlackHoleBombFx::join);
+        NeoForge.EVENT_BUS.addListener(BlackHoleBombFx::leave);
+        NeoForge.EVENT_BUS.addListener(BlackHoleBombFx::onClientTick);
+        NeoForge.EVENT_BUS.addListener(BlackHoleBombFx::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(BlackHoleBombFx::onCameraAngles);
         NeoForge.EVENT_BUS.addListener(MachineSounds::onClientTick);
         NeoForge.EVENT_BUS.addListener(BossSounds::onClientTick);
         NeoForge.EVENT_BUS.addListener(GravityBootsClient::onClientTick);
@@ -119,6 +125,8 @@ public final class SinguloClient {
         JetForgeEffects.clear();
         AndroidWeaponLight.clear();
         GlowDepth.clear();
+        PlasmaVolume.clear();
+        BlackHoleBombFx.clear();
         GravitationalLensing.clear();
         NineTailsLight.clear();
         WeaponTransparency.clear();
@@ -320,7 +328,7 @@ public final class SinguloClient {
                 RogueBlackHoleRenderer::new);
         event.registerEntityRenderer(SinguloEntities.HORIZON_BOLT.get(), HorizonBoltRenderer::new);
         event.registerEntityRenderer(SinguloEntities.WARDEN_SINGULARITY.get(), WardenSingularityRenderer::new);
-        event.registerEntityRenderer(SinguloEntities.BLACK_HOLE_BOMB.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+        event.registerEntityRenderer(SinguloEntities.BLACK_HOLE_BOMB.get(), BlackHoleBombRenderer::new);
         event.registerEntityRenderer(SinguloEntities.MICRO_BLACK_HOLE.get(), MicroBlackHoleRenderer::new);
     }
 
