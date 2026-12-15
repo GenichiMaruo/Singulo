@@ -33,6 +33,7 @@ import net.minecraft.world.level.block.WallBannerBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -249,6 +250,34 @@ public final class OpenPitGameTests {
             h.assertTrue(h.getBlockState(support.east()).is(Blocks.WALL_TORCH) && stored(be, Items.TORCH) == 0, "Took a protected torch");
             h.assertTrue(be.mined() == 128 && be.value(OpenPitMenu.EXCLUDED) == 1 && be.energy().getEnergyStored() == ENERGY - 128 * 100,
                     "Wrong count or cost " + site.state());
+            noDrops(h);
+        }).thenSucceed();
+    }
+
+    private static void extend(GameTestHelper h, BlockPos base, Direction facing) {
+        h.setBlock(base.below(), Blocks.REDSTONE_BLOCK);
+        h.setBlock(base, Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, facing));
+    }
+
+    /** 伸びたピストンは頭から先に見つかっても、本体を落とさずに1個として回収する。 */
+    @GameTest(template = "huge", batch = "open_pit_pistons", timeoutTicks = 4000, skyAccess = true)
+    public static void extendedPistonsAreCollectedByTheirBase(GameTestHelper h) {
+        var site = site(h, 2, 2, 0);
+        var be = site.be;
+        var outside = new BlockPos(3, 6, 7);
+        extend(h, new BlockPos(6, 6, 6), Direction.UP);
+        extend(h, new BlockPos(11, 6, 9), Direction.EAST);   // 頭だけが範囲の外
+        extend(h, outside, Direction.EAST);                  // 本体だけが範囲の外
+        var heads = List.of(new BlockPos(6, 7, 6), new BlockPos(12, 6, 9), outside.east());
+        h.startSequence().thenWaitUntil(() -> {
+            for (var head : heads) h.assertBlockPresent(Blocks.PISTON_HEAD, head);
+        }).thenExecute(() -> h.assertTrue(be.start(), "Could not start"))
+                .thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
+            noScaffolds(h, site);
+            h.assertTrue(h.getBlockState(heads.get(0)).isAir() && h.getBlockState(heads.get(1)).isAir(), "Left a piston head behind");
+            h.assertTrue(h.getBlockState(outside).getValue(PistonBaseBlock.EXTENDED) && h.getBlockState(heads.get(2)).is(Blocks.PISTON_HEAD),
+                    "Broke a piston outside the pit");
+            h.assertTrue(stored(be, Items.PISTON) == 2, "Stored " + stored(be, Items.PISTON) + " pistons");
             noDrops(h);
         }).thenSucceed();
     }

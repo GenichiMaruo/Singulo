@@ -54,6 +54,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.piston.PistonHeadBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -872,8 +873,9 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         return best;
     }
 
+    /** 伸びたピストンの頭を壊すと本体が地面に落ちるので、頭だけは掘らない。本体を掘るときに一緒に外れる。 */
     private static boolean minable(ServerLevel server, BlockPos pos, BlockState state) {
-        return !state.hasBlockEntity() && server.getBlockEntity(pos) == null && loose(server, pos, state);
+        return !state.hasBlockEntity() && server.getBlockEntity(pos) == null && !(state.getBlock() instanceof PistonHeadBlock) && loose(server, pos, state);
     }
 
     private static boolean loose(ServerLevel server, BlockPos pos, BlockState state) {
