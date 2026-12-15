@@ -7,7 +7,8 @@ import net.minecraft.util.StringRepresentable;
 enum ProcessingStation implements StringRepresentable {
     KILN("kiln", 1, 2),
     COMPRESSOR("compressor", 1, 1),
-    PELTIER_COOLER("peltier_cooler", 1, 0), ELECTROLYZER("electrolyzer", 1, 0);
+    PELTIER_COOLER("peltier_cooler", 1, 0), ELECTROLYZER("electrolyzer", 1, 0),
+    ARCHIVE_TERMINAL("archive_terminal", 1, 4);
 
     static final Codec<ProcessingStation> CODEC = StringRepresentable.fromEnum(ProcessingStation::values);
 

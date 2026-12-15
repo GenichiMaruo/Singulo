@@ -32,7 +32,7 @@ with zipfile.ZipFile(path) as jar:
         for target in mod["entrypoints"][kind]:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
     recipes = {name for name in names if name.startswith("data/singulo/recipe/") and name.endswith(".json")}
-    require(len(recipes) == 64, f"Expected 64 working recipes in the artifact, found {len(recipes)}")
+    require(len(recipes) == 66, f"Expected 66 working recipes in the artifact, found {len(recipes)}")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
     for name in sorted(recipes | {"data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json"}):
         original = upstream / name
@@ -42,6 +42,8 @@ with zipfile.ZipFile(path) as jar:
         entry_name = f"assets/singulo/{name}"
         require(entry_name in names and jar.read(entry_name) == (upstream / entry_name).read_bytes(), f"Changed original canister asset: {entry_name}")
     pump_labels = {
+        "block.singulo.archive_terminal", "item.singulo.control_unit", "item.singulo.degraded_control_unit",
+        "tooltip.singulo.uses", "tooltip.singulo.repairs",
         "item.singulo.fluid_canister", "item.singulo.fluid_canister.filled", "tooltip.singulo.fluid_canister.empty",
         "tooltip.singulo.fluid_canister.amount",
         "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
@@ -61,7 +63,7 @@ with zipfile.ZipFile(path) as jar:
         require(all(k in original and translated.get(k) == original[k] for k in pump_labels),
                 f"Missing or changed port label: {locale}")
     for machine in ("thermoelectric_generator", "smes_cell", "smes_module", "copper_wire",
-                    "superconducting_cable", "topological_wire", "horizon_bus", "cover_frame", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell",
+                    "superconducting_cable", "topological_wire", "horizon_bus", "cover_frame", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal",
                     "fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct", "fluid_pump", "compressed_block_1"):
         require(f"assets/singulo/blockstates/{machine}.json" in names, f"Missing state file: {machine}")
         require(f"assets/singulo/models/item/{machine}.json" in names, f"Missing item model: {machine}")

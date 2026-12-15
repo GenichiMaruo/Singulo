@@ -1,0 +1,119 @@
+package io.github.genichimaruo.singulo.fabric;
+
+import io.github.genichimaruo.singulo.item.UsesData;
+import java.util.List;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+
+public final class ArchiveTerminalGameTests implements FabricGameTest {
+    private static final BlockPos CENTER = new BlockPos(2, 2, 2), RESTART = new BlockPos(129, -57, 129);
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void archiveCraftsButRequiresRestorableUnit(GameTestHelper h) {
+        var level = h.getLevel();
+        var glass = new ItemStack(Items.GLASS);
+        var input = CraftingInput.of(3, 3, List.of(glass, new ItemStack(Items.GLOWSTONE_DUST), glass,
+                glass, item("basic_frame"), glass, ItemStack.EMPTY, item("basic_circuit"), ItemStack.EMPTY));
+        var craft = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).orElseThrow();
+        h.assertTrue(craft.id().equals(SinguloFabric.id("crafting/archive_terminal"))
+                && craft.value().assemble(input, level.registryAccess()).is(SinguloFabric.ARCHIVE_TERMINAL.asItem()),
+                "Archive terminal missed the original shaped recipe");
+        var p = h.absolutePos(CENTER);
+        var machine = place(level, p);
+        power(h, machine, 40);
+        supply(machine, new ItemStack(SinguloFabric.CONTROL_UNIT));
+        tick(level, p, machine, 1);
+        h.assertTrue(machine.state() == ProcessingMachine.IDLE && machine.energy().getAmount() == 40,
+                "Terminal consumed FE without a degraded unit");
+        var worn = new ItemStack(SinguloFabric.DEGRADED_CONTROL_UNIT);
+        worn.set(SinguloFabric.USES, new UsesData(0, 0, 4));
+        machine.inventory().setItem(3, worn);
+        tick(level, p, machine, 1);
+        h.assertTrue(machine.state() == ProcessingMachine.IDLE && machine.energy().getAmount() == 40,
+                "Terminal accepted a unit beyond the repair limit");
+        worn = new ItemStack(SinguloFabric.DEGRADED_CONTROL_UNIT);
+        machine.inventory().setItem(3, worn);
+        machine.inventory().setItem(4, new ItemStack(Items.STONE));
+        tick(level, p, machine, 1);
+        h.assertTrue(machine.state() == ProcessingMachine.OUTPUT_FULL && machine.progress() == 0
+                && machine.energy().getAmount() == 40 && machine.inventory().getItem(3).is(SinguloFabric.DEGRADED_CONTROL_UNIT),
+                "Full output must not consume materials or power");
+        machine.inventory().setItem(4, ItemStack.EMPTY);
+        tick(level, p, machine, 1);
+        h.assertTrue(machine.progress() == 1 && machine.energy().getAmount() == 0,
+                "Unblocking the output should start one paid tick");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void archiveResumesExactRestorationAfterRestart(GameTestHelper h) {
+        var phase = System.getProperty("singulo.fabric.persistencePhase", "standard");
+        var level = h.getLevel();
+        var p = phase.equals("standard") ? h.absolutePos(CENTER) : RESTART;
+        level.getChunkAt(p);
+        if (!phase.equals("reopen")) {
+            var machine = place(level, p);
+            var worn = new ItemStack(SinguloFabric.DEGRADED_CONTROL_UNIT);
+            worn.set(SinguloFabric.USES, new UsesData(0, 0, 2));
+            supply(machine, worn);
+            power(h, machine, 40);
+            tick(level, p, machine, 1);
+            h.assertTrue(machine.progress() == 1 && machine.energy().getAmount() == 0, "Could not seed restoration");
+            if (phase.equals("standard")) finish(h, p, machine, 399);
+            else h.succeed();
+        } else {
+            var machine = (ProcessingMachine) level.getBlockEntity(p);
+            h.assertTrue(machine != null && machine.progress() == 1 && machine.energy().getAmount() == 0
+                    && ControlUnitItem.repairs(machine.inventory().getItem(3)) == 2, "World reload lost restoration state");
+            finish(h, p, machine, 399);
+        }
+    }
+
+    private static void finish(GameTestHelper h, BlockPos p, ProcessingMachine machine, int remaining) {
+        int batch = Math.min(50, remaining);
+        power(h, machine, batch * 40);
+        tick(h.getLevel(), p, machine, batch);
+        if (batch < remaining) {
+            h.assertTrue(machine.energy().getAmount() == 0 && machine.inventory().getItem(4).isEmpty()
+                    && machine.inventory().getItem(2).getCount() == 2, "Partial execution spent items or created an early result");
+            h.runAfterDelay(2, () -> finish(h, p, machine, remaining - batch));
+            return;
+        }
+        var out = machine.inventory().getItem(4);
+        h.assertTrue(machine.energy().getAmount() == 0 && machine.progress() == 0
+                && out.is(SinguloFabric.CONTROL_UNIT) && out.getCount() == 1
+                && new UsesData(0, 9, 2).equals(out.get(SinguloFabric.USES)), "Expected one restored unit with nine uses");
+        for (int i = 0; i < 4; i++) h.assertTrue(machine.inventory().getItem(i).isEmpty(), "Input not consumed exactly once");
+        h.succeed();
+    }
+
+    private static void supply(ProcessingMachine machine, ItemStack restore) {
+        machine.inventory().setItem(0, item("basic_circuit"));
+        machine.inventory().setItem(1, item("ceramic_substrate"));
+        machine.inventory().setItem(2, new ItemStack(Items.COPPER_INGOT, 2));
+        machine.inventory().setItem(3, restore);
+    }
+    private static ItemStack item(String id) { return new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id(id))); }
+    private static ProcessingMachine place(ServerLevel level, BlockPos p) {
+        level.setBlockAndUpdate(p, SinguloFabric.ARCHIVE_TERMINAL.defaultBlockState());
+        return (ProcessingMachine) level.getBlockEntity(p);
+    }
+    private static void tick(ServerLevel level, BlockPos p, ProcessingMachine machine, int n) {
+        for (int i = 0; i < n; i++) ProcessingMachine.tick(level, p, level.getBlockState(p), machine);
+    }
+    private static void power(GameTestHelper h, ProcessingMachine machine, int amount) {
+        try (Transaction tx = Transaction.openOuter()) {
+            h.assertTrue(machine.energy().insert(amount, tx) == amount, "Fixture did not accept exact energy");
+            tx.commit();
+        }
+    }
+}

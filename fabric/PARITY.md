@@ -87,3 +87,15 @@ input, one canister per click. Filling a canister from a stack requires an
 inventory slot for the changed item. Transfer and inventory exchange roll
 back together if it cannot fit. Exact stored droplets survive save/reopen.
 Original sprites and tinted liquid layer are used; live client view is pending.
+
+### Archive Terminal: control-unit restoration
+The four inputs and one output use the original IDs and original recipes:
+craft the terminal with glass, glowstone dust, a basic frame and a basic
+circuit, then restore a degraded control unit using a basic circuit, a ceramic
+substrate and two copper ingots. Restoration uses 40 FE/t for 400 ticks. The
+result carries the original serialized usage and repair data: a fresh unit
+has 16 uses, the default wear factor is 0.75 per previous repair, and a
+degraded unit with more than three repairs cannot be restored. Output capacity
+is checked before spending power or ingredients. The actual ruin loot source,
+other archive recipes, use-consuming machines, difficulty/config overrides,
+running sound and live client checks still need porting.

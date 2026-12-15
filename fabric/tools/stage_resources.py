@@ -8,9 +8,9 @@ target = Path(sys.argv[2]).resolve()
 items = ("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
          "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
          "ceramic_substrate", "unfired_teacup", "android_teacup", "carbon_dust", "zinc_dust",
-         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister")
+         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit")
 block = "thermoelectric_generator"
-machines = (block, "smes_cell", "smes_module", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell")
+machines = (block, "smes_cell", "smes_module", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal")
 cables = ("copper_wire", "superconducting_cable", "topological_wire", "horizon_bus")
 pipes = ("fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct")
 blocks = (*machines, *cables, *pipes, "cover_frame", "fluid_pump", "compressed_block_1")
@@ -80,7 +80,7 @@ for name in blocks:
 for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     filename = assets / "lang" / f"{locale}.json"
     names = {f"item.singulo.{item}" for item in items} | {f"block.singulo.{name}" for name in blocks} | { "itemGroup.singulo", "gui.singulo.energy", "gui.singulo.energy_rate",
-        "gui.singulo.shift_detail", "gui.singulo.status.running", "gui.singulo.status.idle", "tooltip.singulo.cable_rate",
+        "tooltip.singulo.uses", "tooltip.singulo.repairs", "gui.singulo.shift_detail", "gui.singulo.status.running", "gui.singulo.status.idle", "tooltip.singulo.cable_rate",
         "tooltip.singulo.fluid_pipe.capacity", "tooltip.singulo.fluid_pipe.unlimited",
         "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen", "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
         "gui.singulo.status.no_power", "gui.singulo.status.output_full", "gui.singulo.generator_slots.water",
@@ -103,6 +103,7 @@ for group, name in (
     ("crafting", "copper_wire"), ("crafting", "cover_frame"),
     ("crafting", "limestone_powder"), ("crafting", "unfired_ceramic_from_flint"), ("crafting", "steel_plate_by_hand"),
     ("crafting", "fluid_pipe"), ("crafting", "fluid_pump"), ("crafting", "peltier_cooler"), ("peltier_cooler", "ice_from_peltier"),
+    ("crafting", "archive_terminal"), ("archive_terminal", "restore_degraded_control_unit"),
     ("crafting", "fluid_canister"), ("crafting", "hydrogen_fuel_cell"), ("crafting", "electrolyzer"), ("electrolyzer", "hydrogen"), ("kiln", "steel_ingot_from_oxygen"),
     ("crafting", "compressor"), ("crafting", "unfired_phosphor"),
     ("kiln", "zinc_ingot"), ("kiln", "glowstone_dust_from_phosphor"),

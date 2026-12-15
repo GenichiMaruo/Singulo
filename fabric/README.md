@@ -13,8 +13,8 @@ world.** The NeoForge project at the repository root is unchanged.
 - 20,000 FE buffer, persisted charge and fractional generation, and transactional
   energy output through Team Reborn Energy (bundled). Right-click for its original
   screen with temperatures, generation rate and the charge gauge.
-- Upstream models, textures and five languages. Sixty-four original data-pack recipes
-  span crafting, furnace smelting and kiln/compressor/Peltier/electrolyzer processing. Ceramic
+- Upstream models, textures and five languages. Sixty-six original data-pack recipes
+  span crafting, furnace smelting and machine processing. Ceramic
   can be made with quartz or flint, and bone meal or limestone powder as
   flux. Recipes use common item tags.
 - The stage-1 kiln accepts cable power (20,000 FE buffer, 2,000 FE/t input),
@@ -42,6 +42,11 @@ world.** The NeoForge project at the repository root is unchanged.
 - A 1,000 mB fluid canister can carry water, hydrogen or oxygen between
   machine tanks without pipes. Right-click the machine and leave inventory
   space for the changed canister when using a stack.
+- The Archive Terminal restores one degraded control unit using a basic
+  circuit, a ceramic substrate, two copper ingots, and 16,000 FE over 400
+  ticks. It preserves previous repairs; restored units initially have up to
+  16 uses. Use a creative fixture to try this recipe until ruins are ported.
+  Other archive recipes and the machines that spend these uses are pending.
 - The Peltier cooler freezes one bucket of water into one ice block in 200
   ticks at 60 FE/t. Fill the eight-bucket tank by right-clicking with a water
   bucket or via the Fabric fluid input port. Water is used only when ice

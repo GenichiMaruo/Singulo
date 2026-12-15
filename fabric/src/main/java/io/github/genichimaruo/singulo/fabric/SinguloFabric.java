@@ -74,6 +74,15 @@ public final class SinguloFabric implements ModInitializer {
             net.minecraft.core.component.DataComponentType.<FluidCanister.Contents>builder()
                     .persistent(FluidCanister.Contents.CODEC).networkSynchronized(FluidCanister.Contents.STREAM_CODEC).build());
     public static final Item FLUID_CANISTER = Registry.register(BuiltInRegistries.ITEM, id("fluid_canister"), new FluidCanister());
+    static final net.minecraft.core.component.DataComponentType<io.github.genichimaruo.singulo.item.UsesData> USES =
+            Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, id("uses"),
+                    net.minecraft.core.component.DataComponentType.<io.github.genichimaruo.singulo.item.UsesData>builder()
+                            .persistent(io.github.genichimaruo.singulo.item.UsesData.CODEC)
+                            .networkSynchronized(io.github.genichimaruo.singulo.item.UsesData.STREAM_CODEC).build());
+    static final Item DEGRADED_CONTROL_UNIT = Registry.register(BuiltInRegistries.ITEM, id("degraded_control_unit"),
+            new Item(new Item.Properties().stacksTo(1)));
+    static final Item CONTROL_UNIT = Registry.register(BuiltInRegistries.ITEM, id("control_unit"), new ControlUnitItem());
+    public static final Block ARCHIVE_TERMINAL = registerProcessingMachine(ProcessingStation.ARCHIVE_TERMINAL);
     public static final Block ELECTROLYZER = registerProcessingMachine(ProcessingStation.ELECTROLYZER);
     public static final Block KILN = registerProcessingMachine(ProcessingStation.KILN);
     public static final net.minecraft.core.component.DataComponentType<Boolean> MIXED_SOURCE = Registry.register(
@@ -87,7 +96,7 @@ public final class SinguloFabric implements ModInitializer {
     public static final Block PELTIER_COOLER = registerProcessingMachine(ProcessingStation.PELTIER_COOLER);
     public static final BlockEntityType<ProcessingMachine> MACHINE_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE, id("machine"),
-            FabricBlockEntityTypeBuilder.create(ProcessingMachine::new, KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER).build());
+            FabricBlockEntityTypeBuilder.create(ProcessingMachine::new, KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL).build());
     public static final MenuType<ProcessingMachineMenu> MACHINE_MENU = Registry.register(BuiltInRegistries.MENU, id("machine"),
             new ExtendedScreenHandlerType<>(ProcessingMachineMenu::client, ProcessingMachineMenu.Opening.STREAM_CODEC));
     static final RecipeType<ProcessingMachineRecipe> MACHINE_RECIPE = Registry.register(BuiltInRegistries.RECIPE_TYPE, id("machine"), new RecipeType<ProcessingMachineRecipe>() {
@@ -166,9 +175,11 @@ public final class SinguloFabric implements ModInitializer {
         var generatorItem = Registry.register(BuiltInRegistries.ITEM, id(GENERATOR_ID), new BlockItem(GENERATOR, new Item.Properties()));
         List<Item> items = new ArrayList<>();
         items.add(FLUID_CANISTER);
+        items.add(CONTROL_UNIT);
+        items.add(DEGRADED_CONTROL_UNIT);
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_cell"), new BlockItem(SMES_CELL, new Item.Properties())));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_module"), new BlockItem(SMES_MODULE, new Item.Properties())));
-        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, FUEL_CELL, COMPRESSED_BLOCK_1, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
+        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL, FUEL_CELL, COMPRESSED_BLOCK_1, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
                 FLUID_PIPE, VACUUM_JACKETED_PIPE, SUPERFLUID_CONDUIT, HORIZON_DUCT, FLUID_PUMP)) {
             var key = BuiltInRegistries.BLOCK.getKey(block);
             items.add(Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties())));

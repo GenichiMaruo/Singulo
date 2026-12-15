@@ -18,7 +18,7 @@ def write(name, text):
 
 
 for name in ("machine/GuiFrame.java", "machine/SyncedInts.java", "energy/EnergyText.java",
-             "client/GuiSkin.java", "client/Popup.java"):
+             "client/GuiSkin.java", "client/Popup.java", "item/UsesData.java"):
     write(name, upstream(name))
 
 for name in ("client/Panel.java", "client/FramedScreen.java"):

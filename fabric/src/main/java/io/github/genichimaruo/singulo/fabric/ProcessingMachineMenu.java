@@ -39,7 +39,7 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
         this.data = data;
         addDataSlots(data);
         for (int i = 0; i < outputSlot(); i++) {
-            addSlot(new Slot(items, i, 61 - 21 * (outputSlot() - i - 1), 56));
+            addSlot(new Slot(items, i, (station == ProcessingStation.ARCHIVE_TERMINAL ? 83 : 61) - 21 * (outputSlot() - i - 1), 56));
         }
         if (station.hasItemOutput()) addSlot(new Slot(items, outputSlot(), 121, 56) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }

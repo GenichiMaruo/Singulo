@@ -28,7 +28,7 @@ import net.minecraft.world.level.Level;
 
 /** The supported processing, single-fluid input and stage-one mass subset of the upstream singulo:machine format. */
 record ProcessingMachineRecipe(String station, int stage, int time, int energy, List<Part> ingredients,
-                        ItemStack result, int priority, List<FluidInput> fluidIngredients, Optional<MassPart> mass, List<FluidProduct> fluidResults) implements Recipe<ProcessingMachineRecipe.Input> {
+                        ItemStack result, int priority, List<FluidInput> fluidIngredients, Optional<MassPart> mass, List<FluidProduct> fluidResults, Optional<Ingredient> restore) implements Recipe<ProcessingMachineRecipe.Input> {
     private static final MapCodec<ProcessingMachineRecipe> CODEC = onlyFields(RecordCodecBuilder.<ProcessingMachineRecipe>mapCodec(i -> i.group(
             Codec.STRING.fieldOf("station").forGetter(ProcessingMachineRecipe::station),
             PortRecipeNumbers.POSITIVE.optionalFieldOf("stage", 1).forGetter(ProcessingMachineRecipe::stage),
@@ -39,9 +39,17 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
             Codec.INT.optionalFieldOf("priority", 0).forGetter(ProcessingMachineRecipe::priority),
             FluidInput.CODEC.codec().listOf().optionalFieldOf("fluid_ingredients", List.of()).forGetter(ProcessingMachineRecipe::fluidIngredients),
             MassPart.CODEC.codec().optionalFieldOf("mass").forGetter(ProcessingMachineRecipe::mass),
-            FluidProduct.CODEC.codec().listOf().optionalFieldOf("fluid_results", List.of()).forGetter(ProcessingMachineRecipe::fluidResults)
+            FluidProduct.CODEC.codec().listOf().optionalFieldOf("fluid_results", List.of()).forGetter(ProcessingMachineRecipe::fluidResults),
+            Ingredient.CODEC_NONEMPTY.optionalFieldOf("restore").forGetter(ProcessingMachineRecipe::restore)
     ).apply(i, ProcessingMachineRecipe::new)), Set.of("type", "station", "stage", "time", "energy", "ingredients", "result", "priority",
-            "fluid_ingredients", "mass", "fluid_results")).validate(recipe -> {
+            "fluid_ingredients", "mass", "fluid_results", "restore")).validate(recipe -> {
+        if (recipe.station.equals("archive_terminal")) {
+            return recipe.stage == 1 && recipe.restore.isPresent() && recipe.result.is(SinguloFabric.CONTROL_UNIT)
+                    && recipe.result.getCount() == 1 && recipe.mass.isEmpty() && recipe.fluidIngredients.isEmpty()
+                    && recipe.fluidResults.isEmpty() && !recipe.ingredients.isEmpty()
+                    ? DataResult.success(recipe) : DataResult.error(() -> "Only stage-one control unit restoration is supported");
+        }
+        if (recipe.restore.isPresent()) return DataResult.error(() -> "Restoration requires the archive terminal");
         if (recipe.station.equals("electrolyzer")) {
             if (recipe.result.isEmpty() && recipe.mass.isEmpty() && recipe.ingredients.isEmpty()
                     && recipe.onlyFluid("minecraft:water") && recipe.fluidResults.size() == 2
@@ -141,11 +149,14 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     int[] plan(Input input) {
         if (input.fluidAmount() < fluidRequired() || mass.isPresent() && input.mass() + Math.min(1e-6, mass.get().amount() / 1e6) < mass.get().amount()) return null;
         int[] consumed = new int[input.size()];
+        int restoreSlot = restorationSlot(input);
+        if (restore.isPresent() && restoreSlot < 0) return null;
+        if (restoreSlot >= 0) consumed[restoreSlot] = 1;
         for (Part part : ingredients) {
             int need = part.count();
             for (int slot = 0; slot < input.size() && need > 0; slot++) {
                 ItemStack stack = input.getItem(slot);
-                if (!part.ingredient().test(stack)) continue;
+                if (slot == restoreSlot || !part.ingredient().test(stack)) continue;
                 int take = Math.min(need, stack.getCount() - consumed[slot]);
                 consumed[slot] += take;
                 need -= take;
@@ -156,13 +167,26 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     }
 
     @Override public boolean matches(Input input, Level level) { return plan(input) != null; }
-    @Override public ItemStack assemble(Input input, HolderLookup.Provider registries) { return result.copy(); }
+    private int restorationSlot(Input input) {
+        if (restore.isEmpty()) return -1;
+        for (int i = 0; i < input.size(); i++) {
+            var stack = input.getItem(i);
+            if (ControlUnitItem.canRestore(stack) && restore.get().test(stack)) return i;
+        }
+        return -1;
+    }
+    @Override public ItemStack assemble(Input input, HolderLookup.Provider registries) {
+        if (restore.isEmpty()) return result.copy();
+        int slot = restorationSlot(input);
+        return slot >= 0 ? ControlUnitItem.restore(input.getItem(slot), result) : ItemStack.EMPTY;
+    }
     @Override public boolean canCraftInDimensions(int width, int height) { return true; }
     @Override public boolean isSpecial() { return true; }
     @Override public ItemStack getResultItem(HolderLookup.Provider registries) { return result.copy(); }
     @Override public NonNullList<Ingredient> getIngredients() {
         NonNullList<Ingredient> list = NonNullList.create();
         ingredients.forEach(part -> list.add(part.ingredient()));
+        restore.ifPresent(list::add);
         return list;
     }
     @Override public RecipeSerializer<?> getSerializer() { return SinguloFabric.MACHINE_SERIALIZER; }
