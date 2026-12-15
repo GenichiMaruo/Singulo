@@ -399,11 +399,7 @@ final class AndroidMiningGoal extends Goal {
             return true;
         }
         track();
-        double away = delta.length();
-        if (away < nearest - 1) {
-            nearest = away;
-            travel = 0;   // 近づいている間は、遠い区画でも諦めない
-        }
+        progress(delta);
         // 角を切ると桟橋や足場の縁から落ちるので、同じ列に来てから直接寄せる。
         boolean aligned = android.getBlockX() == feet.getX() || android.getBlockZ() == feet.getZ();
         if (aligned && delta.horizontalDistanceSqr() < 1.2 * 1.2 && Math.abs(delta.y) < 1.2) {
@@ -425,6 +421,15 @@ final class AndroidMiningGoal extends Goal {
         leg = null;
         stalled = climb = travel = 0;
         nearest = Double.MAX_VALUE;
+    }
+
+    /** 歩くときも、深い採掘場へ飛び降りるときも、目的地に近づいている間は諦めない。 */
+    private void progress(Vec3 delta) {
+        double away = delta.length();
+        if (away < nearest - 1) {
+            nearest = away;
+            travel = 0;
+        }
     }
 
     private void dig(OpenPitStationBlockEntity builder) {
@@ -608,6 +613,7 @@ final class AndroidMiningGoal extends Goal {
             return true;
         }
         track();
+        progress(delta);
         if (leg != null && leg.distanceToSqr(android.position()) < 0.05 * 0.05) leg = null;
         if (leg == null) leg = chooseLeg(goal, delta, cruise + climb);
         if (leg == null) return false;
