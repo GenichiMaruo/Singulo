@@ -17,6 +17,7 @@ import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -66,6 +67,17 @@ final class LostSupport implements LevelReader {
 
     /** 扉や背の高い草の片割れは、支えではなく相方を見て外れる。 */
     private boolean falls(BlockState state, BlockPos pos, Direction side, BlockPos from) {
+        // 坂のレールは真下のほかに高い側の隣も支えにする。後者は neighborChanged で初めて判定される。
+        if (state.getBlock() instanceof BaseRailBlock rail) {
+            var uphill = switch (rail.getRailDirection(state, level, pos, null)) {
+                case ASCENDING_EAST -> Direction.EAST;
+                case ASCENDING_WEST -> Direction.WEST;
+                case ASCENDING_NORTH -> Direction.NORTH;
+                case ASCENDING_SOUTH -> Direction.SOUTH;
+                default -> null;
+            };
+            if (side == uphill) return true;
+        }
         return !state.canSurvive(this, pos) || !state.isCollisionShapeFullBlock(level, pos)
                 && state.updateShape(side, Blocks.AIR.defaultBlockState(), level, pos, from).isAir();
     }

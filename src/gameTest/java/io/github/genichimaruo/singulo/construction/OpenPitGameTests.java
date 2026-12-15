@@ -30,12 +30,14 @@ import net.minecraft.world.level.ForcedChunksSavedData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.WallBannerBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -235,7 +237,7 @@ public final class OpenPitGameTests {
         }).thenSucceed();
     }
 
-    /** 保護された松明が付いているブロックは、松明を落とさないよう残す。 */
+    /** 保護された松明や坂のレールの支えは、付属物を落とさないよう残す。 */
     @GameTest(template = "huge", batch = "open_pit_attached_protected", timeoutTicks = 4000, skyAccess = true)
     public static void supportsOfProtectedAttachmentsStay(GameTestHelper h) {
         var site = site(h, 2, 2, 0);
@@ -243,9 +245,15 @@ public final class OpenPitGameTests {
         var support = new BlockPos(11, 6, 7);
         h.setBlock(support, Blocks.STONE);
         h.setBlock(support.east(), Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.EAST));
-        var guarded = h.absolutePos(support.east());
+        var ramp = new BlockPos(11, 6, 9);
+        h.setBlock(ramp, Blocks.STONE);
+        h.setBlock(ramp.above(), Blocks.RAIL);
+        h.setBlock(ramp.east(), Blocks.RAIL);
+        h.setBlock(ramp.above(), Blocks.AIR);
+        h.assertTrue(h.getBlockState(ramp.east()).getValue(RailBlock.SHAPE) == RailShape.ASCENDING_WEST, "Expected a rail sloping up into the pit");
+        var guarded = List.of(h.absolutePos(support.east()), h.absolutePos(ramp.east()));
         Consumer<BlockEvent.BreakEvent> protect = event -> {
-            if (event.getLevel() == h.getLevel() && event.getPos().equals(guarded)) event.setCanceled(true);
+            if (event.getLevel() == h.getLevel() && guarded.contains(event.getPos())) event.setCanceled(true);
         };
         NeoForge.EVENT_BUS.addListener(protect);
         TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(protect));
@@ -253,10 +261,12 @@ public final class OpenPitGameTests {
         h.startSequence().thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
             noScaffolds(h, site);
             for (var p : BlockPos.betweenClosed(4, 4, 4, 11, 6, 11)) {
-                h.assertTrue(p.equals(support) ? h.getBlockState(p).is(Blocks.STONE) : h.getBlockState(p).isAir(), "Unexpected " + h.getBlockState(p) + " at " + p);
+                boolean kept = p.equals(support) || p.equals(ramp);
+                h.assertTrue(kept ? h.getBlockState(p).is(Blocks.STONE) : h.getBlockState(p).isAir(), "Unexpected " + h.getBlockState(p) + " at " + p);
             }
             h.assertTrue(h.getBlockState(support.east()).is(Blocks.WALL_TORCH) && stored(be, Items.TORCH) == 0, "Took a protected torch");
-            h.assertTrue(be.mined() == 128 && left(be) == 1 && be.energy().getEnergyStored() == ENERGY - 128 * 100,
+            h.assertTrue(h.getBlockState(ramp.east()).is(Blocks.RAIL) && stored(be, Items.RAIL) == 0, "Took a protected sloping rail");
+            h.assertTrue(be.mined() == 128 && left(be) == 2 && be.energy().getEnergyStored() == ENERGY - 128 * 100,
                     "Wrong count or cost " + site.state());
             noDrops(h);
         }).thenSucceed();
