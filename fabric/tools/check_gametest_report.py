@@ -45,6 +45,8 @@ expected = {
     "framedpiperoutesacrosschunkboundaryafterrestart",
     "pumpmenuvalidatesvalverequestsandreadsdelivery",
     "pumpcraftswithoriginaltagsandexacttariff",
+    "pumpconfigurationkeepsexactfractionalandextremeprices",
+    "pumpchargesworldconfiguredrateandrestoresprepaidcredit",
     "worldsourcerequireswholebucketandrollsback",
     "pumpsdonotextractonesourcetwice",
     "pipepumpusesexacttankdropletsanddoesnotreturnthem",

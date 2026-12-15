@@ -43,9 +43,9 @@ final class FluidPump extends BlockEntity implements ExtendedScreenHandlerFactor
     private final Accounting accounting = new Accounting();
     private boolean distributing;
     private int closedMask;
-    private PumpState stats = new PumpState(Long.MIN_VALUE, -1, 0, 0, 0);
+    private PumpState stats = new PumpState(Long.MIN_VALUE, -1, 0, 0, 0, 0);
 
-    private record PumpState(long tick, long credit, int nextFace, long moved, long spent) {}
+    private record PumpState(long tick, long credit, long prepaid, int nextFace, long moved, long spent) {}
     private final class Accounting extends SnapshotParticipant<PumpState> {
         @Override protected PumpState createSnapshot() { return stats; }
         @Override protected void readSnapshot(PumpState snapshot) { stats = snapshot; }
@@ -190,7 +190,7 @@ final class FluidPump extends BlockEntity implements ExtendedScreenHandlerFactor
         if (max == 0 || world == null) return 0;
         long tick = world.getGameTime();
         var old = stats;
-        var price = PumpTariff.fromCredit(old.tick == tick ? old.credit : -1);
+        var price = PumpBalance.current(world.getServer()).quote(old.tick == tick ? old.credit : -1, old.prepaid);
         var source = worldPosition.relative(intake());
         distributing = true;
         try (var transfer = tx.openNested()) {
@@ -243,7 +243,8 @@ final class FluidPump extends BlockEntity implements ExtendedScreenHandlerFactor
     private void account(TransactionContext tx, long tick, PumpState old, PumpTariff price,
                          int nextFace, long moved, long paid) {
         accounting.updateSnapshots(tx);
-        stats = new PumpState(tick, price.remainingCredit(moved, paid), nextFace,
+        long credit = price.remainingCredit(moved, paid);
+        stats = new PumpState(tick, price.fixed() ? -1 : credit, price.fixed() ? credit : 0, nextFace,
                 (old.tick == tick ? old.moved : 0) + moved, (old.tick == tick ? old.spent : 0) + paid);
     }
 
@@ -252,7 +253,7 @@ final class FluidPump extends BlockEntity implements ExtendedScreenHandlerFactor
                 || !world.isLoaded(worldPosition) || world.getBlockEntity(worldPosition) != this) return 0;
         long tick = world.getGameTime();
         var old = stats;
-        PumpTariff price = PumpTariff.fromCredit(old.tick == tick ? old.credit : -1);
+        PumpTariff price = PumpBalance.current(world.getServer()).quote(old.tick == tick ? old.credit : -1, old.prepaid);
         long budget = price.affordable(offered);
         if (budget <= 0) return 0;
         Direction input = intake();
@@ -300,6 +301,7 @@ final class FluidPump extends BlockEntity implements ExtendedScreenHandlerFactor
         super.saveAdditional(tag, registries);
         tag.putInt("closed", closedMask);
         tag.putInt("nextOutlet", stats.nextFace);
+        if (stats.prepaid > 0) tag.putLong("fabricPrepaidDropletCredit", stats.prepaid);
         if (level != null && stats.tick == level.getGameTime()) {
             tag.putLong("deliveryTick", stats.tick);
             tag.putLong("fabricDropletCredit", stats.credit);
@@ -312,10 +314,11 @@ final class FluidPump extends BlockEntity implements ExtendedScreenHandlerFactor
         super.loadAdditional(tag, registries);
         closedMask = tag.getInt("closed") & ((1 << FACES.length) - 1);
         int next = Math.floorMod(tag.getInt("nextOutlet"), FACES.length);
+        long prepaid = Math.clamp(tag.getLong("fabricPrepaidDropletCredit"), 0, PumpTariff.FIXED_DENOMINATOR - 1);
         stats = tag.contains("deliveryTick") && tag.contains("fabricDropletCredit")
-                ? new PumpState(tag.getLong("deliveryTick"), Math.clamp(tag.getLong("fabricDropletCredit"), 0, PumpTariff.RATE_DENOMINATOR - 1),
+                ? new PumpState(tag.getLong("deliveryTick"), Math.clamp(tag.getLong("fabricDropletCredit"), -1, PumpTariff.FLOW_DENOMINATOR - 1 + (long) Integer.MAX_VALUE * PumpTariff.DROPLETS_PER_MB), prepaid,
                         next, Math.max(0L, tag.getLong("fabricMovedDroplets")), Math.max(0L, tag.getLong("spentThisTick")))
-                : new PumpState(Long.MIN_VALUE, -1, next, 0, 0);
+                : new PumpState(Long.MIN_VALUE, -1, prepaid, next, 0, 0);
     }
 
     @Override protected void collectImplicitComponents(DataComponentMap.Builder components) {

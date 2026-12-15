@@ -95,6 +95,97 @@ public final class FluidPumpGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void pumpConfigurationKeepsExactFractionalAndExtremePrices(GameTestHelper h) throws java.io.IOException {
+        var path = h.getLevel().getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
+                .resolve("serverconfig").resolve(PumpBalance.FILE);
+        h.assertTrue(PumpBalance.DEFAULT.equals(PumpBalance.read(path))
+                && PumpBalance.DEFAULT.equals(PumpBalance.current(h.getLevel().getServer())),
+                "Server lifecycle did not write and load the default world configuration");
+        var properties = new java.util.Properties();
+        properties.setProperty("pumpStartFe", "175");
+        properties.setProperty("pumpFeAtHighFlow", "150");
+        var flat = PumpBalance.parse(properties).quote(-1, 0);
+        h.assertTrue(flat.affordable(174) == 0 && flat.affordable(175) == PumpTariff.MAX_OFFER
+                && flat.charge(BUCKET) == 175, "Flat activation price is not honored");
+        properties.setProperty("pumpFePerMb", "0.001");
+        var fixed = PumpBalance.parse(properties);
+        var quote = fixed.quote(-1, 0);
+        long prepaid = quote.remainingCredit(1, quote.charge(1));
+        var resumed = fixed.quote(-1, prepaid);
+        h.assertTrue(quote.fixed() && quote.charge(1) == 1 && quote.charge(BUCKET) == 1
+                && resumed.affordable(0) == BUCKET - 1 && resumed.charge(BUCKET - 1) == 0
+                && resumed.remainingCredit(BUCKET - 1, 0) == 0,
+                "One FE must pay for exactly one bucket, including cross-tick credit");
+        properties.setProperty("pumpFePerMb", Integer.toString(Integer.MAX_VALUE));
+        var extreme = PumpBalance.parse(properties).quote(-1, 0);
+        long full = (long) Integer.MAX_VALUE * Integer.MAX_VALUE;
+        h.assertTrue(extreme.charge(PumpTariff.MAX_OFFER) == full
+                && extreme.affordable(full) == PumpTariff.MAX_OFFER
+                && extreme.affordable(full - 1) == PumpTariff.MAX_OFFER - 1
+                && extreme.remainingCredit(PumpTariff.MAX_OFFER, full) == 0,
+                "Large fixed-rate arithmetic overflowed");
+        properties.setProperty("pumpFePerMb", "NaN");
+        boolean rejected = false;
+        try { PumpBalance.parse(properties); }
+        catch (IllegalArgumentException expected) { rejected = true; }
+        h.assertTrue(rejected, "Invalid configuration was accepted");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void pumpChargesWorldConfiguredRateAndRestoresPrepaidCredit(GameTestHelper h) throws java.io.IOException {
+        var level = h.getLevel();
+        var server = level.getServer();
+        var path = server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
+                .resolve("serverconfig").resolve(PumpBalance.FILE);
+        byte[] original = java.nio.file.Files.readAllBytes(path);
+        var pos = h.absolutePos(PUMP);
+        var source = pos.west();
+        var pump = place(h, pos, Direction.WEST);
+        var sink = placeCooler(h, pos.north());
+        level.setBlockAndUpdate(source, Blocks.COPPER_BLOCK.defaultBlockState());
+        var tank = new SourceTank(BUCKET + 1);
+        TEST_SOURCES.put(source, tank);
+        try {
+            java.nio.file.Files.writeString(path, "pumpFePerMb=0.001\n");
+            PumpBalance.start(server);
+            h.assertTrue(offer(pump.energy(), 1, false) == 1 && tank.getAmount() == BUCKET + 1 && water(sink) == 0,
+                    "Pricing a configured transfer must not change fuel credit or fluid");
+            var out = FluidStorage.SIDED.find(level, pos, Direction.EAST);
+            try (var tx = Transaction.openOuter()) {
+                // No adjacent supplier yet: pulling may not spend a previously aborted receipt.
+                h.assertTrue(out.extract(WATER, 1, tx) == 0, "Aborted FE purchase created credit");
+            }
+            var powerPos = pos.above();
+            level.setBlockAndUpdate(powerPos, Blocks.GOLD_BLOCK.defaultBlockState());
+            var power = new SimpleEnergyStorage(100, 100, 100);
+            power.amount = 1;
+            TEST_SUPPLIERS.put(powerPos, power);
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(out.extract(WATER, 1, tx) == 1, "Fixed tariff charged more than 1 FE");
+                tx.commit();
+            } finally {
+                TEST_SUPPLIERS.remove(powerPos);
+            }
+            var saved = pump.saveWithFullMetadata(level.registryAccess());
+            // Reload the original pump, deliberately without its same-tick statistics.
+            saved.remove("deliveryTick");
+            pump.loadWithComponents(saved, level.registryAccess());
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(out.extract(WATER, BUCKET, tx) == BUCKET - 1, "Reload lost or duplicated prepaid FE");
+                tx.commit();
+            }
+            h.assertTrue(tank.getAmount() == 1 && power.amount == 0,
+                    "One FE should move exactly one bucket at a rate of 0.001 FE/mB");
+        } finally {
+            TEST_SOURCES.remove(source);
+            java.nio.file.Files.write(path, original);
+            PumpBalance.start(server);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void worldSourceRequiresWholeBucketAndRollsBack(GameTestHelper h) {
         var level = h.getLevel();
         var pump = place(h, h.absolutePos(PUMP), Direction.WEST);
