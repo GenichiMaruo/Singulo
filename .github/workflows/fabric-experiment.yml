@@ -64,6 +64,21 @@ jobs:
           xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew --no-daemon --console=plain runClientProbe 2>&1 | tee client-probe-console.txt
           grep -F SINGULO_FABRIC_CLIENT_TITLE_OK run-client-probe/logs/latest.log
           test -s run-client-probe/screenshots/singulo-title.png
+      - name: Verify pump controls in an isolated world
+        id: pump
+        if: steps.client.outcome == 'success'
+        continue-on-error: true
+        env:
+          LIBGL_ALWAYS_SOFTWARE: 'true'
+          GALLIUM_DRIVER: llvmpipe
+          ALSOFT_DRIVERS: 'null'
+        working-directory: fabric
+        run: |
+          set -o pipefail
+          xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew --no-daemon --console=plain runClientProbe -PprobePump 2>&1 | tee pump-probe-console.txt
+          grep -F SINGULO_FABRIC_CLIENT_PUMP_OK run-client-pump-probe/logs/latest.log
+          test -s run-client-pump-probe/screenshots/singulo-pump-live.png
+          test -s run-client-pump-probe/screenshots/singulo-pump-reopened.png
       - name: Keep graphics evidence
         if: always()
         continue-on-error: true
@@ -76,11 +91,15 @@ jobs:
             fabric/client-probe-console.txt
             fabric/run-client-probe/logs/latest.log
             fabric/run-client-probe/screenshots/singulo-title.png
+            fabric/pump-probe-console.txt
+            fabric/run-client-pump-probe/logs/latest.log
+            fabric/run-client-pump-probe/screenshots/singulo-pump-*.png
       - name: Summarize the optional client result
         if: always()
         env:
           GRAPHICS_RESULT: ${{ steps.graphics.outcome }}
           CLIENT_RESULT: ${{ steps.client.outcome }}
+          PUMP_RESULT: ${{ steps.pump.outcome }}
         run: |
-          printf '### Optional Fabric development client\n\nGLX preflight: %s. Title-screen probe: %s.\n' \
-            "$GRAPHICS_RESULT" "$CLIENT_RESULT" >> "$GITHUB_STEP_SUMMARY"
+          printf '### Optional Fabric development client\n\nGLX preflight: %s. Title-screen probe: %s. Pump world probe: %s.\n' \
+            "$GRAPHICS_RESULT" "$CLIENT_RESULT" "$PUMP_RESULT" >> "$GITHUB_STEP_SUMMARY"

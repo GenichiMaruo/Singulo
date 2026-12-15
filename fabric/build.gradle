@@ -96,7 +96,12 @@ loom {
         clientProbe {
             inherit client
             source sourceSets.clientprobe
-            runDir 'run-client-probe'
+            if (providers.gradleProperty('probePump').isPresent()) {
+                runDir 'run-client-pump-probe'
+                vmArg '-Dsingulo.fabric.probePump=true'
+            } else {
+                runDir 'run-client-probe'
+            }
         }
         gameTest {
             inherit server
@@ -120,7 +125,8 @@ tasks.named('runGameTest') {
 tasks.named('runClientProbe') {
     doFirst {
         // This is a disposable profile, not the options of a player's normal client.
-        def dir = layout.projectDirectory.dir('run-client-probe').asFile
+        def dir = layout.projectDirectory.dir(providers.gradleProperty('probePump').isPresent()
+                ? 'run-client-pump-probe' : 'run-client-probe').asFile
         dir.mkdirs()
         def options = new File(dir, 'options.txt')
         if (!options.exists()) {

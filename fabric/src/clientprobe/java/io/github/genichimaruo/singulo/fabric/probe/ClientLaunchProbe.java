@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.fabric.probe;
 
+import io.github.genichimaruo.singulo.fabric.ClientPumpProbe;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,6 +20,11 @@ public final class ClientLaunchProbe implements ClientModInitializer {
     private boolean requested;
 
     @Override public void onInitializeClient() {
+        if (Boolean.getBoolean("singulo.fabric.probePump")) {
+            var probe = new ClientPumpProbe();
+            ClientTickEvents.END_CLIENT_TICK.register(probe::tick);
+            return;
+        }
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!(client.screen instanceof TitleScreen) || client.getOverlay() != null) {
                 stableTicks = 0;
