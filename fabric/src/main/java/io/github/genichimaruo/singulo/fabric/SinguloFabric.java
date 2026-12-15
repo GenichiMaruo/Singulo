@@ -99,6 +99,9 @@ public final class SinguloFabric implements ModInitializer {
                     .strength(3.5F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion()));
     public static final BlockEntityType<FluidPump> FLUID_PUMP_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
             id("fluid_pump"), FabricBlockEntityTypeBuilder.create(FluidPump::new, FLUID_PUMP).build());
+    public static final MenuType<FluidPumpMenu> FLUID_PUMP_MENU = Registry.register(BuiltInRegistries.MENU, id("fluid_pump"),
+            new ExtendedScreenHandlerType<>(FluidPumpMenu::client, BlockPos.STREAM_CODEC));
+
 
     private static FluidPipeBlock registerPipe(String name, long rate, PipeProfile profile, SoundType sound) {
         return Registry.register(BuiltInRegistries.BLOCK, id(name), new FluidPipeBlock(cableProperties(sound), rate, profile));

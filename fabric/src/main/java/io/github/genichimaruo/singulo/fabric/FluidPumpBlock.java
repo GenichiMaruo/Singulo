@@ -5,7 +5,12 @@ import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
@@ -60,5 +65,10 @@ public final class FluidPumpBlock extends BaseEntityBlock {
     @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.MODEL; }
     @Override protected VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext ctx) { return SHAPES.get(s.getValue(INTAKE)); }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new FluidPump(pos, state); }
-
+    @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof FluidPump pump) {
+            serverPlayer.openMenu(pump);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
 }

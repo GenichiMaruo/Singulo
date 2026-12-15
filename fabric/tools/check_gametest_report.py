@@ -43,6 +43,7 @@ expected = {
     "mixedpipetierssharecyclebudgetandrollback",
     "pipebreakandreplacementinvalidateoldroutes",
     "framedpiperoutesacrosschunkboundaryafterrestart",
+    "pumpmenuvalidatesvalverequestsandreadsdelivery",
     "pumpcraftswithoriginaltagsandexacttariff",
     "worldsourcerequireswholebucketandrollsback",
     "pumpsdonotextractonesourcetwice",

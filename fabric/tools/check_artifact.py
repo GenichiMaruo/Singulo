@@ -37,15 +37,26 @@ with zipfile.ZipFile(path) as jar:
     for name in sorted(recipes | {"data/singulo/tags/item/carbon.json"}):
         original = upstream / name
         require(original.is_file() and jar.read(name) == original.read_bytes(), f"Recipe or carbon tag changed: {name}")
-    require(all(f"assets/singulo/lang/{locale}.json" in names for locale in
-                ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw")), "Missing locale")
+    pump_labels = {
+        "gui.singulo.device.pump.intake", "gui.singulo.device.pump.toggle",
+        "gui.singulo.sides.face.top", "gui.singulo.sides.face.bottom",
+        *("gui.singulo.sides.mode." + str(n) for n in range(3)),
+        *("direction.singulo." + d for d in ("north", "south", "west", "east")),
+    }
+    for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
+        lang = f"assets/singulo/lang/{locale}.json"
+        require(lang in names, f"Missing locale: {locale}")
+        original = json.loads((upstream / lang).read_bytes())
+        translated = json.loads(jar.read(lang))
+        require(all(k in original and translated.get(k) == original[k] for k in pump_labels),
+                f"Missing or changed pump label: {locale}")
     for machine in ("thermoelectric_generator", "smes_cell", "smes_module", "copper_wire",
                     "superconducting_cable", "topological_wire", "horizon_bus", "cover_frame", "kiln", "compressor", "peltier_cooler",
                     "fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct", "fluid_pump"):
         require(f"assets/singulo/blockstates/{machine}.json" in names, f"Missing state file: {machine}")
         require(f"assets/singulo/models/item/{machine}.json" in names, f"Missing item model: {machine}")
         require(f"data/singulo/loot_table/blocks/{machine}.json" in names, f"Missing loot table: {machine}")
-    for screen in ("ThermoelectricGeneratorScreen", "SmesScreen", "ProcessingMachineScreen"):
+    for screen in ("ThermoelectricGeneratorScreen", "SmesScreen", "ProcessingMachineScreen", "FluidPumpScreen"):
         require(f"io/github/genichimaruo/singulo/client/{screen}.class" in names, f"Missing machine screen: {screen}")
     for entry in mod.get("jars", []):
         with zipfile.ZipFile(io.BytesIO(jar.read(entry["file"]))) as embedded:

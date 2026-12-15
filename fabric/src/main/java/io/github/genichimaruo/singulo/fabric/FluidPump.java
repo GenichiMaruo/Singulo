@@ -16,6 +16,12 @@ import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import io.github.genichimaruo.singulo.machine.SyncedInts;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -29,7 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 
 /** Powered, directional fluid forwarding. Charges are only accepted against delivery. */
-final class FluidPump extends BlockEntity {
+final class FluidPump extends BlockEntity implements ExtendedScreenHandlerFactory<BlockPos> {
     private static final Direction[] FACES = Direction.values();
     private final EnumMap<Direction, BlockApiCache<Storage<FluidVariant>, Direction>> neighbors = new EnumMap<>(Direction.class);
     private final EnumMap<Direction, Outlet> outlets = new EnumMap<>(Direction.class);
@@ -62,6 +68,30 @@ final class FluidPump extends BlockEntity {
         world.updateNeighborsAt(worldPosition, getBlockState().getBlock());
         world.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         return true;
+    }
+
+    @Override public Component getDisplayName() { return getBlockState().getBlock().getName(); }
+    @Override public BlockPos getScreenOpeningData(ServerPlayer player) { return worldPosition; }
+
+    @Override public FluidPumpMenu createMenu(int id, Inventory inventory, Player player) {
+        return new FluidPumpMenu(id, inventory, worldPosition, this, SyncedInts.server(FluidPumpMenu.COUNT, this::menuData));
+    }
+
+    private int menuData(int index) {
+        long age = stats.tick == Long.MIN_VALUE || level == null ? Long.MAX_VALUE : level.getGameTime() - stats.tick;
+        boolean recent = age >= 0 && age <= 1;
+        long flow = recent ? stats.moved / (FluidConstants.BUCKET / 1000) : 0;
+        long power = recent ? stats.spent : 0;
+        return switch (index) {
+            case FluidPumpMenu.INTAKE -> intake().get3DDataValue();
+            case FluidPumpMenu.CLOSED -> closedMask;
+            case FluidPumpMenu.ACTIVE -> age >= 0 && age < 20 ? 1 : 0;
+            case FluidPumpMenu.FLOW -> (int) flow;
+            case FluidPumpMenu.FLOW + 1 -> (int) (flow >>> 32);
+            case FluidPumpMenu.POWER -> (int) power;
+            case FluidPumpMenu.POWER + 1 -> (int) (power >>> 32);
+            default -> 0;
+        };
     }
 
     EnergyStorage energy() { return energy; }

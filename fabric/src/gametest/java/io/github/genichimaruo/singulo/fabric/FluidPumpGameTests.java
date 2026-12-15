@@ -37,6 +37,39 @@ public final class FluidPumpGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void pumpMenuValidatesValveRequestsAndReadsDelivery(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(PUMP);
+        var pump = place(h, pos, Direction.UP);
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        var menu = pump.createMenu(1, player.getInventory(), player);
+        int outlet = Direction.EAST.get3DDataValue();
+        h.assertTrue(menu.stillValid(player) && menu.intake() == Direction.UP && menu.open(Direction.EAST)
+                && menu.slots.size() == 36 && !menu.active(), "Invalid initial pump menu");
+        h.assertTrue(!menu.clickMenuButton(player, outlet), "Unopened menu toggled the valve");
+        player.containerMenu = menu;
+        h.assertTrue(!menu.clickMenuButton(player, -1) && !menu.clickMenuButton(player, 6)
+                && !menu.clickMenuButton(player, Direction.UP.get3DDataValue()), "Invalid direction or intake was accepted");
+        h.assertTrue(menu.clickMenuButton(player, outlet) && !menu.open(Direction.EAST),
+                "Opening the pump menu cannot close an output");
+        var cooler = placeCooler(h, pos.east());
+        level.setBlockAndUpdate(pos.above(), Blocks.WATER.defaultBlockState());
+        h.assertTrue(offer(pump.energy(), 500, true) == 0 && water(cooler) == 0, "Closed menu valve leaked fluid");
+        h.assertTrue(menu.clickMenuButton(player, outlet) && menu.open(Direction.EAST)
+                && offer(pump.energy(), 500, true) == 105 && water(cooler) == BUCKET
+                && menu.active() && menu.flowMb() == 1000 && menu.powerFe() == 105, "Menu differs from actual pump delivery");
+        player.setPos(pos.getX() + 9, pos.getY(), pos.getZ());
+        h.assertTrue(!menu.clickMenuButton(player, outlet) && menu.open(Direction.EAST), "Distant request toggled the valve");
+        player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        var replacement = place(h, pos, Direction.UP);
+        h.assertTrue(!menu.stillValid(player) && !menu.clickMenuButton(player, outlet) && replacement.open(Direction.EAST),
+                "Old menu toggled the replacement block at the same coordinate");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void pumpCraftsWithOriginalTagsAndExactTariff(GameTestHelper h) {
         var level = h.getLevel();
         var pipe = new ItemStack(SinguloFabric.FLUID_PIPE.asItem());

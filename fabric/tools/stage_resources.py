@@ -85,7 +85,8 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         "gui.singulo.status.no_power", "gui.singulo.status.output_full", "gui.singulo.generator_slots.water",
     }
     write(filename, {key: value for key, value in read(filename).items()
-                     if key in names or key.startswith(("gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge."))})
+                     if key in names or key.startswith(("gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",
+                                                "gui.singulo.sides.mode.", "direction.singulo."))})
 
 # Fabric API supplies the common vanilla tags. Copy Singulo tags byte-for-byte
 # now that every alternative in the carbon tag exists on this build.
