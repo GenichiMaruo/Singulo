@@ -1,0 +1,116 @@
+package io.github.genichimaruo.singulo.construction;
+
+import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.construction.StationModuleItem.Kind;
+import io.github.genichimaruo.singulo.data.PackBalance;
+import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
+import io.github.genichimaruo.singulo.generated.ServerConfig;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.items.SlotItemHandler;
+
+/** 作業ステーションのモジュール欄。資材や回収品の枠とは別に持ち、自動搬出入の対象にしない。 */
+public final class StationModules extends ItemStackHandler {
+    public static final int SLOTS = 6, COLUMNS = 3;
+    /** 採掘速度強化1つごとに増える、1ブロックあたりの電力（%）。 */
+    public static final int SPEED_FE_PERCENT = 25;
+    /** 鉱石を1個抜き取る時間と電力。1ブロックを掘るときの何倍か。 */
+    public static final int ORE_TICKS = 4, ORE_FE = 10;
+    /** 充電をまとめて渡す間隔（tick）。 */
+    static final int CHARGE_INTERVAL = 10;
+    private final boolean pit;
+    private final Runnable changed;
+
+    /** pit: 露天採掘ステーションか。採掘専用のモジュールは、そこにだけ入る。 */
+    public StationModules(boolean pit, Runnable changed) {
+        super(SLOTS);
+        this.pit = pit;
+        this.changed = changed;
+    }
+
+    /** "modules" キーから読む。枠数が違う・キーがない保存データでも、今の枠数にそろえる。 */
+    void load(HolderLookup.Provider registries, CompoundTag tag) {
+        var items = tag.getCompound("modules").copy();
+        items.putInt("Size", SLOTS);
+        deserializeNBT(registries, items);
+    }
+
+    /** 画面の枠。モジュール自体の設定（捨てる物の一覧）が変わったときも保存する。 */
+    SlotItemHandler slot(int index, int x, int y) {
+        return new SlotItemHandler(this, index, x + index % COLUMNS * 18, y + index / COLUMNS * 18) {
+            @Override
+            public void setChanged() {
+                super.setChanged();
+                changed.run();
+            }
+        };
+    }
+
+    static int speedBonus() {
+        return Math.clamp(PackBalance.value(ServerConfig.MINING_SPEED_MODULE_PERCENT), 0, 1000);
+    }
+
+    @Override
+    public boolean isItemValid(int slot, ItemStack stack) {
+        if (!(stack.getItem() instanceof StationModuleItem module) || module.kind.pitOnly && !pit) return false;
+        int others = 0;
+        for (int i = 0; i < getSlots(); i++) {
+            if (i != slot && getStackInSlot(i).getItem() instanceof StationModuleItem m && m.kind == module.kind) others++;
+        }
+        return others < module.kind.limit;
+    }
+
+    @Override
+    public int getSlotLimit(int slot) {
+        return 1;
+    }
+
+    @Override
+    protected void onContentsChanged(int slot) {
+        changed.run();
+    }
+
+    public int count(Kind kind) {
+        int count = 0;
+        for (int i = 0; i < getSlots(); i++) {
+            if (getStackInSlot(i).getItem() instanceof StationModuleItem m && m.kind == kind) count++;
+        }
+        return Math.min(count, kind.limit);
+    }
+
+    public boolean wireless() { return count(Kind.WIRELESS_POWER) > 0; }
+    /** 護衛が浮いて掘るか。なければ足場を組む。 */
+    public boolean antigravity() { return count(Kind.ANTIGRAVITY) > 0; }
+    /** 鉱石だけを抜き取るか。 */
+    public boolean oresOnly() { return count(Kind.ORE_EXTRACTION) > 0; }
+
+    /** 廃棄フィルターが捨てる物か。 */
+    boolean discards(ItemStack stack) {
+        for (int i = 0; i < getSlots(); i++) {
+            var module = getStackInSlot(i);
+            if (module.getItem() instanceof StationModuleItem m && m.kind == Kind.DISCARD_FILTER) return DiscardFilter.matches(module, stack);
+        }
+        return false;
+    }
+
+    /** 採掘・撤去が1 tick に進む量（%）。1ブロックは、作業時間×100 で終わる。端数を次へ繰り越すので、何個目でも効く。 */
+    public int speedPercent() {
+        return 100 + count(Kind.MINING_SPEED) * speedBonus();
+    }
+
+    /** 1ブロックの採掘・撤去に使う電力。 */
+    int miningFe(int fe) {
+        return (int) Math.min(Integer.MAX_VALUE, (long) fe * (100 + count(Kind.MINING_SPEED) * SPEED_FE_PERCENT) / 100);
+    }
+
+    /** 担当中の護衛へ順に配る。作業1回分の電力は残し、充電だけで現場を止めない。 */
+    void charge(Iterable<RuinAndroid> crew, SinguloEnergyStorage energy, int reserve) {
+        if (!wireless()) return;
+        for (var worker : crew) {
+            int used = worker.receiveSiteCharge(energy.getEnergyStored() - reserve, CHARGE_INTERVAL);
+            if (used > 0) energy.consume(used);
+        }
+    }
+}

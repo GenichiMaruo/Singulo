@@ -277,8 +277,8 @@ DESC = {
     '建築スキャナー': (
         '範囲を選んだ設計図を入れ、各層と必要電力を画面で確認して「スキャン開始」を押す。蓄電容量は最低500,000 FEで、単価に応じて増えます。',
         'Insert the marked blueprint, preview each layer and check the energy estimate before pressing Start scan. Storage starts at 500,000 FE and scales with the scan cost.'),
-    '仮設ホログラム足場': ('建設ステーションが作業階に張る光の床。隣の足場とつながり、建設が終わると消える。',
-                  'A floor of light projected at the current work level. It joins adjacent scaffolds and vanishes when construction ends.'),
+    '仮設ホログラム足場': ('建設・露天採掘ステーションが作業階に張る光の床。隣の足場とつながり、作業が終わると消える。',
+                  'A floor of light that Construction and Open-Pit Mining Stations project at the current work level. It joins adjacent scaffolds and vanishes when the work ends.'),
 }
 
 SUMMARY = {

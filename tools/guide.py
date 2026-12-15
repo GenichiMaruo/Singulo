@@ -747,3 +747,6 @@ from raid_content import CHAPTER as _RAID_CHAPTER
 CHAPTERS.insert([c[0] for c in CHAPTERS].index('androids') + 1, _RAID_CHAPTER)
 from construction_content import GUIDE_PAGE as _CONSTRUCTION_PAGE
 next(c for c in CHAPTERS if c[0] == 'androids')[4].append(_CONSTRUCTION_PAGE)
+# 0.29.0 露天採掘（建設のページの次）
+from open_pit_content import GUIDE_PAGE as _OPEN_PIT_PAGE
+next(c for c in CHAPTERS if c[0] == 'androids')[4].append(_OPEN_PIT_PAGE)

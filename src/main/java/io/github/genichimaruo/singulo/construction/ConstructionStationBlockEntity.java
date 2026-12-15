@@ -64,7 +64,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.wrapper.RangedWrapper;
 
 /** 設計図、施工予約、受取口と昇降路を共有する。各設置先は護衛が選び、現物は ConstructionMaterials が管理。 */
-public class ConstructionStationBlockEntity extends BlockEntity implements MenuProvider, MachineReport.Source {
+public class ConstructionStationBlockEntity extends BlockEntity implements MenuProvider, MachineReport.Source, ScaffoldOwner {
     public static final int CAPACITY = 1_000_000, SLOTS = 19, COST = 200;
     public static final int MIN_CREW = 1, MAX_CREW = 24, DEFAULT_CREW = 4;
     private static final int LEGACY_CREW = 3;
@@ -322,7 +322,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     /** 施工予約の可否にかかわらず、停電・段替え・退避中にも同じ外周を使う。 */
     @Nullable
     public AABB workBounds() { return plan == null ? syncedBounds : plan.bounds; }
-    boolean ownsFloor(BlockPos pos) { return running && floor.contains(pos); }
+    @Override
+    public boolean ownsFloor(BlockPos pos) { return running && floor.contains(pos); }
 
     boolean allowed(Player p) {
         return p.isAlive() && !p.isSpectator() && p.getUUID().equals(owner) && p.level() instanceof ServerLevel server

@@ -1,0 +1,620 @@
+package io.github.genichimaruo.singulo.construction;
+
+import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGameTests.guard;
+
+import io.github.genichimaruo.singulo.android.AndroidStationBlockEntity;
+import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.construction.OpenPitPlan.Settings;
+import io.github.genichimaruo.singulo.construction.OpenPitStationBlockEntity.Status;
+import io.github.genichimaruo.singulo.construction.StationModuleItem.Kind;
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.registry.SinguloItems;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ForcedChunksSavedData;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** 護衛が実際に足場を歩き、または飛んで掘る。天井のバリアを地形と数えないよう、空を開けておく。地面は y=0〜5 の石、採掘場は x=4〜11・z=4〜11。 */
+@GameTestHolder("singulo")
+@PrefixGameTestTemplate(false)
+public final class OpenPitGameTests {
+    private static final BlockPos STATION = new BlockPos(7, 6, 2);
+    private static final int ENERGY = 900_000;
+
+    private record Site(OpenPitStationBlockEntity be, List<RuinAndroid> crew, UUID owner) {
+        boolean released() {
+            return be.crew().isEmpty() && !be.holding() && crew.stream().allMatch(a -> a.miningStation() == null && !a.isWorking() && !a.floating()
+                    && a.onGround() && a.getY() >= be.plan().gate.getY() - 0.1);
+        }
+
+        /** 掘り終えて、護衛も足場も残っていないか。 */
+        boolean finished() {
+            return be.status() == Status.FINISHED && released() && be.scaffolds() == 0;
+        }
+
+        String state() {
+            return be.status() + (be.holding() ? " holding" : "") + " lift " + be.lift() + " layer " + (be.layer() - be.plan().datum) + " mined " + be.mined()
+                    + " scaffolds " + be.scaffolds() + " crew " + be.crew().size() + " " + crew.stream()
+                    .map(a -> a.position() + (a.floating() ? " flying" : "") + (a.onGround() ? "" : " in air") + (a.isWorking() ? " working" : "")
+                            + " at " + a.miningStation() + " state " + a.state() + " " + a.charge()).toList();
+        }
+    }
+
+    private static Site site(GameTestHelper h, int guards, int depth, int step, Kind... modules) {
+        for (var p : BlockPos.betweenClosed(0, 0, 0, 14, 5, 14)) h.setBlock(p, Blocks.STONE);
+        var owner = new UUID(0x0917, h.absolutePos(STATION).asLong());
+        h.setBlock(STATION, SinguloBlocks.OPEN_PIT_STATION.get().defaultBlockState().setValue(OpenPitStationBlock.FACING, Direction.NORTH));
+        OpenPitStationBlockEntity be = h.getBlockEntity(STATION);
+        TestScope.of(h).ownBlockEntity(h, be);
+        be.setOwner(owner);
+        while (be.energy().getEnergyStored() < ENERGY) be.energy().receiveEnergy(ENERGY - be.energy().getEnergyStored(), false);
+        var crew = new ArrayList<RuinAndroid>();
+        for (int i = 0; i < guards; i++) {
+            var worker = guard(h, owner, new BlockPos(1 + 3 * i, 6, 0));
+            AndroidStationBlockEntity dock = h.getBlockEntity(new BlockPos(1 + 3 * i, 6, 0));
+            dock.energy().receiveEnergy(Integer.MAX_VALUE, false);   // 手が空いた護衛はドックで充電し直す
+            worker.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1 + 3 * i, 6, 1))), 0, 0);
+            crew.add(worker);
+        }
+        h.assertTrue(be.configure(new Settings(8, 8, depth, step, 0)) && be.plan().rim.cells() == 64, "Could not set the pit");
+        for (int i = 0; i < modules.length; i++) be.modules().setStackInSlot(i, module(modules[i]));
+        return new Site(be, crew, owner);
+    }
+
+    private static ItemStack module(Kind kind) {
+        return new ItemStack(switch (kind) {
+            case WIRELESS_POWER -> SinguloItems.WIRELESS_POWER_MODULE.get();
+            case MINING_SPEED -> SinguloItems.MINING_SPEED_MODULE.get();
+            case ANTIGRAVITY -> SinguloItems.ANTIGRAVITY_MODULE.get();
+            case DISCARD_FILTER -> SinguloItems.DISCARD_FILTER_MODULE.get();
+            case ORE_EXTRACTION -> SinguloItems.ORE_EXTRACTION_MODULE.get();
+        });
+    }
+
+    /** 足場で掘る間、護衛が昇降路のほかで浮いたり、床から落ちたりしないかを毎 tick 見る。 */
+    private static void stayOnFoot(GameTestHelper h, Site site) {
+        h.onEachTick(() -> {
+            if (site.be.flight()) return;
+            for (var a : site.crew) {
+                h.assertFalse(a.floating() && !a.ridingPitLift(), "A guard flew without an Antigravity Module: " + site.state());
+                h.assertTrue(a.fallDistance < 2.6F, "A guard fell: " + site.state());
+            }
+        });
+    }
+
+    private static void noScaffolds(GameTestHelper h, Site site) {
+        h.assertTrue(site.be.scaffolds() == 0, "Station still owns scaffolds");
+        for (var p : BlockPos.betweenClosed(0, 0, 0, 14, 14, 14)) {
+            h.assertFalse(h.getBlockState(p).is(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get()), "Scaffold left at " + p);
+        }
+    }
+
+    private static int stored(OpenPitStationBlockEntity be, Item item) {
+        int count = 0;
+        for (int i = 0; i < be.inventory().getSlots(); i++) if (be.inventory().getStackInSlot(i).is(item)) count += be.inventory().getStackInSlot(i).getCount();
+        return count;
+    }
+
+    private static void charge(RuinAndroid worker, float fraction) {
+        var tag = new CompoundTag();
+        worker.addAdditionalSaveData(tag);
+        tag.putInt("charge", Math.round(worker.maxCharge() * fraction));
+        worker.readAdditionalSaveData(tag);
+    }
+
+    private static void noDrops(GameTestHelper h) {
+        h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds()).isEmpty(), "Something dropped on the ground");
+    }
+
+    @GameTest(template = "huge", batch = "open_pit_dig", timeoutTicks = 4000, skyAccess = true)
+    public static void guardsDigThePitSealFluidsAndLeaveContainers(GameTestHelper h) {
+        digs(h, site(h, 2, 5, 0));
+    }
+
+    @GameTest(template = "huge", batch = "open_pit_flight", timeoutTicks = 4000, skyAccess = true)
+    public static void antigravityGuardsDigTheSamePitWithoutScaffolds(GameTestHelper h) {
+        var site = site(h, 2, 5, 0, Kind.ANTIGRAVITY);
+        h.onEachTick(() -> h.assertTrue(site.be.scaffolds() == 0, "Built scaffolds with an Antigravity Module"));
+        digs(h, site);
+    }
+
+    private static void digs(GameTestHelper h, Site site) {
+        stayOnFoot(h, site);
+        var be = site.be;
+        var level = h.getLevel();
+        h.setBlock(STATION.west(), Blocks.BARREL);
+        BarrelBlockEntity barrel = h.getBlockEntity(STATION.west());
+        h.setBlock(new BlockPos(3, 4, 7), Blocks.WATER);                       // 外周: 止める
+        h.setBlock(new BlockPos(12, 3, 7), Blocks.LAVA);
+        h.setBlock(new BlockPos(6, 5, 6), Blocks.WATER);                       // 内側: 抜く
+        h.setBlock(new BlockPos(9, 2, 9), Blocks.LAVA);
+        h.setBlock(new BlockPos(8, 3, 8), Blocks.CHEST);
+        ChestBlockEntity chest = h.getBlockEntity(new BlockPos(8, 3, 8));
+        chest.setItem(0, new ItemStack(Items.DIAMOND, 5));
+        h.setBlock(new BlockPos(5, 6, 5), Blocks.TORCH);
+        h.setBlock(new BlockPos(10, 5, 10), Blocks.GRASS_BLOCK);
+        h.setBlock(new BlockPos(10, 6, 10), Blocks.POPPY);
+        h.setBlock(new BlockPos(4, 2, 4), Blocks.DIAMOND_ORE);
+        h.setBlock(new BlockPos(11, 1, 11), Blocks.BEDROCK);
+        h.assertTrue(be.start() && !be.start() && !be.configure(new Settings(9, 8, 5, 0, 0)), "Could not start or changed shape while running");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.mined() >= 2, site.state()))
+                // 地表の草と松明だけで、空気の体積まで進んだことにしない。
+                .thenExecute(() -> h.assertTrue(be.progress() < 50, "Cleared plants counted as " + be.progress() / 10.0 + "%"))
+                .thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
+            noScaffolds(h, site);
+            for (var p : BlockPos.betweenClosed(4, 1, 4, 11, 6, 11)) {
+                var state = h.getBlockState(p);
+                boolean kept = p.equals(new BlockPos(8, 3, 8)) || p.equals(new BlockPos(11, 1, 11));
+                h.assertTrue(kept ? state.is(Blocks.CHEST) || state.is(Blocks.BEDROCK) : state.isAir(), "Unexpected " + state + " at " + p);
+            }
+            h.assertTrue(h.getBlockEntity(new BlockPos(8, 3, 8)) == chest && chest.countItem(Items.DIAMOND) == 5, "Touched a container");
+            // テスト場は y<0 なので、深層岩の丸石で止まる。
+            h.assertTrue(h.getBlockState(new BlockPos(3, 4, 7)).is(Blocks.COBBLED_DEEPSLATE)
+                    && h.getBlockState(new BlockPos(12, 3, 7)).is(Blocks.COBBLED_DEEPSLATE), "Did not seal fluids around the pit");
+            h.assertTrue(h.getBlockState(new BlockPos(3, 3, 7)).is(Blocks.STONE) && h.getBlockState(new BlockPos(7, 0, 7)).is(Blocks.STONE),
+                    "Dug outside the pit");
+            // 320マス − 水・溶岩2 − チェスト1 − 岩盤1 − 草1 − 鉱石1 = 314個の石
+            int cobble = barrel.countItem(Items.COBBLESTONE) + stored(be, Items.COBBLESTONE);
+            h.assertTrue(cobble == 314, "Expected 314 cobblestone, got " + cobble);
+            h.assertTrue(barrel.countItem(Items.DIRT) + stored(be, Items.DIRT) == 1 && barrel.countItem(Items.TORCH) + stored(be, Items.TORCH) == 1
+                    && barrel.countItem(Items.POPPY) + stored(be, Items.POPPY) == 1 && barrel.countItem(Items.DIAMOND) + stored(be, Items.DIAMOND) == 1,
+                    "Lost a plant, torch, dirt or ore");
+            h.assertTrue(barrel.countItem(Items.COBBLESTONE) > 0, "Did not use adjacent storage");
+            noDrops(h);
+            h.assertTrue(be.mined() == 318 && be.energy().getEnergyStored() == ENERGY - 318 * 100 - 2 * 10 - 2 * 100,
+                    "Wrong cost: mined " + be.mined() + ", left " + be.energy().getEnergyStored());
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "huge", batch = "open_pit_full", timeoutTicks = 2000, skyAccess = true)
+    public static void fullStorageWaitsWithoutBreakingAnything(GameTestHelper h) {
+        var site = site(h, 1, 1, 0);
+        var be = site.be;
+        for (int i = 0; i < OpenPitStationBlockEntity.SLOTS; i++) be.inventory().setStackInSlot(i, new ItemStack(Items.DIAMOND, 64));
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.status() == Status.FULL, site.state()))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    h.assertTrue(be.status() == Status.FULL && be.mined() == 0 && be.energy().getEnergyStored() == ENERGY, "Worked without space " + site.state());
+                    h.assertTrue(!be.output().extractItem(4, 64, false).isEmpty() && be.output().insertItem(4, new ItemStack(Items.DIRT), false).getCount() == 1,
+                            "Automation must take items out but not put them in");
+                })
+                .thenWaitUntil(() -> h.assertTrue(site.finished() && stored(be, Items.COBBLESTONE) == 64, site.state()))
+                .thenExecute(() -> noDrops(h)).thenSucceed();
+    }
+
+    @GameTest(template = "huge", batch = "open_pit_cancel", timeoutTicks = 4000, skyAccess = true)
+    public static void cancelOrRemovalBringsGuardsOutBeforeReleasingChunks(GameTestHelper h) {
+        evacuates(h, site(h, 2, 5, 0));
+    }
+
+    @GameTest(template = "huge", batch = "open_pit_cancel_flight", timeoutTicks = 3000, skyAccess = true)
+    public static void cancelOrRemovalBringsFlyingGuardsOut(GameTestHelper h) {
+        evacuates(h, site(h, 2, 5, 0, Kind.ANTIGRAVITY));
+    }
+
+    private static void evacuates(GameTestHelper h, Site site) {
+        var be = site.be;
+        var level = h.getLevel();
+        var chunks = be.plan().chunks();
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.lift() == 1 && be.mined() > 260
+                        && site.crew.stream().anyMatch(a -> a.getY() < be.plan().gate.getY() - 2), site.state()))
+                .thenExecute(() -> {
+                    var forced = level.getDataStorage().get(ForcedChunksSavedData.factory(), "chunks");
+                    h.assertTrue(be.holding() && forced != null && forced.getBlockForcedChunks().getTickingChunks().values().stream().anyMatch(chunks::equals),
+                            "Work chunks are not force-loaded");
+                    h.assertTrue(be.cancel() && be.holding() && !be.running(), "Released chunks while guards were still in the pit");
+                    h.assertTrue(be.configure(new Settings(12, 8, 5, 0, 0)), "Could not change the shape after canceling");
+                })
+                .thenWaitUntil(() -> h.assertTrue(site.released(), site.state()))
+                .thenExecute(() -> {
+                    noScaffolds(h, site);
+                    var forced = level.getDataStorage().get(ForcedChunksSavedData.factory(), "chunks");
+                    h.assertTrue(forced == null || forced.getBlockForcedChunks().getTickingChunks().values().stream().noneMatch(chunks::equals),
+                            "Chunks stayed loaded after the guards left");
+                    h.assertTrue(be.configure(new Settings(8, 8, 5, 0, 0)) && be.start(), "Could not restart");
+                })
+                .thenWaitUntil(() -> h.assertTrue(site.crew.stream().anyMatch(a -> a.getY() < be.plan().gate.getY() - 2), site.state()))
+                .thenExecute(() -> h.setBlock(STATION, Blocks.AIR))
+                .thenWaitUntil(() -> h.assertTrue(site.crew.stream().allMatch(a -> a.isAlive() && a.miningStation() == null && !a.isWorking()
+                        && a.onGround() && a.getY() >= h.absolutePos(STATION).getY() - 0.1), site.state()))
+                .thenWaitUntil(() -> noScaffolds(h, site))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "huge", batch = "open_pit_charge", timeoutTicks = 3000, skyAccess = true)
+    public static void wirelessPowerKeepsLowGuardsWorking(GameTestHelper h) {
+        var site = site(h, 1, 2, 0);
+        var be = site.be;
+        var worker = site.crew.getFirst();
+        charge(worker, 0.2F);
+        h.assertTrue(be.candidates().isEmpty(), "Called a guard that should recharge first");
+        be.modules().setStackInSlot(0, new ItemStack(SinguloItems.WIRELESS_POWER_MODULE.get()));
+        h.assertTrue(be.candidates().equals(List.of(worker)) && be.start(), "Wireless power should allow a low guard");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.mined() >= 30, site.state()))
+                .thenExecute(() -> h.assertTrue(worker.chargeFraction() > 0.2F && be.energy().getEnergyStored() < ENERGY - (int) be.mined() * 100,
+                        "Guard was not charged from the station: " + site.state()))
+                .thenWaitUntil(() -> h.assertTrue(site.finished() && be.mined() == 128, site.state()))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "huge", batch = "open_pit_recharge", timeoutTicks = 3000, skyAccess = true)
+    public static void unpoweredGuardLeavesThePitToRechargeAndIsCalledBack(GameTestHelper h) {
+        var site = site(h, 1, 4, 0);
+        var be = site.be;
+        var worker = site.crew.getFirst();
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(worker.getY() < be.plan().gate.getY() - 2, site.state()))
+                .thenExecute(() -> charge(worker, 0.05F))
+                .thenWaitUntil(() -> h.assertTrue(worker.miningStation() == null, site.state()))
+                .thenExecute(() -> h.assertTrue(worker.getY() >= be.plan().gate.getY() - 0.1 && be.running() && be.crew().isEmpty(),
+                        "Guard was released inside the pit: " + site.state()))
+                .thenExecute(() -> charge(worker, 1))
+                .thenWaitUntil(() -> h.assertTrue(site.finished(), site.state()))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "huge", batch = "open_pit_reload", timeoutTicks = 3000, skyAccess = true)
+    public static void progressCrewAndModulesSurviveReload(GameTestHelper h) {
+        var site = site(h, 1, 5, 0);
+        for (var p : BlockPos.betweenClosed(5, 3, 6, 9, 3, 10)) h.setBlock(p, Blocks.AIR);   // 足場を張らせる
+        reloads(h, site, 320 - 25);
+    }
+
+    @GameTest(template = "huge", batch = "open_pit_reload_flight", timeoutTicks = 3000, skyAccess = true)
+    public static void flightSurvivesReload(GameTestHelper h) {
+        reloads(h, site(h, 1, 5, 0, Kind.ANTIGRAVITY), 320);
+    }
+
+    private static void reloads(GameTestHelper h, Site site, int blocks) {
+        var be = site.be;
+        stayOnFoot(h, site);
+        var worker = site.crew.getFirst();
+        var registries = h.getLevel().registryAccess();
+        be.modules().setStackInSlot(2, new ItemStack(SinguloItems.MINING_SPEED_MODULE.get()));
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.lift() == 0 && be.mined() > 100
+                && (be.flight() ? worker.floating() : be.scaffolds() > 0 && be.site() != null), site.state())).thenExecute(() -> {
+            int floors = be.scaffolds();
+            var saved = be.saveWithoutMetadata(registries);
+            long mined = be.mined();
+            be.loadWithComponents(saved, registries);
+            var body = new CompoundTag();
+            worker.addAdditionalSaveData(body);
+            worker.readAdditionalSaveData(body);
+            h.assertTrue(be.scaffolds() == floors, "Reload forgot scaffolds");
+            h.assertTrue(be.active() && be.mined() == mined && be.modules().count(Kind.MINING_SPEED) == 1
+                    && be.crew().contains(worker.getUUID()) && be.getBlockPos().equals(worker.miningStation()) && worker.isWorking(),
+                    "Reload lost the job");
+            // 別の場所に置き直した本体は、中身だけを引き継ぐ。
+            var moved = new OpenPitStationBlockEntity(be.getBlockPos().above(40), be.getBlockState());
+            moved.loadWithComponents(saved, registries);
+            h.assertTrue(!moved.running() && moved.settings().equals(be.settings()) && stored(moved, Items.COBBLESTONE) == stored(be, Items.COBBLESTONE),
+                    "Moved station resumed somewhere else");
+        }).thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
+            noScaffolds(h, site);
+            h.assertTrue(be.mined() == blocks && stored(be, Items.COBBLESTONE) == blocks, "Reload duplicated or lost blocks " + site.state());
+            noDrops(h);
+        }).thenSucceed();
+    }
+
+    /** 6 tick は2.5倍で2.4 tick。端数を捨てると、3つ目か4つ目のモジュールが電力を増やすだけになる。 */
+    @GameTest(template = "huge", batch = "open_pit_speed", timeoutTicks = 1000, skyAccess = true)
+    public static void everySpeedModuleShortensMining(GameTestHelper h) {
+        var site = site(h, 1, 2, 0, Kind.MINING_SPEED, Kind.MINING_SPEED, Kind.MINING_SPEED);
+        var be = site.be;
+        var times = new long[2];
+        h.assertTrue(be.start(), "Could not start");
+        // 区画は15マス以上あるので、1段目の2〜12個目は同じ場所に立ったまま掘る。
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.mined() == 1, site.state())).thenExecute(() -> times[0] = h.getTick())
+                .thenWaitUntil(() -> h.assertTrue(be.mined() == 11, site.state())).thenExecute(() -> times[1] = h.getTick())
+                .thenWaitUntil(() -> h.assertTrue(be.status() == Status.FINISHED && site.released(), site.state()))
+                .thenExecute(() -> {
+                    double each = site.crew.getFirst().workTicks(6) / 2.5;
+                    h.assertTrue(Math.abs((times[1] - times[0]) - 10 * each) <= 1, "Ten blocks took " + (times[1] - times[0]) + " ticks");
+                    h.assertTrue(be.energy().getEnergyStored() == ENERGY - 128 * 175, "Wrong boosted energy cost");
+                }).thenSucceed();
+    }
+
+    @GameTest(template = "huge")
+    public static void modulesHaveLimitsAndStayInTheBlockItem(GameTestHelper h) {
+        var player = TestScope.player(h);
+        var pos = new BlockPos(7, 1, 3);
+        h.setBlock(pos, SinguloBlocks.OPEN_PIT_STATION.get());
+        OpenPitStationBlockEntity pit = h.getBlockEntity(pos);
+        pit.setOwner(player.getUUID());
+        player.setPos(Vec3.atBottomCenterOf(h.absolutePos(pos.north().east())));
+        var wireless = SinguloItems.WIRELESS_POWER_MODULE.get();
+        var speed = SinguloItems.MINING_SPEED_MODULE.get();
+        var menu = pit.createMenu(1, player.getInventory(), player);
+        var modules = pit.modules();
+        int first = OpenPitStationBlockEntity.SLOTS;
+        h.assertTrue(menu.stillValid(player) && menu.slots.size() == first + 36 + StationModules.SLOTS
+                && menu.getSlot(first).container == player.getInventory(), "Module slots must follow the player slots");
+        player.getInventory().clearContent();
+        player.getInventory().setItem(9, new ItemStack(wireless, 2));
+        player.getInventory().setItem(10, new ItemStack(speed, 5));
+        player.getInventory().setItem(11, new ItemStack(Items.DIAMOND));
+        menu.quickMoveStack(player, first);
+        h.assertTrue(modules.wireless() && modules.count(Kind.WIRELESS_POWER) == 1
+                && player.getInventory().getItem(9).getCount() == 1, "Accepted two wireless modules");
+        while (player.getInventory().getItem(10).getCount() > 1) menu.quickMoveStack(player, first + 1);
+        h.assertTrue(modules.count(Kind.MINING_SPEED) == 4 && menu.quickMoveStack(player, first + 1).isEmpty(), "Wrong module capacity");
+        h.assertTrue(menu.quickMoveStack(player, first + 2).isEmpty(), "Output slots accepted an item");
+        h.assertTrue(modules.speedPercent() == 300 && modules.miningFe(100) == 200, "Wrong speed or power " + modules.speedPercent());
+        var picked = pit.collectComponents().get(DataComponents.BLOCK_ENTITY_DATA);
+        h.assertTrue(picked != null && picked.copyTag().getCompound("modules").getList("Items", 10).size() == 5, "Block item lost its modules");
+        h.assertTrue(!menu.quickMoveStack(player, menu.slots.size() - 2).isEmpty()
+                && modules.count(Kind.MINING_SPEED) == 3, "Could not take a module out");
+        h.assertTrue(pit.value(OpenPitMenu.BLOCK_TICKS) == 24, "Installed modules did not affect work");
+        pit.modules().setStackInSlot(4, module(Kind.ANTIGRAVITY));
+        h.assertTrue(!pit.modules().isItemValid(5, module(Kind.ANTIGRAVITY)) && pit.value(OpenPitMenu.FLIGHT) == 1
+                && pit.value(OpenPitMenu.ORES) == 0, "Accepted two Antigravity Modules or did not show the method");
+        pit.modules().setStackInSlot(5, module(Kind.ORE_EXTRACTION));
+        h.assertTrue(pit.value(OpenPitMenu.ORES) == 1 && pit.value(OpenPitMenu.BLOCK_FE) == 1750, "Wrong ore extraction cost");
+        player.getInventory().clearContent();
+        h.succeed();
+    }
+
+    /** 段差で狭くなる2つ目のベンチと、床のない空洞。昇降路は段の縁を桟橋で越えて降りる。 */
+    @GameTest(template = "huge", batch = "open_pit_scaffold", timeoutTicks = 4000, skyAccess = true)
+    public static void scaffoldsBridgeCavesAndSteppedWalls(GameTestHelper h) {
+        var site = site(h, 2, 5, 1);
+        var be = site.be;
+        stayOnFoot(h, site);
+        for (var p : BlockPos.betweenClosed(5, 2, 6, 9, 3, 10)) h.setBlock(p, Blocks.AIR);
+        var most = new int[1];
+        var bridged = new boolean[1];
+        h.onEachTick(() -> {
+            most[0] = Math.max(most[0], be.scaffolds());
+            bridged[0] |= h.getBlockState(new BlockPos(7, 5, 4)).is(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get()) && be.lift() == 1;
+        });
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
+            noScaffolds(h, site);
+            for (var p : BlockPos.betweenClosed(4, 1, 4, 11, 5, 11)) {
+                boolean shelf = p.getY() == 1 && (p.getX() == 4 || p.getX() == 11 || p.getZ() == 4 || p.getZ() == 11);
+                h.assertTrue(shelf == h.getBlockState(p).is(Blocks.STONE), "Wrong block at " + p);
+            }
+            int expected = 4 * 64 + 36 - 50;
+            h.assertTrue(be.mined() == expected && stored(be, Items.COBBLESTONE) == expected
+                    && be.energy().getEnergyStored() == ENERGY - expected * 100, "Wrong count or cost " + site.state());
+            h.assertTrue(most[0] >= 25 && bridged[0], "Expected scaffolds over the cave and a bridge over the ledge, got " + most[0] + " " + bridged[0]);
+            noDrops(h);
+        }).thenSucceed();
+    }
+
+    /** 担当でない生き物が乗っている床は、降りるまで外さない。 */
+    @GameTest(template = "huge", batch = "open_pit_bystander", timeoutTicks = 4000, skyAccess = true)
+    public static void scaffoldsUnderBystandersStayUntilTheyLeave(GameTestHelper h) {
+        var site = site(h, 2, 4, 0);
+        var be = site.be;
+        stayOnFoot(h, site);
+        for (var p : BlockPos.betweenClosed(5, 2, 6, 9, 3, 10)) h.setBlock(p, Blocks.AIR);
+        var floor = new BlockPos(9, 3, 10);
+        var visitor = new net.minecraft.world.entity.decoration.ArmorStand[1];
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(h.getBlockState(floor).is(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get())
+                        && h.getBlockState(floor.above()).isAir() && be.layer() == h.absolutePos(floor).getY() + 1, site.state()))
+                .thenExecute(() -> visitor[0] = h.spawn(net.minecraft.world.entity.EntityType.ARMOR_STAND, floor.above()))
+                .thenWaitUntil(() -> h.assertTrue(be.status() == Status.FINISHED && be.crew().isEmpty() && be.scaffolds() <= 2, site.state()))
+                .thenExecute(() -> {
+                    h.assertBlockPresent(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get(), floor);
+                    h.assertTrue(visitor[0].getY() > h.absolutePos(floor).getY() + 0.9 && be.mined() == 256 - 50, "Dropped a bystander or lost blocks " + site.state());
+                    visitor[0].discard();
+                })
+                .thenWaitUntil(() -> h.assertTrue(site.finished(), site.state()))
+                .thenExecute(() -> noScaffolds(h, site)).thenSucceed();
+    }
+
+    /** 地面より高い所も、ステーションの高さまで足場から1段ずつ削る。 */
+    @GameTest(template = "huge", batch = "open_pit_hill", timeoutTicks = 4000, skyAccess = true)
+    public static void hillsAboveTheStationAreCutFromScaffolds(GameTestHelper h) {
+        var site = site(h, 2, 1, 0);
+        var be = site.be;
+        stayOnFoot(h, site);
+        for (var p : BlockPos.betweenClosed(4, 6, 6, 11, 6, 11)) h.setBlock(p, Blocks.STONE);
+        for (var p : BlockPos.betweenClosed(6, 7, 7, 9, 8, 10)) h.setBlock(p, Blocks.STONE);
+        for (var p : BlockPos.betweenClosed(10, 10, 4, 11, 10, 5)) h.setBlock(p, Blocks.STONE);   // 宙に浮いた岩
+        h.setBlock(new BlockPos(13, 8, 8), Blocks.STONE);                                             // 範囲の外
+        int expected = 48 + 32 + 4 + 64;
+        var highest = new double[1];
+        h.onEachTick(() -> site.crew.forEach(a -> highest[0] = Math.max(highest[0], a.getY() - h.absolutePos(BlockPos.ZERO).getY())));
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
+            noScaffolds(h, site);
+            for (var p : BlockPos.betweenClosed(4, 5, 4, 11, 11, 11)) h.assertTrue(h.getBlockState(p).isAir(), "Left " + h.getBlockState(p) + " at " + p);
+            h.assertTrue(h.getBlockState(new BlockPos(13, 8, 8)).is(Blocks.STONE), "Dug outside the pit");
+            h.assertTrue(be.mined() == expected && stored(be, Items.COBBLESTONE) == expected, "Wrong count " + site.state());
+            h.assertTrue(highest[0] >= 10, "Nobody climbed to the top of the hill: " + highest[0]);
+            noDrops(h);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "huge", batch = "open_pit_swap", timeoutTicks = 4000, skyAccess = true)
+    public static void antigravityCanBeAddedAndRemovedWhileDigging(GameTestHelper h) {
+        var site = site(h, 2, 5, 0);
+        var be = site.be;
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.mined() > 135 && site.crew.stream().anyMatch(a -> a.getY() < be.plan().gate.getY() - 1.5), site.state()))
+                .thenExecute(() -> be.modules().setStackInSlot(3, module(Kind.ANTIGRAVITY)))
+                .thenWaitUntil(() -> h.assertTrue(be.flight() && be.scaffolds() == 0 && be.mined() > 190
+                        && site.crew.stream().anyMatch(RuinAndroid::floating), site.state()))
+                .thenExecute(() -> be.modules().setStackInSlot(3, ItemStack.EMPTY))
+                .thenWaitUntil(() -> h.assertTrue(!be.flight() && site.finished(), site.state()))
+                .thenExecute(() -> {
+                    noScaffolds(h, site);
+                    h.assertTrue(be.mined() == 320 && stored(be, Items.COBBLESTONE) == 320, "Swapping modules lost blocks " + site.state());
+                    noDrops(h);
+                }).thenSucceed();
+    }
+
+    @GameTest(template = "huge", batch = "open_pit_ores", timeoutTicks = 3000, skyAccess = true)
+    public static void oreModuleTakesOnlyOresAndKeepsTheTerrain(GameTestHelper h) {
+        var site = site(h, 2, 5, 0, Kind.ORE_EXTRACTION);
+        var be = site.be;
+        var ores = new java.util.HashMap<BlockPos, Block>();
+        ores.put(new BlockPos(4, 1, 4), Blocks.DIAMOND_ORE);
+        ores.put(new BlockPos(11, 2, 11), Blocks.DEEPSLATE_DIAMOND_ORE);
+        ores.put(new BlockPos(8, 5, 8), Blocks.COAL_ORE);
+        ores.put(new BlockPos(6, 3, 9), Blocks.NETHER_QUARTZ_ORE);
+        // どの石の鉱石か分からない物は、まわりにいちばん多い石に合わせる。
+        var debris = new BlockPos(10, 2, 6);
+        ores.put(debris, Blocks.ANCIENT_DEBRIS);
+        var around = new java.util.HashMap<BlockPos, Block>();
+        around.put(debris.above(), Blocks.DEEPSLATE);
+        for (var p : List.of(debris.north(), debris.south(), debris.east())) around.put(p, Blocks.NETHERRACK);
+        ores.forEach(h::setBlock);
+        around.forEach(h::setBlock);
+        var outside = List.of(new BlockPos(3, 3, 3), new BlockPos(7, 0, 7));
+        for (var p : outside) h.setBlock(p, Blocks.DIAMOND_ORE);
+        h.setBlock(new BlockPos(9, 5, 5), Blocks.WATER);
+        stayOnFoot(h, site);
+        h.onEachTick(() -> {
+            h.assertTrue(be.scaffolds() == 0, "Ore extraction does not need scaffolds");
+            for (var a : site.crew) h.assertTrue(a.getY() >= be.plan().datum - 0.2, "A guard went below the surface");
+        });
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
+            for (var p : BlockPos.betweenClosed(4, 1, 4, 11, 5, 11)) {
+                var ore = ores.get(p);
+                var expected = p.equals(new BlockPos(9, 5, 5)) ? Blocks.WATER : ore == Blocks.DEEPSLATE_DIAMOND_ORE ? Blocks.DEEPSLATE
+                        : ore == Blocks.NETHER_QUARTZ_ORE || ore == Blocks.ANCIENT_DEBRIS ? Blocks.NETHERRACK : around.getOrDefault(p.immutable(), Blocks.STONE);
+                h.assertTrue(h.getBlockState(p).is(expected), "Expected " + expected + " at " + p + ", found " + h.getBlockState(p));
+            }
+            for (var p : outside) h.assertTrue(h.getBlockState(p).is(Blocks.DIAMOND_ORE), "Took an ore outside the area");
+            h.assertTrue(be.mined() == 5 && be.energy().getEnergyStored() == ENERGY - 5 * 1000, "Wrong count or cost " + be.energy().getEnergyStored());
+            h.assertTrue(stored(be, Items.DIAMOND) == 2 && stored(be, Items.COAL) == 1 && stored(be, Items.QUARTZ) == 1
+                    && stored(be, Items.ANCIENT_DEBRIS) == 1 && stored(be, Items.COBBLESTONE) == 0, "Wrong drops");
+            noDrops(h);
+        }).thenSucceed();
+    }
+
+    /** 護衛の採掘アップグレードに付けたエンチャントを、全員に積む。 */
+    private static void enchant(GameTestHelper h, Site site, net.minecraft.resources.ResourceKey<net.minecraft.world.item.enchantment.Enchantment> key, int level) {
+        var holder = h.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(key);
+        for (var guard : site.crew) {
+            var upgrade = new ItemStack(SinguloItems.ANDROID_MINING_UPGRADE.get());
+            upgrade.enchant(holder, level);
+            guard.inventory().setItem(RuinAndroid.SLOT_MINING, upgrade);
+        }
+    }
+
+    /** シルクタッチは、掘ったブロックにも、支えを失って一緒に外れた物にも効く。 */
+    @GameTest(template = "huge", batch = "open_pit_silk", timeoutTicks = 3000, skyAccess = true)
+    public static void silkTouchOnTheMiningUpgradeKeepsBlocksWhole(GameTestHelper h) {
+        var site = site(h, 2, 1, 0);
+        var be = site.be;
+        enchant(h, site, net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH, 1);
+        var core = new BlockPos(8, 5, 8);
+        for (var side : Direction.Plane.HORIZONTAL) {
+            h.setBlock(core.relative(side), Blocks.AMETHYST_CLUSTER.defaultBlockState().setValue(net.minecraft.world.level.block.AmethystClusterBlock.FACING, side));
+        }
+        h.setBlock(new BlockPos(5, 5, 5), Blocks.DIAMOND_ORE);
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
+            h.assertTrue(stored(be, Items.STONE) == 59 && stored(be, Items.COBBLESTONE) == 0 && stored(be, Items.DIAMOND_ORE) == 1
+                    && stored(be, Items.AMETHYST_CLUSTER) == 4 && stored(be, Items.AMETHYST_SHARD) == 0, "Silk Touch was ignored: stone "
+                    + stored(be, Items.STONE) + " clusters " + stored(be, Items.AMETHYST_CLUSTER) + " shards " + stored(be, Items.AMETHYST_SHARD));
+            noDrops(h);
+        }).thenSucceed();
+    }
+
+    /** 鉱石抽出にもエンチャントが効く。幸運の増え方は運なので、20個のどれも増えない確率（0.4の20乗）は無視する。 */
+    @GameTest(template = "huge", batch = "open_pit_fortune", timeoutTicks = 3000, skyAccess = true)
+    public static void fortuneOnTheMiningUpgradeMultipliesExtractedOres(GameTestHelper h) {
+        var site = site(h, 2, 5, 0, Kind.ORE_EXTRACTION);
+        var be = site.be;
+        enchant(h, site, net.minecraft.world.item.enchantment.Enchantments.FORTUNE, 3);
+        for (int i = 0; i < 20; i++) h.setBlock(new BlockPos(4 + i % 5, 2, 4 + i / 5), Blocks.COAL_ORE);
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
+            h.assertTrue(be.mined() == 20 && stored(be, Items.COAL) > 20, "Fortune was ignored: " + stored(be, Items.COAL));
+            noDrops(h);
+        }).thenSucceed();
+    }
+
+    /** 既定の一覧と、選び直した一覧。名前の付いた物は捨てない。 */
+    @GameTest(template = "huge", batch = "open_pit_discard", timeoutTicks = 3000, skyAccess = true)
+    public static void discardFilterThrowsAwayOnlyListedItems(GameTestHelper h) {
+        var site = site(h, 2, 2, 0, Kind.DISCARD_FILTER);
+        var be = site.be;
+        h.setBlock(new BlockPos(6, 5, 6), Blocks.DIAMOND_ORE);
+        h.setBlock(new BlockPos(7, 5, 6), Blocks.GRASS_BLOCK);
+        h.setBlock(new BlockPos(8, 4, 8), Blocks.OAK_LOG);
+        // 出力枠が埋まっていても、捨てる物だけなら止まらない。
+        for (int i = 0; i < OpenPitStationBlockEntity.SLOTS - 2; i++) be.inventory().setStackInSlot(i, new ItemStack(Items.STICK, 64));
+        var named = new ItemStack(Items.COBBLESTONE);
+        named.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Keep"));
+        h.assertTrue(be.modules().discards(new ItemStack(Items.COBBLESTONE)) && !be.modules().discards(named)
+                && !be.modules().discards(new ItemStack(Items.DIAMOND)), "Wrong default list");
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
+            h.assertTrue(be.mined() == 128 && be.discarded() == 126 && stored(be, Items.COBBLESTONE) == 0 && stored(be, Items.DIRT) == 0
+                    && stored(be, Items.DIAMOND) == 1 && stored(be, Items.OAK_LOG) == 1, "Wrong discards " + be.discarded() + " " + site.state());
+            noDrops(h);
+            // 画面で、カーソルの物を右クリックで重ねると一覧が変わる。カーソルの物は減らない。
+            var player = TestScope.player(h);
+            be.setOwner(player.getUUID());
+            player.setPos(Vec3.atBottomCenterOf(h.absolutePos(STATION.north())));
+            var menu = be.createMenu(1, player.getInventory(), player);
+            int slot = OpenPitStationBlockEntity.SLOTS + 36;
+            for (var item : List.of(Items.COBBLESTONE, Items.DIAMOND)) {
+                menu.setCarried(new ItemStack(item, 3));
+                menu.clicked(slot, 1, net.minecraft.world.inventory.ClickType.PICKUP, player);
+                h.assertTrue(menu.getCarried().is(item) && menu.getCarried().getCount() == 3, "Editing the list used up the item");
+            }
+            menu.setCarried(ItemStack.EMPTY);
+            h.assertTrue(!be.modules().discards(new ItemStack(Items.COBBLESTONE)) && be.modules().discards(new ItemStack(Items.DIAMOND))
+                    && be.modules().discards(new ItemStack(Items.DIRT)), "The list did not change");
+            var registries = h.getLevel().registryAccess();
+            var copy = new OpenPitStationBlockEntity(be.getBlockPos(), be.getBlockState());
+            copy.loadWithComponents(be.saveWithoutMetadata(registries), registries);
+            h.assertTrue(copy.modules().discards(new ItemStack(Items.DIAMOND)) && !copy.modules().discards(new ItemStack(Items.COBBLESTONE)),
+                    "Reload reset the list");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "huge")
+    public static void menuAdjustsTheShapeOnlyForTheOwnerAndWithinLimits(GameTestHelper h) {
+        var owner = TestScope.player(h);
+        var stranger = TestScope.player(h);
+        var pos = new BlockPos(7, 1, 3);
+        h.setBlock(pos, SinguloBlocks.OPEN_PIT_STATION.get());
+        OpenPitStationBlockEntity be = h.getBlockEntity(pos);
+        be.setOwner(owner.getUUID());
+        for (var p : List.of(owner, stranger)) p.setPos(Vec3.atBottomCenterOf(h.absolutePos(pos.north())));
+        h.assertFalse(be.createMenu(1, stranger.getInventory(), stranger).clickMenuButton(stranger, OpenPitMenu.START), "A stranger started the pit");
+        var menu = (OpenPitMenu) be.createMenu(2, owner.getInventory(), owner);
+        int widthUp = OpenPitMenu.ADJUST + 3, widthUpOne = OpenPitMenu.ADJUST + 1;
+        for (int i = 0; i < 20; i++) menu.clickMenuButton(owner, widthUp);
+        h.assertTrue(be.settings().width() == 80 && !menu.canAdjust(widthUp) && !menu.clickMenuButton(owner, widthUpOne), "Width passed 80");
+        h.assertTrue(menu.clickMenuButton(owner, OpenPitMenu.ADJUST + 3 * 4 + 3) && be.settings().step() == 2
+                && menu.clickMenuButton(owner, OpenPitMenu.ADJUST + 4 * 4) && be.settings().offset() == -1, "Wrong step or shift");
+        h.assertTrue(menu.clickMenuButton(owner, OpenPitMenu.START) && !menu.clickMenuButton(owner, OpenPitMenu.ADJUST)
+                && menu.clickMenuButton(owner, OpenPitMenu.PAUSE) && be.status() == Status.PAUSED
+                && menu.clickMenuButton(owner, OpenPitMenu.RESUME) && menu.clickMenuButton(owner, OpenPitMenu.CANCEL)
+                && menu.clickMenuButton(owner, OpenPitMenu.ADJUST), "Wrong controls while running");
+        h.assertFalse(menu.clickMenuButton(owner, OpenPitMenu.ADJUST + OpenPitMenu.SETTINGS * 4), "Accepted an unknown control");
+        h.succeed();
+    }
+}

@@ -80,7 +80,8 @@ from control_models import CUSTOM_BLOCKS as _CONTROL_CUSTOM  # noqa: E402
 from astro_models import CUSTOM_BLOCKS as _ASTRO_CUSTOM  # noqa: E402
 from infra_models import CUSTOM_BLOCKS as _INFRA_CUSTOM  # noqa: E402
 from construction_models import CUSTOM_BLOCKS as _CONSTRUCTION_CUSTOM  # noqa: E402
-CUSTOM = CUSTOM | _RAID_CUSTOM | _CONTROL_CUSTOM | _ASTRO_CUSTOM | _INFRA_CUSTOM | _CONSTRUCTION_CUSTOM
+from open_pit_models import CUSTOM_BLOCKS as _OPEN_PIT_CUSTOM  # noqa: E402
+CUSTOM = CUSTOM | _RAID_CUSTOM | _CONTROL_CUSTOM | _ASTRO_CUSTOM | _INFRA_CUSTOM | _CONSTRUCTION_CUSTOM | _OPEN_PIT_CUSTOM
 CATALYST_MINUTES = {'ミュオン触媒': 20, 'BE凝縮触媒': 30, '時間結晶触媒': 45, 'シンギュラリティ・コア': 60}
 
 
@@ -1853,11 +1854,11 @@ UI_LANG = {
 def lang_files():
     import cosmic_content, logistics_content, food_content, cover_content
     import decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content
-    import infra_content, imprinter_content, construction_content
+    import infra_content, imprinter_content, construction_content, open_pit_content
     ui = UI_LANG.copy()
     for module in (cosmic_content, logistics_content, food_content, cover_content,
                    decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content,
-                   infra_content, imprinter_content, construction_content):
+                   infra_content, imprinter_content, construction_content, open_pit_content):
         duplicates = ui.keys() & module.UI.keys()
         if duplicates:
             raise ValueError(f'{module.__name__}: 重複する翻訳キー: {sorted(duplicates)}')
@@ -3821,6 +3822,8 @@ def tags():
                    {'id': '#c:storage_blocks/uranium', 'required': False},
                    'minecraft:netherite_block']
     write_json(DATA / 'tags' / 'item' / 'metal_core.json', {'values': metal_items})
+    import open_pit_content
+    write_json(DATA / 'tags' / 'item' / 'station_discard.json', {'values': [f'minecraft:{n}' for n in open_pit_content.DISCARD]})
     for _, cat in ACCEPTS_SPENT:
         write_json(DATA / 'tags' / 'item' / f'{MOD[cat][0]}s.json', {'values': [mid(cat), mid(SPENT[cat])]})
     write_json(DATA / 'tags' / 'item' / 'ceramic_flux.json', {'values': ['minecraft:bone_meal', mid('石灰粉')]})
@@ -3895,6 +3898,7 @@ def tags():
                        'fluid_pump': ['minecraft:block_entity_data'],
                        'construction_station': ['minecraft:block_entity_data'],
                        'construction_scanner': ['minecraft:block_entity_data'],
+                       'open_pit_station': ['minecraft:block_entity_data'],
                        'blueprint_table': ['minecraft:block_entity_data'],
                        'strange_matter_collector': ['minecraft:block_entity_data'],
                        'zero_gravity_controller': ['minecraft:block_entity_data'],
@@ -4342,6 +4346,8 @@ TAB_GROUPS = [
     # コントローラー（核）ごとに、その部材と専用の品を続けて置く
     ('マルチブロック', [
         'multiblock_port', 'collapsar_lining', 'construction_station', 'blueprint_table', 'construction_scanner', 'construction_blueprint',
+        'open_pit_station', 'wireless_power_module', 'mining_speed_module',
+        'antigravity_module', 'discard_filter_module', 'ore_extraction_module',
         'cooling_tower_controller', 'cooling_tower_base', 'cooling_tower_casing', 'cooling_tower_glass',
         'cooling_tower_coolant_band', 'cooling_tower_rim', 'cooling_tower_grate', 'cooling_tower_heat_exchange_core',
         'empty_coolant_cartridge', 'coolant_cartridge', 'helium_cartridge',
@@ -4867,7 +4873,7 @@ GLASS_PARTS = {iid for _, (iid, _, kind) in MOD.items() if kind in ('part_glass'
 
 
 # 空のスロットに描く、入れる物のグレーの影（textures/gui/ghost/<id>.png）
-GHOSTS = {'construction_blueprint': 'item', 'collapsar_parallel_cassette': 'item', 'singularity_seed': 'item', 'mass_pellet': 'item', 'jet_collector': 'item', 'hawking_collector': 'item',
+GHOSTS = {'construction_blueprint': 'item', 'mining_speed_module': 'item', 'collapsar_parallel_cassette': 'item', 'singularity_seed': 'item', 'mass_pellet': 'item', 'jet_collector': 'item', 'hawking_collector': 'item',
           'ergosphere_ring': 'item', 'exotic_matter': 'item', 'shield_permit': 'item', 'compressed_block_2': 'block'}
 
 
@@ -4976,6 +4982,9 @@ def main():
     infra_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 重力リフトほか（0.26.0）
     import construction_models
     construction_models.models(write_json, ASSETS)
+    import open_pit_models, station_module_art
+    open_pit_models.models(write_json, ASSETS)
+    station_module_art.models(ASSETS)
     import cover_content
     cover_content.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})
     import building_variants

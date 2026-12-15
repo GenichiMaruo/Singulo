@@ -907,3 +907,7 @@ MOD.update(_IMPRINTER_IDS)
 
 from construction_content import IDS as _CONSTRUCTION_IDS
 MOD.update(_CONSTRUCTION_IDS)
+
+# 0.29.0 露天採掘とステーションのモジュール
+from open_pit_content import IDS as _OPEN_PIT_IDS
+MOD.update(_OPEN_PIT_IDS)

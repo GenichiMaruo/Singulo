@@ -74,7 +74,7 @@ scanFePerCell = 1000
 | `constructionPlaceTicks` | 6 | 1〜200 tick。通常の設置時間 |
 | `constructionRepeatTicks` | 3 | 1〜200 tick。近くに続けて設置する時間。通常の設置時間を超えない |
 | `constructionRemoveTicks` | 6 | 1〜200 tick。撤去1回の時間 |
-| `constructionScaffoldsPerTick` | 48 | 1〜256枚。1台が1 tickに張る足場の合計上限。基礎・整地・施工・帰還に共通 |
+| `constructionScaffoldsPerTick` | 48 | 1〜256枚。1台が1 tickに張る足場の合計上限。基礎・整地・施工・帰還・露天採掘に共通 |
 | `constructionAirlift` | true | true / false。上階への空輸を許可する。無効なら護衛が地上で受け取る |
 | `constructionFlightCapacity` | 256 | 2〜16,384個。現在の階で不足している全品目を合計した1便の上限。二重ハーフブロック用に最低2個 |
 | `constructionFlightFe` | 1,000 | 0〜1,000,000 FE。空輸1便分。設置1回分を残せない場合は地上で受け取る |
@@ -88,6 +88,24 @@ scanFePerCell = 1000
 空輸量を減らしても、出庫済みの荷物と支払済みの便は元の個数を維持します。空輸を無効にしても飛行中の便は配達を続けます。走査中に単価や速度が変わった場合は、次の走査から新しい値を使います。
 
 スキャナーの蓄電容量は500,000 FEと最大範囲32×32×32の費用の大きい方です。受電1回の上限も32,000 FEと32×32の1段分の大きい方になります。単価1,000 FEなら最大範囲で32,768,000 FE、最高単価なら2,147,450,880 FEです。単価を下げた後も充電済みの電力は残り、新しい容量を下回るまで受電を止めます。
+
+### 露天採掘とモジュール
+
+露天採掘ステーションは `[openPit]`、建設ステーションと共通のモジュールは `[construction]` で調整します。護衛の上限・初期台数・募集範囲は、建設ステーションと同じ `constructionMaxCrew`・`constructionDefaultCrew`・`constructionRecruitRange` を使います。
+
+| キー | 既定値 | 設定範囲と動作 |
+|---|---:|---|
+| `openPitMaxSide` | 80 | 8〜80ブロック。採掘場の幅と奥行の上限。作業中の採掘場には次の着工から効く |
+| `openPitMineFe` | 100 | 0〜100,000 FE。採掘1回分。範囲内の水と溶岩を抜くときは1マスにつきこの1割、外周を止めるときは同じ量 |
+| `openPitMineTicks` | 6 | 1〜200 tick。1ブロックを掘る時間 |
+| `openPitLoadChunks` | true | true / false。作業中に採掘場のチャンクを読み込んでおく。無効なら、範囲全体が読み込まれている間だけ進む |
+| `miningSpeedModulePercent` | 50 | 0〜1000%。`[construction]` の項目。採掘速度強化モジュール1つで増える速度 |
+
+足場を張る速さは `constructionScaffoldsPerTick` に従います。足場は無料です。
+
+鉱石抽出モジュールは、1個につき `openPitMineTicks` の4倍の時間と `openPitMineFe` の10倍の電力を使います。倍率は固定です。廃棄フィルターモジュールが初めに捨てる物は、アイテムタグ `singulo:station_discard` で変えられます。プレイヤーが選び直したモジュールには効きません。
+
+読み込むチャンクは1台あたり最大50ほどです。台数の多いサーバーでは `openPitMaxSide` を下げるか、`openPitLoadChunks` を無効にしてください。
 
 ### 輸送・段階別レシピ・専用装置を調整する
 

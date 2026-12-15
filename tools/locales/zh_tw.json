@@ -1431,6 +1431,10 @@
     "source": "Reflector Panel",
     "translation": "反射鏡面板"
   },
+  "block.singulo.open_pit_station": {
+    "source": "Open-Pit Mining Station",
+    "translation": "露天採礦站"
+  },
   "block.singulo.operator_chair": {
     "source": "Operator Chair",
     "translation": "值班員座椅"
@@ -2431,6 +2435,10 @@
     "source": "A powered anti-air tower. Every half second it fires a laser at a visible airborne enemy within 32 blocks (3,000 FE per shot). It targets ruin security drones (strike-force carriers and hunters) first, then flyers such as phantoms, ghasts, vexes and blazes, and enemies with at least 3 blocks of air below them. It ignores enemies on the ground, and works outside defenses and on other mods' enemies too.",
     "translation": "靠電力運作的防空塔。每0.5秒用雷射射擊32格內可見的空中敵人（每發 3,000 FE）。優先瞄準廢墟警備無人機（防衛戰的運輸機和獵殺機），其次是夜魅、地獄幽靈、惱鬼、烈焰使者等飛行敵人，以及腳下有3格以上空隙的敵人。不射擊地面上的敵人。在防衛戰之外也能運作，對其他模組的敵人也有效。"
   },
+  "desc.singulo.antigravity_module": {
+    "source": "Fit one in an Open-Pit Mining Station. Guards fly around the pit and dig four layers at a time without scaffolds. It can be added or removed while work is running.",
+    "translation": "在露天採礦站中安裝一個。護衛會在礦坑中飛行，不搭鷹架，每次開採四層。作業中也可以裝上或取下。"
+  },
   "desc.singulo.archive_terminal": {
     "source": "Copies ruin records onto data cards, restores degraded parts and decodes crystal memories.",
     "translation": "將廢墟記錄抄寫到資料卡上，修復劣化的零件，並讀取水晶記憶體。"
@@ -2776,8 +2784,8 @@
     "translation": "新設計圖為空白。可在設計圖台登錄機器，或標記對角點並放入建築掃描器。完成後在建造站使用。"
   },
   "desc.singulo.construction_scaffold": {
-    "source": "A floor of light projected at the current work level. It joins adjacent scaffolds and vanishes when construction ends.",
-    "translation": "投影在目前施工樓層的光之地板。會與相鄰的鷹架相連，完工後消失。"
+    "source": "A floor of light that Construction and Open-Pit Mining Stations project at the current work level. It joins adjacent scaffolds and vanishes when the work ends.",
+    "translation": "建造站或露天採礦站在作業層投影的光之地面。與相鄰鷹架相連，作業結束後消失。"
   },
   "desc.singulo.construction_scanner": {
     "source": "Insert the marked blueprint, preview each layer and check the energy estimate before pressing Start scan. Storage starts at 500,000 FE and scales with the scan cost.",
@@ -3022,6 +3030,10 @@
   "desc.singulo.dimensional_pocket": {
     "source": "Right-click to open your own 27-slot storage from anywhere. The contents survive death.",
     "translation": "右鍵即可隨時隨地打開專屬的 27 格收納空間。死亡後內容也不會消失。"
+  },
+  "desc.singulo.discard_filter_module": {
+    "source": "Fit one in an Open-Pit Mining Station. Cobblestone, dirt, deepslate and similar blocks vanish as they are mined. Right-click the module with an item on the cursor to choose what it discards.",
+    "translation": "在露天採礦站中安裝一個。鵝卵石、泥土、深板岩等方塊一經採出便會消失。用游標拿著物品右鍵點擊模組，即可選擇要丟棄的物品。"
   },
   "desc.singulo.dormant_singularity_seed": {
     "source": "Guarded by the Horizon Warden. Awaken it in the encapsulator.",
@@ -3587,6 +3599,10 @@
     "source": "A mimic panel with colored lines showing pipes and pumps.",
     "translation": "用彩色線條標出管線和泵的位置。"
   },
+  "desc.singulo.mining_speed_module": {
+    "source": "Fit up to four in an Open-Pit Mining Station or a Construction Station. Mining, clearing and dismantling get faster and use more power per block.",
+    "translation": "在露天採礦站或建造站中最多安裝四個。採掘、整地和拆解更快，每個方塊的耗電也會增加。"
+  },
   "desc.singulo.monopole_upgrade": {
     "source": "Insert into a machine's monopole slot: ×2 speed and 50% better power efficiency.",
     "translation": "插入機器的單極子插槽：速度 ×2，電力效率提升 50%。"
@@ -3675,6 +3691,10 @@
     "source": "Panel of the Astronomical Observatory radio dish, laid around the bottom of the dish and along its rim.",
     "translation": "組成天文觀測站電波望遠鏡碟面的面板。鋪在碟底周圍與碟緣。"
   },
+  "desc.singulo.open_pit_station": {
+    "source": "Place it on level ground and supply power. Set the width, length and depth, check the frame in the world and press Start. Nearby guards dig one layer at a time from scaffolds. Blocks go to adjacent storage first, then to the output slots.",
+    "translation": "放置在平坦處並供電。設定寬度、長度和深度，用地面上的光框確認範圍後按下開始。附近的護衛會利用鷹架，由上往下逐層開採。採得的方塊先存入相鄰的儲物方塊，放不下的進入輸出欄。"
+  },
   "desc.singulo.operator_chair": {
     "source": "A dark green swivel chair for a control-room operator.",
     "translation": "控制室值班員使用的深綠色轉椅。"
@@ -3686,6 +3706,10 @@
   "desc.singulo.optical_lattice_substrate": {
     "source": "A substrate of atoms arranged in an optical lattice.",
     "translation": "將原子排列在光晶格中的基板。"
+  },
+  "desc.singulo.ore_extraction_module": {
+    "source": "Fit one in an Open-Pit Mining Station. Guards leave the ground in place and pull only the ores below the area to the surface. The gaps are filled with the surrounding stone.",
+    "translation": "在露天採礦站中安裝一個。護衛會保留地形，只把範圍下方的礦石取到地表。空出的位置會用周圍的石頭填上。"
   },
   "desc.singulo.overclock_chip": {
     "source": "Install in the machine upgrade slot to change speed and power use. Shares a slot with the monopole.",
@@ -4378,6 +4402,10 @@
   "desc.singulo.white_star_glass_panel": {
     "source": "A see-through white panel with a four-pointed star.",
     "translation": "帶有四芒星圖案的可透視白色面板。"
+  },
+  "desc.singulo.wireless_power_module": {
+    "source": "Fit one in a Construction Station or an Open-Pit Mining Station. Assigned guards keep working without returning to charge.",
+    "translation": "在建造站或露天採礦站中安裝一個。分配的護衛無需返回充電即可持續作業。"
   },
   "desc.singulo.work_location_card": {
     "source": "Sneak-use on a block to record its position (one card is split off a stack). Sneak-use on nothing to clear it. Use a card holding a work console on a supply port, delivery port or recipe rack to link it. Hold Shift to see the recorded block.",
@@ -8775,6 +8803,222 @@
     "source": "Gives nearby players %s I (%s blocks, %s FE/t)",
     "translation": "給予周圍玩家 %s I（範圍 %s 格，%s FE/t）"
   },
+  "gui.singulo.open_pit.adjust_hint": {
+    "source": "Click to change by 8, Shift-click by 1",
+    "translation": "點擊變動 8，Shift+點擊變動 1"
+  },
+  "gui.singulo.open_pit.cancel": {
+    "source": "Cancel",
+    "translation": "取消"
+  },
+  "gui.singulo.open_pit.cancel_hint": {
+    "source": "Sends the guards home and unlocks the settings. The pit stays as it is.",
+    "translation": "讓護衛返回並解鎖設定。已挖的礦坑保持原樣。"
+  },
+  "gui.singulo.open_pit.chunks_hint": {
+    "source": "Keeps %s chunks loaded while working",
+    "translation": "作業時保持載入 %s 個區塊"
+  },
+  "gui.singulo.open_pit.chunks_off": {
+    "source": "Chunk loading is disabled in the server config",
+    "translation": "伺服器設定已停用區塊載入"
+  },
+  "gui.singulo.open_pit.closed_hint": {
+    "source": "The stepped walls meet at %s blocks deep",
+    "translation": "坑壁收縮，在深度 %s 格處閉合"
+  },
+  "gui.singulo.open_pit.crew": {
+    "source": "Crew",
+    "translation": "護衛數量"
+  },
+  "gui.singulo.open_pit.crew_hint": {
+    "source": "Calls idle guards with work enabled within %1$s blocks on each axis. The limit is %2$s.",
+    "translation": "召集各軸方向 %1$s 格內已允許作業的閒置護衛。上限為 %2$s 個。"
+  },
+  "gui.singulo.open_pit.depth": {
+    "source": "Depth",
+    "translation": "深度"
+  },
+  "gui.singulo.open_pit.depth_hint": {
+    "source": "Layers below the station floor. Terrain up to 32 blocks above the floor is removed too.",
+    "translation": "從站點地面向下挖掘的層數。高於地面 32 格以內的地形也會一併移除。"
+  },
+  "gui.singulo.open_pit.discarded": {
+    "source": "Items discarded: %s",
+    "translation": "已丟棄物品 %s"
+  },
+  "gui.singulo.open_pit.excluded": {
+    "source": "Left in place: %s (containers, machines, bedrock, protected blocks)",
+    "translation": "保留：%s（儲物方塊、機器、基岩、受保護的方塊）"
+  },
+  "gui.singulo.open_pit.full_hint": {
+    "source": "Free some space here or in adjacent storage to continue",
+    "translation": "在輸出欄或相鄰的儲物方塊中騰出空間後繼續"
+  },
+  "gui.singulo.open_pit.length": {
+    "source": "Length",
+    "translation": "長度"
+  },
+  "gui.singulo.open_pit.length_hint": {
+    "source": "Away from the back of the station, 8 to %s blocks.",
+    "translation": "向站點背後延伸的長度，8 到 %s 格。"
+  },
+  "gui.singulo.open_pit.locked_hint": {
+    "source": "Cannot be changed while working. Cancel first.",
+    "translation": "作業中無法更改。請先取消。"
+  },
+  "gui.singulo.open_pit.method_flight": {
+    "source": "Digs four layers at a time in flight",
+    "translation": "以反重力浮空，每次開採四層"
+  },
+  "gui.singulo.open_pit.method_ores": {
+    "source": "Extracts ores and keeps the terrain",
+    "translation": "保留地形，只提取礦石"
+  },
+  "gui.singulo.open_pit.method_scaffold": {
+    "source": "Digs one layer at a time from scaffolds",
+    "translation": "搭鷹架逐層開採"
+  },
+  "gui.singulo.open_pit.mined": {
+    "source": "Blocks mined: %s",
+    "translation": "已採掘：%s"
+  },
+  "gui.singulo.open_pit.modules": {
+    "source": "Modules",
+    "translation": "模組"
+  },
+  "gui.singulo.open_pit.modules_hint": {
+    "source": "Holds up to 6 modules. Without an Antigravity Module, guards dig from scaffolds.",
+    "translation": "最多安裝 6 個模組。沒有反重力模組時，護衛會搭鷹架開採。"
+  },
+  "gui.singulo.open_pit.offset": {
+    "source": "Shift",
+    "translation": "偏移"
+  },
+  "gui.singulo.open_pit.offset_hint": {
+    "source": "Moves the pit to the right as seen from the front.",
+    "translation": "從正面看向右移動的距離。"
+  },
+  "gui.singulo.open_pit.one_hint": {
+    "source": "Changes by 1",
+    "translation": "每次變動 1"
+  },
+  "gui.singulo.open_pit.outline": {
+    "source": "Outline",
+    "translation": "顯示範圍"
+  },
+  "gui.singulo.open_pit.outline_hint": {
+    "source": "Shows the mining area in the world",
+    "translation": "在地面上用光框顯示開採範圍"
+  },
+  "gui.singulo.open_pit.pause": {
+    "source": "Pause",
+    "translation": "暫停"
+  },
+  "gui.singulo.open_pit.pause_hint": {
+    "source": "Guards leave the pit, then the chunks are released",
+    "translation": "護衛離開礦坑後停止載入區塊"
+  },
+  "gui.singulo.open_pit.resume": {
+    "source": "Resume",
+    "translation": "繼續"
+  },
+  "gui.singulo.open_pit.resume_hint": {
+    "source": "Continues from the current bench",
+    "translation": "從停下的台階繼續開挖"
+  },
+  "gui.singulo.open_pit.section": {
+    "source": "%1$s wide × %2$s long × %3$s deep",
+    "translation": "寬 %1$s × 長 %2$s × 深 %3$s"
+  },
+  "gui.singulo.open_pit.start": {
+    "source": "Start",
+    "translation": "開始"
+  },
+  "gui.singulo.open_pit.start_hint": {
+    "source": "Removes all terrain and builds inside the frame. Containers and machines are left in place.",
+    "translation": "移除框內的所有地形和建築。保留儲物方塊和機器。"
+  },
+  "gui.singulo.open_pit.status.blocked": {
+    "source": "Airspace behind the station is blocked",
+    "translation": "站點背後的上空被阻擋"
+  },
+  "gui.singulo.open_pit.status.finished": {
+    "source": "Finished",
+    "translation": "開採完成"
+  },
+  "gui.singulo.open_pit.status.full": {
+    "source": "Storage full",
+    "translation": "儲存已滿"
+  },
+  "gui.singulo.open_pit.status.idle": {
+    "source": "Set the area, then start",
+    "translation": "設定範圍後開始"
+  },
+  "gui.singulo.open_pit.status.loading": {
+    "source": "Loading chunks",
+    "translation": "正在載入區塊"
+  },
+  "gui.singulo.open_pit.status.mining": {
+    "source": "Mining",
+    "translation": "開採中"
+  },
+  "gui.singulo.open_pit.status.paused": {
+    "source": "Paused",
+    "translation": "已暫停"
+  },
+  "gui.singulo.open_pit.status.power": {
+    "source": "Not enough power",
+    "translation": "電力不足"
+  },
+  "gui.singulo.open_pit.status.preparing": {
+    "source": "Sealing fluids",
+    "translation": "正在處理水和熔岩"
+  },
+  "gui.singulo.open_pit.status.scaffolding": {
+    "source": "Building scaffolds",
+    "translation": "正在搭建鷹架"
+  },
+  "gui.singulo.open_pit.status.survey": {
+    "source": "Surveying terrain",
+    "translation": "正在測量地形"
+  },
+  "gui.singulo.open_pit.status.too_high": {
+    "source": "Terrain is too high",
+    "translation": "地形過高"
+  },
+  "gui.singulo.open_pit.status.waiting": {
+    "source": "Waiting for guards",
+    "translation": "等待護衛"
+  },
+  "gui.singulo.open_pit.step": {
+    "source": "Step",
+    "translation": "台階"
+  },
+  "gui.singulo.open_pit.step_hint": {
+    "source": "How far the walls move inward every 4 layers. 0 digs vertical walls.",
+    "translation": "每下挖 4 層，坑壁向內收縮的寬度。0 為垂直坑壁。"
+  },
+  "gui.singulo.open_pit.vertical": {
+    "source": "None",
+    "translation": "垂直"
+  },
+  "gui.singulo.open_pit.volume": {
+    "source": "Volume below the floor: %s blocks",
+    "translation": "地面以下的體積：%s 格"
+  },
+  "gui.singulo.open_pit.width": {
+    "source": "Width",
+    "translation": "寬度"
+  },
+  "gui.singulo.open_pit.width_hint": {
+    "source": "Left to right, 8 to %s blocks.",
+    "translation": "左右長度，8 到 %s 格。"
+  },
+  "gui.singulo.open_pit.work_costs": {
+    "source": "Per block: %1$s FE · %2$s ticks",
+    "translation": "每個方塊 %1$s FE · %2$s 刻"
+  },
   "gui.singulo.pipe.blocked": {
     "source": "Pipe: blocked (check space and compatible inputs)",
     "translation": "配管：停止轉移（檢查空間和相容輸入）"
@@ -10967,6 +11211,14 @@
     "source": "When androids are jammed",
     "translation": "因干擾而停止時"
   },
+  "guide.singulo.androids.open_pit.body": {
+    "source": "1. Craft an Open-Pit Mining Station at a Precision Assembler and place it on level ground facing you. Guards use the first block behind it as their gate. The pit starts at the second block. Keep the air above the gate clear.\n2. Set the width, length, depth, step and shift on the screen. The default limit is 80×80 blocks, the size of 5×5 chunks. The amber frame in the world marks the area and the diagram shows a cross-section. All terrain and builds inside the frame are removed, including hills and trees up to 32 blocks above the floor.\nStep sets how far the walls move inward every 4 layers. Use 0 for vertical walls. In a narrow pit, stepped walls can meet before the chosen depth.\n3. Supply power, place storage next to the station and press Start. Your guards within 16 blocks on each axis join in if work is enabled. Each block costs 100 FE by default. Mined blocks go to adjacent storage first, then to the output slots. If both are full, guards wait for space.\n4. Guards lay temporary scaffolds under the layer they are working on and remove the ground one layer at a time. A lift from the gate takes them to layers above or below the ground. Every 4 layers, the station drains water and lava inside the area and seals the edge with cobblestone. The scaffolds disappear when the work ends. Containers, machines, bedrock and protected blocks are left in place. A Mining Upgrade on a guard applies its enchantments, such as Fortune.\n5. The pit and the surrounding chunks stay loaded while work is running, so it continues when you leave. After a pause, cancel or finish, the chunks are released once the guards have left the pit.\n6. The station holds up to 6 modules. With an Antigravity Module, guards skip the scaffolds and dig four layers at a time in flight. A Discard Filter Module throws away cobblestone, dirt and similar blocks instead of storing them. Right-click the module with an item on the cursor to choose what it discards. An Ore Extraction Module leaves the ground in place and pulls only the ores to the surface, using 4 times the time and 10 times the power for each. These three modules only fit an Open-Pit Mining Station.\n7. With a Wireless Power Module, guards keep working without returning to charge. Without one, guards leave to recharge below 10 percent and are called back once they reach 50 percent. Each Mining Speed Module makes work 50 percent faster and raises the power per block by 25 percent. These two modules also fit a Construction Station. There, wireless power charges the crew during the job and the speed bonus applies to clearing and dismantling.",
+    "translation": "1. 在精密組裝台製作露天採礦站，正面朝向自己放在平坦處。背後的第一格是護衛的出入口，礦坑從第二格開始。請保持出入口上方暢通。\n2. 在介面中設定寬度、長度、深度、台階和偏移。預設上限為 80×80 格（5×5 區塊大小）。地面上的琥珀色光框表示範圍，圖示為剖面。框內的地形和建築都會被移除，包括高出地面 32 格以內的山丘和樹木。\n台階是每下挖 4 層坑壁向內收縮的寬度。設為 0 則坑壁垂直。範圍較窄時，坑壁可能在到達設定深度前閉合。\n3. 供電並在站點旁放置儲物方塊，然後按下開始。各軸方向 16 格內已允許作業的己方護衛會前來。預設每個方塊消耗 100 FE。採得的方塊先存入相鄰的儲物方塊，再進入輸出欄。兩者都滿時，護衛會等待空位。\n4. 護衛會在作業層下方鋪設臨時鷹架，由上往下逐層開採。高於或低於地面的作業層由出入口的升降通道往返。每 4 層會排乾範圍內的水和熔岩，並用鵝卵石封住邊緣。作業結束後鷹架消失。儲物方塊、機器、基岩和受保護的方塊會保留。給護衛裝上採掘升級後，幸運等附魔會生效。\n5. 作業期間礦坑和周圍的區塊保持載入，離開後也會繼續。暫停、取消或完成後，待護衛離開礦坑便停止載入。\n6. 最多可安裝 6 個模組。裝有反重力模組時，護衛不用鷹架，浮空每次開採 4 層。廢棄過濾模組會丟棄鵝卵石、泥土等，不存入儲物方塊。用游標拿著物品右鍵點擊模組，即可選擇要丟棄的物品。礦石提取模組不挖開地面，只把範圍內的礦石取到地表，每個礦石耗時 4 倍、耗電 10 倍。這三種模組僅用於露天採礦站。\n7. 裝有無線供電模組時，護衛無需返回充電即可持續作業。沒有時，電量低於百分之 10 的護衛會離開充電，達到百分之 50 後再被召回。每個採掘速度強化模組使作業加快百分之 50，每個方塊的耗電增加百分之 25。這兩種模組也可裝入建造站。在建造站中，無線供電會為作業中的護衛充電，速度加成適用於整地和拆解。"
+  },
+  "guide.singulo.androids.open_pit.title": {
+    "source": "Open-pit mining with androids",
+    "translation": "讓仿生人露天採礦"
+  },
   "guide.singulo.androids.patrol.body": {
     "source": "Select Patrol at the station. Put Work Location Cards in the patrol slots from left to right in the order you want them visited.\nChoose a loop or a return trip. If a stop is skipped, check the recorded position and the walking route to it.",
     "translation": "在組裝站選擇巡邏，把作業位置卡按巡邏順序從左至右放入槽中。\n可選擇循環或往返。若沒有經過某處，檢查卡上記錄的位置和可通行的路線。"
@@ -12131,6 +12383,10 @@
     "source": "Made in: Crafting Table (stage 3)",
     "translation": "製作：工作台（階段3）"
   },
+  "howto.singulo.antigravity_module": {
+    "source": "Made in: Precision Assembler (stage 4)",
+    "translation": "製作：精密組裝台（階段4）"
+  },
   "howto.singulo.archive_terminal": {
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "製作：工作台（階段1）"
@@ -12627,6 +12883,10 @@
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "製作：工作台（階段1）"
   },
+  "howto.singulo.discard_filter_module": {
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "製作：精密組裝台（階段3）"
+  },
   "howto.singulo.dormant_singularity_seed": {
     "source": "Found in: Final Lab caches",
     "translation": "取得：最終實驗室的保管庫"
@@ -13059,6 +13319,10 @@
     "source": "Made in: Singularity Encapsulator (stage 5)",
     "translation": "製作：奇點封裝器（階段5）"
   },
+  "howto.singulo.mining_speed_module": {
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "製作：精密組裝台（階段3）"
+  },
   "howto.singulo.monopole_upgrade": {
     "source": "Made in: Crafting Table (stage 2)",
     "translation": "製作：工作台（階段2）"
@@ -13143,9 +13407,17 @@
     "source": "Made in: Crafting Table (stage 5)",
     "translation": "製作：工作台（階段5）"
   },
+  "howto.singulo.open_pit_station": {
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "製作：精密組裝台（階段3）"
+  },
   "howto.singulo.optical_lattice_substrate": {
     "source": "Made in: Laser Cooler (stage 3)",
     "translation": "製作：雷射冷卻器（階段3）"
+  },
+  "howto.singulo.ore_extraction_module": {
+    "source": "Made in: Precision Assembler (stage 4)",
+    "translation": "製作：精密組裝台（階段4）"
   },
   "howto.singulo.packing_crate": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -13715,6 +13987,10 @@
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "製作：工作台（階段1）"
   },
+  "howto.singulo.wireless_power_module": {
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "製作：精密組裝台（階段3）"
+  },
   "howto.singulo.work_location_card": {
     "source": "Made in: Crafting Table (stage 2)",
     "translation": "製作：工作台（階段2）"
@@ -14063,6 +14339,10 @@
     "source": "Anomaly Sample",
     "translation": "異常樣本"
   },
+  "item.singulo.antigravity_module": {
+    "source": "Antigravity Module",
+    "translation": "反重力模組"
+  },
   "item.singulo.archivist_halo": {
     "source": "Archivist's Halo",
     "translation": "記錄者的光環"
@@ -14318,6 +14598,10 @@
   "item.singulo.dimensional_pocket": {
     "source": "Dimensional Pocket",
     "translation": "次元口袋"
+  },
+  "item.singulo.discard_filter_module": {
+    "source": "Discard Filter Module",
+    "translation": "廢棄過濾模組"
   },
   "item.singulo.dormant_singularity_seed": {
     "source": "Dormant Singularity Seed",
@@ -14711,6 +14995,10 @@
     "source": "Micro Black Hole Vessel",
     "translation": "微型黑洞容器"
   },
+  "item.singulo.mining_speed_module": {
+    "source": "Mining Speed Module",
+    "translation": "採掘速度強化模組"
+  },
   "item.singulo.monopole_upgrade": {
     "source": "Monopole Upgrade",
     "translation": "單極子升級模組"
@@ -14770,6 +15058,10 @@
   "item.singulo.optical_lattice_substrate": {
     "source": "Optical Lattice Substrate",
     "translation": "光學晶格基板"
+  },
+  "item.singulo.ore_extraction_module": {
+    "source": "Ore Extraction Module",
+    "translation": "礦石提取模組"
   },
   "item.singulo.overclock_chip": {
     "source": "Overclock Chip",
@@ -15114,6 +15406,10 @@
   "item.singulo.white_ceramic_composite": {
     "source": "White Ceramic Composite",
     "translation": "白色陶瓷複合材料"
+  },
+  "item.singulo.wireless_power_module": {
+    "source": "Android Wireless Power Module",
+    "translation": "仿生人無線供電模組"
   },
   "item.singulo.work_location_card": {
     "source": "Work Location Card",
@@ -15698,6 +15994,10 @@
   "message.singulo.observatory.new_record": {
     "source": "New space record: %s",
     "translation": "新的宇宙記錄：%s"
+  },
+  "message.singulo.open_pit.locked": {
+    "source": "Only the owner can use this Open-Pit Mining Station.",
+    "translation": "只有擁有者才能使用這座露天採礦站。"
   },
   "message.singulo.recipe_card.cleared": {
     "source": "Cleared the recipe",
@@ -18243,6 +18543,10 @@
     "source": "Shoots only airborne enemies, such as drones and flyers, with power.",
     "translation": "用電力只射擊無人機、飛行生物等空中敵人。"
   },
+  "summary.singulo.antigravity_module": {
+    "source": "Guards mine the pit in flight, without scaffolds.",
+    "translation": "護衛無需鷹架，飛行開採露天礦坑。"
+  },
   "summary.singulo.archivist_halo": {
     "source": "The Last Archivist’s halo, still warm.",
     "translation": "最後的記錄者所戴、仍帶餘溫的光環。"
@@ -18422,6 +18726,10 @@
   "summary.singulo.dimensional_pocket": {
     "source": "Your own storage you can open anywhere.",
     "translation": "隨時隨地都能打開的個人儲物空間。"
+  },
+  "summary.singulo.discard_filter_module": {
+    "source": "Throws away unwanted blocks from the pit.",
+    "translation": "丟棄礦坑中採出的無用方塊。"
   },
   "summary.singulo.drag_brake": {
     "source": "Stops the frame-drag floor in its section.",
@@ -18767,6 +19075,10 @@
     "source": "A meteorite’s burnt shell. Grows stardust in its crater.",
     "translation": "包裹隕石的焦殼，在隕石坑中培育星塵晶體。"
   },
+  "summary.singulo.mining_speed_module": {
+    "source": "Speeds up mining and removal.",
+    "translation": "加快採掘和拆除。"
+  },
   "summary.singulo.multiblock_port": {
     "source": "Swaps in for a multiblock shell panel to connect cables and pipes.",
     "translation": "替換多方塊結構外殼板，用於連接線纜和管線的進出口。"
@@ -18806,6 +19118,14 @@
   "summary.singulo.observatory_deck": {
     "source": "Panel of the radio dish.",
     "translation": "電波望遠鏡碟面的面板。"
+  },
+  "summary.singulo.open_pit_station": {
+    "source": "Guards dig an open pit up to 80×80 blocks.",
+    "translation": "護衛開挖最大 80×80 格的露天礦坑。"
+  },
+  "summary.singulo.ore_extraction_module": {
+    "source": "Extracts ores and leaves the terrain in place.",
+    "translation": "只提取礦石，保留地形。"
   },
   "summary.singulo.overclock_chip": {
     "source": "Changes processing speed and power use per tick.",
@@ -19099,6 +19419,10 @@
     "source": "White sliding doors that close by themselves.",
     "translation": "右鍵打開、會自動關閉的白色拉門。"
   },
+  "summary.singulo.wireless_power_module": {
+    "source": "Charges working guards wirelessly.",
+    "translation": "為作業中的護衛無線充電。"
+  },
   "summary.singulo.work_location_card": {
     "source": "Records a block position and links work consoles with ports.",
     "translation": "記錄方塊位置，連接作業指令台與材料口等。"
@@ -19218,6 +19542,10 @@
   "tooltip.singulo.android_weapon_module_3": {
     "source": "Weapon module: all moves +100%% damage (sword enchantments apply)",
     "translation": "武裝模組：所有招式傷害 +100%%（劍的附魔生效）"
+  },
+  "tooltip.singulo.antigravity_module": {
+    "source": "Guards dig four layers at a time in flight, without scaffolds",
+    "translation": "護衛不用鷹架，浮空每次開採四層"
   },
   "tooltip.singulo.area_card.area": {
     "source": "Area: %s, %s, %s to %s, %s, %s",
@@ -19342,6 +19670,18 @@
   "tooltip.singulo.default_description": {
     "source": "With default settings: %s",
     "translation": "預設設定下：%s"
+  },
+  "tooltip.singulo.discard_filter_module": {
+    "source": "Throws away listed items instead of storing them",
+    "translation": "丟棄清單中的物品，不存入儲物方塊"
+  },
+  "tooltip.singulo.discard_filter_module.edit": {
+    "source": "Right-click this with an item on the cursor to add or remove it",
+    "translation": "用游標拿著物品右鍵點擊，可加入或移出清單"
+  },
+  "tooltip.singulo.discard_filter_module.empty": {
+    "source": "Nothing is discarded",
+    "translation": "不丟棄任何物品"
   },
   "tooltip.singulo.drain_module": {
     "source": "Weapon module: heals a tenth of the damage dealt",
@@ -19483,6 +19823,10 @@
     "source": "%s min %s s",
     "translation": "%s 分 %s 秒"
   },
+  "tooltip.singulo.mining_speed_module": {
+    "source": "Mining and removal speed +%1$s%%, power use +%2$s%%",
+    "translation": "採掘和拆除速度 +%1$s%%，耗電 +%2$s%%"
+  },
   "tooltip.singulo.minutes": {
     "source": "%s min",
     "translation": "%s 分鐘"
@@ -19498,6 +19842,10 @@
   "tooltip.singulo.needs_mekanism": {
     "source": "Only works when Mekanism is installed",
     "translation": "僅在安裝了 Mekanism 時可用"
+  },
+  "tooltip.singulo.ore_extraction_module": {
+    "source": "Extracts only ores and keeps the terrain. Takes %1$s times the time and %2$s times the power.",
+    "translation": "保留地形，只提取礦石。耗時 %1$s 倍，耗電 %2$s 倍。"
   },
   "tooltip.singulo.overclock_rates": {
     "source": "Speed ×%s, power per tick ×%s",
@@ -19651,6 +19999,14 @@
     "source": "Stage %s: %s",
     "translation": "階段 %1$s: %2$s"
   },
+  "tooltip.singulo.station_module.pit_slot": {
+    "source": "Fits an Open-Pit Mining Station (up to %s per station)",
+    "translation": "安裝於露天採礦站（每座最多 %s 個）"
+  },
+  "tooltip.singulo.station_module.slot": {
+    "source": "Fits a Construction Station or an Open-Pit Mining Station (up to %s per station)",
+    "translation": "安裝於建造站或露天採礦站（每座最多 %s 個）"
+  },
   "tooltip.singulo.stock_limits": {
     "source": "Fits %s upgrades, +%s stacks per upgrade",
     "translation": "最多安裝 %s 個，每個增加 %s 組"
@@ -19682,6 +20038,10 @@
   "tooltip.singulo.warden_breaker_module": {
     "source": "Weapon module: the android fights bosses, with x1.8 damage to them",
     "translation": "武裝模組：會與首領戰鬥，對首領傷害 ×1.8"
+  },
+  "tooltip.singulo.wireless_power_module": {
+    "source": "Keeps the assigned guards charged from the station",
+    "translation": "用站點的電力持續為分配的護衛充電"
   },
   "tooltip.singulo.work_location.block": {
     "source": "%s at %s, %s, %s",
@@ -19740,8 +20100,8 @@
     "translation": "用於：花紋仿生人阻隔玻璃樓梯"
   },
   "uses.singulo.android_charger": {
-    "source": "Used in: Android Wireless Charger Mk2",
-    "translation": "用於：仿生人無線充電器（Mk2）"
+    "source": "Used in: Android Wireless Charger Mk2, Android Wireless Power Module",
+    "translation": "用於：仿生人無線充電器（Mk2）、仿生人無線供電模組"
   },
   "uses.singulo.android_charger_2": {
     "source": "Used in: Android Wireless Charger Mk3",
@@ -19762,6 +20122,10 @@
   "uses.singulo.android_kit": {
     "source": "Used in: Production Upgrade, Factory Print Unit, Improved Android Kit",
     "translation": "用於：生產升級、工廠式列印單元、改良型仿生人套件"
+  },
+  "uses.singulo.android_mining_upgrade": {
+    "source": "Used in: Open-Pit Mining Station, Mining Speed Module, Ore Extraction Module",
+    "translation": "用於：露天採礦站、採掘速度強化模組、礦石提取模組"
   },
   "uses.singulo.android_reinforced_backpack_upgrade": {
     "source": "Used in: Large Backpack Upgrade",
@@ -19792,12 +20156,12 @@
     "translation": "用於：創世爐核心、原初之種、大型銀河全像投影台、星界誘引催化劑"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 71 more",
-    "translation": "用於：設定卡、探索羅盤、全像投影器、熱電發電機、燒製爐 等 71 個"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 73 more",
+    "translation": "用於：設定卡、探索羅盤、全像投影器、熱電發電機、燒製爐 等 73 個"
   },
   "uses.singulo.basic_frame": {
-    "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 42 more",
-    "translation": "用於：熱電發電機、燒製爐、壓縮機、電解槽、檔案終端 等 42 個"
+    "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 43 more",
+    "translation": "用於：熱電發電機、燒製爐、壓縮機、電解槽、檔案終端 等 43 個"
   },
   "uses.singulo.battery_fluid_capsule": {
     "source": "Used in: Large Battery Fluid Capsule",
@@ -20080,8 +20444,8 @@
     "translation": "用於：簡併熱爐"
   },
   "uses.singulo.degenerate_matter_shell": {
-    "source": "Used in: Reactor Shell, Singularity Seed, Singularity Core, Neutrino Sensitivity Module Mk3, Sealed Container (Temporal Lock) and 5 more",
-    "translation": "用於：反應爐外殼、奇點種子、奇點核心、微中子靈敏度模組 Mk3、封印容器（時間鎖） 等 5 個"
+    "source": "Used in: Reactor Shell, Singularity Seed, Singularity Core, Neutrino Sensitivity Module Mk3, Sealed Container (Temporal Lock) and 6 more",
+    "translation": "用於：反應爐外殼、奇點種子、奇點核心、微中子靈敏度模組 Mk3、封印容器（時間鎖） 等 6 個"
   },
   "uses.singulo.degenerate_nucleus": {
     "source": "Used in: Time Crystal Incubator, Singularity Encapsulator, Singularity Seed, Graviton Manipulator, Awakened Gravity Core and 1 more",
@@ -20128,8 +20492,8 @@
     "translation": "用於：冷媒罐、液態氦冷媒罐"
   },
   "uses.singulo.entangled_element": {
-    "source": "Used in: Reinforced Backpack Upgrade, Quantum Computing Module, Optical Lattice Substrate, Neutrino Scanner, Inertial Stabilizer and 38 more",
-    "translation": "用於：強化背包升級、量子運算模組、光學晶格基板、微中子掃描器、慣性穩定器 等 38 個"
+    "source": "Used in: Reinforced Backpack Upgrade, Quantum Computing Module, Optical Lattice Substrate, Neutrino Scanner, Inertial Stabilizer and 40 more",
+    "translation": "用於：強化背包升級、量子運算模組、光學晶格基板、微中子掃描器、慣性穩定器 等 40 個"
   },
   "uses.singulo.ergosphere_chapter": {
     "source": "Used in: Awakened Ergosphere Core, Terminus Record, Primordial Seed",
@@ -20140,8 +20504,8 @@
     "translation": "用於：封印容器（奇點鎖）"
   },
   "uses.singulo.exotic_matter": {
-    "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 41 more",
-    "translation": "用於：視界匯流排、重力場穩定器、微型黑洞容器、黑洞炸彈、霍金收集器 等 41 個"
+    "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 42 more",
+    "translation": "用於：視界匯流排、重力場穩定器、微型黑洞容器、黑洞炸彈、霍金收集器 等 42 個"
   },
   "uses.singulo.facility_imprinter_2": {
     "source": "Used in: Facility Imprinter (Stage 3)",
@@ -20192,8 +20556,8 @@
     "translation": "用於：爐心控制器、微中子靈敏度模組 Mk3、奇點鎖鑰匙、封印容器（奇點鎖）、噴流鍛造爐懸浮器 等 2 個"
   },
   "uses.singulo.gravity_lift": {
-    "source": "Used in: Construction Station",
-    "translation": "用於：建造站"
+    "source": "Used in: Construction Station, Open-Pit Mining Station, Antigravity Module",
+    "translation": "用於：建造站、露天採礦站、反重力模組"
   },
   "uses.singulo.gravity_panel_receiver": {
     "source": "Used in: Impact Generator Panel",
@@ -20340,8 +20704,8 @@
     "translation": "用於：緲子催化核融合爐、量子糾纏合成器、雷射冷卻器、玻色凝聚態催化劑、量子熱機 等 6 個"
   },
   "uses.singulo.neutrino_scanner": {
-    "source": "Used in: Neutrino Observatory",
-    "translation": "用於：微中子觀測站"
+    "source": "Used in: Neutrino Observatory, Ore Extraction Module",
+    "translation": "用於：微中子觀測站、礦石提取模組"
   },
   "uses.singulo.neutrino_scanner_module_2": {
     "source": "Used in: Neutrino Sensitivity Module Mk3",
@@ -20396,8 +20760,8 @@
     "translation": "用於：核義大利麵積層儲能庫"
   },
   "uses.singulo.phase_sync_plate": {
-    "source": "Used in: Time Crystal Catalyst, Warden Breaker Module",
-    "translation": "用於：時間晶體催化劑、對守護者模組"
+    "source": "Used in: Time Crystal Catalyst, Warden Breaker Module, Ore Extraction Module",
+    "translation": "用於：時間晶體催化劑、對守護者模組、礦石提取模組"
   },
   "uses.singulo.portable_android_printer": {
     "source": "Used in: Portable Android Printer Mk2",
@@ -20424,8 +20788,8 @@
     "translation": "用於：程式卡"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 33 more",
-    "translation": "用於：量子熱機、重力波探測器、微中子觀測站、簡併壓縮爐控制器、卡西米爾腔控制器 等 33 個"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 37 more",
+    "translation": "用於：量子熱機、重力波探測器、微中子觀測站、簡併壓縮爐控制器、卡西米爾腔控制器 等 37 個"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",
@@ -20520,16 +20884,16 @@
     "translation": "用於：基本框架、鋼板、壓縮機、移設扳手、無瑕廢墟柱 等 1 個"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 128 more",
-    "translation": "用於：白色面板、黑色強化面板、白色滑動門、黑色強化玻璃、冷卻塔底座 等 128 個"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 133 more",
+    "translation": "用於：白色面板、黑色強化面板、白色滑動門、黑色強化玻璃、冷卻塔底座 等 133 個"
   },
   "uses.singulo.superconducting_cable": {
     "source": "Used in: Inertial Control Gauntlet",
     "translation": "用於：慣性控制手套"
   },
   "uses.singulo.superconducting_coil": {
-    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 99 more",
-    "translation": "用於：超導線材、聚焦磁鐵、加速器控制器、催化反應器、低溫渦輪機 等 99 個"
+    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 101 more",
+    "translation": "用於：超導線材、聚焦磁鐵、加速器控制器、催化反應器、低溫渦輪機 等 101 個"
   },
   "uses.singulo.superconducting_wire": {
     "source": "Used in: Superconducting Cable, Accelerator Tube, Entangled Element, BE Condensate Catalyst, Degenerate Furnace Heat Exchange Tube and 4 more",
@@ -20612,8 +20976,8 @@
     "translation": "用於：簡併壓縮爐控制器、卡西米爾腔控制器、環形線圈、視界匯流排、磁約束環 等 4 個"
   },
   "uses.singulo.toroidal_magnetic_coil": {
-    "source": "Used in: SMES Module, Heavy Strike Module",
-    "translation": "用於：SMES 模組、重擊模組"
+    "source": "Used in: SMES Module, Heavy Strike Module, Antigravity Module",
+    "translation": "用於：SMES 模組、重擊模組、反重力模組"
   },
   "uses.singulo.unfired_ceramic": {
     "source": "Used in: White Ceramic Composite",
@@ -20672,8 +21036,8 @@
     "translation": "用於：蟲洞入口"
   },
   "uses.singulo.zero_gravity_block": {
-    "source": "Used in: Suspension Reservoir, Suspension Crown, Gravity Lift",
-    "translation": "用於：重力懸吊儲槽、懸吊冠、重力升降機"
+    "source": "Used in: Suspension Reservoir, Suspension Crown, Gravity Lift, Antigravity Module",
+    "translation": "用於：重力懸吊儲槽、懸吊冠、重力升降機、反重力模組"
   },
   "uses.singulo.zinc_dust": {
     "source": "Used in: Zinc Ingot, Unfired Phosphor",

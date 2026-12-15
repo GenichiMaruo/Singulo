@@ -150,6 +150,25 @@ The scanner records every block type except air. Contents, stored energy and mac
 - Enclose the bottom and sides of a pool with solid blocks so guards can place adjacent water sources and waterlogged slabs, stairs and fences. Temporary scaffolds do not count. Guards place the blocks first, then fill from the edge with water buckets and return the empty buckets. Cells that become sources naturally need no bucket. For lava, supply a lava bucket and enclose a single source on all four sides and underneath.
 - Gold cells in the scan remain on the blueprint for manual work. Finish open pools, flowing liquids, adjacent lava sources and incomplete doors or beds at the marked positions after the guards return.
 
+### Open-pit mining with androids
+
+The steps below use the default server settings. Craft an **Open-Pit Mining Station** at a Precision Assembler at stage 3. Guards dig down from the surface across an area of up to **80×80 blocks**, the size of 5×5 chunks.
+
+1. Place the station on level ground. Guards use the first block behind it as their gate and the pit starts at the second block. Keep the air above the gate clear.
+2. Set the width, length, depth, step and shift on the screen. Click to change a value by 8 or Shift-click to change it by 1. The amber frame in the world marks the area and the diagram on the right shows a cross-section. Step sets how far the walls move inward every 4 layers. Use 0 for vertical walls.
+   - **All terrain and builds inside the frame are removed**, including hills and trees up to 32 blocks above the floor. Containers, machines, bedrock and protected blocks are left in place.
+3. Supply power, place storage against the station and press **Start**. Idle guards within 16 blocks join in if work is enabled. Each block costs 100 FE. Mined blocks go to adjacent storage first, then to the output slots. If both are full, guards wait for space before breaking the next block.
+4. Guards lay temporary scaffolds under the layer they are working on and remove the ground one layer at a time. Hills above the station are cut down the same way. A lift of light connects the gate to layers above or below it, and the scaffolds vanish when the work ends. Every 4 layers, the station drains water and lava inside the area and seals fluids around the edge with cobblestone before digging. A Mining Upgrade on a guard applies its enchantments, such as Fortune.
+5. The pit's chunks stay loaded while work is running, so mining continues when you leave. After a pause, cancel or finish, the chunks are released once the guards have left the pit.
+
+Open-Pit Mining Stations and Construction Stations hold up to 6 **modules**. An **Android Wireless Power Module** charges the assigned guards from the station. In an open pit, guards no longer leave to recharge. Each **Mining Speed Module** makes mining, clearing and dismantling 50% faster and raises the power per block by 25%.
+
+Three modules only fit an Open-Pit Mining Station, one of each:
+
+- **Antigravity Module**: guards dig four layers at a time in flight, without scaffolds. It needs heavy stage 4 materials.
+- **Discard Filter Module**: throws away cobblestone, dirt and similar blocks instead of storing them. Right-click the module with an item on the cursor to choose what it discards.
+- **Ore Extraction Module**: leaves the ground in place and pulls only the ores to the surface. Each ore takes 4 times the time and 10 times the power, and the gap is filled with the surrounding stone.
+
 ## Exploring ruins
 
 | Ruin | Important salvage and purpose |

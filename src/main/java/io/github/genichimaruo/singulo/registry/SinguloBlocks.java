@@ -528,6 +528,8 @@ public final class SinguloBlocks {
             "zero_gravity_controller", () -> new io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlock(machineProperties()));
     public static final DeferredBlock<io.github.genichimaruo.singulo.construction.ConstructionStationBlock> CONSTRUCTION_STATION = BLOCKS.register(
             "construction_station", () -> new io.github.genichimaruo.singulo.construction.ConstructionStationBlock(machineProperties().noOcclusion()));
+    public static final DeferredBlock<io.github.genichimaruo.singulo.construction.OpenPitStationBlock> OPEN_PIT_STATION = BLOCKS.register(
+            "open_pit_station", () -> new io.github.genichimaruo.singulo.construction.OpenPitStationBlock(machineProperties().noOcclusion()));
     public static final DeferredBlock<io.github.genichimaruo.singulo.construction.ConstructionScannerBlock> CONSTRUCTION_SCANNER = BLOCKS.register(
             "construction_scanner", () -> new io.github.genichimaruo.singulo.construction.ConstructionScannerBlock(machineProperties().noOcclusion()));
     public static final DeferredBlock<io.github.genichimaruo.singulo.construction.BlueprintTableBlock> BLUEPRINT_TABLE = BLOCKS.register(

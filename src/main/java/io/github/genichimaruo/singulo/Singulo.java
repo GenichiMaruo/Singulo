@@ -63,7 +63,10 @@ public final class Singulo {
         java.util.Objects.requireNonNull(io.github.genichimaruo.singulo.ruin.PrototypeMemories.RECEIVED);  // 記録の登録先へ加える
         io.github.genichimaruo.singulo.ruin.AncientRecords.REGISTER.register(modBus);
         modBus.addListener(SinguloEntities::registerAttributes);
-        modBus.addListener((RegisterTicketControllersEvent e) -> e.register(WorldlineAnchorBlockEntity.TICKETS));
+        modBus.addListener((RegisterTicketControllersEvent e) -> {
+            e.register(WorldlineAnchorBlockEntity.TICKETS);
+            e.register(io.github.genichimaruo.singulo.construction.OpenPitStationBlockEntity.TICKETS);
+        });
         NeoForge.EVENT_BUS.addListener(SinguloReloadListeners::register);
         NeoForge.EVENT_BUS.addListener(Singulo::speedUpGameTests);
         NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.ArenaShield::onTeleport);

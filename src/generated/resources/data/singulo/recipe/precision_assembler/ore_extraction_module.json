@@ -1,0 +1,50 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 4,
+  "time": 240,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "singulo:neutrino_scanner"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:android_mining_upgrade"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:entangled_element"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "tag": "c:ender_pearls"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "singulo:phase_sync_plate"
+      },
+      "count": 2
+    }
+  ],
+  "shape": [
+    "     ",
+    " DAD ",
+    " CBC ",
+    " E E ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:ore_extraction_module",
+    "count": 1
+  }
+}

@@ -119,7 +119,8 @@
         "androids.standby_dock",
         "androids.upgrade",
         "androids.jam",
-        "androids.construction"
+        "androids.construction",
+        "androids.open_pit"
       ]
     },
     {
@@ -890,7 +891,8 @@
       ],
       "links": [
         "multiblocks.projector",
-        "androids.build"
+        "androids.build",
+        "androids.open_pit"
       ],
       "rows": [
         {
@@ -932,6 +934,20 @@
             }
           ]
         }
+      ]
+    },
+    "androids.open_pit": {
+      "icon": "singulo:open_pit_station",
+      "stage": 3,
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ],
+      "links": [
+        "androids.construction"
       ]
     },
     "drones.start": {

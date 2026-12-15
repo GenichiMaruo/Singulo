@@ -1,5 +1,5 @@
-// 0.28.0 construction showcase. Run GameTests first to get a superflat build/gametest/world/level.dat.
-// Move run/saves/Singulo-0.28.0-Showcase out of saves to build another copy.
+// 0.29.0 android work showcase. Run GameTests first to get a superflat build/gametest/world/level.dat.
+// Move run/saves/Singulo-0.29.0-Showcase out of saves to build another copy.
 //
 //   Build it without opening the game (a dedicated server builds it for the dev player "Dev", saves and stops):
 //     gradlew --no-configuration-cache -I tools/review/showcase.gradle runServer -PserverDir=build/showcase-server
@@ -10,7 +10,7 @@ allprojects {
         if (!plugins.hasPlugin('net.neoforged.moddev')) return
         def runDir = file('run')
         def savesDir = new File(runDir, 'saves')
-        def worldName = 'Singulo-0.28.0-Showcase'
+        def worldName = 'Singulo-0.29.0-Showcase'
         def world = new File(savesDir, worldName)
         def showcase = sourceSets.create('showcase') {
             java.srcDir(file('tools/review/showcase-src'))

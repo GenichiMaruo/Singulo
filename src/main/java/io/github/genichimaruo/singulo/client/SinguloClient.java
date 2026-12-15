@@ -292,6 +292,8 @@ public final class SinguloClient {
                 GravityLiftRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.CONSTRUCTION_STATION.get(),
                 ConstructionStationRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.OPEN_PIT_STATION.get(),
+                OpenPitRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.CONSTRUCTION_SCANNER.get(),
                 ConstructionScannerRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.CONSTRUCTION_SCAFFOLD.get(),
@@ -350,6 +352,7 @@ public final class SinguloClient {
         event.register(SinguloMenus.THERMOELECTRIC_GENERATOR.get(), ThermoelectricGeneratorScreen::new);
         event.register(SinguloMenus.GRAVITY_LIFT.get(), GravityLiftScreen::new);
         event.register(SinguloMenus.CONSTRUCTION_STATION.get(), ConstructionScreen::new);
+        event.register(SinguloMenus.OPEN_PIT_STATION.get(), OpenPitScreen::new);
         event.register(SinguloMenus.CONSTRUCTION_SCANNER.get(), ConstructionScannerScreen::new);
         event.register(SinguloMenus.GENERATOR_SLOTS.get(), GeneratorSlotsScreen::new);
         event.register(SinguloMenus.CATALYST_DEVICE.get(), CatalystDeviceScreen::new);

@@ -23,6 +23,8 @@ public final class SinguloMenus {
             "thermoelectric_generator", () -> IMenuTypeExtension.create(ThermoelectricGeneratorMenu::client));
     public static final Supplier<MenuType<io.github.genichimaruo.singulo.construction.ConstructionMenu>> CONSTRUCTION_STATION = REGISTER.register(
             "construction_station", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.construction.ConstructionMenu::client));
+    public static final Supplier<MenuType<io.github.genichimaruo.singulo.construction.OpenPitMenu>> OPEN_PIT_STATION = REGISTER.register(
+            "open_pit_station", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.construction.OpenPitMenu::client));
     public static final Supplier<MenuType<io.github.genichimaruo.singulo.construction.ConstructionScannerMenu>> CONSTRUCTION_SCANNER = REGISTER.register(
             "construction_scanner", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.construction.ConstructionScannerMenu::client));
     /** 重力リフト（0.26.0。流れの向き・斜め・道の高さ）。 */

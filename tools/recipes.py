@@ -1304,6 +1304,10 @@ R('設計図台', 3, '作業台', {mat: sum(row.count(ch) for row in _rows) for 
   cat='machine', note='所持品のコントローラーを選び、機械の種類とサイズを設計図に登録する')
 SHAPED['設計図台'] = RECIPES['設計図台']['shape'] = (_rows, _key)
 
+# 0.29.0 露天採掘とステーションのモジュール（一覧の番号がずれないよう、最後に足す）
+from open_pit_content import recipes as _open_pit_recipes
+_open_pit_recipes(R)
+
 # Apply saved boards after all content modules and optional recipes are registered.
 from assembly_shapes import load_edits
 load_edits(RECIPES)

@@ -24,6 +24,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import static io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.SLOTS;
 
 public class ConstructionMenu extends BlockEntityMenu {
+    public static final int MODULES_X = 185, GRID_X = 10, GRID_Y = 103;
     public static final int WIDTH = 248, HEIGHT = 240;
     public static final int OFFSET = 13 + 2 * 18, MIN_OFFSET = OFFSET + 1, MAX_OFFSET = OFFSET + 2;
     public static final int CLEAR_ENABLED = OFFSET + 3, TO_REMOVE = OFFSET + 4, EXCLUDED = OFFSET + 5;
