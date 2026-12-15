@@ -72,7 +72,7 @@ public final class ShowcaseHarness {
     private static final String PELLETS = "singulo_showcase_0_29_0_pellets.txt";
     private static final TicketType<ChunkPos> PRINT = TicketType.create("singulo_showcase_print",
             java.util.Comparator.comparingLong(ChunkPos::toLong), 240);
-    // 護衛の組立位置を隣のステーションの募集範囲から外す。
+    // アンドロイドの組立位置を隣のステーションの募集範囲から外す。
     private static final int WEST = -16, EAST = 16;
     private static int ground;
     private static int haltIn;
@@ -297,7 +297,7 @@ public final class ShowcaseHarness {
     private static void construction(ServerLevel level, int x, UUID owner) {
         booth(level, x, 3, 19);
         label(level, x - 3, 3, Direction.NORTH, "手前の箱の登録済み設計図を建設ステーションへ");
-        label(level, x + 3, 3, Direction.NORTH, "投影を確認して護衛を選び「建設開始」");
+        label(level, x + 3, 3, Direction.NORTH, "投影を確認してアンドロイドを選び「建設開始」");
         BlockPos station = constructionSite(level, x, owner);
         if (level.getBlockEntity(station.east()) instanceof ChestBlockEntity materials) {
             materials.setItem(0, new ItemStack(SinguloBlocks.GENESIS_CORE.get()));
@@ -375,7 +375,7 @@ public final class ShowcaseHarness {
         return RecordedStructure.capture(level, center.offset(-2, 0, 2), center.offset(2, 4, -2), Direction.NORTH);
     }
 
-    /** 建設ステーションと資材箱・設計図箱。護衛は同じ持ち主の組立ステーションで印刷する。 */
+    /** 建設ステーションと資材箱・設計図箱。アンドロイドは同じ持ち主の組立ステーションで印刷する。 */
     private static BlockPos constructionSite(ServerLevel level, int x, UUID owner) {
         return constructionSite(level, at(x, 0, 8), Direction.NORTH, owner);
     }
@@ -404,7 +404,7 @@ public final class ShowcaseHarness {
         return station;
     }
 
-    /** 組立ステーションを作業ステーションの両脇に並べ、護衛を印刷する。 */
+    /** 組立ステーションを作業ステーションの両脇に並べ、アンドロイドを印刷する。 */
     static void crew(ServerLevel level, BlockPos station, Direction front, UUID owner, int firstHomeForward, int crewSize) {
         // 受取口の前は空け、片側4台ずつ配置。大区画でも奥の足場に組立ステーションを置かない。
         var kinds = List.of(AndroidKind.BLADE, AndroidKind.WHIP, AndroidKind.SABER, AndroidKind.AXE);

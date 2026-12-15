@@ -152,7 +152,7 @@ MOD = {
     'アンドロイド用装甲板': ('android_armor_plate', 'Android Armor Plate', 'tool'),
     'アンドロイド用装甲板（Mk2）': ('android_armor_plate_2', 'Android Armor Plate Mk2', 'tool'),
     'アンドロイド用装甲板（Mk3）': ('android_armor_plate_3', 'Android Armor Plate Mk3', 'tool'),
-    # 武装モジュール（0.23.0）: 護衛のアンドロイドの武装モジュールの枠に1つ積む
+    # 武装モジュール（0.23.0）: アンドロイドの武装モジュールの枠に1つ積む
     '出力増幅器': ('android_weapon_module', 'Output Amplifier', 'tool'),
     '出力増幅器（Mk2）': ('android_weapon_module_2', 'Output Amplifier Mk2', 'tool'),
     '出力増幅器（Mk3）': ('android_weapon_module_3', 'Output Amplifier Mk3', 'tool'),

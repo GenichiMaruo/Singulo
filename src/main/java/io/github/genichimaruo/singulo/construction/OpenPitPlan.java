@@ -40,7 +40,7 @@ public final class OpenPitPlan {
     }
 
     public final BlockPos station;
-    /** ステーションと採掘場の間の1マス。護衛はここから飛び立ち、ここへ戻る。 */
+    /** ステーションと採掘場の間の1マス。アンドロイドはここから飛び立ち、ここへ戻る。 */
     public final BlockPos gate;
     public final Settings settings;
     public final Direction back;
@@ -56,7 +56,7 @@ public final class OpenPitPlan {
         this.settings = settings;
         gate = this.station.relative(back);
         datum = station.getY() - 1;
-        // いちばん下の1段は残す。抜くと、護衛や持ち主が奈落へ落ちる。
+        // いちばん下の1段は残す。抜くと、アンドロイドや持ち主が奈落へ落ちる。
         bottom = Math.max(minBuildHeight + 1, datum - settings.depth + 1);
         var right = back.getClockWise();
         int first = settings.offset - settings.width / 2;
@@ -126,7 +126,7 @@ public final class OpenPitPlan {
         return Math.ceilDiv(area(lift).width(), TILE);
     }
 
-    /** 作業中に読み込んでおくチャンク。採掘場と外周1マスに、護衛が出入りするステーションの周りを加える。 */
+    /** 作業中に読み込んでおくチャンク。採掘場と外周1マスに、アンドロイドが出入りするステーションの周りを加える。 */
     public LongSet chunks() {
         if (chunks != null) return chunks;
         var result = new LongLinkedOpenHashSet();

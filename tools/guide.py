@@ -342,7 +342,7 @@ CHAPTERS = [
          'Open the station to recall your android or set the health threshold for returning to recharge and repair.'),
         ('first', 'はじめての作業注文',
          '作業の自動化を、いちばん少ない手順で試す例（パンを作らせる）:\n'
-         '1. ステーションで護衛を1体印刷する。\n'
+         '1. ステーションでアンドロイドを1体印刷する。\n'
          '2. 作業指令台・レシピ棚・作業台を近くに置き、指令台の隣に小麦を入れたチェストを置く（素材置き場）。\n'
          '3. 作業位置カードで指令台をシフト右クリックして記録し、そのカードでレシピ棚を右クリックしてつなぐ。\n'
          '4. 別の作業位置カードで作業台をシフト右クリックして記録し、レシピ棚の行の左に置く。\n'
@@ -352,7 +352,7 @@ CHAPTERS = [
          'んで呼ぶ。',
          'Your first work order',
          'The shortest way to try work automation (having bread made):\n'
-         '1. Print one guard at a station.\n'
+         '1. Print one android at a station.\n'
          '2. Place an Android Work Console, a Recipe Rack and a crafting table nearby, and a chest with wheat next to th'
          'e console (the stockpile).\n'
          '3. Shift-right-click the console with a Work Location Card to record it, then right-click the Recipe Rack with'
@@ -391,7 +391,7 @@ CHAPTERS = [
          '- Survey Glasses: worn on the head, they outline the places recorded on the area or work location card in your hand (with only the '
          'first corner recorded, the area up to the block you look at is previewed). The icons over working androids only show while you wear them.'),
         ('care', '充電と修理と装備',
-         '・充電: 護衛はステーションへ戻って5秒で満タン（電力を使い、体力も直る）。追従中は、無線充電器を持っていれば持ち主のそばで、ついて歩きながら5秒で満タン'
+         '・充電: アンドロイドはステーションへ戻って5秒で満タン（電力を使い、体力も直る）。追従中は、無線充電器を持っていれば持ち主のそばで、ついて歩きながら5秒で満タン'
          '（充電器は満タンで30回分。電力を出すブロックを右クリックして充電する）。ステーションが遠く充電器もなければ、太陽光か座り込みで充電します。'
          '手が空いていてステーションから24ブロック以内にいれば、充電が減ったときは自分で満タンにしに戻ります。\n'
          '・持ち物: 自分のアンドロイドを右クリックすると画面が開きます。自己修理キット（1スタック）は、体力が戻る割合を下回ったときに1つ使って半分直します。'
@@ -400,7 +400,7 @@ CHAPTERS = [
          '次のアンドロイドへ引き継ぎます（ないとその場に落とす）。ステーションへはホッパーなどで搬入できます（外からは取り出せない）。\n'
          '・解体: アンドロイドの画面のスパナを2回押すと、上から消えていき、ステーションがすぐ新しく印刷します。',
          'Charging, repair and gear',
-         '- Charging: a guard refills in 5 s back at its station (using power, and it heals too). While following, if you carry an Android Wireless Charger '
+         '- Charging: an android refills in 5 s back at its station (using power, and it heals too). While following, if you carry an Android Wireless Charger '
          'it comes to you and refills in 5 s as it walks with you (a full charger holds 30 refills; right-click a block that supplies power to charge it). '
          'With the station far away and no charger, it uses solar power or sits down. When it has nothing to do and is within 24 blocks '
          'of its station, it goes back on its own to top up whenever its charge is not full.\n'

@@ -56,8 +56,8 @@
     "translation": "記憶重聚"
   },
   "advancement.singulo.android_printed.description": {
-    "source": "Finish printing a guard at your own assembly station",
-    "translation": "在自己的組裝站完成一名護衛的列印"
+    "source": "Finish printing an android at your own assembly station",
+    "translation": "在自己的組裝站完成一個仿生人的列印"
   },
   "advancement.singulo.android_printed.title": {
     "source": "Hello There",
@@ -2092,20 +2092,20 @@
     "translation": "下襬帶有褶邊的圍裙。裝在裝飾頁的腰部槽中。與染料一起在工作台上可以染色。"
   },
   "desc.singulo.android_armor_plate": {
-    "source": "One fitted to a guard android works as its chestplate (+8 armor, +2 toughness). Takes armor enchantments.",
-    "translation": "裝在護衛仿生人身上時作為胸甲生效（護甲 +8，盔甲韌性 +2）。可附上護甲類附魔。"
+    "source": "One fitted to an android works as its chestplate (+8 armor, +2 toughness). Takes armor enchantments.",
+    "translation": "裝在仿生人身上時作為胸甲生效（護甲 +8，盔甲韌性 +2）。可附上護甲類附魔。"
   },
   "desc.singulo.android_armor_plate_2": {
-    "source": "An Android Armor Plate reinforced with nihonium. Fitted to a guard android, it works as a chestplate (+10 armor, +4 toughness, +0.1 knockback resistance). Keeps the enchantments of the plate it was made from.",
-    "translation": "在仿生人用裝甲板上疊加鉨板的改良型。為護衛仿生人裝備一塊即可作為胸甲（護甲 +10，盔甲韌性 +4，擊退抗性 +0.1）。繼承作為材料的裝甲板的附魔。"
+    "source": "An Android Armor Plate reinforced with nihonium. Fitted to an android, it works as a chestplate (+10 armor, +4 toughness, +0.1 knockback resistance). Keeps the enchantments of the plate it was made from.",
+    "translation": "在仿生人用裝甲板上疊加鉨板的改良型。為仿生人裝備一塊即可作為胸甲（護甲 +10，盔甲韌性 +4，擊退抗性 +0.1）。繼承作為材料的裝甲板的附魔。"
   },
   "desc.singulo.android_armor_plate_3": {
-    "source": "The top armor plate, reforged with collapsar. Fitted to a guard android, it works as a chestplate (+12 armor, +6 toughness, +0.25 knockback resistance). Does not burn. Keeps the enchantments of the plate it was made from.",
-    "translation": "以塌縮星材料重鑄的最高級裝甲板。為護衛仿生人裝備一塊即可作為胸甲（護甲 +12，盔甲韌性 +6，擊退抗性 +0.25）。不會燃燒。繼承作為材料的裝甲板的附魔。"
+    "source": "The top armor plate, reforged with collapsar. Fitted to an android, it works as a chestplate (+12 armor, +6 toughness, +0.25 knockback resistance). Does not burn. Keeps the enchantments of the plate it was made from.",
+    "translation": "以塌縮星材料重鑄的最高級裝甲板。為仿生人裝備一塊即可作為胸甲（護甲 +12，盔甲韌性 +6，擊退抗性 +0.25）。不會燃燒。繼承作為材料的裝甲板的附魔。"
   },
   "desc.singulo.android_backpack_upgrade": {
-    "source": "Fitted to a guard android, it adds 12 inventory slots (2 rows of 6). The android wears it on its back. Used to make the Reinforced Backpack (18 slots) and the Large Backpack (24 slots).",
-    "translation": "裝在護衛仿生人上後，物品欄增加 12 格（2 行 6 列）。仿生人會把它背在背上。可用來製作強化背包（18 格）和大型背包（24 格）。"
+    "source": "Fitted to an android, it adds 12 inventory slots (2 rows of 6). The android wears it on its back. Used to make the Reinforced Backpack (18 slots) and the Large Backpack (24 slots).",
+    "translation": "裝在仿生人上後，物品欄增加 12 格（2 行 6 列）。仿生人會把它背在背上。可用來製作強化背包（18 格）和大型背包（24 格）。"
   },
   "desc.singulo.android_barrier_glass": {
     "source": "Glass that only androids cannot pass. Players and other creatures go straight through. Joins seamlessly with the same glass next to it.",
@@ -2132,8 +2132,8 @@
     "translation": "仿生人阻隔玻璃製成的牆，會像柵欄一樣與相鄰方塊相連。"
   },
   "desc.singulo.android_battery_upgrade": {
-    "source": "Fitted to a guard android, each one raises its full charge by 50% (up to two). A battery pack appears on its waist for each.",
-    "translation": "裝在護衛仿生人上後，每個可使充滿電量增加 50%（最多兩個）。裝了幾個，腰部就會出現幾個電池包。"
+    "source": "Fitted to an android, each one raises its full charge by 50% (up to two). A battery pack appears on its waist for each.",
+    "translation": "裝在仿生人上後，每個可使充滿電量增加 50%（最多兩個）。裝了幾個，腰部就會出現幾個電池包。"
   },
   "desc.singulo.android_beret": {
     "source": "A beret for an android's head. Goes in the decoration page. Dye it with dyes on a crafting table.",
@@ -2212,16 +2212,16 @@
     "translation": "在背上緩緩搧動的四片透明翅膀。裝在裝飾頁的頸部・背部槽中。與染料一起在工作台上可以染色。"
   },
   "desc.singulo.android_farming_upgrade": {
-    "source": "Lets a guard android do farming steps on procedure cards: tilling soil and planting seeds, or giving bone meal to growing crops.",
-    "translation": "裝在護衛仿生人的工具欄後，可執行步驟卡的耕種：翻土並種下種子或樹苗，或給正在生長的作物施骨粉。"
+    "source": "Lets an android do farming steps on procedure cards: tilling soil and planting seeds, or giving bone meal to growing crops.",
+    "translation": "裝在仿生人的工具欄後，可執行步驟卡的耕種：翻土並種下種子或樹苗，或給正在生長的作物施骨粉。"
   },
   "desc.singulo.android_felling_upgrade": {
-    "source": "Lets a guard android do felling steps on procedure cards (cutting whole trees and replanting saplings), like a diamond axe. Takes Efficiency, Fortune and Silk Touch.",
-    "translation": "裝在護衛仿生人上後，可執行步驟卡的伐木（整棵砍樹並補種樹苗），相當於鑽石斧。可附上效率、幸運和絲綢之觸。"
+    "source": "Lets an android do felling steps on procedure cards (cutting whole trees and replanting saplings), like a diamond axe. Takes Efficiency, Fortune and Silk Touch.",
+    "translation": "裝在仿生人上後，可執行步驟卡的伐木（整棵砍樹並補種樹苗），相當於鑽石斧。可附上效率、幸運和絲綢之觸。"
   },
   "desc.singulo.android_fishing_upgrade": {
-    "source": "Lets a guard android do fishing steps on procedure cards (fishing in the water of an area). Takes Luck of the Sea and Lure.",
-    "translation": "裝在護衛仿生人的工具欄後，可執行步驟卡的釣魚（在範圍內的水中釣魚）。可附上海洋的祝福和魚餌。"
+    "source": "Lets an android do fishing steps on procedure cards (fishing in the water of an area). Takes Luck of the Sea and Lure.",
+    "translation": "裝在仿生人的工具欄後，可執行步驟卡的釣魚（在範圍內的水中釣魚）。可附上海洋的祝福和魚餌。"
   },
   "desc.singulo.android_gas_tank_upgrade": {
     "source": "Only works when Mekanism is installed. In the tank slot it gives two tanks for Mekanism chemicals (gases, infuse types, pigments, slurries; 32,000 mB each, one chemical per tank), so work can carry chemicals from the stockpile to machines. Gas cylinders show at its waist. Click a tank in the screen with a chemical tank to fill or draw. It cannot be removed while they hold anything.",
@@ -2272,8 +2272,8 @@
     "translation": "仿生人待機時提在手上的提燈。裡面的火在暗處也顯得明亮（不會照亮周圍）。裝在裝飾頁的手部槽中。與染料一起在工作台上染色會改變金屬框的顏色。"
   },
   "desc.singulo.android_large_backpack_upgrade": {
-    "source": "Fitted to a guard android, it adds 24 inventory slots (4 rows of 6), the largest backpack. You can swap it in for a smaller backpack without emptying it.",
-    "translation": "裝在護衛仿生人上後，物品欄增加 24 格（4 行 6 列），是最大的背包。不必取出物品就能換下較小的背包。"
+    "source": "Fitted to an android, it adds 24 inventory slots (4 rows of 6), the largest backpack. You can swap it in for a smaller backpack without emptying it.",
+    "translation": "裝在仿生人上後，物品欄增加 24 格（4 行 6 列），是最大的背包。不必取出物品就能換下較小的背包。"
   },
   "desc.singulo.android_memory_axe": {
     "source": "A compact crystal memory holding the design of the Axe Android prototyped in the underground android laboratory. Dropped by the laboratory overseer. Put it in an Android Assembly Station to print that design (it is not used up).",
@@ -2316,8 +2316,8 @@
     "translation": "記錄了鞭型仿生人設計、帶讀取端子的小型水晶記憶體。放入仿生人組裝站即可列印該型號（不會消耗）。"
   },
   "desc.singulo.android_mining_upgrade": {
-    "source": "Fitted to a guard android, it lets the android do mining work (like a diamond pickaxe). Takes Efficiency, Fortune and Silk Touch.",
-    "translation": "裝在護衛仿生人上後，它就能進行採掘作業（相當於鑽石鎬）。可附上效率、幸運和絲綢之觸。"
+    "source": "Fitted to an android, it lets the android do mining work (like a diamond pickaxe). Takes Efficiency, Fortune and Silk Touch.",
+    "translation": "裝在仿生人上後，它就能進行採掘作業（相當於鑽石鎬）。可附上效率、幸運和絲綢之觸。"
   },
   "desc.singulo.android_monocle": {
     "source": "A monocle on a chain for the right eye. Goes in the face slot of the decoration page, like glasses. Dyeing it on a crafting table changes the rim.",
@@ -2340,12 +2340,12 @@
     "translation": "6 行的架子。在每行左邊放作業位置卡、右邊放最多 8 張配方卡，就能作為在那個位置製作的配方下單。"
   },
   "desc.singulo.android_reinforced_backpack_upgrade": {
-    "source": "Fitted to a guard android, it adds 18 inventory slots (3 rows of 6). You can swap it in for a smaller backpack without emptying it, since the contents still fit. Used to make the Large Backpack.",
-    "translation": "裝在護衛仿生人上後，物品欄增加 18 格（3 行 6 列）。內容物裝得下，所以不必取出物品就能換下較小的背包。可用來製作大型背包。"
+    "source": "Fitted to an android, it adds 18 inventory slots (3 rows of 6). You can swap it in for a smaller backpack without emptying it, since the contents still fit. Used to make the Large Backpack.",
+    "translation": "裝在仿生人上後，物品欄增加 18 格（3 行 6 列）。內容物裝得下，所以不必取出物品就能換下較小的背包。可用來製作大型背包。"
   },
   "desc.singulo.android_repair_kit": {
-    "source": "Kept in a guard android's inventory, one is used to restore half its health when it gets hurt (when they run out, it returns to its station).",
-    "translation": "放在護衛仿生人的物品欄裡，受傷時會用掉一個，恢復一半生命（用完後返回組裝站）。"
+    "source": "Kept in an android's inventory, one is used to restore half its health when it gets hurt (when they run out, it returns to its station).",
+    "translation": "放在仿生人的物品欄裡，受傷時會用掉一個，恢復一半生命（用完後返回組裝站）。"
   },
   "desc.singulo.android_ribbon": {
     "source": "A ribbon tied at the back of an android's head. Goes in the decoration page. Dye it with dyes on a crafting table.",
@@ -2356,8 +2356,8 @@
     "translation": "圍在仿生人脖子上的圍巾。放入裝飾頁的欄位。可與染料一起在工作台染色。"
   },
   "desc.singulo.android_station": {
-    "source": "Prints one guard android (two with a Production Upgrade) from a compact crystal memory, an android kit and power, and reprints it with a new kit if it falls. Set how it moves and at what health it comes back to repair and recharge.",
-    "translation": "用小型水晶記憶體、仿生人套件和電力列印一個護衛仿生人（有生產升級時最多兩個），被擊倒後用新的套件重新列印。可設定其行動方式，以及在何種生命值時返回維修與充電。"
+    "source": "Prints one android (two with a Production Upgrade) from a compact crystal memory, an android kit and power, and reprints it with a new kit if it falls. Set how it moves and at what health it comes back to repair and recharge.",
+    "translation": "用小型水晶記憶體、仿生人套件和電力列印一個仿生人（有生產升級時最多兩個），被擊倒後用新的套件重新列印。可設定其行動方式，以及在何種生命值時返回維修與充電。"
   },
   "desc.singulo.android_straw_hat": {
     "source": "A straw hat with a ribbon. Goes in the head slot of the decoration page. Dyeing it on a crafting table changes the ribbon.",
@@ -2368,8 +2368,8 @@
     "translation": "把相鄰的儲存（箱子等）和流體儲罐連接為作業的資材存放處。仿生人在這裡取材料，並把做好的物品放回。"
   },
   "desc.singulo.android_tank_upgrade": {
-    "source": "Gives a guard android two tanks for liquids and gases (32,000 mB each, one fluid per tank), so work can carry fluids from the stockpile to machines. The tanks show at its waist. It cannot be removed while they hold anything.",
-    "translation": "裝在護衛仿生人上後，會有 2 個可裝液體或氣體的儲罐（各 32,000 mB，每個儲罐一種）。作業時可把流體從資材存放處運到裝置。腰部會出現儲罐。儲罐裡還有東西時無法取下。"
+    "source": "Gives an android two tanks for liquids and gases (32,000 mB each, one fluid per tank), so work can carry fluids from the stockpile to machines. The tanks show at its waist. It cannot be removed while they hold anything.",
+    "translation": "裝在仿生人上後，會有 2 個可裝液體或氣體的儲罐（各 32,000 mB，每個儲罐一種）。作業時可把流體從資材存放處運到裝置。腰部會出現儲罐。儲罐裡還有東西時無法取下。"
   },
   "desc.singulo.android_teacup": {
     "source": "A teacup an android holds while idle. Goes in the decoration page. Dye it with dyes on a crafting table. Right-click to place it as a cup on a saucer; it keeps its color and comes back when broken.",
@@ -2396,8 +2396,8 @@
     "translation": "繫在仿生人腰後的大蝴蝶結。放入裝飾頁的欄位。可與染料一起在工作台染色。"
   },
   "desc.singulo.android_weapon_module": {
-    "source": "Fitted to a guard android weapon module slot, raises the damage of all its moves by 30%. Takes sword enchantments (Sharpness, Smite, Bane of Arthropods, Fire Aspect, Knockback, Looting), which apply to all of its attacks.",
-    "translation": "放入護衛仿生人的武裝模組欄後，所有招式的傷害提高30%。可附上劍的附魔（鋒利、不死剋星、節肢剋星、燃燒、擊退、掠奪），對仿生人的全部攻擊生效。"
+    "source": "Fitted to the weapon module slot of an android, it raises the damage of all its moves by 30%. Takes sword enchantments (Sharpness, Smite, Bane of Arthropods, Fire Aspect, Knockback, Looting), which apply to all of its attacks.",
+    "translation": "放入仿生人的武裝模組欄後，所有招式的傷害提高30%。可附上劍的附魔（鋒利、不死剋星、節肢剋星、燃燒、擊退、掠奪），對仿生人的全部攻擊生效。"
   },
   "desc.singulo.android_weapon_module_2": {
     "source": "An improved Output Amplifier. Raises the damage of all moves by 60%. Keeps the enchantments of the amplifier it was made from.",
@@ -2436,8 +2436,8 @@
     "translation": "靠電力運作的防空塔。每0.5秒用雷射射擊32格內可見的空中敵人（每發 3,000 FE）。優先瞄準廢墟警備無人機（防衛戰的運輸機和獵殺機），其次是夜魅、地獄幽靈、惱鬼、烈焰使者等飛行敵人，以及腳下有3格以上空隙的敵人。不射擊地面上的敵人。在防衛戰之外也能運作，對其他模組的敵人也有效。"
   },
   "desc.singulo.antigravity_module": {
-    "source": "Fit one in an Open-Pit Mining Station. Guards fly around the pit and dig four layers at a time without scaffolds. It can be added or removed while work is running.",
-    "translation": "在露天採礦站中安裝一個。護衛會在礦坑中飛行，不搭鷹架，每次開採四層。作業中也可以裝上或取下。"
+    "source": "Fit one in an Open-Pit Mining Station. Androids fly around the pit and dig four layers at a time without scaffolds. It can be added or removed while work is running.",
+    "translation": "在露天採礦站中安裝一個。仿生人會在礦坑中飛行，不搭鷹架，每次開採四層。作業中也可以裝上或取下。"
   },
   "desc.singulo.archive_terminal": {
     "source": "Copies ruin records onto data cards, restores degraded parts and decodes crystal memories.",
@@ -2500,8 +2500,8 @@
     "translation": "加裝了電池的包裝箱。最遠可送 760 格。"
   },
   "desc.singulo.beam_turret": {
-    "source": "A powered turret. Every second it fires a particle beam at the nearest visible enemy within 20 blocks (4,000 FE per shot). It never targets guard androids or tamed animals, and it works outside defenses and on other mods' enemies too.",
-    "translation": "靠電力運作的砲塔。每秒用粒子束射擊20格內可見的最近敵人（每發 4,000 FE）。不會射擊護衛仿生人和被馴服的動物。在防衛戰之外、對其他模組的敵人也有效。"
+    "source": "A powered turret. Every second it fires a particle beam at the nearest visible enemy within 20 blocks (4,000 FE per shot). It never targets player-owned androids or tamed animals, and it works outside defenses and on other mods' enemies too.",
+    "translation": "靠電力運作的砲塔。每秒用粒子束射擊20格內可見的最近敵人（每發 4,000 FE）。不會射擊玩家的仿生人和被馴服的動物。在防衛戰之外、對其他模組的敵人也有效。"
   },
   "desc.singulo.bismuth_crystal_block": {
     "source": "Stepped, rainbow-tarnished crystals grown from molten bismuth. A building block.",
@@ -2792,8 +2792,8 @@
     "translation": "放入已標記範圍的設計圖，在畫面中逐層預覽並查看預估耗能，再按「開始掃描」。儲能容量至少為 500,000 FE，隨掃描單價提高而增加。"
   },
   "desc.singulo.construction_station": {
-    "source": "Supply power and insert a blueprint to preview the site. Stock the station or adjacent storage, choose your guards and press Start. Leave the first block behind the station for scaffolding. The structure starts at the second block.",
-    "translation": "接通電源並插入設計圖以預覽位置。將零件放入建造站或相鄰倉庫，選好護衛後按「開始建造」。正後方第一格留給鷹架，結構從第二格開始。"
+    "source": "Supply power and insert a blueprint to preview the site. Stock the station or adjacent storage, choose your androids and press Start. Leave the first block behind the station for scaffolding. The structure starts at the second block.",
+    "translation": "接通電源並插入設計圖以預覽位置。將零件放入建造站或相鄰倉庫，選好仿生人後按「開始建造」。正後方第一格留給鷹架，結構從第二格開始。"
   },
   "desc.singulo.control_cabinet": {
     "source": "A pale green steel cabinet with vents and a service door.",
@@ -3696,8 +3696,8 @@
     "translation": "組成天文觀測站電波望遠鏡碟面的面板。鋪在碟底周圍與碟緣。"
   },
   "desc.singulo.open_pit_station": {
-    "source": "Place it on level ground and supply power. Set the width, length and depth, check the frame in the world and press Start. Nearby guards dig one layer at a time from scaffolds. Blocks go to adjacent storage first, then to the output slots.",
-    "translation": "放置在平坦處並供電。設定寬度、長度和深度，用地面上的光框確認範圍後按下開始。附近的護衛會利用鷹架，由上往下逐層開採。採得的方塊先存入相鄰的儲物方塊，放不下的進入輸出欄。"
+    "source": "Place it on level ground and supply power. Set the width, length and depth, check the frame in the world and press Start. Nearby androids dig one layer at a time from scaffolds. Blocks go to adjacent storage first, then to the output slots.",
+    "translation": "放置在平坦處並供電。設定寬度、長度和深度，用地面上的光框確認範圍後按下開始。附近的仿生人會利用鷹架，由上往下逐層開採。採得的方塊先存入相鄰的儲物方塊，放不下的進入輸出欄。"
   },
   "desc.singulo.operator_chair": {
     "source": "A dark green swivel chair for a control-room operator.",
@@ -3712,8 +3712,8 @@
     "translation": "將原子排列在光晶格中的基板。"
   },
   "desc.singulo.ore_extraction_module": {
-    "source": "Fit one in an Open-Pit Mining Station. Guards leave the ground in place and pull only the ores below the area to the surface. The gaps are filled with the surrounding stone.",
-    "translation": "在露天採礦站中安裝一個。護衛會保留地形，只把範圍下方的礦石取到地表。空出的位置會用周圍的石頭填上。"
+    "source": "Fit one in an Open-Pit Mining Station. Androids leave the ground in place and pull only the ores below the area to the surface. The gaps are filled with the surrounding stone.",
+    "translation": "在露天採礦站中安裝一個。仿生人會保留地形，只把範圍下方的礦石取到地表。空出的位置會用周圍的石頭填上。"
   },
   "desc.singulo.overclock_chip": {
     "source": "Install in the machine upgrade slot to change speed and power use. Shares a slot with the monopole.",
@@ -4116,8 +4116,8 @@
     "translation": "研究所自動販賣機裡的白色罐裝飲料。飲用後 15 秒內持續恢復生命值。"
   },
   "desc.singulo.standby_dock": {
-    "source": "Use it empty-handed to link the nearest of your own guard androids within 16 blocks that is not linked to another dock. A guard holding its post returns to the dock whenever it is not fighting, working or going back to recharge or repair, and stands on the dock facing forward. With power, the dock charges it at half the speed of an Assembly Station. It leaves at once when enemies come, and ignores docks outside the guard range of its station. Use a linked dock to check on it; sneak-use to unlink. Breaking the dock also unlinks it.",
-    "translation": "空手使用時，會與附近（16格內）自己的護衛仿生人中尚未綁定任何待機塢的最近1個進行綁定。在崗位待命的護衛在不戰鬥、沒有工作、也不返回充電或修理時，會回到待機塢，在台上面朝前方站立等待。待機塢有電力時，會以組裝站一半的速度為其充電。敵人來襲時會立刻出戰。不會返回位於崗位（組裝站）守衛範圍之外的待機塢。已綁定時使用可查看狀態，潛行使用可解除綁定。破壞待機塢也會解除綁定。"
+    "source": "Use it empty-handed to link the nearest of your own androids within 16 blocks that is not linked to another dock. An android holding its post returns to the dock whenever it is not fighting, working or going back to recharge or repair, and stands on the dock facing forward. With power, the dock charges it at half the speed of an Assembly Station. It leaves at once when enemies come, and ignores docks outside the guard range of its station. Use a linked dock to check on it; sneak-use to unlink. Breaking the dock also unlinks it.",
+    "translation": "空手使用時，會與附近（16格內）自己的仿生人中尚未綁定任何待機塢的最近1個進行綁定。在崗位待命的仿生人在不戰鬥、沒有工作、也不返回充電或修理時，會回到待機塢，在台上面朝前方站立等待。待機塢有電力時，會以組裝站一半的速度為其充電。敵人來襲時會立刻出戰。不會返回位於崗位（組裝站）守衛範圍之外的待機塢。已綁定時使用可查看狀態，潛行使用可解除綁定。破壞待機塢也會解除綁定。"
   },
   "desc.singulo.stardust": {
     "source": "Cosmic grains carrying rare isotopes. The raw material for cold atoms.",
@@ -4352,8 +4352,8 @@
     "translation": "只有在終界虛空上方才能收集到、由空間本身的漲落凝成的塵埃。在奇點技術中用來穩定空間。"
   },
   "desc.singulo.warden_breaker_module": {
-    "source": "In the weapon module slot, a guard android joins fights against bosses (ruin guardians, the Horizon Warden and the like) and deals 1.8x damage to them. It also takes their hits. Guards without it stay out of boss fights.",
-    "translation": "放入武裝模組欄後，護衛仿生人會與首領（遺跡守護者、視界守衛等）戰鬥，對首領造成1.8倍傷害。也會受到首領的攻擊。未裝備的護衛不會與首領戰鬥。"
+    "source": "In the weapon module slot, an android joins fights against bosses (ruin guardians, the Horizon Warden and the like) and deals 1.8x damage to them. It also takes their hits. Androids without it stay out of boss fights.",
+    "translation": "放入武裝模組欄後，仿生人會與首領（遺跡守護者、視界守衛等）戰鬥，對首領造成1.8倍傷害。也會受到首領的攻擊。未裝備的仿生人不會與首領戰鬥。"
   },
   "desc.singulo.welded_hatch": {
     "source": "Steel plates welded shut over the lab's supply shaft. Sealed until the lab's AI is defeated; after that it can be mined with a diamond pickaxe.",
@@ -4408,8 +4408,8 @@
     "translation": "帶有四芒星圖案的可透視白色面板。"
   },
   "desc.singulo.wireless_power_module": {
-    "source": "Fit one in a Construction Station or an Open-Pit Mining Station. Assigned guards keep working without returning to charge.",
-    "translation": "在建造站或露天採礦站中安裝一個。分配的護衛無需返回充電即可持續作業。"
+    "source": "Fit one in a Construction Station or an Open-Pit Mining Station. Assigned androids keep working without returning to charge.",
+    "translation": "在建造站或露天採礦站中安裝一個。分配的仿生人無需返回充電即可持續作業。"
   },
   "desc.singulo.work_location_card": {
     "source": "Sneak-use on a block to record its position (one card is split off a stack). Sneak-use on nothing to clear it. Use a card holding a work console on a supply port, delivery port or recipe rack to link it. Hold Shift to see the recorded block.",
@@ -5017,7 +5017,7 @@
   },
   "gui.singulo.android.intercept.hint": {
     "source": "Interceptors within the beacon range drop their task to fight the strike force and return afterward. Others only answer attackers",
-    "translation": "參與迎擊的護衛只要在信標範圍內，就會中斷工作迎擊部隊，結束後再回去。繼續工作的護衛只回應攻擊自己的對象"
+    "translation": "參與迎擊的仿生人只要在信標範圍內，就會中斷工作迎擊部隊，結束後再回去。繼續工作的仿生人只回應攻擊自己的對象"
   },
   "gui.singulo.android.intercept.off": {
     "source": "Base defense: keeps its current task",
@@ -6120,8 +6120,8 @@
     "translation": "自動"
   },
   "gui.singulo.construction.auto_hint": {
-    "source": "Calls idle guards within %s blocks along each axis up to the crew limit. Enable work on your guards first.",
-    "translation": "召集各軸方向 %s 格內已允許作業的己方閒置護衛，數量不超過設定的上限。"
+    "source": "Calls idle androids within %s blocks along each axis up to the crew limit. Enable work on your androids first.",
+    "translation": "召集各軸方向 %s 格內已允許作業的己方閒置仿生人，數量不超過設定的上限。"
   },
   "gui.singulo.construction.blocked": {
     "source": "Path or scaffold blocked",
@@ -6136,8 +6136,8 @@
     "translation": "取消"
   },
   "gui.singulo.construction.cancel_hint": {
-    "source": "Canceling a build or unassigning a guard returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.",
-    "translation": "取消建造或解除護衛的任務時，材料會先退回原儲存處，放不下的再存入建造站。剩餘材料會暫存，等擁有者的物品欄有空位時自動歸還。"
+    "source": "Canceling a build or unassigning an android returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.",
+    "translation": "取消建造或解除仿生人的任務時，材料會先退回原儲存處，放不下的再存入建造站。剩餘材料會暫存，等擁有者的物品欄有空位時自動歸還。"
   },
   "gui.singulo.construction.clear": {
     "source": "Clear",
@@ -6160,12 +6160,12 @@
     "translation": "整地中"
   },
   "gui.singulo.construction.crew_deselect": {
-    "source": "Deselect a guard before lowering the limit.",
-    "translation": "請先點選護衛的名字取消選擇，再調低上限。"
+    "source": "Deselect an android before lowering the limit.",
+    "translation": "請先點選仿生人的名字取消選擇，再調低上限。"
   },
   "gui.singulo.construction.crew_hint": {
     "source": "Use − and + to adjust the crew before starting or while paused. The server limit is %s.",
-    "translation": "開工前或暫停時，可用 − 和 + 調整護衛數量。伺服器上限為 %s 個。"
+    "translation": "開工前或暫停時，可用 − 和 + 調整仿生人數量。伺服器上限為 %s 個。"
   },
   "gui.singulo.construction.excavate": {
     "source": "Dig",
@@ -6236,24 +6236,24 @@
     "translation": "需要開挖"
   },
   "gui.singulo.construction.no_flights": {
-    "source": "Airlift is disabled. Guards carry materials from the ground.",
-    "translation": "空運已停用。護衛從地面搬運材料。"
+    "source": "Airlift is disabled. Androids carry materials from the ground.",
+    "translation": "空運已停用。仿生人從地面搬運材料。"
   },
   "gui.singulo.construction.parts": {
     "source": "Parts here or in adjacent storage",
     "translation": "零件放在下方格子或相鄰倉庫"
   },
   "gui.singulo.construction.parts_hint": {
-    "source": "Guards use these slots first, then take parts directly from adjacent storage.",
-    "translation": "護衛先使用下方格子裡的材料，不足時直接從相鄰倉庫取用。"
+    "source": "Androids use these slots first, then take parts directly from adjacent storage.",
+    "translation": "仿生人先使用下方格子裡的材料，不足時直接從相鄰倉庫取用。"
   },
   "gui.singulo.construction.pause": {
     "source": "Pause",
     "translation": "暫停"
   },
   "gui.singulo.construction.pause_hint": {
-    "source": "Guards return materials at the pickup point. If storage is full, they wait for space.",
-    "translation": "護衛在取料口歸還材料。存放空間已滿時，護衛會等到有空位為止。"
+    "source": "Androids return materials at the pickup point. If storage is full, they wait for space.",
+    "translation": "仿生人在取料口歸還材料。存放空間已滿時，仿生人會等到有空位為止。"
   },
   "gui.singulo.construction.paused": {
     "source": "Paused",
@@ -6272,8 +6272,8 @@
     "translation": "確認位置"
   },
   "gui.singulo.construction.reclaim_hint": {
-    "source": "Guards recover standard structural parts, Accelerator Tubes and Focusing Magnets. Cooling Tower and Accelerator Controllers must be empty, idle and at their default settings.",
-    "translation": "護衛會回收一般結構零件、加速管和聚焦磁鐵。冷卻塔控制器和加速器控制器僅在內部為空、未運作且採用預設設定時才會回收。"
+    "source": "Androids recover standard structural parts, Accelerator Tubes and Focusing Magnets. Cooling Tower and Accelerator Controllers must be empty, idle and at their default settings.",
+    "translation": "仿生人會回收一般結構零件、加速管和聚焦磁鐵。冷卻塔控制器和加速器控制器僅在內部為空、未運作且採用預設設定時才會回收。"
   },
   "gui.singulo.construction.resume": {
     "source": "Resume",
@@ -6292,8 +6292,8 @@
     "translation": "選擇"
   },
   "gui.singulo.construction.select_hint": {
-    "source": "Click a name to select or deselect a guard. Pause to change the crew.",
-    "translation": "點選名字選擇護衛，再次點選可取消選擇。暫停後可換人。"
+    "source": "Click a name to select or deselect an android. Pause to change the crew.",
+    "translation": "點選名字選擇仿生人，再次點選可取消選擇。暫停後可換人。"
   },
   "gui.singulo.construction.shift_hint": {
     "source": "Before starting, adjust the site as you face the station. Movement stops when the edge of the structure lines up with the station.",
@@ -8908,8 +8908,8 @@
     "translation": "取消"
   },
   "gui.singulo.open_pit.cancel_hint": {
-    "source": "Sends the guards home and unlocks the settings. The pit stays as it is.",
-    "translation": "讓護衛返回並解鎖設定。已挖的礦坑保持原樣。"
+    "source": "Sends the androids home and unlocks the settings. The pit stays as it is.",
+    "translation": "讓仿生人返回並解鎖設定。已挖的礦坑保持原樣。"
   },
   "gui.singulo.open_pit.chunks_hint": {
     "source": "Keeps %s chunks loaded while working",
@@ -8929,11 +8929,11 @@
   },
   "gui.singulo.open_pit.crew": {
     "source": "Crew",
-    "translation": "護衛數量"
+    "translation": "仿生人數量"
   },
   "gui.singulo.open_pit.crew_hint": {
-    "source": "Calls idle guards with work enabled within %1$s blocks on each axis. The limit is %2$s.",
-    "translation": "召集各軸方向 %1$s 格內已允許作業的閒置護衛。上限為 %2$s 個。"
+    "source": "Calls idle androids with work enabled within %1$s blocks on each axis. The limit is %2$s.",
+    "translation": "召集各軸方向 %1$s 格內已允許作業的閒置仿生人。上限為 %2$s 個。"
   },
   "gui.singulo.open_pit.depth": {
     "source": "Depth",
@@ -8988,8 +8988,8 @@
     "translation": "模組"
   },
   "gui.singulo.open_pit.modules_hint": {
-    "source": "Holds up to 6 modules. Without an Antigravity Module, guards dig from scaffolds.",
-    "translation": "最多安裝 6 個模組。沒有反重力模組時，護衛會搭鷹架開採。"
+    "source": "Holds up to 6 modules. Without an Antigravity Module, androids dig from scaffolds.",
+    "translation": "最多安裝 6 個模組。沒有反重力模組時，仿生人會搭鷹架開採。"
   },
   "gui.singulo.open_pit.offset": {
     "source": "Shift",
@@ -9016,8 +9016,8 @@
     "translation": "暫停"
   },
   "gui.singulo.open_pit.pause_hint": {
-    "source": "Guards leave the pit, then the chunks are released",
-    "translation": "護衛離開礦坑後停止載入區塊"
+    "source": "Androids leave the pit, then the chunks are released",
+    "translation": "仿生人離開礦坑後停止載入區塊"
   },
   "gui.singulo.open_pit.resume": {
     "source": "Resume",
@@ -9088,8 +9088,8 @@
     "translation": "地形過高"
   },
   "gui.singulo.open_pit.status.waiting": {
-    "source": "Waiting for guards",
-    "translation": "等待護衛"
+    "source": "Waiting for crew",
+    "translation": "等待仿生人"
   },
   "gui.singulo.open_pit.step": {
     "source": "Step",
@@ -11264,16 +11264,16 @@
     "translation": "使用組裝站"
   },
   "guide.singulo.androids.care.body": {
-    "source": "- Charging: a guard refills in 5 s back at its station (using power, and it heals too). While following, if you carry an Android Wireless Charger it comes to you and refills in 5 s as it walks with you (a full charger holds 30 refills; right-click a block that supplies power to charge it). With the station far away and no charger, it uses solar power or sits down. When it has nothing to do and is within 24 blocks of its station, it goes back on its own to top up whenever its charge is not full.\n- Inventory: right-click your android to open its screen. A stack of Self-Repair Kits: one is used to restore half its health when it drops below the return health. One Android Armor Plate works as its chestplate (+8 armor, +2 toughness) and takes armor enchantments; it shows as plating on the chest and left shoulder.\n- Kits in the station's refill slot top up the android whenever it has used one. A Transfer Upgrade in the upgrade slot passes a fallen android's inventory to the next one (otherwise it drops). Hoppers and pipes can insert into the station; nothing can be pulled out.\n- Dismantle: press the wrench in the android screen twice; it fades away from the top and the station prints a new one at once.",
-    "translation": "- 充電：護衛回到組裝站後 5 秒充滿（消耗電力，同時恢復生命）。跟隨時，如果你帶著仿生人無線充電器，它會來到你身邊，邊跟著走邊在 5 秒內充滿（充電器充滿時可用 30 次；右鍵點擊能輸出電力的方塊為其充電）。組裝站很遠又沒有充電器時，它會用太陽能或坐下充電。無事可做且在組裝站 24 格以內時，只要電量沒滿，就會自己回去充滿。\n- 物品：右鍵點擊自己的仿生人即可打開其介面。一組自我修理套件：生命低於返回生命時用掉一個，恢復一半生命。一塊仿生人用裝甲板作為胸甲生效（護甲 +8，盔甲韌性 +2），可附上護甲類附魔，裝上後胸口和左肩會出現裝甲。\n- 組裝站補充欄位中的修理套件，會在仿生人用掉一個時自動補充。強化欄位中的傳送升級會把倒下仿生人的物品交給下一個（沒有則掉落）。漏斗和管道可以向組裝站輸入，但無法取出。\n- 拆解：在仿生人介面中按兩次扳手，它會從上方逐漸消失，組裝站隨即列印新的仿生人。"
+    "source": "- Charging: an android refills in 5 s back at its station (using power, and it heals too). While following, if you carry an Android Wireless Charger it comes to you and refills in 5 s as it walks with you (a full charger holds 30 refills; right-click a block that supplies power to charge it). With the station far away and no charger, it uses solar power or sits down. When it has nothing to do and is within 24 blocks of its station, it goes back on its own to top up whenever its charge is not full.\n- Inventory: right-click your android to open its screen. A stack of Self-Repair Kits: one is used to restore half its health when it drops below the return health. One Android Armor Plate works as its chestplate (+8 armor, +2 toughness) and takes armor enchantments; it shows as plating on the chest and left shoulder.\n- Kits in the station's refill slot top up the android whenever it has used one. A Transfer Upgrade in the upgrade slot passes a fallen android's inventory to the next one (otherwise it drops). Hoppers and pipes can insert into the station; nothing can be pulled out.\n- Dismantle: press the wrench in the android screen twice; it fades away from the top and the station prints a new one at once.",
+    "translation": "- 充電：仿生人回到組裝站後 5 秒充滿（消耗電力，同時恢復生命）。跟隨時，如果你帶著仿生人無線充電器，它會來到你身邊，邊跟著走邊在 5 秒內充滿（充電器充滿時可用 30 次；右鍵點擊能輸出電力的方塊為其充電）。組裝站很遠又沒有充電器時，它會用太陽能或坐下充電。無事可做且在組裝站 24 格以內時，只要電量沒滿，就會自己回去充滿。\n- 物品：右鍵點擊自己的仿生人即可打開其介面。一組自我修理套件：生命低於返回生命時用掉一個，恢復一半生命。一塊仿生人用裝甲板作為胸甲生效（護甲 +8，盔甲韌性 +2），可附上護甲類附魔，裝上後胸口和左肩會出現裝甲。\n- 組裝站補充欄位中的修理套件，會在仿生人用掉一個時自動補充。強化欄位中的傳送升級會把倒下仿生人的物品交給下一個（沒有則掉落）。漏斗和管道可以向組裝站輸入，但無法取出。\n- 拆解：在仿生人介面中按兩次扳手，它會從上方逐漸消失，組裝站隨即列印新的仿生人。"
   },
   "guide.singulo.androids.care.title": {
     "source": "Charging, repair and gear",
     "translation": "充電、修理與裝備"
   },
   "guide.singulo.androids.construction.body": {
-    "source": "1. Place the Construction Station facing you. Leave the first block behind it for scaffolding. The structure starts at the second block. Leave space for scaffolding around it too.\n2. A new blueprint is blank. Use a Blueprint Table for machines or a Construction Scanner for your own builds.\nInsert a blueprint at the table and select a gold-bordered controller in your inventory. A held controller is selected automatically.\nAdjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Other machines have fixed sizes.\nPress Create plan, then take the blueprint out. You keep the controller. To restore a previous scan, right-click in the air with no area selected.\nSneak-right-click opposite corners to mark a build up to 32 blocks per side. Repeat to move the second corner or sneak-use in the air to cancel.\nTo mark a device as a corner, empty your main hand and sneak-right-click with the blueprint in your offhand.\nPlace the scanner outside the area, within 2 blocks of its nearest cell in a straight line, including height. It records all block types without copying inventories or stored energy.\nInsert the marked blueprint into the scanner, preview each layer and press Start scan. Take the blueprint out after the scan finishes or stops.\nThe scanner holds at least 500,000 FE. Higher scan costs increase its capacity. By default, scanning costs 10 FE per cell including air and takes 0.5 seconds per layer. Check the estimate on screen. Only completed layers use power. Stay within 8 blocks even if you close the screen. Interruption keeps the selection and previous build.\nGuards place complete doors and beds, torches and redstone dust. Double slabs use two slabs. Enclose the bottom and perimeter of connected water sources and waterlogged blocks. Guards place the parts first, then add water from buckets and return empty buckets. Enclose each lava source separately. Finish gold cells by hand.\nWith a saved build selected, sneak-use in the air to rotate it 90° at a time.\n3. Supply power and insert the blueprint to preview the site. Before starting, use the arrows to move the site left or right one block at a time. Guards use parts in the station first, then take parts directly from adjacent storage.\nClear is on by default. Check the setting and removal count before starting. It removes terrain and existing building blocks inside the structure, including spaces meant to stay empty. Shift-click Clear to dig out the one-block perimeter, two layers above the roof and the shaft to the right of the station from the base to two blocks above the roof. Click Dig again to turn it off.\nGuards set up scaffolding and clear one layer at a time from the top down. Recovered blocks go to adjacent storage first, then to the station. Guards recover standard structural parts, Accelerator Tubes and Focusing Magnets. Cooling Tower and Accelerator Controllers must be empty, idle and at their default settings. Matching blocks, containers, other machines and special parts such as ports remain in place. Guards remove the temporary floor before building.\n4. Use − and + before starting or while paused. By default, you can assign 1 to 24 guards within 16 blocks along each axis. Enable work on your guards. Use Auto to call idle guards or Select to choose by name, then press Start. Each placement or removal costs 200 FE by default. Drones airlift parts for the current upper level, excluding parts already placed or carried by guards. The default is up to 256 items across all types for 1,000 FE per trip. Extra parts follow on later trips. If airlift is disabled, guards carry the materials.\n5. Press Pause to have guards return materials at the pickup point. If storage is full, they wait for space. After they return, you can change the crew and press Resume. To remove the blueprint, press Cancel and wait for the guards to leave. Placed blocks remain.\nCanceling a build or unassigning a guard returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.",
-    "translation": "1. 放置建造站，讓正面朝向自己。正後方第一格留給鷹架，結構從第二格開始。結構外圍也要留出搭設鷹架的空間。\n2. 新設計圖為空白。用設計圖台登錄機器，用建築掃描器記錄自建建築。\n將設計圖放入設計圖台，選取物品欄中帶金框的控制器。手持的控制器會自動選取。\n冷卻塔高度可在 7～15 格之間調整，加速器邊長可在 8～32 格之間調整，每次 1 格。其他機器尺寸固定。\n按「建立設計圖」後取出設計圖。控制器不會消耗。未選取區域時，在空中按右鍵可還原先前的掃描記錄。\n潛行右鍵點選對角的兩個方塊，選取建築範圍。每邊最多 32 格。再次潛行右鍵點選可變更第二個角，潛行並在空中使用可取消選取。\n若要將裝置設為角點，請主手留空，副手拿著設計圖潛行並按右鍵。\n掃描器必須放在選區外，到選區內最近一格的直線距離（含高度差）不得超過 2 格。可以記錄所有種類的方塊，不會複製庫存和儲能。\n將標記好的設計圖放入掃描器，逐層預覽後按「開始掃描」。完成或停止後可取出設計圖。\n儲能容量至少為 500,000 FE，隨掃描單價提高而增加。預設設定下，每格消耗 10 FE，含空氣，每層耗時 0.5 秒。畫面會顯示預估耗能，僅掃描完的層耗電。關閉畫面後請留在 8 格內。中斷後保留選區與舊記錄。\n護衛可放置完整的門和床、火把及紅石粉。雙層半磚需兩個半磚。將相連的水源與含水方塊的底部和外圈封好，備好水桶。護衛先放建材再注水，空桶會歸還。每個熔岩源需單獨圍住。金色格需手動完成。\n選取已記錄的建築後，潛行並在空中使用可讓建築旋轉 90°。\n3. 接通電源並插入設計圖以預覽位置。開工前可用左右箭頭調整建造位置，每次移動一格。護衛先使用建造站內的零件，不足時直接從相鄰倉庫取用。\n「整地」預設開啟。開工前請確認此選項及預計拆除數量。整地會拆除建築範圍內的地形和既有建材，包括設計中應留空的位置。按住 Shift 點選「整地」可啟用「開挖」，範圍還包括外圍一格、頂部上方兩層和建造站右側光梯井一列（從底層到頂部上方兩格）。再次點選即可關閉。\n護衛由上往下逐層搭設鷹架並拆除方塊。回收的方塊優先存入相鄰的儲存容器，放不下的再存入建造站。護衛會回收一般結構零件、加速管和聚焦磁鐵。冷卻塔控制器和加速器控制器僅在內部為空、未運作且採用預設設定時才會回收。符合設計的方塊、容器、其他機器和連接埠等特殊零件會保留。護衛撤去臨時地板後開始建造。\n4. 開工前或暫停時，用 − 和 + 調整護衛數量。預設可指派各軸方向 16 格內的 1 至 24 個護衛。允許己方護衛作業後，用「自動」召集閒置護衛，或按「選擇」並點選名字選出護衛，然後按「開始建造」。預設每次放置或拆除消耗 200 FE。無人機向上層空運缺少的零件，預設每趟各類零件合計最多 256 個，消耗 1,000 FE。剩餘零件由後續航次運送。停用空運時由護衛搬運。\n5. 按「暫停」後，護衛會在取料口歸還材料，存放空間已滿時會等待空位。歸還後可以換人，按「繼續」恢復施工。按「取消」並等待護衛撤離後即可取出設計圖。已放置的方塊會保留。\n取消建造或解除護衛的任務時，材料會先退回原儲存處，放不下的再存入建造站。剩餘材料會暫存，等擁有者的物品欄有空位時自動歸還。"
+    "source": "1. Place the Construction Station facing you. Leave the first block behind it for scaffolding. The structure starts at the second block. Leave space for scaffolding around it too.\n2. A new blueprint is blank. Use a Blueprint Table for machines or a Construction Scanner for your own builds.\nInsert a blueprint at the table and select a gold-bordered controller in your inventory. A held controller is selected automatically.\nAdjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Other machines have fixed sizes.\nPress Create plan, then take the blueprint out. You keep the controller. To restore a previous scan, right-click in the air with no area selected.\nSneak-right-click opposite corners to mark a build up to 32 blocks per side. Repeat to move the second corner or sneak-use in the air to cancel.\nTo mark a device as a corner, empty your main hand and sneak-right-click with the blueprint in your offhand.\nPlace the scanner outside the area, within 2 blocks of its nearest cell in a straight line, including height. It records all block types without copying inventories or stored energy.\nInsert the marked blueprint into the scanner, preview each layer and press Start scan. Take the blueprint out after the scan finishes or stops.\nThe scanner holds at least 500,000 FE. Higher scan costs increase its capacity. By default, scanning costs 10 FE per cell including air and takes 0.5 seconds per layer. Check the estimate on screen. Only completed layers use power. Stay within 8 blocks even if you close the screen. Interruption keeps the selection and previous build.\nAndroids place complete doors and beds, torches and redstone dust. Double slabs use two slabs. Enclose the bottom and perimeter of connected water sources and waterlogged blocks. Androids place the parts first, then add water from buckets and return empty buckets. Enclose each lava source separately. Finish gold cells by hand.\nWith a saved build selected, sneak-use in the air to rotate it 90° at a time.\n3. Supply power and insert the blueprint to preview the site. Before starting, use the arrows to move the site left or right one block at a time. Androids use parts in the station first, then take parts directly from adjacent storage.\nClear is on by default. Check the setting and removal count before starting. It removes terrain and existing building blocks inside the structure, including spaces meant to stay empty. Shift-click Clear to dig out the one-block perimeter, two layers above the roof and the shaft to the right of the station from the base to two blocks above the roof. Click Dig again to turn it off.\nAndroids set up scaffolding and clear one layer at a time from the top down. Recovered blocks go to adjacent storage first, then to the station. Androids recover standard structural parts, Accelerator Tubes and Focusing Magnets. Cooling Tower and Accelerator Controllers must be empty, idle and at their default settings. Matching blocks, containers, other machines and special parts such as ports remain in place. Androids remove the temporary floor before building.\n4. Use − and + before starting or while paused. By default, you can assign 1 to 24 androids within 16 blocks along each axis. Enable work on your androids. Use Auto to call idle androids or Select to choose by name, then press Start. Each placement or removal costs 200 FE by default. Drones airlift parts for the current upper level, excluding parts already placed or carried by androids. The default is up to 256 items across all types for 1,000 FE per trip. Extra parts follow on later trips. If airlift is disabled, androids carry the materials.\n5. Press Pause to have androids return materials at the pickup point. If storage is full, they wait for space. After they return, you can change the crew and press Resume. To remove the blueprint, press Cancel and wait for the androids to leave. Placed blocks remain.\nCanceling a build or unassigning an android returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.",
+    "translation": "1. 放置建造站，讓正面朝向自己。正後方第一格留給鷹架，結構從第二格開始。結構外圍也要留出搭設鷹架的空間。\n2. 新設計圖為空白。用設計圖台登錄機器，用建築掃描器記錄自建建築。\n將設計圖放入設計圖台，選取物品欄中帶金框的控制器。手持的控制器會自動選取。\n冷卻塔高度可在 7～15 格之間調整，加速器邊長可在 8～32 格之間調整，每次 1 格。其他機器尺寸固定。\n按「建立設計圖」後取出設計圖。控制器不會消耗。未選取區域時，在空中按右鍵可還原先前的掃描記錄。\n潛行右鍵點選對角的兩個方塊，選取建築範圍。每邊最多 32 格。再次潛行右鍵點選可變更第二個角，潛行並在空中使用可取消選取。\n若要將裝置設為角點，請主手留空，副手拿著設計圖潛行並按右鍵。\n掃描器必須放在選區外，到選區內最近一格的直線距離（含高度差）不得超過 2 格。可以記錄所有種類的方塊，不會複製庫存和儲能。\n將標記好的設計圖放入掃描器，逐層預覽後按「開始掃描」。完成或停止後可取出設計圖。\n儲能容量至少為 500,000 FE，隨掃描單價提高而增加。預設設定下，每格消耗 10 FE，含空氣，每層耗時 0.5 秒。畫面會顯示預估耗能，僅掃描完的層耗電。關閉畫面後請留在 8 格內。中斷後保留選區與舊記錄。\n仿生人可放置完整的門和床、火把及紅石粉。雙層半磚需兩個半磚。將相連的水源與含水方塊的底部和外圈封好，備好水桶。仿生人先放建材再注水，空桶會歸還。每個熔岩源需單獨圍住。金色格需手動完成。\n選取已記錄的建築後，潛行並在空中使用可讓建築旋轉 90°。\n3. 接通電源並插入設計圖以預覽位置。開工前可用左右箭頭調整建造位置，每次移動一格。仿生人先使用建造站內的零件，不足時直接從相鄰倉庫取用。\n「整地」預設開啟。開工前請確認此選項及預計拆除數量。整地會拆除建築範圍內的地形和既有建材，包括設計中應留空的位置。按住 Shift 點選「整地」可啟用「開挖」，範圍還包括外圍一格、頂部上方兩層和建造站右側光梯井一列（從底層到頂部上方兩格）。再次點選即可關閉。\n仿生人由上往下逐層搭設鷹架並拆除方塊。回收的方塊優先存入相鄰的儲存容器，放不下的再存入建造站。仿生人會回收一般結構零件、加速管和聚焦磁鐵。冷卻塔控制器和加速器控制器僅在內部為空、未運作且採用預設設定時才會回收。符合設計的方塊、容器、其他機器和連接埠等特殊零件會保留。仿生人撤去臨時地板後開始建造。\n4. 開工前或暫停時，用 − 和 + 調整仿生人數量。預設可指派各軸方向 16 格內的 1 至 24 個仿生人。允許己方仿生人作業後，用「自動」召集閒置仿生人，或按「選擇」並點選名字選出仿生人，然後按「開始建造」。預設每次放置或拆除消耗 200 FE。無人機向上層空運缺少的零件，預設每趟各類零件合計最多 256 個，消耗 1,000 FE。剩餘零件由後續航次運送。停用空運時由仿生人搬運。\n5. 按「暫停」後，仿生人會在取料口歸還材料，存放空間已滿時會等待空位。歸還後可以換人，按「繼續」恢復施工。按「取消」並等待仿生人撤離後即可取出設計圖。已放置的方塊會保留。\n取消建造或解除仿生人的任務時，材料會先退回原儲存處，放不下的再存入建造站。剩餘材料會暫存，等擁有者的物品欄有空位時自動歸還。"
   },
   "guide.singulo.androids.construction.title": {
     "source": "Building with androids",
@@ -11296,8 +11296,8 @@
     "translation": "農活・液體・燃料"
   },
   "guide.singulo.androids.first.body": {
-    "source": "The shortest way to try work automation (having bread made):\n1. Print one guard at a station.\n2. Place an Android Work Console, a Recipe Rack and a crafting table nearby, and a chest with wheat next to the console (the stockpile).\n3. Shift-right-click the console with a Work Location Card to record it, then right-click the Recipe Rack with that card to link it.\n4. Shift-right-click the crafting table with another Work Location Card and put it on the left of a rack row.\n5. In the console's Record tab, put three wheat in one row of the 3x3, record it on a Recipe Card and put the card on the right of the rack row.\n6. In the Order tab, pick bread, set a count and start. The bread arrives in the console's delivery box.\nThe order screen: click the search box to type (type @ and a mod name to show only that mod's items). There are sort and reverse buttons, and a toggle to sync with JEI's search box. With androids set to automatic, it calls just as many as the order needs.",
-    "translation": "用最少的步驟試試作業自動化的例子（讓它做麵包）：\n1. 在組裝站列印 1 個護衛。\n2. 在附近放置仿生人作業指令台、配方架和工作台，在指令台旁邊放一個裝著小麥的箱子（資材存放處）。\n3. 用作業位置卡潛行右鍵指令台進行記錄，再用這張卡右鍵配方架把它們連起來。\n4. 用另一張作業位置卡潛行右鍵工作台進行記錄，放在配方架一行的左邊。\n5. 在指令台的「記錄」中，在 3×3 的橫向一行放 3 個小麥，記錄到配方卡上，放在配方架那一行的右邊。\n6. 在「訂單」中選擇麵包，決定數量後開始作業。做好的麵包會送到指令台的交貨箱。\n訂單介面：點擊搜尋欄就能輸入文字（輸入 @ 後接模組名，只顯示該模組的物品）。還有排序和倒序按鈕，以及是否與 JEI 搜尋欄同步的開關。把仿生人設為自動時，只會依訂單所需的數量選擇並召集。"
+    "source": "The shortest way to try work automation (having bread made):\n1. Print one android at a station.\n2. Place an Android Work Console, a Recipe Rack and a crafting table nearby, and a chest with wheat next to the console (the stockpile).\n3. Shift-right-click the console with a Work Location Card to record it, then right-click the Recipe Rack with that card to link it.\n4. Shift-right-click the crafting table with another Work Location Card and put it on the left of a rack row.\n5. In the console's Record tab, put three wheat in one row of the 3x3, record it on a Recipe Card and put the card on the right of the rack row.\n6. In the Order tab, pick bread, set a count and start. The bread arrives in the console's delivery box.\nThe order screen: click the search box to type (type @ and a mod name to show only that mod's items). There are sort and reverse buttons, and a toggle to sync with JEI's search box. With androids set to automatic, it calls just as many as the order needs.",
+    "translation": "用最少的步驟試試作業自動化的例子（讓它做麵包）：\n1. 在組裝站列印 1 個仿生人。\n2. 在附近放置仿生人作業指令台、配方架和工作台，在指令台旁邊放一個裝著小麥的箱子（資材存放處）。\n3. 用作業位置卡潛行右鍵指令台進行記錄，再用這張卡右鍵配方架把它們連起來。\n4. 用另一張作業位置卡潛行右鍵工作台進行記錄，放在配方架一行的左邊。\n5. 在指令台的「記錄」中，在 3×3 的橫向一行放 3 個小麥，記錄到配方卡上，放在配方架那一行的右邊。\n6. 在「訂單」中選擇麵包，決定數量後開始作業。做好的麵包會送到指令台的交貨箱。\n訂單介面：點擊搜尋欄就能輸入文字（輸入 @ 後接模組名，只顯示該模組的物品）。還有排序和倒序按鈕，以及是否與 JEI 搜尋欄同步的開關。把仿生人設為自動時，只會依訂單所需的數量選擇並召集。"
   },
   "guide.singulo.androids.first.title": {
     "source": "Your first work order",
@@ -11312,8 +11312,8 @@
     "translation": "因干擾而停止時"
   },
   "guide.singulo.androids.open_pit.body": {
-    "source": "1. Craft an Open-Pit Mining Station at a Precision Assembler and place it on level ground facing you. Guards use the first block behind it as their gate. The pit starts at the second block. Keep the air above the gate clear.\n2. Set the width, length, depth, step and shift on the screen. The default limit is 80×80 blocks, the size of 5×5 chunks. The amber frame in the world marks the area and the diagram shows a cross-section. All terrain and builds inside the frame are removed, including hills and trees up to 32 blocks above the floor.\nStep sets how far the walls move inward every 4 layers. Use 0 for vertical walls. In a narrow pit, stepped walls can meet before the chosen depth.\n3. Supply power, place storage next to the station and press Start. Your guards within 16 blocks on each axis join in if work is enabled. Each block costs 100 FE by default. Mined blocks go to adjacent storage first, then to the output slots. If both are full, guards wait for space.\n4. Guards lay temporary scaffolds under the layer they are working on and remove the ground one layer at a time. A lift from the gate takes them to layers above or below the ground. Every 4 layers, the station drains water and lava inside the area and seals the edge with cobblestone. The scaffolds disappear when the work ends. Containers, machines, bedrock and protected blocks are left in place. A Mining Upgrade on a guard applies its enchantments, such as Fortune.\n5. The pit and the surrounding chunks stay loaded while work is running, so it continues when you leave. After a pause, cancel or finish, the chunks are released once the guards have left the pit.\n6. The station holds up to 6 modules. With an Antigravity Module, guards skip the scaffolds and dig four layers at a time in flight. A Discard Filter Module throws away cobblestone, dirt and similar blocks instead of storing them. Right-click with the module in hand, or use the tab on the right of the station screen, to open its settings. Choose a blacklist of items to discard or a whitelist of the only items to keep. A Mass Pellet Conversion Module is crafted from a Discard Filter Module and set up the same way, but it turns the unwanted items into Mass Pellets. It uses as much mass per pellet as a Compressor, and items without mass are thrown away. A station holds only one of these two. An Ore Extraction Module leaves the ground in place and pulls only the ores to the surface, using 4 times the time and 10 times the power for each. These four modules only fit an Open-Pit Mining Station.\n7. With a Wireless Power Module, guards keep working without returning to charge. Without one, guards leave to recharge below 10 percent and are called back once they reach 50 percent. Each Mining Speed Module makes work 50 percent faster and raises the power per block by 25 percent. These two modules also fit a Construction Station. There, wireless power charges the crew during the job and the speed bonus applies to clearing and dismantling.",
-    "translation": "1. 在精密組裝台製作露天採礦站，正面朝向自己放在平坦處。背後的第一格是護衛的出入口，礦坑從第二格開始。請保持出入口上方暢通。\n2. 在介面中設定寬度、長度、深度、台階和偏移。預設上限為 80×80 格（5×5 區塊大小）。地面上的琥珀色光框表示範圍，圖示為剖面。框內的地形和建築都會被移除，包括高出地面 32 格以內的山丘和樹木。\n台階是每下挖 4 層坑壁向內收縮的寬度。設為 0 則坑壁垂直。範圍較窄時，坑壁可能在到達設定深度前閉合。\n3. 供電並在站點旁放置儲物方塊，然後按下開始。各軸方向 16 格內已允許作業的己方護衛會前來。預設每個方塊消耗 100 FE。採得的方塊先存入相鄰的儲物方塊，再進入輸出欄。兩者都滿時，護衛會等待空位。\n4. 護衛會在作業層下方鋪設臨時鷹架，由上往下逐層開採。高於或低於地面的作業層由出入口的升降通道往返。每 4 層會排乾範圍內的水和熔岩，並用鵝卵石封住邊緣。作業結束後鷹架消失。儲物方塊、機器、基岩和受保護的方塊會保留。給護衛裝上採掘升級後，幸運等附魔會生效。\n5. 作業期間礦坑和周圍的區塊保持載入，離開後也會繼續。暫停、取消或完成後，待護衛離開礦坑便停止載入。\n6. 最多可安裝 6 個模組。裝有反重力模組時，護衛不用鷹架，浮空每次開採 4 層。廢棄過濾模組會丟棄鵝卵石、泥土等，不存入儲物方塊。手持右鍵，或點擊採礦站畫面右側的分頁，即可開啟設定，選擇丟棄列出物品的黑名單，或只保留列出物品的白名單。質量顆粒轉換模組由廢棄過濾模組製成，設定方法相同，但會把不要的物品變成質量顆粒。每個顆粒所需的質量與壓縮機相同，沒有質量的物品會被丟棄。這兩種模組不能同時安裝。礦石提取模組不挖開地面，只把範圍內的礦石取到地表，每個礦石耗時 4 倍、耗電 10 倍。這四種模組僅用於露天採礦站。\n7. 裝有無線供電模組時，護衛無需返回充電即可持續作業。沒有時，電量低於百分之 10 的護衛會離開充電，達到百分之 50 後再被召回。每個採掘速度強化模組使作業加快百分之 50，每個方塊的耗電增加百分之 25。這兩種模組也可裝入建造站。在建造站中，無線供電會為作業中的護衛充電，速度加成適用於整地和拆解。"
+    "source": "1. Craft an Open-Pit Mining Station at a Precision Assembler and place it on level ground facing you. Androids use the first block behind it as their gate. The pit starts at the second block. Keep the air above the gate clear.\n2. Set the width, length, depth, step and shift on the screen. The default limit is 80×80 blocks, the size of 5×5 chunks. The amber frame in the world marks the area and the diagram shows a cross-section. All terrain and builds inside the frame are removed, including hills and trees up to 32 blocks above the floor.\nStep sets how far the walls move inward every 4 layers. Use 0 for vertical walls. In a narrow pit, stepped walls can meet before the chosen depth.\n3. Supply power, place storage next to the station and press Start. Your androids within 16 blocks on each axis join in if work is enabled. Each block costs 100 FE by default. Mined blocks go to adjacent storage first, then to the output slots. If both are full, androids wait for space.\n4. Androids lay temporary scaffolds under the layer they are working on and remove the ground one layer at a time. A lift from the gate takes them to layers above or below the ground. Every 4 layers, the station drains water and lava inside the area and seals the edge with cobblestone. The scaffolds disappear when the work ends. Containers, machines, bedrock and protected blocks are left in place. A Mining Upgrade on an android applies its enchantments, such as Fortune.\n5. The pit and the surrounding chunks stay loaded while work is running, so it continues when you leave. After a pause, cancel or finish, the chunks are released once the androids have left the pit.\n6. The station holds up to 6 modules. With an Antigravity Module, androids skip the scaffolds and dig four layers at a time in flight. A Discard Filter Module throws away cobblestone, dirt and similar blocks instead of storing them. Right-click with the module in hand, or use the tab on the right of the station screen, to open its settings. Choose a blacklist of items to discard or a whitelist of the only items to keep. A Mass Pellet Conversion Module is crafted from a Discard Filter Module and set up the same way, but it turns the unwanted items into Mass Pellets. It uses as much mass per pellet as a Compressor, and items without mass are thrown away. A station holds only one of these two. An Ore Extraction Module leaves the ground in place and pulls only the ores to the surface, using 4 times the time and 10 times the power for each. These four modules only fit an Open-Pit Mining Station.\n7. With a Wireless Power Module, androids keep working without returning to charge. Without one, androids leave to recharge below 10 percent and are called back once they reach 50 percent. Each Mining Speed Module makes work 50 percent faster and raises the power per block by 25 percent. These two modules also fit a Construction Station. There, wireless power charges the crew during the job and the speed bonus applies to clearing and dismantling.",
+    "translation": "1. 在精密組裝台製作露天採礦站，正面朝向自己放在平坦處。背後的第一格是仿生人的出入口，礦坑從第二格開始。請保持出入口上方暢通。\n2. 在介面中設定寬度、長度、深度、台階和偏移。預設上限為 80×80 格（5×5 區塊大小）。地面上的琥珀色光框表示範圍，圖示為剖面。框內的地形和建築都會被移除，包括高出地面 32 格以內的山丘和樹木。\n台階是每下挖 4 層坑壁向內收縮的寬度。設為 0 則坑壁垂直。範圍較窄時，坑壁可能在到達設定深度前閉合。\n3. 供電並在站點旁放置儲物方塊，然後按下開始。各軸方向 16 格內已允許作業的己方仿生人會前來。預設每個方塊消耗 100 FE。採得的方塊先存入相鄰的儲物方塊，再進入輸出欄。兩者都滿時，仿生人會等待空位。\n4. 仿生人會在作業層下方鋪設臨時鷹架，由上往下逐層開採。高於或低於地面的作業層由出入口的升降通道往返。每 4 層會排乾範圍內的水和熔岩，並用鵝卵石封住邊緣。作業結束後鷹架消失。儲物方塊、機器、基岩和受保護的方塊會保留。給仿生人裝上採掘升級後，幸運等附魔會生效。\n5. 作業期間礦坑和周圍的區塊保持載入，離開後也會繼續。暫停、取消或完成後，待仿生人離開礦坑便停止載入。\n6. 最多可安裝 6 個模組。裝有反重力模組時，仿生人不用鷹架，浮空每次開採 4 層。廢棄過濾模組會丟棄鵝卵石、泥土等，不存入儲物方塊。手持右鍵，或點擊採礦站畫面右側的分頁，即可開啟設定，選擇丟棄列出物品的黑名單，或只保留列出物品的白名單。質量顆粒轉換模組由廢棄過濾模組製成，設定方法相同，但會把不要的物品變成質量顆粒。每個顆粒所需的質量與壓縮機相同，沒有質量的物品會被丟棄。這兩種模組不能同時安裝。礦石提取模組不挖開地面，只把範圍內的礦石取到地表，每個礦石耗時 4 倍、耗電 10 倍。這四種模組僅用於露天採礦站。\n7. 裝有無線供電模組時，仿生人無需返回充電即可持續作業。沒有時，電量低於百分之 10 的仿生人會離開充電，達到百分之 50 後再被召回。每個採掘速度強化模組使作業加快百分之 50，每個方塊的耗電增加百分之 25。這兩種模組也可裝入建造站。在建造站中，無線供電會為作業中的仿生人充電，速度加成適用於整地和拆解。"
   },
   "guide.singulo.androids.open_pit.title": {
     "source": "Open-pit mining with androids",
@@ -11352,8 +11352,8 @@
     "translation": "路徑與測量眼鏡"
   },
   "guide.singulo.androids.standby_dock.body": {
-    "source": "Use an Android Standby Dock empty-handed to link the nearest of your own guards within 16 blocks that is not linked to another dock.\nA guard holding its post walks back to the dock whenever it is not fighting, working or going back to recharge or repair, and stands on it facing forward. Connect power to the dock to charge the guard at half the speed of an Assembly Station while it waits. It leaves at once when enemies come and returns when the fight is over. It ignores docks outside the guard range of its station.\nUse a linked dock to check on it; sneak-use to unlink. Placed in a decorated room, it doubles as a display stand.",
-    "translation": "空手使用仿生人待機塢，會與附近（16格內）自己的護衛中尚未綁定任何待機塢的最近1個進行綁定。\n在崗位待命的護衛在不戰鬥、沒有工作、也不返回充電或修理時，會回到待機塢，在台上面朝前方站立。為待機塢接上電力後，等待期間會以組裝站一半的速度充電。敵人來襲時會立刻出戰，結束後再回來。不會返回位於組裝站守衛範圍之外的待機塢。\n使用已綁定的待機塢可以查看狀態，潛行使用可解除綁定。放在裝飾好的房間中央，就像展示台一樣醒目。"
+    "source": "Use an Android Standby Dock empty-handed to link the nearest of your own androids within 16 blocks that is not linked to another dock.\nAn android holding its post walks back to the dock whenever it is not fighting, working or going back to recharge or repair, and stands on it facing forward. Connect power to the dock to charge the android at half the speed of an Assembly Station while it waits. It leaves at once when enemies come and returns when the fight is over. It ignores docks outside the guard range of its station.\nUse a linked dock to check on it; sneak-use to unlink. Placed in a decorated room, it doubles as a display stand.",
+    "translation": "空手使用仿生人待機塢，會與附近（16格內）自己的仿生人中尚未綁定任何待機塢的最近1個進行綁定。\n在崗位待命的仿生人在不戰鬥、沒有工作、也不返回充電或修理時，會回到待機塢，在台上面朝前方站立。為待機塢接上電力後，等待期間會以組裝站一半的速度充電。敵人來襲時會立刻出戰，結束後再回來。不會返回位於組裝站守衛範圍之外的待機塢。\n使用已綁定的待機塢可以查看狀態，潛行使用可解除綁定。放在裝飾好的房間中央，就像展示台一樣醒目。"
   },
   "guide.singulo.androids.standby_dock.title": {
     "source": "Standby dock",
@@ -16172,8 +16172,8 @@
     "translation": "已與 %s 綁定"
   },
   "message.singulo.standby_dock.none": {
-    "source": "None of your guard androids within %s blocks can be linked",
-    "translation": "附近（%s 格內）沒有可以綁定的自己的護衛仿生人"
+    "source": "None of your androids within %s blocks can be linked",
+    "translation": "附近（%s 格內）沒有可以綁定的自己的仿生人"
   },
   "message.singulo.standby_dock.unlinked": {
     "source": "Unlinked",
@@ -16392,8 +16392,8 @@
     "translation": "%s 是內建函式的名字，不能使用"
   },
   "program.singulo.error.cannot_attack": {
-    "source": "Cannot fight %s (guard androids, tamed pets and bosses)",
-    "translation": "不能與 %s 戰鬥（護衛仿生人、馴服的動物、首領）"
+    "source": "Cannot fight %s (player-owned androids, tamed pets and bosses)",
+    "translation": "不能與 %s 戰鬥（玩家的仿生人、馴服的動物、首領）"
   },
   "program.singulo.error.cannot_send": {
     "source": "Cannot send %s (numbers, text, booleans, None, places, mobs and lists of them)",
@@ -18364,16 +18364,16 @@
     "translation": "仿生人繫在腰上的圍裙。"
   },
   "summary.singulo.android_armor_plate": {
-    "source": "Works as a guard android’s chestplate.",
-    "translation": "作為護衛仿生人的胸甲。"
+    "source": "Works as an android’s chestplate.",
+    "translation": "作為仿生人的胸甲。"
   },
   "summary.singulo.android_armor_plate_2": {
-    "source": "A stronger guard android chestplate that keeps its enchantments.",
-    "translation": "繼承附魔並強化的護衛仿生人胸甲。"
+    "source": "A stronger android chestplate that keeps its enchantments.",
+    "translation": "繼承附魔並強化的仿生人胸甲。"
   },
   "summary.singulo.android_armor_plate_3": {
-    "source": "The toughest guard android chestplate, reforged with collapsar.",
-    "translation": "以塌縮星材料重鑄、最堅固的護衛仿生人胸甲。"
+    "source": "The toughest android chestplate, reforged with collapsar.",
+    "translation": "以塌縮星材料重鑄、最堅固的仿生人胸甲。"
   },
   "summary.singulo.android_backpack_upgrade": {
     "source": "Adds 12 inventory slots to an android.",
@@ -18384,8 +18384,8 @@
     "translation": "只有仿生人無法通過的玻璃。"
   },
   "summary.singulo.android_battery_upgrade": {
-    "source": "Raises a guard android’s charge.",
-    "translation": "增加護衛仿生人的電量。"
+    "source": "Raises an android’s charge.",
+    "translation": "增加仿生人的電量。"
   },
   "summary.singulo.android_beret": {
     "source": "A beret for an android.",
@@ -18540,8 +18540,8 @@
     "translation": "可列印鞭型仿生人的設計。"
   },
   "summary.singulo.android_mining_upgrade": {
-    "source": "Lets a guard android mine.",
-    "translation": "讓護衛仿生人能夠採掘。"
+    "source": "Lets an android mine.",
+    "translation": "讓仿生人能夠採掘。"
   },
   "summary.singulo.android_monocle": {
     "source": "A monocle for an android's right eye.",
@@ -18580,8 +18580,8 @@
     "translation": "圍在仿生人脖子上的圍巾。"
   },
   "summary.singulo.android_station": {
-    "source": "Prints guard androids from a memory, a kit and power.",
-    "translation": "用記憶體、套件和電力列印護衛仿生人。"
+    "source": "Prints androids from a memory, a kit and power.",
+    "translation": "用記憶體、套件和電力列印仿生人。"
   },
   "summary.singulo.android_straw_hat": {
     "source": "A straw hat for an android.",
@@ -18592,8 +18592,8 @@
     "translation": "把相鄰的箱子等變成工作的材料存放處。"
   },
   "summary.singulo.android_tank_upgrade": {
-    "source": "Gives a guard android two tanks for liquids and gases.",
-    "translation": "為護衛仿生人裝上 2 個運送液體或氣體的儲槽。"
+    "source": "Gives an android two tanks for liquids and gases.",
+    "translation": "為仿生人裝上 2 個運送液體或氣體的儲槽。"
   },
   "summary.singulo.android_teacup": {
     "source": "A teacup an idle android holds.",
@@ -18652,8 +18652,8 @@
     "translation": "用電力只射擊無人機、飛行生物等空中敵人。"
   },
   "summary.singulo.antigravity_module": {
-    "source": "Guards mine the pit in flight, without scaffolds.",
-    "translation": "護衛無需鷹架，飛行開採露天礦坑。"
+    "source": "Androids mine the pit in flight, without scaffolds.",
+    "translation": "仿生人無需鷹架，飛行開採露天礦坑。"
   },
   "summary.singulo.archivist_halo": {
     "source": "The Last Archivist’s halo, still warm.",
@@ -18788,8 +18788,8 @@
     "translation": "放在選區外 2 格以內，可記錄所有種類的方塊。"
   },
   "summary.singulo.construction_station": {
-    "source": "Android guards build machines or recreate saved structures.",
-    "translation": "護衛仿生人會組裝裝置或重建已記錄的建築。"
+    "source": "Androids build machines or recreate saved structures.",
+    "translation": "仿生人會組裝裝置或重建已記錄的建築。"
   },
   "summary.singulo.coolant_cartridge": {
     "source": "A portable canister of 100 mB of liquid nitrogen.",
@@ -19232,8 +19232,8 @@
     "translation": "電波望遠鏡碟面的面板。"
   },
   "summary.singulo.open_pit_station": {
-    "source": "Guards dig an open pit up to 80×80 blocks.",
-    "translation": "護衛開挖最大 80×80 格的露天礦坑。"
+    "source": "Androids dig an open pit up to 80×80 blocks.",
+    "translation": "仿生人開挖最大 80×80 格的露天礦坑。"
   },
   "summary.singulo.ore_extraction_module": {
     "source": "Extracts ores and leaves the terrain in place.",
@@ -19408,8 +19408,8 @@
     "translation": "儲存大量電力的超導蓄電方塊。"
   },
   "summary.singulo.standby_dock": {
-    "source": "A pedestal where a guard android waits and recharges.",
-    "translation": "護衛仿生人回來邊充電邊等待的平台。"
+    "source": "A pedestal where an android waits and recharges.",
+    "translation": "仿生人回來邊充電邊等待的平台。"
   },
   "summary.singulo.status_lamp": {
     "source": "Shows an attached machine's status with color and blinking.",
@@ -19516,8 +19516,8 @@
     "translation": "空間漲落凝結成的塵，用於奇點技術。"
   },
   "summary.singulo.warden_breaker_module": {
-    "source": "A weapon module that lets a guard join boss fights.",
-    "translation": "讓護衛加入首領戰的武裝模組。"
+    "source": "A weapon module that lets an android join boss fights.",
+    "translation": "讓仿生人加入首領戰的武裝模組。"
   },
   "summary.singulo.welded_hatch": {
     "source": "A welded steel lid over the laboratory shaft.",
@@ -19532,8 +19532,8 @@
     "translation": "右鍵打開、會自動關閉的白色拉門。"
   },
   "summary.singulo.wireless_power_module": {
-    "source": "Charges working guards wirelessly.",
-    "translation": "為作業中的護衛無線充電。"
+    "source": "Charges working androids wirelessly.",
+    "translation": "為作業中的仿生人無線充電。"
   },
   "summary.singulo.work_location_card": {
     "source": "Records a block position and links work consoles with ports.",
@@ -19592,16 +19592,16 @@
     "translation": "戴在仿生人腰部（裝飾頁）"
   },
   "tooltip.singulo.android_armor_plate": {
-    "source": "Chestplate for a guard android (+8 armor, +2 toughness)",
-    "translation": "護衛仿生人的胸甲（護甲 +8，盔甲韌性 +2）"
+    "source": "Chestplate for an android (+8 armor, +2 toughness)",
+    "translation": "仿生人的胸甲（護甲 +8，盔甲韌性 +2）"
   },
   "tooltip.singulo.android_armor_plate_2": {
-    "source": "Chestplate for a guard android (+10 armor, +4 toughness, +0.1 knockback resistance)",
-    "translation": "護衛仿生人的胸甲（護甲 +10，盔甲韌性 +4，擊退抗性 +0.1）"
+    "source": "Chestplate for an android (+10 armor, +4 toughness, +0.1 knockback resistance)",
+    "translation": "仿生人的胸甲（護甲 +10，盔甲韌性 +4，擊退抗性 +0.1）"
   },
   "tooltip.singulo.android_armor_plate_3": {
-    "source": "Chestplate for a guard android (+12 armor, +6 toughness, +0.25 knockback resistance)",
-    "translation": "護衛仿生人的胸甲（護甲 +12，盔甲韌性 +6，擊退抗性 +0.25）"
+    "source": "Chestplate for an android (+12 armor, +6 toughness, +0.25 knockback resistance)",
+    "translation": "仿生人的胸甲（護甲 +12，盔甲韌性 +6，擊退抗性 +0.25）"
   },
   "tooltip.singulo.android_charger.charges": {
     "source": "Full android charges: %s",
@@ -19644,8 +19644,8 @@
     "translation": "武裝模組：所有招式傷害 +30%%（劍的附魔生效）"
   },
   "tooltip.singulo.android_weapon_module.slot": {
-    "source": "Fits a guard android's weapon module slot (one at a time)",
-    "translation": "放入護衛仿生人的武裝模組欄（一次一個）"
+    "source": "Fits an android's weapon module slot (one at a time)",
+    "translation": "放入仿生人的武裝模組欄（一次一個）"
   },
   "tooltip.singulo.android_weapon_module_2": {
     "source": "Weapon module: all moves +60%% damage (sword enchantments apply)",
@@ -19656,8 +19656,8 @@
     "translation": "武裝模組：所有招式傷害 +100%%（劍的附魔生效）"
   },
   "tooltip.singulo.antigravity_module": {
-    "source": "Guards dig four layers at a time in flight, without scaffolds",
-    "translation": "護衛不用鷹架，浮空每次開採四層"
+    "source": "Androids dig four layers at a time in flight, without scaffolds",
+    "translation": "仿生人不用鷹架，浮空每次開採四層"
   },
   "tooltip.singulo.area_card.area": {
     "source": "Area: %s, %s, %s to %s, %s, %s",
@@ -20184,8 +20184,8 @@
     "translation": "武裝模組：會與首領戰鬥，對首領傷害 ×1.8"
   },
   "tooltip.singulo.wireless_power_module": {
-    "source": "Keeps the assigned guards charged from the station",
-    "translation": "用站點的電力持續為分配的護衛充電"
+    "source": "Keeps the assigned androids charged from the station",
+    "translation": "用站點的電力持續為分配的仿生人充電"
   },
   "tooltip.singulo.work_location.block": {
     "source": "%s at %s, %s, %s",

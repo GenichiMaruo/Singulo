@@ -36,7 +36,7 @@ public final class PitScaffold {
     public record Lift(BlockPos column, BlockPos ground, BlockPos side) {}
 
     /**
-     * 今の作業階。護衛は layer の高さを足元にして、rim の中を歩く。lift がなければ入口から歩いて入れる。
+     * 今の作業階。アンドロイドは layer の高さを足元にして、rim の中を歩く。lift がなければ入口から歩いて入れる。
      * bridge は、入口から昇降路まで渡した桟橋の床。
      */
     public record Site(OpenPitPlan.Area rim, OpenPitPlan.Area area, int layer, @Nullable Lift lift, LongSet bridge) {
@@ -63,7 +63,7 @@ public final class PitScaffold {
             return lift.side.atY(y);
         }
 
-        /** 作業階に立っているか。斜面に落ちたり、地上に残ったりしている護衛は含まない。 */
+        /** 作業階に立っているか。斜面に落ちたり、地上に残ったりしているアンドロイドは含まない。 */
         public boolean holds(double x, double y, double z) {
             return rim.contains((int) Math.floor(x), (int) Math.floor(z)) && y > layer - 0.6 && y < layer + 3.5;
         }
@@ -131,7 +131,7 @@ public final class PitScaffold {
 
     // ------------------------------------------------------------------ 張る
 
-    /** 段 layer を掘る床を用意する。true になるまで護衛に掘らせない。done は掘る物がない区画。 */
+    /** 段 layer を掘る床を用意する。true になるまでアンドロイドに掘らせない。done は掘る物がない区画。 */
     boolean prepare(ServerLevel server, OpenPitPlan plan, int lift, int layer, BitSet done, List<RuinAndroid> crew) {
         if (next == null && !plan(server, plan, lift, layer, done, crew)) return false;
         int budget = ConstructionSettings.scaffoldsPerTick();
@@ -183,7 +183,7 @@ public final class PitScaffold {
                 return false;
             }
         }
-        // 昇降路を移す間に、前の昇降路へ桟橋を渡して護衛を閉じ込めない。
+        // 昇降路を移す間に、前の昇降路へ桟橋を渡してアンドロイドを閉じ込めない。
         if (site != null && site.lift != null && (way == null || !way.column.equals(site.lift.column))
                 && crew.stream().anyMatch(RuinAndroid::ridingPitLift)) return false;
 
@@ -204,7 +204,7 @@ public final class PitScaffold {
         return true;
     }
 
-    /** 床が要る区画。掘る物のある区画を入口側から枝のようにつなぎ、護衛が立っている所も含める。入口に近い順。 */
+    /** 床が要る区画。掘る物のある区画を入口側から枝のようにつなぎ、アンドロイドが立っている所も含める。入口に近い順。 */
     private static List<Integer> tiles(OpenPitPlan plan, int lift, int layer, BitSet done, int home, List<RuinAndroid> crew) {
         int columns = plan.columns(lift), count = plan.tiles(lift);
         var order = Comparator.<Integer>comparingInt(t -> Math.max(Math.abs(t % columns - home % columns), Math.abs(t / columns - home / columns)))
@@ -298,7 +298,7 @@ public final class PitScaffold {
 
     // ------------------------------------------------------------------ 外す
 
-    /** 使い終えた床を外す。担当の護衛は下の床へ降ろし、ほかの人や生き物が乗っている所は降りるまで残す。 */
+    /** 使い終えた床を外す。担当のアンドロイドは下の床へ降ろし、ほかの人や生き物が乗っている所は降りるまで残す。 */
     void sweep(ServerLevel server, Set<UUID> crew) {
         if (stale.isEmpty()) {
             if (kept.isEmpty() || server.getGameTime() % 20 != 0) return;

@@ -67,7 +67,7 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
- * 護衛に露天掘りを頼む装置。ベンチ（4段）ごとに水を抜いてから 5×5 の区画を護衛に割り当て、上の段から掘らせる。
+ * アンドロイドに露天掘りを頼む装置。ベンチ（4段）ごとに水を抜いてから 5×5 の区画をアンドロイドに割り当て、上の段から掘らせる。
  * ふつうは {@link PitScaffold} の足場と昇降路を使い、1段ずつ歩いて掘る。反重力モジュールがあれば、足場を組まずに浮いて
  * ベンチごと掘る。鉱石抽出モジュールがあれば、地形を残して {@link PitOres} の鉱石だけを抜き取る。掘った物はステーションに直接入る。
  */
@@ -76,7 +76,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     private static final int UNSURVEYED = Integer.MIN_VALUE;
     /** 1 tick に調べるマスの上限。最大の80×80でも、1ベンチの準備は2秒以内に終わる。 */
     private static final int SURVEY_COLUMNS = 512, PREPARE_CELLS = 1024, SCAN_CELLS = 2048, TILES_PER_CALL = 8;
-    /** 作業を終えたあと、護衛が外へ出るまでチャンクを残す時間。 */
+    /** 作業を終えたあと、アンドロイドが外へ出るまでチャンクを残す時間。 */
     private static final int EVACUATION = 2400;
     /** 足場からたどり着けなかった区画を、この回数で諦めて残す。 */
     private static final int TILE_TRIES = 2;
@@ -97,7 +97,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
 
     public enum Result { MINED, WAIT, SKIPPED }
 
-    /** 護衛への指示。stand は立つ場所、反重力では浮く場所（足のマス）。 */
+    /** アンドロイドへの指示。stand は立つ場所、反重力では浮く場所（足のマス）。 */
     public record Target(BlockPos stand, BlockPos block) {}
 
     private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, 64_000, 0, this::setChanged);
@@ -185,7 +185,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     int layer() { return layer; }
     long discarded() { return discarded; }
     PelletPress press() { return press; }
-    /** 今掘っている範囲の上端。飛ぶ護衛はこの上を通る。 */
+    /** 今掘っている範囲の上端。飛ぶアンドロイドはこの上を通る。 */
     public int ceiling() { return ores ? Math.max(plan().datum, top) : plan().high(lift); }
     /** 作業中の段に引く枠の高さ。 */
     public int frameTop() { return flight ? plan().high(lift) : layer; }
@@ -323,7 +323,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         evacuate();
     }
 
-    /** 護衛が穴の底で取り残されないよう、外へ出るまでチャンクを残す。 */
+    /** アンドロイドが穴の底で取り残されないよう、外へ出るまでチャンクを残す。 */
     private void evacuate() {
         claims.clear();
         evacuateUntil = level == null ? 0 : level.getGameTime() + EVACUATION;
@@ -457,7 +457,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             hill += Math.max(0, pos.getY() - plan.datum);
         }
         if (surveyed < plan.rim.cells()) return false;
-        // 護衛は入口の真上を通って出入りする。
+        // アンドロイドは入口の真上を通って出入りする。
         for (int y = plan.gate.getY(); y <= surveyTop + 3; y++) {
             if (passable(server, plan.gate.atY(y))) continue;
             fail(Status.BLOCKED, plan.gate.atY(y));
@@ -548,7 +548,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             return;
         }
         beginLift(lift + 1);
-        status = Status.PREPARING;   // 液体を止め終えるまで、護衛に次の段を掘らせない
+        status = Status.PREPARING;   // 液体を止め終えるまで、アンドロイドに次の段を掘らせない
     }
 
     static boolean passable(ServerLevel server, BlockPos pos) {
@@ -607,7 +607,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         return ConstructionRemoval.allowed(server, actor(server, pos), pos);
     }
 
-    // ------------------------------------------------------------------ 護衛
+    // ------------------------------------------------------------------ アンドロイド
 
     public List<RuinAndroid> candidates() {
         if (!(level instanceof ServerLevel server) || owner == null) return List.of();
@@ -648,14 +648,14 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             if (server.getEntity(id) instanceof RuinAndroid a && a.isAlive() && worldPosition.equals(a.miningStation())) {
                 lastSeen.put(id, time);
             } else if (server.getEntity(id) != null || time - lastSeen.computeIfAbsent(id, k -> time) > 100) {
-                // 読み込み直した直後は、護衛のチャンクがまだ届いていないことがある。
+                // 読み込み直した直後は、アンドロイドのチャンクがまだ届いていないことがある。
                 dismiss(id, 0);
             }
         }
         while (active() && crew.size() > crewLimit()) dismiss(List.copyOf(crew).getLast(), 0);
     }
 
-    /** 担当から外す。rest の間は同じ護衛を呼び直さない。 */
+    /** 担当から外す。rest の間は同じアンドロイドを呼び直さない。 */
     public void dismiss(UUID id, int wait) {
         crew.remove(id);
         claims.remove(id);
@@ -665,7 +665,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         setChanged();
     }
 
-    /** 作業を続けてよい護衛か。false なら、護衛は自分で外へ出て担当を終える。 */
+    /** 作業を続けてよいアンドロイドか。false なら、アンドロイドは自分で外へ出て担当を終える。 */
     public boolean employs(RuinAndroid worker) {
         return active() && crew.contains(worker.getUUID());
     }
@@ -693,7 +693,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         return null;
     }
 
-    /** ほかの護衛と隣り合わない区画のうち、いちばん近い所。なければ隣でもよい。 */
+    /** ほかのアンドロイドと隣り合わない区画のうち、いちばん近い所。なければ隣でもよい。 */
     @Nullable
     private Integer choose(RuinAndroid worker) {
         var plan = plan();
@@ -821,7 +821,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         return null;
     }
 
-    /** 護衛がたどり着けなかったブロックは残して、次へ進む。足場では別の道から一度やり直し、それでもだめなら区画ごと残す。 */
+    /** アンドロイドがたどり着けなかったブロックは残して、次へ進む。足場では別の道から一度やり直し、それでもだめなら区画ごと残す。 */
     public void unreachable(RuinAndroid worker, BlockPos pos) {
         if (!employs(worker)) return;
         if (flight || ores) {
@@ -907,7 +907,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         }
         energy.consume(cost);
         if (ores && worker != null) {
-            // 地中の跡は元の石で埋める。掘った手応えは、護衛の足元に出す。
+            // 地中の跡は元の石で埋める。掘った手応えは、アンドロイドの足元に出す。
             server.setBlock(pos, PitOres.host(server, pos, state), QUIET);
             drops.forEach(this::store);
             if (effects) {

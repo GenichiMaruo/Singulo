@@ -14,6 +14,7 @@ MC 1.21.1 / NeoForge / Java 21 mod. Branch `feature/<version>`; `mod_version` la
 - Preserve inventories and energy: check outputs fit before consuming; no ground drops, duplication or loss on reload.
 - Machine recipes are shaped with meaningful placement.
 - `src/generated/` is output: edit `tools/` and regenerate. Keep 5 languages in sync (ja, en, ko, zh_cn, zh_tw).
+- Player-owned androids are アンドロイド / androids in every text. Use 護衛 / guard / escort only where they protect someone (follow and escort, base defense, escorts in a boss fight).
 - Visual work is committed only after the user approves it in game; give a short checklist, no screenshot loops.
 - One commit per feature; another agent's work goes in separate commits. Claude Code and Codex share this worktree: check `git status`/`git log -1`/mtimes before multi-step tree rewrites; never `reset --hard` over others' work.
 

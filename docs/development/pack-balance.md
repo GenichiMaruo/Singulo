@@ -67,7 +67,7 @@ scanFePerCell = 1000
 |---|---:|---|
 | `constructionMaxCrew` | 24 | 1〜24体。1台のステーションが募集できる上限。小さな現場では外周を含む床のうち踊り場1マスを空けられる台数まで募集 |
 | `constructionDefaultCrew` | 4 | 1〜24体。新設時の台数。上限を超える場合は上限に合わせる |
-| `constructionRecruitRange` | 16 | 各軸12〜32ブロック。新たに呼ぶ護衛を探す範囲 |
+| `constructionRecruitRange` | 16 | 各軸12〜32ブロック。新たに呼ぶアンドロイドを探す範囲 |
 | `constructionClearByDefault` | true | true / false。新しい予定地で通常整地を選んでおく。外周・通路を含む掘削は手動 |
 | `constructionPlaceFe` | 200 | 0〜1,000,000 FE。設置1回分 |
 | `constructionRemoveFe` | 200 | 0〜1,000,000 FE。整地・解体での撤去1回分 |
@@ -75,15 +75,15 @@ scanFePerCell = 1000
 | `constructionRepeatTicks` | 3 | 1〜200 tick。近くに続けて設置する時間。通常の設置時間を超えない |
 | `constructionRemoveTicks` | 6 | 1〜200 tick。撤去1回の時間 |
 | `constructionScaffoldsPerTick` | 48 | 1〜256枚。1台が1 tickに張る足場の合計上限。基礎・整地・施工・帰還・露天採掘に共通 |
-| `constructionAirlift` | true | true / false。上階への空輸を許可する。無効なら護衛が地上で受け取る |
+| `constructionAirlift` | true | true / false。上階への空輸を許可する。無効ならアンドロイドが地上で受け取る |
 | `constructionFlightCapacity` | 256 | 2〜16,384個。現在の階で不足している全品目を合計した1便の上限。二重ハーフブロック用に最低2個 |
 | `constructionFlightFe` | 1,000 | 0〜1,000,000 FE。空輸1便分。設置1回分を残せない場合は地上で受け取る |
 | `scanFePerCell` | 10 | 0〜65,535 FE。空気を含む範囲の体積に掛ける単価 |
 | `scanTicksPerLayer` | 10 | 1〜200 tick。建築スキャナーが1段を読み取る時間 |
 
-電力を0にした操作には給電が要りません。時間は20 tickで通常の1秒です。護衛の作業速度補正は設定した時間に適用されます。
+電力を0にした操作には給電が要りません。時間は20 tickで通常の1秒です。アンドロイドの作業速度補正は設定した時間に適用されます。
 
-サーバーの台数上限を下げても、ステーションごとの保存値や手動選択は残ります。配属中の護衛は荷物を持ったまま解任されません。すぐに減員したいときは一時停止で全員を帰還させてから再開してください。整地の初期値を変えても、既に選んだ撤去範囲を自動で広げることはありません。
+サーバーの台数上限を下げても、ステーションごとの保存値や手動選択は残ります。配属中のアンドロイドは荷物を持ったまま解任されません。すぐに減員したいときは一時停止で全員を帰還させてから再開してください。整地の初期値を変えても、既に選んだ撤去範囲を自動で広げることはありません。
 
 空輸量を減らしても、出庫済みの荷物と支払済みの便は元の個数を維持します。空輸を無効にしても飛行中の便は配達を続けます。走査中に単価や速度が変わった場合は、次の走査から新しい値を使います。
 
@@ -91,7 +91,7 @@ scanFePerCell = 1000
 
 ### 露天採掘とモジュール
 
-露天採掘ステーションは `[openPit]`、建設ステーションと共通のモジュールは `[construction]` で調整します。護衛の上限・初期台数・募集範囲は、建設ステーションと同じ `constructionMaxCrew`・`constructionDefaultCrew`・`constructionRecruitRange` を使います。
+露天採掘ステーションは `[openPit]`、建設ステーションと共通のモジュールは `[construction]` で調整します。アンドロイドの上限・初期台数・募集範囲は、建設ステーションと同じ `constructionMaxCrew`・`constructionDefaultCrew`・`constructionRecruitRange` を使います。
 
 | キー | 既定値 | 設定範囲と動作 |
 |---|---:|---|

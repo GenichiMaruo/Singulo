@@ -77,7 +77,7 @@ public final class StationModules extends ItemStackHandler {
     }
 
     public boolean wireless() { return count(Kind.WIRELESS_POWER) > 0; }
-    /** 護衛が浮いて掘るか。なければ足場を組む。 */
+    /** アンドロイドが浮いて掘るか。なければ足場を組む。 */
     public boolean antigravity() { return count(Kind.ANTIGRAVITY) > 0; }
     /** 鉱石だけを抜き取るか。 */
     public boolean oresOnly() { return count(Kind.ORE_EXTRACTION) > 0; }
@@ -109,7 +109,7 @@ public final class StationModules extends ItemStackHandler {
         return (int) Math.min(Integer.MAX_VALUE, (long) fe * (100 + count(Kind.MINING_SPEED) * SPEED_FE_PERCENT) / 100);
     }
 
-    /** 担当中の護衛へ順に配る。作業1回分の電力は残し、充電だけで現場を止めない。 */
+    /** 担当中のアンドロイドへ順に配る。作業1回分の電力は残し、充電だけで現場を止めない。 */
     void charge(Iterable<RuinAndroid> crew, SinguloEnergyStorage energy, int reserve) {
         if (!wireless()) return;
         for (var worker : crew) {

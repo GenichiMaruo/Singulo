@@ -15,11 +15,11 @@ import net.minecraft.world.level.Level;
 /** 建設ステーションと露天採掘ステーションに積むモジュール。 */
 public class StationModuleItem extends Item {
     public enum Kind {
-        /** 作業中の護衛を、ステーションの電力で充電し続ける。重ねても速くならないので1台に1つ。 */
+        /** 作業中のアンドロイドを、ステーションの電力で充電し続ける。重ねても速くならないので1台に1つ。 */
         WIRELESS_POWER("wireless_power_module", 1, false),
         /** 採掘・撤去の動作を速くする。 */
         MINING_SPEED("mining_speed_module", 4, false),
-        /** 護衛が足場を使わず、浮いたまま掘る。 */
+        /** アンドロイドが足場を使わず、浮いたまま掘る。 */
         ANTIGRAVITY("antigravity_module", 1, true),
         /** 丸石や土など、選んだ物を収納へ入れずに捨てる。 */
         DISCARD_FILTER("discard_filter_module", 1, true),

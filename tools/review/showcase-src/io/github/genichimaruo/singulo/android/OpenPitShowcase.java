@@ -34,9 +34,9 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 /** 0.29.0 の露天採掘。台地には鉱石・池・溶岩・木・収納を仕込み、その南に地面まで削る小山、北に鉱石の抽出が見える崖、その東に質量ペレットへ変える岩山、東の平地に上限の80×80を用意する。 */
 final class OpenPitShowcase {
     static final int X0 = 44, X1 = 84, Z0 = -12, Z1 = 37, HEIGHT = 16;
-    /** 地面に置いたステーションで削る小山と、護衛の区画。 */
+    /** 地面に置いたステーションで削る小山と、アンドロイドの区画。 */
     static final int MOUND_X0 = 48, MOUND_X1 = 84, MOUND_Z0 = 46, MOUND_Z1 = 80;
-    /** 80×80の採掘場と護衛の区画。 */
+    /** 80×80の採掘場とアンドロイドの区画。 */
     static final int WIDE_X0 = 100, WIDE_X1 = 185, WIDE_Z0 = -10, WIDE_Z1 = 84;
 
     /** 断面の見える崖で鉱石を抜き取る区画。見物台と上り階段も含む。 */
@@ -140,7 +140,7 @@ final class OpenPitShowcase {
                     .setValue(ChestBlock.TYPE, i == 1 ? ChestType.LEFT : ChestType.RIGHT), Block.UPDATE_CLIENTS);
         }
 
-        // 護衛4体に積み替えて、幸運とシルクタッチの採れ方を比べる。
+        // アンドロイド4体に積み替えて、幸運とシルクタッチの採れ方を比べる。
         if (level.getBlockEntity(station.east(3).north(4)) instanceof ChestBlockEntity kit) {
             var enchantments = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
             for (int i = 0; i < 8; i++) {

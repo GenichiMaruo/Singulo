@@ -56,8 +56,8 @@
     "translation": "다시 만난 기억"
   },
   "advancement.singulo.android_printed.description": {
-    "source": "Finish printing a guard at your own assembly station",
-    "translation": "자신의 조립 스테이션에서 호위 안드로이드 인쇄를 완료하세요"
+    "source": "Finish printing an android at your own assembly station",
+    "translation": "자신의 조립 스테이션에서 안드로이드 인쇄를 완료하세요"
   },
   "advancement.singulo.android_printed.title": {
     "source": "Hello There",
@@ -2092,20 +2092,20 @@
     "translation": "밑단에 프릴이 달린 앞치마. 장식 페이지의 허리 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
   },
   "desc.singulo.android_armor_plate": {
-    "source": "One fitted to a guard android works as its chestplate (+8 armor, +2 toughness). Takes armor enchantments.",
-    "translation": "호위 안드로이드에 하나 장착하면 흉갑으로 작동합니다(방어 +8, 방어 강도 +2). 방어구 마법 부여를 할 수 있습니다."
+    "source": "One fitted to an android works as its chestplate (+8 armor, +2 toughness). Takes armor enchantments.",
+    "translation": "안드로이드에 하나 장착하면 흉갑으로 작동합니다(방어 +8, 방어 강도 +2). 방어구 마법 부여를 할 수 있습니다."
   },
   "desc.singulo.android_armor_plate_2": {
-    "source": "An Android Armor Plate reinforced with nihonium. Fitted to a guard android, it works as a chestplate (+10 armor, +4 toughness, +0.1 knockback resistance). Keeps the enchantments of the plate it was made from.",
-    "translation": "안드로이드용 장갑판에 니호늄 판을 덧댄 개량형. 호위 안드로이드에 한 장 장착하면 흉갑으로 작동합니다(방어 +10, 방어 강도 +4, 밀치기 저항 +0.1). 재료로 쓴 장갑판의 마법 부여를 이어받습니다."
+    "source": "An Android Armor Plate reinforced with nihonium. Fitted to an android, it works as a chestplate (+10 armor, +4 toughness, +0.1 knockback resistance). Keeps the enchantments of the plate it was made from.",
+    "translation": "안드로이드용 장갑판에 니호늄 판을 덧댄 개량형. 안드로이드에 한 장 장착하면 흉갑으로 작동합니다(방어 +10, 방어 강도 +4, 밀치기 저항 +0.1). 재료로 쓴 장갑판의 마법 부여를 이어받습니다."
   },
   "desc.singulo.android_armor_plate_3": {
-    "source": "The top armor plate, reforged with collapsar. Fitted to a guard android, it works as a chestplate (+12 armor, +6 toughness, +0.25 knockback resistance). Does not burn. Keeps the enchantments of the plate it was made from.",
-    "translation": "콜랍사로 다시 단조한 최상위 장갑판. 호위 안드로이드에 한 장 장착하면 흉갑으로 작동합니다(방어 +12, 방어 강도 +6, 밀치기 저항 +0.25). 불타지 않습니다. 재료로 쓴 장갑판의 마법 부여를 이어받습니다."
+    "source": "The top armor plate, reforged with collapsar. Fitted to an android, it works as a chestplate (+12 armor, +6 toughness, +0.25 knockback resistance). Does not burn. Keeps the enchantments of the plate it was made from.",
+    "translation": "콜랍사로 다시 단조한 최상위 장갑판. 안드로이드에 한 장 장착하면 흉갑으로 작동합니다(방어 +12, 방어 강도 +6, 밀치기 저항 +0.25). 불타지 않습니다. 재료로 쓴 장갑판의 마법 부여를 이어받습니다."
   },
   "desc.singulo.android_backpack_upgrade": {
-    "source": "Fitted to a guard android, it adds 12 inventory slots (2 rows of 6). The android wears it on its back. Used to make the Reinforced Backpack (18 slots) and the Large Backpack (24 slots).",
-    "translation": "호위 안드로이드에 넣으면 소지품이 12칸(2줄×6칸) 늘어납니다. 등에 백팩을 멥니다. 강화 백팩(18칸)과 대형 백팩(24칸)의 재료가 됩니다."
+    "source": "Fitted to an android, it adds 12 inventory slots (2 rows of 6). The android wears it on its back. Used to make the Reinforced Backpack (18 slots) and the Large Backpack (24 slots).",
+    "translation": "안드로이드에 넣으면 소지품이 12칸(2줄×6칸) 늘어납니다. 등에 백팩을 멥니다. 강화 백팩(18칸)과 대형 백팩(24칸)의 재료가 됩니다."
   },
   "desc.singulo.android_barrier_glass": {
     "source": "Glass that only androids cannot pass. Players and other creatures go straight through. Joins seamlessly with the same glass next to it.",
@@ -2132,8 +2132,8 @@
     "translation": "안드로이드 차단 유리 재질의 담장으로, 울타리처럼 옆과 이어집니다."
   },
   "desc.singulo.android_battery_upgrade": {
-    "source": "Fitted to a guard android, each one raises its full charge by 50% (up to two). A battery pack appears on its waist for each.",
-    "translation": "호위 안드로이드에 넣으면 하나당 완충량이 50% 늘어납니다(둘까지). 넣은 수만큼 허리에 배터리 팩이 붙습니다."
+    "source": "Fitted to an android, each one raises its full charge by 50% (up to two). A battery pack appears on its waist for each.",
+    "translation": "안드로이드에 넣으면 하나당 완충량이 50% 늘어납니다(둘까지). 넣은 수만큼 허리에 배터리 팩이 붙습니다."
   },
   "desc.singulo.android_beret": {
     "source": "A beret for an android's head. Goes in the decoration page. Dye it with dyes on a crafting table.",
@@ -2212,16 +2212,16 @@
     "translation": "등에서 천천히 날갯짓하는 투명한 날개 네 장. 장식 페이지의 목・등 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
   },
   "desc.singulo.android_farming_upgrade": {
-    "source": "Lets a guard android do farming steps on procedure cards: tilling soil and planting seeds, or giving bone meal to growing crops.",
-    "translation": "호위 안드로이드의 도구 칸에 달면 절차 카드의 밭 일구기를 할 수 있습니다. 흙을 갈고 씨앗·묘목을 심거나, 자라는 작물에 뼛가루를 줍니다."
+    "source": "Lets an android do farming steps on procedure cards: tilling soil and planting seeds, or giving bone meal to growing crops.",
+    "translation": "안드로이드의 도구 칸에 달면 절차 카드의 밭 일구기를 할 수 있습니다. 흙을 갈고 씨앗·묘목을 심거나, 자라는 작물에 뼛가루를 줍니다."
   },
   "desc.singulo.android_felling_upgrade": {
-    "source": "Lets a guard android do felling steps on procedure cards (cutting whole trees and replanting saplings), like a diamond axe. Takes Efficiency, Fortune and Silk Touch.",
-    "translation": "호위 안드로이드에 달면 절차 카드의 벌목(나무를 통째로 베고 묘목을 다시 심기)을 할 수 있습니다(다이아몬드 도끼 수준). 효율·행운·섬세한 손길을 부여할 수 있습니다."
+    "source": "Lets an android do felling steps on procedure cards (cutting whole trees and replanting saplings), like a diamond axe. Takes Efficiency, Fortune and Silk Touch.",
+    "translation": "안드로이드에 달면 절차 카드의 벌목(나무를 통째로 베고 묘목을 다시 심기)을 할 수 있습니다(다이아몬드 도끼 수준). 효율·행운·섬세한 손길을 부여할 수 있습니다."
   },
   "desc.singulo.android_fishing_upgrade": {
-    "source": "Lets a guard android do fishing steps on procedure cards (fishing in the water of an area). Takes Luck of the Sea and Lure.",
-    "translation": "호위 안드로이드의 도구 칸에 달면 절차 카드의 낚시(범위의 물에서 낚시)를 할 수 있습니다. 바다의 행운·미끼를 부여할 수 있습니다."
+    "source": "Lets an android do fishing steps on procedure cards (fishing in the water of an area). Takes Luck of the Sea and Lure.",
+    "translation": "안드로이드의 도구 칸에 달면 절차 카드의 낚시(범위의 물에서 낚시)를 할 수 있습니다. 바다의 행운·미끼를 부여할 수 있습니다."
   },
   "desc.singulo.android_gas_tank_upgrade": {
     "source": "Only works when Mekanism is installed. In the tank slot it gives two tanks for Mekanism chemicals (gases, infuse types, pigments, slurries; 32,000 mB each, one chemical per tank), so work can carry chemicals from the stockpile to machines. Gas cylinders show at its waist. Click a tank in the screen with a chemical tank to fill or draw. It cannot be removed while they hold anything.",
@@ -2272,8 +2272,8 @@
     "translation": "안드로이드가 대기 중에 손에 드는 랜턴. 안의 불은 어두운 곳에서도 밝게 보입니다(주변을 비추지는 않습니다). 장식 페이지의 손 칸에 답니다. 염료와 함께 제작대에서 염색하면 금속 틀의 색이 바뀝니다."
   },
   "desc.singulo.android_large_backpack_upgrade": {
-    "source": "Fitted to a guard android, it adds 24 inventory slots (4 rows of 6), the largest backpack. You can swap it in for a smaller backpack without emptying it.",
-    "translation": "호위 안드로이드에 넣으면 소지품이 24칸(4줄×6칸) 늘어나는, 가장 큰 백팩입니다. 물건을 빼지 않고 작은 백팩과 바꿔 낄 수 있습니다."
+    "source": "Fitted to an android, it adds 24 inventory slots (4 rows of 6), the largest backpack. You can swap it in for a smaller backpack without emptying it.",
+    "translation": "안드로이드에 넣으면 소지품이 24칸(4줄×6칸) 늘어나는, 가장 큰 백팩입니다. 물건을 빼지 않고 작은 백팩과 바꿔 낄 수 있습니다."
   },
   "desc.singulo.android_memory_axe": {
     "source": "A compact crystal memory holding the design of the Axe Android prototyped in the underground android laboratory. Dropped by the laboratory overseer. Put it in an Android Assembly Station to print that design (it is not used up).",
@@ -2316,8 +2316,8 @@
     "translation": "채찍형 안드로이드의 설계를 기록한, 판독 단자가 달린 소형 크리스털 메모리. 안드로이드 조립 스테이션에 넣으면 그 형을 출력할 수 있습니다(소모되지 않음)."
   },
   "desc.singulo.android_mining_upgrade": {
-    "source": "Fitted to a guard android, it lets the android do mining work (like a diamond pickaxe). Takes Efficiency, Fortune and Silk Touch.",
-    "translation": "호위 안드로이드에 넣으면 채굴 작업을 할 수 있습니다(다이아몬드 곡괭이 수준). 효율·행운·섬세한 손길을 부여할 수 있습니다."
+    "source": "Fitted to an android, it lets the android do mining work (like a diamond pickaxe). Takes Efficiency, Fortune and Silk Touch.",
+    "translation": "안드로이드에 넣으면 채굴 작업을 할 수 있습니다(다이아몬드 곡괭이 수준). 효율·행운·섬세한 손길을 부여할 수 있습니다."
   },
   "desc.singulo.android_monocle": {
     "source": "A monocle on a chain for the right eye. Goes in the face slot of the decoration page, like glasses. Dyeing it on a crafting table changes the rim.",
@@ -2340,12 +2340,12 @@
     "translation": "6줄짜리 선반. 각 줄 왼쪽에 작업 위치 카드, 오른쪽에 레시피 카드를 8장까지 놓으면 그 위치에서 만드는 레시피로 주문할 수 있습니다."
   },
   "desc.singulo.android_reinforced_backpack_upgrade": {
-    "source": "Fitted to a guard android, it adds 18 inventory slots (3 rows of 6). You can swap it in for a smaller backpack without emptying it, since the contents still fit. Used to make the Large Backpack.",
-    "translation": "호위 안드로이드에 넣으면 소지품이 18칸(3줄×6칸) 늘어납니다. 내용물이 그대로 들어가므로, 작은 백팩에서 물건을 빼지 않고 바꿔 낄 수 있습니다. 대형 백팩의 재료가 됩니다."
+    "source": "Fitted to an android, it adds 18 inventory slots (3 rows of 6). You can swap it in for a smaller backpack without emptying it, since the contents still fit. Used to make the Large Backpack.",
+    "translation": "안드로이드에 넣으면 소지품이 18칸(3줄×6칸) 늘어납니다. 내용물이 그대로 들어가므로, 작은 백팩에서 물건을 빼지 않고 바꿔 낄 수 있습니다. 대형 백팩의 재료가 됩니다."
   },
   "desc.singulo.android_repair_kit": {
-    "source": "Kept in a guard android's inventory, one is used to restore half its health when it gets hurt (when they run out, it returns to its station).",
-    "translation": "호위 안드로이드의 소지품에 넣어 두면 다쳤을 때 하나를 써서 체력을 절반 회복합니다(다 쓰면 스테이션으로 돌아갑니다)."
+    "source": "Kept in an android's inventory, one is used to restore half its health when it gets hurt (when they run out, it returns to its station).",
+    "translation": "안드로이드의 소지품에 넣어 두면 다쳤을 때 하나를 써서 체력을 절반 회복합니다(다 쓰면 스테이션으로 돌아갑니다)."
   },
   "desc.singulo.android_ribbon": {
     "source": "A ribbon tied at the back of an android's head. Goes in the decoration page. Dye it with dyes on a crafting table.",
@@ -2356,8 +2356,8 @@
     "translation": "안드로이드의 목에 두르는 목도리.장식 페이지의 칸에 답니다. 염료와 함께 제작대에서 물들일 수 있습니다."
   },
   "desc.singulo.android_station": {
-    "source": "Prints one guard android (two with a Production Upgrade) from a compact crystal memory, an android kit and power, and reprints it with a new kit if it falls. Set how it moves and at what health it comes back to repair and recharge.",
-    "translation": "소형 크리스털 메모리와 안드로이드 키트와 전력으로 호위 안드로이드를 하나(생산 업그레이드가 있으면 둘까지) 출력하고, 쓰러지면 새 키트로 다시 출력합니다. 움직이는 방식과, 돌아와서 수리·충전할 체력을 정합니다."
+    "source": "Prints one android (two with a Production Upgrade) from a compact crystal memory, an android kit and power, and reprints it with a new kit if it falls. Set how it moves and at what health it comes back to repair and recharge.",
+    "translation": "소형 크리스털 메모리와 안드로이드 키트와 전력으로 안드로이드를 하나(생산 업그레이드가 있으면 둘까지) 출력하고, 쓰러지면 새 키트로 다시 출력합니다. 움직이는 방식과, 돌아와서 수리·충전할 체력을 정합니다."
   },
   "desc.singulo.android_straw_hat": {
     "source": "A straw hat with a ribbon. Goes in the head slot of the decoration page. Dyeing it on a crafting table changes the ribbon.",
@@ -2368,8 +2368,8 @@
     "translation": "옆의 저장소(상자 등)와 유체 탱크를 작업의 재료 보관소로 연결합니다. 안드로이드는 여기서 재료를 꺼내고, 만든 것을 돌려놓습니다."
   },
   "desc.singulo.android_tank_upgrade": {
-    "source": "Gives a guard android two tanks for liquids and gases (32,000 mB each, one fluid per tank), so work can carry fluids from the stockpile to machines. The tanks show at its waist. It cannot be removed while they hold anything.",
-    "translation": "호위 안드로이드에 달면 액체나 기체를 담는 탱크가 2개(각 32,000 mB, 탱크 하나에 한 종류) 생깁니다. 작업에서 유체를 재료 보관소에서 장치로 나릅니다. 허리에 탱크가 보입니다. 안에 남아 있는 동안은 뗄 수 없습니다."
+    "source": "Gives an android two tanks for liquids and gases (32,000 mB each, one fluid per tank), so work can carry fluids from the stockpile to machines. The tanks show at its waist. It cannot be removed while they hold anything.",
+    "translation": "안드로이드에 달면 액체나 기체를 담는 탱크가 2개(각 32,000 mB, 탱크 하나에 한 종류) 생깁니다. 작업에서 유체를 재료 보관소에서 장치로 나릅니다. 허리에 탱크가 보입니다. 안에 남아 있는 동안은 뗄 수 없습니다."
   },
   "desc.singulo.android_teacup": {
     "source": "A teacup an android holds while idle. Goes in the decoration page. Dye it with dyes on a crafting table. Right-click to place it as a cup on a saucer; it keeps its color and comes back when broken.",
@@ -2396,8 +2396,8 @@
     "translation": "안드로이드 허리 뒤에 묶는 커다란 나비 리본.장식 페이지의 칸에 답니다. 염료와 함께 제작대에서 물들일 수 있습니다."
   },
   "desc.singulo.android_weapon_module": {
-    "source": "Fitted to a guard android weapon module slot, raises the damage of all its moves by 30%. Takes sword enchantments (Sharpness, Smite, Bane of Arthropods, Fire Aspect, Knockback, Looting), which apply to all of its attacks.",
-    "translation": "호위 안드로이드의 무장 모듈 칸에 장착하면 모든 기술의 피해가 30% 오릅니다. 검 마법 부여(날카로움, 강타, 살충, 발화, 밀치기, 약탈)를 붙일 수 있으며, 안드로이드의 모든 공격에 적용됩니다."
+    "source": "Fitted to the weapon module slot of an android, it raises the damage of all its moves by 30%. Takes sword enchantments (Sharpness, Smite, Bane of Arthropods, Fire Aspect, Knockback, Looting), which apply to all of its attacks.",
+    "translation": "안드로이드의 무장 모듈 칸에 장착하면 모든 기술의 피해가 30% 오릅니다. 검 마법 부여(날카로움, 강타, 살충, 발화, 밀치기, 약탈)를 붙일 수 있으며, 안드로이드의 모든 공격에 적용됩니다."
   },
   "desc.singulo.android_weapon_module_2": {
     "source": "An improved Output Amplifier. Raises the damage of all moves by 60%. Keeps the enchantments of the amplifier it was made from.",
@@ -2436,8 +2436,8 @@
     "translation": "전력으로 움직이는 대공 탑. 32블록 안에 보이는 공중의 적만 0.5초마다 레이저로 쏩니다(1발 3,000 FE). 폐허 경비 드론(방어전의 운반기·사냥기)을 먼저, 그다음 팬텀·가스트·벡스·블레이즈 같은 나는 적과 발밑이 3블록 이상 비어 있는 적을 노립니다. 지상의 적은 쏘지 않습니다. 방어전 밖에서도, 다른 모드의 적에게도 통합니다."
   },
   "desc.singulo.antigravity_module": {
-    "source": "Fit one in an Open-Pit Mining Station. Guards fly around the pit and dig four layers at a time without scaffolds. It can be added or removed while work is running.",
-    "translation": "노천 채굴 스테이션에 하나 장착하세요. 호위가 채굴장을 날아다니며 발판 없이 네 층씩 채굴합니다. 작업 중에도 장착하거나 뺄 수 있습니다."
+    "source": "Fit one in an Open-Pit Mining Station. Androids fly around the pit and dig four layers at a time without scaffolds. It can be added or removed while work is running.",
+    "translation": "노천 채굴 스테이션에 하나 장착하세요. 안드로이드가 채굴장을 날아다니며 발판 없이 네 층씩 채굴합니다. 작업 중에도 장착하거나 뺄 수 있습니다."
   },
   "desc.singulo.archive_terminal": {
     "source": "Copies ruin records onto data cards, restores degraded parts and decodes crystal memories.",
@@ -2500,8 +2500,8 @@
     "translation": "배터리를 더한 포장 상자. 760블록까지 닿습니다."
   },
   "desc.singulo.beam_turret": {
-    "source": "A powered turret. Every second it fires a particle beam at the nearest visible enemy within 20 blocks (4,000 FE per shot). It never targets guard androids or tamed animals, and it works outside defenses and on other mods' enemies too.",
-    "translation": "전력으로 움직이는 포탑. 20블록 안에서 보이는 가장 가까운 적을 1초마다 입자 빔으로 쏩니다(1발 4,000 FE). 호위 안드로이드와 길들인 동물은 쏘지 않습니다. 방어전 밖에서도, 다른 모드의 적에게도 통합니다."
+    "source": "A powered turret. Every second it fires a particle beam at the nearest visible enemy within 20 blocks (4,000 FE per shot). It never targets player-owned androids or tamed animals, and it works outside defenses and on other mods' enemies too.",
+    "translation": "전력으로 움직이는 포탑. 20블록 안에서 보이는 가장 가까운 적을 1초마다 입자 빔으로 쏩니다(1발 4,000 FE). 플레이어의 안드로이드와 길들인 동물은 쏘지 않습니다. 방어전 밖에서도, 다른 모드의 적에게도 통합니다."
   },
   "desc.singulo.bismuth_crystal_block": {
     "source": "Stepped, rainbow-tarnished crystals grown from molten bismuth. A building block.",
@@ -2792,8 +2792,8 @@
     "translation": "범위를 지정한 설계도를 넣고 화면에서 각 층과 예상 소모 전력을 확인한 뒤 스캔 시작을 누르세요. 저장 용량은 최소 500,000 FE이며 스캔 단가에 따라 늘어납니다."
   },
   "desc.singulo.construction_station": {
-    "source": "Supply power and insert a blueprint to preview the site. Stock the station or adjacent storage, choose your guards and press Start. Leave the first block behind the station for scaffolding. The structure starts at the second block.",
-    "translation": "전력을 공급하고 설계도를 넣어 건설 위치를 확인하세요. 스테이션이나 인접한 창고에 부품을 넣고 호위 안드로이드를 선택한 뒤 건설 시작을 누르세요. 바로 뒷칸은 발판 자리이고, 두 번째 칸부터 구조물이 시작됩니다."
+    "source": "Supply power and insert a blueprint to preview the site. Stock the station or adjacent storage, choose your androids and press Start. Leave the first block behind the station for scaffolding. The structure starts at the second block.",
+    "translation": "전력을 공급하고 설계도를 넣어 건설 위치를 확인하세요. 스테이션이나 인접한 창고에 부품을 넣고 안드로이드를 선택한 뒤 건설 시작을 누르세요. 바로 뒷칸은 발판 자리이고, 두 번째 칸부터 구조물이 시작됩니다."
   },
   "desc.singulo.control_cabinet": {
     "source": "A pale green steel cabinet with vents and a service door.",
@@ -3696,8 +3696,8 @@
     "translation": "천문 관측소 전파 망원경의 접시를 이루는 패널. 접시 바닥 둘레와 가장자리에 놓습니다."
   },
   "desc.singulo.open_pit_station": {
-    "source": "Place it on level ground and supply power. Set the width, length and depth, check the frame in the world and press Start. Nearby guards dig one layer at a time from scaffolds. Blocks go to adjacent storage first, then to the output slots.",
-    "translation": "평평한 곳에 놓고 전력을 공급하세요. 폭, 길이, 깊이를 정하고 지상의 테두리로 범위를 확인한 뒤 시작을 누르세요. 가까운 호위가 발판을 딛고 위에서부터 한 층씩 채굴합니다. 캔 블록은 먼저 인접한 보관함에, 남으면 출력 칸에 들어갑니다."
+    "source": "Place it on level ground and supply power. Set the width, length and depth, check the frame in the world and press Start. Nearby androids dig one layer at a time from scaffolds. Blocks go to adjacent storage first, then to the output slots.",
+    "translation": "평평한 곳에 놓고 전력을 공급하세요. 폭, 길이, 깊이를 정하고 지상의 테두리로 범위를 확인한 뒤 시작을 누르세요. 가까운 안드로이드가 발판을 딛고 위에서부터 한 층씩 채굴합니다. 캔 블록은 먼저 인접한 보관함에, 남으면 출력 칸에 들어갑니다."
   },
   "desc.singulo.operator_chair": {
     "source": "A dark green swivel chair for a control-room operator.",
@@ -3712,8 +3712,8 @@
     "translation": "광격자에 원자를 배열한 기판."
   },
   "desc.singulo.ore_extraction_module": {
-    "source": "Fit one in an Open-Pit Mining Station. Guards leave the ground in place and pull only the ores below the area to the surface. The gaps are filled with the surrounding stone.",
-    "translation": "노천 채굴 스테이션에 하나 장착하세요. 호위가 지형은 그대로 두고 범위 아래의 광석만 지표로 끌어올립니다. 빈자리는 주변과 같은 돌로 채워집니다."
+    "source": "Fit one in an Open-Pit Mining Station. Androids leave the ground in place and pull only the ores below the area to the surface. The gaps are filled with the surrounding stone.",
+    "translation": "노천 채굴 스테이션에 하나 장착하세요. 안드로이드가 지형은 그대로 두고 범위 아래의 광석만 지표로 끌어올립니다. 빈자리는 주변과 같은 돌로 채워집니다."
   },
   "desc.singulo.overclock_chip": {
     "source": "Install in the machine upgrade slot to change speed and power use. Shares a slot with the monopole.",
@@ -4116,8 +4116,8 @@
     "translation": "연구소 자판기의 하얀 캔 음료입니다. 마시면 15초 동안 체력이 회복됩니다."
   },
   "desc.singulo.standby_dock": {
-    "source": "Use it empty-handed to link the nearest of your own guard androids within 16 blocks that is not linked to another dock. A guard holding its post returns to the dock whenever it is not fighting, working or going back to recharge or repair, and stands on the dock facing forward. With power, the dock charges it at half the speed of an Assembly Station. It leaves at once when enemies come, and ignores docks outside the guard range of its station. Use a linked dock to check on it; sneak-use to unlink. Breaking the dock also unlinks it.",
-    "translation": "빈손으로 사용하면 근처(16블록)에 있는 자신의 호위 안드로이드 중 아직 어느 도크에도 연결되지 않은 가장 가까운 한 대와 연결합니다. 자리를 지키는 호위는 싸우지 않고, 일이 없고, 충전이나 수리하러 돌아가지 않을 때 도크로 돌아와 받침 위에서 앞을 보고 서서 기다립니다. 도크에 전력이 있으면 조립 스테이션의 절반 속도로 충전합니다. 적이 오면 곧바로 싸우러 나갑니다. 자리(스테이션)의 경비 범위 밖에 있는 도크로는 돌아가지 않습니다. 연결된 도크를 사용하면 상태를 알려 주고, 웅크리고 사용하면 연결을 끊습니다. 도크를 부숴도 끊어집니다."
+    "source": "Use it empty-handed to link the nearest of your own androids within 16 blocks that is not linked to another dock. An android holding its post returns to the dock whenever it is not fighting, working or going back to recharge or repair, and stands on the dock facing forward. With power, the dock charges it at half the speed of an Assembly Station. It leaves at once when enemies come, and ignores docks outside the guard range of its station. Use a linked dock to check on it; sneak-use to unlink. Breaking the dock also unlinks it.",
+    "translation": "빈손으로 사용하면 근처(16블록)에 있는 자신의 안드로이드 중 아직 어느 도크에도 연결되지 않은 가장 가까운 한 대와 연결합니다. 자리를 지키는 안드로이드는 싸우지 않고, 일이 없고, 충전이나 수리하러 돌아가지 않을 때 도크로 돌아와 받침 위에서 앞을 보고 서서 기다립니다. 도크에 전력이 있으면 조립 스테이션의 절반 속도로 충전합니다. 적이 오면 곧바로 싸우러 나갑니다. 자리(스테이션)의 경비 범위 밖에 있는 도크로는 돌아가지 않습니다. 연결된 도크를 사용하면 상태를 알려 주고, 웅크리고 사용하면 연결을 끊습니다. 도크를 부숴도 끊어집니다."
   },
   "desc.singulo.stardust": {
     "source": "Cosmic grains carrying rare isotopes. The raw material for cold atoms.",
@@ -4352,8 +4352,8 @@
     "translation": "엔드의 공허 위에서만 모이는, 공간 자체의 요동이 굳은 먼지입니다. 특이점 기술에서 공간을 안정시키는 데 씁니다."
   },
   "desc.singulo.warden_breaker_module": {
-    "source": "In the weapon module slot, a guard android joins fights against bosses (ruin guardians, the Horizon Warden and the like) and deals 1.8x damage to them. It also takes their hits. Guards without it stay out of boss fights.",
-    "translation": "무장 모듈 칸에 장착하면 호위 안드로이드가 보스(유적의 수호자, 지평선 감시자 등)와 싸우게 되고, 보스에게 1.8배 피해를 줍니다. 보스의 공격도 받게 됩니다. 장착하지 않은 호위는 보스와 싸우지 않습니다."
+    "source": "In the weapon module slot, an android joins fights against bosses (ruin guardians, the Horizon Warden and the like) and deals 1.8x damage to them. It also takes their hits. Androids without it stay out of boss fights.",
+    "translation": "무장 모듈 칸에 장착하면 안드로이드가 보스(유적의 수호자, 지평선 감시자 등)와 싸우게 되고, 보스에게 1.8배 피해를 줍니다. 보스의 공격도 받게 됩니다. 장착하지 않은 안드로이드는 보스와 싸우지 않습니다."
   },
   "desc.singulo.welded_hatch": {
     "source": "Steel plates welded shut over the lab's supply shaft. Sealed until the lab's AI is defeated; after that it can be mined with a diamond pickaxe.",
@@ -4408,8 +4408,8 @@
     "translation": "사방별 무늬가 들어간, 속이 비치는 흰색 패널."
   },
   "desc.singulo.wireless_power_module": {
-    "source": "Fit one in a Construction Station or an Open-Pit Mining Station. Assigned guards keep working without returning to charge.",
-    "translation": "건설 스테이션이나 노천 채굴 스테이션에 하나 장착하세요. 담당 호위가 충전하러 돌아가지 않고 계속 일합니다."
+    "source": "Fit one in a Construction Station or an Open-Pit Mining Station. Assigned androids keep working without returning to charge.",
+    "translation": "건설 스테이션이나 노천 채굴 스테이션에 하나 장착하세요. 담당 안드로이드가 충전하러 돌아가지 않고 계속 일합니다."
   },
   "desc.singulo.work_location_card": {
     "source": "Sneak-use on a block to record its position (one card is split off a stack). Sneak-use on nothing to clear it. Use a card holding a work console on a supply port, delivery port or recipe rack to link it. Hold Shift to see the recorded block.",
@@ -5017,7 +5017,7 @@
   },
   "gui.singulo.android.intercept.hint": {
     "source": "Interceptors within the beacon range drop their task to fight the strike force and return afterward. Others only answer attackers",
-    "translation": "요격에 참가하는 호위는 비콘 범위에 있으면 작업을 멈추고 부대를 맞아 싸우고, 끝나면 돌아갑니다. 계속하는 호위는 자신을 공격한 상대에게만 응합니다"
+    "translation": "요격에 참가하는 안드로이드는 비콘 범위에 있으면 작업을 멈추고 부대를 맞아 싸우고, 끝나면 돌아갑니다. 계속하는 안드로이드는 자신을 공격한 상대에게만 응합니다"
   },
   "gui.singulo.android.intercept.off": {
     "source": "Base defense: keeps its current task",
@@ -6120,8 +6120,8 @@
     "translation": "자동"
   },
   "gui.singulo.construction.auto_hint": {
-    "source": "Calls idle guards within %s blocks along each axis up to the crew limit. Enable work on your guards first.",
-    "translation": "각 축으로 %s블록 이내에서 작업을 허용한 내 호위 중 쉬고 있는 호위를 설정한 수만큼 부릅니다."
+    "source": "Calls idle androids within %s blocks along each axis up to the crew limit. Enable work on your androids first.",
+    "translation": "각 축으로 %s블록 이내에서 작업을 허용한 내 안드로이드 중 쉬고 있는 안드로이드를 설정한 수만큼 부릅니다."
   },
   "gui.singulo.construction.blocked": {
     "source": "Path or scaffold blocked",
@@ -6136,8 +6136,8 @@
     "translation": "취소"
   },
   "gui.singulo.construction.cancel_hint": {
-    "source": "Canceling a build or unassigning a guard returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.",
-    "translation": "건설을 취소하거나 호위의 담당을 해제하면 자재를 원래 보관함에 먼저 돌려놓고, 남은 자재는 스테이션에 넣습니다. 그래도 남으면 보관했다가 소유자의 소지품에 빈자리가 생기면 자동으로 돌려줍니다."
+    "source": "Canceling a build or unassigning an android returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.",
+    "translation": "건설을 취소하거나 안드로이드의 담당을 해제하면 자재를 원래 보관함에 먼저 돌려놓고, 남은 자재는 스테이션에 넣습니다. 그래도 남으면 보관했다가 소유자의 소지품에 빈자리가 생기면 자동으로 돌려줍니다."
   },
   "gui.singulo.construction.clear": {
     "source": "Clear",
@@ -6160,12 +6160,12 @@
     "translation": "부지 정리 중"
   },
   "gui.singulo.construction.crew_deselect": {
-    "source": "Deselect a guard before lowering the limit.",
-    "translation": "인원을 줄이려면 먼저 호위의 이름을 눌러 선택을 해제하세요."
+    "source": "Deselect an android before lowering the limit.",
+    "translation": "인원을 줄이려면 먼저 안드로이드의 이름을 눌러 선택을 해제하세요."
   },
   "gui.singulo.construction.crew_hint": {
     "source": "Use − and + to adjust the crew before starting or while paused. The server limit is %s.",
-    "translation": "작업 전이나 일시 정지 중에 −와 +로 호위 수를 조절하세요. 서버에서 허용하는 호위 수는 최대 %s대입니다."
+    "translation": "작업 전이나 일시 정지 중에 −와 +로 안드로이드 수를 조절하세요. 서버에서 허용하는 안드로이드 수는 최대 %s대입니다."
   },
   "gui.singulo.construction.excavate": {
     "source": "Dig",
@@ -6236,15 +6236,15 @@
     "translation": "굴착 필요"
   },
   "gui.singulo.construction.no_flights": {
-    "source": "Airlift is disabled. Guards carry materials from the ground.",
-    "translation": "공수가 꺼져 있어 호위가 지상에서 자재를 운반합니다."
+    "source": "Airlift is disabled. Androids carry materials from the ground.",
+    "translation": "공수가 꺼져 있어 안드로이드가 지상에서 자재를 운반합니다."
   },
   "gui.singulo.construction.parts": {
     "source": "Parts here or in adjacent storage",
     "translation": "부품은 아래 칸이나 인접한 창고에 보관"
   },
   "gui.singulo.construction.parts_hint": {
-    "source": "Guards use these slots first, then take parts directly from adjacent storage.",
+    "source": "Androids use these slots first, then take parts directly from adjacent storage.",
     "translation": "아래 칸의 자재를 먼저 사용하고 부족한 자재는 인접한 창고에서 직접 꺼냅니다."
   },
   "gui.singulo.construction.pause": {
@@ -6252,8 +6252,8 @@
     "translation": "일시 정지"
   },
   "gui.singulo.construction.pause_hint": {
-    "source": "Guards return materials at the pickup point. If storage is full, they wait for space.",
-    "translation": "호위가 수령 지점에서 자재를 반납합니다. 넣을 공간이 없으면 빈자리가 생길 때까지 기다립니다."
+    "source": "Androids return materials at the pickup point. If storage is full, they wait for space.",
+    "translation": "안드로이드가 수령 지점에서 자재를 반납합니다. 넣을 공간이 없으면 빈자리가 생길 때까지 기다립니다."
   },
   "gui.singulo.construction.paused": {
     "source": "Paused",
@@ -6272,7 +6272,7 @@
     "translation": "위치 확인"
   },
   "gui.singulo.construction.reclaim_hint": {
-    "source": "Guards recover standard structural parts, Accelerator Tubes and Focusing Magnets. Cooling Tower and Accelerator Controllers must be empty, idle and at their default settings.",
+    "source": "Androids recover standard structural parts, Accelerator Tubes and Focusing Magnets. Cooling Tower and Accelerator Controllers must be empty, idle and at their default settings.",
     "translation": "일반 구조재와 가속관, 집속 자석을 회수합니다. 냉각탑과 가속기 제어기는 내부가 비어 있고 가동을 멈춘 상태에서 기본 설정을 유지한 경우에만 회수합니다."
   },
   "gui.singulo.construction.resume": {
@@ -6292,8 +6292,8 @@
     "translation": "선택"
   },
   "gui.singulo.construction.select_hint": {
-    "source": "Click a name to select or deselect a guard. Pause to change the crew.",
-    "translation": "이름을 누르면 호위를 선택하거나 해제합니다. 일시 정지 중에 교대할 수 있습니다."
+    "source": "Click a name to select or deselect an android. Pause to change the crew.",
+    "translation": "이름을 누르면 안드로이드를 선택하거나 해제합니다. 일시 정지 중에 교대할 수 있습니다."
   },
   "gui.singulo.construction.shift_hint": {
     "source": "Before starting, adjust the site as you face the station. Movement stops when the edge of the structure lines up with the station.",
@@ -8908,8 +8908,8 @@
     "translation": "취소"
   },
   "gui.singulo.open_pit.cancel_hint": {
-    "source": "Sends the guards home and unlocks the settings. The pit stays as it is.",
-    "translation": "호위를 돌려보내고 설정을 바꿀 수 있게 합니다. 판 구덩이는 그대로 남습니다."
+    "source": "Sends the androids home and unlocks the settings. The pit stays as it is.",
+    "translation": "안드로이드를 돌려보내고 설정을 바꿀 수 있게 합니다. 판 구덩이는 그대로 남습니다."
   },
   "gui.singulo.open_pit.chunks_hint": {
     "source": "Keeps %s chunks loaded while working",
@@ -8929,11 +8929,11 @@
   },
   "gui.singulo.open_pit.crew": {
     "source": "Crew",
-    "translation": "호위 수"
+    "translation": "안드로이드 수"
   },
   "gui.singulo.open_pit.crew_hint": {
-    "source": "Calls idle guards with work enabled within %1$s blocks on each axis. The limit is %2$s.",
-    "translation": "각 축으로 %1$s블록 이내에서 작업을 허용한 쉬고 있는 호위를 부릅니다. 최대 %2$s대."
+    "source": "Calls idle androids with work enabled within %1$s blocks on each axis. The limit is %2$s.",
+    "translation": "각 축으로 %1$s블록 이내에서 작업을 허용한 쉬고 있는 안드로이드를 부릅니다. 최대 %2$s대."
   },
   "gui.singulo.open_pit.depth": {
     "source": "Depth",
@@ -8988,8 +8988,8 @@
     "translation": "모듈"
   },
   "gui.singulo.open_pit.modules_hint": {
-    "source": "Holds up to 6 modules. Without an Antigravity Module, guards dig from scaffolds.",
-    "translation": "모듈을 최대 6개까지 장착합니다. 반중력 모듈이 없으면 호위가 발판을 딛고 채굴합니다."
+    "source": "Holds up to 6 modules. Without an Antigravity Module, androids dig from scaffolds.",
+    "translation": "모듈을 최대 6개까지 장착합니다. 반중력 모듈이 없으면 안드로이드가 발판을 딛고 채굴합니다."
   },
   "gui.singulo.open_pit.offset": {
     "source": "Shift",
@@ -9016,8 +9016,8 @@
     "translation": "일시 정지"
   },
   "gui.singulo.open_pit.pause_hint": {
-    "source": "Guards leave the pit, then the chunks are released",
-    "translation": "호위가 밖으로 나간 뒤 청크 불러오기를 멈춥니다"
+    "source": "Androids leave the pit, then the chunks are released",
+    "translation": "안드로이드가 밖으로 나간 뒤 청크 불러오기를 멈춥니다"
   },
   "gui.singulo.open_pit.resume": {
     "source": "Resume",
@@ -9088,8 +9088,8 @@
     "translation": "지형이 너무 높음"
   },
   "gui.singulo.open_pit.status.waiting": {
-    "source": "Waiting for guards",
-    "translation": "호위 대기 중"
+    "source": "Waiting for crew",
+    "translation": "안드로이드 대기 중"
   },
   "gui.singulo.open_pit.step": {
     "source": "Step",
@@ -11264,16 +11264,16 @@
     "translation": "조립 스테이션 사용하기"
   },
   "guide.singulo.androids.care.body": {
-    "source": "- Charging: a guard refills in 5 s back at its station (using power, and it heals too). While following, if you carry an Android Wireless Charger it comes to you and refills in 5 s as it walks with you (a full charger holds 30 refills; right-click a block that supplies power to charge it). With the station far away and no charger, it uses solar power or sits down. When it has nothing to do and is within 24 blocks of its station, it goes back on its own to top up whenever its charge is not full.\n- Inventory: right-click your android to open its screen. A stack of Self-Repair Kits: one is used to restore half its health when it drops below the return health. One Android Armor Plate works as its chestplate (+8 armor, +2 toughness) and takes armor enchantments; it shows as plating on the chest and left shoulder.\n- Kits in the station's refill slot top up the android whenever it has used one. A Transfer Upgrade in the upgrade slot passes a fallen android's inventory to the next one (otherwise it drops). Hoppers and pipes can insert into the station; nothing can be pulled out.\n- Dismantle: press the wrench in the android screen twice; it fades away from the top and the station prints a new one at once.",
-    "translation": "- 충전: 호위는 스테이션으로 돌아가 5초 만에 가득 찹니다(전력을 쓰고, 체력도 회복). 따라가는 중에 안드로이드 무선 충전기를 들고 있으면, 곁으로 와서 함께 걸으며 5초 만에 가득 찹니다(충전기는 가득 차 있으면 30회분. 전력을 내보내는 블록을 우클릭해 충전). 스테이션이 멀고 충전기도 없으면 태양광이나 앉아서 충전합니다. 할 일이 없고 스테이션에서 24블록 이내에 있으면, 충전이 줄었을 때 스스로 돌아가 가득 채웁니다.\n- 소지품: 내 안드로이드를 우클릭하면 화면이 열립니다. 자가 수리 키트 한 묶음: 체력이 복귀 체력보다 낮아지면 하나를 써서 체력을 절반 회복. 안드로이드용 장갑판 하나는 흉갑으로 작동하며(방어 +8, 방어 강도 +2), 방어구 마법 부여를 할 수 있고, 장착하면 가슴과 왼쪽 어깨에 장갑이 붙습니다.\n- 스테이션의 보충 슬롯에 넣은 자가 수리 키트는, 안드로이드가 하나라도 쓰면 자동으로 보충됩니다. 강화 슬롯의 전송 업그레이드는 쓰러진 안드로이드의 소지품을 다음 안드로이드에게 넘깁니다(없으면 그 자리에 떨어짐). 호퍼와 파이프로 스테이션에 넣을 수 있지만, 꺼낼 수는 없습니다.\n- 해체: 안드로이드 화면의 스패너를 두 번 누르면 위에서부터 사라지고, 스테이션이 곧바로 새로 출력합니다."
+    "source": "- Charging: an android refills in 5 s back at its station (using power, and it heals too). While following, if you carry an Android Wireless Charger it comes to you and refills in 5 s as it walks with you (a full charger holds 30 refills; right-click a block that supplies power to charge it). With the station far away and no charger, it uses solar power or sits down. When it has nothing to do and is within 24 blocks of its station, it goes back on its own to top up whenever its charge is not full.\n- Inventory: right-click your android to open its screen. A stack of Self-Repair Kits: one is used to restore half its health when it drops below the return health. One Android Armor Plate works as its chestplate (+8 armor, +2 toughness) and takes armor enchantments; it shows as plating on the chest and left shoulder.\n- Kits in the station's refill slot top up the android whenever it has used one. A Transfer Upgrade in the upgrade slot passes a fallen android's inventory to the next one (otherwise it drops). Hoppers and pipes can insert into the station; nothing can be pulled out.\n- Dismantle: press the wrench in the android screen twice; it fades away from the top and the station prints a new one at once.",
+    "translation": "- 충전: 안드로이드는 스테이션으로 돌아가 5초 만에 가득 찹니다(전력을 쓰고, 체력도 회복). 따라가는 중에 안드로이드 무선 충전기를 들고 있으면, 곁으로 와서 함께 걸으며 5초 만에 가득 찹니다(충전기는 가득 차 있으면 30회분. 전력을 내보내는 블록을 우클릭해 충전). 스테이션이 멀고 충전기도 없으면 태양광이나 앉아서 충전합니다. 할 일이 없고 스테이션에서 24블록 이내에 있으면, 충전이 줄었을 때 스스로 돌아가 가득 채웁니다.\n- 소지품: 내 안드로이드를 우클릭하면 화면이 열립니다. 자가 수리 키트 한 묶음: 체력이 복귀 체력보다 낮아지면 하나를 써서 체력을 절반 회복. 안드로이드용 장갑판 하나는 흉갑으로 작동하며(방어 +8, 방어 강도 +2), 방어구 마법 부여를 할 수 있고, 장착하면 가슴과 왼쪽 어깨에 장갑이 붙습니다.\n- 스테이션의 보충 슬롯에 넣은 자가 수리 키트는, 안드로이드가 하나라도 쓰면 자동으로 보충됩니다. 강화 슬롯의 전송 업그레이드는 쓰러진 안드로이드의 소지품을 다음 안드로이드에게 넘깁니다(없으면 그 자리에 떨어짐). 호퍼와 파이프로 스테이션에 넣을 수 있지만, 꺼낼 수는 없습니다.\n- 해체: 안드로이드 화면의 스패너를 두 번 누르면 위에서부터 사라지고, 스테이션이 곧바로 새로 출력합니다."
   },
   "guide.singulo.androids.care.title": {
     "source": "Charging, repair and gear",
     "translation": "충전·수리·장비"
   },
   "guide.singulo.androids.construction.body": {
-    "source": "1. Place the Construction Station facing you. Leave the first block behind it for scaffolding. The structure starts at the second block. Leave space for scaffolding around it too.\n2. A new blueprint is blank. Use a Blueprint Table for machines or a Construction Scanner for your own builds.\nInsert a blueprint at the table and select a gold-bordered controller in your inventory. A held controller is selected automatically.\nAdjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Other machines have fixed sizes.\nPress Create plan, then take the blueprint out. You keep the controller. To restore a previous scan, right-click in the air with no area selected.\nSneak-right-click opposite corners to mark a build up to 32 blocks per side. Repeat to move the second corner or sneak-use in the air to cancel.\nTo mark a device as a corner, empty your main hand and sneak-right-click with the blueprint in your offhand.\nPlace the scanner outside the area, within 2 blocks of its nearest cell in a straight line, including height. It records all block types without copying inventories or stored energy.\nInsert the marked blueprint into the scanner, preview each layer and press Start scan. Take the blueprint out after the scan finishes or stops.\nThe scanner holds at least 500,000 FE. Higher scan costs increase its capacity. By default, scanning costs 10 FE per cell including air and takes 0.5 seconds per layer. Check the estimate on screen. Only completed layers use power. Stay within 8 blocks even if you close the screen. Interruption keeps the selection and previous build.\nGuards place complete doors and beds, torches and redstone dust. Double slabs use two slabs. Enclose the bottom and perimeter of connected water sources and waterlogged blocks. Guards place the parts first, then add water from buckets and return empty buckets. Enclose each lava source separately. Finish gold cells by hand.\nWith a saved build selected, sneak-use in the air to rotate it 90° at a time.\n3. Supply power and insert the blueprint to preview the site. Before starting, use the arrows to move the site left or right one block at a time. Guards use parts in the station first, then take parts directly from adjacent storage.\nClear is on by default. Check the setting and removal count before starting. It removes terrain and existing building blocks inside the structure, including spaces meant to stay empty. Shift-click Clear to dig out the one-block perimeter, two layers above the roof and the shaft to the right of the station from the base to two blocks above the roof. Click Dig again to turn it off.\nGuards set up scaffolding and clear one layer at a time from the top down. Recovered blocks go to adjacent storage first, then to the station. Guards recover standard structural parts, Accelerator Tubes and Focusing Magnets. Cooling Tower and Accelerator Controllers must be empty, idle and at their default settings. Matching blocks, containers, other machines and special parts such as ports remain in place. Guards remove the temporary floor before building.\n4. Use − and + before starting or while paused. By default, you can assign 1 to 24 guards within 16 blocks along each axis. Enable work on your guards. Use Auto to call idle guards or Select to choose by name, then press Start. Each placement or removal costs 200 FE by default. Drones airlift parts for the current upper level, excluding parts already placed or carried by guards. The default is up to 256 items across all types for 1,000 FE per trip. Extra parts follow on later trips. If airlift is disabled, guards carry the materials.\n5. Press Pause to have guards return materials at the pickup point. If storage is full, they wait for space. After they return, you can change the crew and press Resume. To remove the blueprint, press Cancel and wait for the guards to leave. Placed blocks remain.\nCanceling a build or unassigning a guard returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.",
-    "translation": "1. 건설 스테이션의 앞면이 자신을 향하게 놓으세요. 바로 뒷칸은 발판 자리이고, 두 번째 칸부터 구조물이 시작됩니다. 구조물 둘레에도 발판 자리를 남겨 두세요.\n2. 처음에는 빈 설계도입니다. 기계는 설계대에서, 직접 지은 건물은 건축 스캐너에서 기록하세요.\n설계대에 설계도를 넣고 소지품에서 금색 테두리가 있는 컨트롤러를 고르세요. 손에 든 컨트롤러는 자동으로 선택됩니다.\n냉각탑 높이는 7~15, 가속기 한 변은 8~32 사이에서 1블록씩 조절합니다. 다른 기계의 크기는 고정입니다.\n설계도 작성을 누르고 설계도를 꺼내세요. 컨트롤러는 소모되지 않습니다. 선택한 범위가 없을 때 허공에 우클릭하면 이전 기록을 복원합니다.\n웅크린 채 대각선 양 끝을 우클릭해 건축물의 범위를 표시하세요. 각 변은 최대 32블록입니다. 같은 동작으로 두 번째 지점을 바꾸거나 웅크린 채 허공에 사용해 선택을 취소할 수 있습니다.\n장치를 모서리로 지정하려면 주 손을 비우고 보조 손에 설계도를 든 채 웅크리고 우클릭하세요.\n스캐너는 범위 바깥에 설치하세요. 높이를 포함하여 가장 가까운 칸까지 직선거리가 2블록 이내여야 합니다. 모든 종류의 블록을 기록하며 보관함의 내용물과 저장된 전력은 복제하지 않습니다.\n범위를 표시한 설계도를 스캐너에 넣고 각 층을 확인한 뒤 스캔 시작을 누르세요. 완료하거나 중단하면 꺼낼 수 있습니다.\n저장 용량은 최소 500,000 FE이며 스캔 단가에 따라 늘어납니다. 기본 설정에서는 공기를 포함해 칸당 10 FE가 필요하며 층당 0.5초가 걸립니다. 화면에서 예상 소모 전력을 확인하세요. 완료한 층만 전력을 씁니다. 화면을 닫아도 8블록 이내에 머무세요. 중단해도 범위와 이전 기록은 남습니다.\n호위는 두 칸이 모두 있는 문과 침대, 횃불, 레드스톤 가루를 설치합니다. 이중 반 블록에는 2개가 필요합니다. 이어진 수원과 물에 잠긴 블록의 바닥과 둘레를 막고 물 양동이를 준비하세요. 자재를 먼저 놓고 물을 채운 뒤 빈 양동이를 돌려줍니다. 용암원은 한 칸씩 막으세요. 금색 칸은 직접 완성하세요.\n저장한 건축물을 선택하고 웅크린 채 허공에 사용하면 90°씩 회전합니다.\n3. 전력을 공급하고 설계도를 넣어 건설 위치를 미리 확인하세요. 착공 전에 화살표 버튼을 누르면 건설 위치를 좌우로 한 칸씩 옮길 수 있습니다. 호위 안드로이드는 스테이션 안의 부품부터 쓰고 모자란 부품은 인접한 창고에서 직접 꺼냅니다.\n기본 설정에서는 정리가 켜져 있습니다. 시작하기 전에 정리 설정과 철거 예정 수량을 확인하세요. 비워 둘 자리까지 건설 범위 안의 지형과 기존 건축 블록을 부숩니다. Shift 키를 누른 채 정리를 클릭하면 외곽 1칸과 건물 위 2칸, 스테이션 오른쪽 승강로 1열도 굴착합니다. 승강로는 맨 아래층부터 건물 위 2칸까지입니다. 다시 누르면 꺼집니다.\n호위는 높은 층부터 한 층씩 발판을 설치하며 철거합니다. 회수한 블록은 먼저 인접한 보관함에 넣고 남은 분량은 스테이션에 넣습니다. 일반 구조재와 가속관, 집속 자석을 회수합니다. 냉각탑과 가속기 제어기는 내부가 비어 있고 가동을 멈춘 상태에서 기본 설정을 유지한 경우에만 회수합니다. 설계와 일치하는 블록, 보관함, 그 밖의 기계, 포트 같은 특수 부품은 남습니다. 임시 바닥을 치운 뒤 건설을 시작합니다.\n4. 작업 전이나 일시 정지 중에 −와 +로 인원을 조절하세요. 기본 설정에서는 각 축으로 16블록 이내의 호위를 1~24대 배정할 수 있습니다. 내 호위에게 작업을 허용하세요. 자동으로 쉬고 있는 호위를 부르거나 선택을 눌러 이름으로 고른 뒤 건설 시작을 누르세요. 기본 설정에서는 설치와 철거에 각각 1회당 200 FE를 씁니다. 드론은 위층에서 부족한 부품을 공수합니다. 기본 설정에서는 1회에 종류를 합쳐 최대 256개를 운반하며 1,000 FE를 씁니다. 남은 부품은 다음 비행부터 나누어 운반합니다. 공수가 꺼져 있으면 호위가 운반합니다.\n5. 일시 정지를 누르면 호위가 수령 지점에서 자재를 반납합니다. 넣을 공간이 없으면 빈자리가 생길 때까지 기다립니다. 반납 후 담당을 바꾸고 재개를 누를 수 있습니다. 취소를 누르고 호위가 철수하면 설계도를 꺼낼 수 있습니다. 이미 놓은 블록은 그대로 남습니다.\n건설을 취소하거나 호위의 담당을 해제하면 자재를 원래 보관함에 먼저 돌려놓고, 남은 자재는 스테이션에 넣습니다. 그래도 남으면 보관했다가 소유자의 소지품에 빈자리가 생기면 자동으로 돌려줍니다."
+    "source": "1. Place the Construction Station facing you. Leave the first block behind it for scaffolding. The structure starts at the second block. Leave space for scaffolding around it too.\n2. A new blueprint is blank. Use a Blueprint Table for machines or a Construction Scanner for your own builds.\nInsert a blueprint at the table and select a gold-bordered controller in your inventory. A held controller is selected automatically.\nAdjust the cooling tower height from 7 to 15 or the accelerator side length from 8 to 32 in one-block steps. Other machines have fixed sizes.\nPress Create plan, then take the blueprint out. You keep the controller. To restore a previous scan, right-click in the air with no area selected.\nSneak-right-click opposite corners to mark a build up to 32 blocks per side. Repeat to move the second corner or sneak-use in the air to cancel.\nTo mark a device as a corner, empty your main hand and sneak-right-click with the blueprint in your offhand.\nPlace the scanner outside the area, within 2 blocks of its nearest cell in a straight line, including height. It records all block types without copying inventories or stored energy.\nInsert the marked blueprint into the scanner, preview each layer and press Start scan. Take the blueprint out after the scan finishes or stops.\nThe scanner holds at least 500,000 FE. Higher scan costs increase its capacity. By default, scanning costs 10 FE per cell including air and takes 0.5 seconds per layer. Check the estimate on screen. Only completed layers use power. Stay within 8 blocks even if you close the screen. Interruption keeps the selection and previous build.\nAndroids place complete doors and beds, torches and redstone dust. Double slabs use two slabs. Enclose the bottom and perimeter of connected water sources and waterlogged blocks. Androids place the parts first, then add water from buckets and return empty buckets. Enclose each lava source separately. Finish gold cells by hand.\nWith a saved build selected, sneak-use in the air to rotate it 90° at a time.\n3. Supply power and insert the blueprint to preview the site. Before starting, use the arrows to move the site left or right one block at a time. Androids use parts in the station first, then take parts directly from adjacent storage.\nClear is on by default. Check the setting and removal count before starting. It removes terrain and existing building blocks inside the structure, including spaces meant to stay empty. Shift-click Clear to dig out the one-block perimeter, two layers above the roof and the shaft to the right of the station from the base to two blocks above the roof. Click Dig again to turn it off.\nAndroids set up scaffolding and clear one layer at a time from the top down. Recovered blocks go to adjacent storage first, then to the station. Androids recover standard structural parts, Accelerator Tubes and Focusing Magnets. Cooling Tower and Accelerator Controllers must be empty, idle and at their default settings. Matching blocks, containers, other machines and special parts such as ports remain in place. Androids remove the temporary floor before building.\n4. Use − and + before starting or while paused. By default, you can assign 1 to 24 androids within 16 blocks along each axis. Enable work on your androids. Use Auto to call idle androids or Select to choose by name, then press Start. Each placement or removal costs 200 FE by default. Drones airlift parts for the current upper level, excluding parts already placed or carried by androids. The default is up to 256 items across all types for 1,000 FE per trip. Extra parts follow on later trips. If airlift is disabled, androids carry the materials.\n5. Press Pause to have androids return materials at the pickup point. If storage is full, they wait for space. After they return, you can change the crew and press Resume. To remove the blueprint, press Cancel and wait for the androids to leave. Placed blocks remain.\nCanceling a build or unassigning an android returns materials to their original storage first, then to the station. Any remainder is held for the owner and returned automatically when they have inventory space.",
+    "translation": "1. 건설 스테이션의 앞면이 자신을 향하게 놓으세요. 바로 뒷칸은 발판 자리이고, 두 번째 칸부터 구조물이 시작됩니다. 구조물 둘레에도 발판 자리를 남겨 두세요.\n2. 처음에는 빈 설계도입니다. 기계는 설계대에서, 직접 지은 건물은 건축 스캐너에서 기록하세요.\n설계대에 설계도를 넣고 소지품에서 금색 테두리가 있는 컨트롤러를 고르세요. 손에 든 컨트롤러는 자동으로 선택됩니다.\n냉각탑 높이는 7~15, 가속기 한 변은 8~32 사이에서 1블록씩 조절합니다. 다른 기계의 크기는 고정입니다.\n설계도 작성을 누르고 설계도를 꺼내세요. 컨트롤러는 소모되지 않습니다. 선택한 범위가 없을 때 허공에 우클릭하면 이전 기록을 복원합니다.\n웅크린 채 대각선 양 끝을 우클릭해 건축물의 범위를 표시하세요. 각 변은 최대 32블록입니다. 같은 동작으로 두 번째 지점을 바꾸거나 웅크린 채 허공에 사용해 선택을 취소할 수 있습니다.\n장치를 모서리로 지정하려면 주 손을 비우고 보조 손에 설계도를 든 채 웅크리고 우클릭하세요.\n스캐너는 범위 바깥에 설치하세요. 높이를 포함하여 가장 가까운 칸까지 직선거리가 2블록 이내여야 합니다. 모든 종류의 블록을 기록하며 보관함의 내용물과 저장된 전력은 복제하지 않습니다.\n범위를 표시한 설계도를 스캐너에 넣고 각 층을 확인한 뒤 스캔 시작을 누르세요. 완료하거나 중단하면 꺼낼 수 있습니다.\n저장 용량은 최소 500,000 FE이며 스캔 단가에 따라 늘어납니다. 기본 설정에서는 공기를 포함해 칸당 10 FE가 필요하며 층당 0.5초가 걸립니다. 화면에서 예상 소모 전력을 확인하세요. 완료한 층만 전력을 씁니다. 화면을 닫아도 8블록 이내에 머무세요. 중단해도 범위와 이전 기록은 남습니다.\n안드로이드는 두 칸이 모두 있는 문과 침대, 횃불, 레드스톤 가루를 설치합니다. 이중 반 블록에는 2개가 필요합니다. 이어진 수원과 물에 잠긴 블록의 바닥과 둘레를 막고 물 양동이를 준비하세요. 자재를 먼저 놓고 물을 채운 뒤 빈 양동이를 돌려줍니다. 용암원은 한 칸씩 막으세요. 금색 칸은 직접 완성하세요.\n저장한 건축물을 선택하고 웅크린 채 허공에 사용하면 90°씩 회전합니다.\n3. 전력을 공급하고 설계도를 넣어 건설 위치를 미리 확인하세요. 착공 전에 화살표 버튼을 누르면 건설 위치를 좌우로 한 칸씩 옮길 수 있습니다. 안드로이드는 스테이션 안의 부품부터 쓰고 모자란 부품은 인접한 창고에서 직접 꺼냅니다.\n기본 설정에서는 정리가 켜져 있습니다. 시작하기 전에 정리 설정과 철거 예정 수량을 확인하세요. 비워 둘 자리까지 건설 범위 안의 지형과 기존 건축 블록을 부숩니다. Shift 키를 누른 채 정리를 클릭하면 외곽 1칸과 건물 위 2칸, 스테이션 오른쪽 승강로 1열도 굴착합니다. 승강로는 맨 아래층부터 건물 위 2칸까지입니다. 다시 누르면 꺼집니다.\n안드로이드는 높은 층부터 한 층씩 발판을 설치하며 철거합니다. 회수한 블록은 먼저 인접한 보관함에 넣고 남은 분량은 스테이션에 넣습니다. 일반 구조재와 가속관, 집속 자석을 회수합니다. 냉각탑과 가속기 제어기는 내부가 비어 있고 가동을 멈춘 상태에서 기본 설정을 유지한 경우에만 회수합니다. 설계와 일치하는 블록, 보관함, 그 밖의 기계, 포트 같은 특수 부품은 남습니다. 임시 바닥을 치운 뒤 건설을 시작합니다.\n4. 작업 전이나 일시 정지 중에 −와 +로 인원을 조절하세요. 기본 설정에서는 각 축으로 16블록 이내의 안드로이드를 1~24대 배정할 수 있습니다. 내 안드로이드에게 작업을 허용하세요. 자동으로 쉬고 있는 안드로이드를 부르거나 선택을 눌러 이름으로 고른 뒤 건설 시작을 누르세요. 기본 설정에서는 설치와 철거에 각각 1회당 200 FE를 씁니다. 드론은 위층에서 부족한 부품을 공수합니다. 기본 설정에서는 1회에 종류를 합쳐 최대 256개를 운반하며 1,000 FE를 씁니다. 남은 부품은 다음 비행부터 나누어 운반합니다. 공수가 꺼져 있으면 안드로이드가 운반합니다.\n5. 일시 정지를 누르면 안드로이드가 수령 지점에서 자재를 반납합니다. 넣을 공간이 없으면 빈자리가 생길 때까지 기다립니다. 반납 후 담당을 바꾸고 재개를 누를 수 있습니다. 취소를 누르고 안드로이드가 철수하면 설계도를 꺼낼 수 있습니다. 이미 놓은 블록은 그대로 남습니다.\n건설을 취소하거나 안드로이드의 담당을 해제하면 자재를 원래 보관함에 먼저 돌려놓고, 남은 자재는 스테이션에 넣습니다. 그래도 남으면 보관했다가 소유자의 소지품에 빈자리가 생기면 자동으로 돌려줍니다."
   },
   "guide.singulo.androids.construction.title": {
     "source": "Building with androids",
@@ -11296,8 +11296,8 @@
     "translation": "농사・액체・연료"
   },
   "guide.singulo.androids.first.body": {
-    "source": "The shortest way to try work automation (having bread made):\n1. Print one guard at a station.\n2. Place an Android Work Console, a Recipe Rack and a crafting table nearby, and a chest with wheat next to the console (the stockpile).\n3. Shift-right-click the console with a Work Location Card to record it, then right-click the Recipe Rack with that card to link it.\n4. Shift-right-click the crafting table with another Work Location Card and put it on the left of a rack row.\n5. In the console's Record tab, put three wheat in one row of the 3x3, record it on a Recipe Card and put the card on the right of the rack row.\n6. In the Order tab, pick bread, set a count and start. The bread arrives in the console's delivery box.\nThe order screen: click the search box to type (type @ and a mod name to show only that mod's items). There are sort and reverse buttons, and a toggle to sync with JEI's search box. With androids set to automatic, it calls just as many as the order needs.",
-    "translation": "가장 적은 단계로 작업 자동화를 시험하는 예(빵을 만들게 하기):\n1. 스테이션에서 호위를 1체 인쇄합니다.\n2. 안드로이드 작업 지령대·레시피 선반·제작대를 가까이 두고, 지령대 옆에 밀을 넣은 상자를 둡니다(재료 보관소).\n3. 작업 위치 카드로 지령대를 웅크린 채 우클릭해 기록하고, 그 카드로 레시피 선반을 우클릭해 잇습니다.\n4. 다른 작업 위치 카드로 제작대를 웅크린 채 우클릭해 기록하고, 레시피 선반 줄의 왼쪽에 둡니다.\n5. 지령대의 \"기록\"에서 3×3의 가로 한 줄에 밀 3개를 놓고 레시피 카드에 기록해, 레시피 선반 줄의 오른쪽에 둡니다.\n6. \"주문\"에서 빵을 고르고 개수를 정해 작업을 시작합니다. 완성된 빵은 지령대의 납품 상자로 옵니다.\n주문 화면: 검색창을 클릭하면 글자를 입력할 수 있습니다(@ 뒤에 모드 이름을 입력하면 그 모드의 물건만). 정렬·역순 버튼과 JEI 검색창과 동기화할지 고르는 전환도 있습니다. 안드로이드를 자동으로 하면 주문에 필요한 수만큼만 골라 부릅니다."
+    "source": "The shortest way to try work automation (having bread made):\n1. Print one android at a station.\n2. Place an Android Work Console, a Recipe Rack and a crafting table nearby, and a chest with wheat next to the console (the stockpile).\n3. Shift-right-click the console with a Work Location Card to record it, then right-click the Recipe Rack with that card to link it.\n4. Shift-right-click the crafting table with another Work Location Card and put it on the left of a rack row.\n5. In the console's Record tab, put three wheat in one row of the 3x3, record it on a Recipe Card and put the card on the right of the rack row.\n6. In the Order tab, pick bread, set a count and start. The bread arrives in the console's delivery box.\nThe order screen: click the search box to type (type @ and a mod name to show only that mod's items). There are sort and reverse buttons, and a toggle to sync with JEI's search box. With androids set to automatic, it calls just as many as the order needs.",
+    "translation": "가장 적은 단계로 작업 자동화를 시험하는 예(빵을 만들게 하기):\n1. 스테이션에서 안드로이드를 1체 인쇄합니다.\n2. 안드로이드 작업 지령대·레시피 선반·제작대를 가까이 두고, 지령대 옆에 밀을 넣은 상자를 둡니다(재료 보관소).\n3. 작업 위치 카드로 지령대를 웅크린 채 우클릭해 기록하고, 그 카드로 레시피 선반을 우클릭해 잇습니다.\n4. 다른 작업 위치 카드로 제작대를 웅크린 채 우클릭해 기록하고, 레시피 선반 줄의 왼쪽에 둡니다.\n5. 지령대의 \"기록\"에서 3×3의 가로 한 줄에 밀 3개를 놓고 레시피 카드에 기록해, 레시피 선반 줄의 오른쪽에 둡니다.\n6. \"주문\"에서 빵을 고르고 개수를 정해 작업을 시작합니다. 완성된 빵은 지령대의 납품 상자로 옵니다.\n주문 화면: 검색창을 클릭하면 글자를 입력할 수 있습니다(@ 뒤에 모드 이름을 입력하면 그 모드의 물건만). 정렬·역순 버튼과 JEI 검색창과 동기화할지 고르는 전환도 있습니다. 안드로이드를 자동으로 하면 주문에 필요한 수만큼만 골라 부릅니다."
   },
   "guide.singulo.androids.first.title": {
     "source": "Your first work order",
@@ -11312,8 +11312,8 @@
     "translation": "방해로 멈췄을 때"
   },
   "guide.singulo.androids.open_pit.body": {
-    "source": "1. Craft an Open-Pit Mining Station at a Precision Assembler and place it on level ground facing you. Guards use the first block behind it as their gate. The pit starts at the second block. Keep the air above the gate clear.\n2. Set the width, length, depth, step and shift on the screen. The default limit is 80×80 blocks, the size of 5×5 chunks. The amber frame in the world marks the area and the diagram shows a cross-section. All terrain and builds inside the frame are removed, including hills and trees up to 32 blocks above the floor.\nStep sets how far the walls move inward every 4 layers. Use 0 for vertical walls. In a narrow pit, stepped walls can meet before the chosen depth.\n3. Supply power, place storage next to the station and press Start. Your guards within 16 blocks on each axis join in if work is enabled. Each block costs 100 FE by default. Mined blocks go to adjacent storage first, then to the output slots. If both are full, guards wait for space.\n4. Guards lay temporary scaffolds under the layer they are working on and remove the ground one layer at a time. A lift from the gate takes them to layers above or below the ground. Every 4 layers, the station drains water and lava inside the area and seals the edge with cobblestone. The scaffolds disappear when the work ends. Containers, machines, bedrock and protected blocks are left in place. A Mining Upgrade on a guard applies its enchantments, such as Fortune.\n5. The pit and the surrounding chunks stay loaded while work is running, so it continues when you leave. After a pause, cancel or finish, the chunks are released once the guards have left the pit.\n6. The station holds up to 6 modules. With an Antigravity Module, guards skip the scaffolds and dig four layers at a time in flight. A Discard Filter Module throws away cobblestone, dirt and similar blocks instead of storing them. Right-click with the module in hand, or use the tab on the right of the station screen, to open its settings. Choose a blacklist of items to discard or a whitelist of the only items to keep. A Mass Pellet Conversion Module is crafted from a Discard Filter Module and set up the same way, but it turns the unwanted items into Mass Pellets. It uses as much mass per pellet as a Compressor, and items without mass are thrown away. A station holds only one of these two. An Ore Extraction Module leaves the ground in place and pulls only the ores to the surface, using 4 times the time and 10 times the power for each. These four modules only fit an Open-Pit Mining Station.\n7. With a Wireless Power Module, guards keep working without returning to charge. Without one, guards leave to recharge below 10 percent and are called back once they reach 50 percent. Each Mining Speed Module makes work 50 percent faster and raises the power per block by 25 percent. These two modules also fit a Construction Station. There, wireless power charges the crew during the job and the speed bonus applies to clearing and dismantling.",
-    "translation": "1. 정밀 조립기에서 노천 채굴 스테이션을 만들고 정면이 자신을 향하도록 평평한 곳에 놓으세요. 바로 뒤의 1블록은 호위의 출입구이고, 그다음 블록부터 채굴장이 시작됩니다. 출입구 위쪽은 비워 두세요.\n2. 화면에서 폭, 길이, 깊이, 단차, 위치를 정합니다. 기본 상한은 80×80블록(5×5청크 크기)입니다. 지상의 호박색 테두리가 범위이고 그림은 단면입니다. 테두리 안의 지형과 건물은 바닥보다 32블록 높은 언덕과 나무까지 모두 제거됩니다.\n단차는 4단을 팔 때마다 벽을 안쪽으로 좁히는 폭입니다. 수직 벽은 0으로 하세요. 좁은 채굴장에서는 정한 깊이보다 먼저 바닥이 닫힐 수 있습니다.\n3. 전력을 공급하고 옆에 보관함을 놓은 뒤 채굴 시작을 누르세요. 각 축으로 16블록 이내에서 작업을 허용한 내 호위가 모입니다. 기본값은 블록당 100 FE입니다. 캔 블록은 먼저 인접한 보관함에, 남으면 출력 칸에 들어갑니다. 둘 다 가득 차면 빈자리가 생길 때까지 기다립니다.\n4. 호위는 파낼 층 아래에 임시 발판을 펼치고 위에서부터 한 층씩 깎아 냅니다. 지면보다 높거나 낮은 층에는 출입구에서 승강로를 타고 오갑니다. 4단마다 범위 안의 물과 용암을 빼고 가장자리를 조약돌로 막습니다. 발판은 작업이 끝나면 사라집니다. 보관함, 기계, 기반암, 보호된 블록은 남깁니다. 호위에게 채굴 업그레이드를 장착하면 행운 같은 마법 부여가 적용됩니다.\n5. 작업 중에는 채굴장과 주변 청크를 불러온 상태로 유지하므로 자리를 떠나도 진행됩니다. 일시 정지, 취소, 완료 후에는 호위가 채굴장을 떠난 뒤 청크를 해제합니다.\n6. 모듈은 최대 6개까지 장착합니다. 반중력 모듈을 장착하면 호위가 발판 없이 떠서 4단씩 채굴합니다. 폐기 필터 모듈은 조약돌이나 흙 등을 보관하지 않고 버립니다. 손에 들고 우클릭하거나 스테이션 화면 오른쪽 탭을 누르면 설정이 열립니다. 버릴 아이템을 정하는 블랙리스트와 남길 아이템만 정하는 화이트리스트 중에서 고릅니다. 폐기 필터 모듈로 만드는 질량 펠릿 변환 모듈은 같은 방법으로 고른 아이템을 버리는 대신 질량 펠릿으로 바꿉니다. 펠릿 하나에 드는 질량은 압축기와 같고, 질량이 없는 아이템은 버립니다. 이 둘은 함께 장착할 수 없습니다. 광석 추출 모듈은 땅을 파지 않고 범위의 광석만 지표로 끌어올립니다. 광석 하나에 4배의 시간과 10배의 전력을 씁니다. 이 네 모듈은 노천 채굴 스테이션 전용입니다.\n7. 무선 급전 모듈이 있으면 호위가 충전하러 돌아가지 않고 계속 일합니다. 없으면 충전량이 10퍼센트 아래로 떨어진 호위는 충전하러 갔다가 50퍼센트가 되면 다시 불려 옵니다. 채굴 속도 강화 모듈은 하나당 작업을 50퍼센트 빠르게 하고 블록당 전력을 25퍼센트 늘립니다. 이 두 모듈은 건설 스테이션에도 장착할 수 있습니다. 건설에서는 무선 급전이 작업 중인 호위를 충전하고, 속도 강화는 정리와 해체에 적용됩니다."
+    "source": "1. Craft an Open-Pit Mining Station at a Precision Assembler and place it on level ground facing you. Androids use the first block behind it as their gate. The pit starts at the second block. Keep the air above the gate clear.\n2. Set the width, length, depth, step and shift on the screen. The default limit is 80×80 blocks, the size of 5×5 chunks. The amber frame in the world marks the area and the diagram shows a cross-section. All terrain and builds inside the frame are removed, including hills and trees up to 32 blocks above the floor.\nStep sets how far the walls move inward every 4 layers. Use 0 for vertical walls. In a narrow pit, stepped walls can meet before the chosen depth.\n3. Supply power, place storage next to the station and press Start. Your androids within 16 blocks on each axis join in if work is enabled. Each block costs 100 FE by default. Mined blocks go to adjacent storage first, then to the output slots. If both are full, androids wait for space.\n4. Androids lay temporary scaffolds under the layer they are working on and remove the ground one layer at a time. A lift from the gate takes them to layers above or below the ground. Every 4 layers, the station drains water and lava inside the area and seals the edge with cobblestone. The scaffolds disappear when the work ends. Containers, machines, bedrock and protected blocks are left in place. A Mining Upgrade on an android applies its enchantments, such as Fortune.\n5. The pit and the surrounding chunks stay loaded while work is running, so it continues when you leave. After a pause, cancel or finish, the chunks are released once the androids have left the pit.\n6. The station holds up to 6 modules. With an Antigravity Module, androids skip the scaffolds and dig four layers at a time in flight. A Discard Filter Module throws away cobblestone, dirt and similar blocks instead of storing them. Right-click with the module in hand, or use the tab on the right of the station screen, to open its settings. Choose a blacklist of items to discard or a whitelist of the only items to keep. A Mass Pellet Conversion Module is crafted from a Discard Filter Module and set up the same way, but it turns the unwanted items into Mass Pellets. It uses as much mass per pellet as a Compressor, and items without mass are thrown away. A station holds only one of these two. An Ore Extraction Module leaves the ground in place and pulls only the ores to the surface, using 4 times the time and 10 times the power for each. These four modules only fit an Open-Pit Mining Station.\n7. With a Wireless Power Module, androids keep working without returning to charge. Without one, androids leave to recharge below 10 percent and are called back once they reach 50 percent. Each Mining Speed Module makes work 50 percent faster and raises the power per block by 25 percent. These two modules also fit a Construction Station. There, wireless power charges the crew during the job and the speed bonus applies to clearing and dismantling.",
+    "translation": "1. 정밀 조립기에서 노천 채굴 스테이션을 만들고 정면이 자신을 향하도록 평평한 곳에 놓으세요. 바로 뒤의 1블록은 안드로이드의 출입구이고, 그다음 블록부터 채굴장이 시작됩니다. 출입구 위쪽은 비워 두세요.\n2. 화면에서 폭, 길이, 깊이, 단차, 위치를 정합니다. 기본 상한은 80×80블록(5×5청크 크기)입니다. 지상의 호박색 테두리가 범위이고 그림은 단면입니다. 테두리 안의 지형과 건물은 바닥보다 32블록 높은 언덕과 나무까지 모두 제거됩니다.\n단차는 4단을 팔 때마다 벽을 안쪽으로 좁히는 폭입니다. 수직 벽은 0으로 하세요. 좁은 채굴장에서는 정한 깊이보다 먼저 바닥이 닫힐 수 있습니다.\n3. 전력을 공급하고 옆에 보관함을 놓은 뒤 채굴 시작을 누르세요. 각 축으로 16블록 이내에서 작업을 허용한 내 안드로이드가 모입니다. 기본값은 블록당 100 FE입니다. 캔 블록은 먼저 인접한 보관함에, 남으면 출력 칸에 들어갑니다. 둘 다 가득 차면 빈자리가 생길 때까지 기다립니다.\n4. 안드로이드는 파낼 층 아래에 임시 발판을 펼치고 위에서부터 한 층씩 깎아 냅니다. 지면보다 높거나 낮은 층에는 출입구에서 승강로를 타고 오갑니다. 4단마다 범위 안의 물과 용암을 빼고 가장자리를 조약돌로 막습니다. 발판은 작업이 끝나면 사라집니다. 보관함, 기계, 기반암, 보호된 블록은 남깁니다. 안드로이드에게 채굴 업그레이드를 장착하면 행운 같은 마법 부여가 적용됩니다.\n5. 작업 중에는 채굴장과 주변 청크를 불러온 상태로 유지하므로 자리를 떠나도 진행됩니다. 일시 정지, 취소, 완료 후에는 안드로이드가 채굴장을 떠난 뒤 청크를 해제합니다.\n6. 모듈은 최대 6개까지 장착합니다. 반중력 모듈을 장착하면 안드로이드가 발판 없이 떠서 4단씩 채굴합니다. 폐기 필터 모듈은 조약돌이나 흙 등을 보관하지 않고 버립니다. 손에 들고 우클릭하거나 스테이션 화면 오른쪽 탭을 누르면 설정이 열립니다. 버릴 아이템을 정하는 블랙리스트와 남길 아이템만 정하는 화이트리스트 중에서 고릅니다. 폐기 필터 모듈로 만드는 질량 펠릿 변환 모듈은 같은 방법으로 고른 아이템을 버리는 대신 질량 펠릿으로 바꿉니다. 펠릿 하나에 드는 질량은 압축기와 같고, 질량이 없는 아이템은 버립니다. 이 둘은 함께 장착할 수 없습니다. 광석 추출 모듈은 땅을 파지 않고 범위의 광석만 지표로 끌어올립니다. 광석 하나에 4배의 시간과 10배의 전력을 씁니다. 이 네 모듈은 노천 채굴 스테이션 전용입니다.\n7. 무선 급전 모듈이 있으면 안드로이드가 충전하러 돌아가지 않고 계속 일합니다. 없으면 충전량이 10퍼센트 아래로 떨어진 안드로이드는 충전하러 갔다가 50퍼센트가 되면 다시 불려 옵니다. 채굴 속도 강화 모듈은 하나당 작업을 50퍼센트 빠르게 하고 블록당 전력을 25퍼센트 늘립니다. 이 두 모듈은 건설 스테이션에도 장착할 수 있습니다. 건설에서는 무선 급전이 작업 중인 안드로이드를 충전하고, 속도 강화는 정리와 해체에 적용됩니다."
   },
   "guide.singulo.androids.open_pit.title": {
     "source": "Open-pit mining with androids",
@@ -11352,8 +11352,8 @@
     "translation": "경로와 측량 안경"
   },
   "guide.singulo.androids.standby_dock.body": {
-    "source": "Use an Android Standby Dock empty-handed to link the nearest of your own guards within 16 blocks that is not linked to another dock.\nA guard holding its post walks back to the dock whenever it is not fighting, working or going back to recharge or repair, and stands on it facing forward. Connect power to the dock to charge the guard at half the speed of an Assembly Station while it waits. It leaves at once when enemies come and returns when the fight is over. It ignores docks outside the guard range of its station.\nUse a linked dock to check on it; sneak-use to unlink. Placed in a decorated room, it doubles as a display stand.",
-    "translation": "안드로이드 대기 도크를 빈손으로 사용하면 근처(16블록)에 있는 자신의 호위 중 아직 어느 도크에도 연결되지 않은 가장 가까운 한 대와 연결합니다.\n자리를 지키는 호위는 싸우지 않고, 일이 없고, 충전이나 수리하러 돌아가지 않을 때 도크로 돌아와 받침 위에서 앞을 보고 섭니다. 도크에 전력을 연결하면 기다리는 동안 조립 스테이션의 절반 속도로 충전합니다. 적이 오면 곧바로 싸우러 나가고, 끝나면 다시 돌아옵니다. 스테이션의 경비 범위 밖에 있는 도크로는 돌아가지 않습니다.\n연결된 도크를 사용하면 상태를 알 수 있고, 웅크리고 사용하면 연결을 끊습니다. 꾸민 방 한가운데에 두면 전시대처럼 돋보입니다."
+    "source": "Use an Android Standby Dock empty-handed to link the nearest of your own androids within 16 blocks that is not linked to another dock.\nAn android holding its post walks back to the dock whenever it is not fighting, working or going back to recharge or repair, and stands on it facing forward. Connect power to the dock to charge the android at half the speed of an Assembly Station while it waits. It leaves at once when enemies come and returns when the fight is over. It ignores docks outside the guard range of its station.\nUse a linked dock to check on it; sneak-use to unlink. Placed in a decorated room, it doubles as a display stand.",
+    "translation": "안드로이드 대기 도크를 빈손으로 사용하면 근처(16블록)에 있는 자신의 안드로이드 중 아직 어느 도크에도 연결되지 않은 가장 가까운 한 대와 연결합니다.\n자리를 지키는 안드로이드는 싸우지 않고, 일이 없고, 충전이나 수리하러 돌아가지 않을 때 도크로 돌아와 받침 위에서 앞을 보고 섭니다. 도크에 전력을 연결하면 기다리는 동안 조립 스테이션의 절반 속도로 충전합니다. 적이 오면 곧바로 싸우러 나가고, 끝나면 다시 돌아옵니다. 스테이션의 경비 범위 밖에 있는 도크로는 돌아가지 않습니다.\n연결된 도크를 사용하면 상태를 알 수 있고, 웅크리고 사용하면 연결을 끊습니다. 꾸민 방 한가운데에 두면 전시대처럼 돋보입니다."
   },
   "guide.singulo.androids.standby_dock.title": {
     "source": "Standby dock",
@@ -16172,8 +16172,8 @@
     "translation": "%s와(과) 연결했습니다"
   },
   "message.singulo.standby_dock.none": {
-    "source": "None of your guard androids within %s blocks can be linked",
-    "translation": "근처(%s블록)에 연결할 수 있는 자신의 호위 안드로이드가 없습니다"
+    "source": "None of your androids within %s blocks can be linked",
+    "translation": "근처(%s블록)에 연결할 수 있는 자신의 안드로이드가 없습니다"
   },
   "message.singulo.standby_dock.unlinked": {
     "source": "Unlinked",
@@ -16392,8 +16392,8 @@
     "translation": "%s는 내장 함수의 이름이라 쓸 수 없습니다"
   },
   "program.singulo.error.cannot_attack": {
-    "source": "Cannot fight %s (guard androids, tamed pets and bosses)",
-    "translation": "%s와는 싸울 수 없습니다(호위 안드로이드, 길들인 동물, 보스)"
+    "source": "Cannot fight %s (player-owned androids, tamed pets and bosses)",
+    "translation": "%s와는 싸울 수 없습니다(플레이어의 안드로이드, 길들인 동물, 보스)"
   },
   "program.singulo.error.cannot_send": {
     "source": "Cannot send %s (numbers, text, booleans, None, places, mobs and lists of them)",
@@ -18364,16 +18364,16 @@
     "translation": "안드로이드 허리에 다는 앞치마."
   },
   "summary.singulo.android_armor_plate": {
-    "source": "Works as a guard android’s chestplate.",
-    "translation": "호위 안드로이드의 흉갑이 된다."
+    "source": "Works as an android’s chestplate.",
+    "translation": "안드로이드의 흉갑이 된다."
   },
   "summary.singulo.android_armor_plate_2": {
-    "source": "A stronger guard android chestplate that keeps its enchantments.",
-    "translation": "마법 부여를 이어받아 강화한 호위 안드로이드의 흉갑."
+    "source": "A stronger android chestplate that keeps its enchantments.",
+    "translation": "마법 부여를 이어받아 강화한 안드로이드의 흉갑."
   },
   "summary.singulo.android_armor_plate_3": {
-    "source": "The toughest guard android chestplate, reforged with collapsar.",
-    "translation": "콜랍사로 단조한, 가장 단단한 호위 안드로이드의 흉갑."
+    "source": "The toughest android chestplate, reforged with collapsar.",
+    "translation": "콜랍사로 단조한, 가장 단단한 안드로이드의 흉갑."
   },
   "summary.singulo.android_backpack_upgrade": {
     "source": "Adds 12 inventory slots to an android.",
@@ -18384,8 +18384,8 @@
     "translation": "안드로이드만 지나갈 수 없는 유리."
   },
   "summary.singulo.android_battery_upgrade": {
-    "source": "Raises a guard android’s charge.",
-    "translation": "호위 안드로이드의 충전량을 늘린다."
+    "source": "Raises an android’s charge.",
+    "translation": "안드로이드의 충전량을 늘린다."
   },
   "summary.singulo.android_beret": {
     "source": "A beret for an android.",
@@ -18540,8 +18540,8 @@
     "translation": "채찍형 안드로이드를 출력할 수 있는 설계."
   },
   "summary.singulo.android_mining_upgrade": {
-    "source": "Lets a guard android mine.",
-    "translation": "호위 안드로이드가 채굴할 수 있게 된다."
+    "source": "Lets an android mine.",
+    "translation": "안드로이드가 채굴할 수 있게 된다."
   },
   "summary.singulo.android_monocle": {
     "source": "A monocle for an android's right eye.",
@@ -18580,8 +18580,8 @@
     "translation": "안드로이드의 목에 두르는 머플러."
   },
   "summary.singulo.android_station": {
-    "source": "Prints guard androids from a memory, a kit and power.",
-    "translation": "메모리와 키트와 전력으로 호위 안드로이드를 인쇄한다."
+    "source": "Prints androids from a memory, a kit and power.",
+    "translation": "메모리와 키트와 전력으로 안드로이드를 인쇄한다."
   },
   "summary.singulo.android_straw_hat": {
     "source": "A straw hat for an android.",
@@ -18592,8 +18592,8 @@
     "translation": "옆의 상자 등을 작업용 재료 보관소로 만든다."
   },
   "summary.singulo.android_tank_upgrade": {
-    "source": "Gives a guard android two tanks for liquids and gases.",
-    "translation": "호위 안드로이드에게 액체나 기체를 나르는 탱크를 2개 단다."
+    "source": "Gives an android two tanks for liquids and gases.",
+    "translation": "안드로이드에게 액체나 기체를 나르는 탱크를 2개 단다."
   },
   "summary.singulo.android_teacup": {
     "source": "A teacup an idle android holds.",
@@ -18652,8 +18652,8 @@
     "translation": "전력으로 드론이나 나는 몹 같은 공중의 적만 쏜다."
   },
   "summary.singulo.antigravity_module": {
-    "source": "Guards mine the pit in flight, without scaffolds.",
-    "translation": "호위가 발판 없이 날아다니며 노천 채굴을 합니다."
+    "source": "Androids mine the pit in flight, without scaffolds.",
+    "translation": "안드로이드가 발판 없이 날아다니며 노천 채굴을 합니다."
   },
   "summary.singulo.archivist_halo": {
     "source": "The Last Archivist’s halo, still warm.",
@@ -18788,8 +18788,8 @@
     "translation": "범위 밖 2블록 이내에 놓아 모든 종류의 블록을 기록합니다."
   },
   "summary.singulo.construction_station": {
-    "source": "Android guards build machines or recreate saved structures.",
-    "translation": "호위 안드로이드가 기기를 조립하거나 저장한 건축물을 재현합니다."
+    "source": "Androids build machines or recreate saved structures.",
+    "translation": "안드로이드가 기기를 조립하거나 저장한 건축물을 재현합니다."
   },
   "summary.singulo.coolant_cartridge": {
     "source": "A portable canister of 100 mB of liquid nitrogen.",
@@ -19232,8 +19232,8 @@
     "translation": "전파 망원경 접시의 패널."
   },
   "summary.singulo.open_pit_station": {
-    "source": "Guards dig an open pit up to 80×80 blocks.",
-    "translation": "호위가 최대 80×80블록의 노천 채굴장을 팝니다."
+    "source": "Androids dig an open pit up to 80×80 blocks.",
+    "translation": "안드로이드가 최대 80×80블록의 노천 채굴장을 팝니다."
   },
   "summary.singulo.ore_extraction_module": {
     "source": "Extracts ores and leaves the terrain in place.",
@@ -19408,8 +19408,8 @@
     "translation": "많은 전력을 저장하는 초전도 축전 블록."
   },
   "summary.singulo.standby_dock": {
-    "source": "A pedestal where a guard android waits and recharges.",
-    "translation": "호위 안드로이드가 돌아와 충전하며 기다리는 받침."
+    "source": "A pedestal where an android waits and recharges.",
+    "translation": "안드로이드가 돌아와 충전하며 기다리는 받침."
   },
   "summary.singulo.status_lamp": {
     "source": "Shows an attached machine's status with color and blinking.",
@@ -19516,8 +19516,8 @@
     "translation": "공간의 요동이 굳은 먼지. 특이점 기술에 쓴다."
   },
   "summary.singulo.warden_breaker_module": {
-    "source": "A weapon module that lets a guard join boss fights.",
-    "translation": "호위를 보스전에 참여시키는 무장 모듈."
+    "source": "A weapon module that lets an android join boss fights.",
+    "translation": "안드로이드를 보스전에 참여시키는 무장 모듈."
   },
   "summary.singulo.welded_hatch": {
     "source": "A welded steel lid over the laboratory shaft.",
@@ -19532,8 +19532,8 @@
     "translation": "우클릭으로 열리고 스스로 닫히는 흰 미닫이문."
   },
   "summary.singulo.wireless_power_module": {
-    "source": "Charges working guards wirelessly.",
-    "translation": "작업 중인 호위를 무선으로 충전합니다."
+    "source": "Charges working androids wirelessly.",
+    "translation": "작업 중인 안드로이드를 무선으로 충전합니다."
   },
   "summary.singulo.work_location_card": {
     "source": "Records a block position and links work consoles with ports.",
@@ -19592,16 +19592,16 @@
     "translation": "안드로이드 허리에 답니다(장식 페이지)"
   },
   "tooltip.singulo.android_armor_plate": {
-    "source": "Chestplate for a guard android (+8 armor, +2 toughness)",
-    "translation": "호위 안드로이드의 흉갑(방어 +8, 방어 강도 +2)"
+    "source": "Chestplate for an android (+8 armor, +2 toughness)",
+    "translation": "안드로이드의 흉갑(방어 +8, 방어 강도 +2)"
   },
   "tooltip.singulo.android_armor_plate_2": {
-    "source": "Chestplate for a guard android (+10 armor, +4 toughness, +0.1 knockback resistance)",
-    "translation": "호위 안드로이드의 흉갑(방어 +10, 방어 강도 +4, 밀치기 저항 +0.1)"
+    "source": "Chestplate for an android (+10 armor, +4 toughness, +0.1 knockback resistance)",
+    "translation": "안드로이드의 흉갑(방어 +10, 방어 강도 +4, 밀치기 저항 +0.1)"
   },
   "tooltip.singulo.android_armor_plate_3": {
-    "source": "Chestplate for a guard android (+12 armor, +6 toughness, +0.25 knockback resistance)",
-    "translation": "호위 안드로이드의 흉갑(방어 +12, 방어 강도 +6, 밀치기 저항 +0.25)"
+    "source": "Chestplate for an android (+12 armor, +6 toughness, +0.25 knockback resistance)",
+    "translation": "안드로이드의 흉갑(방어 +12, 방어 강도 +6, 밀치기 저항 +0.25)"
   },
   "tooltip.singulo.android_charger.charges": {
     "source": "Full android charges: %s",
@@ -19644,8 +19644,8 @@
     "translation": "무장 모듈: 모든 기술 피해 +30%%(검 마법 부여 적용)"
   },
   "tooltip.singulo.android_weapon_module.slot": {
-    "source": "Fits a guard android's weapon module slot (one at a time)",
-    "translation": "호위 안드로이드의 무장 모듈 칸에 하나씩 장착"
+    "source": "Fits an android's weapon module slot (one at a time)",
+    "translation": "안드로이드의 무장 모듈 칸에 하나씩 장착"
   },
   "tooltip.singulo.android_weapon_module_2": {
     "source": "Weapon module: all moves +60%% damage (sword enchantments apply)",
@@ -19656,8 +19656,8 @@
     "translation": "무장 모듈: 모든 기술 피해 +100%%(검 마법 부여 적용)"
   },
   "tooltip.singulo.antigravity_module": {
-    "source": "Guards dig four layers at a time in flight, without scaffolds",
-    "translation": "호위가 발판 없이 떠서 네 층씩 채굴합니다"
+    "source": "Androids dig four layers at a time in flight, without scaffolds",
+    "translation": "안드로이드가 발판 없이 떠서 네 층씩 채굴합니다"
   },
   "tooltip.singulo.area_card.area": {
     "source": "Area: %s, %s, %s to %s, %s, %s",
@@ -20184,8 +20184,8 @@
     "translation": "무장 모듈: 보스와 싸우게 되며, 보스에게 주는 피해 ×1.8"
   },
   "tooltip.singulo.wireless_power_module": {
-    "source": "Keeps the assigned guards charged from the station",
-    "translation": "담당 호위를 스테이션의 전력으로 계속 충전합니다"
+    "source": "Keeps the assigned androids charged from the station",
+    "translation": "담당 안드로이드를 스테이션의 전력으로 계속 충전합니다"
   },
   "tooltip.singulo.work_location.block": {
     "source": "%s at %s, %s, %s",

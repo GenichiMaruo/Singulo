@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * 露天採掘。ふつうは入口から昇降路で作業階へ渡り、足場と地山の上を歩いて掘る。反重力モジュールがあれば、掘る場所の上まで飛ぶ。
  * 採掘場の壁は登れないので、担当を終えるときも、充電や修理に戻るときも、先にステーション裏の入口まで出る。
- * 足場が壊されるなどして歩いて戻れない護衛だけは、入口まで飛ばして助ける。
+ * 足場が壊されるなどして歩いて戻れないアンドロイドだけは、入口まで飛ばして助ける。
  */
 final class AndroidMiningGoal extends Goal {
     /** 1ブロック掘るごとの充電。作業指令台の採掘（6）より軽く、満タンから900ブロックほど続く。 */
@@ -28,7 +28,7 @@ final class AndroidMiningGoal extends Goal {
     /** 充電がこの割合を下回ったら、外へ出て充電に戻る。出るまでの自己修理などの分を残す。 */
     private static final float LOW_CHARGE = 0.1F;
     private static final int REST = 600, IDLE_HOVER = 30, STALL_LIMIT = 40, TRAVEL_LIMIT = 600, LEAVE_LIMIT = 2000;
-    /** 歩いている護衛が、この間ほとんど動けなければ別の道を取る。 */
+    /** 歩いているアンドロイドが、この間ほとんど動けなければ別の道を取る。 */
     private static final int WALK_STALL = 80;
     private static final double SPEED = 0.45, DESCENT = 0.32, LIFT = 0.5, STEP_OFF = 0.22;
     /** 鉱石の抜き取りで、区画の真ん中からこの距離まで近づけば届く。 */
@@ -126,7 +126,7 @@ final class AndroidMiningGoal extends Goal {
         return ride != null;
     }
 
-    /** 採掘場を歩く護衛が入ってはいけないマスか。 */
+    /** 採掘場を歩くアンドロイドが入ってはいけないマスか。 */
     boolean offSite(int x, int y, int z) {
         if (confined == null || !(android.level() instanceof ServerLevel level)) return false;
         if (confined.lift() != null && !inside) return !confined.walkway(x, z);
@@ -210,7 +210,7 @@ final class AndroidMiningGoal extends Goal {
             android.setDeltaMovement(motion);
             return Vec3.ZERO;
         }
-        // 足場から落ちた護衛も、ゆっくり降ろす。
+        // 足場から落ちたアンドロイドも、ゆっくり降ろす。
         if (station != null && !android.onGround() && android.fallDistance > 1.5F) braking = true;
         if (!braking) return input;
         if (android.onGround() || android.isPassenger() || android.isInWater()

@@ -32,7 +32,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** 護衛が実際に足場を歩き、または飛んで掘る。天井のバリアを地形と数えないよう、空を開けておく。地面は y=0〜5 の石、採掘場は x=4〜11・z=4〜11。 */
+/** アンドロイドが実際に足場を歩き、または飛んで掘る。天井のバリアを地形と数えないよう、空を開けておく。地面は y=0〜5 の石、採掘場は x=4〜11・z=4〜11。 */
 @GameTestHolder("singulo")
 @PrefixGameTestTemplate(false)
 public final class OpenPitGameTests {
@@ -45,7 +45,7 @@ public final class OpenPitGameTests {
                     && a.onGround() && a.getY() >= be.plan().gate.getY() - 0.1);
         }
 
-        /** 掘り終えて、護衛も足場も残っていないか。 */
+        /** 掘り終えて、アンドロイドも足場も残っていないか。 */
         boolean finished() {
             return be.status() == Status.FINISHED && released() && be.scaffolds() == 0;
         }
@@ -70,7 +70,7 @@ public final class OpenPitGameTests {
         for (int i = 0; i < guards; i++) {
             var worker = guard(h, owner, new BlockPos(1 + 3 * i, 6, 0));
             AndroidStationBlockEntity dock = h.getBlockEntity(new BlockPos(1 + 3 * i, 6, 0));
-            dock.energy().receiveEnergy(Integer.MAX_VALUE, false);   // 手が空いた護衛はドックで充電し直す
+            dock.energy().receiveEnergy(Integer.MAX_VALUE, false);   // 手が空いたアンドロイドはドックで充電し直す
             worker.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1 + 3 * i, 6, 1))), 0, 0);
             crew.add(worker);
         }
@@ -90,7 +90,7 @@ public final class OpenPitGameTests {
         });
     }
 
-    /** 足場で掘る間、護衛が昇降路のほかで浮いたり、床から落ちたりしないかを毎 tick 見る。 */
+    /** 足場で掘る間、アンドロイドが昇降路のほかで浮いたり、床から落ちたりしないかを毎 tick 見る。 */
     private static void stayOnFoot(GameTestHelper h, Site site) {
         h.onEachTick(() -> {
             if (site.be.flight()) return;
@@ -521,7 +521,7 @@ public final class OpenPitGameTests {
         }).thenSucceed();
     }
 
-    /** 護衛の採掘アップグレードに付けたエンチャントを、全員に積む。 */
+    /** アンドロイドの採掘アップグレードに付けたエンチャントを、全員に積む。 */
     private static void enchant(GameTestHelper h, Site site, net.minecraft.resources.ResourceKey<net.minecraft.world.item.enchantment.Enchantment> key, int level) {
         var holder = h.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(key);
         for (var guard : site.crew) {

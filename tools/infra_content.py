@@ -6,7 +6,7 @@ ID・レシピ・説明・画面の文言・ハンドブックのページ。立
 IDS = {
     # 置いた面の向きへ光の昇降路を伸ばし、プレイヤー・アンドロイド・アイテムを運ぶ（gravity/GravityLiftBlock.java）
     '重力リフト': ('gravity_lift', 'Gravity Lift', 'machine'),
-    # 紐づけた護衛アンドロイドが、手の空いたときに戻って充電しながら待つ台（android/StandbyDockBlock.java）
+    # 紐づけたアンドロイドが、手の空いたときに戻って充電しながら待つ台（android/StandbyDockBlock.java）
     'アンドロイド待機ドック': ('standby_dock', 'Android Standby Dock', 'machine'),
     # 付けた先の装置の様子を色と明滅で示す壁掛け表示灯（monitor/StatusLampBlock.java）
     '状態表示灯': ('status_lamp', 'Status Lamp', 'lab'),
@@ -24,7 +24,7 @@ def recipes(R, shaped):
       cat='machine', note='置いた面の向きへ光の昇降路を伸ばし、中のプレイヤー・アンドロイド・アイテムを運ぶ')
     # アンドロイド待機ドック: 上にアンドロイドが立つホワイトパネルの台、まん中に充電の超伝導コイル2つと基礎回路、下は鋼板の台
     R('アンドロイド待機ドック', 2, '作業台', {'ホワイトパネル': 3, '超伝導コイル': 2, '基礎回路': 1, '鋼板': 3},
-      cat='machine', note='紐づけた護衛アンドロイドが、手の空いたときに戻って充電しながら待つ')
+      cat='machine', note='紐づけたアンドロイドが、手の空いたときに戻って充電しながら待つ')
     # 状態表示灯: 上に光のドームのガラス、左右に信号のレッドストーン、まん中に基礎回路、下に鋼板の台
     R('状態表示灯', 1, '作業台', {'ガラス': 1, 'レッドストーン': 2, '基礎回路': 1, '鋼板': 1}, out=2,
       cat='part', note='付けた先の装置の様子を色と明滅で示し、コンパレーターへ状態を出す')
@@ -56,12 +56,12 @@ DESC = {
 }
 
 DESC['アンドロイド待機ドック'] = (
-    '素手で使うと、近く（16ブロック）にいる自分の護衛アンドロイドのうち、まだどのドックにも紐づいていない、いちばん近い1体と紐づける。'
-    '持ち場で待つ護衛は、戦っていない・仕事がない・充電や修理に戻っていないときにドックへ戻り、台の上で前を向いて立って待つ。'
+    '素手で使うと、近く（16ブロック）にいる自分のアンドロイドのうち、まだどのドックにも紐づいていない、いちばん近い1体と紐づける。'
+    '持ち場で待つアンドロイドは、戦っていない・仕事がない・充電や修理に戻っていないときにドックへ戻り、台の上で前を向いて立って待つ。'
     'ドックに電力があれば、組立ステーションの半分の速さで充電する。敵が来ればすぐに戦いに出る。持ち場（ステーション）の守る範囲の外のドックへは戻らない。'
     '紐づいていれば、使うと様子を知らせ、スニークして使うと紐づけを外す。壊しても外れる。',
-    'Use it empty-handed to link the nearest of your own guard androids within 16 blocks that is not linked to another dock. '
-    'A guard holding its post returns to the dock whenever it is not fighting, working or going back to recharge or repair, and '
+    'Use it empty-handed to link the nearest of your own androids within 16 blocks that is not linked to another dock. '
+    'An android holding its post returns to the dock whenever it is not fighting, working or going back to recharge or repair, and '
     'stands on the dock facing forward. With power, the dock charges it at half the speed of an Assembly Station. It leaves at '
     'once when enemies come, and ignores docks outside the guard range of its station. Use a linked dock to check on it; '
     'sneak-use to unlink. Breaking the dock also unlinks it.')
@@ -91,7 +91,7 @@ DESC['ホログラム看板'] = (
 
 SUMMARY = {
     '重力リフト': ('光の昇降路で、人・アンドロイド・アイテムを運ぶ。', 'Carries players, androids and items along a light shaft.'),
-    'アンドロイド待機ドック': ('護衛アンドロイドが戻って、充電しながら待つ台。', 'A pedestal where a guard android waits and recharges.'),
+    'アンドロイド待機ドック': ('アンドロイドが戻って、充電しながら待つ台。', 'A pedestal where an android waits and recharges.'),
     '状態表示灯': ('付けた先の装置の状態を色と明滅で示す表示灯。', 'Shows an attached machine\'s status with color and blinking.'),
     'ホログラム看板': ('短い名前と装置の様子を空間表示する看板。', 'Projects a short label and attached machine status in midair.'),
 }
@@ -123,8 +123,8 @@ UI = {
     # アンドロイド待機ドック（android/StandbyDockBlock.java）
     'message.singulo.standby_dock.linked': ('%s と紐づけた', 'Linked with %s'),
     'message.singulo.standby_dock.unlinked': ('紐づけを外した', 'Unlinked'),
-    'message.singulo.standby_dock.none': ('近く（%s ブロック）に、紐づけられる自分の護衛アンドロイドがいない',
-                                        'None of your guard androids within %s blocks can be linked'),
+    'message.singulo.standby_dock.none': ('近く（%s ブロック）に、紐づけられる自分のアンドロイドがいない',
+                                        'None of your androids within %s blocks can be linked'),
     'message.singulo.standby_dock.docked': ('%s がドックで待機している', '%s is waiting on the dock'),
     'message.singulo.standby_dock.away': ('%s と紐づいている（今はドックにいない）', 'Linked with %s (not on the dock now)'),
     'message.singulo.standby_dock.far': ('紐づけたアンドロイド（近くにいない）', 'the linked android (not nearby)'),
@@ -171,16 +171,16 @@ LIFT_PAGE = (
 # ハンドブックの「アンドロイド」の章に足すページ
 DOCK_PAGE = (
     'standby_dock', '待機ドック',
-    'アンドロイド待機ドックを素手で使うと、近く（16ブロック）にいる自分の護衛のうち、まだどのドックにも紐づいていない、いちばん近い1体と紐づけます。\n'
-    '持ち場で待つ護衛は、戦っていない・仕事がない・充電や修理に戻っていないとき、ドックへ戻って台の上で前を向いて立ちます。'
+    'アンドロイド待機ドックを素手で使うと、近く（16ブロック）にいる自分のアンドロイドのうち、まだどのドックにも紐づいていない、いちばん近い1体と紐づけます。\n'
+    '持ち場で待つアンドロイドは、戦っていない・仕事がない・充電や修理に戻っていないとき、ドックへ戻って台の上で前を向いて立ちます。'
     'ドックに電力をつなぐと、待っているあいだ組立ステーションの半分の速さで充電します。敵が来ればすぐに戦いに出て、終わればまた戻ります。'
     'ステーションの守る範囲の外のドックへは戻りません。\n'
     '紐づいたドックを使うと様子がわかり、スニークして使うと紐づけを外します。飾った部屋の真ん中に置けば、展示台のように映えます。',
     'Standby dock',
-    'Use an Android Standby Dock empty-handed to link the nearest of your own guards within 16 blocks that is not linked to another '
+    'Use an Android Standby Dock empty-handed to link the nearest of your own androids within 16 blocks that is not linked to another '
     'dock.\n'
-    'A guard holding its post walks back to the dock whenever it is not fighting, working or going back to recharge or repair, and '
-    'stands on it facing forward. Connect power to the dock to charge the guard at half the speed of an Assembly Station while it '
+    'An android holding its post walks back to the dock whenever it is not fighting, working or going back to recharge or repair, and '
+    'stands on it facing forward. Connect power to the dock to charge the android at half the speed of an Assembly Station while it '
     'waits. It leaves at once when enemies come and returns when the fight is over. It ignores docks outside the guard range of '
     'its station.\n'
     'Use a linked dock to check on it; sneak-use to unlink. Placed in a decorated room, it doubles as a display stand.',
