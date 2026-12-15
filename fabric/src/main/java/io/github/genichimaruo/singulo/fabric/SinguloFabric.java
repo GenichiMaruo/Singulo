@@ -46,6 +46,14 @@ public final class SinguloFabric implements ModInitializer {
             BuiltInRegistries.BLOCK_ENTITY_TYPE, id(GENERATOR_ID),
             FabricBlockEntityTypeBuilder.create(ThermoelectricGenerator::new, GENERATOR).build());
 
+    public static final Block FUEL_CELL = Registry.register(BuiltInRegistries.BLOCK, id("hydrogen_fuel_cell"),
+            new HydrogenFuelCellBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
+                    .strength(3.5F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.METAL)
+                    .lightLevel(state -> state.getValue(HydrogenFuelCellBlock.LIT) ? 7 : 0)));
+    public static final BlockEntityType<HydrogenFuelCell> FUEL_CELL_ENTITY = Registry.register(
+            BuiltInRegistries.BLOCK_ENTITY_TYPE, id("hydrogen_fuel_cell"),
+            FabricBlockEntityTypeBuilder.create(HydrogenFuelCell::new, FUEL_CELL).build());
+
     public static final MenuType<ThermoelectricGeneratorMenu> THERMOELECTRIC_MENU = Registry.register(
             BuiltInRegistries.MENU, id(GENERATOR_ID),
             new ExtendedScreenHandlerType<>(ThermoelectricGeneratorMenu::client, BlockPos.STREAM_CODEC));
@@ -154,7 +162,7 @@ public final class SinguloFabric implements ModInitializer {
         List<Item> items = new ArrayList<>();
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_cell"), new BlockItem(SMES_CELL, new Item.Properties())));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_module"), new BlockItem(SMES_MODULE, new Item.Properties())));
-        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, COMPRESSED_BLOCK_1, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
+        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, FUEL_CELL, COMPRESSED_BLOCK_1, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
                 FLUID_PIPE, VACUUM_JACKETED_PIPE, SUPERFLUID_CONDUIT, HORIZON_DUCT, FLUID_PUMP)) {
             var key = BuiltInRegistries.BLOCK.getKey(block);
             items.add(Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties())));
@@ -174,6 +182,8 @@ public final class SinguloFabric implements ModInitializer {
         ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ThermalData.INSTANCE);
         ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(MassValues.INSTANCE);
         EnergyStorage.SIDED.registerForBlockEntity((generator, side) -> generator.energy(), GENERATOR_ENTITY);
+        EnergyStorage.SIDED.registerForBlockEntity((cell, side) -> cell.energy(), FUEL_CELL_ENTITY);
+        FluidStorage.SIDED.registerForBlockEntity((cell, side) -> side == null ? null : cell.fluids(), FUEL_CELL_ENTITY);
         EnergyStorage.SIDED.registerForBlockEntity(SmesStorage::port, SMES_CELL_ENTITY);
         EnergyStorage.SIDED.registerForBlockEntity(SmesStorage.Module::port, SMES_MODULE_ENTITY);
         ItemStorage.SIDED.registerForBlockEntity((smes, side) -> side == null ? null : InventoryStorage.of(smes.chargeSlots(), side),

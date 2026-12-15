@@ -30,6 +30,8 @@ expected = {
     "kilnautomationandmenuprotectoutput",
     "kilnresumesinsavedworld",
     "electrolyzerfeedsoxygensteelthroughpipe",
+    "electrolysisfeedsfuelcellandcable",
+    "fuelcellpreservesfractionandstandbyacrossrestart",
     "electrolyzerblocksatomicallyandresumesgasproductionafterrestart",
     "compressorloadsonlyoriginalstageonerecipes",
     "compressormassmodeconsumesonlyrecognizedmassandpaysexactcost",

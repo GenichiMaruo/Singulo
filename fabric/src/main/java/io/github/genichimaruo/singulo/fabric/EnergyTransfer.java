@@ -1,5 +1,8 @@
 package io.github.genichimaruo.singulo.fabric;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
 import team.reborn.energy.api.EnergyStorage;
 import team.reborn.energy.api.EnergyStorageUtil;
 
@@ -13,4 +16,25 @@ final class EnergyTransfer {
         // rolls back that probe, then commits the agreed amount on both sides.
         return EnergyStorageUtil.move(source, destination, limit, null);
     }
+
+    static void pushToNeighbors(Level level, BlockPos pos, EnergyStorage energy, long perFace) {
+        java.util.List<EnergyStorage> pumps = null;
+        for (Direction face : Direction.values()) {
+            if (energy.getAmount() <= 0) return;
+            BlockPos neighbor = pos.relative(face);
+            if (!level.isLoaded(neighbor)) continue;
+            var target = EnergyStorage.SIDED.find(level, neighbor, face.getOpposite());
+            if (target instanceof FluidPump.PowerInput) {
+                if (pumps == null) pumps = new java.util.ArrayList<>();
+                pumps.add(target);
+            } else {
+                move(energy, target, perFace);
+            }
+        }
+        if (pumps != null) for (EnergyStorage pump : pumps) {
+            if (energy.getAmount() <= 0) break;
+            move(energy, pump, perFace);
+        }
+    }
+
 }

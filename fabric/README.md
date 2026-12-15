@@ -13,7 +13,7 @@ world.** The NeoForge project at the repository root is unchanged.
 - 20,000 FE buffer, persisted charge and fractional generation, and transactional
   energy output through Team Reborn Energy (bundled). Right-click for its original
   screen with temperatures, generation rate and the charge gauge.
-- Upstream models, textures and five languages. Sixty-two original data-pack recipes
+- Upstream models, textures and five languages. Sixty-three original data-pack recipes
   span crafting, furnace smelting and kiln/compressor/Peltier/electrolyzer processing. Ceramic
   can be made with quartz or flint, and bone meal or limestone powder as
   flux. Recipes use common item tags.
@@ -35,6 +35,10 @@ world.** The NeoForge project at the repository root is unchanged.
   Connect a fluid pipe to feed oxygen into the kiln. Unused hydrogen stays in
   its output tank. If either tank fills up, the recipe pauses without spending
   water or power.
+- The hydrogen fuel cell takes both gases from fluid pipes and sends power
+  to cables. At default balance it returns 60% of the energy used to
+  produce the hydrogen, up to 240 FE/t. Right-click with an empty hand
+  for gas levels and power status.
 - The Peltier cooler freezes one bucket of water into one ice block in 200
   ticks at 60 FE/t. Fill the eight-bucket tank by right-clicking with a water
   bucket or via the Fabric fluid input port. Water is used only when ice

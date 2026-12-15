@@ -49,7 +49,7 @@ public final class ThermoelectricGenerator extends BlockEntity implements Extend
             generator.generate();
             generator.melt(level);
         }
-        generator.push(level, pos);
+        EnergyTransfer.pushToNeighbors(level, pos, generator.energy, PUSH_PER_FACE);
         boolean active = generator.rate > 0;
         if (state.getValue(ThermoelectricBlock.LIT) != active) {
             level.setBlock(pos, state.setValue(ThermoelectricBlock.LIT, active), Block.UPDATE_ALL);
@@ -114,26 +114,6 @@ public final class ThermoelectricGenerator extends BlockEntity implements Extend
             level.setBlock(coldPos, next.defaultBlockState(), Block.UPDATE_ALL);
         }
         scan(level, worldPosition);
-    }
-
-    private void push(Level level, BlockPos pos) {
-        java.util.List<EnergyStorage> pumps = null;
-        for (Direction face : Direction.values()) {
-            if (energy.amount <= 0) return;
-            BlockPos neighbor = pos.relative(face);
-            if (!level.isLoaded(neighbor)) continue;
-            var target = EnergyStorage.SIDED.find(level, neighbor, face.getOpposite());
-            if (target instanceof FluidPump.PowerInput) {
-                if (pumps == null) pumps = new java.util.ArrayList<>();
-                pumps.add(target);
-            } else {
-                EnergyTransfer.move(energy, target, PUSH_PER_FACE);
-            }
-        }
-        if (pumps != null) for (EnergyStorage pump : pumps) {
-            if (energy.amount <= 0) break;
-            EnergyTransfer.move(energy, pump, PUSH_PER_FACE);
-        }
     }
 
     SyncedInts syncData() {
