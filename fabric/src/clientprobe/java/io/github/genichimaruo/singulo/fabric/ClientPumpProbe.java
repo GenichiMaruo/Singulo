@@ -39,7 +39,7 @@ public final class ClientPumpProbe {
     private static final Direction EAST = Direction.EAST;
     private enum Stage {
         TITLE, JOIN, PLACING, MENU, CLOSED, BLOCKING, REENABLED, DELIVERY, CLOSE_AGAIN,
-        PERSISTING, REJOIN, REOPEN_MENU, FINISH
+        PERSISTING, LEAVING, REJOIN, REOPEN_MENU, FINISH
     }
     private static final int DELIVERY_TICKS = 8;
     private CompletableFuture<Void> delivery;
@@ -87,7 +87,7 @@ public final class ClientPumpProbe {
     }
 
     public void tick(Minecraft client) {
-        if (++stageAge > 1200) throw new IllegalStateException("Pump probe timed out at " + stage);
+        if (stage != Stage.LEAVING && ++stageAge > 1200) throw new IllegalStateException("Pump probe timed out at " + stage);
         FluidPumpScreen screen = client.screen instanceof FluidPumpScreen pump ? pump : null;
         switch (stage) {
             case TITLE -> {
@@ -167,10 +167,10 @@ public final class ClientPumpProbe {
             }
             case PERSISTING -> {
                 if (!done()) return;
-                client.player.closeContainer();
-                client.disconnect(new TitleScreen());
+                leave(client);
                 advance(Stage.REJOIN);
             }
+            case LEAVING -> { /* Vanilla shutdown can render additional frames. */ }
             case REJOIN -> {
                 if (client.level == null) {
                     if (stageAge == 20) client.createWorldOpenFlows().openWorld(WORLD,
@@ -189,11 +189,20 @@ public final class ClientPumpProbe {
                 if (!readable(client, REOPENED)) return;
                 LoggerFactory.getLogger(ClientPumpProbe.class).info(
                         "SINGULO_FABRIC_CLIENT_PUMP_OK mouse packet, 1000 mB/t, 105 FE/t, same-world reopen");
-                client.player.closeContainer();
-                client.disconnect(new TitleScreen());
+                leave(client);
                 client.stop();
             }
         }
+    }
+
+    private void leave(Minecraft client) {
+        advance(Stage.LEAVING);
+        client.player.closeContainer();
+        // Match the singleplayer Save and Quit path: request the connection to stop before waiting.
+        client.level.disconnect();
+        client.disconnect(new net.minecraft.client.gui.screens.GenericMessageScreen(
+                net.minecraft.network.chat.Component.translatable("menu.savingLevel")));
+        client.setScreen(new TitleScreen());
     }
 
     private static void checkSavedState(ServerLevel world) {
