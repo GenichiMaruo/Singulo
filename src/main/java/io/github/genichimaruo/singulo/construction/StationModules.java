@@ -5,8 +5,10 @@ import io.github.genichimaruo.singulo.construction.StationModuleItem.Kind;
 import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
@@ -38,7 +40,17 @@ public final class StationModules extends ItemStackHandler {
     }
 
     SlotItemHandler slot(int index, int x, int y) {
-        return new SlotItemHandler(this, index, x + index % COLUMNS * 18, y + index / COLUMNS * 18);
+        return slot(index, x, y, () -> false);
+    }
+
+    /** locked の間は、積んだモジュールを外すことも入れ替えることもできない。空いた枠には足せる。 */
+    SlotItemHandler slot(int index, int x, int y, BooleanSupplier locked) {
+        return new SlotItemHandler(this, index, x + index % COLUMNS * 18, y + index / COLUMNS * 18) {
+            @Override
+            public boolean mayPickup(Player player) {
+                return !locked.getAsBoolean() && super.mayPickup(player);
+            }
+        };
     }
 
     /** 積んだままのモジュールの設定を書き換えた。 */

@@ -10,6 +10,7 @@ import io.github.genichimaruo.singulo.machine.GuiFrame;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -240,6 +241,15 @@ public class OpenPitScreen extends FramedScreen<OpenPitMenu> {
     protected List<Component> statusTooltip() {
         var lines = details();
         return lines.subList(1, lines.size());
+    }
+
+    @Override
+    protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
+        var lines = super.getTooltipFromContainerItem(stack);
+        if (!menu.modulesLocked() || hoveredSlot == null || hoveredSlot.index < menu.firstModule()) return lines;
+        var all = new ArrayList<>(lines);
+        all.add(label("modules_locked").copy().withStyle(ChatFormatting.GRAY));
+        return all;
     }
 
     private static String tenths(int value) {

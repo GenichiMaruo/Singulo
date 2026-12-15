@@ -47,7 +47,7 @@ public class OpenPitMenu extends BlockEntityMenu {
         for (int i = 0; i < 27; i++) addSlot(new Slot(inv, i + 9, x + i % 9 * 18, GuiFrame.inventoryY(HEIGHT) + i / 9 * 18));
         for (int i = 0; i < 9; i++) addSlot(new Slot(inv, i, x + i * 18, GuiFrame.hotbarY(HEIGHT)));
         for (int i = 0; i < StationModules.SLOTS; i++) {
-            addSlot(modules.slot(i, ConstructionMenu.MODULES_X, ConstructionMenu.GRID_Y));
+            addSlot(modules.slot(i, ConstructionMenu.MODULES_X, ConstructionMenu.GRID_Y, this::modulesLocked));
         }
     }
 
@@ -58,6 +58,10 @@ public class OpenPitMenu extends BlockEntityMenu {
     public int value(int i) { return data.getInt(i); }
     public BlockPos station() { return pos; }
     public int firstModule() { return PLAYER_END; }
+    /** 作業中は、積んだモジュールを外せない。一時停止か中止をすれば外せる。 */
+    public boolean modulesLocked() {
+        return value(RUNNING) != 0 && value(STATUS) != OpenPitStationBlockEntity.Status.PAUSED.ordinal();
+    }
 
     public OpenPitPlan.Settings settings() {
         return new OpenPitPlan.Settings(value(WIDTH_SETTING), value(LENGTH_SETTING), value(DEPTH_SETTING), value(STEP_SETTING), value(OFFSET_SETTING));

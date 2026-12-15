@@ -22,6 +22,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -590,7 +591,9 @@ public final class OpenPitGameTests {
                         && site.crew.stream().anyMatch(RuinAndroid::floating), site.state()))
                 .thenExecute(() -> {
                     if (obstructed) h.setBlock(new BlockPos(6, 5, 10), Blocks.DIRT);
+                    h.assertTrue(be.pause(), "Could not pause");
                     be.modules().setStackInSlot(3, ItemStack.EMPTY);
+                    h.assertTrue(be.resume(), "Could not resume");   // まだ穴の中にいるうちに再開する
                 })
                 .thenWaitUntil(() -> h.assertTrue(!be.flight() && site.finished(), site.state()))
                 .thenExecute(() -> {
@@ -956,6 +959,41 @@ public final class OpenPitGameTests {
             h.assertTrue(up < 2 ? !started && be.status() == Status.TOO_LOW : started, "Wrong result " + be.status() + " " + up + " above the limit");
             h.assertTrue(up == 2 || be.configure(new Settings(8, 8, 1, 0, 0)) && be.status() == Status.IDLE, "Kept the warning after a change");
         }
+        h.succeed();
+    }
+
+    /** 作業中はモジュールを足せるが、どの操作でも外せない。一時停止か中止をすれば外せる。 */
+    @GameTest(template = "huge")
+    public static void modulesStayInstalledUntilWorkIsPausedOrCanceled(GameTestHelper h) {
+        var player = TestScope.player(h);
+        var inventory = player.getInventory();
+        var pos = new BlockPos(7, 1, 3);
+        h.setBlock(pos, SinguloBlocks.OPEN_PIT_STATION.get());
+        OpenPitStationBlockEntity be = h.getBlockEntity(pos);
+        be.setOwner(player.getUUID());
+        player.setPos(Vec3.atBottomCenterOf(h.absolutePos(pos.north())));
+        be.modules().setStackInSlot(0, module(Kind.ANTIGRAVITY));
+        inventory.setItem(0, module(Kind.MINING_SPEED));
+        var menu = (OpenPitMenu) be.createMenu(1, inventory, player);
+        int slot = menu.firstModule();
+        h.assertTrue(!menu.modulesLocked() && menu.clickMenuButton(player, OpenPitMenu.START) && menu.modulesLocked(), "Did not lock on start");
+        menu.clicked(slot, 0, ClickType.PICKUP, player);
+        menu.clicked(slot, 1, ClickType.PICKUP, player);
+        menu.clicked(slot, 0, ClickType.QUICK_MOVE, player);
+        menu.clicked(slot, 0, ClickType.SWAP, player);
+        menu.clicked(slot, 1, ClickType.THROW, player);
+        h.assertTrue(be.modules().antigravity() && menu.getCarried().isEmpty() && inventory.getItem(0).is(SinguloItems.MINING_SPEED_MODULE.get()),
+                "Took a module out while working");
+        menu.clicked(slot + 1, 0, ClickType.SWAP, player);
+        h.assertTrue(be.modules().count(Kind.MINING_SPEED) == 1 && inventory.getItem(0).isEmpty(), "Could not add a module while working");
+        h.assertTrue(menu.clickMenuButton(player, OpenPitMenu.PAUSE) && !menu.modulesLocked(), "Stayed locked after a pause");
+        menu.clicked(slot, 0, ClickType.PICKUP, player);
+        h.assertTrue(!be.modules().antigravity() && menu.getCarried().is(SinguloItems.ANTIGRAVITY_MODULE.get()), "Could not take a module out while paused");
+        menu.clicked(slot, 0, ClickType.PICKUP, player);
+        h.assertTrue(menu.clickMenuButton(player, OpenPitMenu.RESUME) && menu.modulesLocked() && be.modules().antigravity(), "Did not lock on resume");
+        h.assertTrue(menu.clickMenuButton(player, OpenPitMenu.CANCEL) && !menu.modulesLocked(), "Stayed locked after a cancel");
+        menu.clicked(slot, 0, ClickType.QUICK_MOVE, player);
+        h.assertTrue(!be.modules().antigravity() && inventory.countItem(SinguloItems.ANTIGRAVITY_MODULE.get()) == 1, "Could not take a module out after a cancel");
         h.succeed();
     }
 
