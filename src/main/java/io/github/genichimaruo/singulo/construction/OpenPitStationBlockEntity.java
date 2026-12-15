@@ -40,6 +40,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Clearable;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.decoration.BlockAttachedEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -57,6 +58,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -871,9 +873,35 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     }
 
     private static boolean minable(ServerLevel server, BlockPos pos, BlockState state) {
-        return server.getWorldBorder().isWithinBounds(pos) && state.getDestroySpeed(server, pos) >= 0 && !state.hasBlockEntity()
-                && server.getBlockEntity(pos) == null && !Blueprints.isPartBlock(state.getBlock())
+        return !state.hasBlockEntity() && server.getBlockEntity(pos) == null && loose(server, pos, state);
+    }
+
+    private static boolean loose(ServerLevel server, BlockPos pos, BlockState state) {
+        return server.getWorldBorder().isWithinBounds(pos) && state.getDestroySpeed(server, pos) >= 0 && !Blueprints.isPartBlock(state.getBlock())
                 && server.getEntitiesOfClass(BlockAttachedEntity.class, new AABB(pos).inflate(0.125)).isEmpty();
+    }
+
+    /** 看板や旗は、中身を持たないので支えと一緒に回収できる。 */
+    private static boolean collectable(ServerLevel server, BlockPos pos, BlockState state) {
+        return loose(server, pos, state) && (!(server.getBlockEntity(pos) instanceof BlockEntity be) || !holds(server, be));
+    }
+
+    private static boolean holds(ServerLevel server, BlockEntity be) {
+        if (be instanceof Clearable) return true;
+        for (int i = -1; i < 6; i++) {
+            var side = i < 0 ? null : Direction.from3DDataValue(i);
+            if (server.getCapability(Capabilities.ItemHandler.BLOCK, be.getBlockPos(), be.getBlockState(), be, side) != null
+                    || server.getCapability(Capabilities.FluidHandler.BLOCK, be.getBlockPos(), be.getBlockState(), be, side) != null
+                    || server.getCapability(Capabilities.EnergyStorage.BLOCK, be.getBlockPos(), be.getBlockState(), be, side) != null) return true;
+        }
+        return false;
+    }
+
+    /** 保護された場所を掘らないよう、ほかの Mod にも確かめる。 */
+    private boolean breakable(ServerLevel server, BlockPos pos, BlockState state) {
+        var actor = actor(server, pos);
+        return ConstructionRemoval.allowed(server, actor, pos)
+                && !NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(server, pos, state, actor)).isCanceled();
     }
 
     /** 掘る直前に、権限・電力・空きをまとめて確かめる。全部入ると分かってから壊す。 */
@@ -895,18 +923,18 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             status = Status.POWER;
             return Result.WAIT;
         }
-        if (!minable(server, pos, state)) {
-            skip(pos);
-            return Result.SKIPPED;
-        }
-        var actor = actor(server, pos);
-        if (!ConstructionRemoval.allowed(server, actor, pos)
-                || NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(server, pos, state, actor)).isCanceled()) {
+        boolean extract = ores && worker != null;   // 跡を石で埋めるので、支えは残る
+        Map<BlockPos, BlockState> falling = !minable(server, pos, state) ? null : extract ? Map.of()
+                : LostSupport.of(server, pos, (at, other) -> vacant(at, other) || liquid(other));
+        // 一緒に外れる物が1つでも回収できなければ、地面に落とさないよう、支えごと残す。
+        if (falling == null || !falling.entrySet().stream().allMatch(e -> collectable(server, e.getKey(), e.getValue()))
+                || !breakable(server, pos, state) || !falling.entrySet().stream().allMatch(e -> breakable(server, e.getKey(), e.getValue()))) {
             skip(pos);
             return Result.SKIPPED;
         }
         // 破壊イベントの中で中止・撤去・差し替えが起こり得る。
-        if (isRemoved() || !active() || worker != null && !employs(worker) || server.getBlockState(pos) != state) return Result.WAIT;
+        if (isRemoved() || !active() || worker != null && !employs(worker) || server.getBlockState(pos) != state
+                || falling.entrySet().stream().anyMatch(e -> server.getBlockState(e.getKey()) != e.getValue())) return Result.WAIT;
         var tool = worker == null ? TOOL : worker.pitTool();
         var drops = Block.getDrops(state, server, pos, null, worker, tool);
         if (!fits(drops)) {
@@ -915,7 +943,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             return Result.WAIT;
         }
         energy.consume(cost);
-        if (ores && worker != null) {
+        if (extract) {
             // 地中の跡は元の石で埋める。掘った手応えは、アンドロイドの足元に出す。
             server.setBlock(pos, PitOres.host(server, pos, state), QUIET);
             drops.forEach(this::store);
@@ -930,37 +958,27 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         if (effects) server.levelEvent(2001, pos, Block.getId(state));
         drain(server, pos);
         drops.forEach(this::store);
-        collapse(server, pos, tool, 0);
+        falling.forEach((at, other) -> collect(server, at, other, tool));
         // 付属物を先に回収したので、残る隣のブロックはつながり方が変わるだけ。
-        Blocks.AIR.defaultBlockState().updateNeighbourShapes(server, pos, Block.UPDATE_CLIENTS);
-        state.updateIndirectNeighbourShapes(server, pos, Block.UPDATE_CLIENTS);
-        server.blockUpdated(pos, state.getBlock());
+        settle(server, pos, state);
+        falling.forEach((at, other) -> settle(server, at, other));
         mined++;
         setChanged();
         return Result.MINED;
     }
 
-    /** 支えを失う松明・草・扉の片割れを、地面に落ちる前に回収する。採れる物は、支えを掘った道具で決まる。 */
-    private void collapse(ServerLevel server, BlockPos removed, ItemStack tool, int depth) {
-        if (depth > 32) return;
-        var plan = plan();
-        for (var side : Direction.values()) {
-            var pos = removed.relative(side);
-            if (!server.isLoaded(pos) || !plan.rim.contains(pos.getX(), pos.getZ())) continue;
-            var state = server.getBlockState(pos);
-            if (vacant(pos, state) || liquid(state) || state.isCollisionShapeFullBlock(server, pos)) continue;
-            boolean falls = state.updateShape(side.getOpposite(), Blocks.AIR.defaultBlockState(), server, pos, removed).isAir()
-                    || !state.canSurvive(server, pos);
-            if (!falls || !minable(server, pos, state)) continue;
-            var actor = actor(server, pos);
-            if (!ConstructionRemoval.allowed(server, actor, pos)
-                    || NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(server, pos, state, actor)).isCanceled()) continue;
-            if (isRemoved() || server.getBlockState(pos) != state) continue;
-            var drops = Block.getDrops(state, server, pos, null, null, tool);
-            drain(server, pos);
-            drops.forEach(this::store);
-            collapse(server, pos, tool, depth + 1);
-        }
+    /** 支えを失った松明・草・看板・扉の片割れを、地面に落ちる前に回収する。採れる物は、支えを掘った道具で決まる。 */
+    private void collect(ServerLevel server, BlockPos pos, BlockState state, ItemStack tool) {
+        if (server.getBlockState(pos) != state) return;
+        var drops = Block.getDrops(state, server, pos, server.getBlockEntity(pos), null, tool);
+        drain(server, pos);
+        drops.forEach(this::store);
+    }
+
+    private static void settle(ServerLevel server, BlockPos pos, BlockState removed) {
+        Blocks.AIR.defaultBlockState().updateNeighbourShapes(server, pos, Block.UPDATE_CLIENTS);
+        removed.updateIndirectNeighbourShapes(server, pos, Block.UPDATE_CLIENTS);
+        server.blockUpdated(pos, removed.getBlock());
     }
 
     private boolean fits(List<ItemStack> drops) {

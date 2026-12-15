@@ -13,12 +13,14 @@ import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -26,9 +28,15 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ForcedChunksSavedData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.WallBannerBlock;
+import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -182,6 +190,66 @@ public final class OpenPitGameTests {
             noDrops(h);
             h.assertTrue(be.mined() == 318 && be.energy().getEnergyStored() == ENERGY - 318 * 100 - 2 * 10 - 2 * 100,
                     "Wrong cost: mined " + be.mined() + ", left " + be.energy().getEnergyStored());
+        }).thenSucceed();
+    }
+
+    /** 看板や旗も、範囲のすぐ外に付いた物も、支えを掘るときに一緒に回収する。 */
+    @GameTest(template = "huge", batch = "open_pit_attached", timeoutTicks = 4000, skyAccess = true)
+    public static void attachmentsAreCollectedWithTheirSupport(GameTestHelper h) {
+        var site = site(h, 2, 2, 0);
+        var be = site.be;
+        h.setBlock(new BlockPos(6, 6, 6), Blocks.OAK_SIGN);
+        h.setBlock(new BlockPos(8, 6, 9), Blocks.OAK_DOOR);
+        h.setBlock(new BlockPos(8, 7, 9), Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+        h.setBlock(new BlockPos(11, 6, 7), Blocks.STONE);
+        h.setBlock(new BlockPos(12, 6, 7), Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.EAST));
+        h.setBlock(new BlockPos(11, 6, 9), Blocks.STONE);
+        var flag = new BlockPos(12, 6, 9);
+        h.setBlock(flag, Blocks.RED_WALL_BANNER.defaultBlockState().setValue(WallBannerBlock.FACING, Direction.EAST));
+        var banner = new ItemStack(Items.RED_BANNER);
+        banner.set(DataComponents.CUSTOM_NAME, Component.literal("Pit"));
+        h.getBlockEntity(flag).applyComponentsFromItemStack(banner);
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
+            noScaffolds(h, site);
+            for (var p : BlockPos.betweenClosed(4, 4, 4, 12, 7, 11)) {
+                if (p.getX() < 12 || p.getY() > 5) h.assertTrue(h.getBlockState(p).isAir(), "Left " + h.getBlockState(p) + " at " + p);
+            }
+            for (var item : List.of(Items.OAK_SIGN, Items.OAK_DOOR, Items.TORCH, Items.RED_BANNER)) {
+                h.assertTrue(stored(be, item) == 1, "Stored " + stored(be, item) + " " + item);
+            }
+            for (int i = 0; i < be.inventory().getSlots(); i++) {
+                var stack = be.inventory().getStackInSlot(i);
+                h.assertTrue(!stack.is(Items.RED_BANNER) || ItemStack.isSameItemSameComponents(stack, banner), "The banner lost its name");
+            }
+            noDrops(h);
+        }).thenSucceed();
+    }
+
+    /** 保護された松明が付いているブロックは、松明を落とさないよう残す。 */
+    @GameTest(template = "huge", batch = "open_pit_attached_protected", timeoutTicks = 4000, skyAccess = true)
+    public static void supportsOfProtectedAttachmentsStay(GameTestHelper h) {
+        var site = site(h, 2, 2, 0);
+        var be = site.be;
+        var support = new BlockPos(11, 6, 7);
+        h.setBlock(support, Blocks.STONE);
+        h.setBlock(support.east(), Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.EAST));
+        var guarded = h.absolutePos(support.east());
+        Consumer<BlockEvent.BreakEvent> protect = event -> {
+            if (event.getLevel() == h.getLevel() && event.getPos().equals(guarded)) event.setCanceled(true);
+        };
+        NeoForge.EVENT_BUS.addListener(protect);
+        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(protect));
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
+            noScaffolds(h, site);
+            for (var p : BlockPos.betweenClosed(4, 4, 4, 11, 6, 11)) {
+                h.assertTrue(p.equals(support) ? h.getBlockState(p).is(Blocks.STONE) : h.getBlockState(p).isAir(), "Unexpected " + h.getBlockState(p) + " at " + p);
+            }
+            h.assertTrue(h.getBlockState(support.east()).is(Blocks.WALL_TORCH) && stored(be, Items.TORCH) == 0, "Took a protected torch");
+            h.assertTrue(be.mined() == 128 && be.value(OpenPitMenu.EXCLUDED) == 1 && be.energy().getEnergyStored() == ENERGY - 128 * 100,
+                    "Wrong count or cost " + site.state());
+            noDrops(h);
         }).thenSucceed();
     }
 
