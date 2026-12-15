@@ -92,6 +92,13 @@ public final class OpenPitPlan {
         return rim.inflate(-Math.max(0, lift) * settings.step);
     }
 
+    /** 採掘場のブロックに、地表より上の上限から順に付けた番号。掘らない場所なら -1。 */
+    int index(BlockPos pos) {
+        int row = datum + RISE - pos.getY();
+        if (row < 0 || pos.getY() < bottom || !rim.contains(pos.getX(), pos.getZ())) return -1;
+        return row * rim.cells() + (pos.getZ() - rim.z0) * rim.width() + pos.getX() - rim.x0;
+    }
+
     /** ベンチの範囲の真上（真下）にいるか。 */
     public boolean covers(int lift, int x, int z) {
         return area(lift).contains(x, z);

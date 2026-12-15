@@ -159,6 +159,7 @@ singulo:barrierguardsanallyindangerwithacooldown
 singulo:batteryupgraderaisescharge
 singulo:benchraisesonelevel
 singulo:benchswapresetsprogress
+singulo:blocksleftinplacearecountedonceacrossmodulechanges
 singulo:blueprintaccelerator
 singulo:blueprintcavity
 singulo:blueprintcoolingtower

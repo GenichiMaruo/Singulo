@@ -141,6 +141,8 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     private long mined, discarded;
     private final PelletPress press = new PelletPress();
     private int excluded;
+    /** excluded に数えた場所（{@link OpenPitPlan#index}）。読み込み直しやモジュールの入れ替えで調べ直しても、二度数えない。 */
+    private final BitSet left = new BitSet();
 
     /** 今の掘り方。モジュールを入れ替えたら、次の tick に測量からやり直す。 */
     private boolean flight, ores;
@@ -276,7 +278,6 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         paused = false;
         mined = discarded = 0;
         press.restart();
-        excluded = 0;
         adoptModules();
         status = Status.LOADING;
         problem = null;
@@ -295,6 +296,8 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         hill = 0;
         veins.reset();
         prospected = false;
+        excluded = 0;
+        left.clear();
         beginLift(0);
     }
 
@@ -605,8 +608,9 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         return state.getBlock() instanceof LiquidBlock || state.is(Blocks.BUBBLE_COLUMN);
     }
 
-    private static void drain(ServerLevel server, BlockPos pos) {
+    private void drain(ServerLevel server, BlockPos pos) {
         server.setBlock(pos, Blocks.AIR.defaultBlockState(), QUIET);
+        taken(pos);
     }
 
     private FakePlayer actor(ServerLevel server, BlockPos pos) {
@@ -849,7 +853,18 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     }
 
     private void skip(BlockPos pos) {
-        if (skipped.add(pos.asLong())) excluded++;
+        int cell = skipped.add(pos.asLong()) ? plan().index(pos) : -1;
+        if (cell < 0 || left.get(cell)) return;
+        left.set(cell);
+        excluded++;
+    }
+
+    /** 看板などは、残す物として数えた後で支えと一緒に回収することがある。 */
+    private void taken(BlockPos pos) {
+        int cell = plan().index(pos);
+        if (cell < 0 || !left.get(cell)) return;
+        left.clear(cell);
+        excluded--;
     }
 
     /** 区画の真ん中から近い順に、ベンチの上まで縦に空いている列を選ぶ。 */
@@ -948,6 +963,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         if (extract) {
             // 地中の跡は元の石で埋める。掘った手応えは、アンドロイドの足元に出す。
             server.setBlock(pos, PitOres.host(server, pos, state), QUIET);
+            taken(pos);
             drops.forEach(this::store);
             if (effects) {
                 server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), worker.getX(), worker.getY() + 0.1, worker.getZ(), 14, 0.35, 0.05, 0.35, 0.1);
@@ -1211,6 +1227,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         tag.putLong("discarded", discarded);
         press.saveCounts(tag);
         tag.putInt("excluded", excluded);
+        if (running) tag.putLongArray("left", left.toLongArray());
         var ids = new ListTag();
         for (var id : crew) ids.add(NbtUtils.createUUID(id));
         tag.put("crew", ids);
@@ -1265,6 +1282,8 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         discarded = tag.getLong("discarded");
         press.load(tag);
         excluded = tag.getInt("excluded");
+        left.clear();
+        if (running) left.or(BitSet.valueOf(tag.getLongArray("left")));
         status = paused ? Status.PAUSED : tag.getBoolean("finished") && !running ? Status.FINISHED
                 : running ? Status.LOADING : Status.IDLE;
         problem = null;

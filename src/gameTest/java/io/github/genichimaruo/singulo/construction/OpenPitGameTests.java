@@ -123,6 +123,10 @@ public final class OpenPitGameTests {
         return count;
     }
 
+    private static int left(OpenPitStationBlockEntity be) {
+        return be.value(OpenPitMenu.EXCLUDED);
+    }
+
     private static void charge(RuinAndroid worker, float fraction) {
         var tag = new CompoundTag();
         worker.addAdditionalSaveData(tag);
@@ -223,6 +227,7 @@ public final class OpenPitGameTests {
                 var stack = be.inventory().getStackInSlot(i);
                 h.assertTrue(!stack.is(Items.RED_BANNER) || ItemStack.isSameItemSameComponents(stack, banner), "The banner lost its name");
             }
+            h.assertTrue(left(be) == 0, "Counted " + left(be) + " collected blocks as left");
             noDrops(h);
         }).thenSucceed();
     }
@@ -248,7 +253,7 @@ public final class OpenPitGameTests {
                 h.assertTrue(p.equals(support) ? h.getBlockState(p).is(Blocks.STONE) : h.getBlockState(p).isAir(), "Unexpected " + h.getBlockState(p) + " at " + p);
             }
             h.assertTrue(h.getBlockState(support.east()).is(Blocks.WALL_TORCH) && stored(be, Items.TORCH) == 0, "Took a protected torch");
-            h.assertTrue(be.mined() == 128 && be.value(OpenPitMenu.EXCLUDED) == 1 && be.energy().getEnergyStored() == ENERGY - 128 * 100,
+            h.assertTrue(be.mined() == 128 && left(be) == 1 && be.energy().getEnergyStored() == ENERGY - 128 * 100,
                     "Wrong count or cost " + site.state());
             noDrops(h);
         }).thenSucceed();
@@ -277,7 +282,7 @@ public final class OpenPitGameTests {
             h.assertTrue(h.getBlockState(heads.get(0)).isAir() && h.getBlockState(heads.get(1)).isAir(), "Left a piston head behind");
             h.assertTrue(h.getBlockState(outside).getValue(PistonBaseBlock.EXTENDED) && h.getBlockState(heads.get(2)).is(Blocks.PISTON_HEAD),
                     "Broke a piston outside the pit");
-            h.assertTrue(stored(be, Items.PISTON) == 2, "Stored " + stored(be, Items.PISTON) + " pistons");
+            h.assertTrue(stored(be, Items.PISTON) == 2 && left(be) == 1, "Stored " + stored(be, Items.PISTON) + " pistons, left " + left(be));
             noDrops(h);
         }).thenSucceed();
     }
@@ -375,12 +380,12 @@ public final class OpenPitGameTests {
     public static void progressCrewAndModulesSurviveReload(GameTestHelper h) {
         var site = site(h, 1, 5, 0);
         for (var p : BlockPos.betweenClosed(5, 3, 6, 9, 3, 10)) h.setBlock(p, Blocks.AIR);   // 足場を張らせる
-        reloads(h, site, 320 - 25);
+        reloads(h, site, 320 - 25 - 1);
     }
 
     @GameTest(template = "huge", batch = "open_pit_reload_flight", timeoutTicks = 3000, skyAccess = true)
     public static void flightSurvivesReload(GameTestHelper h) {
-        reloads(h, site(h, 1, 5, 0, Kind.ANTIGRAVITY), 320);
+        reloads(h, site(h, 1, 5, 0, Kind.ANTIGRAVITY), 320 - 1);
     }
 
     private static void reloads(GameTestHelper h, Site site, int blocks) {
@@ -389,6 +394,7 @@ public final class OpenPitGameTests {
         var worker = site.crew.getFirst();
         var registries = h.getLevel().registryAccess();
         be.modules().setStackInSlot(2, new ItemStack(SinguloItems.MINING_SPEED_MODULE.get()));
+        h.setBlock(new BlockPos(8, 5, 8), Blocks.BEDROCK);
         h.assertTrue(be.start(), "Could not start");
         h.startSequence().thenWaitUntil(() -> h.assertTrue(be.lift() == 0 && be.mined() > 100
                 && (be.flight() ? worker.floating() : be.scaffolds() > 0 && be.site() != null), site.state())).thenExecute(() -> {
@@ -400,6 +406,7 @@ public final class OpenPitGameTests {
             worker.addAdditionalSaveData(body);
             worker.readAdditionalSaveData(body);
             h.assertTrue(be.scaffolds() == floors, "Reload forgot scaffolds");
+            h.assertTrue(left(be) == 1, "Reload forgot the block left in place");
             h.assertTrue(be.active() && be.mined() == mined && be.modules().count(Kind.MINING_SPEED) == 1
                     && be.crew().contains(worker.getUUID()) && be.getBlockPos().equals(worker.miningStation()) && worker.isWorking(),
                     "Reload lost the job");
@@ -411,6 +418,7 @@ public final class OpenPitGameTests {
         }).thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
             noScaffolds(h, site);
             h.assertTrue(be.mined() == blocks && stored(be, Items.COBBLESTONE) == blocks, "Reload duplicated or lost blocks " + site.state());
+            h.assertTrue(left(be) == 1, "Counted one block left in place as " + left(be));
             noDrops(h);
         }).thenSucceed();
     }
@@ -574,6 +582,20 @@ public final class OpenPitGameTests {
                     noScaffolds(h, site);
                     h.assertTrue(be.mined() == 320 && stored(be, Items.COBBLESTONE) == 320, "Swapping modules lost blocks " + site.state());
                     noDrops(h);
+                }).thenSucceed();
+    }
+
+    /** モジュールを足すと上の段から調べ直すが、残した物を二度数えない。 */
+    @GameTest(template = "huge", batch = "open_pit_left_once", timeoutTicks = 4000, skyAccess = true)
+    public static void blocksLeftInPlaceAreCountedOnceAcrossModuleChanges(GameTestHelper h) {
+        var site = site(h, 2, 2, 0);
+        var be = site.be;
+        h.setBlock(new BlockPos(8, 5, 8), Blocks.BEDROCK);
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.mined() > 70 && left(be) == 1, site.state()))
+                .thenExecute(() -> be.modules().setStackInSlot(0, module(Kind.ANTIGRAVITY)))
+                .thenWaitUntil(() -> h.assertTrue(be.flight() && site.finished(), site.state())).thenExecute(() -> {
+                    h.assertTrue(be.mined() == 127 && left(be) == 1, "Counted one block left in place as " + left(be));
                 }).thenSucceed();
     }
 
