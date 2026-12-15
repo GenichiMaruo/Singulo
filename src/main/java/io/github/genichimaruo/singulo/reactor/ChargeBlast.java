@@ -16,6 +16,7 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Explosion;
@@ -51,6 +52,16 @@ public final class ChargeBlast {
         @Override
         public Optional<Float> getBlockExplosionResistance(Explosion explosion, BlockGetter level, BlockPos pos, BlockState state, FluidState fluid) {
             return Optional.of(3.6E6F);
+        }
+
+        @Override
+        public boolean shouldDamageEntity(Explosion explosion, Entity entity) {
+            return !EventHorizonTargets.protectedLoot(entity) && super.shouldDamageEntity(explosion, entity);
+        }
+
+        @Override
+        public float getKnockbackMultiplier(Entity entity) {
+            return EventHorizonTargets.protectedLoot(entity) ? 0 : super.getKnockbackMultiplier(entity);
         }
     };
 

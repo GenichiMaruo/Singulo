@@ -6,6 +6,7 @@ import io.github.genichimaruo.singulo.reactor.BlackHoleChargeBlockEntity;
 import io.github.genichimaruo.singulo.reactor.BlackHoleChargeMenu;
 import io.github.genichimaruo.singulo.reactor.ChargeBlackHole;
 import io.github.genichimaruo.singulo.reactor.ChargeYield;
+import io.github.genichimaruo.singulo.reactor.EventHorizonTargets;
 import io.github.genichimaruo.singulo.reactor.MicroBlackHole;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
@@ -318,6 +319,11 @@ public final class BlackHoleChargeGameTests {
         Vec3 drop = helper.absoluteVec(new Vec3(7.5, 12, 7.5));
         var item = new ItemEntity(level, drop.x, drop.y, drop.z, new ItemStack(Items.NETHER_STAR));
         level.addFreshEntity(item);
+        var reward = new ItemEntity(level, drop.x, drop.y - 2, drop.z, new ItemStack(Items.DIAMOND), 0, 0, 0);
+        reward.setNoGravity(true);
+        reward.getPersistentData().putBoolean(EventHorizonTargets.PROTECTED, true);
+        level.addFreshEntity(reward);
+        TestScope.of(helper).defer(reward::discard);
         var frame = new ItemFrame(level, helper.absolutePos(outer.above()), Direction.UP);
         level.addFreshEntity(frame);
         List<Entity> prey = List.of(immortal, totem, stand, item, frame);
@@ -333,7 +339,7 @@ public final class BlackHoleChargeGameTests {
             helper.assertBlockPresent(Blocks.AIR, outer);
             helper.assertBlockPresent(Blocks.CHEST, chest);
             helper.assertValueEqual(((ChestBlockEntity) helper.getBlockEntity(chest)).getItem(0).getCount(), 3, "残った箱の中身");
-            helper.assertTrue(helper.getEntities(EntityType.ITEM).isEmpty(), "アイテムが落ちた");
+            helper.assertTrue(helper.getEntities(EntityType.ITEM).equals(List.of(reward)), "ボスの報酬を失ったか、余分なアイテムが落ちた");
             helper.assertTrue(holes(helper, 60).isEmpty(), "ブラックホールが閉じない");
             helper.succeed();
         });
