@@ -80,3 +80,27 @@ write("ruin/GradedStructure.java", upstream("ruin/GradedStructure.java")
       .replace("import io.github.genichimaruo.singulo.registry.SinguloWorldgen;",
                "import io.github.genichimaruo.singulo.fabric.RuinBuilding;")
       .replace("SinguloWorldgen.GRADED.get()", "RuinBuilding.GRADED"))
+
+# Original cache gameplay. Only the loader hooks and unsupported balancing
+# overrides differ. Guarded sites are not staged until their guards and loot exist.
+for name in ("ruin/RuinCacheBlock.java", "ruin/RuinCacheBlockEntity.java", "item/SinguloItem.java"):
+    text = (upstream(name)
+            .replace("javax.annotation.Nullable", "org.jetbrains.annotations.Nullable")
+            .replace("import io.github.genichimaruo.singulo.Singulo;", "import io.github.genichimaruo.singulo.fabric.SinguloFabric;")
+            .replace("import io.github.genichimaruo.singulo.generated.GeneratedContent;\n", "")
+            .replace("import io.github.genichimaruo.singulo.generated.ServerConfig;\n", "")
+            .replace("import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;",
+                     "import io.github.genichimaruo.singulo.fabric.RuinCaches;")
+            .replace("SinguloBlockEntities.RUIN_CACHE.get()", "RuinCaches.CACHE_TYPE")
+            .replace("Singulo.id(path)", "SinguloFabric.id(path)"))
+    if name.endswith("RuinCacheBlockEntity.java"):
+        text, defaults = re.subn(r"(?s)        double mult = \(ServerConfig\.SPEC.*?return mult <= 0 .*?;", '''        int days = switch (ruin) {
+            case "culture_facility", "final_lab", "sunken_reactor", "hangar" -> 14;
+            default -> 7;
+        };
+        return days * TICKS_PER_DAY;''', text)
+        text, loot = re.subn(r"(?s)        List<ItemStack> loot = table.getRandomItems\(params\);.*?return loot;",
+                             "        return table.getRandomItems(params);", text)
+        if (defaults, loot) != (1, 1):
+            raise SystemExit("Update Fabric cache staging: upstream balance hooks moved")
+    write(name, text)

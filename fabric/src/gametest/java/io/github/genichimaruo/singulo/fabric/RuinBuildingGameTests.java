@@ -61,5 +61,59 @@ public final class RuinBuildingGameTests implements FabricGameTest {
         h.succeed();
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void observationCacheRefillsWithOriginalLoot(GameTestHelper h) {
+        var relative = new net.minecraft.core.BlockPos(1, 1, 1);
+        h.setBlock(relative, RuinCaches.CACHE);
+        var level = h.getLevel();
+        var pos = h.absolutePos(relative);
+        var cache = (io.github.genichimaruo.singulo.ruin.RuinCacheBlockEntity) level.getBlockEntity(pos);
+        cache.setRuin("observation_post");
+        long now = level.getGameTime();
+        cache.refillIfDue(level, now);
+        assertObservationLoot(h, cache);
+        for (Direction direction : Direction.values()) {
+            h.assertTrue(cache.getSlotsForFace(direction).length == 0
+                    && !cache.canPlaceItemThroughFace(0, new ItemStack(Items.DIAMOND), direction)
+                    && !cache.canTakeItemThroughFace(0, new ItemStack(Items.DIAMOND), direction),
+                    "A cache must not export or accept items from a hopper");
+        }
+        cache.setSealed(true);
+        h.assertTrue(cache.isSealed() && !cache.canTakeItem(cache, 0, new ItemStack(Items.DIAMOND)),
+                "Sealed cache allows manual removal");
+        cache.setSealed(false);
+        var stored = cache.saveWithoutMetadata(level.registryAccess());
+        var restored = new io.github.genichimaruo.singulo.ruin.RuinCacheBlockEntity(pos, RuinCaches.CACHE.defaultBlockState());
+        restored.loadWithComponents(stored, level.registryAccess());
+        h.assertTrue(stored.equals(restored.saveWithoutMetadata(level.registryAccess())),
+                "Reload did not preserve cache contents, state, and progression metadata");
+        cache.clearContent();
+        cache.refillIfDue(level, now);
+        long sevenDays = 7 * 24_000L;
+        cache.refillIfDue(level, now + sevenDays - 1);
+        h.assertTrue(cache.isEmpty(), "Cache refilled before the original seven-day delay");
+        cache.refillIfDue(level, now + sevenDays);
+        assertObservationLoot(h, cache);
+        cache.clearContent();
+        cache.markPlacedByPlayer();
+        cache.refillIfDue(level, now + sevenDays * 2);
+        h.assertTrue(cache.isEmpty(), "Placed cache generated loot");
+        h.succeed();
+    }
+
+    private static void assertObservationLoot(GameTestHelper h, io.github.genichimaruo.singulo.ruin.RuinCacheBlockEntity cache) {
+        h.assertTrue(cache.getContainerSize() == 27 && cache.ruin().equals("observation_post"),
+                "Cache lost the original size or ruin identifier");
+        int logs = 0, units = 0, crystals = 0;
+        for (int i = 0; i < cache.getContainerSize(); i++) {
+            var stack = cache.getItem(i);
+            if (stack.is(BuiltInRegistries.ITEM.get(SinguloFabric.id("observation_log")))) logs += stack.getCount();
+            if (stack.is(SinguloFabric.DEGRADED_CONTROL_UNIT)) units += stack.getCount();
+            if (stack.is(BuiltInRegistries.ITEM.get(SinguloFabric.id("crystal_memory")))) crystals += stack.getCount();
+        }
+        h.assertTrue(logs >= 3 && logs <= 5 && units >= 6 && units <= 10 && crystals >= 1 && crystals <= 2,
+                "Observation-post cache did not load the original loot table");
+    }
+
     private static Block block(String path) { return BuiltInRegistries.BLOCK.get(SinguloFabric.id(path)); }
 }

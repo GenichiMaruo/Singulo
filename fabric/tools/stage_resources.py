@@ -9,12 +9,12 @@ target = Path(sys.argv[2]).resolve()
 items = ("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
          "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
          "ceramic_substrate", "unfired_teacup", "android_teacup", "carbon_dust", "zinc_dust",
-         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", *RUIN_BLUEPRINTS)
+         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", *RUIN_BLUEPRINTS)
 block = "thermoelectric_generator"
 machines = (block, "smes_cell", "smes_module", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal")
 cables = ("copper_wire", "superconducting_cable", "topological_wire", "horizon_bus")
 pipes = ("fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct")
-blocks = (*machines, *cables, *pipes, "cover_frame", "fluid_pump", "compressed_block_1", *RUIN_BLOCKS)
+blocks = (*machines, *cables, *pipes, "cover_frame", "fluid_pump", "compressed_block_1", "ruin_cache", *RUIN_BLOCKS)
 assets = Path("assets/singulo")
 data = Path("data/singulo")
 
@@ -84,7 +84,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         "tooltip.singulo.uses", "tooltip.singulo.repairs", "gui.singulo.shift_detail", "gui.singulo.status.running", "gui.singulo.status.idle", "tooltip.singulo.cable_rate",
         "tooltip.singulo.fluid_pipe.capacity", "tooltip.singulo.fluid_pipe.unlimited",
         "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen", "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
-        "gui.singulo.status.no_power", "gui.singulo.status.output_full", "gui.singulo.generator_slots.water",
+        "gui.singulo.status.no_power", "gui.singulo.status.output_full", "gui.singulo.generator_slots.water", "gui.singulo.cache.sealed", "tooltip.singulo.stage", "tooltip.singulo.creative_only", "stage.singulo.1",
     }
     write(filename, {key: value for key, value in read(filename).items()
                      if key in names or key.startswith(("gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",
@@ -155,6 +155,7 @@ for name, existing in (
 
 for name in blocks:
     copy(data / "loot_table/blocks" / f"{name}.json")
+copy(data / "loot_table/ruins/observation_post.json")
 path = data / "thermal/default.json"
 thermal = read(path)
 thermal["hot"] = [entry for entry in thermal["hot"] if not entry["block"].startswith("singulo:") or entry["block"] == "singulo:kiln"]

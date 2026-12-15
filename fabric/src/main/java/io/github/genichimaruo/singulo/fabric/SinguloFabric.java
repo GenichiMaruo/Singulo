@@ -175,6 +175,8 @@ public final class SinguloFabric implements ModInitializer {
         var generatorItem = Registry.register(BuiltInRegistries.ITEM, id(GENERATOR_ID), new BlockItem(GENERATOR, new Item.Properties()));
         List<Item> items = new ArrayList<>();
         RuinBuilding.register(items);
+        RuinCaches.register(items);
+        io.github.genichimaruo.singulo.ruin.RuinDiscovery.register();
         items.add(FLUID_CANISTER);
         items.add(CONTROL_UNIT);
         items.add(DEGRADED_CONTROL_UNIT);

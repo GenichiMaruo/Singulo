@@ -36,7 +36,7 @@ with zipfile.ZipFile(path) as jar:
     require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 66,
             f"Missing ruin recipes or unexpected base recipe count: {len(recipes)}")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
-    for name in sorted(recipes | {"data/c/tags/item/plates/steel.json", "data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json"}):
+    for name in sorted(recipes | {"data/c/tags/item/plates/steel.json", "data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json", "data/singulo/loot_table/ruins/observation_post.json"}):
         original = upstream / name
         require(original.is_file() and jar.read(name) == original.read_bytes(), f"Upstream data changed: {name}")
     require("assets/singulo/models/item/mass_pellet.json" in names, "Missing mass pellet item model")
@@ -47,7 +47,8 @@ with zipfile.ZipFile(path) as jar:
         *(f"block.singulo.{name}" for name in RUIN_BLOCKS),
         *(f"item.singulo.{name}" for name in RUIN_BLUEPRINTS), "item.singulo.blueprint.hint",
         "block.singulo.archive_terminal", "item.singulo.control_unit", "item.singulo.degraded_control_unit",
-        "tooltip.singulo.uses", "tooltip.singulo.repairs",
+        "tooltip.singulo.uses", "tooltip.singulo.repairs", "tooltip.singulo.stage", "stage.singulo.1",
+        "block.singulo.ruin_cache", "item.singulo.observation_log", "item.singulo.crystal_memory", "gui.singulo.cache.sealed",
         "item.singulo.fluid_canister", "item.singulo.fluid_canister.filled", "tooltip.singulo.fluid_canister.empty",
         "tooltip.singulo.fluid_canister.amount",
         "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
@@ -68,7 +69,7 @@ with zipfile.ZipFile(path) as jar:
                 f"Missing or changed port label: {locale}")
     for machine in ("thermoelectric_generator", "smes_cell", "smes_module", "copper_wire",
                     "superconducting_cable", "topological_wire", "horizon_bus", "cover_frame", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal",
-                    "fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct", "fluid_pump", "compressed_block_1", *RUIN_BLOCKS):
+                    "fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct", "fluid_pump", "compressed_block_1", "ruin_cache", *RUIN_BLOCKS):
         require(f"assets/singulo/blockstates/{machine}.json" in names, f"Missing state file: {machine}")
         require(f"assets/singulo/models/item/{machine}.json" in names, f"Missing item model: {machine}")
         require(f"data/singulo/loot_table/blocks/{machine}.json" in names, f"Missing loot table: {machine}")

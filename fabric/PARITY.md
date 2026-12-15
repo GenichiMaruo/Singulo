@@ -112,3 +112,19 @@ codec and terrain-grading logic are registered without enabling any incomplete
 site. Cache/dock/fabricator behavior, associated loot and actual natural
 generation are separate remaining work; blueprints are creative fixtures for
 now. Cross-family translucency and graphical checks are deferred to integration.
+
+### Observation-post cache and records
+
+Ported the original ruin-cache block, 27-slot inventory, sealed interaction,
+blocked hopper access, original NBT keys and open-time replenishment. The
+observation-post loot table is unmodified. The cache refills seven in-game
+days after becoming empty; player-placed caches do not generate loot.
+Observation logs and crystal memories have the original item IDs, assets and
+five languages. Observation logs use the shared usage component and show a
+16-use default; the recipes that spend those uses are not ported yet.
+Discoveries are kept in a persistent Fabric player attachment copied on death;
+the advancement and automated probe integrations are not yet ported.
+Balancing follows the original default values; config and difficulty
+multipliers, caches with unported loot, natural site generation, the sealed
+containers, guard and printer remain separate work. This slice is not a
+complete survival progression or a live-client validation.
