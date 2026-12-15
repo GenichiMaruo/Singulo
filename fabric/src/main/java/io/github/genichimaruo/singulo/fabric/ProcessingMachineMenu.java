@@ -3,6 +3,8 @@ package io.github.genichimaruo.singulo.fabric;
 import io.github.genichimaruo.singulo.machine.GuiFrame;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -14,7 +16,8 @@ import net.minecraft.world.item.ItemStack;
 
 public final class ProcessingMachineMenu extends AbstractContainerMenu {
     public static final int WIDTH = 176, HEIGHT = 176;
-    public static final int ENERGY = 0, PROGRESS = 1, DURATION = 2, STATUS = 3, WATER_MB = 4, COUNT = 5;
+    public static final int ENERGY = 0, PROGRESS = 1, DURATION = 2, STATUS = 3, WATER_MB = 4, MASS = 5, MASS_TARGET = 6, MASS_OUTPUT = 7, COUNT = 8;
+    public static final int CYCLE_MASS = 0;
     public static final int CAPACITY = ProcessingMachine.CAPACITY;
     private final BlockPos pos;
     private final ProcessingMachine source;
@@ -56,6 +59,17 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     }
 
     public boolean hasWaterTank() { return station.hasWaterTank(); }
+    public boolean supportsMassMode() { return station == ProcessingStation.COMPRESSOR; }
+    public Component modeLabel() {
+        int output = value(MASS_OUTPUT);
+        if (output <= 0) return Component.translatable("gui.singulo.mode.normal");
+        return Component.translatable("gui.singulo.mode.mass", BuiltInRegistries.ITEM.byId(output).getDescription());
+    }
+
+    @Override public boolean clickMenuButton(Player player, int id) {
+        return id == CYCLE_MASS && source != null && stillValid(player) && source.cycleMassMode();
+    }
+
     public int waterCapacityMb() { return ProcessingMachine.WATER_CAPACITY_MB; }
     public int outputSlot() { return station.outputSlot(); }
     public int value(int i) { return data.getInt(i); }

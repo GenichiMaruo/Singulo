@@ -4,6 +4,8 @@ import io.github.genichimaruo.singulo.machine.SyncedInts;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -19,6 +21,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -78,7 +84,9 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     private final Port port = new Port();
     private int stored, received, progress, state = IDLE;
     private long receiptTick = Long.MIN_VALUE;
-    private ResourceLocation recipeId;
+    private ResourceLocation recipeId, massMode;
+    private double mass;
+    private final Set<ResourceLocation> massSources = new HashSet<>();
     private boolean dirty = true;
     private Index lastIndex;
     private RecipeHolder<ProcessingMachineRecipe> active;
@@ -108,12 +116,61 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     int progress() { return progress; }
     int state() { return state; }
 
+    private List<RecipeHolder<ProcessingMachineRecipe>> massRecipes(Index index) {
+        return index.recipes().get(station).stream().filter(r -> r.value().mass().isPresent())
+                .sorted(Comparator.comparing(RecipeHolder::id)).toList();
+    }
+
+    private RecipeHolder<ProcessingMachineRecipe> massRecipe(Index index) {
+        if (massMode == null || station != ProcessingStation.COMPRESSOR) return null;
+        for (var candidate : index.recipes().get(station)) {
+            if (candidate.id().equals(massMode) && candidate.value().mass().isPresent()) return candidate;
+        }
+        return null;
+    }
+
+    boolean cycleMassMode() {
+        if (station != ProcessingStation.COMPRESSOR || level == null || level.isClientSide) return false;
+        var modes = massRecipes(index(level));
+        if (modes.isEmpty() && massMode == null) return false;
+        var next = modes.stream().map(RecipeHolder::id)
+                .filter(id -> massMode == null || id.compareTo(massMode) > 0).findFirst().orElse(null);
+        massMode = next;
+        dirty = true;
+        progress = 0;
+        setChanged();
+        return true;
+    }
+
+    private void absorbMass(double target) {
+        ItemStack input = slots.getItem(0);
+        if (input.isEmpty() || mass >= target) return;
+        double value = MassValues.INSTANCE.massOf(input);
+        if (value <= 0) return;
+        int taken = 0;
+        while (taken < Math.min(input.getCount(), 8) && mass < target) {
+            mass += value;
+            taken++;
+        }
+        if (taken > 0) {
+            massSources.add(BuiltInRegistries.ITEM.getKey(input.getItem()));
+            slots.setItem(0, input.copyWithCount(input.getCount() - taken));
+        }
+    }
+
     private void process(Index index) {
+        var selectedMass = massRecipe(index);
+        if (selectedMass != null) absorbMass(selectedMass.value().mass().orElseThrow().amount());
+        else if (massMode != null) {
+            massMode = null;
+            dirty = true;
+            setChanged();
+        }
         if (dirty || lastIndex != index) {
             if (lastIndex != null && lastIndex != index) progress = 0;
             dirty = false;
             lastIndex = index;
-            select(index.recipes().get(station));
+            select(index.recipes().get(station), selectedMass);
         }
         if (active == null) {
             state = IDLE;
@@ -142,6 +199,11 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         stored -= recipe.energy();
         progress++;
         if (progress >= recipe.time()) {
+            if (recipe.mass().isPresent()) {
+                mass = Math.max(0, mass - recipe.mass().orElseThrow().amount());
+                massSources.clear();
+                dirty = true;
+            }
             for (int i = 0; i < outputSlot(); i++) {
                 if (consumed[i] > 0) {
                     ItemStack stack = slots.getItem(i);
@@ -154,15 +216,19 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         setChanged();
     }
 
-    private void select(List<RecipeHolder<ProcessingMachineRecipe>> recipes) {
+    private void select(List<RecipeHolder<ProcessingMachineRecipe>> recipes, RecipeHolder<ProcessingMachineRecipe> selectedMass) {
         var inputs = new ArrayList<ItemStack>(outputSlot());
         for (int i = 0; i < outputSlot(); i++) inputs.add(slots.getItem(i));
-        var input = new ProcessingMachineRecipe.Input(inputs, waterAmount());
+        var input = new ProcessingMachineRecipe.Input(inputs, waterAmount(), mass);
         active = null;
-        for (var candidate : recipes) {
+        for (var candidate : selectedMass == null ? recipes : List.of(selectedMass)) {
+            if (selectedMass == null && candidate.value().mass().isPresent()) continue;
             var plan = candidate.value().plan(input);
             if (plan == null) continue;
             ItemStack output = candidate.value().assemble(input, level.registryAccess());
+            if (selectedMass != null && massSources.size() >= 3 && output.is(SinguloFabric.COMPRESSED_BLOCK_1.asItem())) {
+                output.set(SinguloFabric.MIXED_SOURCE, true);
+            }
             boolean fits = canFit(output);
             if (active == null || fits) {
                 active = candidate;
@@ -195,6 +261,15 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         tag.putIntArray("slot_layout", new int[]{outputSlot(), 1});
         tag.putInt("energy", stored);
         if (water != null) tag.putLong("water_droplets", waterAmount());
+        if (station == ProcessingStation.COMPRESSOR) {
+            if (massMode != null) tag.putString("mass_recipe", massMode.toString());
+            tag.putDouble("mass", mass);
+            if (!massSources.isEmpty()) {
+                var sources = new ListTag();
+                massSources.stream().sorted().forEach(id -> sources.add(StringTag.valueOf(id.toString())));
+                tag.put("mass_sources", sources);
+            }
+        }
         tag.putInt("progress", progress);
         if (recipeId != null) tag.putString("recipe", recipeId.toString());
     }
@@ -209,6 +284,16 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             water.amount = Math.clamp(tag.getLong("water_droplets"), 0, WATER_CAPACITY);
             water.variant = water.amount == 0 ? FluidVariant.blank() : WATER;
         }
+        if (station == ProcessingStation.COMPRESSOR) {
+            massMode = ResourceLocation.tryParse(tag.getString("mass_recipe"));
+            double value = tag.getDouble("mass");
+            mass = Double.isFinite(value) ? Math.clamp(value, 0, 2e9) : 0;
+            massSources.clear();
+            if (mass > 0) for (Tag source : tag.getList("mass_sources", Tag.TAG_STRING)) {
+                var id = ResourceLocation.tryParse(source.getAsString());
+                if (id != null) massSources.add(id);
+            }
+        }
         progress = Math.max(0, tag.getInt("progress"));
         recipeId = tag.contains("recipe") ? ResourceLocation.tryParse(tag.getString("recipe")) : null;
         received = 0;
@@ -222,6 +307,20 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     @Override public ProcessingMachineMenu.Opening getScreenOpeningData(ServerPlayer player) {
         return new ProcessingMachineMenu.Opening(worldPosition, station);
     }
+    private RecipeHolder<ProcessingMachineRecipe> displayedMassRecipe() {
+        return massMode == null || level == null ? null : massRecipe(index(level));
+    }
+
+    private int massTargetDisplay() {
+        var recipe = displayedMassRecipe();
+        return recipe == null ? 0 : (int) Math.clamp(Math.round(recipe.value().mass().orElseThrow().amount() * 100), 0, Integer.MAX_VALUE);
+    }
+
+    private int massOutputDisplay() {
+        var recipe = displayedMassRecipe();
+        return recipe == null ? 0 : BuiltInRegistries.ITEM.getId(recipe.value().result().getItem());
+    }
+
     @Override public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
         return new ProcessingMachineMenu(id, playerInventory, worldPosition, station, this, slots, SyncedInts.server(ProcessingMachineMenu.COUNT, i -> switch (i) {
             case ProcessingMachineMenu.ENERGY -> stored;
@@ -229,6 +328,9 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             case ProcessingMachineMenu.DURATION -> active == null ? 0 : active.value().time();
             case ProcessingMachineMenu.STATUS -> state;
             case ProcessingMachineMenu.WATER_MB -> (int) (waterAmount() / (FluidConstants.BUCKET / 1_000));
+            case ProcessingMachineMenu.MASS -> (int) Math.clamp(Math.round(mass * 100), 0, Integer.MAX_VALUE);
+            case ProcessingMachineMenu.MASS_TARGET -> massTargetDisplay();
+            case ProcessingMachineMenu.MASS_OUTPUT -> massOutputDisplay();
             default -> 0;
         }));
     }

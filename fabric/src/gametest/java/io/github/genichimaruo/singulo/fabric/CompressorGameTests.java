@@ -28,19 +28,23 @@ public final class CompressorGameTests implements FabricGameTest {
     private static Item item(String id) { return BuiltInRegistries.ITEM.get(SinguloFabric.id(id)); }
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void compressorLoadsOnlyOriginalDryRecipes(GameTestHelper helper) {
+    public void compressorLoadsOnlyOriginalStageOneRecipes(GameTestHelper helper) {
         var recipes = helper.getLevel().getRecipeManager();
         var all = recipes.getAllRecipesFor(SinguloFabric.MACHINE_RECIPE);
-        long count = all.stream().filter(r -> r.value().station().equals("compressor") && r.value().stage() == 1).count();
+        long count = all.stream().filter(r -> r.value().station().equals("compressor") && r.value().stage() == 1 && r.value().mass().isEmpty()).count();
         helper.assertTrue(count == 28, "Expected 28 enabled stage-one compressor recipes, got " + count);
         for (String name : new String[]{"crafting/compressor", "crafting/unfired_phosphor", "compressor/carbon_dust",
                 "compressor/zinc_dust", "kiln/zinc_ingot", "kiln/glowstone_dust_from_phosphor"}) {
             helper.assertTrue(recipes.byKey(SinguloFabric.id(name)).isPresent(), "Missing " + name);
         }
-        for (String name : new String[]{"mass_pellet", "compressed_block_1", "helium", "nihonium_plate"}) {
+        for (String name : new String[]{"compressed_metal_block_1", "helium", "nihonium_plate"}) {
             helper.assertTrue(recipes.byKey(SinguloFabric.id("compressor/" + name)).isEmpty(),
                     "Unported compressor behavior was advertised: " + name);
         }
+        var compressed = SinguloFabric.COMPRESSED_BLOCK_1.defaultBlockState();
+        helper.assertTrue(compressed.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE)
+                && compressed.is(net.minecraft.tags.BlockTags.NEEDS_IRON_TOOL)
+                && compressed.requiresCorrectToolForDrops(), "Compressed block must preserve the upstream mining tier");
         var carbon = recipes.byKey(SinguloFabric.id("crafting/steel_blend")).orElseThrow().value().getIngredients();
         helper.assertTrue(carbon.stream().anyMatch(i -> i.test(new ItemStack(item("carbon_dust"))) && i.test(new ItemStack(Items.COAL))),
                 "Carbon dust was not restored as a vanilla-coal alternative");
@@ -202,6 +206,86 @@ public final class CompressorGameTests implements FabricGameTest {
             SinguloFabric.LOGGER.info("Compressor reopened at 10/40 ticks and recycled one chestplate with the remaining 600 FE");
         }
         helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void compressorMassModeConsumesOnlyRecognizedMassAndPaysExactCost(GameTestHelper helper) {
+        var machine = place(helper, COMPRESSOR);
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(COMPRESSOR);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
+        var menu = (ProcessingMachineMenu) machine.createMenu(1, player.getInventory(), player);
+        machine.inventory().setItem(0, new ItemStack(Items.COBBLESTONE, 17));
+        machine.inventory().setItem(1, new ItemStack(Items.DIAMOND));
+        step(level, pos, machine, 1);
+        helper.assertTrue(machine.inventory().getItem(0).getCount() == 17, "Normal mode absorbed ordinary material");
+        helper.assertTrue(!menu.clickMenuButton(player, 77) && menu.clickMenuButton(player, ProcessingMachineMenu.CYCLE_MASS),
+                "Only the valid compressor menu button should cycle mode");
+        helper.assertTrue(menu.value(ProcessingMachineMenu.MASS_TARGET) == 900, "First original recipe should require nine mass");
+        helper.assertTrue(setEnergy(machine.energy(), 1000, true) == 1000, "Cannot charge compressor");
+        step(level, pos, machine, 3);
+        helper.assertTrue(machine.state() == ProcessingMachine.OUTPUT_FULL && machine.energy().getAmount() == 1000
+                && machine.inventory().getItem(0).getCount() == 8, "Reserved mass may not be spent with a blocked output");
+        machine.inventory().removeItemNoUpdate(1);
+        step(level, pos, machine, 10);
+        helper.assertTrue(machine.inventory().getItem(1).is(item("compressed_block_1"))
+                && machine.inventory().getItem(1).get(SinguloFabric.MIXED_SOURCE) == null
+                && machine.energy().getAmount() == 800, "Nine cobblestone should make a normal block for 200 FE");
+        machine.inventory().removeItemNoUpdate(1);
+        helper.assertTrue(menu.clickMenuButton(player, ProcessingMachineMenu.CYCLE_MASS)
+                && menu.value(ProcessingMachineMenu.MASS_TARGET) == 1600, "Second recipe should require sixteen mass");
+        machine.inventory().setItem(0, new ItemStack(Items.STICK, 3));
+        step(level, pos, machine, 3);
+        helper.assertTrue(machine.energy().getAmount() == 800 && machine.inventory().getItem(0).getCount() == 3,
+                "Unpriced items must remain in the input");
+        machine.inventory().setItem(0, new ItemStack(Items.COBBLESTONE, 17));
+        step(level, pos, machine, 41);
+        helper.assertTrue(machine.inventory().getItem(1).is(item("mass_pellet"))
+                && machine.inventory().getItem(0).getCount() == 1
+                && machine.energy().getAmount() == 0, "Sixteen cobblestone and 800 FE should make one pellet");
+        helper.assertTrue(menu.clickMenuButton(player, ProcessingMachineMenu.CYCLE_MASS)
+                && menu.value(ProcessingMachineMenu.MASS_TARGET) == 0, "Mode must return to normal processing");
+        player.setPos(pos.getX() + 10, pos.getY(), pos.getZ());
+        helper.assertTrue(!menu.clickMenuButton(player, ProcessingMachineMenu.CYCLE_MASS), "Distant interaction must fail");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void compressorMassModeResumesMixedInputsAfterRestart(GameTestHelper helper) {
+        var phase = System.getProperty("singulo.fabric.persistencePhase", "standard");
+        var level = helper.getLevel();
+        var pos = phase.equals("standard") ? helper.absolutePos(COMPRESSOR) : RESTART.east(8);
+        level.getChunkAt(pos);
+        if (!phase.equals("reopen")) {
+            level.setBlockAndUpdate(pos, SinguloFabric.COMPRESSOR.defaultBlockState());
+            var machine = (ProcessingMachine) level.getBlockEntity(pos);
+            helper.assertTrue(machine.cycleMassMode(), "Cannot select compressed block");
+            machine.inventory().setItem(0, new ItemStack(Items.COBBLESTONE, 5));
+            step(level, pos, machine, 1);
+            machine.inventory().setItem(0, new ItemStack(Items.GRANITE, 2));
+            step(level, pos, machine, 1);
+            machine.inventory().setItem(0, new ItemStack(Items.DIRT, 4));
+            helper.assertTrue(setEnergy(machine.energy(), 100, true) == 100, "Cannot fund five initial ticks");
+            step(level, pos, machine, 5);
+            helper.assertTrue(machine.progress() == 5 && machine.inventory().isEmpty()
+                    && machine.energy().getAmount() == 0, "Expected five paid ticks after absorbing three materials");
+        } else {
+            var machine = (ProcessingMachine) level.getBlockEntity(pos);
+            helper.assertTrue(machine != null && machine.progress() == 5 && machine.inventory().isEmpty()
+                    && machine.energy().getAmount() == 0, "World reopen lost buffer or partial progress");
+            helper.assertTrue(setEnergy(machine.energy(), 100, true) == 100, "Cannot fund remaining ticks");
+            step(level, pos, machine, 5);
+            var output = machine.inventory().getItem(1);
+            helper.assertTrue(output.is(item("compressed_block_1")) && output.getCount() == 1
+                    && output.getOrDefault(SinguloFabric.MIXED_SOURCE, false)
+                    && machine.energy().getAmount() == 0, "Reload lost provenance or charged an incorrect amount");
+        }
+        helper.succeed();
+    }
+
+    private static void step(net.minecraft.world.level.Level level, BlockPos pos, ProcessingMachine machine, int count) {
+        for (int i = 0; i < count; i++) ProcessingMachine.tick(level, pos, level.getBlockState(pos), machine);
     }
 
     private static ProcessingMachine place(GameTestHelper helper, BlockPos pos) {

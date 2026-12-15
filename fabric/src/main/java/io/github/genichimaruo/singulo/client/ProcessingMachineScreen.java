@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.client;
 
 import io.github.genichimaruo.singulo.energy.EnergyText;
 import io.github.genichimaruo.singulo.fabric.ProcessingMachineMenu;
+import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -16,8 +17,22 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
         super.render(graphics, x, y, tick);
         renderTooltip(graphics, x, y);
         if (hoveredSlot == null || !hoveredSlot.hasItem()) {
-            if (!renderFrameTooltips(graphics, x, y)) renderStatTooltips(graphics, x, y);
+            if (modeUnder(x, y)) {
+                graphics.renderTooltip(font, Component.translatable("gui.singulo.mode.hint"), x, y);
+            } else if (!renderFrameTooltips(graphics, x, y)) renderStatTooltips(graphics, x, y);
         }
+    }
+
+    private boolean modeUnder(double x, double y) {
+        return menu.supportsMassMode() && Panel.inside(x, y, leftPos + 8, topPos + 75, 160, 15);
+    }
+
+    @Override public boolean mouseClicked(double x, double y, int button) {
+        if (button == 0 && modeUnder(x, y) && minecraft != null && minecraft.gameMode != null) {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProcessingMachineMenu.CYCLE_MASS);
+            return true;
+        }
+        return super.mouseClicked(x, y, button);
     }
 
     @Override protected void renderBg(GuiGraphics g, float tick, int x, int y) {
@@ -41,6 +56,17 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
             Panel.gauge(g, skin, leftPos + inputX, rowY, 16, 16, (double) water / capacity, 0xFF39A0EE);
             g.drawString(font, Component.translatable("gui.singulo.generator_slots.water", water, capacity),
                     leftPos + 8, topPos + 80, skin.text(), false);
+        }
+        if (menu.supportsMassMode()) {
+            int target = menu.value(ProcessingMachineMenu.MASS_TARGET);
+            if (target > 0) {
+                g.drawString(font, Component.translatable("gui.singulo.mass_buffer",
+                        String.format(Locale.ROOT, "%.2f", menu.value(ProcessingMachineMenu.MASS) / 100.0),
+                        String.format(Locale.ROOT, "%.2f", target / 100.0)), leftPos + 89, topPos + 36, skin.text(), false);
+            }
+            Panel.button(g, skin, leftPos + 8, topPos + 75, 160, 15,
+                    modeUnder(x, y) ? Panel.Press.HOVER : Panel.Press.NORMAL);
+            g.drawCenteredString(font, menu.modeLabel(), leftPos + 88, topPos + 79, skin.text());
         }
         Panel.arrow(g, skin, leftPos + Panel.arrowBetween(inputX, menu.getSlot(output).x), rowY, fraction);
     }

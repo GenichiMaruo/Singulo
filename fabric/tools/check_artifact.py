@@ -32,12 +32,15 @@ with zipfile.ZipFile(path) as jar:
         for target in mod["entrypoints"][kind]:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
     recipes = {name for name in names if name.startswith("data/singulo/recipe/") and name.endswith(".json")}
-    require(len(recipes) == 57, f"Expected 57 working recipes in the artifact, found {len(recipes)}")
+    require(len(recipes) == 59, f"Expected 59 working recipes in the artifact, found {len(recipes)}")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
-    for name in sorted(recipes | {"data/singulo/tags/item/carbon.json"}):
+    for name in sorted(recipes | {"data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json"}):
         original = upstream / name
-        require(original.is_file() and jar.read(name) == original.read_bytes(), f"Recipe or carbon tag changed: {name}")
+        require(original.is_file() and jar.read(name) == original.read_bytes(), f"Upstream data changed: {name}")
+    require("assets/singulo/models/item/mass_pellet.json" in names, "Missing mass pellet item model")
     pump_labels = {
+        "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
+        "block.singulo.compressed_block_1", "item.singulo.mass_pellet",
         "gui.singulo.device.pump.intake", "gui.singulo.device.pump.toggle",
         "gui.singulo.sides.face.top", "gui.singulo.sides.face.bottom",
         *("gui.singulo.sides.mode." + str(n) for n in range(3)),
@@ -49,10 +52,10 @@ with zipfile.ZipFile(path) as jar:
         original = json.loads((upstream / lang).read_bytes())
         translated = json.loads(jar.read(lang))
         require(all(k in original and translated.get(k) == original[k] for k in pump_labels),
-                f"Missing or changed pump label: {locale}")
+                f"Missing or changed port label: {locale}")
     for machine in ("thermoelectric_generator", "smes_cell", "smes_module", "copper_wire",
                     "superconducting_cable", "topological_wire", "horizon_bus", "cover_frame", "kiln", "compressor", "peltier_cooler",
-                    "fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct", "fluid_pump"):
+                    "fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct", "fluid_pump", "compressed_block_1"):
         require(f"assets/singulo/blockstates/{machine}.json" in names, f"Missing state file: {machine}")
         require(f"assets/singulo/models/item/{machine}.json" in names, f"Missing item model: {machine}")
         require(f"data/singulo/loot_table/blocks/{machine}.json" in names, f"Missing loot table: {machine}")

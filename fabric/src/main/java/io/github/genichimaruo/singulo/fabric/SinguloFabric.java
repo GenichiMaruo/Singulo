@@ -60,6 +60,13 @@ public final class SinguloFabric implements ModInitializer {
             new ExtendedScreenHandlerType<>(SmesMenu::client, BlockPos.STREAM_CODEC));
 
     public static final Block KILN = registerProcessingMachine(ProcessingStation.KILN);
+    public static final net.minecraft.core.component.DataComponentType<Boolean> MIXED_SOURCE = Registry.register(
+            BuiltInRegistries.DATA_COMPONENT_TYPE, id("mixed_source"),
+            net.minecraft.core.component.DataComponentType.<Boolean>builder()
+                    .persistent(com.mojang.serialization.Codec.BOOL).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.BOOL).build());
+    public static final Block COMPRESSED_BLOCK_1 = Registry.register(BuiltInRegistries.BLOCK, id("compressed_block_1"),
+            new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(5.0F, 12.0F)
+                    .requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK)));
     public static final Block COMPRESSOR = registerProcessingMachine(ProcessingStation.COMPRESSOR);
     public static final Block PELTIER_COOLER = registerProcessingMachine(ProcessingStation.PELTIER_COOLER);
     public static final BlockEntityType<ProcessingMachine> MACHINE_ENTITY = Registry.register(
@@ -144,7 +151,7 @@ public final class SinguloFabric implements ModInitializer {
         List<Item> items = new ArrayList<>();
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_cell"), new BlockItem(SMES_CELL, new Item.Properties())));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_module"), new BlockItem(SMES_MODULE, new Item.Properties())));
-        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
+        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, COMPRESSED_BLOCK_1, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
                 FLUID_PIPE, VACUUM_JACKETED_PIPE, SUPERFLUID_CONDUIT, HORIZON_DUCT, FLUID_PUMP)) {
             var key = BuiltInRegistries.BLOCK.getKey(block);
             items.add(Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties())));
@@ -152,7 +159,7 @@ public final class SinguloFabric implements ModInitializer {
         for (String item : List.of("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
                 "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
                 "ceramic_substrate", "unfired_teacup", "android_teacup",
-                "carbon_dust", "zinc_dust", "zinc_ingot", "unfired_phosphor")) {
+                "carbon_dust", "zinc_dust", "zinc_ingot", "unfired_phosphor", "mass_pellet")) {
             items.add(Registry.register(BuiltInRegistries.ITEM, id(item), new Item(new Item.Properties())));
         }
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id("singulo"), FabricItemGroup.builder()
@@ -162,6 +169,7 @@ public final class SinguloFabric implements ModInitializer {
                     items.forEach(item -> output.accept(item));
                 }).build());
         ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ThermalData.INSTANCE);
+        ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(MassValues.INSTANCE);
         EnergyStorage.SIDED.registerForBlockEntity((generator, side) -> generator.energy(), GENERATOR_ENTITY);
         EnergyStorage.SIDED.registerForBlockEntity(SmesStorage::port, SMES_CELL_ENTITY);
         EnergyStorage.SIDED.registerForBlockEntity(SmesStorage.Module::port, SMES_MODULE_ENTITY);
