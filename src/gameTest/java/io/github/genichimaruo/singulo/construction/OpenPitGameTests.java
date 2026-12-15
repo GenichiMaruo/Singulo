@@ -897,6 +897,27 @@ public final class OpenPitGameTests {
         h.succeed();
     }
 
+    /** 初期値のうち画面に入らない物は捨てず、外したMODで埋まった一覧にも見本を足せる。 */
+    @GameTest(template = "huge")
+    public static void discardFilterHonorsVisibleSlotsWhenTagsOrModsChange(GameTestHelper h) {
+        int limit = DiscardFilter.LIMIT;
+        var samples = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream().filter(item -> item != Items.AIR)
+                .limit(limit + 1).map(ItemStack::new).toList();
+        var tag = net.minecraft.core.HolderSet.direct(samples.stream().map(ItemStack::getItemHolder).toList());
+        h.assertTrue(DiscardFilter.defaultDiscards(tag, samples.get(limit - 1)) && !DiscardFilter.defaultDiscards(tag, samples.get(limit)),
+                "The default blacklist discarded an item outside its visible slots");
+
+        var missing = java.util.stream.IntStream.range(0, limit)
+                .mapToObj(i -> net.minecraft.resources.ResourceLocation.parse("removed_mod:gem_" + i)).toList();
+        var gone = new DiscardFilter(true, java.util.Optional.empty(), missing);
+        var edited = gone.add(Items.DIAMOND);
+        h.assertTrue(gone.items().isEmpty() && !gone.discards(new ItemStack(Items.DIRT))
+                && edited.items().equals(List.of(Items.DIAMOND)) && edited.kept().size() == limit
+                && edited.discards(new ItemStack(Items.DIRT)) && !edited.discards(new ItemStack(Items.DIAMOND))
+                && edited.add(Items.DIAMOND).equals(edited), "Missing items blocked or displaced a whitelist entry");
+        h.succeed();
+    }
+
     /** 設定画面。見本を足しても外しても持ち物は増減せず、ステーションの画面と行き来できる。 */
     @GameTest(template = "huge")
     public static void discardFilterScreenEditsTheInstalledModuleWithoutUsingItems(GameTestHelper h) {
