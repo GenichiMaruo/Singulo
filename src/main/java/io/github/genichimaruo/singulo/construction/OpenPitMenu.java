@@ -78,8 +78,10 @@ public class OpenPitMenu extends BlockEntityMenu {
     }
 
     public boolean canAdjust(int button) {
-        return value(RUNNING) == 0
-                && !adjusted(settings(), button).clamp(value(MAX_SIDE), value(MAX_DEPTH)).equals(settings());
+        int maxSide = value(MAX_SIDE), maxDepth = value(MAX_DEPTH);
+        if (value(RUNNING) != 0 || maxSide < OpenPitPlan.MIN_SIDE || maxDepth < OpenPitPlan.MIN_DEPTH) return false;
+        var current = settings().clamp(maxSide, maxDepth);
+        return !adjusted(current, button).clamp(maxSide, maxDepth).equals(current);
     }
 
     @Override

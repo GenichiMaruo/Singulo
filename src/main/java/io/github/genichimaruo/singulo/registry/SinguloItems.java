@@ -66,11 +66,11 @@ public final class SinguloItems {
     public static final DeferredItem<io.github.genichimaruo.singulo.construction.StationModuleItem> ANTIGRAVITY_MODULE = ITEMS.register(
             "antigravity_module", () -> new io.github.genichimaruo.singulo.construction.StationModuleItem(io.github.genichimaruo.singulo.construction.StationModuleItem.Kind.ANTIGRAVITY, new Item.Properties()));
     public static final DeferredItem<io.github.genichimaruo.singulo.construction.StationModuleItem> DISCARD_FILTER_MODULE = ITEMS.register(
-            "discard_filter_module", () -> new io.github.genichimaruo.singulo.construction.StationModuleItem(io.github.genichimaruo.singulo.construction.StationModuleItem.Kind.DISCARD_FILTER, new Item.Properties()));
+            "discard_filter_module", () -> new io.github.genichimaruo.singulo.construction.StationModuleItem(io.github.genichimaruo.singulo.construction.StationModuleItem.Kind.DISCARD_FILTER, new Item.Properties().stacksTo(1)));
     public static final DeferredItem<io.github.genichimaruo.singulo.construction.StationModuleItem> ORE_EXTRACTION_MODULE = ITEMS.register(
             "ore_extraction_module", () -> new io.github.genichimaruo.singulo.construction.StationModuleItem(io.github.genichimaruo.singulo.construction.StationModuleItem.Kind.ORE_EXTRACTION, new Item.Properties()));
     public static final DeferredItem<io.github.genichimaruo.singulo.construction.StationModuleItem> MASS_PELLET_MODULE = ITEMS.register(
-            "mass_pellet_module", () -> new io.github.genichimaruo.singulo.construction.StationModuleItem(io.github.genichimaruo.singulo.construction.StationModuleItem.Kind.MASS_PELLET, new Item.Properties()));
+            "mass_pellet_module", () -> new io.github.genichimaruo.singulo.construction.StationModuleItem(io.github.genichimaruo.singulo.construction.StationModuleItem.Kind.MASS_PELLET, new Item.Properties().stacksTo(1)));
     public static final DeferredItem<io.github.genichimaruo.singulo.item.HoloProjectorItem> HOLO_PROJECTOR = ITEMS.register(
             "holo_projector", () -> new io.github.genichimaruo.singulo.item.HoloProjectorItem(new Item.Properties(), 1));
     public static final DeferredItem<io.github.genichimaruo.singulo.item.HandbookItem> HANDBOOK = ITEMS.register(

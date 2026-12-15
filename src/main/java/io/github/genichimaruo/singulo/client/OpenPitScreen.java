@@ -95,10 +95,13 @@ public class OpenPitScreen extends FramedScreen<OpenPitMenu> {
     @Nullable
     private OpenPitPlan plan() {
         var level = minecraft == null ? null : minecraft.level;
-        if (level == null || menu.value(OpenPitMenu.MAX_SIDE) == 0) return null;
+        var settings = menu.settings();
+        if (level == null || menu.value(OpenPitMenu.MAX_SIDE) < OpenPitPlan.MIN_SIDE
+                || settings.width() < OpenPitPlan.MIN_SIDE || settings.length() < OpenPitPlan.MIN_SIDE
+                || settings.depth() < OpenPitPlan.MIN_DEPTH) return null;
         var state = level.getBlockState(menu.station());
         return state.getBlock() instanceof OpenPitStationBlock
-                ? new OpenPitPlan(menu.station(), state.getValue(OpenPitStationBlock.FACING).getOpposite(), menu.settings(), level.getMinBuildHeight()) : null;
+                ? new OpenPitPlan(menu.station(), state.getValue(OpenPitStationBlock.FACING).getOpposite(), settings, level.getMinBuildHeight()) : null;
     }
 
     private String settingText(int row) {
@@ -149,6 +152,7 @@ public class OpenPitScreen extends FramedScreen<OpenPitMenu> {
         int left = x + 12, width = VIEW_W - 42, length = plan.settings.length();
         g.fill(x + 3, ground - 6, x + 9, ground, skin.accentLo());
         g.fill(x + 4, ground - 5, x + 8, ground - 2, NOW);
+        if (depth <= 0 || length <= 0) return;
         int now = menu.value(OpenPitMenu.LIFT);
         boolean finished = phase() == Status.FINISHED;
         for (int lift = 0; lift <= plan.lastLift(); lift++) {

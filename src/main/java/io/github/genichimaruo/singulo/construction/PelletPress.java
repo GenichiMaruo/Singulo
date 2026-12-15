@@ -38,14 +38,19 @@ final class PelletPress {
 
     /** 変えられる質量。質量のない物は 0。 */
     static double massOf(Level level, ItemStack stack) {
-        return stack.isEmpty() || pelletMass(level) <= 0 ? 0 : Math.max(0, MassValues.INSTANCE.massOf(stack)) * stack.getCount();
+        return pelletMass(level) <= 0 ? 0 : itemMass(stack);
+    }
+
+    private static double itemMass(ItemStack stack) {
+        return stack.isEmpty() ? 0 : Math.max(0, MassValues.INSTANCE.massOf(stack)) * stack.getCount();
     }
 
     /** これらを変えると、いくつペレットができるか。 */
     int forecast(Level level, List<ItemStack> stacks) {
         double each = pelletMass(level), added = 0;
-        for (var stack : stacks) added += massOf(level, stack);
-        return each <= 0 || added <= 0 ? 0 : count(mass + added, each);
+        if (each <= 0) return 0;
+        for (var stack : stacks) added += itemMass(stack);
+        return added <= 0 ? 0 : count(mass + added, each);
     }
 
     private static int count(double mass, double each) {
@@ -54,7 +59,7 @@ final class PelletPress {
 
     /** 質量に変える。できたペレットは out へ渡す。質量のない物なら何もせず false。 */
     boolean press(Level level, ItemStack stack, Consumer<ItemStack> out) {
-        double added = massOf(level, stack), each = pelletMass(level);
+        double each = pelletMass(level), added = each <= 0 ? 0 : itemMass(stack);
         if (added <= 0) return false;
         int made = count(mass + added, each);
         mass = Math.max(0, mass + added - made * each);

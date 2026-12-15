@@ -41,6 +41,7 @@ final class PitOres {
         var rim = plan.rim;
         int cx0 = rim.x0() >> 4, cz0 = rim.z0() >> 4, width = (rim.x1() >> 4) - cx0 + 1, length = (rim.z1() >> 4) - cz0 + 1;
         int low = plan.low(plan.lastLift()), high = Math.min(server.getMaxBuildHeight() - 1, plan.datum + OpenPitPlan.RISE);
+        if (low > high) return true;
         int s0 = server.getSectionIndex(low), layers = server.getSectionIndex(high) - s0 + 1, total = width * length * layers;
         for (int full = SECTIONS, skips = SKIPS; cursor < total; cursor++) {
             if (full <= 0 || --skips < 0) return false;

@@ -71,6 +71,10 @@ public final class OpenPitPlanGameTests {
         var wide = new Settings(500, 1, 9999, 9, 500).clamp(80, 127);
         h.assertTrue(wide.equals(new Settings(80, 8, 127, 2, 40)), "Wrong limits " + wide);
         h.assertTrue(new Settings(16, 16, 0, -1, -99).clamp(80, 127).equals(new Settings(16, 16, 1, 0, -7)), "Wrong lower limits");
+        // 未同期の 0 上限や、ワールド最下層（minBuildHeight + 1 以下）でも例外を出さない。
+        h.assertTrue(new Settings(16, 16, 16, 1, 0).clamp(0, 0).equals(new Settings(8, 8, 1, 1, 0)), "Zero limit should clamp safely");
+        var floor = new OpenPitPlan(new BlockPos(0, -63, 0), Direction.SOUTH, new Settings(16, 16, 16, 1, 0), -64);
+        h.assertTrue(floor.datum < floor.bottom && floor.reachedDepth() == 0 && floor.volumeFrom(0) == 0, "Bedrock floor should have zero depth");
         for (int shift : new int[]{0, 5, 11}) {
             var plan = new OpenPitPlan(STATION.offset(shift, 0, shift * 2), Direction.SOUTH, new Settings(80, 80, 64, 1, 0), -64);
             var chunks = plan.chunks();

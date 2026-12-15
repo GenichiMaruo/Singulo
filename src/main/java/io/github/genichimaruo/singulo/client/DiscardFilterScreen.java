@@ -21,6 +21,7 @@ public class DiscardFilterScreen extends FramedScreen<DiscardFilterMenu> {
     private static final long CONFIRM_MS = 3000;
     private int armed = -1;
     private long armedUntil;
+    private boolean closing;
 
     public DiscardFilterScreen(DiscardFilterMenu menu, Inventory inv, Component title) {
         super(menu, inv, title, DiscardFilterMenu.WIDTH, DiscardFilterMenu.HEIGHT);
@@ -70,8 +71,10 @@ public class DiscardFilterScreen extends FramedScreen<DiscardFilterMenu> {
 
     @Override
     public void onClose() {
-        if (menu.fromStation()) press(DiscardFilterMenu.BACK);
-        else super.onClose();
+        if (menu.fromStation() && !closing) {
+            closing = true;
+            press(DiscardFilterMenu.BACK);
+        } else super.onClose();
     }
 
     // ------------------------------------------------------------------ 描画

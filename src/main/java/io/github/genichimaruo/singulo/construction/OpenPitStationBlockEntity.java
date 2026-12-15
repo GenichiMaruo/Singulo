@@ -265,6 +265,10 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         if (!(level instanceof ServerLevel) || running || owner == null) return false;
         settings = settings.clamp(maxSide(), maxDepth());
         plan = null;
+        if (plan().datum < plan().bottom) {
+            fail(Status.BLOCKED, worldPosition.below());
+            return false;
+        }
         running = true;
         paused = false;
         mined = discarded = 0;
@@ -354,11 +358,9 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             prune(server);
             if (crew.isEmpty() || time >= evacuateUntil) {
                 crew.clear();
-                if (deck.site() != null) {
-                    deck.retire();
-                    sync();
-                }
+                boolean hadSite = deck.site() != null;
                 deck.retire();
+                if (hadSite) sync();
                 deck.sweep(server, Set.of());
                 if (deck.isEmpty() || time >= evacuateUntil) {
                     // 近くに誰もいなければ、チャンクを手放した後は送り出せない。
@@ -500,7 +502,12 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         status = Status.SCAFFOLDING;
         var plan = plan();
         var area = plan.area(lift);
-        layer = Math.clamp(layer, plan.low(lift), plan.high(lift));
+        int low = plan.low(lift), high = plan.high(lift);
+        if (low > high) {
+            done.set(0, plan.tiles(lift));
+            return staged = true;
+        }
+        layer = Math.clamp(layer, low, high);
         var pos = new BlockPos.MutableBlockPos();
         for (int budget = SCAN_CELLS; scanned < area.cells(); scanned++) {
             if (--budget < 0) return false;
@@ -563,7 +570,9 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         var plan = plan();
         var area = plan.area(lift);
         var ring = area.inflate(1);
-        int high = plan.high(lift), layers = high - plan.low(lift) + 1, total = ring.cells() * layers;
+        int high = plan.high(lift), low = plan.low(lift);
+        if (low > high) return true;
+        int layers = high - low + 1, total = ring.cells() * layers;
         var pos = new BlockPos.MutableBlockPos();
         for (int budget = PREPARE_CELLS; prepared < total && budget > 0; prepared++, budget--) {
             int cell = prepared % ring.cells();
@@ -581,9 +590,9 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             if (inside) drain(server, pos);
             else if (state.hasProperty(BlockStateProperties.WATERLOGGED)) {
                 server.setBlock(pos, state.setValue(BlockStateProperties.WATERLOGGED, false), QUIET);
-            } else {
+            } else if (liquid(state) || minable(server, pos, state)) {
                 server.setBlock(pos, (pos.getY() < 0 ? Blocks.COBBLED_DEEPSLATE : Blocks.COBBLESTONE).defaultBlockState(), QUIET);
-            }
+            } else continue;
             energy.consume(cost);
         }
         return prepared >= total;
@@ -612,7 +621,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     public List<RuinAndroid> candidates() {
         if (!(level instanceof ServerLevel server) || owner == null) return List.of();
         boolean charged = modules.wireless();
-        Predicate<RuinAndroid> free = a -> !crew.contains(a.getUUID()) && a.canBuild(owner) && (charged || a.chargeFraction() >= 0.5F)
+        Predicate<RuinAndroid> free = a -> !crew.contains(a.getUUID()) && a.canMine(owner) && (charged || a.chargeFraction() >= 0.5F)
                 && server.getGameTime() >= rest.getOrDefault(a.getUUID(), 0L);
         var found = new ArrayList<>(server.getEntitiesOfClass(RuinAndroid.class,
                 new AABB(worldPosition).inflate(ConstructionSettings.recruitRange()), free));
@@ -934,15 +943,20 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     /** 支えを失う松明・草・扉の片割れを、地面に落ちる前に回収する。採れる物は、支えを掘った道具で決まる。 */
     private void collapse(ServerLevel server, BlockPos removed, ItemStack tool, int depth) {
         if (depth > 32) return;
+        var plan = plan();
         for (var side : Direction.values()) {
             var pos = removed.relative(side);
-            if (!server.isLoaded(pos)) continue;
+            if (!server.isLoaded(pos) || !plan.rim.contains(pos.getX(), pos.getZ())) continue;
             var state = server.getBlockState(pos);
             if (vacant(pos, state) || liquid(state) || state.isCollisionShapeFullBlock(server, pos)) continue;
             boolean falls = state.updateShape(side.getOpposite(), Blocks.AIR.defaultBlockState(), server, pos, removed).isAir()
                     || !state.canSurvive(server, pos);
-            if (!falls) continue;
-            var drops = Block.getDrops(state, server, pos, server.getBlockEntity(pos), null, tool);
+            if (!falls || !minable(server, pos, state)) continue;
+            var actor = actor(server, pos);
+            if (!ConstructionRemoval.allowed(server, actor, pos)
+                    || NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(server, pos, state, actor)).isCanceled()) continue;
+            if (isRemoved() || server.getBlockState(pos) != state) continue;
+            var drops = Block.getDrops(state, server, pos, null, null, tool);
             drain(server, pos);
             drops.forEach(this::store);
             collapse(server, pos, tool, depth + 1);
@@ -990,10 +1004,11 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     private void flush(ServerLevel server) {
         if (owner == null) return;
         if (!pending.isEmpty()) {
+            int before = pending.stream().mapToInt(ItemStack::getCount).sum();
             var waiting = List.copyOf(pending);
             pending.clear();
             waiting.forEach(this::keep);
-            setChanged();
+            if (pending.stream().mapToInt(ItemStack::getCount).sum() != before) setChanged();
         }
         var storage = new ConstructionStorage(server, worldPosition, owner);
         for (int slot = 0; slot < SLOTS; slot++) {
@@ -1200,7 +1215,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             return;
         }
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
-        var items = tag.getCompound("items");
+        var items = tag.getCompound("items").copy();
         items.putInt("Size", SLOTS);
         inventory.deserializeNBT(registries, items);
         modules.load(registries, tag);

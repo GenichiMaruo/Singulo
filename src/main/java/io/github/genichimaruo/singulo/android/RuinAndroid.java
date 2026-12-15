@@ -1254,11 +1254,16 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         this.workEnabled = enabled;
     }
 
+    /** 露天採掘を新しく請け負えるアンドロイド。掘った物はステーションに直接入るので、持ち物の空きは要らない。 */
+    public boolean canMine(@Nullable UUID builder) {
+        return mining != null && builder != null && builder.equals(owner) && idleGuard() && isAlive() && workEnabled
+                && mode != MODE_PROGRAM && workConsole == null && escrowRequest == null
+                && !dismantling && !jammed() && !isPassenger() && !isVehicle() && !isNoAi();
+    }
+
     /** 建設を新しく請け負える護衛。作業指令台の担当やプログラムを横取りしない。 */
     public boolean canBuild(@Nullable UUID builder) {
-        return construction != null && builder != null && builder.equals(owner) && idleGuard() && isAlive() && workEnabled
-                && mode != MODE_PROGRAM && workConsole == null && escrowRequest == null
-                && !dismantling && !jammed() && !isPassenger() && !isVehicle() && !isNoAi() && freeCarry() > 0;
+        return construction != null && canMine(builder) && freeCarry() > 0;
     }
 
     public boolean assignConstruction(BlockPos station) {
@@ -1274,7 +1279,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 露天採掘の担当にする。gate は採掘場への出入り口で、終わったらここへ戻る。 */
     public boolean assignMining(BlockPos station, BlockPos gate) {
         if (miningStation() != null) return station.equals(miningStation());
-        if (!canBuild(owner)) return false;
+        if (!canMine(owner)) return false;
         mining.assign(station, gate);
         entityData.set(WORKING, true);
         setActivity(ACT_WAIT);

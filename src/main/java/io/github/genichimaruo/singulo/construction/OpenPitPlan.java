@@ -25,7 +25,8 @@ public final class OpenPitPlan {
         static final Settings DEFAULT = new Settings(16, 16, 16, 1, 0);
 
         Settings clamp(int maxSide, int maxDepth) {
-            int w = Math.clamp(width, MIN_SIDE, maxSide), l = Math.clamp(length, MIN_SIDE, maxSide);
+            int side = Math.max(MIN_SIDE, maxSide);
+            int w = Math.clamp(width, MIN_SIDE, side), l = Math.clamp(length, MIN_SIDE, side);
             return new Settings(w, l, Math.clamp(depth, MIN_DEPTH, Math.max(MIN_DEPTH, maxDepth)), Math.clamp(step, 0, MAX_STEP),
                     Math.clamp(offset, w / 2 - w + 1, w / 2));
         }
@@ -85,7 +86,7 @@ public final class OpenPitPlan {
     public int low(int lift) { return lift < 0 ? high(lift) - BENCH + 1 : Math.max(bottom, high(lift) - BENCH + 1); }
 
     /** 実際に掘り終わる深さ（地表からの段数）。壁を寄せると、設定した深さより先に底が閉じることがある。 */
-    public int reachedDepth() { return datum - low(lastLift()) + 1; }
+    public int reachedDepth() { return Math.max(0, datum - low(lastLift()) + 1); }
 
     public Area area(int lift) {
         return rim.inflate(-Math.max(0, lift) * settings.step);
@@ -99,7 +100,7 @@ public final class OpenPitPlan {
     /** lift 以降に残る体積。進み具合の分母だけに使い、空洞や水は区別しない。 */
     public long volumeFrom(int lift) {
         long total = 0;
-        for (int i = lift, last = lastLift(); i <= last; i++) total += (long) area(i).cells() * (high(i) - low(i) + 1);
+        for (int i = lift, last = lastLift(); i <= last; i++) total += (long) area(i).cells() * Math.max(0, high(i) - low(i) + 1);
         return total;
     }
 

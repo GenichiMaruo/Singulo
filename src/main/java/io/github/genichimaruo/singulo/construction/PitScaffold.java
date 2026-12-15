@@ -27,7 +27,7 @@ import net.minecraft.world.phys.AABB;
  */
 public final class PitScaffold {
     /** 1 tick に調べるマスと、外すマスの上限。 */
-    private static final int LOOKUPS = 2048, SWEEP = 1024, ROUTE_CELLS = 2048;
+    private static final int LOOKUPS = 2048, SWEEP = 1024, ROUTE_CELLS = OpenPitPlan.SIDE_LIMIT * OpenPitPlan.SIDE_LIMIT;
 
     /**
      * 昇降路。column の列を上下に動く。ground は地上側、side は作業階側で乗り降りする列（column と同じこともある）。
