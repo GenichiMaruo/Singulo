@@ -27,6 +27,8 @@ python3 tools/check_release_1211.py --loader neoforge --build-dir build
 - クラスファイル: すべて最後まで解析でき、`System`・`Runtime`の`load`・`loadLibrary`の参照、`"loadLibrary"`の文字列定数、`native`メソッドがない。
 - `javac`のデバッグ情報: 主要クラス（`Singulo`・`DroneRoute`・`DroneGridSearch`・`JetTubeMesh`）の局所変数のあるメソッドがすべて`LocalVariableTable`と`LineNumberTable`を持ち、JAR全体でも95%以上が`LocalVariableTable`を持つ。配布後の書き換えで消えるため、加工されていないことの確認になる。
 
+テスト中の画面には、失敗したテストの名前と理由（`failed at`の行）、警告、最後の結果だけを出す。参加・進捗・テスト群の開始などの記録は`build/gametest/logs/latest.log`に残る。Minecraft本体が1件1文字で並べる進み具合の行は、どちらにも出さない（`test/harness/QuietLog`）。
+
 GameTestは毎回ワールドと結果JSONを消してから始める。同じ作業ツリーでGameTestを並行起動しない。別実行の結果を残す場合は、次の起動前にログとJSONを別の場所へコピーする。
 
 ## 修正中の短い再検証

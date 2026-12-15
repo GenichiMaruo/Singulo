@@ -17,6 +17,7 @@ MC 1.21.1 / NeoForge / Java 21 mod. Branch `feature/<version>`; `mod_version` la
 - Player-owned androids are アンドロイド / androids in every text. Use 護衛 / guard / escort only where they protect someone (follow and escort, base defense, escorts in a boss fight).
 - Visual work is committed only after the user approves it in game; give a short checklist, no screenshot loops.
 - One commit per feature; another agent's work goes in separate commits. Claude Code and Codex share this worktree: check `git status`/`git log -1`/mtimes before multi-step tree rewrites; never `reset --hard` over others' work.
+- Keep command output short: filter logs, and when listing files print each directory once, then only the names.
 
 ## Windows environment
 
@@ -43,7 +44,7 @@ uv run --no-project --python 3.12 --with-requirements tools/review/requirements.
 
 ## Tests
 
-- Quick: `bash ./gradlew runGameTestServer -PtestClasses=A,B`. Only the listed classes compile, so list the classes they call (`RaidGameTests` needs `AstroGameTests`). Run everything before a PR.
+- Quick: `bash ./gradlew runGameTestServer -PtestClasses=A,B`. Only the listed classes compile, so list the classes they call (`RaidGameTests` needs `AstroGameTests`). Run everything before a PR. The console shows only failures, warnings and the result; the rest is in `build/gametest/logs/latest.log`.
 - GameTests run side by side: stay in `helper.getBounds()`, fix randomness, and treat failures as real (no extra retries or timeouts).
 - Manual check: showcase world (`-I tools/review/showcase.gradle runClient`). Each new exhibit gets its own marker file.
 
