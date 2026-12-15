@@ -9087,6 +9087,10 @@
     "source": "Terrain is too high",
     "translation": "地形过高"
   },
+  "gui.singulo.open_pit.status.too_low": {
+    "source": "Station is too low to dig",
+    "translation": "站点位置过低"
+  },
   "gui.singulo.open_pit.status.waiting": {
     "source": "Waiting for crew",
     "translation": "等待仿生人"

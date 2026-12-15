@@ -2271,6 +2271,7 @@
   "gui.singulo.open_pit.status.scaffolding": "正在搭建鷹架",
   "gui.singulo.open_pit.status.survey": "正在測量地形",
   "gui.singulo.open_pit.status.too_high": "地形過高",
+  "gui.singulo.open_pit.status.too_low": "站點位置過低",
   "gui.singulo.open_pit.status.waiting": "等待仿生人",
   "gui.singulo.open_pit.step": "台階",
   "gui.singulo.open_pit.step_hint": "每下挖 4 層，坑壁向內收縮的寬度。0 為垂直坑壁。",

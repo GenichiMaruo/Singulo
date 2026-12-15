@@ -2271,6 +2271,7 @@
   "gui.singulo.open_pit.status.scaffolding": "Building scaffolds",
   "gui.singulo.open_pit.status.survey": "Surveying terrain",
   "gui.singulo.open_pit.status.too_high": "Terrain is too high",
+  "gui.singulo.open_pit.status.too_low": "Station is too low to dig",
   "gui.singulo.open_pit.status.waiting": "Waiting for crew",
   "gui.singulo.open_pit.step": "Step",
   "gui.singulo.open_pit.step_hint": "How far the walls move inward every 4 layers. 0 digs vertical walls.",

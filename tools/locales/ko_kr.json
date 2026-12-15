@@ -9087,6 +9087,10 @@
     "source": "Terrain is too high",
     "translation": "지형이 너무 높음"
   },
+  "gui.singulo.open_pit.status.too_low": {
+    "source": "Station is too low to dig",
+    "translation": "스테이션 위치가 너무 낮음"
+  },
   "gui.singulo.open_pit.status.waiting": {
     "source": "Waiting for crew",
     "translation": "안드로이드 대기 중"

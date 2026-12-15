@@ -927,6 +927,22 @@ public final class OpenPitGameTests {
         h.succeed();
     }
 
+    /** いちばん下の1段は残すので、その上までの高さでは掘る段がない。 */
+    @GameTest(template = "huge")
+    public static void stationsWithNothingToDigBelowSaySo(GameTestHelper h) {
+        var level = h.getLevel();
+        var state = SinguloBlocks.OPEN_PIT_STATION.get().defaultBlockState();
+        for (int up = 0; up <= 2; up++) {
+            var be = new OpenPitStationBlockEntity(h.absolutePos(STATION).atY(level.getMinBuildHeight() + up), state);   // 置かずに確かめる
+            be.setLevel(level);
+            be.setOwner(new UUID(0x0917, up));
+            boolean started = be.start();
+            h.assertTrue(up < 2 ? !started && be.status() == Status.TOO_LOW : started, "Wrong result " + be.status() + " " + up + " above the limit");
+            h.assertTrue(up == 2 || be.configure(new Settings(8, 8, 1, 0, 0)) && be.status() == Status.IDLE, "Kept the warning after a change");
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "huge")
     public static void menuAdjustsTheShapeOnlyForTheOwnerAndWithinLimits(GameTestHelper h) {
         var owner = TestScope.player(h);

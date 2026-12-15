@@ -2271,6 +2271,7 @@
   "gui.singulo.open_pit.status.scaffolding": "足場を組んでいます",
   "gui.singulo.open_pit.status.survey": "地形を測量中",
   "gui.singulo.open_pit.status.too_high": "地形が高すぎる",
+  "gui.singulo.open_pit.status.too_low": "ステーションの位置が低すぎる",
   "gui.singulo.open_pit.status.waiting": "アンドロイド待ち",
   "gui.singulo.open_pit.step": "段差",
   "gui.singulo.open_pit.step_hint": "4マス掘り下げるごとに、壁を内側へ寄せる幅。0で垂直の壁になる。",

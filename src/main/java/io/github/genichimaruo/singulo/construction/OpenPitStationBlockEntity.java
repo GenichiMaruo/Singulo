@@ -92,7 +92,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
                 if (!(level.getBlockEntity(pos) instanceof OpenPitStationBlockEntity be) || !be.active()) helper.removeAllTickets(pos);
             }));
 
-    public enum Status { IDLE, LOADING, SURVEY, WAITING, PREPARING, SCAFFOLDING, MINING, FULL, POWER, BLOCKED, TOO_HIGH, PAUSED, FINISHED;
+    public enum Status { IDLE, LOADING, SURVEY, WAITING, PREPARING, SCAFFOLDING, MINING, FULL, POWER, BLOCKED, TOO_HIGH, TOO_LOW, PAUSED, FINISHED;
         public Component text() {
             return Component.translatable("gui.singulo.open_pit.status." + name().toLowerCase(java.util.Locale.ROOT));
         }
@@ -247,7 +247,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         if (clamped.equals(settings)) return false;
         settings = clamped;
         plan = null;
-        if (status == Status.FINISHED || status == Status.BLOCKED || status == Status.TOO_HIGH) status = Status.IDLE;
+        if (status == Status.FINISHED || status == Status.BLOCKED || status == Status.TOO_HIGH || status == Status.TOO_LOW) status = Status.IDLE;
         problem = null;
         sync();
         return true;
@@ -271,7 +271,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         settings = settings.clamp(maxSide(), maxDepth());
         plan = null;
         if (plan().datum < plan().bottom) {
-            fail(Status.BLOCKED, worldPosition.below());
+            fail(Status.TOO_LOW, worldPosition.below());
             return false;
         }
         running = true;

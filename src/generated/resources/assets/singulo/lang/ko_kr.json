@@ -2271,6 +2271,7 @@
   "gui.singulo.open_pit.status.scaffolding": "발판을 설치하는 중",
   "gui.singulo.open_pit.status.survey": "지형 측량 중",
   "gui.singulo.open_pit.status.too_high": "지형이 너무 높음",
+  "gui.singulo.open_pit.status.too_low": "스테이션 위치가 너무 낮음",
   "gui.singulo.open_pit.status.waiting": "안드로이드 대기 중",
   "gui.singulo.open_pit.step": "단차",
   "gui.singulo.open_pit.step_hint": "4단을 팔 때마다 벽을 안쪽으로 좁히는 폭. 0이면 수직 벽이 됩니다.",

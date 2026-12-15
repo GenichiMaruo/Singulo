@@ -74,6 +74,7 @@ UI = {
     P + 'status.power': ('電力不足', 'Not enough power'),
     P + 'status.blocked': ('ステーション裏の上空が塞がっている', 'Airspace behind the station is blocked'),
     P + 'status.too_high': ('地形が高すぎる', 'Terrain is too high'),
+    P + 'status.too_low': ('ステーションの位置が低すぎる', 'Station is too low to dig'),
     P + 'status.paused': ('一時停止中', 'Paused'),
     P + 'status.finished': ('採掘完了', 'Finished'),
     P + 'width': ('幅', 'Width'),
