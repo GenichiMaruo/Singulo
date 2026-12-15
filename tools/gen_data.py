@@ -4347,7 +4347,7 @@ TAB_GROUPS = [
     ('マルチブロック', [
         'multiblock_port', 'collapsar_lining', 'construction_station', 'blueprint_table', 'construction_scanner', 'construction_blueprint',
         'open_pit_station', 'wireless_power_module', 'mining_speed_module',
-        'antigravity_module', 'discard_filter_module', 'ore_extraction_module',
+        'antigravity_module', 'discard_filter_module', 'ore_extraction_module', 'mass_pellet_module',
         'cooling_tower_controller', 'cooling_tower_base', 'cooling_tower_casing', 'cooling_tower_glass',
         'cooling_tower_coolant_band', 'cooling_tower_rim', 'cooling_tower_grate', 'cooling_tower_heat_exchange_core',
         'empty_coolant_cartridge', 'coolant_cartridge', 'helium_cartridge',

@@ -310,6 +310,7 @@ public final class GeneratedContent {
             "antigravity_module",
             "discard_filter_module",
             "ore_extraction_module",
+            "mass_pellet_module",
             "cooling_tower_controller",
             "cooling_tower_base",
             "cooling_tower_casing",

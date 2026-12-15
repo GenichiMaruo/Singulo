@@ -69,6 +69,7 @@ public final class ShowcaseHarness {
     private static final String WIDE_PIT = "singulo_showcase_0_29_0_wide_pit.txt";
     private static final String MOUND = "singulo_showcase_0_29_0_mound.txt";
     private static final String ORES = "singulo_showcase_0_29_0_ores.txt";
+    private static final String PELLETS = "singulo_showcase_0_29_0_pellets.txt";
     private static final TicketType<ChunkPos> PRINT = TicketType.create("singulo_showcase_print",
             java.util.Comparator.comparingLong(ChunkPos::toLong), 240);
     // 護衛の組立位置を隣のステーションの募集範囲から外す。
@@ -168,13 +169,14 @@ public final class ShowcaseHarness {
         boolean wide = !Files.exists(marker(server, WIDE_PIT));
         boolean mound = !Files.exists(marker(server, MOUND));
         boolean ores = !Files.exists(marker(server, ORES));
+        boolean pellets = !Files.exists(marker(server, PELLETS));
         ground = path ? surface(level) : level.getSharedSpawnPos().getY();
         // 通常のワールド一覧から初めて入っても、案内板の正面で建設を試せるようにする。
         if (!Files.exists(marker(server, WELCOMED))) {
             server.setDefaultGameType(GameType.CREATIVE);
             level.getGameRules().getRule(GameRules.RULE_SPAWN_RADIUS).set(0, server);
         }
-        if (!path && !west && !east && !scan && !dig && !design && !pool && !large && !pit && !wide && !mound && !ores) {
+        if (!path && !west && !east && !scan && !dig && !design && !pool && !large && !pit && !wide && !mound && !ores && !pellets) {
             Singulo.LOGGER.info("SINGULO_SHOWCASE_ALREADY_BUILT");
             return;
         }
@@ -244,6 +246,10 @@ public final class ShowcaseHarness {
         if (ores && freePlot(level, OpenPitShowcase.ORES_X0, OpenPitShowcase.ORES_X1, OpenPitShowcase.ORES_Z0, OpenPitShowcase.ORES_Z1)) {
             OpenPitShowcase.ores(level, ground, owner);
             mark(server, ORES);
+        }
+        if (pellets && freePlot(level, OpenPitShowcase.PELLETS_X0, OpenPitShowcase.PELLETS_X1, OpenPitShowcase.PELLETS_Z0, OpenPitShowcase.PELLETS_Z1)) {
+            OpenPitShowcase.pellets(level, ground, owner);
+            mark(server, PELLETS);
         }
         Singulo.LOGGER.info("SINGULO_SHOWCASE_BUILT");
     }

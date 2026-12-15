@@ -103,7 +103,9 @@ scanFePerCell = 1000
 
 足場を張る速さは `constructionScaffoldsPerTick` に従います。足場は無料です。
 
-鉱石抽出モジュールは、1個につき `openPitMineTicks` の4倍の時間と `openPitMineFe` の10倍の電力を使います。倍率は固定です。廃棄フィルターモジュールが初めに捨てる物は、アイテムタグ `singulo:station_discard` で変えられます。プレイヤーが選び直したモジュールには効きません。
+鉱石抽出モジュールは、1個につき `openPitMineTicks` の4倍の時間と `openPitMineFe` の10倍の電力を使います。倍率は固定です。廃棄フィルターモジュールが初めに捨てる物は、アイテムタグ `singulo:station_discard` で変えられます。プレイヤーが選び直したモジュールには効きません。質量ペレット変換モジュールも、初めの一覧に同じタグを使います。
+
+質量ペレット変換モジュールが1個に使う質量は、圧縮機で質量だけから `singulo:mass_pellet` を作るレシピ（既定は16）に従います。物の質量は `data/<名前空間>/mass_values/` の値です。圧縮機のレシピを消すと何も変換せず、対象の物を捨てます。
 
 読み込むチャンクは1台あたり最大50ほどです。台数の多いサーバーでは `openPitMaxSide` を下げるか、`openPitLoadChunks` を無効にしてください。
 

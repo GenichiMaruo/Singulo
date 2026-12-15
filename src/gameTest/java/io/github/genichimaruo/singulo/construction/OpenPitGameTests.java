@@ -86,6 +86,7 @@ public final class OpenPitGameTests {
             case ANTIGRAVITY -> SinguloItems.ANTIGRAVITY_MODULE.get();
             case DISCARD_FILTER -> SinguloItems.DISCARD_FILTER_MODULE.get();
             case ORE_EXTRACTION -> SinguloItems.ORE_EXTRACTION_MODULE.get();
+            case MASS_PELLET -> SinguloItems.MASS_PELLET_MODULE.get();
         });
     }
 
@@ -372,7 +373,7 @@ public final class OpenPitGameTests {
         }
         h.assertTrue(build.value(ConstructionMenu.REMOVE_FE) == ConstructionSettings.removeFe() * 7 / 4
                 && pit.value(OpenPitMenu.BLOCK_TICKS) == 24, "Installed modules did not affect work");
-        for (var kind : List.of(Kind.ANTIGRAVITY, Kind.DISCARD_FILTER, Kind.ORE_EXTRACTION)) {
+        for (var kind : List.of(Kind.ANTIGRAVITY, Kind.DISCARD_FILTER, Kind.ORE_EXTRACTION, Kind.MASS_PELLET)) {
             var one = module(kind);
             h.assertTrue(!build.modules().isItemValid(5, one) && pit.modules().isItemValid(5, one),
                     "Pit modules belong only in the pit station: " + kind);
@@ -601,6 +602,106 @@ public final class OpenPitGameTests {
                     && stored(be, Items.COBBLESTONE) == 0 && stored(be, Items.IRON_INGOT) == 5, "Wrong whitelist " + be.discarded() + " " + site.state());
             noDrops(h);
         }).thenSucceed();
+    }
+
+    /** 端数の質量を足したステーション。 */
+    private static void leaveMass(GameTestHelper h, OpenPitStationBlockEntity be, double mass) {
+        var tag = be.saveWithoutMetadata(h.getLevel().registryAccess());
+        tag.putDouble("pellet_mass", mass);
+        be.loadWithComponents(tag, h.getLevel().registryAccess());
+    }
+
+    /** 丸石125個と土1個は質量125.5。残っていた2.5と合わせて128で、ちょうど8個になる。途中で読み込み直しても端数は減らない。 */
+    @GameTest(template = "huge", batch = "open_pit_pellets", timeoutTicks = 3000, skyAccess = true)
+    public static void massPelletModuleTurnsUnwantedBlocksIntoPellets(GameTestHelper h) {
+        var site = site(h, 2, 2, 0, Kind.MASS_PELLET);
+        var be = site.be;
+        h.setBlock(new BlockPos(6, 5, 6), Blocks.DIAMOND_ORE);
+        h.setBlock(new BlockPos(7, 5, 6), Blocks.GRASS_BLOCK);
+        h.setBlock(new BlockPos(8, 4, 8), Blocks.OAK_LOG);
+        for (int i = 0; i < OpenPitStationBlockEntity.SLOTS - 3; i++) be.inventory().setStackInSlot(i, new ItemStack(Items.STICK, 64));
+        leaveMass(h, be, 2.5);
+        h.assertTrue(be.start() && be.press().mass() == 2.5, "Starting lost the leftover mass");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.mined() > 40 && be.press().mass() > 0, site.state())).thenExecute(() -> {
+            double mass = be.press().mass();
+            long pellets = be.press().pellets();
+            be.loadWithComponents(be.saveWithoutMetadata(h.getLevel().registryAccess()), h.getLevel().registryAccess());
+            h.assertTrue(be.press().mass() == mass && be.press().pellets() == pellets && be.active(), "Reload lost mass");
+        }).thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
+            h.assertTrue(stored(be, PelletPress.pellet()) == 8 && be.press().pellets() == 8 && Math.abs(be.press().mass()) < 1e-6,
+                    "Wrong pellets " + stored(be, PelletPress.pellet()) + " left " + be.press().mass());
+            h.assertTrue(be.mined() == 128 && be.press().converted() == 126 && be.discarded() == 0 && be.energy().getEnergyStored() == ENERGY - 128 * 100
+                    && stored(be, Items.COBBLESTONE) == 0 && stored(be, Items.DIRT) == 0 && stored(be, Items.DIAMOND) == 1
+                    && stored(be, Items.OAK_LOG) == 1, "Wrong result " + be.press().converted() + " " + site.state());
+            noDrops(h);
+        }).thenSucceed();
+    }
+
+    /** 枠が空くまで、ペレットになる1個手前で待つ。ホワイトリストにないペレットも残し、質量のない物だけを捨てる。 */
+    @GameTest(template = "huge", batch = "open_pit_pellets_full", timeoutTicks = 3000, skyAccess = true)
+    public static void massPelletModuleWaitsForRoomAndNeverConvertsItsPellets(GameTestHelper h) {
+        var site = site(h, 1, 1, 0, Kind.MASS_PELLET);
+        var be = site.be;
+        h.setBlock(new BlockPos(8, 5, 8), Blocks.IRON_ORE);
+        DiscardFilter.DEFAULT.mode(true).add(Items.DIAMOND).save(be.modules().filter());
+        for (int i = 0; i < OpenPitStationBlockEntity.SLOTS; i++) be.inventory().setStackInSlot(i, new ItemStack(Items.STICK, 64));
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.status() == Status.FULL, site.state()))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    h.assertTrue(be.status() == Status.FULL && be.press().converted() == 15 && be.press().mass() == 15 && be.press().pellets() == 0
+                            && be.mined() == 15 + be.discarded(), "Did not wait for room " + be.press().mass() + " " + site.state());
+                    be.inventory().setStackInSlot(3, ItemStack.EMPTY);
+                })
+                .thenWaitUntil(() -> h.assertTrue(site.finished(), site.state()))
+                .thenExecute(() -> {
+                    h.assertTrue(be.mined() == 64 && be.discarded() == 1 && be.press().converted() == 63 && be.press().mass() == 15
+                            && stored(be, PelletPress.pellet()) == 3 && stored(be, Items.RAW_IRON) == 0 && stored(be, Items.COBBLESTONE) == 0,
+                            "Wrong whitelist " + be.discarded() + " " + be.press().mass() + " " + site.state());
+                    noDrops(h);
+                }).thenSucceed();
+    }
+
+    /** 1個に使う質量は圧縮機のレシピと同じ。質量のない物は変えず、廃棄フィルターとは一緒に積めない。 */
+    @GameTest(template = "huge")
+    public static void massPelletModuleFollowsTheCompressorAndReplacesTheFilter(GameTestHelper h) {
+        var level = h.getLevel();
+        h.assertTrue(PelletPress.pelletMass(level) == 16, "Does not match the compressor: " + PelletPress.pelletMass(level));
+        for (var item : DiscardFilter.DEFAULT.items()) h.assertTrue(PelletPress.massOf(level, new ItemStack(item)) > 0, "No mass for " + item);
+        var press = new PelletPress();
+        var made = new ArrayList<ItemStack>();
+        var shell = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(io.github.genichimaruo.singulo.Singulo.id("degenerate_matter_shell")));
+        h.assertTrue(!press.press(level, new ItemStack(Items.DIAMOND, 64), made::add) && made.isEmpty() && press.mass() == 0 && press.converted() == 0, "Converted an item without mass");
+        h.assertTrue(press.forecast(level, List.of(shell, new ItemStack(Items.DIAMOND))) == 410 && press.mass() == 0, "Wrong forecast");
+        h.assertTrue(press.press(level, shell, made::add) && made.stream().mapToInt(ItemStack::getCount).sum() == 410
+                && made.stream().allMatch(s -> s.is(PelletPress.pellet()) && s.getCount() <= s.getMaxStackSize()) && press.mass() == 1, "Wrong pellets for a heavy block");
+        // 金属の板や鉱石のような端数でも、足し合わせればきっかり1個になる。
+        made.clear();
+        press.load(new CompoundTag());
+        for (int i = 0; i < 40; i++) press.press(level, new ItemStack(Items.COBBLED_DEEPSLATE), made::add);
+        h.assertTrue(made.size() == 3 && press.mass() < 1e-6, "Rounding lost a pellet " + press.mass());
+        var broken = new CompoundTag();
+        broken.putDouble("pellet_mass", Double.NaN);
+        press.load(broken);
+        h.assertTrue(press.mass() == 0, "Read a broken mass");
+
+        var player = TestScope.player(h);
+        var pos = new BlockPos(7, 1, 3);
+        h.setBlock(pos, SinguloBlocks.OPEN_PIT_STATION.get());
+        OpenPitStationBlockEntity be = h.getBlockEntity(pos);
+        be.setOwner(player.getUUID());
+        player.setPos(Vec3.atBottomCenterOf(h.absolutePos(pos.north())));
+        for (var pair : List.of(List.of(Kind.DISCARD_FILTER, Kind.MASS_PELLET), List.of(Kind.MASS_PELLET, Kind.DISCARD_FILTER))) {
+            be.modules().setStackInSlot(2, module(pair.getFirst()));
+            h.assertTrue(!be.modules().isItemValid(3, module(pair.getLast())) && be.modules().isItemValid(2, module(pair.getLast())),
+                    "The two filters must replace each other: " + pair);
+            h.assertTrue(DiscardFilterMenu.installed(2, player.getInventory(), be).converts() == (pair.getFirst() == Kind.MASS_PELLET)
+                    && be.modules().converts() == (pair.getFirst() == Kind.MASS_PELLET), "Wrong settings screen: " + pair);
+        }
+        leaveMass(h, be, 9.5);
+        var picked = be.collectComponents().get(DataComponents.BLOCK_ENTITY_DATA);
+        h.assertTrue(picked != null && picked.copyTag().getDouble("pellet_mass") == 9.5, "The block item lost its mass");
+        h.succeed();
     }
 
     /** 一覧はモードごとに別々で、空のホワイトリストと、MODを外して中身が読めないホワイトリストは何も捨てない。 */

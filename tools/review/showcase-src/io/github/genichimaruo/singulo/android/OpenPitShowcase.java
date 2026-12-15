@@ -31,7 +31,7 @@ import net.minecraft.world.level.block.entity.CommandBlockEntity;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.ChestType;
 
-/** 0.29.0 の露天採掘。台地には鉱石・池・溶岩・木・収納を仕込み、その南に地面まで削る小山、北に鉱石の抽出が見える崖、東の平地に上限の80×80を用意する。 */
+/** 0.29.0 の露天採掘。台地には鉱石・池・溶岩・木・収納を仕込み、その南に地面まで削る小山、北に鉱石の抽出が見える崖、その東に質量ペレットへ変える岩山、東の平地に上限の80×80を用意する。 */
 final class OpenPitShowcase {
     static final int X0 = 44, X1 = 84, Z0 = -12, Z1 = 37, HEIGHT = 16;
     /** 地面に置いたステーションで削る小山と、護衛の区画。 */
@@ -41,6 +41,8 @@ final class OpenPitShowcase {
 
     /** 断面の見える崖で鉱石を抜き取る区画。見物台と上り階段も含む。 */
     static final int ORES_X0 = 25, ORES_X1 = 74, ORES_Z0 = -74, ORES_Z1 = -20;
+    /** 掘った岩を質量ペレットに変える区画。 */
+    static final int PELLETS_X0 = 78, PELLETS_X1 = 110, PELLETS_Z0 = -68, PELLETS_Z1 = -32;
     private static final int GALLERY = ORES_X0 + HEIGHT;
 
     private OpenPitShowcase() {}
@@ -191,6 +193,30 @@ final class OpenPitShowcase {
         Singulo.LOGGER.info("SINGULO_SHOWCASE_OPEN_PIT_ORES {} rim {}", station, rim);
     }
 
+    /** 何種類もの石でできた岩山を、浮いたまま掘って質量ペレットに変える。鉱石の中身は左のチェストに残る。 */
+    static void pellets(ServerLevel level, int ground, UUID owner) {
+        var station = new BlockPos(94, ground, -56);
+        var rim = station(level, station, owner, 16, 16, 2, 0, 4, stack("mass_pellet").getItem()).rim;
+        if (level.getBlockEntity(station) instanceof OpenPitStationBlockEntity be) {
+            be.modules().setStackInSlot(0, stack("mass_pellet_module"));
+            be.modules().setStackInSlot(1, stack("antigravity_module"));
+            be.modules().setStackInSlot(2, stack("wireless_power_module"));
+            for (int i = 3; i < 5; i++) be.modules().setStackInSlot(i, stack("mining_speed_module"));
+        }
+        var random = RandomSource.create(16);
+        var rocks = new Block[]{Blocks.STONE, Blocks.STONE, Blocks.DEEPSLATE, Blocks.GRANITE, Blocks.ANDESITE, Blocks.TUFF};
+        for (var p : BlockPos.betweenClosed(rim.x0(), ground, rim.z0(), rim.x1(), ground + 5, rim.z1())) {
+            // 2マス角のかたまりで石を変え、縁は少し崩す。
+            int edge = Math.min(Math.min(p.getX() - rim.x0(), rim.x1() - p.getX()), Math.min(p.getZ() - rim.z0(), rim.z1() - p.getZ()));
+            if (p.getY() - ground > 3 + edge) continue;
+            int patch = Math.floorMod(Integer.hashCode((p.getX() >> 1) * 31 + (p.getZ() >> 1) * 17 + (p.getY() >> 1) * 7), rocks.length);
+            var block = random.nextInt(24) == 0 ? ore(random.nextInt(12), p.getY() - ground < 3) : rocks[patch];
+            level.setBlock(p, block.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        label(level, station.offset(-3, 0, -4), Direction.NORTH, "岩を質量ペレットに");
+        Singulo.LOGGER.info("SINGULO_SHOWCASE_OPEN_PIT_PELLETS {} rim {}", station, rim);
+    }
+
     /** 崖の地層。下からネザーラック、深層岩、石、土、草。 */
     private static Block strata(int rise) {
         return rise < 4 ? Blocks.NETHERRACK : rise < 8 ? Blocks.DEEPSLATE : rise < HEIGHT - 2 ? Blocks.STONE
@@ -243,6 +269,7 @@ final class OpenPitShowcase {
             chest.setItem(5, stack("antigravity_module"));
             chest.setItem(6, stack("discard_filter_module"));
             chest.setItem(7, stack("ore_extraction_module"));
+            chest.setItem(8, stack("mass_pellet_module"));
             chest.setItem(9, stack("android_mining_upgrade"));
         }
         ShowcaseHarness.crew(level, pos, Direction.NORTH, owner, 8, crew);

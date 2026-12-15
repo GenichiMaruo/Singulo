@@ -3567,6 +3567,10 @@
     "source": "Packed mass fuel for the P-Reactor.",
     "translation": "질량을 굳힌 연료. 펜로즈 반응로에 투입해 발전합니다."
   },
+  "desc.singulo.mass_pellet_module": {
+    "source": "Fit one in an Open-Pit Mining Station in place of a Discard Filter Module. Cobblestone, dirt, deepslate and similar blocks turn into Mass Pellets as they are mined, with the same mass per pellet as a Compressor. It is set up like the filter, and crafting keeps the settings of the filter used.",
+    "translation": "노천 채굴 스테이션에 폐기 필터 모듈 대신 하나 장착하세요. 조약돌, 흙, 심층암 등이 캐는 즉시 질량 펠릿으로 바뀝니다. 펠릿 하나에 드는 질량은 압축기와 같습니다. 바꿀 아이템은 폐기 필터와 같은 방법으로 고르며, 제작할 때 재료로 쓴 필터의 설정을 이어받습니다."
+  },
   "desc.singulo.meteor_compass": {
     "source": "Right-click to point at the nearest meteorite core not yet mined. Once that core is mined, the needle spins again.",
     "translation": "우클릭하면 아직 캐지 않은 운석 핵 중 가장 가까운 것을 가리킵니다. 그 핵을 캐내면 바늘이 다시 돕니다."
@@ -6975,6 +6979,26 @@
     "source": "Press again to confirm",
     "translation": "한 번 더 누르면 실행합니다"
   },
+  "gui.singulo.discard_filter.convert.blacklist_empty": {
+    "source": "Nothing is converted",
+    "translation": "아무것도 바꾸지 않음"
+  },
+  "gui.singulo.discard_filter.convert.blacklist_hint": {
+    "source": "Turns the listed items into Mass Pellets",
+    "translation": "목록의 아이템을 질량 펠릿으로 바꿉니다"
+  },
+  "gui.singulo.discard_filter.convert.open": {
+    "source": "Mass pellet conversion settings",
+    "translation": "질량 펠릿 변환 설정"
+  },
+  "gui.singulo.discard_filter.convert.whitelist_empty": {
+    "source": "Converts nothing while empty",
+    "translation": "비어 있는 동안 바꾸지 않음"
+  },
+  "gui.singulo.discard_filter.convert.whitelist_hint": {
+    "source": "Keeps only the listed items and turns the rest into Mass Pellets. Items without mass are thrown away. Nothing is converted while the list is empty.",
+    "translation": "목록의 아이템만 남기고 나머지는 질량 펠릿으로 바꿉니다. 질량이 없는 아이템은 버립니다. 목록이 비어 있는 동안에는 아무것도 바꾸지 않습니다."
+  },
   "gui.singulo.discard_filter.open": {
     "source": "Discard filter settings",
     "translation": "폐기 필터 설정"
@@ -8898,6 +8922,10 @@
   "gui.singulo.open_pit.closed_hint": {
     "source": "The stepped walls meet at %s blocks deep",
     "translation": "벽이 좁아져 깊이 %s블록에서 바닥이 닫힙니다"
+  },
+  "gui.singulo.open_pit.converted": {
+    "source": "Mass Pellets made: %1$s (from %2$s items)",
+    "translation": "만든 질량 펠릿 %1$s개 (바꾼 아이템 %2$s개)"
   },
   "gui.singulo.open_pit.crew": {
     "source": "Crew",
@@ -11284,8 +11312,8 @@
     "translation": "방해로 멈췄을 때"
   },
   "guide.singulo.androids.open_pit.body": {
-    "source": "1. Craft an Open-Pit Mining Station at a Precision Assembler and place it on level ground facing you. Guards use the first block behind it as their gate. The pit starts at the second block. Keep the air above the gate clear.\n2. Set the width, length, depth, step and shift on the screen. The default limit is 80×80 blocks, the size of 5×5 chunks. The amber frame in the world marks the area and the diagram shows a cross-section. All terrain and builds inside the frame are removed, including hills and trees up to 32 blocks above the floor.\nStep sets how far the walls move inward every 4 layers. Use 0 for vertical walls. In a narrow pit, stepped walls can meet before the chosen depth.\n3. Supply power, place storage next to the station and press Start. Your guards within 16 blocks on each axis join in if work is enabled. Each block costs 100 FE by default. Mined blocks go to adjacent storage first, then to the output slots. If both are full, guards wait for space.\n4. Guards lay temporary scaffolds under the layer they are working on and remove the ground one layer at a time. A lift from the gate takes them to layers above or below the ground. Every 4 layers, the station drains water and lava inside the area and seals the edge with cobblestone. The scaffolds disappear when the work ends. Containers, machines, bedrock and protected blocks are left in place. A Mining Upgrade on a guard applies its enchantments, such as Fortune.\n5. The pit and the surrounding chunks stay loaded while work is running, so it continues when you leave. After a pause, cancel or finish, the chunks are released once the guards have left the pit.\n6. The station holds up to 6 modules. With an Antigravity Module, guards skip the scaffolds and dig four layers at a time in flight. A Discard Filter Module throws away cobblestone, dirt and similar blocks instead of storing them. Right-click with the module in hand, or use the tab on the right of the station screen, to open its settings. Choose a blacklist of items to discard or a whitelist of the only items to keep. An Ore Extraction Module leaves the ground in place and pulls only the ores to the surface, using 4 times the time and 10 times the power for each. These three modules only fit an Open-Pit Mining Station.\n7. With a Wireless Power Module, guards keep working without returning to charge. Without one, guards leave to recharge below 10 percent and are called back once they reach 50 percent. Each Mining Speed Module makes work 50 percent faster and raises the power per block by 25 percent. These two modules also fit a Construction Station. There, wireless power charges the crew during the job and the speed bonus applies to clearing and dismantling.",
-    "translation": "1. 정밀 조립기에서 노천 채굴 스테이션을 만들고 정면이 자신을 향하도록 평평한 곳에 놓으세요. 바로 뒤의 1블록은 호위의 출입구이고, 그다음 블록부터 채굴장이 시작됩니다. 출입구 위쪽은 비워 두세요.\n2. 화면에서 폭, 길이, 깊이, 단차, 위치를 정합니다. 기본 상한은 80×80블록(5×5청크 크기)입니다. 지상의 호박색 테두리가 범위이고 그림은 단면입니다. 테두리 안의 지형과 건물은 바닥보다 32블록 높은 언덕과 나무까지 모두 제거됩니다.\n단차는 4단을 팔 때마다 벽을 안쪽으로 좁히는 폭입니다. 수직 벽은 0으로 하세요. 좁은 채굴장에서는 정한 깊이보다 먼저 바닥이 닫힐 수 있습니다.\n3. 전력을 공급하고 옆에 보관함을 놓은 뒤 채굴 시작을 누르세요. 각 축으로 16블록 이내에서 작업을 허용한 내 호위가 모입니다. 기본값은 블록당 100 FE입니다. 캔 블록은 먼저 인접한 보관함에, 남으면 출력 칸에 들어갑니다. 둘 다 가득 차면 빈자리가 생길 때까지 기다립니다.\n4. 호위는 파낼 층 아래에 임시 발판을 펼치고 위에서부터 한 층씩 깎아 냅니다. 지면보다 높거나 낮은 층에는 출입구에서 승강로를 타고 오갑니다. 4단마다 범위 안의 물과 용암을 빼고 가장자리를 조약돌로 막습니다. 발판은 작업이 끝나면 사라집니다. 보관함, 기계, 기반암, 보호된 블록은 남깁니다. 호위에게 채굴 업그레이드를 장착하면 행운 같은 마법 부여가 적용됩니다.\n5. 작업 중에는 채굴장과 주변 청크를 불러온 상태로 유지하므로 자리를 떠나도 진행됩니다. 일시 정지, 취소, 완료 후에는 호위가 채굴장을 떠난 뒤 청크를 해제합니다.\n6. 모듈은 최대 6개까지 장착합니다. 반중력 모듈을 장착하면 호위가 발판 없이 떠서 4단씩 채굴합니다. 폐기 필터 모듈은 조약돌이나 흙 등을 보관하지 않고 버립니다. 손에 들고 우클릭하거나 스테이션 화면 오른쪽 탭을 누르면 설정이 열립니다. 버릴 아이템을 정하는 블랙리스트와 남길 아이템만 정하는 화이트리스트 중에서 고릅니다. 광석 추출 모듈은 땅을 파지 않고 범위의 광석만 지표로 끌어올립니다. 광석 하나에 4배의 시간과 10배의 전력을 씁니다. 이 세 모듈은 노천 채굴 스테이션 전용입니다.\n7. 무선 급전 모듈이 있으면 호위가 충전하러 돌아가지 않고 계속 일합니다. 없으면 충전량이 10퍼센트 아래로 떨어진 호위는 충전하러 갔다가 50퍼센트가 되면 다시 불려 옵니다. 채굴 속도 강화 모듈은 하나당 작업을 50퍼센트 빠르게 하고 블록당 전력을 25퍼센트 늘립니다. 이 두 모듈은 건설 스테이션에도 장착할 수 있습니다. 건설에서는 무선 급전이 작업 중인 호위를 충전하고, 속도 강화는 정리와 해체에 적용됩니다."
+    "source": "1. Craft an Open-Pit Mining Station at a Precision Assembler and place it on level ground facing you. Guards use the first block behind it as their gate. The pit starts at the second block. Keep the air above the gate clear.\n2. Set the width, length, depth, step and shift on the screen. The default limit is 80×80 blocks, the size of 5×5 chunks. The amber frame in the world marks the area and the diagram shows a cross-section. All terrain and builds inside the frame are removed, including hills and trees up to 32 blocks above the floor.\nStep sets how far the walls move inward every 4 layers. Use 0 for vertical walls. In a narrow pit, stepped walls can meet before the chosen depth.\n3. Supply power, place storage next to the station and press Start. Your guards within 16 blocks on each axis join in if work is enabled. Each block costs 100 FE by default. Mined blocks go to adjacent storage first, then to the output slots. If both are full, guards wait for space.\n4. Guards lay temporary scaffolds under the layer they are working on and remove the ground one layer at a time. A lift from the gate takes them to layers above or below the ground. Every 4 layers, the station drains water and lava inside the area and seals the edge with cobblestone. The scaffolds disappear when the work ends. Containers, machines, bedrock and protected blocks are left in place. A Mining Upgrade on a guard applies its enchantments, such as Fortune.\n5. The pit and the surrounding chunks stay loaded while work is running, so it continues when you leave. After a pause, cancel or finish, the chunks are released once the guards have left the pit.\n6. The station holds up to 6 modules. With an Antigravity Module, guards skip the scaffolds and dig four layers at a time in flight. A Discard Filter Module throws away cobblestone, dirt and similar blocks instead of storing them. Right-click with the module in hand, or use the tab on the right of the station screen, to open its settings. Choose a blacklist of items to discard or a whitelist of the only items to keep. A Mass Pellet Conversion Module is crafted from a Discard Filter Module and set up the same way, but it turns the unwanted items into Mass Pellets. It uses as much mass per pellet as a Compressor, and items without mass are thrown away. A station holds only one of these two. An Ore Extraction Module leaves the ground in place and pulls only the ores to the surface, using 4 times the time and 10 times the power for each. These four modules only fit an Open-Pit Mining Station.\n7. With a Wireless Power Module, guards keep working without returning to charge. Without one, guards leave to recharge below 10 percent and are called back once they reach 50 percent. Each Mining Speed Module makes work 50 percent faster and raises the power per block by 25 percent. These two modules also fit a Construction Station. There, wireless power charges the crew during the job and the speed bonus applies to clearing and dismantling.",
+    "translation": "1. 정밀 조립기에서 노천 채굴 스테이션을 만들고 정면이 자신을 향하도록 평평한 곳에 놓으세요. 바로 뒤의 1블록은 호위의 출입구이고, 그다음 블록부터 채굴장이 시작됩니다. 출입구 위쪽은 비워 두세요.\n2. 화면에서 폭, 길이, 깊이, 단차, 위치를 정합니다. 기본 상한은 80×80블록(5×5청크 크기)입니다. 지상의 호박색 테두리가 범위이고 그림은 단면입니다. 테두리 안의 지형과 건물은 바닥보다 32블록 높은 언덕과 나무까지 모두 제거됩니다.\n단차는 4단을 팔 때마다 벽을 안쪽으로 좁히는 폭입니다. 수직 벽은 0으로 하세요. 좁은 채굴장에서는 정한 깊이보다 먼저 바닥이 닫힐 수 있습니다.\n3. 전력을 공급하고 옆에 보관함을 놓은 뒤 채굴 시작을 누르세요. 각 축으로 16블록 이내에서 작업을 허용한 내 호위가 모입니다. 기본값은 블록당 100 FE입니다. 캔 블록은 먼저 인접한 보관함에, 남으면 출력 칸에 들어갑니다. 둘 다 가득 차면 빈자리가 생길 때까지 기다립니다.\n4. 호위는 파낼 층 아래에 임시 발판을 펼치고 위에서부터 한 층씩 깎아 냅니다. 지면보다 높거나 낮은 층에는 출입구에서 승강로를 타고 오갑니다. 4단마다 범위 안의 물과 용암을 빼고 가장자리를 조약돌로 막습니다. 발판은 작업이 끝나면 사라집니다. 보관함, 기계, 기반암, 보호된 블록은 남깁니다. 호위에게 채굴 업그레이드를 장착하면 행운 같은 마법 부여가 적용됩니다.\n5. 작업 중에는 채굴장과 주변 청크를 불러온 상태로 유지하므로 자리를 떠나도 진행됩니다. 일시 정지, 취소, 완료 후에는 호위가 채굴장을 떠난 뒤 청크를 해제합니다.\n6. 모듈은 최대 6개까지 장착합니다. 반중력 모듈을 장착하면 호위가 발판 없이 떠서 4단씩 채굴합니다. 폐기 필터 모듈은 조약돌이나 흙 등을 보관하지 않고 버립니다. 손에 들고 우클릭하거나 스테이션 화면 오른쪽 탭을 누르면 설정이 열립니다. 버릴 아이템을 정하는 블랙리스트와 남길 아이템만 정하는 화이트리스트 중에서 고릅니다. 폐기 필터 모듈로 만드는 질량 펠릿 변환 모듈은 같은 방법으로 고른 아이템을 버리는 대신 질량 펠릿으로 바꿉니다. 펠릿 하나에 드는 질량은 압축기와 같고, 질량이 없는 아이템은 버립니다. 이 둘은 함께 장착할 수 없습니다. 광석 추출 모듈은 땅을 파지 않고 범위의 광석만 지표로 끌어올립니다. 광석 하나에 4배의 시간과 10배의 전력을 씁니다. 이 네 모듈은 노천 채굴 스테이션 전용입니다.\n7. 무선 급전 모듈이 있으면 호위가 충전하러 돌아가지 않고 계속 일합니다. 없으면 충전량이 10퍼센트 아래로 떨어진 호위는 충전하러 갔다가 50퍼센트가 되면 다시 불려 옵니다. 채굴 속도 강화 모듈은 하나당 작업을 50퍼센트 빠르게 하고 블록당 전력을 25퍼센트 늘립니다. 이 두 모듈은 건설 스테이션에도 장착할 수 있습니다. 건설에서는 무선 급전이 작업 중인 호위를 충전하고, 속도 강화는 정리와 해체에 적용됩니다."
   },
   "guide.singulo.androids.open_pit.title": {
     "source": "Open-pit mining with androids",
@@ -13375,6 +13403,10 @@
     "source": "Made in: Compressor (stage 1)",
     "translation": "제작: 압축기(1단계)"
   },
+  "howto.singulo.mass_pellet_module": {
+    "source": "Made in: Precision Assembler (stage 4)",
+    "translation": "제작: 정밀 조립기(4단계)"
+  },
   "howto.singulo.meteor_compass": {
     "source": "Made in: Crafting Table (stage 2)",
     "translation": "제작: 제작대(2단계)"
@@ -15046,6 +15078,10 @@
   "item.singulo.mass_pellet": {
     "source": "Mass Pellet",
     "translation": "질량 펠릿"
+  },
+  "item.singulo.mass_pellet_module": {
+    "source": "Mass Pellet Conversion Module",
+    "translation": "질량 펠릿 변환 모듈"
   },
   "item.singulo.medic_android_spawn_egg": {
     "source": "Medic Android Spawn Egg",
@@ -19127,6 +19163,10 @@
     "source": "A bottle that contains leaking strange matter.",
     "translation": "새어 나온 기묘 물질을 봉해 회수하는 병."
   },
+  "summary.singulo.mass_pellet_module": {
+    "source": "Turns unwanted blocks from the pit into Mass Pellets.",
+    "translation": "채굴에서 나오는 필요 없는 블록을 질량 펠릿으로 바꿉니다."
+  },
   "summary.singulo.meteor_compass": {
     "source": "Points to the nearest unmined meteorite core.",
     "translation": "아직 캐지 않은 가장 가까운 운석 핵을 가리킨다."
@@ -19895,6 +19935,30 @@
     "source": "Mass %s (metal)",
     "translation": "질량 %s (금속)"
   },
+  "tooltip.singulo.mass_pellet_module": {
+    "source": "Turns unwanted items into Mass Pellets",
+    "translation": "캐낸 것 중 필요 없는 아이템을 질량 펠릿으로 바꿉니다"
+  },
+  "tooltip.singulo.mass_pellet_module.blacklist": {
+    "source": "Blacklist: converts these items",
+    "translation": "블랙리스트: 다음 아이템을 펠릿으로 바꿉니다"
+  },
+  "tooltip.singulo.mass_pellet_module.empty": {
+    "source": "Nothing is converted",
+    "translation": "펠릿으로 바꿀 아이템 없음"
+  },
+  "tooltip.singulo.mass_pellet_module.exclusive": {
+    "source": "Cannot be fitted together with a Discard Filter Module",
+    "translation": "폐기 필터 모듈과 함께 장착할 수 없습니다"
+  },
+  "tooltip.singulo.mass_pellet_module.mass": {
+    "source": "Uses as much mass per pellet as a Compressor. Items without mass are thrown away.",
+    "translation": "펠릿 하나에 드는 질량은 압축기와 같습니다. 질량이 없는 아이템은 버립니다."
+  },
+  "tooltip.singulo.mass_pellet_module.whitelist": {
+    "source": "Whitelist: keeps only these items",
+    "translation": "화이트리스트: 다음 아이템만 남깁니다"
+  },
   "tooltip.singulo.metric_drive.hint": {
     "source": "Works from your inventory · Use to switch mode",
     "translation": "인벤토리에 있기만 해도 작동 · 우클릭으로 모드 전환"
@@ -20384,12 +20448,16 @@
     "translation": "사용처: 축퇴 물질 껍질"
   },
   "uses.singulo.compressed_metal_block_1": {
-    "source": "Used in: Compressed Metal Block Lv2",
-    "translation": "사용처: 압축 금속 블록 Lv2"
+    "source": "Used in: Compressed Metal Block Lv2, Mass Pellet Conversion Module",
+    "translation": "사용처: 압축 금속 블록 Lv2, 질량 펠릿 변환 모듈"
   },
   "uses.singulo.compressed_metal_block_2": {
     "source": "Used in: Degenerate Matter Shell, Artificial Star Core",
     "translation": "사용처: 축퇴 물질 껍질, 인공 항성 코어"
+  },
+  "uses.singulo.compressor": {
+    "source": "Used in: Mass Pellet Conversion Module",
+    "translation": "사용처: 질량 펠릿 변환 모듈"
   },
   "uses.singulo.confinement_ring": {
     "source": "Used in: Empty BH Containment Vessel, Singularity Seed, Jet Forge Confinement Coil, Jet Forge Core",
@@ -20554,6 +20622,10 @@
   "uses.singulo.desk_monitor": {
     "source": "Used in: Factory Controller, Observatory Core",
     "translation": "사용처: 제어 터미널, 천문 관측소 코어"
+  },
+  "uses.singulo.discard_filter_module": {
+    "source": "Used in: Mass Pellet Conversion Module",
+    "translation": "사용처: 질량 펠릿 변환 모듈"
   },
   "uses.singulo.dormant_singularity_seed": {
     "source": "Used in: Singularity Seed",
@@ -20868,8 +20940,8 @@
     "translation": "사용처: 프로그램 카드"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 37 more",
-    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 37개"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 38 more",
+    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 38개"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",
@@ -20964,16 +21036,16 @@
     "translation": "사용처: 기본 프레임, 강판, 압축기, 이전 렌치, 온전한 폐허 기둥 외 1개"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 133 more",
-    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 133개"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 134 more",
+    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 134개"
   },
   "uses.singulo.superconducting_cable": {
     "source": "Used in: Inertial Control Gauntlet",
     "translation": "사용처: 관성 제어 건틀릿"
   },
   "uses.singulo.superconducting_coil": {
-    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 101 more",
-    "translation": "사용처: 초전도 선재, 집속 자석, 가속기 제어기, 촉매 반응기, 극저온 터빈 외 101개"
+    "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 102 more",
+    "translation": "사용처: 초전도 선재, 집속 자석, 가속기 제어기, 촉매 반응기, 극저온 터빈 외 102개"
   },
   "uses.singulo.superconducting_wire": {
     "source": "Used in: Superconducting Cable, Accelerator Tube, Entangled Element, BE Condensate Catalyst, Degenerate Furnace Heat Exchange Tube and 4 more",

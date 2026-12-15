@@ -10,6 +10,7 @@ MODULES = {
     'antigravity_module': ((178, 132, 255), (238, 226, 255)),
     'discard_filter_module': ((240, 104, 112), (255, 208, 206)),
     'ore_extraction_module': ((88, 200, 250), (228, 250, 255)),
+    'mass_pellet_module': ((236, 96, 206), (255, 226, 248)),
 }
 
 # 画面の印（10×6）。G は印の色、H は明るい芯。
@@ -24,6 +25,8 @@ SIGNS = {
     'discard_filter_module': ('PGGGGGGGGP', 'PPGGGGGGPP', 'PPPGGGGPPP', 'PPPPGGPPPP', 'PPPPPPPPPP', 'PPPHPPHPPP'),
     # 鉱石の結晶
     'ore_extraction_module': ('PPPPGGPPPP', 'PPPGHHGPPP', 'PPGHHGGGPP', 'PPGHGGGGPP', 'PPPGGGGPPP', 'PPPPGGPPPP'),
+    # 両側から押し固められる玉
+    'mass_pellet_module': ('GGPPPPPPGG', 'PGGPHHPGGP', 'PPGHHHHGPP', 'PPGHHHHGPP', 'PGGPHHPGGP', 'GGPPPPPPGG'),
 }
 
 PALETTE = {

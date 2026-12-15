@@ -11,6 +11,8 @@ import io.github.genichimaruo.singulo.machine.MachineRecipeTransfer;
 import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.registry.SinguloComponents;
+import io.github.genichimaruo.singulo.registry.SinguloItems;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -112,7 +114,7 @@ public final class PrecisionAssemblyGameTests {
     public static void everyInstalledAssemblyDiagramMatchesExactlyOneProduct(GameTestHelper h) {
         var all = MachineRecipeIndex.station(h.getLevel(), TYPE).stream()
                 .filter(r -> r.id().getNamespace().equals(Singulo.MODID)).toList();
-        h.assertTrue(all.size() == (ModList.get().isLoaded("mekanism") ? 173 : 171), "Unexpected number of bundled diagrams");
+        h.assertTrue(all.size() == (ModList.get().isLoaded("mekanism") ? 174 : 172), "Unexpected number of bundled diagrams");
         for (var holder : all) {
             var recipe = holder.value();
             h.assertTrue(recipe.hasAssemblyShape(), "Missing diagram: " + holder.id());
@@ -281,6 +283,28 @@ public final class PrecisionAssemblyGameTests {
         assertProduct(h, machine, recipe);
         h.assertTrue(cost > 0 && UsesHelper.remaining(machine.magazine().loaded()) == before - cost,
                 "The loaded catalyst did not pay exactly one batch");
+        h.succeed();
+    }
+
+    /** 質量ペレット変換モジュールは、材料にした廃棄フィルターの一覧と名前を引き継ぐ。 */
+    @GameTest(template = "empty", batch = "precision_assembly")
+    public static void massPelletModuleKeepsTheSettingsOfItsFilter(GameTestHelper h) {
+        var recipe = recipe(h, "mass_pellet_module");
+        var machine = assembler(h);
+        var board = parts(h, recipe);
+        var settings = new io.github.genichimaruo.singulo.construction.DiscardFilter(true, java.util.Optional.of(List.of(Singulo.id("mass_pellet"))),
+                List.of(Singulo.id("steel_plate")));
+        var name = net.minecraft.network.chat.Component.literal("Pit 1");
+        var filter = board.stream().filter(s -> s.is(SinguloItems.DISCARD_FILTER_MODULE.get())).findFirst().orElseThrow();
+        filter.set(SinguloComponents.DISCARD_FILTER.get(), settings);
+        filter.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, name);
+        loadBoard(machine, board);
+        machine.energy().setEnergy(machine.energy().getMaxEnergyStored());
+        tick(h, machine, recipe.time());
+        var made = machine.items().getStackInSlot(TYPE.outputSlot());
+        h.assertTrue(made.is(SinguloItems.MASS_PELLET_MODULE.get()) && made.getCount() == 1
+                && io.github.genichimaruo.singulo.construction.DiscardFilter.of(made).equals(settings) && made.getHoverName().equals(name),
+                "The upgrade lost the filter settings: " + made.getComponentsPatch());
         h.succeed();
     }
 }

@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
-/** 廃棄フィルターモジュールの設定。上でモードを選び、下の一覧にアイテムの見本を並べる。 */
+/** 廃棄フィルターと質量ペレット変換のモジュールの設定。上でモードを選び、下の一覧にアイテムの見本を並べる。 */
 public class DiscardFilterScreen extends FramedScreen<DiscardFilterMenu> {
     private static final int ROW_Y = 22, ROW_H = 13, MODE_W = 64, SMALL_W = 31, RESET_X = 140, CLEAR_X = 173;
     private static final int GRID_W = DiscardFilterMenu.COLUMNS * 18, GRID_H = DiscardFilter.LIMIT / DiscardFilterMenu.COLUMNS * 18;
@@ -28,6 +28,8 @@ public class DiscardFilterScreen extends FramedScreen<DiscardFilterMenu> {
     }
 
     private static Component label(String key) { return Component.translatable("gui.singulo.discard_filter." + key); }
+    /** 捨てるか、質量ペレットに変えるかで変わる説明。 */
+    private Component effect(String key) { return label(menu.converts() ? "convert." + key : key); }
     private String mode() { return menu.whitelist() ? "whitelist" : "blacklist"; }
     private Component count() { return Component.literal(menu.listed() + "/" + DiscardFilter.LIMIT); }
 
@@ -56,7 +58,8 @@ public class DiscardFilterScreen extends FramedScreen<DiscardFilterMenu> {
 
     @Override
     protected void drawRail(GuiGraphics g, int row, int x, int y, boolean hover) {
-        g.renderItem(new ItemStack(io.github.genichimaruo.singulo.registry.SinguloItems.DISCARD_FILTER_MODULE.get()), x, y);
+        g.renderItem(new ItemStack(menu.converts() ? io.github.genichimaruo.singulo.registry.SinguloItems.MASS_PELLET_MODULE.get()
+                : io.github.genichimaruo.singulo.registry.SinguloItems.DISCARD_FILTER_MODULE.get()), x, y);
     }
 
     @Override
@@ -85,7 +88,7 @@ public class DiscardFilterScreen extends FramedScreen<DiscardFilterMenu> {
         String key = whitelist ? "whitelist" : "blacklist";
         Panel.labelButton(g, font, skin, leftPos + x, topPos + ROW_Y, MODE_W, ROW_H, label(key), menu.whitelist() == whitelist ? Panel.Press.ON
                 : isHovering(x, ROW_Y, MODE_W, ROW_H, mx, my) ? Panel.Press.HOVER : Panel.Press.NORMAL);
-        area(x, ROW_Y, MODE_W, ROW_H, List.of(label(key), label(key + "_hint").copy().withStyle(ChatFormatting.GRAY)));
+        area(x, ROW_Y, MODE_W, ROW_H, List.of(label(key), effect(key + "_hint").copy().withStyle(ChatFormatting.GRAY)));
     }
 
     private void listButton(GuiGraphics g, int mx, int my, int x, int button, String key) {
@@ -111,7 +114,7 @@ public class DiscardFilterScreen extends FramedScreen<DiscardFilterMenu> {
         if (menu.listed() == 0) {
             int y = topPos + DiscardFilterMenu.GRID_Y + 2 * 18 - 1;
             Panel.well(g, skin, leftPos + DiscardFilterMenu.GRID_X + 17, y, GRID_W - 36, 17);
-            AndroidStationScreen.fitCentered(g, font, label(mode() + "_empty"), leftPos + DiscardFilterMenu.GRID_X + 20, y + 5, GRID_W - 42, 0xFFDBF2F4);
+            AndroidStationScreen.fitCentered(g, font, effect(mode() + "_empty"), leftPos + DiscardFilterMenu.GRID_X + 20, y + 5, GRID_W - 42, 0xFFDBF2F4);
         }
     }
 

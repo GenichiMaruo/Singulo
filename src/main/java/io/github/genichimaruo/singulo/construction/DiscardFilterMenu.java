@@ -27,7 +27,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 廃棄フィルターモジュールの設定画面。手に持ったモジュールか、露天採掘ステーションに積んだモジュールを書き換える。
+ * 廃棄フィルターと質量ペレット変換のモジュールの設定画面。手に持ったモジュールか、露天採掘ステーションに積んだモジュールを書き換える。
  * 一覧の枠はアイテムの見本で、入れても外しても持ち物は増減しない。
  */
 public final class DiscardFilterMenu extends AbstractContainerMenu {
@@ -35,7 +35,7 @@ public final class DiscardFilterMenu extends AbstractContainerMenu {
     public static final int BLACKLIST = 0, WHITELIST = 1, RESET = 2, CLEAR = 3, BACK = 4;
     /** ADD + アイテムの番号。JEI から見本を置くときに使う。 */
     public static final int ADD = 16;
-    private static final int LIMIT = DiscardFilter.LIMIT, MODE = 0, CHANGED = 1;
+    private static final int LIMIT = DiscardFilter.LIMIT, MODE = 0, CHANGED = 1, CONVERTS = 2, DATA = 3;
 
     private final Player player;
     /** 手に持ったモジュールを開いたときの手。ステーションから開いたなら null。 */
@@ -76,15 +76,21 @@ public final class DiscardFilterMenu extends AbstractContainerMenu {
                 public boolean mayPickup(Player player) { return !locked; }
             });
         }
-        data = client() ? new SimpleContainerData(2) : new ContainerData() {
+        data = client() ? new SimpleContainerData(DATA) : new ContainerData() {
             @Override
-            public int get(int index) { return (index == MODE ? filter().whitelist() : filter().changed()) ? 1 : 0; }
+            public int get(int index) {
+                return switch (index) {
+                    case MODE -> filter().whitelist();
+                    case CHANGED -> filter().changed();
+                    default -> module.get().getItem() instanceof StationModuleItem item && item.kind == Kind.MASS_PELLET;
+                } ? 1 : 0;
+            }
 
             @Override
             public void set(int index, int value) {}
 
             @Override
-            public int getCount() { return 2; }
+            public int getCount() { return DATA; }
         };
         addDataSlots(data);
         if (!client()) refresh();
@@ -95,7 +101,7 @@ public final class DiscardFilterMenu extends AbstractContainerMenu {
     }
 
     private static boolean editable(ItemStack stack) {
-        return stack.getItem() instanceof StationModuleItem item && item.kind == Kind.DISCARD_FILTER;
+        return stack.getItem() instanceof StationModuleItem item && item.kind.filters();
     }
 
     /** 手に持ったモジュールを開く。開いた現物だけを書き換える。 */
@@ -140,6 +146,8 @@ public final class DiscardFilterMenu extends AbstractContainerMenu {
     public boolean whitelist() { return data.get(MODE) != 0; }
     /** 今のモードの一覧を、初めの状態から変えているか。 */
     public boolean changed() { return data.get(CHANGED) != 0; }
+    /** 選んだ物を、捨てずに質量ペレットへ変えるモジュールか。 */
+    public boolean converts() { return data.get(CONVERTS) != 0; }
     /** ステーションの画面から開いたか。 */
     public boolean fromStation() { return hand == null; }
 

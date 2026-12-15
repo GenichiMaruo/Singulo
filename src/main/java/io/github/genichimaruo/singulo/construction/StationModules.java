@@ -53,7 +53,7 @@ public final class StationModules extends ItemStackHandler {
         if (!(stack.getItem() instanceof StationModuleItem module) || module.kind.pitOnly && !pit) return false;
         int others = 0;
         for (int i = 0; i < getSlots(); i++) {
-            if (i != slot && getStackInSlot(i).getItem() instanceof StationModuleItem m && m.kind == module.kind) others++;
+            if (i != slot && getStackInSlot(i).getItem() instanceof StationModuleItem m && m.kind.rivals(module.kind)) others++;
         }
         return others < module.kind.limit;
     }
@@ -82,15 +82,18 @@ public final class StationModules extends ItemStackHandler {
     /** 鉱石だけを抜き取るか。 */
     public boolean oresOnly() { return count(Kind.ORE_EXTRACTION) > 0; }
 
-    /** 積んである廃棄フィルター（なければ空）。 */
+    /** 積んである、要らない物を選ぶモジュール（なければ空）。 */
     ItemStack filter() {
         for (int i = 0; i < getSlots(); i++) {
-            if (getStackInSlot(i).getItem() instanceof StationModuleItem m && m.kind == Kind.DISCARD_FILTER) return getStackInSlot(i);
+            if (getStackInSlot(i).getItem() instanceof StationModuleItem m && m.kind.filters()) return getStackInSlot(i);
         }
         return ItemStack.EMPTY;
     }
 
-    /** 廃棄フィルターが捨てる物か。 */
+    /** 要らない物を、捨てずに質量ペレットへ変えるか。 */
+    boolean converts() { return count(Kind.MASS_PELLET) > 0; }
+
+    /** 収納へ入れない物か。 */
     boolean discards(ItemStack stack) {
         var module = filter();
         return !module.isEmpty() && DiscardFilter.of(module).discards(stack);

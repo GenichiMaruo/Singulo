@@ -61,14 +61,14 @@ public class OpenPitScreen extends FramedScreen<OpenPitMenu> {
         };
     }
 
-    /** 廃棄フィルターを積んでいる間だけ、設定画面へのタブを出す。 */
+    /** 要らない物を選ぶモジュールを積んでいる間だけ、設定画面へのタブを出す。 */
     private ItemStack filter() {
         for (var slot : menu.slots.subList(menu.firstModule(), menu.slots.size())) if (isFilter(slot)) return slot.getItem();
         return ItemStack.EMPTY;
     }
 
     private static boolean isFilter(Slot slot) {
-        return slot.getItem().getItem() instanceof StationModuleItem module && module.kind == StationModuleItem.Kind.DISCARD_FILTER;
+        return slot.getItem().getItem() instanceof StationModuleItem module && module.kind.filters();
     }
 
     @Override
@@ -78,7 +78,11 @@ public class OpenPitScreen extends FramedScreen<OpenPitMenu> {
     protected void drawRail(GuiGraphics g, int row, int x, int y, boolean hover) { g.renderItem(filter(), x, y); }
 
     @Override
-    protected Component railTooltip(int row) { return Component.translatable("gui.singulo.discard_filter.open"); }
+    protected Component railTooltip(int row) { return Component.translatable("gui.singulo.discard_filter." + (converts() ? "convert.open" : "open")); }
+
+    private boolean converts() {
+        return filter().getItem() instanceof StationModuleItem module && module.kind == StationModuleItem.Kind.MASS_PELLET;
+    }
 
     @Override
     protected boolean clickRail(int row, int button) { return button == 0 && press(OpenPitMenu.EDIT_FILTER); }
@@ -222,6 +226,8 @@ public class OpenPitScreen extends FramedScreen<OpenPitMenu> {
         }
         if (menu.value(OpenPitMenu.MINED) > 0) lines.add(label("mined", String.format(java.util.Locale.ROOT, "%,d", menu.value(OpenPitMenu.MINED))));
         if (menu.value(OpenPitMenu.DISCARDED) > 0) lines.add(label("discarded", String.format(java.util.Locale.ROOT, "%,d", menu.value(OpenPitMenu.DISCARDED))));
+        if (menu.value(OpenPitMenu.CONVERTED) > 0) lines.add(label("converted", String.format(java.util.Locale.ROOT, "%,d", menu.value(OpenPitMenu.PELLETS)),
+                String.format(java.util.Locale.ROOT, "%,d", menu.value(OpenPitMenu.CONVERTED))));
         if (menu.value(OpenPitMenu.EXCLUDED) > 0) lines.add(label("excluded", menu.value(OpenPitMenu.EXCLUDED)));
         return lines;
     }

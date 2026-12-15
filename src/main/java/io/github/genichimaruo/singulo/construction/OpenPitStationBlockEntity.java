@@ -102,7 +102,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
 
     private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, 64_000, 0, this::setChanged);
     private boolean full;
-    /** 廃棄フィルターを積むと、空き待ちが解けることがある。 */
+    /** 要らない物を選ぶモジュールを積むと、空き待ちが解けることがある。 */
     private final StationModules modules = new StationModules(true, () -> {
         full = false;
         setChanged();
@@ -136,6 +136,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     /** 今のベンチで残す物（収納・岩盤・保護された場所）。ベンチが変わると空にする。 */
     private final LongOpenHashSet skipped = new LongOpenHashSet();
     private long mined, discarded;
+    private final PelletPress press = new PelletPress();
     private int excluded;
 
     /** 今の掘り方。モジュールを入れ替えたら、次の tick に測量からやり直す。 */
@@ -183,6 +184,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     int scaffolds() { return deck.size(); }
     int layer() { return layer; }
     long discarded() { return discarded; }
+    PelletPress press() { return press; }
     /** 今掘っている範囲の上端。飛ぶ護衛はこの上を通る。 */
     public int ceiling() { return ores ? Math.max(plan().datum, top) : plan().high(lift); }
     /** 作業中の段に引く枠の高さ。 */
@@ -266,6 +268,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         running = true;
         paused = false;
         mined = discarded = 0;
+        press.restart();
         excluded = 0;
         adoptModules();
         status = Status.LOADING;
@@ -950,8 +953,12 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         int empty = 0;
         for (int slot = 0; slot < SLOTS; slot++) if (inventory.getStackInSlot(slot).isEmpty()) empty++;
         var merged = new ArrayList<ItemStack>();
-        for (var drop : drops) {
-            if (drop.isEmpty() || modules.discards(drop)) continue;
+        var wanted = new ArrayList<ItemStack>();
+        var unwanted = new ArrayList<ItemStack>();
+        for (var drop : drops) if (!drop.isEmpty()) (modules.discards(drop) ? unwanted : wanted).add(drop);
+        int pellets = modules.converts() ? press.forecast(level, unwanted) : 0;
+        if (pellets > 0) wanted.add(new ItemStack(PelletPress.pellet(), pellets));
+        for (var drop : wanted) {
             var same = merged.stream().filter(s -> ItemStack.isSameItemSameComponents(s, drop)).findFirst().orElse(null);
             if (same == null) merged.add(drop.copy());
             else same.grow(drop.getCount());
@@ -968,11 +975,9 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     }
 
     private void store(ItemStack stack) {
-        if (modules.discards(stack)) {
-            discarded += stack.getCount();
-            return;
-        }
-        keep(stack);
+        if (!modules.discards(stack)) keep(stack);
+        // 質量のない物は、廃棄フィルターと同じく捨てる。できたペレットは、選び方によらず残す。
+        else if (!modules.converts() || !press.press(level, stack, this::keep)) discarded += stack.getCount();
     }
 
     /** もう回収した物を出力枠へ戻す。後からフィルターを変えても、これは捨てない。 */
@@ -1061,6 +1066,8 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             case OpenPitMenu.FLIGHT -> (running ? flight : modules.antigravity()) ? 1 : 0;
             case OpenPitMenu.ORES -> extracting() ? 1 : 0;
             case OpenPitMenu.DISCARDED -> (int) Math.min(Integer.MAX_VALUE, discarded);
+            case OpenPitMenu.CONVERTED -> (int) Math.min(Integer.MAX_VALUE, press.converted());
+            case OpenPitMenu.PELLETS -> (int) Math.min(Integer.MAX_VALUE, press.pellets());
             default -> 0;
         };
     }
@@ -1133,6 +1140,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         var overflow = new ListTag();
         for (var stack : pending) if (!stack.isEmpty()) overflow.add(stack.save(registries));
         tag.put("pending", overflow);
+        press.saveMass(tag);
     }
 
     @Override
@@ -1166,6 +1174,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         tag.putLongArray("done", done.toLongArray());
         tag.putLong("mined", mined);
         tag.putLong("discarded", discarded);
+        press.saveCounts(tag);
         tag.putInt("excluded", excluded);
         var ids = new ListTag();
         for (var id : crew) ids.add(NbtUtils.createUUID(id));
@@ -1219,6 +1228,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         if (running) done.or(BitSet.valueOf(tag.getLongArray("done")));
         mined = tag.getLong("mined");
         discarded = tag.getLong("discarded");
+        press.load(tag);
         excluded = tag.getInt("excluded");
         status = paused ? Status.PAUSED : tag.getBoolean("finished") && !running ? Status.FINISHED
                 : running ? Status.LOADING : Status.IDLE;
