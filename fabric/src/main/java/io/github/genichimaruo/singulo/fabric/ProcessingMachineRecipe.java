@@ -26,21 +26,32 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
-/** The consumed-item and single-water-input and stage-one mass subset of the upstream singulo:machine format. */
+/** The supported processing, single-fluid input and stage-one mass subset of the upstream singulo:machine format. */
 record ProcessingMachineRecipe(String station, int stage, int time, int energy, List<Part> ingredients,
-                        ItemStack result, int priority, List<WaterPart> fluidIngredients, Optional<MassPart> mass) implements Recipe<ProcessingMachineRecipe.Input> {
+                        ItemStack result, int priority, List<FluidInput> fluidIngredients, Optional<MassPart> mass, List<FluidProduct> fluidResults) implements Recipe<ProcessingMachineRecipe.Input> {
     private static final MapCodec<ProcessingMachineRecipe> CODEC = onlyFields(RecordCodecBuilder.<ProcessingMachineRecipe>mapCodec(i -> i.group(
             Codec.STRING.fieldOf("station").forGetter(ProcessingMachineRecipe::station),
             PortRecipeNumbers.POSITIVE.optionalFieldOf("stage", 1).forGetter(ProcessingMachineRecipe::stage),
             PortRecipeNumbers.POSITIVE.fieldOf("time").forGetter(ProcessingMachineRecipe::time),
             PortRecipeNumbers.NONNEGATIVE.optionalFieldOf("energy", 0).forGetter(ProcessingMachineRecipe::energy),
             Part.CODEC.codec().listOf().fieldOf("ingredients").forGetter(ProcessingMachineRecipe::ingredients),
-            PortRecipeNumbers.STACK.fieldOf("result").forGetter(ProcessingMachineRecipe::result),
+            PortRecipeNumbers.STACK.optionalFieldOf("result", ItemStack.EMPTY).forGetter(ProcessingMachineRecipe::result),
             Codec.INT.optionalFieldOf("priority", 0).forGetter(ProcessingMachineRecipe::priority),
-            WaterPart.CODEC.codec().listOf().optionalFieldOf("fluid_ingredients", List.of()).forGetter(ProcessingMachineRecipe::fluidIngredients),
-            MassPart.CODEC.codec().optionalFieldOf("mass").forGetter(ProcessingMachineRecipe::mass)
+            FluidInput.CODEC.codec().listOf().optionalFieldOf("fluid_ingredients", List.of()).forGetter(ProcessingMachineRecipe::fluidIngredients),
+            MassPart.CODEC.codec().optionalFieldOf("mass").forGetter(ProcessingMachineRecipe::mass),
+            FluidProduct.CODEC.codec().listOf().optionalFieldOf("fluid_results", List.of()).forGetter(ProcessingMachineRecipe::fluidResults)
     ).apply(i, ProcessingMachineRecipe::new)), Set.of("type", "station", "stage", "time", "energy", "ingredients", "result", "priority",
-            "fluid_ingredients", "mass")).validate(recipe -> {
+            "fluid_ingredients", "mass", "fluid_results")).validate(recipe -> {
+        if (recipe.station.equals("electrolyzer")) {
+            if (recipe.result.isEmpty() && recipe.mass.isEmpty() && recipe.ingredients.isEmpty()
+                    && recipe.onlyFluid("minecraft:water") && recipe.fluidResults.size() == 2
+                    && recipe.fluidResults.stream().map(FluidProduct::id).collect(java.util.stream.Collectors.toSet())
+                    .equals(Set.of("singulo:hydrogen", "singulo:oxygen"))) return DataResult.success(recipe);
+            return DataResult.error(() -> "Electrolyzer requires water and separate hydrogen and oxygen outputs");
+        }
+        if (recipe.result.isEmpty() || !recipe.fluidResults.isEmpty()) {
+            return DataResult.error(() -> "This station requires an item result and has no fluid outputs");
+        }
         if (recipe.mass.isPresent()) {
             return recipe.station.equals("compressor") && recipe.stage == 1
                     && !recipe.mass.get().metalOnly && recipe.ingredients.isEmpty() && recipe.fluidIngredients.isEmpty()
@@ -48,17 +59,30 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                     : DataResult.error(() -> "Only stage-one compressor recipes with ordinary mass alone are supported");
         }
         if (recipe.station.equals(ProcessingStation.PELTIER_COOLER.getSerializedName())) {
-            if (recipe.ingredients.isEmpty() && recipe.fluidIngredients.size() == 1) return DataResult.success(recipe);
+            if (recipe.ingredients.isEmpty() && recipe.onlyFluid("minecraft:water")) return DataResult.success(recipe);
             return DataResult.error(() -> "The Peltier cooler requires one water ingredient and no item input");
         }
-        if (recipe.ingredients.isEmpty() || !recipe.fluidIngredients.isEmpty()) {
+        if (recipe.ingredients.isEmpty() || !recipe.fluidIngredients.isEmpty()
+                && !(recipe.station.equals("kiln") && recipe.onlyFluid("singulo:oxygen"))) {
             return DataResult.error(() -> "This station requires consumed items and does not accept fluids");
         }
         return DataResult.success(recipe);
     });
 
+    private boolean onlyFluid(String id) {
+        return fluidIngredients.size() == 1 && fluidIngredients.getFirst().fluid().equals(id);
+    }
+
+    record FluidProduct(String id, int amount) {
+        private static final MapCodec<FluidProduct> CODEC = onlyFields(RecordCodecBuilder.<FluidProduct>mapCodec(i -> i.group(
+                Codec.STRING.fieldOf("id").forGetter(FluidProduct::id),
+                Codec.intRange(1, ProcessingMachine.WATER_CAPACITY_MB).fieldOf("amount").forGetter(FluidProduct::amount)
+        ).apply(i, FluidProduct::new)), Set.of("id", "amount"));
+        long droplets() { return amount * (FluidConstants.BUCKET / 1_000); }
+    }
+
     // NeoForge recipe amounts are mB; Fabric Transfer represents a bucket as 81,000 droplets.
-    long waterRequired() { return fluidIngredients.isEmpty() ? 0 : fluidIngredients.getFirst().amount() * (FluidConstants.BUCKET / 1_000); }
+    long fluidRequired() { return fluidIngredients.isEmpty() ? 0 : fluidIngredients.getFirst().amount() * (FluidConstants.BUCKET / 1_000); }
 
     record MassPart(double amount, boolean metalOnly) {
         private static final MapCodec<MassPart> CODEC = onlyFields(RecordCodecBuilder.<MassPart>mapCodec(i -> i.group(
@@ -69,12 +93,12 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                         ? DataResult.success(part) : DataResult.error(() -> "Invalid mass requirement"));
     }
 
-    record WaterPart(String fluid, int amount) {
-        private static final MapCodec<WaterPart> CODEC = onlyFields(RecordCodecBuilder.<WaterPart>mapCodec(i -> i.group(
-                Codec.STRING.fieldOf("fluid").forGetter(WaterPart::fluid),
-                Codec.intRange(1, ProcessingMachine.WATER_CAPACITY_MB).fieldOf("amount").forGetter(WaterPart::amount)
-        ).apply(i, WaterPart::new)), Set.of("fluid", "amount")).validate(part -> part.fluid.equals("minecraft:water")
-                ? DataResult.success(part) : DataResult.error(() -> "Only vanilla water is supported as a fluid ingredient"));
+    record FluidInput(String fluid, int amount) {
+        private static final MapCodec<FluidInput> CODEC = onlyFields(RecordCodecBuilder.<FluidInput>mapCodec(i -> i.group(
+                Codec.STRING.fieldOf("fluid").forGetter(FluidInput::fluid),
+                Codec.intRange(1, ProcessingMachine.WATER_CAPACITY_MB).fieldOf("amount").forGetter(FluidInput::amount)
+        ).apply(i, FluidInput::new)), Set.of("fluid", "amount")).validate(part -> Set.of("minecraft:water", "singulo:oxygen").contains(part.fluid)
+                ? DataResult.success(part) : DataResult.error(() -> "Only water and oxygen are supported as fluid ingredients"));
     }
 
     private static final StreamCodec<RegistryFriendlyByteBuf, ProcessingMachineRecipe> STREAM =
@@ -87,10 +111,10 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
         ).apply(i, Part::new)), Set.of("ingredient", "count"));
     }
 
-    record Input(List<ItemStack> items, long water, double mass) implements RecipeInput {
+    record Input(List<ItemStack> items, long fluidAmount, double mass) implements RecipeInput {
         Input(List<ItemStack> items) { this(items, 0, 0); }
         Input(List<ItemStack> items, long water) { this(items, water, 0); }
-        @Override public boolean isEmpty() { return water == 0 && mass == 0 && RecipeInput.super.isEmpty(); }
+        @Override public boolean isEmpty() { return fluidAmount == 0 && mass == 0 && RecipeInput.super.isEmpty(); }
         @Override public ItemStack getItem(int index) { return items.get(index); }
         @Override public int size() { return items.size(); }
     }
@@ -115,7 +139,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
 
     /** Match quantities across input slots, in the same ingredient and slot order as upstream. */
     int[] plan(Input input) {
-        if (input.water() < waterRequired() || mass.isPresent() && input.mass() + Math.min(1e-6, mass.get().amount() / 1e6) < mass.get().amount()) return null;
+        if (input.fluidAmount() < fluidRequired() || mass.isPresent() && input.mass() + Math.min(1e-6, mass.get().amount() / 1e6) < mass.get().amount()) return null;
         int[] consumed = new int[input.size()];
         for (Part part : ingredients) {
             int need = part.count();

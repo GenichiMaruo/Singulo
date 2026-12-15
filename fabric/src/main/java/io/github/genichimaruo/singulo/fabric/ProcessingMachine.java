@@ -11,6 +11,10 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.CombinedStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.fluid.base.SingleFluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
@@ -44,7 +48,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import team.reborn.energy.api.EnergyStorage;
 
-/** Server-owned processing and default Fabric energy, item and water input ports. */
+/** Server-owned processing and default Fabric energy, item and fluid ports. */
 final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandlerFactory<ProcessingMachineMenu.Opening> {
     static final int CAPACITY = 20_000, RECEIVE_RATE = 2_000;
     static final int WATER_CAPACITY_MB = 8_000;
@@ -80,7 +84,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
 
     private final ProcessingStation station;
     private final Slots slots;
-    private final WaterTank water;
+    private final ProcessTank water, hydrogen, oxygenProduct;
+    private final Storage<FluidVariant> fluids;
     private final Port port = new Port();
     private int stored, received, progress, state = IDLE;
     private long receiptTick = Long.MIN_VALUE;
@@ -97,10 +102,15 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         super(SinguloFabric.MACHINE_ENTITY, pos, state);
         station = ((ProcessingMachineBlock) state.getBlock()).station();
         slots = new Slots(station, this);
-        water = station.hasWaterTank() ? new WaterTank() : null;
+        water = station.hasWaterTank() || station == ProcessingStation.KILN
+                ? new ProcessTank(station.hasWaterTank() ? WATER : FluidVariant.of(SinguloFabric.OXYGEN), true) : null;
+        hydrogen = station == ProcessingStation.ELECTROLYZER ? new ProcessTank(FluidVariant.of(SinguloFabric.HYDROGEN), false) : null;
+        oxygenProduct = hydrogen == null ? null : new ProcessTank(FluidVariant.of(SinguloFabric.OXYGEN), false);
+        fluids = hydrogen == null ? water : new CombinedStorage<>(List.of(water, hydrogen, oxygenProduct));
     }
 
     static void tick(Level level, BlockPos pos, BlockState state, ProcessingMachine machine) {
+        machine.ejectProducts();
         machine.process(index(level));
         boolean lit = machine.state == RUNNING;
         if (state.getValue(ProcessingMachineBlock.LIT) != lit) {
@@ -110,7 +120,24 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
 
     EnergyStorage energy() { return port; }
     Slots inventory() { return slots; }
-    SingleFluidStorage waterInput() { return water; }
+    SingleFluidStorage waterInput() { return station.hasWaterTank() ? water : null; }
+    Storage<FluidVariant> fluidPort() { return fluids; }
+    private static int mb(ProcessTank tank) {
+        return tank == null ? 0 : (int) (tank.getAmount() / (FluidConstants.BUCKET / 1_000));
+    }
+
+    private void ejectProducts() {
+        if (hydrogen == null || hydrogen.getAmount() == 0 && oxygenProduct.getAmount() == 0) return;
+        for (Direction side : Direction.values()) {
+            BlockPos target = worldPosition.relative(side);
+            if (!level.isLoaded(target)) continue;
+            var sink = FluidStorage.SIDED.find(level, target, side.getOpposite());
+            if (sink == null || !sink.supportsInsertion()) continue;
+            StorageUtil.move(hydrogen, sink, fluid -> true, hydrogen.getAmount(), null);
+            StorageUtil.move(oxygenProduct, sink, fluid -> true, oxygenProduct.getAmount(), null);
+            if (hydrogen.getAmount() == 0 && oxygenProduct.getAmount() == 0) break;
+        }
+    }
     private long waterAmount() { return water == null ? 0 : water.getAmount(); }
     int outputSlot() { return station.outputSlot(); }
     int progress() { return progress; }
@@ -176,7 +203,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             state = IDLE;
             return;
         }
-        if (!canFit(result)) {
+        if (!canFit(result) || !canFitProducts(active.value())) {
             state = OUTPUT_FULL;
             return;
         }
@@ -185,13 +212,14 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             state = NO_POWER;
             return;
         }
-        if (progress + 1 >= recipe.time() && recipe.waterRequired() > 0) {
+        if (progress + 1 >= recipe.time() && (recipe.fluidRequired() > 0 || !recipe.fluidResults().isEmpty())) {
             try (Transaction tx = Transaction.openOuter()) {
-                if (water == null || !water.consume(recipe.waterRequired(), tx)) {
+                if (recipe.fluidRequired() > 0 && (water == null || !water.consume(recipe.fluidRequired(), tx))) {
                     dirty = true;
                     state = IDLE;
                     return;
                 }
+                for (var product : recipe.fluidResults()) productTank(product).produce(product.droplets(), tx);
                 tx.commit();
             }
         }
@@ -210,7 +238,9 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
                     slots.setItem(i, stack.copyWithCount(stack.getCount() - consumed[i]));
                 }
             }
-            slots.setItem(outputSlot(), result.copyWithCount(slots.getItem(outputSlot()).getCount() + result.getCount()));
+            if (station.hasItemOutput()) {
+                slots.setItem(outputSlot(), result.copyWithCount(slots.getItem(outputSlot()).getCount() + result.getCount()));
+            }
             progress = 0;
         }
         setChanged();
@@ -229,7 +259,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             if (selectedMass != null && massSources.size() >= 3 && output.is(SinguloFabric.COMPRESSED_BLOCK_1.asItem())) {
                 output.set(SinguloFabric.MIXED_SOURCE, true);
             }
-            boolean fits = canFit(output);
+            boolean fits = canFit(output) && canFitProducts(candidate.value());
             if (active == null || fits) {
                 active = candidate;
                 consumed = plan;
@@ -247,7 +277,20 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         recipeId = next;
     }
 
+    private ProcessTank productTank(ProcessingMachineRecipe.FluidProduct product) {
+        return product.id().equals("singulo:hydrogen") ? hydrogen : oxygenProduct;
+    }
+
+    private boolean canFitProducts(ProcessingMachineRecipe recipe) {
+        for (var product : recipe.fluidResults()) {
+            var tank = productTank(product);
+            if (tank == null || product.droplets() > WATER_CAPACITY - tank.getAmount()) return false;
+        }
+        return true;
+    }
+
     private boolean canFit(ItemStack output) {
+        if (!station.hasItemOutput()) return output.isEmpty();
         ItemStack present = slots.getItem(outputSlot());
         return (present.isEmpty() || ItemStack.isSameItemSameComponents(present, output))
                 && output.getCount() <= output.getMaxStackSize() - present.getCount();
@@ -258,9 +301,13 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         var stacks = NonNullList.withSize(station.slots(), ItemStack.EMPTY);
         for (int i = 0; i < station.slots(); i++) stacks.set(i, slots.getItem(i));
         tag.put("items", ContainerHelper.saveAllItems(new CompoundTag(), stacks, registries));
-        tag.putIntArray("slot_layout", new int[]{outputSlot(), 1});
+        tag.putIntArray("slot_layout", new int[]{outputSlot(), station.hasItemOutput() ? 1 : 0});
         tag.putInt("energy", stored);
-        if (water != null) tag.putLong("water_droplets", waterAmount());
+        if (water != null) tag.putLong(station == ProcessingStation.KILN ? "oxygen_input_droplets" : "water_droplets", waterAmount());
+        if (hydrogen != null) {
+            tag.putLong("hydrogen_droplets", hydrogen.getAmount());
+            tag.putLong("oxygen_droplets", oxygenProduct.getAmount());
+        }
         if (station == ProcessingStation.COMPRESSOR) {
             if (massMode != null) tag.putString("mass_recipe", massMode.toString());
             tag.putDouble("mass", mass);
@@ -281,8 +328,11 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         for (int i = 0; i < station.slots(); i++) slots.setItem(i, stacks.get(i));
         stored = Math.clamp(tag.getInt("energy"), 0, CAPACITY);
         if (water != null) {
-            water.amount = Math.clamp(tag.getLong("water_droplets"), 0, WATER_CAPACITY);
-            water.variant = water.amount == 0 ? FluidVariant.blank() : WATER;
+            water.restore(tag.getLong(station == ProcessingStation.KILN ? "oxygen_input_droplets" : "water_droplets"));
+        }
+        if (hydrogen != null) {
+            hydrogen.restore(tag.getLong("hydrogen_droplets"));
+            oxygenProduct.restore(tag.getLong("oxygen_droplets"));
         }
         if (station == ProcessingStation.COMPRESSOR) {
             massMode = ResourceLocation.tryParse(tag.getString("mass_recipe"));
@@ -327,7 +377,9 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             case ProcessingMachineMenu.PROGRESS -> progress;
             case ProcessingMachineMenu.DURATION -> active == null ? 0 : active.value().time();
             case ProcessingMachineMenu.STATUS -> state;
-            case ProcessingMachineMenu.WATER_MB -> (int) (waterAmount() / (FluidConstants.BUCKET / 1_000));
+            case ProcessingMachineMenu.WATER_MB -> mb(water);
+            case ProcessingMachineMenu.HYDROGEN_MB -> mb(hydrogen);
+            case ProcessingMachineMenu.OXYGEN_MB -> mb(oxygenProduct);
             case ProcessingMachineMenu.MASS -> (int) Math.clamp(Math.round(mass * 100), 0, Integer.MAX_VALUE);
             case ProcessingMachineMenu.MASS_TARGET -> massTargetDisplay();
             case ProcessingMachineMenu.MASS_OUTPUT -> massOutputDisplay();
@@ -335,15 +387,33 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         }));
     }
 
-    /** Input-only to pipes, buckets and storage views. Internal use participates in the same snapshot protocol. */
-    private final class WaterTank extends SingleFluidStorage {
+    /** Fixed-fluid tank with asymmetric public ports and transactional internal changes. */
+    private final class ProcessTank extends SingleFluidStorage {
+        private final FluidVariant accepted;
+        private final boolean input;
+        ProcessTank(FluidVariant accepted, boolean input) {
+            this.accepted = accepted;
+            this.input = input;
+        }
         @Override protected long getCapacity(FluidVariant variant) { return WATER_CAPACITY; }
-        @Override protected boolean canInsert(FluidVariant variant) { return WATER.equals(variant); }
-        @Override protected boolean canExtract(FluidVariant variant) { return false; }
-        @Override public boolean supportsExtraction() { return false; }
+        @Override protected boolean canInsert(FluidVariant variant) { return input && accepted.equals(variant); }
+        @Override protected boolean canExtract(FluidVariant variant) { return !input; }
+        @Override public boolean supportsInsertion() { return input; }
+        @Override public boolean supportsExtraction() { return !input; }
+
+        void restore(long saved) {
+            amount = Math.clamp(saved, 0, WATER_CAPACITY);
+            variant = amount == 0 ? FluidVariant.blank() : accepted;
+        }
+
+        void produce(long droplets, TransactionContext tx) {
+            updateSnapshots(tx);
+            variant = accepted;
+            amount += droplets;
+        }
 
         boolean consume(long required, TransactionContext tx) {
-            if (required > amount || !WATER.equals(variant)) return false;
+            if (required > amount || !accepted.equals(variant)) return false;
             updateSnapshots(tx);
             amount -= required;
             if (amount == 0) variant = FluidVariant.blank();

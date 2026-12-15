@@ -32,7 +32,7 @@ with zipfile.ZipFile(path) as jar:
         for target in mod["entrypoints"][kind]:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
     recipes = {name for name in names if name.startswith("data/singulo/recipe/") and name.endswith(".json")}
-    require(len(recipes) == 59, f"Expected 59 working recipes in the artifact, found {len(recipes)}")
+    require(len(recipes) == 62, f"Expected 62 working recipes in the artifact, found {len(recipes)}")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
     for name in sorted(recipes | {"data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json"}):
         original = upstream / name
@@ -41,6 +41,7 @@ with zipfile.ZipFile(path) as jar:
     pump_labels = {
         "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
         "block.singulo.compressed_block_1", "item.singulo.mass_pellet",
+        "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen",
         "gui.singulo.device.pump.intake", "gui.singulo.device.pump.toggle",
         "gui.singulo.sides.face.top", "gui.singulo.sides.face.bottom",
         *("gui.singulo.sides.mode." + str(n) for n in range(3)),
@@ -54,7 +55,7 @@ with zipfile.ZipFile(path) as jar:
         require(all(k in original and translated.get(k) == original[k] for k in pump_labels),
                 f"Missing or changed port label: {locale}")
     for machine in ("thermoelectric_generator", "smes_cell", "smes_module", "copper_wire",
-                    "superconducting_cable", "topological_wire", "horizon_bus", "cover_frame", "kiln", "compressor", "peltier_cooler",
+                    "superconducting_cable", "topological_wire", "horizon_bus", "cover_frame", "kiln", "compressor", "peltier_cooler", "electrolyzer",
                     "fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct", "fluid_pump", "compressed_block_1"):
         require(f"assets/singulo/blockstates/{machine}.json" in names, f"Missing state file: {machine}")
         require(f"assets/singulo/models/item/{machine}.json" in names, f"Missing item model: {machine}")

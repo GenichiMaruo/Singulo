@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 
 public final class ProcessingMachineMenu extends AbstractContainerMenu {
     public static final int WIDTH = 176, HEIGHT = 176;
-    public static final int ENERGY = 0, PROGRESS = 1, DURATION = 2, STATUS = 3, WATER_MB = 4, MASS = 5, MASS_TARGET = 6, MASS_OUTPUT = 7, COUNT = 8;
+    public static final int ENERGY = 0, PROGRESS = 1, DURATION = 2, STATUS = 3, WATER_MB = 4, MASS = 5, MASS_TARGET = 6, MASS_OUTPUT = 7, HYDROGEN_MB = 8, OXYGEN_MB = 9, COUNT = 10;
     public static final int CYCLE_MASS = 0;
     public static final int CAPACITY = ProcessingMachine.CAPACITY;
     private final BlockPos pos;
@@ -41,7 +41,7 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
         for (int i = 0; i < outputSlot(); i++) {
             addSlot(new Slot(items, i, 61 - 21 * (outputSlot() - i - 1), 56));
         }
-        addSlot(new Slot(items, outputSlot(), 121, 56) {
+        if (station.hasItemOutput()) addSlot(new Slot(items, outputSlot(), 121, 56) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }
         });
         int x = GuiFrame.inventoryX(WIDTH), y = GuiFrame.inventoryY(HEIGHT);
@@ -59,6 +59,8 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     }
 
     public boolean hasWaterTank() { return station.hasWaterTank(); }
+    public boolean hasOxygenInput() { return station == ProcessingStation.KILN; }
+    public boolean isElectrolyzer() { return station == ProcessingStation.ELECTROLYZER; }
     public boolean supportsMassMode() { return station == ProcessingStation.COMPRESSOR; }
     public Component modeLabel() {
         int output = value(MASS_OUTPUT);

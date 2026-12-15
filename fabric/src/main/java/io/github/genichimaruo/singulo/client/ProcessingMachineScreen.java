@@ -42,6 +42,17 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
         var amount = EnergyText.of(energy) + " / " + EnergyText.of(ProcessingMachineMenu.CAPACITY) + " FE";
         g.drawString(font, amount, leftPos + 8, topPos + 23, skin.text(), false);
         g.drawString(font, Component.translatable(menu.statusKey()), leftPos + 8, topPos + 36, skin.text(), false);
+        if (menu.isElectrolyzer()) {
+            var water = Component.translatable("gui.singulo.generator_slots.water",
+                    menu.value(ProcessingMachineMenu.WATER_MB), menu.waterCapacityMb());
+            g.drawString(font, water, leftPos + 8, topPos + 49, skin.text(), false);
+            tankLine(g, "hydrogen", menu.value(ProcessingMachineMenu.HYDROGEN_MB), 63);
+            tankLine(g, "oxygen", menu.value(ProcessingMachineMenu.OXYGEN_MB), 77);
+            float progress = (float) menu.value(ProcessingMachineMenu.PROGRESS) / Math.max(1, menu.value(ProcessingMachineMenu.DURATION));
+            Panel.arrow(g, skin, leftPos + 138, topPos + 47, progress);
+            return;
+        }
+        if (menu.hasOxygenInput()) tankLine(g, "oxygen", menu.value(ProcessingMachineMenu.WATER_MB), 79);
         int output = menu.outputSlot();
         for (int i = 0; i <= output; i++) {
             var slot = menu.getSlot(i);
@@ -69,5 +80,10 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
             g.drawCenteredString(font, menu.modeLabel(), leftPos + 88, topPos + 79, skin.text());
         }
         Panel.arrow(g, skin, leftPos + Panel.arrowBetween(inputX, menu.getSlot(output).x), rowY, fraction);
+    }
+    private void tankLine(GuiGraphics g, String fluid, int amount, int y) {
+        var label = Component.translatable("fluid_type.singulo." + fluid)
+                .append(Component.literal(": " + amount + " / " + menu.waterCapacityMb() + " mB"));
+        g.drawString(font, label, leftPos + 8, topPos + y, skin.text(), false);
     }
 }

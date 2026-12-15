@@ -46,7 +46,7 @@ public final class PeltierGameTests implements FabricGameTest {
                 "Peltier crafting must accept the original glass and copper tags");
         var id = SinguloFabric.id("peltier_cooler/ice_from_peltier");
         var recipe = (ProcessingMachineRecipe) level.getRecipeManager().byKey(id).orElseThrow().value();
-        helper.assertTrue(recipe.time() == 200 && recipe.energy() == 60 && recipe.waterRequired() == BUCKET,
+        helper.assertTrue(recipe.time() == 200 && recipe.energy() == 60 && recipe.fluidRequired() == BUCKET,
                 "Peltier requirements changed in the port");
         helper.assertTrue(!recipe.matches(new ProcessingMachineRecipe.Input(List.of(), BUCKET - 1), level)
                 && recipe.matches(new ProcessingMachineRecipe.Input(List.of(), BUCKET), level),
@@ -73,7 +73,13 @@ public final class PeltierGameTests implements FabricGameTest {
         var tank = FluidStorage.SIDED.find(level, pos, Direction.UP);
         helper.assertTrue(tank != null && !tank.supportsExtraction(), "Peltier tank should be sided and input-only");
         helper.setBlock(COOLER.east(), SinguloFabric.KILN);
-        helper.assertTrue(FluidStorage.SIDED.find(level, pos.east(), Direction.UP) == null, "Kiln inherited a phantom water tank");
+        var kilnTank = FluidStorage.SIDED.find(level, pos.east(), Direction.UP);
+        helper.assertTrue(kilnTank != null && !kilnTank.supportsExtraction(), "Kiln must expose an input-only oxygen tank");
+        try (Transaction tx = Transaction.openOuter()) {
+            helper.assertTrue(kilnTank.insert(WATER, BUCKET, tx) == 0
+                    && kilnTank.insert(FluidVariant.of(SinguloFabric.OXYGEN), BUCKET, tx) == BUCKET,
+                    "Kiln tank must accept only oxygen, not water");
+        }
         try (Transaction tx = Transaction.openOuter()) {
             helper.assertTrue(tank.insert(FluidVariant.of(Fluids.LAVA), BUCKET, tx) == 0, "Cooler must not accept lava");
             helper.assertTrue(tank.insert(WATER, 9 * BUCKET, tx) == 8 * BUCKET, "Cooler must cap at eight buckets");

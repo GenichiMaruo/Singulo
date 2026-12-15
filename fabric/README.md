@@ -13,8 +13,8 @@ world.** The NeoForge project at the repository root is unchanged.
 - 20,000 FE buffer, persisted charge and fractional generation, and transactional
   energy output through Team Reborn Energy (bundled). Right-click for its original
   screen with temperatures, generation rate and the charge gauge.
-- Upstream models, textures and five languages. Fifty-seven original data-pack recipes
-  span crafting, furnace smelting and kiln/compressor/Peltier processing. Ceramic
+- Upstream models, textures and five languages. Sixty-two original data-pack recipes
+  span crafting, furnace smelting and kiln/compressor/Peltier/electrolyzer processing. Ceramic
   can be made with quartz or flint, and bone meal or limestone powder as
   flux. Recipes use common item tags.
 - The stage-1 kiln accepts cable power (20,000 FE buffer, 2,000 FE/t input),
@@ -22,13 +22,19 @@ world.** The NeoForge project at the repository root is unchanged.
   recipes cover steel, fired ceramics, ceramic substrates, copper wire
   recycling, teacups, zinc ingots and fired phosphor. A running kiln is a 900 K
   heat source. Energy or output shortages pause progress without consuming
-  ingredients. Higher tiers, oxygen steelmaking, upgrades, face configuration
-  and the full machine GUI are pending.
+  ingredients. It also makes steel from iron ingots, carbon and oxygen.
+  Higher tiers, upgrades, face configuration and full machine UI are pending.
 - The stage-1 compressor uses the same power and processing rules, with one
   input and one output. Its 28 original dry recipes cover carbon dust, zinc
   dust from tuff, steel plates, limestone, ice, crushed stone and gold/iron
   equipment recycling. Carbon dust is an alternative to coal for steel blend.
-  Mass compression modes, higher stages and helium output are not yet enabled.
+  Use the mode button for compressed block Lv1 and mass pellets. Buffered
+  mass and input provenance survive restarts. Higher levels, metal mass and
+  helium output are pending.
+- The electrolyzer makes hydrogen and oxygen from water in separate tanks.
+  Connect a fluid pipe to feed oxygen into the kiln. Unused hydrogen stays in
+  its output tank. If either tank fills up, the recipe pauses without spending
+  water or power.
 - The Peltier cooler freezes one bucket of water into one ice block in 200
   ticks at 60 FE/t. Fill the eight-bucket tank by right-clicking with a water
   bucket or via the Fabric fluid input port. Water is used only when ice
@@ -49,14 +55,15 @@ world.** The NeoForge project at the repository root is unchanged.
   sixteen-pipe recipe; the three higher tiers are creative-only for now.
   Pipes do not draw fluid; a compatible pump or other device must push it.
 - Craft a fluid pump and place its intake against a Fabric fluid tank or
-  a vanilla water or lava source. Connect power and put pipes or tanks on
-  another face. The pump moves fluid before charging energy; for example,
+  a vanilla water or lava source, or a vanilla waterlogged block. Connect
+  power and put pipes or tanks on another face. The pump moves fluid before charging energy; for example,
   moving one bucket in a fresh tick costs 105 FE at the original defaults.
   A world source moves only as a whole bucket. Pull-only devices can draw
   from an open outlet if an adjacent source, such as the front of an SMES,
   can supply its power. Both fluid and energy roll back if the request is
-  cancelled or underpaid. Pump controls, custom tariffs, pipe animations
-  and opaque/glass inlays are pending.
+  cancelled or underpaid. The pump screen shows live rates and controls each
+  outlet. Per-world pricing can be configured (see [Pump balance](PARITY.md#fabric-pump-balance)).
+  Custom bucket pickup, pipe animations and opaque/glass inlays are pending.
 - Boost fields, androids, structures, custom rendering effects,
   Rust acceleration, Arsenal and Applied are not part of this test build.
   The generation coefficient follows the default pending the config port.
@@ -105,8 +112,9 @@ that the client view and interaction work.
 
 The experimental GitHub workflow **Fabric client launch probe** starts the actual
 development client with Xvfb and Mesa software rendering, in a separate
-disposable profile. Its screenshot verifies the title screen only, not
-world entry, machine interaction, shaders, or the production JAR. The
+disposable profile. The [development client pump probe](https://github.com/GenichiMaruo/Singulo/actions/runs/49463067349)
+also verifies valve controls, live rates and reopening the saved world. These
+probes do not verify shader compatibility or the graphics of the remapped JAR. The
 test entrypoint lives in the `clientprobe` source set and must not ship in
 the mod JAR. To run it locally with a display: `./gradlew runClientProbe`.
 

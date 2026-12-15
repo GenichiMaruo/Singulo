@@ -29,6 +29,8 @@ expected = {
     "kilnacceptscablepowerandprovidesheatonlywhileactive",
     "kilnautomationandmenuprotectoutput",
     "kilnresumesinsavedworld",
+    "electrolyzerfeedsoxygensteelthroughpipe",
+    "electrolyzerblocksatomicallyandresumesgasproductionafterrestart",
     "compressorloadsonlyoriginalstageonerecipes",
     "compressormassmodeconsumesonlyrecognizedmassandpaysexactcost",
     "compressormassmoderesumesmixedinputsafterrestart",

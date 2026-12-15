@@ -59,6 +59,9 @@ public final class SinguloFabric implements ModInitializer {
     public static final MenuType<SmesMenu> SMES_MENU = Registry.register(BuiltInRegistries.MENU, id("smes"),
             new ExtendedScreenHandlerType<>(SmesMenu::client, BlockPos.STREAM_CODEC));
 
+    static final net.minecraft.world.level.material.Fluid HYDROGEN = Registry.register(BuiltInRegistries.FLUID, id("hydrogen"), new ContainedGas());
+    static final net.minecraft.world.level.material.Fluid OXYGEN = Registry.register(BuiltInRegistries.FLUID, id("oxygen"), new ContainedGas());
+    public static final Block ELECTROLYZER = registerProcessingMachine(ProcessingStation.ELECTROLYZER);
     public static final Block KILN = registerProcessingMachine(ProcessingStation.KILN);
     public static final net.minecraft.core.component.DataComponentType<Boolean> MIXED_SOURCE = Registry.register(
             BuiltInRegistries.DATA_COMPONENT_TYPE, id("mixed_source"),
@@ -71,7 +74,7 @@ public final class SinguloFabric implements ModInitializer {
     public static final Block PELTIER_COOLER = registerProcessingMachine(ProcessingStation.PELTIER_COOLER);
     public static final BlockEntityType<ProcessingMachine> MACHINE_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE, id("machine"),
-            FabricBlockEntityTypeBuilder.create(ProcessingMachine::new, KILN, COMPRESSOR, PELTIER_COOLER).build());
+            FabricBlockEntityTypeBuilder.create(ProcessingMachine::new, KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER).build());
     public static final MenuType<ProcessingMachineMenu> MACHINE_MENU = Registry.register(BuiltInRegistries.MENU, id("machine"),
             new ExtendedScreenHandlerType<>(ProcessingMachineMenu::client, ProcessingMachineMenu.Opening.STREAM_CODEC));
     static final RecipeType<ProcessingMachineRecipe> MACHINE_RECIPE = Registry.register(BuiltInRegistries.RECIPE_TYPE, id("machine"), new RecipeType<ProcessingMachineRecipe>() {
@@ -151,7 +154,7 @@ public final class SinguloFabric implements ModInitializer {
         List<Item> items = new ArrayList<>();
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_cell"), new BlockItem(SMES_CELL, new Item.Properties())));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_module"), new BlockItem(SMES_MODULE, new Item.Properties())));
-        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, COMPRESSED_BLOCK_1, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
+        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, COMPRESSED_BLOCK_1, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
                 FLUID_PIPE, VACUUM_JACKETED_PIPE, SUPERFLUID_CONDUIT, HORIZON_DUCT, FLUID_PUMP)) {
             var key = BuiltInRegistries.BLOCK.getKey(block);
             items.add(Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties())));
@@ -179,9 +182,9 @@ public final class SinguloFabric implements ModInitializer {
                 SMES_MODULE_ENTITY);
         EnergyStorage.SIDED.registerForBlockEntity(CableBlockEntity::energyFor, CABLE_ENTITY);
         EnergyStorage.SIDED.registerForBlockEntity((machine, side) -> machine.energy(), MACHINE_ENTITY);
-        ItemStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : InventoryStorage.of(machine.inventory(), side),
+        ItemStorage.SIDED.registerForBlockEntity((machine, side) -> side == null || machine.inventory().getContainerSize() == 0 ? null : InventoryStorage.of(machine.inventory(), side),
                 MACHINE_ENTITY);
-        FluidStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : machine.waterInput(), MACHINE_ENTITY);
+        FluidStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : machine.fluidPort(), MACHINE_ENTITY);
         FluidStorage.SIDED.registerForBlockEntity(FluidPipe::inlet, FLUID_PIPE_ENTITY);
         FluidStorage.SIDED.registerForBlockEntity(FluidPump::outlet, FLUID_PUMP_ENTITY);
         EnergyStorage.SIDED.registerForBlockEntity((pump, side) -> pump.energy(), FLUID_PUMP_ENTITY);

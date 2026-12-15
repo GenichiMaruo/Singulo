@@ -7,7 +7,7 @@ import net.minecraft.util.StringRepresentable;
 enum ProcessingStation implements StringRepresentable {
     KILN("kiln", 1, 2),
     COMPRESSOR("compressor", 1, 1),
-    PELTIER_COOLER("peltier_cooler", 1, 0);
+    PELTIER_COOLER("peltier_cooler", 1, 0), ELECTROLYZER("electrolyzer", 1, 0);
 
     static final Codec<ProcessingStation> CODEC = StringRepresentable.fromEnum(ProcessingStation::values);
 
@@ -29,6 +29,7 @@ enum ProcessingStation implements StringRepresentable {
     @Override public String getSerializedName() { return id; }
     int stage() { return stage; }
     int outputSlot() { return inputs; }
-    boolean hasWaterTank() { return this == PELTIER_COOLER; }
-    int slots() { return inputs + 1; }
+    boolean hasWaterTank() { return this == PELTIER_COOLER || this == ELECTROLYZER; }
+    boolean hasItemOutput() { return this != ELECTROLYZER; }
+    int slots() { return inputs + (hasItemOutput() ? 1 : 0); }
 }
