@@ -24,6 +24,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import static io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.SLOTS;
 
 public class ConstructionMenu extends BlockEntityMenu {
+    private static final int PLAYER_END = SLOTS + 36;
     public static final int MODULES_X = 185, GRID_X = 10, GRID_Y = 103;
     public static final int WIDTH = 248, HEIGHT = 240;
     public static final int OFFSET = 13 + 2 * 18, MIN_OFFSET = OFFSET + 1, MAX_OFFSET = OFFSET + 2;
@@ -45,7 +46,7 @@ public class ConstructionMenu extends BlockEntityMenu {
     private ConstructionRoster roster;
     private long nextRefresh;
 
-    ConstructionMenu(int id, Inventory inv, BlockPos pos, ItemStackHandler items, SyncedInts data) {
+    ConstructionMenu(int id, Inventory inv, BlockPos pos, ItemStackHandler items, StationModules modules, SyncedInts data) {
         super(SinguloMenus.CONSTRUCTION_STATION.get(), id, inv, pos);
         this.pos = pos;
         viewer = inv.player;
@@ -55,8 +56,8 @@ public class ConstructionMenu extends BlockEntityMenu {
         int x = GuiFrame.inventoryX(WIDTH);
         for (int i = 0; i < SLOTS; i++) {
             int index = i;
-            addSlot(new SlotItemHandler(items, i, i == 0 ? 22 : x + (i - 1) % 9 * 18,
-                    i == 0 ? 26 : 103 + (i - 1) / 9 * 18) {
+            addSlot(new SlotItemHandler(items, i, i == 0 ? 22 : GRID_X + (i - 1) % 9 * 18,
+                    i == 0 ? 26 : GRID_Y + (i - 1) / 9 * 18) {
                 @Override
                 public boolean mayPickup(Player player) {
                     if (player.level().isClientSide) return index != 0 || value(7) == 0;
@@ -72,10 +73,14 @@ public class ConstructionMenu extends BlockEntityMenu {
         }
         for (int i = 0; i < 27; i++) addSlot(new Slot(inv, i + 9, x + i % 9 * 18, GuiFrame.inventoryY(HEIGHT) + i / 9 * 18));
         for (int i = 0; i < 9; i++) addSlot(new Slot(inv, i, x + i * 18, GuiFrame.hotbarY(HEIGHT)));
+        // 既存の枠番号を変えないよう、モジュールは最後に足す。
+        for (int i = 0; i < StationModules.SLOTS; i++) {
+            addSlot(modules.slot(i, MODULES_X, GRID_Y));
+        }
     }
 
     public static ConstructionMenu client(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
-        return new ConstructionMenu(id, inv, buf.readBlockPos(), new ItemStackHandler(SLOTS), SyncedInts.client(DATA));
+        return new ConstructionMenu(id, inv, buf.readBlockPos(), new ItemStackHandler(SLOTS), new StationModules(false, () -> {}), SyncedInts.client(DATA));
     }
 
     public int value(int i) { return data.getInt(i); }
@@ -88,6 +93,7 @@ public class ConstructionMenu extends BlockEntityMenu {
         return shift || value(0) == ConstructionStationBlockEntity.Status.NEEDS_DIG.ordinal() ? EXCAVATE : CLEAR;
     }
     public BlockPos station() { return pos; }
+    public int firstModule() { return PLAYER_END; }
     public ConstructionRoster roster() { return roster; }
     void receive(ConstructionRoster update) { roster = update; }
 
@@ -211,8 +217,10 @@ public class ConstructionMenu extends BlockEntityMenu {
         var slot = slots.get(index);
         if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem(), original = stack.copy();
-        if (index < SLOTS) {
-            if (!moveItemStackTo(stack, SLOTS, slots.size(), true)) return ItemStack.EMPTY;
+        if (index < SLOTS || index >= PLAYER_END) {
+            if (!moveItemStackTo(stack, SLOTS, PLAYER_END, true)) return ItemStack.EMPTY;
+        } else if (stack.getItem() instanceof StationModuleItem) {
+            if (!moveItemStackTo(stack, PLAYER_END, slots.size(), false)) return ItemStack.EMPTY;
         } else if (stack.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get())) {
             if (!moveItemStackTo(stack, 0, 1, false)) return ItemStack.EMPTY;
         } else if (!moveItemStackTo(stack, 1, SLOTS, false)) return ItemStack.EMPTY;

@@ -1532,6 +1532,8 @@
   "gui.singulo.construction.mirror_fixed": "此機器無法鏡射。",
   "gui.singulo.construction.mirror_hint": "左右鏡射。會重設整地與開挖選項，並將拆解切換為建造。修復模式維持不變。",
   "gui.singulo.construction.missing": "零件不足",
+  "gui.singulo.construction.modules": "模組",
+  "gui.singulo.construction.modules_hint": "最多安裝 6 個無線供電模組或採掘速度強化模組。採掘速度適用於整地和拆解。",
   "gui.singulo.construction.name": "藍圖名稱",
   "gui.singulo.construction.needs_clear": "需要整地",
   "gui.singulo.construction.needs_dig": "需要開挖",

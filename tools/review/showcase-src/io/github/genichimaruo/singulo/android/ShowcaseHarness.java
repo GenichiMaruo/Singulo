@@ -302,6 +302,8 @@ public final class ShowcaseHarness {
             var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
             card.set(SinguloComponents.CONSTRUCTION_KIND.get(), Blueprints.Kind.GENESIS_ENGINE.id());
             chest.setItem(0, card);
+            chest.setItem(9, stack("wireless_power_module"));
+            for (int i = 10; i <= 12; i++) chest.setItem(i, stack("mining_speed_module"));
         }
         BlockPos drone = at(x + 5, 0, 8);
         set(level, drone, SinguloBlocks.DRONE_STATION.get());

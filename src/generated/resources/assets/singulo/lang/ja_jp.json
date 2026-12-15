@@ -1532,6 +1532,8 @@
   "gui.singulo.construction.mirror_fixed": "この機械の形は左右反転できません",
   "gui.singulo.construction.mirror_hint": "左右を反転し、整地・掘削の指定をリセットします。解体は建設に戻し、修復はそのままです",
   "gui.singulo.construction.missing": "資材不足",
+  "gui.singulo.construction.modules": "モジュール",
+  "gui.singulo.construction.modules_hint": "無線給電と採掘速度強化のモジュールを6つまで積める。速度強化は整地と解体に効く。",
   "gui.singulo.construction.name": "設計図の名前",
   "gui.singulo.construction.needs_clear": "整地が必要",
   "gui.singulo.construction.needs_dig": "掘削が必要",

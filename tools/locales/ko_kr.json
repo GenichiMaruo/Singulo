@@ -6215,6 +6215,14 @@
     "source": "Missing parts",
     "translation": "부품 부족"
   },
+  "gui.singulo.construction.modules": {
+    "source": "Modules",
+    "translation": "모듈"
+  },
+  "gui.singulo.construction.modules_hint": {
+    "source": "Holds up to 6 Wireless Power or Mining Speed Modules. Mining speed applies to clearing and dismantling.",
+    "translation": "무선 급전 모듈과 채굴 속도 강화 모듈을 최대 6개까지 장착합니다. 채굴 속도는 정리와 해체에 적용됩니다."
+  },
   "gui.singulo.construction.needs_clear": {
     "source": "Clear site first",
     "translation": "정리 필요"

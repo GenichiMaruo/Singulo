@@ -6215,6 +6215,14 @@
     "source": "Missing parts",
     "translation": "部件不足"
   },
+  "gui.singulo.construction.modules": {
+    "source": "Modules",
+    "translation": "模块"
+  },
+  "gui.singulo.construction.modules_hint": {
+    "source": "Holds up to 6 Wireless Power or Mining Speed Modules. Mining speed applies to clearing and dismantling.",
+    "translation": "最多安装 6 个无线供电模块或采掘速度强化模块。采掘速度适用于整地和拆解。"
+  },
   "gui.singulo.construction.needs_clear": {
     "source": "Clear site first",
     "translation": "需要清场"

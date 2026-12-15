@@ -1532,6 +1532,8 @@
   "gui.singulo.construction.mirror_fixed": "이 기계는 좌우 반전할 수 없습니다.",
   "gui.singulo.construction.mirror_hint": "좌우를 반전합니다. 정리·굴착 설정을 초기화하고 해체는 건설로 바꿉니다. 수리는 그대로 유지됩니다.",
   "gui.singulo.construction.missing": "부품 부족",
+  "gui.singulo.construction.modules": "모듈",
+  "gui.singulo.construction.modules_hint": "무선 급전 모듈과 채굴 속도 강화 모듈을 최대 6개까지 장착합니다. 채굴 속도는 정리와 해체에 적용됩니다.",
   "gui.singulo.construction.name": "설계도 이름",
   "gui.singulo.construction.needs_clear": "정리 필요",
   "gui.singulo.construction.needs_dig": "굴착 필요",

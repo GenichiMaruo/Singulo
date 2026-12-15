@@ -339,33 +339,44 @@ public final class OpenPitGameTests {
     public static void modulesHaveLimitsAndStayInTheBlockItem(GameTestHelper h) {
         var player = TestScope.player(h);
         var pos = new BlockPos(7, 1, 3);
-        h.setBlock(pos, SinguloBlocks.OPEN_PIT_STATION.get());
-        OpenPitStationBlockEntity pit = h.getBlockEntity(pos);
+        h.setBlock(pos, SinguloBlocks.CONSTRUCTION_STATION.get());
+        h.setBlock(pos.east(3), SinguloBlocks.OPEN_PIT_STATION.get());
+        ConstructionStationBlockEntity build = h.getBlockEntity(pos);
+        OpenPitStationBlockEntity pit = h.getBlockEntity(pos.east(3));
+        build.setOwner(player.getUUID());
         pit.setOwner(player.getUUID());
         player.setPos(Vec3.atBottomCenterOf(h.absolutePos(pos.north().east())));
         var wireless = SinguloItems.WIRELESS_POWER_MODULE.get();
         var speed = SinguloItems.MINING_SPEED_MODULE.get();
-        var menu = pit.createMenu(1, player.getInventory(), player);
-        var modules = pit.modules();
-        int first = OpenPitStationBlockEntity.SLOTS;
-        h.assertTrue(menu.stillValid(player) && menu.slots.size() == first + 36 + StationModules.SLOTS
-                && menu.getSlot(first).container == player.getInventory(), "Module slots must follow the player slots");
-        player.getInventory().clearContent();
-        player.getInventory().setItem(9, new ItemStack(wireless, 2));
-        player.getInventory().setItem(10, new ItemStack(speed, 5));
-        player.getInventory().setItem(11, new ItemStack(Items.DIAMOND));
-        menu.quickMoveStack(player, first);
-        h.assertTrue(modules.wireless() && modules.count(Kind.WIRELESS_POWER) == 1
-                && player.getInventory().getItem(9).getCount() == 1, "Accepted two wireless modules");
-        while (player.getInventory().getItem(10).getCount() > 1) menu.quickMoveStack(player, first + 1);
-        h.assertTrue(modules.count(Kind.MINING_SPEED) == 4 && menu.quickMoveStack(player, first + 1).isEmpty(), "Wrong module capacity");
-        h.assertTrue(menu.quickMoveStack(player, first + 2).isEmpty(), "Output slots accepted an item");
-        h.assertTrue(modules.speedPercent() == 300 && modules.miningFe(100) == 200, "Wrong speed or power " + modules.speedPercent());
-        var picked = pit.collectComponents().get(DataComponents.BLOCK_ENTITY_DATA);
-        h.assertTrue(picked != null && picked.copyTag().getCompound("modules").getList("Items", 10).size() == 5, "Block item lost its modules");
-        h.assertTrue(!menu.quickMoveStack(player, menu.slots.size() - 2).isEmpty()
-                && modules.count(Kind.MINING_SPEED) == 3, "Could not take a module out");
-        h.assertTrue(pit.value(OpenPitMenu.BLOCK_TICKS) == 24, "Installed modules did not affect work");
+        for (var menu : List.of(build.createMenu(1, player.getInventory(), player), pit.createMenu(2, player.getInventory(), player))) {
+            boolean construction = menu instanceof ConstructionMenu;
+            var modules = construction ? build.modules() : pit.modules();
+            int first = construction ? ConstructionStationBlockEntity.SLOTS : OpenPitStationBlockEntity.SLOTS;
+            h.assertTrue(menu.stillValid(player) && menu.slots.size() == first + 36 + StationModules.SLOTS
+                    && menu.getSlot(first).container == player.getInventory(), "Module slots must follow the player slots");
+            player.getInventory().clearContent();
+            player.getInventory().setItem(9, new ItemStack(wireless, 2));
+            player.getInventory().setItem(10, new ItemStack(speed, 5));
+            player.getInventory().setItem(11, new ItemStack(Items.DIAMOND));
+            menu.quickMoveStack(player, first);
+            h.assertTrue(modules.wireless() && modules.count(Kind.WIRELESS_POWER) == 1
+                    && player.getInventory().getItem(9).getCount() == 1, "Accepted two wireless modules");
+            while (player.getInventory().getItem(10).getCount() > 1) menu.quickMoveStack(player, first + 1);
+            h.assertTrue(modules.count(Kind.MINING_SPEED) == 4 && menu.quickMoveStack(player, first + 1).isEmpty(), "Wrong module capacity");
+            if (!construction) h.assertTrue(menu.quickMoveStack(player, first + 2).isEmpty(), "Output slots accepted an item");
+            h.assertTrue(modules.speedPercent() == 300 && modules.miningFe(100) == 200, "Wrong speed or power " + modules.speedPercent());
+            var picked = (construction ? build : pit).collectComponents().get(DataComponents.BLOCK_ENTITY_DATA);
+            h.assertTrue(picked != null && picked.copyTag().getCompound("modules").getList("Items", 10).size() == 5, "Block item lost its modules");
+            h.assertTrue(!menu.quickMoveStack(player, menu.slots.size() - 2).isEmpty()
+                    && modules.count(Kind.MINING_SPEED) == 3, "Could not take a module out");
+        }
+        h.assertTrue(build.value(ConstructionMenu.REMOVE_FE) == ConstructionSettings.removeFe() * 7 / 4
+                && pit.value(OpenPitMenu.BLOCK_TICKS) == 24, "Installed modules did not affect work");
+        for (var kind : List.of(Kind.ANTIGRAVITY, Kind.DISCARD_FILTER, Kind.ORE_EXTRACTION)) {
+            var one = module(kind);
+            h.assertTrue(!build.modules().isItemValid(5, one) && pit.modules().isItemValid(5, one),
+                    "Pit modules belong only in the pit station: " + kind);
+        }
         pit.modules().setStackInSlot(4, module(Kind.ANTIGRAVITY));
         h.assertTrue(!pit.modules().isItemValid(5, module(Kind.ANTIGRAVITY)) && pit.value(OpenPitMenu.FLIGHT) == 1
                 && pit.value(OpenPitMenu.ORES) == 0, "Accepted two Antigravity Modules or did not show the method");

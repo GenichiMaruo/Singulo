@@ -1532,6 +1532,8 @@
   "gui.singulo.construction.mirror_fixed": "This machine layout cannot be mirrored.",
   "gui.singulo.construction.mirror_hint": "Mirror left to right. Resets the clearing options and switches Dismantle to Build. Repair stays selected.",
   "gui.singulo.construction.missing": "Missing parts",
+  "gui.singulo.construction.modules": "Modules",
+  "gui.singulo.construction.modules_hint": "Holds up to 6 Wireless Power or Mining Speed Modules. Mining speed applies to clearing and dismantling.",
   "gui.singulo.construction.name": "Blueprint name",
   "gui.singulo.construction.needs_clear": "Clear site first",
   "gui.singulo.construction.needs_dig": "Dig first",
