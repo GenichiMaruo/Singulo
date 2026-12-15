@@ -164,6 +164,8 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     /** 確保しているチャンク。退避中に形を変えても、確保したときと同じ物を放す。 */
     private LongSet held = LongSets.EMPTY_SET;
     private long evacuateUntil;
+    /** 飛んで掘っていたアンドロイドが外へ出るまで、床を張らずに待てる残りの tick。 */
+    private int grounding;
     private long lastVisual = -1;
 
     public OpenPitStationBlockEntity(BlockPos pos, BlockState state) {
@@ -289,6 +291,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     private void adoptModules() {
         flight = modules.antigravity();
         ores = modules.oresOnly();
+        grounding = EVACUATION;
         deck.retire();
         top = UNSURVEYED;
         surveyed = 0;
@@ -518,12 +521,23 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         for (int budget = SCAN_CELLS; scanned < area.cells(); scanned++) {
             if (--budget < 0) return false;
             pos.set(area.x0() + scanned % area.width(), layer, area.z0() + scanned / area.width());
-            if (!vacant(pos, server.getBlockState(pos)) && !skipped.contains(pos.asLong())) busy.set(plan.tileAt(lift, pos.getX(), pos.getZ()));
+            int tile = plan.tileAt(lift, pos.getX(), pos.getZ());
+            var state = server.getBlockState(pos);
+            if (busy.get(tile) || vacant(pos, state) || skipped.contains(pos.asLong())) continue;
+            // 掘れない物しか残っていない区画には、床を張らない。
+            if (liquid(state) || minable(server, pos, state)) busy.set(tile);
+            else skip(pos);
         }
         done.clear();
         done.set(0, plan.tiles(lift));
         done.andNot(busy);
         if (!busy.isEmpty()) {
+            // 先に床を張ると、飛んで掘っていたアンドロイドを下に閉じ込める。
+            if (grounding > 0 && workers(server).stream().anyMatch(a -> a.floating() && !a.ridingPitLift())) {
+                grounding--;
+                return false;
+            }
+            grounding = 0;
             if (!deck.prepare(server, plan, lift, layer, done, workers(server))) return false;
             sync();
         }
@@ -1266,6 +1280,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         top = running && tag.contains("top") ? tag.getInt("top") : UNSURVEYED;
         hill = top == UNSURVEYED ? 0 : Math.max(0, tag.getInt("hill"));
         surveyed = prepared = 0;
+        grounding = EVACUATION;
         surveyTop = worldPosition.getY() - 1;
         if (!running) lift = 0;
         // 床は同じ場所で読み込んだときだけ自分の物。張る途中だった段は、調べ直して続ける。

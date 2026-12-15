@@ -569,18 +569,34 @@ public final class OpenPitGameTests {
 
     @GameTest(template = "huge", batch = "open_pit_swap", timeoutTicks = 4000, skyAccess = true)
     public static void antigravityCanBeAddedAndRemovedWhileDigging(GameTestHelper h) {
+        swapsAntigravity(h, false);
+    }
+
+    /** 掘り終えた段に岩盤が残り、土も置かれていると、モジュールを外したときに床を張り直す。その下にアンドロイドを閉じ込めない。 */
+    @GameTest(template = "huge", batch = "open_pit_swap_blocks", timeoutTicks = 4000, skyAccess = true)
+    public static void removingAntigravityNeverTrapsAndroidsUnderScaffolds(GameTestHelper h) {
+        swapsAntigravity(h, true);
+    }
+
+    private static void swapsAntigravity(GameTestHelper h, boolean obstructed) {
         var site = site(h, 2, 5, 0);
         var be = site.be;
+        int extra = obstructed ? 1 : 0;
+        if (obstructed) h.setBlock(new BlockPos(8, 5, 8), Blocks.BEDROCK);
         h.assertTrue(be.start(), "Could not start");
         h.startSequence().thenWaitUntil(() -> h.assertTrue(be.mined() > 135 && site.crew.stream().anyMatch(a -> a.getY() < be.plan().gate.getY() - 1.5), site.state()))
                 .thenExecute(() -> be.modules().setStackInSlot(3, module(Kind.ANTIGRAVITY)))
                 .thenWaitUntil(() -> h.assertTrue(be.flight() && be.scaffolds() == 0 && be.mined() > 190
                         && site.crew.stream().anyMatch(RuinAndroid::floating), site.state()))
-                .thenExecute(() -> be.modules().setStackInSlot(3, ItemStack.EMPTY))
+                .thenExecute(() -> {
+                    if (obstructed) h.setBlock(new BlockPos(6, 5, 10), Blocks.DIRT);
+                    be.modules().setStackInSlot(3, ItemStack.EMPTY);
+                })
                 .thenWaitUntil(() -> h.assertTrue(!be.flight() && site.finished(), site.state()))
                 .thenExecute(() -> {
                     noScaffolds(h, site);
-                    h.assertTrue(be.mined() == 320 && stored(be, Items.COBBLESTONE) == 320, "Swapping modules lost blocks " + site.state());
+                    h.assertTrue(be.mined() == 320 && stored(be, Items.COBBLESTONE) == 320 - extra && stored(be, Items.DIRT) == extra
+                            && left(be) == extra, "Swapping modules lost blocks " + site.state());
                     noDrops(h);
                 }).thenSucceed();
     }
