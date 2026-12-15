@@ -30,17 +30,54 @@ public final class RuinCaches {
 
     private RuinCaches() {}
 
+    public static final Item OBSERVATION_LOG = Registry.register(BuiltInRegistries.ITEM,
+            SinguloFabric.id("observation_log"), new ObservationLog());
+
     static void register(List<Item> tab) {
         tab.add(Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("ruin_cache"), new BlockItem(CACHE, new Item.Properties())));
-        tab.add(Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("observation_log"), new ObservationLog()));
+        tab.add(OBSERVATION_LOG);
+        for (String id : List.of("blank_data_card", "data_card_observation_log")) {
+            tab.add(Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id(id), new SinguloItem(new Item.Properties(), 1, false)));
+        }
+        tab.add(Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("decoded_record"),
+                new io.github.genichimaruo.singulo.item.DecodedRecordItem(new Item.Properties(), 1)));
+        io.github.genichimaruo.singulo.ruin.AncientRecords.register();
         tab.add(Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("crystal_memory"), new SinguloItem(new Item.Properties(), 1, false)));
+    }
+
+    static UsesData logUses(ItemStack stack) {
+        return stack.getOrDefault(SinguloFabric.USES, new UsesData(0, 16, 0));
+    }
+
+    static boolean canUseLog(ItemStack stack, int uses) {
+        return stack.is(OBSERVATION_LOG) && stack.getCount() == 1 && logUses(stack).remaining() >= uses;
+    }
+
+    static ItemStack spendLog(ItemStack stack, int uses) {
+        var data = logUses(stack);
+        var copy = stack.copyWithCount(1);
+        copy.set(SinguloFabric.USES, new UsesData(data.used() + uses, data.max(), data.repairs()));
+        copy.set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 1);
+        return copy;
+    }
+
+    static boolean canRepairLog(ItemStack stack) {
+        return stack.is(OBSERVATION_LOG) && stack.getCount() == 1
+                && logUses(stack).remaining() == 0 && logUses(stack).repairs() < 3;
+    }
+
+    static ItemStack repairLog(ItemStack stack, ItemStack result) {
+        int repairs = logUses(stack).repairs() + 1;
+        var copy = result.copyWithCount(1);
+        copy.set(SinguloFabric.USES, new UsesData(0, Math.max(1, (int) Math.floor(16 * Math.pow(0.75, repairs))), repairs));
+        return copy;
     }
 
     private static final class ObservationLog extends SinguloItem {
         ObservationLog() { super(new Properties(), 1, false); }
 
         private static UsesData uses(ItemStack stack) {
-            return stack.getOrDefault(SinguloFabric.USES, new UsesData(0, 16, 0));
+            return logUses(stack);
         }
 
         @Override public boolean isBarVisible(ItemStack stack) { return uses(stack).used() > 0; }
@@ -61,6 +98,13 @@ public final class RuinCaches {
             super.appendHoverText(stack, context, tooltip, flag);
             var data = uses(stack);
             tooltip.add(Component.translatable("tooltip.singulo.uses", data.remaining(), data.max()).withStyle(ChatFormatting.GRAY));
+            if (data.repairs() > 0) {
+                tooltip.add(Component.translatable("tooltip.singulo.repairs", data.repairs(), 3).withStyle(ChatFormatting.GRAY));
+            }
+            if (data.remaining() == 0) {
+                tooltip.add(Component.translatable(canRepairLog(stack) ? "tooltip.singulo.worn_out"
+                        : "tooltip.singulo.beyond_repair").withStyle(ChatFormatting.GOLD));
+            }
         }
     }
 }

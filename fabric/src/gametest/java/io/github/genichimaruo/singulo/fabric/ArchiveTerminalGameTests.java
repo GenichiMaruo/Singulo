@@ -96,6 +96,78 @@ public final class ArchiveTerminalGameTests implements FabricGameTest {
         h.succeed();
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void archiveSpendsAndRepairsObservationLog(GameTestHelper h) {
+        var pos = h.absolutePos(CENTER);
+        var machine = place(h.getLevel(), pos);
+        var slots = machine.inventory();
+        slots.setItem(0, new ItemStack(RuinCaches.OBSERVATION_LOG, 2));
+        slots.setItem(1, item("blank_data_card"));
+        power(h, machine, 40);
+        tick(h.getLevel(), pos, machine, 1);
+        h.assertTrue(machine.state() == ProcessingMachine.IDLE && machine.energy().getAmount() == 40,
+                "Use-based recipe must reject a stack of originals");
+        var log = new ItemStack(RuinCaches.OBSERVATION_LOG);
+        log.set(SinguloFabric.USES, new UsesData(15, 16, 0));
+        slots.setItem(0, log);
+        slots.setItem(4, new ItemStack(Items.STONE));
+        tick(h.getLevel(), pos, machine, 1);
+        h.assertTrue(machine.state() == ProcessingMachine.OUTPUT_FULL && RuinCaches.logUses(slots.getItem(0)).remaining() == 1,
+                "Blocked output must not spend the last use");
+        slots.setItem(4, ItemStack.EMPTY);
+        tick(h.getLevel(), pos, machine, 1);
+        h.runAfterDelay(2, () -> processTicks(h, pos, machine, 199, 40, () -> {
+            var spent = slots.getItem(0);
+            h.assertTrue(slots.getItem(4).is(item("data_card_observation_log").getItem())
+                    && slots.getItem(1).isEmpty() && spent.is(RuinCaches.OBSERVATION_LOG)
+                    && new UsesData(16, 16, 0).equals(spent.get(SinguloFabric.USES))
+                    && spent.getMaxStackSize() == 1, "Expected one card and an exhausted, retained original");
+            slots.setItem(4, ItemStack.EMPTY);
+            slots.setItem(1, new ItemStack(Items.REDSTONE, 4));
+            slots.setItem(2, new ItemStack(Items.GLOWSTONE_DUST, 2));
+            slots.setItem(3, item("ceramic_substrate"));
+            h.runAfterDelay(2, () -> processTicks(h, pos, machine, 400, 40, () -> {
+                var repaired = slots.getItem(4);
+                h.assertTrue(repaired.is(RuinCaches.OBSERVATION_LOG)
+                        && new UsesData(0, 12, 1).equals(repaired.get(SinguloFabric.USES))
+                        && slots.getItem(0).isEmpty() && slots.getItem(1).isEmpty()
+                        && slots.getItem(2).isEmpty() && slots.getItem(3).isEmpty(),
+                        "Original restoration should consume materials and return one 12-use repaired log");
+                h.succeed();
+            }));
+        }));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void archiveDecodesMemoryAndLearnsRecord(GameTestHelper h) {
+        var pos = h.absolutePos(CENTER);
+        var machine = place(h.getLevel(), pos);
+        machine.inventory().setItem(0, item("crystal_memory"));
+        processTicks(h, pos, machine, 300, 60, () -> {
+            var result = machine.inventory().getItem(4);
+            h.assertTrue(result.is(item("decoded_record").getItem()) && machine.inventory().getItem(0).isEmpty(),
+                    "Decoding should consume one crystal and return one readable record");
+            var player = h.makeMockServerPlayerInLevel();
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, result.copy());
+            result.getItem().use(h.getLevel(), player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            h.assertTrue(player.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND).isEmpty()
+                    && "r02".equals(io.github.genichimaruo.singulo.ruin.AncientRecords.learnNext(player)),
+                    "Reading should consume the record and unlock the first entry in order");
+            h.succeed();
+        });
+    }
+
+    private static void processTicks(GameTestHelper h, BlockPos pos, ProcessingMachine machine,
+                                     int remaining, int energy, Runnable done) {
+        int batch = Math.min(30, remaining);
+        power(h, machine, batch * energy);
+        tick(h.getLevel(), pos, machine, batch);
+        h.assertTrue(machine.energy().getAmount() == 0, "Wrong energy use for archive recipe");
+        if (remaining == batch) done.run();
+        else h.runAfterDelay(2, () -> processTicks(h, pos, machine, remaining - batch, energy, done));
+    }
+
     private static void supply(ProcessingMachine machine, ItemStack restore) {
         machine.inventory().setItem(0, item("basic_circuit"));
         machine.inventory().setItem(1, item("ceramic_substrate"));

@@ -33,7 +33,7 @@ with zipfile.ZipFile(path) as jar:
         for target in mod["entrypoints"][kind]:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
     recipes = {name for name in names if name.startswith("data/singulo/recipe/") and name.endswith(".json")}
-    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 66,
+    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 70,
             f"Missing ruin recipes or unexpected base recipe count: {len(recipes)}")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
     for name in sorted(recipes | {"data/c/tags/item/plates/steel.json", "data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json", "data/singulo/loot_table/ruins/observation_post.json"}):
@@ -49,6 +49,8 @@ with zipfile.ZipFile(path) as jar:
         "block.singulo.archive_terminal", "item.singulo.control_unit", "item.singulo.degraded_control_unit",
         "tooltip.singulo.uses", "tooltip.singulo.repairs", "tooltip.singulo.stage", "stage.singulo.1",
         "block.singulo.ruin_cache", "item.singulo.observation_log", "item.singulo.crystal_memory", "gui.singulo.cache.sealed",
+        "item.singulo.blank_data_card", "item.singulo.data_card_observation_log", "item.singulo.decoded_record",
+        "message.singulo.records_complete", "message.singulo.record_read", "record.singulo.r01.title",
         "item.singulo.fluid_canister", "item.singulo.fluid_canister.filled", "tooltip.singulo.fluid_canister.empty",
         "tooltip.singulo.fluid_canister.amount",
         "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",

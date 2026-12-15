@@ -95,7 +95,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     private boolean dirty = true;
     private Index lastIndex;
     private RecipeHolder<ProcessingMachineRecipe> active;
-    private int[] consumed;
+    private ProcessingMachineRecipe.Plan inputPlan;
     private ItemStack result = ItemStack.EMPTY;
 
     ProcessingMachine(BlockPos pos, BlockState state) {
@@ -233,9 +233,12 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
                 dirty = true;
             }
             for (int i = 0; i < outputSlot(); i++) {
-                if (consumed[i] > 0) {
+                int count = inputPlan.consumed()[i], uses = inputPlan.uses()[i];
+                if (count > 0) {
                     ItemStack stack = slots.getItem(i);
-                    slots.setItem(i, stack.copyWithCount(stack.getCount() - consumed[i]));
+                    slots.setItem(i, stack.copyWithCount(stack.getCount() - count));
+                } else if (uses > 0) {
+                    slots.setItem(i, RuinCaches.spendLog(slots.getItem(i), uses));
                 }
             }
             if (station.hasItemOutput()) {
@@ -262,7 +265,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             boolean fits = canFit(output) && canFitProducts(candidate.value());
             if (active == null || fits) {
                 active = candidate;
-                consumed = plan;
+                inputPlan = plan;
                 result = output;
             }
             if (fits) break;

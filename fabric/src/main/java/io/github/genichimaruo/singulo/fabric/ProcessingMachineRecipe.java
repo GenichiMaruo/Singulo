@@ -44,11 +44,17 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     ).apply(i, ProcessingMachineRecipe::new)), Set.of("type", "station", "stage", "time", "energy", "ingredients", "result", "priority",
             "fluid_ingredients", "mass", "fluid_results", "restore")).validate(recipe -> {
         if (recipe.station.equals("archive_terminal")) {
-            return recipe.stage == 1 && recipe.restore.isPresent() && recipe.result.is(SinguloFabric.CONTROL_UNIT)
-                    && recipe.result.getCount() == 1 && recipe.mass.isEmpty() && recipe.fluidIngredients.isEmpty()
+            boolean validOutput = !recipe.result.isEmpty() && (recipe.restore.isEmpty()
+                    || recipe.result.getCount() == 1
+                    && (recipe.result.is(SinguloFabric.CONTROL_UNIT) || recipe.result.is(RuinCaches.OBSERVATION_LOG)));
+            return recipe.stage == 1 && validOutput && recipe.mass.isEmpty() && recipe.fluidIngredients.isEmpty()
                     && recipe.fluidResults.isEmpty() && !recipe.ingredients.isEmpty()
-                    ? DataResult.success(recipe) : DataResult.error(() -> "Only stage-one control unit restoration is supported");
+                    && (recipe.restore.isEmpty() || recipe.ingredients.stream().noneMatch(part -> part.uses() > 0))
+                    ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported stage-one archive recipe");
+
         }
+        if (recipe.ingredients.stream().anyMatch(part -> part.uses() > 0))
+            return DataResult.error(() -> "Used ingredients are only implemented on the Fabric archive terminal");
         if (recipe.restore.isPresent()) return DataResult.error(() -> "Restoration requires the archive terminal");
         if (recipe.station.equals("electrolyzer")) {
             if (recipe.result.isEmpty() && recipe.mass.isEmpty() && recipe.ingredients.isEmpty()
@@ -112,11 +118,14 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     private static final StreamCodec<RegistryFriendlyByteBuf, ProcessingMachineRecipe> STREAM =
             ByteBufCodecs.fromCodecWithRegistries(CODEC.codec());
 
-    record Part(Ingredient ingredient, int count) {
+    record Part(Ingredient ingredient, int count, int uses) {
         private static final MapCodec<Part> CODEC = onlyFields(RecordCodecBuilder.<Part>mapCodec(i -> i.group(
                 Ingredient.CODEC_NONEMPTY.fieldOf("ingredient").forGetter(Part::ingredient),
-                PortRecipeNumbers.POSITIVE.optionalFieldOf("count", 1).forGetter(Part::count)
-        ).apply(i, Part::new)), Set.of("ingredient", "count"));
+                PortRecipeNumbers.POSITIVE.optionalFieldOf("count", 1).forGetter(Part::count),
+                PortRecipeNumbers.NONNEGATIVE.optionalFieldOf("uses", 0).forGetter(Part::uses)
+        ).apply(i, Part::new)), Set.of("ingredient", "count", "uses")).validate(part ->
+                part.uses == 0 || part.count == 1 ? DataResult.success(part)
+                        : DataResult.error(() -> "A use-count ingredient needs exactly one item"));
     }
 
     record Input(List<ItemStack> items, long fluidAmount, double mass) implements RecipeInput {
@@ -146,24 +155,38 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     }
 
     /** Match quantities across input slots, in the same ingredient and slot order as upstream. */
-    int[] plan(Input input) {
+    record Plan(int[] consumed, int[] uses) {}
+
+    Plan plan(Input input) {
         if (input.fluidAmount() < fluidRequired() || mass.isPresent() && input.mass() + Math.min(1e-6, mass.get().amount() / 1e6) < mass.get().amount()) return null;
         int[] consumed = new int[input.size()];
+        int[] uses = new int[input.size()];
         int restoreSlot = restorationSlot(input);
         if (restore.isPresent() && restoreSlot < 0) return null;
         if (restoreSlot >= 0) consumed[restoreSlot] = 1;
         for (Part part : ingredients) {
+            if (part.uses() > 0) {
+                int slot = 0;
+                for (; slot < input.size(); slot++) {
+                    ItemStack stack = input.getItem(slot);
+                    if (consumed[slot] == 0 && uses[slot] == 0 && part.ingredient().test(stack)
+                            && RuinCaches.canUseLog(stack, part.uses())) break;
+                }
+                if (slot == input.size()) return null;
+                uses[slot] = part.uses();
+                continue;
+            }
             int need = part.count();
             for (int slot = 0; slot < input.size() && need > 0; slot++) {
                 ItemStack stack = input.getItem(slot);
-                if (slot == restoreSlot || !part.ingredient().test(stack)) continue;
+                if (slot == restoreSlot || uses[slot] != 0 || !part.ingredient().test(stack)) continue;
                 int take = Math.min(need, stack.getCount() - consumed[slot]);
                 consumed[slot] += take;
                 need -= take;
             }
             if (need != 0) return null;
         }
-        return consumed;
+        return new Plan(consumed, uses);
     }
 
     @Override public boolean matches(Input input, Level level) { return plan(input) != null; }
@@ -171,14 +194,18 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
         if (restore.isEmpty()) return -1;
         for (int i = 0; i < input.size(); i++) {
             var stack = input.getItem(i);
-            if (ControlUnitItem.canRestore(stack) && restore.get().test(stack)) return i;
+            if (restore.get().test(stack)
+                    && (result.is(SinguloFabric.CONTROL_UNIT) && ControlUnitItem.canRestore(stack)
+                        || result.is(RuinCaches.OBSERVATION_LOG) && RuinCaches.canRepairLog(stack))) return i;
         }
         return -1;
     }
     @Override public ItemStack assemble(Input input, HolderLookup.Provider registries) {
         if (restore.isEmpty()) return result.copy();
         int slot = restorationSlot(input);
-        return slot >= 0 ? ControlUnitItem.restore(input.getItem(slot), result) : ItemStack.EMPTY;
+        if (slot < 0) return ItemStack.EMPTY;
+        return result.is(RuinCaches.OBSERVATION_LOG) ? RuinCaches.repairLog(input.getItem(slot), result)
+                : ControlUnitItem.restore(input.getItem(slot), result);
     }
     @Override public boolean canCraftInDimensions(int width, int height) { return true; }
     @Override public boolean isSpecial() { return true; }

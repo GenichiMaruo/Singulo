@@ -121,10 +121,22 @@ observation-post loot table is unmodified. The cache refills seven in-game
 days after becoming empty; player-placed caches do not generate loot.
 Observation logs and crystal memories have the original item IDs, assets and
 five languages. Observation logs use the shared usage component and show a
-16-use default; the recipes that spend those uses are not ported yet.
+16-use default; see below for archive usage and repairs.
 Discoveries are kept in a persistent Fabric player attachment copied on death;
 the advancement and automated probe integrations are not yet ported.
 Balancing follows the original default values; config and difficulty
 multipliers, caches with unported loot, natural site generation, the sealed
 containers, guard and printer remain separate work. This slice is not a
 complete survival progression or a live-client validation.
+
+### Observation records in the archive terminal
+
+The archive now copies one observation log use onto a blank data card (200
+ticks at 40 FE/t) without destroying the original. A worn-out original can be
+repaired with the original ingredients (400 ticks at 40 FE/t); the first
+repair restores 12 uses. Blank cards have the original shaped recipe.
+The archive also decodes crystal memories (300 ticks at 60 FE/t). The
+decoded item learns the next public record and keeps the learned sequence in
+a persistent, owner-synced attachment copied on death. The handbook history
+view, hidden records, advancements and later-tier archive recipes remain
+unported. Natural generation and graphical checks are still pending.

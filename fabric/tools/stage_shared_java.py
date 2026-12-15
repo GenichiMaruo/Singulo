@@ -104,3 +104,5 @@ for name in ("ruin/RuinCacheBlock.java", "ruin/RuinCacheBlockEntity.java", "item
         if (defaults, loot) != (1, 1):
             raise SystemExit("Update Fabric cache staging: upstream balance hooks moved")
     write(name, text)
+
+write("item/DecodedRecordItem.java", upstream("item/DecodedRecordItem.java"))
