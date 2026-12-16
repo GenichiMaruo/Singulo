@@ -36,12 +36,14 @@ with zipfile.ZipFile(path) as jar:
     for target in mod["entrypoints"]["main"]:
         require(not any(token in jar.read(target.replace(".", "/") + ".class")
                         for token in (b"RuinAndroidRegistration", b"OwnedAndroidStationMenus", b"OwnedAndroidStationBlock", b"ShieldPermitItem",
-                                      b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock", b"EchoEncounter", b"GuardianCoreBlock", b"AvoidingStructure", b"Fulgurite", b"RuinRelayBlock")),
+                                      b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock", b"EchoEncounter", b"GuardianCoreBlock", b"AvoidingStructure", b"Fulgurite", b"RuinRelayBlock", b"PressurePalette")),
                 "Experimental ruin Android or construction scanner types must not be enabled in production")
     require(not names.intersection({"data/singulo/loot_table/entities/echo_sentinel.json",
                                     "data/singulo/loot_table/sealed/tier_2.json",
                                     "data/singulo/loot_table/blocks/sealed_container_2.json",
                                     "data/singulo/loot_table/blocks/fulgurite_block.json",
+                                    *(f"data/singulo/loot_table/blocks/{name}.json" for name in (
+                                        "pressure_hull", "pressure_glass", "welded_hatch")) ,
                                     "data/singulo/loot_table/ruins/research_building.json",
                                     "data/singulo/worldgen/structure/research_building.json",
                                     "data/singulo/worldgen/structure_set/research_building.json",

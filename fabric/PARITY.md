@@ -1078,3 +1078,16 @@ The original root Sunken Reactor template still needs the pressure shell/
 glass, drag-floor and brake, tier-four lock/rewards, authored stage-five vault
 and real mid-boss and Ergosphere encounter; the fixture does not implement
 natural placement, nor does it expose a route to the boss.
+
+### Sunken Reactor dependency: pressure materials and route
+The isolated profile has the original sealed/unsealed hull, pressure glass and
+welded hatch. A Fabric player-break hook is limited to these actual blocks and
+rejects stale state; Creative remains exempt as upstream. Original material
+strengths, glass/neighbor geometry, piston denial, and isolated block loot are
+preserved. The original spherical/cylindrical/dome geometry and cardinal route
+lookup are available, with a fail-closed full wired-panel check bound to an actual
+core location. Missing panels are never regenerated or overwritten by this
+lookup. The fixture exercises the real server Survival break handler and a
+wired relay/rotated sphere gate; a genuine natural room, restored world, boss
+victory repair/unseal, the other two room variants and modded grief hooks are
+not claimed. Sunken Reactor and dependent worldgen remain disabled.

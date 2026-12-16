@@ -111,7 +111,7 @@ copy(guardian_state)
 # Presentation only: registries and loot remain gated to the isolated test profile.
 for name in ("gravity_boots", "muon_bundle", "fulgurite", "optical_lattice_substrate"):
     model_ref("singulo:item/" + name)
-for part in ("ruin_relay", "bulkhead"):
+for part in ("ruin_relay", "bulkhead", "pressure_hull", "pressure_glass", "welded_hatch"):
     model_ref("singulo:item/" + part)
     state = assets / "blockstates" / (part + ".json")
     model_refs(read(state))
@@ -152,7 +152,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
                   "subtitles.singulo.guardian_core.awaken", "subtitles.singulo.vault.unseal",
                   "item.singulo.gravity_boots", "item.singulo.muon_bundle", "block.singulo.sealed_container_2",
                   "subtitles.singulo.gravity_boots.wall_jump", "block.singulo.fulgurite_block",
-                  "block.singulo.bulkhead", "block.singulo.ruin_relay", "item.singulo.optical_lattice_substrate", "item.singulo.fulgurite", "subtitles.singulo.fulgurite.form"})
+                  "block.singulo.bulkhead", "block.singulo.pressure_hull", "block.singulo.pressure_glass", "block.singulo.welded_hatch", "block.singulo.ruin_relay", "item.singulo.optical_lattice_substrate", "item.singulo.fulgurite", "subtitles.singulo.fulgurite.form"})
     write(filename, {key: value for key, value in read(filename).items()
                      if key in names or key.startswith(("entity.singulo.echo_sentinel", "subtitles.singulo.echo_projector.", "subtitles.singulo.echo_sentinel.", "gui.singulo.guardian.", "gui.singulo.relay.",
                                                 "item.singulo.shield_permit.", "gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",
