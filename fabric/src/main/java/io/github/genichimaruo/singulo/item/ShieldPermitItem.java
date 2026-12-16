@@ -38,6 +38,18 @@ public class ShieldPermitItem extends SinguloItem {
         super(properties.stacksTo(1), stage, false);
     }
 
+    /** Shared isolated registry identity for owned stations and Shield Tower. */
+    public static ShieldPermitItem registerIsolated() {
+        var registry = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        var id = io.github.genichimaruo.singulo.fabric.SinguloFabric.id("shield_permit");
+        if (registry.containsKey(id)) {
+            if (registry.get(id) instanceof ShieldPermitItem existing) return existing;
+            throw new IllegalStateException("Unexpected existing shield permit item");
+        }
+        return net.minecraft.core.Registry.register(registry, id,
+                new ShieldPermitItem(new Properties().rarity(net.minecraft.world.item.Rarity.RARE), 5));
+    }
+
     /** 登録された人。 */
     public static List<Member> members(ItemStack stack) {
         List<Member> out = new ArrayList<>();

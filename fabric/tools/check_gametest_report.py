@@ -13,6 +13,7 @@ expected = {
     "actualworkerbuildsdryslabbeforewaterloggingrecordedcell",
     "originalscaffoldcarriesrealworkerandrecoversonlyitsanchor",
     "stationmenuauthorizespauseresumecancelwithoutrefund",
+    "shieldtowerpowerprotectsexactareauntilexpiryorcrownbreak",
     "actualworkercompletesautomaticrecordeddrylayers",
     "constructionstationpreservesownershipstockandparkedorigin",
     "constructionplanusesoriginalrotationtowermaterialsandpermission",

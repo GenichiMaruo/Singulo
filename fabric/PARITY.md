@@ -838,3 +838,24 @@ construction or refunding consumed blocks/FE.
 This is an isolated server gameplay path, not client screen/roster
 rendering or original multi-crew, module, salvage, repair, clearance or
 full controller parity. Production registration and claims remain gated.
+
+### Isolated Event Horizon Shield Tower
+The original `shield_tower_core` and five tower part IDs form the
+real rotated 5×5×9 arrangement, including the required empty shaft
+and exact crown. The core takes real Fabric FE, resumes from saved
+energy/permit/catalyst, spends the original radius² FE and ages actual
+tier-4 time-crystal/tier-5 singularity catalysts with the original
+`uses` component and spent item IDs. Paid protection is runtime-only;
+saved data is revalidated and cannot retain an old shield. The original
+permit checks the 32-block sphere and member UUIDs. The exact active
+tower can deny Fabric-native player break and block-entity interaction
+and Singulo construction/scaffold changes; cutting its crown removes
+only that tower's protection. No approval bypass for another shield or
+any other installed access policy.
+
+Still isolated: alternate multiblock transport ports, original catalyst
+magazine/time-field wear/config, crafting progression, original UI and
+renderer, generalized item placement/entity/attack hooks, explosions,
+mob/spawn/repel effects and raid integration are not enabled. This is
+not a universal Fabric claims API. Nothing registers the tower on the
+normal artifact path yet.

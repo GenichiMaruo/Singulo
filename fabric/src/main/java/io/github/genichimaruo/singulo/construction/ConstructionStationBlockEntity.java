@@ -742,7 +742,8 @@ public final class ConstructionStationBlockEntity extends BlockEntity implements
 
     private boolean permitted(ServerLevel server, BlockPos pos, Player actor) {
         return server.isInWorldBounds(pos) && server.getWorldBorder().isWithinBounds(pos)
-                && server.isLoaded(pos) && server.mayInteract(actor, pos) && protection.allowed(server, pos, actor);
+                && server.isLoaded(pos) && server.mayInteract(actor, pos)
+                && !io.github.genichimaruo.singulo.fabric.ShieldTower.locked(server, pos, actor) && protection.allowed(server, pos, actor);
     }
 
     private static boolean authoredCard(ItemStack card) {

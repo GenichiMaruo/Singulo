@@ -85,9 +85,7 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
                         .create(FixtureFabricator::new, fabricatorBlock).build());
         stationMenu = OwnedAndroidStationMenus.register();
         realStation = OwnedAndroidStationBlock.register(variants, stationMenu);
-        permitItem = Registry.register(BuiltInRegistries.ITEM, io.github.genichimaruo.singulo.fabric.SinguloFabric.id("shield_permit"),
-                new io.github.genichimaruo.singulo.item.ShieldPermitItem(new net.minecraft.world.item.Item.Properties()
-                        .rarity(net.minecraft.world.item.Rarity.RARE), 5));
+        permitItem = io.github.genichimaruo.singulo.item.ShieldPermitItem.registerIsolated();
         var stationId = ResourceLocation.fromNamespaceAndPath("singulo-fabric-test", "owned_station_fixture");
         stationBlock = Registry.register(BuiltInRegistries.BLOCK, stationId,
                 new StationTestBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()));

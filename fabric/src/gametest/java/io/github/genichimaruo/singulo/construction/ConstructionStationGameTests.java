@@ -22,6 +22,7 @@ import team.reborn.energy.api.EnergyStorage;
 public final class ConstructionStationGameTests implements FabricGameTest, ModInitializer {
     private static ConstructionStationBlock stationBlock;
     private static ConstructionScaffoldBlock scaffoldBlock;
+    private static io.github.genichimaruo.singulo.fabric.ShieldTower shieldTower;
 
     @Override public void onInitialize() {
         io.github.genichimaruo.singulo.android.PendingConstructionCargo.registerIsolatedDelivery();
@@ -35,6 +36,81 @@ public final class ConstructionStationGameTests implements FabricGameTest, ModIn
         };
         stationBlock = ConstructionStationBlock.registerIsolated(protection);
         scaffoldBlock = ConstructionScaffoldBlock.registerIsolated(protection);
+        shieldTower = io.github.genichimaruo.singulo.fabric.ShieldTower.registerIsolated();
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 240)
+    public void shieldTowerPowerProtectsExactAreaUntilExpiryOrCrownBreak(GameTestHelper h) {
+        var level = h.getLevel();
+        // Test the actual tower above the other tests so its real 32-block volume cannot affect them.
+        var origin = h.absolutePos(new BlockPos(3, 2, 3)).above(100);
+        var owner = h.makeMockServerPlayerInLevel();
+        var guest = h.makeMockServerPlayerInLevel();
+        owner.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        guest.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var back = Direction.EAST; // Formation is detected rather than inferred from default controller FACING.
+        for (int x = 0; x < 5; x++) for (int y = 0; y < 9; y++) for (int z = 0; z < 5; z++) {
+            var part = shieldTower.expected(x, y, z);
+            if (part != null) level.setBlockAndUpdate(io.github.genichimaruo.singulo.fabric.ShieldTower.position(origin, back, x, y, z),
+                    part.defaultBlockState());
+        }
+        var crown = io.github.genichimaruo.singulo.fabric.ShieldTower.position(origin, back, 2, 8, 2);
+        var axis = io.github.genichimaruo.singulo.fabric.ShieldTower.position(origin, back, 2, 1, 2);
+        var missing = io.github.genichimaruo.singulo.fabric.ShieldTower.position(origin, back, 1, 2, 2);
+        var inside = axis.south(5);
+        var outside = axis.south(33);
+        level.setBlockAndUpdate(missing, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(inside, Blocks.SANDSTONE.defaultBlockState());
+        level.setBlockAndUpdate(outside, Blocks.SANDSTONE.defaultBlockState());
+        level.setBlockAndUpdate(origin.offset(-2, -1, 0), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(inside.offset(-2, -1, 0), Blocks.STONE.defaultBlockState());
+        owner.setPos(origin.getX() - 1.5, origin.getY(), origin.getZ() + 0.5);
+        guest.setPos(inside.getX() - 1.5, inside.getY(), inside.getZ() + 0.5);
+        var tower = (io.github.genichimaruo.singulo.fabric.ShieldTower.Controller) level.getBlockEntity(origin);
+        var card = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("shield_permit")));
+        io.github.genichimaruo.singulo.item.ShieldPermitItem.add(card, owner);
+        var catalyst = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("singularity_core")));
+        boolean permitInstalled = tower.install(owner, card), catalystInstalled = tower.install(owner, catalyst);
+        h.assertTrue(permitInstalled && catalystInstalled && card.isEmpty() && catalyst.isEmpty(),
+                "Shield slot transfer failed: permit=" + permitInstalled + "/" + card + ", catalyst=" + catalystInstalled + "/" + catalyst
+                        + ", eligible=" + owner.isAlive() + "/" + owner.isSpectator() + "/" + owner.getAbilities().mayBuild
+                        + ", liveOwner=" + (level.getPlayerByUUID(owner.getUUID()) == owner)
+                        + ", distance=" + owner.distanceToSqr(origin.getCenter()) + ", interaction=" + level.mayInteract(owner, origin)
+                        + ", loaded=" + level.isLoaded(origin));
+        try (var tx = Transaction.openOuter()) { tower.power().insert(116_000, tx); tx.commit(); }
+        h.startSequence().thenIdle(5).thenExecute(() -> {
+                    h.assertTrue(!tower.formed() && tower.lastUsage() == 0 && tower.power().getAmount() == 116_000,
+                            "Incomplete real shape activated or drew FE");
+                    level.setBlockAndUpdate(missing, shieldTower.expected(1, 2, 2).defaultBlockState());
+                }).thenWaitUntil(() -> h.assertTrue(tower.formed() && tower.protectionLevel() == 5, "Complete powered tower never formed"))
+                .thenExecute(() -> {
+                    h.assertTrue(tower.lastUsage() == 16384 && tower.power().getAmount() < 116_000
+                                    && !tower.catalyst().getComponentsPatch().isEmpty(),
+                            "Tower did not draw authentic radius² FE and age the real catalyst");
+                    h.assertTrue(!io.github.genichimaruo.singulo.fabric.ShieldTower.locked(level, inside, owner)
+                                    && io.github.genichimaruo.singulo.fabric.ShieldTower.locked(level, inside, guest)
+                                    && !io.github.genichimaruo.singulo.fabric.ShieldTower.locked(level, outside, guest)
+                                    && !guest.gameMode.destroyBlock(inside) && level.getBlockState(inside).is(Blocks.SANDSTONE),
+                            "Powered tower lock did not map to permit ownership, radius or native block breaking");
+                    var saved = tower.saveWithoutMetadata(level.registryAccess());
+                    tower.loadWithComponents(saved, level.registryAccess());
+                    h.assertTrue(!io.github.genichimaruo.singulo.fabric.ShieldTower.locked(level, inside, guest)
+                                    && io.github.genichimaruo.singulo.item.ShieldPermitItem.allows(tower.permit(), owner),
+                            "Reload leaked an old runtime lock or lost the real permit");
+                }).thenWaitUntil(() -> h.assertTrue(tower.protectionLevel() == 5, "Reloaded tower did not revalidate live formation and power"))
+                .thenWaitUntil(() -> h.assertTrue(tower.power().getAmount() == 0, "Tower did not consume actual stored FE"))
+                .thenIdle(2).thenExecute(() -> {
+                    h.assertTrue(tower.protectionLevel() == 0 && guest.gameMode.destroyBlock(inside), "Expired FE still denied a native break");
+                    try (var tx = Transaction.openOuter()) { tower.power().insert(100_000, tx); tx.commit(); }
+                }).thenWaitUntil(() -> h.assertTrue(tower.protectionLevel() == 5, "Repowered tower did not reactivate"))
+                .thenExecute(() -> {
+                    guest.setPos(crown.getX() + 1.5, crown.getY(), crown.getZ() + 0.5);
+                    h.assertTrue(guest.gameMode.destroyBlock(crown)
+                            && !io.github.genichimaruo.singulo.fabric.ShieldTower.locked(level, inside, guest),
+                            "Exact crown exception did not sever its own lock immediately");
+                    level.setBlockAndUpdate(origin, Blocks.AIR.defaultBlockState());
+                    h.assertTrue(tower.protectionLevel() == 0, "A replaced source retained its active lease");
+                }).thenSucceed();
     }
 
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 420)

@@ -143,6 +143,7 @@ public class ConstructionScaffoldBlock extends TransparentBlock implements Entit
         var actor = level.getPlayerByUUID(anchor.owner);
         if (actor == null || actor.level() != level || !actor.isAlive() || actor.isSpectator() || !actor.getAbilities().mayBuild
                 || !level.getWorldBorder().isWithinBounds(pos) || !level.mayInteract(actor, pos)
+                || io.github.genichimaruo.singulo.fabric.ShieldTower.locked(level, pos, actor)
                 || !protection.allowed(level, pos, actor)) return false;
         if (level.getBlockEntity(pos) != anchor || !level.getBlockState(pos).is(this) || occupied(level, pos)) return false;
         if (!level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS)) return false;
