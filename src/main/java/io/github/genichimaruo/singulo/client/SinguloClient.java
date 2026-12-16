@@ -40,6 +40,7 @@ public final class SinguloClient {
         modBus.addListener(SinguloClient::registerLayers);
         modBus.addListener(SinguloClient::addWingLayers);
         modBus.addListener(GravitationalLensing::registerShaders);
+        modBus.addListener(CameraAtlas::registerShaders);
         modBus.addListener(JetForgeRenderTypes::registerShaders);
         modBus.addListener(GlowDepth::registerShaders);
         modBus.addListener(PlasmaVolume::registerShaders);
