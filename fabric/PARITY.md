@@ -332,3 +332,15 @@ projectile. All three share authentic navigation, charging, variant
 attributes, animated renderers and fabricator notification on death/removal.
 Then the original fabricator can hand out the corresponding design memory,
 and the complete original observation structure can be staged.
+
+
+### Blade light-pillar prerequisite
+
+The original transient light pillar is registered under its original ID and
+dimensions, with its 22-tick warning, 9-tick damage window, once-per-target
+damage and original geometry. Both warning and beam use the upstream
+emissive fallback until Fabric shared depth staging is available. The
+server test checks exact timing, spatial/ally filtering and removal. It
+does not test live rendering, Blade navigation, its attack timing or
+player-owned behavior. Blade itself is still not registered; its real
+attacks, movement, charging and model remain the next prerequisites.

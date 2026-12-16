@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import io.github.genichimaruo.singulo.client.HorizonBoltRenderer;
+import io.github.genichimaruo.singulo.client.AndroidLaserRenderer;
 import io.github.genichimaruo.singulo.client.SecurityDroneRenderer;
 import io.github.genichimaruo.singulo.fabric.FacilityEntities;
 import io.github.genichimaruo.singulo.fabric.FluidCanister;
@@ -26,6 +27,7 @@ public final class SinguloFabricClient implements ClientModInitializer {
         EntityModelLayerRegistry.registerModelLayer(SecurityDroneRenderer.LAYER, SecurityDroneRenderer::createLayer);
         EntityRendererRegistry.register(FacilityEntities.SECURITY_DRONE, SecurityDroneRenderer::new);
         EntityRendererRegistry.register(FacilityEntities.HORIZON_BOLT, HorizonBoltRenderer::new);
+        EntityRendererRegistry.register(FacilityEntities.ANDROID_LASER, AndroidLaserRenderer::new);
         EnergyText.detail = Screen::hasShiftDown;
         net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
                 io.github.genichimaruo.singulo.fabric.SealedContainers.TYPE,

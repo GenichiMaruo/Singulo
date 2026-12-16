@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.fabric;
 
+import io.github.genichimaruo.singulo.android.AndroidLaser;
 import io.github.genichimaruo.singulo.ruin.HorizonBolt;
 import io.github.genichimaruo.singulo.ruin.SecurityDrone;
 import java.util.List;
@@ -27,6 +28,9 @@ public final class FacilityEntities {
     public static final EntityType<HorizonBolt> HORIZON_BOLT = Registry.register(BuiltInRegistries.ENTITY_TYPE,
             SinguloFabric.id("horizon_bolt"), EntityType.Builder.<HorizonBolt>of(HorizonBolt::new, MobCategory.MISC)
                     .sized(0.3F, 0.3F).clientTrackingRange(6).updateInterval(2).build(null));
+    public static final EntityType<AndroidLaser> ANDROID_LASER = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+            SinguloFabric.id("android_laser"), EntityType.Builder.<AndroidLaser>of(AndroidLaser::new, MobCategory.MISC)
+                    .sized(1.8F, 4.0F).clientTrackingRange(8).updateInterval(10).build(null));
     public static final SoundEvent SPUTTER = sound("security_drone.sputter");
     public static final SoundEvent BOLT_HIT = sound("horizon_warden.bolt_hit");
 

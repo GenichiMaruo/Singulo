@@ -82,6 +82,7 @@ with zipfile.ZipFile(path) as jar:
     require("data/singulo/worldgen/structure/observation_post.json" not in names,
             "Incomplete observation-post structure leaked into the experiment")
     for clazz in ("android/AndroidLifecycle", "android/RuinAndroid", "android/RuinAndroidKind",
+                  "android/AndroidLaser", "client/AndroidLaserRenderer", "client/FxDraw",
                   "ruin/SecurityDrone", "ruin/HorizonBolt", "client/SecurityDroneRenderer", "client/HorizonBoltRenderer"):
         require(f"io/github/genichimaruo/singulo/{clazz}.class" in names, f"Missing drone class: {clazz}")
     meteor_compass = json.loads(jar.read("assets/singulo/models/item/meteor_compass.json"))
@@ -104,6 +105,7 @@ with zipfile.ZipFile(path) as jar:
         require(json.loads(jar.read(tag)) == {"replace": False,
             "values": [value for value in original["values"] if value in available]}, f"Invalid enchantment support: {tag}")
     pump_labels = {
+        "entity.singulo.android_laser",
         *ANDROID_PART_LABELS,
         "item.singulo.security_drone_spawn_egg", "entity.singulo.security_drone", "block.singulo.ruin_guard_dock",
         *(f"item.singulo.{part}" for part in ("android_repair_kit", "drone_memory", "drone_memory_jet", "drone_memory_gravity")),

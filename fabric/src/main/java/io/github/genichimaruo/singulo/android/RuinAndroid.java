@@ -12,12 +12,17 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.TamableAnimal;
+import io.github.genichimaruo.singulo.ruin.SecurityDrone;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 
@@ -106,6 +111,25 @@ public abstract class RuinAndroid extends Monster {
 
     protected boolean isReady() {
         return printed() && charge() > 0 && !jammed() && !lifecycle.dismantling();
+    }
+
+    /** Original variant accent for persistent effect state and its renderer. */
+    public abstract int accent();
+
+    /** Owned programs, boss hunting and station access checks belong to the full original guard runtime. */
+    protected abstract boolean canHitAsOwnedGuard(LivingEntity target);
+
+    static boolean canHit(boolean guardSide, Entity owner, LivingEntity target) {
+        if (!target.isAlive() || target == owner || target instanceof Player player && (player.isCreative() || player.isSpectator())) {
+            return false;
+        }
+        if (guardSide) {
+            return owner instanceof RuinAndroid android ? android.canHitAsOwnedGuard(target)
+                    : target instanceof Enemy && !(target instanceof TamableAnimal)
+                    && !(target instanceof RuinAndroid android && android.isGuard());
+        }
+        return !(target instanceof SecurityDrone) && !(target instanceof RuinAndroid android && !android.isGuard())
+                && !(owner != null && owner.isAlliedTo(target));
     }
 
     @Override
