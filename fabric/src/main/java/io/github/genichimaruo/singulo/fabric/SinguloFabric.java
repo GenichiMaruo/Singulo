@@ -105,13 +105,16 @@ public final class SinguloFabric implements ModInitializer {
                     .requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK)));
     public static final Block COMPRESSOR = registerProcessingMachine(ProcessingStation.COMPRESSOR);
     public static final Block PELTIER_COOLER = registerProcessingMachine(ProcessingStation.PELTIER_COOLER);
+    public static final Block CATALYTIC_REACTOR = registerProcessingMachine(ProcessingStation.CATALYTIC_REACTOR);
+    public static final Block BISMUTH_CRYSTAL = registerBismuthCrystal("bismuth_crystal_block", 0);
+    public static final Block GLOWING_BISMUTH_CRYSTAL = registerBismuthCrystal("glowing_bismuth_crystal", 12);
     public static final Block COOLING_TOWER_CONTROLLER = registerProcessingMachine(ProcessingStation.COOLING_TOWER);
     public static final BlockEntityType<ProcessingMachine> COOLING_TOWER_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE, id("cooling_tower_controller"),
             FabricBlockEntityTypeBuilder.create(ProcessingMachine::new, COOLING_TOWER_CONTROLLER).build());
     public static final BlockEntityType<ProcessingMachine> MACHINE_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE, id("machine"),
-            FabricBlockEntityTypeBuilder.create(ProcessingMachine::new, KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL, PRECISION_ASSEMBLER).build());
+            FabricBlockEntityTypeBuilder.create(ProcessingMachine::new, KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL, PRECISION_ASSEMBLER, CATALYTIC_REACTOR).build());
     public static final MenuType<ProcessingMachineMenu> MACHINE_MENU = Registry.register(BuiltInRegistries.MENU, id("machine"),
             new ExtendedScreenHandlerType<>(ProcessingMachineMenu::client, ProcessingMachineMenu.Opening.STREAM_CODEC));
     static final RecipeType<ProcessingMachineRecipe> MACHINE_RECIPE = Registry.register(BuiltInRegistries.RECIPE_TYPE, id("machine"), new RecipeType<ProcessingMachineRecipe>() {
@@ -153,6 +156,12 @@ public final class SinguloFabric implements ModInitializer {
 
     private static FluidPipeBlock registerPipe(String name, long rate, PipeProfile profile, SoundType sound) {
         return Registry.register(BuiltInRegistries.BLOCK, id(name), new FluidPipeBlock(cableProperties(sound), rate, profile));
+    }
+
+    private static Block registerBismuthCrystal(String name, int emission) {
+        return Registry.register(BuiltInRegistries.BLOCK, id(name),
+                new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE)
+                        .strength(3.0F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.AMETHYST).lightLevel(state -> emission)));
     }
 
     private static Block registerProcessingMachine(ProcessingStation station) {
@@ -202,7 +211,7 @@ public final class SinguloFabric implements ModInitializer {
                 new BlockItem(block, new Item.Properties()))));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_cell"), new BlockItem(SMES_CELL, new Item.Properties())));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_module"), new BlockItem(SMES_MODULE, new Item.Properties())));
-        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL, PRECISION_ASSEMBLER, COOLING_TOWER_CONTROLLER, FUEL_CELL, COMPRESSED_BLOCK_1, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
+        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL, PRECISION_ASSEMBLER, COOLING_TOWER_CONTROLLER, CATALYTIC_REACTOR, BISMUTH_CRYSTAL, GLOWING_BISMUTH_CRYSTAL, FUEL_CELL, COMPRESSED_BLOCK_1, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
                 FLUID_PIPE, VACUUM_JACKETED_PIPE, SUPERFLUID_CONDUIT, HORIZON_DUCT, FLUID_PUMP)) {
             var key = BuiltInRegistries.BLOCK.getKey(block);
             items.add(Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties())));
@@ -210,7 +219,7 @@ public final class SinguloFabric implements ModInitializer {
         for (String item : List.of("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
                 "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
                 "ceramic_substrate", "unfired_teacup", "android_teacup",
-                "carbon_dust", "zinc_dust", "zinc_ingot", "unfired_phosphor", "mass_pellet", "magnetic_key", "superconducting_coil")) {
+                "carbon_dust", "zinc_dust", "zinc_ingot", "unfired_phosphor", "mass_pellet", "magnetic_key", "superconducting_coil", "bismuth_ingot")) {
             items.add(Registry.register(BuiltInRegistries.ITEM, id(item), new Item(new Item.Properties())));
         }
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id("singulo"), FabricItemGroup.builder()

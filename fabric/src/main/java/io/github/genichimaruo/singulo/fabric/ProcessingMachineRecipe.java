@@ -28,7 +28,7 @@ import net.minecraft.world.level.Level;
 
 /** The supported processing, single-fluid input and stage-one mass subset of the upstream singulo:machine format. */
 record ProcessingMachineRecipe(String station, int stage, int time, int energy, List<Part> ingredients,
-                        ItemStack result, int priority, List<FluidInput> fluidIngredients, Optional<MassPart> mass, List<FluidProduct> fluidResults, Optional<Ingredient> restore, List<String> shape) implements Recipe<ProcessingMachineRecipe.Input> {
+                        ItemStack result, int priority, List<FluidInput> fluidIngredients, Optional<MassPart> mass, List<FluidProduct> fluidResults, Optional<Ingredient> restore, List<String> shape, ItemStack byproduct) implements Recipe<ProcessingMachineRecipe.Input> {
     private static final MapCodec<ProcessingMachineRecipe> CODEC = onlyFields(RecordCodecBuilder.<ProcessingMachineRecipe>mapCodec(i -> i.group(
             Codec.STRING.fieldOf("station").forGetter(ProcessingMachineRecipe::station),
             PortRecipeNumbers.POSITIVE.optionalFieldOf("stage", 1).forGetter(ProcessingMachineRecipe::stage),
@@ -41,9 +41,17 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
             MassPart.CODEC.codec().optionalFieldOf("mass").forGetter(ProcessingMachineRecipe::mass),
             FluidProduct.CODEC.codec().listOf().optionalFieldOf("fluid_results", List.of()).forGetter(ProcessingMachineRecipe::fluidResults),
             Ingredient.CODEC_NONEMPTY.optionalFieldOf("restore").forGetter(ProcessingMachineRecipe::restore),
-            Codec.STRING.listOf().optionalFieldOf("shape", List.of()).forGetter(ProcessingMachineRecipe::shape)
+            Codec.STRING.listOf().optionalFieldOf("shape", List.of()).forGetter(ProcessingMachineRecipe::shape),
+            PortRecipeNumbers.STACK.optionalFieldOf("byproduct", ItemStack.EMPTY).forGetter(ProcessingMachineRecipe::byproduct)
     ).apply(i, ProcessingMachineRecipe::new)), Set.of("type", "station", "stage", "time", "energy", "ingredients", "result", "priority",
-            "fluid_ingredients", "mass", "fluid_results", "restore", "shape")).validate(recipe -> {
+            "fluid_ingredients", "mass", "fluid_results", "restore", "shape", "byproduct")).validate(recipe -> {
+        if (recipe.station.equals("catalytic_reactor")) {
+            return recipe.stage == 2 && !recipe.result.isEmpty() && recipe.onlyFluid("minecraft:water")
+                    && !recipe.ingredients.isEmpty() && recipe.ingredients.stream().noneMatch(part -> part.uses() > 0)
+                    && recipe.fluidResults.isEmpty() && recipe.mass.isEmpty() && recipe.restore.isEmpty() && recipe.shape.isEmpty()
+                    ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported catalytic reactor recipe");
+        }
+        if (!recipe.byproduct.isEmpty()) return DataResult.error(() -> "A byproduct requires a two-output reactor");
         if (recipe.station.equals("precision_assembler")) return recipe.validateAssembly();
         if (!recipe.shape.isEmpty()) return DataResult.error(() -> "Assembly shape requires the precision assembler");
         if (recipe.station.equals("archive_terminal")) {

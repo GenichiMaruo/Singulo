@@ -154,8 +154,8 @@ rules, highest permitted slope, crater shapes and core loot. Core removal
 is stored per dimension as in the original. The shaped meteor compass
 tracks an unmined core and clears its target after mining. Its original
 dial models and angle predicate are included; client visuals have not yet
-been checked. The stage-two kiln recipe remains unported. Natural
-generation of unrelated observation sites is still disabled.
+been checked. The original kiln can also turn raw meteoric iron into ingots as described
+below. Natural generation of unrelated observation sites is still disabled.
 
 ### Precision assembly board and magnetic key
 
@@ -211,3 +211,23 @@ This slice uses the standard Fabric machine screen and controller ports.
 Separate multiblock side ports, Collapsar lining, helium, the cryogenic
 turbine, other tower recipes, formation and operation effects, final
 rendering and real-client validation are not included.
+
+
+### Catalytic reactor, meteoric iron and bismuth
+
+The original catalytic reactor can be crafted from a superconducting coil
+and the original supporting parts. It has five input slots, two independent
+output slots, an input-only water tank, and the standard Fabric energy and
+automation ports. Refining eight raw copper with 250 mB of water costs 400
+ticks at 300 FE/t and produces six copper ingots and one bismuth ingot.
+Neither input nor water is consumed if either result cannot fit. A separate
+recipe uses two sand and 250 mB at 200 FE/t for 200 ticks to make one quartz.
+Items, tank contents and paid progress use the existing save path.
+
+The kiln accepts the original stage-two meteoric-iron and bismuth-crystal
+recipes without any new upgrade. The original glowing bismuth crafting
+recipe is included. Six original recipe files and all five locales are
+retained. Muon catalysts and recycling, nihonium, original operating
+effects, and the next ruin entities remain unported. The latest tests cover
+dual-output blocking and block-entity NBT reload, not a full packaged-world
+restart or client visuals.

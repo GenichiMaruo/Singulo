@@ -75,7 +75,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         for (ProcessingStation station : ProcessingStation.values()) {
             stations.put(station, available.stream()
                     .filter(holder -> holder.value().station().equals(station.getSerializedName())
-                            && holder.value().stage() <= station.stage())
+                            && holder.value().stage() <= station.recipeStageCeiling())
                     .sorted(ORDER).toList());
         }
         Index current = new Index(snapshot, stations);
@@ -100,7 +100,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     private Index lastIndex;
     private RecipeHolder<ProcessingMachineRecipe> active;
     private ProcessingMachineRecipe.Plan inputPlan;
-    private ItemStack result = ItemStack.EMPTY;
+    private ItemStack result = ItemStack.EMPTY, byproduct = ItemStack.EMPTY;
 
     ProcessingMachine(BlockPos pos, BlockState state) {
         super(((ProcessingMachineBlock) state.getBlock()).station().coolingTower() ? SinguloFabric.COOLING_TOWER_ENTITY : SinguloFabric.MACHINE_ENTITY, pos, state);
@@ -234,7 +234,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             state = IDLE;
             return;
         }
-        if (!canFit(result) || !canFitProducts(active.value())) {
+        if (!canFitItems(result, byproduct) || !canFitProducts(active.value())) {
             state = OUTPUT_FULL;
             return;
         }
@@ -276,9 +276,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
                     slots.setItem(i, station.coolingTower() ? ControlUnitItem.spend(slots.getItem(i), uses) : RuinCaches.spendLog(slots.getItem(i), uses));
                 }
             }
-            if (station.hasItemOutput() && !result.isEmpty()) {
-                slots.setItem(outputSlot(), result.copyWithCount(slots.getItem(outputSlot()).getCount() + result.getCount()));
-            }
+            if (!result.isEmpty()) putOutput(outputSlot(), result);
+            if (!byproduct.isEmpty()) putOutput(outputSlot() + 1, byproduct);
             resetProgress();
         }
         setChanged();
@@ -297,11 +296,12 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             if (selectedMass != null && massSources.size() >= 3 && output.is(SinguloFabric.COMPRESSED_BLOCK_1.asItem())) {
                 output.set(SinguloFabric.MIXED_SOURCE, true);
             }
-            boolean fits = canFit(output) && canFitProducts(candidate.value());
+            boolean fits = canFitItems(output, candidate.value().byproduct()) && canFitProducts(candidate.value());
             if (active == null || fits) {
                 active = candidate;
                 inputPlan = plan;
                 result = output;
+                byproduct = candidate.value().byproduct();
             }
             if (fits) break;
         }
@@ -327,10 +327,18 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         return true;
     }
 
-    private boolean canFit(ItemStack output) {
-        if (output.isEmpty()) return true;
-        if (!station.hasItemOutput()) return false;
-        ItemStack present = slots.getItem(outputSlot());
+    private void putOutput(int slot, ItemStack output) {
+        slots.setItem(slot, output.copyWithCount(slots.getItem(slot).getCount() + output.getCount()));
+    }
+
+    private boolean canFitItems(ItemStack output, ItemStack secondary) {
+        int outputs = station.outputCount();
+        return (output.isEmpty() || outputs > 0 && canFit(outputSlot(), output))
+                && (secondary.isEmpty() || outputs > 1 && canFit(outputSlot() + 1, secondary));
+    }
+
+    private boolean canFit(int slot, ItemStack output) {
+        ItemStack present = slots.getItem(slot);
         return (present.isEmpty() || ItemStack.isSameItemSameComponents(present, output))
                 && output.getCount() <= output.getMaxStackSize() - present.getCount();
     }
@@ -340,7 +348,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         var stacks = NonNullList.withSize(station.slots(), ItemStack.EMPTY);
         for (int i = 0; i < station.slots(); i++) stacks.set(i, slots.getItem(i));
         tag.put("items", ContainerHelper.saveAllItems(new CompoundTag(), stacks, registries));
-        tag.putIntArray("slot_layout", new int[]{outputSlot(), station.hasItemOutput() ? 1 : 0});
+        tag.putIntArray("slot_layout", new int[]{outputSlot(), station.outputCount()});
         tag.putInt("energy", stored);
         if (water != null) tag.putLong(station == ProcessingStation.KILN ? "oxygen_input_droplets" : "water_droplets", waterAmount());
         if (hydrogen != null) {
@@ -506,7 +514,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         private final int output;
         private final boolean assembly;
         private final int upgrade;
-        private final boolean hasOutput;
+        private final int outputs;
         private final int[] sided;
         Slots(ProcessingStation station, ProcessingMachine owner) {
             super(station.slots());
@@ -514,7 +522,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             this.output = station.outputSlot();
             this.assembly = station.assembly();
             this.upgrade = station.upgradeSlot();
-            this.hasOutput = station.hasItemOutput();
+            this.outputs = station.outputCount();
             this.sided = new int[upgrade];
             for (int i = 0; i < sided.length; i++) sided[i] = i;
         }
@@ -524,7 +532,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction side) {
             return slot != upgrade && !assembly && canPlaceItem(slot, stack);
         }
-        @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return hasOutput && slot == output; }
+        @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return slot >= output && slot - output < outputs; }
         @Override public void setChanged() {
             super.setChanged();
             if (owner != null) {

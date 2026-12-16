@@ -57,7 +57,7 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
         if (menu.isCoolingTower()) tankLine(g, "liquid_nitrogen", menu.value(ProcessingMachineMenu.HYDROGEN_MB), 79);
         if (menu.hasOxygenInput()) tankLine(g, "oxygen", menu.value(ProcessingMachineMenu.WATER_MB), 79);
         int output = menu.outputSlot();
-        for (int i = 0; i <= output; i++) {
+        for (int i = 0; i < output + menu.outputCount(); i++) {
             var slot = menu.getSlot(i);
             Panel.slot(g, skin, leftPos + slot.x, topPos + slot.y);
         }
@@ -67,7 +67,7 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
         if (menu.hasWaterTank()) {
             int water = menu.value(ProcessingMachineMenu.WATER_MB);
             int capacity = menu.waterCapacityMb();
-            Panel.gauge(g, skin, leftPos + inputX, rowY, 16, 16, (double) water / capacity, 0xFF39A0EE);
+            if (!menu.isCatalyticReactor()) Panel.gauge(g, skin, leftPos + inputX, rowY, 16, 16, (double) water / capacity, 0xFF39A0EE);
             g.drawString(font, Component.translatable("gui.singulo.generator_slots.water", water, capacity),
                     leftPos + 8, topPos + 80, skin.text(), false);
         }

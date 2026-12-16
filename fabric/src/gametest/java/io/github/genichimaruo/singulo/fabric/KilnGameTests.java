@@ -56,6 +56,84 @@ public final class KilnGameTests implements FabricGameTest {
         helper.succeed();
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void kilnKeepsOriginalStageTwoMeteorAndBismuthCosts(GameTestHelper h) {
+        var kiln = place(h);
+        var pos = h.absolutePos(KILN);
+        var slots = kiln.inventory();
+        slots.setItem(0, new ItemStack(item("raw_meteoric_iron")));
+        paidTicks(h, pos, kiln, 60, 40, () -> {
+            h.assertTrue(slots.getItem(0).isEmpty() && slots.getItem(OUTPUT).is(item("meteoric_iron_ingot"))
+                    && slots.getItem(OUTPUT).getCount() == 1, "Original meteoric iron recipe failed");
+            slots.setItem(OUTPUT, ItemStack.EMPTY);
+            slots.setItem(0, new ItemStack(item("bismuth_ingot")));
+            h.runAfterDelay(2, () -> paidTicks(h, pos, kiln, 100, 40, () -> {
+                h.assertTrue(slots.getItem(0).isEmpty() && slots.getItem(OUTPUT).is(item("bismuth_crystal_block"))
+                        && slots.getItem(OUTPUT).getCount() == 1, "Original bismuth crystal recipe failed");
+                h.succeed();
+            }));
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300)
+    public void reactorKeepsDualOutputsAndFluidAtomicAcrossSave(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(KILN);
+        level.setBlockAndUpdate(pos, SinguloFabric.CATALYTIC_REACTOR.defaultBlockState());
+        var reactor = (ProcessingMachine) level.getBlockEntity(pos);
+        var slots = reactor.inventory();
+        int primary = reactor.outputSlot(), secondary = primary + 1;
+        h.assertTrue(primary == 5 && !slots.canPlaceItemThroughFace(secondary, new ItemStack(Items.STONE), Direction.UP)
+                && slots.canTakeItemThroughFace(secondary, new ItemStack(item("bismuth_ingot")), Direction.DOWN), "Incorrect second output access");
+        var water = net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant.of(net.minecraft.world.level.material.Fluids.WATER);
+        var tank = net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage.SIDED.find(level, pos, Direction.EAST);
+        long cost = net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants.BUCKET / 4;
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(tank != null && tank.insert(water, cost, tx) == cost, "Reactor refused water");
+            tx.commit();
+        }
+        slots.setItem(0, new ItemStack(Items.RAW_COPPER, 8));
+        slots.setItem(secondary, new ItemStack(Items.STONE));
+        h.assertTrue(insert(reactor.energy(), 300, true) == 300, "Reactor refused energy");
+        ProcessingMachine.tick(level, pos, level.getBlockState(pos), reactor);
+        h.assertTrue(reactor.state() == ProcessingMachine.OUTPUT_FULL && reactor.energy().getAmount() == 300
+                && slots.getItem(0).getCount() == 8 && slots.getItem(primary).isEmpty() && tank.iterator().next().getAmount() == cost,
+                "A blocked bismuth output consumed inputs");
+        slots.setItem(secondary, ItemStack.EMPTY);
+        ProcessingMachine.tick(level, pos, level.getBlockState(pos), reactor);
+        h.runAfterDelay(2, () -> paidTicks(h, pos, reactor, 199, 300, () -> {
+            reactor.loadAdditional(reactor.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+            h.assertTrue(reactor.progress() == 200 && tank.iterator().next().getAmount() == cost
+                    && slots.getItem(0).getCount() == 8 && slots.getItem(secondary).isEmpty(), "Reload lost or prepaid refining");
+            h.runAfterDelay(2, () -> paidTicks(h, pos, reactor, 200, 300, () -> {
+                h.assertTrue(slots.getItem(0).isEmpty() && slots.getItem(primary).is(Items.COPPER_INGOT) && slots.getItem(primary).getCount() == 6
+                        && slots.getItem(secondary).is(item("bismuth_ingot")) && slots.getItem(secondary).getCount() == 1
+                        && tank.iterator().next().getAmount() == 0, "Expected 6 copper + 1 bismuth from 8 raw copper and 250 mB");
+                slots.setItem(primary, ItemStack.EMPTY);
+                slots.setItem(0, new ItemStack(Items.SAND, 2));
+                try (var tx = Transaction.openOuter()) {
+                    h.assertTrue(tank.insert(water, cost, tx) == cost, "Refill failed");
+                    tx.commit();
+                }
+                h.runAfterDelay(2, () -> paidTicks(h, pos, reactor, 200, 200, () -> {
+                    h.assertTrue(slots.getItem(0).isEmpty() && slots.getItem(primary).is(Items.QUARTZ) && slots.getItem(primary).getCount() == 1
+                            && slots.getItem(secondary).is(item("bismuth_ingot")) && slots.getItem(secondary).getCount() == 1
+                            && tank.iterator().next().getAmount() == 0, "Quartz recipe touched the independent byproduct");
+                    h.succeed();
+                }));
+            }));
+        }));
+    }
+
+    private static void paidTicks(GameTestHelper h, BlockPos pos, ProcessingMachine machine, int remaining, int fe, Runnable finished) {
+        int batch = Math.min(remaining, ProcessingMachine.RECEIVE_RATE / fe);
+        h.assertTrue(insert(machine.energy(), (long) batch * fe, true) == (long) batch * fe, "Failed bounded energy feed");
+        for (int i = 0; i < batch; i++) ProcessingMachine.tick(h.getLevel(), pos, h.getLevel().getBlockState(pos), machine);
+        h.assertTrue(machine.energy().getAmount() == 0, "Original charged FE/t was not consumed");
+        if (remaining == batch) finished.run();
+        else h.runAfterDelay(2, () -> paidTicks(h, pos, machine, remaining - batch, fe, finished));
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
     public void kilnWaitsWithoutLosingInputsAndUsesExactPower(GameTestHelper helper) {
         var kiln = place(helper);

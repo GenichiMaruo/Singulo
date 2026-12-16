@@ -46,11 +46,13 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
                 addSlot(new Slot(items, i, 13 + square % 5 * 18, 44 + square / 5 * 18));
                 continue;
             }
-            addSlot(new Slot(items, i, (station == ProcessingStation.ARCHIVE_TERMINAL || station.coolingTower() ? 99 : 61) - 21 * (outputSlot() - i - 1), 56));
+            addSlot(new Slot(items, i, (station == ProcessingStation.ARCHIVE_TERMINAL || station.coolingTower() || station.catalyticReactor() ? 99 : 61) - 21 * (outputSlot() - i - 1), 56));
         }
-        if (station.hasItemOutput()) addSlot(new Slot(items, outputSlot(), station.assembly() ? 139 : 121, station.assembly() ? 80 : 56) {
-            @Override public boolean mayPlace(ItemStack stack) { return false; }
-        });
+        for (int i = 0; i < station.outputCount(); i++) {
+            addSlot(new Slot(items, outputSlot() + i, station.assembly() ? 139 : 121 + i * 21, station.assembly() ? 80 : 56) {
+                @Override public boolean mayPlace(ItemStack stack) { return false; }
+            });
+        }
         addSlot(new Slot(items, station.upgradeSlot(), 151, 22) {
             @Override public boolean mayPlace(ItemStack stack) { return stack.is(SinguloFabric.OVERCLOCK_CHIP); }
             @Override public int getMaxStackSize() { return 1; }
@@ -70,6 +72,8 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     }
 
     public boolean hasWaterTank() { return station.hasWaterTank(); }
+    public int outputCount() { return station.outputCount(); }
+    public boolean isCatalyticReactor() { return station.catalyticReactor(); }
     public boolean isCoolingTower() { return station.coolingTower(); }
     public boolean hasOxygenInput() { return station == ProcessingStation.KILN; }
     public boolean isElectrolyzer() { return station == ProcessingStation.ELECTROLYZER; }

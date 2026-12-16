@@ -79,6 +79,8 @@ expected = {
     "smestickspowerthroughcablesandpump",
     "smescablepumpfeedscoolerandpersistsafterrestart",
     "towerturnspowerandnitrogenintocoils",
+    "kilnkeepsoriginalstagetwometeorandbismuthcosts",
+    "reactorkeepsdualoutputsandfluidatomicacrosssave",
 }
 passed = {
     case.attrib.get("name", "").lower().split(".")[-1]
