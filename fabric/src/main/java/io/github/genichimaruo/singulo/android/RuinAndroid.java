@@ -41,6 +41,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.TamableAnimal;
 import io.github.genichimaruo.singulo.ruin.SecurityDrone;
 import net.minecraft.world.level.Level;
@@ -88,30 +89,69 @@ public abstract class RuinAndroid extends Monster {
 
     public boolean workEnabled() { return work.enabled; }
     public BlockPos constructionStation() { return construction.station(); }
+    public UUID constructionStationIdentity() { return construction.stationIdentity(); }
+    public boolean hasConstructionCargo() { return work.hasConstructionCargo(); }
+    public ItemStack constructionCargo() { return work.constructionCargo(); }
+
+    public boolean receiveConstructionCargo(io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity station,
+                                            ItemStack stack, int sourceSlot) {
+        if (!canContinueConstruction() || work.hasConstructionCargo() || !work.freeBaseSlot()
+                || !station.authorizesPickup(this, stack, sourceSlot)) return false;
+        work.acceptConstructionCargo(stack, sourceSlot, owner());
+        return true;
+    }
+
+    public boolean returnConstructionCargo(io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity station) {
+        if (!work.hasConstructionCargo() || !java.util.Objects.equals(owner(), work.constructionCargoOwner()) || !station.acceptReturn(this, work.constructionCargo(), work.constructionSourceSlot()))
+            return false;
+        work.clearConstructionCargo();
+        return true;
+    }
+
+    public void finishConstructionReturn(io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity station) {
+        if (!hasConstructionCargo() && station.hasAuthorizedWorker(this)) clearConstructionBinding();
+    }
+
+    void orphanConstructionCargo(ServerLevel server) {
+        if (!hasConstructionCargo() || work.constructionCargoOwner() == null) return;
+        PendingConstructionCargo.get(server.getServer()).keep(work.constructionCargoOwner(), work.constructionCargo());
+        var bound = constructionStation();
+        if (bound != null && server.isLoaded(bound)
+                && server.getBlockEntity(bound) instanceof io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity station)
+            station.cargoOrphaned(this);
+        work.clearConstructionCargo();
+        clearConstructionBinding();
+    }
 
     public boolean setWorkEnabled(Player player, boolean enabled) {
         if (!(level() instanceof ServerLevel server) || player.level() != server || !isGuard() || !player.isAlive()
                 || player.isSpectator() || !player.getUUID().equals(owner())
                 || server.getPlayerByUUID(owner()) != player || player.distanceToSqr(this) > 64) return false;
         work.enabled = enabled;
-        if (!enabled) clearConstructionBinding();
+        if (!enabled) {
+            var bound = constructionStation();
+            if (work.hasConstructionCargo() && bound != null && server.isLoaded(bound)
+                    && server.getBlockEntity(bound) instanceof io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity station)
+                station.requestWorkerReturn(this);
+            else clearConstructionBinding();
+        }
         return true;
     }
 
     public boolean canBuild(UUID builder) {
         return builder != null && builder.equals(owner()) && canContinueConstruction() && constructionStation() == null
-                && work.freeBaseSlot();
+                && !work.hasConstructionCargo() && work.freeBaseSlot();
     }
 
     boolean canContinueConstruction() {
-        return isGuard() && isAlive() && printed() && active() && work.enabled && !work.hasOtherWork()
+        return isGuard() && isAlive() && printed() && active() && (work.enabled || work.hasConstructionCargo()) && !work.hasOtherWork()
                 && !isPassenger() && !isVehicle() && !isNoAi() && getTarget() == null;
     }
 
     public boolean bindConstruction(io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity station, Player player) {
         if (!canBuild(player.getUUID()) || !station.mayBindWorker(this, player)) return false;
         work.personalMask = work.occupiedBaseMask();
-        construction.bind(station.getBlockPos());
+        construction.bind(station.getBlockPos(), station.custodyIdentity());
         return true;
     }
 
@@ -122,6 +162,7 @@ public abstract class RuinAndroid extends Monster {
     }
 
     void clearConstructionBinding() {
+        if (work.hasConstructionCargo()) return;
         var bound = constructionStation();
         if (bound != null && level() instanceof ServerLevel server && server.isLoaded(bound)
                 && server.getBlockEntity(bound) instanceof io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity station)
@@ -459,7 +500,10 @@ public abstract class RuinAndroid extends Monster {
 
     @Override
     public void remove(RemovalReason reason) {
-        if (reason.shouldDestroy()) clearConstructionBinding();
+        if (reason.shouldDestroy()) {
+            if (level() instanceof ServerLevel server) orphanConstructionCargo(server);
+            clearConstructionBinding();
+        }
         super.remove(reason);
         BlockPos pos = home();
         if (pos == null || !reason.shouldDestroy() || !(level() instanceof ServerLevel level) || !level.isLoaded(pos)) return;
@@ -928,7 +972,7 @@ public abstract class RuinAndroid extends Monster {
             tag.putInt("retreat", retreatPercent);
             tag.putBoolean("escort", escort);
         }
-        work.save(tag, constructionStation() != null);
+        work.save(tag, constructionStation() != null, registryAccess());
         if (originStage > 0) tag.putInt(ORIGIN_STAGE, originStage);
         if (!upgrades.isEmpty()) tag.put("upgrades", upgrades.copy());
     }
@@ -937,8 +981,8 @@ public abstract class RuinAndroid extends Monster {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         lifecycle.load(tag, level().dimension(), maxCharge());
-        work.load(tag);
-        if (lifecycle.owner() != null && work.enabled && !work.hasOtherWork()) construction.load(tag);
+        work.load(tag, registryAccess());
+        if (lifecycle.owner() != null && (work.enabled || work.hasConstructionCargo()) && !work.hasOtherWork()) construction.load(tag);
         else construction.release();
         ownedMode = supportedOwnedMode(tag.getInt("mode"));
         retreatPercent = tag.contains("retreat") ? Math.clamp(tag.getInt("retreat"), 0, 90) : 30;

@@ -2,6 +2,8 @@ package io.github.genichimaruo.singulo.android;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.world.item.ItemStack;
 
 /** Reuses upstream work keys. Unsupported backpack/escrow contents remain opaque and are never reassigned. */
 final class AndroidWorkState {
@@ -12,6 +14,9 @@ final class AndroidWorkState {
     boolean enabled = true;
     int personalMask;
     private boolean legacyProgram;
+    private ItemStack constructionCargo = ItemStack.EMPTY;
+    private int constructionSourceSlot;
+    private java.util.UUID constructionCargoOwner;
 
     boolean hasOtherWork() {
         return legacyProgram || legacy.contains("escrow_request") || legacy.contains("escrow_owner")
@@ -30,9 +35,31 @@ final class AndroidWorkState {
         return mask;
     }
 
+    boolean hasConstructionCargo() { return !constructionCargo.isEmpty(); }
+    ItemStack constructionCargo() { return constructionCargo.copy(); }
+    java.util.UUID constructionCargoOwner() { return constructionCargoOwner; }
+    int constructionSourceSlot() { return constructionSourceSlot; }
+    void acceptConstructionCargo(ItemStack cargo, int sourceSlot, java.util.UUID owner) {
+        constructionCargo = cargo.copy();
+        constructionSourceSlot = sourceSlot;
+        constructionCargoOwner = owner;
+    }
+    void clearConstructionCargo() {
+        constructionCargo = ItemStack.EMPTY;
+        constructionSourceSlot = 0;
+        constructionCargoOwner = null;
+    }
+
     boolean freeBaseSlot() { return Integer.bitCount(occupiedBaseMask()) < BASE_CARRY_SLOTS; }
 
-    void load(CompoundTag tag) {
+    void load(CompoundTag tag, HolderLookup.Provider registries) {
+        clearConstructionCargo();
+        var custody = tag.getCompound("fabric_construction_custody");
+        if (custody.contains("item", Tag.TAG_COMPOUND)) {
+            constructionCargo = ItemStack.parse(registries, custody.getCompound("item")).orElse(ItemStack.EMPTY);
+            constructionSourceSlot = custody.getInt("slot");
+            constructionCargoOwner = custody.hasUUID("owner") ? custody.getUUID("owner") : null;
+        }
         enabled = !tag.contains("work") || tag.getBoolean("work");
         legacyProgram = tag.getInt("mode") == 4;
         legacy = new CompoundTag();
@@ -44,7 +71,14 @@ final class AndroidWorkState {
                 ? Math.max(0, tag.getInt("construction_personal")) : occupiedBaseMask();
     }
 
-    void save(CompoundTag tag, boolean assigned) {
+    void save(CompoundTag tag, boolean assigned, HolderLookup.Provider registries) {
+        if (hasConstructionCargo()) {
+            var custody = new CompoundTag();
+            custody.put("item", constructionCargo.save(registries));
+            custody.putInt("slot", constructionSourceSlot);
+            if (constructionCargoOwner != null) custody.putUUID("owner", constructionCargoOwner);
+            tag.put("fabric_construction_custody", custody);
+        }
         tag.putBoolean("work", enabled);
         if (legacyProgram) tag.putInt("mode", 4);
         for (String key : CUSTODY) {

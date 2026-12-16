@@ -691,3 +691,26 @@ activation. Next connect real worker task reservation/custody and original
 PICKUP/PLACE/RETURN only with transactional material/FE and per-write
 permission; original backpack, programs, work-console and escrow recovery
 remain unported.
+
+### Local construction cargo handoff
+The owner can reserve materials the active blueprint still needs from the
+real station stock, within the worker's normal assignment. Reservation
+metadata does not remove or duplicate a stack. The Android's staging goal
+picks up only upon reaching the real approach and only from its persisted
+station instance. It stores the single physical construction load separately
+from the opaque personal inventory and original escrow. The source slot
+and count are provenance, not a second physical stack. Station/worker save
+fields rebind at the same instance; a replacement at the same coordinates
+cannot claim the old load. A cancelled loaded Android returns to that
+approach and prefers the source slot, then compatible free stock. If no
+room, the Android retains the whole load and its binding. Known orphaned
+loads are intended for the original owner's pending-cargo SavedData, not a
+drop or a replacement station.
+
+This is limited to one local load per worker and coherent save/re-entry.
+External storage, full carry/backpack integration, orphan inventory delivery
+integration checks and crash-atomic cross-chunk reconciliation are not
+claimed. Active placement, clearance and normal gameplay registry remain
+off. The next step is the original worker instruction at a real reserved
+build cell, with fresh site/owner permissions and reversible materials/FE
+commit tied to that write; never place directly from the station preview.

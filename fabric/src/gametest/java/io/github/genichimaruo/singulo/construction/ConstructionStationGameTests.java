@@ -23,7 +23,88 @@ public final class ConstructionStationGameTests implements FabricGameTest, ModIn
     private static ConstructionStationBlock stationBlock;
 
     @Override public void onInitialize() {
+        io.github.genichimaruo.singulo.android.PendingConstructionCargo.registerIsolatedDelivery();
         stationBlock = ConstructionStationBlock.registerIsolated((level, pos, player) -> !player.getTags().contains("station-denied"));
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 240)
+    public void actualWorkerPicksUpOnceAndReturnsPersistedConstructionCargo(GameTestHelper h) {
+        var level = h.getLevel();
+        var relative = new BlockPos(7, 2, 6);
+        var pos = h.absolutePos(relative);
+        for (var p : BlockPos.betweenClosed(pos.offset(-6, -1, -5), pos.offset(3, -1, 4)))
+            level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+        h.setBlock(relative, stationBlock);
+        ConstructionStationBlockEntity start = h.getBlockEntity(relative);
+        var actor = h.makeMockServerPlayerInLevel();
+        actor.setPos(pos.getX() + 2.5, pos.getY(), pos.getZ() + 1.5);
+        stationBlock.setPlacedBy(level, pos, start.getBlockState(), actor, ItemStack.EMPTY);
+        var card = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("construction_blueprint")));
+        card.set(ConstructionComponents.KIND, "recorded");
+        card.set(ConstructionComponents.RECORD, new RecordedStructure(1, 1, 3, Direction.SOUTH,
+                Map.of(BlockPos.ZERO, Blocks.OAK_PLANKS.defaultBlockState(), BlockPos.ZERO.south(), Blocks.OAK_PLANKS.defaultBlockState(),
+                        BlockPos.ZERO.south(2), Blocks.OAK_PLANKS.defaultBlockState())));
+        h.assertTrue(start.insert(actor, 0, card) == 1 && start.insert(actor, 1, new ItemStack(Items.OAK_PLANKS, 8)) == 8,
+                "Actual permitted stock insertion failed");
+        var bladeType = BuiltInRegistries.ENTITY_TYPE.get(SinguloFabric.id("blade_android"));
+        var blade = (io.github.genichimaruo.singulo.android.RuinAndroid) bladeType.create(level);
+        var state = new net.minecraft.nbt.CompoundTag();
+        state.putBoolean("guard", true);
+        state.putUUID("owner", actor.getUUID());
+        state.putInt("charge", 1000);
+        blade.readAdditionalSaveData(state);
+        blade.setPos(pos.getX() - 4.5, pos.getY(), pos.getZ() - 0.5);
+        level.addFreshEntity(blade);
+        h.assertTrue(start.selectWorker(actor, blade) && start.reservePickup(actor, blade, 1, 64)
+                && !start.reservePickup(actor, blade, 1, 3) && !blade.hasConstructionCargo() && start.item(1).getCount() == 8,
+                "A reservation duplicated ownership, bypassed plan quantity, or prematurely removed stock");
+        var parkedReserve = start.saveWithoutMetadata(level.registryAccess());
+        h.setBlock(relative, Blocks.AIR);
+        h.setBlock(relative, stationBlock);
+        ConstructionStationBlockEntity pickupStation = h.getBlockEntity(relative);
+        pickupStation.loadWithComponents(parkedReserve, level.registryAccess());
+        h.assertTrue(pickupStation.custodyIdentity().equals(blade.constructionStationIdentity()) && pickupStation.workerApproach(blade) != null,
+                "Same station save/load lost binding");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(blade.hasConstructionCargo(), "Pickup did not complete at " + blade.position() + " target=" + pickupStation.workerApproach(blade)
+                + " bound=" + blade.constructionStation() + " active=" + blade.active() + " path=" + blade.getNavigation().getPath()
+                + " reservation=" + pickupStation.saveWithoutMetadata(level.registryAccess()).get("fabric_worker_reservations")))
+                .thenExecute(() -> {
+                    h.assertTrue(blade.constructionCargo().getCount() == 3 && pickupStation.item(1).getCount() == 5,
+                            "Actual pickup should move exactly the plan's three blocks once");
+                    var five = pickupStation.take(actor, 1, 64);
+                    h.assertTrue(five.getCount() == 5, "Unused physical stock is missing");
+                    for (int slot = 1; slot < ConstructionStationBlockEntity.SLOTS; slot++)
+                        h.assertTrue(pickupStation.insert(actor, slot, new ItemStack(Items.OBSIDIAN, 64)) == 64,
+                                "Could not fill station to check blocked returns");
+                    h.assertTrue(pickupStation.cancelWorker(actor, blade.getUUID()) && pickupStation.locked(0),
+                            "Cancel skipped outstanding custody");
+                    var savedWorker = new net.minecraft.nbt.CompoundTag();
+                    blade.addAdditionalSaveData(savedWorker);
+                    blade.readAdditionalSaveData(savedWorker);
+                    pickupStation.workerArrived(blade);
+                    h.assertTrue(blade.constructionCargo().getCount() == 3 && pickupStation.locked(0),
+                            "Full storage dropped, duplicated or unlocked held cargo after reload");
+                    var checkpoint = pickupStation.saveWithoutMetadata(level.registryAccess());
+                    h.setBlock(relative, Blocks.AIR);
+                    h.setBlock(relative, stationBlock);
+                    ConstructionStationBlockEntity restored = h.getBlockEntity(relative);
+                    restored.loadWithComponents(checkpoint, level.registryAccess());
+                    h.assertTrue(restored.take(actor, 2, 64).is(Items.OBSIDIAN), "Could not free the fallback stock slot");
+                    blade.setPos(pos.getX() - 4.5, pos.getY(), pos.getZ() - 0.5);
+                    h.assertTrue(restored.item(2).isEmpty() && blade.hasConstructionCargo(),
+                            "A remote worker returned cargo without reaching the approach");
+                }).thenWaitUntil(() -> h.assertTrue(!blade.hasConstructionCargo(), "Returning worker did not complete pickup return at " + blade.position()))
+                .thenExecute(() -> {
+                    ConstructionStationBlockEntity restored = h.getBlockEntity(relative);
+                    h.assertTrue(blade.constructionStation() == null && !restored.locked(0)
+                            && restored.item(1).is(Items.OBSIDIAN) && restored.item(2).getCount() == 3
+                            && restored.item(2).is(Items.OAK_PLANKS) && restored.item(2).getCount() + 5 == 8,
+                            "Actual restored cancellation did not return the single physical cargo to available stock");
+                    restored.workerArrived(blade);
+                    h.assertTrue(restored.item(2).getCount() == 3 && level.isEmptyBlock(pos.south(2)),
+                            "Repeated arrival duplicated cargo or placed blocks");
+                    blade.discard();
+                }).thenSucceed();
     }
 
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 240)

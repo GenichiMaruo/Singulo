@@ -48,6 +48,14 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
     private Mode mode = Mode.BUILD;
     private int crewLimit = 4;
     private final LinkedHashSet<UUID> selected = new LinkedHashSet<>();
+    private UUID custodyId = UUID.randomUUID();
+    private record Claim(int slot, Block block, int count) { }
+    private final Map<UUID, Claim> reservations = new LinkedHashMap<>();
+    private final Map<UUID, Claim> withdrawn = new LinkedHashMap<>();
+    private final LinkedHashSet<UUID> returning = new LinkedHashSet<>();
+    @Nullable private UUID pickupTransfer, returnTransfer;
+
+    public UUID custodyIdentity() { return custodyId; }
 
     ConstructionStationBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, Protection protection) {
         super(type, pos, state);
@@ -91,8 +99,38 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
         return true;
     }
 
+    boolean reservePickup(Player actor, RuinAndroid worker, int slot, int requested) {
+        if (!allowed(actor) || !hasAuthorizedWorker(worker) || !worker.workEnabled() || worker.hasConstructionCargo()
+                || requested <= 0 || slot <= 0 || slot >= SLOTS || returning.contains(worker.getUUID())
+                || reservations.containsKey(worker.getUUID()) || withdrawn.containsKey(worker.getUUID())) return false;
+        var stack = slots.get(slot);
+        var block = RecordedPlacement.block(stack);
+        if (block == null) return false;
+        var survey = preview(actor, offset, mode);
+        if (survey == null || survey.obstruction() != null) return false;
+        int inFlight = java.util.stream.Stream.concat(reservations.values().stream(), withdrawn.values().stream())
+                .filter(claim -> claim.block() == block).mapToInt(Claim::count).sum();
+        int needed = survey.counts().remaining().getOrDefault(block, 0) - inFlight;
+        int available = stack.getCount() - reservedAt(slot);
+        int count = Math.min(requested, Math.min(needed, available));
+        if (count <= 0) return false;
+        reservations.put(worker.getUUID(), new Claim(slot, block, count));
+        setChanged();
+        return true;
+    }
+
+    private int reservedAt(int slot) {
+        return reservations.values().stream().filter(claim -> claim.slot() == slot).mapToInt(Claim::count).sum();
+    }
+
     boolean cancelWorker(Player actor, UUID workerId) {
         if (!allowed(actor) || parked != null || !selected.contains(workerId)) return false;
+        if (withdrawn.containsKey(workerId)) {
+            returning.add(workerId);
+            setChanged();
+            return true;
+        }
+        reservations.remove(workerId);
         if (((ServerLevel) level).getEntity(workerId) instanceof RuinAndroid worker
                 && worldPosition.equals(worker.constructionStation()) && !worker.releaseConstruction(this, actor)) return false;
         selected.remove(workerId);
@@ -101,12 +139,12 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
     }
 
     public boolean mayBindWorker(RuinAndroid worker, Player actor) {
-        return allowed(actor) && parked == null && worker.level() == level && owner.equals(worker.owner())
-                && selected.contains(worker.getUUID()) && new AABB(worldPosition).inflate(12).intersects(worker.getBoundingBox());
+        return mayBindOrReleaseOwned(worker, actor) && new AABB(worldPosition).inflate(12).intersects(worker.getBoundingBox());
     }
 
     public boolean mayReleaseWorker(RuinAndroid worker, Player actor) {
-        return mayBindOrReleaseOwned(worker, actor) && worldPosition.equals(worker.constructionStation());
+        return mayBindOrReleaseOwned(worker, actor) && custodyId.equals(worker.constructionStationIdentity())
+                && worldPosition.equals(worker.constructionStation()) && !worker.hasConstructionCargo();
     }
 
     private boolean mayBindOrReleaseOwned(RuinAndroid worker, Player actor) {
@@ -114,16 +152,24 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
                 && selected.contains(worker.getUUID());
     }
 
-    /** A real bound actor may relinquish its own selection; never remove another worker. */
     public void workerWithdrawn(RuinAndroid worker) {
         if (level instanceof ServerLevel server && server.getEntity(worker.getUUID()) == worker
-                && hasAuthorizedWorker(worker) && selected.remove(worker.getUUID())) setChanged();
+                && hasAuthorizedWorker(worker) && !worker.hasConstructionCargo() && !withdrawn.containsKey(worker.getUUID())) {
+            reservations.remove(worker.getUUID());
+            returning.remove(worker.getUUID());
+            selected.remove(worker.getUUID());
+            setChanged();
+        }
+    }
+
+    public void requestWorkerReturn(RuinAndroid worker) {
+        if (hasAuthorizedWorker(worker) && withdrawn.containsKey(worker.getUUID()) && returning.add(worker.getUUID())) setChanged();
     }
 
     public boolean hasAuthorizedWorker(RuinAndroid worker) {
         return !isRemoved() && parked == null && worker.level() == level && owner != null && owner.equals(worker.owner())
-                && worldPosition.equals(worker.constructionStation()) && selected.contains(worker.getUUID())
-                && authoredCard(slots.getFirst());
+                && worldPosition.equals(worker.constructionStation()) && custodyId.equals(worker.constructionStationIdentity())
+                && selected.contains(worker.getUUID()) && authoredCard(slots.getFirst());
     }
 
     public @Nullable BlockPos workerApproach(RuinAndroid worker) {
@@ -134,6 +180,90 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
         var back = getBlockState().getValue(ConstructionStationBlock.FACING).getOpposite();
         var target = worldPosition.relative(back.getClockWise()).relative(back.getOpposite());
         return permitted(server, target, actor) && ConstructionPlan.entranceStand(server, target) ? target : null;
+    }
+
+    private boolean isAtApproach(RuinAndroid worker) {
+        var pos = workerApproach(worker);
+        return pos != null && worker.distanceToSqr(net.minecraft.world.phys.Vec3.atBottomCenterOf(pos)) <= 1.0;
+    }
+
+    public void workerArrived(RuinAndroid worker) {
+        if (!isAtApproach(worker) || pickupTransfer != null || returnTransfer != null) return;
+        UUID id = worker.getUUID();
+        if (!worker.workEnabled() && worker.hasConstructionCargo() && withdrawn.containsKey(id)) requestWorkerReturn(worker);
+        if (returning.contains(id)) {
+            returnTransfer = id;
+            boolean returned;
+            try { returned = worker.returnConstructionCargo(this); }
+            finally { returnTransfer = null; }
+            if (returned) {
+                withdrawn.remove(id);
+                returning.remove(id);
+                worker.finishConstructionReturn(this);
+                setChanged();
+            }
+            return;
+        }
+        var claim = reservations.get(id);
+        if (claim == null || !worker.workEnabled() || worker.hasConstructionCargo()) return;
+        var source = slots.get(claim.slot());
+        if (RecordedPlacement.block(source) != claim.block() || source.getCount() < claim.count()) return;
+        var cargo = source.copyWithCount(claim.count());
+        pickupTransfer = id;
+        boolean accepted;
+        try { accepted = worker.receiveConstructionCargo(this, cargo, claim.slot()); }
+        finally { pickupTransfer = null; }
+        if (!accepted) return;
+        source.shrink(claim.count());
+        if (source.isEmpty()) slots.set(claim.slot(), ItemStack.EMPTY);
+        reservations.remove(id);
+        withdrawn.put(id, claim); // provenance, not a second physical stack
+        setChanged();
+    }
+
+    public boolean authorizesPickup(RuinAndroid worker, ItemStack cargo, int sourceSlot) {
+        var claim = reservations.get(worker.getUUID());
+        return worker.getUUID().equals(pickupTransfer) && isAtApproach(worker) && claim != null
+                && claim.slot() == sourceSlot && claim.count() == cargo.getCount() && RecordedPlacement.block(cargo) == claim.block();
+    }
+
+    public boolean acceptReturn(RuinAndroid worker, ItemStack cargo, int sourceSlot) {
+        var id = worker.getUUID();
+        var claim = withdrawn.get(id);
+        if (!id.equals(returnTransfer) || !returning.contains(id) || !isAtApproach(worker)
+                || claim == null || claim.slot() != sourceSlot || claim.count() != cargo.getCount()
+                || RecordedPlacement.block(cargo) != claim.block() || !ItemStack.matches(worker.constructionCargo(), cargo)) return false;
+        int capacity = 0;
+        for (int i = 1; i < SLOTS; i++) capacity += room(i, cargo);
+        if (capacity < cargo.getCount()) return false; // Do not partially remove the worker's only physical copy.
+        var rest = cargo.copy();
+        storeReturned(sourceSlot, rest);
+        for (int i = 1; i < SLOTS && !rest.isEmpty(); i++) if (i != sourceSlot) storeReturned(i, rest);
+        setChanged();
+        return true;
+    }
+
+    private int room(int slot, ItemStack item) {
+        var current = slots.get(slot);
+        if (current.isEmpty()) return item.getMaxStackSize();
+        return ItemStack.isSameItemSameComponents(current, item) ? Math.max(0, item.getMaxStackSize() - current.getCount()) : 0;
+    }
+
+    private void storeReturned(int slot, ItemStack rest) {
+        int count = Math.min(room(slot, rest), rest.getCount());
+        if (count <= 0) return;
+        if (slots.get(slot).isEmpty()) slots.set(slot, rest.split(count));
+        else { slots.get(slot).grow(count); rest.shrink(count); }
+    }
+
+    public void cargoOrphaned(RuinAndroid worker) {
+        if (hasAuthorizedWorker(worker)) {
+            withdrawn.remove(worker.getUUID());
+            returning.remove(worker.getUUID());
+            reservations.remove(worker.getUUID());
+            selected.remove(worker.getUUID());
+            setChanged();
+        }
     }
 
     private boolean permitted(ServerLevel server, BlockPos pos, Player actor) {
@@ -168,7 +298,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
 
     ItemStack take(Player player, int slot, int count) {
         if (slot < 0 || slot >= SLOTS || count <= 0 || !allowed(player) || locked(slot)) return ItemStack.EMPTY;
-        var taken = slots.get(slot).split(count);
+        var taken = slots.get(slot).split(Math.min(count, Math.max(0, slots.get(slot).getCount() - reservedAt(slot))));
         if (slots.get(slot).isEmpty()) slots.set(slot, ItemStack.EMPTY);
         if (!taken.isEmpty()) inventoryChanged(slot);
         return taken;
@@ -224,6 +354,31 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
         tag.putInt("crewLimit", crewLimit);
     }
 
+    private static ListTag saveClaims(Map<UUID, Claim> claims) {
+        var result = new ListTag();
+        claims.forEach((id, claim) -> {
+            var entry = new CompoundTag();
+            entry.putUUID("worker", id);
+            entry.putInt("slot", claim.slot());
+            entry.putInt("count", claim.count());
+            entry.putString("block", net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(claim.block()).toString());
+            result.add(entry);
+        });
+        return result;
+    }
+
+    private void loadClaims(ListTag entries, Map<UUID, Claim> claims) {
+        for (Tag raw : entries) if (raw instanceof CompoundTag entry && entry.hasUUID("worker")) {
+            var id = entry.getUUID("worker");
+            int slot = entry.getInt("slot");
+            int count = entry.getInt("count");
+            var key = net.minecraft.resources.ResourceLocation.tryParse(entry.getString("block"));
+            if (!selected.contains(id) || slot <= 0 || slot >= SLOTS || count <= 0 || count > 64 || key == null) continue;
+            net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(key)
+                    .ifPresent(block -> claims.putIfAbsent(id, new Claim(slot, block, count)));
+        }
+    }
+
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (parked != null) tag.merge(parked.copy()); // Preserve original worker/cargo fields, never execute them yet.
@@ -235,7 +390,13 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
         if (parked != null) tag.putString("workMode", mode.name());
         tag.putLong("origin", worldPosition.asLong());
         tag.putInt("offset", offset);
+        tag.putUUID("fabric_construction_station_id", custodyId);
         if (parked == null) {
+            tag.put("fabric_worker_reservations", saveClaims(reservations));
+            tag.put("fabric_worker_withdrawals", saveClaims(withdrawn));
+            var cancelled = new ListTag();
+            for (UUID id : returning) cancelled.add(NbtUtils.createUUID(id));
+            tag.put("fabric_worker_returning", cancelled);
             var ids = new ListTag();
             for (UUID id : selected) ids.add(NbtUtils.createUUID(id));
             tag.put("selected", ids);
@@ -256,7 +417,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
             int slot = entry.getInt("Slot");
             if (slot < 0 || slot >= SLOTS || !slots.get(slot).isEmpty()) continue;
             var item = ItemStack.parse(registries, entry).orElse(ItemStack.EMPTY);
-            if (slot == 0 && (parked != null || !selected.isEmpty()) && item.getItem() instanceof ConstructionBlueprintItem
+            if (slot == 0 && parked != null && item.getItem() instanceof ConstructionBlueprintItem
                     && !item.has(ConstructionComponents.KIND)) item.set(ConstructionComponents.KIND, ConstructionDesign.KIND);
             if (slot == 0 ? BlueprintCardNbt.accepts(item) : acceptable(slot, item)) slots.set(slot, item);
         }
@@ -267,10 +428,25 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
             default -> Mode.BUILD;
         };
         selected.clear();
+        reservations.clear();
+        withdrawn.clear();
+        returning.clear();
+        if (samePosition && tag.hasUUID("fabric_construction_station_id")) custodyId = tag.getUUID("fabric_construction_station_id");
         if (samePosition && parked == null && owner != null && authoredCard(slots.getFirst())) {
             for (Tag id : tag.getList("selected", Tag.TAG_INT_ARRAY)) {
                 if (selected.size() >= crewLimit) break;
                 if (id instanceof net.minecraft.nbt.IntArrayTag array && array.size() == 4) selected.add(NbtUtils.loadUUID(id));
+            }
+        }
+        if (samePosition && parked == null) {
+            loadClaims(tag.getList("fabric_worker_withdrawals", Tag.TAG_COMPOUND), withdrawn);
+            loadClaims(tag.getList("fabric_worker_reservations", Tag.TAG_COMPOUND), reservations);
+            reservations.keySet().removeAll(withdrawn.keySet());
+            for (Tag raw : tag.getList("fabric_worker_returning", Tag.TAG_INT_ARRAY)) {
+                if (raw instanceof net.minecraft.nbt.IntArrayTag array && array.size() == 4) {
+                    UUID id = NbtUtils.loadUUID(raw);
+                    if (withdrawn.containsKey(id)) returning.add(id);
+                }
             }
         }
         status = parked == null ? Status.IDLE : Status.PAUSED;
