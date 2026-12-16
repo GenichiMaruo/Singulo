@@ -32,6 +32,10 @@ public final class SinguloFabricClient implements ClientModInitializer {
         EntityRendererRegistry.register(variants.saber(), io.github.genichimaruo.singulo.client.RuinVariantRenderer::saber);
     }
 
+    public static void registerOwnedStationScreen(net.minecraft.world.inventory.MenuType<io.github.genichimaruo.singulo.android.OwnedAndroidStationMenu> type) {
+        MenuScreens.register(type, io.github.genichimaruo.singulo.client.OwnedAndroidStationScreen::new);
+    }
+
     @Override
     public void onInitializeClient() {
         EntityModelLayerRegistry.registerModelLayer(BladeModel.LAYER, BladeModel::createLayer);

@@ -1,6 +1,13 @@
 package io.github.genichimaruo.singulo.android;
 
 import io.github.genichimaruo.singulo.fabric.RuinAndroidMemories;
+import io.github.genichimaruo.singulo.item.ShieldPermitItem;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import java.util.UUID;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
@@ -25,13 +32,16 @@ import net.minecraft.world.phys.Vec3;
 import team.reborn.energy.api.EnergyStorage;
 
 /** Original single-unit powered station core, kept unregistered until the complete integration. */
-public abstract class OwnedAndroidStation extends BlockEntity {
-    static final int MEMORY = 0, KIT = 1;
+public abstract class OwnedAndroidStation extends BlockEntity implements ExtendedScreenHandlerFactory<BlockPos> {
+    static final int MEMORY = 0, KIT = 1, PERMIT = 4;
+    static final int PINNED_SLOT_COUNT = 5;
+    static final int NO_MEMORY = 0, NO_KIT = 1, NO_ENERGY = 2, PRINTING = 3, ACTIVE = 4, CHARGING = 6,
+            WAITING = 7, BLOCKED = 8, AWAY = 9, LOW_POWER = 10, JAMMED = 12, WRONG_KIT = 13;
     public static final int CAPACITY = 400_000, MAX_RECEIVE = 4_000, PRINT_FE = 40_000, CHARGE_FE = 100;
     public static final int REPRINT_DELAY = 100;
     private UUID owner, android;
     private int energy, delay;
-    private final SimpleContainer items = new SimpleContainer(2) {
+    private final SimpleContainer items = new SimpleContainer(PINNED_SLOT_COUNT) {
         @Override public void setChanged() { super.setChanged(); OwnedAndroidStation.this.setChanged(); }
         @Override public boolean canPlaceItem(int slot, ItemStack stack) { return accepts(slot, stack); }
     };
@@ -52,15 +62,77 @@ public abstract class OwnedAndroidStation extends BlockEntity {
         return player.distanceToSqr(Vec3.atCenterOf(worldPosition)) <= 64;
     }
 
+    private boolean accessible(Player player) {
+        return owner != null && player.level() == level && player.isAlive() && !player.isSpectator() && !isRemoved()
+                && near(player) && level != null && level.isLoaded(worldPosition) && level.getBlockEntity(worldPosition) == this;
+    }
+
+    /** Before the protected production registry is enabled there is no open-to-public station. */
+    protected boolean useOriginalSharing() { return false; }
+    /** Original server configuration defaults to sharing with the owner's vanilla team. */
+    protected boolean shareWithTeam() { return true; }
+
     public final boolean mayOperate(Player player) {
-        return owner != null && owner.equals(player.getUUID()) && player.level() == level
-                && player.isAlive() && !player.isSpectator() && !isRemoved() && near(player)
-                && level != null && level.isLoaded(worldPosition) && level.getBlockEntity(worldPosition) == this;
+        if (!accessible(player)) return false;
+        if (owner.equals(player.getUUID())) return true;
+        if (!useOriginalSharing()) return false;
+        var permit = items.getItem(PERMIT);
+        return ShieldPermitItem.members(permit).isEmpty() || trusted(player);
+    }
+
+    public final boolean mayEditPermit(Player player) { return accessible(player) && owner.equals(player.getUUID()); }
+
+    private boolean trusted(Player player) {
+        if (owner.equals(player.getUUID()) || ShieldPermitItem.allows(items.getItem(PERMIT), player)) return true;
+        var team = player.getTeam();
+        if (!shareWithTeam() || team == null || !(level instanceof ServerLevel server)) return false;
+        var online = server.getServer().getPlayerList().getPlayer(owner);
+        if (online != null) return team.getPlayers().contains(online.getScoreboardName());
+        var cache = server.getServer().getProfileCache();
+        return cache != null && cache.get(owner).map(profile -> team.getPlayers().contains(profile.getName())).orElse(false);
     }
 
     static boolean accepts(int slot, ItemStack stack) {
-        return slot == MEMORY ? RuinAndroidMemories.kindOf(stack) != null : slot == KIT && AndroidUpgrades.isAnyKit(stack);
+        return switch (slot) {
+            case MEMORY -> RuinAndroidMemories.kindOf(stack) != null;
+            case KIT -> AndroidUpgrades.isAnyKit(stack);
+            case PERMIT -> stack.getItem() instanceof ShieldPermitItem;
+            default -> false;
+        };
     }
+
+    @Override public final Component getDisplayName() { return Component.translatable("block.singulo.android_station"); }
+    @Override public final BlockPos getScreenOpeningData(ServerPlayer player) { return worldPosition; }
+
+    /** Wired only together with a separately gated screen handler registration. */
+    protected MenuType<OwnedAndroidStationMenu> menuType() { return null; }
+
+    @Override public final AbstractContainerMenu createMenu(int syncId, Inventory inventory, Player player) {
+        var type = menuType();
+        return type != null && mayOperate(player) ? new OwnedAndroidStationMenu(type, syncId, inventory, this) : null;
+    }
+
+    final int menuStatus() {
+        if (android != null) {
+            var linked = level instanceof ServerLevel server ? server.getEntity(android) : null;
+            if (!(linked instanceof RuinAndroid unit) || !serves(unit)) return AWAY;
+            if (!unit.printed()) return PRINTING;
+            if (unit.jammed()) return JAMMED;
+            return switch (unit.state()) {
+                case RuinAndroid.STATE_CHARGING -> CHARGING;
+                case RuinAndroid.STATE_LOW_POWER -> LOW_POWER;
+                default -> ACTIVE;
+            };
+        }
+        if (delay > 0) return WAITING;
+        var memory = items.getItem(MEMORY);
+        if (RuinAndroidMemories.kindOf(memory) == null) return NO_MEMORY;
+        var kit = items.getItem(KIT);
+        if (!AndroidUpgrades.kitFits(memory, kit)) return AndroidUpgrades.isAnyKit(kit) ? WRONG_KIT : NO_KIT;
+        return energy < PRINT_FE ? NO_ENERGY : BLOCKED;
+    }
+
+    final int menuDelay() { return delay; }
 
     final SimpleContainer slots() { return items; }
     public final EnergyStorage powerInput() { return input; }
@@ -132,9 +204,9 @@ public abstract class OwnedAndroidStation extends BlockEntity {
         if (android != null) tag.putUUID("android0", android);
         tag.putInt("delay0", delay);
         var envelope = new CompoundTag();
-        envelope.putInt("Size", 2);
+        envelope.putInt("Size", PINNED_SLOT_COUNT);
         var slots = new ListTag();
-        for (int slot = 0; slot < 2; slot++) {
+        for (int slot = 0; slot < PINNED_SLOT_COUNT; slot++) {
             if (items.getItem(slot).isEmpty()) continue;
             var item = (CompoundTag) items.getItem(slot).save(registries);
             item.putInt("Slot", slot);
@@ -156,7 +228,7 @@ public abstract class OwnedAndroidStation extends BlockEntity {
             var data = slots.getCompound(i);
             int slot = data.getInt("Slot");
             var item = ItemStack.parseOptional(registries, data);
-            if (data.contains("Slot") && accepts(slot, item)) items.setItem(slot, slot == MEMORY ? item.copyWithCount(1) : item);
+            if (data.contains("Slot") && accepts(slot, item)) items.setItem(slot, slot != KIT ? item.copyWithCount(1) : item);
         }
     }
 

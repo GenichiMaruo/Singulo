@@ -33,10 +33,16 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
     }
 
     private static net.minecraft.world.level.block.Block stationBlock;
+    private static net.minecraft.world.inventory.MenuType<OwnedAndroidStationMenu> stationMenu;
+    private static io.github.genichimaruo.singulo.item.ShieldPermitItem permitItem;
+
     private static net.minecraft.world.level.block.entity.BlockEntityType<FixtureStation> stationType;
 
     private static final class FixtureStation extends OwnedAndroidStation {
         FixtureStation(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) { super(stationType, pos, state); }
+        boolean sharing;
+        @Override protected boolean useOriginalSharing() { return sharing; }
+        @Override protected net.minecraft.world.inventory.MenuType<OwnedAndroidStationMenu> menuType() { return stationMenu; }
         @Override protected RuinAndroid createAndroid(net.minecraft.server.level.ServerLevel level, RuinAndroidKind kind) {
             return switch (kind) {
                 case BLADE -> variants.blade().create(level);
@@ -76,6 +82,10 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
         fabricatorType = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, fabricatorId,
                 net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder
                         .create(FixtureFabricator::new, fabricatorBlock).build());
+        stationMenu = OwnedAndroidStationMenus.register();
+        permitItem = Registry.register(BuiltInRegistries.ITEM, io.github.genichimaruo.singulo.fabric.SinguloFabric.id("shield_permit"),
+                new io.github.genichimaruo.singulo.item.ShieldPermitItem(new net.minecraft.world.item.Item.Properties()
+                        .rarity(net.minecraft.world.item.Rarity.RARE), 5));
         var stationId = ResourceLocation.fromNamespaceAndPath("singulo-fabric-test", "owned_station_fixture");
         stationBlock = Registry.register(BuiltInRegistries.BLOCK, stationId,
                 new StationTestBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()));
@@ -312,18 +322,18 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
         var memory = new net.minecraft.world.item.ItemStack(registry.get(RuinAndroidKind.BLADE.memoryId), 2);
         var kits = new net.minecraft.world.item.ItemStack(registry.get(io.github.genichimaruo.singulo.fabric.SinguloFabric.id(AndroidUpgrades.KIT)), 2);
         other.getInventory().setItem(0, memory.copy());
-        h.assertTrue(!guestMenu.stillValid(other) && guestMenu.quickMoveStack(other, 29).isEmpty()
+        h.assertTrue(!guestMenu.stillValid(other) && guestMenu.quickMoveStack(other, OwnedAndroidStationMenu.INPUTS + 27).isEmpty()
                         && other.getInventory().getItem(0).getCount() == 2 && station.slots().isEmpty(),
                 "Untrusted visitor inserted or consumed inventory");
         owner.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE));
-        h.assertTrue(menu.stillValid(owner) && menu.quickMoveStack(owner, 29).isEmpty() && station.slots().isEmpty(),
+        h.assertTrue(menu.stillValid(owner) && menu.quickMoveStack(owner, OwnedAndroidStationMenu.INPUTS + 27).isEmpty() && station.slots().isEmpty(),
                 "Invalid station material was accepted");
         owner.getInventory().setItem(0, memory.copy());
-        menu.quickMoveStack(owner, 29);
+        menu.quickMoveStack(owner, OwnedAndroidStationMenu.INPUTS + 27);
         h.assertTrue(station.slots().getItem(OwnedAndroidStation.MEMORY).getCount() == 1
                         && owner.getInventory().getItem(0).getCount() == 1, "Station memory slot did not enforce exactly one");
         owner.getInventory().setItem(0, kits.copy());
-        menu.quickMoveStack(owner, 29);
+        menu.quickMoveStack(owner, OwnedAndroidStationMenu.INPUTS + 27);
         var backup = station.saveWithoutMetadata(level.registryAccess());
         backup.putInt("energy", 38_000);
         station.loadWithComponents(backup, level.registryAccess());
@@ -401,6 +411,59 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
         var loot = level.getServer().reloadableRegistries().getLootTable(RuinAndroid.FACILITY_LOOT);
         h.assertTrue(loot != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "Original facility Android reward resource was not loaded");
         h.setBlock(pos, Blocks.AIR);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void stationPermitRestrictsTeamAndRevokesStaleMenu(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = new BlockPos(2, 1, 2);
+        h.setBlock(pos, stationBlock);
+        FixtureStation station = h.getBlockEntity(pos);
+        station.sharing = true;
+        var home = station.getBlockPos();
+        var owner = stationPlayer(h, "permit-owner", home);
+        var ownerConnection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(ownerConnection);
+        level.getServer().getPlayerList().placeNewPlayer(ownerConnection, owner,
+                net.minecraft.server.network.CommonListenerCookie.createInitial(owner.getGameProfile(), false));
+        owner.setPos(home.getX() + 2, home.getY(), home.getZ());
+        var member = stationPlayer(h, "permit-member", home);
+        var teammate = stationPlayer(h, "permit-team", home);
+        var outsider = stationPlayer(h, "permit-guest", home);
+        h.assertTrue(station.claim(owner) && station.mayOperate(outsider), "Original unconfigured station sharing changed");
+        var permit = new net.minecraft.world.item.ItemStack(permitItem);
+        io.github.genichimaruo.singulo.item.ShieldPermitItem.add(permit, owner);
+        io.github.genichimaruo.singulo.item.ShieldPermitItem.add(permit, member);
+        owner.getInventory().setItem(0, permit);
+        var ownerMenu = (OwnedAndroidStationMenu) station.createMenu(0, owner.getInventory(), owner);
+        h.assertTrue(ownerMenu != null && !ownerMenu.quickMoveStack(owner, OwnedAndroidStationMenu.INPUTS + 27).isEmpty()
+                        && station.slots().getItem(OwnedAndroidStation.PERMIT).is(permitItem)
+                        && !station.mayOperate(outsider) && station.createMenu(1, outsider.getInventory(), outsider) == null,
+                "Owner-installed permit did not deny an unlisted outsider");
+        var memberMenu = (OwnedAndroidStationMenu) station.createMenu(0, member.getInventory(), member);
+        h.assertTrue(memberMenu != null && memberMenu.stillValid(member) && !memberMenu.mayEditPermit()
+                        && memberMenu.quickMoveStack(member, 2).isEmpty(), "Permit member must not edit or extract the permit");
+        var board = level.getScoreboard();
+        var team = board.addPlayerTeam("station-auth");
+        board.addPlayerToTeam(owner.getScoreboardName(), team);
+        board.addPlayerToTeam(teammate.getScoreboardName(), team);
+        try {
+            h.assertTrue(station.mayOperate(teammate) && !station.mayEditPermit(teammate), "Owner team could not operate");
+            h.assertTrue(!ownerMenu.quickMoveStack(owner, 2).isEmpty(), "Owner could not remove old permit");
+            var ownerOnly = new net.minecraft.world.item.ItemStack(permitItem);
+            io.github.genichimaruo.singulo.item.ShieldPermitItem.add(ownerOnly, owner);
+            owner.getInventory().setItem(0, ownerOnly);
+            h.assertTrue(!ownerMenu.quickMoveStack(owner, OwnedAndroidStationMenu.INPUTS + 27).isEmpty(),
+                    "Owner could not install replacement permit");
+            h.assertTrue(!memberMenu.stillValid(member) && memberMenu.quickMoveStack(member, 0).isEmpty(),
+                    "Revoked member retained a usable stale menu");
+            h.setBlock(pos, Blocks.AIR);
+            h.assertTrue(!ownerMenu.stillValid(owner), "Replaced station accepted a stale container");
+        } finally {
+            board.removePlayerTeam(team);
+            level.getServer().getPlayerList().remove(owner);
+        }
         h.succeed();
     }
 

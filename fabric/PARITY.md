@@ -488,3 +488,18 @@ home persist. This does not enable the natural structure, an alternate
 reward, or production registry/recipe exposure. Station UI, original
 permission policy, owned variant controls and in-world acceptance remain
 separate gates.
+
+### Station screen and original permit policy (fixture only)
+
+The station now has the original screen-handler ID and frame/slot positions
+for the implemented inputs, full-width energy and live status sync, and the
+original Shield Permit item membership data and interactions. A server opt-in
+on the isolated fixture exercises ordinary no-permit sharing, explicit
+permit members and the owner's vanilla team. Offline owner-name lookup uses
+the original profile-cache fallback but is not a dedicated-server fixture. Unclaimed stations are always closed; before opt-in existing fixtures
+remain owner-only. Only the owner can edit the permit slot. Every inventory
+action rechecks distance, world, exact block entity and current policy,
+including after revocation or replacement. No item automation or public
+screen/permit/structure registration is enabled. Controller and program
+modes, team-sharing server config integration and real client opening
+of the station screen remain outstanding.

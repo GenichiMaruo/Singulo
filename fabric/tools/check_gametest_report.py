@@ -14,6 +14,7 @@ expected = {
     "ruindesignmemorypersistsandrequiresoriginalkittiers",
     "ownedstationconservesauthorizedsuppliesandprintsonce",
     "originalfabricatorresolvesallthreekindsandfacilityloot",
+    "stationpermitrestrictsteamandrevokesstalemenu",
     "bladesinksandrechargesundersolidceiling",
     "bladepillarwarnshitsonceandsparesfacilityguards",
     "androidoriginalprintandhomesurvivesavedstate",

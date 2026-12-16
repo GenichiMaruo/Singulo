@@ -93,7 +93,9 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         "message.singulo.records_complete", "message.singulo.record_read", *ANDROID_PART_LABELS,
         "entity.singulo.security_drone", "entity.singulo.horizon_bolt", "entity.singulo.android_laser",
         *(f"item.singulo.android_memory_{kind}" for kind in ("blade", "saber", "whip")),
-        "block.singulo.ruin_android_fabricator",
+        "block.singulo.ruin_android_fabricator", "block.singulo.android_station", "item.singulo.shield_permit", "stage.singulo.5",
+        *(f"gui.singulo.android_station.status.{n}" for n in (0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13)),
+        "gui.singulo.android_station.status.waiting",
         "entity.singulo.blade_android", "gui.singulo.android.nickname.blade",
         "entity.singulo.saber_android", "gui.singulo.android.nickname.saber",
         "entity.singulo.whip_android", "gui.singulo.android.nickname.whip", "entity.singulo.android_crescent",
@@ -101,7 +103,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         "subtitles.singulo.horizon_warden.bolt_hit", "death.attack.singulo.tidal", "death.attack.singulo.tidal.player",
     }
     write(filename, {key: value for key, value in read(filename).items()
-                     if key in names or key.startswith(("gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",
+                     if key in names or key.startswith(("item.singulo.shield_permit.", "gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",
                                                 "gui.singulo.sides.mode.", "message.singulo.fuel_cell.", "item.singulo.fluid_canister.", "tooltip.singulo.fluid_canister.", "direction.singulo.", "record.singulo.", "compass.singulo.meteor.", "message.singulo.sealed.", "subtitles.singulo.sealed_container."))})
 
 # Fabric API supplies the common vanilla tags. Copy Singulo tags byte-for-byte
@@ -174,6 +176,8 @@ for name in blocks:
 copy(data / "loot_table/ruins/observation_post.json")
 copy(data / "loot_table/sealed/tier_1.json")
 copy(assets / "textures/misc/white.png")
+copy(assets / "models/item/shield_permit.json")
+copy(assets / "textures/item/shield_permit.png")
 for suffix in ("", "_glow_1", "_glow_2", "_glow_3"):
     copy(assets / f"textures/entity/security_drone{suffix}.png")
 for android in ("blade", "saber", "whip"):
