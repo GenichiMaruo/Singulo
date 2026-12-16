@@ -230,7 +230,7 @@ public final class BlackHoleChargeGameTests {
         helper.assertTrue(be.armed(), "ほかの人が解除できた");
         mine.clickMenuButton(owner, BlackHoleChargeMenu.DISARM);
         helper.assertFalse(be.armed(), "持ち主が解除できない");
-        var pipe = be.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.DOWN).orElseThrow();
+        var pipe = be.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.DOWN).orElseThrow(() -> new IllegalStateException("Bottom item handler missing"));
         helper.assertTrue(pipe.extractItem(0, 64, false).isEmpty() && pipe.insertItem(0, pellets(1), false).isEmpty() && be.pellets() == 11,
                 "ホッパーの出し入れが違う: " + be.pellets());
         be.release();
