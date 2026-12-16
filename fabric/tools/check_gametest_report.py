@@ -7,6 +7,8 @@ results = list(report.iter("testcase"))
 expected = {
     "bladeswingsafterprintingandchargespower",
     "bladerestsandrecoversoriginalcharge",
+    "bladerisestoopenwaterandrecharges",
+    "bladesinksandrechargesundersolidceiling",
     "bladepillarwarnshitsonceandsparesfacilityguards",
     "androidoriginalprintandhomesurvivesavedstate",
     "androidlegacyownerandvariantidsneversubstitute",

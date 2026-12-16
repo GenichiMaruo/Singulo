@@ -375,3 +375,17 @@ staging. Pose blending, accessories and in-world client validation remain
 pending. The normal client launch probe checks that the model bakes; it is
 not a rendered entity test. Distribution audit compares
 the original base and emissive texture bytes.
+
+### Android water movement and recovery
+
+The shared runtime now switches to the original constrained flying navigation
+in water, uses the original depth hysteresis on exit, and does not drown or
+drift with fluid current. An exhausted Android checks for a nearby standable
+shore and only attempts the original bounded near-straight route. Otherwise it
+rises and charges at the water line, or settles and rests on the bottom when
+a solid ceiling blocks the surface. The real Blade GameTest fixture exercises
+both open and covered pools and checks recharge without losing air.
+Entity-aware collision shapes are used for the surface and shore checks;
+the dedicated Android glass path cache, zero-gravity, construction lifts,
+station hooks, and wet visual accessories are separate outstanding ports.
+Neither Blade nor the natural Observation Post is enabled by this batch.

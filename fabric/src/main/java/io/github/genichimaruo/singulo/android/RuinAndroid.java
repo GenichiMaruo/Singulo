@@ -2,6 +2,12 @@ package io.github.genichimaruo.singulo.android;
 
 import java.util.EnumSet;
 import java.util.UUID;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.control.FlyingMoveControl;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import io.github.genichimaruo.singulo.fabric.FacilityEntities;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.world.phys.Vec3;
@@ -56,6 +62,12 @@ public abstract class RuinAndroid extends Monster {
     private static final EntityDataAccessor<Integer> WEAPON_LEVEL = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
     public static final int STATE_IDLE = 0, STATE_LOW_POWER = 1, STATE_CHARGING = 2, STATE_SOLAR = 3, STATE_RESTING = 4;
     public static final int STATE_SOLAR_FOLD = 7;
+    public static final int STATE_FLOAT_REST = 94, STATE_SEABED_REST = 95;
+    private static final int LAND_SEARCH = 12, LAND_GIVE_UP = 100;
+    private boolean swimming;
+    private int dryTicks;
+    private PathNavigation groundNavigation, flightNavigation;
+    private MoveControl groundMove, flightMove;
     static final int RATE_DOCK = 28, RATE_SOLAR = 14, RATE_REST = 10, FOLD_TICKS = 20, DOCK_RANGE = 32;
     protected int stateTicks;
     private int clientStateStart;
@@ -172,7 +184,8 @@ public abstract class RuinAndroid extends Monster {
 
     private static boolean usesPowerGoal(int state) {
         return state == STATE_LOW_POWER || state == STATE_CHARGING || state == STATE_SOLAR
-                || state == STATE_RESTING || state == STATE_SOLAR_FOLD;
+                || state == STATE_RESTING || state == STATE_SOLAR_FOLD
+                || state == STATE_FLOAT_REST || state == STATE_SEABED_REST;
     }
 
     protected boolean spend(int cost) {
@@ -247,11 +260,150 @@ public abstract class RuinAndroid extends Monster {
     /** The unavailable original station must provide the real charge supply before this route activates. */
     protected boolean validChargeDock(ServerLevel level, BlockPos pos) { return false; }
 
+    /** 水面に浮かぶときの足の高さ（いる場所の水の、いちばん上の面から少し沈める。水の中でなければ今の高さ）。 */
+    public double floatY() {
+        BlockPos.MutableBlockPos p = blockPosition().mutable();
+        if (!level().getFluidState(p).is(FluidTags.WATER)) {
+            return getY();
+        }
+        while (p.getY() < level().getMaxBuildHeight() && level().getFluidState(p.above()).is(FluidTags.WATER)) {
+            p.move(net.minecraft.core.Direction.UP);
+        }
+        return p.getY() + 0.1;
+    }
+
+    /** 上に水面があるか（真上へたどって、水が空気で終わるか。天井や、どこまでも水なら false）。 */
+    public boolean hasWaterSurface() {
+        BlockPos.MutableBlockPos p = blockPosition().mutable();
+        for (int i = 0; i < 96 && p.getY() < level().getMaxBuildHeight(); i++) {
+            p.move(net.minecraft.core.Direction.UP);
+            if (!level().getFluidState(p).is(FluidTags.WATER)) {
+                return !AndroidPathing.blocks(level(), p, this);         // 透過ガラスのふたは抜けられる
+            }
+        }
+        return false;
+    }
+
+    /** 水面に浮かんだまま止まる（ゆっくり上下に揺れる）。 */
+    void holdAtSurface() {
+        double target = floatY() + 0.03 * Math.sin(tickCount * 0.08);
+        double dy = Mth.clamp((target - getY()) * 0.2, -0.06, 0.06);
+        Vec3 v = getDeltaMovement();
+        setDeltaMovement(v.x * 0.5, dy, v.z * 0.5);
+    }
+
+    private boolean swimmable(int x, int y, int z) {
+        BlockPos pos = new BlockPos(x, y, z);
+        return level().getFluidState(pos).is(FluidTags.WATER) || AndroidPathing.blocks(level(), pos.below(), this);
+    }
+
+    @Override public boolean isPushedByFluid() { return false; }
+    @Override protected int decreaseAirSupply(int air) { return air; }
+
+    @Override
+    public void travel(Vec3 input) {
+        if (isControlledByLocalInstance() && isInWater() && isNoGravity()) {
+            moveRelative(0.06F, input);
+            move(MoverType.SELF, getDeltaMovement());
+            setDeltaMovement(getDeltaMovement().scale(0.85F));
+            calculateEntityAnimation(false);
+            return;
+        }
+        super.travel(input);
+    }
+
+    /** Preserve the original wet/dry hysteresis; zero-gravity and construction lifts are separate ports. */
+    private void updateWaterFlight() {
+        double depth = getFluidHeight(FluidTags.WATER);
+        boolean previous = swimming;
+        if (swimming ? depth < 0.15 : depth > 0.6) {
+            if (!swimming || ++dryTicks >= 6) {
+                swimming = !swimming;
+                dryTicks = 0;
+            }
+        } else dryTicks = 0;
+        if (isNoGravity() != swimming) setNoGravity(swimming);
+        if (swimming) resetFallDistance();
+        if (previous == swimming) return;
+        getNavigation().stop();
+        if (swimming) {
+            if (flightNavigation == null) {
+                groundNavigation = navigation;
+                groundMove = moveControl;
+                flightNavigation = createFlightNavigation(level());
+                flightMove = new FlyingMoveControl(this, 20, true);
+            }
+            navigation = flightNavigation;
+            moveControl = flightMove;
+            setDeltaMovement(getDeltaMovement().multiply(1, 0, 1));
+        } else {
+            navigation = groundNavigation;
+            moveControl = groundMove;
+        }
+    }
+
+    private net.minecraft.world.entity.ai.navigation.PathNavigation createFlightNavigation(Level level) {
+        var nav = new net.minecraft.world.entity.ai.navigation.FlyingPathNavigation(this, level) {
+            /**
+             * 行き先まで、間にブロックがなければ、道の点（ブロックの格子に沿った階段のような道）をたどらずに、行き先へまっすぐ向かう
+             * （点ごとに曲がって、左右にふらふら動かないように）。
+             */
+            @Override
+            public void tick() {
+                super.tick();
+                net.minecraft.world.level.pathfinder.Path path = getPath();
+                if (path == null || path.isDone()) {
+                    return;
+                }
+                Vec3 end = Vec3.atBottomCenterOf(path.getEndNode().asBlockPos());
+                if (mob.position().distanceToSqr(end) < 0.5 * 0.5) {
+                    path.setNextNodeIndex(path.getNodeCount());   // 着いた（途中の点を飛ばしても、道を終わりにする）
+                    return;
+                }
+                if (clearTo(end)) {
+                    mob.getMoveControl().setWantedPosition(end.x, end.y, end.z, speedModifier);
+                }
+            }
+
+            /** 体の高さの下・中・上の3本の線が、どれもブロックに当たらずに行き先へ届くか。 */
+            private boolean clearTo(Vec3 end) {
+                float h = mob.getBbHeight();
+                for (float k : new float[] {0.1F, 0.5F, 0.9F}) {
+                    Vec3 from = mob.position().add(0, h * k, 0), to = end.add(0, h * k, 0);
+                    if (level.clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                            net.minecraft.world.level.ClipContext.Fluid.NONE, mob)).getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            @Override
+            protected net.minecraft.world.level.pathfinder.PathFinder createPathFinder(int maxVisitedNodes) {
+                this.nodeEvaluator = new net.minecraft.world.level.pathfinder.FlyNodeEvaluator() {
+                    @Override
+                    public net.minecraft.world.level.pathfinder.PathType getPathTypeOfMob(
+                            net.minecraft.world.level.pathfinder.PathfindingContext context, int x, int y, int z, net.minecraft.world.entity.Mob mob) {
+                        return !swimmable(x, y, z)
+                                ? net.minecraft.world.level.pathfinder.PathType.BLOCKED : super.getPathTypeOfMob(context, x, y, z, mob);
+                    }
+                };
+                this.nodeEvaluator.setCanPassDoors(true);
+                return new net.minecraft.world.level.pathfinder.PathFinder(this.nodeEvaluator, maxVisitedNodes);
+            }
+        };
+        nav.setCanPassDoors(true);
+        nav.setCanFloat(true);
+        return nav;
+    }
+
     private static boolean sunlit(ServerLevel level, BlockPos pos) {
         return level.isDay() && !level.isRaining() && level.canSeeSky(pos.above());
     }
 
     private final class PowerGoal extends Goal {
+        private BlockPos landTarget;
+        private boolean landGaveUp;
         PowerGoal() { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP)); }
         @Override public boolean canUse() { return !printed() || charge() == 0 || usesPowerGoal(state()); }
         @Override public boolean requiresUpdateEveryTick() { return true; }
@@ -267,7 +419,11 @@ public abstract class RuinAndroid extends Monster {
             BlockPos home = home();
             Vec3 dock = home == null || !validChargeDock(level, home) ? null : Vec3.atBottomCenterOf(home.above());
             if (state() == STATE_LOW_POWER) {
-                if (!isInWater() && (dock == null || dock.distanceToSqr(position()) > DOCK_RANGE * DOCK_RANGE || stateTicks > 400)) {
+                if (dock == null || dock.distanceToSqr(position()) > DOCK_RANGE * DOCK_RANGE || stateTicks > 400) {
+                    if (isInWater()) {
+                        chargeFromWater(level);
+                        return;
+                    }
                     getNavigation().stop();
                     setState(sunlit(level, blockPosition()) ? STATE_SOLAR : STATE_RESTING);
                     playSound(FacilityEntities.ANDROID_CHARGE_START, 0.6F, 1.2F);
@@ -289,9 +445,16 @@ public abstract class RuinAndroid extends Monster {
                 Vec3 center = dock.subtract(position()).multiply(1, 0, 1);
                 if (center.length() > 0.04) setDeltaMovement(center.x * 0.3, getDeltaMovement().y, center.z * 0.3);
                 else setPos(dock.x, getY(), dock.z);
-            } else if (stateTicks % 40 == 0) {
-                int next = sunlit(level, blockPosition()) ? STATE_SOLAR : STATE_RESTING;
-                if (state() != next) setState(next);
+            } else if (state() == STATE_SEABED_REST) {
+                Vec3 v = getDeltaMovement();
+                setDeltaMovement(v.x * 0.5, -0.05, v.z * 0.5);
+            } else {
+                if (isInWater()) holdAtSurface();
+                if (stateTicks % 40 == 0) {
+                    boolean sun = sunlit(level, blockPosition());
+                    if (state() == STATE_SOLAR && !sun) setState(isInWater() ? STATE_FLOAT_REST : STATE_RESTING);
+                    else if ((state() == STATE_RESTING || state() == STATE_FLOAT_REST) && sun) setState(STATE_SOLAR);
+                }
             }
             int rate = state() == STATE_CHARGING ? RATE_DOCK : state() == STATE_SOLAR ? RATE_SOLAR : RATE_REST;
             setCharge(charge() + rate);
@@ -300,6 +463,94 @@ public abstract class RuinAndroid extends Monster {
                 setState(state() == STATE_SOLAR ? STATE_SOLAR_FOLD : STATE_IDLE);
                 playSound(FacilityEntities.ANDROID_CHARGED, 0.7F, 1.9F);
             }
+        }
+
+        /**
+         * 水の中で充電切れ: 近くに陸があれば陸へ上がる（上がったら、ふつうにその場で充電する）。なければ水面で充電する。
+         * 陸があっても、しばらく（{@link #LAND_GIVE_UP} tick）上がれなければ、あきらめて水面で充電する。
+         */
+        private void chargeFromWater(ServerLevel level) {
+            if (!hasWaterSurface()) {
+                // 上に水面がない（天井の下・水中の洞窟）: 浮き輪は出さず、底まで沈んで座って充電する
+                getNavigation().stop();
+                if (!onGround()) {
+                    Vec3 v = getDeltaMovement();
+                    setDeltaMovement(v.x * 0.5, -0.15, v.z * 0.5);
+                    return;
+                }
+                setState(STATE_SEABED_REST);
+                playSound(FacilityEntities.ANDROID_CHARGE_START, 0.6F, 1.0F);
+                return;
+            }
+            if (stateTicks <= 1) {
+                landGaveUp = false;
+            }
+            if (stateTicks > LAND_GIVE_UP || landGaveUp) {
+                landTarget = null;                        // 陸へ行けない（道がない・遠回り）: 水面で充電する
+            } else if (landTarget == null || stateTicks % 40 == 1) {
+                landTarget = findLand(level);
+                if (landTarget != null && !nearlyStraight(landTarget)) {
+                    landTarget = null;                    // まっすぐに近い道で行けない陸は、目指さずにあきらめる
+                    landGaveUp = true;
+                }
+            }
+            if (landTarget != null) {
+                if (stateTicks % 10 == 1) {
+                    getNavigation().moveTo(landTarget.getX() + 0.5, landTarget.getY(), landTarget.getZ() + 0.5, 0.75);
+                }
+                return;
+            }
+            getNavigation().stop();
+            if (getY() < floatY() - 0.15) {
+                setDeltaMovement(getDeltaMovement().multiply(0.5, 0, 0.5).add(0, 0.12, 0));   // 水面へ浮かび上がる
+                return;
+            }
+            setState(sunlit(level, blockPosition()) ? STATE_SOLAR : STATE_FLOAT_REST);
+            playSound(FacilityEntities.ANDROID_CHARGE_START, 0.6F, 1.2F);
+        }
+
+        /** その陸へ、まっすぐに近い道で行けるか（道があり、着けて、道のりがまっすぐの距離の1.5倍＋2マスまで）。 */
+        private boolean nearlyStraight(BlockPos target) {
+            net.minecraft.world.level.pathfinder.Path path = getNavigation().createPath(target, 0);
+            if (path == null || !path.canReach()) {
+                return false;
+            }
+            double length = 0;
+            for (int i = 1; i < path.getNodeCount(); i++) {
+                length += Math.sqrt(path.getNode(i).distanceToSqr(path.getNode(i - 1)));
+            }
+            return length <= Math.sqrt(target.distToCenterSqr(position())) * 1.5 + 2;
+        }
+
+        /** 近くの陸の、立てる場所（水でなく、上の2マスが空いていて、足もとが固い）。一番近いもの（なければ null）。 */
+        private BlockPos findLand(ServerLevel level) {
+            int top = (int) Math.floor(floatY()) + 1;
+            BlockPos best = null;
+            double bestDist = Double.MAX_VALUE;
+            BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+            for (int dx = -LAND_SEARCH; dx <= LAND_SEARCH; dx++) {
+                for (int dz = -LAND_SEARCH; dz <= LAND_SEARCH; dz++) {
+                    for (int y = top + 2; y >= top - 2; y--) {
+                        p.set(getBlockX() + dx, y, getBlockZ() + dz);
+                        if (standable(level, p)) {
+                            double d = p.distToCenterSqr(position());
+                            if (d < bestDist) {
+                                bestDist = d;
+                                best = p.immutable();
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+            return best;
+        }
+
+        private boolean standable(ServerLevel level, BlockPos p) {
+            BlockPos below = p.below();
+            return level.getFluidState(p).isEmpty() && !AndroidPathing.blocks(level, p, RuinAndroid.this)
+                    && !AndroidPathing.blocks(level, p.above(), RuinAndroid.this) && level.getFluidState(below).isEmpty()
+                    && AndroidPathing.blocks(level, below, RuinAndroid.this);
         }
 
         private boolean onDock(Vec3 dock) {
@@ -390,6 +641,7 @@ public abstract class RuinAndroid extends Monster {
 
     @Override
     public void aiStep() {
+        if (!level().isClientSide && isAlive()) updateWaterFlight();
         super.aiStep();
         if (!(level() instanceof ServerLevel server) || !isAlive() || lifecycle.dismantling()) return;
         if (lifecycle.jammed()) {
