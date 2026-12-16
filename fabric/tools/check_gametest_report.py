@@ -15,6 +15,7 @@ expected = {
     "ownedstationconservesauthorizedsuppliesandprintsonce",
     "originalfabricatorresolvesallthreekindsandfacilityloot",
     "stationpermitrestrictsteamandrevokesstalemenu",
+    "originalstationblockcontrolsandunlinksactualvariant",
     "bladesinksandrechargesundersolidceiling",
     "bladepillarwarnshitsonceandsparesfacilityguards",
     "androidoriginalprintandhomesurvivesavedstate",

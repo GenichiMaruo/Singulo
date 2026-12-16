@@ -40,7 +40,8 @@ public abstract class OwnedAndroidStation extends BlockEntity implements Extende
     public static final int CAPACITY = 400_000, MAX_RECEIVE = 4_000, PRINT_FE = 40_000, CHARGE_FE = 100;
     public static final int REPRINT_DELAY = 100;
     private UUID owner, android;
-    private int energy, delay;
+    private int energy, delay, mode, retreat = 30, lastSignal;
+    private boolean escort = true;
     private final SimpleContainer items = new SimpleContainer(PINNED_SLOT_COUNT) {
         @Override public void setChanged() { super.setChanged(); OwnedAndroidStation.this.setChanged(); }
         @Override public boolean canPlaceItem(int slot, ItemStack stack) { return accepts(slot, stack); }
@@ -134,6 +135,56 @@ public abstract class OwnedAndroidStation extends BlockEntity implements Extende
 
     final int menuDelay() { return delay; }
 
+    final int menuMode() { return mode; }
+    final int menuRetreat() { return retreat; }
+    final boolean menuEscort() { return escort; }
+
+    final boolean control(Player player, int button) {
+        if (!mayOperate(player)) return false;
+        switch (button) {
+            case 0, 1, 2 -> mode = button;
+            case 3 -> retreat = Math.max(0, retreat - 10);
+            case 4 -> retreat = Math.min(90, retreat + 10);
+            case 5 -> {
+                var unit = linkedUnit();
+                if (unit != null) unit.recallToOwnedStation();
+                return true;
+            }
+            case 7 -> escort = false;
+            case 8 -> escort = true;
+            default -> { return false; }
+        }
+        var unit = linkedUnit();
+        if (unit != null) unit.configureOwnedMode(mode, retreat, escort);
+        setChanged();
+        return true;
+    }
+
+    private RuinAndroid linkedUnit() {
+        return level instanceof ServerLevel server && android != null
+                && server.getEntity(android) instanceof RuinAndroid unit && unit.isAlive() && serves(unit) ? unit : null;
+    }
+
+    final int comparatorSignal() {
+        var unit = linkedUnit();
+        return unit == null ? 0 : Math.clamp((int) Math.ceil(15F * unit.getHealth() / unit.getMaxHealth()), 1, 15);
+    }
+
+    final void unbindOnBreak(ServerLevel level) {
+        var unit = linkedUnit();
+        if (unit != null) unit.loseOwnedHome();
+        android = null;
+        setChanged();
+    }
+
+    private void updateComparator(ServerLevel server) {
+        int value = comparatorSignal();
+        if (lastSignal != value) {
+            lastSignal = value;
+            server.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+        }
+    }
+
     final SimpleContainer slots() { return items; }
     public final EnergyStorage powerInput() { return input; }
     final UUID linkedAndroid() { return android; }
@@ -145,7 +196,9 @@ public abstract class OwnedAndroidStation extends BlockEntity implements Extende
         if (android != null) {
             Entity entity = level.getEntity(android);
             // Absence does not establish death or detachment: keep the link through unload or dimension changes.
-            if (entity != null && (!(entity instanceof RuinAndroid candidate) || !candidate.isAlive())) forget(android);
+            if (entity != null && (!(entity instanceof RuinAndroid candidate) || !candidate.isAlive() || !serves(candidate))) forget(android);
+            else if (entity instanceof RuinAndroid candidate) candidate.configureOwnedMode(mode, retreat, escort);
+            updateComparator(level);
             return;
         }
         if (delay > 0) {
@@ -163,6 +216,7 @@ public abstract class OwnedAndroidStation extends BlockEntity implements Extende
         RuinAndroid candidate = createAndroid(level, kind);
         if (candidate == null || candidate.kind() != kind) return;
         candidate.assignOwner(owner, GlobalPos.of(level.dimension(), worldPosition.immutable()));
+        candidate.configureOwnedMode(mode, retreat, escort);
         candidate.applyStationUpgrades(AndroidUpgrades.of(memory));
         candidate.setCharge(candidate.maxCharge());
         Vec3 top = Vec3.atBottomCenterOf(worldPosition.above());
@@ -203,6 +257,9 @@ public abstract class OwnedAndroidStation extends BlockEntity implements Extende
         if (owner != null) tag.putUUID("owner", owner);
         if (android != null) tag.putUUID("android0", android);
         tag.putInt("delay0", delay);
+        tag.putInt("mode", mode);
+        tag.putInt("retreat", retreat);
+        tag.putBoolean("escort", escort);
         var envelope = new CompoundTag();
         envelope.putInt("Size", PINNED_SLOT_COUNT);
         var slots = new ListTag();
@@ -222,6 +279,9 @@ public abstract class OwnedAndroidStation extends BlockEntity implements Extende
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         android = tag.hasUUID("android0") ? tag.getUUID("android0") : null;
         delay = Math.max(0, tag.getInt("delay0"));
+        mode = RuinAndroid.supportedOwnedMode(tag.getInt("mode"));
+        retreat = tag.contains("retreat") ? Math.clamp(tag.getInt("retreat"), 0, 90) : 30;
+        escort = !tag.contains("escort") || tag.getBoolean("escort");
         items.clearContent();
         var slots = tag.getCompound("items").getList("Items", Tag.TAG_COMPOUND);
         for (int i = 0; i < slots.size(); i++) {

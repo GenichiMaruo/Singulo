@@ -93,7 +93,10 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         "message.singulo.records_complete", "message.singulo.record_read", *ANDROID_PART_LABELS,
         "entity.singulo.security_drone", "entity.singulo.horizon_bolt", "entity.singulo.android_laser",
         *(f"item.singulo.android_memory_{kind}" for kind in ("blade", "saber", "whip")),
-        "block.singulo.ruin_android_fabricator", "block.singulo.android_station", "item.singulo.shield_permit", "stage.singulo.5",
+        "block.singulo.ruin_android_fabricator", "block.singulo.android_station",
+        "gui.singulo.android_station.mode.0", "gui.singulo.android_station.mode.1", "gui.singulo.android_station.mode.2",
+        "gui.singulo.android_station.follow_only", "gui.singulo.android_station.escort", "gui.singulo.android_station.recall",
+        "gui.singulo.android_station.locked", "item.singulo.shield_permit", "stage.singulo.5",
         *(f"gui.singulo.android_station.status.{n}" for n in (0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13)),
         "gui.singulo.android_station.status.waiting",
         "entity.singulo.blade_android", "gui.singulo.android.nickname.blade",
@@ -189,6 +192,17 @@ copy(data / "damage_type/tidal.json")
 copy(data / "loot_table/entities/facility_drone.json")
 copy(data / "loot_table/entities/facility_android.json")
 copy(data / "loot_table/blocks/ruin_android_fabricator.json")
+copy(data / "loot_table/blocks/android_station.json")
+# Keep the exact original recipe outside the playable recipe registry until the station gate passes.
+pending_station = assets / "port_prerequisites/android_station_recipe.json"
+(target / pending_station).parent.mkdir(parents=True, exist_ok=True)
+(target / pending_station).write_bytes((source / data / "recipe/precision_assembler/android_station.json").read_bytes())
+for file in ("blockstates/android_station.json", "models/block/android_station.json", "models/block/android_station_on.json",
+             "models/item/android_station.json", "models/block/boost_overlay.json",
+             "textures/block/android_station_front.png", "textures/block/android_station_front_on.png",
+             "textures/block/android_station_front_on.png.mcmeta", "textures/block/android_station_top.png",
+             "textures/block/android_station_top.png.mcmeta"):
+    copy(assets / file)
 for file in ("blockstates/ruin_android_fabricator.json", "models/block/ruin_android_fabricator.json",
              "models/item/ruin_android_fabricator.json",
              "textures/block/ruin_android_fabricator.png", "textures/block/ruin_android_fabricator_side.png",

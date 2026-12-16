@@ -503,3 +503,21 @@ including after revocation or replacement. No item automation or public
 screen/permit/structure registration is enabled. Controller and program
 modes, team-sharing server config integration and real client opening
 of the station screen remain outstanding.
+
+### Owned station block and original basic controls (fixture only)
+
+The isolated integration now registers the real directional station block
+under its original ID, with the original placement owner, FE input, powered
+light, health comparator, screen binding and safe inventory drop on break.
+The pinned block assets and exact original assembly recipe are staged, but
+the recipe is outside the playable recipe registry, and production bootstrap
+does not invoke the station binder. Guard, 16-block Wander, Follow/Just
+Follow and Escort keep the original numeric mode IDs and targeted behavior,
+with collision-checked follow landings and guarded recall. Mode/retreat/
+escort persist on both station and unit; immediate revocation checks and
+exact ownership/home checks remain enforced. Breaking or replacing a
+station clears the loaded unit's home without clearing its owner.
+
+Patrol, programs, multi-unit controls, wireless charging, shared leader/
+escort options, and full native-client menu/world acceptance are separate
+dependencies. No fabricated mode or loot and no natural placement exposure.

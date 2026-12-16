@@ -35,7 +35,7 @@ with zipfile.ZipFile(path) as jar:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
     for target in mod["entrypoints"]["main"]:
         require(not any(token in jar.read(target.replace(".", "/") + ".class")
-                        for token in (b"RuinAndroidRegistration", b"OwnedAndroidStationMenus", b"ShieldPermitItem")),
+                        for token in (b"RuinAndroidRegistration", b"OwnedAndroidStationMenus", b"OwnedAndroidStationBlock", b"ShieldPermitItem")),
                 "The experimental ruin Android types must not be enabled in production")
     recipes = {name for name in names if name.startswith("data/singulo/recipe/") and name.endswith(".json")}
     require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 94 + len(ANDROID_PARTS),
@@ -86,7 +86,7 @@ with zipfile.ZipFile(path) as jar:
             "Missing the original Android Repair Kit recipe")
     require("data/singulo/worldgen/structure/observation_post.json" not in names,
             "Incomplete observation-post structure leaked into the experiment")
-    for clazz in ("android/AndroidLifecycle", "android/RuinAndroidRegistration", "android/AndroidUpgrades", "android/OwnedAndroidStation", "android/OwnedAndroidStationMenu", "android/OwnedAndroidStationMenus", "client/OwnedAndroidStationScreen", "item/ShieldPermitItem", "fabric/RuinAndroidMemories", "android/RuinAndroid", "android/RuinAndroidKind",
+    for clazz in ("android/AndroidLifecycle", "android/RuinAndroidRegistration", "android/AndroidUpgrades", "android/OwnedAndroidStation", "android/OwnedAndroidStationMenu", "android/OwnedAndroidStationMenus", "android/OwnedAndroidStationBlock", "client/OwnedAndroidStationScreen", "item/ShieldPermitItem", "fabric/RuinAndroidMemories", "android/RuinAndroid", "android/RuinAndroidKind",
                   "android/AndroidLaser", "android/SaberAndroid", "android/WhipAndroid", "android/AndroidCrescent", "client/AndroidCrescentRenderer", "android/BladeAndroid", "client/AndroidLaserRenderer", "client/BladeModel", "client/BladeRenderer", "client/RuinVariantRenderer", "client/ClipBuffers", "client/FxDraw",
                   "ruin/SecurityDrone", "ruin/HorizonBolt", "client/SecurityDroneRenderer", "client/HorizonBoltRenderer"):
         require(f"io/github/genichimaruo/singulo/{clazz}.class" in names, f"Missing drone class: {clazz}")
@@ -128,7 +128,12 @@ with zipfile.ZipFile(path) as jar:
         require(jar.read(entry) == (upstream / entry).read_bytes(), f"Changed original fabricator asset or loot: {entry}")
     for entry in ("assets/singulo/models/item/shield_permit.json", "assets/singulo/textures/item/shield_permit.png"):
         require(jar.read(entry) == (upstream / entry).read_bytes(), f"Changed original permit asset: {entry}")
+    pending_station = "assets/singulo/port_prerequisites/android_station_recipe.json"
+    station_recipe = "data/singulo/recipe/precision_assembler/android_station.json"
+    require(station_recipe not in names and jar.read(pending_station) == (upstream / station_recipe).read_bytes(),
+            "Original station recipe changed or escaped its gate")
     pump_labels = {
+        "gui.singulo.android_station.mode.0", "gui.singulo.android_station.mode.1", "gui.singulo.android_station.mode.2",
         "block.singulo.android_station", "item.singulo.shield_permit", "gui.singulo.android_station.status.waiting",
         "block.singulo.ruin_android_fabricator",
         *(f"item.singulo.android_memory_{kind}" for kind in ("blade", "saber", "whip")),

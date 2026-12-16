@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 /** Original frame and implemented input slots; every server-side mutation rechecks live authority. */
 public final class OwnedAndroidStationMenu extends AbstractContainerMenu {
     public static final int WIDTH = 248, HEIGHT = 240, INPUTS = 3;
-    private static final int STORED = 0, STATUS = 1, DELAY = 2, PERMISSIONS = 3, COUNT = 4;
+    private static final int STORED = 0, STATUS = 1, DELAY = 2, PERMISSIONS = 3, MODE = 4, RETREAT = 5, ESCORT = 6, COUNT = 7;
     private final OwnedAndroidStation station;
     private final Player viewer;
     private final BlockPos pos;
@@ -41,6 +41,9 @@ public final class OwnedAndroidStationMenu extends AbstractContainerMenu {
             case STATUS -> station.menuStatus();
             case DELAY -> station.menuDelay();
             case PERMISSIONS -> station.mayEditPermit(viewer) ? 3 : station.mayOperate(viewer) ? 1 : 0;
+            case MODE -> station.menuMode();
+            case RETREAT -> station.menuRetreat();
+            case ESCORT -> station.menuEscort() ? 1 : 0;
             default -> 0;
         });
         addSlot(new InputSlot(OwnedAndroidStation.MEMORY, 18, 24));
@@ -57,6 +60,14 @@ public final class OwnedAndroidStationMenu extends AbstractContainerMenu {
     public int energy() { return values.getInt(STORED); }
     public int status() { return values.getInt(STATUS); }
     public int delay() { return values.getInt(DELAY); }
+    public int mode() { return values.getInt(MODE); }
+    public int retreat() { return values.getInt(RETREAT); }
+    public boolean escort() { return values.getInt(ESCORT) != 0; }
+
+    @Override public boolean clickMenuButton(Player player, int id) {
+        return station != null && !player.level().isClientSide && player.containerMenu == this
+                && stillValid(player) && station.control(player, id);
+    }
     public boolean mayEditPermit() {
         return station == null ? viewer.level().isClientSide && (values.getInt(PERMISSIONS) & 2) != 0
                 : station.mayEditPermit(viewer);

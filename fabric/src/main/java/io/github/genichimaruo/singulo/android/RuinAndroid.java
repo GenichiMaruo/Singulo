@@ -61,7 +61,11 @@ public abstract class RuinAndroid extends Monster {
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> WEAPON_LEVEL = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
     public static final int STATE_IDLE = 0, STATE_LOW_POWER = 1, STATE_CHARGING = 2, STATE_SOLAR = 3, STATE_RESTING = 4;
-    public static final int STATE_SOLAR_FOLD = 7;
+    public static final int STATE_SOLAR_FOLD = 7, STATE_RETREAT = 5;
+    public static final int MODE_GUARD = 0, MODE_WANDER = 1, MODE_FOLLOW = 2;
+    private static final int WANDER_RADIUS = 16;
+    private int ownedMode, retreatPercent = 30;
+    private boolean escort = true;
     public static final int STATE_FLOAT_REST = 94, STATE_SEABED_REST = 95;
     private static final int LAND_SEARCH = 12, LAND_GIVE_UP = 100;
     private boolean swimming;
@@ -148,10 +152,41 @@ public abstract class RuinAndroid extends Monster {
         return facilitySpawned() ? FACILITY_LOOT : super.getDefaultLootTable();
     }
 
+    static int supportedOwnedMode(int mode) { return mode >= MODE_GUARD && mode <= MODE_FOLLOW ? mode : MODE_GUARD; }
+
+    final void configureOwnedMode(int mode, int retreat, boolean armedEscort) {
+        if (!isGuard()) return;
+        int nextMode = supportedOwnedMode(mode), nextRetreat = Math.clamp(retreat, 0, 90);
+        if (ownedMode == nextMode && retreatPercent == nextRetreat && escort == armedEscort) return;
+        ownedMode = nextMode;
+        retreatPercent = nextRetreat;
+        escort = armedEscort;
+        applyHomeRestriction();
+        getNavigation().stop();
+        if (getTarget() != null && !targetPolicy(getTarget())) setTarget(null);
+    }
+
+    final int ownedMode() { return ownedMode; }
+    final boolean armedEscort() { return escort; }
+
+    final void recallToOwnedStation() {
+        if (isGuard() && printed() && active()) {
+            setTarget(null);
+            setState(STATE_RETREAT);
+        }
+    }
+
+    final void loseOwnedHome() {
+        if (!isGuard()) return;
+        lifecycle.setHome(null);
+        applyHomeRestriction();
+        if (state() == STATE_CHARGING || state() == STATE_RETREAT) setState(charge() == 0 ? STATE_LOW_POWER : STATE_IDLE);
+    }
+
     protected void assignOwner(UUID owner, GlobalPos address) {
         lifecycle.assignOwner(owner, address);
-        applyHomeRestriction();
         updateLifecycleData();
+        applyHomeRestriction();
     }
 
     protected void makeFactoryMade(boolean prototype) {
@@ -219,7 +254,7 @@ public abstract class RuinAndroid extends Monster {
     public boolean active() { return isReady() && !usesPowerGoal(state()); }
 
     private static boolean usesPowerGoal(int state) {
-        return state == STATE_LOW_POWER || state == STATE_CHARGING || state == STATE_SOLAR
+        return state == STATE_LOW_POWER || state == STATE_RETREAT || state == STATE_CHARGING || state == STATE_SOLAR
                 || state == STATE_RESTING || state == STATE_SOLAR_FOLD
                 || state == STATE_FLOAT_REST || state == STATE_SEABED_REST;
     }
@@ -260,18 +295,90 @@ public abstract class RuinAndroid extends Monster {
         });
         goalSelector.addGoal(1, new PowerGoal());
         registerCombat();
+        goalSelector.addGoal(3, new OwnedGuardGoal());
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7) {
-            @Override public boolean canUse() { return active() && !isGuard() && super.canUse(); }
+            @Override public boolean canUse() { return active() && (!isGuard() || ownedMode == MODE_WANDER) && super.canUse(); }
         });
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this) {
-            @Override public boolean canUse() { return super.canUse() && active() && canHit(getLastHurtByMob()); }
+            @Override public boolean canUse() { return super.canUse() && active() && targetPolicy(getLastHurtByMob()); }
         });
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
-                target -> active() && target != null && canHit(target)));
+                target -> active() && targetPolicy(target)));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.Mob.class, 5, true, false,
-                target -> active() && isGuard() && canHit(target)));
+                target -> active() && isGuard() && targetPolicy(target)));
+    }
+
+    private Player followOwner() {
+        if (owner() == null) return null;
+        Player p = level().getPlayerByUUID(owner());
+        return p != null && !p.isSpectator() && p.isAlive() ? p : null;
+    }
+
+    final boolean targetPolicy(LivingEntity target) {
+        if (!canHit(target)) return false;
+        if (!isGuard()) return true;
+        if (ownedMode == MODE_FOLLOW && !escort) return false;
+        Player owner = ownedMode == MODE_FOLLOW ? followOwner() : null;
+        Vec3 center = owner != null ? owner.position() : home() == null ? null : Vec3.atBottomCenterOf(home().above());
+        return center == null || target.distanceToSqr(center) < 14 * 14;
+    }
+
+    /** Test the android's complete body with its own collision context, including glass walls and slabs. */
+    boolean safeFollowLanding(Vec3 at) {
+        var box = getBoundingBox().move(at.subtract(position()));
+        if (!level().hasChunksAt(BlockPos.containing(box.minX, box.minY - 1, box.minZ),
+                BlockPos.containing(box.maxX, box.maxY, box.maxZ)) || !level().getWorldBorder().isWithinBounds(box)
+                || !level().noCollision(this, box)) return false;
+        return level().getFluidState(BlockPos.containing(at)).is(net.minecraft.tags.FluidTags.WATER)
+                || level().getBlockCollisions(this, box.move(0, -0.125, 0)).iterator().hasNext();
+    }
+
+    private boolean followTeleport(Player player) {
+        Vec3 back = player.position().subtract(player.getLookAngle().multiply(1, 0, 1).normalize().scale(2));
+        for (int dy : new int[]{0, 1, -1}) {
+            for (int i = 0; i < 9; i++) {
+                Vec3 at = i == 0 ? back.add(0, dy, 0) : player.position().add(
+                        2 * Math.cos(i * Math.PI / 4), dy, 2 * Math.sin(i * Math.PI / 4));
+                if (safeFollowLanding(at)) {
+                    teleportTo(at.x, at.y, at.z);
+                    getNavigation().stop();
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private final class OwnedGuardGoal extends Goal {
+        OwnedGuardGoal() { setFlags(EnumSet.of(Flag.MOVE)); }
+        @Override public boolean canUse() { return isGuard() && active() && getTarget() == null && ownedMode != MODE_WANDER; }
+        @Override public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override public void tick() {
+            if (ownedMode == MODE_FOLLOW) {
+                Player p = followOwner();
+                if (p == null) return;
+                double d = distanceTo(p);
+                boolean swim = isInWater() || p.isInWater();
+                if (d > 24 && (p.onGround() || p.isInWater()) && tickCount % 5 == 0 && followTeleport(p)) return;
+                if (d > 4) {
+                    if (getNavigation().isDone() || tickCount % (swim ? 5 : 10) == 0) {
+                        getNavigation().moveTo(p, swim ? d > 8 ? 2.0 : 1.5 : d > 10 ? 1.2 : 1.0);
+                    }
+                } else getNavigation().stop();
+            } else if (home() != null && level() instanceof ServerLevel level && validChargeDock(level, home())) {
+                Vec3 dock = Vec3.atBottomCenterOf(home().above());
+                Vec3 offset = dock.subtract(position()).multiply(1, 0, 1);
+                if (Math.abs(offset.x) >= 0.5 || Math.abs(offset.z) >= 0.5 || Math.abs(getY() - dock.y) >= 0.125) {
+                    if (tickCount % 10 == 0) getNavigation().moveTo(dock.x, dock.y, dock.z, 0.9);
+                } else {
+                    getNavigation().stop();
+                    if (offset.length() > 0.05) setDeltaMovement(offset.x * 0.3, getDeltaMovement().y, offset.z * 0.3);
+                }
+            }
+        }
     }
 
     boolean canHit(LivingEntity target) {
@@ -472,8 +579,13 @@ public abstract class RuinAndroid extends Monster {
             }
             BlockPos home = home();
             Vec3 dock = home == null || !validChargeDock(level, home) ? null : Vec3.atBottomCenterOf(home.above());
-            if (state() == STATE_LOW_POWER) {
-                if (dock == null || dock.distanceToSqr(position()) > DOCK_RANGE * DOCK_RANGE || stateTicks > 400) {
+            if (state() == STATE_LOW_POWER || state() == STATE_RETREAT) {
+                double range = state() == STATE_RETREAT ? 96 : DOCK_RANGE;
+                if (state() == STATE_RETREAT && (dock == null || dock.distanceToSqr(position()) > range * range)) {
+                    setState(charge() == 0 ? STATE_LOW_POWER : STATE_IDLE);
+                    return;
+                }
+                if (dock == null || dock.distanceToSqr(position()) > range * range || stateTicks > (isGuard() ? 1200 : 400)) {
                     if (isInWater()) {
                         chargeFromWater(level);
                         return;
@@ -493,7 +605,7 @@ public abstract class RuinAndroid extends Monster {
             getNavigation().stop();
             if (state() == STATE_CHARGING) {
                 if (dock == null || !onDock(dock)) {
-                    setState(STATE_LOW_POWER);
+                    setState(charge() == 0 ? STATE_LOW_POWER : STATE_RETREAT);
                     return;
                 }
                 Vec3 center = dock.subtract(position()).multiply(1, 0, 1);
@@ -706,6 +818,12 @@ public abstract class RuinAndroid extends Monster {
         if (!level().isClientSide && isAlive()) updateWaterFlight();
         super.aiStep();
         if (!(level() instanceof ServerLevel server) || !isAlive() || lifecycle.dismantling()) return;
+        if (isGuard()) {
+            if (getTarget() != null && !targetPolicy(getTarget())) setTarget(null);
+            BlockPos pos = home();
+            if (pos != null && server.isLoaded(pos) && !validChargeDock(server, pos)) loseOwnedHome();
+            else if (printed() && active() && pos != null && getHealth() < getMaxHealth() * retreatPercent / 100F) recallToOwnedStation();
+        }
         if (lifecycle.jammed()) {
             interruptMotion();
             UUID source = lifecycle.jammedBy();
@@ -738,8 +856,8 @@ public abstract class RuinAndroid extends Monster {
 
     private void applyHomeRestriction() {
         BlockPos home = home();
-        if (home != null) restrictTo(home, HOME_RADIUS);
-        else clearRestriction();
+        if (home == null || isGuard() && ownedMode == MODE_FOLLOW) clearRestriction();
+        else restrictTo(home, isGuard() ? ownedMode == MODE_WANDER ? WANDER_RADIUS : 4 : HOME_RADIUS);
     }
 
     private void updateLifecycleData() {
@@ -753,6 +871,11 @@ public abstract class RuinAndroid extends Monster {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         lifecycle.save(tag);
+        if (isGuard()) {
+            tag.putInt("mode", ownedMode);
+            tag.putInt("retreat", retreatPercent);
+            tag.putBoolean("escort", escort);
+        }
         if (originStage > 0) tag.putInt(ORIGIN_STAGE, originStage);
         if (!upgrades.isEmpty()) tag.put("upgrades", upgrades.copy());
     }
@@ -761,6 +884,9 @@ public abstract class RuinAndroid extends Monster {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         lifecycle.load(tag, level().dimension(), maxCharge());
+        ownedMode = supportedOwnedMode(tag.getInt("mode"));
+        retreatPercent = tag.contains("retreat") ? Math.clamp(tag.getInt("retreat"), 0, 90) : 30;
+        escort = !tag.contains("escort") || tag.getBoolean("escort");
         originStage = Math.clamp(tag.contains(ORIGIN_STAGE) ? tag.getInt(ORIGIN_STAGE)
                 : tag.getCompound("NeoForgeData").getInt(ORIGIN_STAGE), 0, 5);
         upgrades = tag.getCompound("upgrades").copy();
@@ -768,7 +894,7 @@ public abstract class RuinAndroid extends Monster {
         setState(lifecycle.charge() == 0 ? STATE_LOW_POWER : STATE_IDLE);
 
         if (lifecycle.factoryMade()) xpReward = 0;
-        applyHomeRestriction();
         updateLifecycleData();
+        applyHomeRestriction();
     }
 }

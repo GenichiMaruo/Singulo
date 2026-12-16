@@ -13,6 +13,23 @@ public final class OwnedAndroidStationScreen extends FramedScreen<OwnedAndroidSt
         super(menu, inventory, title, OwnedAndroidStationMenu.WIDTH, OwnedAndroidStationMenu.HEIGHT);
     }
 
+    @Override protected void init() {
+        super.init();
+        for (int mode = 0; mode <= 2; mode++) addModeButton(mode, 54 + mode * 58, 84, 55,
+                Component.translatable("gui.singulo.android_station.mode." + mode));
+        addModeButton(7, 54, 106, 84, Component.translatable("gui.singulo.android_station.follow_only"));
+        addModeButton(8, 142, 106, 84, Component.translatable("gui.singulo.android_station.escort"));
+        addModeButton(3, 54, 128, 18, Component.literal("−"));
+        addModeButton(4, 76, 128, 18, Component.literal("+"));
+        addModeButton(5, 142, 128, 84, Component.translatable("gui.singulo.android_station.recall"));
+    }
+
+    private void addModeButton(int id, int x, int y, int width, Component label) {
+        addRenderableWidget(net.minecraft.client.gui.components.Button.builder(label, pressed -> {
+            if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+        }).bounds(leftPos + x, topPos + y, width, 18).build());
+    }
+
     @Override protected void renderBg(GuiGraphics graphics, float partial, int mouseX, int mouseY) {
         clearStats();
         drawFrame(graphics, mouseX, mouseY);
@@ -34,7 +51,10 @@ public final class OwnedAndroidStationScreen extends FramedScreen<OwnedAndroidSt
                             .kitFor(io.github.genichimaruo.singulo.android.AndroidUpgrades.of(menu.getSlot(0).getItem()).tier())));
             default -> Component.translatable("gui.singulo.android_station.status." + menu.status());
         };
-        graphics.drawWordWrap(font, status, x, y + 36, width, skin.text());
+        graphics.drawWordWrap(font, status, x, y + 34, width, skin.text());
+        Component mode = Component.translatable("gui.singulo.android_station.mode." + menu.mode());
+        graphics.drawString(font, mode, leftPos + 54, topPos + 73, skin.text(), false);
+        graphics.drawString(font, menu.retreat() + "%", leftPos + 99, topPos + 133, skin.text(), false);
     }
 
     @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {

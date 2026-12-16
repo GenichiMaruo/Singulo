@@ -32,6 +32,7 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
         }
     }
 
+    private static net.minecraft.world.level.block.Block realStation;
     private static net.minecraft.world.level.block.Block stationBlock;
     private static net.minecraft.world.inventory.MenuType<OwnedAndroidStationMenu> stationMenu;
     private static io.github.genichimaruo.singulo.item.ShieldPermitItem permitItem;
@@ -83,6 +84,7 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
                 net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder
                         .create(FixtureFabricator::new, fabricatorBlock).build());
         stationMenu = OwnedAndroidStationMenus.register();
+        realStation = OwnedAndroidStationBlock.register(variants, stationMenu);
         permitItem = Registry.register(BuiltInRegistries.ITEM, io.github.genichimaruo.singulo.fabric.SinguloFabric.id("shield_permit"),
                 new io.github.genichimaruo.singulo.item.ShieldPermitItem(new net.minecraft.world.item.Item.Properties()
                         .rarity(net.minecraft.world.item.Rarity.RARE), 5));
@@ -465,6 +467,54 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
             level.getServer().getPlayerList().remove(owner);
         }
         h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void originalStationBlockControlsAndUnlinksActualVariant(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = new BlockPos(2, 1, 2);
+        h.setBlock(pos, realStation);
+        OwnedAndroidStation station = h.getBlockEntity(pos);
+        var home = station.getBlockPos();
+        var owner = stationPlayer(h, "binding-owner", home);
+        realStation.setPlacedBy(level, home, station.getBlockState(), owner, net.minecraft.world.item.ItemStack.EMPTY);
+        h.assertTrue(station.mayOperate(owner), "Placement did not set original station ownership");
+        var input = team.reborn.energy.api.EnergyStorage.SIDED.find(level, home, net.minecraft.core.Direction.WEST);
+        h.assertTrue(input == station.powerInput() && !input.supportsExtraction(), "Original block was not wired as FE input only");
+        var menu = (OwnedAndroidStationMenu) station.createMenu(1, owner.getInventory(), owner);
+        owner.containerMenu = menu;
+        h.assertTrue(menu.clickMenuButton(owner, 1) && menu.mode() == RuinAndroid.MODE_WANDER && !menu.clickMenuButton(owner, 18),
+                "Original mode button did not apply or accepted unported action");
+        var registry = BuiltInRegistries.ITEM;
+        station.slots().setItem(OwnedAndroidStation.MEMORY, new net.minecraft.world.item.ItemStack(registry.get(RuinAndroidKind.SABER.memoryId)));
+        station.slots().setItem(OwnedAndroidStation.KIT, new net.minecraft.world.item.ItemStack(registry.get(io.github.genichimaruo.singulo.fabric.SinguloFabric.id(AndroidUpgrades.KIT))));
+        var saved = station.saveWithoutMetadata(level.registryAccess());
+        saved.putInt("energy", 45_000);
+        station.loadWithComponents(saved, level.registryAccess());
+        h.runAfterDelay(10 - Math.floorMod(level.getGameTime(), 10), () -> {
+            station.tick(level);
+            h.assertTrue(level.getEntity(station.linkedAndroid()) instanceof SaberAndroid,
+                    "Real station did not choose the registered Saber from its exact original memory");
+            var saber = (SaberAndroid) level.getEntity(station.linkedAndroid());
+            h.assertTrue(saber.ownedMode() == RuinAndroid.MODE_WANDER && saber.getRestrictCenter().equals(home)
+                            && saber.getRestrictRadius() == 16 && input.getAmount() == 5_000 && station.comparatorSignal() == 15,
+                    "Actual station spawn dropped the original Wander radius, energy cost or health signal");
+            var enemy = EntityType.ZOMBIE.create(level);
+            enemy.setPos(saber.position().add(1, 0, 0));
+            h.assertTrue(menu.clickMenuButton(owner, 2) && menu.clickMenuButton(owner, 7) && saber.ownedMode() == RuinAndroid.MODE_FOLLOW && !saber.armedEscort()
+                            && !saber.hasRestriction() && !saber.targetPolicy(enemy),
+                    "Original Just Follow mode did not prevent combat or clear home radius");
+            h.assertTrue(menu.clickMenuButton(owner, 8) && saber.armedEscort() && saber.targetPolicy(enemy)
+                            && menu.clickMenuButton(owner, 0) && saber.getRestrictRadius() == 4,
+                    "Escort and Guard did not restore their original behavior");
+            for (int i = 0; i < RuinAndroid.PRINT_TICKS; i++) level.tickNonPassenger(saber);
+            h.assertTrue(menu.clickMenuButton(owner, 5) && saber.state() == RuinAndroid.STATE_RETREAT, "Recall did not enter original retreat state");
+            h.setBlock(pos, Blocks.AIR);
+            h.assertTrue(saber.home() == null && saber.isGuard() && saber.owner().equals(owner.getUUID()) && !menu.stillValid(owner),
+                    "Station removal did not disconnect home while preserving ownership");
+            saber.discard();
+            h.succeed();
+        });
     }
 
     private static BladeAndroid blade(GameTestHelper h) {
