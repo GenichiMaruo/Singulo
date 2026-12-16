@@ -9,14 +9,14 @@ target = Path(sys.argv[2]).resolve()
 items = ("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
          "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
          "ceramic_substrate", "unfired_teacup", "android_teacup", "carbon_dust", "zinc_dust",
-         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", "blank_data_card", "data_card_observation_log", "decoded_record", "raw_meteoric_iron", "meteoric_iron_ingot", "stardust", "meteor_compass", "magnetic_key", "overclock_chip", "superconducting_coil", "bismuth_ingot", "security_drone_spawn_egg", *RUIN_BLUEPRINTS)
+         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", "blank_data_card", "data_card_observation_log", "decoded_record", "raw_meteoric_iron", "meteoric_iron_ingot", "stardust", "meteor_compass", "magnetic_key", "overclock_chip", "superconducting_coil", "bismuth_ingot", "security_drone_spawn_egg", "android_repair_kit", "drone_memory", "drone_memory_jet", "drone_memory_gravity", *RUIN_BLUEPRINTS)
 meteor_blocks = ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")
 block = "thermoelectric_generator"
 machines = (block, "smes_cell", "smes_module", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal", "precision_assembler", "catalytic_reactor")
 cables = ("copper_wire", "superconducting_cable", "topological_wire", "horizon_bus")
 pipes = ("fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct")
 tower_parts = tuple("cooling_tower_" + name for name in ("base", "casing", "glass", "heat_exchange_core", "coolant_band", "rim", "grate"))
-blocks = (*machines, "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "compressed_block_1", "ruin_cache", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS)
+blocks = (*machines, "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "compressed_block_1", "ruin_cache", "ruin_guard_dock", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS)
 assets = Path("assets/singulo")
 data = Path("data/singulo")
 
@@ -170,6 +170,9 @@ copy(assets / "textures/misc/white.png")
 for suffix in ("", "_glow_1", "_glow_2", "_glow_3"):
     copy(assets / f"textures/entity/security_drone{suffix}.png")
 copy(data / "damage_type/tidal.json")
+copy(data / "loot_table/entities/facility_drone.json")
+copy(data / "recipe/crafting/android_repair_kit.json")
+copy(assets / "textures/block/ruin_guard_dock.png.mcmeta")
 for name in ("bypasses_armor", "bypasses_shield"):
     path = Path("data/minecraft/tags/damage_type") / f"{name}.json"
     original = read(path)

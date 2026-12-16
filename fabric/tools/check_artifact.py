@@ -33,7 +33,7 @@ with zipfile.ZipFile(path) as jar:
         for target in mod["entrypoints"][kind]:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
     recipes = {name for name in names if name.startswith("data/singulo/recipe/") and name.endswith(".json")}
-    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 93,
+    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 94,
             f"Missing ruin recipes or unexpected base recipe count: {len(recipes)}")
     require({f"data/singulo/recipe/{entry}.json" for entry in (
         "cryogenic_cooling_tower/liquid_nitrogen", "cryogenic_cooling_tower/superconducting_coil",
@@ -64,15 +64,20 @@ with zipfile.ZipFile(path) as jar:
             require(jar.read(sound_path) == (upstream.parent.parent / "main/resources" / sound_path).read_bytes(),
                     f"Changed original drone sound: {sound_path}")
     require(sum(key.startswith("sealed_container.") for key in sounds) == 8, "Incomplete seal sound set")
-    for entry in ("data/singulo/damage_type/tidal.json",
+    for entry in ("data/singulo/damage_type/tidal.json", "data/singulo/loot_table/entities/facility_drone.json",
+                  "assets/singulo/textures/block/ruin_guard_dock.png", "assets/singulo/textures/block/ruin_guard_dock.png.mcmeta",
+                  "assets/singulo/models/block/ruin_guard_dock.json", "assets/singulo/models/item/ruin_guard_dock.json",
+                  "data/singulo/loot_table/blocks/ruin_guard_dock.json",
+                  *(f"assets/singulo/models/item/{part}.json" for part in ("android_repair_kit", "drone_memory",
+                    "drone_memory_jet", "drone_memory_gravity")),
                   "assets/singulo/models/item/security_drone_spawn_egg.json",
                   *(f"assets/singulo/textures/entity/security_drone{suffix}.png"
                     for suffix in ("", "_glow_1", "_glow_2", "_glow_3"))):
         require(jar.read(entry) == (upstream / entry).read_bytes(), f"Changed original drone asset: {entry}")
-    require(not {"data/singulo/worldgen/structure/observation_post.json",
-                 "assets/singulo/blockstates/ruin_guard_dock.json",
-                 "data/singulo/loot_table/entities/facility_drone.json"} & names,
-            "Incomplete observation-post spawning or rewards leaked into the experiment")
+    require("data/singulo/recipe/crafting/android_repair_kit.json" in recipes,
+            "Missing the original Android Repair Kit recipe")
+    require("data/singulo/worldgen/structure/observation_post.json" not in names,
+            "Incomplete observation-post structure leaked into the experiment")
     for clazz in ("ruin/SecurityDrone", "ruin/HorizonBolt", "client/SecurityDroneRenderer", "client/HorizonBoltRenderer"):
         require(f"io/github/genichimaruo/singulo/{clazz}.class" in names, f"Missing drone class: {clazz}")
     meteor_compass = json.loads(jar.read("assets/singulo/models/item/meteor_compass.json"))
@@ -86,7 +91,8 @@ with zipfile.ZipFile(path) as jar:
         entry_name = f"assets/singulo/{name}"
         require(entry_name in names and jar.read(entry_name) == (upstream / entry_name).read_bytes(), f"Changed original canister asset: {entry_name}")
     pump_labels = {
-        "item.singulo.security_drone_spawn_egg", "entity.singulo.security_drone",
+        "item.singulo.security_drone_spawn_egg", "entity.singulo.security_drone", "block.singulo.ruin_guard_dock",
+        *(f"item.singulo.{part}" for part in ("android_repair_kit", "drone_memory", "drone_memory_jet", "drone_memory_gravity")),
         "subtitles.singulo.security_drone.sputter", "subtitles.singulo.horizon_warden.bolt_hit",
         "death.attack.singulo.tidal", "death.attack.singulo.tidal.player",
         *(f"block.singulo.{name}" for name in RUIN_BLOCKS),

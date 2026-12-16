@@ -14,7 +14,7 @@ and disposable worlds; a successful build is not evidence of feature parity.
 | Energy storage and transport | SMES cell/module, shared directional transfer budget and item charge. All four cable tiers at upstream defaults, segmented routing, branch priority, loss, transactional rollback, and attachable frames. | Opaque/glass inlays, live light/audio visuals, balance config, advanced recipes and wrench modes remain. Thermoelectric and cable output serve ordinary consumers before the fluid pump. Revalidate manual client rendering and live unloading/reloading outside the saved boundary probe. Save the charged component on upgrade. |
 | Fluids and item logistics | Peltier water tank plus all four pipe tiers. Pipes share their original five-tick rate across branches; no fluid is stored in a pipe. Verified transfer rollback, full/wrong-fluid receivers, reconnect, empty frames and cross-chunk reload. Copper pipe and pump recipes are available. Powered pumps deliver from Fabric tanks or whole vanilla water/lava sources and vanilla waterlogged blocks at the original default tariff (or a per-world balance override); FE is only charged for successful transfers. Pull-only machines can take fluid from an open outlet when an adjacent energy source can pay, sharing push accounting in the same tick. The original six-face menu exposes active status and flow/power rates and toggles server-authoritative outlet valves. [The graphical development client](https://github.com/GenichiMaruo/Singulo/actions/runs/49463067349) verified working valve controls, live rates, and persistence on reopening. Waterlogged pickup keeps the dry block and its orientation. | Custom bucket pickup, legacy pump stored FE, autonomous movement on prepaid FE, inlays, general tanks, filtered ports and live in-pipe fluid rendering. Verify custom visuals in a client. |
 | Machine tiers, research and balance | Stage-1 kiln and compressor, 7 and 28 original dry recipes respectively, both original stage-one mass recipes, electrolyzer, oxygen steelmaking and the hydrogen fuel cell, plus Peltier cooling (1 bucket → 1 ice; 200 ticks at 60 FE/t). Default ports, shared machine screen adapted to the original slot counts, paused progress and saved-world resume. | Original electrolyzer side controls and graphical verification, later compressor tiers, higher compression, metal mass, mass-bonus configuration, and helium modes, later machines, diagnostics, guides, full menus, sound, upgrades and config. Run progression from a new survival world. |
-| Ruins, lab, raids and bosses | Ruin masonry, glass, lighting, reusable building blueprints and original terrain-grading codec implemented. Natural structures are not enabled. | Generate structures in clean worlds, loot/progression and bosses, single-player and dedicated server. Keep hidden content details out of public notes. |
+| Ruins, lab, raids and bosses | Ruin masonry, glass, lighting, reusable blueprints, terrain grading, and manually placed observation-site blocks including the working Guard Dock. The meteor crater generates naturally; observation sites do not. | Generate structures in clean worlds, loot/progression and bosses, single-player and dedicated server. Keep hidden content details out of public notes. |
 | Androids, commands and charging | Pending. | Obtain and configure each existing unit, navigate under claimed behavior, charge and persist; state synchronized across multiplayer. |
 | Blueprint, construction and Genesis Engine | Pending. | Scan, preview, materials, start, pause, save/rejoin/resume, cancel, repair, demolition, terrain and liquid handling; test with the existing small and 32×32 examples. |
 | Endgame: astrophysics, multiblocks and dimensions | Pending. | Reactor, multiblock sizes and rebuilds, cosmic machinery, time fields, wormhole transitions without dropped payloads, and new/existing Fabric worlds. |
@@ -187,8 +187,7 @@ the saved phase, start tick, inventory and pending-loot flag. The original lid
 and item presentation are ported through Fabric's ordinary translucent/cutout
 draw layers; actual client visuals and shared cloud/depth work are pending.
 
-Naturally generated observation posts still need the original guard dock and
-android fabricator. The container's original board recipe is now enabled by the cooling tower below. Higher tiers
+Naturally generated observation posts still need the original Android fabricator and a full structure test. The container's original board recipe is now enabled by the cooling tower below. Higher tiers
 remain unported.
 
 
@@ -251,8 +250,26 @@ emissive fallback while the shared depth pipeline is unported. Client
 appearance, sustained combat in a real world, and packaged-world reopen
 are not established by the dedicated tests.
 
-Ruin dock spawning, dock wave loot, jamming equipment, raid roles and the
-ruin fabricator are still unported. The dock loot depends on the original
-Android Repair Kit and the tiered drone memory/reward chain. Observation-post
-world generation stays disabled rather than generating a site without those
-guards and rewards.
+### Guard Dock and its original rewards
+
+The unbreakable dock is available for manual placement. It launches two
+tier-one guards or three at higher tiers when a survival player approaches.
+The one-day cooldown and the original tier-dependent memory drop rates and
+types are retained. A full wave must be defeated by players for a chance at
+a memory. The original facility drops and all four component items now load
+without stubs. The repair kit's original recipe yields four from one steel
+plate, two copper ingots, a basic circuit, and redstone.
+
+The dock preserves its wave UUIDs and remaining cooldown across NBT reload.
+An absent, unloaded drone does not count as dead or trigger a duplicate
+wave. A real death/removal while the dock is unloaded is queued in the
+dimension save and handed to the dock after it loads. Dedicated tests cover
+the original recipe/tiers, player detection, unload and entity NBT recreation, genuine player
+kills, an environmental removal with no memory reward, and outcome NBT.
+A packaged world restart and live rendering of the animated dock remain
+unverified.
+
+The memories do not print transport drones yet; the repair kit matches
+the original resource and recipe, but its Android consumer is not ported.
+Likewise, the jammer item, raid roles, Android fabricator and natural
+observation-post generation are not enabled.

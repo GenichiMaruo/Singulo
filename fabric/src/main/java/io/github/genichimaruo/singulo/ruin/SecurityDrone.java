@@ -34,14 +34,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 白い警備ドローン。本来は遺構の警備機ドックから出撃する（Fabric では開発用のスポーンエッグのみ）。強さは3段階（地表観測拠点=1、研究棟=2、封鎖培養施設と最終実験施設=3）。
+ * 白い警備ドローン。遺構の警備機ドックから出撃する（Fabric の自然生成は未対応）。強さは3段階（地表観測拠点=1、研究棟=2、封鎖培養施設と最終実験施設=3）。
  * 相手の周りを回りながら光弾を撃ち（段階2は3連射、段階3は追尾の3連射）、ときどき止まってレンズを光らせてから突進する。
  * 段階3は近づかれると、ためてから電磁パルスの輪を放つ（ダメージ・鈍足）。攻撃で相手を吹き飛ばさない。
  * 体力が {@link #CRIPPLED_AT} を切ると壊れかけになり、地面から {@link #LOW_FLIGHT} ブロックより上へは飛べなくなる（煙と火花を出す）。
  */
 public class SecurityDrone extends Monster {
-    // This slice ports the facility combatant. Raid roles and dock wave callbacks
-    // return when their real beacon, guards, and memory rewards are ported.
+    // Raid roles return with the actual lure beacon and other guard entities.
     private static final EntityDataAccessor<Integer> TIER = SynchedEntityData.defineId(SecurityDrone.class, EntityDataSerializers.INT);
     /** 今の動き（見た目に使う）。 */
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(SecurityDrone.class, EntityDataSerializers.INT);
@@ -304,9 +303,44 @@ public class SecurityDrone extends Monster {
         return SoundEvents.IRON_GOLEM_DEATH;
     }
 
-    // Keep the original serialized flag while the dock and its complete
-    // rewards (including Android Repair Kits) remain unported.
     private boolean facilitySpawned;
+
+    private static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> FACILITY_LOOT =
+            net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                    io.github.genichimaruo.singulo.fabric.SinguloFabric.id("entities/facility_drone"));
+    private boolean endReported;
+
+    void markFacilitySpawned() { facilitySpawned = true; }
+    public boolean facilitySpawned() { return facilitySpawned; }
+
+    @Override
+    protected net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> getDefaultLootTable() {
+        return facilitySpawned ? FACILITY_LOOT : super.getDefaultLootTable();
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        boolean wasDead = dead;
+        super.die(source);
+        if (!wasDead && dead) reportEnd(source.getEntity() instanceof Player);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        super.remove(reason);
+        if (reason.shouldDestroy()) reportEnd(false);
+    }
+
+    private void reportEnd(boolean playerKill) {
+        if (endReported || !facilitySpawned || !hasRestriction() || !(level() instanceof ServerLevel server)) return;
+        endReported = true;
+        var home = getRestrictCenter();
+        if (!server.isLoaded(home)) {
+            GuardDockOutcomes.get(server).record(home, getUUID(), playerKill);
+        } else if (server.getBlockEntity(home) instanceof GuardDockBlockEntity dock) {
+            dock.recordEnd(getUUID(), playerKill);
+        }
+    }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
