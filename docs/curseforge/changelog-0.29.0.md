@@ -28,3 +28,5 @@
 ### Other changes
 - The Construction Station, Construction Scanner, Blueprint Table and Strange Matter Collector are now made at the Precision Assembler, with the same parts as before. Modpacks that changed their crafting table recipes need to update them.
 - Androids you own are now called androids instead of guards in all five languages, except where they protect someone.
+
+**Add-on compatibility:** Singulo Arsenal 0.4.1 and Applied Singulo 0.2.6 do not load with Singulo 0.29.0. If you use either add-on, stay on Singulo 0.28.0 until a compatible add-on build is available.
