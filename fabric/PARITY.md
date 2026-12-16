@@ -171,3 +171,11 @@ recipe depends on a superconducting coil from the unported cooling tower, so
 the assembler is not yet craftable in survival. Sealed containers, catalyst
 handling, assembly upgrades, automatic recipe transfer, and in-game appearance
 checks are still pending.
+
+### Machine overclock chip
+
+An appended, manual-only upgrade slot equips one original overclock chip without
+moving any existing item slots. The default speed is tripled and energy per
+tick quadrupled. The electrolyzer instead retains its normal total energy cost
+(with whole-FE rounding up). A paid job keeps its timing and power requirement
+until completion, including when the chip is removed during that job.

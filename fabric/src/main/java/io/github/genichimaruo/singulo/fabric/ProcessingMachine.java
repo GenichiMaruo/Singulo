@@ -50,6 +50,7 @@ import team.reborn.energy.api.EnergyStorage;
 
 /** Server-owned processing and default Fabric energy, item and fluid ports. */
 final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandlerFactory<ProcessingMachineMenu.Opening> {
+    static final int OVERCLOCK_SPEED = 3, OVERCLOCK_POWER = 4;
     static final int CAPACITY = 20_000, RECEIVE_RATE = 2_000;
     static final int WATER_CAPACITY_MB = 8_000;
     private static final long WATER_CAPACITY = 8 * FluidConstants.BUCKET;
@@ -87,7 +88,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     private final ProcessTank water, hydrogen, oxygenProduct;
     private final Storage<FluidVariant> fluids;
     private final Port port = new Port();
-    private int stored, received, progress, state = IDLE;
+    private int stored, received, progress, paidDuration, state = IDLE;
+    private long paidUsage = -1;
     private long receiptTick = Long.MIN_VALUE;
     private ResourceLocation recipeId, massMode;
     private double mass;
@@ -141,6 +143,21 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     private long waterAmount() { return water == null ? 0 : water.getAmount(); }
     int outputSlot() { return station.outputSlot(); }
     int progress() { return progress; }
+    private boolean overclocked() { return slots.getItem(station.upgradeSlot()).is(SinguloFabric.OVERCLOCK_CHIP); }
+    private int duration(ProcessingMachineRecipe recipe) {
+        return paidDuration > 0 ? paidDuration : overclocked()
+                ? Math.max(1, (int) Math.round(recipe.time() / (double) OVERCLOCK_SPEED)) : recipe.time();
+    }
+    private long usage(ProcessingMachineRecipe recipe, int duration) {
+        if (paidUsage >= 0) return paidUsage;
+        if (station == ProcessingStation.ELECTROLYZER) {
+            // Do not create an energy-positive loop with the hydrogen fuel cell.
+            long total = (long) recipe.energy() * recipe.time();
+            return total / duration + (total % duration == 0 ? 0 : 1);
+        }
+        return (long) recipe.energy() * (overclocked() ? OVERCLOCK_POWER : 1);
+    }
+    private void resetProgress() { progress = 0; paidDuration = 0; paidUsage = -1; }
     int state() { return state; }
 
     private List<RecipeHolder<ProcessingMachineRecipe>> massRecipes(Index index) {
@@ -164,7 +181,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
                 .filter(id -> massMode == null || id.compareTo(massMode) > 0).findFirst().orElse(null);
         massMode = next;
         dirty = true;
-        progress = 0;
+        resetProgress();
         setChanged();
         return true;
     }
@@ -194,7 +211,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             setChanged();
         }
         if (dirty || lastIndex != index) {
-            if (lastIndex != null && lastIndex != index) progress = 0;
+            if (lastIndex != null && lastIndex != index) resetProgress();
             dirty = false;
             lastIndex = index;
             select(index.recipes().get(station), selectedMass);
@@ -208,11 +225,13 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             return;
         }
         ProcessingMachineRecipe recipe = active.value();
-        if (stored < recipe.energy()) {
+        int duration = duration(recipe);
+        long usage = usage(recipe, duration);
+        if (stored < usage) {
             state = NO_POWER;
             return;
         }
-        if (progress + 1 >= recipe.time() && (recipe.fluidRequired() > 0 || !recipe.fluidResults().isEmpty())) {
+        if (progress + 1 >= duration && (recipe.fluidRequired() > 0 || !recipe.fluidResults().isEmpty())) {
             try (Transaction tx = Transaction.openOuter()) {
                 if (recipe.fluidRequired() > 0 && (water == null || !water.consume(recipe.fluidRequired(), tx))) {
                     dirty = true;
@@ -224,9 +243,11 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             }
         }
         state = RUNNING;
-        stored -= recipe.energy();
+        stored -= (int) usage;
+        paidDuration = duration;
+        paidUsage = usage;
         progress++;
-        if (progress >= recipe.time()) {
+        if (progress >= duration) {
             if (recipe.mass().isPresent()) {
                 mass = Math.max(0, mass - recipe.mass().orElseThrow().amount());
                 massSources.clear();
@@ -244,7 +265,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             if (station.hasItemOutput()) {
                 slots.setItem(outputSlot(), result.copyWithCount(slots.getItem(outputSlot()).getCount() + result.getCount()));
             }
-            progress = 0;
+            resetProgress();
         }
         setChanged();
     }
@@ -273,9 +294,9 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         var next = active == null ? null : active.id();
         if (next == null || !next.equals(recipeId)) {
             if (progress != 0) setChanged();
-            progress = 0;
+            resetProgress();
         } else {
-            progress = Math.clamp(progress, 0, active.value().time() - 1);
+            progress = Math.clamp(progress, 0, duration(active.value()) - 1);
         }
         recipeId = next;
     }
@@ -321,6 +342,10 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             }
         }
         tag.putInt("progress", progress);
+        if (paidDuration > 0) {
+            tag.putInt("paid_duration", paidDuration);
+            tag.putLong("paid_usage", paidUsage);
+        }
         if (recipeId != null) tag.putString("recipe", recipeId.toString());
     }
 
@@ -348,7 +373,9 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             }
         }
         progress = Math.max(0, tag.getInt("progress"));
+        paidDuration = progress > 0 ? Math.max(0, tag.getInt("paid_duration")) : 0;
         recipeId = tag.contains("recipe") ? ResourceLocation.tryParse(tag.getString("recipe")) : null;
+        paidUsage = paidDuration > 0 && tag.contains("paid_usage") ? Math.max(0, tag.getLong("paid_usage")) : -1;
         received = 0;
         receiptTick = Long.MIN_VALUE;
         state = IDLE;
@@ -378,7 +405,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         return new ProcessingMachineMenu(id, playerInventory, worldPosition, station, this, slots, SyncedInts.server(ProcessingMachineMenu.COUNT, i -> switch (i) {
             case ProcessingMachineMenu.ENERGY -> stored;
             case ProcessingMachineMenu.PROGRESS -> progress;
-            case ProcessingMachineMenu.DURATION -> active == null ? 0 : active.value().time();
+            case ProcessingMachineMenu.DURATION -> active == null ? 0 : duration(active.value());
             case ProcessingMachineMenu.STATUS -> state;
             case ProcessingMachineMenu.WATER_MB -> mb(water);
             case ProcessingMachineMenu.HYDROGEN_MB -> mb(hydrogen);
@@ -459,22 +486,26 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         private final ProcessingMachine owner;
         private final int output;
         private final boolean assembly;
+        private final int upgrade;
+        private final boolean hasOutput;
         private final int[] sided;
         Slots(ProcessingStation station, ProcessingMachine owner) {
             super(station.slots());
             this.owner = owner;
             this.output = station.outputSlot();
             this.assembly = station.assembly();
-            this.sided = new int[station.slots()];
+            this.upgrade = station.upgradeSlot();
+            this.hasOutput = station.hasItemOutput();
+            this.sided = new int[upgrade];
             for (int i = 0; i < sided.length; i++) sided[i] = i;
         }
 
         @Override public int[] getSlotsForFace(Direction side) { return sided.clone(); }
-        @Override public boolean canPlaceItem(int slot, ItemStack stack) { return slot >= 0 && slot < output; }
+        @Override public boolean canPlaceItem(int slot, ItemStack stack) { return slot == upgrade ? stack.is(SinguloFabric.OVERCLOCK_CHIP) : slot >= 0 && slot < output; }
         @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction side) {
-            return !assembly && canPlaceItem(slot, stack);
+            return slot != upgrade && !assembly && canPlaceItem(slot, stack);
         }
-        @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return slot == output; }
+        @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return hasOutput && slot == output; }
         @Override public void setChanged() {
             super.setChanged();
             if (owner != null) {

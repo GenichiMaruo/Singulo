@@ -162,8 +162,8 @@ public final class PeltierGameTests implements FabricGameTest {
             try {
                 ProcessingMachineMenu.Opening.STREAM_CODEC.encode(buffer, machine.getScreenOpeningData(null));
                 var client = ProcessingMachineMenu.client(2, player.getInventory(), ProcessingMachineMenu.Opening.STREAM_CODEC.decode(buffer));
-                helper.assertTrue(server.hasWaterTank() && client.hasWaterTank() && server.slots.size() == 37
-                        && client.slots.size() == 37 && client.outputSlot() == 0
+                helper.assertTrue(server.hasWaterTank() && client.hasWaterTank() && server.slots.size() == 38
+                        && client.slots.size() == 38 && client.outputSlot() == 0
                         && !client.getSlot(0).mayPlace(new ItemStack(Items.STONE))
                         && server.value(ProcessingMachineMenu.WATER_MB) == 1_000 && client.waterCapacityMb() == 8_000,
                         "Peltier menu must synchronize water and have only one machine item slot");

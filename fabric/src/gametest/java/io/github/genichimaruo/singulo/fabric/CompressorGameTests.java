@@ -157,14 +157,18 @@ public final class CompressorGameTests implements FabricGameTest {
             helper.assertTrue(opening.pos().equals(pos) && opening.station() == ProcessingStation.COMPRESSOR,
                     "The packet sent the wrong machine or coordinates");
             helper.assertTrue(server.stillValid(player) && server.outputSlot() == 1 && client.outputSlot() == 1
-                    && server.slots.size() == 38 && client.slots.size() == 38
+                    && server.slots.size() == 39 && client.slots.size() == 39
                     && !client.getSlot(1).mayPlace(new ItemStack(Items.CHARCOAL)),
                     "Server and client disagree on the one-input slot layout");
             press.inventory().setItem(1, new ItemStack(Items.GOLD_NUGGET, 2));
             player.getInventory().setItem(9, new ItemStack(Items.CHARCOAL, 3));
-            helper.assertTrue(server.quickMoveStack(player, 2).is(Items.CHARCOAL)
+            helper.assertTrue(server.quickMoveStack(player, 3).is(Items.CHARCOAL)
                     && press.inventory().getItem(0).getCount() == 3 && press.inventory().getItem(1).getCount() == 2,
                     "Shift-click routed input over the existing output");
+            player.getInventory().setItem(9, new ItemStack(SinguloFabric.OVERCLOCK_CHIP, 2));
+            helper.assertTrue(server.quickMoveStack(player, 3).is(SinguloFabric.OVERCLOCK_CHIP)
+                    && press.inventory().getItem(2).getCount() == 1 && player.getInventory().getItem(9).getCount() == 1,
+                    "An upgrade slot must accept exactly one chip");
             helper.assertTrue(server.quickMoveStack(player, 1).is(Items.GOLD_NUGGET)
                     && press.inventory().getItem(1).isEmpty(), "Shift-click cannot take the output");
             helper.succeed();

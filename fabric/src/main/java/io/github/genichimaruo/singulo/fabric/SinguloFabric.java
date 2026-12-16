@@ -82,6 +82,15 @@ public final class SinguloFabric implements ModInitializer {
     static final Item DEGRADED_CONTROL_UNIT = Registry.register(BuiltInRegistries.ITEM, id("degraded_control_unit"),
             new Item(new Item.Properties().stacksTo(1)));
     static final Item CONTROL_UNIT = Registry.register(BuiltInRegistries.ITEM, id("control_unit"), new ControlUnitItem());
+    public static final Item OVERCLOCK_CHIP = Registry.register(BuiltInRegistries.ITEM, id("overclock_chip"),
+            new io.github.genichimaruo.singulo.item.SinguloItem(new Item.Properties(), 2, false) {
+                @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip,
+                        net.minecraft.world.item.TooltipFlag flag) {
+                    super.appendHoverText(stack, context, tooltip, flag);
+                    tooltip.add(Component.translatable("tooltip.singulo.overclock_rates",
+                            ProcessingMachine.OVERCLOCK_SPEED, ProcessingMachine.OVERCLOCK_POWER));
+                }
+            });
     public static final Block PRECISION_ASSEMBLER = registerProcessingMachine(ProcessingStation.PRECISION_ASSEMBLER);
     public static final Block ARCHIVE_TERMINAL = registerProcessingMachine(ProcessingStation.ARCHIVE_TERMINAL);
     public static final Block ELECTROLYZER = registerProcessingMachine(ProcessingStation.ELECTROLYZER);
@@ -181,6 +190,7 @@ public final class SinguloFabric implements ModInitializer {
         io.github.genichimaruo.singulo.ruin.RuinDiscovery.register();
         items.add(FLUID_CANISTER);
         items.add(CONTROL_UNIT);
+        items.add(OVERCLOCK_CHIP);
         items.add(DEGRADED_CONTROL_UNIT);
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_cell"), new BlockItem(SMES_CELL, new Item.Properties())));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_module"), new BlockItem(SMES_MODULE, new Item.Properties())));

@@ -42,6 +42,8 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
         var amount = EnergyText.of(energy) + " / " + EnergyText.of(menu.capacity()) + " FE";
         g.drawString(font, amount, leftPos + 8, topPos + 23, skin.text(), false);
         g.drawString(font, Component.translatable(menu.statusKey()), leftPos + 8, topPos + 36, skin.text(), false);
+        var upgrade = menu.upgradeSlot();
+        Panel.slot(g, skin, leftPos + upgrade.x, topPos + upgrade.y);
         if (menu.isElectrolyzer()) {
             var water = Component.translatable("gui.singulo.generator_slots.water",
                     menu.value(ProcessingMachineMenu.WATER_MB), menu.waterCapacityMb());

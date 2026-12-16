@@ -37,5 +37,6 @@ enum ProcessingStation implements StringRepresentable {
     int outputSlot() { return inputs; }
     boolean hasWaterTank() { return this == PELTIER_COOLER || this == ELECTROLYZER; }
     boolean hasItemOutput() { return this != ELECTROLYZER; }
-    int slots() { return inputs + (hasItemOutput() ? 1 : 0); }
+    int upgradeSlot() { return inputs + (hasItemOutput() ? 1 : 0); }
+    int slots() { return upgradeSlot() + 1; }
 }

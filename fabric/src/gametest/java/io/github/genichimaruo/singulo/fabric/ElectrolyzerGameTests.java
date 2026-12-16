@@ -40,7 +40,7 @@ public final class ElectrolyzerGameTests implements FabricGameTest {
         var kiln = machine(level, kilnPos);
         var input = port(level, pos);
         var kilnInput = port(level, kilnPos);
-        h.assertTrue(electro.inventory().getContainerSize() == 0 && SinguloFabric.OXYGEN.getBucket() == Items.AIR
+        h.assertTrue(electro.inventory().getSlotsForFace(Direction.UP).length == 0 && SinguloFabric.OXYGEN.getBucket() == Items.AIR
                 && SinguloFabric.HYDROGEN.getBucket() == Items.AIR, "Electrolyzer gained item slots or placeable gas");
         try (Transaction tx = Transaction.openOuter()) {
             h.assertTrue(input.insert(WATER, 600 * MB, tx) == 600 * MB
