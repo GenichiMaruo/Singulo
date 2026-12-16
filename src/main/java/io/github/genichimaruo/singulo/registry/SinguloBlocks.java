@@ -6,6 +6,13 @@ import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.block.MixedGlassSlab;
 import io.github.genichimaruo.singulo.cable.CableBlock;
+import io.github.genichimaruo.singulo.camera.CameraBlock;
+import io.github.genichimaruo.singulo.camera.CameraControllerBlock;
+import io.github.genichimaruo.singulo.camera.CameraMonitorBlock;
+import io.github.genichimaruo.singulo.camera.CameraRepeaterBlock;
+import io.github.genichimaruo.singulo.camera.SplitMonitorBlock;
+import io.github.genichimaruo.singulo.camera.SurveillanceServerBlock;
+import io.github.genichimaruo.singulo.camera.VideoCableBlock;
 import io.github.genichimaruo.singulo.generated.GeneratedContent;
 import io.github.genichimaruo.singulo.generated.GeneratedContent.BlockDef;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
@@ -765,6 +772,24 @@ public final class SinguloBlocks {
     public static final DeferredBlock<Block> SOUNDPROOF_PANEL = BLOCKS.register("soundproof_panel",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(1.5F, 6.0F)
                     .requiresCorrectToolForDrops().sound(SoundType.WOOL)));
+    public static final DeferredBlock<CameraBlock> SECURITY_CAMERA = BLOCKS.register("security_camera",
+            () -> new CameraBlock(partProperties().noOcclusion(), false));
+    public static final DeferredBlock<CameraBlock> PANORAMIC_CAMERA = BLOCKS.register("panoramic_camera",
+            () -> new CameraBlock(partProperties().noOcclusion(), true));
+    public static final DeferredBlock<CameraControllerBlock> CAMERA_CONTROLLER = BLOCKS.register("camera_controller",
+            () -> new CameraControllerBlock(partProperties(), false));
+    public static final DeferredBlock<CameraControllerBlock> SKY_PANEL_CONTROLLER = BLOCKS.register("sky_panel_controller",
+            () -> new CameraControllerBlock(partProperties(), true));
+    public static final DeferredBlock<CameraMonitorBlock> CAMERA_MONITOR = BLOCKS.register("camera_monitor",
+            () -> new CameraMonitorBlock(partProperties()));
+    public static final DeferredBlock<SplitMonitorBlock> SPLIT_MONITOR = BLOCKS.register("split_monitor",
+            () -> new SplitMonitorBlock(partProperties()));
+    public static final DeferredBlock<CameraRepeaterBlock> CAMERA_REPEATER = BLOCKS.register("camera_repeater",
+            () -> new CameraRepeaterBlock(partProperties()));
+    public static final DeferredBlock<VideoCableBlock> VIDEO_CABLE = BLOCKS.register("video_cable",
+            () -> new VideoCableBlock(cableProperties(SoundType.COPPER).mapColor(MapColor.COLOR_BLUE)));
+    public static final DeferredBlock<SurveillanceServerBlock> SURVEILLANCE_SERVER = BLOCKS.register("surveillance_server",
+            () -> new SurveillanceServerBlock(partProperties()));
 
     private static BlockBehaviour.Properties rayleigh() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(3.0F, 9.0F).requiresCorrectToolForDrops()

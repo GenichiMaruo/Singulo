@@ -19,7 +19,7 @@ IDS = {
 
 # 枠を足すケーブル・パイプ（全種類）
 CONDUITS = ('copper_wire', 'superconducting_cable', 'topological_wire', 'horizon_bus',
-            'sky_panel_cable',
+            'sky_panel_cable', 'video_cable',
             'fluid_pipe', 'vacuum_jacketed_pipe', 'superfluid_conduit', 'horizon_duct')
 
 

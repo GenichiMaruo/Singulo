@@ -750,6 +750,15 @@ public final class SinguloItems {
         block(SinguloBlocks.ARTIFICIAL_SKY_PANEL, 1);
         block(SinguloBlocks.SKY_PANEL_CABLE, 1);
         block(SinguloBlocks.SOUNDPROOF_PANEL, 1);
+        block(SinguloBlocks.SECURITY_CAMERA, 1);
+        block(SinguloBlocks.CAMERA_CONTROLLER, 1);
+        block(SinguloBlocks.CAMERA_MONITOR, 1);
+        block(SinguloBlocks.PANORAMIC_CAMERA, 1);
+        block(SinguloBlocks.SKY_PANEL_CONTROLLER, 1);
+        block(SinguloBlocks.CAMERA_REPEATER, 1);
+        block(SinguloBlocks.VIDEO_CABLE, 1);
+        block(SinguloBlocks.SURVEILLANCE_SERVER, 1);
+        block(SinguloBlocks.SPLIT_MONITOR, 1);
         TAB_ORDER.add(SECURITY_DRONE_SPAWN_EGG);
         TAB_ORDER.add(BLADE_ANDROID_SPAWN_EGG);
         TAB_ORDER.add(WHIP_ANDROID_SPAWN_EGG);

@@ -20308,8 +20308,8 @@
     "translation": "사용처: 창세로 코어, 원초의 씨앗, 대형 은하 홀로 투영대, 성계 유인 촉매"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 73 more",
-    "translation": "사용처: 설정 카드, 탐험가의 나침반, 홀로그램 투영기, 열전 발전기, 소성로 외 73개"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 82 more",
+    "translation": "사용처: 설정 카드, 탐험가의 나침반, 홀로그램 투영기, 열전 발전기, 소성로 외 82개"
   },
   "uses.singulo.basic_frame": {
     "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 43 more",
@@ -20512,8 +20512,8 @@
     "translation": "사용처: 극저온 냉각탑"
   },
   "uses.singulo.copper_wire": {
-    "source": "Used in: Antenna Mast",
-    "translation": "사용처: 안테나 지주"
+    "source": "Used in: Antenna Mast, Sky Panel Cable, Security Camera, Camera Controller, Camera Repeater and 2 more",
+    "translation": "사용처: 안테나 지주, 인공 하늘 패널 연결 케이블, 감시 카메라, 카메라 제어기, 카메라 중계기 외 2개"
   },
   "uses.singulo.cosmic_frame": {
     "source": "Used in: Suspension Reservoir, Nuclear Pasta Laminate, Suspension Crown, Suspension Strut, Pasta Conductor and 2 more",
@@ -21044,8 +21044,8 @@
     "translation": "사용처: 기본 프레임, 강판, 압축기, 이전 렌치, 온전한 폐허 기둥 외 1개"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 134 more",
-    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 134개"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 140 more",
+    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 140개"
   },
   "uses.singulo.superconducting_cable": {
     "source": "Used in: Inertial Control Gauntlet",
@@ -21168,8 +21168,8 @@
     "translation": "사용처: 사방별 흰색 유리 패널, 흰색 유리 패널 계단, 흰색 유리 패널 반 블록, 흰색 유리 패널 담장"
   },
   "uses.singulo.white_panel": {
-    "source": "Used in: Glowing White Panel, White Sliding Door, Low-Gravity Panel, Zero-Gravity Block, White Panel Stairs and 3 more",
-    "translation": "사용처: 발광 흰색 패널, 흰색 슬라이딩 도어, 저중력 패널, 무중력 블록, 흰색 패널 계단 외 3개"
+    "source": "Used in: Glowing White Panel, White Sliding Door, Low-Gravity Panel, Zero-Gravity Block, White Panel Stairs and 5 more",
+    "translation": "사용처: 발광 흰색 패널, 흰색 슬라이딩 도어, 저중력 패널, 무중력 블록, 흰색 패널 계단 외 5개"
   },
   "uses.singulo.wormhole_generator_coil": {
     "source": "Used in: Wormhole Generator",
@@ -21403,6 +21403,362 @@
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "제작: 제작대(1단계)"
   },
+  "gui.singulo.camera.offset": {
+    "source": "Offset",
+    "translation": "상대 좌표"
+  },
+  "gui.singulo.camera.empty": {
+    "source": "No cameras",
+    "translation": "카메라 없음"
+  },
+  "gui.singulo.camera.offline": {
+    "source": "No signal",
+    "translation": "신호 없음"
+  },
+  "gui.singulo.camera.range": {
+    "source": "Place a security camera within %s m",
+    "translation": "%s m 이내에 감시 카메라를 설치하세요"
+  },
+  "gui.singulo.camera.panoramic_range": {
+    "source": "Place a panoramic camera within %s m",
+    "translation": "%s m 이내에 파노라마 카메라를 설치하세요"
+  },
+  "gui.singulo.camera.direction": {
+    "source": "Camera direction",
+    "translation": "카메라 방향"
+  },
+  "gui.singulo.camera.projection": {
+    "source": "Projection",
+    "translation": "투사 각도"
+  },
+  "gui.singulo.camera.quality.0": {
+    "source": "Standard 512×256",
+    "translation": "표준 512×256"
+  },
+  "gui.singulo.camera.quality.1": {
+    "source": "High 1024×512",
+    "translation": "고화질 1024×512"
+  },
+  "gui.singulo.camera.quality.2": {
+    "source": "Ultra 2048×1024",
+    "translation": "최고 화질 2048×1024"
+  },
+  "gui.singulo.camera.quality.tip": {
+    "source": "Click to cycle panel quality. Higher settings increase rendering load. The preview always uses Standard quality.",
+    "translation": "클릭하여 패널 화질을 바꿉니다. 화질이 높을수록 렌더링 부하가 커집니다. 미리 보기는 항상 표준 화질입니다."
+  },
+  "gui.singulo.camera.direction.tip": {
+    "source": "Place the controller next to a monitor. Turning the camera changes the view on every monitor using it.",
+    "translation": "제어기를 모니터 옆에 놓으세요. 카메라를 돌리면 해당 카메라를 사용하는 모든 모니터의 화면이 바뀝니다."
+  },
+  "gui.singulo.camera.projection.tip": {
+    "source": "Place the controller next to an artificial sky panel or its cable. Rotation affects only the connected panels. Areas outside the field of view appear black.",
+    "translation": "제어기를 인공 하늘 패널이나 연결 케이블 옆에 놓으세요. 이 제어기에 연결된 패널의 투사 각도만 바뀝니다. 시야 밖은 검게 표시됩니다."
+  },
+  "gui.singulo.camera.yaw": {
+    "source": "Yaw",
+    "translation": "좌우"
+  },
+  "gui.singulo.camera.pitch": {
+    "source": "Pitch",
+    "translation": "상하"
+  },
+  "gui.singulo.camera.roll": {
+    "source": "Roll",
+    "translation": "회전"
+  },
+  "gui.singulo.camera.adjust": {
+    "source": "Scroll to adjust by 1°",
+    "translation": "마우스 휠로 1°씩 조정"
+  },
+  "gui.singulo.camera.reset": {
+    "source": "Reset",
+    "translation": "각도 초기화"
+  },
+  "gui.singulo.camera.unlink": {
+    "source": "Unlink",
+    "translation": "연결 해제"
+  },
+  "gui.singulo.camera.apply": {
+    "source": "Apply",
+    "translation": "적용"
+  },
+  "block.singulo.security_camera": {
+    "source": "Security Camera",
+    "translation": "감시 카메라"
+  },
+  "desc.singulo.security_camera": {
+    "source": "Mount on a wall, ceiling or floor. The owner can right-click to set the name, range and viewing and control permissions. Turning the camera up to 90° in any direction from a controller changes the view on all linked monitors.",
+    "translation": "벽이나 천장, 바닥에 설치하세요. 설치한 사람은 우클릭해 이름, 송신 거리, 시청 권한과 조작 권한을 설정할 수 있습니다. 제어기로 위아래와 좌우로 각각 90°까지 돌리면 연결된 모든 모니터의 화면이 함께 바뀝니다."
+  },
+  "summary.singulo.security_camera": {
+    "source": "Mount on a wall, ceiling or floor and aim from a Camera Controller.",
+    "translation": "벽이나 천장, 바닥에 설치하고 카메라 제어기로 방향을 바꿀 수 있습니다."
+  },
+  "howto.singulo.security_camera": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "block.singulo.camera_controller": {
+    "source": "Camera Controller",
+    "translation": "카메라 제어기"
+  },
+  "desc.singulo.camera_controller": {
+    "source": "Place next to a Camera Monitor and right-click with an empty hand. Select an available camera, aim it and press Apply. The owner can select Access to set permissions.",
+    "translation": "감시 모니터 옆에 놓고 빈손으로 우클릭하세요. 수신할 수 있는 카메라를 선택하고 방향을 조정한 뒤 적용을 누르세요. 설치한 사람은 조작 화면에서 권한을 설정할 수 있습니다."
+  },
+  "summary.singulo.camera_controller": {
+    "source": "Select and aim a Security Camera for the adjacent monitor.",
+    "translation": "옆 모니터에 연결할 감시 카메라를 선택하고 방향을 조정합니다."
+  },
+  "howto.singulo.camera_controller": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "block.singulo.camera_monitor": {
+    "source": "Camera Monitor",
+    "translation": "감시 모니터"
+  },
+  "desc.singulo.camera_monitor": {
+    "source": "Line up monitors facing the same way on a flat surface to form one large screen. Extend the screen along its edges, or sneak while placing to face the clicked side.",
+    "translation": "같은 평면에 같은 방향으로 나란히 놓으면 하나의 큰 화면이 됩니다. 가장자리에 이어 붙이면 방향이 유지됩니다. 웅크리고 설치하면 클릭한 면을 향합니다."
+  },
+  "summary.singulo.camera_monitor": {
+    "source": "Combine monitors into a larger screen for a Security Camera.",
+    "translation": "여러 대를 나란히 놓아 감시 카메라 영상을 큰 화면으로 봅니다."
+  },
+  "howto.singulo.camera_monitor": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "block.singulo.panoramic_camera": {
+    "source": "Panoramic Camera",
+    "translation": "파노라마 카메라"
+  },
+  "desc.singulo.panoramic_camera": {
+    "source": "Mount on a wall, ceiling or floor to capture a view of about 220° facing away from the mounting surface. Areas outside the view appear black on Artificial Sky Panels. The owner can right-click to set the name, range and permissions.",
+    "translation": "벽이나 천장, 바닥에 설치하면 부착한 면의 바깥쪽으로 약 220° 범위를 촬영합니다. 인공 하늘 패널에는 시야 밖이 검게 표시됩니다. 설치한 사람은 우클릭해 이름, 송신 거리와 권한을 설정할 수 있습니다."
+  },
+  "summary.singulo.panoramic_camera": {
+    "source": "Captures a 220° view for Artificial Sky Panels.",
+    "translation": "인공 하늘 패널에 표시할 약 220° 범위의 영상을 촬영합니다."
+  },
+  "howto.singulo.panoramic_camera": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "block.singulo.sky_panel_controller": {
+    "source": "Sky Panel Controller",
+    "translation": "하늘 패널 제어기"
+  },
+  "desc.singulo.sky_panel_controller": {
+    "source": "Place next to an Artificial Sky Panel or Sky Panel Cable and right-click with an empty hand. Choose an available Panoramic Camera and adjust yaw, pitch and roll. The owner can select Access to set permissions.",
+    "translation": "인공 하늘 패널이나 연결 케이블 옆에 놓고 빈손으로 우클릭하세요. 수신할 수 있는 파노라마 카메라를 선택하고 좌우, 상하, 회전 각도를 조정하세요. 설치한 사람은 조작 화면에서 권한을 설정할 수 있습니다."
+  },
+  "summary.singulo.sky_panel_controller": {
+    "source": "Adjust the angle of a panoramic view on Artificial Sky Panels.",
+    "translation": "인공 하늘 패널에 파노라마 카메라 영상을 투사하는 각도를 조정합니다."
+  },
+  "howto.singulo.sky_panel_controller": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "uses.singulo.camera_monitor": {
+    "source": "Used in: Camera Controller, Split Monitor, Portable Monitor",
+    "translation": "사용처: 카메라 제어기, 분할 감시 모니터, 휴대용 감시 단말기"
+  },
+  "uses.singulo.camera_controller": {
+    "source": "Used in: Sky Panel Controller, Surveillance Server",
+    "translation": "사용처: 하늘 패널 제어기, 감시 서버"
+  },
+  "uses.singulo.sky_panel_cable": {
+    "source": "Used in: Sky Panel Controller",
+    "translation": "사용처: 하늘 패널 제어기"
+  },
+  "block.singulo.camera_repeater": {
+    "source": "Camera Repeater",
+    "translation": "카메라 중계기"
+  },
+  "block.singulo.video_cable": {
+    "source": "Video Cable",
+    "translation": "영상 케이블"
+  },
+  "block.singulo.surveillance_server": {
+    "source": "Surveillance Server",
+    "translation": "감시 서버"
+  },
+  "block.singulo.split_monitor": {
+    "source": "Split Monitor",
+    "translation": "분할 감시 모니터"
+  },
+  "desc.singulo.camera_repeater": {
+    "source": "Place between a camera and a receiver to extend wireless range. Also relays video between a Video Cable and a wireless link.",
+    "translation": "카메라와 수신기 사이에 놓으면 무선 범위가 늘어납니다. 영상 케이블과 무선 사이에서도 영상을 중계할 수 있습니다."
+  },
+  "summary.singulo.camera_repeater": {
+    "source": "Extends the wireless range of cameras.",
+    "translation": "카메라의 무선 송신 범위를 늘립니다."
+  },
+  "desc.singulo.video_cable": {
+    "source": "Connect a camera to a controller to carry video over a wire. Add a Camera Repeater to receive the feed wirelessly from that point.",
+    "translation": "카메라와 제어기를 연결해 유선으로 영상을 보냅니다. 중간에 카메라 중계기를 연결하면 그곳에서 무선으로도 영상을 받을 수 있습니다."
+  },
+  "summary.singulo.video_cable": {
+    "source": "Carries camera feeds over a wired connection.",
+    "translation": "케이블로 카메라 영상을 전송합니다."
+  },
+  "desc.singulo.surveillance_server": {
+    "source": "Right-click to change viewing and control permissions for multiple cameras you own. Import a list of players from a Shield Permit.",
+    "translation": "우클릭해 직접 설치한 카메라 여러 대의 시청 권한과 조작 권한을 한 번에 변경하세요. 보호막 허가증에 등록된 플레이어 목록을 가져올 수 있습니다."
+  },
+  "summary.singulo.surveillance_server": {
+    "source": "Sets access permissions for multiple cameras.",
+    "translation": "카메라 여러 대의 권한을 한 번에 설정합니다."
+  },
+  "desc.singulo.split_monitor": {
+    "source": "Right-click to switch between four and nine views and select a camera for each. The owner can select Access to set permissions.",
+    "translation": "우클릭해 4분할과 9분할을 전환하고 각 화면에 표시할 카메라를 선택하세요. 설치한 사람은 조작 화면에서 권한을 설정할 수 있습니다."
+  },
+  "summary.singulo.split_monitor": {
+    "source": "Displays four or nine camera feeds at once.",
+    "translation": "카메라 4대 또는 9대의 영상을 동시에 표시합니다."
+  },
+  "uses.singulo.video_cable": {
+    "source": "Used in: Surveillance Server, Split Monitor",
+    "translation": "사용처: 감시 서버, 분할 감시 모니터"
+  },
+  "howto.singulo.camera_repeater": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.video_cable": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.surveillance_server": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.split_monitor": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "gui.singulo.monitor.choose": {
+    "source": "Select camera",
+    "translation": "카메라 선택"
+  },
+  "gui.singulo.monitor.assign": {
+    "source": "Select a tile to change its camera",
+    "translation": "카메라를 바꿀 화면을 선택하세요"
+  },
+  "gui.singulo.monitor.grid": {
+    "source": "Switch between four and nine tiles. Returning to four keeps the five hidden connections.",
+    "translation": "4분할과 9분할을 전환합니다. 4분할로 돌아가도 나머지 다섯 칸의 연결은 유지됩니다."
+  },
+  "gui.singulo.monitor.rejected": {
+    "source": "Could not update the monitor. Check permissions and signal range.",
+    "translation": "연결을 변경할 수 없습니다. 권한과 통신 범위를 확인하세요."
+  },
+  "gui.singulo.camera.name": {
+    "source": "Name",
+    "translation": "이름"
+  },
+  "gui.singulo.camera.sources": {
+    "source": "Cameras",
+    "translation": "카메라"
+  },
+  "gui.singulo.camera.owner": {
+    "source": "Owner  %s",
+    "translation": "소유자  %s"
+  },
+  "gui.singulo.camera.owner_only": {
+    "source": "Only the owner can change access",
+    "translation": "소유자만 설정을 변경할 수 있습니다"
+  },
+  "gui.singulo.camera.denied": {
+    "source": "You cannot use this controller",
+    "translation": "이 제어반을 조작할 권한이 없습니다"
+  },
+  "gui.singulo.camera.unclaimed": {
+    "source": "Apply to become the owner",
+    "translation": "적용하면 소유자가 됩니다"
+  },
+  "gui.singulo.camera.transmit": {
+    "source": "Range",
+    "translation": "송신 거리"
+  },
+  "gui.singulo.camera.cap": {
+    "source": "Server wireless limit is %s m",
+    "translation": "서버 무선 한도는 %s m입니다"
+  },
+  "gui.singulo.camera.viewing": {
+    "source": "Viewing",
+    "translation": "보기 권한"
+  },
+  "gui.singulo.camera.operating": {
+    "source": "Control",
+    "translation": "조작 권한"
+  },
+  "gui.singulo.camera.access.public": {
+    "source": "Public",
+    "translation": "공개"
+  },
+  "gui.singulo.camera.access.private": {
+    "source": "Owner only",
+    "translation": "소유자만"
+  },
+  "gui.singulo.camera.access.team": {
+    "source": "Team only",
+    "translation": "팀 전용"
+  },
+  "gui.singulo.camera.access.permit": {
+    "source": "Permit list",
+    "translation": "허가증 명단"
+  },
+  "gui.singulo.camera.permit": {
+    "source": "Permit",
+    "translation": "허가증"
+  },
+  "gui.singulo.camera.permit.keep": {
+    "source": "Saved  %s",
+    "translation": "저장됨  %s명"
+  },
+  "gui.singulo.camera.permit.read": {
+    "source": "%s selected",
+    "translation": "%s명 선택됨"
+  },
+  "gui.singulo.camera.permit.clear": {
+    "source": "Clear list",
+    "translation": "명단 지우기"
+  },
+  "gui.singulo.camera.permit.tip": {
+    "source": "Choose a permit from your inventory and set viewing or control to Permit list. You keep the permit.",
+    "translation": "소지품에서 허가증을 선택하고 열람 또는 조작 권한을 허가증 명단으로 설정하세요. 허가증은 소모되지 않습니다."
+  },
+  "gui.singulo.camera.targets": {
+    "source": "Batch  %s / 64",
+    "translation": "일괄 설정  %s / 64"
+  },
+  "gui.singulo.camera.batch.tip": {
+    "source": "Apply the range, permissions and member list to your selected cameras. Their names stay unchanged.",
+    "translation": "선택한 내 카메라의 거리, 권한 및 명단을 덮어씁니다. 이름은 유지됩니다."
+  },
+  "gui.singulo.camera.all": {
+    "source": "Select all",
+    "translation": "모두 선택"
+  },
+  "gui.singulo.camera.none": {
+    "source": "Select none",
+    "translation": "선택 해제"
+  },
+  "gui.singulo.camera.rejected": {
+    "source": "Check permissions, signal range and permit",
+    "translation": "권한, 신호 범위 및 허가증을 확인하세요"
+  },
+  "gui.singulo.camera.saved": {
+    "source": "Saved settings for %s devices",
+    "translation": "장치 %s대 설정을 저장했습니다"
+  },
   "item.singulo.shield_permit.copied": {
     "source": "Saved %s members to both permits",
     "translation": "두 허가증에 %s명의 명단을 저장했습니다"
@@ -21410,6 +21766,10 @@
   "item.singulo.shield_permit.copy_hint": {
     "source": "Choose a blank permit in the editor to copy the list",
     "translation": "편집 화면에서 빈 허가증에 명단 복사 가능"
+  },
+  "gui.singulo.camera.permissions": {
+    "source": "Access",
+    "translation": "권한 설정"
   },
   "item.singulo.shield_permit.saved": {
     "source": "Saved %s members",

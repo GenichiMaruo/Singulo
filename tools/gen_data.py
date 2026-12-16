@@ -70,7 +70,7 @@ ITEMLESS_BLOCKS = {'strangelet', 'raid_hologram', 'construction_scaffold'}
 # アイテムはあるがクリエイティブタブに出さないもの（不安定なワームホールの口は取り出すとすぐ消え、対でないと使えない）
 TAB_EXCLUDED = {'unstable_wormhole_mouth'}
 CABLES = {'copper_wire': (200, 120, 70), 'superconducting_cable': (120, 200, 240), 'topological_wire': (190, 170, 255),
-          'horizon_bus': (20, 20, 26), 'sky_panel_cable': (83, 221, 255)}
+          'horizon_bus': (20, 20, 26), 'sky_panel_cable': (83, 221, 255), 'video_cable': (255, 176, 64)}
 # 液体パイプ（4段階）: 絵とモデルは tools/logistics_content.py が書く（電線と見分けられる、継ぎ手のつばと窓のある管）
 from logistics_content import PIPES, CAPSULES, CUSTOM  # noqa: E402
 from food_content import CUSTOM_BLOCKS as _FOOD_CUSTOM  # noqa: E402
@@ -2080,6 +2080,8 @@ def models():
     control_panels.models(write_json, ASSETS)
     import lab_blocks
     lab_blocks.models(write_json, ASSETS)
+    import camera_art
+    camera_art.models(write_json, ASSETS)
     import genesis_assets
     genesis_assets.models(write_json, ASSETS)
     import jet_forge_assets
@@ -2580,6 +2582,8 @@ def art_textures():
     control_panels.textures(tb, art16.save)
     import lab_blocks
     lab_blocks.textures(tb, art16.save)
+    import camera_art
+    camera_art.textures(tb, art16.save)
     import genesis_assets
     import jet_forge_assets
     genesis_assets.textures(tb, ti, art16.save)
@@ -4497,6 +4501,8 @@ TAB_GROUPS = [
         'lab_glass', 'pressure_hull', 'pressure_glass', 'welded_hatch', 'bulkhead',
         'lab_door', 'facility_light', 'emergency_light', 'room_light',
         'lab_rayleigh_panel', 'rayleigh_panel', 'artificial_sky_panel', 'sky_panel_cable', 'soundproof_panel',
+        'security_camera', 'camera_controller', 'camera_monitor', 'panoramic_camera', 'sky_panel_controller',
+        'camera_repeater', 'video_cable', 'surveillance_server', 'split_monitor',
         'power_conduit', 'lab_reactor_core',
         'lab_reactor_console', 'server_rack', 'lab_terminal', 'android_capsule',
         'desk_monitor', 'status_lamp', 'holo_sign', 'paper_stack', 'trash_bin',

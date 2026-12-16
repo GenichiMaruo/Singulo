@@ -1,0 +1,331 @@
+package io.github.genichimaruo.singulo.client;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.camera.CameraBlockEntity;
+import io.github.genichimaruo.singulo.camera.CameraControllerBlockEntity;
+import io.github.genichimaruo.singulo.camera.CameraPreviewPayload;
+import io.github.genichimaruo.singulo.camera.CameraNetwork;
+import io.github.genichimaruo.singulo.camera.SplitMonitorBlockEntity;
+import java.util.BitSet;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.Set;
+import javax.annotation.Nullable;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import org.lwjgl.opengl.GL13;
+
+/** 表示中のカメラだけを次のフレームの冒頭で更新する。画面の描画中には撮影しない。 */
+public final class CameraFeeds {
+    static final int WIDTH = 320, HEIGHT = 180;
+    static final float ASPECT = (float) WIDTH / HEIGHT;
+    // RenderType がテクスチャ名を記憶するため、撤去や再訪のたびに新しい名前を増やさない。
+    private static final int MAX_VIEWS = 12;
+    private static final BitSet SLOTS = new BitSet();
+    private static final Map<Key, Feed> FEEDS = new HashMap<>();
+    // 同じ座標に置き直したカメラには、撤去前の地形や描画対象を引き継がない。
+    private static final Map<CameraBlockEntity, CameraTerrain> TERRAIN = new IdentityHashMap<>();
+    // 通常カメラと全天球の各解像度で描画先を共有する。
+    private static final CameraCapture[] CAPTURES = new CameraCapture[2 + CameraControllerBlockEntity.MAX_QUALITY];
+    private static final long[] LAST_CAPTURE = new long[CAPTURES.length];
+    private static ClientLevel world;
+    private static ResourceLocation black, locked;
+    private static int frame;
+
+    static int frame() { return frame; }
+
+    private record Key(BlockPos camera, boolean panoramic, @Nullable BlockPos projection, boolean preview) {}
+    private enum Use { DISPLAY, PREVIEW, RELAY }
+
+    private static final class Feed {
+        final Key key;
+        final CameraBlockEntity source;
+        final int slot, quality;
+        final DynamicTexture texture;
+        final ResourceLocation image;
+        int yaw, pitch, roll, requested = frame - 1, direct = frame - 2;
+        Set<BlockPos> monitors = Set.of();
+        Direction face;
+        CameraProjection map;
+        long updated, retryAfter;
+        boolean ready, angleChanged;
+
+        Feed(Key key, CameraBlockEntity source, int slot, int quality) {
+            this.key = key;
+            this.source = source;
+            this.slot = slot;
+            this.quality = quality;
+            int size = CameraProjection.SIZE << quality;
+            texture = key.panoramic ? new DynamicTexture(2 * size, size, false)
+                    : new DynamicTexture(WIDTH, HEIGHT, false);
+            image = Singulo.id("dynamic/camera_" + slot);
+            Minecraft.getInstance().getTextureManager().register(image, texture);
+            SLOTS.set(slot);
+        }
+
+        boolean due(long now) {
+            return now >= retryAfter && (angleChanged || now - updated >= (key.panoramic ? 250 : 125));
+        }
+
+        int captureIndex() { return key.panoramic ? 1 + quality : 0; }
+
+        private CameraProjection projection() {
+            if (map == null) map = new CameraProjection(face, yaw, pitch, roll, key.preview || key.projection == null,
+                    CameraProjection.SIZE << quality);
+            return map;
+        }
+
+        void capture(long now, float partial) {
+            var terrain = TERRAIN.computeIfAbsent(source, camera -> new CameraTerrain());
+            terrain.update(world, key.camera, now);
+            int index = captureIndex();
+            int size = CameraProjection.SIZE << quality;
+            if (CAPTURES[index] == null) CAPTURES[index] = new CameraCapture(key.panoramic, size);
+            LAST_CAPTURE[index] = now;
+            var capture = CAPTURES[index];
+            monitors = capture.capture(source, terrain, yaw, pitch, key.panoramic ? projection() : null, texture, partial);
+            ready = true;
+            if (!key.panoramic || quality != 0) return;
+            // 制御盤の小窓と標準画質のパネルが同時に更新される場合、撮影は1回で足りる。
+            for (Feed other : FEEDS.values()) {
+                if (other.source != source || other.key.preview == key.preview || other.quality != quality
+                        || other.face != face || other.requested != requested || !other.due(now)) continue;
+                if (capture.projectAgain(other.projection(), other.texture)) {
+                    other.monitors = monitors;
+                    other.updated = now;
+                    other.angleChanged = false;
+                    other.ready = true;
+                }
+                break;
+            }
+        }
+    }
+
+    static ResourceLocation black() {
+        if (black == null) {
+            var pixel = new NativeImage(1, 1, false);
+            pixel.setPixelRGBA(0, 0, 0xFF000000);
+            black = Minecraft.getInstance().getTextureManager().register("singulo_no_signal", new DynamicTexture(pixel));
+        }
+        return black;
+    }
+
+    static ResourceLocation locked() {
+        if (locked == null) {
+            var image = new NativeImage(32, 18, false);
+            image.fillRect(0, 0, 32, 18, 0xFF000000);
+            image.fillRect(14, 5, 4, 4, 0xFFD4C5AB);
+            image.fillRect(15, 6, 2, 3, 0xFF000000);
+            image.fillRect(13, 8, 6, 5, 0xFFD4C5AB);
+            image.fillRect(15, 9, 2, 2, 0xFF000000);
+            locked = Minecraft.getInstance().getTextureManager().register("singulo_screen_locked", new DynamicTexture(image));
+        }
+        return locked;
+    }
+
+    @Nullable
+    private static CameraBlockEntity camera(@Nullable BlockPos pos) {
+        ClientLevel level = Minecraft.getInstance().level;
+        return level != null && pos != null && level.isLoaded(pos)
+                && level.getBlockEntity(pos) instanceof CameraBlockEntity be && !be.isRemoved() ? be : null;
+    }
+
+    static ResourceLocation image(CameraControllerBlockEntity control) {
+        return image(control, Use.DISPLAY);
+    }
+
+    /** 撮影中のモニターは前回の完成画像を読むだけ。撮影先のテクスチャは5面の描画終了後に更新される。 */
+    static ResourceLocation snapshot(CameraControllerBlockEntity control) {
+        var draft = CameraControlScreen.projection(control);
+        var source = source(control, draft);
+        if (source == null || source.panoramic()) return black();
+        if (!control.canView(Minecraft.getInstance().player)) return locked();
+        return snapshot(source);
+    }
+
+    private static ResourceLocation snapshot(CameraBlockEntity source) {
+        if (!source.canView(Minecraft.getInstance().player)) return locked();
+        Feed feed = FEEDS.get(new Key(source.getBlockPos(), source.panoramic(), null, false));
+        return feed != null && feed.source == source && feed.ready ? feed.image : black();
+    }
+
+    static ResourceLocation remote(BlockPos receiver, BlockPos target) {
+        return remote(receiver, target, Use.DISPLAY);
+    }
+
+    static ResourceLocation remoteSnapshot(BlockPos receiver, BlockPos target) {
+        var source = camera(target);
+        return source != null && CameraNetwork.inRange(source.getLevel(), receiver, source) ? snapshot(source) : black();
+    }
+
+    private static ResourceLocation remote(BlockPos receiver, BlockPos target, Use use) {
+        var source = camera(target);
+        if (source == null || !CameraNetwork.inRange(source.getLevel(), receiver, source)) return black();
+        var steering = CameraControlScreen.steering(source);
+        return request(source, null, use, steering == null ? source.yaw() : steering.yaw(),
+                steering == null ? source.pitch() : steering.pitch(), 0, 0);
+    }
+
+    @Nullable
+    private static CameraBlockEntity source(CameraControllerBlockEntity control, @Nullable CameraPreviewPayload draft) {
+        var source = camera(draft == null ? control.cameraPos() : draft.camera());
+        return source != null && source.panoramic() == control.panoramic()
+                && CameraNetwork.inRange(source.getLevel(), control.getBlockPos(), source) ? source : null;
+    }
+
+    private static ResourceLocation image(CameraControllerBlockEntity control, Use use) {
+        if (!control.canView(Minecraft.getInstance().player)) return locked();
+        var draft = CameraControlScreen.projection(control);
+        CameraBlockEntity source = source(control, draft);
+        if (source == null) return black();
+        if (source.panoramic()) {
+            return request(source, control.getBlockPos(), use, draft == null ? control.yaw() : draft.yaw(),
+                    draft == null ? control.pitch() : draft.pitch(), draft == null ? control.roll() : draft.roll(), control.quality());
+        }
+        var steering = CameraControlScreen.steering(source);
+        return request(source, null, use, steering == null ? source.yaw() : steering.yaw(),
+                steering == null ? source.pitch() : steering.pitch(), 0, 0);
+    }
+
+    public static void preview(GuiGraphics g, BlockPos pos, int x, int y, int width, int height, int yaw, int pitch, int roll) {
+        CameraBlockEntity source = camera(pos);
+        // 監視カメラの小窓とモニターは同じ向きなら同じ撮影結果を使える。
+        boolean share = source != null && !source.panoramic()
+                && (CameraControlScreen.steering(source) != null || source.yaw() == yaw && source.pitch() == pitch)
+                && FEEDS.containsKey(new Key(pos, false, null, false));
+        ResourceLocation id = source == null ? black() : request(source, null, share ? Use.DISPLAY : Use.PREVIEW, yaw, pitch, roll, 0);
+        g.blit(id, x, y, width, height, 0F, 0F, width, height, width, height);
+    }
+
+    private static ResourceLocation request(CameraBlockEntity camera, BlockPos control, Use use, int yaw, int pitch, int roll, int quality) {
+        if (!camera.canView(Minecraft.getInstance().player)) return locked();
+        boolean preview = use == Use.PREVIEW;
+        Key key = new Key(camera.getBlockPos(), camera.panoramic(), control, preview);
+        Feed feed = FEEDS.get(key);
+        if (feed == null || feed.quality != quality || feed.source != camera) {
+            // 制御盤のプレビュー用に枠を別に取る。
+            int slot = feed == null ? SLOTS.nextClearBit(preview ? MAX_VIEWS : 0) : feed.slot;
+            if (!preview && slot >= MAX_VIEWS) {
+                // 直前まで表示した画面を追い出すと、上限付近で毎フレーム表示が入れ替わる。
+                Feed oldest = null;
+                for (Feed cached : FEEDS.values()) {
+                    // 映り込みだけの映像より、プレイヤーが直接見ている画面を優先する。
+                    if (!cached.key.preview && (frame - cached.requested > 1 || use == Use.DISPLAY && frame - cached.direct > 1)
+                            && (oldest == null || cached.requested < oldest.requested)) oldest = cached;
+                }
+                if (oldest == null) return black();
+                FEEDS.remove(oldest.key);
+                slot = oldest.slot;
+            }
+            // 同じスロットの古いテクスチャは TextureManager.register が解放する。
+            feed = new Feed(key, camera, slot, quality);
+            FEEDS.put(key, feed);
+        }
+        if (feed.face != camera.facing() || feed.yaw != yaw || feed.pitch != pitch || feed.roll != roll) {
+            feed.face = camera.facing();
+            feed.yaw = yaw;
+            feed.pitch = pitch;
+            feed.roll = roll;
+            feed.map = null;
+            feed.angleChanged = true;
+        }
+        if (use != Use.RELAY) feed.direct = frame;
+        if (feed.requested != frame) {
+            // 直接の表示要求を起点に、直近の撮影で見えたモニターをたどる。
+            // 先に訪問済みにするので、自分自身や互いの画面を映しても1フレームに1度で止まる。
+            feed.requested = frame;
+            for (BlockPos pos : feed.monitors) {
+                if (world == null || !world.isLoaded(pos)) continue;
+                var display = world.getBlockEntity(pos);
+                if (display instanceof CameraControllerBlockEntity controller && !controller.panoramic()) {
+                    image(controller, Use.RELAY);
+                } else if (display instanceof SplitMonitorBlockEntity split && split.canView(Minecraft.getInstance().player)) {
+                    for (int slot = 0; slot < split.grid() * split.grid(); slot++) {
+                        BlockPos target = split.source(slot);
+                        if (target != null) remote(pos, target, Use.RELAY);
+                    }
+                }
+            }
+        }
+        return feed.ready ? feed.image : black();
+    }
+
+    private static void releaseCapture(int index) {
+        CameraCapture capture = CAPTURES[index];
+        if (capture == null) return;
+        CAPTURES[index] = null;
+        // destroyBuffers は読み書き両方の描画先を 0 にする。本画面の描画先を復元する。
+        try (var bindings = new FramebufferBindings()) {
+            capture.close();
+        }
+    }
+
+    static void beforeFrame(RenderFrameEvent.Pre event) {
+        ArtificialSkyPanelRenderer.resetView();
+        Minecraft mc = Minecraft.getInstance();
+        long now = Util.getMillis();
+        boolean changed = world != mc.level;
+        if (changed) {
+            CameraDisplays.clear();
+            world = mc.level;
+        }
+        FEEDS.values().removeIf(feed -> {
+            // 視線を戻した瞬間から前回の映像を使えるようにする。見えていない間は撮影しない。
+            if (!changed && feed.source.canView(mc.player) && (!feed.key.preview || feed.requested == frame)) {
+                if (frame - feed.requested > 4) feed.map = null;
+                var terrain = TERRAIN.get(feed.source);
+                if (terrain != null) terrain.referencedFrame = frame;
+                return false;
+            }
+            mc.getTextureManager().release(feed.image);
+            SLOTS.clear(feed.slot);
+            return true;
+        });
+        // 同じ撮影元の表示枠がすべてなくなったら、2.5秒の待機をせずに地形のGPUメモリを返す。
+        TERRAIN.values().removeIf(terrain -> {
+            if (terrain.referencedFrame == frame && now - terrain.lastUse <= 2500) return false;
+            terrain.close();
+            return true;
+        });
+        // 画質を下げた後に、使わなくなった高解像度の撮影バッファだけが残らないようにする。
+        for (int i = 0; i < CAPTURES.length; i++) {
+            if (CAPTURES[i] == null || !changed && !FEEDS.isEmpty() && now - LAST_CAPTURE[i] <= 2500) continue;
+            releaseCapture(i);
+        }
+        // 連結枚数に関係なく1フレームにつき最大1台。古い映像から順番に更新する。
+        Feed next = null;
+        for (Feed feed : FEEDS.values()) {
+            if (feed.requested != frame || !feed.due(now)) continue;
+            if (next == null || feed.updated < next.updated) next = feed;
+        }
+        frame++;
+        if (next == null || world == null || mc.player == null || mc.getOverlay() != null) return;
+        CameraBlockEntity source = camera(next.key.camera);
+        if (source != next.source || source.facing() != next.face) return;
+        next.updated = now;
+        next.angleChanged = false;
+        try (var state = new WeaponTransparency.LensLayerState(3)) {
+            RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+            next.capture(now, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        } catch (RuntimeException ex) {
+            // 失敗した描画の書きかけの頂点を別のカメラで使わない。操作中も再試行の間隔を守る。
+            releaseCapture(next.captureIndex());
+            var terrain = TERRAIN.remove(next.source);
+            if (terrain != null) terrain.close();
+            next.monitors = Set.of();
+            next.ready = false;
+            next.retryAfter = Util.getMillis() + 5000;
+            Singulo.LOGGER.warn("Could not capture camera at {}", next.key.camera, ex);
+        }
+    }
+}

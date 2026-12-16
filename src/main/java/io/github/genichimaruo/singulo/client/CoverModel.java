@@ -98,7 +98,7 @@ final class CoverModel extends BakedModelWrapper<BakedModel> {
         return new Block[] {SinguloBlocks.COPPER_WIRE.get(), SinguloBlocks.SUPERCONDUCTING_CABLE.get(), SinguloBlocks.TOPOLOGICAL_WIRE.get(),
                 SinguloBlocks.HORIZON_BUS.get(), SinguloBlocks.FLUID_PIPE.get(), SinguloBlocks.VACUUM_JACKETED_PIPE.get(),
                 SinguloBlocks.SUPERFLUID_CONDUIT.get(), SinguloBlocks.HORIZON_DUCT.get(),
-                SinguloBlocks.SKY_PANEL_CABLE.get()};
+                SinguloBlocks.SKY_PANEL_CABLE.get(), SinguloBlocks.VIDEO_CABLE.get()};
     }
 
     @Nullable

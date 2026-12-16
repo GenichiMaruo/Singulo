@@ -20308,8 +20308,8 @@
     "translation": "用于：创世炉核心、原初之种、大型银河全息投影台、星界诱引催化剂"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 73 more",
-    "translation": "用于：设置卡、探索罗盘、全息投影仪、热电发电机、烧制炉 等 73 个"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 82 more",
+    "translation": "用于：设置卡、探索罗盘、全息投影仪、热电发电机、烧制炉 等 82 个"
   },
   "uses.singulo.basic_frame": {
     "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 43 more",
@@ -20512,8 +20512,8 @@
     "translation": "用于：低温冷却塔"
   },
   "uses.singulo.copper_wire": {
-    "source": "Used in: Antenna Mast",
-    "translation": "用于：天线支柱"
+    "source": "Used in: Antenna Mast, Sky Panel Cable, Security Camera, Camera Controller, Camera Repeater and 2 more",
+    "translation": "用于：天线支柱、人工天空面板连接线缆、监控摄像头、摄像头控制器、摄像头中继器 等 2 个"
   },
   "uses.singulo.cosmic_frame": {
     "source": "Used in: Suspension Reservoir, Nuclear Pasta Laminate, Suspension Crown, Suspension Strut, Pasta Conductor and 2 more",
@@ -21044,8 +21044,8 @@
     "translation": "用于：基本框架、钢板、压缩机、迁移扳手、无瑕废墟柱 等 1 个"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 134 more",
-    "translation": "用于：白色面板、黑色强化面板、白色滑动门、黑色强化玻璃、冷却塔底座 等 134 个"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 140 more",
+    "translation": "用于：白色面板、黑色强化面板、白色滑动门、黑色强化玻璃、冷却塔底座 等 140 个"
   },
   "uses.singulo.superconducting_cable": {
     "source": "Used in: Inertial Control Gauntlet",
@@ -21168,8 +21168,8 @@
     "translation": "用于：四芒星白色玻璃面板、白色玻璃面板楼梯、白色玻璃面板台阶、白色玻璃面板墙"
   },
   "uses.singulo.white_panel": {
-    "source": "Used in: Glowing White Panel, White Sliding Door, Low-Gravity Panel, Zero-Gravity Block, White Panel Stairs and 3 more",
-    "translation": "用于：发光白色面板、白色滑动门、低重力面板、无重力方块、白色面板楼梯 等 3 个"
+    "source": "Used in: Glowing White Panel, White Sliding Door, Low-Gravity Panel, Zero-Gravity Block, White Panel Stairs and 5 more",
+    "translation": "用于：发光白色面板、白色滑动门、低重力面板、无重力方块、白色面板楼梯 等 5 个"
   },
   "uses.singulo.wormhole_generator_coil": {
     "source": "Used in: Wormhole Generator",
@@ -21403,6 +21403,362 @@
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "制作：工作台（阶段1）"
   },
+  "gui.singulo.camera.offset": {
+    "source": "Offset",
+    "translation": "相对坐标"
+  },
+  "gui.singulo.camera.empty": {
+    "source": "No cameras",
+    "translation": "没有摄像头"
+  },
+  "gui.singulo.camera.offline": {
+    "source": "No signal",
+    "translation": "无信号"
+  },
+  "gui.singulo.camera.range": {
+    "source": "Place a security camera within %s m",
+    "translation": "请在 %s 米内放置监控摄像头"
+  },
+  "gui.singulo.camera.panoramic_range": {
+    "source": "Place a panoramic camera within %s m",
+    "translation": "请在 %s 米内放置全景摄像头"
+  },
+  "gui.singulo.camera.direction": {
+    "source": "Camera direction",
+    "translation": "摄像头朝向"
+  },
+  "gui.singulo.camera.projection": {
+    "source": "Projection",
+    "translation": "投影角度"
+  },
+  "gui.singulo.camera.quality.0": {
+    "source": "Standard 512×256",
+    "translation": "标准 512×256"
+  },
+  "gui.singulo.camera.quality.1": {
+    "source": "High 1024×512",
+    "translation": "高清 1024×512"
+  },
+  "gui.singulo.camera.quality.2": {
+    "source": "Ultra 2048×1024",
+    "translation": "超高清 2048×1024"
+  },
+  "gui.singulo.camera.quality.tip": {
+    "source": "Click to cycle panel quality. Higher settings increase rendering load. The preview always uses Standard quality.",
+    "translation": "点击切换面板画质。画质越高，渲染负担越大。预览始终使用标准画质。"
+  },
+  "gui.singulo.camera.direction.tip": {
+    "source": "Place the controller next to a monitor. Turning the camera changes the view on every monitor using it.",
+    "translation": "将控制器放在监视器旁。转动摄像头会改变所有使用该摄像头的监视器画面。"
+  },
+  "gui.singulo.camera.projection.tip": {
+    "source": "Place the controller next to an artificial sky panel or its cable. Rotation affects only the connected panels. Areas outside the field of view appear black.",
+    "translation": "将控制器放在人工天空面板或其连接线缆旁。仅与此控制器相连的面板会调整投影角度。视野外的区域显示为黑色。"
+  },
+  "gui.singulo.camera.yaw": {
+    "source": "Yaw",
+    "translation": "水平"
+  },
+  "gui.singulo.camera.pitch": {
+    "source": "Pitch",
+    "translation": "俯仰"
+  },
+  "gui.singulo.camera.roll": {
+    "source": "Roll",
+    "translation": "旋转"
+  },
+  "gui.singulo.camera.adjust": {
+    "source": "Scroll to adjust by 1°",
+    "translation": "滚动鼠标滚轮，每次调整 1°"
+  },
+  "gui.singulo.camera.reset": {
+    "source": "Reset",
+    "translation": "重置角度"
+  },
+  "gui.singulo.camera.unlink": {
+    "source": "Unlink",
+    "translation": "断开连接"
+  },
+  "gui.singulo.camera.apply": {
+    "source": "Apply",
+    "translation": "应用"
+  },
+  "block.singulo.security_camera": {
+    "source": "Security Camera",
+    "translation": "监控摄像头"
+  },
+  "desc.singulo.security_camera": {
+    "source": "Mount on a wall, ceiling or floor. The owner can right-click to set the name, range and viewing and control permissions. Turning the camera up to 90° in any direction from a controller changes the view on all linked monitors.",
+    "translation": "安装在墙壁、天花板或地板上。放置者可右键点击来设置名称、传输距离、查看权限和操作权限。使用控制器可上下左右各转动最多 90°，所有相连的监视器都会同步显示新画面。"
+  },
+  "summary.singulo.security_camera": {
+    "source": "Mount on a wall, ceiling or floor and aim from a Camera Controller.",
+    "translation": "安装在墙壁、天花板或地板上，用摄像头控制器调整朝向。"
+  },
+  "howto.singulo.security_camera": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "block.singulo.camera_controller": {
+    "source": "Camera Controller",
+    "translation": "摄像头控制器"
+  },
+  "desc.singulo.camera_controller": {
+    "source": "Place next to a Camera Monitor and right-click with an empty hand. Select an available camera, aim it and press Apply. The owner can select Access to set permissions.",
+    "translation": "放在监视器旁，空手右键点击。选择能收到信号的摄像头，调整方向后点击应用。放置者可在操作界面设置权限。"
+  },
+  "summary.singulo.camera_controller": {
+    "source": "Select and aim a Security Camera for the adjacent monitor.",
+    "translation": "为相邻的监视器选择监控摄像头并调整朝向。"
+  },
+  "howto.singulo.camera_controller": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "block.singulo.camera_monitor": {
+    "source": "Camera Monitor",
+    "translation": "监视器"
+  },
+  "desc.singulo.camera_monitor": {
+    "source": "Line up monitors facing the same way on a flat surface to form one large screen. Extend the screen along its edges, or sneak while placing to face the clicked side.",
+    "translation": "在同一平面上朝同一方向排列，即可组成一块大屏幕。沿边缘铺设时沿用原朝向，潜行放置时朝向所点击的面。"
+  },
+  "summary.singulo.camera_monitor": {
+    "source": "Combine monitors into a larger screen for a Security Camera.",
+    "translation": "拼接多台监视器，用大屏幕显示监控摄像头的画面。"
+  },
+  "howto.singulo.camera_monitor": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "block.singulo.panoramic_camera": {
+    "source": "Panoramic Camera",
+    "translation": "全景摄像头"
+  },
+  "desc.singulo.panoramic_camera": {
+    "source": "Mount on a wall, ceiling or floor to capture a view of about 220° facing away from the mounting surface. Areas outside the view appear black on Artificial Sky Panels. The owner can right-click to set the name, range and permissions.",
+    "translation": "安装在墙壁、天花板或地板上，朝安装面外侧拍摄约 220° 的范围。人工天空面板上超出视野的部分显示为黑色。放置者可右键点击来设置名称、传输距离和权限。"
+  },
+  "summary.singulo.panoramic_camera": {
+    "source": "Captures a 220° view for Artificial Sky Panels.",
+    "translation": "为人工天空面板拍摄约 220° 的全景画面。"
+  },
+  "howto.singulo.panoramic_camera": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "block.singulo.sky_panel_controller": {
+    "source": "Sky Panel Controller",
+    "translation": "天空面板控制器"
+  },
+  "desc.singulo.sky_panel_controller": {
+    "source": "Place next to an Artificial Sky Panel or Sky Panel Cable and right-click with an empty hand. Choose an available Panoramic Camera and adjust yaw, pitch and roll. The owner can select Access to set permissions.",
+    "translation": "放在人工天空面板或其连接线缆旁，空手右键点击。选择能收到信号的全景摄像头，调整画面的水平、俯仰和旋转角度。放置者可在操作界面设置权限。"
+  },
+  "summary.singulo.sky_panel_controller": {
+    "source": "Adjust the angle of a panoramic view on Artificial Sky Panels.",
+    "translation": "调整全景摄像头画面在人工天空面板上的投影角度。"
+  },
+  "howto.singulo.sky_panel_controller": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "uses.singulo.camera_monitor": {
+    "source": "Used in: Camera Controller, Split Monitor, Portable Monitor",
+    "translation": "用于：摄像头控制器、分屏监视器、便携式监视器"
+  },
+  "uses.singulo.camera_controller": {
+    "source": "Used in: Sky Panel Controller, Surveillance Server",
+    "translation": "用于：天空面板控制器、监控服务器"
+  },
+  "uses.singulo.sky_panel_cable": {
+    "source": "Used in: Sky Panel Controller",
+    "translation": "用于：天空面板控制器"
+  },
+  "block.singulo.camera_repeater": {
+    "source": "Camera Repeater",
+    "translation": "摄像头中继器"
+  },
+  "block.singulo.video_cable": {
+    "source": "Video Cable",
+    "translation": "视频线缆"
+  },
+  "block.singulo.surveillance_server": {
+    "source": "Surveillance Server",
+    "translation": "监控服务器"
+  },
+  "block.singulo.split_monitor": {
+    "source": "Split Monitor",
+    "translation": "分屏监视器"
+  },
+  "desc.singulo.camera_repeater": {
+    "source": "Place between a camera and a receiver to extend wireless range. Also relays video between a Video Cable and a wireless link.",
+    "translation": "放在摄像头和接收设备之间可扩大无线传输范围，也能在视频线缆和无线网络之间转发画面。"
+  },
+  "summary.singulo.camera_repeater": {
+    "source": "Extends the wireless range of cameras.",
+    "translation": "扩大摄像头的无线传输范围。"
+  },
+  "desc.singulo.video_cable": {
+    "source": "Connect a camera to a controller to carry video over a wire. Add a Camera Repeater to receive the feed wirelessly from that point.",
+    "translation": "连接摄像头和控制器，通过线缆传输画面。中途接入摄像头中继器即可从该处无线接收画面。"
+  },
+  "summary.singulo.video_cable": {
+    "source": "Carries camera feeds over a wired connection.",
+    "translation": "通过线缆传输摄像头画面。"
+  },
+  "desc.singulo.surveillance_server": {
+    "source": "Right-click to change viewing and control permissions for multiple cameras you own. Import a list of players from a Shield Permit.",
+    "translation": "右键点击可批量更改自己放置的多台摄像头的查看和操作权限。可从护盾通行证导入玩家名单。"
+  },
+  "summary.singulo.surveillance_server": {
+    "source": "Sets access permissions for multiple cameras.",
+    "translation": "批量设置多台摄像头的权限。"
+  },
+  "desc.singulo.split_monitor": {
+    "source": "Right-click to switch between four and nine views and select a camera for each. The owner can select Access to set permissions.",
+    "translation": "右键点击可切换四分屏和九分屏，并为每个画面选择摄像头。放置者可在操作界面设置权限。"
+  },
+  "summary.singulo.split_monitor": {
+    "source": "Displays four or nine camera feeds at once.",
+    "translation": "同时显示 4 台或 9 台摄像头的画面。"
+  },
+  "uses.singulo.video_cable": {
+    "source": "Used in: Surveillance Server, Split Monitor",
+    "translation": "用于：监控服务器、分屏监视器"
+  },
+  "howto.singulo.camera_repeater": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.video_cable": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.surveillance_server": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.split_monitor": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "gui.singulo.monitor.choose": {
+    "source": "Select camera",
+    "translation": "选择摄像头"
+  },
+  "gui.singulo.monitor.assign": {
+    "source": "Select a tile to change its camera",
+    "translation": "选择要切换摄像头的画面"
+  },
+  "gui.singulo.monitor.grid": {
+    "source": "Switch between four and nine tiles. Returning to four keeps the five hidden connections.",
+    "translation": "切换四宫格和九宫格。切回四宫格时，其他五屏的连接会保留。"
+  },
+  "gui.singulo.monitor.rejected": {
+    "source": "Could not update the monitor. Check permissions and signal range.",
+    "translation": "无法更改连接。请检查权限和信号范围。"
+  },
+  "gui.singulo.camera.name": {
+    "source": "Name",
+    "translation": "名称"
+  },
+  "gui.singulo.camera.sources": {
+    "source": "Cameras",
+    "translation": "摄像头"
+  },
+  "gui.singulo.camera.owner": {
+    "source": "Owner  %s",
+    "translation": "所有者  %s"
+  },
+  "gui.singulo.camera.owner_only": {
+    "source": "Only the owner can change access",
+    "translation": "仅所有者可更改权限"
+  },
+  "gui.singulo.camera.denied": {
+    "source": "You cannot use this controller",
+    "translation": "无权操作该控制台"
+  },
+  "gui.singulo.camera.unclaimed": {
+    "source": "Apply to become the owner",
+    "translation": "应用后将成为所有者"
+  },
+  "gui.singulo.camera.transmit": {
+    "source": "Range",
+    "translation": "发送距离"
+  },
+  "gui.singulo.camera.cap": {
+    "source": "Server wireless limit is %s m",
+    "translation": "服务器无线距离上限为 %s m"
+  },
+  "gui.singulo.camera.viewing": {
+    "source": "Viewing",
+    "translation": "查看权限"
+  },
+  "gui.singulo.camera.operating": {
+    "source": "Control",
+    "translation": "操作权限"
+  },
+  "gui.singulo.camera.access.public": {
+    "source": "Public",
+    "translation": "公开"
+  },
+  "gui.singulo.camera.access.private": {
+    "source": "Owner only",
+    "translation": "仅所有者"
+  },
+  "gui.singulo.camera.access.team": {
+    "source": "Team only",
+    "translation": "仅队伍"
+  },
+  "gui.singulo.camera.access.permit": {
+    "source": "Permit list",
+    "translation": "仅许可名单"
+  },
+  "gui.singulo.camera.permit": {
+    "source": "Permit",
+    "translation": "许可证"
+  },
+  "gui.singulo.camera.permit.keep": {
+    "source": "Saved  %s",
+    "translation": "已保存  %s人"
+  },
+  "gui.singulo.camera.permit.read": {
+    "source": "%s selected",
+    "translation": "已选 %s 人"
+  },
+  "gui.singulo.camera.permit.clear": {
+    "source": "Clear list",
+    "translation": "清空名单"
+  },
+  "gui.singulo.camera.permit.tip": {
+    "source": "Choose a permit from your inventory and set viewing or control to Permit list. You keep the permit.",
+    "translation": "从物品栏选择通行证，再把查看或操作权限设为仅限名单。通行证不会被消耗。"
+  },
+  "gui.singulo.camera.targets": {
+    "source": "Batch  %s / 64",
+    "translation": "批量设置  %s / 64"
+  },
+  "gui.singulo.camera.batch.tip": {
+    "source": "Apply the range, permissions and member list to your selected cameras. Their names stay unchanged.",
+    "translation": "覆盖选中且属于自己的摄像头的距离、权限和名单，保留名称。"
+  },
+  "gui.singulo.camera.all": {
+    "source": "Select all",
+    "translation": "全选"
+  },
+  "gui.singulo.camera.none": {
+    "source": "Select none",
+    "translation": "取消全选"
+  },
+  "gui.singulo.camera.rejected": {
+    "source": "Check permissions, signal range and permit",
+    "translation": "请检查权限、信号范围和许可证"
+  },
+  "gui.singulo.camera.saved": {
+    "source": "Saved settings for %s devices",
+    "translation": "已保存 %s 台设备的设置"
+  },
   "item.singulo.shield_permit.copied": {
     "source": "Saved %s members to both permits",
     "translation": "两张通行证均已保存 %s 人的名单"
@@ -21410,6 +21766,10 @@
   "item.singulo.shield_permit.copy_hint": {
     "source": "Choose a blank permit in the editor to copy the list",
     "translation": "在编辑界面选择空白通行证复制名单"
+  },
+  "gui.singulo.camera.permissions": {
+    "source": "Access",
+    "translation": "权限设置"
   },
   "item.singulo.shield_permit.saved": {
     "source": "Saved %s members",

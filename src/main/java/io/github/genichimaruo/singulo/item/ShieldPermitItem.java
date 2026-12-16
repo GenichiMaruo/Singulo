@@ -111,6 +111,13 @@ public class ShieldPermitItem extends SinguloItem {
     }
 
     @Override
+    public boolean doesSneakBypassUse(ItemStack stack, net.minecraft.world.level.LevelReader level,
+                                      net.minecraft.core.BlockPos pos, Player player) {
+        return player.getMainHandItem().isEmpty()
+                && level.getBlockEntity(pos) instanceof io.github.genichimaruo.singulo.camera.CameraSettingsBlockEntity;
+    }
+
+    @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (level.isClientSide && !player.isSpectator()) {
             io.github.genichimaruo.singulo.client.ShieldPermitScreen.open(hand, null);

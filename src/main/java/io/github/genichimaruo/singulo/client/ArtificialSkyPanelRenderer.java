@@ -99,7 +99,10 @@ public final class ArtificialSkyPanelRenderer implements BlockEntityRenderer<Art
         Vec3 eye = VIEW.eye().subtract(pos.getCenter());
         if (along(eye, face.normal) <= OFFSET) return;
 
-        ResourceLocation image = textures.get(state.getValue(ArtificialSkyPanelBlock.SKY));
+        CameraDisplays screen = CameraDisplays.find(be);
+        if (screen == null) return;
+        ResourceLocation image = screen.image(level);
+        if (image == null) image = textures.get(state.getValue(ArtificialSkyPanelBlock.SKY));
         VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(image));
         draw(level, pos, state, face, eye, vc, pose.last());
     }

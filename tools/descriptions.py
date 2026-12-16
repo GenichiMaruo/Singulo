@@ -5,6 +5,24 @@ gen_data.py がレシピから自動で足すので、ここには書かない�
 """
 
 DESC = {
+    '監視カメラ': ('壁・天井・床に取り付ける。設置者は右クリックで名前・送信距離・閲覧と操作の権限を設定できる。制御盤で左右・上下に各90°まで向けると、このカメラを使うすべてのモニターの映像が変わる。',
+              'Mount on a wall, ceiling or floor. The owner can right-click to set the name, range and viewing and control permissions. Turning the camera up to 90° in any direction from a controller changes the view on all linked monitors.'),
+    '監視カメラ制御盤': ('監視モニターに隣接させ、空の手で右クリックする。受信できるカメラを選び、向きを調整して適用する。設置者は操作画面の「権限設定」で共有範囲を変更できる。',
+                 'Place next to a Camera Monitor and right-click with an empty hand. Select an available camera, aim it and press Apply. The owner can select Access to set permissions.'),
+    '監視モニター': ('同じ平面に同じ向きで並べると、1枚の大画面になる。縁に置くと向きを引き継ぎ、スニークして置くとクリックした面を向く。',
+               'Line up monitors facing the same way on a flat surface to form one large screen. Extend the screen along its edges, or sneak while placing to face the clicked side.'),
+    '全天球カメラ': ('壁・天井・床に取り付ける。取り付け面から外向きに約220°の範囲を撮影し、人工空パネルには視野の外が黒く映る。設置者は右クリックで名前・送信距離・権限を設定できる。',
+               'Mount on a wall, ceiling or floor to capture a view of about 220° facing away from the mounting surface. Areas outside the view appear black on Artificial Sky Panels. The owner can right-click to set the name, range and permissions.'),
+    '人工空パネル制御盤': ('人工空パネルか接続ケーブルに隣接させ、空の手で右クリックする。受信できる全天球カメラを選び、映像の向きと回転を調整する。設置者は操作画面の「権限設定」で共有範囲を変更できる。',
+                  'Place next to an Artificial Sky Panel or Sky Panel Cable and right-click with an empty hand. Choose an available Panoramic Camera and adjust yaw, pitch and roll. The owner can select Access to set permissions.'),
+    'カメラ中継器': ('カメラと受信側の間に置いて無線の届く範囲を広げる。有線映像ケーブルと無線の間でも中継できる。',
+                'Place between a camera and a receiver to extend wireless range. Also relays video between a Video Cable and a wireless link.'),
+    '有線映像ケーブル': ('カメラと制御盤をつないで映像を送る。途中でカメラ中継器につなぐと、そこから無線でも受信できる。',
+                  'Connect a camera to a controller to carry video over a wire. Add a Camera Repeater to receive the feed wirelessly from that point.'),
+    '監視サーバー': ('右クリックして、自分が設置したカメラの閲覧権限と操作権限をまとめて変更する。シールド許可証から登録者を取り込める。',
+                'Right-click to change viewing and control permissions for multiple cameras you own. Import a list of players from a Shield Permit.'),
+    '分割監視モニター': ('右クリックで4分割と9分割を切り替え、各画面に映すカメラを選ぶ。設置者は操作画面の「権限設定」で共有範囲を変更できる。',
+                  'Right-click to switch between four and nine views and select a camera for each. The owner can select Access to set permissions.'),
     '人工空パネル接続ケーブル': ('離れた人工空パネルをつなぎ、空の切り替えと給電を共有する。どれか1枚を空の手で右クリックすると全体が切り替わる。パネル受電器に直結でき、ケーブル自体は電力を使わない。',
                       'Links distant Artificial Sky Panels. Right-click any linked panel with an empty hand to change the sky for all of them. Connects directly to a Panel Receiver and uses no power of its own.'),
     '防音パネル': ('プレイヤーと音源を結ぶ直線がパネルを通ると、機械などの音量が4分の1になる。何枚重ねても効果は同じ。電力は不要。',
@@ -772,6 +790,15 @@ DESC.update(_BLUEPRINT_DESC)
 
 # 長い説明の要約（説明欄にはこれだけを出し、Shift を押している間は説明の全文と作り方・使い道を出す）。名前: (日本語, 英語)
 SUMMARY = {
+    'カメラ中継器': ('カメラの無線の届く範囲を広げる。', 'Extends the wireless range of cameras.'),
+    '有線映像ケーブル': ('配線でカメラの映像を遠くまで送る。', 'Carries camera feeds over a wired connection.'),
+    '監視サーバー': ('複数のカメラの権限をまとめて設定する。', 'Sets access permissions for multiple cameras.'),
+    '分割監視モニター': ('4台または9台のカメラの映像を並べて映す。', 'Displays four or nine camera feeds at once.'),
+    '監視カメラ': ('壁・天井・床に取り付け、制御盤から向きを変えられる。', 'Mount on a wall, ceiling or floor and aim from a Camera Controller.'),
+    '監視カメラ制御盤': ('隣のモニターに映す監視カメラと向きを選ぶ。', 'Select and aim a Security Camera for the adjacent monitor.'),
+    '監視モニター': ('同じ向きに並べて監視カメラの映像を大画面に映す。', 'Combine monitors into a larger screen for a Security Camera.'),
+    '全天球カメラ': ('人工空パネル用に約220°の範囲を撮影する。', 'Captures a 220° view for Artificial Sky Panels.'),
+    '人工空パネル制御盤': ('全天球カメラの映像を人工空パネルに映す角度を調整する。', 'Adjust the angle of a panoramic view on Artificial Sky Panels.'),
     '人工空パネル接続ケーブル': ('離れた人工空パネルの空と給電をつなぐ。', 'Links distant sky panels to share the same sky and power supply.'),
     '防音パネル': ('音源との間に置くと、音量が4分の1になる。', 'Reduces sound passing through it to one quarter volume.'),
     '人工空パネル': ('天井・壁・床に朝焼け・夕焼け・夜空・宇宙・ブラックホールを映す。', 'Projects dawn, sunset, a night sky, space or a black hole onto ceilings, walls and floors.'),

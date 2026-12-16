@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.gravity;
 
 import com.mojang.serialization.MapCodec;
 import io.github.genichimaruo.singulo.cable.SignalCableBlock;
+import io.github.genichimaruo.singulo.camera.CameraControllerBlock;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
@@ -26,7 +27,7 @@ public final class SkyPanelCableBlock extends SignalCableBlock {
 
     @Override
     protected boolean connects(BlockState neighbor) {
-        return carriesPower(neighbor);
+        return carriesPower(neighbor) || neighbor.getBlock() instanceof CameraControllerBlock controller && controller.panoramic();
     }
 
     @Override
