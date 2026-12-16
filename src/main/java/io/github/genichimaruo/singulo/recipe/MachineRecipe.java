@@ -369,6 +369,7 @@ public record MachineRecipe(String station, int stage, int time, int energy, Lis
         if (item == SinguloItems.ANDROID_ARMOR_PLATE_3.get()) return SinguloItems.ANDROID_ARMOR_PLATE_2.get();
         if (item == SinguloItems.ANDROID_WEAPON_MODULE_2.get()) return SinguloItems.ANDROID_WEAPON_MODULE.get();
         if (item == SinguloItems.ANDROID_WEAPON_MODULE_3.get()) return SinguloItems.ANDROID_WEAPON_MODULE_2.get();
+        if (item == SinguloItems.MASS_PELLET_MODULE.get()) return SinguloItems.DISCARD_FILTER_MODULE.get();
         return null;
     }
 

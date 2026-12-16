@@ -26,6 +26,17 @@ public final class TestFixtures {
         helper.assertTrue(bounds != null, "GameTest bounds were not saved before setup");
         return bounds;
     }
+    public static net.minecraft.world.phys.AABB fixtureBounds(net.minecraft.gametest.framework.GameTestHelper helper) {
+        snapshotBounds(helper);
+        return bounds(helper);
+    }
+
+    public static void assertValueEqual(net.minecraft.gametest.framework.GameTestHelper helper,
+                                        Object actual, Object expected, String message) {
+        helper.assertTrue(java.util.Objects.equals(actual, expected),
+                message + ": expected " + expected + ", actual " + actual);
+    }
+
     public static void moveTo(net.minecraft.world.entity.Entity entity, net.minecraft.world.phys.Vec3 pos,
                               float yaw, float pitch) {
         entity.moveTo(pos.x, pos.y, pos.z, yaw, pitch);
@@ -80,9 +91,13 @@ public final class TestFixtures {
      * Explicit fixture mobs, spawn eggs, and the rest of the GameTest level are untouched.
      */
     public static void excludeNaturalMobs(net.minecraft.gametest.framework.GameTestHelper helper) {
+        excludeNaturalMobs(helper, 1, 1);
+    }
+
+    public static void excludeNaturalMobs(net.minecraft.gametest.framework.GameTestHelper helper, int horizontal, int vertical) {
         snapshotBounds(helper);
         var level = helper.getLevel();
-        var area = bounds(helper).expandTowards(1, 1, 1).inflate(1);
+        var area = bounds(helper).expandTowards(1, 1, 1).inflate(horizontal, vertical, horizontal);
         var bus = net.minecraftforge.common.MinecraftForge.EVENT_BUS;
         java.util.function.Consumer<net.minecraftforge.event.entity.living.MobSpawnEvent.PositionCheck> spawn = event -> {
             if (event.getEntity().level() == level

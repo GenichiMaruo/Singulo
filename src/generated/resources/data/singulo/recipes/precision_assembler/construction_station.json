@@ -1,0 +1,50 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 3,
+  "time": 200,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "singulo:holo_projector"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:quantum_computing_module"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "singulo:gravity_lift"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "tag": "forge:plates/steel"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "singulo:basic_frame"
+      },
+      "count": 1
+    }
+  ],
+  "shape": [
+    "     ",
+    "  A  ",
+    " BEB ",
+    " DCD ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:construction_station",
+    "count": 1
+  }
+}

@@ -150,7 +150,13 @@ public final class GravitationalLensing {
     /** Opt a world-space lens into the shared translucent-terrain compositor. */
     static boolean addTerrainBlackHole(Vec3 pos, float radius, float simpleRadius, float strength, float region,
                                       Vec3 diskNormal, float inner, float outer, float beaming, float brightness, float swirl) {
-        return addBlackHole(null, true, pos, radius, simpleRadius, strength, region, diskNormal, inner, outer, beaming, brightness, swirl);
+        return addTerrainBlackHole(null, pos, radius, simpleRadius, strength, region, diskNormal, inner, outer, beaming, brightness, swirl);
+    }
+
+    /** group の光（{@link GlowDepth.JetGroup}）ではさんで掛ける。 */
+    static boolean addTerrainBlackHole(LensGroup group, Vec3 pos, float radius, float simpleRadius, float strength, float region,
+                                      Vec3 diskNormal, float inner, float outer, float beaming, float brightness, float swirl) {
+        return addBlackHole(group, true, pos, radius, simpleRadius, strength, region, diskNormal, inner, outer, beaming, brightness, swirl);
     }
 
     private static boolean addBlackHole(LensGroup group, boolean splitTerrain, Vec3 pos, float radius, float simpleRadius,
@@ -703,7 +709,11 @@ public final class GravitationalLensing {
 
     /** 円盤の光をたどる範囲（シェーダーでは外側の半径の 1.25 倍の球）が画面に写る範囲を rect に足す。カメラがそばにあれば画面全体。 */
     private static void includeDisk(float[] rect, Vector3f inView, float outer, Matrix4f proj) {
-        float e = outer * 1.25F + 0.1F;
+        includeBox(rect, inView, outer * 1.25F + 0.1F, proj);
+    }
+
+    /** 中心 inView（カメラから見た座標）から各軸へ e ずつの箱が画面に写る範囲（UV）を rect に足す。カメラがそばにあれば画面全体。 */
+    static void includeBox(float[] rect, Vector3f inView, float e, Matrix4f proj) {
         for (int i = 0; i < 8; i++) {
             Vector4f c = new Vector4f(inView.x + ((i & 1) == 0 ? -e : e), inView.y + ((i & 2) == 0 ? -e : e),
                     inView.z + ((i & 4) == 0 ? -e : e), 1);

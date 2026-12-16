@@ -36,6 +36,8 @@ final class AndroidConstructionGoal extends Goal {
     @Nullable private BlockPos station;
     @Nullable private Instruction current;
     private int travel, failedPaths, facing, placeTicks;
+    /** 撤去した量（%×tick）。余りは次のブロックへ繰り越す。 */
+    private int removed;
     @Nullable private BlockPos lastStand;
     private long lastPlaced;
     private int sidestepTick = -1;
@@ -476,7 +478,11 @@ final class AndroidConstructionGoal extends Goal {
             turnInFlight(look.subtract(android.position()));
             android.setState(RuinAndroid.STATE_MINING);
         }
-        if (++facing < android.workTicks(ConstructionSettings.removeTicks())) return;
+        int speed = builder.modules().speedPercent(), need = android.workTicks(ConstructionSettings.removeTicks()) * 100;
+        if (facing++ == 0) removed = Math.min(removed, speed - 1);   // 途中でやめた分は引き継がない
+        removed += speed;
+        if (removed < need) return;
+        removed -= need;
         resetTravel();
         builder.arrived(android, step);
         // 作業中に最後の空きが埋まった場合も、空振りや到達失敗としての再試行を避ける。

@@ -1,0 +1,23 @@
+{
+  "source": "56a5e9ad69922980f108a0a396f86c01e68f7b29",
+  "removed": [
+    "crafting/blueprint_table.json",
+    "crafting/construction_scanner.json",
+    "crafting/construction_station.json",
+    "crafting/strange_matter_collector.json"
+  ],
+  "recipes": {
+    "precision_assembler/antigravity_module.json": "e71ecd3dc54c33e5a5c0e630e62415bd9e8bf71050be46531a10cdc2039fa4ca",
+    "precision_assembler/black_hole_charge.json": "36a4d5ef6cf8760da97efd8ceb23796e4a904c301d5abf74438603cbd32e1b92",
+    "precision_assembler/blueprint_table.json": "e4420b3a4fb11fb2dbc5c95b808271b66c606542d53e488852f5a1a7b067b018",
+    "precision_assembler/construction_scanner.json": "97affca0f46849b19cc7a7b15943b4160609f52cacad29fd67a63862c48fe7d6",
+    "precision_assembler/construction_station.json": "79983b1679c743212644ff04cbfa46dd2d4fa71ccf66bc902a923bb8ff4f941c",
+    "precision_assembler/discard_filter_module.json": "627cba0e0e4fc5a52501da9d258409d2514f7984abbe7e069993d5dc4d67d00c",
+    "precision_assembler/mass_pellet_module.json": "f812fc6910d1ca5e71a4701e40226889dfc3f8a8747a866cf16e81fad98a3a84",
+    "precision_assembler/mining_speed_module.json": "cc4bf890b55f6b9d0c21011019cce3739765ce31dd3d687a499ba75f20178f03",
+    "precision_assembler/open_pit_station.json": "56bc71e957f2391e4ea46b9907ac574a70ca665829abaeb5e1725f558d095850",
+    "precision_assembler/ore_extraction_module.json": "35e7dbb2bedfbd14898fc3f6286051bb65f1936520926e1543f62ef3d34813c1",
+    "precision_assembler/strange_matter_collector.json": "48b84a52088d0c92a2ec42280648ba8ae9dc80144c8d204952366eab3d8791e5",
+    "precision_assembler/wireless_power_module.json": "c5ebf2ff657bd90d44233ced4ba4e08df978eb96081057d44d757046435bad7f"
+  }
+}

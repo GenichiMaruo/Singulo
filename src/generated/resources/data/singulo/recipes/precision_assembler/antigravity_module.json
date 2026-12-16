@@ -1,0 +1,62 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 4,
+  "time": 280,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "singulo:exotic_matter"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "singulo:gravity_lift"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:toroidal_magnetic_coil"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "singulo:zero_gravity_block"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "singulo:quantum_computing_module"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:degenerate_matter_shell"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "tag": "forge:plates/steel"
+      },
+      "count": 2
+    }
+  ],
+  "shape": [
+    "     ",
+    " AEA ",
+    " CBC ",
+    " DFD ",
+    " G G "
+  ],
+  "result": {
+    "id": "singulo:antigravity_module",
+    "count": 1
+  }
+}

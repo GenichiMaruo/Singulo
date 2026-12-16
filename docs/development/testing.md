@@ -23,6 +23,8 @@ python3 tools/check_release_1201.py --loader neoforge --build-dir build/neoforge
 - クラスファイル: すべて最後まで解析でき、`System`・`Runtime`の`load`・`loadLibrary`の参照、`"loadLibrary"`の文字列定数、`native`メソッドがない。
 - `javac`のデバッグ情報: 主要クラス（`Singulo`・`DroneRoute`・`DroneGridSearch`・`JetTubeMesh`）の局所変数のあるメソッドがすべて`LocalVariableTable`と`LineNumberTable`を持ち、JAR全体でも95%以上が`LocalVariableTable`を持つ。配布後の書き換えで消えるため、加工されていないことの確認になる。
 
+テスト中の画面には、失敗したテストの名前と理由（`failed at`の行）、警告、最後の結果だけを出す。参加・進捗・テスト群の開始などの記録は`build/gametest/logs/latest.log`に残る。Minecraft本体が1件1文字で並べる進み具合の行は、どちらにも出さない（`test/harness/QuietLog`）。
+
 GameTestは毎回ワールドと結果JSONを消してから始める。同じ作業ツリーでGameTestを並行起動しない。別実行の結果を残す場合は、次の起動前にログとJSONを別の場所へコピーする。
 
 ## 修正中の短い再検証
@@ -106,11 +108,12 @@ bash ./gradlew --no-configuration-cache -I tools/review/hand.gradle runClient
 
 ## 見本ワールド（手で確かめる）
 
-0.28.0 は建設用のスーパーフラットワールド `run/saves/Singulo-0.28.0-Showcase` を使う。最初に GameTest を一度実行し、地形設定の元になる `build/gametest/world/level.dat` を作っておく。展示は版ごとに入れ替え、過去の展示は git の履歴で確認できる。
+0.29.0 はスーパーフラットワールド `run/saves/Singulo-0.29.0-Showcase` を使う。最初に GameTest を一度実行し、地形設定の元になる `build/gametest/world/level.dat` を作っておく。展示は版ごとに入れ替え、過去の展示は git の履歴で確認できる。
 
 - 出発点の西に設計図台・装置の自動建設・ドローンの空輸、東に建築スキャナーと東屋の再建、北に地中の掘削、南に水槽の記録と建設がある。西端の32×32生成場では模様入りの床と最大サイズの粒子加速器を試せる。[操作手順と座標](../0.28.0/README.md#展示ワールドでの確認) を参照。
+- 東の階段の上に地形入りの露天採掘、その南に足場で地面まで削る小山、北に鉱石の抽出が断面で見える崖と岩を質量ペレットに変える岩山、さらに東の平地に上限の80×80の採掘場がある。[操作手順と座標](../0.29.0/README.md#展示ワールドでの確認) を参照。
 - `runServer` で事前に作ると、開発プレイヤー `Dev` のオフライン UUID が各区画の所有者になる。200 tick 動かしてから保存して止まる。事前に作らずに `runClient` で開いた場合は、最初に入ったプレイヤーが所有者になる。
-- 初回はクリエイティブで案内板の前に立つ。通路・各展示・初回移動にはそれぞれ `singulo_showcase_0_28_0*.txt` の印があり、再入場しても進捗や持ち物は維持される。やり直す場合はゲームを閉じ、専用ワールドのフォルダーを `run/saves` の外へ移してから再生成する。
+- 初回はクリエイティブで案内板の前に立つ。通路・各展示・初回移動にはそれぞれ `singulo_showcase_0_29_0*.txt` の印があり、再入場しても進捗や持ち物は維持される。やり直す場合はゲームを閉じ、専用ワールドのフォルダーを `run/saves` の外へ移してから再生成する。
 
 ```sh
 # 作るだけ（画面を開かない）

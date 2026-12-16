@@ -72,13 +72,16 @@ public final class Singulo {
         MinecraftForge.EVENT_BUS.addGenericListener(net.minecraft.world.item.ItemStack.class, (net.minecraftforge.event.AttachCapabilitiesEvent<net.minecraft.world.item.ItemStack> e) -> io.github.genichimaruo.singulo.compat.RegisterCapabilitiesEvent.attach(e));
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.compat.PlayerData::clone);
         net.minecraftforge.common.world.ForgeChunkManager.setForcedChunkLoadingCallback(MODID, (level, helper) ->
-                helper.getBlockTickets().keySet().forEach(pos -> {
-                    if (!(level.getBlockEntity(pos) instanceof WorldlineAnchorBlockEntity)) helper.removeAllTickets(pos);
+                helper.getBlockTickets().forEach((pos, tickets) -> {
+                    if (!(level.getBlockEntity(pos) instanceof WorldlineAnchorBlockEntity)
+                            && !io.github.genichimaruo.singulo.construction.OpenPitStationBlockEntity.restoreTickets(level, pos, tickets.getSecond()))
+                        helper.removeAllTickets(pos);
                 }));
         MinecraftForge.EVENT_BUS.addListener(SinguloReloadListeners::register);
         MinecraftForge.EVENT_BUS.addListener(InertialStabilizerBlockEntity::onExplosion);
         MinecraftForge.EVENT_BUS.addListener(ShieldTowerBlockEntity::onExplosionStart);
         MinecraftForge.EVENT_BUS.addListener(ShieldTowerBlockEntity::onExplosionDetonate);
+        MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.reactor.ChargeBlast::protectLoot);
         MinecraftForge.EVENT_BUS.addListener(ShieldTowerBlockEntity::onMobGriefing);
         MinecraftForge.EVENT_BUS.addListener(ShieldTowerBlockEntity::onSpawnCheck);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.ArenaShield::onTeleport);

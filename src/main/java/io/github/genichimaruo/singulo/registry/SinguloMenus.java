@@ -23,6 +23,14 @@ public final class SinguloMenus {
             "thermoelectric_generator", () -> IForgeMenuType.create(ThermoelectricGeneratorMenu::client));
     public static final Supplier<MenuType<io.github.genichimaruo.singulo.construction.ConstructionMenu>> CONSTRUCTION_STATION = REGISTER.register(
             "construction_station", () -> IForgeMenuType.create(io.github.genichimaruo.singulo.construction.ConstructionMenu::client));
+    public static final Supplier<MenuType<io.github.genichimaruo.singulo.construction.OpenPitMenu>> OPEN_PIT_STATION = REGISTER.register(
+            "open_pit_station", () -> IForgeMenuType.create(io.github.genichimaruo.singulo.construction.OpenPitMenu::client));
+    /** 設置型ブラックホール爆弾（0.29.0）。 */
+    public static final Supplier<MenuType<io.github.genichimaruo.singulo.reactor.BlackHoleChargeMenu>> BLACK_HOLE_CHARGE = REGISTER.register(
+            "black_hole_charge", () -> IForgeMenuType.create(io.github.genichimaruo.singulo.reactor.BlackHoleChargeMenu::client));
+    /** 廃棄フィルターモジュールの設定（0.29.0）。 */
+    public static final Supplier<MenuType<io.github.genichimaruo.singulo.construction.DiscardFilterMenu>> DISCARD_FILTER = REGISTER.register(
+            "discard_filter", () -> IForgeMenuType.create(io.github.genichimaruo.singulo.construction.DiscardFilterMenu::client));
     public static final Supplier<MenuType<io.github.genichimaruo.singulo.construction.ConstructionScannerMenu>> CONSTRUCTION_SCANNER = REGISTER.register(
             "construction_scanner", () -> IForgeMenuType.create(io.github.genichimaruo.singulo.construction.ConstructionScannerMenu::client));
     /** 重力リフト（0.26.0。流れの向き・斜め・道の高さ）。 */

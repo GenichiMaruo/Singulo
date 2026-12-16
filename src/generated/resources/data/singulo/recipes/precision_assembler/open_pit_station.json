@@ -1,0 +1,56 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 3,
+  "time": 280,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "singulo:basic_frame"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:quantum_computing_module"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "singulo:gravity_lift"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:android_mining_upgrade"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "tag": "forge:plates/steel"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "tag": "forge:glass/colorless"
+      },
+      "count": 1
+    }
+  ],
+  "shape": [
+    "  F  ",
+    " BCB ",
+    " EAE ",
+    " EDE ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:open_pit_station",
+    "count": 1
+  }
+}

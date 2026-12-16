@@ -101,9 +101,9 @@ DESC = {
                 'The defense goes on even if you fall or leave. It cannot be removed during a defense. '
                 'A dedicated outpost is recommended, since fights spill into nearby machines.'),
     '粒子ビーム砲台': ('電力で動く砲台。20ブロック以内で見えている一番近い敵を、1秒ごとに粒子ビームで撃つ（1発 4,000 FE）。'
-                '護衛のアンドロイドと飼われた動物は撃たない。防衛戦の外でも、ほかの MOD の敵にも効く。',
+                'プレイヤーのアンドロイドと飼われた動物は撃たない。防衛戦の外でも、ほかの MOD の敵にも効く。',
                 'A powered turret. Every second it fires a particle beam at the nearest visible enemy within 20 blocks (4,000 FE per shot). '
-                'It never targets guard androids or tamed animals, and it works outside defenses and on other mods\' enemies too.'),
+                'It never targets player-owned androids or tamed animals, and it works outside defenses and on other mods\' enemies too.'),
     '待ち伏せジャマー塔': ('電力で動く妨害塔。8秒ごとに、12ブロック以内の遺構のアンドロイドと警備ドローンを3秒止める（1回 30,000 FE。止める相手がいるときだけ）。'
                   '指揮官には効きにくく、破砕型は何度か受けると振り切る。',
                   'A powered jamming tower. Every 8 seconds it stops ruin androids and security drones within 12 blocks for 3 seconds '
@@ -252,7 +252,7 @@ UI = {
                                              'A Medic Android design memory was found in the commander\'s wreck (reward slots)'),
     'gui.singulo.android.intercept.on': ('防衛戦: 迎撃に参加する', 'Base defense: joins the interception'),
     'gui.singulo.android.intercept.off': ('防衛戦: 今の作業を続ける', 'Base defense: keeps its current task'),
-    'gui.singulo.android.intercept.hint': ('迎撃に参加する護衛は、ビーコンの範囲にいれば作業を中断して部隊を迎え撃ち、終われば戻る。続ける護衛は、打ってきた相手にだけ応じる',
+    'gui.singulo.android.intercept.hint': ('迎撃に参加するアンドロイドは、ビーコンの範囲にいれば作業を中断して部隊を迎え撃ち、終われば戻る。作業を続けるアンドロイドは、打ってきた相手にだけ応じる',
                                            'Interceptors within the beacon range drop their task to fight the strike force and return afterward. '
                                            'Others only answer attackers'),
     'gui.singulo.lure_beacon.report.integrity': ('ビーコンの耐久 %s/%s', 'Beacon integrity %s/%s'),

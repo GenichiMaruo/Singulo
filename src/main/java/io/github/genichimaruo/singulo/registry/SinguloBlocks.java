@@ -530,6 +530,14 @@ public final class SinguloBlocks {
             "zero_gravity_controller", () -> new io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlock(machineProperties()));
     public static final RegistryObject<io.github.genichimaruo.singulo.construction.ConstructionStationBlock> CONSTRUCTION_STATION = BLOCKS.register(
             "construction_station", () -> new io.github.genichimaruo.singulo.construction.ConstructionStationBlock(machineProperties().noOcclusion()));
+    public static final RegistryObject<io.github.genichimaruo.singulo.construction.OpenPitStationBlock> OPEN_PIT_STATION = BLOCKS.register(
+            "open_pit_station", () -> new io.github.genichimaruo.singulo.construction.OpenPitStationBlock(machineProperties().noOcclusion()));
+    /** 設置型ブラックホール爆弾（0.29.0）。貼り付けた場所で解除・回収できるよう、道具がなくても落とし、爆発では壊れない。 */
+    public static final RegistryObject<io.github.genichimaruo.singulo.reactor.BlackHoleChargeBlock> BLACK_HOLE_CHARGE = BLOCKS.register(
+            "black_hole_charge", () -> new io.github.genichimaruo.singulo.reactor.BlackHoleChargeBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK).strength(1.5F, 3_600_000F).sound(SoundType.NETHERITE_BLOCK).noOcclusion()
+                    .lightLevel(s -> s.getValue(AbstractMachineBlock.LIT) ? 11 : 5)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     public static final RegistryObject<io.github.genichimaruo.singulo.construction.ConstructionScannerBlock> CONSTRUCTION_SCANNER = BLOCKS.register(
             "construction_scanner", () -> new io.github.genichimaruo.singulo.construction.ConstructionScannerBlock(machineProperties().noOcclusion()));
     public static final RegistryObject<io.github.genichimaruo.singulo.construction.BlueprintTableBlock> BLUEPRINT_TABLE = BLOCKS.register(

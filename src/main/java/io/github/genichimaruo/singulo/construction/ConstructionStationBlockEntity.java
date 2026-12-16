@@ -61,7 +61,7 @@ import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.items.wrapper.RangedWrapper;
 
 /** 設計図、施工予約、受取口と昇降路を共有する。各設置先は護衛が選び、現物は ConstructionMaterials が管理。 */
-public class ConstructionStationBlockEntity extends BlockEntity implements MenuProvider, MachineReport.Source {
+public class ConstructionStationBlockEntity extends BlockEntity implements MenuProvider, MachineReport.Source, ScaffoldOwner {
     public static final int CAPACITY = 1_000_000, SLOTS = 19, COST = 200;
     public static final int MIN_CREW = 1, MAX_CREW = 24, DEFAULT_CREW = 4;
     private static final int LEGACY_CREW = 3;
@@ -139,6 +139,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     private final IItemHandler input = new RangedWrapper(inventory, 1, SLOTS) {
         @Override public ItemStack extractItem(int slot, int amount, boolean simulate) { return ItemStack.EMPTY; }
     };
+    private final StationModules modules = new StationModules(false, this::setChanged);
     private UUID owner;
     private ConstructionPlan plan;
     @Nullable private AABB syncedBounds;
@@ -195,6 +196,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
 
     public void setOwner(UUID id) { owner = id; refreshStorage = 0; setChanged(); }
     public ItemStackHandler inventory() { return inventory; }
+    public StationModules modules() { return modules; }
     public IItemHandler input() { return input; }
     public SinguloEnergyStorage energy() { return energy; }
     public int layer() { return layer; }
@@ -319,7 +321,8 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     /** 施工予約の可否にかかわらず、停電・段替え・退避中にも同じ外周を使う。 */
     @Nullable
     public AABB workBounds() { return plan == null ? syncedBounds : plan.bounds; }
-    boolean ownsFloor(BlockPos pos) { return running && floor.contains(pos); }
+    @Override
+    public boolean ownsFloor(BlockPos pos) { return running && floor.contains(pos); }
 
     boolean allowed(Player p) {
         return p.isAlive() && !p.isSpectator() && p.getUUID().equals(owner) && p.level() instanceof ServerLevel server
@@ -333,8 +336,9 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     public boolean automatic() { return automatic; }
     public int crewLimit() { return Math.min(crewLimit, ConstructionSettings.maxCrew()); }
     public boolean poweredForWork() {
-        return energy.getEnergyStored() >= (demolishing ? ConstructionSettings.removeFe() : ConstructionSettings.placeFe());
+        return energy.getEnergyStored() >= (demolishing ? removeFe() : ConstructionSettings.placeFe());
     }
+    private int removeFe() { return Math.min(CAPACITY, modules.miningFe(ConstructionSettings.removeFe())); }
 
     /** 配属後に募集範囲を狭めても目的地まで探索する。実際の移動は区間ごとに行う。 */
     public boolean canWalkTo(RuinAndroid worker, BlockPos destination) {
@@ -711,7 +715,16 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
 
+    /** 帰還中も含め、担当している間は無線で充電する。 */
+    private void chargeCrew(ServerLevel server) {
+        if (!running || paused || crew.isEmpty() || !modules.wireless()) return;
+        var workers = new ArrayList<RuinAndroid>();
+        for (UUID id : crew) if (server.getEntity(id) instanceof RuinAndroid a && a.isAlive()) workers.add(a);
+        modules.charge(workers, energy, Math.max(removeFe(), ConstructionSettings.placeFe()));
+    }
+
     void tick(ServerLevel server) {
+        if (server.getGameTime() % StationModules.CHARGE_INTERVAL == 0) chargeCrew(server);
         if (!reschedule && server.getGameTime() % 5 != 0) return;
         reschedule = false;
         if (!preview()) {
@@ -1658,7 +1671,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
                 > (step.action == Action.PLACE ? 0.12 * 0.12 : 0.6 * 0.6)) return;
         UUID id = worker.getUUID();
         if (step.action == Action.CLEAR) {
-            int cost = ConstructionSettings.removeFe();
+            int cost = removeFe();
             if (!demolishing || energy.getEnergyStored() < cost || transitioning || !server.isLoaded(step.target)
                     || !clearance.refresh(server, plan, step.target)) {
                 discardStep(id);
@@ -2281,7 +2294,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
 
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {
-        return new ConstructionMenu(id, inv, worldPosition, inventory, SyncedInts.server(ConstructionMenu.DATA, this::value));
+        return new ConstructionMenu(id, inv, worldPosition, inventory, modules, SyncedInts.server(ConstructionMenu.DATA, this::value));
     }
 
     int value(int index) {
@@ -2311,7 +2324,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
             case ConstructionMenu.CREW_MAX -> ConstructionSettings.maxCrew();
             case ConstructionMenu.RECRUIT_RANGE -> ConstructionSettings.recruitRange();
             case ConstructionMenu.PLACE_FE -> ConstructionSettings.placeFe();
-            case ConstructionMenu.REMOVE_FE -> ConstructionSettings.removeFe();
+            case ConstructionMenu.REMOVE_FE -> removeFe();
             case ConstructionMenu.FLIGHT_FE -> ConstructionSettings.flightFe();
             case ConstructionMenu.FLIGHT_CAPACITY -> PackBalance.value(ServerConfig.CONSTRUCTION_AIRLIFT)
                     ? ConstructionAirlift.capacity() : 0;
@@ -2367,6 +2380,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         tag.putInt("crewLimit", crewLimit);
         tag.putInt("energy", energy.getEnergyStored());
         tag.put("items", inventory.serializeNBT());
+        tag.put("modules", modules.serializeNBT());
     }
 
     @Nullable
@@ -2451,6 +2465,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
         var items = tag.getCompound("items");
         items.putInt("Size", SLOTS);
         inventory.deserializeNBT(items);
+        modules.load(tag);
         // 以前の無印設計図は冷却塔を指した。稼働・一時停止中の現場だけ旧設計を明示して復元する。
         var card = inventory.getStackInSlot(0);
         if (running && card.is(SinguloItems.CONSTRUCTION_BLUEPRINT.get()) && !(SinguloComponents.get(card, SinguloComponents.CONSTRUCTION_KIND.get()) != null)) {
