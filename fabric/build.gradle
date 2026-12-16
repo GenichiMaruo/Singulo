@@ -117,6 +117,7 @@ if (!(persistencePhase in ['standard', 'seed', 'reopen'])) {
 def gameTestReport = layout.buildDirectory.file(
         persistencePhase == 'standard' ? 'reports/gametest.xml' : "reports/gametest-${persistencePhase}.xml")
 loom {
+    mixin { useLegacyMixinAp = false }
     mods {
         singulo { sourceSet sourceSets.main }
         'singulo-fabric-test' { sourceSet sourceSets.gametest }

@@ -1,0 +1,1 @@
+{"required": true, "package": "io.github.genichimaruo.singulo.fabric.mixin", "compatibilityLevel": "JAVA_21", "mixins": ["GravityBootsFallMixin"], "injectors": {"defaultRequire": 1}}

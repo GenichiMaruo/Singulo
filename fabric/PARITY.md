@@ -1043,3 +1043,13 @@ Quantum Key at 200 × 2,000 FE. No prototype opens tier two: the original
 container, complete original tier-two loot and its armor/material behavior
 are pending. Normal JAR excludes the stage-three recipe and natural Research
 datapack; renderer and normal Survival acquisition are not proved.
+
+### Isolated Research quantum lock
+
+Tier-two containers use the original `sealed_container` block entity and same
+phase/loot save keys, accept only the Quantum Key, and process the exact tier-two
+loot data once. The isolated registration includes the real rare Gravity Boots
+with the original armor stats, equipped fall protection and three wall jumps,
+and the original stage-two Muon Bundle material. The boots' controls and
+appearance are not yet verified in a real client. Natural Research generation,
+the complete original neighbor sets, and natural acquisition remain gated.

@@ -76,7 +76,7 @@ public class SealedContainerBlockEntity extends BaseContainerBlockEntity impleme
     public static final int T_SCAN = 6, T_SCAN_END = 26, T_UNLOCK = 26, T_VENT = 38, T_OPEN = 44, T_OPEN_END = 68,
             T_RISE = 66, T_RISE_END = 86;
     /** 段階ごとの鍵。 */
-    static final String[] KEYS = {"magnetic_key"};
+    static final String[] KEYS = {"magnetic_key", "quantum_key"};
 
     private NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
     private Phase phase = Phase.OPEN;
@@ -108,7 +108,7 @@ public class SealedContainerBlockEntity extends BaseContainerBlockEntity impleme
     }
 
     public static Item keyItem(int tier) {
-        return BuiltInRegistries.ITEM.get(SinguloFabric.id(KEYS[Math.max(1, Math.min(KEYS.length, tier)) - 1]));
+        return tier >= 1 && tier <= KEYS.length ? BuiltInRegistries.ITEM.get(SinguloFabric.id(KEYS[tier - 1])) : net.minecraft.world.item.Items.AIR;
     }
 
     public static boolean isKey(ItemStack stack, int tier) {

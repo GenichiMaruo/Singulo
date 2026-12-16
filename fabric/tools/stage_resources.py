@@ -108,6 +108,14 @@ guardian_state = assets / "blockstates/guardian_core.json"
 model_refs(read(guardian_state))
 copy(guardian_state)
 
+# Presentation only: registries and loot remain gated to the isolated test profile.
+for name in ("gravity_boots", "muon_bundle"):
+    model_ref("singulo:item/" + name)
+for kind in ("block", "item"):
+    model_ref("singulo:" + kind + "/sealed_container_2")
+copy(assets / "blockstates/sealed_container_2.json")
+copy(assets / "textures/models/armor/gravity_layer_1.png")
+
 for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     filename = assets / "lang" / f"{locale}.json"
     names = {f"item.singulo.{item}" for item in items} | {f"block.singulo.{name}" for name in (*blocks, *isolated_quantum_machines)} | {f"item.singulo.{item}" for item in isolated_quantum_items} | { "itemGroup.singulo", "item.singulo.blueprint.hint", "gui.singulo.energy", "gui.singulo.energy_rate",
@@ -132,7 +140,9 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     }
     names.update({f"item.singulo.{name}" for name in isolated_echo_items} |
                  {"block.singulo.echo_projector", "block.singulo.guardian_core", "gui.singulo.boss.party",
-                  "subtitles.singulo.guardian_core.awaken", "subtitles.singulo.vault.unseal"})
+                  "subtitles.singulo.guardian_core.awaken", "subtitles.singulo.vault.unseal",
+                  "item.singulo.gravity_boots", "item.singulo.muon_bundle", "block.singulo.sealed_container_2",
+                  "subtitles.singulo.gravity_boots.wall_jump"})
     write(filename, {key: value for key, value in read(filename).items()
                      if key in names or key.startswith(("entity.singulo.echo_sentinel", "subtitles.singulo.echo_projector.", "subtitles.singulo.echo_sentinel.", "gui.singulo.guardian.",
                                                 "item.singulo.shield_permit.", "gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",
@@ -268,7 +278,7 @@ for name in ("bypasses_armor", "bypasses_shield"):
 sound_definitions = assets / "sounds.json"
 sounds = {key: value for key, value in read(sound_definitions).items()
           if key.startswith(("sealed_container.", "echo_sentinel.", "echo_projector.")) or key in ("security_drone.sputter", "horizon_warden.bolt_hit", "android.power_down",
-              "android.charge_start", "android.charged", "android.blade_cast", "guardian_core.awaken", "vault.unseal")}
+              "android.charge_start", "android.charged", "android.blade_cast", "guardian_core.awaken", "vault.unseal", "gravity_boots.wall_jump")}
 write(sound_definitions, sounds)
 for value in sounds.values():
     for sound in value["sounds"]:

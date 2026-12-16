@@ -38,6 +38,8 @@ public final class SinguloFabricClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(
+                io.github.genichimaruo.singulo.client.GravityBootsClient::onClientTick);
         EntityModelLayerRegistry.registerModelLayer(BladeModel.LAYER, BladeModel::createLayer);
         EntityModelLayerRegistry.registerModelLayer(BladeModel.SABER_LAYER, () -> BladeModel.createLayer(RuinAndroidKind.SABER));
         EntityModelLayerRegistry.registerModelLayer(BladeModel.WHIP_LAYER, () -> BladeModel.createLayer(RuinAndroidKind.WHIP));
