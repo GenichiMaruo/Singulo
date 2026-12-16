@@ -129,15 +129,13 @@ public final class DiscardFilterMenu extends AbstractContainerMenu {
 
     /** 画面から画面へ移るときに一度閉じると、カーソルが中央へ飛ぶ。閉じずに差し替える。 */
     private static void show(ServerPlayer player, Component title, net.minecraft.world.inventory.MenuConstructor menu, Consumer<FriendlyByteBuf> extra) {
-        player.openMenu(new MenuProvider() {
+        net.minecraftforge.network.NetworkHooks.openScreen(player, new MenuProvider() {
             @Override
             public Component getDisplayName() { return title; }
 
             @Override
             public AbstractContainerMenu createMenu(int id, Inventory inventory, Player p) { return menu.createMenu(id, inventory, p); }
 
-            @Override
-            public boolean shouldTriggerClientSideContainerClosingOnOpen() { return false; }
         }, extra);
     }
 

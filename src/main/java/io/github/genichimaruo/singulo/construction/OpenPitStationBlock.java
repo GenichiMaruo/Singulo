@@ -66,7 +66,7 @@ public class OpenPitStationBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
         if (!next.is(this) && level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof OpenPitStationBlockEntity be) {
             be.dismantle(server);
         }

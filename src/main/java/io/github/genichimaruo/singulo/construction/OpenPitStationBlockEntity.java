@@ -55,7 +55,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.capabilities.Capabilities;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.common.util.FakePlayerFactory;
@@ -84,10 +84,9 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     private static final ItemStack TOOL = new ItemStack(Items.NETHERITE_PICKAXE);
 
 
-    /** 再起動時に現在の設定を優先する。最初の tick より前に中止・撤去しても、保存された範囲をすべて放せるようにする。 */
-    static boolean restoreTickets(ServerLevel level, BlockPos pos, LongSet ticking) {
+    public static boolean restoreTickets(ServerLevel level, BlockPos pos, LongSet ticking) {
         if (!loadsChunks() || !(level.getBlockEntity(pos) instanceof OpenPitStationBlockEntity be) || !be.active()) return false;
-        be.held = ticking;   // NeoForge が検証用にコピーした集合
+        be.held = new LongOpenHashSet(ticking);
         return true;
     }
 
@@ -480,8 +479,8 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         if (surveyed < plan.rim.cells()) return false;
         // アンドロイドは入口の真上を通って出入りする。
         for (int y = plan.gate.getY(); y <= surveyTop + 3; y++) {
-            if (passable(server, plan.gate.atY(y))) continue;
-            fail(Status.BLOCKED, plan.gate.atY(y));
+            if (passable(server, new BlockPos(plan.gate.getX(), y, plan.gate.getZ()))) continue;
+            fail(Status.BLOCKED, new BlockPos(plan.gate.getX(), y, plan.gate.getZ()));
             return false;
         }
         top = surveyTop;
@@ -945,9 +944,9 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         if (be instanceof Clearable) return true;
         for (int i = -1; i < 6; i++) {
             var side = i < 0 ? null : Direction.from3DDataValue(i);
-            if (server.getCapability(Capabilities.ItemHandler.BLOCK, be.getBlockPos(), be.getBlockState(), be, side) != null
-                    || server.getCapability(Capabilities.FluidHandler.BLOCK, be.getBlockPos(), be.getBlockState(), be, side) != null
-                    || server.getCapability(Capabilities.EnergyStorage.BLOCK, be.getBlockPos(), be.getBlockState(), be, side) != null) return true;
+            if (be.getCapability(ForgeCapabilities.ITEM_HANDLER, side).isPresent()
+                    || be.getCapability(ForgeCapabilities.FLUID_HANDLER, side).isPresent()
+                    || be.getCapability(ForgeCapabilities.ENERGY, side).isPresent()) return true;
         }
         return false;
     }
@@ -956,7 +955,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     private boolean breakable(ServerLevel server, BlockPos pos, BlockState state) {
         var actor = actor(server, pos);
         return ConstructionRemoval.allowed(server, actor, pos)
-                && !MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(server, pos, state, actor)).isCanceled();
+                && !MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(server, pos, state, actor));
     }
 
     /** 掘る直前に、権限・電力・空きをまとめて確かめる。全部入ると分かってから壊す。 */
@@ -1238,7 +1237,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         var site = deck.site();
         if (site != null && site.lift() != null) {
             int ground = site.lift().column().getY(), low = Math.min(ground, site.layer());
-            tag.putLong("shaft", site.lift().column().atY(low).asLong());
+            tag.putLong("shaft", new BlockPos(site.lift().column().getX(), low, site.lift().column().getZ()).asLong());
             tag.putInt("shaft_height", Math.max(ground, site.layer()) - low + 2);
         }
         return tag;

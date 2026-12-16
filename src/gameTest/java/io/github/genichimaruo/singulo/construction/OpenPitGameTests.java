@@ -393,8 +393,8 @@ public final class OpenPitGameTests {
         h.assertTrue(be.start(), "Could not start");
         h.startSequence().thenWaitUntil(() -> h.assertTrue(be.status() == Status.MINING && be.crew().size() == 2, site.state()))
                 .thenExecute(() -> {
-                    var first = site.crew.getFirst();
-                    var second = site.crew.getLast();
+                    var first = site.crew.get(0);
+                    var second = site.crew.get(site.crew.size() - 1);
                     var a = be.target(first);
                     var b = be.target(second);
                     h.assertTrue(a != null && b != null && !a.block().equals(b.block()), "Expected two claims");
@@ -461,7 +461,7 @@ public final class OpenPitGameTests {
     public static void wirelessPowerKeepsLowGuardsWorking(GameTestHelper h) {
         var site = site(h, 1, 2, 0);
         var be = site.be;
-        var worker = site.crew.getFirst();
+        var worker = site.crew.get(0);
         charge(worker, 0.2F);
         h.assertTrue(be.candidates().isEmpty(), "Called a guard that should recharge first");
         be.modules().setStackInSlot(0, new ItemStack(SinguloItems.WIRELESS_POWER_MODULE.get()));
@@ -477,7 +477,7 @@ public final class OpenPitGameTests {
     public static void unpoweredGuardLeavesThePitToRechargeAndIsCalledBack(GameTestHelper h) {
         var site = site(h, 1, 4, 0);
         var be = site.be;
-        var worker = site.crew.getFirst();
+        var worker = site.crew.get(0);
         h.assertTrue(be.start(), "Could not start");
         h.startSequence().thenWaitUntil(() -> h.assertTrue(worker.getY() < be.plan().gate.getY() - 2, site.state()))
                 .thenExecute(() -> charge(worker, 0.05F))
@@ -533,7 +533,7 @@ public final class OpenPitGameTests {
     private static void reloads(GameTestHelper h, Site site, int blocks) {
         var be = site.be;
         stayOnFoot(h, site);
-        var worker = site.crew.getFirst();
+        var worker = site.crew.get(0);
         var registries = h.getLevel().registryAccess();
         be.modules().setStackInSlot(2, new ItemStack(SinguloItems.MINING_SPEED_MODULE.get()));
         h.setBlock(new BlockPos(8, 5, 8), Blocks.BEDROCK);
@@ -601,7 +601,7 @@ public final class OpenPitGameTests {
                 .thenWaitUntil(() -> h.assertTrue(be.mined() == 11, site.state())).thenExecute(() -> times[1] = h.getTick())
                 .thenWaitUntil(() -> h.assertTrue(be.status() == Status.FINISHED && site.released(), site.state()))
                 .thenExecute(() -> {
-                    double each = site.crew.getFirst().workTicks(6) / 2.5;
+                    double each = site.crew.get(0).workTicks(6) / 2.5;
                     h.assertTrue(Math.abs((times[1] - times[0]) - 10 * each) <= 1, "Ten blocks took " + (times[1] - times[0]) + " ticks");
                     h.assertTrue(be.energy().getEnergyStored() == ENERGY - 128 * 175, "Wrong boosted energy cost");
                 }).thenSucceed();
@@ -995,11 +995,11 @@ public final class OpenPitGameTests {
         be.setOwner(player.getUUID());
         player.setPos(Vec3.atBottomCenterOf(h.absolutePos(pos.north())));
         for (var pair : List.of(List.of(Kind.DISCARD_FILTER, Kind.MASS_PELLET), List.of(Kind.MASS_PELLET, Kind.DISCARD_FILTER))) {
-            be.modules().setStackInSlot(2, module(pair.getFirst()));
-            h.assertTrue(!be.modules().isItemValid(3, module(pair.getLast())) && be.modules().isItemValid(2, module(pair.getLast())),
+            be.modules().setStackInSlot(2, module(pair.get(0)));
+            h.assertTrue(!be.modules().isItemValid(3, module(pair.get(pair.size() - 1))) && be.modules().isItemValid(2, module(pair.get(pair.size() - 1))),
                     "The two filters must replace each other: " + pair);
-            h.assertTrue(DiscardFilterMenu.installed(2, player.getInventory(), be).converts() == (pair.getFirst() == Kind.MASS_PELLET)
-                    && be.modules().converts() == (pair.getFirst() == Kind.MASS_PELLET), "Wrong settings screen: " + pair);
+            h.assertTrue(DiscardFilterMenu.installed(2, player.getInventory(), be).converts() == (pair.get(0) == Kind.MASS_PELLET)
+                    && be.modules().converts() == (pair.get(0) == Kind.MASS_PELLET), "Wrong settings screen: " + pair);
         }
         leaveMass(h, be, 9.5);
         var picked = be.collectComponents().get(DataComponents.BLOCK_ENTITY_DATA);

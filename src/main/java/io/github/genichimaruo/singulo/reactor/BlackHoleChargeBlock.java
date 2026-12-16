@@ -172,7 +172,7 @@ public class BlackHoleChargeBlock extends BaseEntityBlock {
 
     /** 持ち主専用の爆弾は、持ち主のほかの何（人・モブ・機械）に取り除かれても、その場で開く。 */
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
         var trapped = !state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof BlackHoleChargeBlockEntity be && be.trapped() ? be : null;
         super.onRemove(state, level, pos, next, moving);
         if (trapped != null && level instanceof ServerLevel server) {
@@ -182,7 +182,7 @@ public class BlackHoleChargeBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moving) {
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moving) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof BlackHoleChargeBlockEntity be) {
             be.onSignal(level.hasNeighborSignal(pos));
         }

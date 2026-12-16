@@ -30,7 +30,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.EventHooks;
+import net.minecraftforge.event.ForgeEventFactory;
 
 /**
  * 設置型ブラックホール爆弾が地形を取り除くところ。閉じたあとの爆発は、ダメージを一度に与え、地形は衝撃波を追うように内側から崩す。
@@ -161,11 +161,11 @@ public final class ChargeBlast {
         List<BlockPos> found = new ArrayList<>();
         shells.forEach(found::addAll);
         var blast = new Explosion(level, null, c.x, c.y, c.z, (float) radius, found,
-                Explosion.BlockInteraction.DESTROY, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE);
-        if (EventHooks.onExplosionStart(level, blast)) {
+                Explosion.BlockInteraction.DESTROY);
+        if (ForgeEventFactory.onExplosionStart(level, blast)) {
             return new Wave(level, List.of());
         }
-        EventHooks.onExplosionDetonate(level, blast, new ArrayList<>(), 2 * radius);
+        ForgeEventFactory.onExplosionDetonate(level, blast, new ArrayList<>(), 2 * radius);
         return new Wave(level, blast.getToBlow());
     }
 
