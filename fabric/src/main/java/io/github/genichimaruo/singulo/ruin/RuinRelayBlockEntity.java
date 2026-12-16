@@ -110,6 +110,8 @@ public class RuinRelayBlockEntity extends BlockEntity {
     private boolean guardDefeated;
     @Nullable
     private UUID guardId;
+    @Nullable private UUID relayIdentity;
+    private int lostChecks;
     private int charge;
     /** 隔壁を開け終えたか（起動済みの中継器が、開け直しをやめる）。 */
     private boolean bulkheadsOpen;
@@ -169,11 +171,13 @@ public class RuinRelayBlockEntity extends BlockEntity {
             player.displayClientMessage(Component.translatable("gui.singulo.relay.extract", charge, EXTRACT_GOAL), true);
             return;
         }
-        // Preserve guarded NBT but do not activate it without the original mid-boss lifecycle.
-        if (!PLAIN.equals(mode) && !DRAIN.equals(mode)) {
+        if (GUARDED.equals(mode) && !guardDefeated) {
+            if (player instanceof ServerPlayer entrant) summonRepairer(level, entrant);
             player.displayClientMessage(Component.translatable("gui.singulo.relay.boss"), true);
             return;
         }
+        // An unported guardian or unknown mode cannot be bypassed by old/foreign NBT.
+        if (!PLAIN.equals(mode) && !DRAIN.equals(mode) && !hasRepairer()) return;
         if (hostilesNear(level)) {
             player.displayClientMessage(Component.translatable("gui.singulo.relay.guarded"), true);
             return;
@@ -189,7 +193,8 @@ public class RuinRelayBlockEntity extends BlockEntity {
 
     /** 起動する。水を抜く中継器は水を抜き、施設の中継器がそろえば隔壁を開く。 */
     private void activate(ServerLevel level) {
-        if (active || !PLAIN.equals(mode) && !EXTRACT.equals(mode) && !DRAIN.equals(mode)) {
+        if (active || !PLAIN.equals(mode) && !EXTRACT.equals(mode) && !DRAIN.equals(mode)
+                && !(hasRepairer() && guardDefeated)) {
             return;
         }
         active = true;
@@ -463,6 +468,9 @@ public class RuinRelayBlockEntity extends BlockEntity {
         if (EXTRACT.equals(be.mode) && level.getGameTime() % 5 == 0) {
             be.tickExtract(server);
         }
+        if (be.hasRepairer() && !be.guardDefeated && level.getGameTime() % 20 == 0) {
+            be.tickRepairer(server);
+        }
 
     }
 
@@ -529,6 +537,81 @@ public class RuinRelayBlockEntity extends BlockEntity {
         return mob instanceof net.minecraft.world.entity.monster.Enemy;
     }
 
+    private boolean hasRepairer() {
+        return GUARDED.equals(mode) && "hull_repairer".equals(guardian) && HullRepairerEncounter.TYPE != null;
+    }
+
+    @Nullable HullRepairer activeRepairer(ServerLevel level) {
+        if (guardId == null || !(level.getEntity(guardId) instanceof HullRepairer actor)
+                || !actor.isAlive() || !ownsRepairer(level, actor)) return null;
+        return actor;
+    }
+
+    private boolean ownsRepairer(ServerLevel level, HullRepairer actor) {
+        return hasRepairer() && getLevel() == level && !isRemoved()
+                && level.isLoaded(worldPosition) && level.getBlockEntity(worldPosition) == this
+                && level.getBlockState(worldPosition).is(RELAY) && actor.level() == level
+                && level.getEntity(actor.getUUID()) == actor && actor.boundTo(relayIdentity)
+                && actor.getUUID().equals(guardId) && worldPosition.equals(actor.home());
+    }
+
+    private void tickRepairer(ServerLevel level) {
+        if (guardId != null) {
+            if (activeRepairer(level) != null) lostChecks = 0;
+            else if (++lostChecks >= LOST_CHECKS) {
+                // Keep the original 30 checks, and do not replace an actor still in its death sequence.
+                if (level.getEntity(guardId) != null) return;
+                guardId = null;
+                lostChecks = 0;
+                setChanged();
+            }
+            return;
+        }
+        var at = Vec3.atCenterOf(worldPosition);
+        var player = level.getNearestPlayer(at.x, at.y, at.z, WAKE_RADIUS,
+                p -> p instanceof ServerPlayer sp && RuinBoss.challenger(sp));
+        if (player instanceof ServerPlayer entrant) summonRepairer(level, entrant);
+    }
+
+    private void summonRepairer(ServerLevel level, ServerPlayer entrant) {
+        if (!hasRepairer() || active || guardDefeated || guardId != null || !RuinBoss.challenger(entrant)
+                || entrant.level() != level || entrant.distanceToSqr(Vec3.atCenterOf(worldPosition)) > WAKE_RADIUS * WAKE_RADIUS
+                || !RuinGuards.canSummon(level, entrant) || isRemoved()
+                || !level.isLoaded(worldPosition) || level.getBlockEntity(worldPosition) != this
+                || !level.getBlockState(worldPosition).is(RELAY)) return;
+        if (relayIdentity == null) relayIdentity = UUID.randomUUID();
+        // A temporarily lost loaded actor cannot create two repairers at one authored relay.
+        if (!level.getEntitiesOfClass(HullRepairer.class, new AABB(worldPosition).inflate(ARENA_SEARCH),
+                actor -> !actor.isRemoved() && worldPosition.equals(actor.home())).isEmpty()) return;
+        var actor = HullRepairerEncounter.TYPE.create(level);
+        if (actor == null) return;
+        actor.moveTo(worldPosition.getX() + .5, worldPosition.getY() + 1, worldPosition.getZ() + .5,
+                level.random.nextFloat() * 360, 0);
+        actor.bindRelay(relayIdentity);
+        actor.awaken(worldPosition);
+        actor.startEmerging();
+        if (!level.addFreshEntity(actor)) return;
+        guardId = actor.getUUID();
+        lostChecks = 0;
+        setChanged();
+        tell(level, Component.translatable("gui.singulo.relay.awakened." + guardian));
+    }
+
+    private static final int ARENA_SEARCH = HullRepairer.ARENA + 4;
+
+    static void notifyRepairer(ServerLevel level, HullRepairer actor, boolean defeated) {
+        var home = actor.home();
+        if (home == null || !level.isLoaded(home) || !(level.getBlockEntity(home) instanceof RuinRelayBlockEntity relay)
+                || !relay.ownsRepairer(level, actor) || defeated && !actor.isDeadOrDying()) return;
+        if (defeated) {
+            relay.guardDefeated = true;
+            relay.tell(level, Component.translatable("gui.singulo.relay.defeated"));
+        }
+        relay.guardId = null;
+        relay.lostChecks = 0;
+        relay.setChanged();
+    }
+
     // ------------------------------------------------------------------ 保存
 
     @Override
@@ -543,6 +626,7 @@ public class RuinRelayBlockEntity extends BlockEntity {
         if (guardId != null) {
             tag.putUUID("guard", guardId);
         }
+        if (relayIdentity != null) tag.putUUID("relay_identity", relayIdentity);
         tag.putInt("charge", charge);
         tag.putBoolean("bulkheads_open", bulkheadsOpen);
         tag.putBoolean("draining", draining);
@@ -562,6 +646,7 @@ public class RuinRelayBlockEntity extends BlockEntity {
         active = tag.getBoolean("active");
         guardDefeated = tag.getBoolean("guard_defeated");
         guardId = tag.hasUUID("guard") ? tag.getUUID("guard") : null;
+        relayIdentity = tag.hasUUID("relay_identity") ? tag.getUUID("relay_identity") : null;
         charge = Math.max(0, Math.min(EXTRACT_GOAL, tag.getInt("charge")));
         bulkheadsOpen = tag.getBoolean("bulkheads_open");
         draining = tag.getBoolean("draining");

@@ -9,8 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -20,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
  * 光弾（ホライズン・ウォーデンと警備ドローンが撃つ）。重力を受けずに飛ぶ。既定は魔法ダメージ、ドローンの弾は防具で減る飛び道具。
  * 追いかける光弾は、狙った相手へゆるく曲がる。見た目は光る球（色と大きさは撃った側が決める、専用の描画）。
  */
-public class HorizonBolt extends ThrowableItemProjectile {
+public class HorizonBolt extends ThrowableProjectile {
     /** ウォーデンの光弾のダメージ。 */
     public static final float DAMAGE = 10.0F;
     static final int LIFETIME = 60;
@@ -85,15 +84,8 @@ public class HorizonBolt extends ThrowableItemProjectile {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
         builder.define(COLOR, 0x78D2F0);
         builder.define(SIZE, 1.0F);
-    }
-
-    @Override
-    protected Item getDefaultItem() {
-        // The dedicated renderer never uses the placeholder item texture.
-        return net.minecraft.world.item.Items.AIR;
     }
 
     @Override
@@ -124,6 +116,8 @@ public class HorizonBolt extends ThrowableItemProjectile {
     public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putFloat("damage", damage);
+        tag.putInt("render_color", color());
+        tag.putFloat("render_size", size());
         tag.putBoolean("armored", armored);
         tag.putBoolean("piercing", piercing);
     }
@@ -135,6 +129,8 @@ public class HorizonBolt extends ThrowableItemProjectile {
         if (tag.contains("damage")) {
             damage = tag.getFloat("damage");
         }
+        if (tag.contains("render_color")) entityData.set(COLOR, tag.getInt("render_color"));
+        if (tag.contains("render_size")) entityData.set(SIZE, tag.getFloat("render_size"));
         armored = tag.getBoolean("armored");
         piercing = tag.getBoolean("piercing");
     }

@@ -1103,3 +1103,19 @@ a brake does not activate it or bypass defenders. Floor/brake states are vanilla
 persistent block state. As upstream, a one-shot brake only scans loaded chunks,
 so already stopped tiles survive reload but a floor absent at activation is
 not reconciled yet. No forced loads or normal world generation enabled.
+
+### Sunken guarded relay: Hull Repairer
+The original flying Hull Repairer (registry/attributes, emergence, orbit,
+three-shot sparks, tier-two defense drones, slam and interruptible repair)
+is now linked to its exact guarded relay in the isolated server profile. An
+actor receipt can update only its own current loaded relay and saved binding.
+The original hull-repairer loot data stays isolated; the earlier foreign
+Containment Hauler ID remains unregistered. The ordinary artifact does not
+register this entity or unlock natural Sunken generation. The original
+client renderer compiles but is not registered for normal clients. The
+Android-jammer integration, natural fight, full victory/reward pickup and
+larger reactor boss are not yet claimed.
+The shared Horizon Bolt now uses the itemless vanilla projectile base: saving
+an in-flight bolt had crashed because the old throwable-item base tried to
+encode an empty stack. Save/reload preserves real ownership, damage and
+render parameters without adding a made-up carrier item.
