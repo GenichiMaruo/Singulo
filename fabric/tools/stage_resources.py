@@ -289,7 +289,7 @@ for name in ("bypasses_armor", "bypasses_shield"):
 sound_definitions = assets / "sounds.json"
 sounds = {key: value for key, value in read(sound_definitions).items()
           if key.startswith(("sealed_container.", "echo_sentinel.", "echo_projector.")) or key in ("security_drone.sputter", "horizon_warden.bolt_hit", "android.power_down",
-              "android.charge_start", "android.charged", "android.blade_cast", "guardian_core.awaken", "vault.unseal", "gravity_boots.wall_jump", "fulgurite.form", "void_collector.collect", *("ergosphere_leviathan." + s for s in ("emerge", "hatchling", "burst", "roar", "swallow", "rise")))}
+              "android.charge_start", "android.charged", "android.blade_cast", "guardian_core.awaken", "vault.unseal", "gravity_boots.wall_jump", "fulgurite.form", "void_collector.collect", *("ergosphere_leviathan." + s for s in ("emerge", "hatchling", "burst", "roar", "swallow", "rise", "dive")))}
 write(sound_definitions, sounds)
 for value in sounds.values():
     for sound in value["sounds"]:

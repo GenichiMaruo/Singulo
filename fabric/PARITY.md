@@ -1136,9 +1136,14 @@ original Singularity Key. The isolated test uses a supplied key and existing
 stored items, not natural loot or an assembly shortcut. Natural Tier-4 opening
 remains out of scope: the authentic loot registry and stage-five key inputs
 (Hawking condensate, vessel and gravity stabilizer) are not available together.
-The Leviathan first-dive draft is separate and unverified: one distant fixture
-failed to link the loaded authored vault despite a valid gate, relay and nearby
-Survival actor. The verified opening checkpoint is unchanged.
+### Isolated Leviathan first dive
+The near-arena Survival test now follows autonomous original windup, dive and
+head damage to the same challenger. Original head contact damage and knockback
+are used during the dive only. The opening attack is not replayed after saving
+the spent flag; active attack state is not restored. Multipart targets, regular
+body contact, later attacks/forms, victory, rewards, normal registration and
+natural generation are still gated. Client rendering/playback and a full
+restart at the attack are unverified.
 
 ### Isolated End Void Collector
 Original End-only Void Dust accumulation and extraction with persisted progress.

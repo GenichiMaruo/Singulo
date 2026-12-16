@@ -21,7 +21,7 @@ final class LeviathanEncounter {
         TYPE = Registry.register(BuiltInRegistries.ENTITY_TYPE, id, EntityType.Builder.of(ErgosphereLeviathan::new, MobCategory.MONSTER)
                 .sized(2.2F, 2.2F).clientTrackingRange(12).updateInterval(1).fireImmune().build(id.toString()));
         FabricDefaultAttributeRegistry.register(TYPE, ErgosphereLeviathan.attributes());
-        for (String cue : List.of("emerge", "hatchling", "burst", "roar", "swallow", "rise")) {
+        for (String cue : List.of("emerge", "hatchling", "burst", "roar", "swallow", "rise", "dive")) {
             String key = "ergosphere_leviathan." + cue;
             var soundId = SinguloFabric.id(key);
             SOUNDS.put(key, Registry.register(BuiltInRegistries.SOUND_EVENT, soundId, SoundEvent.createVariableRangeEvent(soundId)));

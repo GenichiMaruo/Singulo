@@ -18,12 +18,34 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 
 /** Original opening and orbit. Combat phases, multipart targets and rewards are not enabled. */
 final class ErgosphereLeviathan extends RuinBoss {
     static final int ARENA = 24, EMERGE_TICKS = 230, EMERGE_VORTEX = 30;
     static final int HATCH_SETTLE = 118, RIFT_SNAP = 122, SWALLOW = 125, SWALLOW_END = 135;
     static final double SWIM_SPEED = 0.32, ORBIT = 11, SWIM_HEIGHT = 10, HEALTH = 1600;
+    static final int SWIM=0, DIVE_WINDUP=1, DIVE=2, REST=13;
+    static final int DIVE_TICKS=40, REST_TICKS=60;
+    private static final double DIVE_SPEED=1.15;
+    private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(ErgosphereLeviathan.class, EntityDataSerializers.INT);
+    private int actionTicks, openingCooldown=80;
+    private boolean openingDiveConsumed;
+    private Vec3 aim=Vec3.ZERO, restAt;
+
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(STATE, SWIM);
+    }
+
+    int state() { return entityData.get(STATE); }
+    private void setState(int state, int ticks) { entityData.set(STATE, state); actionTicks=ticks; }
+    private Vec3 aim() { return aim; }
+    private void setAim(Vec3 at) { aim=at; }
     private Vec3 velocity = Vec3.ZERO;
     private double orbitAngle;
     private int savedForm = 1;
@@ -52,21 +74,49 @@ final class ErgosphereLeviathan extends RuinBoss {
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
         if (home == null || !isAlive() || emergeTicks() > 0 || savedForm != 1) return;
+        var level = (ServerLevel) level();
+        var target = level.getEntitiesOfClass(Player.class, new AABB(home).inflate(ARENA),
+                        p -> challenger(p) && p.distanceToSqr(Vec3.atCenterOf(home)) <= ARENA * ARENA)
+                .stream().min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+        if (state() == DIVE_WINDUP) { tickDiveWindup(level, target, actionTicks--); return; }
+        if (state() == DIVE) {
+            tickDive(level, actionTicks--);
+            if (state() == DIVE) {
+                for (Player player : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(0.2),
+                        p -> challenger(p) && p.distanceToSqr(Vec3.atCenterOf(home)) <= (ARENA+6) * (ARENA+6))) {
+                    if (hurtWith("dive", player, damageSources().mobAttack(this), 14)
+                            && velocity.lengthSqr() > 1e-4) {
+                        Vec3 direction = velocity.normalize();
+                        player.push(direction.x * 1.2, 0.5, direction.z * 1.2);
+                        player.hurtMarked = true;
+                    }
+                }
+            }
+            return;
+        }
+        if (state() == REST) { tickRest(level, actionTicks--); return; }
         orbitAngle += SWIM_SPEED / ORBIT;
         Vec3 center = arenaCenter();
         steer(center.add(Math.cos(orbitAngle) * ORBIT, SWIM_HEIGHT + Math.sin(tickCount * 0.03) * 4,
                 Math.sin(orbitAngle) * ORBIT), SWIM_SPEED, 0.08);
+        if (!openingDiveConsumed && target != null && --openingCooldown <= 0) {
+            openingDiveConsumed = true;
+            setState(DIVE_WINDUP, 36);
+            playSound(LeviathanEncounter.sound("ergosphere_leviathan.roar"), 3F, 1.1F);
+        }
     }
 
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putDouble("orbit", orbitAngle);
         tag.putInt("form", savedForm);
+        tag.putBoolean("fabric_opening_dive_consumed", openingDiveConsumed);
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         orbitAngle = tag.getDouble("orbit");
         if (!Double.isFinite(orbitAngle)) orbitAngle = 0;
+        openingDiveConsumed = tag.getBoolean("fabric_opening_dive_consumed");
         savedForm = tag.contains("form") ? tag.getInt("form") : 1;
         if (savedForm != 1) setNoAi(true);
     }
@@ -216,4 +266,77 @@ final class ErgosphereLeviathan extends RuinBoss {
         yBodyRot = yaw;
         setXRot(pitch);
     }
+    private void tickDiveWindup(ServerLevel level, LivingEntity target, int ticks) {
+        if (target == null) {
+            setState(SWIM, 0);
+            return;
+        }
+        Vec3 c = arenaCenter();
+        Vec3 out = target.position().subtract(c).multiply(1, 0, 1);
+        out = out.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : out.normalize();
+        Vec3 perch = target.position().add(out.scale(-6)).add(0, 8, 0);
+        steer(perch, SWIM_SPEED * 1.1, 0.14);
+        Vec3 head = headCenter();
+        level.sendParticles(ParticleTypes.END_ROD, head.x, head.y, head.z, 2, 0.5, 0.5, 0.5, 0.02);
+        if (ticks <= 1) {
+            Vec3 at = target.getBoundingBox().getCenter();
+            setAim(at);
+            velocity = at.subtract(head).normalize().scale(DIVE_SPEED);
+            setState(DIVE, DIVE_TICKS);
+            playSound(LeviathanEncounter.sound("ergosphere_leviathan.dive"), 3.0F, 1.0F);
+        }
+    }
+
+    /** 突進: 狙った場所を一直線に突き抜ける。部屋の端か床に近づくか、狙いを大きく越えたら終わる。龍は着地点に特異点を残す。 */
+    private void tickDive(ServerLevel level, int ticks) {
+        Vec3 aim = aim();
+        Vec3 head = headCenter();
+        moveBy(velocity);
+        Vec3 c = arenaCenter();
+        boolean past = head.subtract(aim).dot(velocity) > 0 && head.distanceTo(aim) > 6;
+        boolean floor = head.y < c.y + 1.5;
+        boolean edge = head.subtract(c).horizontalDistance() > ARENA - 6 || floor || head.y > c.y + SWIM_HEIGHT + 12;
+        if (tickCount % 2 == 0) {
+            level.sendParticles(ParticleTypes.CLOUD, head.x, head.y, head.z, 3, 0.4, 0.4, 0.4, 0.02);
+        }
+        if (ticks <= 1 || past || edge) {
+            if (floor) {
+                // 床をかすめて舞い上がる（床に土煙）
+                level.sendParticles(ParticleTypes.EXPLOSION, head.x, c.y, head.z, 3, 1, 0.2, 1, 0);
+                velocity = new Vec3(velocity.x, Math.abs(velocity.y) * 0.6 + 0.2, velocity.z);
+            }
+            if (floor) {
+                // 床をかすめたら、そこでしばらくとぐろを巻いて止まる（反撃の隙）
+                restAt = new Vec3(head.x, c.y, head.z);
+                velocity = velocity.multiply(1, 0, 1).scale(0.3);
+                setState(REST, REST_TICKS);
+            } else {
+                backToSwim();
+            }
+        }
+    }
+
+    private void tickRest(ServerLevel level, int ticks) {
+        Vec3 at = restAt != null ? restAt : arenaCenter();
+        orbitAngle += 0.08;
+        Vec3 goal = at.add(Math.cos(orbitAngle) * 3, 1.2, Math.sin(orbitAngle) * 3);
+        steer(goal, 0.18, 0.2);
+        if (tickCount % 6 == 0) {
+            Vec3 h = headCenter();
+            level.sendParticles(ParticleTypes.CLOUD, h.x, at.y + 0.2, h.z, 2, 0.6, 0.1, 0.6, 0.01);
+        }
+        if (ticks <= 1) {
+            playSound(LeviathanEncounter.sound("ergosphere_leviathan.roar"), 2.5F, 1.2F);
+            restAt = null;
+            backToSwim();
+        }
+    }
+
+    private void backToSwim() {
+        Vec3 c = arenaCenter();
+        velocity = velocity.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0).scale(SWIM_SPEED) : velocity.normalize().scale(SWIM_SPEED);
+        orbitAngle = Math.atan2(getZ() - c.z, getX() - c.x);
+        setState(SWIM, 0);
+    }
+
 }

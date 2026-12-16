@@ -31,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
 public final class LeviathanOpeningGameTests implements FabricGameTest, ModInitializer {
     @Override public void onInitialize() { LeviathanEncounter.registerIsolated(); }
 
-    @GameTest(template = "singulo:cold_chain", timeoutTicks = 380)
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 475)
     public void leviathanOpeningRequiresAuthoredGateAndVault(GameTestHelper h) {
         var level = h.getLevel();
         // Anchor the private chamber near the active test grid, not millions of blocks from its tickets.
@@ -100,6 +100,22 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
             h.assertTrue(core.activeLeviathan(level).position().distanceTo(before.get())>1
                     && ((RuinCacheBlockEntity)level.getBlockEntity(at)).isSealed()
                     && ((RuinCacheBlockEntity)level.getBlockEntity(wrong)).isSealed(),"Expected first-form orbit with sealed caches");
+        }).thenWaitUntil(() -> {
+            h.assertTrue(core.activeLeviathan(level).state() == ErgosphereLeviathan.DIVE_WINDUP,
+                    "Original autonomous windup never began for a Survival player");
+        }).thenExecute(() -> {
+            var ledge=home.south(3).above();
+            level.setBlockAndUpdate(ledge,Blocks.STONE.defaultBlockState());
+            player.setPos(ledge.getX()+0.5,ledge.getY()+1,ledge.getZ()+0.5);
+            player.setDeltaMovement(Vec3.ZERO);
+        }).thenWaitUntil(() -> {
+            h.assertTrue(core.activeLeviathan(level).state() == ErgosphereLeviathan.DIVE,
+                    "Expected the synchronized original dive state");
+        }).thenWaitUntil(() -> {
+            h.assertTrue(player.getHealth()<player.getMaxHealth()
+                    && player.getLastDamageSource()!=null && player.getLastDamageSource().getEntity()==core.activeLeviathan(level),
+                    "A real head dive must hit its Survival target through vanilla damage");
+        }).thenExecute(() -> {
             level.getServer().getPlayerList().remove(player);
         }).thenSucceed();
     }
