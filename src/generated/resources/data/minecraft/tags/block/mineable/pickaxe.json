@@ -200,6 +200,8 @@
     "singulo:room_light",
     "singulo:lab_rayleigh_panel",
     "singulo:rayleigh_panel",
+    "singulo:artificial_sky_panel",
+    "singulo:sky_panel_cable",
     "singulo:soundproof_panel",
     "singulo:ruin_lamp_amber",
     "singulo:ruin_lamp_verdant",

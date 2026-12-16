@@ -757,6 +757,11 @@ public final class SinguloBlocks {
             "lab_rayleigh_panel", () -> new io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlock(rayleigh().noLootTable(), true));
     public static final DeferredBlock<io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlock> RAYLEIGH_PANEL = BLOCKS.register(
             "rayleigh_panel", () -> new io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlock(rayleigh(), false));
+    public static final DeferredBlock<io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlock> ARTIFICIAL_SKY_PANEL = BLOCKS.register(
+            "artificial_sky_panel", () -> new io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlock(rayleigh()));
+    public static final DeferredBlock<io.github.genichimaruo.singulo.gravity.SkyPanelCableBlock> SKY_PANEL_CABLE = BLOCKS.register(
+            "sky_panel_cable", () -> new io.github.genichimaruo.singulo.gravity.SkyPanelCableBlock(
+                    cableProperties(SoundType.COPPER).mapColor(MapColor.COLOR_LIGHT_BLUE)));
     public static final DeferredBlock<Block> SOUNDPROOF_PANEL = BLOCKS.register("soundproof_panel",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(1.5F, 6.0F)
                     .requiresCorrectToolForDrops().sound(SoundType.WOOL)));

@@ -1306,7 +1306,14 @@ _black_hole_charge_recipes(R)
 R('防音パネル', 1, '作業台', {'鋼板': 2, '羊毛': 3}, out=6, cat='part',
   note='音源との間に置くと、機械などの音量を4分の1にする')
 SHAPED['防音パネル'] = ((' S ', 'WWW', ' S '), {'S': '鋼板', 'W': '羊毛'})
-RECIPES['防音パネル']['shape'] = SHAPED['防音パネル']
+R('人工空パネル', 1, '作業台', {'レイリー散乱パネル': 4, 'アメジストの欠片': 2, 'ラピスラズリ': 2, '基礎回路': 1}, out=4,
+  cat='part', note='天井・壁・床に朝焼け・夕焼け・夜空・宇宙・ブラックホールを映す。パネル受電器から1枚20 FE/tで給電')
+SHAPED['人工空パネル'] = (('PAP', 'LCL', 'PAP'), {'P': 'レイリー散乱パネル', 'A': 'アメジストの欠片', 'L': 'ラピスラズリ', 'C': '基礎回路'})
+R('人工空パネル接続ケーブル', 1, '作業台', {'銅導線': 2, 'アメジストの欠片': 1, 'ガラス': 2}, out=8,
+  cat='part', note='離れた人工空パネルをつないで空を一緒に切り替える')
+SHAPED['人工空パネル接続ケーブル'] = ((' G ', 'CAC', ' G '), {'G': 'ガラス', 'C': '銅導線', 'A': 'アメジストの欠片'})
+for _name in ('防音パネル', '人工空パネル', '人工空パネル接続ケーブル'):
+    RECIPES[_name]['shape'] = SHAPED[_name]
 # Apply saved boards after all content modules and optional recipes are registered.
 from assembly_shapes import load_edits
 load_edits(RECIPES)

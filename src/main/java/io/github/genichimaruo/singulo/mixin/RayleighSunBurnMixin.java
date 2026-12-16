@@ -15,6 +15,6 @@ public abstract class RayleighSunBurnMixin {
     @WrapOperation(method = "isSunBurnTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;isDay()Z"))
     private boolean singulo$localDay(Level level, Operation<Boolean> original) {
         Mob mob = (Mob) (Object) this;
-        return original.call(level) || RayleighSky.sunlit(level, BlockPos.containing(mob.getX(), mob.getEyeY(), mob.getZ()));
+        return RayleighSky.isDay(level, BlockPos.containing(mob.getX(), mob.getEyeY(), mob.getZ()), original.call(level));
     }
 }

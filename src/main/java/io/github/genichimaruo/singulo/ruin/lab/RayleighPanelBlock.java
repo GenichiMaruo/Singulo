@@ -76,8 +76,7 @@ public class RayleighPanelBlock extends BaseEntityBlock {
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moved) {
         super.onPlace(state, level, pos, oldState, moved);
         if (!lab && !state.is(oldState.getBlock())) PanelTopology.changed(level, pos);
-        RayleighSky.register(level, pos);
-        RayleighSky.changed(level, pos);
+        RayleighSky.update(level, pos, state);
     }
 
     @Override

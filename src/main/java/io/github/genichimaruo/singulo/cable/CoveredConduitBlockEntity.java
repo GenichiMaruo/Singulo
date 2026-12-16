@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.cable;
 
+import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -15,6 +16,10 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 /** カバーの保存・同期・発光。信号線はカバーだけを持ち、電線とパイプは流量の同期を追加する。 */
 public class CoveredConduitBlockEntity extends BlockEntity implements ConduitCover.Holder {
     @Nullable private BlockState coverState;
+
+    public CoveredConduitBlockEntity(BlockPos pos, BlockState state) {
+        this(SinguloBlockEntities.SIGNAL_CABLE.get(), pos, state);
+    }
 
     protected CoveredConduitBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);

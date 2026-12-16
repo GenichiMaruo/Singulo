@@ -3276,8 +3276,8 @@
     "translation": "從放置的面朝向延伸光之升降通道，直到被阻擋處為止，運送其中的玩家、仿生人和物品。空手使用會開啟介面，可設定流向（遠離平台・靠近平台）、通道高度（1〜32格）、運送速度（5檔）、通道光芒的外觀（光之筒・環之列・六角導管），以及裝在牆上的橫向升降機的傾斜（向上45度）。橫向和傾斜的通道需要2格高的空間。運送期間不會受到摔落傷害，在出口前減速並停下，懸浮著就能走到旁邊的地板上。行走即可在任意高度橫向離開，潛行可在通道中停住。通道開啟時耗電20 FE/t，每運送一個對象再加80 FE/t。紅石訊號會使其停止。"
   },
   "desc.singulo.gravity_panel_receiver": {
-    "source": "Takes power from cables and feeds every panel touching it and everything joined to those (low- and high-gravity panels, zero-gravity blocks and built Rayleigh sky panels). It stores no power and takes only what the joined panels use, so they work only while power keeps coming. It stays light even with huge numbers of panels. When power runs short, only the nearest panels it can pay for work. Right-click to see how many are active and the power they use.",
-    "translation": "從線纜接收電力，分配給相接的面板以及與其以面相連的全部面板（低重力、高重力面板，無重力方塊，製作的瑞利散射面板）。不儲存電力，只接收相連面板所用的電量（只在有電力送達時運行）。即使相連數量極多也不會卡頓。電力不足時，按距離由近到遠只驅動付得起的數量。右鍵查看運行數量與耗電。"
+    "source": "Takes power from cables and feeds every panel touching it and everything joined to those (low- and high-gravity panels, zero-gravity blocks, built Rayleigh sky panels and artificial sky panels). It stores no power and takes only what the joined panels use, so they work only while power keeps coming. It stays light even with huge numbers of panels. When power runs short, only the nearest panels it can pay for work. Right-click to see how many are active and the power they use.",
+    "translation": "從線纜接收電力，分配給相接的面板以及與其以面相連的全部面板（低重力、高重力面板，無重力方塊，製作的瑞利散射面板、人工天空面板）。不儲存電力，只接收相連面板所用的電量（只在有電力送達時運行）。即使相連數量極多也不會卡頓。電力不足時，按距離由近到遠只驅動付得起的數量。右鍵查看運行數量與耗電。"
   },
   "desc.singulo.gravity_well_core": {
     "source": "A material found only in base defenses. The heart of a Gravity Well Trap.",
@@ -19016,8 +19016,8 @@
     "translation": "用光之升降通道運送玩家、仿生人和物品。"
   },
   "summary.singulo.gravity_panel_receiver": {
-    "source": "Powers every connected gravity panel, zero-gravity block and Rayleigh sky panel.",
-    "translation": "向相連的重力面板、無重力方塊和瑞利散射面板分配電力。"
+    "source": "Powers every connected gravity panel, zero-gravity block, Rayleigh sky panel and artificial sky panel.",
+    "translation": "向相連的重力面板、無重力方塊、瑞利散射面板和人工天空面板分配電力。"
   },
   "summary.singulo.gravity_well_core": {
     "source": "Material for a Gravity Well Trap.",
@@ -21331,9 +21331,49 @@
     "source": "Only the owner can use this charge. Breaking it sets it off.",
     "translation": "只有主人可以操作這枚炸彈。破壞它會引發引爆。"
   },
+  "block.singulo.artificial_sky_panel": {
+    "source": "Artificial Sky Panel",
+    "translation": "人工天空面板"
+  },
   "block.singulo.soundproof_panel": {
     "source": "Soundproof Panel",
     "translation": "隔音面板"
+  },
+  "message.singulo.artificial_sky_panel.dawn": {
+    "source": "Dawn",
+    "translation": "朝霞"
+  },
+  "message.singulo.artificial_sky_panel.sunset": {
+    "source": "Sunset",
+    "translation": "晚霞"
+  },
+  "message.singulo.artificial_sky_panel.night": {
+    "source": "Night Sky",
+    "translation": "夜空"
+  },
+  "message.singulo.artificial_sky_panel.space": {
+    "source": "Space",
+    "translation": "太空"
+  },
+  "message.singulo.artificial_sky_panel.black_hole": {
+    "source": "Black Hole",
+    "translation": "黑洞"
+  },
+  "uses.singulo.rayleigh_panel": {
+    "source": "Used in: Artificial Sky Panel",
+    "translation": "用於：人工天空面板"
+  },
+  "desc.singulo.artificial_sky_panel": {
+    "source": "Face panels into the room to join the sky around corners. Supply 20 FE/t per panel from a Panel Receiver. Extend an edge to match its orientation or sneak to face out from the clicked surface. Right-click with an empty hand to change the connected sky. Dawn and sunset emit light. Downward panels simulate daylight for the selected sky without changing world time.",
+    "translation": "將面板朝向室內，天空就能在轉角處連成一片。由面板受電器為每塊面板提供 20 FE/t。沿邊緣鋪設時沿用原朝向，蹲下放置時朝向點選的面。空手按右鍵可切換整片相連的天空。朝霞和晚霞會發光。朝下的面板會模擬所選天空對應時段的日照，不會改變世界時間。"
+  },
+  "summary.singulo.artificial_sky_panel": {
+    "source": "Projects dawn, sunset, a night sky, space or a black hole onto ceilings, walls and floors.",
+    "translation": "在天花板、牆壁和地板上投射朝霞、晚霞、夜空、太空或黑洞。"
+  },
+  "howto.singulo.artificial_sky_panel": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "製作：工作台（階段1）"
   },
   "desc.singulo.soundproof_panel": {
     "source": "Reduces positional sounds such as machine noise to one quarter volume when the panel lies between you and the source. Extra layers do not stack. Needs no power.",
@@ -21342,6 +21382,22 @@
   "summary.singulo.soundproof_panel": {
     "source": "Reduces sound passing through it to one quarter volume.",
     "translation": "將穿過面板的聲音降至原音量的四分之一。"
+  },
+  "block.singulo.sky_panel_cable": {
+    "source": "Sky Panel Cable",
+    "translation": "人工天空面板連接線纜"
+  },
+  "desc.singulo.sky_panel_cable": {
+    "source": "Links distant Artificial Sky Panels. Right-click any linked panel with an empty hand to change the sky for all of them. Connects directly to a Panel Receiver and uses no power of its own.",
+    "translation": "連接相隔較遠的人工天空面板。空手按右鍵點選任一塊相連的面板，即可同時切換整片天空。可直接連接面板受電器，線纜本身不耗電。"
+  },
+  "summary.singulo.sky_panel_cable": {
+    "source": "Links distant sky panels to share the same sky and power supply.",
+    "translation": "讓相隔較遠的人工天空面板共用天空和電力。"
+  },
+  "howto.singulo.sky_panel_cable": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "製作：工作台（階段1）"
   },
   "howto.singulo.soundproof_panel": {
     "source": "Made in: Crafting Table (stage 1)",

@@ -5,8 +5,12 @@ gen_data.py がレシピから自動で足すので、ここには書かない�
 """
 
 DESC = {
+    '人工空パネル接続ケーブル': ('離れた人工空パネルをつなぎ、空の切り替えと給電を共有する。どれか1枚を空の手で右クリックすると全体が切り替わる。パネル受電器に直結でき、ケーブル自体は電力を使わない。',
+                      'Links distant Artificial Sky Panels. Right-click any linked panel with an empty hand to change the sky for all of them. Connects directly to a Panel Receiver and uses no power of its own.'),
     '防音パネル': ('プレイヤーと音源を結ぶ直線がパネルを通ると、機械などの音量が4分の1になる。何枚重ねても効果は同じ。電力は不要。',
               'Reduces positional sounds such as machine noise to one quarter volume when the panel lies between you and the source. Extra layers do not stack. Needs no power.'),
+    '人工空パネル': ('投影面を室内に向けると、角を越えて空がつながる。パネル受電器から1枚20 FE/tを送る。縁に継ぎ足すと向きを引き継ぎ、スニークして置くとクリックした面を向く。空の手で右クリックすると、つながった空を切り替えられる。朝焼けと夕焼けは周囲を照らす。下向きのときは世界の時刻を変えず、選んだ空の時間帯に応じた日照を再現する。',
+               'Face panels into the room to join the sky around corners. Supply 20 FE/t per panel from a Panel Receiver. Extend an edge to match its orientation or sneak to face out from the clicked surface. Right-click with an empty hand to change the connected sky. Dawn and sunset emit light. Downward panels simulate daylight for the selected sky without changing world time.'),
     '組立盤拡張アップグレード': ('精密組立台の右下に装着すると、各マスに同じ材料を複数スタック置ける。重ねられない道具は1個まで。すべての材料枠が64個以下になると取り外せる。',
         'Install in the bottom-right slot of the Precision Assembler to stock multiple stacks of the same part in each cell. Unstackable tools occupy one cell each. Remove the upgrade once every cell holds 64 items or fewer.'),
     '容量アップグレード（Mk1）': ('加工装置の容量専用枠に1個装着すると、蓄電容量が最低1,000,000 FEになる。速度アップグレードと併用でき、受電上限は変えない。取り外し時の余剰電力は保持し、容量内に減るまで受電しない。',
@@ -248,8 +252,8 @@ DESC = {
                       'Shows the outlines of nearby ruin blocks and ores through terrain for 10 seconds. Uses power. '
                       'Sensitivity modules reveal deeper ores.'),
     '慣性スタビライザー': ('半径16の中で、爆発がブロックを壊さなくなる。', 'Stops explosions from breaking blocks within 16 blocks.'),
-    'パネル受電器': ('ケーブルから電力を受け、接しているパネルと、そこから面でつながったパネルすべてへ配る（低重力・高重力パネル、無重力ブロック、作ったレイリー散乱パネル）。電力はためず、つながったパネルが使う分だけを受け取る（電力が届いている間だけ働く）。つながった数がとても多くても重くならない。電力が足りないと、近い順に払える枚数だけ働く。右クリックで働いている枚数と電力を見る。',
-                 'Takes power from cables and feeds every panel touching it and everything joined to those (low- and high-gravity panels, zero-gravity blocks and built Rayleigh sky panels). It stores no power and takes only what the joined panels use, so they work only while power keeps coming. It stays light even with huge numbers of panels. When power runs short, only the nearest panels it can pay for work. Right-click to see how many are active and the power they use.'),
+    'パネル受電器': ('ケーブルから電力を受け、接しているパネルと、そこから面でつながったパネルすべてへ配る（低重力・高重力パネル、無重力ブロック、作ったレイリー散乱パネル、人工空パネル）。電力はためず、つながったパネルが使う分だけを受け取る（電力が届いている間だけ働く）。つながった数がとても多くても重くならない。電力が足りないと、近い順に払える枚数だけ働く。右クリックで働いている枚数と電力を見る。',
+                 'Takes power from cables and feeds every panel touching it and everything joined to those (low- and high-gravity panels, zero-gravity blocks, built Rayleigh sky panels and artificial sky panels). It stores no power and takes only what the joined panels use, so they work only while power keeps coming. It stays light even with huge numbers of panels. When power runs short, only the nearest panels it can pay for work. Right-click to see how many are active and the power they use.'),
     '無重力ブロック': ('パネル受電器から電力が届いていると、上の空間（はじめは5ブロック）が無重力になる。そこではジャンプのキーで上へ、スニークで下へ漂い、落下ダメージもない。1つ30 FE/t。高さは無重力コントロールボックスで変えられる。アンドロイドは無重力の中を飛び、上下どこへでも行ける。隣の同じブロックと見た目がつながる。',
                'When powered by a panel receiver, the space above it (5 blocks at first) becomes weightless: hold jump to drift up, sneak to drift down, and there is no fall damage. 30 FE/t each. A zero-gravity control box changes the height. Androids fly inside it and can reach any height. Joins visually with its neighbours.'),
     '無重力コントロールボックス': ('無重力ブロックに付けると、つながった無重力ブロック全体の無重力の高さを変えられる（右クリックで1ブロック上げ、スニークして右クリックで下げる。上限なし）。同じ集まりのボックスは同じ高さを共有し、壊しても高さはアイテムに残る。高さ1ブロックごとに、無重力ブロック1つの電力が1.4倍になる。',
@@ -768,7 +772,9 @@ DESC.update(_BLUEPRINT_DESC)
 
 # 長い説明の要約（説明欄にはこれだけを出し、Shift を押している間は説明の全文と作り方・使い道を出す）。名前: (日本語, 英語)
 SUMMARY = {
+    '人工空パネル接続ケーブル': ('離れた人工空パネルの空と給電をつなぐ。', 'Links distant sky panels to share the same sky and power supply.'),
     '防音パネル': ('音源との間に置くと、音量が4分の1になる。', 'Reduces sound passing through it to one quarter volume.'),
+    '人工空パネル': ('天井・壁・床に朝焼け・夕焼け・夜空・宇宙・ブラックホールを映す。', 'Projects dawn, sunset, a night sky, space or a black hole onto ceilings, walls and floors.'),
     '加速器コントローラー': ('リングの内外合わせて1台だけ設置する。', 'Place one per ring, inside or out.'),
     'ストレンジ物質回収機': ('加速器の外周で加工8回ごとにストレンジ物質を1個回収する。', 'Collects one Strange Matter block every 8 accelerator runs.'),
     'ストレンジ物質': ('加速器の回収機やストレンジレットから得られる縮退物質殻の材料。', 'Shell material from a collector or strangelets.'),
@@ -811,8 +817,8 @@ SUMMARY = {
         'Swaps in for a multiblock shell panel to connect cables and pipes.'),
     'ケラウノス放電塔': ('ためた電力で人工の雷を起こし、近くの避雷針へ撃つ。',
         'Stores power and fires artificial lightning at a nearby lightning rod.'),
-    'パネル受電器': ('つながった重力パネル・無重力ブロック・レイリー散乱パネルへ電力を配る。',
-        'Powers every connected gravity panel, zero-gravity block and Rayleigh sky panel.'),
+    'パネル受電器': ('つながった重力パネル・無重力ブロック・レイリー散乱パネル・人工空パネルへ電力を配る。',
+        'Powers every connected gravity panel, zero-gravity block, Rayleigh sky panel and artificial sky panel.'),
     '無重力コントロールボックス': ('つながった無重力ブロックの、無重力の高さを決める。', 'Sets the weightless height of joined zero-gravity blocks.'),
     '時間結晶モジュール': ('時間結晶の振動を封じ込めた部品。', 'A component containing time-crystal oscillations.'),
     '覚醒の記録核': ('封印コンソールで使うと、覚醒したホライズン・ウォーデンと戦える。',

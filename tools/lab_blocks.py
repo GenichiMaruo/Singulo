@@ -468,6 +468,21 @@ def soundproof_panel():
     return im
 
 
+def artificial_sky_icon():
+    """夕焼けのグラデーションに小さな星と薄い雲を重ねる。"""
+    im, d = new(rgba(STEEL))
+    for y in range(1, S - 1):
+        color = mix((23, 29, 81), (146, 97, 193), (y - 1) / 8) if y <= 9 else mix((146, 97, 193), (255, 190, 107), (y - 9) / 5)
+        d.line((1, y, 14, y), fill=rgba(color))
+    d.point([(2, 6), (8, 2), (12, 7), (6, 8), (11, 4)], fill=rgba((200, 229, 255)))
+    d.line((3, 4, 5, 4), fill=rgba(WHITE))
+    d.line((4, 3, 4, 5), fill=rgba(WHITE))
+    d.ellipse((8, 10, 11, 13), fill=rgba((255, 244, 181)))
+    d.line((1, 11, 5, 11), fill=rgba((244, 154, 165)))
+    d.line((10, 13, 14, 13), fill=rgba((255, 177, 145)))
+    return im
+
+
 def rayleigh_casing(lab):
     """レイリー散乱パネルの側面・上面。研究所のもの: 白いパネルに淡い青の細い帯（下の端）。作ったもの: 鋼の板に青の帯と四隅のボルト。"""
     if lab:
@@ -682,6 +697,11 @@ def textures(tb, save_plain):
         save(rayleigh_top(lab), tb / f'{name}_top.png')
         save_plain(rayleigh_icon(lab), tb / f'{name}_sky.png')
     save_plain(soundproof_panel(), tb / 'soundproof_panel.png')
+    casing = rayleigh_casing(False)
+    for x in range(1, 15):
+        casing.putpixel((x, S - 3), rgba(mix((125, 193, 255), (255, 152, 129), (x - 1) / 13)))
+    save(casing, tb / 'artificial_sky_panel_side.png')
+    save_plain(artificial_sky_icon(), tb / 'artificial_sky_panel_sky.png')
     save(paper(), tb / 'paper_stack_top.png')
     save(paper_side(), tb / 'paper_stack_side.png')
     save(bin_side(), tb / 'trash_bin_side.png')
@@ -839,23 +859,31 @@ def models(write_json, assets):
 
 
 def rayleigh_models(write_json, mb, mi, bs):
-    """レイリー散乱パネル: 箱（側面・上面は外装、下の面は縁と暗い面）。点いている空は RayleighPanelRenderer が下の面に重ねて描く。"""
-    for iid in ('lab_rayleigh_panel', 'rayleigh_panel'):
-        side, bottom = f'{MODID}:block/{iid}_side', f'{MODID}:block/{iid}_bottom'
-        top = f'{MODID}:block/{iid}_top'
+    """投影面が下を向いた箱を基本とし、人工空パネルは設置した面に合わせて箱ごと回す。"""
+    for iid in ('lab_rayleigh_panel', 'rayleigh_panel', 'artificial_sky_panel'):
+        # 人工空パネルは投影面と上面をレイリー散乱パネルと共有。空は描画側で選ぶ。
+        base = 'rayleigh_panel' if iid == 'artificial_sky_panel' else iid
+        side, bottom = f'{MODID}:block/{iid}_side', f'{MODID}:block/{base}_bottom'
+        top = f'{MODID}:block/{base}_top'
         faces = {d: {'texture': '#side', 'cullface': d} for d in ('north', 'south', 'east', 'west')}
         faces['up'] = {'texture': '#top', 'cullface': 'up'}
         faces['down'] = {'texture': '#bottom', 'cullface': 'down'}
         write_json(mb / f'{iid}.json', {'parent': 'minecraft:block/block',
                                         'textures': {'side': side, 'top': top, 'bottom': bottom, 'particle': side},
                                         'elements': [{'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': faces}]})
-        lit_faces = dict(faces)
-        lit_faces['down'] = {'texture': '#bottom_lit', 'cullface': 'down'}
-        write_json(mb / f'{iid}_lit.json', {'parent': 'minecraft:block/block',
-                                            'textures': {'side': side, 'top': top, 'bottom_lit': f'{bottom}_lit', 'particle': side},
-                                            'elements': [{'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': lit_faces}]})
-        write_json(bs / f'{iid}.json', {'variants': {'lit=false': {'model': f'{MODID}:block/{iid}'},
-                                                     'lit=true': {'model': f'{MODID}:block/{iid}_lit'}}})
+        if iid == 'artificial_sky_panel':
+            rotations = {'down': {}, 'up': {'x': 180}, 'north': {'x': 270}, 'east': {'x': 270, 'y': 90},
+                         'south': {'x': 270, 'y': 180}, 'west': {'x': 270, 'y': 270}}
+            write_json(bs / f'{iid}.json', {'variants': {
+                f'facing={face}': {'model': f'{MODID}:block/{iid}', **rot} for face, rot in rotations.items()}})
+        else:
+            lit_faces = dict(faces)
+            lit_faces['down'] = {'texture': '#bottom_lit', 'cullface': 'down'}
+            write_json(mb / f'{iid}_lit.json', {'parent': 'minecraft:block/block',
+                                                'textures': {'side': side, 'top': top, 'bottom_lit': f'{bottom}_lit', 'particle': side},
+                                                'elements': [{'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': lit_faces}]})
+            write_json(bs / f'{iid}.json', {'variants': {'lit=false': {'model': f'{MODID}:block/{iid}'},
+                                                         'lit=true': {'model': f'{MODID}:block/{iid}_lit'}}})
         # 持ったとき: 立体のまま、下の面には空の絵を貼り、持ち物欄では下から見上げる向きにして空を見せる
         item_faces = dict(faces)
         item_faces['down'] = {'texture': '#sky'}

@@ -17,8 +17,9 @@ IDS = {
     'カバーの枠': ('cover_frame', 'Cover Frame', 'tool'),
 }
 
-# 枠を足す電線・パイプ（全種類）
+# 枠を足すケーブル・パイプ（全種類）
 CONDUITS = ('copper_wire', 'superconducting_cable', 'topological_wire', 'horizon_bus',
+            'sky_panel_cable',
             'fluid_pipe', 'vacuum_jacketed_pipe', 'superfluid_conduit', 'horizon_duct')
 
 

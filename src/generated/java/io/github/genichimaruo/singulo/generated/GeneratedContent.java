@@ -745,6 +745,8 @@ public final class GeneratedContent {
             "room_light",
             "lab_rayleigh_panel",
             "rayleigh_panel",
+            "artificial_sky_panel",
+            "sky_panel_cable",
             "soundproof_panel",
             "power_conduit",
             "lab_reactor_core",

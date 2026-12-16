@@ -70,7 +70,7 @@ ITEMLESS_BLOCKS = {'strangelet', 'raid_hologram', 'construction_scaffold'}
 # アイテムはあるがクリエイティブタブに出さないもの（不安定なワームホールの口は取り出すとすぐ消え、対でないと使えない）
 TAB_EXCLUDED = {'unstable_wormhole_mouth'}
 CABLES = {'copper_wire': (200, 120, 70), 'superconducting_cable': (120, 200, 240), 'topological_wire': (190, 170, 255),
-          'horizon_bus': (20, 20, 26)}
+          'horizon_bus': (20, 20, 26), 'sky_panel_cable': (83, 221, 255)}
 # 液体パイプ（4段階）: 絵とモデルは tools/logistics_content.py が書く（電線と見分けられる、継ぎ手のつばと窓のある管）
 from logistics_content import PIPES, CAPSULES, CUSTOM  # noqa: E402
 from food_content import CUSTOM_BLOCKS as _FOOD_CUSTOM  # noqa: E402
@@ -356,6 +356,11 @@ def recipe_files(*, write=True):
 # ---------------------------------------------------------------- 翻訳
 
 UI_LANG = {
+    'message.singulo.artificial_sky_panel.dawn': ('朝焼け', 'Dawn'),
+    'message.singulo.artificial_sky_panel.sunset': ('夕焼け', 'Sunset'),
+    'message.singulo.artificial_sky_panel.night': ('夜空', 'Night Sky'),
+    'message.singulo.artificial_sky_panel.space': ('宇宙', 'Space'),
+    'message.singulo.artificial_sky_panel.black_hole': ('ブラックホール', 'Black Hole'),
     'tooltip.singulo.cable_rate': ('転送上限 %s FE/t・1ブロックの損失 %s%%', 'Up to %s FE/t, %s%% loss per block'),
     'tooltip.singulo.tank_room': ('1室あたり %s mB', 'Capacity per tank: %s mB'),
     'tooltip.singulo.cargo_slots': ('1便の積載枠 %s', 'Cargo slots per flight: %s'),
@@ -1933,6 +1938,9 @@ def models():
     for name, (iid, _, kind) in MOD.items():
         if kind in ('structure', 'fluid'):
             continue
+        if iid in CABLES:
+            cable_models(iid)
+            continue
         if kind in ('gravity', 'nature', 'boss_block', 'genesis', 'lab', 'variant') or iid in _CONSTRUCTION_CUSTOM:
             continue                                           # 重力パネル・受電器・自然物・ボス部屋の仕掛けは blocks_extra・blocks_extra4・blocks_extra5 が作る
         if kind in ('block', 'part_block', 'part_glass', 'ruin_block', 'ruin_glass', 'deco', 'deco_glass'):
@@ -1966,9 +1974,6 @@ def models():
         elif kind == 'container':
             sealed_container_models(iid)
         elif kind == 'machine':
-            if iid in CABLES:
-                cable_models(iid)
-                continue
             if iid in CUSTOM:
                 continue                                   # logistics_content.models が書く
             # 回収機は段階4の装置だが、筐体は隣に並ぶ加速器コントローラーに揃える。
@@ -4490,7 +4495,7 @@ TAB_GROUPS = [
         'lab_panel', 'lab_panel_lined', 'lab_tiles', 'lab_frame',
         'lab_glass', 'pressure_hull', 'pressure_glass', 'welded_hatch', 'bulkhead',
         'lab_door', 'facility_light', 'emergency_light', 'room_light',
-        'lab_rayleigh_panel', 'rayleigh_panel', 'soundproof_panel',
+        'lab_rayleigh_panel', 'rayleigh_panel', 'artificial_sky_panel', 'sky_panel_cable', 'soundproof_panel',
         'power_conduit', 'lab_reactor_core',
         'lab_reactor_console', 'server_rack', 'lab_terminal', 'android_capsule',
         'desk_monitor', 'status_lamp', 'holo_sign', 'paper_stack', 'trash_bin',
@@ -4962,6 +4967,8 @@ def main():
     lang_files()
     models()
     textures()
+    import artificial_sky_art
+    artificial_sky_art.generate(ASSETS / 'textures')
     accessory_item_models()          # 生成の一般の物のモデルのあとに、2枚重ねで書き直す
     umbrella_item_model()            # 傘は、三人称で手に持つと開いた傘の立体に
     fluid_canister_item_model()

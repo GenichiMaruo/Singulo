@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.registry;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.cable.CableBlockEntity;
+import io.github.genichimaruo.singulo.cable.CoveredConduitBlockEntity;
 import io.github.genichimaruo.singulo.machine.CosmicMuonCollectorBlockEntity;
 import io.github.genichimaruo.singulo.machine.CryogenicTurbineBlockEntity;
 import io.github.genichimaruo.singulo.machine.DegenerateFurnaceBlockEntity;
@@ -333,6 +334,12 @@ public final class SinguloBlockEntities {
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlockEntity>> RAYLEIGH_PANEL =
             REGISTER.register("rayleigh_panel", () -> build(io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlockEntity::new,
                     SinguloBlocks.LAB_RAYLEIGH_PANEL.get(), SinguloBlocks.RAYLEIGH_PANEL.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlockEntity>> ARTIFICIAL_SKY_PANEL =
+            REGISTER.register("artificial_sky_panel", () -> build(io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlockEntity::new,
+                    SinguloBlocks.ARTIFICIAL_SKY_PANEL.get()));
+    public static final Supplier<BlockEntityType<CoveredConduitBlockEntity>> SIGNAL_CABLE =
+            REGISTER.register("signal_cable", () -> build(CoveredConduitBlockEntity::new,
+                    SinguloBlocks.SKY_PANEL_CABLE.get()));
 
     @SuppressWarnings("DataFlowIssue")
     private static <T extends BlockEntity> BlockEntityType<T> build(BlockEntityType.BlockEntitySupplier<T> factory, Block... blocks) {

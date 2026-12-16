@@ -747,6 +747,8 @@ public final class SinguloItems {
         block(SinguloBlocks.TRASH_BIN, 1);
         block(SinguloBlocks.LAB_RAYLEIGH_PANEL, 1);
         block(SinguloBlocks.RAYLEIGH_PANEL, 1);
+        block(SinguloBlocks.ARTIFICIAL_SKY_PANEL, 1);
+        block(SinguloBlocks.SKY_PANEL_CABLE, 1);
         block(SinguloBlocks.SOUNDPROOF_PANEL, 1);
         TAB_ORDER.add(SECURITY_DRONE_SPAWN_EGG);
         TAB_ORDER.add(BLADE_ANDROID_SPAWN_EGG);
