@@ -26,6 +26,90 @@ public final class ConstructionStationGameTests implements FabricGameTest, ModIn
         stationBlock = ConstructionStationBlock.registerIsolated((level, pos, player) -> !player.getTags().contains("station-denied"));
     }
 
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 240)
+    public void ownedAndroidBindsRealStationAndCancelsWithoutChangingGuard(GameTestHelper h) {
+        var level = h.getLevel();
+        var relative = new BlockPos(7, 2, 6);
+        var pos = h.absolutePos(relative);
+        for (var p : BlockPos.betweenClosed(pos.offset(-6, -1, -5), pos.offset(3, -1, 4)))
+            level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+        h.setBlock(relative, stationBlock);
+        ConstructionStationBlockEntity be = h.getBlockEntity(relative);
+        var actor = h.makeMockServerPlayerInLevel();
+        var guest = h.makeMockServerPlayerInLevel();
+        actor.setPos(pos.getX() + 2.5, pos.getY(), pos.getZ() + 1.5);
+        guest.setPos(pos.getX() + 2.5, pos.getY(), pos.getZ() + 2.5);
+        stationBlock.setPlacedBy(level, pos, be.getBlockState(), actor, ItemStack.EMPTY);
+        var card = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("construction_blueprint")));
+        card.set(ConstructionComponents.KIND, "recorded");
+        card.set(ConstructionComponents.RECORD, new RecordedStructure(1, 1, 1, Direction.SOUTH,
+                Map.of(BlockPos.ZERO, Blocks.OAK_PLANKS.defaultBlockState())));
+        h.assertTrue(be.insert(actor, 0, card) == 1, "Could not load authored plan into real station");
+        var bladeType = BuiltInRegistries.ENTITY_TYPE.get(SinguloFabric.id("blade_android"));
+        var blade = (io.github.genichimaruo.singulo.android.RuinAndroid) bladeType.create(level);
+        var before = new net.minecraft.nbt.CompoundTag();
+        before.putBoolean("guard", true);
+        before.putUUID("owner", actor.getUUID());
+        before.putInt("mode", io.github.genichimaruo.singulo.android.RuinAndroid.MODE_FOLLOW);
+        before.putInt("charge", 1000);
+        var items = new net.minecraft.nbt.CompoundTag();
+        var slots = new ListTag();
+        var personal = (net.minecraft.nbt.CompoundTag) new ItemStack(Items.STONE, 2).save(level.registryAccess());
+        personal.putByte("Slot", (byte) 5);
+        slots.add(personal);
+        items.put("Items", slots);
+        before.put("items", items);
+        blade.readAdditionalSaveData(before.copy());
+        blade.setPos(pos.getX() - 4.5, pos.getY(), pos.getZ() - 0.5);
+        level.addFreshEntity(blade);
+        h.assertTrue(blade.canBuild(actor.getUUID()) && !blade.canBuild(guest.getUUID()), "Authentic guard failed owner eligibility");
+        h.assertTrue(!be.selectWorker(guest, blade) && !blade.setWorkEnabled(guest, false),
+                "Guest changed the work target or enabled flag");
+        h.assertTrue(blade.setWorkEnabled(actor, false) && !be.selectWorker(actor, blade), "Work-disabled guard could be assigned");
+        var disabled = new net.minecraft.nbt.CompoundTag();
+        blade.addAdditionalSaveData(disabled);
+        h.assertTrue(!disabled.getBoolean("work") && disabled.getCompound("items").equals(items), "Saved work flag or private cargo changed");
+
+        var program = before.copy();
+        program.putInt("mode", 4); // Original program mode is not yet executable in Fabric.
+        blade.readAdditionalSaveData(program);
+        var programAfter = new net.minecraft.nbt.CompoundTag();
+        blade.addAdditionalSaveData(programAfter);
+        h.assertTrue(!be.selectWorker(actor, blade) && programAfter.getInt("mode") == 4, "Unported controller program was overwritten");
+        var escrow = before.copy();
+        escrow.putUUID("escrow_request", java.util.UUID.randomUUID());
+        escrow.putUUID("escrow_owner", actor.getUUID());
+        escrow.putString("escrow_dimension", level.dimension().location().toString());
+        blade.readAdditionalSaveData(escrow);
+        var escrowAfter = new net.minecraft.nbt.CompoundTag();
+        blade.addAdditionalSaveData(escrowAfter);
+        h.assertTrue(!be.selectWorker(actor, blade) && escrowAfter.getUUID("escrow_request").equals(escrow.getUUID("escrow_request"))
+                && escrowAfter.getCompound("items").equals(items), "Escrow guard was reassigned or lost custody");
+        blade.readAdditionalSaveData(before);
+        h.assertTrue(be.selectWorker(actor, blade) && be.locked(0) && pos.equals(blade.constructionStation()),
+                "Real owned guard did not bind to station");
+        var bound = new net.minecraft.nbt.CompoundTag();
+        blade.addAdditionalSaveData(bound);
+        h.assertTrue(bound.getInt("construction_personal") == 1 && bound.getCompound("items").equals(items),
+                "Personal carry was not isolated from construction cargo");
+        blade.readAdditionalSaveData(bound);
+        var target = be.workerApproach(blade);
+        h.assertTrue(target != null && pos.equals(blade.constructionStation()), "Saved binding lost its authentic staging approach");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(blade.distanceToSqr(net.minecraft.world.phys.Vec3.atBottomCenterOf(target)) < 2.25,
+                "Worker " + blade.position() + " did not reach " + target + "; valid=" + be.hasAuthorizedWorker(blade)
+                + ", active=" + blade.active() + ", state=" + blade.state() + ", path=" + blade.getNavigation().getPath())).thenExecute(() -> {
+            h.assertTrue(!be.cancelWorker(guest, blade.getUUID()) && be.cancelWorker(actor, blade.getUUID())
+                    && blade.constructionStation() == null && !be.locked(0), "Cancellation did not clean up goal and slot lock");
+            var after = new net.minecraft.nbt.CompoundTag();
+            blade.addAdditionalSaveData(after);
+            h.assertTrue(after.getInt("mode") == io.github.genichimaruo.singulo.android.RuinAndroid.MODE_FOLLOW
+                    && after.getBoolean("guard") && after.getUUID("owner").equals(actor.getUUID())
+                    && after.getCompound("items").equals(items) && !after.contains("construction_station")
+                    && level.isEmptyBlock(pos.south(2)), "Goal changed follow/guard custody or placed a block");
+            blade.discard();
+        }).thenSucceed();
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void constructionStationPreservesOwnershipStockAndParkedOrigin(GameTestHelper h) {
         var level = h.getLevel();

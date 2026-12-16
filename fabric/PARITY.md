@@ -669,3 +669,25 @@ Remaining next step is original Android eligibility/scheduler plus safe
 cargo reservation and per-operation placement, then owner-visible station
 controls, menus, configuration, recipes and assets. Normal registration
 remains off.
+
+### Owned Android construction staging
+The isolated construction station can select a real owned, active, idle
+guard in the original default recruitment range after an authorized
+build/repair preview. Disabled work, another task, escrow, a full baseline
+carry area, combat, jam, vehicle, wrong world/owner and inactive entities
+cannot be taken over. It binds the Android to the exact station and moves
+it to the genuine built approach using a priority-2 navigation goal. The
+station and actor recheck the live binding and permissions; unloaded
+worksites do not trigger forced chunk loads or teleporting. Cancellation
+clears the staging goal and unlocks the card without changing Guard/Follow,
+fabricator ownership or private cargo.
+
+Original work, station/dimension and personal-mask keys are saved. Base carry
+slot occupancy is read from original inventory NBT; unported storage/cargo
+and escrow remain opaque and cannot be reassigned. This is staging only,
+not the original full construction/clearance/lift navigation algorithm.
+No placement, worker cargo transfer, automatic work start or production
+activation. Next connect real worker task reservation/custody and original
+PICKUP/PLACE/RETURN only with transactional material/FE and per-write
+permission; original backpack, programs, work-console and escrow recovery
+remain unported.

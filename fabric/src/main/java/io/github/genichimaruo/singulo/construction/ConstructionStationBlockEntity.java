@@ -1,6 +1,10 @@
 package io.github.genichimaruo.singulo.construction;
 
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import io.github.genichimaruo.singulo.android.RuinAndroid;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.world.phys.AABB;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -26,7 +30,7 @@ import team.reborn.energy.api.EnergyStorage;
 import team.reborn.energy.api.base.SimpleEnergyStorage;
 
 /** Isolated station foundation: imported active jobs are parked and locked until real workers are implemented. */
-final class ConstructionStationBlockEntity extends BlockEntity {
+public final class ConstructionStationBlockEntity extends BlockEntity {
     static final int CAPACITY = 1_000_000, RECEIVE = 32_000, COST = 200, SLOTS = 19;
     enum Mode { BUILD, REPAIR, SALVAGE }
     enum Status { IDLE, READY, PAUSED, PROTECTED, UNLOADED, BLOCKED }
@@ -43,6 +47,7 @@ final class ConstructionStationBlockEntity extends BlockEntity {
     private Status status = Status.IDLE;
     private Mode mode = Mode.BUILD;
     private int crewLimit = 4;
+    private final LinkedHashSet<UUID> selected = new LinkedHashSet<>();
 
     ConstructionStationBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, Protection protection) {
         super(type, pos, state);
@@ -54,7 +59,7 @@ final class ConstructionStationBlockEntity extends BlockEntity {
     Status status() { return status; }
     Mode mode() { return mode; }
     ItemStack item(int slot) { return slots.get(slot).copy(); }
-    boolean locked(int slot) { return slot == 0 && parked != null; }
+    boolean locked(int slot) { return slot == 0 && (parked != null || !selected.isEmpty()); }
 
     void claim(Player player) {
         if (owner == null && level instanceof ServerLevel server && player.level() == server
@@ -70,6 +75,65 @@ final class ConstructionStationBlockEntity extends BlockEntity {
                 && player.distanceToSqr(worldPosition.getCenter()) <= 64 && server.getPlayerByUUID(owner) == player
                 && server.isLoaded(worldPosition) && server.getBlockEntity(worldPosition) == this
                 && permitted(server, worldPosition, player);
+    }
+
+    /** Owned construction staging only; no work job, cargo reservation or placement is started. */
+    boolean selectWorker(Player actor, RuinAndroid worker) {
+        if (!allowed(actor) || parked != null || !worker.canBuild(owner) || selected.size() >= crewLimit
+                || worker.level() != level || !new AABB(worldPosition).inflate(12).intersects(worker.getBoundingBox())) return false;
+        var plan = preview(actor, offset, mode);
+        if (plan == null || plan.obstruction() != null || !selected.add(worker.getUUID())) return false;
+        if (!worker.bindConstruction(this, actor)) {
+            selected.remove(worker.getUUID());
+            return false;
+        }
+        setChanged();
+        return true;
+    }
+
+    boolean cancelWorker(Player actor, UUID workerId) {
+        if (!allowed(actor) || parked != null || !selected.contains(workerId)) return false;
+        if (((ServerLevel) level).getEntity(workerId) instanceof RuinAndroid worker
+                && worldPosition.equals(worker.constructionStation()) && !worker.releaseConstruction(this, actor)) return false;
+        selected.remove(workerId);
+        setChanged();
+        return true;
+    }
+
+    public boolean mayBindWorker(RuinAndroid worker, Player actor) {
+        return allowed(actor) && parked == null && worker.level() == level && owner.equals(worker.owner())
+                && selected.contains(worker.getUUID()) && new AABB(worldPosition).inflate(12).intersects(worker.getBoundingBox());
+    }
+
+    public boolean mayReleaseWorker(RuinAndroid worker, Player actor) {
+        return mayBindOrReleaseOwned(worker, actor) && worldPosition.equals(worker.constructionStation());
+    }
+
+    private boolean mayBindOrReleaseOwned(RuinAndroid worker, Player actor) {
+        return allowed(actor) && parked == null && worker.level() == level && owner.equals(worker.owner())
+                && selected.contains(worker.getUUID());
+    }
+
+    /** A real bound actor may relinquish its own selection; never remove another worker. */
+    public void workerWithdrawn(RuinAndroid worker) {
+        if (level instanceof ServerLevel server && server.getEntity(worker.getUUID()) == worker
+                && hasAuthorizedWorker(worker) && selected.remove(worker.getUUID())) setChanged();
+    }
+
+    public boolean hasAuthorizedWorker(RuinAndroid worker) {
+        return !isRemoved() && parked == null && worker.level() == level && owner != null && owner.equals(worker.owner())
+                && worldPosition.equals(worker.constructionStation()) && selected.contains(worker.getUUID())
+                && authoredCard(slots.getFirst());
+    }
+
+    public @Nullable BlockPos workerApproach(RuinAndroid worker) {
+        if (!hasAuthorizedWorker(worker) || !(level instanceof ServerLevel server)) return null;
+        var actor = server.getPlayerByUUID(owner);
+        if (actor == null || !actor.isAlive() || actor.isSpectator() || actor.level() != server
+                || !permitted(server, worldPosition, actor)) return null;
+        var back = getBlockState().getValue(ConstructionStationBlock.FACING).getOpposite();
+        var target = worldPosition.relative(back.getClockWise()).relative(back.getOpposite());
+        return permitted(server, target, actor) && ConstructionPlan.entranceStand(server, target) ? target : null;
     }
 
     private boolean permitted(ServerLevel server, BlockPos pos, Player actor) {
@@ -171,6 +235,11 @@ final class ConstructionStationBlockEntity extends BlockEntity {
         if (parked != null) tag.putString("workMode", mode.name());
         tag.putLong("origin", worldPosition.asLong());
         tag.putInt("offset", offset);
+        if (parked == null) {
+            var ids = new ListTag();
+            for (UUID id : selected) ids.add(NbtUtils.createUUID(id));
+            tag.put("selected", ids);
+        }
     }
 
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
@@ -187,7 +256,7 @@ final class ConstructionStationBlockEntity extends BlockEntity {
             int slot = entry.getInt("Slot");
             if (slot < 0 || slot >= SLOTS || !slots.get(slot).isEmpty()) continue;
             var item = ItemStack.parse(registries, entry).orElse(ItemStack.EMPTY);
-            if (slot == 0 && parked != null && item.getItem() instanceof ConstructionBlueprintItem
+            if (slot == 0 && (parked != null || !selected.isEmpty()) && item.getItem() instanceof ConstructionBlueprintItem
                     && !item.has(ConstructionComponents.KIND)) item.set(ConstructionComponents.KIND, ConstructionDesign.KIND);
             if (slot == 0 ? BlueprintCardNbt.accepts(item) : acceptable(slot, item)) slots.set(slot, item);
         }
@@ -197,6 +266,13 @@ final class ConstructionStationBlockEntity extends BlockEntity {
             case "SALVAGE" -> Mode.SALVAGE;
             default -> Mode.BUILD;
         };
+        selected.clear();
+        if (samePosition && parked == null && owner != null && authoredCard(slots.getFirst())) {
+            for (Tag id : tag.getList("selected", Tag.TAG_INT_ARRAY)) {
+                if (selected.size() >= crewLimit) break;
+                if (id instanceof net.minecraft.nbt.IntArrayTag array && array.size() == 4) selected.add(NbtUtils.loadUUID(id));
+            }
+        }
         status = parked == null ? Status.IDLE : Status.PAUSED;
     }
 
