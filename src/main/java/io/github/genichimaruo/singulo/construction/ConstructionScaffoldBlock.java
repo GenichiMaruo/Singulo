@@ -60,6 +60,13 @@ public class ConstructionScaffoldBlock extends TransparentBlock implements Entit
         return state;
     }
 
+    /** 手すりを付ける辺を、呼ぶ側が決める。 */
+    BlockState railed(Level level, BlockPos pos, java.util.function.Predicate<Direction> open) {
+        int mask = 0;
+        for (var side : Direction.Plane.HORIZONTAL) if (!open.test(side)) mask |= 1 << side.get2DDataValue();
+        return connected(level, pos).setValue(RAILS, mask);
+    }
+
     /** 外周は設計範囲で決める。内側に柱や未施工の隙間があっても手すりは作らない。 */
     BlockState connected(Level level, BlockPos pos, BlockPos low, BlockPos high, BlockPos shaft) {
         int mask = 0;
@@ -119,8 +126,8 @@ public class ConstructionScaffoldBlock extends TransparentBlock implements Entit
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         // ステーションを壊した時に未読込だった床。読み込みを強制せず、持ち主のチャンクを待つ。
         if (occupied(level, pos) || level.getBlockEntity(pos) instanceof Anchor anchor && anchor.station != null &&
-                (!level.isLoaded(anchor.station) || level.getBlockEntity(anchor.station) instanceof ConstructionStationBlockEntity be
-                        && be.ownsFloor(pos))) {
+                (!level.isLoaded(anchor.station) || level.getBlockEntity(anchor.station) instanceof ScaffoldOwner owner
+                        && owner.ownsFloor(pos))) {
             level.scheduleTick(pos, this, 200 + random.nextInt(100));
         } else {
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);

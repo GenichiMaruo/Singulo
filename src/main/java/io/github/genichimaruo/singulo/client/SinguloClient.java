@@ -45,6 +45,7 @@ public final class SinguloClient {
         modBus.addListener(JetForgeRenderTypes::registerPipelines);
         modBus.addListener(EffectRenderTypes::register);
         modBus.addListener(GlowDepth::registerShaders);
+        modBus.addListener(PlasmaVolume::registerShaders);
         modBus.addListener(WeaponTransparency::registerShaders);
         modBus.addListener(NineTailsLight::register);
         modBus.addListener(AndroidWeaponLight::register);
@@ -53,6 +54,7 @@ public final class SinguloClient {
         modBus.addListener(FluidCapsuleRenderer::registerModels);
         modBus.addListener(DefenseDeviceRenderer::registerModels);
         modBus.addListener(GravityWellTrapRenderer::registerModels);
+        modBus.addListener(BlackHoleChargeRenderer::registerModels);
         modBus.addListener(CoverModel::wrap);
         modBus.addListener(GlassJoinModel::wrap);     // ガラスの階段に接するガラスの面
         modBus.addListener(GlassWallModel::registerModels);
@@ -118,6 +120,11 @@ public final class SinguloClient {
         NeoForge.EVENT_BUS.addListener(JetForgeEffects::onClientTick);
         NeoForge.EVENT_BUS.addListener(JetForgeEffects::onCameraAngles);
         NeoForge.EVENT_BUS.addListener(JetForgeEffects::onRenderGui);
+        NeoForge.EVENT_BUS.addListener(BlackHoleBombFx::join);
+        NeoForge.EVENT_BUS.addListener(BlackHoleBombFx::leave);
+        NeoForge.EVENT_BUS.addListener(BlackHoleBombFx::onClientTick);
+        NeoForge.EVENT_BUS.addListener(BlackHoleBombFx::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(BlackHoleBombFx::onCameraAngles);
         NeoForge.EVENT_BUS.addListener(MachineSounds::onClientTick);
         NeoForge.EVENT_BUS.addListener(BossSounds::onClientTick);
         NeoForge.EVENT_BUS.addListener(GravityBootsClient::onClientTick);
@@ -128,6 +135,8 @@ public final class SinguloClient {
         io.github.genichimaruo.singulo.forge.JetForgeClientIndex.clear();
         JetForgeEffects.clear();
         GlowDepth.clear();
+        PlasmaVolume.clear();
+        BlackHoleBombFx.clear();
         GravitationalLensing.clear();
         NineTailsLight.clear();
         WeaponTransparency.clear();
@@ -253,6 +262,8 @@ public final class SinguloClient {
                 DefenseDeviceRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.GRAVITY_WELL_TRAP.get(),
                 GravityWellTrapRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.BLACK_HOLE_CHARGE.get(),
+                BlackHoleChargeRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.FACTORY_LINE.get(),
                 FactoryLineRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.ECHO_PROJECTOR.get(),
@@ -301,6 +312,8 @@ public final class SinguloClient {
                 GravityLiftRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.CONSTRUCTION_STATION.get(),
                 ConstructionStationRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.OPEN_PIT_STATION.get(),
+                OpenPitRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.CONSTRUCTION_SCANNER.get(),
                 ConstructionScannerRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.CONSTRUCTION_SCAFFOLD.get(),
@@ -327,8 +340,9 @@ public final class SinguloClient {
                 RogueBlackHoleRenderer::new);
         event.registerEntityRenderer(SinguloEntities.HORIZON_BOLT.get(), HorizonBoltRenderer::new);
         event.registerEntityRenderer(SinguloEntities.WARDEN_SINGULARITY.get(), WardenSingularityRenderer::new);
-        event.registerEntityRenderer(SinguloEntities.BLACK_HOLE_BOMB.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+        event.registerEntityRenderer(SinguloEntities.BLACK_HOLE_BOMB.get(), BlackHoleBombRenderer::new);
         event.registerEntityRenderer(SinguloEntities.MICRO_BLACK_HOLE.get(), MicroBlackHoleRenderer::new);
+        event.registerEntityRenderer(SinguloEntities.CHARGE_BLACK_HOLE.get(), MicroBlackHoleRenderer::new);
     }
 
     private static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
@@ -359,6 +373,9 @@ public final class SinguloClient {
         event.register(SinguloMenus.THERMOELECTRIC_GENERATOR.get(), ThermoelectricGeneratorScreen::new);
         event.register(SinguloMenus.GRAVITY_LIFT.get(), GravityLiftScreen::new);
         event.register(SinguloMenus.CONSTRUCTION_STATION.get(), ConstructionScreen::new);
+        event.register(SinguloMenus.OPEN_PIT_STATION.get(), OpenPitScreen::new);
+        event.register(SinguloMenus.BLACK_HOLE_CHARGE.get(), BlackHoleChargeScreen::new);
+        event.register(SinguloMenus.DISCARD_FILTER.get(), DiscardFilterScreen::new);
         event.register(SinguloMenus.CONSTRUCTION_SCANNER.get(), ConstructionScannerScreen::new);
         event.register(SinguloMenus.GENERATOR_SLOTS.get(), GeneratorSlotsScreen::new);
         event.register(SinguloMenus.CATALYST_DEVICE.get(), CatalystDeviceScreen::new);

@@ -323,6 +323,10 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
         }
     }
 
+    private void modules(GuiGraphics g) {
+        stationModules(g, menu.slots.subList(menu.firstModule(), menu.slots.size()), label("modules"), label("modules_hint"));
+    }
+
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
         clearStats();
@@ -332,6 +336,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
             Panel.slot(g, skin, leftPos + slot.x, topPos + slot.y);
             if (i == 0 && !slot.hasItem()) Panel.ghost(g, leftPos + slot.x, topPos + slot.y, "construction_blueprint");
         }
+        modules(g);
         int cap = ConstructionStationBlockEntity.CAPACITY;
         Panel.gauge(g, skin, leftPos + 9, topPos + 25, 7, 57, (double) menu.value(1) / cap, Panel.GLOW);
         var costs = new ArrayList<>(Panel.energyLines(menu.value(1), cap));

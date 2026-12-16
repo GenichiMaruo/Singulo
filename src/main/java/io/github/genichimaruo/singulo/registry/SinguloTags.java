@@ -9,6 +9,8 @@ import net.minecraft.world.item.Item;
 public final class SinguloTags {
     public static final TagKey<Item> METAL_CORE = TagKey.create(Registries.ITEM, Singulo.id("metal_core"));
     public static final TagKey<Item> STAR_CORE = TagKey.create(Registries.ITEM, Singulo.id("star_core"));
+    /** 廃棄フィルターモジュールが、選び直すまで捨てる物。 */
+    public static final TagKey<Item> STATION_DISCARD = TagKey.create(Registries.ITEM, Singulo.id("station_discard"));
     /** 遺構の建材（ニュートリノ・スキャナーが映す）。 */
     public static final TagKey<net.minecraft.world.level.block.Block> RUIN_BLOCKS =
             TagKey.create(Registries.BLOCK, Singulo.id("ruin_blocks"));

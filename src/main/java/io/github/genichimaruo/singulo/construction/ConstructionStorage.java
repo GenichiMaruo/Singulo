@@ -1,8 +1,10 @@
 package io.github.genichimaruo.singulo.construction;
 
 import io.github.genichimaruo.singulo.android.work.SupplyPortBlockEntity;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -109,6 +111,36 @@ record ConstructionStorage(ServerLevel level, BlockPos station, UUID owner) {
             if (!result.isEmpty()) return new Withdrawal(side, store.key(), result);
         }
         return null;
+    }
+
+    /** 同種をまとめた出力のうち、内部に収まらない分を仮入庫する。同じ空き枠を別の種類で二度数えない。 */
+    boolean fitsOverflow(List<ItemStack> overflow, int empty, BooleanSupplier valid) {
+        if (overflow.size() == 1) {
+            var stack = overflow.getFirst();
+            return deposit(stack, true, valid).getCount() <= empty * stack.getMaxStackSize();
+        }
+        var remaining = new ArrayList<>(overflow);
+        var seen = new HashSet<BlockPos>();
+        for (var side : Direction.values()) {
+            var store = connected(side);
+            if (!valid.getAsBoolean()) return false;
+            if (store == null || !seen.add(store.key())) continue;
+            var handler = store.handler();
+            for (int pass = 0; pass < 2; pass++) for (int slot = 0; slot < handler.getSlots(); slot++) {
+                if (handler.getStackInSlot(slot).isEmpty() != (pass == 1)) continue;
+                for (int i = 0; i < remaining.size(); i++) {
+                    var stack = remaining.get(i);
+                    var rest = handler.insertItem(slot, stack.copy(), true);
+                    if (rest.getCount() >= stack.getCount()) continue;
+                    if (rest.isEmpty()) remaining.remove(i);
+                    else remaining.set(i, rest);
+                    if (remaining.isEmpty()) return true;
+                    break;
+                }
+            }
+        }
+        for (var stack : remaining) empty -= Math.ceilDiv(stack.getCount(), stack.getMaxStackSize());
+        return empty >= 0;
     }
 
     /** 撤去した建材には元の収納がない。受け入れ可能な隣接面を順に使い、残りだけを返す。 */

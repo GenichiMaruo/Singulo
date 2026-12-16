@@ -128,6 +128,9 @@ public final class SinguloCapabilities {
         event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.CONSTRUCTION_SCANNER.get(), (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.CONSTRUCTION_STATION.get(), (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.CONSTRUCTION_STATION.get(), (be, side) -> be.transferItems());
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.OPEN_PIT_STATION.get(), (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.OPEN_PIT_STATION.get(), (be, side) -> be.transferOutput());
+        event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.BLACK_HOLE_CHARGE.get(), (be, side) -> be.transferItems());
         event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.WORMHOLE_GENERATOR.get(),
                 (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.WORMHOLE_GENERATOR.get(), (be, side) -> be.transferItems());

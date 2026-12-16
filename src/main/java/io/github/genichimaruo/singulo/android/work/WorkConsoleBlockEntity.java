@@ -621,7 +621,7 @@ public class WorkConsoleBlockEntity extends io.github.genichimaruo.singulo.compa
             return List.of();
         }
         return level.getEntitiesOfClass(RuinAndroid.class, new AABB(worldPosition).inflate(WORKER_RANGE),
-                a -> a.isAlive() && a.isGuard() && a.printed() && a.workEnabled() && a.constructionStation() == null && a.mayOperate(player));
+                a -> a.isAlive() && a.isGuard() && a.printed() && a.workEnabled() && a.constructionStation() == null && a.miningStation() == null && a.mayOperate(player));
     }
 
     /**
@@ -629,7 +629,7 @@ public class WorkConsoleBlockEntity extends io.github.genichimaruo.singulo.compa
      * ほかの注文の作業をする）。
      */
     public boolean busy(RuinAndroid a) {
-        return a.constructionStation() != null
+        return a.constructionStation() != null || a.miningStation() != null
                 || a.workConsole() != null && (!worldPosition.equals(a.workConsole()) || a.usesPersonalTanks());
     }
 

@@ -528,6 +528,14 @@ public final class SinguloBlocks {
             "zero_gravity_controller", registryId -> new io.github.genichimaruo.singulo.gravity.ZeroGravityControllerBlock(machineProperties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId))));
     public static final DeferredBlock<io.github.genichimaruo.singulo.construction.ConstructionStationBlock> CONSTRUCTION_STATION = BLOCKS.register(
             "construction_station", registryId -> new io.github.genichimaruo.singulo.construction.ConstructionStationBlock(machineProperties().noOcclusion().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId))));
+    public static final DeferredBlock<io.github.genichimaruo.singulo.construction.OpenPitStationBlock> OPEN_PIT_STATION = BLOCKS.register(
+            "open_pit_station", registryId -> new io.github.genichimaruo.singulo.construction.OpenPitStationBlock(machineProperties().noOcclusion().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId))));
+    /** 設置型ブラックホール爆弾（0.29.0）。貼り付けた場所で解除・回収できるよう、道具がなくても落とし、爆発では壊れない。 */
+    public static final DeferredBlock<io.github.genichimaruo.singulo.reactor.BlackHoleChargeBlock> BLACK_HOLE_CHARGE = BLOCKS.register(
+            "black_hole_charge", registryId -> new io.github.genichimaruo.singulo.reactor.BlackHoleChargeBlock(BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId))
+                    .mapColor(MapColor.COLOR_BLACK).strength(1.5F, 3_600_000F).sound(SoundType.NETHERITE_BLOCK).noOcclusion()
+                    .lightLevel(s -> s.getValue(AbstractMachineBlock.LIT) ? 11 : 5)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     public static final DeferredBlock<io.github.genichimaruo.singulo.construction.ConstructionScannerBlock> CONSTRUCTION_SCANNER = BLOCKS.register(
             "construction_scanner", registryId -> new io.github.genichimaruo.singulo.construction.ConstructionScannerBlock(machineProperties().noOcclusion().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId))));
     public static final DeferredBlock<io.github.genichimaruo.singulo.construction.BlueprintTableBlock> BLUEPRINT_TABLE = BLOCKS.register(

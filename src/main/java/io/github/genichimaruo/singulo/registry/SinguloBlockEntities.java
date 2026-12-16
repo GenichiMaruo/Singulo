@@ -159,6 +159,12 @@ public final class SinguloBlockEntities {
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity>> CONSTRUCTION_STATION =
             REGISTER.register("construction_station", () -> build(io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity::new,
                     SinguloBlocks.CONSTRUCTION_STATION.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.construction.OpenPitStationBlockEntity>> OPEN_PIT_STATION =
+            REGISTER.register("open_pit_station", () -> build(io.github.genichimaruo.singulo.construction.OpenPitStationBlockEntity::new,
+                    SinguloBlocks.OPEN_PIT_STATION.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.reactor.BlackHoleChargeBlockEntity>> BLACK_HOLE_CHARGE =
+            REGISTER.register("black_hole_charge", () -> build(io.github.genichimaruo.singulo.reactor.BlackHoleChargeBlockEntity::new,
+                    SinguloBlocks.BLACK_HOLE_CHARGE.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.construction.ConstructionScannerBlockEntity>> CONSTRUCTION_SCANNER =
             REGISTER.register("construction_scanner", () -> build(io.github.genichimaruo.singulo.construction.ConstructionScannerBlockEntity::new,
                     SinguloBlocks.CONSTRUCTION_SCANNER.get()));
