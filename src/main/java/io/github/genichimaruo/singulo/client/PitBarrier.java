@@ -58,7 +58,7 @@ final class PitBarrier {
         var edges = Edge.around(rim);
         var last = pose.last();
 
-        var solid = buffers.getBuffer(RenderType.entityCutoutNoCull(FxDraw.WHITE));
+        var solid = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.entityCutout(FxDraw.WHITE));
         for (var edge : edges) barrier.pylon(edge, ground, () -> barrier.hardware(solid));
 
         var soft = FxDraw.lateGlow(buffers);

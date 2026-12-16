@@ -47,11 +47,10 @@ public class ChargeBlackHole extends MicroBlackHole {
 
     private static final EntityDataAccessor<Integer> PELLETS = SynchedEntityData.defineId(ChargeBlackHole.class, EntityDataSerializers.INT);
     /** 飛ばされているときの、1 tick の動き。 */
-    private static final EntityDataAccessor<Vector3f> DRIFT = SynchedEntityData.defineId(ChargeBlackHole.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<org.joml.Vector3fc> DRIFT = SynchedEntityData.defineId(ChargeBlackHole.class, EntityDataSerializers.VECTOR3);
 
     private boolean opened;
-    @Nullable
-    private ChargeBlast.Wave meal;
+        private ChargeBlast.@Nullable Wave meal;
 
     public ChargeBlackHole(EntityType<? extends ChargeBlackHole> type, Level level) {
         super(type, level);
@@ -104,7 +103,7 @@ public class ChargeBlackHole extends MicroBlackHole {
                 double turn = base + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * Math.PI / 8, up = Math.toRadians(rise);
                 Vec3 to = c.add(Math.cos(turn) * Math.cos(up) * far, Math.sin(up) * far, Math.sin(turn) * Math.cos(up) * far);
                 BlockPos at = BlockPos.containing(to);
-                if (at.getY() < level.getMaxBuildHeight() && level.isLoaded(at) && level.isPositionEntityTicking(at)
+                if (at.getY() < level.getMaxY() + 1 && level.isLoaded(at) && level.isPositionEntityTicking(at)
                         && BombDeflector.nearest(level, to, harm) == null) {
                     return to;
                 }
@@ -134,14 +133,6 @@ public class ChargeBlackHole extends MicroBlackHole {
             setPos(position().add(drift()));
         }
         super.tick();
-    }
-
-    /** 飛んでいる間の位置は、同じ動きから両側で求める。 */
-    @Override
-    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
-        if (!flying()) {
-            super.lerpTo(x, y, z, yaw, pitch, steps);
-        }
     }
 
     @Override

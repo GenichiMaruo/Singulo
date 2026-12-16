@@ -47,7 +47,7 @@ public class MicroBlackHole extends Entity {
     @Override
     public void onAddedToLevel() {
         super.onAddedToLevel();
-        if (!level().isClientSide) WATCHED.add(this);
+        if (!level().isClientSide()) WATCHED.add(this);
     }
 
     /** 開いてからの tick 数（開き直しても続きから数える）。 */

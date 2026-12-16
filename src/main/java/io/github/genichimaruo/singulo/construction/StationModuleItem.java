@@ -5,7 +5,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -57,15 +57,16 @@ public class StationModuleItem extends Item {
 
     /** 要らない物を選ぶモジュールは、手に持って右クリックすると設定画面が開く。 */
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         var stack = player.getItemInHand(hand);
-        if (!kind.filters()) return InteractionResultHolder.pass(stack);
+        if (!kind.filters()) return InteractionResult.PASS;
         if (player instanceof ServerPlayer sp) DiscardFilterMenu.open(sp, hand);
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> sink, TooltipFlag flag) {
+        List<Component> tooltip = new java.util.ArrayList<>();
         String key = "tooltip.singulo." + kind.id;
         tooltip.add((switch (kind) {
             case MINING_SPEED -> Component.translatable(key, StationModules.speedBonus(), StationModules.SPEED_FE_PERCENT);
@@ -77,12 +78,13 @@ public class StationModuleItem extends Item {
         tooltip.add(Component.translatable("tooltip.singulo.station_module." + (kind.pitOnly ? "pit_slot" : "slot"), kind.limit)
                 .withStyle(ChatFormatting.DARK_GRAY));
         if (kind == Kind.MASS_PELLET) tooltip.add(Component.translatable(key + ".exclusive").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.forEach(sink);
     }
 
     private static void listed(String key, ItemStack stack, List<Component> tooltip) {
         tooltip.add(Component.translatable("tooltip.singulo.discard_filter_module.edit").withStyle(ChatFormatting.GRAY));
         var filter = DiscardFilter.of(stack);
-        var names = filter.items().stream().map(Item::getDescription).toList();
+        var names = filter.items().stream().map(item -> item.getName(new ItemStack(item))).toList();
         tooltip.add(Component.translatable(key + "." + (names.isEmpty() ? "empty" : filter.whitelist() ? "whitelist" : "blacklist"))
                 .withStyle(ChatFormatting.DARK_AQUA));
         int shown = Math.min(names.size(), NAMES_PER_LINE * LINES);

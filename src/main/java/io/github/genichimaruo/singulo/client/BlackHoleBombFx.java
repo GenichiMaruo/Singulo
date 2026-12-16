@@ -104,7 +104,7 @@ final class BlackHoleBombFx {
             // 寿命で閉じた（遠ざかって見えなくなったのではない）
             var arcs = new ArrayList<Arc>();
             for (int i = 0; i < 24 && arcs.size() < 9; i++) {
-                Arc arc = arc(level, hole, 0, 6 + level.random.nextInt(6));
+                Arc arc = arc(level, hole, 0, 6 + level.getRandom().nextInt(6));
                 if (arc != null) arcs.add(arc);
             }
             float radius = BURST_RADIUS * hole.scale();
@@ -118,7 +118,7 @@ final class BlackHoleBombFx {
 
     /** 大きな爆発の煙と火花。衝撃波を追って外へ広がる。 */
     private static void smoke(ClientLevel level, Vec3 c, float scale) {
-        RandomSource random = level.random;
+        RandomSource random = level.getRandom();
         for (int i = 0; i < 90 * scale; i++) {
             Vec3 dir = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize();
             Vec3 p = c.add(dir.scale(scale * (1 + 2.5 * random.nextFloat()))), v = dir.scale(0.12 * scale * (0.4 + random.nextFloat()));
@@ -163,7 +163,7 @@ final class BlackHoleBombFx {
 
     private static void tickHole(ClientLevel level, MicroBlackHole hole, List<Arc> arcs, int age) {
         arcs.removeIf(arc -> age >= arc.born + arc.life);
-        RandomSource random = level.random;
+        RandomSource random = level.getRandom();
         float c = collapse(age);
         int wanted = age < 10 ? 6 : c > 0 ? 7 : 4;
         for (int i = 0; i < 3 && arcs.size() < wanted && age > 1; i++) {
@@ -192,7 +192,7 @@ final class BlackHoleBombFx {
     /** 中心からでたらめな向きへの稲妻。地形に当たればそこまで、当たらなければ途中で切れる（切れるものは間引く）。 */
     @Nullable
     private static Arc arc(ClientLevel level, MicroBlackHole hole, int age, int life) {
-        RandomSource random = level.random;
+        RandomSource random = level.getRandom();
         Vec3 dir = new Vec3(random.nextGaussian(), random.nextGaussian() - 0.25, random.nextGaussian());
         if (dir.lengthSqr() < 1.0E-4) return null;
         dir = dir.normalize();
@@ -249,7 +249,7 @@ final class BlackHoleBombFx {
     }
 
     /** 稲妻（pose の原点が中心）。影の縁から出る。奥のものはレンズの前に描き、ブラックホールのまわりで曲がって見える。 */
-    static void drawArcs(PoseStack pose, MultiBufferSource buffers, @Nullable GlowDepth.JetGroup group, List<Arc> arcs, Vec3 center, float age,
+    static void drawArcs(PoseStack pose, MultiBufferSource buffers, GlowDepth.@Nullable JetGroup group, List<Arc> arcs, Vec3 center, float age,
                          float from, float power, float scale) {
         if (arcs.isEmpty()) return;
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
@@ -297,7 +297,7 @@ final class BlackHoleBombFx {
      * 弾けて広がる光（pose の原点が中心）: 閃光・立体のプラズマの殻・衝撃波の球と輪・景色の歪みの波。
      * k は進み具合（0〜1）、radius は殻の広がり（ブロック）、power は明るさ。
      */
-    static void blast(PoseStack pose, MultiBufferSource buffers, @Nullable GlowDepth.JetGroup group, Vec3 center, float k, float radius,
+    static void blast(PoseStack pose, MultiBufferSource buffers, GlowDepth.@Nullable JetGroup group, Vec3 center, float k, float radius,
                       float power, long seed) {
         if (k < 0 || k >= 1) return;
         float left = 1 - k, spread = 1 - left * left * left;

@@ -128,7 +128,7 @@ public record DiscardFilter(boolean whitelist, Optional<List<Identifier>> discar
     boolean discards(ItemStack stack) {
         if (stack.isEmpty() || !stack.getComponentsPatch().isEmpty()) return false;
         if (!whitelist && discarded.isEmpty()) {
-            var tag = BuiltInRegistries.ITEM.getTag(SinguloTags.STATION_DISCARD).orElse(null);
+            var tag = BuiltInRegistries.ITEM.get(SinguloTags.STATION_DISCARD).orElse(null);
             return tag != null && defaultDiscards(tag, stack);
         }
         var name = name(stack.getItem());

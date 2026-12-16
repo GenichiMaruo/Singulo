@@ -123,6 +123,6 @@ public class BlackHoleChargeMenu extends BlockEntityMenu {
     @Override
     public boolean stillValid(Player player) {
         return super.stillValid(player) && Blueprints.withinMenuReach(player, pos)
-                && (!(ownerEntity() instanceof BlackHoleChargeBlockEntity be) || player.level().isClientSide || be.mayUse(player));
+                && (!(ownerEntity() instanceof BlackHoleChargeBlockEntity be) || player.level().isClientSide() || be.mayUse(player));
     }
 }

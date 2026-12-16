@@ -54,7 +54,7 @@ public final class SinguloEntities {
             "charge_black_hole", () -> EntityType.Builder.<io.github.genichimaruo.singulo.reactor.ChargeBlackHole>of(
                     io.github.genichimaruo.singulo.reactor.ChargeBlackHole::new, MobCategory.MISC)
                     .sized(0.5F, 0.5F).clientTrackingRange(12).updateInterval(20).noSave().fireImmune()
-                    .build(Singulo.id("charge_black_hole").toString()));
+                    .build(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, Singulo.id("charge_black_hole"))));
 
     /** ホライズン・ウォーデンの小型の特異点（保存しない）。 */
     public static final Supplier<EntityType<io.github.genichimaruo.singulo.ruin.WardenSingularity>> WARDEN_SINGULARITY = REGISTER.register(

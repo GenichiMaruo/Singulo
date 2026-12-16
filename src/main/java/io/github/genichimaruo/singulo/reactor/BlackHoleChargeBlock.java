@@ -33,7 +33,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -51,7 +51,7 @@ public class BlackHoleChargeBlock extends BaseEntityBlock implements io.github.g
     public static final MapCodec<BlackHoleChargeBlock> CODEC = simpleCodec(BlackHoleChargeBlock::new);
     public static final EnumProperty<AttachFace> FACE = BlockStateProperties.ATTACH_FACE;
     /** 壁では貼り付いた面の向き、床と天井では置いた人の向き。 */
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
     private static final VoxelShape FLOOR = Shapes.or(Block.box(1, 0, 1, 15, 4, 15), Block.box(3, 4, 3, 13, 12.5, 13));
@@ -133,7 +133,7 @@ public class BlackHoleChargeBlock extends BaseEntityBlock implements io.github.g
             if (be.mayUse(sp)) {
                 sp.openMenu(be, pos);
             } else {
-                sp.displayClientMessage(Component.translatable("message.singulo.black_hole_charge.locked"), true);
+                sp.sendOverlayMessage(Component.translatable("message.singulo.black_hole_charge.locked"));
             }
         }
         return InteractionResult.SUCCESS;
@@ -150,7 +150,7 @@ public class BlackHoleChargeBlock extends BaseEntityBlock implements io.github.g
 
     /** 持ち主専用の爆弾をほかの人が壊したときは、アイテムを渡さない。ブロックが消えるときに {@link #onRemove} で開く。 */
     @Override
-    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, ItemStack tool, boolean willHarvest, FluidState fluid) {
         boolean trapped = false;
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof BlackHoleChargeBlockEntity be) {
             if (be.mayUse(player)) {
@@ -158,7 +158,7 @@ public class BlackHoleChargeBlock extends BaseEntityBlock implements io.github.g
             }
             trapped = be.trapped();
         }
-        return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid) && !trapped;
+        return super.onDestroyedByPlayer(state, level, pos, player, tool, willHarvest, fluid) && !trapped;
     }
 
     @Override
@@ -184,12 +184,10 @@ public class BlackHoleChargeBlock extends BaseEntityBlock implements io.github.g
         }
     }
 
-    @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
+    public static void appendChargeHoverText(ItemStack stack, List<Component> tooltip) {
         var data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
         if (data != null) {
-            var tag = data.copyTag();
+            var tag = data.data();
             tooltip.add(Component.translatable("tooltip.singulo.black_hole_charge.loaded", tag.getIntOr("pellets", 0), tag.getIntOr("seconds", 0))
                     .withStyle(ChatFormatting.AQUA));
             for (String setting : List.of("silent", "guarded")) {

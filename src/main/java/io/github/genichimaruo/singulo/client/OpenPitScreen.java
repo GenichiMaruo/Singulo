@@ -102,7 +102,7 @@ public class OpenPitScreen extends FramedScreen<OpenPitMenu> {
                 || settings.depth() < OpenPitPlan.MIN_DEPTH) return null;
         var state = level.getBlockState(menu.station());
         return state.getBlock() instanceof OpenPitStationBlock
-                ? new OpenPitPlan(menu.station(), state.getValue(OpenPitStationBlock.FACING).getOpposite(), settings, level.getMinBuildHeight()) : null;
+                ? new OpenPitPlan(menu.station(), state.getValue(OpenPitStationBlock.FACING).getOpposite(), settings, level.getMinY()) : null;
     }
 
     private String settingText(int row) {
@@ -112,7 +112,7 @@ public class OpenPitScreen extends FramedScreen<OpenPitMenu> {
 
     /** 左クリックで8、Shift で1。段差だけは常に1ずつ。 */
     private int adjust(int row, boolean more) {
-        return OpenPitMenu.ADJUST + row * 4 + (hasShiftDown() ? 0 : 2) + (more ? 1 : 0);
+        return OpenPitMenu.ADJUST + row * 4 + (net.minecraft.client.Minecraft.getInstance().hasShiftDown() ? 0 : 2) + (more ? 1 : 0);
     }
 
     private void rows(GuiGraphicsExtractor g, int mx, int my) {

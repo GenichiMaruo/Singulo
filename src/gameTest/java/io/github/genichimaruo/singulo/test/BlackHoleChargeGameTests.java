@@ -53,7 +53,7 @@ public final class BlackHoleChargeGameTests {
     private BlackHoleChargeGameTests() {}
 
     private static ItemStack pellets(int count) {
-        return new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id("mass_pellet")), count);
+        return new ItemStack(BuiltInRegistries.ITEM.getValue(Singulo.id("mass_pellet")), count);
     }
 
     private static BlackHoleChargeBlockEntity place(GameTestHelper helper, BlockPos at, int pellets, int seconds) {

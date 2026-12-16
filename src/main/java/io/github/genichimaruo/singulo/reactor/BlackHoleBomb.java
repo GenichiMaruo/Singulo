@@ -71,7 +71,7 @@ public class BlackHoleBomb extends ThrowableItemProjectile {
     /** setRemoved の直呼びも、飛んでいる間はワールドの登録を外す前に取り消す。 */
     @Override
     public void setLevelCallback(EntityInLevelCallback callback) {
-        if (level().isClientSide || callback == EntityInLevelCallback.NULL) {
+        if (level().isClientSide() || callback == EntityInLevelCallback.NULL) {
             super.setLevelCallback(callback);
             return;
         }

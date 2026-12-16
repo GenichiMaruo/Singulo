@@ -91,14 +91,14 @@ public class OpenPitMenu extends BlockEntityMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return player.level().isClientSide || super.stillValid(player)
+        return player.level().isClientSide() || super.stillValid(player)
                 && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64
                 && ownerEntity() instanceof OpenPitStationBlockEntity be && be.allowed(player);
     }
 
     @Override
     public boolean clickMenuButton(Player player, int button) {
-        if (player.level().isClientSide || !stillValid(player) || !(ownerEntity() instanceof OpenPitStationBlockEntity be)) return false;
+        if (player.level().isClientSide() || !stillValid(player) || !(ownerEntity() instanceof OpenPitStationBlockEntity be)) return false;
         if (button >= ADJUST && button < ADJUST + SETTINGS * 4) return be.configure(adjusted(be.settings(), button));
         return switch (button) {
             case START -> be.start();

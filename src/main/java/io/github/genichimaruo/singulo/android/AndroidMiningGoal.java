@@ -44,7 +44,7 @@ final class AndroidMiningGoal extends Goal {
     private boolean flying, braking;
     @Nullable private Ride ride;
     /** 歩いている間の作業階。経路探しで、床の外や下の段へ降りる道を選ばせない。inside は昇降路を渡った後。 */
-    @Nullable private PitScaffold.Site confined;
+    private PitScaffold.@Nullable Site confined;
     private boolean inside;
     /** 充電が減ったので外へ出る途中。給電が間に合っても、いったん出るまで続ける。 */
     private boolean exhausted;
@@ -101,14 +101,14 @@ final class AndroidMiningGoal extends Goal {
         if (station == null) return;
         tag.put("mining_station", io.github.genichimaruo.singulo.compat.NbtCompat.writeBlockPos(station));
         tag.put("mining_gate", io.github.genichimaruo.singulo.compat.NbtCompat.writeBlockPos(gate));
-        tag.putString("mining_dimension", android.level().dimension().location().toString());
+        tag.putString("mining_dimension", android.level().dimension().identifier().toString());
         if (flying) tag.putBoolean("mining_flight", true);
         if (exhausted) tag.putBoolean("mining_exhausted", true);
     }
 
     boolean load(CompoundTag tag) {
         braking = tag.getBooleanOr("mining_braking", false);
-        if (!android.level().dimension().location().toString().equals(tag.getStringOr("mining_dimension", ""))) return false;
+        if (!android.level().dimension().identifier().toString().equals(tag.getStringOr("mining_dimension", ""))) return false;
         var pos = io.github.genichimaruo.singulo.compat.NbtCompat.readBlockPos(tag, "mining_station").orElse(null);
         var exit = io.github.genichimaruo.singulo.compat.NbtCompat.readBlockPos(tag, "mining_gate").orElse(null);
         if (pos == null || exit == null) return false;

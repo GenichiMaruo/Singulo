@@ -90,7 +90,7 @@ public class OpenPitStationBlockEntity extends io.github.genichimaruo.singulo.co
 
     public static final TicketController TICKETS = new TicketController(Singulo.id("open_pit_station"),
             (level, helper) -> helper.getBlockTickets().forEach((pos, tickets) -> {
-                if (!restoreTickets(level, pos, tickets.ticking())) helper.removeAllTickets(pos);
+                if (!restoreTickets(level, pos, tickets.normal())) helper.removeAllTickets(pos);
             }));
 
     /** 再起動時に現在の設定を優先する。最初の tick より前に中止・撤去しても、保存された範囲をすべて放せるようにする。 */
@@ -209,7 +209,7 @@ public class OpenPitStationBlockEntity extends io.github.genichimaruo.singulo.co
     public boolean flight() { return flight; }
     public boolean oresOnly() { return ores; }
     /** 足場で掘っているときの作業階。 */
-    @Nullable public PitScaffold.Site site() { return deck.site(); }
+    public PitScaffold.@Nullable Site site() { return deck.site(); }
     int scaffolds() { return deck.size(); }
     int layer() { return layer; }
     long discarded() { return discarded; }
@@ -242,7 +242,7 @@ public class OpenPitStationBlockEntity extends io.github.genichimaruo.singulo.co
     public OpenPitPlan plan() {
         if (plan == null) {
             var back = getBlockState().getValue(OpenPitStationBlock.FACING).getOpposite();
-            plan = new OpenPitPlan(worldPosition, back, settings, level == null ? -64 : level.getMinBuildHeight());
+            plan = new OpenPitPlan(worldPosition, back, settings, level == null ? -64 : level.getMinY());
         }
         return plan;
     }
@@ -261,7 +261,7 @@ public class OpenPitStationBlockEntity extends io.github.genichimaruo.singulo.co
     // ------------------------------------------------------------------ 操作
 
     private int maxDepth() {
-        return level == null ? 1 : Math.max(1, worldPosition.getY() - 1 - level.getMinBuildHeight());
+        return level == null ? 1 : Math.max(1, worldPosition.getY() - 1 - level.getMinY());
     }
 
     /** 形は着工前だけ変えられる。掘りかけの穴と食い違う範囲を後から足さない。 */
@@ -452,9 +452,9 @@ public class OpenPitStationBlockEntity extends io.github.genichimaruo.singulo.co
     private void hold(ServerLevel server, boolean keep) {
         LongSet want = keep && loadsChunks() ? plan().chunks() : LongSets.EMPTY_SET;
         if (want == held) return;
-        for (long key : want) TICKETS.forceChunk(server, worldPosition, ChunkPos.getX(key), ChunkPos.getZ(key), true, true);
+        for (long key : want) TICKETS.forceChunk(server, worldPosition, ChunkPos.getX(key), ChunkPos.getZ(key), true, false);
         for (long key : held) {
-            if (!want.contains(key)) TICKETS.forceChunk(server, worldPosition, ChunkPos.getX(key), ChunkPos.getZ(key), false, true);
+            if (!want.contains(key)) TICKETS.forceChunk(server, worldPosition, ChunkPos.getX(key), ChunkPos.getZ(key), false, false);
         }
         held = want;
     }
@@ -665,7 +665,7 @@ public class OpenPitStationBlockEntity extends io.github.genichimaruo.singulo.co
 
     private FakePlayer actor(ServerLevel server, BlockPos pos) {
         var actor = FakePlayerFactory.get(server, new GameProfile(owner, "[Singulo]"));
-        actor.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
+        actor.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
         return actor;
     }
 
@@ -968,7 +968,7 @@ public class OpenPitStationBlockEntity extends io.github.genichimaruo.singulo.co
     private boolean breakable(ServerLevel server, BlockPos pos, BlockState state) {
         var actor = actor(server, pos);
         return ConstructionRemoval.allowed(server, actor, pos)
-                && !NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(server, pos, state, actor)).isCanceled();
+                && !NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.block.BreakBlockEvent(server, pos, state, actor)).isCanceled();
     }
 
     /** 掘る直前に、権限・電力・空きをまとめて確かめる。全部入ると分かってから壊す。 */
@@ -1062,7 +1062,7 @@ public class OpenPitStationBlockEntity extends io.github.genichimaruo.singulo.co
     private static void settle(ServerLevel server, BlockPos pos, BlockState removed) {
         Blocks.AIR.defaultBlockState().updateNeighbourShapes(server, pos, Block.UPDATE_CLIENTS);
         removed.updateIndirectNeighbourShapes(server, pos, Block.UPDATE_CLIENTS);
-        server.blockUpdated(pos, removed.getBlock());
+        server.updateNeighborsAt(pos, removed.getBlock());
     }
 
     private boolean fits(ServerLevel server, List<ItemStack> drops) {
@@ -1266,7 +1266,7 @@ public class OpenPitStationBlockEntity extends io.github.genichimaruo.singulo.co
         tag.put("items", io.github.genichimaruo.singulo.compat.NbtCompat.serialize(inventory, registries));
         tag.put("modules", io.github.genichimaruo.singulo.compat.NbtCompat.serialize(modules, registries));
         var overflow = new ListTag();
-        for (var stack : pending) if (!stack.isEmpty()) overflow.add(stack.save(registries));
+        for (var stack : pending) if (!stack.isEmpty()) overflow.add(io.github.genichimaruo.singulo.compat.NbtCompat.save(stack, registries));
         tag.put("pending", overflow);
         press.saveMass(tag);
     }
@@ -1277,15 +1277,14 @@ public class OpenPitStationBlockEntity extends io.github.genichimaruo.singulo.co
         if (level == null) return;
         var tag = new CompoundTag();
         saveStorage(tag, level.registryAccess());
-        BlockEntity.addEntityType(tag, getType());
-        components.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(tag));
+        components.set(DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.TypedEntityData.of(getType(), tag));
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         saveStorage(tag, registries);
-        if (owner != null) tag.putUUID("owner", owner);
+        if (owner != null) tag.store("owner", net.minecraft.core.UUIDUtil.CODEC, owner);
         tag.putLong("origin", worldPosition.asLong());
         tag.putBoolean("running", running);
         tag.putBoolean("paused", paused);
@@ -1328,7 +1327,7 @@ public class OpenPitStationBlockEntity extends io.github.genichimaruo.singulo.co
             shaftHeight = tag.getIntOr("shaft_height", 0);
             return;
         }
-        owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
+        owner = tag.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
         var items = tag.getCompoundOrEmpty("items").copy();
         items.putInt("Size", SLOTS);
         io.github.genichimaruo.singulo.compat.NbtCompat.deserialize(inventory, registries, items);

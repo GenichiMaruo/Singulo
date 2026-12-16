@@ -19,7 +19,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
@@ -64,7 +64,7 @@ public final class DiscardFilterMenu extends AbstractContainerMenu {
                 public boolean mayPickup(Player player) { return false; }
             });
         }
-        int x = GuiFrame.inventoryX(WIDTH), held = hand == InteractionHand.MAIN_HAND ? inventory.selected : -1;
+        int x = GuiFrame.inventoryX(WIDTH), held = hand == InteractionHand.MAIN_HAND ? inventory.getSelectedSlot() : -1;
         for (int i = 0; i < 27; i++) addSlot(new Slot(inventory, i + 9, x + i % 9 * 18, GuiFrame.inventoryY(HEIGHT) + i / 9 * 18));
         for (int i = 0; i < 9; i++) {
             boolean locked = i == held;
@@ -141,7 +141,7 @@ public final class DiscardFilterMenu extends AbstractContainerMenu {
         }, extra);
     }
 
-    private boolean client() { return player.level().isClientSide; }
+    private boolean client() { return player.level().isClientSide(); }
     private DiscardFilter filter() { return DiscardFilter.of(module.get()); }
     public boolean whitelist() { return data.get(MODE) != 0; }
     /** 今のモードの一覧を、初めの状態から変えているか。 */
@@ -193,10 +193,10 @@ public final class DiscardFilterMenu extends AbstractContainerMenu {
     }
 
     @Override
-    public void clicked(int slotId, int button, ClickType type, Player p) {
+    public void clicked(int slotId, int button, ContainerInput type, Player p) {
         if (!stillValid(p)) return;
         if (slotId >= 0 && slotId < LIMIT) {
-            if (type == ClickType.PICKUP || type == ClickType.QUICK_MOVE) {
+            if (type == ContainerInput.PICKUP || type == ContainerInput.QUICK_MOVE) {
                 var sample = samples.getItem(slotId);
                 if (!getCarried().isEmpty()) edit(getCarried().getItem(), true);
                 else if (!sample.isEmpty()) edit(sample.getItem(), false);
@@ -204,7 +204,7 @@ public final class DiscardFilterMenu extends AbstractContainerMenu {
             return;
         }
         // 開いているモジュールを、数字キーやオフハンドの入れ替えで動かさない。
-        if (type == ClickType.SWAP && hand != null && button == (hand == InteractionHand.OFF_HAND ? Inventory.SLOT_OFFHAND : p.getInventory().selected)) return;
+        if (type == ContainerInput.SWAP && hand != null && button == (hand == InteractionHand.OFF_HAND ? Inventory.SLOT_OFFHAND : p.getInventory().getSelectedSlot())) return;
         super.clicked(slotId, button, type, p);
     }
 

@@ -22,7 +22,7 @@ final class PelletPress {
     private long converted, pellets;
 
     static Item pellet() {
-        return BuiltInRegistries.ITEM.get(Singulo.id("mass_pellet"));
+        return BuiltInRegistries.ITEM.getValue(Singulo.id("mass_pellet"));
     }
 
     /** ペレット1個の質量。圧縮機のレシピがないパックでは 0 で、何も変えない。 */

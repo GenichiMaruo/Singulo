@@ -23,12 +23,12 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class OpenPitStationBlock extends BaseEntityBlock implements io.github.genichimaruo.singulo.compat.RemovalAwareBlock {
     public static final MapCodec<OpenPitStationBlock> CODEC = simpleCodec(OpenPitStationBlock::new);
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 
     public OpenPitStationBlock(Properties properties) {
         super(properties);
@@ -66,7 +66,7 @@ public class OpenPitStationBlock extends BaseEntityBlock implements io.github.ge
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof OpenPitStationBlockEntity be) {
             if (be.allowed(sp)) sp.openMenu(be, pos);
-            else sp.displayClientMessage(Component.translatable("message.singulo.open_pit.locked"), true);
+            else sp.sendOverlayMessage(Component.translatable("message.singulo.open_pit.locked"));
         }
         return InteractionResult.SUCCESS;
     }

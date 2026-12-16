@@ -106,7 +106,7 @@ public class BlackHoleChargeBlockEntity extends io.github.genichimaruo.singulo.c
     }
 
     public static boolean isPellet(ItemStack stack) {
-        return stack.is(BuiltInRegistries.ITEM.get(Singulo.id("mass_pellet")));
+        return stack.is(BuiltInRegistries.ITEM.getValue(Singulo.id("mass_pellet")));
     }
 
     public ItemStackHandler items() {
@@ -337,7 +337,7 @@ public class BlackHoleChargeBlockEntity extends io.github.genichimaruo.singulo.c
         // 個数は従来の形式とツールチップに使い、名前などが付いた場合だけスタックも残す。
         ItemStack stack = items.getStackInSlot(0);
         if (!stack.isEmpty() && !stack.getComponentsPatch().isEmpty()) {
-            tag.put("pelletStack", stack.save(registries));
+            tag.put("pelletStack", io.github.genichimaruo.singulo.compat.NbtCompat.save(stack, registries));
         }
         tag.putInt("seconds", seconds);
         tag.putBoolean("silent", silent);
@@ -351,7 +351,7 @@ public class BlackHoleChargeBlockEntity extends io.github.genichimaruo.singulo.c
         tag.putInt("fuse", fuse);
         tag.putBoolean("powered", powered);
         if (owner != null) {
-            tag.putUUID("owner", owner);
+            tag.store("owner", net.minecraft.core.UUIDUtil.CODEC, owner);
         }
     }
 
@@ -362,7 +362,7 @@ public class BlackHoleChargeBlockEntity extends io.github.genichimaruo.singulo.c
         ItemStack stack = ItemStack.EMPTY;
         if (pellets > 0) {
             stack = io.github.genichimaruo.singulo.compat.NbtCompat.parseOptional(registries, tag.getCompoundOrEmpty("pelletStack"));
-            if (!isPellet(stack)) stack = new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id("mass_pellet")));
+            if (!isPellet(stack)) stack = new ItemStack(BuiltInRegistries.ITEM.getValue(Singulo.id("mass_pellet")));
             stack.setCount(pellets);
         }
         items.setStackInSlot(0, stack);
@@ -371,7 +371,7 @@ public class BlackHoleChargeBlockEntity extends io.github.genichimaruo.singulo.c
         powered = tag.getBooleanOr("powered", false);
         silent = tag.getBooleanOr("silent", false);
         guarded = tag.getBooleanOr("guarded", false);
-        owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
+        owner = tag.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
     }
 
     /** 回収したアイテムには、ペレットと設定だけを残す（持ち主は、次に置いた人になる）。初めのままなら何も付けず、新品と重ねられるようにする。 */
@@ -383,8 +383,7 @@ public class BlackHoleChargeBlockEntity extends io.github.genichimaruo.singulo.c
         }
         var tag = new CompoundTag();
         saveContents(tag, level.registryAccess());
-        BlockEntity.addEntityType(tag, getType());
-        components.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(tag));
+        components.set(DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.TypedEntityData.of(getType(), tag));
     }
 
     @Override

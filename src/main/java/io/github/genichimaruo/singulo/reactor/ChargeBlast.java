@@ -142,7 +142,7 @@ public final class ChargeBlast {
 
     /** 崩す範囲のチャンクを、しばらく読み込ませる。 */
     static void keepLoaded(ServerLevel level, Vec3 c, int pellets) {
-        var chunk = new ChunkPos(BlockPos.containing(c));
+        var chunk = ChunkPos.containing(BlockPos.containing(c));
         level.getChunkSource().addTicketWithRadius(TICKET, chunk, Mth.ceil(ChargeYield.blastRadius(pellets) / 16) + 1);
     }
 
@@ -153,8 +153,8 @@ public final class ChargeBlast {
         List<List<BlockPos>> shells = new ArrayList<>();
         for (int i = 0; i <= radius / SHELL; i++) shells.add(new ArrayList<>());
         BlockPos lo = BlockPos.containing(c.add(-radius, -radius, -radius)), hi = BlockPos.containing(c.add(radius, radius, radius));
-        int bottom = Math.max(SectionPos.blockToSectionCoord(lo.getY()), level.getMinSection());
-        int top = Math.min(SectionPos.blockToSectionCoord(hi.getY()), level.getMaxSection() - 1);
+        int bottom = Math.max(SectionPos.blockToSectionCoord(lo.getY()), level.getMinSectionY());
+        int top = Math.min(SectionPos.blockToSectionCoord(hi.getY()), level.getMaxSectionY());
         for (int cx = lo.getX() >> 4; cx <= hi.getX() >> 4; cx++) {
             for (int cz = lo.getZ() >> 4; cz <= hi.getZ() >> 4; cz++) {
                 if (!level.hasChunk(cx, cz)) continue;
@@ -167,13 +167,12 @@ public final class ChargeBlast {
         }
         List<BlockPos> found = new ArrayList<>();
         shells.forEach(found::addAll);
-        var blast = new Explosion(level, null, c.x, c.y, c.z, (float) radius, found,
-                Explosion.BlockInteraction.DESTROY, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE);
+        var blast = new net.minecraft.world.level.ServerExplosion(level, null, null, null, c, (float) radius, false, Explosion.BlockInteraction.DESTROY);
         if (EventHooks.onExplosionStart(level, blast)) {
             return new Wave(level, List.of());
         }
-        EventHooks.onExplosionDetonate(level, blast, new ArrayList<>(), 2 * radius);
-        return new Wave(level, blast.getToBlow());
+        EventHooks.onExplosionDetonate(level, blast, new ArrayList<>(), found);
+        return new Wave(level, found);
     }
 
     private static void scan(LevelChunkSection section, BlockPos corner, BlockPos lo, BlockPos hi, Vec3 c, double radius, Reach reach, List<List<BlockPos>> shells) {

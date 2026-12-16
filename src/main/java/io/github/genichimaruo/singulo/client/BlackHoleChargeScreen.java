@@ -114,7 +114,7 @@ public class BlackHoleChargeScreen extends FramedScreen<BlackHoleChargeMenu> {
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
         if (dy != 0 && isHovering(CLOCK_X, CLOCK_Y, CLOCK_W, CLOCK_H, mx, my)) {
-            int i = dy > 0 ? (hasShiftDown() ? 3 : 2) : hasShiftDown() ? 0 : 1;
+            int i = dy > 0 ? (net.minecraft.client.Minecraft.getInstance().hasShiftDown() ? 3 : 2) : net.minecraft.client.Minecraft.getInstance().hasShiftDown() ? 0 : 1;
             return !canStep(i) || press(BlackHoleChargeMenu.STEP + i);
         }
         return super.mouseScrolled(mx, my, dx, dy);
@@ -128,7 +128,7 @@ public class BlackHoleChargeScreen extends FramedScreen<BlackHoleChargeMenu> {
         drawFrame(g, mx, my);
         int pellets = menu.pellets();
         var slot = menu.getSlot(0);
-        ghostSlot(g, leftPos + slot.x, topPos + slot.y, slot, new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id("mass_pellet"))));
+        ghostSlot(g, leftPos + slot.x, topPos + slot.y, slot, new ItemStack(BuiltInRegistries.ITEM.getValue(Singulo.id("mass_pellet"))));
         List<Component> fuel = List.of(text("pellets", pellets, ChargeYield.MAX_PELLETS), gray(text(menu.armed() ? "locked_hint" : "pellets_hint")));
         if (!slot.hasItem()) area(slot.x, slot.y, 16, 16, fuel);
 
@@ -166,8 +166,8 @@ public class BlackHoleChargeScreen extends FramedScreen<BlackHoleChargeMenu> {
                 text(menu.armed() ? "disarm" : confirm > 0 ? "confirm" : "detonate"),
                 confirm > 0 ? Panel.Press.ON : over ? Panel.Press.HOVER : Panel.Press.NORMAL);
         if (menu.armed() || confirm > 0) {
-            int alpha = 0x60 + (int) (0x50 * (0.5 + 0.5 * Math.sin(net.minecraft.Util.getMillis() / 120.0)));
-            g.renderOutline(leftPos + BUTTON_X - 1, topPos + BUTTON_Y - 1, BUTTON_W + 2, BUTTON_H + 2, alpha << 24 | RED & 0xFFFFFF);
+            int alpha = 0x60 + (int) (0x50 * (0.5 + 0.5 * Math.sin(net.minecraft.util.Util.getMillis() / 120.0)));
+            g.outline(leftPos + BUTTON_X - 1, topPos + BUTTON_Y - 1, BUTTON_W + 2, BUTTON_H + 2, alpha << 24 | RED & 0xFFFFFF);
         }
         area(BUTTON_X, BUTTON_Y, BUTTON_W, BUTTON_H, List.of(text(menu.armed() ? "disarm_hint" : "detonate_hint")));
 

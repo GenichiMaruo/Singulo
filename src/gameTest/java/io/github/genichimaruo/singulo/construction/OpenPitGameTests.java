@@ -23,7 +23,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -1063,7 +1063,7 @@ public final class OpenPitGameTests {
     /** 設定画面。見本を足しても外しても持ち物は増減せず、ステーションの画面と行き来できる。 */
     @GameTest(template = "huge")
     public static void discardFilterScreenEditsTheInstalledModuleWithoutUsingItems(GameTestHelper h) {
-        var pickup = net.minecraft.world.inventory.ClickType.PICKUP;
+        var pickup = net.minecraft.world.inventory.ContainerInput.PICKUP;
         var player = TestScope.player(h);
         var pos = new BlockPos(7, 1, 3);
         h.setBlock(pos, SinguloBlocks.OPEN_PIT_STATION.get());
@@ -1086,7 +1086,7 @@ public final class OpenPitGameTests {
         // ホワイトリストは空から始まる。持ち物の Shift+クリックと JEI からの追加。
         h.assertTrue(menu.clickMenuButton(player, DiscardFilterMenu.WHITELIST) && menu.whitelist() && menu.listed() == 0, "The whitelist did not start empty");
         player.getInventory().setItem(9, new ItemStack(Items.EMERALD, 7));
-        menu.clicked(DiscardFilter.LIMIT, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, player);
+        menu.clicked(DiscardFilter.LIMIT, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, player);
         h.assertTrue(menu.clickMenuButton(player, DiscardFilterMenu.ADD + net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(Items.DIAMOND))
                 && !menu.clickMenuButton(player, DiscardFilterMenu.ADD), "Wrong result for adding by number");
         h.assertTrue(player.getInventory().getItem(9).getCount() == 7 && menu.listed() == 2 && !be.modules().discards(new ItemStack(Items.EMERALD))
@@ -1111,23 +1111,23 @@ public final class OpenPitGameTests {
     public static void heldDiscardFilterStaysInHandWhileItsScreenIsOpen(GameTestHelper h) {
         var player = TestScope.player(h);
         var inventory = player.getInventory();
-        inventory.selected = 3;
+        inventory.getSelectedSlot() = 3;
         var held = module(Kind.DISCARD_FILTER);
         inventory.setItem(3, held);
         inventory.setItem(4, new ItemStack(Items.DIRT, 2));
         var menu = DiscardFilterMenu.held(1, inventory, net.minecraft.world.InteractionHand.MAIN_HAND);
         h.assertTrue(!menu.fromStation() && menu.stillValid(player), "The held module did not open");
         int hotbar = DiscardFilter.LIMIT + 27;
-        menu.clicked(hotbar + 3, 0, net.minecraft.world.inventory.ClickType.PICKUP, player);
-        menu.clicked(hotbar + 4, 3, net.minecraft.world.inventory.ClickType.SWAP, player);
-        menu.clicked(hotbar + 3, 1, net.minecraft.world.inventory.ClickType.THROW, player);
+        menu.clicked(hotbar + 3, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, player);
+        menu.clicked(hotbar + 4, 3, net.minecraft.world.inventory.ContainerInput.SWAP, player);
+        menu.clicked(hotbar + 3, 1, net.minecraft.world.inventory.ContainerInput.THROW, player);
         h.assertTrue(menu.getCarried().isEmpty() && inventory.getItem(3) == held && inventory.getItem(4).getCount() == 2, "The held module moved");
-        menu.clicked(hotbar + 4, 0, net.minecraft.world.inventory.ClickType.PICKUP, player);
+        menu.clicked(hotbar + 4, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, player);
         h.assertTrue(menu.getCarried().is(Items.DIRT) && menu.clickMenuButton(player, DiscardFilterMenu.WHITELIST), "Could not use the screen");
-        menu.clicked(0, 0, net.minecraft.world.inventory.ClickType.PICKUP, player);
+        menu.clicked(0, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, player);
         h.assertTrue(DiscardFilter.of(held).equals(DiscardFilter.DEFAULT.mode(true).add(Items.DIRT)), "The held module was not changed");
         menu.setCarried(ItemStack.EMPTY);
-        inventory.selected = 5;
+        inventory.getSelectedSlot() = 5;
         h.assertTrue(!menu.stillValid(player), "The screen stayed open after switching items");
         h.succeed();
     }
@@ -1138,7 +1138,7 @@ public final class OpenPitGameTests {
         var level = h.getLevel();
         var state = SinguloBlocks.OPEN_PIT_STATION.get().defaultBlockState();
         for (int up = 0; up <= 2; up++) {
-            var be = new OpenPitStationBlockEntity(h.absolutePos(STATION).atY(level.getMinBuildHeight() + up), state);   // 置かずに確かめる
+            var be = new OpenPitStationBlockEntity(h.absolutePos(STATION).atY(level.getMinY() + up), state);   // 置かずに確かめる
             be.setLevel(level);
             be.setOwner(new UUID(0x0917, up));
             boolean started = be.start();
@@ -1163,22 +1163,22 @@ public final class OpenPitGameTests {
         var menu = (OpenPitMenu) be.createMenu(1, inventory, player);
         int slot = menu.firstModule();
         h.assertTrue(!menu.modulesLocked() && menu.clickMenuButton(player, OpenPitMenu.START) && menu.modulesLocked(), "Did not lock on start");
-        menu.clicked(slot, 0, ClickType.PICKUP, player);
-        menu.clicked(slot, 1, ClickType.PICKUP, player);
-        menu.clicked(slot, 0, ClickType.QUICK_MOVE, player);
-        menu.clicked(slot, 0, ClickType.SWAP, player);
-        menu.clicked(slot, 1, ClickType.THROW, player);
+        menu.clicked(slot, 0, ContainerInput.PICKUP, player);
+        menu.clicked(slot, 1, ContainerInput.PICKUP, player);
+        menu.clicked(slot, 0, ContainerInput.QUICK_MOVE, player);
+        menu.clicked(slot, 0, ContainerInput.SWAP, player);
+        menu.clicked(slot, 1, ContainerInput.THROW, player);
         h.assertTrue(be.modules().antigravity() && menu.getCarried().isEmpty() && inventory.getItem(0).is(SinguloItems.MINING_SPEED_MODULE.get()),
                 "Took a module out while working");
-        menu.clicked(slot + 1, 0, ClickType.SWAP, player);
+        menu.clicked(slot + 1, 0, ContainerInput.SWAP, player);
         h.assertTrue(be.modules().count(Kind.MINING_SPEED) == 1 && inventory.getItem(0).isEmpty(), "Could not add a module while working");
         h.assertTrue(menu.clickMenuButton(player, OpenPitMenu.PAUSE) && !menu.modulesLocked(), "Stayed locked after a pause");
-        menu.clicked(slot, 0, ClickType.PICKUP, player);
+        menu.clicked(slot, 0, ContainerInput.PICKUP, player);
         h.assertTrue(!be.modules().antigravity() && menu.getCarried().is(SinguloItems.ANTIGRAVITY_MODULE.get()), "Could not take a module out while paused");
-        menu.clicked(slot, 0, ClickType.PICKUP, player);
+        menu.clicked(slot, 0, ContainerInput.PICKUP, player);
         h.assertTrue(menu.clickMenuButton(player, OpenPitMenu.RESUME) && menu.modulesLocked() && be.modules().antigravity(), "Did not lock on resume");
         h.assertTrue(menu.clickMenuButton(player, OpenPitMenu.CANCEL) && !menu.modulesLocked(), "Stayed locked after a cancel");
-        menu.clicked(slot, 0, ClickType.QUICK_MOVE, player);
+        menu.clicked(slot, 0, ContainerInput.QUICK_MOVE, player);
         h.assertTrue(!be.modules().antigravity() && inventory.countItem(SinguloItems.ANTIGRAVITY_MODULE.get()) == 1, "Could not take a module out after a cancel");
         h.succeed();
     }

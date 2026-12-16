@@ -52,7 +52,7 @@ public final class OpenPitPlanGameTests {
             for (int i = 0; i < plan.tiles(lift); i++) {
                 var tile = plan.tile(lift, i);
                 for (int x = tile.x0(); x <= tile.x1(); x++) for (int z = tile.z0(); z <= tile.z1(); z++) {
-                    h.assertTrue(area.contains(x, z) && seen.add(ChunkPos.asLong(x, z)), "Tile left the bench or overlapped");
+                    h.assertTrue(area.contains(x, z) && seen.add(ChunkPos.pack(x, z)), "Tile left the bench or overlapped");
                 }
             }
             h.assertTrue(seen.size() == area.cells(), "Tiles missed part of bench " + lift);
@@ -80,7 +80,7 @@ public final class OpenPitPlanGameTests {
             var chunks = plan.chunks();
             var ring = plan.rim.inflate(1);
             for (int x = ring.x0(); x <= ring.x1(); x++) for (int z = ring.z0(); z <= ring.z1(); z++) {
-                h.assertTrue(chunks.contains(ChunkPos.asLong(x >> 4, z >> 4)), "Work chunk is not held");
+                h.assertTrue(chunks.contains(ChunkPos.pack(x >> 4, z >> 4)), "Work chunk is not held");
             }
             h.assertTrue(chunks.contains(new ChunkPos(plan.station).toLong()) && chunks.size() <= 58, "Holds too many chunks: " + chunks.size());
         }

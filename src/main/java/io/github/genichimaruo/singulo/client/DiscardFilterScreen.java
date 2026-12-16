@@ -82,7 +82,7 @@ public class DiscardFilterScreen extends FramedScreen<DiscardFilterMenu> {
     @Override
     protected int headerReserved() { return font.width(count()) + 4; }
 
-    private boolean armed(int button) { return armed == button && net.minecraft.Util.getMillis() < armedUntil; }
+    private boolean armed(int button) { return armed == button && net.minecraft.util.Util.getMillis() < armedUntil; }
     private boolean canPress(int button) {
         return button == DiscardFilterMenu.RESET ? !menu.whitelist() && menu.changed() : menu.listed() > 0;
     }
@@ -159,7 +159,7 @@ public class DiscardFilterScreen extends FramedScreen<DiscardFilterMenu> {
                     return press(action);
                 }
                 armed = action;
-                armedUntil = net.minecraft.Util.getMillis() + CONFIRM_MS;
+                armedUntil = net.minecraft.util.Util.getMillis() + CONFIRM_MS;
                 return true;
             }
         }

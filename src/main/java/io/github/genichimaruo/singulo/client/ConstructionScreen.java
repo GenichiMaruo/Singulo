@@ -323,7 +323,7 @@ public class ConstructionScreen extends FramedScreen<ConstructionMenu> {
         }
     }
 
-    private void modules(GuiGraphics g) {
+    private void modules(GuiGraphicsExtractor g) {
         stationModules(g, menu.slots.subList(menu.firstModule(), menu.slots.size()), label("modules"), label("modules_hint"));
     }
 

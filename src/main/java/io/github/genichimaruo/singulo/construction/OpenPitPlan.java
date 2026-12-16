@@ -140,10 +140,10 @@ public final class OpenPitPlan {
         var result = new LongLinkedOpenHashSet();
         var ring = rim.inflate(1);
         for (int x = ring.x0 >> 4; x <= ring.x1 >> 4; x++) {
-            for (int z = ring.z0 >> 4; z <= ring.z1 >> 4; z++) result.add(ChunkPos.asLong(x, z));
+            for (int z = ring.z0 >> 4; z <= ring.z1 >> 4; z++) result.add(ChunkPos.pack(x, z));
         }
-        var home = new ChunkPos(station);
-        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) result.add(ChunkPos.asLong(home.x + x, home.z + z));
+        var home = ChunkPos.containing(station);
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) result.add(ChunkPos.pack(home.x + x, home.z + z));
         return chunks = LongSets.unmodifiable(result);
     }
 
