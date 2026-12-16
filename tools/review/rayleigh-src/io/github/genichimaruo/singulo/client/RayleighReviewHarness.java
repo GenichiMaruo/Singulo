@@ -54,6 +54,19 @@ public final class RayleighReviewHarness {
             level.setBlockAndUpdate(new BlockPos(x, y, z), y == 240 || ((x == -1 || x == 7 || z == -1 || z == 7) && y < 246)
                     ? Blocks.WHITE_CONCRETE.defaultBlockState() : Blocks.AIR.defaultBlockState());
         }
+        // This runs in a copied save, which is not guaranteed to have an empty sky above
+        // the enclosure. Clear the fixture's full vertical opening; don't change the light check.
+        int obstructions = 0;
+        BlockPos firstObstruction = null;
+        for (int x = 0; x <= 6; x++) for (int z = 0; z <= 6; z++) for (int y = 248; y <= level.getMaxY(); y++) {
+            BlockPos pos = new BlockPos(x, y, z);
+            if (level.getBlockState(pos).isAir()) continue;
+            if (firstObstruction == null) firstObstruction = pos;
+            obstructions++;
+            require(level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()), "Could not clear Rayleigh review sky at " + pos);
+        }
+        Singulo.LOGGER.info("RAYLEIGH_FIXTURE_COLUMN cleared={} first={} canSeeSky={} rawServer={}",
+                obstructions, firstObstruction, level.canSeeSky(SAMPLE), vanillaSky(level));
         var player = level.getServer().getPlayerList().getPlayers().getFirst();
         player.teleportTo(3.5, 241, 6.3); player.setNoGravity(true);
         ready = true;
