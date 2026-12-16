@@ -1119,3 +1119,13 @@ The shared Horizon Bolt now uses the itemless vanilla projectile base: saving
 an in-flight bolt had crashed because the old throwable-item base tried to
 encode an empty stack. Save/reload preserves real ownership, damage and
 render parameters without adding a made-up carrier item.
+
+### Sunken Guardian Core: isolated Ergosphere Leviathan opening
+The original authored pressure gate and completed wired relay authorize the
+primary vault at its authored position, not the nearest cache. The isolated
+dedicated-server Survival canary verifies denial with closed and manually opened
+panels, real relay activation, the original 230-tick emergence and first-form
+orbit, entity NBT recreation, and that both caches stay sealed. The six opening
+cues use the original resource IDs. No client playback or full process restart
+was tested. Multipart combat, later phases, legitimate victory and rewards, the
+client renderer, ordinary initialization and natural placement remain disabled.

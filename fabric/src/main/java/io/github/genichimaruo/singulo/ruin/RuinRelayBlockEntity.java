@@ -301,6 +301,19 @@ public class RuinRelayBlockEntity extends BlockEntity {
         return new int[] {on, Math.max(1, all.size() + (complete ? 0 : 1))};
     }
 
+    static boolean completedForGate(ServerLevel level, BlockPos gate) {
+        var structure = structureAt(level, gate);
+        if (structure == null) structure = new BoundingBox(gate.getX()-8, gate.getY()-8, gate.getZ()-8,
+                gate.getX()+8, gate.getY()+1, gate.getZ()+8);
+        for (var relay : relaysIn(level, structure)) {
+            if (!relay.active || !relay.bulkheadsOpen || relay.doorOffset == null
+                    || !gate.equals(relay.wiredPosition(relay.doorOffset))) continue;
+            int[] progress = relay.count(level);
+            if (progress[0] == progress[1]) return true;
+        }
+        return false;
+    }
+
     /** 施設の隔壁をすべて開く。開いた数を返す。 */
     public int openBulkheads(ServerLevel level) {
         if (doorOffset != null) {

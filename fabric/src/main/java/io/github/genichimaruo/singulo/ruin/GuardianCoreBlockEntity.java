@@ -45,6 +45,8 @@ public final class GuardianCoreBlockEntity extends BlockEntity implements RuinBo
     @Nullable private BlockPos vaultPos;
     private int vaultRevision;
     private boolean pendingVictory;
+    private boolean sunken;
+
 
     GuardianCoreBlockEntity(BlockPos pos, BlockState state) { super(TYPE, pos, state); }
 
@@ -69,12 +71,23 @@ public final class GuardianCoreBlockEntity extends BlockEntity implements RuinBo
         }
         if (boss != null || level.getGameTime() % 10 != 0) return;
         var room = new AABB(worldPosition).inflate(TRIGGER_RADIUS, 0, TRIGGER_RADIUS).expandTowards(0, TRIGGER_HEIGHT, 0);
-        if (!level.getEntitiesOfClass(ServerPlayer.class, room, RuinBoss::challenger).isEmpty()) awaken(level);
+        if (level.getEntitiesOfClass(ServerPlayer.class, room, RuinBoss::challenger).isEmpty()) return;
+        if (PressureRoomSeal.wiredRoute(level, worldPosition) != PressureRoomSeal.Route.UNRECOGNIZED || sunken) {
+            awakenSunken(level);
+        } else {
+            awaken(level);
+        }
     }
 
     @Nullable
     EchoSentinel activeBoss(ServerLevel level) {
         return boss != null && level.getEntity(boss) instanceof EchoSentinel actor && exactActor(level, actor) && actor.isAlive() ? actor : null;
+    }
+
+    @Nullable
+    ErgosphereLeviathan activeLeviathan(ServerLevel level) {
+        return sunken && boss != null && level.getEntity(boss) instanceof ErgosphereLeviathan actor
+                && exactActor(level, actor) && actor.isAlive() ? actor : null;
     }
 
     @Nullable UUID encounterId() { return boss; }
@@ -86,12 +99,12 @@ public final class GuardianCoreBlockEntity extends BlockEntity implements RuinBo
     }
 
     private boolean exactActor(ServerLevel level, RuinBoss actor) {
-        return actor instanceof EchoSentinel && !actor.isMinion() && actor.level() == level && level.getEntity(actor.getUUID()) == actor
+        return (sunken ? actor instanceof ErgosphereLeviathan : actor instanceof EchoSentinel) && !actor.isMinion() && actor.level() == level && level.getEntity(actor.getUUID()) == actor
                 && boss != null && boss.equals(actor.getUUID()) && actor.belongsToGuardian(identity) && worldPosition.equals(actor.home());
     }
 
     private boolean eligible(RuinCacheBlockEntity cache) {
-        return !cache.isRemoved() && !cache.placedByPlayer() && cache.guarded() && cache.ruin().equals("research_building");
+        return !cache.isRemoved() && !cache.placedByPlayer() && cache.guarded() && cache.ruin().equals(sunken ? "sunken_reactor" : "research_building");
     }
 
     private int distanceSquared(BlockPos pos) {
@@ -158,9 +171,41 @@ public final class GuardianCoreBlockEntity extends BlockEntity implements RuinBo
         return cache.isSealed() ? spawn(level, cache, false) : null;
     }
 
+    private void awakenSunken(ServerLevel level) {
+        if (LeviathanEncounter.TYPE == null || !activeCore(level) || boss != null || pendingVictory
+                || !RuinGuards.canSummon(level, null) || vaultPos != null && !sunken) return;
+        var gate = PressureRoomSeal.openWiredGate(level, worldPosition);
+        if (gate == null || !RuinRelayBlockEntity.completedForGate(level, gate)) return;
+        // Authored Sunken cache is fourteen cells opposite the gate and two above the core.
+        var at = worldPosition.offset(-14 * Integer.signum(gate.getX() - worldPosition.getX()), 2,
+                -14 * Integer.signum(gate.getZ() - worldPosition.getZ()));
+        if (!level.isLoaded(at) || !(level.getBlockEntity(at) instanceof RuinCacheBlockEntity cache)
+                || cache.isRemoved() || cache.placedByPlayer() || !cache.guarded() || !cache.isSealed()
+                || !"sunken_reactor".equals(cache.ruin()) || vaultPos != null && (!vaultPos.equals(at) || boundVault(level) != cache)) return;
+        var actor = LeviathanEncounter.TYPE.create(level);
+        if (actor == null) return;
+        if (identity == null) identity = UUID.randomUUID();
+        UUID vault = cache.bindGuardianVault(identity);
+        if (vault == null) return;
+        sunken = true;
+        vaultPos = at;
+        vaultIdentity = vault;
+        vaultRevision = cache.reconstructionRevision();
+        setChanged();
+        actor.moveTo(worldPosition.getX()+0.5, worldPosition.getY()+1+actor.spawnHeight(), worldPosition.getZ()+0.5, 0, 0);
+        actor.awaken(worldPosition);
+        actor.bindGuardian(identity);
+        actor.startEmerging();
+        if (!level.addFreshEntity(actor)) return;
+        boss = actor.getUUID();
+        setChanged();
+        level.playSound(null, worldPosition, EchoEncounter.sound("guardian_core.awaken"), SoundSource.HOSTILE, 2, 1);
+        broadcast(level, "gui.singulo.guardian.awakened.ergosphere_leviathan");
+    }
+
     @Nullable
     EchoSentinel awakenAwakened(ServerLevel level, ServerPlayer player, ItemStack key) {
-        if (!activeCore(level) || player.level() != level || player.isSpectator() || !player.isAlive()
+        if (sunken || PressureRoomSeal.wiredRoute(level, worldPosition) != PressureRoomSeal.Route.UNRECOGNIZED || !activeCore(level) || player.level() != level || player.isSpectator() || !player.isAlive()
                 || !RuinGuards.canSummon(level, player) || !player.canInteractWithBlock(worldPosition, 1)
                 || !isAwakeningCore(key)) return null;
         if (boss != null || pendingVictory) {
@@ -211,13 +256,13 @@ public final class GuardianCoreBlockEntity extends BlockEntity implements RuinBo
         if (!activeCore(level) || pendingVictory || !exactActor(level, actor) || !actor.isAlive()) return;
         boss = null;
         setChanged();
-        if (!actor.awakened()) restoreProps(level);
-        broadcast(level, "gui.singulo.guardian.reset.echo_sentinel");
+        if (!sunken && !actor.awakened()) restoreProps(level);
+        broadcast(level, sunken ? "gui.singulo.guardian.reset.ergosphere_leviathan" : "gui.singulo.guardian.reset.echo_sentinel");
     }
 
     @Override
     public void onBossDefeated(ServerLevel level, RuinBoss actor) {
-        if (!activeCore(level) || pendingVictory || !exactActor(level, actor)
+        if (sunken || !activeCore(level) || pendingVictory || !exactActor(level, actor)
                 || actor.intruderGuard() || actor.emergeTicks() > 0 || !actor.isDeadOrDying()) return;
         pendingVictory = true;
         setChanged();
@@ -247,6 +292,7 @@ public final class GuardianCoreBlockEntity extends BlockEntity implements RuinBo
         super.saveAdditional(tag, registries);
         if (boss != null) tag.putUUID("boss", boss);
         tag.putBoolean("scanned", scanned);
+        if (sunken) tag.putBoolean("fabric_sunken", true);
         var props = new ListTag();
         for (BlockPos pos : projectors) props.add(NbtUtils.writeBlockPos(pos));
         tag.put("projectors", props);
@@ -264,11 +310,12 @@ public final class GuardianCoreBlockEntity extends BlockEntity implements RuinBo
         super.loadAdditional(tag, registries);
         boss = tag.hasUUID("boss") ? tag.getUUID("boss") : null;
         scanned = tag.getBoolean("scanned");
+        sunken = tag.getBoolean("fabric_sunken");
         identity = tag.hasUUID("fabric_core_identity") ? tag.getUUID("fabric_core_identity") : null;
         vaultPos = NbtUtils.readBlockPos(tag, "fabric_vault_pos").orElse(null);
         vaultIdentity = tag.hasUUID("fabric_vault_identity") ? tag.getUUID("fabric_vault_identity") : null;
         vaultRevision = tag.getInt("fabric_vault_revision");
-        pendingVictory = boss != null && identity != null && vaultPos != null && vaultIdentity != null && tag.getBoolean("fabric_pending_victory");
+        pendingVictory = !sunken && boss != null && identity != null && vaultPos != null && vaultIdentity != null && tag.getBoolean("fabric_pending_victory");
         projectors.clear();
         for (Tag entry : tag.getList("projectors", Tag.TAG_INT_ARRAY)) {
             var wrap = new CompoundTag();

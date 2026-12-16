@@ -160,6 +160,11 @@ public final class PressureRoomSeal {
         return open ? Route.OPEN : Route.CLOSED;
     }
 
+    @Nullable
+    static BlockPos openWiredGate(Level level, BlockPos core) {
+        return wiredRoute(level, core) == Route.OPEN ? gate(level, core, Room.of(level, core)) : null;
+    }
+
     /** at が閉じた隔壁の内側（ボス部屋か通路の中）なら、その隔壁の位置。そうでなければ null。 */
     @Nullable
     static BlockPos exit(Level level, BlockPos core, Room room, Vec3 at) {
