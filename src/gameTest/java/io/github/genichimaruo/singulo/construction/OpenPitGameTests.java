@@ -955,6 +955,9 @@ public final class OpenPitGameTests {
     /** 丸石125個と土1個は質量125.5。残っていた2.5と合わせて128で、ちょうど8個になる。途中で読み込み直しても端数は減らない。 */
     @GameTest(template = "huge", batch = "open_pit_pellets", timeoutTicks = 3000)
     public static void massPelletModuleTurnsUnwantedBlocksIntoPellets(GameTestHelper h) {
+        // This sole-member batch measures excavation, not unrelated combat on the shared GameTest map.
+        TestFixtures.isolateQuietProgramFixture(h);
+        TestFixtures.excludeNaturalMobs(h);
         var site = site(h, 2, 2, 0, Kind.MASS_PELLET);
         var be = site.be;
         h.setBlock(new BlockPos(6, 5, 6), Blocks.DIAMOND_ORE);
@@ -963,7 +966,11 @@ public final class OpenPitGameTests {
         for (int i = 0; i < OpenPitStationBlockEntity.SLOTS - 3; i++) be.inventory().setStackInSlot(i, new ItemStack(Items.STICK, 64));
         leaveMass(h, be, 2.5);
         h.assertTrue(be.start() && be.press().mass() == 2.5, "Starting lost the leftover mass");
-        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.mined() > 40 && be.press().mass() > 0, site.state())).thenExecute(() -> {
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.mined() > 40 && be.press().mass() > 0,
+                site.state() + " floor=" + h.getBlockState(new BlockPos(6, 4, 6)) + " guards=" + site.crew().stream()
+                        .map(a -> "hp=" + a.getHealth() + "/" + a.getMaxHealth() + " target=" + a.getTarget()
+                                + " zeroG=" + io.github.genichimaruo.singulo.gravity.ZeroGravity.inZone(h.getLevel(), a.getX(), a.getY(), a.getZ()))
+                        .toList())).thenExecute(() -> {
             double mass = be.press().mass();
             long pellets = be.press().pellets();
             be.load(be.saveWithoutMetadata());

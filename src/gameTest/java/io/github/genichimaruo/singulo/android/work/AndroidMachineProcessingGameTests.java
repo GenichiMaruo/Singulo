@@ -676,8 +676,9 @@ public final class AndroidMachineProcessingGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "android_electrolysis_faces")
     public static void androidCollectsBothElectrolysisProductsOnSeparateFaces(GameTestHelper h) throws ReflectiveOperationException {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h);
         var c = console(h);
         h.setBlock(AT, SinguloBlocks.MACHINES.get(MachineType.ELECTROLYZER).get());
         MachineBlockEntity machine = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, AT);
@@ -695,12 +696,29 @@ public final class AndroidMachineProcessingGameTests {
             machine.tankSides(2).set(side, side == SideConfig.Face.BOTTOM ? SideConfig.OUTPUT : SideConfig.NONE, false);
         }
         work.visit();
-        for (int i = 0; i < recipe.time() + 4; i++) {
+        // A neighboring test's dilation field can stretch a 20-tick recipe to 25 ticks.
+        // This test verifies face routing and exact amounts, not machine timing.
+        double minimumSpeed = io.github.genichimaruo.singulo.machine.TimeFields.DILATION_SPEED;
+        int tickBudget = (int) Math.ceil(recipe.time() / minimumSpeed) + 2;
+        for (int i = 0; i < tickBudget; i++) {
             machine.energy().setEnergy(machine.energy().getMaxEnergyStored());
             MachineBlockEntity.serverTick(h.getLevel(), machine.getBlockPos(), machine.getBlockState(), machine);
+            if (!machine.automationFluids().getFluidInTank(1).isEmpty()
+                    && !machine.automationFluids().getFluidInTank(2).isEmpty()) break;
         }
+        var level = h.getLevel();
+        var pos = machine.getBlockPos();
+        String state = "status=" + machine.status() + ", remaining=" + machine.remainingTicks()
+                + ", speed=" + io.github.genichimaruo.singulo.machine.TimeFields.speed(level, pos)
+                + ", input=" + machine.automationFluids().getFluidInTank(0).getAmount()
+                + ", up=" + machine.automationFluids().getFluidInTank(1).getAmount()
+                + ", down=" + machine.automationFluids().getFluidInTank(2).getAmount();
         work.visit();
-        for (var out : card.outputs()) h.assertTrue(a.liquidAmount(out) == FluidSamples.amount(out), "Missing product " + out);
+        for (var out : card.outputs()) {
+            long expected = FluidSamples.amount(out), actual = a.liquidAmount(out);
+            h.assertTrue(actual == expected, "Wrong amount for " + FluidSamples.fluid(out).getFluid()
+                    + ": expected " + expected + " mB, got " + actual + " mB; " + state);
+        }
         h.succeed();
     }
 
