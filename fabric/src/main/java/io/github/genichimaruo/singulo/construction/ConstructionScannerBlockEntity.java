@@ -5,8 +5,6 @@ import java.util.function.BiPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -57,8 +55,7 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
     boolean mayChangeCard(Player actor) { return allowed(actor) && !busy(); }
 
     void setMenuCard(Player actor, ItemStack stack) {
-        if (!mayChangeCard(actor) || (!stack.isEmpty() && (stack.getCount() != 1
-                || !(stack.getItem() instanceof ConstructionBlueprintItem)))) return;
+        if (!mayChangeCard(actor) || !BlueprintCardNbt.accepts(stack)) return;
         card = stack.isEmpty() ? ItemStack.EMPTY : stack;
         setChanged();
     }
@@ -192,16 +189,7 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
 
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        var inventory = new CompoundTag();
-        inventory.putInt("Size", 1);
-        var items = new ListTag();
-        if (!card.isEmpty()) {
-            var item = (CompoundTag) card.save(registries);
-            item.putInt("Slot", 0);
-            items.add(item);
-        }
-        inventory.put("Items", items);
-        tag.put("inventory", inventory);
+        tag.put("inventory", BlueprintCardNbt.write(card, registries));
         tag.putInt("energy", (int) power.getAmount());
     }
 
@@ -210,14 +198,7 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
         // Live job snapshots are deliberately transient, as in v0.29.0. Paid energy remains paid.
         session = null;
         ticks = 0;
-        card = ItemStack.EMPTY;
-        for (Tag item : tag.getCompound("inventory").getList("Items", Tag.TAG_COMPOUND)) {
-            if (item instanceof CompoundTag entry && entry.getInt("Slot") == 0) {
-                var saved = ItemStack.parse(registries, entry).orElse(ItemStack.EMPTY);
-                if (saved.getItem() instanceof ConstructionBlueprintItem && saved.getCount() == 1) card = saved;
-                break;
-            }
-        }
+        card = BlueprintCardNbt.read(tag.getCompound("inventory"), registries);
         power.restore(tag.getInt("energy"));
     }
 

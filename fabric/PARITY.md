@@ -608,3 +608,23 @@ machine controller/design size semantics and write actions, then the
 real scanner/table client screen, detailed validation feedback and preview.
 The full pass must still prove the real shield-region checks, original
 configured timings, world pickup/reload, card interactions and recipes.
+
+### Isolated Blueprint Table: original Cooling Tower card
+The actual `blueprint_table` block has the original facing and shape, one
+original blueprint slot, and the shared `construction_scanner` menu ID.
+It recognizes the already-real `cooling_tower_controller` in the active
+player's inventory, uses the original `cooling_tower` kind and 7–15 height
+range, and writes the original component layout. Presets 7, 11 and 15
+use the legacy index; other exact heights retain that index and also store
+the exact size. Writing keeps the earlier free-built record, clears its
+old transform and does not consume the controller. Controller and card
+identity are rechecked at write and the table and scanner share the same
+saved original card-slot format.
+
+Only the actual Cooling Tower controller is supported in this isolated
+profile. Other upstream controllers, returning to the earlier recording
+via the card's world interactions, client table/scanner screens and preview,
+real shield-region checks, original feedback/sounds/recipes and normal
+registration are pending. Next bring the real Cooling Tower layout into
+transform-aware material planning, without enabling an incomplete
+construction worker or downstream station.

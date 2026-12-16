@@ -19,11 +19,71 @@ import team.reborn.energy.api.EnergyStorage;
 public final class ConstructionScannerGameTests implements FabricGameTest, ModInitializer {
     private static ConstructionBlueprintItem blueprint;
     private static ConstructionScannerBlock scannerBlock;
+    private static BlueprintTableBlock tableBlock;
 
     @Override public void onInitialize() {
         blueprint = Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("construction_blueprint"), new ConstructionBlueprintItem());
         // Independent explicit permission fixture; production still requires the original shield lock.
-        scannerBlock = ConstructionScannerBlock.registerIsolated((level, actor) -> !actor.getTags().contains("scanner-denied"), ConstructionScannerMenu.registerIsolated());
+        var menu = ConstructionScannerMenu.registerIsolated();
+        scannerBlock = ConstructionScannerBlock.registerIsolated((level, actor) -> !actor.getTags().contains("scanner-denied"), menu);
+        tableBlock = BlueprintTableBlock.registerIsolated((level, actor) -> !actor.getTags().contains("scanner-denied"), menu);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void blueprintTableWritesAuthenticTowerCardWithoutConsumingController(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = new BlockPos(1, 2, 1);
+        h.setBlock(pos, tableBlock);
+        var abs = h.absolutePos(pos);
+        var actor = h.makeMockServerPlayerInLevel();
+        actor.setPos(abs.getX() + 0.5, abs.getY(), abs.getZ() + 2);
+        var inv = actor.getInventory();
+        var controller = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("cooling_tower_controller")));
+        inv.setItem(0, controller);
+        var card = new ItemStack(blueprint);
+        var old = new RecordedStructure(1, 1, 1, Direction.NORTH, Map.of(BlockPos.ZERO, Blocks.STONE.defaultBlockState()));
+        card.set(ConstructionComponents.RECORD, old);
+        card.set(ConstructionComponents.TRANSFORM, 3);
+        inv.setItem(1, card);
+        BlueprintTableBlockEntity table = h.getBlockEntity(pos);
+        var menu = table.createMenu(1, inv, actor);
+        h.assertTrue(menu != null && menu.table() && menu.designSize() == 7 && menu.controllerSlot() == 0,
+                "The real controller was not recognized as the original minimum-height design");
+        actor.containerMenu = menu;
+        h.assertTrue(menu.quickMoveStack(actor, 28).getItem() == blueprint && menu.canWrite(),
+                "Original card is not in the live table slot");
+        h.assertTrue(!menu.clickMenuButton(actor, ConstructionScannerMenu.START)
+                && !menu.clickMenuButton(actor, ConstructionScannerMenu.SET_SIZE + 6)
+                && !menu.clickMenuButton(actor, ConstructionScannerMenu.SET_SIZE + 16)
+                && menu.clickMenuButton(actor, ConstructionScannerMenu.SET_SIZE + 12),
+                "Wrong action or out-of-bounds Cooling Tower height accepted");
+        inv.setItem(0, controller.copy());
+        h.assertTrue(!menu.canWrite() && !menu.clickMenuButton(actor, ConstructionScannerMenu.WRITE),
+                "Replacing the selected controller must invalidate the draft");
+        h.assertTrue(menu.clickMenuButton(actor, ConstructionScannerMenu.CONTROLLER)
+                && menu.clickMenuButton(actor, ConstructionScannerMenu.SET_SIZE + 12)
+                && menu.clickMenuButton(actor, ConstructionScannerMenu.WRITE),
+                "Authentic non-preset 12-high Cooling Tower write failed");
+        h.assertTrue("cooling_tower".equals(menu.card().get(ConstructionComponents.KIND))
+                && menu.card().get(ConstructionComponents.SIZE) == 12
+                && menu.card().get(ConstructionComponents.HOLO_SIZE) == 1
+                && !menu.card().has(ConstructionComponents.TRANSFORM) && old.equals(menu.card().get(ConstructionComponents.RECORD))
+                && inv.getItem(0).getCount() == 1, "Card key/size/preserved recording or controller count differs from upstream");
+        h.assertTrue(menu.clickMenuButton(actor, ConstructionScannerMenu.SET_SIZE + 15)
+                && menu.clickMenuButton(actor, ConstructionScannerMenu.WRITE)
+                && !menu.card().has(ConstructionComponents.SIZE) && menu.card().get(ConstructionComponents.HOLO_SIZE) == 2,
+                "Preset 15 must use legacy size index only");
+        var saved = table.saveWithoutMetadata(level.registryAccess());
+        actor.addTag("scanner-denied");
+        h.assertTrue(!menu.clickMenuButton(actor, ConstructionScannerMenu.WRITE), "Revoked table access accepted a write");
+        actor.removeTag("scanner-denied");
+        h.setBlock(pos, Blocks.AIR);
+        h.setBlock(pos, tableBlock);
+        BlueprintTableBlockEntity restored = h.getBlockEntity(pos);
+        restored.loadWithComponents(saved, level.registryAccess());
+        h.assertTrue(!menu.stillValid(actor) && ConstructionDesign.size(restored.menuCard()) == 15
+                && old.equals(restored.menuCard().get(ConstructionComponents.RECORD)), "Reload lost the real card or old menu remained active");
+        h.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
