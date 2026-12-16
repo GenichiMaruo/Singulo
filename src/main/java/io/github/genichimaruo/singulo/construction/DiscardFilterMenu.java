@@ -56,7 +56,8 @@ public final class DiscardFilterMenu extends AbstractContainerMenu {
         this.module = module;
         this.edited = edited;
         for (int i = 0; i < LIMIT; i++) {
-            addSlot(new Slot(samples, i, GRID_X + i % COLUMNS * 18, GRID_Y + i / COLUMNS * 18) {
+            int sampleX = GRID_X + i % COLUMNS * 18, sampleY = GRID_Y + i / COLUMNS * 18;
+            addSlot(new Slot(samples, i, sampleX, sampleY) {
                 @Override
                 public boolean mayPlace(ItemStack stack) { return false; }
 
@@ -68,7 +69,8 @@ public final class DiscardFilterMenu extends AbstractContainerMenu {
         for (int i = 0; i < 27; i++) addSlot(new Slot(inventory, i + 9, x + i % 9 * 18, GuiFrame.inventoryY(HEIGHT) + i / 9 * 18));
         for (int i = 0; i < 9; i++) {
             boolean locked = i == held;
-            addSlot(new Slot(inventory, i, x + i * 18, GuiFrame.hotbarY(HEIGHT)) {
+            int slotX = x + i * 18, slotY = GuiFrame.hotbarY(HEIGHT);
+            addSlot(new Slot(inventory, i, slotX, slotY) {
                 @Override
                 public boolean mayPlace(ItemStack stack) { return !locked; }
 
@@ -120,7 +122,7 @@ public final class DiscardFilterMenu extends AbstractContainerMenu {
 
     static void open(ServerPlayer player, InteractionHand hand) {
         var title = player.getItemInHand(hand).getHoverName();
-        show(player, title, (id, inv, p) -> held(id, inv, hand), buf -> buf.writeBoolean(true).writeEnum(hand));
+        show(player, title, (id, inv, p) -> held(id, inv, hand), buf -> { buf.writeBoolean(true); buf.writeEnum(hand); });
     }
 
     static void open(ServerPlayer player, OpenPitStationBlockEntity station) {

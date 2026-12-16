@@ -113,12 +113,12 @@ public final class OpenPitPlan {
 
     public int tiles(int lift) {
         var area = area(lift);
-        return Math.ceilDiv(area.width(), TILE) * Math.ceilDiv(area.length(), TILE);
+        return io.github.genichimaruo.singulo.compat.Legacy.ceilDivPositiveInt(area.width(), TILE) * io.github.genichimaruo.singulo.compat.Legacy.ceilDivPositiveInt(area.length(), TILE);
     }
 
     public Area tile(int lift, int index) {
         var area = area(lift);
-        int columns = Math.ceilDiv(area.width(), TILE);
+        int columns = io.github.genichimaruo.singulo.compat.Legacy.ceilDivPositiveInt(area.width(), TILE);
         int x = area.x0 + index % columns * TILE, z = area.z0 + index / columns * TILE;
         return new Area(x, z, Math.min(x + TILE - 1, area.x1), Math.min(z + TILE - 1, area.z1));
     }
@@ -131,7 +131,7 @@ public final class OpenPitPlan {
 
     /** 区画の1行の数。 */
     public int columns(int lift) {
-        return Math.ceilDiv(area(lift).width(), TILE);
+        return io.github.genichimaruo.singulo.compat.Legacy.ceilDivPositiveInt(area(lift).width(), TILE);
     }
 
     /** 作業中に読み込んでおくチャンク。採掘場と外周1マスに、アンドロイドが出入りするステーションの周りを加える。 */

@@ -45,8 +45,8 @@ public class MicroBlackHole extends Entity {
     }
 
     @Override
-    public void onAddedToLevel() {
-        super.onAddedToLevel();
+    public void onAddedToWorld() {
+        super.onAddedToWorld();
         if (!level().isClientSide) WATCHED.add(this);
     }
 
@@ -165,9 +165,8 @@ public class MicroBlackHole extends Entity {
 
     /** 途中から見え始めた人にも、今の年齢を伝える。 */
     @Override
-    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getAddEntityPacket(
-            net.minecraft.server.level.ServerEntity entity) {
-        return new net.minecraft.network.protocol.game.ClientboundAddEntityPacket(this, entity, tickCount);
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getAddEntityPacket() {
+        return new net.minecraft.network.protocol.game.ClientboundAddEntityPacket(this, tickCount);
     }
 
     @Override

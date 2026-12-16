@@ -109,8 +109,8 @@ final class AndroidMiningGoal extends Goal {
     boolean load(CompoundTag tag) {
         braking = tag.getBoolean("mining_braking");
         if (!android.level().dimension().location().toString().equals(tag.getString("mining_dimension"))) return false;
-        var pos = NbtUtils.readBlockPos(tag, "mining_station").orElse(null);
-        var exit = NbtUtils.readBlockPos(tag, "mining_gate").orElse(null);
+        var pos = io.github.genichimaruo.singulo.compat.Legacy.readBlockPos(tag, "mining_station").orElse(null);
+        var exit = io.github.genichimaruo.singulo.compat.Legacy.readBlockPos(tag, "mining_gate").orElse(null);
         if (pos == null || exit == null) return false;
         assign(pos, exit);
         flying = tag.getBoolean("mining_flight");
@@ -412,7 +412,7 @@ final class AndroidMiningGoal extends Goal {
         // 段を降りている間は経路を探せない。
         if ((android.onGround() || android.isInWater()) && pathRetry.allow(feet, android.level().getGameTime(), nav.isDone() ? 10 : 40)) {
             pathFrom = android.position();
-            nav.moveTo(goal.x, goal.y, goal.z, 0, 1.0);
+            nav.moveTo(goal.x, goal.y, goal.z, 1.0);
         }
         return false;
     }

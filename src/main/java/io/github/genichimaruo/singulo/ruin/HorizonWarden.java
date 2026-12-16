@@ -1263,7 +1263,7 @@ public class HorizonWarden extends Monster implements BombDeflector {
     @Override
     public void onFlingHole(ServerLevel level) {
         swing(InteractionHand.MAIN_HAND);
-        playSound(SoundEvents.BREEZE_DEFLECT, 3.0F, 0.5F);
+        playSound(SoundEvents.SHIELD_BLOCK, 3.0F, 0.5F);
         playSound(SoundEvents.AMETHYST_BLOCK_RESONATE, 3.0F, 0.5F);
     }
 

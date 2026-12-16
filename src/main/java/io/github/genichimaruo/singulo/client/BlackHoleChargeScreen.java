@@ -111,12 +111,12 @@ public class BlackHoleChargeScreen extends FramedScreen<BlackHoleChargeMenu> {
 
     /** 表示器の上のホイールで1秒ずつ、Shift で10秒ずつ。 */
     @Override
-    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+    public boolean mouseScrolled(double mx, double my, double dy) {
         if (dy != 0 && isHovering(CLOCK_X, CLOCK_Y, CLOCK_W, CLOCK_H, mx, my)) {
             int i = dy > 0 ? (hasShiftDown() ? 3 : 2) : hasShiftDown() ? 0 : 1;
             return !canStep(i) || press(BlackHoleChargeMenu.STEP + i);
         }
-        return super.mouseScrolled(mx, my, dx, dy);
+        return super.mouseScrolled(mx, my, dy);
     }
 
     // ------------------------------------------------------------------ 描画

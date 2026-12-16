@@ -1324,7 +1324,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         int missing = maxCharge() - charge();
         if (rate <= 0 || missing <= 0 || ticks <= 0 || !isAlive() || !printed() || charging(state())) return 0;
         long gain = Math.min(missing, (long) rate * ticks);
-        int fe = (int) Math.min(Integer.MAX_VALUE, Math.ceilDiv(gain * (AndroidStationBlockEntity.FE_PER_CHARGE_TICK / 2), (long) rate));
+        int fe = (int) Math.min(Integer.MAX_VALUE, io.github.genichimaruo.singulo.compat.Legacy.ceilDiv(gain * (AndroidStationBlockEntity.FE_PER_CHARGE_TICK / 2), (long) rate));
         if (fe > availableFe) return 0;
         addCharge(gain);
         return fe;

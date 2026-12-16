@@ -31,6 +31,7 @@ public final class Legacy {
     public static double clamp(double value, double min, double max) {
         return Math.max(min, Math.min(max, value));
     }
+    public static int ceilDivPositiveInt(int x, int y) { return (int) ceilDiv(x, y); }
     public static long ceilDiv(long x, long y) {
         long quotient = Math.floorDiv(x, y);
         return quotient + (x % y == 0 ? 0 : 1);

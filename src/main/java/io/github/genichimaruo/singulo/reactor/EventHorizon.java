@@ -2,6 +2,9 @@ package io.github.genichimaruo.singulo.reactor;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.registry.SinguloDamageTypes;
+import io.github.genichimaruo.singulo.mixin.HorizonLevelAccess;
+import io.github.genichimaruo.singulo.mixin.HorizonRemovalAccess;
+import io.github.genichimaruo.singulo.mixin.HorizonSectionAccess;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -83,20 +86,21 @@ public final class EventHorizon {
     }
 
     /** setRemoved またはその通知が取り消されたとき、バニラのセクション管理と同じ順で登録を解く。 */
+    @SuppressWarnings("unchecked")
     private static void detach(ServerLevel level, Entity body) {
-        var manager = level.entityManager;
+        var manager = (HorizonSectionAccess<Entity>) (Object) ((HorizonLevelAccess) level).singulo$entityManager();
         long key = SectionPos.asLong(body.blockPosition());
-        var section = manager.sectionStorage.getSection(key);
+        var section = manager.singulo$sectionStorage().getSection(key);
         if (section == null || !section.remove(body)) return;
 
-        body.removalReason = Entity.RemovalReason.KILLED;
+        ((HorizonRemovalAccess) body).singulo$removalReason(Entity.RemovalReason.KILLED);
         body.setLevelCallback(EntityInLevelCallback.NULL);
         body.stopRiding();
         body.getPassengers().forEach(Entity::stopRiding);
-        if (section.getStatus().isTicking() || body.isAlwaysTicking()) manager.stopTicking(body);
-        manager.stopTracking(body);
-        manager.callbacks.onDestroyed(body);
-        manager.knownUuids.remove(body.getUUID());
-        manager.removeSectionIfEmpty(key, section);
+        if (section.getStatus().isTicking() || body.isAlwaysTicking()) manager.singulo$stopTicking(body);
+        manager.singulo$stopTracking(body);
+        manager.singulo$callbacks().onDestroyed(body);
+        manager.singulo$knownUuids().remove(body.getUUID());
+        manager.singulo$removeSectionIfEmpty(key, section);
     }
 }

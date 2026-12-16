@@ -157,12 +157,13 @@ final class PlasmaVolume {
                 RenderSystem.disableCull();
                 RenderSystem.enableBlend();
                 RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-                var quad = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-                quad.addVertex(rect[0] * 2 - 1, rect[1] * 2 - 1, 0).setUv(rect[0], rect[1]);
-                quad.addVertex(rect[2] * 2 - 1, rect[1] * 2 - 1, 0).setUv(rect[2], rect[1]);
-                quad.addVertex(rect[2] * 2 - 1, rect[3] * 2 - 1, 0).setUv(rect[2], rect[3]);
-                quad.addVertex(rect[0] * 2 - 1, rect[3] * 2 - 1, 0).setUv(rect[0], rect[3]);
-                BufferUploader.draw(quad.buildOrThrow());
+                var quad = Tesselator.getInstance().getBuilder();
+                quad.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+                quad.vertex(rect[0] * 2 - 1, rect[1] * 2 - 1, 0).uv(rect[0], rect[1]).endVertex();
+                quad.vertex(rect[2] * 2 - 1, rect[1] * 2 - 1, 0).uv(rect[2], rect[1]).endVertex();
+                quad.vertex(rect[2] * 2 - 1, rect[3] * 2 - 1, 0).uv(rect[2], rect[3]).endVertex();
+                quad.vertex(rect[0] * 2 - 1, rect[3] * 2 - 1, 0).uv(rect[0], rect[3]).endVertex();
+                BufferUploader.draw(quad.end());
                 shader.clear();
             }
         } finally {

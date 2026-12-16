@@ -750,7 +750,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     @Nullable
     private Integer choose(RuinAndroid worker) {
         var plan = plan();
-        int count = plan.tiles(lift), columns = Math.ceilDiv(plan.area(lift).width(), OpenPitPlan.TILE);
+        int count = plan.tiles(lift), columns = io.github.genichimaruo.singulo.compat.Legacy.ceilDivPositiveInt(plan.area(lift).width(), OpenPitPlan.TILE);
         Integer best = null;
         double bestScore = Double.MAX_VALUE;
         for (int i = done.nextClearBit(0); i < count; i = done.nextClearBit(i + 1)) {
@@ -937,7 +937,8 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
 
     /** 看板や旗は、中身を持たないので支えと一緒に回収できる。 */
     private static boolean collectable(ServerLevel server, BlockPos pos, BlockState state) {
-        return loose(server, pos, state) && (!(server.getBlockEntity(pos) instanceof BlockEntity be) || !holds(server, be));
+        var be = server.getBlockEntity(pos);
+        return loose(server, pos, state) && (be == null || !holds(server, be));
     }
 
     private static boolean holds(ServerLevel server, BlockEntity be) {
@@ -1075,7 +1076,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
                 if (ItemStack.isSameItemSameTags(held, stack)) left -= Math.max(0, held.getMaxStackSize() - held.getCount());
             }
             if (left <= 0) continue;
-            slots += Math.ceilDiv(left, stack.getMaxStackSize());
+            slots += io.github.genichimaruo.singulo.compat.Legacy.ceilDivPositiveInt(left, stack.getMaxStackSize());
             overflow.add(stack.copyWithCount(left));
         }
         // 内部だけで足りれば権限照会は不要。足りないときは、隣の収納に入らない種類に空き枠を使う。

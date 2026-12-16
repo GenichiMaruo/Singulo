@@ -27,11 +27,11 @@ public record DiscardFilter(boolean whitelist, Optional<List<ResourceLocation>> 
     public static final DiscardFilter DEFAULT = new DiscardFilter(false, Optional.empty(), List.of());
     private static final Codec<List<ResourceLocation>> LIST = ResourceLocation.CODEC.listOf();
     /** ブラックリストだけを並べていた頃のモジュールも読む。 */
-    public static final Codec<DiscardFilter> CODEC = Codec.withAlternative(RecordCodecBuilder.create(i -> i.group(
+    public static final Codec<DiscardFilter> CODEC = Codec.either(RecordCodecBuilder.<DiscardFilter>create(i -> i.group(
             Codec.BOOL.optionalFieldOf("whitelist", false).forGetter(DiscardFilter::whitelist),
             LIST.optionalFieldOf("discard").forGetter(DiscardFilter::discarded),
             LIST.optionalFieldOf("keep", List.of()).forGetter(DiscardFilter::kept)).apply(i, DiscardFilter::new)),
-            LIST, list -> new DiscardFilter(false, Optional.of(list), List.of()));
+            LIST).xmap(either -> either.map(filter -> filter, list -> new DiscardFilter(false, Optional.of(list), List.of())), com.mojang.datafixers.util.Either::left);
 
     public DiscardFilter {
         discarded = discarded.map(DiscardFilter::clip);
@@ -112,7 +112,7 @@ public record DiscardFilter(boolean whitelist, Optional<List<ResourceLocation>> 
 
     /** データパックで初期値が増えても、画面に並ぶ先頭の55種類だけを対象にする。 */
     static boolean defaultDiscards(HolderSet<Item> tag, ItemStack stack) {
-        if (!stack.is(tag)) return false;
+        if (!tag.contains(stack.getItem().builtInRegistryHolder())) return false;
         if (tag.size() <= LIMIT) return true;
         for (int i = 0; i < LIMIT; i++) if (stack.is(tag.get(i))) return true;
         return false;

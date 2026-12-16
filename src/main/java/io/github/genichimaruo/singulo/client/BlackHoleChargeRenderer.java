@@ -38,8 +38,8 @@ public class BlackHoleChargeRenderer implements BlockEntityRenderer<BlackHoleCha
     private static final Vector3f CORE = new Vector3f(8, 8.4F, 6.5F).mul(PX);
     private static final int RED = 0xFF3A2A, PALE = 0x9FD8FF;
     private static final ModelResourceLocation[] RINGS = {
-            ModelResourceLocation.standalone(Singulo.id("block/black_hole_charge_ring")),
-            ModelResourceLocation.standalone(Singulo.id("block/black_hole_charge_ring_inner"))};
+            new ModelResourceLocation(Singulo.id("block/black_hole_charge_ring"), "standalone"),
+            new ModelResourceLocation(Singulo.id("block/black_hole_charge_ring_inner"), "standalone")};
     /** 秒読みの長さによらず、残りがこの長さ（tick）を切ると輪が加速する。 */
     private static final int RUSH = 100;
     /** 警告を隠すときの光の半径。核からいちばん近いブロックの面（約0.4）より内側。 */
@@ -182,7 +182,6 @@ public class BlackHoleChargeRenderer implements BlockEntityRenderer<BlackHoleCha
         return 96;
     }
 
-    @Override
     public AABB getRenderBoundingBox(BlackHoleChargeBlockEntity be) {
         return new AABB(be.getBlockPos()).inflate(be.armed() && !be.silent() ? ChargeYield.eraseRadius(be.pellets()) : 0.5);
     }

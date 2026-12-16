@@ -81,6 +81,7 @@ public final class Singulo {
         MinecraftForge.EVENT_BUS.addListener(InertialStabilizerBlockEntity::onExplosion);
         MinecraftForge.EVENT_BUS.addListener(ShieldTowerBlockEntity::onExplosionStart);
         MinecraftForge.EVENT_BUS.addListener(ShieldTowerBlockEntity::onExplosionDetonate);
+        MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.reactor.ChargeBlast::protectLoot);
         MinecraftForge.EVENT_BUS.addListener(ShieldTowerBlockEntity::onMobGriefing);
         MinecraftForge.EVENT_BUS.addListener(ShieldTowerBlockEntity::onSpawnCheck);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.ArenaShield::onTeleport);

@@ -138,9 +138,9 @@ public class ChargeBlackHole extends MicroBlackHole {
 
     /** 飛んでいる間の位置は、同じ動きから両側で求める。 */
     @Override
-    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
+    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport) {
         if (!flying()) {
-            super.lerpTo(x, y, z, yaw, pitch, steps);
+            super.lerpTo(x, y, z, yaw, pitch, steps, teleport);
         }
     }
 

@@ -55,16 +55,15 @@ public final class ChargeBlast {
             return Optional.of(3.6E6F);
         }
 
-        @Override
-        public boolean shouldDamageEntity(Explosion explosion, Entity entity) {
-            return !EventHorizonTargets.protectedLoot(entity) && super.shouldDamageEntity(explosion, entity);
-        }
 
-        @Override
-        public float getKnockbackMultiplier(Entity entity) {
-            return EventHorizonTargets.protectedLoot(entity) ? 0 : super.getKnockbackMultiplier(entity);
-        }
     };
+
+    /** Legacy Forge exposes the same affected-entity list through the detonation event. */
+    public static void protectLoot(net.minecraftforge.event.level.ExplosionEvent.Detonate event) {
+        if (((io.github.genichimaruo.singulo.mixin.ExplosionDamageAccess) event.getExplosion()).singulo$damageCalculator() == HARM_ONLY) {
+            event.getAffectedEntities().removeIf(EventHorizonTargets::protectedLoot);
+        }
+    }
 
     private record Blast(Wave wave, int perTick) {}
 
@@ -160,8 +159,7 @@ public final class ChargeBlast {
         }
         List<BlockPos> found = new ArrayList<>();
         shells.forEach(found::addAll);
-        var blast = new Explosion(level, null, c.x, c.y, c.z, (float) radius, found,
-                Explosion.BlockInteraction.DESTROY);
+        var blast = new Explosion(level, null, c.x, c.y, c.z, (float) radius, false, Explosion.BlockInteraction.DESTROY, found);
         if (ForgeEventFactory.onExplosionStart(level, blast)) {
             return new Wave(level, List.of());
         }

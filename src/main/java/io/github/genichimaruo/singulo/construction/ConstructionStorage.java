@@ -117,7 +117,7 @@ record ConstructionStorage(ServerLevel level, BlockPos station, UUID owner) {
     /** 同種をまとめた出力のうち、内部に収まらない分を仮入庫する。同じ空き枠を別の種類で二度数えない。 */
     boolean fitsOverflow(List<ItemStack> overflow, int empty, BooleanSupplier valid) {
         if (overflow.size() == 1) {
-            var stack = overflow.getFirst();
+            var stack = overflow.get(0);
             return deposit(stack, true, valid).getCount() <= empty * stack.getMaxStackSize();
         }
         var remaining = new ArrayList<>(overflow);
@@ -140,7 +140,7 @@ record ConstructionStorage(ServerLevel level, BlockPos station, UUID owner) {
                 }
             }
         }
-        for (var stack : remaining) empty -= Math.ceilDiv(stack.getCount(), stack.getMaxStackSize());
+        for (var stack : remaining) empty -= io.github.genichimaruo.singulo.compat.Legacy.ceilDivPositiveInt(stack.getCount(), stack.getMaxStackSize());
         return empty >= 0;
     }
 

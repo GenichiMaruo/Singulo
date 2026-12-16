@@ -55,7 +55,6 @@ public class OpenPitRenderer implements BlockEntityRenderer<OpenPitStationBlockE
         return 160;
     }
 
-    @Override
     public AABB getRenderBoundingBox(OpenPitStationBlockEntity be) {
         AABB station = new AABB(be.getBlockPos());
         if (be.shaft() != null) station = station.minmax(new AABB(be.shaft()).expandTowards(0, be.shaftHeight(), 0));
