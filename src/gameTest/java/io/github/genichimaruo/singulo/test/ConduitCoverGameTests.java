@@ -2,8 +2,14 @@ package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.cable.ConduitCover;
+import io.github.genichimaruo.singulo.camera.CameraBlockEntity;
+import io.github.genichimaruo.singulo.camera.CameraNetwork;
+import io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlock;
+import io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlock.Sky;
+import io.github.genichimaruo.singulo.gravity.GravityReceiverBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -14,8 +20,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -42,6 +52,108 @@ public final class ConduitCoverGameTests {
         BlockHitResult hit = new BlockHitResult(pos.getCenter().relative(face, 0.5), face, pos, false);
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         ConduitCover.use(stack, h.getBlockState(AT), h.getLevel(), pos, player, InteractionHand.MAIN_HAND, hit);
+    }
+
+    /** 共通処理を直接呼ばず、枠とケーブル両方のブロックの右クリックを通す。 */
+    private static void fit(GameTestHelper h, Player player, BlockPos at, ItemLike item) {
+        var pos = h.absolutePos(at);
+        var hit = new BlockHitResult(pos.getCenter().relative(Direction.NORTH, 0.5), Direction.NORTH, pos, false);
+        var held = new ItemStack(item, 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        var result = h.getBlockState(at).useItemOn(held, h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(result.consumesAction() && held.getCount() == 1, "1個だけ取り付けられない " + item);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+    }
+
+    private static void checkSavedInlay(GameTestHelper h, BlockPos at, ConduitCover.State cover, ItemLike expected) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(at);
+        var state = h.getBlockState(at);
+        h.assertValueEqual(ConduitCover.of(state), cover, "はめ込みが確定しなかった");
+        var registries = level.registryAccess();
+        var saved = level.getBlockEntity(pos).saveWithFullMetadata(registries);
+        var restored = BlockEntity.loadStatic(pos, state, saved, registries);
+        h.assertTrue(restored instanceof ConduitCover.Holder holder && holder.coverState() != null
+                && holder.coverState().getBlock().asItem() == expected.asItem(), "カバーの中身を復元できない");
+    }
+
+    @GameTest(template = "tall", batch = "camera_transport")
+    public static void coveredVideoCableKeepsWiredRoute(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var cameraPos = AT.above(9);
+        h.setBlock(AT, SinguloBlocks.CAMERA_CONTROLLER.get());
+        h.setBlock(cameraPos.east(), Blocks.STONE);
+        h.setBlock(cameraPos, SinguloBlocks.SECURITY_CAMERA.get().defaultBlockState()
+                .setValue(BlockStateProperties.FACING, Direction.WEST));
+        CameraBlockEntity camera = h.getBlockEntity(cameraPos);
+        var tag = camera.saveWithoutMetadata(level.registryAccess());
+        tag.putInt("CameraRange", 8);
+        camera.loadWithComponents(tag, level.registryAccess());
+        var receiver = h.absolutePos(AT);
+        h.assertFalse(CameraNetwork.inRange(level, receiver, camera), "無線で届いている");
+        var cable = SinguloBlocks.VIDEO_CABLE.get();
+        for (int i = 1; i < 9; i++) h.setBlock(AT.above(i), i == 4 ? SinguloBlocks.COVER_FRAME.get() : cable);
+        var bridge = AT.above(4);
+        fit(h, player, bridge, cable);
+        fit(h, player, bridge.above(), SinguloItems.COVER_FRAME.get());
+        fit(h, player, bridge, Items.GLASS);
+        h.runAfterDelay(3, () -> {
+            checkSavedInlay(h, bridge, ConduitCover.State.GLASS, Items.GLASS);
+            var state = h.getBlockState(bridge);
+            h.assertTrue(state.getValue(PipeBlock.UP) && state.getValue(PipeBlock.DOWN)
+                    && CameraNetwork.inRange(level, receiver, camera), "ガラス入りの有線映像ケーブルで接続が途切れた");
+            var pos = h.absolutePos(bridge);
+            h.assertTrue(ConduitCover.takeOne(level, pos).is(Items.GLASS)
+                    && ConduitCover.leaveFrame(level, pos) && h.getBlockState(bridge).is(SinguloBlocks.COVER_FRAME.get()),
+                    "ガラスの回収後、映像ケーブルだけを外せない");
+            h.assertFalse(CameraNetwork.inRange(level, receiver, camera), "空の枠から映像が届いた");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void coveredSkyCableSharesPowerAndSky(GameTestHelper h) {
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var panel = SinguloBlocks.ARTIFICIAL_SKY_PANEL.get().defaultBlockState();
+        var cable = SinguloBlocks.SKY_PANEL_CABLE.get();
+        var near = AT.west();
+        var far = AT.east(2);
+        h.setBlock(near, panel.setValue(ArtificialSkyPanelBlock.SKY, Sky.SPACE));
+        h.setBlock(AT.east(), cable);
+        h.setBlock(far, panel);
+        h.setBlock(near.above(), SinguloBlocks.GRAVITY_PANEL_RECEIVER.get());
+        GravityReceiverBlockEntity receiver = h.getBlockEntity(near.above());
+        h.onEachTick(() -> receiver.energy().receiveLong(40, false));
+        h.setBlock(AT, SinguloBlocks.COVER_FRAME.get());
+        fit(h, player, AT, cable);
+        h.assertValueEqual(h.getBlockState(far).getValue(ArtificialSkyPanelBlock.SKY), Sky.SPACE,
+                "枠へ後から通したケーブルが既設の空を引き継がない");
+        fit(h, player, AT.east(), SinguloItems.COVER_FRAME.get());
+        fit(h, player, AT, Items.OAK_PLANKS);
+        h.runAfterDelay(5, () -> {
+            checkSavedInlay(h, AT, ConduitCover.State.BLOCK, Items.OAK_PLANKS);
+            var level = h.getLevel();
+            var pos = h.absolutePos(AT);
+            h.assertTrue(h.getBlockState(AT).getValue(PipeBlock.WEST) && h.getBlockState(AT).getValue(PipeBlock.EAST)
+                    && h.getBlockState(far).getValue(ArtificialSkyPanelBlock.LIT), "カバーが人工空への給電を遮った");
+            var hit = new BlockHitResult(h.absolutePos(far).getCenter(), Direction.DOWN, h.absolutePos(far), false);
+            h.getBlockState(far).useWithoutItem(level, player, hit);
+            h.assertValueEqual(h.getBlockState(near).getValue(ArtificialSkyPanelBlock.SKY), Sky.BLACK_HOLE,
+                    "カバー越しに空を切り替えられない");
+            for (var expected : List.of(ConduitCover.State.FRAME, ConduitCover.State.NONE)) {
+                var state = h.getBlockState(AT);
+                h.assertFalse(state.onDestroyedByPlayer(level, pos, player, true, state.getFluidState()), "ケーブルまで外れた");
+                h.assertTrue(h.getBlockState(AT).is(cable) && cover(h) == expected, "カバーを順番に外せない");
+            }
+            var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos));
+            for (var part : List.of(Items.OAK_PLANKS, SinguloItems.COVER_FRAME.get())) {
+                h.assertValueEqual(drops.stream().filter(e -> e.getItem().is(part)).mapToInt(e -> e.getItem().getCount()).sum(),
+                        1, "取り外した部品の個数 " + part);
+            }
+            drops.forEach(ItemEntity::discard);
+            h.succeed();
+        });
     }
 
     @GameTest(template = "empty", timeoutTicks = 20)
