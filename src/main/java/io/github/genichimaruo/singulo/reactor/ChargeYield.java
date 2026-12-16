@@ -11,7 +11,7 @@ public final class ChargeYield {
     private ChargeYield() {}
 
     private static double fill(int pellets) {
-        return Math.clamp(pellets, 0, MAX_PELLETS) / (double) MAX_PELLETS;
+        return io.github.genichimaruo.singulo.compat.Legacy.clamp(pellets, 0, MAX_PELLETS) / (double) MAX_PELLETS;
     }
 
     /** ブラックホールが地形を飲み込む半径。 */

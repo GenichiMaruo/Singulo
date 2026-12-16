@@ -74,6 +74,18 @@ public class OpenPitStationBlock extends BaseEntityBlock {
     }
 
     @Override
+    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder params) {
+        var drops = super.getDrops(state, params);
+        if (params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY) instanceof OpenPitStationBlockEntity be) {
+            var tag = new net.minecraft.nbt.CompoundTag();
+            be.saveStorage(tag);
+            for (var stack : drops) if (stack.is(asItem()))
+                net.minecraft.world.item.BlockItem.setBlockEntityData(stack, be.getType(), tag.copy());
+        }
+        return drops;
+    }
+
+    @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new OpenPitStationBlockEntity(pos, state);
     }

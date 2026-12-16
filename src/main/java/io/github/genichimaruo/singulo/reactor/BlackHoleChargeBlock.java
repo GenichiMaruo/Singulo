@@ -6,7 +6,6 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -156,9 +155,19 @@ public class BlackHoleChargeBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-        return params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof BlackHoleChargeBlockEntity be && be.trapped()
-                ? List.of() : super.getDrops(state, params);
+    public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        if (!(params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof BlackHoleChargeBlockEntity be))
+            return super.getDrops(state, params);
+        if (be.trapped()) return List.of();
+        var drops = super.getDrops(state, params);
+        var tag = new net.minecraft.nbt.CompoundTag();
+        be.saveContents(tag);
+        if (tag.getInt("pellets") != 0 || tag.getInt("seconds") != BlackHoleChargeBlockEntity.DEFAULT_SECONDS
+                || tag.getBoolean("silent") || tag.getBoolean("guarded")) {
+            for (var stack : drops) if (stack.is(asItem()))
+                net.minecraft.world.item.BlockItem.setBlockEntityData(stack, be.getType(), tag.copy());
+        }
+        return drops;
     }
 
     /** 持ち主専用の爆弾は、持ち主のほかの何（人・モブ・機械）に取り除かれても、その場で開く。 */
@@ -180,11 +189,11 @@ public class BlackHoleChargeBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
-        var data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
+    public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, level, tooltip, flag);
+        var data = stack.getTagElement("BlockEntityTag");
         if (data != null) {
-            var tag = data.copyTag();
+            var tag = data;
             tooltip.add(Component.translatable("tooltip.singulo.black_hole_charge.loaded", tag.getInt("pellets"), tag.getInt("seconds"))
                     .withStyle(ChatFormatting.AQUA));
             for (String setting : List.of("silent", "guarded")) {

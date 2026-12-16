@@ -34,7 +34,7 @@ public final class BombVisibility {
         return CALLERS.walk(frames -> frames.dropWhile(BombVisibility::queryFrame)
                 .findFirst().map(StackWalker.StackFrame::getClassName)
                 .map(name -> name.startsWith("io.github.genichimaruo.singulo.")
-                        || includeEngine && (name.startsWith("net.minecraft.") || name.startsWith("net.neoforged.")))
+                        || includeEngine && (name.startsWith("net.minecraft.") || name.startsWith("net.minecraftforge.")))
                 .orElse(false));
     }
 

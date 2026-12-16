@@ -26,9 +26,9 @@ public final class OpenPitPlan {
 
         Settings clamp(int maxSide, int maxDepth) {
             int side = Math.max(MIN_SIDE, maxSide);
-            int w = Math.clamp(width, MIN_SIDE, side), l = Math.clamp(length, MIN_SIDE, side);
-            return new Settings(w, l, Math.clamp(depth, MIN_DEPTH, Math.max(MIN_DEPTH, maxDepth)), Math.clamp(step, 0, MAX_STEP),
-                    Math.clamp(offset, w / 2 - w + 1, w / 2));
+            int w = io.github.genichimaruo.singulo.compat.Legacy.clamp(width, MIN_SIDE, side), l = io.github.genichimaruo.singulo.compat.Legacy.clamp(length, MIN_SIDE, side);
+            return new Settings(w, l, io.github.genichimaruo.singulo.compat.Legacy.clamp(depth, MIN_DEPTH, Math.max(MIN_DEPTH, maxDepth)), io.github.genichimaruo.singulo.compat.Legacy.clamp(step, 0, MAX_STEP),
+                    io.github.genichimaruo.singulo.compat.Legacy.clamp(offset, w / 2 - w + 1, w / 2));
         }
     }
 

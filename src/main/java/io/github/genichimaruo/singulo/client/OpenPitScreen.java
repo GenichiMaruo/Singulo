@@ -34,7 +34,7 @@ public class OpenPitScreen extends FramedScreen<OpenPitMenu> {
     }
 
     private Component label(String key, Object... args) { return Component.translatable("gui.singulo.open_pit." + key, args); }
-    private Status phase() { return Status.values()[Math.clamp(menu.value(OpenPitMenu.STATUS), 0, Status.values().length - 1)]; }
+    private Status phase() { return Status.values()[io.github.genichimaruo.singulo.compat.Legacy.clamp(menu.value(OpenPitMenu.STATUS), 0, Status.values().length - 1)]; }
     private boolean running() { return menu.value(OpenPitMenu.RUNNING) != 0; }
 
     @Override
@@ -274,7 +274,7 @@ public class OpenPitScreen extends FramedScreen<OpenPitMenu> {
         section(g);
 
         boolean warn = switch (status()) { case WARN, FULL, NO_POWER -> true; default -> false; };
-        int permille = Math.clamp(menu.value(OpenPitMenu.PROGRESS), 0, 1000);
+        int permille = io.github.genichimaruo.singulo.compat.Legacy.clamp(menu.value(OpenPitMenu.PROGRESS), 0, 1000);
         var percent = Component.literal(permille / 10 + "." + permille % 10 + "%");
         int percentWidth = running() || phase() == Status.FINISHED ? font.width(percent) + 4 : 0;
         AndroidStationScreen.fit(g, font, statusText(), leftPos + VIEW_X, topPos + 69, VIEW_W - percentWidth, warn ? 0xFF9B4C14 : skin.text());

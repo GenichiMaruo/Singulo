@@ -8,9 +8,6 @@ import io.github.genichimaruo.singulo.ruin.BombDeflector;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -27,7 +24,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -134,7 +130,7 @@ public class BlackHoleChargeBlockEntity extends BlockEntity implements MenuProvi
     }
 
     public void setSeconds(int value) {
-        int next = Math.clamp(value, 0, MAX_SECONDS);
+        int next = io.github.genichimaruo.singulo.compat.Legacy.clamp(value, 0, MAX_SECONDS);
         if (!armed() && next != seconds) {
             seconds = next;
             sync();
@@ -296,7 +292,7 @@ public class BlackHoleChargeBlockEntity extends BlockEntity implements MenuProvi
     /** 輪の角度を speed（度/tick）で進める。速さが変わっても角度は飛ばない。 */
     public float spin(double time, float speed) {
         if (!Double.isNaN(spunAt)) {
-            spin = (spin + speed * (float) Math.clamp(time - spunAt, 0, 5)) % 3600;
+            spin = (spin + speed * (float) io.github.genichimaruo.singulo.compat.Legacy.clamp(time - spunAt, 0, 5)) % 3600;
         }
         spunAt = time;
         return spin;
@@ -329,12 +325,12 @@ public class BlackHoleChargeBlockEntity extends BlockEntity implements MenuProvi
         }
     }
 
-    private void saveContents(CompoundTag tag, HolderLookup.Provider registries) {
+    void saveContents(CompoundTag tag) {
         tag.putInt("pellets", pellets());
         // 個数は従来の形式とツールチップに使い、名前などが付いた場合だけスタックも残す。
         ItemStack stack = items.getStackInSlot(0);
         if (!stack.isEmpty() && stack.hasTag()) {
-            tag.put("pelletStack", stack.save(registries));
+            tag.put("pelletStack", stack.save(new CompoundTag()));
         }
         tag.putInt("seconds", seconds);
         tag.putBoolean("silent", silent);
@@ -342,9 +338,9 @@ public class BlackHoleChargeBlockEntity extends BlockEntity implements MenuProvi
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        saveContents(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        saveContents(tag);
         tag.putInt("fuse", fuse);
         tag.putBoolean("powered", powered);
         if (owner != null) {
@@ -353,18 +349,18 @@ public class BlackHoleChargeBlockEntity extends BlockEntity implements MenuProvi
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        int pellets = Math.clamp(tag.getInt("pellets"), 0, ChargeYield.MAX_PELLETS);
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        int pellets = io.github.genichimaruo.singulo.compat.Legacy.clamp(tag.getInt("pellets"), 0, ChargeYield.MAX_PELLETS);
         ItemStack stack = ItemStack.EMPTY;
         if (pellets > 0) {
-            stack = ItemStack.parseOptional(registries, tag.getCompound("pelletStack"));
+            stack = ItemStack.of(tag.getCompound("pelletStack"));
             if (!isPellet(stack)) stack = new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id("mass_pellet")));
             stack.setCount(pellets);
         }
         items.setStackInSlot(0, stack);
-        seconds = tag.contains("seconds") ? Math.clamp(tag.getInt("seconds"), 0, MAX_SECONDS) : DEFAULT_SECONDS;
-        fuse = tag.contains("fuse") ? Math.clamp(tag.getInt("fuse"), IDLE, MAX_SECONDS * 20) : IDLE;
+        seconds = tag.contains("seconds") ? io.github.genichimaruo.singulo.compat.Legacy.clamp(tag.getInt("seconds"), 0, MAX_SECONDS) : DEFAULT_SECONDS;
+        fuse = tag.contains("fuse") ? io.github.genichimaruo.singulo.compat.Legacy.clamp(tag.getInt("fuse"), IDLE, MAX_SECONDS * 20) : IDLE;
         powered = tag.getBoolean("powered");
         silent = tag.getBoolean("silent");
         guarded = tag.getBoolean("guarded");
@@ -372,21 +368,10 @@ public class BlackHoleChargeBlockEntity extends BlockEntity implements MenuProvi
     }
 
     /** 回収したアイテムには、ペレットと設定だけを残す（持ち主は、次に置いた人になる）。初めのままなら何も付けず、新品と重ねられるようにする。 */
-    @Override
-    protected void collectImplicitComponents(DataComponentMap.Builder components) {
-        super.collectImplicitComponents(components);
-        if (level == null || pellets() == 0 && seconds == DEFAULT_SECONDS && !silent && !guarded) {
-            return;
-        }
-        var tag = new CompoundTag();
-        saveContents(tag, level.registryAccess());
-        BlockEntity.addEntityType(tag, getType());
-        components.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(tag));
-    }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+    public CompoundTag getUpdateTag() {
+        return saveWithoutMetadata();
     }
 
     @Override

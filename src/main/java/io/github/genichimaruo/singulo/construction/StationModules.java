@@ -57,7 +57,7 @@ public final class StationModules extends ItemStackHandler {
     void edited() { changed.run(); }
 
     static int speedBonus() {
-        return Math.clamp(PackBalance.value(ServerConfig.MINING_SPEED_MODULE_PERCENT), 0, 1000);
+        return io.github.genichimaruo.singulo.compat.Legacy.clamp(PackBalance.value(ServerConfig.MINING_SPEED_MODULE_PERCENT), 0, 1000);
     }
 
     @Override

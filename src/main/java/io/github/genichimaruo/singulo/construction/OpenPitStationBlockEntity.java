@@ -27,9 +27,6 @@ import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -48,7 +45,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -216,14 +212,14 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     void blocked(BlockPos at) { fail(Status.BLOCKED, at); }
     public long mined() { return mined; }
     public OpenPitPlan.Settings settings() { return settings; }
-    public int crewLimit() { return Math.clamp(crewLimit, 1, ConstructionSettings.maxCrew()); }
+    public int crewLimit() { return io.github.genichimaruo.singulo.compat.Legacy.clamp(crewLimit, 1, ConstructionSettings.maxCrew()); }
     public Set<UUID> crew() { return Set.copyOf(crew); }
     /** 読み込み中のチャンクを確保しているか。 */
     boolean holding() { return !held.isEmpty(); }
 
-    static int maxSide() { return Math.clamp(PackBalance.value(ServerConfig.OPEN_PIT_MAX_SIDE), OpenPitPlan.MIN_SIDE, OpenPitPlan.SIDE_LIMIT); }
-    private static int mineFe() { return Math.clamp(PackBalance.value(ServerConfig.OPEN_PIT_MINE_FE), 0, 100_000); }
-    private static int mineTicks() { return Math.clamp(PackBalance.value(ServerConfig.OPEN_PIT_MINE_TICKS), 1, 200); }
+    static int maxSide() { return io.github.genichimaruo.singulo.compat.Legacy.clamp(PackBalance.value(ServerConfig.OPEN_PIT_MAX_SIDE), OpenPitPlan.MIN_SIDE, OpenPitPlan.SIDE_LIMIT); }
+    private static int mineFe() { return io.github.genichimaruo.singulo.compat.Legacy.clamp(PackBalance.value(ServerConfig.OPEN_PIT_MINE_FE), 0, 100_000); }
+    private static int mineTicks() { return io.github.genichimaruo.singulo.compat.Legacy.clamp(PackBalance.value(ServerConfig.OPEN_PIT_MINE_TICKS), 1, 200); }
     private static boolean loadsChunks() { return PackBalance.value(ServerConfig.OPEN_PIT_LOAD_CHUNKS); }
 
     /** 1ブロックを掘る基本の時間。速度は {@link StationModules#speedPercent} で決まる。 */
@@ -531,7 +527,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             done.set(0, plan.tiles(lift));
             return staged = true;
         }
-        layer = Math.clamp(layer, low, high);
+        layer = io.github.genichimaruo.singulo.compat.Legacy.clamp(layer, low, high);
         var pos = new BlockPos.MutableBlockPos();
         for (int budget = SCAN_CELLS; scanned < area.cells(); scanned++) {
             if (--budget < 0) return false;
@@ -1067,7 +1063,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         int pellets = modules.converts() ? press.forecast(level, unwanted) : 0;
         if (pellets > 0) wanted.add(new ItemStack(PelletPress.pellet(), pellets));
         for (var drop : wanted) {
-            var same = merged.stream().filter(s -> ItemStack.isSameItemSameComponents(s, drop)).findFirst().orElse(null);
+            var same = merged.stream().filter(s -> ItemStack.isSameItemSameTags(s, drop)).findFirst().orElse(null);
             if (same == null) merged.add(drop.copy());
             else same.grow(drop.getCount());
         }
@@ -1077,7 +1073,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             int left = stack.getCount();
             for (int slot = 0; slot < SLOTS && left > 0; slot++) {
                 var held = inventory.getStackInSlot(slot);
-                if (ItemStack.isSameItemSameComponents(held, stack)) left -= Math.max(0, held.getMaxStackSize() - held.getCount());
+                if (ItemStack.isSameItemSameTags(held, stack)) left -= Math.max(0, held.getMaxStackSize() - held.getCount());
             }
             if (left <= 0) continue;
             slots += Math.ceilDiv(left, stack.getMaxStackSize());
@@ -1138,7 +1134,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     int progress() {
         if (status == Status.FINISHED) return 1000;
         if (!running || top == UNSURVEYED) return 0;
-        if (ores) return prospected ? (int) Math.clamp(mined * 1000 / Math.max(1, mined + veins.left()), 0, 999) : 0;
+        if (ores) return prospected ? (int) io.github.genichimaruo.singulo.compat.Legacy.clamp(mined * 1000 / Math.max(1, mined + veins.left()), 0, 999) : 0;
         var plan = plan();
         long below = plan.volumeFrom(0), total = hill + below;
         double bench = (double) done.cardinality() / Math.max(1, plan.tiles(lift)), removed;
@@ -1151,7 +1147,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             long current = (long) plan.area(lift).cells() * (plan.high(lift) - plan.low(lift) + 1);
             removed = total - plan.volumeFrom(lift) + current * bench;
         }
-        return (int) Math.clamp(removed * 1000 / Math.max(1, total), 0, 999);
+        return (int) io.github.genichimaruo.singulo.compat.Legacy.clamp(removed * 1000 / Math.max(1, total), 0, 999);
     }
 
     int value(int index) {
@@ -1230,7 +1226,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
         var tag = new CompoundTag();
         saveSettings(tag);
         tag.putBoolean("running", running);
@@ -1251,32 +1247,23 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 
-    private void saveStorage(CompoundTag tag, HolderLookup.Provider registries) {
+    void saveStorage(CompoundTag tag) {
         saveSettings(tag);
         tag.putInt("crewLimit", crewLimit);
         tag.putInt("energy", energy.getEnergyStored());
-        tag.put("items", inventory.serializeNBT(registries));
+        tag.put("items", inventory.serializeNBT());
         tag.put("modules", modules.serializeNBT());
         var overflow = new ListTag();
-        for (var stack : pending) if (!stack.isEmpty()) overflow.add(stack.save(registries));
+        for (var stack : pending) if (!stack.isEmpty()) overflow.add(stack.save(new CompoundTag()));
         tag.put("pending", overflow);
         press.saveMass(tag);
     }
 
-    @Override
-    protected void collectImplicitComponents(DataComponentMap.Builder components) {
-        super.collectImplicitComponents(components);
-        if (level == null) return;
-        var tag = new CompoundTag();
-        saveStorage(tag, level.registryAccess());
-        BlockEntity.addEntityType(tag, getType());
-        components.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(tag));
-    }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        saveStorage(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        saveStorage(tag);
         if (owner != null) tag.putUUID("owner", owner);
         tag.putLong("origin", worldPosition.asLong());
         tag.putBoolean("running", running);
@@ -1306,8 +1293,8 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        super.load(tag);
         loadSettings(tag);
         running = tag.getBoolean("running");
         lift = tag.getInt("lift");
@@ -1323,11 +1310,11 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         var items = tag.getCompound("items").copy();
         items.putInt("Size", SLOTS);
-        inventory.deserializeNBT(registries, items);
+        inventory.deserializeNBT(items);
         modules.load(tag);
         waitingForSpace = null;
         pending.clear();
-        for (var entry : tag.getList("pending", Tag.TAG_COMPOUND)) ItemStack.parse(registries, entry).ifPresent(pending::add);
+        for (var entry : tag.getList("pending", Tag.TAG_COMPOUND)) { ItemStack restored = ItemStack.of((CompoundTag) entry); if (!restored.isEmpty()) pending.add(restored); }
         energy.restoreEnergy(tag.getInt("energy"));
         crewLimit = tag.contains("crewLimit") ? tag.getInt("crewLimit") : ConstructionSettings.defaultCrew();
         // 掘りかけの情報は、同じ場所で読み込んだときだけ引き継ぐ。

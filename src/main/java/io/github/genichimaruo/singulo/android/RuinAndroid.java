@@ -1311,8 +1311,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 採掘に使う道具。採掘アップグレードを積んでいれば、そのエンチャントが効く。 */
     public net.minecraft.world.item.ItemStack pitTool() {
         var tool = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_PICKAXE);
-        var enchantments = tool(RuinAndroid::isMiningUpgrade).get(net.minecraft.core.component.DataComponents.ENCHANTMENTS);
-        if (enchantments != null) tool.set(net.minecraft.core.component.DataComponents.ENCHANTMENTS, enchantments);
+        net.minecraft.world.item.enchantment.EnchantmentHelper.setEnchantments(net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(tool(RuinAndroid::isMiningUpgrade)), tool);
         return tool;
     }
 

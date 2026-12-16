@@ -64,10 +64,10 @@ public class ChargeBlackHole extends MicroBlackHole {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(PELLETS, 0);
-        builder.define(DRIFT, new Vector3f());
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(PELLETS, 0);
+        entityData.define(DRIFT, new Vector3f());
     }
 
     public int pellets() {

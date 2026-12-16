@@ -189,7 +189,7 @@ public final class PitScaffold {
 
         var area = plan.area(lift);
         var root = way == null ? entry : way.side;
-        int home = plan.tileAt(lift, Math.clamp(root.getX(), area.x0(), area.x1()), Math.clamp(root.getZ(), area.z0(), area.z1()));
+        int home = plan.tileAt(lift, io.github.genichimaruo.singulo.compat.Legacy.clamp(root.getX(), area.x0(), area.x1()), io.github.genichimaruo.singulo.compat.Legacy.clamp(root.getZ(), area.z0(), area.z1()));
         queue.clear();
         cursor = 0;
         wanted.clear();
