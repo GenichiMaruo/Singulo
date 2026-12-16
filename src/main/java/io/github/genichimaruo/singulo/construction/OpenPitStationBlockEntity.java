@@ -86,7 +86,6 @@ public class OpenPitStationBlockEntity extends io.github.genichimaruo.singulo.co
     private static final int TILE_TRIES = 2;
     private static final int RECALL_RANGE = 128;
     private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
-    private static final ItemStack TOOL = new ItemStack(Items.NETHERITE_PICKAXE);
 
     public static final TicketController TICKETS = new TicketController(Singulo.id("open_pit_station"),
             (level, helper) -> helper.getBlockTickets().forEach((pos, tickets) -> {
@@ -1005,7 +1004,8 @@ public class OpenPitStationBlockEntity extends io.github.genichimaruo.singulo.co
             return Result.SKIPPED;
         }
         if (!unchanged(server, pos, state, worker, falling)) return Result.WAIT;
-        var tool = worker == null ? TOOL : worker.pitTool();
+        // Ticket registration loads this class before Minecraft binds item components.
+        var tool = worker == null ? new ItemStack(Items.NETHERITE_PICKAXE) : worker.pitTool();
         var drops = Block.getDrops(state, server, pos, null, worker, tool);
         // 支えを失う松明・看板なども含めて、実際に入れる物を一度だけ抽選する。
         Map<BlockPos, List<ItemStack>> attached = falling.isEmpty() ? Map.of() : new HashMap<>();
