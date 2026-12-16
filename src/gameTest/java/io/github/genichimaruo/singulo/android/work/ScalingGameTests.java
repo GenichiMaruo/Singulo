@@ -244,7 +244,14 @@ public final class ScalingGameTests {
             io.github.genichimaruo.singulo.Singulo.LOGGER.info("Scaling check: 300 placed machines, 50 racks, 600 recipes, 50 bulk plans: {} ms",
                     (System.nanoTime() - start) / 1_000_000.0);
         } finally {
-            for (BlockPos pos : blocks) level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            // 中身を空にしてから片付ける（高い所から落ちたカードが、ほかのテストの区画へ散らばる）
+            chest.clearContent();
+            for (BlockPos pos : blocks) {
+                if (level.getBlockEntity(pos) instanceof RecipeRackBlockEntity rack) {
+                    for (int slot = 0; slot < rack.items().getSlots(); slot++) rack.items().setStackInSlot(slot, ItemStack.EMPTY);
+                }
+                level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            }
         }
         h.succeed();
     }

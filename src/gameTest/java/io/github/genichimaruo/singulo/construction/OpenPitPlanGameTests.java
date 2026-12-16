@@ -1,0 +1,89 @@
+package io.github.genichimaruo.singulo.construction;
+
+import io.github.genichimaruo.singulo.construction.OpenPitPlan.Settings;
+import java.util.HashSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.ChunkPos;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** 露天採掘場の形。ワールドには触れない。 */
+@GameTestHolder("singulo")
+@PrefixGameTestTemplate(false)
+public final class OpenPitPlanGameTests {
+    private static final BlockPos STATION = new BlockPos(103, 64, -57);
+
+    private static OpenPitPlan plan(Direction back, int width, int length, int depth, int step, int offset) {
+        return new OpenPitPlan(STATION, back, new Settings(width, length, depth, step, offset), -64);
+    }
+
+    @GameTest(template = "empty")
+    public static void pitStartsTwoBlocksBehindTheStationInEveryDirection(GameTestHelper h) {
+        for (var back : Direction.Plane.HORIZONTAL) {
+            var plan = plan(back, 16, 24, 12, 1, 3);
+            var first = STATION.relative(back, 2);
+            h.assertTrue(plan.gate.equals(STATION.relative(back)) && plan.datum == 63 && plan.bottom == 52
+                    && plan.rim.cells() == 16 * 24 && plan.rim.contains(first.getX(), first.getZ())
+                    && !plan.rim.contains(plan.gate.getX(), plan.gate.getZ()) && !plan.rim.contains(STATION.getX(), STATION.getZ()),
+                    "Wrong rim facing " + back);
+            var last = STATION.relative(back, 25);
+            h.assertTrue(plan.rim.contains(last.getX(), last.getZ())
+                    && !plan.rim.contains(last.relative(back).getX(), last.relative(back).getZ()), "Wrong length facing " + back);
+            // 正面から見て右は、背面を向いたときの時計回りの側。幅16を右へ3ずらすと、左5・右10。
+            var right = back.getClockWise();
+            var edge = first.relative(right, 10);
+            h.assertTrue(plan.rim.contains(edge.getX(), edge.getZ())
+                    && !plan.rim.contains(edge.relative(right).getX(), edge.relative(right).getZ()), "Wrong shift facing " + back);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void tilesCoverEveryBenchExactlyOnceAndStepsCloseThePit(GameTestHelper h) {
+        var plan = plan(Direction.EAST, 23, 17, 40, 2, 0);
+        h.assertTrue(plan.lastLift() == 3 && plan.reachedDepth() == 16, "Stepped walls should close at 16, got " + plan.reachedDepth());
+        long volume = 0;
+        for (int lift = plan.firstLift(plan.datum + 6); lift <= plan.lastLift(); lift++) {
+            var area = plan.area(lift);
+            var seen = new HashSet<Long>();
+            for (int i = 0; i < plan.tiles(lift); i++) {
+                var tile = plan.tile(lift, i);
+                for (int x = tile.x0(); x <= tile.x1(); x++) for (int z = tile.z0(); z <= tile.z1(); z++) {
+                    h.assertTrue(area.contains(x, z) && seen.add(ChunkPos.asLong(x, z)), "Tile left the bench or overlapped");
+                }
+            }
+            h.assertTrue(seen.size() == area.cells(), "Tiles missed part of bench " + lift);
+            h.assertTrue(lift <= 0 ? area.equals(plan.rim) : area.width() == plan.rim.width() - 4 * lift, "Wrong bench width " + lift);
+            volume += (long) area.cells() * (plan.high(lift) - plan.low(lift) + 1);
+        }
+        h.assertTrue(plan.firstLift(plan.datum + 6) == -2 && plan.firstLift(plan.datum) == 0 && plan.firstLift(plan.datum - 9) == 0
+                && plan.low(-1) == plan.datum + 1 && volume == plan.volumeFrom(-2), "Wrong hill benches or volume");
+        var vertical = plan(Direction.EAST, 8, 8, 10, 0, 0);
+        h.assertTrue(vertical.lastLift() == 2 && vertical.low(2) == vertical.bottom && vertical.reachedDepth() == 10, "Vertical walls lost depth");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void settingsStayInsideTheFiveChunkLimitAndChunksCoverTheWorkArea(GameTestHelper h) {
+        var wide = new Settings(500, 1, 9999, 9, 500).clamp(80, 127);
+        h.assertTrue(wide.equals(new Settings(80, 8, 127, 2, 40)), "Wrong limits " + wide);
+        h.assertTrue(new Settings(16, 16, 0, -1, -99).clamp(80, 127).equals(new Settings(16, 16, 1, 0, -7)), "Wrong lower limits");
+        // 未同期の 0 上限や、ワールド最下層（minBuildHeight + 1 以下）でも例外を出さない。
+        h.assertTrue(new Settings(16, 16, 16, 1, 0).clamp(0, 0).equals(new Settings(8, 8, 1, 1, 0)), "Zero limit should clamp safely");
+        var floor = new OpenPitPlan(new BlockPos(0, -63, 0), Direction.SOUTH, new Settings(16, 16, 16, 1, 0), -64);
+        h.assertTrue(floor.datum < floor.bottom && floor.reachedDepth() == 0 && floor.volumeFrom(0) == 0, "Bedrock floor should have zero depth");
+        for (int shift : new int[]{0, 5, 11}) {
+            var plan = new OpenPitPlan(STATION.offset(shift, 0, shift * 2), Direction.SOUTH, new Settings(80, 80, 64, 1, 0), -64);
+            var chunks = plan.chunks();
+            var ring = plan.rim.inflate(1);
+            for (int x = ring.x0(); x <= ring.x1(); x++) for (int z = ring.z0(); z <= ring.z1(); z++) {
+                h.assertTrue(chunks.contains(ChunkPos.asLong(x >> 4, z >> 4)), "Work chunk is not held");
+            }
+            h.assertTrue(chunks.contains(new ChunkPos(plan.station).toLong()) && chunks.size() <= 58, "Holds too many chunks: " + chunks.size());
+        }
+        h.succeed();
+    }
+}

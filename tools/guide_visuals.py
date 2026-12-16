@@ -68,6 +68,7 @@ TOPIC_ICONS = {
     'androids.upgrade': 'android_upgrade_bench',
     'androids.jam': 'portable_jammer',
     'androids.construction': 'construction_station',
+    'androids.open_pit': 'open_pit_station',
 
     'drones.start': 'drone_station',
     'drones.send': 'packing_crate',
@@ -79,6 +80,7 @@ TOPIC_ICONS = {
     'romance.shield': 'shield_tower_core',
     'romance.tipler': 'tipler_core',
     'romance.gear': 'inertial_control_gauntlet',
+    'romance.black_hole_charge': 'black_hole_charge',
     'romance.darkmatter': 'gravitational_containment_tank',
 
     'genesis.build': 'genesis_frame',
@@ -122,7 +124,8 @@ TOPIC_ICONS = {
 # Only links whose destination is visible are offered in the book.
 ROUTES = {
     'multiblocks.projector': ['androids.construction'],
-    'androids.construction': ['multiblocks.projector', 'androids.build'],
+    'androids.construction': ['multiblocks.projector', 'androids.build', 'androids.open_pit'],
+    'androids.open_pit': ['androids.construction'],
     'intro.welcome': ['stage1.flow', 'stage2.flow', 'stage3.flow', 'stage4.flow', 'stage5.flow',
                       'ruins.list', 'power.sides', 'multiblocks.projector'],
     'stage1.flow': ['stage1.materials', 'stage1.power', 'stage1.machines', 'ruins.list', 'stage1.steel', 'stage2.tower'],
@@ -230,7 +233,7 @@ CHAPTER_STAGES = {
     'factory_expansion': 4, 'romance': 5, 'cosmic': 5, 'food': 2, 'base_defense': 2,
 }
 PAGE_STAGES = {'stage2.tower': 1, 'power.wormhole': 5, 'power.capacity': 2, 'power.lift': 3, 'fluids.drone': 2,
-               'catalysts.time': 4, 'factory_expansion.limits': 5, 'androids.construction': 3}
+               'catalysts.time': 4, 'factory_expansion.limits': 5, 'androids.construction': 3, 'androids.open_pit': 3}
 
 # Advancement IDs record personal discoveries. An item/ entry also accepts equipment
 # the reader has in their inventory or the block they are examining at a shared base.

@@ -88,7 +88,7 @@ final class LargeConstructionShowcase {
         plans.setItem(1, ring);
         stock((ChestBlockEntity) level.getBlockEntity(station.east()), floorPlan, ringPlan);
         label(level, -51, 4, Direction.NORTH, "32×32の床　完成後は西端のスキャナーで記録");
-        label(level, -45, 4, Direction.NORTH, "護衛8体を用意　箱から床か加速器の設計図を選択");
+        label(level, -45, 4, Direction.NORTH, "アンドロイド8体を用意　箱から床か加速器の設計図を選択");
         var scanner = first.west(2);
         scanSite(level, scanner, Direction.NORTH, first, last, Direction.SOUTH);
         Singulo.LOGGER.info("SINGULO_SHOWCASE_LARGE_SITE {} floor {} to {} scanner {}", station, first, last, scanner);

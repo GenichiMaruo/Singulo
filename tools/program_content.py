@@ -140,7 +140,7 @@ ERRORS = {
     'not_lever': ('%s はレバーではない', '%s is not a lever'),
     'bad_topic': ('知らせの名前 %s は1〜32文字にする', 'Message topic %s must be 1 to 32 characters'),
     'cannot_send': ('%s は知らせで送れない（数・文字・真偽・None・場所・モブ・そのリスト）', 'Cannot send %s (numbers, text, booleans, None, places, mobs and lists of them)'),
-    'cannot_attack': ('%s とは戦えない（護衛のアンドロイド・飼われた動物・ボス）', 'Cannot fight %s (guard androids, tamed pets and bosses)'),
+    'cannot_attack': ('%s とは戦えない（プレイヤーのアンドロイド・飼われた動物・ボス）', 'Cannot fight %s (player-owned androids, tamed pets and bosses)'),
     'bad_target': ('ここには代入できない', 'Cannot assign to this'),
     'bad_value': ('%s() に渡した値が正しくない', 'Invalid value passed to %s()'),
     'builtin_name': ('%s は組み込みの関数の名前なので使えない', '%s is the name of a built-in function'),

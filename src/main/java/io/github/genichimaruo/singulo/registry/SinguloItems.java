@@ -58,6 +58,19 @@ public final class SinguloItems {
             "shield_permit", () -> new io.github.genichimaruo.singulo.item.ShieldPermitItem(new Item.Properties().rarity(Rarity.RARE), 5));
     public static final DeferredItem<io.github.genichimaruo.singulo.construction.ConstructionBlueprintItem> CONSTRUCTION_BLUEPRINT = ITEMS.register(
             "construction_blueprint", () -> new io.github.genichimaruo.singulo.construction.ConstructionBlueprintItem(new Item.Properties()));
+    /** 建設ステーションと露天採掘ステーションに積むモジュール（0.29.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.construction.StationModuleItem> WIRELESS_POWER_MODULE = ITEMS.register(
+            "wireless_power_module", () -> new io.github.genichimaruo.singulo.construction.StationModuleItem(io.github.genichimaruo.singulo.construction.StationModuleItem.Kind.WIRELESS_POWER, new Item.Properties()));
+    public static final DeferredItem<io.github.genichimaruo.singulo.construction.StationModuleItem> MINING_SPEED_MODULE = ITEMS.register(
+            "mining_speed_module", () -> new io.github.genichimaruo.singulo.construction.StationModuleItem(io.github.genichimaruo.singulo.construction.StationModuleItem.Kind.MINING_SPEED, new Item.Properties()));
+    public static final DeferredItem<io.github.genichimaruo.singulo.construction.StationModuleItem> ANTIGRAVITY_MODULE = ITEMS.register(
+            "antigravity_module", () -> new io.github.genichimaruo.singulo.construction.StationModuleItem(io.github.genichimaruo.singulo.construction.StationModuleItem.Kind.ANTIGRAVITY, new Item.Properties()));
+    public static final DeferredItem<io.github.genichimaruo.singulo.construction.StationModuleItem> DISCARD_FILTER_MODULE = ITEMS.register(
+            "discard_filter_module", () -> new io.github.genichimaruo.singulo.construction.StationModuleItem(io.github.genichimaruo.singulo.construction.StationModuleItem.Kind.DISCARD_FILTER, new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<io.github.genichimaruo.singulo.construction.StationModuleItem> ORE_EXTRACTION_MODULE = ITEMS.register(
+            "ore_extraction_module", () -> new io.github.genichimaruo.singulo.construction.StationModuleItem(io.github.genichimaruo.singulo.construction.StationModuleItem.Kind.ORE_EXTRACTION, new Item.Properties()));
+    public static final DeferredItem<io.github.genichimaruo.singulo.construction.StationModuleItem> MASS_PELLET_MODULE = ITEMS.register(
+            "mass_pellet_module", () -> new io.github.genichimaruo.singulo.construction.StationModuleItem(io.github.genichimaruo.singulo.construction.StationModuleItem.Kind.MASS_PELLET, new Item.Properties().stacksTo(1)));
     public static final DeferredItem<io.github.genichimaruo.singulo.item.HoloProjectorItem> HOLO_PROJECTOR = ITEMS.register(
             "holo_projector", () -> new io.github.genichimaruo.singulo.item.HoloProjectorItem(new Item.Properties(), 1));
     public static final DeferredItem<io.github.genichimaruo.singulo.item.HandbookItem> HANDBOOK = ITEMS.register(
@@ -629,6 +642,14 @@ public final class SinguloItems {
         block(SinguloBlocks.ZERO_GRAVITY_CONTROLLER, 3);
         block(SinguloBlocks.GRAVITY_LIFT, 3);
         block(SinguloBlocks.CONSTRUCTION_STATION, 3);
+        block(SinguloBlocks.OPEN_PIT_STATION, 3);
+        block(SinguloBlocks.BLACK_HOLE_CHARGE, 5);
+        TAB_ORDER.add(WIRELESS_POWER_MODULE);
+        TAB_ORDER.add(MINING_SPEED_MODULE);
+        TAB_ORDER.add(ANTIGRAVITY_MODULE);
+        TAB_ORDER.add(DISCARD_FILTER_MODULE);
+        TAB_ORDER.add(MASS_PELLET_MODULE);
+        TAB_ORDER.add(ORE_EXTRACTION_MODULE);
         block(SinguloBlocks.CONSTRUCTION_SCANNER, 3);
         block(SinguloBlocks.BLUEPRINT_TABLE, 3);
         TAB_ORDER.add(CONSTRUCTION_BLUEPRINT);

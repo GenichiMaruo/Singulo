@@ -119,7 +119,8 @@
         "androids.standby_dock",
         "androids.upgrade",
         "androids.jam",
-        "androids.construction"
+        "androids.construction",
+        "androids.open_pit"
       ]
     },
     {
@@ -152,6 +153,7 @@
         "romance.shield",
         "romance.tipler",
         "romance.gear",
+        "romance.black_hole_charge",
         "romance.darkmatter"
       ]
     },
@@ -890,7 +892,8 @@
       ],
       "links": [
         "multiblocks.projector",
-        "androids.build"
+        "androids.build",
+        "androids.open_pit"
       ],
       "rows": [
         {
@@ -934,6 +937,20 @@
         }
       ]
     },
+    "androids.open_pit": {
+      "icon": "singulo:open_pit_station",
+      "stage": 3,
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ],
+      "links": [
+        "androids.construction"
+      ]
+    },
     "drones.start": {
       "icon": "singulo:drone_station",
       "stage": 2
@@ -970,6 +987,10 @@
     },
     "romance.gear": {
       "icon": "singulo:inertial_control_gauntlet",
+      "stage": 5
+    },
+    "romance.black_hole_charge": {
+      "icon": "singulo:black_hole_charge",
       "stage": 5
     },
     "romance.darkmatter": {

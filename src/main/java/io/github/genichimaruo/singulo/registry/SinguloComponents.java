@@ -142,5 +142,10 @@ public final class SinguloComponents {
             b -> b.persistent(Codec.string(0, io.github.genichimaruo.singulo.android.program.Program.MAX_SOURCE))
                     .networkSynchronized(ByteBufCodecs.stringUtf8(io.github.genichimaruo.singulo.android.program.Program.MAX_SOURCE)));
 
+    /** 廃棄フィルターモジュールの設定。モードと、モードごとの一覧（0.29.0）。 */
+    public static final Supplier<DataComponentType<io.github.genichimaruo.singulo.construction.DiscardFilter>> DISCARD_FILTER =
+            REGISTER.registerComponentType("discard_filter", b -> b.persistent(io.github.genichimaruo.singulo.construction.DiscardFilter.CODEC)
+                    .networkSynchronized(io.github.genichimaruo.singulo.construction.DiscardFilter.STREAM_CODEC));
+
     private SinguloComponents() {}
 }

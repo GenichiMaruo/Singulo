@@ -154,6 +154,9 @@ final class GlowDepth extends RenderType {
     }
     @Nullable
     private static TextureTarget laterDepth;
+    /** 立体のプラズマが読む奥行き（固体と雲。描き込み先の奥行きは読めないので写しておく）。 */
+    @Nullable
+    private static TextureTarget volumeDepth;
 
     private static MultiBufferSource.BufferSource jetSource() {
         return jetSource(1 << 20);
@@ -220,6 +223,14 @@ final class GlowDepth extends RenderType {
         private final MultiBufferSource.BufferSource near;
         private boolean farPending;
         private boolean nearPending;
+        /** 手前の光の前に重ねる立体のプラズマ。 */
+        private final List<PlasmaVolume.Cloud> volumes = new ArrayList<>();
+
+        /** レンズを掛けたあとで、立体のプラズマを重ねる（{@link PlasmaVolume#available} のときだけ渡す）。 */
+        void volume(PlasmaVolume.Cloud cloud) {
+            volumes.add(cloud);
+            nearPending = true;
+        }
 
         private JetGroup(Vec3 core, MultiBufferSource.BufferSource far, MultiBufferSource.BufferSource near) {
             this.core = core;
@@ -245,8 +256,9 @@ final class GlowDepth extends RenderType {
         poolBuffers.clear();
         if (solidDepth != null) solidDepth.destroyBuffers();
         if (laterDepth != null) laterDepth.destroyBuffers();
+        if (volumeDepth != null) volumeDepth.destroyBuffers();
         if (beforeClouds != null) beforeClouds.destroyBuffers();
-        solidDepth = laterDepth = beforeClouds = null;
+        solidDepth = laterDepth = volumeDepth = beforeClouds = null;
     }
 
     private static MultiBufferSource.BufferSource pooledSource() {
@@ -576,7 +588,7 @@ final class GlowDepth extends RenderType {
             } else {
                 g.farPending = false;
             }
-            flush(event, near ? g.near : g.far);
+            flush(event, near ? g.near : g.far, near ? g.volumes : List.of());
         }
     }
 
@@ -597,6 +609,10 @@ final class GlowDepth extends RenderType {
     }
 
     private static void flush(RenderLevelStageEvent event, MultiBufferSource.BufferSource source) {
+        flush(event, source, List.of());
+    }
+
+    private static void flush(RenderLevelStageEvent event, MultiBufferSource.BufferSource source, List<PlasmaVolume.Cloud> volumes) {
         RenderTarget main = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
         if (!solidDepthFresh) {
             source.endBatch();
@@ -609,6 +625,12 @@ final class GlowDepth extends RenderType {
             laterDepth = sized(laterDepth, main);
             copyDepth(main, laterDepth);
             lateDepth(main, laterDepth);             // 固体の奥行き（雲を描き終えていれば、雲の奥行きも重ねる）
+            if (!volumes.isEmpty()) {
+                volumeDepth = sized(volumeDepth, main);
+                copyDepth(main, volumeDepth);
+                main.bindWrite(true);
+                PlasmaVolume.draw(volumes, event, volumeDepth.getDepthTextureId());
+            }
             main.bindWrite(true);
             Matrix4fStack modelView = RenderSystem.getModelViewStack();
             modelView.pushMatrix();

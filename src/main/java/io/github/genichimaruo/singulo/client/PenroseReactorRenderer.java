@@ -80,23 +80,38 @@ public class PenroseReactorRenderer implements BlockEntityRenderer<PenroseReacto
     /** brightness は降着円盤の明るさの倍率（1 で普段どおり。ペレットを飲み込んだ直後は明るくなる）。 */
     static void renderHole(PoseStack pose, MultiBufferSource buffers, float horizonRadius, float spin, float time, Vec3 worldCenter,
                            float region, float brightness) {
+        renderHole(pose, buffers, horizonRadius, spin, time, worldCenter, region, brightness, null);
+    }
+
+    /** 炉心と野良ブラックホールの降着円盤の面の向き（少し傾ける）。 */
+    private static final float DISK_TILT = 12 * Mth.DEG_TO_RAD;
+    static final Vec3 DISK_NORMAL = new Vec3(0, Mth.cos(DISK_TILT), Mth.sin(DISK_TILT));
+
+    /** 見た目の影の半径（ブロック）。引数は {@link #renderHole} と同じ。 */
+    static float shadow(float horizonRadius, float region) {
+        return GravitationalLensing.shadowRadius(VISIBLE_HORIZON_BASE + (horizonRadius - 0.6F) * VISIBLE_HORIZON_GROWTH, region);
+    }
+
+    /** group があれば、その光（{@link GlowDepth.JetGroup}）ではさんでレンズを掛ける。 */
+    static void renderHole(PoseStack pose, MultiBufferSource buffers, float horizonRadius, float spin, float time, Vec3 worldCenter,
+                           float region, float brightness, @javax.annotation.Nullable LensGroup group) {
         // 見た目の地平線は判定の地平線より小さく描く（影は地平線の約2.6倍に見えるので、そのままでは大きすぎる）。
         // 最小 0.6 → 0.39、上限 1.6 → 0.84。質量で大きくなる分も抑える。増え方を判定の 0.45 倍にしているので、
         // 影（見た目の地平線の約2.6倍）はどの大きさでも判定の地平線より大きく、触れると消える範囲は黒い中に収まる
         float horizon = VISIBLE_HORIZON_BASE + (horizonRadius - 0.6F) * VISIBLE_HORIZON_GROWTH;
-        float shadow = GravitationalLensing.shadowRadius(horizon, region);
+        float shadow = shadow(horizonRadius, region);
         // 降着円盤の内側の縁は影のすぐ外（実際の円盤も、安定に回れるいちばん内側の軌道 = 地平線の3倍より外にあり、
         // 影より大きい）。外側は影の2.2倍まで、ただし歪みの範囲（リアクターなら空洞）に収める
         float inner = shadow * 1.1F;
         float outer = Math.max(inner + 0.8F, Math.min(shadow * 2.2F, region * 0.95F));
         // 円盤は少し傾ける。視線に沿った速さで明るさが変わる幅は、スピンが大きいほど大きい
-        float tilt = 12 * Mth.DEG_TO_RAD;
-        Vec3 normal = new Vec3(0, Mth.cos(tilt), Mth.sin(tilt));
+        float tilt = DISK_TILT;
+        Vec3 normal = DISK_NORMAL;
         float beaming = 0.45F * (0.4F + 0.6F * spin);
         // 画面の重力レンズ（地平線の大きさを渡す）。ワールドでレンズを掛けるフレームは、シェーダーが光の経路をたどって
         // 影と円盤を描く（奥側の円盤が重力で影の上下に回り込んで見える）
         float radius = horizon * GravitationalLensing.EINSTEIN_PER_HORIZON;
-        if (GravitationalLensing.addTerrainBlackHole(worldCenter, radius, radius, 1.0F, region,
+        if (GravitationalLensing.addTerrainBlackHole(group, worldCenter, radius, radius, 1.0F, region,
                 normal, inner, outer, beaming, brightness, 0)) {
             return;
         }

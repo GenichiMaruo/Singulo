@@ -26,6 +26,8 @@ public class InfallingBlock extends Entity {
     private static final EntityDataAccessor<Vector3f> TARGET = SynchedEntityData.defineId(InfallingBlock.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Float> START = SynchedEntityData.defineId(InfallingBlock.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> HORIZON = SynchedEntityData.defineId(InfallingBlock.class, EntityDataSerializers.FLOAT);
+    /** 落ちる速さの倍率。 */
+    private static final EntityDataAccessor<Float> HASTE = SynchedEntityData.defineId(InfallingBlock.class, EntityDataSerializers.FLOAT);
     /** 吸い込まれきるまでの上限（これを過ぎたら消す）。 */
     static final int LIFETIME = 120;
     /** 行き先（炉心の中心）。生まれたあと変わらないので、同期された値から作っておく。 */
@@ -37,6 +39,10 @@ public class InfallingBlock extends Entity {
     }
 
     public InfallingBlock(Level level, Vec3 at, BlockState block, Vec3 target, double horizon) {
+        this(level, at, block, target, horizon, 1);
+    }
+
+    public InfallingBlock(Level level, Vec3 at, BlockState block, Vec3 target, double horizon, float haste) {
         this(SinguloEntities.INFALLING_BLOCK.get(), level);
         setPos(at.x, at.y, at.z);
         entityData.set(BLOCK, block);
@@ -44,6 +50,7 @@ public class InfallingBlock extends Entity {
         this.target = target;
         entityData.set(START, (float) Math.max(0.5, at.distanceTo(target)));
         entityData.set(HORIZON, (float) horizon);
+        entityData.set(HASTE, haste);
     }
 
     @Override
@@ -52,6 +59,7 @@ public class InfallingBlock extends Entity {
         builder.define(TARGET, new Vector3f());
         builder.define(START, 1F);
         builder.define(HORIZON, 0.6F);
+        builder.define(HASTE, 1F);
     }
 
     public BlockState block() {
@@ -95,7 +103,7 @@ public class InfallingBlock extends Entity {
             return;
         }
         // 中心へ速さを増しながら落ち、横へ渦を巻く（近いほど速く回る）
-        double speed = Math.min(r, 0.05 + 0.012 * tickCount + 0.25 / Math.max(0.6, r));
+        double speed = Math.min(r, entityData.get(HASTE) * (0.05 + 0.012 * tickCount + 0.25 / Math.max(0.6, r)));
         Vec3 radial = to.scale(1 / r);
         Vec3 swirl = new Vec3(-radial.z, 0, radial.x);
         if (swirl.lengthSqr() < 1e-4) {

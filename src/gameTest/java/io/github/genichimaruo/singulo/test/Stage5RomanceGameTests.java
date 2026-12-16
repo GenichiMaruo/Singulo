@@ -151,6 +151,8 @@ public final class Stage5RomanceGameTests {
                 net.minecraft.core.Direction.SOUTH, 9);
         BlockPos core = SHIELD;
         ShieldTowerBlockEntity shield = helper.getBlockEntity(core);
+        // 残った塔は、電力が切れるまで半径32ブロックを守り、次のテストの区画のブロックを壊せなくする
+        io.github.genichimaruo.singulo.test.harness.TestScope.of(helper).ownBlockEntity(helper, shield);
         keepPowered(helper, shield);
         shield.catalystSlot().insertItem(0, new ItemStack(item(catalyst)), false);
         return shield;
