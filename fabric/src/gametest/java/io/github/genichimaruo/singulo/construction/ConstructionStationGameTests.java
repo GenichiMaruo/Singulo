@@ -21,17 +21,93 @@ import team.reborn.energy.api.EnergyStorage;
 
 public final class ConstructionStationGameTests implements FabricGameTest, ModInitializer {
     private static ConstructionStationBlock stationBlock;
+    private static ConstructionScaffoldBlock scaffoldBlock;
 
     @Override public void onInitialize() {
         io.github.genichimaruo.singulo.android.PendingConstructionCargo.registerIsolatedDelivery();
-        stationBlock = ConstructionStationBlock.registerIsolated((level, pos, player) -> {
+        ConstructionStationBlockEntity.Protection protection = (level, pos, player) -> {
             if (player.getTags().contains("deny-observed-door-upper") && level.isLoaded(pos.below())
                     && level.getBlockState(pos.below()).is(Blocks.OAK_DOOR)) {
                 player.addTag("door-upper-write-refused");
                 return false;
             }
             return !player.getTags().contains("station-denied");
-        });
+        };
+        stationBlock = ConstructionStationBlock.registerIsolated(protection);
+        scaffoldBlock = ConstructionScaffoldBlock.registerIsolated(protection);
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 620)
+    public void originalScaffoldCarriesRealWorkerAndRecoversOnlyItsAnchor(GameTestHelper h) {
+        var level = h.getLevel();
+        var relative = new BlockPos(7, 2, 6);
+        var pos = h.absolutePos(relative);
+        for (var p : BlockPos.betweenClosed(pos.offset(-6, -1, -5), pos.offset(3, -1, 4)))
+            level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+        h.setBlock(relative, stationBlock);
+        ConstructionStationBlockEntity start = h.getBlockEntity(relative);
+        var actor = h.makeMockServerPlayerInLevel();
+        actor.setPos(pos.getX() + 2.5, pos.getY(), pos.getZ() + 1.5);
+        stationBlock.setPlacedBy(level, pos, start.getBlockState(), actor, ItemStack.EMPTY);
+        var card = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("construction_blueprint")));
+        card.set(ConstructionComponents.KIND, "recorded");
+        card.set(ConstructionComponents.RECORD, new RecordedStructure(1, 1, 1, Direction.SOUTH,
+                Map.of(BlockPos.ZERO, Blocks.OAK_PLANKS.defaultBlockState())));
+        h.assertTrue(start.insert(actor, 0, card) == 1, "Could not load the original authored card");
+        var bladeType = BuiltInRegistries.ENTITY_TYPE.get(SinguloFabric.id("blade_android"));
+        var blade = (io.github.genichimaruo.singulo.android.RuinAndroid) bladeType.create(level);
+        var state = new net.minecraft.nbt.CompoundTag();
+        state.putBoolean("guard", true);
+        state.putUUID("owner", actor.getUUID());
+        state.putInt("charge", 1000);
+        blade.readAdditionalSaveData(state);
+        blade.setPos(pos.getX() - 4.5, pos.getY(), pos.getZ() - 0.5);
+        level.addFreshEntity(blade);
+        var guest = h.makeMockServerPlayerInLevel();
+        guest.setPos(pos.getX() + 3.5, pos.getY(), pos.getZ() + 1.5);
+        h.assertTrue(start.selectWorker(actor, blade), "Could not bind the real Android to its station");
+        var approach = start.workerApproach(blade);
+        var floor = approach.below();
+        var unrelated = floor.west();
+        var existing = level.getBlockState(unrelated);
+        h.assertTrue(!start.stageScaffold(guest, blade, floor) && !start.stageScaffold(actor, blade, floor)
+                && level.getBlockState(floor).is(Blocks.STONE), "Guest or authorized actor overwrote existing terrain");
+        level.setBlockAndUpdate(floor, Blocks.AIR.defaultBlockState());
+        guest.setPos(approach.getX() + 0.5, approach.getY(), approach.getZ() + 0.5);
+        h.assertTrue(!start.stageScaffold(actor, blade, floor), "Occupied scaffold cell was installed");
+        guest.setPos(pos.getX() + 3.5, pos.getY(), pos.getZ() + 1.5);
+        actor.addTag("station-denied");
+        h.assertTrue(!start.stageScaffold(actor, blade, floor), "Denied scaffold cell was installed");
+        actor.removeTag("station-denied");
+        h.assertTrue(start.stageScaffold(actor, blade, floor) && start.keepsScaffold(floor), "The genuine staging floor was not anchored");
+        var anchor = (ConstructionScaffoldBlock.Anchor) level.getBlockEntity(floor);
+        var anchorData = anchor.saveWithoutMetadata(level.registryAccess());
+        var stationData = start.saveWithoutMetadata(level.registryAccess());
+        start.loadWithComponents(stationData, level.registryAccess());
+        anchor.loadWithComponents(anchorData, level.registryAccess());
+        h.assertTrue(anchor.belongs(start) && start.keepsScaffold(floor) && !scaffoldBlock.recover(level, floor),
+                "Reload lost the exact live station ownership or permitted premature cleanup");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(blade.onGround() && blade.blockPosition().equals(approach),
+                        "Real Android did not stand on the scaffold at " + approach + "; actual " + blade.position()))
+                .thenExecute(() -> {
+                    h.assertTrue(start.cancelWorker(actor, blade.getUUID()) && !scaffoldBlock.recover(level, floor),
+                            "Recovery removed floor under the Android");
+                    blade.setPos(pos.getX() - 4.5, pos.getY(), pos.getZ() - 0.5);
+                    actor.addTag("station-denied");
+                    h.assertTrue(!scaffoldBlock.recover(level, floor) && level.getBlockState(floor).is(scaffoldBlock),
+                            "Revoked permission did not prevent recovery");
+                    actor.removeTag("station-denied");
+                    // A replacement at the same coordinates has a distinct identity, so original scheduled orphan recovery applies.
+                    h.setBlock(relative, Blocks.AIR);
+                    h.setBlock(relative, stationBlock);
+                    ConstructionStationBlockEntity replacement = h.getBlockEntity(relative);
+                    stationBlock.setPlacedBy(level, pos, replacement.getBlockState(), actor, ItemStack.EMPTY);
+                    h.assertTrue(!anchor.belongs(replacement), "Replacement station inherited the old anchor");
+                }).thenWaitUntil(() -> h.assertTrue(level.isEmptyBlock(floor), "Original scheduled tick did not recover the orphaned floor"))
+                .thenExecute(() -> {
+                    h.assertTrue(level.getBlockState(unrelated) == existing, "Cleanup altered unrelated terrain");
+                    blade.discard();
+                }).thenSucceed();
     }
 
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 240)

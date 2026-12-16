@@ -799,3 +799,22 @@ This slice is for recorded single slabs, not all waterloggable blocks.
 Waterlogged block entities, deep/submerged construction, full original
 shore/path planning, lava, native/production claims and normal registration
 remain gated.
+
+### Isolated temporary construction scaffold
+The original `construction_scaffold` block and block-entity IDs, directional
+connections, rail mask, light and collision geometry are present in the
+isolated construction profile. An authorized station can stage a temporary
+floor for its actual selected Android within the worksite or at the original
+approach. It must be loaded, empty, unoccupied and currently allowed; the
+temporary floor cannot replace blueprint blocks or unrelated terrain.
+A floor holds the exact originating station identity and its owner across
+save data. Occupied floors and floors still assigned to a worker are retained,
+including during return. Otherwise, scheduled cleanup rechecks the exact
+anchor, loaded station, current online owner authority and position policy.
+A replaced station cannot claim its predecessor's scaffold. Legacy anchors
+without Fabric ownership proof and offline/unloaded owners fail closed.
+
+This supplies a usable temporary approach floor, not the complete original
+floor switching, lift, clearance or automatic scaffold route planner.
+Client scaffold visuals and the production registration/claims adapters
+remain gated.

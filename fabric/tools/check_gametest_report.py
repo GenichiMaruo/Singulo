@@ -11,6 +11,7 @@ expected = {
     "actualworkerrollsbackdenieddoorthenplacespair",
     "actualworkerfillsenclosedpoolandreturnspersistedbucket",
     "actualworkerbuildsdryslabbeforewaterloggingrecordedcell",
+    "originalscaffoldcarriesrealworkerandrecoversonlyitsanchor",
     "actualworkercompletesautomaticrecordeddrylayers",
     "constructionstationpreservesownershipstockandparkedorigin",
     "constructionplanusesoriginalrotationtowermaterialsandpermission",

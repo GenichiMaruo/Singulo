@@ -58,6 +58,64 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
     private final Map<UUID, Claim> withdrawn = new LinkedHashMap<>();
     private final LinkedHashSet<UUID> returning = new LinkedHashSet<>();
     private final LinkedHashSet<UUID> emptyWaterBuckets = new LinkedHashSet<>();
+    private final LinkedHashSet<BlockPos> scaffoldFloor = new LinkedHashSet<>();
+
+    boolean keepsScaffold(BlockPos pos) {
+        return !isRemoved() && parked == null && !selected.isEmpty() && scaffoldFloor.contains(pos);
+    }
+
+    void scaffoldRecovered(BlockPos pos) {
+        if (scaffoldFloor.remove(pos)) setChanged();
+    }
+
+    /** Temporary station-laid floor, as in original construction. This does not implement the higher-floor planner. */
+    boolean stageScaffold(Player actor, RuinAndroid worker, BlockPos pos) {
+        if (!allowed(actor) || !actor.getAbilities().mayBuild || !hasAuthorizedWorker(worker)
+                || !worker.workEnabled() || !worker.readyForConstructionPlacement() || dryCompleted
+                || !(level instanceof ServerLevel server) || server.getEntity(worker.getUUID()) != worker
+                || !permitted(server, pos, actor) || !server.isLoaded(pos.above())
+                || !server.getBlockState(pos).isAir() || server.getBlockEntity(pos) != null
+                || ConstructionScaffoldBlock.occupied(server, pos)
+                || !server.getEntities(null, new AABB(pos)).isEmpty()) return false;
+        var plan = currentPlan();
+        int layer = pos.getY() - plan.low.getY();
+        // Do not install on a recorded target or adopt pre-existing floor from another station.
+        boolean stage = pos.equals(stagingStand().below());
+        if (!stage && (layer < -1 || pos.getY() >= plan.high.getY() || !plan.onFloor(pos, layer)
+                || plan.part(pos) != null || pos.getX() == plan.shaft.getX() && pos.getZ() == plan.shaft.getZ())) return false;
+        var registered = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(
+                io.github.genichimaruo.singulo.fabric.SinguloFabric.id("construction_scaffold"));
+        if (!(registered instanceof ConstructionScaffoldBlock scaffold)) return false;
+        var before = server.getBlockState(pos);
+        var state = stage || pos.getY() < plan.low.getY() ? scaffold.connected(server, pos)
+                : scaffold.connected(server, pos, plan.low, plan.high, plan.shaft);
+        int flags = Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+        if (!server.setBlock(pos, state, flags)) return false;
+        if (!(server.getBlockEntity(pos) instanceof ConstructionScaffoldBlock.Anchor anchor)) {
+            if (server.getBlockState(pos).is(scaffold)) server.setBlock(pos, before, flags);
+            return false;
+        }
+        anchor.stamp(this);
+        scaffoldFloor.add(pos.immutable());
+        setChanged();
+        server.sendBlockUpdated(pos, before, state, Block.UPDATE_CLIENTS);
+        server.updateNeighborsAt(pos, scaffold);
+        for (var dir : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            var neighbor = pos.relative(dir);
+            if (server.isLoaded(neighbor) && server.getBlockState(neighbor).is(scaffold)
+                    && server.getBlockEntity(neighbor) instanceof ConstructionScaffoldBlock.Anchor adjacent && adjacent.belongs(this)) {
+                var prior = server.getBlockState(neighbor);
+                var joined = scaffold.updateShape(prior, dir.getOpposite(), state, server, neighbor, pos);
+                if (prior != joined) server.setBlock(neighbor, joined, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
+        return true;
+    }
+
+    private BlockPos stagingStand() {
+        var back = getBlockState().getValue(ConstructionStationBlock.FACING).getOpposite();
+        return worldPosition.relative(back.getClockWise()).relative(back.getOpposite());
+    }
     @Nullable private UUID pickupTransfer, returnTransfer, placeTransfer;
     private record DryOrder(BlockPos target, BlockPos stand) { }
     private final Map<UUID, DryOrder> dryOrders = new LinkedHashMap<>();
@@ -484,8 +542,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
         var order = returning.contains(worker.getUUID()) ? null : dryOrders.get(worker.getUUID());
         if (order != null) return permitted(server, order.stand(), actor) && ConstructionPlan.entranceStand(server, order.stand())
                 ? order.stand() : null;
-        var back = getBlockState().getValue(ConstructionStationBlock.FACING).getOpposite();
-        var target = worldPosition.relative(back.getClockWise()).relative(back.getOpposite());
+        var target = stagingStand();
         return permitted(server, target, actor) && ConstructionPlan.entranceStand(server, target) ? target : null;
     }
 
@@ -725,6 +782,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
             tag.putBoolean("fabric_dry_complete", dryCompleted);
             tag.putInt("fabric_dry_layer", dryLayer);
             tag.putLongArray("fabric_dry_placed", placedDry.stream().mapToLong(BlockPos::asLong).sorted().toArray());
+            tag.putLongArray("fabric_scaffold_floor", scaffoldFloor.stream().mapToLong(BlockPos::asLong).toArray());
             tag.put("fabric_worker_reservations", saveClaims(reservations));
             tag.put("fabric_worker_withdrawals", saveClaims(withdrawn));
             var cancelled = new ListTag();
@@ -768,6 +826,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
         withdrawn.clear();
         returning.clear();
         emptyWaterBuckets.clear();
+        scaffoldFloor.clear();
         dryOrders.clear();
         placedDry.clear();
         dryJob = null;
@@ -782,6 +841,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
             }
         }
         if (samePosition && parked == null) {
+            for (long position : tag.getLongArray("fabric_scaffold_floor")) scaffoldFloor.add(BlockPos.of(position));
             if (tag.hasUUID("fabric_dry_job") && selected.contains(tag.getUUID("fabric_dry_job"))) dryJob = tag.getUUID("fabric_dry_job");
             dryCompleted = tag.getBoolean("fabric_dry_complete");
             dryLayer = Math.max(0, tag.getInt("fabric_dry_layer"));
