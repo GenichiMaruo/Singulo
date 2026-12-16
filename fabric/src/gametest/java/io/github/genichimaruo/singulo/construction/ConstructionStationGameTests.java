@@ -24,7 +24,78 @@ public final class ConstructionStationGameTests implements FabricGameTest, ModIn
 
     @Override public void onInitialize() {
         io.github.genichimaruo.singulo.android.PendingConstructionCargo.registerIsolatedDelivery();
-        stationBlock = ConstructionStationBlock.registerIsolated((level, pos, player) -> !player.getTags().contains("station-denied"));
+        stationBlock = ConstructionStationBlock.registerIsolated((level, pos, player) -> {
+            if (player.getTags().contains("deny-observed-door-upper") && level.isLoaded(pos.below())
+                    && level.getBlockState(pos.below()).is(Blocks.OAK_DOOR)) {
+                player.addTag("door-upper-write-refused");
+                return false;
+            }
+            return !player.getTags().contains("station-denied");
+        });
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 240)
+    public void actualWorkerRollsBackDeniedDoorThenPlacesPair(GameTestHelper h) {
+        var level = h.getLevel();
+        var relative = new BlockPos(7, 2, 6);
+        var pos = h.absolutePos(relative);
+        for (var p : BlockPos.betweenClosed(pos.offset(-6, -1, -5), pos.offset(3, -1, 4)))
+            level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+        h.setBlock(relative, stationBlock);
+        ConstructionStationBlockEntity start = h.getBlockEntity(relative);
+        var actor = h.makeMockServerPlayerInLevel();
+        actor.setPos(pos.getX() + 2.5, pos.getY(), pos.getZ() + 1.5);
+        stationBlock.setPlacedBy(level, pos, start.getBlockState(), actor, ItemStack.EMPTY);
+        var card = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("construction_blueprint")));
+        card.set(ConstructionComponents.KIND, "recorded");
+        var lower = Blocks.OAK_DOOR.defaultBlockState();
+        var upper = lower.setValue(net.minecraft.world.level.block.DoorBlock.HALF,
+                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
+        card.set(ConstructionComponents.RECORD, new RecordedStructure(1, 2, 1, Direction.SOUTH,
+                Map.of(BlockPos.ZERO, lower, BlockPos.ZERO.above(), upper)));
+        h.assertTrue(start.insert(actor, 0, card) == 1 && start.insert(actor, 1, new ItemStack(Items.OAK_DOOR, 3)) == 3,
+                "Could not insert recorded pair and real doors");
+        var bladeType = BuiltInRegistries.ENTITY_TYPE.get(SinguloFabric.id("blade_android"));
+        var blade = (io.github.genichimaruo.singulo.android.RuinAndroid) bladeType.create(level);
+        var state = new net.minecraft.nbt.CompoundTag();
+        state.putBoolean("guard", true);
+        state.putUUID("owner", actor.getUUID());
+        state.putInt("charge", 1000);
+        blade.readAdditionalSaveData(state);
+        blade.setPos(pos.getX() - 4.5, pos.getY(), pos.getZ() - 0.5);
+        level.addFreshEntity(blade);
+        h.assertTrue(start.selectWorker(actor, blade), "Could not recruit actual paired-build worker");
+        var plan = start.preview(actor, 0, ConstructionStationBlockEntity.Mode.BUILD).plan();
+        var target = plan.parts(0).getFirst();
+        try (var tx = Transaction.openOuter()) { start.power().insert(400, tx); tx.commit(); }
+        actor.addTag("deny-observed-door-upper");
+        h.assertTrue(start.startDryJob(actor, blade), "Valid recorded door job rejected");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(actor.getTags().contains("door-upper-write-refused"),
+                        "Did not observe permission denial at the upper write after temporarily setting the lower"))
+                .thenExecute(() -> {
+                    h.assertTrue(level.isEmptyBlock(target) && level.isEmptyBlock(target.above())
+                            && blade.constructionCargo().getCount() == 1 && start.power().getAmount() == 400 && start.dryProgress() == 0,
+                            "Rejected upper write did not restore both positions, cargo and FE");
+                    actor.removeTag("deny-observed-door-upper");
+                    level.setBlockAndUpdate(target.above(), Blocks.STONE.defaultBlockState());
+                }).thenIdle(8).thenExecute(() -> {
+                    h.assertTrue(level.isEmptyBlock(target) && level.getBlockState(target.above()).is(Blocks.STONE)
+                            && blade.constructionCargo().is(Items.OAK_DOOR) && start.power().getAmount() == 400,
+                            "A superseded upper cell was replaced or charged");
+                    level.setBlockAndUpdate(target.above(), Blocks.AIR.defaultBlockState());
+                    level.setBlockAndUpdate(target.below(), Blocks.AIR.defaultBlockState());
+                }).thenIdle(8).thenExecute(() -> {
+                    h.assertTrue(level.isEmptyBlock(target) && level.isEmptyBlock(target.above())
+                            && blade.constructionCargo().is(Items.OAK_DOOR) && start.power().getAmount() == 400,
+                            "Removing the original door support did not stop work");
+                    level.setBlockAndUpdate(target.below(), Blocks.STONE.defaultBlockState());
+                }).thenWaitUntil(() -> h.assertTrue(start.dryComplete(), "Authorized door pair did not finish"))
+                .thenExecute(() -> {
+                    h.assertTrue(plan.matches(level, target) && start.dryProgress() == 1 && start.power().getAmount() == 200
+                            && start.item(1).getCount() == 2 && !blade.hasConstructionCargo() && !start.locked(0),
+                            "Door halves did not complete together for one door and 200 FE");
+                    blade.discard();
+                }).thenSucceed();
     }
 
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 240)

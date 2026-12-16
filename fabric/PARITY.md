@@ -751,3 +751,19 @@ recorded cells and two physical layers, without individual placement
 orders. Not the full original multi-worker return-connectivity planner:
 flight, scaffolds, clearance, paired/fluid paths, advanced stock, claim
 integration and normal gameplay registration remain gated.
+
+### Isolated paired construction
+The recorded dry scheduler now accepts original complete door and bed
+pairs. The original primary block drives one order, material and FE debit,
+and the paired cell is part of the same checked write. Doors preserve the
+original powered/open handling and require unchanged valid support. Both
+positions must be loaded, empty and independently permitted; live checks
+are repeated immediately before each write. An unsuccessful second write
+restores the first position and reverses the FE and cargo reservation.
+Only a successful pair notifies the surrounding blocks and records one
+completed operation.
+
+No production claims adapter or normal registry is activated. The
+permission fixture for an upper-half rejection acts after a temporary
+lower write; it is not a Fabric equivalent of NeoForge's global placement
+event. Fluid and equipment/clearance routes remain separate.
