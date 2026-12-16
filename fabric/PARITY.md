@@ -310,3 +310,25 @@ This branch's assets and behavior are still pinned to 0.28.0; the upstream
   visuals or boss integration; test supported rendering paths.
 - Five-locale Android terminology and recipe viewer changes. New
   0.29.0 game behavior is not implied by this checklist.
+
+
+### Shared Android entity lifecycle (not registered)
+
+The abstract entity now owns the original 60-tick print sequence (including
+ordinary mob finalization), synchronized print state, charge, guard and
+jamming flags, standard facility/factory markers, and the original owner and
+dimension-linked home keys. A legacy guard home without a dimension keeps
+its unresolved coordinate and cannot silently bind to a different station.
+Timed jam and missing-boss checks retain the original boundaries. Tests
+round-trip these fields through binary NBT and assert no surrogate entity is
+registered. This does not establish live Android AI, client rendering, save
+migration from another loader, or a complete charging/repair loop.
+
+The original ruin fabricator options are Blade, Whip and Saber, in that
+order, with their own entity/memory IDs and 0.55×1.65 body/1.46 eye height.
+Before enabling them, Blade needs its three combat moves, Whip its distinct
+rope attacks and hit effects, and Saber its independent reach and crescent
+projectile. All three share authentic navigation, charging, variant
+attributes, animated renderers and fabricator notification on death/removal.
+Then the original fabricator can hand out the corresponding design memory,
+and the complete original observation structure can be staged.

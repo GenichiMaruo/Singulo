@@ -81,7 +81,8 @@ with zipfile.ZipFile(path) as jar:
             "Missing the original Android Repair Kit recipe")
     require("data/singulo/worldgen/structure/observation_post.json" not in names,
             "Incomplete observation-post structure leaked into the experiment")
-    for clazz in ("ruin/SecurityDrone", "ruin/HorizonBolt", "client/SecurityDroneRenderer", "client/HorizonBoltRenderer"):
+    for clazz in ("android/AndroidLifecycle", "android/RuinAndroid", "android/RuinAndroidKind",
+                  "ruin/SecurityDrone", "ruin/HorizonBolt", "client/SecurityDroneRenderer", "client/HorizonBoltRenderer"):
         require(f"io/github/genichimaruo/singulo/{clazz}.class" in names, f"Missing drone class: {clazz}")
     meteor_compass = json.loads(jar.read("assets/singulo/models/item/meteor_compass.json"))
     for override in meteor_compass["overrides"]:
