@@ -21591,6 +21591,10 @@
     "source": "Split Monitor",
     "translation": "分屏监视器"
   },
+  "item.singulo.portable_monitor": {
+    "source": "Portable Monitor",
+    "translation": "便携式监视器"
+  },
   "desc.singulo.camera_repeater": {
     "source": "Place between a camera and a receiver to extend wireless range. Also relays video between a Video Cable and a wireless link.",
     "translation": "放在摄像头和接收设备之间可扩大无线传输范围，也能在视频线缆和无线网络之间转发画面。"
@@ -21623,6 +21627,14 @@
     "source": "Displays four or nine camera feeds at once.",
     "translation": "同时显示 4 台或 9 台摄像头的画面。"
   },
+  "desc.singulo.portable_monitor": {
+    "source": "Right-click while holding the monitor to choose a camera you can view within range of your current position.",
+    "translation": "手持监视器右键点击，从当前位置能收到信号的摄像头中选择有权查看的一台。"
+  },
+  "summary.singulo.portable_monitor": {
+    "source": "View nearby cameras on a handheld screen.",
+    "translation": "手持查看附近摄像头的画面。"
+  },
   "uses.singulo.video_cable": {
     "source": "Used in: Surveillance Server, Split Monitor",
     "translation": "用于：监控服务器、分屏监视器"
@@ -21640,6 +21652,10 @@
     "translation": "制作：工作台（阶段1）"
   },
   "howto.singulo.split_monitor": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.portable_monitor": {
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "制作：工作台（阶段1）"
   },

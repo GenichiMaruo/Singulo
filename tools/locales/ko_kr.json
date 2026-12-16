@@ -21591,6 +21591,10 @@
     "source": "Split Monitor",
     "translation": "분할 감시 모니터"
   },
+  "item.singulo.portable_monitor": {
+    "source": "Portable Monitor",
+    "translation": "휴대용 감시 단말기"
+  },
   "desc.singulo.camera_repeater": {
     "source": "Place between a camera and a receiver to extend wireless range. Also relays video between a Video Cable and a wireless link.",
     "translation": "카메라와 수신기 사이에 놓으면 무선 범위가 늘어납니다. 영상 케이블과 무선 사이에서도 영상을 중계할 수 있습니다."
@@ -21623,6 +21627,14 @@
     "source": "Displays four or nine camera feeds at once.",
     "translation": "카메라 4대 또는 9대의 영상을 동시에 표시합니다."
   },
+  "desc.singulo.portable_monitor": {
+    "source": "Right-click while holding the monitor to choose a camera you can view within range of your current position.",
+    "translation": "손에 들고 우클릭하면 현재 위치에서 수신할 수 있고 시청 권한이 있는 카메라를 선택할 수 있습니다."
+  },
+  "summary.singulo.portable_monitor": {
+    "source": "View nearby cameras on a handheld screen.",
+    "translation": "휴대용 화면으로 근처 카메라의 영상을 봅니다."
+  },
   "uses.singulo.video_cable": {
     "source": "Used in: Surveillance Server, Split Monitor",
     "translation": "사용처: 감시 서버, 분할 감시 모니터"
@@ -21640,6 +21652,10 @@
     "translation": "제작: 제작대(1단계)"
   },
   "howto.singulo.split_monitor": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.portable_monitor": {
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "제작: 제작대(1단계)"
   },

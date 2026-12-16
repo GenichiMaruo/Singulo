@@ -493,6 +493,7 @@ MOD = {
     '有線映像ケーブル': ('video_cable', 'Video Cable', 'lab'),
     '監視サーバー': ('surveillance_server', 'Surveillance Server', 'lab'),
     '分割監視モニター': ('split_monitor', 'Split Monitor', 'lab'),
+    '携帯監視端末': ('portable_monitor', 'Portable Monitor', 'tool'),
     '遺構の照明（琥珀）': ('ruin_lamp_amber', 'Ruin Lamp (Amber)', 'ruin_block'),
     '遺構の照明（翠）': ('ruin_lamp_verdant', 'Ruin Lamp (Verdant)', 'ruin_block'),
     '遺構の照明（菫）': ('ruin_lamp_violet', 'Ruin Lamp (Violet)', 'ruin_block'),

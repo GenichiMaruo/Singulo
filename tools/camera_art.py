@@ -146,6 +146,27 @@ def _split_monitor():
     return im
 
 
+def _portable_monitor():
+    """携帯端末。受信アンテナと、照準越しの山並み。"""
+    im, d = new()
+    d.rectangle((12, 1, 13, 4), fill=STEEL_DARK)
+    d.line((12, 1, 12, 3), fill=STEEL_HI)
+    d.line((12, 1, 13, 1), fill=AMBER)
+    d.rectangle((1, 4, 14, 14), fill=STEEL, outline=STEEL_DARK)
+    d.line((2, 4, 13, 4), fill=WHITE)
+    d.line((1, 5, 1, 13), fill=SEAM)
+    d.rectangle((2, 5, 13, 12), fill=(24, 105, 147), outline=(8, 20, 34))
+    d.line((3, 6, 12, 6), fill=(41, 151, 184))
+    d.polygon([(3, 11), (6, 8), (9, 11), (11, 9), (12, 10), (12, 11)], fill=(12, 44, 65))
+    for x, dx in ((3, 1), (12, -1)):
+        for y, dy in ((6, 1), (11, -1)):
+            d.line([(x + dx, y), (x, y), (x, y + dy)], fill=CYAN)
+    d.point((10, 7), fill=RED)
+    d.line((3, 13, 5, 13), fill=CYAN)
+    d.point([(10, 13), (12, 13)], fill=SHADE)
+    return im
+
+
 def textures(tb, save):
     save(_mount(4), tb / 'camera_mount.png')
     save(_mount(2), tb / 'panoramic_camera_mount.png')
@@ -162,6 +183,7 @@ def textures(tb, save):
     d.line((1, 0, 14, 0), fill=STEEL)
     save(screen, tb / 'camera_monitor.png')
     save(_split_monitor(), tb / 'split_monitor.png')
+    save(_portable_monitor(), tb.parent / 'item' / 'portable_monitor.png')
     for iid, front, lights in (
             ('camera_repeater', _repeater(), [(2, 3, 13, 10), (7, 13, 8, 13)]),
             ('surveillance_server', _server(), [(10, y, 12, y) for y in (3, 7, 11)])):

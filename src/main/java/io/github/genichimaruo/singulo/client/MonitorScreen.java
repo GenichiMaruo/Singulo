@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.client;
 
 import io.github.genichimaruo.singulo.camera.CameraBlockEntity;
 import io.github.genichimaruo.singulo.camera.CameraNetwork;
+import io.github.genichimaruo.singulo.camera.PortableMonitorItem;
 import io.github.genichimaruo.singulo.camera.SplitMonitorBlockEntity;
 import io.github.genichimaruo.singulo.camera.SplitMonitorPayload;
 import java.util.ArrayList;
@@ -55,6 +56,13 @@ public final class MonitorScreen extends Screen {
         }
     }
 
+    public static void open(InteractionHand hand) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && mc.player != null) {
+            mc.setScreen(new MonitorScreen(mc.level, mc.player.getItemInHand(hand).getHoverName(), null, hand));
+        }
+    }
+
     private static Component text(String key) { return Component.translatable("gui.singulo.monitor." + key); }
     private static Component cameraText(String key) { return Component.translatable("gui.singulo.camera." + key); }
     private int left() { return (width - W) / 2; }
@@ -74,6 +82,7 @@ public final class MonitorScreen extends Screen {
     public void tick() {
         var player = minecraft.player;
         if (player == null || !player.isAlive() || minecraft.level != world
+                || (hand != null && !(player.getItemInHand(hand).getItem() instanceof PortableMonitorItem))
                 || (monitor != null && (monitor.isRemoved() || !player.canInteractWithBlock(monitor.getBlockPos(), 1.0)
                 || !monitor.canOperate(player) || !monitor.canView(player)))) {
             onClose();
