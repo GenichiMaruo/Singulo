@@ -708,11 +708,15 @@ public final class OpenPitGameTests {
         var be = site.be;
         stayOnFoot(h, site);
         for (var p : BlockPos.betweenClosed(5, 2, 6, 9, 3, 10)) h.setBlock(p, Blocks.AIR);
-        var floor = new BlockPos(9, 3, 10);
+        int finalFloorY = be.plan().low(be.plan().lastLift()) - h.absolutePos(BlockPos.ZERO).getY() - 1;
+        var floor = new BlockPos(9, finalFloorY, 10);
         var visitor = new net.minecraft.world.entity.decoration.ArmorStand[1];
         h.assertTrue(be.start(), "Could not start");
-        h.startSequence().thenWaitUntil(() -> h.assertTrue(h.getBlockState(floor).is(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get())
-                        && h.getBlockState(floor.above()).isAir() && be.layer() == h.absolutePos(floor).getY() + 1, site.state()))
+        // Let the dig finish before the visitor can block the androids' route. The assertion
+        // below is about protecting an occupied scaffold during retirement, not mining through a mob.
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.mined() == 256 - 50
+                        && h.getBlockState(floor).is(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get())
+                        && h.getBlockState(floor.above()).isAir(), site.state()))
                 .thenExecute(() -> visitor[0] = h.spawn(net.minecraft.world.entity.EntityType.ARMOR_STAND, floor.above()))
                 .thenWaitUntil(() -> h.assertTrue(be.status() == Status.FINISHED && be.crew().isEmpty() && be.scaffolds() <= 2, site.state()))
                 .thenExecute(() -> {
