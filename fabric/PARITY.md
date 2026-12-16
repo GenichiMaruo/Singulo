@@ -544,3 +544,29 @@ and check the corresponding `reopen` marker. Never point this profile at a
 player's world. All five resources and probe code are explicitly barred from
 the distributed JAR; ordinary-world activation and the player-driven
 Survival acceptance above remain pending.
+
+### Construction blueprint data foundation (0.29.0 format)
+The upstream 0.29.0 `RecordedStructure` supports 32×32×32
+regions (only the nullable annotation import differs). The separate corner
+selection uses dimensions; records keep bounded palettes, exact block
+states and complete-layer scans. It excludes air and block-entity payloads.
+The original persistent and network component IDs are registered. The
+selection helper never replaces the stored blueprint until scan completion.
+The isolated fixture uses a private ItemStack and proves capture and
+persistence; no blueprint item, scanner, construction station or recipe is
+enabled by this batch. The next gameplay dependencies are the real powered
+scanner and card slot/session, then editable plan placement, block/material
+accounting, owner controls, construction-worker assignments and saved-job
+pause/resume. Blueprint data compatibility does not imply this gameplay is
+ported.
+
+Ordinary Survival Observation-to-assembly gate: the cache, Archive Terminal
+restoration, Cooling Tower nitrogen/coil, and first Precision Assembler all
+have active mechanics. The five-file original structure pack and hostile
+Android registry remain deliberately isolated. Before exposing the pack in
+normal worlds, the actual three hostile variant renderers and fabricator
+lifecycle must be switched on together and observed in-world with an actual
+player. Then verify the exact normal artifact's natural cache → archive
+restoration → cooling tower coil → first assembler path without fixture
+injection, and save/reopen the same disposable Survival world. The ordinary
+artifact still does not generate Observation Posts.

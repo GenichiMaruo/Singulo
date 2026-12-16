@@ -194,6 +194,7 @@ public final class SinguloFabric implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        io.github.genichimaruo.singulo.construction.ConstructionComponents.register();
         ServerLifecycleEvents.SERVER_STARTING.register(PumpBalance::start);
         ServerLifecycleEvents.SERVER_STOPPED.register(PumpBalance::stop);
         var generatorItem = Registry.register(BuiltInRegistries.ITEM, id(GENERATOR_ID), new BlockItem(GENERATOR, new Item.Properties()));
