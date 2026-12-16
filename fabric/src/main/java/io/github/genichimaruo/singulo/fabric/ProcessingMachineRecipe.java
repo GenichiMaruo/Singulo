@@ -165,7 +165,9 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     private DataResult<ProcessingMachineRecipe> validateAssembly() {
         boolean lateAssembly = stage == 3 && (EntanglementSynthesizer.matches(result, "quantum_key", 1)
                 || EntanglementSynthesizer.matches(result, "sealed_container_2", 1));
-        if ((stage != 2 && !lateAssembly) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
+        boolean gravityStabilizer = stage == 5 && VoidCollector.DUST != null
+                && EntanglementSynthesizer.matches(result, "gravity_field_stabilizer", 1);
+        if ((stage != 2 && !lateAssembly && !gravityStabilizer) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
                 || !fluidIngredients.isEmpty() || !fluidResults.isEmpty() || ingredients.stream().anyMatch(part -> part.uses() > 0)) {
             return DataResult.error(() -> "Only original shaped assembly with consumed items is supported");
         }

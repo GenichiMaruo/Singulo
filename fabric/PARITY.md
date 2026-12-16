@@ -1149,3 +1149,11 @@ restart at the attack are unverified.
 Original End-only Void Dust accumulation and extraction with persisted progress.
 Ordinary registration and the original Stage-4 machine recipe remain unavailable;
 Stage-5 stabilizer and Singularity Key handling still lack other authentic inputs.
+
+### Isolated stage-five Gravity Field Stabilizer
+The exact original 21-cell board recipe uses three Exotic Matter, two Optical
+Lattice Substrates, four Void Dust and two Cold Atoms at 100 FE for each of 400
+working ticks. The isolated test collects all four Dust in the End before
+running the machine; remaining ingredients are authentic fixture inputs. This
+does not unlock normal fabricator progression, the vessel, Hawking Condensate
+or Singularity Key assembly.
