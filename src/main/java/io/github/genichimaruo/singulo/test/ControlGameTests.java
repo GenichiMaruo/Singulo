@@ -170,11 +170,15 @@ public final class ControlGameTests {
     public static void breezeCannotDeflectBlackHoleBomb(GameTestHelper helper) {
         var breeze = helper.spawnWithNoFreeWill(EntityType.BREEZE, new BlockPos(4, 1, 5));
         Zombie thrower = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 1, 1));
+        breeze.setNoGravity(true);
+        breeze.setDeltaMovement(Vec3.ZERO);
+        Vec3 at = breeze.getBoundingBox().getCenter(); // 吸い寄せられる前の当たり判定を狙う
+        var aim = new Vec3(at.x - thrower.getX(), 0, at.z - thrower.getZ()).normalize();
         BlackHoleBomb bomb = new BlackHoleBomb(helper.getLevel(), thrower);
-        bomb.setPos(helper.absoluteVec(new Vec3(4.5, 2.2, 2.5)));
-        bomb.setDeltaMovement(0, 0, 0.8);
+        bomb.setNoGravity(true);
+        bomb.setPos(at.subtract(aim.scale(2.5)));
+        bomb.setDeltaMovement(aim.scale(0.8));
         helper.getLevel().addFreshEntity(bomb);
-        Vec3 at = breeze.position().add(0, 1, 0);       // ブリーズは開いた穴に吸い寄せられるので、出した場所で確かめる
         helper.succeedWhen(() -> {
             helper.assertFalse(bomb.isAlive(), "爆弾がまだ飛んでいる");
             // はね返されたら投げたゾンビの方へ戻って開く。ブリーズのいた所で開いていれば、はね返っていない

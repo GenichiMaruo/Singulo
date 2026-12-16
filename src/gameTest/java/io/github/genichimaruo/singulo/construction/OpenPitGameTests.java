@@ -710,6 +710,7 @@ public final class OpenPitGameTests {
         for (var p : BlockPos.betweenClosed(5, 2, 6, 9, 3, 10)) h.setBlock(p, Blocks.AIR);
         int finalFloorY = be.plan().low(be.plan().lastLift()) - h.absolutePos(BlockPos.ZERO).getY() - 1;
         var floor = new BlockPos(9, finalFloorY, 10);
+        h.setBlock(floor, Blocks.AIR); // below the mining area; the final layer needs a scaffold here
         var visitor = new net.minecraft.world.entity.decoration.ArmorStand[1];
         h.assertTrue(be.start(), "Could not start");
         // Let the dig finish before the visitor can block the androids' route. The assertion
