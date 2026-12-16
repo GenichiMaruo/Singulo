@@ -10,6 +10,7 @@ expected = {
     "realworkerplacesauthorizeddrycellonce",
     "actualworkerrollsbackdenieddoorthenplacespair",
     "actualworkerfillsenclosedpoolandreturnspersistedbucket",
+    "actualworkerbuildsdryslabbeforewaterloggingrecordedcell",
     "actualworkercompletesautomaticrecordeddrylayers",
     "constructionstationpreservesownershipstockandparkedorigin",
     "constructionplanusesoriginalrotationtowermaterialsandpermission",

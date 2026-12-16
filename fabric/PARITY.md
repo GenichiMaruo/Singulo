@@ -783,8 +783,19 @@ temporarily unavailable.
 
 The isolated test covers a recorded source pool, missing wall, denied
 fill, successful fill and saved empty-bucket return with a real owned
-Android. The already-installed waterlog path is wired but not yet
-verified in-world. Automatic installation of the dry base material for
-a recorded waterlogged block, full original shore/path planning,
-open-water/lava work, production claims and normal registration remain
-out of scope for this checkpoint.
+Android.
+
+### Isolated two-phase waterlogged slab
+For an originally recorded waterlogged single slab, the same authenticated
+job can install the correct dry slab with one slab item and 200 FE.
+It must have real sturdy support and a valid reachable stand. The dry
+base consumes a work operation but does not count as a complete blueprint
+cell. Only after the original enclosure is intact does the builder carry
+a water bucket to the shore, pay the separate 200 FE fill and return the
+remaining empty bucket. It does not replace a wrong existing slab or
+bypass a missing wall.
+
+This slice is for recorded single slabs, not all waterloggable blocks.
+Waterlogged block entities, deep/submerged construction, full original
+shore/path planning, lava, native/production claims and normal registration
+remain gated.

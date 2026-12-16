@@ -109,10 +109,10 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
 
     // Original Builder's ground-adjacent stand order and score, restricted to supported dry full-block work.
     private @Nullable BlockPos dryStand(ServerLevel server, Player actor, RuinAndroid worker,
-                                        ConstructionPlan plan, BlockPos target) {
-        if (RecordedWater.source(plan.part(target))) {
+                                        ConstructionPlan plan, BlockPos target, DryWrites work) {
+        if (work.water() || work.waterBase()) {
             var here = worker.blockPosition();
-            return plan.shore(target).stream()
+            var rimStand = plan.shore(target).stream()
                     .filter(rim -> rim.getY() == target.getY() && rim.distManhattan(target) == 1)
                     .map(BlockPos::above)
                     .filter(stand -> validWaterStand(server, actor, plan, target, stand))
@@ -122,6 +122,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
                         return path != null && path.canReach();
                     })
                     .min(java.util.Comparator.comparingInt(here::distManhattan)).orElse(null);
+            if (rimStand != null || work.water()) return rimStand;
         }
         var front = plan.back.getOpposite();
         var right = plan.back.getClockWise();
@@ -182,7 +183,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
             var work = dryWrites(server, actor, plan, target);
             if (work == null) continue;
             var material = work.water() ? net.minecraft.world.level.block.Blocks.WATER : plan.part(target).getBlock();
-            var stand = dryStand(server, actor, worker, plan, target);
+            var stand = dryStand(server, actor, worker, plan, target, work);
             if (stand == null) continue;
             if (claim != null) {
                 if (claim.block() == material && orderDryPlacement(actor, worker, target, stand)) return;
@@ -203,7 +204,19 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
     int dryProgress() { return placedDry.size(); }
 
     private record CellWrite(BlockPos pos, BlockState prior, BlockState next) { }
-    private record DryWrites(ConstructionPlan plan, java.util.List<CellWrite> cells, boolean water) { }
+    private enum PlacementPhase { DRY, WATER_BASE, FILL }
+    private record DryWrites(ConstructionPlan plan, java.util.List<CellWrite> cells, PlacementPhase phase) {
+        boolean water() { return phase == PlacementPhase.FILL; }
+        boolean waterBase() { return phase == PlacementPhase.WATER_BASE; }
+    }
+
+    private boolean supportedWaterBase(ServerLevel server, BlockPos target) {
+        var below = target.below();
+        if (!server.isLoaded(below)) return false;
+        var support = server.getBlockState(below);
+        return !RecordedPlacement.isScaffold(support) && support.getFluidState().isEmpty()
+                && support.isFaceSturdy(server, below, net.minecraft.core.Direction.UP);
+    }
 
     private boolean emptyWritable(ServerLevel server, BlockPos pos, Player actor) {
         return permitted(server, pos, actor) && server.getBlockState(pos).isAir() && server.getBlockEntity(pos) == null;
@@ -216,19 +229,28 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
         if (RecordedWater.source(recorded)) {
             var pool = plan.pool(target);
             var prior = server.getBlockState(target);
-            if (pool == null || !pool.ready(server, plan) || plan.matches(server, target)
-                    || server.getBlockEntity(target) != null
+            if (pool == null || plan.matches(server, target) || server.getBlockEntity(target) != null) return null;
+            // Place the original dry form first; the cell still needs its own bucket transaction at the shore.
+            if (prior.isAir() && RecordedWater.logged(recorded)) {
+                var wanted = RecordedPlacement.placement(recorded);
+                if (wanted == null || !(wanted.getBlock() instanceof net.minecraft.world.level.block.SlabBlock)
+                        || wanted.hasBlockEntity() || RecordedPlacement.cost(wanted) != 1
+                        || !supportedWaterBase(server, target)) return null;
+                return new DryWrites(plan, java.util.List.of(new CellWrite(target, prior, RecordedWater.dry(wanted))),
+                        PlacementPhase.WATER_BASE);
+            }
+            if (!pool.ready(server, plan)
                     || !(recorded.is(net.minecraft.world.level.block.Blocks.WATER) && prior.isAir()
                         || RecordedWater.partial(recorded, prior))) return null;
             // Use the captured original source or the matching already installed dry material. Never replace another block.
             var next = recorded.is(net.minecraft.world.level.block.Blocks.WATER) ? recorded
                     : prior.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, true);
-            return new DryWrites(plan, java.util.List.of(new CellWrite(target, prior, next)), true);
+            return new DryWrites(plan, java.util.List.of(new CellWrite(target, prior, next)), PlacementPhase.FILL);
         }
         if (!emptyWritable(server, target, actor)) return null;
         if (simpleDry(recorded)) {
             return recorded.isCollisionShapeFullBlock(server, target) && recorded.canSurvive(server, target)
-                    ? new DryWrites(plan, java.util.List.of(new CellWrite(target, server.getBlockState(target), recorded)), false) : null;
+                    ? new DryWrites(plan, java.util.List.of(new CellWrite(target, server.getBlockState(target), recorded)), PlacementPhase.DRY) : null;
         }
         if (!RecordedPlacement.paired(recorded) || RecordedPlacement.secondary(recorded)) return null;
         var other = RecordedPlacement.other(target, recorded);
@@ -246,7 +268,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
             second = first.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER);
         }
         return new DryWrites(plan, java.util.List.of(new CellWrite(target, server.getBlockState(target), first),
-                new CellWrite(other, server.getBlockState(other), second)), false);
+                new CellWrite(other, server.getBlockState(other), second)), PlacementPhase.DRY);
     }
 
     @Nullable private DryWrites authorizedDryWrites(ServerLevel server, Player actor, RuinAndroid worker, DryOrder order) {
@@ -265,7 +287,8 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
         if (state == null || writes == null || writes.cells().stream().anyMatch(cell -> cell.pos().equals(stand))) return null;
         if (writes.water()) return claim.block() == net.minecraft.world.level.block.Blocks.WATER && claim.count() == 1
                 && validWaterStand(server, actor, plan, target, stand) ? writes : null;
-        return state.getBlock() == claim.block() && stand.getY() == target.getY() && stand.distManhattan(target) == 1 ? writes : null;
+        return state.getBlock() == claim.block() && (stand.getY() == target.getY() && stand.distManhattan(target) == 1
+                || writes.waterBase() && validWaterStand(server, actor, plan, target, stand)) ? writes : null;
     }
 
     public boolean authorizesDryDebit(RuinAndroid worker) {
@@ -298,7 +321,9 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
                     if (!server.setBlock(cell.pos(), cell.next(), flags) || server.getBlockState(cell.pos()) != cell.next()) return;
                 }
                 if (!allowed(actor) || !hasAuthorizedWorker(worker) || !RecordedPlacement.supported(server, pos, writes.cells().getFirst().next())
-                        || !writes.plan().matches(server, pos)
+                        || (writes.waterBase()
+                            ? !supportedWaterBase(server, pos) || !RecordedWater.partial(writes.plan().part(pos), server.getBlockState(pos))
+                            : !writes.plan().matches(server, pos))
                         || writes.water() && !writes.plan().pool(pos).ready(server, writes.plan())) return;
                 tx.commit();
                 placed = true;
@@ -318,7 +343,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
             } else if (claim.count() == 1) withdrawn.remove(id);
             else withdrawn.put(id, new Claim(claim.slot(), claim.block(), claim.count() - 1));
             dryOrders.remove(id);
-            placedDry.add(pos); // One original material/operation for both parts.
+            if (!writes.waterBase()) placedDry.add(pos); // Dry base is an operation but not yet a completed recorded cell.
             setChanged();
             for (var cell : writes.cells()) {
                 server.sendBlockUpdated(cell.pos(), cell.prior(), cell.next(), Block.UPDATE_CLIENTS);

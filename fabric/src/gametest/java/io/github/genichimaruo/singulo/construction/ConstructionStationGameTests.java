@@ -35,6 +35,70 @@ public final class ConstructionStationGameTests implements FabricGameTest, ModIn
     }
 
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 240)
+    public void actualWorkerBuildsDrySlabBeforeWaterloggingRecordedCell(GameTestHelper h) {
+        var level = h.getLevel();
+        var relative = new BlockPos(7, 2, 6);
+        var pos = h.absolutePos(relative);
+        for (var p : BlockPos.betweenClosed(pos.offset(-6, -1, -5), pos.offset(3, -1, 4)))
+            level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+        h.setBlock(relative, stationBlock);
+        ConstructionStationBlockEntity start = h.getBlockEntity(relative);
+        var actor = h.makeMockServerPlayerInLevel();
+        actor.setPos(pos.getX() + 2.5, pos.getY(), pos.getZ() + 1.5);
+        stationBlock.setPlacedBy(level, pos, start.getBlockState(), actor, ItemStack.EMPTY);
+        var card = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("construction_blueprint")));
+        card.set(ConstructionComponents.KIND, "recorded");
+        var source = new BlockPos(1, 0, 1);
+        card.set(ConstructionComponents.RECORD, new RecordedStructure(3, 1, 3, Direction.SOUTH,
+                Map.of(source, Blocks.STONE_SLAB.defaultBlockState().setValue(
+                            net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, true), source.north(), Blocks.STONE.defaultBlockState(),
+                        source.south(), Blocks.STONE.defaultBlockState(), source.east(), Blocks.STONE.defaultBlockState(),
+                        source.west(), Blocks.STONE.defaultBlockState())));
+        h.assertTrue(start.insert(actor, 0, card) == 1 && start.insert(actor, 1, new ItemStack(Items.WATER_BUCKET)) == 1
+                        && start.insert(actor, 2, new ItemStack(Items.STONE_SLAB, 2)) == 2,
+                "Could not insert recorded pool and genuine water bucket");
+        var bladeType = BuiltInRegistries.ENTITY_TYPE.get(SinguloFabric.id("blade_android"));
+        var blade = (io.github.genichimaruo.singulo.android.RuinAndroid) bladeType.create(level);
+        var state = new net.minecraft.nbt.CompoundTag();
+        state.putBoolean("guard", true);
+        state.putUUID("owner", actor.getUUID());
+        state.putInt("charge", 1000);
+        blade.readAdditionalSaveData(state);
+        blade.setPos(pos.getX() - 4.5, pos.getY(), pos.getZ() - 0.5);
+        level.addFreshEntity(blade);
+        var plan = start.preview(actor, 0, ConstructionStationBlockEntity.Mode.BUILD).plan();
+        var target = plan.drawing().entrySet().stream().filter(e -> e.getValue().is(Blocks.STONE_SLAB)).findFirst().orElseThrow().getKey();
+        var gap = target.west();
+        for (var e : plan.drawing().entrySet()) {
+            if (e.getValue().is(Blocks.STONE) && !e.getKey().equals(gap)) level.setBlockAndUpdate(e.getKey(), e.getValue());
+        }
+        level.setBlockAndUpdate(target.below(), Blocks.AIR.defaultBlockState());
+        h.assertTrue(start.selectWorker(actor, blade) && start.startDryJob(actor, blade), "Could not start recorded waterlogged slab");
+        try (var tx = Transaction.openOuter()) { start.power().insert(600, tx); tx.commit(); }
+        h.startSequence().thenIdle(30).thenExecute(() -> {
+                    h.assertTrue(level.isEmptyBlock(target) && start.item(2).getCount() == 2
+                            && start.item(1).is(Items.WATER_BUCKET) && start.power().getAmount() == 600,
+                            "Unsupported base consumed items or energy");
+                    level.setBlockAndUpdate(target.below(), Blocks.STONE.defaultBlockState());
+                }).thenWaitUntil(() -> h.assertTrue(level.getBlockState(target).is(Blocks.STONE_SLAB),
+                        "Actual Android did not place dry slab; cargo=" + blade.constructionCargo() + " pos=" + blade.position()
+                                + " target=" + target + " approach=" + start.workerApproach(blade)))
+                .thenIdle(12).thenExecute(() -> {
+                    h.assertTrue(level.getFluidState(target).isEmpty() && start.dryProgress() == 0 && !start.dryComplete()
+                            && start.item(2).getCount() == 1 && start.item(1).is(Items.WATER_BUCKET) && start.power().getAmount() == 400,
+                            "Dry base completed the order or open wall allowed a water debit");
+                    level.setBlockAndUpdate(gap, Blocks.STONE.defaultBlockState());
+                }).thenWaitUntil(() -> h.assertTrue(start.dryComplete(), "Closed pool did not waterlog and return the bucket"))
+                .thenExecute(() -> {
+                    h.assertTrue(plan.matches(level, target) && level.getFluidState(target).isSource() && start.dryProgress() == 1
+                            && start.item(1).is(Items.BUCKET) && start.item(1).getCount() == 1 && start.item(2).getCount() == 1
+                            && start.power().getAmount() == 200 && !blade.hasConstructionCargo(),
+                            "Two-phase layout did not use one slab, one water bucket and two exact FE charges");
+                    blade.discard();
+                }).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 240)
     public void actualWorkerFillsEnclosedPoolAndReturnsPersistedBucket(GameTestHelper h) {
         var level = h.getLevel();
         var relative = new BlockPos(7, 2, 6);
