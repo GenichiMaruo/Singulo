@@ -160,9 +160,10 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     });
 
     private DataResult<ProcessingMachineRecipe> validateAssembly() {
-        if (stage != 2 || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
+        boolean quantumKey = stage == 3 && EntanglementSynthesizer.matches(result, "quantum_key", 1);
+        if ((stage != 2 && !quantumKey) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
                 || !fluidIngredients.isEmpty() || !fluidResults.isEmpty() || ingredients.stream().anyMatch(part -> part.uses() > 0)) {
-            return DataResult.error(() -> "Only shaped stage-two assembly with consumed items is currently supported");
+            return DataResult.error(() -> "Only original shaped assembly with consumed items is supported");
         }
         if (shape.size() != 5 || shape.stream().anyMatch(row -> row.length() != 5))
             return DataResult.error(() -> "Assembly needs five rows of five characters");

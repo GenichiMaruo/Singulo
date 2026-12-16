@@ -1017,3 +1017,29 @@ deleted set entries. The real template includes the now-tested Guardian
 Core/Echo arena and cache, plus a tier-two sealed container and the original
 Android/dock content. These remaining registry/loot and worldgen dependencies
 must be coherent before trying the exact template or normal Survival route.
+
+### Research Building placement and the original Quantum Key prerequisites
+
+The original `singulo:avoiding` codec, direct nested structure and
+registry-bound neighbor list are ported in the isolated profile. It uses
+the real vanilla random-spread candidate query, original spacing-cell order,
+square radius, frequency restrictions and each neighbor's authentic
+biome/height generation check. A required unbound set fails closed; a
+neighbor wrapper checks its inner structure to avoid recursive exclusion.
+The pinned v0.29.0 structure, structure set, rigid template pool and biome
+tag are preserved byte-for-byte under inert asset paths (all seven authored
+neighbors/radii are checked), not active worldgen definitions. No legal
+placement is claimed for the Research Building itself yet. The placement
+fixture uses actual built-in Trial Chamber and Ancient City registrations
+with the vanilla normal generator/biomes/pinned seed, not a substituted
+Research manifest or generated neighboring ruins.
+
+The exact v0.29.0 stage-three Quantum Key recipe now runs through the original
+precision board: two entangled elements, two cold atoms and one quantum
+fragment card, with no alternative recipe or adjusted slots. The isolated
+server check supplies those genuine items as fixtures, verifies a misplaced
+part does not run or spend FE, and consumes all parts for one original
+Quantum Key at 200 × 2,000 FE. No prototype opens tier two: the original
+container, complete original tier-two loot and its armor/material behavior
+are pending. Normal JAR excludes the stage-three recipe and natural Research
+datapack; renderer and normal Survival acquisition are not proved.

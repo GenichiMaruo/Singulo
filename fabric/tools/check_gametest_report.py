@@ -21,6 +21,8 @@ expected = {
     "originalechoemergesfightsandlosesprojection",
     "guardiancorepersistssealedecholinkwithoutduplicate",
     "guardiancompletionreceiptfixtureneverunsealsreplacement",
+    "originalavoidingcodecfindsrealvanillaoverlapandclearcandidate",
+    "originalquantumkeyusesexactboardandcryogenicparts",
     "actualworkercompletesautomaticrecordeddrylayers",
     "constructionstationpreservesownershipstockandparkedorigin",
     "constructionplanusesoriginalrotationtowermaterialsandpermission",

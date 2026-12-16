@@ -36,18 +36,21 @@ with zipfile.ZipFile(path) as jar:
     for target in mod["entrypoints"]["main"]:
         require(not any(token in jar.read(target.replace(".", "/") + ".class")
                         for token in (b"RuinAndroidRegistration", b"OwnedAndroidStationMenus", b"OwnedAndroidStationBlock", b"ShieldPermitItem",
-                                      b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock", b"EchoEncounter", b"GuardianCoreBlock")),
+                                      b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock", b"EchoEncounter", b"GuardianCoreBlock", b"AvoidingStructure")),
                 "Experimental ruin Android or construction scanner types must not be enabled in production")
     require(not names.intersection({"data/singulo/loot_table/entities/echo_sentinel.json",
                                     "data/singulo/loot_table/ruins/research_building.json",
-                                    "data/singulo/worldgen/structure/research_building.json"}),
+                                    "data/singulo/worldgen/structure/research_building.json",
+                                    "data/singulo/worldgen/structure_set/research_building.json",
+                                    "data/singulo/worldgen/template_pool/ruins/research_building.json",
+                                    "data/singulo/tags/worldgen/biome/has_structure/research_building.json"}),
             "Isolated Echo encounter rewards or incomplete research worldgen escaped their profile")
     recipes = {name for name in names if name.startswith("data/singulo/recipe/") and name.endswith(".json")}
     require(not recipes.intersection({f"data/singulo/recipe/{name}.json" for name in (
         "archive_terminal/data_card_quantum_fragment", "cryogenic_cooling_tower/superconducting_wire",
         "entanglement_synthesizer/entangled_element", "time_crystal_incubator/time_crystal_catalyst",
         "laser_cooler/cold_atoms", "laser_cooler/bose_condensate_catalyst",
-        "compressor/helium", "cryogenic_cooling_tower/liquid_helium",
+        "compressor/helium", "cryogenic_cooling_tower/liquid_helium", "precision_assembler/quantum_key",
     )}), "Isolated late-machine recipes escaped their registry profile")
     require(not names.intersection({"data/singulo/tags/item/muon_catalysts.json", "data/singulo/tags/item/helium_bearing_stone.json"}),
             "Isolated muon or helium tag escaped its registry profile")
@@ -64,6 +67,19 @@ with zipfile.ZipFile(path) as jar:
     require({f"data/singulo/recipe/precision_assembler/{name}.json" for name in ANDROID_PARTS} <= recipes,
             "Missing original Android or cargo-drone part recipes")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
+    for label, original in (
+        ("structure", "worldgen/structure"), ("structure_set", "worldgen/structure_set"),
+        ("template_pool", "worldgen/template_pool/ruins"), ("biomes", "tags/worldgen/biome/has_structure"),
+    ):
+        inert = f"assets/singulo/port_prerequisites/research_{label}.json"
+        source = upstream / "data/singulo" / original / "research_building.json"
+        require(jar.read(inert) == source.read_bytes(), f"Original Research manifest changed: {label}")
+    avoidance = json.loads(jar.read("assets/singulo/port_prerequisites/research_structure.json"))["avoid"]
+    require([(entry["set"], entry["chunk_count"]) for entry in avoidance] == [
+        ("minecraft:ancient_cities", 12), ("minecraft:trial_chambers", 12),
+        ("singulo:sunken_reactor", 10), ("singulo:final_lab", 10), ("singulo:hangar", 10),
+        ("singulo:android_lab", 10), ("singulo:culture_facility", 10),
+    ], "Original Research avoidance list was edited or shortened")
     for name in sorted(recipes | {*(f"data/singulo/loot_table/blocks/{name}.json" for name in ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")), *(f"data/singulo/{folder}/meteor_crater.json" for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure")),"data/c/tags/item/plates/steel.json", "data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json", "data/singulo/loot_table/ruins/observation_post.json"}):
         original = upstream / name
         require(original.is_file() and jar.read(name) == original.read_bytes(), f"Upstream data changed: {name}")
@@ -184,7 +200,7 @@ with zipfile.ZipFile(path) as jar:
         "block.singulo.compressed_block_1", "item.singulo.mass_pellet",
         "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen", "fluid_type.singulo.liquid_nitrogen",
         "block.singulo.echo_projector", "block.singulo.guardian_core", "entity.singulo.echo_sentinel", "gui.singulo.boss.party",
-        "item.singulo.sentinel_core", "subtitles.singulo.echo_sentinel.emerge",
+                "item.singulo.sentinel_core", "item.singulo.quantum_key", "subtitles.singulo.echo_sentinel.emerge",
         "block.singulo.entanglement_synthesizer", "block.singulo.laser_cooler", "fluid_type.singulo.liquid_helium", "fluid_type.singulo.helium", "stage.singulo.3",
         *(f"item.singulo.{name}" for name in ("cold_atoms", "cold_atom_trap", "degraded_cold_atom_trap", "muon_catalyst",
                                         "spent_muon_catalyst", "bose_condensate_catalyst", "spent_bose_condensate_catalyst")),

@@ -66,7 +66,7 @@ def model_refs(obj):
             model_refs(child)
 
 
-isolated_quantum_items = ("quantum_data_fragment", "data_card_quantum_fragment", "superconducting_wire", "entangled_element",
+isolated_quantum_items = ("quantum_data_fragment", "data_card_quantum_fragment", "superconducting_wire", "entangled_element", "quantum_key",
                           "cold_atoms", "cold_atom_trap", "degraded_cold_atom_trap", "muon_catalyst", "spent_muon_catalyst",
                           "bose_condensate_catalyst", "spent_bose_condensate_catalyst")
 isolated_quantum_machines = ("entanglement_synthesizer", "laser_cooler")
@@ -137,6 +137,18 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
                      if key in names or key.startswith(("entity.singulo.echo_sentinel", "subtitles.singulo.echo_projector.", "subtitles.singulo.echo_sentinel.", "gui.singulo.guardian.",
                                                 "item.singulo.shield_permit.", "gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",
                                                 "gui.singulo.sides.mode.", "message.singulo.fuel_cell.", "item.singulo.fluid_canister.", "tooltip.singulo.fluid_canister.", "direction.singulo.", "record.singulo.", "compass.singulo.meteor.", "message.singulo.sealed.", "subtitles.singulo.sealed_container."))})
+
+# Keep the four exact authored Research manifests inert, with all original references.
+# None of their worldgen entries can load until all actual neighborhoods and palette types are ported.
+for label, original in (
+    ("structure", data / "worldgen/structure/research_building.json"),
+    ("structure_set", data / "worldgen/structure_set/research_building.json"),
+    ("template_pool", data / "worldgen/template_pool/ruins/research_building.json"),
+    ("biomes", data / "tags/worldgen/biome/has_structure/research_building.json"),
+):
+    inert = target / assets / "port_prerequisites" / f"research_{label}.json"
+    inert.parent.mkdir(parents=True, exist_ok=True)
+    inert.write_bytes((source / original).read_bytes())
 
 # Fabric API supplies the common vanilla tags. Copy Singulo tags byte-for-byte
 # now that every alternative in the carbon tag exists on this build.

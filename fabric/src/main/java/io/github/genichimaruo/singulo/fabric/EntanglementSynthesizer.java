@@ -39,6 +39,7 @@ final class EntanglementSynthesizer {
         fragment = material("quantum_data_fragment", 2);
         material("data_card_quantum_fragment", 3);
         material("superconducting_wire", 2);
+        material("quantum_key", 3);
         EnergyStorage.SIDED.registerForBlockEntity((machine, side) -> machine.energy(), TYPE);
         FluidStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : machine.fluidPort(), TYPE);
         ItemStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : InventoryStorage.of(machine.inventory(), side), TYPE);
