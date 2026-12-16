@@ -412,7 +412,8 @@ final class AndroidMiningGoal extends Goal {
         // 段を降りている間は経路を探せない。
         if ((android.onGround() || android.isInWater()) && pathRetry.allow(feet, android.level().getGameTime(), nav.isDone() ? 10 : 40)) {
             pathFrom = android.position();
-            nav.moveTo(goal.x, goal.y, goal.z, 1.0);
+            // The legacy coordinate overload stops one block short; narrow scaffolds need the exact node.
+            nav.moveTo(nav.createPath(goal.x, goal.y, goal.z, 0), 1.0);
         }
         return false;
     }
