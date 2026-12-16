@@ -226,9 +226,9 @@ public final class RelocationWrenchItem extends SinguloItem {
         if (!player.getInventory().add(stack) && !stack.isEmpty()) player.drop(stack, false);
     }
 
-    /** 撤去モードで外せるブロック: 電線と液体パイプ（どちらも中身を溜めないので、壊しても何も失わない）。 */
+    /** 撤去モードで外せる電線・液体パイプ・人工空パネル接続ケーブル・映像ケーブル。 */
     static boolean isConduit(Block block) {
-        return block instanceof io.github.genichimaruo.singulo.cable.CableBlock || block instanceof io.github.genichimaruo.singulo.pipe.FluidPipeBlock;
+        return io.github.genichimaruo.singulo.cable.ConduitCover.isConduit(block);
     }
 
     /** The cables of the same kind joined to start (breadth first, so the nearest go first when capped). */

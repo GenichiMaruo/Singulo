@@ -1,6 +1,5 @@
 package io.github.genichimaruo.singulo.cable;
 
-import io.github.genichimaruo.singulo.pipe.FluidPipeBlock;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import java.util.ArrayList;
 import java.util.List;
@@ -81,7 +80,7 @@ public final class ConduitCover {
     private ConduitCover() {}
 
     public static boolean isConduit(Block block) {
-        return block instanceof CableBlock || block instanceof FluidPipeBlock;
+        return block instanceof CoveredConduitBlock;
     }
 
     /** 保存された中身に独自のブロックエンティティが要る場合、配管の位置でその処理は呼べない。取り外しには元の状態を使う。 */
