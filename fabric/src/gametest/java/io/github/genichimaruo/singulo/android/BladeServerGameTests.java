@@ -17,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 public final class BladeServerGameTests implements FabricGameTest, ModInitializer {
     private static EntityType<BladeAndroid> fixture;
     private static EntityType<SaberAndroid> saberFixture;
+    private static EntityType<WhipAndroid> whipFixture;
     private static net.minecraft.world.level.block.entity.BlockEntityType<FixtureFabricator> fabricatorType;
     private static AndroidFabricatorBlock fabricatorBlock;
 
@@ -43,6 +44,12 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
                         .sized(RuinAndroidKind.WIDTH, RuinAndroidKind.HEIGHT)
                         .eyeHeight(RuinAndroidKind.EYE_HEIGHT).clientTrackingRange(RuinAndroidKind.TRACKING_RANGE).build(null));
         FabricDefaultAttributeRegistry.register(saberFixture, RuinAndroid.createAttributes());
+        whipFixture = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+                ResourceLocation.fromNamespaceAndPath("singulo-fabric-test", "actual_whip_fixture"),
+                EntityType.Builder.of(WhipAndroid::new, MobCategory.MONSTER)
+                        .sized(RuinAndroidKind.WIDTH, RuinAndroidKind.HEIGHT)
+                        .eyeHeight(RuinAndroidKind.EYE_HEIGHT).clientTrackingRange(RuinAndroidKind.TRACKING_RANGE).build(null));
+        FabricDefaultAttributeRegistry.register(whipFixture, RuinAndroid.createAttributes());
         var fabricatorId = ResourceLocation.fromNamespaceAndPath("singulo-fabric-test", "actual_fabricator_fixture");
         fabricatorBlock = Registry.register(BuiltInRegistries.BLOCK, fabricatorId,
                 new AndroidFabricatorBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
@@ -235,6 +242,38 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
         h.assertTrue(wave.isRemoved() && wave.distanceTo(saber) < 5 && target.getHealth() == before - AndroidCrescent.DAMAGE,
                 "Crescent did not strike exactly once then stop at the wall: " + target.getHealth() + ", " + wave.distanceTo(saber));
         saber.discard();
+        target.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void whipBindsPullsAndReleasesAtOriginalTiming(GameTestHelper h) {
+        var level = h.getLevel();
+        for (int x = 0; x <= 8; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+        var whip = whipFixture.create(level);
+        whip.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 2))));
+        var target = EntityType.PIG.create(level);
+        target.setNoAi(true);
+        target.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(6, 2, 2))));
+        h.assertTrue(level.addFreshEntity(whip) && level.addFreshEntity(target), "Could not place actual test-only Whip and target");
+        whip.setTarget(target);
+        float initialHealth = target.getHealth();
+        h.assertTrue(whip.spend(WhipAndroid.COST_BIND), "Bind did not have its original charge budget");
+        whip.setState(WhipAndroid.STATE_BIND);
+        h.assertTrue(whip.bindAim() == target && whip.linked() == null, "Wind-up did not retain the aim without linking");
+        for (int i = 0; i < WhipAndroid.BIND_THROW; i++) level.tickNonPassenger(whip);
+        h.assertTrue(whip.linked() == null && target.getHealth() == initialHealth, "Bind struck before its original delay");
+        level.tickNonPassenger(whip);
+        h.assertTrue(whip.linked() == target && target.getHealth() == initialHealth - WhipAndroid.BIND_DAMAGE
+                        && target.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)
+                        && whip.charge() == RuinAndroid.CHARGE_MAX - WhipAndroid.COST_BIND, "Bind did not hit, slow and link");
+        level.tickNonPassenger(whip);
+        h.assertTrue(target.getDeltaMovement().dot(whip.position().subtract(target.position()).normalize()) > 0.38,
+                "Bind did not pull the target towards Whip");
+        for (int i = WhipAndroid.BIND_THROW + 2; i <= WhipAndroid.BIND; i++) level.tickNonPassenger(whip);
+        h.assertTrue(whip.state() == RuinAndroid.STATE_IDLE && whip.linked() == null && whip.bindAim() == null,
+                "Bind did not clear both link and aim at the original release time");
+        whip.discard();
         target.discard();
         h.succeed();
     }

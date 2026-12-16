@@ -10,6 +10,7 @@ expected = {
     "bladerisestoopenwaterandrecharges",
     "fabricatorprintsandremembersactualbladeacrossunload",
     "saberguardsandcrescenthitsoncebeforewall",
+    "whipbindspullsandreleasesatoriginaltiming",
     "bladesinksandrechargesundersolidceiling",
     "bladepillarwarnshitsonceandsparesfacilityguards",
     "androidoriginalprintandhomesurvivesavedstate",

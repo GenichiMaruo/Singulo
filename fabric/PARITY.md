@@ -420,3 +420,11 @@ distribution, with the existing emissive fallback instead of the unported
 global depth pass. The actual Saber class is used in a dedicated server test,
 not registered as a production entity; its model, accessories, design memory
 and in-world render are still pending.
+
+### Whip server combat
+
+The original Whip movement and combat state machine is implemented with its
+lash, bind/slow/pull, projected slam, close crack and original energy costs.
+Entity aim and link synchronize and clear on release. The actual class is
+registered only in the test mod; the body geometry, visible whip and slam
+effects, design memory and production registry remain gated.
