@@ -859,3 +859,25 @@ renderer, generalized item placement/entity/attack hooks, explosions,
 mob/spawn/repel effects and raid integration are not enabled. This is
 not a universal Fabric claims API. Nothing registers the tower on the
 normal artifact path yet.
+
+### Isolated Time Crystal Incubator
+The original stage-four `time_crystal_incubator` is available to the
+isolated server profile with original input 0–4, output 5 and catalyst
+supply 6 positions, FE storage and sibling slots reserved. Its untouched
+original time-crystal catalyst recipe (9,600 ticks, 30,000 FE/t before
+purity variation) uses the actual charged seed, echo shard, entangled
+elements, phase-sync plate and minimum-tier Bose catalyst. The loaded
+catalyst and same-kind reserve use actual remaining charges, never a
+substitute stack. Growth pauses at zero FE; ticks below the original
+80% threshold shorten output lifetime by their proportion. Completion
+pays the seed and catalyst once, returns an exhausted seed in its input
+and queues the exhausted catalyst casing for the original output.
+The machine persists paid progress, impure ticks, loaded catalyst, FE
+and output returns, without simulating unloaded time. The catalyst item
+implementation is shared with the isolated Shield Tower.
+
+Only this original growth recipe is in the isolated pack. Other original
+incubator transformations, seed restoration/acquisition, the Bose
+production line, advanced magazine merge/exchange, capacity/clock
+upgrades, client visuals, UI and normal Survival registration remain
+gated. The distribution artifact must not contain the isolated recipe.

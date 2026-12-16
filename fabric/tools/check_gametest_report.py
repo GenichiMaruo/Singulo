@@ -14,6 +14,7 @@ expected = {
     "originalscaffoldcarriesrealworkerandrecoversonlyitsanchor",
     "stationmenuauthorizespauseresumecancelwithoutrefund",
     "shieldtowerpowerprotectsexactareauntilexpiryorcrownbreak",
+    "originalincubatorgrowspureadjustedcatalystandreturnsspentshell",
     "actualworkercompletesautomaticrecordeddrylayers",
     "constructionstationpreservesownershipstockandparkedorigin",
     "constructionplanusesoriginalrotationtowermaterialsandpermission",

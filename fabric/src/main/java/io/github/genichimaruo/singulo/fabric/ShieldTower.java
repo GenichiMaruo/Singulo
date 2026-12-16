@@ -1,8 +1,6 @@
 package io.github.genichimaruo.singulo.fabric;
 
 import io.github.genichimaruo.singulo.item.ShieldPermitItem;
-import io.github.genichimaruo.singulo.item.SinguloItem;
-import io.github.genichimaruo.singulo.item.UsesData;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
@@ -84,7 +82,7 @@ public final class ShieldTower extends BaseEntityBlock {
 
     @Override protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack item, BlockState state, Level level, BlockPos pos,
             Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
-        if (!(item.getItem() instanceof TowerCatalyst || item.getItem() instanceof ShieldPermitItem))
+        if (!(item.getItem() instanceof PortCatalystItem || item.getItem() instanceof ShieldPermitItem))
             return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (level.isClientSide) return net.minecraft.world.ItemInteractionResult.SUCCESS;
         return level.getBlockEntity(pos) instanceof Controller tower && tower.install(player, item)
@@ -106,8 +104,8 @@ public final class ShieldTower extends BaseEntityBlock {
         core.type = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, SinguloFabric.id("shield_tower_core"),
                 FabricBlockEntityTypeBuilder.create((pos, state) -> new Controller(core, pos, state), core).build());
         core.permitItem = ShieldPermitItem.registerIsolated();
-        TowerCatalyst.register("time_crystal_catalyst", 4, 54_000);
-        TowerCatalyst.register("singularity_core", 5, 72_000);
+        PortCatalystItem.registerIsolated("time_crystal_catalyst", 4, 54_000);
+        PortCatalystItem.registerIsolated("singularity_core", 5, 72_000);
         EnergyStorage.SIDED.registerForBlockEntity((be, side) -> be.power(), core.type);
 
         // Genuine Fabric player callbacks; they do not replace vanilla permission or other listeners.
@@ -222,7 +220,7 @@ public final class ShieldTower extends BaseEntityBlock {
         public boolean install(Player player, ItemStack from) {
             if (!allowed(player) || from.isEmpty()) return false;
             if (permit.isEmpty() && from.getItem() == block.permitItem) permit = from.split(1);
-            else if (catalyst.isEmpty() && from.getItem() instanceof TowerCatalyst c && c.data(from).remaining() > 0)
+            else if (catalyst.isEmpty() && from.getItem() instanceof PortCatalystItem c && c.data(from).remaining() > 0)
                 catalyst = from.split(1);
             else return false;
             setChanged();
@@ -247,7 +245,7 @@ public final class ShieldTower extends BaseEntityBlock {
             }
             lastUsage = 0;
             int nextProtection = 0;
-            if (enabled && axis != null && catalyst.getItem() instanceof TowerCatalyst c) {
+            if (enabled && axis != null && catalyst.getItem() instanceof PortCatalystItem c) {
                 var data = c.data(catalyst);
                 int remaining = data.remaining();
                 if (remaining > 0 && input.getAmount() > 0) {
@@ -265,10 +263,7 @@ public final class ShieldTower extends BaseEntityBlock {
                         if (whole >= remaining) {
                             spent = new ItemStack(c.spent);
                             catalyst = ItemStack.EMPTY;
-                        } else if (whole > 0) {
-                            catalyst.set(SinguloFabric.USES, new UsesData(data.used() + whole, data.max(), data.repairs()));
-                            catalyst.set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 1);
-                        }
+                        } else if (whole > 0) catalyst = c.spend(catalyst, whole);
                         if (!catalyst.isEmpty()) nextProtection = c.stage;
                         setChanged();
                     }
@@ -325,7 +320,7 @@ public final class ShieldTower extends BaseEntityBlock {
             if (level instanceof ServerLevel world) stop(world);
             axis = crown = null;
             catalyst = readSlot(tag.getCompound("catalyst"), registries);
-            if (!(catalyst.getItem() instanceof TowerCatalyst)) catalyst = ItemStack.EMPTY;
+            if (!(catalyst.getItem() instanceof PortCatalystItem)) catalyst = ItemStack.EMPTY;
             permit = readSlot(tag.getCompound("permit"), registries);
             if (permit.getItem() != block.permitItem) permit = ItemStack.EMPTY;
             spent = readSlot(tag.getCompound("spent"), registries);
@@ -360,24 +355,4 @@ public final class ShieldTower extends BaseEntityBlock {
         }
     }
 
-    private static final class TowerCatalyst extends SinguloItem {
-        private final Item spent;
-        private final int stage, lifetime;
-        private TowerCatalyst(int stage, int lifetime, Item spent) {
-            super(new Item.Properties().stacksTo(16), stage, false);
-            this.stage = stage;
-            this.lifetime = lifetime;
-            this.spent = spent;
-        }
-        static void register(String id, int stage, int lifetime) {
-            var spent = Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("spent_" + id),
-                    new SinguloItem(new Item.Properties(), stage, false));
-            Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id(id), new TowerCatalyst(stage, lifetime, spent));
-        }
-        UsesData data(ItemStack item) {
-            var raw = item.get(SinguloFabric.USES);
-            return raw == null ? new UsesData(0, lifetime, 0) : new UsesData(Math.clamp(raw.used(), 0, Math.max(0, raw.max())),
-                    Math.max(0, raw.max()), Math.max(0, raw.repairs()));
-        }
-    }
 }

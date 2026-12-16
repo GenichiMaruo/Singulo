@@ -45,6 +45,16 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
             PortRecipeNumbers.STACK.optionalFieldOf("byproduct", ItemStack.EMPTY).forGetter(ProcessingMachineRecipe::byproduct)
     ).apply(i, ProcessingMachineRecipe::new)), Set.of("type", "station", "stage", "time", "energy", "ingredients", "result", "priority",
             "fluid_ingredients", "mass", "fluid_results", "restore", "shape", "byproduct")).validate(recipe -> {
+        if (recipe.station.equals("time_crystal_incubator")) {
+            return recipe.stage == 4 && recipe.ingredients.size() == 5 && recipe.ingredients.stream().filter(part -> part.tier() == 3 && part.uses() > 0).count() == 1
+                    && recipe.ingredients.stream().filter(part -> part.tier() == 0 && part.uses() > 0).count() == 1
+                    && recipe.result.getItem() instanceof PortCatalystItem catalyst && catalyst.stage == 4 && recipe.result.getCount() == 1
+                    && recipe.fluidIngredients.isEmpty() && recipe.fluidResults.isEmpty() && recipe.mass.isEmpty()
+                    && recipe.restore.isEmpty() && recipe.shape.isEmpty() && recipe.byproduct.isEmpty()
+                    ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported isolated Time Crystal Incubator recipe");
+        }
+        if (recipe.ingredients.stream().anyMatch(part -> part.tier() != 0))
+            return DataResult.error(() -> "Tiered catalyst input is only implemented on the Fabric Time Crystal Incubator");
         if (recipe.station.equals("catalytic_reactor")) {
             return recipe.stage == 2 && !recipe.result.isEmpty() && recipe.onlyFluid("minecraft:water")
                     && !recipe.ingredients.isEmpty() && recipe.ingredients.stream().noneMatch(part -> part.uses() > 0)
@@ -179,14 +189,16 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     private static final StreamCodec<RegistryFriendlyByteBuf, ProcessingMachineRecipe> STREAM =
             ByteBufCodecs.fromCodecWithRegistries(CODEC.codec());
 
-    record Part(Ingredient ingredient, int count, int uses) {
+    record Part(Ingredient ingredient, int count, int uses, int tier) {
+        Part(Ingredient ingredient, int count, int uses) { this(ingredient, count, uses, 0); }
         private static final MapCodec<Part> CODEC = onlyFields(RecordCodecBuilder.<Part>mapCodec(i -> i.group(
                 Ingredient.CODEC_NONEMPTY.fieldOf("ingredient").forGetter(Part::ingredient),
                 PortRecipeNumbers.POSITIVE.optionalFieldOf("count", 1).forGetter(Part::count),
-                PortRecipeNumbers.NONNEGATIVE.optionalFieldOf("uses", 0).forGetter(Part::uses)
-        ).apply(i, Part::new)), Set.of("ingredient", "count", "uses")).validate(part ->
-                part.uses == 0 || part.count == 1 ? DataResult.success(part)
-                        : DataResult.error(() -> "A use-count ingredient needs exactly one item"));
+                PortRecipeNumbers.NONNEGATIVE.optionalFieldOf("uses", 0).forGetter(Part::uses),
+                Codec.intRange(0, 5).optionalFieldOf("tier", 0).forGetter(Part::tier)
+        ).apply(i, Part::new)), Set.of("ingredient", "count", "uses", "tier")).validate(part ->
+                part.uses == 0 && part.tier == 0 || part.uses > 0 && part.count == 1 ? DataResult.success(part)
+                        : DataResult.error(() -> "Invalid charged or tiered input"));
     }
 
     record Input(List<ItemStack> items, long fluidAmount, double mass) implements RecipeInput {
@@ -219,6 +231,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     record Plan(int[] consumed, int[] uses) {}
 
     Plan plan(Input input) {
+        if (station.equals("time_crystal_incubator")) return TimeCrystalIncubator.plan(this, input);
         if (!shape.isEmpty()) return assemblyPlan(input);
         if (input.fluidAmount() < fluidRequired() || mass.isPresent() && input.mass() + Math.min(1e-6, mass.get().amount() / 1e6) < mass.get().amount()) return null;
         int[] consumed = new int[input.size()];
