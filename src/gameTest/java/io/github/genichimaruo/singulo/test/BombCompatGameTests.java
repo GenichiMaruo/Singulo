@@ -9,16 +9,16 @@ import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
+import io.github.genichimaruo.singulo.test.harness.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.level.entity.EntityInLevelCallback;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
+import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 
 @GameTestHolder(Singulo.MODID)
 @PrefixGameTestTemplate(false)
@@ -30,7 +30,7 @@ public final class BombCompatGameTests {
         private final boolean barrier;
 
         FixedMob(GameTestHelper helper, int x, int y, int z, boolean barrier) {
-            super(helper.getLevel());
+            super(net.minecraft.world.entity.EntityType.ZOMBIE, helper.getLevel());
             this.barrier = barrier;
             setNoAi(true);
             setNoGravity(true);
@@ -40,7 +40,7 @@ public final class BombCompatGameTests {
         @Override public boolean isPickable() { return !barrier; }
         @Override public Vec3 getDeltaMovement() { return Vec3.ZERO; }
         @Override public float getHealth() { return barrier ? Float.POSITIVE_INFINITY : 20; }
-        @Override public boolean hurt(DamageSource source, float amount) { return false; }
+        @Override public boolean hurtServer(net.minecraft.server.level.ServerLevel level, DamageSource source, float amount) { return false; }
         @Override public void die(DamageSource source) {}
         @Override public void remove(RemovalReason reason) { if (!reason.shouldDestroy()) super.remove(reason); }
     }

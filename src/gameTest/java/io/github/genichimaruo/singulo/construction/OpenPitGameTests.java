@@ -18,7 +18,7 @@ import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.gametest.framework.GameTest;
+import io.github.genichimaruo.singulo.test.harness.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -27,7 +27,7 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.ForcedChunksSavedData;
+import net.minecraft.world.level.TicketStorage;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -42,9 +42,9 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
+import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 
 /** アンドロイドが実際に足場を歩き、または飛んで掘る。天井のバリアを地形と数えないよう、空を開けておく。地面は y=0〜5 の石、採掘場は x=4〜11・z=4〜11。 */
 @GameTestHolder("singulo")
@@ -218,7 +218,7 @@ public final class OpenPitGameTests {
         h.setBlock(rim.south(2), Blocks.SEAGRASS);
         h.setBlock(rim.south(3), Blocks.OAK_STAIRS.defaultBlockState().setValue(wet, true));
         var guarded = List.of(h.absolutePos(source), h.absolutePos(rim));
-        Consumer<BlockEvent.BreakEvent> protect = event -> {
+        Consumer<BreakBlockEvent> protect = event -> {
             if (event.getLevel() == h.getLevel() && guarded.contains(event.getPos())) event.setCanceled(true);
         };
         NeoForge.EVENT_BUS.addListener(protect);
@@ -282,7 +282,7 @@ public final class OpenPitGameTests {
         h.setBlock(ramp.above(), Blocks.AIR);
         h.assertTrue(h.getBlockState(ramp.east()).getValue(RailBlock.SHAPE) == RailShape.ASCENDING_WEST, "Expected a rail sloping up into the pit");
         var guarded = List.of(h.absolutePos(support.east()), h.absolutePos(ramp.east()));
-        Consumer<BlockEvent.BreakEvent> protect = event -> {
+        Consumer<BreakBlockEvent> protect = event -> {
             if (event.getLevel() == h.getLevel() && guarded.contains(event.getPos())) event.setCanceled(true);
         };
         NeoForge.EVENT_BUS.addListener(protect);
@@ -416,6 +416,21 @@ public final class OpenPitGameTests {
         evacuates(h, site(h, 2, 5, 0, Kind.ANTIGRAVITY));
     }
 
+    private static it.unimi.dsi.fastutil.longs.LongSet savedPitTickets(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
+        var storage = level.getDataStorage().get(TicketStorage.TYPE);
+        if (storage == null) return it.unimi.dsi.fastutil.longs.LongSets.emptySet();
+        var ops = level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        var encoded = TicketStorage.TYPE.codecFactory().create(level).encodeStart(ops, storage).getOrThrow();
+        var owned = ((CompoundTag) encoded).read("neo_ticket_data",
+                net.neoforged.neoforge.common.world.chunk.ForcedChunkManager.OwnedChunks.CODEC.listOf()).orElseGet(java.util.List::of);
+        for (var entry : owned) {
+            if (!entry.controller().equals(OpenPitStationBlockEntity.TICKETS.id())) continue;
+            var tickets = entry.blockChunks().get(pos);
+            if (tickets != null) return tickets.normal();
+        }
+        return it.unimi.dsi.fastutil.longs.LongSets.emptySet();
+    }
+
     private static void evacuates(GameTestHelper h, Site site) {
         var be = site.be;
         var level = h.getLevel();
@@ -424,8 +439,8 @@ public final class OpenPitGameTests {
         h.startSequence().thenWaitUntil(() -> h.assertTrue(be.lift() == 1 && be.mined() > 260
                         && site.crew.stream().anyMatch(a -> a.getY() < be.plan().gate.getY() - 2), site.state()))
                 .thenExecute(() -> {
-                    var forced = level.getDataStorage().get(ForcedChunksSavedData.factory(), "chunks");
-                    h.assertTrue(be.holding() && forced != null && forced.getBlockForcedChunks().getTickingChunks().values().stream().anyMatch(chunks::equals),
+
+                    h.assertTrue(be.holding() && savedPitTickets(level, be.getBlockPos()).equals(chunks),
                             "Work chunks are not force-loaded");
                     h.assertTrue(be.cancel() && be.holding() && !be.running(), "Released chunks while guards were still in the pit");
                     h.assertTrue(be.configure(new Settings(12, 8, 5, 0, 0)), "Could not change the shape after canceling");
@@ -433,8 +448,8 @@ public final class OpenPitGameTests {
                 .thenWaitUntil(() -> h.assertTrue(site.released(), site.state()))
                 .thenExecute(() -> {
                     noScaffolds(h, site);
-                    var forced = level.getDataStorage().get(ForcedChunksSavedData.factory(), "chunks");
-                    h.assertTrue(forced == null || forced.getBlockForcedChunks().getTickingChunks().values().stream().noneMatch(chunks::equals),
+
+                    h.assertTrue(savedPitTickets(level, be.getBlockPos()).isEmpty(),
                             "Chunks stayed loaded after the guards left");
                     h.assertTrue(be.configure(new Settings(8, 8, 5, 0, 0)) && be.start(), "Could not restart");
                 })
@@ -503,14 +518,14 @@ public final class OpenPitGameTests {
             h.assertFalse(OpenPitStationBlockEntity.restoreTickets(level, pos, chunks), "Reinstated tickets with chunk loading disabled");
             option.set(true);
             be.tick(level);
-            var forced = level.getDataStorage().get(ForcedChunksSavedData.factory(), "chunks");
-            h.assertTrue(forced != null && forced.getBlockForcedChunks().getTickingChunks().values().stream().anyMatch(chunks::equals),
+
+            h.assertTrue(savedPitTickets(level, be.getBlockPos()).equals(chunks),
                     "Missing tickets before reload");
             var registry = level.registryAccess();
             io.github.genichimaruo.singulo.test.harness.TestNbt.load(be, be.saveWithoutMetadata(registry), registry);
             h.assertTrue(OpenPitStationBlockEntity.restoreTickets(level, pos, chunks) && be.cancel(), "Could not cancel on reload");
             be.tick(level);
-            h.assertTrue(forced.getBlockForcedChunks().getTickingChunks().values().stream().noneMatch(chunks::equals),
+            h.assertTrue(savedPitTickets(level, be.getBlockPos()).isEmpty(),
                     "Kept tickets after cancellation before the first tick");
         } finally {
             option.set(before);
@@ -1003,7 +1018,7 @@ public final class OpenPitGameTests {
         }
         leaveMass(h, be, 9.5);
         var picked = be.collectComponents().get(DataComponents.BLOCK_ENTITY_DATA);
-        h.assertTrue(picked != null && picked.copyTag().getDouble("pellet_mass") == 9.5, "The block item lost its mass");
+        h.assertTrue(picked != null && picked.copyTagWithoutId().getDoubleOr("pellet_mass", 0d) == 9.5, "The block item lost its mass");
         h.succeed();
     }
 

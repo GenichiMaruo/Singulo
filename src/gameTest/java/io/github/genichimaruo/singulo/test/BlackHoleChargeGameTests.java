@@ -18,7 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
+import io.github.genichimaruo.singulo.test.harness.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Clearable;
@@ -41,8 +41,8 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
+import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 
 /** 設置型ブラックホール爆弾: 威力、秒読み、中身の持ち運び、消去、ボスの打ち返し。 */
 @GameTestHolder(Singulo.MODID)
@@ -244,9 +244,9 @@ public final class BlackHoleChargeGameTests {
         var be = guarded(helper, at, 10, owner);
         be.arm();
         BlockState state = be.getBlockState();
-        helper.assertTrue(state.onDestroyedByPlayer(level, pos, owner, true, Fluids.EMPTY.defaultFluidState()), "持ち主が壊せない");
+        helper.assertTrue(state.onDestroyedByPlayer(level, pos, owner, ItemStack.EMPTY, true, Fluids.EMPTY.defaultFluidState()), "持ち主が壊せない");
         var drops = Block.getDrops(state, level, pos, be, owner, ItemStack.EMPTY);
-        helper.assertTrue(drops.size() == 1 && drops.getFirst().get(DataComponents.BLOCK_ENTITY_DATA).copyTag().getBoolean("guarded"), "設定がアイテムに残らない");
+        helper.assertTrue(drops.size() == 1 && drops.getFirst().get(DataComponents.BLOCK_ENTITY_DATA).copyTagWithoutId().getBooleanOr("guarded", false), "設定がアイテムに残らない");
 
         guarded(helper, at, 10, owner);
         Clearable.tryClear(level.getBlockEntity(pos));
@@ -264,7 +264,7 @@ public final class BlackHoleChargeGameTests {
         BlockPos broken = helper.absolutePos(AT), taken = broken.east(3);
         var be = guarded(helper, AT, 0, owner);
         guarded(helper, AT.east(3), 0, owner);
-        helper.assertFalse(be.getBlockState().onDestroyedByPlayer(level, broken, other, true, Fluids.EMPTY.defaultFluidState()), "ほかの人が壊すとアイテムになる");
+        helper.assertFalse(be.getBlockState().onDestroyedByPlayer(level, broken, other, ItemStack.EMPTY, true, Fluids.EMPTY.defaultFluidState()), "ほかの人が壊すとアイテムになる");
         level.destroyBlock(taken, true);
         for (BlockPos pos : List.of(broken, taken)) {
             helper.assertTrue(level.getBlockState(pos).isAir(), "ブロックが残った");

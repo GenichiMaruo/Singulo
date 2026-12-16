@@ -4,11 +4,11 @@ import io.github.genichimaruo.singulo.construction.OpenPitPlan.Settings;
 import java.util.HashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
+import io.github.genichimaruo.singulo.test.harness.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.ChunkPos;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
+import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 
 /** 露天採掘場の形。ワールドには触れない。 */
 @GameTestHolder("singulo")
@@ -82,7 +82,7 @@ public final class OpenPitPlanGameTests {
             for (int x = ring.x0(); x <= ring.x1(); x++) for (int z = ring.z0(); z <= ring.z1(); z++) {
                 h.assertTrue(chunks.contains(ChunkPos.pack(x >> 4, z >> 4)), "Work chunk is not held");
             }
-            h.assertTrue(chunks.contains(new ChunkPos(plan.station).toLong()) && chunks.size() <= 58, "Holds too many chunks: " + chunks.size());
+            h.assertTrue(chunks.contains(ChunkPos.containing(plan.station).pack()) && chunks.size() <= 58, "Holds too many chunks: " + chunks.size());
         }
         h.succeed();
     }
