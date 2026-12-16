@@ -58,7 +58,7 @@ public final class BlackHoleChargeGameTests {
 
     private static BlackHoleChargeBlockEntity place(GameTestHelper helper, BlockPos at, int pellets, int seconds) {
         helper.setBlock(at, SinguloBlocks.BLACK_HOLE_CHARGE.get());
-        BlackHoleChargeBlockEntity be = helper.getBlockEntity(at);
+        BlackHoleChargeBlockEntity be = helper.getBlockEntity(at, BlackHoleChargeBlockEntity.class);
         if (pellets > 0) be.items().setStackInSlot(0, pellets(pellets));
         be.setSeconds(seconds);
         return be;
@@ -148,7 +148,7 @@ public final class BlackHoleChargeGameTests {
         helper.setBlock(hot, SinguloBlocks.BLACK_HOLE_CHARGE.get());
         SinguloBlocks.BLACK_HOLE_CHARGE.get().setPlacedBy(helper.getLevel(), helper.absolutePos(hot), helper.getBlockState(hot), player, ItemStack.EMPTY);
         helper.setBlock(hot.above(), Blocks.STONE);
-        BlackHoleChargeBlockEntity second = helper.getBlockEntity(hot);
+        BlackHoleChargeBlockEntity second = helper.getBlockEntity(hot, BlackHoleChargeBlockEntity.class);
         helper.assertFalse(second.armed(), "信号の出ている所へ置いただけで始まった");
         helper.succeed();
     }
@@ -183,7 +183,7 @@ public final class BlackHoleChargeGameTests {
         ItemStack stack = drops.getFirst();
         helper.setBlock(at, SinguloBlocks.BLACK_HOLE_CHARGE.get());
         BlockItem.updateCustomBlockEntityTag(level, null, pos, stack);
-        BlackHoleChargeBlockEntity back = helper.getBlockEntity(at);
+        BlackHoleChargeBlockEntity back = helper.getBlockEntity(at, BlackHoleChargeBlockEntity.class);
         helper.assertValueEqual(back.pellets(), 20, "置き直したときのペレット");
         helper.assertTrue(ItemStack.matches(named, back.items().getStackInSlot(0)), "置き直すとペレットの名前が失われた");
         helper.assertValueEqual(back.seconds(), 45, "置き直したときの秒数");
@@ -229,8 +229,13 @@ public final class BlackHoleChargeGameTests {
         mine.clickMenuButton(owner, BlackHoleChargeMenu.DISARM);
         helper.assertFalse(be.armed(), "持ち主が解除できない");
         var pipe = helper.getLevel().getCapability(Capabilities.Item.BLOCK, helper.absolutePos(at), Direction.DOWN);
-        helper.assertTrue(pipe.extractItem(0, 64, false).isEmpty() && pipe.insertItem(0, pellets(1), false).isEmpty() && be.pellets() == 11,
-                "ホッパーの出し入れが違う: " + be.pellets());
+        var pellet = net.neoforged.neoforge.transfer.item.ItemResource.of(pellets(1));
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            helper.assertTrue(pipe != null && pipe.extract(0, pellet, 64, tx) == 0 && pipe.insert(0, pellet, 1, tx) == 1,
+                    "ホッパーの出し入れが違う");
+            tx.commit();
+        }
+        helper.assertTrue(be.pellets() == 11, "ホッパーの投入数が違う: " + be.pellets());
         be.release();
         helper.succeed();
     }
@@ -249,7 +254,7 @@ public final class BlackHoleChargeGameTests {
         helper.assertTrue(drops.size() == 1 && drops.getFirst().get(DataComponents.BLOCK_ENTITY_DATA).copyTagWithoutId().getBooleanOr("guarded", false), "設定がアイテムに残らない");
 
         guarded(helper, at, 10, owner);
-        Clearable.tryClear(level.getBlockEntity(pos));
+        if (level.getBlockEntity(pos) instanceof Clearable clearable) clearable.clearContent();
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         helper.assertTrue(level.getEntitiesOfClass(ChargeBlackHole.class, new AABB(pos).inflate(4)).isEmpty(), "取り除いただけで開いた");
         helper.succeed();
@@ -310,7 +315,7 @@ public final class BlackHoleChargeGameTests {
         helper.setBlock(wall, Blocks.OBSIDIAN);
         helper.setBlock(outer, Blocks.STONE);
         helper.setBlock(chest, Blocks.CHEST);
-        ((ChestBlockEntity) helper.getBlockEntity(chest)).setItem(0, new ItemStack(Items.DIAMOND, 3));
+        helper.getBlockEntity(chest, ChestBlockEntity.class).setItem(0, new ItemStack(Items.DIAMOND, 3));
         helper.setBlock(new BlockPos(2, 1, 7), Blocks.STONE);
 
         var immortal = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 2, 7));
@@ -341,7 +346,7 @@ public final class BlackHoleChargeGameTests {
             helper.assertBlockPresent(Blocks.AIR, wall);
             helper.assertBlockPresent(Blocks.AIR, outer);
             helper.assertBlockPresent(Blocks.CHEST, chest);
-            helper.assertValueEqual(((ChestBlockEntity) helper.getBlockEntity(chest)).getItem(0).getCount(), 3, "残った箱の中身");
+            helper.assertValueEqual(helper.getBlockEntity(chest, ChestBlockEntity.class).getItem(0).getCount(), 3, "残った箱の中身");
             helper.assertTrue(helper.getEntities(EntityType.ITEM).equals(List.of(reward)), "ボスの報酬を失ったか、余分なアイテムが落ちた");
             helper.assertTrue(holes(helper, 60).isEmpty(), "ブラックホールが閉じない");
             helper.succeed();

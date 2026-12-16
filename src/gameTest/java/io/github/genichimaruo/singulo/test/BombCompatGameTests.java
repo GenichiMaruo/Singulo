@@ -109,7 +109,7 @@ public final class BombCompatGameTests {
             helper.assertTrue(level.getEntitiesOfClass(e.getClass(), helper.getBounds()).contains(e)
                     && level.getEntity(e.getId()) == e && level.getEntity(e.getUUID()) == e, "Singuloから見えない " + e);
             BombProbe.check(helper, helper.getBounds(), e, false);
-            e.kill();
+            e.kill(level);
             e.discard();
             helper.assertFalse(e.isRemoved(), "外部からの消去で消えた " + e);
             e.setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);

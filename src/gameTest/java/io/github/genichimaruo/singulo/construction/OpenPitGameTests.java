@@ -76,14 +76,16 @@ public final class OpenPitGameTests {
         for (var p : BlockPos.betweenClosed(0, 0, 0, 14, 5, 14)) h.setBlock(p, Blocks.STONE);
         var owner = new UUID(0x0917, h.absolutePos(STATION).asLong());
         h.setBlock(STATION, SinguloBlocks.OPEN_PIT_STATION.get().defaultBlockState().setValue(OpenPitStationBlock.FACING, Direction.NORTH));
-        OpenPitStationBlockEntity be = h.getBlockEntity(STATION);
-        TestScope.of(h).ownBlockEntity(h, be);
+        OpenPitStationBlockEntity be = h.getBlockEntity(STATION, OpenPitStationBlockEntity.class);
+        TestScope.of(h).defer(() -> {
+            if (h.getLevel().getBlockEntity(be.getBlockPos()) == be) be.dismantle(h.getLevel());
+        });
         be.setOwner(owner);
         while (be.energy().getEnergyStored() < ENERGY) be.energy().receiveEnergy(ENERGY - be.energy().getEnergyStored(), false);
         var crew = new ArrayList<RuinAndroid>();
         for (int i = 0; i < guards; i++) {
             var worker = guard(h, owner, new BlockPos(1 + 3 * i, 6, 0));
-            AndroidStationBlockEntity dock = h.getBlockEntity(new BlockPos(1 + 3 * i, 6, 0));
+            AndroidStationBlockEntity dock = h.getBlockEntity(new BlockPos(1 + 3 * i, 6, 0), AndroidStationBlockEntity.class);
             dock.energy().receiveEnergy(Integer.MAX_VALUE, false);   // 手が空いたアンドロイドはドックで充電し直す
             worker.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1 + 3 * i, 6, 1))), 0, 0);
             crew.add(worker);
@@ -133,10 +135,9 @@ public final class OpenPitGameTests {
     }
 
     private static void charge(RuinAndroid worker, float fraction) {
-        var tag = new CompoundTag();
-        worker.addAdditionalSaveData(tag);
+        var tag = io.github.genichimaruo.singulo.test.harness.TestNbt.save(worker);
         tag.putInt("charge", Math.round(worker.maxCharge() * fraction));
-        worker.readAdditionalSaveData(tag);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(worker, tag);
     }
 
     private static void noDrops(GameTestHelper h) {
@@ -162,13 +163,13 @@ public final class OpenPitGameTests {
         var be = site.be;
         var level = h.getLevel();
         h.setBlock(STATION.west(), Blocks.BARREL);
-        BarrelBlockEntity barrel = h.getBlockEntity(STATION.west());
+        BarrelBlockEntity barrel = h.getBlockEntity(STATION.west(), BarrelBlockEntity.class);
         h.setBlock(new BlockPos(3, 4, 7), Blocks.WATER);                       // 外周: 止める
         h.setBlock(new BlockPos(12, 3, 7), Blocks.LAVA);
         h.setBlock(new BlockPos(6, 5, 6), Blocks.WATER);                       // 内側: 抜く
         h.setBlock(new BlockPos(9, 2, 9), Blocks.LAVA);
         h.setBlock(new BlockPos(8, 3, 8), Blocks.CHEST);
-        ChestBlockEntity chest = h.getBlockEntity(new BlockPos(8, 3, 8));
+        ChestBlockEntity chest = h.getBlockEntity(new BlockPos(8, 3, 8), ChestBlockEntity.class);
         chest.setItem(0, new ItemStack(Items.DIAMOND, 5));
         h.setBlock(new BlockPos(5, 6, 5), Blocks.TORCH);
         h.setBlock(new BlockPos(10, 5, 10), Blocks.GRASS_BLOCK);
@@ -186,7 +187,7 @@ public final class OpenPitGameTests {
                 boolean kept = p.equals(new BlockPos(8, 3, 8)) || p.equals(new BlockPos(11, 1, 11));
                 h.assertTrue(kept ? state.is(Blocks.CHEST) || state.is(Blocks.BEDROCK) : state.isAir(), "Unexpected " + state + " at " + p);
             }
-            h.assertTrue(h.getBlockEntity(new BlockPos(8, 3, 8)) == chest && chest.countItem(Items.DIAMOND) == 5, "Touched a container");
+            h.assertTrue(h.getBlockEntity(new BlockPos(8, 3, 8), ChestBlockEntity.class) == chest && chest.countItem(Items.DIAMOND) == 5, "Touched a container");
             // テスト場は y<0 なので、深層岩の丸石で止まる。
             h.assertTrue(h.getBlockState(new BlockPos(3, 4, 7)).is(Blocks.COBBLED_DEEPSLATE)
                     && h.getBlockState(new BlockPos(12, 3, 7)).is(Blocks.COBBLED_DEEPSLATE), "Did not seal fluids around the pit");
@@ -248,7 +249,7 @@ public final class OpenPitGameTests {
         h.setBlock(flag, Blocks.RED_WALL_BANNER.defaultBlockState().setValue(WallBannerBlock.FACING, Direction.EAST));
         var banner = new ItemStack(Items.RED_BANNER);
         banner.set(DataComponents.CUSTOM_NAME, Component.literal("Pit"));
-        h.getBlockEntity(flag).applyComponentsFromItemStack(banner);
+        h.getBlockEntity(flag, net.minecraft.world.level.block.entity.BannerBlockEntity.class).applyComponentsFromItemStack(banner);
         h.assertTrue(be.start(), "Could not start");
         h.startSequence().thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
             noScaffolds(h, site);
@@ -357,7 +358,7 @@ public final class OpenPitGameTests {
         h.setBlock(support.east(), Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.EAST));
         for (int i = 0; i < OpenPitStationBlockEntity.SLOTS; i++) be.inventory().setStackInSlot(i, new ItemStack(Items.DIAMOND, 64));
         h.setBlock(STATION.west(), Blocks.BARREL);
-        BarrelBlockEntity barrel = h.getBlockEntity(STATION.west());
+        BarrelBlockEntity barrel = h.getBlockEntity(STATION.west(), BarrelBlockEntity.class);
         for (int i = 0; i < barrel.getContainerSize(); i++) barrel.setItem(i, new ItemStack(Items.DIRT, 64));
         barrel.setItem(0, ItemStack.EMPTY);
         var storage = new ConstructionStorage(h.getLevel(), be.getBlockPos(), site.owner);
@@ -387,7 +388,7 @@ public final class OpenPitGameTests {
         var be = site.be;
         for (int i = 0; i < OpenPitStationBlockEntity.SLOTS; i++) be.inventory().setStackInSlot(i, new ItemStack(Items.DIAMOND, 64));
         h.setBlock(STATION.west(), Blocks.BARREL);
-        BarrelBlockEntity barrel = h.getBlockEntity(STATION.west());
+        BarrelBlockEntity barrel = h.getBlockEntity(STATION.west(), BarrelBlockEntity.class);
         for (int i = 1; i < barrel.getContainerSize(); i++) barrel.setItem(i, new ItemStack(Items.DIRT, 64));
         barrel.setItem(0, new ItemStack(Items.COBBLESTONE, 63));
         h.assertTrue(be.start(), "Could not start");
@@ -559,9 +560,8 @@ public final class OpenPitGameTests {
             var saved = be.saveWithoutMetadata(registries);
             long mined = be.mined();
             io.github.genichimaruo.singulo.test.harness.TestNbt.load(be, saved, registries);
-            var body = new CompoundTag();
-            worker.addAdditionalSaveData(body);
-            worker.readAdditionalSaveData(body);
+            var body = io.github.genichimaruo.singulo.test.harness.TestNbt.save(worker);
+            io.github.genichimaruo.singulo.test.harness.TestNbt.load(worker, body);
             h.assertTrue(be.scaffolds() == floors, "Reload forgot scaffolds");
             h.assertTrue(left(be) == 1, "Reload forgot the block left in place");
             h.assertTrue(be.active() && be.mined() == mined && be.modules().count(Kind.MINING_SPEED) == 1
@@ -569,7 +569,7 @@ public final class OpenPitGameTests {
                     "Reload lost the job");
             // 別の場所に置き直した本体は、中身だけを引き継ぐ。
             var moved = new OpenPitStationBlockEntity(be.getBlockPos().above(40), be.getBlockState());
-            moved.loadWithComponents(saved, registries);
+            io.github.genichimaruo.singulo.test.harness.TestNbt.load(moved, saved, registries);
             h.assertTrue(!moved.running() && moved.settings().equals(be.settings()) && stored(moved, Items.COBBLESTONE) == stored(be, Items.COBBLESTONE),
                     "Moved station resumed somewhere else");
         }).thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
@@ -628,8 +628,8 @@ public final class OpenPitGameTests {
         var pos = new BlockPos(7, 1, 3);
         h.setBlock(pos, SinguloBlocks.CONSTRUCTION_STATION.get());
         h.setBlock(pos.east(3), SinguloBlocks.OPEN_PIT_STATION.get());
-        ConstructionStationBlockEntity build = h.getBlockEntity(pos);
-        OpenPitStationBlockEntity pit = h.getBlockEntity(pos.east(3));
+        ConstructionStationBlockEntity build = h.getBlockEntity(pos, ConstructionStationBlockEntity.class);
+        OpenPitStationBlockEntity pit = h.getBlockEntity(pos.east(3), OpenPitStationBlockEntity.class);
         build.setOwner(player.getUUID());
         pit.setOwner(player.getUUID());
         player.setPos(Vec3.atBottomCenterOf(h.absolutePos(pos.north().east())));
@@ -988,7 +988,7 @@ public final class OpenPitGameTests {
         for (var item : DiscardFilter.DEFAULT.items()) h.assertTrue(PelletPress.massOf(level, new ItemStack(item)) > 0, "No mass for " + item);
         var press = new PelletPress();
         var made = new ArrayList<ItemStack>();
-        var shell = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(io.github.genichimaruo.singulo.Singulo.id("degenerate_matter_shell")));
+        var shell = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(io.github.genichimaruo.singulo.Singulo.id("degenerate_matter_shell")).orElseThrow());
         h.assertTrue(!press.press(level, new ItemStack(Items.DIAMOND, 64), made::add) && made.isEmpty() && press.mass() == 0 && press.converted() == 0, "Converted an item without mass");
         h.assertTrue(press.forecast(level, List.of(shell, new ItemStack(Items.DIAMOND))) == 410 && press.mass() == 0, "Wrong forecast");
         h.assertTrue(press.press(level, shell, made::add) && made.stream().mapToInt(ItemStack::getCount).sum() == 410
@@ -1006,7 +1006,7 @@ public final class OpenPitGameTests {
         var player = TestScope.player(h);
         var pos = new BlockPos(7, 1, 3);
         h.setBlock(pos, SinguloBlocks.OPEN_PIT_STATION.get());
-        OpenPitStationBlockEntity be = h.getBlockEntity(pos);
+        OpenPitStationBlockEntity be = h.getBlockEntity(pos, OpenPitStationBlockEntity.class);
         be.setOwner(player.getUUID());
         player.setPos(Vec3.atBottomCenterOf(h.absolutePos(pos.north())));
         for (var pair : List.of(List.of(Kind.DISCARD_FILTER, Kind.MASS_PELLET), List.of(Kind.MASS_PELLET, Kind.DISCARD_FILTER))) {
@@ -1060,7 +1060,7 @@ public final class OpenPitGameTests {
         int limit = DiscardFilter.LIMIT;
         var samples = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream().filter(item -> item != Items.AIR)
                 .limit(limit + 1).map(ItemStack::new).toList();
-        var tag = net.minecraft.core.HolderSet.direct(samples.stream().map(ItemStack::getItemHolder).toList());
+        var tag = net.minecraft.core.HolderSet.direct(samples.stream().map(ItemStack::typeHolder).toList());
         h.assertTrue(DiscardFilter.defaultDiscards(tag, samples.get(limit - 1)) && !DiscardFilter.defaultDiscards(tag, samples.get(limit)),
                 "The default blacklist discarded an item outside its visible slots");
 
@@ -1082,7 +1082,7 @@ public final class OpenPitGameTests {
         var player = TestScope.player(h);
         var pos = new BlockPos(7, 1, 3);
         h.setBlock(pos, SinguloBlocks.OPEN_PIT_STATION.get());
-        OpenPitStationBlockEntity be = h.getBlockEntity(pos);
+        OpenPitStationBlockEntity be = h.getBlockEntity(pos, OpenPitStationBlockEntity.class);
         be.setOwner(player.getUUID());
         player.setPos(Vec3.atBottomCenterOf(h.absolutePos(pos.north())));
         h.assertFalse(be.createMenu(1, player.getInventory(), player).clickMenuButton(player, OpenPitMenu.EDIT_FILTER), "Opened the settings without a module");
@@ -1126,7 +1126,7 @@ public final class OpenPitGameTests {
     public static void heldDiscardFilterStaysInHandWhileItsScreenIsOpen(GameTestHelper h) {
         var player = TestScope.player(h);
         var inventory = player.getInventory();
-        inventory.getSelectedSlot() = 3;
+        inventory.setSelectedSlot(3);
         var held = module(Kind.DISCARD_FILTER);
         inventory.setItem(3, held);
         inventory.setItem(4, new ItemStack(Items.DIRT, 2));
@@ -1142,7 +1142,7 @@ public final class OpenPitGameTests {
         menu.clicked(0, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, player);
         h.assertTrue(DiscardFilter.of(held).equals(DiscardFilter.DEFAULT.mode(true).add(Items.DIRT)), "The held module was not changed");
         menu.setCarried(ItemStack.EMPTY);
-        inventory.getSelectedSlot() = 5;
+        inventory.setSelectedSlot(5);
         h.assertTrue(!menu.stillValid(player), "The screen stayed open after switching items");
         h.succeed();
     }
@@ -1170,7 +1170,7 @@ public final class OpenPitGameTests {
         var inventory = player.getInventory();
         var pos = new BlockPos(7, 1, 3);
         h.setBlock(pos, SinguloBlocks.OPEN_PIT_STATION.get());
-        OpenPitStationBlockEntity be = h.getBlockEntity(pos);
+        OpenPitStationBlockEntity be = h.getBlockEntity(pos, OpenPitStationBlockEntity.class);
         be.setOwner(player.getUUID());
         player.setPos(Vec3.atBottomCenterOf(h.absolutePos(pos.north())));
         be.modules().setStackInSlot(0, module(Kind.ANTIGRAVITY));
@@ -1204,7 +1204,7 @@ public final class OpenPitGameTests {
         var stranger = TestScope.player(h);
         var pos = new BlockPos(7, 1, 3);
         h.setBlock(pos, SinguloBlocks.OPEN_PIT_STATION.get());
-        OpenPitStationBlockEntity be = h.getBlockEntity(pos);
+        OpenPitStationBlockEntity be = h.getBlockEntity(pos, OpenPitStationBlockEntity.class);
         be.setOwner(owner.getUUID());
         for (var p : List.of(owner, stranger)) p.setPos(Vec3.atBottomCenterOf(h.absolutePos(pos.north())));
         h.assertFalse(be.createMenu(1, stranger.getInventory(), stranger).clickMenuButton(stranger, OpenPitMenu.START), "A stranger started the pit");
