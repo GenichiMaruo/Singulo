@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.fabric.probe;
 
 import io.github.genichimaruo.singulo.fabric.ClientPumpProbe;
+import io.github.genichimaruo.singulo.client.BladeModel;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,6 +34,12 @@ public final class ClientLaunchProbe implements ClientModInitializer {
             if (++stableTicks < 40) return;
             Path image = client.gameDirectory.toPath().resolve("screenshots").resolve(SCREENSHOT);
             if (!requested) {
+                var root = client.getEntityModels().bakeLayer(BladeModel.LAYER);
+                var model = new BladeModel(root);
+                var blade = model.root().getChild("hips").getChild("torso").getChild("arm_r").getChild("forearm_r").getChild("blade");
+                if (!blade.hasChild("blade_tip") || root.getAllParts().count() < 30)
+                    throw new IllegalStateException("Blade's original body layer did not bake completely");
+                LOG.info("SINGULO_FABRIC_BLADE_MESH_OK {} parts", root.getAllParts().count());
                 try {
                     Files.deleteIfExists(image);
                 } catch (IOException e) {

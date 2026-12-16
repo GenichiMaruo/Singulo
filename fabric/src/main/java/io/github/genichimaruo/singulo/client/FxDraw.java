@@ -13,7 +13,7 @@ import org.joml.Quaternionf;
 /** Original shared billboard, ring and beam geometry. World depth stages are ported separately. */
 final class FxDraw {
     static final ResourceLocation WHITE = SinguloFabric.id("textures/misc/white.png");
-    private static final int FULL_BRIGHT = LightTexture.FULL_BRIGHT;
+    static final int FULL_BRIGHT = LightTexture.FULL_BRIGHT;
 
     private FxDraw() {}
 
@@ -107,5 +107,77 @@ final class FxDraw {
                          int red, int green, int blue, int alpha, float nx, float ny, float nz) {
         vc.addVertex(p, x, y, z).setColor(red, green, blue, alpha).setUv(u, v)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
+    }
+
+    static void crescent(PoseStack.Pose last, VertexConsumer vc, float fromDeg, float toDeg, float radius, float maxWidth,
+                         int rgb, int alpha) {
+        int seg = 28;
+        for (int k = 0; k < seg; k++) {
+            float u0 = (float) k / seg;
+            float u1 = (float) (k + 1) / seg;
+            float a0 = (fromDeg + (toDeg - fromDeg) * u0) * Mth.DEG_TO_RAD;
+            float a1 = (fromDeg + (toDeg - fromDeg) * u1) * Mth.DEG_TO_RAD;
+            float w0 = maxWidth * (float) Math.pow(Mth.sin(Mth.PI * u0), 0.8);
+            float w1 = maxWidth * (float) Math.pow(Mth.sin(Mth.PI * u1), 0.8);
+            float i0 = radius - w0 / 2;
+            float o0 = radius + w0 / 2;
+            float i1 = radius - w1 / 2;
+            float o1 = radius + w1 / 2;
+            float s0 = Mth.sin(a0);
+            float c0 = -Mth.cos(a0);
+            float s1 = Mth.sin(a1);
+            float c1 = -Mth.cos(a1);
+            int out = alpha / 4;
+            for (int side = 0; side < 2; side++) {
+                float ny = side == 0 ? 1 : -1;
+                if (side == 0) {
+                    vertex(vc, last, s0 * i0, 0, c0 * i0, rgb, alpha, FULL_BRIGHT, 0, ny, 0);
+                    vertex(vc, last, s0 * o0, 0, c0 * o0, rgb, out, FULL_BRIGHT, 0, ny, 0);
+                    vertex(vc, last, s1 * o1, 0, c1 * o1, rgb, out, FULL_BRIGHT, 0, ny, 0);
+                    vertex(vc, last, s1 * i1, 0, c1 * i1, rgb, alpha, FULL_BRIGHT, 0, ny, 0);
+                } else {
+                    vertex(vc, last, s1 * i1, 0, c1 * i1, rgb, alpha, FULL_BRIGHT, 0, ny, 0);
+                    vertex(vc, last, s1 * o1, 0, c1 * o1, rgb, out, FULL_BRIGHT, 0, ny, 0);
+                    vertex(vc, last, s0 * o0, 0, c0 * o0, rgb, out, FULL_BRIGHT, 0, ny, 0);
+                    vertex(vc, last, s0 * i0, 0, c0 * i0, rgb, alpha, FULL_BRIGHT, 0, ny, 0);
+                }
+            }
+        }
+    }
+
+    static void box(PoseStack pose, VertexConsumer vc, float x0, float y0, float z0, float x1, float y1, float z1,
+                            int light, int rgb, int alpha) {
+        box(pose, vc, x0, y0, z0, x1, y1, z1, light, rgb, alpha, true);
+    }
+
+    static void box(PoseStack pose, VertexConsumer vc, float x0, float y0, float z0, float x1, float y1, float z1,
+                    int light, int rgb, int alpha, boolean drawSouthFace) {
+        PoseStack.Pose p = pose.last();
+        // 下・上・北・南・西・東
+        quad(vc, p, light, rgb, alpha, 0, -1, 0, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1);
+        quad(vc, p, light, rgb, alpha, 0, 1, 0, x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0);
+        quad(vc, p, light, rgb, alpha, 0, 0, -1, x0, y1, z0, x1, y1, z0, x1, y0, z0, x0, y0, z0);
+        if (drawSouthFace) {
+            quad(vc, p, light, rgb, alpha, 0, 0, 1, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1);
+        }
+        quad(vc, p, light, rgb, alpha, -1, 0, 0, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0);
+        quad(vc, p, light, rgb, alpha, 1, 0, 0, x1, y1, z0, x1, y1, z1, x1, y0, z1, x1, y0, z0);
+    }
+
+    private static void quad(VertexConsumer vc, PoseStack.Pose p, int light, int rgb, int alpha, float nx, float ny, float nz,
+                             float ax, float ay, float az, float bx, float by, float bz,
+                             float cx, float cy, float cz, float dx, float dy, float dz) {
+        uvVertex(vc, p, ax, ay, az, 0, 1, light, rgb, alpha, nx, ny, nz);
+        uvVertex(vc, p, bx, by, bz, 1, 1, light, rgb, alpha, nx, ny, nz);
+        uvVertex(vc, p, cx, cy, cz, 1, 0, light, rgb, alpha, nx, ny, nz);
+        uvVertex(vc, p, dx, dy, dz, 0, 0, light, rgb, alpha, nx, ny, nz);
+    }
+
+    static int lerpRgb(int a, int b, float k) {
+        k = Mth.clamp(k, 0, 1);
+        int r = (int) (((a >> 16) & 0xFF) + (((b >> 16) & 0xFF) - ((a >> 16) & 0xFF)) * k);
+        int g = (int) (((a >> 8) & 0xFF) + (((b >> 8) & 0xFF) - ((a >> 8) & 0xFF)) * k);
+        int bl = (int) ((a & 0xFF) + ((b & 0xFF) - (a & 0xFF)) * k);
+        return (r << 16) | (g << 8) | bl;
     }
 }

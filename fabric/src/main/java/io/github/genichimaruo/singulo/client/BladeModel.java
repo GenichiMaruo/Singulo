@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.genichimaruo.singulo.android.BladeAndroid;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.fabric.SinguloFabric;
@@ -195,6 +196,16 @@ public final class BladeModel extends HierarchicalModel<BladeAndroid> {
         return LayerDefinition.create(mesh, 128, 64);
     }
 
+    ModelPart blade() { return blade; }
+
+    void toBlade(PoseStack pose) {
+        root.translateAndRotate(pose);
+        hips.translateAndRotate(pose);
+        torso.translateAndRotate(pose);
+        armR.translateAndRotate(pose);
+        forearmR.translateAndRotate(pose);
+    }
+
     @Override public ModelPart root() { return root; }
 
     @Override
@@ -212,7 +223,7 @@ public final class BladeModel extends HierarchicalModel<BladeAndroid> {
         // the real inventory and accessories can supply their tracked state.
         backpack.visible = strapL.visible = strapR.visible = batteryL.visible = batteryR.visible = false;
         thrusterL.visible = thrusterR.visible = true;
-        blade.visible = android.printed();
+        blade.visible = false;  // drawn by the original dedicated blade layer
         int state = android.state();
         double frameAge = android.tickCount + (double) partialTick;
         float t = android.visibleStateTicks() + partialTick;

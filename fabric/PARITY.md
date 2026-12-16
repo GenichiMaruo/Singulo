@@ -368,7 +368,10 @@ all moves, visual appearance, wet/solar/dock charging or a real game save.
 The original 128×64 Blade model layer now stages the common body mesh and
 blade geometry along with the original walk, print, recharge and seven
 attack-state poses. It is available for the future renderer but is not
-linked to an incomplete production entity. Original print clipping,
-emissive eye layers, attack trails and pose blending, accessories and
-in-world client validation remain pending. Distribution audit compares
+linked to an incomplete production entity. The original print clipping,
+eye layers, weapon geometry and strike trails now have a Blade renderer
+using the ordinary emissive fallback instead of unported global depth
+staging. Pose blending, accessories and in-world client validation remain
+pending. The normal client launch probe checks that the model bakes; it is
+not a rendered entity test. Distribution audit compares
 the original base and emissive texture bytes.
