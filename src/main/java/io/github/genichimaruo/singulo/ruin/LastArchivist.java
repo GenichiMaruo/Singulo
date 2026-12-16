@@ -59,7 +59,7 @@ import org.joml.Vector3f;
  * 倒されると、光輪が砕け、体が足元から金の塵になって特異点へ吸い込まれ、最後に一点へつぶれて光を残す。
  * 記録者の光輪と最後の記録が残る。
  */
-public class LastArchivist extends RuinBoss {
+public class LastArchivist extends RuinBoss implements BombDeflector {
     private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(LastArchivist.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> MOVE = SynchedEntityData.defineId(LastArchivist.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> MOVE_TICKS = SynchedEntityData.defineId(LastArchivist.class, EntityDataSerializers.INT);
@@ -1228,6 +1228,12 @@ public class LastArchivist extends RuinBoss {
         level.playSound(null, blockPosition(), SinguloSounds.BLACK_HOLE_FORMATION.get(), SoundSource.HOSTILE, 3.0F, 1.6F);
         level.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.TOTEM_USE, SoundSource.HOSTILE, 2.0F, 0.8F);
         level.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 2.5F, 0.7F);
+    }
+
+    @Override
+    public void onFlingHole(ServerLevel level) {
+        entityData.set(ABSORB, ABSORB_TICKS);              // 頭の特異点が光る
+        level.playSound(null, blockPosition(), SinguloSounds.BLACK_HOLE_FORMATION.get(), SoundSource.HOSTILE, 3.0F, 1.8F);
     }
 
     /** (x, z) の真下の、足場の上面の高さ（from から床までを調べる。なければ床）。 */

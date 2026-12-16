@@ -49,6 +49,13 @@ public final class SinguloEntities {
                     .sized(0.5F, 0.5F).clientTrackingRange(8).updateInterval(20).noSave().fireImmune()
                     .build(Singulo.id("micro_black_hole_entity").toString()));
 
+    /** 設置型ブラックホール爆弾が開いたブラックホール（保存しない。大きく、飛ばされることもあるので遠くまで見せる）。 */
+    public static final Supplier<EntityType<io.github.genichimaruo.singulo.reactor.ChargeBlackHole>> CHARGE_BLACK_HOLE = REGISTER.register(
+            "charge_black_hole", () -> EntityType.Builder.<io.github.genichimaruo.singulo.reactor.ChargeBlackHole>of(
+                    io.github.genichimaruo.singulo.reactor.ChargeBlackHole::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(12).updateInterval(20).noSave().fireImmune()
+                    .build(Singulo.id("charge_black_hole").toString()));
+
     /** ホライズン・ウォーデンの小型の特異点（保存しない）。 */
     public static final Supplier<EntityType<io.github.genichimaruo.singulo.ruin.WardenSingularity>> WARDEN_SINGULARITY = REGISTER.register(
             "warden_singularity", () -> EntityType.Builder.<io.github.genichimaruo.singulo.ruin.WardenSingularity>of(
@@ -168,7 +175,7 @@ public final class SinguloEntities {
                     .build(Singulo.id("drop_pod").toString()));
 
     public static java.util.List<EntityType<?>> hiddenFromTooltips() {
-        return java.util.List.of(MICRO_BLACK_HOLE.get(), WARDEN_SINGULARITY.get(), INFALLING_BLOCK.get(),
+        return java.util.List.of(MICRO_BLACK_HOLE.get(), CHARGE_BLACK_HOLE.get(), WARDEN_SINGULARITY.get(), INFALLING_BLOCK.get(),
                 ANDROID_CRESCENT.get(), ANDROID_LASER.get(), NINE_TAILS_ORB.get(), DROP_POD.get());
     }
 

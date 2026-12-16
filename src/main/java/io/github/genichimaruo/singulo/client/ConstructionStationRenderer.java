@@ -28,30 +28,34 @@ public class ConstructionStationRenderer implements BlockEntityRenderer<Construc
         if (height > 0) {
             pose.pushPose();
             center(pose, origin, base);
-            // 淡い筒の縁に、作業階へ上る切れ目のある環。長い昇降路でも環は8段まで。
-            VertexConsumer glow = GlowDepth.additive(buffers).getBuffer(JetForgeRenderTypes.GLOW);
-            FxVolume.cylinder(pose.last(), glow, 0.43F, 0, height, 16, 4, SHAFT, 6, 95, 2,
-                    (angle, y) -> Math.min(1, (height - y) * 2));
-            VertexConsumer late = FxDraw.lateGlow(buffers);
-            FxDraw.ring(pose.last(), late, 0.36F, 0.44F, SHAFT, 180, 80);
-            int rings = Math.min(8, (height + 1) / 2);
-            for (int i = 0; i < rings; i++) {
-                float y = (i + time % 40 / 40F) * height / rings;
-                float fade = Math.min(1, Math.min(y, height - y) * 3);
-                pose.pushPose();
-                pose.translate(0, y, 0);
-                for (int side = 0; side < 4; side++) {
-                    float angle = time * 1.5F + side * 90;
-                    FxDraw.sector(pose.last(), late, 0.35F, 0.425F, angle, angle + 65, RING, (int) (145 * fade), 0);
-                }
-                pose.popPose();
-            }
+            shaft(pose, buffers, time, height);
             pose.popPose();
         }
         pose.pushPose();
         center(pose, origin, site);
         stagingArea(pose, FxDraw.lateGlow(buffers), time, be.supplied());
         pose.popPose();
+    }
+
+    /** 昇降路。淡い筒の縁に、作業階へ上る切れ目のある環。長い昇降路でも環は8段まで。 */
+    static void shaft(PoseStack pose, MultiBufferSource buffers, float time, int height) {
+        VertexConsumer glow = GlowDepth.additive(buffers).getBuffer(JetForgeRenderTypes.GLOW);
+        FxVolume.cylinder(pose.last(), glow, 0.43F, 0, height, 16, 4, SHAFT, 6, 95, 2,
+                (angle, y) -> Math.min(1, (height - y) * 2));
+        VertexConsumer late = FxDraw.lateGlow(buffers);
+        FxDraw.ring(pose.last(), late, 0.36F, 0.44F, SHAFT, 180, 80);
+        int rings = Math.min(8, (height + 1) / 2);
+        for (int i = 0; i < rings; i++) {
+            float y = (i + time % 40 / 40F) * height / rings;
+            float fade = Math.min(1, Math.min(y, height - y) * 3);
+            pose.pushPose();
+            pose.translate(0, y, 0);
+            for (int side = 0; side < 4; side++) {
+                float angle = time * 1.5F + side * 90;
+                FxDraw.sector(pose.last(), late, 0.35F, 0.425F, angle, angle + 65, RING, (int) (145 * fade), 0);
+            }
+            pose.popPose();
+        }
     }
 
     /** 最下段の仮囲い。足場や手すりと重ならないよう、床の外側に沿って一枚ずつ張る。 */

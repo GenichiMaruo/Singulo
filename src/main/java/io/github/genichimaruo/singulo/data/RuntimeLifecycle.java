@@ -40,6 +40,7 @@ public final class RuntimeLifecycle {
         ArenaShield.forgetLevel(level);
         BossCombatLog.forgetLevel(level);
         io.github.genichimaruo.singulo.reactor.MicroBlackHole.forgetLevel(level);
+        io.github.genichimaruo.singulo.reactor.ChargeBlast.forgetLevel(level);
     }
 
     @SubscribeEvent
@@ -67,6 +68,7 @@ public final class RuntimeLifecycle {
         RecipeSelection.clear();
         RecipeTweaks.invalidate();
         io.github.genichimaruo.singulo.reactor.MicroBlackHole.forgetLevel(null);
+        io.github.genichimaruo.singulo.reactor.ChargeBlast.forgetLevel(null);
         io.github.genichimaruo.singulo.raid.DefenseDeviceBlockEntity.clearHits();
         io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.clearLoaded();
         io.github.genichimaruo.singulo.astro.ObservatoryBlockEntity.clearLoaded();
@@ -84,6 +86,7 @@ public final class RuntimeLifecycle {
         if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) {
             BossCombatLog.onServerTick(event);
             io.github.genichimaruo.singulo.reactor.MicroBlackHole.guard();
+            io.github.genichimaruo.singulo.reactor.ChargeBlast.tick();
         }
     }
 }

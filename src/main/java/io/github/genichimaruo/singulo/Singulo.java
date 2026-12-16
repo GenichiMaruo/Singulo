@@ -73,7 +73,8 @@ public final class Singulo {
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.compat.PlayerData::clone);
         net.minecraftforge.common.world.ForgeChunkManager.setForcedChunkLoadingCallback(MODID, (level, helper) ->
                 helper.getBlockTickets().keySet().forEach(pos -> {
-                    if (!(level.getBlockEntity(pos) instanceof WorldlineAnchorBlockEntity)) helper.removeAllTickets(pos);
+                    if (!(level.getBlockEntity(pos) instanceof WorldlineAnchorBlockEntity)
+                            && !(level.getBlockEntity(pos) instanceof io.github.genichimaruo.singulo.construction.OpenPitStationBlockEntity)) helper.removeAllTickets(pos);
                 }));
         MinecraftForge.EVENT_BUS.addListener(SinguloReloadListeners::register);
         MinecraftForge.EVENT_BUS.addListener(InertialStabilizerBlockEntity::onExplosion);

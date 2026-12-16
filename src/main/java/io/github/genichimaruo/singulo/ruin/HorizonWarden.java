@@ -57,7 +57,7 @@ import org.joml.Vector3f;
  * </ul>
  * 挑戦者が死ぬか施設から離れると、全回復して封印に戻る（wardenResetOnLeave）。倒すと保管庫の力場が消える。
  */
-public class HorizonWarden extends Monster {
+public class HorizonWarden extends Monster implements BombDeflector {
     private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(HorizonWarden.class, EntityDataSerializers.INT);
     /** ビームのため（残り tick。0 ならためていない）。 */
     private static final EntityDataAccessor<Integer> BEAM_CHARGE = SynchedEntityData.defineId(HorizonWarden.class, EntityDataSerializers.INT);
@@ -1258,6 +1258,13 @@ public class HorizonWarden extends Monster {
         level.sendParticles(ParticleTypes.END_ROD, bomb.getX(), bomb.getY(), bomb.getZ(), 12, 0.2, 0.2, 0.2, 0.25);
         playSound(SoundEvents.SHIELD_BLOCK, 2.0F, 0.6F);
         playSound(SoundEvents.AMETHYST_BLOCK_RESONATE, 2.0F, 0.5F);
+    }
+
+    @Override
+    public void onFlingHole(ServerLevel level) {
+        swing(InteractionHand.MAIN_HAND);
+        playSound(SoundEvents.BREEZE_DEFLECT, 3.0F, 0.5F);
+        playSound(SoundEvents.AMETHYST_BLOCK_RESONATE, 3.0F, 0.5F);
     }
 
     /** 速すぎて見張りをすり抜けた飛び道具も、当たる瞬間に打ち返す（フェーズ2以降。ブラックホール爆弾はいつでも）。 */

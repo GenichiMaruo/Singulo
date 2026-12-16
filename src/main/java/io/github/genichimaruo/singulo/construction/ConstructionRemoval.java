@@ -157,7 +157,7 @@ final class ConstructionRemoval {
         return true;
     }
 
-    private static boolean allowed(ServerLevel server, Player actor, BlockPos pos) {
+    static boolean allowed(ServerLevel server, Player actor, BlockPos pos) {
         return server.mayInteract(actor, pos) && !ShieldTowerBlockEntity.locked(server, pos, actor)
                 && !ShieldTowerBlockEntity.isActiveCrown(server, pos);
     }

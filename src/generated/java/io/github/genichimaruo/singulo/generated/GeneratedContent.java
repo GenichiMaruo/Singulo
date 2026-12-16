@@ -304,6 +304,13 @@ public final class GeneratedContent {
             "blueprint_table",
             "construction_scanner",
             "construction_blueprint",
+            "open_pit_station",
+            "wireless_power_module",
+            "mining_speed_module",
+            "antigravity_module",
+            "discard_filter_module",
+            "ore_extraction_module",
+            "mass_pellet_module",
             "cooling_tower_controller",
             "cooling_tower_base",
             "cooling_tower_casing",
@@ -559,6 +566,7 @@ public final class GeneratedContent {
             "inertial_control_gauntlet",
             "magnetic_bottle",
             "black_hole_bomb",
+            "black_hole_charge",
             "graviton_manipulator",
             "metric_drive",
             "gravity_boots",
@@ -1132,6 +1140,8 @@ public final class GeneratedContent {
             Map.entry("construction_station", 3),
             Map.entry("construction_scaffold", 3),
             Map.entry("construction_scanner", 3),
-            Map.entry("blueprint_table", 3)
+            Map.entry("blueprint_table", 3),
+            Map.entry("open_pit_station", 3),
+            Map.entry("black_hole_charge", 5)
     );
 }

@@ -82,7 +82,9 @@ from control_models import CUSTOM_BLOCKS as _CONTROL_CUSTOM  # noqa: E402
 from astro_models import CUSTOM_BLOCKS as _ASTRO_CUSTOM  # noqa: E402
 from infra_models import CUSTOM_BLOCKS as _INFRA_CUSTOM  # noqa: E402
 from construction_models import CUSTOM_BLOCKS as _CONSTRUCTION_CUSTOM  # noqa: E402
-CUSTOM = CUSTOM | _RAID_CUSTOM | _CONTROL_CUSTOM | _ASTRO_CUSTOM | _INFRA_CUSTOM | _CONSTRUCTION_CUSTOM
+from open_pit_models import CUSTOM_BLOCKS as _OPEN_PIT_CUSTOM  # noqa: E402
+from black_hole_charge_models import CUSTOM_BLOCKS as _BLACK_HOLE_CHARGE_CUSTOM  # noqa: E402
+CUSTOM = CUSTOM | _RAID_CUSTOM | _CONTROL_CUSTOM | _ASTRO_CUSTOM | _INFRA_CUSTOM | _CONSTRUCTION_CUSTOM | _OPEN_PIT_CUSTOM | _BLACK_HOLE_CHARGE_CUSTOM
 CATALYST_MINUTES = {'ミュオン触媒': 20, 'BE凝縮触媒': 30, '時間結晶触媒': 45, 'シンギュラリティ・コア': 60}
 
 
@@ -1022,7 +1024,7 @@ UI_LANG = {
     'gui.singulo.android.say.retreat.1': ('修理してくるね', 'Off to get repaired'),
     'gui.singulo.android.say.charging_follow.0': ('ありがと、充電中♪', 'Thanks! Charging ♪'),
     'gui.singulo.android.say.charging_follow.1': ('そばにいると安心する', 'I feel safe near you'),
-    'tooltip.singulo.android_armor_plate': ('護衛のアンドロイドの胸当て（防御 +8、防具強度 +2）', 'Chestplate for a guard android (+8 armor, +2 toughness)'),
+    'tooltip.singulo.android_armor_plate': ('アンドロイドの胸当て（防御 +8、防具強度 +2）', 'Chestplate for an android (+8 armor, +2 toughness)'),
     'tooltip.singulo.android_weapon_module': ('武装モジュール: すべての技のダメージ +30%%（剣のエンチャントが効く）', 'Weapon module: all moves +30%% damage (sword enchantments apply)'),
     'tooltip.singulo.android_weapon_module_2': ('武装モジュール: すべての技のダメージ +60%%（剣のエンチャントが効く）', 'Weapon module: all moves +60%% damage (sword enchantments apply)'),
     'tooltip.singulo.android_weapon_module_3': ('武装モジュール: すべての技のダメージ +100%%（剣のエンチャントが効く）', 'Weapon module: all moves +100%% damage (sword enchantments apply)'),
@@ -1033,12 +1035,12 @@ UI_LANG = {
     'tooltip.singulo.frost_module': ('武装モジュール: 当てた相手を2秒鈍らせる', 'Weapon module: slows targets hit for 2 seconds'),
     'tooltip.singulo.warden_breaker_module': ('武装モジュール: ボスと戦うようになり、ボスへのダメージ ×1.8',
                                               'Weapon module: the android fights bosses, with x1.8 damage to them'),
-    'tooltip.singulo.android_weapon_module.slot': ('護衛のアンドロイドの武装モジュールの枠に1つ積む', "Fits a guard android's weapon module slot (one at a time)"),
+    'tooltip.singulo.android_weapon_module.slot': ('アンドロイドの武装モジュールの枠に1つ積む', "Fits an android's weapon module slot (one at a time)"),
     'gui.singulo.android.weapon': ('武装', 'Weapon'),
-    'tooltip.singulo.android_armor_plate_2': ('護衛のアンドロイドの胸当て（防御 +10、防具強度 +4、ノックバック耐性 +0.1）',
-                                              'Chestplate for a guard android (+10 armor, +4 toughness, +0.1 knockback resistance)'),
-    'tooltip.singulo.android_armor_plate_3': ('護衛のアンドロイドの胸当て（防御 +12、防具強度 +6、ノックバック耐性 +0.25）',
-                                              'Chestplate for a guard android (+12 armor, +6 toughness, +0.25 knockback resistance)'),
+    'tooltip.singulo.android_armor_plate_2': ('アンドロイドの胸当て（防御 +10、防具強度 +4、ノックバック耐性 +0.1）',
+                                              'Chestplate for an android (+10 armor, +4 toughness, +0.1 knockback resistance)'),
+    'tooltip.singulo.android_armor_plate_3': ('アンドロイドの胸当て（防御 +12、防具強度 +6、ノックバック耐性 +0.25）',
+                                              'Chestplate for an android (+12 armor, +6 toughness, +0.25 knockback resistance)'),
     'tooltip.singulo.android_felling_upgrade': ('ダイヤの斧相当で木を切る。効率強化・幸運・シルクタッチを付けられる', 'Fells trees like a diamond axe. Takes Efficiency, Fortune and Silk Touch'),
     'tooltip.singulo.android_fishing_upgrade': ('範囲の水で釣りをする。宝釣り・入れ食いを付けられる', 'Fishes in an area of water. Takes Luck of the Sea and Lure'),
     'tooltip.singulo.android_farming_upgrade': ('土を耕して種・苗を植え、骨粉を与える', 'Tills soil, plants seeds and gives bone meal'),
@@ -1855,11 +1857,11 @@ UI_LANG = {
 def lang_files():
     import cosmic_content, logistics_content, food_content, cover_content
     import decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content
-    import infra_content, imprinter_content, construction_content
+    import infra_content, imprinter_content, construction_content, open_pit_content, black_hole_charge_content
     ui = UI_LANG.copy()
     for module in (cosmic_content, logistics_content, food_content, cover_content,
                    decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content,
-                   infra_content, imprinter_content, construction_content):
+                   infra_content, imprinter_content, construction_content, open_pit_content, black_hole_charge_content):
         duplicates = ui.keys() & module.UI.keys()
         if duplicates:
             raise ValueError(f'{module.__name__}: 重複する翻訳キー: {sorted(duplicates)}')
@@ -3824,6 +3826,8 @@ def tags():
                    {'id': '#forge:storage_blocks/uranium', 'required': False},
                    'minecraft:netherite_block']
     write_json(DATA / 'tags' / 'item' / 'metal_core.json', {'values': metal_items})
+    import open_pit_content
+    write_json(DATA / 'tags' / 'item' / 'station_discard.json', {'values': [f'minecraft:{n}' for n in open_pit_content.DISCARD]})
     for _, cat in ACCEPTS_SPENT:
         write_json(DATA / 'tags' / 'item' / f'{MOD[cat][0]}s.json', {'values': [mid(cat), mid(SPENT[cat])]})
     write_json(DATA / 'tags' / 'item' / 'ceramic_flux.json', {'values': ['minecraft:bone_meal', mid('石灰粉')]})
@@ -3876,6 +3880,8 @@ def tags():
     mixed_panel_glass = f'{MODID}:{MIXED_PANEL_GLASS_SLAB}'
     blocks = [mid(n) for n, v in MOD.items() if v[2] in BLOCK_KINDS] + [mixed_slab, mixed_panel, mixed_collapsar, mixed_panel_glass]
     write_json(t / 'minecraft' / 'tags' / 'block' / 'mineable' / 'pickaxe.json', {'values': blocks})
+    # 持ち主専用の爆弾を、ほかの人が持ち運びの道具（Mekanism の段ボール箱など）で取り除けないようにする
+    write_json(t / 'c' / 'tags' / 'block' / 'relocation_not_supported.json', {'replace': False, 'values': [f'{MODID}:black_hole_charge']})
     diamond_only = ('welded_hatch',)                      # 溶接された蓋はダイヤのツルハシ以上でないと掘れない
     write_json(t / 'minecraft' / 'tags' / 'block' / 'needs_iron_tool.json',
                {'values': [mid(n) for n, v in MOD.items() if v[0] not in diamond_only and (
@@ -3898,6 +3904,8 @@ def tags():
                        'fluid_pump': ['minecraft:block_entity_data'],
                        'construction_station': ['minecraft:block_entity_data'],
                        'construction_scanner': ['minecraft:block_entity_data'],
+                       'open_pit_station': ['minecraft:block_entity_data'],
+                       'black_hole_charge': ['minecraft:block_entity_data'],
                        'blueprint_table': ['minecraft:block_entity_data'],
                        'strange_matter_collector': ['minecraft:block_entity_data'],
                        'zero_gravity_controller': ['minecraft:block_entity_data'],
@@ -4345,6 +4353,8 @@ TAB_GROUPS = [
     # コントローラー（核）ごとに、その部材と専用の品を続けて置く
     ('マルチブロック', [
         'multiblock_port', 'collapsar_lining', 'construction_station', 'blueprint_table', 'construction_scanner', 'construction_blueprint',
+        'open_pit_station', 'wireless_power_module', 'mining_speed_module',
+        'antigravity_module', 'discard_filter_module', 'ore_extraction_module', 'mass_pellet_module',
         'cooling_tower_controller', 'cooling_tower_base', 'cooling_tower_casing', 'cooling_tower_glass',
         'cooling_tower_coolant_band', 'cooling_tower_rim', 'cooling_tower_grate', 'cooling_tower_heat_exchange_core',
         'empty_coolant_cartridge', 'coolant_cartridge', 'helium_cartridge',
@@ -4431,7 +4441,7 @@ TAB_GROUPS = [
     ]),
     ('道具と装備', [
         'fluid_canister', 'neutrino_scanner', 'neutrino_scanner_module_2', 'neutrino_scanner_module_3',
-        'inertial_control_gauntlet', 'magnetic_bottle', 'black_hole_bomb', 'graviton_manipulator',
+        'inertial_control_gauntlet', 'magnetic_bottle', 'black_hole_bomb', 'black_hole_charge', 'graviton_manipulator',
         'metric_drive', 'gravity_boots', 'dimensional_pocket', 'portable_jammer', 'afterglow_wings',
     ]),
     ('触媒', [
@@ -4870,7 +4880,7 @@ GLASS_PARTS = {iid for _, (iid, _, kind) in MOD.items() if kind in ('part_glass'
 
 
 # 空のスロットに描く、入れる物のグレーの影（textures/gui/ghost/<id>.png）
-GHOSTS = {'construction_blueprint': 'item', 'collapsar_parallel_cassette': 'item', 'singularity_seed': 'item', 'mass_pellet': 'item', 'jet_collector': 'item', 'hawking_collector': 'item',
+GHOSTS = {'construction_blueprint': 'item', 'mining_speed_module': 'item', 'collapsar_parallel_cassette': 'item', 'singularity_seed': 'item', 'mass_pellet': 'item', 'jet_collector': 'item', 'hawking_collector': 'item',
           'ergosphere_ring': 'item', 'exotic_matter': 'item', 'shield_permit': 'item', 'compressed_block_2': 'block'}
 
 
@@ -4979,6 +4989,11 @@ def main():
     infra_models.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})   # 重力リフトほか（0.26.0）
     import construction_models
     construction_models.models(write_json, ASSETS)
+    import open_pit_models, station_module_art
+    open_pit_models.models(write_json, ASSETS)
+    import black_hole_charge_models
+    black_hole_charge_models.models(write_json, ASSETS)
+    station_module_art.models(ASSETS)
     import cover_content
     cover_content.models({'ASSETS': ASSETS, 'RES': RES, 'write_json': write_json})
     import building_variants

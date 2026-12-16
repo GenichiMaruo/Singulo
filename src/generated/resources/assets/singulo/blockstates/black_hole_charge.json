@@ -1,0 +1,110 @@
+{
+  "variants": {
+    "face=floor,facing=south,lit=false": {
+      "model": "singulo:block/black_hole_charge",
+      "y": 180
+    },
+    "face=floor,facing=south,lit=true": {
+      "model": "singulo:block/black_hole_charge_on",
+      "y": 180
+    },
+    "face=floor,facing=west,lit=false": {
+      "model": "singulo:block/black_hole_charge",
+      "y": 270
+    },
+    "face=floor,facing=west,lit=true": {
+      "model": "singulo:block/black_hole_charge_on",
+      "y": 270
+    },
+    "face=floor,facing=north,lit=false": {
+      "model": "singulo:block/black_hole_charge"
+    },
+    "face=floor,facing=north,lit=true": {
+      "model": "singulo:block/black_hole_charge_on"
+    },
+    "face=floor,facing=east,lit=false": {
+      "model": "singulo:block/black_hole_charge",
+      "y": 90
+    },
+    "face=floor,facing=east,lit=true": {
+      "model": "singulo:block/black_hole_charge_on",
+      "y": 90
+    },
+    "face=wall,facing=south,lit=false": {
+      "model": "singulo:block/black_hole_charge",
+      "x": 270
+    },
+    "face=wall,facing=south,lit=true": {
+      "model": "singulo:block/black_hole_charge_on",
+      "x": 270
+    },
+    "face=wall,facing=west,lit=false": {
+      "model": "singulo:block/black_hole_charge",
+      "x": 270,
+      "y": 90
+    },
+    "face=wall,facing=west,lit=true": {
+      "model": "singulo:block/black_hole_charge_on",
+      "x": 270,
+      "y": 90
+    },
+    "face=wall,facing=north,lit=false": {
+      "model": "singulo:block/black_hole_charge",
+      "x": 270,
+      "y": 180
+    },
+    "face=wall,facing=north,lit=true": {
+      "model": "singulo:block/black_hole_charge_on",
+      "x": 270,
+      "y": 180
+    },
+    "face=wall,facing=east,lit=false": {
+      "model": "singulo:block/black_hole_charge",
+      "x": 270,
+      "y": 270
+    },
+    "face=wall,facing=east,lit=true": {
+      "model": "singulo:block/black_hole_charge_on",
+      "x": 270,
+      "y": 270
+    },
+    "face=ceiling,facing=south,lit=false": {
+      "model": "singulo:block/black_hole_charge",
+      "x": 180,
+      "y": 180
+    },
+    "face=ceiling,facing=south,lit=true": {
+      "model": "singulo:block/black_hole_charge_on",
+      "x": 180,
+      "y": 180
+    },
+    "face=ceiling,facing=west,lit=false": {
+      "model": "singulo:block/black_hole_charge",
+      "x": 180,
+      "y": 270
+    },
+    "face=ceiling,facing=west,lit=true": {
+      "model": "singulo:block/black_hole_charge_on",
+      "x": 180,
+      "y": 270
+    },
+    "face=ceiling,facing=north,lit=false": {
+      "model": "singulo:block/black_hole_charge",
+      "x": 180
+    },
+    "face=ceiling,facing=north,lit=true": {
+      "model": "singulo:block/black_hole_charge_on",
+      "x": 180
+    },
+    "face=ceiling,facing=east,lit=false": {
+      "model": "singulo:block/black_hole_charge",
+      "x": 180,
+      "y": 90
+    },
+    "face=ceiling,facing=east,lit=true": {
+      "model": "singulo:block/black_hole_charge_on",
+      "x": 180,
+      "y": 90
+    }
+  }
+}

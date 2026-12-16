@@ -12,6 +12,8 @@ import net.minecraft.world.item.ItemStack;
 
 /** Typed item state stored in stack NBT on Minecraft 1.20.1. */
 public final class SinguloComponents {
+    public static final Supplier<Key<io.github.genichimaruo.singulo.construction.DiscardFilter>> DISCARD_FILTER =
+            key("discard_filter", io.github.genichimaruo.singulo.construction.DiscardFilter.CODEC);
     public record Key<T>(String name, Codec<T> codec) {}
     private static <T> Supplier<Key<T>> key(String name, Codec<T> codec) {
         Key<T> key = new Key<>("singulo:" + name, codec);
