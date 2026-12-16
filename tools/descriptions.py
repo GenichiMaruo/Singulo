@@ -5,6 +5,8 @@ gen_data.py がレシピから自動で足すので、ここには書かない�
 """
 
 DESC = {
+    '防音パネル': ('プレイヤーと音源を結ぶ直線がパネルを通ると、機械などの音量が4分の1になる。何枚重ねても効果は同じ。電力は不要。',
+              'Reduces positional sounds such as machine noise to one quarter volume when the panel lies between you and the source. Extra layers do not stack. Needs no power.'),
     '組立盤拡張アップグレード': ('精密組立台の右下に装着すると、各マスに同じ材料を複数スタック置ける。重ねられない道具は1個まで。すべての材料枠が64個以下になると取り外せる。',
         'Install in the bottom-right slot of the Precision Assembler to stock multiple stacks of the same part in each cell. Unstackable tools occupy one cell each. Remove the upgrade once every cell holds 64 items or fewer.'),
     '容量アップグレード（Mk1）': ('加工装置の容量専用枠に1個装着すると、蓄電容量が最低1,000,000 FEになる。速度アップグレードと併用でき、受電上限は変えない。取り外し時の余剰電力は保持し、容量内に減るまで受電しない。',
@@ -766,6 +768,7 @@ DESC.update(_BLUEPRINT_DESC)
 
 # 長い説明の要約（説明欄にはこれだけを出し、Shift を押している間は説明の全文と作り方・使い道を出す）。名前: (日本語, 英語)
 SUMMARY = {
+    '防音パネル': ('音源との間に置くと、音量が4分の1になる。', 'Reduces sound passing through it to one quarter volume.'),
     '加速器コントローラー': ('リングの内外合わせて1台だけ設置する。', 'Place one per ring, inside or out.'),
     'ストレンジ物質回収機': ('加速器の外周で加工8回ごとにストレンジ物質を1個回収する。', 'Collects one Strange Matter block every 8 accelerator runs.'),
     'ストレンジ物質': ('加速器の回収機やストレンジレットから得られる縮退物質殻の材料。', 'Shell material from a collector or strangelets.'),

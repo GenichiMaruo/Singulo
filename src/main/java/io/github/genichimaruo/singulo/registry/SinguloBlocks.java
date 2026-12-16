@@ -757,6 +757,9 @@ public final class SinguloBlocks {
             "lab_rayleigh_panel", () -> new io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlock(rayleigh().noLootTable(), true));
     public static final DeferredBlock<io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlock> RAYLEIGH_PANEL = BLOCKS.register(
             "rayleigh_panel", () -> new io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlock(rayleigh(), false));
+    public static final DeferredBlock<Block> SOUNDPROOF_PANEL = BLOCKS.register("soundproof_panel",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(1.5F, 6.0F)
+                    .requiresCorrectToolForDrops().sound(SoundType.WOOL)));
 
     private static BlockBehaviour.Properties rayleigh() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(3.0F, 9.0F).requiresCorrectToolForDrops()

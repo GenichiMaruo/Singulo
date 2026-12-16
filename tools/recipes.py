@@ -1302,6 +1302,11 @@ _open_pit_recipes(R)
 from black_hole_charge_content import recipes as _black_hole_charge_recipes
 _black_hole_charge_recipes(R)
 
+# 0.30.0 工場の天井と防音壁
+R('防音パネル', 1, '作業台', {'鋼板': 2, '羊毛': 3}, out=6, cat='part',
+  note='音源との間に置くと、機械などの音量を4分の1にする')
+SHAPED['防音パネル'] = ((' S ', 'WWW', ' S '), {'S': '鋼板', 'W': '羊毛'})
+RECIPES['防音パネル']['shape'] = SHAPED['防音パネル']
 # Apply saved boards after all content modules and optional recipes are registered.
 from assembly_shapes import load_edits
 load_edits(RECIPES)

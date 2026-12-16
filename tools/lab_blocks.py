@@ -448,6 +448,26 @@ RAYLEIGH_NIGHT = (12, 20, 38)
 RAYLEIGH_FRAME = {True: (214, 220, 228), False: (76, 82, 94)}
 
 
+def soundproof_panel():
+    """鋼の枠と吸音材の溝を、中心のまわりに90度ずつ回転対称に並べる。"""
+    im, d = new(rgba((29, 33, 42)))
+    d.rectangle((0, 0, 15, 15), outline=rgba((83, 94, 107)))
+    for x in (0, 14):
+        for y in (0, 14):
+            d.rectangle((x, y, x + 1, y + 1), fill=rgba((52, 60, 72)))
+    d.point([(1, 1), (14, 1), (1, 14), (14, 14)], fill=rgba((157, 168, 175)))
+    # 5×5の吸音材を四隅から2ドット内側に置き、中央の目地を縦横とも2ドットにする。
+    for x in (2, 9):
+        for y in (2, 9):
+            for i in range(3):
+                tone = (78, 90, 102) if i != 1 else (94, 105, 117)
+                if x == y:
+                    d.line((x + i * 2, y, x + i * 2, y + 4), fill=rgba(tone))
+                else:
+                    d.line((x, y + i * 2, x + 4, y + i * 2), fill=rgba(tone))
+    return im
+
+
 def rayleigh_casing(lab):
     """レイリー散乱パネルの側面・上面。研究所のもの: 白いパネルに淡い青の細い帯（下の端）。作ったもの: 鋼の板に青の帯と四隅のボルト。"""
     if lab:
@@ -661,6 +681,7 @@ def textures(tb, save_plain):
         save_plain(rayleigh_bottom(lab, True), tb / f'{name}_bottom_lit.png')
         save(rayleigh_top(lab), tb / f'{name}_top.png')
         save_plain(rayleigh_icon(lab), tb / f'{name}_sky.png')
+    save_plain(soundproof_panel(), tb / 'soundproof_panel.png')
     save(paper(), tb / 'paper_stack_top.png')
     save(paper_side(), tb / 'paper_stack_side.png')
     save(bin_side(), tb / 'trash_bin_side.png')
@@ -673,7 +694,7 @@ def textures(tb, save_plain):
 
 GLOW = {'block_light': 15, 'sky_light': 15}
 FACING_Y = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
-SIMPLE = ('lab_panel', 'lab_panel_lined', 'lab_tiles', 'lab_frame', 'pressure_hull', 'welded_hatch', 'bulkhead')
+SIMPLE = ('lab_panel', 'lab_panel_lined', 'lab_tiles', 'lab_frame', 'pressure_hull', 'welded_hatch', 'bulkhead', 'soundproof_panel')
 
 
 def _cube(texture, emissive=False, translucent=False):
@@ -722,6 +743,7 @@ def models(write_json, assets):
         write_json(mb / f'{iid}.json', _cube(iid))
         write_json(mi / f'{iid}.json', {'parent': f'{MODID}:block/{iid}'})
     write_json(bs / 'lab_panel.json', {'variants': {'': {'model': f'{MODID}:block/lab_panel'}}})
+    write_json(bs / 'soundproof_panel.json', {'variants': {'': {'model': f'{MODID}:block/soundproof_panel'}}})
     write_json(bs / 'lab_panel_lined.json', {'variants': {'': {'model': f'{MODID}:block/lab_panel_lined'}}})
     write_json(bs / 'lab_tiles.json', {'variants': {'': {'model': f'{MODID}:block/lab_tiles'}}})
     write_json(bs / 'lab_frame.json', {'variants': {'': {'model': f'{MODID}:block/lab_frame'}}})

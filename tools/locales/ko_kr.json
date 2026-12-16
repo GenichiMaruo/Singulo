@@ -21330,5 +21330,21 @@
   "message.singulo.black_hole_charge.locked": {
     "source": "Only the owner can use this charge. Breaking it sets it off.",
     "translation": "이 폭탄은 소유자만 조작할 수 있습니다. 부수면 기폭합니다."
+  },
+  "block.singulo.soundproof_panel": {
+    "source": "Soundproof Panel",
+    "translation": "방음 패널"
+  },
+  "desc.singulo.soundproof_panel": {
+    "source": "Reduces positional sounds such as machine noise to one quarter volume when the panel lies between you and the source. Extra layers do not stack. Needs no power.",
+    "translation": "플레이어와 음원 사이에 놓으면 기계음 등 위치가 있는 소리의 음량이 4분의 1로 줄어듭니다. 여러 겹을 놓아도 효과는 같습니다. 전력이 필요 없습니다."
+  },
+  "summary.singulo.soundproof_panel": {
+    "source": "Reduces sound passing through it to one quarter volume.",
+    "translation": "통과하는 소리의 음량을 4분의 1로 줄입니다."
+  },
+  "howto.singulo.soundproof_panel": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
   }
 }

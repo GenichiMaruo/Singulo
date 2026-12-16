@@ -21330,5 +21330,21 @@
   "message.singulo.black_hole_charge.locked": {
     "source": "Only the owner can use this charge. Breaking it sets it off.",
     "translation": "只有主人可以操作這枚炸彈。破壞它會引發引爆。"
+  },
+  "block.singulo.soundproof_panel": {
+    "source": "Soundproof Panel",
+    "translation": "隔音面板"
+  },
+  "desc.singulo.soundproof_panel": {
+    "source": "Reduces positional sounds such as machine noise to one quarter volume when the panel lies between you and the source. Extra layers do not stack. Needs no power.",
+    "translation": "放在玩家與音源之間，可將機器聲等來自特定位置的聲音降至原音量的四分之一。多層效果不疊加。無需供電。"
+  },
+  "summary.singulo.soundproof_panel": {
+    "source": "Reduces sound passing through it to one quarter volume.",
+    "translation": "將穿過面板的聲音降至原音量的四分之一。"
+  },
+  "howto.singulo.soundproof_panel": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "製作：工作台（階段1）"
   }
 }
