@@ -191,7 +191,7 @@ public class BlackHoleChargeBlock extends BaseEntityBlock implements io.github.g
             tooltip.add(Component.translatable("tooltip.singulo.black_hole_charge.loaded", tag.getIntOr("pellets", 0), tag.getIntOr("seconds", 0))
                     .withStyle(ChatFormatting.AQUA));
             for (String setting : List.of("silent", "guarded")) {
-                if (tag.getBoolean(setting)) {
+                if (tag.getBooleanOr(setting, false)) {
                     tooltip.add(Component.translatable("gui.singulo.black_hole_charge." + setting).withStyle(ChatFormatting.GRAY));
                 }
             }
