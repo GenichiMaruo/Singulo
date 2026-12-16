@@ -1063,3 +1063,18 @@ board recipe. The test explicitly summons an ordinary bolt and supplies quartz,
 entangled elements, a Tier-1 box and power; it is not a natural storm or full
 Survival acquisition test. These registrations, loot and recipes remain isolated,
 and Research natural placement stays disabled.
+
+### Sunken Reactor dependency: wired antechamber
+Sunken Reactor is the root of the authentic avoidance chain: its 90/36
+spread avoids the original Ancient City and Trial Chamber sets. Final Lab
+adds Sunken Reactor; Hangar adds Final Lab; Android Laboratory adds Hangar;
+Culture Facility adds Android Laboratory, and Research Building references
+all five. None of these missing sets can be substituted or disabled.
+
+The isolated original relay/bulkhead palette now retains rotated/mirrored
+station wiring, shared state and charge tags, actual item consumption and
+layered draining. Guarded relay spawns remain unavailable and fail closed.
+The original root Sunken Reactor template still needs the pressure shell/
+glass, drag-floor and brake, tier-four lock/rewards, authored stage-five vault
+and real mid-boss and Ergosphere encounter; the fixture does not implement
+natural placement, nor does it expose a route to the boss.
