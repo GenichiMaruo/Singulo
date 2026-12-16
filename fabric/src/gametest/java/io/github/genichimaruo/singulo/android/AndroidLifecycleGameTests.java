@@ -92,4 +92,36 @@ public final class AndroidLifecycleGameTests implements FabricGameTest {
         NbtIo.write(data, new DataOutputStream(bytes));
         return NbtIo.read(new DataInputStream(new ByteArrayInputStream(bytes.toByteArray())), NbtAccounter.unlimitedHeap());
     }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void ruinDesignMemoryPersistsAndRequiresOriginalKitTiers(GameTestHelper h) {
+        var registry = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        var lookup = h.getLevel().registryAccess();
+        for (RuinAndroidKind kind : RuinAndroidKind.values()) {
+            var item = registry.get(kind.memoryId);
+            var memory = new net.minecraft.world.item.ItemStack(item);
+            h.assertTrue(io.github.genichimaruo.singulo.fabric.RuinAndroidMemories.kindOf(memory) == kind
+                            && AndroidUpgrades.of(memory).isNone() && memory.getMaxStackSize() == 64,
+                    "Original ruin memory does not match its variant and base stack");
+            var baseKit = new net.minecraft.world.item.ItemStack(registry.get(io.github.genichimaruo.singulo.fabric.SinguloFabric.id(AndroidUpgrades.KIT)));
+            h.assertTrue(AndroidUpgrades.kitFits(memory, baseKit) && AndroidUpgrades.KIT.equals(AndroidUpgrades.kitFor(0)),
+                    "Base memory accepted the wrong kit");
+            var tierThree = new AndroidUpgrades(1, 0, 0, 2);
+            AndroidUpgrades.set(memory, tierThree);
+            var restored = net.minecraft.world.item.ItemStack.parse(lookup, memory.save(lookup)).orElseThrow();
+            h.assertTrue(AndroidUpgrades.of(restored).equals(tierThree)
+                            && AndroidUpgrades.IMPROVED_KIT.equals(AndroidUpgrades.kitFor(tierThree.tier()))
+                            && !AndroidUpgrades.kitFits(restored, baseKit) && !tierThree.canRaise(AndroidUpgrades.WEAPON, kind),
+                    "Saved component lost tier, original kit requirement, or weapon cap");
+            AndroidUpgrades.set(restored, tierThree.raise(AndroidUpgrades.HEALTH));
+            h.assertTrue(AndroidUpgrades.COLLAPSAR_KIT.equals(AndroidUpgrades.kitFor(AndroidUpgrades.of(restored).tier()))
+                            && !AndroidUpgrades.kitFits(restored, baseKit),
+                    "A fourth improvement did not require the original high-tier kit");
+            AndroidUpgrades.set(restored, AndroidUpgrades.NONE);
+            h.assertTrue(!restored.has(io.github.genichimaruo.singulo.fabric.RuinAndroidMemories.UPGRADES)
+                            && net.minecraft.world.item.ItemStack.isSameItemSameComponents(restored, new net.minecraft.world.item.ItemStack(item)),
+                    "Cleared upgrade component did not restore stack identity");
+        }
+        h.succeed();
+    }
 }

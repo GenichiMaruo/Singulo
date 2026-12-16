@@ -92,6 +92,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         "gui.singulo.status.no_power", "gui.singulo.status.output_full", "gui.singulo.generator_slots.water", "gui.singulo.cache.sealed", "tooltip.singulo.stage", "tooltip.singulo.creative_only", "stage.singulo.1", "stage.singulo.2", "tooltip.singulo.worn_out", "tooltip.singulo.beyond_repair",
         "message.singulo.records_complete", "message.singulo.record_read", *ANDROID_PART_LABELS,
         "entity.singulo.security_drone", "entity.singulo.horizon_bolt", "entity.singulo.android_laser",
+        *(f"item.singulo.android_memory_{kind}" for kind in ("blade", "saber", "whip")),
         "entity.singulo.blade_android", "gui.singulo.android.nickname.blade",
         "entity.singulo.saber_android", "gui.singulo.android.nickname.saber",
         "entity.singulo.whip_android", "gui.singulo.android.nickname.whip", "entity.singulo.android_crescent",
@@ -175,6 +176,8 @@ copy(assets / "textures/misc/white.png")
 for suffix in ("", "_glow_1", "_glow_2", "_glow_3"):
     copy(assets / f"textures/entity/security_drone{suffix}.png")
 for android in ("blade", "saber", "whip"):
+    copy(assets / f"models/item/android_memory_{android}.json")
+    copy(assets / f"textures/item/android_memory_{android}.png")
     for suffix in ("", "_glow"):
         copy(assets / f"textures/entity/{android}_android{suffix}.png")
 copy(data / "damage_type/tidal.json")

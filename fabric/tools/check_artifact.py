@@ -82,7 +82,7 @@ with zipfile.ZipFile(path) as jar:
             "Missing the original Android Repair Kit recipe")
     require("data/singulo/worldgen/structure/observation_post.json" not in names,
             "Incomplete observation-post structure leaked into the experiment")
-    for clazz in ("android/AndroidLifecycle", "android/RuinAndroid", "android/RuinAndroidKind",
+    for clazz in ("android/AndroidLifecycle", "android/AndroidUpgrades", "fabric/RuinAndroidMemories", "android/RuinAndroid", "android/RuinAndroidKind",
                   "android/AndroidLaser", "android/SaberAndroid", "android/WhipAndroid", "android/AndroidCrescent", "client/AndroidCrescentRenderer", "android/BladeAndroid", "client/AndroidLaserRenderer", "client/BladeModel", "client/BladeRenderer", "client/RuinVariantRenderer", "client/ClipBuffers", "client/FxDraw",
                   "ruin/SecurityDrone", "ruin/HorizonBolt", "client/SecurityDroneRenderer", "client/HorizonBoltRenderer"):
         require(f"io/github/genichimaruo/singulo/{clazz}.class" in names, f"Missing drone class: {clazz}")
@@ -106,10 +106,14 @@ with zipfile.ZipFile(path) as jar:
         require(json.loads(jar.read(tag)) == {"replace": False,
             "values": [value for value in original["values"] if value in available]}, f"Invalid enchantment support: {tag}")
     for android in ("blade", "saber", "whip"):
+        for rel in (f"models/item/android_memory_{android}.json", f"textures/item/android_memory_{android}.png"):
+            entry = "assets/singulo/" + rel
+            require(jar.read(entry) == (upstream / entry).read_bytes(), f"Changed original memory asset: {entry}")
         for suffix in ("", "_glow"):
             texture = f"assets/singulo/textures/entity/{android}_android{suffix}.png"
             require(jar.read(texture) == (upstream / texture).read_bytes(), f"Changed original android texture: {texture}")
     pump_labels = {
+        *(f"item.singulo.android_memory_{kind}" for kind in ("blade", "saber", "whip")),
         "entity.singulo.android_laser", "entity.singulo.blade_android", "gui.singulo.android.nickname.blade",
         "entity.singulo.saber_android", "gui.singulo.android.nickname.saber",
         "entity.singulo.whip_android", "gui.singulo.android.nickname.whip", "entity.singulo.android_crescent",

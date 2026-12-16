@@ -11,6 +11,7 @@ expected = {
     "fabricatorprintsandremembersactualbladeacrossunload",
     "saberguardsandcrescenthitsoncebeforewall",
     "whipbindspullsandreleasesatoriginaltiming",
+    "ruindesignmemorypersistsandrequiresoriginalkittiers",
     "bladesinksandrechargesundersolidceiling",
     "bladepillarwarnshitsonceandsparesfacilityguards",
     "androidoriginalprintandhomesurvivesavedstate",

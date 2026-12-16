@@ -440,3 +440,16 @@ fallback as Blade. The graphical probe requires all three body rigs to bake;
 it does not spawn or render these entities in a world. Inventory presentation,
 accessories, global depth staging, original design-memory usage, and production
 registration remain separate, and the natural Observation Post is still off.
+
+### Ruin design memories
+
+The three original stage-two design-memory items retain their model, textures,
+five translated names and stack behavior. Their original persistent/network
+component records all four upgrades and chooses the exact required
+base/improved/Collapsar kit by tier. Registry entries are available for
+integration and tests but not added to the creative catalog or any substitute
+loot. The higher-tier kit items and recipes are not staged yet. The owned FE station
+and transfer of memory upgrades into a printed,
+controlled Android are the next real prerequisites. The hostile fabricator
+and natural Observation Post remain gated and no acquired memory is promised
+in Survival.

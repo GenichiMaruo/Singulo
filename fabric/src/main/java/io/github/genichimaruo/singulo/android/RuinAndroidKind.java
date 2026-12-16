@@ -12,6 +12,7 @@ public enum RuinAndroidKind {
     public static final float EYE_HEIGHT = 1.46F;
     public static final int TRACKING_RANGE = 10;
     public final String id;
+    public final int weaponLevels = 2; // Original per-type cap for all three ruin variants.
     public final ResourceLocation entityId;
     public final ResourceLocation memoryId;
 
