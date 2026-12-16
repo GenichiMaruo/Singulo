@@ -39,6 +39,10 @@ with zipfile.ZipFile(path) as jar:
                                       b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock")),
                 "Experimental ruin Android or construction scanner types must not be enabled in production")
     recipes = {name for name in names if name.startswith("data/singulo/recipe/") and name.endswith(".json")}
+    require(not recipes.intersection({f"data/singulo/recipe/{name}.json" for name in (
+        "archive_terminal/data_card_quantum_fragment", "cryogenic_cooling_tower/superconducting_wire",
+        "entanglement_synthesizer/entangled_element", "time_crystal_incubator/time_crystal_catalyst",
+    )}), "Isolated late-machine recipes escaped their registry profile")
     require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 94 + len(ANDROID_PARTS),
             f"Missing ruin recipes or unexpected base recipe count: {len(recipes)}")
     require({f"data/singulo/recipe/{entry}.json" for entry in (
@@ -171,6 +175,8 @@ with zipfile.ZipFile(path) as jar:
         "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
         "block.singulo.compressed_block_1", "item.singulo.mass_pellet",
         "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen", "fluid_type.singulo.liquid_nitrogen",
+        "block.singulo.entanglement_synthesizer", "stage.singulo.3",
+        *(f"item.singulo.{name}" for name in ("quantum_data_fragment", "data_card_quantum_fragment", "superconducting_wire", "entangled_element")),
         "item.singulo.superconducting_coil", "gui.singulo.reactor.state.unformed",
         "item.singulo.bismuth_ingot", "block.singulo.bismuth_crystal_block", "block.singulo.glowing_bismuth_crystal",
         "block.singulo.catalytic_reactor",

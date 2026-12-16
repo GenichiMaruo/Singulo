@@ -10,7 +10,8 @@ enum ProcessingStation implements StringRepresentable {
     PELTIER_COOLER("peltier_cooler", 1, 0), ELECTROLYZER("electrolyzer", 1, 0),
     ARCHIVE_TERMINAL("archive_terminal", 1, 4),
     PRECISION_ASSEMBLER("precision_assembler", 2, 21),
-    COOLING_TOWER("cryogenic_cooling_tower", 2, 5), CATALYTIC_REACTOR("catalytic_reactor", 2, 5);
+    COOLING_TOWER("cryogenic_cooling_tower", 2, 5), CATALYTIC_REACTOR("catalytic_reactor", 2, 5),
+    ENTANGLEMENT("entanglement_synthesizer", 3, 5);
 
     static final Codec<ProcessingStation> CODEC = StringRepresentable.fromEnum(ProcessingStation::values);
 
@@ -33,16 +34,17 @@ enum ProcessingStation implements StringRepresentable {
     boolean catalyticReactor() { return this == CATALYTIC_REACTOR; }
     boolean coolingTower() { return this == COOLING_TOWER; }
     boolean assembly() { return this == PRECISION_ASSEMBLER; }
-    int capacity() { return assembly() ? 100_000 : ProcessingMachine.CAPACITY; }
-    int receiveRate() { return assembly() ? 4_000_000 : ProcessingMachine.RECEIVE_RATE; }
+    boolean entanglement() { return this == ENTANGLEMENT; }
+    int capacity() { return entanglement() ? 400_000 : assembly() ? 100_000 : ProcessingMachine.CAPACITY; }
+    int receiveRate() { return entanglement() ? 40_000 : assembly() ? 4_000_000 : ProcessingMachine.RECEIVE_RATE; }
     static int assemblySquare(int cell) { return cell + (cell < 3 ? 1 : cell < 18 ? 2 : 3); }
     // Upstream stage describes recipe balance, not an upgrade or a station ownership gate.
     // Keep an audited ceiling for this incomplete port; its existing kiln can run the ported stage-two recipes.
-    int recipeStageCeiling() { return this == KILN ? 2 : stage; }
+    int recipeStageCeiling() { return this == ARCHIVE_TERMINAL ? 3 : this == KILN ? 2 : stage; }
     int outputSlot() { return inputs; }
     boolean hasWaterTank() { return this == PELTIER_COOLER || this == ELECTROLYZER || catalyticReactor(); }
     boolean hasItemOutput() { return this != ELECTROLYZER; }
     int outputCount() { return catalyticReactor() ? 2 : hasItemOutput() ? 1 : 0; }
     int upgradeSlot() { return inputs + outputCount(); }
-    int slots() { return upgradeSlot() + 1; }
+    int slots() { return upgradeSlot() + (entanglement() ? 2 : 1); }
 }

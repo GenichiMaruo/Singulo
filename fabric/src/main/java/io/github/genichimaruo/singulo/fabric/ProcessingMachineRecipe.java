@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -55,6 +56,14 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
         }
         if (recipe.ingredients.stream().anyMatch(part -> part.tier() != 0))
             return DataResult.error(() -> "Tiered catalyst input is only implemented on the Fabric Time Crystal Incubator");
+        if (recipe.station.equals("entanglement_synthesizer")) {
+            return recipe.stage == 3 && recipe.ingredients.size() == 5
+                    && recipe.ingredients.stream().noneMatch(part -> part.uses() > 0)
+                    && EntanglementSynthesizer.matches(recipe.result, "entangled_element", 2)
+                    && recipe.onlyFluid("singulo:liquid_nitrogen") && recipe.fluidResults.isEmpty()
+                    && recipe.mass.isEmpty() && recipe.restore.isEmpty() && recipe.shape.isEmpty() && recipe.byproduct.isEmpty()
+                    ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported isolated entanglement recipe");
+        }
         if (recipe.station.equals("catalytic_reactor")) {
             return recipe.stage == 2 && !recipe.result.isEmpty() && recipe.onlyFluid("minecraft:water")
                     && !recipe.ingredients.isEmpty() && recipe.ingredients.stream().noneMatch(part -> part.uses() > 0)
@@ -68,7 +77,12 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
             boolean validOutput = !recipe.result.isEmpty() && (recipe.restore.isEmpty()
                     || recipe.result.getCount() == 1
                     && (recipe.result.is(SinguloFabric.CONTROL_UNIT) || recipe.result.is(RuinCaches.OBSERVATION_LOG)));
-            return recipe.stage == 1 && validOutput && recipe.mass.isEmpty() && recipe.fluidIngredients.isEmpty()
+            boolean quantumCard = recipe.stage == 3 && EntanglementSynthesizer.matches(recipe.result, "data_card_quantum_fragment", 1)
+                    && recipe.restore.isEmpty() && recipe.ingredients.size() == 2
+                    && recipe.ingredients.stream().anyMatch(part -> part.uses() == 1 && EntanglementSynthesizer.matchesFragment(part.ingredient()))
+                    && recipe.ingredients.stream().anyMatch(part -> part.uses() == 0 && part.count() == 1
+                            && part.ingredient().test(new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("blank_data_card")))));
+            return (recipe.stage == 1 || quantumCard) && validOutput && recipe.mass.isEmpty() && recipe.fluidIngredients.isEmpty()
                     && recipe.fluidResults.isEmpty() && !recipe.ingredients.isEmpty()
                     && (recipe.restore.isEmpty() || recipe.ingredients.stream().noneMatch(part -> part.uses() > 0))
                     ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported stage-one archive recipe");
@@ -81,7 +95,11 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                     && recipe.fluidResults.isEmpty() && !recipe.result.isEmpty()
                     && recipe.ingredients.stream().filter(part -> part.uses() > 0).allMatch(part ->
                             part.ingredient().test(new ItemStack(SinguloFabric.CONTROL_UNIT)));
-            return recipe.stage == 2 && recipe.mass.isEmpty() && recipe.restore.isEmpty() && (nitrogen || processing)
+            boolean wire = EntanglementSynthesizer.matches(recipe.result, "superconducting_wire", 3)
+                    && recipe.fluidIngredients.isEmpty() && recipe.fluidResults.isEmpty() && recipe.ingredients.size() == 1
+                    && recipe.ingredients.getFirst().uses() == 0 && recipe.ingredients.getFirst().count() == 1
+                    && recipe.ingredients.getFirst().ingredient().test(new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("superconducting_coil"))));
+            return recipe.stage == 2 && recipe.mass.isEmpty() && recipe.restore.isEmpty() && (nitrogen || processing || wire)
                     ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported cooling tower recipe");
         }
         if (recipe.ingredients.stream().anyMatch(part -> part.uses() > 0))
@@ -246,6 +264,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                     ItemStack stack = input.getItem(slot);
                     if (consumed[slot] == 0 && uses[slot] == 0 && part.ingredient().test(stack)
                             && (station.equals("cryogenic_cooling_tower") ? ControlUnitItem.canSpend(stack, part.uses())
+                                    : EntanglementSynthesizer.isFragment(stack) ? EntanglementSynthesizer.canSpendFragment(stack, part.uses())
                                     : RuinCaches.canUseLog(stack, part.uses()))) break;
                 }
                 if (slot == input.size()) return null;

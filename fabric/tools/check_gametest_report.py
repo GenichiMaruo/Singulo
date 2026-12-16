@@ -15,6 +15,7 @@ expected = {
     "stationmenuauthorizespauseresumecancelwithoutrefund",
     "shieldtowerpowerprotectsexactareauntilexpiryorcrownbreak",
     "originalincubatorgrowspureadjustedcatalystandreturnsspentshell",
+    "originalentanglementarchivewireandnitrogenproducepair",
     "actualworkercompletesautomaticrecordeddrylayers",
     "constructionstationpreservesownershipstockandparkedorigin",
     "constructionplanusesoriginalrotationtowermaterialsandpermission",

@@ -881,3 +881,26 @@ incubator transformations, seed restoration/acquisition, the Bose
 production line, advanced magazine merge/exchange, capacity/clock
 upgrades, client visuals, UI and normal Survival registration remain
 gated. The distribution artifact must not contain the isolated recipe.
+
+### Entanglement Synthesizer and its original quantum inputs (isolated)
+
+The unexposed stage-three synthesizer has the original five material slots,
+pair output, reserved capacity cell, 400,000-FE buffer, 40,000 FE/t input,
+and an input-only liquid-nitrogen tank. The isolated chain uses three exact
+v0.29.0 recipe files: the Archive Terminal creates the quantum-fragment card
+using one charge from the reusable original and one blank card; the formed
+Cooling Tower draws three superconducting wires from one coil; and two
+quartz, two amethyst shards, a diamond, one wire, one card, and 10 mB of
+liquid nitrogen produce exactly two entangled elements for 600 × 4,000 FE.
+Original Fabric convention tags still select quartz and diamond.
+
+The isolated chain test creates real Archive, Cooling Tower and Synthesizer
+block entities, supplies an original quantum fragment and one superconducting
+coil as fixtures, transfers tower-generated nitrogen through the actual Fabric
+ports, recreates the live synthesizer from its in-progress save, and checks
+that a full output does not consume ingredients or fluid before successful
+completion. The five locales and original visuals are staged; the compatible
+client menu, capacity upgrade, phase-sync plate recipe, original precision
+craft of the synthesizer and natural Research Building/raid discovery of the
+quantum-fragment original are not activated. This is not normal Survival
+availability: the original dependencies have no invented alternate recipe.
