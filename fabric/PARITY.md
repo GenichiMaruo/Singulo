@@ -428,3 +428,15 @@ lash, bind/slow/pull, projected slam, close crack and original energy costs.
 Entity aim and link synchronize and clear on release. The actual class is
 registered only in the test mod; the body geometry, visible whip and slam
 effects, design memory and production registry remain gated.
+
+### Saber and Whip body rigs and world renderers
+
+The shared 128×64 mesh now builds the three original ruin variant layers.
+Saber adds its authentic hilt/guard; Whip has its handle and mirrored hair.
+The original poses and pinned base/emissive textures are staged. The two
+unbound world renderers include the scan effect, glow, Saber blade and shield
+trails, and Whip curve, bound target and slam wave, using the same emissive
+fallback as Blade. The graphical probe requires all three body rigs to bake;
+it does not spawn or render these entities in a world. Inventory presentation,
+accessories, global depth staging, original design-memory usage, and production
+registration remain separate, and the natural Observation Post is still off.

@@ -93,6 +93,8 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         "message.singulo.records_complete", "message.singulo.record_read", *ANDROID_PART_LABELS,
         "entity.singulo.security_drone", "entity.singulo.horizon_bolt", "entity.singulo.android_laser",
         "entity.singulo.blade_android", "gui.singulo.android.nickname.blade",
+        "entity.singulo.saber_android", "gui.singulo.android.nickname.saber",
+        "entity.singulo.whip_android", "gui.singulo.android.nickname.whip", "entity.singulo.android_crescent",
         *(f"subtitles.singulo.android.{cue}" for cue in ("power_down", "charge_start", "charged", "blade_cast")), "subtitles.singulo.security_drone.sputter",
         "subtitles.singulo.horizon_warden.bolt_hit", "death.attack.singulo.tidal", "death.attack.singulo.tidal.player",
     }
@@ -172,8 +174,9 @@ copy(data / "loot_table/sealed/tier_1.json")
 copy(assets / "textures/misc/white.png")
 for suffix in ("", "_glow_1", "_glow_2", "_glow_3"):
     copy(assets / f"textures/entity/security_drone{suffix}.png")
-for suffix in ("", "_glow"):
-    copy(assets / f"textures/entity/blade_android{suffix}.png")
+for android in ("blade", "saber", "whip"):
+    for suffix in ("", "_glow"):
+        copy(assets / f"textures/entity/{android}_android{suffix}.png")
 copy(data / "damage_type/tidal.json")
 copy(data / "loot_table/entities/facility_drone.json")
 copy(data / "recipe/crafting/android_repair_kit.json")

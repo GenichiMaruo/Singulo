@@ -3,6 +3,9 @@ package io.github.genichimaruo.singulo.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.genichimaruo.singulo.android.BladeAndroid;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.android.RuinAndroidKind;
+import io.github.genichimaruo.singulo.android.SaberAndroid;
+import io.github.genichimaruo.singulo.android.WhipAndroid;
 import io.github.genichimaruo.singulo.fabric.SinguloFabric;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -16,9 +19,11 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 
-/** Original shared body geometry and Blade-specific poses, without the other variant rigs. */
-public final class BladeModel extends HierarchicalModel<BladeAndroid> {
+/** Original common body and the three ruin variants. */
+public final class BladeModel<T extends RuinAndroid> extends HierarchicalModel<T> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(SinguloFabric.id("blade_android"), "main");
+    public static final ModelLayerLocation SABER_LAYER = new ModelLayerLocation(SinguloFabric.id("saber_android"), "main");
+    public static final ModelLayerLocation WHIP_LAYER = new ModelLayerLocation(SinguloFabric.id("whip_android"), "main");
     private final ModelPart root;
     private final ModelPart hips;
     private final ModelPart torso;
@@ -108,7 +113,9 @@ public final class BladeModel extends HierarchicalModel<BladeAndroid> {
         return new CubeDeformation(x, y, z);
     }
 
-    public static LayerDefinition createLayer() {
+    public static LayerDefinition createLayer() { return createLayer(RuinAndroidKind.BLADE); }
+
+    public static LayerDefinition createLayer(RuinAndroidKind variant) {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
         PartDefinition hips = root.addOrReplaceChild("hips", cube(32, 16, -3.5F, -3, -2, 7, 3, 4), PartPose.offset(0, 12, 0));
@@ -155,7 +162,7 @@ public final class BladeModel extends HierarchicalModel<BladeAndroid> {
         head.addOrReplaceChild("back_hair", cube(60, 0, -4.5F, 0, -1, 9, 9, 2, def(0, 0, -0.3F)),
                 PartPose.offsetAndRotation(0, -6.5F, 3.4F, 0.12F, 0, 0));
         // 長い房とサイドテールの側（光刃型などは左、鞭型・ビット型は右。side_lock_l は長い房、side_lock_r は短い房）
-        float m = 1;
+        float m = variant == RuinAndroidKind.WHIP ? -1 : 1;
         head.addOrReplaceChild("side_lock_l", cube(82, 0, -0.5F, 0, -1, 1, 8, 2, def(-0.1F)),
                 PartPose.offsetAndRotation(4.4F * m, -5, -2, 0, 0, -0.05F * m));
         head.addOrReplaceChild("side_lock_r", cube(88, 0, -0.5F, 0, -1, 1, 4, 2, def(-0.1F)),
@@ -181,10 +188,23 @@ public final class BladeModel extends HierarchicalModel<BladeAndroid> {
         armR.addOrReplaceChild("pad_r", cube(84, 32, -2, -1.5F, -2, 3, 2, 4, def(0.05F)), PartPose.rotation(0, 0, 0.15F));
         PartDefinition forearmR = armR.addOrReplaceChild("forearm_r", cube(72, 32, -1.5F, 0, -1.5F, 3, 5, 3, def(-0.1F)),
                 PartPose.offset(0, 4.5F, 0));
-        PartDefinition blade = forearmR.addOrReplaceChild("blade", cube(98, 32, -0.5F, 0, -1, 1, 13, 2, def(-0.3F, 0, -0.15F)),
-                PartPose.offset(-1.55F, -1, 0)); // 籠手の面と重ならないよう、わずかに食い込ませる
-        // 先端は刃の中へ少し食い込ませ、細くする（刃の面と同じ所に面が重なると、ちらつくので）
-        blade.addOrReplaceChild("blade_tip", cube(104, 32, -0.5F, 12.5F, -0.5F, 1, 2, 1, def(-0.32F, 0, -0.1F)), PartPose.ZERO);
+        if (variant == RuinAndroidKind.BLADE) {
+            PartDefinition blade = forearmR.addOrReplaceChild("blade", cube(98, 32, -0.5F, 0, -1, 1, 13, 2, def(-0.3F, 0, -0.15F)),
+                    PartPose.offset(-1.55F, -1, 0)); // 籠手の面と重ならないよう、わずかに食い込ませる
+            // 先端は刃の中へ少し食い込ませ、細くする（刃の面と同じ所に面が重なると、ちらつくので）
+            blade.addOrReplaceChild("blade_tip", cube(104, 32, -0.5F, 12.5F, -0.5F, 1, 2, 1, def(-0.32F, 0, -0.1F)), PartPose.ZERO);
+        }
+        if (variant == RuinAndroidKind.SABER) {
+            // 光剣の柄（握った手から前へ。+Y が刀身の向き）と、鍔
+            PartDefinition hilt = forearmR.addOrReplaceChild("hilt", cube(114, 32, -0.5F, -1.5F, -0.5F, 1, 4, 1, def(-0.05F)),
+                    PartPose.offsetAndRotation(0, 4.4F, -0.2F, -Mth.HALF_PI, 0, 0));
+            hilt.addOrReplaceChild("guard", cube(118, 32, -1.5F, 2.5F, -0.5F, 3, 1, 1, def(-0.1F)), PartPose.ZERO);
+        }
+        if (variant == RuinAndroidKind.WHIP) {
+            // 鞭の柄（握った手から下へ）
+            forearmR.addOrReplaceChild("whip_handle", cube(110, 32, -0.5F, 0, -0.5F, 1, 4, 1, def(-0.05F)),
+                    PartPose.offsetAndRotation(0, 4.2F, -0.6F, -0.35F, 0, 0));
+        }
 
         // 脚（太ももは左右で違う絵。左は黒いニーハイ、右は素肌にガーター）
         PartDefinition legL = root.addOrReplaceChild("leg_l", cube(0, 32, -1.5F, 0, -1.5F, 3, 6, 3, def(-0.1F, 0, -0.1F)),
@@ -206,15 +226,26 @@ public final class BladeModel extends HierarchicalModel<BladeAndroid> {
         forearmR.translateAndRotate(pose);
     }
 
+    void toHilt(PoseStack pose) {
+        toBlade(pose);
+        forearmR.getChild("hilt").translateAndRotate(pose);
+    }
+
+    void toWhip(PoseStack pose) {
+        toBlade(pose);
+        forearmR.getChild("whip_handle").translateAndRotate(pose);
+        pose.translate(0, 4 / 16F, 0);
+    }
+
     @Override public ModelPart root() { return root; }
 
     @Override
-    public void prepareMobModel(BladeAndroid android, float limbSwing, float limbSwingAmount, float partialTick) {
+    public void prepareMobModel(T android, float limbSwing, float limbSwingAmount, float partialTick) {
         this.partialTick = partialTick;
     }
 
     @Override
-    public void setupAnim(BladeAndroid android, float limbSwing, float limbSwingAmount, float age, float netHeadYaw, float headPitch) {
+    public void setupAnim(T android, float limbSwing, float limbSwingAmount, float age, float netHeadYaw, float headPitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
         boolean armored = !android.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
         armorChest.visible = armored;
@@ -223,7 +254,7 @@ public final class BladeModel extends HierarchicalModel<BladeAndroid> {
         // the real inventory and accessories can supply their tracked state.
         backpack.visible = strapL.visible = strapR.visible = batteryL.visible = batteryR.visible = false;
         thrusterL.visible = thrusterR.visible = true;
-        blade.visible = false;  // drawn by the original dedicated blade layer
+        if (blade != null) blade.visible = false;  // drawn by the original dedicated blade layer
         int state = android.state();
         double frameAge = android.tickCount + (double) partialTick;
         float t = android.visibleStateTicks() + partialTick;
@@ -275,6 +306,20 @@ public final class BladeModel extends HierarchicalModel<BladeAndroid> {
             case BladeAndroid.STATE_SPIN_WINDUP -> spinWindup(t);
             case BladeAndroid.STATE_SPIN -> spin(t);
             case BladeAndroid.STATE_CAST -> cast(t);
+            case WhipAndroid.STATE_LASH_WINDUP -> lashWindup(t);
+            case WhipAndroid.STATE_LASH -> lash(t, 1F);
+            case WhipAndroid.STATE_CRACK -> crack(t);
+            case WhipAndroid.STATE_BIND -> bind(t);
+            case WhipAndroid.STATE_SLAM_WINDUP -> slamWindup(t, frameAge);
+            case WhipAndroid.STATE_SLAM -> slam(t);
+            case SaberAndroid.STATE_THRUST_WINDUP -> thrustWindup(t);
+            case SaberAndroid.STATE_THRUST -> thrust(t);
+            case SaberAndroid.STATE_SWEEP_WINDUP -> sweepWindup(t);
+            case SaberAndroid.STATE_SWEEP -> sweep(t, 2F);
+            case SaberAndroid.STATE_RIPOSTE -> sweep(t, 1.5F);
+            case SaberAndroid.STATE_CUT -> slash(t, 3, 0.6F);
+            case SaberAndroid.STATE_GUARD -> guard(t, age);
+            case SaberAndroid.STATE_WAVE -> wave(t);
             default -> { }
         }
     }
@@ -471,4 +516,230 @@ public final class BladeModel extends HierarchicalModel<BladeAndroid> {
         skirtFront.xRot -= 0.5F * k;
         skirtBack.xRot += 0.2F * k;
     }
+    // ------------------------------------------------------------------ 光剣型の動き
+
+    /** 溜め突きの前触れ: 剣を腰だめに引き、左手を相手へ向ける。腰を落とす。 */
+    private void thrustWindup(float t) {
+        float k = ease(t / 6);
+        armR.xRot = Mth.lerp(k, armR.xRot, 0.55F);
+        armR.zRot = Mth.lerp(k, armR.zRot, 0.2F);
+        forearmR.xRot = Mth.lerp(k, forearmR.xRot, -1.45F);
+        torso.yRot += 0.5F * k;
+        hips.y += 1.6F * k;
+        legL.xRot = -0.6F * k;
+        shinL.xRot = 0.8F * k;
+        legR.xRot = 0.4F * k;
+        shinR.xRot = 0.7F * k;
+        armL.xRot = -1.35F * k;
+        armL.zRot = -0.08F + 0.25F * k;
+        forearmL.xRot = -0.1F * k;
+        head.yRot -= 0.3F * k;
+    }
+
+    /** 突き: 腕をまっすぐ前へ伸ばして深く踏み込む。 */
+    private void thrust(float t) {
+        float u = easeOut(t / 2);
+        float k = 1 - ease((t - 4) / 4);
+        armR.xRot = Mth.lerp(k, armR.xRot, Mth.lerp(u, 0.55F, -1.5F));
+        armR.zRot = Mth.lerp(k, armR.zRot, 0.05F);
+        forearmR.xRot = Mth.lerp(k, forearmR.xRot, Mth.lerp(u, -1.45F, -0.05F));
+        torso.yRot += Mth.lerp(u, 0.5F, -0.35F) * k;
+        torso.xRot += 0.4F * u * k;
+        hips.y += 2.0F * k;
+        legL.xRot = Mth.lerp(k, legL.xRot, -1.05F);
+        shinL.xRot = Mth.lerp(k, shinL.xRot, 0.7F);
+        legR.xRot = Mth.lerp(k, legR.xRot, 0.85F);
+        shinR.xRot = Mth.lerp(k, shinR.xRot, 0.3F);
+        armL.xRot = Mth.lerp(k, armL.xRot, 0.5F);
+        armL.zRot = Mth.lerp(k, armL.zRot, -0.6F);
+        backHair.xRot += 0.5F * u * k;
+        ponytail.xRot += 0.6F * u * k;
+        skirtBack.xRot += 0.5F * u * k;
+        skirtTail.xRot += 0.5F * u * k;
+    }
+
+    /** 横薙ぎの前触れ: 剣を右へ高く引き、体をひねる。 */
+    private void sweepWindup(float t) {
+        float k = ease(t / 6);
+        armR.xRot = Mth.lerp(k, armR.xRot, -1.45F);
+        armR.yRot = 1.3F * k;
+        forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.2F);
+        torso.yRot += 0.6F * k;
+        hips.y += 1.0F * k;
+        armL.zRot = -0.08F - 0.6F * k;
+        legL.xRot = -0.4F * k;
+        legR.xRot = 0.35F * k;
+    }
+
+    /** 横薙ぎ（と斬り返し）: 腕を水平に大きく振り抜く。 */
+    private void sweep(float t, float fast) {
+        float u = easeOut(t / fast);
+        float k = 1 - ease((t - fast - 2) / 4);
+        armR.xRot = Mth.lerp(k, armR.xRot, -1.45F);
+        armR.yRot = Mth.lerp(u, 1.3F, -1.15F) * k;
+        forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.1F);
+        torso.yRot += Mth.lerp(u, 0.6F, -0.75F) * k;
+        hips.yRot += Mth.lerp(u, 0.2F, -0.25F) * k;
+        hips.y += 1.2F * k;
+        legL.xRot = Mth.lerp(k, legL.xRot, -0.55F);
+        shinL.xRot = Mth.lerp(k, shinL.xRot, 0.5F);
+        legR.xRot = Mth.lerp(k, legR.xRot, 0.5F);
+        armL.zRot = Mth.lerp(k, armL.zRot, -0.8F);
+        ponytail.zRot -= 0.6F * u * k * hairSide;
+        skirtTail.zRot += 0.5F * u * k;
+        skirtLeft.zRot -= 0.3F * u * k;
+    }
+
+    /** 構え: 剣を体の前に立て、左手を添える。腰を落として小さく揺れる。 */
+    private void guard(float t, float age) {
+        float k = ease(t / 4);
+        armR.xRot = Mth.lerp(k, armR.xRot, -0.6F);
+        armR.zRot = Mth.lerp(k, armR.zRot, -0.35F);
+        forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.97F);
+        armL.xRot = Mth.lerp(k, armL.xRot, -0.95F);
+        armL.zRot = Mth.lerp(k, armL.zRot, 0.45F);
+        forearmL.xRot = Mth.lerp(k, forearmL.xRot, -0.7F);
+        hips.y += 1.3F * k + Mth.sin(age * 0.3F) * 0.15F * k;
+        legL.xRot = -0.35F * k;
+        shinL.xRot = 0.6F * k;
+        legR.xRot = 0.3F * k;
+        shinR.xRot = 0.6F * k;
+        torso.xRot += 0.1F * k;
+    }
+
+    /** 斬撃波: 剣を頭上へ振りかぶり、斜めに振り下ろして光を飛ばす。 */
+    private void wave(float t) {
+        if (t < 6) {
+            float k = ease(t / 5);
+            armR.xRot = Mth.lerp(k, armR.xRot, -2.8F);
+            armR.zRot = Mth.lerp(k, armR.zRot, 0.4F);
+            forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.3F);
+            torso.xRot -= 0.15F * k;
+            armL.xRot = -0.6F * k;
+            return;
+        }
+        float u = easeOut((t - 6) / 2);
+        float k = 1 - ease((t - 10) / 4);
+        armR.xRot = Mth.lerp(k, armR.xRot, Mth.lerp(u, -2.8F, -0.6F));
+        armR.zRot = Mth.lerp(k, armR.zRot, Mth.lerp(u, 0.4F, -0.3F));
+        forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.2F);
+        torso.xRot += 0.35F * u * k;
+        torso.yRot -= 0.3F * u * k;
+        hips.y += 1.5F * u * k;
+        legL.xRot = Mth.lerp(k, legL.xRot, -0.7F);
+        shinL.xRot = Mth.lerp(k, shinL.xRot, 0.7F);
+        legR.xRot = Mth.lerp(k, legR.xRot, 0.5F);
+        backHair.xRot += 0.3F * u * k;
+    }
+
+    // ------------------------------------------------------------------ 鞭型の動き
+
+    /** 鞭打ちの前触れ: 右腕を頭の上・後ろへ高く上げ、体を少し反らす。左腕は前へ。 */
+    private void lashWindup(float t) {
+        float k = ease(t / 6);
+        armR.xRot = Mth.lerp(k, armR.xRot, -2.75F);
+        armR.zRot = Mth.lerp(k, armR.zRot, 0.35F);
+        forearmR.xRot = -0.5F * k;
+        torso.xRot -= 0.18F * k;
+        torso.yRot += 0.35F * k;
+        armL.xRot = -0.8F * k;
+        armL.zRot = -0.08F - 0.3F * k;
+        legL.xRot = -0.35F * k;
+        legR.xRot = 0.3F * k;
+        ponytail.xRot -= 0.2F * k;
+        head.xRot -= 0.1F * k;
+    }
+
+    /** 打ち込み: 腕を一気に前へ振り下ろす（2 tick）。体を前へ倒し、髪とスカートが遅れてついてくる。 */
+    private void lash(float t, float amount) {
+        float u = easeOut(t / 2);
+        float k = (1 - ease((t - 3) / 5)) * amount;
+        armR.xRot = Mth.lerp(k, armR.xRot, Mth.lerp(u, -2.75F, -1.15F));
+        armR.zRot = Mth.lerp(k, armR.zRot, 0.15F);
+        forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.1F);
+        torso.xRot += 0.3F * u * k;
+        torso.yRot += Mth.lerp(u, 0.35F, -0.25F) * k;
+        hips.y += 0.8F * k;
+        legL.xRot = Mth.lerp(k, legL.xRot, -0.55F);
+        shinL.xRot = Mth.lerp(k, shinL.xRot, 0.5F);
+        legR.xRot = Mth.lerp(k, legR.xRot, 0.45F);
+        armL.xRot = Mth.lerp(k, armL.xRot, 0.3F);
+        armL.zRot = Mth.lerp(k, armL.zRot, -0.5F);
+        backHair.xRot += 0.35F * u * k;
+        ponytail.xRot += 0.5F * u * k;
+        skirtBack.xRot += 0.3F * u * k;
+    }
+
+    /** 近くへの横払い: 手首を返して横に鋭く払う。 */
+    private void crack(float t) {
+        float u = easeOut(t / 2);
+        float k = 1 - ease((t - 3) / 4);
+        armR.xRot = Mth.lerp(k, armR.xRot, -1.35F);
+        armR.yRot = Mth.lerp(u, 0.9F, -0.8F) * k;
+        forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.2F);
+        torso.yRot += Mth.lerp(u, 0.35F, -0.4F) * k;
+        hips.y += 0.5F * k;
+    }
+
+    /** 絡め取り: 投げてから、腕を後ろへ引き、体を反らして引き寄せる。 */
+    private void bind(float t) {
+        if (t < WhipAndroid.BIND_THROW) {
+            lash(t * 0.6F, 1F);
+            return;
+        }
+        float k = ease((t - WhipAndroid.BIND_THROW) / 4) * (1 - ease((t - WhipAndroid.BIND + 4) / 4));
+        float tug = Mth.sin(t * 0.9F) * 0.08F;
+        armR.xRot = Mth.lerp(k, -1.15F, 0.45F + tug);
+        armR.zRot = 0.2F;
+        forearmR.xRot = -0.9F * k;
+        armL.xRot = Mth.lerp(k, 0.2F, -0.7F);
+        forearmL.xRot = -0.8F * k;
+        armL.zRot = -0.3F;
+        torso.xRot -= 0.25F * k;
+        hips.y += 1.4F * k;
+        legL.xRot = -0.6F * k;
+        shinL.xRot = 0.5F * k;
+        legR.xRot = 0.5F * k;
+        shinR.xRot = 0.6F * k;
+        ponytail.xRot -= 0.2F * k;
+        skirtFront.xRot -= 0.2F * k;
+    }
+
+    /** 叩きつけの前触れ: 右腕を頭上に掲げて鞭を回す（腕が小さく円を描く）。体は伸び上がる。 */
+    private void slamWindup(float t, double age) {
+        float k = ease(t / 5);
+        double spin = age * 1.4;
+        armR.xRot = Mth.lerp(k, armR.xRot, -2.9F + (float) Math.sin(spin) * 0.15F);
+        armR.zRot = Mth.lerp(k, armR.zRot, 0.25F + (float) Math.cos(spin) * 0.15F);
+        forearmR.xRot = -0.2F * k;
+        torso.xRot -= 0.12F * k;
+        hips.y -= 0.6F * k;
+        armL.zRot = -0.08F - 0.5F * k;
+        armL.xRot = -0.3F * k;
+        head.xRot -= 0.25F * k;
+        skirtLeft.zRot -= 0.15F * k;
+        skirtRight.zRot += 0.15F * k;
+    }
+
+    /** 叩きつけ: 深くかがみ込みながら、腕を床まで振り下ろす。 */
+    private void slam(float t) {
+        float u = easeOut(t / 2);
+        float k = 1 - ease((t - 8) / 5);
+        armR.xRot = Mth.lerp(k, armR.xRot, Mth.lerp(u, -2.9F, -0.55F));
+        armR.zRot = Mth.lerp(k, armR.zRot, 0.1F);
+        forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.2F);
+        torso.xRot += 0.6F * u * k;
+        hips.y += 2.6F * u * k;
+        legL.xRot = Mth.lerp(k, legL.xRot, -0.9F * u);
+        shinL.xRot = Mth.lerp(k, shinL.xRot, 1.2F * u);
+        legR.xRot = Mth.lerp(k, legR.xRot, 0.4F * u);
+        shinR.xRot = Mth.lerp(k, shinR.xRot, 1.1F * u);
+        armL.xRot = Mth.lerp(k, armL.xRot, 0.4F);
+        armL.zRot = Mth.lerp(k, armL.zRot, -0.7F);
+        backHair.xRot -= 0.3F * u * k;
+        ponytail.xRot -= 0.6F * u * k;
+        skirtBack.xRot += 0.4F * u * k;
+        skirtFront.xRot -= 0.3F * u * k;
+    }
+
 }

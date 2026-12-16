@@ -83,7 +83,7 @@ with zipfile.ZipFile(path) as jar:
     require("data/singulo/worldgen/structure/observation_post.json" not in names,
             "Incomplete observation-post structure leaked into the experiment")
     for clazz in ("android/AndroidLifecycle", "android/RuinAndroid", "android/RuinAndroidKind",
-                  "android/AndroidLaser", "android/SaberAndroid", "android/WhipAndroid", "android/AndroidCrescent", "client/AndroidCrescentRenderer", "android/BladeAndroid", "client/AndroidLaserRenderer", "client/BladeModel", "client/BladeRenderer", "client/ClipBuffers", "client/FxDraw",
+                  "android/AndroidLaser", "android/SaberAndroid", "android/WhipAndroid", "android/AndroidCrescent", "client/AndroidCrescentRenderer", "android/BladeAndroid", "client/AndroidLaserRenderer", "client/BladeModel", "client/BladeRenderer", "client/RuinVariantRenderer", "client/ClipBuffers", "client/FxDraw",
                   "ruin/SecurityDrone", "ruin/HorizonBolt", "client/SecurityDroneRenderer", "client/HorizonBoltRenderer"):
         require(f"io/github/genichimaruo/singulo/{clazz}.class" in names, f"Missing drone class: {clazz}")
     meteor_compass = json.loads(jar.read("assets/singulo/models/item/meteor_compass.json"))
@@ -105,11 +105,14 @@ with zipfile.ZipFile(path) as jar:
         available = {f"singulo:{part}" for part in ANDROID_PARTS}
         require(json.loads(jar.read(tag)) == {"replace": False,
             "values": [value for value in original["values"] if value in available]}, f"Invalid enchantment support: {tag}")
-    for suffix in ("", "_glow"):
-        texture = f"assets/singulo/textures/entity/blade_android{suffix}.png"
-        require(jar.read(texture) == (upstream / texture).read_bytes(), f"Changed original Blade texture: {texture}")
+    for android in ("blade", "saber", "whip"):
+        for suffix in ("", "_glow"):
+            texture = f"assets/singulo/textures/entity/{android}_android{suffix}.png"
+            require(jar.read(texture) == (upstream / texture).read_bytes(), f"Changed original android texture: {texture}")
     pump_labels = {
         "entity.singulo.android_laser", "entity.singulo.blade_android", "gui.singulo.android.nickname.blade",
+        "entity.singulo.saber_android", "gui.singulo.android.nickname.saber",
+        "entity.singulo.whip_android", "gui.singulo.android.nickname.whip", "entity.singulo.android_crescent",
         *(f"subtitles.singulo.android.{cue}" for cue in ("power_down", "charge_start", "charged", "blade_cast")),
         *ANDROID_PART_LABELS,
         "item.singulo.security_drone_spawn_egg", "entity.singulo.security_drone", "block.singulo.ruin_guard_dock",

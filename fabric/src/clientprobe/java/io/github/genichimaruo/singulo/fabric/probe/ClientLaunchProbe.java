@@ -35,11 +35,19 @@ public final class ClientLaunchProbe implements ClientModInitializer {
             Path image = client.gameDirectory.toPath().resolve("screenshots").resolve(SCREENSHOT);
             if (!requested) {
                 var root = client.getEntityModels().bakeLayer(BladeModel.LAYER);
-                var model = new BladeModel(root);
+                var model = new BladeModel<>(root);
                 var blade = model.root().getChild("hips").getChild("torso").getChild("arm_r").getChild("forearm_r").getChild("blade");
                 if (!blade.hasChild("blade_tip") || root.getAllParts().count() < 30)
                     throw new IllegalStateException("Blade's original body layer did not bake completely");
                 LOG.info("SINGULO_FABRIC_BLADE_MESH_OK {} parts", root.getAllParts().count());
+                var saber = client.getEntityModels().bakeLayer(BladeModel.SABER_LAYER);
+                var whip = client.getEntityModels().bakeLayer(BladeModel.WHIP_LAYER);
+                var hilt = saber.getChild("hips").getChild("torso").getChild("arm_r").getChild("forearm_r").getChild("hilt");
+                var handle = whip.getChild("hips").getChild("torso").getChild("arm_r").getChild("forearm_r").getChild("whip_handle");
+                var whipHair = whip.getChild("hips").getChild("torso").getChild("head").getChild("ponytail");
+                if (!hilt.hasChild("guard") || handle.getInitialPose().y != 4.2F || whipHair.getInitialPose().x >= 0)
+                    throw new IllegalStateException("Original ruin Android variant parts did not bake");
+                LOG.info("SINGULO_FABRIC_RUIN_MESHES_OK Saber {} Whip {}", saber.getAllParts().count(), whip.getAllParts().count());
                 try {
                     Files.deleteIfExists(image);
                 } catch (IOException e) {

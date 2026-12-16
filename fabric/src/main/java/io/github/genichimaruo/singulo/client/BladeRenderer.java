@@ -18,13 +18,13 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /** Blade-only slice of the original renderer; can be bound after the production variant gates pass. */
-public final class BladeRenderer extends MobRenderer<BladeAndroid, BladeModel> {
+public final class BladeRenderer extends MobRenderer<BladeAndroid, BladeModel<BladeAndroid>> {
     private static final float SCALE = 0.85F;
     private static final ResourceLocation TEXTURE = SinguloFabric.id("textures/entity/blade_android.png");
     private static final ResourceLocation EYES = SinguloFabric.id("textures/entity/blade_android_glow.png");
 
     public BladeRenderer(EntityRendererProvider.Context context) {
-        super(context, new BladeModel(context.bakeLayer(BladeModel.LAYER)), 0.35F);
+        super(context, new BladeModel<>(context.bakeLayer(BladeModel.LAYER)), 0.35F);
         addLayer(new Eyes(this));
         addLayer(new Weapon(this));
     }
@@ -162,8 +162,8 @@ public final class BladeRenderer extends MobRenderer<BladeAndroid, BladeModel> {
         }
     }
 
-    private static final class Eyes extends RenderLayer<BladeAndroid, BladeModel> {
-        Eyes(RenderLayerParent<BladeAndroid, BladeModel> parent) { super(parent); }
+    private static final class Eyes extends RenderLayer<BladeAndroid, BladeModel<BladeAndroid>> {
+        Eyes(RenderLayerParent<BladeAndroid, BladeModel<BladeAndroid>> parent) { super(parent); }
         @Override
         public void render(PoseStack pose, MultiBufferSource buffers, int light, BladeAndroid android, float swing, float amount,
                            float partialTick, float age, float yaw, float pitch) {
@@ -176,8 +176,8 @@ public final class BladeRenderer extends MobRenderer<BladeAndroid, BladeModel> {
         }
     }
 
-    private static final class Weapon extends RenderLayer<BladeAndroid, BladeModel> {
-        Weapon(RenderLayerParent<BladeAndroid, BladeModel> parent) { super(parent); }
+    private static final class Weapon extends RenderLayer<BladeAndroid, BladeModel<BladeAndroid>> {
+        Weapon(RenderLayerParent<BladeAndroid, BladeModel<BladeAndroid>> parent) { super(parent); }
         @Override
         public void render(PoseStack pose, MultiBufferSource buffers, int light, BladeAndroid android, float swing, float amount,
                            float partialTick, float age, float yaw, float pitch) {
