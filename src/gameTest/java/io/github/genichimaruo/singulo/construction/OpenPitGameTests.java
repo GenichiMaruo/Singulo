@@ -78,8 +78,29 @@ public final class OpenPitGameTests {
         }
     }
 
+    /**
+     * Like modern GameTest's skyAccess, but only over the fixture. Legacy puts structures
+     * near the bottom of the flat world, underneath its configured 125 terrain layers.
+     */
+    private static void clearSky(GameTestHelper h, int x0, int z0, int x1, int z1, int fromY) {
+        var level = h.getLevel();
+        var column = new BlockPos.MutableBlockPos();
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
+            var bottom = h.absolutePos(new BlockPos(x, fromY, z));
+            int roof = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,
+                    bottom.getX(), bottom.getZ());
+            for (int y = roof - 1; y >= bottom.getY(); y--) {
+                column.set(bottom.getX(), y, bottom.getZ());
+                if (!level.getBlockState(column).isAir()) {
+                    level.setBlock(column, Blocks.AIR.defaultBlockState(), Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+                }
+            }
+        }
+    }
+
     private static Site site(GameTestHelper h, int guards, int depth, int step, Kind... modules) {
         TestFixtures.snapshotBounds(h);
+        clearSky(h, 0, 0, 14, 14, 6);
         for (var p : BlockPos.betweenClosed(0, 0, 0, 14, 5, 14)) h.setBlock(p, Blocks.STONE);
         var owner = new UUID(0x0917, h.absolutePos(STATION).asLong());
         h.setBlock(STATION, SinguloBlocks.OPEN_PIT_STATION.get().defaultBlockState().setValue(OpenPitStationBlock.FACING, Direction.NORTH));
@@ -459,6 +480,7 @@ public final class OpenPitGameTests {
     /** 深い採掘場の底で本体が撤去された直後を再現する。高い入口は座標だけを渡し、試験場の中で上昇を確かめる。 */
     @GameTest(template = "huge")
     public static void androidClimbsOutOfPitsDeeperThan256Blocks(GameTestHelper h) {
+        clearSky(h, 4, 0, 8, 4, 1);
         var worker = guard(h, new UUID(0x0917, h.absolutePos(STATION).asLong()));
         var bottom = worker.blockPosition();
         var gate = bottom.above(260).north();
