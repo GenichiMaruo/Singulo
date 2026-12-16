@@ -178,7 +178,7 @@ public class BlackHoleChargeBlock extends BaseEntityBlock implements io.github.g
     }
 
     @Override
-    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, org.jspecify.annotations.Nullable net.minecraft.world.level.redstone.Orientation orientation, boolean moving) {
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, net.minecraft.world.level.redstone.Orientation orientation, boolean moving) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof BlackHoleChargeBlockEntity be) {
             be.onSignal(level.hasNeighborSignal(pos));
         }
