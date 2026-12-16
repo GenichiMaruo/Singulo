@@ -33,10 +33,10 @@ with zipfile.ZipFile(path) as jar:
         for target in mod["entrypoints"][kind]:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
     recipes = {name for name in names if name.startswith("data/singulo/recipe/") and name.endswith(".json")}
-    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 70,
+    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 71,
             f"Missing ruin recipes or unexpected base recipe count: {len(recipes)}")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
-    for name in sorted(recipes | {"data/c/tags/item/plates/steel.json", "data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json", "data/singulo/loot_table/ruins/observation_post.json"}):
+    for name in sorted(recipes | {*(f"data/singulo/loot_table/blocks/{name}.json" for name in ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster")),"data/c/tags/item/plates/steel.json", "data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json", "data/singulo/loot_table/ruins/observation_post.json"}):
         original = upstream / name
         require(original.is_file() and jar.read(name) == original.read_bytes(), f"Upstream data changed: {name}")
     require("assets/singulo/models/item/mass_pellet.json" in names, "Missing mass pellet item model")
@@ -49,6 +49,8 @@ with zipfile.ZipFile(path) as jar:
         "block.singulo.archive_terminal", "item.singulo.control_unit", "item.singulo.degraded_control_unit",
         "tooltip.singulo.uses", "tooltip.singulo.repairs", "tooltip.singulo.stage", "stage.singulo.1",
         "block.singulo.ruin_cache", "item.singulo.observation_log", "item.singulo.crystal_memory", "gui.singulo.cache.sealed",
+        "block.singulo.meteorite_crust", "block.singulo.meteoric_iron_chunk", "block.singulo.stardust_cluster",
+        "item.singulo.raw_meteoric_iron", "item.singulo.meteoric_iron_ingot", "item.singulo.stardust",
         "item.singulo.blank_data_card", "item.singulo.data_card_observation_log", "item.singulo.decoded_record",
         "message.singulo.records_complete", "message.singulo.record_read", "record.singulo.r01.title",
         "item.singulo.fluid_canister", "item.singulo.fluid_canister.filled", "tooltip.singulo.fluid_canister.empty",

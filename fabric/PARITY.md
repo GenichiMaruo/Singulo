@@ -140,3 +140,13 @@ decoded item learns the next public record and keeps the learned sequence in
 a persistent, owner-synced attachment copied on death. The handbook history
 view, hidden records, advancements and later-tier archive recipes remain
 unported. Natural generation and graphical checks are still pending.
+
+### Meteor materials
+
+Original meteoric iron chunks, raw iron and ingots, including tool
+requirements, the original Silk Touch and Fortune loot table, and the
+blast-furnace recipe. Meteorite crust only grows stardust crystals when
+marked natural: it can grow into air or a water source, retaining
+waterlogging. Placed crust never grows crystals. The crater itself, core
+tracking, compass and stage-two kiln recipe still require their upstream
+systems; no world generation or replacement source is enabled here.

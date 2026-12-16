@@ -62,6 +62,40 @@ public final class RuinBuildingGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void meteorMaterialsFollowNaturalGrowthAndOreLoot(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1));
+        var crust = (MeteoriteCrustBlock) MeteorMaterials.METEORITE_CRUST;
+        var placed = crust.defaultBlockState();
+        var natural = placed.setValue(MeteoriteCrustBlock.NATURAL, true);
+        h.assertTrue(!crust.isRandomlyTicking(placed) && crust.isRandomlyTicking(natural),
+                "Only the original natural crust may grow crystals");
+        long seed = 0;
+        net.minecraft.util.RandomSource random;
+        do {
+            random = net.minecraft.util.RandomSource.create(seed++);
+        } while (random.nextInt(MeteoriteCrustBlock.GROW_CHANCE) != 0 || Direction.getRandom(random) != Direction.EAST);
+        level.setBlockAndUpdate(pos, natural);
+        level.setBlockAndUpdate(pos.east(), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState());
+        crust.randomTick(natural, level, pos, net.minecraft.util.RandomSource.create(seed - 1));
+        var grown = level.getBlockState(pos.east());
+        h.assertTrue(grown.is(MeteorMaterials.STARDUST_CLUSTER)
+                && grown.getValue(BlockStateProperties.FACING) == Direction.EAST
+                && grown.getValue(BlockStateProperties.WATERLOGGED), "Natural crust did not grow a waterlogged crystal");
+
+        var chunk = MeteorMaterials.METEORIC_IRON_CHUNK.defaultBlockState();
+        var raw = BuiltInRegistries.ITEM.get(SinguloFabric.id("raw_meteoric_iron"));
+        var ingot = BuiltInRegistries.ITEM.get(SinguloFabric.id("meteoric_iron_ingot"));
+        var drops = Block.getDrops(chunk, level, pos, null, null, new ItemStack(Items.IRON_PICKAXE));
+        h.assertTrue(chunk.is(BlockTags.NEEDS_IRON_TOOL) && drops.size() == 1 && drops.getFirst().is(raw)
+                && drops.getFirst().getCount() >= 2 && drops.getFirst().getCount() <= 3, "Original meteor ore loot did not load");
+        var recipe = level.getRecipeManager().getRecipeFor(RecipeType.BLASTING,
+                new net.minecraft.world.item.crafting.SingleRecipeInput(new ItemStack(raw)), level).orElseThrow();
+        h.assertTrue(recipe.value().getResultItem(level.registryAccess()).is(ingot), "Original meteor iron recipe did not load");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void observationCacheRefillsWithOriginalLoot(GameTestHelper h) {
         var relative = new net.minecraft.core.BlockPos(1, 1, 1);
         h.setBlock(relative, RuinCaches.CACHE);
