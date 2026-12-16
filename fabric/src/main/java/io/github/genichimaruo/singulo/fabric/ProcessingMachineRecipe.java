@@ -68,8 +68,11 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                     && recipe.ingredients.size() == 3 && recipe.ingredients.stream().filter(part -> part.uses() == 1
                             && LaserCooler.matchesTrap(part.ingredient())).count() == 1
                     && recipe.ingredients.stream().filter(part -> part.uses() != 0).count() == 1;
+            boolean optical = EntanglementSynthesizer.matches(recipe.result, "optical_lattice_substrate", 2)
+                    && recipe.fluidIngredients.isEmpty() && recipe.ingredients.size() == 3
+                    && recipe.ingredients.stream().allMatch(part -> part.uses() == 0 && part.count() == 1);
             return recipe.stage == 3 && recipe.mass.isEmpty() && recipe.restore.isEmpty() && recipe.shape.isEmpty()
-                    && recipe.fluidResults.isEmpty() && recipe.byproduct.isEmpty() && (bose || atoms)
+                    && recipe.fluidResults.isEmpty() && recipe.byproduct.isEmpty() && (bose || atoms || optical)
                     ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported isolated laser cooler recipe");
         }
         if (recipe.station.equals("entanglement_synthesizer")) {
@@ -160,8 +163,9 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     });
 
     private DataResult<ProcessingMachineRecipe> validateAssembly() {
-        boolean quantumKey = stage == 3 && EntanglementSynthesizer.matches(result, "quantum_key", 1);
-        if ((stage != 2 && !quantumKey) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
+        boolean lateAssembly = stage == 3 && (EntanglementSynthesizer.matches(result, "quantum_key", 1)
+                || EntanglementSynthesizer.matches(result, "sealed_container_2", 1));
+        if ((stage != 2 && !lateAssembly) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
                 || !fluidIngredients.isEmpty() || !fluidResults.isEmpty() || ingredients.stream().anyMatch(part -> part.uses() > 0)) {
             return DataResult.error(() -> "Only original shaped assembly with consumed items is supported");
         }

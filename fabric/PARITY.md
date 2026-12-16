@@ -1053,3 +1053,13 @@ with the original armor stats, equipped fall protection and three wall jumps,
 and the original stage-two Muon Bundle material. The boots' controls and
 appearance are not yet verified in a real client. Natural Research generation,
 the complete original neighbor sets, and natural acquisition remain gated.
+
+### Isolated lightning-to-optics progression
+
+The original Fulgurite server event converts sand under a vanilla bolt (including
+stacked rods) and its exact loot supplies the dry optical-substrate Laser Cooler
+recipe. The real substrate is consumed by the original Tier-2 sealed container
+board recipe. The test explicitly summons an ordinary bolt and supplies quartz,
+entangled elements, a Tier-1 box and power; it is not a natural storm or full
+Survival acquisition test. These registrations, loot and recipes remain isolated,
+and Research natural placement stays disabled.

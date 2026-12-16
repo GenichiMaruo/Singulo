@@ -44,6 +44,7 @@ final class LaserCooler {
         trap = material("cold_atom_trap", 2);
         worn = material("degraded_cold_atom_trap", 2);
         material("cold_atoms", 3);
+        material("optical_lattice_substrate", 3);
         muon = PortCatalystItem.registerIsolated("muon_catalyst", 2, 24_000);
         PortCatalystItem.registerIsolated("bose_condensate_catalyst", 3, 36_000);
         EnergyStorage.SIDED.registerForBlockEntity((machine, side) -> machine.energy(), TYPE);

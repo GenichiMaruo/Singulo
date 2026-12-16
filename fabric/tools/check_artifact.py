@@ -36,11 +36,12 @@ with zipfile.ZipFile(path) as jar:
     for target in mod["entrypoints"]["main"]:
         require(not any(token in jar.read(target.replace(".", "/") + ".class")
                         for token in (b"RuinAndroidRegistration", b"OwnedAndroidStationMenus", b"OwnedAndroidStationBlock", b"ShieldPermitItem",
-                                      b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock", b"EchoEncounter", b"GuardianCoreBlock", b"AvoidingStructure")),
+                                      b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock", b"EchoEncounter", b"GuardianCoreBlock", b"AvoidingStructure", b"Fulgurite")),
                 "Experimental ruin Android or construction scanner types must not be enabled in production")
     require(not names.intersection({"data/singulo/loot_table/entities/echo_sentinel.json",
                                     "data/singulo/loot_table/sealed/tier_2.json",
                                     "data/singulo/loot_table/blocks/sealed_container_2.json",
+                                    "data/singulo/loot_table/blocks/fulgurite_block.json",
                                     "data/singulo/loot_table/ruins/research_building.json",
                                     "data/singulo/worldgen/structure/research_building.json",
                                     "data/singulo/worldgen/structure_set/research_building.json",
@@ -51,7 +52,7 @@ with zipfile.ZipFile(path) as jar:
     require(not recipes.intersection({f"data/singulo/recipe/{name}.json" for name in (
         "archive_terminal/data_card_quantum_fragment", "cryogenic_cooling_tower/superconducting_wire",
         "entanglement_synthesizer/entangled_element", "time_crystal_incubator/time_crystal_catalyst",
-        "laser_cooler/cold_atoms", "laser_cooler/bose_condensate_catalyst",
+        "laser_cooler/optical_lattice_substrate", "laser_cooler/cold_atoms", "laser_cooler/bose_condensate_catalyst",
         "compressor/helium", "cryogenic_cooling_tower/liquid_helium", "precision_assembler/quantum_key", "precision_assembler/sealed_container_2",
     )}), "Isolated late-machine recipes escaped their registry profile")
     require(not names.intersection({"data/singulo/tags/item/muon_catalysts.json", "data/singulo/tags/item/helium_bearing_stone.json"}),
