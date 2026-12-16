@@ -16,6 +16,18 @@ import net.minecraft.world.phys.Vec3;
 
 public final class BladeServerGameTests implements FabricGameTest, ModInitializer {
     private static EntityType<BladeAndroid> fixture;
+    private static net.minecraft.world.level.block.entity.BlockEntityType<FixtureFabricator> fabricatorType;
+    private static AndroidFabricatorBlock fabricatorBlock;
+
+    private static final class FixtureFabricator extends AndroidFabricatorBlockEntity {
+        FixtureFabricator(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+            super(fabricatorType, pos, state);
+        }
+        @Override protected boolean variantsAvailable() { return true; }
+        @Override protected RuinAndroid createAndroid(net.minecraft.server.level.ServerLevel level, RuinAndroidKind kind) {
+            return kind == RuinAndroidKind.BLADE ? fixture.create(level) : null;
+        }
+    }
 
     @Override public void onInitialize() {
         var id = ResourceLocation.fromNamespaceAndPath("singulo-fabric-test", "actual_blade_fixture");
@@ -24,6 +36,22 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
                         .sized(RuinAndroidKind.WIDTH, RuinAndroidKind.HEIGHT)
                         .eyeHeight(RuinAndroidKind.EYE_HEIGHT).clientTrackingRange(RuinAndroidKind.TRACKING_RANGE).build(null));
         FabricDefaultAttributeRegistry.register(fixture, RuinAndroid.createAttributes());
+        var fabricatorId = ResourceLocation.fromNamespaceAndPath("singulo-fabric-test", "actual_fabricator_fixture");
+        fabricatorBlock = Registry.register(BuiltInRegistries.BLOCK, fabricatorId,
+                new AndroidFabricatorBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                        .strength(-1, 3_600_000).lightLevel(state -> 7)) {
+                    @Override protected net.minecraft.world.level.block.entity.BlockEntityType<FixtureFabricator> fabricatorType() {
+                        return fabricatorType;
+                    }
+                    @Override public <T extends net.minecraft.world.level.block.entity.BlockEntity>
+                    net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(net.minecraft.world.level.Level level,
+                            net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+                        return null; // Independently tick this fixture to separate saving and entity removal.
+                    }
+                });
+        fabricatorType = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, fabricatorId,
+                net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder
+                        .create(FixtureFabricator::new, fabricatorBlock).build());
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -116,6 +144,62 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
         }
         if (roof) blade.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 4, 2))));
         return blade;
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void fabricatorPrintsAndRemembersActualBladeAcrossUnload(GameTestHelper h) {
+        var level = h.getLevel();
+        var top = new BlockPos(2, 1, 2);
+        h.setBlock(top, fabricatorBlock);
+        FixtureFabricator fabricator = h.getBlockEntity(top);
+        fabricator.setKind(RuinAndroidKind.BLADE);
+        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "test-fabricator");
+        var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false);
+        var player = new net.minecraft.server.level.ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(connection);
+        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+        var home = fabricator.getBlockPos();
+        try {
+            player.setPos(home.getX() + 4, home.getY() + 1, home.getZ());
+            player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            fabricator.tick(level);
+            h.assertTrue(fabricator.alive() == 0, "Creative visitors triggered a wave");
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            fabricator.tick(level);
+            fabricator.tick(level);
+            var around = new net.minecraft.world.phys.AABB(home).inflate(5);
+            var wave = level.getEntitiesOfClass(BladeAndroid.class, around);
+            h.assertTrue(wave.size() == 1 && fabricator.alive() == 1, "Wave did not print only one actual Blade");
+            var blade = wave.getFirst();
+            h.assertTrue(!blade.printed() && blade.facilitySpawned() && home.equals(blade.home())
+                    && blade.validChargeDock(level, home), "Original print or loaded home link absent");
+            for (int i = 0; i < RuinAndroid.PRINT_TICKS; i++) level.tickNonPassenger(blade);
+            h.assertTrue(blade.printed(), "Facility Blade did not finish original print");
+            blade.setCharge(0);
+            for (int i = 0; i < 8 && blade.charge() == 0; i++) level.tickNonPassenger(blade);
+            h.assertTrue(blade.state() == RuinAndroid.STATE_CHARGING && blade.charge() >= RuinAndroid.RATE_DOCK,
+                    "Facility Blade did not use the physical home dock");
+            var nbt = fabricator.saveWithoutMetadata(level.registryAccess());
+            var entityNbt = blade.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            blade.remove(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            fabricator.loadWithComponents(nbt, level.registryAccess());
+            fabricator.tick(level);
+            h.assertTrue(fabricator.alive() == 1 && level.getEntitiesOfClass(BladeAndroid.class, around).isEmpty(),
+                    "Unloaded Blade was forgotten or duplicated");
+            var restored = fixture.create(level);
+            restored.load(entityNbt);
+            h.assertTrue(level.addFreshEntity(restored) && restored.getUUID().equals(blade.getUUID())
+                    && home.equals(restored.home()) && restored.facilitySpawned(),
+                    "Reload lost original UUID, home or facility status");
+            restored.discard();
+            var lost = fabricator.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(fabricator.alive() == 0 && lost.getBoolean("lost") && lost.getInt("printed") == 1,
+                    "Nonlethal removal was counted as a defeat");
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+        h.succeed();
     }
 
     private static BladeAndroid blade(GameTestHelper h) {

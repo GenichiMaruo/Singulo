@@ -389,3 +389,23 @@ Entity-aware collision shapes are used for the surface and shore checks;
 the dedicated Android glass path cache, zero-gravity, construction lifts,
 station hooks, and wet visual accessories are separate outstanding ports.
 Neither Blade nor the natural Observation Post is enabled by this batch.
+
+### Ruin fabricator linkage
+
+The original ruin fabricator wave state, save keys, per-Android home assignment,
+print cadence and killed-versus-lost tracking now have a port in the Fabric
+module. A hostile Android can use its original kind's loaded fabricator for
+dock charging. The actual Blade and fabricator are paired only in the test
+registry. Production activation still requires the other original variants,
+their three original design memories, and facility-origin effects, with no
+substitute variants, rewards or natural structure generation enabled.
+
+### Final survival progression acceptance
+
+In an exact candidate distribution JAR, create a fresh disposable Survival
+world and obtain the degraded control unit from a naturally generated
+Observation Post cache (no ruin-ID injection, inventory grants, or modified
+loot). Restore it in the Archive Terminal, obtain superconducting coil from
+the Cooling Tower chain, and reach the first Precision Assembler. Save and
+reopen normally once in this progression. Current fixture tests cover the
+component operations, not this natural acquisition/across-save route.

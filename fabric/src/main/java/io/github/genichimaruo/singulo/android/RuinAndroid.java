@@ -257,8 +257,21 @@ public abstract class RuinAndroid extends Monster {
                 && !(target instanceof RuinAndroid android && android.isGuard());
     }
 
-    /** The unavailable original station must provide the real charge supply before this route activates. */
-    protected boolean validChargeDock(ServerLevel level, BlockPos pos) { return false; }
+    /** Hostile ruins charge at their actual loaded fabricator; owned powered stations are distinct. */
+    protected boolean validChargeDock(ServerLevel level, BlockPos pos) {
+        return !isGuard() && level.isLoaded(pos)
+                && level.getBlockEntity(pos) instanceof AndroidFabricatorBlockEntity fabricator && fabricator.kind() == kind();
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        super.remove(reason);
+        BlockPos pos = home();
+        if (!isGuard() && pos != null && reason.shouldDestroy() && level() instanceof ServerLevel level && level.isLoaded(pos)
+                && level.getBlockEntity(pos) instanceof AndroidFabricatorBlockEntity fabricator) {
+            fabricator.forget(getUUID(), reason == RemovalReason.KILLED);
+        }
+    }
 
     /** 水面に浮かぶときの足の高さ（いる場所の水の、いちばん上の面から少し沈める。水の中でなければ今の高さ）。 */
     public double floatY() {

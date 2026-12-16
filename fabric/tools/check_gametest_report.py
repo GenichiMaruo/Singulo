@@ -8,6 +8,7 @@ expected = {
     "bladeswingsafterprintingandchargespower",
     "bladerestsandrecoversoriginalcharge",
     "bladerisestoopenwaterandrecharges",
+    "fabricatorprintsandremembersactualbladeacrossunload",
     "bladesinksandrechargesundersolidceiling",
     "bladepillarwarnshitsonceandsparesfacilityguards",
     "androidoriginalprintandhomesurvivesavedstate",
