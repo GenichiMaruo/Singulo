@@ -79,8 +79,8 @@ public final class AndroidLifecycleGameTests implements FabricGameTest {
                 && RuinAndroidKind.byId("invalid") == null, "Fabricator IDs or original ordering changed");
         for (var variant : RuinAndroidKind.values()) {
             h.assertTrue(variant.memoryId.equals(SinguloFabric.id("android_memory_" + variant.id))
-                    && !BuiltInRegistries.ENTITY_TYPE.containsKey(variant.entityId),
-                    "An incomplete variant was registered or linked to another memory");
+                    && BuiltInRegistries.ENTITY_TYPE.containsKey(variant.entityId),
+                    "The isolated full variant binding used the wrong type or memory ID");
         }
         h.succeed();
     }

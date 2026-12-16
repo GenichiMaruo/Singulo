@@ -93,6 +93,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         "message.singulo.records_complete", "message.singulo.record_read", *ANDROID_PART_LABELS,
         "entity.singulo.security_drone", "entity.singulo.horizon_bolt", "entity.singulo.android_laser",
         *(f"item.singulo.android_memory_{kind}" for kind in ("blade", "saber", "whip")),
+        "block.singulo.ruin_android_fabricator",
         "entity.singulo.blade_android", "gui.singulo.android.nickname.blade",
         "entity.singulo.saber_android", "gui.singulo.android.nickname.saber",
         "entity.singulo.whip_android", "gui.singulo.android.nickname.whip", "entity.singulo.android_crescent",
@@ -182,6 +183,13 @@ for android in ("blade", "saber", "whip"):
         copy(assets / f"textures/entity/{android}_android{suffix}.png")
 copy(data / "damage_type/tidal.json")
 copy(data / "loot_table/entities/facility_drone.json")
+copy(data / "loot_table/entities/facility_android.json")
+copy(data / "loot_table/blocks/ruin_android_fabricator.json")
+for file in ("blockstates/ruin_android_fabricator.json", "models/block/ruin_android_fabricator.json",
+             "models/item/ruin_android_fabricator.json",
+             "textures/block/ruin_android_fabricator.png", "textures/block/ruin_android_fabricator_side.png",
+             "textures/block/ruin_android_fabricator_top.png", "textures/block/ruin_android_fabricator_top.png.mcmeta"):
+    copy(assets / file)
 copy(data / "recipe/crafting/android_repair_kit.json")
 for name in ANDROID_PARTS:
     copy(data / "recipe/precision_assembler" / f"{name}.json")

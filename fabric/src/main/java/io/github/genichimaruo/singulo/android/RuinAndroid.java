@@ -72,6 +72,11 @@ public abstract class RuinAndroid extends Monster {
     protected int stateTicks;
     private int clientStateStart;
     private CompoundTag upgrades = new CompoundTag();
+    private static final String ORIGIN_STAGE = "singulo_jammer_origin_stage";
+    private int originStage;
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> FACILITY_LOOT =
+            net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                    io.github.genichimaruo.singulo.fabric.SinguloFabric.id("entities/facility_android"));
     private final AndroidLifecycle lifecycle = new AndroidLifecycle(CHARGE_MAX);
 
     protected RuinAndroid(EntityType<? extends RuinAndroid> type, Level level) {
@@ -114,8 +119,33 @@ public abstract class RuinAndroid extends Monster {
 
     public void startFacilityPrint(BlockPos pos) {
         lifecycle.startFacilityPrint(GlobalPos.of(level().dimension(), pos.immutable()));
+        if (level() instanceof ServerLevel server) recordFacilityOrigin(server, pos);
         applyHomeRestriction();
         updateLifecycleData();
+    }
+
+    int originStage() { return originStage; }
+
+    private void recordFacilityOrigin(ServerLevel level, BlockPos pos) {
+        var structures = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+        var manager = level.structureManager();
+        originStage = 1;
+        for (var structure : manager.getAllStructuresAt(pos).keySet()) {
+            var id = structures.getKey(structure);
+            if (id == null || !id.getNamespace().equals("singulo")) continue;
+            int stage = switch (id.getPath()) {
+                case "research_building" -> 2;
+                case "culture_facility", "android_lab" -> 3;
+                case "final_lab", "hangar" -> 4;
+                case "sunken_reactor" -> 5;
+                default -> 1;
+            };
+            if (stage > originStage && manager.getStructureWithPieceAt(pos, structure).isValid()) originStage = stage;
+        }
+    }
+
+    @Override protected net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> getDefaultLootTable() {
+        return facilitySpawned() ? FACILITY_LOOT : super.getDefaultLootTable();
     }
 
     protected void assignOwner(UUID owner, GlobalPos address) {
@@ -723,6 +753,7 @@ public abstract class RuinAndroid extends Monster {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         lifecycle.save(tag);
+        if (originStage > 0) tag.putInt(ORIGIN_STAGE, originStage);
         if (!upgrades.isEmpty()) tag.put("upgrades", upgrades.copy());
     }
 
@@ -730,6 +761,8 @@ public abstract class RuinAndroid extends Monster {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         lifecycle.load(tag, level().dimension(), maxCharge());
+        originStage = Math.clamp(tag.contains(ORIGIN_STAGE) ? tag.getInt(ORIGIN_STAGE)
+                : tag.getCompound("NeoForgeData").getInt(ORIGIN_STAGE), 0, 5);
         upgrades = tag.getCompound("upgrades").copy();
         entityData.set(WEAPON_LEVEL, Math.max(0, Math.min(2, upgrades.getInt("weapon"))));
         setState(lifecycle.charge() == 0 ? STATE_LOW_POWER : STATE_IDLE);

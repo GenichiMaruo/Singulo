@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 public final class BladeServerGameTests implements FabricGameTest, ModInitializer {
+    private static RuinAndroidRegistration variants;
     private static EntityType<BladeAndroid> fixture;
     private static EntityType<SaberAndroid> saberFixture;
     private static EntityType<WhipAndroid> whipFixture;
@@ -37,7 +38,11 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
     private static final class FixtureStation extends OwnedAndroidStation {
         FixtureStation(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) { super(stationType, pos, state); }
         @Override protected RuinAndroid createAndroid(net.minecraft.server.level.ServerLevel level, RuinAndroidKind kind) {
-            return kind == RuinAndroidKind.BLADE ? fixture.create(level) : null;
+            return switch (kind) {
+                case BLADE -> variants.blade().create(level);
+                case WHIP -> variants.whip().create(level);
+                case SABER -> variants.saber().create(level);
+            };
         }
     }
 
@@ -51,24 +56,10 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
     }
 
     @Override public void onInitialize() {
-        var id = ResourceLocation.fromNamespaceAndPath("singulo-fabric-test", "actual_blade_fixture");
-        fixture = Registry.register(BuiltInRegistries.ENTITY_TYPE, id,
-                EntityType.Builder.of(BladeAndroid::new, MobCategory.MONSTER)
-                        .sized(RuinAndroidKind.WIDTH, RuinAndroidKind.HEIGHT)
-                        .eyeHeight(RuinAndroidKind.EYE_HEIGHT).clientTrackingRange(RuinAndroidKind.TRACKING_RANGE).build(null));
-        FabricDefaultAttributeRegistry.register(fixture, RuinAndroid.createAttributes());
-        saberFixture = Registry.register(BuiltInRegistries.ENTITY_TYPE,
-                ResourceLocation.fromNamespaceAndPath("singulo-fabric-test", "actual_saber_fixture"),
-                EntityType.Builder.of(SaberAndroid::new, MobCategory.MONSTER)
-                        .sized(RuinAndroidKind.WIDTH, RuinAndroidKind.HEIGHT)
-                        .eyeHeight(RuinAndroidKind.EYE_HEIGHT).clientTrackingRange(RuinAndroidKind.TRACKING_RANGE).build(null));
-        FabricDefaultAttributeRegistry.register(saberFixture, RuinAndroid.createAttributes());
-        whipFixture = Registry.register(BuiltInRegistries.ENTITY_TYPE,
-                ResourceLocation.fromNamespaceAndPath("singulo-fabric-test", "actual_whip_fixture"),
-                EntityType.Builder.of(WhipAndroid::new, MobCategory.MONSTER)
-                        .sized(RuinAndroidKind.WIDTH, RuinAndroidKind.HEIGHT)
-                        .eyeHeight(RuinAndroidKind.EYE_HEIGHT).clientTrackingRange(RuinAndroidKind.TRACKING_RANGE).build(null));
-        FabricDefaultAttributeRegistry.register(whipFixture, RuinAndroid.createAttributes());
+        variants = RuinAndroidRegistration.register();
+        fixture = variants.blade();
+        saberFixture = variants.saber();
+        whipFixture = variants.whip();
         var fabricatorId = ResourceLocation.fromNamespaceAndPath("singulo-fabric-test", "actual_fabricator_fixture");
         fabricatorBlock = Registry.register(BuiltInRegistries.BLOCK, fabricatorId,
                 new AndroidFabricatorBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
@@ -229,7 +220,8 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
             var restored = fixture.create(level);
             restored.load(entityNbt);
             h.assertTrue(level.addFreshEntity(restored) && restored.getUUID().equals(blade.getUUID())
-                    && home.equals(restored.home()) && restored.facilitySpawned(),
+                    && home.equals(restored.home()) && restored.facilitySpawned() && restored.originStage() == 1
+                    && restored.getDefaultLootTable().equals(RuinAndroid.FACILITY_LOOT),
                     "Reload lost original UUID, home or facility status");
             restored.discard();
             var lost = fabricator.saveWithoutMetadata(level.registryAccess());
@@ -380,6 +372,36 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
         var player = new net.minecraft.server.level.ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
         player.setPos(home.getX() + 2, home.getY(), home.getZ());
         return player;
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void originalFabricatorResolvesAllThreeKindsAndFacilityLoot(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = new BlockPos(2, 1, 2);
+        h.setBlock(pos, variants.fabricator());
+        AndroidFabricatorBlockEntity real = h.getBlockEntity(pos);
+        h.assertTrue(real.variantsAvailable() && real.getBlockState().getLightEmission() == 7,
+                "A genuine registry ID, memory or fabricator property was missing");
+        var tally = new java.util.HashSet<Class<?>>();
+        for (RuinAndroidKind kind : RuinAndroidKind.values()) {
+            var android = real.createAndroid(level, kind);
+            h.assertTrue(android != null && android.kind() == kind && tally.add(android.getClass())
+                            && BuiltInRegistries.ENTITY_TYPE.getKey(android.getType()).equals(kind.entityId)
+                            && !android.getDefaultLootTable().equals(RuinAndroid.FACILITY_LOOT),
+                    "Wrong original variant, reused class or premature facility loot");
+            android.startFacilityPrint(real.getBlockPos());
+            var saved = android.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            var restored = real.createAndroid(level, kind);
+            restored.load(saved);
+            h.assertTrue(restored.kind() == kind && restored.facilitySpawned() && restored.originStage() == 1
+                            && restored.getDefaultLootTable().equals(RuinAndroid.FACILITY_LOOT)
+                            && real.getBlockPos().equals(restored.home()),
+                    "Original facility loot or origin did not survive save for " + kind);
+        }
+        var loot = level.getServer().reloadableRegistries().getLootTable(RuinAndroid.FACILITY_LOOT);
+        h.assertTrue(loot != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "Original facility Android reward resource was not loaded");
+        h.setBlock(pos, Blocks.AIR);
+        h.succeed();
     }
 
     private static BladeAndroid blade(GameTestHelper h) {

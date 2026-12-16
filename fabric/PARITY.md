@@ -475,3 +475,16 @@ Verify each linked kind, an unloaded and restored unit, and return-to-charge
 across a normal save/reopen. Enable the original Observation Post placement
 only after the complete template palette, loot/progression and lifecycle are
 working; then perform the final fresh-Survival acceptance above.
+
+### Exact three-kind bindings and original facility resources (fixture only)
+
+Blade, Whip and Saber are now exercised through the exact original entity
+registry construction, dimensions and attributes; the isolated test mod is
+the only caller of this binding. The original unbreakable level-seven
+fabricator block, renderer bindings, pinned models/textures and exact
+facility loot are ready to connect. Only an instance printed by a facility
+selects the original player-kill loot; its actual facility rank and linked
+home persist. This does not enable the natural structure, an alternate
+reward, or production registry/recipe exposure. Station UI, original
+permission policy, owned variant controls and in-world acceptance remain
+separate gates.

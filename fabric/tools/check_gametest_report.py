@@ -13,6 +13,7 @@ expected = {
     "whipbindspullsandreleasesatoriginaltiming",
     "ruindesignmemorypersistsandrequiresoriginalkittiers",
     "ownedstationconservesauthorizedsuppliesandprintsonce",
+    "originalfabricatorresolvesallthreekindsandfacilityloot",
     "bladesinksandrechargesundersolidceiling",
     "bladepillarwarnshitsonceandsparesfacilityguards",
     "androidoriginalprintandhomesurvivesavedstate",

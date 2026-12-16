@@ -33,6 +33,9 @@ with zipfile.ZipFile(path) as jar:
     for kind in ("main", "client"):
         for target in mod["entrypoints"][kind]:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
+    for target in mod["entrypoints"]["main"]:
+        require(b"RuinAndroidRegistration" not in jar.read(target.replace(".", "/") + ".class"),
+                "The experimental ruin Android types must not be enabled in production")
     recipes = {name for name in names if name.startswith("data/singulo/recipe/") and name.endswith(".json")}
     require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 94 + len(ANDROID_PARTS),
             f"Missing ruin recipes or unexpected base recipe count: {len(recipes)}")
@@ -82,7 +85,7 @@ with zipfile.ZipFile(path) as jar:
             "Missing the original Android Repair Kit recipe")
     require("data/singulo/worldgen/structure/observation_post.json" not in names,
             "Incomplete observation-post structure leaked into the experiment")
-    for clazz in ("android/AndroidLifecycle", "android/AndroidUpgrades", "android/OwnedAndroidStation", "android/OwnedAndroidStationMenu", "fabric/RuinAndroidMemories", "android/RuinAndroid", "android/RuinAndroidKind",
+    for clazz in ("android/AndroidLifecycle", "android/RuinAndroidRegistration", "android/AndroidUpgrades", "android/OwnedAndroidStation", "android/OwnedAndroidStationMenu", "fabric/RuinAndroidMemories", "android/RuinAndroid", "android/RuinAndroidKind",
                   "android/AndroidLaser", "android/SaberAndroid", "android/WhipAndroid", "android/AndroidCrescent", "client/AndroidCrescentRenderer", "android/BladeAndroid", "client/AndroidLaserRenderer", "client/BladeModel", "client/BladeRenderer", "client/RuinVariantRenderer", "client/ClipBuffers", "client/FxDraw",
                   "ruin/SecurityDrone", "ruin/HorizonBolt", "client/SecurityDroneRenderer", "client/HorizonBoltRenderer"):
         require(f"io/github/genichimaruo/singulo/{clazz}.class" in names, f"Missing drone class: {clazz}")
@@ -112,7 +115,18 @@ with zipfile.ZipFile(path) as jar:
         for suffix in ("", "_glow"):
             texture = f"assets/singulo/textures/entity/{android}_android{suffix}.png"
             require(jar.read(texture) == (upstream / texture).read_bytes(), f"Changed original android texture: {texture}")
+    for entry in ("data/singulo/loot_table/entities/facility_android.json",
+                  "data/singulo/loot_table/blocks/ruin_android_fabricator.json",
+                  "assets/singulo/blockstates/ruin_android_fabricator.json",
+                  "assets/singulo/models/block/ruin_android_fabricator.json",
+                  "assets/singulo/models/item/ruin_android_fabricator.json",
+                  "assets/singulo/textures/block/ruin_android_fabricator.png",
+                  "assets/singulo/textures/block/ruin_android_fabricator_side.png",
+                  "assets/singulo/textures/block/ruin_android_fabricator_top.png",
+                  "assets/singulo/textures/block/ruin_android_fabricator_top.png.mcmeta"):
+        require(jar.read(entry) == (upstream / entry).read_bytes(), f"Changed original fabricator asset or loot: {entry}")
     pump_labels = {
+        "block.singulo.ruin_android_fabricator",
         *(f"item.singulo.android_memory_{kind}" for kind in ("blade", "saber", "whip")),
         "entity.singulo.android_laser", "entity.singulo.blade_android", "gui.singulo.android.nickname.blade",
         "entity.singulo.saber_android", "gui.singulo.android.nickname.saber",
