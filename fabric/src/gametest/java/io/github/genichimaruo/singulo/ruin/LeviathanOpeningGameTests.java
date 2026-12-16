@@ -34,7 +34,9 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 380)
     public void leviathanOpeningRequiresAuthoredGateAndVault(GameTestHelper h) {
         var level = h.getLevel();
-        var home = new BlockPos(12308008, level.getMinBuildHeight() + 12, 12300008);
+        // Anchor the private chamber near the active test grid, not millions of blocks from its tickets.
+        var origin = h.absolutePos(BlockPos.ZERO);
+        var home = new BlockPos((origin.getX() & ~15) + 248, level.getMinBuildHeight() + 12, (origin.getZ() & ~15) + 248);
         for (int x=-2; x<=2; x++) for (int z=-1; z<=1; z++) { level.setChunkForced((home.getX() >> 4)+x, (home.getZ() >> 4)+z, true); level.getChunk((home.getX() >> 4)+x, (home.getZ() >> 4)+z); }
         for (int x=-6; x<=6; x++) for (int z=-6; z<=6; z++)
             level.setBlockAndUpdate(home.offset(x, 0, z), Blocks.STONE.defaultBlockState());
@@ -68,6 +70,9 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
         var actorNbt = new java.util.concurrent.atomic.AtomicReference<CompoundTag>();
         var before = new java.util.concurrent.atomic.AtomicReference<Vec3>();
         h.startSequence().thenIdle(15).thenExecute(() -> {
+            h.assertTrue(level.shouldTickBlocksAt(net.minecraft.world.level.ChunkPos.asLong(home))
+                    && level.isPositionEntityTicking(home) && level.isLoaded(at) && level.isLoaded(gate),
+                    "The chamber, actor spawn, and both ends must be live, not simply allocated");
             h.assertTrue(core.encounterId() == null && PressureRoomSeal.wiredRoute(level, home)==PressureRoomSeal.Route.CLOSED,
                     "Closed pressure door must block the ordinary Survival entry: " + PressureRoomSeal.wiredRoute(level,home) + ", core " + core.encounterId() + ", " + player.position());
             for(int x=-1;x<=1;x++) for(int y=0;y<4;y++) level.setBlockAndUpdate(gate.south(x).above(y),closed.setValue(BulkheadBlock.OPEN,true));
