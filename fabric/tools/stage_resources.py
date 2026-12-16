@@ -15,7 +15,7 @@ block = "thermoelectric_generator"
 machines = (block, "smes_cell", "smes_module", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal", "precision_assembler")
 cables = ("copper_wire", "superconducting_cable", "topological_wire", "horizon_bus")
 pipes = ("fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct")
-blocks = (*machines, *cables, *pipes, "cover_frame", "fluid_pump", "compressed_block_1", "ruin_cache", *meteor_blocks, *RUIN_BLOCKS)
+blocks = (*machines, *cables, *pipes, "cover_frame", "fluid_pump", "compressed_block_1", "ruin_cache", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS)
 assets = Path("assets/singulo")
 data = Path("data/singulo")
 
@@ -92,7 +92,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     }
     write(filename, {key: value for key, value in read(filename).items()
                      if key in names or key.startswith(("gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",
-                                                "gui.singulo.sides.mode.", "message.singulo.fuel_cell.", "item.singulo.fluid_canister.", "tooltip.singulo.fluid_canister.", "direction.singulo.", "record.singulo.", "compass.singulo.meteor."))})
+                                                "gui.singulo.sides.mode.", "message.singulo.fuel_cell.", "item.singulo.fluid_canister.", "tooltip.singulo.fluid_canister.", "direction.singulo.", "record.singulo.", "compass.singulo.meteor.", "message.singulo.sealed.", "subtitles.singulo.sealed_container."))})
 
 # Fabric API supplies the common vanilla tags. Copy Singulo tags byte-for-byte
 # now that every alternative in the carbon tag exists on this build.
@@ -149,7 +149,7 @@ copy(Path("data/c/tags/item/plates/steel.json"))
 # Keep the original harvest and shape tag membership for the ported ruin blocks.
 ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *meteor_blocks)}
 for name, existing in (
-    ("mineable/pickaxe", [*machines, "fluid_pump", "compressed_block_1"]),
+    ("mineable/pickaxe", [*machines, "fluid_pump", "compressed_block_1", "sealed_container_1"]),
     ("needs_iron_tool", ["compressed_block_1"]),
     ("slabs", []), ("stairs", []), ("walls", []),
 ):
@@ -162,6 +162,16 @@ for name, existing in (
 for name in blocks:
     copy(data / "loot_table/blocks" / f"{name}.json")
 copy(data / "loot_table/ruins/observation_post.json")
+copy(data / "loot_table/sealed/tier_1.json")
+copy(assets / "textures/misc/white.png")
+sound_definitions = assets / "sounds.json"
+write(sound_definitions, {key: value for key, value in read(sound_definitions).items()
+                          if key.startswith("sealed_container.")})
+# Original scan sound is in the author's input resources, not generated assets.
+scan_sound = assets / "sounds/sealed/scan.ogg"
+scan_target = target / scan_sound
+scan_target.parent.mkdir(parents=True, exist_ok=True)
+scan_target.write_bytes((source.parent.parent / "main/resources" / scan_sound).read_bytes())
 copy(data / "recipe/precision_assembler/magnetic_key.json")
 for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure"):
     copy(data / folder / "meteor_crater.json")

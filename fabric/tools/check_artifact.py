@@ -39,6 +39,15 @@ with zipfile.ZipFile(path) as jar:
     for name in sorted(recipes | {*(f"data/singulo/loot_table/blocks/{name}.json" for name in ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")), *(f"data/singulo/{folder}/meteor_crater.json" for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure")),"data/c/tags/item/plates/steel.json", "data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json", "data/singulo/loot_table/ruins/observation_post.json"}):
         original = upstream / name
         require(original.is_file() and jar.read(name) == original.read_bytes(), f"Upstream data changed: {name}")
+    for name in ("data/singulo/loot_table/sealed/tier_1.json",
+                 "assets/singulo/models/block/sealed_container_1.json",
+                 "assets/singulo/textures/block/sealed_container_base.png",
+                 "assets/singulo/textures/block/sealed_container_lid_1.png"):
+        require(jar.read(name) == (upstream / name).read_bytes(), f"Changed original seal content: {name}")
+    sound = "assets/singulo/sounds/sealed/scan.ogg"
+    require(jar.read(sound) == (upstream.parent.parent / "main/resources" / sound).read_bytes(),
+            "Changed original seal scan sound")
+    require(len(json.loads(jar.read("assets/singulo/sounds.json"))) == 8, "Incomplete seal sound set")
     meteor_compass = json.loads(jar.read("assets/singulo/models/item/meteor_compass.json"))
     for override in meteor_compass["overrides"]:
         model = "assets/singulo/models/" + override["model"].split(":", 1)[1] + ".json"
@@ -54,6 +63,7 @@ with zipfile.ZipFile(path) as jar:
         *(f"item.singulo.{name}" for name in RUIN_BLUEPRINTS), "item.singulo.blueprint.hint",
         "block.singulo.archive_terminal", "item.singulo.control_unit", "item.singulo.degraded_control_unit",
         "tooltip.singulo.uses", "tooltip.singulo.repairs", "tooltip.singulo.stage", "stage.singulo.1",
+        "block.singulo.sealed_container_1", "item.singulo.overclock_chip", "message.singulo.sealed.need_key",
         "block.singulo.ruin_cache", "item.singulo.observation_log", "item.singulo.crystal_memory", "gui.singulo.cache.sealed",
         "block.singulo.meteorite_crust", "block.singulo.meteoric_iron_chunk", "block.singulo.stardust_cluster",
         "block.singulo.meteorite_core", "item.singulo.meteor_compass", "compass.singulo.meteor.mined",
@@ -80,7 +90,7 @@ with zipfile.ZipFile(path) as jar:
                 f"Missing or changed port label: {locale}")
     for machine in ("thermoelectric_generator", "smes_cell", "smes_module", "copper_wire",
                     "superconducting_cable", "topological_wire", "horizon_bus", "cover_frame", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal",
-                    "fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct", "fluid_pump", "compressed_block_1", "ruin_cache", *RUIN_BLOCKS):
+                    "fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct", "fluid_pump", "compressed_block_1", "ruin_cache", "sealed_container_1", *RUIN_BLOCKS):
         require(f"assets/singulo/blockstates/{machine}.json" in names, f"Missing state file: {machine}")
         require(f"assets/singulo/models/item/{machine}.json" in names, f"Missing item model: {machine}")
         require(f"data/singulo/loot_table/blocks/{machine}.json" in names, f"Missing loot table: {machine}")

@@ -19,6 +19,9 @@ public final class SinguloFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         EnergyText.detail = Screen::hasShiftDown;
+        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
+                io.github.genichimaruo.singulo.fabric.SealedContainers.TYPE,
+                io.github.genichimaruo.singulo.client.SealedContainerRenderer::new);
         ColorProviderRegistry.ITEM.register(FluidCanister::tint, SinguloFabric.FLUID_CANISTER);
         MenuScreens.register(SinguloFabric.THERMOELECTRIC_MENU, ThermoelectricGeneratorScreen::new);
         MenuScreens.register(SinguloFabric.SMES_MENU, SmesScreen::new);

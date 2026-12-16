@@ -179,3 +179,17 @@ moving any existing item slots. The default speed is tripled and energy per
 tick quadrupled. The electrolyzer instead retains its normal total energy cost
 (with whole-FE rounding up). A paid job keeps its timing and power requirement
 until completion, including when the chip is removed during that job.
+
+### Tier-one sealed container
+
+Original tier-one block, nine-slot inventory, 90-tick unlock, 50-tick reseal,
+local sound cues, assets and one-time tier-one treasure table. It consumes one
+magnetic key in survival, keeps automation out even when open, and preserves
+the saved phase, start tick, inventory and pending-loot flag. The original lid
+and item presentation are ported through Fabric's ordinary translucent/cutout
+draw layers; actual client visuals and shared cloud/depth work are pending.
+
+Naturally generated observation posts still need the original guard dock and
+android fabricator. The container's original recipe requires superconducting
+coils and is not enabled until the cold-chain port is available. Higher tiers
+remain unported.
