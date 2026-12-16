@@ -981,3 +981,39 @@ awake-specific unlocks, full client model/audio behavior, actual Guardian
 Core/vault callbacks and natural Research Building generation are not yet
 proved by this slice. No new command, reward shortcut, or public gameplay
 registration is added.
+
+### Guardian Core, sealed Research vault (isolated)
+
+The original unbreakable Guardian Core now starts the real Echo Sentinel for
+an eligible nearby Survival entrant and binds the nearest original guarded
+Research cache, its persistent identity/reconstruction revision, and the
+exact actor UUID. The existing Research vault's 27 slots are populated by
+the byte-matched v0.29.0 table, not a handout or substitute; ordinary access
+remains sealed. A second core does not take over the claimed cache, and
+reloading the core with its actor temporarily absent never spawns another
+copy. A genuine death callback accepts only the linked, dead, emerged
+actor and records a pending cache release if the exact cache is unavailable.
+Do not steal a nearby cache or reopen a different cache at the same block
+coordinates. The gate fails closed for legacy orphans; no administrative
+override or cross-loader migration is asserted.
+
+There are two distinct proofs: a real automatic core-driven fight with
+a Survival entrant and reconnect of the actual saved actor, and a separately
+labeled callback-only completion fixture. The latter supplies the dead
+actor state without calling death or granting any drops, and demonstrates
+that only the original restored cache can receive the saved release receipt,
+with its pre-existing loot counts unchanged. This is not a successful real
+Survival defeat, player payout, natural find, or full process/server reboot.
+The remapped normal JAR still omits the guarded Research loot and all natural
+Research structure definitions. Other rooms, relays, commands and special
+variants are not exposed by this Echo-only core registration.
+
+Research Building's natural generation plan retains the original overworld
+biome tag, nested rigid jigsaw pool and avoidance wrapper, random spread
+45/16, salt 19370502 and original -20…4 start range. The wrapper needs both
+real vanilla sets (ancient cities and trial chambers, radius twelve) and
+all five actual custom neighboring sets (radius ten), not invented or
+deleted set entries. The real template includes the now-tested Guardian
+Core/Echo arena and cache, plus a tier-two sealed container and the original
+Android/dock content. These remaining registry/loot and worldgen dependencies
+must be coherent before trying the exact template or normal Survival route.

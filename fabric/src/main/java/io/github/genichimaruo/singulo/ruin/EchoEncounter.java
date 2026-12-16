@@ -53,7 +53,7 @@ final class EchoEncounter {
                 "echo_sentinel.blink", "echo_sentinel.bolt", "echo_sentinel.strike_windup", "echo_sentinel.strike",
                 "echo_sentinel.lance_aim", "echo_sentinel.lance_fire", "echo_sentinel.circle_cast", "echo_sentinel.circle_erupt",
                 "echo_sentinel.echo_vanish", "echo_sentinel.death_unravel", "echo_sentinel.death_shatter", "echo_sentinel.hurt",
-                "echo_projector.power_down", "guardian_core.awaken", "android.katana_iai_release")) {
+                "echo_projector.power_down", "guardian_core.awaken", "vault.unseal", "android.katana_iai_release")) {
             var soundId = SinguloFabric.id(cue);
             SOUNDS.put(cue, BuiltInRegistries.SOUND_EVENT.getOptional(soundId).orElseGet(() ->
                     Registry.register(BuiltInRegistries.SOUND_EVENT, soundId, SoundEvent.createVariableRangeEvent(soundId))));

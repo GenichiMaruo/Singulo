@@ -94,6 +94,37 @@ for name in ("ruin/RuinCacheBlock.java", "ruin/RuinCacheBlockEntity.java", "item
             .replace("SinguloBlockEntities.RUIN_CACHE.get()", "RuinCaches.CACHE_TYPE")
             .replace("Singulo.id(path)", "SinguloFabric.id(path)"))
     if name.endswith("RuinCacheBlockEntity.java"):
+        # Only isolated real guardian cores use this lazy identity. Ordinary caches keep their established save format.
+        text = text.replace("    private int reconstructionRevision;", """    private int reconstructionRevision;
+    private java.util.UUID fabricGuardianVault, fabricGuardianOwner;
+
+    public java.util.UUID bindGuardianVault(java.util.UUID owner) {
+        if (placedByPlayer || fabricGuardianOwner != null && !fabricGuardianOwner.equals(owner)) return null;
+        if (fabricGuardianVault == null) fabricGuardianVault = java.util.UUID.randomUUID();
+        fabricGuardianOwner = owner;
+        setChanged();
+        return fabricGuardianVault;
+    }
+
+    public boolean hasGuardianVault(java.util.UUID owner, java.util.UUID identity) {
+        return !placedByPlayer && identity != null && identity.equals(fabricGuardianVault) && owner.equals(fabricGuardianOwner);
+    }
+""")
+        text = text.replace('        tag.putString("ruin", ruin);', """        if (fabricGuardianVault != null) tag.putUUID("fabric_guardian_vault", fabricGuardianVault);
+        if (fabricGuardianOwner != null) tag.putUUID("fabric_guardian_owner", fabricGuardianOwner);
+        tag.putString("ruin", ruin);""")
+        text = text.replace('        ruin = tag.getString("ruin");', """        ruin = tag.getString("ruin");
+        fabricGuardianVault = tag.hasUUID("fabric_guardian_vault") ? tag.getUUID("fabric_guardian_vault") : null;
+        fabricGuardianOwner = tag.hasUUID("fabric_guardian_owner") ? tag.getUUID("fabric_guardian_owner") : null;""")
+        text = text.replace("        return ChestMenu.threeRows(containerId, inventory, this);",
+                            "        return isSealed() ? null : ChestMenu.threeRows(containerId, inventory, this);")
+        text = text.replace("    protected AbstractContainerMenu createMenu", "    protected @org.jetbrains.annotations.Nullable AbstractContainerMenu createMenu")
+        text = text.replace("    public int getContainerSize() {", """    public boolean stillValid(Player player) {
+        return !isSealed() && super.stillValid(player);
+    }
+
+    @Override
+    public int getContainerSize() {""")
         text, defaults = re.subn(r"(?s)        double mult = \(ServerConfig\.SPEC.*?return mult <= 0 .*?;", '''        int days = switch (ruin) {
             case "culture_facility", "final_lab", "sunken_reactor", "hangar" -> 14;
             default -> 7;

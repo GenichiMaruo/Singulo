@@ -19,6 +19,8 @@ expected = {
     "originallasercoolerresumesatomicdualfluidbose",
     "originaldeepstonethroughgasliquidandlaser",
     "originalechoemergesfightsandlosesprojection",
+    "guardiancorepersistssealedecholinkwithoutduplicate",
+    "guardiancompletionreceiptfixtureneverunsealsreplacement",
     "actualworkercompletesautomaticrecordeddrylayers",
     "constructionstationpreservesownershipstockandparkedorigin",
     "constructionplanusesoriginalrotationtowermaterialsandpermission",

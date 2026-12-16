@@ -22,7 +22,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 
 public final class EchoEncounterGameTests implements FabricGameTest, ModInitializer {
-    @Override public void onInitialize() { EchoEncounter.registerIsolated(); }
+    @Override public void onInitialize() { EchoEncounter.registerIsolated(); GuardianCoreBlockEntity.registerIsolated(); }
 
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 480)
     public void originalEchoEmergesFightsAndLosesProjection(GameTestHelper h) {

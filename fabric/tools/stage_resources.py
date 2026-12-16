@@ -104,6 +104,9 @@ for name in isolated_echo_items:
 projector_state = assets / "blockstates/echo_projector.json"
 model_refs(read(projector_state))
 copy(projector_state)
+guardian_state = assets / "blockstates/guardian_core.json"
+model_refs(read(guardian_state))
+copy(guardian_state)
 
 for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     filename = assets / "lang" / f"{locale}.json"
@@ -128,10 +131,10 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         "subtitles.singulo.horizon_warden.bolt_hit", "death.attack.singulo.tidal", "death.attack.singulo.tidal.player",
     }
     names.update({f"item.singulo.{name}" for name in isolated_echo_items} |
-                 {"block.singulo.echo_projector", "gui.singulo.boss.party", "gui.singulo.guardian.peaceful",
-                  "gui.singulo.guardian.awakened_defeated", "subtitles.singulo.guardian_core.awaken"})
+                 {"block.singulo.echo_projector", "block.singulo.guardian_core", "gui.singulo.boss.party",
+                  "subtitles.singulo.guardian_core.awaken", "subtitles.singulo.vault.unseal"})
     write(filename, {key: value for key, value in read(filename).items()
-                     if key in names or key.startswith(("entity.singulo.echo_sentinel", "subtitles.singulo.echo_projector.", "subtitles.singulo.echo_sentinel.",
+                     if key in names or key.startswith(("entity.singulo.echo_sentinel", "subtitles.singulo.echo_projector.", "subtitles.singulo.echo_sentinel.", "gui.singulo.guardian.",
                                                 "item.singulo.shield_permit.", "gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",
                                                 "gui.singulo.sides.mode.", "message.singulo.fuel_cell.", "item.singulo.fluid_canister.", "tooltip.singulo.fluid_canister.", "direction.singulo.", "record.singulo.", "compass.singulo.meteor.", "message.singulo.sealed.", "subtitles.singulo.sealed_container."))})
 
@@ -253,7 +256,7 @@ for name in ("bypasses_armor", "bypasses_shield"):
 sound_definitions = assets / "sounds.json"
 sounds = {key: value for key, value in read(sound_definitions).items()
           if key.startswith(("sealed_container.", "echo_sentinel.", "echo_projector.")) or key in ("security_drone.sputter", "horizon_warden.bolt_hit", "android.power_down",
-              "android.charge_start", "android.charged", "android.blade_cast", "guardian_core.awaken")}
+              "android.charge_start", "android.charged", "android.blade_cast", "guardian_core.awaken", "vault.unseal")}
 write(sound_definitions, sounds)
 for value in sounds.values():
     for sound in value["sounds"]:

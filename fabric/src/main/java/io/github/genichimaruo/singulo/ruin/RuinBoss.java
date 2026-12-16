@@ -57,6 +57,7 @@ public abstract class RuinBoss extends Monster {
     @Nullable
     protected BlockPos home;
     private int emptyChecks;
+    private java.util.UUID guardianAnchor;
     /** 受けるダメージの倍率（最大体力の上限を超える硬さを、受けるダメージを減らして表す）。 */
     protected float damageScale = 1;
     /** 強さに数えている挑戦者の数（増えるだけで、減らない）。 */
@@ -369,6 +370,9 @@ public abstract class RuinBoss extends Monster {
         restrictTo(core, arenaRadius());
     }
 
+    final void bindGuardian(java.util.UUID identity) { guardianAnchor = identity; }
+    final boolean belongsToGuardian(java.util.UUID identity) { return identity != null && identity.equals(guardianAnchor); }
+
     /** 守る広さ（核からのブロック数）。挑戦者がこの外（＋4）へ出ると戻る。 */
     public int arenaRadius() {
         return ARENA_RADIUS;
@@ -470,7 +474,7 @@ public abstract class RuinBoss extends Monster {
     protected void onAbandoned(ServerLevel level) {
         HomeAnchor core = core(level);
         if (core != null) {
-            core.onBossReset(level, awakened());
+            core.onBossReset(level, this);
         }
         if (awakened() && home != null) {
             // 覚醒戦をやめたときは、呼び出しに使った覚醒核を返す（やり直しが重くなりすぎないように）
@@ -483,13 +487,13 @@ public abstract class RuinBoss extends Monster {
 
     @Nullable
     protected HomeAnchor core(ServerLevel level) {
-        return home != null && level.getBlockEntity(home) instanceof HomeAnchor c ? c : null;
+        return home != null && level.isLoaded(home) && level.getBlockEntity(home) instanceof HomeAnchor c ? c : null;
     }
 
     // Lets a real owning block entity handle cache or encounter resets later, without a surrogate core.
     interface HomeAnchor {
-        void onBossReset(ServerLevel level, boolean awakened);
-        void onBossDefeated(ServerLevel level);
+        void onBossReset(ServerLevel level, RuinBoss actor);
+        void onBossDefeated(ServerLevel level, RuinBoss actor);
     }
 
     /** 挑戦者（創造・観戦モードでない、生きたプレイヤー）。 */
@@ -529,7 +533,7 @@ public abstract class RuinBoss extends Monster {
         if (level() instanceof ServerLevel level && !isMinion() && !intruderGuard) {
             HomeAnchor core = core(level);
             if (core != null) {
-                core.onBossDefeated(level);
+                core.onBossDefeated(level, this);
             }
             if (awakened()) {
                 dropAwakenedRewards(level);
@@ -619,6 +623,7 @@ public abstract class RuinBoss extends Monster {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        if (guardianAnchor != null) tag.putUUID("fabric_guardian_anchor", guardianAnchor);
         tag.putInt("emerge", emergeTicks());
         tag.putBoolean("awakened", awakened());
         tag.putBoolean("intruder_guard", intruderGuard);
@@ -633,6 +638,7 @@ public abstract class RuinBoss extends Monster {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        guardianAnchor = tag.hasUUID("fabric_guardian_anchor") ? tag.getUUID("fabric_guardian_anchor") : null;
         entityData.set(EMERGE, tag.getInt("emerge"));
         entityData.set(AWAKENED, tag.getBoolean("awakened"));
         if (tag.contains("damage_scale")) {
