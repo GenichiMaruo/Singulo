@@ -1139,3 +1139,8 @@ remains out of scope: the authentic loot registry and stage-five key inputs
 The Leviathan first-dive draft is separate and unverified: one distant fixture
 failed to link the loaded authored vault despite a valid gate, relay and nearby
 Survival actor. The verified opening checkpoint is unchanged.
+
+### Isolated End Void Collector
+Original End-only Void Dust accumulation and extraction with persisted progress.
+Ordinary registration and the original Stage-4 machine recipe remain unavailable;
+Stage-5 stabilizer and Singularity Key handling still lack other authentic inputs.

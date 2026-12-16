@@ -109,9 +109,9 @@ model_refs(read(guardian_state))
 copy(guardian_state)
 
 # Presentation only: registries and loot remain gated to the isolated test profile.
-for name in ("gravity_boots", "muon_bundle", "exotic_matter", "fulgurite", "optical_lattice_substrate", "singularity_key"):
+for name in ("gravity_boots", "muon_bundle", "exotic_matter", "fulgurite", "optical_lattice_substrate", "singularity_key", "void_collector", "void_dust"):
     model_ref("singulo:item/" + name)
-for part in ("ruin_relay", "bulkhead", "pressure_hull", "pressure_glass", "welded_hatch", "frame_drag_floor", "drag_brake"):
+for part in ("ruin_relay", "bulkhead", "pressure_hull", "pressure_glass", "welded_hatch", "frame_drag_floor", "drag_brake", "void_collector"):
     model_ref("singulo:item/" + part)
     state = assets / "blockstates" / (part + ".json")
     model_refs(read(state))
@@ -151,11 +151,11 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     names.update({f"item.singulo.{name}" for name in isolated_echo_items} |
                  {"block.singulo.echo_projector", "block.singulo.guardian_core", "gui.singulo.boss.party",
                   "subtitles.singulo.guardian_core.awaken", "subtitles.singulo.vault.unseal",
-                  "item.singulo.gravity_boots", "item.singulo.muon_bundle", "block.singulo.sealed_container_2", "block.singulo.sealed_container_4", "item.singulo.singularity_key",
+                  "item.singulo.gravity_boots", "item.singulo.muon_bundle", "block.singulo.sealed_container_2", "block.singulo.sealed_container_4", "item.singulo.singularity_key", "item.singulo.void_dust", "block.singulo.void_collector", "subtitles.singulo.void_collector.collect",
                   "subtitles.singulo.gravity_boots.wall_jump", "block.singulo.fulgurite_block",
                   "block.singulo.bulkhead", "block.singulo.pressure_hull", "block.singulo.pressure_glass", "block.singulo.welded_hatch", "block.singulo.frame_drag_floor", "block.singulo.drag_brake", "block.singulo.ruin_relay", "entity.singulo.hull_repairer", "item.singulo.exotic_matter", "item.singulo.optical_lattice_substrate", "item.singulo.fulgurite", "subtitles.singulo.fulgurite.form"})
     write(filename, {key: value for key, value in read(filename).items()
-                     if key in names or key.startswith(("entity.singulo.echo_sentinel", "entity.singulo.ergosphere_leviathan", "subtitles.singulo.ergosphere_leviathan.", "subtitles.singulo.echo_projector.", "subtitles.singulo.echo_sentinel.", "gui.singulo.guardian.", "gui.singulo.relay.", "gui.singulo.brake.",
+                     if key in names or key.startswith(("entity.singulo.echo_sentinel", "entity.singulo.ergosphere_leviathan", "subtitles.singulo.ergosphere_leviathan.", "subtitles.singulo.echo_projector.", "subtitles.singulo.echo_sentinel.", "gui.singulo.guardian.", "gui.singulo.relay.", "gui.singulo.brake.", "message.singulo.void_collector.",
                                                 "item.singulo.shield_permit.", "gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",
                                                 "gui.singulo.sides.mode.", "message.singulo.fuel_cell.", "item.singulo.fluid_canister.", "tooltip.singulo.fluid_canister.", "direction.singulo.", "record.singulo.", "compass.singulo.meteor.", "message.singulo.sealed.", "subtitles.singulo.sealed_container."))})
 
@@ -289,7 +289,7 @@ for name in ("bypasses_armor", "bypasses_shield"):
 sound_definitions = assets / "sounds.json"
 sounds = {key: value for key, value in read(sound_definitions).items()
           if key.startswith(("sealed_container.", "echo_sentinel.", "echo_projector.")) or key in ("security_drone.sputter", "horizon_warden.bolt_hit", "android.power_down",
-              "android.charge_start", "android.charged", "android.blade_cast", "guardian_core.awaken", "vault.unseal", "gravity_boots.wall_jump", "fulgurite.form", *("ergosphere_leviathan." + s for s in ("emerge", "hatchling", "burst", "roar", "swallow", "rise")))}
+              "android.charge_start", "android.charged", "android.blade_cast", "guardian_core.awaken", "vault.unseal", "gravity_boots.wall_jump", "fulgurite.form", "void_collector.collect", *("ergosphere_leviathan." + s for s in ("emerge", "hatchling", "burst", "roar", "swallow", "rise")))}
 write(sound_definitions, sounds)
 for value in sounds.values():
     for sound in value["sounds"]:
