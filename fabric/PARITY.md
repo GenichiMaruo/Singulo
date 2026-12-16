@@ -1129,3 +1129,13 @@ orbit, entity NBT recreation, and that both caches stay sealed. The six opening
 cues use the original resource IDs. No client playback or full process restart
 was tested. Multipart combat, later phases, legitimate victory and rewards, the
 client renderer, ordinary initialization and natural placement remain disabled.
+
+### Isolated Singularity seal
+Tier four reuses the original sealed-container block entity and consumes the
+original Singularity Key. The isolated test uses a supplied key and existing
+stored items, not natural loot or an assembly shortcut. Natural Tier-4 opening
+remains out of scope: the authentic loot registry and stage-five key inputs
+(Hawking condensate, vessel and gravity stabilizer) are not available together.
+The Leviathan first-dive draft is separate and unverified: one distant fixture
+failed to link the loaded authored vault despite a valid gate, relay and nearby
+Survival actor. The verified opening checkpoint is unchanged.

@@ -76,7 +76,7 @@ public class SealedContainerBlockEntity extends BaseContainerBlockEntity impleme
     public static final int T_SCAN = 6, T_SCAN_END = 26, T_UNLOCK = 26, T_VENT = 38, T_OPEN = 44, T_OPEN_END = 68,
             T_RISE = 66, T_RISE_END = 86;
     /** 段階ごとの鍵。 */
-    static final String[] KEYS = {"magnetic_key", "quantum_key"};
+    static final String[] KEYS = {"magnetic_key", "quantum_key", "temporal_key", "singularity_key"};
 
     private NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
     private Phase phase = Phase.OPEN;

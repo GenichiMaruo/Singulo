@@ -60,16 +60,24 @@ public final class SealedContainers {
 
     /** Register only in the isolated Research profile, leaving ordinary worlds unchanged. */
     public static SealedContainerBlock registerTierTwoIsolated() {
-        var id = SinguloFabric.id("sealed_container_2");
+        return registerLateTierIsolated(2);
+    }
+
+    public static SealedContainerBlock registerTierFourIsolated() {
+        return registerLateTierIsolated(4);
+    }
+
+    private static SealedContainerBlock registerLateTierIsolated(int tier) {
+        var id = SinguloFabric.id("sealed_container_" + tier);
         var block = Registry.register(BuiltInRegistries.BLOCK, id,
                 new SealedContainerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
-                        .strength(5.0F, 1200.0F).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK).noOcclusion(), 2));
+                        .strength(5.0F, 1200.0F).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK).noOcclusion(), tier));
         ((net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityType) TYPE).addSupportedBlock(block);
         Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(block, new Item.Properties()) {
             @Override public void appendHoverText(net.minecraft.world.item.ItemStack stack, TooltipContext context,
                     List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
                 super.appendHoverText(stack, context, tooltip, flag);
-                SinguloItem.addStageLine(tooltip, 3);
+                SinguloItem.addStageLine(tooltip, tier + 1);
             }
         });
         return block;
