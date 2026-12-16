@@ -767,3 +767,24 @@ No production claims adapter or normal registry is activated. The
 permission fixture for an upper-half rejection acts after a temporary
 lower write; it is not a Fabric equivalent of NeoForge's global placement
 event. Fluid and equipment/clearance routes remain separate.
+
+### Isolated recorded water and bucket return
+The original recorded-pool enclosure and live wall/support checks now
+gate a worker's water order. The worker walks to a loaded, authorized
+shore stand and rechecks the whole enclosure before committing. The
+write accepts an empty recorded source cell, compatible flowing water or
+a matching already installed dry non-block-entity material. It cannot
+replace unrelated blocks, fill in ultra-warm dimensions or create water
+without a physical water bucket. Water and 200 FE are transactional; a
+successful placement converts exactly one carried water bucket to a
+real empty bucket. The same station/worker retain the residual bucket
+through save data and return custody, including when stock capacity is
+temporarily unavailable.
+
+The isolated test covers a recorded source pool, missing wall, denied
+fill, successful fill and saved empty-bucket return with a real owned
+Android. The already-installed waterlog path is wired but not yet
+verified in-world. Automatic installation of the dry base material for
+a recorded waterlogged block, full original shore/path planning,
+open-water/lava work, production claims and normal registration remain
+out of scope for this checkpoint.

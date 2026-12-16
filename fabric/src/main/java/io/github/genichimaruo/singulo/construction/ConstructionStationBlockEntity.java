@@ -57,6 +57,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
     private final Map<UUID, Claim> reservations = new LinkedHashMap<>();
     private final Map<UUID, Claim> withdrawn = new LinkedHashMap<>();
     private final LinkedHashSet<UUID> returning = new LinkedHashSet<>();
+    private final LinkedHashSet<UUID> emptyWaterBuckets = new LinkedHashSet<>();
     @Nullable private UUID pickupTransfer, returnTransfer, placeTransfer;
     private record DryOrder(BlockPos target, BlockPos stand) { }
     private final Map<UUID, DryOrder> dryOrders = new LinkedHashMap<>();
@@ -85,7 +86,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
         var plan = currentPlan();
         var server = (ServerLevel) level;
         if (!plan.recorded() || !plan.loaded(server) || plan.hasManual()
-                || plan.drawing().values().stream().anyMatch(state -> !simpleDry(state) && !RecordedPlacement.paired(state))) return false;
+                || plan.drawing().values().stream().anyMatch(state -> !simpleDry(state) && !RecordedPlacement.paired(state) && !RecordedWater.source(state))) return false;
         dryJob = worker.getUUID();
         nextDryScan = 0;
         dryLayer = 0;
@@ -109,6 +110,19 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
     // Original Builder's ground-adjacent stand order and score, restricted to supported dry full-block work.
     private @Nullable BlockPos dryStand(ServerLevel server, Player actor, RuinAndroid worker,
                                         ConstructionPlan plan, BlockPos target) {
+        if (RecordedWater.source(plan.part(target))) {
+            var here = worker.blockPosition();
+            return plan.shore(target).stream()
+                    .filter(rim -> rim.getY() == target.getY() && rim.distManhattan(target) == 1)
+                    .map(BlockPos::above)
+                    .filter(stand -> validWaterStand(server, actor, plan, target, stand))
+                    .filter(stand -> {
+                        if (stand.equals(here)) return true;
+                        var path = worker.getNavigation().createPath(stand, 0);
+                        return path != null && path.canReach();
+                    })
+                    .min(java.util.Comparator.comparingInt(here::distManhattan)).orElse(null);
+        }
         var front = plan.back.getOpposite();
         var right = plan.back.getClockWise();
         var here = worker.blockPosition();
@@ -132,6 +146,12 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
             lowest = score;
         }
         return best;
+    }
+
+    private boolean validWaterStand(ServerLevel server, Player actor, ConstructionPlan plan, BlockPos target, BlockPos stand) {
+        return stand.getY() == target.getY() + 1 && stand.below().distManhattan(target) == 1
+                && plan.shore(target).contains(stand.below()) && server.isLoaded(stand.below()) && server.isLoaded(stand.above())
+                && permitted(server, stand, actor) && ConstructionPlan.entranceStand(server, stand) && server.isEmptyBlock(stand.above());
     }
 
     // Called only after the exact selected worker reaches the existing authorized pickup/return stand.
@@ -158,21 +178,23 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
         }
         var claim = withdrawn.get(id);
         for (var target : plan.parts(layer)) {
-            if (placedDry.contains(target) || !permitted(server, target, actor) || !server.getBlockState(target).isAir()) continue;
-            var state = plan.part(target);
-            if (dryWrites(server, actor, plan, target) == null) continue;
+            if (placedDry.contains(target) || plan.matches(server, target)) continue;
+            var work = dryWrites(server, actor, plan, target);
+            if (work == null) continue;
+            var material = work.water() ? net.minecraft.world.level.block.Blocks.WATER : plan.part(target).getBlock();
             var stand = dryStand(server, actor, worker, plan, target);
             if (stand == null) continue;
             if (claim != null) {
-                if (claim.block() == state.getBlock() && orderDryPlacement(actor, worker, target, stand)) return;
+                if (claim.block() == material && orderDryPlacement(actor, worker, target, stand)) return;
             } else {
                 for (int slot = 1; slot < SLOTS; slot++) {
-                    if (RecordedPlacement.block(slots.get(slot)) == state.getBlock() && reservePickup(actor, worker, slot, 64)) return;
+                    if (RecordedPlacement.block(slots.get(slot)) == material && reservePickup(actor, worker, slot, 64)) return;
                 }
             }
         }
         // Different material needed on this layer: send the current load back before drawing another type.
-        if (claim != null && plan.parts(layer).stream().noneMatch(pos -> server.isEmptyBlock(pos) && plan.part(pos).is(claim.block()))) {
+        if (claim != null && plan.parts(layer).stream().noneMatch(pos -> !plan.matches(server, pos)
+                && plan.material(server, pos) == claim.block())) {
             returning.add(id);
             setChanged();
         }
@@ -181,7 +203,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
     int dryProgress() { return placedDry.size(); }
 
     private record CellWrite(BlockPos pos, BlockState prior, BlockState next) { }
-    private record DryWrites(ConstructionPlan plan, java.util.List<CellWrite> cells) { }
+    private record DryWrites(ConstructionPlan plan, java.util.List<CellWrite> cells, boolean water) { }
 
     private boolean emptyWritable(ServerLevel server, BlockPos pos, Player actor) {
         return permitted(server, pos, actor) && server.getBlockState(pos).isAir() && server.getBlockEntity(pos) == null;
@@ -189,11 +211,24 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
 
     @Nullable private DryWrites dryWrites(ServerLevel server, Player actor, ConstructionPlan plan, BlockPos target) {
         var recorded = plan.part(target);
-        if (!plan.recorded() || recorded == null || plan.manual(target) || !emptyWritable(server, target, actor)
+        if (!plan.recorded() || recorded == null || plan.manual(target) || !permitted(server, target, actor)
                 || !server.isLoaded(target.below())) return null;
+        if (RecordedWater.source(recorded)) {
+            var pool = plan.pool(target);
+            var prior = server.getBlockState(target);
+            if (pool == null || !pool.ready(server, plan) || plan.matches(server, target)
+                    || server.getBlockEntity(target) != null
+                    || !(recorded.is(net.minecraft.world.level.block.Blocks.WATER) && prior.isAir()
+                        || RecordedWater.partial(recorded, prior))) return null;
+            // Use the captured original source or the matching already installed dry material. Never replace another block.
+            var next = recorded.is(net.minecraft.world.level.block.Blocks.WATER) ? recorded
+                    : prior.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, true);
+            return new DryWrites(plan, java.util.List.of(new CellWrite(target, prior, next)), true);
+        }
+        if (!emptyWritable(server, target, actor)) return null;
         if (simpleDry(recorded)) {
             return recorded.isCollisionShapeFullBlock(server, target) && recorded.canSurvive(server, target)
-                    ? new DryWrites(plan, java.util.List.of(new CellWrite(target, server.getBlockState(target), recorded))) : null;
+                    ? new DryWrites(plan, java.util.List.of(new CellWrite(target, server.getBlockState(target), recorded)), false) : null;
         }
         if (!RecordedPlacement.paired(recorded) || RecordedPlacement.secondary(recorded)) return null;
         var other = RecordedPlacement.other(target, recorded);
@@ -211,7 +246,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
             second = first.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER);
         }
         return new DryWrites(plan, java.util.List.of(new CellWrite(target, server.getBlockState(target), first),
-                new CellWrite(other, server.getBlockState(other), second)));
+                new CellWrite(other, server.getBlockState(other), second)), false);
     }
 
     @Nullable private DryWrites authorizedDryWrites(ServerLevel server, Player actor, RuinAndroid worker, DryOrder order) {
@@ -223,13 +258,14 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
                 || !worker.readyForConstructionPlacement() || returning.contains(id) || claim == null
                 || !worker.matchesConstructionCargo(claim.block(), claim.count(), claim.slot())
                 || !permitted(server, stand, actor) || !server.isLoaded(stand.below()) || !server.isLoaded(stand.above())
-                || stand.getY() != target.getY() || stand.distManhattan(target) != 1
                 || !ConstructionPlan.entranceStand(server, stand) || !server.isEmptyBlock(stand.above())) return null;
         var plan = currentPlan();
         var state = plan.part(target);
-        if (state == null || state.getBlock() != claim.block()) return null;
         var writes = dryWrites(server, actor, plan, target);
-        return writes == null || writes.cells().stream().anyMatch(cell -> cell.pos().equals(stand)) ? null : writes;
+        if (state == null || writes == null || writes.cells().stream().anyMatch(cell -> cell.pos().equals(stand))) return null;
+        if (writes.water()) return claim.block() == net.minecraft.world.level.block.Blocks.WATER && claim.count() == 1
+                && validWaterStand(server, actor, plan, target, stand) ? writes : null;
+        return state.getBlock() == claim.block() && stand.getY() == target.getY() && stand.distManhattan(target) == 1 ? writes : null;
     }
 
     public boolean authorizesDryDebit(RuinAndroid worker) {
@@ -253,7 +289,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
         try (var tx = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
             placeTransfer = id;
             try {
-                if (!worker.debitConstructionCargo(this, tx)) return;
+                if (!worker.debitConstructionCargo(this, tx, writes.water())) return;
                 input.reserveWork(tx);
                 for (var cell : writes.cells()) {
                     if (!permitted(server, cell.pos(), actor) || server.getBlockState(cell.pos()) != cell.prior()
@@ -262,7 +298,8 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
                     if (!server.setBlock(cell.pos(), cell.next(), flags) || server.getBlockState(cell.pos()) != cell.next()) return;
                 }
                 if (!allowed(actor) || !hasAuthorizedWorker(worker) || !RecordedPlacement.supported(server, pos, writes.cells().getFirst().next())
-                        || !writes.plan().matches(server, pos)) return;
+                        || !writes.plan().matches(server, pos)
+                        || writes.water() && !writes.plan().pool(pos).ready(server, writes.plan())) return;
                 tx.commit();
                 placed = true;
             } finally {
@@ -273,7 +310,12 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
             }
         }
         if (placed) {
-            if (claim.count() == 1) withdrawn.remove(id);
+            if (writes.water()) {
+                emptyWaterBuckets.add(id);
+                returning.add(id);
+                server.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER,
+                        net.minecraft.world.level.material.Fluids.WATER.getTickDelay(server));
+            } else if (claim.count() == 1) withdrawn.remove(id);
             else withdrawn.put(id, new Claim(claim.slot(), claim.block(), claim.count() - 1));
             dryOrders.remove(id);
             placedDry.add(pos); // One original material/operation for both parts.
@@ -442,6 +484,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
             finally { returnTransfer = null; }
             if (returned) {
                 withdrawn.remove(id);
+                emptyWaterBuckets.remove(id);
                 returning.remove(id);
                 if (!id.equals(dryJob)) worker.finishConstructionReturn(this);
                 setChanged();
@@ -477,7 +520,10 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
         var claim = withdrawn.get(id);
         if (!id.equals(returnTransfer) || !returning.contains(id) || !isAtApproach(worker)
                 || claim == null || claim.slot() != sourceSlot || claim.count() != cargo.getCount()
-                || RecordedPlacement.block(cargo) != claim.block() || !ItemStack.matches(worker.constructionCargo(), cargo)) return false;
+                || !(emptyWaterBuckets.contains(id) ? cargo.is(Items.BUCKET) && cargo.getComponentsPatch().isEmpty()
+                        && claim.block() == net.minecraft.world.level.block.Blocks.WATER && claim.count() == 1
+                        : RecordedPlacement.block(cargo) == claim.block())
+                || !ItemStack.matches(worker.constructionCargo(), cargo)) return false;
         int capacity = 0;
         for (int i = 1; i < SLOTS; i++) capacity += room(i, cargo);
         if (capacity < cargo.getCount()) return false; // Do not partially remove the worker's only physical copy.
@@ -504,6 +550,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
     public void cargoOrphaned(RuinAndroid worker) {
         if (hasAuthorizedWorker(worker)) {
             withdrawn.remove(worker.getUUID());
+            emptyWaterBuckets.remove(worker.getUUID());
             dryOrders.remove(worker.getUUID());
             if (worker.getUUID().equals(dryJob)) dryJob = null;
             returning.remove(worker.getUUID());
@@ -658,6 +705,9 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
             var cancelled = new ListTag();
             for (UUID id : returning) cancelled.add(NbtUtils.createUUID(id));
             tag.put("fabric_worker_returning", cancelled);
+            var residues = new ListTag();
+            for (UUID id : emptyWaterBuckets) residues.add(NbtUtils.createUUID(id));
+            tag.put("fabric_water_residue", residues);
             var ids = new ListTag();
             for (UUID id : selected) ids.add(NbtUtils.createUUID(id));
             tag.put("selected", ids);
@@ -692,6 +742,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
         reservations.clear();
         withdrawn.clear();
         returning.clear();
+        emptyWaterBuckets.clear();
         dryOrders.clear();
         placedDry.clear();
         dryJob = null;
@@ -721,6 +772,14 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
                 }
             }
             for (long encoded : tag.getLongArray("fabric_dry_placed")) placedDry.add(BlockPos.of(encoded));
+            for (Tag raw : tag.getList("fabric_water_residue", Tag.TAG_INT_ARRAY)) {
+                if (raw instanceof net.minecraft.nbt.IntArrayTag array && array.size() == 4) {
+                    UUID id = NbtUtils.loadUUID(raw);
+                    var claim = withdrawn.get(id);
+                    if (selected.contains(id) && claim != null && claim.block() == net.minecraft.world.level.block.Blocks.WATER
+                            && claim.count() == 1) { emptyWaterBuckets.add(id); returning.add(id); }
+                }
+            }
             for (Tag raw : tag.getList("fabric_worker_returning", Tag.TAG_INT_ARRAY)) {
                 if (raw instanceof net.minecraft.nbt.IntArrayTag array && array.size() == 4) {
                     UUID id = NbtUtils.loadUUID(raw);

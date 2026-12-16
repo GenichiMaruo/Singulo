@@ -106,13 +106,15 @@ public abstract class RuinAndroid extends Monster {
     public boolean matchesConstructionCargo(net.minecraft.world.level.block.Block block, int count, int slot) {
         var cargo = work.constructionCargo();
         return java.util.Objects.equals(owner(), work.constructionCargoOwner()) && work.constructionSourceSlot() == slot
-                && cargo.getCount() == count && cargo.getItem() instanceof net.minecraft.world.item.BlockItem item && item.getBlock() == block;
+                && cargo.getCount() == count && (block == net.minecraft.world.level.block.Blocks.WATER ? cargo.is(net.minecraft.world.item.Items.WATER_BUCKET)
+                : cargo.getItem() instanceof net.minecraft.world.item.BlockItem item && item.getBlock() == block);
     }
 
     public boolean debitConstructionCargo(io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity station,
-                                           net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext tx) {
-        if (!canContinueConstruction() || !work.hasConstructionCargo() || !station.authorizesDryDebit(this)) return false;
-        work.debitConstructionCargo(tx);
+                                           net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext tx, boolean water) {
+        if (!canContinueConstruction() || !work.hasConstructionCargo() || !station.authorizesDryDebit(this)
+                || water && !work.constructionCargo().is(net.minecraft.world.item.Items.WATER_BUCKET)) return false;
+        work.debitConstructionCargo(tx, water);
         return true;
     }
 

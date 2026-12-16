@@ -50,15 +50,16 @@ final class AndroidWorkState {
         @Override protected void onFinalCommit() {
             if (constructionCargo.isEmpty()) clearConstructionCargo();
         }
-        void reserve(net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext tx) {
+        void reserve(net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext tx, boolean water) {
             updateSnapshots(tx);
-            constructionCargo.shrink(1);
+            if (water) constructionCargo = new ItemStack(net.minecraft.world.item.Items.BUCKET);
+            else constructionCargo.shrink(1);
         }
     }
     private final CargoDebit cargoDebit = new CargoDebit();
 
-    void debitConstructionCargo(net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext tx) {
-        cargoDebit.reserve(tx);
+    void debitConstructionCargo(net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext tx, boolean water) {
+        cargoDebit.reserve(tx, water);
     }
 
     void clearConstructionCargo() {

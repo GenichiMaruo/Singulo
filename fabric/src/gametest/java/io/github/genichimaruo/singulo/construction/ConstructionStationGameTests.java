@@ -35,6 +35,83 @@ public final class ConstructionStationGameTests implements FabricGameTest, ModIn
     }
 
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 240)
+    public void actualWorkerFillsEnclosedPoolAndReturnsPersistedBucket(GameTestHelper h) {
+        var level = h.getLevel();
+        var relative = new BlockPos(7, 2, 6);
+        var pos = h.absolutePos(relative);
+        for (var p : BlockPos.betweenClosed(pos.offset(-6, -1, -5), pos.offset(3, -1, 4)))
+            level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+        h.setBlock(relative, stationBlock);
+        ConstructionStationBlockEntity start = h.getBlockEntity(relative);
+        var actor = h.makeMockServerPlayerInLevel();
+        actor.setPos(pos.getX() + 2.5, pos.getY(), pos.getZ() + 1.5);
+        stationBlock.setPlacedBy(level, pos, start.getBlockState(), actor, ItemStack.EMPTY);
+        var card = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("construction_blueprint")));
+        card.set(ConstructionComponents.KIND, "recorded");
+        var source = new BlockPos(1, 0, 1);
+        card.set(ConstructionComponents.RECORD, new RecordedStructure(3, 1, 3, Direction.SOUTH,
+                Map.of(source, Blocks.WATER.defaultBlockState(), source.north(), Blocks.STONE.defaultBlockState(),
+                        source.south(), Blocks.STONE.defaultBlockState(), source.east(), Blocks.STONE.defaultBlockState(),
+                        source.west(), Blocks.STONE.defaultBlockState())));
+        h.assertTrue(start.insert(actor, 0, card) == 1 && start.insert(actor, 1, new ItemStack(Items.WATER_BUCKET)) == 1,
+                "Could not insert recorded pool and genuine water bucket");
+        var bladeType = BuiltInRegistries.ENTITY_TYPE.get(SinguloFabric.id("blade_android"));
+        var blade = (io.github.genichimaruo.singulo.android.RuinAndroid) bladeType.create(level);
+        var state = new net.minecraft.nbt.CompoundTag();
+        state.putBoolean("guard", true);
+        state.putUUID("owner", actor.getUUID());
+        state.putInt("charge", 1000);
+        blade.readAdditionalSaveData(state);
+        blade.setPos(pos.getX() - 4.5, pos.getY(), pos.getZ() - 0.5);
+        level.addFreshEntity(blade);
+        var preview = start.preview(actor, 0, ConstructionStationBlockEntity.Mode.BUILD);
+        var plan = preview.plan();
+        var target = plan.drawing().entrySet().stream().filter(e -> e.getValue().is(Blocks.WATER)).findFirst().orElseThrow().getKey();
+        var missing = target.west();
+        for (var e : plan.drawing().entrySet()) {
+            if (e.getValue().is(Blocks.STONE) && !e.getKey().equals(missing))
+                level.setBlockAndUpdate(e.getKey(), e.getValue());
+        }
+        h.assertTrue(start.selectWorker(actor, blade) && start.startDryJob(actor, blade),
+                "Valid recorded pool job rejected");
+        try (var tx = Transaction.openOuter()) { start.power().insert(400, tx); tx.commit(); }
+        h.startSequence().thenIdle(25).thenExecute(() -> {
+                    h.assertTrue(level.isEmptyBlock(target) && start.item(1).is(Items.WATER_BUCKET)
+                            && start.power().getAmount() == 400 && start.dryProgress() == 0,
+                            "Open enclosure allowed a fill or charged materials");
+                    level.setBlockAndUpdate(missing, Blocks.STONE.defaultBlockState());
+                }).thenWaitUntil(() -> h.assertTrue(blade.constructionCargo().is(Items.WATER_BUCKET), "Water pickup not observed"))
+                .thenExecute(() -> actor.addTag("station-denied"))
+                .thenIdle(10).thenExecute(() -> {
+                    h.assertTrue(level.isEmptyBlock(target) && blade.constructionCargo().is(Items.WATER_BUCKET)
+                            && start.power().getAmount() == 400, "Denied fill charged or put water into the world");
+                    actor.removeTag("station-denied");
+                }).thenWaitUntil(() -> h.assertTrue(blade.constructionCargo().is(Items.BUCKET),
+                        "Real worker never filled the closed pool and retained its empty bucket; carry=" + blade.constructionCargo()
+                                + " worker=" + blade.position() + " stand=" + start.workerApproach(blade)
+                                + " pool=" + plan.pool(target) + " target=" + target))
+                .thenExecute(() -> {
+                    h.assertTrue(level.getFluidState(target).isSource() && start.item(1).isEmpty()
+                            && start.power().getAmount() == 200 && start.dryProgress() == 1,
+                            "Fill did not spend exactly one bucket of water and 200 FE");
+                    var stationSave = start.saveWithoutMetadata(level.registryAccess());
+                    var workerSave = new net.minecraft.nbt.CompoundTag();
+                    blade.addAdditionalSaveData(workerSave);
+                    start.loadWithComponents(stationSave, level.registryAccess());
+                    blade.readAdditionalSaveData(workerSave);
+                    h.assertTrue(blade.constructionCargo().is(Items.BUCKET) && start.item(1).isEmpty(),
+                            "Reload duplicated or lost the residual bucket");
+                }).thenWaitUntil(() -> h.assertTrue(start.dryComplete(), "Residual-bucket return did not finish"))
+                .thenExecute(() -> {
+                    h.assertTrue(start.item(1).is(Items.BUCKET) && start.item(1).getCount() == 1
+                            && !blade.hasConstructionCargo() && start.power().getAmount() == 200 && !start.locked(0)
+                            && level.getFluidState(target).isSource() && level.isEmptyBlock(missing.west()),
+                            "The same empty bucket did not return, or water leaked/spent extra FE");
+                    blade.discard();
+                }).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 240)
     public void actualWorkerRollsBackDeniedDoorThenPlacesPair(GameTestHelper h) {
         var level = h.getLevel();
         var relative = new BlockPos(7, 2, 6);
