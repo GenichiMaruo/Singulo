@@ -4040,8 +4040,8 @@
     "translation": "기계의 입출력 면과 자동 배출 설정을 복사해 붙여 넣습니다. 같은 종류의 기계에는 레시피 선택도 복사합니다. 펜로즈 반응로에서는 목표 스핀과 투입 간격을 복사합니다."
   },
   "desc.singulo.shield_permit": {
-    "source": "Put it in a shield tower: only registered players may build, break or take items inside. In an Android Assembly Station, registered players may also control the android, and the android attacks anyone not registered. In a Drone Station, only registered players may open its screen. Use to register yourself; use on a player to register them and you. Anyone can break the emitter crown.",
-    "translation": "실드 타워에 넣으면 등록된 플레이어만 그 안에서 블록을 설치하거나 부수거나 아이템을 가져갈 수 있습니다. 안드로이드 조립 스테이션에 넣으면 등록된 사람도 안드로이드를 조작할 수 있고, 등록되지 않은 사람은 안드로이드에게 공격받습니다. 드론 스테이션에 넣으면 등록된 사람만 화면을 열 수 있습니다. 사용하면 자신을, 다른 플레이어에게 사용하면 그 플레이어와 자신을 등록합니다. 이미터 크라운은 누구나 부술 수 있습니다."
+    "source": "Right-click to edit the player list or copy it to a blank permit. In a shield tower, only registered players may build, break or take items inside. In an Android Assembly Station, registered players may also control the android, and the android attacks anyone not registered. In a Drone Station, only registered players may open its screen. Anyone can break the emitter crown.",
+    "translation": "우클릭하면 플레이어 목록을 편집하거나 빈 허가증에 복사할 수 있습니다. 실드 타워에 넣으면 등록된 플레이어만 그 안에서 블록을 설치하거나 부수거나 아이템을 가져갈 수 있습니다. 안드로이드 조립 스테이션에 넣으면 등록된 사람도 안드로이드를 조작할 수 있고, 등록되지 않은 사람은 안드로이드에게 공격받습니다. 드론 스테이션에 넣으면 등록된 사람만 화면을 열 수 있습니다. 이미터 크라운은 누구나 부술 수 있습니다."
   },
   "desc.singulo.shield_tower_body": {
     "source": "Corners of the 3×3 body and the base of the spire.",
@@ -15364,8 +15364,8 @@
     "translation": "아직 등록된 사람이 없습니다."
   },
   "item.singulo.shield_permit.hint": {
-    "source": "Use to register yourself; use on a player to add them",
-    "translation": "사용하면 자신을, 플레이어에게 사용하면 그 사람을 등록합니다"
+    "source": "Right-click to edit the member list",
+    "translation": "우클릭하여 등록 명단 편집"
   },
   "item.singulo.shield_permit.members": {
     "source": "Registered: %s",
@@ -21402,5 +21402,101 @@
   "howto.singulo.soundproof_panel": {
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "제작: 제작대(1단계)"
+  },
+  "item.singulo.shield_permit.copied": {
+    "source": "Saved %s members to both permits",
+    "translation": "두 허가증에 %s명의 명단을 저장했습니다"
+  },
+  "item.singulo.shield_permit.copy_hint": {
+    "source": "Choose a blank permit in the editor to copy the list",
+    "translation": "편집 화면에서 빈 허가증에 명단 복사 가능"
+  },
+  "item.singulo.shield_permit.saved": {
+    "source": "Saved %s members",
+    "translation": "%s명의 명단을 저장했습니다"
+  },
+  "item.singulo.shield_permit.rejected": {
+    "source": "Could not save. Check your permits and member list.",
+    "translation": "저장할 수 없습니다. 허가증과 등록 명단을 확인하세요."
+  },
+  "gui.singulo.permit.members": {
+    "source": "Registered %s",
+    "translation": "등록됨 %s명"
+  },
+  "gui.singulo.permit.online": {
+    "source": "Online %s",
+    "translation": "온라인 %s명"
+  },
+  "gui.singulo.permit.search": {
+    "source": "Search by name",
+    "translation": "이름 검색"
+  },
+  "gui.singulo.permit.none": {
+    "source": "No matching players",
+    "translation": "해당하는 플레이어가 없습니다"
+  },
+  "gui.singulo.permit.self": {
+    "source": "You (fixed)",
+    "translation": "나 (고정)"
+  },
+  "gui.singulo.permit.add": {
+    "source": "Add",
+    "translation": "추가"
+  },
+  "gui.singulo.permit.remove": {
+    "source": "Remove",
+    "translation": "제외"
+  },
+  "gui.singulo.permit.copy": {
+    "source": "Choose copy target",
+    "translation": "복사 대상 선택"
+  },
+  "gui.singulo.permit.target": {
+    "source": "Copy to %s",
+    "translation": "복사 대상  %s"
+  },
+  "gui.singulo.permit.uncopy": {
+    "source": "Cancel copy",
+    "translation": "복사 취소"
+  },
+  "gui.singulo.permit.save": {
+    "source": "Save",
+    "translation": "저장"
+  },
+  "gui.singulo.permit.save_copy": {
+    "source": "Save and copy",
+    "translation": "저장 후 복사"
+  },
+  "gui.singulo.permit.choose": {
+    "source": "Choose permit",
+    "translation": "허가증 선택"
+  },
+  "gui.singulo.permit.select": {
+    "source": "Use this permit",
+    "translation": "이 허가증 사용"
+  },
+  "gui.singulo.permit.offhand": {
+    "source": "Off hand",
+    "translation": "보조 손"
+  },
+  "gui.singulo.permit.inventory": {
+    "source": "Inventory %s",
+    "translation": "소지품 %s"
+  },
+  "gui.singulo.permit.hotbar": {
+    "source": "Hotbar %s",
+    "translation": "단축바 %s"
+  },
+  "gui.singulo.permit.no_blank": {
+    "source": "No blank permit available. Put an unused permit in your inventory to copy the list.",
+    "translation": "빈 허가증이 없습니다. 명단을 복사하려면 미등록 허가증을 소지품에 넣으세요."
+  },
+  "gui.singulo.permit.no_source": {
+    "source": "No saved permits found. Right-click a permit and save a member list first.",
+    "translation": "등록된 허가증이 없습니다. 허가증을 우클릭하고 먼저 명단을 저장하세요."
+  },
+  "gui.singulo.permit.blank_hint": {
+    "source": "Choose a blank permit, then select Save and copy in the editor to update both permits.",
+    "translation": "빈 허가증을 선택한 후 편집 화면에서 저장 후 복사를 누르면 두 허가증에 명단이 저장됩니다."
   }
 }

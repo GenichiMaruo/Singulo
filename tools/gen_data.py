@@ -621,7 +621,7 @@ UI_LANG = {
     'item.singulo.shield_permit.empty': ('まだだれも登録されていない', 'Nobody registered yet'),
     'item.singulo.shield_permit.members': ('登録: %s人', 'Registered: %s'),
     'item.singulo.shield_permit.more': ('ほか %s人', '%s more'),
-    'item.singulo.shield_permit.hint': ('右クリックで自分を、相手に右クリックでその人も登録', 'Use to register yourself; use on a player to add them'),
+    'item.singulo.shield_permit.hint': ('右クリックで登録者を編集', 'Right-click to edit the member list'),
     'gui.singulo.reactor.interval': ('投入間隔', 'Feed interval'),
     'gui.singulo.reactor.interval.hint': ('0 で自動', '0 = auto'),
     'gui.singulo.reactor.collapse': ('炉が質量に耐えきれず、崩壊していく！', 'The reactor is collapsing under the mass!'),
@@ -1861,10 +1861,11 @@ def lang_files():
     import cosmic_content, logistics_content, food_content, cover_content
     import decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content
     import infra_content, imprinter_content, construction_content, open_pit_content, black_hole_charge_content
+    import camera_gui_text
     ui = UI_LANG.copy()
     for module in (cosmic_content, logistics_content, food_content, cover_content,
                    decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content,
-                   infra_content, imprinter_content, construction_content, open_pit_content, black_hole_charge_content):
+                   infra_content, imprinter_content, construction_content, open_pit_content, black_hole_charge_content, camera_gui_text):
         duplicates = ui.keys() & module.UI.keys()
         if duplicates:
             raise ValueError(f'{module.__name__}: 重複する翻訳キー: {sorted(duplicates)}')

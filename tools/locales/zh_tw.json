@@ -4040,8 +4040,8 @@
     "translation": "複製並貼上機器各面與自動排出的設定。同種機器之間也會複製配方選擇。用於彭羅斯反應爐時，複製目標自旋與投料間隔。"
   },
   "desc.singulo.shield_permit": {
-    "source": "Put it in a shield tower: only registered players may build, break or take items inside. In an Android Assembly Station, registered players may also control the android, and the android attacks anyone not registered. In a Drone Station, only registered players may open its screen. Use to register yourself; use on a player to register them and you. Anyone can break the emitter crown.",
-    "translation": "放入護盾塔：只有已登記的玩家能在範圍內建造、破壞或拿取物品。放入仿生人組裝站後，已登記的人也能操作仿生人，未登記的人會遭到仿生人攻擊。放入無人機站後，只有已登記的人能打開其介面。使用可登記自己；對玩家使用可登記對方與自己。任何人都能破壞發射冠。"
+    "source": "Right-click to edit the player list or copy it to a blank permit. In a shield tower, only registered players may build, break or take items inside. In an Android Assembly Station, registered players may also control the android, and the android attacks anyone not registered. In a Drone Station, only registered players may open its screen. Anyone can break the emitter crown.",
+    "translation": "按右鍵可編輯玩家名單或將名單複製到空白通行證。放入護盾塔後，只有已登記的玩家能在範圍內建造、破壞或拿取物品。放入仿生人組裝站後，已登記的人也能操作仿生人，未登記的人會遭到仿生人攻擊。放入無人機站後，只有已登記的人能打開其介面。任何人都能破壞發射冠。"
   },
   "desc.singulo.shield_tower_body": {
     "source": "Corners of the 3×3 body and the base of the spire.",
@@ -15364,8 +15364,8 @@
     "translation": "還沒有人登記"
   },
   "item.singulo.shield_permit.hint": {
-    "source": "Use to register yourself; use on a player to add them",
-    "translation": "右鍵登記自己；對玩家右鍵可將對方也登記"
+    "source": "Right-click to edit the member list",
+    "translation": "按右鍵編輯登記名單"
   },
   "item.singulo.shield_permit.members": {
     "source": "Registered: %s",
@@ -21402,5 +21402,101 @@
   "howto.singulo.soundproof_panel": {
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "製作：工作台（階段1）"
+  },
+  "item.singulo.shield_permit.copied": {
+    "source": "Saved %s members to both permits",
+    "translation": "兩張通行證均已儲存 %s 人的名單"
+  },
+  "item.singulo.shield_permit.copy_hint": {
+    "source": "Choose a blank permit in the editor to copy the list",
+    "translation": "在編輯畫面選取空白通行證以複製名單"
+  },
+  "item.singulo.shield_permit.saved": {
+    "source": "Saved %s members",
+    "translation": "已儲存 %s 人的名單"
+  },
+  "item.singulo.shield_permit.rejected": {
+    "source": "Could not save. Check your permits and member list.",
+    "translation": "儲存失敗，請檢查通行證和名單。"
+  },
+  "gui.singulo.permit.members": {
+    "source": "Registered %s",
+    "translation": "已登記 %s"
+  },
+  "gui.singulo.permit.online": {
+    "source": "Online %s",
+    "translation": "線上 %s"
+  },
+  "gui.singulo.permit.search": {
+    "source": "Search by name",
+    "translation": "按名稱搜尋"
+  },
+  "gui.singulo.permit.none": {
+    "source": "No matching players",
+    "translation": "沒有相符的玩家"
+  },
+  "gui.singulo.permit.self": {
+    "source": "You (fixed)",
+    "translation": "自己（固定）"
+  },
+  "gui.singulo.permit.add": {
+    "source": "Add",
+    "translation": "新增"
+  },
+  "gui.singulo.permit.remove": {
+    "source": "Remove",
+    "translation": "移除"
+  },
+  "gui.singulo.permit.copy": {
+    "source": "Choose copy target",
+    "translation": "選取複製目標"
+  },
+  "gui.singulo.permit.target": {
+    "source": "Copy to %s",
+    "translation": "複製至 %s"
+  },
+  "gui.singulo.permit.uncopy": {
+    "source": "Cancel copy",
+    "translation": "取消複製"
+  },
+  "gui.singulo.permit.save": {
+    "source": "Save",
+    "translation": "儲存"
+  },
+  "gui.singulo.permit.save_copy": {
+    "source": "Save and copy",
+    "translation": "儲存並複製"
+  },
+  "gui.singulo.permit.choose": {
+    "source": "Choose permit",
+    "translation": "選取通行證"
+  },
+  "gui.singulo.permit.select": {
+    "source": "Use this permit",
+    "translation": "使用此通行證"
+  },
+  "gui.singulo.permit.offhand": {
+    "source": "Off hand",
+    "translation": "副手"
+  },
+  "gui.singulo.permit.inventory": {
+    "source": "Inventory %s",
+    "translation": "物品欄 %s"
+  },
+  "gui.singulo.permit.hotbar": {
+    "source": "Hotbar %s",
+    "translation": "快捷欄 %s"
+  },
+  "gui.singulo.permit.no_blank": {
+    "source": "No blank permit available. Put an unused permit in your inventory to copy the list.",
+    "translation": "沒有空白通行證。請在物品欄中放入未登記的通行證。"
+  },
+  "gui.singulo.permit.no_source": {
+    "source": "No saved permits found. Right-click a permit and save a member list first.",
+    "translation": "沒有已登記的通行證。請先對通行證按右鍵並儲存名單。"
+  },
+  "gui.singulo.permit.blank_hint": {
+    "source": "Choose a blank permit, then select Save and copy in the editor to update both permits.",
+    "translation": "選取空白通行證，再於編輯畫面按儲存並複製，即可將名單寫入兩張通行證。"
   }
 }

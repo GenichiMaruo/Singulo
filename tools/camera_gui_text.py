@@ -1,0 +1,28 @@
+"""監視カメラ・人工空パネル制御盤の操作画面。ほかの言語は locales/ で管理する。"""
+
+UI = {
+    'item.singulo.shield_permit.copied': ('原本とコピー先に%s人の名簿を保存しました', 'Saved %s members to both permits'),
+    'item.singulo.shield_permit.copy_hint': ('編集画面から空の許可証にコピー可能', 'Choose a blank permit in the editor to copy the list'),
+    'item.singulo.shield_permit.saved': ('%s人の名簿を保存しました', 'Saved %s members'),
+    'item.singulo.shield_permit.rejected': ('保存できませんでした。許可証と登録者を確認してください', 'Could not save. Check your permits and member list.'),
+    'gui.singulo.permit.members': ('登録済み %s', 'Registered %s'),
+    'gui.singulo.permit.online': ('オンライン %s', 'Online %s'),
+    'gui.singulo.permit.search': ('名前で検索', 'Search by name'),
+    'gui.singulo.permit.none': ('該当する人がいません', 'No matching players'),
+    'gui.singulo.permit.self': ('自分（固定）', 'You (fixed)'),
+    'gui.singulo.permit.add': ('追加', 'Add'),
+    'gui.singulo.permit.remove': ('解除', 'Remove'),
+    'gui.singulo.permit.copy': ('コピー先を選ぶ', 'Choose copy target'),
+    'gui.singulo.permit.target': ('コピー先　%s', 'Copy to %s'),
+    'gui.singulo.permit.uncopy': ('コピーを取り消す', 'Cancel copy'),
+    'gui.singulo.permit.save': ('保存', 'Save'),
+    'gui.singulo.permit.save_copy': ('保存してコピー', 'Save and copy'),
+    'gui.singulo.permit.choose': ('許可証を選ぶ', 'Choose permit'),
+    'gui.singulo.permit.select': ('この許可証を使う', 'Use this permit'),
+    'gui.singulo.permit.offhand': ('オフハンド', 'Off hand'),
+    'gui.singulo.permit.inventory': ('持ち物 %s', 'Inventory %s'),
+    'gui.singulo.permit.hotbar': ('ホットバー %s', 'Hotbar %s'),
+    'gui.singulo.permit.no_blank': ('コピー先になる空の許可証がありません。未登録の許可証を持ち物に入れてください。', 'No blank permit available. Put an unused permit in your inventory to copy the list.'),
+    'gui.singulo.permit.no_source': ('登録済みの許可証がありません。許可証を右クリックして名簿を保存してください。', 'No saved permits found. Right-click a permit and save a member list first.'),
+    'gui.singulo.permit.blank_hint': ('空の許可証を選び、編集画面で「保存してコピー」を押すと両方に名簿が入ります。', 'Choose a blank permit, then select Save and copy in the editor to update both permits.'),
+}
