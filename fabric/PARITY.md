@@ -570,3 +570,25 @@ player. Then verify the exact normal artifact's natural cache → archive
 restoration → cooling tower coil → first assembler path without fixture
 injection, and save/reopen the same disposable Survival world. The ordinary
 artifact still does not generate Observation Posts.
+
+### Powered construction scanner server slice (isolated)
+The original `construction_scanner` block and block entity and stage-three
+`construction_blueprint` card identity are registered only in the GameTest
+profile. The scanner's one-card slot accepts the original item only. Its
+500,000 FE buffer accepts up to 32,000 FE per insertion and exports none;
+the default scan pays 10 FE per cell, including air, after each successful
+layer, at 10 ticks per layer. The server fixes the authenticated actor,
+actual card and its snapshot at start. Replacing the scanner, an invalid
+actor or a card mismatch invalidates the session. Cancellation preserves the
+old record and already-paid energy. Only a complete scan writes a new
+record. Save/re-entry restores the original inventory/energy fields and
+leaves an in-progress scan stopped, matching upstream; it requires a new
+explicit start rather than resuming a partial scanner job.
+
+This does not enable the machine in normal gameplay. Remaining gates: the
+shared original scanner/blueprint-table menu, active-menu request validation,
+in-world blueprint corner interactions/previews, Shield Tower access checks,
+server-configured FE/timing, scanner placement/failure feedback, exact
+models/locales, inventory preservation when picked up, and original recipes.
+The test-only permission predicate and ItemStack save/load fixture are not
+evidence for those gates or a whole-world scanner restart.

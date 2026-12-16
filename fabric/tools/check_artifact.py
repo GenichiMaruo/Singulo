@@ -35,8 +35,9 @@ with zipfile.ZipFile(path) as jar:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
     for target in mod["entrypoints"]["main"]:
         require(not any(token in jar.read(target.replace(".", "/") + ".class")
-                        for token in (b"RuinAndroidRegistration", b"OwnedAndroidStationMenus", b"OwnedAndroidStationBlock", b"ShieldPermitItem")),
-                "The experimental ruin Android types must not be enabled in production")
+                        for token in (b"RuinAndroidRegistration", b"OwnedAndroidStationMenus", b"OwnedAndroidStationBlock", b"ShieldPermitItem",
+                                      b"ConstructionScannerBlock", b"ConstructionBlueprintItem")),
+                "Experimental ruin Android or construction scanner types must not be enabled in production")
     recipes = {name for name in names if name.startswith("data/singulo/recipe/") and name.endswith(".json")}
     require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 94 + len(ANDROID_PARTS),
             f"Missing ruin recipes or unexpected base recipe count: {len(recipes)}")
