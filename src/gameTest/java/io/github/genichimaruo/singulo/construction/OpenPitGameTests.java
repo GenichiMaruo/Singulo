@@ -728,6 +728,36 @@ public final class OpenPitGameTests {
                 .thenExecute(() -> noScaffolds(h, site)).thenSucceed();
     }
 
+    /** A visitor already on the working path may make a tile unreachable, but must never be dropped. */
+    @GameTest(template = "huge", batch = "open_pit_live_bystander", timeoutTicks = 4000, skyAccess = true)
+    public static void workingCrewKeepsABystanderSupported(GameTestHelper h) {
+        var site = site(h, 2, 4, 0);
+        var be = site.be;
+        stayOnFoot(h, site);
+        for (var p : BlockPos.betweenClosed(5, 2, 6, 9, 3, 10)) h.setBlock(p, Blocks.AIR);
+        var floor = new BlockPos(9, 3, 10);
+        var visitor = new net.minecraft.world.entity.decoration.ArmorStand[1];
+        h.assertTrue(be.start(), "Could not start");
+        h.onEachTick(() -> {
+            if (visitor[0] != null && !visitor[0].isRemoved()) {
+                h.assertTrue(visitor[0].isAlive() && visitor[0].getY() > h.absolutePos(floor).getY() + 0.9,
+                        "The visitor fell or was harmed during excavation");
+            }
+        });
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(h.getBlockState(floor).is(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get())
+                        && h.getBlockState(floor.above()).isAir() && be.layer() == h.absolutePos(floor).getY() + 1, site.state()))
+                .thenExecute(() -> visitor[0] = h.spawn(net.minecraft.world.entity.EntityType.ARMOR_STAND, floor.above()))
+                .thenWaitUntil(() -> h.assertTrue(be.status() == Status.FINISHED && be.crew().isEmpty() && be.scaffolds() <= 2, site.state()))
+                .thenExecute(() -> {
+                    h.assertBlockPresent(SinguloBlocks.CONSTRUCTION_SCAFFOLD.get(), floor);
+                    h.assertTrue(be.mined() > 0 && be.mined() + left(be) == 256 - 50
+                                    && stored(be, Items.COBBLESTONE) == be.mined(), "A blocked route lost or duplicated blocks " + site.state());
+                    visitor[0].discard();
+                })
+                .thenWaitUntil(() -> h.assertTrue(site.finished(), site.state()))
+                .thenExecute(() -> { noScaffolds(h, site); noDrops(h); }).thenSucceed();
+    }
+
     /** 地面より高い所も、ステーションの高さまで足場から1段ずつ削る。 */
     @GameTest(template = "huge", batch = "open_pit_hill", timeoutTicks = 4000, skyAccess = true)
     public static void hillsAboveTheStationAreCutFromScaffolds(GameTestHelper h) {
