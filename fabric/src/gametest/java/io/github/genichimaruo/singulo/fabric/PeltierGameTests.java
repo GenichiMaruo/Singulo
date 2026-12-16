@@ -46,7 +46,7 @@ public final class PeltierGameTests implements FabricGameTest {
                 "Peltier crafting must accept the original glass and copper tags");
         var id = SinguloFabric.id("peltier_cooler/ice_from_peltier");
         var recipe = (ProcessingMachineRecipe) level.getRecipeManager().byKey(id).orElseThrow().value();
-        helper.assertTrue(recipe.time() == 200 && recipe.energy() == 60 && recipe.fluidRequired() == BUCKET,
+        helper.assertTrue(recipe.time() == 200 && recipe.energy() == 60 && recipe.fluidIngredients().size() == 1 && recipe.fluidIngredients().getFirst().droplets() == BUCKET,
                 "Peltier requirements changed in the port");
         helper.assertTrue(!recipe.matches(new ProcessingMachineRecipe.Input(List.of(), BUCKET - 1), level)
                 && recipe.matches(new ProcessingMachineRecipe.Input(List.of(), BUCKET), level),

@@ -42,7 +42,7 @@ enum ProcessingStation implements StringRepresentable {
     static int assemblySquare(int cell) { return cell + (cell < 3 ? 1 : cell < 18 ? 2 : 3); }
     // Upstream stage describes recipe balance, not an upgrade or a station ownership gate.
     // Keep an audited ceiling for this incomplete port; its existing kiln can run the ported stage-two recipes.
-    int recipeStageCeiling() { return this == ARCHIVE_TERMINAL ? 3 : this == KILN ? 2 : stage; }
+    int recipeStageCeiling() { return this == ARCHIVE_TERMINAL || this == COMPRESSOR || coolingTower() ? 3 : this == KILN ? 2 : stage; }
     int outputSlot() { return inputs; }
     boolean hasWaterTank() { return this == PELTIER_COOLER || this == ELECTROLYZER || catalyticReactor(); }
     boolean hasItemOutput() { return this != ELECTROLYZER; }

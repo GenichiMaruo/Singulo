@@ -923,9 +923,34 @@ The server test uses original formed-tower nitrogen, verifies an underfilled
 helium path leaves nitrogen and FE untouched, exercises two real cold-atom
 cycles and the active-muon Bose path, and sees the full-charge original
 36,000-tick catalyst. It supplies the original cold-atom trap, muon catalyst
-and superconducting wiring plus already-liquid helium as fixtures; the
-actual helium compressor/gas → tall Cooling Tower → liquid helium route,
-trap discovery/restoration, muon production, spent-casing completion
-in-world, lattice substrate, broader magazine exchange/upgrades, and normal
-client/Survival availability are still unresolved. No fixtures are
-distributed with the remapped normal JAR.
+and superconducting wiring plus already-liquid helium as fixtures. The
+compressor/gas → tall Cooling Tower → liquid helium route is verified
+separately below. Trap discovery/restoration, muon production, spent-casing
+completion in-world, lattice substrate, broader magazine exchange/upgrades,
+and normal client/Survival availability are still unresolved. No fixtures
+are distributed with the remapped normal JAR.
+
+### Deep-stone helium line (isolated)
+
+Displays and saves distinguish gaseous helium from liquid helium and the
+tower's existing nitrogen. The original compressor recipe spends sixteen
+ordinary helium-bearing stones from the exact original tag (deepslate,
+cobbled deepslate, basalt, smooth basalt) for 20 mB gas and 160 × 20 FE. A
+formed tower of height at least ten can liquefy 100 mB gas to 100 mB liquid.
+At height ten the original time is 50 ticks at 2,000 FE/t. Gas and product
+capacity commit atomically with the final energy tick. The free nitrogen
+recipe retains fixed batch energy; it is not substituted for the original
+fluid-fed recipe's per-tick rate. Selection counts fluid requirements as in
+the original ordering and revalidates the tall structure before finishing.
+
+The full line GameTest uses supplied ordinary vanilla stones (not mined
+from a newly generated Survival world) and an original trap as fixtures,
+but no helium or nitrogen is granted to the production chain. Compressor
+gas actually transfers through Fabric storage to the formed tower; height
+seven retains the gas and still makes nitrogen. At height ten the active
+tower is recreated from saved state and finishes gas/liquid conversion.
+Its extracted liquid actually runs the Laser Cooler cold-atoms recipe.
+Normal distribution still excludes both helium recipes, the isolated
+gas registration and the original helium-bearing-stone test tag; natural
+mining/acquisition, whole server reopen, multiloader saves and full client
+UI are not claimed.

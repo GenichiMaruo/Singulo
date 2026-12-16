@@ -28,7 +28,7 @@ public final class CompressorGameTests implements FabricGameTest {
     private static Item item(String id) { return BuiltInRegistries.ITEM.get(SinguloFabric.id(id)); }
 
     @GameTest(template = EMPTY_STRUCTURE)
-    public void compressorLoadsOnlyOriginalStageOneRecipes(GameTestHelper helper) {
+    public void compressorLoadsOriginalStageOneAndIsolatedHeliumRecipes(GameTestHelper helper) {
         var recipes = helper.getLevel().getRecipeManager();
         var all = recipes.getAllRecipesFor(SinguloFabric.MACHINE_RECIPE);
         long count = all.stream().filter(r -> r.value().station().equals("compressor") && r.value().stage() == 1 && r.value().mass().isEmpty()).count();
@@ -37,7 +37,10 @@ public final class CompressorGameTests implements FabricGameTest {
                 "compressor/zinc_dust", "kiln/zinc_ingot", "kiln/glowstone_dust_from_phosphor"}) {
             helper.assertTrue(recipes.byKey(SinguloFabric.id(name)).isPresent(), "Missing " + name);
         }
-        for (String name : new String[]{"compressed_metal_block_1", "helium", "nihonium_plate"}) {
+        var late = all.stream().filter(r -> r.value().station().equals("compressor") && r.value().stage() > 1).toList();
+        helper.assertTrue(late.size() == 1 && late.getFirst().id().equals(SinguloFabric.id("compressor/helium"))
+                && late.getFirst().value().stage() == 3, "Only the exact isolated helium addition may extend the compressor stage-one set");
+        for (String name : new String[]{"compressed_metal_block_1", "nihonium_plate"}) {
             helper.assertTrue(recipes.byKey(SinguloFabric.id("compressor/" + name)).isEmpty(),
                     "Unported compressor behavior was advertised: " + name);
         }

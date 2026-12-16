@@ -43,8 +43,10 @@ with zipfile.ZipFile(path) as jar:
         "archive_terminal/data_card_quantum_fragment", "cryogenic_cooling_tower/superconducting_wire",
         "entanglement_synthesizer/entangled_element", "time_crystal_incubator/time_crystal_catalyst",
         "laser_cooler/cold_atoms", "laser_cooler/bose_condensate_catalyst",
+        "compressor/helium", "cryogenic_cooling_tower/liquid_helium",
     )}), "Isolated late-machine recipes escaped their registry profile")
-    require("data/singulo/tags/item/muon_catalysts.json" not in names, "Isolated muon tag escaped its registry profile")
+    require(not names.intersection({"data/singulo/tags/item/muon_catalysts.json", "data/singulo/tags/item/helium_bearing_stone.json"}),
+            "Isolated muon or helium tag escaped its registry profile")
     require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 94 + len(ANDROID_PARTS),
             f"Missing ruin recipes or unexpected base recipe count: {len(recipes)}")
     require({f"data/singulo/recipe/{entry}.json" for entry in (
@@ -177,7 +179,7 @@ with zipfile.ZipFile(path) as jar:
         "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
         "block.singulo.compressed_block_1", "item.singulo.mass_pellet",
         "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen", "fluid_type.singulo.liquid_nitrogen",
-        "block.singulo.entanglement_synthesizer", "block.singulo.laser_cooler", "fluid_type.singulo.liquid_helium", "stage.singulo.3",
+        "block.singulo.entanglement_synthesizer", "block.singulo.laser_cooler", "fluid_type.singulo.liquid_helium", "fluid_type.singulo.helium", "stage.singulo.3",
         *(f"item.singulo.{name}" for name in ("cold_atoms", "cold_atom_trap", "degraded_cold_atom_trap", "muon_catalyst",
                                         "spent_muon_catalyst", "bose_condensate_catalyst", "spent_bose_condensate_catalyst")),
         *(f"item.singulo.{name}" for name in ("quantum_data_fragment", "data_card_quantum_fragment", "superconducting_wire", "entangled_element")),

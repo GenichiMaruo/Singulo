@@ -27,7 +27,10 @@ public final class CoolingTowerGameTests implements FabricGameTest {
         var machine = (ProcessingMachine) level.getBlockEntity(pos);
         var energy = EnergyStorage.SIDED.find(level, pos, Direction.DOWN);
         var nitrogenPort = FluidStorage.SIDED.find(level, pos, Direction.DOWN);
-        h.assertTrue(energy != null && nitrogenPort != null && !nitrogenPort.supportsInsertion(), "Missing or unrestricted tower ports");
+        h.assertTrue(energy != null && nitrogenPort != null, "Missing tower ports");
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(nitrogenPort.insert(FluidVariant.of(SinguloFabric.NITROGEN), mb(1), tx) == 0, "Tower allowed external insertion into nitrogen output");
+        }
 
         h.runAfterDelay(2, () -> {
             h.assertTrue(machine.towerHeight() == 0 && machine.state() == ProcessingMachine.UNFORMED, "Controller ran without a tower");

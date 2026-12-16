@@ -62,7 +62,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     private static final Comparator<RecipeHolder<ProcessingMachineRecipe>> ORDER = Comparator
             .comparingInt((RecipeHolder<ProcessingMachineRecipe> holder) -> holder.value().priority()).reversed()
             .thenComparing(Comparator.comparingInt((RecipeHolder<ProcessingMachineRecipe> holder) ->
-                    holder.value().ingredients().size()).reversed())
+                    holder.value().ingredients().size() + holder.value().fluidIngredients().size()
+                            + (holder.value().restore().isPresent() ? 1 : 0)).reversed())
             .thenComparing(RecipeHolder::id);
 
     private static synchronized Index index(Level level) {
@@ -85,7 +86,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
 
     private final ProcessingStation station;
     private final Slots slots;
-    private final ProcessTank water, hydrogen, oxygenProduct, nitrogen, liquidHelium;
+    private final ProcessTank water, hydrogen, oxygenProduct, nitrogen, liquidHelium, heliumGas;
     private ItemStack loadedCatalyst = ItemStack.EMPTY;
     private int towerHeight;
     private long nextStructureCheck = Long.MIN_VALUE;
@@ -111,9 +112,18 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
                 ? new ProcessTank(station.hasWaterTank() ? WATER : FluidVariant.of(SinguloFabric.OXYGEN), true) : null;
         hydrogen = station == ProcessingStation.ELECTROLYZER ? new ProcessTank(FluidVariant.of(SinguloFabric.HYDROGEN), false) : null;
         oxygenProduct = hydrogen == null ? null : new ProcessTank(FluidVariant.of(SinguloFabric.OXYGEN), false);
-        nitrogen = station.coolingTower() || station.isolatedMenu() ? new ProcessTank(FluidVariant.of(SinguloFabric.NITROGEN), !station.coolingTower()) : null;
-        liquidHelium = station.laserCooler() ? new ProcessTank(FluidVariant.of(LaserCooler.LIQUID_HELIUM), true) : null;
-        fluids = liquidHelium != null ? new CombinedStorage<>(List.of(nitrogen, liquidHelium)) : nitrogen != null ? nitrogen : hydrogen == null ? water : new CombinedStorage<>(List.of(water, hydrogen, oxygenProduct));
+        nitrogen = station.coolingTower() || station.entanglement() || station.laserCooler() ? new ProcessTank(FluidVariant.of(SinguloFabric.NITROGEN), !station.coolingTower()) : null;
+        liquidHelium = LaserCooler.LIQUID_HELIUM != null && (station.laserCooler() || station.coolingTower())
+                ? new ProcessTank(FluidVariant.of(LaserCooler.LIQUID_HELIUM), station.laserCooler()) : null;
+        heliumGas = LaserCooler.HELIUM != null && (station.coolingTower() || station == ProcessingStation.COMPRESSOR)
+                ? new ProcessTank(FluidVariant.of(LaserCooler.HELIUM), station.coolingTower()) : null;
+        // The compressor only exports gas; the tower takes gas and exports two distinct liquids.
+        // No helium port exists unless the isolated registry installed both genuine fluid types.
+        var sided = new ArrayList<Storage<FluidVariant>>();
+        for (var tank : new ProcessTank[]{water, hydrogen, oxygenProduct, nitrogen, heliumGas, liquidHelium}) {
+            if (tank != null) sided.add(tank);
+        }
+        fluids = sided.isEmpty() ? null : sided.size() == 1 ? sided.getFirst() : new CombinedStorage<>(sided);
     }
 
     static void tick(Level level, BlockPos pos, BlockState state, ProcessingMachine machine) {
@@ -122,7 +132,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         if (machine.station.coolingTower()) {
             if (level.getGameTime() >= machine.nextStructureCheck) {
                 machine.nextStructureCheck = level.getGameTime() + 20;
-                machine.towerHeight = CoolingTower.recognize(level, pos, state.getBlock());
+                machine.refreshTowerHeight();
             }
             if (machine.towerHeight == 0) machine.state = UNFORMED;
             else machine.process(index(level));
@@ -171,9 +181,14 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         }
     }
     private long waterAmount() { return water == null ? 0 : water.getAmount(); }
-    private ProcessTank recipeFluidTank() { return nitrogen != null ? nitrogen : water; }
+    private void refreshTowerHeight() {
+        int height = CoolingTower.recognize(level, worldPosition, getBlockState().getBlock());
+        if (height != towerHeight) dirty = true;
+        towerHeight = height;
+    }
     long nitrogenAmount() { return nitrogen == null ? 0 : nitrogen.getAmount(); }
     long heliumAmount() { return liquidHelium == null ? 0 : liquidHelium.getAmount(); }
+    long heliumGasAmount() { return heliumGas == null ? 0 : heliumGas.getAmount(); }
     ItemStack loadedCatalyst() { return loadedCatalyst.copy(); }
     int towerHeight() { return towerHeight; }
     int outputSlot() { return station.outputSlot(); }
@@ -187,7 +202,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     }
     private long usage(ProcessingMachineRecipe recipe, int duration) {
         if (paidUsage >= 0) return paidUsage;
-        if (station == ProcessingStation.ELECTROLYZER || station.coolingTower() && recipe.ingredients().isEmpty()) {
+        if (station == ProcessingStation.ELECTROLYZER || station.coolingTower() && recipe.free()) {
             // Do not create an energy-positive loop with the hydrogen fuel cell.
             long total = (long) recipe.energy() * recipe.time();
             return total / duration + (total % duration == 0 ? 0 : 1);
@@ -268,7 +283,15 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             state = NO_POWER;
             return;
         }
-        if (progress + 1 >= duration && (recipe.fluidRequired() > 0 || !recipe.fluidResults().isEmpty())) {
+        if (progress + 1 >= duration && recipe.minSize() > 0) {
+            // Do not liquefy on a cached formation if the player removed the tall section this tick.
+            refreshTowerHeight();
+            if (towerHeight < recipe.minSize()) {
+                state = towerHeight == 0 ? UNFORMED : IDLE;
+                return;
+            }
+        }
+        if (progress + 1 >= duration && (!recipe.fluidIngredients().isEmpty() || !recipe.fluidResults().isEmpty())) {
             try (Transaction tx = Transaction.openOuter()) {
                 if (!payFluids(recipe, tx)) {
                     dirty = true;
@@ -318,10 +341,10 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         var inputs = new ArrayList<ItemStack>(outputSlot());
         for (int i = 0; i < outputSlot(); i++) inputs.add(slots.getItem(i));
         if (station.laserCooler()) inputs.add(loadedCatalyst);
-        var input = new ProcessingMachineRecipe.Input(inputs, nitrogen != null ? nitrogen.getAmount() : waterAmount(), mass, heliumAmount());
+        var input = new ProcessingMachineRecipe.Input(inputs, nitrogen != null ? nitrogen.getAmount() : waterAmount(), mass, heliumAmount(), heliumGasAmount());
         active = null;
         for (var candidate : selectedMass == null ? recipes : List.of(selectedMass)) {
-            if (selectedMass == null && candidate.value().mass().isPresent()) continue;
+            if (selectedMass == null && candidate.value().mass().isPresent() || candidate.value().minSize() > towerHeight) continue;
             var plan = candidate.value().plan(input);
             if (plan == null) continue;
             ItemStack output = candidate.value().assemble(input, level.registryAccess());
@@ -347,20 +370,30 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         recipeId = next;
     }
 
-    /** Both nitrogen and helium draws are reserved in one Fabric transfer transaction. */
+    /** Reserve every actual input in the same transaction, including the tower's internal nitrogen store. */
     private boolean payFluids(ProcessingMachineRecipe recipe, TransactionContext tx) {
-        if (station.laserCooler()) {
-            for (var ingredient : recipe.fluidIngredients()) {
-                var tank = ingredient.fluid().equals("singulo:liquid_helium") ? liquidHelium : nitrogen;
-                if (!tank.consume(ingredient.droplets(), tx)) return false;
-            }
-            return true;
+        for (var ingredient : recipe.fluidIngredients()) {
+            var tank = switch (ingredient.fluid()) {
+                case "singulo:liquid_helium" -> liquidHelium;
+                case "singulo:helium" -> heliumGas;
+                case "singulo:liquid_nitrogen" -> nitrogen;
+                case "minecraft:water", "singulo:oxygen" -> water;
+                default -> null;
+            };
+            if (tank == null || !tank.consume(ingredient.droplets(), tx)) return false;
         }
-        return recipe.fluidRequired() == 0 || recipeFluidTank() != null && recipeFluidTank().consume(recipe.fluidRequired(), tx);
+        return true;
     }
 
     private ProcessTank productTank(ProcessingMachineRecipe.FluidProduct product) {
-        return product.id().equals("singulo:liquid_nitrogen") ? nitrogen : product.id().equals("singulo:hydrogen") ? hydrogen : oxygenProduct;
+        return switch (product.id()) {
+            case "singulo:liquid_nitrogen" -> nitrogen;
+            case "singulo:liquid_helium" -> liquidHelium;
+            case "singulo:helium" -> heliumGas;
+            case "singulo:hydrogen" -> hydrogen;
+            case "singulo:oxygen" -> oxygenProduct;
+            default -> null;
+        };
     }
 
     private boolean canFitProducts(ProcessingMachineRecipe recipe) {
@@ -410,6 +443,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         }
         if (nitrogen != null) tag.putLong("nitrogen_droplets", nitrogen.getAmount());
         if (liquidHelium != null) tag.putLong("liquid_helium_droplets", liquidHelium.getAmount());
+        if (heliumGas != null) tag.putLong("helium_gas_droplets", heliumGas.getAmount());
         if (station.laserCooler() && !loadedCatalyst.isEmpty()) {
             var magazine = new CompoundTag();
             magazine.put("loaded", loadedCatalyst.save(registries));
@@ -448,6 +482,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         }
         if (nitrogen != null) nitrogen.restore(tag.getLong("nitrogen_droplets"));
         if (liquidHelium != null) liquidHelium.restore(tag.getLong("liquid_helium_droplets"));
+        if (heliumGas != null) heliumGas.restore(tag.getLong("helium_gas_droplets"));
         loadedCatalyst = station.laserCooler()
                 ? ItemStack.parse(registries, tag.getCompound("magazine").getCompound("loaded"))
                         .filter(LaserCooler::activeMuon).map(item -> item.copyWithCount(1)).orElse(ItemStack.EMPTY)

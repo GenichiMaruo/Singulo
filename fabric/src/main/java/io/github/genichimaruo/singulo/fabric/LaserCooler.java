@@ -24,7 +24,7 @@ import team.reborn.energy.api.EnergyStorage;
 /** Original cold-atom and Bose processing station; registry enabled only in the isolated server profile. */
 final class LaserCooler {
     static BlockEntityType<ProcessingMachine> TYPE;
-    static Fluid LIQUID_HELIUM;
+    static Fluid HELIUM, LIQUID_HELIUM;
     private static Item trap, worn;
     private static PortCatalystItem muon;
 
@@ -39,6 +39,7 @@ final class LaserCooler {
         Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(block, new Item.Properties()));
         TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id,
                 FabricBlockEntityTypeBuilder.create(ProcessingMachine::new, block).build());
+        HELIUM = Registry.register(BuiltInRegistries.FLUID, SinguloFabric.id("helium"), new ContainedGas());
         LIQUID_HELIUM = Registry.register(BuiltInRegistries.FLUID, SinguloFabric.id("liquid_helium"), new ContainedGas());
         trap = material("cold_atom_trap", 2);
         worn = material("degraded_cold_atom_trap", 2);
