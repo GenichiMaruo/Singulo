@@ -91,9 +91,13 @@ public final class TestFixtures {
      * Explicit fixture mobs, spawn eggs, and the rest of the GameTest level are untouched.
      */
     public static void excludeNaturalMobs(net.minecraft.gametest.framework.GameTestHelper helper) {
+        excludeNaturalMobs(helper, 1, 1);
+    }
+
+    public static void excludeNaturalMobs(net.minecraft.gametest.framework.GameTestHelper helper, int horizontal, int vertical) {
         snapshotBounds(helper);
         var level = helper.getLevel();
-        var area = bounds(helper).expandTowards(1, 1, 1).inflate(1);
+        var area = bounds(helper).expandTowards(1, 1, 1).inflate(horizontal, vertical, horizontal);
         var bus = net.minecraftforge.common.MinecraftForge.EVENT_BUS;
         java.util.function.Consumer<net.minecraftforge.event.entity.living.MobSpawnEvent.PositionCheck> spawn = event -> {
             if (event.getEntity().level() == level

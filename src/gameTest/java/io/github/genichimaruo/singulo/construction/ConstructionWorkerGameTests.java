@@ -93,11 +93,12 @@ public final class ConstructionWorkerGameTests {
     }
 
     /** プリセットにない一辺9のリングを組み立て、設計と実際の機械の認識が一致することを確認する。 */
-    @GameTest(template = "huge", batch = "construction_workers", timeoutTicks = 1200)
+    @GameTest(template = "huge", batch = "construction_odd_accelerator", timeoutTicks = 1200)
     public static void guardBuildsOddSizedAcceleratorFromControllerDesign(GameTestHelper h) {
-        // A natural creeper can occupy the roof's next scaffold cell; keeping it
-        // out of this fixture leaves the actual occupied-cell safety rule intact.
-        io.github.genichimaruo.singulo.test.harness.TestFixtures.excludeNaturalMobs(h);
+        // Separate this construction-only arena from neighboring fights. A natural
+        // hostile outside the site can engage the worker before it crosses the wall.
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateQuietProgramFixture(h);
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.excludeNaturalMobs(h, 24, 8);
         for (var p : BlockPos.betweenClosed(0, 0, 0, 14, 0, 14)) h.setBlock(p, Blocks.STONE);
         var owner = new UUID(0xB109, h.absolutePos(STATION).asLong());
         var worker = guard(h, owner);

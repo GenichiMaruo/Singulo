@@ -172,6 +172,8 @@ public final class MixedGlassSlabGameTests {
 
     @GameTest(template = "empty", batch = "mixed_glass_strong_blast")
     public static void strongBlastCanBreakBothAndTriggerOnlyBlastLeavesBoth(GameTestHelper h) {
+        // Block mutation can succeed before the entity manager exposes freshly spawned drops.
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h, 1);
         var state = mixed(true);
         h.setBlock(BLAST_AT, state);
         blast(h, new Vec3(0.5, 0.25, 0.5), 6, Explosion.BlockInteraction.KEEP);

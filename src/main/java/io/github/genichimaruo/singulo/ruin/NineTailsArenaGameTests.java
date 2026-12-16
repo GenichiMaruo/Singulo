@@ -143,7 +143,7 @@ public final class NineTailsArenaGameTests {
      * 妨害: 止まった護衛は動かず、傷つかず、ほかのモブの敵にならない（狙っていたモブは狙いを外す）。
      * 止めたボスがいなくなると、自分で動き出す。
      */
-    @GameTest(template = EMPTY, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = "nine_tails_jam_targeting", timeoutTicks = 200)
     public static void jammedGuardIsFrozenSafeAndResumesWithoutTheBoss(GameTestHelper h) {
         NineTails boss = SinguloEntities.NINE_TAILS.get().create(h.getLevel());
         boss.moveTo(h.absolutePos(new BlockPos(1, 1, 1)), 0, 0);
@@ -155,13 +155,18 @@ public final class NineTailsArenaGameTests {
         h.getLevel().addFreshEntity(guard);
         guard.makeGuard(UUID.randomUUID(), h.absolutePos(new BlockPos(7, 1, 7)), RuinAndroid.MODE_FOLLOW, 0);
         guard.skipPrinting(RuinAndroid.PRINT_TICKS);
-        Zombie zombie = h.spawn(EntityType.ZOMBIE, new BlockPos(2, 1, 6));
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 6));
+        zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_HELMET));
+        // Jam controls attack eligibility, not obstacles, daylight, or the test attacker's pathing.
+        var eligibility = TargetingConditions.forCombat().ignoreLineOfSight();
         h.runAfterDelay(5, () -> {
+            h.assertTrue(eligibility.test(zombie, guard), "妨害前のアンドロイドを狙えない");
             zombie.setTarget(guard);
             AndroidJam.jam(h.getLevel(), guard, boss);
             h.assertTrue(guard.jammed(), "止まらない");
             h.assertTrue(zombie.getTarget() == null, "止めたアンドロイドを狙ったまま");
-            h.assertFalse(TargetingConditions.forCombat().test(zombie, guard), "止まったアンドロイドが敵として狙える");
+            h.assertFalse(eligibility.test(zombie, guard), "止まったアンドロイドが敵として狙える");
             float before = guard.getHealth();
             guard.hurt(h.getLevel().damageSources().mobAttack(zombie), 6);
             h.assertTrue(guard.getHealth() == before, "止まっている間に傷ついた");
@@ -175,7 +180,8 @@ public final class NineTailsArenaGameTests {
         });
         h.runAfterDelay(140, () -> {
             h.assertFalse(guard.jammed(), "ボスがいなくなっても止まったまま");
-            h.assertTrue(TargetingConditions.forCombat().test(zombie, guard), "動き出しても敵として狙えない");
+            h.assertTrue(eligibility.test(zombie, guard), "動き出しても敵として狙えない: attackerAlive="
+                    + zombie.isAlive() + ", guardAlive=" + guard.isAlive() + ", canAttack=" + zombie.canAttack(guard));
             guard.discard();
             zombie.discard();
             h.succeed();
