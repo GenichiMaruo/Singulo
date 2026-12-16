@@ -1,5 +1,7 @@
 ## Singulo 0.29.0
 
+**Add-on compatibility:** Singulo Arsenal 0.4.1 and Applied Singulo 0.2.6 do not load with Singulo 0.29.0. If you use either add-on, stay on Singulo 0.28.0 until a compatible add-on build is available.
+
 ### Open-pit mining
 - The Open-Pit Mining Station sends your androids to dig a pit of up to 80x80 blocks (5x5 chunks), as deep as the world allows. Set the width, length, depth, wall steps and position on the screen. An animated barrier of light marks the area in the world.
 - Androids lay temporary scaffolds and dig one layer at a time from the surface. The station drains water and lava and seals the edge of the pit. All terrain and builds inside the area are removed, including anything up to 32 blocks above the station floor, so check the barrier before starting.
