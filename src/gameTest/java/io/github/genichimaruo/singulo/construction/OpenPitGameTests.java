@@ -85,7 +85,7 @@ public final class OpenPitGameTests {
             var worker = guard(h, owner, new BlockPos(1 + 3 * i, 6, 0));
             AndroidStationBlockEntity dock = h.getBlockEntity(new BlockPos(1 + 3 * i, 6, 0));
             dock.energy().receiveEnergy(Integer.MAX_VALUE, false);   // 手が空いたアンドロイドはドックで充電し直す
-            worker.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1 + 3 * i, 6, 1))), 0, 0);
+            worker.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1 + 3 * i, 6, 1))), 0, 0);
             crew.add(worker);
         }
         h.assertTrue(be.configure(new Settings(8, 8, depth, step, 0)) && be.plan().rim.cells() == 64, "Could not set the pit");
@@ -507,7 +507,7 @@ public final class OpenPitGameTests {
             h.assertTrue(forced != null && forced.getBlockForcedChunks().getTickingChunks().values().stream().anyMatch(chunks::equals),
                     "Missing tickets before reload");
             var registry = level.registryAccess();
-            be.loadWithComponents(be.saveWithoutMetadata(registry), registry);
+            io.github.genichimaruo.singulo.test.harness.TestNbt.load(be, be.saveWithoutMetadata(registry), registry);
             h.assertTrue(OpenPitStationBlockEntity.restoreTickets(level, pos, chunks) && be.cancel(), "Could not cancel on reload");
             be.tick(level);
             h.assertTrue(forced.getBlockForcedChunks().getTickingChunks().values().stream().noneMatch(chunks::equals),
@@ -543,7 +543,7 @@ public final class OpenPitGameTests {
             int floors = be.scaffolds();
             var saved = be.saveWithoutMetadata(registries);
             long mined = be.mined();
-            be.loadWithComponents(saved, registries);
+            io.github.genichimaruo.singulo.test.harness.TestNbt.load(be, saved, registries);
             var body = new CompoundTag();
             worker.addAdditionalSaveData(body);
             worker.readAdditionalSaveData(body);
@@ -583,7 +583,7 @@ public final class OpenPitGameTests {
         }
         int held = energy.getEnergyStored();
         var registries = h.getLevel().registryAccess();
-        be.loadWithComponents(be.saveWithoutMetadata(registries), registries);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(be, be.saveWithoutMetadata(registries), registries);
         h.assertTrue(energy.getEnergyStored() == held && energy.receiveEnergy(1, false) == 0 && energy.consume(2_000_000),
                 "Reduced capacity lost energy or accepted more before the surplus was used");
         h.succeed();
@@ -638,7 +638,7 @@ public final class OpenPitGameTests {
             if (!construction) h.assertTrue(menu.quickMoveStack(player, first + 2).isEmpty(), "Output slots accepted an item");
             h.assertTrue(modules.speedPercent() == 300 && modules.miningFe(100) == 200, "Wrong speed or power " + modules.speedPercent());
             var picked = (construction ? build : pit).collectComponents().get(DataComponents.BLOCK_ENTITY_DATA);
-            h.assertTrue(picked != null && picked.copyTag().getCompound("modules").getList("Items", 10).size() == 5, "Block item lost its modules");
+            h.assertTrue(picked != null && picked.copyTagWithoutId().getCompoundOrEmpty("modules").getListOrEmpty("Items").size() == 5, "Block item lost its modules");
             h.assertTrue(!menu.quickMoveStack(player, menu.slots.size() - 2).isEmpty()
                     && modules.count(Kind.MINING_SPEED) == 3, "Could not take a module out");
         }
@@ -911,7 +911,7 @@ public final class OpenPitGameTests {
     private static void leaveMass(GameTestHelper h, OpenPitStationBlockEntity be, double mass) {
         var tag = be.saveWithoutMetadata(h.getLevel().registryAccess());
         tag.putDouble("pellet_mass", mass);
-        be.loadWithComponents(tag, h.getLevel().registryAccess());
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(be, tag, h.getLevel().registryAccess());
     }
 
     /** 丸石125個と土1個は質量125.5。残っていた2.5と合わせて128で、ちょうど8個になる。途中で読み込み直しても端数は減らない。 */
@@ -928,7 +928,7 @@ public final class OpenPitGameTests {
         h.startSequence().thenWaitUntil(() -> h.assertTrue(be.mined() > 40 && be.press().mass() > 0, site.state())).thenExecute(() -> {
             double mass = be.press().mass();
             long pellets = be.press().pellets();
-            be.loadWithComponents(be.saveWithoutMetadata(h.getLevel().registryAccess()), h.getLevel().registryAccess());
+            io.github.genichimaruo.singulo.test.harness.TestNbt.load(be, be.saveWithoutMetadata(h.getLevel().registryAccess()), h.getLevel().registryAccess());
             h.assertTrue(be.press().mass() == mass && be.press().pellets() == pellets && be.active(), "Reload lost mass");
         }).thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
             h.assertTrue(stored(be, PelletPress.pellet()) == 8 && be.press().pellets() == 8 && Math.abs(be.press().mass()) < 1e-6,
@@ -1093,7 +1093,7 @@ public final class OpenPitGameTests {
                 && !be.modules().discards(new ItemStack(Items.DIAMOND)) && be.modules().discards(new ItemStack(Items.DIRT)), "Wrong whitelist");
         var registries = h.getLevel().registryAccess();
         var copy = new OpenPitStationBlockEntity(be.getBlockPos(), be.getBlockState());
-        copy.loadWithComponents(be.saveWithoutMetadata(registries), registries);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(copy, be.saveWithoutMetadata(registries), registries);
         h.assertTrue(DiscardFilter.of(copy.modules().filter()).equals(DiscardFilter.of(be.modules().filter())) && copy.modules().discards(new ItemStack(Items.DIRT)), "Reload reset the list");
         h.assertTrue(menu.clickMenuButton(player, DiscardFilterMenu.CLEAR) && menu.listed() == 0 && menu.clickMenuButton(player, DiscardFilterMenu.BLACKLIST)
                 && menu.clickMenuButton(player, DiscardFilterMenu.RESET) && menu.listed() == listed && !menu.changed(), "Clear or reset went wrong");

@@ -143,7 +143,7 @@ public final class OpenPitPlan {
             for (int z = ring.z0 >> 4; z <= ring.z1 >> 4; z++) result.add(ChunkPos.pack(x, z));
         }
         var home = ChunkPos.containing(station);
-        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) result.add(ChunkPos.pack(home.x + x, home.z + z));
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) result.add(ChunkPos.pack(home.x() + x, home.z() + z));
         return chunks = LongSets.unmodifiable(result);
     }
 

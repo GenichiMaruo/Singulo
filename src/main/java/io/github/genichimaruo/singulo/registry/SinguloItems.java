@@ -644,7 +644,15 @@ public final class SinguloItems {
         block(SinguloBlocks.GRAVITY_LIFT, 3);
         block(SinguloBlocks.CONSTRUCTION_STATION, 3);
         block(SinguloBlocks.OPEN_PIT_STATION, 3);
-        block(SinguloBlocks.BLACK_HOLE_CHARGE, 5);
+        TAB_ORDER.add(ITEMS.register("black_hole_charge", registryId -> new SinguloBlockItem(
+                SinguloBlocks.BLACK_HOLE_CHARGE.get(), new Item.Properties().setId(
+                        net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)), 5) {
+            @Override public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<net.minecraft.network.chat.Component> lines,
+                                                 net.minecraft.world.item.TooltipFlag flag) {
+                super.appendHoverText(stack, context, lines, flag);
+                io.github.genichimaruo.singulo.reactor.BlackHoleChargeBlock.appendChargeHoverText(stack, lines);
+            }
+        }));
         TAB_ORDER.add(WIRELESS_POWER_MODULE);
         TAB_ORDER.add(MINING_SPEED_MODULE);
         TAB_ORDER.add(ANTIGRAVITY_MODULE);

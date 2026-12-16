@@ -350,11 +350,11 @@ final class BlackHoleBombFx {
         }
     }
 
-    static void onRenderStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || BURSTS.isEmpty()) return;
+    static void onRenderStage(RenderLevelStageEvent.AfterOpaqueFeatures event) {
+        if (BURSTS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
-        Vec3 camera = event.getCamera().getPosition();
-        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        Vec3 camera = event.getLevelRenderState().cameraRenderState.pos;
+        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         var buffers = mc.renderBuffers().bufferSource();
         PoseStack pose = event.getPoseStack();
         for (Burst burst : BURSTS) {

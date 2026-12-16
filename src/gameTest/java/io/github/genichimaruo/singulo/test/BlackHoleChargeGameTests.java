@@ -167,13 +167,13 @@ public final class BlackHoleChargeGameTests {
         var plain = be.saveWithoutMetadata(registries);
         plain.remove("pelletStack");
         be.items().setStackInSlot(0, ItemStack.EMPTY);
-        be.loadWithComponents(plain, registries);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(be, plain, registries);
         helper.assertTrue(ItemStack.matches(pellets(20), be.items().getStackInSlot(0)), "個数だけの旧データが戻らない");
         var named = pellets(20);
         named.set(DataComponents.CUSTOM_NAME, Component.literal("試料"));
         be.items().setStackInSlot(0, named.copy());
         be.arm();
-        be.loadWithComponents(be.saveWithoutMetadata(registries), registries);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(be, be.saveWithoutMetadata(registries), registries);
         helper.assertTrue(be.armed() && ItemStack.matches(named, be.items().getStackInSlot(0)), "再読込で秒読みかペレットの名前が失われた");
         var drops = Block.getDrops(be.getBlockState(), level, pos, be);
         helper.assertValueEqual(drops.size(), 1, "落ちる物の数");

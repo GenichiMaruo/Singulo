@@ -187,7 +187,7 @@ public class BlackHoleChargeBlock extends BaseEntityBlock implements io.github.g
     public static void appendChargeHoverText(ItemStack stack, List<Component> tooltip) {
         var data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
         if (data != null) {
-            var tag = data.data();
+            var tag = data.copyTagWithoutId();
             tooltip.add(Component.translatable("tooltip.singulo.black_hole_charge.loaded", tag.getIntOr("pellets", 0), tag.getIntOr("seconds", 0))
                     .withStyle(ChatFormatting.AQUA));
             for (String setting : List.of("silent", "guarded")) {

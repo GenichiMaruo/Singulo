@@ -123,7 +123,7 @@ public final class SinguloClient {
         NeoForge.EVENT_BUS.addListener(BlackHoleBombFx::join);
         NeoForge.EVENT_BUS.addListener(BlackHoleBombFx::leave);
         NeoForge.EVENT_BUS.addListener(BlackHoleBombFx::onClientTick);
-        NeoForge.EVENT_BUS.addListener(BlackHoleBombFx::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, BlackHoleBombFx::onRenderStage);
         NeoForge.EVENT_BUS.addListener(BlackHoleBombFx::onCameraAngles);
         NeoForge.EVENT_BUS.addListener(MachineSounds::onClientTick);
         NeoForge.EVENT_BUS.addListener(BossSounds::onClientTick);

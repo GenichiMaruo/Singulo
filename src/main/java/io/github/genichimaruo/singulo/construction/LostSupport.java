@@ -33,7 +33,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** ブロックを外す前に、支えを失って一緒に外れる松明・草・看板・扉の片割れを調べる。世界は変えず、外した所だけを空気に見せる。 */
-final class LostSupport implements LevelReader {
+final class LostSupport implements LevelReader, net.minecraft.world.level.ScheduledTickAccess {
     private static final int LIMIT = 512;
     private final ServerLevel level;
     private final LongOpenHashSet gone = new LongOpenHashSet();
@@ -79,7 +79,7 @@ final class LostSupport implements LevelReader {
             if (side == uphill) return true;
         }
         return !state.canSurvive(this, pos) || !state.isCollisionShapeFullBlock(level, pos)
-                && state.updateShape(side, Blocks.AIR.defaultBlockState(), level, pos, from).isAir();
+                && state.updateShape(this, this, pos, side, from, Blocks.AIR.defaultBlockState(), net.minecraft.util.RandomSource.create(pos.asLong())).isAir();
     }
 
     @Override
@@ -157,8 +157,29 @@ final class LostSupport implements LevelReader {
     }
 
     @Override
-    public float getShade(Direction direction, boolean shade) {
-        return level.getShade(direction, shade);
+    public net.minecraft.world.attribute.EnvironmentAttributeReader environmentAttributes() {
+        return level.environmentAttributes();
+    }
+
+    @Override
+    public <T> net.minecraft.world.ticks.ScheduledTick<T> createTick(BlockPos pos, T type, int delay,
+            net.minecraft.world.ticks.TickPriority priority) {
+        return level.createTick(pos, type, delay, priority);
+    }
+
+    @Override
+    public <T> net.minecraft.world.ticks.ScheduledTick<T> createTick(BlockPos pos, T type, int delay) {
+        return level.createTick(pos, type, delay);
+    }
+
+    @Override
+    public net.minecraft.world.ticks.LevelTickAccess<net.minecraft.world.level.block.Block> getBlockTicks() {
+        return net.minecraft.world.ticks.BlackholeTickAccess.emptyLevelList();
+    }
+
+    @Override
+    public net.minecraft.world.ticks.LevelTickAccess<net.minecraft.world.level.material.Fluid> getFluidTicks() {
+        return net.minecraft.world.ticks.BlackholeTickAccess.emptyLevelList();
     }
 
     @Override
