@@ -8,6 +8,7 @@
     "MixedGlassExplosionMixin",
     "ProjectileAccessor",
     "PocketAttachmentMigrationMixin",
+    "BombVisibilityMixin",
     "DaylightDetectorBlockMixin",
     "HealOrHarmMobEffectMixin",
     "RayleighLightEngineMixin",

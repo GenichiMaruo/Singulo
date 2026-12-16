@@ -1,0 +1,40 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 3,
+  "time": 160,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": "singulo:android_charger",
+      "count": 1
+    },
+    {
+      "ingredient": "singulo:entangled_element",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:superconducting_coil",
+      "count": 2
+    },
+    {
+      "ingredient": "#c:plates/steel",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:basic_circuit",
+      "count": 1
+    }
+  ],
+  "shape": [
+    "     ",
+    " B B ",
+    " CAC ",
+    " DED ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:wireless_power_module",
+    "count": 1
+  }
+}

@@ -137,6 +137,9 @@ final class GlowDepth {
     @Nullable private static TextureTarget afterCloudDepth;
     private static boolean lateOpaqueFresh, cloudDepthFresh;
 
+    /** 立体のプラズマが読む奥行き（固体と雲。描き込み先の奥行きは読めないので写しておく）。 */
+    @Nullable
+    private static TextureTarget volumeDepth;
 
     private static MultiBufferSource.BufferSource jetSource() {
         return jetSource(1 << 20);
@@ -189,6 +192,14 @@ final class GlowDepth {
         private final MultiBufferSource.BufferSource near;
         private boolean farPending;
         private boolean nearPending;
+        /** 手前の光の前に重ねる立体のプラズマ。 */
+        private final List<PlasmaVolume.Cloud> volumes = new ArrayList<>();
+
+        /** レンズを掛けたあとで、立体のプラズマを重ねる（{@link PlasmaVolume#available} のときだけ渡す）。 */
+        void volume(PlasmaVolume.Cloud cloud) {
+            volumes.add(cloud);
+            nearPending = true;
+        }
 
         private JetGroup(Vec3 core, MultiBufferSource.BufferSource far, MultiBufferSource.BufferSource near) {
             this.core = core;
@@ -227,6 +238,8 @@ final class GlowDepth {
         if (afterCloudDepth != null) afterCloudDepth.destroyBuffers();
         solidDepth = laterDepth = lateOpaqueDepth = beforeCloudDepth = afterCloudDepth = null;
         resetCloudDepth();
+        if (volumeDepth != null) volumeDepth.destroyBuffers();
+        volumeDepth = null;
     }
 
     private static MultiBufferSource.BufferSource pooledSource() {
@@ -518,7 +531,7 @@ final class GlowDepth {
             } else {
                 g.farPending = false;
             }
-            flush(event, near ? g.near : g.far, false);
+            flush(event, near ? g.near : g.far, false, near ? g.volumes : List.of());
         }
     }
 
@@ -540,6 +553,10 @@ final class GlowDepth {
     }
 
     private static void flush(RenderLevelStageEvent event, MultiBufferSource.BufferSource source, boolean worldFx) {
+        flush(event, source, worldFx, List.of());
+    }
+
+    private static void flush(RenderLevelStageEvent event, MultiBufferSource.BufferSource source, boolean worldFx, List<PlasmaVolume.Cloud> volumes) {
         RenderTarget main = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
         if (!solidDepthFresh || solidDepth == null) {
             source.endBatch();
@@ -553,6 +570,11 @@ final class GlowDepth {
         modelView.pushMatrix();
         try {
             modelView.set(event.getModelViewMatrix());
+            if (!volumes.isEmpty()) {
+                volumeDepth = sized(volumeDepth, main);
+                restoreWorldFxDepth(volumeDepth);
+                PlasmaVolume.draw(volumes, event, volumeDepth.getDepthTextureView());
+            }
             source.endBatch();
         } finally {
             modelView.popMatrix();

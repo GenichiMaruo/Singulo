@@ -473,6 +473,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     private AndroidWorkGoal workGoal;
     /** 建設の指示はステーションから受け取り、受領済みの建材は護衛の持ち物に入れる。 */
     private AndroidConstructionGoal construction;
+    /** 露天採掘。掘った物はステーションに直接入るので、護衛の持ち物には触れない。 */
+    private AndroidMiningGoal mining;
     /** 今進めている作業（作業指令台に毎秒知らせる）。 */
     io.github.genichimaruo.singulo.android.work.@Nullable WorkJob workJob;
     /**
@@ -1247,11 +1249,16 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         this.workEnabled = enabled;
     }
 
+    /** 露天採掘を新しく請け負えるアンドロイド。掘った物はステーションに直接入るので、持ち物の空きは要らない。 */
+    public boolean canMine(@Nullable UUID builder) {
+        return mining != null && builder != null && builder.equals(owner) && idleGuard() && isAlive() && workEnabled
+                && mode != MODE_PROGRAM && workConsole == null && escrowRequest == null
+                && !dismantling && !jammed() && !isPassenger() && !isVehicle() && !isNoAi();
+    }
+
     /** 建設を新しく請け負える護衛。作業指令台の担当やプログラムを横取りしない。 */
     public boolean canBuild(@Nullable UUID builder) {
-        return construction != null && builder != null && builder.equals(owner) && idleGuard() && isAlive() && workEnabled
-                && mode != MODE_PROGRAM && workConsole == null && escrowRequest == null
-                && !dismantling && !jammed() && !isPassenger() && !isVehicle() && !isNoAi() && freeCarry() > 0;
+        return construction != null && canMine(builder) && freeCarry() > 0;
     }
 
     public boolean assignConstruction(BlockPos station) {
@@ -1262,6 +1269,59 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         entityData.set(WORKING, true);
         setActivity(ACT_WAIT);
         return true;
+    }
+
+    /** 露天採掘の担当にする。gate は採掘場への出入り口で、終わったらここへ戻る。 */
+    public boolean assignMining(BlockPos station, BlockPos gate) {
+        if (miningStation() != null) return station.equals(miningStation());
+        if (!canMine(owner)) return false;
+        mining.assign(station, gate);
+        entityData.set(WORKING, true);
+        setActivity(ACT_WAIT);
+        return true;
+    }
+
+    @Nullable
+    public BlockPos miningStation() {
+        return mining == null ? null : mining.station();
+    }
+
+    /** 露天採掘の昇降路に乗っているか。 */
+    public boolean ridingPitLift() {
+        return mining != null && mining.riding();
+    }
+
+    /** その場で担当を外す。採掘場の中で外すと歩いて出られないので、ふつうは AndroidMiningGoal が外へ出てから呼ぶ。 */
+    public void clearMining() {
+        if (miningStation() == null) return;
+        boolean restoreFlight = mining.flying() && isNoAi() && level() instanceof ServerLevel;
+        mining.release();
+        if (restoreFlight) updateFlight();
+        entityData.set(WORKING, false);
+        setActivity(ACT_NONE);
+    }
+
+    /** 採掘に使う道具。採掘アップグレードを積んでいれば、そのエンチャントが効く。 */
+    public net.minecraft.world.item.ItemStack pitTool() {
+        var tool = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_PICKAXE);
+        var enchantments = tool(RuinAndroid::isMiningUpgrade).get(net.minecraft.core.component.DataComponents.ENCHANTMENTS);
+        if (enchantments != null) tool.set(net.minecraft.core.component.DataComponents.ENCHANTMENTS, enchantments);
+        return tool;
+    }
+
+    /**
+     * 作業ステーションからの無線給電。availableFe の範囲で ticks 分を充電し、使った FE を返す。待機ドックと同じ半分の速さ・半分の電力で、
+     * 1回で入る分の電力が足りなければ受け取らない。
+     */
+    public int receiveSiteCharge(int availableFe, int ticks) {
+        int rate = PackBalance.value(ServerConfig.DOCK_CHARGE_PER_TICK) / 2;
+        int missing = maxCharge() - charge();
+        if (rate <= 0 || missing <= 0 || ticks <= 0 || !isAlive() || !printed() || charging(state())) return 0;
+        long gain = Math.min(missing, (long) rate * ticks);
+        int fe = (int) Math.min(Integer.MAX_VALUE, Math.ceilDiv(gain * (AndroidStationBlockEntity.FE_PER_CHARGE_TICK / 2), (long) rate));
+        if (fe > availableFe) return 0;
+        addCharge(gain);
+        return fe;
     }
 
     @Nullable
@@ -1383,7 +1443,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     /** 作業指令台の注文を割り当てる（作業中は戦わず、持ち物を取り出せない）。 */
     public void assignWork(BlockPos console, int order) {
-        if (constructionStation() != null) return;
+        if (constructionStation() != null || miningStation() != null) return;
         if (escrowRequest != null && (!console.equals(workConsole) || order != workOrder)) return;
         this.workConsole = console.immutable();
         this.workOrder = order;
@@ -1463,7 +1523,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     /** 作業をやめる（元の動き方に戻る）。 */
     public void clearWork() {
-        if (constructionStation() != null) return;
+        if (constructionStation() != null || miningStation() != null) return;
         if (escrowRequest != null && !recoverEscrowCargo()) return;
         workGoal.loadWork(new CompoundTag());
         this.workConsole = null;
@@ -2094,6 +2154,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
      */
     private void releaseInventory(ServerLevel level) {
         clearConstruction(true);
+        clearMining();
         if (escrowRequest != null) {
             if (!recoverEscrowCargo()) return;
             clearWork();
@@ -2438,7 +2499,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     public net.minecraft.world.level.pathfinder.PathType getPathTypeOfMob(
                             net.minecraft.world.level.pathfinder.PathfindingContext context, int x, int y, int z, net.minecraft.world.entity.Mob mob) {
                         return avoidsPeer(x, y, z) || mob instanceof RuinAndroid a
-                                && (a.forbidden(x, y, z) || a.construction != null && a.construction.outsideDeck(x, z))
+                                && (a.forbidden(x, y, z) || a.mining != null && a.mining.offSite(x, y, z)
+                                || a.construction != null && a.construction.outsideDeck(x, z))
                                 ? net.minecraft.world.level.pathfinder.PathType.BLOCKED
                                 : super.getPathTypeOfMob(context, x, y, z, mob);
                     }
@@ -3124,6 +3186,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     @Override
     public void travel(Vec3 input) {
         if (construction != null) input = construction.beforeTravel(input);
+        if (mining != null) input = mining.beforeTravel(input);
         if (isLocalInstanceAuthoritative() && isInWater() && isNoGravity()) {
             moveRelative(SWIM_PUSH, input);
             move(MoverType.SELF, getDeltaMovement());
@@ -3340,6 +3403,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         goalSelector.addGoal(2, workGoal);
         construction = new AndroidConstructionGoal(this);
         goalSelector.addGoal(2, construction);
+        mining = new AndroidMiningGoal(this);
+        goalSelector.addGoal(2, mining);
         program = new AndroidProgram(this);            // 親のコンストラクタから呼ばれるので、ここで作る（フィールドの初期化より先）
         goalSelector.addGoal(2, program.new ProgramGoal());
         registerCombat();
@@ -3396,6 +3461,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         // プログラム等の AI が持ち物を操作する前に、建材の返却と担当の解除を済ませる。
         if (constructionStation() != null && (!workEnabled || mode == MODE_PROGRAM || dismantling || !guard
                 || !construction.validStation())) clearConstruction();
+        // 採掘場の底で担当を外すと歩いて出られない。解体以外では、AndroidMiningGoal が外へ出てから終える。
+        if (miningStation() != null && (dismantling || !guard)) clearMining();
         super.tick();
         if (level().isClientSide()) {
             napLidsO = napLids;
@@ -3787,7 +3854,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             dryTicks = 0;
         }
         boolean zero = io.github.genichimaruo.singulo.gravity.ZeroGravity.inZone(level(), getX(), getY(), getZ())
-                || swimming || construction.inLift();
+                || swimming || construction.inLift() || mining.flying();
         if (isNoGravity() != zero) {
             setNoGravity(zero);                           // 保存されていた浮き方も、今いる場所に合わせる
         }
@@ -3956,6 +4023,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             }
             // 工事の受け渡し口や昇降路は1マス。待機・昇降中の仲間を足場から押し出さない。
             if (constructionStation() != null && constructionStation().equals(peer.constructionStation())) return;
+            if (miningStation() != null && miningStation().equals(peer.miningStation())) return;
         }
         super.push(other);
     }
@@ -4028,6 +4096,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     @Override
     public void remove(RemovalReason reason) {
         if (reason.shouldDestroy()) clearConstruction(true);
+        if (reason.shouldDestroy()) clearMining();
         if (reason.shouldDestroy() && level() instanceof ServerLevel && life != null) {
             life.dropHeld();
         }
@@ -4176,6 +4245,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (escrowOwner != null) tag.store("escrow_owner", net.minecraft.core.UUIDUtil.CODEC, escrowOwner);
         if (escrowDimension != null) tag.putString("escrow_dimension",escrowDimension);
         if (construction != null) construction.save(tag);
+        if (mining != null) mining.save(tag);
         if (constructionStation() != null) tag.putInt("construction_personal", personal);
         if (workConsole != null) {
             tag.put("work_console", io.github.genichimaruo.singulo.compat.NbtCompat.writeBlockPos(workConsole));
@@ -4264,6 +4334,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         store = tag.contains("store") ? Math.floorMod(tag.getIntOr("store", 0), 3) : STORE_CHEST;
         // Keep the new persisted cargo detached from any previous station while loading.
         resetConstruction();
+        clearMining();
         io.github.genichimaruo.singulo.compat.NbtCompat.readBlockPos(tag, "work_console").ifPresentOrElse(p -> {
             assignWork(p, tag.getIntOr("work_order", 0));
             personal = tag.getIntOr("work_personal", 0);          // 作業を始めたときの持ち主の物の場所（読み込み直しても変えない）
@@ -4279,6 +4350,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (tag.contains("escrow_dimension")) escrowDimension=tag.getStringOr("escrow_dimension", "");
         if (construction != null && guard && workConsole == null && escrowRequest == null && construction.load(tag)) {
             personal = tag.contains("construction_personal") ? tag.getIntOr("construction_personal", 0) : personalSlots();
+            entityData.set(WORKING, true);
+            setActivity(ACT_WAIT);
+        }
+        if (mining != null && guard && workConsole == null && escrowRequest == null && constructionStation() == null && mining.load(tag)) {
             entityData.set(WORKING, true);
             setActivity(ACT_WAIT);
         }
@@ -4634,6 +4709,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
         @Override
         public boolean canUse() {
+            // 採掘場の底からは歩いて帰れない。先に AndroidMiningGoal で外へ出る。
+            if (printed() && mining.mustClimb()) return false;
             return !printed() || state() == STATE_LOW_POWER || state() == STATE_RETREAT || state() == STATE_SOLAR_FOLD
                     || charging(state());
         }

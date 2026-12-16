@@ -37,6 +37,16 @@ public final class EventHorizonTargets {
         return item.getPersistentData().contains(RETURNED);
     }
 
+    /** ボスの報酬と、戻ってきたばかりの記録は、閉じたあとの爆発からも守る。 */
+    static boolean protectedLoot(Entity e) {
+        if ((e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.ExperienceOrb)
+                && e.getPersistentData().getBooleanOr(PROTECTED, false)) {
+            return true;
+        }
+        return e instanceof net.minecraft.world.entity.item.ItemEntity item && isReturnedRecord(item)
+                && e.level().getGameTime() - item.getPersistentData().getLongOr(RETURNED, 0L) < RETURN_GRACE;
+    }
+
     /** クリエイティブ・スペクテイターのプレイヤーと、壁に掛けたもの（額縁・絵画）は除く。 */
     public static boolean affected(Entity e) {
         if (e.isSpectator() || e.isRemoved() || e instanceof InfallingBlock) {
@@ -48,14 +58,11 @@ public final class EventHorizonTargets {
         if (e instanceof Player p && (p.isCreative() || p.isSpectator())) {
             return false;
         }
-        if ((e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.ExperienceOrb)
-                && e.getPersistentData().getBooleanOr(PROTECTED, false)) {
-            return false;
-        }
-        if (e instanceof net.minecraft.world.entity.item.ItemEntity item && isReturnedRecord(item)
-                && e.level().getGameTime() - item.getPersistentData().getLongOr(RETURNED, 0L) < RETURN_GRACE) {
-            return false;
-        }
-        return !(e instanceof HangingEntity);
+        return !protectedLoot(e) && !(e instanceof HangingEntity);
+    }
+
+    /** 設置型の爆弾が消すもの。壁に掛けたものも残さない。 */
+    static boolean erasable(Entity e) {
+        return affected(e) || e instanceof HangingEntity && !e.isRemoved();
     }
 }

@@ -10,7 +10,7 @@ allprojects {
         if (!plugins.hasPlugin('net.neoforged.moddev')) return
         def runDir = file('run')
         def savesDir = new File(runDir, 'saves')
-        def worldName = 'Singulo-0.28.0-Showcase'
+        def worldName = 'Singulo-0.29.0-Showcase'
         def world = new File(savesDir, worldName)
         sourceSets.main.java.srcDir(file('tools/review/showcase-src'))
         def seedWorld = tasks.register('seedShowcaseWorld') {

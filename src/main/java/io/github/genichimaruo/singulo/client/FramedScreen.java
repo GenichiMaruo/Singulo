@@ -340,6 +340,16 @@ public abstract class FramedScreen<M extends AbstractContainerMenu> extends Abst
         return false;
     }
 
+    /** 作業ステーションのモジュール欄。空いている枠に薄い見本と説明を出す。 */
+    protected void stationModules(GuiGraphicsExtractor g, List<net.minecraft.world.inventory.Slot> slots, Component name, Component hint) {
+        for (var slot : slots) {
+            Panel.slot(g, skin, leftPos + slot.x, topPos + slot.y);
+            if (slot.hasItem()) continue;
+            Panel.ghost(g, leftPos + slot.x, topPos + slot.y, "mining_speed_module");
+            if (menu.getCarried().isEmpty()) area(slot.x, slot.y, 16, 16, List.of(name, hint));
+        }
+    }
+
     /** 専用スロットの凹みと、空のときに入れる物のグレーの見本。 */
     protected void ghostSlot(GuiGraphicsExtractor g, int x, int y, net.minecraft.world.inventory.Slot slot, net.minecraft.world.item.ItemStack ghost) {
         Panel.slot(g, skin, x, y);

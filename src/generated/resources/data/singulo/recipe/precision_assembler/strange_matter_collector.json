@@ -1,0 +1,44 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 4,
+  "time": 240,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": "singulo:superconducting_coil",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:accelerator_focusing_magnet",
+      "count": 1
+    },
+    {
+      "ingredient": "#c:glass_blocks/colorless",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:degenerate_precursor",
+      "count": 1
+    },
+    {
+      "ingredient": "singulo:nihonium_plate",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:nihonium_frame",
+      "count": 1
+    }
+  ],
+  "shape": [
+    "     ",
+    " CBC ",
+    " AFA ",
+    " EDE ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:strange_matter_collector",
+    "count": 1
+  }
+}

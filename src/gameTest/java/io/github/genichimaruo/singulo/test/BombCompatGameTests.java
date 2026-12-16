@@ -1,0 +1,120 @@
+package io.github.genichimaruo.singulo.test;
+
+import io.github.genichimaruo.fixture.test.harness.BombProbe;
+import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.reactor.BlackHoleBomb;
+import io.github.genichimaruo.singulo.reactor.ChargeBlackHole;
+import io.github.genichimaruo.singulo.reactor.MicroBlackHole;
+import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import io.github.genichimaruo.singulo.test.harness.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.level.entity.EntityInLevelCallback;
+import net.minecraft.world.phys.Vec3;
+import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
+import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
+
+@GameTestHolder(Singulo.MODID)
+@PrefixGameTestTemplate(false)
+public final class BombCompatGameTests {
+    private BombCompatGameTests() {}
+
+    /** 位置を固定し、ダメージ・死亡・通常の削除を受け付けない敵。 */
+    private static final class FixedMob extends Zombie {
+        private final boolean barrier;
+
+        FixedMob(GameTestHelper helper, int x, int y, int z, boolean barrier) {
+            super(net.minecraft.world.entity.EntityType.ZOMBIE, helper.getLevel());
+            this.barrier = barrier;
+            setNoAi(true);
+            setNoGravity(true);
+            setPos(helper.absoluteVec(new Vec3(x + 0.5, y, z + 0.5)));
+        }
+
+        @Override public boolean isPickable() { return !barrier; }
+        @Override public Vec3 getDeltaMovement() { return Vec3.ZERO; }
+        @Override public float getHealth() { return barrier ? Float.POSITIVE_INFINITY : 20; }
+        @Override public boolean hurtServer(net.minecraft.server.level.ServerLevel level, DamageSource source, float amount) { return false; }
+        @Override public void die(DamageSource source) {}
+        @Override public void remove(RemovalReason reason) { if (!reason.shouldDestroy()) super.remove(reason); }
+    }
+
+    @GameTest(template = "huge", batch = "bomb_fixed_mobs")
+    public static void bombPiercesBarrierAndErasesFixedMobs(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var direct = new FixedMob(helper, 5, 5, 6, true);
+        var fixed = new FixedMob(helper, 12, 5, 6, false);
+        var outside = new FixedMob(helper, 13, 11, 13, true);
+        for (var mob : List.of(direct, fixed, outside)) helper.assertTrue(level.addFreshEntity(mob), "敵が出現しない");
+        TestScope.of(helper).defer(() -> outside.setRemoved(Entity.RemovalReason.DISCARDED));
+        // 削除済みの印が付いても、ワールドへの通知が届かないケース。
+        direct.setLevelCallback(EntityInLevelCallback.NULL);
+        var bomb = new BlackHoleBomb(SinguloEntities.BLACK_HOLE_BOMB.get(), level);
+        bomb.setPos(helper.absoluteVec(new Vec3(5.5, 6.5, 2.5)));
+        bomb.setDeltaMovement(0, 0, 1);
+        level.addFreshEntity(bomb);
+        bomb.setRemoved(Entity.RemovalReason.KILLED);
+        helper.assertFalse(bomb.isRemoved(), "着弾前に直接消去された");
+        helper.runAtTickTime(8, () -> {
+            helper.assertTrue(bomb.isRemoved() && level.getEntitiesOfClass(MicroBlackHole.class,
+                    direct.getBoundingBox().inflate(1)).size() == 1, "狙えない敵に直撃しなかった");
+            for (var mob : List.of(direct, fixed)) {
+                helper.assertTrue(mob.isRemoved() && level.getEntity(mob.getUUID()) == null
+                        && level.getEntity(mob.getId()) == null && !mob.isAddedToLevel(), "消去できない " + mob);
+            }
+            helper.assertFalse(outside.isRemoved(), "範囲外の相手まで消した");
+            var replacement = new FixedMob(helper, 5, 5, 6, true);
+            replacement.setUUID(direct.getUUID());
+            helper.assertTrue(level.addFreshEntity(replacement), "消去した敵の UUID が登録されたまま");
+            helper.runAtTickTime(11, () -> {
+                helper.assertTrue(replacement.isRemoved(), "範囲内に再出現した敵が残った");
+                helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "huge", batch = "charge_fixed_mobs")
+    public static void chargeErasesFixedMobAtPelletRange(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var mob = new FixedMob(helper, 13, 6, 7, false);
+        level.addFreshEntity(mob);
+        var hole = new ChargeBlackHole(level, helper.absoluteVec(new Vec3(2.5, 7, 7.5)), 8);
+        level.addFreshEntity(hole);
+        hole.setRemoved(Entity.RemovalReason.KILLED);
+        helper.runAtTickTime(3, () -> {
+            var holes = level.getEntitiesOfClass(ChargeBlackHole.class, helper.getBounds());
+            helper.assertTrue(holes.size() == 1 && holes.getFirst().pellets() == 8, "最初の更新前に消された設置型が復元されない");
+            helper.assertTrue(mob.isRemoved(), "設置型の消去範囲にいる相手が残った");
+            holes.getFirst().setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "huge", batch = "bomb_visibility")
+    public static void bombHiddenOnlyFromExternalQueries(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var at = helper.absoluteVec(new Vec3(7.5, 7, 7.5));
+        var bomb = new BlackHoleBomb(SinguloEntities.BLACK_HOLE_BOMB.get(), level);
+        var micro = new MicroBlackHole(SinguloEntities.MICRO_BLACK_HOLE.get(), level);
+        var charge = new ChargeBlackHole(level, at, 0);
+        for (Entity e : List.of(bomb, micro, charge)) {
+            e.setPos(at);
+            level.addFreshEntity(e);
+            helper.assertTrue(level.getEntitiesOfClass(e.getClass(), helper.getBounds()).contains(e)
+                    && level.getEntity(e.getId()) == e && level.getEntity(e.getUUID()) == e, "Singuloから見えない " + e);
+            BombProbe.check(helper, helper.getBounds(), e, false);
+            e.kill(level);
+            e.discard();
+            helper.assertFalse(e.isRemoved(), "外部からの消去で消えた " + e);
+            e.setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+        }
+        BombProbe.check(helper, helper.getBounds(), helper.spawn(EntityType.SNOWBALL, new BlockPos(7, 7, 7)), true);
+        helper.succeed();
+    }
+}

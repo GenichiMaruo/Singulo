@@ -58,20 +58,25 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
-/** 0.28.0 の建設展示。設計・スキャン・着工はプレイヤーが選ぶ。 */
+/** 0.29.0 の展示。0.28.0 の建設に露天採掘を足した。設計・スキャン・着工はプレイヤーが選ぶ。 */
 @EventBusSubscriber(modid = Singulo.MODID)
 public final class ShowcaseHarness {
     private static final String WORLD = System.getProperty("singulo.showcase.world");
     private static final boolean BUILD_ONLY = Boolean.getBoolean("singulo.showcase.build");
-    private static final String MARKER = "singulo_showcase_0_28_0.txt";
-    private static final String WELCOMED = "singulo_showcase_0_28_0_player.txt";
-    private static final String CONSTRUCTION = "singulo_showcase_0_28_0_construction.txt";
-    private static final String RECORDING = "singulo_showcase_0_28_0_recording.txt";
-    private static final String SCANNER = "singulo_showcase_0_28_0_scanner.txt";
-    private static final String EXCAVATION = "singulo_showcase_0_28_0_excavation.txt";
-    private static final String BLUEPRINT_TABLE = "singulo_showcase_0_28_0_blueprint_table.txt";
-    private static final String WATER = "singulo_showcase_0_28_0_water.txt";
-    private static final String LARGE = "singulo_showcase_0_28_0_large.txt";
+    private static final String MARKER = "singulo_showcase_0_29_0.txt";
+    private static final String WELCOMED = "singulo_showcase_0_29_0_player.txt";
+    private static final String CONSTRUCTION = "singulo_showcase_0_29_0_construction.txt";
+    private static final String RECORDING = "singulo_showcase_0_29_0_recording.txt";
+    private static final String SCANNER = "singulo_showcase_0_29_0_scanner.txt";
+    private static final String EXCAVATION = "singulo_showcase_0_29_0_excavation.txt";
+    private static final String BLUEPRINT_TABLE = "singulo_showcase_0_29_0_blueprint_table.txt";
+    private static final String WATER = "singulo_showcase_0_29_0_water.txt";
+    private static final String LARGE = "singulo_showcase_0_29_0_large.txt";
+    private static final String OPEN_PIT = "singulo_showcase_0_29_0_open_pit.txt";
+    private static final String WIDE_PIT = "singulo_showcase_0_29_0_wide_pit.txt";
+    private static final String MOUND = "singulo_showcase_0_29_0_mound.txt";
+    private static final String ORES = "singulo_showcase_0_29_0_ores.txt";
+    private static final String PELLETS = "singulo_showcase_0_29_0_pellets.txt";
     private static final TicketType PRINT = new TicketType(240L,
             TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION | TicketType.FLAG_KEEP_DIMENSION_ACTIVE);
 
@@ -154,7 +159,7 @@ public final class ShowcaseHarness {
         return new BlockPos(x, ground + dy, z);
     }
 
-    private static void set(ServerLevel level, BlockPos pos, BlockState state) {
+    static void set(ServerLevel level, BlockPos pos, BlockState state) {
         level.setBlock(pos, state, Block.UPDATE_ALL);
     }
 
@@ -172,13 +177,18 @@ public final class ShowcaseHarness {
         boolean design = !Files.exists(marker(server, BLUEPRINT_TABLE));
         boolean pool = !Files.exists(marker(server, WATER));
         boolean large = !Files.exists(marker(server, LARGE));
+        boolean pit = !Files.exists(marker(server, OPEN_PIT));
+        boolean wide = !Files.exists(marker(server, WIDE_PIT));
+        boolean mound = !Files.exists(marker(server, MOUND));
+        boolean ores = !Files.exists(marker(server, ORES));
+        boolean pellets = !Files.exists(marker(server, PELLETS));
         ground = path ? surface(level) : level.getRespawnData().pos().getY();
         // 通常のワールド一覧から初めて入っても、案内板の正面で建設を試せるようにする。
         if (!Files.exists(marker(server, WELCOMED))) {
             server.setDefaultGameType(GameType.CREATIVE);
             level.getGameRules().set(GameRules.RESPAWN_RADIUS, 0, server);
         }
-        if (!path && !west && !east && !scan && !dig && !design && !pool && !large) {
+        if (!path && !west && !east && !scan && !dig && !design && !pool && !large && !pit && !wide && !mound && !ores && !pellets) {
             Singulo.LOGGER.info("SINGULO_SHOWCASE_ALREADY_BUILT");
             return;
         }
@@ -229,6 +239,30 @@ public final class ShowcaseHarness {
             LargeConstructionShowcase.build(level, ground, owner);
             mark(server, LARGE);
         }
+        if (pit && freePlot(level, EAST + 8, OpenPitShowcase.X0 - 1, -1, 3)
+                && freePlot(level, OpenPitShowcase.X0, OpenPitShowcase.X1, OpenPitShowcase.Z0, OpenPitShowcase.Z1)) {
+            for (var p : BlockPos.betweenClosed(at(EAST + 8, -1, -1), at(OpenPitShowcase.X0 - 1, -1, 1))) {
+                set(level, p, Blocks.SMOOTH_STONE);
+            }
+            OpenPitShowcase.hill(level, ground, owner);
+            mark(server, OPEN_PIT);
+        }
+        if (wide && freePlot(level, OpenPitShowcase.WIDE_X0, OpenPitShowcase.WIDE_X1, OpenPitShowcase.WIDE_Z0, OpenPitShowcase.WIDE_Z1)) {
+            OpenPitShowcase.wide(level, ground, owner);
+            mark(server, WIDE_PIT);
+        }
+        if (mound && freePlot(level, OpenPitShowcase.MOUND_X0, OpenPitShowcase.MOUND_X1, OpenPitShowcase.MOUND_Z0, OpenPitShowcase.MOUND_Z1)) {
+            OpenPitShowcase.mound(level, ground, owner);
+            mark(server, MOUND);
+        }
+        if (ores && freePlot(level, OpenPitShowcase.ORES_X0, OpenPitShowcase.ORES_X1, OpenPitShowcase.ORES_Z0, OpenPitShowcase.ORES_Z1)) {
+            OpenPitShowcase.ores(level, ground, owner);
+            mark(server, ORES);
+        }
+        if (pellets && freePlot(level, OpenPitShowcase.PELLETS_X0, OpenPitShowcase.PELLETS_X1, OpenPitShowcase.PELLETS_Z0, OpenPitShowcase.PELLETS_Z1)) {
+            OpenPitShowcase.pellets(level, ground, owner);
+            mark(server, PELLETS);
+        }
         Singulo.LOGGER.info("SINGULO_SHOWCASE_BUILT");
     }
 
@@ -255,7 +289,10 @@ public final class ShowcaseHarness {
 
     /** 区画の前の、名前の看板（通路を向く）。 */
     static void label(ServerLevel level, int x, int z, Direction facing, String text) {
-        BlockPos post = at(x, 0, z);
+        label(level, at(x, 0, z), facing, text);
+    }
+
+    static void label(ServerLevel level, BlockPos post, Direction facing, String text) {
         set(level, post, Blocks.POLISHED_DEEPSLATE);
         BlockPos sign = post.relative(facing);
         set(level, sign, SinguloBlocks.HOLO_SIGN.get().defaultBlockState().setValue(HoloSignBlock.FACING, facing));
@@ -265,14 +302,14 @@ public final class ShowcaseHarness {
         }
     }
 
-    private static void energy(ServerLevel level, BlockPos pos) {
+    static void energy(ServerLevel level, BlockPos pos) {
         set(level, pos, SinguloBlocks.CREATIVE_ENERGY_SOURCE.get());
     }
 
     private static void construction(ServerLevel level, int x, UUID owner) {
         booth(level, x, 3, 19);
         label(level, x - 3, 3, Direction.NORTH, "手前の箱の登録済み設計図を建設ステーションへ");
-        label(level, x + 3, 3, Direction.NORTH, "投影を確認して護衛を選び「建設開始」");
+        label(level, x + 3, 3, Direction.NORTH, "投影を確認してアンドロイドを選び「建設開始」");
         BlockPos station = constructionSite(level, x, owner);
         if (level.getBlockEntity(station.east()) instanceof ChestBlockEntity materials) {
             materials.setItem(0, new ItemStack(SinguloBlocks.GENESIS_CORE.get()));
@@ -283,6 +320,8 @@ public final class ShowcaseHarness {
             var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
             card.set(SinguloComponents.CONSTRUCTION_KIND.get(), Blueprints.Kind.GENESIS_ENGINE.id());
             chest.setItem(0, card);
+            chest.setItem(9, stack("wireless_power_module"));
+            for (int i = 10; i <= 12; i++) chest.setItem(i, stack("mining_speed_module"));
         }
         BlockPos drone = at(x + 5, 0, 8);
         set(level, drone, SinguloBlocks.DRONE_STATION.get());
@@ -378,6 +417,12 @@ public final class ShowcaseHarness {
         }
         set(level, station.relative(front.getClockWise()), Blocks.CHEST);
         set(level, station.relative(front.getClockWise(), 2).relative(front, 2), Blocks.CHEST);
+        crew(level, station, front, owner, firstHomeForward, crewSize);
+        return station;
+    }
+
+    /** 組立ステーションを作業ステーションの両脇に並べ、アンドロイドを印刷する。 */
+    static void crew(ServerLevel level, BlockPos station, Direction front, UUID owner, int firstHomeForward, int crewSize) {
         // 受取口の前は空け、片側4台ずつ配置。大区画でも奥の足場に組立ステーションを置かない。
         var kinds = List.of(AndroidKind.BLADE, AndroidKind.WHIP, AndroidKind.SABER, AndroidKind.AXE);
         for (int i = 0; i < crewSize; i++) {
@@ -400,7 +445,6 @@ public final class ShowcaseHarness {
                 be.items().setStackInSlot(AndroidStationBlockEntity.SLOT_KIT, stack("android_kit"));
             }
         }
-        return station;
     }
 
     /** 東屋の手前に読み込み機と予備の設計図を追加。使用済みの区画の持ち物や建物は置き換えない。 */
@@ -550,7 +594,7 @@ public final class ShowcaseHarness {
         Singulo.LOGGER.info("SINGULO_SHOWCASE_EXCAVATION {}", station);
     }
 
-    private static ItemStack stack(String id) {
+    static ItemStack stack(String id) {
         Item item = BuiltInRegistries.ITEM.getValue(Singulo.id(id));
         return item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
     }

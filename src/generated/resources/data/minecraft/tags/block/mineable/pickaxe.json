@@ -320,6 +320,8 @@
     "singulo:construction_scaffold",
     "singulo:construction_scanner",
     "singulo:blueprint_table",
+    "singulo:open_pit_station",
+    "singulo:black_hole_charge",
     "singulo:mixed_glass_slab",
     "singulo:mixed_panel_slab",
     "singulo:mixed_collapsar_glass_slab",

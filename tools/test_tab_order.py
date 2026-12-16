@@ -58,6 +58,8 @@ class CreativeTabOrderTests(unittest.TestCase):
                             '重力と宇宙の設備', 'ワームホール')
         machines = {i for i, kind in self.kinds.items() if kind in ('machine', 'gravity', 'genesis')}
         machines -= set(self.groups['クリエイティブ専用']) | {'food_printer', 'rgb_dye_station'}
+        # 設置型ブラックホール爆弾（0.29.0）は、投げる爆弾の隣（道具の群）に置く
+        machines -= {'black_hole_charge'}
         machines -= {i for i in machines if 'android' in i or 'drone' in i or i == 'horizon_vault'}
         # 防衛戦の誘引ビーコンと守りの設備は、遺構のアンドロイドの部隊と戦う物なので、アンドロイドの群にまとめる
         import raid_content

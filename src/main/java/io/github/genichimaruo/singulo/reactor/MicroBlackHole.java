@@ -44,9 +44,30 @@ public class MicroBlackHole extends Entity {
         noPhysics = true;
     }
 
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        if (!level().isClientSide()) WATCHED.add(this);
+    }
+
     /** 開いてからの tick 数（開き直しても続きから数える）。 */
     public int age() {
         return tickCount + entityData.get(AGE_OFFSET);
+    }
+
+    /** 今の年齢を決める。負なら、0 になるまでまだ開いていない。 */
+    protected void startAt(int age) {
+        entityData.set(AGE_OFFSET, age - tickCount);
+    }
+
+    /** 投げる爆弾を 1 とした、演出の大きさ。 */
+    public float scale() {
+        return 1;
+    }
+
+    /** いちばん大きいときの地平線の半径。 */
+    protected float maxHorizon() {
+        return MAX_HORIZON;
     }
 
     /** 地平線の半径（生まれてすぐ大きくなり、最後に縮んで消える）。 */
@@ -54,7 +75,7 @@ public class MicroBlackHole extends Entity {
         float t = age() + partialTick;
         float grow = Math.min(1F, t / 10F);
         float fade = Math.min(1F, Math.max(0F, (LIFE - t) / 20F));
-        return 0.08F + (MAX_HORIZON - 0.08F) * grow * fade;
+        return 0.08F + (maxHorizon() - 0.08F) * grow * fade;
     }
 
     @Override
@@ -62,27 +83,37 @@ public class MicroBlackHole extends Entity {
         super.tick();
         if (level().isClientSide()) {
             if (random.nextInt(2) == 0) {
-                Vec3 d = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize().scale(2.5);
-                level().addParticle(ParticleTypes.REVERSE_PORTAL, getX() + d.x, getY() + d.y, getZ() + d.z, -d.x * 0.08, -d.y * 0.08, -d.z * 0.08);
+                Vec3 d = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize().scale(2.5 * scale());
+                level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX() + d.x, getY() + d.y, getZ() + d.z, -d.x * 0.08, -d.y * 0.08, -d.z * 0.08);
             }
             return;
         }
         ServerLevel level = (ServerLevel) level();
-        WATCHED.add(this);
         int age = age();
+        work(level, age);
+        if (age >= LIFE) {
+            close(level);
+            closing = true;
+            WATCHED.remove(this);
+            discard();
+        }
+    }
+
+    /** 毎 tick の引き寄せと飲み込み（サーバー）。 */
+    protected void work(ServerLevel level, int age) {
         Vec3 c = position();
         double horizon = horizon(0);
         for (Entity e : level.getEntitiesOfClass(Entity.class, new AABB(BlockPos.containing(c)).inflate(PULL_RADIUS),
                 e -> e != this && EventHorizonTargets.affected(e) && !(e instanceof MicroBlackHole))) {
-            if (PenroseReactorBlockEntity.touches(e.getBoundingBox(), c, horizon + 0.15)) {
-                EventHorizon.consume(level, e);
+            boolean touching = PenroseReactorBlockEntity.touches(e.getBoundingBox(), c, horizon + 0.15);
+            if (touching || (e.getBoundingBox().distanceToSqr(c) <= PULL_RADIUS * PULL_RADIUS && EventHorizon.resistsPull(e))) {
+                if (EventHorizon.hostile(e)) EventHorizon.erase(level, e);
+                else EventHorizon.consume(level, e);
                 continue;
             }
             Vec3 v = PenroseReactorBlockEntity.pulledVelocity(e.getDeltaMovement(), e.getBoundingBox().getCenter(), c, 3.5, 1.3);
             if (v != null && e.getBoundingBox().getCenter().distanceTo(c) <= PULL_RADIUS) {
-                e.setDeltaMovement(v);
-                e.hurtMarked = true;
-                e.fallDistance = 0;
+                pull(level, e, v);
             }
         }
         // 近くのブロックと液体を、近いものから毎 tick いくつか飲み込む
@@ -105,14 +136,44 @@ public class MicroBlackHole extends Entity {
                 swallow(level, near.get(i));
             }
         }
-        if (tickCount >= LIFE) {
-            level.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(net.minecraft.core.particles.ParticleTypes.FLASH, 0xFFFFFFFF), c.x, c.y, c.z, 1, 0, 0, 0, 0);
-            level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 40, 0.2, 0.2, 0.2, 0.35);
-            level.explode(this, c.x, c.y, c.z, 2.5F, Level.ExplosionInteraction.NONE);
-            closing = true;
-            WATCHED.remove(this);
-            discard();
+    }
+
+    /** 引力をかけても速度をゼロに固定する敵は、その場で飲み込む。 */
+    protected static void pull(ServerLevel level, Entity entity, Vec3 velocity) {
+        entity.setDeltaMovement(velocity);
+        if (velocity.lengthSqr() > 0 && entity.getDeltaMovement().lengthSqr() == 0 && EventHorizon.hostile(entity)) {
+            EventHorizon.erase(level, entity);
+            return;
         }
+        entity.hurtMarked = true;
+        entity.fallDistance = 0;
+    }
+
+    /** 寿命が尽きて閉じるところ（サーバー）。閃光とプラズマの殻は、消えたのを見てクライアントが描く（BlackHoleBombFx）。 */
+    protected void close(ServerLevel level) {
+        Vec3 c = position();
+        level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 40, 0.2, 0.2, 0.2, 0.35);
+        level.explode(this, c.x, c.y, c.z, 2.5F, Level.ExplosionInteraction.NONE);
+    }
+
+    /** 同じ場所に開き直す、同じ大きさのブラックホール。 */
+    protected MicroBlackHole reopened() {
+        MicroBlackHole hole = new MicroBlackHole(io.github.genichimaruo.singulo.registry.SinguloEntities.MICRO_BLACK_HOLE.get(), level());
+        hole.setPos(position());
+        return hole;
+    }
+
+    /** 途中から見え始めた人にも、今の年齢を伝える。 */
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getAddEntityPacket(
+            net.minecraft.server.level.ServerEntity entity) {
+        return new net.minecraft.network.protocol.game.ClientboundAddEntityPacket(this, entity, tickCount);
+    }
+
+    @Override
+    public void recreateFromPacket(net.minecraft.network.protocol.game.ClientboundAddEntityPacket packet) {
+        super.recreateFromPacket(packet);
+        tickCount = packet.getData();
     }
 
     /** 寿命の前の消去（/kill・ほかの mod の kill / discard）は受け入れない。チャンクの解放などはそのまま通す。 */
@@ -168,12 +229,9 @@ public class MicroBlackHole extends Entity {
             }
         }
         for (MicroBlackHole old : reopen) {
-            MicroBlackHole hole = new MicroBlackHole(io.github.genichimaruo.singulo.registry.SinguloEntities.MICRO_BLACK_HOLE.get(), old.level());
-            hole.entityData.set(AGE_OFFSET, old.age());
-            hole.setPos(old.position());
-            if (old.level().addFreshEntity(hole)) {
-                WATCHED.add(hole);
-            }
+            MicroBlackHole hole = old.reopened();
+            hole.startAt(old.age());
+            old.level().addFreshEntity(hole);
         }
     }
 

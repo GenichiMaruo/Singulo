@@ -449,7 +449,7 @@ public record MachineRecipe(String station, int stage, int time, int energy, Lis
             for (int i = 0; i < inputs.size(); i++) {
                 ItemStack input = inputs.get(i);
                 if (plan.consume()[i] == 1 && input.is(upgrade.from().get())) {
-                    // 前の世代の中身を引き継ぐ（印刷機の欄と電力、充電器の電力、装甲板のエンチャント・名前・修理の費用）
+                    // 前の世代の中身を引き継ぐ（印刷機の欄と電力、充電器の電力、装甲板のエンチャント・名前・修理の費用、廃棄フィルターの設定）
                     for (var component : upgrade.components().get()) {
                         out.copyFrom(input, component);
                     }
@@ -487,7 +487,9 @@ public record MachineRecipe(String station, int stage, int time, int energy, Lis
                     SinguloItems.ANDROID_ARMOR_PLATE_2.get(), new Upgrade(SinguloItems.ANDROID_ARMOR_PLATE, ARMOR_DATA),
                     SinguloItems.ANDROID_ARMOR_PLATE_3.get(), new Upgrade(SinguloItems.ANDROID_ARMOR_PLATE_2, ARMOR_DATA),
                     SinguloItems.ANDROID_WEAPON_MODULE_2.get(), new Upgrade(SinguloItems.ANDROID_WEAPON_MODULE, ARMOR_DATA),
-                    SinguloItems.ANDROID_WEAPON_MODULE_3.get(), new Upgrade(SinguloItems.ANDROID_WEAPON_MODULE_2, ARMOR_DATA));
+                    SinguloItems.ANDROID_WEAPON_MODULE_3.get(), new Upgrade(SinguloItems.ANDROID_WEAPON_MODULE_2, ARMOR_DATA),
+                    SinguloItems.MASS_PELLET_MODULE.get(), new Upgrade(SinguloItems.DISCARD_FILTER_MODULE,
+                            () -> List.of(SinguloComponents.DISCARD_FILTER.get(), DataComponents.CUSTOM_NAME)));
         }
         return upgrades.get(item);
     }

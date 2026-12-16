@@ -196,7 +196,7 @@ ADVANCEMENTS += [
     ('android_memory', 'android_station', 'android_memory_blade', 'task', ('any_item', 'android_memory_blade', 'android_memory_whip', 'android_memory_saber'), 2,
      '小さな設計図', '遺構の印刷台から旧型アンドロイドの小型クリスタルメモリを1種類手に入れる', 'A Little Blueprint', 'Obtain a Compact Crystal Memory for any ordinary android from a ruin fabricator'),
     ('android_printed', 'android_memory', 'android_kit', 'goal', ('milestone', 'android_printed'), 2,
-     'はじめまして', '自分の組立ステーションで護衛の印刷を完了する', 'Hello There', 'Finish printing a guard at your own assembly station'),
+     'はじめまして', '自分の組立ステーションでアンドロイドの印刷を完了する', 'Hello There', 'Finish printing an android at your own assembly station'),
     ('android_memory_collection', 'android_memory', 'android_memory_katana', 'challenge', ('collect_items', *ANDROID_MEMORIES), 5,
      'めぐりあう記憶', 'すべての型のアンドロイドの設計メモリを手に入れる',
      'Memories Reunited', 'Collect the design memory for every android model'),

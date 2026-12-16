@@ -1,0 +1,44 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 4,
+  "time": 240,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": "singulo:discard_filter_module",
+      "count": 1
+    },
+    {
+      "ingredient": "singulo:compressor",
+      "count": 1
+    },
+    {
+      "ingredient": "singulo:compressed_metal_block_1",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:superconducting_coil",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:quantum_computing_module",
+      "count": 1
+    },
+    {
+      "ingredient": "#c:plates/steel",
+      "count": 2
+    }
+  ],
+  "shape": [
+    "     ",
+    " DAD ",
+    " CBC ",
+    " FEF ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:mass_pellet_module",
+    "count": 1
+  }
+}
