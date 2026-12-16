@@ -24,6 +24,11 @@ public final class SinguloFabricClient implements ClientModInitializer {
         MenuScreens.register(SinguloFabric.SMES_MENU, SmesScreen::new);
         MenuScreens.register(SinguloFabric.FLUID_PUMP_MENU, FluidPumpScreen::new);
         MenuScreens.register(SinguloFabric.MACHINE_MENU, ProcessingMachineScreen::new);
+        net.minecraft.client.renderer.item.ItemProperties.register(
+                io.github.genichimaruo.singulo.fabric.MeteorMaterials.METEOR_COMPASS,
+                net.minecraft.resources.ResourceLocation.withDefaultNamespace("angle"),
+                new net.minecraft.client.renderer.item.CompassItemPropertyFunction((level, stack, entity) ->
+                        io.github.genichimaruo.singulo.fabric.MeteorCompassItem.pointing(stack)));
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), io.github.genichimaruo.singulo.fabric.MeteorMaterials.STARDUST_CLUSTER, SinguloFabric.GENERATOR,
                 SinguloFabric.SMES_CELL, SinguloFabric.SMES_MODULE, SinguloFabric.COPPER_WIRE,
                 SinguloFabric.SUPERCONDUCTING_CABLE, SinguloFabric.TOPOLOGICAL_WIRE, SinguloFabric.HORIZON_BUS,

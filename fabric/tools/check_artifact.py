@@ -33,12 +33,18 @@ with zipfile.ZipFile(path) as jar:
         for target in mod["entrypoints"][kind]:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
     recipes = {name for name in names if name.startswith("data/singulo/recipe/") and name.endswith(".json")}
-    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 71,
+    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 72,
             f"Missing ruin recipes or unexpected base recipe count: {len(recipes)}")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
-    for name in sorted(recipes | {*(f"data/singulo/loot_table/blocks/{name}.json" for name in ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster")),"data/c/tags/item/plates/steel.json", "data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json", "data/singulo/loot_table/ruins/observation_post.json"}):
+    for name in sorted(recipes | {*(f"data/singulo/loot_table/blocks/{name}.json" for name in ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")), *(f"data/singulo/{folder}/meteor_crater.json" for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure")),"data/c/tags/item/plates/steel.json", "data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json", "data/singulo/loot_table/ruins/observation_post.json"}):
         original = upstream / name
         require(original.is_file() and jar.read(name) == original.read_bytes(), f"Upstream data changed: {name}")
+    meteor_compass = json.loads(jar.read("assets/singulo/models/item/meteor_compass.json"))
+    for override in meteor_compass["overrides"]:
+        model = "assets/singulo/models/" + override["model"].split(":", 1)[1] + ".json"
+        require(jar.read(model) == (upstream / model).read_bytes(), f"Changed compass dial model: {model}")
+        texture = "assets/singulo/textures/" + json.loads(jar.read(model))["textures"]["layer0"].split(":", 1)[1] + ".png"
+        require(jar.read(texture) == (upstream / texture).read_bytes(), f"Changed compass dial texture: {texture}")
     require("assets/singulo/models/item/mass_pellet.json" in names, "Missing mass pellet item model")
     for name in ("models/item/fluid_canister.json", "textures/item/fluid_canister.png", "textures/item/fluid_canister_fluid.png"):
         entry_name = f"assets/singulo/{name}"
@@ -50,6 +56,7 @@ with zipfile.ZipFile(path) as jar:
         "tooltip.singulo.uses", "tooltip.singulo.repairs", "tooltip.singulo.stage", "stage.singulo.1",
         "block.singulo.ruin_cache", "item.singulo.observation_log", "item.singulo.crystal_memory", "gui.singulo.cache.sealed",
         "block.singulo.meteorite_crust", "block.singulo.meteoric_iron_chunk", "block.singulo.stardust_cluster",
+        "block.singulo.meteorite_core", "item.singulo.meteor_compass", "compass.singulo.meteor.mined",
         "item.singulo.raw_meteoric_iron", "item.singulo.meteoric_iron_ingot", "item.singulo.stardust",
         "item.singulo.blank_data_card", "item.singulo.data_card_observation_log", "item.singulo.decoded_record",
         "message.singulo.records_complete", "message.singulo.record_read", "record.singulo.r01.title",

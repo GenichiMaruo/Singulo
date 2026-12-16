@@ -9,8 +9,8 @@ target = Path(sys.argv[2]).resolve()
 items = ("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
          "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
          "ceramic_substrate", "unfired_teacup", "android_teacup", "carbon_dust", "zinc_dust",
-         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", "blank_data_card", "data_card_observation_log", "decoded_record", "raw_meteoric_iron", "meteoric_iron_ingot", "stardust", *RUIN_BLUEPRINTS)
-meteor_blocks = ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster")
+         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", "blank_data_card", "data_card_observation_log", "decoded_record", "raw_meteoric_iron", "meteoric_iron_ingot", "stardust", "meteor_compass", *RUIN_BLUEPRINTS)
+meteor_blocks = ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")
 block = "thermoelectric_generator"
 machines = (block, "smes_cell", "smes_module", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal")
 cables = ("copper_wire", "superconducting_cable", "topological_wire", "horizon_bus")
@@ -46,6 +46,8 @@ def model_ref(ref):
     model = read(key)
     copy(key)
     model_ref(model.get("parent", ""))
+    for override in model.get("overrides", []):
+        model_ref(override["model"])
     for texture in set(model.get("textures", {}).values()):
         if texture.startswith("singulo:"):
             copy(assets / "textures" / (texture.split(":", 1)[1] + ".png"))
@@ -85,12 +87,12 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         "tooltip.singulo.uses", "tooltip.singulo.repairs", "gui.singulo.shift_detail", "gui.singulo.status.running", "gui.singulo.status.idle", "tooltip.singulo.cable_rate",
         "tooltip.singulo.fluid_pipe.capacity", "tooltip.singulo.fluid_pipe.unlimited",
         "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen", "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
-        "gui.singulo.status.no_power", "gui.singulo.status.output_full", "gui.singulo.generator_slots.water", "gui.singulo.cache.sealed", "tooltip.singulo.stage", "tooltip.singulo.creative_only", "stage.singulo.1", "tooltip.singulo.worn_out", "tooltip.singulo.beyond_repair",
+        "gui.singulo.status.no_power", "gui.singulo.status.output_full", "gui.singulo.generator_slots.water", "gui.singulo.cache.sealed", "tooltip.singulo.stage", "tooltip.singulo.creative_only", "stage.singulo.1", "stage.singulo.2", "tooltip.singulo.worn_out", "tooltip.singulo.beyond_repair",
         "message.singulo.records_complete", "message.singulo.record_read",
     }
     write(filename, {key: value for key, value in read(filename).items()
                      if key in names or key.startswith(("gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",
-                                                "gui.singulo.sides.mode.", "message.singulo.fuel_cell.", "item.singulo.fluid_canister.", "tooltip.singulo.fluid_canister.", "direction.singulo.", "record.singulo."))})
+                                                "gui.singulo.sides.mode.", "message.singulo.fuel_cell.", "item.singulo.fluid_canister.", "tooltip.singulo.fluid_canister.", "direction.singulo.", "record.singulo.", "compass.singulo.meteor."))})
 
 # Fabric API supplies the common vanilla tags. Copy Singulo tags byte-for-byte
 # now that every alternative in the carbon tag exists on this build.
@@ -104,7 +106,7 @@ for group, name in (
     ("crafting", "basic_circuit"), ("crafting", "steel_blend"), ("crafting", "unfired_ceramic"),
     ("blasting", "steel_ingot"), ("blasting", "meteoric_iron_ingot"), ("smelting", "white_ceramic_composite"),
     ("crafting", "copper_wire"), ("crafting", "cover_frame"),
-    ("crafting", "limestone_powder"), ("crafting", "unfired_ceramic_from_flint"), ("crafting", "steel_plate_by_hand"),
+    ("crafting", "meteor_compass"), ("crafting", "limestone_powder"), ("crafting", "unfired_ceramic_from_flint"), ("crafting", "steel_plate_by_hand"),
     ("crafting", "fluid_pipe"), ("crafting", "fluid_pump"), ("crafting", "peltier_cooler"), ("peltier_cooler", "ice_from_peltier"),
     ("crafting", "archive_terminal"), ("archive_terminal", "restore_degraded_control_unit"),
     ("crafting", "blank_data_card"), ("archive_terminal", "data_card_observation_log"),
@@ -160,6 +162,8 @@ for name, existing in (
 for name in blocks:
     copy(data / "loot_table/blocks" / f"{name}.json")
 copy(data / "loot_table/ruins/observation_post.json")
+for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure"):
+    copy(data / folder / "meteor_crater.json")
 path = data / "thermal/default.json"
 thermal = read(path)
 thermal["hot"] = [entry for entry in thermal["hot"] if not entry["block"].startswith("singulo:") or entry["block"] == "singulo:kiln"]

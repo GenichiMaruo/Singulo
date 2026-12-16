@@ -96,6 +96,33 @@ public final class RuinBuildingGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void meteorCompassClearsMinedTargetAndCrafts(GameTestHelper h) {
+        var level = h.getLevel();
+        var relative = new net.minecraft.core.BlockPos(1, 1, 1);
+        var pos = h.absolutePos(relative);
+        h.setBlock(relative, MeteorMaterials.METEORITE_CORE);
+        var compass = new ItemStack(MeteorMaterials.METEOR_COMPASS);
+        var target = net.minecraft.core.GlobalPos.of(level.dimension(), pos);
+        compass.set(DataComponents.LODESTONE_TRACKER, new net.minecraft.world.item.component.LodestoneTracker(
+                java.util.Optional.of(target), false));
+        var holder = new net.minecraft.world.entity.item.ItemEntity(level, pos.getX(), pos.getY(), pos.getZ(), compass);
+        MeteorMaterials.METEOR_COMPASS.inventoryTick(compass, level, holder, 0, false);
+        h.assertTrue(target.equals(MeteorCompassItem.pointing(compass)), "The compass lost an intact target");
+        h.setBlock(relative, net.minecraft.world.level.block.Blocks.AIR);
+        h.assertTrue(MeteorCores.mined(level, pos), "Core removal did not record its position");
+        MeteorMaterials.METEOR_COMPASS.inventoryTick(compass, level, holder, 0, false);
+        h.assertTrue(MeteorCompassItem.pointing(compass) == null, "The compass retained a mined target");
+        var iron = new ItemStack(Items.IRON_INGOT);
+        var amethyst = new ItemStack(Items.AMETHYST_SHARD);
+        var grid = CraftingInput.of(3, 3, List.of(iron, amethyst, iron, amethyst,
+                new ItemStack(Items.COMPASS), amethyst, iron, amethyst, iron));
+        var recipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow();
+        h.assertTrue(recipe.value().assemble(grid, level.registryAccess()).is(MeteorMaterials.METEOR_COMPASS),
+                "The original meteor compass recipe did not produce the registered compass");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void observationCacheRefillsWithOriginalLoot(GameTestHelper h) {
         var relative = new net.minecraft.core.BlockPos(1, 1, 1);
         h.setBlock(relative, RuinCaches.CACHE);

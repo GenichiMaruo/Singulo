@@ -9,6 +9,7 @@ expected = {
     "archivedecodesmemoryandlearnsrecord",
     "observationcacherefillswithoriginalloot",
     "meteormaterialsfollownaturalgrowthandoreloot",
+    "meteorcompassclearsminedtargetandcrafts",
     "ruinrecipeskeepblueprintandoriginaloutput",
     "ruinpalettekeepsshapeslightingandgrading",
     "archivecraftsbutrequiresrestorableunit",

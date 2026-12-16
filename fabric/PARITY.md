@@ -147,6 +147,12 @@ Original meteoric iron chunks, raw iron and ingots, including tool
 requirements, the original Silk Touch and Fortune loot table, and the
 blast-furnace recipe. Meteorite crust only grows stardust crystals when
 marked natural: it can grow into air or a water source, retaining
-waterlogging. Placed crust never grows crystals. The crater itself, core
-tracking, compass and stage-two kiln recipe still require their upstream
-systems; no world generation or replacement source is enabled here.
+waterlogging. Placed crust never grows crystals.
+
+The meteor crater now generates with the original placement and dry-ground
+rules, highest permitted slope, crater shapes and core loot. Core removal
+is stored per dimension as in the original. The shaped meteor compass
+tracks an unmined core and clears its target after mining. Its original
+dial models and angle predicate are included; client visuals have not yet
+been checked. The stage-two kiln recipe remains unported. Natural
+generation of unrelated observation sites is still disabled.
