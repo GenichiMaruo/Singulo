@@ -169,6 +169,12 @@ def _portable_monitor():
 
 def textures(tb, save):
     save(_mount(4), tb / 'camera_mount.png')
+    # 首とレンズは監視カメラと共通。動体検知型は台座の上下と側面に琥珀色の帯を入れる。
+    plate, d = new(rgba(AMBER))
+    d.rectangle((4, 4, 11, 11), outline=STEEL_DARK)
+    d.rectangle((5, 6, 10, 9), fill=SHADE)
+    d.point([(5, 5), (10, 5), (5, 10), (10, 10)], fill=STEEL_HI)
+    save(plate, tb / 'motion_camera_mount.png')
     save(_mount(2), tb / 'panoramic_camera_mount.png')
     save(_security_front(), tb / 'security_camera.png')
     save(_security_side(), tb / 'security_camera_side.png')
@@ -241,7 +247,7 @@ def models(write_json, assets):
     block, item = (assets / 'models' / part for part in ('block', 'item'))
     controls = ('camera_controller', 'sky_panel_controller', 'camera_repeater', 'surveillance_server')
     monitors = ('camera_monitor', 'split_monitor')
-    for iid in ('security_camera', 'panoramic_camera', *monitors, *controls):
+    for iid in ('security_camera', 'motion_camera', 'panoramic_camera', *monitors, *controls):
         variants = {f'facing={f}': _rot(iid, y) for f, y in FACING_Y.items()}
         if iid not in controls:
             for face, angle in (('up', 270), ('down', 90)):
@@ -255,6 +261,10 @@ def models(write_json, assets):
     write_json(block / 'security_camera.json', _camera(mount, plate))
     write_json(block / 'security_camera_head.json', _camera(head, lens))
     write_json(item / 'security_camera.json', _camera(mount + head, plate | lens, item=True))
+    sensor = [_box([4, 4, 14], [12, 12, 16], _all('#plate')), mount[1]]
+    plate = {'plate': 'motion_camera_mount'}
+    write_json(block / 'motion_camera.json', _camera(sensor, plate))
+    write_json(item / 'motion_camera.json', _camera(sensor + head, plate | lens, item=True))
 
     dome = _dome()
     glass = {'plate': 'panoramic_camera_mount', 'lens': 'panoramic_camera', 'rim': 'panoramic_camera_side'}

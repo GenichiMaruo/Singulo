@@ -7,6 +7,11 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** 監視カメラの向きは本体に保存する。別の操作盤からも同じ向きで見える。 */
 public class CameraBlockEntity extends CameraSettingsBlockEntity {
+    public static CameraBlockEntity create(BlockPos pos, BlockState state) {
+        return state.getBlock() instanceof MotionCameraBlock
+                ? new MotionCameraBlockEntity(pos, state) : new CameraBlockEntity(pos, state);
+    }
+
     public CameraBlockEntity(BlockPos pos, BlockState state) {
         super(SinguloBlockEntities.SECURITY_CAMERA.get(), pos, state);
     }

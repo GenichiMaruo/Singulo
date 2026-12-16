@@ -344,8 +344,8 @@ public final class SinguloBlockEntities {
             REGISTER.register("artificial_sky_panel", () -> build(io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlockEntity::new,
                     SinguloBlocks.ARTIFICIAL_SKY_PANEL.get()));
     public static final Supplier<BlockEntityType<CameraBlockEntity>> SECURITY_CAMERA =
-            REGISTER.register("security_camera", () -> build(CameraBlockEntity::new,
-                    SinguloBlocks.SECURITY_CAMERA.get(), SinguloBlocks.PANORAMIC_CAMERA.get()));
+            REGISTER.register("security_camera", () -> build(CameraBlockEntity::create,
+                    SinguloBlocks.SECURITY_CAMERA.get(), SinguloBlocks.PANORAMIC_CAMERA.get(), SinguloBlocks.MOTION_CAMERA.get()));
     public static final Supplier<BlockEntityType<CoveredConduitBlockEntity>> SIGNAL_CABLE =
             REGISTER.register("signal_cable", () -> build(CoveredConduitBlockEntity::new,
                     SinguloBlocks.SKY_PANEL_CABLE.get(), SinguloBlocks.VIDEO_CABLE.get()));

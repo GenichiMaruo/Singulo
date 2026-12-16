@@ -758,6 +758,7 @@ public final class GeneratedContent {
             "surveillance_server",
             "split_monitor",
             "portable_monitor",
+            "motion_camera",
             "power_conduit",
             "lab_reactor_core",
             "lab_reactor_console",

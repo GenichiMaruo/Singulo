@@ -4502,7 +4502,7 @@ TAB_GROUPS = [
         'lab_door', 'facility_light', 'emergency_light', 'room_light',
         'lab_rayleigh_panel', 'rayleigh_panel', 'artificial_sky_panel', 'sky_panel_cable', 'soundproof_panel',
         'security_camera', 'camera_controller', 'camera_monitor', 'panoramic_camera', 'sky_panel_controller',
-        'camera_repeater', 'video_cable', 'surveillance_server', 'split_monitor', 'portable_monitor',
+        'camera_repeater', 'video_cable', 'surveillance_server', 'split_monitor', 'portable_monitor', 'motion_camera',
         'power_conduit', 'lab_reactor_core',
         'lab_reactor_console', 'server_rack', 'lab_terminal', 'android_capsule',
         'desk_monitor', 'status_lamp', 'holo_sign', 'paper_stack', 'trash_bin',

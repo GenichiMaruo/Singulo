@@ -21563,6 +21563,10 @@
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "製作：工作台（階段1）"
   },
+  "uses.singulo.security_camera": {
+    "source": "Used in: Panoramic Camera, Motion Detection Camera",
+    "translation": "用於：全景攝影機、移動偵測攝影機"
+  },
   "uses.singulo.camera_monitor": {
     "source": "Used in: Camera Controller, Split Monitor, Portable Monitor",
     "translation": "用於：攝影機控制器、分割畫面監視器、可攜式監視器"
@@ -21594,6 +21598,10 @@
   "item.singulo.portable_monitor": {
     "source": "Portable Monitor",
     "translation": "可攜式監視器"
+  },
+  "block.singulo.motion_camera": {
+    "source": "Motion Detection Camera",
+    "translation": "移動偵測攝影機"
   },
   "desc.singulo.camera_repeater": {
     "source": "Place between a camera and a receiver to extend wireless range. Also relays video between a Video Cable and a wireless link.",
@@ -21635,6 +21643,14 @@
     "source": "View nearby cameras on a handheld screen.",
     "translation": "手持檢視附近攝影機的畫面。"
   },
+  "desc.singulo.motion_camera": {
+    "source": "Emits a strength 15 redstone signal when a player or mob moves in view. Aim it from a Camera Controller.",
+    "translation": "視野內有玩家或生物移動時會發出強度為 15 的紅石訊號。可用攝影機控制器調整方向。"
+  },
+  "summary.singulo.motion_camera": {
+    "source": "Emits a redstone signal when it detects movement.",
+    "translation": "偵測到移動時發出紅石訊號。"
+  },
   "uses.singulo.video_cable": {
     "source": "Used in: Surveillance Server, Split Monitor",
     "translation": "用於：監控伺服器、分割畫面監視器"
@@ -21656,6 +21672,10 @@
     "translation": "製作：工作台（階段1）"
   },
   "howto.singulo.portable_monitor": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "製作：工作台（階段1）"
+  },
+  "howto.singulo.motion_camera": {
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "製作：工作台（階段1）"
   },

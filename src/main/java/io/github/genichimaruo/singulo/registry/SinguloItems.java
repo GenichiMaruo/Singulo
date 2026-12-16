@@ -763,6 +763,7 @@ public final class SinguloItems {
         block(SinguloBlocks.SURVEILLANCE_SERVER, 1);
         block(SinguloBlocks.SPLIT_MONITOR, 1);
         TAB_ORDER.add(PORTABLE_MONITOR);
+        block(SinguloBlocks.MOTION_CAMERA, 1);
         TAB_ORDER.add(SECURITY_DRONE_SPAWN_EGG);
         TAB_ORDER.add(BLADE_ANDROID_SPAWN_EGG);
         TAB_ORDER.add(WHIP_ANDROID_SPAWN_EGG);

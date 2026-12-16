@@ -10,6 +10,7 @@ import io.github.genichimaruo.singulo.camera.CameraBlock;
 import io.github.genichimaruo.singulo.camera.CameraControllerBlock;
 import io.github.genichimaruo.singulo.camera.CameraMonitorBlock;
 import io.github.genichimaruo.singulo.camera.CameraRepeaterBlock;
+import io.github.genichimaruo.singulo.camera.MotionCameraBlock;
 import io.github.genichimaruo.singulo.camera.SplitMonitorBlock;
 import io.github.genichimaruo.singulo.camera.SurveillanceServerBlock;
 import io.github.genichimaruo.singulo.camera.VideoCableBlock;
@@ -782,6 +783,8 @@ public final class SinguloBlocks {
             () -> new CameraControllerBlock(partProperties(), true));
     public static final DeferredBlock<CameraMonitorBlock> CAMERA_MONITOR = BLOCKS.register("camera_monitor",
             () -> new CameraMonitorBlock(partProperties()));
+    public static final DeferredBlock<MotionCameraBlock> MOTION_CAMERA = BLOCKS.register("motion_camera",
+            () -> new MotionCameraBlock(partProperties().noOcclusion()));
     public static final DeferredBlock<SplitMonitorBlock> SPLIT_MONITOR = BLOCKS.register("split_monitor",
             () -> new SplitMonitorBlock(partProperties()));
     public static final DeferredBlock<CameraRepeaterBlock> CAMERA_REPEATER = BLOCKS.register("camera_repeater",
