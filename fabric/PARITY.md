@@ -628,3 +628,24 @@ real shield-region checks, original feedback/sounds/recipes and normal
 registration are pending. Next bring the real Cooling Tower layout into
 transform-aware material planning, without enabling an incomplete
 construction worker or downstream station.
+
+### Read-only construction plans and material survey
+The original planner positions free-build recordings relative to the station,
+rotates/mirrors the states with their coordinates, keeps the original
+station/shaft orientation and offset limits, and surveys layers from the far
+edge back. Cooling Tower cards use the same actual block layout as the
+already-operating multiblock recognizer; fixed-shape Cooling Tower plans
+rotate but do not mirror. The survey separates required, installed and
+remaining counts before inventory reservation. It accounts for paired doors
+and beds, double slabs, wall-torch item forms, waterlogged materials and
+enclosed liquid pools; unsupported or exposed-liquid cells remain manual.
+Repair counts only eligible openings. Read-only preflight rejects protected
+or unloaded target and paired-half cells without altering the world.
+
+No new controller type, station, worker, recipe or normal activation. The
+next integration is a real authenticated station/job with the original
+ownership and construction modes, exact material/energy accounting, and
+permission rechecks at every actual block change. Forge-specific placement
+and fluid snapshots, external storage, clearance/protected machinery,
+scaffold exclusions, deployment and worker scheduling still need Fabric
+implementations; the preview query alone cannot authorize execution.

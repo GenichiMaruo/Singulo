@@ -47,6 +47,28 @@ public final class CoolingTower {
         return CASING;
     }
 
+    /** Use the same authentic tower cells as the operating multiblock recognizer. */
+    public static Map<BlockPos, net.minecraft.world.level.block.state.BlockState> blueprint(
+            BlockPos controller, Direction back, int height) {
+        if (!back.getAxis().isHorizontal() || height < MIN_HEIGHT || height > MAX_HEIGHT)
+            throw new IllegalArgumentException("Invalid cooling tower size or orientation");
+        var controllerBlock = BuiltInRegistries.BLOCK.get(SinguloFabric.id("cooling_tower_controller"));
+        if (!(controllerBlock instanceof ProcessingMachineBlock))
+            throw new IllegalStateException("The actual Cooling Tower controller is not registered");
+        var drawing = new LinkedHashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
+        for (int y = 0; y < height; y++) for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) {
+            var block = expected(x, y, z, height, controllerBlock);
+            if (block == null) continue;
+            var state = block.defaultBlockState();
+            if (block == controllerBlock) state = state.setValue(ProcessingMachineBlock.FACING, back.getOpposite());
+            drawing.put(position(controller, back, x, y, z), state);
+        }
+        return drawing;
+    }
+
+    /** Fabric's real generic machines, not arbitrary block entities under the namespace. */
+    public static boolean isPortedMachine(Block block) { return block instanceof ProcessingMachineBlock; }
+
     static int recognize(Level level, BlockPos controller, Block block) {
         for (int height = MAX_HEIGHT; height >= MIN_HEIGHT; height--) {
             for (Direction back : Direction.Plane.HORIZONTAL) {
