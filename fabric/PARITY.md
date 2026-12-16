@@ -1091,3 +1091,15 @@ lookup. The fixture exercises the real server Survival break handler and a
 wired relay/rotated sphere gate; a genuine natural room, restored world, boss
 victory repair/unseal, the other two room variants and modded grief hooks are
 not claimed. Sunken Reactor and dependent worldgen remain disabled.
+
+### Sunken Reactor dependency: frame-drag ring
+The original tangent force (0.13 maximum contribution along travel, capped
+increment, no vertical/lateral change or creative-flight force) and irreversible
+same-segment 48×8 brake are isolated with original stage-one IDs and graphics.
+The real site lookup uses only already loaded starts and exact authored pieces;
+the isolated fixture without natural Sunken uses the original local bounds.
+The last platform's wired relay is a separate authentic encounter step: operating
+a brake does not activate it or bypass defenders. Floor/brake states are vanilla
+persistent block state. As upstream, a one-shot brake only scans loaded chunks,
+so already stopped tiles survive reload but a floor absent at activation is
+not reconciled yet. No forced loads or normal world generation enabled.
