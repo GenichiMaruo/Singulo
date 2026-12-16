@@ -649,3 +649,23 @@ permission rechecks at every actual block change. Forge-specific placement
 and fluid snapshots, external storage, clearance/protected machinery,
 scaffold exclusions, deployment and worker scheduling still need Fabric
 implementations; the preview query alone cannot authorize execution.
+
+### Isolated construction station and parked jobs
+The original `construction_station` block and entity are registered only
+for the isolated server test. The placer owns the station; access rechecks
+the live actor, server, station and queried position. The authored card
+uses its own slot, while 18 slots accept unchanged material stacks. The
+transactional FE receiver keeps the original 1,000,000 buffer and 32,000
+insertion ceiling. Preview uses the real plan and stock without spending
+resources or placing blocks.
+
+The upstream owner, origin, inventory, FE, mode and job fields survive
+same-origin save/load. A loaded work job is intentionally **parked and
+locked** until the real crew scheduler exists; no automatic world change,
+reservation or worker adoption is executed. A relocated storage snapshot
+does not adopt the old job. The isolated fixture does not establish whole-
+world restart, salvage, region integration or real crew return handling.
+Remaining next step is original Android eligibility/scheduler plus safe
+cargo reservation and per-operation placement, then owner-visible station
+controls, menus, configuration, recipes and assets. Normal registration
+remains off.
