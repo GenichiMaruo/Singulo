@@ -91,7 +91,9 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen", "fluid_type.singulo.liquid_nitrogen", "gui.singulo.reactor.state.unformed", "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
         "gui.singulo.status.no_power", "gui.singulo.status.output_full", "gui.singulo.generator_slots.water", "gui.singulo.cache.sealed", "tooltip.singulo.stage", "tooltip.singulo.creative_only", "stage.singulo.1", "stage.singulo.2", "tooltip.singulo.worn_out", "tooltip.singulo.beyond_repair",
         "message.singulo.records_complete", "message.singulo.record_read", *ANDROID_PART_LABELS,
-        "entity.singulo.security_drone", "entity.singulo.horizon_bolt", "entity.singulo.android_laser", "subtitles.singulo.security_drone.sputter",
+        "entity.singulo.security_drone", "entity.singulo.horizon_bolt", "entity.singulo.android_laser",
+        "entity.singulo.blade_android", "gui.singulo.android.nickname.blade",
+        *(f"subtitles.singulo.android.{cue}" for cue in ("power_down", "charge_start", "charged", "blade_cast")), "subtitles.singulo.security_drone.sputter",
         "subtitles.singulo.horizon_warden.bolt_hit", "death.attack.singulo.tidal", "death.attack.singulo.tidal.player",
     }
     write(filename, {key: value for key, value in read(filename).items()
@@ -170,6 +172,8 @@ copy(data / "loot_table/sealed/tier_1.json")
 copy(assets / "textures/misc/white.png")
 for suffix in ("", "_glow_1", "_glow_2", "_glow_3"):
     copy(assets / f"textures/entity/security_drone{suffix}.png")
+for suffix in ("", "_glow"):
+    copy(assets / f"textures/entity/blade_android{suffix}.png")
 copy(data / "damage_type/tidal.json")
 copy(data / "loot_table/entities/facility_drone.json")
 copy(data / "recipe/crafting/android_repair_kit.json")
@@ -187,7 +191,8 @@ for name in ("bypasses_armor", "bypasses_shield"):
     write(path, {"replace": False, "values": [x for x in original["values"] if x == "singulo:tidal"]})
 sound_definitions = assets / "sounds.json"
 sounds = {key: value for key, value in read(sound_definitions).items()
-          if key.startswith("sealed_container.") or key in ("security_drone.sputter", "horizon_warden.bolt_hit")}
+          if key.startswith("sealed_container.") or key in ("security_drone.sputter", "horizon_warden.bolt_hit", "android.power_down",
+              "android.charge_start", "android.charged", "android.blade_cast")}
 write(sound_definitions, sounds)
 for value in sounds.values():
     for sound in value["sounds"]:

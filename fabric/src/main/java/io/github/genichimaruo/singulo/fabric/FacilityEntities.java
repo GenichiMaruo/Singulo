@@ -34,6 +34,11 @@ public final class FacilityEntities {
     public static final SoundEvent SPUTTER = sound("security_drone.sputter");
     public static final SoundEvent BOLT_HIT = sound("horizon_warden.bolt_hit");
 
+    public static final SoundEvent ANDROID_POWER_DOWN = sound("android.power_down");
+    public static final SoundEvent ANDROID_CHARGE_START = sound("android.charge_start");
+    public static final SoundEvent ANDROID_CHARGED = sound("android.charged");
+    public static final SoundEvent ANDROID_BLADE_CAST = sound("android.blade_cast");
+
     private FacilityEntities() {}
 
     static void register(List<Item> tab) {

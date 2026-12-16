@@ -60,7 +60,8 @@ with zipfile.ZipFile(path) as jar:
             "Changed original seal scan sound")
     sounds = json.loads(jar.read("assets/singulo/sounds.json"))
     original_sounds = json.loads((upstream / "assets/singulo/sounds.json").read_text(encoding="utf-8"))
-    for key in ("security_drone.sputter", "horizon_warden.bolt_hit"):
+    for key in ("security_drone.sputter", "horizon_warden.bolt_hit", "android.power_down",
+                "android.charge_start", "android.charged", "android.blade_cast"):
         require(sounds[key] == original_sounds[key], f"Changed original drone sound definition: {key}")
         for entry in sounds[key]["sounds"]:
             sound_path = "assets/singulo/sounds/" + entry["name"].split(":")[1] + ".ogg"
@@ -82,7 +83,7 @@ with zipfile.ZipFile(path) as jar:
     require("data/singulo/worldgen/structure/observation_post.json" not in names,
             "Incomplete observation-post structure leaked into the experiment")
     for clazz in ("android/AndroidLifecycle", "android/RuinAndroid", "android/RuinAndroidKind",
-                  "android/AndroidLaser", "client/AndroidLaserRenderer", "client/FxDraw",
+                  "android/AndroidLaser", "android/BladeAndroid", "client/AndroidLaserRenderer", "client/FxDraw",
                   "ruin/SecurityDrone", "ruin/HorizonBolt", "client/SecurityDroneRenderer", "client/HorizonBoltRenderer"):
         require(f"io/github/genichimaruo/singulo/{clazz}.class" in names, f"Missing drone class: {clazz}")
     meteor_compass = json.loads(jar.read("assets/singulo/models/item/meteor_compass.json"))
@@ -105,7 +106,8 @@ with zipfile.ZipFile(path) as jar:
         require(json.loads(jar.read(tag)) == {"replace": False,
             "values": [value for value in original["values"] if value in available]}, f"Invalid enchantment support: {tag}")
     pump_labels = {
-        "entity.singulo.android_laser",
+        "entity.singulo.android_laser", "entity.singulo.blade_android", "gui.singulo.android.nickname.blade",
+        *(f"subtitles.singulo.android.{cue}" for cue in ("power_down", "charge_start", "charged", "blade_cast")),
         *ANDROID_PART_LABELS,
         "item.singulo.security_drone_spawn_egg", "entity.singulo.security_drone", "block.singulo.ruin_guard_dock",
         *(f"item.singulo.{part}" for part in ("android_repair_kit", "drone_memory", "drone_memory_jet", "drone_memory_gravity")),

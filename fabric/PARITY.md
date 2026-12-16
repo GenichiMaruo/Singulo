@@ -344,3 +344,20 @@ server test checks exact timing, spatial/ally filtering and removal. It
 does not test live rendering, Blade navigation, its attack timing or
 player-owned behavior. Blade itself is still not registered; its real
 attacks, movement, charging and model remain the next prerequisites.
+
+
+### Blade server combat and dry-land charging
+
+The actual original Blade combat goal, including dash, sweep, spinning,
+pillar cast and regular swing, now runs on the shared synchronized
+state and charge layer. Core attributes, stored weapon level and original
+charge/attack sounds and base textures are staged. The test mod registers
+the actual Blade class under a test-only registry ID to exercise the
+real swing and charge lifecycle. That ID is absent from the distribution
+JAR and no Blade entity is enabled in production yet.
+
+The remaining production blockers are the original Blade model and
+animation renderer, pathing for Android-specific glass/terrain and water,
+real dock/owner charging, station callbacks, and owned guard policy.
+Tests cover the original paid basic swing and indoor charge recovery, not
+all moves, visual appearance, wet/solar/dock charging or a real game save.
