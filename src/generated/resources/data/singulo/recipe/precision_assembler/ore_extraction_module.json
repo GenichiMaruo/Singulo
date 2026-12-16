@@ -6,33 +6,23 @@
   "energy": 100,
   "ingredients": [
     {
-      "ingredient": {
-        "item": "singulo:neutrino_scanner"
-      },
+      "ingredient": "singulo:neutrino_scanner",
       "count": 1
     },
     {
-      "ingredient": {
-        "item": "singulo:android_mining_upgrade"
-      },
+      "ingredient": "singulo:android_mining_upgrade",
       "count": 1
     },
     {
-      "ingredient": {
-        "item": "singulo:entangled_element"
-      },
+      "ingredient": "singulo:entangled_element",
       "count": 2
     },
     {
-      "ingredient": {
-        "tag": "c:ender_pearls"
-      },
+      "ingredient": "#c:ender_pearls",
       "count": 2
     },
     {
-      "ingredient": {
-        "item": "singulo:phase_sync_plate"
-      },
+      "ingredient": "singulo:phase_sync_plate",
       "count": 2
     }
   ],
