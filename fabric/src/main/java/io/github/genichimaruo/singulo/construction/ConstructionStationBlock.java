@@ -60,6 +60,7 @@ public class ConstructionStationBlock extends BaseEntityBlock {
 
     static ConstructionStationBlock registerIsolated(ConstructionStationBlockEntity.Protection permission) {
         java.util.Objects.requireNonNull(permission);
+        var menu = ConstructionMenu.registerIsolated();
         var id = io.github.genichimaruo.singulo.fabric.SinguloFabric.id("construction_station");
         var block = new ConstructionStationBlock(Properties.of().mapColor(net.minecraft.world.level.material.MapColor.SNOW)
                 .strength(3.5F, 6.0F).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion());
@@ -68,9 +69,18 @@ public class ConstructionStationBlock extends BaseEntityBlock {
                 new net.minecraft.world.item.BlockItem(block, new net.minecraft.world.item.Item.Properties()));
         block.type = net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE, id,
                 net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.<ConstructionStationBlockEntity>create(
-                    (pos, state) -> new ConstructionStationBlockEntity(block.type, pos, state, permission), block).build());
+                    (pos, state) -> new ConstructionStationBlockEntity(block.type, pos, state, permission, menu), block).build());
         team.reborn.energy.api.EnergyStorage.SIDED.registerForBlockEntity((be, side) -> be.power(), block.type);
         return block;
+    }
+
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+            Player player, net.minecraft.world.phys.BlockHitResult hit) {
+        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+                && level.getBlockEntity(pos) instanceof ConstructionStationBlockEntity station && station.allowed(player))
+            serverPlayer.openMenu(station);
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

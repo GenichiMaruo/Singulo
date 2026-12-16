@@ -37,6 +37,91 @@ public final class ConstructionStationGameTests implements FabricGameTest, ModIn
         scaffoldBlock = ConstructionScaffoldBlock.registerIsolated(protection);
     }
 
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 420)
+    public void stationMenuAuthorizesPauseResumeCancelWithoutRefund(GameTestHelper h) {
+        var level = h.getLevel();
+        var relative = new BlockPos(7, 2, 6);
+        var pos = h.absolutePos(relative);
+        for (var p : BlockPos.betweenClosed(pos.offset(-6, -1, -5), pos.offset(3, -1, 4)))
+            level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+        h.setBlock(relative, stationBlock);
+        ConstructionStationBlockEntity start = h.getBlockEntity(relative);
+        var actor = h.makeMockServerPlayerInLevel();
+        actor.setPos(pos.getX() + 2.5, pos.getY(), pos.getZ() + 1.5);
+        stationBlock.setPlacedBy(level, pos, start.getBlockState(), actor, ItemStack.EMPTY);
+        var card = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("construction_blueprint")));
+        card.set(ConstructionComponents.KIND, "recorded");
+        card.set(ConstructionComponents.RECORD, new RecordedStructure(1, 1, 3, Direction.SOUTH,
+                Map.of(BlockPos.ZERO, Blocks.OAK_PLANKS.defaultBlockState(), BlockPos.ZERO.south(), Blocks.OAK_PLANKS.defaultBlockState(),
+                        BlockPos.ZERO.south(2), Blocks.OAK_PLANKS.defaultBlockState())));
+
+        var bladeType = BuiltInRegistries.ENTITY_TYPE.get(SinguloFabric.id("blade_android"));
+        var blade = (io.github.genichimaruo.singulo.android.RuinAndroid) bladeType.create(level);
+        var state = new net.minecraft.nbt.CompoundTag();
+        state.putBoolean("guard", true);
+        state.putUUID("owner", actor.getUUID());
+        state.putInt("charge", 1000);
+        blade.readAdditionalSaveData(state);
+        blade.setPos(pos.getX() - 4.5, pos.getY(), pos.getZ() - 0.5);
+        level.addFreshEntity(blade);
+        var guest = h.makeMockServerPlayerInLevel();
+        guest.setPos(pos.getX() + 3.5, pos.getY(), pos.getZ() + 1.5);
+        h.assertTrue(start.createMenu(62, guest.getInventory(), guest) == null, "Foreign client acquired the server menu");
+        var menu = start.createMenu(63, actor.getInventory(), actor);
+        h.assertTrue(menu != null && menu.slots.size() == 61 && menu.station().equals(pos) && !menu.getSlot(55).isActive(),
+                "Original slot layout, station opening data or reserved module index shifted");
+        actor.containerMenu = menu;
+        var pickup = net.minecraft.world.inventory.ClickType.PICKUP;
+        menu.setCarried(card);
+        menu.clicked(0, 0, pickup, actor);
+        menu.setCarried(new ItemStack(Items.OAK_PLANKS, 8));
+        menu.clicked(1, 0, pickup, actor);
+        h.assertTrue(menu.getCarried().isEmpty() && start.item(1).getCount() == 8 && !start.item(0).isEmpty(),
+                "Authorized stock transfer did not store the original counts/card");
+        h.assertTrue(!menu.clickMenuButton(guest, ConstructionMenu.START) && !menu.pick(guest, blade.getUUID())
+                && !menu.clickMenuButton(actor, 12), "Foreign input or an unavailable action was accepted");
+        h.assertTrue(menu.clickMenuButton(actor, ConstructionMenu.SELECT)
+                && !menu.pick(actor, java.util.UUID.randomUUID()) && menu.pick(actor, blade.getUUID()),
+                "Manual crew selection was not tied to the current session and real owned worker");
+        try (var tx = Transaction.openOuter()) { start.power().insert(800, tx); tx.commit(); }
+        h.assertTrue(menu.clickMenuButton(actor, ConstructionMenu.START) && menu.value(7) == 1,
+                "Owner START did not bind the real build executor");
+        menu.clicked(0, 0, pickup, actor);
+        h.assertTrue(menu.getCarried().isEmpty() && !start.item(0).isEmpty(), "Running card was extracted");
+        var resumed = start.createMenu(64, actor.getInventory(), actor);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(start.dryProgress() == 1, "First block did not complete via START"))
+                .thenExecute(() -> {
+                    h.assertTrue(menu.clickMenuButton(actor, ConstructionMenu.PAUSE) && !menu.clickMenuButton(actor, ConstructionMenu.RESUME),
+                            "PAUSE ignored in-flight return or allowed premature RESUME");
+                    h.assertTrue(start.power().getAmount() == 600 && start.locked(0), "Pause refunded placed FE or unlocked the active card");
+                    var saved = start.saveWithoutMetadata(level.registryAccess());
+                    start.loadWithComponents(saved, level.registryAccess());
+                    actor.containerMenu = resumed;
+                    h.assertTrue(!menu.clickMenuButton(actor, ConstructionMenu.CANCEL)
+                            && menu.quickMoveStack(actor, 1).isEmpty() && !menu.pick(actor, blade.getUUID()), "Stale menu retained authority");
+                }).thenWaitUntil(() -> h.assertTrue(!blade.hasConstructionCargo() && resumed.value(0) == 11,
+                        "Paused worker did not return unused stock"))
+                .thenIdle(8).thenExecute(() -> {
+                    h.assertTrue(start.dryProgress() == 1 && start.item(1).getCount() == 7 && start.power().getAmount() == 600,
+                            "Pause resumed on its own or returned spent materials/FE");
+                    h.assertTrue(resumed.clickMenuButton(actor, ConstructionMenu.RESUME), "Fresh owner session could not resume");
+                }).thenWaitUntil(() -> h.assertTrue(start.dryProgress() == 2, "Real worker did not resume to the next recorded block"))
+                .thenExecute(() -> {
+                    h.assertTrue(resumed.clickMenuButton(actor, ConstructionMenu.CANCEL), "Fresh owner session could not cancel");
+                    h.assertTrue(!resumed.clickMenuButton(actor, ConstructionMenu.RESUME), "Cancelled job resumed");
+                }).thenWaitUntil(() -> h.assertTrue(!blade.hasConstructionCargo() && !start.locked(0), "Cancel did not finish the physical return"))
+                .thenExecute(() -> {
+                    var plan = start.preview(actor, 0, ConstructionStationBlockEntity.Mode.BUILD).plan();
+                    long actual = plan.drawing().keySet().stream().filter(p -> level.getBlockState(p).is(Blocks.OAK_PLANKS)).count();
+                    h.assertTrue(actual == 2 && start.item(1).getCount() == 6 && start.power().getAmount() == 400 && !start.dryComplete(),
+                            "Cancel reverted completed blocks, refunded paid FE, lost cargo or continued work");
+                    resumed.clicked(0, 0, pickup, actor);
+                    h.assertTrue(resumed.getCarried().getItem() instanceof ConstructionBlueprintItem && start.item(0).isEmpty(),
+                            "Completed return did not unlock the original blueprint slot");
+                    blade.discard();
+                }).thenSucceed();
+    }
+
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 620)
     public void originalScaffoldCarriesRealWorkerAndRecoversOnlyItsAnchor(GameTestHelper h) {
         var level = h.getLevel();

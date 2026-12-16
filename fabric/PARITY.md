@@ -818,3 +818,23 @@ This supplies a usable temporary approach floor, not the complete original
 floor switching, lift, clearance or automatic scaffold route planner.
 Client scaffold visuals and the production registration/claims adapters
 remain gated.
+
+### Isolated construction station control
+The original `construction_station` server menu, stock/player slots and
+trailing module positions are bound to the real autonomous Build executor.
+The original Start/Pause/Resume/Cancel button IDs and bounded worker Pick
+payload use the current live owner, station and container session. Stale,
+foreign, distant or replaced-station sessions cannot mutate the station.
+Manual single-worker selection and bounded automatic selection use real
+owned Androids. Other original job/actions remain rejected, and module
+slots are reserved but inactive.
+
+Pause stops pending writes and recalls unused cargo; Resume waits for the
+return and continues from the actual placed plan. A paused job and its
+blueprint lock survive station serialization. Cancel also returns unused
+cargo and unlocks the card only after return, without removing earlier
+construction or refunding consumed blocks/FE.
+
+This is an isolated server gameplay path, not client screen/roster
+rendering or original multi-crew, module, salvage, repair, clearance or
+full controller parity. Production registration and claims remain gated.
