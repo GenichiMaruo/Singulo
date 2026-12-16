@@ -4,6 +4,7 @@ import json
 import sys
 import zipfile
 from pathlib import Path
+from android_part_data import ANDROID_ENCHANTMENT_TAGS, ANDROID_PART_LABELS, ANDROID_PARTS
 from ruin_building_data import RUIN_BLUEPRINTS, RUIN_BLOCKS, RUIN_RECIPES
 
 
@@ -33,7 +34,7 @@ with zipfile.ZipFile(path) as jar:
         for target in mod["entrypoints"][kind]:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
     recipes = {name for name in names if name.startswith("data/singulo/recipe/") and name.endswith(".json")}
-    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 94,
+    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 94 + len(ANDROID_PARTS),
             f"Missing ruin recipes or unexpected base recipe count: {len(recipes)}")
     require({f"data/singulo/recipe/{entry}.json" for entry in (
         "cryogenic_cooling_tower/liquid_nitrogen", "cryogenic_cooling_tower/superconducting_coil",
@@ -43,6 +44,8 @@ with zipfile.ZipFile(path) as jar:
         "crafting/catalytic_reactor", "catalytic_reactor/copper_ingot_refined", "catalytic_reactor/quartz_from_sand",
         "kiln/meteoric_iron_ingot_from_kiln", "kiln/bismuth_crystal_block", "crafting/glowing_bismuth_crystal",
     )} <= recipes, "Missing original reactor/kiln progression")
+    require({f"data/singulo/recipe/precision_assembler/{name}.json" for name in ANDROID_PARTS} <= recipes,
+            "Missing original Android or cargo-drone part recipes")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
     for name in sorted(recipes | {*(f"data/singulo/loot_table/blocks/{name}.json" for name in ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")), *(f"data/singulo/{folder}/meteor_crater.json" for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure")),"data/c/tags/item/plates/steel.json", "data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json", "data/singulo/loot_table/ruins/observation_post.json"}):
         original = upstream / name
@@ -90,7 +93,17 @@ with zipfile.ZipFile(path) as jar:
     for name in ("models/item/fluid_canister.json", "textures/item/fluid_canister.png", "textures/item/fluid_canister_fluid.png"):
         entry_name = f"assets/singulo/{name}"
         require(entry_name in names and jar.read(entry_name) == (upstream / entry_name).read_bytes(), f"Changed original canister asset: {entry_name}")
+    for name in ANDROID_PARTS:
+        model = f"assets/singulo/models/item/{name}.json"
+        require(jar.read(model) == (upstream / model).read_bytes(), f"Changed original Android part model: {model}")
+    for name in ANDROID_ENCHANTMENT_TAGS:
+        tag = f"data/minecraft/tags/item/enchantable/{name}.json"
+        original = json.loads((upstream.parent.parent / "main/resources" / tag).read_bytes())
+        available = {f"singulo:{part}" for part in ANDROID_PARTS}
+        require(json.loads(jar.read(tag)) == {"replace": False,
+            "values": [value for value in original["values"] if value in available]}, f"Invalid enchantment support: {tag}")
     pump_labels = {
+        *ANDROID_PART_LABELS,
         "item.singulo.security_drone_spawn_egg", "entity.singulo.security_drone", "block.singulo.ruin_guard_dock",
         *(f"item.singulo.{part}" for part in ("android_repair_kit", "drone_memory", "drone_memory_jet", "drone_memory_gravity")),
         "subtitles.singulo.security_drone.sputter", "subtitles.singulo.horizon_warden.bolt_hit",

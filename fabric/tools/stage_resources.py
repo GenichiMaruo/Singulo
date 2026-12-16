@@ -2,6 +2,7 @@
 import json
 import sys
 from pathlib import Path
+from android_part_data import ANDROID_ENCHANTMENT_TAGS, ANDROID_PART_LABELS, ANDROID_PARTS
 from ruin_building_data import RUIN_BLUEPRINTS, RUIN_BLOCKS, RUIN_RECIPES
 
 source = Path(sys.argv[1]).resolve()
@@ -9,7 +10,7 @@ target = Path(sys.argv[2]).resolve()
 items = ("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
          "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
          "ceramic_substrate", "unfired_teacup", "android_teacup", "carbon_dust", "zinc_dust",
-         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", "blank_data_card", "data_card_observation_log", "decoded_record", "raw_meteoric_iron", "meteoric_iron_ingot", "stardust", "meteor_compass", "magnetic_key", "overclock_chip", "superconducting_coil", "bismuth_ingot", "security_drone_spawn_egg", "android_repair_kit", "drone_memory", "drone_memory_jet", "drone_memory_gravity", *RUIN_BLUEPRINTS)
+         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", "blank_data_card", "data_card_observation_log", "decoded_record", "raw_meteoric_iron", "meteoric_iron_ingot", "stardust", "meteor_compass", "magnetic_key", "overclock_chip", "superconducting_coil", "bismuth_ingot", "security_drone_spawn_egg", "android_repair_kit", "drone_memory", "drone_memory_jet", "drone_memory_gravity", *ANDROID_PARTS, *RUIN_BLUEPRINTS)
 meteor_blocks = ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")
 block = "thermoelectric_generator"
 machines = (block, "smes_cell", "smes_module", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal", "precision_assembler", "catalytic_reactor")
@@ -89,7 +90,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         "tooltip.singulo.fluid_pipe.capacity", "tooltip.singulo.fluid_pipe.unlimited",
         "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen", "fluid_type.singulo.liquid_nitrogen", "gui.singulo.reactor.state.unformed", "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
         "gui.singulo.status.no_power", "gui.singulo.status.output_full", "gui.singulo.generator_slots.water", "gui.singulo.cache.sealed", "tooltip.singulo.stage", "tooltip.singulo.creative_only", "stage.singulo.1", "stage.singulo.2", "tooltip.singulo.worn_out", "tooltip.singulo.beyond_repair",
-        "message.singulo.records_complete", "message.singulo.record_read",
+        "message.singulo.records_complete", "message.singulo.record_read", *ANDROID_PART_LABELS,
         "entity.singulo.security_drone", "entity.singulo.horizon_bolt", "subtitles.singulo.security_drone.sputter",
         "subtitles.singulo.horizon_warden.bolt_hit", "death.attack.singulo.tidal", "death.attack.singulo.tidal.player",
     }
@@ -172,6 +173,13 @@ for suffix in ("", "_glow_1", "_glow_2", "_glow_3"):
 copy(data / "damage_type/tidal.json")
 copy(data / "loot_table/entities/facility_drone.json")
 copy(data / "recipe/crafting/android_repair_kit.json")
+for name in ANDROID_PARTS:
+    copy(data / "recipe/precision_assembler" / f"{name}.json")
+for name in ANDROID_ENCHANTMENT_TAGS:
+    path = Path("data/minecraft/tags/item/enchantable") / f"{name}.json"
+    original = json.loads((source.parent.parent / "main/resources" / path).read_bytes())
+    available = {f"singulo:{part}" for part in ANDROID_PARTS}
+    write(path, {"replace": False, "values": [value for value in original["values"] if value in available]})
 copy(assets / "textures/block/ruin_guard_dock.png.mcmeta")
 for name in ("bypasses_armor", "bypasses_shield"):
     path = Path("data/minecraft/tags/damage_type") / f"{name}.json"

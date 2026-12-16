@@ -273,3 +273,40 @@ The memories do not print transport drones yet; the repair kit matches
 the original resource and recipe, but its Android consumer is not ported.
 Likewise, the jammer item, raid roles, Android fabricator and natural
 observation-post generation are not enabled.
+
+
+### Android fabrication prerequisites
+
+The original Observation Post is a 19×19×19 template with no preset
+entities. Its original cache, tier-one guard dock and loot-bearing seal
+now have real Fabric implementations. The remaining unknown palette
+entry is the Android fabricator. It chooses one of the three original ruin
+Android types and prints actual guards; the guard AI, renderer, charging
+and all three loadouts must be available before enabling this template.
+The original graded jigsaw pool and 32/12 spacing with salt 19370501
+remain the target. No substitute block or altered layout is staged.
+
+The original precision boards for the basic Android/cargo-drone kits,
+production, battery, backpack, liquid tank, and first armor, combat and
+work modules are now craftable. These are real materials and original
+equipment classes with unchanged ingredients, power and tool enchantment
+categories. The Android fabricator, owned Android equipment consumers,
+and transport-drone printer are not exposed.
+
+### Backlog added by the immutable 0.29.0 release
+
+This branch's assets and behavior are still pinned to 0.28.0; the upstream
+1.21.1 release at `3a277e3062039946dc84ec927932cfc61c48004d` adds:
+
+- Android open-pit work, with saved plans, protected blocks, storage
+  backpressure, scaffold ownership, load tickets and server configuration.
+- Six-slot construction/pit modules with original migration and recipes:
+  wireless power and faster excavation, then the pit-only flight, ore,
+  discard-filter and mass-pellet modules.
+- Four construction/collector recipes move from the table to the
+  precision assembler. Stage these with the real blocks and prerequisites.
+- In-game black-hole charge and thrown bomb changes. Port the original
+  saved owner/timer/trigger and shield/protection rules before client
+  visuals or boss integration; test supported rendering paths.
+- Five-locale Android terminology and recipe viewer changes. New
+  0.29.0 game behavior is not implied by this checklist.
