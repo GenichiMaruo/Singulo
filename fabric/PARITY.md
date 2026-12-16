@@ -409,3 +409,14 @@ loot). Restore it in the Archive Terminal, obtain superconducting coil from
 the Cooling Tower chain, and reach the first Precision Assembler. Save and
 reopen normally once in this progression. Current fixture tests cover the
 component operations, not this natural acquisition/across-save route.
+
+### Saber server combat and crescent
+
+The original Saber state machine now includes its thrust, sweep, directional
+guard, riposte, energy costs, and crescent volley. The transient crescent uses
+the original registered ID, range, color, one-hit bookkeeping, wall collision
+and moon-shaped world-rendered effect. Only the effect is registered in the
+distribution, with the existing emissive fallback instead of the unported
+global depth pass. The actual Saber class is used in a dedicated server test,
+not registered as a production entity; its model, accessories, design memory
+and in-world render are still pending.

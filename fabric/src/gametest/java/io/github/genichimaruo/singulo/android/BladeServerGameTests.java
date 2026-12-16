@@ -16,6 +16,7 @@ import net.minecraft.world.phys.Vec3;
 
 public final class BladeServerGameTests implements FabricGameTest, ModInitializer {
     private static EntityType<BladeAndroid> fixture;
+    private static EntityType<SaberAndroid> saberFixture;
     private static net.minecraft.world.level.block.entity.BlockEntityType<FixtureFabricator> fabricatorType;
     private static AndroidFabricatorBlock fabricatorBlock;
 
@@ -36,6 +37,12 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
                         .sized(RuinAndroidKind.WIDTH, RuinAndroidKind.HEIGHT)
                         .eyeHeight(RuinAndroidKind.EYE_HEIGHT).clientTrackingRange(RuinAndroidKind.TRACKING_RANGE).build(null));
         FabricDefaultAttributeRegistry.register(fixture, RuinAndroid.createAttributes());
+        saberFixture = Registry.register(BuiltInRegistries.ENTITY_TYPE,
+                ResourceLocation.fromNamespaceAndPath("singulo-fabric-test", "actual_saber_fixture"),
+                EntityType.Builder.of(SaberAndroid::new, MobCategory.MONSTER)
+                        .sized(RuinAndroidKind.WIDTH, RuinAndroidKind.HEIGHT)
+                        .eyeHeight(RuinAndroidKind.EYE_HEIGHT).clientTrackingRange(RuinAndroidKind.TRACKING_RANGE).build(null));
+        FabricDefaultAttributeRegistry.register(saberFixture, RuinAndroid.createAttributes());
         var fabricatorId = ResourceLocation.fromNamespaceAndPath("singulo-fabric-test", "actual_fabricator_fixture");
         fabricatorBlock = Registry.register(BuiltInRegistries.BLOCK, fabricatorId,
                 new AndroidFabricatorBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
@@ -199,6 +206,36 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
         } finally {
             level.getServer().getPlayerList().remove(player);
         }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void saberGuardsAndCrescentHitsOnceBeforeWall(GameTestHelper h) {
+        var level = h.getLevel();
+        for (int x = 0; x <= 8; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+        var saber = saberFixture.create(level);
+        saber.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 2))));
+        h.assertTrue(level.addFreshEntity(saber), "Could not place actual test-only Saber");
+        Vec3 forward = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(4, 2, 2))).subtract(saber.position()).normalize();
+        var target = EntityType.PIG.create(level);
+        target.setNoAi(true);
+        target.setPos(saber.position().add(forward.scale(2)));
+        h.assertTrue(level.addFreshEntity(target), "Could not place shield and projectile fixture");
+        h.assertTrue(saber.hurt(level.damageSources().mobAttack(target), 12) && saber.state() == SaberAndroid.STATE_GUARD
+                        && saber.charge() == RuinAndroid.CHARGE_MAX - SaberAndroid.COST_GUARD && saber.getHealth() > 26,
+                "Original reactive shield did not pay and reduce the front hit");
+        h.setBlock(new BlockPos(6, 3, 2), Blocks.STONE);
+        float before = target.getHealth();
+        AndroidCrescent.shoot(level, saber, forward);
+        var waves = level.getEntitiesOfClass(AndroidCrescent.class, saber.getBoundingBox().inflate(2));
+        h.assertTrue(waves.size() == 1 && waves.getFirst().color() == SaberAndroid.ACCENT,
+                "The original crescent did not inherit its owner's color");
+        var wave = waves.getFirst();
+        for (int i = 0; i < 8 && !wave.isRemoved(); i++) level.tickNonPassenger(wave);
+        h.assertTrue(wave.isRemoved() && wave.distanceTo(saber) < 5 && target.getHealth() == before - AndroidCrescent.DAMAGE,
+                "Crescent did not strike exactly once then stop at the wall: " + target.getHealth() + ", " + wave.distanceTo(saber));
+        saber.discard();
+        target.discard();
         h.succeed();
     }
 
