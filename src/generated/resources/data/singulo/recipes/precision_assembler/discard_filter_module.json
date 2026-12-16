@@ -25,13 +25,13 @@
     },
     {
       "ingredient": {
-        "tag": "c:obsidians"
+        "tag": "forge:obsidian"
       },
       "count": 1
     },
     {
       "ingredient": {
-        "tag": "c:plates/steel"
+        "tag": "forge:plates/steel"
       },
       "count": 2
     }

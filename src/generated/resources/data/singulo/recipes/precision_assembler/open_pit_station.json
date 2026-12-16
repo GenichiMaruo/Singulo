@@ -31,13 +31,13 @@
     },
     {
       "ingredient": {
-        "tag": "c:plates/steel"
+        "tag": "forge:plates/steel"
       },
       "count": 4
     },
     {
       "ingredient": {
-        "tag": "c:glass_blocks/colorless"
+        "tag": "forge:glass/colorless"
       },
       "count": 1
     }

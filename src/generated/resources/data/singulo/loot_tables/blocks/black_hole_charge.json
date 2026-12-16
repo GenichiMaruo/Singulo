@@ -7,15 +7,7 @@
         {
           "type": "minecraft:item",
           "name": "singulo:black_hole_charge",
-          "functions": [
-            {
-              "function": "minecraft:copy_components",
-              "source": "block_entity",
-              "include": [
-                "minecraft:block_entity_data"
-              ]
-            }
-          ]
+          "functions": []
         }
       ],
       "conditions": [

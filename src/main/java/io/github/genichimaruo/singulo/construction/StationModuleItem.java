@@ -65,7 +65,7 @@ public class StationModuleItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
         String key = "tooltip.singulo." + kind.id;
         tooltip.add((switch (kind) {
             case MINING_SPEED -> Component.translatable(key, StationModules.speedBonus(), StationModules.SPEED_FE_PERCENT);

@@ -7,7 +7,7 @@
   "ingredients": [
     {
       "ingredient": {
-        "tag": "c:glass_blocks/colorless"
+        "tag": "forge:glass/colorless"
       },
       "count": 2
     },
@@ -19,7 +19,7 @@
     },
     {
       "ingredient": {
-        "tag": "c:dusts/redstone"
+        "tag": "forge:dusts/redstone"
       },
       "count": 2
     },
@@ -31,7 +31,7 @@
     },
     {
       "ingredient": {
-        "tag": "c:plates/steel"
+        "tag": "forge:plates/steel"
       },
       "count": 2
     },

@@ -55,12 +55,12 @@ public final class PitScaffold {
         public BlockPos landing(ServerLevel level) {
             int ground = lift.column.getY(), y = layer;
             if (layer < ground) {
-                for (y = ground; y > layer && OpenPitStationBlockEntity.passable(level, lift.side.atY(y - 1)); ) y--;
+                for (y = ground; y > layer && OpenPitStationBlockEntity.passable(level, new BlockPos(lift.side.getX(), y - 1, lift.side.getZ())); ) y--;
             } else {
-                while (y < layer + 4 && !(OpenPitStationBlockEntity.passable(level, lift.side.atY(y))
-                        && OpenPitStationBlockEntity.passable(level, lift.side.atY(y + 1)))) y++;
+                while (y < layer + 4 && !(OpenPitStationBlockEntity.passable(level, new BlockPos(lift.side.getX(), y, lift.side.getZ()))
+                        && OpenPitStationBlockEntity.passable(level, new BlockPos(lift.side.getX(), y + 1, lift.side.getZ())))) y++;
             }
-            return lift.side.atY(y);
+            return new BlockPos(lift.side.getX(), y, lift.side.getZ());
         }
 
         /** 作業階に立っているか。斜面に落ちたり、地上に残ったりしているアンドロイドは含まない。 */
@@ -252,7 +252,7 @@ public final class PitScaffold {
             var pos = BlockPos.of(cells.getLong(i));
             if (area.contains(pos.getX(), pos.getZ())) {
                 int y = ground;
-                while (y > layer + 1 && (open(server, pos.atY(y - 1)) || owns(pos.atY(y - 1)))) y--;
+                while (y > layer + 1 && (open(server, new BlockPos(pos.getX(), y - 1, pos.getZ())) || owns(new BlockPos(pos.getX(), y - 1, pos.getZ())))) y--;
                 if (y < bestDepth) {
                     best = i;
                     bestDepth = y;

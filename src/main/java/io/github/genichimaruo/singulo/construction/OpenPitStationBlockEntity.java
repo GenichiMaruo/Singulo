@@ -39,7 +39,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.MenuProvider;
-import net.minecraft.world.entity.decoration.BlockAttachedEntity;
+import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -932,7 +932,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
 
     private static boolean loose(ServerLevel server, BlockPos pos, BlockState state) {
         return server.getWorldBorder().isWithinBounds(pos) && state.getDestroySpeed(server, pos) >= 0 && !Blueprints.isPartBlock(state.getBlock())
-                && server.getEntitiesOfClass(BlockAttachedEntity.class, new AABB(pos).inflate(0.125)).isEmpty();
+                && server.getEntitiesOfClass(HangingEntity.class, new AABB(pos).inflate(0.125)).isEmpty();
     }
 
     /** 看板や旗は、中身を持たないので支えと一緒に回収できる。 */

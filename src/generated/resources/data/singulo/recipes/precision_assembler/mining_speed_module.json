@@ -25,13 +25,13 @@
     },
     {
       "ingredient": {
-        "tag": "c:plates/steel"
+        "tag": "forge:plates/steel"
       },
       "count": 2
     },
     {
       "ingredient": {
-        "tag": "c:dusts/redstone"
+        "tag": "forge:dusts/redstone"
       },
       "count": 2
     }

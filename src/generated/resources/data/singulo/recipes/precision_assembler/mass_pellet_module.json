@@ -37,7 +37,7 @@
     },
     {
       "ingredient": {
-        "tag": "c:plates/steel"
+        "tag": "forge:plates/steel"
       },
       "count": 2
     }
