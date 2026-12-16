@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.reactor;
 
+import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
@@ -113,7 +114,9 @@ public final class ChargeBlast {
                 BlockPos pos = BlockPos.of(blocks.getLong(done++));
                 if (!level.isLoaded(pos)) continue;
                 BlockState state = level.getBlockState(pos);
-                if (!EventHorizonTargets.edibleBlock(level, pos, state, true)) continue;
+                // A tower may have been activated since this block was added to the wave.
+                if (!EventHorizonTargets.edibleBlock(level, pos, state, true)
+                        || ShieldTowerBlockEntity.shielded(level, pos.getCenter(), 4)) continue;
                 int flags = edge(pos) ? Block.UPDATE_ALL : Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), flags | Block.UPDATE_SUPPRESS_DROPS);
                 taken.accept(pos, state);
