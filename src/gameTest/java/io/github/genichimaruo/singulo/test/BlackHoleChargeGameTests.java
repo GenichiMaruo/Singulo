@@ -1,6 +1,9 @@
 package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
+import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.reactor.BlackHoleChargeBlock;
 import io.github.genichimaruo.singulo.reactor.BlackHoleChargeBlockEntity;
 import io.github.genichimaruo.singulo.reactor.BlackHoleChargeMenu;
@@ -11,6 +14,7 @@ import io.github.genichimaruo.singulo.reactor.MicroBlackHole;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.ruin.BombDeflector;
+import io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.List;
 import java.util.UUID;
@@ -300,17 +304,27 @@ public final class BlackHoleChargeGameTests {
 
     /**
      * 開くと、範囲のものを無敵のものや死を防ぐものまで残さず消し、地形を飲み込む。閉じたあとの爆発は、飲み込む半径の外の地形まで崩す。
-     * 中身を持つ箱は残り、ブロックは落ちない。
+     * 収納と機械も中身ごと消える。岩盤と封じられた耐圧殻は残る。
      */
     @GameTest(template = "huge", batch = "black_hole_charge_erase", timeoutTicks = MicroBlackHole.LIFE + 80)
     public static void blackHoleChargeErasesEverything(GameTestHelper helper) {
         var level = helper.getLevel();
         clearBosses(helper);
         BlockPos wall = AT.north(2), outer = AT.east(5), chest = AT.south(3);
+        BlockPos outerChest = AT.north(5), machine = AT.south(5), obsidian = AT.west(5);
+        BlockPos bedrock = AT.west(2), hull = AT.east(2), beacon = AT.west(3);
         helper.setBlock(wall, Blocks.OBSIDIAN);
         helper.setBlock(outer, Blocks.STONE);
-        helper.setBlock(chest, Blocks.CHEST);
-        ((ChestBlockEntity) helper.getBlockEntity(chest)).setItem(0, new ItemStack(Items.DIAMOND, 3));
+        helper.setBlock(obsidian, Blocks.OBSIDIAN);
+        helper.setBlock(bedrock, Blocks.BEDROCK);
+        helper.setBlock(hull, SinguloBlocks.PRESSURE_HULL.get().defaultBlockState().setValue(PressureHullBlock.SEALED, true));
+        helper.setBlock(beacon, SinguloBlocks.LURE_BEACON.get().defaultBlockState().setValue(AbstractMachineBlock.LIT, true));
+        helper.setBlock(machine, SinguloBlocks.MACHINES.get(MachineType.PRECISION_ASSEMBLER).get());
+        ((MachineBlockEntity) helper.getBlockEntity(machine)).assemblyGrid().setStackInSlot(0, new ItemStack(Items.EMERALD));
+        for (BlockPos pos : List.of(chest, outerChest)) {
+            helper.setBlock(pos, Blocks.CHEST);
+            ((ChestBlockEntity) helper.getBlockEntity(pos)).setItem(0, new ItemStack(Items.EMERALD, 3));
+        }
         helper.setBlock(new BlockPos(2, 1, 7), Blocks.STONE);
 
         var immortal = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 2, 7));
@@ -332,16 +346,27 @@ public final class BlackHoleChargeGameTests {
         List<Entity> prey = List.of(immortal, totem, stand, item, frame);
 
         place(helper, AT, 0, 0).arm();
+        // 落ちた直後に吸い込まれたり、テストの範囲より下へ落ちたりしても見逃さない。
+        helper.onEachTick(() -> helper.assertTrue(helper.getEntities(EntityType.ITEM).stream().noneMatch(e -> e.getItem().is(Items.EMERALD)),
+                "チェストか精密組立台の中身が落ちた"));
         helper.runAtTickTime(5, () -> {
             helper.assertBlockPresent(Blocks.AIR, AT);
             helper.assertValueEqual(holes(helper, 1).size(), 1, "開いたブラックホールの数");
         });
+        helper.runAtTickTime(MicroBlackHole.LIFE - 10, () -> {
+            helper.assertBlockPresent(Blocks.AIR, chest);
+            helper.assertBlockPresent(Blocks.CHEST, outerChest);
+            helper.assertValueEqual(((ChestBlockEntity) helper.getBlockEntity(outerChest)).getItem(0).getCount(), 3, "外側の箱の中身");
+        });
         helper.runAtTickTime(MicroBlackHole.LIFE + 45, () -> {
             for (Entity e : prey) helper.assertTrue(e.isRemoved(), "消えずに残った: " + e);
-            helper.assertBlockPresent(Blocks.AIR, wall);
-            helper.assertBlockPresent(Blocks.AIR, outer);
-            helper.assertBlockPresent(Blocks.CHEST, chest);
-            helper.assertValueEqual(((ChestBlockEntity) helper.getBlockEntity(chest)).getItem(0).getCount(), 3, "残った箱の中身");
+            for (BlockPos pos : List.of(wall, outer, chest, outerChest, machine, obsidian)) {
+                helper.assertBlockPresent(Blocks.AIR, pos);
+                helper.assertTrue(level.getBlockEntity(helper.absolutePos(pos)) == null, "ブロックエンティティが残った: " + pos);
+            }
+            helper.assertBlockPresent(Blocks.BEDROCK, bedrock);
+            helper.assertTrue(PressureHullBlock.isSealed(helper.getBlockState(hull)), "封じられた耐圧殻が壊れた");
+            helper.assertBlockPresent(SinguloBlocks.LURE_BEACON.get(), beacon);
             helper.assertTrue(helper.getEntities(EntityType.ITEM).equals(List.of(reward)), "ボスの報酬を失ったか、余分なアイテムが落ちた");
             helper.assertTrue(holes(helper, 60).isEmpty(), "ブラックホールが閉じない");
             helper.succeed();
