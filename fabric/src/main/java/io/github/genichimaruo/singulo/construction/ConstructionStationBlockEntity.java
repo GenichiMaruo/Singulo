@@ -69,6 +69,110 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
         return true;
     }
 
+    @Nullable private UUID dryJob;
+    private int dryLayer;
+    private boolean dryCompleted;
+    private long nextDryScan;
+
+    boolean startDryJob(Player actor, RuinAndroid worker) {
+        if (!allowed(actor) || dryJob != null || dryCompleted || !hasAuthorizedWorker(worker)
+                || worker.hasConstructionCargo() || !reservations.isEmpty() || !dryOrders.isEmpty()
+                || selected.size() != 1 || mode != Mode.BUILD) return false;
+        var plan = currentPlan();
+        var server = (ServerLevel) level;
+        if (!plan.recorded() || !plan.loaded(server) || plan.hasManual()
+                || plan.drawing().values().stream().anyMatch(state -> !simpleDry(state))) return false;
+        dryJob = worker.getUUID();
+        nextDryScan = 0;
+        dryLayer = 0;
+        setChanged();
+        return true;
+    }
+
+    boolean dryComplete() { return dryCompleted; }
+    int dryLayer() { return dryLayer; }
+
+    private ConstructionPlan currentPlan() {
+        return new ConstructionPlan(worldPosition, getBlockState().getValue(ConstructionStationBlock.FACING).getOpposite(),
+                slots.getFirst(), offset);
+    }
+
+    private static boolean simpleDry(BlockState state) {
+        return state != null && state.getBlock().getClass() == Block.class && !state.isAir()
+                && !state.hasBlockEntity() && state.getFluidState().isEmpty();
+    }
+
+    // Original Builder's ground-adjacent stand order and score, restricted to supported dry full-block work.
+    private @Nullable BlockPos dryStand(ServerLevel server, Player actor, RuinAndroid worker,
+                                        ConstructionPlan plan, BlockPos target) {
+        var front = plan.back.getOpposite();
+        var right = plan.back.getClockWise();
+        var here = worker.blockPosition();
+        var options = java.util.List.of(here, target.relative(front), target.relative(right),
+                target.relative(right.getOpposite()), target.relative(plan.back));
+        BlockPos best = null;
+        int lowest = Integer.MAX_VALUE;
+        for (int i = 0; i < options.size(); i++) {
+            var stand = options.get(i);
+            int score = i == 0 ? -8 : here.distManhattan(stand) + (i == 1 ? 0 : 3);
+            if (score >= lowest || stand.getY() != target.getY() || stand.distManhattan(target) != 1
+                    || !server.isLoaded(stand.above()) || !server.isLoaded(stand.below())
+                    || !permitted(server, stand, actor) || !ConstructionPlan.entranceStand(server, stand)
+                    || !server.isEmptyBlock(stand.above())) continue;
+            if (!here.equals(stand)) {
+                var path = worker.getNavigation().createPath(stand, 0);
+                if (path == null || !path.canReach()) continue;
+            }
+            best = stand;
+            lowest = score;
+        }
+        return best;
+    }
+
+    // Called only after the exact selected worker reaches the existing authorized pickup/return stand.
+    private void advanceDryJob(ServerLevel server, RuinAndroid worker) {
+        UUID id = worker.getUUID();
+        if (!id.equals(dryJob) || returning.contains(id) || reservations.containsKey(id)
+                || dryOrders.containsKey(id) || !worker.readyForConstructionPlacement() || !worker.workEnabled()) return;
+        var actor = server.getPlayerByUUID(owner);
+        if (actor == null || !allowed(actor) || !actor.getAbilities().mayBuild) return;
+        if (server.getGameTime() < nextDryScan) return;
+        nextDryScan = server.getGameTime() + 5;
+        var plan = currentPlan();
+        if (!plan.loaded(server)) return;
+        // Re-derive the first incomplete layer from live states. Removed lower-layer work must not be ignored.
+        int layer = 0;
+        while (layer < plan.layers.size() && plan.parts(layer).stream().allMatch(pos -> plan.matches(server, pos))) layer++;
+        if (dryLayer != layer) { dryLayer = layer; setChanged(); }
+        if (layer == plan.layers.size()) {
+            dryJob = null;
+            dryCompleted = true;
+            cancelWorker(actor, id);
+            setChanged();
+            return;
+        }
+        var claim = withdrawn.get(id);
+        for (var target : plan.parts(layer)) {
+            if (placedDry.contains(target) || !permitted(server, target, actor) || !server.getBlockState(target).isAir()) continue;
+            var state = plan.part(target);
+            if (!simpleDry(state) || !state.isCollisionShapeFullBlock(server, target)) continue;
+            var stand = dryStand(server, actor, worker, plan, target);
+            if (stand == null) continue;
+            if (claim != null) {
+                if (claim.block() == state.getBlock() && orderDryPlacement(actor, worker, target, stand)) return;
+            } else {
+                for (int slot = 1; slot < SLOTS; slot++) {
+                    if (RecordedPlacement.block(slots.get(slot)) == state.getBlock() && reservePickup(actor, worker, slot, 64)) return;
+                }
+            }
+        }
+        // Different material needed on this layer: send the current load back before drawing another type.
+        if (claim != null && plan.parts(layer).stream().noneMatch(pos -> server.isEmptyBlock(pos) && plan.part(pos).is(claim.block()))) {
+            returning.add(id);
+            setChanged();
+        }
+    }
+
     int dryProgress() { return placedDry.size(); }
 
     @Nullable private BlockState dryState(ServerLevel server, Player actor, RuinAndroid worker, DryOrder order) {
@@ -202,6 +306,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
 
     boolean cancelWorker(Player actor, UUID workerId) {
         if (!allowed(actor) || parked != null || !selected.contains(workerId)) return false;
+        if (workerId.equals(dryJob)) dryJob = null;
         dryOrders.remove(workerId);
         if (withdrawn.containsKey(workerId)) {
             returning.add(workerId);
@@ -235,6 +340,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
                 && hasAuthorizedWorker(worker) && !worker.hasConstructionCargo() && !withdrawn.containsKey(worker.getUUID())) {
             reservations.remove(worker.getUUID());
             returning.remove(worker.getUUID());
+            if (worker.getUUID().equals(dryJob)) dryJob = null;
             selected.remove(worker.getUUID());
             setChanged();
         }
@@ -243,6 +349,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
     public void requestWorkerReturn(RuinAndroid worker) {
         if (hasAuthorizedWorker(worker) && withdrawn.containsKey(worker.getUUID()) && returning.add(worker.getUUID())) {
             dryOrders.remove(worker.getUUID());
+            if (worker.getUUID().equals(dryJob)) dryJob = null;
             setChanged();
         }
     }
@@ -287,11 +394,12 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
             if (returned) {
                 withdrawn.remove(id);
                 returning.remove(id);
-                worker.finishConstructionReturn(this);
+                if (!id.equals(dryJob)) worker.finishConstructionReturn(this);
                 setChanged();
             }
             return;
         }
+        if (!reservations.containsKey(id) && level instanceof ServerLevel server) advanceDryJob(server, worker);
         var claim = reservations.get(id);
         if (claim == null || !worker.workEnabled() || worker.hasConstructionCargo()) return;
         var source = slots.get(claim.slot());
@@ -348,6 +456,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
         if (hasAuthorizedWorker(worker)) {
             withdrawn.remove(worker.getUUID());
             dryOrders.remove(worker.getUUID());
+            if (worker.getUUID().equals(dryJob)) dryJob = null;
             returning.remove(worker.getUUID());
             reservations.remove(worker.getUUID());
             selected.remove(worker.getUUID());
@@ -394,7 +503,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
     }
 
     private void inventoryChanged(int slot) {
-        if (slot == 0) { placedDry.clear(); offset = 0; mode = Mode.BUILD; status = Status.IDLE; }
+        if (slot == 0) { placedDry.clear(); dryCompleted = false; dryLayer = 0; offset = 0; mode = Mode.BUILD; status = Status.IDLE; }
         setChanged();
     }
 
@@ -491,6 +600,9 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
                 orders.add(data);
             });
             tag.put("fabric_dry_orders", orders);
+            if (dryJob != null) tag.putUUID("fabric_dry_job", dryJob);
+            tag.putBoolean("fabric_dry_complete", dryCompleted);
+            tag.putInt("fabric_dry_layer", dryLayer);
             tag.putLongArray("fabric_dry_placed", placedDry.stream().mapToLong(BlockPos::asLong).sorted().toArray());
             tag.put("fabric_worker_reservations", saveClaims(reservations));
             tag.put("fabric_worker_withdrawals", saveClaims(withdrawn));
@@ -533,6 +645,10 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
         returning.clear();
         dryOrders.clear();
         placedDry.clear();
+        dryJob = null;
+        dryCompleted = false;
+        dryLayer = 0;
+        nextDryScan = 0;
         if (samePosition && tag.hasUUID("fabric_construction_station_id")) custodyId = tag.getUUID("fabric_construction_station_id");
         if (samePosition && parked == null && owner != null && authoredCard(slots.getFirst())) {
             for (Tag id : tag.getList("selected", Tag.TAG_INT_ARRAY)) {
@@ -541,6 +657,9 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
             }
         }
         if (samePosition && parked == null) {
+            if (tag.hasUUID("fabric_dry_job") && selected.contains(tag.getUUID("fabric_dry_job"))) dryJob = tag.getUUID("fabric_dry_job");
+            dryCompleted = tag.getBoolean("fabric_dry_complete");
+            dryLayer = Math.max(0, tag.getInt("fabric_dry_layer"));
             loadClaims(tag.getList("fabric_worker_withdrawals", Tag.TAG_COMPOUND), withdrawn);
             loadClaims(tag.getList("fabric_worker_reservations", Tag.TAG_COMPOUND), reservations);
             reservations.keySet().removeAll(withdrawn.keySet());

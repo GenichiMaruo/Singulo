@@ -733,3 +733,21 @@ adapter. Fabric's player-click or block-break callbacks are not a general
 permission API for an Android placing a block. No normal station
 registration, paired/fluid placement, clearance, scaffolds/lift, crash-atomic
 world/entity persistence or autonomous full-layout scheduler is claimed.
+
+### Isolated autonomous dry layout
+A single authenticated start can execute a small recorded dry full-block
+layout with one actual owned Android. The station finds the first
+incomplete plan layer, uses the original horizontal Builder stand order
+and distance scoring, and requires a reachable, loaded and permitted
+stand with headroom. It obtains plan-limited stock, schedules an order
+and waits for the real builder to arrive. The next layer is only eligible
+after the lower one matches. The job keeps its worker/layer across station
+serialization; it leaves mismatched occupied cells untouched. Work that
+cannot find a valid stand or resource waits rather than teleporting,
+replacing blocks or waiving the per-write checks.
+
+Verified in the isolated server suite with two material types, three
+recorded cells and two physical layers, without individual placement
+orders. Not the full original multi-worker return-connectivity planner:
+flight, scaffolds, clearance, paired/fluid paths, advanced stock, claim
+integration and normal gameplay registration remain gated.

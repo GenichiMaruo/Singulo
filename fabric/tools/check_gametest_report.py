@@ -8,6 +8,7 @@ expected = {
     "actualworkerpicksuponceandreturnspersistedconstructioncargo",
     "ownedandroidbindsrealstationandcancelswithoutchangingguard",
     "realworkerplacesauthorizeddrycellonce",
+    "actualworkercompletesautomaticrecordeddrylayers",
     "constructionstationpreservesownershipstockandparkedorigin",
     "constructionplanusesoriginalrotationtowermaterialsandpermission",
     "blueprinttablewritesauthentictowercardwithoutconsumingcontroller",

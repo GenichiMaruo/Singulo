@@ -28,6 +28,58 @@ public final class ConstructionStationGameTests implements FabricGameTest, ModIn
     }
 
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 240)
+    public void actualWorkerCompletesAutomaticRecordedDryLayers(GameTestHelper h) {
+        var level = h.getLevel();
+        var relative = new BlockPos(7, 2, 6);
+        var pos = h.absolutePos(relative);
+        for (var p : BlockPos.betweenClosed(pos.offset(-6, -1, -5), pos.offset(3, -1, 4)))
+            level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+        h.setBlock(relative, stationBlock);
+        ConstructionStationBlockEntity start = h.getBlockEntity(relative);
+        var actor = h.makeMockServerPlayerInLevel();
+        actor.setPos(pos.getX() + 2.5, pos.getY(), pos.getZ() + 1.5);
+        stationBlock.setPlacedBy(level, pos, start.getBlockState(), actor, ItemStack.EMPTY);
+        var card = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("construction_blueprint")));
+        card.set(ConstructionComponents.KIND, "recorded");
+        card.set(ConstructionComponents.RECORD, new RecordedStructure(1, 2, 2, Direction.SOUTH,
+                Map.of(BlockPos.ZERO, Blocks.OAK_PLANKS.defaultBlockState(), BlockPos.ZERO.south(), Blocks.OAK_PLANKS.defaultBlockState(),
+                        BlockPos.ZERO.above(), Blocks.STONE.defaultBlockState())));
+        h.assertTrue(start.insert(actor, 0, card) == 1 && start.insert(actor, 1, new ItemStack(Items.OAK_PLANKS, 8)) == 8,
+                "Actual permitted stock insertion failed");
+        var bladeType = BuiltInRegistries.ENTITY_TYPE.get(SinguloFabric.id("blade_android"));
+        var blade = (io.github.genichimaruo.singulo.android.RuinAndroid) bladeType.create(level);
+        var state = new net.minecraft.nbt.CompoundTag();
+        state.putBoolean("guard", true);
+        state.putUUID("owner", actor.getUUID());
+        state.putInt("charge", 1000);
+        blade.readAdditionalSaveData(state);
+        blade.setPos(pos.getX() - 4.5, pos.getY(), pos.getZ() - 0.5);
+        level.addFreshEntity(blade);
+        h.assertTrue(start.insert(actor, 2, new ItemStack(Items.STONE, 4)) == 4 && start.selectWorker(actor, blade),
+                "Mixed plan could not recruit an actual worker");
+        var plan = start.preview(actor, 0, ConstructionStationBlockEntity.Mode.BUILD).plan();
+        var upper = plan.parts(1).getFirst();
+        try (var tx = Transaction.openOuter()) { start.power().insert(1000, tx); tx.commit(); }
+        h.assertTrue(start.startDryJob(actor, blade), "Could not start one authenticated dry job");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(start.dryProgress() >= 1, "First dry block never placed"))
+                .thenExecute(() -> {
+                    h.assertTrue(level.isEmptyBlock(upper) && start.dryLayer() == 0, "Upper layer advanced before the lower layer");
+                    var saved = start.saveWithoutMetadata(level.registryAccess());
+                    start.loadWithComponents(saved, level.registryAccess());
+                }).thenWaitUntil(() -> h.assertTrue(start.dryComplete(), "Automatic build stuck at layer " + start.dryLayer()
+                        + " completed=" + start.dryProgress() + " worker=" + blade.position() + " cargo=" + blade.constructionCargo()
+                        + " stand=" + start.workerApproach(blade) + " upper=" + upper))
+                .thenExecute(() -> {
+                    h.assertTrue(plan.drawing().entrySet().stream().allMatch(e -> level.getBlockState(e.getKey()) == e.getValue())
+                            && start.dryProgress() == 3 && start.dryLayer() == 2 && start.item(1).getCount() == 6
+                            && start.item(2).getCount() == 3 && start.power().getAmount() == 400
+                            && !blade.hasConstructionCargo() && !start.locked(0),
+                            "Autonomous build finished without exact physical progress and material/FE conservation");
+                    blade.discard();
+                }).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 240)
     public void realWorkerPlacesAuthorizedDryCellOnce(GameTestHelper h) {
         var level = h.getLevel();
         var relative = new BlockPos(7, 2, 6);
