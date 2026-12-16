@@ -37,6 +37,7 @@ public final class SinguloFabricClient implements ClientModInitializer {
                 SinguloFabric.SUPERCONDUCTING_CABLE, SinguloFabric.TOPOLOGICAL_WIRE, SinguloFabric.HORIZON_BUS,
                 SinguloFabric.COVER_FRAME, SinguloFabric.KILN, SinguloFabric.COMPRESSOR, SinguloFabric.FLUID_PUMP);
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), RuinBuilding.translucentBlocks());
+        BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), io.github.genichimaruo.singulo.fabric.CoolingTower.GLASS, io.github.genichimaruo.singulo.fabric.CoolingTower.GRATE);
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), SinguloFabric.FLUID_PIPE,
                 SinguloFabric.VACUUM_JACKETED_PIPE, SinguloFabric.SUPERFLUID_CONDUIT, SinguloFabric.HORIZON_DUCT);
     }

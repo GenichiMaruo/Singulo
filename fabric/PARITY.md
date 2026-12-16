@@ -166,9 +166,7 @@ cell only when its result fits, after 160 ticks at 200 FE/t. Hopper insertion
 does not fill the board. The original key item and assembler block assets and
 translations are included.
 
-The board is now testable in a disposable creative world. The original survival
-recipe depends on a superconducting coil from the unported cooling tower, so
-the assembler is not yet craftable in survival. Sealed containers, catalyst
+The board is now testable in a disposable creative world. The original survival recipe is now enabled by the cooling tower below. Sealed containers, catalyst
 handling, assembly upgrades, automatic recipe transfer, and in-game appearance
 checks are still pending.
 
@@ -190,6 +188,26 @@ and item presentation are ported through Fabric's ordinary translucent/cutout
 draw layers; actual client visuals and shared cloud/depth work are pending.
 
 Naturally generated observation posts still need the original guard dock and
-android fabricator. The container's original recipe requires superconducting
-coils and is not enabled until the cold-chain port is available. Higher tiers
+android fabricator. The container's original board recipe is now enabled by the cooling tower below. Higher tiers
 remain unported.
+
+
+### Cooling tower, liquid nitrogen and coil progression
+
+The original controller, seven structural parts and stage-two coil have their
+original IDs, assets, loot, recipes and five languages. The controller checks
+the 5×5 structure in four rotations and heights 7–15, including the air
+cells, narrow waist and exhaust grate. The check refreshes every 20 ticks
+without loading chunks. An incomplete tower cannot process.
+
+The tower makes 100 mB of nitrogen at the original fixed FE-per-batch rate
+(25,004 FE at height 7 after tick rounding). Its extract-only tank can supply
+a canister or a compatible pipe. The original coil recipe pays 40 mB from
+that same tank, the original materials and one control-unit use for four
+coils. The original precision-assembler crafting recipe and tier-one sealed
+container board recipe are enabled.
+
+This slice uses the standard Fabric machine screen and controller ports.
+Separate multiblock side ports, Collapsar lining, helium, the cryogenic
+turbine, other tower recipes, formation and operation effects, final
+rendering and real-client validation are not included.

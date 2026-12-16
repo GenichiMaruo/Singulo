@@ -62,7 +62,7 @@ final class ProcessingMachineBlock extends BaseEntityBlock {
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new ProcessingMachine(pos, state); }
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : createTickerHelper(type, SinguloFabric.MACHINE_ENTITY, ProcessingMachine::tick);
+        return level.isClientSide ? null : createTickerHelper(type, station.coolingTower() ? SinguloFabric.COOLING_TOWER_ENTITY : SinguloFabric.MACHINE_ENTITY, ProcessingMachine::tick);
     }
 
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,

@@ -69,6 +69,7 @@ public final class SinguloFabric implements ModInitializer {
 
     static final net.minecraft.world.level.material.Fluid HYDROGEN = Registry.register(BuiltInRegistries.FLUID, id("hydrogen"), new ContainedGas());
     static final net.minecraft.world.level.material.Fluid OXYGEN = Registry.register(BuiltInRegistries.FLUID, id("oxygen"), new ContainedGas());
+    static final net.minecraft.world.level.material.Fluid NITROGEN = Registry.register(BuiltInRegistries.FLUID, id("liquid_nitrogen"), new ContainedGas());
     static final net.minecraft.core.component.DataComponentType<FluidCanister.Contents> CANISTER_FLUID = Registry.register(
             BuiltInRegistries.DATA_COMPONENT_TYPE, id("canister_fluid"),
             net.minecraft.core.component.DataComponentType.<FluidCanister.Contents>builder()
@@ -104,6 +105,10 @@ public final class SinguloFabric implements ModInitializer {
                     .requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK)));
     public static final Block COMPRESSOR = registerProcessingMachine(ProcessingStation.COMPRESSOR);
     public static final Block PELTIER_COOLER = registerProcessingMachine(ProcessingStation.PELTIER_COOLER);
+    public static final Block COOLING_TOWER_CONTROLLER = registerProcessingMachine(ProcessingStation.COOLING_TOWER);
+    public static final BlockEntityType<ProcessingMachine> COOLING_TOWER_ENTITY = Registry.register(
+            BuiltInRegistries.BLOCK_ENTITY_TYPE, id("cooling_tower_controller"),
+            FabricBlockEntityTypeBuilder.create(ProcessingMachine::new, COOLING_TOWER_CONTROLLER).build());
     public static final BlockEntityType<ProcessingMachine> MACHINE_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE, id("machine"),
             FabricBlockEntityTypeBuilder.create(ProcessingMachine::new, KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL, PRECISION_ASSEMBLER).build());
@@ -151,7 +156,7 @@ public final class SinguloFabric implements ModInitializer {
     }
 
     private static Block registerProcessingMachine(ProcessingStation station) {
-        return Registry.register(BuiltInRegistries.BLOCK, id(station.getSerializedName()),
+        return Registry.register(BuiltInRegistries.BLOCK, id(station.coolingTower() ? "cooling_tower_controller" : station.getSerializedName()),
                 new ProcessingMachineBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
                         .strength(3.5F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.METAL)
                         .lightLevel(state -> state.getValue(ProcessingMachineBlock.LIT) ? 7 : 0), station));
@@ -193,9 +198,11 @@ public final class SinguloFabric implements ModInitializer {
         items.add(CONTROL_UNIT);
         items.add(OVERCLOCK_CHIP);
         items.add(DEGRADED_CONTROL_UNIT);
+        CoolingTower.PARTS.forEach((name, block) -> items.add(Registry.register(BuiltInRegistries.ITEM, id(name),
+                new BlockItem(block, new Item.Properties()))));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_cell"), new BlockItem(SMES_CELL, new Item.Properties())));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_module"), new BlockItem(SMES_MODULE, new Item.Properties())));
-        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL, PRECISION_ASSEMBLER, FUEL_CELL, COMPRESSED_BLOCK_1, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
+        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL, PRECISION_ASSEMBLER, COOLING_TOWER_CONTROLLER, FUEL_CELL, COMPRESSED_BLOCK_1, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
                 FLUID_PIPE, VACUUM_JACKETED_PIPE, SUPERFLUID_CONDUIT, HORIZON_DUCT, FLUID_PUMP)) {
             var key = BuiltInRegistries.BLOCK.getKey(block);
             items.add(Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties())));
@@ -203,7 +210,7 @@ public final class SinguloFabric implements ModInitializer {
         for (String item : List.of("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
                 "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
                 "ceramic_substrate", "unfired_teacup", "android_teacup",
-                "carbon_dust", "zinc_dust", "zinc_ingot", "unfired_phosphor", "mass_pellet", "magnetic_key")) {
+                "carbon_dust", "zinc_dust", "zinc_ingot", "unfired_phosphor", "mass_pellet", "magnetic_key", "superconducting_coil")) {
             items.add(Registry.register(BuiltInRegistries.ITEM, id(item), new Item(new Item.Properties())));
         }
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id("singulo"), FabricItemGroup.builder()
@@ -228,6 +235,10 @@ public final class SinguloFabric implements ModInitializer {
         ItemStorage.SIDED.registerForBlockEntity((machine, side) -> side == null || machine.inventory().getContainerSize() == 0 ? null : InventoryStorage.of(machine.inventory(), side),
                 MACHINE_ENTITY);
         FluidStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : machine.fluidPort(), MACHINE_ENTITY);
+        EnergyStorage.SIDED.registerForBlockEntity((machine, side) -> machine.energy(), COOLING_TOWER_ENTITY);
+        ItemStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : InventoryStorage.of(machine.inventory(), side),
+                COOLING_TOWER_ENTITY);
+        FluidStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : machine.fluidPort(), COOLING_TOWER_ENTITY);
         FluidStorage.SIDED.registerForBlockEntity(FluidPipe::inlet, FLUID_PIPE_ENTITY);
         FluidStorage.SIDED.registerForBlockEntity(FluidPump::outlet, FLUID_PUMP_ENTITY);
         EnergyStorage.SIDED.registerForBlockEntity((pump, side) -> pump.energy(), FLUID_PUMP_ENTITY);

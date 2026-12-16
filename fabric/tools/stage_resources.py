@@ -9,13 +9,14 @@ target = Path(sys.argv[2]).resolve()
 items = ("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
          "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
          "ceramic_substrate", "unfired_teacup", "android_teacup", "carbon_dust", "zinc_dust",
-         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", "blank_data_card", "data_card_observation_log", "decoded_record", "raw_meteoric_iron", "meteoric_iron_ingot", "stardust", "meteor_compass", "magnetic_key", "overclock_chip", *RUIN_BLUEPRINTS)
+         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", "blank_data_card", "data_card_observation_log", "decoded_record", "raw_meteoric_iron", "meteoric_iron_ingot", "stardust", "meteor_compass", "magnetic_key", "overclock_chip", "superconducting_coil", *RUIN_BLUEPRINTS)
 meteor_blocks = ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")
 block = "thermoelectric_generator"
 machines = (block, "smes_cell", "smes_module", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal", "precision_assembler")
 cables = ("copper_wire", "superconducting_cable", "topological_wire", "horizon_bus")
 pipes = ("fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct")
-blocks = (*machines, *cables, *pipes, "cover_frame", "fluid_pump", "compressed_block_1", "ruin_cache", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS)
+tower_parts = tuple("cooling_tower_" + name for name in ("base", "casing", "glass", "heat_exchange_core", "coolant_band", "rim", "grate"))
+blocks = (*machines, "cooling_tower_controller", *tower_parts, *cables, *pipes, "cover_frame", "fluid_pump", "compressed_block_1", "ruin_cache", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS)
 assets = Path("assets/singulo")
 data = Path("data/singulo")
 
@@ -86,7 +87,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     names = {f"item.singulo.{item}" for item in items} | {f"block.singulo.{name}" for name in blocks} | { "itemGroup.singulo", "item.singulo.blueprint.hint", "gui.singulo.energy", "gui.singulo.energy_rate",
         "tooltip.singulo.overclock_rates", "tooltip.singulo.uses", "tooltip.singulo.repairs", "gui.singulo.shift_detail", "gui.singulo.status.running", "gui.singulo.status.idle", "tooltip.singulo.cable_rate",
         "tooltip.singulo.fluid_pipe.capacity", "tooltip.singulo.fluid_pipe.unlimited",
-        "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen", "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
+        "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen", "fluid_type.singulo.liquid_nitrogen", "gui.singulo.reactor.state.unformed", "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
         "gui.singulo.status.no_power", "gui.singulo.status.output_full", "gui.singulo.generator_slots.water", "gui.singulo.cache.sealed", "tooltip.singulo.stage", "tooltip.singulo.creative_only", "stage.singulo.1", "stage.singulo.2", "tooltip.singulo.worn_out", "tooltip.singulo.beyond_repair",
         "message.singulo.records_complete", "message.singulo.record_read",
     }
@@ -149,7 +150,7 @@ copy(Path("data/c/tags/item/plates/steel.json"))
 # Keep the original harvest and shape tag membership for the ported ruin blocks.
 ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *meteor_blocks)}
 for name, existing in (
-    ("mineable/pickaxe", [*machines, "fluid_pump", "compressed_block_1", "sealed_container_1"]),
+    ("mineable/pickaxe", [*machines, "cooling_tower_controller", *tower_parts, "fluid_pump", "compressed_block_1", "sealed_container_1"]),
     ("needs_iron_tool", ["compressed_block_1"]),
     ("slabs", []), ("stairs", []), ("walls", []),
 ):
@@ -172,7 +173,13 @@ scan_sound = assets / "sounds/sealed/scan.ogg"
 scan_target = target / scan_sound
 scan_target.parent.mkdir(parents=True, exist_ok=True)
 scan_target.write_bytes((source.parent.parent / "main/resources" / scan_sound).read_bytes())
-copy(data / "recipe/precision_assembler/magnetic_key.json")
+for name in (*tower_parts, "cooling_tower_controller", "cooling_tower_coolant_band_from_packed_ice",
+             "cooling_tower_heat_exchange_core_from_packed_ice", "precision_assembler"):
+    copy(data / "recipe/crafting" / f"{name}.json")
+for name in ("liquid_nitrogen", "superconducting_coil"):
+    copy(data / "recipe/cryogenic_cooling_tower" / f"{name}.json")
+for name in ("magnetic_key", "sealed_container_1"):
+    copy(data / "recipe/precision_assembler" / f"{name}.json")
 for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure"):
     copy(data / folder / "meteor_crater.json")
 path = data / "thermal/default.json"

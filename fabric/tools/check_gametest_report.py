@@ -78,6 +78,7 @@ expected = {
     "pullrejectssupplierthatpayslessthanquote",
     "smestickspowerthroughcablesandpump",
     "smescablepumpfeedscoolerandpersistsafterrestart",
+    "towerturnspowerandnitrogenintocoils",
 }
 passed = {
     case.attrib.get("name", "").lower().split(".")[-1]

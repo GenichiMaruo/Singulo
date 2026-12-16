@@ -1,0 +1,109 @@
+package io.github.genichimaruo.singulo.fabric;
+
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import team.reborn.energy.api.EnergyStorage;
+
+public final class CoolingTowerGameTests implements FabricGameTest {
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 700)
+    public void towerTurnsPowerAndNitrogenIntoCoils(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new BlockPos(5, 2, 5));
+        var controller = SinguloFabric.COOLING_TOWER_CONTROLLER;
+        var back = Direction.EAST;
+        level.setBlockAndUpdate(pos, controller.defaultBlockState().setValue(ProcessingMachineBlock.FACING, back.getOpposite()));
+        var machine = (ProcessingMachine) level.getBlockEntity(pos);
+        var energy = EnergyStorage.SIDED.find(level, pos, Direction.DOWN);
+        var nitrogenPort = FluidStorage.SIDED.find(level, pos, Direction.DOWN);
+        h.assertTrue(energy != null && nitrogenPort != null && !nitrogenPort.supportsInsertion(), "Missing or unrestricted tower ports");
+
+        h.runAfterDelay(2, () -> {
+            h.assertTrue(machine.towerHeight() == 0 && machine.state() == ProcessingMachine.UNFORMED, "Controller ran without a tower");
+            for (int y = 0; y < 7; y++) for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) {
+                Block required = CoolingTower.expected(x, y, z, 7, controller);
+                if (required != null && required != controller)
+                    level.setBlockAndUpdate(CoolingTower.position(pos, back, x, y, z), required.defaultBlockState());
+            }
+            var roof = CoolingTower.position(pos, back, 2, 6, 2);
+            level.setBlockAndUpdate(roof, Blocks.AIR.defaultBlockState());
+            h.runAfterDelay(22, () -> {
+                h.assertTrue(CoolingTower.recognize(level, pos, controller) == 0, "Missing exhaust grate accepted");
+                level.setBlockAndUpdate(roof, CoolingTower.GRATE.defaultBlockState());
+                h.runAfterDelay(22, () -> {
+                    h.assertTrue(machine.towerHeight() == 7, "Rotated seven-level original tower did not form");
+                    // 20 / 1.4 rounds to 14 ticks at 1786 FE/t, power supplied through Fabric's actual port.
+                    processPaidTicks(h, pos, machine, energy, 14, 1786, () -> {
+                        h.assertTrue(amount(nitrogenPort) == mb(100) && energy.getAmount() == 0, "Nitrogen=" + amount(nitrogenPort) + " FE=" + energy.getAmount() + " status=" + machine.state() + " height=" + machine.towerHeight() + " progress=" + machine.progress());
+                        var bag = machine.inventory();
+                        bag.setItem(0, new ItemStack(Items.COPPER_INGOT, 8));
+                        bag.setItem(1, new ItemStack(Items.REDSTONE, 4));
+                        bag.setItem(2, item("steel_plate", 2));
+                        bag.setItem(3, item("ceramic_substrate", 2));
+                        var unit = new ItemStack(SinguloFabric.CONTROL_UNIT);
+                        unit.set(SinguloFabric.USES, new io.github.genichimaruo.singulo.item.UsesData(15, 16, 0));
+                        bag.setItem(4, unit);
+                        // 600 / 1.4 rounds to 429 ticks; nitrogen is paid from this tower's own product tank.
+                        h.runAfterDelay(2, () -> processPaidTicks(h, pos, machine, energy, 429, 300, () -> {
+                            var consumed = bag.getItem(4).get(SinguloFabric.USES);
+                            h.assertTrue(bag.getItem(machine.outputSlot()).is(item("superconducting_coil", 1).getItem())
+                                    && bag.getItem(machine.outputSlot()).getCount() == 4 && amount(nitrogenPort) == mb(60)
+                                    && bag.getItem(0).isEmpty() && bag.getItem(1).isEmpty() && bag.getItem(2).isEmpty() && bag.getItem(3).isEmpty()
+                                    && bag.getItem(4).is(SinguloFabric.DEGRADED_CONTROL_UNIT) && consumed != null && consumed.repairs() == 1
+                                    && energy.getAmount() == 0, "Coil recipe changed the item, fluid, use-count or energy cost");
+                            level.setBlockAndUpdate(roof, Blocks.AIR.defaultBlockState());
+                            h.runAfterDelay(22, () -> {
+                                h.assertTrue(machine.towerHeight() == 0 && machine.state() == ProcessingMachine.UNFORMED
+                                        && amount(nitrogenPort) == mb(60), "A broken tower kept running or lost nitrogen");
+                                h.succeed();
+                            });
+                        }));
+                    });
+                });
+            });
+        });
+    }
+
+    private static long amount(net.fabricmc.fabric.api.transfer.v1.storage.Storage<FluidVariant> storage) {
+        var nitrogen = FluidVariant.of(SinguloFabric.NITROGEN);
+        try (var tx = Transaction.openOuter()) {
+            return storage.extract(nitrogen, Long.MAX_VALUE, tx); // deliberately roll back the read
+        }
+    }
+
+    private static long mb(int amount) { return amount * (FluidConstants.BUCKET / 1000); }
+    private static ItemStack item(String id, int count) { return new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id(id)), count); }
+
+    // Remote GameTest chunks can tick block entities intermittently. Pay a bounded batch via
+    // the real energy port and drive the same production ticker; the empty buffer prevents extra native progress.
+    private static void processPaidTicks(GameTestHelper h, BlockPos pos, ProcessingMachine machine,
+                                         EnergyStorage storage, int remaining, int fe, Runnable done) {
+        int batch = Math.min(remaining, ProcessingMachine.RECEIVE_RATE / fe);
+        supply(h, machine, storage, (long) batch * fe);
+        for (int tick = 0; tick < batch; tick++)
+            ProcessingMachine.tick(h.getLevel(), pos, h.getLevel().getBlockState(pos), machine);
+        h.assertTrue(storage.getAmount() == 0, "The machine did not pay its advertised FE/t");
+        if (remaining == batch) done.run();
+        else h.runAfterDelay(2, () -> processPaidTicks(h, pos, machine, storage, remaining - batch, fe, done));
+    }
+
+    private static void supply(GameTestHelper h, ProcessingMachine machine, EnergyStorage storage, long amount) {
+        try (var tx = Transaction.openOuter()) {
+            long accepted = storage.insert(amount, tx);
+            h.assertTrue(accepted == amount, "Power accepted=" + accepted + " requested=" + amount + " buffer=" + storage.getAmount()
+                    + " state=" + machine.state() + " progress=" + machine.progress() + " levelTick=" + h.getLevel().getGameTime());
+            tx.commit();
+        }
+    }
+}

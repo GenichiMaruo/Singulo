@@ -56,6 +56,16 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                     ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported stage-one archive recipe");
 
         }
+        if (recipe.station.equals("cryogenic_cooling_tower")) {
+            boolean nitrogen = recipe.ingredients.isEmpty() && recipe.fluidIngredients.isEmpty() && recipe.result.isEmpty()
+                    && recipe.fluidResults.size() == 1 && recipe.fluidResults.getFirst().id().equals("singulo:liquid_nitrogen");
+            boolean processing = recipe.onlyFluid("singulo:liquid_nitrogen") && !recipe.ingredients.isEmpty()
+                    && recipe.fluidResults.isEmpty() && !recipe.result.isEmpty()
+                    && recipe.ingredients.stream().filter(part -> part.uses() > 0).allMatch(part ->
+                            part.ingredient().test(new ItemStack(SinguloFabric.CONTROL_UNIT)));
+            return recipe.stage == 2 && recipe.mass.isEmpty() && recipe.restore.isEmpty() && (nitrogen || processing)
+                    ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported cooling tower recipe");
+        }
         if (recipe.ingredients.stream().anyMatch(part -> part.uses() > 0))
             return DataResult.error(() -> "Used ingredients are only implemented on the Fabric archive terminal");
         if (recipe.restore.isPresent()) return DataResult.error(() -> "Restoration requires the archive terminal");
@@ -154,8 +164,8 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
         private static final MapCodec<FluidInput> CODEC = onlyFields(RecordCodecBuilder.<FluidInput>mapCodec(i -> i.group(
                 Codec.STRING.fieldOf("fluid").forGetter(FluidInput::fluid),
                 Codec.intRange(1, ProcessingMachine.WATER_CAPACITY_MB).fieldOf("amount").forGetter(FluidInput::amount)
-        ).apply(i, FluidInput::new)), Set.of("fluid", "amount")).validate(part -> Set.of("minecraft:water", "singulo:oxygen").contains(part.fluid)
-                ? DataResult.success(part) : DataResult.error(() -> "Only water and oxygen are supported as fluid ingredients"));
+        ).apply(i, FluidInput::new)), Set.of("fluid", "amount")).validate(part -> Set.of("minecraft:water", "singulo:oxygen", "singulo:liquid_nitrogen").contains(part.fluid)
+                ? DataResult.success(part) : DataResult.error(() -> "Unsupported processing fluid"));
     }
 
     private static final StreamCodec<RegistryFriendlyByteBuf, ProcessingMachineRecipe> STREAM =
@@ -214,7 +224,8 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                 for (; slot < input.size(); slot++) {
                     ItemStack stack = input.getItem(slot);
                     if (consumed[slot] == 0 && uses[slot] == 0 && part.ingredient().test(stack)
-                            && RuinCaches.canUseLog(stack, part.uses())) break;
+                            && (station.equals("cryogenic_cooling_tower") ? ControlUnitItem.canSpend(stack, part.uses())
+                                    : RuinCaches.canUseLog(stack, part.uses()))) break;
                 }
                 if (slot == input.size()) return null;
                 uses[slot] = part.uses();

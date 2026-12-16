@@ -17,6 +17,19 @@ final class ControlUnitItem extends Item {
         UsesData data = stack.get(SinguloFabric.USES);
         return data == null ? 0 : data.repairs();
     }
+    private static UsesData uses(ItemStack stack) { return stack.getOrDefault(SinguloFabric.USES, new UsesData(0, MAX_USES, 0)); }
+    static boolean canSpend(ItemStack stack, int count) {
+        return stack.is(SinguloFabric.CONTROL_UNIT) && stack.getCount() == 1 && uses(stack).remaining() >= count;
+    }
+    static ItemStack spend(ItemStack stack, int count) {
+        var data = uses(stack);
+        boolean depleted = data.remaining() == count;
+        var result = depleted ? new ItemStack(SinguloFabric.DEGRADED_CONTROL_UNIT) : stack.copyWithCount(1);
+        result.set(SinguloFabric.USES, depleted ? new UsesData(0, 0, data.repairs() + 1)
+                : new UsesData(data.used() + count, data.max(), data.repairs()));
+        return result;
+    }
+
     static boolean canRestore(ItemStack input) {
         int repairs = repairs(input);
         return input.is(SinguloFabric.DEGRADED_CONTROL_UNIT) && input.getCount() == 1

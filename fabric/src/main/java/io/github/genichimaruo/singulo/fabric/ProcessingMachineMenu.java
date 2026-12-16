@@ -46,7 +46,7 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
                 addSlot(new Slot(items, i, 13 + square % 5 * 18, 44 + square / 5 * 18));
                 continue;
             }
-            addSlot(new Slot(items, i, (station == ProcessingStation.ARCHIVE_TERMINAL ? 83 : 61) - 21 * (outputSlot() - i - 1), 56));
+            addSlot(new Slot(items, i, (station == ProcessingStation.ARCHIVE_TERMINAL || station.coolingTower() ? 99 : 61) - 21 * (outputSlot() - i - 1), 56));
         }
         if (station.hasItemOutput()) addSlot(new Slot(items, outputSlot(), station.assembly() ? 139 : 121, station.assembly() ? 80 : 56) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }
@@ -70,6 +70,7 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     }
 
     public boolean hasWaterTank() { return station.hasWaterTank(); }
+    public boolean isCoolingTower() { return station.coolingTower(); }
     public boolean hasOxygenInput() { return station == ProcessingStation.KILN; }
     public boolean isElectrolyzer() { return station == ProcessingStation.ELECTROLYZER; }
     public boolean supportsMassMode() { return station == ProcessingStation.COMPRESSOR; }
@@ -88,6 +89,7 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     public int outputSlot() { return station.outputSlot(); }
     public int value(int i) { return data.getInt(i); }
     public String statusKey() {
+        if (value(STATUS) == ProcessingMachine.UNFORMED) return "gui.singulo.reactor.state.unformed";
         return "gui.singulo.status." + switch (value(STATUS)) {
             case ProcessingMachine.RUNNING -> "running";
             case ProcessingMachine.OUTPUT_FULL -> "output_full";

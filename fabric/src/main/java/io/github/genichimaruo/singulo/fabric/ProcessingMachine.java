@@ -55,7 +55,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     static final int WATER_CAPACITY_MB = 8_000;
     private static final long WATER_CAPACITY = 8 * FluidConstants.BUCKET;
     private static final FluidVariant WATER = FluidVariant.of(Fluids.WATER);
-    static final int IDLE = 0, RUNNING = 1, NO_POWER = 2, OUTPUT_FULL = 3;
+    static final int IDLE = 0, RUNNING = 1, NO_POWER = 2, OUTPUT_FULL = 3, UNFORMED = 4;
 
     private record Index(Object snapshot, Map<ProcessingStation, List<RecipeHolder<ProcessingMachineRecipe>>> recipes) {}
     private static final WeakHashMap<RecipeManager, Index> INDEX = new WeakHashMap<>();
@@ -85,7 +85,9 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
 
     private final ProcessingStation station;
     private final Slots slots;
-    private final ProcessTank water, hydrogen, oxygenProduct;
+    private final ProcessTank water, hydrogen, oxygenProduct, nitrogen;
+    private int towerHeight;
+    private long nextStructureCheck = Long.MIN_VALUE;
     private final Storage<FluidVariant> fluids;
     private final Port port = new Port();
     private int stored, received, progress, paidDuration, state = IDLE;
@@ -101,19 +103,27 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     private ItemStack result = ItemStack.EMPTY;
 
     ProcessingMachine(BlockPos pos, BlockState state) {
-        super(SinguloFabric.MACHINE_ENTITY, pos, state);
+        super(((ProcessingMachineBlock) state.getBlock()).station().coolingTower() ? SinguloFabric.COOLING_TOWER_ENTITY : SinguloFabric.MACHINE_ENTITY, pos, state);
         station = ((ProcessingMachineBlock) state.getBlock()).station();
         slots = new Slots(station, this);
         water = station.hasWaterTank() || station == ProcessingStation.KILN
                 ? new ProcessTank(station.hasWaterTank() ? WATER : FluidVariant.of(SinguloFabric.OXYGEN), true) : null;
         hydrogen = station == ProcessingStation.ELECTROLYZER ? new ProcessTank(FluidVariant.of(SinguloFabric.HYDROGEN), false) : null;
         oxygenProduct = hydrogen == null ? null : new ProcessTank(FluidVariant.of(SinguloFabric.OXYGEN), false);
-        fluids = hydrogen == null ? water : new CombinedStorage<>(List.of(water, hydrogen, oxygenProduct));
+        nitrogen = station.coolingTower() ? new ProcessTank(FluidVariant.of(SinguloFabric.NITROGEN), false) : null;
+        fluids = nitrogen != null ? nitrogen : hydrogen == null ? water : new CombinedStorage<>(List.of(water, hydrogen, oxygenProduct));
     }
 
     static void tick(Level level, BlockPos pos, BlockState state, ProcessingMachine machine) {
         machine.ejectProducts();
-        machine.process(index(level));
+        if (machine.station.coolingTower()) {
+            if (level.getGameTime() >= machine.nextStructureCheck) {
+                machine.nextStructureCheck = level.getGameTime() + 20;
+                machine.towerHeight = CoolingTower.recognize(level, pos, state.getBlock());
+            }
+            if (machine.towerHeight == 0) machine.state = UNFORMED;
+            else machine.process(index(level));
+        } else machine.process(index(level));
         boolean lit = machine.state == RUNNING;
         if (state.getValue(ProcessingMachineBlock.LIT) != lit) {
             level.setBlock(pos, state.setValue(ProcessingMachineBlock.LIT, lit), Block.UPDATE_ALL);
@@ -141,16 +151,20 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         }
     }
     private long waterAmount() { return water == null ? 0 : water.getAmount(); }
+    private ProcessTank recipeFluidTank() { return station.coolingTower() ? nitrogen : water; }
+    int towerHeight() { return towerHeight; }
     int outputSlot() { return station.outputSlot(); }
     int progress() { return progress; }
     private boolean overclocked() { return slots.getItem(station.upgradeSlot()).is(SinguloFabric.OVERCLOCK_CHIP); }
     private int duration(ProcessingMachineRecipe recipe) {
-        return paidDuration > 0 ? paidDuration : overclocked()
-                ? Math.max(1, (int) Math.round(recipe.time() / (double) OVERCLOCK_SPEED)) : recipe.time();
+        if (paidDuration > 0) return paidDuration;
+        double speed = station.coolingTower() ? Math.max(1, towerHeight / 5.0) : 1;
+        if (overclocked()) speed *= OVERCLOCK_SPEED;
+        return Math.max(1, (int) Math.round(recipe.time() / speed));
     }
     private long usage(ProcessingMachineRecipe recipe, int duration) {
         if (paidUsage >= 0) return paidUsage;
-        if (station == ProcessingStation.ELECTROLYZER) {
+        if (station == ProcessingStation.ELECTROLYZER || station.coolingTower() && recipe.ingredients().isEmpty()) {
             // Do not create an energy-positive loop with the hydrogen fuel cell.
             long total = (long) recipe.energy() * recipe.time();
             return total / duration + (total % duration == 0 ? 0 : 1);
@@ -233,7 +247,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         }
         if (progress + 1 >= duration && (recipe.fluidRequired() > 0 || !recipe.fluidResults().isEmpty())) {
             try (Transaction tx = Transaction.openOuter()) {
-                if (recipe.fluidRequired() > 0 && (water == null || !water.consume(recipe.fluidRequired(), tx))) {
+                if (recipe.fluidRequired() > 0 && (recipeFluidTank() == null || !recipeFluidTank().consume(recipe.fluidRequired(), tx))) {
                     dirty = true;
                     state = IDLE;
                     return;
@@ -259,10 +273,10 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
                     ItemStack stack = slots.getItem(i);
                     slots.setItem(i, stack.copyWithCount(stack.getCount() - count));
                 } else if (uses > 0) {
-                    slots.setItem(i, RuinCaches.spendLog(slots.getItem(i), uses));
+                    slots.setItem(i, station.coolingTower() ? ControlUnitItem.spend(slots.getItem(i), uses) : RuinCaches.spendLog(slots.getItem(i), uses));
                 }
             }
-            if (station.hasItemOutput()) {
+            if (station.hasItemOutput() && !result.isEmpty()) {
                 slots.setItem(outputSlot(), result.copyWithCount(slots.getItem(outputSlot()).getCount() + result.getCount()));
             }
             resetProgress();
@@ -273,7 +287,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     private void select(List<RecipeHolder<ProcessingMachineRecipe>> recipes, RecipeHolder<ProcessingMachineRecipe> selectedMass) {
         var inputs = new ArrayList<ItemStack>(outputSlot());
         for (int i = 0; i < outputSlot(); i++) inputs.add(slots.getItem(i));
-        var input = new ProcessingMachineRecipe.Input(inputs, waterAmount(), mass);
+        var input = new ProcessingMachineRecipe.Input(inputs, station.coolingTower() ? nitrogen.getAmount() : waterAmount(), mass);
         active = null;
         for (var candidate : selectedMass == null ? recipes : List.of(selectedMass)) {
             if (selectedMass == null && candidate.value().mass().isPresent()) continue;
@@ -302,7 +316,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     }
 
     private ProcessTank productTank(ProcessingMachineRecipe.FluidProduct product) {
-        return product.id().equals("singulo:hydrogen") ? hydrogen : oxygenProduct;
+        return product.id().equals("singulo:liquid_nitrogen") ? nitrogen : product.id().equals("singulo:hydrogen") ? hydrogen : oxygenProduct;
     }
 
     private boolean canFitProducts(ProcessingMachineRecipe recipe) {
@@ -314,7 +328,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     }
 
     private boolean canFit(ItemStack output) {
-        if (!station.hasItemOutput()) return output.isEmpty();
+        if (output.isEmpty()) return true;
+        if (!station.hasItemOutput()) return false;
         ItemStack present = slots.getItem(outputSlot());
         return (present.isEmpty() || ItemStack.isSameItemSameComponents(present, output))
                 && output.getCount() <= output.getMaxStackSize() - present.getCount();
@@ -341,6 +356,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
                 tag.put("mass_sources", sources);
             }
         }
+        if (nitrogen != null) tag.putLong("nitrogen_droplets", nitrogen.getAmount());
         tag.putInt("progress", progress);
         if (paidDuration > 0) {
             tag.putInt("paid_duration", paidDuration);
@@ -372,6 +388,9 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
                 if (id != null) massSources.add(id);
             }
         }
+        if (nitrogen != null) nitrogen.restore(tag.getLong("nitrogen_droplets"));
+        nextStructureCheck = Long.MIN_VALUE;
+        towerHeight = 0;
         progress = Math.max(0, tag.getInt("progress"));
         paidDuration = progress > 0 ? Math.max(0, tag.getInt("paid_duration")) : 0;
         recipeId = tag.contains("recipe") ? ResourceLocation.tryParse(tag.getString("recipe")) : null;
@@ -408,7 +427,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             case ProcessingMachineMenu.DURATION -> active == null ? 0 : duration(active.value());
             case ProcessingMachineMenu.STATUS -> state;
             case ProcessingMachineMenu.WATER_MB -> mb(water);
-            case ProcessingMachineMenu.HYDROGEN_MB -> mb(hydrogen);
+            case ProcessingMachineMenu.HYDROGEN_MB -> mb(station.coolingTower() ? nitrogen : hydrogen);
             case ProcessingMachineMenu.OXYGEN_MB -> mb(oxygenProduct);
             case ProcessingMachineMenu.MASS -> (int) Math.clamp(Math.round(mass * 100), 0, Integer.MAX_VALUE);
             case ProcessingMachineMenu.MASS_TARGET -> massTargetDisplay();
