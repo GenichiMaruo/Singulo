@@ -592,3 +592,19 @@ server-configured FE/timing, scanner placement/failure feedback, exact
 models/locales, inventory preservation when picked up, and original recipes.
 The test-only permission predicate and ItemStack save/load fixture are not
 evidence for those gates or a whole-world scanner restart.
+
+### Construction scanner's isolated menu bindings
+The powered scanner now has the original `construction_scanner` menu ID,
+inventory and offhand ordering, card slot 37, scan buttons 0/1 and original
+full-width data indices for progress, status, FE, price and capacity. It
+uses the real server card slot, not a copied client slot; every action and
+slot mutation checks the active viewer, live block and current permission.
+The scanner block can open it in the isolated registry, but this batch still
+does not register the block/menu in normal gameplay or expose a substitute
+screen or recipe.
+
+Remaining menu branch: original blueprint-table block/slot and unaltered
+machine controller/design size semantics and write actions, then the
+real scanner/table client screen, detailed validation feedback and preview.
+The full pass must still prove the real shield-region checks, original
+configured timings, world pickup/reload, card interactions and recipes.

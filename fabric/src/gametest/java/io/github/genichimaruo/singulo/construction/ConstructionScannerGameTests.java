@@ -23,7 +23,59 @@ public final class ConstructionScannerGameTests implements FabricGameTest, ModIn
     @Override public void onInitialize() {
         blueprint = Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("construction_blueprint"), new ConstructionBlueprintItem());
         // Independent explicit permission fixture; production still requires the original shield lock.
-        scannerBlock = ConstructionScannerBlock.registerIsolated((level, actor) -> !actor.getTags().contains("scanner-denied"));
+        scannerBlock = ConstructionScannerBlock.registerIsolated((level, actor) -> !actor.getTags().contains("scanner-denied"), ConstructionScannerMenu.registerIsolated());
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void scannerMenuBindsOriginalSlotAndRejectsStaleActors(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = new BlockPos(1, 2, 1);
+        h.setBlock(pos, scannerBlock);
+        var abs = h.absolutePos(pos);
+        var actor = h.makeMockServerPlayerInLevel();
+        var other = h.makeMockServerPlayerInLevel();
+        actor.setPos(abs.getX() + 0.5, abs.getY(), abs.getZ() + 2);
+        other.setPos(abs.getX() + 0.5, abs.getY(), abs.getZ() + 2.5);
+        ConstructionScannerBlockEntity be = h.getBlockEntity(pos);
+        var inv = actor.getInventory();
+        var card = new ItemStack(blueprint);
+        BlueprintSelection.mark(level, card, abs.east(), Direction.EAST);
+        BlueprintSelection.mark(level, card, abs.east().above(), Direction.EAST);
+        inv.setItem(0, card);
+        var menu = be.createMenu(1, inv, actor);
+        h.assertTrue(menu != null && menu.slots.size() == 38 && !menu.stillValid(other), "Original scanner menu layout/viewer mismatch");
+        h.assertTrue(menu.quickMoveStack(actor, 27).isEmpty() && !menu.clickMenuButton(actor, ConstructionScannerMenu.START),
+                "A menu that isn't currently open accepted a request");
+        actor.containerMenu = menu;
+        h.assertTrue(menu.quickMoveStack(actor, 27).getItem() == blueprint && inv.getItem(0).isEmpty()
+                && menu.getSlot(ConstructionScannerMenu.CARD_SLOT).getItem().getItem() == blueprint
+                && menu.scanCost() == 20 && menu.capacity() == 500_000,
+                "The real slot does not move or reflect the original card, cost and full-width capacity");
+        try (Transaction tx = Transaction.openOuter()) {
+            h.assertTrue(be.power().insert(30_000, tx) == 30_000, "Could not charge menu test scanner");
+            tx.commit();
+        }
+        try (Transaction tx = Transaction.openOuter()) {
+            h.assertTrue(be.power().insert(30_001, tx) == 30_001, "Could not charge above the menu short range");
+            tx.commit();
+        }
+        h.assertTrue(menu.energy() == 60_001 && menu.clickMenuButton(actor, ConstructionScannerMenu.START)
+                && menu.ownScan() && !menu.clickMenuButton(other, ConstructionScannerMenu.STOP)
+                && !menu.getSlot(ConstructionScannerMenu.CARD_SLOT).mayPickup(actor),
+                "Menu truncates power, or allowed another viewer to cancel or remove a locked slot");
+        actor.addTag("scanner-denied");
+        h.assertTrue(!menu.stillValid(actor) && !menu.clickMenuButton(actor, ConstructionScannerMenu.STOP),
+                "Revoked permission did not close a previously authorized path");
+        be.tick(level);
+        h.assertTrue(!be.busy(), "Revoked viewer retained scan authority");
+        actor.removeTag("scanner-denied");
+        h.assertTrue(menu.quickMoveStack(actor, ConstructionScannerMenu.CARD_SLOT).getItem() == blueprint && be.cardCopy().isEmpty(),
+                "Unlocked original card could not be retrieved via the real menu slot");
+        var replacement = be.createMenu(2, inv, actor);
+        actor.containerMenu = replacement;
+        h.assertTrue(menu.quickMoveStack(actor, 27).isEmpty() && !menu.clickMenuButton(actor, ConstructionScannerMenu.START),
+                "A superseded menu retained action authority");
+        h.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

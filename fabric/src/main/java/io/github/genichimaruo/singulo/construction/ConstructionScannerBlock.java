@@ -63,8 +63,10 @@ public final class ConstructionScannerBlock extends BaseEntityBlock {
     }
 
     // No unfinished GUI or network action is installed in an ordinary world.
-    static ConstructionScannerBlock registerIsolated(java.util.function.BiPredicate<ServerLevel, Player> permission) {
+    static ConstructionScannerBlock registerIsolated(java.util.function.BiPredicate<ServerLevel, Player> permission,
+            net.minecraft.world.inventory.MenuType<ConstructionScannerMenu> menu) {
         java.util.Objects.requireNonNull(permission);
+        java.util.Objects.requireNonNull(menu);
         var id = io.github.genichimaruo.singulo.fabric.SinguloFabric.id("construction_scanner");
         var block = new ConstructionScannerBlock(Properties.of()
                 .mapColor(net.minecraft.world.level.material.MapColor.SNOW).strength(3.5F, 6.0F)
@@ -74,9 +76,21 @@ public final class ConstructionScannerBlock extends BaseEntityBlock {
                 new net.minecraft.world.item.BlockItem(block, new net.minecraft.world.item.Item.Properties()));
         block.type = net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE, id,
                 net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.<ConstructionScannerBlockEntity>create(
-                    (pos, state) -> new ConstructionScannerBlockEntity(block.type, pos, state, permission), block).build());
+                    (pos, state) -> new ConstructionScannerBlockEntity(block.type, pos, state, permission, menu), block).build());
         team.reborn.energy.api.EnergyStorage.SIDED.registerForBlockEntity((be, side) -> be.power(), block.type);
         return block;
+    }
+
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+            Player player, net.minecraft.world.phys.BlockHitResult hit) {
+        if (player.isShiftKeyDown() && player.getMainHandItem().isEmpty()
+                && player.getOffhandItem().getItem() instanceof ConstructionBlueprintItem)
+            return net.minecraft.world.InteractionResult.PASS;
+        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+                && level.getBlockEntity(pos) instanceof ConstructionScannerBlockEntity scanner && scanner.allowed(player))
+            serverPlayer.openMenu(scanner);
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

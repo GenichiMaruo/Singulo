@@ -21,10 +21,11 @@ import team.reborn.energy.api.EnergyStorage;
 import team.reborn.energy.api.base.SimpleEnergyStorage;
 
 /** Fixed owner and card per live scan. Only a fully read blueprint replaces the previous record. */
-public final class ConstructionScannerBlockEntity extends BlockEntity {
+public final class ConstructionScannerBlockEntity extends BlockEntity implements net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory<BlockPos> {
     static final int FE_PER_CELL = 10, TICKS_PER_LAYER = 10, CAPACITY = 500_000, RECEIVE = 32_000;
 
     private final BiPredicate<ServerLevel, Player> permission;
+    private final net.minecraft.world.inventory.MenuType<ConstructionScannerMenu> menu;
     private final Port power = new Port();
     private ItemStack card = ItemStack.EMPTY;
     @Nullable private Session session;
@@ -34,14 +35,53 @@ public final class ConstructionScannerBlockEntity extends BlockEntity {
     private record Session(UUID owner, ItemStack card, ItemStack before, RecordedStructure.Scan scan, int layerCost) {}
 
     ConstructionScannerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state,
-                                   BiPredicate<ServerLevel, Player> permission) {
+                                   BiPredicate<ServerLevel, Player> permission, net.minecraft.world.inventory.MenuType<ConstructionScannerMenu> menu) {
         super(type, pos, state);
         this.permission = permission;
+        this.menu = menu;
+    }
+
+    @Override public BlockPos getScreenOpeningData(net.minecraft.server.level.ServerPlayer player) { return worldPosition; }
+
+    @Override public net.minecraft.network.chat.Component getDisplayName() { return getBlockState().getBlock().getName(); }
+
+    @Override public ConstructionScannerMenu createMenu(int id, net.minecraft.world.entity.player.Inventory inventory, Player player) {
+        return allowed(player) ? new ConstructionScannerMenu(menu, id, inventory, this) : null;
     }
 
     EnergyStorage power() { return power; }
     boolean busy() { return session != null; }
     ItemStack cardCopy() { return card.copy(); }
+
+    ItemStack menuCard() { return card; }
+    boolean mayChangeCard(Player actor) { return allowed(actor) && !busy(); }
+
+    void setMenuCard(Player actor, ItemStack stack) {
+        if (!mayChangeCard(actor) || (!stack.isEmpty() && (stack.getCount() != 1
+                || !(stack.getItem() instanceof ConstructionBlueprintItem)))) return;
+        card = stack.isEmpty() ? ItemStack.EMPTY : stack;
+        setChanged();
+    }
+
+    int scanTicks() { return session == null ? 0 : ticks; }
+    int scanTotalTicks() { return session == null ? 0 : layers(session.scan()) * TICKS_PER_LAYER; }
+    boolean scansFor(Player actor) { return session != null && session.owner().equals(actor.getUUID()); }
+
+    int scanCost() {
+        if (session != null) return session.layerCost() * layers(session.scan());
+        var a = card.get(ConstructionComponents.CORNER);
+        var b = card.get(ConstructionComponents.END);
+        if (a == null || b == null || level == null || !level.dimension().equals(a.dimension())
+                || !level.dimension().equals(b.dimension())) return 0;
+        try {
+            RecordedStructure.validateBounds(a.pos(), b.pos());
+            var min = BlockPos.min(a.pos(), b.pos());
+            var max = BlockPos.max(a.pos(), b.pos());
+            return (max.getX()-min.getX()+1) * (max.getY()-min.getY()+1) * (max.getZ()-min.getZ()+1) * FE_PER_CELL;
+        } catch (RecordedStructure.Invalid invalid) { return 0; }
+    }
+
+    private static int layers(RecordedStructure.Scan scan) { return scan.max.getY() - scan.min.getY() + 1; }
 
     boolean insert(Player actor, ItemStack source) {
         if (!allowed(actor) || busy() || !card.isEmpty() || !(source.getItem() instanceof ConstructionBlueprintItem)
