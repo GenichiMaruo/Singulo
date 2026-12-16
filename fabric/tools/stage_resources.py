@@ -191,8 +191,11 @@ for android in ("blade", "saber", "whip"):
 copy(data / "damage_type/tidal.json")
 copy(data / "loot_table/entities/facility_drone.json")
 copy(data / "loot_table/entities/facility_android.json")
-copy(data / "loot_table/blocks/ruin_android_fabricator.json")
-copy(data / "loot_table/blocks/android_station.json")
+# A loot table referring to an intentionally unregistered item fails data reload.
+for block in ("ruin_android_fabricator", "android_station"):
+    dormant_loot = target / assets / f"port_prerequisites/{block}_loot.json"
+    dormant_loot.parent.mkdir(parents=True, exist_ok=True)
+    dormant_loot.write_bytes((source / data / f"loot_table/blocks/{block}.json").read_bytes())
 # Keep the exact original recipe outside the playable recipe registry until the station gate passes.
 pending_station = assets / "port_prerequisites/android_station_recipe.json"
 (target / pending_station).parent.mkdir(parents=True, exist_ok=True)

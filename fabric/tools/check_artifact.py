@@ -28,7 +28,7 @@ with zipfile.ZipFile(path) as jar:
         name.lower().endswith((".so", ".dll", ".dylib")) for name in names),
         "NeoForge metadata or native libraries leaked into the Fabric slice")
     require("fabric-gametest" not in mod["entrypoints"] and not any(
-        name.endswith("GameTests.class") for name in names),
+        name.endswith(("GameTests.class", "ObservationWorldgenProbe.class")) for name in names),
         "Test classes must stay out of the mod jar")
     for kind in ("main", "client"):
         for target in mod["entrypoints"][kind]:
@@ -84,8 +84,12 @@ with zipfile.ZipFile(path) as jar:
         require(jar.read(entry) == (upstream / entry).read_bytes(), f"Changed original drone asset: {entry}")
     require("data/singulo/recipe/crafting/android_repair_kit.json" in recipes,
             "Missing the original Android Repair Kit recipe")
-    require("data/singulo/worldgen/structure/observation_post.json" not in names,
-            "Incomplete observation-post structure leaked into the experiment")
+    for observation_path in (
+        "worldgen/structure/observation_post.json", "worldgen/structure_set/observation_post.json",
+        "worldgen/template_pool/ruins/observation_post.json", "structure/ruins/observation_post.nbt",
+        "tags/worldgen/biome/has_structure/observation_post.json",
+    ):
+        require(f"data/singulo/{observation_path}" not in names, f"Isolated Observation Post data leaked into the experiment: {observation_path}")
     for clazz in ("android/AndroidLifecycle", "android/RuinAndroidRegistration", "android/AndroidUpgrades", "android/OwnedAndroidStation", "android/OwnedAndroidStationMenu", "android/OwnedAndroidStationMenus", "android/OwnedAndroidStationBlock", "client/OwnedAndroidStationScreen", "item/ShieldPermitItem", "fabric/RuinAndroidMemories", "android/RuinAndroid", "android/RuinAndroidKind",
                   "android/AndroidLaser", "android/SaberAndroid", "android/WhipAndroid", "android/AndroidCrescent", "client/AndroidCrescentRenderer", "android/BladeAndroid", "client/AndroidLaserRenderer", "client/BladeModel", "client/BladeRenderer", "client/RuinVariantRenderer", "client/ClipBuffers", "client/FxDraw",
                   "ruin/SecurityDrone", "ruin/HorizonBolt", "client/SecurityDroneRenderer", "client/HorizonBoltRenderer"):
@@ -117,7 +121,6 @@ with zipfile.ZipFile(path) as jar:
             texture = f"assets/singulo/textures/entity/{android}_android{suffix}.png"
             require(jar.read(texture) == (upstream / texture).read_bytes(), f"Changed original android texture: {texture}")
     for entry in ("data/singulo/loot_table/entities/facility_android.json",
-                  "data/singulo/loot_table/blocks/ruin_android_fabricator.json",
                   "assets/singulo/blockstates/ruin_android_fabricator.json",
                   "assets/singulo/models/block/ruin_android_fabricator.json",
                   "assets/singulo/models/item/ruin_android_fabricator.json",
@@ -128,6 +131,11 @@ with zipfile.ZipFile(path) as jar:
         require(jar.read(entry) == (upstream / entry).read_bytes(), f"Changed original fabricator asset or loot: {entry}")
     for entry in ("assets/singulo/models/item/shield_permit.json", "assets/singulo/textures/item/shield_permit.png"):
         require(jar.read(entry) == (upstream / entry).read_bytes(), f"Changed original permit asset: {entry}")
+    for block in ("ruin_android_fabricator", "android_station"):
+        loot = f"data/singulo/loot_table/blocks/{block}.json"
+        pending = f"assets/singulo/port_prerequisites/{block}_loot.json"
+        require(loot not in names and jar.read(pending) == (upstream / loot).read_bytes(),
+                f"Original loot changed or loaded without its item: {block}")
     pending_station = "assets/singulo/port_prerequisites/android_station_recipe.json"
     station_recipe = "data/singulo/recipe/precision_assembler/android_station.json"
     require(station_recipe not in names and jar.read(pending_station) == (upstream / station_recipe).read_bytes(),

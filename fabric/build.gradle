@@ -70,11 +70,39 @@ tasks.register('stageSharedJava', Exec) {
             script.asFile, upstreamJava.asFile, sharedJava.get().asFile
 }
 
+def observationFiles = [
+        'data/singulo/structure/ruins/observation_post.nbt',
+        'data/singulo/tags/worldgen/biome/has_structure/observation_post.json',
+        'data/singulo/worldgen/structure/observation_post.json',
+        'data/singulo/worldgen/structure_set/observation_post.json',
+        'data/singulo/worldgen/template_pool/ruins/observation_post.json'
+]
+def observationPhase = providers.gradleProperty('observationPhase').getOrElse('seed')
+if (!(observationPhase in ['seed', 'reopen'])) {
+    throw new GradleException('observationPhase must be seed or reopen')
+}
+tasks.register('stageObservationProbeData', Sync) {
+    into layout.buildDirectory.dir('generated/observationProbeData')
+    from(portResourceRoot) { include observationFiles }
+    doFirst {
+        observationFiles.each { path ->
+            if (!portResourceRoot.file(path).asFile.isFile()) {
+                throw new GradleException("Missing original Observation Post file: $path")
+            }
+        }
+    }
+}
+
 sourceSets {
     main.java.srcDir(tasks.named('stageSharedJava'))
     gametest {
         compileClasspath += main.output + main.compileClasspath
         runtimeClasspath += main.output + main.runtimeClasspath
+    }
+    observationProbe {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+        resources.srcDir(tasks.named('stageObservationProbeData'))
     }
     clientprobe {
         compileClasspath += main.output + main.compileClasspath
@@ -92,9 +120,16 @@ loom {
     mods {
         singulo { sourceSet sourceSets.main }
         'singulo-fabric-test' { sourceSet sourceSets.gametest }
+        'singulo-fabric-observation-probe' { sourceSet sourceSets.observationProbe }
         'singulo-fabric-client-probe' { sourceSet sourceSets.clientprobe }
     }
     runs {
+        observationProbe {
+            inherit server
+            source sourceSets.observationProbe
+            runDir 'run-observation-probe'
+            vmArg "-Dsingulo.fabric.observationPhase=${observationPhase}"
+        }
         clientProbe {
             inherit client
             source sourceSets.clientprobe
@@ -115,6 +150,27 @@ loom {
         }
     }
 }
+tasks.named('runObservationProbe') {
+    doFirst {
+        def profile = layout.projectDirectory.dir('run-observation-probe')
+        def serverConfig = new Properties()
+        profile.file('server.properties').asFile.withInputStream { serverConfig.load(it) }
+        if (serverConfig.getProperty('level-name') != 'observation-probe' ||
+                serverConfig.getProperty('server-ip') != '127.0.0.1' ||
+                serverConfig.getProperty('generate-structures') != 'true' ||
+                serverConfig.getProperty('level-type') != 'minecraft:normal' ||
+                !serverConfig.getProperty('level-seed')) {
+            throw new GradleException('Use the loopback-only disposable normal world described in PARITY.md')
+        }
+        def world = profile.dir('observation-probe')
+        def marker = world.file('singulo-observation-probe.txt').asFile
+        if ((observationPhase == 'seed' && world.asFile.exists()) ||
+                (observationPhase == 'reopen' && !marker.isFile())) {
+            throw new GradleException('Observation probe must seed a new world or reopen its proven world')
+        }
+    }
+}
+
 tasks.named('runGameTest') {
     doFirst {
         def report = gameTestReport.get().asFile

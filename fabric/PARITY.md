@@ -521,3 +521,26 @@ station clears the loaded unit's home without clearing its owner.
 Patrol, programs, multi-unit controls, wireless charging, shared leader/
 escort options, and full native-client menu/world acceptance are separate
 dependencies. No fabricated mode or loot and no natural placement exposure.
+
+### Isolated natural Observation Post proof (not a playable release)
+`observationProbe` is a separate server source set and carries the five
+unchanged upstream Observation Post structure resources. The project already
+ports the original graded Jigsaw codec. The probe registers the real ruin
+components, finds the site using vanilla's structure locator with original
+biomes and spacing, then inspects the naturally generated chunks. It checks
+the cache, dock, sealed container and fabricator, invokes the ordinary
+cache-refill method, and compares the generated positions and saved cache
+contents after restarting the same world. It does not grant items to a
+player or claim the full Survival progression is complete.
+
+For a disposable world only, use `fabric/run-observation-probe` with an
+accepted EULA and server properties `level-name=observation-probe`,
+`level-seed=284092`, `level-type=minecraft:normal`,
+`generate-structures=true`, `server-ip=127.0.0.1`, `server-port=0`, and
+both `view-distance` and `simulation-distance` set to 3. From `fabric`, run
+`./gradlew runObservationProbe`, check `SINGULO_OBSERVATION_WORLDGEN_OK seed`
+and clean shutdown, then run `./gradlew runObservationProbe -PobservationPhase=reopen`
+and check the corresponding `reopen` marker. Never point this profile at a
+player's world. All five resources and probe code are explicitly barred from
+the distributed JAR; ordinary-world activation and the player-driven
+Survival acceptance above remain pending.

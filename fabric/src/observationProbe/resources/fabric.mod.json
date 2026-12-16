@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "singulo-fabric-observation-probe",
+  "version": "1.0.0",
+  "name": "Singulo isolated Observation Post worldgen probe",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["io.github.genichimaruo.singulo.fabric.ObservationWorldgenProbe"]
+  },
+  "depends": {
+    "singulo": "*",
+    "fabric-lifecycle-events-v1": "*"
+  }
+}
