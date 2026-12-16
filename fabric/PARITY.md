@@ -228,6 +228,31 @@ The kiln accepts the original stage-two meteoric-iron and bismuth-crystal
 recipes without any new upgrade. The original glowing bismuth crafting
 recipe is included. Six original recipe files and all five locales are
 retained. Muon catalysts and recycling, nihonium, original operating
-effects, and the next ruin entities remain unported. The latest tests cover
+effects remain unported. The latest tests cover
 dual-output blocking and block-entity NBT reload, not a full packaged-world
 restart or client visuals.
+
+
+### Security drone groundwork
+
+The original security drone and its Horizon Bolt are both registered under
+their original IDs. The creative spawn egg uses the original white and blue
+colors. This is an independently playable combatant, not a replacement for
+the dock. The drone uses original three-tier health and attack settings,
+flight-height limits, circling, burst/homing fire, charge/ram, and tier-three
+pulse. Jamming and damage preserve their original duration, health and home
+data. Other security drones remain allied; later guard entity types are not
+registered yet. The projectile retains its original damage modes and hit
+effects.
+
+The original entity model, textures, rotor and lens animation, bolt shape,
+and sounds are included. Charge and projectile glow use the upstream
+emissive fallback while the shared depth pipeline is unported. Client
+appearance, sustained combat in a real world, and packaged-world reopen
+are not established by the dedicated tests.
+
+Ruin dock spawning, dock wave loot, jamming equipment, raid roles and the
+ruin fabricator are still unported. The dock loot depends on the original
+Android Repair Kit and the tiered drone memory/reward chain. Observation-post
+world generation stays disabled rather than generating a site without those
+guards and rewards.

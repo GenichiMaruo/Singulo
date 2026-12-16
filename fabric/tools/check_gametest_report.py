@@ -5,6 +5,8 @@ import xml.etree.ElementTree as ET
 report = ET.parse(sys.argv[1])
 results = list(report.iter("testcase"))
 expected = {
+    "dronepreservestierhealthhomeandjam",
+    "droneboltusesoriginaldamageandguardrules",
     "tieronesealcheckskeyandfillsoriginallootonce",
     "overclockfinishesfasterwithoutfreepower",
     "magnetickeyneedsexactboardandpower",

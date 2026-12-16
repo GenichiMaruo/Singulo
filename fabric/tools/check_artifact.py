@@ -55,7 +55,26 @@ with zipfile.ZipFile(path) as jar:
     sound = "assets/singulo/sounds/sealed/scan.ogg"
     require(jar.read(sound) == (upstream.parent.parent / "main/resources" / sound).read_bytes(),
             "Changed original seal scan sound")
-    require(len(json.loads(jar.read("assets/singulo/sounds.json"))) == 8, "Incomplete seal sound set")
+    sounds = json.loads(jar.read("assets/singulo/sounds.json"))
+    original_sounds = json.loads((upstream / "assets/singulo/sounds.json").read_text(encoding="utf-8"))
+    for key in ("security_drone.sputter", "horizon_warden.bolt_hit"):
+        require(sounds[key] == original_sounds[key], f"Changed original drone sound definition: {key}")
+        for entry in sounds[key]["sounds"]:
+            sound_path = "assets/singulo/sounds/" + entry["name"].split(":")[1] + ".ogg"
+            require(jar.read(sound_path) == (upstream.parent.parent / "main/resources" / sound_path).read_bytes(),
+                    f"Changed original drone sound: {sound_path}")
+    require(sum(key.startswith("sealed_container.") for key in sounds) == 8, "Incomplete seal sound set")
+    for entry in ("data/singulo/damage_type/tidal.json",
+                  "assets/singulo/models/item/security_drone_spawn_egg.json",
+                  *(f"assets/singulo/textures/entity/security_drone{suffix}.png"
+                    for suffix in ("", "_glow_1", "_glow_2", "_glow_3"))):
+        require(jar.read(entry) == (upstream / entry).read_bytes(), f"Changed original drone asset: {entry}")
+    require(not {"data/singulo/worldgen/structure/observation_post.json",
+                 "assets/singulo/blockstates/ruin_guard_dock.json",
+                 "data/singulo/loot_table/entities/facility_drone.json"} & names,
+            "Incomplete observation-post spawning or rewards leaked into the experiment")
+    for clazz in ("ruin/SecurityDrone", "ruin/HorizonBolt", "client/SecurityDroneRenderer", "client/HorizonBoltRenderer"):
+        require(f"io/github/genichimaruo/singulo/{clazz}.class" in names, f"Missing drone class: {clazz}")
     meteor_compass = json.loads(jar.read("assets/singulo/models/item/meteor_compass.json"))
     for override in meteor_compass["overrides"]:
         model = "assets/singulo/models/" + override["model"].split(":", 1)[1] + ".json"
@@ -67,6 +86,9 @@ with zipfile.ZipFile(path) as jar:
         entry_name = f"assets/singulo/{name}"
         require(entry_name in names and jar.read(entry_name) == (upstream / entry_name).read_bytes(), f"Changed original canister asset: {entry_name}")
     pump_labels = {
+        "item.singulo.security_drone_spawn_egg", "entity.singulo.security_drone",
+        "subtitles.singulo.security_drone.sputter", "subtitles.singulo.horizon_warden.bolt_hit",
+        "death.attack.singulo.tidal", "death.attack.singulo.tidal.player",
         *(f"block.singulo.{name}" for name in RUIN_BLOCKS),
         *(f"item.singulo.{name}" for name in RUIN_BLUEPRINTS), "item.singulo.blueprint.hint",
         "block.singulo.archive_terminal", "item.singulo.control_unit", "item.singulo.degraded_control_unit",

@@ -9,7 +9,7 @@ target = Path(sys.argv[2]).resolve()
 items = ("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
          "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
          "ceramic_substrate", "unfired_teacup", "android_teacup", "carbon_dust", "zinc_dust",
-         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", "blank_data_card", "data_card_observation_log", "decoded_record", "raw_meteoric_iron", "meteoric_iron_ingot", "stardust", "meteor_compass", "magnetic_key", "overclock_chip", "superconducting_coil", "bismuth_ingot", *RUIN_BLUEPRINTS)
+         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", "blank_data_card", "data_card_observation_log", "decoded_record", "raw_meteoric_iron", "meteoric_iron_ingot", "stardust", "meteor_compass", "magnetic_key", "overclock_chip", "superconducting_coil", "bismuth_ingot", "security_drone_spawn_egg", *RUIN_BLUEPRINTS)
 meteor_blocks = ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")
 block = "thermoelectric_generator"
 machines = (block, "smes_cell", "smes_module", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal", "precision_assembler", "catalytic_reactor")
@@ -90,6 +90,8 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen", "fluid_type.singulo.liquid_nitrogen", "gui.singulo.reactor.state.unformed", "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
         "gui.singulo.status.no_power", "gui.singulo.status.output_full", "gui.singulo.generator_slots.water", "gui.singulo.cache.sealed", "tooltip.singulo.stage", "tooltip.singulo.creative_only", "stage.singulo.1", "stage.singulo.2", "tooltip.singulo.worn_out", "tooltip.singulo.beyond_repair",
         "message.singulo.records_complete", "message.singulo.record_read",
+        "entity.singulo.security_drone", "entity.singulo.horizon_bolt", "subtitles.singulo.security_drone.sputter",
+        "subtitles.singulo.horizon_warden.bolt_hit", "death.attack.singulo.tidal", "death.attack.singulo.tidal.player",
     }
     write(filename, {key: value for key, value in read(filename).items()
                      if key in names or key.startswith(("gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",
@@ -165,14 +167,26 @@ for name in blocks:
 copy(data / "loot_table/ruins/observation_post.json")
 copy(data / "loot_table/sealed/tier_1.json")
 copy(assets / "textures/misc/white.png")
+for suffix in ("", "_glow_1", "_glow_2", "_glow_3"):
+    copy(assets / f"textures/entity/security_drone{suffix}.png")
+copy(data / "damage_type/tidal.json")
+for name in ("bypasses_armor", "bypasses_shield"):
+    path = Path("data/minecraft/tags/damage_type") / f"{name}.json"
+    original = read(path)
+    write(path, {"replace": False, "values": [x for x in original["values"] if x == "singulo:tidal"]})
 sound_definitions = assets / "sounds.json"
-write(sound_definitions, {key: value for key, value in read(sound_definitions).items()
-                          if key.startswith("sealed_container.")})
-# Original scan sound is in the author's input resources, not generated assets.
-scan_sound = assets / "sounds/sealed/scan.ogg"
-scan_target = target / scan_sound
-scan_target.parent.mkdir(parents=True, exist_ok=True)
-scan_target.write_bytes((source.parent.parent / "main/resources" / scan_sound).read_bytes())
+sounds = {key: value for key, value in read(sound_definitions).items()
+          if key.startswith("sealed_container.") or key in ("security_drone.sputter", "horizon_warden.bolt_hit")}
+write(sound_definitions, sounds)
+for value in sounds.values():
+    for sound in value["sounds"]:
+        name = sound if isinstance(sound, str) else sound["name"]
+        if not name.startswith("singulo:"):
+            continue
+        path = assets / "sounds" / (name.split(":", 1)[1] + ".ogg")
+        destination = target / path
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes((source.parent.parent / "main/resources" / path).read_bytes())
 for name in (*tower_parts, "cooling_tower_controller", "cooling_tower_coolant_band_from_packed_ice",
              "cooling_tower_heat_exchange_core_from_packed_ice", "precision_assembler"):
     copy(data / "recipe/crafting" / f"{name}.json")

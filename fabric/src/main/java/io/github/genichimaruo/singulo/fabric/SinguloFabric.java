@@ -201,6 +201,7 @@ public final class SinguloFabric implements ModInitializer {
         RuinBuilding.register(items);
         RuinCaches.register(items);
         SealedContainers.register(items);
+        FacilityEntities.register(items);
         MeteorMaterials.registerItems(items);
         io.github.genichimaruo.singulo.ruin.RuinDiscovery.register();
         items.add(FLUID_CANISTER);
