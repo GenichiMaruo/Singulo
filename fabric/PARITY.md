@@ -904,3 +904,28 @@ client menu, capacity upgrade, phase-sync plate recipe, original precision
 craft of the synthesizer and natural Research Building/raid discovery of the
 quantum-fragment original are not activated. This is not normal Survival
 availability: the original dependencies have no invented alternate recipe.
+
+### Laser Cooler dual-fluid path (isolated)
+
+The original stage-three cooler processes two exact v0.29.0 recipes. A
+cold-atom cycle spends one authentic trap use and 10 mB liquid helium with
+stardust and quartz at 4,000 FE/t for 200 ticks. The original exhausted trap
+is replaced by the degraded form with its repair count carried forward; the
+real output-side item API returns it. The Bose cycle uses four cold atoms,
+two superconducting wires, either original muon-catalyst form selected by
+the exact original tag (active sits in the loaded catalyst position), and
+20 mB nitrogen plus 25 mB liquid helium for 800 × 8,000 FE. Both fluid draws
+share one Fabric transaction and only happen on successful completion.
+Independent tank amounts, active loaded catalyst and paid progress survive
+the recreation of the block entity from its own in-world save.
+
+The server test uses original formed-tower nitrogen, verifies an underfilled
+helium path leaves nitrogen and FE untouched, exercises two real cold-atom
+cycles and the active-muon Bose path, and sees the full-charge original
+36,000-tick catalyst. It supplies the original cold-atom trap, muon catalyst
+and superconducting wiring plus already-liquid helium as fixtures; the
+actual helium compressor/gas → tall Cooling Tower → liquid helium route,
+trap discovery/restoration, muon production, spent-casing completion
+in-world, lattice substrate, broader magazine exchange/upgrades, and normal
+client/Survival availability are still unresolved. No fixtures are
+distributed with the remapped normal JAR.

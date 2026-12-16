@@ -66,8 +66,10 @@ def model_refs(obj):
             model_refs(child)
 
 
-isolated_quantum_items = ("quantum_data_fragment", "data_card_quantum_fragment", "superconducting_wire", "entangled_element")
-isolated_quantum_machine = "entanglement_synthesizer"
+isolated_quantum_items = ("quantum_data_fragment", "data_card_quantum_fragment", "superconducting_wire", "entangled_element",
+                          "cold_atoms", "cold_atom_trap", "degraded_cold_atom_trap", "muon_catalyst", "spent_muon_catalyst",
+                          "bose_condensate_catalyst", "spent_bose_condensate_catalyst")
+isolated_quantum_machines = ("entanglement_synthesizer", "laser_cooler")
 copied_models = set()
 for name in (*items, *blocks):
     model_ref(f"singulo:item/{name}")
@@ -86,21 +88,22 @@ for name in blocks:
     write(path, state)
 
 # Original visuals are useful to the isolated implementation, but do not activate recipes or registries.
-for name in (*isolated_quantum_items, isolated_quantum_machine):
+for name in (*isolated_quantum_items, *isolated_quantum_machines):
     model_ref(f"singulo:item/{name}")
-quantum_state = assets / "blockstates" / f"{isolated_quantum_machine}.json"
-quantum_visuals = read(quantum_state)
-quantum_visuals["multipart"] = [part for part in quantum_visuals["multipart"] if "boosted" not in part.get("when", {})]
-model_refs(quantum_visuals)
-write(quantum_state, quantum_visuals)
-copy(assets / "textures/block/entanglement_synthesizer_front_on.png.mcmeta")
+for name in isolated_quantum_machines:
+    quantum_state = assets / "blockstates" / f"{name}.json"
+    quantum_visuals = read(quantum_state)
+    quantum_visuals["multipart"] = [part for part in quantum_visuals["multipart"] if "boosted" not in part.get("when", {})]
+    model_refs(quantum_visuals)
+    write(quantum_state, quantum_visuals)
+    copy(assets / "textures/block" / f"{name}_front_on.png.mcmeta")
 
 for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     filename = assets / "lang" / f"{locale}.json"
-    names = {f"item.singulo.{item}" for item in items} | {f"block.singulo.{name}" for name in (*blocks, isolated_quantum_machine)} | {f"item.singulo.{item}" for item in isolated_quantum_items} | { "itemGroup.singulo", "item.singulo.blueprint.hint", "gui.singulo.energy", "gui.singulo.energy_rate",
+    names = {f"item.singulo.{item}" for item in items} | {f"block.singulo.{name}" for name in (*blocks, *isolated_quantum_machines)} | {f"item.singulo.{item}" for item in isolated_quantum_items} | { "itemGroup.singulo", "item.singulo.blueprint.hint", "gui.singulo.energy", "gui.singulo.energy_rate",
         "tooltip.singulo.overclock_rates", "tooltip.singulo.uses", "tooltip.singulo.repairs", "gui.singulo.shift_detail", "gui.singulo.status.running", "gui.singulo.status.idle", "tooltip.singulo.cable_rate",
         "tooltip.singulo.fluid_pipe.capacity", "tooltip.singulo.fluid_pipe.unlimited",
-        "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen", "fluid_type.singulo.liquid_nitrogen", "gui.singulo.reactor.state.unformed", "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
+        "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen", "fluid_type.singulo.liquid_nitrogen", "fluid_type.singulo.liquid_helium", "gui.singulo.reactor.state.unformed", "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
         "gui.singulo.status.no_power", "gui.singulo.status.output_full", "gui.singulo.generator_slots.water", "gui.singulo.cache.sealed", "tooltip.singulo.stage", "tooltip.singulo.creative_only", "stage.singulo.1", "stage.singulo.2", "stage.singulo.3", "tooltip.singulo.worn_out", "tooltip.singulo.beyond_repair",
         "message.singulo.records_complete", "message.singulo.record_read", *ANDROID_PART_LABELS,
         "entity.singulo.security_drone", "entity.singulo.horizon_bolt", "entity.singulo.android_laser",

@@ -27,7 +27,7 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
-/** The supported processing, single-fluid input and stage-one mass subset of the upstream singulo:machine format. */
+/** The supported processing, selected dual-fluid input and stage-one mass subset of the upstream singulo:machine format. */
 record ProcessingMachineRecipe(String station, int stage, int time, int energy, List<Part> ingredients,
                         ItemStack result, int priority, List<FluidInput> fluidIngredients, Optional<MassPart> mass, List<FluidProduct> fluidResults, Optional<Ingredient> restore, List<String> shape, ItemStack byproduct) implements Recipe<ProcessingMachineRecipe.Input> {
     private static final MapCodec<ProcessingMachineRecipe> CODEC = onlyFields(RecordCodecBuilder.<ProcessingMachineRecipe>mapCodec(i -> i.group(
@@ -56,6 +56,19 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
         }
         if (recipe.ingredients.stream().anyMatch(part -> part.tier() != 0))
             return DataResult.error(() -> "Tiered catalyst input is only implemented on the Fabric Time Crystal Incubator");
+        if (recipe.station.equals("laser_cooler")) {
+            boolean bose = EntanglementSynthesizer.matches(recipe.result, "bose_condensate_catalyst", 1)
+                    && recipe.fluidIngredients.size() == 2 && recipe.fluidIngredients.stream().map(FluidInput::fluid)
+                            .collect(java.util.stream.Collectors.toSet()).equals(Set.of("singulo:liquid_nitrogen", "singulo:liquid_helium"))
+                    && recipe.ingredients.size() == 3 && recipe.ingredients.stream().noneMatch(part -> part.uses() > 0);
+            boolean atoms = EntanglementSynthesizer.matches(recipe.result, "cold_atoms", 2) && recipe.onlyFluid("singulo:liquid_helium")
+                    && recipe.ingredients.size() == 3 && recipe.ingredients.stream().filter(part -> part.uses() == 1
+                            && LaserCooler.matchesTrap(part.ingredient())).count() == 1
+                    && recipe.ingredients.stream().filter(part -> part.uses() != 0).count() == 1;
+            return recipe.stage == 3 && recipe.mass.isEmpty() && recipe.restore.isEmpty() && recipe.shape.isEmpty()
+                    && recipe.fluidResults.isEmpty() && recipe.byproduct.isEmpty() && (bose || atoms)
+                    ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported isolated laser cooler recipe");
+        }
         if (recipe.station.equals("entanglement_synthesizer")) {
             return recipe.stage == 3 && recipe.ingredients.size() == 5
                     && recipe.ingredients.stream().noneMatch(part -> part.uses() > 0)
@@ -185,7 +198,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     }
 
     // NeoForge recipe amounts are mB; Fabric Transfer represents a bucket as 81,000 droplets.
-    long fluidRequired() { return fluidIngredients.isEmpty() ? 0 : fluidIngredients.getFirst().amount() * (FluidConstants.BUCKET / 1_000); }
+    long fluidRequired() { return fluidIngredients.isEmpty() ? 0 : fluidIngredients.getFirst().droplets(); }
 
     record MassPart(double amount, boolean metalOnly) {
         private static final MapCodec<MassPart> CODEC = onlyFields(RecordCodecBuilder.<MassPart>mapCodec(i -> i.group(
@@ -200,8 +213,9 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
         private static final MapCodec<FluidInput> CODEC = onlyFields(RecordCodecBuilder.<FluidInput>mapCodec(i -> i.group(
                 Codec.STRING.fieldOf("fluid").forGetter(FluidInput::fluid),
                 Codec.intRange(1, ProcessingMachine.WATER_CAPACITY_MB).fieldOf("amount").forGetter(FluidInput::amount)
-        ).apply(i, FluidInput::new)), Set.of("fluid", "amount")).validate(part -> Set.of("minecraft:water", "singulo:oxygen", "singulo:liquid_nitrogen").contains(part.fluid)
+        ).apply(i, FluidInput::new)), Set.of("fluid", "amount")).validate(part -> Set.of("minecraft:water", "singulo:oxygen", "singulo:liquid_nitrogen", "singulo:liquid_helium").contains(part.fluid)
                 ? DataResult.success(part) : DataResult.error(() -> "Unsupported processing fluid"));
+        long droplets() { return amount * (FluidConstants.BUCKET / 1_000); }
     }
 
     private static final StreamCodec<RegistryFriendlyByteBuf, ProcessingMachineRecipe> STREAM =
@@ -219,10 +233,11 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                         : DataResult.error(() -> "Invalid charged or tiered input"));
     }
 
-    record Input(List<ItemStack> items, long fluidAmount, double mass) implements RecipeInput {
+    record Input(List<ItemStack> items, long fluidAmount, double mass, long heliumAmount) implements RecipeInput {
+        Input(List<ItemStack> items, long fluidAmount, double mass) { this(items, fluidAmount, mass, 0); }
         Input(List<ItemStack> items) { this(items, 0, 0); }
         Input(List<ItemStack> items, long water) { this(items, water, 0); }
-        @Override public boolean isEmpty() { return fluidAmount == 0 && mass == 0 && RecipeInput.super.isEmpty(); }
+        @Override public boolean isEmpty() { return fluidAmount == 0 && heliumAmount == 0 && mass == 0 && RecipeInput.super.isEmpty(); }
         @Override public ItemStack getItem(int index) { return items.get(index); }
         @Override public int size() { return items.size(); }
     }
@@ -251,7 +266,11 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     Plan plan(Input input) {
         if (station.equals("time_crystal_incubator")) return TimeCrystalIncubator.plan(this, input);
         if (!shape.isEmpty()) return assemblyPlan(input);
-        if (input.fluidAmount() < fluidRequired() || mass.isPresent() && input.mass() + Math.min(1e-6, mass.get().amount() / 1e6) < mass.get().amount()) return null;
+        boolean missingFluid = station.equals("laser_cooler")
+                ? fluidIngredients.stream().anyMatch(fluid -> (fluid.fluid().equals("singulo:liquid_helium")
+                        ? input.heliumAmount() : input.fluidAmount()) < fluid.droplets())
+                : input.fluidAmount() < fluidRequired();
+        if (missingFluid || mass.isPresent() && input.mass() + Math.min(1e-6, mass.get().amount() / 1e6) < mass.get().amount()) return null;
         int[] consumed = new int[input.size()];
         int[] uses = new int[input.size()];
         int restoreSlot = restorationSlot(input);
@@ -265,6 +284,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                     if (consumed[slot] == 0 && uses[slot] == 0 && part.ingredient().test(stack)
                             && (station.equals("cryogenic_cooling_tower") ? ControlUnitItem.canSpend(stack, part.uses())
                                     : EntanglementSynthesizer.isFragment(stack) ? EntanglementSynthesizer.canSpendFragment(stack, part.uses())
+                                    : LaserCooler.isTrap(stack) ? LaserCooler.canSpendTrap(stack, part.uses())
                                     : RuinCaches.canUseLog(stack, part.uses()))) break;
                 }
                 if (slot == input.size()) return null;

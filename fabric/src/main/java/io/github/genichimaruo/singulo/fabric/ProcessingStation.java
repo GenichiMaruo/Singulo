@@ -11,7 +11,7 @@ enum ProcessingStation implements StringRepresentable {
     ARCHIVE_TERMINAL("archive_terminal", 1, 4),
     PRECISION_ASSEMBLER("precision_assembler", 2, 21),
     COOLING_TOWER("cryogenic_cooling_tower", 2, 5), CATALYTIC_REACTOR("catalytic_reactor", 2, 5),
-    ENTANGLEMENT("entanglement_synthesizer", 3, 5);
+    ENTANGLEMENT("entanglement_synthesizer", 3, 5), LASER_COOLER("laser_cooler", 3, 4);
 
     static final Codec<ProcessingStation> CODEC = StringRepresentable.fromEnum(ProcessingStation::values);
 
@@ -35,8 +35,10 @@ enum ProcessingStation implements StringRepresentable {
     boolean coolingTower() { return this == COOLING_TOWER; }
     boolean assembly() { return this == PRECISION_ASSEMBLER; }
     boolean entanglement() { return this == ENTANGLEMENT; }
-    int capacity() { return entanglement() ? 400_000 : assembly() ? 100_000 : ProcessingMachine.CAPACITY; }
-    int receiveRate() { return entanglement() ? 40_000 : assembly() ? 4_000_000 : ProcessingMachine.RECEIVE_RATE; }
+    boolean laserCooler() { return this == LASER_COOLER; }
+    boolean isolatedMenu() { return entanglement() || laserCooler(); }
+    int capacity() { return stage == 3 ? 400_000 : assembly() ? 100_000 : ProcessingMachine.CAPACITY; }
+    int receiveRate() { return stage == 3 ? 40_000 : assembly() ? 4_000_000 : ProcessingMachine.RECEIVE_RATE; }
     static int assemblySquare(int cell) { return cell + (cell < 3 ? 1 : cell < 18 ? 2 : 3); }
     // Upstream stage describes recipe balance, not an upgrade or a station ownership gate.
     // Keep an audited ceiling for this incomplete port; its existing kiln can run the ported stage-two recipes.
@@ -45,6 +47,7 @@ enum ProcessingStation implements StringRepresentable {
     boolean hasWaterTank() { return this == PELTIER_COOLER || this == ELECTROLYZER || catalyticReactor(); }
     boolean hasItemOutput() { return this != ELECTROLYZER; }
     int outputCount() { return catalyticReactor() ? 2 : hasItemOutput() ? 1 : 0; }
-    int upgradeSlot() { return inputs + outputCount(); }
-    int slots() { return upgradeSlot() + (entanglement() ? 2 : 1); }
+    int catalystSlot() { return laserCooler() ? outputSlot() + 1 : -1; }
+    int upgradeSlot() { return inputs + outputCount() + (laserCooler() ? 1 : 0); }
+    int slots() { return upgradeSlot() + (isolatedMenu() ? 2 : 1); }
 }

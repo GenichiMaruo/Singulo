@@ -6,7 +6,6 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorageUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -67,7 +66,7 @@ final class ProcessingMachineBlock extends BaseEntityBlock {
 
     static BlockEntityType<ProcessingMachine> entityType(BlockState state) {
         var station = ((ProcessingMachineBlock) state.getBlock()).station();
-        return station.entanglement() ? EntanglementSynthesizer.TYPE
+        return station.laserCooler() ? LaserCooler.TYPE : station.entanglement() ? EntanglementSynthesizer.TYPE
                 : station.coolingTower() ? SinguloFabric.COOLING_TOWER_ENTITY : SinguloFabric.MACHINE_ENTITY;
     }
 
@@ -81,7 +80,7 @@ final class ProcessingMachineBlock extends BaseEntityBlock {
     }
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!station.entanglement() && player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof ProcessingMachine machine) {
+        if (!station.isolatedMenu() && player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof ProcessingMachine machine) {
             serverPlayer.openMenu(machine);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
@@ -89,7 +88,7 @@ final class ProcessingMachineBlock extends BaseEntityBlock {
 
     @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {
         if (!level.isClientSide && !state.is(replacement.getBlock()) && level.getBlockEntity(pos) instanceof ProcessingMachine machine) {
-            Containers.dropContents(level, pos, machine.inventory());
+            machine.dropStoredItems(level, pos);
         }
         super.onRemove(state, level, pos, replacement, moving);
     }
