@@ -29,7 +29,7 @@ import org.jetbrains.annotations.Nullable;
 import team.reborn.energy.api.EnergyStorage;
 import team.reborn.energy.api.base.SimpleEnergyStorage;
 
-/** Isolated station foundation: imported active jobs are parked and locked until real workers are implemented. */
+/** Isolated station: imported original active jobs stay parked while Fabric work types are ported. */
 public final class ConstructionStationBlockEntity extends BlockEntity {
     static final int CAPACITY = 1_000_000, RECEIVE = 32_000, COST = 200, SLOTS = 19;
     enum Mode { BUILD, REPAIR, SALVAGE }
@@ -53,7 +53,84 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
     private final Map<UUID, Claim> reservations = new LinkedHashMap<>();
     private final Map<UUID, Claim> withdrawn = new LinkedHashMap<>();
     private final LinkedHashSet<UUID> returning = new LinkedHashSet<>();
-    @Nullable private UUID pickupTransfer, returnTransfer;
+    @Nullable private UUID pickupTransfer, returnTransfer, placeTransfer;
+    private record DryOrder(BlockPos target, BlockPos stand) { }
+    private final Map<UUID, DryOrder> dryOrders = new LinkedHashMap<>();
+    private final java.util.Set<BlockPos> placedDry = new java.util.HashSet<>();
+
+    // The production station remains unregistered until protection and the complete work scheduler are wired.
+    boolean orderDryPlacement(Player actor, RuinAndroid worker, BlockPos target, BlockPos stand) {
+        if (!allowed(actor) || placedDry.contains(target) || dryOrders.containsKey(worker.getUUID())
+                || dryOrders.values().stream().anyMatch(x -> x.target().equals(target) || x.stand().equals(stand))) return false;
+        var order = new DryOrder(target.immutable(), stand.immutable());
+        if (dryState((ServerLevel) level, actor, worker, order) == null) return false;
+        dryOrders.put(worker.getUUID(), order);
+        setChanged();
+        return true;
+    }
+
+    int dryProgress() { return placedDry.size(); }
+
+    @Nullable private BlockState dryState(ServerLevel server, Player actor, RuinAndroid worker, DryOrder order) {
+        var id = worker.getUUID();
+        var claim = withdrawn.get(id);
+        var target = order.target();
+        var stand = order.stand();
+        if (!allowed(actor) || !actor.getAbilities().mayBuild || !hasAuthorizedWorker(worker) || !worker.workEnabled()
+                || !worker.readyForConstructionPlacement() || returning.contains(id) || claim == null
+                || !worker.matchesConstructionCargo(claim.block(), claim.count(), claim.slot())
+                || !permitted(server, target, actor) || !permitted(server, stand, actor)
+                || !server.isLoaded(target.below()) || !server.isLoaded(stand.below()) || !server.isLoaded(stand.above())
+                || stand.getY() != target.getY() || stand.distManhattan(target) != 1
+                || !ConstructionPlan.entranceStand(server, stand)) return null;
+        var plan = new ConstructionPlan(worldPosition, getBlockState().getValue(ConstructionStationBlock.FACING).getOpposite(),
+                slots.getFirst(), offset);
+        var state = plan.part(target);
+        if (!plan.recorded() || state == null || state.getBlock() != claim.block() || state.getBlock().getClass() != Block.class
+                || !state.isCollisionShapeFullBlock(server, target) || state.hasBlockEntity()
+                || !state.getFluidState().isEmpty() || plan.manual(target) || !state.canSurvive(server, target)
+                || !server.getBlockState(target).isAir() || server.getBlockEntity(target) != null) return null;
+        return state;
+    }
+
+    public boolean authorizesDryDebit(RuinAndroid worker) {
+        return worker.getUUID().equals(placeTransfer) && hasAuthorizedWorker(worker);
+    }
+
+    private void placeDry(ServerLevel server, RuinAndroid worker, DryOrder order) {
+        if (placeTransfer != null || server.getEntity(worker.getUUID()) != worker || !worker.onGround()
+                || worker.distanceToSqr(net.minecraft.world.phys.Vec3.atBottomCenterOf(order.stand())) > 0.04) return;
+        var actor = server.getPlayerByUUID(owner);
+        var state = actor == null ? null : dryState(server, actor, worker, order);
+        var pos = order.target();
+        if (state == null || !server.getEntities(null, new AABB(pos)).isEmpty() || input.getAmount() < COST) return;
+        var id = worker.getUUID();
+        var claim = withdrawn.get(id);
+        var prior = server.getBlockState(pos);
+        boolean placed = false;
+        try (var tx = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
+            placeTransfer = id;
+            try {
+                if (!worker.debitConstructionCargo(this, tx)) return;
+                input.reserveWork(tx);
+                if (!server.setBlock(pos, state, Block.UPDATE_KNOWN_SHAPE) || server.getBlockState(pos) != state) return;
+                tx.commit();
+                placed = true;
+            } finally {
+                placeTransfer = null;
+                if (!placed && server.getBlockState(pos) == state) server.setBlock(pos, prior, Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
+        if (placed) {
+            if (claim.count() == 1) withdrawn.remove(id);
+            else withdrawn.put(id, new Claim(claim.slot(), claim.block(), claim.count() - 1));
+            dryOrders.remove(id);
+            placedDry.add(pos);
+            setChanged();
+            server.sendBlockUpdated(pos, prior, state, Block.UPDATE_CLIENTS);
+            server.updateNeighborsAt(pos, state.getBlock());
+        }
+    }
 
     public UUID custodyIdentity() { return custodyId; }
 
@@ -125,6 +202,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
 
     boolean cancelWorker(Player actor, UUID workerId) {
         if (!allowed(actor) || parked != null || !selected.contains(workerId)) return false;
+        dryOrders.remove(workerId);
         if (withdrawn.containsKey(workerId)) {
             returning.add(workerId);
             setChanged();
@@ -163,7 +241,10 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
     }
 
     public void requestWorkerReturn(RuinAndroid worker) {
-        if (hasAuthorizedWorker(worker) && withdrawn.containsKey(worker.getUUID()) && returning.add(worker.getUUID())) setChanged();
+        if (hasAuthorizedWorker(worker) && withdrawn.containsKey(worker.getUUID()) && returning.add(worker.getUUID())) {
+            dryOrders.remove(worker.getUUID());
+            setChanged();
+        }
     }
 
     public boolean hasAuthorizedWorker(RuinAndroid worker) {
@@ -177,6 +258,9 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
         var actor = server.getPlayerByUUID(owner);
         if (actor == null || !actor.isAlive() || actor.isSpectator() || actor.level() != server
                 || !permitted(server, worldPosition, actor)) return null;
+        var order = returning.contains(worker.getUUID()) ? null : dryOrders.get(worker.getUUID());
+        if (order != null) return permitted(server, order.stand(), actor) && ConstructionPlan.entranceStand(server, order.stand())
+                ? order.stand() : null;
         var back = getBlockState().getValue(ConstructionStationBlock.FACING).getOpposite();
         var target = worldPosition.relative(back.getClockWise()).relative(back.getOpposite());
         return permitted(server, target, actor) && ConstructionPlan.entranceStand(server, target) ? target : null;
@@ -190,6 +274,10 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
     public void workerArrived(RuinAndroid worker) {
         if (!isAtApproach(worker) || pickupTransfer != null || returnTransfer != null) return;
         UUID id = worker.getUUID();
+        if (level instanceof ServerLevel server && !returning.contains(id) && dryOrders.containsKey(id) && worker.workEnabled()) {
+            placeDry(server, worker, dryOrders.get(id));
+            return;
+        }
         if (!worker.workEnabled() && worker.hasConstructionCargo() && withdrawn.containsKey(id)) requestWorkerReturn(worker);
         if (returning.contains(id)) {
             returnTransfer = id;
@@ -259,6 +347,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
     public void cargoOrphaned(RuinAndroid worker) {
         if (hasAuthorizedWorker(worker)) {
             withdrawn.remove(worker.getUUID());
+            dryOrders.remove(worker.getUUID());
             returning.remove(worker.getUUID());
             reservations.remove(worker.getUUID());
             selected.remove(worker.getUUID());
@@ -305,12 +394,13 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
     }
 
     private void inventoryChanged(int slot) {
-        if (slot == 0) { offset = 0; mode = Mode.BUILD; status = Status.IDLE; }
+        if (slot == 0) { placedDry.clear(); offset = 0; mode = Mode.BUILD; status = Status.IDLE; }
         setChanged();
     }
 
     @Nullable Preview preview(Player player, int requestedOffset, Mode request) {
-        if (!allowed(player) || parked != null || !authoredCard(slots.getFirst()) || request == Mode.SALVAGE) return null;
+        if (!allowed(player) || parked != null || !authoredCard(slots.getFirst()) || request == Mode.SALVAGE
+                || !selected.isEmpty() && (requestedOffset != offset || request != mode)) return null;
         var server = (ServerLevel) level;
         var plan = new ConstructionPlan(worldPosition, getBlockState().getValue(ConstructionStationBlock.FACING).getOpposite(),
                 slots.getFirst(), requestedOffset);
@@ -392,6 +482,16 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
         tag.putInt("offset", offset);
         tag.putUUID("fabric_construction_station_id", custodyId);
         if (parked == null) {
+            var orders = new ListTag();
+            dryOrders.forEach((id, order) -> {
+                var data = new CompoundTag();
+                data.putUUID("worker", id);
+                data.putLong("target", order.target().asLong());
+                data.putLong("stand", order.stand().asLong());
+                orders.add(data);
+            });
+            tag.put("fabric_dry_orders", orders);
+            tag.putLongArray("fabric_dry_placed", placedDry.stream().mapToLong(BlockPos::asLong).sorted().toArray());
             tag.put("fabric_worker_reservations", saveClaims(reservations));
             tag.put("fabric_worker_withdrawals", saveClaims(withdrawn));
             var cancelled = new ListTag();
@@ -431,6 +531,8 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
         reservations.clear();
         withdrawn.clear();
         returning.clear();
+        dryOrders.clear();
+        placedDry.clear();
         if (samePosition && tag.hasUUID("fabric_construction_station_id")) custodyId = tag.getUUID("fabric_construction_station_id");
         if (samePosition && parked == null && owner != null && authoredCard(slots.getFirst())) {
             for (Tag id : tag.getList("selected", Tag.TAG_INT_ARRAY)) {
@@ -442,6 +544,15 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
             loadClaims(tag.getList("fabric_worker_withdrawals", Tag.TAG_COMPOUND), withdrawn);
             loadClaims(tag.getList("fabric_worker_reservations", Tag.TAG_COMPOUND), reservations);
             reservations.keySet().removeAll(withdrawn.keySet());
+            for (Tag raw : tag.getList("fabric_dry_orders", Tag.TAG_COMPOUND)) {
+                if (raw instanceof CompoundTag order && order.hasUUID("worker")) {
+                    UUID id = order.getUUID("worker");
+                    if (selected.contains(id) && withdrawn.containsKey(id) && order.contains("target", Tag.TAG_LONG)
+                            && order.contains("stand", Tag.TAG_LONG)) dryOrders.putIfAbsent(id,
+                            new DryOrder(BlockPos.of(order.getLong("target")), BlockPos.of(order.getLong("stand"))));
+                }
+            }
+            for (long encoded : tag.getLongArray("fabric_dry_placed")) placedDry.add(BlockPos.of(encoded));
             for (Tag raw : tag.getList("fabric_worker_returning", Tag.TAG_INT_ARRAY)) {
                 if (raw instanceof net.minecraft.nbt.IntArrayTag array && array.size() == 4) {
                     UUID id = NbtUtils.loadUUID(raw);
@@ -455,6 +566,10 @@ public final class ConstructionStationBlockEntity extends BlockEntity {
     private final class Input extends SimpleEnergyStorage {
         Input() { super(CAPACITY, RECEIVE, 0); }
         @Override protected void onFinalCommit() { setChanged(); }
+        void reserveWork(net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext tx) {
+            updateSnapshots(tx);
+            amount -= COST;
+        }
         void restore(int saved) { amount = Math.clamp(saved, 0, CAPACITY); }
     }
 }

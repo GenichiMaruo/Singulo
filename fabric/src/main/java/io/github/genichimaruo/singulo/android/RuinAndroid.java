@@ -101,6 +101,21 @@ public abstract class RuinAndroid extends Monster {
         return true;
     }
 
+    public boolean readyForConstructionPlacement() { return canContinueConstruction(); }
+
+    public boolean matchesConstructionCargo(net.minecraft.world.level.block.Block block, int count, int slot) {
+        var cargo = work.constructionCargo();
+        return java.util.Objects.equals(owner(), work.constructionCargoOwner()) && work.constructionSourceSlot() == slot
+                && cargo.getCount() == count && cargo.getItem() instanceof net.minecraft.world.item.BlockItem item && item.getBlock() == block;
+    }
+
+    public boolean debitConstructionCargo(io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity station,
+                                           net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext tx) {
+        if (!canContinueConstruction() || !work.hasConstructionCargo() || !station.authorizesDryDebit(this)) return false;
+        work.debitConstructionCargo(tx);
+        return true;
+    }
+
     public boolean returnConstructionCargo(io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity station) {
         if (!work.hasConstructionCargo() || !java.util.Objects.equals(owner(), work.constructionCargoOwner()) || !station.acceptReturn(this, work.constructionCargo(), work.constructionSourceSlot()))
             return false;

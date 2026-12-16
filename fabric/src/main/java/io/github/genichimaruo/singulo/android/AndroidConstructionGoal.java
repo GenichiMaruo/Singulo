@@ -9,7 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.goal.Goal;
 import org.jetbrains.annotations.Nullable;
 
-/** Original movement-goal priority and station binding, limited to a real staging approach, never placing blocks. */
+/** Original movement-goal priority and station binding, including the verified stand for isolated dry work. */
 final class AndroidConstructionGoal extends Goal {
     private final RuinAndroid android;
     @Nullable private BlockPos station;

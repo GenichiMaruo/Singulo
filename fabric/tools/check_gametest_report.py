@@ -7,6 +7,7 @@ results = list(report.iter("testcase"))
 expected = {
     "actualworkerpicksuponceandreturnspersistedconstructioncargo",
     "ownedandroidbindsrealstationandcancelswithoutchangingguard",
+    "realworkerplacesauthorizeddrycellonce",
     "constructionstationpreservesownershipstockandparkedorigin",
     "constructionplanusesoriginalrotationtowermaterialsandpermission",
     "blueprinttablewritesauthentictowercardwithoutconsumingcontroller",

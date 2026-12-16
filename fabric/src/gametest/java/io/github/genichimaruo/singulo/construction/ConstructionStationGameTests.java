@@ -28,6 +28,83 @@ public final class ConstructionStationGameTests implements FabricGameTest, ModIn
     }
 
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 240)
+    public void realWorkerPlacesAuthorizedDryCellOnce(GameTestHelper h) {
+        var level = h.getLevel();
+        var relative = new BlockPos(7, 2, 6);
+        var pos = h.absolutePos(relative);
+        for (var p : BlockPos.betweenClosed(pos.offset(-6, -1, -5), pos.offset(3, -1, 4)))
+            level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+        h.setBlock(relative, stationBlock);
+        ConstructionStationBlockEntity start = h.getBlockEntity(relative);
+        var actor = h.makeMockServerPlayerInLevel();
+        actor.setPos(pos.getX() + 2.5, pos.getY(), pos.getZ() + 1.5);
+        stationBlock.setPlacedBy(level, pos, start.getBlockState(), actor, ItemStack.EMPTY);
+        var card = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("construction_blueprint")));
+        card.set(ConstructionComponents.KIND, "recorded");
+        card.set(ConstructionComponents.RECORD, new RecordedStructure(1, 1, 3, Direction.SOUTH,
+                Map.of(BlockPos.ZERO, Blocks.OAK_PLANKS.defaultBlockState(), BlockPos.ZERO.south(), Blocks.OAK_PLANKS.defaultBlockState(),
+                        BlockPos.ZERO.south(2), Blocks.OAK_PLANKS.defaultBlockState())));
+        h.assertTrue(start.insert(actor, 0, card) == 1 && start.insert(actor, 1, new ItemStack(Items.OAK_PLANKS, 8)) == 8,
+                "Actual permitted stock insertion failed");
+        var bladeType = BuiltInRegistries.ENTITY_TYPE.get(SinguloFabric.id("blade_android"));
+        var blade = (io.github.genichimaruo.singulo.android.RuinAndroid) bladeType.create(level);
+        var state = new net.minecraft.nbt.CompoundTag();
+        state.putBoolean("guard", true);
+        state.putUUID("owner", actor.getUUID());
+        state.putInt("charge", 1000);
+        blade.readAdditionalSaveData(state);
+        blade.setPos(pos.getX() - 4.5, pos.getY(), pos.getZ() - 0.5);
+        level.addFreshEntity(blade);
+        h.assertTrue(start.selectWorker(actor, blade) && start.reservePickup(actor, blade, 1, 64)
+                && !start.reservePickup(actor, blade, 1, 3) && !blade.hasConstructionCargo() && start.item(1).getCount() == 8,
+                "A reservation duplicated ownership, bypassed plan quantity, or prematurely removed stock");
+        var plan = start.preview(actor, 0, ConstructionStationBlockEntity.Mode.BUILD).plan();
+        var target = plan.controller;
+        var stand = target.west();
+        h.assertTrue(plan.part(target) == Blocks.OAK_PLANKS.defaultBlockState() && level.isEmptyBlock(target),
+                "Fixture did not select a real recorded cell: " + target);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(blade.hasConstructionCargo(), "Worker never picked up real stock"))
+                .thenExecute(() -> {
+                    h.assertTrue(start.orderDryPlacement(actor, blade, target, stand), "Valid dry instruction was rejected");
+                    h.assertTrue(!start.orderDryPlacement(actor, blade, target, stand), "Duplicate instruction accepted");
+                }).thenIdle(35).thenExecute(() -> {
+                    h.assertTrue(level.isEmptyBlock(target) && blade.constructionCargo().getCount() == 3 && start.dryProgress() == 0,
+                            "Unpowered work wrote a block or removed cargo");
+                    actor.addTag("station-denied");
+                    try (var tx = Transaction.openOuter()) {
+                        start.power().insert(400, tx);
+                        tx.commit();
+                    }
+                }).thenIdle(10).thenExecute(() -> {
+                    h.assertTrue(level.isEmptyBlock(target) && blade.constructionCargo().getCount() == 3 && start.power().getAmount() == 400,
+                            "Denied work charged resources or wrote into the world");
+                    actor.removeTag("station-denied");
+                    level.setBlockAndUpdate(target, Blocks.STONE.defaultBlockState());
+                }).thenIdle(10).thenExecute(() -> {
+                    h.assertTrue(level.getBlockState(target).is(Blocks.STONE) && blade.constructionCargo().getCount() == 3
+                            && start.power().getAmount() == 400, "Changed target overwritten or charged");
+                    level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState());
+                    var record = start.saveWithoutMetadata(level.registryAccess());
+                    start.loadWithComponents(record, level.registryAccess());
+                }).thenWaitUntil(() -> h.assertTrue(level.getBlockState(target).is(Blocks.OAK_PLANKS),
+                        "Authorized worker never executed the saved job at " + target + " stand=" + stand + " position=" + blade.position()))
+                .thenExecute(() -> {
+                    h.assertTrue(start.power().getAmount() == 200 && blade.constructionCargo().getCount() == 2 && start.dryProgress() == 1,
+                            "A dry cell did not spend exactly one block and 200 FE");
+                    var saved = start.saveWithoutMetadata(level.registryAccess());
+                    start.loadWithComponents(saved, level.registryAccess());
+                    h.assertTrue(start.dryProgress() == 1 && !start.orderDryPlacement(actor, blade, target, stand),
+                            "Reload lost progress or scheduled the same completed cell again");
+                    h.assertTrue(start.cancelWorker(actor, blade.getUUID()), "Could not return the remainder after partial job");
+                }).thenWaitUntil(() -> h.assertTrue(!blade.hasConstructionCargo(), "Remainder not returned"))
+                .thenExecute(() -> {
+                    h.assertTrue(start.item(1).getCount() == 7 && start.power().getAmount() == 200,
+                            "Cancel duplicated or consumed remaining stock/energy");
+                    blade.discard();
+                }).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 240)
     public void actualWorkerPicksUpOnceAndReturnsPersistedConstructionCargo(GameTestHelper h) {
         var level = h.getLevel();
         var relative = new BlockPos(7, 2, 6);

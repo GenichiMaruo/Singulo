@@ -714,3 +714,22 @@ claimed. Active placement, clearance and normal gameplay registry remain
 off. The next step is the original worker instruction at a real reserved
 build cell, with fresh site/owner permissions and reversible materials/FE
 commit tied to that write; never place directly from the station preview.
+
+### Authenticated single-cell dry construction
+An isolated station can send its actual cargo-carrying Android to a
+supported adjacent stand for one exact recorded cell. An occupied target
+is never replaced. The worker must physically arrive, and the same live
+owner, station, worker and stock binding are checked again before writing.
+Only a simple dry full block is supported. One carried block and the
+original 200 FE are reserved reversibly before setting the block; failure
+releases both and success records the cell. The outstanding instruction
+and completed-cell progress survive station serialization. Remaining cargo
+still uses the original return route.
+
+This uses vanilla bounds, world border, current owner build ability and
+`ServerLevel.mayInteract` plus the explicit position permission passed by the
+isolated station fixture. It is not wired to any production Fabric claims
+adapter. Fabric's player-click or block-break callbacks are not a general
+permission API for an Android placing a block. No normal station
+registration, paired/fluid placement, clearance, scaffolds/lift, crash-atomic
+world/entity persistence or autonomous full-layout scheduler is claimed.

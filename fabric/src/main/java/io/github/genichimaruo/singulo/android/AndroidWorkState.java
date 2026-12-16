@@ -44,6 +44,23 @@ final class AndroidWorkState {
         constructionSourceSlot = sourceSlot;
         constructionCargoOwner = owner;
     }
+    private final class CargoDebit extends net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant<ItemStack> {
+        @Override protected ItemStack createSnapshot() { return constructionCargo.copy(); }
+        @Override protected void readSnapshot(ItemStack saved) { constructionCargo = saved; }
+        @Override protected void onFinalCommit() {
+            if (constructionCargo.isEmpty()) clearConstructionCargo();
+        }
+        void reserve(net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext tx) {
+            updateSnapshots(tx);
+            constructionCargo.shrink(1);
+        }
+    }
+    private final CargoDebit cargoDebit = new CargoDebit();
+
+    void debitConstructionCargo(net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext tx) {
+        cargoDebit.reserve(tx);
+    }
+
     void clearConstructionCargo() {
         constructionCargo = ItemStack.EMPTY;
         constructionSourceSlot = 0;
