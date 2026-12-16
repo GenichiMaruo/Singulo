@@ -51,6 +51,7 @@ public final class SinguloClient {
         modBus.addListener(DefenseDeviceRenderer::registerModels);
         modBus.addListener(GravityWellTrapRenderer::registerModels);
         modBus.addListener(BlackHoleChargeRenderer::registerModels);
+        modBus.addListener(BlackHoleChargeRenderer::bakeModels);
         modBus.addListener(GlassWallModel::registerModels);
         modBus.addListener(StaffTipTracker::wrapModel);
         modBus.addListener(CoverModel::wrap);

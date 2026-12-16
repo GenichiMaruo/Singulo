@@ -66,7 +66,7 @@ public final class BombCompatGameTests {
                     direct.getBoundingBox().inflate(1)).size() == 1, "狙えない敵に直撃しなかった");
             for (var mob : List.of(direct, fixed)) {
                 helper.assertTrue(mob.isRemoved() && level.getEntity(mob.getUUID()) == null
-                        && level.getEntity(mob.getId()) == null && !mob.isAddedToLevel(), "消去できない " + mob);
+                        && level.getEntity(mob.getId()) == null && !mob.isAddedToWorld(), "消去できない " + mob);
             }
             helper.assertFalse(outside.isRemoved(), "範囲外の相手まで消した");
             var replacement = new FixedMob(helper, 5, 5, 6, true);
@@ -89,9 +89,9 @@ public final class BombCompatGameTests {
         hole.setRemoved(Entity.RemovalReason.KILLED);
         helper.runAtTickTime(3, () -> {
             var holes = level.getEntitiesOfClass(ChargeBlackHole.class, helper.getBounds());
-            helper.assertTrue(holes.size() == 1 && holes.getFirst().pellets() == 8, "最初の更新前に消された設置型が復元されない");
+            helper.assertTrue(holes.size() == 1 && holes.get(0).pellets() == 8, "最初の更新前に消された設置型が復元されない");
             helper.assertTrue(mob.isRemoved(), "設置型の消去範囲にいる相手が残った");
-            holes.getFirst().setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            holes.get(0).setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
             helper.succeed();
         });
     }

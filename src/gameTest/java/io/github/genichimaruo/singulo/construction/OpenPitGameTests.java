@@ -17,7 +17,6 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -247,7 +246,7 @@ public final class OpenPitGameTests {
         var flag = new BlockPos(12, 6, 9);
         h.setBlock(flag, Blocks.RED_WALL_BANNER.defaultBlockState().setValue(WallBannerBlock.FACING, Direction.EAST));
         var banner = new ItemStack(Items.RED_BANNER);
-        banner.set(DataComponents.CUSTOM_NAME, Component.literal("Pit"));
+        banner.setHoverName(Component.literal("Pit"));
         h.getBlockEntity(flag).applyComponentsFromItemStack(banner);
         h.assertTrue(be.start(), "Could not start");
         h.startSequence().thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
@@ -507,7 +506,7 @@ public final class OpenPitGameTests {
             h.assertTrue(forced != null && forced.getBlockForcedChunks().getTickingChunks().values().stream().anyMatch(chunks::equals),
                     "Missing tickets before reload");
             var registry = level.registryAccess();
-            be.loadWithComponents(be.saveWithoutMetadata(registry), registry);
+            be.load(be.saveWithoutMetadata());
             h.assertTrue(OpenPitStationBlockEntity.restoreTickets(level, pos, chunks) && be.cancel(), "Could not cancel on reload");
             be.tick(level);
             h.assertTrue(forced.getBlockForcedChunks().getTickingChunks().values().stream().noneMatch(chunks::equals),
@@ -541,9 +540,9 @@ public final class OpenPitGameTests {
         h.startSequence().thenWaitUntil(() -> h.assertTrue(be.lift() == 0 && be.mined() > 100
                 && (be.flight() ? worker.floating() : be.scaffolds() > 0 && be.site() != null), site.state())).thenExecute(() -> {
             int floors = be.scaffolds();
-            var saved = be.saveWithoutMetadata(registries);
+            var saved = be.saveWithoutMetadata();
             long mined = be.mined();
-            be.loadWithComponents(saved, registries);
+            be.load(saved);
             var body = new CompoundTag();
             worker.addAdditionalSaveData(body);
             worker.readAdditionalSaveData(body);
@@ -554,7 +553,7 @@ public final class OpenPitGameTests {
                     "Reload lost the job");
             // 別の場所に置き直した本体は、中身だけを引き継ぐ。
             var moved = new OpenPitStationBlockEntity(be.getBlockPos().above(40), be.getBlockState());
-            moved.loadWithComponents(saved, registries);
+            moved.load(saved);
             h.assertTrue(!moved.running() && moved.settings().equals(be.settings()) && stored(moved, Items.COBBLESTONE) == stored(be, Items.COBBLESTONE),
                     "Moved station resumed somewhere else");
         }).thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
@@ -583,7 +582,7 @@ public final class OpenPitGameTests {
         }
         int held = energy.getEnergyStored();
         var registries = h.getLevel().registryAccess();
-        be.loadWithComponents(be.saveWithoutMetadata(registries), registries);
+        be.load(be.saveWithoutMetadata());
         h.assertTrue(energy.getEnergyStored() == held && energy.receiveEnergy(1, false) == 0 && energy.consume(2_000_000),
                 "Reduced capacity lost energy or accepted more before the surplus was used");
         h.succeed();
@@ -637,8 +636,8 @@ public final class OpenPitGameTests {
             h.assertTrue(modules.count(Kind.MINING_SPEED) == 4 && menu.quickMoveStack(player, first + 1).isEmpty(), "Wrong module capacity");
             if (!construction) h.assertTrue(menu.quickMoveStack(player, first + 2).isEmpty(), "Output slots accepted an item");
             h.assertTrue(modules.speedPercent() == 300 && modules.miningFe(100) == 200, "Wrong speed or power " + modules.speedPercent());
-            var picked = (construction ? build : pit).collectComponents().get(DataComponents.BLOCK_ENTITY_DATA);
-            h.assertTrue(picked != null && picked.copyTag().getCompound("modules").getList("Items", 10).size() == 5, "Block item lost its modules");
+            var picked = packedDrop(h.getLevel(), construction ? build : pit);
+            h.assertTrue(picked != null && picked.getCompound("modules").getList("Items", 10).size() == 5, "Block item lost its modules");
             h.assertTrue(!menu.quickMoveStack(player, menu.slots.size() - 2).isEmpty()
                     && modules.count(Kind.MINING_SPEED) == 3, "Could not take a module out");
         }
@@ -824,12 +823,18 @@ public final class OpenPitGameTests {
         }).thenSucceed();
     }
 
+    private static net.minecraft.nbt.CompoundTag packedDrop(net.minecraft.server.level.ServerLevel level,
+                net.minecraft.world.level.block.entity.BlockEntity machine) {
+        return net.minecraft.world.level.block.Block.getDrops(machine.getBlockState(), level, machine.getBlockPos(), machine)
+                .stream().filter(stack -> stack.is(machine.getBlockState().getBlock().asItem())).findFirst()
+                .map(stack -> stack.getTagElement("BlockEntityTag")).orElse(null);
+    }
+
     /** アンドロイドの採掘アップグレードに付けたエンチャントを、全員に積む。 */
-    private static void enchant(GameTestHelper h, Site site, net.minecraft.resources.ResourceKey<net.minecraft.world.item.enchantment.Enchantment> key, int level) {
-        var holder = h.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(key);
+    private static void enchant(GameTestHelper h, Site site, net.minecraft.world.item.enchantment.Enchantment key, int level) {
         for (var guard : site.crew) {
             var upgrade = new ItemStack(SinguloItems.ANDROID_MINING_UPGRADE.get());
-            upgrade.enchant(holder, level);
+            upgrade.enchant(key, level);
             guard.inventory().setItem(RuinAndroid.SLOT_MINING, upgrade);
         }
     }
@@ -859,7 +864,7 @@ public final class OpenPitGameTests {
     public static void fortuneOnTheMiningUpgradeMultipliesExtractedOres(GameTestHelper h) {
         var site = site(h, 2, 5, 0, Kind.ORE_EXTRACTION);
         var be = site.be;
-        enchant(h, site, net.minecraft.world.item.enchantment.Enchantments.FORTUNE, 3);
+        enchant(h, site, net.minecraft.world.item.enchantment.Enchantments.BLOCK_FORTUNE, 3);
         for (int i = 0; i < 20; i++) h.setBlock(new BlockPos(4 + i % 5, 2, 4 + i / 5), Blocks.COAL_ORE);
         h.assertTrue(be.start(), "Could not start");
         h.startSequence().thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
@@ -879,7 +884,7 @@ public final class OpenPitGameTests {
         // 出力枠が埋まっていても、捨てる物だけなら止まらない。
         for (int i = 0; i < OpenPitStationBlockEntity.SLOTS - 2; i++) be.inventory().setStackInSlot(i, new ItemStack(Items.STICK, 64));
         var named = new ItemStack(Items.COBBLESTONE);
-        named.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Keep"));
+        named.setHoverName(net.minecraft.network.chat.Component.literal("Keep"));
         h.assertTrue(be.modules().discards(new ItemStack(Items.COBBLESTONE)) && !be.modules().discards(named)
                 && !be.modules().discards(new ItemStack(Items.DIAMOND)), "Wrong default list");
         h.assertTrue(be.start(), "Could not start");
@@ -909,9 +914,9 @@ public final class OpenPitGameTests {
 
     /** 端数の質量を足したステーション。 */
     private static void leaveMass(GameTestHelper h, OpenPitStationBlockEntity be, double mass) {
-        var tag = be.saveWithoutMetadata(h.getLevel().registryAccess());
+        var tag = be.saveWithoutMetadata();
         tag.putDouble("pellet_mass", mass);
-        be.loadWithComponents(tag, h.getLevel().registryAccess());
+        be.load(tag);
     }
 
     /** 丸石125個と土1個は質量125.5。残っていた2.5と合わせて128で、ちょうど8個になる。途中で読み込み直しても端数は減らない。 */
@@ -928,7 +933,7 @@ public final class OpenPitGameTests {
         h.startSequence().thenWaitUntil(() -> h.assertTrue(be.mined() > 40 && be.press().mass() > 0, site.state())).thenExecute(() -> {
             double mass = be.press().mass();
             long pellets = be.press().pellets();
-            be.loadWithComponents(be.saveWithoutMetadata(h.getLevel().registryAccess()), h.getLevel().registryAccess());
+            be.load(be.saveWithoutMetadata());
             h.assertTrue(be.press().mass() == mass && be.press().pellets() == pellets && be.active(), "Reload lost mass");
         }).thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
             h.assertTrue(stored(be, PelletPress.pellet()) == 8 && be.press().pellets() == 8 && Math.abs(be.press().mass()) < 1e-6,
@@ -1002,8 +1007,8 @@ public final class OpenPitGameTests {
                     && be.modules().converts() == (pair.get(0) == Kind.MASS_PELLET), "Wrong settings screen: " + pair);
         }
         leaveMass(h, be, 9.5);
-        var picked = be.collectComponents().get(DataComponents.BLOCK_ENTITY_DATA);
-        h.assertTrue(picked != null && picked.copyTag().getDouble("pellet_mass") == 9.5, "The block item lost its mass");
+        var picked = packedDrop(h.getLevel(), be);
+        h.assertTrue(picked != null && picked.getDouble("pellet_mass") == 9.5, "The block item lost its mass");
         h.succeed();
     }
 
@@ -1093,7 +1098,7 @@ public final class OpenPitGameTests {
                 && !be.modules().discards(new ItemStack(Items.DIAMOND)) && be.modules().discards(new ItemStack(Items.DIRT)), "Wrong whitelist");
         var registries = h.getLevel().registryAccess();
         var copy = new OpenPitStationBlockEntity(be.getBlockPos(), be.getBlockState());
-        copy.loadWithComponents(be.saveWithoutMetadata(registries), registries);
+        copy.load(be.saveWithoutMetadata());
         h.assertTrue(DiscardFilter.of(copy.modules().filter()).equals(DiscardFilter.of(be.modules().filter())) && copy.modules().discards(new ItemStack(Items.DIRT)), "Reload reset the list");
         h.assertTrue(menu.clickMenuButton(player, DiscardFilterMenu.CLEAR) && menu.listed() == 0 && menu.clickMenuButton(player, DiscardFilterMenu.BLACKLIST)
                 && menu.clickMenuButton(player, DiscardFilterMenu.RESET) && menu.listed() == listed && !menu.changed(), "Clear or reset went wrong");
@@ -1138,7 +1143,7 @@ public final class OpenPitGameTests {
         var level = h.getLevel();
         var state = SinguloBlocks.OPEN_PIT_STATION.get().defaultBlockState();
         for (int up = 0; up <= 2; up++) {
-            var be = new OpenPitStationBlockEntity(h.absolutePos(STATION).atY(level.getMinBuildHeight() + up), state);   // 置かずに確かめる
+            var be = new OpenPitStationBlockEntity(new BlockPos(h.absolutePos(STATION).getX(), level.getMinBuildHeight() + up, h.absolutePos(STATION).getZ()), state);   // 置かずに確かめる
             be.setLevel(level);
             be.setOwner(new UUID(0x0917, up));
             boolean started = be.start();

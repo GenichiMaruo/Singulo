@@ -378,4 +378,8 @@ public class BlackHoleChargeBlockEntity extends BlockEntity implements MenuProvi
     public ClientboundBlockEntityDataPacket getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
     }
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition).inflate(armed() && !silent() ? ChargeYield.eraseRadius(pellets()) : 0.5);
+    }
 }

@@ -55,12 +55,4 @@ public class OpenPitRenderer implements BlockEntityRenderer<OpenPitStationBlockE
         return 160;
     }
 
-    public AABB getRenderBoundingBox(OpenPitStationBlockEntity be) {
-        AABB station = new AABB(be.getBlockPos());
-        if (be.shaft() != null) station = station.minmax(new AABB(be.shaft()).expandTowards(0, be.shaftHeight(), 0));
-        if (!visible(be)) return station;
-        var plan = be.plan();
-        var area = station.minmax(plan.bounds()).inflate(0.5, 0, 0.5).expandTowards(0, 4, 0);
-        return be.running() ? area.minmax(new AABB(new net.minecraft.core.BlockPos(plan.rim.x0(), be.frameTop() + 2, plan.rim.z0()))) : area;
-    }
 }

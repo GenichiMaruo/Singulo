@@ -294,15 +294,15 @@ public final class PrecisionAssemblyGameTests {
                 List.of(Singulo.id("steel_plate")));
         var name = net.minecraft.network.chat.Component.literal("Pit 1");
         var filter = board.stream().filter(s -> s.is(SinguloItems.DISCARD_FILTER_MODULE.get())).findFirst().orElseThrow();
-        filter.set(SinguloComponents.DISCARD_FILTER.get(), settings);
-        filter.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, name);
+        SinguloComponents.set(filter, SinguloComponents.DISCARD_FILTER.get(), settings);
+        filter.setHoverName(name);
         loadBoard(machine, board);
         machine.energy().setEnergy(machine.energy().getMaxEnergyStored());
         tick(h, machine, recipe.time());
         var made = machine.items().getStackInSlot(TYPE.outputSlot());
         h.assertTrue(made.is(SinguloItems.MASS_PELLET_MODULE.get()) && made.getCount() == 1
                 && io.github.genichimaruo.singulo.construction.DiscardFilter.of(made).equals(settings) && made.getHoverName().equals(name),
-                "The upgrade lost the filter settings: " + made.getComponentsPatch());
+                "The upgrade lost the filter settings: " + made.getTag());
         h.succeed();
     }
 }

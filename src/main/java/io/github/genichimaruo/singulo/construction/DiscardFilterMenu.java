@@ -57,26 +57,14 @@ public final class DiscardFilterMenu extends AbstractContainerMenu {
         this.edited = edited;
         for (int i = 0; i < LIMIT; i++) {
             int sampleX = GRID_X + i % COLUMNS * 18, sampleY = GRID_Y + i / COLUMNS * 18;
-            addSlot(new Slot(samples, i, sampleX, sampleY) {
-                @Override
-                public boolean mayPlace(ItemStack stack) { return false; }
-
-                @Override
-                public boolean mayPickup(Player player) { return false; }
-            });
+            addSlot(new GuardedSlot(samples, i, sampleX, sampleY, true));
         }
         int x = GuiFrame.inventoryX(WIDTH), held = hand == InteractionHand.MAIN_HAND ? inventory.selected : -1;
         for (int i = 0; i < 27; i++) addSlot(new Slot(inventory, i + 9, x + i % 9 * 18, GuiFrame.inventoryY(HEIGHT) + i / 9 * 18));
         for (int i = 0; i < 9; i++) {
             boolean locked = i == held;
             int slotX = x + i * 18, slotY = GuiFrame.hotbarY(HEIGHT);
-            addSlot(new Slot(inventory, i, slotX, slotY) {
-                @Override
-                public boolean mayPlace(ItemStack stack) { return !locked; }
-
-                @Override
-                public boolean mayPickup(Player player) { return !locked; }
-            });
+            addSlot(new GuardedSlot(inventory, i, slotX, slotY, locked));
         }
         data = client() ? new SimpleContainerData(DATA) : new ContainerData() {
             @Override
@@ -139,6 +127,18 @@ public final class DiscardFilterMenu extends AbstractContainerMenu {
             public AbstractContainerMenu createMenu(int id, Inventory inventory, Player p) { return menu.createMenu(id, inventory, p); }
 
         }, extra);
+    }
+
+    private static final class GuardedSlot extends Slot {
+        private final boolean locked;
+
+        private GuardedSlot(net.minecraft.world.Container container, int index, int x, int y, boolean locked) {
+            super(container, index, x, y);
+            this.locked = locked;
+        }
+
+        @Override public boolean mayPlace(ItemStack stack) { return !locked; }
+        @Override public boolean mayPickup(Player player) { return !locked; }
     }
 
     private boolean client() { return player.level().isClientSide; }

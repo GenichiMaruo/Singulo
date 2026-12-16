@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -160,27 +159,27 @@ public final class BlackHoleChargeGameTests {
         var level = helper.getLevel();
         BlockPos pos = helper.absolutePos(at);
         var fresh = Block.getDrops(place(helper, at, 0, BlackHoleChargeBlockEntity.DEFAULT_SECONDS).getBlockState(), level, pos, level.getBlockEntity(pos));
-        helper.assertTrue(fresh.size() == 1 && !fresh.getFirst().has(DataComponents.BLOCK_ENTITY_DATA), "空の爆弾が新品と重ならない");
+        helper.assertTrue(fresh.size() == 1 && fresh.get(0).getTagElement("BlockEntityTag") == null, "空の爆弾が新品と重ならない");
 
         var be = place(helper, at, 20, 45);
         var registries = level.registryAccess();
-        var plain = be.saveWithoutMetadata(registries);
+        var plain = be.saveWithoutMetadata();
         plain.remove("pelletStack");
         be.items().setStackInSlot(0, ItemStack.EMPTY);
-        be.loadWithComponents(plain, registries);
+        be.load(plain);
         helper.assertTrue(ItemStack.matches(pellets(20), be.items().getStackInSlot(0)), "個数だけの旧データが戻らない");
         var named = pellets(20);
-        named.set(DataComponents.CUSTOM_NAME, Component.literal("試料"));
+        named.setHoverName(Component.literal("試料"));
         be.items().setStackInSlot(0, named.copy());
         be.arm();
-        be.loadWithComponents(be.saveWithoutMetadata(registries), registries);
+        be.load(be.saveWithoutMetadata());
         helper.assertTrue(be.armed() && ItemStack.matches(named, be.items().getStackInSlot(0)), "再読込で秒読みかペレットの名前が失われた");
         var drops = Block.getDrops(be.getBlockState(), level, pos, be);
         helper.assertValueEqual(drops.size(), 1, "落ちる物の数");
         helper.setBlock(at, Blocks.AIR);
         helper.assertTrue(helper.getEntities(EntityType.ITEM).isEmpty(), "ペレットが別に落ちた");
 
-        ItemStack stack = drops.getFirst();
+        ItemStack stack = drops.get(0);
         helper.setBlock(at, SinguloBlocks.BLACK_HOLE_CHARGE.get());
         BlockItem.updateCustomBlockEntityTag(level, null, pos, stack);
         BlackHoleChargeBlockEntity back = helper.getBlockEntity(at);
@@ -246,7 +245,7 @@ public final class BlackHoleChargeGameTests {
         BlockState state = be.getBlockState();
         helper.assertTrue(state.onDestroyedByPlayer(level, pos, owner, true, Fluids.EMPTY.defaultFluidState()), "持ち主が壊せない");
         var drops = Block.getDrops(state, level, pos, be, owner, ItemStack.EMPTY);
-        helper.assertTrue(drops.size() == 1 && drops.getFirst().get(DataComponents.BLOCK_ENTITY_DATA).copyTag().getBoolean("guarded"), "設定がアイテムに残らない");
+        helper.assertTrue(drops.size() == 1 && drops.get(0).getOrCreateTagElement("BlockEntityTag").getBoolean("guarded"), "設定がアイテムに残らない");
 
         guarded(helper, at, 10, owner);
         Clearable.tryClear(level.getBlockEntity(pos));

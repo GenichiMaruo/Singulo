@@ -1357,4 +1357,13 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
         // ワールド側に残ったチケットは、読み込み後の restoreTickets で受け取る。
         held = LongSets.EMPTY_SET;
     }
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        AABB station = new AABB(worldPosition);
+        if (shaft() != null) station = station.minmax(new AABB(shaft()).expandTowards(0, shaftHeight(), 0));
+        if (level == null || !outline() || status() == Status.FINISHED) return station;
+        var plan = plan();
+        var area = station.minmax(plan.bounds()).inflate(0.5, 0, 0.5).expandTowards(0, 4, 0);
+        return running() ? area.minmax(new AABB(new BlockPos(plan.rim.x0(), frameTop() + 2, plan.rim.z0()))) : area;
+    }
 }

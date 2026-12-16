@@ -188,6 +188,7 @@ public class BlackHoleChargeBlock extends BaseEntityBlock {
         }
     }
 
+    @Override
     public void appendHoverText(ItemStack stack, BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         var data = stack.getTagElement("BlockEntityTag");
         if (data != null) {
