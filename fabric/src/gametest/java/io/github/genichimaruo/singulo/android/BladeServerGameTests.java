@@ -31,6 +31,25 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
         }
     }
 
+    private static net.minecraft.world.level.block.Block stationBlock;
+    private static net.minecraft.world.level.block.entity.BlockEntityType<FixtureStation> stationType;
+
+    private static final class FixtureStation extends OwnedAndroidStation {
+        FixtureStation(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) { super(stationType, pos, state); }
+        @Override protected RuinAndroid createAndroid(net.minecraft.server.level.ServerLevel level, RuinAndroidKind kind) {
+            return kind == RuinAndroidKind.BLADE ? fixture.create(level) : null;
+        }
+    }
+
+    private static final class StationTestBlock extends net.minecraft.world.level.block.BaseEntityBlock {
+        private static final com.mojang.serialization.MapCodec<StationTestBlock> CODEC = simpleCodec(StationTestBlock::new);
+        StationTestBlock(Properties properties) { super(properties); }
+        @Override protected com.mojang.serialization.MapCodec<? extends StationTestBlock> codec() { return CODEC; }
+        @Override public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+            return new FixtureStation(pos, state);
+        }
+    }
+
     @Override public void onInitialize() {
         var id = ResourceLocation.fromNamespaceAndPath("singulo-fabric-test", "actual_blade_fixture");
         fixture = Registry.register(BuiltInRegistries.ENTITY_TYPE, id,
@@ -66,6 +85,12 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
         fabricatorType = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, fabricatorId,
                 net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder
                         .create(FixtureFabricator::new, fabricatorBlock).build());
+        var stationId = ResourceLocation.fromNamespaceAndPath("singulo-fabric-test", "owned_station_fixture");
+        stationBlock = Registry.register(BuiltInRegistries.BLOCK, stationId,
+                new StationTestBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()));
+        stationType = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, stationId,
+                net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder
+                        .create(FixtureStation::new, stationBlock).build());
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -276,6 +301,85 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
         whip.discard();
         target.discard();
         h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void ownedStationConservesAuthorizedSuppliesAndPrintsOnce(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = new BlockPos(2, 1, 2);
+        h.setBlock(pos, stationBlock);
+        FixtureStation station = h.getBlockEntity(pos);
+        var home = station.getBlockPos();
+        var owner = stationPlayer(h, "station-owner", home);
+        var other = stationPlayer(h, "station-guest", home);
+        h.assertTrue(station.claim(owner) && !station.claim(other), "Station owner was not exclusive");
+        var type = (net.minecraft.world.inventory.MenuType<?>) null;
+        var guestMenu = new OwnedAndroidStationMenu(type, 0, other.getInventory(), station);
+        var menu = new OwnedAndroidStationMenu(type, 0, owner.getInventory(), station);
+        var registry = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        var memory = new net.minecraft.world.item.ItemStack(registry.get(RuinAndroidKind.BLADE.memoryId), 2);
+        var kits = new net.minecraft.world.item.ItemStack(registry.get(io.github.genichimaruo.singulo.fabric.SinguloFabric.id(AndroidUpgrades.KIT)), 2);
+        other.getInventory().setItem(0, memory.copy());
+        h.assertTrue(!guestMenu.stillValid(other) && guestMenu.quickMoveStack(other, 29).isEmpty()
+                        && other.getInventory().getItem(0).getCount() == 2 && station.slots().isEmpty(),
+                "Untrusted visitor inserted or consumed inventory");
+        owner.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE));
+        h.assertTrue(menu.stillValid(owner) && menu.quickMoveStack(owner, 29).isEmpty() && station.slots().isEmpty(),
+                "Invalid station material was accepted");
+        owner.getInventory().setItem(0, memory.copy());
+        menu.quickMoveStack(owner, 29);
+        h.assertTrue(station.slots().getItem(OwnedAndroidStation.MEMORY).getCount() == 1
+                        && owner.getInventory().getItem(0).getCount() == 1, "Station memory slot did not enforce exactly one");
+        owner.getInventory().setItem(0, kits.copy());
+        menu.quickMoveStack(owner, 29);
+        var backup = station.saveWithoutMetadata(level.registryAccess());
+        backup.putInt("energy", 38_000);
+        station.loadWithComponents(backup, level.registryAccess());
+        var energy = station.powerInput();
+        try (var rollback = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
+            h.assertTrue(energy.insert(10_000, rollback) == 4_000 && energy.extract(1, rollback) == 0, "Invalid FE input rate or extraction");
+        }
+        h.assertTrue(energy.getAmount() == 38_000 && energy.getCapacity() == 400_000, "Rolled-back transfer changed stored FE");
+        try (var commit = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
+            h.assertTrue(energy.insert(10_000, commit) == 4_000 && energy.insert(1, commit) == 0, "Per-tick power cap or rollback failed");
+            commit.commit();
+        }
+        h.runAfterDelay(10 - Math.floorMod(level.getGameTime(), 10), () -> {
+            h.setBlock(pos.above(), Blocks.STONE);
+            station.tick(level);
+            h.assertTrue(station.linkedAndroid() == null && energy.getAmount() == 42_000
+                    && station.slots().getItem(OwnedAndroidStation.KIT).getCount() == 2,
+                    "Blocked output consumed energy, a kit, or a linked slot");
+            h.setBlock(pos.above(), Blocks.AIR);
+            station.tick(level);
+            station.tick(level);
+            var id = station.linkedAndroid();
+            h.assertTrue(id != null && level.getEntity(id) instanceof BladeAndroid && energy.getAmount() == 2_000
+                            && station.slots().getItem(OwnedAndroidStation.KIT).getCount() == 1
+                            && station.slots().getItem(OwnedAndroidStation.MEMORY).getCount() == 1,
+                    "Station did not pay exactly one kit and 40k FE while retaining design memory");
+            var unit = (BladeAndroid) level.getEntity(id);
+            h.assertTrue(unit.isGuard() && owner.getUUID().equals(unit.owner()) && home.equals(unit.home()) && !unit.printed(),
+                    "Owned blade was not bonded to its original owner/home or skipped print time");
+            h.assertTrue(station.payForCharge(unit) && energy.getAmount() == 1_900, "Linked station dock did not charge at original cost");
+            unit.remove(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            station.loadWithComponents(station.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+            station.tick(level);
+            h.assertTrue(id.equals(station.linkedAndroid()) && energy.getAmount() == 1_900
+                            && station.slots().getItem(OwnedAndroidStation.KIT).getCount() == 1
+                            && menu.stillValid(owner) && !guestMenu.stillValid(other),
+                    "Station reload lost charge, ownership, inventory, or identity of its unloaded unit");
+            h.succeed();
+        });
+    }
+
+    private static net.minecraft.server.level.ServerPlayer stationPlayer(GameTestHelper h, String name, BlockPos home) {
+        var level = h.getLevel();
+        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), name);
+        var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false);
+        var player = new net.minecraft.server.level.ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
+        player.setPos(home.getX() + 2, home.getY(), home.getZ());
+        return player;
     }
 
     private static BladeAndroid blade(GameTestHelper h) {

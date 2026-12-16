@@ -453,3 +453,25 @@ and transfer of memory upgrades into a printed,
 controlled Android are the next real prerequisites. The hostile fabricator
 and natural Observation Post remain gated and no acquired memory is promised
 in Survival.
+
+### Owned Android station core (fixture only)
+
+The isolated owned platform preserves the base station's original 400,000 FE
+capacity, 4,000 FE/t input, 40,000 FE/print, 100 FE per powered charging tick,
+base-kit use and reusable memory. Owner/home, linked UUID, energy and two
+implemented input slots survive NBT reload; an absent unit does not count as
+a loss. It selects the exact type from the original memory and applies the
+original health/speed/weapon state before printing. The server menu only
+exposes the two validated slots to its live, nearby owner; no automation item
+port, public menu, or recipe is enabled. Permission cards, team/program
+policies, module slots, controller menus and full attack modifiers are not
+ported by this checkpoint; until then the fixture deliberately fails closed.
+
+For production, finish the original station block/menu and gated FE access,
+authorize opening and every inventory mutation, and include the unmodified
+Precision Assembler station recipe. Connect exact Blade/Saber/Whip registry
+IDs and renderers with their real original facility loot and origin metadata.
+Verify each linked kind, an unloaded and restored unit, and return-to-charge
+across a normal save/reopen. Enable the original Observation Post placement
+only after the complete template palette, loot/progression and lifecycle are
+working; then perform the final fresh-Survival acceptance above.

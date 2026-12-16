@@ -166,6 +166,12 @@ public abstract class RuinAndroid extends Monster {
     protected double moveReach() { return 0; }
     public int state() { return entityData.get(STATE); }
     public int weaponLevel() { return entityData.get(WEAPON_LEVEL); }
+    final void applyStationUpgrades(AndroidUpgrades value) {
+        upgrades = value.isNone() ? new CompoundTag() : value.save();
+        entityData.set(WEAPON_LEVEL, Math.min(kind().weaponLevels, value.weapon()));
+        value.applyAttributes(this);
+        setHealth(getMaxHealth());
+    }
 
     protected void setState(int state) {
         entityData.set(STATE, state);
@@ -259,17 +265,22 @@ public abstract class RuinAndroid extends Monster {
 
     /** Hostile ruins charge at their actual loaded fabricator; owned powered stations are distinct. */
     protected boolean validChargeDock(ServerLevel level, BlockPos pos) {
-        return !isGuard() && level.isLoaded(pos)
-                && level.getBlockEntity(pos) instanceof AndroidFabricatorBlockEntity fabricator && fabricator.kind() == kind();
+        if (!level.isLoaded(pos)) return false;
+        var dock = level.getBlockEntity(pos);
+        return isGuard() ? dock instanceof OwnedAndroidStation station && station.serves(this)
+                : dock instanceof AndroidFabricatorBlockEntity fabricator && fabricator.kind() == kind();
     }
 
     @Override
     public void remove(RemovalReason reason) {
         super.remove(reason);
         BlockPos pos = home();
-        if (!isGuard() && pos != null && reason.shouldDestroy() && level() instanceof ServerLevel level && level.isLoaded(pos)
-                && level.getBlockEntity(pos) instanceof AndroidFabricatorBlockEntity fabricator) {
+        if (pos == null || !reason.shouldDestroy() || !(level() instanceof ServerLevel level) || !level.isLoaded(pos)) return;
+        var dock = level.getBlockEntity(pos);
+        if (!isGuard() && dock instanceof AndroidFabricatorBlockEntity fabricator) {
             fabricator.forget(getUUID(), reason == RemovalReason.KILLED);
+        } else if (isGuard() && dock instanceof OwnedAndroidStation station && station.serves(this)) {
+            station.forget(getUUID());
         }
     }
 
@@ -470,9 +481,17 @@ public abstract class RuinAndroid extends Monster {
                 }
             }
             int rate = state() == STATE_CHARGING ? RATE_DOCK : state() == STATE_SOLAR ? RATE_SOLAR : RATE_REST;
+            boolean ownedDock = state() == STATE_CHARGING && isGuard();
+            if (ownedDock && (charge() < maxCharge() || getHealth() < getMaxHealth())) {
+                if (!(level.getBlockEntity(home) instanceof OwnedAndroidStation station) || !station.payForCharge(RuinAndroid.this)) {
+                    rate = 0;
+                } else if (stateTicks % 4 == 0 && getHealth() < getMaxHealth()) {
+                    heal(1);
+                }
+            }
             setCharge(charge() + rate);
-            if (stateTicks % 8 == 0) sparks(level, position().add(0, state() == STATE_SOLAR ? 2.2 : 0.2, 0), 2, 0.3);
-            if (charge() >= maxCharge()) {
+            if (stateTicks % 8 == 0 && rate > 0) sparks(level, position().add(0, state() == STATE_SOLAR ? 2.2 : 0.2, 0), 2, 0.3);
+            if (charge() >= maxCharge() && (!ownedDock || getHealth() >= getMaxHealth())) {
                 setState(state() == STATE_SOLAR ? STATE_SOLAR_FOLD : STATE_IDLE);
                 playSound(FacilityEntities.ANDROID_CHARGED, 0.7F, 1.9F);
             }

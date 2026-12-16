@@ -82,7 +82,7 @@ with zipfile.ZipFile(path) as jar:
             "Missing the original Android Repair Kit recipe")
     require("data/singulo/worldgen/structure/observation_post.json" not in names,
             "Incomplete observation-post structure leaked into the experiment")
-    for clazz in ("android/AndroidLifecycle", "android/AndroidUpgrades", "fabric/RuinAndroidMemories", "android/RuinAndroid", "android/RuinAndroidKind",
+    for clazz in ("android/AndroidLifecycle", "android/AndroidUpgrades", "android/OwnedAndroidStation", "android/OwnedAndroidStationMenu", "fabric/RuinAndroidMemories", "android/RuinAndroid", "android/RuinAndroidKind",
                   "android/AndroidLaser", "android/SaberAndroid", "android/WhipAndroid", "android/AndroidCrescent", "client/AndroidCrescentRenderer", "android/BladeAndroid", "client/AndroidLaserRenderer", "client/BladeModel", "client/BladeRenderer", "client/RuinVariantRenderer", "client/ClipBuffers", "client/FxDraw",
                   "ruin/SecurityDrone", "ruin/HorizonBolt", "client/SecurityDroneRenderer", "client/HorizonBoltRenderer"):
         require(f"io/github/genichimaruo/singulo/{clazz}.class" in names, f"Missing drone class: {clazz}")
