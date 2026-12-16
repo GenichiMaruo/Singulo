@@ -1165,3 +1165,11 @@ the original Empty Vessel recipe. Remaining materials use their genuine IDs in
 the isolated fixture. Hawking Condensate still requires the original running
 Penrose reactor and its Hawking collector; no alternate drop, filled vessel,
 key recipe or ordinary progression registration is enabled.
+
+### Isolated original Hawking Collector attachment
+The original kiln smelts Nihonium, the compressor makes Nihonium plates, and
+the Stage-5 board consumes both actual plates to produce the collector. Raw
+Nihonium and other original materials are test inputs. The authentic raw source,
+a size-16 particle accelerator with zinc and bismuth, is still unavailable.
+This does not register the Penrose reactor or produce Hawking Condensate;
+no normal acquisition, filled vessel or Singularity Key recipe is unlocked.

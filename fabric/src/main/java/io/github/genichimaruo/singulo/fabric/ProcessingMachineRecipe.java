@@ -144,10 +144,21 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                     && recipe.ingredients.getFirst().uses() == 0 && recipe.fluidIngredients.isEmpty()
                     && recipe.fluidResults.size() == 1 && recipe.fluidResults.getFirst().id().equals("singulo:helium")
                     && recipe.mass.isEmpty();
-            return helium ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported stage-three compressor recipe");
+            boolean plate = HawkingAssembly.PLATE != null && recipe.result.is(HawkingAssembly.PLATE) && recipe.result.getCount()==1
+                    && recipe.ingredients.size()==1 && recipe.ingredients.getFirst().count()==1
+                    && recipe.ingredients.getFirst().ingredient().test(new ItemStack(HawkingAssembly.INGOT))
+                    && recipe.fluidIngredients.isEmpty() && recipe.fluidResults.isEmpty() && recipe.mass.isEmpty();
+            return helium || plate ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported stage-three compressor recipe");
         }
         if (recipe.result.isEmpty() || !recipe.fluidResults.isEmpty()) {
             return DataResult.error(() -> "This station requires an item result and has no fluid outputs");
+        }
+        if (recipe.station.equals("kiln") && recipe.stage==3) {
+            boolean smelt = HawkingAssembly.INGOT!=null && recipe.result.is(HawkingAssembly.INGOT) && recipe.result.getCount()==1
+                    && recipe.ingredients.size()==1 && recipe.ingredients.getFirst().count()==2
+                    && recipe.ingredients.getFirst().ingredient().test(new ItemStack(HawkingAssembly.RAW))
+                    && recipe.fluidIngredients.isEmpty() && recipe.mass.isEmpty();
+            return smelt ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported stage-three kiln recipe");
         }
         if (recipe.mass.isPresent()) {
             return recipe.station.equals("compressor") && recipe.stage == 1
@@ -174,7 +185,9 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
         boolean vesselParts = stage == 5 && VesselAssembly.CONFINEMENT_RING != null
                 && (result.is(VesselAssembly.CONFINEMENT_RING) || result.is(VesselAssembly.EMPTY_VESSEL))
                 && result.getCount() == 1;
-        if ((stage != 2 && !lateAssembly && !gravityStabilizer && !vesselParts) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
+        boolean hawkingAttachment = stage==5 && HawkingAssembly.COLLECTOR!=null
+                && result.is(HawkingAssembly.COLLECTOR) && result.getCount()==1;
+        if ((stage != 2 && !lateAssembly && !gravityStabilizer && !vesselParts && !hawkingAttachment) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
                 || !fluidIngredients.isEmpty() || !fluidResults.isEmpty() || ingredients.stream().anyMatch(part -> part.uses() > 0)) {
             return DataResult.error(() -> "Only original shaped assembly with consumed items is supported");
         }

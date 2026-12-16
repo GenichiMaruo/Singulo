@@ -38,9 +38,11 @@ public final class CompressorGameTests implements FabricGameTest {
             helper.assertTrue(recipes.byKey(SinguloFabric.id(name)).isPresent(), "Missing " + name);
         }
         var late = all.stream().filter(r -> r.value().station().equals("compressor") && r.value().stage() > 1).toList();
-        helper.assertTrue(late.size() == 1 && late.getFirst().id().equals(SinguloFabric.id("compressor/helium"))
-                && late.getFirst().value().stage() == 3, "Only the exact isolated helium addition may extend the compressor stage-one set");
-        for (String name : new String[]{"compressed_metal_block_1", "nihonium_plate"}) {
+        var lateIds = late.stream().map(r -> r.id()).collect(java.util.stream.Collectors.toSet());
+        helper.assertTrue(lateIds.equals(java.util.Set.of(SinguloFabric.id("compressor/helium"), SinguloFabric.id("compressor/nihonium_plate")))
+                && late.stream().allMatch(r -> r.value().stage() == 3),
+                "Only exact isolated helium and Nihonium plate recipes may extend the compressor stage-one set");
+        for (String name : new String[]{"compressed_metal_block_1"}) {
             helper.assertTrue(recipes.byKey(SinguloFabric.id("compressor/" + name)).isEmpty(),
                     "Unported compressor behavior was advertised: " + name);
         }

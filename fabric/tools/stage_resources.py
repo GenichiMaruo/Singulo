@@ -109,7 +109,7 @@ model_refs(read(guardian_state))
 copy(guardian_state)
 
 # Presentation only: registries and loot remain gated to the isolated test profile.
-for name in ("gravity_boots", "muon_bundle", "exotic_matter", "fulgurite", "optical_lattice_substrate", "singularity_key", "void_collector", "void_dust", "gravity_field_stabilizer", "confinement_ring", "empty_black_hole_vessel"):
+for name in ("gravity_boots", "muon_bundle", "exotic_matter", "fulgurite", "optical_lattice_substrate", "singularity_key", "void_collector", "void_dust", "gravity_field_stabilizer", "confinement_ring", "empty_black_hole_vessel", "nihonium", "nihonium_ingot", "nihonium_plate", "hawking_collector"):
     model_ref("singulo:item/" + name)
 for part in ("ruin_relay", "bulkhead", "pressure_hull", "pressure_glass", "welded_hatch", "frame_drag_floor", "drag_brake", "void_collector"):
     model_ref("singulo:item/" + part)
@@ -151,7 +151,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     names.update({f"item.singulo.{name}" for name in isolated_echo_items} |
                  {"block.singulo.echo_projector", "block.singulo.guardian_core", "gui.singulo.boss.party",
                   "subtitles.singulo.guardian_core.awaken", "subtitles.singulo.vault.unseal",
-                  "item.singulo.gravity_boots", "item.singulo.muon_bundle", "block.singulo.sealed_container_2", "block.singulo.sealed_container_4", "item.singulo.singularity_key", "item.singulo.void_dust", "item.singulo.gravity_field_stabilizer", "item.singulo.confinement_ring", "item.singulo.empty_black_hole_vessel", "block.singulo.void_collector", "subtitles.singulo.void_collector.collect",
+                  "item.singulo.gravity_boots", "item.singulo.muon_bundle", "block.singulo.sealed_container_2", "block.singulo.sealed_container_4", "item.singulo.singularity_key", "item.singulo.void_dust", "item.singulo.gravity_field_stabilizer", "item.singulo.confinement_ring", "item.singulo.empty_black_hole_vessel", "item.singulo.nihonium", "item.singulo.nihonium_ingot", "item.singulo.nihonium_plate", "item.singulo.hawking_collector", "block.singulo.void_collector", "subtitles.singulo.void_collector.collect",
                   "subtitles.singulo.gravity_boots.wall_jump", "block.singulo.fulgurite_block",
                   "block.singulo.bulkhead", "block.singulo.pressure_hull", "block.singulo.pressure_glass", "block.singulo.welded_hatch", "block.singulo.frame_drag_floor", "block.singulo.drag_brake", "block.singulo.ruin_relay", "entity.singulo.hull_repairer", "item.singulo.exotic_matter", "item.singulo.optical_lattice_substrate", "item.singulo.fulgurite", "subtitles.singulo.fulgurite.form"})
     write(filename, {key: value for key, value in read(filename).items()
