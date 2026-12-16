@@ -36,8 +36,10 @@ with zipfile.ZipFile(path) as jar:
     for target in mod["entrypoints"]["main"]:
         require(not any(token in jar.read(target.replace(".", "/") + ".class")
                         for token in (b"RuinAndroidRegistration", b"OwnedAndroidStationMenus", b"OwnedAndroidStationBlock", b"ShieldPermitItem",
-                                      b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock")),
+                                      b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock", b"EchoEncounter")),
                 "Experimental ruin Android or construction scanner types must not be enabled in production")
+    require("data/singulo/loot_table/entities/echo_sentinel.json" not in names,
+            "The isolated Echo Sentinel reward table escaped its encounter profile")
     recipes = {name for name in names if name.startswith("data/singulo/recipe/") and name.endswith(".json")}
     require(not recipes.intersection({f"data/singulo/recipe/{name}.json" for name in (
         "archive_terminal/data_card_quantum_fragment", "cryogenic_cooling_tower/superconducting_wire",
@@ -179,6 +181,8 @@ with zipfile.ZipFile(path) as jar:
         "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
         "block.singulo.compressed_block_1", "item.singulo.mass_pellet",
         "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen", "fluid_type.singulo.liquid_nitrogen",
+        "block.singulo.echo_projector", "entity.singulo.echo_sentinel", "gui.singulo.boss.party",
+        "item.singulo.sentinel_core", "subtitles.singulo.echo_sentinel.emerge",
         "block.singulo.entanglement_synthesizer", "block.singulo.laser_cooler", "fluid_type.singulo.liquid_helium", "fluid_type.singulo.helium", "stage.singulo.3",
         *(f"item.singulo.{name}" for name in ("cold_atoms", "cold_atom_trap", "degraded_cold_atom_trap", "muon_catalyst",
                                         "spent_muon_catalyst", "bose_condensate_catalyst", "spent_bose_condensate_catalyst")),

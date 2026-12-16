@@ -151,19 +151,20 @@ public class HorizonBolt extends ThrowableItemProjectile {
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
         Entity hit = result.getEntity();
-        if (hit != getOwner() && !(hit instanceof SecurityDrone)) {
+        if (hit != getOwner() && !(hit instanceof SecurityDrone)
+                && (!(getOwner() instanceof RuinBoss) || !RuinGuards.isGuard(hit))) {
             var source = piercing ? FacilityEntities.tidal(level(), getOwner())
                     : armored ? damageSources().mobProjectile(this, getOwner() instanceof LivingEntity l ? l : null)
                     : damageSources().indirectMagic(this, getOwner());
             if (getOwner() instanceof SecurityDrone) SecurityDrone.hurtWithoutKnockback(hit, source, damage);
-            else hit.hurt(source, damage);
+            else hit.hurt(source, getOwner() instanceof RuinBoss boss ? boss.attackAmount(damage) : damage);
         }
     }
 
     @Override
     protected boolean canHitEntity(Entity target) {
         return super.canHitEntity(target) && !(target instanceof HorizonBolt)
-                && !(target instanceof SecurityDrone);
+                && !(target instanceof SecurityDrone) && !(target instanceof RuinBoss);
     }
 
     @Override

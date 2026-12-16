@@ -70,6 +70,7 @@ isolated_quantum_items = ("quantum_data_fragment", "data_card_quantum_fragment",
                           "cold_atoms", "cold_atom_trap", "degraded_cold_atom_trap", "muon_catalyst", "spent_muon_catalyst",
                           "bose_condensate_catalyst", "spent_bose_condensate_catalyst")
 isolated_quantum_machines = ("entanglement_synthesizer", "laser_cooler")
+isolated_echo_items = ("echo_projector", "sentinel_core", "awakening_echo_core", "echo_chapter")
 copied_models = set()
 for name in (*items, *blocks):
     model_ref(f"singulo:item/{name}")
@@ -98,6 +99,12 @@ for name in isolated_quantum_machines:
     write(quantum_state, quantum_visuals)
     copy(assets / "textures/block" / f"{name}_front_on.png.mcmeta")
 
+for name in isolated_echo_items:
+    model_ref(f"singulo:item/{name}")
+projector_state = assets / "blockstates/echo_projector.json"
+model_refs(read(projector_state))
+copy(projector_state)
+
 for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     filename = assets / "lang" / f"{locale}.json"
     names = {f"item.singulo.{item}" for item in items} | {f"block.singulo.{name}" for name in (*blocks, *isolated_quantum_machines)} | {f"item.singulo.{item}" for item in isolated_quantum_items} | { "itemGroup.singulo", "item.singulo.blueprint.hint", "gui.singulo.energy", "gui.singulo.energy_rate",
@@ -120,8 +127,12 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         *(f"subtitles.singulo.android.{cue}" for cue in ("power_down", "charge_start", "charged", "blade_cast")), "subtitles.singulo.security_drone.sputter",
         "subtitles.singulo.horizon_warden.bolt_hit", "death.attack.singulo.tidal", "death.attack.singulo.tidal.player",
     }
+    names.update({f"item.singulo.{name}" for name in isolated_echo_items} |
+                 {"block.singulo.echo_projector", "gui.singulo.boss.party", "gui.singulo.guardian.peaceful",
+                  "gui.singulo.guardian.awakened_defeated", "subtitles.singulo.guardian_core.awaken"})
     write(filename, {key: value for key, value in read(filename).items()
-                     if key in names or key.startswith(("item.singulo.shield_permit.", "gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",
+                     if key in names or key.startswith(("entity.singulo.echo_sentinel", "subtitles.singulo.echo_projector.", "subtitles.singulo.echo_sentinel.",
+                                                "item.singulo.shield_permit.", "gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",
                                                 "gui.singulo.sides.mode.", "message.singulo.fuel_cell.", "item.singulo.fluid_canister.", "tooltip.singulo.fluid_canister.", "direction.singulo.", "record.singulo.", "compass.singulo.meteor.", "message.singulo.sealed.", "subtitles.singulo.sealed_container."))})
 
 # Fabric API supplies the common vanilla tags. Copy Singulo tags byte-for-byte
@@ -241,8 +252,8 @@ for name in ("bypasses_armor", "bypasses_shield"):
     write(path, {"replace": False, "values": [x for x in original["values"] if x == "singulo:tidal"]})
 sound_definitions = assets / "sounds.json"
 sounds = {key: value for key, value in read(sound_definitions).items()
-          if key.startswith("sealed_container.") or key in ("security_drone.sputter", "horizon_warden.bolt_hit", "android.power_down",
-              "android.charge_start", "android.charged", "android.blade_cast")}
+          if key.startswith(("sealed_container.", "echo_sentinel.", "echo_projector.")) or key in ("security_drone.sputter", "horizon_warden.bolt_hit", "android.power_down",
+              "android.charge_start", "android.charged", "android.blade_cast", "guardian_core.awaken")}
 write(sound_definitions, sounds)
 for value in sounds.values():
     for sound in value["sounds"]:

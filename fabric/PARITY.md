@@ -954,3 +954,30 @@ Normal distribution still excludes both helium recipes, the isolated
 gas registration and the original helium-bearing-stone test tag; natural
 mining/acquisition, whole server reopen, multiloader saves and full client
 UI are not claimed.
+
+### Echo Projector and Echo Sentinel arena (isolated)
+
+The original Echo Projector block and block entity, room-bound Echo Sentinel,
+shared RuinBoss, damage windows, ordinary safe-arena loot and default player
+scaling have an isolated Fabric server registration. Both block break checks
+and damage deny interaction during the original 100-tick emergence. The
+saved room, UUID, projector links and emergence state are kept, and real
+time, room drift, linked-projector mitigation, light bolts, lance/circle,
+blink/strike and echoes retain the original behavior. Loading a saved
+emergence also restores the boss bar's visibility gate. Only the exact
+v0.29.0 ordinary loot table is staged to the isolated profile. Neither boss
+or projector nor its loot table is enabled by the normal registry.
+
+The fixture is an arena with a real Survival player and original projector
+blocks; the entry adapter supplies the original room center and calls the
+actual boss emergence. It does not install a surrogate Guardian Core,
+open a cache or grant a quantum fragment. The test verifies genuine movement
+and projectile fire, resume with the same boss UUID, normal Survival
+projector removal and higher damage after exposure. It checks the unchanged
+ordinary table is loaded, not that a full defeat was completed. Standard config defaults are
+ported; custom server tuning, the loader-specific tiny-damage remainder
+and potion conversion hooks, exact black-hole drop-protection integration,
+awake-specific unlocks, full client model/audio behavior, actual Guardian
+Core/vault callbacks and natural Research Building generation are not yet
+proved by this slice. No new command, reward shortcut, or public gameplay
+registration is added.
