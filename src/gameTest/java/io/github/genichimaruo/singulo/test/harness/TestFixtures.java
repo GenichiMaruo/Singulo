@@ -26,6 +26,17 @@ public final class TestFixtures {
         helper.assertTrue(bounds != null, "GameTest bounds were not saved before setup");
         return bounds;
     }
+    public static net.minecraft.world.phys.AABB fixtureBounds(net.minecraft.gametest.framework.GameTestHelper helper) {
+        snapshotBounds(helper);
+        return bounds(helper);
+    }
+
+    public static void assertValueEqual(net.minecraft.gametest.framework.GameTestHelper helper,
+                                        Object actual, Object expected, String message) {
+        helper.assertTrue(java.util.Objects.equals(actual, expected),
+                message + ": expected " + expected + ", actual " + actual);
+    }
+
     public static void moveTo(net.minecraft.world.entity.Entity entity, net.minecraft.world.phys.Vec3 pos,
                               float yaw, float pitch) {
         entity.moveTo(pos.x, pos.y, pos.z, yaw, pitch);

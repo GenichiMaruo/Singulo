@@ -1,5 +1,7 @@
 package io.github.genichimaruo.singulo.test;
 
+import static io.github.genichimaruo.singulo.test.harness.TestFixtures.fixtureBounds;
+
 import io.github.genichimaruo.fixture.test.harness.BombProbe;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.reactor.BlackHoleBomb;
@@ -88,7 +90,7 @@ public final class BombCompatGameTests {
         level.addFreshEntity(hole);
         hole.setRemoved(Entity.RemovalReason.KILLED);
         helper.runAtTickTime(3, () -> {
-            var holes = level.getEntitiesOfClass(ChargeBlackHole.class, helper.getBounds());
+            var holes = level.getEntitiesOfClass(ChargeBlackHole.class, fixtureBounds(helper));
             helper.assertTrue(holes.size() == 1 && holes.get(0).pellets() == 8, "最初の更新前に消された設置型が復元されない");
             helper.assertTrue(mob.isRemoved(), "設置型の消去範囲にいる相手が残った");
             holes.get(0).setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
@@ -106,15 +108,15 @@ public final class BombCompatGameTests {
         for (Entity e : List.of(bomb, micro, charge)) {
             e.setPos(at);
             level.addFreshEntity(e);
-            helper.assertTrue(level.getEntitiesOfClass(e.getClass(), helper.getBounds()).contains(e)
+            helper.assertTrue(level.getEntitiesOfClass(e.getClass(), fixtureBounds(helper)).contains(e)
                     && level.getEntity(e.getId()) == e && level.getEntity(e.getUUID()) == e, "Singuloから見えない " + e);
-            BombProbe.check(helper, helper.getBounds(), e, false);
+            BombProbe.check(helper, fixtureBounds(helper), e, false);
             e.kill();
             e.discard();
             helper.assertFalse(e.isRemoved(), "外部からの消去で消えた " + e);
             e.setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
         }
-        BombProbe.check(helper, helper.getBounds(), helper.spawn(EntityType.SNOWBALL, new BlockPos(7, 7, 7)), true);
+        BombProbe.check(helper, fixtureBounds(helper), helper.spawn(EntityType.SNOWBALL, new BlockPos(7, 7, 7)), true);
         helper.succeed();
     }
 }
