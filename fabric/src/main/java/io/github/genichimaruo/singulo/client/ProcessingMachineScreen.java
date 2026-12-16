@@ -10,7 +10,7 @@ import net.minecraft.world.entity.player.Inventory;
 /** Uses the standard Singulo frame, slots and progress arrow for the enabled controls. */
 public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachineMenu> {
     public ProcessingMachineScreen(ProcessingMachineMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, ProcessingMachineMenu.WIDTH, ProcessingMachineMenu.HEIGHT);
+        super(menu, inventory, title, ProcessingMachineMenu.WIDTH, menu.screenHeight());
     }
 
     @Override public void render(GuiGraphics graphics, int x, int y, float tick) {
@@ -39,7 +39,7 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
         clearStats();
         drawFrame(g, x, y);
         int energy = menu.value(ProcessingMachineMenu.ENERGY);
-        var amount = EnergyText.of(energy) + " / " + EnergyText.of(ProcessingMachineMenu.CAPACITY) + " FE";
+        var amount = EnergyText.of(energy) + " / " + EnergyText.of(menu.capacity()) + " FE";
         g.drawString(font, amount, leftPos + 8, topPos + 23, skin.text(), false);
         g.drawString(font, Component.translatable(menu.statusKey()), leftPos + 8, topPos + 36, skin.text(), false);
         if (menu.isElectrolyzer()) {
@@ -59,7 +59,7 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
             Panel.slot(g, skin, leftPos + slot.x, topPos + slot.y);
         }
         float fraction = (float) menu.value(ProcessingMachineMenu.PROGRESS) / Math.max(1, menu.value(ProcessingMachineMenu.DURATION));
-        int inputX = output == 0 ? 61 : menu.getSlot(output - 1).x;
+        int inputX = menu.hasAssemblyBoard() ? 85 : output == 0 ? 61 : menu.getSlot(output - 1).x;
         int rowY = topPos + menu.getSlot(output).y;
         if (menu.hasWaterTank()) {
             int water = menu.value(ProcessingMachineMenu.WATER_MB);

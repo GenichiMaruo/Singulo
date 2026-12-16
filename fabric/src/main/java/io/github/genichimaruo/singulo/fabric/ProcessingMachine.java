@@ -329,7 +329,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         var stacks = NonNullList.withSize(station.slots(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag.getCompound("items"), stacks, registries);
         for (int i = 0; i < station.slots(); i++) slots.setItem(i, stacks.get(i));
-        stored = Math.clamp(tag.getInt("energy"), 0, CAPACITY);
+        stored = Math.clamp(tag.getInt("energy"), 0, station.capacity());
         if (water != null) {
             water.restore(tag.getLong(station == ProcessingStation.KILN ? "oxygen_input_droplets" : "water_droplets"));
         }
@@ -434,7 +434,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         @Override public long insert(long maximum, TransactionContext tx) {
             long tick = level == null ? 0 : level.getGameTime();
             int used = tick == receiptTick ? received : 0;
-            long accepted = Math.min(maximum, Math.min(CAPACITY - stored, RECEIVE_RATE - used));
+            long accepted = Math.min(maximum, Math.min(station.capacity() - stored, station.receiveRate() - used));
             if (accepted <= 0) return 0;
             updateSnapshots(tx);
             receiptTick = tick;
@@ -445,7 +445,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         @Override public long extract(long maximum, TransactionContext tx) { return 0; }
         @Override public boolean supportsExtraction() { return false; }
         @Override public long getAmount() { return stored; }
-        @Override public long getCapacity() { return CAPACITY; }
+        @Override public long getCapacity() { return station.capacity(); }
         @Override protected Snapshot createSnapshot() { return new Snapshot(stored, received, receiptTick); }
         @Override protected void readSnapshot(Snapshot value) {
             stored = value.stored();
@@ -458,11 +458,13 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     static final class Slots extends SimpleContainer implements WorldlyContainer {
         private final ProcessingMachine owner;
         private final int output;
+        private final boolean assembly;
         private final int[] sided;
         Slots(ProcessingStation station, ProcessingMachine owner) {
             super(station.slots());
             this.owner = owner;
             this.output = station.outputSlot();
+            this.assembly = station.assembly();
             this.sided = new int[station.slots()];
             for (int i = 0; i < sided.length; i++) sided[i] = i;
         }
@@ -470,7 +472,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         @Override public int[] getSlotsForFace(Direction side) { return sided.clone(); }
         @Override public boolean canPlaceItem(int slot, ItemStack stack) { return slot >= 0 && slot < output; }
         @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction side) {
-            return canPlaceItem(slot, stack);
+            return !assembly && canPlaceItem(slot, stack);
         }
         @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return slot == output; }
         @Override public void setChanged() {

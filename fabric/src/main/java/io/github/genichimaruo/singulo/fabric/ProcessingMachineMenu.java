@@ -18,7 +18,9 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     public static final int WIDTH = 176, HEIGHT = 176;
     public static final int ENERGY = 0, PROGRESS = 1, DURATION = 2, STATUS = 3, WATER_MB = 4, MASS = 5, MASS_TARGET = 6, MASS_OUTPUT = 7, HYDROGEN_MB = 8, OXYGEN_MB = 9, COUNT = 10;
     public static final int CYCLE_MASS = 0;
-    public static final int CAPACITY = ProcessingMachine.CAPACITY;
+    public int capacity() { return station.capacity(); }
+    public int screenHeight() { return station.assembly() ? 234 : HEIGHT; }
+    public boolean hasAssemblyBoard() { return station.assembly(); }
     private final BlockPos pos;
     private final ProcessingMachine source;
     private final ProcessingStation station;
@@ -39,17 +41,22 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
         this.data = data;
         addDataSlots(data);
         for (int i = 0; i < outputSlot(); i++) {
+            if (station.assembly()) {
+                int square = ProcessingStation.assemblySquare(i);
+                addSlot(new Slot(items, i, 13 + square % 5 * 18, 44 + square / 5 * 18));
+                continue;
+            }
             addSlot(new Slot(items, i, (station == ProcessingStation.ARCHIVE_TERMINAL ? 83 : 61) - 21 * (outputSlot() - i - 1), 56));
         }
-        if (station.hasItemOutput()) addSlot(new Slot(items, outputSlot(), 121, 56) {
+        if (station.hasItemOutput()) addSlot(new Slot(items, outputSlot(), station.assembly() ? 139 : 121, station.assembly() ? 80 : 56) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }
         });
-        int x = GuiFrame.inventoryX(WIDTH), y = GuiFrame.inventoryY(HEIGHT);
+        int x = GuiFrame.inventoryX(WIDTH), y = GuiFrame.inventoryY(screenHeight());
         for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++) {
             addSlot(new Slot(inventory, col + row * 9 + 9, x + col * 18, y + row * 18));
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inventory, col, x + col * 18, GuiFrame.hotbarY(HEIGHT)));
+            addSlot(new Slot(inventory, col, x + col * 18, GuiFrame.hotbarY(screenHeight())));
         }
     }
 
@@ -91,7 +98,7 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
         ItemStack stack = slot.getItem(), copy = stack.copy();
         int machineSlots = station.slots();
         boolean moved = index < machineSlots ? moveItemStackTo(stack, machineSlots, slots.size(), true)
-                : outputSlot() > 0 && moveItemStackTo(stack, 0, outputSlot(), false);
+                : !station.assembly() && outputSlot() > 0 && moveItemStackTo(stack, 0, outputSlot(), false);
         if (!moved) return ItemStack.EMPTY;
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
         else slot.setChanged();

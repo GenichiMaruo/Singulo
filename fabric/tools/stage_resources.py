@@ -9,10 +9,10 @@ target = Path(sys.argv[2]).resolve()
 items = ("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
          "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
          "ceramic_substrate", "unfired_teacup", "android_teacup", "carbon_dust", "zinc_dust",
-         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", "blank_data_card", "data_card_observation_log", "decoded_record", "raw_meteoric_iron", "meteoric_iron_ingot", "stardust", "meteor_compass", *RUIN_BLUEPRINTS)
+         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", "blank_data_card", "data_card_observation_log", "decoded_record", "raw_meteoric_iron", "meteoric_iron_ingot", "stardust", "meteor_compass", "magnetic_key", *RUIN_BLUEPRINTS)
 meteor_blocks = ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")
 block = "thermoelectric_generator"
-machines = (block, "smes_cell", "smes_module", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal")
+machines = (block, "smes_cell", "smes_module", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal", "precision_assembler")
 cables = ("copper_wire", "superconducting_cable", "topological_wire", "horizon_bus")
 pipes = ("fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct")
 blocks = (*machines, *cables, *pipes, "cover_frame", "fluid_pump", "compressed_block_1", "ruin_cache", *meteor_blocks, *RUIN_BLOCKS)
@@ -162,6 +162,7 @@ for name, existing in (
 for name in blocks:
     copy(data / "loot_table/blocks" / f"{name}.json")
 copy(data / "loot_table/ruins/observation_post.json")
+copy(data / "recipe/precision_assembler/magnetic_key.json")
 for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure"):
     copy(data / folder / "meteor_crater.json")
 path = data / "thermal/default.json"

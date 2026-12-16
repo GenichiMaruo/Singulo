@@ -28,7 +28,7 @@ import net.minecraft.world.level.Level;
 
 /** The supported processing, single-fluid input and stage-one mass subset of the upstream singulo:machine format. */
 record ProcessingMachineRecipe(String station, int stage, int time, int energy, List<Part> ingredients,
-                        ItemStack result, int priority, List<FluidInput> fluidIngredients, Optional<MassPart> mass, List<FluidProduct> fluidResults, Optional<Ingredient> restore) implements Recipe<ProcessingMachineRecipe.Input> {
+                        ItemStack result, int priority, List<FluidInput> fluidIngredients, Optional<MassPart> mass, List<FluidProduct> fluidResults, Optional<Ingredient> restore, List<String> shape) implements Recipe<ProcessingMachineRecipe.Input> {
     private static final MapCodec<ProcessingMachineRecipe> CODEC = onlyFields(RecordCodecBuilder.<ProcessingMachineRecipe>mapCodec(i -> i.group(
             Codec.STRING.fieldOf("station").forGetter(ProcessingMachineRecipe::station),
             PortRecipeNumbers.POSITIVE.optionalFieldOf("stage", 1).forGetter(ProcessingMachineRecipe::stage),
@@ -40,9 +40,12 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
             FluidInput.CODEC.codec().listOf().optionalFieldOf("fluid_ingredients", List.of()).forGetter(ProcessingMachineRecipe::fluidIngredients),
             MassPart.CODEC.codec().optionalFieldOf("mass").forGetter(ProcessingMachineRecipe::mass),
             FluidProduct.CODEC.codec().listOf().optionalFieldOf("fluid_results", List.of()).forGetter(ProcessingMachineRecipe::fluidResults),
-            Ingredient.CODEC_NONEMPTY.optionalFieldOf("restore").forGetter(ProcessingMachineRecipe::restore)
+            Ingredient.CODEC_NONEMPTY.optionalFieldOf("restore").forGetter(ProcessingMachineRecipe::restore),
+            Codec.STRING.listOf().optionalFieldOf("shape", List.of()).forGetter(ProcessingMachineRecipe::shape)
     ).apply(i, ProcessingMachineRecipe::new)), Set.of("type", "station", "stage", "time", "energy", "ingredients", "result", "priority",
-            "fluid_ingredients", "mass", "fluid_results", "restore")).validate(recipe -> {
+            "fluid_ingredients", "mass", "fluid_results", "restore", "shape")).validate(recipe -> {
+        if (recipe.station.equals("precision_assembler")) return recipe.validateAssembly();
+        if (!recipe.shape.isEmpty()) return DataResult.error(() -> "Assembly shape requires the precision assembler");
         if (recipe.station.equals("archive_terminal")) {
             boolean validOutput = !recipe.result.isEmpty() && (recipe.restore.isEmpty()
                     || recipe.result.getCount() == 1
@@ -82,6 +85,46 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
         }
         return DataResult.success(recipe);
     });
+
+    private DataResult<ProcessingMachineRecipe> validateAssembly() {
+        if (stage != 2 || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
+                || !fluidIngredients.isEmpty() || !fluidResults.isEmpty() || ingredients.stream().anyMatch(part -> part.uses() > 0)) {
+            return DataResult.error(() -> "Only shaped stage-two assembly with consumed items is currently supported");
+        }
+        if (shape.size() != 5 || shape.stream().anyMatch(row -> row.length() != 5))
+            return DataResult.error(() -> "Assembly needs five rows of five characters");
+        int[] counts = new int[ingredients.size()];
+        for (int row = 0; row < 5; row++) for (int col = 0; col < 5; col++) {
+            char cell = shape.get(row).charAt(col);
+            if (cell == ' ') continue;
+            int index = cell - 'A';
+            if ((row == 0 || row == 4) && (col == 0 || col == 4)
+                    || index < 0 || index >= counts.length || cell > 'Z') {
+                return DataResult.error(() -> "Invalid assembly board cell: " + cell);
+            }
+            counts[index]++;
+        }
+        for (int i = 0; i < counts.length; i++) if (counts[i] != ingredients.get(i).count())
+            return DataResult.error(() -> "Assembly board counts differ from ingredient quantities");
+        return DataResult.success(this);
+    }
+
+    private Plan assemblyPlan(Input input) {
+        if (input.size() != 21) return null;
+        int[] consumed = new int[21];
+        for (int cell = 0; cell < consumed.length; cell++) {
+            int square = ProcessingStation.assemblySquare(cell);
+            char symbol = shape.get(square / 5).charAt(square % 5);
+            ItemStack stack = input.getItem(cell);
+            if (symbol == ' ') {
+                if (!stack.isEmpty()) return null;
+            } else {
+                if (stack.isEmpty() || stack.getItem().hasCraftingRemainingItem() || !ingredients.get(symbol - 'A').ingredient().test(stack)) return null;
+                consumed[cell] = 1;
+            }
+        }
+        return new Plan(consumed, new int[21]);
+    }
 
     private boolean onlyFluid(String id) {
         return fluidIngredients.size() == 1 && fluidIngredients.getFirst().fluid().equals(id);
@@ -158,6 +201,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     record Plan(int[] consumed, int[] uses) {}
 
     Plan plan(Input input) {
+        if (!shape.isEmpty()) return assemblyPlan(input);
         if (input.fluidAmount() < fluidRequired() || mass.isPresent() && input.mass() + Math.min(1e-6, mass.get().amount() / 1e6) < mass.get().amount()) return null;
         int[] consumed = new int[input.size()];
         int[] uses = new int[input.size()];

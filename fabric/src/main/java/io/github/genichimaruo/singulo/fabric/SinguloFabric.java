@@ -82,6 +82,7 @@ public final class SinguloFabric implements ModInitializer {
     static final Item DEGRADED_CONTROL_UNIT = Registry.register(BuiltInRegistries.ITEM, id("degraded_control_unit"),
             new Item(new Item.Properties().stacksTo(1)));
     static final Item CONTROL_UNIT = Registry.register(BuiltInRegistries.ITEM, id("control_unit"), new ControlUnitItem());
+    public static final Block PRECISION_ASSEMBLER = registerProcessingMachine(ProcessingStation.PRECISION_ASSEMBLER);
     public static final Block ARCHIVE_TERMINAL = registerProcessingMachine(ProcessingStation.ARCHIVE_TERMINAL);
     public static final Block ELECTROLYZER = registerProcessingMachine(ProcessingStation.ELECTROLYZER);
     public static final Block KILN = registerProcessingMachine(ProcessingStation.KILN);
@@ -96,7 +97,7 @@ public final class SinguloFabric implements ModInitializer {
     public static final Block PELTIER_COOLER = registerProcessingMachine(ProcessingStation.PELTIER_COOLER);
     public static final BlockEntityType<ProcessingMachine> MACHINE_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE, id("machine"),
-            FabricBlockEntityTypeBuilder.create(ProcessingMachine::new, KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL).build());
+            FabricBlockEntityTypeBuilder.create(ProcessingMachine::new, KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL, PRECISION_ASSEMBLER).build());
     public static final MenuType<ProcessingMachineMenu> MACHINE_MENU = Registry.register(BuiltInRegistries.MENU, id("machine"),
             new ExtendedScreenHandlerType<>(ProcessingMachineMenu::client, ProcessingMachineMenu.Opening.STREAM_CODEC));
     static final RecipeType<ProcessingMachineRecipe> MACHINE_RECIPE = Registry.register(BuiltInRegistries.RECIPE_TYPE, id("machine"), new RecipeType<ProcessingMachineRecipe>() {
@@ -183,7 +184,7 @@ public final class SinguloFabric implements ModInitializer {
         items.add(DEGRADED_CONTROL_UNIT);
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_cell"), new BlockItem(SMES_CELL, new Item.Properties())));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_module"), new BlockItem(SMES_MODULE, new Item.Properties())));
-        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL, FUEL_CELL, COMPRESSED_BLOCK_1, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
+        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL, PRECISION_ASSEMBLER, FUEL_CELL, COMPRESSED_BLOCK_1, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
                 FLUID_PIPE, VACUUM_JACKETED_PIPE, SUPERFLUID_CONDUIT, HORIZON_DUCT, FLUID_PUMP)) {
             var key = BuiltInRegistries.BLOCK.getKey(block);
             items.add(Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties())));
@@ -191,7 +192,7 @@ public final class SinguloFabric implements ModInitializer {
         for (String item : List.of("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
                 "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
                 "ceramic_substrate", "unfired_teacup", "android_teacup",
-                "carbon_dust", "zinc_dust", "zinc_ingot", "unfired_phosphor", "mass_pellet")) {
+                "carbon_dust", "zinc_dust", "zinc_ingot", "unfired_phosphor", "mass_pellet", "magnetic_key")) {
             items.add(Registry.register(BuiltInRegistries.ITEM, id(item), new Item(new Item.Properties())));
         }
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id("singulo"), FabricItemGroup.builder()

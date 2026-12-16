@@ -156,3 +156,18 @@ tracks an unmined core and clears its target after mining. Its original
 dial models and angle predicate are included; client visuals have not yet
 been checked. The stage-two kiln recipe remains unported. Natural
 generation of unrelated observation sites is still disabled.
+
+### Precision assembly board and magnetic key
+
+Ported the 21-slot board (five rows, with all four corners absent), the 100,000 FE
+base buffer, and the original magnetic-key recipe. A recipe needs the exact
+layout, including empty cells. The board consumes one part from each occupied
+cell only when its result fits, after 160 ticks at 200 FE/t. Hopper insertion
+does not fill the board. The original key item and assembler block assets and
+translations are included.
+
+The board is now testable in a disposable creative world. The original survival
+recipe depends on a superconducting coil from the unported cooling tower, so
+the assembler is not yet craftable in survival. Sealed containers, catalyst
+handling, assembly upgrades, automatic recipe transfer, and in-game appearance
+checks are still pending.
