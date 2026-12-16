@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import io.github.genichimaruo.singulo.client.HorizonBoltRenderer;
+import io.github.genichimaruo.singulo.client.BladeModel;
 import io.github.genichimaruo.singulo.client.AndroidLaserRenderer;
 import io.github.genichimaruo.singulo.client.SecurityDroneRenderer;
 import io.github.genichimaruo.singulo.fabric.FacilityEntities;
@@ -24,6 +25,7 @@ import net.minecraft.client.renderer.RenderType;
 public final class SinguloFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        EntityModelLayerRegistry.registerModelLayer(BladeModel.LAYER, BladeModel::createLayer);
         EntityModelLayerRegistry.registerModelLayer(SecurityDroneRenderer.LAYER, SecurityDroneRenderer::createLayer);
         EntityRendererRegistry.register(FacilityEntities.SECURITY_DRONE, SecurityDroneRenderer::new);
         EntityRendererRegistry.register(FacilityEntities.HORIZON_BOLT, HorizonBoltRenderer::new);
