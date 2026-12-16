@@ -1,0 +1,103 @@
+package io.github.genichimaruo.singulo.fabric;
+
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import java.util.function.IntFunction;
+
+public final class VesselAssemblyGameTests implements FabricGameTest, ModInitializer {
+    @Override public void onInitialize() { VesselAssembly.registerIsolated(); }
+
+    private static ItemStack item(String id,int count) {
+        return new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id(id)), count);
+    }
+
+    private static ProcessingMachineRecipe recipe(GameTestHelper h,String key) {
+        return h.getLevel().getRecipeManager().getAllRecipesFor(SinguloFabric.MACHINE_RECIPE).stream()
+                .filter(r->r.id().equals(SinguloFabric.id(key))).findFirst().orElseThrow().value();
+    }
+
+    private static void arrange(ProcessingMachine machine,ProcessingMachineRecipe recipe,IntFunction<ItemStack> supply) {
+        for(int i=0;i<21;i++){
+            int square=ProcessingStation.assemblySquare(i);
+            char cell=recipe.shape().get(square/5).charAt(square%5);
+            if(cell!=' ') machine.inventory().setItem(i,supply.apply(cell));
+        }
+    }
+
+    @GameTest(template="singulo:cold_chain", timeoutTicks=1090)
+    public void vacantVesselAssemblesFromActualTopologicalWire(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=h.absolutePos(new BlockPos(4,2,5));
+        var back=Direction.EAST;
+        var ctrl=SinguloFabric.COOLING_TOWER_CONTROLLER;
+        level.setBlockAndUpdate(at,ctrl.defaultBlockState().setValue(ProcessingMachineBlock.FACING,back.getOpposite()));
+        for(int y=0;y<7;y++) for(int x=0;x<5;x++) for(int z=0;z<5;z++){
+            var part=CoolingTower.expected(x,y,z,7,ctrl);
+            if(part!=null && part!=ctrl)level.setBlockAndUpdate(CoolingTower.position(at,back,x,y,z),part.defaultBlockState());
+        }
+        var tower=(ProcessingMachine)level.getBlockEntity(at);
+        var pos=new BlockPos(2,2,1);
+        h.setBlock(pos,SinguloFabric.PRECISION_ASSEMBLER);
+        ProcessingMachine assembler=h.getBlockEntity(pos);
+        var wire=recipe(h,"cryogenic_cooling_tower/topological_wire");
+        var ring=recipe(h,"precision_assembler/confinement_ring");
+        var vessel=recipe(h,"precision_assembler/empty_black_hole_vessel");
+        h.assertTrue(wire.stage()==4 && wire.time()==400 && wire.energy()==4000
+                && ring.stage()==5 && ring.time()==200 && ring.energy()==100
+                && vessel.stage()==5 && vessel.time()==200 && vessel.energy()==100,
+                "Original 400×4000/200×100/200×100 recipe costs changed");
+        tower.inventory().setItem(0,item("entangled_element",1));
+        tower.inventory().setItem(1,item("superconducting_wire",4));
+        int[] phase={0};
+        int[] paid={0,0,0};
+        h.onEachTick(()->{
+            int step=phase[0];
+            if(step>=3 || step==0 && tower.towerHeight()!=7)return;
+            var machine=step==0?tower:assembler;
+            if(!machine.inventory().getItem(machine.outputSlot()).isEmpty() || machine.energy().getAmount()>=(step==0?4000:100))return;
+            int cost=step==0?2000:100;
+            try(var tx=Transaction.openOuter()){
+                h.assertTrue(machine.energy().insert(cost,tx)==cost,"Exact original per-tick energy wasn't accepted");
+                tx.commit();
+            }
+            paid[step]++;
+        });
+        h.startSequence().thenWaitUntil(()->h.assertTrue(EntanglementSynthesizer.matches(tower.inventory().getItem(tower.outputSlot()),"topological_wire",8),
+                "Formed original cooling tower did not turn entangled element and superconducting wire into eight topological wires")).thenExecute(()->{
+            var wires=tower.inventory().removeItem(tower.outputSlot(),8);
+            h.assertTrue(paid[0]==572 && tower.inventory().getItem(0).isEmpty() && tower.inventory().getItem(1).isEmpty(),"Height seven needs 286 original 4000-FE work ticks delivered in pairs, and exact items");
+            arrange(assembler,ring,ch->switch(ch){
+                case 'A'->wires.split(1);
+                case 'B'->item("meteoric_iron_ingot",1);
+                case 'C'->item("superconducting_coil",1);
+                default->throw new IllegalStateException();
+            });
+            h.assertTrue(wires.getCount()==4,"Confinement ring did not take exactly four tower-produced cables");
+            phase[0]=1;
+        }).thenWaitUntil(()->h.assertTrue(assembler.inventory().getItem(assembler.outputSlot()).is(VesselAssembly.CONFINEMENT_RING),
+                "Original Stage-5 confinement ring did not assemble")).thenExecute(()->{
+            var authenticRing=assembler.inventory().removeItem(assembler.outputSlot(),1);
+            h.assertTrue(paid[1]==200 && java.util.stream.IntStream.range(0,21).allMatch(i->assembler.inventory().getItem(i).isEmpty()),"Confinement ring did not consume exact placed components");
+            arrange(assembler,vessel,ch->switch(ch){
+                case 'A'->item("steel_plate",1);
+                case 'B'->authenticRing;
+                case 'C'->item("optical_lattice_substrate",1);
+                case 'D'->new ItemStack(Items.GLASS);
+                default->throw new IllegalStateException();
+            });
+            phase[0]=2;
+        }).thenWaitUntil(()->h.assertTrue(assembler.inventory().getItem(assembler.outputSlot()).is(VesselAssembly.EMPTY_VESSEL),
+                "Original shaped empty vessel did not assemble")).thenExecute(()->{
+            phase[0]=3;
+            h.assertTrue(paid[2]==200 && java.util.stream.IntStream.range(0,21).allMatch(i->assembler.inventory().getItem(i).isEmpty()),"Vessel's genuine ring, glass, substrate, steel, or FE not consumed");
+        }).thenSucceed();
+    }
+}

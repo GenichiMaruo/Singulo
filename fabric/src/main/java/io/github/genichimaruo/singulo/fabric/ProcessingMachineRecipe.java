@@ -121,8 +121,12 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
             boolean liquefaction = LaserCooler.HELIUM != null && recipe.stage == 3 && recipe.minSize >= 10
                     && recipe.ingredients.isEmpty() && recipe.onlyFluid("singulo:helium") && recipe.result.isEmpty()
                     && recipe.fluidResults.size() == 1 && recipe.fluidResults.getFirst().id().equals("singulo:liquid_helium");
+            boolean vesselWire = VesselAssembly.CONFINEMENT_RING != null && recipe.stage == 4
+                    && EntanglementSynthesizer.matches(recipe.result, "topological_wire", 8)
+                    && recipe.ingredients.size() == 2 && recipe.ingredients.stream().allMatch(part->part.uses() == 0)
+                    && recipe.fluidIngredients.isEmpty() && recipe.fluidResults.isEmpty();
             return recipe.mass.isEmpty() && recipe.restore.isEmpty()
-                    && (recipe.stage == 2 && (nitrogen || processing || wire) || liquefaction)
+                    && (recipe.stage == 2 && (nitrogen || processing || wire) || liquefaction || vesselWire)
                     ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported cooling tower recipe");
         }
         if (recipe.ingredients.stream().anyMatch(part -> part.uses() > 0))
@@ -167,7 +171,10 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                 || EntanglementSynthesizer.matches(result, "sealed_container_2", 1));
         boolean gravityStabilizer = stage == 5 && VoidCollector.DUST != null
                 && EntanglementSynthesizer.matches(result, "gravity_field_stabilizer", 1);
-        if ((stage != 2 && !lateAssembly && !gravityStabilizer) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
+        boolean vesselParts = stage == 5 && VesselAssembly.CONFINEMENT_RING != null
+                && (result.is(VesselAssembly.CONFINEMENT_RING) || result.is(VesselAssembly.EMPTY_VESSEL))
+                && result.getCount() == 1;
+        if ((stage != 2 && !lateAssembly && !gravityStabilizer && !vesselParts) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
                 || !fluidIngredients.isEmpty() || !fluidResults.isEmpty() || ingredients.stream().anyMatch(part -> part.uses() > 0)) {
             return DataResult.error(() -> "Only original shaped assembly with consumed items is supported");
         }

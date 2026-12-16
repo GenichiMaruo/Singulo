@@ -1157,3 +1157,11 @@ working ticks. The isolated test collects all four Dust in the End before
 running the machine; remaining ingredients are authentic fixture inputs. This
 does not unlock normal fabricator progression, the vessel, Hawking Condensate
 or Singularity Key assembly.
+
+### Isolated empty Black Hole Vessel assembly
+The original formed cooling tower makes Topological Wire, four of which enter
+the original Confinement Ring recipe. The actual assembled ring then enters
+the original Empty Vessel recipe. Remaining materials use their genuine IDs in
+the isolated fixture. Hawking Condensate still requires the original running
+Penrose reactor and its Hawking collector; no alternate drop, filled vessel,
+key recipe or ordinary progression registration is enabled.
