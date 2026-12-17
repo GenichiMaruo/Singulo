@@ -1173,3 +1173,12 @@ Nihonium and other original materials are test inputs. The authentic raw source,
 a size-16 particle accelerator with zinc and bismuth, is still unavailable.
 This does not register the Penrose reactor or produce Hawking Condensate;
 no normal acquisition, filled vessel or Singularity Key recipe is unlocked.
+
+### Isolated Penrose formation and Hawking operation
+The original all-shell layout and vacuum gate permit original default-profile
+ignition with a genuine seed, 50 GFE within 200 ticks, and the 320-tick sequence.
+The mounted original collector yields condensate after 6,000 eligible ticks in
+the un-fuelled running profile. Experimental server proof supplies authentic
+seed and collector items and recreates block NBT midway, not a normal unlock.
+Extraction and alarms, rogue-core capture, fuel, generation, hazards, GUIs,
+Expert tuning, ordinary registration and the Encapsulator remain pending.
