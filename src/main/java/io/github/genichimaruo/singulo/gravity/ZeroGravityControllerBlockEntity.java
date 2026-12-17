@@ -83,7 +83,10 @@ public class ZeroGravityControllerBlockEntity extends BlockEntity {
                 var state = level.getBlockState(n);
                 // Match the receiver's power-group traversal, including mixed panel bridges.
                 // A controller itself still has to touch a zero-gravity block.
-                if (GravityReceiverBlockEntity.canTraverse(current, state) && (!fromController
+                // 受電器の別の面につながった枝も同じ集まり。受電器どうしの隣接だけではつながらない。
+                boolean viaReceiver = state.getBlock() instanceof GravityReceiverBlock
+                        && (GravityReceiverBlockEntity.isPanel(current) || current.getBlock() instanceof SkyPanelCableBlock);
+                if ((viaReceiver || GravityReceiverBlockEntity.canTraverse(current, state)) && (!fromController
                         || state.getBlock() instanceof GravityPanelBlock g && g.kind() == GravityPanelBlock.Kind.ZERO)) {
                     seen.add(key);
                     queue.enqueue(key);
