@@ -129,7 +129,8 @@ public final class ChargeBlast {
         /** 残るブロックに接していて、まわりへ知らせる必要があるか。 */
         private boolean edge(BlockPos pos) {
             for (Direction side : Direction.values()) {
-                if (!all.contains(BlockPos.offset(pos.asLong(), side)) && !level.getBlockState(pos.relative(side)).isAir()) return true;
+                BlockPos next = pos.relative(side);
+                if (!all.contains(next.asLong()) && level.isLoaded(next) && !level.getBlockState(next).isAir()) return true;
             }
             return false;
         }

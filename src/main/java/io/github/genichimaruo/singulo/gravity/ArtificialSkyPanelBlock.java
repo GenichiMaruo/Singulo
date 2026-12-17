@@ -167,7 +167,10 @@ public final class ArtificialSkyPanelBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!player.getMainHandItem().isEmpty() || !player.mayBuild()) return InteractionResult.PASS;
+        if (!player.getMainHandItem().isEmpty() || !player.mayBuild()
+                || !level.mayInteract(player, pos) || ShieldTowerBlockEntity.locked(level, pos, player)) {
+            return InteractionResult.PASS;
+        }
         if (!level.isClientSide) {
             Sky sky = state.cycle(SKY).getValue(SKY);
             changeSurface(level, pos, player, sky);
@@ -217,7 +220,8 @@ public final class ArtificialSkyPanelBlock extends BaseEntityBlock {
         boolean placingPanel = sky == null && level.getBlockState(start).getBlock() instanceof ArtificialSkyPanelBlock;
         while (!queue.isEmpty()) {
             BlockPos pos = BlockPos.of(queue.dequeueLong());
-            if (player != null && (!level.mayInteract(player, pos) || ShieldTowerBlockEntity.locked(level, pos, player))) continue;
+            if (player != null ? (!level.mayInteract(player, pos) || ShieldTowerBlockEntity.locked(level, pos, player))
+                    : ShieldTowerBlockEntity.shielded(level, pos.getCenter(), 0)) continue;
             BlockState state = level.getBlockState(pos);
             boolean cable = state.getBlock() instanceof SkyPanelCableBlock;
             if (!cable && !(state.getBlock() instanceof ArtificialSkyPanelBlock)) continue;

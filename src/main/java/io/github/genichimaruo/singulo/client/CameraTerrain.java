@@ -41,6 +41,7 @@ import org.joml.Matrix4f;
 final class CameraTerrain implements AutoCloseable {
     static final int RADIUS = 20;
     private static final Direction[] SIDES = Direction.values();
+    private static long lastGlobalBuild;
     private final List<BlockEntity> objects = new ArrayList<>();
     private VertexBuffer opaque, transparent;
     private long built;
@@ -51,7 +52,7 @@ final class CameraTerrain implements AutoCloseable {
 
     void update(ClientLevel level, BlockPos origin, long now) {
         lastUse = now;
-        if (built != 0 && now - built < 750) return;
+        if (built != 0 && (now - built < 750 || now - lastGlobalBuild < 150)) return;
         close();
         try (var solid = new ByteBufferBuilder(512 * 1024); var glass = new ByteBufferBuilder(128 * 1024)) {
             var a = new BufferBuilder(solid, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
@@ -64,7 +65,7 @@ final class CameraTerrain implements AutoCloseable {
             }
             opaque = upload(a, solid, false);
             transparent = upload(b, glass, true);
-            built = now;
+            built = lastGlobalBuild = now;
         }
     }
 
@@ -200,6 +201,7 @@ final class CameraTerrain implements AutoCloseable {
                 RenderSystem.depthMask(false);
             }
             var shader = translucent ? GameRenderer.getRendertypeTranslucentShader() : RenderSystem.getShader();
+            if (shader == null) return;
             if (shader.CHUNK_OFFSET != null) shader.CHUNK_OFFSET.set(0F, 0F, 0F);
             buffer.bind();
             buffer.drawWithShader(view, projection, shader);

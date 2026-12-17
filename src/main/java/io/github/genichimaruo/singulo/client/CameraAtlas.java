@@ -61,6 +61,8 @@ final class CameraAtlas implements AutoCloseable {
         RenderSystem.disableDepthTest();
         RenderSystem.disableCull();
         RenderSystem.disableBlend();
+        RenderSystem.disableScissor();
+        RenderSystem.colorMask(true, true, true, true);
         RenderSystem.setShaderTexture(0, source.getColorTextureId());
         RenderSystem.setShader(() -> shader);
         // 0 = 上下半球、1 = 制御盤の正距円筒図、2 = 監視モニター

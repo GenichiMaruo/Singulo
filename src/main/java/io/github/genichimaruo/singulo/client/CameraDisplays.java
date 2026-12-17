@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /** 同じ画面を描く全タイルで探索結果を共有する。人工空では景色切り替えと同じ辺・入り隅・ケーブルをたどる。 */
 final class CameraDisplays {
+    private static final int MAX_CELLS = 4096;
     private static final Direction[] SIDES = Direction.values();
     private static final Long2ObjectOpenHashMap<CameraDisplays> GROUPS = new Long2ObjectOpenHashMap<>();
     private static Level world;
@@ -67,7 +68,7 @@ final class CameraDisplays {
             return null;
         }
         Direction face = origin.getValue(BlockStateProperties.FACING);
-        long now = level.getGameTime() / 5;
+        long now = level.getGameTime() / 10;
         if (level != world || tick != now) {
             GROUPS.clear();
             world = level;
@@ -106,13 +107,13 @@ final class CameraDisplays {
                         && (group.control == null || next.compareTo(group.control) < 0)
                         && level.getBlockEntity(next) instanceof CameraControllerBlockEntity be && be.cameraPos() != null) {
                     group.control = next;
-                } else if (sky ? ArtificialSkyPanelBlock.sharesSky(state, side, neighbor)
-                        : side.getAxis() != face.getAxis() && monitor == neighbor) {
+                } else if (seen.size() < MAX_CELLS && (sky ? ArtificialSkyPanelBlock.sharesSky(state, side, neighbor)
+                        : side.getAxis() != face.getAxis() && monitor == neighbor)) {
                     seen.add(next.asLong());
                     queue.enqueue(next.asLong());
                 }
             }
-            if (sky) ArtificialSkyPanelBlock.enqueueCorners(level, pos, state, seen, queue);
+            if (sky && seen.size() < MAX_CELLS) ArtificialSkyPanelBlock.enqueueCorners(level, pos, state, seen, queue);
         }
         return group;
     }

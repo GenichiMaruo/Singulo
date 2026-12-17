@@ -68,6 +68,11 @@ public class CoverFrameBlock extends Block implements SimpleWaterloggedBlock {
         if (!(stack.getItem() instanceof BlockItem item) || !ConduitCover.isConduit(item.getBlock())) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        if (!player.mayBuild() || !level.mayInteract(player, pos)
+                || !player.mayUseItemAt(pos, hit.getDirection(), stack)
+                || io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, pos, player)) {
+            return ItemInteractionResult.FAIL;
+        }
         if (!level.isClientSide) {
             // 枠の場所に置いたとして、つながりを決める
             BlockPlaceContext ctx = new DirectionalPlaceContext(level, pos, hit.getDirection(), stack, hit.getDirection());

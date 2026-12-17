@@ -38,6 +38,7 @@ import org.joml.Vector3f;
 
 /** メインカメラ・プレイヤー・チャンクの可視判定を動かさず、小さな専用描画先に撮影する。 */
 final class CameraCapture implements AutoCloseable {
+    private static boolean capturing;
     private final Minecraft mc = Minecraft.getInstance();
     private final int width, height;
     // resize の途中で失敗しても、確保済みのテクスチャと描画先を close で解放できるようにする。
@@ -49,13 +50,14 @@ final class CameraCapture implements AutoCloseable {
     private final Matrix4f projection;
     private CameraAtlas atlas;
     private record ObjectView(BlockEntity block, int light) {}
-    private record EntityView(Entity entity, Vec3 position, int light) {}
+    private record EntityView(Entity entity, Vec3 position, float cx, float cy, float cz, float radius, int light) {}
     private final List<ObjectView> objects = new ArrayList<>();
     private final List<EntityView> entities = new ArrayList<>();
     private final Map<CameraDisplays, ResourceLocation> screens = new IdentityHashMap<>();
     private final Set<BlockPos> controllers = new HashSet<>();
     private final Matrix4f clip = new Matrix4f();
-    private boolean hasMonitors;
+
+    static boolean capturing() { return capturing; }
 
     CameraCapture(boolean panoramic, int size) {
         width = panoramic ? size : CameraFeeds.WIDTH;
@@ -130,7 +132,6 @@ final class CameraCapture implements AutoCloseable {
         } finally {
             controllers.clear();
             screens.clear();
-            hasMonitors = false;
             objects.clear();
             entities.clear();
             if (gpu) atlas.detach();
@@ -157,6 +158,8 @@ final class CameraCapture implements AutoCloseable {
 
     private void draw(CameraTerrain terrain, Vec3 eye, Vector3f lens, Quaternionf rotation,
                       float partial, int tile) {
+        RenderSystem.disableScissor();
+        RenderSystem.colorMask(true, true, true, true);
         RenderSystem.depthMask(true);
         if (tile == 0) target.clear(Minecraft.ON_OSX);
         bindTile(tile);
@@ -167,7 +170,7 @@ final class CameraCapture implements AutoCloseable {
         var view = new Matrix4f().rotation(new Quaternionf(rotation).conjugate());
         RenderSystem.getModelViewStack().set(view);
         RenderSystem.applyModelViewMatrix();
-        if (hasMonitors) clip.set(projection).mul(view);
+        if (!objects.isEmpty() || !entities.isEmpty()) clip.set(projection).mul(view);
         var terrainView = view.translate(-lens.x, -lens.y, -lens.z);
         terrain.draw(terrainView, projection, false);
         // Fabulous でも半透明アイテムの描画先をプレイヤー側のバッファに切り替えない。
@@ -204,7 +207,6 @@ final class CameraCapture implements AutoCloseable {
                     double depth = delta.dot(Vec3.atLowerCornerOf(camera.facing().getNormal()));
                     if (depth < CameraProjection.LIMIT * delta.length() - MONITOR_RADIUS) continue;
                 }
-                hasMonitors = true;
                 objects.add(new ObjectView(be, 0));
             } else objects.add(new ObjectView(be, LevelRenderer.getLightColor(level, be.getBlockPos())));
         }
@@ -213,7 +215,13 @@ final class CameraCapture implements AutoCloseable {
             if (!(entity instanceof LivingEntity || entity instanceof ItemEntity || entity instanceof VehicleEntity)
                     || entity.isRemoved() || entity.isSpectator() || entity.isInvisibleTo(mc.player)
                     || entity.distanceToSqr(eye) > CameraTerrain.RADIUS * CameraTerrain.RADIUS) continue;
-            entities.add(new EntityView(entity, entity.getPosition(partial).subtract(eye),
+            Vec3 pos = entity.getPosition(partial);
+            var box = entity.getBoundingBox();
+            float cx = (float) ((box.minX + box.maxX) * 0.5 - entity.getX() + pos.x - eye.x);
+            float cy = (float) ((box.minY + box.maxY) * 0.5 - entity.getY() + pos.y - eye.y);
+            float cz = (float) ((box.minZ + box.maxZ) * 0.5 - entity.getZ() + pos.z - eye.z);
+            float radius = Math.max(1.0F, (float) (Math.hypot(box.getXsize(), Math.hypot(box.getYsize(), box.getZsize())) * 0.5) + 0.5F);
+            entities.add(new EntityView(entity, pos.subtract(eye), cx, cy, cz, radius,
                     dispatcher.getPackedLightCoords(entity, partial)));
         }
     }
@@ -238,33 +246,40 @@ final class CameraCapture implements AutoCloseable {
 
     private void renderObjects(Vec3 eye, float partial) {
         if (objects.isEmpty() && entities.isEmpty()) return;
-        var dispatcher = mc.getEntityRenderDispatcher();
-        PoseStack pose = new PoseStack();
-        for (var view : objects) {
-            var be = view.block;
-            var pos = be.getBlockPos();
-            if ((be instanceof CameraMonitorBlockEntity || be instanceof SplitMonitorBlockEntity)
-                    && !clip.testSphere((float) (pos.getX() + 0.5 - eye.x),
-                    (float) (pos.getY() + 0.5 - eye.y), (float) (pos.getZ() + 0.5 - eye.z), MONITOR_RADIUS)) continue;
-            pose.pushPose();
-            pose.translate(pos.getX() - eye.x, pos.getY() - eye.y, pos.getZ() - eye.z);
-            int light = view.light;
-            if (be instanceof CameraBlockEntity camera) {
-                CameraHeadRenderer.renderHead(camera, pose, buffers, light, OverlayTexture.NO_OVERLAY);
-            } else if (be instanceof CameraMonitorBlockEntity monitor) {
-                CameraMonitorRenderer.draw(monitor, pose, buffers, eye, this);
-            } else if (be instanceof SplitMonitorBlockEntity split) {
-                SplitMonitorRenderer.draw(split, pose, buffers, eye, this);
-            } else {
-                mc.getBlockEntityRenderDispatcher().renderItem(be, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        capturing = true;
+        try {
+            var dispatcher = mc.getEntityRenderDispatcher();
+            PoseStack pose = new PoseStack();
+            for (var view : objects) {
+                var be = view.block;
+                var pos = be.getBlockPos();
+                boolean monitor = be instanceof CameraMonitorBlockEntity || be instanceof SplitMonitorBlockEntity;
+                float radius = monitor ? MONITOR_RADIUS : 1.5F;
+                if (!clip.testSphere((float) (pos.getX() + 0.5 - eye.x),
+                        (float) (pos.getY() + 0.5 - eye.y), (float) (pos.getZ() + 0.5 - eye.z), radius)) continue;
+                pose.pushPose();
+                pose.translate(pos.getX() - eye.x, pos.getY() - eye.y, pos.getZ() - eye.z);
+                int light = view.light;
+                if (be instanceof CameraBlockEntity camera) {
+                    CameraHeadRenderer.renderHead(camera, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+                } else if (be instanceof CameraMonitorBlockEntity screen) {
+                    CameraMonitorRenderer.draw(screen, pose, buffers, eye, this);
+                } else if (be instanceof SplitMonitorBlockEntity split) {
+                    SplitMonitorRenderer.draw(split, pose, buffers, eye, this);
+                } else {
+                    mc.getBlockEntityRenderDispatcher().renderItem(be, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+                }
+                pose.popPose();
             }
-            pose.popPose();
+            for (var view : entities) {
+                if (!clip.testSphere(view.cx, view.cy, view.cz, view.radius)) continue;
+                Vec3 p = view.position;
+                dispatcher.render(view.entity, p.x, p.y, p.z, view.entity.getYRot(), partial, pose, buffers, view.light);
+            }
+            buffers.endBatch();
+        } finally {
+            capturing = false;
         }
-        for (var view : entities) {
-            Vec3 p = view.position;
-            dispatcher.render(view.entity, p.x, p.y, p.z, view.entity.getYRot(), partial, pose, buffers, view.light);
-        }
-        buffers.endBatch();
     }
 
     @Override

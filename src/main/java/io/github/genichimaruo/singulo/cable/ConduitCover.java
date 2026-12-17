@@ -221,6 +221,9 @@ public final class ConduitCover {
                                             BlockHitResult hit) {
         State cover = of(state);
         if (cover == State.NONE && stack.is(SinguloItems.COVER_FRAME.get())) {
+            if (!player.mayBuild() || !level.mayInteract(player, pos) || !player.mayUseItemAt(pos, hit.getDirection(), stack)) {
+                return ItemInteractionResult.FAIL;
+            }
             if (!level.isClientSide) {
                 level.setBlock(pos, state.setValue(PROPERTY, State.FRAME), Block.UPDATE_ALL);
                 stack.consume(1, player);
@@ -229,6 +232,9 @@ public final class ConduitCover {
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         if (cover == State.FRAME && stack.getItem() instanceof BlockItem item) {
+            if (!player.mayBuild() || !level.mayInteract(player, pos) || !player.mayUseItemAt(pos, hit.getDirection(), stack)) {
+                return ItemInteractionResult.FAIL;
+            }
             if (level.getBlockEntity(pos) instanceof Holder pending && pending.coverState() != null) {
                 return ItemInteractionResult.sidedSuccess(level.isClientSide);       // はめ込み中（次の tick にブロック入りになる）
             }

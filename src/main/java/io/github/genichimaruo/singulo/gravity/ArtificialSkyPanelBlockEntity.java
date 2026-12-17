@@ -29,7 +29,8 @@ public final class ArtificialSkyPanelBlockEntity extends RayleighPanelBlockEntit
         // 保存していた空と向きは残し、点灯だけは今の配線から給電し直す。
         if (restored && level instanceof ServerLevel server && !isRemoved() && server.getBlockEntity(worldPosition) == this
                 && getBlockState().getValue(ArtificialSkyPanelBlock.LIT)) {
-            server.setBlock(worldPosition, getBlockState().setValue(ArtificialSkyPanelBlock.LIT, false), Block.UPDATE_ALL);
+            server.setBlock(worldPosition, getBlockState().setValue(ArtificialSkyPanelBlock.LIT, false),
+                    Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             PanelTopology.changed(server, worldPosition);
         }
         restored = false;

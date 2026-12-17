@@ -16,8 +16,8 @@ public class CameraBlockEntity extends CameraSettingsBlockEntity {
         super(SinguloBlockEntities.SECURITY_CAMERA.get(), pos, state);
     }
 
-    public boolean panoramic() { return ((CameraBlock) getBlockState().getBlock()).panoramic(); }
-    public Direction facing() { return getBlockState().getValue(CameraBlock.FACING); }
+    public boolean panoramic() { return getBlockState().getBlock() instanceof CameraBlock block && block.panoramic(); }
+    public Direction facing() { return getBlockState().hasProperty(CameraBlock.FACING) ? getBlockState().getValue(CameraBlock.FACING) : Direction.NORTH; }
 
     void aim(int yaw, int pitch) {
         if (panoramic() || (this.yaw == yaw && this.pitch == pitch)) return;

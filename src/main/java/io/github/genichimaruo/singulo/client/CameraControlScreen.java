@@ -162,12 +162,14 @@ public final class CameraControlScreen extends Screen {
     /** 読み込まれている同種のカメラを近い順に並べる。接続先が圏外でも勝手に別のカメラに切り替えない。 */
     private void refresh() {
         var player = minecraft.player;
-        permissions.visible = player != null && player.mayBuild() && !player.isSpectator() && controller.canManage(player);
+        var level = minecraft.level;
+        if (player == null || level == null) return;
+        permissions.visible = player.mayBuild() && !player.isSpectator() && controller.canManage(player);
         if (permissions.visible) permissions.setTooltip(CameraAccessScreen.permissionsTip(controller));
         BlockPos origin = controller.getBlockPos();
         cameras.clear();
-        for (var camera : CameraNetwork.discover(minecraft.level, origin)) {
-            if (camera.panoramic() == panoramic && camera.canView(minecraft.player) && camera.canOperate(minecraft.player)) {
+        for (var camera : CameraNetwork.discover(level, origin)) {
+            if (camera.panoramic() == panoramic && camera.canView(player) && camera.canOperate(player)) {
                 cameras.add(camera.getBlockPos());
             }
         }
@@ -175,7 +177,7 @@ public final class CameraControlScreen extends Screen {
     }
 
     private void select(@Nullable BlockPos pos) {
-        if (pos != null && cameras.contains(pos) && minecraft.level.isLoaded(pos)
+        if (pos != null && minecraft.level != null && cameras.contains(pos) && minecraft.level.isLoaded(pos)
                 && minecraft.level.getBlockEntity(pos) instanceof CameraBlockEntity camera) {
             if (!panoramic && (!available || !pos.equals(selected))) {
                 sliders[0].setAngle(camera.yaw());
@@ -206,7 +208,8 @@ public final class CameraControlScreen extends Screen {
             BlockPos pos = cameras.get(scroll + i);
             BlockPos offset = pos.subtract(controller.getBlockPos());
             long distance = Math.round(Math.sqrt(pos.distSqr(controller.getBlockPos())));
-            if (!minecraft.level.isLoaded(pos) || !(minecraft.level.getBlockEntity(pos) instanceof CameraBlockEntity camera)
+            if (minecraft.level == null || minecraft.player == null || !minecraft.level.isLoaded(pos)
+                    || !(minecraft.level.getBlockEntity(pos) instanceof CameraBlockEntity camera)
                     || !camera.canView(minecraft.player) || !camera.canOperate(minecraft.player)) {
                 row.visible = false;
                 continue;
@@ -244,7 +247,8 @@ public final class CameraControlScreen extends Screen {
         Panel.frame(g, SKIN, x, y, W, panelHeight());
         Panel.header(g, SKIN, x, y, W);
         Panel.inset(g, SKIN, x + 7, y + 23, 130, 74, 0xFF000000);
-        if (available && minecraft.level.isLoaded(selected)
+        if (available && selected != null && minecraft.level != null && minecraft.player != null
+                && minecraft.level.isLoaded(selected)
                 && minecraft.level.getBlockEntity(selected) instanceof CameraBlockEntity source
                 && source.canView(minecraft.player) && source.canOperate(minecraft.player)
                 && CameraNetwork.inRange(minecraft.level, controller.getBlockPos(), source)) {

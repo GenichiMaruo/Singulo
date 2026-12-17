@@ -176,16 +176,16 @@ public final class RelocationWrenchItem extends SinguloItem {
             if (!level.isLoaded(pos)) continue;
             var current = level.getBlockState(pos);
             if (!current.is(cable) || !level.mayInteract(player, pos)
-                    || !player.mayUseItemAt(pos, context.getClickedFace(), wrench)
-                    || !mayBreak(level, pos, player, current)) continue;
+                    || !player.mayUseItemAt(pos, context.getClickedFace(), wrench)) continue;
+            // 掘るのに道具の要るブロックを入れたカバーは、破壊イベントを飛ばさずにスキップする（その道具で先にブロックを外す）
+            if (io.github.genichimaruo.singulo.cable.ConduitCover.locked(level, pos, player)) {
+                if (locked == null) locked = pos;
+                continue;
+            }
+            if (!mayBreak(level, pos, player, current)) continue;
             // 枠だけのカバーは、ケーブルだけを外して枠を置いたまま残す（枠を置いてからケーブルを入れたのと逆）
             if (io.github.genichimaruo.singulo.cable.ConduitCover.leaveFrame(level, pos)) {
                 removed++;
-                continue;
-            }
-            // 掘るのに道具の要るブロックを入れたカバーは、ケーブルごとも外さない（その道具で先にブロックを外す）
-            if (io.github.genichimaruo.singulo.cable.ConduitCover.locked(level, pos, player)) {
-                if (locked == null) locked = pos;
                 continue;
             }
             // ブロック入りのカバー（枠とはめ込んだブロック）は、ケーブルと一緒に持ち物へ（創造モードでも返す。ケーブルと違って作った物なので）

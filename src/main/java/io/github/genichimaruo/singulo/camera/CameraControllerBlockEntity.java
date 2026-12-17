@@ -22,7 +22,7 @@ public final class CameraControllerBlockEntity extends CameraSettingsBlockEntity
         super(SinguloBlockEntities.CAMERA_CONTROLLER.get(), pos, state);
     }
 
-    public boolean panoramic() { return ((CameraControllerBlock) getBlockState().getBlock()).panoramic(); }
+    public boolean panoramic() { return getBlockState().getBlock() instanceof CameraControllerBlock block && block.panoramic(); }
     @Nullable public BlockPos cameraPos() { return preview == null ? cameraPos : preview.camera(); }
     public int roll() { return preview == null ? roll : preview.roll(); }
     /** 人工空パネルの画質。0 は標準、1 は高画質、2 は最高画質。 */

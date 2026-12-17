@@ -67,7 +67,9 @@ public final class MonitorScreen extends Screen {
     private static Component cameraText(String key) { return Component.translatable("gui.singulo.camera." + key); }
     private int left() { return (width - W) / 2; }
     private int top() { return (height - H) / 2; }
-    private BlockPos receiver() { return monitor == null ? minecraft.player.blockPosition() : monitor.getBlockPos(); }
+    @Nullable private BlockPos receiver() {
+        return monitor != null ? monitor.getBlockPos() : minecraft.player == null ? null : minecraft.player.blockPosition();
+    }
 
     @Override
     public boolean isPauseScreen() { return false; }
@@ -92,17 +94,18 @@ public final class MonitorScreen extends Screen {
     }
 
     private void refresh(boolean force) {
+        var player = minecraft.player;
         BlockPos origin = receiver();
+        if (player == null || origin == null) return;
         var sources = new ArrayList<Source>();
         for (CameraBlockEntity camera : CameraNetwork.discover(world, origin)) {
-            if (!camera.canView(minecraft.player) || (monitor != null && !camera.canOperate(minecraft.player))) continue;
+            if (!camera.canView(player) || (monitor != null && !camera.canOperate(player))) continue;
             String name = camera.displayName();
             Component label = name.isBlank() ? camera.getBlockState().getBlock().getName() : Component.literal(name);
             int distance = (int) Math.round(Math.sqrt(camera.getBlockPos().distSqr(origin)));
             sources.add(new Source(camera.getBlockPos(), label, distance));
         }
-        var player = minecraft.player;
-        boolean manage = monitor != null && player != null && player.mayBuild() && !player.isSpectator() && monitor.canManage(player);
+        boolean manage = monitor != null && player.mayBuild() && !player.isSpectator() && monitor.canManage(player);
         if (!force && sources.equals(cameras) && canManage == manage) return;
         canManage = manage;
         cameras = sources;
@@ -269,8 +272,8 @@ public final class MonitorScreen extends Screen {
         @Override
         protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
             int x = getX(), y = getY();
-            BlockPos target = slots[index];
-            var image = target == null ? CameraFeeds.black() : CameraFeeds.remote(receiver(), target);
+            BlockPos target = slots[index], origin = receiver();
+            var image = target == null || origin == null ? CameraFeeds.black() : CameraFeeds.remote(origin, target);
             if (image.equals(CameraFeeds.black())) {
                 Component missing = target == null ? (monitor == null ? cameraText("empty") : Component.literal("+")) : cameraText("offline");
                 AndroidStationScreen.fitCentered(g, font, missing, x + 2, y + (height - 8) / 2, width - 4, GuiSkin.IDLE);

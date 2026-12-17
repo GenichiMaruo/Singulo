@@ -28,7 +28,7 @@ public final class CameraHeadRenderer implements BlockEntityRenderer<CameraBlock
     }
 
     static void renderHead(CameraBlockEntity be, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        if (be.panoramic()) return;
+        if (be.isRemoved() || !(be.getBlockState().getBlock() instanceof io.github.genichimaruo.singulo.camera.CameraBlock) || be.panoramic()) return;
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);
         pose.mulPose(CameraProjection.mount(be.facing()));
