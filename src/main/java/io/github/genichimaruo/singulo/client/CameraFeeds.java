@@ -58,7 +58,7 @@ public final class CameraFeeds {
         Direction face;
         CameraProjection map;
         long updated, retryAfter;
-        boolean ready, angleChanged;
+        boolean ready, angleChanged, cpuProjection;
 
         Feed(Key key, CameraBlockEntity source, int slot, int quality) {
             this.key = key;
@@ -75,7 +75,11 @@ public final class CameraFeeds {
 
         boolean due(long now) {
             if (now < retryAfter) return false;
-            if (angleChanged) return !key.panoramic || CameraAtlas.available() || now - updated >= 125;
+            if (angleChanged) {
+                if (!key.panoramic || !cpuProjection && CameraAtlas.available()) return true;
+                // CPU投影では画質を保ち、角度変更中の高解像度の対応表は通常の撮影頻度で作り直す。
+                return now - updated >= (quality == 0 ? 125 : 250);
+            }
             return now - updated >= (key.panoramic ? 250 : 125);
         }
 
@@ -96,6 +100,8 @@ public final class CameraFeeds {
             LAST_CAPTURE[index] = now;
             var capture = CAPTURES[index];
             monitors = capture.capture(source, terrain, yaw, pitch, key.panoramic ? projection() : null, texture, partial);
+            // シェーダーがあってもテクスチャ上限やフレームバッファの状態でCPU投影になることがある。
+            cpuProjection = key.panoramic && !capture.hasAtlasFrame();
             ready = true;
             if (!key.panoramic || quality != 0) return;
             // 制御盤の小窓と標準画質のパネルが同時に更新される場合、撮影は1回で足りる。
@@ -106,6 +112,7 @@ public final class CameraFeeds {
                     other.monitors = monitors;
                     other.updated = now;
                     other.angleChanged = false;
+                    other.cpuProjection = false;
                     other.ready = true;
                 }
                 break;
@@ -212,11 +219,9 @@ public final class CameraFeeds {
     private static ResourceLocation request(CameraBlockEntity camera, BlockPos control, Use use, int yaw, int pitch, int roll, int quality) {
         if (!camera.canView(Minecraft.getInstance().player)) return locked();
         boolean preview = use == Use.PREVIEW;
-        // シェーダーパック使用時などのCPU投影経路では、高解像度のリードバックと200万画素ループを避けて標準画質に抑える。
-        int effectiveQuality = camera.panoramic() && !CameraAtlas.available() ? 0 : quality;
         Key key = new Key(camera.getBlockPos(), camera.panoramic(), control, preview);
         Feed feed = FEEDS.get(key);
-        if (feed == null || feed.quality != effectiveQuality || feed.source != camera) {
+        if (feed == null || feed.quality != quality || feed.source != camera) {
             // 制御盤のプレビュー用に枠を別に取る。
             int slot = feed == null ? SLOTS.nextClearBit(preview ? MAX_VIEWS : 0) : feed.slot;
             if (!preview && slot >= MAX_VIEWS) {
@@ -232,7 +237,7 @@ public final class CameraFeeds {
                 slot = oldest.slot;
             }
             // 同じスロットの古いテクスチャは TextureManager.register が解放する。
-            feed = new Feed(key, camera, slot, effectiveQuality);
+            feed = new Feed(key, camera, slot, quality);
             FEEDS.put(key, feed);
         }
         if (feed.face != camera.facing() || feed.yaw != yaw || feed.pitch != pitch || feed.roll != roll) {

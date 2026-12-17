@@ -171,6 +171,7 @@ public final class CameraSmoke {
                     next("High, red wall and masked rear");
                     changeQuality(2, Blocks.LIGHT_BLUE_CONCRETE);
                 } else if (phase == 6 && blue(center) && blue(front) && rear == 0) {
+                    CameraSmokeAtlas.checkFallback(panoramic);
                     next("Ultra, blue wall and masked rear");
                     changeQuality(0, Blocks.LIME_CONCRETE);
                 } else if (phase == 7 && rear == 0 && green(center)) {

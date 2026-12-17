@@ -147,9 +147,14 @@ final class CameraCapture implements AutoCloseable {
         }
     }
 
+    /** GPUで投影できたときだけ撮影面が横3枚のアトラスに残る。 */
+    boolean hasAtlasFrame() {
+        return atlas != null && target.width == 3 * width;
+    }
+
     /** 同じフレーム・同じ解像度の別の投影先では5方向の撮影結果をそのまま使える。 */
     boolean projectAgain(CameraProjection map, DynamicTexture texture) {
-        if (target.width != 3 * width || atlas == null || !atlas.begin(texture)) return false;
+        if (!hasAtlasFrame() || !atlas.begin(texture)) return false;
         try {
             atlas.project(target, map);
             return true;

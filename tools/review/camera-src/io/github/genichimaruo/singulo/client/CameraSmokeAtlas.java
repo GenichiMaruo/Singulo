@@ -4,6 +4,7 @@ import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.camera.CameraControllerBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.Direction;
@@ -12,6 +13,22 @@ import org.lwjgl.opengl.GL13;
 /** Exercise the projection shader with known face colors, independently of world lighting and geometry. */
 final class CameraSmokeAtlas {
     private static final int N = 64;
+
+    /** Losing the shader must not replace an existing Ultra texture with a blank Standard feed. */
+    static void checkFallback(CameraControllerBlockEntity controller) throws ReflectiveOperationException {
+        var field = CameraAtlas.class.getDeclaredField("shader");
+        field.setAccessible(true);
+        var shader = field.get(null);
+        try {
+            field.set(null, null);
+            var image = CameraSmoke.image(Minecraft.getInstance(), controller);
+            if (image == null || image.getWidth() != 2048 || image.getHeight() != 1024) {
+                throw new AssertionError("lost Ultra resolution on CPU fallback");
+            }
+        } finally {
+            field.set(null, shader);
+        }
+    }
 
     static void check() {
         if (!CameraAtlas.available()) throw new AssertionError("camera projection shader unavailable");
