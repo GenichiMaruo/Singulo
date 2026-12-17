@@ -46,6 +46,8 @@ public final class ConstructionStationBlockEntity extends BlockEntity implements
     private final net.minecraft.world.inventory.MenuType<ConstructionMenu> menu;
     private final NonNullList<ItemStack> slots = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
     private final Input input = new Input();
+    private final StationModules modules = new StationModules(false, this::setChanged);
+    @Nullable private RuinAndroid siteChargeTransfer;
     @Nullable private UUID owner;
     @Nullable private CompoundTag parked;
     private int offset;
@@ -519,6 +521,43 @@ public final class ConstructionStationBlockEntity extends BlockEntity implements
     Status status() { return status; }
     Mode mode() { return mode; }
     ItemStack item(int slot) { return slots.get(slot).copy(); }
+    ItemStack module(int slot) { return modules.item(slot); }
+
+    boolean installModule(Player player, int slot, ItemStack stack) {
+        return allowed(player) && player.getAbilities().mayBuild && parked == null && modules.insert(slot, stack);
+    }
+
+    ItemStack removeModule(Player player, int slot) {
+        if (!allowed(player) || !player.getAbilities().mayBuild || parked != null) return ItemStack.EMPTY;
+        return modules.remove(slot, false);
+    }
+
+    // Stock placement still costs the original 200 FE. The speed module applies to removal, not placement.
+    int removalSpeedPercent() { return modules.speedPercent(); }
+    int removalFe() { return Math.min(CAPACITY, modules.miningFe(COST)); }
+
+    void tickModules(ServerLevel server) {
+        if (server.getGameTime() % 10 != 0 || dryJob == null || dryPaused || parked != null || !modules.wireless()
+                || !(server.getEntity(dryJob) instanceof RuinAndroid worker) || !hasAuthorizedWorker(worker)) return;
+        var actor = server.getPlayerByUUID(owner);
+        if (actor == null || !actor.isAlive() || actor.isSpectator() || !actor.getAbilities().mayBuild
+                || server.getBlockEntity(worldPosition) != this || !permitted(server, worldPosition, actor)) return;
+        siteChargeTransfer = worker;
+        try {
+            worker.receiveConstructionSiteCharge(this, 10);
+        } finally {
+            siteChargeTransfer = null;
+        }
+    }
+
+    /** Pay before changing the worker's charge, preserving enough FE for one work action. */
+    public boolean payForSiteCharge(RuinAndroid worker, int amount) {
+        if (siteChargeTransfer != worker || amount <= 0 || input.getAmount() - Math.max(COST, removalFe()) < amount)
+            return false;
+        input.paySiteCharge(amount);
+        return true;
+    }
+
     boolean locked(int slot) { return slot == 0 && (parked != null || !selected.isEmpty()); }
 
     void claim(Player player) {
@@ -826,6 +865,7 @@ public final class ConstructionStationBlockEntity extends BlockEntity implements
         }
         items.put("Items", entries);
         tag.put("items", items);
+        modules.save(registries, tag);
         tag.putInt("energy", (int) input.getAmount());
         tag.putInt("crewLimit", crewLimit);
     }
@@ -902,11 +942,12 @@ public final class ConstructionStationBlockEntity extends BlockEntity implements
         super.loadAdditional(tag, registries);
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         slots.clear();
+        modules.load(registries, tag);
         input.restore(tag.getInt("energy"));
         crewLimit = tag.contains("crewLimit", Tag.TAG_INT) ? Math.clamp(tag.getInt("crewLimit"), 1, 24) : 3;
         boolean samePosition = tag.contains("origin", Tag.TAG_LONG) && tag.getLong("origin") == worldPosition.asLong();
         parked = samePosition && tag.getBoolean("running") && owner != null ? tag.copy() : null;
-        if (parked != null) for (String key : new String[]{"id","x","y","z","components","items","energy","owner"}) parked.remove(key);
+        if (parked != null) for (String key : new String[]{"id","x","y","z","components","items","modules","energy","owner"}) parked.remove(key);
         for (Tag raw : tag.getCompound("items").getList("Items", Tag.TAG_COMPOUND)) {
             if (!(raw instanceof CompoundTag entry)) continue;
             int slot = entry.getInt("Slot");
@@ -986,6 +1027,10 @@ public final class ConstructionStationBlockEntity extends BlockEntity implements
         void reserveWork(net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext tx) {
             updateSnapshots(tx);
             amount -= COST;
+        }
+        void paySiteCharge(int paid) {
+            amount -= paid;
+            setChanged();
         }
         void restore(int saved) { amount = Math.clamp(saved, 0, CAPACITY); }
     }

@@ -1,5 +1,7 @@
 package io.github.genichimaruo.singulo.android;
 
+import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity;
+
 import java.util.EnumSet;
 import java.util.UUID;
 import net.minecraft.tags.FluidTags;
@@ -224,6 +226,18 @@ public abstract class RuinAndroid extends Monster {
 
     public void startPrinting() { lifecycle.startPrinting(); updateLifecycleData(); }
     public void skipPrinting(int ticks) { lifecycle.skipPrinting(ticks); updateLifecycleData(); }
+    /** Uses the original half dock rate/cost; charge only after the live station pays the whole batch. */
+    public void receiveConstructionSiteCharge(ConstructionStationBlockEntity station, int ticks) {
+        int state = state();
+        if (!isAlive() || !printed() || ticks <= 0 || state == STATE_CHARGING || state == STATE_SOLAR
+                || state == STATE_RESTING || state == STATE_FLOAT_REST || state == STATE_SEABED_REST) return;
+        int rate = RATE_DOCK / 2;
+        int gain = (int) Math.min(maxCharge() - charge(), (long) rate * ticks);
+        if (gain <= 0) return;
+        int fe = (int) Math.ceilDiv((long) gain * (OwnedAndroidStation.CHARGE_FE / 2), rate);
+        if (station.payForSiteCharge(this, fe)) setCharge(charge() + gain);
+    }
+
     protected void setCharge(int charge) { lifecycle.setCharge(charge, maxCharge()); updateLifecycleData(); }
 
     public void startFacilityPrint(BlockPos pos) {

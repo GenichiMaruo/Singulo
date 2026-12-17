@@ -27,6 +27,7 @@ import net.minecraft.world.item.ItemStack;
 /** Isolated port of the station wire layout; unavailable original job modes remain rejected. */
 public final class ConstructionMenu extends AbstractContainerMenu {
     static final int STATION_END = ConstructionStationBlockEntity.SLOTS, PLAYER_END = STATION_END + 36;
+    static final int MODULE_END = PLAYER_END + StationModules.SLOTS;
     static final int WIDTH = 248, HEIGHT = 240, GRID_X = 10, GRID_Y = 103, MODULES_X = 185;
     public static final int CANCEL = 0, START = 1, PAUSE = 2, RESUME = 3, AUTO = 4, SELECT = 5;
     public static final int OFFSET = 49, MODE = 61, ETA = 62, CREW_LIMIT = 63, CREW_MAX = 64, RECRUIT_RANGE = 65,
@@ -83,13 +84,18 @@ public final class ConstructionMenu extends AbstractContainerMenu {
         int x = GuiFrame.inventoryX(WIDTH);
         for (int i = 0; i < 27; i++) addSlot(new Slot(inv, i + 9, x + i % 9 * 18, GuiFrame.inventoryY(HEIGHT) + i / 9 * 18));
         for (int i = 0; i < 9; i++) addSlot(new Slot(inv, i, x + i * 18, GuiFrame.hotbarY(HEIGHT)));
-        // Preserve original trailing module indices without exposing nonexistent equipment.
-        var modules = new SimpleContainer(6);
-        for (int i = 0; i < 6; i++) addSlot(new Slot(modules, i, MODULES_X + i % 3 * 18, GRID_Y + i / 3 * 18) {
-            @Override public boolean isActive() { return false; }
-            @Override public boolean mayPickup(Player player) { return false; }
-            @Override public boolean mayPlace(ItemStack stack) { return false; }
-        });
+        // Keep the original trailing indices. As for stock, route server writes through the station.
+        var modules = new SimpleContainer(StationModules.SLOTS);
+        for (int i = 0; i < StationModules.SLOTS; i++) {
+            int moduleIndex = i;
+            addSlot(new Slot(modules, i, MODULES_X + i % StationModules.COLUMNS * 18,
+                    GRID_Y + i / StationModules.COLUMNS * 18) {
+                @Override public ItemStack getItem() { return station == null ? super.getItem() : station.module(moduleIndex); }
+                @Override public int getMaxStackSize() { return 1; }
+                @Override public boolean mayPickup(Player player) { return false; }
+                @Override public boolean mayPlace(ItemStack stack) { return false; }
+            });
+        }
     }
 
     public int value(int index) { return values.getInt(index); }
@@ -133,14 +139,26 @@ public final class ConstructionMenu extends AbstractContainerMenu {
             }
             return;
         }
+        if (slot >= PLAYER_END && slot < MODULE_END) {
+            int index = slot - PLAYER_END;
+            if (kind == ClickType.QUICK_MOVE) quickMoveStack(player, slot);
+            else if (kind == ClickType.PICKUP && (button == 0 || button == 1)) {
+                var held = getCarried();
+                if (held.isEmpty()) setCarried(station.removeModule(player, index));
+                else if (station.installModule(player, index, held) && held.isEmpty()) setCarried(ItemStack.EMPTY);
+            }
+            return;
+        }
         if (slot == -999 || slot >= STATION_END && slot < PLAYER_END) super.clicked(slot, button, kind, player);
     }
 
     @Override public ItemStack quickMoveStack(Player player, int index) {
-        if (!active(player) || index < 0 || index >= PLAYER_END) return ItemStack.EMPTY;
-        if (index < STATION_END) {
-            var stored = station.item(index);
-            int movable = station.menuAvailable(index);
+        if (!active(player) || index < 0 || index >= MODULE_END) return ItemStack.EMPTY;
+        if (index < STATION_END || index >= PLAYER_END) {
+            boolean module = index >= PLAYER_END;
+            int number = module ? index - PLAYER_END : index;
+            var stored = module ? station.module(number) : station.item(number);
+            int movable = module ? stored.getCount() : station.menuAvailable(number);
             if (movable == 0) return ItemStack.EMPTY;
             // Capacity computed from the same live player slots that will receive the removed stock.
             int space = 0;
@@ -150,18 +168,24 @@ public final class ConstructionMenu extends AbstractContainerMenu {
                 if (current.isEmpty() || ItemStack.isSameItemSameComponents(stored, current))
                     space += Math.max(0, s.getMaxStackSize(stored) - current.getCount());
             }
-            var removed = station.take(player, index, Math.min(space, movable));
+            var removed = module ? (space >= movable ? station.removeModule(player, number) : ItemStack.EMPTY)
+                    : station.take(player, number, Math.min(space, movable));
             if (removed.isEmpty()) return ItemStack.EMPTY;
             var result = removed.copy();
             moveItemStackTo(removed, STATION_END, PLAYER_END, true);
-            if (!removed.isEmpty()) station.insert(player, index, removed);
+            if (!removed.isEmpty()) {
+                if (module) station.installModule(player, number, removed);
+                else station.insert(player, number, removed);
+            }
             return result;
         }
         var slot = getSlot(index);
         var stack = slot.getItem();
         if (stack.isEmpty()) return ItemStack.EMPTY;
         var original = stack.copy();
-        if (stack.getItem() instanceof ConstructionBlueprintItem) station.insert(player, 0, stack);
+        if (stack.getItem() instanceof StationModuleItem) {
+            for (int i = 0; i < StationModules.SLOTS && !stack.isEmpty(); i++) station.installModule(player, i, stack);
+        } else if (stack.getItem() instanceof ConstructionBlueprintItem) station.insert(player, 0, stack);
         else for (int i = 1; i < STATION_END && !stack.isEmpty(); i++) station.insert(player, i, stack);
         if (stack.getCount() == original.getCount()) return ItemStack.EMPTY;
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);

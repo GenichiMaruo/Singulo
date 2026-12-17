@@ -1314,3 +1314,16 @@ and per-item material table, keeping fractional mass and job counters in
 the original NBT keys. It forecasts output before mutating, allowing the
 station to reserve storage. The station and filter-to-press routing are not
 enabled yet; this is a tested conversion component, not an active module.
+
+### 0.29 construction module integration
+
+The isolated Construction Station now loads and saves the independent six
+modules and transfers the two permitted types through its original trailing
+menu slots without shifting the material or player inventory. While a live
+job is running, its bound worker can receive the original half-rate wireless
+charge only if the station can pay the entire batch and leave one work
+action's FE. Paused jobs stop charging. The mining-speed module retains its
+original removal cost/speed calculations; the unavailable clearing and
+dismantling scheduler is not enabled, and ordinary placement remains 200 FE.
+The station and module acquisition remain gated from normal gameplay. No
+client screen is registered for the isolated station menu.

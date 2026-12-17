@@ -40,6 +40,80 @@ public final class ConstructionStationGameTests implements FabricGameTest, ModIn
     }
 
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 240)
+    public void installedModulesChargeOnlyTheAssignedCrewWithoutSpendingWorkReserve(GameTestHelper h) {
+        var level = h.getLevel();
+        var relative = new BlockPos(7, 2, 6);
+        var pos = h.absolutePos(relative);
+        for (var p : BlockPos.betweenClosed(pos.offset(-6, -1, -5), pos.offset(3, -1, 4)))
+            level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+        h.setBlock(relative, stationBlock);
+        ConstructionStationBlockEntity station = h.getBlockEntity(relative);
+        var actor = h.makeMockServerPlayerInLevel();
+        actor.setPos(pos.getX() + 2.5, pos.getY(), pos.getZ() + 1.5);
+        stationBlock.setPlacedBy(level, pos, station.getBlockState(), actor, ItemStack.EMPTY);
+        var card = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("construction_blueprint")));
+        card.set(ConstructionComponents.KIND, "recorded");
+        card.set(ConstructionComponents.RECORD, new RecordedStructure(1, 1, 1, Direction.SOUTH,
+                Map.of(BlockPos.ZERO, Blocks.OAK_PLANKS.defaultBlockState())));
+        h.assertTrue(station.insert(actor, 0, card) == 1, "Could not stock the authored card");
+        var menu = station.createMenu(73, actor.getInventory(), actor);
+        actor.containerMenu = menu;
+        var pickup = net.minecraft.world.inventory.ClickType.PICKUP;
+        var wirelessType = BuiltInRegistries.ITEM.get(SinguloFabric.id("wireless_power_module"));
+        var speedType = BuiltInRegistries.ITEM.get(SinguloFabric.id("mining_speed_module"));
+        var antiType = BuiltInRegistries.ITEM.get(SinguloFabric.id("antigravity_module"));
+        menu.setCarried(new ItemStack(wirelessType));
+        menu.clicked(60, 0, pickup, actor);
+        h.assertTrue(menu.getCarried().isEmpty() && station.module(5).is(wirelessType),
+                "The last appended slot was not accessible to the owner");
+        menu.setCarried(new ItemStack(antiType));
+        menu.clicked(55, 0, pickup, actor);
+        h.assertTrue(menu.getCarried().is(antiType) && station.module(0).isEmpty(), "Pit-only item entered construction");
+        menu.setCarried(ItemStack.EMPTY);
+        actor.getInventory().setItem(9, new ItemStack(speedType, 2));
+        h.assertTrue(!menu.quickMoveStack(actor, 19).isEmpty() && station.module(0).is(speedType)
+                && station.module(1).is(speedType) && actor.getInventory().getItem(9).isEmpty(), "Shift transfer lost or duplicated modules");
+        h.assertTrue(!menu.quickMoveStack(actor, 56).isEmpty() && station.module(1).isEmpty(), "Could not retrieve a module by shift transfer");
+        var original = station.saveWithoutMetadata(level.registryAccess());
+        station.loadWithComponents(original, level.registryAccess());
+        h.assertTrue(station.module(5).is(wirelessType) && station.module(0).is(speedType) && station.module(1).isEmpty()
+                && station.item(0).has(ConstructionComponents.RECORD) && station.item(1).isEmpty()
+                && station.removalFe() == 250 && station.removalSpeedPercent() == 150 && menu.value(ConstructionMenu.PLACE_FE) == 200,
+                "Reload, slot identity or placement/removal balance changed");
+        var bladeType = BuiltInRegistries.ENTITY_TYPE.get(SinguloFabric.id("blade_android"));
+        var blade = (io.github.genichimaruo.singulo.android.RuinAndroid) bladeType.create(level);
+        var guestBlade = (io.github.genichimaruo.singulo.android.RuinAndroid) bladeType.create(level);
+        var state = new net.minecraft.nbt.CompoundTag();
+        state.putBoolean("guard", true);
+        state.putUUID("owner", actor.getUUID());
+        state.putInt("charge", 1000);
+        blade.readAdditionalSaveData(state);
+        guestBlade.readAdditionalSaveData(state);
+        blade.setPos(pos.getX() - 4.5, pos.getY(), pos.getZ() - 0.5);
+        guestBlade.setPos(pos.getX() - 4.5, pos.getY(), pos.getZ() + 2.5);
+        guestBlade.setNoAi(true);
+        level.addFreshEntity(blade);
+        level.addFreshEntity(guestBlade);
+        h.assertTrue(station.selectWorker(actor, blade) && station.startDryJob(actor, blade),
+                "Could not bind the live owned worker to the authenticated job");
+        try (var tx = Transaction.openOuter()) { station.power().insert(749, tx); tx.commit(); }
+        guestBlade.receiveConstructionSiteCharge(station, 10);
+        h.startSequence().thenIdle(12).thenExecute(() -> {
+                    h.assertTrue(blade.charge() == 1000 && guestBlade.charge() == 1000 && station.power().getAmount() == 749,
+                            "Wirelessly charged a foreign worker or spent the one-action reserve");
+                    try (var tx = Transaction.openOuter()) { station.power().insert(1, tx); tx.commit(); }
+                }).thenWaitUntil(() -> h.assertTrue(station.power().getAmount() == 250, "Server ticker did not pay exact 500 FE batch"))
+                .thenExecute(() -> {
+                    h.assertTrue(blade.charge() == 1140 && guestBlade.charge() == 1000 && station.dryProgress() == 0,
+                            "Wrong wireless gain, foreign worker touched, or free placement");
+                    h.assertTrue(menu.clickMenuButton(actor, ConstructionMenu.PAUSE), "Could not pause live charging job");
+                    try (var tx = Transaction.openOuter()) { station.power().insert(500, tx); tx.commit(); }
+                }).thenIdle(12).thenExecute(() ->
+                    h.assertTrue(blade.charge() == 1140 && station.power().getAmount() == 750, "Paused station still charged the crew"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 240)
     public void shieldTowerPowerProtectsExactAreaUntilExpiryOrCrownBreak(GameTestHelper h) {
         var level = h.getLevel();
         // Test the actual tower above the other tests so its real 32-block volume cannot affect them.
@@ -144,7 +218,7 @@ public final class ConstructionStationGameTests implements FabricGameTest, ModIn
         guest.setPos(pos.getX() + 3.5, pos.getY(), pos.getZ() + 1.5);
         h.assertTrue(start.createMenu(62, guest.getInventory(), guest) == null, "Foreign client acquired the server menu");
         var menu = start.createMenu(63, actor.getInventory(), actor);
-        h.assertTrue(menu != null && menu.slots.size() == 61 && menu.station().equals(pos) && !menu.getSlot(55).isActive(),
+        h.assertTrue(menu != null && menu.slots.size() == 61 && menu.station().equals(pos) && menu.getSlot(55).index == 55 && menu.getSlot(55).getMaxStackSize() == 1,
                 "Original slot layout, station opening data or reserved module index shifted");
         actor.containerMenu = menu;
         var pickup = net.minecraft.world.inventory.ClickType.PICKUP;

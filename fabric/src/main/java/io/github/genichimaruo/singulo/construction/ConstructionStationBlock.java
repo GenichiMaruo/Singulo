@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -81,6 +82,13 @@ public class ConstructionStationBlock extends BaseEntityBlock {
                 && level.getBlockEntity(pos) instanceof ConstructionStationBlockEntity station && station.allowed(player))
             serverPlayer.openMenu(station);
         return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> actual) {
+        return level instanceof ServerLevel server && type != null
+                ? createTickerHelper(actual, type, (ignored, pos, blockState, station) -> station.tickModules(server))
+                : null;
     }
 
     @Override
