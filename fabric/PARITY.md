@@ -1203,3 +1203,11 @@ tags and shape. The cooling tower GameTest routes four genuine tower-produced
 coils into the exact 3×3 Mk1 recipe; other grid materials and the tower's own
 inputs use fixtures. The Mk1 is supported on the precision assembler; later
 tiers and full player progression (including the key) remain gated.
+
+### Isolated natural cache to archive restoration
+The disposable Observation Post probe now extracts one real degraded control
+unit from the original naturally generated cache and restores it in the real
+powered Archive Terminal. The probe supplies the terminal, circuit, substrate,
+copper and FE; it does not impersonate a Survival player or prove natural
+acquisition of the other items. Reopen checks the consumed cache count and
+restored output in the same world. The production JAR remains unchanged.
