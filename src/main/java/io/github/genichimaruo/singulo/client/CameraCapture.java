@@ -170,7 +170,14 @@ final class CameraCapture implements AutoCloseable {
         if (hasMonitors) clip.set(projection).mul(view);
         var terrainView = view.translate(-lens.x, -lens.y, -lens.z);
         terrain.draw(terrainView, projection, false);
-        renderObjects(eye, partial);
+        // Fabulous でも半透明アイテムの描画先をプレイヤー側のバッファに切り替えない。
+        boolean panoramic = mc.gameRenderer.isPanoramicMode();
+        try {
+            mc.gameRenderer.setPanoramicMode(true);
+            renderObjects(eye, partial);
+        } finally {
+            mc.gameRenderer.setPanoramicMode(panoramic);
+        }
         bindTile(tile);
         terrain.draw(terrainView, projection, true);
     }

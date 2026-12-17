@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.camera.CameraBlockEntity;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
@@ -39,13 +40,25 @@ final class CameraSmokeObjects {
             capture(level, security);
             capture(level, sphere);
             Singulo.LOGGER.info("CAMERA_SMOKE enchanted book and helmet captured by both cameras");
+            // Only the item changes between these two captures. Fabulous normally redirects it to the main scene.
+            if (Boolean.getBoolean("singulo.camera.fabulous") && !Minecraft.useShaderTransparency()) {
+                throw new AssertionError("Fabulous transparency unavailable");
+            }
+            item.setItem(new ItemStack(Items.BLUE_STAINED_GLASS));
+            int[] withGlass = capture(level, security);
+            item.setItem(ItemStack.EMPTY);
+            int[] withoutGlass = capture(level, security);
+            int changed = 0;
+            for (int i = 0; i < withGlass.length; i++) if (withGlass[i] != withoutGlass[i]) changed++;
+            if (changed < 10) throw new AssertionError("translucent item missing from camera feed: " + changed);
+            Singulo.LOGGER.info("CAMERA_SMOKE glass pixels={} fabulous={}", changed, Minecraft.useShaderTransparency());
         } finally {
             level.removeEntity(stand.getId(), Entity.RemovalReason.DISCARDED);
             level.removeEntity(item.getId(), Entity.RemovalReason.DISCARDED);
         }
     }
 
-    private static void capture(ClientLevel level, BlockPos pos) {
+    private static int[] capture(ClientLevel level, BlockPos pos) {
         var camera = (CameraBlockEntity) level.getBlockEntity(pos);
         boolean sky = camera.panoramic();
         int size = CameraProjection.SIZE;
@@ -54,7 +67,19 @@ final class CameraSmokeObjects {
              var output = new DynamicTexture(sky ? size * 2 : CameraFeeds.WIDTH, sky ? size : CameraFeeds.HEIGHT, false)) {
             terrain.update(level, pos, 1);
             var projection = sky ? new CameraProjection(camera.facing(), 0, 0, 0, false) : null;
+            var renderer = Minecraft.getInstance().gameRenderer;
+            boolean before = renderer.isPanoramicMode();
             for (int frame = 0; frame < 2; frame++) capture.capture(camera, terrain, 0, 0, projection, output, 0);
+            if (renderer.isPanoramicMode() != before) throw new AssertionError("panoramic flag leaked from capture");
+            if (sky) return new int[0];
+            output.bind();
+            var pixels = output.getPixels();
+            pixels.downloadTexture(0, false);
+            int[] center = new int[64 * 96];
+            for (int i = 0; i < center.length; i++) {
+                center[i] = pixels.getPixelRGBA(128 + i % 64, 24 + i / 64);
+            }
+            return center;
         }
     }
 }

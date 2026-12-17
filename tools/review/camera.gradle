@@ -30,12 +30,14 @@ guiScale:1
 renderDistance:5
 simulationDistance:5
 '''
+                if (project.hasProperty('cameraFabulous')) new File(clientDir, 'options.txt') << 'graphicsMode:2\n'
             }
         }
         neoForge.runs.client {
             gameDirectory = clientDir
             systemProperty 'singulo.camera.smoke.world', worldName
             systemProperty 'singulo.camera.benchmark', project.hasProperty('cameraBenchmark').toString()
+            systemProperty 'singulo.camera.fabulous', project.hasProperty('cameraFabulous').toString()
             programArgument '--quickPlaySingleplayer'
             programArgument worldName
             programArgument '--width'
