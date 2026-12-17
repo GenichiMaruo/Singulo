@@ -41,6 +41,7 @@ import org.joml.Matrix4f;
 final class CameraTerrain implements AutoCloseable {
     static final int RADIUS = 20;
     private static final Direction[] SIDES = Direction.values();
+    private static final long REFRESH_MS = 750, BUILD_GAP_MS = 150;
     private static long lastGlobalBuild;
     private final List<BlockEntity> objects = new ArrayList<>();
     private VertexBuffer opaque, transparent;
@@ -52,7 +53,9 @@ final class CameraTerrain implements AutoCloseable {
 
     void update(ClientLevel level, BlockPos origin, long now) {
         lastUse = now;
-        if (built != 0 && (now - built < 750 || now - lastGlobalBuild < 150)) return;
+        // 撮影周期がそろうと同じカメラが毎回後回しになる。2周期待ったら次の撮影で必ず更新する。
+        long age = now - built;
+        if (built != 0 && (age < REFRESH_MS || age < 2 * REFRESH_MS && now - lastGlobalBuild < BUILD_GAP_MS)) return;
         close();
         try (var solid = new ByteBufferBuilder(512 * 1024); var glass = new ByteBufferBuilder(128 * 1024)) {
             var a = new BufferBuilder(solid, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);

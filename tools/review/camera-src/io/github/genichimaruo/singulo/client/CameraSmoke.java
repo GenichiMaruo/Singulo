@@ -92,6 +92,7 @@ public final class CameraSmoke {
                 Singulo.LOGGER.info("CAMERA_SMOKE BEGIN {}", WORLD);
                 checkViewingAngle();
                 setup();
+                CameraSmokeRefresh.check(level, security);
                 sample = "normal=" + security + " sphere=" + sphere;
                 next("seeded");
                 return;
