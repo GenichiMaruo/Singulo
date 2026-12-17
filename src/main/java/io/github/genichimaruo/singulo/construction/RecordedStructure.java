@@ -192,13 +192,13 @@ public record RecordedStructure(int width, int height, int depth, Direction back
             int length = 0;
             try {
                 for (String key : palette) {
-                    length += key.length();
-                    if (length > MAX_PALETTE_LENGTH) return DataResult.error(() -> "Construction palette too large");
                     // 数値のレジストリ ID は保存しない。未知の名前・状態・余分な文字を空気や既定値で置き換えない。
                     // 天井専用だった人工空パネルの記録だけ、当時の投影方向を補ってから通常通り照合する。
                     if (key.startsWith("singulo:artificial_sky_panel[lit=")) {
                         key = key.replace("[lit=", "[facing=down,lit=");
                     }
+                    length += key.length();
+                    if (length > MAX_PALETTE_LENGTH) return DataResult.error(() -> "Construction palette too large");
                     var state = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), key, false).blockState();
                     if (!supported(state) || !BlockStateParser.serialize(canonical(state)).equals(key) || !distinct.add(state)) {
                         return DataResult.error(() -> "Invalid construction record palette");
