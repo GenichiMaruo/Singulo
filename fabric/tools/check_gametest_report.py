@@ -5,6 +5,9 @@ import xml.etree.ElementTree as ET
 report = ET.parse(sys.argv[1])
 results = list(report.iter("testcase"))
 expected = {
+    "modulesrespectstationlimitsandlocks",
+    "modulesavepreservesslotsandbothfiltermodes",
+    "defaultmodulediscardtagprotectsvaluables",
     "pitstartstwoblocksbehindthestationineverydirection",
     "pitoresurveykeepssteppedboundsandshallowfirstorder",
     "tilescovereverybenchexactlyonceandstepsclosethepit",

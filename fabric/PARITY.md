@@ -1273,3 +1273,18 @@ host-stone tags and keeps the original Ancient Debris exception. The survey is
 read-only, honors the stepped footprint, and orders each tile for shallowest-
 first extraction. This is a foundation for ore-only work; no station, excavation, block
 replacement, or chunk-ticket lifecycle is enabled by this class.
+
+### 0.29 station module storage and filter foundation
+
+The isolated test profile registers all six original module IDs and the
+original filter component and discard tag. A separate six-slot store
+preserves the upstream sparse `modules` save format and leaves material
+slots untouched. Insertion, extraction locks, stack limits, exclusion of
+the two filter types and independent whitelist/blacklist settings are
+covered by tests. Speed and power arithmetic uses the original default
+values; server-config wiring and FE transfer are not active here. Original
+models, icons and five-language tooltips are staged without visual approval
+claims. The six exact assembly diagrams and recipes are preserved as inert
+fixtures, not installed crafting data. The station menus, actual upgrades,
+filter screen and preserving filter settings during assembly are still
+gated along with the incomplete recipes and mining lifecycle.
