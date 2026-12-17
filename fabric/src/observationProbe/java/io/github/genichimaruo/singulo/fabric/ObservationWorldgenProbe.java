@@ -17,6 +17,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -91,11 +92,15 @@ public final class ObservationWorldgenProbe implements ModInitializer {
         // Fixture terminal on a disposable adjacent chunk; no original blocks replaced.
         var station = new BlockPos((center.x + 3) * 16 + 8, level.getMaxBuildHeight() - 20, center.z * 16 + 8);
         var chunk = new ChunkPos(station);
+        var towerPos=station.below(10);
         if (PHASE.equals("reopen")) {
             level.getChunk(chunk.x, chunk.z);
             check(level.getBlockEntity(station) instanceof ProcessingMachine machine
-                    && machine.inventory().getItem(machine.outputSlot()).is(SinguloFabric.CONTROL_UNIT),
-                    "Same-world reopen lost the restored control unit");
+                    && machine.inventory().getItem(machine.outputSlot()).is(SinguloFabric.CAPACITY_UPGRADE_1),
+                    "Same-world reopen lost the original crafted Mk1");
+            check(level.getBlockEntity(towerPos) instanceof ProcessingMachine tower
+                    && tower.inventory().getItem(tower.outputSlot()).isEmpty()
+                    && !tower.inventory().getItem(4).isEmpty(), "Reopen lost the charged-use control unit in the formed tower");
             try { check(evidence.equals(Files.readString(marker)), "Same-world reopen disagreed with natural cache consumption: " + site); }
             catch (IOException e) { throw new IllegalStateException("Cannot read proof marker", e); }
             finish(server,evidence);
@@ -118,16 +123,77 @@ public final class ObservationWorldgenProbe implements ModInitializer {
         inv.setItem(1,new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("ceramic_substrate"))));
         inv.setItem(2,new ItemStack(Items.COPPER_INGOT,2));
         inv.setItem(3,unit);
-        int[] paid={0}, elapsed={0};
+        var facing=Direction.EAST;
+        var controller=SinguloFabric.COOLING_TOWER_CONTROLLER;
+        level.setBlockAndUpdate(towerPos,controller.defaultBlockState().setValue(ProcessingMachineBlock.FACING,facing.getOpposite()));
+        for (int y=0;y<7;y++) for (int x=0;x<5;x++) for (int z=0;z<5;z++) {
+            var part=CoolingTower.expected(x,y,z,7,controller);
+            if(part!=null && part!=controller) {
+                var partPos=CoolingTower.position(towerPos,facing,x,y,z);
+                check(level.getBlockState(partPos).isAir(),"Isolated coil tower fixture touches existing blocks");
+                level.setBlockAndUpdate(partPos,part.defaultBlockState());
+            }
+        }
+        var tower=(ProcessingMachine)level.getBlockEntity(towerPos);
+        var towerInv=tower.inventory();
+        int[] paid={0}, elapsed={0}, coilPaid={0}, priorUse={-1};
+        var nitrogenPort=net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage.SIDED.find(level,towerPos,Direction.DOWN);
+        boolean[] restoring={true};
         ServerTickEvents.END_SERVER_TICK.register(ticking->{
             if(ticking!=server) return;
-            check(++elapsed[0] <= 1200,"Timed out waiting for natural-cache archive restoration");
+            check(++elapsed[0] <= 2000,"Timed out waiting for natural-cache archive and cold-chain progression");
+            if (!restoring[0]) {
+                var coils=towerInv.getItem(tower.outputSlot());
+                if(coils.getCount()==4 && coils.is(item("superconducting_coil",1).getItem())){
+                    check(coilPaid[0]==429 && tower.energy().getAmount()==0
+                            && java.util.stream.IntStream.range(0,4).allMatch(i->towerInv.getItem(i).isEmpty()),
+                            "Tower did not consume exact coil inputs or energy");
+                    var used=towerInv.getItem(4).get(SinguloFabric.USES);
+                    check(used!=null && used.used()==priorUse[0]+1, "Actual restored archive unit did not supply its catalyst use");
+                    var nitrogen=net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant.of(SinguloFabric.NITROGEN);
+                    long left=0;
+                    for(var view:nitrogenPort) if(view.getResource().equals(nitrogen)) left+=view.getAmount();
+                    check(left==60*net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants.BUCKET/1000,"Cold chain did not retain 60 mB of self-produced nitrogen");
+                    var rawCoils=towerInv.removeItem(tower.outputSlot(),4);
+                    var plate=item("steel_plate",1);
+                    var redstone=new ItemStack(Items.REDSTONE);
+                    var grid=net.minecraft.world.item.crafting.CraftingInput.of(3,3,java.util.List.of(rawCoils.split(1),plate,
+                            rawCoils.split(1),redstone,item("basic_circuit",1),redstone.copy(),rawCoils.split(1),plate.copy(),rawCoils.split(1)));
+                    var recipe=level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,grid,level).orElseThrow();
+                    check(recipe.id().equals(SinguloFabric.id("crafting/capacity_upgrade_1")) && rawCoils.isEmpty(),"Genuine tower coils did not match original Mk1 grid");
+                    var mk1=recipe.value().assemble(grid,level.registryAccess());
+                    check(mk1.is(SinguloFabric.CAPACITY_UPGRADE_1),"Wrong Mk1 output");
+                    inv.setItem(machine.outputSlot(),mk1);
+                    try{Files.writeString(marker,evidence);}
+                    catch(IOException e){throw new IllegalStateException("Cannot write proof marker",e);}
+                    finish(server,evidence);
+                }else if (tower.towerHeight()==7 && tower.energy().getAmount()==0){
+                    if(coilPaid[0]==0){
+                        towerInv.setItem(0,new ItemStack(Items.COPPER_INGOT,8));
+                        towerInv.setItem(1,new ItemStack(Items.REDSTONE,4));
+                        towerInv.setItem(2,item("steel_plate",2));
+                        towerInv.setItem(3,item("ceramic_substrate",2));
+                        var repaired=inv.removeItem(machine.outputSlot(),1);
+                        var uses=repaired.get(SinguloFabric.USES);
+                        check(repaired.is(SinguloFabric.CONTROL_UNIT) && uses!=null,"Missing actual restored catalyst");
+                        priorUse[0]=uses.used();
+                        towerInv.setItem(4,repaired);
+                    }
+                    try(var tx=Transaction.openOuter()){
+                        int fee=coilPaid[0]<0?1786:300;
+                        check(tower.energy().insert(fee,tx)==fee,"Tower did not accept original energy");
+                        tx.commit();
+                    }
+                    coilPaid[0]++;
+
+                }
+                return;
+            }
             if(inv.getItem(machine.outputSlot()).is(SinguloFabric.CONTROL_UNIT)){
                 check(paid[0]==400 && machine.energy().getAmount()==0 && java.util.stream.IntStream.range(0,4).allMatch(i->inv.getItem(i).isEmpty()),
                         "Original archive restoration did not consume exactly 400 × 40 FE and original inputs");
-                try { Files.writeString(marker,evidence); }
-                catch(IOException e){ throw new IllegalStateException("Cannot write proof marker",e); }
-                finish(server,evidence);
+                restoring[0]=false;
+                coilPaid[0]=-14;
             } else if(paid[0]<400 && machine.energy().getAmount()==0){
                 try(var tx=Transaction.openOuter()){
                     check(machine.energy().insert(40,tx)==40,"Archive did not accept original energy");
@@ -138,9 +204,14 @@ public final class ObservationWorldgenProbe implements ModInitializer {
         });
     }
 
+    private static ItemStack item(String id,int count){
+        return new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id(id)),count);
+    }
+
     private static void finish(MinecraftServer server,String evidence) {
         System.out.println("SINGULO_OBSERVATION_WORLDGEN_OK " + PHASE + " " + evidence.replace('\n', ' '));
         System.out.println("SINGULO_OBSERVATION_ARCHIVE_OK "+PHASE);
+        System.out.println("SINGULO_OBSERVATION_COILS_MK1_OK "+PHASE);
         server.halt(false);
     }
 

@@ -1211,3 +1211,9 @@ powered Archive Terminal. The probe supplies the terminal, circuit, substrate,
 copper and FE; it does not impersonate a Survival player or prove natural
 acquisition of the other items. Reopen checks the consumed cache count and
 restored output in the same world. The production JAR remains unchanged.
+
+The same probe now passes the restored unit into the original seven-level
+Cooling Tower and uses its own nitrogen and one catalyst use to make four
+coils. The coils are tested with the actual Mk1 crafting recipe. The probe
+places the crafted result in its fixture storage for restart verification;
+the tower, other ingredients and power are supplied, not player-acquired.
