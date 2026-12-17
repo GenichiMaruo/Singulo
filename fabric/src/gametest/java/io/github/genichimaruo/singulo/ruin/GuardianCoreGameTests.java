@@ -29,7 +29,11 @@ public final class GuardianCoreGameTests implements FabricGameTest {
     private static Arena place(GameTestHelper h, String name) {
         var level = h.getLevel();
         // This is an isolated arena, not neighboring GameTest rooms inside the original 24-block boss-scaling radius.
-        int offset = name.equals("core-link-player") ? 0 : 256;
+        int offset = switch (name) {
+            case "core-link-player" -> 0;
+            case "core-receipt-player" -> 256;
+            default -> 512;
+        };
         var home = new BlockPos(12_300_008 + offset, level.getMinBuildHeight() + 8, 12_300_008);
         int cx = home.getX() >> 4, cz = home.getZ() >> 4;
         level.setChunkForced(cx, cz, true);
@@ -183,4 +187,47 @@ public final class GuardianCoreGameTests implements FabricGameTest {
             level.setChunkForced(arena.home().getX() >> 4, arena.home().getZ() >> 4, false);
         }).thenSucceed();
     }
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 350)
+    public void guardianRealDeathOpensOriginalQuantumVault(GameTestHelper h) {
+        var level = h.getLevel();
+        var arena = place(h, "core-quantum-player");
+        arena.player().setGameMode(GameType.SURVIVAL);
+        int[] initial = {0};
+        h.startSequence().thenWaitUntil(() -> {
+            var boss = core(h, arena).activeBoss(level);
+            h.assertTrue(boss != null && boss.emergeTicks() == 0, "Core did not spawn the fully emerged original Echo");
+        }).thenExecute(() -> {
+            var core = core(h, arena);
+            var boss = core.activeBoss(level);
+            var vault = cache(h, arena.vault());
+            initial[0] = countQuantumFragments(vault);
+            h.assertTrue(vault.isSealed() && initial[0] >= 3 && initial[0] <= 5
+                    && arena.vault().equals(core.linkedVault()), "Expected original sealed quantum loot");
+            h.assertTrue(arena.player().gameMode.getGameModeForPlayer() == GameType.SURVIVAL,
+                    "Challenger was not in Survival");
+            // Fixture accelerates damage; invoke the real damage pipeline, not the completion callback.
+            h.assertTrue(boss.hurt(level.damageSources().playerAttack(arena.player()), 100_000),
+                    "Real player attack was rejected by the emerged boss");
+        }).thenWaitUntil(() -> h.assertTrue(!cache(h, arena.vault()).isSealed(),
+                "Real damage/death did not release the linked vault")).thenExecute(() -> {
+            var vault = cache(h, arena.vault());
+            h.assertTrue(cache(h, arena.spare()).isSealed() && core(h, arena).encounterId() == null,
+                    "Victory opened the wrong vault or left an active encounter");
+            arena.player().setPos(arena.vault().getX() + 0.5, arena.vault().getY(), arena.vault().getZ() + 2.5);
+            ((RuinCacheBlock) RuinCaches.CACHE).useWithoutItem(vault.getBlockState(), level,
+                    arena.vault(), arena.player(), hit(arena.vault()));
+            h.assertTrue(arena.player().containerMenu != arena.player().inventoryMenu && vault.stillValid(arena.player()),
+                    "Survival challenger could not open the released vault");
+            for (int i = 0; i < vault.getContainerSize(); i++) {
+                if (!BuiltInRegistries.ITEM.getKey(vault.getItem(i).getItem()).equals(SinguloFabric.id("quantum_data_fragment"))) continue;
+                arena.player().containerMenu.quickMoveStack(arena.player(), i);
+            }
+            var fragment = BuiltInRegistries.ITEM.get(SinguloFabric.id("quantum_data_fragment"));
+            h.assertTrue(countQuantumFragments(vault) == 0 && arena.player().getInventory().countItem(fragment) == initial[0],
+                    "Released fragments failed to transfer exactly once to the Survival inventory");
+            arena.player().closeContainer();
+            level.setChunkForced(arena.home().getX() >> 4, arena.home().getZ() >> 4, false);
+        }).thenSucceed();
+    }
+
 }

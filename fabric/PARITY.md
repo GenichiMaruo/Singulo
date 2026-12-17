@@ -1001,13 +1001,15 @@ Do not steal a nearby cache or reopen a different cache at the same block
 coordinates. The gate fails closed for legacy orphans; no administrative
 override or cross-loader migration is asserted.
 
-There are two distinct proofs: a real automatic core-driven fight with
+Earlier coverage includes a real automatic core-driven fight with
 a Survival entrant and reconnect of the actual saved actor, and a separately
 labeled callback-only completion fixture. The latter supplies the dead
 actor state without calling death or granting any drops, and demonstrates
 that only the original restored cache can receive the saved release receipt,
-with its pre-existing loot counts unchanged. This is not a successful real
-Survival defeat, player payout, natural find, or full process/server reboot.
+with its pre-existing loot counts unchanged. A separate isolated regression drives the linked actor through the real
+player-damage and death path (accelerated damage fixture) and quick-moves the
+original quantum fragments from the released cache into the Survival inventory.
+It is not a normal combat playthrough, natural find, or full server restart.
 The remapped normal JAR still omits the guarded Research loot and all natural
 Research structure definitions. Other rooms, relays, commands and special
 variants are not exposed by this Echo-only core registration.

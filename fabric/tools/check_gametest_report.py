@@ -43,6 +43,7 @@ expected = {
     "originalechoemergesfightsandlosesprojection",
     "guardiancorepersistssealedecholinkwithoutduplicate",
     "guardiancompletionreceiptfixtureneverunsealsreplacement",
+    "guardianrealdeathopensoriginalquantumvault",
     "originalavoidingcodecfindsrealvanillaoverlapandclearcandidate",
     "originalquantumkeyusesexactboardandcryogenicparts",
     "actualworkercompletesautomaticrecordeddrylayers",
