@@ -13,6 +13,8 @@ expected = {
     "defaultmodulediscardtagprotectsvaluables",
     "pitstartstwoblocksbehindthestationineverydirection",
     "pitoresurveykeepssteppedboundsandshallowfirstorder",
+    "pitjobreloadpreservespausedprogressonlyatoriginalstation",
+    "originalquantummodulefeedsblueprinttableboard",
     "tilescovereverybenchexactlyonceandstepsclosethepit",
     "settingsstayinsidethefivechunklimitandchunkscovertheworkarea",
     "collectedmuonsproducefinitecatalystwithonlynitrogen",

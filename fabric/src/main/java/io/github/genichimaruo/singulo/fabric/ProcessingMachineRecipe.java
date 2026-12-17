@@ -192,6 +192,9 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     private DataResult<ProcessingMachineRecipe> validateAssembly() {
         boolean lateAssembly = stage == 3 && (EntanglementSynthesizer.matches(result, "quantum_key", 1)
                 || EntanglementSynthesizer.matches(result, "sealed_container_2", 1));
+        boolean blueprintBoard = stage == 3 && energy == 100
+                && (time == 200 && EntanglementSynthesizer.matches(result, "quantum_computing_module", 1)
+                    || time == 160 && EntanglementSynthesizer.matches(result, "blueprint_table", 1));
         boolean gravityStabilizer = stage == 5 && VoidCollector.DUST != null
                 && EntanglementSynthesizer.matches(result, "gravity_field_stabilizer", 1);
         boolean vesselParts = stage == 5 && VesselAssembly.CONFINEMENT_RING != null
@@ -206,7 +209,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                 && charges.getFirst().uses() == 24_000 && energy == 100
                 && (time == 240 && EntanglementSynthesizer.matches(result, "laser_cooler", 1)
                     || time == 200 && EntanglementSynthesizer.matches(result, "entanglement_synthesizer", 1));
-        if ((stage != 2 && !chargedMachine && !singularityKey && !lateAssembly && !gravityStabilizer && !vesselParts && !hawkingAttachment) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
+        if ((stage != 2 && !chargedMachine && !singularityKey && !lateAssembly && !blueprintBoard && !gravityStabilizer && !vesselParts && !hawkingAttachment) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
                 || !fluidIngredients.isEmpty() || !fluidResults.isEmpty() || !charges.isEmpty() && !chargedMachine) {
             return DataResult.error(() -> "Unsupported shaped assembly or off-board catalyst");
         }
