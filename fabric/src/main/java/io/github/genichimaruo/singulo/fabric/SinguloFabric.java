@@ -83,6 +83,8 @@ public final class SinguloFabric implements ModInitializer {
     static final Item DEGRADED_CONTROL_UNIT = Registry.register(BuiltInRegistries.ITEM, id("degraded_control_unit"),
             new Item(new Item.Properties().stacksTo(1)));
     static final Item CONTROL_UNIT = Registry.register(BuiltInRegistries.ITEM, id("control_unit"), new ControlUnitItem());
+    public static final Item CAPACITY_UPGRADE_1 = Registry.register(BuiltInRegistries.ITEM, id("capacity_upgrade_1"),
+            new io.github.genichimaruo.singulo.item.SinguloItem(new Item.Properties(), 2, false));
     public static final Item OVERCLOCK_CHIP = Registry.register(BuiltInRegistries.ITEM, id("overclock_chip"),
             new io.github.genichimaruo.singulo.item.SinguloItem(new Item.Properties(), 2, false) {
                 @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip,
@@ -211,6 +213,7 @@ public final class SinguloFabric implements ModInitializer {
         items.add(FLUID_CANISTER);
         items.add(CONTROL_UNIT);
         items.add(OVERCLOCK_CHIP);
+        items.add(CAPACITY_UPGRADE_1);
         items.add(DEGRADED_CONTROL_UNIT);
         CoolingTower.PARTS.forEach((name, block) -> items.add(Registry.register(BuiltInRegistries.ITEM, id(name),
                 new BlockItem(block, new Item.Properties()))));

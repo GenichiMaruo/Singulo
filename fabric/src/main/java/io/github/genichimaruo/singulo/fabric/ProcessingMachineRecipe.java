@@ -195,7 +195,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                 && result.getCount() == 1;
         boolean hawkingAttachment = stage==5 && HawkingAssembly.COLLECTOR!=null
                 && result.is(HawkingAssembly.COLLECTOR) && result.getCount()==1;
-        boolean singularityKey = stage == 5 && VesselAssembly.CAPACITY_UPGRADE != null
+        boolean singularityKey = stage == 5 && VesselAssembly.FILLED_VESSEL != null
                 && EntanglementSynthesizer.matches(result,"singularity_key",1) && time == 300 && energy == 200_000;
         if ((stage != 2 && !singularityKey && !lateAssembly && !gravityStabilizer && !vesselParts && !hawkingAttachment) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
                 || !fluidIngredients.isEmpty() || !fluidResults.isEmpty() || ingredients.stream().anyMatch(part -> part.uses() > 0)) {

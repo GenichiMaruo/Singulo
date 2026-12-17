@@ -50,9 +50,9 @@ enum ProcessingStation implements StringRepresentable {
     int outputCount() { return catalyticReactor() ? 2 : hasItemOutput() ? 1 : 0; }
     int catalystSlot() { return laserCooler() ? outputSlot() + 1 : -1; }
     int upgradeSlot() { return inputs + outputCount() + (laserCooler() ? 1 : 0); }
-    int capacitySlot() { return assembly() && VesselAssembly.CAPACITY_UPGRADE != null ? upgradeSlot() + 1 : -1; }
+    int capacitySlot() { return assembly() ? upgradeSlot() + 1 : -1; }
     int slots() { return upgradeSlot() + (isolatedMenu() || capacitySlot() >= 0 ? 2 : 1); }
     boolean acceptsCapacity(net.minecraft.world.item.ItemStack stack) {
-        return capacitySlot() >= 0 && stack.is(VesselAssembly.CAPACITY_UPGRADE);
+        return capacitySlot() >= 0 && stack.is(SinguloFabric.CAPACITY_UPGRADE_1);
     }
 }

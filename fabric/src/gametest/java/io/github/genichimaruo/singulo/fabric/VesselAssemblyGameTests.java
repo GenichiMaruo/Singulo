@@ -150,7 +150,7 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
         h.startSequence().thenIdle(5).thenExecute(()->{
             h.assertTrue(assembler.progress()==0 && inv.getItem(assembler.outputSlot()).isEmpty(),
                     "Key produced without the original capacity upgrade");
-            var upgrade=new ItemStack(VesselAssembly.CAPACITY_UPGRADE);
+            var upgrade=new ItemStack(SinguloFabric.CAPACITY_UPGRADE_1);
             int slot=ProcessingStation.PRECISION_ASSEMBLER.capacitySlot();
             h.assertTrue(inv.canPlaceItem(slot,upgrade) && !inv.canPlaceItem(slot,new ItemStack(Items.DIAMOND)),
                     "Dedicated slot did not distinguish the original upgrade");
@@ -171,7 +171,7 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
             });
         }).thenWaitUntil(()->h.assertTrue(EntanglementSynthesizer.matches(inv.getItem(assembler.outputSlot()),"singularity_key",1),
                 "Upgraded assembler did not make the original key")).thenExecute(()->{
-            h.assertTrue(ticks[0]==300 && port.getAmount()==0 && inv.getItem(ProcessingStation.PRECISION_ASSEMBLER.capacitySlot()).is(VesselAssembly.CAPACITY_UPGRADE)
+            h.assertTrue(ticks[0]==300 && port.getAmount()==0 && inv.getItem(ProcessingStation.PRECISION_ASSEMBLER.capacitySlot()).is(SinguloFabric.CAPACITY_UPGRADE_1)
                     && java.util.stream.IntStream.range(0,21).allMatch(i->inv.getItem(i).isEmpty()),
                     "Unexpected charged ticks, upgrade loss or unconsumed ingredients");
         }).thenSucceed();

@@ -1196,3 +1196,10 @@ The original key uses the original board, all three genuine item IDs, and
 recipe: its appended Mk1 slot gives the original 1,000,000-FE buffer. This
 isolated test supplies the actual Mk1 and three recipe inputs, and does not
 enable the normal upgrade recipe, later capacity tiers, or normal acquisition.
+
+### Mk1 capacity upgrade acquisition
+The original crafting recipe and item are available normally, with their original
+tags and shape. The cooling tower GameTest routes four genuine tower-produced
+coils into the exact 3×3 Mk1 recipe; other grid materials and the tower's own
+inputs use fixtures. The Mk1 is supported on the precision assembler; later
+tiers and full player progression (including the key) remain gated.

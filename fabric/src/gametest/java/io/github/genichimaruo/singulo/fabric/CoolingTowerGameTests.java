@@ -65,6 +65,17 @@ public final class CoolingTowerGameTests implements FabricGameTest {
                                     && bag.getItem(0).isEmpty() && bag.getItem(1).isEmpty() && bag.getItem(2).isEmpty() && bag.getItem(3).isEmpty()
                                     && bag.getItem(4).is(SinguloFabric.DEGRADED_CONTROL_UNIT) && consumed != null && consumed.repairs() == 1
                                     && energy.getAmount() == 0, "Coil recipe changed the item, fluid, use-count or energy cost");
+                            var coils = bag.removeItem(machine.outputSlot(), 4);
+                            var plate = item("steel_plate", 1);
+                            var redstone = new ItemStack(Items.REDSTONE);
+                            var circuit = item("basic_circuit", 1);
+                            var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(
+                                    coils.split(1), plate, coils.split(1), redstone, circuit, redstone.copy(),
+                                    coils.split(1), plate.copy(), coils.split(1)));
+                            var mk1 = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, level).orElseThrow();
+                            h.assertTrue(mk1.id().equals(SinguloFabric.id("crafting/capacity_upgrade_1"))
+                                    && mk1.value().assemble(grid, level.registryAccess()).is(SinguloFabric.CAPACITY_UPGRADE_1)
+                                    && coils.isEmpty(), "Four actual tower coils did not match the original Mk1 grid");
                             level.setBlockAndUpdate(roof, Blocks.AIR.defaultBlockState());
                             h.runAfterDelay(22, () -> {
                                 h.assertTrue(machine.towerHeight() == 0 && machine.state() == ProcessingMachine.UNFORMED
