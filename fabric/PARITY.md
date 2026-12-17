@@ -1358,3 +1358,13 @@ Saved jobs are accepted only at their original position and restore
 paused; the owner must explicitly resume them. The current interaction
 is test-only: the original menu, reservations for crew, storage, module
 routing, scaffold recovery, and excavation are not enabled.
+
+### Construction Scanner assembly
+
+The isolated profile loads the original Stage-3 Construction Scanner board.
+The board test makes its Quantum Computing Module from a tower-filled cartridge
+and its Optical Lattice Substrate from sand struck by lightning and processed
+in the Laser Cooler. The unused second substrate stays in the cooler. Original
+recipe costs are tracked per machine, and the two board routes still use fixture
+supplies for energy, base machines, and some inputs. The scanner remains
+unavailable in ordinary survival.

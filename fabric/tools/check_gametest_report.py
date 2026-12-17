@@ -15,6 +15,7 @@ expected = {
     "pitoresurveykeepssteppedboundsandshallowfirstorder",
     "pitjobreloadpreservespausedprogressonlyatoriginalstation",
     "originalquantummodulefeedsblueprinttableboard",
+    "originalcoolantandlightningfeedconstructionscanner",
     "tilescovereverybenchexactlyonceandstepsclosethepit",
     "settingsstayinsidethefivechunklimitandchunkscovertheworkarea",
     "collectedmuonsproducefinitecatalystwithonlynitrogen",

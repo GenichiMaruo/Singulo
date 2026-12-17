@@ -11,6 +11,9 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -33,13 +36,24 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
 
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 445)
     public void originalQuantumModuleFeedsBlueprintTableBoard(GameTestHelper h) {
+        assembleConstructionBoard(h, false);
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 685)
+    public void originalCoolantAndLightningFeedConstructionScanner(GameTestHelper h) {
+        assembleConstructionBoard(h, true);
+    }
+
+    private static void assembleConstructionBoard(GameTestHelper h, boolean scanner) {
         var at = new BlockPos(2, 2, 1);
         h.setBlock(at, SinguloFabric.PRECISION_ASSEMBLER);
         ProcessingMachine assembler = h.getBlockEntity(at);
         var quantum = recipe(h, "quantum_computing_module");
-        var table = recipe(h, "blueprint_table");
+        var resultId = scanner ? "construction_scanner" : "blueprint_table";
+        var destination = recipe(h, resultId);
+        int destinationTicks = scanner ? 200 : 160;
         h.assertTrue(quantum.stage() == 3 && quantum.time() == 200 && quantum.energy() == 100
-                        && table.stage() == 3 && table.time() == 160 && table.energy() == 100,
+                        && destination.stage() == 3 && destination.time() == destinationTicks && destination.energy() == 100,
                 "Original quantum-module or blueprint-table cost changed");
         var level = h.getLevel();
         var plate = item("steel_plate");
@@ -61,11 +75,40 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
                 level.setBlockAndUpdate(CoolingTower.position(towerPos, back, x, y, z), part.defaultBlockState());
         }
         var tower = (ProcessingMachine) level.getBlockEntity(towerPos);
+        ProcessingMachine laser;
+        if (scanner) {
+            var sand = h.absolutePos(new BlockPos(1, 2, 3));
+            level.setBlockAndUpdate(sand, Blocks.RED_SAND.defaultBlockState());
+            level.setBlockAndUpdate(sand.above(), Blocks.LIGHTNING_ROD.defaultBlockState());
+            OpticalSubstrateGameTests.strike(h, sand.above(2));
+            h.assertTrue(level.getBlockState(sand).is(BuiltInRegistries.BLOCK.get(SinguloFabric.id("fulgurite_block"))),
+                    "Lightning did not turn ordinary red sand into Fulgurite");
+            h.assertTrue(level.destroyBlock(sand, true), "Fulgurite could not be harvested");
+            var chunks = level.getEntitiesOfClass(ItemEntity.class, new AABB(sand).inflate(1),
+                    drop -> drop.getItem().is(item("fulgurite").getItem()));
+            h.assertTrue(chunks.size() == 1 && chunks.getFirst().getItem().getCount() >= 2,
+                    "Ordinary Fulgurite loot not found");
+            var optics = new BlockPos(1, 2, 1);
+            h.setBlock(optics, BuiltInRegistries.BLOCK.get(SinguloFabric.id("laser_cooler")));
+            laser = h.getBlockEntity(optics);
+            laser.inventory().setItem(0, chunks.getFirst().getItem().split(1));
+            laser.inventory().setItem(1, new ItemStack(Items.QUARTZ));
+            laser.inventory().setItem(2, item("entangled_element"));
+        } else laser = null;
+
         long batch = FluidConstants.BUCKET / 10;
         int[] step = {-2};
         int[] towerPaid = {0, 0};
         int[] paid = {0, 0};
+        int[] opticalPaid = {0};
         h.onEachTick(() -> {
+            if (laser != null && opticalPaid[0] < 400 && laser.energy().getAmount() == 0) {
+                try (var tx = Transaction.openOuter()) {
+                    h.assertTrue(laser.energy().insert(4000, tx) == 4000, "Exact Laser Cooler power rejected");
+                    tx.commit();
+                }
+                opticalPaid[0]++;
+            }
             int phase = step[0];
             if (phase < 0) {
                 int index = phase + 2;
@@ -79,7 +122,7 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
                 }
                 return;
             }
-            if (phase >= 2 || paid[phase] >= (phase == 0 ? 200 : 160)
+            if (phase >= 2 || paid[phase] >= (phase == 0 ? 200 : destinationTicks)
                     || assembler.energy().getAmount() != 0) return;
             try (var tx = Transaction.openOuter()) {
                 h.assertTrue(assembler.energy().insert(100, tx) == 100, "Exact action energy rejected");
@@ -113,10 +156,29 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
             var result = assembler.inventory().getItem(assembler.outputSlot());
             h.assertTrue(result.is(item("quantum_computing_module").getItem()) && result.getCount() == 1,
                     "Original module did not assemble");
+        }).thenWaitUntil(() -> {
+            if (laser != null) {
+                h.assertTrue(EntanglementSynthesizer.matches(laser.inventory().getItem(laser.outputSlot()),
+                        "optical_lattice_substrate", 2), "Fulgurite did not become two original substrates");
+            }
         }).thenExecute(() -> {
             checkSpent(h, assembler, paid[0], 200);
             var assembled = assembler.inventory().removeItem(assembler.outputSlot(), 1);
-            arrange(assembler, table, ch -> switch (ch) {
+            if (laser != null) {
+                h.assertTrue(opticalPaid[0] == 400 && laser.energy().getAmount() == 0
+                        && IntStream.range(0, 4).allMatch(i -> laser.inventory().getItem(i).isEmpty()),
+                        "Laser Cooler did not spend exactly its inputs and energy");
+                var substrate = laser.inventory().removeItem(laser.outputSlot(), 1);
+                arrange(assembler, destination, ch -> switch (ch) {
+                    case 'A' -> new ItemStack(Items.GLASS);
+                    case 'B' -> substrate;
+                    case 'C' -> new ItemStack(Items.REDSTONE);
+                    case 'D' -> assembled;
+                    case 'E' -> item("steel_plate");
+                    case 'F' -> item("basic_frame");
+                    default -> throw new IllegalArgumentException();
+                });
+            } else arrange(assembler, destination, ch -> switch (ch) {
                 case 'A' -> item("steel_plate");
                 case 'B' -> new ItemStack(Items.GLASS);
                 case 'C' -> new ItemStack(Items.REDSTONE);
@@ -127,10 +189,12 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
             step[0] = 1;
         }).thenWaitUntil(() -> {
             var result = assembler.inventory().getItem(assembler.outputSlot());
-            h.assertTrue(result.is(item("blueprint_table").getItem()) && result.getCount() == 1,
-                    "Original blueprint table did not assemble from actual module");
+            h.assertTrue(result.is(item(resultId).getItem()) && result.getCount() == 1,
+                    "Construction board did not assemble from its genuine precursors");
         }).thenExecute(() -> {
-            checkSpent(h, assembler, paid[1], 160);
+            checkSpent(h, assembler, paid[1], destinationTicks);
+            if (laser != null) h.assertTrue(laser.inventory().getItem(laser.outputSlot()).getCount() == 1,
+                    "Fabrication consumed the unused second substrate");
             step[0] = 2;
         }).thenSucceed();
     }

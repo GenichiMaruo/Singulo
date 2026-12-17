@@ -89,7 +89,7 @@ public final class OpticalSubstrateGameTests implements FabricGameTest, ModIniti
           }).thenSucceed();
     }
 
-    private static void strike(GameTestHelper h, BlockPos pos) {
+    static void strike(GameTestHelper h, BlockPos pos) {
         var bolt = EntityType.LIGHTNING_BOLT.create(h.getLevel());
         if (bolt == null) throw new IllegalStateException("Vanilla lightning not available");
         bolt.moveTo(Vec3.atBottomCenterOf(pos));
