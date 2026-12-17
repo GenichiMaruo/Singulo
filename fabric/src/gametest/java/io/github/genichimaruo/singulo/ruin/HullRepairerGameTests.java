@@ -37,6 +37,15 @@ public final class HullRepairerGameTests implements FabricGameTest, ModInitializ
         for (int cx = (home.getX() - 12) >> 4; cx <= (home.getX() + 12) >> 4; cx++) {
             for (int cz = (home.getZ() - 12) >> 4; cz <= (home.getZ() + 12) >> 4; cz++) { level.setChunkForced(cx, cz, true); level.getChunk(cx, cz); }
         }
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(
+                level.shouldTickBlocksAt(net.minecraft.world.level.ChunkPos.asLong(home))
+                        && level.isPositionEntityTicking(home),
+                "Repairer arena ticket has not reached block and entity ticking"))
+                .thenExecute(() -> activateGuardedRelay(h, home, relayBlock));
+    }
+
+    private void activateGuardedRelay(GameTestHelper h, BlockPos home, RuinRelayBlock relayBlock) {
+        var level = h.getLevel();
         for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) level.setBlockAndUpdate(home.offset(x, -1, z), Blocks.STONE.defaultBlockState());
         level.setBlockAndUpdate(home, relayBlock.defaultBlockState());
         var relay = (RuinRelayBlockEntity) level.getBlockEntity(home);
@@ -72,8 +81,10 @@ public final class HullRepairerGameTests implements FabricGameTest, ModInitializ
         player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_BOOTS));
         relayBlock.useWithoutItem(level.getBlockState(home), level, home, player, hit);
         h.assertTrue(relay.guardId() != null, "Original guarded relay did not schedule the original actor");
-        // The server adds an actor spawned during GameTest ticking to the world entity lookup on its next tick.
-        h.runAfterDelay(3, () -> verifyEncounter(h, home, gate, relay, player, hit));
+        // Keep the same boss and bounded test deadline while waiting for entity registration.
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(relay.activeRepairer(level) != null,
+                "Scheduled repairer did not enter the ticking arena"))
+                .thenExecute(() -> verifyEncounter(h, home, gate, relay, player, hit));
     }
 
     private void verifyEncounter(GameTestHelper h, BlockPos home, BlockPos gate, RuinRelayBlockEntity relay,
