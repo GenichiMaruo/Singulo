@@ -18,6 +18,24 @@ public final class OpenPitPlanGameTests implements FabricGameTest {
         return new OpenPitPlan(STATION, back, new Settings(width, length, depth, step, offset), -64);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void pitJobReloadPreservesPausedProgressOnlyAtOriginalStation(GameTestHelper h) {
+        var station = h.absolutePos(BlockPos.ZERO);
+        var owner = java.util.UUID.randomUUID();
+        var done = java.util.BitSet.valueOf(new long[] {5});
+        var left = java.util.BitSet.valueOf(new long[] {10});
+        var job = new OpenPitJob(station, owner, true, -2, 3, station.getY() + 6, 6, done, left);
+        var data = new net.minecraft.nbt.CompoundTag();
+        job.write(data);
+        done.clear();
+        job.left().clear();
+        h.assertTrue(job.equals(OpenPitJob.read(data, station)), "Paused job lost progress, owner, or survey");
+        h.assertTrue(OpenPitJob.read(data, station.east()) == null, "Relocation resumed an old job");
+        data.remove("owner");
+        h.assertTrue(OpenPitJob.read(data, station) == null, "An unowned station resumed excavation");
+        h.succeed();
+    }
+
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 80)
     public void pitOreSurveyKeepsSteppedBoundsAndShallowFirstOrder(GameTestHelper h) {
         var level = h.getLevel();
