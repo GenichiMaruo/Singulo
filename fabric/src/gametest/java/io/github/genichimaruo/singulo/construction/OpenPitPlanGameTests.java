@@ -11,7 +11,50 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 
 /** 露天採掘場の形。ワールドには触れない。 */
-public final class OpenPitPlanGameTests implements FabricGameTest {
+public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.api.ModInitializer {
+    private static OpenPitStationBlock stationBlock;
+
+    @Override public void onInitialize() { stationBlock = OpenPitStationBlock.registerIsolated(); }
+
+    @GameTest(template = "singulo:open_pit_survey", timeoutTicks = 100)
+    public void placedPitSurveysWithoutDiggingAndWaitsForOwnerAfterLoad(GameTestHelper h) {
+        var level = h.getLevel();
+        var relative = new BlockPos(6, 2, 1);
+        var p = h.absolutePos(relative);
+        var state = stationBlock.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+        h.setBlock(relative, state);
+        OpenPitStationBlockEntity station = h.getBlockEntity(relative);
+        var owner = h.makeMockServerPlayerInLevel();
+        var guest = h.makeMockServerPlayerInLevel();
+        owner.setPos(p.getX() + 1.5, p.getY(), p.getZ() + .5);
+        guest.setPos(p.getX() + 1.5, p.getY(), p.getZ() + .5);
+        stationBlock.setPlacedBy(level, p, state, owner, net.minecraft.world.item.ItemStack.EMPTY);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(p), Direction.NORTH, p, false);
+        h.assertTrue(!stationBlock.useWithoutItem(state, level, p, guest, hit).consumesAction() && station.job() == null,
+                "Guest started the station");
+        // Keep the entire 8x8 footprint inside the 12x12 fixture.
+        var config = station.saveWithoutMetadata(level.registryAccess());
+        config.putInt("width", 8);
+        config.putInt("length", 8);
+        station.loadWithComponents(config, level.registryAccess());
+        var plan = new OpenPitPlan(p, Direction.SOUTH, new Settings(8, 8, 16, 1, 0), level.getMinBuildHeight());
+        for (long chunk : plan.chunks()) level.getChunk(net.minecraft.world.level.ChunkPos.getX(chunk), net.minecraft.world.level.ChunkPos.getZ(chunk));
+        for (int y = 0; y <= 6; y++) level.setBlockAndUpdate(plan.gate.above(y), Blocks.AIR.defaultBlockState());
+        var hill = p.offset(0, 1, 3);
+        level.setBlockAndUpdate(hill, Blocks.STONE.defaultBlockState());
+        h.assertTrue(stationBlock.useWithoutItem(state, level, p, owner, hit).consumesAction(), "Owner did not start the survey");
+        h.succeedWhen(() -> {
+            var result = station.job();
+            h.assertTrue(result != null && result.top() == hill.getY() && level.getBlockState(hill).is(Blocks.STONE),
+                    "Read-only survey did not reach the hill: " + result);
+            var tag = station.saveWithoutMetadata(level.registryAccess());
+            station.loadWithComponents(tag, level.registryAccess());
+            h.assertTrue(station.job() != null && station.job().owner().equals(owner.getUUID()) && station.job().paused() && station.job().top() >= hill.getY(), "Reload lost paused survey");
+            h.assertTrue(stationBlock.useWithoutItem(state, level, p, owner, hit).consumesAction() && !station.job().paused(),
+                    "Owner could not resume after load");
+        });
+    }
+
     private static final BlockPos STATION = new BlockPos(103, 64, -57);
 
     private static OpenPitPlan plan(Direction back, int width, int length, int depth, int step, int offset) {

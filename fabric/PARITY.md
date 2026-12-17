@@ -1347,3 +1347,14 @@ The reusable job codec preserves upstream position, owner, pause state, survey
 height and per-tile progress keys. It rejects restoration at another position or
 when owner metadata is absent. The isolated test exercises the codec only; no
 station yet uses it to resume excavation or acquire chunk tickets.
+
+### Isolated Open Pit station startup
+
+The test profile registers the original open-pit station ID. Placement
+sets the owner and only that player, within interaction distance, can
+start or toggle the one attached job. The survey checks loaded chunks
+and the entry shaft without modifying blocks or acquiring tickets.
+Saved jobs are accepted only at their original position and restore
+paused; the owner must explicitly resume them. The current interaction
+is test-only: the original menu, reservations for crew, storage, module
+routing, scaffold recovery, and excavation are not enabled.
