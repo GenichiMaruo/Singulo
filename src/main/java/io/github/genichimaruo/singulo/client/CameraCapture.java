@@ -21,6 +21,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
@@ -50,12 +51,13 @@ final class CameraCapture implements AutoCloseable {
     private final Matrix4f projection;
     private CameraAtlas atlas;
     private record ObjectView(BlockEntity block, int light) {}
-    private record EntityView(Entity entity, Vec3 position, float cx, float cy, float cz, float radius, int light) {}
+    private record EntityView(Entity entity, Vec3 position, int light) {}
     private final List<ObjectView> objects = new ArrayList<>();
     private final List<EntityView> entities = new ArrayList<>();
     private final Map<CameraDisplays, ResourceLocation> screens = new IdentityHashMap<>();
     private final Set<BlockPos> controllers = new HashSet<>();
     private final Matrix4f clip = new Matrix4f();
+    private final Matrix4f terrainView = new Matrix4f();
 
     static boolean capturing() { return capturing; }
 
@@ -170,14 +172,14 @@ final class CameraCapture implements AutoCloseable {
         var view = new Matrix4f().rotation(new Quaternionf(rotation).conjugate());
         RenderSystem.getModelViewStack().set(view);
         RenderSystem.applyModelViewMatrix();
-        if (!objects.isEmpty() || !entities.isEmpty()) clip.set(projection).mul(view);
-        var terrainView = view.translate(-lens.x, -lens.y, -lens.z);
+        if (!objects.isEmpty()) clip.set(projection).mul(view);
+        view.translate(-lens.x, -lens.y, -lens.z, terrainView);
         terrain.draw(terrainView, projection, false);
         // Fabulous でも半透明アイテムの描画先をプレイヤー側のバッファに切り替えない。
         boolean panoramic = mc.gameRenderer.isPanoramicMode();
         try {
             mc.gameRenderer.setPanoramicMode(true);
-            renderObjects(eye, partial);
+            renderObjects(eye, view, partial);
         } finally {
             mc.gameRenderer.setPanoramicMode(panoramic);
         }
@@ -215,13 +217,7 @@ final class CameraCapture implements AutoCloseable {
             if (!(entity instanceof LivingEntity || entity instanceof ItemEntity || entity instanceof VehicleEntity)
                     || entity.isRemoved() || entity.isSpectator() || entity.isInvisibleTo(mc.player)
                     || entity.distanceToSqr(eye) > CameraTerrain.RADIUS * CameraTerrain.RADIUS) continue;
-            Vec3 pos = entity.getPosition(partial);
-            var box = entity.getBoundingBox();
-            float cx = (float) ((box.minX + box.maxX) * 0.5 - entity.getX() + pos.x - eye.x);
-            float cy = (float) ((box.minY + box.maxY) * 0.5 - entity.getY() + pos.y - eye.y);
-            float cz = (float) ((box.minZ + box.maxZ) * 0.5 - entity.getZ() + pos.z - eye.z);
-            float radius = Math.max(1.0F, (float) (Math.hypot(box.getXsize(), Math.hypot(box.getYsize(), box.getZsize())) * 0.5) + 0.5F);
-            entities.add(new EntityView(entity, pos.subtract(eye), cx, cy, cz, radius,
+            entities.add(new EntityView(entity, entity.getPosition(partial).subtract(eye),
                     dispatcher.getPackedLightCoords(entity, partial)));
         }
     }
@@ -244,7 +240,7 @@ final class CameraCapture implements AutoCloseable {
         return CameraFeeds.remoteSnapshot(receiver, target);
     }
 
-    private void renderObjects(Vec3 eye, float partial) {
+    private void renderObjects(Vec3 eye, Matrix4f rotation, float partial) {
         if (objects.isEmpty() && entities.isEmpty()) return;
         capturing = true;
         try {
@@ -271,10 +267,15 @@ final class CameraCapture implements AutoCloseable {
                 }
                 pose.popPose();
             }
-            for (var view : entities) {
-                if (!clip.testSphere(view.cx, view.cy, view.cz, view.radius)) continue;
-                Vec3 p = view.position;
-                dispatcher.render(view.entity, p.x, p.y, p.z, view.entity.getYRot(), partial, pose, buffers, view.light);
+            if (!entities.isEmpty()) {
+                // 本体が画角外でもビームやビットが映る。撮影面ごとの視錐台で各レンダラーに判定を任せる。
+                var frustum = new Frustum(rotation, projection);
+                frustum.prepare(eye.x, eye.y, eye.z);
+                for (var view : entities) {
+                    if (!dispatcher.shouldRender(view.entity, frustum, eye.x, eye.y, eye.z)) continue;
+                    Vec3 p = view.position;
+                    dispatcher.render(view.entity, p.x, p.y, p.z, view.entity.getYRot(), partial, pose, buffers, view.light);
+                }
             }
             buffers.endBatch();
         } finally {

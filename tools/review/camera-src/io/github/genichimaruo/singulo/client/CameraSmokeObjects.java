@@ -9,9 +9,12 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Guardian;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.lwjgl.opengl.GL13;
@@ -55,6 +58,36 @@ final class CameraSmokeObjects {
         } finally {
             level.removeEntity(stand.getId(), Entity.RemovalReason.DISCARDED);
             level.removeEntity(item.getId(), Entity.RemovalReason.DISCARDED);
+        }
+        checkBeam(level, security);
+    }
+
+    /** Only the beam crosses the center of the frame, the guardian itself is off screen. */
+    private static void checkBeam(ClientLevel level, BlockPos security) {
+        var center = security.north(3).getCenter();
+        var target = new ArmorStand(level, center.x + 1.75, center.y - 0.96, center.z);
+        var guardian = new Guardian(EntityType.GUARDIAN, level) {
+            boolean firing;
+            @Override public boolean hasActiveAttackTarget() { return firing; }
+            @Override public LivingEntity getActiveAttackTarget() { return firing ? target : null; }
+        };
+        guardian.setPos(center.x - 8, center.y - guardian.getEyeHeight(), center.z);
+        guardian.setOldPosAndRot();
+        target.setOldPosAndRot();
+        level.addEntity(guardian);
+        level.addEntity(target);
+        try (var state = new WeaponTransparency.LensLayerState(3)) {
+            RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+            int[] before = capture(level, security);
+            guardian.firing = true;
+            int[] after = capture(level, security);
+            int changed = 0;
+            for (int i = 0; i < before.length; i++) if (before[i] != after[i]) changed++;
+            if (changed < 10) throw new AssertionError("missing beam from off-screen guardian: " + changed);
+            Singulo.LOGGER.info("CAMERA_SMOKE off-screen guardian beam pixels={}", changed);
+        } finally {
+            level.removeEntity(target.getId(), Entity.RemovalReason.DISCARDED);
+            level.removeEntity(guardian.getId(), Entity.RemovalReason.DISCARDED);
         }
     }
 
