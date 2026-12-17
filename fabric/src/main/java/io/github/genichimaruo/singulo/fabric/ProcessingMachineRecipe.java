@@ -57,7 +57,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                     && recipe.restore.isEmpty() && recipe.shape.isEmpty() && recipe.byproduct.isEmpty()
                     ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported isolated Time Crystal Incubator recipe");
         }
-        if (recipe.ingredients.stream().anyMatch(part -> part.tier() != 0))
+        if (!recipe.station.equals("precision_assembler") && recipe.ingredients.stream().anyMatch(part -> part.tier() != 0))
             return DataResult.error(() -> "Tiered catalyst input is only implemented on the Fabric Time Crystal Incubator");
         if (recipe.station.equals("laser_cooler")) {
             boolean bose = EntanglementSynthesizer.matches(recipe.result, "bose_condensate_catalyst", 1)
@@ -197,9 +197,14 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                 && result.is(HawkingAssembly.COLLECTOR) && result.getCount()==1;
         boolean singularityKey = stage == 5 && VesselAssembly.FILLED_VESSEL != null
                 && EntanglementSynthesizer.matches(result,"singularity_key",1) && time == 300 && energy == 200_000;
-        if ((stage != 2 && !singularityKey && !lateAssembly && !gravityStabilizer && !vesselParts && !hawkingAttachment) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
-                || !fluidIngredients.isEmpty() || !fluidResults.isEmpty() || ingredients.stream().anyMatch(part -> part.uses() > 0)) {
-            return DataResult.error(() -> "Only original shaped assembly with consumed items is supported");
+        var charges = ingredients.stream().filter(part -> part.uses() > 0).toList();
+        boolean chargedMachine = stage == 3 && charges.size() == 1 && charges.getFirst().tier() == 2
+                && charges.getFirst().uses() == 24_000 && energy == 100
+                && (time == 240 && EntanglementSynthesizer.matches(result, "laser_cooler", 1)
+                    || time == 200 && EntanglementSynthesizer.matches(result, "entanglement_synthesizer", 1));
+        if ((stage != 2 && !chargedMachine && !singularityKey && !lateAssembly && !gravityStabilizer && !vesselParts && !hawkingAttachment) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
+                || !fluidIngredients.isEmpty() || !fluidResults.isEmpty() || !charges.isEmpty() && !chargedMachine) {
+            return DataResult.error(() -> "Unsupported shaped assembly or off-board catalyst");
         }
         if (shape.size() != 5 || shape.stream().anyMatch(row -> row.length() != 5))
             return DataResult.error(() -> "Assembly needs five rows of five characters");
@@ -214,13 +219,13 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
             }
             counts[index]++;
         }
-        for (int i = 0; i < counts.length; i++) if (counts[i] != ingredients.get(i).count())
+        for (int i = 0; i < counts.length; i++) if (counts[i] != (ingredients.get(i).uses() > 0 ? 0 : ingredients.get(i).count()))
             return DataResult.error(() -> "Assembly board counts differ from ingredient quantities");
         return DataResult.success(this);
     }
 
     private Plan assemblyPlan(Input input) {
-        if (input.size() != 21) return null;
+        if (input.size() != 21 && input.size() != 22) return null;
         int[] consumed = new int[21];
         for (int cell = 0; cell < consumed.length; cell++) {
             int square = ProcessingStation.assemblySquare(cell);
@@ -233,7 +238,17 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                 consumed[cell] = 1;
             }
         }
-        return new Plan(consumed, new int[21]);
+        int[] uses = new int[input.size()];
+        for (var part : ingredients) {
+            if (part.uses() == 0) continue;
+            if (input.size() != 22) return null;
+            var stack = input.getItem(21);
+            if (!(stack.getItem() instanceof PortCatalystItem c) || !part.ingredient().test(stack)) return null;
+            int payment = c.payment(part.uses(), part.tier());
+            if (payment <= 0 || c.data(stack).remaining() < payment) return null;
+            uses[21] = payment;
+        }
+        return new Plan(consumed, uses);
     }
 
     private boolean onlyFluid(String id) {

@@ -91,6 +91,10 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     private int towerHeight;
     private long nextStructureCheck = Long.MIN_VALUE;
     private final Storage<FluidVariant> fluids;
+    private final PortCatalystMagazine assemblyMagazine = new PortCatalystMagazine(() -> {
+        dirty = true;
+        setChanged();
+    });
     private final Port port = new Port();
     private int stored, received, progress, paidDuration, state = IDLE;
     private long paidUsage = -1;
@@ -128,6 +132,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
 
     static void tick(Level level, BlockPos pos, BlockState state, ProcessingMachine machine) {
         machine.loadLaserCatalyst();
+        if (machine.station.assembly()) machine.assemblyMagazine.tick(machine.slots, machine.station.catalystSlot(), machine::returnAssemblyCatalyst);
         machine.ejectProducts();
         if (machine.station.coolingTower()) {
             if (level.getGameTime() >= machine.nextStructureCheck) {
@@ -153,6 +158,10 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
 
     void dropStoredItems(Level world, BlockPos pos) {
         net.minecraft.world.Containers.dropContents(world, pos, slots);
+        if (station.assembly()) {
+            for (var stack : assemblyMagazine.contents()) Block.popResource(world, pos, stack);
+            assemblyMagazine.clear();
+        }
         if (!loadedCatalyst.isEmpty()) {
             Block.popResource(world, pos, loadedCatalyst);
             loadedCatalyst = ItemStack.EMPTY;
@@ -276,7 +285,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             state = IDLE;
             return;
         }
-        if (!canFitItems(result, byproduct) || !canFitProducts(active.value())) {
+        if (!canFitItems(result, byproduct) || !canFitProducts(active.value()) || !canReturnAssemblySpent(inputPlan)) {
             state = OUTPUT_FULL;
             return;
         }
@@ -317,6 +326,12 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
                 massSources.clear();
                 dirty = true;
             }
+            int catalystPayment = assemblyPayment(inputPlan);
+            if (catalystPayment > 0) {
+                if (!assemblyMagazine.consume(catalystPayment, slots, station.catalystSlot()))
+                    throw new IllegalStateException("Previously validated assembly catalyst became unpayable");
+                assemblyMagazine.flush(this::returnAssemblyCatalyst);
+            }
             for (int i = 0; i < outputSlot(); i++) {
                 int count = inputPlan.consumed()[i], uses = inputPlan.uses()[i];
                 if (count > 0) {
@@ -345,6 +360,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         var inputs = new ArrayList<ItemStack>(outputSlot());
         for (int i = 0; i < outputSlot(); i++) inputs.add(slots.getItem(i));
         if (station.laserCooler()) inputs.add(loadedCatalyst);
+        if (station.assembly()) inputs.add(assemblyMagazine.pooled(slots, station.catalystSlot()));
         var input = new ProcessingMachineRecipe.Input(inputs, nitrogen != null ? nitrogen.getAmount() : waterAmount(), mass, heliumAmount(), heliumGasAmount());
         active = null;
         for (var candidate : selectedMass == null ? recipes : List.of(selectedMass)) {
@@ -355,7 +371,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             if (selectedMass != null && massSources.size() >= 3 && output.is(SinguloFabric.COMPRESSED_BLOCK_1.asItem())) {
                 output.set(SinguloFabric.MIXED_SOURCE, true);
             }
-            boolean fits = canFitItems(output, candidate.value().byproduct()) && canFitProducts(candidate.value());
+            boolean fits = canFitItems(output, candidate.value().byproduct()) && canFitProducts(candidate.value()) && canReturnAssemblySpent(plan);
             if (active == null || fits) {
                 active = candidate;
                 inputPlan = plan;
@@ -408,6 +424,27 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         return true;
     }
 
+    private int assemblyPayment(ProcessingMachineRecipe.Plan plan) {
+        return station.assembly() && plan.uses().length > outputSlot() ? plan.uses()[outputSlot()] : 0;
+    }
+
+    private boolean canReturnAssemblySpent(ProcessingMachineRecipe.Plan plan) {
+        int payment = assemblyPayment(plan);
+        if (payment == 0) return true;
+        var spent = assemblyMagazine.spentBy(payment, slots, station.catalystSlot());
+        return spent.isEmpty() || canFit(station.spentSlot(), spent);
+    }
+
+    private ItemStack returnAssemblyCatalyst(ItemStack stack) {
+        int slot = stack.getItem() instanceof PortCatalystItem ? outputSlot() : station.spentSlot();
+        ItemStack present = slots.getItem(slot);
+        if (!present.isEmpty() && !ItemStack.isSameItemSameComponents(present, stack)) return stack;
+        int moved = Math.min(stack.getCount(), stack.getMaxStackSize() - present.getCount());
+        if (moved <= 0) return stack;
+        putOutput(slot, stack.copyWithCount(moved));
+        return stack.copyWithCount(stack.getCount() - moved);
+    }
+
     private void putOutput(int slot, ItemStack output) {
         slots.setItem(slot, output.copyWithCount(slots.getItem(slot).getCount() + output.getCount()));
     }
@@ -448,6 +485,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         if (nitrogen != null) tag.putLong("nitrogen_droplets", nitrogen.getAmount());
         if (liquidHelium != null) tag.putLong("liquid_helium_droplets", liquidHelium.getAmount());
         if (heliumGas != null) tag.putLong("helium_gas_droplets", heliumGas.getAmount());
+        if (station.assembly()) tag.put("magazine", assemblyMagazine.save(registries));
         if (station.laserCooler() && !loadedCatalyst.isEmpty()) {
             var magazine = new CompoundTag();
             magazine.put("loaded", loadedCatalyst.save(registries));
@@ -487,6 +525,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         if (nitrogen != null) nitrogen.restore(tag.getLong("nitrogen_droplets"));
         if (liquidHelium != null) liquidHelium.restore(tag.getLong("liquid_helium_droplets"));
         if (heliumGas != null) heliumGas.restore(tag.getLong("helium_gas_droplets"));
+        if (station.assembly()) assemblyMagazine.load(tag.getCompound("magazine"), registries);
         loadedCatalyst = station.laserCooler()
                 ? ItemStack.parse(registries, tag.getCompound("magazine").getCompound("loaded"))
                         .filter(LaserCooler::activeMuon).map(item -> item.copyWithCount(1)).orElse(ItemStack.EMPTY)
@@ -619,26 +658,32 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             this.assembly = station.assembly();
             this.upgrade = station.upgradeSlot();
             this.outputs = station.outputCount();
-            this.sided = new int[upgrade];
-            for (int i = 0; i < sided.length; i++) sided[i] = i;
+            this.sided = new int[upgrade + (assembly ? 2 : 0)];
+            for (int i = 0; i < upgrade; i++) sided[i] = i;
+            if (assembly) {
+                sided[upgrade] = station.catalystSlot();
+                sided[upgrade + 1] = station.spentSlot();
+            }
         }
 
         @Override public int[] getSlotsForFace(Direction side) { return sided.clone(); }
         @Override public boolean canPlaceItem(int slot, ItemStack stack) {
             if (slot == upgrade) return stack.is(SinguloFabric.OVERCLOCK_CHIP);
             if (slot == station.capacitySlot()) return station.acceptsCapacity(stack);
-            if (owner.station.laserCooler()) {
-                if (slot == owner.station.catalystSlot()) return LaserCooler.activeMuon(stack);
+            if (assembly && slot == station.catalystSlot()) return PortCatalystMagazine.accepts(stack);
+            if (station.laserCooler()) {
+                if (slot == station.catalystSlot()) return LaserCooler.activeMuon(stack);
                 if (stack.getItem() instanceof PortCatalystItem || LaserCooler.isWornTrap(stack)
                         || LaserCooler.isTrap(stack) && !LaserCooler.canSpendTrap(stack, 1)) return false;
             }
             return slot >= 0 && slot < output;
         }
         @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction side) {
-            return slot != upgrade && !assembly && canPlaceItem(slot, stack);
+            return slot != upgrade && (!assembly || slot == station.catalystSlot()) && canPlaceItem(slot, stack);
         }
         @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
-            return slot >= output && slot - output < outputs || owner.station.laserCooler() && slot < output && LaserCooler.isWornTrap(stack);
+            return slot >= output && slot - output < outputs || assembly && slot == station.spentSlot()
+                    || station.laserCooler() && slot < output && LaserCooler.isWornTrap(stack);
         }
         @Override public void setChanged() {
             super.setChanged();

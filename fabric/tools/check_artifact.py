@@ -57,6 +57,7 @@ with zipfile.ZipFile(path) as jar:
         "entanglement_synthesizer/entangled_element", "time_crystal_incubator/time_crystal_catalyst",
         "laser_cooler/optical_lattice_substrate", "laser_cooler/cold_atoms", "laser_cooler/bose_condensate_catalyst",
         "singularity_encapsulator/micro_black_hole_vessel", "precision_assembler/singularity_key",
+        "precision_assembler/laser_cooler", "precision_assembler/entanglement_synthesizer",
         "compressor/helium", "cryogenic_cooling_tower/liquid_helium", "precision_assembler/quantum_key", "precision_assembler/sealed_container_2",
     )}), "Isolated late-machine recipes escaped their registry profile")
     require(not names.intersection({"data/singulo/tags/item/muon_catalysts.json", "data/singulo/tags/item/helium_bearing_stone.json"}),

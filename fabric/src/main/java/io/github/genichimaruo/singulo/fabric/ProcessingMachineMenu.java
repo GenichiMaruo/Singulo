@@ -67,6 +67,15 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
             }
             @Override public int getMaxStackSize() { return 1; }
         });
+        if (station.assembly()) {
+            addSlot(new Slot(items, station.catalystSlot(), 151, 104) {
+                @Override public boolean mayPlace(ItemStack stack) { return PortCatalystMagazine.accepts(stack); }
+                @Override public int getMaxStackSize() { return PortCatalystMagazine.SUPPLY_LIMIT; }
+            });
+            addSlot(new Slot(items, station.spentSlot(), 151, 126) {
+                @Override public boolean mayPlace(ItemStack stack) { return false; }
+            });
+        }
         int x = GuiFrame.inventoryX(WIDTH), y = GuiFrame.inventoryY(screenHeight());
         for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++) {
             addSlot(new Slot(inventory, col + row * 9 + 9, x + col * 18, y + row * 18));
@@ -100,6 +109,8 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
 
     public int waterCapacityMb() { return ProcessingMachine.WATER_CAPACITY_MB; }
     public Slot upgradeSlot() { return getSlot(station.upgradeSlot()); }
+    public int assemblyCatalystSlot() { return station.assembly() ? station.catalystSlot() : -1; }
+    public int assemblySpentSlot() { return station.spentSlot(); }
     public int outputSlot() { return station.outputSlot(); }
     public int value(int i) { return data.getInt(i); }
     public String statusKey() {
@@ -119,6 +130,8 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
         ItemStack stack = slot.getItem(), copy = stack.copy();
         int machineSlots = station.slots();
         boolean moved = index < machineSlots ? moveItemStackTo(stack, machineSlots, slots.size(), true)
+                : station.assembly() && PortCatalystMagazine.accepts(stack)
+                        ? moveItemStackTo(stack, station.catalystSlot(), station.catalystSlot()+1, false)
                 : station.acceptsCapacity(stack) ? moveItemStackTo(stack, station.capacitySlot(), station.capacitySlot()+1, false)
                 : stack.is(SinguloFabric.OVERCLOCK_CHIP) ? moveItemStackTo(stack, station.upgradeSlot(), station.upgradeSlot()+1, false)
                 : !station.assembly() && outputSlot() > 0 && moveItemStackTo(stack, 0, outputSlot(), false);

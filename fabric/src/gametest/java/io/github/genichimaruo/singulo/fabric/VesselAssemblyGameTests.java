@@ -176,4 +176,67 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
                     "Unexpected charged ticks, upgrade loss or unconsumed ingredients");
         }).thenSucceed();
     }
+
+    @GameTest(template="singulo:cold_chain", timeoutTicks=280)
+    public void laserCoolerRequiresAndReturnsOriginalMuonCatalyst(GameTestHelper h) {
+        makeChargedMachine(h, "laser_cooler", 240, ch -> switch (ch) {
+            case 'A' -> item("basic_frame",1);
+            case 'B' -> new ItemStack(Items.DIAMOND);
+            case 'C' -> item("superconducting_coil",1);
+            case 'D' -> item("ceramic_substrate",1);
+            case 'E' -> new ItemStack(Items.GLOWSTONE_DUST);
+            case 'F' -> item("sentinel_core",1);
+            default -> throw new IllegalArgumentException();
+        });
+    }
+
+    @GameTest(template="singulo:cold_chain", timeoutTicks=240)
+    public void synthesizerPaysAcrossMatchingCatalystReserve(GameTestHelper h) {
+        makeChargedMachine(h, "entanglement_synthesizer", 200, ch -> switch (ch) {
+            case 'A' -> item("basic_frame",1);
+            case 'B' -> item("superconducting_coil",1);
+            case 'C' -> item("ceramic_substrate",1);
+            case 'D' -> new ItemStack(Items.DIAMOND);
+            case 'E' -> new ItemStack(Items.GLASS);
+            default -> throw new IllegalArgumentException();
+        });
+    }
+
+    private static void makeChargedMachine(GameTestHelper h, String id, int ticks, IntFunction<ItemStack> parts) {
+        var pos = new BlockPos(2,2,1);
+        h.setBlock(pos,SinguloFabric.PRECISION_ASSEMBLER);
+        ProcessingMachine machine = h.getBlockEntity(pos);
+        var recipe = recipe(h,"precision_assembler/" + id);
+        h.assertTrue(recipe.time() == ticks && recipe.energy()==100, "Original machine assembly costs changed");
+        arrange(machine,recipe,parts);
+        var inv = machine.inventory();
+        var station = ProcessingStation.PRECISION_ASSEMBLER;
+        var muon = item("muon_catalyst",1);
+        var catalyst = (PortCatalystItem) muon.getItem();
+        inv.setItem(station.catalystSlot(),catalyst.spend(muon,23_000));
+        inv.setItem(station.spentSlot(),new ItemStack(Items.COBBLESTONE));
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(machine.energy().insert(ticks*100L,tx) == ticks*100L,"Exact work budget did not fit");
+            tx.commit();
+        }
+        h.startSequence().thenIdle(3).thenExecute(() -> {
+            h.assertTrue(machine.progress()==0 && machine.energy().getAmount()==ticks*100L,
+                    "Assembly accepted an underfunded catalyst");
+            inv.setItem(station.catalystSlot(),muon);
+        }).thenIdle(3).thenExecute(() -> {
+            h.assertTrue(machine.progress()==0 && machine.energy().getAmount()==ticks*100L
+                    && inv.getItem(station.catalystSlot()).is(muon.getItem()),
+                    "A blocked spent output must not start a job or debit its reserve");
+            inv.setItem(station.spentSlot(),ItemStack.EMPTY);
+        }).thenWaitUntil(() -> h.assertTrue(EntanglementSynthesizer.matches(inv.getItem(station.outputSlot()),id,1),
+                "Original assembly with pooled catalyst did not complete")).thenExecute(() -> {
+            var stored = machine.saveWithoutMetadata(h.getLevel().registryAccess());
+            var loaded = ItemStack.parse(h.getLevel().registryAccess(),stored.getCompound("magazine").getCompound("loaded")).orElseThrow();
+            h.assertTrue(machine.energy().getAmount()==0 && inv.getItem(station.catalystSlot()).isEmpty()
+                    && inv.getItem(station.spentSlot()).is(catalyst.spent)
+                    && inv.getItem(station.spentSlot()).getCount()==1 && catalyst.data(loaded).remaining()==1_000
+                    && java.util.stream.IntStream.range(0,21).allMatch(i -> inv.getItem(i).isEmpty()),
+                    "Assembly must spend exactly 24,000 uses and return one empty shell without losing residue");
+        }).thenSucceed();
+    }
 }

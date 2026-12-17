@@ -1217,3 +1217,13 @@ Cooling Tower and uses its own nitrogen and one catalyst use to make four
 coils. The coils are tested with the actual Mk1 crafting recipe. The probe
 places the crafted result in its fixture storage for restart verification;
 the tower, other ingredients and power are supplied, not player-acquired.
+
+### Precision Assembler off-board catalyst, isolated machine recipes
+
+The reserve and spent-return slots are appended after the existing Mk1 slot.
+A loaded finite catalyst can draw charges from matching reserve units; the
+assembler checks the dedicated return slot before consuming inputs or FE.
+The original 24,000-use Laser Cooler and Entanglement Synthesizer recipes
+stay in the isolated profile while their ordinary material acquisition,
+automated partial-stack intake, loaded-catalyst UI, and machine screens are
+still being ported. Original board patterns, costs and item IDs are retained.

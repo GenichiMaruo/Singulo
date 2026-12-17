@@ -44,6 +44,12 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
         g.drawString(font, Component.translatable(menu.statusKey()), leftPos + 8, topPos + 36, skin.text(), false);
         var upgrade = menu.upgradeSlot();
         Panel.slot(g, skin, leftPos + upgrade.x, topPos + upgrade.y);
+        if (menu.hasAssemblyBoard()) {
+            for (int i = menu.assemblyCatalystSlot() - 1; i <= menu.assemblySpentSlot(); i++) {
+                var slot = menu.getSlot(i);
+                Panel.slot(g, skin, leftPos + slot.x, topPos + slot.y);
+            }
+        }
         if (menu.isElectrolyzer()) {
             var water = Component.translatable("gui.singulo.generator_slots.water",
                     menu.value(ProcessingMachineMenu.WATER_MB), menu.waterCapacityMb());
