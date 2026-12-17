@@ -17,7 +17,7 @@ machines = (block, "smes_cell", "smes_module", "kiln", "compressor", "peltier_co
 cables = ("copper_wire", "superconducting_cable", "topological_wire", "horizon_bus")
 pipes = ("fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct")
 tower_parts = tuple("cooling_tower_" + name for name in ("base", "casing", "glass", "heat_exchange_core", "coolant_band", "rim", "grate"))
-blocks = (*machines, "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "compressed_block_1", "ruin_cache", "ruin_guard_dock", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS)
+blocks = (*machines, "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "ruin_cache", "ruin_guard_dock", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS)
 assets = Path("assets/singulo")
 data = Path("data/singulo")
 
@@ -155,7 +155,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
                   "subtitles.singulo.gravity_boots.wall_jump", "block.singulo.fulgurite_block",
                   "block.singulo.bulkhead", "block.singulo.pressure_hull", "block.singulo.pressure_glass", "block.singulo.welded_hatch", "block.singulo.frame_drag_floor", "block.singulo.drag_brake", "block.singulo.ruin_relay", "entity.singulo.hull_repairer", "item.singulo.exotic_matter", "item.singulo.optical_lattice_substrate", "item.singulo.fulgurite", "subtitles.singulo.fulgurite.form"})
     write(filename, {key: value for key, value in read(filename).items()
-                     if key in names or key.startswith(("entity.singulo.echo_sentinel", "entity.singulo.ergosphere_leviathan", "subtitles.singulo.ergosphere_leviathan.", "subtitles.singulo.echo_projector.", "subtitles.singulo.echo_sentinel.", "gui.singulo.guardian.", "gui.singulo.relay.", "gui.singulo.brake.", "message.singulo.void_collector.",
+                     if key in names or key.startswith(("entity.singulo.echo_sentinel", "entity.singulo.ergosphere_leviathan", "subtitles.singulo.ergosphere_leviathan.", "subtitles.singulo.echo_projector.", "subtitles.singulo.echo_sentinel.", "gui.singulo.muon_collector.", "gui.singulo.device.muon.", "gui.singulo.guardian.", "gui.singulo.relay.", "gui.singulo.brake.", "message.singulo.void_collector.",
                                                 "item.singulo.shield_permit.", "gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",
                                                 "gui.singulo.sides.mode.", "message.singulo.fuel_cell.", "item.singulo.fluid_canister.", "tooltip.singulo.fluid_canister.", "direction.singulo.", "record.singulo.", "compass.singulo.meteor.", "message.singulo.sealed.", "subtitles.singulo.sealed_container."))})
 
@@ -226,7 +226,7 @@ copy(Path("data/c/tags/item/plates/steel.json"))
 # Keep the original harvest and shape tag membership for the ported ruin blocks.
 ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *meteor_blocks)}
 for name, existing in (
-    ("mineable/pickaxe", [*machines, "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "compressed_block_1", "sealed_container_1"]),
+    ("mineable/pickaxe", [*machines, "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1"]),
     ("needs_iron_tool", ["compressed_block_1"]),
     ("slabs", []), ("stairs", []), ("walls", []),
 ):
@@ -306,7 +306,7 @@ for name in (*tower_parts, "cooling_tower_controller", "cooling_tower_coolant_ba
 for name in ("liquid_nitrogen", "superconducting_coil"):
     copy(data / "recipe/cryogenic_cooling_tower" / f"{name}.json")
 for station, name in (
-    ("crafting", "catalytic_reactor"), ("catalytic_reactor", "copper_ingot_refined"), ("catalytic_reactor", "quartz_from_sand"),
+    ("crafting", "cosmic_muon_collector"), ("crafting", "catalytic_reactor"), ("catalytic_reactor", "copper_ingot_refined"), ("catalytic_reactor", "quartz_from_sand"),
     ("kiln", "meteoric_iron_ingot_from_kiln"), ("kiln", "bismuth_crystal_block"), ("crafting", "glowing_bismuth_crystal"),
 ):
     copy(data / "recipe" / station / f"{name}.json")

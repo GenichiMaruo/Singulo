@@ -26,7 +26,6 @@ public final class ResearchSealGameTests implements FabricGameTest, ModInitializ
     @Override public void onInitialize() {
         block = SealedContainers.registerTierTwoIsolated();
         boots = GravityBootsItem.registerIsolated();
-        Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("muon_bundle"), new SinguloItem(new Item.Properties(), 2, false));
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 260)

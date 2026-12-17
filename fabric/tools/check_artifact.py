@@ -62,7 +62,7 @@ with zipfile.ZipFile(path) as jar:
     )}), "Isolated late-machine recipes escaped their registry profile")
     require(not names.intersection({"data/singulo/tags/item/muon_catalysts.json", "data/singulo/tags/item/helium_bearing_stone.json"}),
             "Isolated muon or helium tag escaped its registry profile")
-    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 95 + len(ANDROID_PARTS),
+    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 96 + len(ANDROID_PARTS),
             f"Missing ruin recipes or unexpected base recipe count: {len(recipes)}")
     require({f"data/singulo/recipe/{entry}.json" for entry in (
         "cryogenic_cooling_tower/liquid_nitrogen", "cryogenic_cooling_tower/superconducting_coil",
@@ -74,6 +74,10 @@ with zipfile.ZipFile(path) as jar:
     )} <= recipes, "Missing original reactor/kiln progression")
     require({f"data/singulo/recipe/precision_assembler/{name}.json" for name in ANDROID_PARTS} <= recipes,
             "Missing original Android or cargo-drone part recipes")
+    require({"data/singulo/recipe/crafting/cosmic_muon_collector.json",
+             "data/singulo/loot_table/blocks/cosmic_muon_collector.json",
+             "assets/singulo/blockstates/cosmic_muon_collector.json"} <= names,
+            "Missing normal-profile Cosmic Muon Collector content")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
     for label, original in (
         ("structure", "worldgen/structure"), ("structure_set", "worldgen/structure_set"),

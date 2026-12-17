@@ -56,6 +56,7 @@ public final class SinguloFabricClient implements ClientModInitializer {
         MenuScreens.register(SinguloFabric.THERMOELECTRIC_MENU, ThermoelectricGeneratorScreen::new);
         MenuScreens.register(SinguloFabric.SMES_MENU, SmesScreen::new);
         MenuScreens.register(SinguloFabric.FLUID_PUMP_MENU, FluidPumpScreen::new);
+        MenuScreens.register(io.github.genichimaruo.singulo.fabric.CosmicMuonCollector.MENU, io.github.genichimaruo.singulo.client.CosmicMuonScreen::new);
         MenuScreens.register(SinguloFabric.MACHINE_MENU, ProcessingMachineScreen::new);
         net.minecraft.client.renderer.item.ItemProperties.register(
                 io.github.genichimaruo.singulo.fabric.MeteorMaterials.METEOR_COMPASS,

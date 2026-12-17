@@ -1227,3 +1227,14 @@ The original 24,000-use Laser Cooler and Entanglement Synthesizer recipes
 stay in the isolated profile while their ordinary material acquisition,
 automated partial-stack intake, loaded-catalyst UI, and machine screens are
 still being ported. Original board patterns, costs and item IDs are retained.
+
+### Cosmic Muon Collector
+
+The ordinary Fabric registry exposes the original collector and Muon Bundle
+IDs, original shaped recipe, lit models, and block loot. The sky at the
+block above and altitude determine collection (zero at Y <= 100, linear to
+full at Y = 200); the machine consumes no FE. Fabric provides extract-only
+automation, original output/progress save fields, and a panel with altitude,
+rate, sky status and progress. The panel has not been visually checked.
+Conversion into the finite Muon Catalyst and downstream natural acquisition
+are not part of this slice.
