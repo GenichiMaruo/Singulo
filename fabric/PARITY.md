@@ -1333,9 +1333,13 @@ client screen is registered for the isolated station menu.
 The isolated test profile loads the original stage-3 board recipes for the
 Quantum Computing Module and the Blueprint Table. A real Precision Assembler
 uses the first board's output in the second board and pays 20,000 FE and
-16,000 FE respectively; the input coolant cartridge and other materials are
-supplied as fixtures. The table remains isolated until its normal acquisition
-and client flow are ready. This does not expose the coolant production route.
+16,000 FE respectively. In the same test, the original crafting grid makes
+four empty cartridges. A seven-level Cooling Tower produces its own 100 mB
+nitrogen batch, then fills one cartridge using 14 powered ticks at 20 FE per
+tick. The resulting cartridge feeds the actual Quantum Computing Module board.
+Some ingredients, the formed tower and FE are still supplied by the fixture.
+Cartridge fluid-container interactions and the table's normal acquisition
+and client flow are not exposed by this isolated slice.
 
 ### Open-pit job persistence
 
