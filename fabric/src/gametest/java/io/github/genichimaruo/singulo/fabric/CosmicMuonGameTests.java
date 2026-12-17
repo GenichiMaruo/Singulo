@@ -65,7 +65,7 @@ public final class CosmicMuonGameTests implements FabricGameTest {
         }).thenSucceed();
     }
 
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 3180)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 3500)
     public void collectedMuonsProduceFiniteCatalystWithOnlyNitrogen(GameTestHelper h) {
         var level = h.getLevel();
         var p = h.absolutePos(new BlockPos(2, 1, 2)).atY(201);
@@ -118,6 +118,48 @@ public final class CosmicMuonGameTests implements FabricGameTest {
                 h.assertTrue(state.getLong("water_droplets") == 25 * mb && state.getLong("nitrogen_droplets") == 5 * mb
                         && paid[0] - machine.energy().getAmount() == 80_000,
                         "Exact nitrogen/FE charges, with independent unchanged water");
-            }).thenSucceed();
+                assembleWithCollectedCatalyst(h, r.east(), inv.removeItem(5, 1), catalyst);
+            });
+    }
+
+    private static void assembleWithCollectedCatalyst(GameTestHelper h, BlockPos pos,
+            net.minecraft.world.item.ItemStack muon, PortCatalystItem catalyst) {
+        var level = h.getLevel();
+        var id = "entanglement_synthesizer";
+        level.setBlockAndUpdate(pos, SinguloFabric.PRECISION_ASSEMBLER.defaultBlockState());
+        var machine = (ProcessingMachine) level.getBlockEntity(pos);
+        var inv = machine.inventory();
+        var station = ProcessingStation.PRECISION_ASSEMBLER;
+        var recipe = (ProcessingMachineRecipe) level.getRecipeManager()
+                .byKey(SinguloFabric.id("precision_assembler/" + id)).orElseThrow().value();
+        var registry = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        var parts = java.util.Map.of(
+                'A', registry.get(SinguloFabric.id("basic_frame")),
+                'B', registry.get(SinguloFabric.id("superconducting_coil")),
+                'C', registry.get(SinguloFabric.id("ceramic_substrate")),
+                'D', net.minecraft.world.item.Items.DIAMOND,
+                'E', net.minecraft.world.item.Items.GLASS);
+        for (int cell = 0; cell < station.outputSlot(); cell++) {
+            int square = ProcessingStation.assemblySquare(cell);
+            char symbol = recipe.shape().get(square / 5).charAt(square % 5);
+            if (symbol != ' ') inv.setItem(cell, parts.get(symbol).getDefaultInstance());
+        }
+        h.assertTrue(muon.is(catalyst) && recipe.time() == 200 && recipe.energy() == 100,
+                "Assembly must use the specific reactor product and original costs");
+        inv.setItem(station.catalystSlot(), muon);
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(machine.energy().insert(20_000, tx) == 20_000, "Exact assembly budget did not fit");
+            tx.commit();
+        }
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(
+                EntanglementSynthesizer.matches(inv.getItem(station.outputSlot()), id, 1),
+                "Original assembler did not use the collected catalyst"))
+                .thenExecute(() -> h.assertTrue(machine.energy().getAmount() == 0
+                        && inv.getItem(station.catalystSlot()).isEmpty()
+                        && inv.getItem(station.spentSlot()).is(catalyst.spent)
+                        && inv.getItem(station.spentSlot()).getCount() == 1
+                        && java.util.stream.IntStream.range(0, station.outputSlot()).allMatch(i -> inv.getItem(i).isEmpty()),
+                        "Assembly must spend the whole catalyst exactly once and return one shell"))
+                .thenSucceed();
     }
 }

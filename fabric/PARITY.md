@@ -1250,7 +1250,8 @@ Reactor recipe: two bundles, ceramic substrate, copper, redstone, an observation
 log, 20 mB of liquid nitrogen and 400 ticks at 200 FE per tick. Water and nitrogen
 have distinct storage and do not substitute for one another. The development
 test collects both bundles from a working collector and confirms the 24,000-use
-result and exact net payment. Other ingredients and energy are supplied by the
-test. Normal Survival access to the entire progression, use of this specific
-produced item in the assembler, and the new tank readout in a graphical client
-remain unverified.
+result and exact net payment. The same item then powers the original
+Entanglement Synthesizer board recipe in the development profile, returning one
+spent shell. Other ingredients and energy are supplied by the test. The
+synthesizer recipe is not yet enabled for normal gameplay. The full Survival
+progression and graphical tank readout remain unverified.
