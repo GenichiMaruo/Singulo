@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.reactor;
 
+import io.github.genichimaruo.singulo.construction.LostSupport;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -7,7 +8,9 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -21,6 +24,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Explosion;
@@ -28,6 +32,7 @@ import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -79,13 +84,13 @@ public final class ChargeBlast {
         void accept(BlockPos pos, BlockState state);
     }
 
-    private record Removal(ServerLevel level, BlockPos pos) {}
+    private record Removal(ServerLevel level, BlockPos pos, boolean ejectsAbove, Set<BlockPos> attached) {}
     private static final ThreadLocal<Removal> REMOVING = new ThreadLocal<>();
 
     /** UPDATE_SUPPRESS_DROPS でも、チェストなどは onRemove で直接中身を落とす。機械の後始末は通常通り行わせる。 */
-    private static boolean erase(ServerLevel level, BlockPos pos, BlockState state, int flags) {
-        if (!state.hasBlockEntity()) return level.setBlock(pos, Blocks.AIR.defaultBlockState(), flags);
-        REMOVING.set(new Removal(level, pos));
+    private static boolean erase(ServerLevel level, BlockPos pos, BlockState state, int flags, Set<BlockPos> attached) {
+        if (!state.hasBlockEntity() && attached.isEmpty()) return level.setBlock(pos, Blocks.AIR.defaultBlockState(), flags);
+        REMOVING.set(new Removal(level, pos, state.is(Blocks.LECTERN) || state.is(Blocks.JUKEBOX), attached));
         try {
             return level.setBlock(pos, Blocks.AIR.defaultBlockState(), flags);
         } finally {
@@ -100,7 +105,7 @@ public final class ChargeBlast {
         if (removal == null || removal.level != event.getLevel() || EventHorizonTargets.protectedLoot(entity)) return;
         // 書見台やジュークボックスは中身を真上に出す。
         BlockPos at = entity.blockPosition();
-        if (at.equals(removal.pos) || at.equals(removal.pos.above())) event.setCanceled(true);
+        if (at.equals(removal.pos) || removal.ejectsAbove && at.equals(removal.pos.above()) || removal.attached.contains(at)) event.setCanceled(true);
     }
 
     /** 内側から順に取り除くブロックの列。 */
@@ -129,6 +134,11 @@ public final class ChargeBlast {
             return false;
         }
 
+        private boolean canRemove(Player player, BlockPos pos, BlockState state) {
+            return !state.isAir() && state.getDestroyProgress(player, level, pos) > 0
+                    && !ShieldTowerBlockEntity.shielded(level, pos.getCenter(), 4);
+        }
+
         /** count 個まで進む。deadline（System.nanoTime）を過ぎたら、そこで切り上げる。 */
         void advance(int count, long deadline, Taken taken) {
             int until = (int) Math.min(blocks.size(), (long) done + count);
@@ -139,10 +149,28 @@ public final class ChargeBlast {
                 if (!level.isLoaded(pos)) continue;
                 BlockState state = level.getBlockState(pos);
                 // 調査後に変わったブロックや稼働中の設備も、取り除く直前の状態で採掘できるか確かめる。
-                if (state.isAir() || state.getDestroyProgress(player, level, pos) <= 0
-                        || ShieldTowerBlockEntity.shielded(level, pos.getCenter(), 4)) continue;
-                int flags = edge(pos) ? Block.UPDATE_ALL : Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
-                if (erase(level, pos, state, flags | Block.UPDATE_SUPPRESS_DROPS)) taken.accept(pos, state);
+                if (!canRemove(player, pos, state)) continue;
+                int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+                Map<BlockPos, BlockState> falling = Map.of();
+                if (edge(pos)) {
+                    // 外縁では隣の更新でカメラや装置の片割れも外れる。爆発の対象外なら支えごと残す。
+                    falling = LostSupport.of(level, pos, (at, other) -> other.getBlock() instanceof LiquidBlock,
+                            (at, other) -> all.contains(at.asLong()) && canRemove(player, at, other));
+                    if (falling == null) continue;
+                    flags = Block.UPDATE_ALL;
+                }
+                if (!erase(level, pos, state, flags | Block.UPDATE_SUPPRESS_DROPS, falling.keySet())) continue;
+                taken.accept(pos, state);
+                // サボテンなど、支えが消えた次の tick に壊れるものも、アイテム化する前に取り除く。
+                for (var entry : falling.entrySet()) {
+                    var at = entry.getKey();
+                    var other = entry.getValue();
+                    if (level.isLoaded(at) && level.getBlockState(at) == other && !other.canSurvive(level, at)
+                            && canRemove(player, at, other)
+                            && erase(level, at, other, Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS, falling.keySet())) {
+                        taken.accept(at, other);
+                    }
+                }
             }
         }
 
