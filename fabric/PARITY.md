@@ -1297,3 +1297,11 @@ claims. The six exact assembly diagrams and recipes are preserved as inert
 fixtures, not installed crafting data. The station menus, actual upgrades,
 filter screen and preserving filter settings during assembly are still
 gated along with the incomplete recipes and mining lifecycle.
+
+### Open-pit pellet conversion
+
+This port's pellet press shares the actual compressor's loaded mass recipe
+and per-item material table, keeping fractional mass and job counters in
+the original NBT keys. It forecasts output before mutating, allowing the
+station to reserve storage. The station and filter-to-press routing are not
+enabled yet; this is a tested conversion component, not an active module.

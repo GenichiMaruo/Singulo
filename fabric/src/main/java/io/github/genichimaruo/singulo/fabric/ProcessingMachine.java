@@ -225,8 +225,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     private void resetProgress() { progress = 0; paidDuration = 0; paidUsage = -1; }
     int state() { return state; }
 
-    private List<RecipeHolder<ProcessingMachineRecipe>> massRecipes(Index index) {
-        return index.recipes().get(station).stream().filter(r -> r.value().mass().isPresent())
+    static List<RecipeHolder<ProcessingMachineRecipe>> massRecipes(Level level, ProcessingStation station) {
+        return index(level).recipes().get(station).stream().filter(r -> r.value().mass().isPresent())
                 .sorted(Comparator.comparing(RecipeHolder::id)).toList();
     }
 
@@ -240,7 +240,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
 
     boolean cycleMassMode() {
         if (station != ProcessingStation.COMPRESSOR || level == null || level.isClientSide) return false;
-        var modes = massRecipes(index(level));
+        var modes = massRecipes(level, station);
         if (modes.isEmpty() && massMode == null) return false;
         var next = modes.stream().map(RecipeHolder::id)
                 .filter(id -> massMode == null || id.compareTo(massMode) > 0).findFirst().orElse(null);

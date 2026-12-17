@@ -1,6 +1,8 @@
 package io.github.genichimaruo.singulo.fabric;
 
 import io.netty.buffer.Unpooled;
+import java.util.ArrayList;
+import net.minecraft.nbt.CompoundTag;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
@@ -26,6 +28,42 @@ public final class CompressorGameTests implements FabricGameTest {
     private static final BlockPos RESTART = new BlockPos(30, -57, 52);
 
     private static Item item(String id) { return BuiltInRegistries.ITEM.get(SinguloFabric.id(id)); }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void pelletPressUsesCompressorRecipeAndCarriesRemainder(GameTestHelper h) {
+        var level = h.getLevel();
+        var press = new PelletPress();
+        var out = new ArrayList<ItemStack>();
+        var first = new ItemStack(Items.DIRT, 31);
+        var second = new ItemStack(Items.DIRT, 3);
+        h.assertTrue(PelletPress.pelletMass(level) == 16.0 && PelletPress.massOf(level, first) == 15.5,
+                "Pellet threshold and material values must come from the loaded compressor data");
+        h.assertTrue(press.press(level, first, out::add) && out.isEmpty() && press.mass() == 15.5,
+                "Sub-threshold conversion must only accumulate mass");
+        h.assertTrue(press.forecast(level, List.of(second)) == 1 && press.mass() == 15.5 && press.converted() == 31,
+                "Forecast should reserve output slots without mutating the press");
+        var save = new CompoundTag();
+        press.saveMass(save);
+        press.saveCounts(save);
+        var loaded = new PelletPress();
+        loaded.load(save);
+        h.assertTrue(loaded.mass() == 15.5 && loaded.converted() == 31 && loaded.pellets() == 0,
+                "Reload must preserve the fractional remainder and job counts");
+        h.assertTrue(loaded.press(level, second, out::add) && out.size() == 1 && out.getFirst().is(item("mass_pellet"))
+                        && out.getFirst().getCount() == 1 && loaded.mass() == 1.0
+                        && loaded.converted() == 34 && loaded.pellets() == 1 && second.getCount() == 3,
+                "Conversion must emit one original pellet and preserve exactly the remainder");
+        h.assertTrue(!loaded.press(level, new ItemStack(Items.DEBUG_STICK), out::add)
+                        && loaded.mass() == 1.0 && out.size() == 1,
+                "An unrecognized item's mass must not be consumed");
+        loaded.restart();
+        h.assertTrue(loaded.mass() == 1.0 && loaded.converted() == 0 && loaded.pellets() == 0,
+                "A new job clears counters but retains unused mass");
+        save.putDouble("pellet_mass", Double.NaN);
+        loaded.load(save);
+        h.assertTrue(loaded.mass() == 0, "Corrupt saved mass must not poison the next job");
+        h.succeed();
+    }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void compressorLoadsOriginalStageOneAndIsolatedHeliumRecipes(GameTestHelper helper) {
