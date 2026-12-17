@@ -1255,3 +1255,11 @@ Entanglement Synthesizer board recipe in the development profile, returning one
 spent shell. Other ingredients and energy are supplied by the test. The
 synthesizer recipe is not yet enabled for normal gameplay. The full Survival
 progression and graphical tank readout remain unverified.
+
+### 0.29 open-pit geometry foundation
+
+The original OpenPitPlan is carried over byte-for-byte into this experimental port.
+It computes four-layer benches, inset walls, tiles, depth limits and the
+required chunk coverage without materializing the excavation volume.
+The open-pit station, upgrades, Android excavation/return, saved jobs,
+loot/storage policy, UI and visuals are not enabled by this geometry slice.
