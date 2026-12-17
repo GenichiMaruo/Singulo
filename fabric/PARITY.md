@@ -1182,3 +1182,10 @@ the un-fuelled running profile. Experimental server proof supplies authentic
 seed and collector items and recreates block NBT midway, not a normal unlock.
 Extraction and alarms, rogue-core capture, fuel, generation, hazards, GUIs,
 Expert tuning, ordinary registration and the Encapsulator remain pending.
+
+### Isolated Stage-5 micro black hole vessel encapsulation
+The original encapsulator processing station uses its six inputs and original
+40 MFE buffer and 4 MFE/t receive limit. Its original vessel recipe consumes
+the empty vessel, one supplied Hawking condensate, and two exotic matter over
+1,200 ticks at 200,000 FE/t. This does not enable the normal station or its
+acquisition recipe, graphical menu, filled-vessel abilities, or Stage-5 key.

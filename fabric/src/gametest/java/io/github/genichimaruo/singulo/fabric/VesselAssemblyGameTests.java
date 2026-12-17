@@ -100,4 +100,31 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
             h.assertTrue(paid[2]==200 && java.util.stream.IntStream.range(0,21).allMatch(i->assembler.inventory().getItem(i).isEmpty()),"Vessel's genuine ring, glass, substrate, steel, or FE not consumed");
         }).thenSucceed();
     }
+
+    @GameTest(template="singulo:cold_chain", timeoutTicks=1260)
+    public void encapsulatorFillsOriginalVessel(GameTestHelper h) {
+        var pos = new BlockPos(2,2,1);
+        h.setBlock(pos,VesselAssembly.ENCAPSULATOR);
+        ProcessingMachine machine=h.getBlockEntity(pos);
+        var inv=machine.inventory();
+        inv.setItem(0,new ItemStack(VesselAssembly.EMPTY_VESSEL));
+        inv.setItem(1,new ItemStack(PenroseIgnition.CONDENSATE));
+        inv.setItem(2,item("exotic_matter",2));
+        int[] paid={0};
+        h.onEachTick(()->{
+            if(paid[0]>=1200)return;
+            try(var tx=Transaction.openOuter()){
+                h.assertTrue(machine.energy().insert(200_000,tx)==200_000,"Original work tick energy not accepted");
+                tx.commit();
+                paid[0]++;
+            }
+        });
+        h.startSequence().thenWaitUntil(()->h.assertTrue(inv.getItem(machine.outputSlot()).is(VesselAssembly.FILLED_VESSEL),
+                "Original encapsulator did not fill the empty vessel")).thenExecute(()->{
+            h.assertTrue(inv.getItem(machine.outputSlot()).getCount()==1 && paid[0]==1200 && machine.energy().getAmount()==0,
+                    "Encapsulation did not consume the exact original energy and duration");
+            h.assertTrue(inv.getItem(0).isEmpty() && inv.getItem(1).isEmpty() && inv.getItem(2).isEmpty(),
+                    "Encapsulation did not consume exact original ingredients");
+        }).thenSucceed();
+    }
 }

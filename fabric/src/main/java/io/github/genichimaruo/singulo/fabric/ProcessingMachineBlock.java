@@ -66,7 +66,7 @@ final class ProcessingMachineBlock extends BaseEntityBlock {
 
     static BlockEntityType<ProcessingMachine> entityType(BlockState state) {
         var station = ((ProcessingMachineBlock) state.getBlock()).station();
-        return station.laserCooler() ? LaserCooler.TYPE : station.entanglement() ? EntanglementSynthesizer.TYPE
+        return station == ProcessingStation.ENCAPSULATOR ? VesselAssembly.ENCAPSULATOR_TYPE : station.laserCooler() ? LaserCooler.TYPE : station.entanglement() ? EntanglementSynthesizer.TYPE
                 : station.coolingTower() ? SinguloFabric.COOLING_TOWER_ENTITY : SinguloFabric.MACHINE_ENTITY;
     }
 

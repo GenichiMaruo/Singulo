@@ -90,6 +90,14 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                     ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported catalytic reactor recipe");
         }
         if (!recipe.byproduct.isEmpty()) return DataResult.error(() -> "A byproduct requires a two-output reactor");
+        if (recipe.station.equals("singularity_encapsulator")) {
+            boolean vessel = VesselAssembly.FILLED_VESSEL != null && recipe.result.is(VesselAssembly.FILLED_VESSEL)
+                    && recipe.result.getCount() == 1 && recipe.stage == 5 && recipe.time == 1200 && recipe.energy == 200_000
+                    && recipe.ingredients.size() == 3 && recipe.shape.isEmpty() && recipe.mass.isEmpty()
+                    && recipe.restore.isEmpty() && recipe.fluidIngredients.isEmpty() && recipe.fluidResults.isEmpty()
+                    && recipe.ingredients.stream().allMatch(part -> part.uses() == 0);
+            return vessel ? DataResult.success(recipe) : DataResult.error(() -> "Only isolated vessel encapsulation is supported");
+        }
         if (recipe.station.equals("precision_assembler")) return recipe.validateAssembly();
         if (!recipe.shape.isEmpty()) return DataResult.error(() -> "Assembly shape requires the precision assembler");
         if (recipe.station.equals("archive_terminal")) {
