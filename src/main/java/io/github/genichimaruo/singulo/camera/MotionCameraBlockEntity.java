@@ -37,6 +37,7 @@ public final class MotionCameraBlockEntity extends CameraBlockEntity {
         boolean before = active();
         if ((now + worldPosition.hashCode()) % INTERVAL == 0 && movement(level)) {
             until = now + HOLD_TICKS;
+            if (before) setChanged(); // 信号が出たままでも、延長した停止時刻は保存する。
         } else if (until <= now || until > now + HOLD_TICKS) {
             until = 0;
         }

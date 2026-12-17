@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.camera.CameraBlockEntity;
 import io.github.genichimaruo.singulo.camera.CameraNetwork;
 import io.github.genichimaruo.singulo.camera.MotionCameraBlockEntity;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
+import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -104,9 +105,22 @@ public final class CameraTransportGameTests {
             setting(camera, "Yaw", 0);
             pig.moveTo(start.add(0.3, 0, 0));
         });
-        h.runAtTickTime(24, () -> h.assertTrue(camera.active() && level.getSignal(origin, Direction.WEST) == 15,
-                "視野内の動きで信号が出ない"));
-        h.runAtTickTime(24 + MotionCameraBlockEntity.HOLD_TICKS + 2, () -> {
+        h.runAtTickTime(24, () -> {
+            h.assertTrue(camera.active() && level.getSignal(origin, Direction.WEST) == 15, "視野内の動きで信号が出ない");
+            // 次の検知時刻に、信号を切らずに延長した場合もチャンクが保存対象になるか確認する。
+            h.runAfterDelay(4 - Math.floorMod(level.getGameTime() + origin.hashCode(), 4), () -> {
+                pig.moveTo(start);
+                var state = camera.getBlockState();
+                var ticker = state.getTicker(level, SinguloBlockEntities.SECURITY_CAMERA.get());
+                var chunk = level.getChunkAt(origin);
+                h.assertTrue(camera.active() && ticker != null, "延長前に信号が停止した");
+                chunk.setUnsaved(false);
+                ticker.tick(level, origin, state, camera);
+                h.assertTrue(chunk.isUnsaved() && camera.saveWithoutMetadata(registries).getLong("MotionUntil")
+                        == level.getGameTime() + MotionCameraBlockEntity.HOLD_TICKS, "延長した停止時刻が保存されない");
+            });
+        });
+        h.runAtTickTime(28 + MotionCameraBlockEntity.HOLD_TICKS + 2, () -> {
             h.assertFalse(camera.active(), "静止した後も信号が止まらない");
             h.assertTrue(level.getSignal(origin, Direction.WEST) == 0, "停止後の信号");
             h.succeed();
