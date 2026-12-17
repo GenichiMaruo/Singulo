@@ -192,6 +192,10 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     ItemStack loadedCatalyst() { return loadedCatalyst.copy(); }
     int towerHeight() { return towerHeight; }
     int outputSlot() { return station.outputSlot(); }
+    int capacity() {
+        int slot = station.capacitySlot();
+        return slot >= 0 && station.acceptsCapacity(slots.getItem(slot)) ? 1_000_000 : station.capacity();
+    }
     int progress() { return progress; }
     private boolean overclocked() { return slots.getItem(station.upgradeSlot()).is(SinguloFabric.OVERCLOCK_CHIP); }
     private int duration(ProcessingMachineRecipe recipe) {
@@ -462,7 +466,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         var stacks = NonNullList.withSize(station.slots(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag.getCompound("items"), stacks, registries);
         for (int i = 0; i < station.slots(); i++) slots.setItem(i, stacks.get(i));
-        stored = Math.clamp(tag.getInt("energy"), 0, station.capacity());
+        stored = Math.clamp(tag.getInt("energy"), 0, capacity());
         if (water != null) {
             water.restore(tag.getLong(station == ProcessingStation.KILN ? "oxygen_input_droplets" : "water_droplets"));
         }
@@ -578,7 +582,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         @Override public long insert(long maximum, TransactionContext tx) {
             long tick = level == null ? 0 : level.getGameTime();
             int used = tick == receiptTick ? received : 0;
-            long accepted = Math.min(maximum, Math.min(station.capacity() - stored, station.receiveRate() - used));
+            long accepted = Math.min(maximum, Math.min(Math.max(0, capacity() - stored), station.receiveRate() - used));
             if (accepted <= 0) return 0;
             updateSnapshots(tx);
             receiptTick = tick;
@@ -589,7 +593,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         @Override public long extract(long maximum, TransactionContext tx) { return 0; }
         @Override public boolean supportsExtraction() { return false; }
         @Override public long getAmount() { return stored; }
-        @Override public long getCapacity() { return station.capacity(); }
+        @Override public long getCapacity() { return capacity(); }
         @Override protected Snapshot createSnapshot() { return new Snapshot(stored, received, receiptTick); }
         @Override protected void readSnapshot(Snapshot value) {
             stored = value.stored();
@@ -605,10 +609,12 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         private final boolean assembly;
         private final int upgrade;
         private final int outputs;
+        private final ProcessingStation station;
         private final int[] sided;
         Slots(ProcessingStation station, ProcessingMachine owner) {
             super(station.slots());
             this.owner = owner;
+            this.station = station;
             this.output = station.outputSlot();
             this.assembly = station.assembly();
             this.upgrade = station.upgradeSlot();
@@ -620,6 +626,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         @Override public int[] getSlotsForFace(Direction side) { return sided.clone(); }
         @Override public boolean canPlaceItem(int slot, ItemStack stack) {
             if (slot == upgrade) return stack.is(SinguloFabric.OVERCLOCK_CHIP);
+            if (slot == station.capacitySlot()) return station.acceptsCapacity(stack);
             if (owner.station.laserCooler()) {
                 if (slot == owner.station.catalystSlot()) return LaserCooler.activeMuon(stack);
                 if (stack.getItem() instanceof PortCatalystItem || LaserCooler.isWornTrap(stack)

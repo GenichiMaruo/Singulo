@@ -1189,3 +1189,10 @@ The original encapsulator processing station uses its six inputs and original
 the empty vessel, one supplied Hawking condensate, and two exotic matter over
 1,200 ticks at 200,000 FE/t. This does not enable the normal station or its
 acquisition recipe, graphical menu, filled-vessel abilities, or Stage-5 key.
+
+### Isolated Stage-5 key and Assembler Mk1 buffer
+The original key uses the original board, all three genuine item IDs, and
+300 × 200,000 FE. The unmodified 100,000-FE base capacity cannot run this
+recipe: its appended Mk1 slot gives the original 1,000,000-FE buffer. This
+isolated test supplies the actual Mk1 and three recipe inputs, and does not
+enable the normal upgrade recipe, later capacity tiers, or normal acquisition.

@@ -195,7 +195,9 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                 && result.getCount() == 1;
         boolean hawkingAttachment = stage==5 && HawkingAssembly.COLLECTOR!=null
                 && result.is(HawkingAssembly.COLLECTOR) && result.getCount()==1;
-        if ((stage != 2 && !lateAssembly && !gravityStabilizer && !vesselParts && !hawkingAttachment) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
+        boolean singularityKey = stage == 5 && VesselAssembly.CAPACITY_UPGRADE != null
+                && EntanglementSynthesizer.matches(result,"singularity_key",1) && time == 300 && energy == 200_000;
+        if ((stage != 2 && !singularityKey && !lateAssembly && !gravityStabilizer && !vesselParts && !hawkingAttachment) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
                 || !fluidIngredients.isEmpty() || !fluidResults.isEmpty() || ingredients.stream().anyMatch(part -> part.uses() > 0)) {
             return DataResult.error(() -> "Only original shaped assembly with consumed items is supported");
         }

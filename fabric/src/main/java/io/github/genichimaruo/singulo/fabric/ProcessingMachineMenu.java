@@ -18,7 +18,10 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     public static final int WIDTH = 176, HEIGHT = 176;
     public static final int ENERGY = 0, PROGRESS = 1, DURATION = 2, STATUS = 3, WATER_MB = 4, MASS = 5, MASS_TARGET = 6, MASS_OUTPUT = 7, HYDROGEN_MB = 8, OXYGEN_MB = 9, COUNT = 10;
     public static final int CYCLE_MASS = 0;
-    public int capacity() { return station.capacity(); }
+    public int capacity() {
+        return station.capacitySlot() >= 0 && station.acceptsCapacity(getSlot(station.capacitySlot()).getItem())
+                ? 1_000_000 : station.capacity();
+    }
     public int screenHeight() { return station.assembly() ? 234 : HEIGHT; }
     public boolean hasAssemblyBoard() { return station.assembly(); }
     private final BlockPos pos;
@@ -55,6 +58,13 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
         }
         addSlot(new Slot(items, station.upgradeSlot(), 151, 22) {
             @Override public boolean mayPlace(ItemStack stack) { return stack.is(SinguloFabric.OVERCLOCK_CHIP); }
+            @Override public int getMaxStackSize() { return 1; }
+        });
+        if (station.capacitySlot() >= 0) addSlot(new Slot(items, station.capacitySlot(), 151, 44) {
+            @Override public boolean mayPlace(ItemStack stack) { return station.acceptsCapacity(stack); }
+            @Override public boolean mayPickup(Player player) {
+                return source == null || source.energy().getAmount() <= station.capacity();
+            }
             @Override public int getMaxStackSize() { return 1; }
         });
         int x = GuiFrame.inventoryX(WIDTH), y = GuiFrame.inventoryY(screenHeight());
@@ -105,11 +115,12 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     @Override public ItemStack quickMoveStack(Player player, int index) {
         if (index < 0 || index >= slots.size()) return ItemStack.EMPTY;
         Slot slot = slots.get(index);
-        if (!slot.hasItem()) return ItemStack.EMPTY;
+        if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem(), copy = stack.copy();
         int machineSlots = station.slots();
         boolean moved = index < machineSlots ? moveItemStackTo(stack, machineSlots, slots.size(), true)
-                : stack.is(SinguloFabric.OVERCLOCK_CHIP) ? moveItemStackTo(stack, station.upgradeSlot(), machineSlots, false)
+                : station.acceptsCapacity(stack) ? moveItemStackTo(stack, station.capacitySlot(), station.capacitySlot()+1, false)
+                : stack.is(SinguloFabric.OVERCLOCK_CHIP) ? moveItemStackTo(stack, station.upgradeSlot(), station.upgradeSlot()+1, false)
                 : !station.assembly() && outputSlot() > 0 && moveItemStackTo(stack, 0, outputSlot(), false);
         if (!moved) return ItemStack.EMPTY;
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);

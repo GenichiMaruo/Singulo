@@ -127,4 +127,53 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
                     "Encapsulation did not consume exact original ingredients");
         }).thenSucceed();
     }
+
+    @GameTest(template="singulo:cold_chain", timeoutTicks=400)
+    public void originalSingularityKeyNeedsRealCapacityUpgrade(GameTestHelper h) {
+        var pos=new BlockPos(2,2,1);
+        h.setBlock(pos,SinguloFabric.PRECISION_ASSEMBLER);
+        ProcessingMachine assembler=h.getBlockEntity(pos);
+        arrange(assembler,recipe(h,"precision_assembler/singularity_key"),ch->switch(ch){
+            case 'A'->new ItemStack(PenroseIgnition.CONDENSATE);
+            case 'B'->new ItemStack(VesselAssembly.FILLED_VESSEL);
+            case 'C'->item("gravity_field_stabilizer",1);
+            default->throw new IllegalStateException();
+        });
+        var inv=assembler.inventory();
+        var port=assembler.energy();
+        try(var tx=Transaction.openOuter()) {
+            h.assertTrue(port.getCapacity()==100_000 && port.insert(200_000,tx)==100_000,
+                    "Unupgraded assembler must retain the original buffer");
+            tx.commit();
+        }
+        int[] ticks={0};
+        h.startSequence().thenIdle(5).thenExecute(()->{
+            h.assertTrue(assembler.progress()==0 && inv.getItem(assembler.outputSlot()).isEmpty(),
+                    "Key produced without the original capacity upgrade");
+            var upgrade=new ItemStack(VesselAssembly.CAPACITY_UPGRADE);
+            int slot=ProcessingStation.PRECISION_ASSEMBLER.capacitySlot();
+            h.assertTrue(inv.canPlaceItem(slot,upgrade) && !inv.canPlaceItem(slot,new ItemStack(Items.DIAMOND)),
+                    "Dedicated slot did not distinguish the original upgrade");
+            inv.setItem(slot,upgrade);
+            h.assertTrue(port.getCapacity()==1_000_000,"Mk1 buffer is not the original capacity");
+            try(var tx=Transaction.openOuter()){
+                h.assertTrue(port.insert(100_000,tx)==100_000,"Could not complete the first paid work tick");
+                tx.commit();
+            }
+            ticks[0]=1;
+            h.onEachTick(()->{
+                if(ticks[0]>=300 || port.getAmount()>=200_000)return;
+                try(var tx=Transaction.openOuter()){
+                    h.assertTrue(port.insert(200_000,tx)==200_000,"Key work tick energy was not accepted");
+                    tx.commit();
+                }
+                ticks[0]++;
+            });
+        }).thenWaitUntil(()->h.assertTrue(EntanglementSynthesizer.matches(inv.getItem(assembler.outputSlot()),"singularity_key",1),
+                "Upgraded assembler did not make the original key")).thenExecute(()->{
+            h.assertTrue(ticks[0]==300 && port.getAmount()==0 && inv.getItem(ProcessingStation.PRECISION_ASSEMBLER.capacitySlot()).is(VesselAssembly.CAPACITY_UPGRADE)
+                    && java.util.stream.IntStream.range(0,21).allMatch(i->inv.getItem(i).isEmpty()),
+                    "Unexpected charged ticks, upgrade loss or unconsumed ingredients");
+        }).thenSucceed();
+    }
 }
