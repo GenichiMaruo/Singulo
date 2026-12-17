@@ -1034,11 +1034,20 @@ biome/height generation check. A required unbound set fails closed; a
 neighbor wrapper checks its inner structure to avoid recursive exclusion.
 The pinned v0.29.0 structure, structure set, rigid template pool and biome
 tag are preserved byte-for-byte under inert asset paths (all seven authored
-neighbors/radii are checked), not active worldgen definitions. No legal
-placement is claimed for the Research Building itself yet. The placement
+neighbors/radii are checked), not active worldgen definitions. The avoidance
 fixture uses actual built-in Trial Chamber and Ancient City registrations
 with the vanilla normal generator/biomes/pinned seed, not a substituted
 Research manifest or generated neighboring ruins.
+
+The unchanged authored Research Building template is staged only in the
+server GameTest mod. In a disposable test world, Minecraft's structure
+placement resolves all 41 palette states and places the 51 × 15 × 23
+template; the test checks all 14,602 authored block IDs in-world and
+verifies the Quantum lock loot flag, both tier-two guard docks, real
+Android fabricator block entities and the sealed Research cache's identity
+and reconstruction revision. The regular Fabric JAR does not contain this
+test template, and this isolated placement does not establish legal natural
+generation, room progression, or full-world persistence.
 
 The exact v0.29.0 stage-three Quantum Key recipe now runs through the original
 precision board: two entangled elements, two cold atoms and one quantum

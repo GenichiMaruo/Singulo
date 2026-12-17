@@ -94,9 +94,22 @@ tasks.register('stageObservationProbeData', Sync) {
     }
 }
 
+// Isolated authored fixture: keep the exact NBT off the normal resource path.
+def researchTemplate = 'data/singulo/structure/ruins/research_building.nbt'
+tasks.register('stageResearchTestData', Sync) {
+    into layout.buildDirectory.dir('generated/researchTestData')
+    from(portResourceRoot) { include researchTemplate }
+    doFirst {
+        if (!portResourceRoot.file(researchTemplate).asFile.isFile()) {
+            throw new GradleException("Missing original Research Building fixture: $researchTemplate")
+        }
+    }
+}
+
 sourceSets {
     main.java.srcDir(tasks.named('stageSharedJava'))
     gametest {
+        resources.srcDir(tasks.named('stageResearchTestData'))
         compileClasspath += main.output + main.compileClasspath
         runtimeClasspath += main.output + main.runtimeClasspath
     }

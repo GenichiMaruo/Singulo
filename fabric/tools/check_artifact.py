@@ -46,6 +46,7 @@ with zipfile.ZipFile(path) as jar:
                                     *(f"data/singulo/loot_table/blocks/{name}.json" for name in (
                                         "pressure_hull", "pressure_glass", "welded_hatch")) ,
                                     "data/singulo/loot_table/ruins/research_building.json",
+                                    "data/singulo/structure/ruins/research_building.nbt",
                                     "data/singulo/worldgen/structure/research_building.json",
                                     "data/singulo/worldgen/structure_set/research_building.json",
                                     "data/singulo/worldgen/template_pool/ruins/research_building.json",
