@@ -116,7 +116,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
                 ? new ProcessTank(station.hasWaterTank() ? WATER : FluidVariant.of(SinguloFabric.OXYGEN), true) : null;
         hydrogen = station == ProcessingStation.ELECTROLYZER ? new ProcessTank(FluidVariant.of(SinguloFabric.HYDROGEN), false) : null;
         oxygenProduct = hydrogen == null ? null : new ProcessTank(FluidVariant.of(SinguloFabric.OXYGEN), false);
-        nitrogen = station.coolingTower() || station.entanglement() || station.laserCooler() ? new ProcessTank(FluidVariant.of(SinguloFabric.NITROGEN), !station.coolingTower()) : null;
+        nitrogen = station.coolingTower() || station.entanglement() || station.laserCooler() || station.catalyticReactor() ? new ProcessTank(FluidVariant.of(SinguloFabric.NITROGEN), !station.coolingTower()) : null;
         liquidHelium = LaserCooler.LIQUID_HELIUM != null && (station.laserCooler() || station.coolingTower())
                 ? new ProcessTank(FluidVariant.of(LaserCooler.LIQUID_HELIUM), station.laserCooler()) : null;
         heliumGas = LaserCooler.HELIUM != null && (station.coolingTower() || station == ProcessingStation.COMPRESSOR)
@@ -361,7 +361,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         for (int i = 0; i < outputSlot(); i++) inputs.add(slots.getItem(i));
         if (station.laserCooler()) inputs.add(loadedCatalyst);
         if (station.assembly()) inputs.add(assemblyMagazine.pooled(slots, station.catalystSlot()));
-        var input = new ProcessingMachineRecipe.Input(inputs, nitrogen != null ? nitrogen.getAmount() : waterAmount(), mass, heliumAmount(), heliumGasAmount());
+        var input = new ProcessingMachineRecipe.Input(inputs, waterAmount(), nitrogenAmount(), mass, heliumAmount(), heliumGasAmount());
         active = null;
         for (var candidate : selectedMass == null ? recipes : List.of(selectedMass)) {
             if (selectedMass == null && candidate.value().mass().isPresent() || candidate.value().minSize() > towerHeight) continue;

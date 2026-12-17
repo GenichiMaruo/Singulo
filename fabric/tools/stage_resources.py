@@ -306,7 +306,7 @@ for name in (*tower_parts, "cooling_tower_controller", "cooling_tower_coolant_ba
 for name in ("liquid_nitrogen", "superconducting_coil"):
     copy(data / "recipe/cryogenic_cooling_tower" / f"{name}.json")
 for station, name in (
-    ("crafting", "cosmic_muon_collector"), ("crafting", "catalytic_reactor"), ("catalytic_reactor", "copper_ingot_refined"), ("catalytic_reactor", "quartz_from_sand"),
+    ("crafting", "cosmic_muon_collector"), ("crafting", "catalytic_reactor"), ("catalytic_reactor", "copper_ingot_refined"), ("catalytic_reactor", "quartz_from_sand"), ("catalytic_reactor", "muon_catalyst"),
     ("kiln", "meteoric_iron_ingot_from_kiln"), ("kiln", "bismuth_crystal_block"), ("crafting", "glowing_bismuth_crystal"),
 ):
     copy(data / "recipe" / station / f"{name}.json")

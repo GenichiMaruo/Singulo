@@ -62,14 +62,14 @@ with zipfile.ZipFile(path) as jar:
     )}), "Isolated late-machine recipes escaped their registry profile")
     require(not names.intersection({"data/singulo/tags/item/muon_catalysts.json", "data/singulo/tags/item/helium_bearing_stone.json"}),
             "Isolated muon or helium tag escaped its registry profile")
-    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 96 + len(ANDROID_PARTS),
+    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 97 + len(ANDROID_PARTS),
             f"Missing ruin recipes or unexpected base recipe count: {len(recipes)}")
     require({f"data/singulo/recipe/{entry}.json" for entry in (
         "cryogenic_cooling_tower/liquid_nitrogen", "cryogenic_cooling_tower/superconducting_coil",
         "crafting/capacity_upgrade_1", "crafting/cooling_tower_controller", "crafting/precision_assembler", "precision_assembler/sealed_container_1",
     )} <= recipes, "Missing original cold-chain progression")
     require({f"data/singulo/recipe/{entry}.json" for entry in (
-        "crafting/catalytic_reactor", "catalytic_reactor/copper_ingot_refined", "catalytic_reactor/quartz_from_sand",
+        "crafting/catalytic_reactor", "catalytic_reactor/copper_ingot_refined", "catalytic_reactor/quartz_from_sand", "catalytic_reactor/muon_catalyst",
         "kiln/meteoric_iron_ingot_from_kiln", "kiln/bismuth_crystal_block", "crafting/glowing_bismuth_crystal",
     )} <= recipes, "Missing original reactor/kiln progression")
     require({f"data/singulo/recipe/precision_assembler/{name}.json" for name in ANDROID_PARTS} <= recipes,

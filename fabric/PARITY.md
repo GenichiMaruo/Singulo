@@ -1,7 +1,10 @@
 # Singulo 0.28.0 / Minecraft 1.21.1: Fabric parity
 
 Reference: NeoForge [v0.28.0](https://github.com/GenichiMaruo/Singulo/tree/v0.28.0),
-`132365c2e35b458a5b313a2836527cd0ae592455`. This is the base game mod only.
+`132365c2e35b458a5b313a2836527cd0ae592455`. This initial reference sizes the base mod only. The completion target is now
+NeoForge [v0.29.0](https://github.com/GenichiMaruo/Singulo/tree/v0.29.0),
+`3a277e3062039946dc84ec927932cfc61c48004d`. Its shipped recipes,
+not older crafting instructions in the guide, define progression.
 Keep existing releases intact. Interim builds must use the experimental branch
 and disposable worlds; a successful build is not evidence of feature parity.
 
@@ -15,11 +18,12 @@ and disposable worlds; a successful build is not evidence of feature parity.
 | Fluids and item logistics | Peltier water tank plus all four pipe tiers. Pipes share their original five-tick rate across branches; no fluid is stored in a pipe. Verified transfer rollback, full/wrong-fluid receivers, reconnect, empty frames and cross-chunk reload. Copper pipe and pump recipes are available. Powered pumps deliver from Fabric tanks or whole vanilla water/lava sources and vanilla waterlogged blocks at the original default tariff (or a per-world balance override); FE is only charged for successful transfers. Pull-only machines can take fluid from an open outlet when an adjacent energy source can pay, sharing push accounting in the same tick. The original six-face menu exposes active status and flow/power rates and toggles server-authoritative outlet valves. [The graphical development client](https://github.com/GenichiMaruo/Singulo/actions/runs/49463067349) verified working valve controls, live rates, and persistence on reopening. Waterlogged pickup keeps the dry block and its orientation. | Custom bucket pickup, legacy pump stored FE, autonomous movement on prepaid FE, inlays, general tanks, filtered ports and live in-pipe fluid rendering. Verify custom visuals in a client. |
 | Machine tiers, research and balance | Stage-1 kiln and compressor, 7 and 28 original dry recipes respectively, both original stage-one mass recipes, electrolyzer, oxygen steelmaking and the hydrogen fuel cell, plus Peltier cooling (1 bucket → 1 ice; 200 ticks at 60 FE/t). Default ports, shared machine screen adapted to the original slot counts, paused progress and saved-world resume. | Original electrolyzer side controls and graphical verification, later compressor tiers, higher compression, metal mass, mass-bonus configuration, and helium modes, later machines, diagnostics, guides, full menus, sound, upgrades and config. Run progression from a new survival world. |
 | Ruins, lab, raids and bosses | Ruin masonry, glass, lighting, reusable blueprints, terrain grading, and manually placed observation-site blocks including the working Guard Dock. The meteor crater generates naturally; observation sites do not. | Generate structures in clean worlds, loot/progression and bosses, single-player and dedicated server. Keep hidden content details out of public notes. |
-| Androids, commands and charging | Pending. | Obtain and configure each existing unit, navigate under claimed behavior, charge and persist; state synchronized across multiplayer. |
-| Blueprint, construction and Genesis Engine | Pending. | Scan, preview, materials, start, pause, save/rejoin/resume, cancel, repair, demolition, terrain and liquid handling; test with the existing small and 32×32 examples. |
-| Endgame: astrophysics, multiblocks and dimensions | Pending. | Reactor, multiblock sizes and rebuilds, cosmic machinery, time fields, wormhole transitions without dropped payloads, and new/existing Fabric worlds. |
+| Androids, commands and charging | Selected printing, charging, movement, home and weapon behavior covered by development tests. | Obtain and configure each existing unit, navigate under claimed behavior, charge and persist; state synchronized across multiplayer. |
+| Blueprint, construction and Genesis Engine | Scanner and blueprint data, plus selected real-android construction jobs including save/resume and fluid placement, verified in test worlds. | Scan, preview, materials, start, pause, save/rejoin/resume, cancel, repair, demolition, terrain and liquid handling; test with the existing small and 32×32 examples. |
+| Endgame: astrophysics, multiblocks and dimensions | Selected machine chains and paid Penrose ignition/Hawking output work in test worlds with supplied prerequisites. | Reactor, multiblock sizes and rebuilds, cosmic machinery, time fields, wormhole transitions without dropped payloads, and new/existing Fabric worlds. |
 | Client models, particles, shaders, sounds and compatibility | Original staged block assets and shared UI code. Software-rendered development client reached the title screen and exercised the pump menu in a saved world on CI. | Client graphical check in vanilla Fabric and separately with supported rendering/optimization mods; depth/translucency across glass/water/clouds, public assets, menus, sound. Confirm no client code loads on a dedicated server. |
-| Native acceleration | Pending, not presumed excluded from full parity. | Compare Java and accelerated outputs and fallback, test actual binaries on supported OS/architecture; keep native loading outside common game logic. |
+| v0.29.0 additions | Pending: open-pit mines, six construction/mine module items, Black Hole Charge and thrown plasma. The four moved recipes and eight board recipes need the final shipped acquisition path. | Verify authorized excavation, storage backpressure and scaffold cleanup; install/remove modules without breaking existing saves; verify effects and protection rules. |
+| Historical native acceleration | Not required for the Java-only v0.29.0 release target. | Keep the Java behavior of the reference release. |
 | Cross-loader save conversion | **Not supported by this experiment.** | Separate opt-in project with explicit backups and evidence. Matching IDs alone does not make conversions safe. |
 
 The baseline contains 809 main Java files, of which 300 directly mention NeoForge,
@@ -1238,3 +1242,15 @@ automation, original output/progress save fields, and a panel with altitude,
 rate, sky status and progress. The panel has not been visually checked.
 Conversion into the finite Muon Catalyst and downstream natural acquisition
 are not part of this slice.
+
+### Collected muons and finite catalyst
+
+The normal profile's Cosmic Muon Collector now feeds the original Catalytic
+Reactor recipe: two bundles, ceramic substrate, copper, redstone, an observation
+log, 20 mB of liquid nitrogen and 400 ticks at 200 FE per tick. Water and nitrogen
+have distinct storage and do not substitute for one another. The development
+test collects both bundles from a working collector and confirms the 24,000-use
+result and exact net payment. Other ingredients and energy are supplied by the
+test. Normal Survival access to the entire progression, use of this specific
+produced item in the assembler, and the new tank readout in a graphical client
+remain unverified.

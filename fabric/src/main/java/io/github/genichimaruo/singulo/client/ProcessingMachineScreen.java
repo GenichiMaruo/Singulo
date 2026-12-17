@@ -61,6 +61,7 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
             return;
         }
         if (menu.isCoolingTower()) tankLine(g, "liquid_nitrogen", menu.value(ProcessingMachineMenu.HYDROGEN_MB), 79);
+        if (menu.isCatalyticReactor()) tankLine(g, "liquid_nitrogen", menu.value(ProcessingMachineMenu.HYDROGEN_MB), 45);
         if (menu.hasOxygenInput()) tankLine(g, "oxygen", menu.value(ProcessingMachineMenu.WATER_MB), 79);
         int output = menu.outputSlot();
         for (int i = 0; i < output + menu.outputCount(); i++) {

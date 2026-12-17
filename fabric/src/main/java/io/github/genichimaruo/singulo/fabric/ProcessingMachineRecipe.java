@@ -84,7 +84,11 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                     ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported isolated entanglement recipe");
         }
         if (recipe.station.equals("catalytic_reactor")) {
-            return recipe.stage == 2 && !recipe.result.isEmpty() && recipe.onlyFluid("minecraft:water")
+            boolean waterRecipe = !recipe.result.isEmpty() && recipe.onlyFluid("minecraft:water");
+            boolean muonRecipe = EntanglementSynthesizer.matches(recipe.result, "muon_catalyst", 1)
+                    && recipe.onlyFluid("singulo:liquid_nitrogen") && recipe.fluidIngredients.getFirst().amount() == 20
+                    && recipe.time == 400 && recipe.energy == 200 && recipe.ingredients.size() == 5 && recipe.byproduct.isEmpty();
+            return recipe.stage == 2 && (waterRecipe || muonRecipe)
                     && !recipe.ingredients.isEmpty() && recipe.ingredients.stream().noneMatch(part -> part.uses() > 0)
                     && recipe.fluidResults.isEmpty() && recipe.mass.isEmpty() && recipe.restore.isEmpty() && recipe.shape.isEmpty()
                     ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported catalytic reactor recipe");
@@ -299,11 +303,11 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                         : DataResult.error(() -> "Invalid charged or tiered input"));
     }
 
-    record Input(List<ItemStack> items, long fluidAmount, double mass, long liquidHeliumAmount, long heliumGasAmount) implements RecipeInput {
-        Input(List<ItemStack> items, long fluidAmount, double mass) { this(items, fluidAmount, mass, 0, 0); }
+    record Input(List<ItemStack> items, long fluidAmount, long nitrogenAmount, double mass, long liquidHeliumAmount, long heliumGasAmount) implements RecipeInput {
+        Input(List<ItemStack> items, long fluidAmount, double mass) { this(items, fluidAmount, 0, mass, 0, 0); }
         Input(List<ItemStack> items) { this(items, 0, 0); }
         Input(List<ItemStack> items, long water) { this(items, water, 0); }
-        @Override public boolean isEmpty() { return fluidAmount == 0 && liquidHeliumAmount == 0 && heliumGasAmount == 0 && mass == 0 && RecipeInput.super.isEmpty(); }
+        @Override public boolean isEmpty() { return fluidAmount == 0 && nitrogenAmount == 0 && liquidHeliumAmount == 0 && heliumGasAmount == 0 && mass == 0 && RecipeInput.super.isEmpty(); }
         @Override public ItemStack getItem(int index) { return items.get(index); }
         @Override public int size() { return items.size(); }
     }
@@ -333,6 +337,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
         if (station.equals("time_crystal_incubator")) return TimeCrystalIncubator.plan(this, input);
         if (!shape.isEmpty()) return assemblyPlan(input);
         boolean missingFluid = fluidIngredients.stream().anyMatch(fluid -> (switch (fluid.fluid()) {
+            case "singulo:liquid_nitrogen" -> input.nitrogenAmount();
             case "singulo:liquid_helium" -> input.liquidHeliumAmount();
             case "singulo:helium" -> input.heliumGasAmount();
             default -> input.fluidAmount();

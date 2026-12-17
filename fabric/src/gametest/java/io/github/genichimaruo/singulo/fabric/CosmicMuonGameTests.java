@@ -64,4 +64,60 @@ public final class CosmicMuonGameTests implements FabricGameTest {
             world.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
         }).thenSucceed();
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 3180)
+    public void collectedMuonsProduceFiniteCatalystWithOnlyNitrogen(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(2, 1, 2)).atY(201);
+        var r = p.east();
+        level.setBlockAndUpdate(p, CosmicMuonCollector.BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(r, SinguloFabric.CATALYTIC_REACTOR.defaultBlockState());
+        var machine = (ProcessingMachine) level.getBlockEntity(r);
+        var inv = machine.inventory();
+        var registry = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        var catalyst = (PortCatalystItem) registry.get(SinguloFabric.id("muon_catalyst"));
+        var water = net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant.of(net.minecraft.world.level.material.Fluids.WATER);
+        var nitrogen = net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant.of(SinguloFabric.NITROGEN);
+        var fluids = net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage.SIDED.find(level, r, Direction.NORTH);
+        long mb = net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants.BUCKET / 1_000;
+        h.assertTrue(fluids != null, "Reactor has no sided fluid input");
+        long[] paid = {0};
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(
+                ((CosmicMuonCollector) level.getBlockEntity(p)).getItem(0).getCount() >= 2, "Await two world-generated bundles"))
+            .thenExecute(() -> {
+                inv.setItem(0, ((CosmicMuonCollector) level.getBlockEntity(p)).removeItem(0, 2));
+                inv.setItem(1, registry.get(SinguloFabric.id("ceramic_substrate")).getDefaultInstance());
+                inv.setItem(2, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COPPER_INGOT, 2));
+                inv.setItem(3, net.minecraft.world.item.Items.REDSTONE.getDefaultInstance());
+                inv.setItem(4, registry.get(SinguloFabric.id("data_card_observation_log")).getDefaultInstance());
+                try (var tx = Transaction.openOuter()) {
+                    h.assertTrue(fluids.insert(water, 25 * mb, tx) == 25 * mb, "Water inlet missing");
+                    paid[0] += machine.energy().insert(200, tx);
+                    tx.commit();
+                }
+            }).thenIdle(12).thenExecute(() -> {
+                h.assertTrue(machine.energy().getAmount() == 200 && inv.getItem(0).getCount() == 2
+                        && inv.getItem(5).isEmpty(), "Water must not substitute for nitrogen");
+                try (var tx = Transaction.openOuter()) {
+                    h.assertTrue(fluids.insert(nitrogen, 25 * mb, tx) == 25 * mb, "Nitrogen inlet missing");
+                    tx.commit();
+                }
+                h.onEachTick(() -> {
+                    if (!inv.getItem(5).isEmpty() || machine.energy().getAmount() != 0) return;
+                    try (var tx = Transaction.openOuter()) {
+                        paid[0] += machine.energy().insert(200, tx);
+                        tx.commit();
+                    }
+                });
+            }).thenWaitUntil(() -> h.assertTrue(inv.getItem(5).is(catalyst), "Await original catalyst"))
+            .thenExecute(() -> {
+                h.assertTrue(inv.getItem(5).getCount() == 1 && catalyst.data(inv.getItem(5)).remaining() == 24_000,
+                        "Original catalyst must have exactly 24,000 uses");
+                for (int i = 0; i < 5; i++) h.assertTrue(inv.getItem(i).isEmpty(), "Ingredient not consumed: " + i);
+                var state = machine.saveWithoutMetadata(level.registryAccess());
+                h.assertTrue(state.getLong("water_droplets") == 25 * mb && state.getLong("nitrogen_droplets") == 5 * mb
+                        && paid[0] - machine.energy().getAmount() == 80_000,
+                        "Exact nitrogen/FE charges, with independent unchanged water");
+            }).thenSucceed();
+    }
 }
