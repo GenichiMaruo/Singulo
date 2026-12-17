@@ -5,6 +5,7 @@ import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -35,7 +36,9 @@ public record CameraSettingsPayload(BlockPos controller, @Nullable BlockPos came
 
     public static void handle(CameraSettingsPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (context.player() instanceof ServerPlayer player) payload.apply(player);
+            if (context.player() instanceof ServerPlayer player && !payload.apply(player)) {
+                player.displayClientMessage(Component.translatable("gui.singulo.camera.rejected"), true);
+            }
         });
     }
 

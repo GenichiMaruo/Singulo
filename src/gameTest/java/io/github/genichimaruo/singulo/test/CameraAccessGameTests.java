@@ -268,6 +268,12 @@ public final class CameraAccessGameTests {
             board.addPlayerToTeam(owner.getScoreboardName(), team);
             h.assertTrue(access(camera, Access.TEAM, Access.TEAM, Permit.KEEP).apply(owner)
                     && !camera.canView(guest) && !camera.canOperate(guest), "チーム外からカメラを使えた");
+            var registries = h.getLevel().registryAccess();
+            var stale = camera.saveWithFullMetadata(registries);
+            stale.putString("CameraOwnerName", "former_owner");
+            camera.loadWithComponents(stale, registries);
+            h.assertTrue(camera.owns(owner) && owner.getScoreboardName().equals(camera.getUpdateTag(registries).getString("CameraOwnerName")),
+                    "改名後も設置時の名前をチーム判定用に送った");
             board.addPlayerToTeam(guest.getScoreboardName(), team);
             h.assertTrue(camera.canView(guest) && camera.canOperate(guest) && !camera.canManage(guest),
                     "チームの閲覧・操作と所有者の管理権限");

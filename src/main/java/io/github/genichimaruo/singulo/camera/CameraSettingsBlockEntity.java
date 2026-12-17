@@ -16,6 +16,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -69,12 +70,21 @@ public abstract class CameraSettingsBlockEntity extends BlockEntity {
         if (mode == Access.PUBLIC || owns(player)) return true;
         if (mode == Access.PERMIT) return level != null && level.isClientSide
                 ? granted != 0 && granted == revision : members.contains(player.getUUID());
-        if (mode != Access.TEAM || level == null) return false;
+        if (mode != Access.TEAM || level == null || owner == null) return false;
         if (!level.isClientSide) return TeamSharing.sameTeam(level, owner, player);
-        // クライアントの描画距離外に持ち主がいる場合も、同期されたスコアボードを使う。
-        var online = owner == null ? null : level.getPlayerByUUID(owner);
-        return (!ServerConfig.SPEC.isLoaded() || ServerConfig.SHARE_WITH_TEAM.get()) && player.getTeam() != null
-                && player.getTeam().getPlayers().contains(online == null ? ownerName : online.getScoreboardName());
+        if (player.getTeam() == null || ServerConfig.SPEC.isLoaded() && !ServerConfig.SHARE_WITH_TEAM.get()) return false;
+        // 同期後に改名した持ち主がログインしたら、描画距離外でも新しい名前を覚える。
+        var current = ClientNames.online(owner);
+        if (current != null) ownerName = current;
+        return !ownerName.isEmpty() && player.getTeam().getPlayers().contains(ownerName);
+    }
+
+    private static final class ClientNames {
+        @Nullable static String online(UUID id) {
+            var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
+            var info = connection == null ? null : connection.getPlayerInfo(id);
+            return info == null ? null : info.getProfile().getName();
+        }
     }
 
     void setAccess(Player player, String name, int distance, Access view, Access operate, Set<UUID> permit) {
@@ -89,7 +99,7 @@ public abstract class CameraSettingsBlockEntity extends BlockEntity {
         memberCount = members.size();
         revision = NEXT_REVISION.getAndIncrement();
         sync();
-        if (level instanceof net.minecraft.server.level.ServerLevel server) CameraPermitGrant.changed(server, this);
+        if (level instanceof ServerLevel server) CameraPermitGrant.changed(server, this);
     }
 
     Set<UUID> members() { return members; }
@@ -165,6 +175,11 @@ public abstract class CameraSettingsBlockEntity extends BlockEntity {
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = saveWithoutMetadata(registries);
+        if (owner != null && level instanceof ServerLevel world && (viewing == Access.TEAM || operating == Access.TEAM)) {
+            // 設置時の旧名で別チームに公開しない。現在の名前が不明なら TeamSharing と同じく許可しない。
+            String name = TeamSharing.ownerName(world, owner);
+            tag.putString("CameraOwnerName", name == null ? "" : name);
+        }
         tag.remove("CameraMembers");
         tag.putInt("CameraMemberCount", memberCount);
         tag.putLong("CameraRevision", revision);
