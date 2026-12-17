@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.gravity;
 
 import com.mojang.serialization.MapCodec;
+import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import io.github.genichimaruo.singulo.ruin.lab.PanelDaylight;
 import io.github.genichimaruo.singulo.ruin.lab.RayleighSky;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
@@ -216,7 +217,7 @@ public final class ArtificialSkyPanelBlock extends BaseEntityBlock {
         boolean placingPanel = sky == null && level.getBlockState(start).getBlock() instanceof ArtificialSkyPanelBlock;
         while (!queue.isEmpty()) {
             BlockPos pos = BlockPos.of(queue.dequeueLong());
-            if (player != null && !level.mayInteract(player, pos)) continue;
+            if (player != null && (!level.mayInteract(player, pos) || ShieldTowerBlockEntity.locked(level, pos, player))) continue;
             BlockState state = level.getBlockState(pos);
             boolean cable = state.getBlock() instanceof SkyPanelCableBlock;
             if (!cable && !(state.getBlock() instanceof ArtificialSkyPanelBlock)) continue;
