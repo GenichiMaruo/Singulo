@@ -228,6 +228,27 @@ public final class ArtificialSkyPanelGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty")
+    public static void disconnectedSavedSkyNeedsFreshPower(GameTestHelper helper) {
+        sealedRoom(helper);
+        var level = helper.getLevel();
+        var registry = level.registryAccess();
+        BlockPos panel = new BlockPos(2, 4, 2), source = helper.absolutePos(panel);
+        var sunset = SinguloBlocks.ARTIFICIAL_SKY_PANEL.get().defaultBlockState().setValue(ArtificialSkyPanelBlock.SKY, Sky.SUNSET);
+        helper.setBlock(panel, sunset.setValue(ArtificialSkyPanelBlock.LIT, true));
+        var be = level.getBlockEntity(source);
+        var saved = be.saveWithoutMetadata(registry);
+        be.onChunkUnloaded();
+        be.loadWithComponents(saved, registry);
+        be.onLoad();
+        helper.assertValueEqual(helper.getBlockState(panel), sunset, "切断したパネルが保存時の電力で点灯した");
+        helper.assertValueEqual(RayleighSky.light(level, source.below()), 0, "切断後も日照が残った");
+        helper.setBlock(panel.east(), SinguloBlocks.GRAVITY_PANEL_RECEIVER.get());
+        GravityReceiverBlockEntity receiver = helper.getBlockEntity(panel.east());
+        helper.onEachTick(() -> receiver.energy().receiveLong(20, false));
+        helper.succeedWhen(() -> helper.assertValueEqual(RayleighSky.light(level, source.below()), 11, "再給電で夕焼けに戻らない"));
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void projectedTimesControlSkylightAndBothDetectors(GameTestHelper helper) {
         sealedRoom(helper);
