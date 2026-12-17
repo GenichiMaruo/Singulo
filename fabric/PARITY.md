@@ -1047,7 +1047,16 @@ verifies the Quantum lock loot flag, both tier-two guard docks, real
 Android fabricator block entities and the sealed Research cache's identity
 and reconstruction revision. The regular Fabric JAR does not contain this
 test template, and this isolated placement does not establish legal natural
-generation, room progression, or full-world persistence.
+generation or full-world persistence. A second isolated test brings a
+Survival challenger into the untouched authored Echo room without a
+fragment, lets the regular room trigger select its authored projectors and
+vault, then accelerates real player damage to verify the defeat and loot
+transfer. The real vault menu hands over its original fragments; exactly
+one recovered fragment enters a fixture-supplied Archive Terminal with a
+blank card. The original recipe pays 8,000 FE and one fragment use for
+one quantum fragment card while retaining the recovered fragment. This
+does not verify entering through the normal exploration route, defeating
+the boss at ordinary damage rates, or natural generation.
 
 The exact v0.29.0 stage-three Quantum Key recipe now runs through the original
 precision board: two entangled elements, two cold atoms and one quantum

@@ -158,6 +158,27 @@ public final class ArchiveTerminalGameTests implements FabricGameTest {
         });
     }
 
+    /** Shared with the authored Research Building test; receives an actual looted fragment. */
+    public static void verifyRecoveredQuantumFragment(GameTestHelper h, BlockPos pos, ItemStack looted) {
+        var machine = place(h.getLevel(), pos);
+        var inv = machine.inventory();
+        var originalUses = looted.getOrDefault(SinguloFabric.USES, new UsesData(0, 16, 0));
+        h.assertTrue(looted.getCount() == 1 && originalUses.remaining() == 16,
+                "The newly looted Research fragment must have its original sixteen uses");
+        inv.setItem(0, looted);
+        inv.setItem(1, item("blank_data_card"));
+        processTicks(h, pos, machine, 200, 40, () -> {
+            var retained = inv.getItem(0);
+            var result = inv.getItem(machine.outputSlot());
+            h.assertTrue(result.is(item("data_card_quantum_fragment").getItem()) && result.getCount() == 1
+                            && inv.getItem(1).isEmpty() && retained.is(looted.getItem()) && retained.getCount() == 1
+                            && new UsesData(1, 16, 0).equals(retained.get(SinguloFabric.USES))
+                            && machine.energy().getAmount() == 0,
+                    "The exact Archive recipe must spend one use, one blank card and 8,000 FE for a single copied card");
+            h.succeed();
+        });
+    }
+
     private static void processTicks(GameTestHelper h, BlockPos pos, ProcessingMachine machine,
                                      int remaining, int energy, Runnable done) {
         int batch = Math.min(30, remaining);
