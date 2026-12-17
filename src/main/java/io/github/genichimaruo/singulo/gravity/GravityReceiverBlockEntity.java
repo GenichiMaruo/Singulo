@@ -273,8 +273,12 @@ public class GravityReceiverBlockEntity extends BlockEntity {
             if (isPanel(state)) panelCount++;
             for (Direction d : DIRECTIONS) {
                 n.setWithOffset(p, d);
-                if (level.isLoaded(n) && level.getBlockEntity(n) instanceof GravityReceiverBlockEntity && foundReceivers.add(n.asLong())) {
-                    found.add(n.immutable());
+                if (level.isLoaded(n) && level.getBlockEntity(n) instanceof GravityReceiverBlockEntity receiver && foundReceivers.add(n.asLong())) {
+                    found.add(receiver.getBlockPos());
+                    // 2回目は受電器の全方向へ給電する。別の面に延びた枝の受電器も同じ集まりに入れる。
+                    if (found.size() <= MAX_RECEIVERS && seen.size() < MAX_PANELS) {
+                        enqueue(level, receiver.getBlockPos(), receiver.getBlockState(), seen, queue, n);
+                    }
                 }
             }
             if (seen.size() < MAX_PANELS) {

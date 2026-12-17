@@ -181,6 +181,26 @@ public final class SkyPanelCableGameTests {
         }).thenSucceed();
     }
 
+    @GameTest(template = "empty")
+    public static void thirdReceiverCanPowerBothCableBranches(GameTestHelper h) {
+        BlockPos first = new BlockPos(1, 3, 3), middle = first.east(2), last = middle.east(2);
+        for (BlockPos pos : List.of(first, middle, last)) h.setBlock(pos, SinguloBlocks.GRAVITY_PANEL_RECEIVER.get());
+        for (BlockPos pos : List.of(first.east(), middle.east())) {
+            h.setBlock(pos, SinguloBlocks.SKY_PANEL_CABLE.get());
+            h.setBlock(pos.below(), SinguloBlocks.ARTIFICIAL_SKY_PANEL.get());
+        }
+        GravityReceiverBlockEntity supply = h.getBlockEntity(last);
+        h.onEachTick(() -> supply.energy().receiveLong(40, false));
+        h.succeedWhen(() -> {
+            h.assertValueEqual(supply.supplyingPanels(), 2, "末端の受電器から反対側の枝へ給電できない");
+            for (BlockPos pos : List.of(first, middle, last)) {
+                GravityReceiverBlockEntity be = h.getBlockEntity(pos);
+                h.assertValueEqual(be.activePanels(), 2, "受電器によって点灯枚数が異なる");
+                h.assertValueEqual(be.demand(), 40L, "受電器によって必要な電力が異なる");
+            }
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void skyCableLoopCountsEachPanelOnceAndKeepsTheShorterPathFirst(GameTestHelper h) {
         var player = h.makeMockPlayer(GameType.SURVIVAL);
